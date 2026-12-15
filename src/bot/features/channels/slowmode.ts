@@ -20,14 +20,8 @@ export const slowmodeSet = command({
 		extendedDescription:
 			'Discord\'s menu only offers a few values; this takes any time, rounded up to whole seconds. It works on text channels only. {Interpunct} needs Manage Channels.\n\n{Heading|Common problems}\n- "Slowmode can only be set on text channels." → Pick a text channel (not announcement, voice or forum).',
 		examples: [
-			{
-				in: "slowmode set {Channel|other} 45 minutes",
-				out: "{Atmention|you}, {Emoji|success} Slowmode for {Channel|other} set to 45 minutes.",
-			},
-			{
-				in: "slowmode set {Channel|other} 1500ms",
-				out: "{Atmention|you}, {Emoji|success} Slowmode for {Channel|other} set to 2 seconds.",
-			},
+			"slowmode set {Channel|other} 45 minutes",
+			"slowmode set {Channel|other} 1500ms",
 		],
 	},
 	args: {

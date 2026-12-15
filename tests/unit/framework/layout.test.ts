@@ -8,6 +8,7 @@ import { element } from "../../../src/bot/framework/elements";
 import {
 	container,
 	file,
+	fitsLimits,
 	gallery,
 	layout,
 	row,
@@ -248,6 +249,18 @@ const feature = {
 type Respond = {
 	respond: { type: number; data: Record<string, unknown> };
 };
+
+describe("fitsLimits", () => {
+	it("checks an element's layout, whose buttons carry messages, against Discord's limits", () => {
+		const panel = (text: string) =>
+			layout<{ t: "press" }>([
+				textBlock(raw(text)),
+				row(button({ label: "Press", on: { t: "press" } })),
+			]);
+		expect(fitsLimits(panel("a".repeat(4000)))).toBe(true);
+		expect(fitsLimits(panel("a".repeat(4001)))).toBe(false);
+	});
+});
 
 describe("updates keep Discord's format rule", () => {
 	it("a legacy message becomes a layout: the update clears its content and embeds", async () => {

@@ -44,13 +44,14 @@ export const [checkers, checkersLobby] = boardGame({
 		];
 	},
 	turn: (s) => (s.status.s === "winner" ? "" : s.players[s.status.turn].id),
-	giveUp(s) {
+	giveUp(s, winner) {
 		if (s.status.s === "winner") return;
 		s.status = {
 			s: "winner",
 			reason: GAVE_UP_REASON,
 			gaveUp: true,
-			winner: s.players[s.status.turn === "red" ? "black" : "red"],
+			winner:
+				s.players.red.id === winner ? s.players.red : s.players.black,
 		};
 		rules.updateOverlay(s);
 	},

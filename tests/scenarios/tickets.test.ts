@@ -20,6 +20,9 @@ describe("tickets", () => {
 	const t = useBot({ env: { INTERPUNCT_USAGE_FLUSH_SECONDS: "1" } });
 
 	type Setup = TicketServer;
+	/** what a member needs to use the ticket panel */
+	const MANAGES_TICKETS =
+		Perm.ManageGuild | Perm.ManageChannels | Perm.ManageRoles;
 	const setup = (opts?: TicketServerOptions) =>
 		setUpTicketServer(t.discord, t.bot, opts);
 
@@ -448,6 +451,19 @@ describe("tickets", () => {
 			]
 		`);
 		expect(t.discord.channelNamed(s.guild, "Tickets")).toBeUndefined();
+	});
+
+	it("Manage Server alone doesn't open the ticket panel: it also needs Manage Channels and Manage Roles", async () => {
+		const s = await setup({ stored: {} });
+		// a member who manages the server but not its channels or roles
+		const admin = t.discord.createUser("admin");
+		s.guild.addMember(admin, [s.guild.addRole("admins", Perm.ManageGuild)]);
+		expect(await cmd(s, "ip!ticket", admin)).toMatchInlineSnapshot(
+			`"<@<user:admin>>, <:error:0> You need the **Manage Channels** permission to use </ticket:<id>>."`,
+		);
+		expect(
+			t.discord.channelNamed(s.guild, "ticket-transcripts"),
+		).toBeUndefined();
 	});
 
 	it("Make one for transcripts hides it from everyone, even when the category is public", async () => {
@@ -893,7 +909,8 @@ describe("tickets", () => {
 		const s = await setup({ stored: {} });
 		const mod = t.discord.createUser("mod");
 		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
-		s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
+		// the panel needs Manage Channels and Manage Roles besides Manage Server
+		s.guild.addMember(mod, [s.guild.addRole("mod", MANAGES_TICKETS)]);
 		const staff = s.guild.addRole("staff");
 		const panel = await Panel.open(t.discord, s.config, mod, "ip!ticket");
 		expect(warnings(await panel.choose("Nobody is pinged", [staff.id])))
@@ -932,7 +949,8 @@ describe("tickets", () => {
 		s.guild.addMember(helper);
 		const mod = t.discord.createUser("mod");
 		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
-		s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
+		// the panel needs Manage Channels and Manage Roles besides Manage Server
+		s.guild.addMember(mod, [s.guild.addRole("mod", MANAGES_TICKETS)]);
 		const panel = await Panel.open(t.discord, s.config, mod, "ip!ticket");
 		const notPinged =
 			/^<:warning:0> <@&<role:staff>> isn.t mentionable and you don.t have permission to MENTION_EVERYONE, so it won.t be pinged\./;

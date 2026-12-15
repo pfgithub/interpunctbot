@@ -1,0 +1,27 @@
+{
+	"name": "Example: infinitetictactoe",
+	"command": "infinitetictactoe",
+	"description": "Alice reads the rules before anyone joins.",
+	"world": {
+		"users": [
+			{
+				"name": "alice",
+				"owner": true
+			},
+			{
+				"name": "bob"
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "alice",
+			"in": "general",
+			"send": "ip!infinitetictactoe"
+		},
+		{
+			"as": "alice",
+			"click": "Rules"
+		}
+	]
+}

@@ -20,7 +20,6 @@ import {
 	type FakeMessage,
 } from "../harness/fake-discord";
 import { lastMessage, panelSession, play } from "../harness/panels";
-import { sleep } from "../../src/lib/sleep";
 
 /** a guild whose autodelete limit is 1 (seeded) */
 const LIMITED = "300000000000000001";
@@ -279,7 +278,7 @@ describe("/autodelete", () => {
 		});
 	});
 
-	it("rules with many prefixes show a few of them, and the form takes at most 25", async () => {
+	it("rules with many prefixes show a few of them", async () => {
 		const s = setup();
 		// an older rule with more prefixes than the form takes, one of them long
 		const prefixes = [
@@ -342,6 +341,52 @@ describe("/autodelete", () => {
 			  ⟨select: No one⟩
 			  [Save changes]"
 		`);
+	});
+
+	it("Change on a stored rule with more prefixes than the form holds says so, instead of opening the form", async () => {
+		const s = setup();
+		const prefixes = Array.from({ length: 300 }, (_, i) => `prefix${i}`);
+		await t.bot.query(
+			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
+			[
+				s.guild.id,
+				JSON.stringify({
+					rules: [
+						storedDeleteRule(1, 1000, {
+							messages: { type: "prefix", prefixes },
+						}),
+					],
+					nextId: 2,
+				}),
+			],
+		);
+		const session = s.deliver();
+		await play(session, [open(), { click: "Edit" }, { click: "Change" }]);
+		expect(session.modals.has("owner")).toBe(false);
+		expect(shows(session)).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: This rule has 300 texts to start with, more than the form holds. To change them, add a new rule and delete this one."
+		`);
+	});
+
+	it("the prefix form takes at most 25 texts", async () => {
+		const s = setup();
+		await t.bot.query(
+			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
+			[
+				s.guild.id,
+				JSON.stringify({
+					rules: [
+						storedDeleteRule(1, 1000, {
+							messages: { type: "prefix", prefixes: ["!a"] },
+						}),
+					],
+					nextId: 2,
+				}),
+			],
+		);
+		const session = s.deliver();
+		await play(session, [open(), { click: "Edit" }]);
 		const tooMany = Array.from({ length: 26 }, (_, i) => `!${i}`);
 		await play(session, [
 			{ click: "Change" },
@@ -500,7 +545,8 @@ describe("/autodelete", () => {
 		// the third rule queues the delete of a muted member's message only
 		const muted = t.discord.userSends(s.auto, s.member, "deleted later");
 		t.discord.userSends(s.auto, s.mod, "kept");
-		await sleep(500);
+		// handled, autodelete's hook included
+		await t.discord.barrier(s.auto);
 		expect(
 			await t.bot.query<{ key: string }>(
 				"select key from timed_events where guild_id = ?",

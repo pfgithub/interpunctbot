@@ -25,12 +25,7 @@ const test = command({
 		path: "/help/test/test",
 		description:
 			"Check that inter·punct is online and can reply. Works in DMs too.",
-		examples: [
-			{
-				in: "test",
-				out: "{Emoji|success} I'm online and can reply.",
-			},
-		],
+		examples: ["test"],
 	},
 	args: {},
 	run: () => reply(raw("I'm online and can reply."), { tone: "success" }),

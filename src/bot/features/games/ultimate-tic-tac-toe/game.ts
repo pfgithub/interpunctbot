@@ -46,11 +46,11 @@ export const [ultimateTicTacToe, ultimateTicTacToeLobby] = boardGame({
 		];
 	},
 	turn: (s) => (s.status.s === "playing" ? s.players[s.status.turn].id : ""),
-	giveUp(s) {
+	giveUp(s, winner) {
 		if (s.status.s !== "playing") return;
 		s.status = {
 			s: "winner",
-			winner: s.players[s.status.turn === "x" ? "o" : "x"],
+			winner: s.players.x.id === winner ? s.players.x : s.players.o,
 			reason: GAVE_UP_REASON,
 			gaveUp: true,
 		};

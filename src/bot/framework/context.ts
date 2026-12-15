@@ -416,6 +416,8 @@ export interface DocsLookup {
 				hidden?: boolean;
 				more?: boolean;
 				panel?: string;
+				/** an error page's overview, without its "More info" link */
+				overview?: string;
 		  }
 		| undefined;
 	/** what help shows of a page: a topic page's short part, or a command's whole page */
@@ -472,8 +474,8 @@ export interface Runtime {
 	/** Cancels the stored events and this process's timers with this key. */
 	cancelScheduled(key: string): Promise<void>;
 	now(): number;
-	/** ctx.random's source; Math.random when not given */
-	random?(): number;
+	/** ctx.random's source, for the server it's in (undefined: a DM); Math.random when not given */
+	random?(guildId: string | undefined): number;
 }
 
 export function createCtx(
@@ -521,7 +523,8 @@ export function createCtx(
 			at.guildId as GuildId | undefined,
 			at.channelId as ChannelId,
 		),
-		random: () => (runtime.random ? runtime.random() : Math.random()),
+		random: () =>
+			runtime.random ? runtime.random(at.guildId) : Math.random(),
 	};
 }
 

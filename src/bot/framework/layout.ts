@@ -206,10 +206,14 @@ export type WireLayout = Omit<
 /** A layout for an edit: also clears the content and embeds, so a legacy message becomes a layout. */
 export type WireLayoutEdit = WireLayout & { content: null; embeds: [] };
 
-/** Whether the layout is within Discord's limits (wireLayout would send it). */
-export function fitsLimits(l: Layout): boolean {
+/**
+ * Whether the layout is within Discord's limits (wireLayout would send it). An element's
+ * layout counts as it will be sent: its buttons' and selects' custom_ids are short and
+ * count toward none of the limits checked.
+ */
+export function fitsLimits<M>(l: Layout<M>): boolean {
 	try {
-		wireLayout(l);
+		wireLayout(resolveLayoutActions(l, () => "x"));
 		return true;
 	} catch {
 		return false;

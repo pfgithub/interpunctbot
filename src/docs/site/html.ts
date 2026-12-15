@@ -51,34 +51,6 @@ export function siteUrl(docsPath: string): string {
 	return docsPath + "/";
 }
 
-/** @name / #channel in example messages (HTML-escaped text) → mention chips, as Discord shows them. */
-function mentionChips(html: string): string {
-	return html.replace(
-		/(^|[\s(>])([@#](?:inter·punct|[a-z][\w-]*))(?=[\s,.:;!?)<]|$)/gim,
-		'$1<span class="mention">$2</span>',
-	);
-}
-
-/** Discord-flavoured Markdown (as written in examples) → HTML, for the Discord-style example messages. */
-function discordMarkdownToHtml(text: string): string {
-	return escapeHtml(text.replace(/\\([^\w\s])/g, "$1"))
-		.replace(/\uE000/g, "&lt;")
-		.replace(/\uE001/g, "&gt;")
-		.replace(
-			/```(?:\w*\n)?([\s\S]*?)```/g,
-			(_, c: string) =>
-				'<pre class="codeblock"><code>' + c + "</code></pre>",
-		)
-		.replace(/`([^`\n]+)`/g, "<code>$1</code>")
-		.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-		.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
-		.replace(/__([^_]+)__/g, "<u>$1</u>")
-		.replace(/~~([^~]+)~~/g, "<s>$1</s>")
-		.replace(/&lt;(https?:\/\/[^\s&]+)&gt;/g, '<a href="$1">$1</a>')
-		.replace(/^[\s\S]*$/, mentionChips)
-		.replace(/\n/g, "<br>");
-}
-
 /** The website's text splits its arguments at its placeholder markers too. */
 const SITE_TOKENS =
 	/\uE002[^\uE003]*\uE003|\uE004[^\uE005]*\uE005|\[[^\]]*\]|\S+/g;
@@ -145,22 +117,3 @@ export const EMOJI: { [key: string]: string } = {
 	failure: "❌",
 	warning: "⚠️",
 };
-
-/**
- * An example message, in the markup the demo's renderer draws (demo/ui/render.ts) so the
- * demo's Discord styles (public/discord.css, scoped to .ip-discord) draw it too.
- */
-export function exampleMessage(
-	who: "you" | "bot",
-	contentDiscordMD: string,
-): string {
-	const [name, letter, colour] =
-		who === "you"
-			? ["you", "Y", "hsl(216 55% 45%)"]
-			: ["inter·punct", "I", "hsl(260 55% 45%)"];
-	const head =
-		who === "you"
-			? `<span class="author">${name}</span>`
-			: `<span class="author bot">${name}</span><span class="app-tag">APP</span>`;
-	return `<div class="ip-discord"><div class="msg"><div class="msg-main"><div class="avatar" style="background:${colour}" aria-hidden="true">${letter}</div><div class="msg-body"><div class="msg-head">${head}</div><div class="content">${discordMarkdownToHtml(contentDiscordMD)}</div></div></div></div></div>`;
-}

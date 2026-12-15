@@ -15,7 +15,7 @@
     ticket:
       type=1
       description="Set up tickets: a panel of every ticket setting, with a button to post where members open them."
-      default_member_permissions="32"
+      default_member_permissions="268435504"
       options=[]
       contexts=[0]
 - "/settings"

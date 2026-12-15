@@ -39,7 +39,7 @@ import { optional } from "../../lib/optional";
 
 type ButtonStyle = "primary" | "secondary" | "success" | "danger";
 /** A plain message's components have custom_ids; an element's may carry its messages. */
-type Action<M> = [M] extends [never]
+export type Action<M> = [M] extends [never]
 	? { customId: string }
 	: { on: M } | { customId: string };
 

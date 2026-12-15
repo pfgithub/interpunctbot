@@ -1,0 +1,31 @@
+{
+	"name": "Example: rock paper scissors",
+	"command": "rock_paper_scissors",
+	"description": "Alice picks rock, bob picks scissors.",
+	"world": {
+		"users": [
+			{
+				"name": "alice",
+				"owner": true
+			},
+			{
+				"name": "bob"
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "alice",
+			"in": "general",
+			"send": "ip!rps"
+		},
+		{
+			"as": "alice",
+			"click": "Rock"
+		},
+		{
+			"as": "bob",
+			"click": "Scissors"
+		}
+	]
+}

@@ -26,12 +26,7 @@ function notFound(name: string, other: string, otherCommand: () => Command) {
 		docs: {
 			path: "/help/fun/" + name,
 			description: "Ask for a list of commands (it's a joke).",
-			examples: [
-				{
-					in: name,
-					out: `{Emoji|failure} Command {Code|${name}} not found, type {Code|ip!${other}} for a list of commands.`,
-				},
-			],
+			examples: [name],
 		},
 		args: {},
 		requires: fun,
@@ -57,12 +52,7 @@ export const load = command({
 			"Show a fake loading message for about 30 seconds, then your message.",
 		extendedDescription:
 			"{Interpunct} deletes your command message if it can, then edits its reply a few times before showing your text.",
-		examples: [
-			{
-				in: "load done!",
-				out: '"Just one moment...", then "This is taking a bit longer than expected...", then "Please wait, fetching results...", and after about 30 seconds: done!',
-			},
-		],
+		examples: ["load done!"],
 	},
 	args: {
 		text: arg.words({ description: "What to show when loading finishes" }),
@@ -104,14 +94,7 @@ export const nowPlaying = command({
 		description: "Show a fake music player for the song you name.",
 		extendedDescription:
 			"It doesn't play anything. To play games, see {LinkDocs|/help/games}.",
-		examples: [
-			{
-				in: "play never gonna give you up",
-				out: `Now playing: never gonna give you up
-0:01━━━━━━●─────── 0:02
-⇆ㅤㅤㅤ◁ㅤㅤ❚❚ㅤㅤ▷ㅤㅤㅤ↻`,
-			},
-		],
+		examples: ["play never gonna give you up"],
 	},
 	args: { song: arg.words({ description: "The song to pretend to play" }) },
 	requires: fun,
@@ -132,12 +115,7 @@ export const acceptAll = command({
 	docs: {
 		path: "/help/fun/accept-all",
 		description: "Accept all cookies, in a manner of speaking.",
-		examples: [
-			{
-				in: "accept all",
-				out: "{Emoji|success} You made the right choice!",
-			},
-		],
+		examples: ["accept all"],
 	},
 	args: {},
 	requires: fun,
@@ -205,13 +183,7 @@ export const cube = command({
 		path: "/help/fun/cube",
 		description:
 			"Post a picture of a cube, with a link to the cube tutorial.",
-		examples: [
-			{
-				in: "cube",
-				out: `https://i.imgur.com/HXoUOPN.png
-{Blockquote|For more info on making cubes, ip!tutorial cube}`,
-			},
-		],
+		examples: ["cube"],
 	},
 	args: {},
 	requires: fun,
@@ -231,7 +203,7 @@ export const snek = command({
 	docs: {
 		path: "/help/fun/snek",
 		description: "Post a snake.",
-		examples: [{ in: "snek", out: "two snake emoji" }],
+		examples: ["snek"],
 	},
 	args: {},
 	requires: fun,
