@@ -1,4 +1,4 @@
-// Feature-usage counters (src/observability/usage.ts, table usage_daily): counts by command ×
+// Feature-usage counters (src/observability/command-usage.ts, table usage_daily): counts by command ×
 // invocation kind × result, distinct guilds per key, and never any content or ids.
 //
 // The bot flushes every second here (INTERPUNCT_USAGE_FLUSH_SECONDS=1; 5 minutes in

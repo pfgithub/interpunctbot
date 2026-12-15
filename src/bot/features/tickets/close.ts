@@ -12,7 +12,7 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/duration-format";
 import { log } from "../../../observability/log";
 import { pingUsers } from "../../../lib/mentions";
-import { countEvent } from "../../../observability/usage";
+import { countEvent } from "../../../observability/command-usage";
 import {
 	button,
 	container,

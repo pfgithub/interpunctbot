@@ -5,7 +5,7 @@ import {
 } from "discord-api-types/v10";
 import type { Bot } from "../app";
 import { listingToken } from "../../config";
-import { getGuilds } from "../../observability/process-stats";
+import { getGuilds } from "../../observability/stats-ipc";
 import { log } from "../../observability/log";
 import { production } from "../../lib/errors";
 

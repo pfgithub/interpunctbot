@@ -35,7 +35,7 @@ if (!env.edgeSocketDir) {
 const count = env.botProcesses;
 const children = new Set<ChildProcess>();
 const live = new Map<number, ChildProcess>();
-// ip!stats (src/observability/process-stats.ts): a bot process asks for every process's numbers
+// ip!stats (src/observability/stats-ipc.ts): a bot process asks for every process's numbers
 type Collect = {
 	from: number;
 	id: number;

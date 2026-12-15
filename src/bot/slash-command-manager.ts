@@ -17,7 +17,7 @@ import {
 	countInvocation,
 	countResult,
 	type InvocationKind,
-} from "../observability/usage";
+} from "../observability/command-usage";
 import { log } from "../observability/log";
 import { isFirstProcess } from "../transport/edge-client";
 import {
@@ -334,7 +334,7 @@ class InteractionHelper {
 }
 
 /**
- * An interaction no framework handler takes, for the usage counters (src/observability/usage.ts):
+ * An interaction no framework handler takes, for the usage counters (src/observability/command-usage.ts):
  * counted under "unknown" names, never option values or custom_id data.
  */
 function unknownUsage(

@@ -6,7 +6,7 @@ import { log } from "../../../observability/log";
 import {
 	processStats,
 	type ProcessStats,
-} from "../../../observability/process-stats";
+} from "../../../observability/stats-ipc";
 import {
 	arg,
 	command,

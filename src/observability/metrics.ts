@@ -295,7 +295,7 @@ export function restRateLimited(global: boolean): void {
 const commands = new Counter(
 	registry,
 	"interpunct_commands_total",
-	"Finished commands by invocation kind, command name and result (src/observability/usage.ts).",
+	"Finished commands by invocation kind, command name and result (src/observability/command-usage.ts).",
 	["kind", "command", "result"],
 );
 const errors = new Counter(
@@ -305,7 +305,7 @@ const errors = new Counter(
 	["source"],
 );
 
-/** `name` is a code-defined command name ("unknown" for anything else), see src/observability/usage.ts. */
+/** `name` is a code-defined command name ("unknown" for anything else), see src/observability/command-usage.ts. */
 export function commandFinished(
 	kind: string,
 	name: string,
@@ -316,10 +316,10 @@ export function commandFinished(
 const usageEvents = new Counter(
 	registry,
 	"interpunct_usage_events_total",
-	"Feature events counted by src/observability/usage.ts countEvent(): metric and its code-defined key (autodelete rule type, message-content feature, custom command type, ticket opened/closed, …).",
+	"Feature events counted by src/observability/command-usage.ts countEvent(): metric and its code-defined key (autodelete rule type, message-content feature, custom command type, ticket opened/closed, …).",
 	["metric", "key"],
 );
-/** `metric` and `key` are code-defined names (src/observability/usage.ts EventMetric). */
+/** `metric` and `key` are code-defined names (src/observability/command-usage.ts EventMetric). */
 export function usageEvent(metric: string, key: string): void {
 	usageEvents.inc({ metric, key: key.slice(0, 64) });
 }

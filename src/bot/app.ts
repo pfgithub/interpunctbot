@@ -47,8 +47,8 @@ import {
 	startErrorReportRetention,
 } from "../observability/report-error";
 import { startStats } from "../observability/db-stats";
-import { initProcessStats } from "../observability/process-stats";
-import { flushUsage, startUsage } from "../observability/usage";
+import { initProcessStats } from "../observability/stats-ipc";
+import { flushUsage, startUsage } from "../observability/command-usage";
 import { log, setLogShard } from "../observability/log";
 import * as metrics from "../observability/metrics";
 import { globalConfig } from "../config";
@@ -171,7 +171,7 @@ export function startBot(bot: Bot): void {
 		guilds: guildState.size,
 		users: guildState.totalMemberCount(),
 	}));
-	// Feature-usage counters (src/observability/usage.ts): each bot process writes its own rows.
+	// Feature-usage counters (src/observability/command-usage.ts): each bot process writes its own rows.
 	startUsage(processId());
 	// Product and growth numbers from the database (src/observability/db-stats.ts), exported with the metrics.
 	startStats({
