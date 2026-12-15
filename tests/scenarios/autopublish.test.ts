@@ -272,7 +272,7 @@ describe("/autopublish", () => {
 		const r = await run(s.general, s.owner, s.news);
 		expect(r.data.flags).toBe(EPHEMERAL);
 		expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
-			`"<:error:0> A server can have 1 rules: delete the ones you don't use, or ask on the support server: <https://interpunct.info/support>"`,
+			`"<:error:0> A server can have 1 rule: delete the ones you don't use, or ask on the support server: <https://interpunct.info/support>"`,
 		);
 		expect(await storedRules(s.guild.id)).toHaveLength(1);
 	});

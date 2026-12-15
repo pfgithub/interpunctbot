@@ -16,6 +16,7 @@ import {
 	type Infer,
 } from "../../../db/stored-json";
 import type { SetupCount } from "../../../observability/db-stats";
+import { plural } from "../../../lib/text";
 
 const ids = arrayOf(string);
 const none = () => [];
@@ -100,7 +101,7 @@ export async function saveRuleLimit(
 
 /** What a server is told when it has as many rules as its limit. */
 export function ruleLimitText(limit: number): string {
-	return `A server can have ${limit} rules: delete the ones you don't use, or ask on the support server: <https://interpunct.info/support>`;
+	return `A server can have ${limit} ${plural(limit, "rule")}: delete the ones you don't use, or ask on the support server: <https://interpunct.info/support>`;
 }
 
 export async function loadRules(guildId: string): Promise<AutodeleteRule[]> {
