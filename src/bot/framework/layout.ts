@@ -11,11 +11,13 @@
 // layout edit does (wireLayout's `upgrade`), so an element may start rendering a layout on
 // a message it posted as a legacy one.
 
-import { MAX_COMPONENTS, MAX_LAYOUT_TEXT, MAX_ROW_BUTTONS } from "./limits";
+import { MAX_COMPONENTS, MAX_LAYOUT_TEXT } from "./limits";
 import * as d from "discord-api-types/v10";
 import { mergePings, Text, toText } from "./markup";
 import {
+	checkRow,
 	resolveAction,
+	setReply,
 	wireAttachments,
 	wireComponent,
 	wireMentions,
@@ -254,13 +256,7 @@ export function wireLayout(
 			(l.silent ? d.MessageFlags.SuppressNotifications : 0),
 	};
 	if (l.files) json.attachments = wireAttachments(l.files);
-	if (l.replyTo) {
-		json.message_reference = {
-			message_id: l.replyTo,
-			fail_if_not_exists: true,
-		};
-		if (l.replyPing) json.allowed_mentions.replied_user = true;
-	}
+	setReply(json, l);
 	return opts.upgrade ? { content: null, embeds: [], ...json } : json;
 }
 
@@ -315,11 +311,7 @@ class LayoutWriter {
 	private row(
 		b: Extract<InnerBlock<never>, { type: "row" }>,
 	): d.APIComponentInContainer {
-		if (
-			b.row.length > MAX_ROW_BUTTONS ||
-			(b.row.length > 1 && b.row.some((c) => c.type !== "button"))
-		)
-			throw new Error("a row has up to 5 buttons, or one select menu");
+		checkRow(b.row);
 		this.count += 1 + b.row.length;
 		return {
 			type: d.ComponentType.ActionRow,
