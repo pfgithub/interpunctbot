@@ -223,30 +223,47 @@ export async function startBot(
 	const root = opts.root ?? ROOT;
 	const configDir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-test-"));
 	const dbPath = dbPathIn(configDir);
-	writeConfig(configDir, dbPath, opts);
-	await migrate(dbPath, root);
-	await opts.beforeStart?.((sql, bindings) => queryDb(dbPath, sql, bindings));
-	const entry = botEntry(root);
-	const events = await listenForEvents(configDir, discord);
-	const edge = await startEdge({ root, configDir, discord, events, opts });
-	const { bot, waitUntilReady } = runBot({
-		root,
-		entry,
-		configDir,
-		dbPath,
-		discord,
-		events,
-		edge,
-		opts,
-	});
+	// what has started so far, undone in reverse when a later step fails: a failed start
+	// leaves no config dir (with its database), events socket or edge behind
+	const undo: (() => Promise<void> | void)[] = [
+		() => removeConfigDir(configDir, dbPath),
+	];
 	try {
+		writeConfig(configDir, dbPath, opts);
+		await migrate(dbPath, root);
+		await opts.beforeStart?.((sql, bindings) =>
+			queryDb(dbPath, sql, bindings),
+		);
+		const entry = botEntry(root);
+		const events = await listenForEvents(configDir, discord);
+		undo.push(() => events.close());
+		const edge = await startEdge({
+			root,
+			configDir,
+			discord,
+			events,
+			opts,
+		});
+		undo.push(() => edge.stop());
+		const { bot, waitUntilReady } = runBot({
+			root,
+			entry,
+			configDir,
+			dbPath,
+			discord,
+			events,
+			edge,
+			opts,
+		});
+		// from here bot.stop() undoes everything, the bot too
+		undo.length = 0;
+		undo.push(() => bot.stop());
 		await waitUntilReady(0);
+		return bot;
 	} catch (e) {
-		// don't leave the edge (and a bot that's still starting) running behind a failed start
-		await bot.stop();
+		for (const step of undo.reverse()) await step();
 		throw e;
 	}
-	return bot;
 }
 
 /** The bot's database: a file in its config dir, or its own database on TEST_PG_URL. */
