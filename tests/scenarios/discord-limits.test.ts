@@ -133,7 +133,7 @@ describe("an answer Discord refuses (Invalid Form Body)", () => {
 		);
 	});
 
-	it("KNOWN BUG: a refused answer is reported twice: as a background failure and by the handler's error path", async () => {
+	it("a refused answer is reported once, by the handler's error path", async () => {
 		t.bot.allowErrorLogs();
 		const s = await game();
 		/** every report's source, guild and count, as one line each */
@@ -155,8 +155,6 @@ describe("an answer Discord refuses (Invalid Form Body)", () => {
 		t.discord.refuseRoutes.set(CALLBACK, 1);
 		const ix = t.discord.clickButton(s.msg, s.bob, idNamed(s.msg, "join"));
 		await t.discord.waitForInteractionResponse(ix);
-		await vi.waitFor(async () =>
-			expect(await added()).toEqual(["background", "el:TTT"]),
-		);
+		await vi.waitFor(async () => expect(await added()).toEqual(["el:TTT"]));
 	});
 });
