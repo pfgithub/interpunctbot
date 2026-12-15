@@ -13,7 +13,7 @@ import { ApplicationCommandType } from "discord-api-types/v10";
 import type { Ctx, FetchedMessage } from "./context";
 import { button, message, raw, type Button } from "./message";
 import { fail, reply, type Response } from "./response";
-import { MAX_ROW_BUTTONS } from "./limits";
+import { MAX_ROWS, MAX_ROW_BUTTONS } from "./limits";
 
 /** The message command's name, as Discord shows it under Apps. */
 export const MESSAGE_MENU_NAME = "interpunct";
@@ -127,7 +127,11 @@ export async function showMessageMenu(
 		return reply("There's nothing I can do with this message.", {
 			visibility: "private",
 		});
-	const rows = [...inRows(buttons), ...inRows(choices.slice(0, MAX_CHOICES))];
+	// a message holds MAX_ROWS rows: the actions first, then the choices; what doesn't fit is left out
+	const rows = [
+		...inRows(buttons),
+		...inRows(choices.slice(0, MAX_CHOICES)),
+	].slice(0, MAX_ROWS);
 	return reply(
 		message(
 			raw("What do you want to do with " + messageUrl(ctx, target) + "?"),

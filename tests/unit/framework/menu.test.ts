@@ -151,7 +151,7 @@ describe("the message context menu", () => {
 		expect(new Set(usage)).toEqual(new Set(["component|MSGACT|ok"]));
 	});
 
-	it("KNOWN BUG: more actions than five rows hold fail the menu", async () => {
+	it("more actions than five rows hold: the first five rows' worth are offered", async () => {
 		const many: Feature = {
 			name: "many",
 			messageActions: Array.from({ length: 26 }, (_, i) =>
@@ -165,7 +165,11 @@ describe("the message context menu", () => {
 		};
 		const { sent, handle } = await fwHarness([many], [mine]);
 		await handle(menu("41"));
-		expect(data(sent[0]).content).toContain("Something went wrong");
+		const rows = data(sent[0]).components!;
+		expect(rows).toHaveLength(5);
+		expect(rows.flatMap((r) => r.components).at(-1)?.label).toBe(
+			"Action 24",
+		);
 	});
 
 	it("registers the menu only when a feature offers actions", async () => {
