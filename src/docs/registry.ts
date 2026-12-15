@@ -57,9 +57,9 @@ export type RegisteredPage = {
 	};
 	/** what help shows in Discord: a topic page's short part, or a command's whole page */
 	body: string;
-	/** a topic page's rest: on the website only, after `body` (src/bot/framework/feature.ts RegisteredPage) */
+	/** a topic page's rest: on the website only, after `body` (src/bot/framework/feature.ts DocsPage) */
 	more?: string;
-	/** the settings area a topic page is about (src/bot/framework/feature.ts RegisteredPage) */
+	/** the settings area a topic page is about (src/bot/framework/feature.ts DocsPage) */
 	panel?: string;
 	/** an error page (errorDocsPage): what argument errors link to, not a topic to look for */
 	error?: true;
