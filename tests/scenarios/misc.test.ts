@@ -301,6 +301,33 @@ describe("misc commands", () => {
 			`);
 		});
 
+		it("KNOWN BUG: spooky's sample select has no route: a choice answers that the button is gone", async () => {
+			const s = setup();
+			const start = t.discord.mark();
+			t.discord.userSends(s.general, s.member, "ip!spooky");
+			const call = await t.discord.waitForBotMessage(s.general, {
+				after: start,
+			});
+			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
+			const boo = t.discord.clickButton(
+				msg,
+				s.member,
+				call.body.components[0].components[0].custom_id,
+			);
+			await t.discord.waitForInteractionResponse(boo);
+			const reply = t.discord.replyMessage(boo);
+			const pick = t.discord.chooseInSelect(
+				reply,
+				s.member,
+				"#0#dropdown",
+				["one"],
+			);
+			const r = await t.discord.waitForInteractionResponse(pick);
+			expect(r.data.content).toContain(
+				"I don't have this button anymore",
+			);
+		});
+
 		it("log enable / disable / reset", async () => {
 			const s = setup();
 			expect(await run(s.general, s.owner, "ip!log enable"))
