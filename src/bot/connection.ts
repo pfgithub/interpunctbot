@@ -1,5 +1,5 @@
 import { logger } from "../observability/log";
-import * as metrics from "../observability/metrics";
+import * as metrics from "../observability/bot-metrics";
 import { createCore, type Core } from "../transport/core";
 import { GuildState } from "../transport/guilds";
 import { EdgeGateway } from "../transport/edge-gateway";
@@ -28,7 +28,7 @@ export function createConnection(): Connection {
 	const rest = createRest();
 	const gateway = new EdgeGateway();
 
-	// Metrics hook points (src/observability/metrics.ts)
+	// Metrics hook points (src/observability/bot-metrics.ts)
 	gateway.on("dispatch", (packet) => {
 		metrics.gatewayEvent(packet.t);
 	});

@@ -33,7 +33,7 @@ OOM) loses at most the last 5 minutes.
 
 Retention: rows older than 400 days are deleted (by process 0, once a day). ~10 processes ×
 a few hundred keys a day is on the order of 1–2 M rows a year; fine for Postgres. Change
-`RETENTION_DAYS` in `src/observability/command-usage.ts` to keep more.
+`USAGE_KEPT_DAYS` in `src/jobs/retention.ts` to keep more.
 
 ### Metrics
 

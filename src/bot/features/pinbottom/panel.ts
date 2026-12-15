@@ -58,13 +58,14 @@ const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
 async function load(guildId: string): Promise<State> {
 	return {
-		pins: (await loadAllPinbottoms(guildId)).map(({ channel, pin }) => ({
-			channel,
-			message: pin.message ?? "",
-			...(storedDesign(pin.design)
-				? { design: storedDesign(pin.design) }
-				: {}),
-		})),
+		pins: (await loadAllPinbottoms(guildId)).map(({ channel, pin }) => {
+			const design = storedDesign(pin.design);
+			return {
+				channel,
+				message: pin.message ?? "",
+				...(design ? { design } : {}),
+			};
+		}),
 	};
 }
 

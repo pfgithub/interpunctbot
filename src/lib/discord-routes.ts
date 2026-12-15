@@ -3,7 +3,7 @@
 //
 //   - the edge's allowlist (src/edge/policy.ts): the routes the bot processes may call, with
 //     their mention checks, rate caps and authorization
-//   - the metrics' route labels (src/observability/metrics.ts, src/edge/rest-proxy.ts)
+//   - the metrics' route labels (src/observability/bot-metrics.ts, src/edge/rest-proxy.ts)
 //   - the bot's REST client (src/transport/discord-rest.ts), whose `call` only takes a route
 //     from this table, with that route's params, body and result types
 //

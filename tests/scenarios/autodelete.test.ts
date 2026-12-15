@@ -152,7 +152,7 @@ describe("autodelete", () => {
 		await expectNotDeleted(fromMember, 500);
 	});
 
-	it("textonly rule: deletes plain text, keeps links and attachments", async () => {
+	it("chat rule: deletes plain text, keeps links and attachments", async () => {
 		const s = setup();
 		await addRule(s, { in: ["auto"], which: "chat", after: "1s" });
 		const text = t.discord.userSends(s.auto, s.member, "just chatting");

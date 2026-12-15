@@ -9,9 +9,11 @@
 // passes in: src/bot/app.ts) so that what they show is exactly what Discord sent back.
 
 import {
+	AttachmentFlags,
 	ComponentType,
 	GatewayDispatchEvents,
 	MessageFlags,
+	UnfurledMediaItemContentScanMetadataFlags as ScanFlags,
 	type APIAttachment,
 } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
@@ -104,15 +106,23 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 
 	// --- what a message holds ---
 
+	/** attachment flags; the content scan's in capitals */
 	const FLAG_NAMES: [number, string][] = [
-		[1, "clip"],
-		[2, "thumbnail"],
+		[AttachmentFlags.IsClip, "clip"],
+		[AttachmentFlags.IsThumbnail, "thumbnail"],
+		// IsRemix, deprecated in discord-api-types: old files still carry it
 		[4, "remix"],
-		[8, "spoiler"],
-		[16, "EXPLICIT"],
-		[32, "animated"],
-		[64, "GORE"],
-		[128, "SELF-HARM"],
+		[AttachmentFlags.IsSpoiler, "spoiler"],
+		[AttachmentFlags.ContainsExplicitContent, "EXPLICIT"],
+		[AttachmentFlags.IsAnimated, "animated"],
+		[AttachmentFlags.ContainsGoreContent, "GORE"],
+		[AttachmentFlags.ContainsSelfHarmContent, "SELF-HARM"],
+	];
+	/** content_scan_metadata flags (pictures by link) */
+	const SCAN_NAMES: [number, string][] = [
+		[ScanFlags.IsExplicitContent, "EXPLICIT"],
+		[ScanFlags.IsGoreContent, "GORE"],
+		[ScanFlags.IsSelfHarmContent, "SELF-HARM"],
 	];
 	function flagNames(flags: number | undefined): string {
 		if (flags === undefined) return "flags missing";
@@ -125,7 +135,7 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 
 	const LOADING = ["unknown", "loading", "loaded", "NOT FOUND"];
 
-	/** a picture's content_scan_metadata (pictures by link): explicit 1, gore 2, self-harm 4 */
+	/** a picture's content_scan_metadata (pictures by link) */
 	function scanNames(scan: unknown): string {
 		const f =
 			scan && typeof scan === "object" && "flags" in scan
@@ -133,13 +143,7 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 				: undefined;
 		if (typeof f !== "number") return ", no scan result";
 		if (f === 0) return ", scanned: fine";
-		const names = [
-			[1, "EXPLICIT"],
-			[2, "GORE"],
-			[4, "SELF-HARM"],
-		] as const;
-		return `, scanned: ${names
-			.filter(([bit]) => f & bit)
+		return `, scanned: ${SCAN_NAMES.filter(([bit]) => f & bit)
 			.map(([, n]) => n)
 			.join(", ")}`;
 	}
@@ -558,7 +562,7 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 		args: {},
 		requires: OWNER,
 		run: (ctx) => {
-			watchedChannels.set(ctx.channelId, Date.now() + WATCH_MS);
+			watchedChannels.set(ctx.channelId, ctx.now() + WATCH_MS);
 			return reply(
 				"Watching this channel for 15 minutes: send a message with a picture.",
 			);

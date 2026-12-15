@@ -4,7 +4,6 @@
 // commands run in servers only.
 
 import { assertNever } from "../../../lib/assert-never";
-import { countEvent } from "../../../observability/command-usage";
 import {
 	designLayout,
 	fail,
@@ -40,7 +39,7 @@ export const runCustomCommand: TextFallback = {
 			)
 				continue;
 			// the type only: the name is user content
-			countEvent("custom_command", USAGE_KEY[c.type], ctx.guild.id);
+			ctx.count("custom_command", USAGE_KEY[c.type]);
 			const args = rest.trim();
 			switch (c.type) {
 				case "quotes":

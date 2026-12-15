@@ -1,11 +1,12 @@
 // src/bot/features/games/metrics.ts: game endings and abandoned games in the metrics.
 
 import { describe, expect, it } from "vitest";
-import { renderMetrics } from "../../../src/observability/metrics";
+import { renderMetrics } from "../../../src/observability/bot-metrics";
 import {
 	countAbandoned,
 	counted,
-} from "../../../src/bot/features/games/metrics";
+	registerGameMetrics,
+} from "../../../src/bot/features/games/game-metrics";
 import {
 	ticTacToe,
 	ticTacToeLobby,
@@ -49,6 +50,8 @@ const sample = (line: string) =>
 
 describe("game metrics", () => {
 	it("every game is exported at 0 from the start", () => {
+		// the games feature does this when the bot builds it
+		registerGameMetrics();
 		expect(
 			sample('interpunct_games_started_total{game="battleship"}'),
 		).toBe(0);

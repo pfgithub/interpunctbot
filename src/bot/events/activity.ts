@@ -5,7 +5,6 @@ import {
 } from "discord-api-types/v10";
 import type { Bot } from "../app";
 import { listingToken } from "../../config";
-import { totalGuildCount } from "../../observability/stats-ipc";
 import { logger } from "../../observability/log";
 import { env } from "../../env";
 
@@ -15,11 +14,12 @@ const log = logger("activity");
 export async function updateActivity({
 	gateway,
 	guildState,
-}: Pick<Bot, "gateway" | "guildState">): Promise<void> {
+	processStats,
+}: Pick<Bot, "gateway" | "guildState" | "processStats">): Promise<void> {
 	log.debug("posting");
 	const botId = guildState.botUserId;
 	if (botId) {
-		const count = await totalGuildCount();
+		const count = await processStats.totalGuildCount();
 		for (const shard of gateway.shardIds)
 			gateway.send(shard, {
 				op: GatewayOpcodes.PresenceUpdate,
@@ -52,7 +52,7 @@ export async function updateActivity({
 						"Content-Type": "application/json",
 						Authorization: dbgToken,
 					},
-					// the total across every bot process (totalGuildCount)
+					// the total across every bot process (processStats.totalGuildCount)
 					body: JSON.stringify({ guildCount: count }),
 				},
 			);

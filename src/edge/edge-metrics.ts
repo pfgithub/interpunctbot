@@ -1,6 +1,6 @@
 // The edge's Prometheus metrics: GET /metrics on 127.0.0.1:INTERPUNCT_EDGE_METRICS_PORT
 // (nix/monitoring.nix scrapes it as job "interpunct-edge"). Separate from the bot's
-// src/observability/metrics.ts on purpose: the edge stays small, and a compromised bot can't hide the
+// src/observability/bot-metrics.ts on purpose: the edge stays small, and a compromised bot can't hide the
 // edge's counts (alerts read the refusal counters from here).
 //
 // Labels are code-defined only (reasons, route templates, shard ids, interaction types):

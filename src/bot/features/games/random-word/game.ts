@@ -13,8 +13,7 @@ import {
 	type Response,
 } from "../../../framework";
 import { appPath } from "../../../../paths";
-import { gameEnded, gameStarted } from "../../../../observability/metrics";
-import { countEvent } from "../../../../observability/command-usage";
+import { gameEnded, gameStarted } from "../../../../observability/bot-metrics";
 
 const GUESS_MS = 10_000;
 const CUSTOM_WORD_COST = 5;
@@ -69,9 +68,12 @@ export async function randomWord(
 	if (custom !== undefined) {
 		const have = trophies.get(ctx.user.id) ?? 0;
 		if (have < CUSTOM_WORD_COST)
-			return reply("You need 5 trophies to set the word.", {
-				visibility: "private",
-			});
+			return reply(
+				`You need ${CUSTOM_WORD_COST} trophies to set the word.`,
+				{
+					visibility: "private",
+				},
+			);
 		trophies.set(ctx.user.id, have - CUSTOM_WORD_COST);
 		answer = reply("Sending your custom word", { visibility: "private" });
 	} else if (ctx.surface !== "text")
@@ -110,7 +112,7 @@ async function play(
 	gameStarted("randomword");
 	const start = ctx.now();
 	// guesses are matched on the messages' text (Message Content intent)
-	countEvent("message_content", "word_game", ctx.guild?.id);
+	ctx.count("message_content", "word_game");
 	let guessed = false;
 	const collector = ctx.collect.messages({
 		time: GUESS_MS,
@@ -120,7 +122,7 @@ async function play(
 			guessed = true;
 			collector.end();
 			gameEnded("randomword", "won");
-			countEvent("message_content", "word_game_guess", ctx.guild?.id);
+			ctx.count("message_content", "word_game_guess");
 			const time = ctx.now() - start;
 			const n = addTrophy(trophies, msg.author.id);
 			await say(

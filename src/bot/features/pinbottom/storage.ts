@@ -52,7 +52,7 @@ export async function loadAllPinbottoms(
 	});
 }
 
-/** Changes the channel's settings, in one locked change. */
+/** Changes the channel's settings, in one locked change; a channel left with none is dropped. */
 export function updatePinbottom<R>(
 	guildId: string,
 	channelId: string,
@@ -61,7 +61,8 @@ export function updatePinbottom<R>(
 	return setting.update(guildId, (all) => {
 		const p = ownGet(all, channelId) ?? {};
 		const result = change(p);
-		all[channelId] = p;
+		if (Object.keys(p).length) all[channelId] = p;
+		else delete all[channelId];
 		return result;
 	});
 }

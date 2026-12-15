@@ -11,8 +11,8 @@
 import { GAME_KINDS, OTHER_KINDS } from "../shared/kinds";
 import { element, type Ctx, type Row } from "../../../framework";
 import { logger } from "../../../../observability/log";
-import { gameEnded } from "../../../../observability/metrics";
-import { gameName } from "../metrics";
+import { gameEnded } from "../../../../observability/bot-metrics";
+import { gameName } from "../game-metrics";
 import { drawGrid, createGrid, type Grid } from "../shared/grid";
 import {
 	GAVE_UP_REASON,
@@ -589,7 +589,7 @@ export const battleshipPlayerBoard: Game<BattleshipPlayerBoardState> = element<
 			}
 			now = changed;
 			// a game that ends from a board (the last ship sunk); Give Up is counted with
-			// the game's own presses (metrics.ts)
+			// the game's own presses (game-metrics.ts)
 			if (changed.phase === "over" && game.phase !== "over")
 				gameEnded(gameName(battleship.kind), "won", row.stage + 1);
 			await editGameMessage(ctx, {

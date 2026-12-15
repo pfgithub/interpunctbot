@@ -66,10 +66,16 @@ export async function managesServer(ctx: Ctx): Promise<boolean> {
 	return (await denial(ctx, { runner: ["manage_server"] })) === undefined;
 }
 
+/** Discord's longest button label. */
+export const MAX_LABEL = 80;
+/** Discord's longest link button URL. */
+export const MAX_URL = 512;
+
 /** What's wrong with a link button's URL; undefined if nothing. */
 export function urlProblem(url: string): string | undefined {
 	if (!url) return "No URL";
-	if (url.length > 512) return "URL must be less than 512 characters";
+	if (url.length > MAX_URL)
+		return `URL must be less than ${MAX_URL} characters`;
 	let parsed: URL;
 	try {
 		parsed = new URL(url);
@@ -86,9 +92,9 @@ export function urlProblem(url: string): string | undefined {
 
 /** What's wrong with a button's label; undefined if nothing. */
 export function labelProblem(label: string): string | undefined {
-	return label.length <= 80
+	return label.length <= MAX_LABEL
 		? undefined
-		: "Label must be at most 80 characters long";
+		: `Label must be at most ${MAX_LABEL} characters long`;
 }
 
 /** Why the ctx's user (the sender) can't send a button giving this role here. */

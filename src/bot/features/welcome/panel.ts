@@ -357,7 +357,7 @@ async function loadSide(ctx: Ctx, guildId: string, w: Which): Promise<Side> {
 	};
 }
 
-export const panelCommand: Command = command({
+export const messagesCommand: Command = command({
 	name: "messages",
 	slash: { name: "msgs setup" },
 	docs: {

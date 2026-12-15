@@ -16,7 +16,6 @@ import {
 } from "../framework";
 import { beforeCommand, code, loadCommandPrefix } from "../framework/naming";
 import { docsUrl } from "../framework";
-import { countEvent } from "../../observability/command-usage";
 
 /** `ip!help purge` without the `help`: the page at /help/<words> or /<words>. */
 const docsPage: TextFallback = {
@@ -60,10 +59,10 @@ const unknownCommand: TextFallback = {
 			(setting === "admins" &&
 				!(await denial(ctx, { runner: ["manage_server"] })));
 		if (!shown || /^[^a-zA-Z]/.exec(cmd)) {
-			countEvent("unknown_command", "not_replied", guildId);
+			ctx.count("unknown_command", "not_replied");
 			return none;
 		}
-		countEvent("unknown_command", "replied", guildId);
+		ctx.count("unknown_command", "replied");
 		const prefix = await loadCommandPrefix(ctx);
 		const before = beforeCommand(prefix);
 		return reply(

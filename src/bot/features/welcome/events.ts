@@ -6,7 +6,6 @@
 import { ChannelType } from "discord-api-types/v10";
 import type * as d from "discord-api-types/v10";
 import { mentionsIn, withUsers } from "../../../lib/allowed-mentions";
-import { countEvent } from "../../../observability/command-usage";
 import {
 	checkDesign,
 	designLayout,
@@ -64,7 +63,7 @@ async function post(
 			? designLayout(design, (t) => textWithMentions(fill(t), pings))
 			: { text: textWithMentions(fill(saved.message), pings) },
 	);
-	countEvent("member_message", which, ctx.guild.id);
+	ctx.count("member_message", which);
 }
 
 /** The name {Name} shows on join: their nickname, else global name, else username. */
@@ -85,7 +84,7 @@ export async function goodbyeOnLeave(
 ): Promise<void> {
 	// the bot itself was removed: the guild is gone from its state
 	if (ctx.guilds.guildName(ctx.guild.id) === undefined) return;
-	// the saved has the user, not the member: {Name} is their global name or username
+	// the event has the user, not the member: {Name} is their global name or username
 	await post(
 		ctx,
 		"goodbye",

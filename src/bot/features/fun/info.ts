@@ -3,9 +3,9 @@
 import { durationFormat, uptimeFormat } from "../../../lib/duration-format";
 import type { ReadyTime } from "../../ready-time";
 import { logger } from "../../../observability/log";
-import {
-	allProcessCounts,
-	type ProcessCounts,
+import type {
+	ProcessCounts,
+	ProcessStats,
 } from "../../../observability/stats-ipc";
 import {
 	arg,
@@ -17,6 +17,7 @@ import {
 	type Ctx,
 } from "../../framework";
 import { snowflakeTime } from "../../../lib/snowflake";
+import { plural } from "../../../lib/text";
 import { fun } from "./requires";
 
 const log = logger("stats");
@@ -41,7 +42,7 @@ export const members = command({
 			{ in: "members", out: "This server has 4 members" },
 			{
 				in: "members {Role|cool}",
-				out: "This server has 1 members with the role {Role|cool} (25.0%)",
+				out: "This server has 1 member with the role {Role|cool} (25.0%)",
 			},
 		],
 	},
@@ -61,7 +62,9 @@ export const members = command({
 			throw new Error("members: the member count isn't known");
 		if (!roles)
 			return reply(
-				raw(`This server has ${total.toLocaleString("en-US")} members`),
+				raw(
+					`This server has ${total.toLocaleString("en-US")} ${plural(total, "member")}`,
+				),
 			);
 		const counts = await ctx.discord.roleMemberCounts(guildId);
 		return reply(
@@ -78,7 +81,7 @@ export const members = command({
 							minimumSignificantDigits: 3,
 							maximumSignificantDigits: 3,
 						});
-						return `This server has ${n.toLocaleString("en-US")} members with the role ${roleDisplay(ctx.guilds, guildId, role.id)} (${share})`;
+						return `This server has ${n.toLocaleString("en-US")} ${plural(n, "member")} with the role ${roleDisplay(ctx.guilds, guildId, role.id)} (${share})`;
 					})
 					.join("\n"),
 			),
@@ -119,11 +122,13 @@ Joined this server 3 years ago November 14, 2023 10:13 PM`,
 });
 
 /** Every bot process's numbers; undefined if the launcher doesn't answer. */
-async function totals(): Promise<
+async function totals(
+	processStats: ProcessStats,
+): Promise<
 	{ servers: number; users: number; processes: ProcessCounts[] } | undefined
 > {
 	try {
-		const stats = await allProcessCounts();
+		const stats = await processStats.all();
 		return {
 			servers: stats.reduce((t, s) => t + s.guilds, 0),
 			users: stats.reduce((t, s) => t + s.users, 0),
@@ -136,7 +141,10 @@ async function totals(): Promise<
 }
 
 /** `ip!stats`, which shows how long the bot has been up. */
-export function statsCommand(readyTime: ReadyTime): Command {
+export function statsCommand(
+	readyTime: ReadyTime,
+	processStats: ProcessStats,
+): Command {
 	return command({
 		name: "stats",
 		slash: false,
@@ -155,7 +163,7 @@ export function statsCommand(readyTime: ReadyTime): Command {
 		requires: fun,
 		async run(ctx: Ctx) {
 			const shard = ctx.guild && ctx.guilds.shardOf(ctx.guild.id);
-			const all = await totals();
+			const all = await totals(processStats);
 			const here = `${ctx.guilds.size.toLocaleString("en-US")} on this shard${shard === undefined ? "" : ` (id ${shard})`}`;
 			const servers = all
 				? `${all.servers.toLocaleString("en-US")} total, ${here}. Serving about ${all.users.toLocaleString("en-US")} users.`

@@ -19,6 +19,7 @@ import {
 	PermissionFlagsBits as P,
 } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/duration-format";
+import { sleep } from "../../../lib/sleep";
 import {
 	asksSkipped,
 	boxValue,
@@ -54,7 +55,7 @@ import {
 	type Update,
 } from "../../framework";
 import { vetStoredText } from "./stored-text";
-import { DEFAULT_DELETE_AFTER } from "./close";
+import { DEFAULT_DELETE_AFTER_MS } from "./close";
 import { createTicket, createTicketButton } from "./create";
 import { DISABLE_ASK, disableConfirmation, turnTicketsOff } from "./disable";
 import type { Overwrite } from "../../../transport/guilds";
@@ -99,7 +100,7 @@ const H = 60 * 60_000;
 const CLOSE_AFTER = [H, 6 * H, 24 * H, 3 * 24 * H, 7 * 24 * H];
 const M = 60_000;
 /** how long a closed ticket's channel stays: the first is the default */
-const DELETE_AFTER = [DEFAULT_DELETE_AFTER, 5 * M, H, 24 * H];
+const DELETE_AFTER = [DEFAULT_DELETE_AFTER_MS, 5 * M, H, 24 * H];
 const NEVER = "never";
 const CREATOR_CLOSES = "creator";
 const DM_ON_CLOSE = "dm";
@@ -210,8 +211,7 @@ async function createChannel(
  * the panel made, so the panel shows it.
  */
 async function waitForGuildState(done: () => boolean): Promise<void> {
-	for (let i = 0; i < 30 && !done(); i++)
-		await new Promise((r) => setTimeout(r, 100));
+	for (let i = 0; i < 30 && !done(); i++) await sleep(100);
 }
 
 const canSee = (ctx: Ctx, channel: string, role: string) =>
@@ -303,7 +303,7 @@ function render(config: State, ctx: GuildCtx) {
 		? transcriptsProblem(ctx, config.transcripts)
 		: undefined;
 	const close = config.autoclose;
-	const deleteAfter = config.deleteAfter || DEFAULT_DELETE_AFTER;
+	const deleteAfter = config.deleteAfter || DEFAULT_DELETE_AFTER_MS;
 	const deleteTimes = DELETE_AFTER.includes(deleteAfter)
 		? DELETE_AFTER
 		: [...DELETE_AFTER, deleteAfter].sort((a, b) => a - b);
@@ -706,7 +706,8 @@ async function setPart(
 		case "deleteAfter": {
 			const ms = Number(v[0]);
 			return await saveConfig(ctx, (m) => {
-				if (ms > 0 && ms !== DEFAULT_DELETE_AFTER) m.deleteAfter = ms;
+				if (ms > 0 && ms !== DEFAULT_DELETE_AFTER_MS)
+					m.deleteAfter = ms;
 				else delete m.deleteAfter;
 			});
 		}
@@ -892,7 +893,7 @@ export const ticketPanel = element<State, Msg, InServer>({
 			case "test": {
 				if (!state.category) return {};
 				const opened = await createTicket(
-					{ ...ctx, guild: ctx.guild },
+					ctx,
 					{ id: ctx.user.id, name: ctx.user.name },
 					"🧪",
 				);

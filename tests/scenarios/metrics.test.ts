@@ -1,4 +1,4 @@
-// Prometheus metrics (src/observability/metrics.ts): with INTERPUNCT_METRICS_PORT set the bot
+// Prometheus metrics (src/observability/bot-metrics.ts): with INTERPUNCT_METRICS_PORT set the bot
 // serves /metrics on 127.0.0.1 (the port + the bot process's index; 0 here). Checks the
 // counters move and that the output carries no ids and no content.
 

@@ -671,12 +671,10 @@ export const quickrankPanel = element<State, Msg, InServer>({
 			case "edit":
 			case "delete":
 				return [TAG[msg.t], msg.role];
-			case "manager":
-			case "many":
-				return [TAG[msg.t]];
 			case "set":
 				return [TAG.set, msg.part];
 			default:
+				// a select's choices (manager, many) come after its parts
 				return [TAG[msg.t]];
 		}
 	},

@@ -1,4 +1,4 @@
-// Checkers's text command (`ip!checkers`) and its help page; /play starts it too.
+// The checkers text command (`ip!checkers`) and its help page; /play starts it too.
 
 import type { GameCommand } from "../shared/game-command";
 

@@ -11,6 +11,7 @@
 // role and again to take it off. What the builder shows is builder-view.ts.
 
 import { humanList } from "../../../lib/text";
+import { logger } from "../../../observability/log";
 import { backToSettings } from "../settings/back";
 import {
 	canManageRole,
@@ -35,6 +36,7 @@ import {
 import {
 	labelProblem,
 	managesServer,
+	MAX_LABEL,
 	panelMessage,
 	urlProblem,
 	type PanelButton,
@@ -46,12 +48,15 @@ import {
 	MAX_TEXT,
 	MAX_EMOJIS,
 	NONE,
+	ROW_WIDTH,
 	type Emoji,
 	type State,
 	type Msg,
 	COLORS,
 } from "./builder-state";
 import { render, textForm, linkForm, labelForm } from "./builder-view";
+
+const log = logger("panel builder");
 
 /** "Minecraft" and "minecraft" match: lower case, letters and digits only. */
 const bare = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -84,8 +89,8 @@ function cantUse(ctx: GuildCtx, id: string): string | undefined {
 
 const saved = (s: State): SavedPanel => {
 	const rows: PanelButton[][] = [];
-	for (let i = 0; i < s.buttons.length; i += 5)
-		rows.push(s.buttons.slice(i, i + 5));
+	for (let i = 0; i < s.buttons.length; i += ROW_WIDTH)
+		rows.push(s.buttons.slice(i, i + ROW_WIDTH));
 	return { rows, ...(s.text && !s.design ? { content: s.text } : {}) };
 };
 
@@ -130,11 +135,17 @@ export async function stateOf(
 	more: Partial<State> = {},
 ): Promise<State> {
 	const guildId = ctx.guild.id;
+	// the builder opens without the saved panels' menu if they can't be read
 	const listed = async (owner: "g" | "u", id: string) =>
-		(await recentPanels(id).catch(() => [])).map((p) => ({
-			owner,
-			name: p.name,
-		}));
+		(
+			await recentPanels(id).catch((e: unknown) => {
+				log.warn("loading saved panels failed", {
+					guild: guildId,
+					err: e,
+				});
+				return [];
+			})
+		).map((p) => ({ owner, name: p.name }));
 	return {
 		text: "",
 		buttons: [],
@@ -168,7 +179,7 @@ function addRoles(ctx: GuildCtx, s: State, ids: string[]) {
 		const emoji = s.emojis.find((e) => bare(e.name) === bare(name));
 		return {
 			color: "secondary",
-			label: name.slice(0, 80),
+			label: name.slice(0, MAX_LABEL),
 			...(emoji ? { emoji: emoji.id } : {}),
 			action: { kind: "role", role_id: id, role_name: name },
 		};

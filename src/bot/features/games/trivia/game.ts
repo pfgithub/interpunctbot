@@ -18,7 +18,8 @@ import {
 } from "../../../framework";
 import { repeatEdits } from "../../../../lib/repeat-edits";
 import { humanList } from "../../../../lib/text";
-import { gameEnded, gameStarted } from "../../../../observability/metrics";
+import { gameEnded, gameStarted } from "../../../../observability/bot-metrics";
+import { triviaCommand } from "./command";
 
 type Question = {
 	category: string;
@@ -30,7 +31,7 @@ type Question = {
 };
 
 /** the trivia help page, linked from the permission errors */
-const HELP_PATH = "/help/fun/trivia";
+const HELP_PATH = triviaCommand.docs.path;
 
 const ANSWER_MS = 20_000;
 /** the "Time Left" edits stop after this, if the answers haven't closed by then */

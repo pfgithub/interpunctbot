@@ -1,4 +1,4 @@
-// The names framework handlers are counted under (src/observability/usage.ts). They stay the same over
+// The names framework handlers are counted under (src/observability/command-usage.ts). They stay the same over
 // time, so counts stay comparable with earlier data:
 //   text command   its canonical name, aliases merged ("autodelete add channel")
 //   slash command  "/" and its words ("/autodelete add channel")
@@ -27,7 +27,7 @@ export type UsageCounter = {
 		result: UsageResult,
 		guildId: string | undefined,
 	): void;
-	/** a feature event (src/observability/usage.ts countEvent) */
+	/** a feature event (ctx.count; src/observability/command-usage.ts) */
 	event(metric: EventMetric, key: string, guildId: string | undefined): void;
 };
 

@@ -42,12 +42,13 @@ import {
 import { calculator, createCalculator } from "./calculator/game";
 import { circleGame, circleGameLobby } from "./circle-game/game";
 import { gettingOverIt, createGettingOverIt } from "./getting-over-it/game";
+import { gettingOverItCommand } from "./getting-over-it/command";
 import {
 	infiniteTicTacToe,
 	infiniteTicTacToeLobby,
 } from "./infinite-tic-tac-toe/game";
 import { nullProto } from "../../../lib/safekeys";
-import { countStarted } from "./metrics";
+import { countStarted } from "./game-metrics";
 import { randomWord, type Trophies } from "./random-word/game";
 import {
 	rockPaperScissors,
@@ -90,13 +91,13 @@ function twoPlayer<S>(
 	game: Game<S>,
 	lobby: Lobby<S>,
 	about: string,
-	fun = true,
+	opts: Pick<Entry, "fun"> = { fun: true },
 ): Entry {
 	return {
 		name: lobby.title,
 		about,
 		players: "two",
-		fun,
+		fun: opts.fun,
 		async launch(ctx, { opponent }) {
 			const me = ctx.user.id;
 			if (opponent !== me)
@@ -184,7 +185,7 @@ const GAMES = {
 		rockPaperScissors,
 		rockPaperScissorsLobby,
 		"Both pick at once; the picks show when both are in.",
-		false,
+		{ fun: false },
 	),
 	trivia: {
 		name: "Trivia",
@@ -209,7 +210,7 @@ const GAMES = {
 		launch: async (ctx) =>
 			missingPermission(ctx, P.UseExternalEmojis, "use external emojis", {
 				game: "goi",
-				path: "/help/fun/goi",
+				path: gettingOverItCommand.docs.path,
 			}) ??
 			(await posted(
 				ctx,

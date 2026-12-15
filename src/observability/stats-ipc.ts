@@ -35,58 +35,67 @@ const COLLECT_TIMEOUT_MS = 3000;
 
 // ---- in a bot process
 
-let localCounts: (() => ProcessCounts) | undefined;
-let nextRequest = 0;
-const pending = new Map<number, (counts: ProcessCounts[]) => void>();
-
 /** Sends to the launcher; nothing without one (a bot process run on its own). */
 function toLauncher(msg: BotToLauncher): void {
 	process.send?.(msg);
 }
 
-/** Answers the launcher's stats requests with this process's numbers (call once). */
-export function answerStatsRequests(counts: () => ProcessCounts): void {
-	localCounts = counts;
-	if (!process.send) return;
-	process.on("message", (msg: LauncherToBot) => {
-		if (msg?.type === "stats-collect")
-			toLauncher({ type: "stats-reply", id: msg.id, counts: counts() });
-		else if (msg?.type === "stats-result") {
-			pending.get(msg.id)?.(msg.counts);
-			pending.delete(msg.id);
-		}
-	});
-}
+/** A bot process's side, made once at startup (src/bot/app.ts). */
+export class ProcessStats {
+	private nextRequest = 0;
+	private readonly pending = new Map<
+		number,
+		(counts: ProcessCounts[]) => void
+	>();
 
-/**
- * Every bot process's counts (this one's only, without a launcher or when it doesn't
- * answer in time). After answerStatsRequests.
- */
-export async function allProcessCounts(): Promise<ProcessCounts[]> {
-	const counts = localCounts;
-	if (!counts) throw new Error("answerStatsRequests wasn't called");
-	if (!process.send) return [counts()];
-	const id = nextRequest++;
-	return await new Promise<ProcessCounts[]>((resolve) => {
-		const timer = setTimeout(() => {
-			pending.delete(id);
-			resolve([counts()]);
-		}, ASK_TIMEOUT_MS);
-		pending.set(id, (all) => {
-			clearTimeout(timer);
-			resolve(all);
+	/** `counts`: this process's numbers, read when asked */
+	constructor(private readonly counts: () => ProcessCounts) {}
+
+	/** Answers the launcher's requests from now on (once; nothing without a launcher). */
+	listen(): void {
+		if (!process.send) return;
+		process.on("message", (msg: LauncherToBot) => {
+			if (msg?.type === "stats-collect")
+				toLauncher({
+					type: "stats-reply",
+					id: msg.id,
+					counts: this.counts(),
+				});
+			else if (msg?.type === "stats-result") {
+				this.pending.get(msg.id)?.(msg.counts);
+				this.pending.delete(msg.id);
+			}
 		});
-		toLauncher({ type: "stats-request", id });
-	});
-}
+	}
 
-/** The number of servers across every bot process; undefined if it can't be counted. */
-export async function totalGuildCount(): Promise<number | undefined> {
-	try {
-		return (await allProcessCounts()).reduce((t, s) => t + s.guilds, 0);
-	} catch (e) {
-		log.warn("collecting the processes' counts failed", { err: e });
-		return undefined;
+	/**
+	 * Every bot process's counts (this one's only, without a launcher or when it doesn't
+	 * answer in time).
+	 */
+	async all(): Promise<ProcessCounts[]> {
+		if (!process.send) return [this.counts()];
+		const id = this.nextRequest++;
+		return await new Promise<ProcessCounts[]>((resolve) => {
+			const timer = setTimeout(() => {
+				this.pending.delete(id);
+				resolve([this.counts()]);
+			}, ASK_TIMEOUT_MS);
+			this.pending.set(id, (all) => {
+				clearTimeout(timer);
+				resolve(all);
+			});
+			toLauncher({ type: "stats-request", id });
+		});
+	}
+
+	/** The number of servers across every bot process; undefined if it can't be counted. */
+	async totalGuildCount(): Promise<number | undefined> {
+		try {
+			return (await this.all()).reduce((t, s) => t + s.guilds, 0);
+		} catch (e) {
+			log.warn("collecting the processes' counts failed", { err: e });
+			return undefined;
+		}
 	}
 }
 

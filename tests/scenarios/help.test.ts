@@ -1,8 +1,9 @@
+// Help in Discord: /help shows slash syntax, ip!help text syntax with the server's prefix.
+
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { layoutText } from "../harness/layout";
 
-// Help in Discord: /help shows slash syntax, ip!help text syntax with the server's prefix.
 describe("help", () => {
 	const t = useBot();
 

@@ -14,6 +14,7 @@ import {
 import {
 	cantGive,
 	giveRoles,
+	giverOf,
 	rankAnnouncement,
 	hasQuickrankRole,
 	rolesToGive,
@@ -112,10 +113,7 @@ export const rankCommand = command({
 			if (refused) return refused;
 		}
 		const roles = splitByHas(ranked);
-		await giveRoles(ctx, guildId, member, roles.give, {
-			id: ctx.user.id,
-			name: ctx.user.displayName ?? ctx.user.name ?? "",
-		});
+		await giveRoles(ctx, guildId, member, roles.give, giverOf(ctx));
 		const announcement = rankAnnouncement(ctx, {
 			guildId,
 			giverId: ctx.user.id,

@@ -4,6 +4,7 @@
 // a before/after comparison and recorded as a flow.
 
 import type { Step, StepKind, World } from "./flow/format.ts";
+import type { UserDrafts } from "./flow/runner.ts";
 import type { SlashCommandDef } from "./flow/slash.ts";
 import type { Component, Names, ViewMessage } from "./flow/view.ts";
 
@@ -59,14 +60,8 @@ export type SideState = {
 	names: Names;
 	/** open modals, by user name */
 	modals: Record<string, ModalData>;
-	/**
-	 * by user name: what a `draft` step typed in the chat box (`chat`, in channel `in`) and
-	 * filled in the open form (`form`), not sent yet
-	 */
-	drafts: Record<
-		string,
-		{ chat?: Step; in?: string; form?: Record<string, unknown> }
-	>;
+	/** by user name: what a `draft` step typed in the chat box and filled in the open form */
+	drafts: Record<string, UserDrafts>;
 	/** why this side's story path gave up, once it has */
 	gaveUp?: string;
 	log: LogEntry[];

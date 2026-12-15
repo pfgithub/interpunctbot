@@ -1,9 +1,9 @@
-// src/observability/metrics.ts, src/lib/prometheus.ts and src/observability/log.ts helpers
+// src/observability/bot-metrics.ts, src/lib/prometheus.ts and src/observability/log.ts helpers
 // that don't need a bot.
 
 import { describe, expect, it } from "vitest";
 import { Counter, Gauge, Registry } from "../../src/lib/prometheus";
-import { routeTemplate } from "../../src/observability/metrics";
+import { routeTemplate } from "../../src/observability/bot-metrics";
 import { formatLine, journalText } from "../../src/observability/log";
 
 describe("routeTemplate", () => {
