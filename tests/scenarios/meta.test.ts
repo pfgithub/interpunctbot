@@ -139,6 +139,16 @@ describe("log aliases", () => {
 			"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use `ip!log reset`.",
 		]);
 	});
+	it("KNOWN BUG: log disable says the logs were deleted, though none were kept", async () => {
+		const s = setup();
+		await t.bot.query(
+			"insert into guilds (id, prefix, logging) values (?, 'ip!', 'true')",
+			[s.guild.id],
+		);
+		expect(await run(s.general, s.owner, "ip!log disable")).toEqual([
+			"<@<user:owner>>, <:success:0> Logs have been disabled and deleted.",
+		]);
+	});
 	it("log reset on a server that still has logging on says there are no logs to reset", async () => {
 		const s = setup();
 		// logging on, from before it was removed
