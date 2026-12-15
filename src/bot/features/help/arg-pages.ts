@@ -1,5 +1,5 @@
 // The /arg pages: how to give each kind of value to a command, and the error pages that
-// argument errors link to. DG markup until Phase 5.
+// argument errors link to, in docs markup (DG).
 
 import type { DocsPage } from "../../framework";
 import { errorPage, page } from "./pages";
@@ -184,7 +184,7 @@ Write a number followed by a unit, like {Code|10s}, {Code|5 minutes} or {Code|1.
 		`{Title|Time units}
 Units don't depend on case. Each line lists every spelling that works.
 
-- Milliseconds: ms, milisecond, miliseconds
+- Milliseconds: ms, millisecond, milliseconds
 - Seconds: s, sec, secs, second, seconds
 - Minutes: m, min, mins, minute, minutes
 - Hours: h, hr, hrs, hour, hours

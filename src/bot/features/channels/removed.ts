@@ -10,9 +10,9 @@ function renamed(oldName: string, newName: string, version = "3.0"): Command {
 	return command({
 		name,
 		docs: {
-			path: "/help/depricated/" + name.replace(" ", "/"),
+			path: "/help/deprecated/" + name.replace(" ", "/"),
 			usage: name,
-			description: "depricated",
+			description: "renamed",
 			examples: [],
 			hidden: true,
 		},
@@ -122,7 +122,7 @@ export const removedCommands: Command[] = [
 		"To see a role's ID, turn on Developer Mode in Discord's settings (Advanced), then right-click the role in Server Settings → Roles and choose Copy Role ID.",
 		"3.0",
 	),
-	// removed during the cleanup, without a version
+	// removed without a version number
 	removed(
 		"vote",
 		"Discord has built-in polls now: use the + button next to the message box, then Create Poll.",
