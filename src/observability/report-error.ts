@@ -196,7 +196,7 @@ export function reportError(
 }
 
 /** Delete reports not seen for ~30 days. */
-export async function purgeOldErrorReports(now = Date.now()): Promise<number> {
+async function purgeOldErrorReports(now = Date.now()): Promise<number> {
 	if (!globalKnex) return 0;
 	const deleted = await reportsDb()
 		.where("last_seen", "<", `${now - RETENTION_MS}`)
