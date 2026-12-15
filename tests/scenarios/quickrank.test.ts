@@ -4,6 +4,7 @@ import { buttonsOf, textOf } from "../harness/layout";
 import { quickrankSettings, type Ranks } from "../harness/quickrank";
 import { Panel } from "../harness/panels";
 import {
+	ALL_PERMISSIONS,
 	Perm,
 	type FakeGuild,
 	type FakeMessage,
@@ -884,6 +885,23 @@ describe("quickrank / rank", () => {
 			const emoji = rankEmoji(s);
 			await deliver(s, { emojis: [[emoji, s.sub10]] });
 			s.guild.updateRole(s.botRole, { position: 1 });
+			const target = t.discord.userSends(s.channel, s.member, "my run");
+			expect(
+				await rankByReaction(s, target, s.owner, emoji),
+			).toMatchInlineSnapshot(
+				`"<@<user:owner>>, :x: I do not have permission to manage @SUB-10. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
+			);
+			expect(rolesOf(s.guild, s.member)).toEqual([]);
+		});
+
+		it("the bot without Manage Roles", async () => {
+			const s = setup();
+			const emoji = rankEmoji(s);
+			await deliver(s, { emojis: [[emoji, s.sub10]] });
+			s.guild.setRolePermissions(
+				s.botRole,
+				ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.ManageRoles,
+			);
 			const target = t.discord.userSends(s.channel, s.member, "my run");
 			expect(
 				await rankByReaction(s, target, s.owner, emoji),
