@@ -252,12 +252,12 @@ describe("speedrun", () => {
 			).toMatchInlineSnapshot(`
 				[
 				  "<@<user:owner>>, <:error:0> The category \`100%\` is not in the game.
-					Valid categories: Any%, All Red Berries, Chapter 1",
+					Valid categories: Any%, All Red Berries",
 				]
 			`);
 		});
 
-		it("KNOWN BUG: a level category is saved as the default, though only full-game categories work", async () => {
+		it("a level category can't be the default: only full-game categories work", async () => {
 			const s = setup();
 			expect(
 				await run_(
@@ -267,7 +267,8 @@ describe("speedrun", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:0> Default speedrun page updated to celeste\\: chapter 1 \\(ids\\: game-celeste, cat-il\\). Took N ms.",
+				  "<@<user:owner>>, <:error:0> The category \`chapter 1\` is not in the game.
+					Valid categories: Any%, All Red Berries",
 				]
 			`);
 		});

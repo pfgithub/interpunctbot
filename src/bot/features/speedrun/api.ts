@@ -61,7 +61,12 @@ export async function gameCategories(gameId: string): Promise<Category[]> {
 	const res = await fetchJson<{
 		data: Category[];
 	}>`https://www.speedrun.com/api/v1/games/${gameId}/categories`;
-	return res.data.filter((cat) => cat.type === "per-game");
+	return fullGame(res.data);
+}
+
+/** The full-game categories of `categories`: the leaderboards the commands read. */
+export function fullGame(categories: readonly Category[]): Category[] {
+	return categories.filter((cat) => cat.type === "per-game");
 }
 
 /** One category, by its id. */

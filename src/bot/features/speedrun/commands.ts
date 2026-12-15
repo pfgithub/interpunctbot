@@ -310,7 +310,7 @@ const set: Command = command({
 					),
 				);
 			const game = games[0]!; // exactly one, checked above
-			const categories = game.categories.data;
+			const categories = api.fullGame(game.categories.data);
 			const category = categories.find((c) =>
 				sameCategory(c.name, categoryName),
 			);
