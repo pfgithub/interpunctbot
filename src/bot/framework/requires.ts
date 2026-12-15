@@ -50,12 +50,43 @@ export type Requires = {
  */
 export type InServer = Requires & { guild: true };
 
-const BOT_BITS: { [key in BotPerm]: [bigint, string] } = {
-	manage_channels: [P.ManageChannels, "Manage Channels"],
-	manage_emoji: [P.ManageGuildExpressions, "Manage Expressions"],
-	manage_messages: [P.ManageMessages, "Manage Messages"],
-	ban_members: [P.BanMembers, "Ban Members"],
+/** Each permission's bit and its name as Discord shows it, for denials and help pages. */
+const PERMISSIONS: {
+	[key in Exclude<RunnerPerm, "bot_owner"> | BotPerm]: {
+		bit: bigint;
+		name: string;
+		/** checked in the channel, not the server */
+		inChannel?: true;
+	};
+} = {
+	manage_server: { bit: P.ManageGuild, name: "Manage Server" },
+	manage_channels: { bit: P.ManageChannels, name: "Manage Channels" },
+	manage_emoji: { bit: P.ManageGuildExpressions, name: "Manage Expressions" },
+	manage_messages: { bit: P.ManageMessages, name: "Manage Messages" },
+	manage_messages_here: {
+		bit: P.ManageMessages,
+		name: "Manage Messages",
+		inChannel: true,
+	},
+	ban_members: { bit: P.BanMembers, name: "Ban Members" },
 };
+
+/** What a command's help page says it needs: the runner's permissions, then the bot's. */
+export function requirementsInWords(req: Requires): string[] {
+	const words: string[] = [];
+	for (const perm of req.runner ?? []) {
+		if (perm === "bot_owner") {
+			words.push("Bot owner only.");
+			continue;
+		}
+		const { name, inChannel } = PERMISSIONS[perm];
+		words.push(`You need ${name}${inChannel ? " in the channel" : ""}.`);
+	}
+	const bot = req.bot ?? [];
+	for (const perm of "perms" in bot ? bot.perms : bot)
+		words.push(`inter·punct needs ${PERMISSIONS[perm].name}.`);
+	return words;
+}
 
 /** What a denial says the member tried: "use </purge:…>", "change the prefix" */
 type Action = string | Text;
@@ -121,7 +152,7 @@ export async function checkRequires(
 		const have = guildWide
 			? botGuildPermissions(ctx.guilds, guild.id)
 			: ctx.guilds.botPermissionsFor(channelId ?? ctx.channelId);
-		const [bit, name] = BOT_BITS[perm];
+		const { bit, name } = PERMISSIONS[perm];
 		// unknown: let Discord decide
 		if (have === undefined || (have & bit) === bit) continue;
 		const where = guildWide
@@ -184,49 +215,19 @@ async function runnerDenial(
 	const { id, roles } = ctx.user;
 	const has = (bits: bigint | undefined, bit: bigint) =>
 		bits !== undefined && (bits & bit) === bit;
-	const guildWide = ctx.guilds.guildPermissions(guild.id, id, roles);
-	const need = async (name: string, here = false) =>
-		md`You need the **${name}** permission${raw(here ? " in this channel" : "")} to ${await action()}.`;
-	switch (perm) {
-		case "manage_server": {
-			if (has(guildWide, P.ManageGuild)) return undefined;
-			// The bot manager role is gone: someone who had it is told why it stopped working.
-			const role = await guild.settings.getManageBotRole();
-			if (!role || !roles.includes(role))
-				return await need("Manage Server");
-			const named = roleDisplay(ctx.guilds, guild.id, role);
-			return md`You need the **Manage Server** permission to ${await action()}. The ${raw(named)} role doesn't count anymore, because I no longer have a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles.`;
-		}
-		case "manage_messages":
-			return has(guildWide, P.ManageMessages)
-				? undefined
-				: await need("Manage Messages");
-		case "manage_channels":
-			return has(guildWide, P.ManageChannels)
-				? undefined
-				: await need("Manage Channels");
-		case "manage_emoji":
-			return has(guildWide, P.ManageGuildExpressions)
-				? undefined
-				: await need("Manage Expressions");
-		case "ban_members":
-			return has(guildWide, P.BanMembers)
-				? undefined
-				: await need("Ban Members");
-		case "manage_messages_here":
-			return has(
-				ctx.guild &&
-					ctx.guilds.permissionsFor(
-						ctx.guild.id,
-						ctx.channelId,
-						id,
-						roles,
-					),
-				P.ManageMessages,
-			)
-				? undefined
-				: await need("Manage Messages", true);
-	}
+	const { bit, name, inChannel } = PERMISSIONS[perm];
+	const have = inChannel
+		? ctx.guilds.permissionsFor(guild.id, ctx.channelId, id, roles)
+		: ctx.guilds.guildPermissions(guild.id, id, roles);
+	if (has(have, bit)) return undefined;
+	const need = async () =>
+		md`You need the **${name}** permission${raw(inChannel ? " in this channel" : "")} to ${await action()}.`;
+	if (perm !== "manage_server") return await need();
+	// The bot manager role is gone: someone who had it is told why it stopped working.
+	const role = await guild.settings.getManageBotRole();
+	if (!role || !roles.includes(role)) return await need();
+	const named = roleDisplay(ctx.guilds, guild.id, role);
+	return md`You need the **Manage Server** permission to ${await action()}. The ${raw(named)} role doesn't count anymore, because I no longer have a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles.`;
 }
 
 /** A role in a message: `@name` if it's mentionable or the bot may mention everyone, else `<@&id>`. */

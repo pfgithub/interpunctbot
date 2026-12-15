@@ -10,7 +10,6 @@ import {
 	gameStarted,
 	type GameEnd,
 } from "../../../observability/metrics";
-import { whenElementsPurged } from "../../../jobs/retention";
 import type { BattleshipState } from "./battleship/game";
 import type { CircleGameState } from "./circle-game/game";
 import type { BoardGameState } from "./shared/board-game";
@@ -161,4 +160,3 @@ export function countAbandoned(
 		}
 	}
 }
-whenElementsPurged(countAbandoned);

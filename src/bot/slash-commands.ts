@@ -4,6 +4,7 @@
 import type * as d from "discord-api-types/v10";
 import type { Bot } from "./app";
 import { slashPlainText } from "../docs/markup/plain";
+import type { DocsRegistry } from "../docs/registry";
 
 export type UnsubmittedAPIApplicationCommand = Omit<
 	d.APIApplicationCommand,
@@ -21,9 +22,10 @@ export type SlashCommandList = {
 /** What gets registered with Discord: the framework's slash commands, then the message context menu, in this order. */
 export function slashCommandList(
 	framework: Bot["framework"],
+	docs: DocsRegistry,
 ): SlashCommandList {
 	const list = Object.fromEntries<NamelessAPIApplicationCommand>([
-		...framework.slashCommands(slashPlainText),
+		...framework.slashCommands((dg) => slashPlainText(docs, dg)),
 		...framework.messageCommands(),
 	]);
 	if (Object.entries(list).length > 100)

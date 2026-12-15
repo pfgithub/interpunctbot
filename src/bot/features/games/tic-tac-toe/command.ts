@@ -7,7 +7,6 @@ export const ticTacToeCommand: Command = gameCommand({
 	name: "tictactoe",
 	docs: {
 		path: "/help/fun/tictactoe",
-		usage: "tictactoe",
 		description:
 			"Start a game of tic tac toe against another member. Get three in a row (across, down or diagonally) to win; a full board with no three in a row is a tie. The text command also answers to ttt and tic tac toe.",
 		examples: [

@@ -519,7 +519,6 @@ export const settingsCommand: Command = command({
 	name: "settings",
 	docs: {
 		path: "/help/settings",
-		usage: "settings",
 		description:
 			"Everything inter·punct is set up with on this server, in one panel: welcome messages, tickets, ranks, autodelete, saved replies, role buttons, and the prefix and other general settings.",
 		slashDescription:

@@ -46,3 +46,6 @@ export const games: Feature = {
 	routes: [oldGameIds, expiredRockPaperScissors],
 	docsPages: [gamesPage],
 };
+
+/** The purged games that never ended, for the retention job (src/bot/app.ts). */
+export { countAbandoned } from "./metrics";

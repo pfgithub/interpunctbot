@@ -8,7 +8,6 @@ const about = command({
 	name: "about",
 	slash: false,
 	docs: {
-		usage: "about",
 		description:
 			"Show who runs inter·punct, the invite link and the support server.",
 		examples: [
@@ -26,7 +25,6 @@ const invite = command({
 	name: "invite",
 	slash: false,
 	docs: {
-		usage: "invite",
 		description: "Get the link to add inter·punct to a server.",
 		examples: [
 			{

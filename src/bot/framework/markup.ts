@@ -41,7 +41,7 @@ export function mergePings(a: Pings, b: Pings): Pings {
 }
 
 /**
- * The bot's original markdown escaping, for docs text (src/docs/dg.ts). It escapes `]`
+ * The bot's original markdown escaping, for docs text (src/docs/markup/). It escapes `]`
  * only before a `"` (a typo in the pattern, kept so those texts don't change).
  */
 export function escapeDocsText(text: string): string {

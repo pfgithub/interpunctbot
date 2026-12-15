@@ -505,7 +505,6 @@ export const panelCommand: Command = command({
 	name: "panel",
 	docs: {
 		path: "/help/buttons/panel",
-		usage: "panel",
 		description:
 			"Post a message with buttons that give members roles or open links, or change one you posted.",
 		examples: [],

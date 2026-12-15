@@ -15,7 +15,6 @@ describe("a text command answering none", () => {
 					command({
 						name: "quiet",
 						docs: {
-							usage: "quiet",
 							description: "Q.",
 							examples: [],
 						},

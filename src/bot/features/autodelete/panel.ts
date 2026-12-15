@@ -886,7 +886,6 @@ export const panelCommand: Command = command({
 	docs: {
 		// the guide is /help/autodelete
 		path: "/help/autodelete/panel",
-		usage: "autodelete",
 		description:
 			"Set up the rules that delete messages a set time after they're sent: a panel of the rules, to add, change, delete and filter them.",
 		slashDescription:

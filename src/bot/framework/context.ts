@@ -10,6 +10,7 @@ import type { GuildState, Overwrite } from "../../transport/guilds";
 import type { ElementStore } from "./elements";
 import type { Collector, Collectors } from "./events";
 import type { Input } from "./input";
+import type { Response } from "./response";
 import type { Text } from "./markup";
 import type { View } from "./view";
 import { schedule, type ScheduleOpts, type TimedEvent } from "./timers";
@@ -372,7 +373,13 @@ export interface DocsLookup {
 	search(typed: string): { path: string; title: string; summary: string }[];
 	/** the help page of a command by its name or any of its text names */
 	commandPath(name: string): string | undefined;
+	/** what a notice (command.ts notice()) answers, by its name: help on it answers the same */
+	notice(
+		name: string,
+	): ((ctx: Ctx) => Response | Promise<Response>) | undefined;
 	toDiscord(dg: string, opts: { slash: boolean; prefix: string }): string;
+	/** docs markup as plain text; `command` formats a command reference */
+	toPlain(dg: string, command: (textCommand: string) => string): string;
 }
 
 export interface Runtime {

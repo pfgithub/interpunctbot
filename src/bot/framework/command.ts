@@ -2,51 +2,60 @@
 // the usage counter's names; `run` serves both forms.
 
 import type * as d from "discord-api-types/v10";
+import type { CommandText } from "../../docs/registry";
 import { ArgError, resolveArgs, type AnyArg, type Arg } from "./args";
 import type { Ctx, CtxFor } from "./context";
 import type { Text } from "./message";
 import { checkRequires, type Requires } from "./requires";
 import { handlerResponse, type Response } from "./response";
 
-type Args = { [name: string]: AnyArg };
+export type Args = { [name: string]: AnyArg };
 type ArgValues<A extends Args> = {
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- any parsed type
 	[K in keyof A]: A[K] extends Arg<infer T, any> ? T : never;
 };
 
-export type CommandDocs =
+/**
+ * How the usage line shows an argument, where its key and whether it's required don't say
+ * it: its placeholder (`label`; several where one argument reads as more than one), whether
+ * it's shown as optional, or `hidden`. A string is the label.
+ */
+type ArgDocs =
+	| string
 	| {
+			label?: string | readonly string[];
+			optional?: boolean;
+			hidden?: true;
+	  };
+
+export type CommandDocs<A extends Args = Args> =
+	| (CommandText & {
 			/** default: /help/ and the name with / for spaces */
 			path?: string;
-			/** DG markup, e.g. "autodelete add channel {Channel} {Duration}" */
-			usage: string;
-			description: string;
+			/**
+			 * The usage line is the name and each argument's placeholder: its key (`_` as a
+			 * space), <required> or [optional] as the argument is. These change that.
+			 */
+			args?: { readonly [K in keyof A]?: ArgDocs };
 			/**
 			 * The slash description, where `description` is over Discord's 100 characters
 			 * and would be cut off in the command list
 			 */
 			slashDescription?: string;
-			extendedDescription?: string;
-			examples: ({ in: string; out: string } | { custom: string })[];
-			/**
-			 * Not on the website, in its search or in its lists: removed-command notices and
-			 * owner or debug commands. `help` still shows the page in Discord, without a link.
-			 */
-			hidden?: true;
-			/** why the command has no example: the website build requires one otherwise */
-			noExamples?: string;
-	  }
+	  })
 	/**
 	 * No help page, only the slash description: for a slash-only command whose help is
 	 * another page (its text form's). Needs `text: false`; its argument errors give only
 	 * the reason (usageErrorText).
 	 */
-	| { page: false; description: string };
+	| { page: false; description: string }
+	/** a notice (notice()): no help page, nothing to document */
+	| { notice: true };
 
 export type CommandDef<A extends Args, R extends Requires = Requires> = {
 	/** Lowercase words: `ip!<name>` and /<name> (up to three words for slash). */
 	name: string;
-	docs: CommandDocs;
+	docs: CommandDocs<A>;
 	/** In text order: text commands take them positionally. */
 	args: A;
 	/** with `guild`, `run` gets a GuildCtx (and so must the text command's, if it differs) */
@@ -111,6 +120,11 @@ export function command<A extends Args, const R extends Requires = Requires>(
 		throw new Error(
 			`${def.name}: a command without a help page needs text: false`,
 		);
+	if (
+		"notice" in def.docs &&
+		(def.slash !== false || Object.keys(def.args).length)
+	)
+		throw new Error(`${def.name}: a notice has no slash form or arguments`);
 	const requires: Requires = def.requires ?? {};
 	const textRequires = (def.text && def.text.requires) || requires;
 	if (requires.guild && !textRequires.guild)
@@ -165,6 +179,24 @@ export function command<A extends Args, const R extends Requires = Requires>(
 		// checkRequires has refused a ctx without a guild if `requires.guild`
 		run: (ctx, args) => def.run(ctx as CtxFor<R>, args as ArgValues<A>),
 	};
+}
+
+/**
+ * A text command that only answers: an old command's name that now says what replaced it
+ * or why it's gone. It has no help page or slash form, and ignores what follows its name.
+ */
+export function notice(
+	name: string,
+	answer: (ctx: Ctx) => Response | Promise<Response>,
+): Command {
+	return command({
+		name,
+		docs: { notice: true },
+		args: {},
+		slash: false,
+		text: { ignoreRest: true },
+		run: answer,
+	});
 }
 
 /** Whether Discord may run the command in DMs or in servers the bot isn't in. */

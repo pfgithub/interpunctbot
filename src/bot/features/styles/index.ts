@@ -72,7 +72,6 @@ const stylesCommand: Command = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/styles",
-		usage: "styles {Optional|topic} {Optional|error}",
 		description:
 			"Post one sample of each kind of message, button and layout, to compare how Discord shows them.",
 		extendedDescription:

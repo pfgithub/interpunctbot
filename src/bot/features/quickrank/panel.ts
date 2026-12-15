@@ -851,7 +851,6 @@ export const panelCommand: Command = command({
 	docs: {
 		// the guide is /help/quickrank
 		path: "/help/quickrank/panel",
-		usage: "quickrank",
 		description:
 			"Set up ranks: a panel of the roles your moderators can give quickly, their names, emojis and times, and who can give them.",
 		slashDescription:

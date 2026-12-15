@@ -89,8 +89,8 @@ export const minesweeper: Command = command({
 	name: "minesweeper",
 	slash: false,
 	docs: {
+		args: { options: { optional: true } },
 		path: "/help/fun/minesweeper",
-		usage: "minesweeper {Optional|options}",
 		description: "Post a minesweeper board made of spoiler tags.",
 		extendedDescription: `Open spoilers to uncover squares; the top-left corner is uncovered for you. By default the board is 13×15, medium, with emoji. Add any of:
 - a difficulty: easy, medium, hard, veryhard, epic or ultra

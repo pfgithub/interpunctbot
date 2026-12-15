@@ -187,7 +187,7 @@ const feature = {
 	commands: [
 		command({
 			name: "pick",
-			docs: { usage: "pick", description: "P", examples: [] },
+			docs: { description: "P", examples: [] },
 			args: {},
 			run: (ctx) => picker.create(ctx, { picked: [] }),
 		}),

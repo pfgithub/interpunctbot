@@ -15,7 +15,6 @@ export const evalCommand = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/eval",
-		usage: "eval {Required|code}",
 		description: "Pretend to run JavaScript; it only knows a few inputs.",
 		extendedDescription:
 			"It doesn't run code. It answers 1 + 1, client.guilds.cache.size and a few others, and gives a syntax error for anything else.",

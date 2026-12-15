@@ -40,7 +40,6 @@ export const award = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/award",
-		usage: "award {Required|user} {Required|award}",
 		description:
 			"Give someone a certificate-style award with your own text.",
 		examples: [
