@@ -90,7 +90,7 @@ export function createDiscordFacade(
 		async send(channelId, msg) {
 			const sent = await rest.call("POST /channels/:channel/messages", {
 				params: { channel: channelId },
-				body: wireView(msg) as d.RESTPostAPIChannelMessageJSONBody,
+				body: wireView(msg),
 				files: wireViewFiles(msg),
 			});
 			await sensitivePictures.sent(channelId, sent);

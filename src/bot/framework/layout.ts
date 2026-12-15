@@ -196,13 +196,15 @@ export function prefixLayout(l: Layout, prefix: Text): Layout {
 
 // Discord's limits (components/reference.mdx)
 
-export type WireLayout = Omit<WireMessage, "content" | "components"> & {
+export type WireLayout = Omit<
+	WireMessage,
+	"content" | "components" | "embeds"
+> & {
 	components: d.APIMessageTopLevelComponent[];
 	flags: number;
-	/** set by an edit, so a legacy message becomes a layout */
-	content?: null;
-	embeds?: [];
 };
+/** A layout for an edit: also clears the content and embeds, so a legacy message becomes a layout. */
+export type WireLayoutEdit = WireLayout & { content: null; embeds: [] };
 
 /** Whether the layout is within Discord's limits (wireLayout would send it). */
 export function fitsLimits(l: Layout): boolean {
@@ -219,10 +221,15 @@ export function fitsLimits(l: Layout): boolean {
  * that may be a legacy one: also clears its content and embeds, which Discord requires
  * when the flag is set on an existing message. Throws past Discord's limits.
  */
+export function wireLayout(l: Layout): WireLayout;
+export function wireLayout(
+	l: Layout,
+	opts: { upgrade?: boolean },
+): WireLayout | WireLayoutEdit;
 export function wireLayout(
 	l: Layout,
 	opts: { upgrade?: boolean } = {},
-): WireLayout {
+): WireLayout | WireLayoutEdit {
 	const w = new LayoutWriter();
 	const components = l.layout.map((b) => w.top(b));
 	if (w.count > MAX_COMPONENTS)
@@ -232,7 +239,6 @@ export function wireLayout(
 			`layout text longer than ${MAX_LAYOUT_TEXT} characters`,
 		);
 	const json: WireLayout = {
-		...(opts.upgrade ? { content: null, embeds: [] as [] } : {}),
 		components,
 		allowed_mentions: wireMentions({
 			users: [...w.pings.users],
@@ -251,7 +257,7 @@ export function wireLayout(
 		};
 		if (l.replyPing) json.allowed_mentions.replied_user = true;
 	}
-	return json;
+	return opts.upgrade ? { content: null, embeds: [], ...json } : json;
 }
 
 /**

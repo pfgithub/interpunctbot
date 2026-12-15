@@ -650,6 +650,8 @@ function messageData(v: View, extraFlags?: number, edit = false) {
 		);
 	const json = wireView(v, { edit });
 	const flags = (json.flags ?? 0) | (extraFlags ?? 0);
+	// an edit's layout has content: null (WireLayoutEdit), which Discord takes but
+	// discord-api-types' callback data doesn't allow
 	return {
 		...json,
 		flags: flags || undefined,
