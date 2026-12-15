@@ -37,7 +37,7 @@ describe("ultimate tic tac toe", () => {
 });
 
 describe("text names", () => {
-	it("tic tac toe's joke alias keeps its mojibake apostrophe", () => {
+	it("tic tac toe keeps its joke alias, mojibake and all", () => {
 		expect(ticTacToeCommand.textNames).toContain("tick tack toâ€™");
 	});
 });

@@ -1,10 +1,18 @@
 import { env } from "../env";
+import {
+	compileRoutes,
+	DISCORD_ROUTES,
+	matchRoute,
+	splitRouteKey,
+	type RouteInfo,
+	type RouteKey,
+} from "../lib/discord-routes";
 // The edge's REST policy: what the bot process may ask Discord to do with the token.
 //
 // The bot (all the command and parsing code) never holds the token; it sends its REST
 // calls to the edge (src/edge/rest-proxy.ts), which adds the token, but only for calls
 // that pass this policy. A compromised bot can then only do what the features do:
-//   - routes: only those in ROUTES below. Anything else (PATCH /users/@me, DELETE
+//   - routes: only those in the route table (src/lib/discord-routes.ts). Anything else (PATCH /users/@me, DELETE
 //     /guilds/:id, role edits, webhook creation, application edits, …) is refused.
 //   - mentions: a message without `allowed_mentions` gets `{ parse: [] }` (pings off unless
 //     the call says whom, src/lib/mentions.ts). `parse: ["roles"]` is refused (no feature
@@ -16,177 +24,35 @@ import { env } from "../env";
 //     are refused.
 // Nothing in here logs message content: refusals are logged by route template and reason.
 //
-// This file must stay small and dependency-free: it runs in the process that has the token.
-
-export type Route = {
-	method: string;
-	/** e.g. "/channels/:channel/messages/:message"; ":x" matches one path segment */
-	template: string;
-	/** the message body is checked for mentions (see checkMessage) */
-	message?: "body" | "interaction";
-	/** rate cap: at most `limit` calls per `windowMs`, per value of the `per` param (or globally) */
-	cap?: { per?: string; limit: number; windowMs: number };
-	/** sent without the bot's Authorization header (interaction tokens) */
-	noAuth?: boolean;
-};
+// This file and the route table must stay small and dependency-free: they run in the process
+// that has the token.
 
 const MIN = 60_000;
 
+/** An allowed route: its method and template, and what the policy does with it. */
+export type Route = RouteInfo & {
+	method: string;
+	/** e.g. "/channels/:channel/messages/:message"; ":x" matches one path segment */
+	template: string;
+};
+
 /**
- * Every Discord REST route the bot calls, and no other. Keep in sync with the code: a route
- * that's missing here fails at runtime with "interpunct-edge: route not allowed" (and fails
- * the scenario tests that run through the edge); one the code no longer calls comes out.
+ * The routes the bot processes may call: the route table (src/lib/discord-routes.ts), without
+ * the picture tests' route unless they are on. A route
+ * that's missing fails at runtime with "interpunct-edge: route not allowed"; the bot's REST
+ * client (src/transport/discord-rest.ts) only takes routes from the table.
  */
-export const ROUTES: Route[] = [
-	// the application's id, for its emojis (src/bot/app-emojis.ts); the shard count and
-	// gateway come from the edge's hello
-	{ method: "GET", template: "/applications/@me" },
-	// slash command sync (src/bot/slash-command-manager.ts): read, create (POST overwrites a
-	// command of the same name) and delete global commands
-	{ method: "GET", template: "/applications/:app/commands" },
-	{ method: "POST", template: "/applications/:app/commands" },
-	{ method: "DELETE", template: "/applications/:app/commands/:command" },
-	// the bot's own emojis (src/bot/app-emojis.ts): read them, upload new ones, remove old ones
-	{ method: "GET", template: "/applications/:app/emojis" },
-	{
-		method: "POST",
-		template: "/applications/:app/emojis",
-		cap: { limit: 1000, windowMs: 60 * MIN },
+const ALLOWED: RouteKey[] = (Object.keys(DISCORD_ROUTES) as RouteKey[]).filter(
+	(key) => {
+		const info: RouteInfo = DISCORD_ROUTES[key];
+		return !info.testing || env.pictureTests;
 	},
-	{
-		method: "DELETE",
-		template: "/applications/:app/emojis/:emoji",
-		cap: { limit: 1000, windowMs: 60 * MIN },
-	},
+);
 
-	// messages
-	{ method: "GET", template: "/channels/:channel/messages" },
-	{
-		method: "POST",
-		template: "/channels/:channel/messages",
-		message: "body",
-	},
-	{ method: "GET", template: "/channels/:channel/messages/:message" },
-	{
-		method: "PATCH",
-		template: "/channels/:channel/messages/:message",
-		message: "body",
-	},
-	{ method: "DELETE", template: "/channels/:channel/messages/:message" },
-	{ method: "POST", template: "/channels/:channel/messages/bulk-delete" },
-	{
-		method: "POST",
-		template: "/channels/:channel/messages/:message/crosspost",
-	},
-	{ method: "POST", template: "/channels/:channel/typing" },
-	// reactions
-	{
-		method: "GET",
-		template: "/channels/:channel/messages/:message/reactions/:emoji",
-	},
-	{
-		method: "PUT",
-		template: "/channels/:channel/messages/:message/reactions/:emoji/@me",
-	},
-	{
-		method: "DELETE",
-		template: "/channels/:channel/messages/:message/reactions/:emoji/@me",
-	},
-	{
-		method: "DELETE",
-		template: "/channels/:channel/messages/:message/reactions/:emoji/:user",
-	},
-
-	// channels (tickets, channel commands): overwrites are set with PATCH, not one by one
-	{ method: "GET", template: "/channels/:channel" },
-	{ method: "PATCH", template: "/channels/:channel" },
-	{
-		method: "DELETE",
-		template: "/channels/:channel",
-		cap: { limit: 60, windowMs: MIN },
-	},
-	{
-		method: "POST",
-		template: "/guilds/:guild/channels",
-		cap: { per: "guild", limit: 30, windowMs: MIN },
-	},
-
-	// guilds, members, roles
-	{ method: "GET", template: "/guilds/:guild" },
-	{ method: "GET", template: "/guilds/:guild/members/:user" },
-	{ method: "GET", template: "/guilds/:guild/roles/member-counts" },
-	{ method: "PUT", template: "/guilds/:guild/members/:user/roles/:role" },
-	{ method: "DELETE", template: "/guilds/:guild/members/:user/roles/:role" },
-	{
-		method: "PUT",
-		template: "/guilds/:guild/bans/:user",
-		cap: { per: "guild", limit: 30, windowMs: MIN },
-	},
-	{ method: "GET", template: "/guilds/:guild/emojis/:emoji" },
-	{ method: "PATCH", template: "/guilds/:guild/emojis/:emoji" },
-
-	// users, DMs
-	{ method: "GET", template: "/users/:user" },
-	{
-		method: "POST",
-		template: "/users/@me/channels",
-		cap: { limit: 120, windowMs: MIN },
-	},
-
-	// interactions: authorized by the interaction token, not the bot token
-	{
-		method: "POST",
-		template: "/interactions/:interaction/:token/callback",
-		message: "interaction",
-		noAuth: true,
-	},
-	{
-		method: "PATCH",
-		template: "/webhooks/:app/:token/messages/:message",
-		message: "body",
-		noAuth: true,
-	},
-	{
-		method: "DELETE",
-		template: "/webhooks/:app/:token/messages/:message",
-		noAuth: true,
-	},
-	{
-		method: "POST",
-		template: "/webhooks/:app/:token",
-		message: "body",
-		noAuth: true,
-	},
-
-	// the picture tests of a testing bot (src/bot/features/pictest), never in production
-	...(env.pictureTests
-		? [{ method: "POST", template: "/attachments/refresh-urls" } as Route]
-		: []),
-];
-
-type CompiledRoute = Route & { regex: RegExp; keys: string[] };
-
-function compile(routes: Route[]): CompiledRoute[] {
-	return routes.map((r) => {
-		const keys: string[] = [];
-		const regex = new RegExp(
-			"^" +
-				r.template
-					.split("/")
-					.map((seg) => {
-						if (seg.startsWith(":")) {
-							keys.push(seg.slice(1));
-							// never "@me": a route about the bot itself names it (/users/@me/channels)
-							return "(?!@me(?:/|$))([^/]+)";
-						}
-						return seg.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-					})
-					.join("/") +
-				"$",
-		);
-		return { ...r, regex, keys };
-	});
-}
+export const ROUTES: Route[] = ALLOWED.map((key) => ({
+	...DISCORD_ROUTES[key],
+	...splitRouteKey(key),
+}));
 
 export type MatchedRoute = { route: Route; params: Record<string, string> };
 
@@ -224,27 +90,23 @@ export function normalizePath(rawPath: string): string | undefined {
 }
 
 export class Policy {
-	private routes: CompiledRoute[];
+	private routes = compileRoutes(ALLOWED);
 	private hits = new Map<string, number[]>();
 	/** pinging messages per channel per hour before pings are dropped */
 	mentionCap: number;
 
-	constructor(opts: { routes?: Route[]; mentionCap?: number } = {}) {
-		this.routes = compile(opts.routes ?? ROUTES);
+	constructor(opts: { mentionCap?: number } = {}) {
 		this.mentionCap = opts.mentionCap ?? 60;
 	}
 
 	match(method: string, path: string): MatchedRoute | undefined {
-		for (const r of this.routes) {
-			if (r.method !== method) continue;
-			const m = r.regex.exec(path);
-			if (!m) continue;
-			const params: Record<string, string> = {};
-			// each key is a non-optional group, so it matched
-			r.keys.forEach((k, i) => (params[k] = m[i + 1]!));
-			return { route: r, params };
-		}
-		return undefined;
+		const m = matchRoute(method, path, this.routes);
+		return (
+			m && {
+				route: { ...m.info, method: m.method, template: m.template },
+				params: m.params,
+			}
+		);
 	}
 
 	/** Sliding-window counter; true if this hit is within `limit` per `windowMs`. */

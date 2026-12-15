@@ -2,7 +2,6 @@
 // can answer twice or too late (src/bot/framework/interactions.ts uses it).
 
 import * as d from "discord-api-types/v10";
-import { Routes } from "discord-api-types/v10";
 import type { RawFile } from "@discordjs/rest";
 import type { Bot } from "../app";
 import { reportBackgroundFailure } from "../../observability/background";
@@ -75,7 +74,7 @@ export class InteractionResponder implements Responder {
 	private autoDeferTimer: NodeJS.Timeout | undefined;
 
 	constructor(
-		private readonly rest: Bot["core"]["rest"],
+		private readonly rest: Bot["rest"],
 		rawInteraction: d.APIInteraction | d.APIModalSubmitInteraction,
 	) {
 		this.rawInteraction = rawInteraction;
@@ -99,10 +98,6 @@ export class InteractionResponder implements Responder {
 		auto: boolean,
 	): Promise<void> {
 		value = responseWithNoPingsDefault(value);
-		const route = Routes.interactionCallback(
-			this.rawInteraction.id,
-			this.rawInteraction.token,
-		);
 		let refused: Error | undefined;
 		const initial: InitialResponse = {
 			type: value.type,
@@ -110,7 +105,17 @@ export class InteractionResponder implements Responder {
 			auto,
 			done: (async () => {
 				try {
-					await this.rest.post(route, { body: value, files });
+					await this.rest.call(
+						"POST /interactions/:interaction/:token/callback",
+						{
+							params: {
+								interaction: this.rawInteraction.id,
+								token: this.rawInteraction.token,
+							},
+							body: value,
+							files,
+						},
+					);
 					return true;
 				} catch (e) {
 					if (discordErrorCode(e) === 40060) return true; // someone (a REST retry) already did
@@ -143,8 +148,11 @@ export class InteractionResponder implements Responder {
 			throw new Error(
 				"This interaction's initial response failed; can't respond to it any more.",
 			);
-		const app = this.rawInteraction.application_id;
-		const token = this.rawInteraction.token;
+		const webhook = {
+			app: this.rawInteraction.application_id,
+			token: this.rawInteraction.token,
+		};
+		const original = { ...webhook, message: "@original" };
 		switch (value.type) {
 			case d.InteractionResponseType.DeferredChannelMessageWithSource:
 			case d.InteractionResponseType.DeferredMessageUpdate:
@@ -155,9 +163,13 @@ export class InteractionResponder implements Responder {
 					d.InteractionResponseType.DeferredChannelMessageWithSource
 				)
 					initial.originalFilled = true;
-				await this.rest.patch(
-					Routes.webhookMessage(app, token, "@original"),
-					{ body: withNoPingsDefault(value.data ?? {}), files },
+				await this.rest.call(
+					"PATCH /webhooks/:app/:token/messages/:message",
+					{
+						params: original,
+						body: withNoPingsDefault(value.data ?? {}),
+						files,
+					},
 				);
 				return;
 			}
@@ -177,18 +189,20 @@ export class InteractionResponder implements Responder {
 						if ((rest.flags ?? 0) & d.MessageFlags.IsComponentsV2)
 							rest.flags = d.MessageFlags.IsComponentsV2;
 						else delete rest.flags;
-						await this.rest.patch(
-							Routes.webhookMessage(app, token, "@original"),
-							{ body: rest, files },
+						await this.rest.call(
+							"PATCH /webhooks/:app/:token/messages/:message",
+							{ params: original, body: rest, files },
 						);
 						return;
 					}
 					// visibility can't change after deferring: replace it
-					await this.rest.delete(
-						Routes.webhookMessage(app, token, "@original"),
+					await this.rest.call(
+						"DELETE /webhooks/:app/:token/messages/:message",
+						{ params: original },
 					);
 				}
-				await this.rest.post(Routes.webhook(app, token), {
+				await this.rest.call("POST /webhooks/:app/:token", {
+					params: webhook,
 					body: data,
 					files,
 				});
@@ -197,7 +211,8 @@ export class InteractionResponder implements Responder {
 			case d.InteractionResponseType.Modal:
 				if (initial.auto) {
 					// Too slow to open the modal in time; it has to be the first response.
-					await this.rest.post(Routes.webhook(app, token), {
+					await this.rest.call("POST /webhooks/:app/:token", {
+						params: webhook,
 						body: {
 							content: interactionErrorText(
 								raw("That took too long. Please try again."),
@@ -287,13 +302,13 @@ export class InteractionResponder implements Responder {
 			d.InteractionResponseType.DeferredChannelMessageWithSource
 		)
 			initial.originalFilled = true;
-		await this.rest.delete(
-			Routes.webhookMessage(
-				this.rawInteraction.application_id,
-				this.rawInteraction.token,
-				"@original",
-			),
-		);
+		await this.rest.call("DELETE /webhooks/:app/:token/messages/:message", {
+			params: {
+				app: this.rawInteraction.application_id,
+				token: this.rawInteraction.token,
+				message: "@original",
+			},
+		});
 	}
 	/** An ephemeral reply that pings no one. */
 	async replyHiddenHideCommand(message: string): Promise<void> {

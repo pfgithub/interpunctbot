@@ -146,7 +146,7 @@ in
         machine.wait_until_succeeds("curl -sf http://127.0.0.1:9401/metrics | grep -qx 'interpunct_gateway_ready 1'", timeout=120)
         # log lines carry a syslog priority and the shard: errors/warnings filter with -p
         machine.succeed("journalctl -u interpunct.service -o verbose | grep -q 'PRIORITY=6'")
-        machine.succeed("journalctl -u interpunct.service | grep -q 'Ready shard=0'")
+        machine.succeed("journalctl -u interpunct.service | grep -q 'Ready process=0'")
 
     with subtest("state is written only to the state directory"):
         machine.wait_until_succeeds("test -f /var/lib/private/interpunct/heartbeat/shard-0", timeout=120)

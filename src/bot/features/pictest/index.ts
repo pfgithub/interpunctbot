@@ -41,15 +41,15 @@ const docs = (usage: string, description: string) => ({
 });
 
 /** The picture tests, on the bot's own REST client and gateway events. */
-export function pictureTests(core: Bot["core"]): Feature {
+export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 	// --- Discord, directly ---
 
 	/** a report in the channel: plain text, no pings, no link previews (links in <>) */
 	async function say(channelId: string, text: string): Promise<void> {
 		for (const part of chunks(text, 1900))
-			await core.api.channels.createMessage(channelId, {
-				content: part,
-				allowed_mentions: { parse: [] },
+			await rest.call("POST /channels/:channel/messages", {
+				params: { channel: channelId },
+				body: { content: part, allowed_mentions: { parse: [] } },
 			});
 	}
 
@@ -266,16 +266,19 @@ export function pictureTests(core: Bot["core"]): Feature {
 		file?: { name: string; data: Uint8Array },
 	): Promise<Sent> {
 		try {
-			const sent = await core.api.channels.createMessage(channelId, {
-				flags: IS_COMPONENTS_V2,
-				allowed_mentions: { parse: [] },
-				components: [
-					{ type: 10, content: `**${label}**` },
-					{ type: 12, items: [{ media: { url } }] },
-				],
-				...(file
-					? { files: [{ name: file.name, data: file.data }] }
-					: {}),
+			const sent = await rest.call("POST /channels/:channel/messages", {
+				params: { channel: channelId },
+				body: {
+					flags: IS_COMPONENTS_V2,
+					allowed_mentions: { parse: [] },
+					components: [
+						{ type: 10, content: `**${label}**` },
+						{ type: 12, items: [{ media: { url } }] },
+					],
+				},
+				files: file
+					? [{ name: file.name, data: file.data }]
+					: undefined,
 			});
 			return { id: sent.id, label };
 		} catch (e) {
@@ -301,7 +304,12 @@ export function pictureTests(core: Bot["core"]): Feature {
 				lines.push(`**${s.label}**: Discord refused it: ${s.error}`);
 				continue;
 			}
-			const m = await core.api.channels.getMessage(channelId, s.id);
+			const m = await rest.call(
+				"GET /channels/:channel/messages/:message",
+				{
+					params: { channel: channelId, message: s.id },
+				},
+			);
 			const now = describe(m);
 			lines.push(
 				`**${s.label}** (message ${s.id}), 4 seconds later:`,
@@ -314,11 +322,9 @@ export function pictureTests(core: Bot["core"]): Feature {
 
 	async function refresh(urls: string[]): Promise<string[]> {
 		try {
-			const res = (await core.rest.post("/attachments/refresh-urls", {
+			const res = await rest.call("POST /attachments/refresh-urls", {
 				body: { attachment_urls: urls },
-			})) as {
-				refreshed_urls?: { original: string; refreshed: string }[];
-			};
+			});
 			const got = res.refreshed_urls ?? [];
 			if (!got.length) return ["• Discord refreshed none of them"];
 			return got.map(
@@ -514,9 +520,9 @@ export function pictureTests(core: Bot["core"]): Feature {
 			if (!messageId || !channelId)
 				return reply("Give me a message link.");
 			return defer("public", async () => {
-				const m = await core.api.channels.getMessage(
-					channelId,
-					messageId,
+				const m = await rest.call(
+					"GET /channels/:channel/messages/:message",
+					{ params: { channel: channelId, message: messageId } },
 				);
 				const now = describe(m);
 				await watchMessage(
