@@ -78,14 +78,12 @@ describe("journalText", () => {
 	});
 });
 
-describe("env.journalStream", () => {
+describe("env.logFormat", () => {
 	afterEach(() => vi.unstubAllEnvs());
-	it("is systemd's device:inode, or undefined", () => {
-		vi.stubEnv("JOURNAL_STREAM", "8:12345");
-		expect(env.journalStream).toEqual({ device: "8", inode: "12345" });
-		vi.stubEnv("JOURNAL_STREAM", "nonsense");
-		expect(env.journalStream).toBeUndefined();
-		vi.stubEnv("JOURNAL_STREAM", "");
-		expect(env.journalStream).toBeUndefined();
+	it("is journal only when INTERPUNCT_LOG_FORMAT says so", () => {
+		vi.stubEnv("INTERPUNCT_LOG_FORMAT", "journal");
+		expect(env.logFormat).toBe("journal");
+		vi.stubEnv("INTERPUNCT_LOG_FORMAT", "");
+		expect(env.logFormat).toBe("plain");
 	});
 });

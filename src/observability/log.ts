@@ -6,15 +6,12 @@
 // are JSON-quoted). Fields are ids, names from the code, counts and error messages; never
 // message content or anything else a user typed.
 //
-// Under systemd (stdout is the journal stream JOURNAL_STREAM names; the variable alone is
-// inherited by children whose stdout is a pipe, e.g. the test harness on a systemd-run CI
-// runner) each line starts with a syslog priority prefix (`<3>` error, `<4>` warning, `<6>`
-// info, `<7>` debug), which journald stores as PRIORITY (`journalctl -u interpunct -p
-// warning`), and carries the process as `process=N` (the bot process index, or "launcher"):
-// all of them share one journal. Elsewhere (tests, development) the line is printed as it
-// is, to stdout (errors to stderr).
+// With INTERPUNCT_LOG_FORMAT=journal (the NixOS module's units) each line starts with a syslog
+// priority prefix (`<3>` error, `<4>` warning, `<6>` info, `<7>` debug), which journald stores
+// as PRIORITY (`journalctl -u interpunct -p warning`), and carries the process as `process=N`
+// (the bot process index, or "launcher"): all of them share one journal. Otherwise (tests,
+// development) the line is printed as it is, to stdout (errors to stderr).
 
-import { fstatSync } from "node:fs";
 import { env } from "../env";
 
 type Level = "error" | "warn" | "info" | "debug";
@@ -91,34 +88,13 @@ export function journalText(
 	return lines.map((l) => `<${PRIORITY[level]}>${l}`).join("\n") + "\n";
 }
 
-/** Whether stdout is the journal stream; checked on the first line written. */
-let stdoutIsJournal: boolean | undefined;
-function toJournal(): boolean {
-	return (stdoutIsJournal ??= isJournalStream(env.journalStream));
-}
-function isJournalStream(
-	stream: { device: string; inode: string } | undefined,
-): boolean {
-	if (!stream) return false;
-	try {
-		const st = fstatSync(1, { bigint: true });
-		return (
-			st.dev.toString() === stream.device &&
-			st.ino.toString() === stream.inode
-		);
-	} catch {
-		// stdout closed or not a file descriptor we can stat: not the journal
-		return false;
-	}
-}
-
 function write(level: Level, msg: string, fields?: LogFields): void {
 	const { line, stack } = formatLine(msg, fields);
 	const text =
 		stack && (level === "error" || level === "warn")
 			? line + "\n" + stack
 			: line;
-	if (toJournal())
+	if (env.logFormat === "journal")
 		process.stdout.write(journalText(level, text, processName));
 	else (level === "error" ? console.error : console.log)(text);
 }
