@@ -1,4 +1,4 @@
-// UX PROPOSAL (branch only): a design is a fancy message (Discord's components v2: boxes,
+// A design is a fancy message (Discord's components v2: boxes,
 // sections, pictures, separators and link buttons) made on the website's editor. There is
 // no server between the website and the bot yet, so the editor gives a code and it is
 // pasted in Discord: "ipd1." then the components' JSON, deflated and in base64url.
@@ -12,9 +12,9 @@ import type { Text } from "./markup";
 import type { Block, InnerBlock, Layout, Media } from "./layout";
 import type { Button } from "./message";
 
-export const DESIGN_PREFIX = "ipd1.";
+const DESIGN_PREFIX = "ipd1.";
 /** where the editor is (the demo opens its own) */
-export const EDITOR_URL = "https://interpunct.info/editor";
+const EDITOR_URL = "https://interpunct.info/editor";
 
 const MAX_PARTS = 40;
 const MAX_TEXT = 4000;

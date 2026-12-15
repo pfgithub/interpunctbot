@@ -1,10 +1,14 @@
-// Commands for checking that the bot answers, and the bot owner's commands.
+// Commands for checking that the bot answers (the ones that only show a marker or crash are
+// fun), and the bot owner's commands.
 
 import { statePath } from "../../../paths";
 import { arg, command, defer, fail, none, raw, reply } from "../../framework";
 import { writeRestartMarker } from "./restart";
 import { setAutodeleteLimit } from "./storage";
 import { emoji } from "../../framework";
+
+/** The test commands are fun: a server that turned fun off doesn't get them. */
+const funOn = { fun: true } as const;
 
 /** owner and debug commands: help in Discord only */
 const docs = (path: string, usage: string, description: string) => ({
@@ -46,6 +50,7 @@ const success = command({
 		"{Emoji|success} succeed. Note that success may return failure if it is passed any arguments.",
 	),
 	args: {},
+	requires: funOn,
 	run: () => reply(raw("success"), { tone: "success" }),
 });
 
@@ -54,6 +59,7 @@ const error = command({
 	slash: false,
 	docs: docs("/help/test/error", "error", "{Emoji|failure} Error :("),
 	args: {},
+	requires: funOn,
 	run: () => fail("failure"),
 });
 
@@ -62,6 +68,7 @@ const warn = command({
 	slash: false,
 	docs: docs("/help/test/warn", "warn", "{Emoji|warning} warn :("),
 	args: {},
+	requires: funOn,
 	run: () => reply(raw("warning"), { tone: "warning" }),
 });
 
@@ -74,6 +81,7 @@ const warnEventually = command({
 		"{Emoji|warning} warn :(",
 	),
 	args: {},
+	requires: funOn,
 	run: () =>
 		defer("public", async () => {
 			await new Promise((r) => setTimeout(r, 5000));
@@ -92,6 +100,7 @@ const crash = command({
 		hidden: true,
 	},
 	args: {},
+	requires: funOn,
 	run: () => {
 		throw new Error("Crash command used");
 	},

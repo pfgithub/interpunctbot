@@ -15,16 +15,15 @@
 import fs from "fs";
 import path from "path";
 import { log } from "./observability/log";
-
-export const production = process.env.NODE_ENV === "production";
+import { env } from "./env";
 
 type Config = {
 	owners: string[];
 	testing: {
 		users: string[];
 	};
-	/** Development: any non-empty string syncs the global slash commands at startup. */
-	slashCommandServer?: string;
+	/** Development: sync the global slash commands at startup (production always does, in the first process). */
+	syncSlashCommands: boolean;
 	/**
 	 * The startup reconciliation of servers removed while the bot was down
 	 * (src/db/guild-deletion.ts): "on" (default), "dry-run" (log only) or "off".
@@ -41,6 +40,8 @@ type RawConfig = {
 	testing?: {
 		users?: string[];
 	};
+	syncSlashCommands?: boolean;
+	/** what syncSlashCommands was before: any non-empty string turned the sync on */
 	slashCommandServer?: string;
 	reconcileRemovedGuilds?: string;
 };
@@ -49,10 +50,9 @@ let rawConfig: RawConfig = {};
 let configText = "";
 try {
 	configText = fs.readFileSync(
-		process.env.INTERPUNCT_CONFIG_FILE ??
+		env.configFile ??
 			path.join(
-				process.env.INTERPUNCT_CONFIG_DIR ??
-					path.join(process.cwd(), "config"),
+				env.configDir ?? path.join(process.cwd(), "config"),
 				"config.json",
 			),
 		"utf-8",
@@ -74,7 +74,7 @@ const devListings: NonNullable<RawConfig["listings"]> =
 delete rawConfig.listings;
 
 function readCredential(name: string): string | undefined {
-	const dir = process.env.CREDENTIALS_DIRECTORY;
+	const dir = env.credentialsDirectory;
 	if (!dir) return undefined;
 	try {
 		return (
@@ -99,7 +99,8 @@ export const globalConfig: Config = {
 	testing: {
 		users: rawConfig.testing?.users || [],
 	},
-	slashCommandServer: rawConfig.slashCommandServer,
+	syncSlashCommands:
+		rawConfig.syncSlashCommands ?? !!rawConfig.slashCommandServer,
 	reconcileRemovedGuilds: reconcileMode(rawConfig.reconcileRemovedGuilds),
 };
 

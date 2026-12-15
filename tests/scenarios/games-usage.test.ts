@@ -1,4 +1,4 @@
-// The usage counters the games add to (src/observability/usage.ts): which names their commands and
+// The usage counters the games add to (src/observability/command-usage.ts): which names their commands and
 // buttons are counted under. These names must stay the same, or the counts from before and
 // after the games' move to the framework aren't comparable (plans/framework.md §2.10).
 

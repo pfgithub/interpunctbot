@@ -1,24 +1,8 @@
-// Prometheus metrics.
-//
-// One module with small hook points, so the transport (src/bot/connection.ts: the edge's gateway events and
-// the REST client) only has to call a handful of functions:
-//
-//   gatewayEvent(type)                 a gateway dispatch arrived (type = "MESSAGE_CREATE", …)
-//   gatewayConnection(what)            ready / resumed / reconnecting / disconnected
-//   setGatewayInfo(() => {ping, ready}) read at scrape time
-//   restResponse(method, path, status) a REST call finished (path = the request path; it is
-//                                      reduced to a route template here, ids and tokens removed)
-//   restRateLimited(global)            the REST client waited for a rate limit
-//   commandFinished(kind, name, result) called by src/observability/usage.ts countResult()
-//   errorReported(source)              called by reportError()
-//   usageEvent(metric, key)            called by src/observability/usage.ts countEvent()
-//   timedEvent*                        src/jobs/timed-events.ts
-//   retentionDeleted(job, rows)        a retention job deleted rows
-//   guildDataDeletion(result)          src/db/guild-deletion.ts processed a removed guild
-//   guildReconciled(result, n)         its startup reconciliation found removed guilds
-//   proxyRefused(reason)               the edge's REST proxy refused a request (reasons:
-//                                      see proxyRefusals below); alert rules watch it
-// src/observability/db-stats.ts adds gauges read from the database (guilds per feature, table sizes, usage).
+// The bot process's Prometheus metrics, on the counters, gauges and histograms of
+// src/lib/prometheus.ts: one section per part of the bot (the process, the gateway, REST,
+// commands and errors, timed events, games, retention and data deletion, the edge's
+// refusals), each with the functions the code calls to count. src/observability/db-stats.ts
+// adds gauges read from the database (guilds per feature, table sizes, usage).
 //
 // What a metric may carry: code-defined names only (event types, command names, results,
 // route templates, HTTP status codes). Never message content, user/guild/channel ids or
@@ -30,7 +14,6 @@
 // shards), scraped individually (nix/monitoring.nix generates the targets from the number of
 // bot processes). Not started without INTERPUNCT_METRICS_PORT (tests, development).
 //
-// No dependency (prom-client): counters, gauges and one histogram type are all we need.
 
 import http from "node:http";
 import {
@@ -39,165 +22,18 @@ import {
 	type EventLoopUtilization,
 } from "node:perf_hooks";
 import { log } from "./log";
+import { env } from "../env";
+import { REST_REFUSALS, type RestRefusal } from "../edge/protocol";
+import {
+	Counter,
+	formatValue,
+	Gauge,
+	Histogram,
+	Registry,
+} from "../lib/prometheus";
 
-type Labels = Record<string, string>;
-
-/** At most this many label combinations per metric; the rest are counted under "_other". */
-const MAX_SERIES = 2000;
-
-function escapeLabel(v: string): string {
-	return v.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n");
-}
-function labelString(
-	names: readonly string[],
-	values: readonly string[],
-	extra = "",
-): string {
-	// a series has one value per label name
-	const parts = names.map((n, i) => `${n}="${escapeLabel(values[i]!)}"`);
-	if (extra) parts.push(extra);
-	return parts.length ? "{" + parts.join(",") + "}" : "";
-}
-function fmt(n: number): string {
-	if (Number.isNaN(n)) return "NaN";
-	if (n === Infinity) return "+Inf";
-	if (n === -Infinity) return "-Inf";
-	return String(n);
-}
-
-interface Metric {
-	render(out: string[]): void;
-}
-const registry: Metric[] = [];
-
-class Labeled<V> {
-	protected series = new Map<string, { values: string[]; v: V }>();
-	constructor(
-		readonly name: string,
-		readonly help: string,
-		readonly type: "counter" | "gauge" | "histogram",
-		readonly labelNames: readonly string[],
-		private init: () => V,
-	) {
-		registry.push(this as unknown as Metric);
-	}
-	protected get(labels: Labels): V {
-		// eslint-disable-next-line local/no-proto-key-lookup -- label names are the metric's own, fixed in code
-		let values = this.labelNames.map((n) => String(labels[n] ?? ""));
-		let key = values.join("\0");
-		let s = this.series.get(key);
-		if (!s) {
-			if (this.series.size >= MAX_SERIES) {
-				values = this.labelNames.map(() => "_other");
-				key = values.join("\0");
-				s = this.series.get(key);
-			}
-			if (!s) this.series.set(key, (s = { values, v: this.init() }));
-		}
-		return s.v;
-	}
-	/** Removes every series (for gauges rebuilt from a fresh read). */
-	clear(): void {
-		this.series.clear();
-	}
-	protected header(out: string[]): void {
-		out.push(
-			`# HELP ${this.name} ${this.help}`,
-			`# TYPE ${this.name} ${this.type}`,
-		);
-	}
-}
-
-export class Counter extends Labeled<{ n: number }> implements Metric {
-	constructor(
-		name: string,
-		help: string,
-		labelNames: readonly string[] = [],
-	) {
-		super(name, help, "counter", labelNames, () => ({ n: 0 }));
-	}
-	inc(labels: Labels = {}, by = 1): void {
-		this.get(labels).n += by;
-	}
-	render(out: string[]): void {
-		this.header(out);
-		for (const { values, v } of this.series.values())
-			out.push(
-				`${this.name}${labelString(this.labelNames, values)} ${fmt(v.n)}`,
-			);
-	}
-}
-
-export class Gauge extends Labeled<{ n: number }> implements Metric {
-	constructor(
-		name: string,
-		help: string,
-		labelNames: readonly string[] = [],
-		private collect?: (g: Gauge) => void,
-	) {
-		super(name, help, "gauge", labelNames, () => ({ n: 0 }));
-	}
-	set(labels: Labels, n: number): void {
-		this.get(labels).n = n;
-	}
-	inc(labels: Labels = {}, by = 1): void {
-		this.get(labels).n += by;
-	}
-	render(out: string[]): void {
-		this.collect?.(this);
-		this.header(out);
-		for (const { values, v } of this.series.values())
-			out.push(
-				`${this.name}${labelString(this.labelNames, values)} ${fmt(v.n)}`,
-			);
-	}
-}
-
-export class Histogram
-	extends Labeled<{ buckets: number[]; sum: number; count: number }>
-	implements Metric
-{
-	constructor(
-		name: string,
-		help: string,
-		readonly bounds: readonly number[],
-		labelNames: readonly string[] = [],
-	) {
-		super(name, help, "histogram", labelNames, () => ({
-			buckets: bounds.map(() => 0),
-			sum: 0,
-			count: 0,
-		}));
-	}
-	observe(labels: Labels, v: number): void {
-		const h = this.get(labels);
-		// one bucket per bound
-		this.bounds.forEach((b, i) => {
-			if (v <= b) h.buckets[i]!++;
-		});
-		h.sum += v;
-		h.count++;
-	}
-	render(out: string[]): void {
-		this.header(out);
-		for (const { values, v } of this.series.values()) {
-			this.bounds.forEach((b, i) =>
-				out.push(
-					`${this.name}_bucket${labelString(this.labelNames, values, `le="${fmt(b)}"`)} ${v.buckets[i]}`,
-				),
-			);
-			out.push(
-				`${this.name}_bucket${labelString(this.labelNames, values, 'le="+Inf"')} ${v.count}`,
-			);
-			out.push(
-				`${this.name}_sum${labelString(this.labelNames, values)} ${fmt(v.sum)}`,
-			);
-			out.push(
-				`${this.name}_count${labelString(this.labelNames, values)} ${v.count}`,
-			);
-		}
-	}
-}
+/** This process's metrics; startMetrics() serves them. */
+export const registry = new Registry(2000);
 
 // ---- process ------------------------------------------------------------------------
 
@@ -208,15 +44,21 @@ let lastCpu = process.cpuUsage();
 let cpuSeconds = 0;
 
 new Gauge(
+	registry,
 	"process_start_time_seconds",
 	"Start time of the process (Unix seconds).",
 	[],
 	(g) => g.set({}, startTime),
 );
-new Gauge("process_resident_memory_bytes", "Resident set size.", [], (g) =>
-	g.set({}, process.memoryUsage.rss()),
+new Gauge(
+	registry,
+	"process_resident_memory_bytes",
+	"Resident set size.",
+	[],
+	(g) => g.set({}, process.memoryUsage.rss()),
 );
 new Gauge(
+	registry,
 	"nodejs_heap_bytes",
 	"V8 heap and other memory, from process.memoryUsage().",
 	["kind"],
@@ -228,7 +70,7 @@ new Gauge(
 		g.set({ kind: "array_buffers" }, m.arrayBuffers);
 	},
 );
-registry.push({
+registry.add({
 	render(out) {
 		const now = process.cpuUsage();
 		cpuSeconds +=
@@ -237,13 +79,14 @@ registry.push({
 		out.push(
 			"# HELP process_cpu_seconds_total User + system CPU time.",
 			"# TYPE process_cpu_seconds_total counter",
-			`process_cpu_seconds_total ${fmt(cpuSeconds)}`,
+			`process_cpu_seconds_total ${formatValue(cpuSeconds)}`,
 		);
 	},
 });
 // Event-loop lag since the previous scrape (the histogram is reset on every scrape; with one
 // Prometheus scraping every 30 s each value covers the last 30 s).
 new Gauge(
+	registry,
 	"nodejs_eventloop_lag_seconds",
 	"Event-loop delay since the previous scrape.",
 	["quantile"],
@@ -257,6 +100,7 @@ new Gauge(
 	},
 );
 new Gauge(
+	registry,
 	"nodejs_eventloop_utilization",
 	"Fraction of time the event loop was busy since the previous scrape.",
 	[],
@@ -275,11 +119,13 @@ new Gauge(
 // ---- gateway ------------------------------------------------------------------------
 
 const gatewayEvents = new Counter(
+	registry,
 	"interpunct_gateway_events_total",
 	"Gateway dispatches received, by type.",
 	["type"],
 );
 const gatewayConnections = new Counter(
+	registry,
 	"interpunct_gateway_connection_events_total",
 	"Gateway connection changes: ready, resumed, reconnecting, disconnected.",
 	["event"],
@@ -289,6 +135,7 @@ let gatewayInfo: () => { ping: number; ready: boolean } = () => ({
 	ready: false,
 });
 new Gauge(
+	registry,
 	"interpunct_gateway_ping_seconds",
 	"Last heartbeat round trip to the gateway.",
 	[],
@@ -298,6 +145,7 @@ new Gauge(
 	},
 );
 new Gauge(
+	registry,
 	"interpunct_gateway_ready",
 	"1 while the gateway connection is ready.",
 	[],
@@ -325,11 +173,13 @@ export function setGatewayInfo(
 // ---- REST ---------------------------------------------------------------------------
 
 const restRequests = new Counter(
+	registry,
 	"interpunct_rest_requests_total",
 	"Discord REST responses by method, route template and status (429 = rate limited).",
 	["method", "route", "status"],
 );
 const restRateLimits = new Counter(
+	registry,
 	"interpunct_rest_ratelimit_waits_total",
 	"Times the REST client waited for a rate limit before sending.",
 	["scope"],
@@ -444,17 +294,19 @@ export function restRateLimited(global: boolean): void {
 // ---- commands and errors ------------------------------------------------------------
 
 const commands = new Counter(
+	registry,
 	"interpunct_commands_total",
-	"Finished commands by invocation kind, command name and result (src/observability/usage.ts).",
+	"Finished commands by invocation kind, command name and result (src/observability/command-usage.ts).",
 	["kind", "command", "result"],
 );
 const errors = new Counter(
+	registry,
 	"interpunct_errors_total",
 	"Errors passed to reportError(), by source.",
 	["source"],
 );
 
-/** `name` is a code-defined command name ("unknown" for anything else), see src/observability/usage.ts. */
+/** `name` is a code-defined command name ("unknown" for anything else), see src/observability/command-usage.ts. */
 export function commandFinished(
 	kind: string,
 	name: string,
@@ -463,11 +315,12 @@ export function commandFinished(
 	commands.inc({ kind, command: name.slice(0, 64), result });
 }
 const usageEvents = new Counter(
+	registry,
 	"interpunct_usage_events_total",
-	"Feature events counted by src/observability/usage.ts countEvent(): metric and its code-defined key (autodelete rule type, message-content feature, custom command type, ticket opened/closed, …).",
+	"Feature events counted by src/observability/command-usage.ts countEvent(): metric and its code-defined key (autodelete rule type, message-content feature, custom command type, ticket opened/closed, …).",
 	["metric", "key"],
 );
-/** `metric` and `key` are code-defined names (src/observability/usage.ts EventMetric). */
+/** `metric` and `key` are code-defined names (src/observability/command-usage.ts EventMetric). */
 export function usageEvent(metric: string, key: string): void {
 	usageEvents.inc({ metric, key: key.slice(0, 64) });
 }
@@ -475,6 +328,7 @@ export function errorReported(source: string): void {
 	errors.inc({ source: /^[\w .:-]{1,40}$/.test(source) ? source : "_other" });
 }
 const unhandled = new Counter(
+	registry,
 	"interpunct_unhandled_rejections_total",
 	"Unhandled promise rejections.",
 );
@@ -486,26 +340,31 @@ export function unhandledRejection(): void {
 // ---- timed events (src/jobs/timed-events.ts) ----------------------------------
 
 const timedQueued = new Counter(
+	registry,
 	"interpunct_timed_events_queued_total",
 	"Timed events queued, by store (`memory`: less than 60 s ahead, a setTimeout; `db`) and kind (send_pm: reminders, delete_message: autodelete, ticket_autoclose, ticket_delete: tickets).",
 	["store", "kind"],
 );
 const timedMemoryPending = new Gauge(
+	registry,
 	"interpunct_timed_events_memory_pending",
 	"Timed events waiting in this process's memory (lost on restart).",
 );
 const timedFired = new Counter(
+	registry,
 	"interpunct_timed_events_finished_total",
 	"Timed events run, by kind and result.",
 	["kind", "result"],
 );
 const timedLag = new Histogram(
+	registry,
 	"interpunct_timed_event_lag_seconds",
 	"How late a timed event started compared to its scheduled time.",
 	[0.1, 0.5, 1, 5, 15, 60, 300, 1800, 3600, 6 * 3600, 86400],
 	["store"],
 );
 const timedDb = new Gauge(
+	registry,
 	"interpunct_timed_events_db_pending",
 	"Uncompleted timed events in the database (all processes; exported by process 0): `pending` all, `overdue` more than 5 minutes past their time.",
 	["state"],
@@ -539,6 +398,7 @@ export function timedEventFinished(
 	});
 }
 const autodeletePerm = new Counter(
+	registry,
 	"interpunct_autodelete_permission_total",
 	"Autodelete matches in a channel where the bot lacks Manage Messages (src/bot/features/autodelete/pause.ts): `denied` (queued anyway, the rule isn't paused yet), `skipped` (the rule is paused there), and the transitions `paused` / `resumed`.",
 	["state"],
@@ -569,22 +429,26 @@ const GAME_ENDS: readonly GameEnd[] = [
 const gameLabel = (game: string) =>
 	/^[a-z0-9_]{1,24}$/.test(game) ? game : "_other";
 const gamesStarted = new Counter(
+	registry,
 	"interpunct_games_started_total",
 	"Games started (src/bot/features/games), by game: the game's command name.",
 	["game"],
 );
 const gamesEnded = new Counter(
+	registry,
 	"interpunct_games_ended_total",
 	"Games that ended, by game and how: `won`, `tie`, `gave_up` (a player gave up), `canceled` (before anyone joined), `nobody` (trivia nobody got right, a randomword nobody typed).",
 	["game", "how"],
 );
 const gameMoves = new Histogram(
+	registry,
 	"interpunct_game_moves",
 	"How many presses that changed a game's board it took, observed when it ended (the button games; not trivia and randomword).",
 	[1, 2, 3, 5, 10, 20, 30, 50, 100, 200],
 	["game"],
 );
 const gamesAbandoned = new Counter(
+	registry,
 	"interpunct_games_abandoned_total",
 	"Games that never ended, deleted after 90 days without a press (src/jobs/retention.ts), by game.",
 	["game"],
@@ -617,6 +481,7 @@ export function gameAbandoned(game: string): void {
 // ---- retention and data deletion -----------------------------------------------------
 
 const retentionRows = new Counter(
+	registry,
 	"interpunct_retention_deleted_total",
 	"Rows deleted by the retention jobs, by what they delete (not `job`: Prometheus sets that label): games (unused 90 days), error_reports (unseen 30 days), usage_daily (older than 400 days), guild_data (servers whose data was deleted after the bot was removed).",
 	["data"],
@@ -630,6 +495,7 @@ export function retentionDeleted(
 	retentionRows.inc({ data }, rows);
 }
 const guildDeletions = new Counter(
+	registry,
 	"interpunct_guild_data_deletions_total",
 	"Delayed data deletions of servers the bot was removed from (src/db/guild-deletion.ts): `deleted`, `still_member` (canceled: the bot is in the server), `retry` (Discord couldn't tell).",
 	["result"],
@@ -643,6 +509,7 @@ export function guildDataDeletion(
 }
 
 const guildReconciliations = new Counter(
+	registry,
 	"interpunct_guild_reconciled_total",
 	"Servers the startup reconciliation (src/db/guild-deletion.ts) found with stored data but not in READY: `scheduled` (a pending deletion added) or `dry_run` (only logged).",
 	["result"],
@@ -659,32 +526,26 @@ export function guildReconciled(
 // ---- edge / REST proxy --------------------------------------------------------------
 
 const proxyRefusals = new Counter(
+	registry,
 	"interpunct_proxy_refused_total",
 	"Requests the edge's REST proxy refused: `route` (not on the allowlist), `mention` (a mention the bot may not send), `rate` (a rate cap: mass bans, channel deletes, DMs) or `body` (malformed or too large).",
 	["reason"],
 );
-export function proxyRefused(
-	reason: "route" | "mention" | "rate" | "body",
-): void {
+export function proxyRefused(reason: RestRefusal): void {
 	proxyRefusals.inc({ reason });
 }
 // Exported at 0 everywhere, so the alert rules have a series to watch from the start.
-proxyRefusals.inc({ reason: "route" }, 0);
-proxyRefusals.inc({ reason: "mention" }, 0);
-proxyRefusals.inc({ reason: "rate" }, 0);
-proxyRefusals.inc({ reason: "body" }, 0);
+for (const reason of REST_REFUSALS) proxyRefusals.inc({ reason }, 0);
 
 // ---- exposition ---------------------------------------------------------------------
 
 export function renderMetrics(): string {
-	const out: string[] = [];
-	for (const m of registry) m.render(out);
-	return out.join("\n") + "\n";
+	return registry.render();
 }
 
 /** Whether this process exports metrics (INTERPUNCT_METRICS_PORT set). */
 export function metricsEnabled(): boolean {
-	return !!Number(process.env.INTERPUNCT_METRICS_PORT);
+	return env.metricsPort !== undefined;
 }
 
 let server: http.Server | undefined;
@@ -693,11 +554,11 @@ let server: http.Server | undefined;
  * INTERPUNCT_METRICS_PORT. Never throws: a busy port is logged, and the bot runs on.
  */
 export function startMetrics(offset: number): void {
-	const base = Number(process.env.INTERPUNCT_METRICS_PORT);
+	const base = env.metricsPort;
 	if (server || !base) return;
 	loopDelay.enable();
 	const port = base + offset;
-	const host = process.env.INTERPUNCT_METRICS_HOST ?? "127.0.0.1";
+	const host = env.metricsHost;
 	server = http.createServer((req, res) => {
 		if (
 			req.method !== "GET" ||

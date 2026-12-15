@@ -1,4 +1,4 @@
-// UX PROPOSAL (branch only, for the owner's review in the demo): `ip!autodelete` and
+// `ip!autodelete` and
 // `/autodelete` open a private panel of the server's autodelete rules, instead of seven
 // commands (an `add` per kind of rule, `list`, `remove` by number).
 //
@@ -14,7 +14,7 @@
 // Rules made by the old commands open on the same page; saving one makes it a rule of
 // parts (`match`). Autopublish and counting rules can only be deleted here.
 
-import { openSettings } from "../settings/open";
+import { backToSettings } from "../settings/back";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import type {
 	AutodeleteRule,
@@ -713,7 +713,7 @@ export const autodeletePanel = element<State, Msg, InServer>({
 			d ? { state: { ...state, draft: { ...d, ...next } } } : {};
 		switch (msg.t) {
 			case "settings":
-				return { response: await openSettings(ctx) };
+				return { response: await backToSettings(ctx) };
 			case "filter":
 				return { state: await fresh({ filter: msg.channel, page: 0 }) };
 			case "page":

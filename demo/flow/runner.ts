@@ -24,6 +24,7 @@ import {
 	type Role,
 	type MessageRef,
 	type Step,
+	type StepFields,
 	type World,
 	type WorldChannel,
 	type WorldOverwrite,
@@ -578,14 +579,14 @@ export class FlowSession {
 		const where = step.in ?? this.current.in;
 		const user = this.user(as);
 		this.current = { as, in: where };
-		const s = step as Record<string, any>;
+		const s = step as StepFields;
 		if (kind === "pause") {
 			await sleep(s.pause);
 			return {};
 		}
 		if (kind === "nothing") return {};
 		if (kind === "giveUp") {
-			this.gaveUp = s.giveUp as string;
+			this.gaveUp = s.giveUp;
 			return {};
 		}
 		const channel = this.channel(where);
@@ -606,7 +607,7 @@ export class FlowSession {
 			// what Enter would send must be sendable: a slash command's options are checked now
 			if (kind === "slash") this.slashOptions(s.slash, s.options);
 			const { draft: _draft, ...rest } = s;
-			this.chatDrafts.set(as, { step: rest as Step, in: where });
+			this.chatDrafts.set(as, { step: rest, in: where });
 			return {};
 		}
 		if (s.draft && kind === "submit") {
@@ -784,17 +785,14 @@ export class FlowSession {
 				d.memberLeaves(this.guild, this.user(s.leave));
 				break;
 			case "createChannel": {
-				const c = s.createChannel as WorldChannel;
+				const c = s.createChannel;
 				if (this.guild.channels.some((x) => x.name === c.name))
 					throw new Error(`there is already a channel "${c.name}"`);
 				this.addChannel(c);
 				break;
 			}
 			case "editPermissions": {
-				const { channel: name, overwrites } = s.editPermissions as {
-					channel: string;
-					overwrites: WorldOverwrite[];
-				};
+				const { channel: name, overwrites } = s.editPermissions;
 				this.guild.setOverwrites(
 					this.channel(name),
 					this.overwrites(overwrites, `#${name}`),
@@ -805,9 +803,16 @@ export class FlowSession {
 		if (step.wait === false) return {};
 		const waited = await waitForBot(d, mark, this.wait);
 		if (interaction) {
-			const opened = (
-				d.interactionResponses.get(interaction.id) ?? []
-			).find((r) => r.kind === "callback" && r.type === 9);
+			// a modal (callback type 9) the bot opened for this interaction
+			const responses = (d.interactionResponses.get(interaction.id) ??
+				[]) as {
+				kind: string;
+				type?: number;
+				data: OpenModal["data"];
+			}[];
+			const opened = responses.find(
+				(r) => r.kind === "callback" && r.type === 9,
+			);
 			if (opened) this.formDrafts.delete(as);
 			if (opened)
 				this.modals.set(as, {
@@ -857,7 +862,10 @@ export class FlowSession {
 
 	/** A registered application command (type 1 slash, 3 message). */
 	command(name: string, type: number): SlashCommandDef {
-		const cmd = [...this.discord.registeredCommands.values()].find(
+		const commands = [
+			...this.discord.registeredCommands.values(),
+		] as SlashCommandDef[];
+		const cmd = commands.find(
 			(c) => c.name === name && (c.type ?? 1) === type,
 		);
 		if (!cmd)

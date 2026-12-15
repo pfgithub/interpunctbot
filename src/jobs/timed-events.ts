@@ -419,8 +419,8 @@ export class TimedEvents {
 		};
 		// a while after startup, then hourly
 		this.intervals.push(
-			setTimeout(run, 5 * 60 * 1000),
-			setInterval(run, 60 * 60 * 1000),
+			setTimeout(run, 5 * 60 * 1000).unref(),
+			setInterval(run, 60 * 60 * 1000).unref(),
 		);
 		if (metrics.metricsEnabled()) {
 			const count = (): void => {

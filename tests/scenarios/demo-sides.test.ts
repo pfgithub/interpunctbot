@@ -17,7 +17,7 @@ describe("demo with two sides", () => {
 				label: "after",
 				ref: "working tree, test features",
 				root: ROOT,
-				env: { INTERPUNCT_TEST_FEATURE: "1" },
+				extraFeatures: ["test"],
 			},
 		],
 		restMs: 0,

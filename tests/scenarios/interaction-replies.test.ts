@@ -11,7 +11,7 @@ const LOADING = 1 << 7;
 const V2 = 1 << 15;
 
 describe("interaction replies stored as messages", () => {
-	const t = useBot({ env: { INTERPUNCT_TEST_FEATURE: "1" } });
+	const t = useBot({ extraFeatures: ["test"] });
 
 	function setup() {
 		t.discord.storeInteractionReplies = true;

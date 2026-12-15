@@ -4,7 +4,7 @@
 // SQLite database. Tests inside a file share one bot process, so give each test
 // its own guild (discord.createGuild) instead of resetting state.
 
-import { afterAll, afterEach, beforeAll, expect } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, expect } from "vitest";
 import { FakeDiscord } from "./fake-discord";
 import { startBot, type BotOptions, type BotProcess } from "./start-bot";
 
@@ -30,12 +30,23 @@ export function useBot(opts: BotOptions = {}): {
 	let outputMark = 0;
 	let edgeMark = 0;
 
+	// A bot that can't start (a failing beforeStart, a crash at startup) fails every test of
+	// the file with that error: vitest would report a failing beforeAll's tests as skipped.
+	let startError: unknown;
 	beforeAll(async () => {
-		ctx.discord = await FakeDiscord.start();
-		if (opts.shards) ctx.discord.recommendedShards = opts.shards;
-		ctx.bot = await startBot(ctx.discord, opts);
-		outputMark = ctx.bot.output().length;
+		try {
+			ctx.discord = await FakeDiscord.start();
+			if (opts.shards) ctx.discord.recommendedShards = opts.shards;
+			ctx.bot = await startBot(ctx.discord, opts);
+			outputMark = ctx.bot.output().length;
+		} catch (e) {
+			startError = e;
+		}
 	}, 60_000);
+	beforeEach(() => {
+		if (startError !== undefined)
+			throw new Error("the bot didn't start", { cause: startError });
+	});
 
 	afterEach((ctx_) => {
 		const failed = ctx_.task.result?.state === "fail";

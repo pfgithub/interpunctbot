@@ -1,6 +1,6 @@
 // Docs for commands: the help page, website entry and slash description, made from the
 // command's docs as HelpData (src/docs/registry.ts addHelpDocsPage, globalCommandHelp).
-// The text is DG markup until Phase 5 replaces it.
+// The text is docs markup (DG, src/docs/dg.ts).
 
 import type { Command } from "./command";
 import type { ArgError } from "./args";

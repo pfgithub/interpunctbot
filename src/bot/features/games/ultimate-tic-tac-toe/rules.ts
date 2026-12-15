@@ -1,9 +1,9 @@
 // 3x3 grid of tic tac toe games
 import {
-	newBoard,
-	newTileset,
+	makeBoard,
+	makeTileset,
 	Player,
-	newGame,
+	makeRules,
 	MoveSet,
 	Board,
 	Pos,
@@ -20,44 +20,19 @@ function checkTie(board: Board<MegaTile | OneTile>) {
 	return gl.boardFilter(board, (q) => typeof q !== "string").length === 0;
 }
 
-function checkWin(
-	board: Board<MegaTile | OneTile>,
-	[placedX, placedY]: [number, number],
-) {
-	const checks: [number, number][] = [
-		[-1, -1],
-		[-1, 0],
-		[-1, 1],
-		[0, -1],
-	];
-	const tile = gl.boardGet(board, placedX, placedY)!;
+function checkWin(board: Board<MegaTile | OneTile>, placed: Pos): boolean {
+	const tile = gl.boardGet(board, ...placed);
 	if (tile !== "x" && tile !== "o")
 		throw new Error("checkWin called at invalid location");
-	for (const check of checks) {
-		const downmost = gl.boardSearch(
-			board,
-			[placedX, placedY],
-			(tileh, x, y) => {
-				if (tileh !== tile) return "previous";
-				return [x + check[0], y + check[1]];
-			},
-		);
-		if (!downmost) throw new Error("tile was not found but it must be");
-		const upmost = gl.boardSearch(
-			board,
-			[downmost.x, downmost.y],
-			(tileh, x, y) => {
-				if (tileh !== tile) return "previous";
-				return [x - check[0], y - check[1]];
-			},
-		);
-		if (!upmost) throw new Error("tile was not found but it must be 2");
-		if (upmost.distance >= 3) return true;
-	}
-	return false;
+	return gl.inARow(
+		(x, y) => gl.boardGet(board, x, y),
+		placed,
+		3,
+		(t) => t === tile,
+	);
 }
 
-export const tileset = newTileset({
+export const tileset = makeTileset({
 	x: "❎",
 	o: "🅾️",
 	blank: "⬜",
@@ -76,7 +51,7 @@ export type UltimateTicTacToe = {
 	players: { x: Player; o: Player };
 	status:
 		| { s: "playing"; turn: Color; board: number | "pick"; back?: boolean } // if board is full, pick which board to play on
-		| { s: "winner"; winner: Player; reason: string }
+		| { s: "winner"; winner: Player; reason: string; gaveUp?: true }
 		| { s: "tie" };
 };
 
@@ -303,7 +278,7 @@ ${finalboard}
 
 function setup(players: string[]): UltimateTicTacToe {
 	return {
-		board: newBoard<MegaTile>(3, 3, () => newBoard(3, 3, () => null)),
+		board: makeBoard<MegaTile>(3, 3, () => makeBoard(3, 3, () => null)),
 		players: {
 			// setup is given the two players
 			x: { id: players[0]! }, // person who ran the command
@@ -317,7 +292,7 @@ function checkGameOver(state: UltimateTicTacToe): boolean {
 	return state.status.s === "winner" || state.status.s === "tie";
 }
 
-export const ultimatetictactoe = newGame<UltimateTicTacToe>({
+export const ultimateTicTacToeRules = makeRules<UltimateTicTacToe>({
 	setup(players) {
 		return setup(players.map((pl) => pl.id));
 	},

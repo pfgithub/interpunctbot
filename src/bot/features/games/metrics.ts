@@ -10,121 +10,109 @@ import {
 	type GameEnd,
 } from "../../../observability/metrics";
 import { whenElementsPurged } from "../../../jobs/retention";
-import type { BattleshipGameState } from "./battleship/game";
-import type { CirclegameState } from "./circlegame";
-import type { GamelibState } from "./board-games";
-import * as checkers from "./checkers/rules";
-import * as connect4 from "./connect4/rules";
-import * as papersoccer from "./paper-soccer/rules";
-import * as uttt from "./ultimate-tic-tac-toe/rules";
-import type { ITTTState } from "./ittt";
+import type { BattleshipState } from "./battleship/game";
+import type { CircleGameState } from "./circle-game/game";
+import type { BoardGameState } from "./shared/board-game";
+import { checkersRules } from "./checkers/rules";
+import { connectFourRules } from "./connect4/rules";
+import { paperSoccerRules } from "./paper-soccer/rules";
+import { ultimateTicTacToeRules } from "./ultimate-tic-tac-toe/rules";
+import type { InfiniteTicTacToeState } from "./infinite-tic-tac-toe/game";
+import { GAME_KINDS, type GameName } from "./shared/kinds";
 import type { Game, GameUpdate } from "./shared/button-games";
-import type { RPSState } from "./rps";
-import type { TicTacToeState } from "./ttt";
+import type { RockPaperScissorsState } from "./rock-paper-scissors/game";
+import type { TicTacToeState } from "./tic-tac-toe/game";
 
 /** Each game element kind's name in the metrics */
-export const GAME_NAMES = new Map([
-	["TTT", "tictactoe"],
-	["CG", "circlegame"],
-	["PS2", "papersoccer"],
-	["UTTT", "ultimatetictactoe"],
-	["C4", "connect4"],
-	["CHK", "checkers"],
-	["ITTT", "infinitetictactoe"],
-	["BSG", "battleship"],
-	["RPS", "rock_paper_scissors"],
-	["CALC", "calculator"],
-	["GOI", "goi"],
-]);
-
-const gaveUp = (reason: string) =>
-	/gave up/.test(reason) || reason === "Other p. gave up";
+const GAME_NAMES = new Map<string, GameName>(
+	Object.entries(GAME_KINDS).map(([name, kind]) => [kind, name as GameName]),
+);
 
 /** How a game with this state ended; undefined while it goes on (or for games that don't end). */
 const ENDS = new Map<string, (state: never) => GameEnd | undefined>([
 	[
-		"TTT",
+		GAME_KINDS.tictactoe,
 		(s: TicTacToeState) => {
 			if (s.mode === "canceled") return "canceled";
 			if (s.mode !== "won" || !s.win) return undefined;
 			if (s.win.player === "Tie") return "tie";
-			return gaveUp(s.win.reason) ? "gave_up" : "won";
+			return s.win.gaveUp ? "gave_up" : "won";
 		},
 	],
 	[
-		"CG",
-		(s: CirclegameState) => {
+		GAME_KINDS.circlegame,
+		(s: CircleGameState) => {
 			if (s.mode === "canceled") return "canceled";
 			if (s.mode !== "playing" || !s.over) return undefined;
 			if (s.over.winner === "Tie") return "tie";
-			return gaveUp(s.over.reason) ? "gave_up" : "won";
+			return s.over.gaveUp ? "gave_up" : "won";
 		},
 	],
 	[
-		"PS2",
-		gamelib(papersoccer.papersoccer, (s) =>
-			s.over && gaveUp(s.over.reason) ? "gave_up" : "won",
+		GAME_KINDS.papersoccer,
+		boardGameEnd(paperSoccerRules, (s) =>
+			s.over?.gaveUp ? "gave_up" : "won",
 		),
 	],
 	[
-		"UTTT",
-		gamelib(uttt.ultimatetictactoe, (s) =>
+		GAME_KINDS.ultimatetictactoe,
+		boardGameEnd(ultimateTicTacToeRules, (s) =>
 			s.status.s === "winner"
-				? gaveUp(s.status.reason)
+				? s.status.gaveUp
 					? "gave_up"
 					: "won"
 				: "tie",
 		),
 	],
 	[
-		"C4",
-		gamelib(connect4.connect4, (s) =>
+		GAME_KINDS.connect4,
+		boardGameEnd(connectFourRules, (s) =>
 			s.status.s === "winner"
-				? gaveUp(s.status.reason)
+				? s.status.gaveUp
 					? "gave_up"
 					: "won"
 				: "tie",
 		),
 	],
 	[
-		"CHK",
-		gamelib(checkers.checkers, (s) =>
+		GAME_KINDS.checkers,
+		boardGameEnd(checkersRules, (s) =>
 			s.status.s === "winner"
-				? gaveUp(s.status.reason)
+				? s.status.gaveUp
 					? "gave_up"
 					: "won"
 				: "tie",
 		),
 	],
 	[
-		"ITTT",
-		(s: ITTTState) => {
+		GAME_KINDS.infinitetictactoe,
+		(s: InfiniteTicTacToeState) => {
 			if (s.kind === "canceled") return "canceled";
 			if (s.kind !== "playing" || !s.over) return undefined;
 			return s.over.winner === "Tie" ? "tie" : "won";
 		},
 	],
 	[
-		"BSG",
-		(s: BattleshipGameState) => {
+		GAME_KINDS.battleship,
+		(s: BattleshipState) => {
 			if (s.phase === "canceled") return "canceled";
 			if (s.phase !== "over" || !s.winner) return undefined;
-			return gaveUp(s.winner.reason) ? "gave_up" : "won";
+			return s.winner.gaveUp ? "gave_up" : "won";
 		},
 	],
 	[
-		"RPS",
-		(s: RPSState) => {
+		GAME_KINDS.rock_paper_scissors,
+		(s: RockPaperScissorsState) => {
 			if (!s.p1.choice || !s.p2?.choice) return undefined;
 			return s.p1.choice === s.p2.choice ? "tie" : "won";
 		},
 	],
 ]);
 
-function gamelib<T>(
+function boardGameEnd<T>(
 	game: { checkGameOver(state: T): boolean },
 	how: (state: T) => GameEnd,
-): (s: GamelibState<T>) => GameEnd | undefined {
+): (s: BoardGameState<T>) => GameEnd | undefined {
 	return (s) => {
 		if (s.mode === "canceled") return "canceled";
 		if (s.mode !== "playing" || !game.checkGameOver(s.state))

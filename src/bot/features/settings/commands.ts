@@ -1,4 +1,4 @@
-// UX PROPOSAL: /set and `ip!set …` moved to /settings → General (settings/home.ts). Each
+// /set and `ip!set …` moved to /settings → General (settings/home.ts). Each
 // old command says where it went, whatever was typed after it. The bot manager role is
 // gone: `set managebotrole` says so.
 

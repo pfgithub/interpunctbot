@@ -14,7 +14,7 @@ import { fakeGuildState, testCtx } from "../test-ctx";
 import { memoryElements } from "./helpers";
 import { Collectors } from "../../../src/bot/framework/events";
 
-export type Sent =
+type Sent =
 	| { respond: d.APIInteractionResponse; files?: WireFile[] }
 	| { send: string; body: unknown; files: WireFile[] }
 	| { edit: [string, string]; body: unknown; files: WireFile[] }

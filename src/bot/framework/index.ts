@@ -31,7 +31,7 @@ export { commandRef } from "./naming";
 export { element, onlyFor } from "./elements";
 export type { Element, Update } from "./elements";
 export { UserError } from "./errors";
-// the markers and the internal-error texts, for the style samples (features/fun/styles)
+// the markers and the internal-error texts, for the style samples (features/styles)
 export { internalErrorText, MARKERS, newErrorCode } from "./errors";
 export { emoji, hasEmoji } from "../app-emojis";
 export type { DocsPage, Feature } from "./feature";

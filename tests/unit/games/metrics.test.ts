@@ -6,7 +6,36 @@ import {
 	countAbandoned,
 	counted,
 } from "../../../src/bot/features/games/metrics";
-import { ticTacToe } from "../../../src/bot/features/games/ttt";
+import {
+	ticTacToe,
+	ticTacToeLobby,
+} from "../../../src/bot/features/games/tic-tac-toe/game";
+import {
+	circleGame,
+	circleGameLobby,
+} from "../../../src/bot/features/games/circle-game/game";
+import {
+	checkers,
+	checkersLobby,
+} from "../../../src/bot/features/games/checkers/game";
+import {
+	connectFour,
+	connectFourLobby,
+} from "../../../src/bot/features/games/connect4/game";
+import {
+	paperSoccer,
+	paperSoccerLobby,
+} from "../../../src/bot/features/games/paper-soccer/game";
+import {
+	ultimateTicTacToe,
+	ultimateTicTacToeLobby,
+} from "../../../src/bot/features/games/ultimate-tic-tac-toe/game";
+import {
+	battleship,
+	battleshipLobby,
+} from "../../../src/bot/features/games/battleship/game";
+import type { Game } from "../../../src/bot/features/games/shared/button-games";
+import type { Lobby } from "../../../src/bot/features/games/shared/lobby";
 import { testCtx } from "../test-ctx";
 
 const sample = (line: string) =>
@@ -83,5 +112,37 @@ describe("game metrics", () => {
 		expect(
 			sample('interpunct_games_abandoned_total{game="connect4"}'),
 		).toBe(1);
+	});
+});
+
+describe("how each game ended", () => {
+	const games = [
+		["tictactoe", ticTacToe, ticTacToeLobby],
+		["circlegame", circleGame, circleGameLobby],
+		["papersoccer", paperSoccer, paperSoccerLobby],
+		["ultimatetictactoe", ultimateTicTacToe, ultimateTicTacToeLobby],
+		["connect4", connectFour, connectFourLobby],
+		["checkers", checkers, checkersLobby],
+		["battleship", battleship, battleshipLobby],
+	] as const;
+	it.each(games)("%s: Give Up counts as gave_up", async (name, g, lobby) => {
+		const game = counted(g as Game<unknown>);
+		const line = `interpunct_games_ended_total{game="${name}",how="gave_up"}`;
+		const before = sample(line);
+		const state = (lobby as Lobby<unknown>).begin("1", "2", testCtx({}));
+		// whoever's turn it is gives up
+		let r = await game.update(
+			structuredClone(state),
+			"give_up",
+			testCtx({ userId: "1" }),
+		);
+		if (!("state" in r) || r.state === undefined)
+			r = await game.update(
+				structuredClone(state),
+				"give_up",
+				testCtx({ userId: "2" }),
+			);
+		expect("state" in r && r.state !== undefined).toBe(true);
+		expect(sample(line)).toBe(before + 1);
 	});
 });

@@ -31,7 +31,7 @@ import { HELP_CATEGORIES } from "../bot/features/help/catalog";
  * characters of text in a whole panel, and the rest is room for what /help adds around it
  * (src/bot/features/help/panel.ts).
  */
-export const SHORT_LIMIT = 3000;
+const SHORT_LIMIT = 3000;
 
 /** Where the example flows are: each names the command whose page shows it. */
 const EXAMPLE_FLOWS_DIR = "demo/flows/examples";

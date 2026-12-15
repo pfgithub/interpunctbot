@@ -94,6 +94,8 @@ export function testCtx(
 		/** default: no pages */
 		docs?: DocsLookup;
 		now?: number;
+		/** ctx.random's numbers, in turn (then Math.random) */
+		random?: number[];
 		/** what `discord.user` and `discord.member` find, by user id and guild id + user id */
 		users?: { [id: string]: DiscordUser };
 		members?: { [guildAndUser: `${string}/${string}`]: GuildMember };
@@ -126,6 +128,7 @@ export function testCtx(
 	const calls: TestCtx["calls"] = [];
 	const createdChannels: TestCtx["createdChannels"] = [];
 	const dms: TestCtx["dms"] = [];
+	const randoms = [...(opts.random ?? [])];
 	const scheduled: TestCtx["scheduled"] = [];
 	const collectors = new Collectors();
 	const collectErrors: unknown[] = [];
@@ -246,6 +249,7 @@ export function testCtx(
 		isScheduled: async (search) =>
 			scheduled.some((e) => e.search === search),
 		now: () => opts.now ?? 0,
+		random: () => randoms.shift() ?? Math.random(),
 	};
 	return {
 		...makeCtx(runtime, {

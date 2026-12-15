@@ -76,7 +76,7 @@ const FUNCTIONS = {
 	Nothing: count(0),
 };
 
-export type MarkupFunction = keyof typeof FUNCTIONS;
+type MarkupFunction = keyof typeof FUNCTIONS;
 
 /** A renderer's implementation of every function. */
 export type Renderers = {

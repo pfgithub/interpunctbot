@@ -6,6 +6,7 @@
 //
 // The games' own text commands (`ip!tictactoe`, commands.ts) start them the same way.
 
+import { OTHER_KINDS } from "./shared/kinds";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { gameStarted } from "../../../observability/metrics";
 import {
@@ -30,28 +31,31 @@ import {
 	type Element,
 	type Response,
 } from "../../framework";
-import { battleshipGame, battleshipLobby } from "./battleship/game";
+import { battleship, battleshipLobby } from "./battleship/game";
+import { checkers, checkersLobby } from "./checkers/game";
+import { connectFour, connectFourLobby } from "./connect4/game";
+import { paperSoccer, paperSoccerLobby } from "./paper-soccer/game";
 import {
-	checkersGame,
-	checkersLobby,
-	connectFour,
-	connectFourLobby,
-	paperSoccer,
-	paperSoccerLobby,
 	ultimateTicTacToe,
 	ultimateTicTacToeLobby,
-} from "./board-games";
-import { calculator, newCalculator } from "./calculator";
-import { circleGame, circleGameLobby } from "./circlegame";
-import { goi, newGoi } from "./goi";
-import { infiniteTicTacToe, infiniteTicTacToeLobby } from "./ittt";
+} from "./ultimate-tic-tac-toe/game";
+import { calculator, makeCalculator } from "./calculator/game";
+import { circleGame, circleGameLobby } from "./circle-game/game";
+import { gettingOverIt, makeGettingOverIt } from "./getting-over-it/game";
+import {
+	infiniteTicTacToe,
+	infiniteTicTacToeLobby,
+} from "./infinite-tic-tac-toe/game";
 import { gameName } from "./metrics";
-import { randomword } from "./randomword";
-import { rockPaperScissors, rockPaperScissorsLobby } from "./rps";
+import { randomWord } from "./random-word/game";
+import {
+	rockPaperScissors,
+	rockPaperScissorsLobby,
+} from "./rock-paper-scissors/game";
 import type { Game } from "./shared/button-games";
 import type { Lobby } from "./shared/lobby";
-import { trivia } from "./trivia";
-import { ticTacToe, ticTacToeLobby } from "./ttt";
+import { trivia } from "./trivia/game";
+import { ticTacToe, ticTacToeLobby } from "./tic-tac-toe/game";
 
 type Start = { opponent?: string; word?: string };
 
@@ -119,7 +123,7 @@ function needs(ctx: Ctx, perm: bigint, what: string, game: string) {
 }
 
 /** In the picker's order. */
-export const GAMES = new Map<string, Entry>([
+const GAMES = new Map<string, Entry>([
 	[
 		"tictactoe",
 		twoPlayer(ticTacToe, ticTacToeLobby, "Three in a row on a 3×3 board."),
@@ -134,7 +138,7 @@ export const GAMES = new Map<string, Entry>([
 	],
 	[
 		"checkers",
-		twoPlayer(checkersGame, checkersLobby, "Capture all the other pieces."),
+		twoPlayer(checkers, checkersLobby, "Capture all the other pieces."),
 	],
 	[
 		"ultimatetictactoe",
@@ -171,7 +175,7 @@ export const GAMES = new Map<string, Entry>([
 	[
 		"battleship",
 		twoPlayer(
-			battleshipGame,
+			battleship,
 			battleshipLobby,
 			"Hide your ships and sink theirs.",
 		),
@@ -202,7 +206,7 @@ export const GAMES = new Map<string, Entry>([
 			about: "The first to type the word wins a trophy.",
 			players: "channel",
 			fun: true,
-			launch: async (ctx, { word }) => await randomword(ctx, word),
+			launch: async (ctx, { word }) => await randomWord(ctx, word),
 		},
 	],
 	[
@@ -214,7 +218,11 @@ export const GAMES = new Map<string, Entry>([
 			fun: true,
 			launch: async (ctx) =>
 				needs(ctx, P.UseExternalEmojis, "use external emojis", "goi") ??
-				(await posted(ctx, goi, newGoi(ctx.user.id, ctx.now()))),
+				(await posted(
+					ctx,
+					gettingOverIt,
+					makeGettingOverIt(ctx.user.id, ctx.now()),
+				)),
 		},
 	],
 	[
@@ -225,7 +233,7 @@ export const GAMES = new Map<string, Entry>([
 			players: "one",
 			fun: true,
 			launch: async (ctx) =>
-				await posted(ctx, calculator, newCalculator(ctx.user.id)),
+				await posted(ctx, calculator, makeCalculator(ctx.user.id)),
 		},
 	],
 ]);
@@ -339,7 +347,7 @@ export const gamePicker: Element<PickerState, PickerMsg> = element<
 	PickerState,
 	PickerMsg
 >({
-	kind: "PLAY",
+	kind: OTHER_KINDS.picker,
 	openedBy: { slash: "play" },
 	encode: (msg) => [TAG[msg.t]],
 	decode([tag, ...values]) {

@@ -34,7 +34,7 @@ const rowOf = (id: string) =>
 	parseInt(id.replace(/^#.+?#/, "").split("|")[2]!, 36);
 
 describe("a press on an element that can't act", () => {
-	const t = useBot({ env: { INTERPUNCT_TEST_FEATURE: "1" } });
+	const t = useBot({ extraFeatures: ["test"] });
 
 	function setup() {
 		const guild = t.discord.createGuild();
@@ -233,7 +233,7 @@ describe("a press that can't act, with two bot processes", () => {
 	const t = useBot({
 		shards: 2,
 		botProcesses: 2,
-		env: { INTERPUNCT_TEST_FEATURE: "1" },
+		extraFeatures: ["test"],
 	});
 
 	it("redraws in the process that has the guild, either one", async () => {

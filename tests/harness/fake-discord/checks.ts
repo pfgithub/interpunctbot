@@ -45,7 +45,7 @@ export function checkMessageBody(body: any, existing?: FakeMessage) {
 		invalid("components v2 types need IS_COMPONENTS_V2");
 }
 
-export function checkLimits(body: any, invalid: (why: string) => never) {
+function checkLimits(body: any, invalid: (why: string) => never) {
 	const over = (what: string, value: unknown, max: number) => {
 		if (typeof value === "string" && value.length > max)
 			invalid(`${what}: Must be ${max} or fewer in length.`);

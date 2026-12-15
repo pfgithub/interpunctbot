@@ -1,4 +1,4 @@
-// UX PROPOSAL (branch only, for the owner's review in the demo): `ip!messages` and
+// `ip!messages` and
 // `/msgs setup` open a small private panel for the welcome and goodbye messages, instead
 // of four set/remove commands that take the channel and the whole message as arguments.
 //
@@ -14,7 +14,7 @@
 // when one is typed). Not done in the proposal: tests.
 
 import { fillMember } from "./fill";
-import { openSettings } from "../settings/open";
+import { backToSettings } from "../settings/back";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	button,
@@ -244,7 +244,8 @@ export const messagesPanel = element<State, Msg, InServer>({
 			),
 		]),
 	async update(state, msg, ctx) {
-		if (msg.t === "settings") return { response: await openSettings(ctx) };
+		if (msg.t === "settings")
+			return { response: await backToSettings(ctx) };
 		const guildId = ctx.guild.id;
 		const s = state[msg.w];
 		switch (msg.t) {

@@ -5,6 +5,8 @@
 import { fork, type ChildProcess } from "child_process";
 import { appPath } from "./paths";
 import { log, setLogShard } from "./observability/log";
+import { env } from "./env";
+import { logUnhandledRejections, onShutdown } from "./lib/shutdown";
 
 // Bot processes get no __proto__ accessor and no code generation from strings (defence in
 // depth; the bot must keep working under both). They also get this process's other node flags
@@ -24,16 +26,16 @@ const execArgv = [
 
 setLogShard("manager");
 
-if (!process.env.INTERPUNCT_EDGE_SOCKET_DIR) {
+if (!env.edgeSocketDir) {
 	throw new Error(
 		"INTERPUNCT_EDGE_SOCKET_DIR is not set: the bot runs behind the edge (src/edge)",
 	);
 }
 
-const count = Math.max(1, +(process.env.INTERPUNCT_BOT_PROCESSES ?? 1) || 1);
+const count = env.botProcesses;
 const children = new Set<ChildProcess>();
 const live = new Map<number, ChildProcess>();
-// ip!stats (src/observability/process-stats.ts): a bot process asks for every process's numbers
+// ip!stats (src/observability/stats-ipc.ts): a bot process asks for every process's numbers
 type Collect = {
 	from: number;
 	id: number;
@@ -80,6 +82,8 @@ let stopping = false;
 const start = (index: number) => {
 	const child = fork(appPath("built/src/bot/main.js"), [], {
 		execArgv,
+		// the launcher's environment, passed on (src/env.ts reads it in each process)
+		// eslint-disable-next-line no-restricted-properties
 		env: { ...process.env, INTERPUNCT_BOT_PROCESS: `${index}/${count}` },
 	});
 	children.add(child);
@@ -99,12 +103,19 @@ const start = (index: number) => {
 	});
 };
 for (let i = 0; i < count; i++) start(i);
-const stop = () => {
-	stopping = true;
-	for (const c of children) c.kill("SIGTERM");
-	if (!children.size) process.exit(0);
-	for (const c of children)
-		c.on("exit", () => !children.size && process.exit(0));
-};
-process.on("SIGTERM", stop);
-process.on("SIGINT", stop);
+logUnhandledRejections();
+// the bot processes get the signal too (systemd signals the whole service); pass it on for
+// a launcher run by hand, and exit once they all have (each takes at most 10 s)
+onShutdown(
+	"launcher",
+	() =>
+		new Promise<void>((resolve) => {
+			stopping = true;
+			if (!children.size) return resolve();
+			for (const c of children) {
+				c.on("exit", () => !children.size && resolve());
+				c.kill("SIGTERM");
+			}
+		}),
+	20_000,
+);

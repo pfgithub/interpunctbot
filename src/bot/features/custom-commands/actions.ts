@@ -1,4 +1,4 @@
-// UX PROPOSAL (branch only): saved replies from the message menu (right-click or
+// Saved replies from the message menu (right-click or
 // long-press a message, Apps → interpunct).
 //
 // - Save as a saved reply: a moderator who wrote a good answer keeps it, line breaks and

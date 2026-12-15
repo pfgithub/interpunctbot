@@ -1,5 +1,5 @@
 // The command framework (src/bot/framework) end to end, through its test-only feature
-// (src/bot/features/fwtest, on with INTERPUNCT_TEST_FEATURE=1): one command with both
+// (tests/fixtures/features/fwtest, given to the bot with `extraFeatures`): one command with both
 // forms, permissions, argument errors, a persistent element (buttons, a select, a modal,
 // across a restart), a stateless route, errors, a deferred answer, pings and the usage
 // counters' names.
@@ -29,10 +29,8 @@ const idOf = (m: FakeMessage, label: string) =>
 
 describe("command framework", () => {
 	const t = useBot({
-		env: {
-			INTERPUNCT_TEST_FEATURE: "1",
-			INTERPUNCT_USAGE_FLUSH_SECONDS: "1",
-		},
+		extraFeatures: ["test"],
+		env: { INTERPUNCT_USAGE_FLUSH_SECONDS: "1" },
 	});
 
 	function setup() {

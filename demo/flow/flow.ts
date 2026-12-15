@@ -5,9 +5,9 @@
 // the bot. demo/README.md describes the format.
 
 /** Permission names as in discord-api-types' PermissionFlagsBits ("ManageGuild", …). */
-export type PermissionName = string;
+type PermissionName = string;
 
-export type WorldRole = {
+type WorldRole = {
 	name: string;
 	permissions?: PermissionName[];
 	mentionable?: boolean;
@@ -30,7 +30,7 @@ export type WorldChannel = {
 	overwrites?: WorldOverwrite[];
 };
 
-export type WorldUser = {
+type WorldUser = {
 	name: string;
 	/** the server's owner (one user; default the first) */
 	owner?: boolean;
@@ -38,7 +38,7 @@ export type WorldUser = {
 };
 
 /** A message that was there before the bot joined (no gateway event). */
-export type WorldMessage = {
+type WorldMessage = {
 	in: string;
 	/** a user's name */
 	from: string;
@@ -102,7 +102,7 @@ export type Expectation = {
 	channel?: string;
 };
 
-export type MessageMatch = {
+type MessageMatch = {
 	from?: string;
 	/** substrings of the message's text (as the transcript shows it) */
 	contains?: string | string[];
@@ -179,6 +179,21 @@ export type Step = StepBase &
 		| { nothing: string }
 	);
 
+type UnionToIntersection<U> = (
+	U extends unknown ? (x: U) => void : never
+) extends (x: infer I) => void
+	? I
+	: never;
+
+/**
+ * A step read as if it had every kind's fields: for code that reads a step's fields by name
+ * after stepKind() (or an `in` check) says which kind it is. Only that kind's fields are there.
+ */
+export type StepFields = UnionToIntersection<Step>;
+
+/** The steps of one kind: StepOf<"click"> has `click`. */
+export type StepOf<K extends StepKind> = Extract<Step, Record<K, unknown>>;
+
 /**
  * One row of a user story: a step on the bot before a change (`before`, the left side)
  * and its equivalent on the bot after it (`after`, the right side). Each side is one step
@@ -186,7 +201,7 @@ export type Step = StepBase &
  * stay in step: the left side plays its row, then the right side plays its row, then the
  * next row. The steps around a pair are shared, and both sides meet there.
  */
-export type Pair = {
+type Pair = {
 	before: Step | Step[];
 	after: Step | Step[];
 	/** shown above the row */
@@ -198,7 +213,7 @@ export type FlowItem = Step | Pair;
 /** Which path a side plays: a single side plays "after". */
 export type Role = "before" | "after";
 
-export function isPair(item: FlowItem): item is Pair {
+function isPair(item: FlowItem): item is Pair {
 	return "before" in item && "after" in item;
 }
 
@@ -338,7 +353,7 @@ export function describeStep(step: Step): string {
 		(step.optional ? "(if there is one) " : "") +
 		(step.as ? `${step.as}: ` : "");
 	const where = step.in ? ` (#${step.in})` : "";
-	const s = step as Record<string, any>;
+	const s = step as StepFields;
 	switch (stepKind(step)) {
 		case "send":
 			return s.draft
@@ -359,7 +374,7 @@ export function describeStep(step: Step): string {
 				? `${who}clicks button ${s.click}${where}`
 				: `${who}clicks [${s.click}]${where}`;
 		case "select":
-			return `${who}chooses ${(s.select as string[]).join(", ")}${where}`;
+			return `${who}chooses ${s.select.join(", ")}${where}`;
 		case "submit": {
 			const fields = Object.keys(s.submit);
 			if (s.draft)
@@ -379,7 +394,7 @@ export function describeStep(step: Step): string {
 		case "leave":
 			return `${s.leave} leaves the server`;
 		case "expect":
-			return `checks that ${expectText(s.expect as Expectation)}`;
+			return `checks that ${expectText(s.expect)}`;
 		case "createChannel":
 			return `${who}makes the ${s.createChannel.type === "category" ? "category" : "channel"} ${s.createChannel.name} in Discord's settings`;
 		case "editPermissions":

@@ -1,12 +1,12 @@
-import { defineCollection, z } from "astro:content";
+import { defineCollection } from "astro:content";
+import { z } from "astro/zod";
 import { glob } from "astro/loaders";
 
 export const collections = {
 	docs: defineCollection({
-		// generated/: built from the bot's code (npm run docs:gen in the repository root, not
-		// committed); pages/: hand-written prose
+		// built from the bot's code (npm run docs:gen in the repository root, not committed)
 		loader: glob({
-			pattern: ["generated/**/*.md", "pages/**/*.md", "!**/README.md"],
+			pattern: ["generated/**/*.md"],
 			base: "./src/content",
 		}),
 		schema: z.object({

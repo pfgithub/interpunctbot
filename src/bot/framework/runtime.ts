@@ -25,6 +25,7 @@ import {
 	pagelessCommands,
 } from "../../docs/registry";
 import { markupToDiscord } from "../../docs/markup/discord";
+import { confirmAllDocs } from "../../docs/confirm";
 import { searchHelp } from "../../docs/help-index";
 import { ownGet } from "../../lib/safekeys";
 import { log } from "../../observability/log";
@@ -33,7 +34,7 @@ import {
 	countEvent,
 	countInvocation,
 	countResult,
-} from "../../observability/usage";
+} from "../../observability/command-usage";
 import type { Feature } from "./feature";
 import { guildSettings } from "../features/settings/storage";
 import type {
@@ -436,6 +437,7 @@ export function registerDocs(framework: Framework): void {
 		if (cmd.slashPath && !slashFormOfTextCommand.has(cmd.name))
 			slashFormOfTextCommand.set(cmd.name, "/" + cmd.slashPath.join(" "));
 	}
+	confirmAllDocs();
 	closeDocsRegistration();
 }
 

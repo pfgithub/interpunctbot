@@ -43,7 +43,7 @@ export type MessageAction = {
 	): MessageActionChoice[] | Promise<MessageActionChoice[]>;
 };
 
-export type MessageActionChoice = {
+type MessageActionChoice = {
 	label: string;
 	/** in the custom_id: no `|` */
 	value: string;

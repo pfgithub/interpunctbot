@@ -16,7 +16,7 @@ type Game = {
 	assets: { [key: string]: { uri: string } | undefined };
 };
 
-export type Run = {
+type Run = {
 	place: number;
 	run: {
 		weblink: string;
@@ -26,7 +26,7 @@ export type Run = {
 	};
 };
 
-export type Player = {
+type Player = {
 	id: string;
 	names: { international: string };
 	weblink: string;

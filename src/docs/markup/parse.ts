@@ -43,13 +43,13 @@ function tokenize(markup: string): Token[] {
 }
 
 /** Text, or a call of a markup function with its arguments (each a list of nodes). */
-export type MarkupNode = string | MarkupCall;
-export type MarkupCall = { fn: string; args: MarkupNode[][] };
+type MarkupNode = string | MarkupCall;
+type MarkupCall = { fn: string; args: MarkupNode[][] };
 
 const parsed = new Map<string, MarkupNode[]>();
 
 /** The markup as a tree (cached: docs texts are rendered many times). Throws if it's malformed. */
-export function parseMarkup(markup: string): MarkupNode[] {
+function parseMarkup(markup: string): MarkupNode[] {
 	const cached = parsed.get(markup);
 	if (cached) return cached;
 	const tokens = tokenize(markup);

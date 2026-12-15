@@ -3,7 +3,7 @@
 // member hooks and by src/bot/interactions/listen.ts for interactions and src/bot/slash-commands.ts for slash registrations.
 
 import type * as d from "discord-api-types/v10";
-import type { UsageResult } from "../../observability/usage";
+import type { UsageResult } from "../../observability/command-usage";
 import type { Command } from "./command";
 import { collectFor, type Runtime } from "./context";
 import {

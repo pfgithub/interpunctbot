@@ -9,7 +9,7 @@ const path = require("node:path");
 const built = path.join(__dirname, "..", "..", "built", "src");
 const bot = require(path.join(built, "bot", "app.js")).createBot();
 const docs = require(path.join(built, "docs", "registry.js"));
-const sf = require(path.join(built, "docs", "slashforms.js"));
+const sf = require(path.join(built, "docs", "slash-forms.js"));
 const registry = bot.framework.registry;
 const out = {
 	docs: Object.keys(docs.globalDocs),

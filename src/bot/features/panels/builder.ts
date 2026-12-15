@@ -1,4 +1,4 @@
-// UX PROPOSAL (branch only, for the owner's review in the demo): `/panel` opens a private
+// `/panel` opens a private
 // builder for a message with buttons, instead of the panel editor (newpanel, editpanel,
 // sendpanel) and grantrolebtn (one message per role button, with no text).
 //
@@ -12,10 +12,10 @@
 // builder with its text and buttons, and Save changes it in place; "Post a copy" posts it
 // somewhere else too. Saved panels from the old editor open from a menu in the builder.
 //
-// The posted buttons are the same GRANTROLE buttons as before (buttons.ts), so a member
+// The posted buttons are GRANTROLE buttons (buttons.ts), so a member
 // presses once to get a role and again to take it off.
 
-import { openSettings } from "../settings/open";
+import { backToSettings } from "../settings/back";
 import { ChannelType } from "discord-api-types/v10";
 import {
 	inServer,
@@ -66,6 +66,7 @@ import {
 	type SavedPanel,
 	type Style,
 } from "./panel";
+import { inertButton } from "./buttons";
 import { loadPanel, recentPanels } from "./storage";
 
 /** The builder holds its preview too: 4 rows of 5 keep it under Discord's 40 components. */
@@ -791,7 +792,7 @@ export const panelBuilder = element<State, Msg, InServer>({
 			case "done":
 				return { state: { ...plain, pick: undefined } };
 			case "settings":
-				return { response: await openSettings(ctx) };
+				return { response: await backToSettings(ctx) };
 			case "channel":
 				return msg.values[0]
 					? { state: { ...plain, channel: msg.values[0] } }
@@ -932,7 +933,7 @@ function fromPosted(ctx: GuildCtx, b: FetchedButton): PanelButton | undefined {
 			: {}),
 	};
 	if (b.url) return { ...common, action: { kind: "link", url: b.url } };
-	if (b.customId === "NONE")
+	if (b.customId === inertButton.id())
 		return { ...common, action: { kind: "nothing" } };
 	const role = /^GRANTROLE\|(\d+)(?:\|\d+)?$/.exec(b.customId ?? "")?.[1];
 	if (!role) return undefined;

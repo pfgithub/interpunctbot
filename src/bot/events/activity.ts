@@ -5,9 +5,9 @@ import {
 } from "discord-api-types/v10";
 import type { Bot } from "../app";
 import { listingToken } from "../../config";
-import { getGuilds } from "../../observability/process-stats";
+import { totalGuildCount } from "../../observability/stats-ipc";
 import { log } from "../../observability/log";
-import { production } from "../../config";
+import { env } from "../../env";
 
 /** Set the bot's status (the server count) and post the count to the bot listings. */
 export async function updateActivity({
@@ -17,7 +17,7 @@ export async function updateActivity({
 	log.debug("posting activity");
 	const botId = guildState.botUserId;
 	if (botId) {
-		const count = await getGuilds();
+		const count = await totalGuildCount();
 		for (const shard of gateway.shardIds)
 			gateway.send(shard, {
 				op: GatewayOpcodes.PresenceUpdate,
@@ -34,7 +34,7 @@ export async function updateActivity({
 					],
 					afk: false,
 					since: null,
-					status: production
+					status: env.production
 						? PresenceUpdateStatus.Online
 						: PresenceUpdateStatus.Idle,
 				},
@@ -50,7 +50,7 @@ export async function updateActivity({
 						"Content-Type": "application/json",
 						Authorization: dbgToken,
 					},
-					// the total across every bot process (getGuilds)
+					// the total across every bot process (totalGuildCount)
 					body: JSON.stringify({ guildCount: count }),
 				},
 			);

@@ -1,8 +1,8 @@
-// UX PROPOSAL (branch only): /settings, the one place for everything inter·punct is set up
+// /settings, the one place for everything inter·punct is set up
 // with on a server. The first page lists each area with where it stands (the welcome
 // message's channel, how many ranks, …) and a → button; → turns the same private
 // message into that area's panel, and its "‹ All settings" turns it back. The General page
-// holds what /set used to (the prefix, who sees errors, fun).
+// holds the prefix, who sees errors and unknown commands, and fun.
 //
 // Each area's own command stays as a shortcut to its page (/ticket, /quickrank,
 // /autodelete, /msgs pinbottom, /autoban, /command, /msgs setup, /panel): typing the name
@@ -302,7 +302,7 @@ export function areaButton(area: Area): Button<never> {
 }
 
 /** The first page in place of the pressed message: every page's "‹ All settings" (open.ts). */
-export async function openSettingsHome(ctx: GuildCtx): Promise<Response> {
+export async function openSettings(ctx: GuildCtx): Promise<Response> {
 	return settingsHome.swapIn(ctx, await homeState(ctx));
 }
 
@@ -440,7 +440,7 @@ export const generalPanel = element<GeneralState, GeneralMsg, InServer>({
 		const guildId = ctx.guild.id;
 		switch (msg.t) {
 			case "back":
-				return { response: await openSettingsHome(ctx) };
+				return { response: await openSettings(ctx) };
 			case "prefix": {
 				if (!ctx.input?.fields.has("prefix"))
 					return {

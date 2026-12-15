@@ -10,9 +10,7 @@ import { customCommands } from "./custom-commands";
 import { debug } from "./debug";
 import { emoji } from "./emoji";
 import { fun } from "./fun";
-import { frameworkTest } from "./fwtest";
 import { pictureTests } from "./pictest";
-import { discordFeaturesTest } from "./fwtest/discord";
 import { games } from "./games";
 import { msgtools } from "./msgtools";
 import { panels } from "./panels";
@@ -22,13 +20,17 @@ import { help } from "./help";
 import { logging } from "./logging";
 import { speedrun } from "./speedrun";
 import { settings } from "./settings";
+import { stylesGallery } from "./styles";
 import { tickets } from "./tickets";
-import { withUxSamples } from "./uxsamples";
 import { welcome } from "./welcome";
+import { env } from "../../env";
 
-/** The bot's features, given what the test-only ones need (the picture tests talk to Discord directly). */
+/**
+ * The bot's features, given what the picture tests need (they talk to Discord directly).
+ * The tests and the demo add their own (src/bot/main.ts).
+ */
 export function featureList({ core }: Pick<Bot, "core">): Feature[] {
-	const all: Feature[] = [
+	return [
 		autodelete,
 		debug,
 		emoji,
@@ -42,6 +44,8 @@ export function featureList({ core }: Pick<Bot, "core">): Feature[] {
 		tickets,
 		customCommands,
 		fun,
+		// hidden: samples of every message style, for the owner (styles/index.ts)
+		stylesGallery,
 		games,
 		panels,
 		// /msgs is welcome's, pinbottom's and msgtools' commands, in this order
@@ -51,17 +55,7 @@ export function featureList({ core }: Pick<Bot, "core">): Feature[] {
 		pinbottom,
 		msgtools,
 		quickrank,
-		// only for the framework's scenario tests
-		...(process.env.INTERPUNCT_TEST_FEATURE === "1"
-			? [frameworkTest, discordFeaturesTest]
-			: []),
 		// picture tests for a testing bot (owners only), never for users
-		...(process.env.INTERPUNCT_PICTURE_TESTS === "1"
-			? [pictureTests(core)]
-			: []),
+		...(env.pictureTests ? [pictureTests(core)] : []),
 	];
-
-	// the UX style guide's samples replace four commands' answers: only in the demo
-	// (`npm run demo -- --ux-samples`) and the samples' tests
-	return process.env.INTERPUNCT_UX_SAMPLES === "1" ? withUxSamples(all) : all;
 }

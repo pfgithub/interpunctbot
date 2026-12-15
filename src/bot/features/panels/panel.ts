@@ -4,6 +4,7 @@
 
 import {
 	grantRole,
+	inertButton,
 	roleError,
 	roleProblemText,
 	unsupported,
@@ -19,7 +20,7 @@ import {
 } from "../../framework";
 
 export type Style = "primary" | "secondary" | "accept" | "deny";
-export const STYLES = {
+const STYLES = {
 	primary: "primary",
 	secondary: "secondary",
 	accept: "success",
@@ -27,7 +28,7 @@ export const STYLES = {
 } as const;
 
 /** What a panel button does. The editor keeps the fields of an action it switched away from. */
-export type ButtonAction =
+type ButtonAction =
 	| { kind: "nothing" }
 	| { kind: "role"; role_id?: string; role_name?: string }
 	| { kind: "link"; url?: string }
@@ -182,7 +183,7 @@ function panelButton(
 				? // roleProblem found it: a role of this server
 					grantRole.id(action.role_id!, sender)
 				: action.kind === "nothing"
-					? "NONE"
+					? inertButton.id()
 					: unsupported.id(),
 	};
 }

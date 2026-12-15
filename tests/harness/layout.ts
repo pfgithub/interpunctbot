@@ -1,5 +1,5 @@
 // Reading a message body that may be a components v2 layout (containers, sections, text
-// displays). textOf/rowsOf/flat read it the way tests read a legacy one: its text and its
+// displays). textOf and rowsOf read it the way tests read a legacy one: its text and its
 // rows of buttons and selects. layoutText renders it as lines for assertions: content, each
 // Text Display, then its buttons ("[Label]", a link button "[Label](<url>)") and selects
 // ("⟨select: placeholder⟩"), one row per line. Ids stay as they are: pass the result
@@ -49,11 +49,6 @@ export function rowsOf(body: Body): FlatRow[] {
 	};
 	walk(body?.components as LayoutComponent[] | undefined);
 	return out;
-}
-
-/** A body as `{ content, rows }`, legacy or layout alike. */
-export function flat(body: Body): { content: string; rows: FlatRow[] } {
-	return { content: textOf(body), rows: rowsOf(body) };
 }
 
 function control(c: Component): string {

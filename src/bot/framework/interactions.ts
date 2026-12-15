@@ -51,7 +51,7 @@ import { checkRequires } from "./requires";
 import { handlerResponse, reply, type Response } from "./response";
 import { isElementRoute, type Route } from "./routes";
 import { usageName } from "./usage";
-import type { UsageResult } from "../../observability/usage";
+import type { UsageResult } from "../../observability/command-usage";
 import { log } from "../../observability/log";
 import { logCommand } from "../../observability/log";
 import { ownGet } from "../../lib/safekeys";
@@ -739,7 +739,7 @@ async function autocomplete(
 }
 
 /** The interaction's channel: `channel.id`, else the older `channel_id` (the same id). */
-export function interactionChannelId(i: d.APIInteraction): string | undefined {
+function interactionChannelId(i: d.APIInteraction): string | undefined {
 	// eslint-disable-next-line @typescript-eslint/no-deprecated -- the fallback for a payload without `channel`
 	return i.channel?.id ?? i.channel_id;
 }

@@ -122,7 +122,7 @@ describe("button games", () => {
 
 	// ---------------------------------------------------------------- shared joining flow
 
-	describe("joining (shared by the gamelib games)", () => {
+	describe("joining (shared by the board games)", () => {
 		it("the starting message", async () => {
 			const s = setup();
 			const g = await command(s.general, s.alice, "ip!connect4");

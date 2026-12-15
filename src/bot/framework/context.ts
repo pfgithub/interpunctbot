@@ -73,7 +73,7 @@ export type NewChannel = {
 };
 
 /** A channel as Discord has it now (GET /channels/:channel). */
-export type FetchedChannel = {
+type FetchedChannel = {
 	id: string;
 	/** undefined for a DM */
 	guildId: string | undefined;
@@ -249,7 +249,7 @@ export interface DiscordFacade {
 }
 
 /** What a collector calls with each reaction or message; an error it throws is reported. */
-export type CollectOptions<T> = {
+type CollectOptions<T> = {
 	/** ends after this many ms (at most 15 minutes, the default) */
 	time?: number;
 	/** instead of `time`: ends once nothing has arrived for this many ms */
@@ -332,6 +332,8 @@ export interface Ctx {
 	readonly docs: DocsLookup;
 	readonly collect: Collect;
 	now(): number;
+	/** A number in [0, 1), like Math.random; the runtime's source, so tests can fix it. */
+	random(): number;
 }
 
 /** The ctx of a command, route or element that `requires.guild`: always in a server. */
@@ -347,7 +349,7 @@ export function inServer(ctx: Ctx): ctx is GuildCtx {
 /** The ctx a handler gets for its requirements: a GuildCtx if they include `guild`. */
 export type CtxFor<R> = R extends { guild: true } ? GuildCtx : Ctx;
 
-/** Docs pages (DG markup until Phase 5), for argument errors, help and docsError. */
+/** Docs pages (in docs markup, DG), for argument errors, help and docsError. */
 export interface DocsLookup {
 	/**
 	 * a page's summaries (`title`: what lists of pages show); `hidden`: not on the website; `more`: it has a website-only rest;
@@ -408,6 +410,8 @@ export interface Runtime {
 	 */
 	isScheduled(search: string): Promise<boolean>;
 	now(): number;
+	/** ctx.random's source; Math.random when not given */
+	random?(): number;
 }
 
 export function makeCtx(
@@ -450,6 +454,7 @@ export function makeCtx(
 		docs: runtime.docs,
 		collect: collectFor(runtime, at.guildId, at.channelId),
 		now: () => runtime.now(),
+		random: () => (runtime.random ? runtime.random() : Math.random()),
 	};
 }
 

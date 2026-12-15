@@ -4,7 +4,6 @@
 // src/bot/run.ts runs with --gen-docs) read them.
 
 import { nullProto } from "../lib/safekeys";
-import { confirmMarkup } from "./markup/functions";
 import { log } from "../observability/log";
 
 /** A command's help page, from its docs (src/bot/framework/docs.ts helpData). */
@@ -104,8 +103,6 @@ export function closeDocsRegistration(): void {
 	canModifyGlobalValues = false;
 }
 
-const developmentMode = process.env.NODE_ENV !== "production";
-
 function addDocsPage(docsPath: string, page: PageData): void {
 	if (!canModifyGlobalValues)
 		throw new Error("Time to add global commands is over!");
@@ -118,15 +115,6 @@ function addDocsPage(docsPath: string, page: PageData): void {
 		throw new Error("Docs path must not end with /");
 	if (globalDocs[docsPath])
 		throw new Error("Docs path must be unique. " + docsPath);
-
-	if (developmentMode) {
-		// process.stdout.write("  docs..."); // \r  Loaded docs: \u001b[0K\n
-		confirmMarkup(page.body);
-		if (page.more !== undefined) confirmMarkup(page.more);
-		confirmMarkup(page.summaries.title);
-		confirmMarkup(page.summaries.usage);
-		confirmMarkup(page.summaries.description);
-	}
 
 	globalDocs[docsPath] = { ...page, path: docsPath };
 }

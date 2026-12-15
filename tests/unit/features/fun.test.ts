@@ -1,7 +1,10 @@
-// src/bot/features/fun/names.ts: the name award pads by, when Discord can't give it.
+// src/bot/features/fun: the name award pads by when Discord can't give it (award.ts), and
+// the commands that draw from ctx.random.
 
 import { describe, expect, it } from "vitest";
-import { displayName } from "../../../src/bot/features/fun/names";
+import { displayName } from "../../../src/bot/features/fun/award";
+import { ping } from "../../../src/bot/features/fun/ping";
+import { needle } from "../../../src/bot/features/fun/spoilers";
 import { testCtx } from "../test-ctx";
 
 describe("displayName", () => {
@@ -32,5 +35,25 @@ describe("displayName", () => {
 		});
 		expect(await displayName(named, "1", "5")).toBe("G");
 		expect(await displayName(named, "1", "6")).toBe("six");
+	});
+});
+
+describe("fun commands draw from ctx.random", () => {
+	const text = async (r: unknown) => JSON.stringify(await r);
+
+	it("ping misses when the random number is over 0.9", async () => {
+		expect(await text(ping.run(testCtx({ random: [0.5] }), {}))).toContain(
+			"Pong!",
+		);
+		expect(await text(ping.run(testCtx({ random: [0.95] }), {}))).toContain(
+			"misses",
+		);
+	});
+
+	it("the needle is where the random number puts it", async () => {
+		const first = await text(needle.run(testCtx({ random: [0] }), {}));
+		expect(first).toContain("Find the needle (|):\\n|||||");
+		const last = await text(needle.run(testCtx({ random: [0.999] }), {}));
+		expect(last).toMatch(/\|\|\|\|\|"/);
 	});
 });

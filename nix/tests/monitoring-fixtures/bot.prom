@@ -56,7 +56,7 @@ interpunct_rest_requests_total{method="POST",route="/users/@me/channels",status=
 # TYPE interpunct_rest_ratelimit_waits_total counter
 interpunct_rest_ratelimit_waits_total{scope="global"} 0
 interpunct_rest_ratelimit_waits_total{scope="route"} 0
-# HELP interpunct_commands_total Finished commands by invocation kind, command name and result (src/observability/usage.ts).
+# HELP interpunct_commands_total Finished commands by invocation kind, command name and result (src/observability/command-usage.ts).
 # TYPE interpunct_commands_total counter
 interpunct_commands_total{kind="prefix_default",command="help",result="ok"} 1
 interpunct_commands_total{kind="prefix_default",command="unknown",result="ok"} 1
@@ -72,7 +72,7 @@ interpunct_commands_total{kind="slash",command="/test",result="ok"} 1
 # HELP interpunct_errors_total Errors passed to reportError(), by source.
 # TYPE interpunct_errors_total counter
 interpunct_errors_total{source="cmd:crash"} 1
-# HELP interpunct_usage_events_total Feature events counted by src/observability/usage.ts countEvent(): metric and its code-defined key (autodelete rule type, message-content feature, custom command type, ticket opened/closed, …).
+# HELP interpunct_usage_events_total Feature events counted by src/observability/command-usage.ts countEvent(): metric and its code-defined key (autodelete rule type, message-content feature, custom command type, ticket opened/closed, …).
 # TYPE interpunct_usage_events_total counter
 interpunct_usage_events_total{metric="message_content",key="text_command"} 8
 interpunct_usage_events_total{metric="unknown_command",key="replied"} 1

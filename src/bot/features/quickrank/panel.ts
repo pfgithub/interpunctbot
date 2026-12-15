@@ -1,4 +1,4 @@
-// UX PROPOSAL (branch only, for the owner's review in the demo): `/quickrank` opens a
+// `/quickrank` opens a
 // private panel of the server's ranks, instead of seven setup commands (a name, an emoji, a
 // time and a "provides" per command, `list`, `remove role`, `set role`).
 //
@@ -11,7 +11,7 @@
 //
 // Giving a rank is in give.ts (Apps → interpunct on the member's message) and reactions.ts.
 
-import { openSettings } from "../settings/open";
+import { backToSettings } from "../settings/back";
 import { durationFormat } from "../../../lib/duration-format";
 import { isPrototypeKey } from "../../../lib/safekeys";
 import { durationFromText } from "../../framework/duration";
@@ -642,7 +642,7 @@ export const quickrankPanel = element<State, Msg, InServer>({
 			d ? { state: { ...state, draft: { ...d, ...next } } } : {};
 		switch (msg.t) {
 			case "settings":
-				return { response: await openSettings(ctx) };
+				return { response: await backToSettings(ctx) };
 			case "many":
 				return await addMany(ctx, state, msg.values);
 			case "new":

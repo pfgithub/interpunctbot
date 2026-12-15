@@ -11,11 +11,11 @@ import {
 	discordErrorCode,
 	reportError,
 } from "../../../observability/report-error";
-import { countEvent } from "../../../observability/usage";
+import { countEvent } from "../../../observability/command-usage";
 import type { GuildLookup } from "../../framework";
 
 /** What the handler needs from the running bot. */
-export type AutodeleteDeps = {
+type AutodeleteDeps = {
 	guilds: GuildLookup;
 	timedEvents: Pick<TimedEvents, "queue" | "cancelDeletesInChannel">;
 	/** POST /channels/:channel/messages/:message/crosspost */

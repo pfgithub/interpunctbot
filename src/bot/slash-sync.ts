@@ -5,7 +5,8 @@ import { isDeepStrictEqual } from "node:util";
 import * as d from "discord-api-types/v10";
 import { Routes } from "discord-api-types/v10";
 import type { Bot } from "./app";
-import { globalConfig, production } from "../config";
+import { globalConfig } from "../config";
+import { env } from "../env";
 import { log } from "../observability/log";
 import { isFirstProcess } from "../transport/edge-client";
 import { setCommandIdRefresh, setCommandIds } from "./slash-mentions";
@@ -18,15 +19,13 @@ type Deps = Pick<Bot, "core" | "guildState">;
 
 /**
  * Whether this process syncs the (global) slash commands: in production the first bot
- * process; in development only when the config sets `slashCommandServer`, which turns the
- * sync on and names no server any more.
+ * process; in development only when the config sets `syncSlashCommands`.
  */
 function shouldUpdateCommandsHere() {
-	if (production) return isFirstProcess();
-	return !!syncInDevelopment;
+	if (env.production) return isFirstProcess();
+	return globalConfig.syncSlashCommands;
 }
 
-const syncInDevelopment = globalConfig.slashCommandServer;
 /** The application whose commands these are: READY's, so only after a shard is ready. */
 function appId({ guildState }: Deps): string {
 	const id = guildState.applicationId;

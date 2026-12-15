@@ -14,7 +14,7 @@ import {
 } from "../framework";
 import { beforeCommand, code } from "../framework/naming";
 import { docsURL } from "../../docs/registry";
-import { countEvent } from "../../observability/usage";
+import { countEvent } from "../../observability/command-usage";
 
 /** `ip!help purge` without the `help`: the page at /help/<words> or /<words>. */
 const docsPage: TextFallback = {

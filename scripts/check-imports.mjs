@@ -1,0 +1,215 @@
+// The import rules of src/ (npm run lint runs this):
+//   1. No import cycles. Only imports that load a module count: `import type` and
+//      `export type … from` don't, and neither does a dynamic import().
+//   2. src/lib/ is small helpers that know nothing of the bot or the database: it imports
+//      only src/lib/, src/env.ts and src/observability/log.ts.
+//   3. A feature (src/bot/features/<name>/) uses another feature only through that
+//      feature's index.ts or one of the modules PUBLIC lists below (SEES_INTERNALS: the
+//      features that may import any).
+// KNOWN lists the imports that break a rule for now, each with the reason.
+// Prints each problem and exits 1 if there is any. Reads the code with the TypeScript
+// compiler the project already has.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import ts from "typescript";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const src = path.join(root, "src");
+
+/**
+ * The modules of a feature other features may import (besides its index.ts), and why.
+ * @type {Record<string, string>}
+ */
+const PUBLIC = {
+	// the notices for old commands (moved, removed, retired) every feature uses
+	"channels/removed.ts": "shared",
+	// the /settings hub: help's panel opens its areas; each area's panel goes back to it
+	// through settings/back.ts, which loads the hub when pressed (the hub imports the panels)
+	"settings/home.ts": "the hub",
+	"settings/back.ts": "the way back to the hub",
+	"autoban/panel.ts": "a settings area",
+	"autodelete/panel.ts": "a settings area",
+	"custom-commands/panel.ts": "a settings area",
+	"panels/builder.ts": "a settings area",
+	"pinbottom/panel.ts": "a settings area",
+	"quickrank/panel.ts": "a settings area",
+	"tickets/panel.ts": "a settings area",
+	"welcome/panel.ts": "a settings area",
+	// a saved reply can send a saved panel
+	"panels/send.ts": "custom commands send panels",
+	// the debug feature's owner tools and samples
+	"panels/buttons.ts": "debug's samples",
+	"autodelete/storage.ts": "debug's setautodeletelimit and /diagnose",
+	"tickets/storage.ts": "debug's /diagnose",
+	// a ticket shows quickrank's button for its creator
+	"quickrank/ticket-button.ts": "tickets",
+};
+
+/**
+ * Features that may import any other feature's modules, and why.
+ * @type {Record<string, string>}
+ */
+const SEES_INTERNALS = {
+	styles: "the owner's sample gallery shows the games' real boards and buttons",
+};
+
+/**
+ * Imports the layer rules allow for now, and why: each is a known problem
+ * (plans/unclean.md) whose fix is under way.
+ * @type {Record<string, string>}
+ */
+const KNOWN = {};
+
+/** @param {string} dir @returns {string[]} */
+function walk(dir) {
+	return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+		const p = path.join(dir, e.name);
+		if (e.isDirectory()) return walk(p);
+		return p.endsWith(".ts") ? [p] : [];
+	});
+}
+
+/** @param {string} from @param {string} spec @returns {string | undefined} */
+function resolve(from, spec) {
+	if (!spec.startsWith(".")) return undefined;
+	const base = path.resolve(path.dirname(from), spec);
+	for (const f of [base, base + ".ts", path.join(base, "index.ts")])
+		if (fs.existsSync(f) && fs.statSync(f).isFile()) return f;
+	return undefined;
+}
+
+/**
+ * Each module's imports: `runtime` loads the module, `all` includes type-only ones.
+ * @param {string} file
+ */
+function importsOf(file) {
+	const sf = ts.createSourceFile(
+		file,
+		fs.readFileSync(file, "utf-8"),
+		ts.ScriptTarget.Latest,
+		false,
+	);
+	/** @type {string[]} */
+	const runtime = [];
+	/** @type {string[]} */
+	const all = [];
+	for (const st of sf.statements) {
+		let spec;
+		let typeOnly = false;
+		if (
+			ts.isImportDeclaration(st) &&
+			ts.isStringLiteral(st.moduleSpecifier)
+		) {
+			spec = st.moduleSpecifier.text;
+			const c = st.importClause;
+			const named = c?.namedBindings;
+			typeOnly =
+				!!c &&
+				(c.isTypeOnly ||
+					(!c.name &&
+						!!named &&
+						ts.isNamedImports(named) &&
+						named.elements.length > 0 &&
+						named.elements.every((e) => e.isTypeOnly)));
+		} else if (
+			ts.isExportDeclaration(st) &&
+			st.moduleSpecifier &&
+			ts.isStringLiteral(st.moduleSpecifier)
+		) {
+			spec = st.moduleSpecifier.text;
+			typeOnly = st.isTypeOnly;
+		}
+		const target = spec === undefined ? undefined : resolve(file, spec);
+		if (!target) continue;
+		all.push(target);
+		if (!typeOnly) runtime.push(target);
+	}
+	return { runtime, all };
+}
+
+const files = walk(src);
+const imports = new Map(files.map((f) => [f, importsOf(f)]));
+const rel = (/** @type {string} */ f) =>
+	path.relative(src, f).split(path.sep).join("/");
+/** @type {string[]} */
+const problems = [];
+
+// 1. cycles: the strongly connected components of the runtime imports (Tarjan)
+{
+	let next = 0;
+	/** @type {string[]} */
+	const stack = [];
+	const onStack = new Set();
+	/** @type {Map<string, number>} */
+	const index = new Map();
+	/** @type {Map<string, number>} */
+	const low = new Map();
+	/** @param {string} v */
+	const visit = (v) => {
+		index.set(v, next);
+		low.set(v, next);
+		next++;
+		stack.push(v);
+		onStack.add(v);
+		for (const w of imports.get(v)?.runtime ?? []) {
+			if (!index.has(w)) {
+				visit(w);
+				low.set(v, Math.min(low.get(v) ?? 0, low.get(w) ?? 0));
+			} else if (onStack.has(w))
+				low.set(v, Math.min(low.get(v) ?? 0, index.get(w) ?? 0));
+		}
+		if (low.get(v) !== index.get(v)) return;
+		/** @type {string[]} */
+		const component = [];
+		let w;
+		do {
+			w = /** @type {string} */ (stack.pop());
+			onStack.delete(w);
+			component.push(w);
+		} while (w !== v);
+		if (component.length > 1)
+			problems.push(
+				"import cycle: " + component.map(rel).sort().join(", "),
+			);
+	};
+	for (const f of files) if (!index.has(f)) visit(f);
+}
+
+// 2. and 3. layers
+const LIB_MAY_IMPORT = ["lib/", "env.ts", "observability/log.ts"];
+for (const [file, { all }] of imports) {
+	const from = rel(file);
+	const fromFeature = /^bot\/features\/([^/]+)\//.exec(from)?.[1];
+	for (const target of all) {
+		const to = rel(target);
+		if (Object.hasOwn(KNOWN, `${from} -> ${to}`)) continue;
+		if (
+			from.startsWith("lib/") &&
+			!LIB_MAY_IMPORT.some(
+				(p) => to === p || (p.endsWith("/") && to.startsWith(p)),
+			)
+		)
+			problems.push(
+				`${from} imports ${to}: src/lib/ knows nothing of the bot`,
+			);
+		const m = /^bot\/features\/([^/]+)\/(.+)$/.exec(to);
+		if (
+			fromFeature &&
+			m &&
+			m[1] !== fromFeature &&
+			m[2] !== "index.ts" &&
+			!Object.hasOwn(SEES_INTERNALS, fromFeature) &&
+			!Object.hasOwn(PUBLIC, `${m[1]}/${m[2]}`)
+		)
+			problems.push(
+				`${from} imports ${to}: another feature's internals (use its index.ts, or add the module to PUBLIC in scripts/check-imports.mjs)`,
+			);
+	}
+}
+
+for (const p of problems) console.error(p);
+if (problems.length) {
+	console.error(`\n${problems.length} import problem(s)`);
+	process.exit(1);
+}

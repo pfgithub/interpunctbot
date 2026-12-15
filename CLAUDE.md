@@ -6,7 +6,7 @@ A Discord bot (TypeScript, Node 24). Read `plans/roadmap.md` for open work; `pla
 
 - `src/edge/`: the only process that holds the bot token: gateway shards and a REST proxy with a policy.
 - `src/bot/main.ts`, `src/bot/app.ts`, `src/launcher.ts`: the bot processes behind the edge: `@discordjs/core` over the edge's gateway events and REST, and our own guild state (`src/transport/`). `createBot()` (`app.ts`) builds everything once and `startBot()` connects it; no module connects, registers or starts anything when imported.
-- One command framework (`src/bot/framework/`, `plans/framework.md` section 2); every feature is in `src/bot/features/`. `src/bot/dispatcher.ts` reads messages, `src/bot/interactions/` answers interactions (through the framework, which also answers the ones no feature takes), and `src/bot/slash-commands.ts` / `slash-sync.ts` register the slash commands. Docs pages (DG markup) are in `src/docs/`.
+- One command framework (`src/bot/framework/`, `plans/framework.md` section 2); every feature is in `src/bot/features/`. Features only tests or the demo use are outside it (`tests/fixtures/features/`, `demo/features/`) and given to the bot with `useBot({ extraFeatures })`. `src/bot/dispatcher.ts` reads messages, `src/bot/interactions/` answers interactions (through the framework, which also answers the ones no feature takes), and `src/bot/slash-commands.ts` / `slash-sync.ts` register the slash commands. Docs pages (DG markup) are in `src/docs/`.
 - `src/db/guild-row.ts`, `src/db/knex.ts`: knex over Postgres (production) and SQLite (tests).
 - `src/observability/`: logs, metrics, usage counts and error reports. `src/jobs/`: timed events and retention. `src/lib/`: small helpers that know nothing of the bot or the database.
 - File names are kebab-case.
@@ -20,6 +20,7 @@ A Discord bot (TypeScript, Node 24). Read `plans/roadmap.md` for open work; `pla
 - Run the suite on Postgres too when you touch the database layer: `TEST_PG_URL=postgres://… npm test` (CI runs both).
 - Tests: each test creates its own guild; use `discord.mark()` for ordering; a bot ping of @everyone/@here/a role fails the test unless the test calls `t.discord.allowPings()`; minute-long timers use `useBot({ timerScale })`.
 - Formatting is prettier's (`npm run format`); eslint has no style rules.
+- A formatting-only commit says so in its subject ("… (no other changes)") and adds its hash to `.git-blame-ignore-revs`.
 - Docs text (command summaries, descriptions, arguments, examples, help pages) follows `plans/docs-style.md`.
 - Removing a text command: add a removed-command notice for its name (and aliases) saying why or what to use instead.
 - No new runtime dependency without a reason in the commit message; removing one is welcome.

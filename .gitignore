@@ -26,3 +26,8 @@ website/src/generated/
 website/public/help-index.json
 website/public/discord.css
 website/public/emojis/
+website/dist/
+website/.astro/
+
+# agent sessions' git worktrees (Claude Code)
+/.claude/worktrees/

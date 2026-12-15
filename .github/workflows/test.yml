@@ -27,21 +27,20 @@ jobs:
               run: npm ci
             - name: Test
               run: npm test
-            - name: Type-check (bot, tests, tools, demo)
+            - name: Type-check (bot, tests, tools, demo, scripts and migrations)
               run: npm run typecheck
-            - name: Lint (bot, tests, tools, demo)
+            - name: Lint (everything)
               run: npm run lint:eslint
+            - name: Import rules (no cycles, layers)
+              run: npm run lint:imports
             - name: Formatting (prettier)
               run: npm run format:check
             - name: Audit dependencies
               run: npm audit --audit-level=high
-            - name: Unused files and dependencies (knip)
+            # unused files, dependencies and exports; the framework's API
+            # (src/bot/framework/index.ts) counts as used
+            - name: Unused files, dependencies and exports (knip)
               run: npm run knip
-            # lists every export nothing imports, including the parts of the framework's
-            # API (src/bot/framework/index.ts) no feature uses yet: advisory
-            - name: Unused exports (knip, advisory)
-              run: npx knip --include exports,types
-              continue-on-error: true
     nix:
         # the package a deploy builds (nix/package.nix), and the flake's evaluation (host, checks)
         runs-on: ubuntu-latest
@@ -54,6 +53,9 @@ jobs:
               run: nix flake check --no-build
             - name: Build the bot package
               run: nix build .#default --no-link -L
+            # the alert and recording rules (no KVM needed; the VM tests run in flake-update.yml)
+            - name: Monitoring rules
+              run: nix build .#checks.x86_64-linux.monitoring-rules --no-link -L
     test-postgres:
         # production runs Postgres; the default suite runs on SQLite
         runs-on: ubuntu-latest
@@ -87,6 +89,8 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v7
+              with:
+                  ref: ${{ inputs.ref || github.sha }}
             - uses: actions/setup-node@v7
               with:
                   node-version-file: ".nvmrc"

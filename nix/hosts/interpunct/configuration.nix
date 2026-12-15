@@ -23,7 +23,6 @@ in
       "341076015663153153"
       "636062961995218944"
     ];
-    # slashCommandServer = "PLACEHOLDER_GUILD_ID";
     # The edge (interpunct-edge.service) has the token and runs the shards, as many as Discord
     # recommends; two bot processes behind it share them.
     edge.botProcesses = 2;
@@ -93,30 +92,8 @@ in
   };
 
   # ---- updates ------------------------------------------------------------------------
-  # Nightly: rebuild from the deploy branch with the latest nixos-26.11 channel (security
-  # fixes are backported there). Pushing to that branch deploys within a day, so only
-  # merge reviewed changes into it.
-  #
-  # Off: deploys are pushed from GitHub Actions or by hand (runbook, "Deploys"), and
-  # flake.lock is bumped monthly for security fixes. To turn it on, point `flake` at a
-  # branch the server can fetch and set enable = true.
-  system.autoUpgrade = {
-    enable = false;
-    flake = "git+https://github.com/pfgithub/interpunctbot?ref=production#interpunct";
-    flags = [
-      "--override-input"
-      "nixpkgs"
-      "https://channels.nixos.org/nixos-26.11/nixexprs.tar.xz"
-      "--no-write-lock-file"
-    ];
-    dates = "04:40";
-    randomizedDelaySec = "30min";
-    allowReboot = true; # only when the kernel/initrd changed
-    rebootWindow = {
-      lower = "04:00";
-      upper = "06:00";
-    };
-  };
+  # Deploys are pushed from GitHub Actions or by hand (runbook, "Deploys"); flake.lock is
+  # bumped monthly for security fixes.
   nix.gc = {
     automatic = true;
     dates = "weekly";
