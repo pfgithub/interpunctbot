@@ -224,6 +224,7 @@ function rolesNamed(
 function role(opts: { description: string; fuzzy?: true }): Arg<RoleArg> {
 	return {
 		kind: "role",
+		takesRest: true,
 		description: opts.description,
 		inGuild: true,
 		option: roleOption(opts.description),
@@ -275,6 +276,7 @@ function role(opts: { description: string; fuzzy?: true }): Arg<RoleArg> {
 function roles(opts: { description: string; fuzzy?: true }): Arg<RoleArg[]> {
 	return {
 		kind: "role",
+		takesRest: true,
 		description: opts.description,
 		inGuild: true,
 		option: roleOption(opts.description),
