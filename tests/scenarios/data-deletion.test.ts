@@ -417,13 +417,13 @@ describe("the deletion sweep, when one server's deletion fails", () => {
 		},
 	});
 
-	it("KNOWN BUG: stops the sweep: the next due server's data is kept until the next one", async () => {
+	it("goes on: the next due server's data is deleted, the failed one's kept", async () => {
 		t.bot.allowErrorLogs(); // the refused delete
-		await sleep(3000);
+		await t.bot.waitForEvent({ event: "guildDataDeleted", guild: NEXT });
 		const kept = await t.bot.query<{ id: string }>(
 			"select id from guilds where id in (?, ?) order by id",
 			[BROKEN, NEXT],
 		);
-		expect(kept.map((r) => r.id)).toEqual([BROKEN, NEXT]);
+		expect(kept.map((r) => r.id)).toEqual([BROKEN]);
 	});
 });
