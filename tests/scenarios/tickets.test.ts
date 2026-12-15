@@ -466,7 +466,7 @@ describe("tickets", () => {
 		).toBeUndefined();
 	});
 
-	it("KNOWN BUG: a role taken off the staff keeps seeing the ticket category", async () => {
+	it("a role taken off the staff stops seeing the ticket category", async () => {
 		const s = await setup({ stored: {} });
 		const before = s.guild.addRole("old staff");
 		const after = s.guild.addRole("new staff");
@@ -482,7 +482,10 @@ describe("tickets", () => {
 			s.category.permission_overwrites.some(
 				(o) => o.id === role.id && o.allow & Perm.ViewChannel,
 			);
-		expect([sees(before), sees(after)]).toEqual([true, true]);
+		expect([sees(before), sees(after)]).toEqual([false, true]);
+		// no staff at all: nobody keeps it
+		await panel.choose("Nobody is pinged", []);
+		expect([sees(before), sees(after)]).toEqual([false, false]);
 	});
 
 	it("Make one for transcripts hides it from everyone, even when the category is public", async () => {

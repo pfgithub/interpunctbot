@@ -255,17 +255,25 @@ const canSee = (ctx: Ctx, channel: ChannelId, role: RoleId) =>
 		.overwrites(channel)
 		?.some((o) => o.id === role && o.allow & P.ViewChannel);
 
-/** Lets `roles` see the ticket category; false if Discord refused a permission. */
-async function letStaffSee(
+/**
+ * Lets the staff `roles` see the ticket category, and takes it back from `removed` (roles
+ * no longer staff) where their overwrite is the one the panel gave (exactly STAFF_SEES); false
+ * if Discord refused a permission.
+ */
+async function setStaffAccess(
 	ctx: GuildCtx,
 	category: ChannelId | undefined,
 	roles: RoleId[],
+	removed: readonly string[],
 ): Promise<boolean> {
 	if (!category || !ctx.guilds.channel(category)) return true;
 	const overwrites = ctx.guilds.overwrites(category) ?? [];
 	const missing = roles.filter((r) => !canSee(ctx, category, r));
-	if (!missing.length) return true;
-	const replaced = new Set<string>(missing);
+	const given = (o: Overwrite) =>
+		removed.includes(o.id) && o.allow === STAFF_SEES && o.deny === 0n;
+	const taken = overwrites.filter(given).map((o) => o.id);
+	if (!missing.length && !taken.length) return true;
+	const replaced = new Set<string>([...missing, ...taken]);
 	try {
 		await ctx.discord.editChannel(
 			category,
@@ -282,8 +290,10 @@ async function letStaffSee(
 			},
 			"Ticket staff, from /ticket",
 		);
-		await waitForGuildState(() =>
-			missing.every((r) => canSee(ctx, category, r)),
+		await waitForGuildState(
+			() =>
+				missing.every((r) => canSee(ctx, category, r)) &&
+				!(ctx.guilds.overwrites(category) ?? []).some(given),
 		);
 		return true;
 	} catch (e) {
@@ -769,7 +779,13 @@ async function setPart(
 					delete m.pingMentions;
 				}
 			});
-			const seen = await letStaffSee(ctx, state.category, roles);
+			const removed = staffRoles(state).filter((r) => !roles.includes(r));
+			const seen = await setStaffAccess(
+				ctx,
+				state.category,
+				roles,
+				removed,
+			);
 			const warnings = [
 				...(vetted.warnings.length
 					? [
