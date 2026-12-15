@@ -52,6 +52,7 @@ jobs:
                       .#checks.x86_64-linux.package \
                       .#checks.x86_64-linux.monitoring-rules \
                       .#checks.x86_64-linux.option-names \
+                      .#checks.x86_64-linux.alertmanager-inhibit \
                       .#nixosConfigurations.interpunct.config.system.build.toplevel
                   # the VM tests need KVM (GitHub's Linux runners have it)
                   nix build -L --no-link .#checks.x86_64-linux.vm \
