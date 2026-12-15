@@ -55,14 +55,34 @@ import { child, keys, valueAt, type Json } from "./paths.ts";
 const STORE = "components-editor";
 
 const partKeys = createKeys();
-let doc: Doc = partKeys.assign(sampleMessage());
-let names: Names = {};
-/** the selected part's path ("" the message or modal itself), or null */
-let selected: string | null = null;
-/** the string select whose options show (its key) */
-let open: string | null = null;
-/** palette drops so far (a palette item's key changes after each) */
-let drops = 0;
+/** What the editor shows and edits: the page's state, in one place. */
+type EditorState = {
+	doc: Doc;
+	/** the names of the ids the document mentions (users, roles, channels) */
+	names: Names;
+	/** the selected part's path ("" the message or modal itself), or null */
+	selected: string | null;
+	/** the string select whose options show (its key) */
+	open: string | null;
+	/** palette drops so far (a palette item's key changes after each) */
+	drops: number;
+	/** the popover's fields, for the part selected */
+	fields: Field[];
+	/** draws the canvas, once it has mounted */
+	render: ((s: CanvasState) => void) | undefined;
+	toastTimer: ReturnType<typeof setTimeout> | undefined;
+};
+
+const ed: EditorState = {
+	doc: partKeys.assign(sampleMessage()),
+	names: {},
+	selected: null,
+	open: null,
+	drops: 0,
+	fields: [],
+	render: undefined,
+	toastTimer: undefined,
+};
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) =>
 	document.querySelector<T>(sel)!;
@@ -172,7 +192,7 @@ function parse(raw: unknown): Doc | string {
 
 // ---------------------------------------------------------------- paths
 
-function get(path: string, from: unknown = doc): unknown {
+function get(path: string, from: unknown = ed.doc): unknown {
 	return valueAt(path, from);
 }
 
@@ -255,7 +275,7 @@ const TYPE_NAMES = new Map<number, string>([
 ]);
 
 function nameOfPart(path: string): string {
-	if (path === "") return isModal(doc) ? "Modal" : "Message";
+	if (path === "") return isModal(ed.doc) ? "Modal" : "Message";
 	if (path === "title") return "Title";
 	if (path === "content") return "Content";
 	if (/^embeds\/\d+$/.test(path)) return "Embed";
@@ -269,7 +289,7 @@ function nameOfPart(path: string): string {
 
 function freshId(prefix: string): string {
 	const used = new Set(
-		allComponents(doc.components ?? []).map((c) => c.custom_id),
+		allComponents(ed.doc.components ?? []).map((c) => c.custom_id),
 	);
 	if (!used.has(prefix)) return prefix;
 	for (let i = 2; ; i++)
@@ -336,7 +356,9 @@ const row = (...components: Component[]): Component => ({
 
 /** A new option for the open select, numbered after its options. */
 function option(): Keyed {
-	const sel = open ? (find(doc, open)?.part as Part | undefined) : undefined;
+	const sel = ed.open
+		? (find(ed.doc, ed.open)?.part as Part | undefined)
+		: undefined;
 	const n = (sel?.options?.length ?? 0) + 1;
 	return { label: `Option ${n}`, value: String(n) };
 }
@@ -408,12 +430,12 @@ function made(item: Item, key?: string): Keyed {
 
 /** The palette's groups for the document. */
 function palette(): [string, Item[]][] {
-	const groups: [string, Item[]][] = isModal(doc)
+	const groups: [string, Item[]][] = isModal(ed.doc)
 		? [
 				["Fields", FIELDS],
 				["Layout", [LAYOUT[0]!]],
 			]
-		: !isV2(doc)
+		: !isV2(ed.doc)
 			? [["Interactive", INTERACTIVE]]
 			: [
 					["Layout", LAYOUT],
@@ -421,7 +443,7 @@ function palette(): [string, Item[]][] {
 					["Media", MEDIA],
 					[BOT_NAME, BOT_BLOCKS],
 				];
-	const sel = open ? find(doc, open)?.part : undefined;
+	const sel = ed.open ? find(ed.doc, ed.open)?.part : undefined;
 	if (sel && "type" in sel && sel.type === C.STRING_SELECT)
 		groups.push(["Select menu", OPTIONS]);
 	return groups;
@@ -438,11 +460,11 @@ function canvasPalette(): [string, PaletteItem[]][] {
 			})),
 		],
 	);
-	if (!isModal(doc) && !isV2(doc))
+	if (!isModal(ed.doc) && !isV2(ed.doc))
 		groups.push([
 			"Message",
 			[
-				...(doc.content
+				...(ed.doc.content
 					? []
 					: [{ name: "Content", cmd: "add-content" }]),
 				{ name: "Embed", cmd: "add-embed" },
@@ -458,25 +480,31 @@ const undo = createHistory();
 /** Records the document after a change (`key`: the field typed in, if any). */
 function commit(key = ""): void {
 	// parts from the popover's fields or JSON get keys
-	partKeys.assign(doc);
-	if (undo.record(JSON.stringify(doc), { key, nowMs: Date.now() }))
-		localStorage.setItem(STORE, JSON.stringify({ doc, names }));
+	partKeys.assign(ed.doc);
+	if (undo.record(JSON.stringify(ed.doc), { key, nowMs: Date.now() }))
+		localStorage.setItem(
+			STORE,
+			JSON.stringify({ doc: ed.doc, names: ed.names }),
+		);
 }
 
 function travel(by: number): void {
 	const state = undo.travel(by);
 	if (state === undefined) return;
-	doc = JSON.parse(state) as Doc;
-	if (selected != null && get(nodePath(selected)) === undefined)
-		selected = null;
-	localStorage.setItem(STORE, JSON.stringify({ doc, names }));
+	ed.doc = JSON.parse(state) as Doc;
+	if (ed.selected != null && get(nodePath(ed.selected)) === undefined)
+		ed.selected = null;
+	localStorage.setItem(
+		STORE,
+		JSON.stringify({ doc: ed.doc, names: ed.names }),
+	);
 	draw(true);
 }
 
 function load(d: Doc, more: Names = {}): void {
-	doc = d;
-	names = { ...names, ...more };
-	selected = null;
+	ed.doc = d;
+	ed.names = { ...ed.names, ...more };
+	ed.selected = null;
 	undo.breakStep();
 	commit();
 	draw(true);
@@ -504,7 +532,7 @@ function viewMessage(d: MessageDoc): ViewMessage {
 }
 
 function byKind(kind: string): string[] {
-	return Object.values(names)
+	return Object.values(ed.names)
 		.filter((n) => n.kind === kind)
 		.map((n) => n.name);
 }
@@ -514,28 +542,31 @@ function canvasKey(path: string | null): string | null {
 	if (path == null) return null;
 	if (path === "" || path === "content" || path === "title") return path;
 	if (/^embeds\/\d+$/.test(path)) return path.replace("/", "-");
-	return keyAt(doc, path) ?? null;
+	return keyAt(ed.doc, path) ?? null;
 }
 
 /** The path of a part the canvas names by key. */
 function pathFor(key: string): string | null {
 	if (key === "" || key === "content" || key === "title") return key;
 	if (/^embeds-\d+$/.test(key)) return key.replace("-", "/");
-	return keyPath(doc, key) ?? null;
+	return keyPath(ed.doc, key) ?? null;
 }
-
-let render: ((s: CanvasState) => void) | undefined;
 
 function canvasState(): CanvasState {
 	// a select that went (an undo, a delete) shows no options
-	if (open && !find(doc, open)) open = null;
-	return { doc, sel: canvasKey(selected), open, drops };
+	if (ed.open && !find(ed.doc, ed.open)) ed.open = null;
+	return {
+		doc: ed.doc,
+		sel: canvasKey(ed.selected),
+		open: ed.open,
+		drops: ed.drops,
+	};
 }
 
 /** Draws the canvas (and, with `rebuild`, the popover's fields). */
 function draw(rebuild = false): void {
-	render ??= mountCanvas(preview, {
-		ctx: { names, me: "me" },
+	ed.render ??= mountCanvas(preview, {
+		ctx: { names: ed.names, me: "me" },
 		entities: {
 			users: byKind("user"),
 			roles: byKind("role"),
@@ -557,19 +588,19 @@ function draw(rebuild = false): void {
 		},
 		dragStart: () => select(null),
 		dropped: (s, key) => {
-			drops = s.drops;
+			ed.drops = s.drops;
 			// what was dragged is selected where it landed (or where it was)
-			const moved = s.doc !== doc;
-			doc = s.doc;
-			selected = key && find(doc, key) ? pathFor(key) : null;
+			const moved = s.doc !== ed.doc;
+			ed.doc = s.doc;
+			ed.selected = key && find(ed.doc, key) ? pathFor(key) : null;
 			if (moved) changed("", true);
 			else draw(true);
 		},
 	});
-	render(canvasState());
+	ed.render(canvasState());
 	drawIssues();
 	drawJson();
-	if (selected == null) {
+	if (ed.selected == null) {
 		pop.hidden = true;
 		return;
 	}
@@ -580,11 +611,11 @@ function draw(rebuild = false): void {
 
 /** A click on the canvas: selects the part; a string select's options show or hide. */
 function clickPart(key: string): void {
-	const part = key ? find(doc, key)?.part : undefined;
+	const part = key ? find(ed.doc, key)?.part : undefined;
 	const isOption = !!part && !("type" in part) && !("media" in part);
 	if (part && "type" in part && part.type === C.STRING_SELECT)
-		open = open === key ? null : key;
-	else if (!isOption) open = null;
+		ed.open = ed.open === key ? null : key;
+	else if (!isOption) ed.open = null;
 	select(pathFor(key));
 }
 
@@ -606,8 +637,8 @@ function box(path: string): DOMRect | undefined {
 /** Puts the popover beside the preview, level with the selection (below it when the
  * window is too narrow). */
 function place(): void {
-	if (selected == null || pop.hidden) return;
-	const r = box(selected);
+	if (ed.selected == null || pop.hidden) return;
+	const r = box(ed.selected);
 	if (!r) return;
 	const area =
 		preview.querySelector("svg")?.getBoundingClientRect() ??
@@ -621,7 +652,7 @@ function place(): void {
 		pop.style.left = "";
 		pop.style.top = "";
 		if (r.bottom > window.innerHeight - pop.offsetHeight || r.top < 56)
-			(target(selected) as HTMLElement | null)?.scrollIntoView({
+			(target(ed.selected) as HTMLElement | null)?.scrollIntoView({
 				block: "nearest",
 			});
 		return;
@@ -687,7 +718,7 @@ function optionsField(pre = ""): Field {
 				(
 					(get(
 						pre + "options",
-						get(nodePath(selected ?? "")),
+						get(nodePath(ed.selected ?? "")),
 					) as unknown[]) ?? []
 				).length + 1;
 			return { label: `Option ${n}`, value: String(n) };
@@ -842,7 +873,7 @@ function flag(bit: number, label: string, hint?: string): Field {
 function fieldsFor(path: string): Field[] {
 	if (path === "content")
 		return [{ k: "content", label: "Content", kind: "area", max: 2000 }];
-	if (path === "title" || (path === "" && isModal(doc)))
+	if (path === "title" || (path === "" && isModal(ed.doc)))
 		return [
 			{ k: "title", label: "Title", kind: "text", max: 45 },
 			{ k: "custom_id", label: "Custom ID", kind: "text" },
@@ -865,7 +896,7 @@ function fieldsFor(path: string): Field[] {
 /** The message's own fields: its content (not in a layout) and its flags. */
 function messageFields(): Field[] {
 	return [
-		...(isV2(doc)
+		...(isV2(ed.doc)
 			? []
 			: [
 					{
@@ -1034,13 +1065,11 @@ const COMPONENT_FIELDS = new Map<number, (c: Component) => Field[]>([
 
 // ---------------------------------------------------------------- the popover
 
-let fields: Field[] = [];
-
 function drawPopover(): void {
-	if (selected == null) return;
-	const path = selected;
+	if (ed.selected == null) return;
+	const path = ed.selected;
 	const node = get(nodePath(path));
-	fields = fieldsFor(path);
+	ed.fields = fieldsFor(path);
 	const crumbs = ancestors(path)
 		.map((p, i, all) =>
 			i === all.length - 1
@@ -1049,7 +1078,7 @@ function drawPopover(): void {
 		)
 		.join('<span class="sep">›</span>');
 	const spot = placeOf(path);
-	const fieldHtml = fields
+	const fieldHtml = ed.fields
 		.map((f, i) => {
 			const c = control(f, i, node);
 			const hint = f.hint ? `<small>${escapeHtml(f.hint)}</small>` : "";
@@ -1099,12 +1128,12 @@ function onListField(
 	const col = f.cols.find((c) => c.k === el.dataset.col)!;
 	const item = list[j]!;
 	put(item, col.k, listItemValue(col, read));
-	changed(`${selected}:${i}:${j}:${col.k}`, false);
+	changed(`${ed.selected}:${i}:${j}:${col.k}`, false);
 }
 
 /** A text field's value: missing when cleared, but for the keys Discord needs. */
 function textValue(f: Field, read: Read): unknown {
-	if (f.k === "content" && selected === "" && read.value === "")
+	if (f.k === "content" && ed.selected === "" && read.value === "")
 		return undefined;
 	return read.value === "" &&
 		f.k !== "content" &&
@@ -1166,11 +1195,11 @@ function onField(
 	el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
 	final: boolean,
 ): void {
-	if (selected == null) return;
+	if (ed.selected == null) return;
 	const i = Number(el.dataset.f);
-	const f = fields[i];
+	const f = ed.fields[i];
 	if (!f) return;
-	const node = get(nodePath(selected)) as Json;
+	const node = get(nodePath(ed.selected)) as Json;
 	const read: Read = {
 		value: el.value,
 		checked: el instanceof HTMLInputElement && el.checked,
@@ -1185,7 +1214,7 @@ function onField(
 		return;
 	}
 	put(node, f.k, value);
-	changed(`${selected}:${i}`, final || f.kind === "choice");
+	changed(`${ed.selected}:${i}`, final || f.kind === "choice");
 }
 
 /** After an edit: records it, draws the preview, and with `rebuild` the popover. */
@@ -1195,7 +1224,7 @@ function changed(key: string, rebuild: boolean): void {
 }
 
 function select(path: string | null): void {
-	selected = path;
+	ed.selected = path;
 	draw(true);
 	if (path != null)
 		pop.querySelector<HTMLElement>(
@@ -1209,7 +1238,7 @@ function listAt(list: string): unknown[] {
 	let l = get(list);
 	if (!Array.isArray(l)) {
 		l = [];
-		put(doc, list, l);
+		put(ed.doc, list, l);
 	}
 	return l as unknown[];
 }
@@ -1221,13 +1250,13 @@ function listAt(list: string): unknown[] {
  */
 function add(item: Item): void {
 	const x = made(item);
-	const spots = dropSpots(doc, x, open);
+	const spots = dropSpots(ed.doc, x, ed.open);
 	if (!spots.length) {
 		toast(`A ${item.name.toLowerCase()} can't go here.`, true);
 		return;
 	}
-	const old = allKeys(doc);
-	const sel = selected ? keyAt(doc, selected) : undefined;
+	const old = allKeys(ed.doc);
+	const sel = ed.selected ? keyAt(ed.doc, ed.selected) : undefined;
 	const score = (d: Doc): number => {
 		const at = find(d, x._k!)!;
 		// what was made to hold it (a row, a gallery, a section) is what was added
@@ -1250,8 +1279,8 @@ function add(item: Item): void {
 	};
 	let best = spots[0]!;
 	for (const d of spots) if (score(d) > score(best)) best = d;
-	doc = best;
-	selected = keyPath(doc, x._k!) ?? null;
+	ed.doc = best;
+	ed.selected = keyPath(ed.doc, x._k!) ?? null;
 	changed("", true);
 	pop.querySelector<HTMLElement>(
 		".ep-fields textarea, .ep-fields input[type=text]",
@@ -1259,18 +1288,18 @@ function add(item: Item): void {
 }
 
 function move(by: number): void {
-	const p = selected == null ? undefined : placeOf(selected);
+	const p = ed.selected == null ? undefined : placeOf(ed.selected);
 	if (!p) return;
 	const l = listAt(p.list);
 	const to = p.index + by;
 	if (to < 0 || to >= l.length) return;
 	[l[p.index], l[to]] = [l[to], l[p.index]];
-	selected = join(p.list, to);
+	ed.selected = join(p.list, to);
 	changed("", true);
 }
 
 function duplicate(): void {
-	const p = selected == null ? undefined : placeOf(selected);
+	const p = ed.selected == null ? undefined : placeOf(ed.selected);
 	if (!p) return;
 	const l = listAt(p.list);
 	const clone = stripKeys(l[p.index]) as Keyed;
@@ -1280,28 +1309,28 @@ function duplicate(): void {
 			if (c.custom_id)
 				c.custom_id = freshId(c.custom_id.replace(/_\d+$/, ""));
 	l.splice(p.index + 1, 0, clone);
-	selected = join(p.list, p.index + 1);
+	ed.selected = join(p.list, p.index + 1);
 	changed("", true);
 }
 
 /** Deletes the selection: what held it stays valid (model.ts, `remove`). */
 function remove(): void {
-	if (selected == null) return;
-	const path = selected;
+	if (ed.selected == null) return;
+	const path = ed.selected;
 	if (path === "content") {
-		delete (doc as MessageDoc).content;
-		selected = null;
+		delete (ed.doc as MessageDoc).content;
+		ed.selected = null;
 	} else if (/^embeds\/\d+$/.test(path)) {
 		const l = listAt("embeds");
 		l.splice(Number(path.split("/")[1]), 1);
-		if (!l.length) delete (doc as MessageDoc).embeds;
-		selected = null;
+		if (!l.length) delete (ed.doc as MessageDoc).embeds;
+		ed.selected = null;
 	} else {
-		const key = keyAt(doc, path);
-		if (!key || !removePart(doc, key)) return;
+		const key = keyAt(ed.doc, path);
+		if (!key || !removePart(ed.doc, key)) return;
 		// what slid into its place, else what held it
 		const parent = parentOf(path);
-		selected =
+		ed.selected =
 			get(path) !== undefined
 				? path
 				: parent != null && get(nodePath(parent)) !== undefined
@@ -1314,7 +1343,7 @@ function remove(): void {
 // ---------------------------------------------------------------- checks
 
 function drawIssues(): void {
-	const list = issues(doc);
+	const list = issues(ed.doc);
 	const el = $("#ed-issues");
 	el.className = list.length ? "bad" : "ok";
 	el.textContent = list.length
@@ -1326,7 +1355,7 @@ function drawIssues(): void {
 // ---------------------------------------------------------------- JSON in and out
 
 function json(): string {
-	return JSON.stringify(stripKeys(doc), null, 2);
+	return JSON.stringify(stripKeys(ed.doc), null, 2);
 }
 
 function drawJson(): void {
@@ -1334,14 +1363,13 @@ function drawJson(): void {
 	if (document.activeElement !== t) t.value = json();
 }
 
-let toastTimer: ReturnType<typeof setTimeout> | undefined;
 function toast(message: string, bad = false): void {
 	const el = $("#ed-toast");
 	el.textContent = message;
 	el.className = bad ? "bad" : "";
 	el.hidden = false;
-	clearTimeout(toastTimer);
-	toastTimer = setTimeout(() => (el.hidden = true), 2500);
+	clearTimeout(ed.toastTimer);
+	ed.toastTimer = setTimeout(() => (el.hidden = true), 2500);
 }
 
 function loadText(textIn: string): boolean {
@@ -1369,7 +1397,7 @@ function loadText(textIn: string): boolean {
 async function copy(short = false): Promise<void> {
 	try {
 		await navigator.clipboard.writeText(
-			short ? compactText(stripKeys(doc)) : json(),
+			short ? compactText(stripKeys(ed.doc)) : json(),
 		);
 		toast(short ? "Copied a short version." : "Copied the JSON.");
 	} catch {
@@ -1382,11 +1410,11 @@ async function copy(short = false): Promise<void> {
 
 /** The design code to paste in Discord (a components v2 message only). */
 async function copyDesign(): Promise<void> {
-	if (!isV2(doc)) {
+	if (!isV2(ed.doc)) {
 		toast("Only a components v2 message can be a design.", true);
 		return;
 	}
-	const components = (stripKeys(doc) as { components?: unknown[] })
+	const components = (stripKeys(ed.doc) as { components?: unknown[] })
 		.components;
 	const code = await designCode(components ?? []);
 	try {
@@ -1427,7 +1455,7 @@ $<HTMLInputElement>("#ed-drop-spots").addEventListener("change", (ev) => {
 
 // a click on the canvas that isn't on the message or a part: nothing is selected
 preview.addEventListener("click", () => {
-	open = null;
+	ed.open = null;
 	select(null);
 });
 
@@ -1475,10 +1503,10 @@ pop.addEventListener("click", (ev) => {
 });
 
 function listOp(i: number, op: string, j: number): void {
-	const f = fields[i];
+	const f = ed.fields[i];
 	// the buttons that change a list are only on list fields
-	if (f?.kind !== "list" || selected == null) return;
-	const node = get(nodePath(selected)) as Json;
+	if (f?.kind !== "list" || ed.selected == null) return;
+	const node = get(nodePath(ed.selected)) as Json;
 	let list = get(f.k, node) as Json[] | undefined;
 	if (!list) {
 		list = [];
@@ -1505,16 +1533,16 @@ function jsonPart(t: HTMLTextAreaElement): void {
 		err.textContent = (e as Error).message;
 		return;
 	}
-	if (selected == null) return;
-	if (selected === "") {
+	if (ed.selected == null) return;
+	if (ed.selected === "") {
 		const d = normalise(value);
 		if (typeof d === "string") {
 			err.textContent = d;
 			return;
 		}
-		doc = d;
-	} else put(doc, selected, value);
-	commit(`${selected}:json`);
+		ed.doc = d;
+	} else put(ed.doc, ed.selected, value);
+	commit(`${ed.selected}:json`);
 	draw(false);
 }
 
@@ -1524,10 +1552,10 @@ $("#ed-json-text").addEventListener("input", (ev) => {
 	try {
 		const d = normalise(JSON.parse(t.value));
 		if (typeof d === "string") throw new Error(d);
-		doc = d;
+		ed.doc = d;
 		err.textContent = "";
-		if (selected != null && get(nodePath(selected)) === undefined)
-			selected = null;
+		if (ed.selected != null && get(nodePath(ed.selected)) === undefined)
+			ed.selected = null;
 		commit("json");
 		draw(true);
 	} catch (e) {
@@ -1568,18 +1596,18 @@ function command(cmd: string): void {
 			place();
 			return;
 		case "add-embed": {
-			const d = doc as MessageDoc;
+			const d = ed.doc as MessageDoc;
 			d.embeds = [
 				...(d.embeds ?? []),
 				{ title: "Title", description: "Text" },
 			];
-			selected = `embeds/${d.embeds.length - 1}`;
+			ed.selected = `embeds/${d.embeds.length - 1}`;
 			changed("", true);
 			return;
 		}
 		case "add-content":
-			(doc as MessageDoc).content = "Content";
-			selected = "content";
+			(ed.doc as MessageDoc).content = "Content";
+			ed.selected = "content";
 			changed("", true);
 			pop.querySelector<HTMLElement>("textarea")?.focus();
 			return;
@@ -1608,11 +1636,11 @@ document.addEventListener("keydown", (ev) => {
 		travel(1);
 		return;
 	}
-	if (selected == null) return;
+	if (ed.selected == null) return;
 	if (ev.key === "Escape") {
 		ev.preventDefault();
 		if (inField) (ev.target as HTMLElement).blur();
-		else select(parentOf(selected));
+		else select(parentOf(ed.selected));
 		return;
 	}
 	if (ev.altKey && (ev.key === "ArrowUp" || ev.key === "ArrowDown")) {
@@ -1685,8 +1713,8 @@ function start(): void {
 	}
 	const from = shared ?? saved;
 	const d = from ? normalise(from.doc) : undefined;
-	if (d && typeof d !== "string") doc = d;
-	names = from?.names ?? {};
+	if (d && typeof d !== "string") ed.doc = d;
+	ed.names = from?.names ?? {};
 	// a reload keeps the edits (localStorage), not the hash's original
 	if (shared) history.replaceState(null, "", location.pathname);
 	commit();
