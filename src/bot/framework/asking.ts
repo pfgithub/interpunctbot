@@ -7,6 +7,7 @@
 // The message then becomes the result (`finished`).
 
 import type { Ctx } from "./context";
+import type { Ask } from "../../db/skipped-asks";
 import { onlyFor } from "./elements";
 import { container, layout, row, textBlock, type Layout } from "./layout";
 import { button, md, raw, toText, type Text } from "./message";
@@ -70,14 +71,14 @@ export function confirmation<M = never>(opts: {
  * happens at once. `ask` names the kind of question ("purge"), the same for every
  * confirmation of that act.
  */
-export async function asksSkipped(ctx: Ctx, ask: string): Promise<boolean> {
+export async function asksSkipped(ctx: Ctx, ask: Ask): Promise<boolean> {
 	return (
 		(await ctx.guild?.settings.loadAskSkipped(ctx.user.id, ask)) ?? false
 	);
 }
 
 /** The member pressed "Don't ask again" on the `ask` question: a forever setting. */
-export async function skipAsks(ctx: Ctx, ask: string): Promise<void> {
+export async function skipAsks(ctx: Ctx, ask: Ask): Promise<void> {
 	await ctx.guild?.settings.saveAskSkipped(ctx.user.id, ask, ctx.now());
 }
 

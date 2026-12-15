@@ -25,6 +25,7 @@ import {
 	reply,
 	route,
 	skipAsks,
+	type Ask,
 	type Command,
 	type Ctx,
 	type InServer,
@@ -74,7 +75,7 @@ function progressText(deleted: number, total: number): string {
 }
 
 /** The kind of ask, for "Don't ask again" (asking.ts asksSkipped). */
-const ASK = "purge";
+const ASK = "purge" satisfies Ask;
 
 const deleting: InServer = {
 	guild: true,
