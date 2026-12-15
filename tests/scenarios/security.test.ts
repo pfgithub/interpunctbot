@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useBot, dbJson } from "../harness/bot";
+import { botRoleOf, ROUTES } from "../harness/helpers";
 import {
 	Perm,
 	effectivePings,
@@ -9,7 +10,7 @@ import {
 } from "../harness/fake-discord";
 import { rowsOf, textOf } from "../harness/layout";
 
-const POST_MSG = "POST /channels/:channel_id/messages";
+const POST_MSG = ROUTES.postMessage;
 
 // Pins the fixes for the security audit's findings (plans/security.md).
 describe("security audit", () => {
@@ -314,7 +315,7 @@ describe("security audit", () => {
 		const roles = new Map(
 			keys.map((k) => [k, s.guild.addRole("gold " + k)]),
 		);
-		const botRole = s.guild.roles.find((r) => r.name === "inter·punct")!;
+		const botRole = botRoleOf(s.guild);
 		botRole.position = 100; // above the ranks' roles, so quickrank gets to the name
 		s.guild.setRolePermissions(botRole, botRole.permissions);
 		await new Promise((r) => setTimeout(r, 300));

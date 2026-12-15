@@ -2,30 +2,15 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { useBot, dbJson } from "../harness/bot";
+import { chan, group, sleep, str, sub } from "../harness/helpers";
 import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
 import { rowsOf, textOf } from "../harness/layout";
 
 const EPHEMERAL = 1 << 6;
 
-// option-tree helpers
-const sub = (name: string, options: unknown[] = []) => ({
-	type: 1,
-	name,
-	options,
-});
-const group = (name: string, options: unknown[]) => ({
-	type: 2,
-	name,
-	options,
-});
-const str = (name: string, value: string) => ({ type: 3, name, value });
-const chan = (name: string, value: string) => ({ type: 7, name, value });
-
 /** `<t:1234567890>` style timestamps aren't snowflakes; make them stable too. */
 const stableTimes = (s: string) =>
 	s.replace(/<t:\d+(:\w)?>/g, (_m, f) => `<t:TIME${f ?? ""}>`);
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe("slash commands", () => {
 	const t = useBot();

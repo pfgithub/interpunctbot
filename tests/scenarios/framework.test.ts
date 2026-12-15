@@ -6,6 +6,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
+import { botRoleOf } from "../harness/helpers";
 import {
 	Perm,
 	type FakeChannel,
@@ -209,7 +210,7 @@ describe("command framework", () => {
 		expect(await text(s.general, s.owner, cmd)).toBe(
 			"<@<user:owner>>, <#<channel:other>> 3600000ms",
 		);
-		const botRole = s.guild.roles.find((r) => r.name === "inter·punct")!;
+		const botRole = botRoleOf(s.guild);
 		s.other.permission_overwrites.push({
 			id: botRole.id,
 			type: 0,

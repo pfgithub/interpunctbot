@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { botRoleOf } from "../harness/helpers";
 import { Perm, type FakeMessage, type FakeUser } from "../harness/fake-discord";
 import { wireSince } from "../harness/wire";
 
@@ -15,7 +16,7 @@ describe("panels on the wire", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+		const botRole = botRoleOf(guild);
 		botRole.position = 10;
 		const cool = guild.addRole("cool");
 		const high = guild.addRole("high");
