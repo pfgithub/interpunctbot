@@ -120,7 +120,9 @@ describe("hidden pages", () => {
 			slash: false,
 			prefix: "ip!",
 		});
-		expect(text).toBe("Usage: ip!vote\n");
+		expect(text).toBe(
+			"There's more after the last option than I can use.\nUsage: ip!vote",
+		);
 		expect(text).not.toContain("interpunct.info");
 	});
 });
