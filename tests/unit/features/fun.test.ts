@@ -2,13 +2,13 @@
 // the commands that draw from ctx.random.
 
 import { describe, expect, it } from "vitest";
-import { shownName } from "../../../src/bot/features/fun/award";
+import { awardeeName } from "../../../src/bot/features/fun/award";
 import { ping, pong } from "../../../src/bot/features/fun/ping";
 import { needle } from "../../../src/bot/features/fun/spoilers";
 import { testCtx } from "../test-ctx";
 import { asGuildId, asUserId } from "../ids";
 
-describe("shownName", () => {
+describe("awardeeName", () => {
 	it("nickname, display name or username; empty when the lookup fails", async () => {
 		const ctx = testCtx();
 		const failing = {
@@ -22,7 +22,7 @@ describe("shownName", () => {
 				},
 			},
 		};
-		expect(await shownName(failing, asGuildId("1"), asUserId("5"))).toBe(
+		expect(await awardeeName(failing, asGuildId("1"), asUserId("5"))).toBe(
 			"",
 		);
 		const named = testCtx({
@@ -42,8 +42,10 @@ describe("shownName", () => {
 				},
 			},
 		});
-		expect(await shownName(named, asGuildId("1"), asUserId("5"))).toBe("G");
-		expect(await shownName(named, asGuildId("1"), asUserId("6"))).toBe(
+		expect(await awardeeName(named, asGuildId("1"), asUserId("5"))).toBe(
+			"G",
+		);
+		expect(await awardeeName(named, asGuildId("1"), asUserId("6"))).toBe(
 			"six",
 		);
 	});

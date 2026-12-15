@@ -10,6 +10,7 @@ import { object, snowflake, string, type Infer } from "../../../db/stored-json";
 import {
 	arg,
 	command,
+	MAX_CONTENT,
 	raw,
 	reply,
 	timedEvent,
@@ -36,7 +37,7 @@ export const reminder = timedEvent<Reminder>({
 			const noted =
 				message +
 				`\n-# Sent late: this reminder was due <t:${Math.floor(due / 1000)}:R>, while the bot was offline.`;
-			if (noted.length <= 2000) message = noted;
+			if (noted.length <= MAX_CONTENT) message = noted;
 		}
 		await ctx.discord.dm(r.user_id, { text: raw(message) });
 	},
