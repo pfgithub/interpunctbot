@@ -23,6 +23,6 @@ test("a mentionable role by its name, another by its mention", () => {
 	expect(roleDisplay(lookup, guildId, "2" as RoleId)).toBe("<@&2>");
 });
 
-test("KNOWN BUG: a role the bot doesn't know is shown as nothing", () => {
-	expect(roleDisplay(guilds([]), guildId, "3" as RoleId)).toBe("");
+test("a role the bot doesn't know by its mention", () => {
+	expect(roleDisplay(guilds([]), guildId, "3" as RoleId)).toBe("<@&3>");
 });
