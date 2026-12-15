@@ -153,12 +153,12 @@ share or wants its own change:
   not have…") in the channel, where every other giving path answers privately with
   `cantGiveRole`'s error page (its description and a More Info link), which also tells a
   missing permission from a role that is too high. The options:
-  - **A. The error pages' text, in the channel:** a Text form of `docsError` the reaction path
-    can use (it has no interaction ctx), so the wording is the pages'. The public message gets
-    longer and carries a link.
-  - **B. Its own short sentences, by refusal:** keep one line in the channel, but say which
-    refusal it is from `canManageRole` ("You don't have **Manage Roles**" / "@role is above
-    your highest role", and the same for the bot), in the style of the other paths.
+    - **A. The error pages' text, in the channel:** a Text form of `docsError` the reaction path
+      can use (it has no interaction ctx), so the wording is the pages'. The public message gets
+      longer and carries a link.
+    - **B. Its own short sentences, by refusal:** keep one line in the channel, but say which
+      refusal it is from `canManageRole` ("You don't have **Manage Roles**" / "@role is above
+      your highest role", and the same for the bot), in the style of the other paths.
 - **`ip!customcommands` showing its help page is tested in custom-commands.test.ts:** it
   tests D's help fallback, not the feature.
 
