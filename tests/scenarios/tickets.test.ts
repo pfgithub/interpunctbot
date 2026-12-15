@@ -428,7 +428,8 @@ describe("tickets", () => {
 			);
 			expect(confirm.text).toMatchInlineSnapshot(`
 				"**Turn tickets off?**
-				Every ticket setting is removed. Ticket channels that are open now stay. You can't undo this."
+				Every ticket setting is removed. Ticket channels that are open now stay. You can't undo this.
+				-# **Don't ask again** does it now, and next time does it without asking."
 			`);
 			expect(await stored(s)).toBeDefined();
 			await confirm.press("Turn tickets off");

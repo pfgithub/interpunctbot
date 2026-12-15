@@ -15,9 +15,13 @@ const idAt = (ms: number, n: number) =>
 	((BigInt(ms - 1420070400000) << 22n) | BigInt(n)).toString();
 
 describe("purge", () => {
+	/** the member turned off purge's question ("Don't ask again"): it deletes at once */
+	const noQuestion = { loadAskSkipped: async () => true };
+
 	it("bulk-deletes recent messages, then old ones one by one, then the progress message", async () => {
 		const ctx = testCtx({
 			now: NOW,
+			settings: noQuestion,
 			messages: [
 				{ id: idAt(NOW - 1000, 1), pinned: false },
 				{ id: idAt(NOW - 2000, 2), pinned: true },
@@ -50,6 +54,7 @@ describe("purge", () => {
 	it("still replies when the progress message can't be deleted", async () => {
 		const base = testCtx({
 			now: NOW,
+			settings: noQuestion,
 			messages: [{ id: idAt(NOW - 1000, 1), pinned: false }],
 		});
 		const ctx = {

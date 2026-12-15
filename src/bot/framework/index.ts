@@ -4,8 +4,10 @@
 export { arg } from "./args";
 export {
 	askedBy,
+	asksSkipped,
 	checkAnswer,
 	confirmation,
+	skipAsks,
 	finished,
 	pageButtons,
 	pageOf,

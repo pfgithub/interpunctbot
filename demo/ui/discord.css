@@ -741,10 +741,6 @@ img.broken {
 	width: 4px;
 	background: var(--accent);
 }
-.container .subtext {
-	font-size: 12px;
-	line-height: 16px;
-}
 .section {
 	display: flex;
 	gap: 12px;
@@ -855,11 +851,7 @@ img.broken {
 	margin: 8px 0;
 }
 .separator.divider {
-	height: 0;
 	border-bottom: 1px solid var(--border-strong);
-}
-.separator.divider.large {
-	margin: 8px 0;
 }
 /* a spoilered image, file or container: blurred under a grey cover until clicked */
 .spoiler-box {

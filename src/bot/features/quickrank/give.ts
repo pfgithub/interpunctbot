@@ -47,6 +47,7 @@ import {
 	byPosition,
 	cantGive,
 	giveRoles,
+	giverOf,
 	rankerRights,
 	rolesToGive,
 	splitByHas,
@@ -58,6 +59,9 @@ import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 const log = logger("quickrank");
 
 type Ranking = { guildId: string; config: QuickrankConfig; isManager: boolean };
+
+const CANT_RANK =
+	"You need the **Manage Roles** permission or the quickrank role to give ranks.";
 
 /** Whether the ctx's user may give ranks at all (Manage Roles or the quickrank role). */
 async function ranking(ctx: Ctx): Promise<Ranking | undefined> {
@@ -319,10 +323,7 @@ export const giveAction = messageAction({
 		// offered only in servers (offer and choices above)
 		if (!inServer(ctx)) return fail("This only works in a server.");
 		const r = await ranking(ctx);
-		if (!r)
-			return fail(
-				"You need the **Manage Roles** permission or the quickrank role to give ranks.",
-			);
+		if (!r) return fail(CANT_RANK);
 		const ranks = ranksFor(ctx, r);
 		if (!ranks.length)
 			return fail(
@@ -361,9 +362,7 @@ async function give(
 	const r = await ranking(ctx);
 	if (!r)
 		return {
-			response: fail(
-				"You need the **Manage Roles** permission or the quickrank role to give ranks.",
-			),
+			response: fail(CANT_RANK),
 		};
 	const allowed = new Set(ranksFor(ctx, r).map((x) => x.role));
 	if (![...picked].every((id) => allowed.has(id)))
@@ -394,10 +393,7 @@ async function give(
 				{ visibility: "private" },
 			),
 		};
-	await giveRoles(ctx, r.guildId, member, roles.give, {
-		id: ctx.user.id,
-		name: ctx.user.displayName ?? ctx.user.name ?? "",
-	});
+	await giveRoles(ctx, r.guildId, member, roles.give, giverOf(ctx));
 	// a reply to the run: it pings the member, not the roles or the verifier
 	const text = new Text(
 		`<@${s.member}> got ${humanList(roleMentions(byPosition(roles.give).map((x) => x.id)), "and")} for this, from <@${ctx.user.id}>.`,
@@ -448,13 +444,14 @@ async function takeBack(ctx: Ctx, s: GiveState): Promise<Response | undefined> {
 		const refused = await cantGive(ctx, id, r.isManager);
 		if (refused) return refused;
 	}
+	const taker = giverOf(ctx);
 	for (const id of roles)
 		if (ctx.guilds.role(r.guildId, id))
 			await ctx.discord.removeRole(
 				r.guildId,
 				s.member,
 				id,
-				`Taken back by <@${ctx.user.id}> (${ctx.user.displayName ?? ctx.user.name ?? ""})`,
+				`Taken back by <@${taker.id}> (${taker.name})`,
 			);
 	try {
 		await ctx.discord.editText(

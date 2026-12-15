@@ -94,6 +94,14 @@ export function splitByHas(roles: readonly RankedRole[]): {
 	};
 }
 
+/** Who gives (or takes back) a rank, as the audit log names them: the ctx's user. */
+export function giverOf(ctx: Pick<Ctx, "user">): { id: string; name: string } {
+	return {
+		id: ctx.user.id,
+		name: ctx.user.displayName ?? ctx.user.name ?? "",
+	};
+}
+
 /**
  * Gives the roles, one request each, so a role change made meanwhile isn't lost (if one
  * fails, the ones before it stay given). The audit log says who gave them.

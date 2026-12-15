@@ -1,6 +1,6 @@
 // The panel commands moved to /panel (builder.ts): newpanel, editpanel, sendpanel and
-// grantrolebtn answer with where (UX proposal), and the old prompt answers (givetext,
-// giverole, giveemoji) say the same.
+// grantrolebtn answer with where, and the old prompt answers (givetext, giverole,
+// giveemoji) say the same.
 
 import { callMarkdown, moved, type MovedTo } from "../channels/removed";
 import { panelCommand } from "./builder";

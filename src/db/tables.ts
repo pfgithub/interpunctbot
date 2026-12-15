@@ -117,6 +117,16 @@ export const TABLES = {
 			value: "bigint",
 		},
 	},
+	/** the questions a member turned off with "Don't ask again" (skipped-asks.ts) */
+	skipped_asks: {
+		serverColumn: "guild_id",
+		columns: {
+			guild_id: "string",
+			user_id: "string",
+			ask: "string",
+			created_at: "bigint",
+		},
+	},
 	/** the deletions themselves (guild-deletion.ts) */
 	guild_deletions: {
 		columns: { guild_id: "string", delete_after: "bigint" },
@@ -141,7 +151,9 @@ type ValueOf<K extends Kind> = K extends "integer" | "float"
 			K extends "boolean"
 			? boolean | number
 			: // json: SQLite returns the text, Postgres the parsed value (db/stored-json.ts reads it)
-				string;
+				K extends "json"
+				? unknown
+				: string;
 type Row<C extends Record<string, ColumnSpec>> = {
 	-readonly [
 		N in keyof C as C[N] extends `${string}?` ? never : N

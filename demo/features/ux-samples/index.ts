@@ -1,4 +1,4 @@
-// The UX style guide's samples (plans/ux-style.md): three
+// The UX style guide's samples (plans/ux-style.md): two
 // existing commands answering in the new style, for the owner to compare in the demo
 // (`npm run demo -- --ux-samples`). Only the demo and the samples' tests give them to the
 // bot (`extraFeatures: ["uxSamples"]`, src/bot/main.ts): the commands keep their names,
@@ -7,17 +7,15 @@
 import type { Command, Feature } from "../../../src/bot/framework";
 import { autodeleteListSample, pageRoute } from "./autodelete-list";
 import { prefixSample } from "./prefix";
-import { confirmRoute, purgeSample } from "./purge";
 
 const SAMPLES = new Map<string, (original: Command) => Command>([
 	["set prefix", prefixSample],
-	["purge", purgeSample],
 	["autodelete list", autodeleteListSample],
 ]);
 
 const uxSamples: Feature = {
 	name: "uxsamples",
-	routes: [confirmRoute, pageRoute],
+	routes: [pageRoute],
 };
 
 /** `features` with the sampled commands replaced, and the samples' buttons. */

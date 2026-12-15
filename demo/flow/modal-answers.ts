@@ -96,7 +96,7 @@ export function modalAnswers(
 		if (c.type === COMPONENT.ROW)
 			return [
 				{
-					type: 1,
+					type: COMPONENT.ROW,
 					components: (c.components ?? []).map((x) =>
 						field(x, x.label),
 					),
@@ -105,7 +105,7 @@ export function modalAnswers(
 		if (c.type === COMPONENT.LABEL && c.component)
 			return [
 				{
-					type: 18,
+					type: COMPONENT.LABEL,
 					id: i * 2 + 1,
 					component: {
 						id: i * 2 + 2,

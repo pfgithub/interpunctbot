@@ -5,6 +5,7 @@ import { renderMetrics } from "../../../src/observability/metrics";
 import {
 	countAbandoned,
 	counted,
+	registerGameMetrics,
 } from "../../../src/bot/features/games/metrics";
 import {
 	ticTacToe,
@@ -49,6 +50,8 @@ const sample = (line: string) =>
 
 describe("game metrics", () => {
 	it("every game is exported at 0 from the start", () => {
+		// the games feature does this when the bot builds it
+		registerGameMetrics();
 		expect(
 			sample('interpunct_games_started_total{game="battleship"}'),
 		).toBe(0);

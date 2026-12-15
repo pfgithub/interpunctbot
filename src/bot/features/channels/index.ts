@@ -3,7 +3,7 @@
 
 import { slashGroup, type Feature } from "../../framework";
 import { channelsPage } from "./docs";
-import { purge } from "./purge";
+import { answerRoute, purge } from "./purge";
 import { removedCommands } from "./removed";
 import { send } from "./send";
 import { slowmodeSet } from "./slowmode";
@@ -19,5 +19,6 @@ export const channels: Feature = {
 		...removedCommands,
 	],
 	slashGroups: [slashGroup("slowmode", "Change a channel's slowmode.")],
+	routes: [answerRoute],
 	docsPages: [channelsPage],
 };

@@ -14,8 +14,10 @@ import {
 } from "../flow/view.ts";
 import {
 	roleOf,
+	stepKind,
 	type MessageRef,
 	type Step,
+	type StepKind,
 	type StepOf,
 } from "../flow/format.ts";
 import { COMMAND, optionsAt, OPTION, type OptionDef } from "../flow/slash.ts";
@@ -547,7 +549,13 @@ function commandList(side: number): { name: string; description: string }[] {
 }
 
 /** Steps whose user and channel don't matter to what shows (nothing to switch to). */
-const NO_PLACE = new Set(["pause", "join", "leave", "giveUp", "nothing"]);
+const NO_PLACE = new Set<StepKind>([
+	"pause",
+	"join",
+	"leave",
+	"giveUp",
+	"nothing",
+]);
 
 /**
  * Before a move's own animation: if its user isn't the one the page acts as, the cursor
@@ -558,27 +566,8 @@ async function goToPlace(
 	side: SideState,
 	signal: AbortSignal,
 ): Promise<void> {
-	const kind = Object.keys(step).find((k) =>
-		[
-			"send",
-			"slash",
-			"enter",
-			"click",
-			"select",
-			"submit",
-			"react",
-			"menu",
-			"pause",
-			"join",
-			"leave",
-			"expect",
-			"createChannel",
-			"editPermissions",
-			"giveUp",
-			"nothing",
-		].includes(k),
-	);
-	if (kind && NO_PLACE.has(kind)) return;
+	const kind = stepKind(step);
+	if (NO_PLACE.has(kind)) return;
 	const as = step.as ?? side.current?.as;
 	if (as && as !== me && state!.users.includes(as)) {
 		const el = document.querySelector(

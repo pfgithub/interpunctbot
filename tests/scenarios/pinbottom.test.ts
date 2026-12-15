@@ -197,6 +197,18 @@ describe("pinbottom", () => {
 		]);
 	}, 30_000);
 
+	it("Stop removes the channel from the stored settings", async () => {
+		const s = await setup(...keep("other", "rules"));
+		await play(s, { click: "Stop" });
+		const row = (
+			await t.bot.query<{ pinbottom: unknown }>(
+				"select pinbottom from guilds where id = ?",
+				[s.guild.id],
+			)
+		)[0]!;
+		expect(dbJson(row.pinbottom)).toEqual({});
+	}, 30_000);
+
 	it("a message stored without its mentions (older configs), whose last copy is gone, keeps working", async () => {
 		t.discord.allowPings(); // the role ping is the point
 		const guild = t.discord.createGuild();

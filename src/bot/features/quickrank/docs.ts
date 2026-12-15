@@ -6,7 +6,7 @@ const mainPath = "/help/quickrank";
 
 export const docsPages: DocsPage[] = [
 	{
-		path: "/help/quickrank",
+		path: mainPath,
 		panel: "quickrank",
 		title: "Quickrank",
 		summary:

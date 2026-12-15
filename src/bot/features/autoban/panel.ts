@@ -24,7 +24,11 @@ import {
 	type InServer,
 	type Response,
 } from "../../framework";
-import { addAutobanWords, loadAutobanWords, saveAutobanWords } from "./storage";
+import {
+	addAutobanWords,
+	loadAutobanWords,
+	removeAutobanWords,
+} from "./storage";
 import { botCanBan } from "./join";
 import { plural } from "../../../lib/text";
 
@@ -180,11 +184,12 @@ export const autobanPanel = element<State, Msg, InServer>({
 						return w === undefined ? [] : [w];
 					}),
 				);
-				const words = (await loadAutobanWords(guildId)).filter(
-					(w) => !gone.has(w),
-				);
-				await saveAutobanWords(guildId, words);
-				return { state: { words, page: state.page } };
+				return {
+					state: {
+						words: await removeAutobanWords(guildId, gone),
+						page: state.page,
+					},
+				};
 			}
 			case "add": {
 				if (!ctx.input?.fields.has("words")) return { modal: form };
@@ -193,12 +198,8 @@ export const autobanPanel = element<State, Msg, InServer>({
 					.split("\n")
 					.map((w) => w.trim())
 					.filter((w) => w);
-				const all = await loadAutobanWords(guildId);
-				const added = [...new Set(typed)].filter(
-					(w) => !all.includes(w),
-				);
 				return {
-					state: { words: await addAutobanWords(guildId, added) },
+					state: { words: await addAutobanWords(guildId, typed) },
 				};
 			}
 		}

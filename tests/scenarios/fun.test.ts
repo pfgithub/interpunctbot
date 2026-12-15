@@ -521,22 +521,31 @@ describe("fun commands", () => {
 			.toMatchInlineSnapshot(`
 				[
 				  "<@<user:member>>, This server has 2 members with the role @twin (40.0%)
-				This server has 1 members with the role @twin (20.0%)",
+				This server has 1 member with the role @twin (20.0%)",
 				]
 			`);
 		expect(await run(s.general, s.member, `ip!members ${b.id}`))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, This server has 1 members with the role @twin (20.0%)",
+				  "<@<user:member>>, This server has 1 member with the role @twin (20.0%)",
 				]
 			`);
 		expect(await run(s.general, s.member, "ip!members @twin"))
 			.toMatchInlineSnapshot(`
 				[
 				  "<@<user:member>>, This server has 2 members with the role @twin (40.0%)
-				This server has 1 members with the role @twin (20.0%)",
+				This server has 1 member with the role @twin (20.0%)",
 				]
 			`);
+	});
+
+	it("members counts one member as '1 member'", async () => {
+		const s = await setup();
+		const one = s.guild.addRole("one");
+		s.guild.addMember(t.discord.makeUser("x"), [one]);
+		expect(await run(s.general, s.member, "ip!members one")).toEqual([
+			"<@<user:member>>, This server has 1 member with the role @one (25.0%)",
+		]);
 	});
 
 	it("members: @everyone is every member", async () => {

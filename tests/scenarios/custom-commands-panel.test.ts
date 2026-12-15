@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
 import { parseFlow, type Step } from "../../demo/flow/format";
 import { runFlow } from "../../demo/flow/runner";
+import { lastMessage, panelSession, play as playOn } from "../harness/panels";
 
 const world = {
 	roles: [{ name: "Mod", permissions: ["ManageGuild"] }],
@@ -93,6 +94,32 @@ describe("saved replies: /command and the message menu", () => {
 			rules: { type: "reply", text: "Be nice" },
 		});
 	}, 60_000);
+
+	it("with a prefix ending in a letter, the panel writes the space members type after it", async () => {
+		// as lists add and Save as a saved reply do: `pls rules`
+		const guild = t.discord.createGuild();
+		guild.addChannel("help");
+		await t.bot.query(
+			"insert into guilds (id, prefix, custom_commands) values (?, 'pls', ?)",
+			[
+				guild.id,
+				JSON.stringify({ rules: { type: "reply", text: "Be nice" } }),
+			],
+		);
+		t.discord.deliverGuild(guild);
+		const session = panelSession(t.discord, guild);
+		await playOn(session, [{ as: "owner", in: "help", slash: "command" }]);
+		expect(lastMessage(session, "help", "owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used /command):
+			  ## 💬 Saved replies
+			  -# Anyone can type one after the prefix, like \`pls rules\`. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.
+			  **\`pls rules\`**
+			  > Be nice
+			  [‹ All settings]
+			  [Edit]
+			  [➕ Add a reply]"
+		`);
+	});
 
 	it("/command needs Manage Server", async () => {
 		await play([

@@ -34,7 +34,7 @@ import GuildRow from "../db/guild-row";
 import { createGuildDeletions } from "../db/guild-deletion";
 import { TimedEvents } from "../jobs/timed-events";
 import { runEventContent } from "../jobs/run-timed-event";
-import { createElementRetention } from "../jobs/retention";
+import { createRetention } from "../jobs/retention";
 import {
 	reportError,
 	startErrorReportRetention,
@@ -122,9 +122,9 @@ export function startBot(bot: Bot): void {
 
 	// Data of a server the bot was removed from is deleted after a delay and a check with
 	// Discord (src/db/guild-deletion.ts), given how to ask Discord.
-	// Elements nobody used for 90 days are deleted (src/jobs/retention.ts); the games count
-	// the unfinished ones.
-	const elementRetention = createElementRetention(countAbandoned);
+	// Rows no server owns: elements nobody used for 90 days (the games count the unfinished
+	// ones) and old usage counters (src/jobs/retention.ts).
+	const retention = createRetention(countAbandoned);
 	const guildDeletions = createGuildDeletions({
 		inCache: (id) => guildState.has(id),
 		isBotInGuild: async (id) => {
@@ -175,7 +175,7 @@ export function startBot(bot: Bot): void {
 
 		if (isFirstProcess()) {
 			startErrorReportRetention();
-			elementRetention.start();
+			retention.start();
 			guildDeletions.startSweep();
 		}
 	});

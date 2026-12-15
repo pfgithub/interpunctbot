@@ -18,13 +18,13 @@
 //             process runs; after a restart mid-day it is a lower bound (max of the
 //             two processes' counts), because the earlier ids are gone.
 // Rolling 30-day distinct guilds (metrics ending in `_30d`): see ROLLING_METRICS below.
+// Old rows are deleted by src/jobs/retention.ts.
 //
 // Queries: plans/usage-queries.md.
 
-import { deleteInBatches } from "../db/batch-delete";
 import { db, isPostgres } from "../db/connection";
 import { logger } from "./log";
-import { commandFinished, retentionDeleted, usageEvent } from "./metrics";
+import { commandFinished, usageEvent } from "./metrics";
 import { env } from "../env";
 import { utcDate, utcDay } from "../lib/utc-day";
 
@@ -67,9 +67,6 @@ export type UsageMetric =
 const DEFAULT_FLUSH_MS = 5 * 60 * 1000;
 const TABLE = "usage_daily";
 const ROLLING_DAYS = 30;
-// Rows older than this are deleted (by bot process 0, once a day): a bit over a year, so a
-// month can still be compared with the same month a year earlier.
-const RETENTION_DAYS = 400;
 // Metrics that also keep a rolling 30-day set of guild ids (cheap: a few keys each, one
 // map entry per guild). Written as `<metric>_30d` rows: `guilds` = distinct guilds over
 // the 30 days ending on `day`, `count` = how many of those days this process saw (only
@@ -110,7 +107,6 @@ let processIndex = 0;
 let started = false;
 let processStartDay = utcDay(Date.now());
 let flushChain: Promise<void> = Promise.resolve();
-let lastPurgeDay: number | undefined;
 
 /** A map key of the parts (none holds a NUL). */
 function entryId(...parts: string[]): string {
@@ -256,11 +252,6 @@ async function doFlush(): Promise<void> {
 	for (const [id, entry] of entries) {
 		if (entry.day !== todayStr && entry.delta === 0) entries.delete(id);
 	}
-
-	if (processIndex === 0 && lastPurgeDay !== today) {
-		lastPurgeDay = today;
-		await deleteOldDays(today);
-	}
 }
 
 /**
@@ -281,22 +272,6 @@ function rollingRows(today: number): Row[] {
 			guilds: lastSeen.size,
 		};
 	});
-}
-
-/** Deletes the rows older than RETENTION_DAYS, whole days at a time (one process does it). */
-async function deleteOldDays(today: number): Promise<void> {
-	// the key is day, process, metric and key
-	const deleted = await deleteInBatches(
-		TABLE,
-		(q) => q.where("day", "<", utcDate(today - RETENTION_DAYS)),
-		{ key: "day" },
-	);
-	retentionDeleted("usage_daily", deleted);
-	if (deleted)
-		log.info("deleted old rows", {
-			rows: deleted,
-			older_than_days: RETENTION_DAYS,
-		});
 }
 
 /** Write the counters now. Flushes run one after another, never concurrently. */
