@@ -57,6 +57,7 @@ import { runInBackground } from "../observability/background";
 import { ReadyTime } from "./ready-time";
 import { env } from "../env";
 import { logUnhandledRejections, onShutdown } from "../lib/shutdown";
+import { testEvent } from "../observability/test-events";
 
 const log = logger("bot");
 const guildLog = logger("guilds");
@@ -161,6 +162,7 @@ export function startBot(bot: Bot): void {
 		timedEvents.start({ scheduler: isFirstProcess() });
 
 		log.info("ready");
+		testEvent({ event: "ready" });
 		bot.readyTime.mark();
 		runInBackground(updateActivity(bot), "activity update");
 
@@ -264,6 +266,7 @@ export function startBot(bot: Bot): void {
 				guild: guildId,
 				members: memberCount,
 			});
+			testEvent({ event: "guildJoined", guild: guildId });
 			// settings cached before a removal may have been deleted since (by any process); and
 			// again once the cancel is done, which waits for a deletion process 0 is committing:
 			// a handler may have read the row before that commit
@@ -280,11 +283,12 @@ export function startBot(bot: Bot): void {
 		left(guildId) {
 			GuildRow.forget(guildId);
 			scheduleGuildDeletion(guildDeletionDeps, guildId).catch(
-				(e: unknown) =>
+				(e: unknown) => {
 					guildLog.error("scheduling the data deletion failed", {
 						guild: guildId,
 						err: e,
-					}),
+					});
+				},
 			);
 		},
 	};

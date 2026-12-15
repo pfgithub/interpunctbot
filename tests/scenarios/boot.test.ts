@@ -57,7 +57,7 @@ describe("boot", () => {
 	});
 
 	it("registers its global slash commands", async () => {
-		await t.bot.waitForOutput(/slash commands: up to date/);
+		await t.bot.waitForEvent({ event: "slashCommandsSynced" });
 		const posted = t.discord.calls
 			.filter((c) => c.route === "POST /applications/:app/commands")
 			.map((c) => c.body.name)
@@ -67,7 +67,7 @@ describe("boot", () => {
 	});
 
 	it("registers slash descriptions as plain text (no docs markup)", async () => {
-		await t.bot.waitForOutput(/slash commands: up to date/);
+		await t.bot.waitForEvent({ event: "slashCommandsSynced" });
 		const descriptions: string[] = [];
 		const walk = (
 			path: string,
@@ -87,7 +87,7 @@ describe("boot", () => {
 		expect(descriptions.sort()).toMatchSnapshot();
 	});
 	it("after a restart, re-posts only the commands whose options differ from Discord's copy", async () => {
-		await t.bot.waitForOutput(/slash commands: up to date/);
+		await t.bot.waitForEvent({ event: "slashCommandsSynced" });
 		const byName = (name: string) =>
 			[...t.discord.registeredCommands.values()].find(
 				(c) => c.name === name,

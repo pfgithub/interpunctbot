@@ -86,7 +86,7 @@ describe("channel management", () => {
 				pinned: true,
 			});
 			const m3 = t.discord.userSends(s.general, s.member, "three");
-			await new Promise((r) => setTimeout(r, 100));
+			await t.discord.barrier(s.general);
 
 			const start = t.discord.mark();
 			t.discord.userSends(s.general, s.owner, "ip!purge 4");
@@ -359,7 +359,7 @@ describe("channel management", () => {
 				]
 			`);
 			t.discord.userSends(s.other, s.member, "chat");
-			await new Promise((r) => setTimeout(r, 300));
+			await t.discord.barrier(s.other);
 			expect(t.discord.botMessagesIn(s.other)).toEqual([]);
 		});
 
@@ -582,7 +582,7 @@ describe("channel management", () => {
 				}),
 			);
 			const recent = t.discord.userSends(s.general, s.member, "recent");
-			await new Promise((r) => setTimeout(r, 100));
+			await t.discord.barrier(s.general);
 			const start = t.discord.mark();
 			t.discord.userSends(s.general, s.owner, "ip!purge 4");
 			await t.discord.waitForBotMessage(s.general, {
@@ -613,7 +613,7 @@ describe("channel management", () => {
 				});
 			for (const i of [1, 2])
 				t.discord.userSends(s.general, s.member, "recent " + i);
-			await new Promise((r) => setTimeout(r, 100));
+			await t.discord.barrier(s.general);
 			t.discord.slowRoutes.set(DELETE_MSG, 2000);
 			const start = t.discord.mark();
 			t.discord.userSends(s.general, s.owner, "ip!purge 5");
@@ -683,7 +683,7 @@ describe("channel management", () => {
 			const msgs = [1, 2, 3].map((i) =>
 				t.discord.userSends(s.general, s.member, "m" + i),
 			);
-			await new Promise((r) => setTimeout(r, 100));
+			await t.discord.barrier(s.general);
 			const start = t.discord.mark();
 			expect(await slash(s.general, s.owner, 2)).toMatchInlineSnapshot(`
 				{
@@ -1149,7 +1149,7 @@ describe("channel management", () => {
 	});
 
 	it("registers /purge, /slowmode and /spoiler with these options", async () => {
-		await t.bot.waitForOutput(/slash commands: up to date/);
+		await t.bot.waitForEvent({ event: "slashCommandsSynced" });
 		for (const name of ["purge", "slowmode", "spoiler"]) {
 			const posted = t.discord.calls.find(
 				(c) =>

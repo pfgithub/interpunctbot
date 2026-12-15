@@ -113,12 +113,11 @@ describe("autodelete without permission", () => {
 		// the window has passed: the next denial pauses the rule
 		await sleep(WINDOW_MS + 500);
 		start = t.discord.mark();
-		const mark = t.bot.output().length;
+		const mark = t.bot.events().length;
 		await sendMany(s.auto, s.member, 4, "paused");
-		await t.bot.waitForOutput(
-			/autodelete: no permission to delete, rule paused/,
-			5000,
-			mark,
+		await t.bot.waitForEvent(
+			{ event: "autodeletePaused" },
+			{ timeout: 5000, from: mark },
 		);
 		await sleep(1000); // well past the 1 s rule
 		expect(deletesIn(s.auto, start)).toEqual([]);
@@ -199,12 +198,11 @@ describe("autodelete without permission", () => {
 			]),
 		);
 		await sleep(WINDOW_MS + 500);
-		const mark = t.bot.output().length;
+		const mark = t.bot.events().length;
 		t.discord.userSends(s.auto, s.member, "trips it");
-		await t.bot.waitForOutput(
-			/autodelete: no permission to delete, rule paused .*canceled=5/,
-			5000,
-			mark,
+		await t.bot.waitForEvent(
+			{ event: "autodeletePaused", canceled: 5 },
+			{ timeout: 5000, from: mark },
 		);
 		expect(await pending()).toEqual([
 			"CANCELED",

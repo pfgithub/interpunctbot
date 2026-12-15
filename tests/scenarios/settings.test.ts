@@ -95,7 +95,7 @@ describe("settings", () => {
 	) {
 		const start = t.discord.mark();
 		t.discord.userSends(s.channel, user, text);
-		await new Promise((r) => setTimeout(r, 300));
+		await t.discord.barrier(s.channel);
 		const marker = t.discord.mark();
 		t.discord.userSends(s.channel, s.owner, "ip!test");
 		await t.discord.waitForBotMessage(s.channel, {

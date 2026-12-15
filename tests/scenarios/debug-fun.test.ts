@@ -58,6 +58,7 @@ describe("debug test commands need fun", () => {
 	});
 
 	it("fun on: they answer, and crash makes an error report", async () => {
+		t.bot.allowErrorLogs();
 		const s = await setup(false);
 		expect(await first(s.general, s.member, "ip!success")).toBe(
 			"<@<user:member>>, <:success:0> success",

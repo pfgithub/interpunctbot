@@ -187,6 +187,13 @@ export const env = {
 			.split(path.delimiter)
 			.filter((file) => file !== "");
 	},
+	/**
+	 * INTERPUNCT_TEST_EVENTS: a socket the test harness listens on for what the bot and the
+	 * edge finished doing (src/observability/test-events.ts). Unset outside the tests.
+	 */
+	get testEventsSocket(): string | undefined {
+		return text("INTERPUNCT_TEST_EVENTS");
+	},
 	/** INTERPUNCT_PICTURE_TESTS=1: the picture tests of a testing bot, and the edge route they need. */
 	get pictureTests(): boolean {
 		return on("INTERPUNCT_PICTURE_TESTS");

@@ -78,6 +78,7 @@ describe("interaction responses", () => {
 	});
 
 	it("the fake rejects an initial response after 3 s, like Discord", async () => {
+		t.bot.allowErrorLogs();
 		const s = setup();
 		t.discord.interactionDeadlineMs = 0;
 		try {

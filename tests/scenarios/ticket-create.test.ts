@@ -470,6 +470,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 	});
 
 	it("the bot can't manage channels: Discord refuses, what to check", async () => {
+		t.bot.allowErrorLogs();
 		const s = await setup({
 			botPermissions:
 				ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.ManageChannels,
@@ -478,6 +479,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 	});
 
 	it("a category overwrite allows a permission the bot lacks: Discord refuses, what to check", async () => {
+		t.bot.allowErrorLogs();
 		const s = await setup({
 			botPermissions:
 				ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.MentionEveryone,

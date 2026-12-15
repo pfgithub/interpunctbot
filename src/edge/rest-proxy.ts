@@ -16,6 +16,7 @@ import { REFUSED_HEADER, type RestRefusal } from "./protocol";
 import type { InteractionTracker } from "./interactions";
 import { logger, type Logger } from "../observability/log";
 import type { MatchedRoute, RouteKey } from "../lib/discord-routes";
+import { testEvent } from "../observability/test-events";
 
 /**
  * Connections to Discord: HTTP/1.1, as the rest of the bot's REST stack (@discordjs/rest)
@@ -132,6 +133,13 @@ export function createRestProxy(opts: RestProxyOptions): {
 			route: m.template,
 		});
 		log.warn("refused", { reason, method: m.method, route: m.template });
+		testEvent({
+			event: "edgeRefused",
+			where: "proxy",
+			reason,
+			method: m.method,
+			route: m.template,
+		});
 		// a refused initial response counts as `refused`, not later as `unanswered`
 		if (m.key === CALLBACK_ROUTE)
 			// the callback route has an :interaction param
@@ -150,6 +158,13 @@ export function createRestProxy(opts: RestProxyOptions): {
 			route: "_unmatched",
 		});
 		log.warn("refused", {
+			reason: "route not allowed",
+			method,
+			route: shown,
+		});
+		testEvent({
+			event: "edgeRefused",
+			where: "proxy",
 			reason: "route not allowed",
 			method,
 			route: shown,
@@ -223,6 +238,11 @@ export function createRestProxy(opts: RestProxyOptions): {
 				else if (verdict.pingsDropped) {
 					metrics.mentionsCapped.inc();
 					log.info("mention cap reached, pings dropped", {
+						method: m.method,
+						route: m.template,
+					});
+					testEvent({
+						event: "edgeMentionsCapped",
 						method: m.method,
 						route: m.template,
 					});

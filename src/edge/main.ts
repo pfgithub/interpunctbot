@@ -24,6 +24,7 @@ import { edgeSocketPath } from "./socket-path";
 import type { EdgeSocketName } from "./protocol";
 import { env } from "../env";
 import { logUnhandledRejections, onShutdown } from "../lib/shutdown";
+import { testEvent } from "../observability/test-events";
 
 const log = logger("edge");
 
@@ -117,6 +118,7 @@ async function main(): Promise<void> {
 	const gatewayAt = await listen(gateway.server, "gateway", fds);
 	log.info("gateway relay listening", { at: gatewayAt });
 	log.info("REST proxy listening", { at: restAt });
+	testEvent({ event: "edgeListening" });
 
 	onShutdown(
 		"edge",

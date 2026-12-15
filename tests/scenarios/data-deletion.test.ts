@@ -115,18 +115,18 @@ describe("data deletion when the bot leaves a server", () => {
 
 		const removedAt = Date.now();
 		t.discord.botRemovedFromGuild(a.guild);
-		await t.bot.waitForOutput(
-			new RegExp(
-				`guilds: left, data deletion scheduled guild=${a.guild.id}`,
-			),
-		);
+		await t.bot.waitForEvent({
+			event: "guildDataScheduled",
+			guild: a.guild.id,
+			why: "left",
+		});
 		// nothing is deleted yet; the deletion is pending
 		expect(await counts(a.guild.id, a.member.id)).toEqual(ALL);
 		expect(await pending(a.guild.id)).toBe(1);
 
-		await t.bot.waitForOutput(
-			new RegExp(`guilds: data deleted guild=${a.guild.id}`),
-			15_000,
+		await t.bot.waitForEvent(
+			{ event: "guildDataDeleted", guild: a.guild.id },
+			{ timeout: 15_000 },
 		);
 		expect(Date.now() - removedAt).toBeGreaterThanOrEqual(DELAY_MS * 0.9);
 		expect(await counts(a.guild.id, a.member.id)).toEqual({
@@ -154,27 +154,34 @@ describe("data deletion when the bot leaves a server", () => {
 	it("rejoining before the delay cancels the deletion", async () => {
 		const a = await seed();
 		t.discord.botRemovedFromGuild(a.guild);
-		await t.bot.waitForOutput(
-			new RegExp(
-				`guilds: left, data deletion scheduled guild=${a.guild.id}`,
-			),
-		);
+		await t.bot.waitForEvent({
+			event: "guildDataScheduled",
+			guild: a.guild.id,
+			why: "left",
+		});
 		// Under load the bot may handle the rejoin only after the 5 s delay. Its check then
 		// waits for this answer, so the rejoin still finds the pending row and cancels it.
 		const answer = t.discord.heldResponses.hold("GET /guilds/:guild");
 		t.discord.botRejoinsGuild(a.guild);
-		await t.bot.waitForOutput(
-			new RegExp(
-				`guilds: rejoined, data deletion canceled guild=${a.guild.id}`,
-			),
-		);
+		await t.bot.waitForEvent({
+			event: "guildDataKept",
+			guild: a.guild.id,
+			why: "rejoined",
+		});
 		answer();
 		expect(await pending(a.guild.id)).toBe(0);
 		await sleep(DELAY_MS * 1.5);
 		expect(await counts(a.guild.id, a.member.id)).toEqual(ALL);
-		expect(t.bot.output()).not.toContain(
-			`data deleted guild=${a.guild.id}`,
-		);
+		expect(
+			t.bot
+				.events()
+				.filter(
+					(e) =>
+						e.event === "guildDataDeleted" &&
+						"guild" in e &&
+						e.guild === a.guild.id,
+				),
+		).toEqual([]);
 	}, 30_000);
 
 	// Postgres only: the bot's insert of the removal waits on a row lock (another transaction
@@ -210,16 +217,25 @@ describe("data deletion when the bot leaves a server", () => {
 			} finally {
 				await db.destroy();
 			}
-			await t.bot.waitForOutput(
-				new RegExp(
-					`guilds: rejoined, data deletion canceled guild=${a.guild.id}`,
-				),
-			);
+			await t.bot.waitForEvent({
+				event: "guildDataKept",
+				guild: a.guild.id,
+				why: "rejoined",
+			});
 			expect(await pending(a.guild.id)).toBe(0);
 			await sleep(DELAY_MS * 1.5);
-			expect(t.bot.output()).not.toContain(
-				`still a member, data deletion canceled guild=${a.guild.id}`,
-			);
+			expect(
+				t.bot
+					.events()
+					.filter(
+						(e) =>
+							e.event === "guildDataKept" &&
+							"guild" in e &&
+							e.guild === a.guild.id &&
+							"why" in e &&
+							e.why === "stillMember",
+					),
+			).toEqual([]);
 			expect(await counts(a.guild.id, a.member.id)).toEqual(ALL);
 		},
 		30_000,
@@ -228,24 +244,22 @@ describe("data deletion when the bot leaves a server", () => {
 	it("a removal Discord's REST API doesn't confirm deletes nothing", async () => {
 		const a = await seed();
 		t.discord.spuriousGuildDelete(a.guild);
-		await t.bot.waitForOutput(
-			new RegExp(
-				`guilds: still a member, data deletion canceled guild=${a.guild.id}`,
-			),
-			15_000,
+		await t.bot.waitForEvent(
+			{ event: "guildDataKept", guild: a.guild.id, why: "stillMember" },
+			{ timeout: 15_000 },
 		);
 		expect(await counts(a.guild.id, a.member.id)).toEqual(ALL);
 		expect(await pending(a.guild.id)).toBe(0);
 	}, 30_000);
 
 	it("pending deletions survive a restart", async () => {
-		await t.bot.waitForOutput(
-			new RegExp(`guilds: data deleted guild=${GONE_DUE}`),
-			15_000,
+		await t.bot.waitForEvent(
+			{ event: "guildDataDeleted", guild: GONE_DUE },
+			{ timeout: 15_000 },
 		);
-		await t.bot.waitForOutput(
-			new RegExp(`guilds: data deleted guild=${GONE_SOON}`),
-			15_000,
+		await t.bot.waitForEvent(
+			{ event: "guildDataDeleted", guild: GONE_SOON },
+			{ timeout: 15_000 },
 		);
 		for (const id of [GONE_DUE, GONE_SOON]) {
 			expect(
@@ -257,25 +271,25 @@ describe("data deletion when the bot leaves a server", () => {
 
 	it("a removal while the bot is down is found at startup and deleted", async () => {
 		const a = await seed();
-		const from = t.bot.output().length;
+		const from = t.bot.events().length;
 		// Discord sends no GUILD_DELETE for it after the restart: the guild is just missing
 		// from READY
 		await t.bot.restart(async () => {
 			t.discord.botRemovedFromGuild(a.guild);
 		});
-		await t.bot.waitForOutput(
-			new RegExp(
-				`guilds: not in READY, data deletion scheduled guild=${a.guild.id}`,
-			),
-			15_000,
-			from,
+		await t.bot.waitForEvent(
+			{
+				event: "guildDataScheduled",
+				guild: a.guild.id,
+				why: "notInReady",
+			},
+			{ timeout: 15_000, from: from },
 		);
 		expect(await pending(a.guild.id)).toBe(1);
 		// after the usual delay and check
-		await t.bot.waitForOutput(
-			new RegExp(`guilds: data deleted guild=${a.guild.id}`),
-			15_000,
-			from,
+		await t.bot.waitForEvent(
+			{ event: "guildDataDeleted", guild: a.guild.id },
+			{ timeout: 15_000, from: from },
 		);
 		expect(await counts(a.guild.id, a.member.id)).toEqual({
 			guilds: 0,
@@ -289,20 +303,16 @@ describe("data deletion when the bot leaves a server", () => {
 
 	it("a removal during a gateway gap that ends in a fresh READY is recorded and deleted", async () => {
 		const a = await seed();
-		const from = t.bot.output().length;
+		const from = t.bot.events().length;
 		// Discord sends no GUILD_DELETE for it: the shard's new READY just lacks the guild
 		t.discord.botRemovedDuringGap(a.guild);
-		await t.bot.waitForOutput(
-			new RegExp(
-				`guilds: left, data deletion scheduled guild=${a.guild.id}`,
-			),
-			15_000,
-			from,
+		await t.bot.waitForEvent(
+			{ event: "guildDataScheduled", guild: a.guild.id, why: "left" },
+			{ timeout: 15_000, from: from },
 		);
-		await t.bot.waitForOutput(
-			new RegExp(`guilds: data deleted guild=${a.guild.id}`),
-			15_000,
-			from,
+		await t.bot.waitForEvent(
+			{ event: "guildDataDeleted", guild: a.guild.id },
+			{ timeout: 15_000, from: from },
 		);
 		expect(await counts(a.guild.id, a.member.id)).toEqual({
 			guilds: 0,
@@ -326,9 +336,18 @@ describe("data deletion when the bot leaves a server", () => {
 		await sleep(DELAY_MS * 1.5);
 		expect(await counts(a.guild.id, a.member.id)).toEqual(ALL);
 		expect(await pending(a.guild.id)).toBe(0);
-		expect(t.bot.output()).not.toContain(
-			`left, data deletion scheduled guild=${a.guild.id}`,
-		);
+		expect(
+			t.bot
+				.events()
+				.filter(
+					(e) =>
+						e.event === "guildDataScheduled" &&
+						"guild" in e &&
+						e.guild === a.guild.id &&
+						"why" in e &&
+						e.why === "left",
+				),
+		).toEqual([]);
 	}, 30_000);
 
 	it("a Discord outage (guild unavailable) deletes nothing", async () => {
@@ -337,8 +356,17 @@ describe("data deletion when the bot leaves a server", () => {
 		await sleep(DELAY_MS * 1.5);
 		expect(await counts(a.guild.id, a.member.id)).toEqual(ALL);
 		expect(await pending(a.guild.id)).toBe(0);
-		expect(t.bot.output()).not.toContain(
-			`left, data deletion scheduled guild=${a.guild.id}`,
-		);
+		expect(
+			t.bot
+				.events()
+				.filter(
+					(e) =>
+						e.event === "guildDataScheduled" &&
+						"guild" in e &&
+						e.guild === a.guild.id &&
+						"why" in e &&
+						e.why === "left",
+				),
+		).toEqual([]);
 	}, 30_000);
 });

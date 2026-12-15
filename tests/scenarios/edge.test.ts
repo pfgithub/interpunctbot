@@ -7,12 +7,24 @@ import http from "node:http";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { freePort, useBot } from "../harness/bot";
+import type { ReceivedEvent } from "../harness/start-bot";
 import { edgeSocketPath } from "../../src/edge/socket-path";
 import { REFUSED_HEADER } from "../../src/edge/protocol";
 
 type Res = { status: number; body: any; refused?: string };
 
 const metricsPort = await freePort();
+
+/** The edge's refusals and dropped pings so far, as "reason method route". */
+function edgeEvents(events: readonly ReceivedEvent[]): string[] {
+	return events.flatMap((e) =>
+		e.event === "edgeRefused"
+			? [`refused ${e.reason} ${e.method} ${e.route}`]
+			: e.event === "edgeMentionsCapped"
+				? [`mentions capped ${e.method} ${e.route}`]
+				: [],
+	);
+}
 
 describe("edge", () => {
 	const t = useBot({
@@ -126,14 +138,14 @@ describe("edge", () => {
 			expect(res.refused).toBe("route");
 		}
 		expect(t.discord.callsSince(start)).toEqual([]);
-		// (the edge's log lines arrive on their own schedule: wait for them, so they count for this test)
+		// (the edge's events arrive on their own schedule: wait for them, so they count for this test)
 		await vi.waitFor(() =>
-			expect(t.bot.edgeOutput()).toMatch(
-				/edge proxy: refused reason="route not allowed" method=GET route="\(bad path\)"/,
+			expect(edgeEvents(t.bot.events())).toContain(
+				"refused route not allowed GET (bad path)",
 			),
 		);
-		expect(t.bot.edgeOutput()).toMatch(
-			/edge proxy: refused reason="route not allowed" method=PATCH route=\/users\/@me/,
+		expect(edgeEvents(t.bot.events())).toContain(
+			"refused route not allowed PATCH /users/@me",
 		);
 		// ids and tokens aren't logged
 		expect(t.bot.edgeOutput()).not.toContain(guild.id);
@@ -164,8 +176,8 @@ describe("edge", () => {
 		expect(res.refused).toBe("mention");
 		expect(t.discord.callsSince(start)).toHaveLength(1);
 		await vi.waitFor(() =>
-			expect(t.bot.edgeOutput()).toMatch(
-				/edge proxy: refused reason="allowed_mentions.parse roles" method=POST route=\/channels\/:channel\/messages/,
+			expect(edgeEvents(t.bot.events())).toContain(
+				"refused allowed_mentions.parse roles POST /channels/:channel/messages",
 			),
 		);
 	});
@@ -201,8 +213,8 @@ describe("edge", () => {
 			{ parse: [], roles: [] },
 		]);
 		await vi.waitFor(() =>
-			expect(t.bot.edgeOutput()).toMatch(
-				/edge proxy: mention cap reached, pings dropped method=POST route=\/channels\/:channel\/messages/,
+			expect(edgeEvents(t.bot.events())).toContain(
+				"mentions capped POST /channels/:channel/messages",
 			),
 		);
 	});
@@ -247,11 +259,10 @@ describe("edge", () => {
 		expect(results.slice(30)).toEqual([403, 403]);
 		await vi.waitFor(() =>
 			expect(
-				t.bot
-					.edgeOutput()
-					.match(
-						/edge proxy: refused reason="rate cap" method=PUT route=\/guilds\/:guild\/bans\/:user/g,
-					),
+				edgeEvents(t.bot.events()).filter(
+					(e) =>
+						e === "refused rate cap PUT /guilds/:guild/bans/:user",
+				),
 			).toHaveLength(2),
 		);
 	});
@@ -322,9 +333,11 @@ describe("edge", () => {
 			404,
 		);
 		await vi.waitFor(() =>
-			expect(t.bot.edgeOutput()).toMatch(
-				/refused reason="allowed_mentions.parse roles"/,
-			),
+			expect(
+				edgeEvents(t.bot.events()).some((e) =>
+					e.startsWith("refused allowed_mentions.parse roles"),
+				),
+			).toBe(true),
 		);
 	});
 
@@ -365,6 +378,7 @@ describe("edge", () => {
 	});
 
 	it("measures interactions, guilds, REST latency and the identify budget", async () => {
+		t.bot.allowErrorLogs();
 		const { guild, channel, member } = setup();
 		const before = await scrape();
 

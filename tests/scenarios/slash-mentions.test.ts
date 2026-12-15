@@ -37,7 +37,7 @@ describe("slash command mentions", () => {
 	const t = useBot({ extraFeatures: ["uxSamples"] });
 
 	it("carry the id Discord gave the command", async () => {
-		await t.bot.waitForOutput(/slash commands: ids read/);
+		await t.bot.waitForEvent({ event: "slashIdsRead" });
 		const content = await setPrefixReply(t);
 		expect(content).toContain(`</help:${idOf(t.discord, "help")}>`);
 	});
@@ -45,7 +45,7 @@ describe("slash command mentions", () => {
 	it("a second boot reads the same ids (registration keeps them)", async () => {
 		const before = idOf(t.discord, "help");
 		await t.bot.restart();
-		await t.bot.waitForOutput(/(slash commands: ids read[\s\S]*){2}/);
+		await t.bot.waitForEvent({ event: "slashIdsRead" }, { count: 2 });
 		expect(idOf(t.discord, "help")).toBe(before);
 		expect(await setPrefixReply(t)).toContain(`</help:${before}>`);
 	});
@@ -59,7 +59,7 @@ describe("slash command mentions, two bot processes", () => {
 	});
 
 	it("every process knows the ids, not only the one that registers", async () => {
-		await t.bot.waitForOutput(/(slash commands: ids read[\s\S]*){2}/);
+		await t.bot.waitForEvent({ event: "slashIdsRead" }, { count: 2 });
 		const id = idOf(t.discord, "help");
 		// guilds are spread over the processes: try a few, so both answer at least once
 		for (let i = 0; i < 4; i++)
