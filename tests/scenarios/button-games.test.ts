@@ -79,6 +79,31 @@ describe("button games", () => {
 		return { stage: Number(row.stage), state: dbJson(row.state) };
 	}
 
+	// ---------------------------------------------------------------- giving up
+
+	describe("giving up", () => {
+		it.each([
+			"ip!tictactoe",
+			"ip!connect4",
+			"ip!checkers",
+			"ip!ultimatetictactoe",
+			"ip!papersoccer",
+			"ip!circlegame",
+		])(
+			"%s: the player not to move can give up, and the other player wins",
+			async (cmd) => {
+				const s = setup();
+				const g = await startAndJoin(s, cmd);
+				// alice, who started the game, moves first
+				const r = await click(g.msg, s.bob, idNamed(g.rows, "give_up"));
+				expect(r.type).toBe(7);
+				expect(t.discord.redact(textOf(r.data))).toMatch(
+					/<@<user:alice>> won/,
+				);
+			},
+		);
+	});
+
 	// ---------------------------------------------------------------- shared joining flow
 
 	describe("joining (the lobby every two-player game shares)", () => {
@@ -360,17 +385,17 @@ describe("button games", () => {
 			expect(r.data.flags).toBe(EPHEMERAL);
 		});
 
-		it("giving up: only the player whose turn it is", async () => {
+		it("giving up: a player, on their turn or not; not someone outside the game", async () => {
 			const s = setup();
 			const g = await startAndJoin(s, "ip!connect4");
-			const denied = await click(
+			const outside = await click(
 				g.msg,
-				s.bob,
+				s.carol,
 				idNamed(g.rows, "give_up"),
 			);
-			expect(t.discord.redact(textOf(denied.data))).toMatchInlineSnapshot(
-				`"<:error:0> It's not your turn."`,
-			);
+			expect(
+				t.discord.redact(textOf(outside.data)),
+			).toMatchInlineSnapshot(`"<:error:0> You're not in this game."`);
 			const r = await click(g.msg, s.alice, idNamed(g.rows, "give_up"));
 			expect(r.type).toBe(7);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
@@ -469,15 +494,7 @@ describe("button games", () => {
 				=== <@<user:bob>>'s turn (<:bt:0>) ==="
 			`);
 
-			// now it's bob's turn: alice can't give up, bob can
-			const denied = await click(
-				g.msg,
-				s.alice,
-				idNamed(rowsOf(r.data), "give_up"),
-			);
-			expect(t.discord.redact(textOf(denied.data))).toMatchInlineSnapshot(
-				`"<:error:0> It's not your turn."`,
-			);
+			// bob, whose turn it is, gives up
 			r = await click(g.msg, s.bob, idNamed(rowsOf(r.data), "give_up"));
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"**Checkers**
@@ -567,12 +584,6 @@ describe("button games", () => {
 				"
 			`);
 
-			const denied = await click(
-				g.msg,
-				s.alice,
-				idNamed(rowsOf(r.data), "give_up"),
-			);
-			expect(textOf(denied.data)).toMatch(/It's not your turn\.$/);
 			r = await click(g.msg, s.bob, idNamed(rowsOf(r.data), "give_up"));
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"
@@ -731,15 +742,15 @@ describe("button games", () => {
 			);
 			const move = await click(g.msg, s.alice, idOf(g.rows, "↑"));
 			expect(move.type).toBe(7);
-			// alice clicks Give Up on the new message right away: it's bob's turn now
-			const denied = await click(
+			// alice clicks ↑ again on the new message right away: it's bob's move now
+			const refused = await click(
 				g.msg,
 				s.alice,
-				idNamed(rowsOf(move.data), "give_up"),
+				idOf(rowsOf(move.data), "↑"),
 			);
-			expect(t.discord.redact(textOf(denied.data))).toMatchInlineSnapshot(
-				`"<:error:0> It's not your turn."`,
-			);
+			expect(
+				t.discord.redact(textOf(refused.data)),
+			).toMatchInlineSnapshot(`"<:error:0> You can't make that move."`);
 		});
 
 		it("a double click on two moves: the first counts, the second redraws the board", async () => {
@@ -776,7 +787,7 @@ describe("button games", () => {
 	// ---------------------------------------------------------------- paper soccer
 
 	describe("paper soccer", () => {
-		it("join → move → out-of-turn give up → give up", async () => {
+		it("join → move → give up", async () => {
 			const s = setup();
 			const g = await startAndJoin(s, "ip!papersoccer");
 			expect(t.discord.redact(textOf(g.r.data))).toMatchInlineSnapshot(`
@@ -807,14 +818,6 @@ describe("button games", () => {
 
 			let r = await click(g.msg, s.alice, idOf(g.rows, "↑"));
 			expect(r.type).toBe(7);
-			const denied = await click(
-				g.msg,
-				s.alice,
-				idNamed(rowsOf(r.data), "give_up"),
-			);
-			expect(t.discord.redact(textOf(denied.data))).toMatchInlineSnapshot(
-				`"<:error:0> It's not your turn."`,
-			);
 			r = await click(g.msg, s.bob, idNamed(rowsOf(r.data), "give_up"));
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"-

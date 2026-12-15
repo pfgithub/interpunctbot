@@ -4,7 +4,6 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { ROUTES } from "../harness/route-names";
-import { sleep } from "../../src/lib/sleep";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
 
 describe("random word", () => {
@@ -24,8 +23,8 @@ describe("random word", () => {
 	async function run(channel: FakeChannel, user: FakeUser, cmd: string) {
 		const start = t.discord.mark();
 		t.discord.userSends(channel, user, cmd);
-		await t.discord.waitForBotMessage(channel, { after: start });
-		await sleep(150);
+		// handled: everything the command posts is sent
+		await t.discord.barrier(channel);
 		return t.discord
 			.callsSince(
 				start,

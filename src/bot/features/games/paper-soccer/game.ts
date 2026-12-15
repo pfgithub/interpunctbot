@@ -62,9 +62,9 @@ export const [paperSoccer, paperSoccerLobby] = boardGame({
 	},
 	// a game has two players, and turn is 0 or 1
 	turn: (s) => s.players[s.turn]!.id,
-	giveUp(s) {
-		// the other player wins
-		s.turn = (s.turn + 1) % s.players.length;
+	giveUp(s, winner) {
+		// the result line names the player whose turn it is as the winner
+		s.turn = s.players.findIndex((p) => p.id === winner);
 		s.over = { reason: GAVE_UP_REASON, gaveUp: true };
 	},
 });

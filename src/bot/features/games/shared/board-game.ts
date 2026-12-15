@@ -66,8 +66,8 @@ type BoardGameDef<T> = {
 	) => [content: string, rows: Row<string>[]];
 	/** the player to move */
 	turn: (state: T) => string;
-	/** Give Up by the player to move: the other player wins (changes `state`) */
-	giveUp: (state: T) => void;
+	/** Give Up by either player: `winner`, the other one, wins (changes `state`) */
+	giveUp: (state: T, winner: string) => void;
 };
 
 /** A board game's element and lobby, from its rules and how it draws its board. */
@@ -154,7 +154,7 @@ function boardStage<T>(
 	};
 }
 
-/** A press during play: Give Up by the player to move, or a move button. */
+/** A press during play: Give Up by either player, or a move button. */
 function playPress<T>(
 	def: BoardGameDef<T>,
 	state: Playing<T>,
@@ -162,8 +162,10 @@ function playPress<T>(
 	by: string,
 ): GameUpdate<BoardGameState<T>> {
 	if (name === "give_up") {
-		if (def.turn(state.state) !== by) return refuse("It's not your turn.");
-		def.giveUp(state.state);
+		const players = def.players(state.state);
+		if (!players.includes(by)) return refuse("You're not in this game.");
+		// a player may give up at any time, on their turn or not
+		def.giveUp(state.state, players[0] === by ? players[1] : players[0]);
 		return { state };
 	}
 	const pressed = valueOf(name, MOVE);
