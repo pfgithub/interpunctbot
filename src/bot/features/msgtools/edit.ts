@@ -30,13 +30,10 @@ import {
 	type Layout,
 	type FetchedMessage,
 	type Response,
+	MAX_CONTENT,
+	MAX_MODAL_TEXT,
 } from "../../framework";
 import { permissionsIn } from "./permissions";
-
-/** Discord's limit for a text input in a modal. */
-export const MODAL_TEXT_MAX = 4000;
-/** Discord's limit for a message's content. */
-export const MESSAGE_CONTENT_MAX = 2000;
 
 /** The message is the bot's and the user has Manage Messages in its channel. */
 export function canEdit(ctx: Ctx, m: FetchedMessage): boolean {
@@ -98,9 +95,9 @@ export const editRoute = route({
 				);
 			await ctx.discord.edit(m.channelId, m.id, view);
 		} else {
-			if (text.length > MESSAGE_CONTENT_MAX)
+			if (text.length > MAX_CONTENT)
 				return fail(
-					`I can't edit in more than ${MESSAGE_CONTENT_MAX} characters (that's ${text.length}).`,
+					`I can't edit in more than ${MAX_CONTENT} characters (that's ${text.length}).`,
 				);
 			// a plain message keeps its buttons as they are
 			await ctx.discord.editText(m.channelId, m.id, raw(text));
@@ -129,9 +126,9 @@ export function editor(m: FetchedMessage): Response {
 		design = posted;
 		value = designCode(posted);
 	} else {
-		if (m.content.length > MODAL_TEXT_MAX)
+		if (m.content.length > MAX_MODAL_TEXT)
 			return fail(
-				`That message has ${m.content.length} characters, more than the editor holds (${MODAL_TEXT_MAX}).`,
+				`That message has ${m.content.length} characters, more than the editor holds (${MAX_MODAL_TEXT}).`,
 			);
 		design = typeof posted === "string" ? starterDesign(m.content) : posted;
 		value = m.content;
@@ -148,9 +145,9 @@ export function editor(m: FetchedMessage): Response {
 					input: textInput({
 						style: "paragraph",
 						minLength: 1,
-						maxLength: MODAL_TEXT_MAX,
+						maxLength: MAX_MODAL_TEXT,
 						required: true,
-						...(value && value.length <= MODAL_TEXT_MAX
+						...(value && value.length <= MAX_MODAL_TEXT
 							? { value }
 							: {}),
 					}),
