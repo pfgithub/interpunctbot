@@ -109,11 +109,12 @@ export class TimedEvents {
 		const timer = setTimeout(() => {
 			this.forgetMemoryEvent(event.key, timer);
 			metrics.timedEventStarted("memory", at);
-			void this.runEvent(event, at).then(() =>
+			void this.runEvent(event, at).then((ok) =>
 				testEvent({
 					event: "memoryTimedEventRan",
 					guild: event.guildId,
 					kind: eventKind(event.content),
+					ok,
 				}),
 			);
 		}, fromNowMs);
