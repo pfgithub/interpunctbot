@@ -67,7 +67,7 @@ export function connectGateway(gateway: EdgeGateway): void {
 		.then(() =>
 			log.info("connected through the edge", {
 				shards: gateway.shardIds.join(","),
-				shard_count: gateway.shardCount,
+				shard_count: gateway.getShardCount(),
 			}),
 		)
 		.catch((e: unknown) => {

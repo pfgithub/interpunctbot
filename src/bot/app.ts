@@ -338,7 +338,7 @@ function followGuilds(
 	// applied by then.
 	const reconcile = guildDeletions.reconciler({
 		mode: globalConfig.reconcileRemovedGuilds,
-		shardCount: () => gateway.shardCount,
+		shardCount: () => gateway.getShardCount(),
 		// a server id stored in the database (src/db takes them as strings)
 		present: (id) => guildState.has(id as GuildId),
 	});
@@ -368,7 +368,7 @@ function startHeartbeat({ gateway }: Pick<Bot, "gateway">): void {
 					),
 					fs.writeFile(
 						statePath("heartbeat", "shard-count"),
-						String(gateway.shardCount),
+						String(gateway.getShardCount()),
 						"utf-8",
 					),
 				]),

@@ -126,7 +126,6 @@ describe("EdgeGateway", () => {
 				},
 			},
 		]);
-		expect(gateway.shardCount).toBe(1);
 		expect(gateway.getShardCount()).toBe(1);
 		expect(gateway.ready).toBe(false);
 		expect(gateway.readyShards()).toEqual([]);
@@ -174,7 +173,7 @@ describe("EdgeGateway", () => {
 
 	it("is ready when every shard of the process is", async () => {
 		const { gateway, log, send } = await connect([0, 2], 4);
-		expect(gateway.shardCount).toBe(4);
+		expect(gateway.getShardCount()).toBe(4);
 		expect(gateway.shardIds).toEqual([0, 2]);
 		await send(ready(0, []));
 		expect(gateway.ready).toBe(false);
