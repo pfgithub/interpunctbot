@@ -20,7 +20,6 @@ import {
 	type FakeMessage,
 } from "../harness/fake-discord";
 import { lastMessage, panelSession, play } from "../harness/panels";
-import { sleep } from "../../src/lib/sleep";
 
 /** a guild whose autodelete limit is 1 (seeded) */
 const LIMITED = "300000000000000001";
@@ -546,7 +545,8 @@ describe("/autodelete", () => {
 		// the third rule queues the delete of a muted member's message only
 		const muted = t.discord.userSends(s.auto, s.member, "deleted later");
 		t.discord.userSends(s.auto, s.mod, "kept");
-		await sleep(500);
+		// handled, autodelete's hook included
+		await t.discord.barrier(s.auto);
 		expect(
 			await t.bot.query<{ key: string }>(
 				"select key from timed_events where guild_id = ?",
