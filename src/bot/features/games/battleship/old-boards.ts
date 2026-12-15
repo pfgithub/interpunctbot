@@ -16,7 +16,15 @@ import {
 	type BoardButton,
 	type DeclarativeBoard,
 } from "../shared/declarative-board";
-import { DIRECTIONS, SHIPS, fits, place, type Tile } from "./rules";
+import {
+	DIRECTIONS,
+	FLEET,
+	SHIPS,
+	WATER,
+	fits,
+	place,
+	type Tile,
+} from "./rules";
 
 export type BattleshipOldBoardState = {
 	your_board: Grid<Tile>;
@@ -72,8 +80,11 @@ function build(
 			if (state.who === "your_board") {
 				// a 0 or 1 index into two emoji
 				if (tile.attacked) return [..."🔄❎"][+!!tile.ship]!;
-				if (tile.ship && state.placing_ship?.ship !== tile.ship)
-					return SHIPS[tile.ship]!.color; // a placed ship's number, 1 to 5
+				if (
+					tile.ship !== WATER &&
+					state.placing_ship?.ship !== tile.ship
+				)
+					return SHIPS[tile.ship].color;
 				if (state.placing_ship) {
 					if (onX && onY) return "🔳";
 				} else if (onX !== onY) return "⬛";
@@ -94,10 +105,9 @@ function build(
 						return { state };
 					}),
 				],
-				range(1, 5, (ship) =>
+				FLEET.map((ship) =>
 					mine(
-						// ship is 1 to 5
-						SHIPS[ship]!.color.repeat(SHIPS[ship]!.length),
+						SHIPS[ship].color.repeat(SHIPS[ship].length),
 						placing.ship === ship
 							? "accept"
 							: state.ships[ship]

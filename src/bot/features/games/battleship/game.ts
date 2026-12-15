@@ -43,7 +43,9 @@ import {
 	FLEET,
 	SHIPS,
 	SIZE,
+	WATER,
 	emptyGrid,
+	isShip,
 	fire,
 	fits,
 	place,
@@ -51,12 +53,15 @@ import {
 	shipsLeft,
 	square,
 	type ShipGrid,
+	type ShipNumber,
 } from "./rules";
 import { buttonName, numberOf, pairOf, valueOf } from "../shared/button-names";
 
 // the buttons with values in their names (shared/button-names.ts)
 /** a ship to place: "ship,<1 to 5>" */
 const SHIP = "ship";
+/** no ship picked yet; stored as 0 in saved boards */
+const NO_SHIP = 0;
 /** place it from the crosshair in a direction: "put,<dx>,<dy>" */
 const PUT = "put";
 /** a column or a row for the crosshair: "num,<x or y>,<0 to 9>" */
@@ -115,8 +120,8 @@ export type BattleshipPlayerBoardState = {
 	seat: Seat;
 	view: "mine" | "theirs";
 	crosshair: { x?: number; y?: number };
-	/** choosing ship `ship` (0: none yet) and which way it goes from the crosshair */
-	placing?: { ship: number };
+	/** choosing ship `ship` (NO_SHIP: none yet) and which way it goes from the crosshair */
+	placing?: { ship: ShipNumber | typeof NO_SHIP };
 	seen: Seen;
 };
 
@@ -136,7 +141,10 @@ function seen(game: Started, seat: Seat): Seen {
 		mine: game.grids[seat],
 		theirs: createGrid(SIZE, SIZE, (x, y) => {
 			const t = theirs.tiles[y]![x]!; // both grids are SIZE by SIZE
-			return { attacked: t.attacked, hit: t.attacked && t.ship !== 0 };
+			return {
+				attacked: t.attacked,
+				hit: t.attacked && t.ship !== WATER,
+			};
 		}),
 		ready: [game.ready[seat], game.ready[other(seat)]],
 		myTurn: game.phase === "playing" && game.turn === seat,
@@ -304,9 +312,9 @@ function drawPlayerGrid(s: BattleshipPlayerBoardState): string {
 		// x and y are 0 to SIZE - 1 here, inside the grids
 		if (s.view === "mine") {
 			const tile = s.seen.mine.tiles[y]![x]!;
-			if (tile.attacked) return tile.ship ? "❎" : "🔄";
-			if (tile.ship && placingShip !== tile.ship)
-				return SHIPS[tile.ship]!.color; // a placed ship is 1 to 5
+			if (tile.attacked) return tile.ship !== WATER ? "❎" : "🔄";
+			if (tile.ship !== WATER && placingShip !== tile.ship)
+				return SHIPS[tile.ship].color;
 			if (s.placing) return onX && onY ? "🔳" : "🟦";
 			return onX !== onY ? "⬛" : "🟦";
 		}
@@ -329,7 +337,7 @@ function status(s: BattleshipPlayerBoardState): string {
 		const left = FLEET.filter((ship) => !placed(v.mine).has(ship));
 		return left.length
 			? "Place your ships: pick a letter and a number, then Place Ship. Left: " +
-					left.map((ship) => SHIPS[ship]!.name).join(", ") // FLEET is 1 to 5
+					left.map((ship) => SHIPS[ship].name).join(", ")
 			: "Every ship is placed: press Ready.";
 	}
 	if (!v.myTurn) return `Waiting for ${opponent} to fire.`;
@@ -352,7 +360,7 @@ function renderBoard(s: BattleshipPlayerBoardState) {
 			FLEET.map((n) =>
 				gameButton(
 					buttonName(SHIP, n),
-					SHIPS[n]!.color.repeat(SHIPS[n]!.length), // FLEET is 1 to 5
+					SHIPS[n].color.repeat(SHIPS[n].length),
 					ship === n
 						? "accept"
 						: placed(s.seen.mine).has(n)
@@ -476,11 +484,11 @@ function move(
 		if (shot.result === "miss") game.last = at + "miss.";
 		else if (shot.result === "hit") game.last = at + "hit!";
 		else if (shot.result === "sunk")
-			game.last = at + `hit and sank the ${SHIPS[shot.ship]!.name}!`; // a ship of FLEET
+			game.last = at + `hit and sank the ${SHIPS[shot.ship].name}!`;
 		else {
 			game.last =
 				at +
-				`hit and sank the ${SHIPS[shot.ship]!.name}, the last ship!`;
+				`hit and sank the ${SHIPS[shot.ship].name}, the last ship!`;
 			game.phase = "over";
 			game.winner = { seat, reason: "Sank every ship" };
 			return game;
@@ -514,9 +522,9 @@ function look(
 			},
 		};
 	}
-	if (name === "ships") return { ...s, placing: { ship: 0 } };
+	if (name === "ships") return { ...s, placing: { ship: NO_SHIP } };
 	const ship = numberOf(name, SHIP);
-	if (ship !== undefined) return { ...s, placing: { ship } };
+	if (ship !== undefined && isShip(ship)) return { ...s, placing: { ship } };
 	if (name === "back") return { ...s, placing: undefined };
 	if (pairOf(name, PUT)) return { ...s, placing: undefined, crosshair: {} };
 	if (name === "fire") return { ...s, crosshair: {} };
