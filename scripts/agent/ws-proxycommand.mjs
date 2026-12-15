@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // SSH ProxyCommand for a Claude Code cloud session: carries stdin/stdout over a WebSocket
 // (wss://DOMAIN/ssh-tunnel/), through the session's HTTPS proxy when HTTPS_PROXY is set.
-// The server side is websockify behind Caddy (scripts/agent/rescue-access.sh), which forwards
-// to the machine's own sshd.
+// The server side is websockify behind Caddy (nix/agent-access.nix, or
+// scripts/agent/rescue-access.sh on a rescue system), which forwards to the machine's own sshd.
 //
 //   ssh -o ProxyCommand="node scripts/agent/ws-proxycommand.mjs wss://DOMAIN/ssh-tunnel/" root@DOMAIN
 //

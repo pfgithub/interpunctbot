@@ -1,5 +1,5 @@
 /** Removes @everyone/@here and all user, role and channel mentions. */
-export const stripMentions = (msg: string): string => {
+export function stripMentions(msg: string): string {
 	// until nothing changes: removing one can join the text around it into
 	// another ("@@everyoneeveryone", "<<@1>@&2>")
 	for (;;) {
@@ -10,7 +10,7 @@ export const stripMentions = (msg: string): string => {
 		if (next === msg) return next;
 		msg = next;
 	}
-};
+}
 
 /** "a", "a and b", "a, b, and c" (`joiner` "or": "a, b, or c"); `empty` for none. */
 export function humanList(
@@ -25,21 +25,18 @@ export function humanList(
 		.join(", ");
 }
 
+const ORDINAL_SUFFIXES = new Map([
+	[1, "st"],
+	[2, "nd"],
+	[3, "rd"],
+]);
+
 /** 1st, 2nd, 3rd, 4th, 11th, 21st, 111th… */
 export function ordinal(n: number): string {
 	const lastTwo = n % 100;
-	const last = n % 10;
-	const suffix =
-		lastTwo > 10 && lastTwo < 20 // 11th, 12th, 13th
-			? "th"
-			: last === 1
-				? "st"
-				: last === 2
-					? "nd"
-					: last === 3
-						? "rd"
-						: "th";
-	return n + suffix;
+	// 11th, 12th, 13th
+	if (lastTwo > 10 && lastTwo < 20) return n + "th";
+	return n + (ORDINAL_SUFFIXES.get(n % 10) ?? "th");
 }
 
 /** `text` cut to at most `max` characters, ending in "…" when it was cut. */

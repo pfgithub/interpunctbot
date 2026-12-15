@@ -4,9 +4,11 @@
 // it: help, argument errors, the slash descriptions and the website (src/docs/sitegen.ts).
 
 import { env } from "../env";
-import { log } from "../observability/log";
+import { logger } from "../observability/log";
 import { confirmMarkup } from "./markup/functions";
 import { renderMarkup } from "./markup/parse";
+
+const log = logger("docs");
 
 /** A command's hand-written example: what a member types and what the bot answers, or a whole example in docs markup. */
 type CommandExample = { in: string; out: string } | { custom: string };
@@ -160,7 +162,7 @@ export class DocsRegistry {
 					"docs refer to what doesn't exist:\n" + problems.join("\n"),
 				);
 		}
-		log.info("All docs pages loaded", { docs: this.pageMap.size });
+		log.info("pages registered", { pages: this.pageMap.size });
 	}
 
 	/** The pages and commands `markup` refers to that don't exist, one line each. */

@@ -117,7 +117,7 @@ describe("autodelete without permission", () => {
 		const mark = t.bot.output().length;
 		await sendMany(s.auto, s.member, 4, "paused");
 		await t.bot.waitForOutput(
-			/\[autodelete\] no permission to delete, rule paused/,
+			/autodelete: no permission to delete, rule paused/,
 			5000,
 			mark,
 		);
@@ -203,7 +203,7 @@ describe("autodelete without permission", () => {
 		const mark = t.bot.output().length;
 		t.discord.userSends(s.auto, s.member, "trips it");
 		await t.bot.waitForOutput(
-			/\[autodelete\] no permission to delete, rule paused .*canceled=5/,
+			/autodelete: no permission to delete, rule paused .*canceled=5/,
 			5000,
 			mark,
 		);

@@ -1,5 +1,6 @@
 // Connect 4 as a button game (rules.ts has the rules and the board).
 
+import { GAVE_UP_REASON } from "../shared/game";
 import { GAME_KINDS } from "../shared/kinds";
 import { giveUpButton, rulesButton } from "../shared/buttons";
 import { boardGame, moveButton } from "../shared/board-game";
@@ -32,7 +33,7 @@ export const [connectFour, connectFourLobby] = boardGame({
 		s.status = {
 			s: "winner",
 			winner: s.players[s.turn === "r" ? "y" : "r"],
-			reason: "Other player gave up",
+			reason: GAVE_UP_REASON,
 			gaveUp: true,
 		};
 	},

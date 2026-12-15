@@ -23,7 +23,7 @@ import type { SensitivePictures } from "./framework/sensitive";
 import type { Feature } from "./framework/feature";
 import { featureList } from "./features";
 import { countAbandoned } from "./features/games";
-import { reportRestart } from "./features/debug/restart";
+import { reportRestart, restartMarkerPath } from "./features/debug/restart";
 import {
 	applyAutodelete,
 	cancelAutodeleteOnPin,
@@ -41,22 +41,25 @@ import { TimedEvents } from "../jobs/timed-events";
 import { runTimedEvent } from "../jobs/run-timed-event";
 import { startElementRetention } from "../jobs/retention";
 import {
-	discordErrorCode,
 	reportError,
 	startErrorReportRetention,
 } from "../observability/report-error";
+import { discordErrorCode } from "../lib/discord-errors";
 import { startStats } from "../observability/db-stats";
 import { answerStatsRequests } from "../observability/stats-ipc";
 import { flushUsage, startUsage } from "../observability/command-usage";
-import { log, setLogProcess } from "../observability/log";
+import { logger, setLogProcess } from "../observability/log";
 import * as metrics from "../observability/metrics";
 import { globalConfig, loadConfig } from "../config";
 import { statePath } from "../paths";
-import { isFirstProcess, processId } from "../transport/edge-client";
+import { isFirstProcess, processIndex } from "../transport/bot-process";
 import { runInBackground } from "../observability/background";
 import { ReadyTime } from "./uptime";
 import { env } from "../env";
 import { logUnhandledRejections, onShutdown } from "../lib/shutdown";
+
+const log = logger("bot");
+const guildLog = logger("guilds");
 
 export type Bot = Connection & {
 	collectors: Collectors;
@@ -116,7 +119,7 @@ export function createBot(
 /** Connect the bot, answer its events and start its jobs. */
 export function startBot(bot: Bot): void {
 	const { core, rest, gateway, guildState, framework, timedEvents } = bot;
-	log.info("Starting inter·punct bot");
+	log.info("starting");
 	connectGateway(gateway);
 	listenForMessages(bot);
 	listenForInteractions(bot);
@@ -142,7 +145,7 @@ export function startBot(bot: Bot): void {
 
 	gateway.on("ready", () => {
 		reportRestart(
-			statePath(".restarting"),
+			restartMarkerPath(),
 			async (channel, message, content) => {
 				await rest.call("PATCH /channels/:channel/messages/:message", {
 					params: { channel, message },
@@ -151,13 +154,13 @@ export function startBot(bot: Bot): void {
 			},
 			Date.now(),
 		).catch((e: unknown) =>
-			log.warn("could not report the restart", { err: e }),
+			log.warn("reporting the restart failed", { err: e }),
 		);
 
 		// one scheduler for the whole timed_events table (the events are REST calls, any process can run them)
 		timedEvents.start({ scheduler: isFirstProcess() });
 
-		log.info("Ready");
+		log.info("ready");
 		bot.readyTime.mark();
 		runInBackground(updateActivity(bot), "activity update");
 
@@ -181,23 +184,23 @@ export function startBot(bot: Bot): void {
 
 	// ip!stats across bot processes behind the edge (the launcher asks every process)
 	answerStatsRequests(() => ({
-		ids: [...gateway.shardIds],
+		shardIds: [...gateway.shardIds],
 		guilds: guildState.size,
 		users: guildState.totalMemberCount(),
 	}));
 	// Feature-usage counters (src/observability/command-usage.ts): each bot process writes its own rows.
-	startUsage(processId());
+	startUsage(processIndex());
 	// Product and growth numbers from the database (src/observability/db-stats.ts), exported with the metrics.
 	startStats({
-		process: processId(),
-		first: isFirstProcess(),
+		processIndex: processIndex(),
+		readsDatabase: isFirstProcess(),
 		guildCount: () => guildState.size,
 		setupCounts: framework.registry.setupCounts,
 	});
 	// Prometheus metrics (src/observability/metrics.ts): with INTERPUNCT_METRICS_PORT set, bot process N
 	// serves /metrics on 127.0.0.1:(port + N).
-	setLogProcess(String(processId()));
-	metrics.startMetrics(processId());
+	setLogProcess(String(processIndex()));
+	metrics.startMetrics({ processIndex: processIndex(), gateway });
 	if (env.heartbeat) startHeartbeat(bot);
 
 	// systemd stops the service with SIGTERM to every process in it (KillMode=control-group),
@@ -208,7 +211,7 @@ export function startBot(bot: Bot): void {
 		"bot",
 		async (signal) => {
 			timedEvents.stop();
-			log.info(`${signal}: writing usage counters, then exiting`);
+			log.info("saving the usage counters before exiting", { signal });
 			await flushUsage();
 		},
 		10_000,
@@ -235,7 +238,7 @@ export function startBot(bot: Bot): void {
 				);
 			},
 		}).catch((e: unknown) =>
-			reportError(msg.guild_id ?? "0", "MessageCreate", e, {
+			reportError(msg.guild_id, "MessageCreate", e, {
 				channel_id: msg.channel_id,
 				message_id: msg.id,
 			}),
@@ -258,7 +261,7 @@ export function startBot(bot: Bot): void {
 	// GUILD_CREATE/GUILD_DELETE: those after READY and around outages are neither
 	guildState.events = {
 		joined(guildId, memberCount) {
-			log.info("[guild] joined", {
+			guildLog.info("joined", {
 				guild: guildId,
 				members: memberCount,
 			});
@@ -268,7 +271,7 @@ export function startBot(bot: Bot): void {
 			GuildRow.forget(guildId);
 			cancelGuildDeletion(guildId)
 				.catch((e: unknown) =>
-					log.error("[guild] could not cancel data deletion", {
+					guildLog.error("canceling the data deletion failed", {
 						guild: guildId,
 						err: e,
 					}),
@@ -279,7 +282,7 @@ export function startBot(bot: Bot): void {
 			GuildRow.forget(guildId);
 			scheduleGuildDeletion(guildDeletionDeps, guildId).catch(
 				(e: unknown) =>
-					log.error("[guild] could not schedule data deletion", {
+					guildLog.error("scheduling the data deletion failed", {
 						guild: guildId,
 						err: e,
 					}),
@@ -331,7 +334,7 @@ function startHeartbeat({ gateway }: Pick<Bot, "gateway">): void {
 				]),
 			)
 			.catch((e: unknown) =>
-				log.warn("heartbeat write failed", { err: e }),
+				log.warn("writing the heartbeat failed", { err: e }),
 			);
 	};
 	gateway.on("ready", beat);

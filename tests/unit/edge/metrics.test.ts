@@ -44,10 +44,18 @@ describe("interaction tracker", () => {
 		tracker.received({ id: "1", type: 3 });
 		tracker.received({ id: "2", type: 5 });
 		now = 1200;
-		tracker.responded("1", 6, 204, undefined);
+		tracker.responded("1", {
+			callbackType: 6,
+			status: 204,
+			code: undefined,
+		});
 		// a second response, or one for an interaction never seen, isn't counted
-		tracker.responded("1", 6, 400, 40060);
-		tracker.responded("3", 4, 200, undefined);
+		tracker.responded("1", { callbackType: 6, status: 400, code: 40060 });
+		tracker.responded("3", {
+			callbackType: 4,
+			status: 200,
+			code: undefined,
+		});
 		expect(value(okSeries) - ok0).toBe(1);
 		expect(
 			value(
@@ -66,7 +74,12 @@ describe("interaction tracker", () => {
 		now = 16 * 60_000;
 		tracker.sweep();
 		expect(value(lateSeries) - late0).toBe(1);
-		tracker.responded("2", 4, 200, undefined); // forgotten
+		// forgotten
+		tracker.responded("2", {
+			callbackType: 4,
+			status: 200,
+			code: undefined,
+		});
 		expect(value(lateSeries) - late0).toBe(1);
 	});
 

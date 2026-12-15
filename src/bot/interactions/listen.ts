@@ -2,8 +2,10 @@
 
 import * as d from "discord-api-types/v10";
 import type { Bot } from "../app";
-import { log } from "../../observability/log";
+import { logger } from "../../observability/log";
 import { InteractionResponder } from "./responder";
+
+const log = logger("interactions");
 
 type Deps = Pick<Bot, "core" | "rest" | "framework">;
 
@@ -15,8 +17,6 @@ export function listenForInteractions(bot: Deps): void {
 				data,
 				() => new InteractionResponder(bot.rest, data),
 			)
-			.catch((e: unknown) =>
-				log.error("framework interaction failed", { err: e }),
-			);
+			.catch((e: unknown) => log.error("handler failed", { err: e }));
 	});
 }

@@ -343,3 +343,70 @@ describe("GuildState joins and removals", () => {
 		expect(state.shardOf("2")).toBe(1);
 	});
 });
+
+describe("GuildState permissions", () => {
+	const VIEW = 1n << 10n;
+	const SEND = 1n << 11n;
+	function permissionsGuild() {
+		const { core, emit } = fakeCore();
+		const state = new GuildState(core);
+		emit("READY", {
+			user: { id: "100" },
+			application: { id: "100" },
+			guilds: [],
+		});
+		emit("GUILD_CREATE", {
+			id: "1",
+			name: "Guild",
+			owner_id: "2",
+			roles: [
+				{ ...role("1", "@everyone", 0), permissions: String(VIEW) },
+				role("10", "Mods", 1),
+			],
+			members: [{ user: { id: "100" }, roles: ["10"] }],
+			channels: [
+				{
+					id: "20",
+					type: 0,
+					name: "general",
+					permission_overwrites: [
+						// @everyone can't see it, Mods can and may send, member 5 can't send
+						{ id: "1", type: 0, allow: "0", deny: String(VIEW) },
+						{
+							id: "10",
+							type: 0,
+							allow: String(VIEW | SEND),
+							deny: "0",
+						},
+						{ id: "5", type: 1, allow: "0", deny: String(SEND) },
+					],
+				},
+			],
+			threads: [{ id: "30", type: 11, name: "thread", parent_id: "20" }],
+		});
+		return state;
+	}
+
+	it("applies @everyone, role and member overwrites in Discord's order", () => {
+		const state = permissionsGuild();
+		expect(state.permissionsFor("1", "20", "4", [])).toBe(0n);
+		expect(state.permissionsFor("1", "20", "4", ["10"])).toBe(VIEW | SEND);
+		expect(state.permissionsFor("1", "20", "5", ["10"])).toBe(VIEW);
+		// a thread has its parent's
+		expect(state.permissionsFor("1", "30", "5", ["10"])).toBe(VIEW);
+		// the bot (role 10)
+		expect(state.botPermissionsFor("20")).toBe(VIEW | SEND);
+	});
+
+	it("gives the owner everything, and a channel of another guild nothing", () => {
+		const state = permissionsGuild();
+		// every permission, Administrator (1 << 3) included, whatever the overwrites
+		const ADMINISTRATOR = 1n << 3n;
+		const owner = state.permissionsFor("1", "20", "2", [])!;
+		expect(owner & (VIEW | SEND | ADMINISTRATOR)).toBe(
+			VIEW | SEND | ADMINISTRATOR,
+		);
+		expect(state.permissionsFor("9", "20", "4", ["10"])).toBe(0n);
+		expect(state.permissionsFor("1", "99", "4", [])).toBeUndefined();
+	});
+});

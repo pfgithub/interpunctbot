@@ -1,7 +1,7 @@
 // Logging was removed (Discord policy changes). The log commands stay so that old habits
 // get an answer; log disable and log reset still read the stored setting.
 
-import { loggingEnabled, setLoggingEnabled } from "./storage";
+import { loadLoggingEnabled, saveLoggingOff } from "./storage";
 import { command, fail, raw, reply, type Feature } from "../../framework";
 
 const REMOVED = raw(
@@ -47,7 +47,7 @@ const reset = command({
 	args: {},
 	requires: { guild: true, runner: ["manage_server"] },
 	async run(ctx) {
-		if (!(await loggingEnabled(ctx.guild.id)))
+		if (!(await loadLoggingEnabled(ctx.guild.id)))
 			return fail("Logging is not enabled on your server");
 		return fail(
 			raw(
@@ -75,9 +75,9 @@ const disable = command({
 	requires: { guild: true, runner: ["manage_server"] },
 	async run(ctx) {
 		const guildId = ctx.guild.id; // requires.guild
-		if (!(await loggingEnabled(guildId)))
+		if (!(await loadLoggingEnabled(guildId)))
 			return fail("Logs are already disabled.");
-		await setLoggingEnabled(guildId, false);
+		await saveLoggingOff(guildId);
 		return reply(raw("Logs have been disabled and deleted."), {
 			tone: "success",
 		});

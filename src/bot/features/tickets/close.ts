@@ -7,8 +7,8 @@
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/duration-format";
-import { log } from "../../../observability/log";
-import { pingUsers } from "../../../lib/mentions";
+import { logger } from "../../../observability/log";
+import { pingUsers } from "../../../lib/allowed-mentions";
 import { countEvent } from "../../../observability/command-usage";
 import { object, string, type Infer } from "../../../db/stored-json";
 import {
@@ -33,6 +33,8 @@ import {
 } from "./channel";
 import { logNotice } from "./logs";
 import { loadTicketConfig, type TicketConfig } from "./storage";
+
+const log = logger("tickets");
 
 export type TicketCtx = Pick<
 	BackgroundCtx,
@@ -62,7 +64,7 @@ export const ticketDelete = timedEvent<Infer<typeof DELETE_PAYLOAD>>({
 		try {
 			await ctx.discord.deleteChannel(channel);
 		} catch (e) {
-			log.warn("ticket: could not delete the channel", { err: e });
+			log.warn("deleting the channel failed", { err: e });
 			await ctx.discord.send(
 				channel,
 				message(
@@ -239,7 +241,7 @@ async function close(
 				),
 			)
 			.catch((e: unknown) =>
-				log.debug("ticket: could not DM the creator", { err: e }),
+				log.debug("messaging the creator failed", { err: e }),
 			);
 	}
 	return "closed";

@@ -1,5 +1,5 @@
 // Style samples of legacy message components: every button style and shape, a full row,
-// and every select menu, enabled and disabled (plans/ux-style.md M9–M12, I1–I3, I7, DF5).
+// and every select menu, enabled and disabled.
 // Pressing one answers privately with what was pressed or chosen (route.ts sampleRoute).
 
 import * as d from "discord-api-types/v10";

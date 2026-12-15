@@ -135,7 +135,7 @@ describe("trivia, randomword and calculator from /play", () => {
 		]);
 		await t.discord.waitForBotMessage(s.general, {
 			after: mark + 1,
-			match: /I win/,
+			match: /Nobody typed it in time/,
 			timeout: 5_000,
 		});
 		const posted = t.discord
@@ -143,7 +143,7 @@ describe("trivia, randomword and calculator from /play", () => {
 			.map((c) => c.body);
 		// the word, then the bot's win; nothing pings
 		expect(posted[2].content).toMatch(
-			/^Ha! I win\nMy trophy collection: 🏆+$/,
+			/^Nobody typed it in time, so I get the trophy\.\nMy trophies since I restarted: 🏆+$/,
 		);
 		expect(shown(posted[1]).allowed_mentions).toEqual({ parse: [] });
 		expect(shown(posted[2]).allowed_mentions).toEqual({ parse: [] });
@@ -173,7 +173,9 @@ describe("trivia, randomword and calculator from /play", () => {
 		const bob = await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(msg, s.bob, seven),
 		);
-		expect(bob.data.content).toMatch(/This isn't your calculator/);
+		expect(bob.data.content).toMatch(
+			/Only the member who posted this calculator/,
+		);
 		const alice = await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(msg, s.alice, seven),
 		);

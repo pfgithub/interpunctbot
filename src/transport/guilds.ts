@@ -12,7 +12,9 @@
 // No messages, no members except the bot's own roles.
 
 import {
+	ChannelType,
 	GatewayDispatchEvents,
+	OverwriteType,
 	PermissionFlagsBits,
 	type APIOverwrite,
 	type APIRole,
@@ -29,7 +31,17 @@ export type GuildEvents = {
 	left(guildId: string): void;
 };
 
-const ALL = Object.values(PermissionFlagsBits).reduce((a, b) => a | b, 0n);
+const ALL_PERMISSIONS = Object.values(PermissionFlagsBits).reduce(
+	(a, b) => a | b,
+	0n,
+);
+
+/** Threads have no overwrites of their own: their parent's apply. */
+const THREAD_TYPES: ReadonlySet<number> = new Set([
+	ChannelType.AnnouncementThread,
+	ChannelType.PublicThread,
+	ChannelType.PrivateThread,
+]);
 
 type Role = {
 	name: string;
@@ -39,10 +51,10 @@ type Role = {
 	/** an integration's role (a bot's own, the booster role): nobody can give it */
 	managed: boolean;
 };
-/** A permission overwrite: type 0 a role, 1 a member. */
+/** A permission overwrite. */
 export type Overwrite = {
 	id: string;
-	type: number;
+	type: OverwriteType;
 	allow: bigint;
 	deny: bigint;
 };
@@ -55,7 +67,7 @@ type Guild = {
 	memberCount?: number;
 	roles: Map<string, Role>;
 	/** the bot's own roles (without @everyone) */
-	myRoles: string[];
+	botRoles: string[];
 	channels: Set<string>;
 	/** custom emoji ids (only ids: commands fetch the rest when they need it) */
 	emojis: Set<string>;
@@ -103,6 +115,16 @@ type ChannelPayload = {
 	permission_overwrites?: APIOverwrite[];
 };
 
+function emptyGuild(shard: number, available: boolean): Guild {
+	return {
+		shard,
+		available,
+		roles: new Map(),
+		botRoles: [],
+		channels: new Set(),
+		emojis: new Set(),
+	};
+}
 function roleOf(r: APIRole): Role {
 	return {
 		name: r.name,
@@ -149,14 +171,14 @@ export class GuildState {
 					if (!listed.has(id)) gone.push(id);
 				}
 			for (const g of data.guilds)
-				this.guilds.set(g.id, this.emptyGuild(shardId, false));
+				this.guilds.set(g.id, emptyGuild(shardId, false));
 			for (const id of gone) this.events.left(id);
 		});
 		core.on(E.GuildCreate, ({ data, shardId }) => {
 			if ((data as { unavailable?: boolean }).unavailable) return;
 			const known = this.guilds.has(data.id);
 			if (known) this.forget(data.id);
-			const g = this.emptyGuild(shardId, true);
+			const g = emptyGuild(shardId, true);
 			g.name = data.name;
 			g.ownerId = data.owner_id;
 			g.systemChannelId = data.system_channel_id;
@@ -164,7 +186,7 @@ export class GuildState {
 			for (const r of data.roles) g.roles.set(r.id, roleOf(r));
 			g.emojis = emojiIds(data.emojis);
 			const me = data.members?.find((m) => m.user?.id === this.botId);
-			if (me) g.myRoles = me.roles;
+			if (me) g.botRoles = me.roles;
 			this.guilds.set(data.id, g);
 			for (const c of data.channels ?? []) this.setChannel(data.id, c);
 			for (const t of data.threads ?? []) this.setChannel(data.id, t);
@@ -216,7 +238,7 @@ export class GuildState {
 		core.on(E.GuildMemberUpdate, ({ data }) => {
 			if (data.user.id !== this.botId) return;
 			const g = this.guilds.get(data.guild_id);
-			if (g) g.myRoles = data.roles;
+			if (g) g.botRoles = data.roles;
 		});
 		const setFromEvent = ({
 			data,
@@ -236,17 +258,6 @@ export class GuildState {
 		});
 	}
 
-	private emptyGuild(shard: number, available: boolean): Guild {
-		return {
-			shard,
-			available,
-			roles: new Map(),
-			myRoles: [],
-			channels: new Set(),
-			emojis: new Set(),
-		};
-	}
-
 	private forget(guildId: string): void {
 		const g = this.guilds.get(guildId);
 		if (!g) return;
@@ -260,11 +271,9 @@ export class GuildState {
 		const info: ChannelInfo = { guildId, type: c.type };
 		if (c.name != null) info.name = c.name;
 		if (c.topic) info.topic = c.topic;
-		// threads (10, 11, 12) have no overwrites of their own: their parent's apply
-		const isThread = c.type === 10 || c.type === 11 || c.type === 12;
 		this.channels.set(
 			c.id,
-			isThread && c.parent_id
+			THREAD_TYPES.has(c.type) && c.parent_id
 				? { ...info, parentId: c.parent_id }
 				: {
 						...info,
@@ -399,7 +408,7 @@ export class GuildState {
 	/** The bot's own roles in a guild, or undefined if it doesn't know them. */
 	botRoles(guildId: string): string[] | undefined {
 		const g = this.guilds.get(guildId);
-		return g && g.available ? g.myRoles : undefined;
+		return g && g.available ? g.botRoles : undefined;
 	}
 
 	/** Guild-wide permissions (no channel overwrites). undefined: guild unknown. */
@@ -410,10 +419,10 @@ export class GuildState {
 	): bigint | undefined {
 		const g = this.guilds.get(guildId);
 		if (!g || !g.available) return undefined;
-		if (userId === g.ownerId) return ALL;
+		if (userId === g.ownerId) return ALL_PERMISSIONS;
 		let perms = g.roles.get(guildId)?.permissions ?? 0n; // @everyone
 		for (const r of roles) perms |= g.roles.get(r)?.permissions ?? 0n;
-		if (perms & PermissionFlagsBits.Administrator) return ALL;
+		if (perms & PermissionFlagsBits.Administrator) return ALL_PERMISSIONS;
 		return perms;
 	}
 
@@ -435,20 +444,24 @@ export class GuildState {
 		if (!c || "parentId" in c) return undefined;
 		if (c.guildId !== guildId) return 0n;
 		let perms = this.guildPermissions(c.guildId, userId, roles);
-		if (perms === undefined || perms === ALL) return perms;
+		if (perms === undefined || perms === ALL_PERMISSIONS) return perms;
 		const everyone = c.overwrites.find((o) => o.id === c.guildId);
 		if (everyone) perms = (perms & ~everyone.deny) | everyone.allow;
 		let allow = 0n,
 			deny = 0n;
 		for (const o of c.overwrites) {
-			if (o.type === 0 && o.id !== c.guildId && roles.includes(o.id)) {
+			if (
+				o.type === OverwriteType.Role &&
+				o.id !== c.guildId &&
+				roles.includes(o.id)
+			) {
 				allow |= o.allow;
 				deny |= o.deny;
 			}
 		}
 		perms = (perms & ~deny) | allow;
 		const member = c.overwrites.find(
-			(o) => o.type === 1 && o.id === userId,
+			(o) => o.type === OverwriteType.Member && o.id === userId,
 		);
 		if (member) perms = (perms & ~member.deny) | member.allow;
 		return perms;
@@ -494,7 +507,7 @@ export class GuildState {
 			}
 			return best;
 		};
-		const mine = highest(g.myRoles),
+		const mine = highest(g.botRoles),
 			theirs = highest(roles);
 		if (mine.position !== theirs.position)
 			return mine.position > theirs.position;

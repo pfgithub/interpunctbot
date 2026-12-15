@@ -1,6 +1,6 @@
 // Style samples of components v2 messages (layouts): containers with and without an
 // accent color, text, separators, sections, galleries, a file, rows inside and outside a
-// container, spoilers, and the destructive confirmation of plans/ux-style.md (M2–M8, D2).
+// container, spoilers, and the confirmation before an act with no undo (plans/ux-style.md rule 10).
 
 import {
 	button,
@@ -23,7 +23,7 @@ import { label, postSample, type Topic } from "./topic";
 import { choice, press } from "./route";
 
 const BLURPLE = 0x5865f2;
-/** Discord's red: the destructive confirmation's accent (plans/ux-style.md M6) */
+/** Discord's red: the accent of a question before an act with no undo (plans/ux-style.md rule 10) */
 const RED = 0xda373c;
 
 /** Gallery items: Discord's default avatars, then the bot's emojis, with alt text. */

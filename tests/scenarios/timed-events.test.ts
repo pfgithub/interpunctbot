@@ -81,7 +81,7 @@ describe("timed events maintenance", () => {
 		// the rows were stored before the bot started (beforeStart), so the first purge,
 		// 5 bot-minutes after startup, sees them all; the line is logged after its delete
 		await t.bot.waitForOutput(
-			/\[timed-events\] purged 2 completed timed events/,
+			/timed events: deleted completed events events=2/,
 		);
 		const remaining = (
 			await t.bot.query<{ key: string }>(
@@ -309,14 +309,13 @@ describe("timed events maintenance", () => {
 			values,
 		);
 		await t.bot.waitForOutput(
-			/\[timed-events\] ran \d+ due timed events, \d+ claims/,
+			/timed events: ran due events events=\d+ claims=\d+/,
 			30_000,
 			mark,
 		);
-		const m =
-			/\[timed-events\] ran (\d+) due timed events, (\d+) claims/.exec(
-				t.bot.output().slice(mark),
-			)!;
+		const m = /timed events: ran due events events=(\d+) claims=(\d+)/.exec(
+			t.bot.output().slice(mark),
+		)!;
 		expect(Number(m[1])).toBe(N);
 		expect(Number(m[2])).toBeLessThanOrEqual(3); // 500 + 500 + an empty one
 		const deletes = t.discord.callsSince(

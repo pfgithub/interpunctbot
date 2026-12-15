@@ -1,19 +1,13 @@
 ---
 import Shell from "../layouts/Shell.astro";
-import redirects from "../../redirects.json";
-
-// "/path/*" rules of redirects.json: GitHub Pages serves this page for any path below /path/
-const wild = Object.fromEntries(
-	Object.entries(redirects)
-		.filter(([from]) => from.endsWith("/*"))
-		.map(([from, to]) => [from.slice(0, -1), to]),
-);
+import { prefixes } from "../../redirects.mjs";
 ---
 <Shell title="404" description="Page not found" path="/404/">
-	<script is:inline define:vars={{ wild }}>
-		for (const prefix in wild)
+	<script is:inline define:vars={{ prefixes }}>
+		// GitHub Pages serves this page for any missing path, so also for those below a prefix
+		for (const prefix in prefixes)
 			if (location.pathname.startsWith(prefix) && location.pathname !== prefix) {
-				location.replace(wild[prefix]);
+				location.replace(prefixes[prefix]);
 				break;
 			}
 	</script>

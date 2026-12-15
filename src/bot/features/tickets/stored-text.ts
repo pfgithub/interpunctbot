@@ -1,7 +1,10 @@
 // Checking a ticket text the panel stores: what it may ping is decided when it's set, by who
 // sets it.
 
-import { unpingedRoles, type AllowedMentions } from "../../../lib/mentions";
+import {
+	unpingedRoles,
+	type AllowedMentions,
+} from "../../../lib/allowed-mentions";
 import { setterMentions, withoutUnsendable, type Ctx } from "../../framework";
 
 /**

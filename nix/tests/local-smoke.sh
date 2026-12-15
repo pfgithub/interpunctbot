@@ -56,30 +56,25 @@ edge_env=(
   DISCORD_API_URL="http://127.0.0.1:$port/api"
   INTERPUNCT_EDGE_SOCKET_DIR="$work/edge"
 )
-# the module's flags, from nix/node-flags.json: `hardening KEY` prints .KEY, `permission KEY
-# name=path…` prints .permission.KEY with its {name} placeholders filled in as nix/module.nix does
-hardening() { "$node" -p "require('$repo/nix/node-flags.json').$1.join('\n')"; }
-permission() {
-  "$node" -e '
-    const [key, ...given] = process.argv.slice(2);
-    const paths = new Map();
-    for (const g of given) {
-      const i = g.indexOf("=");
-      paths.set(g.slice(0, i), [...(paths.get(g.slice(0, i)) ?? []), g.slice(i + 1)]);
-    }
-    for (const flag of require(process.argv[1]).permission[key]) {
-      const m = /^(.*)\{([a-z]+)\}(.*)$/.exec(flag);
-      if (!m) console.log(flag);
-      else for (const p of paths.get(m[2]) ?? []) console.log(m[1] + p + m[3]);
-    }' "$repo/nix/node-flags.json" "$@"
+# the module's flags (nix/node-flags.nix): `flags_of EXPR` prints the list EXPR, written with
+# that file's attributes in scope, one flag per line
+flags_of() {
+  nix eval --raw --impure --expr \
+    "with import $repo/nix/node-flags.nix; builtins.concatStringsSep \"\n\" ($1)"
 }
-mapfile -t bot_hardening < <(hardening bot)
-mapfile -t launcher_hardening < <(hardening launcher)
-mapfile -t edge_hardening < <(hardening edge)
+# `paths name=path…`: the Nix attribute set permissionFlags takes
+paths() {
+  local arg out=""
+  for arg; do out+="${arg%%=*} = [ \"${arg#*=}\" ]; "; done
+  echo "{ $out}"
+}
+mapfile -t bot_hardening < <(flags_of bot)
+mapfile -t launcher_hardening < <(flags_of launcher)
+mapfile -t edge_hardening < <(flags_of edge)
 # no credentials for the bot here (the module's are the optional listing tokens)
-mapfile -t bot_permission < <(permission bot app="$app" settings="$work/settings.json" state="$work/state")
-mapfile -t launcher_permission < <(permission launcher)
-mapfile -t edge_permission < <(permission edge app="$app" credentials="$work/creds")
+mapfile -t bot_permission < <(flags_of "permissionFlags \"bot\" $(paths app="$app" settings="$work/settings.json" state="$work/state")")
+mapfile -t launcher_permission < <(flags_of 'permissionFlags "launcher" { }')
+mapfile -t edge_permission < <(flags_of "permissionFlags \"edge\" $(paths app="$app" credentials="$work/creds")")
 flags=("${bot_hardening[@]}" "${bot_permission[@]}")
 launcher_flags=("${launcher_permission[@]}" "${launcher_hardening[@]}")
 # the module socket-activates the edge; here it makes its sockets

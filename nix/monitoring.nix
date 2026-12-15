@@ -345,12 +345,18 @@ in
               ];
             }
           ];
-          # a critical alert silences the warnings with the same name/shard
+          # a critical alert silences the warning about the same trouble: a shard whose
+          # gateway is down isn't also reported for reconnecting, and a used-up identify
+          # budget isn't also reported as low. Every other alert is sent.
           inhibit_rules = [
             {
-              source_matchers = [ "severity=critical" ];
-              target_matchers = [ "severity=warning" ];
+              source_matchers = [ "alertname=ShardGatewayNotReady" ];
+              target_matchers = [ "alertname=GatewayReconnectLoop" ];
               equal = [ "shard" ];
+            }
+            {
+              source_matchers = [ "alertname=GatewaySessionBudgetExhausted" ];
+              target_matchers = [ "alertname=GatewaySessionBudgetLow" ];
             }
           ];
         };

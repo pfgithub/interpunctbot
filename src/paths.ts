@@ -1,15 +1,29 @@
 // Where the bot reads its bundled files from and where it writes its state.
 //
-// appRoot: the directory with package.json, migrations/, src/bot/features/games/goi.json and words.txt,
-// config/emojis/. Found from this file's location, so the bot works
-// from any cwd (in production it lives read-only in the Nix store).
+// appRoot: the directory with package.json, migrations/, src/bot/features/games/goi.json and
+// words.txt, config/emojis/. Found from this file's location, so the bot works from any cwd
+// (in production it lives read-only in the Nix store).
 //
 // stateDir: where the bot writes (.restarting, heartbeat/). INTERPUNCT_STATE_DIR in
 // production (systemd StateDirectory); the cwd in development.
+//
+// Both are worked out on first use, not on import.
 
 import fs from "fs";
 import path from "path";
 import { env } from "./env";
+
+/** A bundled, read-only file: appPath("src/bot/features/games/goi.json") */
+export function appPath(...parts: string[]): string {
+	return path.join((appRoot ??= findAppRoot()), ...parts);
+}
+
+/** A file the bot writes: statePath(".restarting") */
+export function statePath(...parts: string[]): string {
+	return path.join(path.resolve(env.stateDir ?? process.cwd()), ...parts);
+}
+
+let appRoot: string | undefined;
 
 function findAppRoot(): string {
 	if (env.appRoot) return path.resolve(env.appRoot);
@@ -21,17 +35,4 @@ function findAppRoot(): string {
 		if (parent === dir) return process.cwd();
 		dir = parent;
 	}
-}
-
-const appRoot = findAppRoot();
-const stateDir = path.resolve(env.stateDir ?? process.cwd());
-
-/** A bundled, read-only file: appPath("src/bot/features/games/goi.json") */
-export function appPath(...parts: string[]): string {
-	return path.join(appRoot, ...parts);
-}
-
-/** A file the bot writes: statePath(".restarting") */
-export function statePath(...parts: string[]): string {
-	return path.join(stateDir, ...parts);
 }

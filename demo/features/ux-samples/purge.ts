@@ -1,4 +1,4 @@
-// Sample: `purge` with a confirmation (plans/ux-style.md, "Destructive actions"). The
+// Sample: `purge` with a confirmation (plans/ux-style.md rule 10). The
 // command checks everything it can, then asks; Delete does the work and the confirmation
 // becomes the result; Cancel and an expired confirmation say nothing was deleted. Only the
 // member who asked can answer. The confirmation is private on slash and public on text.

@@ -78,7 +78,7 @@ For example: \`ip!stats\`
 [Help: stats](<https://interpunct.info/help/fun/stats>)",
   ],
   "time ET": [
-    "<@<user:member>>, <:error:0> timezones are not implemented yet :(",
+    "<@<user:member>>, <:error:0> Time zones aren't supported yet: send it without one.",
   ],
   "tiny": [
     "<@<user:member>>, ",
@@ -438,8 +438,6 @@ Big boards can be too long for one message and fail.
 Usage\\: \`ip!ping\`
 
 Check that inter·punct is answering; it replies with Pong.
-
-One time in ten it misses instead.
 
 **you**: ip!ping
 **inter·punct** [BOT]: Pong!",

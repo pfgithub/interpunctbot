@@ -16,7 +16,7 @@ import {
 	type Ctx,
 	type Response,
 } from "../../../framework";
-import { setEditInterval } from "../../../../lib/edit-interval";
+import { repeatEdits } from "../../../../lib/edit-interval";
 import { humanList } from "../../../../lib/text";
 import { gameEnded, gameStarted } from "../../../../observability/metrics";
 
@@ -162,7 +162,7 @@ async function play(
 **Winners**: ${humanList(
 					winners.map((w) => `<@${w}>`),
 					"and",
-					"*Empty list oops*",
+					"nobody",
 				)}`
 			: `**Time Left**: ${((start + ANSWER_MS - ctx.now()) / 1000).toFixed(0)}s`;
 		return ctx.discord.edit(channel, game.id, {
@@ -224,7 +224,7 @@ ${footer}`,
 		// the time starts once the answers' reactions are there and the question shows
 		setTimeout(() => answering.end(), ANSWER_MS);
 	}
-	const interval = setEditInterval(async () => {
+	const interval = repeatEdits(async () => {
 		if (winners) return;
 		await show();
 		if (start + EDIT_FOR_MS - ctx.now() < 0) interval.end();

@@ -213,7 +213,7 @@ describe("help", () => {
 
 	it("topic pages list their framework commands' summaries", async () => {
 		const s = setup();
-		// one {CmdSummary|…} line per command; "— Error :(" when the command isn't found
+		// one {CmdSummary|…} line per command; "— (no help page)" when the command isn't found
 		const summaries = async (topic: string) =>
 			(await text(s, "ip!help " + topic))
 				.split("\n")
@@ -224,7 +224,7 @@ describe("help", () => {
 		] as const) {
 			const lines = await summaries(topic);
 			expect(lines).toHaveLength(count);
-			for (const l of lines) expect(l).not.toContain("Error :(");
+			for (const l of lines) expect(l).not.toContain("(no help page)");
 		}
 	});
 

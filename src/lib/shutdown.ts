@@ -3,10 +3,10 @@
 // the deadline if it hangs (systemd's TimeoutStopSec is 30 s). A second signal while it
 // stops changes nothing. And an unhandled promise rejection is logged, never silent.
 
-import { log } from "../observability/log";
+import { logger } from "../observability/log";
 
 /**
- * On SIGTERM or SIGINT: run `stop` once, then exit with code 0 (also when `stop` fails,
+ * On SIGTERM or SIGINT: run `stop` once (`name` is the area of its log lines), then exit with code 0 (also when `stop` fails,
  * which is logged), or exit at `timeoutMs` if it hasn't finished.
  */
 export function onShutdown(
@@ -14,20 +14,21 @@ export function onShutdown(
 	stop: (signal: NodeJS.Signals) => Promise<void> | void,
 	timeoutMs: number,
 ): void {
+	const log = logger(name);
 	let stopping = false;
 	const handler = (signal: NodeJS.Signals) => {
 		if (stopping) return;
 		stopping = true;
-		log.info(`${name}: ${signal}, stopping`);
+		log.info("stopping", { signal });
 		setTimeout(() => {
-			log.warn(`${name}: still stopping after ${timeoutMs} ms, exiting`);
+			log.warn("still stopping at the deadline, exiting", {
+				timeout_ms: timeoutMs,
+			});
 			process.exit(0);
 		}, timeoutMs).unref();
 		Promise.resolve()
 			.then(() => stop(signal))
-			.catch((e: unknown) =>
-				log.error(`${name}: stopping failed`, { err: e }),
-			)
+			.catch((e: unknown) => log.error("stopping failed", { err: e }))
 			.finally(() => process.exit(0));
 	};
 	process.on("SIGTERM", handler);
@@ -38,6 +39,6 @@ export function onShutdown(
 export function logUnhandledRejections(also?: () => void): void {
 	process.on("unhandledRejection", (reason: unknown) => {
 		also?.();
-		log.error("unhandled rejection", { err: reason });
+		logger("process").error("unhandled rejection", { err: reason });
 	});
 }

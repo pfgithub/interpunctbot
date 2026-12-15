@@ -27,13 +27,12 @@ import {
 	eventKind,
 	readEventContent,
 } from "./run-timed-event";
-import {
-	ErrorContext,
-	isExpectedDiscordError,
-	reportError,
-} from "../observability/report-error";
-import { log } from "../observability/log";
+import { ErrorContext, reportError } from "../observability/report-error";
+import { isExpectedDiscordError } from "../lib/discord-errors";
+import { logger } from "../observability/log";
 import * as metrics from "../observability/metrics";
+
+const log = logger("timed events");
 
 /** Events due sooner than this stay in memory only. */
 const MEMORY_THRESHOLD_MS = 60 * 1000;
@@ -264,7 +263,9 @@ export class TimedEvents {
 			if (first != null) next = Math.min(next, first);
 		})()
 			.catch((e: unknown) => {
-				reportError("0", "timed-events", e, { kind: "scheduler" });
+				reportError(undefined, "timed-events", e, {
+					kind: "scheduler",
+				});
 			})
 			.finally(() => {
 				this.ticking = false;
@@ -288,14 +289,11 @@ export class TimedEvents {
 			await this.runBatch(batch);
 			if (batch.length < CLAIM_BATCH) break;
 		}
-		if (total >= CLAIM_BATCH)
-			log.info(
-				`[timed-events] ran ${total} due timed events, ${claims} claims`,
-			);
-		else if (total > 0)
-			log.debug(
-				`[timed-events] ran ${total} due timed events, ${claims} claims`,
-			);
+		if (total > 0)
+			log[total >= CLAIM_BATCH ? "info" : "debug"]("ran due events", {
+				events: total,
+				claims,
+			});
 		return total;
 	}
 
@@ -388,14 +386,12 @@ export class TimedEvents {
 			purgeCompletedEvents()
 				.then((n) => {
 					if (n > 0)
-						log.info(
-							"[timed-events] purged " +
-								n +
-								" completed timed events",
-						);
+						log.info("deleted completed events", { events: n });
 				})
 				.catch((e: unknown) => {
-					reportError("0", "timed-events", e, { kind: "purge" });
+					reportError(undefined, "timed-events", e, {
+						kind: "purge",
+					});
 				});
 		};
 		// a while after startup, then hourly
@@ -406,14 +402,9 @@ export class TimedEvents {
 		if (metrics.metricsEnabled()) {
 			const count = (): void => {
 				countPendingEvents()
-					.then((c) => metrics.setTimedEventsDb(c.pending, c.overdue))
+					.then(metrics.timedEventsInDb)
 					.catch((e: unknown) => {
-						log.warn(
-							"[timed-events] could not count pending events",
-							{
-								err: e,
-							},
-						);
+						log.warn("counting pending events failed", { err: e });
 					});
 			};
 			count();

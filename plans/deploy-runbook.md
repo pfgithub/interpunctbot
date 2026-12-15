@@ -92,7 +92,7 @@ In `nix/hosts/interpunct/configuration.nix` (grep for `PLACEHOLDER`):
   you lock yourself out**, because password login is off.
 - `backup.repository`: `s3:https://<region>-s3.storage.bunnycdn.com/<zone name>/interpunct-db`.
 - `system.autoUpgrade`: off; see "Updates".
-- `src/commands/help.ts`: `HOSTING` is the provider and region quoted in the privacy policy;
+- `src/bot/features/help/pages.ts`: `HOSTING` is the provider and region quoted in the privacy policy;
   change it if the server moves.
 
 No secrets go in here (see the next step). Check that it evaluates:
@@ -169,7 +169,7 @@ Then `[HOST]`:
 
 ```
 systemctl status interpunct postgresql | head -30
-journalctl -u interpunct-edge -u interpunct -f   # migrations, the edge's shards, then "Ready"
+journalctl -u interpunct-edge -u interpunct -f   # migrations, the edge's shards, then "bot: ready"
 ```
 
 Tag what you deployed by hand (`git tag deployed-YYYY-MM-DD`; push it) so the next deploy
@@ -317,9 +317,10 @@ link (not in CI: slow and flaky).
 7. Check: `https://interpunct.info/support/`, `/invite/`, `/privacy/`, `/tos/`,
    `/.well-known/security.txt`, `/help/ticket/setup/`. Then delete the Netlify site.
 
-Old Netlify-style rules (`docgen/doc/public/_redirects`) are now `website/redirects.json`
-(Astro generates a redirect page for each; `/support/*` and `/invite/*` sub-paths are
-redirected by `website/public/syntax.js` on the 404 page).
+Redirects (short URLs and old pages' URLs) are `website/redirects.json`: Astro generates a
+redirect page for each, and the `/path/*` rules (`/support/*`, `/invite/*`) are followed by
+the 404 page's script (`website/src/pages/404.astro`), since GitHub Pages serves 404.html for
+any path it doesn't have.
 
 ---
 
@@ -474,7 +475,7 @@ select count(*) from (
 
 **What you'd see.**
 
-- **Logs:** one line per server, `[guild] not in READY, data deletion scheduled guild=<id>`. Then one line per process, `[guild] reconciled stored servers with READY shards=<n> mode=on scheduled=<N> ms=<t>`. From the sweep, one `[guild] deleted data guild=<id>` a second.
+- **Logs:** one line per server, `guilds: not in READY, data deletion scheduled guild=<id>`. Then one line per process, `guilds: reconciled with READY shards=<n> mode=on scheduled=<N> ms=<t>`. From the sweep, one `guilds: data deleted guild=<id>` a second.
 - **Metrics:** `interpunct_guild_reconciled_total{result="scheduled"}` jumps by N. `interpunct_guild_deletions_pending` jumps by N, then falls by about 3,600 an hour. `interpunct_guild_data_deletions_total{result="deleted"}` and `interpunct_retention_deleted_total{data="guild_data"}` rise at the same pace. `interpunct_db_rows{table="guilds"}` falls. The REST metrics show a steady 403 on `GET /guilds/:guild_id`.
 - **Warning sign:** `result="still_member"` should stay near 0. A rising count means the reconciliation scheduled servers the bot is in (the REST check then keeps their data).
 - **If a check fails:** a Discord outage counts `result="retry"` and is tried again an hour later. Nothing is deleted.
@@ -482,7 +483,7 @@ select count(*) from (
 **The switch.** Config `reconcileRemovedGuilds` (NixOS: `services.interpunct.reconcileRemovedGuilds`):
 
 - `"on"`: the default.
-- `"dry-run"`: logs `[guild] not in READY, would schedule data deletion (dry run) guild=<id>` and counts `result="dry_run"`, but writes nothing.
+- `"dry-run"`: logs `guilds: not in READY, data deletion not scheduled (dry run) guild=<id>` and counts `result="dry_run"`, but writes nothing.
 - `"off"`.
 - Any other value means `"dry-run"`, with a warning.
 
@@ -607,13 +608,12 @@ post again when resolved. Check: `systemctl status alertmanager`; a test alert:
 `ssh -L 9090:127.0.0.1:9090 root@bot.interpunct.pfg.pw`.
 
 **Logs:** the bot logs one line per event to the journal with a syslog priority:
-`journalctl -u interpunct -p warning` shows only warnings and errors; each line carries
-`process=N` (the bot process index, or `launcher`); `journalctl -u interpunct-edge` has the gateway and proxy refusals. Lines hold ids, command names and error messages, never message content.
+`journalctl -u interpunct -p warning` shows only warnings and errors (error: something is broken and needs a look; warning: a failure the bot handled, worth a look when it repeats). A line reads `area: event field=value…` (`guilds: left, data deletion scheduled guild=123`), and carries `process=N` (the bot process index, or `launcher`); `journalctl -u interpunct -g 'guild=123'` finds one server's lines. `journalctl -u interpunct-edge` has the gateway and proxy refusals (`edge proxy: refused …`). Lines hold ids, command names and error messages, never message content. `src/observability/log.ts` has the conventions.
 
 ## Reference: what the module runs
 
 - `interpunct.service`: `DynamicUser` `interpunct`, state in `/var/lib/interpunct` (→
-  `/var/lib/private/interpunct`: `heartbeat/`, `.restarting*`; the bot no longer writes `logs/`), settings in a
+  `/var/lib/private/interpunct`: `heartbeat/`, `.restarting*`), settings in a
   generated JSON file in the store (no secrets), listing tokens via `LoadCredential`, no
   Discord token, Postgres via `/run/postgresql` with peer auth. `ExecStartPre` runs the
   migrations; `ExecStart` runs the launcher (`src/launcher.ts`), which forks

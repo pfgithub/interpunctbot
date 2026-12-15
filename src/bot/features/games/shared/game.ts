@@ -36,6 +36,9 @@ export const buttonNameCodec = {
  */
 export const GAME_USAGE_KEY = "GAME";
 
+/** Every game's reason for a win by the other player giving up, as `won! (reason)` shows it. */
+export const GAVE_UP_REASON = "Other player gave up";
+
 /**
  * A game's message: one box holding the markdown the game builds itself and its rows of
  * buttons. Every game message is a layout, the lobby included, since a layout can't turn

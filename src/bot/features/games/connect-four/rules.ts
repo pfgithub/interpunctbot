@@ -105,7 +105,7 @@ export const connectFourRules: BoardRules<Connect4> = {
 						state.status = {
 							s: "winner",
 							winner: state.players[state.turn],
-							reason: "Won!",
+							reason: "Four in a row",
 						};
 					} else if (checkTie(state)) {
 						state.status = {

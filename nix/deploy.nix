@@ -54,10 +54,16 @@ let
       INTERPUNCT_DEPLOY_BUILD=${lib.escapeShellArg cfg.buildCommand}
       INTERPUNCT_DEPLOY_SWITCH_ACTION="${cfg.switchAction}" # an enum
       INTERPUNCT_DEPLOY_HEALTH_TIMEOUT=${toString cfg.healthTimeout}
-      INTERPUNCT_DEPLOY_HEALTH_CHECK=${if config.services.interpunct.enable or false then "1" else "0"}
+      INTERPUNCT_DEPLOY_SHARDS_FRESH=${
+        lib.escapeShellArg (
+          if config.services.interpunct.enable or false then
+            config.services.interpunct.shardsFreshCommand
+          else
+            ""
+        )
+      }
       INTERPUNCT_DEPLOY_MAX_BYTES=${toString cfg.maxUploadBytes}
       INTERPUNCT_DEPLOY_KEEP=${toString cfg.keepSources}
-      INTERPUNCT_DEPLOY_HEARTBEAT_DIR=${lib.escapeShellArg "${config.services.interpunct.stateDir or "/var/lib/interpunct"}/heartbeat"}
     ''
     + builtins.readFile ./deploy/interpunct-deploy.sh;
   };

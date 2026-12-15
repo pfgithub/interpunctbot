@@ -23,7 +23,7 @@ describe("usage counters on shutdown", () => {
 
 		expect(await t.bot.kill("SIGTERM")).toBe(0);
 		expect(t.bot.output()).toContain(
-			"SIGTERM: writing usage counters, then exiting",
+			"bot: saving the usage counters before exiting signal=SIGTERM",
 		);
 		const rows = await t.bot.query<{
 			metric: string;

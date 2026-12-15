@@ -32,7 +32,7 @@ describe("data deletion with two bot processes", () => {
 			id,
 		]);
 		t.discord.deliverGuild(guild);
-		await t.bot.waitForOutput(line("[guild] joined", id));
+		await t.bot.waitForOutput(line("guilds: joined", id));
 		await t.bot.query(
 			"insert into timed_events (guild_id, due_at, event, completed, status) values (?, ?, '{}', ?, 'NEW')",
 			[id, Date.now() + 24 * 60 * 60 * 1000, false],
@@ -84,7 +84,7 @@ describe("data deletion with two bot processes", () => {
 		try {
 			t.discord.botRemovedFromGuild(guild);
 			await t.bot.waitForOutput(
-				line("[guild] could not schedule data deletion", guild.id),
+				line("guilds: scheduling the data deletion failed", guild.id),
 			);
 		} finally {
 			await t.bot.query(
@@ -93,9 +93,9 @@ describe("data deletion with two bot processes", () => {
 		}
 		// retried (every 1 bot-minute at first), then deleted after the delay as usual
 		await t.bot.waitForOutput(
-			line("[guild] left, data deletion scheduled", guild.id),
+			line("guilds: left, data deletion scheduled", guild.id),
 		);
-		await t.bot.waitForOutput(line("[guild] deleted data", guild.id));
+		await t.bot.waitForOutput(line("guilds: data deleted", guild.id));
 		expect(await stored(guild.id)).toEqual({
 			settings: 0,
 			events: 0,
@@ -107,23 +107,23 @@ describe("data deletion with two bot processes", () => {
 		const guild = await seed();
 		t.discord.botRemovedFromGuild(guild);
 		await t.bot.waitForOutput(
-			line("[guild] left, data deletion scheduled", guild.id),
+			line("guilds: left, data deletion scheduled", guild.id),
 		);
 		const release = holdCheck();
 		// Discord has answered "not a member" (held back), and the bot is invited again
 		await checkAsked(guild.id);
 		t.discord.botRejoinsGuild(guild);
 		await t.bot.waitForOutput(
-			line("[guild] rejoined, data deletion canceled", guild.id),
+			line("guilds: rejoined, data deletion canceled", guild.id),
 		);
 		release();
 		// the check's answer is stale: nothing is deleted
 		await t.bot.waitForOutput(
-			line("[guild] canceled or rescheduled during the check", guild.id),
+			line("guilds: canceled or rescheduled during the check", guild.id),
 		);
 		expect(await stored(guild.id)).toEqual(KEPT);
 		expect(t.bot.output()).not.toMatch(
-			line("[guild] deleted data", guild.id),
+			line("guilds: data deleted", guild.id),
 		);
 	}, 30_000);
 
@@ -137,7 +137,7 @@ describe("data deletion with two bot processes", () => {
 
 		t.discord.botRemovedFromGuild(guild);
 		await t.bot.waitForOutput(
-			line("[guild] left, data deletion scheduled", guild.id),
+			line("guilds: left, data deletion scheduled", guild.id),
 		);
 		// process 1's own check won't match the row any more; process 0's sweep (every
 		// 30 s here) processes it, as it does a pending deletion whose check failed before
@@ -146,7 +146,7 @@ describe("data deletion with two bot processes", () => {
 			[Date.now() - 1000, guild.id],
 		);
 		await t.bot.waitForOutput(
-			line("[guild] deleted data", guild.id),
+			line("guilds: data deleted", guild.id),
 			45_000,
 		);
 		expect((await stored(guild.id)).settings).toBe(0);
@@ -154,7 +154,7 @@ describe("data deletion with two bot processes", () => {
 		const from = t.bot.output().length;
 		t.discord.botRejoinsGuild(guild);
 		await t.bot.waitForOutput(
-			line("[guild] joined", guild.id),
+			line("guilds: joined", guild.id),
 			20_000,
 			from,
 		);
@@ -184,7 +184,7 @@ describe("data deletion with two bot processes", () => {
 		const guild = await seed();
 		t.discord.botRemovedFromGuild(guild);
 		await t.bot.waitForOutput(
-			line("[guild] left, data deletion scheduled", guild.id),
+			line("guilds: left, data deletion scheduled", guild.id),
 		);
 		const release = holdCheck();
 		// both processes restart; process 0's startup sweep takes over the pending deletion
@@ -192,16 +192,16 @@ describe("data deletion with two bot processes", () => {
 		await checkAsked(guild.id);
 		t.discord.botRejoinsGuild(guild);
 		await t.bot.waitForOutput(
-			line("[guild] rejoined, data deletion canceled", guild.id),
+			line("guilds: rejoined, data deletion canceled", guild.id),
 		);
 		release();
 		// the check's answer is stale: nothing is deleted
 		await t.bot.waitForOutput(
-			line("[guild] canceled or rescheduled during the check", guild.id),
+			line("guilds: canceled or rescheduled during the check", guild.id),
 		);
 		expect(await stored(guild.id)).toEqual(KEPT);
 		expect(t.bot.output()).not.toMatch(
-			line("[guild] deleted data", guild.id),
+			line("guilds: data deleted", guild.id),
 		);
 	}, 60_000);
 });

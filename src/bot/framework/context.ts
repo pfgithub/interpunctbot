@@ -390,7 +390,7 @@ export interface Runtime {
 	docs: DocsLookup;
 	/** src/observability/report-error.ts */
 	reportError(
-		guildId: string,
+		guildId: string | undefined,
 		source: string,
 		error: unknown,
 		context: {
@@ -476,7 +476,7 @@ export function collectFor(
 		<T>(on: (event: T) => void | Promise<void>) =>
 		(event: T): void => {
 			const report = (e: unknown) =>
-				runtime.reportError(guildId ?? "0", "collect", e, {
+				runtime.reportError(guildId, "collect", e, {
 					channel_id: channelId,
 				});
 			try {

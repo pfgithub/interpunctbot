@@ -21,15 +21,16 @@ import {
 } from "./events/unknown-command";
 import { reportError } from "../observability/report-error";
 import { runInBackground } from "../observability/background";
-import { logCommand } from "../observability/log";
+import { logCommand, logger } from "../observability/log";
 import { snowflakeTime } from "../lib/snowflake";
-import { log } from "../observability/log";
 import {
 	countEvent,
 	countInvocation,
 	countResult,
 	type InvocationKind,
 } from "../observability/command-usage";
+
+const log = logger("commands");
 
 /** Bots and webhooks aren't answered, unless the config lists them as testers. */
 function shouldIgnore(author: d.APIUser): boolean {
@@ -158,7 +159,7 @@ export function listenForMessages({
 				const result = await found.entry.run(found.args, incoming);
 				countResult(kind, name, result, guildId);
 			} catch (e) {
-				log.error("command handler failed", { err: e });
+				log.error("handler failed", { err: e });
 			}
 			return;
 		}
@@ -190,7 +191,7 @@ export function listenForMessages({
 		} else newest.set(data.channel_id, { id: data.id, dispatching: 1 });
 		onMessage(data)
 			.catch((e: unknown) =>
-				reportError(data.guild_id ?? "0", "MessageCreate", e, {
+				reportError(data.guild_id, "MessageCreate", e, {
 					channel_id: data.channel_id,
 					message_id: data.id,
 				}),

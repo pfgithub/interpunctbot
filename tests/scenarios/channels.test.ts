@@ -826,7 +826,7 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:0> Slowmode for <#<channel:other>> set to 0ms.",
+				  "<@<user:owner>>, <:success:0> Slowmode for <#<channel:other>> turned off.",
 				]
 			`);
 			const patch = t.discord.callsSince(
@@ -848,6 +848,37 @@ describe("channel management", () => {
 				  ],
 				]
 			`);
+		});
+
+		it("at most 6 hours", async () => {
+			const s = setup();
+			const start = t.discord.mark();
+			expect(
+				await run(
+					s.general,
+					s.owner,
+					`ip!slowmode set <#${s.other.id}> 6h 1s`,
+				),
+			).toEqual([
+				"<@<user:owner>>, <:error:0> Slowmode can be at most 6 hours.",
+			]);
+			expect(
+				await run(
+					s.general,
+					s.owner,
+					`ip!slowmode set <#${s.other.id}> 6h`,
+				),
+			).toEqual([
+				"<@<user:owner>>, <:success:0> Slowmode for <#<channel:other>> set to 6 hours.",
+			]);
+			expect(
+				t.discord
+					.callsSince(
+						start,
+						(c) => c.route === "PATCH /channels/:channel_id",
+					)
+					.map((c) => c.body.rate_limit_per_user),
+			).toEqual([21600]);
 		});
 
 		it("argument errors", async () => {
@@ -1077,6 +1108,7 @@ describe("channel management", () => {
 				"ip!settings listroles",
 				"ip!settings prefix !",
 				"ip!channels spacing dash",
+				"ip!settings autospacechannels",
 			])
 				expect(await run(s.general, s.member, cmd)).toMatchSnapshot(
 					cmd,
@@ -1105,7 +1137,7 @@ describe("channel management", () => {
 			"ip!help administration",
 		);
 		for (const page of [channels, admin]) {
-			expect(page).not.toContain("Error :(");
+			expect(page).not.toContain("(no help page)");
 			expect(page).toContain("`ip!purge <message count>`");
 		}
 		expect(channels).toContain("`ip!send ");
@@ -1125,7 +1157,7 @@ describe("channel management", () => {
 	});
 
 	it("registers /purge, /slowmode and /spoiler with these options", async () => {
-		await t.bot.waitForOutput(/Slash commands up to date!/);
+		await t.bot.waitForOutput(/slash commands: up to date/);
 		for (const name of ["purge", "slowmode", "spoiler"]) {
 			const posted = t.discord.calls.find(
 				(c) =>

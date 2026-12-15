@@ -260,9 +260,10 @@ export type MatchedRoute = {
 	params: Record<string, string>;
 };
 
-type Compiled = Omit<MatchedRoute, "params"> & {
+/** A route ready for matchRoute (compileRoutes). */
+export type CompiledRoute = Omit<MatchedRoute, "params"> & {
 	regex: RegExp;
-	keys: string[];
+	paramNames: string[];
 };
 
 /** Splits "METHOD /template". */
@@ -275,7 +276,7 @@ export function splitRouteKey(key: RouteKey): {
 }
 
 /** Compiles route keys for matchRoute (the edge compiles only what its policy allows). */
-export function compileRoutes(keys: readonly RouteKey[]): Compiled[] {
+export function compileRoutes(keys: readonly RouteKey[]): CompiledRoute[] {
 	return keys.map((key) => {
 		const { method, template } = splitRouteKey(key);
 		const params: string[] = [];
@@ -300,7 +301,7 @@ export function compileRoutes(keys: readonly RouteKey[]): Compiled[] {
 			template,
 			info: DISCORD_ROUTES[key],
 			regex,
-			keys: params,
+			paramNames: params,
 		};
 	});
 }
@@ -314,15 +315,15 @@ const ALL = compileRoutes(Object.keys(DISCORD_ROUTES) as RouteKey[]);
 export function matchRoute(
 	method: string | undefined,
 	path: string,
-	routes: readonly Compiled[] = ALL,
+	routes: readonly CompiledRoute[] = ALL,
 ): MatchedRoute | undefined {
 	for (const r of routes) {
 		if (method !== undefined && r.method !== method) continue;
 		const m = r.regex.exec(path);
 		if (!m) continue;
 		const params: Record<string, string> = {};
-		// each key is a non-optional group, so it matched
-		r.keys.forEach((k, i) => (params[k] = m[i + 1]!));
+		// each param is a non-optional group, so it matched
+		r.paramNames.forEach((name, i) => (params[name] = m[i + 1]!));
 		return {
 			key: r.key,
 			method: r.method,

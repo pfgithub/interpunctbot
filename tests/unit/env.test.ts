@@ -1,0 +1,30 @@
+// src/env.ts: variables whose text carries structure, parsed where they are read.
+
+import path from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { env } from "../../src/env";
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe("env.botProcess", () => {
+	it("is the launcher's index/count, or undefined", () => {
+		vi.stubEnv("INTERPUNCT_BOT_PROCESS", "1/3");
+		expect(env.botProcess).toEqual({ index: 1, count: 3 });
+		vi.stubEnv("INTERPUNCT_BOT_PROCESS", "1");
+		expect(env.botProcess).toBeUndefined();
+		vi.stubEnv("INTERPUNCT_BOT_PROCESS", "");
+		expect(env.botProcess).toBeUndefined();
+	});
+});
+
+describe("env.extraFeatures", () => {
+	it("is the modules, separated like PATH", () => {
+		vi.stubEnv(
+			"INTERPUNCT_EXTRA_FEATURES",
+			["/a.js", "/b.js"].join(path.delimiter),
+		);
+		expect(env.extraFeatures).toEqual(["/a.js", "/b.js"]);
+		vi.stubEnv("INTERPUNCT_EXTRA_FEATURES", "");
+		expect(env.extraFeatures).toEqual([]);
+	});
+});

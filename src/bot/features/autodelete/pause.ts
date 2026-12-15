@@ -21,8 +21,10 @@ import {
 	saveRulePaused,
 } from "./storage";
 import type { TimedEvents } from "../../../jobs/timed-events";
-import { log } from "../../../observability/log";
+import { logger } from "../../../observability/log";
 import * as metrics from "../../../observability/metrics";
+
+const log = logger("autodelete");
 
 const PAUSE_AFTER_DENIALS = 5;
 const PAUSE_AFTER_MS = 5 * 60 * 1000;
@@ -73,7 +75,7 @@ export async function canQueueDelete(
 		forget(key);
 		if (paused && (await savePaused(false))) {
 			metrics.autodeletePermission("resumed");
-			log.info("[autodelete] permission back, rule resumed", {
+			log.info("permission back, rule resumed", {
 				guild: guildId,
 				rule: rule.id,
 				channel: channelId,
@@ -121,7 +123,7 @@ export async function canQueueDelete(
 			guildId,
 			channelId,
 		);
-		log.info("[autodelete] no permission to delete, rule paused", {
+		log.info("no permission to delete, rule paused", {
 			guild: guildId,
 			rule: rule.id,
 			channel: channelId,

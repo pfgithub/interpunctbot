@@ -1,9 +1,8 @@
 // Commands for checking that the bot answers (the ones that only show a marker or crash are
 // fun), and the bot owner's commands.
 
-import { statePath } from "../../../paths";
 import { arg, command, defer, fail, none, raw, reply } from "../../framework";
-import { writeRestartMarker } from "./restart";
+import { restartMarkerPath, writeRestartMarker } from "./restart";
 import { setAutodeleteLimit } from "./storage";
 import { emoji } from "../../framework";
 
@@ -108,10 +107,10 @@ const restart = command({
 		const msg = await ctx.discord.send(ctx.channelId, {
 			text: raw(emoji("loading") + " Restarting..."),
 		});
-		await writeRestartMarker(statePath(".restarting"), {
-			channel: ctx.channelId,
-			message: msg.id,
-			at: ctx.now(),
+		await writeRestartMarker(restartMarkerPath(), {
+			channelId: ctx.channelId,
+			messageId: msg.id,
+			atMs: ctx.now(),
 		});
 		// the shutdown systemd would do (src/bot/app.ts): stop claiming timed events and
 		// write the usage counters, then exit; the launcher starts the process again

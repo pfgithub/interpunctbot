@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { shownName } from "../../../src/bot/features/fun/award";
-import { ping } from "../../../src/bot/features/fun/ping";
+import { ping, pong } from "../../../src/bot/features/fun/ping";
 import { needle } from "../../../src/bot/features/fun/spoilers";
 import { testCtx } from "../test-ctx";
 
@@ -41,12 +41,15 @@ describe("shownName", () => {
 describe("fun commands draw from ctx.random", () => {
 	const text = async (r: unknown) => JSON.stringify(await r);
 
-	it("ping misses when the random number is over 0.9", async () => {
-		expect(await text(ping.run(testCtx({ random: [0.5] }), {}))).toContain(
-			"Pong!",
+	it("pong misses when the random number is over 0.9; ping never does", async () => {
+		expect(await text(pong.run(testCtx({ random: [0.5] }), {}))).toContain(
+			"Ping!",
+		);
+		expect(await text(pong.run(testCtx({ random: [0.95] }), {}))).toContain(
+			"misses",
 		);
 		expect(await text(ping.run(testCtx({ random: [0.95] }), {}))).toContain(
-			"misses",
+			"Pong!",
 		);
 	});
 

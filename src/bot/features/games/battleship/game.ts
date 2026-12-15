@@ -10,11 +10,12 @@
 
 import { GAME_KINDS, OTHER_KINDS } from "../shared/kinds";
 import { element, type Ctx, type Row } from "../../../framework";
-import { log } from "../../../../observability/log";
+import { logger } from "../../../../observability/log";
 import { gameEnded } from "../../../../observability/metrics";
 import { gameName } from "../metrics";
 import { drawGrid, createGrid, type Grid } from "../shared/grid";
 import {
+	GAVE_UP_REASON,
 	GAME_USAGE_KEY,
 	answerPrivately,
 	buttonNameCodec,
@@ -50,6 +51,8 @@ import {
 	square,
 	type ShipGrid,
 } from "./rules";
+
+const log = logger("battleship");
 
 type Seat = 0 | 1;
 
@@ -250,7 +253,7 @@ export const battleship: Game<BattleshipState> = element<
 					phase: "over",
 					winner: {
 						seat: other(seat),
-						reason: "Other player gave up",
+						reason: GAVE_UP_REASON,
 						gaveUp: true,
 					},
 				},
@@ -298,7 +301,7 @@ function status(s: BattleshipPlayerBoardState): string {
 	if (v.phase === "over")
 		return v.won
 			? `You won! (${v.reason})`
-			: `${opponent} won. (${v.reason})`;
+			: `${opponent} won! (${v.reason})`;
 	if (v.phase === "placing") {
 		if (v.ready[0])
 			return `Ready. Waiting for ${opponent} to place their ships.`;
@@ -511,9 +514,7 @@ async function editGameMessage(
 	await ctx.discord
 		.edit(m.channel, m.id, battleship.viewAt(ctx, row))
 		// the public message may have been deleted; the boards still play
-		.catch((e: unknown) =>
-			log.warn("battleship: editing the game failed", { err: e }),
-		);
+		.catch((e: unknown) => log.warn("editing the game failed", { err: e }));
 }
 
 /**

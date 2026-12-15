@@ -1,33 +1,34 @@
 // Feature-usage counters, for product decisions. They answer: do text/prefix commands
 // need to stay, and which Message Content features are used, and by how many guilds.
 //
-// Counters only. What is stored: a UTC day, this bot process's index (the `process` column),
-// a metric name, a key made
-// of code-defined names (command names, invocation kinds, rule types, results) and two
-// numbers. Never message content, user ids, guild ids, channel ids or names users chose
-// (custom command names are counted as `custom_command`).
+// Counters only. What is stored: a UTC day, this bot process's index (the `process`
+// column), a metric name, a key made of code-defined names (command names, invocation
+// kinds, rule types, results) and two numbers. Never message content, user ids, guild ids,
+// channel ids or names users chose (custom command names are counted as `custom_command`).
 //
-// Everything is aggregated in memory and written every DEFAULT_FLUSH_MS (INTERPUNCT_USAGE_FLUSH_SECONDS in tests; and on SIGTERM/SIGINT,
-// see src/bot/app.ts) with one upsert per batch of rows, so there is no database write per
-// command. Distinct guilds are counted with an in-memory Set of guild ids per (day,
-// metric, key); only the Set's size is written, and the Sets of a day are dropped once
-// that day is over and flushed.
+// Everything is aggregated in memory and written every DEFAULT_FLUSH_MS
+// (INTERPUNCT_USAGE_FLUSH_SECONDS in tests; and on SIGTERM/SIGINT, see src/bot/app.ts) with
+// one upsert per batch of rows, so there is no database write per command. Distinct guilds
+// are counted with an in-memory Set of guild ids per (day, metric, key); only the Set's
+// size is written, and the Sets of a day are dropped once that day is over and flushed.
 //
-// Table `usage_daily` (migrations/), one row per
-// (day, process, metric, key):
+// Table `usage_daily` (migrations/), one row per (day, process, metric, key):
 //   count  += the number of events since the last flush
 //   guilds  = greatest(stored, size of this process's Set): exact per process while the
 //             process runs; after a restart mid-day it is a lower bound (max of the
 //             two processes' counts), because the earlier ids are gone.
-// Rolling 30-day distinct guilds (metrics ending in `_30d`): see ROLLING below.
+// Rolling 30-day distinct guilds (metrics ending in `_30d`): see ROLLING_METRICS below.
 //
 // Queries: plans/usage-queries.md.
 
 import { deleteInBatches } from "../db/batch-delete";
 import { db, isPostgres } from "../db/connection";
-import { log } from "./log";
+import { logger } from "./log";
 import { commandFinished, retentionDeleted, usageEvent } from "./metrics";
 import { env } from "../env";
+import { utcDate, utcDay } from "../lib/utc-day";
+
+const log = logger("usage");
 
 /** How a command was invoked. */
 export type InvocationKind =
@@ -44,7 +45,7 @@ export type UsageResult =
 	| "denied" // missing permissions (theirs or the bot's) or a disabled feature
 	| "usage"; // the arguments didn't parse (the user was shown usage help)
 
-/** Metrics other than the command ones; the key is always a code-defined name. */
+/** Metrics other than the command ones (countEvent); the key is always a code-defined name. */
 export type EventMetric =
 	| "custom_command" // key: list | command | sendpanel (the type, never the name)
 	| "unknown_command" // key: replied | not_replied
@@ -54,6 +55,14 @@ export type EventMetric =
 	| "member_message" // key: welcome | goodbye (a message sent for a member joining or leaving)
 	| "element_stale" // key: redrawn | refused (a press on a stored element that couldn't act)
 	| "error_hidden"; // key: never | admins (a text command's error the commandErrors setting hid)
+
+/**
+ * A usage_daily metric: the command ones (`kind`: the invocation kind; `command`:
+ * "kind|command"; `result`: "kind|command|result"; `active`: "any", a guild that used any
+ * command) and the events.
+ */
+export type UsageMetric =
+	"kind" | "command" | "result" | "active" | EventMetric;
 
 const DEFAULT_FLUSH_MS = 5 * 60 * 1000;
 const TABLE = "usage_daily";
@@ -65,7 +74,7 @@ const RETENTION_DAYS = 400;
 // map entry per guild). Written as `<metric>_30d` rows: `guilds` = distinct guilds over
 // the 30 days ending on `day`, `count` = how many of those days this process saw (only
 // rows with count = 30 cover a full window; a restart starts the window over).
-const ROLLING = new Set([
+const ROLLING_METRICS: ReadonlySet<UsageMetric> = new Set<UsageMetric>([
 	"kind",
 	"active",
 	"message_content",
@@ -76,40 +85,47 @@ const ROLLING = new Set([
 	"member_message",
 ]);
 
+/** One usage_daily row's counts not yet written. */
 type Entry = {
 	day: string;
-	metric: string;
+	metric: UsageMetric;
 	key: string;
 	delta: number;
 	guildIds: Set<string>;
 	writtenGuilds: number;
 };
 
+/** A rolling metric and key's guilds: guild id → the day (utcDay) it was last seen. */
+type Rolling = {
+	metric: UsageMetric;
+	key: string;
+	lastSeen: Map<string, number>;
+};
+
+/** By day, metric and key (entryId). */
 const entries = new Map<string, Entry>();
-/** `${metric}\0${key}` → guild id → day number (days since epoch) it was last seen */
-const rolling = new Map<string, Map<string, number>>();
+/** By metric and key (entryId without a day). */
+const rolling = new Map<string, Rolling>();
 let processIndex = 0;
 let started = false;
-let processStartDay = dayNumber(Date.now());
+let processStartDay = utcDay(Date.now());
 let flushChain: Promise<void> = Promise.resolve();
-let lastPurgeDay = -1;
+let lastPurgeDay: number | undefined;
 
-function dayNumber(ms: number): number {
-	return Math.floor(ms / 86_400_000);
-}
-function dayString(dayNum: number): string {
-	return new Date(dayNum * 86_400_000).toISOString().slice(0, 10);
+/** A map key of the parts (none holds a NUL). */
+function entryId(...parts: string[]): string {
+	return parts.join("\0");
 }
 
 function record(
-	metric: string,
+	metric: UsageMetric,
 	key: string,
 	guildId: string | undefined,
 ): void {
 	if (!started) return;
-	const today = dayNumber(Date.now());
-	const day = dayString(today);
-	const id = day + "\0" + metric + "\0" + key;
+	const today = utcDay(Date.now());
+	const day = utcDate(today);
+	const id = entryId(day, metric, key);
 	let entry = entries.get(id);
 	if (!entry) {
 		entry = {
@@ -125,11 +141,12 @@ function record(
 	entry.delta += 1;
 	if (guildId) {
 		entry.guildIds.add(guildId);
-		if (ROLLING.has(metric)) {
-			const rid = metric + "\0" + key;
-			let m = rolling.get(rid);
-			if (!m) rolling.set(rid, (m = new Map<string, number>()));
-			m.set(guildId, today);
+		if (ROLLING_METRICS.has(metric)) {
+			const rid = entryId(metric, key);
+			let r = rolling.get(rid);
+			if (!r)
+				rolling.set(rid, (r = { metric, key, lastSeen: new Map() }));
+			r.lastSeen.set(guildId, today);
 		}
 	}
 }
@@ -166,6 +183,7 @@ export function countEvent(
 	record(metric, key, guildId);
 }
 
+/** A usage_daily row. */
 type Row = {
 	day: string;
 	process: number;
@@ -175,15 +193,17 @@ type Row = {
 	guilds: number;
 };
 
+const UPSERT_BATCH = 100;
+
 async function upsert(rows: Row[], mode: "add" | "max"): Promise<void> {
 	if (rows.length === 0) return;
 	const knex = db();
 	const max = isPostgres(knex) ? "greatest" : "max"; // SQLite's 2-arg max()
 	const merged = (col: string) =>
 		knex.raw(`${max}(??, ??)`, [TABLE + "." + col, "excluded." + col]);
-	for (let i = 0; i < rows.length; i += 100) {
+	for (let i = 0; i < rows.length; i += UPSERT_BATCH) {
 		await knex(TABLE)
-			.insert(rows.slice(i, i + 100))
+			.insert(rows.slice(i, i + UPSERT_BATCH))
 			.onConflict(["day", "process", "metric", "key"])
 			.merge({
 				count:
@@ -199,8 +219,8 @@ async function upsert(rows: Row[], mode: "add" | "max"): Promise<void> {
 }
 
 async function doFlush(): Promise<void> {
-	const today = dayNumber(Date.now());
-	const todayStr = dayString(today);
+	const today = utcDay(Date.now());
+	const todayStr = utcDate(today);
 
 	const taken: { entry: Entry; delta: number }[] = [];
 	const rows: Row[] = [];
@@ -221,18 +241,16 @@ async function doFlush(): Promise<void> {
 
 	const rollingRows: Row[] = [];
 	const windowDays = Math.min(ROLLING_DAYS, today - processStartDay + 1);
-	for (const [rid, guilds] of rolling) {
-		for (const [gid, seen] of guilds)
-			if (seen <= today - ROLLING_DAYS) guilds.delete(gid);
-		const [metric, key] = rid.split("\0");
+	for (const { metric, key, lastSeen } of rolling.values()) {
+		for (const [guildId, day] of lastSeen)
+			if (day <= today - ROLLING_DAYS) lastSeen.delete(guildId);
 		rollingRows.push({
 			day: todayStr,
 			process: processIndex,
 			metric: metric + "_30d",
-			// rid is always metric + "\0" + key
-			key: key!,
+			key,
 			count: windowDays,
-			guilds: guilds.size,
+			guilds: lastSeen.size,
 		});
 	}
 
@@ -259,14 +277,15 @@ async function doFlush(): Promise<void> {
 		// whole days at a time (the key is day, process, metric and key)
 		const deleted = await deleteInBatches(
 			TABLE,
-			(q) => q.where("day", "<", dayString(today - RETENTION_DAYS)),
+			(q) => q.where("day", "<", utcDate(today - RETENTION_DAYS)),
 			{ key: "day" },
 		);
 		retentionDeleted("usage_daily", deleted);
 		if (deleted)
-			log.info(
-				`usage: deleted ${deleted} rows older than ${RETENTION_DAYS} days`,
-			);
+			log.info("deleted old rows", {
+				rows: deleted,
+				older_than_days: RETENTION_DAYS,
+			});
 	}
 }
 
@@ -288,12 +307,12 @@ export function startUsage(index: number): void {
 	if (started) return;
 	started = true;
 	processIndex = index;
-	processStartDay = dayNumber(Date.now());
+	processStartDay = utcDay(Date.now());
 	const seconds = env.usageFlushSeconds;
 	const flushMs = seconds ? seconds * 1000 : DEFAULT_FLUSH_MS;
 	setInterval(() => {
 		flushUsage().catch((e: unknown) =>
-			log.error("usage flush failed", { err: e }),
+			log.error("saving the counts failed", { err: e }),
 		);
 	}, flushMs).unref();
 }

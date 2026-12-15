@@ -2,9 +2,10 @@
 // (guilds that configured a feature, table sizes, error fingerprints) and today's usage
 // totals from usage_daily.
 //
-// Every STATS_INTERVAL the first bot process reads them and exports them as gauges on its
-// /metrics (src/observability/metrics.ts), so Grafana gets them through Prometheus: Grafana has no database
-// access, and nothing here depends on which database runs (Postgres or SQLite). Prometheus
+// Every DEFAULT_INTERVAL_MS (15 minutes) one bot process reads them and exports them as
+// gauges on its /metrics (src/observability/metrics.ts), so Grafana gets them through
+// Prometheus: Grafana has no database access, and nothing here depends on which database
+// runs (Postgres or SQLite). Prometheus
 // keeps them for the long-term charts (nix/monitoring.nix). They are also written to
 // `stats_daily` (one row per day and key, overwritten during the day), so the history is in
 // the database and its backups too; every process writes its own guild count there.
@@ -16,16 +17,20 @@ import type { Knex } from "knex";
 import type { GuildColumn } from "../db/guild-row";
 import { db, isPostgres } from "../db/connection";
 import { TABLES, type TableName } from "../db/tables";
-import { log } from "./log";
+import { logger } from "./log";
 import { Gauge } from "../lib/prometheus";
 import { registry } from "./metrics";
 import { env } from "../env";
+import type { UsageMetric } from "./command-usage";
+import { DAY_MS, utcDate, utcDay } from "../lib/utc-day";
+
+const log = logger("stats");
 
 const DEFAULT_INTERVAL_MS = 15 * 60_000;
 const TABLE = "stats_daily";
 
 /** usage_daily metrics exported as today's totals (not `result`: interpunct_commands_total has it live). */
-const USAGE_METRICS = [
+const USAGE_METRICS: readonly UsageMetric[] = [
 	"kind",
 	"command",
 	"active",
@@ -91,13 +96,34 @@ const guildDeletionsPending = new Gauge(
 	"Servers the bot was removed from whose data deletion is still pending (guild_deletions).",
 );
 
-type StatRow = { metric: string; key: string; value: number };
+/**
+ * The database-wide numbers, each both a gauge and stats_daily rows: the rows' metric → the
+ * gauge, and the label the row's key goes in.
+ */
+const STAT_GAUGES = {
+	configured_guilds: { gauge: configuredGuilds, label: "feature" },
+	autodelete_rules: { gauge: autodeleteRules, label: "type" },
+	db_rows: { gauge: dbRows, label: "table" },
+	db_table_bytes: { gauge: dbBytes, label: "table" },
+	games_active: { gauge: gamesActive, label: "window" },
+	error_fingerprints: { gauge: errorFingerprints, label: "state" },
+} as const;
 
-function dayStart(now: number): number {
-	return Math.floor(now / 86_400_000) * 86_400_000;
-}
-function dayString(now: number): string {
-	return new Date(now).toISOString().slice(0, 10);
+/** A stats_daily row: a database-wide number, or this process's guild count. */
+type StatRow = {
+	metric: keyof typeof STAT_GAUGES | "guilds";
+	key: string;
+	value: number;
+};
+
+/** Sets the database-wide gauges to the rows' values (each gauge holds only those). */
+function exportGauges(rows: readonly StatRow[]): void {
+	for (const { gauge } of Object.values(STAT_GAUGES)) gauge.clear();
+	for (const { metric, key, value } of rows) {
+		if (metric === "guilds") continue;
+		const { gauge, label } = STAT_GAUGES[metric];
+		gauge.set({ [label]: key }, value);
+	}
 }
 /**
  * What a feature counts as set up in a server, from one column of the server's guilds row.
@@ -200,15 +226,18 @@ async function tableSizes(): Promise<{
 	return { rows, bytes };
 }
 
-/** Reads everything, sets the gauges, and returns the rows for stats_daily. */
-async function collect(
+/**
+ * Reads the database-wide numbers: sets today's usage gauges and the pending deletions, and
+ * returns the rest as stats_daily rows. `counts`: what each feature counts as set up.
+ */
+async function loadStats(
 	now: number,
 	counts: readonly SetupCount[],
 ): Promise<StatRow[]> {
 	const knex = db();
 	const out: StatRow[] = [];
-	const day = dayString(now);
-	const today = dayStart(now);
+	const day = utcDate(utcDay(now));
+	const today = utcDay(now) * DAY_MS;
 
 	const usage: {
 		metric: string;
@@ -233,39 +262,26 @@ async function collect(
 	}
 
 	const { features, ruleTypes } = await configured(counts);
-	configuredGuilds.clear();
-	for (const [feature, n] of features) {
-		configuredGuilds.set({ feature }, n);
+	for (const [feature, n] of features)
 		out.push({ metric: "configured_guilds", key: feature, value: n });
-	}
-	autodeleteRules.clear();
-	for (const [type, n] of ruleTypes) {
-		autodeleteRules.set({ type }, n);
+	for (const [type, n] of ruleTypes)
 		out.push({ metric: "autodelete_rules", key: type, value: n });
-	}
 
 	const sizes = await tableSizes();
-	dbRows.clear();
-	dbBytes.clear();
-	for (const [table, n] of sizes.rows) {
-		dbRows.set({ table }, n);
+	for (const [table, n] of sizes.rows)
 		out.push({ metric: "db_rows", key: table, value: n });
-	}
-	for (const [table, n] of sizes.bytes) {
-		dbBytes.set({ table }, n);
+	for (const [table, n] of sizes.bytes)
 		out.push({ metric: "db_table_bytes", key: table, value: n });
-	}
 
 	for (const [window, ms] of [
-		["1d", 86_400_000],
-		["7d", 7 * 86_400_000],
+		["1d", DAY_MS],
+		["7d", 7 * DAY_MS],
 	] as const) {
 		const n = await count(
 			knex("elements")
 				.where("last_used", ">=", now - ms)
 				.count({ n: "*" }),
 		);
-		gamesActive.set({ window }, n);
 		out.push({ metric: "games_active", key: window, value: n });
 	}
 
@@ -289,7 +305,6 @@ async function collect(
 		);
 	for (const state of ["new", "repeat"] as const) {
 		const n = await fingerprints(state);
-		errorFingerprints.set({ state }, n);
 		out.push({ metric: "error_fingerprints", key: state, value: n });
 	}
 
@@ -300,13 +315,13 @@ async function collect(
 	return out;
 }
 
-async function write(
+async function saveStats(
 	processIndex: number,
 	now: number,
 	rows: StatRow[],
 ): Promise<void> {
 	if (!rows.length) return;
-	const day = dayString(now);
+	const day = utcDate(utcDay(now));
 	await db()(TABLE)
 		.insert(rows.map((r) => ({ day, process: processIndex, ...r })))
 		.onConflict(["day", "process", "metric", "key"])
@@ -315,9 +330,9 @@ async function write(
 
 export type StatsOptions = {
 	/** This bot process's index (its stats_daily rows). */
-	process: number;
-	/** The process that reads the database-wide numbers (one per bot). */
-	first: boolean;
+	processIndex: number;
+	/** Whether this process reads the database-wide numbers (one process per bot does). */
+	readsDatabase: boolean;
 	/** Guilds this process has (0 until its shards are ready: not written then). */
 	guildCount: () => number;
 	/** what each feature counts as set up (Feature.setupCounts) */
@@ -340,19 +355,21 @@ export function startStats(opts: StatsOptions): void {
 		running = true;
 		try {
 			const now = Date.now();
-			const rows = opts.first ? await collect(now, opts.setupCounts) : [];
+			const rows: StatRow[] = [];
+			if (opts.readsDatabase) {
+				rows.push(...(await loadStats(now, opts.setupCounts)));
+				exportGauges(rows);
+			}
 			const guilds = opts.guildCount();
 			if (guilds > 0)
 				rows.push({ metric: "guilds", key: "all", value: guilds });
-			await write(opts.process, now, rows);
+			await saveStats(opts.processIndex, now, rows);
 		} finally {
 			running = false;
 		}
 	};
 	const tick = () => {
-		run().catch((e: unknown) =>
-			log.warn("stats: update failed", { err: e }),
-		);
+		run().catch((e: unknown) => log.warn("update failed", { err: e }));
 	};
 	setTimeout(tick, Math.min(intervalMs, 30_000)).unref();
 	setInterval(tick, intervalMs).unref();
