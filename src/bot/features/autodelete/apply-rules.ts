@@ -4,6 +4,7 @@
 // REST calls.
 
 import { hasPermissions } from "../../../lib/permissions";
+import type { MessagePayload } from "../../framework";
 import * as d from "discord-api-types/v10";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { type DeleteRule, loadRules } from "./storage";
@@ -13,12 +14,7 @@ import { reportError } from "../../../observability/report-error";
 import { discordErrorCode } from "../../../lib/discord-errors";
 import type { UsageCounts } from "../../../observability/command-usage";
 import type { GuildLookup } from "../../framework";
-import type {
-	ChannelId,
-	GuildId,
-	RoleId,
-	UserId,
-} from "../../../lib/snowflake";
+import type { ChannelId, GuildId, RoleId } from "../../../lib/snowflake";
 
 /** What applying the rules needs from the running bot. */
 type AutodeleteDeps = {
@@ -48,7 +44,7 @@ export function botCanDeleteIn(
 }
 
 /** Chat: a person's message without a link, a file, an embed or components. */
-function isChat(msg: d.GatewayMessageCreateDispatchData): boolean {
+function isChat(msg: MessagePayload): boolean {
 	return (
 		!msg.author.bot &&
 		msg.attachments.length === 0 &&
@@ -59,11 +55,8 @@ function isChat(msg: d.GatewayMessageCreateDispatchData): boolean {
 }
 
 /** Where a message is: its channel, the thread's channel, and their category. */
-function placesOf(
-	msg: d.GatewayMessageCreateDispatchData,
-	guilds: GuildLookup,
-): ChannelId[] {
-	const channelId = msg.channel_id as ChannelId;
+function placesOf(msg: MessagePayload, guilds: GuildLookup): ChannelId[] {
+	const channelId = msg.channel_id;
 	const c = guilds.channel(channelId);
 	const parent = c?.parentId ? guilds.channel(c.parentId) : undefined;
 	return [channelId, c?.parentId, c?.categoryId, parent?.categoryId].filter(
@@ -74,7 +67,7 @@ function placesOf(
 /** Whether a delete rule covers a message: where, whose, which. */
 function deletes(
 	rule: DeleteRule,
-	msg: d.GatewayMessageCreateDispatchData,
+	msg: MessagePayload,
 	guilds: GuildLookup,
 ): boolean {
 	if (
@@ -83,11 +76,11 @@ function deletes(
 	)
 		return false;
 	// undefined for webhook messages: they have no roles
-	const roles = (msg.member?.roles ?? []) as RoleId[];
+	const roles = msg.member?.roles ?? [];
 	const hasRole = (ids: RoleId[]) => ids.some((r) => roles.includes(r));
 	if (
 		(rule.users.length || rule.roles.length) &&
-		!rule.users.includes(msg.author.id as UserId) &&
+		!rule.users.includes(msg.author.id) &&
 		!hasRole(rule.roles)
 	)
 		return false;
@@ -121,12 +114,11 @@ const CONTENT_USAGE = {
  * attachments, the member's roles), permissions come from our own guild state.
  */
 export async function applyAutodelete(
-	msg: d.GatewayMessageCreateDispatchData,
+	msg: MessagePayload,
 	deps: AutodeleteDeps,
 ): Promise<void> {
-	// the gateway's message: its ids enter here
-	const guildId = msg.guild_id as GuildId | undefined;
-	const channelId = msg.channel_id as ChannelId;
+	const guildId = msg.guild_id;
+	const channelId = msg.channel_id;
 	if (!guildId) return;
 	const rules = await loadRules(guildId);
 	for (const rule of rules) {
@@ -193,16 +185,16 @@ export async function applyAutodelete(
 
 /** Whether the message's author has Manage Messages in its channel (webhooks: yes). */
 function managesMessages(
-	msg: d.GatewayMessageCreateDispatchData,
+	msg: MessagePayload,
 	guildId: GuildId,
 	guilds: GuildLookup,
 ): boolean {
-	const roles = msg.member?.roles as RoleId[] | undefined;
+	const roles = msg.member?.roles;
 	if (!roles) return true;
 	const perms = guilds.permissionsFor(
 		guildId,
-		msg.channel_id as ChannelId,
-		msg.author.id as UserId,
+		msg.channel_id,
+		msg.author.id,
 		roles,
 	);
 	return hasPermissions(perms, P.ManageMessages) !== false;
@@ -213,7 +205,7 @@ const AUTODELETE_KEY = "AUTODELETE:";
 
 /** A message that is pinned is kept: the pin's system message cancels its autodelete. */
 export function cancelAutodeleteOnPin(
-	msg: d.GatewayMessageCreateDispatchData,
+	msg: MessagePayload,
 	timedEvents: Pick<TimedEvents, "cancelByKey">,
 ): void {
 	const guildId = msg.guild_id;

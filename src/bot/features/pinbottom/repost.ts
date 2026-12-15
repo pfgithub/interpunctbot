@@ -3,7 +3,7 @@
 // posts it once the 5 seconds are over. The 5 seconds are a timer, not a comparison of
 // clock times, so tests that shorten timers (useBot timerScale) shorten them too.
 
-import type * as d from "discord-api-types/v10";
+import type { MessagePayload } from "../../framework";
 import { logger } from "../../../observability/log";
 import { mentionsIn } from "../../../lib/allowed-mentions";
 import {
@@ -132,13 +132,13 @@ async function postCopy(
 
 /** The message hook: someone (not a bot) sent a message in a server channel. */
 export async function repostAfterMessage(
-	msg: d.GatewayMessageCreateDispatchData,
+	msg: MessagePayload,
 	ctx: BackgroundCtx | undefined,
 ): Promise<void> {
 	if (!ctx) return;
 	try {
 		// the gateway's message: its channel id enters here
-		await repost(ctx, msg.channel_id as ChannelId);
+		await repost(ctx, msg.channel_id);
 	} catch (e) {
 		// a channel it can't post in any more must not stop the command
 		log.warn("reposting failed", { err: e });
