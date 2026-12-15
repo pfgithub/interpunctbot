@@ -127,9 +127,7 @@ export function usageErrorText(
 				) +
 				"`"
 			: "") +
-		(cmdPage.hidden
-			? ""
-			: `\n[Help: ${cmd.name}](<https://interpunct.info${path}>)`)
+		(cmdPage.hidden ? "" : `\n[Help: ${cmd.name}](<${docsURL(path)}>)`)
 	);
 }
 

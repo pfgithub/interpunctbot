@@ -138,8 +138,8 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 				return (
 					"- [" +
 					md(page.summaries.title) +
-					"](https://interpunct.info" +
-					page.path +
+					"](" +
+					docsURL(page.path) +
 					"): " +
 					md(page.summaries.description) +
 					"\n"
@@ -156,7 +156,7 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 		LinkDocs: (args) => {
 			const page = docs.page(arg(args, 0).raw);
 			if (!page) return "(no help page)";
-			return `[${md(page.summaries.title)}](https://interpunct.info${page.path})`;
+			return `[${md(page.summaries.title)}](${docsURL(page.path)})`;
 		},
 		Link: (args) =>
 			"[" +
@@ -183,8 +183,7 @@ function usageLineMarkdown(
 		"[" +
 		md(page.summaries.description) +
 		"](" +
-		"https://interpunct.info" +
-		page.path +
+		docsURL(page.path) +
 		")"
 	);
 }
