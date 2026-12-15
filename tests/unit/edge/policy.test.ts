@@ -56,6 +56,18 @@ describe("routes", () => {
 			p.match("POST", "/interactions/1/tok/callback")?.info.noAuth,
 		).toBe(true);
 		expect(p.match("GET", "/guilds/1/roles/member-counts")).toBeDefined();
+		// tokens, reaction emojis and @original aren't ids
+		expect(
+			p.match("PATCH", "/webhooks/1/a-token/messages/@original"),
+		).toBeDefined();
+		expect(
+			p.match("DELETE", "/channels/1/messages/2/reactions/name:3/4"),
+		).toBeDefined();
+		expect(
+			p.match("PATCH", "/webhooks/1/tok/messages/@other"),
+		).toBeUndefined();
+		expect(p.match("PATCH", "/guilds/1/emojis/name")).toBeUndefined();
+		expect(p.match("PATCH", "/guilds/1/emojis/2")).toBeDefined();
 	});
 	it("refuses everything else", () => {
 		for (const [method, path] of [
@@ -262,21 +274,14 @@ describe("rate caps", () => {
 		for (let i = 0; i < 30; i++) expect(ban("1")).toBe(true);
 		expect(ban("1")).toBe(false);
 		expect(ban("2")).toBe(true);
+		// an id has one spelling, so one cap key: other spellings aren't routes
+		for (const other of ["01", "%31", "1 ", "1.0", "-1", "1".repeat(21)])
+			expect(
+				p.match("PUT", `/guilds/${other}/bans/9`),
+				other,
+			).toBeUndefined();
 		// a minute later it's allowed again
 		expect(ban("1", 1000 + 60_001)).toBe(true);
-	});
-});
-
-describe("KNOWN BUG: route params", () => {
-	it("match ids in any spelling, so each spelling has its own cap", () => {
-		const p = new Policy();
-		expect(p.match("PUT", "/guilds/0123/bans/9")).toBeDefined();
-		expect(p.match("PUT", "/guilds/%31%32%33/bans/9")).toBeDefined();
-		const ban = (guild: string) =>
-			p.countAgainstCap(p.match("PUT", `/guilds/${guild}/bans/9`)!, 1000);
-		for (let i = 0; i < 30; i++) expect(ban("123")).toBe(true);
-		expect(ban("123")).toBe(false);
-		expect(ban("0123")).toBe(true);
 	});
 });
 

@@ -68,9 +68,14 @@ export class Policy {
 		);
 	}
 
-	/** The allowed route a request is for; `path` as normalizePath gives it. */
+	/**
+	 * The allowed route a request is for; `path` as normalizePath gives it. Its id params
+	 * must be ids as Discord writes them (idParamsFit), so one id has one spelling and one
+	 * rate-cap key.
+	 */
 	match(method: string, path: string): MatchedRoute | undefined {
-		return matchRoute(method, path, this.routes);
+		const m = matchRoute(method, path, this.routes);
+		return m && idParamsFit(m) ? m : undefined;
 	}
 
 	/** Counts the call against its route's rate cap; false if it is over the cap. */
@@ -158,6 +163,28 @@ export class Policy {
  * or rewrite, so Discord could see another route than the one checked.
  */
 const PATH_CHARS = /^(?:[A-Za-z0-9\-._~!$&'()*+,;=:@/]|%[0-9A-Fa-f]{2})*$/;
+
+/** A snowflake as Discord writes it: no leading zero, no escapes, at most 20 digits. */
+const ID = /^[1-9]\d{0,19}$/;
+
+/**
+ * Whether a matched route's params are ids where they name one. Not ids: an interaction or
+ * webhook token, a reaction's emoji (its name, or name:id) and a webhook message's
+ * "@original" (the interaction's first answer).
+ */
+function idParamsFit(m: MatchedRoute): boolean {
+	return Object.entries(m.params).every(([name, value]) => {
+		if (name === "token") return true;
+		if (name === "emoji" && m.template.includes("/reactions/")) return true;
+		if (
+			name === "message" &&
+			value === "@original" &&
+			m.template.startsWith("/webhooks/")
+		)
+			return true;
+		return ID.test(value);
+	});
+}
 
 /**
  * The path without the API prefix and version ("/api/v10/channels/1/messages" →
