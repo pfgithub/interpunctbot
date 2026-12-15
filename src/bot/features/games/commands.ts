@@ -2,7 +2,6 @@
 // (play.ts), with its own docs page. Slash has the one command, /play.
 
 import { command, type Command } from "../../framework";
-import { help2, spooky } from "./debug";
 import { play, startGame } from "./play";
 
 type Docs = {
@@ -341,6 +340,4 @@ export const commands: Command[] = [
 	rockPaperScissorsCommand,
 	calculatorCommand,
 	battleshipCommand,
-	spooky,
-	help2,
 ];

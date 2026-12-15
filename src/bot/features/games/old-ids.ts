@@ -10,7 +10,7 @@
 import { ROUTE_PREFIXES } from "./shared/kinds";
 import { elementRoute, fail, md, route, slashMention } from "../../framework";
 
-export const legacyGame = elementRoute({
+export const oldGameIds = elementRoute({
 	prefix: ROUTE_PREFIXES.oldGame,
 	parse([id, kind, stage, name]) {
 		if (kind === undefined) return undefined;
@@ -27,7 +27,7 @@ export const legacyGame = elementRoute({
 	},
 });
 
-export const expiredFancylib = route({
+export const expiredRockPaperScissors = route({
 	prefix: ROUTE_PREFIXES.expiredRockPaperScissors,
 	parse: () => ({}),
 	// libfancy kept these games in memory: a restart ended every one
