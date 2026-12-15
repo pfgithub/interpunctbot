@@ -36,9 +36,17 @@ type Form = "text" | "pickers" | "choices";
 const FORMS: Form[] = ["text", "pickers", "choices"];
 
 type State = { updates: number; followUps: number; forms: number };
+/** The presses that carry nothing but what they are. */
+const PLAIN = [
+	"private",
+	"think",
+	"thinkPrivately",
+	"update",
+	"slow",
+	"followUp",
+] as const;
 type Msg =
-	| { t: "private" | "think" | "thinkPrivately" | "update" | "slow" }
-	| { t: "followUp" }
+	| { t: (typeof PLAIN)[number] }
 	| { t: "open"; form: Form }
 	| { t: "submit"; form: Form };
 
@@ -235,16 +243,7 @@ export const interactionsPanel = element<State, Msg, InServer>({
 		return "form" in msg ? [TAGS[msg.t], msg.form] : [TAGS[msg.t]];
 	},
 	decode([tag, form]) {
-		const plain = (
-			[
-				"private",
-				"think",
-				"thinkPrivately",
-				"update",
-				"slow",
-				"followUp",
-			] as const
-		).find((t) => TAGS[t] === tag);
+		const plain = PLAIN.find((t) => TAGS[t] === tag);
 		if (plain) return { t: plain };
 		const f = FORMS.find((x) => x === form);
 		if (!f) return undefined;
