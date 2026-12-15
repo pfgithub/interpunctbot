@@ -169,7 +169,6 @@ D's share (framework, docs, the bot's own files, tests/harness, tests/unit, test
 - **Docs:**
     - `sitegen.ts`' sidebar repeats the order of `help/catalog.ts`' categories.
     - A topic page's `summaries.usage` is a sentinel string; `DocsPage`/`RegisteredPage` could be a union of command and topic pages.
-    - `markupToPlain` and the site's `markupToSiteText` are near-identical plain renderers; the SlashMention link renderer is copied in the Discord and site renderers.
 - **Bot files:** `src/bot/events/` holds a periodic job (`activity.ts`) and a text fallback, not gateway events.
 - **Tests:**
     - `tests/unit/framework/fwharness.ts` is an abbreviated name; `memory-db.ts` runs only the baseline migration, so its "real schema" is the baseline's.

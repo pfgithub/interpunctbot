@@ -75,6 +75,21 @@ export function slashDocsPath(
 	return cmd && docs.commandPath(cmd.name);
 }
 
+/**
+ * A slash command in code style (`shown`: its words as the renderer writes them), linked
+ * with `url` to the help page of the command whose words are `words`, if it has one.
+ */
+export function slashCommandLink(
+	docs: DocsRegistry,
+	words: string,
+	shown: string,
+	url: (docsPath: string) => string,
+): string {
+	const page = slashDocsPath(docs, words);
+	const code = "`/" + shown + "`";
+	return page === undefined ? code : `[${code}](${url(page)})`;
+}
+
 /** `help <page>` for a docs page: `/help/ticket/welcome` is `help ticket welcome`. */
 function helpCommandOf(docsPath: string): MarkupArg {
 	const words =
@@ -99,10 +114,8 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 		Command: (args) => "`ip!" + arg(args, 0).safe + "`",
 		// the website: the command in code style, linked to its page
 		SlashMention: (args) => {
-			const path = slashPathWords(arg(args, 0).raw)?.join(" ") ?? "";
-			const page = slashDocsPath(docs, path);
-			const code = "`/" + safe(path) + "`";
-			return page === undefined ? code : `[${code}](${docsUrl(page)})`;
+			const words = slashPathWords(arg(args, 0).raw)?.join(" ") ?? "";
+			return slashCommandLink(docs, words, safe(words), docsUrl);
 		},
 		Interpunct: () => `@inter·punct`,
 		Optional: (args) => "[" + arg(args, 0).safe + "]",
