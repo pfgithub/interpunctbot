@@ -163,7 +163,7 @@ export function startBot(bot: Bot): void {
 
 		runInBackground(
 			syncSlashCommands(bot, bot.slashCommands),
-			"slash command manager",
+			"slash command sync",
 		);
 
 		if (isFirstProcess()) {

@@ -82,7 +82,8 @@ export function confirmMarkup(markup: string): void {
 		text: () => "",
 		call(fn, args) {
 			const check = ownGet(FUNCTIONS, fn);
-			if (!check) throw new Error("dg function {" + fn + "} not found");
+			if (!check)
+				throw new Error("docs markup function {" + fn + "} not found");
 			check(args);
 			return "[[Confirm{" + fn + "}]]";
 		},

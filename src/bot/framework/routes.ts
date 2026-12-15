@@ -34,13 +34,13 @@ export type ElementPress = {
 };
 
 /**
- * An old custom_id format whose buttons now press persistent elements (elements.ts): the
- * button games' `GAME|…` ids, whose rows were copied into `elements` with the same ids.
+ * A custom_id format (other than the elements' own) whose buttons press persistent
+ * elements (elements.ts): the button games' `GAME|…` ids, which name rows of `elements`.
  * `parse` names the element kind, the row, the stage and the element message's parts; the
  * press then goes the element's way (lock, stage check, `requires`, `update`) and the
  * message is rendered again with the element's own custom_ids. An id whose row and kind
  * can be read but not the rest redraws the element, as any press that can't act does.
- * Parts `parse` rejects, or a kind that isn't a registered element, are no longer active.
+ * Parts `parse` rejects, or a kind that isn't a registered element, answer as inactive.
  */
 export type ElementRoute = {
 	prefix: string;

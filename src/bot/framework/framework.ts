@@ -113,7 +113,6 @@ export class Framework {
 		);
 	}
 
-	/** Handles the interaction if it's for a framework handler; false if it isn't. */
 	/** Answers an interaction: its handler's answer, or that what was used is gone. */
 	handleInteraction(
 		i: d.APIInteraction,

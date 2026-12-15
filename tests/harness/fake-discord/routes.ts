@@ -186,7 +186,7 @@ export function installRoutes(fake: FakeDiscord): void {
 			return { status: 204 };
 		},
 	);
-	// remove every reaction with this emoji
+	// remove one user's reaction
 	fake.route(
 		"DELETE /channels/:channel/messages/:message/reactions/:emoji/:user",
 		({ params }) => {
@@ -594,10 +594,6 @@ export function installRoutes(fake: FakeDiscord): void {
 			return { status: 204 };
 		},
 	);
-
-	// feature routes
-
-	// test commands: start a thread without a message (public thread, type 11)
 
 	// emoji commands: one custom emoji of a guild
 	fake.route("GET /guilds/:guild/emojis/:emoji", ({ params }) => {

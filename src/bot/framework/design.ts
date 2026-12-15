@@ -1,7 +1,6 @@
 // A design is a fancy message (Discord's components v2: boxes,
-// sections, pictures, separators and link buttons) made on the website's editor. There is
-// no server between the website and the bot yet, so the editor gives a code and it is
-// pasted in Discord: "ipd1." then the components' JSON, deflated and in base64url.
+// sections, pictures, separators and link buttons) made on the website's editor. The
+// editor and the bot share no server: the editor gives a code and it is pasted in Discord: "ipd1." then the components' JSON, deflated and in base64url.
 //
 // Only what can be shown is kept: a box (container), text, a section with a picture or a
 // link button beside it, a picture gallery, a separator, and rows of link buttons. Within

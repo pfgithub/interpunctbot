@@ -82,7 +82,7 @@ Postgres with `TEST_PG_URL`) and bot process. Tests in a file share the bot, so 
   code sets 60× shorter (`tests/harness/fast-timers.cjs`),
   so a 60 s timeout takes 1 s. Libraries' safety timeouts (database pool, REST requests, gateway)
   keep their length. `Date.now()` isn't scaled. It applies to the whole file, so keep such tests in their own file (`long-timers.test.ts`).
-- **Database:** `bot.query(sql, bindings)` reads the bot's SQLite database. For example, the
+- **Database:** `bot.query(sql, bindings)` reads the bot's database (SQLite, or Postgres with `TEST_PG_URL`). For example, the
   `error_reports` table shows what the bot would have reported in production (one row per
   guild + fingerprint, with a `count`). To seed rows before the bot starts, pass
   `useBot({ beforeStart: async query => { ... } })`. `openDb(bot)` gives a test its own

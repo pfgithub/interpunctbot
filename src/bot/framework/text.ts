@@ -2,7 +2,7 @@
 // name that matches), and running it (runTextCommand). src/bot/dispatcher.ts calls these
 // for every message.
 //
-// Answers look as they always have: a reply in the channel that starts with the
+// An answer is a reply in the channel that starts with the
 // author's mention, which pings them (and the bot reacts to their message) only when the
 // reply wouldn't be noticed otherwise; errors follow the guild's `commandErrors` setting.
 
@@ -351,7 +351,7 @@ class TextReplies {
 	/**
 	 * `<@author>, <marker> text`, split at newlines when it's too long. A layout
 	 * gets the same prefix in its first text block and isn't split (its text is limited).
-	 * Returns the (first) message's id.
+	 * Returns the ids of the messages sent.
 	 */
 	private async reply(marker: string, m: View): Promise<string[]> {
 		const alert = this.msg.shouldAlert();
@@ -397,7 +397,7 @@ class TextReplies {
 	/**
 	 * An error: honours the guild's `commandErrors` setting (`always`: an internal error,
 	 * shown anyway); ❌ on the message when alerting. A hidden error is counted, so the
-	 * owner can see how often the setting hides one (owner decision 4).
+	 * owner can see how often the setting hides one.
 	 */
 	async error(text: Text, opts: { always?: true } = {}): Promise<void> {
 		const guild = this.ctx.guild;

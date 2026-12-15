@@ -21,7 +21,7 @@ describe("the docs registry", () => {
 			"{NoSuchFunction|x}",
 		);
 		expect(() => new DocsRegistry([good, bad], [])).toThrow(
-			"dg function {NoSuchFunction} not found",
+			"docs markup function {NoSuchFunction} not found",
 		);
 	});
 

@@ -4,6 +4,13 @@
 import type { FakeMessage } from "./world";
 import { DiscordError } from "./protocol";
 
+/**
+ * Discord's rules for a message body (resources/message.mdx, components/reference.mdx):
+ * a components v2 message (flag 1 << 15) has no content, embeds or poll and at most 40
+ * components; a legacy one at most 5 rows. On an edit (`existing`), the v2 flag can be
+ * set, when the edit clears the content (null) and embeds ([]) the message has, but
+ * never removed, and a v2 message gets no content or embeds. Throws Discord's 400.
+ */
 export function checkMessageBody(body: any, existing?: FakeMessage) {
 	const V2 = 1 << 15;
 	const invalid = (why: string): never => {
@@ -45,6 +52,11 @@ export function checkMessageBody(body: any, existing?: FakeMessage) {
 		invalid("components v2 types need IS_COMPONENTS_V2");
 }
 
+/**
+ * Discord's length and count limits on a message body (resources/message.mdx "Embed
+ * Limits", components/reference.mdx): content, embeds, and every button and select
+ * however deep (action rows, sections, containers).
+ */
 function checkLimits(body: any, invalid: (why: string) => never) {
 	const over = (what: string, value: unknown, max: number) => {
 		if (typeof value === "string" && value.length > max)
@@ -97,6 +109,7 @@ function checkLimits(body: any, invalid: (why: string) => never) {
 	walk(body?.components);
 }
 
+/** Discord's limits on a modal (type 9 callback): title, custom_id, labels. */
 export function checkModal(data: any) {
 	const invalid = (why: string): never => {
 		throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
@@ -120,6 +133,7 @@ export function checkModal(data: any) {
 	walk(data?.components);
 }
 
+/** Discord's limits on autocomplete choices (type 8 callback). */
 export function checkChoices(data: any) {
 	const choices: any[] = data?.choices ?? [];
 	const invalid = (why: string): never => {

@@ -2,7 +2,7 @@
 //
 // Handlers read Discord state and settings and cause effects only through the ctx, so they
 // don't import the client, the database or each other's globals, and unit tests can hand
-// them a fake (testing.ts). The runtime is what the framework itself needs on top: the
+// them a fake (tests/unit/test-ctx.ts). The runtime is what the framework itself needs on top: the
 // real one is wired in runtime.ts.
 
 import type * as d from "discord-api-types/v10";

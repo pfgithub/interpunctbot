@@ -223,7 +223,7 @@ async function runnerDenial(
 	const need = async () =>
 		md`You need the **${name}** permission${raw(inChannel ? " in this channel" : "")} to ${await action()}.`;
 	if (perm !== "manage_server") return await need();
-	// The bot manager role is gone: someone who had it is told why it stopped working.
+	// a member with the stored bot manager role, which doesn't count, is told why
 	const role = await guild.settings.getManageBotRole();
 	if (!role || !roles.includes(role)) return await need();
 	const named = roleDisplay(ctx.guilds, guild.id, role);

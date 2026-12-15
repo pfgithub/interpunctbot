@@ -1551,20 +1551,6 @@ export class FakeDiscord extends EventEmitter {
 		res.end(json);
 	}
 
-	/**
-	 * Discord's rules for a message body (resources/message.mdx, components/reference.mdx):
-	 * a components v2 message (flag 1 << 15) has no content, embeds or poll and at most 40
-	 * components; a legacy one at most 5 rows. On an edit (`existing`), the v2 flag can be
-	 * set, when the edit clears the content (null) and embeds ([]) the message has, but
-	 * never removed, and a v2 message gets no content or embeds. Throws Discord's 400.
-	 */
-	/**
-	 * Discord's length and count limits on a message body (resources/message.mdx "Embed
-	 * Limits", components/reference.mdx): content, embeds, and every button and select
-	 * however deep (action rows, sections, containers).
-	 */
-	/** Discord's limits on a modal (type 9 callback): title, custom_id, labels. */
-	/** Discord's limits on autocomplete choices (type 8 callback). */
 	/** Edit a stored message (REST edit or interaction update) and send MESSAGE_UPDATE. */
 	applyEdit(msg: FakeMessage, body: any) {
 		checkMessageBody(body, msg);
@@ -1609,7 +1595,6 @@ export class FakeDiscord extends EventEmitter {
 		});
 	}
 
-	/** storeInteractionReplies: an interaction reply or followup becomes a message. */
 	/**
 	 * The reply to an interaction as the message its user sees, ephemeral or not, to press
 	 * its buttons. Stored already with storeInteractionReplies; otherwise made from the
