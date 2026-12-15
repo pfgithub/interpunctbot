@@ -30,6 +30,9 @@ import {
 	type RouteInfo,
 } from "../lib/discord-routes";
 import { RateWindows } from "./rate-windows";
+import { everyonePings } from "../lib/allowed-mentions";
+import { isRecord as isObject } from "../lib/is-record";
+import { isSnowflake } from "../lib/snowflake";
 
 const HOUR_MS = 60 * 60_000;
 
@@ -153,7 +156,7 @@ export class Policy {
 
 		const text = pingableText(msg);
 		const pingsEveryone =
-			parse.includes("everyone") && /@(everyone|here)/.test(text);
+			parse.includes("everyone") && everyonePings().test(text);
 		const pingsRole = roles.some((r) => text.includes(`<@&${r}>`));
 		if (!pingsEveryone && !pingsRole) return send(msg);
 		const where = this.capKey(m);
@@ -196,9 +199,6 @@ export class Policy {
  */
 const PATH_CHARS = /^(?:[A-Za-z0-9\-._~!$&'()*+,;=:@/]|%[0-9A-Fa-f]{2})*$/;
 
-/** A snowflake as Discord writes it: no leading zero, no escapes, at most 20 digits. */
-const ID = /^[1-9]\d{0,19}$/;
-
 /**
  * Whether a matched route's params are ids where they name one. Not ids: an interaction or
  * webhook token, a reaction's emoji (its name, or name:id) and a webhook message's
@@ -214,7 +214,7 @@ function idParamsFit(m: MatchedRoute): boolean {
 			m.template.startsWith("/webhooks/")
 		)
 			return true;
-		return ID.test(value);
+		return isSnowflake(value);
 	});
 }
 
@@ -273,7 +273,3 @@ const ANSWER_TYPES = new Set<unknown>([
 	T.ApplicationCommandAutocompleteResult,
 	T.Modal,
 ]);
-
-function isObject(v: unknown): v is Record<string, unknown> {
-	return typeof v === "object" && v != null && !Array.isArray(v);
-}
