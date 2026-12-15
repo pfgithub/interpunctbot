@@ -9,13 +9,17 @@
 
 import {
 	button,
+	container,
 	fail,
+	layout,
 	raw,
 	reply,
+	row,
+	textBlock,
 	type Button,
 	type Ctx,
 	type Element,
-	type Msg,
+	type Layout,
 	type Row,
 	type Update,
 } from "../../../framework";
@@ -66,9 +70,18 @@ export const RULES_EMOJI = emoji("rules");
 export const rulesButton = () =>
 	btn("rules", "Rules", "secondary", { emoji: RULES_EMOJI });
 
-/** A board message: markdown the game builds itself; `embeds: []` clears any embeds. */
-export function board(content: string, rows: Row<string>[]): Msg<string> {
-	return { text: raw(content), embeds: [], rows };
+/**
+ * A game's message: one box holding the markdown the game builds itself and its rows of
+ * buttons. Every game message is a layout, the lobby included, since a layout can't turn
+ * back into a plain message when the game starts on it.
+ */
+export function board(content: string, rows: Row<string>[]): Layout<string> {
+	return layout([
+		container({}, [
+			textBlock(raw(content)),
+			...rows.filter((r) => r.length).map((r) => row(...r)),
+		]),
+	]);
 }
 
 /** An error only the presser sees (`<:error:…> text`). */
@@ -135,10 +148,15 @@ function boardLabel(label: string): string {
 	return label.trim() || "​";
 }
 
-/** An element's render and update from a declarative board. */
-export function declarative<S>(build: (state: S) => DeclarativeBoard<S>): {
-	render(state: S): Msg<string>;
-	update(state: S, name: string, ctx: Ctx): Promise<GameUpdate<S>>;
+/**
+ * An element's render and update from a declarative board, for the states `P` that draw
+ * one (a game may draw its other states itself).
+ */
+export function declarative<S, P extends S = S>(
+	build: (state: P) => DeclarativeBoard<S>,
+): {
+	render(state: P): Layout<string>;
+	update(state: P, name: string, ctx: Ctx): Promise<GameUpdate<S>>;
 } {
 	return {
 		render(state) {

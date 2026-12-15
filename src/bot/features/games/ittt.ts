@@ -10,20 +10,26 @@ import {
 	err,
 	hidden,
 	names,
-	playAgainstYourself,
-	RULES_EMOJI,
 	type BoardButton,
 	type DeclarativeBoard,
 	type Game,
+	type GameUpdate,
 } from "./shared/button-games";
+import {
+	canceledView,
+	lobbyPress,
+	lobbyView,
+	rematch,
+	type Lobby,
+} from "./shared/lobby";
 
 type Mark = "X" | "O";
 /** "x|y" → the mark there */
 type InfiniteBoard = { [key: string]: Mark | undefined };
 
 export type ITTTState =
-	| { kind: "joining"; initiator: string }
-	| { kind: "canceled" }
+	| { kind: "joining"; initiator: string; invited?: string }
+	| { kind: "canceled"; by?: string }
 	| {
 			kind: "playing";
 			board: InfiniteBoard;
@@ -31,6 +37,8 @@ export type ITTTState =
 			turn: Mark;
 			players: { X: string; O: string };
 			over?: { winner: Mark | "Tie"; reason: string };
+			/** a rematch was posted */
+			rematch?: true;
 	  };
 type Playing = Extract<ITTTState, { kind: "playing" }>;
 
@@ -88,61 +96,29 @@ function place(s: Playing, x: number, y: number) {
 	s.turn = s.turn === "X" ? "O" : "X";
 }
 
-function build(state: ITTTState): DeclarativeBoard<ITTTState> {
-	const rules: BoardButton<ITTTState> = {
-		label: "Rules",
-		style: "secondary",
-		emoji: RULES_EMOJI,
-		name: "RULES",
-		press: () =>
-			hidden(
-				"Try to get three in a row. The place you go becomes the center for next turn.",
-			),
-	};
-	if (state.kind === "joining")
-		return {
-			content:
-				"<@" +
-				state.initiator +
-				"> is starting a game of ∞ **Infinite Tic Tac Toe**",
-			rows: [
-				[
-					{
-						label: "Join Game",
-						style: "accept",
-						name: "JOIN",
-						async press(ctx) {
-							const playing: ITTTState = {
-								kind: "playing",
-								board: {},
-								center: [0, 0],
-								turn: "X",
-								players: { X: state.initiator, O: ctx.user.id },
-							};
-							if (ctx.user.id === state.initiator)
-								return await playAgainstYourself(
-									infiniteTicTacToe,
-									playing,
-									ctx,
-								);
-							return { state: playing };
-						},
-					},
-					{
-						label: "Cancel",
-						style: "deny",
-						name: "CANCEL",
-						press: (ctx) =>
-							ctx.user.id !== state.initiator
-								? err("You can't cancel someone else's game.")
-								: { state: { kind: "canceled" } },
-					},
-					rules,
-				],
-			],
-		};
-	if (state.kind === "canceled")
-		return { content: "Canceled game.", rows: [] };
+const RULES =
+	"Try to get three in a row. The place you go becomes the center for next turn.";
+
+export const infiniteTicTacToeLobby: Lobby<ITTTState> = {
+	title: "Infinite Tic Tac Toe",
+	goal: "Get three in a row on a board without edges.",
+	rules: true,
+	open: (seat) => ({
+		kind: "joining",
+		initiator: seat.host,
+		...(seat.invited !== undefined && { invited: seat.invited }),
+	}),
+	begin: (host, guest) => ({
+		kind: "playing",
+		board: {},
+		center: [0, 0],
+		turn: "X",
+		players: { X: host, O: guest },
+	}),
+	canceled: (_, by) => ({ kind: "canceled", by }),
+};
+
+function build(state: Playing): DeclarativeBoard<ITTTState> {
 	const size = 11;
 	const mid = 5;
 	const shown = newBoard(size, size, (x, y) => {
@@ -176,42 +152,92 @@ function build(state: ITTTState): DeclarativeBoard<ITTTState> {
 							? "⬜"
 							: "⬛",
 			),
-		rows: range(-2, 2, (y) =>
-			range(-2, 2, (x): BoardButton<ITTTState> => {
-				const tile = tileAt(state, x, y);
-				return {
-					label: tile ?? "​",
-					style:
-						tile === "X"
-							? "accept"
-							: tile === "O"
-								? "deny"
-								: "secondary",
-					disabled: Math.abs(x) === 2 || Math.abs(y) === 2,
-					name: "TILE," + x + "," + y,
-					press(ctx) {
-						if (state.over) return err("The game is over.");
-						if (ctx.user.id !== state.players[state.turn])
-							return err("It's not your turn.");
-						if (tileAt(state, x, y) != null)
-							return err("You can't play on that tile.");
-						place(state, x, y);
-						return { state };
-					},
-				};
-			}),
-		),
+		rows: [
+			...range(-2, 2, (y) =>
+				range(-2, 2, (x): BoardButton<ITTTState> => {
+					const tile = tileAt(state, x, y);
+					return {
+						label: tile ?? "​",
+						style:
+							tile === "X"
+								? "accept"
+								: tile === "O"
+									? "deny"
+									: "secondary",
+						disabled: Math.abs(x) === 2 || Math.abs(y) === 2,
+						name: "TILE," + x + "," + y,
+						press(ctx) {
+							if (state.over) return err("The game is over.");
+							if (ctx.user.id !== state.players[state.turn])
+								return err("It's not your turn.");
+							if (tileAt(state, x, y) != null)
+								return err("You can't play on that tile.");
+							place(state, x, y);
+							return { state };
+						},
+					};
+				}),
+			),
+			...(state.over && !state.rematch
+				? [
+						[
+							{
+								label: "Rematch",
+								style: "primary",
+								name: "rematch",
+								press: (ctx) =>
+									rematch(
+										infiniteTicTacToe,
+										infiniteTicTacToeLobby,
+										[state.players.X, state.players.O],
+										{ ...state, rematch: true },
+										ctx,
+									),
+							} satisfies BoardButton<ITTTState>,
+						],
+					]
+				: []),
+		],
 	};
 }
+
+const playing = declarative(build);
+/** the lobby's buttons as lobbies posted before the shared lobby named them */
+const OLD_NAMES = new Map([
+	["JOIN", "join"],
+	["CANCEL", "end"],
+	["RULES", "rules"],
+]);
 
 export const infiniteTicTacToe: Game<ITTTState> = element<ITTTState, string>({
 	kind: "ITTT",
 	usageKey: GAME_USAGE,
 	...names,
-	...declarative(build),
-});
-
-export const newInfiniteTicTacToe = (author: string): ITTTState => ({
-	kind: "joining",
-	initiator: author,
+	render(state) {
+		if (state.kind === "joining")
+			return lobbyView(infiniteTicTacToeLobby, {
+				host: state.initiator,
+				invited: state.invited,
+			});
+		if (state.kind === "canceled")
+			return canceledView(infiniteTicTacToeLobby, state.by);
+		return playing.render(state);
+	},
+	async update(state, pressed, ctx): Promise<GameUpdate<ITTTState>> {
+		const name = OLD_NAMES.get(pressed) ?? pressed;
+		if (name === "rules") return hidden(RULES);
+		if (state.kind === "joining")
+			return (
+				(await lobbyPress(
+					infiniteTicTacToe,
+					infiniteTicTacToeLobby,
+					state,
+					{ host: state.initiator, invited: state.invited },
+					name,
+					ctx,
+				)) ?? err("Error! Unsupported " + name)
+			);
+		if (state.kind === "canceled") return err("This game was not started.");
+		return await playing.update(state, name, ctx);
+	},
 });

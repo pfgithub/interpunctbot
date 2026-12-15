@@ -9,20 +9,22 @@ export const gamesPage: DocsPage = {
 		"Games members play in a channel with buttons, alone or against each other",
 	short: `{Title|Games}
 
-{Interpunct} has games your members play right in a channel. Most are for two players: one member starts a game, and someone else joins it with a button.
+{Interpunct} has games your members play right in a channel. Most are for two players: one member starts a game, and someone else joins it.
 
 {Heading|How to play}
-1. Start a game, for example {Command|connect4}. {Interpunct} posts a message with Join Game and Cancel buttons (and Rules for most games).
-2. Someone else presses Join Game. To try a game alone, press Join Game yourself, then Play against yourself.
+1. Use {SlashMention|play}. Pick a game, and who to play against if you want someone in particular, then press Start.
+2. {Interpunct} posts the game in the channel with Join and Cancel buttons (and Rules for most games). If you picked someone, only they can join, and they get a ping.
 3. Take turns pressing the buttons on the board. Only the player whose turn it is can move or give up.
-4. Before anyone joins, the member who started the game can press Cancel.
+4. When the game is over, either player can press Rematch to challenge the other again.
+
+Before anyone joins, the member who started the game (or the member they picked) can press Cancel. To try a game alone, pick yourself as the opponent.
 
 A game keeps working for 90 days after its last button press. After that, its buttons say the game no longer exists.
 
-{Heading|The games}
+{Heading|The games and their text commands}
 Two players: {Command|tictactoe}, {Command|connect4}, {Command|checkers}, {Command|ultimatetictactoe}, {Command|infinitetictactoe}, {Command|papersoccer}, {Command|circlegame}, {Command|battleship}, {Command|rock_paper_scissors}
 The whole channel: {Command|trivia}, {Command|randomword}
-Alone: {Command|goi}
+Alone: {Command|goi}, {Command|calculator}
 
 {Heading|Turning games off}
 Games are on by default. Fun commands and games in {Command|settings} → General turns them off for the whole server.
@@ -31,6 +33,7 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 - A button only redraws the game: the game had moved on since its buttons were drawn. Check the game, then press again.
 - "These buttons stopped working because nobody used them for 90 days." or "This message is out of date" → Start a new game.
 - "It's not your turn" or "You can't do that." → Wait for the other player to move.
+- "… challenged …, so only they can join." → The game is for someone else. Start your own with {SlashMention|play}.
 - "Fun commands and games are turned off on this server." → Ask an admin to turn games on in {Command|settings} → General.
 - Trivia needs Add Reactions and Manage Messages in the channel, and goi needs Use External Emojis.`,
 	more: `{Heading|Two-player games}
@@ -49,5 +52,6 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 {CmdSummary|randomword}
 
 {Heading|Single-player}
-{CmdSummary|goi}`,
+{CmdSummary|goi}
+{CmdSummary|calculator}`,
 };

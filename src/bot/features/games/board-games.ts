@@ -16,16 +16,28 @@ import {
 	err,
 	hidden,
 	names,
-	playAgainstYourself,
 	type Game,
 	type GameUpdate,
 } from "./shared/button-games";
+import {
+	canceledView,
+	lobbyPress,
+	lobbyView,
+	rematch,
+	withRematch,
+	type Lobby,
+} from "./shared/lobby";
 
 export type GamelibState<T> =
-	| { mode: "joining"; initiator: string }
-	| { mode: "playing"; state: T }
-	| { mode: "canceled" };
-type Playing<T> = { mode: "playing"; state: T };
+	| { mode: "joining"; initiator: string; invited?: string }
+	| Playing<T>
+	| { mode: "canceled"; by?: string };
+type Playing<T> = {
+	mode: "playing";
+	state: T;
+	/** the game is over and a rematch was posted */
+	rematch?: true;
+};
 
 const moreHelp = (url: string): Row<never> => [
 	button({ label: "More Help", url, disabled: false }),
@@ -35,6 +47,9 @@ function gamelibGame<T>(def: {
 	kind: string;
 	game: GameConfig<T>;
 	title: string;
+	/** one line on how to win */
+	goal: string;
+	players: (state: T) => [string, string];
 	rules: (state: T | undefined) => [string, Row<never>[]];
 	/**
 	 * `moves`: the buttons of the moves there are; undefined when the game is over.
@@ -46,32 +61,45 @@ function gamelibGame<T>(def: {
 		state: Playing<T>,
 	) => [content: string, rows: Row<string>[]];
 	giveUp: (by: string, state: Playing<T>) => GameUpdate<GamelibState<T>>;
-}): Game<GamelibState<T>> {
+}): [Game<GamelibState<T>>, Lobby<GamelibState<T>>] {
+	const lobby: Lobby<GamelibState<T>> = {
+		title: def.title,
+		goal: def.goal,
+		rules: true,
+		open: (seat) => ({
+			mode: "joining",
+			initiator: seat.host,
+			...(seat.invited !== undefined && { invited: seat.invited }),
+		}),
+		begin: (host, guest) => ({
+			mode: "playing",
+			state: def.game.setup([{ id: host }, { id: guest }]),
+		}),
+		canceled: (_, by) => ({ mode: "canceled", by }),
+	};
 	const el: Game<GamelibState<T>> = element<GamelibState<T>, string>({
 		kind: def.kind,
 		usageKey: GAME_USAGE,
 		...names,
 		render(state) {
 			if (state.mode === "joining")
-				return board(
-					"<@" +
-						state.initiator +
-						"> is starting a game of " +
-						def.title,
-					[
-						[
-							btn("join", "Join Game", "accept"),
-							btn("end", "Cancel", "deny"),
-							rulesButton(),
-						],
-					],
-				);
-			if (state.mode === "canceled") return board("Canceled game.", []);
-			const moves = def.game.checkGameOver(state.state)
+				return lobbyView(lobby, {
+					host: state.initiator,
+					invited: state.invited,
+				});
+			if (state.mode === "canceled") return canceledView(lobby, state.by);
+			const over = def.game.checkGameOver(state.state);
+			const moves = over
 				? undefined
 				: new Set(def.game.getMoves(state.state).map((m) => m.button));
+			const [content, rows] = def.board(
+				moves,
+				def.game.render(state.state),
+				state,
+			);
 			return board(
-				...def.board(moves, def.game.render(state.state), state),
+				content,
+				over && !state.rematch ? withRematch(rows) : rows,
 			);
 		},
 		async update(state, name, ctx): Promise<GameUpdate<GamelibState<T>>> {
@@ -82,33 +110,30 @@ function gamelibGame<T>(def: {
 						state.mode === "playing" ? state.state : undefined,
 					),
 				);
-			if (state.mode === "joining") {
-				if (name === "join" || name === "join_anyway") {
-					if (name !== "join_anyway" && by === state.initiator)
-						return await playAgainstYourself(el, state, ctx);
-					return {
-						state: {
-							mode: "playing",
-							state: def.game.setup([
-								{ id: state.initiator },
-								{ id: by },
-							]),
-						},
-					};
-				}
-				if (name === "end") {
-					if (by !== state.initiator)
-						return err(
-							"Only <@" + state.initiator + "> can cancel.",
-						);
-					return { state: { mode: "canceled" } };
-				}
-				return err("Error! Unsupported " + name);
-			}
+			if (state.mode === "joining")
+				return (
+					(await lobbyPress(
+						el,
+						lobby,
+						state,
+						{ host: state.initiator, invited: state.invited },
+						name,
+						ctx,
+					)) ?? err("Error! Unsupported " + name)
+				);
 			if (state.mode === "canceled")
 				return err("This game was not started.");
-			if (def.game.checkGameOver(state.state))
+			if (def.game.checkGameOver(state.state)) {
+				if (name === "rematch" && !state.rematch)
+					return await rematch(
+						el,
+						lobby,
+						def.players(state.state),
+						{ ...state, rematch: true },
+						ctx,
+					);
 				return err("The game is over");
+			}
 			if (name === "give_up") return def.giveUp(by, state);
 			if (name.startsWith("E,")) {
 				const pressed = name.replace("E,", "");
@@ -124,7 +149,7 @@ function gamelibGame<T>(def: {
 			return err("This button doesn't do anything in this game.");
 		},
 	});
-	return el;
+	return [el, lobby];
 }
 
 /** A move button: enabled when the move is there. */
@@ -135,10 +160,13 @@ const move = (
 	style: "primary" | "secondary" = "secondary",
 ) => btn("E," + tile, label, style, { disabled: !moves.has(tile) });
 
-export const paperSoccer = gamelibGame({
+export const [paperSoccer, paperSoccerLobby] = gamelibGame({
 	kind: "PS2",
 	game: papersoccer.papersoccer,
 	title: "Paper Soccer",
+	goal: "Move the ball one step at a time and get it to your end.",
+	// a game has two players
+	players: (s) => [s.players[0]!.id, s.players[1]!.id],
 	rules: (state) => [
 		"== **Paper Soccer** ==\n" +
 			// a game has two players, and turn is 0 or 1
@@ -201,10 +229,12 @@ export const paperSoccer = gamelibGame({
 	},
 });
 
-export const ultimateTicTacToe = gamelibGame({
+export const [ultimateTicTacToe, ultimateTicTacToeLobby] = gamelibGame({
 	kind: "UTTT",
 	game: uttt.ultimatetictactoe,
 	title: "Ultimate Tic Tac Toe",
+	goal: "Win three small boards in a row.",
+	players: (s) => [s.players.x.id, s.players.o.id],
 	rules: () => [
 		"- On your turn, select which board to play on (if you have a choice) and then play your x/o.\n" +
 			"- When you get 3 in a row on a small board, you win that board.\n" +
@@ -249,10 +279,12 @@ export const ultimateTicTacToe = gamelibGame({
 	},
 });
 
-export const connectFour = gamelibGame({
+export const [connectFour, connectFourLobby] = gamelibGame({
 	kind: "C4",
 	game: connect4.connect4,
 	title: "Connect 4",
+	goal: "Get four in a row, in any direction.",
+	players: (s) => [s.players.r.id, s.players.y.id],
 	rules: () => [
 		"Try to get 4 in a row in any direction, including diagonal.",
 		[],
@@ -286,10 +318,12 @@ export const connectFour = gamelibGame({
 
 const PIECES = [..."123456789ABC"];
 
-export const checkersGame = gamelibGame({
+export const [checkersGame, checkersLobby] = gamelibGame({
 	kind: "CHK",
 	game: checkers.checkers,
 	title: "Checkers",
+	goal: "Capture all your opponent's pieces.",
+	players: (s) => [s.players.red.id, s.players.black.id],
 	rules: () => [
 		"Try to capture all your opponent's pieces.",
 		[moreHelp("http://www.darkfish.com/checkers/rules.html")],
@@ -332,9 +366,4 @@ export const checkersGame = gamelibGame({
 		checkers.updateOverlay(s);
 		return { state: playing };
 	},
-});
-
-export const newGamelibGame = <T>(author: string): GamelibState<T> => ({
-	mode: "joining",
-	initiator: author,
 });

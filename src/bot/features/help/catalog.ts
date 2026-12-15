@@ -125,7 +125,7 @@ export const HELP_CATEGORIES: readonly HelpCategory[] = [
 		name: "Games and fun",
 		about: "Games your members play with buttons, and small commands.",
 		topics: [
-			{ path: "/help/games" },
+			{ path: "/help/games", command: "play" },
 			{ path: "/help/fun" },
 			{ path: "/help/speedrun" },
 		],

@@ -24,6 +24,14 @@ import {
 	type GameUpdate,
 } from "../shared/button-games";
 import {
+	canceledView,
+	lobbyPress,
+	lobbyView,
+	rematch,
+	withRematch,
+	type Lobby,
+} from "../shared/lobby";
+import {
 	FLEET,
 	SHIPS,
 	SIZE,
@@ -40,8 +48,8 @@ import {
 type Seat = 0 | 1;
 
 export type BattleshipGameState =
-	| { phase: "joining"; initiator: string }
-	| { phase: "canceled" }
+	| { phase: "joining"; initiator: string; invited?: string }
+	| { phase: "canceled"; by?: string }
 	| {
 			phase: "placing" | "playing" | "over";
 			players: [string, string];
@@ -54,6 +62,8 @@ export type BattleshipGameState =
 			winner?: { seat: Seat; reason: string };
 			/** the public message, edited when a player acts on their board */
 			message?: { channel: string; id: string };
+			/** the game is over and a rematch was posted */
+			rematch?: true;
 	  };
 type Started = Extract<BattleshipGameState, { players: unknown }>;
 
@@ -107,20 +117,36 @@ const RULES =
 	"Then you take turns firing at the other player's board: pick a letter and a number, then press Fire!\n" +
 	"Hit every square of a ship to sink it. Sink all five ships to win.";
 
+export const battleshipLobby: Lobby<BattleshipGameState> = {
+	title: "Battleship",
+	goal: "Sink the other player's ships before they sink yours.",
+	rules: true,
+	forTwo: true,
+	open: (seat) => ({
+		phase: "joining",
+		initiator: seat.host,
+		...(seat.invited !== undefined && { invited: seat.invited }),
+	}),
+	begin: (host, guest, ctx) => ({
+		phase: "placing",
+		players: [host, guest],
+		grids: [emptyGrid(), emptyGrid()],
+		ready: [false, false],
+		turn: 0,
+		message: ctx.message && { channel: ctx.channelId, id: ctx.message.id },
+	}),
+	canceled: (_, by) => ({ phase: "canceled", by }),
+};
+
 /** The public message: never where the ships are. */
 function renderGame(state: BattleshipGameState) {
 	if (state.phase === "joining")
-		return board(
-			"<@" + state.initiator + "> is starting a game of Battleship",
-			[
-				[
-					btn("join", "Join Game", "accept"),
-					btn("end", "Cancel", "deny"),
-					rulesButton(),
-				],
-			],
-		);
-	if (state.phase === "canceled") return board("Canceled game.", []);
+		return lobbyView(battleshipLobby, {
+			host: state.initiator,
+			invited: state.invited,
+		});
+	if (state.phase === "canceled")
+		return canceledView(battleshipLobby, state.by);
 	const [a, b] = state.players;
 	const lines = ["**Battleship**"];
 	if (state.phase === "over") {
@@ -144,7 +170,7 @@ function renderGame(state: BattleshipGameState) {
 			`Ships left: <@${a}> ${shipsLeft(state.grids[0])}, <@${b}> ${shipsLeft(state.grids[1])}`,
 			`It's <@${state.players[state.turn]}>'s turn: press Your board to fire.`,
 		);
-	return board(lines.join("\n"), [
+	const rows = [
 		[
 			btn("board", "Your board", "primary"),
 			rulesButton(),
@@ -152,7 +178,11 @@ function renderGame(state: BattleshipGameState) {
 				? []
 				: [btn("give_up", "Give Up", "deny")]),
 		],
-	]);
+	];
+	return board(
+		lines.join("\n"),
+		state.phase === "over" && !state.rematch ? withRematch(rows) : rows,
+	);
 }
 
 export const battleshipGame: Game<BattleshipGameState> = element<
@@ -168,35 +198,27 @@ export const battleshipGame: Game<BattleshipGameState> = element<
 	async update(state, name, ctx): Promise<GameUpdate<BattleshipGameState>> {
 		const by = ctx.user.id;
 		if (name === "rules") return hidden(RULES);
-		if (state.phase === "joining") {
-			if (name === "join") {
-				if (by === state.initiator)
-					return err(
-						"Wait for someone else to join: battleship is for two.",
-					);
-				return {
-					state: {
-						phase: "placing",
-						players: [state.initiator, by],
-						grids: [emptyGrid(), emptyGrid()],
-						ready: [false, false],
-						turn: 0,
-						message: ctx.message && {
-							channel: ctx.channelId,
-							id: ctx.message.id,
-						},
-					},
-				};
-			}
-			if (name === "end") {
-				if (by !== state.initiator)
-					return err("Only <@" + state.initiator + "> can cancel.");
-				return { state: { phase: "canceled" } };
-			}
-			return err("Error! Unsupported " + name);
-		}
+		if (state.phase === "joining")
+			return (
+				(await lobbyPress(
+					battleshipGame,
+					battleshipLobby,
+					state,
+					{ host: state.initiator, invited: state.invited },
+					name,
+					ctx,
+				)) ?? err("Error! Unsupported " + name)
+			);
 		if (state.phase === "canceled")
 			return err("This game was not started.");
+		if (name === "rematch" && state.phase === "over" && !state.rematch)
+			return await rematch(
+				battleshipGame,
+				battleshipLobby,
+				state.players,
+				{ ...state, rematch: true },
+				ctx,
+			);
 		const seat = state.players.indexOf(by);
 		if (seat === -1) return err("You're not in this game");
 		if (name === "board")
@@ -228,11 +250,6 @@ export const battleshipGame: Game<BattleshipGameState> = element<
 		}
 		return err("Error! Unsupported " + name);
 	},
-});
-
-export const newBattleshipGame = (author: string): BattleshipGameState => ({
-	phase: "joining",
-	initiator: author,
 });
 
 // ---------------------------------------------------------------- a player's board

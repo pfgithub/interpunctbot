@@ -32,6 +32,6 @@ export const expiredFancylib = route({
 	// libfancy kept these games in memory: a restart ended every one
 	handle: () =>
 		fail(
-			md`This game ended when I restarted. To start a new one, use ${slashMention("play rock_paper_scissors")}.`,
+			md`This game ended when I restarted. To start a new one, use ${slashMention("play")}.`,
 		),
 });

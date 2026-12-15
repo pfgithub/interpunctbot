@@ -19,7 +19,7 @@ import { buttonsTopic } from "./components";
 import { embedsTopic } from "./embeds";
 import { ERRORS, errorSample } from "./errors";
 import { errorsPanel, errorsTopic } from "./errors-panel";
-import { gamesTopic, rpsBoard } from "./games";
+import { gamesTopic } from "./games";
 import { interactionsPanel, interactionsTopic } from "./interactions";
 import { layoutsTopic } from "./layouts";
 import { repliesTopic } from "./replies";
@@ -102,4 +102,4 @@ const styles = command({
 
 export const stylesCommands = [styles];
 export const stylesRoutes = [sampleRoute];
-export const stylesElements = [interactionsPanel, errorsPanel, rpsBoard];
+export const stylesElements = [interactionsPanel, errorsPanel];

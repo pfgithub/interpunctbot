@@ -401,14 +401,13 @@ Run this against every command, button and message of the feature. Each line nam
 
 ## Samples
 
-Four commands in this style, behind `INTERPUNCT_UX_SAMPLES=1` (`src/bot/features/uxsamples/`): only the demo and the samples' tests set it, so the bot's behaviour on `main` doesn't change.
+Three commands in this style, behind `INTERPUNCT_UX_SAMPLES=1` (`src/bot/features/uxsamples/`): only the demo and the samples' tests set it, so the bot's behaviour on `main` doesn't change.
 
-| sample                      | shows                                                                                 |
-| --------------------------- | ------------------------------------------------------------------------------------- |
-| `set prefix`                | a setting: E2 denial, T7 information, T4 success, private on slash, a mention (S5)    |
-| `purge`                     | a destructive action: E4 usage, D1–D5 confirmation, I5 someone else's press           |
-| `autodelete list`           | a list: L1–L4, pagination by page buttons, S2 text forms vs slash mentions            |
-| `/play rock_paper_scissors` | a game: M2–M5 board, I1 labels, I4 finished, I5 presses that can't count, A1 in words |
+| sample            | shows                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------- |
+| `set prefix`      | a setting: E2 denial, T7 information, T4 success, private on slash, a mention (S5) |
+| `purge`           | a destructive action: E4 usage, D1–D5 confirmation, I5 someone else's press        |
+| `autodelete list` | a list: L1–L4, pagination by page buttons, S2 text forms vs slash mentions         |
 
 ```bash
 npm ci

@@ -1,5 +1,6 @@
 // src/bot/features/games/shared/button-games.ts: buttons as the games draw them, the name codec, play
-// against yourself and declarative boards.
+// against yourself and declarative boards (a game's message is one box: its text, then its
+// rows of buttons).
 
 import { describe, expect, it } from "vitest";
 import { element } from "../../../src/bot/framework";
@@ -7,8 +8,10 @@ import {
 	parseCustomId,
 	pressElement,
 } from "../../../src/bot/framework/elements";
+import type { InnerBlock } from "../../../src/bot/framework/layout";
 import { wireMessage, type Msg } from "../../../src/bot/framework/message";
 import { testCtx } from "../../../src/bot/framework/testing";
+import { isLayout, type View } from "../../../src/bot/framework/view";
 import {
 	board,
 	btn,
@@ -31,18 +34,41 @@ const wire = (m: Msg<string>) =>
 		) as Msg["rows"],
 	});
 
+/** A game message's box: its text, then its rows. */
+function box(v: View<unknown>): InnerBlock<unknown>[] {
+	if (!isLayout(v)) throw new Error("a game message is a layout");
+	const [b] = v.layout;
+	if (b?.type !== "container") throw new Error("no box");
+	return b.blocks;
+}
+const textOf = (v: View<unknown>) => {
+	const [t] = box(v);
+	return t?.type === "text" ? t.text.markdown : undefined;
+};
+const firstButton = (v: View<unknown>) => {
+	const r = box(v).find((b) => b.type === "row");
+	if (r?.type !== "row") throw new Error("no buttons");
+	return r.row[0];
+};
+
 describe("game buttons", () => {
+	it("a board is one box: the text, then the rows", () => {
+		const v = board("hi", [[btn("a", "a", "accept")], []]);
+		expect(textOf(v)).toBe("hi");
+		// empty rows are left out
+		expect(box(v).map((b) => b.type)).toEqual(["text", "row"]);
+	});
+
 	it("labels, styles, and `disabled` only when given", () => {
-		const json = wire(
-			board("hi", [
+		const json = wire({
+			rows: [
 				[
 					btn("a", " ", "accept"),
 					btn("b", "x", "deny", { disabled: false }),
 					btn("c", "y", "primary", { emoji: "476514294075490306" }),
 				],
-			]),
-		);
-		expect(json.embeds).toEqual([]);
+			],
+		});
 		expect(json.components[0]!.components).toEqual([
 			{ type: 2, style: 3, custom_id: "#0#X|a", label: "​" },
 			{
@@ -104,7 +130,7 @@ describe("declarative boards", () => {
 		const ctx = testCtx({ elements, userId: "7" });
 		const created = await counter.create(ctx, { n: 1 });
 		if (created.kind !== "reply") throw new Error(created.kind);
-		const first = created.message.rows![0]![0];
+		const first = firstButton(created.message);
 		if (!("customId" in first)) throw new Error("no custom_id");
 		const r = await pressElement(
 			counter,
@@ -117,7 +143,7 @@ describe("declarative boards", () => {
 		);
 		const rendered = r.responses[0]!;
 		if (rendered.kind !== "update") throw new Error(rendered.kind);
-		expect(rendered.message.text?.markdown).toBe("n=2");
+		expect(textOf(rendered.message)).toBe("n=2");
 		const id = parseCustomId(first.customId)!.id;
 		expect(await elements.load(id)).toMatchObject({
 			state: { n: 2, by: "7" },
@@ -144,10 +170,8 @@ describe("declarative boards", () => {
 		const offer = copy.responses[0]!;
 		if (offer.kind !== "reply") throw new Error(offer.kind);
 		expect(offer.visibility).toBe("private");
-		expect(offer.message.text?.markdown).toBe(
-			"You are already in the game.",
-		);
-		const join = offer.message.rows![0]![0];
+		expect(textOf(offer.message)).toBe("You are already in the game.");
+		const join = firstButton(offer.message);
 		if (!("customId" in join)) throw new Error("no custom_id");
 		const at = parseCustomId(join.customId)!;
 		expect([at.kind, at.stage, at.parts]).toEqual([

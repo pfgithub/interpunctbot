@@ -1,29 +1,38 @@
 // Tic tac toe: two players, three in a row wins.
 
-import { element } from "../../framework";
+import { element, type Element } from "../../framework";
 import {
 	GAME_USAGE,
 	board,
 	btn,
 	err,
 	names,
-	playAgainstYourself,
 	type GameUpdate,
 } from "./shared/button-games";
+import {
+	canceledView,
+	lobbyPress,
+	lobbyView,
+	rematch,
+	withRematch,
+	type Lobby,
+} from "./shared/lobby";
 
 type Tile = " " | "O" | "X";
 type Grid = Tile[][];
 
 export type TicTacToeState =
-	| { mode: "joining"; first_player: string }
+	| { mode: "joining"; first_player: string; invited?: string }
 	| {
 			mode: "playing" | "won";
 			board: { grid: Grid };
 			player: "O" | "X";
 			players: { O: string; X: string };
 			win?: { player: "X" | "O" | "Tie"; reason: string };
+			/** a rematch was posted */
+			rematch?: true;
 	  }
-	| { mode: "canceled"; initiator: string };
+	| { mode: "canceled"; initiator: string; by?: string };
 
 /** Walks the grid from `start` while `step` says where to go next. */
 function gridSearch(
@@ -73,24 +82,44 @@ const full = (grid: Grid) => grid.every((l) => l.every((t) => t !== " "));
 const other = (player: "X" | "O"): "X" | "O" => (player === "X" ? "O" : "X");
 const TILE_STYLE = { " ": "secondary", X: "primary", O: "accept" } as const;
 
-export const ticTacToe = element<TicTacToeState, string>({
+export const ticTacToeLobby: Lobby<TicTacToeState> = {
+	title: "Tic Tac Toe",
+	goal: "Get three in a row.",
+	open: (seat) => ({
+		mode: "joining",
+		first_player: seat.host,
+		...(seat.invited !== undefined && { invited: seat.invited }),
+	}),
+	begin: (host, guest) => ({
+		mode: "playing",
+		board: {
+			grid: [
+				[" ", " ", " "],
+				[" ", " ", " "],
+				[" ", " ", " "],
+			],
+		},
+		player: "X",
+		players: { X: host, O: guest },
+	}),
+	canceled: (seat, by) => ({ mode: "canceled", initiator: seat.host, by }),
+};
+
+export const ticTacToe: Element<TicTacToeState, string> = element<
+	TicTacToeState,
+	string
+>({
 	kind: "TTT",
 	usageKey: GAME_USAGE,
 	...names,
 	render(state) {
 		if (state.mode === "joining")
-			return board(
-				"<@" +
-					state.first_player +
-					"> is starting a game of Tic Tac Toe",
-				[
-					[
-						btn("join", "Join Game", "accept"),
-						btn("end", "Cancel", "deny"),
-					],
-				],
-			);
-		if (state.mode === "canceled") return board("Canceled game.", []);
+			return lobbyView(ticTacToeLobby, {
+				host: state.first_player,
+				invited: state.invited,
+			});
+		if (state.mode === "canceled")
+			return canceledView(ticTacToeLobby, state.by);
 		const content =
 			state.mode === "playing"
 				? "It's your turn <@" +
@@ -111,7 +140,7 @@ export const ticTacToe = element<TicTacToeState, string>({
 						state.players.O +
 						">"
 					: "Someone won but I'm not sure who.";
-		return board(content, [
+		const rows = [
 			...state.board.grid.map((row, y) =>
 				row.map((tile, x) =>
 					btn("T," + x + "," + y, tile, TILE_STYLE[tile]),
@@ -120,41 +149,36 @@ export const ticTacToe = element<TicTacToeState, string>({
 			...(state.mode === "playing"
 				? [[btn("give_up", "Give Up", "deny")]]
 				: []),
-		]);
+		];
+		return board(
+			content,
+			state.mode === "won" && !state.rematch ? withRematch(rows) : rows,
+		);
 	},
 	async update(state, name, ctx): Promise<GameUpdate<TicTacToeState>> {
 		const by = ctx.user.id;
-		if (state.mode === "joining") {
-			if (name === "join" || name === "join_anyway") {
-				if (name !== "join_anyway" && by === state.first_player)
-					return await playAgainstYourself(ticTacToe, state, ctx);
-				return {
-					state: {
-						mode: "playing",
-						board: {
-							grid: [
-								[" ", " ", " "],
-								[" ", " ", " "],
-								[" ", " ", " "],
-							],
-						},
-						player: "X",
-						players: { X: state.first_player, O: by },
-					},
-				};
-			}
-			if (name === "end") {
-				if (by !== state.first_player)
-					return err(
-						"Only <@" + state.first_player + "> can cancel.",
-					);
-				return {
-					state: { mode: "canceled", initiator: state.first_player },
-				};
-			}
-			return err("Error! Unsupported " + name);
+		if (state.mode === "joining")
+			return (
+				(await lobbyPress(
+					ticTacToe,
+					ticTacToeLobby,
+					state,
+					{ host: state.first_player, invited: state.invited },
+					name,
+					ctx,
+				)) ?? err("Error! Unsupported " + name)
+			);
+		if (state.mode === "won") {
+			if (name === "rematch" && !state.rematch)
+				return await rematch(
+					ticTacToe,
+					ticTacToeLobby,
+					[state.players.X, state.players.O],
+					{ ...state, rematch: true },
+					ctx,
+				);
+			return err("This game is over.");
 		}
-		if (state.mode === "won") return err("This game is over.");
 		if (state.mode === "canceled") return err("This game was not started.");
 		if (by !== state.players[state.player]) {
 			if (state.players.X !== by && state.players.O !== by)
@@ -198,9 +222,4 @@ export const ticTacToe = element<TicTacToeState, string>({
 			};
 		return err("Error! Unsupported " + name);
 	},
-});
-
-export const newTicTacToe = (author: string): TicTacToeState => ({
-	mode: "joining",
-	first_player: author,
 });
