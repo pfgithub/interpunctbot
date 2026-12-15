@@ -3,8 +3,16 @@
 // tests/scenarios/edge.test.ts.
 
 import { describe, expect, it } from "vitest";
-import { Policy, normalizePath } from "../../../src/edge/policy.ts";
-import { mediaType, rewriteMultipart } from "../../../src/edge/rest-proxy.ts";
+import {
+	Policy,
+	normalizePath,
+	type MessageVerdict,
+} from "../../../src/edge/policy.ts";
+import {
+	mediaType,
+	readMultipart,
+	writeMultipart,
+} from "../../../src/edge/rest-proxy.ts";
 
 describe("normalizePath", () => {
 	it("strips the API prefix and version and unescapes @", () => {
@@ -113,10 +121,19 @@ describe("routes", () => {
 	});
 });
 
+/** A verdict without the body it gives (checked apart, as `body`). */
+const verdictOf = (v: MessageVerdict) =>
+	v.ok ? { ok: v.ok, pingsDropped: v.pingsDropped } : v;
+
 describe("mentions", () => {
+	/** A message's verdict, and the body it sends (the one given, unchanged, if refused) */
 	const msg = (body: unknown, p = new Policy()) => {
 		const m = p.match("POST", "/channels/1/messages")!;
-		return { r: p.checkMessage(m, body), body };
+		const before = structuredClone(body);
+		const v = p.checkMessage(m, body);
+		// the body given isn't changed
+		expect(body).toEqual(before);
+		return { r: verdictOf(v), body: v.ok ? v.body : body };
 	};
 	it("turns pings off when the bot didn't say", () => {
 		const { r, body } = msg({ content: "@everyone hi" });
@@ -139,10 +156,12 @@ describe("mentions", () => {
 		const p = new Policy();
 		const send = p.match("POST", "/channels/1/messages")!;
 		expect(
-			p.checkMessage(send, {
-				content: "<@&2>",
-				allowed_mentions: { roles: [2] },
-			}),
+			verdictOf(
+				p.checkMessage(send, {
+					content: "<@&2>",
+					allowed_mentions: { roles: [2] },
+				}),
+			),
 		).toEqual({ ok: false, reason: "bad allowed_mentions.roles" });
 	});
 	it("refuses parse: roles and malformed allowed_mentions", () => {
@@ -211,20 +230,24 @@ describe("mentions", () => {
 		});
 		const answer = (token: string) => {
 			const m = p.match("POST", `/webhooks/1/${token}`)!;
-			return p.checkMessage(m, {
-				content: "@everyone",
-				allowed_mentions: { parse: ["everyone"] },
-			});
+			return verdictOf(
+				p.checkMessage(m, {
+					content: "@everyone",
+					allowed_mentions: { parse: ["everyone"] },
+				}),
+			);
 		};
 		expect(answer("tok-a")).toEqual({ ok: true, pingsDropped: false });
 		expect(answer("tok-b")).toEqual({ ok: true, pingsDropped: true });
 		// and with the channel's own messages
 		const inChannel = p.match("POST", "/channels/5/messages")!;
 		expect(
-			p.checkMessage(inChannel, {
-				content: "@everyone",
-				allowed_mentions: { parse: ["everyone"] },
-			}),
+			verdictOf(
+				p.checkMessage(inChannel, {
+					content: "@everyone",
+					allowed_mentions: { parse: ["everyone"] },
+				}),
+			),
 		).toEqual({ ok: true, pingsDropped: true });
 		// an interaction the edge didn't see counts per token
 		expect(answer("tok-unknown")).toEqual({
@@ -236,21 +259,21 @@ describe("mentions", () => {
 		const p = new Policy();
 		const m = p.match("POST", "/interactions/1/tok/callback")!;
 		const body = { type: 4, data: { content: "@everyone" } };
-		expect(p.checkMessage(m, body)).toEqual({
-			ok: true,
-			pingsDropped: false,
+		const v = p.checkMessage(m, body);
+		expect(verdictOf(v)).toEqual({ ok: true, pingsDropped: false });
+		expect(v.ok && v.body).toEqual({
+			type: 4,
+			data: { content: "@everyone", allowed_mentions: { parse: [] } },
 		});
-		expect(body.data).toEqual({
-			content: "@everyone",
-			allowed_mentions: { parse: [] },
-		});
+		// the body given isn't changed
+		expect(body).toEqual({ type: 4, data: { content: "@everyone" } });
 		// deferred / modal responses carry no message
 		const deferred = { type: 5 };
 		expect(p.checkMessage(m, deferred)).toEqual({
 			ok: true,
+			body: { type: 5 },
 			pingsDropped: false,
 		});
-		expect(deferred).toEqual({ type: 5 });
 		// types the bot doesn't send, or a type that isn't a number, would pass unchecked
 		for (const other of [
 			{ type: "4", data: { content: "@everyone" } },
@@ -304,7 +327,18 @@ describe("mediaType", () => {
 	});
 });
 
-describe("rewriteMultipart", () => {
+/** Reads a multipart body and writes it out again with `edit`'s payload (as the proxy does). */
+const rewrite = (
+	body: Buffer,
+	boundary: string,
+	edit: (payload: unknown) => unknown,
+	outBoundary?: string,
+) => {
+	const read = readMultipart(body, boundary);
+	return read && writeMultipart(read, edit(read.payload), outBoundary);
+};
+
+describe("readMultipart and writeMultipart", () => {
 	it("replaces payload_json and leaves the files byte for byte", () => {
 		const file = Buffer.from([0, 1, 2, 255, 13, 10, 45, 45]);
 		const body = Buffer.concat([
@@ -316,7 +350,7 @@ describe("rewriteMultipart", () => {
 				'\r\n--XyZ\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n{"content":"@everyone"}\r\n--XyZ--\r\n',
 			),
 		]);
-		const out = rewriteMultipart(
+		const out = rewrite(
 			body,
 			"XyZ",
 			(p) => ({ ...(p as object), allowed_mentions: { parse: [] } }),
@@ -348,10 +382,12 @@ describe("rewriteMultipart", () => {
 			part('form-data; name=content; name="files[0]"; filename="a"', "x"),
 			// two dispositions: which one Discord reads isn't ours to guess
 			'--XyZ\r\nContent-Disposition: form-data; name="files[0]"; filename="a"\r\nContent-Disposition: form-data; name="content"\r\n\r\n@everyone\r\n',
+			// a second payload: the same
+			part('form-data; name="payload_json"', '{"content":"@everyone"}'),
 		]) {
 			const body = Buffer.from(payload + extra + "--XyZ--\r\n");
 			expect(
-				rewriteMultipart(body, "XyZ", (p) => p),
+				rewrite(body, "XyZ", (p) => p),
 				extra,
 			).toBeUndefined();
 		}
@@ -361,7 +397,7 @@ describe("rewriteMultipart", () => {
 			"@everyone",
 		);
 		expect(
-			rewriteMultipart(
+			rewrite(
 				Buffer.from(file + "--XyZ--\r\n"),
 				"XyZ",
 				(p) => p,
@@ -371,10 +407,10 @@ describe("rewriteMultipart", () => {
 	});
 	it("gives up on bodies it can't parse", () => {
 		expect(
-			rewriteMultipart(Buffer.from("garbage"), "XyZ", (p) => p),
+			rewrite(Buffer.from("garbage"), "XyZ", (p) => p),
 		).toBeUndefined();
 		expect(
-			rewriteMultipart(
+			rewrite(
 				Buffer.from(
 					'--XyZ\r\nContent-Disposition: form-data; name="payload_json"\r\n\r\n{bad\r\n--XyZ--',
 				),

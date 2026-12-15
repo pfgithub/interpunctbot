@@ -45,9 +45,13 @@ export type PolicyOptions = {
 	interactionChannel?: (token: string) => string | undefined;
 };
 
-/** What the policy says about a message body: send it (maybe without its pings), or refuse it. */
+/**
+ * What the policy says about a message body: send `body` (the one checked, maybe with
+ * pings turned off or dropped), or refuse it.
+ */
 export type MessageVerdict =
-	{ ok: true; pingsDropped: boolean } | { ok: false; reason: string };
+	| { ok: true; body: unknown; pingsDropped: boolean }
+	| { ok: false; reason: string };
 
 export class Policy {
 	private readonly routes: CompiledRoute[];
@@ -93,30 +97,44 @@ export class Policy {
 	}
 
 	/**
-	 * Applies the mention rules to a message body, editing it in place: pings off when it
-	 * doesn't say, and dropped past the channel's mention cap.
+	 * Applies the mention rules to a message body (an interaction response's message, for
+	 * the interaction routes): the body to send, with pings off when it doesn't say and
+	 * dropped past the channel's mention cap, or why it's refused. `body` isn't changed.
 	 */
 	checkMessage(
 		m: MatchedRoute,
 		body: unknown,
 		now = Date.now(),
 	): MessageVerdict {
-		let msg = body;
-		if (m.info.message === "interaction") {
-			const answer = messageOf(body);
-			if (answer === "unknown")
-				return {
-					ok: false,
-					reason: "unknown interaction response type",
-				};
-			msg = answer;
-		}
-		if (!isObject(msg)) return { ok: true, pingsDropped: false };
+		if (m.info.message !== "interaction")
+			return this.checkMentions(m, body, now);
+		if (!isObject(body) || !ANSWER_TYPES.has(body.type))
+			return { ok: false, reason: "unknown interaction response type" };
+		// only these two response types carry a message
+		if (
+			body.type !== T.ChannelMessageWithSource &&
+			body.type !== T.UpdateMessage
+		)
+			return { ok: true, body, pingsDropped: false };
+		const v = this.checkMentions(m, body.data, now);
+		return v.ok ? { ...v, body: { ...body, data: v.body } } : v;
+	}
+
+	/** The mention rules for one message (checkMessage). */
+	private checkMentions(
+		m: MatchedRoute,
+		msg: unknown,
+		now: number,
+	): MessageVerdict {
+		const send = (body: unknown, pingsDropped = false): MessageVerdict => ({
+			ok: true,
+			body,
+			pingsDropped,
+		});
+		if (!isObject(msg)) return send(msg);
 		const am = msg.allowed_mentions;
-		if (am == null) {
-			msg.allowed_mentions = { parse: [] };
-			return { ok: true, pingsDropped: false };
-		}
+		if (am == null)
+			return send({ ...msg, allowed_mentions: { parse: [] } });
 		if (!isObject(am))
 			return { ok: false, reason: "allowed_mentions is not an object" };
 		const parse = am.parse ?? [];
@@ -137,17 +155,24 @@ export class Policy {
 		const pingsEveryone =
 			parse.includes("everyone") && /@(everyone|here)/.test(text);
 		const pingsRole = roles.some((r) => text.includes(`<@&${r}>`));
-		if (!pingsEveryone && !pingsRole)
-			return { ok: true, pingsDropped: false };
+		if (!pingsEveryone && !pingsRole) return send(msg);
 		const where = this.capKey(m);
 		if (
 			this.windows.take(`mention ${where}`, this.mentionCap, HOUR_MS, now)
 		)
-			return { ok: true, pingsDropped: false };
+			return send(msg);
 		// over the cap: send it, without the ping
-		am.parse = parse.filter((p) => p !== "everyone");
-		am.roles = [];
-		return { ok: true, pingsDropped: true };
+		return send(
+			{
+				...msg,
+				allowed_mentions: {
+					...am,
+					parse: parse.filter((p) => p !== "everyone"),
+					roles: [],
+				},
+			},
+			true,
+		);
 	}
 
 	/** Whose mention cap a message counts against: its channel's, as far as it's known. */
@@ -238,7 +263,7 @@ function pingableText(msg: Record<string, unknown>): string {
 		: content + "\n" + JSON.stringify(msg.components);
 }
 
-/** The interaction response types the bot sends; it has no use for the others. */
+/** The interaction response types the bot sends; it has no use for the others (checkMessage). */
 const T = InteractionResponseType;
 const ANSWER_TYPES = new Set<unknown>([
 	T.ChannelMessageWithSource,
@@ -248,19 +273,6 @@ const ANSWER_TYPES = new Set<unknown>([
 	T.ApplicationCommandAutocompleteResult,
 	T.Modal,
 ]);
-
-/**
- * The message in an interaction response (only ChannelMessageWithSource and UpdateMessage
- * carry one), undefined for the other types the bot sends, or "unknown" for a body that
- * isn't one of those (another type, or a type that isn't a number).
- */
-function messageOf(body: unknown): unknown {
-	if (!isObject(body) || !ANSWER_TYPES.has(body.type)) return "unknown";
-	return body.type === T.ChannelMessageWithSource ||
-		body.type === T.UpdateMessage
-		? body.data
-		: undefined;
-}
 
 function isObject(v: unknown): v is Record<string, unknown> {
 	return typeof v === "object" && v != null && !Array.isArray(v);
