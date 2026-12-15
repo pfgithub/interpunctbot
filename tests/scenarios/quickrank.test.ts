@@ -1107,7 +1107,7 @@ describe("quickrank / rank", () => {
 			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10", "SUB-15"]);
 		});
 
-		it("KNOWN BUG: a second rank emoji before the bot's ✅ is dropped", async () => {
+		it("a second rank emoji before the bot's ✅ joins the ranking", async () => {
 			const s = setup();
 			const e10 = rankEmoji(s, s.sub10);
 			const e15 = rankEmoji(s, s.sub15);
@@ -1127,7 +1127,7 @@ describe("quickrank / rank", () => {
 			);
 			t.discord.userReacts(target, s.owner, "✅");
 			await t.discord.waitForBotMessage(s.channel, { after: start });
-			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
+			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10", "SUB-15"]);
 		});
 
 		it("two rank emojis at once start one ranking", async () => {
@@ -1158,9 +1158,7 @@ describe("quickrank / rank", () => {
 			});
 			// every reaction's hook has finished
 			await t.discord.eventsHandled();
-			// one ranking: one ✅ and one announcement. The second emoji may or may not
-			// have joined it (whether it came before the collector started), so it gives
-			// SUB-10, perhaps SUB-15, each once.
+			// one ranking: one ✅ and one announcement, giving each role once
 			expect(
 				t.discord.callsSince(
 					start,
