@@ -201,25 +201,23 @@ export const battleship: Game<BattleshipState> = element<
 		if (name === "rules") return hidden(RULES);
 		if (state.phase === "joining")
 			return (
-				(await lobbyPress(
-					battleship,
-					battleshipLobby,
+				(await lobbyPress(ctx, {
+					game: battleship,
+					lobby: battleshipLobby,
 					state,
-					seatOf(state),
+					seat: seatOf(state),
 					name,
-					ctx,
-				)) ?? err("Error! Unsupported " + name)
+				})) ?? err("Error! Unsupported " + name)
 			);
 		if (state.phase === "canceled")
 			return err("This game was not started.");
 		if (name === "rematch" && state.phase === "over" && !state.rematch)
-			return await rematch(
-				battleship,
-				battleshipLobby,
-				state.players,
-				{ ...state, rematch: true },
-				ctx,
-			);
+			return await rematch(ctx, {
+				game: battleship,
+				lobby: battleshipLobby,
+				players: state.players,
+				pressed: { ...state, rematch: true },
+			});
 		const seat = state.players.indexOf(by);
 		if (seat === -1) return err("You're not in this game");
 		if (name === "board")

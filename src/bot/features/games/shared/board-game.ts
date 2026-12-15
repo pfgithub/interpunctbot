@@ -108,26 +108,24 @@ export function boardGame<T>(def: {
 				);
 			if (state.mode === "joining")
 				return (
-					(await lobbyPress(
-						el,
+					(await lobbyPress(ctx, {
+						game: el,
 						lobby,
 						state,
-						seatOf(state),
+						seat: seatOf(state),
 						name,
-						ctx,
-					)) ?? err("Error! Unsupported " + name)
+					})) ?? err("Error! Unsupported " + name)
 				);
 			if (state.mode === "canceled")
 				return err("This game was not started.");
 			if (def.game.checkGameOver(state.state)) {
 				if (name === "rematch" && !state.rematch)
-					return await rematch(
-						el,
+					return await rematch(ctx, {
+						game: el,
 						lobby,
-						def.players(state.state),
-						{ ...state, rematch: true },
-						ctx,
-					);
+						players: def.players(state.state),
+						pressed: { ...state, rematch: true },
+					});
 				return err("The game is over");
 			}
 			if (name === "give_up") return def.giveUp(by, state);
