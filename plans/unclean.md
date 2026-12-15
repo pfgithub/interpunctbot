@@ -66,7 +66,6 @@
 
 - **knip skips the exports of the files being split** (`ignoreIssues` in `knip.json`): `sitegen.ts`, `slash-command-manager.ts`, `tests/harness/fake-discord.ts`, `lib/errors.ts` and `docs/dg.ts`. Take each out of the list once it is split, and remove what knip then reports.
 - **The test harness copies the hardening flags**: `tests/harness/start-bot.ts` passes `--disable-proto=delete` itself instead of reading `nix/node-flags.json`.
-- **Separately:** check the licence for the Whitney font served publicly from `website/public/font/`.
 
 ## 7. Comment hygiene
 
@@ -182,6 +181,29 @@ Near-duplicates that should be one name:
 12. **Large data and generated files in git.** The Grafana dashboard JSON (`nix/monitoring/dashboards/`, about 4,800 lines, exported by hand from Grafana) could be generated from a short description of its panels; checking that needs the monitoring VM test. The snapshots are the wire-snapshot item in section 5. (The random word list is plain text now, `words.txt`.)
 
 13. **Determinism and isolation in tests.** Tests that depend on run order, shared state in the fake that is never reset (`external` stubs and `latency` were found), random inputs without seeds, and temporary directories that aren't cleaned up.
+
+# Parallel sources of truth
+
+Code that rebuilds, guesses or re-checks something another part of the program already
+knows. Each one wants a single source that the others read, not a check that they agree.
+
+- **The docs refer to commands and pages by strings, and a drift check catches mismatches.**
+    - `src/docs/slashforms.ts` guesses a usage line's or example's slash form. It takes the longest leading words that name a command, then pairs the rest with the registered options by position. The `Command` already has its arguments in order with names. `sitegen.ts` has a second copy (`slashParts`).
+    - `help/catalog.ts` lists topics by docs path and command name. A page's `panel` names a settings area by string, and `{Command|…}` names a command by text. `src/docs/drift.ts` checks after the fact that each string exists, and so do the build checks.
+    - The framework fills global maps for the docs (`slashFormOfTextCommand`, `frameworkCommandDocsPaths`, `pagelessCommands`, `globalCommandHelp`, `setRegisteredSlashCommands`), because `src/docs` isn't meant to import the bot. But `drift.ts` imports `settings/home` and `help/catalog` anyway.
+    - `slashDocsPath` (`dg.ts`) finds a page by scanning every command for a matching slash path.
+- **Two permission vocabularies.** The framework's `RunnerPerm` (`requires.ts`) and the docs' `RunnerPermission` (`registry.ts`) name the same permissions differently. `helpData` translates one into the other (`manage_messages_here` → `manage_messages_thischannel`, and it drops `manage_messages`). `slashforms.ts` `permissionText` words the docs' names.
+- **`HelpData` copies `CommandDocs`** into a second shape for the docs registry, keyed by path.
+- **Command calls written by hand in messages:** `` `${prefix}emoji unrestrict ${id}` `` (`emoji/index.ts`), the `lists` texts (`custom-commands/texts.ts`), `purge`, `minesweeper`'s usage line, `styles`, and `channels sendMany has been renamed` (`channels/send.ts`). A renamed command leaves them wrong, and they always show the text form, even to someone using slash commands. They want a framework helper that formats a call to a `Command` with arguments, in the form the person uses.
+- **Help paths are written per command** (`/help/customcommands/quotes/remove` for `command remove`, `/help/channels/slowmode/set`). Each feature picks its own hierarchy, and a feature's panel page sits elsewhere (`/help/autoban`, but `/help/administration/autoban` for its panel). Paths that come from the command or the feature would leave the redirects table as the only list of old URLs.
+- **Discord's REST routes are listed by hand three times:**
+    - the edge's allowlist (`edge/policy.ts`)
+    - the metrics' `ROUTE_WORDS` (`observability/metrics.ts`), which decide which path segments become metric labels
+    - the fake Discord's routes
+      The bot's call sites are a fourth, untyped list. One route table of method and path template could feed the allowlist, the metric labels and a typed REST client. `edge/interactions.ts` `RESPONSE_TYPES` also numbers by hand what `discord-api-types` names.
+- **The unknown-interaction answer parses custom_ids itself** (`slash-command-manager.ts`: `split("|")` and a `#…#` regex). That is a third parser beside `framework/interactions.ts` and `framework/elements.ts`.
+- **Setters that hand data to modules:** `setCommandIds` and `setCommandIdRefresh` (`slash-mentions.ts`), `setGatewayInfo` and `setTimedEventsDb` (metrics), `setLogShard`, `setEditInterval`, and `onElementsPurged` (`jobs/retention.ts`). Also the exported mutable `serverStartTime` (`lib/errors.ts`). Each is a value the bot could pass in where it builds the module (More #1).
+- **Removed-command notices** (`channels/removed.ts`) build fake help paths (`/help/deprecated/…`, `/help/removed/…`) and a "renamed as part of Interpunct Bot 3.0" text. A notice is a command that only answers, but it needs a docs path because every command must have one.
 
 # Confirmation pass
 
