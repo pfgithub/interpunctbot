@@ -1,7 +1,7 @@
 // Connect 4 as a button game (rules.ts has the rules and the board).
 
 import { GAME_KINDS } from "../shared/kinds";
-import { btn, rulesButton } from "../shared/button-games";
+import { giveUpButton, rulesButton } from "../shared/buttons";
 import { boardGame, moveButton } from "../shared/board-game";
 import * as rules from "./rules";
 
@@ -23,7 +23,7 @@ export const [connectFour, connectFourLobby] = boardGame({
 			[
 				[n(0), n(1), n(2), n(3)],
 				[n(4), n(5), n(6)],
-				[rulesButton(), btn("give_up", "Give Up", "deny")],
+				[rulesButton(), giveUpButton()],
 			],
 		];
 	},

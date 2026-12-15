@@ -6,6 +6,7 @@ import type * as d from "discord-api-types/v10";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	answerFirst,
+	docsURL,
 	escapeNoPings as safe,
 	fail,
 	none,
@@ -27,6 +28,9 @@ type Question = {
 	correct_answer: string;
 	incorrect_answers: string[];
 };
+
+/** the trivia help page, linked from the permission errors */
+const HELP_PATH = "/help/fun/trivia";
 
 const ANSWER_MS = 20_000;
 /** the "Time Left" edits stop after this, if the answers haven't closed by then */
@@ -88,13 +92,15 @@ export async function trivia(ctx: Ctx): Promise<Response> {
 	if (perms !== undefined && !(perms & P.AddReactions))
 		return fail(
 			raw(
-				"I need permission to `add reactions` here to play trivia\n> https://interpunct.info/help/fun/trivia",
+				"I need permission to `add reactions` here to play trivia\n> " +
+					docsURL(HELP_PATH),
 			),
 		);
 	if (perms !== undefined && !(perms & P.ManageMessages))
 		return fail(
 			raw(
-				"I need permission to `manage messages` here to remove people's reactions in trivia\n> https://interpunct.info/help/fun/trivia",
+				"I need permission to `manage messages` here to remove people's reactions in trivia\n> " +
+					docsURL(HELP_PATH),
 			),
 		);
 	await ctx.discord.typing(ctx.channelId);

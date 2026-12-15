@@ -2,8 +2,8 @@
 // renders, so every button plays).
 
 import { none } from "../../framework";
-import { calculator, makeCalculator } from "../games/calculator/game";
-import { connectFourLobby, connectFour } from "../games/connect4/game";
+import { calculator, createCalculator } from "../games/calculator/game";
+import { connectFourLobby, connectFour } from "../games/connect-four/game";
 import {
 	rockPaperScissors,
 	rockPaperScissorsLobby,
@@ -36,7 +36,7 @@ export const gamesTopic: Topic = {
 			],
 			[
 				"the calculator as it looks today",
-				() => calculator.post(ctx, makeCalculator(me)),
+				() => calculator.post(ctx, createCalculator(me)),
 			],
 		] as const;
 		let n = 0;

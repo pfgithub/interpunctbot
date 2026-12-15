@@ -1,6 +1,6 @@
-// src/bot/features/games/shared/button-games.ts: buttons as the games draw them, the name codec, play
-// against yourself and declarative boards (a game's message is one box: its text, then its
-// rows of buttons).
+// The games' shared pieces (src/bot/features/games/shared): buttons as the games draw them,
+// the name codec, a game's message (one box: its text, then its rows of buttons), play
+// against yourself and declarative boards.
 
 import { describe, expect, it } from "vitest";
 import { element } from "../../../src/bot/framework";
@@ -12,14 +12,14 @@ import type { InnerBlock } from "../../../src/bot/framework/layout";
 import { wireMessage, type Msg } from "../../../src/bot/framework/message";
 import { testCtx } from "../test-ctx";
 import { isLayout, type View } from "../../../src/bot/framework/view";
+import { gameButton } from "../../../src/bot/features/games/shared/buttons";
+import { declarativeBoard } from "../../../src/bot/features/games/shared/declarative-board";
 import {
-	board,
-	btn,
-	declarative,
-	names,
-	playAgainstYourself,
+	buttonNameCodec,
+	gameMessage,
 	type Game,
-} from "../../../src/bot/features/games/shared/button-games";
+} from "../../../src/bot/features/games/shared/game";
+import { playAgainstYourself } from "../../../src/bot/features/games/shared/lobby";
 import { memoryElements } from "../framework/helpers";
 
 const wire = (m: Msg<string>) =>
@@ -52,8 +52,8 @@ const firstButton = (v: View<unknown>) => {
 };
 
 describe("game buttons", () => {
-	it("a board is one box: the text, then the rows", () => {
-		const v = board("hi", [[btn("a", "a", "accept")], []]);
+	it("a game message is one box: the text, then the rows", () => {
+		const v = gameMessage("hi", [[gameButton("a", "a", "accept")], []]);
 		expect(textOf(v)).toBe("hi");
 		// empty rows are left out
 		expect(box(v).map((b) => b.type)).toEqual(["text", "row"]);
@@ -63,9 +63,11 @@ describe("game buttons", () => {
 		const json = wire({
 			rows: [
 				[
-					btn("a", " ", "accept"),
-					btn("b", "x", "deny", { disabled: false }),
-					btn("c", "y", "primary", { emoji: "476514294075490306" }),
+					gameButton("a", " ", "accept"),
+					gameButton("b", "x", "deny", { disabled: false }),
+					gameButton("c", "y", "primary", {
+						emoji: "476514294075490306",
+					}),
 				],
 			],
 		});
@@ -89,17 +91,17 @@ describe("game buttons", () => {
 	});
 
 	it("a name's comma-separated parts are the custom_id's", () => {
-		expect(names.encode("T,1,2")).toEqual(["T", "1", "2"]);
-		expect(names.decode(["T", "1", "2"])).toBe("T,1,2");
-		expect(names.decode([])).toBe("");
+		expect(buttonNameCodec.encode("T,1,2")).toEqual(["T", "1", "2"]);
+		expect(buttonNameCodec.decode(["T", "1", "2"])).toBe("T,1,2");
+		expect(buttonNameCodec.decode([])).toBe("");
 	});
 });
 
 type S = { n: number; by?: string };
 const counter: Game<S> = element<S, string>({
 	kind: "LIBTEST",
-	...names,
-	...declarative<S>((state) => ({
+	...buttonNameCodec,
+	...declarativeBoard<S>((state) => ({
 		content: "n=" + state.n,
 		rows: [
 			[
@@ -157,7 +159,7 @@ describe("declarative boards", () => {
 		const press = (name: string, stage: number) =>
 			pressElement(
 				counter,
-				{ id, stage, parts: names.encode(name) },
+				{ id, stage, parts: buttonNameCodec.encode(name) },
 				[],
 				ctx,
 				{

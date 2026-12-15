@@ -15,18 +15,21 @@ import type { BattleshipState } from "./battleship/game";
 import type { CircleGameState } from "./circle-game/game";
 import type { BoardGameState } from "./shared/board-game";
 import { checkersRules } from "./checkers/rules";
-import { connectFourRules } from "./connect4/rules";
+import { connectFourRules } from "./connect-four/rules";
 import { paperSoccerRules } from "./paper-soccer/rules";
 import { ultimateTicTacToeRules } from "./ultimate-tic-tac-toe/rules";
 import type { InfiniteTicTacToeState } from "./infinite-tic-tac-toe/game";
 import { GAME_KINDS, type GameName } from "./shared/kinds";
-import type { Game, GameUpdate } from "./shared/button-games";
+import type { Game, GameUpdate } from "./shared/game";
 import type { RockPaperScissorsState } from "./rock-paper-scissors/game";
 import type { TicTacToeState } from "./tic-tac-toe/game";
 
 /** Each game element kind's name in the metrics */
 const GAME_NAMES = new Map<string, GameName>(
-	Object.entries(GAME_KINDS).map(([name, kind]) => [kind, name as GameName]),
+	(Object.keys(GAME_KINDS) as GameName[]).map((name) => [
+		GAME_KINDS[name],
+		name,
+	]),
 );
 
 /** How a game with this state ended; undefined while it goes on (or for games that don't end). */
@@ -92,13 +95,12 @@ function statusEnd(s: { status: { s: string } }): GameEnd {
 }
 
 function boardGameEnd<T>(
-	game: { checkGameOver(state: T): boolean },
+	game: { isOver(state: T): boolean },
 	how: (state: T) => GameEnd,
 ): (s: BoardGameState<T>) => GameEnd | undefined {
 	return (s) => {
 		if (s.mode === "canceled") return "canceled";
-		if (s.mode !== "playing" || !game.checkGameOver(s.state))
-			return undefined;
+		if (s.mode !== "playing" || !game.isOver(s.state)) return undefined;
 		return how(s.state);
 	};
 }

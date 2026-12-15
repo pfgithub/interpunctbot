@@ -13,7 +13,7 @@ import {
 	userSelect,
 	type Button,
 } from "../../framework";
-import { RULES_EMOJI } from "../games/shared/button-games";
+import { RULES_EMOJI } from "../games/shared/buttons";
 import { label, send, someRole, type Topic } from "./common";
 import { press, sampleRoute } from "./route";
 
