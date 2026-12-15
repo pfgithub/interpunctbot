@@ -51,7 +51,7 @@ import { log, setLogProcess } from "../observability/log";
 import * as metrics from "../observability/metrics";
 import { globalConfig, loadConfig } from "../config";
 import { statePath } from "../paths";
-import { isFirstProcess, processId } from "../transport/edge-gateway";
+import { isFirstProcess, processIndex } from "../transport/bot-process";
 import { runInBackground } from "../observability/background";
 import { markReady } from "./uptime";
 import { env } from "../env";
@@ -179,17 +179,17 @@ export function startBot(bot: Bot): void {
 		users: guildState.totalMemberCount(),
 	}));
 	// Feature-usage counters (src/observability/command-usage.ts): each bot process writes its own rows.
-	startUsage(processId());
+	startUsage(processIndex());
 	// Product and growth numbers from the database (src/observability/db-stats.ts), exported with the metrics.
 	startStats({
-		process: processId(),
+		process: processIndex(),
 		first: isFirstProcess(),
 		guildCount: () => guildState.size,
 	});
 	// Prometheus metrics (src/observability/metrics.ts): with INTERPUNCT_METRICS_PORT set, bot process N
 	// serves /metrics on 127.0.0.1:(port + N).
-	setLogProcess(String(processId()));
-	metrics.startMetrics(processId());
+	setLogProcess(String(processIndex()));
+	metrics.startMetrics(processIndex());
 	if (env.heartbeat) startHeartbeat(bot);
 
 	// systemd stops the service with SIGTERM to every process in it (KillMode=control-group),

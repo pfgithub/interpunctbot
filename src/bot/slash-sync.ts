@@ -7,7 +7,7 @@ import type { Bot } from "./app";
 import { globalConfig } from "../config";
 import { env } from "../env";
 import { log } from "../observability/log";
-import { isFirstProcess } from "../transport/edge-gateway";
+import { isFirstProcess } from "../transport/bot-process";
 import { setCommandIdRefresh, setCommandIds } from "./slash-mentions";
 import type {
 	SlashCommandList,
