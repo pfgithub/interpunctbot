@@ -8,7 +8,8 @@ type Component = {
 	accessory?: Component;
 	[key: string]: unknown;
 };
-type Body = { content?: string | null; components?: Component[] } | undefined;
+// a REST body, an interaction response's data or a stored FakeMessage
+type Body = { content?: string | null; components?: unknown[] } | undefined;
 
 /** A legacy action row as the tests know it. */
 export type FlatRow = { type: 1; components: any[] };
@@ -27,7 +28,7 @@ export function textOf(body: Body): string {
 			walk(c.components);
 		}
 	};
-	walk(body?.components);
+	walk(body?.components as Component[] | undefined);
 	return out.join("\n");
 }
 
@@ -46,7 +47,7 @@ export function rowsOf(body: Body): FlatRow[] {
 				out.push({ type: 1, components: [c.accessory] });
 		}
 	};
-	walk(body?.components);
+	walk(body?.components as Component[] | undefined);
 	return out;
 }
 
