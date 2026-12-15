@@ -957,7 +957,7 @@ describe("quickrank / rank", () => {
 			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 		});
 
-		it("KNOWN BUG: on the bot's message in a non-ticket channel of the ticket category, its topic's mention is ranked", async () => {
+		it("the bot's message in a non-ticket channel of the ticket category is ignored", async () => {
 			const s = setup();
 			const category = s.guild.addChannel("TICKETS", { type: 4 });
 			const rules = s.guild.addChannel("rules", {
@@ -977,13 +977,15 @@ describe("quickrank / rank", () => {
 			);
 			const start = t.discord.mark();
 			t.discord.userReacts(own, s.owner, emoji);
-			// the bot asks for the ✅ to rank the topic's member
-			await t.discord.waitForCall(
-				(c) =>
-					c.route === ROUTES.putMyReaction &&
-					c.params.message === own.id,
-				{ after: start },
-			);
+			t.discord.userSends(rules, s.member, "ip!test");
+			await t.discord.waitForBotMessage(rules, { after: start });
+			// the reactions are handled too
+			await t.discord.eventsHandled();
+			expect(
+				t.discord
+					.callsSince(start, (c) => c.method !== "GET")
+					.map((c) => c.route),
+			).toEqual(["POST /channels/:channel/messages"]);
 		});
 
 		it("the bot's own message outside a ticket is ignored", async () => {
