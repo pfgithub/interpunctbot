@@ -52,7 +52,7 @@ describe("quickrank / rank", () => {
 	 */
 	async function deliver(
 		s: S,
-		ranks?: Ranks | object,
+		ranks?: Ranks,
 		ticket?: object,
 	): Promise<void> {
 		if (ranks || ticket)
@@ -61,13 +61,7 @@ describe("quickrank / rank", () => {
 				[
 					s.guild.id,
 					"ip!",
-					ranks
-						? JSON.stringify(
-								"byName" in ranks
-									? ranks
-									: quickrankSettings(ranks),
-							)
-						: null,
+					ranks ? JSON.stringify(quickrankSettings(ranks)) : null,
 					ticket ? JSON.stringify(ticket) : null,
 				],
 			);
@@ -585,12 +579,7 @@ describe("quickrank / rank", () => {
 		it("rank: a time rule stored with > gives nothing", async () => {
 			const s = setup();
 			// the old `quickrank add time` refused >, but rules stored before it did stay
-			await deliver(s, {
-				byName: {},
-				byTime: [{ ms: 1200000, when: "over", role: s.sub20.id }],
-				byEmoji: {},
-				alsoGives: {},
-			});
+			await deliver(s, { timesOver: [[20, s.sub20]] });
 			expect(
 				await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-30`),
 			).toMatchInlineSnapshot(
