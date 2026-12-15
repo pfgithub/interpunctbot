@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	emptyGrid,
-	fireAt,
+	fireShot,
 	shipFits,
 	placeShip,
 	placed,
@@ -33,13 +33,13 @@ describe("battleship rules", () => {
 			placeShip(g, 0, ship - 1, [1, 0], ship),
 		);
 		expect(shipsLeft(g)).toBe(5);
-		expect(fireAt(g, 9, 9)).toEqual({ result: "miss" });
-		expect(fireAt(g, 0, 4)).toEqual({ result: "hit" });
-		expect(fireAt(g, 1, 4)).toEqual({ result: "sunk", ship: 5 });
+		expect(fireShot(g, 9, 9)).toEqual({ result: "miss" });
+		expect(fireShot(g, 0, 4)).toEqual({ result: "hit" });
+		expect(fireShot(g, 1, 4)).toEqual({ result: "sunk", ship: 5 });
 		expect(shipsLeft(g)).toBe(4);
 		for (const [y, length] of [5, 4, 3, 3].entries())
 			for (let x = 0; x < length; x++) {
-				const shot = fireAt(g, x, y);
+				const shot = fireShot(g, x, y);
 				if (y === 3 && x === length - 1)
 					expect(shot).toEqual({ result: "won", ship: 4 });
 			}

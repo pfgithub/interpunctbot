@@ -151,7 +151,7 @@ describe("/settings → General", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const managers = guild.addRole("bot managers");
-		const manager = t.discord.makeUser("manager");
+		const manager = t.discord.createUser("manager");
 		guild.addMember(manager, [managers]);
 		await t.bot.query(
 			"insert into guilds (id, prefix, manage_bot_role) values (?, ?, ?)",

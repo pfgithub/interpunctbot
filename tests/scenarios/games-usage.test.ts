@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { rowsOf } from "../harness/layout";
 import { type FakeMessage, type FakeUser } from "../harness/fake-discord";
-import { sleep, pressComponent } from "../harness/helpers";
+import { pressComponent } from "../harness/conversation";
+import { sleep } from "../../src/lib/sleep";
 
 type Totals = Map<string, number>;
 
@@ -49,8 +50,8 @@ describe("games' usage counters", () => {
 	it("game commands, slash forms and buttons", async () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const alice = t.discord.makeUser("alice");
-		const bob = t.discord.makeUser("bob");
+		const alice = t.discord.createUser("alice");
+		const bob = t.discord.createUser("bob");
 		guild.addMember(alice);
 		guild.addMember(bob);
 		t.discord.deliverGuild(guild);

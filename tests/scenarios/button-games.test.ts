@@ -5,9 +5,16 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot, dbJson } from "../harness/bot";
-import { pressComponent } from "../harness/helpers";
+import { pressComponent } from "../harness/conversation";
 import { savedGame } from "../harness/games";
-import { rowsOf, textOf } from "../harness/layout";
+import {
+	buttonsOf,
+	idNamed,
+	idOf,
+	labelRows,
+	rowsOf,
+	textOf,
+} from "../harness/layout";
 import {
 	type FakeChannel,
 	type FakeMessage,
@@ -16,61 +23,15 @@ import {
 
 const EPHEMERAL = 1 << 6;
 
-type Button = {
-	type: number;
-	custom_id?: string;
-	label?: string;
-	style?: number;
-	url?: string;
-	disabled?: boolean;
-};
-type Row = { type: 1; components: Button[] };
-
-const buttons = (rows: Row[]) => rows.flatMap((r) => r.components);
-/** custom_id of the button whose id ends with `|<name>` (`#n#E|<kind>|<id>|<stage>|<name>`). */
-function idFor(rows: Row[], name: string): string {
-	const b = buttons(rows).find((c) => c.custom_id?.endsWith("|" + name));
-	if (!b)
-		throw new Error(
-			`no button "${name}" in: ${buttons(rows)
-				.map((c) => c.custom_id ?? c.label)
-				.join(", ")}`,
-		);
-	return b.custom_id!;
-}
-/** custom_id of the first button with this label. */
-function byLabel(rows: Row[], label: string): string {
-	const b = buttons(rows).find((c) => c.label === label);
-	if (!b?.custom_id)
-		throw new Error(
-			`no button labelled "${label}" in: ${buttons(rows)
-				.map((c) => c.label)
-				.join(", ")}`,
-		);
-	return b.custom_id;
-}
-/** Labels per row, for readable snapshots. Zero-width spaces become "·". */
-function layout(rows: Row[]): string[] {
-	return rows.map((r) =>
-		r.components
-			.map(
-				(c) =>
-					(c.label ?? "?").replace(/​/g, "·") +
-					(c.disabled ? "(off)" : ""),
-			)
-			.join(" | "),
-	);
-}
-
 describe("button games", () => {
 	const t = useBot();
 
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const alice = t.discord.makeUser("alice");
-		const bob = t.discord.makeUser("bob");
-		const carol = t.discord.makeUser("carol");
+		const alice = t.discord.createUser("alice");
+		const bob = t.discord.createUser("bob");
+		const carol = t.discord.createUser("carol");
 		guild.addMember(alice);
 		guild.addMember(bob);
 		guild.addMember(carol);
@@ -89,7 +50,7 @@ describe("button games", () => {
 		return {
 			content: textOf(call.body),
 			msg,
-			rows: rowsOf(call.body) as Row[],
+			rows: rowsOf(call.body),
 		};
 	}
 
@@ -100,7 +61,7 @@ describe("button games", () => {
 	/** Start a game with `alice` and have `bob` join. Returns the playing message. */
 	async function startAndJoin(s: ReturnType<typeof setup>, cmd: string) {
 		const g = await command(s.general, s.alice, cmd);
-		const r = await click(g.msg, s.bob, idFor(g.rows, "join"));
+		const r = await click(g.msg, s.bob, idNamed(g.rows, "join"));
 		expect(r.type).toBe(7);
 		return { msg: g.msg, joining: g, r, rows: rowsOf(r.data) };
 	}
@@ -131,7 +92,7 @@ describe("button games", () => {
 				-# Get four in a row, in any direction."
 			`,
 			);
-			expect(layout(g.rows)).toMatchInlineSnapshot(`
+			expect(labelRows(g.rows)).toMatchInlineSnapshot(`
 				[
 				  "Join | Cancel | Rules",
 				]
@@ -141,26 +102,26 @@ describe("button games", () => {
 		it("rules are an ephemeral reply and don't advance the game", async () => {
 			const s = setup();
 			const g = await command(s.general, s.alice, "ip!connect4");
-			const r = await click(g.msg, s.carol, idFor(g.rows, "rules"));
+			const r = await click(g.msg, s.carol, idNamed(g.rows, "rules"));
 			expect(r.type).toBe(4);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 			expect(textOf(r.data)).toMatchInlineSnapshot(
 				`"Try to get 4 in a row in any direction, including diagonal."`,
 			);
 			// the join button still works
-			const joined = await click(g.msg, s.bob, idFor(g.rows, "join"));
+			const joined = await click(g.msg, s.bob, idNamed(g.rows, "join"));
 			expect(joined.type).toBe(7);
 		});
 
 		it("only the starter can cancel", async () => {
 			const s = setup();
 			const g = await command(s.general, s.alice, "ip!checkers");
-			const denied = await click(g.msg, s.bob, idFor(g.rows, "end"));
+			const denied = await click(g.msg, s.bob, idNamed(g.rows, "end"));
 			expect(t.discord.redact(textOf(denied.data))).toMatchInlineSnapshot(
 				`"<:error:0> Only <@<user:alice>> can cancel."`,
 			);
 			expect(denied.data.flags).toBe(EPHEMERAL);
-			const r = await click(g.msg, s.alice, idFor(g.rows, "end"));
+			const r = await click(g.msg, s.alice, idNamed(g.rows, "end"));
 			expect(r.type).toBe(7);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"### Checkers
@@ -177,13 +138,15 @@ describe("button games", () => {
 			const join = t.discord.clickButton(
 				g.msg,
 				s.alice,
-				idFor(g.rows, "join"),
+				idNamed(g.rows, "join"),
 			);
 			const r = await t.discord.waitForInteractionResponse(join);
 			expect(r.type).toBe(4);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 			expect(textOf(r.data)).toBe("You are already in the game.");
-			expect(layout(rowsOf(r.data))).toEqual(["Play against yourself"]);
+			expect(labelRows(rowsOf(r.data))).toEqual([
+				"Play against yourself",
+			]);
 			// the copy is in the message only alice sees, and its button is there
 			const anyway = await click(
 				t.discord.replyMessage(join),
@@ -213,19 +176,19 @@ describe("button games", () => {
 				-# Get three in a row."
 			`,
 			);
-			expect(layout(g.rows)).toMatchInlineSnapshot(`
+			expect(labelRows(g.rows)).toMatchInlineSnapshot(`
 				[
 				  "Join | Cancel",
 				]
 			`);
 
-			let r = await click(g.msg, s.bob, idFor(g.rows, "join"));
+			let r = await click(g.msg, s.bob, idNamed(g.rows, "join"));
 			expect(r.type).toBe(7);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
 				`"It's your turn <@<user:alice>>, You are X"`,
 			);
 			let rows = rowsOf(r.data);
-			expect(layout(rows)).toMatchInlineSnapshot(`
+			expect(labelRows(rows)).toMatchInlineSnapshot(`
 				[
 				  "· | · | ·",
 				  "· | · | ·",
@@ -243,14 +206,14 @@ describe("button games", () => {
 				[s.alice, "T,2,0"],
 			];
 			for (const [who, tile] of moves) {
-				r = await click(g.msg, who, idFor(rows, tile));
+				r = await click(g.msg, who, idNamed(rows, tile));
 				expect(r.type).toBe(7);
 				rows = rowsOf(r.data);
 			}
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
 				`"<@<user:alice>> won! (Three in a row). Players: X <@<user:alice>>, O <@<user:bob>>"`,
 			);
-			expect(layout(rows)).toMatchInlineSnapshot(`
+			expect(labelRows(rows)).toMatchInlineSnapshot(`
 				[
 				  "X | X | X",
 				  "O | O | ·",
@@ -269,10 +232,10 @@ describe("button games", () => {
 			const g = await start(s);
 			// carol's client still shows the lobby
 			const lobby = t.discord.olderRender(g.msg);
-			await click(g.msg, s.bob, idFor(g.rows, "join"));
+			await click(g.msg, s.bob, idNamed(g.rows, "join"));
 			// g.rows are stage-0 buttons; the game is at stage 1 now: the press only
 			// redraws the game as it is
-			const r = await click(lobby, s.carol, idFor(g.rows, "join"));
+			const r = await click(lobby, s.carol, idNamed(g.rows, "join"));
 			expect(r.type).toBe(7);
 			expect(t.discord.redact(textOf(r.data))).toBe(
 				"It's your turn <@<user:alice>>, You are X",
@@ -285,11 +248,11 @@ describe("button games", () => {
 		it("the other player clicking out of turn is told it's not their turn", async () => {
 			const s = setup();
 			const g = await start(s);
-			const joined = await click(g.msg, s.bob, idFor(g.rows, "join"));
+			const joined = await click(g.msg, s.bob, idNamed(g.rows, "join"));
 			const r = await click(
 				g.msg,
 				s.bob,
-				idFor(rowsOf(joined.data), "T,1,1"),
+				idNamed(rowsOf(joined.data), "T,1,1"),
 			);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
 				`"<:error:0> It's not your turn."`,
@@ -300,11 +263,11 @@ describe("button games", () => {
 		it("someone outside the game clicking a tile", async () => {
 			const s = setup();
 			const g = await start(s);
-			const joined = await click(g.msg, s.bob, idFor(g.rows, "join"));
+			const joined = await click(g.msg, s.bob, idNamed(g.rows, "join"));
 			const r = await click(
 				g.msg,
 				s.carol,
-				idFor(rowsOf(joined.data), "T,1,1"),
+				idNamed(rowsOf(joined.data), "T,1,1"),
 			);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
 				`"<:error:0> You're not in this game."`,
@@ -314,11 +277,11 @@ describe("button games", () => {
 		it("give up", async () => {
 			const s = setup();
 			const g = await start(s);
-			const joined = await click(g.msg, s.bob, idFor(g.rows, "join"));
+			const joined = await click(g.msg, s.bob, idNamed(g.rows, "join"));
 			const r = await click(
 				g.msg,
 				s.alice,
-				idFor(rowsOf(joined.data), "give_up"),
+				idNamed(rowsOf(joined.data), "give_up"),
 			);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
 				`"<@<user:bob>> won! (Other player gave up). Players: X <@<user:alice>>, O <@<user:bob>>"`,
@@ -347,7 +310,7 @@ describe("button games", () => {
 				==============
 				Try to get 4 in a row in any direction, including diagonal."
 			`);
-			expect(layout(g.rows)).toMatchInlineSnapshot(`
+			expect(labelRows(g.rows)).toMatchInlineSnapshot(`
 				[
 				  "1 | 2 | 3 | 4",
 				  "5 | 6 | 7",
@@ -359,12 +322,12 @@ describe("button games", () => {
 			let r: any;
 			// red = alice (column 1), yellow = bob (column 2)
 			for (let i = 0; i < 3; i++) {
-				r = await click(g.msg, s.alice, byLabel(rows, "1"));
+				r = await click(g.msg, s.alice, idOf(rows, "1"));
 				rows = rowsOf(r.data);
-				r = await click(g.msg, s.bob, byLabel(rows, "2"));
+				r = await click(g.msg, s.bob, idOf(rows, "2"));
 				rows = rowsOf(r.data);
 			}
-			r = await click(g.msg, s.alice, byLabel(rows, "1"));
+			r = await click(g.msg, s.alice, idOf(rows, "1"));
 			expect(r.type).toBe(7);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"
@@ -381,7 +344,7 @@ describe("button games", () => {
 				==============
 				Try to get 4 in a row in any direction, including diagonal."
 			`);
-			expect(layout(rowsOf(r.data))).toEqual(["Rules | Rematch"]);
+			expect(labelRows(rowsOf(r.data))).toEqual(["Rules | Rematch"]);
 			expect(
 				(await savedGame(t.bot, rowsOf(r.data))).state.state.status.s,
 			).toBe("winner");
@@ -390,7 +353,7 @@ describe("button games", () => {
 		it("moving out of turn", async () => {
 			const s = setup();
 			const g = await startAndJoin(s, "ip!connect4");
-			const r = await click(g.msg, s.bob, byLabel(g.rows, "4"));
+			const r = await click(g.msg, s.bob, idOf(g.rows, "4"));
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
 				`"<:error:0> You can't make that move."`,
 			);
@@ -400,11 +363,15 @@ describe("button games", () => {
 		it("giving up: only the player whose turn it is", async () => {
 			const s = setup();
 			const g = await startAndJoin(s, "ip!connect4");
-			const denied = await click(g.msg, s.bob, idFor(g.rows, "give_up"));
+			const denied = await click(
+				g.msg,
+				s.bob,
+				idNamed(g.rows, "give_up"),
+			);
 			expect(t.discord.redact(textOf(denied.data))).toMatchInlineSnapshot(
 				`"<:error:0> It's not your turn."`,
 			);
-			const r = await click(g.msg, s.alice, idFor(g.rows, "give_up"));
+			const r = await click(g.msg, s.alice, idNamed(g.rows, "give_up"));
 			expect(r.type).toBe(7);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"
@@ -428,16 +395,20 @@ describe("button games", () => {
 			const g = await startAndJoin(s, "ip!connect4");
 			// bob's client still shows the board before alice gave up
 			const playing = t.discord.olderRender(g.msg);
-			const over = await click(g.msg, s.alice, idFor(g.rows, "give_up"));
+			const over = await click(
+				g.msg,
+				s.alice,
+				idNamed(g.rows, "give_up"),
+			);
 			const r = await click(
 				g.msg,
 				s.bob,
-				idFor(rowsOf(over.data), "rules"),
+				idNamed(rowsOf(over.data), "rules"),
 			);
 			// rules still work on a finished game
 			expect(r.type).toBe(4);
 			// a stale move button redraws the finished game
-			const stale = await click(playing, s.bob, byLabel(g.rows, "3"));
+			const stale = await click(playing, s.bob, idOf(g.rows, "3"));
 			expect(stale.type).toBe(7);
 			expect(textOf(stale.data)).toBe(textOf(over.data));
 		});
@@ -462,7 +433,7 @@ describe("button games", () => {
 				<:rt:0><:et:0><:rC:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>
 				=== <@<user:alice>>'s turn (<:rt:0>) ==="
 			`);
-			expect(layout(g.rows)).toMatchInlineSnapshot(`
+			expect(labelRows(g.rows)).toMatchInlineSnapshot(`
 				[
 				  "↖(off) | ↗(off) | Rules",
 				  "↙(off) | ↘(off) | Give Up",
@@ -473,16 +444,16 @@ describe("button games", () => {
 			`);
 
 			// pick the first movable piece, then the first enabled arrow
-			const piece = buttons(g.rows).find(
-				(b) => /^[1-9A-C]$/.test(b.label!) && !b.disabled,
+			const piece = buttonsOf(g.rows).find(
+				(b) => /^[1-9A-C]$/.test(b.label) && !b.disabled,
 			)!;
-			let r = await click(g.msg, s.alice, piece.custom_id!);
+			let r = await click(g.msg, s.alice, piece.custom_id);
 			expect(r.type).toBe(7);
-			const arrow = buttons(rowsOf(r.data)).find(
-				(b) => /^[↖↗↙↘]$/.test(b.label!) && !b.disabled,
+			const arrow = buttonsOf(rowsOf(r.data)).find(
+				(b) => /^[↖↗↙↘]$/.test(b.label) && !b.disabled,
 			)!;
 			expect(arrow).toBeDefined();
-			r = await click(g.msg, s.alice, arrow.custom_id!);
+			r = await click(g.msg, s.alice, arrow.custom_id);
 			expect(r.type).toBe(7);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"**Checkers**
@@ -502,12 +473,12 @@ describe("button games", () => {
 			const denied = await click(
 				g.msg,
 				s.alice,
-				idFor(rowsOf(r.data), "give_up"),
+				idNamed(rowsOf(r.data), "give_up"),
 			);
 			expect(t.discord.redact(textOf(denied.data))).toMatchInlineSnapshot(
 				`"<:error:0> It's not your turn."`,
 			);
-			r = await click(g.msg, s.bob, idFor(rowsOf(r.data), "give_up"));
+			r = await click(g.msg, s.bob, idNamed(rowsOf(r.data), "give_up"));
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"**Checkers**
 				=== <@<user:alice>> won! (Other player gave up) ===
@@ -521,7 +492,7 @@ describe("button games", () => {
 				<:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>
 				=== <@<user:alice>> won! (Other player gave up) ==="
 			`);
-			expect(layout(rowsOf(r.data))).toEqual(["Rules | Rematch"]);
+			expect(labelRows(rowsOf(r.data))).toEqual(["Rules | Rematch"]);
 		});
 	});
 
@@ -552,7 +523,7 @@ describe("button games", () => {
 				==============
 				"
 			`);
-			expect(layout(g.rows)).toMatchInlineSnapshot(`
+			expect(labelRows(g.rows)).toMatchInlineSnapshot(`
 				[
 				  "1 | 2 | 3",
 				  "4 | 5 | 6",
@@ -562,9 +533,9 @@ describe("button games", () => {
 			`);
 
 			// pick board 5, then square 1
-			let r = await click(g.msg, s.alice, byLabel(g.rows, "5"));
+			let r = await click(g.msg, s.alice, idOf(g.rows, "5"));
 			expect(r.type).toBe(7);
-			expect(layout(rowsOf(r.data))).toMatchInlineSnapshot(`
+			expect(labelRows(rowsOf(r.data))).toMatchInlineSnapshot(`
 				[
 				  "1 | 2 | 3",
 				  "4 | 5 | 6",
@@ -572,7 +543,7 @@ describe("button games", () => {
 				  "⎌ | Rules | Give Up",
 				]
 			`);
-			r = await click(g.msg, s.alice, byLabel(rowsOf(r.data), "1"));
+			r = await click(g.msg, s.alice, idOf(rowsOf(r.data), "1"));
 			expect(r.type).toBe(7);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"
@@ -599,10 +570,10 @@ describe("button games", () => {
 			const denied = await click(
 				g.msg,
 				s.alice,
-				idFor(rowsOf(r.data), "give_up"),
+				idNamed(rowsOf(r.data), "give_up"),
 			);
 			expect(textOf(denied.data)).toMatch(/It's not your turn\.$/);
-			r = await click(g.msg, s.bob, idFor(rowsOf(r.data), "give_up"));
+			r = await click(g.msg, s.bob, idNamed(rowsOf(r.data), "give_up"));
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"
 				**Ultimate Tic Tac Toe**
@@ -629,7 +600,7 @@ describe("button games", () => {
 		it("the rules include a link button", async () => {
 			const s = setup();
 			const g = await command(s.general, s.alice, "ip!uttt");
-			const r = await click(g.msg, s.bob, idFor(g.rows, "rules"));
+			const r = await click(g.msg, s.bob, idNamed(g.rows, "rules"));
 			expect(rowsOf(r.data)[0]!.components[0]).toMatchObject({
 				style: 5,
 				url: "https://interpunct.info/help/fun/ultimatetictactoe",
@@ -650,12 +621,12 @@ describe("button games", () => {
 				-# Get three in a row on a board without edges."
 			`,
 			);
-			expect(layout(g.rows)).toMatchInlineSnapshot(`
+			expect(labelRows(g.rows)).toMatchInlineSnapshot(`
 				[
 				  "Join | Cancel | Rules",
 				]
 			`);
-			let r = await click(g.msg, s.bob, byLabel(g.rows, "Join"));
+			let r = await click(g.msg, s.bob, idOf(g.rows, "Join"));
 			expect(r.type).toBe(7);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"<@<user:alice>>'s turn (X)
@@ -671,7 +642,7 @@ describe("button games", () => {
 				⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
 				⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛"
 			`);
-			expect(layout(rowsOf(r.data))).toMatchInlineSnapshot(`
+			expect(labelRows(rowsOf(r.data))).toMatchInlineSnapshot(`
 				[
 				  "·(off) | ·(off) | ·(off) | ·(off) | ·(off)",
 				  "·(off) | · | · | · | ·(off)",
@@ -682,7 +653,11 @@ describe("button games", () => {
 			`);
 
 			// tile ids are relative to the centre, which moves to the last tile played
-			r = await click(g.msg, s.alice, idFor(rowsOf(r.data), "TILE,0,0"));
+			r = await click(
+				g.msg,
+				s.alice,
+				idNamed(rowsOf(r.data), "TILE,0,0"),
+			);
 			expect(r.type).toBe(7);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"<@<user:bob>>'s turn (O)
@@ -702,15 +677,15 @@ describe("button games", () => {
 			const notYourTurn = await click(
 				g.msg,
 				s.alice,
-				idFor(rows, "TILE,1,1"),
+				idNamed(rows, "TILE,1,1"),
 			);
 			expect(textOf(notYourTurn.data)).toMatch(/It's not your turn\.$/);
-			const taken = await click(g.msg, s.bob, idFor(rows, "TILE,0,0"));
+			const taken = await click(g.msg, s.bob, idNamed(rows, "TILE,0,0"));
 			expect(textOf(taken.data)).toMatch(
 				/You can't play on that tile\.$/,
 			);
 			// (there is no give up button)
-			expect(buttons(rows).some((b) => b.label === "Give Up")).toBe(
+			expect(buttonsOf(rows).some((b) => b.label === "Give Up")).toBe(
 				false,
 			);
 		});
@@ -720,7 +695,7 @@ describe("button games", () => {
 		it("the game-over line names the X and O players", async () => {
 			const s = setup();
 			const g = await command(s.general, s.alice, "ip!infinitetictactoe");
-			const joined = await click(g.msg, s.bob, byLabel(g.rows, "Join"));
+			const joined = await click(g.msg, s.bob, idOf(g.rows, "Join"));
 			// tile ids are relative to the last tile played: X plays (0,0), (1,0), (2,0)
 			let rows = rowsOf(joined.data);
 			let content = "";
@@ -731,7 +706,7 @@ describe("button games", () => {
 				[s.bob, "TILE,0,1"],
 				[s.alice, "TILE,1,-1"],
 			] as const) {
-				const r = await click(g.msg, user, idFor(rows, tile));
+				const r = await click(g.msg, user, idNamed(rows, tile));
 				expect(r.type).toBe(7);
 				rows = rowsOf(r.data);
 				content = t.discord.redact(textOf(r.data));
@@ -754,13 +729,13 @@ describe("button games", () => {
 				"POST /interactions/:interaction/:token/callback",
 				400,
 			);
-			const move = await click(g.msg, s.alice, byLabel(g.rows, "↑"));
+			const move = await click(g.msg, s.alice, idOf(g.rows, "↑"));
 			expect(move.type).toBe(7);
 			// alice clicks Give Up on the new message right away: it's bob's turn now
 			const denied = await click(
 				g.msg,
 				s.alice,
-				idFor(rowsOf(move.data), "give_up"),
+				idNamed(rowsOf(move.data), "give_up"),
 			);
 			expect(t.discord.redact(textOf(denied.data))).toMatchInlineSnapshot(
 				`"<:error:0> It's not your turn."`,
@@ -778,12 +753,12 @@ describe("button games", () => {
 			const first = t.discord.clickButton(
 				g.msg,
 				s.alice,
-				byLabel(g.rows, "↑"),
+				idOf(g.rows, "↑"),
 			);
 			const second = t.discord.clickButton(
 				g.msg,
 				s.alice,
-				byLabel(g.rows, "↗️"),
+				idOf(g.rows, "↗️"),
 			);
 			const [r1, r2] = await Promise.all([
 				t.discord.waitForInteractionResponse(first),
@@ -821,7 +796,7 @@ describe("button games", () => {
 				⬛⬛⬛<:ps_01100000:0><:ps_01010000:0>
 				-"
 			`);
-			expect(layout(g.rows)).toMatchInlineSnapshot(`
+			expect(labelRows(g.rows)).toMatchInlineSnapshot(`
 				[
 				  "↖ | ↑ | ↗️",
 				  "← | ·(off) | →",
@@ -830,17 +805,17 @@ describe("button games", () => {
 				]
 			`);
 
-			let r = await click(g.msg, s.alice, byLabel(g.rows, "↑"));
+			let r = await click(g.msg, s.alice, idOf(g.rows, "↑"));
 			expect(r.type).toBe(7);
 			const denied = await click(
 				g.msg,
 				s.alice,
-				idFor(rowsOf(r.data), "give_up"),
+				idNamed(rowsOf(r.data), "give_up"),
 			);
 			expect(t.discord.redact(textOf(denied.data))).toMatchInlineSnapshot(
 				`"<:error:0> It's not your turn."`,
 			);
-			r = await click(g.msg, s.bob, idFor(rowsOf(r.data), "give_up"));
+			r = await click(g.msg, s.bob, idNamed(rowsOf(r.data), "give_up"));
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"-
 				<@<user:alice>> won.
@@ -865,7 +840,7 @@ describe("button games", () => {
 		it("the second player's line", async () => {
 			const s = setup();
 			const g = await startAndJoin(s, "ip!papersoccer");
-			const r = await click(g.msg, s.carol, idFor(g.rows, "rules"));
+			const r = await click(g.msg, s.carol, idNamed(g.rows, "rules"));
 			expect(t.discord.redact(textOf(r.data))).toContain(
 				"⬇️ <@<user:bob>> wins by getting the ball to the **bottom** of the screen.",
 			);
@@ -889,7 +864,7 @@ describe("button games", () => {
 				"It's your turn <@<user:alice>>
 				Try to be the last player to take a circle."
 			`);
-			expect(layout(g.rows)).toMatchInlineSnapshot(`
+			expect(labelRows(g.rows)).toMatchInlineSnapshot(`
 				[
 				  "·1 | Give Up",
 				  "·2 | ·1",
@@ -910,14 +885,14 @@ describe("button games", () => {
 				[s.alice, "C,1,0"],
 			];
 			for (const [who, key] of moves) {
-				r = await click(g.msg, who, idFor(rows, key));
+				r = await click(g.msg, who, idNamed(rows, key));
 				expect(r.type).toBe(7);
 				rows = rowsOf(r.data);
 			}
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
 				`"<@<user:alice>> won! (Took the last circle). Players: <@<user:alice>>, <@<user:bob>>"`,
 			);
-			expect(layout(rows)).toMatchInlineSnapshot(`
+			expect(labelRows(rows)).toMatchInlineSnapshot(`
 				[
 				  "·(off)",
 				  "·(off) | ·(off)",
@@ -932,7 +907,7 @@ describe("button games", () => {
 		it("the other player clicking out of turn is told it's not their turn", async () => {
 			const s = setup();
 			const g = await startAndJoin(s, "ip!circlegame");
-			const r = await click(g.msg, s.bob, idFor(g.rows, "C,1,4"));
+			const r = await click(g.msg, s.bob, idNamed(g.rows, "C,1,4"));
 			expect(t.discord.redact(textOf(r.data))).toMatch(
 				/It's not your turn\.$/,
 			);
@@ -946,7 +921,7 @@ describe("button games", () => {
 			const s = setup();
 			const g = await command(s.general, s.alice, "ip!calculator");
 			expect(g.content).toBe("```\n0\n```");
-			expect(layout(g.rows)).toMatchInlineSnapshot(`
+			expect(labelRows(g.rows)).toMatchInlineSnapshot(`
 				[
 				  "xʸ(off) | ± | ⌫ | AC",
 				  "7 | 8 | 9 | ÷(off)",
@@ -958,7 +933,7 @@ describe("button games", () => {
 
 			let rows = g.rows;
 			const press = async (label: string, who = s.alice) => {
-				const r = await click(g.msg, who, byLabel(rows, label));
+				const r = await click(g.msg, who, idOf(rows, label));
 				expect(r.type).toBe(7);
 				rows = rowsOf(r.data);
 				return textOf(r.data);
@@ -994,13 +969,13 @@ describe("button games", () => {
 		it("only the player can press their calculator", async () => {
 			const s = setup();
 			const g = await command(s.general, s.alice, "ip!calculator");
-			const r = await click(g.msg, s.bob, byLabel(g.rows, "7"));
+			const r = await click(g.msg, s.bob, idOf(g.rows, "7"));
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
 				`"<:error:0> Only the member who posted this calculator can press its buttons."`,
 			);
 			expect(r.data.flags).toBe(EPHEMERAL);
 			// the player still can
-			const mine = await click(g.msg, s.alice, byLabel(g.rows, "7"));
+			const mine = await click(g.msg, s.alice, idOf(g.rows, "7"));
 			expect(textOf(mine.data)).toBe("```\n7\n```");
 		});
 
@@ -1009,7 +984,7 @@ describe("button games", () => {
 			const g = await command(s.general, s.alice, "ip!calculator");
 			const id = parseInt(
 				/#E\|CALC\|(\w+)\|/.exec(
-					g.rows[0]!.components[0]!.custom_id!,
+					g.rows[0]!.components[0]!.custom_id,
 				)![1]!,
 				36,
 			);
@@ -1017,17 +992,17 @@ describe("button games", () => {
 				JSON.stringify({ current: "" }),
 				id,
 			]);
-			const r = await click(g.msg, s.bob, byLabel(g.rows, "7"));
+			const r = await click(g.msg, s.bob, idOf(g.rows, "7"));
 			expect(textOf(r.data)).toBe("```\n7\n```");
 		});
 
 		it("= with nothing to calculate is disabled; clicking it anyway errors", async () => {
 			const s = setup();
 			const g = await command(s.general, s.alice, "ip!calculator");
-			expect(buttons(g.rows).find((b) => b.label === "=")!.disabled).toBe(
-				true,
-			);
-			const r = await click(g.msg, s.alice, byLabel(g.rows, "="));
+			expect(
+				buttonsOf(g.rows).find((b) => b.label === "=")!.disabled,
+			).toBe(true);
+			const r = await click(g.msg, s.alice, idOf(g.rows, "="));
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
 				`"<:error:0> There is nothing to calculate."`,
 			);
@@ -1039,7 +1014,7 @@ describe("button games", () => {
 			let rows = g.rows;
 			let content = "";
 			for (const label of ["1", "÷", "0", "="]) {
-				const r = await click(g.msg, s.alice, byLabel(rows, label));
+				const r = await click(g.msg, s.alice, idOf(rows, label));
 				rows = rowsOf(r.data);
 				content = textOf(r.data);
 			}
@@ -1064,13 +1039,13 @@ describe("button games", () => {
 				<:ocean:0><:sand:0><:sand:0><:sand:0>
 				"
 			`);
-			expect(layout(g.rows)).toMatchInlineSnapshot(`
+			expect(labelRows(g.rows)).toMatchInlineSnapshot(`
 				[
 				  "← | ↑ | →",
 				]
 			`);
-			const move = buttons(g.rows).find((b) => !b.disabled)!;
-			const r = await click(g.msg, s.alice, move.custom_id!);
+			const move = buttonsOf(g.rows).find((b) => !b.disabled)!;
+			const r = await click(g.msg, s.alice, move.custom_id);
 			expect(r.type).toBe(7);
 			expect(textOf(r.data)).toMatch(/\n1 - .+$/);
 		});
@@ -1078,8 +1053,8 @@ describe("button games", () => {
 		it("only the player can move", async () => {
 			const s = setup();
 			const g = await command(s.general, s.alice, "ip!goi");
-			const move = buttons(g.rows).find((b) => !b.disabled)!;
-			const r = await click(g.msg, s.bob, move.custom_id!);
+			const move = buttonsOf(g.rows).find((b) => !b.disabled)!;
+			const r = await click(g.msg, s.bob, move.custom_id);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
 				`"<:error:0> Only the player who started this game can press its buttons."`,
 			);
@@ -1134,7 +1109,7 @@ describe("button games", () => {
 		it("place the carrier", async () => {
 			const s = setup();
 			const g = await legacyBoard(s);
-			expect(layout(g.rows)).toMatchInlineSnapshot(`
+			expect(labelRows(g.rows)).toMatchInlineSnapshot(`
 				[
 				  "Go to their board | Place Ship(off) | Ready(off)",
 				  "A | B | C | D | E",
@@ -1160,7 +1135,7 @@ describe("button games", () => {
 
 			let rows = g.rows;
 			const press = async (key: string, who = s.alice) => {
-				const r = await click(g.msg, who, idFor(rows, key));
+				const r = await click(g.msg, who, idNamed(rows, key));
 				if (r.type === 7) rows = rowsOf(r.data);
 				return r;
 			};
@@ -1168,10 +1143,10 @@ describe("button games", () => {
 			await press("NUM,x,0");
 			await press("NUM,y,0");
 			expect(
-				buttons(rows).find((b) => b.label === "Place Ship")!.disabled,
+				buttonsOf(rows).find((b) => b.label === "Place Ship")!.disabled,
 			).toBe(false);
 			await press("SHIPS");
-			expect(layout(rows)).toMatchInlineSnapshot(`
+			expect(labelRows(rows)).toMatchInlineSnapshot(`
 				[
 				  "< Back",
 				  "🟫🟫🟫🟫🟫 | 🟩🟩🟩🟩 | 🟧🟧🟧 | 🟪🟪🟪 | 🟥🟥",
@@ -1192,7 +1167,7 @@ describe("button games", () => {
 		it("other users can't touch your board", async () => {
 			const s = setup();
 			const g = await legacyBoard(s);
-			const r = await click(g.msg, s.bob, idFor(g.rows, "NUM,x,0"));
+			const r = await click(g.msg, s.bob, idNamed(g.rows, "NUM,x,0"));
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
 				`"<:error:0> This isn't your game."`,
 			);

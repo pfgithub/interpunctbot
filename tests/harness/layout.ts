@@ -20,11 +20,12 @@ export type FlatRow = { type: 1; components: any[] };
 
 export { textOf } from "./fake-discord/text";
 
-/** The custom_id of a message body's first component labelled `label`, however deep. */
-export function idOf(body: Body, label: string): string {
-	const c = allComponents((body?.components ?? []) as Component[]).find(
-		(x) => x.label === label,
-	);
+/** The custom_id of a message body's (or its rows') first component labelled `label`. */
+export function idOf(from: Body | readonly FlatRow[], label: string): string {
+	const all: Component[] = Array.isArray(from)
+		? (from as readonly FlatRow[]).flatMap((r) => r.components)
+		: allComponents(((from as Body)?.components ?? []) as Component[]);
+	const c = all.find((x) => x.label === label);
 	if (!c?.custom_id)
 		throw new Error(`no component labelled ${JSON.stringify(label)}`);
 	return c.custom_id;
@@ -42,6 +43,54 @@ export function rowsOf(body: Body): FlatRow[] {
 				: c.accessory?.type === COMPONENT.BUTTON
 					? [{ type: 1, components: [c.accessory] }]
 					: [],
+	);
+}
+
+/** A message body or its rows (rowsOf). */
+type BodyOrRows = Body | readonly FlatRow[];
+const rowsIn = (from: BodyOrRows): readonly FlatRow[] =>
+	Array.isArray(from) ? from : rowsOf(from as Body);
+
+/** Every button and select in a message body's rows, in order. */
+export function buttonsOf(from: BodyOrRows): any[] {
+	return rowsIn(from).flatMap((r) => r.components);
+}
+
+/**
+ * The custom_id of an element's button by its name: the id's last part
+ * (`#n#E|<kind>|<id>|<stage>|<name>`).
+ */
+export function idNamed(from: BodyOrRows, name: string): string {
+	const all = buttonsOf(from);
+	const b = all.find((c) => c.custom_id?.endsWith("|" + name));
+	if (!b?.custom_id)
+		throw new Error(
+			`no button ${JSON.stringify(name)} in: ${all
+				.map((c) => c.custom_id ?? c.label)
+				.join(", ")}`,
+		);
+	return b.custom_id;
+}
+
+/** The custom_id of the first button labelled `key`, or else whose name (idNamed) is `key`. */
+export function idByLabelOrName(from: BodyOrRows, key: string): string {
+	const b = buttonsOf(from).find(
+		(c) => c.label === key || c.custom_id?.endsWith("|" + key),
+	);
+	if (!b?.custom_id) throw new Error(`no button ${JSON.stringify(key)}`);
+	return b.custom_id;
+}
+
+/** The buttons' labels row by row ("A | B(off)"), zero-width spaces shown as "·". */
+export function labelRows(from: BodyOrRows): string[] {
+	return rowsIn(from).map((r) =>
+		r.components
+			.map(
+				(c) =>
+					(c.label ?? "?").replace(/\u200b/g, "·") +
+					(c.disabled ? "(off)" : ""),
+			)
+			.join(" | "),
 	);
 }
 

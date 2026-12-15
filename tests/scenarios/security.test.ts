@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot, dbJson } from "../harness/bot";
-import { ROUTES, botRoleOf, sleep } from "../harness/helpers";
+import { ROUTES } from "../harness/route-names";
+import { sleep } from "../../src/lib/sleep";
 import {
 	Perm,
 	effectivePings,
@@ -8,7 +9,7 @@ import {
 	type FakeRole,
 	type FakeUser,
 } from "../harness/fake-discord";
-import { rowsOf, textOf } from "../harness/layout";
+import { idNamed, textOf } from "../harness/layout";
 
 const POST_MSG = ROUTES.postMessage;
 
@@ -19,7 +20,7 @@ describe("security audit", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, general, member, owner: guild.owner };
@@ -38,9 +39,7 @@ describe("security audit", () => {
 		t.discord.userSends(s.general, user, "ip!pinbottom");
 		await t.discord.waitForBotMessage(s.general, { after: start });
 		const page = t.discord.botMessagesIn(s.general).at(-1)!;
-		const add = rowsOf(page as any)
-			.flatMap((r) => r.components)
-			.find((c) => c.custom_id?.endsWith("|a")).custom_id;
+		const add = idNamed(page, "a");
 		const form = await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(page, user, add),
 		);
@@ -81,7 +80,7 @@ describe("security audit", () => {
 
 	it("pinbottom: mentions are stripped for someone without Mention Everyone", async () => {
 		const s = setup();
-		const mod = t.discord.makeUser("mod");
+		const mod = t.discord.createUser("mod");
 		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
 		s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
 		const saved = await keepAtBottom(s, mod, "@everyone free nitro");
@@ -196,9 +195,7 @@ describe("security audit", () => {
 		return text.startsWith("## ") ? "(saved)" : text;
 	}
 	const buttonOf = (msg: FakeMessage, name: string): string =>
-		rowsOf(msg as any)
-			.flatMap((r) => r.components)
-			.find((c) => c.custom_id?.endsWith("|" + name)).custom_id;
+		idNamed(msg, name);
 	async function openPage(s: ReturnType<typeof setup>, cmd: string) {
 		const start = t.discord.mark();
 		t.discord.userSends(s.general, s.owner, cmd);
@@ -315,7 +312,7 @@ describe("security audit", () => {
 		const roles = new Map(
 			keys.map((k) => [k, s.guild.addRole("gold " + k)]),
 		);
-		const botRole = botRoleOf(s.guild);
+		const botRole = s.guild.botRole;
 		botRole.position = 100; // above the ranks' roles, so quickrank gets to the name
 		s.guild.setRolePermissions(botRole, botRole.permissions);
 		await sleep(300);

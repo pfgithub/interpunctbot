@@ -5,7 +5,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { storedDeleteRule } from "../harness/autodelete";
 import { freePort, useBot } from "../harness/bot";
-import { sleep } from "../harness/helpers";
 
 const port = await freePort();
 
@@ -32,14 +31,22 @@ describe("stats", () => {
 			["error_hidden", "admins"],
 			["error_hidden_30d", "admins"],
 			["element_stale", "redrawn"],
-		])
+		] as const)
 			await t.bot.query(
 				"insert into usage_daily (day, process, metric, key, count, guilds) values (?, 7, ?, ?, 1, 1)",
 				[day, metric, key],
 			);
-		// two stats runs (one a second) after the rows were stored
-		await sleep(2500);
-		const text = await scrape();
+		// the next stats run (one a second) after the rows were stored
+		const text = await vi.waitFor(async () => {
+			const scraped = await scrape();
+			expect(
+				value(
+					scraped,
+					`interpunct_usage_today{metric="element_stale",key="redrawn"}`,
+				),
+			).toBe(1);
+			return scraped;
+		});
 		expect(
 			value(
 				text,

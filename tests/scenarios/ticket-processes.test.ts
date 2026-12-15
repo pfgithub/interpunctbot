@@ -7,7 +7,7 @@ import { textOf } from "../harness/layout";
 import { Perm, shardOf, snowflake } from "../harness/fake-discord";
 import { untimed, waitForBotText } from "../harness/panels";
 import { postTicketButton } from "../harness/tickets";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../../src/lib/sleep";
 
 const CREATE_CHANNEL = "POST /guilds/:guild/channels";
 const DELETE_CHANNEL = "DELETE /channels/:channel";
@@ -36,7 +36,7 @@ describe("tickets with two bot processes", () => {
 				{ id: botRole.id, type: 0, allow: Perm.ViewChannel, deny: 0n },
 			],
 		});
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		await t.bot.query(
 			"insert into guilds (id, prefix, ticket) values (?, ?, ?)",
@@ -111,7 +111,7 @@ describe("tickets with two bot processes", () => {
 				{ id: botRole.id, type: 0, allow: Perm.ViewChannel, deny: 0n },
 			],
 		});
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		const invitation = t.discord.existingMessage(
 			config,

@@ -12,7 +12,7 @@ import {
 	type FakeMessage,
 	type FakeUser,
 } from "../harness/fake-discord";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../../src/lib/sleep";
 
 describe("welcome / goodbye messages", () => {
 	const t = useBot();
@@ -91,7 +91,7 @@ describe("welcome / goodbye messages", () => {
 	/** A member joins; the welcome message posted in `channel`. */
 	async function join(s: S, channel: FakeChannel, name = "newbie") {
 		const start = t.discord.mark();
-		const user = t.discord.makeUser(name);
+		const user = t.discord.createUser(name);
 		s.guild.addMember(user);
 		const greet = await t.discord.waitForBotMessage(channel, {
 			after: start,
@@ -164,7 +164,7 @@ describe("welcome / goodbye messages", () => {
 
 	it("welcome: strips mentions for people without Mention Everyone", async () => {
 		const s = setup();
-		const mod = t.discord.makeUser("mod");
+		const mod = t.discord.createUser("mod");
 		const modRole = s.guild.addRole("mod", Perm.ManageGuild);
 		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
 		s.guild.addMember(mod, [modRole]);
@@ -198,7 +198,7 @@ describe("welcome / goodbye messages", () => {
 		// into a role mention (the bot has Mention Everyone)
 		const s = setup();
 		const role = s.guild.addRole("staff");
-		const mod = t.discord.makeUser("mod");
+		const mod = t.discord.createUser("mod");
 		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
 		s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
 		const sneaky = `@@everyoneeveryone @@herehere <<@1>@&${role.id}> hi {Mention}`;
@@ -244,7 +244,7 @@ describe("welcome / goodbye messages", () => {
 		);
 		t.discord.deliverGuild(guild);
 		const start = t.discord.mark();
-		const newbie = t.discord.makeUser("newbie");
+		const newbie = t.discord.createUser("newbie");
 		guild.addMember(newbie);
 		const greet = await t.discord.waitForBotMessage(welcome, {
 			after: start,
@@ -275,7 +275,7 @@ describe("welcome / goodbye messages", () => {
 		);
 		t.discord.deliverGuild(guild);
 		let start = t.discord.mark();
-		const newbie = t.discord.makeUser("newbie");
+		const newbie = t.discord.createUser("newbie");
 		guild.addMember(newbie);
 		const hi = await t.discord.waitForBotMessage(system, { after: start });
 		start = t.discord.mark();
@@ -340,7 +340,7 @@ describe("welcome / goodbye messages", () => {
 			}
 		`);
 		await nothingSent(() =>
-			s.guild.addMember(t.discord.makeUser("newbie")),
+			s.guild.addMember(t.discord.createUser("newbie")),
 		);
 	});
 
@@ -359,7 +359,7 @@ describe("welcome / goodbye messages", () => {
 			}
 		`);
 		await nothingSent(() =>
-			s.guild.addMember(t.discord.makeUser("newbie")),
+			s.guild.addMember(t.discord.createUser("newbie")),
 		);
 	});
 
@@ -390,7 +390,7 @@ describe("welcome / goodbye messages", () => {
 
 	it("goodbye: set, then a leaving member is announced", async () => {
 		const s = setup();
-		const leaver = t.discord.makeUser("leaver");
+		const leaver = t.discord.createUser("leaver");
 		s.guild.addMember(leaver);
 		expect(await save(s, "goodbye", s.welcome, "Bye {Name} ({Mention})"))
 			.toMatchInlineSnapshot(`
@@ -417,7 +417,7 @@ describe("welcome / goodbye messages", () => {
 		const s = setup();
 		await save(s, "goodbye", s.welcome, "Bye {Name}");
 		await save(s, "goodbye", s.welcome, "");
-		const leaver = t.discord.makeUser("leaver");
+		const leaver = t.discord.createUser("leaver");
 		s.guild.addMember(leaver);
 		await sleep(200);
 		await nothingSent(() => t.discord.memberLeaves(s.guild, leaver));
@@ -425,7 +425,7 @@ describe("welcome / goodbye messages", () => {
 
 	it("requires Manage Server", async () => {
 		const s = setup();
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		s.guild.addMember(member);
 		const reply = await openPanel(s, member);
 		expect(t.discord.redact(textOf(reply))).toMatchInlineSnapshot(
@@ -435,7 +435,7 @@ describe("welcome / goodbye messages", () => {
 
 	it("goodbye: strips mentions for people without Mention Everyone; only mentions leaves it empty, so off", async () => {
 		const s = setup();
-		const mod = t.discord.makeUser("mod");
+		const mod = t.discord.createUser("mod");
 		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
 		s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
 		expect(await save(s, "goodbye", s.welcome, "bye @everyone", mod))
@@ -480,7 +480,7 @@ describe("welcome / goodbye messages", () => {
 			}
 		`);
 		await nothingSent(() =>
-			s.guild.addMember(t.discord.makeUser("newbie")),
+			s.guild.addMember(t.discord.createUser("newbie")),
 		);
 	});
 
@@ -490,7 +490,7 @@ describe("welcome / goodbye messages", () => {
 		await save(s, "welcome", gone, "hi {Mention}");
 		t.discord.userDeletesChannel(gone);
 		await nothingSent(() =>
-			s.guild.addMember(t.discord.makeUser("newbie")),
+			s.guild.addMember(t.discord.createUser("newbie")),
 		);
 	});
 
@@ -507,7 +507,7 @@ describe("welcome / goodbye messages", () => {
 
 	it("/msgs setup opens the panel privately; it needs Manage Server", async () => {
 		const s = setup();
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		s.guild.addMember(member);
 		const open = async (user: FakeUser) => {
 			const ix = t.discord.slashCommand(s.config, user, "msgs", [
@@ -563,7 +563,7 @@ describe("welcome / goodbye messages", () => {
 		`);
 		// and nothing was saved
 		await nothingSent(() =>
-			s.guild.addMember(t.discord.makeUser("newbie")),
+			s.guild.addMember(t.discord.createUser("newbie")),
 		);
 	});
 });

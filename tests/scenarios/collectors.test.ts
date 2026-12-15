@@ -22,7 +22,7 @@ describe("collectors with two bot processes", () => {
 			while (shardOf(id, 2) !== shard);
 			const guild = t.discord.createGuild({ id });
 			const channel = guild.addChannel("general");
-			const member = t.discord.makeUser("member");
+			const member = t.discord.createUser("member");
 			guild.addMember(member);
 			t.discord.deliverGuild(guild);
 

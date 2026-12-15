@@ -3,9 +3,10 @@ import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { storedDeleteRule } from "../harness/autodelete";
 import { useBot, dbJson } from "../harness/bot";
-import { chan, group, sleep, str, sub } from "../harness/helpers";
+import { chan, group, str, sub } from "../harness/slash-options";
+import { sleep } from "../../src/lib/sleep";
 import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
-import { rowsOf, textOf } from "../harness/layout";
+import { idByLabelOrName, textOf } from "../harness/layout";
 
 const EPHEMERAL = 1 << 6;
 
@@ -23,7 +24,7 @@ describe("slash commands", () => {
 		});
 		const general = guild.addChannel("general");
 		const auto = guild.addChannel("auto");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, general, auto, member, owner: guild.owner };
@@ -142,13 +143,7 @@ describe("slash commands", () => {
 						t.discord.clickButton(
 							panel,
 							s.owner,
-							rowsOf(panel as any)
-								.flatMap((r) => r.components)
-								.find(
-									(c) =>
-										c.label === name ||
-										c.custom_id?.endsWith("|" + name),
-								).custom_id,
+							idByLabelOrName(panel, name),
 						),
 					);
 				await press("g"); // General's →
@@ -206,7 +201,7 @@ describe("slash commands", () => {
 
 	describe("guards", () => {
 		it("rejects interactions in DMs", async () => {
-			const user = t.discord.makeUser("dm-user");
+			const user = t.discord.createUser("dm-user");
 			const ix = {
 				id: String(BigInt(Date.now()) << 22n),
 				token: "",
@@ -615,7 +610,7 @@ describe("slash commands", () => {
 		it("mentions autodelete when rules exist", async () => {
 			const guild = t.discord.createGuild();
 			const general = guild.addChannel("general");
-			const member = t.discord.makeUser("member");
+			const member = t.discord.createUser("member");
 			guild.addMember(member);
 			// a prefix rule, as the autodelete panel stores it
 			await t.bot.query(

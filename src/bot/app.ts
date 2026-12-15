@@ -125,15 +125,27 @@ export function createBot(
 
 /** Connect the bot, answer its events and start its jobs. */
 export function startBot(bot: Bot): void {
-	const { core, rest, gateway, guildState, framework, timedEvents } = bot;
 	log.info("starting");
-	connectGateway(gateway);
+	connectGateway(bot.gateway);
 	listenForMessages(bot);
 	listenForInteractions(bot);
+	const guildDeletions = botGuildDeletions(bot);
+	const jobs = onReady(bot, guildDeletions);
+	startObservability(bot);
+	stopOnShutdown(bot, jobs);
+	listenForMembersAndEdits(bot);
+	followGuilds(bot, guildDeletions);
+	logUnhandledRejections(() => metrics.unhandledRejection());
+}
 
-	// Data of a server the bot was removed from is deleted after a delay and a check with
-	// Discord (src/db/guild-deletion.ts), given how to ask Discord.
-	const guildDeletions = createGuildDeletions({
+type GuildDeletions = ReturnType<typeof createGuildDeletions>;
+
+/**
+ * Data of a server the bot was removed from is deleted after a delay and a check with
+ * Discord (src/db/guild-deletion.ts), given how to ask Discord.
+ */
+function botGuildDeletions({ rest, guildState }: Bot): GuildDeletions {
+	return createGuildDeletions({
 		inCache: (id) => guildState.has(id),
 		isBotInGuild: async (id) => {
 			try {
@@ -153,7 +165,15 @@ export function startBot(bot: Bot): void {
 			}
 		},
 	});
+}
 
+/**
+ * What each gateway ready starts: the restart report, the timed events, the activity and the
+ * slash command sync, and (in the first process, once) the retention jobs and the deletion
+ * sweep. Returns what stops the jobs it started.
+ */
+function onReady(bot: Bot, guildDeletions: GuildDeletions): { stop(): void } {
+	const { rest, gateway, timedEvents } = bot;
 	/** The retention jobs, in the first process once it is ready (src/jobs/retention.ts). */
 	let retention: { stop(): void } | undefined;
 	gateway.on("ready", () => {
@@ -189,7 +209,17 @@ export function startBot(bot: Bot): void {
 			guildDeletions.startSweep();
 		}
 	});
+	return {
+		stop() {
+			timedEvents.stop();
+			retention?.stop();
+		},
+	};
+}
 
+/** The activity, the counters, the stats, the metrics and the heartbeat. */
+function startObservability(bot: Bot): void {
+	const { gateway, guildState, framework } = bot;
 	// update every 30 min
 	setInterval(
 		() => runInBackground(updateActivity(bot), "activity update"),
@@ -211,23 +241,31 @@ export function startBot(bot: Bot): void {
 	// serves /metrics on 127.0.0.1:(port + N).
 	metrics.startMetrics({ processIndex: processIndex(), gateway });
 	if (env.heartbeat) startHeartbeat(bot);
+}
 
-	// systemd stops the service with SIGTERM to every process in it (KillMode=control-group),
-	// so each bot process gets it directly. Claim no more timed events (pending ones stay in
-	// the database) and write the counters gathered since the last flush; at most 10 s, so a
-	// stuck database doesn't hold the stop.
+// systemd stops the service with SIGTERM to every process in it (KillMode=control-group),
+// so each bot process gets it directly. Claim no more timed events (pending ones stay in
+// the database) and write the counters gathered since the last flush; at most 10 s, so a
+// stuck database doesn't hold the stop.
+function stopOnShutdown(bot: Bot, jobs: { stop(): void }): void {
 	onShutdown(
 		"bot",
 		async (signal) => {
-			timedEvents.stop();
-			retention?.stop();
+			jobs.stop();
 			log.info("saving the usage counters before exiting", { signal });
 			bot.usage.stop();
 			await bot.usage.flush();
 		},
 		10_000,
 	);
+}
 
+/** Members joining and leaving (the features' hooks), and the bot's messages edited by Discord. */
+function listenForMembersAndEdits({
+	core,
+	framework,
+	sensitivePictures,
+}: Bot): void {
 	core.on(d.GatewayDispatchEvents.GuildMemberAdd, ({ data }) => {
 		// the features' member hooks: autoban's ban, then the welcome message
 		runInBackground(framework.memberAdded(data), "member joined");
@@ -240,11 +278,17 @@ export function startBot(bot: Bot): void {
 	// the bot's messages whose pictures Discord marks as sensitive after they're sent
 	core.on(d.GatewayDispatchEvents.MessageUpdate, ({ data }) => {
 		runInBackground(
-			bot.sensitivePictures.updated(data),
+			sensitivePictures.updated(data),
 			"sensitive picture check",
 		);
 	});
+}
 
+/** Joins and removals: the data deletion scheduled or cancelled, and the startup check. */
+function followGuilds(
+	{ gateway, guildState }: Bot,
+	guildDeletions: GuildDeletions,
+): void {
 	// joins and removals from our own guild state (src/transport/guilds.ts), not every
 	// GUILD_CREATE/GUILD_DELETE: those after READY and around outages are neither
 	guildState.listen({
@@ -289,8 +333,6 @@ export function startBot(bot: Bot): void {
 		present: (id) => guildState.has(id),
 	});
 	gateway.on("shardReady", reconcile);
-
-	logUnhandledRejections(() => metrics.unhandledRejection());
 }
 
 /**

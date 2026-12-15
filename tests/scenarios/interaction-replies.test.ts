@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { sub } from "../harness/slash-options";
 
 const EPHEMERAL = 1 << 6;
 const LOADING = 1 << 7;
@@ -17,23 +18,16 @@ describe("interaction replies stored as messages", () => {
 		t.discord.storeInteractionReplies = true;
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, general, owner: guild.owner, member };
 	}
-	const sub = (name: string, options: unknown[] = []) => [
-		{ type: 1, name, options },
-	];
-
 	it("a reply is a message with interaction_metadata, echoed over the gateway", async () => {
 		const s = setup();
-		const ix = t.discord.slashCommand(
-			s.general,
-			s.owner,
-			"fwnew",
+		const ix = t.discord.slashCommand(s.general, s.owner, "fwnew", [
 			sub("card"),
-		);
+		]);
 		await t.discord.waitForInteractionResponse(ix);
 		const msg = t.discord.replyMessages.get(ix.id)!;
 		expect(msg.channel_id).toBe(s.general.id);
@@ -58,12 +52,9 @@ describe("interaction replies stored as messages", () => {
 
 	it("a deferred reply is 'thinking' until the @original edit fills it in", async () => {
 		const s = setup();
-		const ix = t.discord.slashCommand(
-			s.general,
-			s.owner,
-			"fwnew",
+		const ix = t.discord.slashCommand(s.general, s.owner, "fwnew", [
 			sub("slowcard"),
-		);
+		]);
 		await t.discord.waitForInteractionResponse(ix);
 		const msg = t.discord.replyMessages.get(ix.id)!;
 		await t.discord.waitForInteractionResponse(ix, { nth: 1 });
@@ -109,12 +100,9 @@ describe("interaction replies stored as messages", () => {
 
 	it("the bot reads the echoed replies without errors", async () => {
 		const s = setup();
-		const ix = t.discord.slashCommand(
-			s.general,
-			s.owner,
-			"fwnew",
+		const ix = t.discord.slashCommand(s.general, s.owner, "fwnew", [
 			sub("card"),
-		);
+		]);
 		await t.discord.waitForInteractionResponse(ix);
 		const msg = t.discord.replyMessages.get(ix.id)!;
 		expect(msg.interaction_metadata).toMatchObject({
@@ -131,12 +119,9 @@ describe("interaction replies stored as messages", () => {
 		const s = setup();
 		t.discord.storeInteractionReplies = false;
 		const before = t.discord.botMessagesIn(s.general).length;
-		const ix = t.discord.slashCommand(
-			s.general,
-			s.owner,
-			"fwnew",
+		const ix = t.discord.slashCommand(s.general, s.owner, "fwnew", [
 			sub("card"),
-		);
+		]);
 		await t.discord.waitForInteractionResponse(ix);
 		expect(t.discord.replyMessages.has(ix.id)).toBe(false);
 		expect(t.discord.botMessagesIn(s.general)).toHaveLength(before);

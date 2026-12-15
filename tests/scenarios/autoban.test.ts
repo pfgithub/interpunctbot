@@ -13,7 +13,8 @@ import {
 import { parseFlow, type Step, type World } from "../../demo/flow/format";
 import { runFlow } from "../../demo/flow/runner";
 import { Panel } from "../harness/panels";
-import { sleep, replyTo } from "../harness/helpers";
+import { replyTo } from "../harness/conversation";
+import { sleep } from "../../src/lib/sleep";
 
 describe("autoban", () => {
 	const t = useBot();
@@ -23,7 +24,7 @@ describe("autoban", () => {
 			botPermissions: opts.botPermissions,
 		});
 		const channel = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, channel, member, owner: guild.owner };
@@ -78,7 +79,7 @@ describe("autoban", () => {
 	async function seeded(columns: Record<string, string>) {
 		const guild = t.discord.createGuild();
 		const channel = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		const names = ["prefix", ...Object.keys(columns)];
 		await t.bot.query(
@@ -226,7 +227,7 @@ describe("autoban", () => {
 	it("bans people who join with a listed word in their name (case-insensitive)", async () => {
 		const s = await seeded({ autoban: JSON.stringify(["twitch.tv"]) });
 		const start = t.discord.mark();
-		const spammer = t.discord.makeUser("Follow me on TWITCH.TV/xyz");
+		const spammer = t.discord.createUser("Follow me on TWITCH.TV/xyz");
 		s.guild.addMember(spammer);
 		const ban = await t.discord.waitForCall(
 			(c) => c.route === "PUT /guilds/:guild/bans/:user",
@@ -239,7 +240,7 @@ describe("autoban", () => {
 	it("doesn't ban people without listed words", async () => {
 		const s = await seeded({ autoban: JSON.stringify(["twitch.tv"]) });
 		const start = t.discord.mark();
-		s.guild.addMember(t.discord.makeUser("normal person"));
+		s.guild.addMember(t.discord.createUser("normal person"));
 		await sleep(500);
 		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
 			[],
@@ -254,7 +255,7 @@ describe("autoban", () => {
 			ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.BanMembers,
 		);
 		const start = t.discord.mark();
-		s.guild.addMember(t.discord.makeUser("twitch.tv/spam"));
+		s.guild.addMember(t.discord.createUser("twitch.tv/spam"));
 		await sleep(500);
 		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
 			[],

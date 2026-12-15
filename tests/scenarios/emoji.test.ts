@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { replyTo } from "../harness/helpers";
+import { replyTo } from "../harness/conversation";
 import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
 
 describe("emoji", () => {
@@ -11,7 +11,7 @@ describe("emoji", () => {
 	function setup(opts: { botPermissions?: bigint } = {}) {
 		const guild = t.discord.createGuild(opts);
 		const channel = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		const emoji = t.discord.addEmoji(guild, "pog");

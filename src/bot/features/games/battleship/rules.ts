@@ -108,7 +108,7 @@ export type Shot =
 	| { result: "won"; ship: ShipNumber };
 
 /** Fires at (x, y), which hasn't been fired at yet. */
-export function fireAt(grid: ShipGrid, x: number, y: number): Shot {
+export function fireShot(grid: ShipGrid, x: number, y: number): Shot {
 	const tile = tileAt(grid, x, y)!;
 	tile.attacked = true;
 	if (tile.ship === WATER) return { result: "miss" };

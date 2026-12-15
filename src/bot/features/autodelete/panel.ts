@@ -63,10 +63,13 @@ import {
 } from "./storage";
 import { plural } from "../../../lib/text";
 import {
+	absent,
 	arrayOf,
 	number,
 	object,
+	oneOf,
 	string,
+	type Check,
 	type Infer,
 } from "../../../db/stored-json";
 
@@ -75,23 +78,33 @@ import {
 const DRAFT = object(DELETE_PARTS, { id: number });
 type Draft = Infer<typeof DRAFT>;
 
-/** As stored (the elements table): the framework reads every stored state through it. */
-const STATE = object(
-	{
-		/** the rules as last read (every press reads them again) */
-		rules: arrayOf(RULE),
-		page: number,
-	},
-	{
-		/** only the rules that delete in this channel */
-		filter: string,
-		/** the rule page, when it's open */
-		draft: DRAFT,
-		/** a rule that can only be deleted here (publishing, inert, for some roles' members) */
-		other: number,
-	},
+/** the fields every page has */
+const PANEL = {
+	/** the rules as last read (every press reads them again) */
+	rules: arrayOf(RULE),
+	page: number,
+};
+/** only the rules that delete in this channel */
+const FILTER = { filter: string };
+/** the rule page, open: a rule being made or changed */
+const DRAFT_PAGE = object(
+	{ ...PANEL, draft: DRAFT },
+	{ ...FILTER, other: absent },
 );
-type State = Infer<typeof STATE>;
+/** a rule that can only be deleted here (publishing, inert, for some roles' members) */
+const OTHER_PAGE = object(
+	{ ...PANEL, other: number },
+	{ ...FILTER, draft: absent },
+);
+/** the list */
+const LIST = object(PANEL, { ...FILTER, draft: absent, other: absent });
+/** As stored (the elements table): the framework reads every stored state through it. */
+const STATE: Check<State> = oneOf(DRAFT_PAGE, OTHER_PAGE, LIST);
+/** The panel's state, any page: a press may open another. */
+type State = Omit<Infer<typeof LIST>, "draft" | "other"> & {
+	draft?: Draft;
+	other?: number;
+};
 
 /** The page the panel shows: a rule being made or changed, a rule to delete, or the list. */
 type Open =

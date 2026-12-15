@@ -6,7 +6,8 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { idOf } from "../harness/layout";
-import { ROUTES, sleep } from "../harness/helpers";
+import { ROUTES } from "../harness/route-names";
+import { sleep } from "../../src/lib/sleep";
 import type { FakeMessage } from "../harness/fake-discord";
 
 const V2 = 1 << 15;
@@ -53,7 +54,7 @@ describe("styles: samples of every message feature", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const role = guild.addRole("Moderators");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		if (opts.fun === false)
 			await t.bot.query(

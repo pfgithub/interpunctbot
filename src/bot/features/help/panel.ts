@@ -186,42 +186,54 @@ async function titleOf(ctx: Ctx, path: string): Promise<string> {
 /** Works out what the page at `at` shows for this member. */
 async function pageAt(ctx: Ctx, at: string): Promise<Page | undefined> {
 	const place = placeOf(at);
-	if (place.kind === "home") {
-		let hidden = 0;
-		const categories: string[] = [];
-		for (const c of HELP_CATEGORIES) {
-			const v = await visibleTopics(ctx, c);
-			hidden += v.hidden;
-			if (v.shown.length) categories.push(c.id);
-		}
-		const help = (await callOf(ctx, helpCommand)).markdown;
-		return { k: "home", categories, hidden, help };
-	}
+	if (place.kind === "home") return await homePage(ctx);
 	if (place.kind === "category") {
 		const c = HELP_CATEGORIES.find((x) => x.id === place.id);
-		if (!c) return undefined;
-		const { shown, hidden } = await visibleTopics(ctx, c);
-		const manage = await canManage(ctx);
-		const lines: Line[] = [];
-		const areas: Area[] = [];
-		for (const t of shown) {
-			const page = ctx.docs.page(t.path);
-			if (!page) continue;
-			const area = areaOf(ctx, t.path);
-			if (area && manage && !areas.includes(area)) areas.push(area);
-			const state = await stateOf(ctx, area, manage);
-			lines.push({
-				path: t.path,
-				title: await titleOf(ctx, t.path),
-				summary: (await renderDocs(ctx, page.description)).trim(),
-				...(t.command !== undefined && {
-					command: slashMention(t.command).markdown,
-				}),
-				...(state !== undefined && { state }),
-			});
-		}
-		return { k: "category", id: c.id, lines, areas, hidden };
+		return c && (await categoryPage(ctx, c));
 	}
+	return await topicPage(ctx, at);
+}
+
+/** The categories with something this member can use, and how many topics are hidden. */
+async function homePage(ctx: Ctx): Promise<Page> {
+	let hidden = 0;
+	const categories: string[] = [];
+	for (const c of HELP_CATEGORIES) {
+		const v = await visibleTopics(ctx, c);
+		hidden += v.hidden;
+		if (v.shown.length) categories.push(c.id);
+	}
+	const help = (await callOf(ctx, helpCommand)).markdown;
+	return { k: "home", categories, hidden, help };
+}
+
+/** A category's topics this member can use, each with its state and settings area. */
+async function categoryPage(ctx: Ctx, c: HelpCategory): Promise<Page> {
+	const { shown, hidden } = await visibleTopics(ctx, c);
+	const manage = await canManage(ctx);
+	const lines: Line[] = [];
+	const areas: Area[] = [];
+	for (const t of shown) {
+		const page = ctx.docs.page(t.path);
+		if (!page) continue;
+		const area = areaOf(ctx, t.path);
+		if (area && manage && !areas.includes(area)) areas.push(area);
+		const state = await stateOf(ctx, area, manage);
+		lines.push({
+			path: t.path,
+			title: await titleOf(ctx, t.path),
+			summary: (await renderDocs(ctx, page.description)).trim(),
+			...(t.command !== undefined && {
+				command: slashMention(t.command).markdown,
+			}),
+			...(state !== undefined && { state }),
+		});
+	}
+	return { k: "category", id: c.id, lines, areas, hidden };
+}
+
+/** A docs page: its heading, its short part, its settings state and its website link. */
+async function topicPage(ctx: Ctx, at: string): Promise<Page | undefined> {
 	const page = ctx.docs.page(at);
 	const dg = ctx.docs.body(at);
 	if (!page || dg === undefined) return undefined;
@@ -288,94 +300,94 @@ function content(
 	s: HelpState,
 	{ for: shownAs }: { for: "panel" | "share" },
 ): Block<HelpMsg> {
-	const shared = shownAs === "share";
-	const blocks: InnerBlock<HelpMsg>[] = [];
-	const go = (label: string, at: string): Button<HelpMsg> =>
-		button({ label, on: { t: "go", at } });
-	const p = s.page;
+	return container<HelpMsg>({}, blocksOf(s.page, shownAs === "share"));
+}
+
+function blocksOf(p: Page, shared: boolean): InnerBlock<HelpMsg>[] {
 	switch (p.k) {
-		case "home": {
-			blocks.push(
-				section<HelpMsg>(
-					raw("## inter·punct help\n" + intro(p.help ?? "`/help`")),
-					link("On the website", helpUrl()),
-				),
-				separator(),
-			);
-			for (const id of p.categories) {
-				const c = HELP_CATEGORIES.find((x) => x.id === id)!;
-				const text = raw(`${c.icon} **${c.name}**\n-# ${c.about}`);
-				blocks.push(
-					shared
-						? textBlock(text)
-						: section<HelpMsg>(
-								text,
-								go(
-									"Browse",
-									atOf({ kind: "category", id: c.id }),
-								),
-							),
-				);
-			}
-			if (p.hidden) blocks.push(textBlock(raw(HIDDEN_NOTE)));
-			break;
-		}
-		case "category": {
-			const c = HELP_CATEGORIES.find((x) => x.id === p.id)!;
-			blocks.push(
-				section<HelpMsg>(
-					raw(`## ${c.icon} ${c.name}\n-# ${c.about}`),
-					link("On the website", helpUrl(categoryAnchor(c))),
-				),
-				separator(),
-			);
-			for (const l of p.lines) {
-				const text = raw(
-					`**${l.title}**${l.command ? " · " + l.command : ""}\n-# ${l.summary}` +
-						(l.state && !shared
-							? `\n-# On this server: ${l.state}`
-							: ""),
-				);
-				blocks.push(
-					shared
-						? textBlock(text)
-						: section<HelpMsg>(text, go("Details", l.path)),
-				);
-			}
-			if (!shared && p.areas.length)
-				blocks.push(
-					row<HelpMsg>(...p.areas.slice(0, 5).map(areaButton)),
-				);
-			if (p.hidden) blocks.push(textBlock(raw(HIDDEN_NOTE)));
-			break;
-		}
-		case "page": {
-			const head = raw(
-				p.head +
-					(p.state && !shared
-						? `\n-# On this server: ${p.state}`
-						: ""),
-			);
-			blocks.push(
-				p.site
-					? section<HelpMsg>(
-							head,
-							link(
-								p.site.more
-									? "More on the website"
-									: "On the website",
-								p.site.url,
-							),
-						)
-					: textBlock(head),
-			);
-			if (p.body) blocks.push(textBlock(raw(p.body)));
-			if (p.area && !shared)
-				blocks.push(row<HelpMsg>(areaButton(p.area)));
-			break;
-		}
+		case "home":
+			return homeBlocks(p, shared);
+		case "category":
+			return categoryBlocks(p, shared);
+		case "page":
+			return topicBlocks(p, shared);
 	}
-	return container<HelpMsg>({}, blocks);
+}
+
+type PageOf<K extends Page["k"]> = Extract<Page, { k: K }>;
+
+const go = (label: string, at: string): Button<HelpMsg> =>
+	button({ label, on: { t: "go", at } });
+
+/** A settings line for staff: where the topic stands on this server (left out of shares). */
+const stateLine = (state: string | undefined, shared: boolean) =>
+	state && !shared ? `\n-# On this server: ${state}` : "";
+
+function homeBlocks(p: PageOf<"home">, shared: boolean): InnerBlock<HelpMsg>[] {
+	const blocks: InnerBlock<HelpMsg>[] = [
+		section<HelpMsg>(
+			raw("## inter·punct help\n" + intro(p.help ?? "`/help`")),
+			link("On the website", helpUrl()),
+		),
+		separator(),
+	];
+	for (const id of p.categories) {
+		const c = HELP_CATEGORIES.find((x) => x.id === id)!;
+		const text = raw(`${c.icon} **${c.name}**\n-# ${c.about}`);
+		const browse = go("Browse", atOf({ kind: "category", id: c.id }));
+		blocks.push(shared ? textBlock(text) : section<HelpMsg>(text, browse));
+	}
+	if (p.hidden) blocks.push(textBlock(raw(HIDDEN_NOTE)));
+	return blocks;
+}
+
+function categoryBlocks(
+	p: PageOf<"category">,
+	shared: boolean,
+): InnerBlock<HelpMsg>[] {
+	const c = HELP_CATEGORIES.find((x) => x.id === p.id)!;
+	const blocks: InnerBlock<HelpMsg>[] = [
+		section<HelpMsg>(
+			raw(`## ${c.icon} ${c.name}\n-# ${c.about}`),
+			link("On the website", helpUrl(categoryAnchor(c))),
+		),
+		separator(),
+	];
+	for (const l of p.lines) {
+		const usage = l.command ? " · " + l.command : "";
+		const text = raw(
+			`**${l.title}**${usage}\n-# ${l.summary}` +
+				stateLine(l.state, shared),
+		);
+		blocks.push(
+			shared
+				? textBlock(text)
+				: section<HelpMsg>(text, go("Details", l.path)),
+		);
+	}
+	if (!shared && p.areas.length)
+		blocks.push(row<HelpMsg>(...p.areas.slice(0, 5).map(areaButton)));
+	if (p.hidden) blocks.push(textBlock(raw(HIDDEN_NOTE)));
+	return blocks;
+}
+
+function topicBlocks(
+	p: PageOf<"page">,
+	shared: boolean,
+): InnerBlock<HelpMsg>[] {
+	const head = raw(p.head + stateLine(p.state, shared));
+	const site =
+		p.site &&
+		link(
+			p.site.more ? "More on the website" : "On the website",
+			p.site.url,
+		);
+	const blocks: InnerBlock<HelpMsg>[] = [
+		site ? section<HelpMsg>(head, site) : textBlock(head),
+	];
+	if (p.body) blocks.push(textBlock(raw(p.body)));
+	if (p.area && !shared) blocks.push(row<HelpMsg>(areaButton(p.area)));
+	return blocks;
 }
 
 function render(s: HelpState): Layout<HelpMsg> {

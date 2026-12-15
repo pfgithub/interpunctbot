@@ -10,7 +10,8 @@ import {
 	type FakeMessage,
 	type FakeUser,
 } from "../harness/fake-discord";
-import { postsAnswering } from "../harness/helpers";
+import { postsAnswering } from "../harness/conversation";
+import { str, sub } from "../harness/slash-options";
 
 const POST_MSG = "POST /channels/:channel/messages";
 const EDIT_ROUTE = "PATCH /channels/:channel/messages/:message";
@@ -28,7 +29,7 @@ describe("message tools", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		return { guild, general, member, owner: guild.owner };
 	}
@@ -658,26 +659,15 @@ describe("message tools", () => {
 	});
 
 	describe("/msgs send | edit | source", () => {
-		const sub = (name: string, options: unknown[] = []) => [
-			{ type: 1, name, options },
-		];
-		const link = (name: string, value: string) => ({
-			type: 3,
-			name,
-			value,
-		});
 		async function slash(
 			s: ReturnType<typeof setup>,
 			user: FakeUser,
 			name: string,
 			options: unknown[] = [],
 		) {
-			const ix = t.discord.slashCommand(
-				s.general,
-				user,
-				"msgs",
+			const ix = t.discord.slashCommand(s.general, user, "msgs", [
 				sub(name, options),
-			);
+			]);
 			return await t.discord.waitForInteractionResponse(ix);
 		}
 
@@ -723,7 +713,7 @@ describe("message tools", () => {
 			await run(s.general, s.owner, "ip!cube");
 			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 			const r = await slash(s, s.owner, "edit", [
-				link("message_link", linkTo(s.guild, msg)),
+				str("message_link", linkTo(s.guild, msg)),
 			]);
 			expect(r.type).toBe(9);
 			expect(r.data.custom_id).toBe(`EDITMSG|${s.general.id}|${msg.id}`);
@@ -747,7 +737,7 @@ describe("message tools", () => {
 				[s.member, linkTo(s.guild, mine)],
 			] as const) {
 				const r = await slash(s, user, "edit", [
-					link("message_link", value),
+					str("message_link", value),
 				]);
 				expect(r.type).toBe(4);
 				expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
@@ -800,7 +790,7 @@ describe("message tools", () => {
 			t.discord.deliverGuild(s.guild);
 			const secret = t.discord.userSends(hidden, s.owner, "secret");
 			const r = await slash(s, s.member, "source", [
-				link("message_link", linkTo(s.guild, secret)),
+				str("message_link", linkTo(s.guild, secret)),
 			]);
 			expect(r.type).toBe(4);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
@@ -821,7 +811,7 @@ describe("message tools", () => {
 			);
 			const start = t.discord.mark();
 			const r = await slash(s, s.member, "source", [
-				link("message_link", linkTo(s.guild, theirs)),
+				str("message_link", linkTo(s.guild, theirs)),
 			]);
 			expect(r.type).toBe(4);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
@@ -1049,7 +1039,7 @@ describe("message tools", () => {
 		it("a permission removed between the menu and the button is refused", async () => {
 			const s = setup();
 			const modRole = s.guild.addRole("mod", Perm.ManageMessages);
-			const mod = t.discord.makeUser("mod");
+			const mod = t.discord.createUser("mod");
 			s.guild.addMember(mod, [modRole]);
 			t.discord.deliverGuild(s.guild);
 			await run(s.general, s.owner, "ip!cube");

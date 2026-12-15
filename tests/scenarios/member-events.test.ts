@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { ALL_PERMISSIONS, Perm } from "../harness/fake-discord";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../../src/lib/sleep";
 
 type Message =
 	| { message: string; channel: string }
@@ -57,7 +57,7 @@ describe("member join/leave", () => {
 		await store(s, { autoban: ["free nitro"] });
 		t.discord.deliverGuild(s.guild);
 		const start = t.discord.mark();
-		const spammer = t.discord.makeUser("get FREE NITRO here");
+		const spammer = t.discord.createUser("get FREE NITRO here");
 		s.guild.addMember(spammer);
 		const ban = await t.discord.waitForCall(
 			(c) => c.route === "PUT /guilds/:guild/bans/:user",
@@ -72,7 +72,7 @@ describe("member join/leave", () => {
 		);
 		// someone else joins: nothing
 		const mark = t.discord.mark();
-		s.guild.addMember(t.discord.makeUser("regular person"));
+		s.guild.addMember(t.discord.createUser("regular person"));
 		await sleep(300);
 		expect(bans(mark)).toEqual([]);
 	});
@@ -83,7 +83,7 @@ describe("member join/leave", () => {
 		await store(s, { autoban: ["free nitro"] });
 		t.discord.deliverGuild(s.guild);
 		const start = t.discord.mark();
-		s.guild.addMember(t.discord.makeUser("free nitro mod"), [high]);
+		s.guild.addMember(t.discord.createUser("free nitro mod"), [high]);
 		await sleep(400);
 		expect(bans(start)).toEqual([]);
 
@@ -94,7 +94,7 @@ describe("member join/leave", () => {
 		await store(s2, { autoban: ["free nitro"] });
 		t.discord.deliverGuild(s2.guild);
 		const start2 = t.discord.mark();
-		s2.guild.addMember(t.discord.makeUser("free nitro"));
+		s2.guild.addMember(t.discord.createUser("free nitro"));
 		await sleep(400);
 		expect(bans(start2)).toEqual([]);
 	});
@@ -107,7 +107,7 @@ describe("member join/leave", () => {
 		});
 		t.discord.deliverGuild(s.guild);
 		const start = t.discord.mark();
-		s.guild.addMember(t.discord.makeUser("free nitro"));
+		s.guild.addMember(t.discord.createUser("free nitro"));
 		await t.discord.waitForBotMessage(s.welcome, { after: start });
 		expect(
 			t.discord
@@ -139,7 +139,7 @@ describe("member join/leave", () => {
 		s.guild.systemChannelId = s.welcome.id;
 		t.discord.deliverGuild(s.guild);
 		const start = t.discord.mark();
-		const newbie = t.discord.makeUser("newbie");
+		const newbie = t.discord.createUser("newbie");
 		s.guild.addMember(newbie);
 		const hi = await t.discord.waitForBotMessage(s.welcome, {
 			after: start,
@@ -164,7 +164,7 @@ describe("member join/leave", () => {
 		});
 		t.discord.deliverGuild(s.guild);
 		const start = t.discord.mark();
-		s.guild.addMember(t.discord.makeUser("newbie"));
+		s.guild.addMember(t.discord.createUser("newbie"));
 		await sleep(400);
 		expect(t.discord.callsSince(start, (c) => c.method === "POST")).toEqual(
 			[],
