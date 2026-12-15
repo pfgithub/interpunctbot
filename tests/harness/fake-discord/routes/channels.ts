@@ -3,6 +3,7 @@
 import type { FakeDiscord } from "../../fake-discord";
 import { channelToApi, Perm as P, pickChannelExtras } from "../world.ts";
 import { DiscordError, type SentJson } from "../protocol.ts";
+import { memberUserOr404 } from "./users.ts";
 
 export function channelRoutes(fake: FakeDiscord): void {
 	// channels
@@ -73,10 +74,7 @@ export function channelRoutes(fake: FakeDiscord): void {
 
 	// DMs
 	fake.route("POST /users/@me/channels", ({ body }) => {
-		const user = [...fake.guilds.values()]
-			.map((g) => g.members.get(body.recipient_id)?.user)
-			.find(Boolean);
-		if (!user) throw new DiscordError(404, 10013, "Unknown User");
+		const user = memberUserOr404(fake, body.recipient_id);
 		const ch = fake.dmChannelFor(user);
 		return {
 			status: 200,
