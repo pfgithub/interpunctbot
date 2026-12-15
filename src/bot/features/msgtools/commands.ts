@@ -26,15 +26,7 @@ const sendmsg = command({
 			"Write a message in an editor and have inter·punct send it in this channel.",
 		extendedDescription:
 			'The message can be up to 2000 characters and never pings anyone. The slash form opens the editor right away; the text form replies with a Write button that opens it. You need Manage Messages in the channel, also when you press Write or send the editor.\n\n{Heading|Common problems}\n- "Message-creator codes are no longer supported." → Press Write and type the message. The old codes are gone.',
-		examples: [
-			{
-				in: "sendmsg",
-				out: "{Atmention|you}, Press **Write** to write your message; I'll send it in this channel.",
-			},
-			{
-				custom: "After you write the message and send the editor (only you see this):\n{ExampleBotMessage|{Emoji|success} Sent!}",
-			},
-		],
+		examples: ["sendmsg"],
 	},
 	args: {
 		code: arg.textOnly(
@@ -74,15 +66,7 @@ const editmsg = command({
 		description: "Edit a message inter·punct sent, in an editor.",
 		extendedDescription:
 			'Give a link to the message (Copy Message Link). You need Manage Messages in that message\'s channel. The slash form opens the editor right away; the text form replies with an Edit button. The editor holds up to 4000 characters, and the edited message can have up to 2000. Only the text changes; embeds and buttons stay, and the edit never pings anyone.\n\nYou can also right-click (or tap and hold) the message and choose Apps → interpunct → Edit. Only you see that menu, and each of its buttons checks your permissions again when you press it.\n\n{Heading|Common problems}\n- "You need permission to Manage Messages in #channel in order to edit my message." → Get Manage Messages in the channel of the message.\n- "The message you linked was sent by @member, but I can only edit my own messages." → Link a message that {Interpunct} sent.\n- "There\'s nothing I can do with this message." (from the Apps menu) → None of the menu\'s actions apply to you for that message. Edit needs a message that {Interpunct} sent, and Manage Messages in its channel.',
-		examples: [
-			{
-				in: "editmsg https://discord.com/channels/…",
-				out: "{Atmention|you}, Press **Edit** to edit https://discord.com/channels/…",
-			},
-			{
-				custom: "After you edit the message (only you see this):\n{ExampleBotMessage|{Emoji|success} Edited!}",
-			},
-		],
+		examples: ["editmsg https://discord.com/channels/…"],
 	},
 	args: {
 		message_link: messageLink(
@@ -108,12 +92,7 @@ const updatemsg = command({
 			"Edit a message inter·punct sent, in an editor (same as editmsg).",
 		extendedDescription:
 			"Works like {Command|editmsg}. Text after the link (an old message-creator code) is ignored.",
-		examples: [
-			{
-				in: "updatemsg https://discord.com/channels/… \\{code\\}",
-				out: "{Atmention|you}, Message-creator codes are no longer supported. Press **Edit** to edit https://discord.com/channels/…",
-			},
-		],
+		examples: ["updatemsg https://discord.com/channels/… \\{code\\}"],
 	},
 	args: {
 		message_link: messageLink(
@@ -138,15 +117,7 @@ const viewmsgsource = command({
 		description: "Get a message's text with its formatting, as a file.",
 		extendedDescription:
 			'Works on any message in this server; you need View Channel and Read Message History in its channel. Only the text is included, not embeds or attachments. The slash form and the right-click menu (Apps → interpunct → View source) reply so only you see it; the text form posts the file in the channel for everyone.\n\n{Heading|Common problems}\n- "You need View Channel and Read Message History in #channel to view the message source." → Get View Channel and Read Message History in the channel of the message.',
-		examples: [
-			{
-				in: "viewmsgsource https://discord.com/channels/…",
-				out: "{Atmention|you}, Message source: (with source.md, the message's text)",
-			},
-			{
-				custom: "{ExampleUserMessageNoPfx|/msgs source message_link:https://discord.com/channels/…}\n{ExampleBotMessage|Message source: (with source.md; only you see it)}",
-			},
-		],
+		examples: ["viewmsgsource https://discord.com/channels/…"],
 	},
 	args: {
 		message_link: messageLink("A link to the message (Copy Message Link)"),

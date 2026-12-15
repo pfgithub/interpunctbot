@@ -54,9 +54,7 @@ describe("help", () => {
 			### Common problems
 			- "I need the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
 			**you**: ip!purge 4
-			**inter·punct** [BOT]: **Delete the last 4 messages in this channel?** Pinned messages are kept. Your command message is one of them. You can\\'t undo this. Then **Delete 4 messages**\\: <:success:0> Deleted 3 messages in this channel. Kept 1 pinned message.
 			**you**: ip!purge 101
-			**inter·punct** [BOT]: @you, <:error:0> The count must be between 1 and 100.
 			[On the website](<https://interpunct.info/help/channels/purge?syntax=text>)
 			⟨select: Jump to a topic⟩
 			[‹ Back] [📣 Share]"
@@ -85,9 +83,7 @@ describe("help", () => {
 			### Common problems
 			- "I need the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
 			**you**: ?purge 4
-			**inter·punct** [BOT]: **Delete the last 4 messages in this channel?** Pinned messages are kept. Your command message is one of them. You can\\'t undo this. Then **Delete 4 messages**\\: <:success:0> Deleted 3 messages in this channel. Kept 1 pinned message.
 			**you**: ?purge 101
-			**inter·punct** [BOT]: @you, <:error:0> The count must be between 1 and 100.
 			[On the website](<https://interpunct.info/help/channels/purge?syntax=text>)
 			⟨select: Jump to a topic⟩
 			[‹ Back] [📣 Share]"
@@ -104,9 +100,7 @@ describe("help", () => {
 			### Common problems
 			- "I need the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
 			**you**: \`/purge count:4\`
-			**inter·punct** [BOT]: **Delete the last 4 messages in this channel?** Pinned messages are kept. Your command message is one of them. You can\\'t undo this. Then **Delete 4 messages**\\: <:success:0> Deleted 3 messages in this channel. Kept 1 pinned message.
 			**you**: \`/purge count:101\`
-			**inter·punct** [BOT]: @you, <:error:0> The count must be between 1 and 100.
 			[On the website](<https://interpunct.info/help/channels/purge>)
 			⟨select: Jump to a topic⟩
 			[‹ Back] [📣 Share]"
@@ -177,7 +171,6 @@ describe("help", () => {
 			Usage\\: \`ip!invite\`
 			Get the link to add inter·punct to a server.
 			**you**: ip!invite
-			**inter·punct** [BOT]: Invite\\: <https://interpunct.info/invite>
 			[On the website](<https://interpunct.info/help/invite?syntax=text>)
 			⟨select: Jump to a topic⟩
 			[‹ Back] [📣 Share]"
@@ -241,7 +234,6 @@ describe("help", () => {
 			Usage\\: \`invite\`
 			Get the link to add inter·punct to a server.
 			**you**: invite
-			**inter·punct** [BOT]: Invite\\: <https://interpunct.info/invite>
 			[On the website](<https://interpunct.info/help/invite?syntax=text>)
 			⟨select: Jump to a topic⟩
 			[‹ Back] [📣 Share]"
@@ -266,9 +258,7 @@ describe("help", () => {
 			### Common problems
 			- "Slowmode can only be set on text channels." → Pick a text channel \\(not announcement, voice or forum\\).
 			**you**: \`/slowmode set channel:#other duration:45 minutes\`
-			**inter·punct** [BOT]: @you, <:success:0> Slowmode for #other set to 45 minutes.
 			**you**: \`/slowmode set channel:#other duration:1500ms\`
-			**inter·punct** [BOT]: @you, <:success:0> Slowmode for #other set to 2 seconds.
 			[On the website](<https://interpunct.info/help/channels/slowmode/set>)
 			⟨select: Jump to a topic⟩
 			[‹ Back] [📣 Share]"

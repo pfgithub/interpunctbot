@@ -192,11 +192,7 @@ Post an image or file as a spoiler.
 - With the slash command, pick the file\\: <@<user:bot>> posts it as a spoiler.
 - In the text form, attach one file to your command and add text if you like. <@<user:bot>> deletes your message and posts "@you sent a spoiler\\:" with your text and the file, both hidden as spoilers. It needs Manage Messages in the channel for this.
 
-**you**: /spoiler image\\:cat.png
-**inter·punct** [BOT]: Spoiler \\(with the file SPOILER\\_cat.png\\)
-
-**you**: ip!spoiler secret
-**inter·punct** [BOT]: @you, <:error:0> Attach an image.",
+**you**: ip!spoiler secret",
 ]
 `;
 

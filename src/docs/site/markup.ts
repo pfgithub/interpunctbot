@@ -1,6 +1,5 @@
-// Docs markup → the website: SiteMarkup.toSite gives the page's Markdown (with markers that
-// become HTML at the end, html.ts), markupToSiteText the text inside an example message
-// (Discord Markdown).
+// Docs markup → the website: SiteMarkup.toSite gives the page's Markdown, with markers that
+// become HTML at the end (html.ts).
 
 import type { DocsRegistry } from "../registry";
 import { slashPathWords } from "../../bot/slash-mentions";
@@ -19,7 +18,6 @@ import {
 	RQ,
 	RQ_END,
 	commandHtml,
-	exampleMessage,
 	plainBrackets,
 	siteUrl,
 } from "./html";
@@ -116,12 +114,9 @@ export class SiteMarkup {
 			Interpunct: () => MENTION + "@inter·punct" + MENTION_END,
 			Optional: (args) => OPT + md(args, 0) + OPT_END,
 			Required: (args) => RQ + md(args, 0) + RQ_END,
+			// what a member types: a command line of its own
 			ExampleUserMessage: (args) =>
-				"\n" + exampleMessage("you", "ip!" + raw(args, 0)) + "\n",
-			ExampleUserMessageNoPfx: (args) =>
-				"\n" + exampleMessage("you", raw(args, 0)) + "\n",
-			ExampleBotMessage: (args) =>
-				"\n" + exampleMessage("bot", raw(args, 0)) + "\n",
+				"\n" + this.command(raw(args, 0)) + "\n",
 			Role: (args) => MENTION + "@" + md(args, 0) + MENTION_END,
 			Atmention: (args) => MENTION + "@" + md(args, 0) + MENTION_END,
 			Channel: (args) => MENTION + "#" + md(args, 0) + MENTION_END,
@@ -158,45 +153,4 @@ export class SiteMarkup {
 			Nothing: () => "",
 		};
 	}
-}
-
-/** Every argument's text, one after the other. */
-const joined = (args: MarkupArg[]) => args.map((a) => a.raw).join(" ");
-
-const siteText: Renderers = {
-	Command: (args) => "ip!" + raw(args, 0),
-	SlashMention: (args) =>
-		"/" + (slashPathWords(raw(args, 0))?.join(" ") ?? raw(args, 0)),
-	Interpunct: () => "@inter·punct",
-	Atmention: (args) => "@" + raw(args, 0),
-	Role: (args) => "@" + raw(args, 0),
-	Channel: (args) => "#" + raw(args, 0),
-	// eslint-disable-next-line local/no-proto-key-lookup -- build-time docs generator; names come from the repo's docs
-	Emoji: (args) => EMOJI[raw(args, 0)] ?? "",
-	Bold: (args) => "**" + raw(args, 0) + "**",
-	Code: (args) => "`" + raw(args, 0) + "`",
-	Optional: (args) => "[" + raw(args, 0) + "]",
-	Required: (args) => "<" + raw(args, 0) + ">",
-	Link: (args) => raw(args, 0),
-	Duration: () => "duration",
-	Nothing: () => "",
-	Title: joined,
-	Heading: joined,
-	List: joined,
-	ExampleUserMessage: joined,
-	ExampleUserMessageNoPfx: joined,
-	ExampleBotMessage: joined,
-	Screenshot: joined,
-	Blockquote: joined,
-	CmdSummary: joined,
-	LinkSummary: joined,
-	LinkDocs: joined,
-};
-
-/** Docs markup → the text inside an example message (Discord Markdown, not site Markdown). */
-export function markupToSiteText(markup: string): string {
-	return renderMarkup(markup, {
-		text: (text) => text,
-		call: (fn, args) => callRenderer(siteText, fn, args, joined),
-	}).raw;
 }

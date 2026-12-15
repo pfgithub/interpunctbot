@@ -109,10 +109,6 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 		Required: (args) => "<" + arg(args, 0).safe + ">",
 		ExampleUserMessage: (args) =>
 			`**you**: ${inlineOrBlockQuote("ip!" + arg(args, 0).safe)}`,
-		ExampleUserMessageNoPfx: (args) =>
-			`**you**: ${inlineOrBlockQuote(arg(args, 0).safe)}`,
-		ExampleBotMessage: (args) =>
-			`**inter·punct** [BOT]: ${inlineOrBlockQuote(arg(args, 0).safe)}`,
 		Role: (args) => "@" + arg(args, 0).safe,
 		Channel: (args) => "#" + arg(args, 0).safe,
 		Duration: () => "duration eg. 10h 5min",

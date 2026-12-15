@@ -509,12 +509,7 @@ export const helpCommand: Command = command({
 			"Show help for a command or topic, or the list of topics. Give a command name, like {Code|purge} or {Code|slowmode set}, or a topic, like {Code|autodelete}. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.",
 		extendedDescription:
 			'{Heading|Common problems}\n- "That help page could not be found" → Type the command without the prefix or slash: {Code|help purge}, not {Code|help /purge}.',
-		examples: [
-			{
-				in: "help purge",
-				out: "The help page for {Command|purge}, only for you, with a link to it on the website",
-			},
-		],
+		examples: ["help purge"],
 	},
 	args: {
 		command: arg.optional(

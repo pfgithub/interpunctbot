@@ -10,14 +10,15 @@ import { renderMarkup } from "./markup/parse";
 
 const log = logger("docs");
 
-/** A command's hand-written example: what a member types and what the bot answers, or a whole example in docs markup. */
-type CommandExample = { in: string; out: string } | { custom: string };
-
 /** What a command's docs say, as written in the command (src/bot/framework/command.ts CommandDocs). */
 export type CommandText = {
 	description: string;
 	extendedDescription?: string;
-	examples: CommandExample[];
+	/**
+	 * what a member types to use it, without the prefix, in docs markup ("purge 4"); what
+	 * the bot answers is shown by the example flows (demo/flows/examples/), recorded on the bot
+	 */
+	examples: string[];
 	/**
 	 * Not on the website, in its search or in its lists: owner or debug commands.
 	 * `help` still shows the page in Discord, without a link.
@@ -268,13 +269,7 @@ export function helpPage(page: CommandPage, title: string): RegisteredPage {
 			"\n\n" +
 			(docs.extendedDescription || "") +
 			"\n\n" +
-			docs.examples
-				.map((ex) =>
-					"custom" in ex
-						? ex.custom
-						: `{ExampleUserMessage|${ex.in}}\n{ExampleBotMessage|${ex.out}}`,
-				)
-				.join("\n{Nothing}\n"),
+			docs.examples.map((ex) => `{ExampleUserMessage|${ex}}`).join("\n"),
 		summaries: {
 			title,
 			usage: "{Command|" + page.usage + "|" + docsPath + "}",

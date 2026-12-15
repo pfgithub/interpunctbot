@@ -38,13 +38,7 @@ export const members = command({
 			"Count the members of this server, or the members who have a role.",
 		extendedDescription:
 			"With a role, it also shows what share of the server has it. If several roles have that name, you get one line for each.",
-		examples: [
-			{ in: "members", out: "This server has 4 members" },
-			{
-				in: "members {Role|cool}",
-				out: "This server has 1 member with the role {Role|cool} (25.0%)",
-			},
-		],
+		examples: ["members", "members {Role|cool}"],
 	},
 	args: {
 		roles: arg.optional(
@@ -96,14 +90,7 @@ export const userinfo = command({
 		path: "/help/fun/userinfo",
 		description:
 			"Show when someone joined Discord and when they joined this server.",
-		examples: [
-			{
-				in: "userinfo {Atmention|owner}",
-				out: `Info about {Atmention|owner}
-Joined discord 6 years ago September 13, 2020 12:26 PM
-Joined this server 3 years ago November 14, 2023 10:13 PM`,
-			},
-		],
+		examples: ["userinfo {Atmention|owner}"],
 	},
 	args: { user: arg.user({ description: "Who to look up" }) },
 	requires: { ...fun, guild: true },
@@ -152,12 +139,7 @@ export function statsCommand(
 			path: "/help/fun/stats",
 			description:
 				"Show how many servers inter·punct is in, how long it has been running and how fast it answered.",
-			examples: [
-				{
-					in: "stats",
-					out: "**Statistics**:\n> **Servers**: N total, N on this shard. Serving about N users.\n> **Uptime**: (how long it has been running)\n> **Handled in**: Nms.\n(then an edit adds how long the reply took to send)",
-				},
-			],
+			examples: ["stats"],
 		},
 		args: {},
 		requires: fun,
