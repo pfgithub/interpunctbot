@@ -20,17 +20,10 @@ import {
 	type Upload,
 } from "../../framework";
 
-import {
-	isClosingName,
-	isTicketChannel,
-	ticketName,
-	topicMark,
-	topicOwner,
-	withMark,
-} from "./channel";
+import { isTicketChannel, topicMark, topicOwner, withMark } from "./channel";
 import { CREATOR_CANT_CLOSE, closeTicket } from "./close";
 import { whoseTicket } from "./logs";
-import { claimTicket } from "./controls";
+import { claimRefusal, claimTicket } from "./controls";
 import { createTicket } from "./create";
 import { olderMentions, staffPing } from "./messages";
 import { loadTicketConfig } from "./storage";
@@ -221,12 +214,7 @@ export async function onTicketReaction(
 	const user = { id: r.user_id, name: r.member?.user.username };
 
 	if (isTicketChannel(config, channel)) {
-		if (
-			r.emoji.name === "📝" &&
-			config.claiming &&
-			!isClosingName(name) &&
-			name !== ticketName(r.user_id)
-		) {
+		if (r.emoji.name === "📝" && !claimRefusal(config, name, r.user_id)) {
 			await claimTicket(ctx, r.channel_id, config, user);
 			return true;
 		}
