@@ -1,5 +1,4 @@
-import * as d from "discord-api-types/v10";
-import type { REST } from "@discordjs/rest";
+import type { DiscordRest } from "../transport/discord-rest";
 import type { TimedEventExclSearch } from "./timed-events";
 
 export type EventContent =
@@ -27,7 +26,7 @@ export function eventKind(content: EventContent): string {
 
 /** What runs an event's content: REST for autodeletes, the framework for features' events. */
 export type TimedEventRunners = {
-	rest: Pick<REST, "delete">;
+	rest: Pick<DiscordRest, "call">;
 	feature(
 		guildId: string,
 		kind: string,
@@ -45,9 +44,12 @@ export async function runTimedEvent(
 ): Promise<void> {
 	const { content } = event;
 	if (content.kind === "delete_message") {
-		await run.rest.delete(
-			d.Routes.channelMessage(content.channel_id, content.message_id),
-		);
+		await run.rest.call("DELETE /channels/:channel/messages/:message", {
+			params: {
+				channel: content.channel_id,
+				message: content.message_id,
+			},
+		});
 	} else if (content.kind === "feature") {
 		await run.feature(content.guild, content.event, content.data, due);
 	} else {

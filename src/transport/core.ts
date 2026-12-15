@@ -9,7 +9,8 @@ import { Client as CoreClient } from "@discordjs/core";
 import type { REST } from "@discordjs/rest";
 import type { EdgeGateway } from "./edge-client";
 
-export type Core = CoreClient;
+/** Without `rest` and `api`: REST calls go through src/transport/discord-rest.ts, by route. */
+export type Core = Omit<CoreClient, "rest" | "api">;
 
 export function createCore(rest: REST, gateway: EdgeGateway): Core {
 	return new CoreClient({ rest, gateway });

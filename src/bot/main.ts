@@ -13,6 +13,7 @@ import path from "node:path";
 import { loadAppEmojis } from "./app-emojis";
 import type { Feature } from "./framework/feature";
 import { createRest, isFirstProcess } from "../transport/edge-client";
+import { DiscordRest } from "../transport/discord-rest";
 import { log } from "../observability/log";
 import { env } from "../env";
 
@@ -20,7 +21,8 @@ const genDocs = process.argv.includes("--gen-docs");
 const skip = env.test || genDocs;
 
 async function main(): Promise<void> {
-	if (!skip) await loadAppEmojis(createRest(), isFirstProcess());
+	if (!skip)
+		await loadAppEmojis(new DiscordRest(createRest()), isFirstProcess());
 	// the features read the emojis on import
 	const { createBot, startBot } = await import("./app");
 	const bot = createBot({ extendFeatures: extraFeatures() });

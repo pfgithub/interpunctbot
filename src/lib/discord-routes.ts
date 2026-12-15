@@ -1,4 +1,4 @@
-// Every Discord REST route the program calls, in one table: what each is for, what the edge's
+// Every Discord REST route the bot calls, in one table: what each is for, what the edge's
 // policy does with it, and (as types only) what it sends and gets back.
 //
 //   - the edge's allowlist (src/edge/policy.ts): the routes the bot processes may call, with
@@ -9,7 +9,8 @@
 //
 // A route is "METHOD /path/:param/…"; ":x" matches one path segment (never "@me"). Adding a
 // call to a new route means adding it here, which is where the edge's policy is reviewed.
-// Imports types only: the edge runs this in the process that has the token.
+// The edge's own call (GET /gateway/bot, src/edge/gateway.ts) isn't here: the bot may not make
+// it. Imports types only: the edge runs this in the process that has the token.
 
 import type * as d from "discord-api-types/v10";
 
@@ -25,14 +26,13 @@ export type RouteInfo = {
 	noAuth?: boolean;
 	/** only for a testing bot's picture tests (INTERPUNCT_PICTURE_TESTS), never in production */
 	testing?: boolean;
-	/** called by the edge itself, with the token; not on the bot's allowlist */
-	edge?: boolean;
 };
 
 /** A route's request and response, for the bot's REST client. */
 export type RouteIO = {
 	body?: unknown;
 	query?: object;
+	/** what the call returns (nothing if absent) */
 	result?: unknown;
 	/** the call may attach files */
 	files?: true;
@@ -42,18 +42,11 @@ export type RouteIO = {
 
 /** A table entry; `io` exists only as a type. */
 type Entry<IO extends RouteIO> = RouteInfo & { readonly io?: IO };
-const route = <IO extends RouteIO = { result: never }>(
-	info: RouteInfo,
-): Entry<IO> => info;
+const route = <IO extends RouteIO = object>(info: RouteInfo): Entry<IO> => info;
 
 const MIN = 60_000;
 
 export const DISCORD_ROUTES = {
-	"GET /gateway/bot": route<{ result: d.RESTGetAPIGatewayBotResult }>({
-		for: "the edge: the shard count and identify budget (src/edge/gateway.ts)",
-		edge: true,
-	}),
-
 	// the application
 	"GET /applications/@me": route<{
 		result: d.RESTGetCurrentApplicationResult;
@@ -108,15 +101,11 @@ export const DISCORD_ROUTES = {
 		for: "discord.edit, discord.editText; the restart notice (src/bot/features/debug/restart.ts)",
 		message: "body",
 	}),
-	"DELETE /channels/:channel/messages/:message": route<{
-		result: never;
-		reason: true;
-	}>({
+	"DELETE /channels/:channel/messages/:message": route<{ reason: true }>({
 		for: "discord.deleteMessages; timed deletes (autodelete); pictures Discord marks as sensitive",
 	}),
 	"POST /channels/:channel/messages/bulk-delete": route<{
 		body: d.RESTPostAPIChannelMessagesBulkDeleteJSONBody;
-		result: never;
 		reason: true;
 	}>({ for: "discord.deleteMessages (purge, more than one message)" }),
 	"POST /channels/:channel/messages/:message/crosspost": route<{
@@ -180,17 +169,14 @@ export const DISCORD_ROUTES = {
 	"GET /guilds/:guild/roles/member-counts": route<{
 		result: d.RESTGetAPIGuildRoleMemberCountsResult;
 	}>({ for: "discord.roleMemberCounts (the stats command)" }),
-	"PUT /guilds/:guild/members/:user/roles/:role": route<{
-		result: never;
-		reason: true;
-	}>({ for: "discord.addRole (panels, quickrank)" }),
-	"DELETE /guilds/:guild/members/:user/roles/:role": route<{
-		result: never;
-		reason: true;
-	}>({ for: "discord.removeRole (panels, quickrank)" }),
+	"PUT /guilds/:guild/members/:user/roles/:role": route<{ reason: true }>({
+		for: "discord.addRole (panels, quickrank)",
+	}),
+	"DELETE /guilds/:guild/members/:user/roles/:role": route<{ reason: true }>({
+		for: "discord.removeRole (panels, quickrank)",
+	}),
 	"PUT /guilds/:guild/bans/:user": route<{
 		body: d.RESTPutAPIGuildBanJSONBody;
-		result: never;
 		reason: true;
 	}>({
 		for: "discord.ban (autoban)",
@@ -220,7 +206,6 @@ export const DISCORD_ROUTES = {
 	// interactions: authorized by the interaction token, not the bot token
 	"POST /interactions/:interaction/:token/callback": route<{
 		body: d.RESTPostAPIInteractionCallbackJSONBody;
-		result: never;
 		files: true;
 	}>({
 		for: "an interaction's initial response",
@@ -242,7 +227,6 @@ export const DISCORD_ROUTES = {
 	}),
 	"POST /webhooks/:app/:token": route<{
 		body: d.RESTPostAPIWebhookWithTokenJSONBody;
-		result: never;
 		files: true;
 	}>({
 		for: "an interaction's follow-up message",
@@ -253,7 +237,7 @@ export const DISCORD_ROUTES = {
 	"POST /attachments/refresh-urls": route<{
 		body: { attachment_urls: string[] };
 		result: {
-			refreshed_urls: { original: string; refreshed: string }[];
+			refreshed_urls?: { original: string; refreshed: string }[];
 		};
 	}>({
 		for: "the picture tests (src/bot/features/pictest)",

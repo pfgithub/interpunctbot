@@ -10,7 +10,6 @@ import { snowflakeTime } from "../lib/snowflake";
 import { globalConfig } from "../config";
 import { isDeepStrictEqual } from "node:util";
 import * as d from "discord-api-types/v10";
-import { Routes } from "discord-api-types/v10";
 import { slashPlainText } from "../docs/dg";
 import type { RawFile } from "@discordjs/rest";
 import {
@@ -99,7 +98,7 @@ class InteractionHelper {
 	private autoDeferTimer: NodeJS.Timeout | undefined;
 
 	constructor(
-		private readonly rest: Bot["core"]["rest"],
+		private readonly rest: Bot["rest"],
 		rawInteraction: d.APIInteraction | d.APIModalSubmitInteraction,
 	) {
 		this.rawInteraction = rawInteraction;
@@ -123,10 +122,6 @@ class InteractionHelper {
 		auto: boolean,
 	): Promise<void> {
 		value = responseWithNoPingsDefault(value);
-		const route = Routes.interactionCallback(
-			this.rawInteraction.id,
-			this.rawInteraction.token,
-		);
 		let refused: Error | undefined;
 		const initial: InitialResponse = {
 			type: value.type,
@@ -134,7 +129,17 @@ class InteractionHelper {
 			auto,
 			done: (async () => {
 				try {
-					await this.rest.post(route, { body: value, files });
+					await this.rest.call(
+						"POST /interactions/:interaction/:token/callback",
+						{
+							params: {
+								interaction: this.rawInteraction.id,
+								token: this.rawInteraction.token,
+							},
+							body: value,
+							files,
+						},
+					);
 					return true;
 				} catch (e) {
 					if (discordErrorCode(e) === 40060) return true; // someone (a REST retry) already did
@@ -170,8 +175,11 @@ class InteractionHelper {
 			throw new Error(
 				"This interaction's initial response failed; can't respond to it any more.",
 			);
-		const app = this.rawInteraction.application_id;
-		const token = this.rawInteraction.token;
+		const webhook = {
+			app: this.rawInteraction.application_id,
+			token: this.rawInteraction.token,
+		};
+		const original = { ...webhook, message: "@original" };
 		switch (value.type) {
 			case d.InteractionResponseType.DeferredChannelMessageWithSource:
 			case d.InteractionResponseType.DeferredMessageUpdate:
@@ -182,9 +190,13 @@ class InteractionHelper {
 					d.InteractionResponseType.DeferredChannelMessageWithSource
 				)
 					initial.originalFilled = true;
-				await this.rest.patch(
-					Routes.webhookMessage(app, token, "@original"),
-					{ body: withNoPingsDefault(value.data ?? {}), files },
+				await this.rest.call(
+					"PATCH /webhooks/:app/:token/messages/:message",
+					{
+						params: original,
+						body: withNoPingsDefault(value.data ?? {}),
+						files,
+					},
 				);
 				return;
 			}
@@ -204,18 +216,20 @@ class InteractionHelper {
 						if ((rest.flags ?? 0) & d.MessageFlags.IsComponentsV2)
 							rest.flags = d.MessageFlags.IsComponentsV2;
 						else delete rest.flags;
-						await this.rest.patch(
-							Routes.webhookMessage(app, token, "@original"),
-							{ body: rest, files },
+						await this.rest.call(
+							"PATCH /webhooks/:app/:token/messages/:message",
+							{ params: original, body: rest, files },
 						);
 						return;
 					}
 					// visibility can't change after deferring: replace it
-					await this.rest.delete(
-						Routes.webhookMessage(app, token, "@original"),
+					await this.rest.call(
+						"DELETE /webhooks/:app/:token/messages/:message",
+						{ params: original },
 					);
 				}
-				await this.rest.post(Routes.webhook(app, token), {
+				await this.rest.call("POST /webhooks/:app/:token", {
+					params: webhook,
 					body: data,
 					files,
 				});
@@ -224,7 +238,8 @@ class InteractionHelper {
 			case d.InteractionResponseType.Modal:
 				if (initial.auto) {
 					// Too slow to open the modal in time; it has to be the first response.
-					await this.rest.post(Routes.webhook(app, token), {
+					await this.rest.call("POST /webhooks/:app/:token", {
+						params: webhook,
 						body: {
 							content: "× That took too long. Please try again.",
 							flags: d.MessageFlags.Ephemeral,
@@ -312,13 +327,13 @@ class InteractionHelper {
 			d.InteractionResponseType.DeferredChannelMessageWithSource
 		)
 			initial.originalFilled = true;
-		await this.rest.delete(
-			Routes.webhookMessage(
-				this.rawInteraction.application_id,
-				this.rawInteraction.token,
-				"@original",
-			),
-		);
+		await this.rest.call("DELETE /webhooks/:app/:token/messages/:message", {
+			params: {
+				app: this.rawInteraction.application_id,
+				token: this.rawInteraction.token,
+				message: "@original",
+			},
+		});
 	}
 	/** An ephemeral reply that pings no one. */
 	async replyHiddenHideCommand(message: string): Promise<void> {
@@ -354,13 +369,13 @@ function unknownUsage(
 	}
 }
 
-type Deps = Pick<Bot, "core" | "guildState" | "framework">;
+type Deps = Pick<Bot, "core" | "rest" | "guildState" | "framework">;
 
 function onInteraction(bot: Deps, interaction: d.APIInteraction) {
 	// commands and components on the framework (src/bot/framework) handle themselves
 	const handled = bot.framework.handleInteraction(
 		interaction,
-		() => new InteractionHelper(bot.core.rest, interaction),
+		() => new InteractionHelper(bot.rest, interaction),
 	);
 	if (handled) {
 		handled.catch((e: unknown) =>
@@ -381,7 +396,7 @@ function onInteraction(bot: Deps, interaction: d.APIInteraction) {
 		return;
 	const usage = unknownUsage(interaction);
 	if (usage) countInvocation(usage.kind, usage.name, interaction.guild_id);
-	const helper = new InteractionHelper(bot.core.rest, interaction);
+	const helper = new InteractionHelper(bot.rest, interaction);
 	helper.startAutoDefer();
 	ilt(answerUnknown(bot.guildState, interaction, helper), false)
 		.then(async (res) => {
@@ -493,8 +508,9 @@ function appId({ guildState }: Deps): string {
 async function getCommands(bot: Deps): Promise<d.APIApplicationCommand[]> {
 	if (!shouldUpdateCommandsHere())
 		throw new Error("Not supposed to update commands here");
-	const res = await bot.core.rest.get(Routes.applicationCommands(appId(bot)));
-	return res as d.APIApplicationCommand[];
+	return await bot.rest.call("GET /applications/:app/commands", {
+		params: { app: appId(bot) },
+	});
 }
 
 async function addCommand(
@@ -503,21 +519,19 @@ async function addCommand(
 ): Promise<d.APIApplicationCommand> {
 	if (!shouldUpdateCommandsHere())
 		throw new Error("Not supposed to update commands here");
-	const res = await bot.core.rest.post(
-		Routes.applicationCommands(appId(bot)),
-		{
-			body: commandData,
-		},
-	);
-	return res as d.APIApplicationCommand;
+	return await bot.rest.call("POST /applications/:app/commands", {
+		params: { app: appId(bot) },
+		// a chat input or context menu command, never an entry point
+		body: commandData as d.RESTPostAPIApplicationCommandsJSONBody,
+	});
 }
 
 async function removeCommand(bot: Deps, commandId: string): Promise<void> {
 	if (!shouldUpdateCommandsHere())
 		throw new Error("Not supposed to update commands here");
-	await bot.core.rest.delete(
-		Routes.applicationCommand(appId(bot), commandId),
-	);
+	await bot.rest.call("DELETE /applications/:app/commands/:command", {
+		params: { app: appId(bot), command: commandId },
+	});
 }
 
 /**
@@ -526,9 +540,9 @@ async function removeCommand(bot: Deps, commandId: string): Promise<void> {
  */
 async function loadCommandIds(bot: Deps): Promise<void> {
 	try {
-		const res = (await bot.core.rest.get(
-			Routes.applicationCommands(appId(bot)),
-		)) as d.APIApplicationCommand[];
+		const res = await bot.rest.call("GET /applications/:app/commands", {
+			params: { app: appId(bot) },
+		});
 		setCommandIds(res);
 		log.info("slash commands: ids read", { count: res.length });
 	} catch (e) {

@@ -37,15 +37,15 @@ export type Route = RouteInfo & {
 };
 
 /**
- * The routes the bot processes may call: the route table (src/lib/discord-routes.ts) without
- * the edge's own calls, and without the picture tests' route unless they are on. A route
+ * The routes the bot processes may call: the route table (src/lib/discord-routes.ts), without
+ * the picture tests' route unless they are on. A route
  * that's missing fails at runtime with "interpunct-edge: route not allowed"; the bot's REST
  * client (src/transport/discord-rest.ts) only takes routes from the table.
  */
 const ALLOWED: RouteKey[] = (Object.keys(DISCORD_ROUTES) as RouteKey[]).filter(
 	(key) => {
 		const info: RouteInfo = DISCORD_ROUTES[key];
-		return !info.edge && (!info.testing || env.pictureTests);
+		return !info.testing || env.pictureTests;
 	},
 );
 

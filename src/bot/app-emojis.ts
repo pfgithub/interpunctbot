@@ -10,7 +10,7 @@
 import fs from "fs";
 import path from "path";
 import * as d from "discord-api-types/v10";
-import type { REST } from "@discordjs/rest";
+import type { DiscordRest } from "../transport/discord-rest";
 import { appPath } from "../paths";
 import { log } from "../observability/log";
 
@@ -46,7 +46,11 @@ export function emoji(name: string): string {
 	return `<${animated(name) ? "a" : ""}:${name}:${ids.get(name) ?? "0"}>`;
 }
 
-function upload(rest: REST, app: string, name: string): Promise<unknown> {
+function upload(
+	rest: DiscordRest,
+	app: string,
+	name: string,
+): Promise<unknown> {
 	const type = animated(name) ? "image/gif" : "image/png";
 	const file = appPath(
 		path.join(DIR, `${name}.${animated(name) ? "gif" : "png"}`),
@@ -55,13 +59,19 @@ function upload(rest: REST, app: string, name: string): Promise<unknown> {
 		name,
 		image: `data:${type};base64,${fs.readFileSync(file).toString("base64")}`,
 	};
-	return rest.post(d.Routes.applicationEmojis(app), { body });
+	return rest.call("POST /applications/:app/emojis", {
+		params: { app },
+		body,
+	});
 }
 
-async function list(rest: REST, app: string): Promise<d.APIApplicationEmoji[]> {
-	const res = (await rest.get(
-		d.Routes.applicationEmojis(app),
-	)) as d.RESTGetAPIApplicationEmojisResult;
+async function list(
+	rest: DiscordRest,
+	app: string,
+): Promise<d.APIApplicationEmoji[]> {
+	const res = await rest.call("GET /applications/:app/emojis", {
+		params: { app },
+	});
 	return res.items;
 }
 
@@ -80,19 +90,19 @@ const allThere = (have: d.APIApplicationEmoji[]) =>
  * bot starts anyway, with id "0" for the emojis it couldn't read.
  */
 export async function loadAppEmojis(
-	rest: REST,
+	rest: DiscordRest,
 	sync: boolean,
 	tries = 5,
 ): Promise<void> {
 	try {
-		const { id: app } = (await rest.get(
-			d.Routes.currentApplication(),
-		)) as d.APIApplication;
+		const { id: app } = await rest.call("GET /applications/@me", {});
 		let have = await list(rest, app);
 		if (sync) {
 			for (const e of have)
 				if (e.id && e.name && !PICTURES.has(e.name)) {
-					await rest.delete(d.Routes.applicationEmoji(app, e.id));
+					await rest.call("DELETE /applications/:app/emojis/:emoji", {
+						params: { app, emoji: e.id },
+					});
 					log.info("application emojis: removed", { name: e.name });
 				}
 			const names = new Set(have.map((e) => e.name));
