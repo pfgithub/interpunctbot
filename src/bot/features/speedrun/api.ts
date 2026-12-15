@@ -1,6 +1,6 @@
 // speedrun.com's API (https://github.com/speedruncomorg/api): only the fields used here.
 
-import { getURL } from "../../../lib/fetch-json";
+import { fetchJson } from "../../../lib/fetch-json";
 import { log } from "../../../observability/log";
 
 export type Category = {
@@ -45,7 +45,7 @@ export async function gamesByAbbreviation(
 	abbreviation: string,
 ): Promise<(Game & { categories: { data: Category[] } })[]> {
 	const start = Date.now();
-	const res = await getURL<{
+	const res = await fetchJson<{
 		data: (Game & { categories: { data: Category[] } })[];
 	}>`https://www.speedrun.com/api/v1/games?abbreviation=${abbreviation}&embed=categories`;
 	log.debug("speedrun: got games", { ms: Date.now() - start });
@@ -55,7 +55,7 @@ export async function gamesByAbbreviation(
 /** The game's full-game categories. */
 export async function gameCategories(gameId: string): Promise<Category[]> {
 	const start = Date.now();
-	const res = await getURL<{
+	const res = await fetchJson<{
 		data: Category[];
 	}>`https://www.speedrun.com/api/v1/games/${gameId}/categories`;
 	log.debug("speedrun: got categories", { ms: Date.now() - start });
@@ -64,7 +64,7 @@ export async function gameCategories(gameId: string): Promise<Category[]> {
 
 export async function category(id: string): Promise<Category> {
 	return (
-		await getURL<{
+		await fetchJson<{
 			data: Category;
 		}>`https://www.speedrun.com/api/v1/categories/${id}`
 	).data;
@@ -75,7 +75,7 @@ export async function leaderboard(
 	categoryId: string,
 ): Promise<Leaderboard> {
 	return (
-		await getURL<{
+		await fetchJson<{
 			data: Leaderboard;
 		}>`https://www.speedrun.com/api/v1/leaderboards/${gameId}/category/${categoryId}?embed=category,players,game`
 	).data;
