@@ -138,8 +138,14 @@ describe("quickrank: ranks from a ticket header", () => {
 	 * answer (a select of ranks, or an error).
 	 */
 	async function pressRank(header: FakeMessage, user: FakeUser) {
-		const click = t.discord.clickButton(header, user, "QUICKRANK_TICKET");
-		return await t.discord.waitForInteractionResponse(click);
+		// an older ticket's header, in the same ticket channel, with its Rank button
+		const old = t.discord.botMessageWith(
+			t.discord.channels.get(header.channel_id)!,
+			["#0#TICKET_CLOSE", "#1#QUICKRANK_TICKET"],
+		);
+		const click = t.discord.clickButton(old, user, "#1#QUICKRANK_TICKET");
+		const menu = await t.discord.waitForInteractionResponse(click);
+		return { ...menu, message: () => t.discord.replyMessage(click) };
 	}
 
 	/** `user` picks `roles` in the menu `menu` answered with, in `channel`. */
@@ -149,12 +155,8 @@ describe("quickrank: ranks from a ticket header", () => {
 		user: FakeUser,
 		roles: string[],
 	) {
-		const ephemeral = t.discord.existingMessage(
-			channel,
-			t.discord.botUser,
-			menu.data.content,
-		);
-		ephemeral.components = menu.data.components;
+		// the menu is the ephemeral reply to the Rank button
+		const ephemeral = menu.message();
 		const select = menu.data.components[0].components[0];
 		const ix = t.discord.chooseInSelect(
 			ephemeral,

@@ -108,7 +108,10 @@ describe("buttons & panels", () => {
 				  "data": {
 				    "allowed_mentions": {
 				      "parse": [],
+				      "roles": [],
+				      "users": [],
 				    },
+				    "components": [],
 				    "content": "<:error:0> I don't have this button anymore, so it does nothing. Use the command again to get new buttons.",
 				    "flags": 64,
 				  },
