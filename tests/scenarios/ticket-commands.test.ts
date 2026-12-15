@@ -554,7 +554,8 @@ describe("ticket commands", () => {
 		});
 		const deleted = await t.discord.waitForCall(
 			(c) =>
-				c.route === DELETE_CHANNEL && c.params.channel === channel.id,
+				c.route === ROUTES.deleteChannel &&
+				c.params.channel === channel.id,
 			{ after: start },
 		);
 		// the second notice says 3 seconds: the reopen canceled the first close's delete

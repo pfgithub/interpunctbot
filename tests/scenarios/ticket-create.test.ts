@@ -632,10 +632,10 @@ describe("ticket creation: the CREATETICKET button", () => {
 					(c) =>
 						c.method !== "GET" &&
 						c.params.channel === channel.id &&
-						c.route !== PUT_REACTION,
+						c.route !== ROUTES.putMyReaction,
 				)
 				.map((c) =>
-					c.route === POST_MSG
+					c.route === ROUTES.postMessage
 						? shown(c.body)
 						: t.discord.redact([c.route, c.body]),
 				),
