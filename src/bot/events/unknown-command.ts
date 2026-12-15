@@ -2,7 +2,7 @@
 // feature answers those first): a help page by its words, or the unknown-command reply.
 // src/bot/dispatcher.ts asks these after every feature's text fallback.
 
-import { getUnknownCommandMessages } from "../features/settings/storage";
+import { loadUnknownCommandMessages } from "../features/settings/storage";
 import {
 	denial,
 	md,
@@ -13,7 +13,7 @@ import {
 	type TextFallback,
 } from "../framework";
 import { beforeCommand, code } from "../framework/naming";
-import { docsURL } from "../../docs/registry";
+import { docsUrl } from "../../docs/registry";
 import { countEvent } from "../../observability/command-usage";
 
 /** `ip!help purge` without the `help`: the page at /help/<words> or /<words>. */
@@ -25,7 +25,7 @@ const docsPage: TextFallback = {
 			(p) => ctx.docs.body(p) !== undefined,
 		);
 		if (path === undefined) return undefined;
-		const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
+		const prefix = ctx.guild ? await ctx.guild.settings.loadPrefix() : "";
 		const body = ctx.docs.toDiscord(ctx.docs.body(path) ?? "", {
 			slash: false,
 			prefix,
@@ -35,7 +35,7 @@ const docsPage: TextFallback = {
 				(
 					body +
 					"\n\n**Full Help**: <" +
-					docsURL(path) +
+					docsUrl(path) +
 					"?syntax=text>"
 				).replace(/\n\n+/g, "\n\n"),
 			),
@@ -53,7 +53,7 @@ const unknownCommand: TextFallback = {
 	async run(ctx, cmd) {
 		const guildId = ctx.guild?.id;
 		const setting = guildId
-			? await getUnknownCommandMessages(guildId)
+			? await loadUnknownCommandMessages(guildId)
 			: "always";
 		const shown =
 			setting === "always" ||
@@ -64,7 +64,7 @@ const unknownCommand: TextFallback = {
 			return none;
 		}
 		countEvent("unknown_command", "replied", guildId);
-		const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
+		const prefix = ctx.guild ? await ctx.guild.settings.loadPrefix() : "";
 		const before = beforeCommand(prefix);
 		return reply(
 			md`I don't know the command ${code(before + (cmd.split(/\s/)[0] ?? cmd))}. To see the commands, use ${code(before + "help")}.`,
@@ -80,7 +80,9 @@ const unknownCommand: TextFallback = {
 export const mentionReply: TextFallback = {
 	usageName: "mention",
 	async run(ctx) {
-		const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "ip!";
+		const prefix = ctx.guild
+			? await ctx.guild.settings.loadPrefix()
+			: "ip!";
 		return reply(
 			md`My prefix for text commands here is ${code(prefix)}. To see what I can do, use ${slashMention("help")} or ${code(beforeCommand(prefix) + "help")}.`,
 		);

@@ -85,7 +85,7 @@ export function helpDrift(
 			problems.push(`/${name}: no help entry`);
 	}
 
-	const render = { slash: true, prefix: "ip!", atme: "@inter·punct" };
+	const render = { slash: true, prefix: "ip!", botMention: "@inter·punct" };
 	for (const page of docs.pages()) {
 		const docsPath = page.path;
 		const length = markupToDiscord(docs, page.body, render).length;

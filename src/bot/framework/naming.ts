@@ -31,7 +31,7 @@ export async function commandRef(
 ): Promise<Text> {
 	if (ctx.surface !== "text" || text === undefined)
 		return slashMention(slash);
-	const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
+	const prefix = ctx.guild ? await ctx.guild.settings.loadPrefix() : "";
 	return code(beforeCommand(prefix) + text);
 }
 
@@ -39,7 +39,7 @@ export async function commandRef(
 export async function refOf(ctx: Ctx, cmd: Command): Promise<Text> {
 	const text = cmd.textNames[0];
 	if (cmd.slashPath === undefined) {
-		const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
+		const prefix = ctx.guild ? await ctx.guild.settings.loadPrefix() : "";
 		return code(beforeCommand(prefix) + (text ?? cmd.name));
 	}
 	return await commandRef(ctx, cmd.slashPath.join(" "), text);

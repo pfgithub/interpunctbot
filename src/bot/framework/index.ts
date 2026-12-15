@@ -26,14 +26,14 @@ export type {
 } from "./context";
 export { embed } from "./embed";
 export type { Embed } from "./embed";
-export { docsError, docsURL, docsUsage, renderDocs } from "./docs";
+export { docsError, docsUrl, docsUsage, renderDocs } from "./docs";
 export { commandRef } from "./naming";
 export { callOf, usageFail, type CallArgs } from "./calls";
 export { element, onlyFor } from "./elements";
 export type { Element, Update } from "./elements";
 export { UserError } from "./errors";
 // the markers and the internal-error texts, for the style samples (features/styles)
-export { internalErrorText, MARKERS, newErrorCode } from "./errors";
+export { internalErrorText, MARKERS, createErrorCode } from "./errors";
 export { emoji, hasEmoji } from "../app-emojis";
 export type { DocsPage, Feature } from "./feature";
 export type { Field, Input } from "./input";

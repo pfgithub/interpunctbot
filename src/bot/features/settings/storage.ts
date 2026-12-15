@@ -19,20 +19,21 @@ const audience = (stored: string | undefined): Audience =>
 export function guildSettings(guildId: string): GuildSettings {
 	const row = new GuildRow(guildId);
 	return {
-		getPrefix: async () => (await row.get("prefix")) || "ip!",
-		getManageBotRole: async () =>
+		loadPrefix: async () => (await row.get("prefix")) || "ip!",
+		loadManageBotRole: async () =>
 			(await row.get("manage_bot_role")) || undefined,
 		// unset is on; SQLite returns 0 or 1
-		getFunEnabled: async () => {
+		loadFunEnabled: async () => {
 			const fun = await row.get("fun_enabled");
 			return fun == null || Boolean(fun);
 		},
-		getCommandErrors: async () => audience(await row.get("command_errors")),
+		loadCommandErrors: async () =>
+			audience(await row.get("command_errors")),
 	};
 }
 
-export async function getPrefix(guildId: string): Promise<string> {
-	return await guildSettings(guildId).getPrefix();
+export async function loadPrefix(guildId: string): Promise<string> {
+	return await guildSettings(guildId).loadPrefix();
 }
 
 export async function setPrefix(
@@ -49,7 +50,7 @@ export async function setCommandErrors(
 	await new GuildRow(guildId).set("command_errors", to);
 }
 
-export async function getUnknownCommandMessages(
+export async function loadUnknownCommandMessages(
 	guildId: string,
 ): Promise<Audience> {
 	return audience(await new GuildRow(guildId).get("unknown_commands"));

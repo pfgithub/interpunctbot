@@ -34,7 +34,7 @@ function sameCategory(a: string, b: string): boolean {
 	return norm(a) === norm(b);
 }
 
-const prefix = (ctx: GuildCtx) => ctx.guild.settings.getPrefix(); // requires.guild
+const prefix = (ctx: GuildCtx) => ctx.guild.settings.loadPrefix(); // requires.guild
 
 /** The server's game and the category asked for (its default category if none). */
 async function gameAndCategory(

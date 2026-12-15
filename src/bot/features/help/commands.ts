@@ -5,7 +5,7 @@
 import {
 	arg,
 	command,
-	docsURL,
+	docsUrl,
 	fail,
 	raw,
 	renderDocs,
@@ -72,7 +72,7 @@ const help = command({
 				raw(
 					(await renderDocs(ctx, summary)) +
 						"\n\n> More Info: <" +
-						docsURL(NOT_FOUND) +
+						docsUrl(NOT_FOUND) +
 						">",
 				),
 			);

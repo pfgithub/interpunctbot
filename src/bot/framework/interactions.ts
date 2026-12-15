@@ -5,7 +5,7 @@
 import * as d from "discord-api-types/v10";
 import { ArgError } from "./args";
 import { runCommand, runsOutsideBotGuilds, type Command } from "./command";
-import { makeCtx, type Ctx, type Runtime, type Surface } from "./context";
+import { createCtx, type Ctx, type Runtime, type Surface } from "./context";
 import { usageErrorText } from "./docs";
 import {
 	parseCustomId,
@@ -17,10 +17,10 @@ import {
 	MARKERS,
 	UserError,
 	interactionErrorText,
-	newErrorCode,
+	createErrorCode,
 	thrownErrorText,
 } from "./errors";
-import type { Registry } from "./feature";
+import type { FeatureRegistry } from "./feature";
 import {
 	MESSAGE_ACTION_PREFIX,
 	MESSAGE_MENU_NAME,
@@ -120,7 +120,10 @@ function slashLeaf(data: d.APIChatInputApplicationCommandInteractionData): {
 }
 
 /** The framework handler for this interaction ("unknown" if it has none). */
-export function findTarget(registry: Registry, i: d.APIInteraction): Target {
+export function findTarget(
+	registry: FeatureRegistry,
+	i: d.APIInteraction,
+): Target {
 	if (
 		(i.type === d.InteractionType.ApplicationCommand ||
 			i.type === d.InteractionType.ApplicationCommandAutocomplete) &&
@@ -190,7 +193,7 @@ export async function handleInteraction(
 	const channelId = interactionChannelId(i);
 	if (i.type === d.InteractionType.ApplicationCommandAutocomplete) {
 		if (target.kind !== "slash") return; // only slash commands get suggestions
-		const ctx = makeCtx(runtime, {
+		const ctx = createCtx(runtime, {
 			surface: "slash",
 			guildId: handlerGuildId(i, target),
 			channelId: channelId ?? "",
@@ -249,7 +252,7 @@ export async function handleInteraction(
 			result = "ok";
 		} else {
 			const read = readInput(i);
-			const ctx = makeCtx(runtime, {
+			const ctx = createCtx(runtime, {
 				surface,
 				guildId: handlerGuildId(i, target),
 				channelId,
@@ -271,7 +274,7 @@ export async function handleInteraction(
 			);
 		}
 	} catch (e) {
-		const code = newErrorCode();
+		const code = createErrorCode();
 		runtime.reportError(guildId ?? "0", sourceOf(target), e, {
 			channel_id: channelId,
 			user_id: userId,
@@ -517,7 +520,7 @@ async function run(
 			const error = outcome.error!; // every option is read: none left over
 			const text = usageErrorText(cmd, error, runtime.docs, {
 				slash: true,
-				prefix: ctx.guild ? await ctx.guild.settings.getPrefix() : "",
+				prefix: ctx.guild ? await ctx.guild.settings.loadPrefix() : "",
 			});
 			await send(userError(raw(text)));
 			return "usage";

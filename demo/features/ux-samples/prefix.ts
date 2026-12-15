@@ -24,7 +24,7 @@ async function run(ctx: GuildCtx, args: { [name: string]: unknown }) {
 	const visibility = ctx.surface === "text" ? "public" : "private";
 	if (!newPrefix) {
 		// text only: the slash option is required
-		const current = await guild.settings.getPrefix();
+		const current = await guild.settings.loadPrefix();
 		const example = beforeCommand(current) + "set prefix !";
 		return reply(
 			md`The prefix for text commands on this server is ${code(current)}. To change it, type ${code(beforeCommand(current) + "set prefix")} and the new prefix, for example ${code(example)}.`,

@@ -50,7 +50,7 @@ import {
 import { ticketsPage, ticketsSummary } from "../tickets/panel";
 import { welcomePage, welcomeSummary } from "../welcome/panel";
 import {
-	getUnknownCommandMessages,
+	loadUnknownCommandMessages,
 	setCommandErrors,
 	setFunEnabled,
 	setPrefix,
@@ -347,10 +347,10 @@ const code = (s: string) => "`" + s.replace(/`/g, "ˋ") + "`";
 async function generalState(ctx: GuildCtx): Promise<GeneralState> {
 	const s = ctx.guild.settings;
 	return {
-		prefix: await s.getPrefix(),
-		errors: await s.getCommandErrors(),
-		unknown: await getUnknownCommandMessages(ctx.guild.id),
-		fun: await s.getFunEnabled(),
+		prefix: await s.loadPrefix(),
+		errors: await s.loadCommandErrors(),
+		unknown: await loadUnknownCommandMessages(ctx.guild.id),
+		fun: await s.loadFunEnabled(),
 	};
 }
 

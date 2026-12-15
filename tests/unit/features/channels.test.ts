@@ -68,7 +68,7 @@ describe("purge", () => {
 	it("checks the count first", async () => {
 		const ctx = testCtx({
 			surface: "text",
-			settings: { getPrefix: async () => "?" },
+			settings: { loadPrefix: async () => "?" },
 		});
 		const error = async (count: number, on = ctx) => {
 			const r = await purge.run(on, { count });

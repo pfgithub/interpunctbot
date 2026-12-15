@@ -15,10 +15,10 @@ import {
 } from "../../observability/report-error";
 import {
 	DocsRegistry,
-	errorPage,
+	errorDocsPage,
 	helpPage,
-	webPage,
-	type DocsPage,
+	topicPage,
+	type RegisteredPage,
 } from "../../docs/registry";
 import { markupToDiscord } from "../../docs/markup/discord";
 import { markupToPlain } from "../../docs/markup/plain";
@@ -29,7 +29,7 @@ import {
 	countInvocation,
 	countResult,
 } from "../../observability/command-usage";
-import { Registry, type Feature } from "./feature";
+import { FeatureRegistry, type Feature } from "./feature";
 import { guildSettings } from "../features/settings/storage";
 import type {
 	DiscordUser,
@@ -89,7 +89,7 @@ export function createFramework({
 	docs: DocsRegistry;
 	sensitivePictures: SensitivePictures;
 } {
-	const registry = new Registry(features);
+	const registry = new FeatureRegistry(features);
 	const docs = createDocs(registry);
 	const helpIndex = new HelpIndex(docs);
 	/**
@@ -450,7 +450,7 @@ export function createFramework({
 				markupToDiscord(docs, dg, {
 					slash,
 					prefix,
-					atme: `<@${guildState.botUserId ?? ""}>`,
+					botMention: `<@${guildState.botUserId ?? ""}>`,
 				}),
 			toPlain: (dg, command) => markupToPlain(docs, dg, command),
 		},
@@ -491,13 +491,13 @@ export function createFramework({
  * The docs from the framework's registry: pages that aren't commands', then each command's
  * help page, and the commands as the docs describe them.
  */
-function createDocs(registry: Registry): DocsRegistry {
-	const pages: DocsPage[] = [];
+function createDocs(registry: FeatureRegistry): DocsRegistry {
+	const pages: RegisteredPage[] = [];
 	for (const page of registry.docsPages.values()) {
-		if ("error" in page) pages.push(errorPage(page.path, page.error));
+		if ("error" in page) pages.push(errorDocsPage(page.path, page.error));
 		else
 			pages.push(
-				webPage(page.path, page.title, page.summary, page.short, {
+				topicPage(page.path, page.title, page.summary, page.short, {
 					hidden: page.hidden,
 					more: page.more,
 					panel: page.panel,

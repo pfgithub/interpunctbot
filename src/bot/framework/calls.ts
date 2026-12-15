@@ -34,7 +34,7 @@ async function textCall(
 	cmd: Command,
 	values: [string, string][],
 ): Promise<Text> {
-	const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
+	const prefix = ctx.guild ? await ctx.guild.settings.loadPrefix() : "";
 	const name = cmd.textNames[0] ?? cmd.name;
 	return code(
 		[beforeCommand(prefix) + name, ...values.map(([, v]) => v)].join(" "),
@@ -69,7 +69,7 @@ export async function usageFail(
 	cmd: Command,
 	reason: string,
 ): Promise<Response> {
-	const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
+	const prefix = ctx.guild ? await ctx.guild.settings.loadPrefix() : "";
 	return fail(
 		raw(
 			usageErrorText(cmd, new ArgError(undefined, reason), ctx.docs, {

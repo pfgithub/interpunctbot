@@ -42,7 +42,7 @@ export type HelpSite = {
 };
 
 /** demo/ui/discord.css scoped to .ip-discord, so it styles nothing else on the website. */
-export function scopedDiscordCSS(css: string): string {
+export function scopedDiscordCss(css: string): string {
 	return (
 		".ip-discord {\n" +
 		css.replace(/^:root \{/m, "& {") +
@@ -51,7 +51,7 @@ export function scopedDiscordCSS(css: string): string {
 	);
 }
 
-function exampleHTML(ex: HelpSite["examples"][number]): string {
+function exampleHtml(ex: HelpSite["examples"][number]): string {
 	const setup = ex.description
 		? `<p class="ip-setup">${escapeHtml(ex.description)}</p>`
 		: "";
@@ -77,7 +77,7 @@ export function frontmatter(p: {
 	return `---\ntitle: ${y(p.title)}\ndescription: ${y(p.description)}\n${p.extra ?? ""}---\n\n${GENERATED}\n\n`;
 }
 
-export function commandPage(
+export function commandSitePage(
 	site: SiteMarkup,
 	cmd: DocsCommand,
 	page: CommandPage,
@@ -121,7 +121,7 @@ export function commandPage(
 			? site.toSite(ex.custom).trim()
 			: `<div class="ip-example">${exampleMessage("you", "ip!" + plainBrackets(markupToSiteText(ex.in)))}${exampleMessage("bot", plainBrackets(markupToSiteText(ex.out)))}</div>`,
 	);
-	const recorded = examples.map(exampleHTML);
+	const recorded = examples.map(exampleHtml);
 	if (recorded.length || handwritten.length) {
 		parts.push(
 			"## Examples\n\n" +

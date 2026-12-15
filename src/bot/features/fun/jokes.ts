@@ -19,7 +19,7 @@ import { emoji } from "../../framework";
 
 /** The server's prefix, or none in DMs (where commands work without one). */
 const prefixOf = async (ctx: Ctx) =>
-	ctx.guild ? await ctx.guild.settings.getPrefix() : "";
+	ctx.guild ? await ctx.guild.settings.loadPrefix() : "";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

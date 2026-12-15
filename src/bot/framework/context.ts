@@ -57,11 +57,11 @@ export type GuildEmoji = {
  * feature reads and writes its own through its storage.
  */
 export interface GuildSettings {
-	getPrefix(): Promise<string>;
+	loadPrefix(): Promise<string>;
 	/** the bot manager role a server had set, which no longer counts (requires.ts says so) */
-	getManageBotRole(): Promise<string | undefined>;
-	getFunEnabled(): Promise<boolean>;
-	getCommandErrors(): Promise<"always" | "admins" | "never">;
+	loadManageBotRole(): Promise<string | undefined>;
+	loadFunEnabled(): Promise<boolean>;
+	loadCommandErrors(): Promise<"always" | "admins" | "never">;
 }
 
 /** A channel to create (POST /guilds/:guild/channels). */
@@ -422,7 +422,7 @@ export interface Runtime {
 	random?(): number;
 }
 
-export function makeCtx(
+export function createCtx(
 	runtime: Runtime,
 	at: {
 		surface: Surface;

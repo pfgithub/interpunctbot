@@ -15,7 +15,7 @@
 - **Hard-coded values instead of shared ones:**
     - Marker emoji ids instead of `MARKERS`.
     - Three different support-server links.
-    - Hand-built `interpunct.info` URLs instead of `docsURL`.
+    - Hand-built `interpunct.info` URLs instead of `docsUrl`.
     - The "autodelete limit" message exists three times, and the copies have drifted.
 - **The same tiny helpers in many places:** `sleep` in 11 places, `plural` with 4 different signatures, markdown escaping in 3 or 4 variants, `manageBot` requires declared 8 times and written inline 21 times, `prefix + command` built 17 different ways.
 - **The duration tokenizer is written twice.**
@@ -85,8 +85,8 @@ These exported names are defined more than once with different meanings:
 ## 5. Spelling and casing inconsistencies
 
 - **`ID` vs `Id`:** most code uses `Id`, but there is still `nextID`.
-- **`get…` vs `…Of` vs bare nouns for getters:** `getPrefix`, `getUnknownCommandMessages`, `pinbottomOf`, `ticketConfig`, `quickrankConfig`, `listRules`.
-- **`new…` vs `make…` vs `create…`:** `newErrorCode` next to `make…` (`makeCtx`, `makeBackgroundCtx`, and the games' `make…`) and `create…` (`createCore`, `createTicket`, `createRest`).
+- **`get…` vs `…Of` vs bare nouns for getters:** `loadPrefix`, `loadUnknownCommandMessages`, `pinbottomOf`, `ticketConfig`, `quickrankConfig`, `listRules`.
+- **`new…` vs `make…` vs `create…`:** `createErrorCode` next to `make…` (`createCtx`, `createBackgroundCtx`, and the games' `make…`) and `create…` (`createCore`, `createTicket`, `createRest`).
 - **`…Commands` vs `commands`:** some features export `commands`, others `speedrunCommands` / `infoCommands` / `remindmeCommands`.
 
 # More issues
@@ -111,7 +111,7 @@ These exported names are defined more than once with different meanings:
     - `games/randomword/` keeps every trophy winner's count in a map until a restart (by design, but unbounded).
     - db-stats reads every configured server's settings JSON (custom commands, autodelete rules) every 15 minutes to count features; a SQL count per feature would read less.
 
-6. **Discord markdown to HTML twice.** The website draws Discord with the demo's `discord.css` now, but `demo/ui/markdown.ts` and `src/docs/site/html.ts`'s `discordMarkdownToHTML` still both parse Discord markdown (the website's reads DG markers and plain `@names`, the demo's Discord ids). Replacing the help pages' hand-written examples (`{ExampleUserMessage}`, `{ExampleBotMessage}`) with recorded example flows would leave one.
+6. **Discord markdown to HTML twice.** The website draws Discord with the demo's `discord.css` now, but `demo/ui/markdown.ts` and `src/docs/site/html.ts`'s `discordMarkdownToHtml` still both parse Discord markdown (the website's reads DG markers and plain `@names`, the demo's Discord ids). Replacing the help pages' hand-written examples (`{ExampleUserMessage}`, `{ExampleBotMessage}`) with recorded example flows would leave one.
 
 7. **Large data and generated files in git.** The Grafana dashboard JSON (`nix/monitoring/dashboards/`, about 4,800 lines, exported by hand from Grafana) could be generated from a short description of its panels; checking that needs the monitoring VM test. The snapshots are the wire-snapshot item in section 5. (The random word list is plain text now, `words.txt`.)
 

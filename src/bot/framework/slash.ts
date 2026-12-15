@@ -4,7 +4,7 @@
 import * as d from "discord-api-types/v10";
 import type { Command } from "./command";
 import type { RunnerPerm } from "./requires";
-import type { Registry } from "./feature";
+import type { FeatureRegistry } from "./feature";
 import { truncate } from "../../lib/text";
 
 export type SlashPayload = {
@@ -125,7 +125,7 @@ function argOptions(cmd: Command): d.APIApplicationCommandBasicOption[] {
  * into the plain text Discord shows (src/docs/markup/plain.ts slashPlainText).
  */
 export function slashPayloads(
-	registry: Registry,
+	registry: FeatureRegistry,
 	describe: (dg: string) => string,
 ): Map<string, SlashPayload> {
 	const top = new Map<string, SlashPayload>();

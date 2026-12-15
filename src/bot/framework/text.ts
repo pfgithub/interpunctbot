@@ -9,9 +9,9 @@
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { ArgError } from "./args";
 import { runCommand, type Command } from "./command";
-import { makeCtx, type Attachment, type Ctx, type Runtime } from "./context";
+import { createCtx, type Attachment, type Ctx, type Runtime } from "./context";
 import { usageErrorText } from "./docs";
-import { MARKERS, newErrorCode, thrownErrorText } from "./errors";
+import { MARKERS, createErrorCode, thrownErrorText } from "./errors";
 import { log } from "../../observability/log";
 import { Text, raw } from "./markup";
 import { isLayout, prefixView, type View } from "./view";
@@ -134,7 +134,7 @@ export class TextRegistry<M> {
 
 /** The ctx of a text command's message. */
 function textCtx(runtime: Runtime, msg: TextMessage): Ctx {
-	return makeCtx(runtime, {
+	return createCtx(runtime, {
 		surface: "text",
 		guildId: msg.guildId,
 		channelId: msg.channelId,
@@ -251,7 +251,7 @@ async function internalError(
 	route: string,
 	e: unknown,
 ): Promise<void> {
-	const code = newErrorCode();
+	const code = createErrorCode();
 	runtime.reportError(msg.guildId ?? "0", source, e, {
 		channel_id: msg.channelId,
 		user_id: msg.authorId,
@@ -403,7 +403,7 @@ class TextReplies {
 		const guild = this.ctx.guild;
 		const setting =
 			guild && !opts.always
-				? await guild.settings.getCommandErrors()
+				? await guild.settings.loadCommandErrors()
 				: "always";
 		const hidden =
 			setting === "never" ||

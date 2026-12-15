@@ -18,10 +18,10 @@ import {
 	OPT_END,
 	RQ,
 	RQ_END,
-	commandHTML,
+	commandHtml,
 	exampleMessage,
 	plainBrackets,
-	siteURL,
+	siteUrl,
 } from "./html";
 
 const raw = (args: MarkupArg[], i: number) => args[i]?.raw ?? "";
@@ -64,9 +64,9 @@ export class SiteMarkup {
 			.trim();
 	}
 
-	/** A command reference, both forms (html.ts commandHTML). */
+	/** A command reference, both forms (html.ts commandHtml). */
 	command(textCommand: string, href?: string): string {
-		return commandHTML(this.docs, textCommand, href);
+		return commandHtml(this.docs, textCommand, href);
 	}
 
 	private summaryLine(docsPath: string): string {
@@ -82,7 +82,7 @@ export class SiteMarkup {
 					usage?.length ? this.toSiteInline(usage) : cmd.name,
 					docsPath,
 				)
-			: `[${this.plainTitle(page.summaries.title)}](${siteURL(docsPath)})`;
+			: `[${this.plainTitle(page.summaries.title)}](${siteUrl(docsPath)})`;
 		return (
 			"\n- " +
 			head +
@@ -108,7 +108,7 @@ export class SiteMarkup {
 				const code = "`/" + words + "`";
 				return page === undefined
 					? code
-					: `[${code}](${siteURL(page)})`;
+					: `[${code}](${siteUrl(page)})`;
 			},
 			Interpunct: () => MENTION + "@inter·punct" + MENTION_END,
 			Optional: (args) => OPT + md(args, 0) + OPT_END,
@@ -140,7 +140,7 @@ export class SiteMarkup {
 				`[${args[1] ? md(args, 1) : md(args, 0)}](${raw(args, 0)})`,
 			LinkDocs: (args) => {
 				const page = docs.page(raw(args, 0));
-				return `[${page ? this.plainTitle(page.summaries.title) : raw(args, 0)}](${siteURL(raw(args, 0))})`;
+				return `[${page ? this.plainTitle(page.summaries.title) : raw(args, 0)}](${siteUrl(raw(args, 0))})`;
 			},
 			CmdSummary: (args) => {
 				const name = raw(args, 0).toLowerCase();

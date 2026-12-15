@@ -37,7 +37,7 @@ describe("docsError", () => {
 			testCtx({
 				surface: "text",
 				docs,
-				settings: { getPrefix: async () => "$" },
+				settings: { loadPrefix: async () => "$" },
 			}),
 			"/errors/thing-broke",
 		);
@@ -66,7 +66,7 @@ describe("docsUsage", () => {
 			testCtx({
 				surface: "text",
 				docs,
-				settings: { getPrefix: async () => "$" },
+				settings: { loadPrefix: async () => "$" },
 			}),
 			"/help/thing",
 		);

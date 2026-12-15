@@ -11,18 +11,18 @@ import { log } from "../observability/log";
 import { appPath } from "../paths";
 import { ownGet } from "../lib/safekeys";
 import { HelpIndex } from "./help-index";
-import { finishText, siteURL } from "./site/html";
+import { finishText, siteUrl } from "./site/html";
 import { SiteMarkup } from "./site/markup";
 import {
 	SKIP,
 	slashReferencePage,
-	commandPage,
+	commandSitePage,
 	fileFor,
 	frontmatter,
 	hardBreaks,
 	inDiscord,
 	moreSection,
-	scopedDiscordCSS,
+	scopedDiscordCss,
 	tightLists,
 	type HelpSite,
 	type Page,
@@ -64,7 +64,7 @@ export async function generateSite(
 		const title = cmd ? cmd.name : site.plainTitle(page.summaries.title);
 		const description = site.plainTitle(page.summaries.description);
 		let body = cmd?.page
-			? commandPage(
+			? commandSitePage(
 					site,
 					cmd,
 					cmd.page,
@@ -79,7 +79,7 @@ export async function generateSite(
 		body = body.replace(/^\s*## [^\n]*\n/, "");
 		pages.push({
 			file: fileFor(docsPath, paths),
-			path: siteURL(docsPath),
+			path: siteUrl(docsPath),
 			title,
 			description,
 			body,
@@ -149,7 +149,7 @@ export async function generateSite(
 	]);
 	const item = ([p, name]: [string, string?]): Item => ({
 		label: name ?? label(p),
-		link: siteURL(p),
+		link: siteUrl(p),
 	});
 	const helpItems: Item[] = [
 		{ label: "overview", link: "/help/" },
@@ -174,7 +174,7 @@ export async function generateSite(
 	// the recorded panels' and examples' styles and the bot's emojis they show
 	await fs.writeFile(
 		path.join(outDir, "public", "discord.css"),
-		scopedDiscordCSS(
+		scopedDiscordCss(
 			await fs.readFile(appPath("demo/ui/discord.css"), "utf-8"),
 		),
 	);
@@ -191,7 +191,7 @@ export async function generateSite(
 		JSON.stringify(
 			new HelpIndex(docs).entries.map((e) => ({
 				...e,
-				url: siteURL(e.path),
+				url: siteUrl(e.path),
 			})),
 		) + "\n",
 	);
@@ -205,7 +205,7 @@ export async function generateSite(
 	// the bot shows without a link: for the link checker
 	await fs.writeFile(
 		path.join(generatedDir, "bot-pages.json"),
-		JSON.stringify(paths.map(siteURL), null, "\t") + "\n",
+		JSON.stringify(paths.map(siteUrl), null, "\t") + "\n",
 		"utf-8",
 	);
 	await fs.writeFile(
@@ -215,7 +215,7 @@ export async function generateSite(
 				.filter((page) => page.hidden)
 				.map((page) => page.path)
 				.sort()
-				.map(siteURL),
+				.map(siteUrl),
 			null,
 			"\t",
 		) + "\n",

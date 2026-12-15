@@ -1,11 +1,11 @@
-// A ctx for unit tests of handlers, made by the framework's makeCtx from a runtime of
+// A ctx for unit tests of handlers, made by the framework's createCtx from a runtime of
 // fakes: guild state from gateway payloads (a real GuildState), settings with the defaults
 // of a fresh guild, and a Discord that records what was sent.
 
 import { GuildState } from "../../src/transport/guilds";
 import type { Core } from "../../src/transport/core";
 import {
-	makeCtx,
+	createCtx,
 	type Ctx,
 	type DiscordFacade,
 	type DiscordUser,
@@ -123,10 +123,10 @@ export function testCtx(
 	} = {},
 ): TestCtx {
 	const settings: GuildSettings = {
-		getPrefix: async () => "ip!",
-		getManageBotRole: async () => undefined,
-		getFunEnabled: async () => true,
-		getCommandErrors: async () => "always",
+		loadPrefix: async () => "ip!",
+		loadManageBotRole: async () => undefined,
+		loadFunEnabled: async () => true,
+		loadCommandErrors: async () => "always",
 		...opts.settings,
 	};
 	const sent: TestCtx["sent"] = [];
@@ -260,7 +260,7 @@ export function testCtx(
 		random: () => randoms.shift() ?? Math.random(),
 	};
 	return {
-		...makeCtx(runtime, {
+		...createCtx(runtime, {
 			surface: opts.surface ?? "slash",
 			guildId: guildId ?? undefined,
 			channelId: opts.channelId ?? "2",

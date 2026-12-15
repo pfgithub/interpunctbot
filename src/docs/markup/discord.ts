@@ -4,7 +4,7 @@
 import { escapeDocsText as safe } from "../../bot/framework/markup";
 import { slashFormOfPlain } from "../slash-forms";
 import { nullProto } from "../../lib/safekeys";
-import { docsURL, type DocsPage, type DocsRegistry } from "../registry";
+import { docsUrl, type RegisteredPage, type DocsRegistry } from "../registry";
 import { slashMentionMarkdown, slashPathWords } from "../../bot/slash-mentions";
 import { emoji as botEmoji } from "../../bot/app-emojis";
 import { renderMarkup, type MarkupArg } from "./parse";
@@ -22,7 +22,7 @@ export type DiscordOpts = {
 	/** the server's prefix, for text commands ("" in DMs) */
 	prefix: string;
 	/** the bot's mention */
-	atme: string;
+	botMention: string;
 };
 
 /** What {Emoji|name} shows in Discord. */
@@ -60,7 +60,7 @@ function arg(args: MarkupArg[], i: number): MarkupArg {
 const commandDocs = (
 	docs: DocsRegistry,
 	name: string,
-): DocsPage | undefined => {
+): RegisteredPage | undefined => {
 	const path = docs.commandPath(name);
 	return path === undefined ? undefined : docs.page(path);
 };
@@ -101,7 +101,7 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 			const path = slashPathWords(arg(args, 0).raw)?.join(" ") ?? "";
 			const page = slashDocsPath(docs, path);
 			const code = "`/" + safe(path) + "`";
-			return page === undefined ? code : `[${code}](${docsURL(page)})`;
+			return page === undefined ? code : `[${code}](${docsUrl(page)})`;
 		},
 		Interpunct: () => `@inter·punct`,
 		Optional: (args) => "[" + arg(args, 0).safe + "]",
@@ -171,7 +171,7 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 /** A docs page's usage and description, as a list item. */
 function usageLineMarkdown(
 	docs: DocsRegistry,
-	page: DocsPage,
+	page: RegisteredPage,
 	depth: number,
 ): string {
 	const md = (markup: string) => render(markup, markdown(docs, depth));
@@ -189,7 +189,7 @@ function usageLineMarkdown(
 }
 function usageLineDiscord(
 	docs: DocsRegistry,
-	page: DocsPage,
+	page: RegisteredPage,
 	o: DiscordOpts,
 ): string {
 	return (
@@ -218,7 +218,7 @@ function discord(docs: DocsRegistry, o: DiscordOpts): Renderers {
 		Title: (args) => `## ${arg(args, 0).safe}`,
 		Command: command,
 		SlashMention: (args) => slashMentionMarkdown(arg(args, 0).raw),
-		Interpunct: () => o.atme,
+		Interpunct: () => o.botMention,
 		ExampleUserMessage: (args) => {
 			const slash = o.slash
 				? slashFormOfPlain(docs, arg(args, 0).raw)

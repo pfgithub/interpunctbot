@@ -3,18 +3,18 @@
 // links to a page or names a command that doesn't exist, stops the bot at startup.
 
 import { describe, expect, it } from "vitest";
-import { DocsRegistry, webPage } from "../../src/docs/registry";
+import { DocsRegistry, topicPage } from "../../src/docs/registry";
 
 describe("the docs registry", () => {
 	it("takes good pages and throws on an unknown docs function", () => {
-		const good = webPage(
+		const good = topicPage(
 			"/test/confirm/good",
 			"Good",
 			"A page.",
 			"{Title|Good}\nUse {Code|ip!help}.",
 		);
 		expect(() => new DocsRegistry([good], [])).not.toThrow();
-		const bad = webPage(
+		const bad = topicPage(
 			"/test/confirm/bad",
 			"Bad",
 			"A page.",
@@ -26,7 +26,7 @@ describe("the docs registry", () => {
 	});
 
 	it("throws on a link to a missing page or a reference to a missing command", () => {
-		const linking = webPage(
+		const linking = topicPage(
 			"/test/links",
 			"Links",
 			"A page.",
@@ -41,7 +41,7 @@ describe("the docs registry", () => {
 	});
 
 	it("refuses two pages at one path", () => {
-		const page = webPage("/test/twice", "Twice", "A page.", "Hi.");
+		const page = topicPage("/test/twice", "Twice", "A page.", "Hi.");
 		expect(() => new DocsRegistry([page, page], [])).toThrow(
 			"Docs path must be unique: /test/twice",
 		);

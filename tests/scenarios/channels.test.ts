@@ -1124,7 +1124,7 @@ describe("channel management", () => {
 					c.route === "POST /applications/:app/commands" &&
 					c.body.name === name,
 			);
-			// as the sync compares it with Discord's copy (src/bot/slash-sync.ts normalizeSCO)
+			// as the sync compares it with Discord's copy (src/bot/slash-sync.ts normalizeOptions)
 			const normalized = JSON.parse(
 				JSON.stringify(posted?.body),
 				(_k, v) =>

@@ -35,7 +35,7 @@ function mentionedChannels(ctx: Ctx, text: string) {
 }
 
 const prefixOf = async (ctx: Ctx) =>
-	ctx.guild ? await ctx.guild.settings.getPrefix() : "";
+	ctx.guild ? await ctx.guild.settings.loadPrefix() : "";
 
 export const send: Command = command({
 	name: "send",

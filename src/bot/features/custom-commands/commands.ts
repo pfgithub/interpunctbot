@@ -88,7 +88,7 @@ const remove: Command = command({
 		if (typeof removed === "object")
 			return reply(
 				raw(
-					`${code(beforeCommand(await guild.settings.getPrefix()) + removed.reply).markdown} is a saved reply: ${await REPLIES_NOW(ctx)}`,
+					`${code(beforeCommand(await guild.settings.loadPrefix()) + removed.reply).markdown} is a saved reply: ${await REPLIES_NOW(ctx)}`,
 				),
 			);
 		if (removed === undefined)
@@ -146,7 +146,7 @@ async function addOrEditList(
 	argText: string,
 ) {
 	const guild = ctx.guild;
-	const prefix = await guild.settings.getPrefix();
+	const prefix = await guild.settings.loadPrefix();
 	const [first, ...rest] = argText.split(" ");
 	const pastebinUrl = rest.join(" ").trim();
 	const addCall = (list: string) => call(ctx, listsAdd, { list });

@@ -11,7 +11,7 @@
 import {
 	button,
 	container,
-	docsURL,
+	docsUrl,
 	denial,
 	element,
 	inServer,
@@ -205,7 +205,7 @@ async function pageAt(ctx: Ctx, at: string): Promise<Page | undefined> {
 		...(!page.hidden && {
 			site: {
 				url:
-					docsURL(at) +
+					docsUrl(at) +
 					(ctx.surface === "text" ? "?syntax=text" : "") +
 					(page.more ? "#more" : ""),
 				more: page.more === true,
@@ -239,7 +239,7 @@ const link = (label: string, url: string): Button<never> =>
 	button({ label, url });
 
 const helpURL = (anchor?: string) =>
-	docsURL("/help") + (anchor ? "#" + anchor : "");
+	docsUrl("/help") + (anchor ? "#" + anchor : "");
 
 /** The page's content, in one container: what Share posts too (`shared`: no buttons that move). */
 function content(s: HelpState, shared: boolean): Block<HelpMsg> {
