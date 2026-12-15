@@ -85,14 +85,15 @@ update `.github/deploy/known_hosts` (see "Deploys from GitHub Actions").
 
 ## 3. Host configuration
 
-In `nix/hosts/interpunct/configuration.nix` (grep for `PLACEHOLDER`):
+In `nix/hosts/interpunct/configuration.nix`, for a new host (`PLACEHOLDER` marks what is
+still unset):
 
-- `owners`: the bot owners' Discord user ids. `syncSlashCommands`: optional (development bots only; not a secret).
+- `services.interpunct.owners`: the bot owners' Discord user ids. `syncSlashCommands`: optional (development bots only; not a secret).
 - `users.users.root.openssh.authorizedKeys.keys`: your SSH public key(s). **Without this
   you lock yourself out**, because password login is off.
-- `backup.repository`: `s3:https://<region>-s3.storage.bunnycdn.com/<zone name>/interpunct-db`.
-- `system.autoUpgrade`: off; see "Updates".
-- `src/bot/features/help/pages.ts`: `HOSTING` is the provider and region quoted in the privacy policy;
+- `services.interpunct.backup.repository`: `s3:https://<region>-s3.storage.bunnycdn.com/<zone name>/interpunct-db`.
+- `system.autoUpgrade`: left off (not set); see "Updates".
+- Outside it, `src/bot/features/help/pages.ts`: `HOSTING` is the provider and region quoted in the privacy policy;
   change it if the server moves.
 
 No secrets go in here (see the next step). Check that it evaluates:
