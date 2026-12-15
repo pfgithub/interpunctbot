@@ -5,9 +5,7 @@
 import { OTHER_KINDS } from "../shared/kinds";
 import { element } from "../../../framework";
 import {
-	forEachTile,
 	tileAt,
-	mapGrid,
 	drawGrid,
 	createGrid,
 	range,
@@ -24,7 +22,7 @@ import {
 	type BoardButton,
 	type DeclarativeBoard,
 } from "../shared/declarative-board";
-import { DIRECTIONS, SHIPS, type Tile } from "./rules";
+import { DIRECTIONS, SHIPS, fits, place, type Tile } from "./rules";
 
 export type BattleshipOldBoardState = {
 	your_board: Grid<Tile>;
@@ -37,25 +35,6 @@ export type BattleshipOldBoardState = {
 	/** choosing ship `ship` (0: none yet) and where it goes from the crosshair */
 	placing_ship?: { ship: number };
 };
-
-/** Puts ship `ship` on the board from (x, y) in direction (dx, dy); false if it doesn't fit. */
-function placeShip(
-	x: number,
-	y: number,
-	board: Grid<Tile>,
-	[dx, dy]: [number, number],
-	ship: number,
-): boolean {
-	// ship numbers are 1 to 5, the ships of SHIPS
-	for (let i = 0; i < SHIPS[ship]!.length; i++) {
-		const tile = tileAt(board, x, y);
-		if (!tile || tile.ship) return false;
-		tile.ship = ship;
-		x += dx;
-		y += dy;
-	}
-	return true;
-}
 
 function build(
 	state: BattleshipOldBoardState,
@@ -145,31 +124,28 @@ function build(
 						"PUT" + dx + "," + dy,
 						() => {
 							const ship = placing.ship;
-							forEachTile(state.your_board, (tile) => {
-								if (tile.ship === ship) tile.ship = 0;
-							});
-							placeShip(
-								crosshair.x!,
-								crosshair.y!,
-								state.your_board,
-								[dx, dy],
-								ship,
-							);
+							// a press from an older render, where it doesn't fit now: the
+							// board as it is
+							if (
+								!place(
+									state.your_board,
+									crosshair.x!,
+									crosshair.y!,
+									[dx, dy],
+									ship,
+								)
+							)
+								return { state };
 							state.placing_ship = undefined;
 							state.ships[ship] = false;
 							state.crosshair = {};
 							return { state };
 						},
 						!placing.ship ||
-							!placeShip(
+							!fits(
+								state.your_board,
 								crosshair.x!,
 								crosshair.y!,
-								// a copy without this ship, so it can move
-								mapGrid(state.your_board, (tile) =>
-									tile.ship === placing.ship
-										? { ...tile, ship: 0 }
-										: { ...tile },
-								),
 								[dx, dy],
 								placing.ship,
 							),

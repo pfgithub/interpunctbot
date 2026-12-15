@@ -25,7 +25,7 @@ function placingCarrier(): BattleshipOldBoardState {
 }
 
 describe("old battleship boards", () => {
-	it("KNOWN BUG: a press on a direction the ship doesn't fit in (an older render's) places part of it", async () => {
+	it("a press on a direction the ship doesn't fit in (an older render's) changes nothing", async () => {
 		// right from (8, 0) leaves 2 squares for 5: this render draws the button disabled,
 		// but a press from an older render still runs
 		const update = await battleshipOldBoard.update(
@@ -35,9 +35,6 @@ describe("old battleship boards", () => {
 		);
 		if (!("state" in update) || !update.state) throw new Error("no state");
 		const state = update.state;
-		expect(state.your_board.tiles[0]!.map((t) => t.ship)).toEqual([
-			0, 0, 0, 0, 0, 0, 0, 0, 1, 1,
-		]);
-		expect(state.ships[1]).toBe(false);
+		expect(state).toEqual(placingCarrier());
 	});
 });
