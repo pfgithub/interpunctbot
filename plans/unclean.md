@@ -1,9 +1,5 @@
 # General issues
 
-## 3. God-files to split
-
-- **`tests/harness/fake-discord/routes.ts`**: the REST routes are split out of the fake, but `installRoutes` is still one function of about 790 lines.
-
 ## 4. Duplication
 
 - **The framework's permission checks** (`roles.ts`, `mentions.ts`, `text.ts`, `requires.ts`) still write the bit test by hand; the features use `lib/permissions.ts` `hasPermissions` and the role order of `lib/role-order.ts` (D).
@@ -20,7 +16,6 @@
     - Component helpers (`rowsOf`/`buttons`/`idOf`) copied around.
     - `sub`/`str` option builders, the `POST_MSG` route constant, `sleep` and the bot's role by name: `tests/harness/helpers.ts` has them now, and six scenario files use it; the rest still have their own copies.
     - Role positions set by hand 30 times, with a workaround to tell the bot.
-- **The fake Discord is weakly typed**: about 36 `any`, untyped components, and an untyped `RecordedCall.body`.
 
 # Naming issues
 
@@ -51,7 +46,7 @@ These exported names are defined more than once with different meanings:
 
 ## Not checked yet, but worth a pass
 
-3. **Function size and complexity.** eslint holds `src` and `demo` at 150 lines per function and complexity 30 (`eslint.config.mjs`), outside the framework, the docs, the bot's own files (`src/bot/*.ts`) and tests. Lower both as functions are split; the longest left under the rule are `db/guild-deletion.ts` `createGuildDeletions` (148, a closure factory), `demo/flow/modal-answers.ts` `modalAnswers` (119) and `panels/builder-view.ts` `renderMessage` (118), and the most complex `demo/ui/editor/canvas.tsx` `slotSpan` (29), `demo/flow/format.ts` `describeStep` (28) and `demo/flow/runner.ts` `start` (27). Outside the rule (D): `runtime.ts` `createFramework` (412 lines), `elements.ts` `pressElement` (211), `sitegen.ts` `generateSite` (206), `design.ts` `checkDesign` (171), `interactions.ts` `run` (155) and `handleInteraction` (116, complexity 34), `layout.ts` `wireLayout` (131), `app.ts` `startBot` (126), `dispatcher.ts` `listenForMessages` (112); complexity: `command.ts` `command` (32), `requires.ts` `checkRequires` (29), `embed.ts` (27), `feature.ts`'s constructor (26). In the harness: `installRoutes` (about 640 lines), `start-bot.ts` `startBot` (347), `fake-discord.ts` `handleHttp` (complexity 43) and `checks.ts` `checkMessageBody` (35).
+3. **Function size and complexity.** eslint holds `src` and `demo` at 150 lines per function and complexity 30 (`eslint.config.mjs`), outside the framework, the docs, the bot's own files (`src/bot/*.ts`) and tests. Lower both as functions are split; the longest left under the rule are `db/guild-deletion.ts` `createGuildDeletions` (148, a closure factory), `demo/flow/modal-answers.ts` `modalAnswers` (119) and `panels/builder-view.ts` `renderMessage` (118), and the most complex `demo/ui/editor/canvas.tsx` `slotSpan` (29), `demo/flow/format.ts` `describeStep` (28) and `demo/flow/runner.ts` `start` (27). Outside the rule (D): `runtime.ts` `createFramework` (412 lines), `elements.ts` `pressElement` (211), `sitegen.ts` `generateSite` (206), `design.ts` `checkDesign` (171), `interactions.ts` `run` (155) and `handleInteraction` (116, complexity 34), `layout.ts` `wireLayout` (131), `app.ts` `startBot` (126), `dispatcher.ts` `listenForMessages` (112); complexity: `command.ts` `command` (32), `requires.ts` `checkRequires` (29), `embed.ts` (27), `feature.ts`'s constructor (26). In the harness: `start-bot.ts` `startBot` (347).
 
 4. **Type design.** Checked outside the framework, the docs and the harness: the flow runner's step result and the demo editor's fields are tagged unions, game command specs take the framework's `CommandDocs`, and earlier passes typed the style samples' route, the help panel's place, panels' saved-panel values, the games' button names, battleship's ships and the config file. `?: … | null` left there means three states (not loaded, none, a value: `transport/guilds.ts` `systemChannelId`) or a Discord or database shape; the `Record`s keyed by data are stored JSON read through null-prototype objects. Left:
     - **Branded ids (D):** a `Snowflake<K>` in `src/lib` (`GuildId`, `ChannelId`, `UserId`, `RoleId`, `MessageId`), branded where ids enter (gateway parsing, the ctx's ids, argument parsers) and by the stored-json checks when stored JSON is read, rolled out from the framework's `Ctx` to each feature, with `as GuildId` only in those parsers. Nothing outside the framework can start it on its own: every id a feature handles comes from the ctx.
@@ -77,7 +72,6 @@ knows. Each one wants a single source that the others read, not a check that the
 - **Command calls written by hand in messages:** most go through `callOf` now (emoji, purge, send, the `lists` texts). The ones left are listed under "Found in the second-opinion pass" (rule 13): each is blocked by an import cycle between the command and the module that writes its name.
 - **Help paths are written per command** (`/help/customcommands/quotes/remove` for `command remove`, `/help/channels/slowmode/set`). Each feature picks its own hierarchy, and a feature's panel page sits elsewhere (`/help/autoban`, but `/help/administration/autoban` for its panel). Paths that come from the command or the feature would leave the redirects table as the only list of old URLs.
     - Proposal (B): a command's page is `/help/<feature>/<its words>` (`/help/custom-commands/command/remove`, `/help/emoji/restrict`), the feature's own command (its panel: `autodelete`, `ticket`, `quickrank`, `panel`, `autoban`, `messages`) is `/help/<feature>`, and a feature's other pages are `/help/<feature>/<topic>`. `<feature>` is the feature's name in kebab case (one place, on the `Feature`). Commands lose `docs.path`; the registry gives each its path when the feature registers it, and docs markup, `help/catalog.ts` and the examples name a command by its name or object, not by its path. Removed-command notices get no page (a command that only answers needs none). Every path that moves gets a `redirects.json` entry, written once by a script from today's registry; from then on that table is the only list of old URLs, and a test checks each target exists. About 40 of the 160 commands move (games from `/help/fun/…` to `/help/games/…`, the `customcommands/quotes` and `test`/`owner` pages, `/help/time`, `/help/sendmsg`, …). It changes the docs registry and how DG names pages, so it waits for D's docs restructuring (§3 sitegen, §4 DG renderers).
-- **The fake Discord's route labels are written as strings in tests** (`helpers.ts` `ROUTES`, `wire.ts` `WIRE_ROUTES`, `protocol.ts` `MESSAGE_ROUTES`, inline literals). The fake's handlers are keyed by the route table's `RouteKey` now; the tests' labels could be typed as `RouteKey` too.
 - **Setters that hand data to modules:** `setCommandIds` and `setCommandIdRefresh` (`slash-mentions.ts`: the slash-mention ids, read when any text is rendered). The bot could pass them in where it builds the module (More #1).
 - **The Prometheus metrics are module functions** (`gameEnded`, `retentionDeleted`, `restResponse`, …) over one registry: the features and jobs import them directly. A metrics object made in `createBot` would let tests read a process's counts without `/metrics`, but nothing needs that yet.
 
@@ -219,7 +213,6 @@ D's share (framework, docs, the bot's own files, tests/harness, tests/unit, test
     - The custom_id tree walk is written six times (fake-discord, its text.ts, layout.ts, panels.ts, the wire test).
     - `messageText`/`textOf`/`bodyText` are one function under three names.
     - `tests/harness/helpers.ts` and `tests/unit/framework/helpers.ts` are grab-bag names.
-    - The fake Discord's interaction responses, channels and guilds are untyped (`any`), which forces casts in the tests.
     - The fixture's `fwtest fancyfail` duplicates `fwtest fail`.
 
 # Confirmation pass

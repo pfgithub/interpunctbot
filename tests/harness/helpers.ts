@@ -1,6 +1,6 @@
 // Small helpers scenario tests share: route names, slash option builders, the bot's role.
 
-import type { FakeGuild, FakeRole } from "./fake-discord";
+import type { FakeGuild, FakeRole, FakeRoute } from "./fake-discord";
 
 /** The REST routes tests most often look for in `discord.calls`. */
 export const ROUTES = {
@@ -9,7 +9,7 @@ export const ROUTES = {
 	deleteMessage: "DELETE /channels/:channel/messages/:message",
 	callback: "POST /interactions/:interaction/:token/callback",
 	putRole: "PUT /guilds/:guild/members/:user/roles/:role",
-} as const;
+} as const satisfies { [name: string]: FakeRoute };
 
 /** Waits `ms` of wall-clock time: only for what has nothing to wait on (see tests/README.md). */
 export const sleep = (ms: number): Promise<void> =>

@@ -8,7 +8,7 @@ import { DISCORD_ROUTES } from "../../../src/lib/discord-routes";
 
 describe("the fake Discord's routes", () => {
 	it("answer every route the bot may call", () => {
-		const answered = new Set(new FakeDiscord().answeredRoutes());
+		const answered = new Set<string>(new FakeDiscord().answeredRoutes());
 		const missing = Object.keys(DISCORD_ROUTES).filter(
 			(key) => !answered.has(key),
 		);
