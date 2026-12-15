@@ -281,7 +281,7 @@ describe("buildSlashOptions", () => {
 		]);
 	});
 
-	it("KNOWN BUG: a subcommand named like its group gets the group's type", () => {
+	it("a subcommand named like its group gets the subcommand type", () => {
 		// `/rank set set`: the group "set" holds a subcommand "set"
 		const rank: SlashCommandDef = {
 			name: "rank",
@@ -309,8 +309,7 @@ describe("buildSlashOptions", () => {
 				name: "set",
 				options: [
 					{
-						// Discord's subcommand type is 1
-						type: 2,
+						type: 1,
 						name: "set",
 						options: [{ type: 4, name: "count", value: 3 }],
 					},
