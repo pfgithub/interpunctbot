@@ -205,6 +205,7 @@ const warn = (text: string) => ({
 
 export const messagesPanel = element<State, Msg, InServer>({
 	kind: "MEMBERMSGS",
+	home: (ctx) => sides(ctx),
 	openedBy: { slash: "msgs setup" },
 	requires: { guild: true, runner: ["manage_server"] },
 	encode: (msg) =>

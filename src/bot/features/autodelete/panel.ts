@@ -566,6 +566,7 @@ const PLAIN = [
 
 export const autodeletePanel = element<State, Msg, InServer>({
 	kind: "AUTODELETE",
+	home: async (ctx) => ({ rules: await loadRules(ctx.guild.id), page: 0 }),
 	openedBy: { slash: "autodelete" },
 	requires: { guild: true, runner: ["manage_server", "manage_messages"] },
 	encode(msg) {

@@ -4,7 +4,8 @@
 // games' old GAME|… ids. Such a press redraws the element's current state into the
 // pressed message and does nothing else, so pressing again acts; it is refused only when
 // there is nothing to redraw (the row is gone, the kind unknown, the state unreadable, or
-// a modal not opened from a message).
+// a modal not opened from a message). A panel whose stored state no longer fits is
+// redrawn from its home page instead (ElementDef.home).
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
@@ -125,6 +126,33 @@ describe("a press on an element that can't act", () => {
 			[s.guild.id],
 		);
 		expect(reports.map((r) => r.source)).toEqual(["el:FWCOUNT"]);
+	});
+
+	it("a panel whose stored state no longer fits (a deploy changed its shape): redrawn from its home page, and it works", async () => {
+		const s = setup();
+		const msg = await post(s.general, s.guild.owner, "ip!autodelete");
+		const add = idOf(msg, "Add a rule");
+		// a shape this version can't read, at a later stage than the buttons on screen
+		await t.bot.query(
+			"update elements set state = ?, stage = 3 where id = ?",
+			['{"rulez": 5}', rowOf(add)],
+		);
+		const r = await click(msg, s.guild.owner, add);
+		expect(r.type).toBe(7);
+		expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
+			"## 🧹 Autodelete
+			-# No rules yet."
+		`);
+		expect(
+			await t.bot.query(
+				"select source from error_reports where guild_id = ?",
+				[s.guild.id],
+			),
+		).toEqual([]);
+		// its buttons act: Add a rule opens the rule's page
+		const again = await click(msg, s.guild.owner, idOf(msg, "Add a rule"));
+		expect(again.type).toBe(7);
+		expect(textOf(again.data)).not.toContain("No rules yet.");
 	});
 
 	it("two presses at once", async () => {

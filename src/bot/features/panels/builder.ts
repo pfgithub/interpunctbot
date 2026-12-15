@@ -426,6 +426,7 @@ function editPicked(
 
 export const panelBuilder = element<State, Msg, InServer>({
 	kind: "PANEL_BUILD",
+	home: (ctx) => stateOf(ctx),
 	openedBy: { slash: "panel" },
 	requires: { guild: true, runner: ["manage_server"] },
 	encode(msg) {
