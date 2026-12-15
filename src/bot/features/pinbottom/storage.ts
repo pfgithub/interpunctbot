@@ -14,6 +14,7 @@ import {
 	type Infer,
 } from "../../../db/stored-json";
 import { nullProto, ownGet } from "../../../lib/safekeys";
+import type { SetupCount } from "../../../observability/db-stats";
 
 const PIN = object(
 	{},
@@ -66,3 +67,14 @@ export function updatePinbottom<R>(
 		return result;
 	});
 }
+
+/** For the product stats: a server with a message kept at the bottom of any channel. */
+export const pinbottomSetup: SetupCount = {
+	column: "pinbottom",
+	features: ["pinbottom"],
+	count(stored, guildId) {
+		const all = setting.read(stored, guildId);
+		const any = Object.values(all).some((p) => p.message);
+		return { features: any ? ["pinbottom"] : [] };
+	},
+};

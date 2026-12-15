@@ -9,6 +9,7 @@ import { docsPages } from "./docs";
 import { rankCommand } from "./rank";
 import { createRankReactions } from "./reactions";
 import { movedQuickrankCommands } from "./removed";
+import { quickrankSetup } from "./storage";
 import { rankButton, rankPicker } from "./ticket-ranking";
 
 /** The quickrank feature, with its own reaction rankings in progress for this bot process. */
@@ -21,4 +22,5 @@ export const quickrank = (): Feature => ({
 	messageActions: [giveAction],
 	docsPages,
 	events: { reactionAdd: createRankReactions() },
+	setupCounts: [quickrankSetup],
 });

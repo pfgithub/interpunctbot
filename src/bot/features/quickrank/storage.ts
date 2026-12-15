@@ -2,6 +2,7 @@
 // column). Its maps are null-prototype: names are looked up by user text.
 
 import type { NotPromise } from "../../../db/guild-row";
+import type { SetupCount } from "../../../observability/db-stats";
 import {
 	arrayOf,
 	jsonSetting,
@@ -63,3 +64,18 @@ export const updateQuickrankConfig = <R>(
 	guildId: string,
 	change: (value: QuickrankConfig) => NotPromise<R>,
 ): Promise<R> => setting.update(guildId, change);
+
+/** For the product stats: a server with any rank. */
+export const quickrankSetup: SetupCount = {
+	column: "quickrank",
+	features: ["quickrank"],
+	count(stored, guildId) {
+		const c = setting.read(stored, guildId);
+		const any =
+			c.byTime.length > 0 ||
+			[c.byName, c.byEmoji, c.alsoGives].some(
+				(m) => Object.keys(m).length > 0,
+			);
+		return { features: any ? ["quickrank"] : [] };
+	},
+};
