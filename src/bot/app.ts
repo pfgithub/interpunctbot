@@ -21,7 +21,7 @@ import type { Collectors } from "./framework/events";
 import type { Framework } from "./framework/framework";
 import type { SensitivePictures } from "./framework/sensitive";
 import type { Feature } from "./framework/feature";
-import { featureList } from "./features";
+import { featureList } from "./features/list";
 import { countAbandoned } from "./features/games";
 import { reportRestart } from "./features/debug/restart";
 import {

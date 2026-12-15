@@ -1,6 +1,6 @@
 // A feature is everything one part of the bot adds: commands, persistent elements,
 // stateless routes, gateway event hooks (events.ts) and docs pages that aren't a command's.
-// The registry indexes the list of features (src/bot/features/index.ts) for dispatch and
+// The registry indexes the list of features (src/bot/features/list.ts) for dispatch and
 // refuses duplicates when the bot starts.
 
 import type { Command, SlashGroup } from "./command";
