@@ -779,7 +779,7 @@ describe("message tools & info commands", () => {
 		});
 
 		it("registers /msgs with these options", async () => {
-			await t.bot.waitForOutput(/slash commands: up to date/);
+			await t.bot.waitForEvent({ event: "slashCommandsSynced" });
 			const posted = t.discord.calls.find(
 				(c) =>
 					c.route === "POST /applications/:app/commands" &&
@@ -965,7 +965,7 @@ describe("message tools & info commands", () => {
 		});
 
 		it("registers the message command", async () => {
-			await t.bot.waitForOutput(/slash commands: up to date/);
+			await t.bot.waitForEvent({ event: "slashCommandsSynced" });
 			const posted = t.discord.calls.find(
 				(c) =>
 					c.route === "POST /applications/:app/commands" &&
@@ -1439,6 +1439,8 @@ describe("message tools & info commands", () => {
 			{ status: 200, body: "x".repeat(8 * 1024 * 1024 + 1) },
 		],
 	])("inspirobot refuses %s", async (_case, url, image) => {
+		// a refused URL is reported as an internal error
+		t.bot.allowErrorLogs();
 		const s = setup();
 		t.discord.deliverGuild(s.guild);
 		t.discord.external.set("inspirobot.me/api?generate=true", {

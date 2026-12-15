@@ -109,6 +109,7 @@ describe("a press on an element that can't act", () => {
 	});
 
 	it("a stored state the element can't render: refused and reported", async () => {
+		t.bot.allowErrorLogs();
 		const s = setup();
 		const msg = await post(s.general, s.alice, "ip!fwtest counter");
 		const add = idOf(msg, "+1");

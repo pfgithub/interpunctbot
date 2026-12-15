@@ -83,7 +83,7 @@ describe("tickets: servers with the old ticket logs", () => {
 			{ after: start },
 		);
 		t.discord.userSends(channel, member, "hello");
-		await new Promise((r) => setTimeout(r, 200));
+		await t.discord.barrier(channel);
 
 		// close: the notice, without a log link; no file uploaded anywhere
 		start = t.discord.mark();
@@ -153,7 +153,7 @@ describe("tickets: servers with the old ticket logs", () => {
 			{ after: start },
 		);
 		t.discord.userSends(channel, member, "hello");
-		await new Promise((r) => setTimeout(r, 200));
+		await t.discord.barrier(channel);
 
 		// close: the channel is still deleted, and no error is shown in the ticket
 		start = t.discord.mark();

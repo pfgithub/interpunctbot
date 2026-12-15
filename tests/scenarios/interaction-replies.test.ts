@@ -109,7 +109,6 @@ describe("interaction replies stored as messages", () => {
 
 	it("the bot reads the echoed replies without errors", async () => {
 		const s = setup();
-		const from = t.bot.output().length;
 		const ix = t.discord.slashCommand(
 			s.general,
 			s.owner,
@@ -125,7 +124,7 @@ describe("interaction replies stored as messages", () => {
 		const start = t.discord.mark();
 		t.discord.userSends(s.general, s.owner, "ip!ping");
 		await t.discord.waitForBotMessage(s.general, { after: start });
-		expect(t.bot.output().slice(from)).not.toMatch(/unhandled|TypeError/);
+		// errors it logged fail the test (tests/harness/bot.ts)
 	});
 
 	it("off by default: replies are only in interactionResponses", async () => {

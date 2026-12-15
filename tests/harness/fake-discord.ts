@@ -1201,10 +1201,74 @@ export class FakeDiscord extends EventEmitter {
 			(t.startsWith("GUILD_") && typeof (d as any)?.id === "string"
 				? (d as any).id
 				: undefined);
+		let delivered = false;
 		for (const [ws, [shard, count]] of this.sockets) {
-			if ((guildId ? shardOf(guildId, count) : 0) === shard)
+			if ((guildId ? shardOf(guildId, count) : 0) === shard) {
 				this.latency.gateway(() => ws.send(text));
+				delivered = true;
+			}
 		}
+		if (delivered && t === "MESSAGE_CREATE") {
+			const { channel_id, id } = d as { channel_id: string; id: string };
+			const unhandled =
+				this.unhandledMessages.get(channel_id) ?? new Set();
+			unhandled.add(id);
+			this.unhandledMessages.set(channel_id, unhandled);
+		}
+	}
+
+	/** Each channel's delivered messages the bot hasn't finished handling yet (barrier). */
+	private readonly unhandledMessages = new Map<string, Set<string>>();
+	private readonly handledListeners = new Set<() => void>();
+
+	/** The bot finished handling a message (its messageHandled event, tests/harness/start-bot.ts). */
+	messageHandled(channelId: string, messageId: string): void {
+		const unhandled = this.unhandledMessages.get(channelId);
+		if (!unhandled?.delete(messageId)) return;
+		if (!unhandled.size) this.unhandledMessages.delete(channelId);
+		for (const l of this.handledListeners) l();
+	}
+
+	/**
+	 * Waits until the bot has handled every message delivered to `channel`, including the
+	 * ones it sent there while handling them: their hooks and commands have finished, with
+	 * whatever they sent. Instead of a sleep after a message whose effect is that nothing
+	 * happens. It covers src/bot/dispatcher.ts (the
+	 * features' message hooks and commands), not the separate autodelete and autopublish
+	 * handlers in src/bot/app.ts.
+	 */
+	barrier(channel: { id: string }, timeout = 10_000): Promise<void> {
+		return new Promise((resolve, reject) => {
+			const check = () => {
+				if (this.unhandledMessages.has(channel.id)) return;
+				// the echo of a message the bot just sent there, going out next tick
+				if (
+					this.pendingDispatches.some(
+						([t, d]) =>
+							t === "MESSAGE_CREATE" &&
+							(d as { channel_id?: string }).channel_id ===
+								channel.id,
+					)
+				)
+					return;
+				done();
+				resolve();
+			};
+			const timer = setTimeout(() => {
+				done();
+				reject(
+					new Error(
+						`fake-discord: the bot didn't finish handling the messages in ${channel.id} within ${timeout}ms`,
+					),
+				);
+			}, timeout);
+			const done = () => {
+				clearTimeout(timer);
+				this.handledListeners.delete(check);
+			};
+			this.handledListeners.add(check);
+			check();
+		});
 	}
 
 	private onGateway(ws: WebSocket): void {

@@ -28,7 +28,7 @@ export function useBot(opts: BotOptions = {}): {
 } {
 	const ctx = {} as { discord: FakeDiscord; bot: BotProcess };
 	let outputMark = 0;
-	let edgeMark = 0;
+	let eventMark = 0;
 
 	// A bot that can't start (a failing beforeStart, a crash at startup) fails every test of
 	// the file with that error: vitest would report a failing beforeAll's tests as skipped.
@@ -39,6 +39,7 @@ export function useBot(opts: BotOptions = {}): {
 			if (opts.shards) ctx.discord.recommendedShards = opts.shards;
 			ctx.bot = await startBot(ctx.discord, opts);
 			outputMark = ctx.bot.output().length;
+			eventMark = ctx.bot.events().length;
 		} catch (e) {
 			startError = e;
 		}
@@ -65,24 +66,28 @@ export function useBot(opts: BotOptions = {}): {
 		}
 		if (ctx.bot) {
 			const output = ctx.bot.output();
-			const assertions = output
+			// error-level lines (journald priority 0-3): unhandled rejections, failed
+			// handlers, the bot's own test-only assertions
+			const errors = output
 				.slice(outputMark)
 				.split("\n")
-				.filter((l) => l.includes("assertion failed"));
+				.filter((l) => /^<[0-3]>/.test(l));
 			outputMark = output.length;
-			// test-only checks in the bot (e.g. src/bot/framework/collectors.ts)
-			expect(assertions, "the bot failed an assertion").toEqual([]);
-		}
-		if (ctx.bot?.edge) {
-			const refused = ctx.bot
-				.edgeOutput()
-				.slice(edgeMark)
-				.split("\n")
-				.filter((l) => /^<\d>edge (proxy|gateway): refused/.test(l));
-			edgeMark = ctx.bot.edgeOutput().length;
-			const allowed = ctx.bot.edgeRefusalsAllowed;
+			const errorsAllowed = ctx.bot.errorLogsAllowed;
+			ctx.bot.errorLogsAllowed = false;
+			if (!errorsAllowed)
+				expect(
+					errors,
+					"the bot logged errors; call t.bot.allowErrorLogs() if intended",
+				).toEqual([]);
+			const events = ctx.bot.events();
+			const refused = events
+				.slice(eventMark)
+				.filter((e) => e.event === "edgeRefused");
+			eventMark = events.length;
+			const refusalsAllowed = ctx.bot.edgeRefusalsAllowed;
 			ctx.bot.edgeRefusalsAllowed = false;
-			if (!allowed)
+			if (!refusalsAllowed)
 				expect(
 					refused,
 					"the edge refused requests; call t.bot.allowEdgeRefusals() if intended",

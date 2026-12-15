@@ -201,7 +201,7 @@ describe("misc commands", () => {
 	it("edits to messages are not treated as new commands", async () => {
 		const s = setup();
 		const msg = t.discord.userSends(s.general, s.member, "hello");
-		await new Promise((r) => setTimeout(r, 100));
+		await t.discord.barrier(s.general);
 		const start = t.discord.mark();
 		msg.content = "ip!test";
 		t.discord.dispatch("MESSAGE_UPDATE", {
@@ -229,6 +229,7 @@ describe("misc commands", () => {
 		});
 
 		it("crash / warn / eval (the eval is fake)", async () => {
+			t.bot.allowErrorLogs();
 			const s = setup();
 			const crash = (await run(s.general, s.member, "ip!crash"))[0]!;
 			expect(crash.replace(/`\w+`/g, "`CODE`")).toMatchInlineSnapshot(

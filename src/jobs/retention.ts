@@ -9,6 +9,7 @@ import { deleteInBatches } from "../db/batch-delete";
 import { db } from "../db/connection";
 import { logger } from "../observability/log";
 import { retentionDeleted } from "../observability/metrics";
+import { testEvent } from "../observability/test-events";
 
 const log = logger("elements");
 
@@ -50,6 +51,7 @@ export function startElementRetention(onPurged: OnPurged): void {
 						elements: n,
 						unused_days: 90,
 					});
+				testEvent({ event: "elementsPurged", count: n });
 			})
 			.catch((e: unknown) =>
 				log.error("deleting unused elements failed", {

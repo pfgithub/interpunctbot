@@ -31,6 +31,7 @@ import { ErrorContext, reportError } from "../observability/report-error";
 import { isExpectedDiscordError } from "../lib/discord-errors";
 import { logger } from "../observability/log";
 import * as metrics from "../observability/metrics";
+import { testEvent } from "../observability/test-events";
 
 const log = logger("timed events");
 
@@ -289,11 +290,13 @@ export class TimedEvents {
 			await this.runBatch(batch);
 			if (batch.length < CLAIM_BATCH) break;
 		}
-		if (total > 0)
+		if (total > 0) {
 			log[total >= CLAIM_BATCH ? "info" : "debug"]("ran due events", {
 				events: total,
 				claims,
 			});
+			testEvent({ event: "timedEventsRan", count: total, claims });
+		}
 		return total;
 	}
 
@@ -387,6 +390,7 @@ export class TimedEvents {
 				.then((n) => {
 					if (n > 0)
 						log.info("deleted completed events", { events: n });
+					testEvent({ event: "timedEventsPurged", count: n });
 				})
 				.catch((e: unknown) => {
 					reportError(undefined, "timed-events", e, {

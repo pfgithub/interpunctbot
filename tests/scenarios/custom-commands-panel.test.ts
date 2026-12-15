@@ -43,7 +43,7 @@ describe("saved replies: /command and the message menu", () => {
 	}
 
 	it("registers /command with no options: it's the panel", async () => {
-		await t.bot.waitForOutput(/slash commands: up to date/);
+		await t.bot.waitForEvent({ event: "slashCommandsSynced" });
 		const posted = t.discord.calls.find(
 			(c) =>
 				c.route === "POST /applications/:app/commands" &&

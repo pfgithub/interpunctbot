@@ -11,6 +11,16 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Knex } from "knex";
 import type { FakeDiscord } from "./fake-discord.ts";
+import { ownGet } from "../../src/lib/safekeys.ts";
+import type { TestEvent } from "../../src/observability/test-events.ts";
+
+/** An event from the bot or the edge (src/observability/test-events.ts), with the sending process. */
+export type ReceivedEvent = TestEvent & { pid: number };
+
+/** Which events `waitForEvent` waits for: the fields an event must have, or a test. */
+type EventMatch<E extends TestEvent["event"]> =
+	| ({ event: E } & Partial<Extract<TestEvent, { event: E }>>)
+	| ((e: ReceivedEvent) => boolean);
 
 const HARNESS = path.dirname(fileURLToPath(import.meta.url));
 
@@ -55,12 +65,23 @@ export type BotProcess = {
 	/** The current test expects the edge to refuse requests (otherwise a refusal fails it). */
 	allowEdgeRefusals(): void;
 	edgeRefusalsAllowed: boolean;
+	/** The current test expects the bot to log errors (otherwise an error-level line fails it). */
+	allowErrorLogs(): void;
+	errorLogsAllowed: boolean;
 	configDir: string;
 	dbPath: string;
-	/** Everything the bot printed so far (stdout + stderr). */
+	/** Everything the bot printed so far (stdout + stderr): for diagnostics and privacy checks. */
 	output(): string;
-	/** Wait until the output (from character `from` on, default all of it) matches. */
-	waitForOutput(re: RegExp, timeout?: number, from?: number): Promise<void>;
+	/** Every event the bot's processes and the edge sent so far, in arrival order. */
+	events(): readonly ReceivedEvent[];
+	/**
+	 * Wait for `count` (default 1) events that match, from event index `from` on (default
+	 * all of them: `events().length` marks now); resolves with the last one.
+	 */
+	waitForEvent<E extends TestEvent["event"]>(
+		match: EventMatch<E>,
+		opts?: { timeout?: number; from?: number; count?: number },
+	): Promise<ReceivedEvent>;
 	/** Run a query against the bot's database (read-only use, please). */
 	query<T = any>(sql: string, bindings?: unknown[]): Promise<T[]>;
 	/**
@@ -242,6 +263,35 @@ export async function startBot(
 			"built/src/bot/main.js missing: globalSetup should have run tsc",
 		);
 
+	// What the bot and the edge finished doing (src/observability/test-events.ts): each process
+	// connects to this socket and writes JSON lines.
+	const eventsSocket = path.join(configDir, "events.sock");
+	const received: ReceivedEvent[] = [];
+	const eventListeners = new Set<() => void>();
+	const eventServer = net.createServer((conn) => {
+		let buffered = "";
+		conn.on("data", (chunk) => {
+			buffered += chunk.toString();
+			for (
+				let nl = buffered.indexOf("\n");
+				nl >= 0;
+				nl = buffered.indexOf("\n")
+			) {
+				const e = JSON.parse(buffered.slice(0, nl)) as ReceivedEvent;
+				buffered = buffered.slice(nl + 1);
+				received.push(e);
+				if (e.event === "messageHandled")
+					discord.messageHandled(e.channel, e.message);
+			}
+			for (const l of eventListeners) l();
+		});
+		// a process that exits mid-line: its partial event is dropped
+		conn.on("error", () => {});
+	});
+	await new Promise<void>((resolve) =>
+		eventServer.listen(eventsSocket, resolve),
+	);
+
 	// The edge, in front of the bot as in production: it has the token (its own credentials
 	// directory), runs the gateway shards against the fake and proxies the bot's REST calls.
 	let edgeOut = "";
@@ -268,6 +318,7 @@ export async function startBot(
 					CREDENTIALS_DIRECTORY: edgeCreds,
 					DISCORD_API_URL: discord.apiUrl,
 					INTERPUNCT_EDGE_SOCKET_DIR: edgeSocketDir,
+					INTERPUNCT_TEST_EVENTS: eventsSocket,
 					...(COVERAGE_DIR
 						? { NODE_V8_COVERAGE: path.join(configDir, "coverage") }
 						: {}),
@@ -276,22 +327,27 @@ export async function startBot(
 				stdio: ["ignore", "pipe", "pipe"],
 			},
 		);
+		const onData = (b: Buffer) => {
+			edgeOut += b.toString();
+		};
+		edgeProc.stdout.on("data", onData);
+		edgeProc.stderr.on("data", onData);
 		await new Promise<void>((resolve, reject) => {
-			const onData = (b: Buffer) => {
-				edgeOut += b.toString();
-				if (/REST proxy listening/.test(edgeOut)) resolve();
+			const listening = () => {
+				if (!received.some((e) => e.event === "edgeListening")) return;
+				eventListeners.delete(listening);
+				resolve();
 			};
-			edgeProc.stdout.on("data", onData);
-			edgeProc.stderr.on("data", onData);
-			edgeProc.once("exit", (code) =>
-				reject(new Error(`edge exited (code ${code})\n${edgeOut}`)),
-			);
+			eventListeners.add(listening);
+			edgeProc.once("exit", (code) => {
+				eventListeners.delete(listening);
+				reject(new Error(`edge exited (code ${code})\n${edgeOut}`));
+			});
 		});
 		return edgeProc;
 	})();
 
 	let out = "";
-	const listeners = new Set<() => void>();
 	let exited: number | null | undefined;
 	const spawnBot = (): ChildProcess => {
 		const child = spawn(
@@ -319,6 +375,7 @@ export async function startBot(
 					...process.env,
 					NODE_ENV: "test",
 					INTERPUNCT_CONFIG_DIR: configDir,
+					INTERPUNCT_TEST_EVENTS: eventsSocket,
 					TEST_EXTERNAL_HTTP: discord.baseUrl,
 					...(COVERAGE_DIR
 						? { NODE_V8_COVERAGE: path.join(configDir, "coverage") }
@@ -372,13 +429,12 @@ export async function startBot(
 		exited = undefined;
 		const onData = (b: Buffer) => {
 			out += b.toString();
-			for (const l of listeners) l();
 		};
 		child.stdout.on("data", onData);
 		child.stderr.on("data", onData);
 		child.on("exit", (code) => {
 			exited = code;
-			for (const l of listeners) l();
+			for (const l of eventListeners) l();
 		});
 		return child;
 	};
@@ -397,22 +453,14 @@ export async function startBot(
 		}
 	};
 	const waitUntilReady = async (from: number) => {
-		// every bot process logs "bot: ready" (several behind the launcher)
-		await bot.waitForOutput(
-			new RegExp(
-				`(^<\\d>bot: ready( |$)[\\s\\S]*){${opts.botProcesses ?? 1}}`,
-				"m",
-			),
-			20_000,
-			from,
+		// every bot process is ready (several behind the launcher)
+		await bot.waitForEvent(
+			{ event: "ready" },
+			{ from, count: opts.botProcesses ?? 1 },
 		);
 		// slash command registration runs after ready; let it finish so its REST calls
 		// don't land in the first test's window
-		await bot.waitForOutput(
-			/^<\d>slash commands: (up to date|not syncing)/m,
-			20_000,
-			from,
-		);
+		await bot.waitForEvent({ event: "slashCommandsSynced" }, { from });
 	};
 
 	const stopEdge = async () => {
@@ -435,17 +483,38 @@ export async function startBot(
 		allowEdgeRefusals() {
 			bot.edgeRefusalsAllowed = true;
 		},
-		waitForOutput(re, timeout = 20_000, from = 0) {
+		errorLogsAllowed: false,
+		allowErrorLogs() {
+			bot.errorLogsAllowed = true;
+		},
+		events: () => received,
+		waitForEvent(match, waitOpts = {}) {
+			const { timeout = 20_000, from = 0, count = 1 } = waitOpts;
+			const matches =
+				typeof match === "function"
+					? match
+					: (e: ReceivedEvent) =>
+							Object.entries(match).every(
+								([k, v]) =>
+									JSON.stringify(
+										ownGet(e as Record<string, unknown>, k),
+									) === JSON.stringify(v),
+							);
+			const describe =
+				typeof match === "function"
+					? "a matching event"
+					: JSON.stringify(match);
 			return new Promise((resolve, reject) => {
 				const check = () => {
-					if (re.test(out.slice(from))) {
+					const found = received.slice(from).filter(matches);
+					if (found.length >= count) {
 						done();
-						resolve();
+						resolve(found[count - 1]!);
 					} else if (exited !== undefined) {
 						done();
 						reject(
 							new Error(
-								`bot exited (code ${exited}) before printing ${re}\n--- bot output (tail) ---\n${out.slice(-4000)}`,
+								`bot exited (code ${exited}) before sending ${describe}\n--- bot output (tail) ---\n${out.slice(-4000)}`,
 							),
 						);
 					}
@@ -454,15 +523,15 @@ export async function startBot(
 					done();
 					reject(
 						new Error(
-							`bot did not print ${re} within ${timeout}ms\n--- bot output (tail) ---\n${out.slice(-4000)}`,
+							`bot did not send ${count}× ${describe} within ${timeout}ms\n--- bot output (tail) ---\n${out.slice(-4000)}`,
 						),
 					);
 				}, timeout);
 				const done = () => {
 					clearTimeout(timer);
-					listeners.delete(check);
+					eventListeners.delete(check);
 				};
-				listeners.add(check);
+				eventListeners.add(check);
 				check();
 			});
 		},
@@ -478,15 +547,16 @@ export async function startBot(
 		async restart(whileStopped, restartOpts) {
 			await stopBot("SIGTERM");
 			await whileStopped?.();
-			const from = out.length;
+			const from = received.length;
 			proc = spawnBot();
 			if (restartOpts?.ready === false)
-				await bot.waitForOutput(/^<\d>bot: ready( |$)/m, 20_000, from);
+				await bot.waitForEvent({ event: "ready" }, { from });
 			else await waitUntilReady(from);
 		},
 		async stop() {
 			await stopBot("SIGTERM");
 			await stopEdge();
+			await new Promise((resolve) => eventServer.close(resolve));
 			keepBuiltCoverage(
 				path.join(configDir, "coverage"),
 				path.basename(configDir),

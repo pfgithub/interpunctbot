@@ -122,7 +122,7 @@ describe("/autopublish", () => {
 	}
 
 	it("registers /autopublish with these options", async () => {
-		await t.bot.waitForOutput(/slash commands: up to date/);
+		await t.bot.waitForEvent({ event: "slashCommandsSynced" });
 		const posted = t.discord.calls.find(
 			(c) =>
 				c.route === "POST /applications/:app/commands" &&

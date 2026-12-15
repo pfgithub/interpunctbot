@@ -30,6 +30,7 @@ import {
 	type GatewayPresenceUpdateData,
 	type RESTGetAPIGatewayBotResult,
 } from "discord-api-types/v10";
+import { testEvent } from "../observability/test-events";
 
 /** The longest line a bot process may send. */
 const MAX_LINE = 1024 * 1024;
@@ -182,6 +183,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 
 	const refuse = (reason: string) => {
 		log.warn("refused a bot message", { reason });
+		testEvent({ event: "edgeRefused", where: "gateway", reason });
 		metrics.refusedGateway();
 	};
 
@@ -210,6 +212,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 		};
 		const fail = (why: string) => {
 			log.warn("closed a broken bot connection", { reason: why });
+			testEvent({ event: "edgeClosedBotConnection", reason: why });
 			metrics.refusedGateway();
 			sock.destroy();
 		};
@@ -249,6 +252,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 				log.info("bot process left, closing its shards", {
 					shards: shardIds.join(","),
 				});
+				testEvent({ event: "edgeBotLeft", shards: shardIds });
 				Promise.resolve(
 					manager.destroy({
 						code: 1000,

@@ -122,7 +122,7 @@ describe("tickets: the staff ping after the creator's first message", () => {
 			// later messages don't ping again
 			const later = t.discord.mark();
 			t.discord.userSends(channel, member, "hello?");
-			await new Promise((r) => setTimeout(r, 400));
+			await t.discord.barrier(channel);
 			expect(
 				t.discord.callsSince(later, (c2) => c2.method !== "GET"),
 			).toEqual([]);

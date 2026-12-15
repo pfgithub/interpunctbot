@@ -24,6 +24,7 @@ import {
 import type { TimedEvents } from "../../../jobs/timed-events";
 import { logger } from "../../../observability/log";
 import * as metrics from "../../../observability/metrics";
+import { testEvent } from "../../../observability/test-events";
 
 const log = logger("autodelete");
 
@@ -146,6 +147,7 @@ export function createPauseTracker(): PauseTracker {
 				channel: channelId,
 				canceled,
 			});
+			testEvent({ event: "autodeletePaused", canceled });
 		}
 		return false;
 	}

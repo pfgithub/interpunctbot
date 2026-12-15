@@ -435,6 +435,7 @@ describe("command framework", () => {
 	});
 
 	it("user errors and internal errors, in each style", async () => {
+		t.bot.allowErrorLogs();
 		const s = setup();
 		const fail = await slash(s.general, s.member, ["fwtest", "fail"]);
 		expect(fail.data).toMatchObject({

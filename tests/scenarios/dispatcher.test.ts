@@ -106,7 +106,7 @@ describe("dispatcher", () => {
 		const start = t.discord.mark();
 		t.discord.userSends(channel, user, text);
 		await t.discord.waitForBotMessage(channel, { after: start });
-		await new Promise((r) => setTimeout(r, 150));
+		await t.discord.barrier(channel);
 		return sentSince(start, channel);
 	}
 
@@ -126,7 +126,7 @@ describe("dispatcher", () => {
 			after: start,
 			match: /it works!/,
 		});
-		await new Promise((r) => setTimeout(r, 150));
+		await t.discord.barrier(channel);
 		return sentSince(start, channel).filter((m) => !/it works!/.test(m));
 	}
 
@@ -202,7 +202,7 @@ describe("dispatcher", () => {
 		start = t.discord.mark();
 		t.discord.userSends(ticket, member, "hello");
 		await t.discord.waitForBotMessage(transcripts, { after: start });
-		await new Promise((r) => setTimeout(r, 300));
+		await t.discord.barrier(ticket);
 		return {
 			guild,
 			member,
@@ -441,7 +441,7 @@ describe("dispatcher", () => {
 			t.discord.webhookSends(s.general, "hook", "ip!test");
 			t.discord.userSends(s.general, tester, "ip!test");
 			await t.discord.waitForBotMessage(s.general, { after: start });
-			await new Promise((r) => setTimeout(r, 200));
+			await t.discord.barrier(s.general);
 			expect(sentSince(start, s.general)).toMatchInlineSnapshot(`
 				[
 				  "<@<id>>, <:success:0> it works! This is the default webpage for this web server.",
@@ -493,7 +493,7 @@ describe("dispatcher", () => {
 				after: start,
 				match: /it works!/,
 			});
-			await new Promise((r) => setTimeout(r, 300));
+			await t.discord.barrier(s.ticket);
 			const posts = postsSince(start, s);
 			// the member's message is copied first, then the pinned message is sent again,
 			// then the command answers
@@ -525,7 +525,7 @@ describe("dispatcher", () => {
 			const start = t.discord.mark();
 			t.discord.webhookSends(s.ticket, "hook", "from a webhook");
 			await t.discord.waitForBotMessage(s.transcripts, { after: start });
-			await new Promise((r) => setTimeout(r, 300));
+			await t.discord.barrier(s.ticket);
 			expect(postsSince(start, s)).toEqual(["transcripts"]);
 		});
 	});
@@ -545,7 +545,7 @@ describe("dispatcher", () => {
 			emoji: string,
 		): Promise<number> {
 			const target = t.discord.userSends(channel, msgAuthor, "a message");
-			await new Promise((r) => setTimeout(r, 100));
+			await t.discord.barrier(channel);
 			const start = t.discord.mark();
 			t.discord.userReacts(target, reactor, emoji);
 			await new Promise((r) => setTimeout(r, 300));
