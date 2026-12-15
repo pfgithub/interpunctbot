@@ -184,16 +184,30 @@ export function element<S, M, const R extends Requires = Requires>(
 type Row = { kind: string; stage: number; state: unknown };
 type At = { id: number; stage: number };
 
-function customId<M>(el: ElementDef<unknown, M>, at: At, msg: M): string {
+/**
+ * The custom_id of `msg` on the element's row `at`: the element's own parts, then the
+ * framework's (`framework`: an opener or a draft, which start with ~~).
+ */
+function customId<M>(
+	el: ElementDef<unknown, M>,
+	at: At,
+	msg: M,
+	framework: readonly string[] = [],
+): string {
 	const parts = el.encode(msg);
 	for (const p of parts)
 		if (/[|,]/.test(p) || p.startsWith("~~"))
 			throw new Error(
 				`element ${el.kind}: "${p}" can't be in a custom_id`,
 			);
+	return elementCustomId(el.kind, at, [...parts, ...framework]);
+}
+
+/** `el|<kind>|<row id>|<stage>|<parts>`: how every element custom_id is written. */
+function elementCustomId(kind: string, at: At, parts: readonly string[]) {
 	return [
 		ELEMENT_PREFIX,
-		el.kind,
+		kind,
 		at.id.toString(36),
 		at.stage,
 		parts.join(","),
@@ -246,12 +260,10 @@ function openModal<M>(
 ): Modal {
 	const resolved = resolveModalAction(modal, (on) => customId(el, at, on));
 	if (modal.keepDraft === false || !modal.items) return resolved;
-	const id = resolved.customId;
-	const withOpener =
-		id + (id.endsWith("|") ? "" : ",") + [OPENER, ...opener].join(",");
-	return withOpener.length <= MAX_CUSTOM_ID
-		? { ...resolved, customId: withOpener }
-		: resolved;
+	const withOpener = resolveModalAction(modal, (on) =>
+		customId(el, at, on, [OPENER, ...opener]),
+	);
+	return withOpener.customId.length <= MAX_CUSTOM_ID ? withOpener : resolved;
 }
 
 /** The form with what was typed in it before. */
@@ -646,13 +658,10 @@ async function keepDraft(
 	return answers(
 		withKeepEditing(
 			answer,
-			[
-				ELEMENT_PREFIX,
-				el.kind,
-				press.id.toString(36),
-				row.stage,
-				[DRAFT, id.toString(36)].join(","),
-			].join("|"),
+			elementCustomId(el.kind, { id: press.id, stage: row.stage }, [
+				DRAFT,
+				id.toString(36),
+			]),
 		),
 	);
 }
