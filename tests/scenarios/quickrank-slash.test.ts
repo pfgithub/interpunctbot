@@ -450,7 +450,7 @@ describe("/quickrank and /rank", () => {
 			expect(put).toHaveLength(1);
 			expect(
 				t.discord.redact(String(put[0]!.auditLogReason)),
-			).toMatchInlineSnapshot(`"Given by <@<user:owner>> (owner)"`);
+			).toMatchInlineSnapshot(`"Given by owner (<user:owner>)"`);
 			expect(session.guild.members.get(member.id)!.roles).toEqual([
 				session.role("SUB-10").id,
 			]);

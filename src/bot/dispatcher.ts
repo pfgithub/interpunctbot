@@ -111,6 +111,90 @@ function countTextCommand(
  */
 type Newest = Map<string, { id: string; dispatching: number }>;
 
+/** What a message's handling needs from the bot: the framework, guild state and counters. */
+type MessageDeps = {
+	framework: Bot["framework"];
+	guildState: Bot["guildState"];
+	usage: UsageCounts;
+	newest: Newest;
+	/** the text commands by name, built on the first command */
+	registry: () => TextRegistry<Incoming>;
+};
+
+/**
+ * A message: the features' message hooks, then the command it is (by the server's prefix
+ * or the bot's mention), or the text fallbacks (custom commands, help, the unknown reply).
+ */
+async function handleMessage(
+	{ framework, guildState, usage, newest, registry }: MessageDeps,
+	raw: d.GatewayMessageCreateDispatchData,
+): Promise<void> {
+	const ignored = shouldIgnore(raw.author);
+	await framework.messageHooks(raw, ignored);
+	if (ignored) return;
+
+	const guildId = raw.guild_id;
+	const guildPrefix = guildId ? await loadPrefix(guildId) : undefined;
+	const parsed = parsePrefix(raw.content, {
+		botUserId: guildState.botUserId,
+		guildPrefix,
+	});
+	if (!parsed) return;
+	const { commandText, kind } = parsed;
+	const text = textMessageOf(raw, newest);
+	if (!commandText) {
+		// only the bot's mention: say the prefix and where to start
+		if (kind !== "mention") return;
+		const answered = await framework.runTextFallback(
+			"",
+			text,
+			[mentionReply],
+			false,
+		);
+		if (answered) countTextCommand(usage, kind, answered.name, guildId);
+		return;
+	}
+
+	const incoming: Incoming = { text, prefix: guildPrefix ?? "" };
+
+	const found = registry().match(commandText);
+	if (found) {
+		logCommand({
+			guild: guildId,
+			channel: raw.channel_id,
+			user: raw.author.id,
+			command: found.name,
+		});
+		// counted under the command's own name, so aliases (rw → randomword) add up
+		const name = found.entry.name;
+		countTextCommand(usage, kind, name, guildId);
+		try {
+			const result = await found.entry.run(found.args, incoming);
+			usage.result(kind, name, result, guildId);
+		} catch (e) {
+			log.error("handler failed", { err: e });
+		}
+		return;
+	}
+
+	logCommand({
+		guild: guildId,
+		channel: raw.channel_id,
+		user: raw.author.id,
+		command: "unknown",
+	});
+	// custom commands (a feature's text fallback), then help pages and the unknown reply,
+	// counted once it is known which of these it was (never the name typed)
+	const answered = await framework.runTextFallback(
+		commandText,
+		text,
+		unknownCommandFallbacks,
+	);
+	if (!answered) return;
+	countTextCommand(usage, kind, answered.name, guildId);
+	usage.result(kind, answered.name, answered.result, guildId);
+}
+
 /** Dispatch the gateway's messages and reactions to the collectors and the framework. */
 export function listenForMessages({
 	core,
@@ -124,76 +208,14 @@ export function listenForMessages({
 >): void {
 	/** Built on the first command. */
 	let registry: TextRegistry<Incoming> | undefined;
-	const newest: Newest = new Map();
-
-	async function onMessage(raw: d.GatewayMessageCreateDispatchData) {
-		const ignored = shouldIgnore(raw.author);
-		await framework.messageHooks(raw, ignored);
-		if (ignored) return;
-
-		const guildId = raw.guild_id;
-		const guildPrefix = guildId ? await loadPrefix(guildId) : undefined;
-		const parsed = parsePrefix(raw.content, {
-			botUserId: guildState.botUserId,
-			guildPrefix,
-		});
-		if (!parsed) return;
-		const { commandText, kind } = parsed;
-		const text = textMessageOf(raw, newest);
-		if (!commandText) {
-			// only the bot's mention: say the prefix and where to start
-			if (kind !== "mention") return;
-			const answered = await framework.runTextFallback(
-				"",
-				text,
-				[mentionReply],
-				false,
-			);
-			if (answered) countTextCommand(usage, kind, answered.name, guildId);
-			return;
-		}
-
-		const incoming: Incoming = { text, prefix: guildPrefix ?? "" };
-
-		const found = (registry ??= new TextRegistry(
-			textEntries(framework),
-		)).match(commandText);
-		if (found) {
-			logCommand({
-				guild: guildId,
-				channel: raw.channel_id,
-				user: raw.author.id,
-				command: found.name,
-			});
-			// counted under the command's own name, so aliases (rw → randomword) add up
-			const name = found.entry.name;
-			countTextCommand(usage, kind, name, guildId);
-			try {
-				const result = await found.entry.run(found.args, incoming);
-				usage.result(kind, name, result, guildId);
-			} catch (e) {
-				log.error("handler failed", { err: e });
-			}
-			return;
-		}
-
-		logCommand({
-			guild: guildId,
-			channel: raw.channel_id,
-			user: raw.author.id,
-			command: "unknown",
-		});
-		// custom commands (a feature's text fallback), then help pages and the unknown reply,
-		// counted once it is known which of these it was (never the name typed)
-		const answered = await framework.runTextFallback(
-			commandText,
-			text,
-			unknownCommandFallbacks,
-		);
-		if (!answered) return;
-		countTextCommand(usage, kind, answered.name, guildId);
-		usage.result(kind, answered.name, answered.result, guildId);
-	}
+	const deps: MessageDeps = {
+		framework,
+		guildState,
+		usage,
+		newest: new Map(),
+		registry: () => (registry ??= new TextRegistry(textEntries(framework))),
+	};
+	const { newest } = deps;
 
 	core.on(d.GatewayDispatchEvents.MessageCreate, ({ data }) => {
 		collectors.messageCreated(data);
@@ -207,7 +229,7 @@ export function listenForMessages({
 			data,
 			shouldIgnore(data.author),
 		);
-		onMessage(data)
+		handleMessage(deps, data)
 			.catch((e: unknown) =>
 				reportError(data.guild_id, "MessageCreate", e, {
 					channel_id: data.channel_id,

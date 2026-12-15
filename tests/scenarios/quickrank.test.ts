@@ -141,7 +141,7 @@ describe("quickrank / rank", () => {
 				}),
 			),
 		).toMatchInlineSnapshot(
-			`"{"role":"<role:SUB-10>","reason":"Given by <@<user:owner>> (owner)"}"`,
+			`"{"role":"<role:SUB-10>","reason":"Given by owner (<user:owner>)"}"`,
 		);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 	});
@@ -492,7 +492,7 @@ describe("quickrank / rank", () => {
 				}),
 			),
 		).toMatchInlineSnapshot(
-			`"{"role":"<role:SUB-10>","reason":"Given by <@<user:owner>> (owner)"}"`,
+			`"{"role":"<role:SUB-10>","reason":"Given by owner (<user:owner>)"}"`,
 		);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 	});

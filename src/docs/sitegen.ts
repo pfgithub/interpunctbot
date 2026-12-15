@@ -39,14 +39,7 @@ export async function generateSite(
 	const site = new SiteMarkup(docs);
 	const contentDir = path.join(outDir, "src/content/generated");
 	const generatedDir = path.join(outDir, "src/generated");
-	let recordedSite: HelpSite = { panels: {}, examples: [] };
-	try {
-		recordedSite = JSON.parse(
-			await fs.readFile(path.join(generatedDir, "discord.json"), "utf-8"),
-		) as HelpSite;
-	} catch (e) {
-		if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
-	}
+	const recordedSite = await readRecordedSite(generatedDir);
 
 	// the previous output
 	await fs.rm(contentDir, { recursive: true, force: true });
@@ -57,6 +50,52 @@ export async function generateSite(
 		.filter((page) => page.path !== NOT_FOUND_PAGE && !page.hidden)
 		.map((page) => page.path)
 		.sort();
+	const pages = sitePages(site, docs, paths, recordedSite, slashCommands);
+	await writePages(contentDir, pages);
+
+	await fs.mkdir(generatedDir, { recursive: true });
+	await writeAssets(outDir, docs);
+	await fs.writeFile(
+		path.join(generatedDir, "sidebar.json"),
+		JSON.stringify(sidebarOf(site, docs, paths), null, "\t") + "\n",
+		"utf-8",
+	);
+	await writeLists(generatedDir, docs, paths);
+	await writeTopgg(generatedDir, docs);
+
+	checkSlashDescriptions(slashCommands);
+	// help in step with the code: entries, links, short parts, areas, examples (src/docs/drift.ts)
+	const drift = helpDrift(docs, slashCommands);
+	if (drift.length)
+		throw new Error("sitegen: help is out of step:\n" + drift.join("\n"));
+	if (site.missingPages.size)
+		throw new Error(
+			"sitegen: links to missing docs pages: " +
+				[...site.missingPages].join(", "),
+		);
+	log.info("pages generated", { pages: pages.length, dir: contentDir });
+}
+
+/** The recorded panels and examples (docs:record), or none yet. */
+async function readRecordedSite(generatedDir: string): Promise<HelpSite> {
+	try {
+		return JSON.parse(
+			await fs.readFile(path.join(generatedDir, "discord.json"), "utf-8"),
+		) as HelpSite;
+	} catch (e) {
+		if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+		return { panels: {}, examples: [] };
+	}
+}
+
+/** Every generated page: each docs page at `paths`, then the slash command reference. */
+function sitePages(
+	site: SiteMarkup,
+	docs: DocsRegistry,
+	paths: string[],
+	recordedSite: HelpSite,
+	slashCommands: SlashCommandList,
+): Page[] {
 	const pages: Page[] = [];
 	for (const docsPath of paths) {
 		// one of the pages
@@ -94,6 +133,11 @@ export async function generateSite(
 		body: slashReferencePage(slashCommands),
 	});
 
+	return pages;
+}
+
+/** Each page as a Markdown file with its frontmatter. */
+async function writePages(contentDir: string, pages: Page[]): Promise<void> {
 	for (const p of pages) {
 		const full =
 			frontmatter({
@@ -109,10 +153,15 @@ export async function generateSite(
 		await fs.mkdir(path.dirname(file), { recursive: true });
 		await fs.writeFile(file, full, "utf-8");
 	}
+}
 
-	// sidebar, shaped like a Discord server: a few channels, then the HELP category; each help
-	// channel lists its pages under it, like threads
-	type Item = { label: string; link: string; children?: Item[] };
+type Item = { label: string; link: string; children?: Item[] };
+
+/**
+ * The sidebar, shaped like a Discord server: a few channels, then the HELP category; each
+ * help channel lists its pages under it, like threads.
+ */
+function sidebarOf(site: SiteMarkup, docs: DocsRegistry, paths: string[]) {
 	const label = (docsPath: string) =>
 		(
 			docs.commandAt(docsPath)?.name ??
@@ -165,12 +214,15 @@ export async function generateSite(
 		helpItems.push({ ...item(c), children: kids.map((k) => item([k])) });
 	}
 	const rest = paths.filter((p) => !used.has(p) && p.startsWith("/help/"));
-	const sidebar = [
+	return [
 		{ items: top.filter((t) => docs.page(t[0])).map(item) },
 		{ title: "help", items: helpItems },
 		{ title: "more", collapsed: true, items: rest.map((k) => item([k])) },
 	];
-	await fs.mkdir(generatedDir, { recursive: true });
+}
+
+/** The recorded panels' and examples' styles, the bot's emojis, and the search index. */
+async function writeAssets(outDir: string, docs: DocsRegistry): Promise<void> {
 	await fs.mkdir(path.join(outDir, "public"), { recursive: true });
 	// the recorded panels' and examples' styles and the bot's emojis they show
 	await fs.writeFile(
@@ -196,14 +248,14 @@ export async function generateSite(
 			})),
 		) + "\n",
 	);
-	await fs.writeFile(
-		path.join(generatedDir, "sidebar.json"),
-		JSON.stringify(sidebar, null, "\t") + "\n",
-		"utf-8",
-	);
+}
 
-	// every page the bot links to (help "Full Help" links, error docs), and the hidden pages
-	// the bot shows without a link: for the link checker
+/** The pages the bot links to, and the hidden ones it shows without a link: for the link checker. */
+async function writeLists(
+	generatedDir: string,
+	docs: DocsRegistry,
+	paths: string[],
+): Promise<void> {
 	await fs.writeFile(
 		path.join(generatedDir, "bot-pages.json"),
 		JSON.stringify(paths.map(siteUrl), null, "\t") + "\n",
@@ -222,17 +274,23 @@ export async function generateSite(
 		) + "\n",
 		"utf-8",
 	);
+}
 
-	// top.gg description
-	// /help always exists (a missing one fails the build)
+/** top.gg's description: /help's text (/help always exists; a missing one fails the build). */
+async function writeTopgg(
+	generatedDir: string,
+	docs: DocsRegistry,
+): Promise<void> {
 	const topgg = markupToMarkdown(docs, docs.page("/help")!.body);
 	if (topgg.length < 300)
 		throw new Error(
 			"Top.gg text must be at least 300 characters in length",
 		);
 	await fs.writeFile(path.join(generatedDir, "topgg.md"), topgg, "utf-8");
+}
 
-	// Discord shows slash descriptions as plain text (tests/scenarios/boot.test.ts checks the same)
+/** Discord shows slash descriptions as plain text (tests/scenarios/boot.test.ts checks the same). */
+function checkSlashDescriptions(slashCommands: SlashCommandList): void {
 	const markup: string[] = [];
 	const checkSlash = (
 		where: string,
@@ -250,14 +308,4 @@ export async function generateSite(
 			"sitegen: slash descriptions with docs markup:\n" +
 				markup.join("\n"),
 		);
-	// help in step with the code: entries, links, short parts, areas, examples (src/docs/drift.ts)
-	const drift = helpDrift(docs, slashCommands);
-	if (drift.length)
-		throw new Error("sitegen: help is out of step:\n" + drift.join("\n"));
-	if (site.missingPages.size)
-		throw new Error(
-			"sitegen: links to missing docs pages: " +
-				[...site.missingPages].join(", "),
-		);
-	log.info("pages generated", { pages: pages.length, dir: contentDir });
 }

@@ -9,7 +9,7 @@ import { durationFromSlash, durationFromText } from "./duration";
 import { escapeNoPings } from "./message";
 import { roleDisplay } from "./requires";
 import { comparePositions } from "../../lib/role-order";
-import { ownGet } from "../../lib/safekeys";
+import { ownGet, keysOf } from "../../lib/safekeys";
 
 /** Why an argument didn't parse: a docs page (text) and a short message (slash). */
 export class ArgError {
@@ -426,7 +426,7 @@ function oneOf<T extends string>(opts: {
 	values: { readonly [value in T]: string };
 	noSpace?: true;
 }): Arg<T> {
-	const values = Object.keys(opts.values) as T[];
+	const values = keysOf(opts.values);
 	const find = (typed: string) =>
 		values.find((v) => v.toLowerCase() === typed.toLowerCase());
 	const expected = (got?: string) =>
