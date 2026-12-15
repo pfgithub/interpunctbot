@@ -245,7 +245,7 @@ function discord(docs: DocsRegistry, o: DiscordOpts): Renderers {
 		},
 		LinkDocs: (args) => {
 			const page = docs.page(arg(args, 0).raw);
-			if (!page) return "- " + arg(args, 0).safe + " — (no help page)";
+			if (!page) return "(no help page)";
 			return helpCommand(page.path);
 		},
 		Link: (args) => "<" + encodeURI(arg(args, 0).raw) + ">",

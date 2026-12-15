@@ -18,6 +18,7 @@ import {
 	RQ,
 	RQ_END,
 	commandHtml,
+	escapeHtml,
 	plainBrackets,
 	siteUrl,
 } from "./html";
@@ -92,7 +93,7 @@ export class SiteMarkup {
 			// with an id: the anchor other pages link to, not one made from the text
 			Heading: (args) =>
 				args[1]
-					? `\n<h2 id="${args[1].raw}">${md(args, 0)}</h2>\n`
+					? `\n<h2 id="${escapeHtml(args[1].raw)}">${md(args, 0)}</h2>\n`
 					: "\n## " + md(args, 0) + "\n",
 			List: (args) =>
 				"\n" + args.map((a) => "- " + a.safe).join("\n") + "\n",

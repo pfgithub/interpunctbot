@@ -35,33 +35,36 @@ describe("docs rendering", () => {
 		);
 	});
 
-	it("escapeDocsText escapes every ] and \"", () => {
+	it('escapeDocsText escapes every ] and "', () => {
 		expect(escapeDocsText('a] "b"')).toBe('a\\] \\"b\\"');
 		expect(escapeDocsText('a]"')).toBe('a\\]\\"');
 	});
 
-	it("KNOWN BUG: {Emoji|sub10} shows nothing on the website", () => {
+	it("{Emoji|sub10} shows its name on the website", () => {
 		expect(new SiteMarkup(docs).toSite("x{Emoji|sub10}y").trim()).toBe(
-			"xy",
+			"x:sub10:y",
 		);
 	});
 
-	it("KNOWN BUG: Discord's {LinkDocs} to a missing page is a list item", () => {
+	it("Discord's {LinkDocs} to a missing page says so inline, as Markdown's does", () => {
 		expect(markupToDiscord(docs, "see {LinkDocs|/nowhere}", discord)).toBe(
-			"see - /nowhere — (no help page)",
+			"see (no help page)",
+		);
+		expect(markupToMarkdown(docs, "see {LinkDocs|/nowhere}")).toBe(
+			"see (no help page)",
 		);
 	});
 
-	it("KNOWN BUG: a heading's id goes into the website's HTML unescaped", () => {
+	it("a heading's id is escaped in the website's HTML", () => {
 		expect(new SiteMarkup(docs).toSite('{Heading|Hi|a"b}').trim()).toBe(
-			'<h2 id="a"b">Hi</h2>',
+			'<h2 id="a&quot;b">Hi</h2>',
 		);
 	});
 
-	it("KNOWN BUG: a trailing backslash is dropped, not refused", () => {
-		expect(
-			renderMarkup("text\\", { text: (t) => t, call: () => "" }).raw,
-		).toBe("text");
+	it("a trailing backslash is refused as malformed markup", () => {
+		expect(() =>
+			renderMarkup("text\\", { text: (t) => t, call: () => "" }),
+		).toThrow("A \\ at the end escapes nothing");
 	});
 
 	it("KNOWN BUG: an alias registered first takes a later command's own name", () => {
