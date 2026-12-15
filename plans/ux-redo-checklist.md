@@ -144,8 +144,10 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [x] Each part's own command stays as a shortcut to its page (`/ticket`, `/quickrank`, `/autodelete`, `/command`, `/msgs setup`, `/panel`), not `/settings quickrank`: the name people remember opens it in one step, and Discord can't run `/settings` alone if it has subcommands
 - [x] No dead ends (owner, 2026-12-13): every page reached from `/settings` has ‹ All settings, and its own inner pages lead back to it (Cancel, Back, Done). A part that can't offer a way back doesn't belong in settings. The home's buttons say →
 - [ ] _`/msgs setup` could become `/welcome`, to match the others_
-- [ ] `help`: the help pages in Discord, `about`, `invite`
-- [ ] What a server sees when the bot joins (onboarding), and the docs examples the help pages show
+- [x] `help`, `about`: one panel, the page's short part with an Open button for the settings it's about and a link to the rest on the website (2026-12-15). Help entries live next to their feature's code; /help suggests pages as you type from the same index the website gets; the website shows the same panel, drawn as Discord draws it, above the rest
+- [x] The docs examples the help pages show are flows the tests play (`demo/flows/examples/`), and a drift test keeps help in step with the commands (`src/docs/drift.ts`)
+- [ ] _The website's search could use the help index (`public/help-index.json`) too; it keeps Pagefind's full-text search for now_
+- [ ] `invite`, and what a server sees when the bot joins (onboarding)
 
 ### Moderation tools (channels, msgtools, pinbottom, autoban, emoji)
 
