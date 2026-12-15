@@ -37,14 +37,12 @@ const cache: Map<string, Cached> = new Map();
 /** guild id → its row being loaded (getOrLoadData) */
 const loading = new Map<string, Promise<GuildColumns>>();
 /**
- * guild id → how often its cache was dropped. An instance made before a drop may hold the
- * old row, so it doesn't write the cache any more (see `cached`).
+ * Drops the guild's entry. An instance made before may hold the old row: it keeps the old
+ * entry, which isn't the cache any more, so what it writes there is never read (`cached`).
  */
-const generations = new Map<string, number>();
 function dropCache(guildId: string): void {
 	cache.delete(guildId);
 	loading.delete(guildId);
-	generations.set(guildId, (generations.get(guildId) ?? 0) + 1);
 }
 
 /** Columns kept in the process-wide cache once read; the others come from the row each instance loads. */
@@ -77,8 +75,8 @@ export type NotPromise<R> = R extends PromiseLike<unknown> ? never : R;
 export default class GuildRow {
 	readonly guild: string;
 	private data?: GuildColumns;
-	/** the guild's cache generation when this instance was made */
-	private readonly generation: number;
+	/** the guild's cache entry when this instance was made */
+	private readonly entry: Cached;
 	/**
 	 * Drop what this process cached for a guild. Called when the bot leaves or joins it: its
 	 * data may be deleted meanwhile by another process (the pending-deletion sweep runs in
@@ -89,18 +87,17 @@ export default class GuildRow {
 		dropCache(guildId);
 	}
 	/**
-	 * The guild's entry in the process cache, made again if it was forgotten meanwhile; for an
-	 * instance made before the guild was forgotten, a scratch object that isn't the cache.
+	 * The guild's entry in the process cache; for an instance made before the guild was
+	 * forgotten, the old entry, which nothing reads any more.
 	 */
 	private get cached(): Cached {
-		if ((generations.get(this.guild) ?? 0) !== this.generation) return {};
-		let entry = cache.get(this.guild);
-		if (!entry) cache.set(this.guild, (entry = {}));
-		return entry;
+		return this.entry;
 	}
 	constructor(guildId: string) {
 		this.guild = guildId;
-		this.generation = generations.get(guildId) ?? 0;
+		let entry = cache.get(guildId);
+		if (!entry) cache.set(guildId, (entry = {}));
+		this.entry = entry;
 	}
 	/**
 	 * The bot was removed from the guild: delete everything stored for it (see the privacy
