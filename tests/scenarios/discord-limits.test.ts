@@ -2,7 +2,7 @@
 // label or an autocomplete choice can be longer than Discord takes. The fake refuses what
 // Discord refuses (400, code 50035 "Invalid Form Body"), so these show what the user gets.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { postsAnswering } from "../harness/conversation";
 import { ROUTES } from "../harness/route-names";
@@ -130,6 +130,33 @@ describe("an answer Discord refuses (Invalid Form Body)", () => {
 		expect(moved.type).toBe(7);
 		expect(t.discord.redact(textOf(moved.data))).toBe(
 			"It's your turn <@<user:bob>>, You are O",
+		);
+	});
+
+	it("KNOWN BUG: a refused answer is reported twice: as a background failure and by the handler's error path", async () => {
+		t.bot.allowErrorLogs();
+		const s = await game();
+		/** every report's source, guild and count, as one line each */
+		const reports = async () =>
+			(
+				await t.bot.query<{
+					source: string;
+					guild_id: string;
+					count: number | string;
+				}>("select source, guild_id, count from error_reports")
+			)
+				.map((r) => `${r.source} ${r.guild_id} ${Number(r.count)}`)
+				.sort();
+		const before = await reports();
+		const added = async () =>
+			(await reports())
+				.filter((r) => !before.includes(r))
+				.map((r) => r.split(" ")[0]);
+		t.discord.refuseRoutes.set(CALLBACK, 1);
+		const ix = t.discord.clickButton(s.msg, s.bob, idNamed(s.msg, "join"));
+		await t.discord.waitForInteractionResponse(ix);
+		await vi.waitFor(async () =>
+			expect(await added()).toEqual(["background", "el:TTT"]),
 		);
 	});
 });
