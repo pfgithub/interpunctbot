@@ -12,14 +12,11 @@ import {
 	MessageFlags,
 	UnfurledMediaItemContentScanMetadataFlags as Scan,
 } from "discord-api-types/v10";
+import { isRecord } from "../../lib/is-record";
 
 /** how long a sent message is watched for Message Updates */
 export const WATCH_MS = 15 * 60_000;
 const IS_COMPONENTS_V2 = MessageFlags.IsComponentsV2;
-
-type J = Record<string, unknown>;
-const obj = (x: unknown): J | undefined =>
-	x && typeof x === "object" && !Array.isArray(x) ? (x as J) : undefined;
 
 /** an uploaded file's attachment flags: explicit, gore, self-harm */
 const SENSITIVE =
@@ -35,16 +32,16 @@ function mediaMarks(components: unknown): boolean[] {
 	const out: boolean[] = [];
 	const walk = (v: unknown): void => {
 		if (Array.isArray(v)) return v.forEach(walk);
-		const o = obj(v);
-		if (!o) return;
-		for (const m of [obj(o.media), obj(o.file)]) {
-			if (!m) continue;
-			const scan = obj(m.content_scan_metadata)?.flags;
+		if (!isRecord(v)) return;
+		for (const m of [v.media, v.file]) {
+			if (!isRecord(m)) continue;
+			const meta = m.content_scan_metadata;
+			const scan = isRecord(meta) ? meta.flags : undefined;
 			out.push(typeof scan === "number" && (scan & SCANNED) !== 0);
 		}
-		walk(o.components);
-		walk(o.items);
-		walk(o.accessory);
+		walk(v.components);
+		walk(v.items);
+		walk(v.accessory);
 	};
 	walk(components);
 	return out;
