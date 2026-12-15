@@ -1,8 +1,8 @@
-// Whose ticket a channel is, for other features (quickrank ranks the ticket's creator when
-// a rank emoji goes on the bot's message in a ticket).
+// Whose ticket a channel is, for other features (quickrank ranks the ticket's creator from
+// its rank menu, or when a rank emoji goes on the bot's message in a ticket).
 
 import type { Ctx } from "../../framework";
-import { topicOwner } from "./close";
+import { topicOwner } from "./channel";
 import { loadTicketConfig } from "./storage";
 
 /**

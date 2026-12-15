@@ -1,4 +1,4 @@
-// Who a ticket belongs to comes from its channel's topic (src/bot/features/tickets/close.ts,
+// Who a ticket belongs to comes from its channel's topic (src/bot/features/tickets/channel.ts,
 // topicOwner). A ticket channel whose topic names nobody (edited by hand, or made by hand in
 // the ticket category) still gets its messages copied to the transcripts channel.
 

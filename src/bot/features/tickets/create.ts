@@ -1,8 +1,8 @@
 // Opening a ticket: a channel in the ticket category that only the creator and whoever
 // the category lets in can see, with the welcome message, its buttons (Close, and Claim
-// with self-assign on), the emoji the ticket was asked for with, and the autoclose. The CREATETICKET
-// button (posted by `ip!createticketbtn`) opens one here; so does a reaction on the
-// invitation message (hooks.ts).
+// when claiming is on), quickrank's rank menu, the emoji the ticket was asked for with, and
+// the autoclose. The Open a ticket button (the panel's Post the button) opens one here; so
+// does a reaction on the invitation message (events.ts).
 
 import { ChannelType, PermissionFlagsBits } from "discord-api-types/v10";
 import { log } from "../../../observability/log";
@@ -22,11 +22,11 @@ import {
 import { scheduleAutoclose } from "./autoclose";
 import type { TicketCtx } from "./close";
 import { ticketRankMenu } from "../quickrank/ticket-menu";
+import { ticketName, ticketTopic } from "./channel";
 import { controlsRow } from "./controls";
 import { logNotice } from "./logs";
-import { ticketMessage, welcomePost } from "./messages";
+import { staffPing, ticketText, welcomePost } from "./messages";
 import { loadTicketConfig, type TicketConfig } from "./storage";
-import { mentionsIn } from "../../../lib/mentions";
 import type { Modal } from "../../framework/message";
 
 /**
@@ -104,14 +104,10 @@ async function openTicket(
 	)
 		return { problem: "no category" };
 
-	const name = "ticket-" + creator.id;
+	const name = ticketName(creator.id);
 	const open = openTicketOf(ctx, name, key);
 	if (open !== undefined) {
-		const { content, allowed } = ticketMessage(
-			config,
-			"alreadyOpen",
-			creator,
-		);
+		const { content, allowed } = ticketText(config, "alreadyOpen", creator);
 		const sent = await ctx.discord.send(
 			open,
 			message(textWithMentions(content, allowed)),
@@ -136,7 +132,7 @@ async function openTicket(
 		name,
 		type: ChannelType.GuildText,
 		parentId: category.id,
-		topic: `~ <@${creator.id}>'s ticket`,
+		topic: ticketTopic(creator.id, "unwritten"),
 		overwrites: [
 			...(ctx.guilds.overwrites(category.id) ?? []),
 			{
@@ -156,7 +152,7 @@ async function openTicket(
 	const header = await ctx.discord.send(
 		channel.id,
 		welcomePost(config, creator, {
-			controls: controlsRow(config, []),
+			controls: controlsRow(config),
 			...(rank ? { rank: [rank] } : {}),
 		}),
 	);
@@ -200,17 +196,11 @@ async function postAnswer(
 	if (!isNew) return;
 	await ctx.discord.editChannel(
 		channelId,
-		{ topic: `+ <@${creator.id}>'s ticket` },
+		{ topic: ticketTopic(creator.id, "written") },
 		"answered",
 	);
-	const ping = config.ping;
-	if (ping)
-		await ctx.discord.send(
-			channelId,
-			message(
-				textWithMentions(ping, config.pingMentions ?? mentionsIn(ping)),
-			),
-		);
+	const ping = staffPing(config);
+	if (ping) await ctx.discord.send(channelId, ping);
 }
 
 /** The form a member fills in before their ticket opens, when the server asks a question. */
@@ -229,7 +219,7 @@ function questionForm(question: string): Modal {
 	});
 }
 
-/** The button `ip!createticketbtn` posts: opens a ticket like the invitation reaction. */
+/** The Open a ticket button (the panel's Post the button): opens a ticket like the invitation reaction. */
 export const createTicketButton = route({
 	prefix: "CREATETICKET",
 	requires: { guild: true },

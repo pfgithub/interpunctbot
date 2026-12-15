@@ -1,5 +1,5 @@
-// Ticket texts the bot sends from stored settings: what each may ping is decided when it
-// was set (src/lib/mentions.ts), so these build a Text with exactly those pings.
+// Ticket messages built from the stored settings: what each text may ping is decided when
+// it's set (src/lib/mentions.ts), so these build a Text with exactly those pings.
 
 import type { TicketConfig, TicketTextKind } from "./storage";
 import {
@@ -36,10 +36,10 @@ function fillIn(template: string, user: { id: string; name?: string }): string {
 }
 
 /**
- * A ticket message (stored or the default) for `user`, with {Mention} and {Name} filled in.
+ * A ticket text (stored or the default) for `user`, with {Mention} and {Name} filled in.
  * It pings them if it has {Mention}, and whatever the stored template mentions.
  */
-export function ticketMessage(
+export function ticketText(
 	config: TicketConfig,
 	kind: TicketTextKind,
 	user: { id: string; name?: string },
@@ -105,4 +105,14 @@ export function welcomePost(
 			...(transcripts ? [textBlock(`-# ${TRANSCRIPTS}`)] : []),
 		],
 	};
+}
+
+/**
+ * The staff ping, sent when the creator first writes (or answers the question): what its
+ * setter could ping; whatever it mentions when that wasn't stored. undefined if unset.
+ */
+export function staffPing(config: TicketConfig): View | undefined {
+	const { ping, pingMentions } = config;
+	if (!ping) return undefined;
+	return message(textWithMentions(ping, pingMentions ?? mentionsIn(ping)));
 }
