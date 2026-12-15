@@ -249,7 +249,9 @@ export function roleDisplay(
 	const canMentionEveryone =
 		botPerms !== undefined &&
 		(botPerms & P.MentionEveryone) === P.MentionEveryone;
+	// @everyone's name has its @ already (its id is the server's)
+	const name = role.id === guildId ? role.name : "@" + role.name;
 	return role.mentionable || canMentionEveryone
-		? escapeNoPings("@" + role.name)
+		? escapeNoPings(name)
 		: `<@&${role.id}>`;
 }
