@@ -14,7 +14,8 @@
 //   permission again resumes the rule there and queues that delete. No DMs to anyone.
 //
 // The denial counts are per process, in memory (the guild's messages are handled by one
-// shard); a restart starts them over, the pause itself is stored.
+// shard), in the tracker the bot creates (createPauseTracker); a restart starts them over,
+// the pause itself is stored.
 import {
 	type AutodeleteRule,
 	type DeleteRule,
@@ -40,97 +41,116 @@ type Denials = {
 	 */
 	pausing?: true;
 };
-const denials = new Map<string, Denials>();
+/** Whether a match's delete is queued, per rule and channel (canQueueDelete below). */
+export type PauseTracker = {
+	canQueueDelete: (
+		guildId: string,
+		rule: DeleteRule,
+		channelId: string,
+		canDelete: boolean,
+		deps: {
+			timedEvents: Pick<TimedEvents, "cancelDeletesInChannel">;
+			savePaused?: (paused: boolean) => Promise<boolean>;
+		},
+	) => Promise<boolean>;
+};
 
-function forget(key: string): void {
-	const d = denials.get(key);
-	if (!d) return;
-	clearTimeout(d.timer);
-	denials.delete(key);
-}
+/** A tracker with its own denial counts: one per bot process (src/bot/app.ts). */
+export function createPauseTracker(): PauseTracker {
+	const denials = new Map<string, Denials>();
 
-/**
- * Decide whether to queue the delete for a message that matched `rule` in `channelId`.
- * `canDelete`: whether the bot may delete it there now. A pause is stored with `savePaused`
- * (the rule's stored pause by default) and cancels the deletes already queued in that
- * channel (`timedEvents`).
- */
-export async function canQueueDelete(
-	guildId: string,
-	rule: DeleteRule,
-	channelId: string,
-	canDelete: boolean,
-	{
-		timedEvents,
-		savePaused = (paused) =>
-			saveRulePaused(guildId, rule.id, channelId, paused),
-	}: {
-		timedEvents: Pick<TimedEvents, "cancelDeletesInChannel">;
-		savePaused?: (paused: boolean) => Promise<boolean>;
-	},
-): Promise<boolean> {
-	const key = `${guildId}:${rule.id}:${channelId}`;
-	const paused = rule.pausedIn.includes(channelId);
-	if (canDelete) {
-		forget(key);
-		if (paused && (await savePaused(false))) {
-			metrics.autodeletePermission("resumed");
-			log.info("permission back, rule resumed", {
+	function forget(key: string): void {
+		const d = denials.get(key);
+		if (!d) return;
+		clearTimeout(d.timer);
+		denials.delete(key);
+	}
+
+	/**
+	 * Decide whether to queue the delete for a message that matched `rule` in `channelId`.
+	 * `canDelete`: whether the bot may delete it there now. A pause is stored with `savePaused`
+	 * (the rule's stored pause by default) and cancels the deletes already queued in that
+	 * channel (`timedEvents`).
+	 */
+	async function canQueueDelete(
+		guildId: string,
+		rule: DeleteRule,
+		channelId: string,
+		canDelete: boolean,
+		{
+			timedEvents,
+			savePaused = (paused) =>
+				saveRulePaused(guildId, rule.id, channelId, paused),
+		}: {
+			timedEvents: Pick<TimedEvents, "cancelDeletesInChannel">;
+			savePaused?: (paused: boolean) => Promise<boolean>;
+		},
+	): Promise<boolean> {
+		const key = `${guildId}:${rule.id}:${channelId}`;
+		const paused = rule.pausedIn.includes(channelId);
+		if (canDelete) {
+			forget(key);
+			if (paused && (await savePaused(false))) {
+				metrics.autodeletePermission("resumed");
+				log.info("permission back, rule resumed", {
+					guild: guildId,
+					rule: rule.id,
+					channel: channelId,
+				});
+			}
+			return true;
+		}
+		let d = denials.get(key);
+		if (paused || d?.pausing) {
+			metrics.autodeletePermission("skipped");
+			return false;
+		}
+		if (!d) {
+			if (denials.size >= MAX_TRACKED)
+				for (const k of [...denials.keys()]) forget(k);
+			const entry: Denials = {
+				count: 0,
+				windowPassed: false,
+				timer: setTimeout(() => {
+					entry.windowPassed = true;
+				}, PAUSE_AFTER_MS),
+			};
+			entry.timer.unref?.();
+			denials.set(key, (d = entry));
+		}
+		d.count++;
+		if (d.count < PAUSE_AFTER_DENIALS || !d.windowPassed) {
+			metrics.autodeletePermission("denied");
+			return true;
+		}
+		// kept, marked, until the permission is back (forget above), so the matches that come
+		// before the pause is stored, or are checked against a rule read before it, skip too
+		d.pausing = true;
+		clearTimeout(d.timer);
+		let stored: boolean;
+		try {
+			stored = await savePaused(true);
+		} catch (e) {
+			forget(key);
+			throw e;
+		}
+		if (stored) {
+			metrics.autodeletePermission("paused");
+			const canceled = await timedEvents.cancelDeletesInChannel(
+				guildId,
+				channelId,
+			);
+			log.info("no permission to delete, rule paused", {
 				guild: guildId,
 				rule: rule.id,
 				channel: channelId,
+				canceled,
 			});
 		}
-		return true;
-	}
-	let d = denials.get(key);
-	if (paused || d?.pausing) {
-		metrics.autodeletePermission("skipped");
 		return false;
 	}
-	if (!d) {
-		if (denials.size >= MAX_TRACKED)
-			for (const k of [...denials.keys()]) forget(k);
-		const entry: Denials = {
-			count: 0,
-			windowPassed: false,
-			timer: setTimeout(() => {
-				entry.windowPassed = true;
-			}, PAUSE_AFTER_MS),
-		};
-		entry.timer.unref?.();
-		denials.set(key, (d = entry));
-	}
-	d.count++;
-	if (d.count < PAUSE_AFTER_DENIALS || !d.windowPassed) {
-		metrics.autodeletePermission("denied");
-		return true;
-	}
-	// kept, marked, until the permission is back (forget above), so the matches that come
-	// before the pause is stored, or are checked against a rule read before it, skip too
-	d.pausing = true;
-	clearTimeout(d.timer);
-	let stored: boolean;
-	try {
-		stored = await savePaused(true);
-	} catch (e) {
-		forget(key);
-		throw e;
-	}
-	if (stored) {
-		metrics.autodeletePermission("paused");
-		const canceled = await timedEvents.cancelDeletesInChannel(
-			guildId,
-			channelId,
-		);
-		log.info("no permission to delete, rule paused", {
-			guild: guildId,
-			rule: rule.id,
-			channel: channelId,
-			canceled,
-		});
-	}
-	return false;
+
+	return { canQueueDelete };
 }
 
 /** For a rule list (uxsamples): why and where a rule is paused, or "" if it isn't. */

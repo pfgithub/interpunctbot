@@ -1,9 +1,8 @@
 // Infinite tic tac toe's text command (`ip!infinitetictactoe`) and its help page; /play starts it too.
 
-import type { Command } from "../../../framework";
-import { gameCommand } from "../shared/game-command";
+import type { GameCommand } from "../shared/game-command";
 
-export const infiniteTicTacToeCommand: Command = gameCommand({
+export const infiniteTicTacToeCommand: GameCommand = {
 	name: "infinitetictactoe",
 	docs: {
 		path: "/help/fun/infinitetictactoe",
@@ -21,4 +20,4 @@ export const infiniteTicTacToeCommand: Command = gameCommand({
 	},
 	aliases: ["ittt", "infinite tictactoe", "infinite tic tac toe"],
 	ignoreRest: true,
-});
+};

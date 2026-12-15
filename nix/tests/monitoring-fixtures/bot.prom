@@ -218,9 +218,9 @@ interpunct_games_abandoned_total{game="battleship"} 0
 interpunct_games_abandoned_total{game="rock_paper_scissors"} 0
 interpunct_games_abandoned_total{game="trivia"} 0
 interpunct_games_abandoned_total{game="randomword"} 0
-# HELP interpunct_retention_deleted_total Rows deleted by the retention jobs, by what they delete (not `job`: Prometheus sets that label): games (unused 90 days), error_reports (unseen 30 days), usage_daily (older than 400 days), guild_data (servers whose data was deleted after the bot was removed).
+# HELP interpunct_retention_deleted_total Rows deleted by the retention jobs, by what they delete (not `job`: Prometheus sets that label): elements (game boards and other buttons unused 90 days), error_reports (unseen 30 days), usage_daily (older than 400 days), guild_data (servers whose data was deleted after the bot was removed).
 # TYPE interpunct_retention_deleted_total counter
-interpunct_retention_deleted_total{data="games"} 0
+interpunct_retention_deleted_total{data="elements"} 0
 interpunct_retention_deleted_total{data="error_reports"} 0
 interpunct_retention_deleted_total{data="usage_daily"} 0
 interpunct_retention_deleted_total{data="guild_data"} 0

@@ -9,6 +9,7 @@
 //
 // Giving a rank is in give.ts (Apps → interpunct on the member's message) and reactions.ts.
 
+import { humanList } from "../../../lib/text";
 import { backToSettings } from "../settings/back";
 import { durationFormat } from "../../../lib/duration-format";
 import { isPrototypeKey } from "../../../lib/safekeys";
@@ -38,7 +39,6 @@ import {
 	type Update,
 } from "../../framework";
 import {
-	andList,
 	rankRoleIds,
 	ranksOf,
 	removeRank,
@@ -120,7 +120,7 @@ function card(ctx: GuildCtx, r: Rank, emojis: readonly Emoji[]) {
 	const lines = [
 		`<@&${r.role}>${ways.length ? " · " + ways.join(" · ") : ""}`,
 		...(r.gives.length
-			? [`-# Also gives ${andList(roleMentions(r.gives))}`]
+			? [`-# Also gives ${humanList(roleMentions(r.gives), "and")}`]
 			: []),
 	];
 	const trouble = rankProblem(ctx, r);
@@ -208,17 +208,17 @@ function renderList(state: State, ctx: GuildCtx) {
 function sentence(d: Draft, emojis: readonly Emoji[]): string {
 	if (!d.role) return "Choose the role this rank gives.";
 	const gives = d.gives.length
-		? `<@&${d.role}>, and with it ${andList(roleMentions(d.gives))}`
+		? `<@&${d.role}>, and with it ${humanList(roleMentions(d.gives), "and")}`
 		: `<@&${d.role}>`;
 	const ways = [
 		"from the member's message (**Apps** → **interpunct**)",
 		...(d.emoji ? [`by reacting with ${emojiText(d.emoji, emojis)}`] : []),
 		...(d.names.length
-			? [`with \`/rank\` and ${andList(d.names.map(code))}`]
+			? [`with \`/rank\` and ${humanList(d.names.map(code), "and")}`]
 			: []),
 		...(d.time !== undefined ? [`for a time ${under(d.time)}`] : []),
 	];
-	return `This rank gives ${gives}.\nModerators give it ${andList(ways)}.`;
+	return `This rank gives ${gives}.\nModerators give it ${humanList(ways, "and")}.`;
 }
 
 function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
@@ -500,12 +500,12 @@ async function addMany(ctx: GuildCtx, state: State, ids: string[]) {
 	const notes = [
 		...(skipped.length
 			? [
-					`${andList(roleMentions(skipped))} ${skipped.length === 1 ? "is a rank" : "are ranks"} already.`,
+					`${humanList(roleMentions(skipped), "and")} ${skipped.length === 1 ? "is a rank" : "are ranks"} already.`,
 				]
 			: []),
 		...(unnamed.length
 			? [
-					`${andList(roleMentions(unnamed))}: another rank has that name, so add ${unnamed.length === 1 ? "it" : "them"} with **Add a rank**.`,
+					`${humanList(roleMentions(unnamed), "and")}: another rank has that name, so add ${unnamed.length === 1 ? "it" : "them"} with **Add a rank**.`,
 				]
 			: []),
 	];

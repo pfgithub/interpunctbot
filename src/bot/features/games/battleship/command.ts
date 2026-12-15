@@ -1,9 +1,8 @@
 // Battleship's text command (`ip!battleship`) and its help page; /play starts it too.
 
-import type { Command } from "../../../framework";
-import { gameCommand } from "../shared/game-command";
+import type { GameCommand } from "../shared/game-command";
 
-export const battleshipCommand: Command = gameCommand({
+export const battleshipCommand: GameCommand = {
 	name: "battleship",
 	docs: {
 		path: "/help/fun/battleship",
@@ -23,4 +22,4 @@ export const battleshipCommand: Command = gameCommand({
 	},
 	aliases: ["bs"],
 	ignoreRest: true,
-});
+};

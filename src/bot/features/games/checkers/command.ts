@@ -1,9 +1,8 @@
 // Checkers's text command (`ip!checkers`) and its help page; /play starts it too.
 
-import type { Command } from "../../../framework";
-import { gameCommand } from "../shared/game-command";
+import type { GameCommand } from "../shared/game-command";
 
-export const checkersCommand: Command = gameCommand({
+export const checkersCommand: GameCommand = {
 	name: "checkers",
 	docs: {
 		path: "/help/fun/checkers",
@@ -19,4 +18,4 @@ export const checkersCommand: Command = gameCommand({
 		],
 	},
 	ignoreRest: true,
-});
+};

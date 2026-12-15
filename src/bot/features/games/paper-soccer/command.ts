@@ -1,9 +1,8 @@
 // Paper soccer's text command (`ip!papersoccer`) and its help page; /play starts it too.
 
-import type { Command } from "../../../framework";
-import { gameCommand } from "../shared/game-command";
+import type { GameCommand } from "../shared/game-command";
 
-export const paperSoccerCommand: Command = gameCommand({
+export const paperSoccerCommand: GameCommand = {
 	name: "papersoccer",
 	docs: {
 		path: "/help/fun/papersoccer",
@@ -25,4 +24,4 @@ export const paperSoccerCommand: Command = gameCommand({
 		"soccer",
 		"football",
 	],
-});
+};
