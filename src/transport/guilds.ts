@@ -1,9 +1,7 @@
 // Our own minimal guild state, from the gateway events through
 // @discordjs/core (./core.ts); the bot's only cache of Discord's guilds:
 //   - which guilds each shard has and whether they're available (READY / GUILD_CREATE /
-//     GUILD_DELETE): a join is a GUILD_CREATE for a guild its shard didn't have, not the
-//     GUILD_CREATEs after READY or a guild back from an outage; a removal is a GUILD_DELETE
-//     without `unavailable`, or a guild the shard had that a fresh READY lacks;
+//     GUILD_DELETE), and which events are joins and removals: src/lib/shard-guilds.ts;
 //   - per guild: its name, the owner, the system channel, the member count (GUILD_CREATE's,
 //     then counted on joins and leaves), the roles (name, permissions, position,
 //     mentionable), the bot's own roles and the ids of its custom emojis; per channel: its
@@ -23,6 +21,7 @@ import {
 	type GatewayReadyDispatchData,
 } from "discord-api-types/v10";
 import type { Core } from "./core";
+import { ShardGuilds } from "../lib/shard-guilds";
 import {
 	comparePositions,
 	highestFirst,
@@ -74,8 +73,6 @@ export type Overwrite = {
 	deny: bigint;
 };
 type Guild = {
-	shard: number;
-	available: boolean;
 	name?: string;
 	ownerId?: UserId;
 	systemChannelId?: ChannelId | null;
@@ -133,10 +130,8 @@ type ChannelPayload = {
 	permission_overwrites?: APIOverwrite[];
 };
 
-function emptyGuild(shard: number, available: boolean): Guild {
+function emptyGuild(): Guild {
 	return {
-		shard,
-		available,
 		roles: new Map(),
 		botRoles: [],
 		channels: new Set(),
@@ -176,6 +171,9 @@ function overwritesOf(list: APIOverwrite[] | undefined): Overwrite[] {
 
 export class GuildState {
 	// the gateway's ids enter the bot here: the handlers brand them (src/lib/snowflake.ts)
+	/** which guilds each shard has, and whether each is available */
+	private membership = new ShardGuilds<GuildId>();
+	/** the details of the guilds `membership` has */
 	private guilds = new Map<GuildId, Guild>();
 	private channels = new Map<ChannelId, Channel>();
 	private botId?: UserId;
@@ -213,34 +211,25 @@ export class GuildState {
 		});
 		core.on(E.GuildDelete, ({ data }) => {
 			const id = data.id as GuildId;
-			if (data.unavailable) {
-				const g = this.guilds.get(id);
-				if (g) g.available = false;
+			if (this.membership.deleted(id, !!data.unavailable) !== "removed")
 				return;
-			}
-			if (!this.guilds.has(id)) return;
 			this.forget(id);
 			for (const l of this.listeners) l.left(id);
 		});
 	}
 
 	/**
-	 * A fresh session: this shard's guilds are exactly READY's. One the shard had that
-	 * READY lacks removed the bot while the old session couldn't see it (Discord sends no
-	 * GUILD_DELETE for that): a removal. READY lists unavailable guilds too.
+	 * A fresh session: this shard's guilds are exactly READY's (it lists unavailable ones
+	 * too), each known again from its GUILD_CREATE. The ones it lacks are removals.
 	 */
 	private ready(shardId: number, data: GatewayReadyDispatchData): void {
 		this.botId = data.user.id as UserId;
 		this.appId = data.application.id;
-		const listed = new Set(data.guilds.map((g) => g.id as GuildId));
-		const gone: GuildId[] = [];
-		for (const [id, g] of this.guilds)
-			if (g.shard === shardId) {
-				this.forget(id);
-				if (!listed.has(id)) gone.push(id);
-			}
-		for (const id of listed)
-			this.guilds.set(id, emptyGuild(shardId, false));
+		const listed = data.guilds.map((g) => g.id as GuildId);
+		for (const [id, g] of this.membership.entries())
+			if (g.shard === shardId) this.forget(id);
+		const gone = this.membership.ready(shardId, listed);
+		for (const id of listed) this.guilds.set(id, emptyGuild());
 		for (const id of gone) for (const l of this.listeners) l.left(id);
 	}
 
@@ -250,9 +239,9 @@ export class GuildState {
 		data: GatewayGuildCreateDispatchData,
 	): void {
 		const id = data.id as GuildId;
-		const known = this.guilds.has(id);
-		if (known) this.forget(id);
-		const g = emptyGuild(shardId, true);
+		const joined = this.membership.created(shardId, id);
+		this.forget(id);
+		const g = emptyGuild();
 		setGuildFields(g, data);
 		g.memberCount = data.member_count;
 		g.emojis = emojiIds(data.emojis);
@@ -261,7 +250,7 @@ export class GuildState {
 		this.guilds.set(id, g);
 		for (const c of data.channels ?? []) this.setChannel(id, c);
 		for (const t of data.threads ?? []) this.setChannel(id, t);
-		if (!known)
+		if (joined)
 			for (const l of this.listeners) l.joined(id, data.member_count);
 	}
 
@@ -324,6 +313,14 @@ export class GuildState {
 		});
 	}
 
+	/** A guild's details, if it is available. */
+	private availableGuild(guildId: GuildId): Guild | undefined {
+		return this.membership.isAvailable(guildId)
+			? this.guilds.get(guildId)
+			: undefined;
+	}
+
+	/** Drops a guild's details and its channels. */
 	private forget(guildId: GuildId): void {
 		const g = this.guilds.get(guildId);
 		if (!g) return;
@@ -384,8 +381,7 @@ export class GuildState {
 
 	/** The server's owner; undefined if the guild isn't known or is unavailable. */
 	ownerId(guildId: GuildId): UserId | undefined {
-		const g = this.guilds.get(guildId);
-		return g && g.available ? g.ownerId : undefined;
+		return this.availableGuild(guildId)?.ownerId;
 	}
 
 	/** How many members the guild has, as the gateway counts them; undefined if not known. */
@@ -428,7 +424,7 @@ export class GuildState {
 
 	/** The gateway shard the guild is on. */
 	shardOf(guildId: GuildId): number | undefined {
-		return this.guilds.get(guildId)?.shard;
+		return this.membership.shardOf(guildId);
 	}
 
 	/** A channel or thread of a guild the bot is in. */
@@ -475,8 +471,7 @@ export class GuildState {
 
 	/** The bot's own roles in a guild, or undefined if it doesn't know them. */
 	botRoles(guildId: GuildId): RoleId[] | undefined {
-		const g = this.guilds.get(guildId);
-		return g && g.available ? g.botRoles : undefined;
+		return this.availableGuild(guildId)?.botRoles;
 	}
 
 	/** Guild-wide permissions (no channel overwrites). undefined: guild unknown. */
@@ -485,8 +480,8 @@ export class GuildState {
 		userId: UserId,
 		roles: readonly RoleId[],
 	): bigint | undefined {
-		const g = this.guilds.get(guildId);
-		if (!g || !g.available) return undefined;
+		const g = this.availableGuild(guildId);
+		if (!g) return undefined;
 		if (userId === g.ownerId) return ALL_PERMISSIONS;
 		let perms = g.roles.get(everyoneRole(guildId))?.permissions ?? 0n;
 		for (const r of roles) perms |= g.roles.get(r)?.permissions ?? 0n;
@@ -562,8 +557,8 @@ export class GuildState {
 		userId: UserId,
 		roles: readonly RoleId[],
 	): boolean | undefined {
-		const g = this.guilds.get(guildId);
-		if (!g || !g.available || !this.botId) return undefined;
+		const g = this.availableGuild(guildId);
+		if (!g || !this.botId) return undefined;
 		if (userId === g.ownerId || userId === this.botId) return false;
 		if (this.botId === g.ownerId) return true;
 		// @everyone is everyone's lowest role; roles the guild doesn't have don't count
