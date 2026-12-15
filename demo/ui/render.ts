@@ -99,11 +99,11 @@ function selectSummary(s: Component, names: Names): string {
 }
 
 const SELECT_KINDS: Record<number, string> = {
-	3: "string",
-	5: "user",
-	6: "role",
-	7: "mentionable",
-	8: "channel",
+	[COMPONENT.STRING_SELECT]: "string",
+	[COMPONENT.USER_SELECT]: "user",
+	[COMPONENT.ROLE_SELECT]: "role",
+	[COMPONENT.MENTIONABLE_SELECT]: "mentionable",
+	[COMPONENT.CHANNEL_SELECT]: "channel",
 };
 
 function renderSelect(s: Component, m: ViewMessage, names: Names): string {
