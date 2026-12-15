@@ -354,3 +354,31 @@ export function presserCantManage(
 		return `You can't see <#${channelId}> or manage its permissions, so I won't change them for you`;
 	return undefined;
 }
+
+/**
+ * The runner's permissions in `channelId`, its overwrites applied: what a command checks
+ * itself for a channel it was given (a requirement on the command checks the server or the
+ * channel it runs in). Undefined outside a server, for a channel of another server, or
+ * while Discord hasn't said.
+ */
+export function runnerPermissionsIn(
+	ctx: Ctx,
+	channelId: ChannelId,
+): bigint | undefined {
+	if (!ctx.guild) return undefined;
+	return ctx.guilds.permissionsFor(
+		ctx.guild.id,
+		channelId,
+		ctx.user.id,
+		ctx.user.roles,
+	);
+}
+
+/** Whether the runner has every one of `perms` in `channelId`; not knowing counts as no. */
+export function runnerHasIn(
+	ctx: Ctx,
+	channelId: ChannelId,
+	perms: bigint,
+): boolean {
+	return hasPermissions(runnerPermissionsIn(ctx, channelId), perms) === true;
+}
