@@ -223,6 +223,6 @@ For example: \`ip!slowmode set #other 45 minutes\`
 ]
 `;
 
-exports[`channel management > spoiler (text command) > keeps the user's own spoiler marks, and works without text > ip!spoiler 1`] = `"<@<user:member>> sent a spoiler: "`;
+exports[`channel management > spoiler (text command) > hides all of the text, its own || marks too, and works without text > ip!spoiler 1`] = `"<@<user:member>> sent a spoiler: "`;
 
-exports[`channel management > spoiler (text command) > keeps the user's own spoiler marks, and works without text > ip!spoiler a ||b|| c 1`] = `"<@<user:member>> sent a spoiler: a ||b|| c"`;
+exports[`channel management > spoiler (text command) > hides all of the text, its own || marks too, and works without text > ip!spoiler a ||b|| c 1`] = `"<@<user:member>> sent a spoiler: ||a \\|\\|b\\|\\| c||"`;

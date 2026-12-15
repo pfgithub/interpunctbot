@@ -2,8 +2,9 @@
 // for an animated one), and the bot keeps its application's emojis (Discord's
 // application emojis) the same as that folder, the way it syncs its slash commands: the
 // first bot process uploads the new pictures and removes the emojis that are no longer
-// there, and every process reads their ids before it loads anything that uses them
-// (src/bot/main.ts). The code names them: emoji("success").
+// there, and every process reads their ids before the bot starts (src/bot/main.ts). The
+// code names them, emoji("success"), when it writes a message: never at import, which would
+// keep the id "0" from before they're read.
 //
 // To change a picture, give it a new name, or delete the old emoji in the Developer Portal.
 

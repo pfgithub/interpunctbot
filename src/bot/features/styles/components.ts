@@ -15,7 +15,7 @@ import {
 	type GuildCtx,
 	type View,
 } from "../../framework";
-import { RULES_EMOJI } from "../games/shared/buttons";
+import { rulesEmoji } from "../games/shared/buttons";
 import { sampleLabel, postSample, someRole, type Topic } from "./topic";
 import { choice, press } from "./route";
 
@@ -31,10 +31,10 @@ const styles: Button<never>[] = [
 	button({ label: "Link", url: "https://interpunct.info" }),
 ];
 
-const shapes: Button<never>[] = [
+const shapes = (): Button<never>[] => [
 	button({ emoji: "👍", customId: press("👍") }),
 	button({ label: "Roll", emoji: "🎲", customId: press("Roll") }),
-	button({ label: "Rules", emoji: RULES_EMOJI, customId: press("Rules") }),
+	button({ label: "Rules", emoji: rulesEmoji(), customId: press("Rules") }),
 	button({
 		label: "Disabled",
 		style: "primary",
@@ -57,7 +57,7 @@ function buttonsSample(): View {
 		),
 		rows: [
 			styles,
-			shapes,
+			shapes(),
 			[button({ label: LONG_LABEL, customId: press("the long label") })],
 			[1, 2, 3, 4, 5].map((n) =>
 				button({ label: String(n), customId: press(String(n)) }),

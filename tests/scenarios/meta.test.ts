@@ -87,6 +87,21 @@ describe("debug commands", () => {
 		expect(row.autodelete_limit).toBe(5);
 	});
 
+	it("setautodeletelimit takes only a server id", async () => {
+		const s = setup();
+		const [answer] = await run(
+			s.general,
+			s.hoster,
+			"ip!setautodeletelimit notaserver 5",
+		);
+		expect(answer).toContain("<:error:0>");
+		const rows = await t.bot.query(
+			"select autodelete_limit from guilds where id = ?",
+			["notaserver"],
+		);
+		expect(rows).toEqual([]);
+	});
+
 	it("setautodeletelimit takes a whole number, 1 or more", async () => {
 		const s = setup();
 		const other = setup();
@@ -122,6 +137,16 @@ describe("log aliases", () => {
 		]);
 		expect(await run(s.general, s.member, "ip!log reset")).toEqual([
 			"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use `ip!log reset`.",
+		]);
+	});
+	it("log disable turns the old setting off, and says only that", async () => {
+		const s = setup();
+		await t.bot.query(
+			"insert into guilds (id, prefix, logging) values (?, 'ip!', 'true')",
+			[s.guild.id],
+		);
+		expect(await run(s.general, s.owner, "ip!log disable")).toEqual([
+			"<@<user:owner>>, <:success:0> The old message log setting is off now.",
 		]);
 	});
 	it("log reset on a server that still has logging on says there are no logs to reset", async () => {
