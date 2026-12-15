@@ -24,7 +24,7 @@ function sortKeys(v: unknown): unknown {
 	return v;
 }
 
-type Stored = string | { type: "list"; pastebin: string };
+type Stored = string | { type: "quotes"; pasteId: string };
 
 describe("custom commands and quote lists", () => {
 	const t = useBot();
@@ -54,7 +54,7 @@ describe("custom commands and quote lists", () => {
 							Object.entries(replies).map(([name, v]) => [
 								name,
 								typeof v === "string"
-									? { type: "command", text: v }
+									? { type: "reply", text: v }
 									: v,
 							]),
 						),
@@ -158,7 +158,7 @@ describe("custom commands and quote lists", () => {
 					]
 				`);
 			expect(await stored(s.guild.id)).toEqual({
-				faq: { type: "command", text: "read the faq" },
+				faq: { type: "reply", text: "read the faq" },
 			});
 			expect(await run(s.general, s.member, "ip!faq"))
 				.toMatchInlineSnapshot(`
@@ -389,7 +389,7 @@ describe("custom commands and quote lists", () => {
 	});
 
 	describe("command remove", () => {
-		const list = { type: "list", pastebin: "AbCd1234" } as const;
+		const list = { type: "quotes", pasteId: "AbCd1234" } as const;
 
 		it("its aliases remove quote lists, which are then unknown commands; a name that doesn't exist", async () => {
 			const s = await setup({ a: list, b: list });
@@ -532,8 +532,8 @@ describe("custom commands and quote lists", () => {
 			expect(await stored(s.guild.id)).toMatchInlineSnapshot(`
 				{
 				  "maths": {
-				    "pastebin": "AbCd1234",
-				    "type": "list",
+				    "pasteId": "AbCd1234",
+				    "type": "quotes",
 				  },
 				}
 			`);
@@ -564,8 +564,8 @@ describe("custom commands and quote lists", () => {
 			expect(await stored(s.guild.id)).toMatchInlineSnapshot(`
 				{
 				  "faq": {
-				    "pastebin": "AbCd1234",
-				    "type": "list",
+				    "pasteId": "AbCd1234",
+				    "type": "quotes",
 				  },
 				}
 			`);
@@ -689,7 +689,7 @@ describe("custom commands and quote lists", () => {
 				`insert into guilds (id, prefix, custom_commands) values (?, 'ip!', ?)`,
 				[
 					guild.id,
-					JSON.stringify({ empty: { type: "list", pastebin: "" } }),
+					JSON.stringify({ empty: { type: "quotes", pasteId: "" } }),
 				],
 			);
 			t.discord.deliverGuild(guild);
@@ -729,8 +729,8 @@ describe("custom commands and quote lists", () => {
 				[
 					guild.id,
 					JSON.stringify({
-						roles: { type: "sendpanel", guild_command_name: "rp" },
-						gone: { type: "sendpanel", guild_command_name: "nope" },
+						roles: { type: "panel", panelName: "rp" },
+						gone: { type: "panel", panelName: "nope" },
 					}),
 				],
 			);
@@ -830,7 +830,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.guild.owner, "ip!gone"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> Error displaying panel, it no longer exists. Named: [nope]. tell a server mod to do command /delete or something.",
+					  "<@<user:owner>>, <:error:0> There is no saved panel named nope any more. A moderator can delete the command that sends it.",
 					]
 				`);
 			expect(await run(s.general, s.member, "ip!roles"))

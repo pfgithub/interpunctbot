@@ -16,30 +16,31 @@ import { settings } from "../../../src/bot/features/settings";
 import { autoban } from "../../../src/bot/features/autoban";
 import { tickets } from "../../../src/bot/features/tickets";
 
+// the guild's row, in memory: what the three features read and write through GuildRow
 const rows = new Map<string, Map<string, unknown>>();
 const row = (g: string) => {
 	let r = rows.get(g);
 	if (!r) rows.set(g, (r = new Map()));
 	return r;
 };
-const ticketGuild = { config: { main: { dm_on_close: true } } as object };
+const ticketGuild = { config: { dmOnClose: true } as object };
 // The guild's row in memory; the ticket settings live in the shared config (the button tests
 // below set it), and quickrank isn't set up (new tickets get no Rank button).
 vi.mock("../../../src/db/guild-row", async (actual) => ({
 	...(await actual<object>()),
 	default: class {
 		constructor(private readonly g: string) {}
-		async get(name: string) {
+		async load(name: string) {
 			if (name === "ticket") return JSON.stringify(ticketGuild.config);
 			return row(this.g).get(name);
 		}
-		async set(name: string, value: unknown) {
+		async save(name: string, value: unknown) {
 			if (name === "ticket")
 				ticketGuild.config = JSON.parse(value as string);
 			else row(this.g).set(name, value);
 		}
-		async setJson(name: string, value: unknown) {
-			await this.set(
+		async saveJson(name: string, value: unknown) {
+			await this.save(
 				name,
 				value == null ? undefined : JSON.stringify(value),
 			);
@@ -49,9 +50,9 @@ vi.mock("../../../src/db/guild-row", async (actual) => ({
 			read: (stored: unknown) => unknown,
 			change: (value: unknown) => unknown,
 		) {
-			const value = read(await this.get(name));
+			const value = read(await this.load(name));
 			const result = change(value);
-			await this.set(name, JSON.stringify(value));
+			await this.save(name, JSON.stringify(value));
 			return result;
 		}
 	},
@@ -296,19 +297,17 @@ describe("what the framework sends for settings, autoban and tickets", () => {
 
 		// the ticket button: not set up, set up, and set up with every option
 		await interact("create ticket (not set up)", click("CREATETICKET"));
-		ticketGuild.config = { main: { category: CATEGORY } };
+		ticketGuild.config = { category: CATEGORY };
 		await interact("create ticket", click("CREATETICKET", MEMBER));
 		ticketGuild.config = {
-			main: {
-				category: CATEGORY,
-				joinmsg: "Welcome {Mention} <@&40> **bold**",
-				joinmsgMentions: { parse: [], users: [], roles: [ROLE] },
-				ping: "<@&40>",
-				pingMentions: { parse: [], users: [], roles: [ROLE] },
-				autoclose: 60_000,
-				enable_assignment: true,
-				logs: { uploads_2: undefined, pretty: OTHER },
-			},
+			category: CATEGORY,
+			welcome: "Welcome {Mention} <@&40> **bold**",
+			welcomeMentions: { parse: [], users: [], roles: [ROLE] },
+			ping: "<@&40>",
+			pingMentions: { parse: [], users: [], roles: [ROLE] },
+			autoclose: 60_000,
+			claiming: true,
+			logsChannel: OTHER,
 		};
 		await interact("create ticket (every option)", click("CREATETICKET"));
 		await interact("create ticket (DM)", {

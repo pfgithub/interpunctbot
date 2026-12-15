@@ -12,8 +12,8 @@ import {
 	type Ctx,
 	type Text,
 } from "../../framework";
-import { funOn } from "./common";
-import { ERRORS, errorSample } from "./errors";
+import { funOn } from "./topic";
+import { ERRORS, errorSample, type ErrorKind } from "./errors";
 
 /** What was chosen in a select of this kind, as mentions (none ping) or as text. */
 function choices(ctx: Ctx, values: string[], kind: string): Text {
@@ -33,36 +33,50 @@ function choices(ctx: Ctx, values: string[], kind: string): Text {
 		.reduce((all, t, i) => (i === 0 ? t : md`${all}, ${t}`));
 }
 
-/** A sample button's id: pressing it says it was pressed. */
-export const press = (name: string): string => sampleRoute.id("b", name);
+/** The custom_id's tags after STYLES (on messages already posted, so they stay). */
+const TAG = { press: "b", choice: "s", error: "e" } as const;
 
-type Press =
-	| { kind: "b" | "s"; name: string; values: string[] }
-	| { kind: "e"; error: (typeof ERRORS)[number] };
+/** A sample button's id: pressing it says it was pressed. */
+export const press = (name: string): string => sampleRoute.id(TAG.press, name);
+
+/** A sample select's id: choosing says what was chosen (`kind`: the select's kind). */
+export const choice = (kind: string): string =>
+	sampleRoute.id(TAG.choice, kind);
+
+/** A button that answers with an error sample as a press gets it. */
+export const errorButton = (error: ErrorKind): string =>
+	sampleRoute.id(TAG.error, error);
+
+type Pressed =
+	| { kind: "press"; name: string }
+	| { kind: "choice"; select: string; values: string[] }
+	| { kind: "error"; error: ErrorKind };
 
 export const sampleRoute = route({
 	prefix: "STYLES",
 	requires: funOn,
-	parse([kind, name, ...values]): Press | undefined {
-		if ((kind === "b" || kind === "s") && name)
-			return { kind, name, values };
+	parse([tag, name, ...values]): Pressed | undefined {
+		if (name === undefined || name === "") return undefined;
+		if (tag === TAG.press) return { kind: "press", name };
+		if (tag === TAG.choice) return { kind: "choice", select: name, values };
 		const error = ERRORS.find((e) => e === name);
-		if (kind === "e" && error) return { kind, error };
+		if (tag === TAG.error && error) return { kind: "error", error };
 		return undefined;
 	},
-	handle(ctx, parsed) {
-		if (parsed.kind === "e") return errorSample(ctx, parsed.error);
-		const { kind, name, values } = parsed;
-		if (kind === "b")
-			return reply(
-				md`You pressed ${name}. Only you can see this answer.`,
-				{
-					visibility: "private",
-				},
-			);
-		return reply(
-			md`You chose ${choices(ctx, values, name)} in the ${name} select menu.`,
-			{ visibility: "private" },
-		);
+	handle(ctx, p) {
+		switch (p.kind) {
+			case "error":
+				return errorSample(ctx, p.error);
+			case "press":
+				return reply(
+					md`You pressed ${p.name}. Only you can see this answer.`,
+					{ visibility: "private" },
+				);
+			case "choice":
+				return reply(
+					md`You chose ${choices(ctx, p.values, p.select)} in the ${p.select} select menu.`,
+					{ visibility: "private" },
+				);
+		}
 	},
 });

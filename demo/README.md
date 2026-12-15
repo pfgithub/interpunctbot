@@ -193,7 +193,7 @@ After an action the runner waits for the bot: until it has made a REST call and 
 
 ## Matching Discord's styling (`ip!styles`)
 
-The demo's message styles (`demo/ui/style.css`) are the computed values of Discord's "midnight" dark theme, copied from a page of these samples saved from the Discord web client (2026-12-11; the saved page isn't in the repository). Menus, modals and the light theme aren't captured yet and are a best guess: `plans/demo-style-capture.md` lists what to copy and where it goes. To capture again (another theme, or after Discord changes), run the hidden fun command `ip!styles` in a real server with a test bot: it posts one labelled sample of every message feature the bot uses or plans to use (`plans/ux-style.md` section 1 and DF1–DF14), and its buttons, selects and forms work. The code is `src/bot/features/styles/`; the same commands work in the demo, so the two can be compared side by side.
+The demo's message styles (`demo/ui/style.css`) are the computed values of Discord's "midnight" dark theme, copied from a page of these samples saved from the Discord web client (2026-12-11; the saved page isn't in the repository). Menus, modals and the light theme aren't captured yet and are a best guess: `plans/demo-style-capture.md` lists what to copy and where it goes. To capture again (another theme, or after Discord changes), run the hidden fun command `ip!styles` in a real server with a test bot: it posts one labelled sample of every message feature the bot uses or plans to use, and its buttons, selects and forms work. The code is `src/bot/features/styles/`; the same commands work in the demo, so the two can be compared side by side.
 
 ### Commands
 
@@ -218,9 +218,9 @@ ip!styles errors oops
 
 Then:
 
-- On the `interactions` message, press every button and open the three forms. Then right-click the message (or tap and hold it), then **Apps → interpunct**: the message context menu (DF7), which answers privately with its actions.
+- On the `interactions` message, press every button and open the three forms. Then right-click the message (or tap and hold it), then **Apps → interpunct**: the message context menu, which answers privately with its actions.
 - On the `games` boards, have a second account press a button (join, pick).
-- On the `errors` message, press the four buttons.
+- On the `errors` message, press the three buttons.
 
 Notes:
 
@@ -241,22 +241,26 @@ Notes:
 | `layouts`      | 5        | 1 a container with the blurple accent: heading, body, subtext, the four separators (small/large × divider or not), sections with a thumbnail, a button, three texts, a row inside; a row and text outside; 2 galleries of 1–5 in a container without accent, and of 10 outside; 3 a file, spoilered image, thumbnail, file and container, a select in a container; 4 no container; 5 the red destructive confirmation |
 | `interactions` | 1        | the panel: Reply privately (ephemeral), Think, then reply (public "thinking…", 3 s), Think privately, Update this message (update in place), Update slowly (the button's loading state, then the update), Follow up (update + follow-up message), Form: text / pickers / choices (modals)                                                                                                                             |
 | `games`        | 8        | a label before each board: 1 tic tac toe; 2 rock paper scissors; 3 connect 4 (its board shows after someone joins); 4 the calculator                                                                                                                                                                                                                                                                                  |
-| `errors`       | 1        | the panel; its buttons answer with the emoji-style error, the `× Error:` style, the permission error and the internal error, privately                                                                                                                                                                                                                                                                                |
+| `errors`       | 1        | the panel; its buttons answer with the error a command reports, the permission error and the internal error, privately                                                                                                                                                                                                                                                                                                |
 
 The modals hold, between them, every input in `discord-api-types` 0.38.62 (the latest; installed): text display (10), text input short and paragraph (4), string, user, role, channel and mentionable selects (3, 5, 6, 8, 7), file upload (19), radio group (21), checkbox group (22) and checkbox (23), each in a label (18) with and without a description. Discord allows 5 items per modal, so they are three forms. The overflow menu (25, 26) is marked "not publicly released, in preview" in `discord-api-types`, so it isn't sampled; content inventory entries (16) are for activity cards, not bots.
 
 ## Code
 
-| file                             | what                                                                                                |
-| -------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `main.ts`                        | `npm run demo`: options, building the refs, starting the server                                     |
-| `worktree.ts`                    | a git ref as a built worktree                                                                       |
-| `server.ts`                      | the sides (a fake Discord and a bot each), the HTTP and WebSocket server, flows on every side       |
-| `protocol.ts`                    | what the server and the page send each other                                                        |
-| `flow/flow.ts`, `flow/runner.ts` | the flow format, and running it against a fake Discord                                              |
-| `flow/slash.ts`, `flow/view.ts`  | slash command option trees; what a message shows and its text (shared with the page)                |
-| `static.ts`, `editor.ts`         | the page's files (types stripped); `npm run editor`, the editor without the demo                    |
-| `ui/`                            | the page: TypeScript without a build step (the server strips the types); the editor uses SortableJS |
-| `ui/editor.ts`, `ui/share.ts`    | the components editor; handing it a message or modal from the demo                                  |
+| file                                    | what                                                                                           |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `main.ts`                               | `npm run demo`: options, building the refs, starting the server                                |
+| `worktree.ts`                           | a git ref as a built worktree                                                                  |
+| `server.ts`                             | the sides (a fake Discord and a bot each), the HTTP and WebSocket server, flows on every side  |
+| `protocol.ts`                           | what the server and the page send each other                                                   |
+| `flow/format.ts`                        | the flow format: a world, steps and a story's rows                                             |
+| `flow/runner.ts`                        | running a flow against a fake Discord (`FlowSession`, `runFlow`)                               |
+| `flow/wait.ts`, `flow/modal-answers.ts` | waiting for the bot to go quiet; what Discord sends for a submitted form                       |
+| `flow/slash.ts`, `flow/view.ts`         | slash command option trees; what a message shows and its text (shared with the page)           |
+| `static.ts`, `editor-server.ts`         | the page's files (types stripped); `npm run editor`, the editor without the demo               |
+| `fonts.ts`                              | `npm run demo:fonts`: Discord's fonts from a page you saved, for the page only                 |
+| `features/ux-samples/`                  | the UX style guide's samples, given to a side's bot with `--ux-samples`                        |
+| `ui/`                                   | the page: TypeScript without a build step (the server strips the types)                        |
+| `ui/editor/`, `ui/share.ts`             | the components editor (React and dragology, bundled by esbuild); handing it a message or modal |
 
 The page's drawing is plain functions returning HTML (`ui/markdown.ts`, `ui/render.ts`), tested in `tests/unit/demo/render.test.ts`; the runner's parts in `tests/unit/demo/flow.test.ts`; the latency in `tests/unit/harness/latency.test.ts`.

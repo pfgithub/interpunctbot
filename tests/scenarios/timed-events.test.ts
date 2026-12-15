@@ -7,6 +7,7 @@
 // moving the stored event's time.
 
 import { describe, expect, it } from "vitest";
+import { storedDeleteRule } from "../harness/autodelete";
 import { useBot } from "../harness/bot";
 import type { FakeMessage } from "../harness/fake-discord";
 
@@ -116,14 +117,11 @@ describe("timed events maintenance", () => {
 					guild.id,
 					JSON.stringify({
 						rules: [
-							{
-								id: 1,
-								type: "channel",
-								channel: auto.id,
-								duration: autodelete,
-							},
+							storedDeleteRule(1, autodelete, {
+								channels: [auto.id],
+							}),
 						],
-						nextID: 2,
+						nextId: 2,
 					}),
 				],
 			);

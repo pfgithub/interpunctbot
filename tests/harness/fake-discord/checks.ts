@@ -1,8 +1,8 @@
 // What Discord refuses in a message, modal or autocomplete answer (400 Invalid Form Body),
 // checked by the fake Discord's routes.
 
-import type { FakeMessage } from "./world";
-import { DiscordError } from "./protocol";
+import type { FakeMessage } from "./world.ts";
+import { DiscordError } from "./protocol.ts";
 
 /**
  * Discord's rules for a message body (resources/message.mdx, components/reference.mdx):

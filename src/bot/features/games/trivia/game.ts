@@ -6,6 +6,7 @@ import type * as d from "discord-api-types/v10";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	answerFirst,
+	docsUrl,
 	escapeNoPings as safe,
 	fail,
 	none,
@@ -27,6 +28,9 @@ type Question = {
 	correct_answer: string;
 	incorrect_answers: string[];
 };
+
+/** the trivia help page, linked from the permission errors */
+const HELP_PATH = "/help/fun/trivia";
 
 const ANSWER_MS = 20_000;
 /** the "Time Left" edits stop after this, if the answers haven't closed by then */
@@ -88,13 +92,15 @@ export async function trivia(ctx: Ctx): Promise<Response> {
 	if (perms !== undefined && !(perms & P.AddReactions))
 		return fail(
 			raw(
-				"I need permission to `add reactions` here to play trivia\n> https://interpunct.info/help/fun/trivia",
+				"I need permission to `add reactions` here to play trivia\n> " +
+					docsUrl(HELP_PATH),
 			),
 		);
 	if (perms !== undefined && !(perms & P.ManageMessages))
 		return fail(
 			raw(
-				"I need permission to `manage messages` here to remove people's reactions in trivia\n> https://interpunct.info/help/fun/trivia",
+				"I need permission to `manage messages` here to remove people's reactions in trivia\n> " +
+					docsUrl(HELP_PATH),
 			),
 		);
 	await ctx.discord.typing(ctx.channelId);
@@ -156,7 +162,7 @@ async function play(
 **Winners**: ${humanList(
 					winners.map((w) => `<@${w}>`),
 					"and",
-					"*Empty list oops*",
+					"nobody",
 				)}`
 			: `**Time Left**: ${((start + ANSWER_MS - ctx.now()) / 1000).toFixed(0)}s`;
 		return ctx.discord.edit(channel, game.id, {

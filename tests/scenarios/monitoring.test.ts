@@ -10,6 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { storedDeleteRule } from "../harness/autodelete";
 import { freePort, useBot } from "../harness/bot";
 import { rowsOf } from "../harness/layout";
 
@@ -91,23 +92,15 @@ describe("monitoring", () => {
 		guild.addMember(member);
 		// an autodelete rule and a welcome message, as their panels store them
 		await t.bot.query(
-			"insert into guilds (id, prefix, autodelete, events) values (?, 'ip!', ?, ?)",
+			"insert into guilds (id, prefix, autodelete, member_messages) values (?, 'ip!', ?, ?)",
 			[
 				guild.id,
 				JSON.stringify({
-					rules: [
-						{
-							type: "channel",
-							channel: auto.id,
-							duration: 1000,
-							id: 1,
-						},
-					],
-					nextID: 2,
+					rules: [storedDeleteRule(1, 1000, { channels: [auto.id] })],
+					nextId: 2,
 				}),
 				JSON.stringify({
-					userJoin: {
-						action: "message",
+					welcome: {
 						message: "hi {Mention}",
 						channel: general.id,
 					},

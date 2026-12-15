@@ -3,38 +3,19 @@
 // shapes are the owning feature's (its storage.ts).
 
 import type { Knex } from "knex";
-import { db } from "./knex";
-import { TABLES } from "./tables";
+import { db } from "./connection";
+import { tableList, type RowOf } from "./tables";
 
-/**
- * The columns of `guilds` and how they're stored. JSON columns are read by their feature
- * through db/stored-json.ts (SQLite returns the text, Postgres the parsed value).
- */
-export type GuildColumns = {
-	id: string;
-	prefix: string;
-	logging?: string;
-	custom_commands?: string;
-	autoban?: string;
-	unknown_commands?: string;
-	command_errors?: string;
-	speedrun_game?: string;
-	speedrun_category?: string;
-	/** SQLite returns 0 or 1 */
-	fun_enabled?: boolean | number;
-	autodelete?: string;
-	autodelete_limit?: number;
-	quickrank?: string;
-	events?: string;
-	manage_bot_role?: string;
-	channel_options?: string;
-	ticket?: string;
-};
+/** The columns of `guilds` (db/tables.ts). */
+export type GuildColumns = RowOf<"guilds">;
 export type GuildColumn = Exclude<keyof GuildColumns, "id">;
+
+/** The prefix of a server that hasn't set one (and of text commands in DMs). */
+export const DEFAULT_PREFIX = "ip!";
 type Cached = { [key in keyof GuildColumns]?: GuildColumns[key] };
 
 const cache: Map<string, Cached> = new Map();
-/** guild id → its row being loaded (getOrLoadData) */
+/** guild id → its row being loaded (loadRow) */
 const loading = new Map<string, Promise<GuildColumns>>();
 /**
  * Drops the guild's entry. An instance made before may hold the old row: it keeps the old
@@ -52,10 +33,10 @@ const shouldCache: { [column in GuildColumn]?: true } = {
 	autodelete: true,
 	quickrank: true,
 	manage_bot_role: true,
-	channel_options: true,
+	pinbottom: true,
 	ticket: true,
 	// the welcome and goodbye messages, read on every member join and leave
-	events: true,
+	member_messages: true,
 };
 
 /** R, unless it's a promise (then never: the callback must not be async). */
@@ -75,8 +56,11 @@ export type NotPromise<R> = R extends PromiseLike<unknown> ? never : R;
 export default class GuildRow {
 	readonly guild: string;
 	private data?: GuildColumns;
-	/** the guild's cache entry when this instance was made */
-	private readonly entry: Cached;
+	/**
+	 * The guild's entry in the process cache when this instance was made; for an instance
+	 * made before the guild was forgotten, the old entry, which nothing reads any more.
+	 */
+	private readonly cached: Cached;
 	/**
 	 * Drop what this process cached for a guild. Called when the bot leaves or joins it: its
 	 * data may be deleted meanwhile by another process (the pending-deletion sweep runs in
@@ -86,18 +70,11 @@ export default class GuildRow {
 	static forget(guildId: string): void {
 		dropCache(guildId);
 	}
-	/**
-	 * The guild's entry in the process cache; for an instance made before the guild was
-	 * forgotten, the old entry, which nothing reads any more.
-	 */
-	private get cached(): Cached {
-		return this.entry;
-	}
 	constructor(guildId: string) {
 		this.guild = guildId;
 		let entry = cache.get(guildId);
 		if (!entry) cache.set(guildId, (entry = {}));
-		this.entry = entry;
+		this.cached = entry;
 	}
 	/**
 	 * The bot was removed from the guild: delete everything stored for it (see the privacy
@@ -111,7 +88,7 @@ export default class GuildRow {
 		const guild = this.guild;
 		const deleted = await db().transaction(async (trx) => {
 			if (onlyIf && !(await onlyIf(trx))) return false;
-			for (const { name, serverColumn } of TABLES)
+			for (const { name, serverColumn } of tableList())
 				if (serverColumn)
 					await trx(name)
 						.where({ [serverColumn]: guild })
@@ -123,7 +100,7 @@ export default class GuildRow {
 		return deleted;
 	}
 	/** The guild's row, loaded once per instance (and created if it doesn't exist yet). */
-	async getOrLoadData(): Promise<GuildColumns> {
+	async loadRow(): Promise<GuildColumns> {
 		if (this.data) {
 			return this.data;
 		}
@@ -131,16 +108,18 @@ export default class GuildRow {
 		// rules) load the same guild's row: share one load while it's in flight.
 		let pending = loading.get(this.guild);
 		if (!pending) {
-			const load: Promise<GuildColumns> = this.loadData().finally(() => {
-				if (loading.get(this.guild) === load)
-					loading.delete(this.guild);
-			});
+			const load: Promise<GuildColumns> = this.selectOrInsert().finally(
+				() => {
+					if (loading.get(this.guild) === load)
+						loading.delete(this.guild);
+				},
+			);
 			loading.set(this.guild, (pending = load));
 		}
 		this.data = await pending;
 		return this.data;
 	}
-	private async loadData(): Promise<GuildColumns> {
+	private async selectOrInsert(): Promise<GuildColumns> {
 		const select = async () =>
 			(await db()("guilds").where({ id: this.guild }))[0] as
 				GuildColumns | undefined;
@@ -150,7 +129,7 @@ export default class GuildRow {
 			// failed with a duplicate key). The insert is idempotent; then read the row back,
 			// whoever created it.
 			const [inserted] = (await db()("guilds")
-				.insert({ id: this.guild, prefix: "ip!" })
+				.insert({ id: this.guild, prefix: DEFAULT_PREFIX })
 				.onConflict("id")
 				.ignore()
 				.returning("*")) as GuildColumns[];
@@ -162,12 +141,13 @@ export default class GuildRow {
 		}
 		return data;
 	}
-	async get<Name extends GuildColumn>(
+	/** One column, from the process cache when it keeps that column. */
+	async load<Name extends GuildColumn>(
 		name: Name,
 	): Promise<GuildColumns[Name]> {
 		const hit = cache.get(this.guild)?.[name];
 		if (hit !== undefined) return hit;
-		const data = await this.getOrLoadData();
+		const data = await this.loadRow();
 		if (shouldCache[name]) {
 			// two concurrent reads both write the same value here
 			this.cached[name] = data[name];
@@ -175,14 +155,16 @@ export default class GuildRow {
 		return data[name];
 	}
 	/** undefined stores NULL (the setting is unset). */
-	async set<Name extends GuildColumn>(
+	async save<Name extends GuildColumn>(
 		name: Name,
 		value: GuildColumns[Name],
 	): Promise<void> {
-		await this.setColumns({ [name]: value });
+		await this.saveColumns({ [name]: value });
 	}
 	/** Several columns in one update; undefined stores NULL. */
-	async setColumns(values: Partial<Omit<GuildColumns, "id">>): Promise<void> {
+	async saveColumns(
+		values: Partial<Omit<GuildColumns, "id">>,
+	): Promise<void> {
 		const names = Object.keys(values) as GuildColumn[];
 		const update = () =>
 			db()("guilds")
@@ -193,19 +175,19 @@ export default class GuildRow {
 					),
 				);
 		if (!(await update())) {
-			// no settings row yet: create it (getOrLoadData inserts one), then update it
-			await this.getOrLoadData();
+			// no settings row yet: create it (loadRow inserts one), then update it
+			await this.loadRow();
 			await update();
 		}
 		for (const name of names) {
 			if (shouldCache[name]) this.cached[name] = values[name] as never;
-			// so a get on this instance after a set returns the new value
+			// so a load on this instance after a save returns the new value
 			if (this.data) this.data[name] = values[name] as never;
 		}
 	}
 	/** null or undefined unsets it. */
-	async setJson(name: GuildColumn, value: unknown): Promise<void> {
-		await this.set(
+	async saveJson(name: GuildColumn, value: unknown): Promise<void> {
+		await this.save(
 			name,
 			value == null ? undefined : (JSON.stringify(value) as never),
 		);
@@ -213,7 +195,7 @@ export default class GuildRow {
 	/**
 	 * Change a JSON column: read, `change` and write in one transaction that holds the row
 	 * (Postgres) or the database (SQLite), so changes made at the same time all land, unlike a
-	 * `getJson` then `setJson`. `read` makes the value from the stored one (undefined if unset):
+	 * read then `saveJson`. `read` makes the value from the stored one (undefined if unset):
 	 * its default, and anything older ones lack. `change` edits it in place and returns what
 	 * the caller gets; it runs inside the transaction, so it can't be async. A change that
 	 * leaves the value as it was writes nothing (a refused command stores nothing). Throws if
@@ -225,7 +207,7 @@ export default class GuildRow {
 		read: (stored: string | undefined) => T,
 		change: (value: T) => NotPromise<R>,
 	): Promise<R> {
-		await this.getOrLoadData(); // the row exists
+		await this.loadRow(); // the row exists
 		const written = await db().transaction(async (trx) => {
 			const row = (await trx("guilds")
 				.where({ id: this.guild })

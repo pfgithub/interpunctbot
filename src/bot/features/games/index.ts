@@ -10,14 +10,15 @@ import { circleGame } from "./circle-game/game";
 import { commands } from "./commands";
 import { gamesPage } from "./docs";
 import { checkers } from "./checkers/game";
-import { connectFour } from "./connect4/game";
+import { connectFour } from "./connect-four/game";
 import { paperSoccer } from "./paper-soccer/game";
 import { ultimateTicTacToe } from "./ultimate-tic-tac-toe/game";
 import { gettingOverIt } from "./getting-over-it/game";
 import { infiniteTicTacToe } from "./infinite-tic-tac-toe/game";
 import { gamePicker } from "./play";
-import { expiredRockPaperScissors, oldGameIds } from "./old-ids";
+import { expiredRockPaperScissors, oldGameIds } from "./old-buttons";
 import { counted } from "./metrics";
+
 import { rockPaperScissors } from "./rock-paper-scissors/game";
 import { ticTacToe } from "./tic-tac-toe/game";
 

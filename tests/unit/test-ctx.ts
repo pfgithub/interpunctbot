@@ -2,6 +2,7 @@
 // fakes: guild state from gateway payloads (a real GuildState), settings with the defaults
 // of a fresh guild, and a Discord that records what was sent.
 
+import { DEFAULT_PREFIX } from "../../src/db/guild-row";
 import { GuildState } from "../../src/transport/guilds";
 import type { Core } from "../../src/transport/core";
 import {
@@ -123,7 +124,7 @@ export function testCtx(
 	} = {},
 ): TestCtx {
 	const settings: GuildSettings = {
-		loadPrefix: async () => "ip!",
+		loadPrefix: async () => DEFAULT_PREFIX,
 		loadManageBotRole: async () => undefined,
 		loadFunEnabled: async () => true,
 		loadCommandErrors: async () => "always",

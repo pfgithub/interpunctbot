@@ -123,7 +123,7 @@ describe("help", () => {
 	it("/help (the overview)", async () => {
 		expect(await slash(setup())).toMatchInlineSnapshot(`
 			"## inter·punct help
-			inter·punct helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Pick a topic, or type \`/help\` and a command's name.
+			inter·punct helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Pick a topic, or type </help:<id>> and a command's name.
 			⚙️ **Set up**
 			-# Add inter·punct, give it what it needs, and choose how it works on your server.
 			🎫 **Tickets**
@@ -213,7 +213,7 @@ describe("help", () => {
 
 	it("topic pages list their framework commands' summaries", async () => {
 		const s = setup();
-		// one {CmdSummary|…} line per command; "— Error :(" when the command isn't found
+		// one {CmdSummary|…} line per command; "— (no help page)" when the command isn't found
 		const summaries = async (topic: string) =>
 			(await text(s, "ip!help " + topic))
 				.split("\n")
@@ -224,7 +224,7 @@ describe("help", () => {
 		] as const) {
 			const lines = await summaries(topic);
 			expect(lines).toHaveLength(count);
-			for (const l of lines) expect(l).not.toContain("Error :(");
+			for (const l of lines) expect(l).not.toContain("(no help page)");
 		}
 	});
 

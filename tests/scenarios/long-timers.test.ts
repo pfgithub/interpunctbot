@@ -46,13 +46,13 @@ describe("long timers (60× faster)", () => {
 				[
 					guild.id,
 					JSON.stringify({
-						nameAlias: {},
-						timeAlias: [],
-						emojiAlias: {
-							[e10.id]: { role: sub10.id },
-							[e15.id]: { role: sub15.id },
+						byName: {},
+						byTime: [],
+						byEmoji: {
+							[e10.id]: sub10.id,
+							[e15.id]: sub15.id,
 						},
-						providesAlias: {},
+						alsoGives: {},
 					}),
 				],
 			);

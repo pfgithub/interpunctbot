@@ -4,6 +4,8 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { quickrankSettings } from "../harness/quickrank";
+import { pressTicketButton } from "../harness/tickets";
 import {
 	Perm,
 	type FakeChannel,
@@ -34,9 +36,12 @@ describe("quickrank: ranks from a ticket header", () => {
 	/**
 	 * A guild with tickets set up (a category, a CREATETICKET button posted before) and, unless `ranks` is
 	 * false, quickrank names for SUB-10 (which provides SUB-15) and SUB-15. `mod` has Manage
-	 * Roles, with their highest role between SUB-10 and SUB-15.
+	 * Roles, with their highest role between SUB-10 and SUB-15. `verified`: also a rank
+	 * Verified with no name, emoji or time (given from the member's message).
 	 */
-	async function setup(opts: { ranks?: boolean } = {}): Promise<Setup> {
+	async function setup(
+		opts: { ranks?: boolean; verified?: boolean } = {},
+	): Promise<Setup> {
 		const guild = t.discord.createGuild();
 		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
 		botRole.position = 100;
@@ -54,6 +59,8 @@ describe("quickrank: ranks from a ticket header", () => {
 		sub15.position = 20;
 		const sub10 = guild.addRole("SUB-10");
 		sub10.position = 10;
+		const verified = guild.addRole("Verified");
+		verified.position = 5;
 		const modRole = guild.addRole("mod", Perm.ManageRoles);
 		modRole.position = 15;
 		const member = t.discord.makeUser("member");
@@ -63,21 +70,22 @@ describe("quickrank: ranks from a ticket header", () => {
 		const quickrank =
 			opts.ranks === false
 				? undefined
-				: JSON.stringify({
-						nameAlias: {
-							"sub-10": { name: "sub-10", role: sub10.id },
-							"sub-15": { name: "sub-15", role: sub15.id },
-						},
-						timeAlias: [],
-						emojiAlias: {},
-						providesAlias: { [sub10.id]: [{ role: sub15.id }] },
-					});
+				: JSON.stringify(
+						quickrankSettings({
+							named: [
+								["sub-10", sub10],
+								["sub-15", sub15],
+							],
+							provides: [[sub10, sub15]],
+							bare: opts.verified ? [verified] : [],
+						}),
+					);
 		await t.bot.query(
 			"insert into guilds (id, prefix, ticket, quickrank) values (?, ?, ?, ?)",
 			[
 				guild.id,
 				"ip!",
-				JSON.stringify({ main: { category: category.id } }),
+				JSON.stringify({ category: category.id }),
 				quickrank ?? null,
 			],
 		);
@@ -116,17 +124,7 @@ describe("quickrank: ranks from a ticket header", () => {
 	}
 
 	/** The member opens a ticket; its channel and first message. */
-	async function openTicket(s: Setup) {
-		const start = t.discord.mark();
-		const click = t.discord.clickButton(s.button, s.member, s.customId);
-		await t.discord.waitForInteractionResponse(click, { nth: 1 });
-		const channel = t.discord.channelNamed(
-			s.guild,
-			"ticket-" + s.member.id,
-		)!;
-		await t.discord.waitForBotMessage(channel, { after: start });
-		return { channel, header: t.discord.botMessagesIn(channel)[0]! };
-	}
+	const openTicket = (s: Setup) => pressTicketButton(t.discord, s, s.member);
 
 	const buttonsOf = (m: FakeMessage) =>
 		(m.components as any[])[0].components.map(
@@ -207,6 +205,16 @@ describe("quickrank: ranks from a ticket header", () => {
 			"<@<user:member>>, You were given the roles <@&<role:SUB-15>> and <@&<role:SUB-10>> by <@<user:owner>>",
 		);
 		expect(rolesOf(s, s.member)).toEqual(["SUB-10", "SUB-15"]);
+	});
+
+	it("the header's rank menu lists a rank with no name, emoji or time too", async () => {
+		const s = await setup({ verified: true });
+		const { header } = await openTicket(s);
+		expect(rankMenuOf(header).options.map((o: any) => o.label)).toEqual([
+			"SUB-15",
+			"SUB-10",
+			"Verified",
+		]);
 	});
 
 	it("the header's rank menu refuses someone who can't give ranks", async () => {

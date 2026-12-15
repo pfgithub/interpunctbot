@@ -3,6 +3,7 @@
 // (not an error), and the success says the new state and what to try next.
 
 import {
+	denial,
 	fail,
 	md,
 	reply,
@@ -11,13 +12,13 @@ import {
 	type GuildCtx,
 	type InServer,
 } from "../../../src/bot/framework";
-import { setPrefix } from "../../../src/bot/features/settings/storage";
-import { beforeCommand, code, denied } from "./style";
+import { savePrefix } from "../../../src/bot/features/settings/storage";
+import { beforeCommand, code } from "../../../src/bot/framework/naming";
 
 const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
 async function run(ctx: GuildCtx, args: { [name: string]: unknown }) {
-	const no = await denied(ctx, manageServer, "change the prefix");
+	const no = await denial(ctx, manageServer, "change the prefix");
 	if (no) return fail(no);
 	const guild = ctx.guild; // requires.guild
 	const newPrefix = typeof args.to === "string" ? args.to.trim() : "";
@@ -31,7 +32,7 @@ async function run(ctx: GuildCtx, args: { [name: string]: unknown }) {
 			{ visibility },
 		);
 	}
-	await setPrefix(guild.id, newPrefix);
+	await savePrefix(guild.id, newPrefix);
 	const tryIt = code(beforeCommand(newPrefix) + "help");
 	return reply(
 		ctx.surface === "text"

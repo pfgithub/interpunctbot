@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { useBot, dbJson } from "../harness/bot";
+import { useBot } from "../harness/bot";
 import {
 	ALL_PERMISSIONS,
 	Perm,
@@ -9,7 +9,11 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 import { bodyText, Panel, untimed, waitForBotText } from "../harness/panels";
-import { postTicketButton } from "../harness/tickets";
+import {
+	postTicketButton,
+	reactForTicket,
+	storedTicketSettings,
+} from "../harness/tickets";
 
 const CREATE_CHANNEL = "POST /guilds/:guild/channels";
 const EDIT_CHANNEL = "PATCH /channels/:channel";
@@ -99,19 +103,19 @@ describe("tickets", () => {
 				? opts.stored({ transcripts })
 				: opts.stored;
 		if (extra) {
-			const main = {
+			const settings = {
 				category: category.id,
 				invitation: { channel: requests.id, message: invitation.id },
-				joinmsg: "Please describe your request.",
-				joinmsgMentions: { parse: [], users: [], roles: [] },
-				deletetime: 1000,
+				welcome: "Please describe your request.",
+				welcomeMentions: { parse: [], users: [], roles: [] },
+				deleteAfter: 1000,
 				// the default of a server that never turned it off
-				dm_on_close: true,
+				dmOnClose: true,
 				...extra,
 			};
 			await t.bot.query(
 				"insert into guilds (id, prefix, ticket) values (?, ?, ?)",
-				[guild.id, "ip!", JSON.stringify({ main })],
+				[guild.id, "ip!", JSON.stringify(settings)],
 			);
 		}
 		t.discord.deliverGuild(guild);
@@ -143,14 +147,7 @@ describe("tickets", () => {
 		return t.discord.redact(bodyText(reply.body));
 	}
 
-	/** The ticket settings stored for the guild. */
-	async function stored(s: Setup): Promise<any> {
-		const [row] = await t.bot.query<{ ticket: unknown }>(
-			"select ticket from guilds where id = ?",
-			[s.guild.id],
-		);
-		return row?.ticket == null ? undefined : dbJson(row.ticket).main;
-	}
+	const stored = (s: Setup) => storedTicketSettings(t.bot, s.guild.id);
 
 	/** The panel's warning replies (private followups or replies) among `responses`. */
 	const warnings = (responses: any[]) =>
@@ -158,31 +155,9 @@ describe("tickets", () => {
 			.filter((r) => r.kind !== "callback" || r.type === 4)
 			.map((r) => t.discord.redact(bodyText(r.data)));
 
-	/** member reacts 📬 on the invitation; resolves with the created channel + its header message. */
-	async function openTicket(s: Setup, user: FakeUser = s.member) {
-		const start = t.discord.mark();
-		t.discord.userReacts(s.invitation, user, "📬");
-		const created = await t.discord.waitForCall(
-			(c) => c.route === CREATE_CHANNEL,
-			{ after: start },
-		);
-		const channel = t.discord.channelNamed(s.guild, "ticket-" + user.id)!;
-		const header = await t.discord.waitForBotMessage(channel, {
-			after: start,
-		});
-		// header gets the invitation emoji
-		await t.discord.waitForCall(
-			(c) =>
-				c.route.startsWith(
-					"PUT /channels/:channel/messages/:message/reactions",
-				) &&
-				c.params.channel === channel.id &&
-				c.params.emoji === "📬",
-			{ after: start },
-		);
-		const headerMsg = t.discord.botMessagesIn(channel)[0]!;
-		return { start, created, channel, header, headerMsg };
-	}
+	/** `user` reacts 📬 on the invitation: their ticket (tests/harness/tickets.ts). */
+	const openTicket = (s: Setup, user: FakeUser = s.member) =>
+		reactForTicket(t.discord, s.guild, s.invitation, user);
 
 	// ---------------------------------------------------------------- configuration
 
@@ -290,7 +265,7 @@ describe("tickets", () => {
 			"-# Almost ready: post the button where members ask for help.",
 		);
 		expect(await stored(s)).toEqual({
-			dm_on_close: true,
+			dmOnClose: true,
 			category: s.category.id,
 		});
 
@@ -327,7 +302,7 @@ describe("tickets", () => {
 			"-# Ready: members open tickets with the button in <#<channel:rank-requests>>.",
 		);
 		expect(await stored(s)).toEqual({
-			dm_on_close: true,
+			dmOnClose: true,
 			category: s.category.id,
 			button: { channel: s.requests.id, message: posted.id },
 		});
@@ -358,11 +333,11 @@ describe("tickets", () => {
 			pingMentions: { parse: [], users: [], roles: [staff.id] },
 			transcripts: s.transcripts.id,
 			autoclose: 60 * 60_000,
-			deletetime: 5 * 60_000,
-			creator_cannot_close: true,
-			dm_on_close: false,
-			joinmsg: "Hi {Mention}!",
-			joinmsgMentions: { parse: [], users: [], roles: [] },
+			deleteAfter: 5 * 60_000,
+			creatorCannotClose: true,
+			dmOnClose: false,
+			welcome: "Hi {Mention}!",
+			welcomeMentions: { parse: [], users: [], roles: [] },
 		});
 		// the staff can see the category, so they see every ticket
 		expect(
@@ -390,9 +365,9 @@ describe("tickets", () => {
 		await panel.submit({ "Welcome message": "" });
 		expect(await stored(s)).toEqual({
 			category: s.category.id,
-			creator_cannot_close: false,
-			dm_on_close: true,
-			joinmsg: "",
+			creatorCannotClose: false,
+			dmOnClose: true,
+			welcome: "",
 		});
 	});
 
@@ -525,7 +500,7 @@ describe("tickets", () => {
 
 	it("reacting on the invitation creates a private ticket channel with the welcome message", async () => {
 		const s = await setup({ stored: {} });
-		const { start, created, channel, header } = await openTicket(s);
+		const { start, created, channel, headerCall } = await openTicket(s);
 
 		expect(created.status).toBe(201);
 		expect(t.discord.redact(created.body)).toEqual({
@@ -554,10 +529,10 @@ describe("tickets", () => {
 				},
 			],
 		});
-		expect(t.discord.redact(header.body.content)).toBe(
+		expect(t.discord.redact(headerCall.body.content)).toBe(
 			"<@<user:member>>, Please describe your request.",
 		);
-		expect(t.discord.redact(header.body.allowed_mentions)).toEqual({
+		expect(t.discord.redact(headerCall.body.allowed_mentions)).toEqual({
 			parse: [],
 			users: ["<user:member>"],
 			roles: [],
@@ -652,9 +627,9 @@ describe("tickets", () => {
 
 	it("🗑️ on the ticket closes it, then deletes the channel after deletetime", async () => {
 		const s = await setup({ stored: {} });
-		const { channel, headerMsg } = await openTicket(s);
+		const { channel, header } = await openTicket(s);
 		const start = t.discord.mark();
-		t.discord.userReacts(headerMsg, s.owner, "🗑️");
+		t.discord.userReacts(header, s.owner, "🗑️");
 		const edit = await t.discord.waitForCall(
 			(c) => c.route === EDIT_CHANNEL && c.params.channel === channel.id,
 			{ after: start },
@@ -695,11 +670,11 @@ describe("tickets", () => {
 
 	it("the creator can close their own ticket by default", async () => {
 		const s = await setup({ stored: {} });
-		const { channel, headerMsg } = await openTicket(s);
+		const { channel, header } = await openTicket(s);
 		t.discord.userSends(channel, s.member, "never mind");
 		await new Promise((r) => setTimeout(r, 300));
 		const start = t.discord.mark();
-		t.discord.userReacts(headerMsg, s.member, "🗑️");
+		t.discord.userReacts(header, s.member, "🗑️");
 		await t.discord.waitForCall(
 			(c) =>
 				c.route === DELETE_CHANNEL && c.params.channel === channel.id,
@@ -707,15 +682,15 @@ describe("tickets", () => {
 		);
 	});
 
-	it("members can't close their own ticket (creator_cannot_close): the creator can't close after talking", async () => {
-		const s = await setup({ stored: { creator_cannot_close: true } });
-		const { channel, headerMsg } = await openTicket(s);
+	it("members can't close their own ticket (creatorCannotClose): the creator can't close after talking", async () => {
+		const s = await setup({ stored: { creatorCannotClose: true } });
+		const { channel, header } = await openTicket(s);
 		t.discord.userSends(channel, s.member, "hello");
 		await t.discord.waitForCall(
 			(c) => c.route === EDIT_CHANNEL && c.params.channel === channel.id,
 		);
 		const start = t.discord.mark();
-		t.discord.userReacts(headerMsg, s.member, "🗑️");
+		t.discord.userReacts(header, s.member, "🗑️");
 		const refusal = await t.discord.waitForBotMessage(channel, {
 			after: start,
 		});
@@ -736,8 +711,8 @@ describe("tickets", () => {
 			stored: (c) => ({ transcripts: c.transcripts.id }),
 		});
 		const opened = t.discord.mark();
-		const { channel, header } = await openTicket(s);
-		expect(t.discord.redact(header.body.content)).toBe(
+		const { channel, headerCall } = await openTicket(s);
+		expect(t.discord.redact(headerCall.body.content)).toBe(
 			"<@<user:member>>, Please describe your request.\n\nMessages sent in this channel will be logged and visible to moderators.",
 		);
 		// the header itself is copied first
@@ -756,11 +731,11 @@ describe("tickets", () => {
 		});
 	});
 
-	it("tell the member when it closes (dm_on_close): DMs the creator when the ticket is closed", async () => {
-		const s = await setup({ stored: { dm_on_close: true } });
-		const { headerMsg } = await openTicket(s);
+	it("tell the member when it closes (dmOnClose): DMs the creator when the ticket is closed", async () => {
+		const s = await setup({ stored: { dmOnClose: true } });
+		const { header } = await openTicket(s);
 		const start = t.discord.mark();
-		t.discord.userReacts(headerMsg, s.owner, "🗑️");
+		t.discord.userReacts(header, s.owner, "🗑️");
 		const dm = t.discord.dmChannelFor(s.member);
 		const msg = await t.discord.waitForBotMessage(dm, { after: start });
 		expect(t.discord.redact(msg.body.content)).toBe(
@@ -801,7 +776,7 @@ describe("tickets", () => {
 
 	// ---------------------------------------------------------------- slash commands & buttons
 
-	it("📝 self-assign (enable_assignment; the panel doesn't set it, so it's seeded in the database)", async () => {
+	it("📝 self-assign (claiming; the panel doesn't set it, so it's seeded in the database)", async () => {
 		// same guild as setup(), but the ticket config is written before the bot sees the guild
 		const guild = t.discord.createGuild();
 		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
@@ -823,13 +798,11 @@ describe("tickets", () => {
 			"React 📬 to request a rank.",
 		);
 		const ticket = {
-			main: {
-				category: category.id,
-				invitation: { channel: requests.id, message: invitation.id },
-				joinmsg: "Hi.",
-				deletetime: 1000,
-				enable_assignment: true,
-			},
+			category: category.id,
+			invitation: { channel: requests.id, message: invitation.id },
+			welcome: "Hi.",
+			deleteAfter: 1000,
+			claiming: true,
 		};
 		await t.bot.query(
 			"insert into guilds (id, prefix, ticket) values (?, ?, ?)",
@@ -838,7 +811,7 @@ describe("tickets", () => {
 		t.discord.deliverGuild(guild);
 		const s = { guild, member, invitation } as unknown as Setup;
 
-		const { channel, headerMsg, start } = await openTicket(s);
+		const { channel, header, start } = await openTicket(s);
 		const headerReacts = t.discord
 			.callsSince(
 				start,
@@ -853,7 +826,7 @@ describe("tickets", () => {
 
 		// the creator can't assign their own ticket
 		let mark = t.discord.mark();
-		t.discord.userReacts(headerMsg, member, "📝");
+		t.discord.userReacts(header, member, "📝");
 		await new Promise((r) => setTimeout(r, 300));
 		expect(
 			t.discord.callsSince(
@@ -863,7 +836,7 @@ describe("tickets", () => {
 		).toEqual([]);
 
 		mark = t.discord.mark();
-		t.discord.userReacts(headerMsg, helper, "📝");
+		t.discord.userReacts(header, helper, "📝");
 		const assigned = await t.discord.waitForBotMessage(channel, {
 			after: mark,
 		});
@@ -898,8 +871,12 @@ describe("tickets", () => {
 			  "<:warning:0> To include @everyone or @here in the welcome message, you must have permission to MENTION_EVERYONE.",
 			]
 		`);
-		const main = await stored(s);
-		expect([main.ping, main.pingMentions, main.joinmsg]).toEqual([
+		const settings = await stored(s);
+		expect([
+			settings.ping,
+			settings.pingMentions,
+			settings.welcome,
+		]).toEqual([
 			`<@&${staff.id}>`,
 			{ parse: [], users: [], roles: [] },
 			"Hi everyone",
@@ -932,8 +909,8 @@ describe("tickets", () => {
 		).toEqual([expect.stringMatching(notPinged)]);
 
 		// the bot has Mention Everyone, but only what the mod could ping is allowed
-		const { channel, header } = await openTicket(s);
-		expect(header.body.allowed_mentions).toEqual({
+		const { channel, headerCall } = await openTicket(s);
+		expect(headerCall.body.allowed_mentions).toEqual({
 			parse: [],
 			users: [s.member.id, helper.id],
 			roles: [open.id],

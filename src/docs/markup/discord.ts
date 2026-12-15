@@ -127,12 +127,13 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 				.join("\n"),
 		CmdSummary: (args) => {
 			const page = commandDocs(docs, arg(args, 0).raw);
-			if (!page) return "- " + renderers.Command(args) + " — Error :(";
+			if (!page)
+				return "- " + renderers.Command(args) + " — (no help page)";
 			return usageLineMarkdown(docs, page, depth);
 		},
 		LinkSummary: (args) => {
 			const page = docs.page(arg(args, 0).raw);
-			if (!page) return "- " + arg(args, 0).safe + " — Error :(";
+			if (!page) return "- " + arg(args, 0).safe + " — (no help page)";
 			if (depth >= 1)
 				return (
 					"- [" +
@@ -154,7 +155,7 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 		},
 		LinkDocs: (args) => {
 			const page = docs.page(arg(args, 0).raw);
-			if (!page) return "Error :(";
+			if (!page) return "(no help page)";
 			return `[${md(page.summaries.title)}](${docsUrl(page.path)})`;
 		},
 		Link: (args) =>
@@ -229,12 +230,12 @@ function discord(docs: DocsRegistry, o: DiscordOpts): Renderers {
 		Emoji: (args) => emojiNamed(arg(args, 0).raw),
 		CmdSummary: (args) => {
 			const page = commandDocs(docs, arg(args, 0).raw);
-			if (!page) return "- " + command(args) + " — Error :(";
+			if (!page) return "- " + command(args) + " — (no help page)";
 			return usageLineDiscord(docs, page, o);
 		},
 		LinkSummary: (args) => {
 			const page = docs.page(arg(args, 0).raw);
-			if (!page) return "- " + arg(args, 0).safe + " — Error :(";
+			if (!page) return "- " + arg(args, 0).safe + " — (no help page)";
 			return (
 				"- " +
 				toDiscord(page.summaries.title) +
@@ -246,7 +247,7 @@ function discord(docs: DocsRegistry, o: DiscordOpts): Renderers {
 		},
 		LinkDocs: (args) => {
 			const page = docs.page(arg(args, 0).raw);
-			if (!page) return "- " + arg(args, 0).safe + " — Error :(";
+			if (!page) return "- " + arg(args, 0).safe + " — (no help page)";
 			return command([helpCommandOf(page.path)]);
 		},
 		Link: (args) => "<" + encodeURI(arg(args, 0).raw) + ">",

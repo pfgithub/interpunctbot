@@ -24,7 +24,7 @@
 // Queries: plans/usage-queries.md.
 
 import { deleteInBatches } from "../db/batch-delete";
-import { db, isPostgres } from "../db/knex";
+import { db, isPostgres } from "../db/connection";
 import { log } from "./log";
 import { commandFinished, retentionDeleted, usageEvent } from "./metrics";
 import { env } from "../env";
@@ -48,7 +48,7 @@ export type UsageResult =
 export type EventMetric =
 	| "custom_command" // key: list | command | sendpanel (the type, never the name)
 	| "unknown_command" // key: replied | not_replied
-	| "autodelete" // key: the rule type that matched (channel, user, role, prefix, textonly, counting)
+	| "autodelete" // key: what the matching rule deletes (all, chat, prefix), or publish
 	| "message_content" // key: a feature that only works with the Message Content intent
 	| "ticket" // key: opened | closed
 	| "member_message" // key: welcome | goodbye (a message sent for a member joining or leaving)

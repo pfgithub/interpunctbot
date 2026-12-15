@@ -32,7 +32,7 @@ To test an expired link: copy a picture's link from a message more than a day ol
 
 ## Ticket transcripts today
 
-`tickets/hooks.ts` copies each ticket message when it's created: it downloads every attachment
+`tickets/events.ts` copies each ticket message when it's created: it downloads every attachment
 and uploads it again to the transcripts channel. It never reads the attachment flags, doesn't
 watch Message Update (where the scanning flags may arrive), and keeps spoilers only by the
 `SPOILER_` file name, not the spoiler flag. The copy is a new upload, so Discord scans it again

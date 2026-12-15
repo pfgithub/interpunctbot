@@ -2,18 +2,18 @@
 // paper soccer, ultimate tic tac toe, connect 4 and checkers. They share the lobby, the
 // rules button and how a move button is pressed; each draws its own buttons (its game.ts).
 
+import { type BoardRules } from "./board-rules";
 import { button, element, type Row } from "../../../framework";
-import type { GameConfig } from "./board";
 import {
-	GAME_USAGE,
-	board,
-	btn,
-	err,
-	hidden,
-	names,
+	GAME_USAGE_KEY,
+	answerPrivately,
+	buttonNameCodec,
+	gameMessage,
+	refuse,
 	type Game,
 	type GameUpdate,
-} from "./button-games";
+} from "./game";
+import { gameButton } from "./buttons";
 import {
 	finishedRows,
 	joining,
@@ -45,7 +45,7 @@ export const moreHelp = (url: string): Row<never> => [
 /** A board game's element and lobby, from its rules and how it draws its board. */
 export function boardGame<T>(def: {
 	kind: string;
-	game: GameConfig<T>;
+	game: BoardRules<T>;
 	title: string;
 	/** one line on how to win */
 	goal: string;
@@ -83,7 +83,7 @@ export function boardGame<T>(def: {
 		if (state.mode === "joining")
 			return { is: "joining", seat: seatOf(state) };
 		if (state.mode === "canceled") return { is: "canceled", by: state.by };
-		if (!def.game.checkGameOver(state.state)) return { is: "playing" };
+		if (!def.game.isOver(state.state)) return { is: "playing" };
 		return {
 			is: "over",
 			players: def.players(state.state),
@@ -93,8 +93,8 @@ export function boardGame<T>(def: {
 	};
 	const el: Game<BoardGameState<T>> = element<BoardGameState<T>, string>({
 		kind: def.kind,
-		usageKey: GAME_USAGE,
-		...names,
+		usageKey: GAME_USAGE_KEY,
+		...buttonNameCodec,
 		render(state) {
 			const stage = stageOf(state);
 			// stageView draws both
@@ -103,20 +103,18 @@ export function boardGame<T>(def: {
 			const moves =
 				stage.is === "over"
 					? undefined
-					: new Set(
-							def.game.getMoves(state.state).map((m) => m.button),
-						);
+					: new Set(def.game.moves(state.state).map((m) => m.button));
 			const [content, rows] = def.board(
 				moves,
 				def.game.render(state.state),
 				state,
 			);
-			return board(content, finishedRows(stage, rows));
+			return gameMessage(content, finishedRows(stage, rows));
 		},
 		async update(state, name, ctx): Promise<GameUpdate<BoardGameState<T>>> {
 			const by = ctx.user.id;
 			if (name === "rules")
-				return hidden(
+				return answerPrivately(
 					...def.rules(
 						state.mode === "playing" ? state.state : undefined,
 					),
@@ -133,22 +131,22 @@ export function boardGame<T>(def: {
 			if (state.mode !== "playing" || stage.is === "over") return over();
 			if (name === "give_up") {
 				if (def.turn(state.state) !== by)
-					return err("It's not your turn.");
+					return refuse("It's not your turn.");
 				def.giveUp(state.state);
 				return { state };
 			}
 			if (name.startsWith("E,")) {
 				const pressed = name.replace("E,", "");
 				const move = def.game
-					.getMoves(state.state)
+					.moves(state.state)
 					.find((m) => m.button === pressed);
 				if (!move || move.player.id !== by)
-					return err("You can't do that.");
+					return refuse("You can't do that.");
 				return {
 					state: { mode: "playing", state: move.apply(state.state) },
 				};
 			}
-			return err("This button doesn't do anything in this game.");
+			return refuse("This button doesn't do anything in this game.");
 		},
 	});
 	return [el, lobby];
@@ -160,4 +158,4 @@ export const moveButton = (
 	tile: string,
 	label: string,
 	style: "primary" | "secondary" = "secondary",
-) => btn("E," + tile, label, style, { disabled: !moves.has(tile) });
+) => gameButton("E," + tile, label, style, { disabled: !moves.has(tile) });

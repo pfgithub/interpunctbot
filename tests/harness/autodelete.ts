@@ -1,7 +1,7 @@
 // Adding an autodelete rule the way people do: the autodelete panel's "Add a rule" page,
 // one menu per part (src/bot/features/autodelete/panel.ts), as flow steps (./panels.ts).
 
-import type { Step } from "../../demo/flow/flow";
+import type { Step } from "../../demo/flow/format";
 
 export type RuleParts = {
 	/** channels' or categories' names; none: every channel */
@@ -45,4 +45,38 @@ export function addRuleSteps(rule: RuleParts): Step[] {
 		...(rule.keep ? [{ select: rule.keep, placeholder: "No one" }] : []),
 		{ click: "Add the rule" },
 	];
+}
+
+/**
+ * An autodelete delete rule as the bot stores it (src/bot/features/autodelete/storage.ts),
+ * for a guild's row seeded before the bot reads it: every message, by anyone, in every
+ * channel, unless `parts` says otherwise.
+ */
+export function storedDeleteRule(
+	id: number,
+	afterMs: number,
+	parts: {
+		channels?: string[];
+		users?: string[];
+		roles?: string[];
+		messages?:
+			{ type: "all" | "chat" } | { type: "prefix"; prefixes: string[] };
+		keepRoles?: string[];
+		onlyRoles?: string[];
+	} = {},
+) {
+	return {
+		type: "delete",
+		id,
+		channels: [],
+		users: [],
+		roles: [],
+		messages: { type: "all" },
+		afterMs,
+		keepRoles: [],
+		onlyRoles: [],
+		disabled: false,
+		pausedIn: [],
+		...parts,
+	};
 }

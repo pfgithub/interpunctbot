@@ -1,6 +1,6 @@
-// /set and `ip!set …` moved to /settings → General (settings/home.ts). Each
-// old command says where it went, whatever was typed after it. The bot manager role is
-// gone: `set managebotrole` says so.
+// Notices for the old /set and `ip!set …` commands: each says its setting is in /settings →
+// General (home.ts), whatever was typed after it, and `set managebotrole` says there is no
+// bot manager role.
 
 import {
 	callMarkdown,

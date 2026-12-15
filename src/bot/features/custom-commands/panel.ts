@@ -1,8 +1,7 @@
-// `/command` opens a private
-// panel of the server's saved replies (text custom commands), each with its text and an
-// Edit button: a form with its name and its text, several lines long. Today a reply can't
-// be edited (remove it, then add it again) and the slash form's text is one line.
-// Quote lists and panel commands are listed too; their own commands still manage them.
+// `/command`: a private panel of the server's saved replies, each with the start of its text
+// and an Edit button that opens a form with its name and its text (several lines, or a
+// design code); an empty text deletes it. Quote lists and panel commands are listed by name;
+// their own commands manage them.
 
 import { backToSettings } from "../settings/back";
 import {
@@ -30,12 +29,12 @@ import {
 	type Response,
 	type InServer,
 } from "../../framework";
-import { saveReply, whyNot } from "./replies";
-import { customCommands } from "./storage";
+import { saveReply, whyNot } from "./save-reply";
+import { loadCustomCommands } from "./storage";
 
 type Entry =
-	| { name: string; kind: "reply"; text: string; design?: Design }
-	| { name: string; kind: "list" | "panel" };
+	| { name: string; type: "reply"; text: string; design?: Design }
+	| { name: string; type: "quotes" | "panel" };
 
 type State = { prefix: string; entries: Entry[] };
 
@@ -46,24 +45,17 @@ const SHOWN = 15;
 
 async function load(ctx: GuildCtx): Promise<State> {
 	const guild = ctx.guild;
-	const all = await customCommands(guild.id);
+	const all = await loadCustomCommands(guild.id);
 	const entries = Object.entries(all)
 		.map(([name, c]): Entry => {
-			switch (c.type) {
-				case "command":
-					return {
-						name,
-						kind: "reply",
-						text: c.text,
-						...(storedDesign(c.design)
-							? { design: storedDesign(c.design) }
-							: {}),
-					};
-				case "list":
-					return { name, kind: "list" };
-				case "sendpanel":
-					return { name, kind: "panel" };
-			}
+			if (c.type !== "reply") return { name, type: c.type };
+			const design = storedDesign(c.design);
+			return {
+				name,
+				type: "reply",
+				text: c.text,
+				...(design ? { design } : {}),
+			};
 		})
 		.sort((a, b) => a.name.localeCompare(b.name));
 	return { prefix: await guild.settings.loadPrefix(), entries };
@@ -87,9 +79,9 @@ function preview(text: string): string {
 
 function render(state: State) {
 	const replies = state.entries.flatMap((e, i) =>
-		e.kind === "reply" ? [{ e, i }] : [],
+		e.type === "reply" ? [{ e, i }] : [],
 	);
-	const others = state.entries.filter((e) => e.kind !== "reply");
+	const others = state.entries.filter((e) => e.type !== "reply");
 	const shown = replies.slice(0, SHOWN);
 	const hidden = replies.slice(SHOWN);
 	return layout<Msg>([
@@ -105,7 +97,7 @@ function render(state: State) {
 						section<Msg>(
 							[
 								raw(
-									`**${code(state.prefix + e.name)}**${e.kind === "reply" && e.design ? " ✨" : ""}\n${preview(e.kind === "reply" ? e.text : "")}`,
+									`**${code(state.prefix + e.name)}**${e.type === "reply" && e.design ? " ✨" : ""}\n${preview(e.type === "reply" ? e.text : "")}`,
 								),
 							],
 							button({ label: "Edit", on: { t: "edit", i } }),
@@ -207,12 +199,12 @@ export const repliesPanel = element<State, Msg, InServer>({
 			return { response: await backToSettings(ctx) };
 		const guildId = ctx.guild.id;
 		const entry = msg.t === "edit" ? state.entries[msg.i] : undefined;
-		if (msg.t === "edit" && entry?.kind !== "reply")
+		if (msg.t === "edit" && entry?.type !== "reply")
 			return { state: await load(ctx) };
 		if (!ctx.input?.fields.has("name"))
 			return {
 				modal:
-					entry?.kind === "reply"
+					entry?.type === "reply"
 						? form(
 								"Edit the reply",
 								msg,
@@ -262,8 +254,8 @@ export async function repliesPage(ctx: GuildCtx): Promise<Response> {
 }
 
 export async function repliesSummary(ctx: GuildCtx): Promise<string> {
-	const n = Object.values(await customCommands(ctx.guild.id)).filter(
-		(c) => c.type === "command",
+	const n = Object.values(await loadCustomCommands(ctx.guild.id)).filter(
+		(c) => c.type === "reply",
 	).length;
 	return n ? `${n} repl${n === 1 ? "y" : "ies"}` : "None yet.";
 }

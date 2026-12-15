@@ -1,9 +1,9 @@
-// Runs the knex migrations against the configured database (see src/db/knex.ts), then exits.
+// Runs the knex migrations against the configured database (see src/db/connection.ts), then exits.
 // Production runs it before the bot starts (ExecStartPre in the NixOS module):
 //   node built/src/migrate.js
 // Uses the migrations bundled with the app, so it works from any cwd.
 
-import { db } from "./db/knex";
+import { db } from "./db/connection";
 import { migrateLatest } from "./db/migrations";
 import { appPath } from "./paths";
 import { log } from "./observability/log";

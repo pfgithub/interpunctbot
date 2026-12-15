@@ -3,19 +3,21 @@
 
 import { GAME_KINDS } from "../shared/kinds";
 import { element } from "../../../framework";
-import { boardRender, inARow, makeBoard, range } from "../shared/board";
+import { drawGrid, inARow, createGrid, range } from "../shared/grid";
 import { ownGet } from "../../../../lib/safekeys";
 import {
-	GAME_USAGE,
-	declarative,
-	err,
-	hidden,
-	names,
-	type BoardButton,
-	type DeclarativeBoard,
+	GAME_USAGE_KEY,
+	answerPrivately,
+	buttonNameCodec,
+	refuse,
 	type Game,
 	type GameUpdate,
-} from "../shared/button-games";
+} from "../shared/game";
+import {
+	declarativeBoard,
+	type BoardButton,
+	type DeclarativeBoard,
+} from "../shared/declarative-board";
 import {
 	REMATCH,
 	joining,
@@ -47,34 +49,34 @@ export type InfiniteTicTacToeState =
 	  };
 type Playing = Extract<InfiniteTicTacToeState, { kind: "playing" }>;
 
-const tileAt = (s: Playing, dx: number, dy: number): Mark | undefined =>
+const markAt = (s: Playing, dx: number, dy: number): Mark | undefined =>
 	ownGet(s.board, s.center[0] + dx + "|" + (s.center[1] + dy));
-const setTile = (s: Playing, dx: number, dy: number, mark: Mark) => {
+const setMark = (s: Playing, dx: number, dy: number, mark: Mark) => {
 	s.board[s.center[0] + dx + "|" + (s.center[1] + dy)] = mark;
 };
 
 /** The tile pressed at (x, y) around the centre: the move, a win, a tie or the next turn. */
 function place(s: Playing, x: number, y: number) {
-	setTile(s, x, y, s.turn);
+	setMark(s, x, y, s.turn);
 	s.center = [s.center[0] + x, s.center[1] + y];
 	if (
 		inARow(
-			(dx, dy) => tileAt(s, dx, dy),
+			(dx, dy) => markAt(s, dx, dy),
 			[0, 0],
 			3,
 			(t) => t === s.turn,
 		)
 	) {
-		s.over = { winner: s.turn, reason: "three in a row" };
+		s.over = { winner: s.turn, reason: "Three in a row" };
 		return;
 	}
 	const stuck = range(-1, 1, (xm) =>
-		range(-1, 1, (ym) => tileAt(s, ym, xm) != null),
+		range(-1, 1, (ym) => markAt(s, ym, xm) != null),
 	)
 		.flat()
 		.every((t) => t);
 	if (stuck) {
-		s.over = { winner: "Tie", reason: "Can't move." };
+		s.over = { winner: "Tie", reason: "No moves left" };
 		return;
 	}
 	s.turn = s.turn === "X" ? "O" : "X";
@@ -101,60 +103,49 @@ export const infiniteTicTacToeLobby: Lobby<InfiniteTicTacToeState> = {
 	canceled: (_, by) => ({ kind: "canceled", by }),
 };
 
+/** How the shown 11×11 area draws: the marks, the squares a move can go to (C), and the rest. */
+const SHOWN = { X: "❎", O: "🅾️", C: "⬜", none: "⬛" } as const;
+
+/** The line above the board: whose turn it is, or how the game ended. */
+function heading(state: Playing): string {
+	const { X, O } = state.players;
+	if (!state.over)
+		return `<@${state.players[state.turn]}>'s turn (${state.turn})`;
+	const result =
+		state.over.winner === "Tie"
+			? "Tie"
+			: `Winner: <@${state.players[state.over.winner]}>`;
+	return `${result} (${state.over.reason}). Players: X: <@${X}>, O: <@${O}>`;
+}
+
+/** A mark's button colour. */
+const MARK_STYLE = { X: "accept", O: "deny" } as const;
+
 function build(state: Playing): DeclarativeBoard<InfiniteTicTacToeState> {
 	const size = 11;
 	const mid = 5;
-	const shown = makeBoard(size, size, (x, y) => {
-		const tile = tileAt(state, x - mid, y - mid);
-		if (tile == null && Math.abs(x - mid) <= 1 && Math.abs(y - mid) <= 1)
-			return "C";
-		return tile;
+	const shown = createGrid(size, size, (x, y): keyof typeof SHOWN => {
+		const tile = markAt(state, x - mid, y - mid);
+		if (tile) return tile;
+		return Math.abs(x - mid) <= 1 && Math.abs(y - mid) <= 1 ? "C" : "none";
 	});
-	const heading = state.over
-		? (state.over.winner === "Tie"
-				? "Tie"
-				: "Winner: <@" + state.players[state.over.winner] + ">") +
-			" (" +
-			state.over.reason +
-			"). Players: X: <@" +
-			state.players.X +
-			">, O: <@" +
-			state.players.O +
-			">"
-		: "<@" + state.players[state.turn] + ">'s turn (" + state.turn + ")";
 	return {
-		content:
-			heading +
-			"\n" +
-			boardRender(shown, (tile) =>
-				tile === "X"
-					? "❎"
-					: tile === "O"
-						? "🅾️"
-						: tile === "C"
-							? "⬜"
-							: "⬛",
-			),
+		content: heading(state) + "\n" + drawGrid(shown, (tile) => SHOWN[tile]),
 		rows: [
 			...range(-2, 2, (y) =>
 				range(-2, 2, (x): BoardButton<InfiniteTicTacToeState> => {
-					const tile = tileAt(state, x, y);
+					const tile = markAt(state, x, y);
 					return {
 						label: tile ?? "​",
-						style:
-							tile === "X"
-								? "accept"
-								: tile === "O"
-									? "deny"
-									: "secondary",
+						style: tile ? MARK_STYLE[tile] : "secondary",
 						disabled: Math.abs(x) === 2 || Math.abs(y) === 2,
 						name: "TILE," + x + "," + y,
 						press(ctx) {
 							if (state.over) return over();
 							if (ctx.user.id !== state.players[state.turn])
-								return err("It's not your turn.");
-							if (tileAt(state, x, y) != null)
-								return err("You can't play on that tile.");
+								return refuse("It's not your turn.");
+							if (markAt(state, x, y) != null)
+								return refuse("You can't play on that tile.");
 							place(state, x, y);
 							return { state };
 						},
@@ -176,7 +167,7 @@ function build(state: Playing): DeclarativeBoard<InfiniteTicTacToeState> {
 	};
 }
 
-const playing = declarative(build);
+const playing = declarativeBoard(build);
 /** the lobby's buttons as lobbies posted before the shared lobby named them */
 const OLD_NAMES = new Map([
 	["JOIN", "join"],
@@ -189,8 +180,8 @@ export const infiniteTicTacToe: Game<InfiniteTicTacToeState> = element<
 	string
 >({
 	kind: GAME_KINDS.infinitetictactoe,
-	usageKey: GAME_USAGE,
-	...names,
+	usageKey: GAME_USAGE_KEY,
+	...buttonNameCodec,
 	render(state) {
 		// stageView draws both
 		if (state.kind === "joining" || state.kind === "canceled")
@@ -203,7 +194,7 @@ export const infiniteTicTacToe: Game<InfiniteTicTacToeState> = element<
 		ctx,
 	): Promise<GameUpdate<InfiniteTicTacToeState>> {
 		const name = OLD_NAMES.get(pressed) ?? pressed;
-		if (name === "rules") return hidden(RULES);
+		if (name === "rules") return answerPrivately(RULES);
 		const shared = await stagePress(ctx, {
 			game: infiniteTicTacToe,
 			lobby: infiniteTicTacToeLobby,

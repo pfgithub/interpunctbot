@@ -51,7 +51,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-	await (await import("../../../src/db/knex")).db().destroy();
+	await (await import("../../../src/db/connection")).db().destroy();
 	await knex.destroy();
 	if (PG_URL) {
 		const admin = Knex({ client: "pg", connection: PG_URL });
@@ -66,39 +66,50 @@ async function stored(guild: string) {
 	const value: unknown = row.autodelete;
 	// SQLite returns the text, Postgres the parsed value
 	return (typeof value === "string" ? JSON.parse(value) : value) as {
-		rules: { id: number; paused_channels?: string[] }[];
-		nextID: number;
+		rules: { id: number; pausedIn: string[] }[];
+		nextId: number;
 	};
 }
+
+/** A rule that deletes every message in `channel`, or starting with `prefix` anywhere. */
+const rule = (where: { channel: string } | { prefix: string }) => ({
+	type: "delete" as const,
+	channels: "channel" in where ? [where.channel] : [],
+	users: [],
+	roles: [],
+	messages:
+		"prefix" in where
+			? { type: "prefix" as const, prefixes: [where.prefix] }
+			: { type: "all" as const },
+	afterMs: 1,
+	keepRoles: [],
+	onlyRoles: [],
+	disabled: false,
+	pausedIn: [],
+});
 
 describe("autodelete rules", () => {
 	it("pausing a rule while another is added and one removed: every change lands", async () => {
 		const guild = "400000000000000001";
-		await ad.addRule(guild, { type: "channel", channel: "1", duration: 1 });
-		await ad.addRule(guild, { type: "channel", channel: "2", duration: 1 });
-		await ad.listRules(guild); // cached, as the handler finds it
+		await ad.addRule(guild, rule({ channel: "1" }));
+		await ad.addRule(guild, rule({ channel: "2" }));
+		await ad.loadRules(guild); // cached, as the handler finds it
 		const results = await Promise.all([
-			ad.setRulePaused(guild, 1, "1", true),
-			ad.addRule(guild, { type: "prefix", prefix: "!", duration: 1 }),
+			ad.saveRulePaused(guild, 1, "1", true),
+			ad.addRule(guild, rule({ prefix: "!" })),
 			ad.removeRule(guild, 2),
 		]);
 		expect(results).toEqual([true, { id: 3 }, true]);
 		const expected = {
 			rules: [
-				{
-					type: "channel",
-					channel: "1",
-					duration: 1,
-					id: 1,
-					paused_channels: ["1"],
-				},
-				{ type: "prefix", prefix: "!", duration: 1, id: 3 },
+				{ ...rule({ channel: "1" }), id: 1, pausedIn: ["1"] },
+				{ ...rule({ prefix: "!" }), id: 3 },
 			],
-			nextID: 4,
+			nextId: 4,
 		};
 		expect(await stored(guild)).toEqual(expected);
 		// and what the process reads next (its cache)
-		expect(await ad.listRules(guild)).toEqual(expected.rules);
+		expect(await ad.loadRules(guild)).toEqual(expected.rules);
 	});
 
 	it("two rules added at once can't pass the server's limit", async () => {
@@ -108,11 +119,9 @@ describe("autodelete rules", () => {
 			prefix: "ip!",
 			autodelete_limit: 2,
 		});
-		await ad.addRule(guild, { type: "prefix", prefix: "a", duration: 1 });
+		await ad.addRule(guild, rule({ prefix: "a" }));
 		const results = await Promise.all(
-			["b", "c"].map((prefix) =>
-				ad.addRule(guild, { type: "prefix", prefix, duration: 1 }),
-			),
+			["b", "c"].map((prefix) => ad.addRule(guild, rule({ prefix }))),
 		);
 		// either add can take the row first (on Postgres they run on separate connections):
 		// one gets id 2, the other the limit
@@ -120,23 +129,23 @@ describe("autodelete rules", () => {
 		expect(results[winner]).toEqual({ id: 2 });
 		expect(results[1 - winner]).toEqual({ limit: 2 });
 		expect((await stored(guild)).rules).toEqual([
-			{ type: "prefix", prefix: "a", duration: 1, id: 1 },
-			{ type: "prefix", prefix: ["b", "c"][winner], duration: 1, id: 2 },
+			{ ...rule({ prefix: "a" }), id: 1 },
+			{ ...rule({ prefix: ["b", "c"][winner]! }), id: 2 },
 		]);
 	});
 
 	it("an update after the guild's row was deleted fails and stores nothing", async () => {
 		const guild = "400000000000000003";
 		const row = new GuildRow(guild);
-		await row.getOrLoadData(); // the row exists, and this instance has loaded it
+		await row.loadRow(); // the row exists, and this instance has loaded it
 		// the bot leaves: its data deletion runs before the update's transaction
 		await new GuildRow(guild).deleteAllData();
 		await expect(
 			row.updateJson(
 				"autodelete",
-				() => ({ nextID: 1 }),
+				() => ({ nextId: 1 }),
 				(field) => {
-					field.nextID++;
+					field.nextId++;
 				},
 			),
 		).rejects.toThrow("no settings row");
@@ -145,10 +154,10 @@ describe("autodelete rules", () => {
 
 	it("an update on an instance made after the deletion makes the row again, as set does", async () => {
 		const guild = "400000000000000004";
-		await new GuildRow(guild).getOrLoadData();
+		await new GuildRow(guild).loadRow();
 		await new GuildRow(guild).deleteAllData();
 		// a handler that starts after the deletion: its instance loads (so creates) the row
-		await ad.addRule(guild, { type: "channel", channel: "1", duration: 1 });
+		await ad.addRule(guild, rule({ channel: "1" }));
 		const rows = (await knex("guilds").where({ id: guild })) as {
 			prefix: string;
 			autodelete: unknown;
@@ -161,9 +170,9 @@ describe("autodelete rules", () => {
 		const check = () =>
 			new GuildRow("1").updateJson(
 				"autodelete",
-				() => ({ nextID: 1 }),
+				() => ({ nextId: 1 }),
 				// @ts-expect-error -- the change must not be async
-				async (field) => field.nextID,
+				async (field) => field.nextId,
 			);
 		expect(typeof check).toBe("function");
 	});
@@ -173,23 +182,19 @@ describe("updateJson", () => {
 	// SQLite returns the text, Postgres the parsed value
 	const options = (value: unknown) =>
 		(typeof value === "string" ? JSON.parse(value) : (value ?? {})) as {
-			[channel: string]: { pinBottom?: string };
+			[channel: string]: { message?: string };
 		};
 	const channels = async (guild: string) =>
-		Object.keys(options(await new GuildRow(guild).get("channel_options")));
+		Object.keys(options(await new GuildRow(guild).load("pinbottom")));
 
 	it("changes made at the same time to another JSON setting all land", async () => {
 		const guild = "400000000000000002";
-		await new GuildRow(guild).getOrLoadData();
+		await new GuildRow(guild).loadRow();
 		await Promise.all(
 			["1", "2", "3", "4", "5"].map((channel) =>
-				new GuildRow(guild).updateJson(
-					"channel_options",
-					options,
-					(all) => {
-						all[channel] = { pinBottom: "hi " + channel };
-					},
-				),
+				new GuildRow(guild).updateJson("pinbottom", options, (all) => {
+					all[channel] = { message: "hi " + channel };
+				}),
 			),
 		);
 		expect((await channels(guild)).sort()).toEqual([
@@ -204,24 +209,20 @@ describe("updateJson", () => {
 	it("a change that leaves the value as it was writes nothing", async () => {
 		const guild = "400000000000000005";
 		const result = await new GuildRow(guild).updateJson(
-			"channel_options",
+			"pinbottom",
 			options,
 			(all) => Object.keys(all).length,
 		);
 		expect(result).toBe(0);
 		const [row] = await knex("guilds").where({ id: guild });
-		expect(row.channel_options).toBeNull();
+		expect(row.pinbottom).toBeNull();
 	});
 
 	it("a change to an unset setting stores it", async () => {
 		const guild = "400000000000000004";
-		await new GuildRow(guild).updateJson(
-			"channel_options",
-			options,
-			(all) => {
-				all["1"] = { pinBottom: "hi" };
-			},
-		);
+		await new GuildRow(guild).updateJson("pinbottom", options, (all) => {
+			all["1"] = { message: "hi" };
+		});
 		expect(await channels(guild)).toEqual(["1"]);
 	});
 });
@@ -230,7 +231,7 @@ describe("updateJson", () => {
 // command and a pinbottom repost) must both land.
 describe("feature settings changed at the same time", () => {
 	async function newGuild(id: string) {
-		await new GuildRow(id).getOrLoadData();
+		await new GuildRow(id).loadRow();
 		return id;
 	}
 
@@ -241,11 +242,11 @@ describe("feature settings changed at the same time", () => {
 		await Promise.all(
 			["a", "b"].map((name) =>
 				cc.updateCustomCommands(g, (all) => {
-					all[name] = { type: "command", text: name };
+					all[name] = { type: "reply", text: name };
 				}),
 			),
 		);
-		expect(Object.keys(await cc.customCommands(g)).sort()).toEqual([
+		expect(Object.keys(await cc.loadCustomCommands(g)).sort()).toEqual([
 			"a",
 			"b",
 		]);
@@ -257,12 +258,12 @@ describe("feature settings changed at the same time", () => {
 		await Promise.all(
 			["1", "2"].map((role) =>
 				qr.updateQuickrankConfig(g, (qrc) => {
-					qrc.timeAlias.push({ ms: 1, ltgt: "<", role });
+					qrc.byTime.push({ ms: 1, when: "under", role });
 				}),
 			),
 		);
 		expect(
-			(await qr.quickrankConfig(g)).timeAlias.map((t) => t.role).sort(),
+			(await qr.loadQuickrankConfig(g)).byTime.map((t) => t.role).sort(),
 		).toEqual(["1", "2"]);
 	});
 
@@ -270,15 +271,15 @@ describe("feature settings changed at the same time", () => {
 		const g = await newGuild("500000000000000003");
 		const tk = await import("../../../src/bot/features/tickets/storage");
 		await Promise.all([
-			tk.updateTicketConfig(g, (main) => {
-				main.category = "1";
+			tk.updateTicketConfig(g, (settings) => {
+				settings.category = "1";
 			}),
-			tk.updateTicketConfig(g, (main) => {
-				main.autoclose = 60000;
+			tk.updateTicketConfig(g, (settings) => {
+				settings.autoclose = 60000;
 			}),
 		]);
-		const { main } = await tk.ticketConfig(g);
-		expect([main.category, main.autoclose]).toEqual(["1", 60000]);
+		const settings = await tk.loadTicketConfig(g);
+		expect([settings.category, settings.autoclose]).toEqual(["1", 60000]);
 	});
 
 	it("pinbottom: two channels changed, both land", async () => {
@@ -287,13 +288,13 @@ describe("feature settings changed at the same time", () => {
 		await Promise.all(
 			["1", "2"].map((channel) =>
 				pb.updatePinbottom(g, channel, (p) => {
-					p.pinBottom = "hi";
+					p.message = "hi";
 				}),
 			),
 		);
 		const set = await Promise.all(
 			["1", "2"].map(
-				async (c) => (await pb.pinbottomOf(g, c))?.pinBottom,
+				async (c) => (await pb.loadPinbottom(g, c))?.message,
 			),
 		);
 		expect(set).toEqual(["hi", "hi"]);
@@ -306,24 +307,20 @@ describe("feature settings changed at the same time", () => {
 			ab.addAutobanWords(g, ["a"]),
 			ab.addAutobanWords(g, ["b"]),
 		]);
-		expect((await ab.autobanWords(g)).sort()).toEqual(["a", "b"]);
+		expect((await ab.loadAutobanWords(g)).sort()).toEqual(["a", "b"]);
 	});
 
 	it("welcome: welcome and goodbye set together, both land", async () => {
 		const g = await newGuild("500000000000000006");
 		const wl = await import("../../../src/bot/features/welcome/storage");
-		const message = {
-			action: "message",
-			message: "hi",
-			channel: "1",
-		} as const;
+		const message = { message: "hi", channel: "1" };
 		await Promise.all([
-			wl.setMemberMessage(g, "welcome", message),
-			wl.setMemberMessage(g, "goodbye", message),
+			wl.saveMemberMessage(g, "welcome", message),
+			wl.saveMemberMessage(g, "goodbye", message),
 		]);
 		const set = await Promise.all([
-			wl.memberMessage(g, "welcome"),
-			wl.memberMessage(g, "goodbye"),
+			wl.loadMemberMessage(g, "welcome"),
+			wl.loadMemberMessage(g, "goodbye"),
 		]);
 		expect(set).toEqual([message, message]);
 	});
@@ -335,12 +332,12 @@ describe("the settings cache", () => {
 		await knex("guilds").insert({ id: guild, prefix: "old!" });
 		// a handler loaded the row; meanwhile the data is deleted and the guild forgotten
 		const before = new GuildRow(guild);
-		await before.getOrLoadData();
+		await before.loadRow();
 		await knex("guilds").where({ id: guild }).del();
 		GuildRow.forget(guild);
 		// the handler goes on reading
-		expect(await before.get("prefix")).toBe("old!");
+		expect(await before.load("prefix")).toBe("old!");
 		// a later handler reads the database again (and makes a new row)
-		expect(await new GuildRow(guild).get("prefix")).toBe("ip!");
+		expect(await new GuildRow(guild).load("prefix")).toBe("ip!");
 	});
 });

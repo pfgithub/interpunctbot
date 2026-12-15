@@ -1,5 +1,5 @@
 // Turning tickets off (the ticket panel's Turn tickets off): removes every ticket setting,
-// after the framework's confirmation (plans/ux-style.md D1-D5).
+// after the framework's confirmation: there is no undo, so it asks first (plans/ux-style.md rule 10).
 
 import {
 	checkAnswer,
@@ -15,12 +15,12 @@ import {
 	type InServer,
 	type Text,
 } from "../../framework";
-import { setTicketConfig } from "./storage";
+import { saveTicketConfig } from "./storage";
 
 type State = {
 	/** who asked */
 	by: string;
-	/** when (older rows have none: they don't expire) */
+	/** when it was asked (a row without it never expires) */
 	at?: number;
 	answer?: "disabled" | "canceled";
 	/** the result's text, once answered */
@@ -74,7 +74,7 @@ export const disableConfirmation = element<State, Answer, InServer>({
 		}
 		if (msg === "cancel")
 			return { state: { ...state, answer: "canceled" } };
-		await setTicketConfig(ctx.guild.id, undefined);
+		await saveTicketConfig(ctx.guild.id, undefined);
 		return {
 			state: {
 				...state,
@@ -84,5 +84,3 @@ export const disableConfirmation = element<State, Answer, InServer>({
 		};
 	},
 });
-
-export const disableElements = [disableConfirmation];

@@ -1,5 +1,5 @@
-// `ip!styles`: posts one sample of every message feature the bot uses or plans to use
-// (plans/ux-style.md section 1 and DF1–DF14), so the owner can compare Discord's own
+// `ip!styles`: posts one sample of every message feature the bot uses or plans to use, so
+// the owner can compare Discord's own
 // styling with the demo's (demo/ui) and copy it, with a test bot in a real server, so it
 // is in the bot. A hidden text command in the fun category: no slash command, not on the
 // website, and off when fun is turned off.
@@ -18,7 +18,7 @@ import {
 	type GuildCtx,
 } from "../../framework";
 import { nullProto } from "../../../lib/safekeys";
-import { funOn, type Topic } from "./common";
+import { funOn, type Topic } from "./topic";
 import { buttonsTopic } from "./components";
 import { embedsTopic } from "./embeds";
 import { ERRORS, errorSample } from "./errors";
@@ -54,7 +54,7 @@ async function list(ctx: GuildCtx) {
 	const lines = await Promise.all(
 		Object.entries(TOPICS).map(
 			async ([name, t]) =>
-				md`- ${await callOf(ctx, styles, { topic: name })}: ${t.summary}`,
+				md`- ${await callOf(ctx, stylesCommand, { topic: name })}: ${t.summary}`,
 		),
 	);
 	return reply(
@@ -67,7 +67,7 @@ async function list(ctx: GuildCtx) {
 	);
 }
 
-const styles: Command = command({
+const stylesCommand: Command = command({
 	name: "styles",
 	slash: false,
 	docs: {
@@ -106,9 +106,9 @@ const styles: Command = command({
 	},
 });
 
-export const stylesGallery: Feature = {
+export const styles: Feature = {
 	name: "styles",
-	commands: [styles],
+	commands: [stylesCommand],
 	routes: [sampleRoute],
 	elements: [interactionsPanel, errorsPanel],
 };

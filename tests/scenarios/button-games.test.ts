@@ -242,7 +242,7 @@ describe("button games", () => {
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"
 				**Connect 4**
-				<@<user:alice>> won! (Won!)
+				<@<user:alice>> won! (Four in a row)
 				==============
 				<:number1:0><:number2:0><:number3:0><:number4:0><:number5:0><:number6:0><:number7:0>
 				<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>
@@ -383,7 +383,7 @@ describe("button games", () => {
 			r = await click(g.msg, s.bob, idFor(rowsOf(r.data), "give_up"));
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"**Checkers**
-				=== <@<user:alice>> won! (Other p. gave up) ===
+				=== <@<user:alice>> won! (Other player gave up) ===
 				<:et:0><:rt:0><:et:0><:rt:0><:et:0><:bt:0><:et:0><:bt:0>
 				<:rt:0><:et:0><:et_2:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>
 				<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>
@@ -392,7 +392,7 @@ describe("button games", () => {
 				<:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>
 				<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>
 				<:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>
-				=== <@<user:alice>> won! (Other p. gave up) ==="
+				=== <@<user:alice>> won! (Other player gave up) ==="
 			`);
 			expect(layout(rowsOf(r.data))).toEqual(["Rules | Rematch"]);
 		});
@@ -610,7 +610,7 @@ describe("button games", () => {
 				content = t.discord.redact(textOf(r.data));
 			}
 			expect(content.split("\n")[0]).toMatchInlineSnapshot(
-				`"Winner: <@<user:alice>> (three in a row). Players: X: <@<user:alice>>, O: <@<user:bob>>"`,
+				`"Winner: <@<user:alice>> (Three in a row). Players: X: <@<user:alice>>, O: <@<user:bob>>"`,
 			);
 		});
 	});
@@ -869,7 +869,7 @@ describe("button games", () => {
 			const g = await command(s.general, s.alice, "ip!calculator");
 			const r = await click(g.msg, s.bob, byLabel(g.rows, "7"));
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-				`"<:error:0> This isn't your calculator - make your own."`,
+				`"<:error:0> Only the member who posted this calculator can press its buttons."`,
 			);
 			expect(r.data.flags).toBe(EPHEMERAL);
 			// the player still can
@@ -902,7 +902,7 @@ describe("button games", () => {
 			);
 			const r = await click(g.msg, s.alice, byLabel(g.rows, "="));
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-				`"<:error:0> Cannot = nothing"`,
+				`"<:error:0> There is nothing to calculate."`,
 			);
 		});
 
@@ -954,7 +954,7 @@ describe("button games", () => {
 			const move = buttons(g.rows).find((b) => !b.disabled)!;
 			const r = await click(g.msg, s.bob, move.custom_id!);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-				`"<:error:0> This isn't your game - make your own."`,
+				`"<:error:0> Only the player who started this game can press its buttons."`,
 			);
 			expect(r.data.flags).toBe(EPHEMERAL);
 		});

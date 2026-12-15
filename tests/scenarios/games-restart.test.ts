@@ -119,7 +119,7 @@ describe("games after a restart", () => {
 			  "CALC": "7 \`\`\`",
 			  "CG": "7 It's your turn <@<user:alice>>",
 			  "CHK": "7 **Checkers**",
-			  "GOI": "4 <:error:0> This isn't your game - make your own.",
+			  "GOI": "4 <:error:0> Only the player who started this game can press its buttons.",
 			  "ITTT": "7 <@<user:alice>>'s turn (X)",
 			  "PS2": "7 -",
 			  "RPS": "7 Player 1: <@<user:alice>>, has not picked yet",

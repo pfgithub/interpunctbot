@@ -17,7 +17,7 @@ export const time = command({
 			{ in: "time", out: "December 11, 2026 9:00 AM" },
 			{
 				in: "time ET",
-				out: "{Emoji|failure} timezones are not implemented yet :(",
+				out: "{Emoji|failure} Time zones aren't supported yet: send it without one.",
 			},
 		],
 	},
@@ -27,7 +27,7 @@ export const time = command({
 	requires: fun,
 	run: (ctx, { timezone }) =>
 		timezone.trim()
-			? fail("timezones are not implemented yet :(")
+			? fail("Time zones aren't supported yet: send it without one.")
 			: reply(raw(`<t:${Math.floor(ctx.now() / 1000)}>`)),
 });
 
@@ -49,11 +49,10 @@ export const color = command({
 	requires: fun,
 	run(_ctx, { hex }) {
 		const code = hex.replace("#", "");
-		const url = encodeURIComponent("#" + code);
-		const e = escapeNoPings;
+		const inUrl = escapeNoPings(encodeURIComponent("#" + code));
 		return reply(
 			raw(
-				`Color #${e(code)}: https://dummyimage.com/300x300/${e(url)}/fff&text=${e(url)}`,
+				`Color #${escapeNoPings(code)}: https://dummyimage.com/300x300/${inUrl}/fff&text=${inUrl}`,
 			),
 		);
 	},

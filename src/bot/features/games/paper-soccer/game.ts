@@ -1,9 +1,29 @@
 // Paper soccer as a button game (rules.ts has the rules and the board).
 
+import { GAVE_UP_REASON } from "../shared/game";
 import { GAME_KINDS } from "../shared/kinds";
-import { btn, rulesButton } from "../shared/button-games";
+import { gameButton, rulesButton, giveUpButton } from "../shared/buttons";
 import { boardGame, moveButton } from "../shared/board-game";
 import * as rules from "./rules";
+
+/** The Rules answer: who plays toward which end (once the game has players), and how it ended. */
+function rulesText(state: rules.PaperSoccer | undefined): string {
+	const lines = ["== **Paper Soccer** =="];
+	// a game has two players, and turn is 0 or 1
+	if (state)
+		lines.push(
+			`⬆️ <@${state.players[0]!.id}> wins by getting the ball to the **top** of the screen.`,
+			`⬇️ <@${state.players[1]!.id}> wins by getting the ball to the **bottom** of the screen.`,
+		);
+	lines.push(
+		"You cannot move across a line that has already been drawn.",
+		"If the location you move to already has a line, you get to keep going.",
+		"If you get the ball stuck, your opponent wins.",
+	);
+	const text = lines.join("\n");
+	if (!state?.over) return text;
+	return `${text}\n\nThis game is over. <@${state.players[state.turn]!.id}> won! (${state.over.reason})`;
+}
 
 export const [paperSoccer, paperSoccerLobby] = boardGame({
 	kind: GAME_KINDS.papersoccer,
@@ -12,31 +32,7 @@ export const [paperSoccer, paperSoccerLobby] = boardGame({
 	goal: "Move the ball one step at a time and get it to your end.",
 	// a game has two players
 	players: (s) => [s.players[0]!.id, s.players[1]!.id],
-	rules: (state) => [
-		"== **Paper Soccer** ==\n" +
-			// a game has two players, and turn is 0 or 1
-			(state
-				? "⬆️ <@" +
-					state.players[0]!.id +
-					"> wins by getting the ball to the **top** of the screen.\n"
-				: "") +
-			(state
-				? "⬇️ <@" +
-					state.players[1]!.id +
-					"> wins by getting the ball to the **bottom** of the screen.\n"
-				: "") +
-			"You cannot move across a line that has already been drawn.\n" +
-			"If the location you move to already has a line, you get to keep going.\n" +
-			"If you get the ball stuck, your opponent wins." +
-			(state?.over
-				? "\n\nThis game is over. <@" +
-					state.players[state.turn]!.id +
-					"> won (" +
-					state.over.reason +
-					")"
-				: ""),
-		[],
-	],
+	rules: (state) => [rulesText(state), []],
 	board(moves, rendered) {
 		// the rules' render returns the rules and the board
 		if (!moves) return [rendered, [[rulesButton()]]];
@@ -51,7 +47,7 @@ export const [paperSoccer, paperSoccerLobby] = boardGame({
 				],
 				[
 					moveButton(moves, ts.ab, "←"),
-					btn("none", " ", "secondary", { disabled: true }),
+					gameButton("none", " ", "secondary", { disabled: true }),
 					moveButton(moves, ts.cb, "→"),
 				],
 				[
@@ -59,7 +55,7 @@ export const [paperSoccer, paperSoccerLobby] = boardGame({
 					moveButton(moves, ts.bc, "↓"),
 					moveButton(moves, ts.cc, "↘"),
 				],
-				[rulesButton(), btn("give_up", "Give Up", "deny")],
+				[rulesButton(), giveUpButton()],
 			],
 		];
 	},
@@ -68,6 +64,6 @@ export const [paperSoccer, paperSoccerLobby] = boardGame({
 	giveUp(s) {
 		// the other player wins
 		s.turn = (s.turn + 1) % s.players.length;
-		s.over = { reason: "Other player gave up", gaveUp: true };
+		s.over = { reason: GAVE_UP_REASON, gaveUp: true };
 	},
 });

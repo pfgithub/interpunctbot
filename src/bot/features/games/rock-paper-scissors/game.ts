@@ -20,7 +20,7 @@ import {
 	type Element,
 	type Text,
 } from "../../../framework";
-import type { GameUpdate } from "../shared/button-games";
+import type { GameUpdate } from "../shared/game";
 import {
 	canceledView,
 	rematch,

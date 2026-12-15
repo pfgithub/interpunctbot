@@ -9,7 +9,12 @@
 // (tests/scenarios/help-site.test.ts records them), so a page is written once for both.
 
 import {
+	arg,
 	button,
+	callOf,
+	command,
+	fail,
+	type Command,
 	container,
 	docsUrl,
 	denial,
@@ -36,6 +41,7 @@ import {
 	type Text,
 } from "../../framework";
 import { areaButton, areaSummary, isArea, type Area } from "../settings/home";
+import { truncate } from "../../../lib/text";
 import {
 	HELP_CATEGORIES,
 	categoryAnchor,
@@ -60,7 +66,13 @@ type Line = {
 
 /** What a page shows, worked out when it's opened (rendering can't wait on the database). */
 type Page =
-	| { k: "home"; categories: string[]; hidden: number }
+	| {
+			k: "home";
+			categories: string[];
+			hidden: number;
+			/** the help command as the reader uses it; pages stored before it show /help */
+			help?: string;
+	  }
 	| {
 			k: "category";
 			id: string;
@@ -93,8 +105,9 @@ type HelpState = {
 type HelpMsg =
 	{ t: "go"; at: string } | { t: "jump"; values: string[] } | { t: "share" };
 
-const INTRO =
-	"inter·punct helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Pick a topic, or type `/help` and a command's name.";
+/** The home page's intro; `help`: the help command as the reader uses it (callOf). */
+const intro = (help: string) =>
+	`inter·punct helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Pick a topic, or type ${help} and a command's name.`;
 
 const HIDDEN_NOTE =
 	"-# Topics for server staff are left out, as you can't use them here. The website lists every topic.";
@@ -157,7 +170,8 @@ async function pageAt(ctx: Ctx, at: string): Promise<Page | undefined> {
 			hidden += v.hidden;
 			if (v.shown.length) categories.push(c.id);
 		}
-		return { k: "home", categories, hidden };
+		const help = (await callOf(ctx, helpCommand)).markdown;
+		return { k: "home", categories, hidden, help };
 	}
 	if (at.startsWith(CATEGORY)) {
 		const c = HELP_CATEGORIES.find((x) => CATEGORY + x.id === at);
@@ -251,7 +265,7 @@ function content(s: HelpState, shared: boolean): Block<HelpMsg> {
 		case "home": {
 			blocks.push(
 				section<HelpMsg>(
-					raw("## inter·punct help\n" + INTRO),
+					raw("## inter·punct help\n" + intro(p.help ?? "`/help`")),
 					link("On the website", helpURL()),
 				),
 				separator(),
@@ -422,4 +436,68 @@ export async function openHelp(ctx: Ctx, at: string): Promise<Response> {
 	return helpPanel.create(ctx, state, { visibility: "private" });
 }
 
-export const HELP_HOME = HOME;
+const NOT_FOUND = "/errors/help-path-not-found";
+
+/** The docs page for what was asked; undefined if there is none. */
+function findPage(ctx: Ctx, asked: string): string | undefined {
+	const candidates = [
+		asked || "/help",
+		"/help/" + asked.split(" ").join("/"),
+		ctx.docs.commandPath(asked.toLowerCase()),
+	];
+	return candidates.find(
+		(path) => path !== undefined && ctx.docs.body(path) !== undefined,
+	);
+}
+
+export const helpCommand: Command = command({
+	name: "help",
+	docs: {
+		args: { command: "command or topic" },
+		path: "/help/help/help",
+		description:
+			"Show help for a command or topic, or the list of topics. Give a command name, like {Code|purge} or {Code|slowmode set}, or a topic, like {Code|autodelete}. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.",
+		extendedDescription:
+			'{Heading|Common problems}\n- "That help page could not be found" → Type the command without the prefix or slash: {Code|help purge}, not {Code|help /purge}.',
+		examples: [
+			{
+				in: "help purge",
+				out: "The help page for {Command|purge}, only for you, with a link to it on the website",
+			},
+		],
+	},
+	args: {
+		command: arg.optional(
+			arg.words({
+				description:
+					"A command or topic, like purge or slowmode set (leave empty for the list)",
+				// the help index: the value is the page's path, which help takes as it is
+				autocomplete: (typed, ctx) =>
+					ctx.docs.search(typed).map((e) => ({
+						// Discord's limit on a suggestion's name
+						name: truncate(`${e.title}: ${e.summary}`, 100),
+						value: e.path,
+					})),
+			}),
+		),
+	},
+	async run(ctx, { command: asked = "" }) {
+		const path = findPage(ctx, asked);
+		if (path === "/help") return await openHelp(ctx, HOME);
+		if (path === undefined) {
+			// an old command's name: what typing it answers, where it went or why it's gone
+			const notice = ctx.docs.notice(asked);
+			if (notice) return await notice(ctx);
+			const summary = ctx.docs.page(NOT_FOUND)?.description ?? "";
+			return fail(
+				raw(
+					(await renderDocs(ctx, summary)) +
+						"\n\n> More Info: <" +
+						docsUrl(NOT_FOUND) +
+						">",
+				),
+			);
+		}
+		return await openHelp(ctx, path);
+	},
+});

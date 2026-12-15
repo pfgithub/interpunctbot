@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { quickrankSettings, type Ranks } from "../harness/quickrank";
 import {
 	Perm,
 	type FakeGuild,
@@ -42,42 +43,6 @@ describe("quickrank / rank", () => {
 	}
 	type S = ReturnType<typeof setup>;
 
-	/** The ranks a test starts with: set up before the bot sees the server. */
-	type Ranks = {
-		/** a rank name → its role */
-		named?: [string, FakeRole][];
-		/** "under N minutes" → its role */
-		times?: [number, FakeRole][];
-		emojis?: [{ id: string }, FakeRole][];
-		/** a role → a role it also gives */
-		provides?: [FakeRole, FakeRole][];
-		managerRole?: FakeRole;
-	};
-
-	function configOf(r: Ranks) {
-		const providesAlias: Record<string, { role: string }[]> = {};
-		for (const [from, to] of r.provides ?? [])
-			(providesAlias[from.id] ??= []).push({ role: to.id });
-		return {
-			nameAlias: Object.fromEntries(
-				(r.named ?? []).map(([name, role]) => [
-					name.toLowerCase(),
-					{ name, role: role.id },
-				]),
-			),
-			timeAlias: (r.times ?? []).map(([minutes, role]) => ({
-				ms: minutes * 60_000,
-				ltgt: "<",
-				role: role.id,
-			})),
-			emojiAlias: Object.fromEntries(
-				(r.emojis ?? []).map(([e, role]) => [e.id, { role: role.id }]),
-			),
-			providesAlias,
-			...(r.managerRole ? { managerRole: r.managerRole.id } : {}),
-		};
-	}
-
 	/**
 	 * Delivers the server to the bot, with `ranks` set up as the /quickrank panel stores
 	 * them (quickrank-slash.test.ts sets them up through the panel) and `ticket` settings.
@@ -95,7 +60,9 @@ describe("quickrank / rank", () => {
 					"ip!",
 					ranks
 						? JSON.stringify(
-								"nameAlias" in ranks ? ranks : configOf(ranks),
+								"byName" in ranks
+									? ranks
+									: quickrankSettings(ranks),
 							)
 						: null,
 					ticket ? JSON.stringify(ticket) : null,
@@ -478,10 +445,10 @@ describe("quickrank / rank", () => {
 			const s = setup();
 			// the old `quickrank add time` refused >, but rules stored before it did stay
 			await deliver(s, {
-				nameAlias: {},
-				timeAlias: [{ ms: 1200000, ltgt: ">", role: s.sub20.id }],
-				emojiAlias: {},
-				providesAlias: {},
+				byName: {},
+				byTime: [{ ms: 1200000, when: "over", role: s.sub20.id }],
+				byEmoji: {},
+				alsoGives: {},
 			});
 			expect(
 				await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-30`),
@@ -701,7 +668,7 @@ describe("quickrank / rank", () => {
 			await deliver(
 				s,
 				{ emojis: [[emoji, s.sub10]] },
-				{ main: { category: category.id } },
+				{ category: category.id },
 			);
 			const header = t.discord.existingMessage(
 				ticket,
@@ -794,7 +761,7 @@ describe("quickrank / rank", () => {
 			await deliver(
 				s,
 				{ emojis: [[emoji, s.sub10]] },
-				{ main: { category: category.id } },
+				{ category: category.id },
 			);
 			const other = t.discord.createGuild();
 			other.addMember(stranger);

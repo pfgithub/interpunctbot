@@ -65,4 +65,20 @@ describe("random word", () => {
 		);
 		expect(text(await rest(again))).toBe("Sending your custom word");
 	});
+
+	it("a custom word is announced with the command it was bought with, /play", async () => {
+		await winTrophies(5);
+		picturesAnswer(200);
+		const ctx = testCtx({
+			channelId: "2",
+			surface: "slash",
+			userId: PLAYER,
+		});
+		await rest(await randomWord(ctx, "secret"));
+		const first = ctx.sent[0]!.msg;
+		expect("text" in first && first.text?.markdown).toBe(
+			// the command's mention, shown in code style while its id isn't known
+			`<@${PLAYER}> used \`/play\` with a custom word`,
+		);
+	});
 });

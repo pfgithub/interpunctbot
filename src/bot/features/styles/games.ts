@@ -2,14 +2,14 @@
 // renders, so every button plays).
 
 import { none } from "../../framework";
-import { calculator, makeCalculator } from "../games/calculator/game";
-import { connectFourLobby, connectFour } from "../games/connect4/game";
+import { calculator, createCalculator } from "../games/calculator/game";
+import { connectFourLobby, connectFour } from "../games/connect-four/game";
 import {
 	rockPaperScissors,
 	rockPaperScissorsLobby,
 } from "../games/rock-paper-scissors/game";
 import { ticTacToe, ticTacToeLobby } from "../games/tic-tac-toe/game";
-import { label, send, type Topic } from "./common";
+import { label, postSample, type Topic } from "./topic";
 
 export const gamesTopic: Topic = {
 	summary:
@@ -36,12 +36,12 @@ export const gamesTopic: Topic = {
 			],
 			[
 				"the calculator as it looks today",
-				() => calculator.post(ctx, makeCalculator(me)),
+				() => calculator.post(ctx, createCalculator(me)),
 			],
 		] as const;
 		let n = 0;
 		for (const [what, post] of games) {
-			await send(ctx, { text: label("games", ++n, what) });
+			await postSample(ctx, { text: label("games", ++n, what) });
 			await post();
 		}
 		return none;

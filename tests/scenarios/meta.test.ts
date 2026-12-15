@@ -159,15 +159,17 @@ describe("/diagnose", () => {
 		// a welcome message set in the /ticket panel: the ticket setting exists
 		await t.bot.query(
 			"insert into guilds (id, prefix, ticket) values (?, 'ip!', ?)",
-			[s.guild.id, JSON.stringify({ main: { joinmsg: "Hi there" } })],
+			[s.guild.id, JSON.stringify({ welcome: "Hi there" })],
 		);
+		// once the bot has read the commands' ids, /ticket is a mention
+		await t.bot.waitForOutput(/slash commands: ids read/);
 		const r = await slash(s.general, s.member, "diagnose");
 		expect(r.data.content).toMatchInlineSnapshot(`
 			"Diagnostics:
 			Server ID: \`<guild:test guild>\` (shard id 0)
 
 			Tickets:
-			\`/ticket\` says whether tickets work and what's missing
+			</ticket:<id>> says whether tickets work and what's missing
 
 			Support server:
 			If you need help with the bot, you can ask on the support server: <https://interpunct.info/support>"

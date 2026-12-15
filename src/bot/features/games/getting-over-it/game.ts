@@ -7,14 +7,16 @@ import { element, emoji, hasEmoji } from "../../../framework";
 import { appPath } from "../../../../paths";
 import { ownGet } from "../../../../lib/safekeys";
 import {
-	GAME_USAGE,
-	declarative,
-	err,
-	names,
+	GAME_USAGE_KEY,
+	buttonNameCodec,
+	refuse,
+	type Game,
+} from "../shared/game";
+import {
+	declarativeBoard,
 	type BoardButton,
 	type DeclarativeBoard,
-	type Game,
-} from "../shared/button-games";
+} from "../shared/declarative-board";
 
 export type GettingOverItState = {
 	player: string;
@@ -73,7 +75,7 @@ function build(
 				if (hasEmoji(key)) return emoji(key);
 				return ownGet(data.emojis, key) ?? "{err`" + v + "`}";
 			})
-		: `404! Level \`${state.level}\` not found!`;
+		: `Level \`${state.level}\` doesn't exist.`;
 	return {
 		content:
 			"**Getting Over It with Bennett Foddy**\n" +
@@ -87,10 +89,11 @@ function build(
 				name: "GO_" + dir,
 				press(ctx) {
 					if (ctx.user.id !== state.player)
-						return err("This isn't your game - make your own.");
+						return refuse(
+							"Only the player who started this game can press its buttons.",
+						);
 					const outcomes = level?.[dir];
-					if (!outcomes)
-						return err("This level doesn't exist. Error.");
+					if (!outcomes) return refuse("This level doesn't exist.");
 					happen(state, outcomes, ctx.random());
 					return { state };
 				},
@@ -104,13 +107,13 @@ export const gettingOverIt: Game<GettingOverItState> = element<
 	string
 >({
 	kind: GAME_KINDS.goi,
-	usageKey: GAME_USAGE,
-	...names,
-	...declarative(build),
+	usageKey: GAME_USAGE_KEY,
+	...buttonNameCodec,
+	...declarativeBoard(build),
 });
 
 // games stored before this also have a start_time, which nothing reads
-export const makeGettingOverIt = (author: string): GettingOverItState => ({
+export const createGettingOverIt = (author: string): GettingOverItState => ({
 	player: author,
 	level: data.start,
 	event_index: 1,

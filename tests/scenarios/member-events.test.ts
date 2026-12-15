@@ -1,5 +1,5 @@
 // What the bot does when members join or leave: name-screening autoban, then the welcome and
-// goodbye messages, including an old config's {SystemMessagesChannel}. These run on the raw
+// goodbye messages, including ones posted in the server's system channel. These run on the raw
 // member events and the bot's own guild state (src/transport/guilds.ts). The settings are
 // stored in the guild's row the way the /autoban and /msgs setup panels store them
 // (src/bot/features/autoban/storage.ts, src/bot/features/welcome/storage.ts); the panels
@@ -9,7 +9,9 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { ALL_PERMISSIONS, Perm } from "../harness/fake-discord";
 
-type Message = { action: "message"; message: string; channel: string };
+type Message =
+	| { message: string; channel: string }
+	| { message: string; inSystemChannel: true };
 
 describe("member join/leave", () => {
 	const t = useBot();
@@ -26,20 +28,19 @@ describe("member join/leave", () => {
 		s: ReturnType<typeof setup>,
 		settings: {
 			autoban?: string[];
-			events?: { userJoin?: Message; userLeave?: Message };
+			messages?: { welcome?: Message; goodbye?: Message };
 		},
 	) {
 		await t.bot.query(
-			"insert into guilds (id, prefix, autoban, events) values (?, 'ip!', ?, ?)",
+			"insert into guilds (id, prefix, autoban, member_messages) values (?, 'ip!', ?, ?)",
 			[
 				s.guild.id,
 				settings.autoban ? JSON.stringify(settings.autoban) : null,
-				settings.events ? JSON.stringify(settings.events) : null,
+				settings.messages ? JSON.stringify(settings.messages) : null,
 			],
 		);
 	}
 	const welcomeIn = (channel: string, message: string): Message => ({
-		action: "message",
 		message,
 		channel,
 	});
@@ -66,7 +67,7 @@ describe("member join/leave", () => {
 			user: spammer.id,
 		});
 		expect(ban.auditLogReason).toBe(
-			"Name contains dissallowed words: free nitro",
+			"Name contains disallowed words: free nitro",
 		);
 		// someone else joins: nothing
 		const mark = t.discord.mark();
@@ -101,7 +102,7 @@ describe("member join/leave", () => {
 		const s = setup();
 		await store(s, {
 			autoban: ["free nitro"],
-			events: { userJoin: welcomeIn(s.welcome.id, "hi {Name}") },
+			messages: { welcome: welcomeIn(s.welcome.id, "hi {Name}") },
 		});
 		t.discord.deliverGuild(s.guild);
 		const start = t.discord.mark();
@@ -122,16 +123,16 @@ describe("member join/leave", () => {
 		]);
 	});
 
-	it("old configs: welcome and goodbye in the system channel, with the user's name", async () => {
-		// what the settings cleanup migration made of the old welcome/goodbye columns
+	it("welcome and goodbye in the system channel, with the user's name", async () => {
+		// what the migrations made of the old bot's welcome and goodbye columns
 		const s = setup();
 		await store(s, {
-			events: {
-				userJoin: welcomeIn(
-					"{SystemMessagesChannel}",
-					"hi {Mention} ({Name})",
-				),
-				userLeave: welcomeIn("{SystemMessagesChannel}", "bye {Name}"),
+			messages: {
+				welcome: {
+					message: "hi {Mention} ({Name})",
+					inSystemChannel: true,
+				},
+				goodbye: { message: "bye {Name}", inSystemChannel: true },
 			},
 		});
 		s.guild.systemChannelId = s.welcome.id;
@@ -158,7 +159,7 @@ describe("member join/leave", () => {
 		const s = setup();
 		const voice = s.guild.addChannel("voice", { type: 2 });
 		await store(s, {
-			events: { userJoin: welcomeIn(voice.id, "hi {Mention}") },
+			messages: { welcome: welcomeIn(voice.id, "hi {Mention}") },
 		});
 		t.discord.deliverGuild(s.guild);
 		const start = t.discord.mark();

@@ -5,7 +5,7 @@ import { useBot } from "../harness/bot";
 import { layoutText } from "../harness/layout";
 import { FlowSession } from "../../demo/flow/runner";
 import { messageTranscript } from "../../demo/flow/view";
-import type { Step } from "../../demo/flow/flow";
+import type { Step } from "../../demo/flow/format";
 
 const POST_MSG = "POST /channels/:channel/messages";
 
@@ -47,13 +47,10 @@ describe("misc commands", () => {
 			);
 	}
 
-	it("ping (10% chance to miss)", async () => {
+	it("ping", async () => {
 		const s = setup();
 		const [reply] = await run(s.general, s.member, "ip!ping");
-		expect([
-			"<@<user:member>>, Pong!",
-			"<@<user:member>>, \\*misses\\*",
-		]).toContain(reply);
+		expect(reply).toBe("<@<user:member>>, Pong!");
 	});
 
 	it("help (top level)", async () => {
