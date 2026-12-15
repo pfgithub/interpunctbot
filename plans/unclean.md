@@ -9,8 +9,8 @@
 
 ## 5. Tests
 
-- **About 100 fixed sleeps (about 70 s) are left in the scenario tests.** Waits for the bot to finish a text command use `discord.barrier(channel)` (helpers.ts `postsAnswering`) now. Most of the rest are windows in which a test asserts that nothing happens (no barrier exists for reactions, restarts or timers); the long ones that aren't: `channels.test.ts`' pinbottom test (5.2 s: its purge test breaks at `timerScale`; move it into `pinbottom.test.ts`), `usage`/`games-usage`' waits for the usage flush (no event says it ran), and the ticket autoclose/delete timers (`ticket-create`, `ticket-commands`, `tickets`: real-time 1–3.5 s, their files don't run at a `timerScale`).
-- **Helpers still copied across files:** `buttons`/`byLabel`/`rowsOf` variants in the game tests (`button-games`, `battleship`, `games-restart`, `games-wire`, `discord-limits`); a few files still have their own `sub`/`str`, `POST_MSG` or `sleep` instead of `tests/harness/helpers.ts`'.
+- **About 100 fixed sleeps (about 70 s) are left in the scenario tests.** Waits for the bot to finish a text command use `discord.barrier(channel)` (conversation.ts `postsAnswering`) now. Most of the rest are windows in which a test asserts that nothing happens (no barrier exists for reactions, restarts or timers); the long ones that aren't: `channels.test.ts`' pinbottom test (5.2 s: its purge test breaks at `timerScale`; move it into `pinbottom.test.ts`), `usage`/`games-usage`' waits for the usage flush (no event says it ran), and the ticket autoclose/delete timers (`ticket-create`, `ticket-commands`, `tickets`: real-time 1–3.5 s, their files don't run at a `timerScale`).
+- **Helpers still copied across files:** `buttons`/`byLabel`/`rowsOf` variants in the game tests (`button-games`, `battleship`, `games-restart`, `games-wire`, `discord-limits`); a few files still have their own `sub`/`str` (`tests/harness/slash-options.ts`), `POST_MSG` (`route-names.ts`) or `sleep` (`src/lib/sleep.ts`).
 
 # Naming issues
 
@@ -204,8 +204,8 @@ D's share (framework, docs, the bot's own files, tests/harness, tests/unit, test
     - `markupToPlain` and the site's `siteText` are near-identical plain renderers; the SlashMention link renderer is copied in the Discord and site renderers.
 - **Bot files:** `startBot` is about 185 lines, and two more `MessageCreate` listeners (autodelete) sit outside the dispatcher; `src/bot/events/` holds a periodic job (`activity.ts`) and a text fallback, not gateway events.
 - **Tests:**
-    - Throwaway databases are made four ways (start-bot, settings-storage, db-migrations, `framework/helpers.ts`).
-    - `tests/harness/helpers.ts` and `tests/unit/framework/helpers.ts` are grab-bag names.
+    - `tests/harness/fake-discord.ts` is about 1800 lines, one class: the world, what happens on Discord (interactions, reactions, guild events), waiting, the gateway and REST. The gateway and the "what happens on Discord" section could be modules of their own beside `fake-discord/`.
+    - `tests/unit/framework/fwharness.ts` is an abbreviated name; `memory-db.ts` runs only the baseline migration, so its "real schema" is the baseline's.
     - The fixture's `fwtest fancyfail` duplicates `fwtest fail`.
 
 # Confirmation pass
