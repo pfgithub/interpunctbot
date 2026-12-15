@@ -152,7 +152,7 @@ describe("pinbottom", () => {
 		expect(t.discord.botMessagesIn(other)).toEqual([]);
 	}, 30_000);
 
-	it("KNOWN BUG: Stop while a copy is being posted leaves that copy in the channel", async () => {
+	it("Stop while a copy is being posted: that copy is deleted when it lands", async () => {
 		const s = await setup(...keep("other", "rules"));
 		const other = s.channel("other");
 		// past the 5 s throttle, so the next message posts a copy at once
@@ -167,7 +167,31 @@ describe("pinbottom", () => {
 		await new Promise((r) => setTimeout(r, 2000));
 		t.discord.latency.set({ routes: {} });
 		expect(seen(s, "owner")).toContain("None yet.");
-		// the copy posted after Stop is still there
+		// the copy that landed after Stop is deleted again
+		expect(t.discord.botMessagesIn(other)).toEqual([]);
+	}, 30_000);
+
+	it("a message while a copy is being posted: it's posted again once the 5 s are over", async () => {
+		const s = await setup(...keep("other", "rules"));
+		const other = s.channel("other");
+		await new Promise((r) => setTimeout(r, 5200));
+		t.discord.latency.set({ routes: { [POST_MSG]: 1000 } });
+		const start = t.discord.mark();
+		t.discord.userSends(other, s.user("member"), "first");
+		await t.discord.waitForCall(
+			(c) => c.route === POST_MSG && c.params.channel === other.id,
+			{ after: start },
+		);
+		t.discord.userSends(other, s.user("member"), "second");
+		await new Promise((r) => setTimeout(r, 7000));
+		t.discord.latency.set({ routes: {} });
+		// one copy after "first", and one more after "second" (it went below that copy)
+		expect(botActivity(start, other)).toEqual([
+			"post: rules",
+			"delete",
+			"post: rules",
+			"delete",
+		]);
 		expect(t.discord.botMessagesIn(other).map((m) => m.content)).toEqual([
 			"rules",
 		]);

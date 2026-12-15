@@ -3,11 +3,15 @@
 
 import type { Feature } from "../../framework";
 import { pinbottomCommand, pinbottomPanel } from "./panel";
-import { repostAfterMessage } from "./repost";
+import { createReposter } from "./repost";
 
-export const pinbottom: Feature = {
-	name: "pinbottom",
-	commands: [pinbottomCommand],
-	elements: [pinbottomPanel],
-	events: { message: { run: repostAfterMessage } },
-};
+/** The feature, with the bot process's reposting timers. */
+export function pinbottom(): Feature {
+	const reposter = createReposter();
+	return {
+		name: "pinbottom",
+		commands: [pinbottomCommand],
+		elements: [pinbottomPanel],
+		events: { message: { run: reposter.afterMessage } },
+	};
+}

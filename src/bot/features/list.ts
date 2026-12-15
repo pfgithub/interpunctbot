@@ -57,7 +57,7 @@ export function featureList({
 		welcome,
 		// message hooks run in this order: tickets (transcripts), then pinbottom; reaction
 		// hooks: tickets, then quickrank
-		pinbottom,
+		pinbottom(),
 		msgtools,
 		quickrank,
 		// picture tests for a testing bot (owners only), never for users
