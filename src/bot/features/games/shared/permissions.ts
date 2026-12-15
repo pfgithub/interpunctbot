@@ -1,6 +1,7 @@
 // The games' refusal when the bot lacks a permission in the channel, with the game's help
 // page.
 
+import { hasPermissions } from "../../../../lib/permissions";
 import {
 	docsUrl,
 	fail,
@@ -20,7 +21,7 @@ export function missingPermission(
 	const perms = ctx.guild
 		? ctx.guilds.botPermissionsFor(ctx.channelId)
 		: undefined;
-	if (perms === undefined || (perms & need.flag) !== 0n) return undefined;
+	if (hasPermissions(perms, need.flag) !== false) return undefined;
 	return fail(
 		raw(
 			`I need permission to \`${need.permission}\` here to ${need.toDo}\n> ${docsUrl(need.helpPath)}`,

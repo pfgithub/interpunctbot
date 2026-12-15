@@ -4,6 +4,7 @@
 // Saving posts the message at once (no waiting for the next message), and Stop deletes the
 // copy posted last.
 
+import { hasPermissions } from "../../../lib/permissions";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
 import { backToSettings } from "../settings/back";
@@ -178,7 +179,7 @@ function cannotPost(ctx: Ctx, channelId: string): string | undefined {
 	if (channel?.type !== (ChannelType.GuildText as number))
 		return "Choose a text channel.";
 	const perms = ctx.guilds.botPermissionsFor(channelId);
-	if (perms !== undefined && (perms & P.SendMessages) === 0n)
+	if (hasPermissions(perms, P.SendMessages) === false)
 		return `I can't send messages in <#${channelId}>. Give me Send Messages there, then try again.`;
 	return undefined;
 }
