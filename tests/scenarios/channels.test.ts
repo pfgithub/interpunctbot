@@ -1171,7 +1171,7 @@ describe("channel management", () => {
 	});
 
 	describe("send: more", () => {
-		it("no channel takes it: the error lists them", async () => {
+		it("KNOWN BUG: no channel takes it: a voice channel is blamed on permissions", async () => {
 			const s = setup();
 			const voice = s.guild.addChannel("voice", { type: 2 });
 			const locked = s.guild.addChannel("locked", {
