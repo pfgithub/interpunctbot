@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`fun commands: pins > argument errors 1`] = `
+exports[`fun commands > argument errors 1`] = `
 {
   "accept all now": [
     "<@<user:member>>, <:error:0> There's more after the last option than I can use.
@@ -98,7 +98,7 @@ For example: \`ip!userinfo @owner\`
 }
 `;
 
-exports[`fun commands: pins > award pads by the member's server nickname, or the username 1`] = `
+exports[`fun commands > award pads by the member's server nickname, or the username 1`] = `
 [
   "<@<user:owner>>, 
 **=============== 🏅 =================**
@@ -110,7 +110,7 @@ exports[`fun commands: pins > award pads by the member's server nickname, or the
 ]
 `;
 
-exports[`fun commands: pins > award pads by the member's server nickname, or the username 2`] = `
+exports[`fun commands > award pads by the member's server nickname, or the username 2`] = `
 [
   "<@<user:owner>>, 
 **=============== 🏅 =================**
@@ -122,7 +122,7 @@ exports[`fun commands: pins > award pads by the member's server nickname, or the
 ]
 `;
 
-exports[`fun commands: pins > cube / snek / botdev / play / accept all 1`] = `
+exports[`fun commands > cube / snek / botdev / play / accept all 1`] = `
 [
   "<@<user:member>>, https://i.imgur.com/HXoUOPN.png
 
@@ -130,19 +130,19 @@ exports[`fun commands: pins > cube / snek / botdev / play / accept all 1`] = `
 ]
 `;
 
-exports[`fun commands: pins > cube / snek / botdev / play / accept all 2`] = `
+exports[`fun commands > cube / snek / botdev / play / accept all 2`] = `
 [
   "<@<user:member>>, <:snakehead:0> <:donotridesnake:0>",
 ]
 `;
 
-exports[`fun commands: pins > cube / snek / botdev / play / accept all 3`] = `
+exports[`fun commands > cube / snek / botdev / play / accept all 3`] = `
 [
   "<@<user:member>>, <:error:0> Command \`botdev\` not found, type \`ip!notdev\` for a list of commands.",
 ]
 `;
 
-exports[`fun commands: pins > cube / snek / botdev / play / accept all 4`] = `
+exports[`fun commands > cube / snek / botdev / play / accept all 4`] = `
 [
   "Now playing: never gonna give you up
 󠀀󠀀󠀀0:01━━━━━━●─────── 0:02
@@ -150,13 +150,13 @@ exports[`fun commands: pins > cube / snek / botdev / play / accept all 4`] = `
 ]
 `;
 
-exports[`fun commands: pins > cube / snek / botdev / play / accept all 5`] = `
+exports[`fun commands > cube / snek / botdev / play / accept all 5`] = `
 [
   "<@<user:member>>, <:success:0> You made the right choice!",
 ]
 `;
 
-exports[`fun commands: pins > eval knows a few inputs 1`] = `
+exports[`fun commands > eval knows a few inputs 1`] = `
 {
   "\`1 + 1\`": [
     "<@<user:member>>, N",
@@ -175,7 +175,7 @@ exports[`fun commands: pins > eval knows a few inputs 1`] = `
 }
 `;
 
-exports[`fun commands: pins > eval message.reply: replies to the message, then edits its first answer 1`] = `
+exports[`fun commands > eval message.reply: replies to the message, then edits its first answer 1`] = `
 [
   {
     "body": {
@@ -223,7 +223,7 @@ exports[`fun commands: pins > eval message.reply: replies to the message, then e
 ]
 `;
 
-exports[`fun commands: pins > every text command refuses when fun is off; /ping too, /remindme doesn't 1`] = `
+exports[`fun commands > every text command refuses when fun is off; /ping too, /remindme doesn't 1`] = `
 {
   "accept all": [
     "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
@@ -300,7 +300,7 @@ exports[`fun commands: pins > every text command refuses when fun is off; /ping 
 }
 `;
 
-exports[`fun commands: pins > help pages 1`] = `
+exports[`fun commands > help pages 1`] = `
 {
   "/help/tutorial": [
     "<@<user:member>>, 
@@ -472,7 +472,7 @@ A day later, in your DMs\\:
 }
 `;
 
-exports[`fun commands: pins > in DMs 1`] = `
+exports[`fun commands > in DMs 1`] = `
 {
   "award <@<user:owner>> best": [
     "<@<user:member>>, <:error:0> You can only use \`award\` in a server, not in DMs.",
@@ -520,7 +520,7 @@ For example: \`remindme 1d stretch\`
 }
 `;
 
-exports[`fun commands: pins > minesweeper: options, sizes, themes 1`] = `
+exports[`fun commands > minesweeper: options, sizes, themes 1`] = `
 {
   "2x2 customemojis": [
     "> <:e_0:0><:e_0:0>
@@ -569,7 +569,7 @@ exports[`fun commands: pins > minesweeper: options, sizes, themes 1`] = `
 }
 `;
 
-exports[`fun commands: pins > what the raw sends allow to ping 4`] = `
+exports[`fun commands > what the raw sends allow to ping 4`] = `
 [
   {
     "allowed_mentions": {

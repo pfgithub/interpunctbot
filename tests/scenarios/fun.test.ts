@@ -10,7 +10,7 @@ const EPHEMERAL = 1 << 6;
 const stableTimes = (s: string) =>
 	s.replace(/<t:\d+(:\w)?>/g, (_m, f) => `<t:TIME${f ?? ""}>`);
 
-describe("fun commands: pins", () => {
+describe("fun commands", () => {
 	const t = useBot();
 
 	/**
