@@ -26,6 +26,7 @@ export const ticTacToeCommand: Command = gameCommand({
 		"tic tac toe",
 		"ticktactoe",
 		"tick tac toe",
+		// a joke: the spelling and the mojibake apostrophe are deliberate
 		"tick tack toâ€™",
 		"ttt",
 	],
