@@ -106,12 +106,12 @@ describe("/settings → General", () => {
 		expect(await column(s.guild.id, "prefix")).toBe("hey bot");
 	}, 60_000);
 
-	it("KNOWN BUG: a word prefix's example runs it into the command", async () => {
+	it("a word prefix's example has a space before the command", async () => {
 		await play([
 			...openGeneral,
 			{ click: "Change" },
 			{ submit: { "Prefix for text commands": "pls" } },
-			{ expect: { last: { contains: "like `plshelp`" } } },
+			{ expect: { last: { contains: "like `pls help`" } } },
 		]);
 	}, 60_000);
 

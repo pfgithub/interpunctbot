@@ -39,7 +39,13 @@ export type {
 export { embed } from "./embed";
 export type { Embed } from "./embed";
 export { docsError, docsUrl, docsUsage, renderDocs } from "./docs";
-export { beforeCommand, code, commandRef, loadCommandPrefix } from "./naming";
+export {
+	beforeCommand,
+	code,
+	commandRef,
+	loadCommandPrefix,
+	typedCommand,
+} from "./naming";
 export { callOf, usageFail, type CallArgs } from "./calls";
 export { element, onlyFor } from "./elements";
 export type { Element, Update } from "./elements";

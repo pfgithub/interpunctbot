@@ -2,7 +2,6 @@
 // and the text commands that show each error as a text command's reply.
 
 import {
-	beforeCommand,
 	button,
 	code,
 	element,
@@ -11,6 +10,7 @@ import {
 	type GuildCtx,
 	type InServer,
 	type Text,
+	typedCommand,
 } from "../../framework";
 import { funOn, label, type Topic } from "./topic";
 import { errorButton } from "./route";
@@ -18,7 +18,7 @@ import { errorButton } from "./route";
 type State = { prefix: string };
 
 const typed = (prefix: string, words: string) =>
-	code(beforeCommand(prefix) + words);
+	code(typedCommand(prefix, words));
 
 function intro(prefix: string): Text {
 	return md`${label("errors", 1, "errors and status messages: press a button, or send a command below")}
