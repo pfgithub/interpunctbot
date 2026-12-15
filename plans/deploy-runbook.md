@@ -92,7 +92,7 @@ In `nix/hosts/interpunct/configuration.nix` (grep for `PLACEHOLDER`):
   you lock yourself out**, because password login is off.
 - `backup.repository`: `s3:https://<region>-s3.storage.bunnycdn.com/<zone name>/interpunct-db`.
 - `system.autoUpgrade`: off; see "Updates".
-- `src/commands/help.ts`: `HOSTING` is the provider and region quoted in the privacy policy;
+- `src/bot/features/help/pages.ts`: `HOSTING` is the provider and region quoted in the privacy policy;
   change it if the server moves.
 
 No secrets go in here (see the next step). Check that it evaluates:
