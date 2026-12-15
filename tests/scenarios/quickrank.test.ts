@@ -568,7 +568,7 @@ describe("quickrank / rank", () => {
 				`);
 		});
 
-		it("KNOWN BUG: rank sub--5 reads -5 minutes, and gives every time rank", async () => {
+		it("rank sub--5: not a number of minutes, so a usage error", async () => {
 			const s = setup();
 			await deliver(s, {
 				times: [
@@ -576,8 +576,10 @@ describe("quickrank / rank", () => {
 					[15, s.sub15],
 				],
 			});
-			await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub--5`);
-			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10", "SUB-15"]);
+			expect(
+				await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub--5`),
+			).toContain("I need a number of minutes after sub, like sub-10.");
+			expect(rolesOf(s.guild, s.member)).toEqual([]);
 		});
 
 		it("rank: a time rule stored with > gives nothing", async () => {
