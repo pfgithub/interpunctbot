@@ -481,12 +481,7 @@ export const generalPanel = element<GeneralState, GeneralMsg, InServer>({
 				if (msg.t === "errors")
 					await saveCommandErrorsAudience(guildId, to);
 				else await saveUnknownCommandsAudience(guildId, to);
-				return {
-					state: {
-						...state,
-						[msg.t === "errors" ? "errors" : "unknown"]: to,
-					},
-				};
+				return { state: { ...state, [msg.t]: to } };
 			}
 			case "fun":
 				await saveFunEnabled(guildId, !state.fun);
