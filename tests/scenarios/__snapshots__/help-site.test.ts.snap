@@ -20,11 +20,72 @@ inter·punct:
   **===================================**"
 `;
 
+exports[`help as the website shows it > example battleship.json 1`] = `
+"alice:
+  ip!battleship
+inter·punct (edited):
+  **Battleship**
+  @alice vs @bob
+  @alice: placing ships
+  @bob: placing ships
+  Press Your board to place your ships. Only you see your board.
+  [Your board] [:rules: Rules] [Give Up]"
+`;
+
 exports[`help as the website shows it > example botdev.json 1`] = `
 "you:
   ip!botdev
 inter·punct:
   @you, :error: Command \`botdev\` not found, type \`ip!notdev\` for a list of commands."
+`;
+
+exports[`help as the website shows it > example calculator.json 1`] = `
+"you:
+  ip!calculator
+inter·punct (edited):
+  \`\`\`
+  + 3 = 15
+  \`\`\`
+  [xʸ] [±] [⌫] [AC]
+  [7] [8] [9] [÷]
+  [4] [5] [6] [×]
+  [1] [2] [3] [-]
+  [0] [.] [=] [+]"
+`;
+
+exports[`help as the website shows it > example checkers.json 1`] = `
+"alice:
+  ip!checkers
+inter·punct (edited):
+  **Checkers**
+  === @alice's turn (:rt:) ===
+  :et::rt::et::et_2::et::bt::et::bt:
+  :rt::et::r3::et::et_2::et::bt::et:
+  :et::rt::et::et_2::et::bt::et::bt:
+  :rt::et::r6::et::et_2::et::bt::et:
+  :et::rt::et::et_2::et::bt::et::bt:
+  :rt::et::r9::et::et_2::et::bt::et:
+  :et::rt::et::et_2::et::bt::et::bt:
+  :rt::et::rC::et::et_2::et::bt::et:
+  === @alice's turn (:rt:) ===
+  [↖](off) [↗](off) [:rules: Rules]
+  [↙](off) [↘](off) [Give Up]
+  [1](off) [2](off) [3] [4](off)
+  [5](off) [6] [7](off) [8](off)
+  [9] [A](off) [B](off) [C]"
+`;
+
+exports[`help as the website shows it > example circlegame.json 1`] = `
+"alice:
+  ip!circlegame
+inter·punct (edited):
+  It's your turn @alice
+  Try to be the last player to take a circle.
+  [​1] [Give Up]
+  [​2] [​1]
+  [​3] [​2] [​1]
+  [​4] [​3] [​2] [​1]
+  [​5] [​4] [​3] [​2] [​1]"
 `;
 
 exports[`help as the website shows it > example color.json 1`] = `
@@ -34,12 +95,94 @@ inter·punct:
   @you, Color #ff8800: https://dummyimage.com/300x300/%23ff8800/fff&text=%23ff8800"
 `;
 
+exports[`help as the website shows it > example command-remove.json 1`] = `
+"you:
+  ip!lists add maths https://pastebin.com/AbCd1234
+inter·punct:
+  @you, :success: Added list maths with pastebin URL <https://pastebin.com/AbCd1234>
+  Try it out with \`ip!maths\`
+you:
+  ip!command remove maths
+inter·punct:
+  @you, :success: List maths removed."
+`;
+
+exports[`help as the website shows it > example connect4.json 1`] = `
+"alice:
+  ip!connect4
+inter·punct (edited):
+  **Connect 4**
+  @alice's turn (:e_r:)
+  ==============
+  :number1::number2::number3::number4::number5::number6::number7:
+  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
+  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
+  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
+  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
+  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
+  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
+  ==============
+  Try to get 4 in a row in any direction, including diagonal.
+  [1] [2] [3] [4]
+  [5] [6] [7]
+  [:rules: Rules] [Give Up]"
+`;
+
 exports[`help as the website shows it > example cube.json 1`] = `
 "you:
   ip!cube
 inter·punct:
   @you, https://i.imgur.com/HXoUOPN.png
   > For more info on making cubes, ip!tutorial cube"
+`;
+
+exports[`help as the website shows it > example emoji-inspect.json 1`] = `
+"you:
+  ip!emoji restrict :pog: @vip
+inter·punct:
+  @you, :success: Role @vip added to restrictions for :pog:. This emoji can now only be used by members with any of these roles:
+  - @vip
+  > If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict <emoji:pog>\`
+you:
+  ip!emoji inspect :pog:
+inter·punct:
+  @you, **Emoji :pog:**:
+  This emoji can only be used by members with at least one of these roles:
+  - @vip
+  **Image**: https://cdn.discordapp.com/emojis/<emoji:pog>.png"
+`;
+
+exports[`help as the website shows it > example emoji-restrict.json 1`] = `
+"you:
+  ip!emoji restrict :pog: @vip
+inter·punct:
+  @you, :success: Role @vip added to restrictions for :pog:. This emoji can now only be used by members with any of these roles:
+  - @vip
+  > If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict <emoji:pog>\`"
+`;
+
+exports[`help as the website shows it > example emoji-unrestrict.json 1`] = `
+"you:
+  ip!emoji restrict :pog: @vip
+inter·punct:
+  @you, :success: Role @vip added to restrictions for :pog:. This emoji can now only be used by members with any of these roles:
+  - @vip
+  > If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict <emoji:pog>\`
+you:
+  ip!emoji unrestrict :pog:
+inter·punct:
+  @you, :success: Removed all restrictions for :pog:. Anyone can now use this emoji."
+`;
+
+exports[`help as the website shows it > example goi.json 1`] = `
+"you:
+  ip!goi
+inter·punct:
+  **Getting Over It with Bennett Foddy**
+  :sky::sky::sky::sky:
+  :sky:🌲:normalcharacter::tree:
+  :ocean::sand::sand::sand:
+  [←] [↑] [→]"
 `;
 
 exports[`help as the website shows it > example help.json 1`] = `
@@ -66,11 +209,73 @@ inter·punct:
   > More Info: <https://interpunct.info/errors/help-path-not-found>"
 `;
 
+exports[`help as the website shows it > example infinitetictactoe.json 1`] = `
+"alice:
+  ip!infinitetictactoe
+inter·punct (edited):
+  @alice's turn (X)
+  ⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+  ⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+  ⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+  ⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+  ⬛⬛⬛⬛⬜⬜⬜⬛⬛⬛⬛
+  ⬛⬛⬛⬛⬜⬜⬜⬛⬛⬛⬛
+  ⬛⬛⬛⬛⬜⬜⬜⬛⬛⬛⬛
+  ⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+  ⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+  ⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+  ⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+  [​](off) [​](off) [​](off) [​](off) [​](off)
+  [​](off) [​] [​] [​] [​](off)
+  [​](off) [​] [​] [​] [​](off)
+  [​](off) [​] [​] [​] [​](off)
+  [​](off) [​](off) [​](off) [​](off) [​](off)"
+`;
+
 exports[`help as the website shows it > example invite.json 1`] = `
 "you:
   ip!invite
 inter·punct:
   @you, Invite: <https://interpunct.info/invite>"
+`;
+
+exports[`help as the website shows it > example lists-add.json 1`] = `
+"you:
+  ip!lists add maths https://pastebin.com/AbCd1234
+inter·punct:
+  @you, :success: Added list maths with pastebin URL <https://pastebin.com/AbCd1234>
+  Try it out with \`ip!maths\`
+you:
+  ip!lists add other notaurl
+inter·punct:
+  @you, :error: A valid pastebin URL is required as the second argument to this command. For example: \`ip!lists add other https://pastebin.com/NFuKYjUN\`.
+  > More Info: <https://interpunct.info/lists>"
+`;
+
+exports[`help as the website shows it > example lists-edit.json 1`] = `
+"you:
+  ip!lists add maths https://pastebin.com/AbCd1234
+inter·punct:
+  @you, :success: Added list maths with pastebin URL <https://pastebin.com/AbCd1234>
+  Try it out with \`ip!maths\`
+you:
+  ip!lists edit maths https://pastebin.com/ZzZz9999
+inter·punct:
+  @you, :success: Updated list maths with new pastebin URL <https://pastebin.com/ZzZz9999>
+  Try it out with \`ip!maths\`"
+`;
+
+exports[`help as the website shows it > example lists-list.json 1`] = `
+"you:
+  ip!lists add maths https://pastebin.com/AbCd1234
+inter·punct:
+  @you, :success: Added list maths with pastebin URL <https://pastebin.com/AbCd1234>
+  Try it out with \`ip!maths\`
+you:
+  ip!lists list
+inter·punct:
+  @you, **Lists**:
+  > maths: <https://pastebin.com/AbCd1234>"
 `;
 
 exports[`help as the website shows it > example members.json 1`] = `
@@ -99,6 +304,31 @@ exports[`help as the website shows it > example notdev.json 1`] = `
   ip!notdev
 inter·punct:
   @you, :error: Command \`notdev\` not found, type \`ip!botdev\` for a list of commands."
+`;
+
+exports[`help as the website shows it > example papersoccer.json 1`] = `
+"alice:
+  ip!papersoccer
+inter·punct (edited):
+  -
+  @alice's turn
+  ⬛⬛⬛:ps_00101000::ps_00011000:
+  :ps_00101000::ps_00001000::ps_00001000::ps_00000000::ps_00000000::ps_00001000::ps_00001000::ps_00011000:
+  :ps_00100000::ps_00000000::ps_00000000::ps_00000000::ps_00000000::ps_00000000::ps_00000000::ps_00010000:
+  :ps_00100000::ps_00000000::ps_00000000::ps_00000000::ps_00000000::ps_00000000::ps_00000000::ps_00010000:
+  :ps_00100000::ps_00000000::ps_00000000::ps_00000000::ps_00000000::ps_00000000::ps_00000000::ps_00010000:
+  :ps_00100000::ps_00000000::ps_00000000::ps_00000002::ps_00000001::ps_00000000::ps_00000000::ps_00010000:
+  :ps_00100000::ps_00000000::ps_00000000::ps_00000004::ps_00000003::ps_00000000::ps_00000000::ps_00010000:
+  :ps_00100000::ps_00000000::ps_00000000::ps_00000000::ps_00000000::ps_00000000::ps_00000000::ps_00010000:
+  :ps_00100000::ps_00000000::ps_00000000::ps_00000000::ps_00000000::ps_00000000::ps_00000000::ps_00010000:
+  :ps_00100000::ps_00000000::ps_00000000::ps_00000000::ps_00000000::ps_00000000::ps_00000000::ps_00010000:
+  :ps_01100000::ps_01000000::ps_01000000::ps_00000000::ps_00000000::ps_01000000::ps_01000000::ps_01010000:
+  ⬛⬛⬛:ps_01100000::ps_01010000:
+  -
+  [↖] [↑] [↗️]
+  [←] [​](off) [→]
+  [↙] [↓] [↘]
+  [:rules: Rules] [Give Up]"
 `;
 
 exports[`help as the website shows it > example ping.json 1`] = `
@@ -187,6 +417,17 @@ inter·punct:
   @you, :success: I'm online and can reply."
 `;
 
+exports[`help as the website shows it > example tictactoe.json 1`] = `
+"alice:
+  ip!tictactoe
+inter·punct (edited):
+  It's your turn @alice, You are X
+  [​] [​] [​]
+  [​] [​] [​]
+  [​] [​] [​]
+  [Give Up]"
+`;
+
 exports[`help as the website shows it > example time-zone.json 1`] = `
 "you:
   ip!time ET
@@ -199,6 +440,33 @@ exports[`help as the website shows it > example tiny.json 1`] = `
   ip!tiny Hello World
 inter·punct:
   @you, ᴴᵉˡˡᵒ ᵂᵒʳˡᵈ"
+`;
+
+exports[`help as the website shows it > example ultimatetictactoe.json 1`] = `
+"alice:
+  ip!ultimatetictactoe
+inter·punct (edited):
+  **Ultimate Tic Tac Toe**
+  @alice's turn (❎)
+  ==============
+  🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨
+  🟨1️⃣1️⃣1️⃣⬛2⃣2⃣2⃣⬛3⃣3⃣3⃣🟨
+  🟨1️⃣1️⃣1️⃣⬛2⃣2⃣2⃣⬛3⃣3⃣3⃣🟨
+  🟨1️⃣1️⃣1️⃣⬛2⃣2⃣2⃣⬛3⃣3⃣3⃣🟨
+  🟨⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛🟨
+  🟨4⃣4⃣4⃣⬛5⃣5⃣5⃣⬛6⃣6⃣6⃣🟨
+  🟨4⃣4⃣4⃣⬛5⃣5⃣5⃣⬛6⃣6⃣6⃣🟨
+  🟨4⃣4⃣4⃣⬛5⃣5⃣5⃣⬛6⃣6⃣6⃣🟨
+  🟨⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛🟨
+  🟨7⃣7⃣7⃣⬛8⃣8⃣8⃣⬛9⃣9⃣9⃣🟨
+  🟨7⃣7⃣7⃣⬛8⃣8⃣8⃣⬛9⃣9⃣9⃣🟨
+  🟨7⃣7⃣7⃣⬛8⃣8⃣8⃣⬛9⃣9⃣9⃣🟨
+  🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨
+  ==============
+  [1] [2] [3]
+  [4] [5] [6]
+  [7] [8] [9]
+  [⎌](off) [:rules: Rules] [Give Up]"
 `;
 
 exports[`help as the website shows it > example vdb.json 1`] = `
