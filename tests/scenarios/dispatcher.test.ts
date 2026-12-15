@@ -547,9 +547,9 @@ describe("dispatcher", () => {
 			await t.discord.barrier(channel);
 			const start = t.discord.mark();
 			t.discord.userReacts(target, reactor, emoji);
-			// a reaction has no barrier: give the bot time to do what it would (the tests
-			// assert it does nothing)
-			await sleep(300);
+			// the bot has done what it would with the reaction (the tests assert it does
+			// nothing)
+			await t.discord.eventsHandled();
 			return start;
 		}
 
@@ -579,7 +579,8 @@ describe("dispatcher", () => {
 				(c) => c.route === "POST /guilds/:guild/channels",
 				{ after: start },
 			);
-			await sleep(500); // a window for quickrank's reaction, which must not come
+			// the reaction's hooks have finished: quickrank's, which must not have acted
+			await t.discord.eventsHandled();
 			// quickrank would have added ✅ to the invitation for the ranker to confirm
 			expect(
 				t.discord
