@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
 import { postsAnswering } from "../harness/conversation";
-import { str } from "../harness/slash-options";
+import { stringOption } from "../harness/slash-options";
 import { textOf } from "../harness/layout";
 
 const EPHEMERAL = 1 << 6;
@@ -105,8 +105,8 @@ describe("fun commands", () => {
 		`);
 		const remind = await t.discord.waitForInteractionResponse(
 			t.discord.slashCommand(s.general, s.member, "remindme", [
-				str("when", "1h"),
-				str("message", "x"),
+				stringOption("when", "1h"),
+				stringOption("message", "x"),
 			]),
 		);
 		expect(
@@ -558,8 +558,8 @@ describe("fun commands", () => {
 		const s = await setup();
 		const r = await t.discord.waitForInteractionResponse(
 			t.discord.slashCommand(s.general, s.member, "remindme", [
-				str("when", "2h"),
-				str("message", "x"),
+				stringOption("when", "2h"),
+				stringOption("message", "x"),
 			]),
 		);
 		expect(r.data.flags).toBe(EPHEMERAL);

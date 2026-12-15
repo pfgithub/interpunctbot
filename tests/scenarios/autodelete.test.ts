@@ -355,7 +355,7 @@ describe("autodelete", () => {
 		// Pausing the rule after repeated denials is in autodelete-permissions.test.ts.
 		const s = setup();
 		await addRule(s, { in: ["auto"], after: "1s" });
-		const botRole = s.guild.roles.find((r) => r.name === "inter·punct")!;
+		const botRole = s.guild.botRole;
 		s.guild.setRolePermissions(
 			botRole,
 			ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.ManageMessages,

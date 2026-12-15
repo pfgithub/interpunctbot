@@ -17,14 +17,12 @@ import {
 	waitForDelete,
 } from "../harness/autodelete";
 import { sleep } from "../../src/lib/sleep";
-import { sub } from "../harness/slash-options";
+import { channelOption, subcommand } from "../harness/slash-options";
 import { ROUTES } from "../harness/route-names";
 
 const EPHEMERAL = 1 << 6;
 /** a guild whose autodelete limit is 1 (seeded) */
 const LIMITED = "300000000000000003";
-
-const chan = (name: string, value: string) => ({ type: 7, name, value });
 
 describe("/autopublish", () => {
 	const t = useBot({
@@ -50,7 +48,7 @@ describe("/autopublish", () => {
 			id: opts.id,
 			botPermissions: opts.botPermissions,
 		});
-		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+		const botRole = guild.botRole;
 		const general = guild.addChannel("general");
 		const news = guild.addChannel("news", {
 			type: 5,
@@ -94,7 +92,7 @@ describe("/autopublish", () => {
 		target: FakeChannel,
 	): Promise<any> {
 		const ix = t.discord.slashCommand(channel, user, "autopublish", [
-			sub("add", [chan("channel", target.id)]),
+			subcommand("add", [channelOption("channel", target.id)]),
 		]);
 		return await t.discord.waitForInteractionResponse(ix);
 	}

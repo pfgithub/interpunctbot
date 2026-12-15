@@ -783,7 +783,7 @@ describe("custom commands and quote lists", () => {
 		async function panelGuild(opts: { roleExists?: boolean } = {}) {
 			const guild = t.discord.createGuild();
 			const general = guild.addChannel("general");
-			const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+			const botRole = guild.botRole;
 			botRole.position = 10;
 			const cool = guild.addRole("cool");
 			const member = t.discord.createUser("member");

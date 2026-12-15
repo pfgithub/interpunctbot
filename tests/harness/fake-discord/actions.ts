@@ -3,6 +3,12 @@
 // from a guild or Discord has an outage. Each changes the world and dispatches the gateway
 // event Discord would. (Interactions are in interactions.ts.)
 
+import {
+	ButtonStyle,
+	ComponentType,
+	MessageType,
+	ReactionType,
+} from "discord-api-types/v10";
 import type { FakeDiscord } from "../fake-discord.ts";
 import {
 	channelToApi,
@@ -53,10 +59,10 @@ export class Actions {
 		const rows: unknown[] = [];
 		for (let i = 0; i < customIds.length; i += 5)
 			rows.push({
-				type: 1,
+				type: ComponentType.ActionRow,
 				components: customIds.slice(i, i + 5).map((custom_id) => ({
-					type: 2,
-					style: 2,
+					type: ComponentType.Button,
+					style: ButtonStyle.Secondary,
 					label: "button",
 					custom_id,
 				})),
@@ -104,7 +110,7 @@ export class Actions {
 		this.fake.dispatch("MESSAGE_UPDATE", this.fake.messageToApi(msg));
 		const channel = this.fake.channels.get(msg.channel_id)!;
 		return this.fake.userSends(channel, by, "", {
-			type: 6,
+			type: MessageType.ChannelPinnedMessage,
 			message_reference: {
 				message_id: msg.id,
 				channel_id: msg.channel_id,
@@ -175,7 +181,7 @@ export class Actions {
 						},
 			message_author_id: msg.author.id,
 			burst: false,
-			type: 0,
+			type: ReactionType.Normal,
 		});
 	}
 

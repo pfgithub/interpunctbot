@@ -13,12 +13,23 @@ import {
 	type MessageDoc,
 	type ModalDoc,
 } from "./model.ts";
+import {
+	MAX_COMPONENTS,
+	MAX_LAYOUT_TEXT,
+	MAX_ROW_BUTTONS,
+} from "../../../src/bot/framework/limits.ts";
+
+/** Discord's limits on a modal: its title's characters, and its parts. */
+const MAX_MODAL_TITLE = 45;
+const MAX_MODAL_PARTS = 5;
 
 function modalIssues(doc: ModalDoc): string[] {
 	const out: string[] = [];
 	if (!doc.title) out.push("A modal needs a title.");
-	if (doc.title.length > 45) out.push("The title is over 45 characters.");
-	if (doc.components.length > 5) out.push("A modal has at most 5 parts.");
+	if (doc.title.length > MAX_MODAL_TITLE)
+		out.push(`The title is over ${MAX_MODAL_TITLE} characters.`);
+	if (doc.components.length > MAX_MODAL_PARTS)
+		out.push(`A modal has at most ${MAX_MODAL_PARTS} parts.`);
 	if (!doc.custom_id) out.push("The modal has no custom ID.");
 	return out;
 }
@@ -33,13 +44,15 @@ function messageIssues(doc: MessageDoc, all: Component[]): string[] {
 		out.push(
 			"Without components v2, a message has only rows of buttons and selects.",
 		);
-	if (all.length > 40) out.push(`${all.length} components: at most 40.`);
+	if (all.length > MAX_COMPONENTS)
+		out.push(`${all.length} components: at most ${MAX_COMPONENTS}.`);
 	const chars = all.reduce(
 		(n, c) =>
 			n + (c.type === C.TEXT_DISPLAY ? (c.content ?? "").length : 0),
 		0,
 	);
-	if (chars > 4000) out.push(`${chars} characters of text: at most 4000.`);
+	if (chars > MAX_LAYOUT_TEXT)
+		out.push(`${chars} characters of text: at most ${MAX_LAYOUT_TEXT}.`);
 	if (
 		!v2 &&
 		!doc.content &&
@@ -55,7 +68,8 @@ const PART_CHECKS: Record<number, (c: Component, out: string[]) => void> = {
 	[C.ROW]: (c, out) => {
 		const list = c.components ?? [];
 		if (!list.length) out.push("A row is empty.");
-		if (list.length > 5) out.push("A row has more than 5 buttons.");
+		if (list.length > MAX_ROW_BUTTONS)
+			out.push(`A row has more than ${MAX_ROW_BUTTONS} buttons.`);
 		if (list.some((x) => x.type !== C.BUTTON) && list.length > 1)
 			out.push("A select has to be alone in its row.");
 	},
