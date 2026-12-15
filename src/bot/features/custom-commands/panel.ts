@@ -29,6 +29,7 @@ import {
 	type Response,
 	type InServer,
 	code,
+	beforeCommand,
 } from "../../framework";
 import { saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
@@ -126,7 +127,7 @@ function render(state: State) {
 				? [
 						textBlock(
 							raw(
-								`-# Quote lists and panels: ${others.map((e) => inline(typedName(state.prefix, e.name))).join(", ")}. Change them with \`lists edit\` and the panel editor.`,
+								`-# Quote lists and panels: ${others.map((e) => inline(typedName(state.prefix, e.name))).join(", ")}. Change them with ${inline(beforeCommand(state.prefix) + "lists edit")} and the panel editor.`,
 							),
 						),
 					]

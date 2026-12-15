@@ -380,7 +380,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			type: 4,
 			data: {
 				content:
-					"<:error:0> Tickets are not set up on this server. An admin can set them up with `/ticket`; see <https://interpunct.info/help/ticket/setup>.",
+					"<:error:0> Tickets are not set up on this server. An admin can set them up with </ticket:<id>>; see <https://interpunct.info/help/ticket/setup>.",
 				flags: 64,
 				allowed_mentions: { parse: [], users: [], roles: [] },
 				components: [],
@@ -392,7 +392,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		kind: "edit_original",
 		data: {
 			content:
-				"<:error:0> The ticket category is missing. Ask an admin to choose one in `/ticket`.",
+				"<:error:0> The ticket category is missing. Ask an admin to choose one in </ticket:<id>>.",
 			allowed_mentions: { parse: [], users: [], roles: [] },
 			components: [],
 		},
@@ -458,7 +458,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			kind: "edit_original",
 			data: {
 				content:
-					"<:error:0> The ticket category is full: Discord allows 50 channels in a category. Ask an admin to delete old tickets, or to choose another category in `/ticket`.",
+					"<:error:0> The ticket category is full: Discord allows 50 channels in a category. Ask an admin to delete old tickets, or to choose another category in </ticket:<id>>.",
 				allowed_mentions: { parse: [], users: [], roles: [] },
 				components: [],
 			},
@@ -499,7 +499,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			(c) => c.route === POST_MSG && c.params.channel === ticketOf(s).id,
 		)[0]!;
 		expect(t.discord.redact(header.body.content)).toBe(
-			"<@<user:member>>, No welcome message has been set. Admins can write one in `/ticket`.",
+			"<@<user:member>>, No welcome message has been set. Admins can write one in </ticket:<id>>.",
 		);
 	});
 
