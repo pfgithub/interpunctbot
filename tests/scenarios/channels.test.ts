@@ -461,6 +461,33 @@ describe("channel management", () => {
 			`);
 		});
 
+		it("KNOWN BUG: sends to a channel the runner can't see or write in", async () => {
+			const guild = t.discord.createGuild();
+			const general = guild.addChannel("general");
+			const mods = guild.addRole("channel mods", Perm.ManageChannels);
+			const mod = t.discord.createUser("mod");
+			guild.addMember(mod, [mods]);
+			// staff only: the mod can't see it
+			const staff = guild.addChannel("staff", {
+				overwrites: [
+					{
+						id: guild.id,
+						type: 0,
+						allow: 0n,
+						deny: Perm.ViewChannel,
+					},
+				],
+			});
+			t.discord.deliverGuild(guild);
+			const start = t.discord.mark();
+			await run(general, mod, `ip!send <#${staff.id}> hi`);
+			expect(
+				t.discord
+					.callsSince(start)
+					.filter((c) => c.path === `/channels/${staff.id}/messages`),
+			).toHaveLength(1);
+		});
+
 		it("needs at least one channel", async () => {
 			const s = setup();
 			expect(await run(s.general, s.owner, "ip!send hi"))
