@@ -43,7 +43,7 @@ const PROGRESS_EVERY = 3000;
  * `messages` split by what Discord allows: the `recent` ones can go in one bulk delete,
  * the `old` ones (past BULK_MAX_AGE at `now`) only one at a time.
  */
-export function byAge<M extends { id: string }>(
+function byAge<M extends { id: string }>(
 	messages: readonly M[],
 	now: number,
 ): { recent: M[]; old: M[] } {
