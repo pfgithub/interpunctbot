@@ -52,7 +52,8 @@ export type RegisteredPage = {
 	path: string;
 	summaries: {
 		title: string;
-		usage: string;
+		/** a command page's usage line; other pages have none */
+		usage?: string;
 		description: string;
 	};
 	/** what help shows in Discord: a topic page's short part, or a command's whole page */
@@ -159,7 +160,7 @@ export class DocsRegistry {
 					page.body,
 					page.more ?? "",
 					page.summaries.title,
-					page.summaries.usage,
+					page.summaries.usage ?? "",
 					page.summaries.description,
 				]) {
 					confirmMarkup(markup);
@@ -295,7 +296,6 @@ export function errorDocsPage(
 			"}",
 		summaries: {
 			title: docsPath.slice(docsPath.lastIndexOf("/") + 1),
-			usage: "no usage **error**?¿",
 			description:
 				error.overview.trim() +
 				"\n\nMore info: {LinkSummary|" +
@@ -322,7 +322,6 @@ export function topicPage(
 		...(opts.panel !== undefined && { panel: opts.panel }),
 		summaries: {
 			title,
-			usage: "no usage **error**?¿",
 			description: summary,
 		},
 		...(opts.hidden && { hidden: true }),

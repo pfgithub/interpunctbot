@@ -105,10 +105,6 @@ export function helpDrift(
 		for (const t of c.topics) {
 			if (!docs.page(t.path))
 				problems.push(`help category ${c.id}: no page ${t.path}`);
-			if (t.panel !== undefined && !isArea(t.panel))
-				problems.push(
-					`help category ${c.id}: no settings area "${t.panel}"`,
-				);
 			if (t.command !== undefined && !slash.has(t.command))
 				problems.push(
 					`help category ${c.id}: ${t.path}'s command /${t.command} doesn't exist`,

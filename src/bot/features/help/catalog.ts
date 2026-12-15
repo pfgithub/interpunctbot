@@ -5,6 +5,7 @@
 // path and command here exists.
 
 import { docsPage, type RunnerPerm } from "../../framework";
+import type { Area } from "../settings/home";
 
 export type HelpTopic = {
 	/** its docs page */
@@ -12,7 +13,7 @@ export type HelpTopic = {
 	/** what help calls it, when it's a command's page (titled with the command's name) */
 	title?: string;
 	/** the settings area it's about, when its page doesn't say (a command's page) */
-	panel?: string;
+	panel?: Area;
 	/** the slash command it's used through, shown as a clickable mention ("ticket") */
 	command?: string;
 	/**
