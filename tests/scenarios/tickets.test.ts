@@ -488,7 +488,7 @@ describe("tickets", () => {
 		expect([sees(before), sees(after)]).toEqual([false, false]);
 	});
 
-	it("KNOWN BUG: Post the button posts in a channel the presser can't send in", async () => {
+	it("Post the button refuses a channel the presser can't send in", async () => {
 		const s = await setup({ stored: {} });
 		const modRole = s.guild.addRole("mod", MANAGES_TICKETS);
 		const mod = t.discord.createUser("mod");
@@ -505,8 +505,10 @@ describe("tickets", () => {
 		});
 		const panel = await Panel.open(t.discord, s.config, mod, "ip!ticket");
 		await panel.press("Post the button");
-		await panel.submit({ Channel: [hidden.id] });
-		expect(t.discord.botMessagesIn(hidden)).toHaveLength(1);
+		expect(warnings(await panel.submit({ Channel: [hidden.id] }))).toEqual([
+			"<:warning:0> You can't send messages in <#<channel:staff-only>>, so I won't post there for you: choose another channel.",
+		]);
+		expect(t.discord.botMessagesIn(hidden)).toEqual([]);
 	});
 
 	it("Make one for transcripts hides it from everyone, even when the category is public", async () => {

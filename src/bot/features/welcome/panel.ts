@@ -56,6 +56,7 @@ import {
 	type Response,
 	type View,
 	cantPostIn,
+	presserCantPostIn,
 	manageServer,
 } from "../../framework";
 import { globalConfig } from "../../../config";
@@ -321,6 +322,8 @@ function readForm(
 ): { side: Side; note?: string } | { problem: string } {
 	// the channel menu's value; none chosen: the message is off
 	const channel = ctx.input?.channels("channel")[0];
+	const notYours = channel && presserCantPostIn(ctx, channel);
+	if (notYours) return { problem: notYours + "." };
 	let note: string | undefined;
 	const strip = (t: string) => {
 		const vetted = withoutUnsendable(ctx, t, "all");

@@ -125,7 +125,7 @@ describe("pinbottom", () => {
 		]);
 	}, 30_000);
 
-	it("KNOWN BUG: keeps a message in a channel the presser can't send in", async () => {
+	it("a channel the presser can't send in is refused", async () => {
 		const s = await setup();
 		const modRole = s.guild.roles.find((r) => r.name === "Mod")!;
 		const hidden = s.guild.addChannel("hidden", {
@@ -138,10 +138,14 @@ describe("pinbottom", () => {
 				},
 			],
 		});
-		await play(s, ...keep("hidden", "rules", "mod"));
-		expect(t.discord.botMessagesIn(hidden).map((m) => m.content)).toEqual([
-			"rules",
-		]);
+		await play(s, ...keep("hidden", "rules", "mod"), {
+			expect: {
+				last: {
+					contains: "You can't send messages in",
+				},
+			},
+		});
+		expect(t.discord.botMessagesIn(hidden)).toEqual([]);
 	}, 30_000);
 
 	it("a channel that isn't a text channel is refused", async () => {

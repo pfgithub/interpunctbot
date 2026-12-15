@@ -56,6 +56,7 @@ import {
 	type Row,
 	type InServer,
 	type Update,
+	presserCantPostIn,
 } from "../../framework";
 import { vetStoredText } from "./stored-text";
 import { quoted, staffPingText } from "./messages";
@@ -959,6 +960,8 @@ async function postButton(
 	const box = readBox(ctx.input.text("text"), (t) => t, ["open"]);
 	if ("problem" in box) return { response: warn(box.problem) };
 	if (!channel) return {};
+	const notYours = presserCantPostIn(ctx, channel);
+	if (notYours) return { response: warn(notYours + ".") };
 	if (botLacks(ctx, channel, P.ViewChannel | P.SendMessages))
 		return {
 			response: warn(

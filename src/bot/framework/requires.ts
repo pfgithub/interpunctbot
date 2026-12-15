@@ -323,3 +323,25 @@ export function cantPostIn(
 		return `I can't send messages in <#${channelId}>: give me **Send Messages** there, or choose another channel`;
 	return undefined;
 }
+
+/**
+ * Why the ctx's user may not have the bot post in `channelId`: they can't see it or send
+ * messages there themselves (a panel would post for them where they can't), as a sentence
+ * without its full stop; undefined if they can. Unknown permissions count as allowed.
+ */
+export function presserCantPostIn(
+	ctx: Pick<Ctx, "guilds" | "guild" | "user">,
+	channelId: ChannelId,
+): string | undefined {
+	const guild = ctx.guild;
+	if (!guild) return undefined;
+	const perms = ctx.guilds.permissionsFor(
+		guild.id,
+		channelId,
+		ctx.user.id,
+		ctx.user.roles,
+	);
+	if (hasPermissions(perms, P.ViewChannel | P.SendMessages) === false)
+		return `You can't send messages in <#${channelId}>, so I won't post there for you: choose another channel`;
+	return undefined;
+}

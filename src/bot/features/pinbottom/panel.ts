@@ -36,6 +36,7 @@ import {
 	type InServer,
 	type Response,
 	cantPostIn,
+	presserCantPostIn,
 	manageServer,
 } from "../../framework";
 import { forgetLastPost, repost } from "./repost";
@@ -227,7 +228,8 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 		// the channel menu's value
 		const channel = ctx.input.channels("channel")[0];
 		if (!channel) return { response: warn("Choose a channel.") };
-		const refused = cantPostIn(ctx, channel);
+		const refused =
+			presserCantPostIn(ctx, channel) ?? cantPostIn(ctx, channel);
 		if (refused) return { response: warn(refused + ".") };
 		let removed = false;
 		const box = readBox(ctx.input.text("message"), (t) => {

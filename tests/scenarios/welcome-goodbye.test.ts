@@ -225,7 +225,7 @@ describe("welcome / goodbye messages", () => {
 		]);
 	});
 
-	it("KNOWN BUG: welcome: posts in a channel the setter can't send in", async () => {
+	it("welcome: a channel the setter can't send in is refused", async () => {
 		const s = setup();
 		const modRole = s.guild.addRole("mod", Perm.ManageGuild);
 		const mod = t.discord.createUser("mod");
@@ -240,10 +240,27 @@ describe("welcome / goodbye messages", () => {
 				},
 			],
 		});
-		await save(s, "welcome", hidden, "hi {Mention}", mod);
-		const { greet } = await join(s, hidden);
-		expect(t.discord.redact(greet.body.content)).toBe(
-			"hi <@<user:newbie>>",
+		const panel = await openPanel(s, mod);
+		const form = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(panel, mod, buttonIds(panel, "Edit")[0]!),
+		);
+		const answer = await t.discord.waitForInteractionResponse(
+			t.discord.submitLabelledModal(
+				s.config,
+				mod,
+				form.data.custom_id,
+				{
+					channel: { type: 8, values: [hidden.id] },
+					message: { type: 4, value: "hi {Mention}" },
+				},
+				{ message: panel },
+			),
+		);
+		expect(t.discord.redact(textOf(answer.data))).toContain(
+			"You can't send messages in <#<channel:staff-only>>, so I won't post there for you",
+		);
+		await nothingSent(() =>
+			s.guild.addMember(t.discord.createUser("newbie")),
 		);
 	});
 
