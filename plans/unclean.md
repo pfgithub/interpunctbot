@@ -11,12 +11,10 @@
 ## 4. Duplication
 
 - **Role-order maths twice; the permission-bit idiom about 8 times**; bot guild permissions in 3 places.
-- **`tickets/invitation.ts` reimplements `arg.message`**, error strings included.
 - **Hard-coded values instead of shared ones:**
     - Marker emoji ids instead of `MARKERS`.
     - Three different support-server links.
     - Hand-built `interpunct.info` URLs instead of `docsURL`.
-    - The "autodelete limit" message exists three times, and the copies have drifted.
 - **The same tiny helpers in many places:** `sleep` in 11 places, `plural` with 4 different signatures, markdown escaping in 3 or 4 variants, `manageBot` requires declared 8 times and written inline 21 times, `prefix + command` built 17 different ways.
 - **The duration tokenizer is written twice.**
 - **Raw numbers where `discord-api-types` has names**: Discord error codes, plus channel, interaction and component type numbers.
@@ -31,7 +29,7 @@
     - `sub`/`str` option builders, the `POST_MSG` route constant, `sleep` and the bot's role by name: `tests/harness/helpers.ts` has them now, and five files use it; the rest still have their own copies.
     - Role positions set by hand 30 times, with a workaround to tell the bot.
 - **The fake Discord is weakly typed**: about 36 `any`, untyped components, and an untyped `RecordedCall.body`.
-- **Ticket tests are spread over 7 files with overlapping cases**, and `openTicket` is defined 3 times. `buttons-panels.test.ts` duplicates `button-games`; `message-tools` also covers `info` and `randomword`.
+- **Ticket tests are spread over 7 files with overlapping cases** (`tickets.test.ts` and `ticket-commands.test.ts` set up the same way), and `openTicket` is defined 3 times (`tickets`, `ticket-commands`, `quickrank-ticket`). `buttons-panels.test.ts` duplicates `button-games`; `message-tools` also covers `info` and `randomword`.
 - **Wire snapshots are too big to review**: 12k and 9k lines. Render the components compactly.
 - **The unit-test layout is inconsistent:**
     - The framework test harness is written 4 times.
@@ -49,7 +47,6 @@
 
 ## 2. Cryptic abbreviations
 
-- **`printrule`** (autodelete): it formats a rule, so `formatRule`.
 - **`Msg`, `md`, `cdn`, `fits`, `none`, `place`, `split`, `square`, `fire`, `label`** are exported from framework or feature modules. Short generic exports read badly at the import site.
 
 ## 3. Names that say the wrong thing
@@ -57,7 +54,6 @@
 - **`lib/mentions.ts` vs `framework/mentions.ts`**: the first builds `allowed_mentions` (rename it `allowedMentions.ts`); the second decides who a stored text may ping.
 - **`common.ts` (×2: `styles/`, `msgtools/`)**: grab-bag file names.
 - **`Pinbottom` / `pinbottom`**: fine as a user-facing feature name, but `pinbottom/command.ts` is the only singular `command.ts`.
-- **`tickets/index.ts` exports `settings`** and is imported as `* as settings`, which reads like the settings feature.
 - **`kind: "words"` on `channelByName`**: used as a behaviour flag, not a docs kind.
 
 ## 4. The same name for different things
@@ -84,8 +80,7 @@ These exported names are defined more than once with different meanings:
 
 ## 5. Spelling and casing inconsistencies
 
-- **`ID` vs `Id`:** most code uses `Id`, but there is still `nextID`.
-- **`get…` vs `…Of` vs bare nouns for getters:** `getPrefix`, `getUnknownCommandMessages`, `pinbottomOf`, `ticketConfig`, `quickrankConfig`, `listRules`.
+- **`get…` for getters:** the framework's `GuildSettings` (`getPrefix`, `getManageBotRole`, `getFunEnabled`, `getCommandErrors`), used in most features.
 - **`new…` vs `make…` vs `create…`:** `newErrorCode` next to `make…` (`makeCtx`, `makeBackgroundCtx`, and the games' `make…`) and `create…` (`createCore`, `createTicket`, `createRest`).
 - **`…Commands` vs `commands`:** some features export `commands`, others `speedrunCommands` / `infoCommands` / `remindmeCommands`.
 
@@ -224,6 +219,36 @@ with no single feature go to D.
   `tests/unit`, and the scenario tests of no single feature.
 
 A session says in its report which files it read, so none is skipped.
+
+## Left after C's pass
+
+C read every file of its share. What it found and didn't fix, because the fix is in another
+share or wants its own change:
+
+- **Panels repeat the framework's job:** the accent colours (`WARNING`, `ON`) and a `warn`
+  reply helper are written in 5 panels (tickets, quickrank, welcome, autodelete,
+  panels/builder). Discord's 25-option select limit is a constant in several features
+  (`custom-commands/message-menu.ts`, `autoban/panel.ts`, `quickrank/ranks.ts`). Both belong
+  in the framework (D).
+- **`framework/timers.ts`'s `timedEvent` takes a hand-written `parse`:** it could take a
+  stored-json `Check`, as the ticket timers now read their payloads; `fun/remindme.ts` still
+  casts by hand (D, B).
+- **`db-stats.ts` knows each feature's stored settings shape** to count what is set up; each
+  feature could say what it counts (A, with each feature's owner).
+- **A panel opened before a deploy that changes its stored state** breaks on its next
+  render: stored element states have no version (tickets' are converted by the migration,
+  others aren't).
+- **Two "and" lists:** `lib/text.ts` `humanList` (Oxford comma) and quickrank's `andList`
+  (none). Merging them changes visible text.
+- **Other features' tests spell the quickrank settings by hand** (`long-timers`,
+  `dispatcher`): `tests/harness/quickrank.ts` has `quickrankSettings`.
+- **`ticket-logs.test.ts` makes an uploads channel** and checks nothing is posted there;
+  nothing stores one any more.
+- **`timed_events.search`** names the column a timed event is found by (its kind and key);
+  a clearer name wants a migration.
+- **Games:** the retention metric's label is `games` though it counts elements; the random
+  word trophies map and `pause.ts` are module-level maps (B).
+- **The demo's autodelete sample** points to removed commands (B).
 
 # Confirmation pass
 

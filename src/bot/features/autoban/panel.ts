@@ -1,9 +1,8 @@
-// The /settings page for autoban (and `/autoban`): the words that get a member banned when
-// they join with one in their name, a menu to remove some, and Add words (a form, one word
-// per line). Says when the bot can't ban, so the list doesn't look like it works when it
-// doesn't. The old `autoban add`, `autoban list` and `autoban clear` say where they went.
+// `/autoban` (or `ip!autoban`, and the /settings page): the words that get a member banned
+// when they join with one in their name, a menu to remove some, and Add words (a form, one
+// word per line). Says when the bot can't ban, so the list doesn't look like it works when
+// it doesn't. The old `autoban add`, `autoban list` and `autoban clear` say where to go.
 
-import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { backToSettings } from "../settings/back";
 import { callMarkdown, moved, type MovedTo } from "../channels/removed";
 import {
@@ -25,7 +24,8 @@ import {
 	type InServer,
 	type Response,
 } from "../../framework";
-import { addAutobanWords, autobanWords, setAutobanWords } from "./storage";
+import { addAutobanWords, loadAutobanWords, saveAutobanWords } from "./storage";
+import { botCanBan } from "./join";
 
 type State = { words: string[] };
 type Msg = { t: "add" } | { t: "remove"; values: string[] } | { t: "settings" };
@@ -40,21 +40,10 @@ const MENU_MAX = 25;
 
 const code = (s: string) => "`" + escapeNoPings(s).replace(/`/g, "ˋ") + "`";
 
-/** Whether the bot has Ban Members on the server (undefined: it can't tell). */
-function botCanBan(ctx: GuildCtx): boolean | undefined {
-	const guildId = ctx.guild.id;
-	const roles = ctx.guilds.botRoles(guildId);
-	const botId = ctx.guilds.botUserId;
-	const perms =
-		roles && botId
-			? ctx.guilds.guildPermissions(guildId, botId, roles)
-			: undefined;
-	return perms === undefined ? undefined : (perms & P.BanMembers) !== 0n;
-}
-
 function render(state: State, ctx: GuildCtx) {
 	const { words } = state;
-	const cantBan = words.length > 0 && botCanBan(ctx) === false;
+	const cantBan =
+		words.length > 0 && botCanBan(ctx.guilds, ctx.guild.id) === false;
 	return layout<Msg>([
 		row<Msg>(button({ label: "‹ All settings", on: { t: "settings" } })),
 		textBlock(
@@ -152,10 +141,10 @@ export const autobanPanel = element<State, Msg, InServer>({
 						return w === undefined ? [] : [w];
 					}),
 				);
-				const words = (await autobanWords(guildId)).filter(
+				const words = (await loadAutobanWords(guildId)).filter(
 					(w) => !gone.has(w),
 				);
-				await setAutobanWords(guildId, words);
+				await saveAutobanWords(guildId, words);
 				return { state: { words } };
 			}
 			case "add": {
@@ -165,7 +154,7 @@ export const autobanPanel = element<State, Msg, InServer>({
 					.split("\n")
 					.map((w) => w.trim())
 					.filter((w) => w);
-				const all = await autobanWords(guildId);
+				const all = await loadAutobanWords(guildId);
 				const added = [...new Set(typed)].filter(
 					(w) => !all.includes(w),
 				);
@@ -193,29 +182,29 @@ export const autobanCommand: Command = command({
 	async run(ctx) {
 		return autobanPanel.create(
 			ctx,
-			{ words: await autobanWords(ctx.guild.id) },
+			{ words: await loadAutobanWords(ctx.guild.id) },
 			{ visibility: "private" },
 		);
 	},
 });
 
-const NOW: MovedTo = async (ctx) =>
+const IN_THE_PANEL: MovedTo = async (ctx) =>
 	`Autoban words are in one place now: ${await callMarkdown(ctx, autobanCommand)} lists them, adds some and removes some.`;
 
 export const movedCommands: Command[] = [
 	"autoban add",
 	"autoban list",
 	"autoban clear",
-].map((name) => moved(name, NOW));
+].map((name) => moved(name, IN_THE_PANEL));
 
 /** /settings: the page, in place of the pressed message. */
 export async function autobanPage(ctx: GuildCtx): Promise<Response> {
 	return autobanPanel.swapIn(ctx, {
-		words: await autobanWords(ctx.guild.id),
+		words: await loadAutobanWords(ctx.guild.id),
 	});
 }
 
 export async function autobanSummary(ctx: GuildCtx): Promise<string> {
-	const n = (await autobanWords(ctx.guild.id)).length;
+	const n = (await loadAutobanWords(ctx.guild.id)).length;
 	return n ? `${n} word${n === 1 ? "" : "s"}` : "Off";
 }

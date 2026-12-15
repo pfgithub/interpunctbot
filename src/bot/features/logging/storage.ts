@@ -3,12 +3,12 @@
 import GuildRow from "../../../db/guild-row";
 
 export async function loggingEnabled(guildId: string): Promise<boolean> {
-	return (await new GuildRow(guildId).get("logging")) === "true";
+	return (await new GuildRow(guildId).load("logging")) === "true";
 }
 
 export async function setLoggingEnabled(
 	guildId: string,
 	enabled: boolean,
 ): Promise<void> {
-	await new GuildRow(guildId).set("logging", String(enabled));
+	await new GuildRow(guildId).save("logging", String(enabled));
 }

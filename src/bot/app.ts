@@ -27,7 +27,7 @@ import { reportRestart } from "./features/debug/restart";
 import {
 	applyAutodelete,
 	cancelAutodeleteOnPin,
-} from "./features/autodelete/handler";
+} from "./features/autodelete/apply-rules";
 import { createPauseTracker } from "./features/autodelete/pause";
 import { updateActivity } from "./events/activity";
 import GuildRow from "../db/guild-row";
@@ -40,7 +40,7 @@ import {
 } from "../db/guild-deletion";
 import { TimedEvents } from "../jobs/timed-events";
 import { runTimedEvent } from "../jobs/run-timed-event";
-import { startGameRetention } from "../jobs/retention";
+import { startElementRetention } from "../jobs/retention";
 import {
 	discordErrorCode,
 	reportError,
@@ -169,7 +169,7 @@ export function startBot(bot: Bot): void {
 
 		if (isFirstProcess()) {
 			startErrorReportRetention();
-			startGameRetention(countAbandoned);
+			startElementRetention(countAbandoned);
 			startGuildDeletionSweep(guildDeletionDeps);
 		}
 	});

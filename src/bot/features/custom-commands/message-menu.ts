@@ -35,8 +35,8 @@ import {
 } from "../../framework";
 import { beforeCommand, code } from "../../framework/naming";
 import { panelCommand } from "./panel";
-import { saveReply, whyNot } from "./replies";
-import { customCommands } from "./storage";
+import { saveReply, whyNot } from "./save-reply";
+import { loadCustomCommands } from "./storage";
 
 /** Discord's limit for a select's options. */
 const MAX_OPTIONS = 25;
@@ -152,9 +152,9 @@ export const saveRoute = route({
 
 /** The server's saved replies (text custom commands), by name. */
 async function repliesOf(guildId: string) {
-	return Object.entries(await customCommands(guildId))
+	return Object.entries(await loadCustomCommands(guildId))
 		.flatMap(([name, c]) =>
-			c.type === "command"
+			c.type === "reply"
 				? [{ name, text: c.text, design: storedDesign(c.design) }]
 				: [],
 		)

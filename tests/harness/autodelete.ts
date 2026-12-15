@@ -46,3 +46,37 @@ export function addRuleSteps(rule: RuleParts): Step[] {
 		{ click: "Add the rule" },
 	];
 }
+
+/**
+ * An autodelete delete rule as the bot stores it (src/bot/features/autodelete/storage.ts),
+ * for a guild's row seeded before the bot reads it: every message, by anyone, in every
+ * channel, unless `parts` says otherwise.
+ */
+export function storedDeleteRule(
+	id: number,
+	afterMs: number,
+	parts: {
+		channels?: string[];
+		users?: string[];
+		roles?: string[];
+		messages?:
+			{ type: "all" | "chat" } | { type: "prefix"; prefixes: string[] };
+		keepRoles?: string[];
+		onlyRoles?: string[];
+	} = {},
+) {
+	return {
+		type: "delete",
+		id,
+		channels: [],
+		users: [],
+		roles: [],
+		messages: { type: "all" },
+		afterMs,
+		keepRoles: [],
+		onlyRoles: [],
+		disabled: false,
+		pausedIn: [],
+		...parts,
+	};
+}

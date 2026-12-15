@@ -2,7 +2,7 @@
 
 import type { DocsPage } from "../../framework";
 
-export const pages: DocsPage[] = [
+export const docsPages: DocsPage[] = [
 	{
 		path: "/help/customcommands",
 		panel: "replies",

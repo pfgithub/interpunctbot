@@ -1,6 +1,24 @@
-import * as d from "discord-api-types/v10";
-import type { BackgroundCtx } from "../../framework";
-import { autobanWords } from "./storage";
+// Autoban on join: a member who joins with one of the server's words in their name is
+// banned, if the bot can.
+
+import type * as d from "discord-api-types/v10";
+import { PermissionFlagsBits as P } from "discord-api-types/v10";
+import type { BackgroundCtx, GuildLookup } from "../../framework";
+import { loadAutobanWords } from "./storage";
+
+/** Whether the bot has Ban Members on the server (undefined: it can't tell). */
+export function botCanBan(
+	guilds: GuildLookup,
+	guildId: string,
+): boolean | undefined {
+	const roles = guilds.botRoles(guildId);
+	const botId = guilds.botUserId;
+	const perms =
+		roles && botId
+			? guilds.guildPermissions(guildId, botId, roles)
+			: undefined;
+	return perms === undefined ? undefined : (perms & P.BanMembers) !== 0n;
+}
 
 /**
  * The member-add hook: bans a member who joined with one of the server's words in their
@@ -15,25 +33,17 @@ export async function autobanOnJoin(
 	const userId = member.user.id;
 	// Discord's display name: nickname, else global name, else username
 	const name = member.nick ?? member.user.global_name ?? member.user.username;
-	const nameParts = (await autobanWords(guildId)).filter((screen) =>
-		name.toLowerCase().includes(screen.toLowerCase()),
+	const found = (await loadAutobanWords(guildId)).filter((word) =>
+		name.toLowerCase().includes(word.toLowerCase()),
 	);
-	if (nameParts.length === 0) return;
-	// the bot may ban them: it outranks them and has Ban Members
-	const botRoles = ctx.guilds.botRoles(guildId);
-	const botId = ctx.guilds.botUserId;
-	const botPerms =
-		botRoles && botId
-			? ctx.guilds.guildPermissions(guildId, botId, botRoles)
-			: undefined;
+	if (found.length === 0) return;
 	const bannable =
 		ctx.guilds.botOutranks(guildId, userId, member.roles) === true &&
-		botPerms !== undefined &&
-		(botPerms & d.PermissionFlagsBits.BanMembers) !== 0n;
+		botCanBan(ctx.guilds, guildId) === true;
 	if (!bannable) return;
 	await ctx.discord.ban(
 		guildId,
 		userId,
-		`Name contains dissallowed words: ${nameParts.join(`, `)}`,
+		`Name contains disallowed words: ${found.join(", ")}`,
 	);
 }

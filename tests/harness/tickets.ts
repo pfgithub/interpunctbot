@@ -1,14 +1,78 @@
 // Tickets from a test: the Open a ticket button, posted the way a server posts it (the
-// /ticket panel's Post the button).
+// /ticket panel's Post the button), opening a ticket with it or with the invitation's
+// reaction, and the stored ticket settings.
 
 import { findButton, type Component } from "../../demo/flow/view";
+import { dbJson, type BotProcess } from "./bot";
 import type {
 	FakeChannel,
 	FakeDiscord,
+	FakeGuild,
 	FakeMessage,
 	FakeUser,
+	RecordedCall,
 } from "./fake-discord";
 import { Panel } from "./panels";
+
+const CREATE_CHANNEL = "POST /guilds/:guild_id/channels";
+const PUT_REACTION =
+	"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me";
+
+/** The ticket settings stored for the guild (src/bot/features/tickets/storage.ts), if any. */
+export async function storedTicketSettings(
+	bot: BotProcess,
+	guildId: string,
+): Promise<any> {
+	const [row] = await bot.query<{ ticket: unknown }>(
+		"select ticket from guilds where id = ?",
+		[guildId],
+	);
+	return row?.ticket == null ? undefined : dbJson(row.ticket);
+}
+
+/**
+ * `user` reacts 📬 on the invitation message: their new ticket's channel once its header
+ * has the 📬 too, the channel's creation and the header's send as the bot made them, and
+ * the mark() before the reaction.
+ */
+export async function reactForTicket(
+	discord: FakeDiscord,
+	guild: FakeGuild,
+	invitation: FakeMessage,
+	user: FakeUser,
+): Promise<{
+	start: number;
+	created: RecordedCall;
+	channel: FakeChannel;
+	header: FakeMessage;
+	headerCall: RecordedCall;
+}> {
+	const start = discord.mark();
+	discord.userReacts(invitation, user, "📬");
+	const created = await discord.waitForCall(
+		(c) => c.route === CREATE_CHANNEL,
+		{ after: start },
+	);
+	const channel = discord.channelNamed(guild, "ticket-" + user.id);
+	if (!channel) throw new Error("no ticket was opened");
+	const headerCall = await discord.waitForBotMessage(channel, {
+		after: start,
+	});
+	await discord.waitForCall(
+		(c) =>
+			c.route === PUT_REACTION &&
+			c.params.channel_id === channel.id &&
+			c.params.emoji === "📬",
+		{ after: start },
+	);
+	return {
+		start,
+		created,
+		channel,
+		header: discord.botMessagesIn(channel)[0]!,
+		headerCall,
+	};
+}
 
 /**
  * `user` opens the ticket panel (`ip!ticket`) in `channel` and posts the button there with
@@ -71,10 +135,7 @@ export async function pressTicketButton(
 	const channel = discord.channelNamed(guild, "ticket-" + user.id);
 	if (!channel) throw new Error("no ticket was opened");
 	await discord.waitForCall(
-		(c) =>
-			c.route ===
-				"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me" &&
-			c.params.channel_id === channel.id,
+		(c) => c.route === PUT_REACTION && c.params.channel_id === channel.id,
 		{ after: start },
 	);
 	return { start, channel, header: discord.botMessagesIn(channel)[0]! };

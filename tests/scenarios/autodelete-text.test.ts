@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
-import { addRuleSteps } from "../harness/autodelete";
+import { addRuleSteps, storedDeleteRule } from "../harness/autodelete";
 import {
 	ALL_PERMISSIONS,
 	Perm,
@@ -107,15 +107,10 @@ describe("autodelete (text)", () => {
 				...addRuleSteps({ in: ["auto"], after: "5m", which: "chat" }),
 			]);
 			expect(await storedRules(s.guild.id)).toEqual([
-				{
-					type: "match",
+				storedDeleteRule(1, 5 * 60 * 1000, {
 					channels: [s.auto.id],
-					users: [],
-					roles: [],
-					messages: { type: "textonly" },
-					duration: 5 * 60 * 1000,
-					id: 1,
-				},
+					messages: { type: "chat" },
+				}),
 			]);
 			await play(session, [{ send: "ip!autodelete list" }]);
 			expect(lastMessage(session, "config", "owner"))

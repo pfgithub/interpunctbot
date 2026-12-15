@@ -1,14 +1,9 @@
-// Database connection.
+// The database connection, made on first use.
 //
-// Production (NixOS module): INTERPUNCT_PG_SOCKET_DIR is set (e.g. /run/postgresql) and the
-// bot connects to Postgres over the unix socket with peer authentication, as the database
-// role named like its Unix user. No password exists anywhere.
-//   INTERPUNCT_PG_SOCKET_DIR  socket directory
-//   INTERPUNCT_PG_DATABASE    database name (default: interpunct)
-//   INTERPUNCT_PG_USER        role (default: the current Unix user)
-//
-// Development and tests: $INTERPUNCT_CONFIG_DIR/knexfile.json (default ./config/knexfile.json),
-// the entry for NODE_ENV (default "development").
+// Production (NixOS module): Postgres over its unix socket (env.pgSocketDir) with peer
+// authentication, as the database role named like the bot's Unix user: no password exists
+// anywhere. Development and tests: the knexfile in env.configDir, its entry for env.nodeEnv.
+// src/env.ts has each variable and its default.
 
 import fs from "fs";
 import os from "os";
@@ -42,18 +37,22 @@ function knexConfig(): KnexT.Config | undefined {
 			"utf-8",
 		);
 	} catch {
-		log.warn("No knexfile found. The bot will not be able to run.");
+		log.warn("No knexfile found: the bot can't use its database.");
 		return undefined;
 	}
 	const configs = JSON.parse(configText) as Record<string, KnexT.Config>;
 	return ownGet(configs, env.nodeEnv);
 }
 
-const config = knexConfig();
-const connection: KnexT | undefined = config ? Knex(config) : undefined;
+/** undefined until the first db(); null when none is configured */
+let connection: KnexT | null | undefined;
 
 /** The database. Throws if none is configured (no knexfile, see above). */
 export function db(): KnexT {
+	if (connection === undefined) {
+		const config = knexConfig();
+		connection = config ? Knex(config) : null;
+	}
 	if (!connection) throw new Error("No database configured");
 	return connection;
 }

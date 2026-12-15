@@ -5,121 +5,92 @@ import {
 	allowedMentions,
 	arrayOf,
 	boolean,
+	jsonSetting,
 	messageRef,
 	number,
 	object,
-	readStored,
-	recordOf,
 	string,
 	unknown,
-	type Check,
+	type Infer,
 } from "../../../db/stored-json";
-import type { AllowedMentions } from "../../../lib/mentions";
 
-export type TicketMessageType =
-	// clicking the join button when you already have a ticket
-	| "doublejoin"
-	// assigning the ticket to yourself
-	| "selfassign";
-export type TicketConfig = {
-	main: {
-		/// category id
-		category?: string;
-		/// message id (globally unique but channel is included for resolution if necessary)
-		invitation?: { channel: string; message: string };
-		joinmsg?: string;
-		/** What `joinmsg` may ping, decided when it was set (mentionsSetterCanSend). Unset for older configs. */
-		joinmsgMentions?: AllowedMentions;
-		/** a fancy welcome message (design.ts); `joinmsg` then holds its texts, one per line */
-		joinmsgDesign?: unknown[];
-		logs?: { uploads_2?: string; pretty: string };
-		transcripts?: string;
-		/// autodelete ms
-		autoclose?: number;
-		/// time to delete ms
-		deletetime?: number;
-		ping?: string;
-		/** What `ping` may ping, decided when it was set (mentionsSetterCanSend). Unset for older configs. */
-		pingMentions?: AllowedMentions;
-		enable_assignment?: boolean;
-		// {Mention} is mention, {Name} is name
-		messages?: { [key in TicketMessageType]?: string };
+/** The texts a server can change, by kind (`messages.ts` has their defaults). */
+const TEXTS = object(
+	{},
+	{
+		/** opening a ticket when you already have one */
+		alreadyOpen: string,
+		/** claiming the ticket */
+		claimed: string,
+	},
+);
+export type TicketTextKind = keyof Infer<typeof TEXTS>;
 
-		creator_cannot_close?: boolean; // double negative, enjoyable
-		dm_on_close?: boolean;
+const CONFIG = object(
+	{},
+	{
+		/** the category the ticket channels are made in */
+		category: string,
+		/** the message whose reactions open a ticket */
+		invitation: messageRef,
+		/** the message the ticket starts with */
+		welcome: string,
+		/** what `welcome` may ping, decided when it was set; unset: whatever it mentions */
+		welcomeMentions: allowedMentions,
+		/** a design for the welcome message (design.ts); `welcome` then holds its texts, one per line */
+		welcomeDesign: arrayOf(unknown),
+		/** the logs channel: "Created ticket" and "Closed by …" notices (no command sets it) */
+		logsChannel: string,
+		/** the channel every ticket message is copied to */
+		transcripts: string,
+		/** ms after which a ticket nobody wrote in closes */
+		autoclose: number,
+		/** ms a closed ticket's channel stays before it's deleted */
+		deleteAfter: number,
+		/** the staff ping when the member first writes */
+		ping: string,
+		/** what `ping` may ping, decided when it was set; unset: whatever it mentions */
+		pingMentions: allowedMentions,
+		/** staff can claim a ticket (Claim, 📝) */
+		claiming: boolean,
+		/** {Mention} is the member's mention, {Name} their name */
+		texts: TEXTS,
+		/** members can't close their own ticket once they wrote in it */
+		creatorCannotClose: boolean,
+		/** the member gets a direct message when their ticket closes */
+		dmOnClose: boolean,
 		/** asked in a form when a member opens a ticket; the answer starts the ticket */
-		question?: string;
+		question: string,
 		/** the Open a ticket button the ticket panel posted last */
-		button?: { channel: string; message: string };
-	};
-};
+		button: messageRef,
+	},
+);
+export type TicketConfig = Infer<typeof CONFIG>;
 
 /** The ticket settings of a server that hasn't set any. */
-const ticketDefault = (): TicketConfig => ({
-	main: {
-		dm_on_close: true, // defaults to true if tickets haven't been configured
-	},
-});
+const setting = jsonSetting("ticket", CONFIG, () => ({ dmOnClose: true }));
 
-const CHECK: Check<TicketConfig> = object({
-	main: object(
-		{},
-		{
-			category: string,
-			invitation: messageRef,
-			joinmsg: string,
-			joinmsgMentions: allowedMentions,
-			joinmsgDesign: arrayOf(unknown),
-			logs: object({ pretty: string }, { uploads_2: string }),
-			transcripts: string,
-			autoclose: number,
-			deletetime: number,
-			ping: string,
-			pingMentions: allowedMentions,
-			enable_assignment: boolean,
-			messages: recordOf(string),
-			creator_cannot_close: boolean,
-			dm_on_close: boolean,
-			question: string,
-			button: messageRef,
-		},
-	),
-});
-
-const read = (stored: unknown, guildId: string): TicketConfig =>
-	readStored(stored, CHECK, ticketDefault(), "guilds.ticket", guildId);
-
-export async function ticketConfig(guildId: string): Promise<TicketConfig> {
-	return read(await new GuildRow(guildId).get("ticket"), guildId);
-}
+export const loadTicketConfig = (guildId: string): Promise<TicketConfig> =>
+	setting.load(guildId);
 
 /** Whether the server has ever set a ticket setting. */
-export async function ticketsConfigured(guildId: string): Promise<boolean> {
-	return (await new GuildRow(guildId).get("ticket")) != null;
+export async function hasTicketSettings(guildId: string): Promise<boolean> {
+	return (await new GuildRow(guildId).load("ticket")) != null;
 }
 
-/** undefined removes every ticket setting (`ticket disable`). */
-export async function setTicketConfig(
+/** undefined removes every ticket setting (Turn tickets off). */
+export const saveTicketConfig = (
 	guildId: string,
-	config: TicketConfig | undefined,
-): Promise<void> {
-	await new GuildRow(guildId).setJson("ticket", config);
-}
+	value: TicketConfig | undefined,
+): Promise<void> => setting.save(guildId, value);
 
-/**
- * Changes the main settings, keeping the rest, in one locked change (GuildRow.updateJson);
- * returns every setting after it.
- */
-export async function updateTicketConfig(
+/** Changes the settings, keeping the rest, in one locked change; returns them all. */
+export function updateTicketConfig(
 	guildId: string,
-	change: (main: TicketConfig["main"]) => void,
+	change: (config: TicketConfig) => void,
 ): Promise<TicketConfig> {
-	return await new GuildRow(guildId).updateJson(
-		"ticket",
-		(stored) => read(stored, guildId),
-		(config) => {
-			change(config.main);
-			return config;
-		},
-	);
+	return setting.update(guildId, (config) => {
+		change(config);
+		return config;
+	});
 }

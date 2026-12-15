@@ -1,39 +1,46 @@
 // src/bot/features/autodelete/pause.ts: when a rule pauses in a channel where the bot can't delete.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AutodeleteRule } from "../../../src/bot/features/autodelete/storage";
+import type { DeleteRule } from "../../../src/bot/features/autodelete/storage";
 
 import { createPauseTracker } from "../../../src/bot/features/autodelete/pause";
 
 const WINDOW_MS = 5 * 60 * 1000;
-const rule: AutodeleteRule = {
+const rule: DeleteRule = {
 	id: 1,
-	type: "channel",
-	channel: "100",
-	duration: 1000,
+	type: "delete",
+	channels: ["100"],
+	users: [],
+	roles: [],
+	messages: { type: "all" },
+	afterMs: 1000,
+	keepRoles: [],
+	onlyRoles: [],
+	disabled: false,
+	pausedIn: [],
 };
 
 /** A stored pause that finishes when the test says so. */
 function slowStore() {
 	const writes: { paused: boolean; done: (changed: boolean) => void }[] = [];
-	const setPaused = (paused: boolean) =>
+	const savePaused = (paused: boolean) =>
 		new Promise<boolean>((done) => writes.push({ paused, done }));
-	return { setPaused, writes };
+	return { savePaused, writes };
 }
 
-describe("autodeleteAllowed", () => {
+describe("canQueueDelete", () => {
 	afterEach(() => {
 		vi.useRealTimers();
 	});
 
 	it("a match while the pause is being stored is skipped too", async () => {
 		vi.useFakeTimers();
-		const { autodeleteAllowed } = createPauseTracker();
-		const { setPaused, writes } = slowStore();
+		const { canQueueDelete } = createPauseTracker();
+		const { savePaused, writes } = slowStore();
 		const allowed = (canDelete: boolean) =>
-			autodeleteAllowed("g1", rule, "100", canDelete, {
+			canQueueDelete("g1", rule, "100", canDelete, {
 				timedEvents: { cancelDeletesInChannel: async () => 0 },
-				setPaused,
+				savePaused,
 			});
 		for (let i = 0; i < 4; i++) expect(await allowed(false)).toBe(true);
 		vi.advanceTimersByTime(WINDOW_MS);

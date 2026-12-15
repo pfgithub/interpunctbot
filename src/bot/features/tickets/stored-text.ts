@@ -1,16 +1,15 @@
-// The check of a stored ticket text (the welcome message, the staff ping) that the panel
-// uses. The old setup commands' notices are in moved.ts.
+// Checking a ticket text the panel stores: what it may ping is decided when it's set, by who
+// sets it.
 
 import { unpingedRoles, type AllowedMentions } from "../../../lib/mentions";
 import { setterMentions, withoutUnsendable, type Ctx } from "../../framework";
 
 /**
- * A stored ticket text and what it may ping: @everyone and @here only if its setter has
- * Mention Everyone (otherwise they're taken out, with a warning), and the roles its setter
- * could ping (a warning names the others). Texts stored before this check keep pinging
- * what they mention.
+ * A ticket text to store (the welcome message, the staff ping) and what it may ping:
+ * @everyone and @here only if its setter has Mention Everyone (otherwise they're taken
+ * out, with a warning), and the roles its setter could ping (a warning names the others).
  */
-export function vetText(
+export function vetStoredText(
 	ctx: Ctx,
 	text: string,
 	what: string,

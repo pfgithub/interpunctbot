@@ -510,14 +510,13 @@ describe("settings", () => {
 			const guild = t.discord.createGuild();
 			const channel = guild.addChannel("general");
 			await t.bot.query(
-				"insert into guilds (id, prefix, autoban, events) values (?, ?, ?, ?)",
+				"insert into guilds (id, prefix, autoban, member_messages) values (?, ?, ?, ?)",
 				[
 					guild.id,
 					"ip!",
 					JSON.stringify(["twitch.tv"]),
 					JSON.stringify({
-						userJoin: {
-							action: "message",
+						welcome: {
 							message: "hi {Name}",
 							channel: channel.id,
 						},

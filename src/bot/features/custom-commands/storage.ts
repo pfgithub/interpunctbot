@@ -1,65 +1,50 @@
-// A server's custom commands, quote lists and panel commands, by lowercase name: one JSON
-// object in the guild's row (the `custom_commands` column).
+// A server's custom commands by lowercase name: saved replies, quote lists and panel
+// commands, in one JSON object in the guild's row (the `custom_commands` column).
 
-import GuildRow, { type NotPromise } from "../../../db/guild-row";
+import type { NotPromise } from "../../../db/guild-row";
 import {
 	arrayOf,
+	jsonSetting,
 	literal,
 	object,
 	oneOf,
-	readStored,
 	recordOf,
 	string,
 	unknown,
+	type Infer,
 } from "../../../db/stored-json";
 import { nullProto } from "../../../lib/safekeys";
 
-type CustomCommand =
-	| { type: "list"; pastebin: string }
-	/** `text`: the reply, or a design's texts one per line (lists show it); `design`: a fancy one (design.ts) */
-	| { type: "command"; text: string; design?: unknown[] }
-	| { type: "sendpanel"; guild_command_name: string };
-export type CustomCommands = { [name: string]: CustomCommand };
-
-const CHECK = recordOf<CustomCommand>(
+const COMMANDS = recordOf(
 	oneOf(
-		object({ type: literal("list"), pastebin: string }),
+		// replies with `text`, or with a design (design.ts) whose texts, one per line, are
+		// `text` (lists and previews show it)
 		object(
-			{ type: literal("command"), text: string },
+			{ type: literal("reply"), text: string },
 			{ design: arrayOf(unknown) },
 		),
-		object({ type: literal("sendpanel"), guild_command_name: string }),
+		// replies with a quote from a paste on pastebin.com (quote-lists.ts)
+		object({ type: literal("quotes"), pasteId: string }),
+		// posts a panel the panel editor saved, by its name
+		object({ type: literal("panel"), panelName: string }),
 	),
 );
+/** by lowercase name; null-prototype (names are user-chosen and looked up by user text) */
+export type CustomCommands = Infer<typeof COMMANDS>;
+export type CustomCommand = CustomCommands[string];
 
-/** null-prototype: names are user-chosen and looked up by user text */
-const commandsFrom = (stored: unknown, guildId: string): CustomCommands =>
-	readStored(
-		stored,
-		CHECK,
-		nullProto<CustomCommands>({}),
-		"guilds.custom_commands",
-		guildId,
-	);
+const setting = jsonSetting("custom_commands", COMMANDS, () =>
+	nullProto<CustomCommands>({}),
+);
 
-export async function customCommands(guildId: string): Promise<CustomCommands> {
-	return commandsFrom(
-		await new GuildRow(guildId).get("custom_commands"),
-		guildId,
-	);
-}
+export const loadCustomCommands = (guildId: string): Promise<CustomCommands> =>
+	setting.load(guildId);
 
 /**
- * Changes the commands in one locked change (GuildRow.updateJson): `change` edits them in
- * place and returns what the caller gets. A change that changes nothing stores nothing.
+ * Changes the commands in one locked change: `change` edits them in place and returns what
+ * the caller gets. A change that changes nothing stores nothing.
  */
-export async function updateCustomCommands<R>(
+export const updateCustomCommands = <R>(
 	guildId: string,
-	change: (commands: CustomCommands) => NotPromise<R>,
-): Promise<R> {
-	return await new GuildRow(guildId).updateJson(
-		"custom_commands",
-		(stored) => commandsFrom(stored, guildId),
-		change,
-	);
-}
+	change: (all: CustomCommands) => NotPromise<R>,
+): Promise<R> => setting.update(guildId, change);

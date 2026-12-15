@@ -84,17 +84,17 @@ describe("readStored", () => {
 	});
 
 	it("optional fields that don't fit are left out; maps are null-prototype", () => {
-		const check = recordOf(object({}, { pinBottom: string }));
+		const check = recordOf(object({}, { message: string }));
 		const read = readStored(
-			{ "1": { pinBottom: "hi" }, "2": { pinBottom: 3 }, "3": "no" },
+			{ "1": { message: "hi" }, "2": { message: 3 }, "3": "no" },
 			check,
 			{},
 			"t.e",
 		);
 		expect(Object.getPrototypeOf(read)).toBeNull();
-		expect({ ...read }).toEqual({ "1": { pinBottom: "hi" }, "2": {} });
+		expect({ ...read }).toEqual({ "1": { message: "hi" }, "2": {} });
 		expect(reports.splice(0)).toEqual([
-			"t.e doesn't fit: t.e[…].pinBottom: not a string; t.e[…]: not an object",
+			"t.e doesn't fit: t.e[…].message: not a string; t.e[…]: not an object",
 		]);
 	});
 });

@@ -1,4 +1,4 @@
-// Who a ticket belongs to comes from its channel's topic (src/bot/features/tickets/close.ts,
+// Who a ticket belongs to comes from its channel's topic (src/bot/features/tickets/channel.ts,
 // topicOwner). A ticket channel whose topic names nobody (edited by hand, or made by hand in
 // the ticket category) still gets its messages copied to the transcripts channel.
 
@@ -23,10 +23,8 @@ describe("ticket owner", () => {
 			[
 				guild.id,
 				JSON.stringify({
-					main: {
-						category: category.id,
-						transcripts: transcripts.id,
-					},
+					category: category.id,
+					transcripts: transcripts.id,
 				}),
 			],
 		);
@@ -39,5 +37,32 @@ describe("ticket owner", () => {
 		expect(t.discord.redact(copy.body.content)).toBe(
 			"A ticket with no owner: [<@<user:member>>]: hello",
 		);
+	});
+
+	it("closing a ticket whose topic has no mark leaves the topic as it is", async () => {
+		const guild = t.discord.createGuild();
+		const category = guild.addChannel("TICKETS", { type: 4 });
+		const ticket = guild.addChannel("ticket-by-hand", {
+			parent_id: category.id,
+			topic: "C++ help",
+		});
+		await t.bot.query(
+			"insert into guilds (id, prefix, ticket) values (?, 'ip!', ?)",
+			[guild.id, JSON.stringify({ category: category.id })],
+		);
+		t.discord.deliverGuild(guild);
+		const msg = t.discord.userSends(ticket, guild.owner, "done here");
+		const start = t.discord.mark();
+		t.discord.userReacts(msg, guild.owner, "🗑️");
+		const edit = await t.discord.waitForCall(
+			(c) =>
+				c.route === "PATCH /channels/:channel_id" &&
+				c.params.channel_id === ticket.id,
+			{ after: start },
+		);
+		expect(edit.body).toEqual({
+			name: "closing-ticket-by-hand",
+			topic: "C++ help",
+		});
 	});
 });
