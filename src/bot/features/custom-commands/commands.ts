@@ -7,6 +7,7 @@ import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
 import {
 	arg,
 	callMarkdown,
+	commandRef,
 	code,
 	command,
 	escapeNoPings,
@@ -20,14 +21,13 @@ import {
 	manageServer,
 	typedCommand,
 } from "../../framework";
-import { savedRepliesCommand } from "./panel";
 import { loadCustomCommands, updateCustomCommands } from "./storage";
 import { listTexts } from "./texts";
 
 const success = (text: string) => reply(raw(text), { tone: "success" });
 
 const REPLIES_IN_THE_PANEL: MovedTo = async (ctx) =>
-	`Saved replies are added and changed in one place now: ${await callMarkdown(ctx, savedRepliesCommand)}, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).`;
+	`Saved replies are added and changed in one place now: ${(await commandRef(ctx, "command")).markdown}, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).`;
 
 /** What `command remove` and `lists edit` say about a saved reply: it's changed in /command. */
 async function savedReplyNotice(ctx: GuildCtx, name: string): Promise<string> {
@@ -240,7 +240,7 @@ const listsAdd: Command = command({
 	run: (ctx, { list }) => addOrEditList(ctx, "add", list ?? ""),
 });
 
-const listsEdit: Command = command({
+export const listsEdit: Command = command({
 	name: "lists edit",
 	slash: false,
 	docs: {

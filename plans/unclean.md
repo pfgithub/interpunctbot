@@ -155,9 +155,6 @@ share or wants its own change:
 - **Give a rank's state is `given?` plus `undone?` (`quickrank/give.ts`):** three states in
   two fields. A union would change the stored panel state, so it wants a reading of the old
   shape too.
-- **The saved-replies panel writes `typedCommand(prefix, "lists edit")` by hand
-  (`custom-commands/panel.ts`):** the command object is in commands.ts, which imports the
-  panel; the render has only the prefix (the same rule-13 pattern as A's send).
 - **`ip!customcommands` showing its help page is tested in custom-commands.test.ts:** it
   tests D's help fallback, not the feature.
 
