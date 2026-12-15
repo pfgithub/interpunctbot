@@ -65,7 +65,7 @@
 ## 6. Tooling, CI and infra
 
 - **knip skips the exports of the files being split** (`ignoreIssues` in `knip.json`): `sitegen.ts`, `slash-command-manager.ts`, `tests/harness/fake-discord.ts`, `lib/errors.ts` and `docs/dg.ts`. Take each out of the list once it is split, and remove what knip then reports.
-- **The test harness copies the hardening flags**: `tests/harness/start-bot.ts` passes `--disable-proto=delete` itself instead of reading `nix/node-flags.json`.
+- **The test harness copies the hardening flags**: `tests/harness/start-bot.ts` (edge, bot and launcher), `tests/harness/docs-dump.ts` and `tests/scenarios/registration-order.test.ts` pass `--disable-proto=delete` themselves instead of reading `nix/node-flags.json`. The launcher passes its own flags on to the bot processes, so the harness's are what they get.
 - **Separately:** check the licence for the Whitney font served publicly from `website/public/font/`.
 
 ## 7. Comment hygiene
@@ -224,13 +224,6 @@ The infrastructure side was fixed where it was small. What is left:
 - **Types:** battleship's `row.state as BattleshipState` and `seat as Seat` (×3); `styles/index.ts` `names()` casts through `unknown`, and `route.ts` repeats `parse`'s lookup with a `!`.
 - **Names:** `play` is both `/play` (`games/play.ts`) and the fake music player (`fun/jokes.ts`): add it to the "same name" table.
 
-### Infrastructure (bigger, or another session's area)
+### Infrastructure (another session's area)
 
-- **The NixOS VM tests run only in the monthly flake update** (`vm`, `vm-monitoring`, `deploy`): a change to `module.nix`, `deploy.nix` or `monitoring.nix` reaches production with `nix flake check --no-build` only. Run them in `test.yml` when `nix/**` changes, or in `deploy.yml` before deploying (GitHub's runners have KVM).
-- **`interpunct-deploy.sh` repeats the module's defaults** as `${…:-…}` fallbacks nix always overrides, and hard-codes the heartbeat directory (`/var/lib/interpunct/heartbeat`).
-- **`monitoring.nix` has five hand-written `InaccessiblePaths` lists** that have drifted (some include `/var/lib/private`, Grafana's has `/run/interpunct`, which nothing creates); the heartbeat unit repeats part of `commonHardening`.
-- **Option names that don't match:** `testingUsers` (nix) is `testing.users` (config); monitoring's `edgeMetricsPort` is the bot module's `edge.metricsPort`; the edge's `MemoryMax = "1G"` is fixed while the bot's is an option.
-- **Agent access's port (8091), path (`/ssh-tunnel/`) and key are written in about six places** (`scripts/agent/*.sh`, `tunnel-selftest.py`, the host config) next to `agent-access.nix`'s options.
-- **`local-smoke.sh` copies the module's permission-model flags** and hard-codes `x86_64-linux`; the launcher (`src/launcher.ts`) writes `--disable-proto=delete` itself. Both next to `nix/node-flags.json`.
-- **`src/config.ts` reads and parses the config file on import** (and logs), the last module that does work on import besides the registries listed in More #1.
 - **`usage_daily.shard` holds a bot process index**, not a shard (C: a column name).
