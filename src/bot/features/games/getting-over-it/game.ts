@@ -145,9 +145,12 @@ function happen(
 	const outcome = outcomes[index]!; // goi.json has no empty list of outcomes
 	const msg = typeof outcome === "string" ? outcome : outcome.msg;
 	state.events.push(`${state.event_index++} - ${msg}`);
-	if (state.events.length > 5) state.events.shift();
+	if (state.events.length > SHOWN_EVENTS) state.events.shift();
 	if (typeof outcome !== "string" && outcome.goto) state.level = outcome.goto;
 }
+
+/** How many of the last things that happened the board shows. */
+const SHOWN_EVENTS = 5;
 
 const DIRECTIONS = [
 	["left", "←"],
