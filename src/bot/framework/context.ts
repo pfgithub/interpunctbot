@@ -399,7 +399,8 @@ export interface DocsLookup {
 	page(path: string):
 		| {
 				title: string;
-				usage: string;
+				/** a command page's usage line; other pages have none */
+				usage?: string;
 				description: string;
 				hidden?: boolean;
 				more?: boolean;

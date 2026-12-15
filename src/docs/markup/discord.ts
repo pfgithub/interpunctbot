@@ -57,13 +57,21 @@ function arg(args: MarkupArg[], i: number): MarkupArg {
 	if (!a) throw new Error(`docs markup: missing argument ${i}`);
 	return a;
 }
+/** A command's page and its usage line. */
+type CommandPageSummary = RegisteredPage & {
+	summaries: { usage: string };
+};
+
 /** A command's docs page (every framework command's path has one). */
 const commandDocs = (
 	docs: DocsRegistry,
 	name: string,
-): RegisteredPage | undefined => {
+): CommandPageSummary | undefined => {
 	const path = docs.commandPath(name);
-	return path === undefined ? undefined : docs.page(path);
+	const page = path === undefined ? undefined : docs.page(path);
+	return page?.summaries.usage === undefined
+		? undefined
+		: (page as CommandPageSummary);
 };
 
 /** The docs page of the command whose slash words are `words`, if there is one. */
@@ -182,7 +190,7 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 /** A docs page's usage and description, as a list item. */
 function usageLineMarkdown(
 	docs: DocsRegistry,
-	page: RegisteredPage,
+	page: CommandPageSummary,
 	depth: number,
 ): string {
 	const md = (markup: string) => render(markup, markdown(docs, depth));
@@ -199,7 +207,7 @@ function usageLineMarkdown(
 }
 function usageLineDiscord(
 	docs: DocsRegistry,
-	page: RegisteredPage,
+	page: CommandPageSummary,
 	o: DiscordOpts,
 ): string {
 	return (
