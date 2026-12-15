@@ -6,6 +6,7 @@ export {
 	askedBy,
 	asksSkipped,
 	checkAnswer,
+	expiredText,
 	confirmation,
 	skipAsks,
 	finished,

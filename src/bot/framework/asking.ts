@@ -6,6 +6,7 @@
 // starts with `checkAnswer(…)`, which answers someone else's press and an expired one.
 // The message then becomes the result (`finished`).
 
+import { durationFormat } from "../../lib/duration-format";
 import type { Ctx } from "./context";
 import { onlyFor } from "./elements";
 import { container, layout, row, textBlock, type Layout } from "./layout";
@@ -115,11 +116,13 @@ export function checkAnswer(
 			),
 			{ visibility: "private" },
 		);
-	if (ctx.now() - asked.at > CONFIRM_FOR_MS)
-		return finished(
-			md`This confirmation expired after 5 minutes, so ${o.nothing}. To try again, ${o.use}.`,
-		);
+	if (ctx.now() - asked.at > CONFIRM_FOR_MS) return finished(expiredText(o));
 	return undefined;
+}
+
+/** What an expired confirmation says (checkAnswer): how long it lasted, and how to ask again. */
+export function expiredText(o: { use: Text; nothing: string }): Text {
+	return md`This confirmation expired after ${durationFormat(CONFIRM_FOR_MS)}, so ${o.nothing}. To try again, ${o.use}.`;
 }
 
 /** D5: the confirmation becomes its result, with no buttons. */
