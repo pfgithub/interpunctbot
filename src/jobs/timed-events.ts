@@ -413,7 +413,7 @@ export class TimedEvents {
 }
 
 async function nextPendingTime(): Promise<number | null> {
-	// the partial index on (time) where completed = false; the literal (not a bound
+	// the partial index on (due_at) where completed = false; the literal (not a bound
 	// parameter) lets SQLite match the index's WHERE clause
 	const row = await eventsTable()
 		.whereRaw("completed = false")
@@ -480,7 +480,7 @@ async function countPendingEvents(): Promise<{
 	pending: number;
 	overdue: number;
 }> {
-	// both use the partial index on (time) where completed = false
+	// both use the partial index on (due_at) where completed = false
 	const [p] = await eventsTable()
 		.whereRaw("completed = false")
 		.count({ n: "*" });
