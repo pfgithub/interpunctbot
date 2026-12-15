@@ -43,13 +43,14 @@ export function typedCommand(prefix: string, words: string): string {
  * mention, then `options` as `name:value`; while this process doesn't know the slash
  * command's id, the text form with the server's prefix and `values` in order (`text` is
  * its words; undefined for a command with no text form, which gets its slash form in code
- * style instead).
+ * style instead). `prefix` overrides the server's, for a reply that names one of its own.
  */
 export async function nameCommand(
 	ctx: Pick<Ctx, "guild">,
 	forms: CommandForms & {
 		readonly values?: readonly string[];
 		readonly options?: readonly (readonly [string, string])[];
+		readonly prefix?: string;
 	},
 ): Promise<Text> {
 	const { values = [], options = [] } = forms;
@@ -59,7 +60,7 @@ export async function nameCommand(
 		forms.slash === undefined ||
 		(mention === undefined && forms.text !== undefined)
 	) {
-		const prefix = await loadCommandPrefix(ctx);
+		const prefix = forms.prefix ?? (await loadCommandPrefix(ctx));
 		return code([beforeCommand(prefix) + forms.text, ...values].join(" "));
 	}
 	const name =

@@ -4,7 +4,7 @@
 import type { DocsRegistry } from "../registry";
 import { slashPathWords } from "../../bot/slash-mentions";
 import { slashCommandLink } from "../slash-forms";
-import { slashPlainText } from "../markup/plain";
+import { plainText } from "../markup/plain";
 import { renderMarkup, type MarkupArg } from "../markup/parse";
 import { callRenderer, isDocsEmoji, type Renderers } from "../markup/functions";
 import {
@@ -18,6 +18,7 @@ import {
 	RQ,
 	RQ_END,
 	commandHtml,
+	escapeHtml,
 	plainBrackets,
 	siteUrl,
 } from "./html";
@@ -35,7 +36,7 @@ export class SiteMarkup {
 
 	/** A docs page's title as plain text, with <required> [optional] placeholders. */
 	plainTitle(markup: string): string {
-		return plainBrackets(slashPlainText(this.docs, markup));
+		return plainBrackets(plainText(this.docs, markup));
 	}
 
 	/** Docs markup → the page's Markdown, with the website's markers (html.ts). */
@@ -92,7 +93,7 @@ export class SiteMarkup {
 			// with an id: the anchor other pages link to, not one made from the text
 			Heading: (args) =>
 				args[1]
-					? `\n<h2 id="${args[1].raw}">${md(args, 0)}</h2>\n`
+					? `\n<h2 id="${escapeHtml(args[1].raw)}">${md(args, 0)}</h2>\n`
 					: "\n## " + md(args, 0) + "\n",
 			List: (args) =>
 				"\n" + args.map((a) => "- " + a.safe).join("\n") + "\n",

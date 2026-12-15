@@ -695,7 +695,8 @@ export function takeLinkRows(design: Design): {
 	const out = flatMapParts(design, (p) => {
 		if (!isLinkRow(p)) return [p];
 		for (const b of p.components) {
-			const emoji = b.emoji?.id ?? b.emoji?.name;
+			// as linkButtonOf keeps it: <a:name:id> for a custom emoji, so an animated one stays animated
+			const emoji = emojiString(b.emoji);
 			links.push({
 				label: b.label ?? "",
 				...(emoji ? { emoji } : {}),

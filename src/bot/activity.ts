@@ -29,7 +29,10 @@ const LISTINGS: {
 	},
 ];
 
-/** Posts the server count (the total across every bot process) to one listing, if it has a token. */
+/**
+ * Posts the server count (the total across every bot process) to one listing, if it has a
+ * token. A failure is logged; the other listings are posted all the same.
+ */
 async function postCount(
 	listing: (typeof LISTINGS)[number],
 	botId: string,
@@ -37,19 +40,34 @@ async function postCount(
 ): Promise<void> {
 	const token = listingToken(listing.site);
 	if (!token) return;
-	const response = await fetch(listing.url(botId), {
-		method: "POST",
-		headers: {
-			Accept: "application/json",
-			"Content-Type": "application/json",
-			Authorization: token,
-		},
-		body: JSON.stringify(listing.body(count)),
-	});
-	log.info("server count posted", {
-		site: listing.site,
-		status: response.status,
-	});
+	let response: Response;
+	try {
+		response = await fetch(listing.url(botId), {
+			method: "POST",
+			headers: {
+				Accept: "application/json",
+				"Content-Type": "application/json",
+				Authorization: token,
+			},
+			body: JSON.stringify(listing.body(count)),
+		});
+	} catch (err) {
+		log.warn("posting the server count failed", {
+			site: listing.site,
+			err,
+		});
+		return;
+	}
+	if (response.ok)
+		log.info("server count posted", {
+			site: listing.site,
+			status: response.status,
+		});
+	else
+		log.warn("server count refused", {
+			site: listing.site,
+			status: response.status,
+		});
 }
 
 /** Set the bot's status (the server count) and post the count to the bot listings. */

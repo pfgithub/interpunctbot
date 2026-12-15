@@ -103,10 +103,10 @@ export function commandHtml(
 	return href ? `<a href="${escapeHtml(siteUrl(href))}">${code}</a>` : code;
 }
 
-/** What {Emoji|name} shows on the website: sub10, a server emoji, shows nothing. */
+/** What {Emoji|name} shows on the website: sub10, a server's own emoji, by its name. */
 export const EMOJI: Record<DocsEmoji, string> = nullProto({
 	success: "✅",
 	failure: "❌",
 	warning: "⚠️",
-	sub10: "",
+	sub10: ":sub10:",
 });

@@ -4,7 +4,12 @@
 import { describe, expect, it } from "vitest";
 import { command } from "../../../src/bot/framework/command";
 import { raw } from "../../../src/bot/framework/message";
-import { fail, reply, withWarnings } from "../../../src/bot/framework/response";
+import {
+	fail,
+	reply,
+	warning,
+	withWarnings,
+} from "../../../src/bot/framework/response";
 import { fwHarness, slash } from "./framework-harness";
 
 const docs = { usage: "x", description: "X", examples: [] };
@@ -51,7 +56,7 @@ describe("withWarnings", () => {
 		await text("refused");
 		await text("plain");
 		expect(contents(sent)).toEqual([
-			"<@30>, <:warning:0> first \\<b>",
+			"<@30>, <:warning:0> first <b>",
 			"<@30>, <:warning:0> `second`",
 			"<@30>, <:success:0> done",
 			"<@30>, <:warning:0> careful",
@@ -70,11 +75,24 @@ describe("withWarnings", () => {
 				return [data.content, data.flags];
 			}),
 		).toEqual([
-			["<:warning:0> first \\<b>", undefined],
+			["<:warning:0> first <b>", undefined],
 			["<:warning:0> `second`", undefined],
 			["<:success:0> done", undefined],
 			["<:warning:0> careful", undefined],
 			["<:error:0> no", 64],
 		]);
+	});
+});
+
+describe("a warning given as a string", () => {
+	it("is markdown, in withWarnings as in warning()", () => {
+		const warned = withWarnings(["**bold**"], reply("done"));
+		expect(warned.kind === "warned" && warned.warnings[0]!.markdown).toBe(
+			"**bold**",
+		);
+		const alone = warning("**bold**");
+		expect(alone.kind === "reply" && alone.message).toMatchObject({
+			text: { markdown: "**bold**" },
+		});
 	});
 });

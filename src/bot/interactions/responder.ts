@@ -150,14 +150,14 @@ export class InteractionResponder implements Responder {
 							.InteractionHasAlreadyBeenAcknowledged
 					)
 						return true; // someone (a REST retry) already did
-					reportBackgroundFailure(e, "interaction sendraw");
 					// Discord refused the body (Invalid Form Body): the interaction is still
-					// unanswered, so the handler's error path can answer it
+					// unanswered, so the handler's error path answers and reports it
 					if (
 						discordErrorCode(e) ===
 						d.RESTJSONErrorCodes.InvalidFormBodyOrContentType
 					)
 						refused = e instanceof Error ? e : new Error(String(e));
+					else reportBackgroundFailure(e, "interaction sendraw");
 					return false;
 				}
 			})(),

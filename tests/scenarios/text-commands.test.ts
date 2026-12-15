@@ -85,7 +85,7 @@ describe("text commands", () => {
 			after: start,
 		});
 		expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:0> I don't know the command \`ip!definitelynotacommand\`. To see the commands, use \`ip!help\`."`,
+			`"<@<user:member>>, <:error:0> I don't know the command \`ip!definitelynotacommand\`. To see the commands, use </help:<id>>."`,
 		);
 	});
 

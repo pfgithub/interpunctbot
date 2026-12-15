@@ -52,7 +52,7 @@ describe("help", () => {
 			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
 			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can\\'t come back\\: only you can answer, and **Don\\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
 			### Common problems
-			- "I need the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
+			- \\"I need the Manage Messages permission in this channel to use purge.\\" → Give <@<user:bot>> Manage Messages in the channel.
 			**you**: ip!purge 4
 			**you**: ip!purge 101
 			[On the website](<https://interpunct.info/help/channels/purge?syntax=text>)
@@ -81,7 +81,7 @@ describe("help", () => {
 			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
 			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can\\'t come back\\: only you can answer, and **Don\\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
 			### Common problems
-			- "I need the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
+			- \\"I need the Manage Messages permission in this channel to use purge.\\" → Give <@<user:bot>> Manage Messages in the channel.
 			**you**: ?purge 4
 			**you**: ?purge 101
 			[On the website](<https://interpunct.info/help/channels/purge?syntax=text>)
@@ -98,7 +98,7 @@ describe("help", () => {
 			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
 			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can\\'t come back\\: only you can answer, and **Don\\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
 			### Common problems
-			- "I need the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
+			- \\"I need the Manage Messages permission in this channel to use purge.\\" → Give <@<user:bot>> Manage Messages in the channel.
 			**you**: \`/purge count:4\`
 			**you**: \`/purge count:101\`
 			[On the website](<https://interpunct.info/help/channels/purge>)
@@ -256,7 +256,7 @@ describe("help", () => {
 			Set a channel\\'s slowmode to any time up to 6 hours, like 5s or 45m. Set it to 0s to turn slowmode off.
 			Discord\\'s menu only offers a few values; this takes any time, rounded up to whole seconds. It works on text channels only. <@<user:bot>> needs Manage Channels.
 			### Common problems
-			- "Slowmode can only be set on text channels." → Pick a text channel \\(not announcement, voice or forum\\).
+			- \\"Slowmode can only be set on text channels.\\" → Pick a text channel \\(not announcement, voice or forum\\).
 			**you**: \`/slowmode set channel:#other duration:45 minutes\`
 			**you**: \`/slowmode set channel:#other duration:1500ms\`
 			[On the website](<https://interpunct.info/help/channels/slowmode/set>)

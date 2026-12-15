@@ -101,9 +101,19 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!spacechannels"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> \`spaceChannels\` has been renamed to \`channels spacing\` as part of Interpunct Bot 2.0. See </help:<id>> for more information. Join the support server in \`ip!about\` if you have any issues.",
+				  "<@<user:owner>>, <:error:0> \`ip!spaceChannels\` has been renamed to \`ip!channels spacing\` as part of Interpunct Bot 2.0. See </help:<id>> for more information. Join the support server in \`ip!about\` if you have any issues.",
 				]
 			`);
+	});
+
+	it("a renamed command's notice names both names with the prefix, as the moved and removed ones do", async () => {
+		const s = setup();
+		const [renamed] = await run(s.general, s.owner, "ip!spacechannels");
+		expect(renamed).toContain(
+			"`ip!spaceChannels` has been renamed to `ip!channels spacing`",
+		);
+		const [moved] = await run(s.general, s.owner, "ip!settings prefix");
+		expect(moved).toContain("`ip!settings prefix` has a new home");
 	});
 
 	it("removed commands explain why", async () => {

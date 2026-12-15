@@ -38,6 +38,7 @@ function tokenize(markup: string): Token[] {
 			escape = true;
 		} else text(char);
 	}
+	if (escape) throw new Error("A \\ at the end escapes nothing");
 	push();
 	return tokens;
 }

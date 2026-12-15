@@ -8,16 +8,25 @@ import {
 	code,
 	denial,
 	docsUrl,
-	loadCommandPrefix,
 	markup,
+	nameCommand,
 	noAnswer,
 	raw,
 	renderDocs,
 	reply,
 	slashMention,
 	typedCommand,
+	type Ctx,
 	type TextFallback,
 } from "./framework";
+
+/**
+ * The prefix these replies show: the server's, or in DMs (where no prefix is needed) the
+ * default one, which works there too.
+ */
+async function shownPrefix(ctx: Pick<Ctx, "guild">): Promise<string> {
+	return ctx.guild ? await ctx.guild.settings.loadPrefix() : DEFAULT_PREFIX;
+}
 
 /** `ip!help purge` without the `help`: the page at /help/<words> or /<words>. */
 const docsPage: TextFallback = {
@@ -65,9 +74,14 @@ const unknownCommand: TextFallback = {
 			return noAnswer;
 		}
 		ctx.count("unknown_command", "replied");
-		const prefix = await loadCommandPrefix(ctx);
+		const prefix = await shownPrefix(ctx);
+		const help = await nameCommand(ctx, {
+			slash: "help",
+			text: "help",
+			prefix,
+		});
 		return reply(
-			markup`I don't know the command ${code(typedCommand(prefix, cmd.split(/\s/)[0]!))}. To see the commands, use ${code(typedCommand(prefix, "help"))}.`,
+			markup`I don't know the command ${code(typedCommand(prefix, cmd.split(/\s/)[0]!))}. To see the commands, use ${help}.`,
 			{ tone: "error" },
 		);
 	},
@@ -80,9 +94,7 @@ const unknownCommand: TextFallback = {
 export const mentionReply: TextFallback = {
 	usageName: "mention",
 	async run(ctx) {
-		const prefix = ctx.guild
-			? await ctx.guild.settings.loadPrefix()
-			: DEFAULT_PREFIX;
+		const prefix = await shownPrefix(ctx);
 		return reply(
 			markup`My prefix for text commands here is ${code(prefix)}. To see what I can do, use ${slashMention("help")} or ${code(typedCommand(prefix, "help"))}.`,
 		);
