@@ -15,14 +15,21 @@ import { beforeCommand } from "../../framework/naming";
 
 type NoticeKind = "renamed" | "removed" | "moved" | "retired";
 
-/** The renamed notices' pages are under /help/deprecated/, where links to them point. */
-const RENAMED_PAGES = "deprecated";
-
-/** A notice's help page: hidden, and it only says the notice's kind. */
+/**
+ * A notice's help page: hidden, and it only says the notice's kind. The paths are the
+ * ones bot replies and old links point at (website/redirects.json): renamed pages are
+ * under /help/deprecated/ with the first word as a folder, removed pages keep the name's
+ * spaces (dashes on the website), and moved and retired pages make each word a folder.
+ */
 function noticeDocs(kind: NoticeKind, name: string): CommandDocs {
-	const folder = kind === "renamed" ? RENAMED_PAGES : kind;
+	const paths: Record<NoticeKind, string> = {
+		renamed: "/help/deprecated/" + name.replace(" ", "/"),
+		removed: "/help/removed/" + name,
+		moved: "/help/moved/" + name.replace(/ /g, "/"),
+		retired: "/help/retired/" + name.replace(/ /g, "/"),
+	};
 	return {
-		path: `/help/${folder}/${name.replace(/ /g, "/")}`,
+		path: paths[kind],
 		usage: name,
 		description: kind,
 		examples: [],
