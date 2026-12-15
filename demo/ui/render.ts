@@ -202,6 +202,64 @@ export function renderGalleryImage(
 	return `<div class="gallery-item">${media(i.media.url, "gallery-img", i.description)}</div>`;
 }
 
+/** What drawing a message's components needs: the message, its buttons' positions, and how to draw the parts inside a part. */
+type ComponentsAt = {
+	m: ViewMessage;
+	ctx: RenderContext;
+	index: Map<Component, number>;
+	inner: (parts: Component[]) => string;
+};
+
+/** A section: its texts, and the button or thumbnail beside them. */
+function section(c: Component, at: ComponentsAt): string {
+	const acc = c.accessory;
+	const side = !acc
+		? ""
+		: acc.type === COMPONENT.THUMBNAIL
+			? spoiler(
+					media(acc.media?.url ?? "", "thumbnail", acc.description),
+					acc.spoiler,
+				)
+			: renderButton(acc, at.m, at.index);
+	// the accessory first: a thumbnail floats, and the texts wrap around it
+	return acc?.type === COMPONENT.THUMBNAIL
+		? `<div class="section with-thumbnail"><div class="accessory">${side}</div><div class="section-texts">${at.inner(c.components ?? [])}</div></div>`
+		: `<div class="section"><div class="section-texts">${at.inner(c.components ?? [])}</div><div class="accessory">${side}</div></div>`;
+}
+
+/** Each kind of component a message has, by its type. */
+const COMPONENTS: Record<number, (c: Component, at: ComponentsAt) => string> = {
+	[COMPONENT.ROW]: (c, { m, ctx, index }) =>
+		`<div class="row">${(c.components ?? [])
+			.map((x) =>
+				x.type === COMPONENT.BUTTON
+					? renderButton(x, m, index)
+					: renderSelect(x, m, ctx.names),
+			)
+			.join("")}</div>`,
+	[COMPONENT.TEXT_DISPLAY]: (c, { ctx }) =>
+		`<div class="text-display">${renderMarkdown(c.content ?? "", ctx)}</div>`,
+	[COMPONENT.SECTION]: section,
+	[COMPONENT.THUMBNAIL]: (c) =>
+		spoiler(
+			media(c.media?.url ?? "", "thumbnail", c.description),
+			c.spoiler,
+		),
+	[COMPONENT.MEDIA_GALLERY]: (c) => gallery(c.items ?? []),
+	[COMPONENT.FILE]: (c, { m }) => {
+		const name = (c.file?.url ?? "").replace(/^attachment:\/\//, "");
+		const size = m.attachments.find((a) => a.filename === name)?.size;
+		return spoiler(fileCard(name, size), c.spoiler);
+	},
+	[COMPONENT.SEPARATOR]: (c) =>
+		`<div class="separator${c.divider === false ? "" : " divider"}${c.spacing === 2 ? " large" : ""}"></div>`,
+	[COMPONENT.CONTAINER]: (c, { inner }) =>
+		spoiler(
+			`<div class="container${c.accent_color == null ? "" : " accent"}"${c.accent_color == null ? "" : ` style="--accent:${color(c.accent_color)}"`}>${inner(c.components ?? [])}</div>`,
+			c.spoiler,
+		),
+};
+
 /**
  * A message's components: action rows or a components v2 layout. `index`: each button's
  * position in the whole message (a nested list gets its message's).
@@ -212,70 +270,20 @@ export function renderComponents(
 	ctx: RenderContext,
 	index: Map<Component, number> = buttonIndexes(m),
 ): string {
-	/** the components inside a part */
-	const inner = (parts: Component[]) =>
-		renderComponents(parts, m, ctx, index);
-	return list.map(component).join("");
-
-	function component(c: Component): string {
-		switch (c.type) {
-			case COMPONENT.ROW:
-				return `<div class="row">${(c.components ?? [])
-					.map((x) =>
-						x.type === COMPONENT.BUTTON
-							? renderButton(x, m, index)
-							: renderSelect(x, m, ctx.names),
-					)
-					.join("")}</div>`;
-			case COMPONENT.TEXT_DISPLAY:
-				return `<div class="text-display">${renderMarkdown(c.content ?? "", ctx)}</div>`;
-			case COMPONENT.SECTION: {
-				const acc = c.accessory;
-				const side = !acc
-					? ""
-					: acc.type === COMPONENT.THUMBNAIL
-						? spoiler(
-								media(
-									acc.media?.url ?? "",
-									"thumbnail",
-									acc.description,
-								),
-								acc.spoiler,
-							)
-						: renderButton(acc, m, index);
-				// the accessory first: a thumbnail floats, and the texts wrap around it
-				return acc?.type === COMPONENT.THUMBNAIL
-					? `<div class="section with-thumbnail"><div class="accessory">${side}</div><div class="section-texts">${inner(c.components ?? [])}</div></div>`
-					: `<div class="section"><div class="section-texts">${inner(c.components ?? [])}</div><div class="accessory">${side}</div></div>`;
-			}
-			case COMPONENT.THUMBNAIL:
-				return spoiler(
-					media(c.media?.url ?? "", "thumbnail", c.description),
-					c.spoiler,
-				);
-			case COMPONENT.MEDIA_GALLERY:
-				return gallery(c.items ?? []);
-			case COMPONENT.FILE: {
-				const name = (c.file?.url ?? "").replace(
-					/^attachment:\/\//,
-					"",
-				);
-				const size = m.attachments.find(
-					(a) => a.filename === name,
-				)?.size;
-				return spoiler(fileCard(name, size), c.spoiler);
-			}
-			case COMPONENT.SEPARATOR:
-				return `<div class="separator${c.divider === false ? "" : " divider"}${c.spacing === 2 ? " large" : ""}"></div>`;
-			case COMPONENT.CONTAINER:
-				return spoiler(
-					`<div class="container${c.accent_color == null ? "" : " accent"}"${c.accent_color == null ? "" : ` style="--accent:${color(c.accent_color)}"`}>${inner(c.components ?? [])}</div>`,
-					c.spoiler,
-				);
-			default:
-				return `<div class="unknown">component type ${c.type}</div>`;
-		}
-	}
+	const at: ComponentsAt = {
+		m,
+		ctx,
+		index,
+		inner: (parts) => renderComponents(parts, m, ctx, index),
+	};
+	return list
+		.map((c) => {
+			const draw = COMPONENTS[c.type];
+			return draw
+				? draw(c, at)
+				: `<div class="unknown">component type ${c.type}</div>`;
+		})
+		.join("");
 }
 
 export function renderEmbed(e: Embed, ctx: RenderContext): string {
@@ -478,6 +486,121 @@ export function renderMessages(
 
 // ---------------------------------------------------------------- modals
 
+/** What a modal input's control needs: its name attributes, whether it takes several values, and the entities its select offers. */
+type ControlAt = {
+	/** the attributes that name it in the form, and `required` */
+	name: string;
+	many: boolean;
+	entities: Entities;
+};
+
+function optionsHtml(
+	list: { label: string; value: string; default?: boolean }[],
+): string {
+	return list
+		.map(
+			(o) =>
+				`<option value="${escapeHtml(o.value)}"${o.default ? " selected" : ""}>${escapeHtml(o.label)}</option>`,
+		)
+		.join("");
+}
+
+/** A select; one that takes a single value starts empty. */
+function selectControl({ name, many }: ControlAt, options: string): string {
+	return `<select ${name}${many ? " multiple" : ""}>${many ? "" : '<option value=""></option>'}${options}</select>`;
+}
+
+/** An entity select: the entities, with its default values chosen. */
+function entitySelect(
+	input: Component,
+	at: ControlAt,
+	list: string[],
+	prefix: string,
+): string {
+	const chosen = new Set(
+		(input.default_values ?? []).map((v) => at.entities.names?.[v.id]),
+	);
+	return selectControl(
+		at,
+		optionsHtml(
+			list.map((n) => ({
+				label: prefix + n,
+				value: n,
+				default: chosen.has(n),
+			})),
+		),
+	);
+}
+
+/** A radio or checkbox group: one choice per option. */
+function choices(
+	input: Component,
+	{ name }: ControlAt,
+	type: "radio" | "checkbox",
+): string {
+	return `<div class="choices">${(input.options ?? [])
+		.map(
+			(o) =>
+				`<label class="choice"><input type="${type}" ${name} value="${escapeHtml(o.label)}"${o.default ? " checked" : ""}><span>${escapeHtml(o.label)}</span>${o.description ? `<small>${escapeHtml(o.description)}</small>` : ""}</label>`,
+		)
+		.join("")}</div>`;
+}
+
+function textInput(input: Component, { name }: ControlAt): string {
+	const max = input.max_length ? ` maxlength="${input.max_length}"` : "";
+	const placeholder = escapeHtml(input.placeholder ?? "");
+	const value = escapeHtml(String(input.value ?? ""));
+	return input.style === 2
+		? `<textarea ${name} rows="4"${max} placeholder="${placeholder}">${value}</textarea>`
+		: `<input ${name} type="text" value="${value}"${max} placeholder="${placeholder}">`;
+}
+
+/** Each kind of modal input's control, by its type (a checkbox is drawn by `field`). */
+const CONTROLS: Record<number, (input: Component, at: ControlAt) => string> = {
+	[COMPONENT.TEXT_INPUT]: textInput,
+	// the step names options by label
+	[COMPONENT.STRING_SELECT]: (input, at) =>
+		selectControl(
+			at,
+			optionsHtml(
+				(input.options ?? []).map((o) => ({ ...o, value: o.label })),
+			),
+		),
+	[COMPONENT.USER_SELECT]: (input, at) =>
+		entitySelect(input, at, at.entities.users, "@"),
+	[COMPONENT.ROLE_SELECT]: (input, at) =>
+		entitySelect(input, at, at.entities.roles, "@"),
+	[COMPONENT.MENTIONABLE_SELECT]: (input, at) =>
+		entitySelect(
+			input,
+			at,
+			[...at.entities.users, ...at.entities.roles],
+			"@",
+		),
+	[COMPONENT.CHANNEL_SELECT]: (input, at) =>
+		entitySelect(input, at, at.entities.channels, "#"),
+	[COMPONENT.FILE_UPLOAD]: (input, { name }) =>
+		`<input ${name} type="text" placeholder="file names, comma-separated (the demo uploads empty files)"><div class="field-description">${escapeHtml(
+			(input.file_types ?? []).join(", ") || "any file",
+		)}</div>`,
+	[COMPONENT.RADIO_GROUP]: (input, at) => choices(input, at, "radio"),
+	[COMPONENT.CHECKBOX_GROUP]: (input, at) => choices(input, at, "checkbox"),
+};
+
+/** A field's label (with a star when it's required) and description. */
+function fieldHead(
+	label: string | undefined,
+	description: string | undefined,
+	req: boolean,
+): string {
+	if (!label) return "";
+	return `<div class="field-label">${escapeHtml(label)}${req ? '<span class="req">*</span>' : ""}</div>${
+		description
+			? `<div class="field-description">${escapeHtml(description)}</div>`
+			: ""
+	}`;
+}
+
 function field(
 	label: string | undefined,
 	description: string | undefined,
@@ -492,86 +615,19 @@ function field(
 	const id = input.custom_id
 		? ` data-custom-id="${escapeHtml(input.custom_id)}"`
 		: "";
-	const head = label
-		? `<div class="field-label">${escapeHtml(label)}${req ? '<span class="req">*</span>' : ""}</div>${
-				description
-					? `<div class="field-description">${escapeHtml(description)}</div>`
-					: ""
-			}`
-		: "";
-	const many = (input.max_values ?? 1) > 1;
-	const options = (
-		list: { label: string; value: string; default?: boolean }[],
-	) =>
-		list
-			.map(
-				(o) =>
-					`<option value="${escapeHtml(o.value)}"${o.default ? " selected" : ""}>${escapeHtml(o.label)}</option>`,
-			)
-			.join("");
-	const chosen = new Set(
-		(input.default_values ?? []).map((v) => entities.names?.[v.id]),
-	);
-	const named = (list: string[], prefix: string) =>
-		options(
-			list.map((n) => ({
-				label: prefix + n,
-				value: n,
-				default: chosen.has(n),
-			})),
-		);
-	let control: string;
-	switch (input.type) {
-		case COMPONENT.TEXT_INPUT:
-			control =
-				input.style === 2
-					? `<textarea ${name} rows="4"${input.max_length ? ` maxlength="${input.max_length}"` : ""} placeholder="${escapeHtml(input.placeholder ?? "")}">${escapeHtml(String(input.value ?? ""))}</textarea>`
-					: `<input ${name} type="text" value="${escapeHtml(String(input.value ?? ""))}"${input.max_length ? ` maxlength="${input.max_length}"` : ""} placeholder="${escapeHtml(input.placeholder ?? "")}">`;
-			break;
-		case COMPONENT.STRING_SELECT:
-			// the step names options by label
-			control = `<select ${name}${many ? " multiple" : ""}>${many ? "" : '<option value=""></option>'}${options((input.options ?? []).map((o) => ({ ...o, value: o.label })))}</select>`;
-			break;
-		case COMPONENT.USER_SELECT:
-			control = `<select ${name}${many ? " multiple" : ""}>${many ? "" : '<option value=""></option>'}${named(entities.users, "@")}</select>`;
-			break;
-		case COMPONENT.ROLE_SELECT:
-			control = `<select ${name}${many ? " multiple" : ""}>${many ? "" : '<option value=""></option>'}${named(entities.roles, "@")}</select>`;
-			break;
-		case COMPONENT.MENTIONABLE_SELECT:
-			control = `<select ${name}${many ? " multiple" : ""}>${many ? "" : '<option value=""></option>'}${named([...entities.users, ...entities.roles], "@")}</select>`;
-			break;
-		case COMPONENT.CHANNEL_SELECT:
-			control = `<select ${name}${many ? " multiple" : ""}>${many ? "" : '<option value=""></option>'}${named(entities.channels, "#")}</select>`;
-			break;
-		case COMPONENT.FILE_UPLOAD:
-			control = `<input ${name} type="text" placeholder="file names, comma-separated (the demo uploads empty files)"><div class="field-description">${escapeHtml(
-				(input.file_types ?? []).join(", ") || "any file",
-			)}</div>`;
-			break;
-		case COMPONENT.RADIO_GROUP:
-			control = `<div class="choices">${(input.options ?? [])
-				.map(
-					(o) =>
-						`<label class="choice"><input type="radio" ${name} value="${escapeHtml(o.label)}"${o.default ? " checked" : ""}><span>${escapeHtml(o.label)}</span>${o.description ? `<small>${escapeHtml(o.description)}</small>` : ""}</label>`,
-				)
-				.join("")}</div>`;
-			break;
-		case COMPONENT.CHECKBOX_GROUP:
-			control = `<div class="choices">${(input.options ?? [])
-				.map(
-					(o) =>
-						`<label class="choice"><input type="checkbox" ${name} value="${escapeHtml(o.label)}"${o.default ? " checked" : ""}><span>${escapeHtml(o.label)}</span>${o.description ? `<small>${escapeHtml(o.description)}</small>` : ""}</label>`,
-				)
-				.join("")}</div>`;
-			break;
-		case COMPONENT.CHECKBOX:
-			control = `<label class="choice"><input type="checkbox" ${name}${input.value === true ? " checked" : ""}><span>${escapeHtml(label ?? "")}</span></label>`;
-			return `<div class="field"${id}>${description ? `<div class="field-description">${escapeHtml(description)}</div>` : ""}${control}</div>`;
-		default:
-			control = `<div class="unknown">input type ${input.type}</div>`;
+	if (input.type === COMPONENT.CHECKBOX) {
+		const control = `<label class="choice"><input type="checkbox" ${name}${input.value === true ? " checked" : ""}><span>${escapeHtml(label ?? "")}</span></label>`;
+		return `<div class="field"${id}>${description ? `<div class="field-description">${escapeHtml(description)}</div>` : ""}${control}</div>`;
 	}
-	return `<div class="field"${id}>${head}${control}</div>`;
+	const draw = CONTROLS[input.type];
+	const control = draw
+		? draw(input, {
+				name,
+				many: (input.max_values ?? 1) > 1,
+				entities,
+			})
+		: `<div class="unknown">input type ${input.type}</div>`;
+	return `<div class="field"${id}>${fieldHead(label, description, req)}${control}</div>`;
 }
 
 /** A modal as a form; each field's name is its label (or custom_id), as the `submit` step takes. */
