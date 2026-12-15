@@ -1,6 +1,7 @@
 // A calculator with buttons: + − × ÷ and powers.
 
-import { element } from "../../framework";
+import { GAME_KINDS } from "../shared/kinds";
+import { element } from "../../../framework";
 import {
 	GAME_USAGE,
 	board,
@@ -8,10 +9,10 @@ import {
 	err,
 	names,
 	type GameUpdate,
-} from "./shared/button-games";
+} from "../shared/button-games";
 
 type Op = "+" | "-" | "×" | "÷" | "^";
-export type CalcState = {
+export type CalculatorState = {
 	/** who may press its buttons; calculators posted before there was a check have none */
 	player?: string;
 	/** the number being typed */
@@ -39,7 +40,7 @@ function apply(lhs: string, op: Op, rhs: string): number {
 }
 
 /** Does the pending calculation into `state`; false if there is nothing to calculate. */
-function calculate(state: CalcState): boolean {
+function calculate(state: CalculatorState): boolean {
 	const lhs = state.previous?.number ?? state.current;
 	const rhs = state.previous ? state.current : state.before_eq?.number;
 	const op = state.previous
@@ -54,7 +55,7 @@ function calculate(state: CalcState): boolean {
 
 const SUPERSCRIPT = [..."⁰¹²³⁴⁵⁶⁷⁸⁹"];
 
-function display(state: CalcState): string {
+function display(state: CalculatorState): string {
 	const current = state.current || "0";
 	let shown =
 		(state.previous
@@ -79,8 +80,8 @@ function display(state: CalcState): string {
 	return shown;
 }
 
-export const calculator = element<CalcState, string>({
-	kind: "CALC",
+export const calculator = element<CalculatorState, string>({
+	kind: GAME_KINDS.calculator,
 	usageKey: GAME_USAGE,
 	...names,
 	render(state) {
@@ -111,7 +112,7 @@ export const calculator = element<CalcState, string>({
 			],
 		]);
 	},
-	update(state, name, ctx): GameUpdate<CalcState> {
+	update(state, name, ctx): GameUpdate<CalculatorState> {
 		if (state.player !== undefined && ctx.user.id !== state.player)
 			return err("This isn't your calculator - make your own.");
 		if (name.startsWith("I,")) {
@@ -157,7 +158,7 @@ export const calculator = element<CalcState, string>({
 	},
 });
 
-export const newCalculator = (player: string): CalcState => ({
+export const makeCalculator = (player: string): CalculatorState => ({
 	player,
 	current: "",
 });

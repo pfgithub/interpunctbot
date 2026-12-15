@@ -1,9 +1,10 @@
 // Infinite tic tac toe: three in a row on an endless board; you play in the 3×3 area around
 // the last move, and your move becomes the centre of the next one.
 
-import { element } from "../../framework";
-import { boardRender, newBoard } from "./shared/board";
-import { ownGet } from "../../../lib/safekeys";
+import { GAME_KINDS } from "../shared/kinds";
+import { element } from "../../../framework";
+import { boardRender, inARow, makeBoard } from "../shared/board";
+import { ownGet } from "../../../../lib/safekeys";
 import {
 	GAME_USAGE,
 	declarative,
@@ -14,21 +15,24 @@ import {
 	type DeclarativeBoard,
 	type Game,
 	type GameUpdate,
-} from "./shared/button-games";
+} from "../shared/button-games";
 import {
 	canceledView,
 	lobbyPress,
 	lobbyView,
 	rematch,
 	type Lobby,
-} from "./shared/lobby";
+	joining,
+	seatOf,
+	type Joining,
+} from "../shared/lobby";
 
 type Mark = "X" | "O";
 /** "x|y" → the mark there */
 type InfiniteBoard = { [key: string]: Mark | undefined };
 
-export type ITTTState =
-	| { kind: "joining"; initiator: string; invited?: string }
+export type InfiniteTicTacToeState =
+	| ({ kind: "joining" } & Joining)
 	| { kind: "canceled"; by?: string }
 	| {
 			kind: "playing";
@@ -40,7 +44,7 @@ export type ITTTState =
 			/** a rematch was posted */
 			rematch?: true;
 	  };
-type Playing = Extract<ITTTState, { kind: "playing" }>;
+type Playing = Extract<InfiniteTicTacToeState, { kind: "playing" }>;
 
 const tileAt = (s: Playing, dx: number, dy: number): Mark | undefined =>
 	ownGet(s.board, s.center[0] + dx + "|" + (s.center[1] + dy));
@@ -58,31 +62,16 @@ function range<T>(from: number, to: number, map: (v: number) => T): T[] {
 function place(s: Playing, x: number, y: number) {
 	setTile(s, x, y, s.turn);
 	s.center = [s.center[0] + x, s.center[1] + y];
-	const lines: [number, number][][] = [
-		[
-			[-2, -2],
-			[-1, -1],
-		],
-		[
-			[-1, -1],
-			[1, 1],
-		],
-		[
-			[1, 1],
-			[2, 2],
-		],
-	];
-	const mark = tileAt(s, 0, 0);
-	for (const line of lines) {
-		const won =
-			line.every(([xm, ym]) => tileAt(s, xm, ym) === mark) ||
-			line.every(([xm, ym]) => tileAt(s, xm, -ym) === mark) ||
-			line.every(([xm]) => tileAt(s, xm, 0) === mark) ||
-			line.every(([, ym]) => tileAt(s, 0, ym) === mark);
-		if (won) {
-			s.over = { winner: s.turn, reason: "three in a row" };
-			return;
-		}
+	if (
+		inARow(
+			(dx, dy) => tileAt(s, dx, dy),
+			[0, 0],
+			3,
+			(t) => t === s.turn,
+		)
+	) {
+		s.over = { winner: s.turn, reason: "three in a row" };
+		return;
 	}
 	const stuck = range(-1, 1, (xm) =>
 		range(-1, 1, (ym) => tileAt(s, ym, xm) != null),
@@ -99,14 +88,13 @@ function place(s: Playing, x: number, y: number) {
 const RULES =
 	"Try to get three in a row. The place you go becomes the center for next turn.";
 
-export const infiniteTicTacToeLobby: Lobby<ITTTState> = {
+export const infiniteTicTacToeLobby: Lobby<InfiniteTicTacToeState> = {
 	title: "Infinite Tic Tac Toe",
 	goal: "Get three in a row on a board without edges.",
 	rules: true,
 	open: (seat) => ({
 		kind: "joining",
-		initiator: seat.host,
-		...(seat.invited !== undefined && { invited: seat.invited }),
+		...joining(seat),
 	}),
 	begin: (host, guest) => ({
 		kind: "playing",
@@ -118,10 +106,10 @@ export const infiniteTicTacToeLobby: Lobby<ITTTState> = {
 	canceled: (_, by) => ({ kind: "canceled", by }),
 };
 
-function build(state: Playing): DeclarativeBoard<ITTTState> {
+function build(state: Playing): DeclarativeBoard<InfiniteTicTacToeState> {
 	const size = 11;
 	const mid = 5;
-	const shown = newBoard(size, size, (x, y) => {
+	const shown = makeBoard(size, size, (x, y) => {
 		const tile = tileAt(state, x - mid, y - mid);
 		if (tile == null && Math.abs(x - mid) <= 1 && Math.abs(y - mid) <= 1)
 			return "C";
@@ -154,7 +142,7 @@ function build(state: Playing): DeclarativeBoard<ITTTState> {
 			),
 		rows: [
 			...range(-2, 2, (y) =>
-				range(-2, 2, (x): BoardButton<ITTTState> => {
+				range(-2, 2, (x): BoardButton<InfiniteTicTacToeState> => {
 					const tile = tileAt(state, x, y);
 					return {
 						label: tile ?? "​",
@@ -193,7 +181,7 @@ function build(state: Playing): DeclarativeBoard<ITTTState> {
 										{ ...state, rematch: true },
 										ctx,
 									),
-							} satisfies BoardButton<ITTTState>,
+							} satisfies BoardButton<InfiniteTicTacToeState>,
 						],
 					]
 				: []),
@@ -209,21 +197,25 @@ const OLD_NAMES = new Map([
 	["RULES", "rules"],
 ]);
 
-export const infiniteTicTacToe: Game<ITTTState> = element<ITTTState, string>({
-	kind: "ITTT",
+export const infiniteTicTacToe: Game<InfiniteTicTacToeState> = element<
+	InfiniteTicTacToeState,
+	string
+>({
+	kind: GAME_KINDS.infinitetictactoe,
 	usageKey: GAME_USAGE,
 	...names,
 	render(state) {
 		if (state.kind === "joining")
-			return lobbyView(infiniteTicTacToeLobby, {
-				host: state.initiator,
-				invited: state.invited,
-			});
+			return lobbyView(infiniteTicTacToeLobby, seatOf(state));
 		if (state.kind === "canceled")
 			return canceledView(infiniteTicTacToeLobby, state.by);
 		return playing.render(state);
 	},
-	async update(state, pressed, ctx): Promise<GameUpdate<ITTTState>> {
+	async update(
+		state,
+		pressed,
+		ctx,
+	): Promise<GameUpdate<InfiniteTicTacToeState>> {
 		const name = OLD_NAMES.get(pressed) ?? pressed;
 		if (name === "rules") return hidden(RULES);
 		if (state.kind === "joining")
@@ -232,7 +224,7 @@ export const infiniteTicTacToe: Game<ITTTState> = element<ITTTState, string>({
 					infiniteTicTacToe,
 					infiniteTicTacToeLobby,
 					state,
-					{ host: state.initiator, invited: state.invited },
+					seatOf(state),
 					name,
 					ctx,
 				)) ?? err("Error! Unsupported " + name)

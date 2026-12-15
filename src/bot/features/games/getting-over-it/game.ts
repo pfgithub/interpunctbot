@@ -1,10 +1,11 @@
 // A text version of Getting Over It with Bennett Foddy, for one player: each arrow has
 // random outcomes (goi.json), and the last five things that happened show on the board.
 
+import { GAME_KINDS } from "../shared/kinds";
 import fs from "node:fs";
-import { element, emoji, hasEmoji } from "../../framework";
-import { appPath } from "../../../paths";
-import { ownGet } from "../../../lib/safekeys";
+import { element, emoji, hasEmoji } from "../../../framework";
+import { appPath } from "../../../../paths";
+import { ownGet } from "../../../../lib/safekeys";
 import {
 	GAME_USAGE,
 	declarative,
@@ -13,9 +14,9 @@ import {
 	type BoardButton,
 	type DeclarativeBoard,
 	type Game,
-} from "./shared/button-games";
+} from "../shared/button-games";
 
-export type GOIState = {
+export type GettingOverItState = {
 	player: string;
 	level: string;
 	start_time: number;
@@ -36,12 +37,16 @@ const data = JSON.parse(
 	fs.readFileSync(appPath("src/bot/features/games/goi.json"), "utf-8"),
 ) as GoiData;
 
-/** Picks an outcome by its chance (default 1) and adds it to the state. */
-function happen(state: GOIState, outcomes: Outcomes): void {
+/** Picks an outcome by its chance (default 1) with `random` in [0, 1) and adds it to the state. */
+function happen(
+	state: GettingOverItState,
+	outcomes: Outcomes,
+	random: number,
+): void {
 	const weights = outcomes.map((o) =>
 		typeof o === "string" || o.chance === undefined ? 1 : +o.chance,
 	);
-	let pick = Math.random() * weights.reduce((a, b) => a + b, 0);
+	let pick = random * weights.reduce((a, b) => a + b, 0);
 	let index = weights.findIndex((w) => (pick -= w) < 0);
 	if (index === -1) index = outcomes.length - 1;
 	const outcome = outcomes[index]!; // goi.json has no empty list of outcomes
@@ -57,7 +62,9 @@ const DIRECTIONS = [
 	["right", "→"],
 ] as const;
 
-function build(state: GOIState): DeclarativeBoard<GOIState> {
+function build(
+	state: GettingOverItState,
+): DeclarativeBoard<GettingOverItState> {
 	const level = ownGet(data.levels, state.level);
 	const scene = level
 		? level.text.replace(/{(.+?)}/g, (_, name: string) => {
@@ -74,7 +81,7 @@ function build(state: GOIState): DeclarativeBoard<GOIState> {
 			scene +
 			state.events.map((e) => `\n${e}`).join(""),
 		rows: [
-			DIRECTIONS.map(([dir, label]): BoardButton<GOIState> => ({
+			DIRECTIONS.map(([dir, label]): BoardButton<GettingOverItState> => ({
 				label,
 				style: "secondary",
 				disabled: level?.[dir] === undefined,
@@ -85,7 +92,7 @@ function build(state: GOIState): DeclarativeBoard<GOIState> {
 					const outcomes = level?.[dir];
 					if (!outcomes)
 						return err("This level doesn't exist. Error.");
-					happen(state, outcomes);
+					happen(state, outcomes, ctx.random());
 					return { state };
 				},
 			})),
@@ -93,14 +100,20 @@ function build(state: GOIState): DeclarativeBoard<GOIState> {
 	};
 }
 
-export const goi: Game<GOIState> = element<GOIState, string>({
-	kind: "GOI",
+export const gettingOverIt: Game<GettingOverItState> = element<
+	GettingOverItState,
+	string
+>({
+	kind: GAME_KINDS.goi,
 	usageKey: GAME_USAGE,
 	...names,
 	...declarative(build),
 });
 
-export const newGoi = (author: string, now: number): GOIState => ({
+export const makeGettingOverIt = (
+	author: string,
+	now: number,
+): GettingOverItState => ({
 	player: author,
 	level: data.start,
 	start_time: now,

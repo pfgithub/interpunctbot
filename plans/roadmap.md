@@ -61,7 +61,7 @@ Nothing.
 
 **UX-R: release prep (part of the UX pass).** `package.json` is fixed at 1.0.0 and there are no release notes. Before the UX pass ships: a versioning scheme, a user-facing changelog (website page and/or a short Discord "what's new"), and the release steps in the README (deploy stays the owner's).
 
-Also in the UX pass: the user-visible "TODO" errors in `panels/editor.ts` (5) and the games' "TODO support" paths (`gamelibgames.ts`, `calculator.ts`).
+Also in the UX pass: the user-visible "TODO" errors in `panels/editor.ts` (5) and the games' "TODO support" paths (`shared/board-game.ts`, `calculator/game.ts`).
 
 ## UX pass
 
@@ -102,7 +102,7 @@ Each phase 2 task:
 - ~~"Skipped 1 pinned messages", "Succesfully", "occured"~~ fixed in the UX pass (Everywhere).
 
 - The DOC2 wording items: list lines, the `/spoiler` slash form, `ip!` in slash replies, the "here"/"everyone" substring refusal, slash group descriptions, CmdSummary's full description vs its first sentence, `page: false` slash forms. No need to batch registration changes.
-- User-facing typos ("permisison", "occured", "milisecond"); `text.ts` answers any numeric error code as missing permissions; the user-visible "TODO" errors in `panels/editor.ts` and the games' "TODO support" paths (`gamelibgames.ts`, `calculator.ts`); checkers' no-legal-move rule; speedrun `wr` with a guest runner; the ticket staff-ping race, react failure and transcript size; stale advice in the settings removed-command notices.
+- User-facing typos ("permisison", "occured", "milisecond"); `text.ts` answers any numeric error code as missing permissions; the user-visible "TODO" errors in `panels/editor.ts` and the games' "TODO support" paths (`shared/board-game.ts`, `calculator/game.ts`); checkers' no-legal-move rule; speedrun `wr` with a guest runner; the ticket staff-ping race, react failure and transcript size; stale advice in the settings removed-command notices.
 - KNOWN BUG (pinned in `quickrank.test.ts`): a rank whose second role fails is left half given, and the ranker gets the generic permissions error. Owner decision (2026-12-11): no rollback, since Discord has no way to give roles as a unit and an undo can fail too. Instead the reply says which roles were given and which failed (`giveRoles` reports both), and the test is renamed to pin that.
 - Role buttons: each press makes a REST GET for the sender (consider a cache); a role can't be removed once the sender can't give it; a role button with no role previews as `ERROR_PERMS|missing|0`.
 - Rank roles stored before the port that are managed or @everyone still fail when given.

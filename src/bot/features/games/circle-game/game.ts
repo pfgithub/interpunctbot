@@ -1,7 +1,8 @@
 // The circle game: rows of 1 to 5 circles; players take circles from one row in turn, and
 // whoever takes the last one wins.
 
-import { element, type Element } from "../../framework";
+import { GAME_KINDS } from "../shared/kinds";
+import { element, type Element } from "../../../framework";
 import {
 	GAME_USAGE,
 	board,
@@ -9,7 +10,7 @@ import {
 	err,
 	names,
 	type GameUpdate,
-} from "./shared/button-games";
+} from "../shared/button-games";
 import {
 	canceledView,
 	lobbyPress,
@@ -17,14 +18,22 @@ import {
 	rematch,
 	withRematch,
 	type Lobby,
-} from "./shared/lobby";
+	joining,
+	seatOf,
+	type Joining,
+} from "../shared/lobby";
 
 type Circle = "O" | "X" | " ";
-export type CirclegameState =
-	| { mode: "joining"; initiator: string; invited?: string }
+export type CircleGameState =
+	| ({ mode: "joining" } & Joining)
 	| {
 			mode: "playing";
-			over?: { winner: "O" | "X" | "Tie"; reason: string };
+			over?: {
+				winner: "O" | "X" | "Tie";
+				reason: string;
+				/** the other player gave up */
+				gaveUp?: true;
+			};
 			lines: Circle[][];
 			player: "O" | "X";
 			players: { O: string; X: string };
@@ -36,13 +45,12 @@ export type CirclegameState =
 const other = (player: "X" | "O"): "X" | "O" => (player === "X" ? "O" : "X");
 const STYLE = { " ": "secondary", X: "primary", O: "accept" } as const;
 
-export const circleGameLobby: Lobby<CirclegameState> = {
+export const circleGameLobby: Lobby<CircleGameState> = {
 	title: "Circle Game",
 	goal: "Take circles from one row in turn. Whoever takes the last one wins.",
 	open: (seat) => ({
 		mode: "joining",
-		initiator: seat.host,
-		...(seat.invited !== undefined && { invited: seat.invited }),
+		...joining(seat),
 	}),
 	begin: (host, guest) => ({
 		mode: "playing",
@@ -59,19 +67,16 @@ export const circleGameLobby: Lobby<CirclegameState> = {
 	canceled: (_, by) => ({ mode: "canceled", by }),
 };
 
-export const circleGame: Element<CirclegameState, string> = element<
-	CirclegameState,
+export const circleGame: Element<CircleGameState, string> = element<
+	CircleGameState,
 	string
 >({
-	kind: "CG",
+	kind: GAME_KINDS.circlegame,
 	usageKey: GAME_USAGE,
 	...names,
 	render(state) {
 		if (state.mode === "joining")
-			return lobbyView(circleGameLobby, {
-				host: state.initiator,
-				invited: state.invited,
-			});
+			return lobbyView(circleGameLobby, seatOf(state));
 		if (state.mode === "canceled")
 			return canceledView(circleGameLobby, state.by);
 		const content = !state.over
@@ -110,7 +115,7 @@ export const circleGame: Element<CirclegameState, string> = element<
 			state.over && !state.rematch ? withRematch(rows) : rows,
 		);
 	},
-	async update(state, name, ctx): Promise<GameUpdate<CirclegameState>> {
+	async update(state, name, ctx): Promise<GameUpdate<CircleGameState>> {
 		const by = ctx.user.id;
 		if (state.mode === "joining")
 			return (
@@ -118,7 +123,7 @@ export const circleGame: Element<CirclegameState, string> = element<
 					circleGame,
 					circleGameLobby,
 					state,
-					{ host: state.initiator, invited: state.invited },
+					seatOf(state),
 					name,
 					ctx,
 				)) ?? err("Error! Unsupported " + name)
@@ -166,6 +171,7 @@ export const circleGame: Element<CirclegameState, string> = element<
 					over: {
 						winner: other(state.player),
 						reason: "Other player gave up.",
+						gaveUp: true,
 					},
 				},
 			};

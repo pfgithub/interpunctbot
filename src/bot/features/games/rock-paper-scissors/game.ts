@@ -4,6 +4,7 @@
 // starter (or the member challenged) can cancel; at the end, Rematch posts a new game. It
 // ignores the server's fun setting (as it always has).
 
+import { GAME_KINDS } from "../shared/kinds";
 import {
 	button,
 	container,
@@ -18,18 +19,18 @@ import {
 	type Ctx,
 	type Element,
 	type Text,
-} from "../../framework";
-import type { GameUpdate } from "./shared/button-games";
+} from "../../../framework";
+import type { GameUpdate } from "../shared/button-games";
 import {
 	canceledView,
 	rematch,
 	rematchButton,
 	type Lobby,
-} from "./shared/lobby";
+} from "../shared/lobby";
 
 type Choice = "rock" | "paper" | "scissors";
 type Player = { id: string; choice: Choice | null };
-export type RPSState = {
+export type RockPaperScissorsState = {
 	p1: Player;
 	p2: Player | null;
 	/** the member player 1 challenged: only they can be player 2 */
@@ -51,7 +52,7 @@ const NAMES = Object.keys(CHOICES) as Choice[];
 
 const who = (id: string, ping = false) => mention({ user: id, ping });
 
-export const rockPaperScissorsLobby: Lobby<RPSState> = {
+export const rockPaperScissorsLobby: Lobby<RockPaperScissorsState> = {
 	title: "Rock Paper Scissors",
 	goal: "Rock beats scissors, scissors beat paper, paper beats rock.",
 	forTwo: true,
@@ -71,7 +72,11 @@ export const rockPaperScissorsLobby: Lobby<RPSState> = {
 	}),
 };
 
-function status(state: RPSState, p: Player | null, n: number): Text {
+function status(
+	state: RockPaperScissorsState,
+	p: Player | null,
+	n: number,
+): Text {
 	if (!p)
 		return state.invited === undefined
 			? raw(`Player ${n}: nobody yet. Pick to join.`)
@@ -79,7 +84,7 @@ function status(state: RPSState, p: Player | null, n: number): Text {
 	return md`Player ${n}: ${who(p.id)}, ${p.choice ? "has picked" : "has not picked yet"}`;
 }
 
-function render(state: RPSState) {
+function render(state: RockPaperScissorsState) {
 	const { p1, p2 } = state;
 	const l = rockPaperScissorsLobby;
 	if (state.canceled !== undefined) return canceledView(l, state.canceled);
@@ -131,65 +136,69 @@ function render(state: RPSState) {
 	]);
 }
 
-const privately = (text: string | Text): GameUpdate<RPSState> => ({
+const privately = (
+	text: string | Text,
+): GameUpdate<RockPaperScissorsState> => ({
 	response: reply(text, { visibility: "private" }),
 });
 
 const isChoice = (name: string): name is Choice =>
 	NAMES.some((c) => c === name);
 
-export const rockPaperScissors: Element<RPSState, string> = element<
-	RPSState,
-	string
->({
-	kind: "RPS",
-	encode: (name) => [name],
-	decode: ([name]) =>
-		name !== undefined &&
-		(isChoice(name) || name === "end" || name === "rematch")
-			? name
-			: undefined,
-	render,
-	async update(state, name, ctx: Ctx): Promise<GameUpdate<RPSState>> {
-		const by = ctx.user.id;
-		const { p1, p2 } = state;
-		if (state.canceled !== undefined)
-			return privately("This game was canceled.");
-		if (p1.choice && p2?.choice) {
-			if (name === "rematch" && !state.rematch)
-				return await rematch(
-					rockPaperScissors,
-					rockPaperScissorsLobby,
-					[p1.id, p2.id],
-					{ ...state, rematch: true },
-					ctx,
-				);
-			return privately("This game is over.");
-		}
-		if (name === "end") {
-			if (p2) return privately("Someone already joined this game.");
-			if (by !== p1.id && by !== state.invited)
-				return privately(md`Only ${who(p1.id)} can cancel.`);
-			return {
-				state: rockPaperScissorsLobby.canceled({ host: p1.id }, by),
-			};
-		}
-		if (!isChoice(name)) return {};
-		for (const p of [p1, p2])
-			if (p?.id === by) {
-				if (p.choice != null)
-					return privately(
-						md`You already picked ${p.choice}. Picks can't be changed.`,
+export const rockPaperScissors: Element<RockPaperScissorsState, string> =
+	element<RockPaperScissorsState, string>({
+		kind: GAME_KINDS.rock_paper_scissors,
+		encode: (name) => [name],
+		decode: ([name]) =>
+			name !== undefined &&
+			(isChoice(name) || name === "end" || name === "rematch")
+				? name
+				: undefined,
+		render,
+		async update(
+			state,
+			name,
+			ctx: Ctx,
+		): Promise<GameUpdate<RockPaperScissorsState>> {
+			const by = ctx.user.id;
+			const { p1, p2 } = state;
+			if (state.canceled !== undefined)
+				return privately("This game was canceled.");
+			if (p1.choice && p2?.choice) {
+				if (name === "rematch" && !state.rematch)
+					return await rematch(
+						rockPaperScissors,
+						rockPaperScissorsLobby,
+						[p1.id, p2.id],
+						{ ...state, rematch: true },
+						ctx,
 					);
-				p.choice = name;
-				return { state };
+				return privately("This game is over.");
 			}
-		if (p2 != null)
-			return privately("There are already two players in this game.");
-		if (state.invited !== undefined && by !== state.invited)
-			return privately(
-				md`${who(p1.id)} challenged ${who(state.invited)}, so only they can join.`,
-			);
-		return { state: { ...state, p2: { id: by, choice: name } } };
-	},
-});
+			if (name === "end") {
+				if (p2) return privately("Someone already joined this game.");
+				if (by !== p1.id && by !== state.invited)
+					return privately(md`Only ${who(p1.id)} can cancel.`);
+				return {
+					state: rockPaperScissorsLobby.canceled({ host: p1.id }, by),
+				};
+			}
+			if (!isChoice(name)) return {};
+			for (const p of [p1, p2])
+				if (p?.id === by) {
+					if (p.choice != null)
+						return privately(
+							md`You already picked ${p.choice}. Picks can't be changed.`,
+						);
+					p.choice = name;
+					return { state };
+				}
+			if (p2 != null)
+				return privately("There are already two players in this game.");
+			if (state.invited !== undefined && by !== state.invited)
+				return privately(
+					md`${who(p1.id)} challenged ${who(state.invited)}, so only they can join.`,
+				);
+			return { state: { ...state, p2: { id: by, choice: name } } };
+		},
+	});

@@ -1,7 +1,7 @@
-// src/bot/features/games/gamelib: the board games' rules, without Discord.
+// src/bot/features/games/*/rules.ts: the board games' rules, without Discord.
 
 import { describe, expect, it } from "vitest";
-import { checkers } from "../../../src/bot/features/games/checkers/rules";
+import { checkersRules } from "../../../src/bot/features/games/checkers/rules";
 import {
 	boardForEach,
 	boardGet,
@@ -9,7 +9,7 @@ import {
 
 describe("checkers", () => {
 	it("a win by taking the last piece says so", () => {
-		const s = checkers.setup([{ id: "red" }, { id: "black" }]);
+		const s = checkersRules.setup([{ id: "red" }, { id: "black" }]);
 		boardForEach(s.board, (tile) => {
 			tile.piece = undefined;
 		});
@@ -24,14 +24,14 @@ describe("checkers", () => {
 			king: false,
 		};
 		const pick = (button: string) =>
-			checkers
+			checkersRules
 				.getMoves(s)
 				.find((m) => m.button === button)!
 				.apply(s);
 		pick("3⃣"); // red's piece 3
 		pick("↘️"); // jumps black's last piece
-		expect(checkers.checkGameOver(s)).toBe(true);
-		expect(checkers.render(s)[0]).toContain(
+		expect(checkersRules.checkGameOver(s)).toBe(true);
+		expect(checkersRules.render(s)[0]).toContain(
 			"=== <@red> won! (Captured every piece) ===",
 		);
 	});

@@ -1,6 +1,8 @@
 // Tic tac toe: two players, three in a row wins.
 
-import { element, type Element } from "../../framework";
+import { GAME_KINDS } from "../shared/kinds";
+import { element, type Element } from "../../../framework";
+import { inARow } from "../shared/board";
 import {
 	GAME_USAGE,
 	board,
@@ -8,7 +10,7 @@ import {
 	err,
 	names,
 	type GameUpdate,
-} from "./shared/button-games";
+} from "../shared/button-games";
 import {
 	canceledView,
 	lobbyPress,
@@ -16,66 +18,42 @@ import {
 	rematch,
 	withRematch,
 	type Lobby,
-} from "./shared/lobby";
+	joining,
+	seatOf,
+	type Joining,
+} from "../shared/lobby";
 
 type Tile = " " | "O" | "X";
 type Grid = Tile[][];
 
 export type TicTacToeState =
-	| { mode: "joining"; first_player: string; invited?: string }
+	| ({ mode: "joining" } & Joining)
 	| {
 			mode: "playing" | "won";
 			board: { grid: Grid };
 			player: "O" | "X";
 			players: { O: string; X: string };
-			win?: { player: "X" | "O" | "Tie"; reason: string };
+			win?: {
+				player: "X" | "O" | "Tie";
+				reason: string;
+				/** the other player gave up */
+				gaveUp?: true;
+			};
 			/** a rematch was posted */
 			rematch?: true;
 	  }
 	| { mode: "canceled"; initiator: string; by?: string };
 
-/** Walks the grid from `start` while `step` says where to go next. */
-function gridSearch(
-	grid: Grid,
-	start: [number, number],
-	step: (tile: Tile, x: number, y: number) => [number, number] | "previous",
-): { x: number; y: number; distance: number } | undefined {
-	let [cx, cy] = start;
-	let [x, y] = start;
-	const w = grid[0]!.length; // the grid is 3 by 3
-	const h = grid.length;
-	for (let i = 0; ; i++) {
-		if (i > 1000) throw new Error("gridSearch: no end after 1000 steps");
-		const next =
-			cx >= w || cx < 0 || cy >= h || cy < 0
-				? "previous" // off the board
-				: step(grid[cy]![cx]!, cx, cy); // inside, checked above
-		if (next === "previous")
-			return i === 0 ? undefined : { x, y, distance: i };
-		[x, y] = [cx, cy];
-		[cx, cy] = next;
-	}
-}
-
 /** Whether the tile just placed at (x, y) makes three in a row. */
 function threeInARow(grid: Grid, placedX: number, placedY: number): boolean {
 	const tile = grid[placedY]![placedX]!; // the tile just placed
 	if (tile === " ") throw new Error("threeInARow: an empty tile");
-	const directions: [number, number][] = [
-		[-1, -1],
-		[-1, 0],
-		[-1, 1],
-		[0, -1],
-	];
-	return directions.some(([dx, dy]) => {
-		const end = gridSearch(grid, [placedX, placedY], (t, x, y) =>
-			t === tile ? [x + dx, y + dy] : "previous",
-		)!;
-		const line = gridSearch(grid, [end.x, end.y], (t, x, y) =>
-			t === tile ? [x - dx, y - dy] : "previous",
-		)!;
-		return line.distance >= 3;
-	});
+	return inARow(
+		(x, y) => grid[y]?.[x],
+		[placedX, placedY],
+		3,
+		(t) => t === tile,
+	);
 }
 
 const full = (grid: Grid) => grid.every((l) => l.every((t) => t !== " "));
@@ -87,8 +65,7 @@ export const ticTacToeLobby: Lobby<TicTacToeState> = {
 	goal: "Get three in a row.",
 	open: (seat) => ({
 		mode: "joining",
-		first_player: seat.host,
-		...(seat.invited !== undefined && { invited: seat.invited }),
+		...joining(seat),
 	}),
 	begin: (host, guest) => ({
 		mode: "playing",
@@ -109,15 +86,12 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 	TicTacToeState,
 	string
 >({
-	kind: "TTT",
+	kind: GAME_KINDS.tictactoe,
 	usageKey: GAME_USAGE,
 	...names,
 	render(state) {
 		if (state.mode === "joining")
-			return lobbyView(ticTacToeLobby, {
-				host: state.first_player,
-				invited: state.invited,
-			});
+			return lobbyView(ticTacToeLobby, seatOf(state));
 		if (state.mode === "canceled")
 			return canceledView(ticTacToeLobby, state.by);
 		const content =
@@ -163,7 +137,7 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 					ticTacToe,
 					ticTacToeLobby,
 					state,
-					{ host: state.first_player, invited: state.invited },
+					seatOf(state),
 					name,
 					ctx,
 				)) ?? err("Error! Unsupported " + name)
@@ -217,6 +191,7 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 					win: {
 						player: other(state.player),
 						reason: "Other player gave up.",
+						gaveUp: true,
 					},
 				},
 			};

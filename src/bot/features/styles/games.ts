@@ -2,10 +2,13 @@
 // renders, so every button plays).
 
 import { none } from "../../framework";
-import { calculator, newCalculator } from "../games/calculator";
-import { connectFourLobby, connectFour } from "../games/board-games";
-import { rockPaperScissors, rockPaperScissorsLobby } from "../games/rps";
-import { ticTacToe, ticTacToeLobby } from "../games/ttt";
+import { calculator, makeCalculator } from "../games/calculator/game";
+import { connectFourLobby, connectFour } from "../games/connect4/game";
+import {
+	rockPaperScissors,
+	rockPaperScissorsLobby,
+} from "../games/rock-paper-scissors/game";
+import { ticTacToe, ticTacToeLobby } from "../games/tic-tac-toe/game";
 import { label, send, type Topic } from "./common";
 
 export const gamesTopic: Topic = {
@@ -33,7 +36,7 @@ export const gamesTopic: Topic = {
 			],
 			[
 				"the calculator as it looks today",
-				() => calculator.post(ctx, newCalculator(me)),
+				() => calculator.post(ctx, makeCalculator(me)),
 			],
 		] as const;
 		let n = 0;

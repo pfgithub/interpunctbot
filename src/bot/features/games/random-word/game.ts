@@ -11,10 +11,10 @@ import {
 	reply,
 	type Ctx,
 	type Response,
-} from "../../framework";
-import { appPath } from "../../../paths";
-import { gameEnded, gameStarted } from "../../../observability/metrics";
-import { countEvent } from "../../../observability/usage";
+} from "../../../framework";
+import { appPath } from "../../../../paths";
+import { gameEnded, gameStarted } from "../../../../observability/metrics";
+import { countEvent } from "../../../../observability/usage";
 
 const GUESS_MS = 10_000;
 const CUSTOM_WORD_COST = 5;
@@ -31,11 +31,11 @@ const shown = (n: number) => (n === 0 ? "0" : "🏆".repeat(n));
 
 // loaded on first use: the list is large and most processes never need it
 let words: string[] | undefined;
-function randomWord(): string {
+function pickWord(random: number): string {
 	words ??= JSON.parse(
 		fs.readFileSync(appPath("src/bot/features/games/words.json"), "utf-8"),
 	) as string[];
-	return words[(Math.random() * words.length) >> 0]!; // words.json isn't empty
+	return words[(random * words.length) >> 0]!; // words.json isn't empty
 }
 
 /** An image of the word, so it can't be copied: dummyimage.com draws it. */
@@ -48,7 +48,7 @@ async function picture(word: string): Promise<Uint8Array> {
 	return new Uint8Array(await res.arrayBuffer());
 }
 
-export async function randomword(
+export async function randomWord(
 	ctx: Ctx,
 	custom: string | undefined,
 ): Promise<Response> {
@@ -78,7 +78,7 @@ async function play(
 	if (custom !== undefined)
 		await say(`<@${ctx.user.id}> used /randomword with a custom word`);
 
-	const word = custom ?? randomWord();
+	const word = custom ?? pickWord(ctx.random());
 	await ctx.discord.send(ctx.channelId, {
 		text: raw("Quick, type the word!"),
 		files: [

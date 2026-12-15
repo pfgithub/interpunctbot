@@ -4,6 +4,7 @@
 
 import {
 	grantRole,
+	inertButton,
 	roleError,
 	roleProblemText,
 	unsupported,
@@ -182,7 +183,7 @@ function panelButton(
 				? // roleProblem found it: a role of this server
 					grantRole.id(action.role_id!, sender)
 				: action.kind === "nothing"
-					? "NONE"
+					? inertButton.id()
 					: unsupported.id(),
 	};
 }

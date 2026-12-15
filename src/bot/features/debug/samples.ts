@@ -1,7 +1,7 @@
-// Debug and placeholder components: spooky (a Boo! button that opens a sample select menu),
-// help2 (a menu of inert category buttons), NONE (inert buttons: help2's and the panels'
-// buttons with no action), and TESTSAFEMODE (a button whose update carries an invalid
-// emoji, to try the interaction answerer's retry without it).
+// Debug samples behind the fun setting: `ip!spooky` (a Boo! button that opens a sample
+// select menu), `ip!help2` (a menu of inert category buttons, panels' inertButton), and
+// TESTSAFEMODE buttons (an update that carries an invalid emoji, to try the interaction
+// answerer's retry without it).
 
 import {
 	button,
@@ -15,6 +15,7 @@ import {
 	type Command,
 	type Row,
 } from "../../framework";
+import { inertButton } from "../panels/buttons";
 
 const OLD_DOCS = (path: string, name: string) => ({
 	path,
@@ -24,7 +25,8 @@ const OLD_DOCS = (path: string, name: string) => ({
 	hidden: true as const,
 });
 
-export const spooky: Command = command({
+/** `spooky`: posts a Boo! button (selectMenuSampleButton) */
+export const selectMenuSample: Command = command({
 	name: "spooky",
 	docs: OLD_DOCS("/help/test/spooky", "spooky"),
 	args: {},
@@ -39,7 +41,7 @@ export const spooky: Command = command({
 					button({
 						label: "Boo!",
 						style: "primary",
-						customId: "boo_btn",
+						customId: selectMenuSampleButton.id(),
 					}),
 				],
 			],
@@ -48,7 +50,8 @@ export const spooky: Command = command({
 	},
 });
 
-export const booButton = route({
+/** Boo!: answers with a sample select menu only the presser sees */
+export const selectMenuSampleButton = route({
 	prefix: "boo_btn",
 	parse: () => ({}),
 	handle: () =>
@@ -83,14 +86,8 @@ export const booButton = route({
 		),
 });
 
-/** inert: the press is acknowledged and nothing changes */
-export const noneButton = route({
-	prefix: "NONE",
-	parse: () => ({}),
-	handle: () => none,
-});
-
-export const testSafeMode = route({
+/** Two buttons whose update has a bad emoji (error) or none (success): the answerer retries without it */
+export const badEmojiRetrySample = route({
 	prefix: "TESTSAFEMODE",
 	parse: ([which]) => ({ which }),
 	handle: (ctx, { which }) =>
@@ -118,9 +115,10 @@ export const testSafeMode = route({
 });
 
 const category = (label: string) =>
-	button({ label, style: "secondary", customId: "NONE" });
+	button({ label, style: "secondary", customId: inertButton.id() });
 
-export const help2: Command = command({
+/** `help2`: a menu of inert category buttons */
+export const inertHelpMenu: Command = command({
 	name: "help2",
 	docs: OLD_DOCS("/help/test/help2", "help2"),
 	args: {},

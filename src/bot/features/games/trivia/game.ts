@@ -14,10 +14,10 @@ import {
 	Text,
 	type Ctx,
 	type Response,
-} from "../../framework";
-import { setEditInterval } from "../../../lib/edit-interval";
-import { humanList } from "../../../lib/text";
-import { gameEnded, gameStarted } from "../../../observability/metrics";
+} from "../../../framework";
+import { setEditInterval } from "../../../../lib/edit-interval";
+import { humanList } from "../../../../lib/text";
+import { gameEnded, gameStarted } from "../../../../observability/metrics";
 
 type Question = {
 	category: string;
