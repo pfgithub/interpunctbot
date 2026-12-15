@@ -153,7 +153,7 @@ const commands: { [cmd: string]: DGCommand } = nullProto({
 			assert.equal(args.length, 1);
 		},
 		discord: (args) => {
-			return `== **${arg(args, 0).safe}** ==`;
+			return `### ${arg(args, 0).safe}`;
 		},
 		md: (args) => `## ${arg(args, 0).safe}`,
 	},
@@ -170,7 +170,7 @@ const commands: { [cmd: string]: DGCommand } = nullProto({
 			assert.equal(args.length, 1);
 		},
 		discord: (args) => {
-			return `==== **${arg(args, 0).safe}** ====`;
+			return `## ${arg(args, 0).safe}`;
 		},
 		md: (args) => `# ${arg(args, 0).safe}`,
 	},

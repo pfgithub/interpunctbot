@@ -1,4 +1,4 @@
-// help, about and invite. Help shows any docs page: a path ("/arg/role"), a topic or
+// help, about and invite. Help shows any docs page as its panel (panel.ts): a path ("/arg/role"), a topic or
 // command by its words ("ticket welcome" → /help/ticket/welcome), or a command by any of
 // its names, in the syntax of the form it was asked in.
 
@@ -11,8 +11,8 @@ import {
 	renderDocs,
 	reply,
 	type Ctx,
-	type Response,
 } from "../../framework";
+import { helpPanel } from "./panel";
 
 const NOT_FOUND = "/errors/help-path-not-found";
 
@@ -26,16 +26,6 @@ function findPage(ctx: Ctx, asked: string): string | undefined {
 	return candidates.find(
 		(path) => path !== undefined && ctx.docs.body(path) !== undefined,
 	);
-}
-
-/** A whole page as a reply, ending with `footer` and its link. */
-async function pageReply(
-	ctx: Ctx,
-	path: string,
-	footer: string,
-): Promise<Response> {
-	const body = await renderDocs(ctx, ctx.docs.body(path) ?? "");
-	return reply(raw(body + "\n\n" + footer + "<" + docsURL(path) + ">"));
 }
 
 const help = command({
@@ -75,15 +65,7 @@ const help = command({
 				),
 			);
 		}
-		const body = await renderDocs(ctx, ctx.docs.body(path) ?? "");
-		// a hidden page isn't on the website
-		const link = ctx.docs.page(path)?.hidden
-			? ""
-			: "\n\n**Full Help**: <" +
-				docsURL(path) +
-				(ctx.surface === "text" ? "?syntax=text" : "") +
-				">";
-		return reply(raw((body + link).replace(/\n\n+/g, "\n\n").trimEnd()));
+		return reply(await helpPanel(ctx, path));
 	},
 });
 
@@ -102,7 +84,7 @@ const about = command({
 		],
 	},
 	args: {},
-	run: (ctx) => pageReply(ctx, "/about", "> Full Page: "),
+	run: async (ctx) => reply(await helpPanel(ctx, "/about")),
 });
 
 const invite = command({
