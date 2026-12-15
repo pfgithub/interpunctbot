@@ -310,7 +310,7 @@ describe("saved replies: /command and the message menu", () => {
 		]);
 	}, 60_000);
 
-	it('KNOWN BUG: a long saved reply\'s "Answered by" line is cut off', async () => {
+	it('a long saved reply is cut to keep its "Answered by" line', async () => {
 		const long = "y".repeat(1990);
 		await play([
 			{ as: "mod", in: "help", slash: "command" },
@@ -331,8 +331,8 @@ describe("saved replies: /command and the message menu", () => {
 		);
 		expect(posted).toHaveLength(1);
 		const content = String(posted[0]!.body.content);
-		expect(content.length).toBe(2000);
-		expect(content).not.toContain("Answered by");
+		expect(content.length).toBeLessThanOrEqual(2000);
+		expect(content).toMatch(/y…\n-# Answered by <@\d+> with `ip!long`$/);
 	}, 60_000);
 
 	it("KNOWN BUG: Answer with a saved reply offers only the first 25 replies, and doesn't say so", async () => {

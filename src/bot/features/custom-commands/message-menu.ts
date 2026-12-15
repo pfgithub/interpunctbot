@@ -229,6 +229,12 @@ export const answerAction = messageAction({
 	},
 });
 
+/** `text`, cut to leave room for a line break and `after` in one message. */
+function fitBefore(text: string, after: string): string {
+	const room = MAX_CONTENT - after.length - 1;
+	return text.length > room ? text.slice(0, room - 1) + "…" : text;
+}
+
 export const answerRoute = route({
 	prefix: "ANSWERREPLY",
 	requires: { guild: true },
@@ -267,7 +273,7 @@ export const answerRoute = route({
 							replyPing: true,
 						}
 					: {
-							text: quiet(`${chosen.text}\n${by}`),
+							text: quiet(`${fitBefore(chosen.text, by)}\n${by}`),
 							replyTo: message,
 							replyPing: true,
 						},
