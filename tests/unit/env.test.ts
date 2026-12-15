@@ -15,6 +15,33 @@ describe("env.botProcess", () => {
 		vi.stubEnv("INTERPUNCT_BOT_PROCESS", "");
 		expect(env.botProcess).toBeUndefined();
 	});
+	it("KNOWN BUG: takes an index past the count, and no processes", () => {
+		vi.stubEnv("INTERPUNCT_BOT_PROCESS", "2/2");
+		expect(env.botProcess).toEqual({ index: 2, count: 2 });
+		vi.stubEnv("INTERPUNCT_BOT_PROCESS", "0/0");
+		expect(env.botProcess).toEqual({ index: 0, count: 0 });
+	});
+});
+
+describe("process and shard counts", () => {
+	it("default to 1 process and Discord's shard count", () => {
+		vi.stubEnv("INTERPUNCT_BOT_PROCESSES", "");
+		vi.stubEnv("INTERPUNCT_TOTAL_SHARDS", "");
+		expect(env.botProcesses).toBe(1);
+		expect(env.totalShards).toBeUndefined();
+		vi.stubEnv("INTERPUNCT_BOT_PROCESSES", "3");
+		vi.stubEnv("INTERPUNCT_TOTAL_SHARDS", "4");
+		expect(env.botProcesses).toBe(3);
+		expect(env.totalShards).toBe(4);
+	});
+	it("KNOWN BUG: take counts that aren't whole numbers", () => {
+		vi.stubEnv("INTERPUNCT_BOT_PROCESSES", "2.5");
+		expect(env.botProcesses).toBe(2.5);
+		vi.stubEnv("INTERPUNCT_TOTAL_SHARDS", "1.5");
+		expect(env.totalShards).toBe(1.5);
+		vi.stubEnv("INTERPUNCT_TOTAL_SHARDS", "-1");
+		expect(env.totalShards).toBe(-1);
+	});
 });
 
 describe("env.extraFeatures", () => {
