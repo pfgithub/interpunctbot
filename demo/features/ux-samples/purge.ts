@@ -9,6 +9,7 @@ import {
 	checkAnswer,
 	confirmation,
 	denial,
+	emoji,
 	fail,
 	finished,
 	md,
@@ -23,7 +24,6 @@ import {
 	type Text,
 } from "../../../src/bot/framework";
 import { commandRef } from "../../../src/bot/framework/naming";
-import { emoji } from "../../../src/bot/framework";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Discord refuses bulk deletes of messages older than 14 days; 13 leaves a margin */
