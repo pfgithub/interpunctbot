@@ -48,6 +48,7 @@ import {
 	type Response,
 	type Row,
 	type InServer,
+	type Update,
 } from "../../framework";
 import { vetText } from "./commands";
 import { DEFAULT_DELETE_TIME } from "./close";
@@ -648,6 +649,160 @@ const PLAIN = [
 	"off",
 ] as const;
 
+/** Changes the server's ticket settings and shows them. */
+async function saveMain(
+	ctx: GuildCtx,
+	change: (main: Main) => void,
+): Promise<{ state: State }> {
+	return {
+		state: { main: (await updateTicketConfig(ctx.guild.id, change)).main },
+	};
+}
+
+/** One of the panel's menus, saved at once. */
+async function setPart(
+	ctx: GuildCtx,
+	state: State,
+	part: Part,
+	v: string[],
+): Promise<Update<State, Msg>> {
+	switch (part) {
+		case "category":
+			return v[0]
+				? await saveMain(ctx, (m) => void (m.category = v[0]))
+				: {};
+		case "transcripts":
+			return await saveMain(ctx, (m) => {
+				if (v[0]) m.transcripts = v[0];
+				else delete m.transcripts;
+			});
+		case "staff": {
+			const text = v.map((id) => `<@&${id}>`).join(" ");
+			const vetted = vetText(ctx, text, "the staff ping");
+			const result = await saveMain(ctx, (m) => {
+				if (vetted.text) {
+					m.ping = vetted.text;
+					m.pingMentions = vetted.mentions;
+				} else {
+					delete m.ping;
+					delete m.pingMentions;
+				}
+			});
+			const seen = await letStaffSee(ctx, state.main.category, v);
+			const warnings = [
+				...(vetted.warnings.length
+					? [
+							vetted.warnings.join("\n") +
+								" Turn on **Allow anyone to @mention this role** in the role's settings.",
+						]
+					: []),
+				...(seen ? [] : [CANT_MAKE]),
+			];
+			return warnings.length
+				? { ...result, response: warn(warnings.join("\n")) }
+				: result;
+		}
+		case "deletetime": {
+			const ms = Number(v[0]);
+			return await saveMain(ctx, (m) => {
+				if (ms > 0 && ms !== DEFAULT_DELETE_TIME) m.deletetime = ms;
+				else delete m.deletetime;
+			});
+		}
+		case "closing":
+			return await saveMain(ctx, (m) => {
+				m.creator_cannot_close = !v.includes(CREATOR_CLOSES);
+				m.dm_on_close = v.includes(DM_ON_CLOSE);
+			});
+		case "autoclose": {
+			const ms = Number(v[0]);
+			return await saveMain(ctx, (m) => {
+				if (v[0] && v[0] !== NEVER && ms > 0) m.autoclose = ms;
+				else delete m.autoclose;
+			});
+		}
+	}
+	return {};
+}
+
+/** The welcome message form: opens it, then vets and saves the text or design. */
+async function setWelcome(
+	ctx: GuildCtx,
+	state: State,
+): Promise<Update<State, Msg>> {
+	if (!ctx.input?.fields.has("welcome"))
+		return { modal: welcomeForm(state.main) };
+	// each of a design's texts is vetted like a plain message
+	const warnings = new Set<string>();
+	const box = readBox(
+		ctx.input.text("welcome"),
+		(t) => {
+			const v = vetText(ctx, t, "the welcome message");
+			v.warnings.forEach((w) => warnings.add(w));
+			return v.text;
+		},
+		WELCOME_BLOCKS,
+	);
+	if ("problem" in box) return { response: warn(box.problem) };
+	const mentions = box.text
+		? vetText(ctx, box.text, "the welcome message").mentions
+		: undefined;
+	const result = await saveMain(ctx, (m) => {
+		m.joinmsg = box.text;
+		m.joinmsgMentions = mentions;
+		if (box.design) m.joinmsgDesign = box.design;
+		else delete m.joinmsgDesign;
+	});
+	return warnings.size
+		? { ...result, response: warn([...warnings].join("\n")) }
+		: result;
+}
+
+/** The Open a ticket message: its form, then posts it with the bot's button. */
+async function postButton(
+	ctx: GuildCtx,
+	state: State,
+): Promise<Update<State, Msg>> {
+	if (!ctx.input?.fields.has("label"))
+		return { modal: postForm(ctx, state.main) };
+	const channel = ctx.input.chosen("channel")[0];
+	const label = ctx.input.text("label").trim() || "Open a ticket";
+	const box = readBox(ctx.input.text("text"), (t) => t, ["open"]);
+	if ("problem" in box) return { response: warn(box.problem) };
+	if (!channel) return {};
+	const perms = botPermissionsIn(ctx, channel);
+	if (
+		perms !== undefined &&
+		(perms & (P.ViewChannel | P.SendMessages)) !==
+			(P.ViewChannel | P.SendMessages)
+	)
+		return {
+			response: warn(
+				`I can't send messages in <#${channel}>. Give my role **View Channel** and **Send Messages** there, then post it again.`,
+			),
+		};
+	// the button is the bot's, under the text or where the design puts it
+	const open: Row<never> = [
+		button({
+			label,
+			emoji: "🎫",
+			style: "primary",
+			customId: createTicketButton.id(),
+		}),
+	];
+	const posted = await ctx.discord.send(
+		channel,
+		box.design
+			? designLayout(box.design, (t) => raw(t), {
+					open: [row(...open)],
+				})
+			: message(raw(box.text || "​"), [open]),
+	);
+	return await saveMain(ctx, (m) => {
+		m.button = { channel, message: posted.id };
+	});
+}
+
 export const ticketPanel = element<State, Msg, InServer>({
 	kind: "TICKETS",
 	openedBy: { slash: "ticket" },
@@ -673,9 +828,6 @@ export const ticketPanel = element<State, Msg, InServer>({
 	render,
 	async update(state, msg, ctx) {
 		const guildId = ctx.guild.id;
-		const save = async (change: (main: Main) => void) => ({
-			state: { main: (await updateTicketConfig(guildId, change)).main },
-		});
 		switch (msg.t) {
 			case "settings":
 				return { response: await openSettings(ctx) };
@@ -683,7 +835,7 @@ export const ticketPanel = element<State, Msg, InServer>({
 				const id = await make(ctx, state.main, msg.what);
 				if (!id) return { response: warn(CANT_MAKE) };
 				await settled(() => !!ctx.guilds.channel(id));
-				return await save((m) => {
+				return await saveMain(ctx, (m) => {
 					if (msg.what === "category") m.category = id;
 					else m.transcripts = id;
 				});
@@ -710,151 +862,21 @@ export const ticketPanel = element<State, Msg, InServer>({
 				// the same state: shown again, with what guild state knows now
 				return { state };
 			}
-			case "set": {
-				const v = msg.values;
-				switch (msg.part) {
-					case "category":
-						return v[0]
-							? await save((m) => void (m.category = v[0]))
-							: {};
-					case "transcripts":
-						return await save((m) => {
-							if (v[0]) m.transcripts = v[0];
-							else delete m.transcripts;
-						});
-					case "staff": {
-						const text = v.map((id) => `<@&${id}>`).join(" ");
-						const vetted = vetText(ctx, text, "the staff ping");
-						const result = await save((m) => {
-							if (vetted.text) {
-								m.ping = vetted.text;
-								m.pingMentions = vetted.mentions;
-							} else {
-								delete m.ping;
-								delete m.pingMentions;
-							}
-						});
-						const seen = await letStaffSee(
-							ctx,
-							state.main.category,
-							v,
-						);
-						const warnings = [
-							...(vetted.warnings.length
-								? [
-										vetted.warnings.join("\n") +
-											" Turn on **Allow anyone to @mention this role** in the role's settings.",
-									]
-								: []),
-							...(seen ? [] : [CANT_MAKE]),
-						];
-						return warnings.length
-							? { ...result, response: warn(warnings.join("\n")) }
-							: result;
-					}
-					case "deletetime": {
-						const ms = Number(v[0]);
-						return await save((m) => {
-							if (ms > 0 && ms !== DEFAULT_DELETE_TIME)
-								m.deletetime = ms;
-							else delete m.deletetime;
-						});
-					}
-					case "closing":
-						return await save((m) => {
-							m.creator_cannot_close =
-								!v.includes(CREATOR_CLOSES);
-							m.dm_on_close = v.includes(DM_ON_CLOSE);
-						});
-					case "autoclose": {
-						const ms = Number(v[0]);
-						return await save((m) => {
-							if (v[0] && v[0] !== NEVER && ms > 0)
-								m.autoclose = ms;
-							else delete m.autoclose;
-						});
-					}
-				}
-				return {};
-			}
-			case "welcome": {
-				if (!ctx.input?.fields.has("welcome"))
-					return { modal: welcomeForm(state.main) };
-				// each of a design's texts is vetted like a plain message
-				const warnings = new Set<string>();
-				const box = readBox(
-					ctx.input.text("welcome"),
-					(t) => {
-						const v = vetText(ctx, t, "the welcome message");
-						v.warnings.forEach((w) => warnings.add(w));
-						return v.text;
-					},
-					WELCOME_BLOCKS,
-				);
-				if ("problem" in box) return { response: warn(box.problem) };
-				const mentions = box.text
-					? vetText(ctx, box.text, "the welcome message").mentions
-					: undefined;
-				const result = await save((m) => {
-					m.joinmsg = box.text;
-					m.joinmsgMentions = mentions;
-					if (box.design) m.joinmsgDesign = box.design;
-					else delete m.joinmsgDesign;
-				});
-				return warnings.size
-					? { ...result, response: warn([...warnings].join("\n")) }
-					: result;
-			}
+			case "set":
+				return await setPart(ctx, state, msg.part, msg.values);
+			case "welcome":
+				return await setWelcome(ctx, state);
 			case "question": {
 				if (!ctx.input?.fields.has("question"))
 					return { modal: questionForm(state.main) };
 				const q = ctx.input.text("question").trim();
-				return await save((m) => {
+				return await saveMain(ctx, (m) => {
 					if (q) m.question = q;
 					else delete m.question;
 				});
 			}
-			case "post": {
-				if (!state.main.category) return {};
-				if (!ctx.input?.fields.has("label"))
-					return { modal: postForm(ctx, state.main) };
-				const channel = ctx.input.chosen("channel")[0];
-				const label = ctx.input.text("label").trim() || "Open a ticket";
-				const box = readBox(ctx.input.text("text"), (t) => t, ["open"]);
-				if ("problem" in box) return { response: warn(box.problem) };
-				if (!channel) return {};
-				const perms = botPermissionsIn(ctx, channel);
-				if (
-					perms !== undefined &&
-					(perms & (P.ViewChannel | P.SendMessages)) !==
-						(P.ViewChannel | P.SendMessages)
-				)
-					return {
-						response: warn(
-							`I can't send messages in <#${channel}>. Give my role **View Channel** and **Send Messages** there, then post it again.`,
-						),
-					};
-				// the button is the bot's, under the text or where the design puts it
-				const open: Row<never> = [
-					button({
-						label,
-						emoji: "🎫",
-						style: "primary",
-						customId: createTicketButton.id(),
-					}),
-				];
-				const posted = await ctx.discord.send(
-					channel,
-					box.design
-						? designLayout(box.design, (t) => raw(t), {
-								open: [row(...open)],
-							})
-						: message(raw(box.text || "​"), [open]),
-				);
-				return await save((m) => {
-					m.button = { channel, message: posted.id };
-				});
-			}
+			case "post":
+				return state.main.category ? await postButton(ctx, state) : {};
 			case "off":
 				// the same confirmation `ticket disable` asked, privately
 				return {

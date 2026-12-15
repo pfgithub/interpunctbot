@@ -47,6 +47,7 @@ import {
 	type Select,
 	type Response,
 	type InServer,
+	type Update,
 } from "../../framework";
 import {
 	addRules,
@@ -646,6 +647,90 @@ const PLAIN = [
 	"custom",
 ] as const;
 
+/** The panel with the draft changed. */
+const withDraft = (state: State, d: Draft, next: Partial<Draft>) => ({
+	state: { ...state, draft: { ...d, ...next } },
+});
+
+/** Back to the list, its rules read again. */
+async function relisted(ctx: GuildCtx, state: State): Promise<State> {
+	return {
+		...state,
+		rules: await listRules(ctx.guild.id),
+		draft: undefined,
+		other: undefined,
+	};
+}
+
+/** One of the draft's menus: where, from whom, which messages, after how long, what to keep. */
+function setPart(
+	ctx: GuildCtx,
+	state: State,
+	d: Draft,
+	which: Part,
+	v: string[],
+): Update<State, Msg> {
+	switch (which) {
+		case "where":
+			return withDraft(state, d, { channels: v });
+		case "keep":
+			return withDraft(state, d, { keep: v });
+		case "from": {
+			// a mentionable menu's ids: roles, or else users
+			const isRole = (id: string) =>
+				!!ctx.input?.role(id) || !!ctx.guilds.role(ctx.guild.id, id);
+			return withDraft(state, d, {
+				roles: v.filter(isRole),
+				users: v.filter((id) => !isRole(id)),
+			});
+		}
+		case "which":
+			if (v[0] === "prefix")
+				return d.messages.type === "prefix"
+					? {}
+					: { modal: prefixForm(d) };
+			return withDraft(state, d, {
+				messages: {
+					type: v[0] === "textonly" ? "textonly" : "all",
+				},
+			});
+		case "after": {
+			if (v[0] === CUSTOM) return { modal: customForm(d) };
+			const ms = Number(v[0]);
+			return Number.isFinite(ms) && ms > 0
+				? withDraft(state, d, { after: ms })
+				: {};
+		}
+	}
+	return {};
+}
+
+/** Saves the draft: adds the new rule (on the last page) or replaces the one it edits. */
+async function saveDraft(
+	ctx: GuildCtx,
+	state: State,
+	d: Draft,
+): Promise<Update<State, Msg>> {
+	if (d.id === undefined) {
+		const { added, limit } = await addRules(ctx.guild.id, [ruleOf(d)]);
+		if (!added)
+			return {
+				response: warn(
+					`A server can have ${limit} rules: delete the ones you don't use, or ask on the support server: <https://interpunct.info/support>`,
+				),
+			};
+	} else if (!(await replaceRule(ctx.guild.id, ruleOf(d) as AutodeleteRule)))
+		return {
+			state: await relisted(ctx, state),
+			response: warn("That rule was deleted already."),
+		};
+	const next = await relisted(ctx, state);
+	// a new rule is on the last page
+	if (d.id === undefined)
+		next.page = Math.max(0, Math.ceil(shown(ctx, next).length / PAGE) - 1);
+	return { state: next };
+}
+
 export const autodeletePanel = element<State, Msg, InServer>({
 	kind: "AUTODELETE",
 	openedBy: { slash: "autodelete" },
@@ -709,8 +794,6 @@ export const autodeletePanel = element<State, Msg, InServer>({
 		const back = async (more: Partial<State> = {}) =>
 			fresh({ draft: undefined, other: undefined, ...more });
 		const d = state.draft;
-		const withDraft = (next: Partial<Draft>) =>
-			d ? { state: { ...state, draft: { ...d, ...next } } } : {};
 		switch (msg.t) {
 			case "settings":
 				return { response: await openSettings(ctx) };
@@ -756,44 +839,8 @@ export const autodeletePanel = element<State, Msg, InServer>({
 					},
 				};
 			}
-			case "set": {
-				if (!d) return {};
-				const v = msg.values;
-				switch (msg.part) {
-					case "where":
-						return withDraft({ channels: v });
-					case "keep":
-						return withDraft({ keep: v });
-					case "from": {
-						// a mentionable menu's ids: roles, or else users
-						const isRole = (id: string) =>
-							!!ctx.input?.role(id) ||
-							!!ctx.guilds.role(guildId, id);
-						return withDraft({
-							roles: v.filter(isRole),
-							users: v.filter((id) => !isRole(id)),
-						});
-					}
-					case "which":
-						if (v[0] === "prefix")
-							return d.messages.type === "prefix"
-								? {}
-								: { modal: prefixForm(d) };
-						return withDraft({
-							messages: {
-								type: v[0] === "textonly" ? "textonly" : "all",
-							},
-						});
-					case "after": {
-						if (v[0] === CUSTOM) return { modal: customForm(d) };
-						const ms = Number(v[0]);
-						return Number.isFinite(ms) && ms > 0
-							? withDraft({ after: ms })
-							: {};
-					}
-				}
-				return {};
-			}
+			case "set":
+				return d ? setPart(ctx, state, d, msg.part, msg.values) : {};
 			case "prefixes": {
 				if (!d) return {};
 				// the Change button opens the form; the form's answer comes back here
@@ -808,7 +855,7 @@ export const autodeletePanel = element<State, Msg, InServer>({
 							.filter((p) => p),
 					),
 				];
-				return withDraft({
+				return withDraft(state, d, {
 					messages: prefixes.length
 						? { type: "prefix", prefixes }
 						: { type: "all" },
@@ -824,36 +871,12 @@ export const autodeletePanel = element<State, Msg, InServer>({
 							`I can't read ${code(text)} as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,
 						),
 					};
-				return withDraft({ after: r.ms });
+				return withDraft(state, d, { after: r.ms });
 			}
-			case "save": {
-				if (!d || everything(d)) return {};
-				if (d.id === undefined) {
-					const { added, limit } = await addRules(guildId, [
-						ruleOf(d),
-					]);
-					if (!added)
-						return {
-							response: warn(
-								`A server can have ${limit} rules: delete the ones you don't use, or ask on the support server: <https://interpunct.info/support>`,
-							),
-						};
-				} else if (
-					!(await replaceRule(guildId, ruleOf(d) as AutodeleteRule))
-				)
-					return {
-						state: await back(),
-						response: warn("That rule was deleted already."),
-					};
-				const next = await back();
-				// a new rule is on the last page
-				if (d.id === undefined)
-					next.page = Math.max(
-						0,
-						Math.ceil(shown(ctx, next).length / PAGE) - 1,
-					);
-				return { state: next };
-			}
+			case "save":
+				return d && !everything(d)
+					? await saveDraft(ctx, state, d)
+					: {};
 		}
 	},
 });
