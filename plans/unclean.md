@@ -7,7 +7,7 @@
 ## 4. Duplication
 
 - **The framework's permission checks** (`roles.ts`, `mentions.ts`, `text.ts`, `requires.ts`) still write the bit test by hand; the features use `lib/permissions.ts` `hasPermissions` and the role order of `lib/role-order.ts` (D).
-- **The same tiny helpers in many places:** markdown escaping in 3 or 4 variants, `manageBot` requires declared 8 times and written inline 21 times, `prefix + command` built 17 different ways. (`sleep` and `plural` have one copy each now; the demo keeps its own `sleep` and its ux-samples `plural`, B.)
+- **The same tiny helpers in many places:** markdown escaping in 3 or 4 variants, `manageBot` requires declared 8 times and written inline 21 times, `prefix + command` built 17 different ways. (`sleep` and `plural` have one copy each.)
 - **The duration tokenizer is written twice.**
 - **Raw numbers where `discord-api-types` has names**: `framework/design.ts` types its design JSON with Discord's component numbers as literal types (the design code's format), and `panels/posted-message.ts` compares them (D, B).
 
@@ -21,7 +21,6 @@
     - `sub`/`str` option builders, the `POST_MSG` route constant, `sleep` and the bot's role by name: `tests/harness/helpers.ts` has them now, and six scenario files use it; the rest still have their own copies.
     - Role positions set by hand 30 times, with a workaround to tell the bot.
 - **The fake Discord is weakly typed**: about 36 `any`, untyped components, and an untyped `RecordedCall.body`.
-- **Overlapping test files:** `buttons-panels.test.ts` duplicates `button-games`; `message-tools` also covers `info` and `randomword`.
 - **Wire snapshots are too big to review**: 12k and 9k lines. Render the components compactly.
 - **The unit-test layout is inconsistent:**
     - The framework test harness is written 4 times.
@@ -39,7 +38,7 @@
 
 ## 3. Names that say the wrong thing
 
-- **`common.ts` (×2: `styles/`, `msgtools/`)**: grab-bag file names.
+- **`msgtools/common.ts`**: a grab-bag file name.
 - **`kind: "words"` on `channelByName`**: used as a behaviour flag, not a docs kind.
 
 ## 4. The same name for different things
@@ -50,15 +49,11 @@ These exported names are defined more than once with different meanings:
 | ---------------- | ------- | -------------------------------------------- |
 | `escapeMarkdown` | 2×      | different rules; one shadows the framework's |
 
-## 5. Spelling and casing inconsistencies
-
-- **`new…` and `make…` beside `create…`:** the games' `make…` functions.
-
 # More issues
 
 ## Checked with grep
 
-1. **Global mutable state and setup on import.** Mostly done: the bot is built once at startup (`src/bot/app.ts`, `createBot` then `startBot`) and passed in, nothing connects or registers on import, and the `set…` injectors and the tests' `vi.mock` workarounds for them are gone. The usage counters (`UsageCounts`, `bot.usage`; features count with `ctx.count`), the ip!stats IPC (`ProcessStats`) and the retention timers (`startRetention`) are objects made at startup now. Still module-level: the log (its process tag is set first thing by each entry point), the Prometheus registry and its metrics (`observability/bot-metrics.ts`, `db-stats.ts`'s gauges: process-wide, and counting before `startMetrics` serves them is harmless), the docs registry, the slash-mention ids, and the autodelete pause denials.
+1. **Global mutable state and setup on import.** Mostly done: the bot is built once at startup (`src/bot/app.ts`, `createBot` then `startBot`) and passed in, nothing connects or registers on import, and the `set…` injectors and the tests' `vi.mock` workarounds for them are gone. The usage counters (`UsageCounts`, `bot.usage`; features count with `ctx.count`), the ip!stats IPC (`ProcessStats`) and the retention timers (`startRetention`) are objects made at startup now. Still module-level: the log (its process tag is set first thing by each entry point), the Prometheus registry and its metrics (`observability/bot-metrics.ts`, `db-stats.ts`'s gauges: process-wide, and counting before `startMetrics` serves them is harmless), the docs registry and the slash-mention ids.
 
 2. **The injected clock is bypassed.** `ctx.now()` is used 40 times. In features, `Date.now()` is left only in `pictest/index.ts`'s raw gateway handlers (link expiry and the 15-minute watch): they have no ctx, and the runtime's clock is `Date.now` itself, so a clock passed in would be the same function; pictest runs only against real Discord. Elsewhere in `src/`, `Date.now()` is common in code that isn't feature code, so timer tests depend on wall-clock time. Games, fun commands and custom command lists draw from `ctx.random()`; only the error codes (`framework/errors.ts`) use `Math.random()`, as identifiers.
 
@@ -202,19 +197,14 @@ share or wants its own change:
   (`custom-commands/message-menu.ts`, `autoban/panel.ts`, `quickrank/ranks.ts`). Both belong
   in the framework (D).
 - **`framework/timers.ts`'s `timedEvent` takes a hand-written `parse`:** it could take a
-  stored-json `Check`, as the ticket timers now read their payloads; `fun/remindme.ts` still
-  casts by hand (D, B).
+  stored-json `Check` itself; the ticket timers and remindme pass one through `parse` (D).
 - **A panel opened before a deploy that changes its stored state** breaks on its next
   render: stored element states have no version (tickets' are converted by the migration,
   others aren't).
-- **Two "and" lists:** `lib/text.ts` `humanList` (Oxford comma) and quickrank's `andList`
-  (none). Merging them changes visible text.
 - **Other features' tests spell the quickrank settings by hand** (`long-timers`,
   `dispatcher`): `tests/harness/quickrank.ts` has `quickrankSettings`.
 - **`ticket-logs.test.ts` makes an uploads channel** and checks nothing is posted there;
   nothing stores one any more.
-- **Games:** the retention metric's label is `games` though it counts elements; the random
-  word trophies map and `pause.ts` are module-level maps (B).
 
 ## Left after D's pass
 
