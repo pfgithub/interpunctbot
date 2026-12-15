@@ -186,44 +186,12 @@ export async function handleInteraction(
 	target: Target,
 	responder: Responder,
 ): Promise<void> {
-	const guildId = i.guild_id;
-	const userId = i.member?.user.id ?? i.user?.id ?? "";
-	const userName = i.member?.user.username ?? i.user?.username;
-	// the name the server shows: nickname, else display name, else username
-	const displayName = i.member
-		? shownName({
-				nick: i.member.nick,
-				globalName: i.member.user.global_name,
-				username: i.member.user.username,
-			})
-		: undefined;
-	const channelId = interactionChannelId(i);
+	const who = presserOf(i);
+	const { guildId, userId, channelId } = who;
 	if (i.type === d.InteractionType.ApplicationCommandAutocomplete) {
-		if (target.kind !== "slash") return; // only slash commands get suggestions
-		const ctx = createCtx(runtime, {
-			surface: "slash",
-			guildId: handlerGuildId(i, target),
-			channelId: channelId ?? "",
-			userId,
-			userName,
-			roles: i.member?.roles ?? [],
-		});
-		try {
-			await autocomplete(
-				target.command,
-				target.options,
-				ctx,
-				runtime.ownerIds,
-				responder,
-			);
-		} catch (e) {
-			// no answer: Discord shows no suggestions
-			runtime.reportError(guildId, sourceOf(target), e, {
-				channel_id: channelId,
-				user_id: userId,
-				route: "autocomplete " + usageName.slash(target.path),
-			});
-		}
+		// only slash commands get suggestions
+		if (target.kind === "slash")
+			await answerAutocomplete(runtime, i, target, responder, who);
 		return;
 	}
 	const surface: Surface =
@@ -234,18 +202,7 @@ export async function handleInteraction(
 				: "component";
 	const [kind, name] = usageOf(target, surface, i);
 	runtime.usage.invocation(kind, name, guildId);
-	logCommand({
-		guild: guildId,
-		channel: channelId,
-		user: userId || undefined,
-		command:
-			target.kind === "slash"
-				? "/" + target.path.join(" ")
-				: target.kind === "unknown" &&
-					  i.type === d.InteractionType.ApplicationCommand
-					? "/" + i.data.name
-					: "@" + i.type,
-	});
+	logInteraction(i, target, who);
 	responder.startAutoDefer();
 	const send = (r: Response) => sendResponse(responder, r, surface, i);
 	let result: UsageResult;
@@ -264,8 +221,8 @@ export async function handleInteraction(
 				guildId: handlerGuildId(i, target),
 				channelId,
 				userId,
-				userName,
-				displayName,
+				userName: who.userName,
+				displayName: who.displayName,
 				roles: i.member?.roles ?? [],
 				input: read?.input,
 				messageId:
@@ -281,28 +238,117 @@ export async function handleInteraction(
 			);
 		}
 	} catch (e) {
-		const code = createErrorCode();
-		runtime.reportError(guildId, sourceOf(target), e, {
-			channel_id: channelId,
-			user_id: userId,
-			route: name,
-			error_code: code,
-		});
+		await answerInternalError(runtime, responder, target, who, name, e);
 		result = "error";
-		// the error is reported; the reply failing too mustn't skip the count and finish()
-		await responder
-			.sendRaw(
-				ephemeral(
-					interactionErrorText(raw(thrownErrorText(e, code)))
-						.markdown,
-				),
-			)
-			.catch((e2: unknown) =>
-				log.warn("error reply failed", { err: e2 }),
-			);
 	}
 	runtime.usage.result(kind, name, result, guildId);
 	await responder.finish();
+}
+
+/** Who pressed or typed, and where. */
+type Presser = {
+	guildId: string | undefined;
+	userId: string;
+	userName: string | undefined;
+	/** the name the server shows: nickname, else display name, else username */
+	displayName: string | undefined;
+	channelId: string | undefined;
+};
+
+function presserOf(i: d.APIInteraction): Presser {
+	return {
+		guildId: i.guild_id,
+		userId: i.member?.user.id ?? i.user?.id ?? "",
+		userName: i.member?.user.username ?? i.user?.username,
+		displayName: i.member
+			? shownName({
+					nick: i.member.nick,
+					globalName: i.member.user.global_name,
+					username: i.member.user.username,
+				})
+			: undefined,
+		channelId: interactionChannelId(i),
+	};
+}
+
+/** A slash command's option being typed: its suggestions (none if it throws, reported). */
+async function answerAutocomplete(
+	runtime: Runtime,
+	i: d.APIInteraction,
+	target: Extract<Target, { kind: "slash" }>,
+	responder: Responder,
+	{ guildId, userId, userName, channelId }: Presser,
+): Promise<void> {
+	const ctx = createCtx(runtime, {
+		surface: "slash",
+		guildId: handlerGuildId(i, target),
+		channelId: channelId ?? "",
+		userId,
+		userName,
+		roles: i.member?.roles ?? [],
+	});
+	try {
+		await autocomplete(
+			target.command,
+			target.options,
+			ctx,
+			runtime.ownerIds,
+			responder,
+		);
+	} catch (e) {
+		// no answer: Discord shows no suggestions
+		runtime.reportError(guildId, sourceOf(target), e, {
+			channel_id: channelId,
+			user_id: userId,
+			route: "autocomplete " + usageName.slash(target.path),
+		});
+	}
+}
+
+/** The command log's line: the slash command, or the interaction's type. */
+function logInteraction(
+	i: d.APIInteraction,
+	target: Target,
+	{ guildId, userId, channelId }: Presser,
+): void {
+	logCommand({
+		guild: guildId,
+		channel: channelId,
+		user: userId || undefined,
+		command:
+			target.kind === "slash"
+				? "/" + target.path.join(" ")
+				: target.kind === "unknown" &&
+					  i.type === d.InteractionType.ApplicationCommand
+					? "/" + i.data.name
+					: "@" + i.type,
+	});
+}
+
+/** A handler threw: reported with a code, and the presser told the code. */
+async function answerInternalError(
+	runtime: Runtime,
+	responder: Responder,
+	target: Target,
+	{ guildId, userId, channelId }: Presser,
+	route: string,
+	e: unknown,
+): Promise<void> {
+	const code = createErrorCode();
+	runtime.reportError(guildId, sourceOf(target), e, {
+		channel_id: channelId,
+		user_id: userId,
+		route,
+		error_code: code,
+	});
+	// the error is reported; the reply failing too mustn't skip the count and finish()
+	await responder
+		.sendRaw(
+			ephemeral(
+				interactionErrorText(raw(thrownErrorText(e, code))).markdown,
+			),
+		)
+		.catch((e2: unknown) => log.warn("error reply failed", { err: e2 }));
 }
 
 /**
@@ -629,6 +675,51 @@ function upgradesMessage(i: d.APIInteraction, v: View): boolean {
 	return !v2 && isLayout(v);
 }
 
+/**
+ * A reply, as one message or (longer than a message takes) split at newlines like a text
+ * reply: the first part with everything else (embeds, buttons, files), the rest as
+ * followups.
+ */
+async function sendReply(
+	responder: Responder,
+	r: Extract<Response, { kind: "reply" }>,
+): Promise<void> {
+	if (r.onSent) throw new Error("onSent: only text command replies have it");
+	if (r.deleteAfter !== undefined)
+		throw new Error("deleteAfter is for text command replies");
+	// a tone puts its marker before the text
+	const shown = r.tone
+		? prefixView(r.message, raw(MARKERS[r.tone][0] + " "))
+		: r.message;
+	// longer than a message takes: split at newlines like a text reply, the first
+	// part with everything else (embeds, buttons, files), the rest as followups
+	const text = isLayout(shown) ? undefined : shown.text;
+	const parts =
+		text && !isLayout(shown)
+			? splitAtNewlines(text.markdown).map((part, n): View =>
+					n === 0
+						? { ...shown, text: new Text(part, text.pings) }
+						: {
+								text: new Text(part, text.pings),
+								silent: shown.silent,
+							},
+				)
+			: [shown];
+	for (const part of parts)
+		await responder.sendRaw(
+			{
+				type: d.InteractionResponseType.ChannelMessageWithSource,
+				data: messageData(
+					part,
+					r.visibility === "private"
+						? d.MessageFlags.Ephemeral
+						: undefined,
+				),
+			},
+			filesOf(part),
+		);
+}
+
 async function sendResponse(
 	responder: Responder,
 	r: Response,
@@ -642,39 +733,8 @@ async function sendResponse(
 		surface === "component" ||
 		(surface === "modal" && "message" in i && i.message !== undefined);
 	switch (r.kind) {
-		case "reply": {
-			if (r.onSent)
-				throw new Error("onSent: only text command replies have it");
-			if (r.deleteAfter !== undefined)
-				throw new Error("deleteAfter is for text command replies");
-			// a tone puts its marker before the text
-			const shown = r.tone
-				? prefixView(r.message, raw(MARKERS[r.tone][0] + " "))
-				: r.message;
-			// longer than a message takes: split at newlines like a text reply, the first
-			// part with everything else (embeds, buttons, files), the rest as followups
-			const text = isLayout(shown) ? undefined : shown.text;
-			const parts =
-				text && !isLayout(shown)
-					? splitAtNewlines(text.markdown).map((part, n): View =>
-							n === 0
-								? { ...shown, text: new Text(part, text.pings) }
-								: {
-										text: new Text(part, text.pings),
-										silent: shown.silent,
-									},
-						)
-					: [shown];
-			for (const part of parts)
-				await responder.sendRaw(
-					{
-						type: T.ChannelMessageWithSource,
-						data: messageData(part, flags(r.visibility)),
-					},
-					filesOf(part),
-				);
-			return;
-		}
+		case "reply":
+			return await sendReply(responder, r);
 		case "update":
 			if (!onMessage) throw new Error("update: not from a message");
 			return await responder.sendRaw(
