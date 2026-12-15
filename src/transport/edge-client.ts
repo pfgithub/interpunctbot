@@ -16,6 +16,7 @@ import {
 } from "discord-api-types/v10";
 import { log } from "../observability/log";
 import { edgeSocketPath } from "../edge/socket-path";
+import type { BotToEdge, EdgeToBot, ShardEvent } from "../edge/protocol";
 import { env } from "../env";
 
 function edgeSocketDir(): string | undefined {
@@ -75,20 +76,6 @@ export function createRest(): REST {
 // ---- gateway ------------------------------------------------------------------------
 //
 // The edge runs the shards (src/edge/gateway.ts) and relays their events here.
-
-/** What the edge sends (the protocol: src/edge/gateway.ts). */
-type EdgeMessage =
-	| { t: "hello"; shardCount: number; shardIds: number[] }
-	| { t: "started" }
-	| ({ t: "event"; shard: number } & ShardEvent);
-type ShardEvent =
-	| { event: "dispatch"; data: GatewayDispatchPayload }
-	| { event: "ready" }
-	| { event: "hello" }
-	| { event: "resumed" }
-	| { event: "closed"; code: number }
-	| { event: "heartbeat"; latency: number }
-	| { event: "error"; message: string };
 
 /** The presence the shards identify with; the "ip!help on N servers" activity follows once ready (src/bot/events/activity.ts). */
 const INITIAL_PRESENCE: GatewayPresenceUpdateData = {
@@ -152,7 +139,7 @@ export class EdgeGateway extends EventEmitter<EdgeGatewayEvents> {
 	shardCount = 1;
 	shardIds: number[] = [];
 	private shards = new Map<number, Shard>();
-	private sendRaw?: (msg: unknown) => void;
+	private sendRaw?: (msg: BotToEdge) => void;
 	private allReady = false;
 
 	getShardCount(): number {
@@ -194,8 +181,8 @@ export class EdgeGateway extends EventEmitter<EdgeGatewayEvents> {
 			);
 		const sock = net.connect(edgeSocketPath(dir, "gateway"));
 		sock.setEncoding("utf8");
-		const send = (msg: unknown) => sock.write(JSON.stringify(msg) + "\n");
-		let onMessage: (msg: EdgeMessage) => void = () => {};
+		const send = (msg: BotToEdge) => sock.write(JSON.stringify(msg) + "\n");
+		let onMessage: (msg: EdgeToBot) => void = () => {};
 		let buf = "";
 		sock.on("data", (chunk: string) => {
 			buf += chunk;
@@ -203,7 +190,7 @@ export class EdgeGateway extends EventEmitter<EdgeGatewayEvents> {
 			while ((nl = buf.indexOf("\n")) >= 0) {
 				const line = buf.slice(0, nl);
 				buf = buf.slice(nl + 1);
-				onMessage(JSON.parse(line) as EdgeMessage);
+				onMessage(JSON.parse(line) as EdgeToBot);
 			}
 		});
 

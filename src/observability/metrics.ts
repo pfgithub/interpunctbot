@@ -23,6 +23,7 @@ import {
 } from "node:perf_hooks";
 import { log } from "./log";
 import { env } from "../env";
+import { REST_REFUSALS, type RestRefusal } from "../edge/protocol";
 import {
 	Counter,
 	formatValue,
@@ -530,16 +531,11 @@ const proxyRefusals = new Counter(
 	"Requests the edge's REST proxy refused: `route` (not on the allowlist), `mention` (a mention the bot may not send), `rate` (a rate cap: mass bans, channel deletes, DMs) or `body` (malformed or too large).",
 	["reason"],
 );
-export function proxyRefused(
-	reason: "route" | "mention" | "rate" | "body",
-): void {
+export function proxyRefused(reason: RestRefusal): void {
 	proxyRefusals.inc({ reason });
 }
 // Exported at 0 everywhere, so the alert rules have a series to watch from the start.
-proxyRefusals.inc({ reason: "route" }, 0);
-proxyRefusals.inc({ reason: "mention" }, 0);
-proxyRefusals.inc({ reason: "rate" }, 0);
-proxyRefusals.inc({ reason: "body" }, 0);
+for (const reason of REST_REFUSALS) proxyRefusals.inc({ reason }, 0);
 
 // ---- exposition ---------------------------------------------------------------------
 

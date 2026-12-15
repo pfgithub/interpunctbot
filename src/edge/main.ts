@@ -21,6 +21,7 @@ import { InteractionTracker } from "./interactions";
 import { startEdgeMetrics } from "./metrics";
 import { log } from "../observability/log";
 import { edgeSocketPath } from "./socket-path";
+import type { EdgeSocketName } from "./protocol";
 import { env } from "../env";
 import { logUnhandledRejections, onShutdown } from "../lib/shutdown";
 
@@ -49,7 +50,7 @@ function inheritedSockets(): Map<string, number> {
 
 function listen(
 	server: net.Server,
-	name: string,
+	name: EdgeSocketName,
 	fds: Map<string, number>,
 ): Promise<string> {
 	return new Promise((resolve, reject) => {
