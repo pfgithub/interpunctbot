@@ -8,7 +8,10 @@ export default tseslint.config(
 		ignores: [
 			"built/**",
 			"node_modules/**",
-			"migrations/**",
+			"website/dist/**",
+			"website/.astro/**",
+			"website/node_modules/**",
+			".claude/worktrees/**",
 			// deliberately breaks local/no-proto-key-lookup (tests/unit/eslint-proto-key.test.ts)
 			"tests/fixtures/**",
 		],
@@ -16,7 +19,8 @@ export default tseslint.config(
 	js.configs.recommended,
 	...tseslint.configs.strictTypeChecked,
 	{
-		files: ["**/*.ts", "**/*.tsx"],
+		files: ["**/*.ts", "**/*.tsx", "**/*.mts"],
+		ignores: ["website/**"],
 		languageOptions: {
 			parserOptions: {
 				// the bot, the tests, the tools and the demo each have their own tsconfig
@@ -152,14 +156,29 @@ export default tseslint.config(
 		},
 	},
 	{
-		// plain CommonJS (the test harness's node -r preloads): no type information
-		files: ["**/*.cjs"],
+		// plain JavaScript (the harness's node -r preloads, the migrations, the eslint rule,
+		// the scripts): eslint's rules without type information; tsconfig.js.json type-checks
+		// them, so names are TypeScript's job here too
+		// (the website's TypeScript is astro's: `astro check` in its build)
+		files: ["**/*.cjs", "**/*.js", "**/*.mjs", "website/**/*.ts"],
 		...tseslint.configs.disableTypeChecked,
-		languageOptions: { sourceType: "commonjs" },
 		rules: {
 			...tseslint.configs.disableTypeChecked.rules,
 			"no-undef": "off",
-			"@typescript-eslint/no-require-imports": "off",
+			"@typescript-eslint/no-unused-vars": [
+				"error",
+				{
+					args: "none",
+					caughtErrors: "none",
+					ignoreRestSiblings: true,
+				},
+			],
 		},
+	},
+	{
+		// CommonJS: the preloads (.cjs) and the knex migrations
+		files: ["**/*.cjs", "migrations/*.js"],
+		languageOptions: { sourceType: "commonjs" },
+		rules: { "@typescript-eslint/no-require-imports": "off" },
 	},
 );

@@ -143,7 +143,9 @@ if (external) {
 			if (r.status >= 400 && r.status !== 403 && r.status !== 429)
 				problems.push(`${from}: ${url} → HTTP ${r.status}`);
 		} catch (e) {
-			problems.push(`${from}: ${url} → ${e.message}`);
+			problems.push(
+				`${from}: ${url} → ${e instanceof Error ? e.message : String(e)}`,
+			);
 		}
 	}
 }

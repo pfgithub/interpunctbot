@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Run the bot in development: the edge (src/edge, it gets the token from $DISCORD_TOKEN) and
 # one bot process behind it, connected over unix sockets in a temporary directory. The bot
-# itself never gets the token. Runs what's in built/: `npm run dev` builds first.
+# itself never gets the token. Runs what's in built/ (npm run build).
 #
-#   DISCORD_TOKEN=... npm run dev
+#   npm run build && DISCORD_TOKEN=... scripts/dev.sh
 set -euo pipefail
 : "${DISCORD_TOKEN:?set DISCORD_TOKEN to the bot token}"
 cd "$(dirname "$0")/.."

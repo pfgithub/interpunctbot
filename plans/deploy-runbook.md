@@ -282,8 +282,7 @@ npm run website:build   # the whole build → website/dist:
                         #   docs:record    record help's panels and examples on the bot (test harness)
                         #   docs:gen       generate the pages from the bot's code
                         #   then npm ci, astro build + Pagefind, link checker
-nix build .#website     # the same with Nix → result/
-npm run docs:gen && npm --prefix website run dev   # local preview with live reload
+npm run build && npm run docs:gen   # after changing a command or docs page
 ```
 
 CI (`test.yml`, job `docs`) runs the same build and fails if an example errors, a slash

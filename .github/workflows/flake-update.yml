@@ -45,7 +45,8 @@ jobs:
                       .#checks.x86_64-linux.host \
                       .#nixosConfigurations.interpunct.config.system.build.toplevel
                   # the VM tests need KVM (GitHub's Linux runners have it)
-                  nix build -L --no-link .#checks.x86_64-linux.vm .#checks.x86_64-linux.deploy
+                  nix build -L --no-link .#checks.x86_64-linux.vm \
+                      .#checks.x86_64-linux.vm-monitoring .#checks.x86_64-linux.deploy
             - name: Push the branch
               if: steps.update.outputs.changed == 'true'
               run: |
