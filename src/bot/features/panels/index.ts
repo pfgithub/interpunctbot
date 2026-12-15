@@ -10,7 +10,8 @@ import {
 	roleError,
 	unsupported,
 } from "./buttons";
-import { editButtonsAction, panelBuilder, panelCommand } from "./builder";
+import { panelBuilder, panelCommand } from "./builder";
+import { editButtonsAction } from "./posted-message";
 import { commands } from "./commands";
 import { buttonsPage } from "./docs";
 
