@@ -119,25 +119,23 @@ export const circleGame: Element<CircleGameState, string> = element<
 		const by = ctx.user.id;
 		if (state.mode === "joining")
 			return (
-				(await lobbyPress(
-					circleGame,
-					circleGameLobby,
+				(await lobbyPress(ctx, {
+					game: circleGame,
+					lobby: circleGameLobby,
 					state,
-					seatOf(state),
+					seat: seatOf(state),
 					name,
-					ctx,
-				)) ?? err("Error! Unsupported " + name)
+				})) ?? err("Error! Unsupported " + name)
 			);
 		if (state.mode === "canceled") return err("This game was not started.");
 		if (state.over) {
 			if (name === "rematch" && !state.rematch)
-				return await rematch(
-					circleGame,
-					circleGameLobby,
-					[state.players.X, state.players.O],
-					{ ...state, rematch: true },
-					ctx,
-				);
+				return await rematch(ctx, {
+					game: circleGame,
+					lobby: circleGameLobby,
+					players: [state.players.X, state.players.O],
+					pressed: { ...state, rematch: true },
+				});
 			return err("This game is over.");
 		}
 		if (by !== state.players[state.player]) {

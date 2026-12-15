@@ -133,24 +133,22 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 		const by = ctx.user.id;
 		if (state.mode === "joining")
 			return (
-				(await lobbyPress(
-					ticTacToe,
-					ticTacToeLobby,
+				(await lobbyPress(ctx, {
+					game: ticTacToe,
+					lobby: ticTacToeLobby,
 					state,
-					seatOf(state),
+					seat: seatOf(state),
 					name,
-					ctx,
-				)) ?? err("Error! Unsupported " + name)
+				})) ?? err("Error! Unsupported " + name)
 			);
 		if (state.mode === "won") {
 			if (name === "rematch" && !state.rematch)
-				return await rematch(
-					ticTacToe,
-					ticTacToeLobby,
-					[state.players.X, state.players.O],
-					{ ...state, rematch: true },
-					ctx,
-				);
+				return await rematch(ctx, {
+					game: ticTacToe,
+					lobby: ticTacToeLobby,
+					players: [state.players.X, state.players.O],
+					pressed: { ...state, rematch: true },
+				});
 			return err("This game is over.");
 		}
 		if (state.mode === "canceled") return err("This game was not started.");

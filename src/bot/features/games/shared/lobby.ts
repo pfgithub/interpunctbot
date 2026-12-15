@@ -112,13 +112,17 @@ export function canceledView<S>(l: Lobby<S>, by?: string): Layout<string> {
  * for the game's other buttons (its Rules).
  */
 export async function lobbyPress<S>(
-	game: Game<S>,
-	l: Lobby<S>,
-	state: S,
-	seat: Seat,
-	name: string,
 	ctx: Ctx,
+	press: {
+		game: Game<S>;
+		lobby: Lobby<S>;
+		state: S;
+		seat: Seat;
+		/** the button pressed */
+		name: string;
+	},
 ): Promise<GameUpdate<S> | undefined> {
+	const { game, lobby: l, state, seat, name } = press;
 	const by = ctx.user.id;
 	if (name === "end") {
 		if (by !== seat.host && by !== seat.invited)
@@ -166,12 +170,16 @@ export function withRematch(rows: Row<string>[]): Row<string>[] {
  * game without its Rematch button.
  */
 export async function rematch<S>(
-	game: Game<S>,
-	l: Lobby<S>,
-	players: readonly [string, string],
-	pressed: S,
 	ctx: Ctx,
+	opts: {
+		game: Game<S>;
+		lobby: Lobby<S>;
+		players: readonly [string, string];
+		/** the finished game without its Rematch button */
+		pressed: S;
+	},
 ): Promise<GameUpdate<S>> {
+	const { game, lobby: l, players, pressed } = opts;
 	const by = ctx.user.id;
 	if (!players.includes(by))
 		return err("Only the players can start a rematch.");

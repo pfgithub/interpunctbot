@@ -174,13 +174,15 @@ function build(state: Playing): DeclarativeBoard<InfiniteTicTacToeState> {
 								style: "primary",
 								name: "rematch",
 								press: (ctx) =>
-									rematch(
-										infiniteTicTacToe,
-										infiniteTicTacToeLobby,
-										[state.players.X, state.players.O],
-										{ ...state, rematch: true },
-										ctx,
-									),
+									rematch(ctx, {
+										game: infiniteTicTacToe,
+										lobby: infiniteTicTacToeLobby,
+										players: [
+											state.players.X,
+											state.players.O,
+										],
+										pressed: { ...state, rematch: true },
+									}),
 							} satisfies BoardButton<InfiniteTicTacToeState>,
 						],
 					]
@@ -220,14 +222,13 @@ export const infiniteTicTacToe: Game<InfiniteTicTacToeState> = element<
 		if (name === "rules") return hidden(RULES);
 		if (state.kind === "joining")
 			return (
-				(await lobbyPress(
-					infiniteTicTacToe,
-					infiniteTicTacToeLobby,
+				(await lobbyPress(ctx, {
+					game: infiniteTicTacToe,
+					lobby: infiniteTicTacToeLobby,
 					state,
-					seatOf(state),
+					seat: seatOf(state),
 					name,
-					ctx,
-				)) ?? err("Error! Unsupported " + name)
+				})) ?? err("Error! Unsupported " + name)
 			);
 		if (state.kind === "canceled") return err("This game was not started.");
 		return await playing.update(state, name, ctx);
