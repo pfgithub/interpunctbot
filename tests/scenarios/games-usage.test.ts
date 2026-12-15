@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { rowsOf } from "../harness/layout";
 import { type FakeMessage, type FakeUser } from "../harness/fake-discord";
 
 type Totals = Map<string, number>;
@@ -60,31 +61,26 @@ describe("games' usage counters", () => {
 		t.discord.userSends(general, alice, "ip!ttt");
 		await t.discord.waitForBotMessage(general, { after: mark });
 		const ttt = t.discord.botMessagesIn(general).at(-1)!;
-		const join = (ttt.components as any[])[0].components[0].custom_id;
+		const join = rowsOf(ttt)[0]!.components[0].custom_id;
 		await click(ttt, bob, join);
 		await click(ttt, bob, join); // stale
 
 		mark = t.discord.mark();
 		const slash = t.discord.slashCommand(general, alice, "play", [
-			{ type: 1, name: "connect4", options: [] },
+			{ type: 3, name: "game", value: "connect4" },
 		]);
 		await t.discord.waitForInteractionResponse(slash);
 		await t.discord.waitForBotMessage(general, { after: mark });
 
+		// rock paper scissors is posted in the channel, like the other games
+		mark = t.discord.mark();
 		const rps = t.discord.slashCommand(general, alice, "play", [
-			{ type: 1, name: "rock_paper_scissors", options: [] },
+			{ type: 3, name: "game", value: "rock_paper_scissors" },
 		]);
-		const reply = await t.discord.waitForInteractionResponse(rps);
-		const rpsMsg = t.discord.existingMessage(
-			general,
-			t.discord.botUser,
-			"",
-		);
-		await click(
-			rpsMsg,
-			bob,
-			reply.data.components[0].components[0].custom_id,
-		);
+		await t.discord.waitForInteractionResponse(rps);
+		await t.discord.waitForBotMessage(general, { after: mark });
+		const rpsMsg = t.discord.botMessagesIn(general).at(-1)!;
+		await click(rpsMsg, bob, rowsOf(rpsMsg)[0]!.components[0].custom_id);
 
 		mark = t.discord.mark();
 		t.discord.userSends(general, alice, "ip!help2");

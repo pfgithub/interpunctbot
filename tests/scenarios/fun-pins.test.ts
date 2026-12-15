@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
+import { textOf } from "../harness/layout";
 
 const POST_MSG = "POST /channels/:channel_id/messages";
 const EPHEMERAL = 1 << 6;
@@ -13,11 +14,24 @@ const stableTimes = (s: string) =>
 describe("fun commands: pins", () => {
 	const t = useBot();
 
-	function setup() {
+	/**
+	 * A guild with #general and a member. `prefix` and `fun: false` are stored before the
+	 * guild is delivered (they are set in /settings → General, settings*.test.ts).
+	 */
+	async function setup(opts: { prefix?: string; fun?: false } = {}) {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
+		if (opts.prefix !== undefined || opts.fun === false)
+			await t.bot.query(
+				"insert into guilds (id, prefix, fun_enabled) values (?, ?, ?)",
+				[
+					guild.id,
+					opts.prefix ?? "ip!",
+					opts.fun === false ? "false" : "true",
+				],
+			);
 		t.discord.deliverGuild(guild);
 		return { guild, general, member, owner: guild.owner };
 	}
@@ -48,14 +62,13 @@ describe("fun commands: pins", () => {
 		cmd: string,
 		settle = 150,
 	): Promise<string[]> {
-		return (await sends(channel, user, cmd, settle)).map(
-			(b: { content?: string }) => b.content ?? "",
-		);
+		return (await sends(channel, user, cmd, settle)).map(textOf);
 	}
 
 	it("every text command refuses when fun is off; /ping too, /remindme doesn't", async () => {
-		const s = setup();
-		await run(s.general, s.owner, "ip!fun disable");
+		const s = await setup({ fun: false });
+		// the refusal links /settings once the bot has read the commands' ids
+		await t.bot.waitForOutput(/slash commands: ids read/);
 		const replies: Record<string, string[]> = {};
 		for (const cmd of [
 			"ping",
@@ -101,7 +114,7 @@ describe("fun commands: pins", () => {
 			    "users": [],
 			  },
 			  "components": [],
-			  "content": "<:error:<id>> Fun is not allowed on this server.",
+			  "content": "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
 			  "flags": 64,
 			}
 		`);
@@ -117,7 +130,7 @@ describe("fun commands: pins", () => {
 	});
 
 	it("in DMs", async () => {
-		const s = setup();
+		const s = await setup();
 		const dm = t.discord.dmChannelFor(s.member);
 		const replies: Record<string, string[]> = {};
 		for (const cmd of [
@@ -147,18 +160,18 @@ describe("fun commands: pins", () => {
 		const stats = (await run(dm, s.member, "ip!stats", 400))[0]!;
 		expect(stats.split("\n").map((l) => l.replace(/\d[\d,.:hms]*/g, "N")))
 			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:member>>,  **Statistics**:",
-			  "> **Servers**: N total, N on this shard. Serving about N users.",
-			  "> **Uptime**: N",
-			  "> **Shards**: ",
-			  "> **Handled in**: N",
-			]
-		`);
+				[
+				  "<@<user:member>>, **Statistics**:",
+				  "> **Servers**: N total, N on this shard. Serving about N users.",
+				  "> **Uptime**: N",
+				  "> **Shards**: ",
+				  "> **Handled in**: N",
+				]
+			`);
 	});
 
 	it("argument errors", async () => {
-		const s = setup();
+		const s = await setup();
 		const replies: Record<string, string[]> = {};
 		for (const cmd of [
 			"award",
@@ -190,7 +203,7 @@ describe("fun commands: pins", () => {
 	});
 
 	it("what the raw sends allow to ping", async () => {
-		const s = setup();
+		const s = await setup();
 		const who = `<@${s.owner.id}>`;
 		expect(
 			(await sends(s.general, s.member, `ip!play ${who}`)).map(
@@ -256,29 +269,29 @@ describe("fun commands: pins", () => {
 	});
 
 	it("tiny, small and color escape markdown", async () => {
-		const s = setup();
+		const s = await setup();
 		expect(await run(s.general, s.member, "ip!tiny *a* _b_ `c`"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>,  \\*ᵃ\\* \\_ᵇ\\_ \\\`ᶜ\\\`",
+				  "<@<user:member>>, \\*ᵃ\\* \\_ᵇ\\_ \\\`ᶜ\\\`",
 				]
 			`);
 		expect(await run(s.general, s.member, "ip!small *a* <@&1>"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>,  \\*ᴀ\\* \\<@&1\\>",
+				  "<@<user:member>>, \\*ᴀ\\* \\<@&1\\>",
 				]
 			`);
 		expect(await run(s.general, s.member, "ip!color *red*"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>,  Color #\\*red\\*: https://dummyimage.com/300x300/%23\\*red\\*/fff&text=%23\\*red\\*",
+				  "<@<user:member>>, Color #\\*red\\*: https://dummyimage.com/300x300/%23\\*red\\*/fff&text=%23\\*red\\*",
 				]
 			`);
 	});
 
 	it("vdb: no command, help, quit, unknown", async () => {
-		const s = setup();
+		const s = await setup();
 		const last = async (cmd: string) =>
 			(await run(s.general, s.member, cmd))[0]!.split("\n").slice(-4);
 		expect(await last("ip!vdb")).toMatchInlineSnapshot(`
@@ -316,10 +329,10 @@ describe("fun commands: pins", () => {
 	});
 
 	it("needle and bubblewrap: one needle, one Pöp", async () => {
-		const s = setup();
+		const s = await setup();
 		const needle = (await run(s.general, s.member, "ip!needle"))[0]!;
 		expect(
-			needle.startsWith("<@<user:member>>,  Find the needle (|):\n"),
+			needle.startsWith("<@<user:member>>, Find the needle (|):\n"),
 		).toBe(true);
 		const hay = needle.split("\n")[1]!;
 		expect(hay.match(/\|\| \|\|/g)).toHaveLength(189);
@@ -328,7 +341,7 @@ describe("fun commands: pins", () => {
 
 		const wrap = (await run(s.general, s.member, "ip!bubblewrap"))[0]!;
 		const [head, ...rows] = wrap.split("\n");
-		expect(head).toBe("<@<user:member>>,  \u200b");
+		expect(head).toBe("<@<user:member>>, \u200b");
 		expect(rows).toHaveLength(10);
 		for (const row of rows) expect(row.split(" ")).toHaveLength(8);
 		expect(wrap.match(/\|\|Pöp\|\|/g)).toHaveLength(1);
@@ -336,7 +349,7 @@ describe("fun commands: pins", () => {
 	});
 
 	it("minesweeper: options, sizes, themes", async () => {
-		const s = setup();
+		const s = await setup();
 		const out: Record<string, string[]> = {};
 		for (const cmd of [
 			"3x3 0%",
@@ -358,7 +371,7 @@ describe("fun commands: pins", () => {
 	});
 
 	it("eval knows a few inputs", async () => {
-		const s = setup();
+		const s = await setup();
 		const out: Record<string, string[]> = {};
 		for (const cmd of [
 			"`1 + 1`",
@@ -368,13 +381,13 @@ describe("fun commands: pins", () => {
 		])
 			out[cmd] = (await run(s.general, s.member, "ip!eval " + cmd)).map(
 				// the servers this bot process has
-				(r) => r.replace(/^(<@<user:member>>, {2})\d+$/, "$1N"),
+				(r) => r.replace(/^(<@<user:member>>, )\d+$/, "$1N"),
 			);
 		expect(out).toMatchSnapshot();
 	});
 
 	it("eval message.reply: replies to the message, then edits its first answer", async () => {
-		const s = setup();
+		const s = await setup();
 		const start = t.discord.mark();
 		const msg = t.discord.userSends(
 			s.general,
@@ -402,7 +415,7 @@ describe("fun commands: pins", () => {
 	});
 
 	it("remindme (text): confirmation, then a DM linking the message", async () => {
-		const s = setup();
+		const s = await setup();
 		const start = t.discord.mark();
 		t.discord.userSends(
 			s.general,
@@ -415,7 +428,7 @@ describe("fun commands: pins", () => {
 		expect(
 			stableTimes(t.discord.redact(confirm.body.content)),
 		).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:success:<id>> Reminder set for <t:TIME> (<t:TIME:R>)"`,
+			`"<@<user:member>>, <:success:0> Reminder set for <t:TIME> (<t:TIME:R>)"`,
 		);
 		const dm = t.discord.dmChannelFor(s.member);
 		const sent = await t.discord.waitForBotMessage(dm, {
@@ -444,7 +457,7 @@ describe("fun commands: pins", () => {
 	});
 
 	it("userinfo on someone who isn't in the server: no join date", async () => {
-		const s = setup();
+		const s = await setup();
 		const elsewhere = t.discord.createGuild();
 		const outsider = t.discord.makeUser("outsider");
 		elsewhere.addMember(outsider);
@@ -454,13 +467,13 @@ describe("fun commands: pins", () => {
 		)[0]!;
 		expect(reply.replace(/<t:\d+(:R)?>/g, "<t:…$1>"))
 			.toMatchInlineSnapshot(`
-			"<@<user:member>>,  Info about <@<user:outsider>>
-			Joined discord <t:…:R> <t:…>"
-		`);
+				"<@<user:member>>, Info about <@<user:outsider>>
+				Joined discord <t:…:R> <t:…>"
+			`);
 	});
 
 	it("minesweeper one square high or wide", async () => {
-		const s = setup();
+		const s = await setup();
 		const [high] = await run(
 			s.general,
 			s.member,
@@ -480,34 +493,23 @@ describe("fun commands: pins", () => {
 		`);
 	});
 
-	it("fun enable suggests a command with the server's prefix", async () => {
-		const s = setup();
-		await run(s.general, s.owner, "ip!set prefix !");
-		const [enabled] = await run(s.general, s.owner, "!fun enable");
-		expect(enabled).toMatch(/\n> Try it out with `!\w+`$/);
-		await run(s.general, s.owner, "!set prefix hey bot");
-		const [spaced] = await run(s.general, s.owner, "hey bot fun enable");
-		expect(spaced).toMatch(/\n> Try it out with `hey bot \w+`$/);
-	});
-
 	it("botdev, notdev and cube name the server's prefix", async () => {
-		const s = setup();
-		await run(s.general, s.owner, "ip!set prefix !");
+		const s = await setup({ prefix: "!" });
 		expect(await run(s.general, s.member, "!botdev"))
 			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:member>>, <:error:<id>> Command \`botdev\` not found, type \`!notdev\` for a list of commands.",
-			]
-		`);
+				[
+				  "<@<user:member>>, <:error:0> Command \`botdev\` not found, type \`!notdev\` for a list of commands.",
+				]
+			`);
 		expect(await run(s.general, s.member, "!notdev"))
 			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:member>>, <:error:<id>> Command \`notdev\` not found, type \`!botdev\` for a list of commands.",
-			]
-		`);
+				[
+				  "<@<user:member>>, <:error:0> Command \`notdev\` not found, type \`!botdev\` for a list of commands.",
+				]
+			`);
 		expect(await run(s.general, s.member, "!cube")).toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>,  https://i.imgur.com/HXoUOPN.png
+			  "<@<user:member>>, https://i.imgur.com/HXoUOPN.png
 
 			> For more info on making cubes, !tutorial cube",
 			]
@@ -515,7 +517,7 @@ describe("fun commands: pins", () => {
 	});
 
 	it("members: several roles with one name, and a role id", async () => {
-		const s = setup();
+		const s = await setup();
 		const a = s.guild.addRole("twin");
 		const b = s.guild.addRole("twin");
 		s.guild.addMember(t.discord.makeUser("x"), [a]);
@@ -523,44 +525,44 @@ describe("fun commands: pins", () => {
 		expect(await run(s.general, s.member, "ip!members twin"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>,  This server has 2 members with the role @twin (40.0%)
+				  "<@<user:member>>, This server has 2 members with the role @twin (40.0%)
 				This server has 1 members with the role @twin (20.0%)",
 				]
 			`);
 		expect(await run(s.general, s.member, `ip!members ${b.id}`))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>,  This server has 1 members with the role @twin (20.0%)",
+				  "<@<user:member>>, This server has 1 members with the role @twin (20.0%)",
 				]
 			`);
 		expect(await run(s.general, s.member, "ip!members @twin"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>,  This server has 2 members with the role @twin (40.0%)
+				  "<@<user:member>>, This server has 2 members with the role @twin (40.0%)
 				This server has 1 members with the role @twin (20.0%)",
 				]
 			`);
 	});
 
 	it("members: @everyone is every member", async () => {
-		const s = setup();
+		const s = await setup();
 		s.guild.addMember(t.discord.makeUser("x"));
 		expect(await run(s.general, s.member, "ip!members @everyone"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>,  This server has 4 members with the role @@every​one (100%)",
+				  "<@<user:member>>, This server has 4 members with the role @@every​one (100%)",
 				]
 			`);
 		expect(await run(s.general, s.member, `ip!members ${s.guild.id}`))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>,  This server has 4 members with the role @@every​one (100%)",
+				  "<@<user:member>>, This server has 4 members with the role @@every​one (100%)",
 				]
 			`);
 	});
 
 	it("/remindme: confirmation only for you, payload", async () => {
-		const s = setup();
+		const s = await setup();
 		const r = await t.discord.waitForInteractionResponse(
 			t.discord.slashCommand(s.general, s.member, "remindme", [
 				str("when", "2h"),
@@ -584,7 +586,7 @@ describe("fun commands: pins", () => {
 	});
 
 	it("help pages", async () => {
-		const s = setup();
+		const s = await setup();
 		const pages: Record<string, string[]> = {};
 		for (const page of [
 			"fun",

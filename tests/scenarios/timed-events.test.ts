@@ -99,18 +99,40 @@ describe("timed events maintenance", () => {
 	const DELETE_ROUTE = "DELETE /channels/:channel_id/messages/:message_id";
 	const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-	function setup() {
+	/**
+	 * A guild with #auto; `autodelete` (ms) seeds a rule deleting #auto's messages after
+	 * that long (rules are set up in the autodelete panel, autodelete*.test.ts).
+	 */
+	async function setup(autodelete?: number) {
 		const guild = t.discord.createGuild();
 		const config = guild.addChannel("config");
 		const auto = guild.addChannel("auto");
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
+		if (autodelete !== undefined)
+			await t.bot.query(
+				"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
+				[
+					guild.id,
+					JSON.stringify({
+						rules: [
+							{
+								id: 1,
+								type: "channel",
+								channel: auto.id,
+								duration: autodelete,
+							},
+						],
+						nextID: 2,
+					}),
+				],
+			);
 		t.discord.deliverGuild(guild);
 		return { guild, config, auto, member, owner: guild.owner };
 	}
 	async function say(
-		channel: ReturnType<typeof setup>["config"],
-		user: ReturnType<typeof setup>["owner"],
+		channel: Awaited<ReturnType<typeof setup>>["config"],
+		user: Awaited<ReturnType<typeof setup>>["owner"],
 		text: string,
 	) {
 		const start = t.discord.mark();
@@ -147,12 +169,7 @@ describe("timed events maintenance", () => {
 		);
 
 	it("events under 60 s stay in memory, longer ones are stored", async () => {
-		const s = setup();
-		await say(
-			s.config,
-			s.owner,
-			`ip!autodelete add 30s channel <#${s.auto.id}>`,
-		);
+		const s = await setup(30_000);
 		const msg = t.discord.userSends(s.auto, s.member, "short-lived");
 		await sleep(300);
 		expect(await rowsFor("AUTODELETE:" + msg.id)).toEqual([]);
@@ -168,12 +185,7 @@ describe("timed events maintenance", () => {
 	});
 
 	it("a 1-day autodelete and a 1-day reminder survive a restart", async () => {
-		const s = setup();
-		await say(
-			s.config,
-			s.owner,
-			`ip!autodelete add 1d channel <#${s.auto.id}>`,
-		);
+		const s = await setup(DAY);
 		const msg = t.discord.userSends(s.auto, s.member, "delete me tomorrow");
 		const before = Date.now();
 		const ad = await storedRow("AUTODELETE:" + msg.id);
@@ -221,7 +233,7 @@ describe("timed events maintenance", () => {
 	}, 60_000);
 
 	it("a reminder that was due while the bot was offline says it is late", async () => {
-		const s = setup();
+		const s = await setup();
 		await say(s.config, s.member, "ip!remindme 2h hydrate");
 		const rm = await storedRow("REMINDME:" + s.member.id);
 		const start = t.discord.mark();
@@ -245,12 +257,7 @@ describe("timed events maintenance", () => {
 	}, 60_000);
 
 	it("canceling (pinning the message) before it is due: never runs", async () => {
-		const s = setup();
-		await say(
-			s.config,
-			s.owner,
-			`ip!autodelete add 2m channel <#${s.auto.id}>`,
-		);
+		const s = await setup(2 * 60_000);
 		const msg = t.discord.userSends(s.auto, s.member, "pin me");
 		const row = await storedRow("AUTODELETE:" + msg.id);
 		t.discord.userPins(msg, s.owner);
@@ -274,7 +281,7 @@ describe("timed events maintenance", () => {
 	}, 30_000);
 
 	it("a burst of 1,000 due events is claimed in a few queries", async () => {
-		const s = setup();
+		const s = await setup();
 		const N = 1000;
 		const now = Date.now() - 1000;
 		const values: unknown[] = [];

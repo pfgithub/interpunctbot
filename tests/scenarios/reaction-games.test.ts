@@ -244,7 +244,7 @@ describe("reaction games", () => {
 				after: start,
 			});
 			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(`
-				"<@<user:alice>>, <:error:<id>> I need permission to \`manage messages\` here to remove people's reactions in trivia
+				"<@<user:alice>>, <:error:0> I need permission to \`manage messages\` here to remove people's reactions in trivia
 				> https://interpunct.info/help/fun/trivia"
 			`);
 
@@ -262,7 +262,7 @@ describe("reaction games", () => {
 				after: start,
 			});
 			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(`
-				"<@<user:alice>>, <:error:<id>> I need permission to \`add reactions\` here to play trivia
+				"<@<user:alice>>, <:error:0> I need permission to \`add reactions\` here to play trivia
 				> https://interpunct.info/help/fun/trivia"
 			`);
 		});
@@ -276,7 +276,7 @@ describe("reaction games", () => {
 				after: start,
 			});
 			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(
-				`"<@<user:alice>>, <:error:<id>> Couldn't get a trivia question right now. Try again in a few seconds."`,
+				`"<@<user:alice>>, <:error:0> Couldn't get a trivia question right now. Try again in a few seconds."`,
 			);
 			expect(
 				await t.bot.query(
