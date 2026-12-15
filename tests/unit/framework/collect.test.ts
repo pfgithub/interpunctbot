@@ -2,7 +2,7 @@
 // ctx's channel, and what their callbacks throw is reported, not lost.
 
 import type * as d from "discord-api-types/v10";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { testCtx } from "../test-ctx";
 
 const reaction = (messageId: string, emoji: string, userId = "5") =>
@@ -72,6 +72,36 @@ describe("ctx.collect", () => {
 		const c = ctx.collect.messages({ time: 5, on: () => {} });
 		await c.done;
 		expect(ctx.collectors.size).toBe(0);
+	});
+
+	it("`endIn` ends it that long from now, instead of at `time` or after `idle`", async () => {
+		vi.useFakeTimers();
+		try {
+			const ctx = testCtx({ channelId: "2" });
+			let ended = false;
+			const timed = ctx.collect.messages({ time: 1000, on: () => {} });
+			void timed.done.then(() => (ended = true));
+			await vi.advanceTimersByTimeAsync(800);
+			// the window starts now: 500 ms from here, past the 1000 it had
+			timed.endIn(500);
+			await vi.advanceTimersByTimeAsync(400);
+			expect(ended).toBe(false);
+			await vi.advanceTimersByTimeAsync(100);
+			expect(ended).toBe(true);
+
+			// an idle collector: arrivals no longer push the end back
+			const idle = ctx.collect.messages({ idle: 300, on: () => {} });
+			let idleEnded = false;
+			void idle.done.then(() => (idleEnded = true));
+			idle.endIn(500);
+			await vi.advanceTimersByTimeAsync(400);
+			ctx.collectors.messageCreated(message("hi"));
+			expect(idleEnded).toBe(false);
+			await vi.advanceTimersByTimeAsync(100);
+			expect(idleEnded).toBe(true);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it("`end` runs once the collector has ended; its errors are reported", async () => {
