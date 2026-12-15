@@ -126,6 +126,13 @@ async function migrate(dbPath: string, root: string): Promise<void> {
 	}
 }
 
+/** The extra features a test or the demo can give the bot: their built modules. */
+const EXTRA_FEATURES = {
+	test: "tests/fixtures/features/index.js",
+	uxSamples: "demo/features/ux-samples/index.js",
+} as const;
+export type ExtraFeatures = keyof typeof EXTRA_FEATURES;
+
 export type BotOptions = {
 	/**
 	 * The checkout whose build (built/) and migrations to run, e.g. a git worktree of
@@ -139,6 +146,12 @@ export type BotOptions = {
 	timerScale?: number;
 	/** Run the bot from this cwd instead of the repo root (production runs it from elsewhere). */
 	cwd?: string;
+	/**
+	 * Features the bot loads beside its own (INTERPUNCT_EXTRA_FEATURES, src/bot/main.ts):
+	 * "test", the framework's test features (tests/fixtures/features); "uxSamples", the UX
+	 * style guide's samples (demo/features/ux-samples). Applied in this order.
+	 */
+	extraFeatures?: ExtraFeatures[];
 	/** Extra environment for the bot, applied last. Values may use {configDir}. */
 	env?: Record<string, string>;
 	/**
@@ -314,6 +327,19 @@ export async function startBot(
 						? { TEST_TIMER_SCALE: String(opts.timerScale) }
 						: {}),
 					INTERPUNCT_EDGE_SOCKET_DIR: edgeSocketDir,
+					...(opts.extraFeatures?.length
+						? {
+								INTERPUNCT_EXTRA_FEATURES: opts.extraFeatures
+									.map((f) =>
+										path.join(
+											root,
+											"built",
+											EXTRA_FEATURES[f],
+										),
+									)
+									.join(path.delimiter),
+							}
+						: {}),
 					...(opts.botProcesses
 						? {
 								INTERPUNCT_BOT_PROCESSES: String(

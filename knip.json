@@ -7,7 +7,8 @@
 		"migrations/*.js",
 		"tests/**/*.ts",
 		"demo/ui/app.ts",
-		"demo/ui/editor.ts"
+		"demo/ui/editor.ts",
+		"demo/features/*/index.ts"
 	],
 	"project": [
 		"demo/**/*.ts",

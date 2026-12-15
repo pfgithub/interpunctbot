@@ -1,6 +1,6 @@
 // Battleship's rules, without Discord: the ships, placing them, firing at a grid.
 
-import { boardForEach, boardGet, newBoard, type Board } from "../shared/board";
+import { boardForEach, boardGet, makeBoard, type Board } from "../shared/board";
 
 /** `ship`: 0 for water, else which ship (SHIPS[ship]) */
 export type Tile = { ship: number; attacked: boolean };
@@ -19,7 +19,7 @@ export const SHIPS: { length: number; color: string; name: string }[] = [
 export const FLEET = [1, 2, 3, 4, 5];
 
 export const emptyGrid = (): Grid =>
-	newBoard(SIZE, SIZE, () => ({ ship: 0, attacked: false }));
+	makeBoard(SIZE, SIZE, () => ({ ship: 0, attacked: false }));
 
 /** "B4": the square's letter and number */
 export const square = (x: number, y: number) =>

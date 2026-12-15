@@ -26,12 +26,20 @@ function git(repo: string, args: string[]): string {
 	}).trim();
 }
 
-/** Run tsc for the checkout at `root` (with its own typescript). */
+/**
+ * Run tsc for the checkout at `root` (with its own typescript): the bot and the features
+ * the demo can give it (tsconfig.test-build.json, where the checkout has one).
+ */
 function build(root: string, log: (s: string) => void): void {
 	log(`building ${root}`);
+	const withExtras = path.join(root, "tsconfig.test-build.json");
 	execFileSync(
 		process.execPath,
-		[path.join(root, "node_modules/typescript/bin/tsc"), "-p", root],
+		[
+			path.join(root, "node_modules/typescript/bin/tsc"),
+			"-p",
+			fs.existsSync(withExtras) ? withExtras : root,
+		],
 		{ cwd: root, stdio: "inherit" },
 	);
 }

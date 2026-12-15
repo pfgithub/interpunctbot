@@ -2,13 +2,14 @@
 // board setup worked there. The player who started places their ships with a crosshair;
 // the other board and firing don't do anything. They keep working as they did.
 
+import { OTHER_KINDS } from "../shared/kinds";
 import { element } from "../../../framework";
 import {
 	boardForEach,
 	boardGet,
 	boardMap,
 	boardRender,
-	newBoard,
+	makeBoard,
 	type Board,
 } from "../shared/board";
 import {
@@ -20,10 +21,9 @@ import {
 	type DeclarativeBoard,
 	type Game,
 } from "../shared/button-games";
+import { SHIPS, type Tile } from "./rules";
 
-type Tile = { ship: number; attacked: boolean };
-
-export type BattleshipState = {
+export type BattleshipOldBoardState = {
 	your_board: Board<Tile>;
 	their_board: Board<Tile>;
 	initiator: string;
@@ -34,15 +34,6 @@ export type BattleshipState = {
 	/** choosing ship `ship` (0: none yet) and where it goes from the crosshair */
 	placing_ship?: { ship: number };
 };
-
-const SHIPS: { length: number; color: string; name: string }[] = [
-	{ length: 0, color: "NO", name: "NONE" },
-	{ length: 5, color: "🟫", name: "Carrier" },
-	{ length: 4, color: "🟩", name: "Battleship" },
-	{ length: 3, color: "🟧", name: "Cruiser" },
-	{ length: 3, color: "🟪", name: "Submarine" },
-	{ length: 2, color: "🟥", name: "Destroyer" },
-];
 
 function range<T>(from: number, to: number, map: (v: number) => T): T[] {
 	const out: T[] = [];
@@ -69,14 +60,16 @@ function placeShip(
 	return true;
 }
 
-function build(state: BattleshipState): DeclarativeBoard<BattleshipState> {
+function build(
+	state: BattleshipOldBoardState,
+): DeclarativeBoard<BattleshipOldBoardState> {
 	const mine = (
 		label: string,
-		style: BoardButton<BattleshipState>["style"],
+		style: BoardButton<BattleshipOldBoardState>["style"],
 		name: string,
-		press: () => ReturnType<BoardButton<BattleshipState>["press"]>,
+		press: () => ReturnType<BoardButton<BattleshipOldBoardState>["press"]>,
 		disabled?: boolean,
-	): BoardButton<BattleshipState> => ({
+	): BoardButton<BattleshipOldBoardState> => ({
 		label,
 		style,
 		name,
@@ -86,7 +79,7 @@ function build(state: BattleshipState): DeclarativeBoard<BattleshipState> {
 				? err("This isn't your game")
 				: press(),
 	});
-	const grid = newBoard(11, 11, (x, y) => {
+	const grid = makeBoard(11, 11, (x, y) => {
 		if (x === 0 && y === 0) return "corner";
 		if (y === 0) return "letter";
 		if (x === 0) return "number";
@@ -274,11 +267,11 @@ function build(state: BattleshipState): DeclarativeBoard<BattleshipState> {
 	};
 }
 
-export const battleship: Game<BattleshipState> = element<
-	BattleshipState,
+export const battleshipOldBoard: Game<BattleshipOldBoardState> = element<
+	BattleshipOldBoardState,
 	string
 >({
-	kind: "BTTL",
+	kind: OTHER_KINDS.battleshipOldBoard,
 	usageKey: GAME_USAGE,
 	...names,
 	...declarative(build),
