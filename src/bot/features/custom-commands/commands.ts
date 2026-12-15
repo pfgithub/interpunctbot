@@ -16,11 +16,11 @@ import {
 	type GuildCtx,
 	type InServer,
 } from "../../framework";
-import { beforeCommand, code } from "../../framework/naming";
+import { code } from "../../framework/naming";
 import { callMarkdown, moved, type MovedTo } from "../channels/removed";
 import { panelCommand } from "./panel";
 import { loadCustomCommands, updateCustomCommands } from "./storage";
-import { listTexts } from "./texts";
+import { listTexts, typedName } from "./texts";
 
 const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
@@ -34,7 +34,7 @@ const REPLIES_IN_THE_PANEL: MovedTo = async (ctx) =>
 
 /** What `command remove` and `lists edit` say about a saved reply: it's changed in /command. */
 async function isSavedReply(ctx: GuildCtx, name: string): Promise<string> {
-	const typed = beforeCommand(await ctx.guild.settings.loadPrefix()) + name;
+	const typed = typedName(await ctx.guild.settings.loadPrefix(), name);
 	return `${code(typed).markdown} is a saved reply: ${await REPLIES_IN_THE_PANEL(ctx)}`;
 }
 
@@ -197,7 +197,7 @@ async function addOrEditList(
 			),
 		);
 	// the list is a custom command: typed after the prefix, never a slash command
-	const typed = code(beforeCommand(prefix) + listName).markdown;
+	const typed = code(typedName(prefix, listName)).markdown;
 	return success(
 		mode === "add"
 			? listTexts.added(listName, id, typed)

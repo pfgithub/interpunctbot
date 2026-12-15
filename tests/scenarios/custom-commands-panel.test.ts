@@ -95,8 +95,8 @@ describe("saved replies: /command and the message menu", () => {
 		});
 	}, 60_000);
 
-	it("KNOWN BUG: with a prefix ending in a letter, the panel writes the reply without the space", async () => {
-		// elsewhere (lists add, Save as a saved reply) a word prefix gets its space: `pls rules`
+	it("with a prefix ending in a letter, the panel writes the space members type after it", async () => {
+		// as lists add and Save as a saved reply do: `pls rules`
 		const guild = t.discord.createGuild();
 		guild.addChannel("help");
 		await t.bot.query(
@@ -112,8 +112,8 @@ describe("saved replies: /command and the message menu", () => {
 		expect(lastMessage(session, "help", "owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used /command):
 			  ## 💬 Saved replies
-			  -# Anyone can type one after the prefix, like \`plsrules\`. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.
-			  **\`plsrules\`**
+			  -# Anyone can type one after the prefix, like \`pls rules\`. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.
+			  **\`pls rules\`**
 			  > Be nice
 			  [‹ All settings]
 			  [Edit]

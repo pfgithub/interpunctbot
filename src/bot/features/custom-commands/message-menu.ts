@@ -33,10 +33,11 @@ import {
 	type FetchedMessage,
 	type Response,
 } from "../../framework";
-import { beforeCommand, code } from "../../framework/naming";
+import { code } from "../../framework/naming";
 import { panelCommand } from "./panel";
 import { saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
+import { typedName } from "./texts";
 
 /** Discord's limit for a select's options. */
 const MAX_OPTIONS = 25;
@@ -137,7 +138,7 @@ export const saveRoute = route({
 		if (why) return warn(why);
 		const prefix = await ctx.guild.settings.loadPrefix();
 		const typed = code(
-			beforeCommand(prefix) + name.trim().toLowerCase(),
+			typedName(prefix, name.trim().toLowerCase()),
 		).markdown;
 		return reply(
 			raw(
@@ -198,7 +199,7 @@ export const answerAction = messageAction({
 						type: "select",
 						placeholder: "Choose a reply",
 						options: replies.slice(0, MAX_OPTIONS).map((r) => ({
-							label: (prefix + r.name).slice(0, 100),
+							label: typedName(prefix, r.name).slice(0, 100),
 							value: r.name.slice(0, 100),
 							description: snippet(r.text, 100) || undefined,
 						})),
@@ -225,7 +226,7 @@ export const answerRoute = route({
 		// the reply notifies the member who asked; nothing in the text pings
 		const quiet = (t: string) =>
 			new Text(t, { users: [], roles: [], everyone: false });
-		const by = `-# Answered by <@${ctx.user.id}> with \`${prefix}${chosen.name}\``;
+		const by = `-# Answered by <@${ctx.user.id}> with ${code(typedName(prefix, chosen.name)).markdown}`;
 		try {
 			await ctx.discord.send(
 				channel,
