@@ -1,4 +1,4 @@
-# The production host: the Hetzner Cloud VM at bot.interpunct.pfg.pw. Its hardware is in
+# The production host: a Hetzner Cloud VM (`domain` below). Its hardware is in
 # hardware-configuration.nix (with networking.nix), which flake.nix adds next to this file.
 # Placeholders are marked PLACEHOLDER; the runbook (plans/deploy-runbook.md) says how to fill them in.
 {
@@ -9,6 +9,9 @@
 }:
 
 let
+  # the host's public DNS name: the agent tunnel and Grafana share Caddy's site for it, and
+  # .github/workflows/deploy.yml (DEPLOY_HOST) deploys to it
+  domain = "bot.interpunct.pfg.pw";
   # A Claude Code cloud session's key (nix/agent-access.nix), shared with rescue-access.sh
   agentKey = (lib.importJSON ../../agent-access.json).sessionKey;
 in
@@ -68,16 +71,16 @@ in
   # key from root).
   interpunct.agentAccess = {
     enable = true;
-    domain = "bot.interpunct.pfg.pw";
+    inherit domain;
     authorizedKeys = [ agentKey ];
   };
 
-  # Prometheus + Grafana (nix/monitoring.nix). Grafana is at https://bot.interpunct.pfg.pw/grafana/,
+  # Prometheus + Grafana (nix/monitoring.nix). Grafana is at https://<domain>/grafana/,
   # closed until the owner creates /var/lib/interpunct-secrets/grafana-gate.env (runbook,
   # "Monitoring"); alerts go to Discord once alert-discord-webhook exists.
   interpunct.monitoring = {
     enable = true;
-    domain = "bot.interpunct.pfg.pw";
+    inherit domain;
   };
 
   # Deploys from GitHub Actions (.github/workflows/deploy.yml, nix/deploy.nix): the key can
