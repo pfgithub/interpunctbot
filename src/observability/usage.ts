@@ -13,7 +13,7 @@
 // metric, key); only the Set's size is written, and the Sets of a day are dropped once
 // that day is over and flushed.
 //
-// Table `usage_daily` (migrations/20261210140000_usage_daily.js), one row per
+// Table `usage_daily` (migrations/), one row per
 // (day, shard, metric, key):
 //   count  += the number of events since the last flush
 //   guilds  = greatest(stored, size of this process's Set): exact per process while the

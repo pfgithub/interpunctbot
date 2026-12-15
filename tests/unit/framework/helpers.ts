@@ -7,10 +7,10 @@ import { ElementStore } from "../../../src/bot/framework/elements";
 
 const require_ = createRequire(import.meta.url);
 const migration = require_(
-	path.resolve(__dirname, "../../../migrations/20261211120000_elements.js"),
+	path.resolve(__dirname, "../../../migrations/20261215000000_baseline.js"),
 ) as { up(knex: unknown): Promise<void> };
 
-/** A fresh SQLite database with the `elements` table (the real migration). */
+/** A fresh SQLite database with the `elements` table (the real schema). */
 export async function memoryDb() {
 	const knex = knexFactory({
 		client: "better-sqlite3",

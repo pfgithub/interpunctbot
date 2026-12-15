@@ -4,15 +4,14 @@
 // Uses the migrations bundled with the app, so it works from any cwd.
 
 import { db } from "./db/knex";
+import { migrateLatest } from "./db/migrations";
 import { appPath } from "./paths";
 import { log } from "./observability/log";
 
 async function main(): Promise<void> {
 	const knex = db();
 	try {
-		const [batch, done] = (await knex.migrate.latest({
-			directory: appPath("migrations"),
-		})) as [number, string[]];
+		const [batch, done] = await migrateLatest(knex, appPath("migrations"));
 		log.info(
 			done.length
 				? `Migrations batch ${batch}: ${done.join(", ")}`

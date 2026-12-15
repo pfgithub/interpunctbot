@@ -116,7 +116,11 @@ async function migrate(dbPath: string, root: string): Promise<void> {
 	const Knex = require_("knex");
 	const knex = Knex(knexConfig(dbPath));
 	try {
-		await knex.migrate.latest({ directory: path.join(root, "migrations") });
+		// the build's runner: it knows the migrations squashed into the baseline
+		const { migrateLatest } = require_(
+			path.join(root, "built/src/db/migrations.js"),
+		) as typeof import("../../src/db/migrations.ts");
+		await migrateLatest(knex, path.join(root, "migrations"));
 	} finally {
 		await knex.destroy();
 	}
