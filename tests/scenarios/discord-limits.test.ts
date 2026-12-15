@@ -4,7 +4,8 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { ROUTES, postsAnswering } from "../harness/helpers";
+import { postsAnswering } from "../harness/conversation";
+import { ROUTES } from "../harness/route-names";
 import { buttonsOf, idNamed, textOf } from "../harness/layout";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
 
@@ -83,8 +84,8 @@ describe("an answer Discord refuses (Invalid Form Body)", () => {
 	async function game() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const alice = t.discord.makeUser("alice");
-		const bob = t.discord.makeUser("bob");
+		const alice = t.discord.createUser("alice");
+		const bob = t.discord.createUser("bob");
 		guild.addMember(alice);
 		guild.addMember(bob);
 		t.discord.deliverGuild(guild);

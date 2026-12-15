@@ -46,7 +46,7 @@ describe("games retention", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, general, member };
@@ -88,7 +88,7 @@ describe("games retention", () => {
 
 	it("a new game records last_used, and playing it refreshes it", async () => {
 		const s = setup();
-		const opponent = t.discord.makeUser("opponent");
+		const opponent = t.discord.createUser("opponent");
 		s.guild.addMember(opponent);
 		const before = Date.now();
 		const start = t.discord.mark();

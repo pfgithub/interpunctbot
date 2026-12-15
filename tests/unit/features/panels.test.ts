@@ -9,7 +9,7 @@ import {
 	type SavedPanel,
 } from "../../../src/bot/features/panels/panel";
 import { fakeGuildState, testCtx } from "../test-ctx";
-import { guildPayload, role } from "../framework/helpers";
+import { guildPayload, role } from "../framework/guild-payload";
 
 const guilds = () =>
 	fakeGuildState("100", [

@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeMessage } from "../harness/fake-discord";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../../src/lib/sleep";
 
 const CALLBACK = "POST /interactions/:interaction/:token/callback";
 const EPHEMERAL = 1 << 6;
@@ -18,7 +18,7 @@ describe("interaction responses", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const alice = t.discord.makeUser("alice");
+		const alice = t.discord.createUser("alice");
 		guild.addMember(alice);
 		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
 		const cool = guild.addRole("cool");

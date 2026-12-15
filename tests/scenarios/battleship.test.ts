@@ -23,9 +23,9 @@ describe("battleship", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const alice = t.discord.makeUser("alice");
-		const bob = t.discord.makeUser("bob");
-		const carol = t.discord.makeUser("carol");
+		const alice = t.discord.createUser("alice");
+		const bob = t.discord.createUser("bob");
+		const carol = t.discord.createUser("carol");
 		for (const u of [alice, bob, carol]) guild.addMember(u);
 		t.discord.deliverGuild(guild);
 		return { guild, general, alice, bob, carol };

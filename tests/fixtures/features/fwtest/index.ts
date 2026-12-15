@@ -20,6 +20,7 @@ import {
 	textInput,
 	type Feature,
 } from "../../../../src/bot/framework";
+import { sleep } from "../../../../src/lib/sleep";
 
 const docs = (description: string) => ({
 	description,
@@ -218,7 +219,7 @@ const slow = command({
 	args: {},
 	run: () =>
 		defer("private", async () => {
-			await new Promise((r) => setTimeout(r, 50));
+			await sleep(50);
 			return reply("Done thinking.", { visibility: "private" });
 		}),
 });

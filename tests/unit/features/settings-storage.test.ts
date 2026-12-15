@@ -6,43 +6,31 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { knex as Knex, type Knex as KnexT } from "knex";
+import type { Knex as KnexT } from "knex";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type GuildRowT from "../../../src/db/guild-row";
+import {
+	createTestDb,
+	dropTestDb,
+	openTestDb,
+	testDb,
+} from "../../harness/test-db";
 
-const PG_URL = process.env.TEST_PG_URL;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-unit-"));
-const dbName = "ipbot_unit_" + path.basename(dir).replace(/\W/g, "_");
-const config = PG_URL
-	? {
-			client: "pg",
-			connection: Object.assign(new URL(PG_URL), {
-				pathname: "/" + dbName.toLowerCase(),
-			}).toString(),
-		}
-	: {
-			client: "better-sqlite3",
-			connection: { filename: path.join(dir, "test.db") },
-			useNullAsDefault: true,
-		};
-
+const db = testDb(dir, "ipbot_unit_" + path.basename(dir));
 let GuildRow: typeof GuildRowT;
 let ad: typeof import("../../../src/bot/features/autodelete/storage");
 let knex: KnexT;
 
 beforeAll(async () => {
-	if (PG_URL) {
-		const admin = Knex({ client: "pg", connection: PG_URL });
-		await admin.raw(`CREATE DATABASE "${dbName.toLowerCase()}"`);
-		await admin.destroy();
-	}
-	knex = Knex(config);
+	await createTestDb(db);
+	knex = openTestDb(db);
 	await knex.migrate.latest({
 		directory: path.join(__dirname, "../../../migrations"),
 	});
 	fs.writeFileSync(
 		path.join(dir, "knexfile.json"),
-		JSON.stringify({ test: config }),
+		JSON.stringify({ test: db.config }),
 	);
 	process.env.INTERPUNCT_CONFIG_DIR = dir;
 	process.env.NODE_ENV = "test";
@@ -53,11 +41,7 @@ beforeAll(async () => {
 afterAll(async () => {
 	await (await import("../../../src/db/connection")).db().destroy();
 	await knex.destroy();
-	if (PG_URL) {
-		const admin = Knex({ client: "pg", connection: PG_URL });
-		await admin.raw(`DROP DATABASE IF EXISTS "${dbName.toLowerCase()}"`);
-		await admin.destroy();
-	}
+	await dropTestDb(db);
 	fs.rmSync(dir, { recursive: true, force: true });
 });
 

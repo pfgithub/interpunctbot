@@ -4,7 +4,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
-import { pressComponent } from "../harness/helpers";
+import { pressComponent } from "../harness/conversation";
 import { buttonsOf, idNamed, rowsOf, textOf } from "../harness/layout";
 import {
 	type FakeMessage,
@@ -21,8 +21,8 @@ describe("games after a restart", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const alice = t.discord.makeUser("alice");
-		const bob = t.discord.makeUser("bob");
+		const alice = t.discord.createUser("alice");
+		const bob = t.discord.createUser("bob");
 		guild.addMember(alice);
 		guild.addMember(bob);
 		t.discord.deliverGuild(guild);
@@ -166,8 +166,8 @@ describe("games with two bot processes", () => {
 			while (shardOf(id, 2) !== shard);
 			const guild = t.discord.createGuild({ id });
 			const general = guild.addChannel("general");
-			const alice = t.discord.makeUser("alice");
-			const bob = t.discord.makeUser("bob");
+			const alice = t.discord.createUser("alice");
+			const bob = t.discord.createUser("bob");
 			guild.addMember(alice);
 			guild.addMember(bob);
 			t.discord.deliverGuild(guild);

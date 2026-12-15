@@ -52,7 +52,7 @@ import {
 	type RouteResult,
 	type SentJson,
 } from "./fake-discord/protocol.ts";
-import { textDisplays } from "./fake-discord/text.ts";
+import { textDisplays, textOf } from "./fake-discord/text.ts";
 import { allComponents, type Component } from "../../demo/flow/view.ts";
 import { checkMessageBody } from "./fake-discord/checks.ts";
 import { installRoutes } from "./fake-discord/routes.ts";
@@ -258,7 +258,7 @@ export class FakeDiscord extends EventEmitter {
 
 	// ---------------------------------------------------------------- world
 
-	makeUser(username: string, opts: { bot?: boolean } = {}): FakeUser {
+	createUser(username: string, opts: { bot?: boolean } = {}): FakeUser {
 		const user = {
 			id: snowflake(),
 			username,
@@ -309,7 +309,7 @@ export class FakeDiscord extends EventEmitter {
 			id?: string;
 		} = {},
 	): FakeGuild {
-		const owner = opts.owner ?? this.makeUser("owner");
+		const owner = opts.owner ?? this.createUser("owner");
 		const guild = new FakeGuild(
 			this,
 			opts.name ?? "test guild",
@@ -320,6 +320,7 @@ export class FakeDiscord extends EventEmitter {
 			"inter·punct",
 			opts.botPermissions ?? ALL_PERMISSIONS & ~P.Administrator,
 		);
+		guild.ownBotRole = botRole;
 		guild.addMember(this.botUser, [botRole]);
 		this.guilds.set(guild.id, guild);
 		return guild;
@@ -811,7 +812,7 @@ export class FakeDiscord extends EventEmitter {
 		});
 	}
 
-	// ---------------------------------------------------------------- feature helpers
+	// ---------------------------------------------------------------- what happens on Discord; the ping check
 
 	/**
 	 * demo: any interaction, with `data` as Discord sends it (a modal of any components, a
@@ -1082,7 +1083,7 @@ export class FakeDiscord extends EventEmitter {
 			this.pings.push({
 				route,
 				mentions,
-				content: body.content,
+				content: textOf(body),
 				allowed_mentions: body.allowed_mentions,
 			});
 	}

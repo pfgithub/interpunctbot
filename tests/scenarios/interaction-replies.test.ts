@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { sub } from "../harness/helpers";
+import { sub } from "../harness/slash-options";
 
 const EPHEMERAL = 1 << 6;
 const LOADING = 1 << 7;
@@ -18,7 +18,7 @@ describe("interaction replies stored as messages", () => {
 		t.discord.storeInteractionReplies = true;
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, general, owner: guild.owner, member };

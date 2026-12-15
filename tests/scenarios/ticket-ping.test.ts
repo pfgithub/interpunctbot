@@ -86,7 +86,7 @@ describe("tickets: the staff ping after the creator's first message", () => {
 					{ id: botRole.id, type: 0, allow: 1024n, deny: 0n },
 				],
 			});
-			const member = t.discord.makeUser("member");
+			const member = t.discord.createUser("member");
 			guild.addMember(member);
 			t.discord.deliverGuild(guild);
 			const posted = await setUpTickets(
@@ -145,7 +145,7 @@ describe("tickets: the staff ping after the creator's first message", () => {
 			id: TRANSCRIPTS_HIDDEN,
 			overwrites: [{ id: botRole.id, type: 0, allow: 0n, deny: 1024n }],
 		});
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		const posted = await setUpTickets(

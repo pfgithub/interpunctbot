@@ -26,6 +26,12 @@ Discord library the bot uses or how its code is arranged.
 Discord, temp config dir (`INTERPUNCT_CONFIG_DIR`), fresh migrated database (SQLite, or
 Postgres with `TEST_PG_URL`) and bot process. Tests in a file share the bot, so **each test creates its own guild**.
 
+A test talks to the bot with `tests/harness/conversation.ts` (`replyTo`, `postsAnswering`,
+`pressComponent`), names the routes it looks for with `route-names.ts`, builds slash
+options with `slash-options.ts` and reads layouts with `layout.ts`; features with more to
+set up have their own file (`panels.ts`, `tickets.ts`, `autodelete.ts`, `quickrank.ts`,
+`games.ts`).
+
 ### Things to know
 
 - **Ordering:** use `const start = discord.mark()` before acting and pass `{ after: start }`
@@ -90,7 +96,8 @@ Postgres with `TEST_PG_URL`) and bot process. Tests in a file share the bot, so 
   the bot's reply (a button game's row: `savedGame()` in `tests/harness/games.ts`), so wait for
   the row rather than reading it right after the reply.
 - **Pings:** the fake works out what each bot message (REST send/edit or interaction response)
-  would ping, the way Discord does: no `allowed_mentions` means everything in the content.
+  would ping, the way Discord does: no `allowed_mentions` means everything in its text (the
+  content and every components v2 text display).
   A test fails if a bot message would ping `@everyone`/`@here` or a role, unless it calls
   `t.discord.allowPings()` because that ping is the point (pinbottom, the ticket staff ping, …).
   User pings aren't checked.
@@ -160,7 +167,8 @@ what to fix; the website build runs the same check.
 ## Running against Postgres
 
 Production uses Postgres; the suite defaults to SQLite. To run it against a
-Postgres server (each bot gets its own throwaway database, dropped afterwards):
+Postgres server (each bot, and each unit test of the database, gets its own throwaway
+database, dropped afterwards: `tests/harness/test-db.ts`):
 
 ```
 TEST_PG_URL=postgres://postgres@127.0.0.1:5432/postgres npm test

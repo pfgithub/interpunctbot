@@ -3,11 +3,12 @@
 
 import { describe, expect, it } from "vitest";
 import { HeldResponses } from "../../harness/fake-discord";
+import { sleep } from "../../../src/lib/sleep";
 
 const settled = async (p: Promise<void>) => {
 	let done = false;
 	void p.then(() => (done = true));
-	await new Promise((r) => setTimeout(r, 10));
+	await sleep(10);
 	return done;
 };
 

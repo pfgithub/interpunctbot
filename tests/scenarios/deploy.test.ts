@@ -37,7 +37,7 @@ describe("production layout", () => {
 	it("answers a command", async () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		const start = t.discord.mark();

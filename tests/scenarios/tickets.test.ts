@@ -11,7 +11,8 @@ import {
 	type TicketServer,
 	type TicketServerOptions,
 } from "../harness/tickets";
-import { sleep, replyTo } from "../harness/helpers";
+import { replyTo } from "../harness/conversation";
+import { sleep } from "../../src/lib/sleep";
 
 const CREATE_CHANNEL = "POST /guilds/:guild/channels";
 const EDIT_CHANNEL = "PATCH /channels/:channel";
@@ -788,8 +789,8 @@ describe("tickets", () => {
 				{ id: botRole.id, type: 0, allow: Perm.ViewChannel, deny: 0n },
 			],
 		});
-		const member = t.discord.makeUser("member");
-		const helper = t.discord.makeUser("helper");
+		const member = t.discord.createUser("member");
+		const helper = t.discord.createUser("helper");
 		guild.addMember(member);
 		guild.addMember(helper);
 		const invitation = t.discord.existingMessage(
@@ -852,7 +853,7 @@ describe("tickets", () => {
 
 	it("staff and a welcome set by someone without Mention Everyone: no @everyone/@here, and roles nobody may mention aren't pinged", async () => {
 		const s = await setup({ stored: {} });
-		const mod = t.discord.makeUser("mod");
+		const mod = t.discord.createUser("mod");
 		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
 		s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
 		const staff = s.guild.addRole("staff");
@@ -889,9 +890,9 @@ describe("tickets", () => {
 		const open = s.guild.addRole("helpers");
 		s.guild.setRoleMentionable(open, true);
 		const closed = s.guild.addRole("staff");
-		const helper = t.discord.makeUser("helper");
+		const helper = t.discord.createUser("helper");
 		s.guild.addMember(helper);
-		const mod = t.discord.makeUser("mod");
+		const mod = t.discord.createUser("mod");
 		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
 		s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
 		const panel = await Panel.open(t.discord, s.config, mod, "ip!ticket");

@@ -10,7 +10,8 @@ import {
 	type FakeMessage,
 	type FakeUser,
 } from "../harness/fake-discord";
-import { postsAnswering, str, sub } from "../harness/helpers";
+import { postsAnswering } from "../harness/conversation";
+import { str, sub } from "../harness/slash-options";
 
 const POST_MSG = "POST /channels/:channel/messages";
 const EDIT_ROUTE = "PATCH /channels/:channel/messages/:message";
@@ -28,7 +29,7 @@ describe("message tools", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		return { guild, general, member, owner: guild.owner };
 	}
@@ -1038,7 +1039,7 @@ describe("message tools", () => {
 		it("a permission removed between the menu and the button is refused", async () => {
 			const s = setup();
 			const modRole = s.guild.addRole("mod", Perm.ManageMessages);
-			const mod = t.discord.makeUser("mod");
+			const mod = t.discord.createUser("mod");
 			s.guild.addMember(mod, [modRole]);
 			t.discord.deliverGuild(s.guild);
 			await run(s.general, s.owner, "ip!cube");

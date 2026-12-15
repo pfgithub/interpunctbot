@@ -11,7 +11,7 @@ import type {
 import { designCode, type GuildCtx } from "../../../src/bot/framework";
 import { Input } from "../../../src/bot/framework/input";
 import { fakeGuildState, testCtx } from "../test-ctx";
-import { guildPayload, role } from "../framework/helpers";
+import { guildPayload, role } from "../framework/guild-payload";
 
 const guilds = () =>
 	fakeGuildState("100", [

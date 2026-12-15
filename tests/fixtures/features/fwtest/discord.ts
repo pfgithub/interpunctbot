@@ -27,6 +27,7 @@ import {
 	type Feature,
 	type View,
 } from "../../../../src/bot/framework";
+import { sleep } from "../../../../src/lib/sleep";
 
 const docs = (description: string) => ({
 	description,
@@ -112,7 +113,7 @@ const flip = element<FlipState, FlipMsg>({
 				return { state: { ...state, layout: false } };
 			case "slow":
 				// slower than the interaction's auto-defer: the update fills a deferred one
-				await new Promise((r) => setTimeout(r, 2600));
+				await sleep(2600);
 				return { state: { ...state, layout: true } };
 			case "roles":
 				return { state: { ...state, roles: msg.values } };
@@ -177,7 +178,7 @@ const slowCard = command({
 	args: {},
 	run: () =>
 		defer("public", async () => {
-			await new Promise((r) => setTimeout(r, 50));
+			await sleep(50);
 			return reply(card());
 		}),
 });

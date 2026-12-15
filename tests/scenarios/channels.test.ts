@@ -12,7 +12,8 @@ import {
 	type FakeMessage,
 	type FakeUser,
 } from "../harness/fake-discord";
-import { postsAnswering } from "../harness/helpers";
+import { postsAnswering } from "../harness/conversation";
+import { sleep } from "../../src/lib/sleep";
 
 const POST_MSG = "POST /channels/:channel/messages";
 const DELETE_MSG = "DELETE /channels/:channel/messages/:message";
@@ -50,7 +51,7 @@ describe("channel management", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const other = guild.addChannel("other");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, general, other, member, owner: guild.owner };
@@ -219,7 +220,7 @@ describe("channel management", () => {
 
 		it("Cancel deletes nothing; someone else's press is answered privately", async () => {
 			const s = setup();
-			const admin = t.discord.makeUser("admin");
+			const admin = t.discord.createUser("admin");
 			s.guild.addMember(admin, [
 				s.guild.addRole("admins", Perm.ManageMessages),
 			]);
@@ -272,7 +273,7 @@ describe("channel management", () => {
 				"<@<user:owner>>, <:success:0> Deleted 1 message in this channel.",
 			);
 			// another member is still asked
-			const admin = t.discord.makeUser("admin");
+			const admin = t.discord.createUser("admin");
 			s.guild.addMember(admin, [
 				s.guild.addRole("admins", Perm.ManageMessages),
 			]);
@@ -557,7 +558,7 @@ describe("channel management", () => {
 					~Perm.ManageMessages,
 			});
 			const general = guild.addChannel("general");
-			const member = t.discord.makeUser("member");
+			const member = t.discord.createUser("member");
 			guild.addMember(member);
 			t.discord.deliverGuild(guild);
 			expect(await run(general, member, "ip!spoiler secret"))

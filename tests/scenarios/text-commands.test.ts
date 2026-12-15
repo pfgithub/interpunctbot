@@ -21,7 +21,7 @@ describe("text commands", () => {
 		if (opts.everyonePermissions !== undefined)
 			guild.everyone.permissions = opts.everyonePermissions;
 		const channel = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, channel, member, owner: guild.owner };
@@ -91,7 +91,7 @@ describe("text commands", () => {
 
 	it("ignores ordinary messages and other bots", async () => {
 		const { guild, channel, member } = setup();
-		const otherBot = t.discord.makeUser("otherbot", { bot: true });
+		const otherBot = t.discord.createUser("otherbot", { bot: true });
 		guild.addMember(otherBot);
 		const start = t.discord.mark();
 		t.discord.userSends(channel, member, "hello there");

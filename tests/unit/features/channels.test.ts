@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { purge } from "../../../src/bot/features/channels/purge";
 import { send } from "../../../src/bot/features/channels/send";
 import { fakeGuildState, testCtx } from "../test-ctx";
-import { guildPayload, role } from "../framework/helpers";
+import { guildPayload, role } from "../framework/guild-payload";
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 11);
