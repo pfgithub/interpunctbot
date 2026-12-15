@@ -160,7 +160,6 @@ D's share (framework, docs, the bot's own files, tests/harness, tests/unit, test
 
 - **Framework:**
     - `design.ts` is a feature-level format (welcome, tickets, panels), not framework; it uses raw component and button style numbers throughout.
-    - `runtime.ts` imports `guildSettings` from the settings feature (pass it in through `FrameworkDeps`).
     - `duration.ts`'s slash errors are sentences while its text errors are codes.
     - `text.ts`' `TextRegistry` re-indexes `FeatureRegistry.text` for the dispatcher alone; `deleteAfter` keeps `runTextCommand` waiting until the delete.
     - `asking.ts` holds pagination too; `collectors.ts` holds only a factory for `events.ts`' `Collectors`.
