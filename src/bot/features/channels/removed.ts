@@ -35,7 +35,7 @@ export function removed(
 			: "";
 		return fail(
 			raw(
-				`The command \`${prefix}${oldName}\` has been removed${version ? ` as part of inter·punct bot version ${version}` : ""}.\n\n${reason}\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>`,
+				`The command \`${prefix}${oldName}\` has been removed${version ? ` as part of inter·punct bot version ${version}` : ""}.\n\n${reason}\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>`,
 			),
 		);
 	});
