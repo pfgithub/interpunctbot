@@ -175,8 +175,6 @@ type OpenModal = {
 	message?: FakeMessage;
 };
 
-const REPLY: number = MessageType.Reply;
-
 const CHANNEL_TYPES = {
 	text: ChannelType.GuildText,
 	category: ChannelType.GuildCategory,
@@ -454,7 +452,7 @@ export class FlowSession {
 			| undefined;
 		// a reply, or (as Discord shows it) the answer to a component on a message
 		const refId =
-			m.type === REPLY
+			m.type === MessageType.Reply
 				? (m.message_reference as { message_id: string } | undefined)
 						?.message_id
 				: meta?.interacted_message_id;

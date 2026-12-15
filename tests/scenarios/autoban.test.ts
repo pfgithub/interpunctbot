@@ -293,7 +293,7 @@ describe("autoban", () => {
 
 	it("without Ban Members at join time: no ban attempt", async () => {
 		const s = await seeded({ autoban: JSON.stringify(["twitch.tv"]) });
-		const botRole = s.guild.roles.find((r) => r.name === "inter·punct")!;
+		const botRole = s.guild.botRole;
 		s.guild.setRolePermissions(
 			botRole,
 			ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.BanMembers,

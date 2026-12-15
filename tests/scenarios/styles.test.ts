@@ -7,7 +7,6 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { idOf } from "../harness/layout";
 import { ROUTES } from "../harness/route-names";
-import { sleep } from "../../src/lib/sleep";
 import type { FakeMessage } from "../harness/fake-discord";
 
 const V2 = 1 << 15;
@@ -66,15 +65,7 @@ describe("styles: samples of every message feature", () => {
 	}
 	type Setup = Awaited<ReturnType<typeof setup>>;
 
-	async function until(ok: () => boolean, what: string, ms = 15_000) {
-		const deadline = Date.now() + ms;
-		while (!ok()) {
-			if (Date.now() > deadline) throw new Error("timed out: " + what);
-			await sleep(20);
-		}
-	}
-
-	/** Sends the command and waits for `count` messages; returns them in order. */
+	/** Sends the command, waits for it to finish, and checks it posted `count` messages; returns them in order. */
 	async function post(s: Setup, cmd: string, count: number) {
 		const start = t.discord.mark();
 		const user = t.discord.userSends(s.general, s.owner, cmd);
@@ -85,9 +76,8 @@ describe("styles: samples of every message feature", () => {
 					c.route === ROUTES.postMessage &&
 					c.params.channel === s.general.id,
 			);
-		await until(() => posted().length >= count, `${count} messages`);
-		// nothing more comes
-		await sleep(300);
+		// the command has run to the end: every sample is posted
+		await t.discord.barrier(s.general, 15_000);
 		expect(posted().every((c) => c.status === 200)).toBe(true);
 		expect(posted()).toHaveLength(count);
 		const msgs = t.discord

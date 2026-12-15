@@ -9,7 +9,7 @@ import type { FakeUser } from "../harness/fake-discord";
 import { FlowSession } from "../../demo/flow/runner";
 import { messageTranscript } from "../../demo/flow/view";
 import type { Step, World } from "../../demo/flow/format";
-import { str } from "../harness/slash-options";
+import { stringOption } from "../harness/slash-options";
 import { ROUTES } from "../harness/route-names";
 
 const userOpt = (name: string, value: string) => ({ type: 6, name, value });
@@ -362,6 +362,23 @@ describe("/quickrank and /rank", () => {
 		expect(await stored()).not.toContain("managerRole");
 	}, 60_000);
 
+	it("Who can give ranks checks the stored ranks, not the panel's last render", async () => {
+		const { step, text, stored } = await open();
+		// mod's panel, from before the owner adds a rank mod can't give
+		await step("mod", { slash: "quickrank" });
+		await step("owner", { slash: "quickrank" });
+		await addRank(step, "SUB-10", "sub-10");
+		await step("mod", {
+			select: ["Mod"],
+			placeholder: "Only members with Manage Roles",
+		});
+		expect(text("mod")).toMatchInlineSnapshot(`
+			"inter·punct (only mod, mod used a component):
+			  :warning: You can't give @SUB-10: it isn't below your highest role."
+		`);
+		expect(await stored()).not.toContain("managerRole");
+	}, 60_000);
+
 	it("Add many ranks at once: each role named after itself, with the emoji of its name", async () => {
 		const { step, text, stored } = await open();
 		await step("owner", { slash: "quickrank" });
@@ -425,7 +442,7 @@ describe("/quickrank and /rank", () => {
 			expect(
 				await run(session, session.user("owner"), [
 					userOpt("who", member.id),
-					str("ranks", "sub-10"),
+					stringOption("ranks", "sub-10"),
 				]),
 			).toMatchInlineSnapshot(
 				`"[4 flags 64] ✓ | pings {"parse":[],"users":[],"roles":[]}"`,
@@ -463,11 +480,11 @@ describe("/quickrank and /rank", () => {
 			const replies = [
 				await run(session, session.user("member"), [
 					userOpt("who", session.user("owner").id),
-					str("ranks", "sub-10"),
+					stringOption("ranks", "sub-10"),
 				]),
 				await run(session, session.user("owner"), [
 					userOpt("who", session.user("member").id),
-					str("ranks", "nonsense"),
+					stringOption("ranks", "nonsense"),
 				]),
 			];
 			expect(replies).toMatchInlineSnapshot(`

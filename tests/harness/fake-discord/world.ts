@@ -1,7 +1,12 @@
 // The fake Discord's world: ids, permissions, users, guilds, channels, roles, members and
 // messages, and how they look on the wire.
 
-import { PermissionFlagsBits as P } from "discord-api-types/v10";
+import {
+	ChannelType,
+	MessageType,
+	OverwriteType,
+	PermissionFlagsBits as P,
+} from "discord-api-types/v10";
 import type { FakeDiscord } from "../fake-discord";
 
 export { P as Perm };
@@ -56,7 +61,7 @@ export type FakeRole = {
 };
 export type FakeOverwrite = {
 	id: string;
-	type: 0 | 1;
+	type: OverwriteType;
 	allow: bigint;
 	deny: bigint;
 };
@@ -64,7 +69,7 @@ export type FakeChannel = {
 	id: string;
 	guild_id: string;
 	name: string;
-	type: number;
+	type: ChannelType;
 	position: number;
 	permission_overwrites: FakeOverwrite[];
 	last_message_id: string | null;
@@ -109,7 +114,7 @@ export type FakeMessage = {
 	poll?: unknown;
 	content: string;
 	webhook_id?: string;
-	type: number;
+	type: MessageType;
 	pinned: boolean;
 	timestamp: string;
 	edited_timestamp: string | null;
@@ -311,7 +316,7 @@ export class FakeGuild {
 			deny = 0n;
 		for (const o of ow) {
 			if (
-				o.type === 0 &&
+				o.type === OverwriteType.Role &&
 				o.id !== this.id &&
 				member.roles.includes(o.id)
 			) {
@@ -320,7 +325,9 @@ export class FakeGuild {
 			}
 		}
 		perms = (perms & ~deny) | allow;
-		apply(ow.find((o) => o.type === 1 && o.id === userId));
+		apply(
+			ow.find((o) => o.type === OverwriteType.Member && o.id === userId),
+		);
 		return perms;
 	}
 
@@ -430,10 +437,10 @@ export function channelToApi(
 	c: FakeChannel,
 	withGuild = true,
 ): Record<string, unknown> {
-	if (c.type === 1)
+	if (c.type === ChannelType.DM)
 		return {
 			id: c.id,
-			type: 1,
+			type: ChannelType.DM,
 			last_message_id: c.last_message_id,
 			recipients: [c.recipient],
 		};

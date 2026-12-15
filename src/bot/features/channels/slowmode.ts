@@ -1,7 +1,7 @@
 // slowmode set: any slowmode, not only the values Discord's menu offers.
 
 import { auditReason } from "../../../lib/text";
-import { ChannelType } from "discord-api-types/v10";
+import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/duration-format";
 import { arg, command, fail, raw, reply } from "../../framework";
 
@@ -38,6 +38,19 @@ export const slowmodeSet = command({
 	async run(ctx, { channel, duration }) {
 		if (channel.type !== TEXT_CHANNEL)
 			return fail("Slowmode can only be set on text channels.");
+		// the server-wide check passed: the channel's overwrites can still take it away
+		const perms = ctx.guilds.permissionsFor(
+			ctx.guild.id,
+			channel.id,
+			ctx.user.id,
+			ctx.user.roles,
+		);
+		if (perms === undefined || (perms & P.ManageChannels) === 0n)
+			return fail(
+				raw(
+					`You need permission to Manage Channels in <#${channel.id}> to set its slowmode.`,
+				),
+			);
 		const seconds = Math.ceil(duration / 1000);
 		if (seconds > MAX_SLOWMODE_SECONDS)
 			return fail("Slowmode can be at most 6 hours.");

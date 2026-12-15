@@ -1,5 +1,6 @@
 // Messages in a channel: send, fetch, edit, delete, crosspost, bulk delete, typing and reactions.
 
+import { ChannelType } from "discord-api-types/v10";
 import type { FakeDiscord } from "../../fake-discord";
 import { Perm as P } from "../world.ts";
 import { DiscordError } from "../protocol.ts";
@@ -98,7 +99,7 @@ function sendAndEditRoutes(fake: FakeDiscord): void {
 		({ params }) => {
 			const channel = fake.channelOr404(params.channel);
 			const msg = fake.messageOr404(channel.id, params.message);
-			if (channel.type !== 5)
+			if (channel.type !== ChannelType.GuildAnnouncement)
 				throw new DiscordError(
 					400,
 					50024,

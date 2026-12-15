@@ -7,6 +7,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { idOf } from "../harness/layout";
+import { sleep } from "../../src/lib/sleep";
+import { FWTEST_PICTURE } from "../fixtures/features/fwtest";
 import {
 	Perm,
 	type FakeChannel,
@@ -76,6 +78,30 @@ describe("command framework", () => {
 		return await t.discord.waitForInteractionResponse(ix);
 	}
 
+	it("a slash reply with a picture Discord marks as sensitive is deleted", async () => {
+		const s = setup();
+		t.discord.contentScan.set(FWTEST_PICTURE, 1); // explicit
+		const start = t.discord.mark();
+		await slash(s.general, s.member, ["fwtest", "picture"]);
+		const deleted = await t.discord.waitForCall(
+			(c) => c.route === "DELETE /channels/:channel/messages/:message",
+			{ after: start },
+		);
+		expect(deleted.params.channel).toBe(s.general.id);
+		// a picture Discord doesn't mark stays
+		t.discord.contentScan.set(FWTEST_PICTURE, 0);
+		const again = t.discord.mark();
+		await slash(s.general, s.member, ["fwtest", "picture"]);
+		await sleep(300);
+		expect(
+			t.discord.callsSince(
+				again,
+				(c) =>
+					c.route === "DELETE /channels/:channel/messages/:message",
+			),
+		).toEqual([]);
+	});
+
 	const channelOption = (c: FakeChannel) => ({
 		resolved: {
 			channels: { [c.id]: { id: c.id, type: c.type, name: c.name } },
@@ -97,6 +123,7 @@ describe("command framework", () => {
 				"echo",
 				"fail",
 				"perms",
+				"picture",
 				"ping",
 				"post",
 				"save",

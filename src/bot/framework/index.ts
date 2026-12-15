@@ -134,7 +134,13 @@ export {
 	textInput,
 } from "./modal";
 export type { ChoiceOption, ModalInput, ModalItem } from "./modal";
-export { cantPostIn, checkRequires, denial, manageServer } from "./requires";
+export {
+	cantPostIn,
+	presserCantPostIn,
+	checkRequires,
+	denial,
+	manageServer,
+} from "./requires";
 export { roleDisplay } from "./role-display";
 export { canManageRole, cantGiveRole, manageRoleError } from "./roles";
 export type { RoleRefusal } from "./roles";
@@ -155,6 +161,7 @@ export type { Response } from "./response";
 export type { View } from "./view";
 export {
 	hasMentionEveryone,
+	olderTextMentions,
 	withoutUnsendable,
 	setterMentions,
 	textWithMentions,
@@ -163,6 +170,7 @@ export { MAX_CHOICES, messageAction, messageUrl } from "./menu";
 export type { MessageAction } from "./menu";
 export { elementRoute, route } from "./routes";
 export type { ElementPress, Route } from "./routes";
+export { fillMember, memberValues, tooLongToPost } from "./fill-member";
 export { MAX_CONTENT, MAX_MODAL_TEXT, MAX_SELECT_OPTIONS } from "./limits";
 export type { ReactionCtx } from "./events";
 export type {

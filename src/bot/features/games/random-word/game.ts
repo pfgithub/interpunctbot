@@ -25,9 +25,9 @@ export type Trophies = { members: Map<string, number>; bot: number };
 
 export const createTrophies = (): Trophies => ({ members: new Map(), bot: 0 });
 
-/** One more trophy for member `id`; their count now. */
-function addTrophy(trophies: Trophies, id: string): number {
-	const n = (trophies.members.get(id) ?? 0) + 1;
+/** `count` more trophies for member `id`; their count now. */
+function addTrophies(trophies: Trophies, id: string, count: number): number {
+	const n = (trophies.members.get(id) ?? 0) + count;
 	trophies.members.set(id, n);
 	return n;
 }
@@ -96,10 +96,7 @@ async function play(
 	} catch (e) {
 		// no game: a custom word's trophies go back
 		if (custom !== undefined)
-			trophies.members.set(
-				ctx.user.id,
-				(trophies.members.get(ctx.user.id) ?? 0) + CUSTOM_WORD_COST,
-			);
+			addTrophies(trophies, ctx.user.id, CUSTOM_WORD_COST);
 		throw e;
 	}
 	await ctx.discord.send(ctx.channelId, {
@@ -121,7 +118,7 @@ async function play(
 			gameEnded("randomword", "won");
 			ctx.count("message_content", "word_game_guess");
 			const time = ctx.now() - start;
-			const n = addTrophy(trophies, msg.author.id);
+			const n = addTrophies(trophies, msg.author.id, 1);
 			await say(
 				`<@${msg.author.id}> typed it first, in ${time}ms, and gets a trophy.` +
 					(n > 1

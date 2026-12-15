@@ -71,7 +71,8 @@ function parseOptions(words: string): Options | { unknown: string } {
 			];
 		else unknown.push(word);
 	}
-	if (unknown.join(" ").trim()) return { unknown: unknown.join(" ").trim() };
+	const unknownText = unknown.join(" ").trim();
+	if (unknownText) return { unknown: unknownText };
 	const mines =
 		difficulty === undefined && percent !== undefined
 			? { difficulty: "custom" as const, mineShare: percent / 100 }

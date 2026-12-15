@@ -31,18 +31,21 @@ export const THEMES = {
 		" `8` ",
 		" `X` ",
 	],
-	customemojis: [
-		emoji("e_0"),
-		emoji("e_1"),
-		emoji("e_2"),
-		emoji("e_3"),
-		emoji("e_4"),
-		emoji("e_5"),
-		emoji("e_6"),
-		emoji("e_7"),
-		emoji("8_"),
-		emoji("b_"),
-	],
+	// read when used, as the emojis' ids are (src/bot/app-emojis.ts)
+	get customemojis(): Tiles {
+		return [
+			emoji("e_0"),
+			emoji("e_1"),
+			emoji("e_2"),
+			emoji("e_3"),
+			emoji("e_4"),
+			emoji("e_5"),
+			emoji("e_6"),
+			emoji("e_7"),
+			emoji("8_"),
+			emoji("b_"),
+		];
+	},
 	emojis: [
 		"⬜",
 		":one:",
@@ -96,7 +99,7 @@ export function createMinesweeperBoard(
 					const hide = open[y]![x] ? "" : "||";
 					// with group, an empty square opens together with its empty neighbours
 					const joins = (nx: number) =>
-						nx >= 0 && nx < w && line[nx]! < (n === 0 ? 1 : 0);
+						n === 0 && nx >= 0 && nx < w && line[nx] === 0;
 					const before = o.group && joins(x - 1) ? "" : hide;
 					const after = o.group && joins(x + 1) ? "" : hide;
 					return (

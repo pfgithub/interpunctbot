@@ -1,5 +1,5 @@
-// A bot process: first the bot's emojis (src/bot/app-emojis.ts), whose ids the features use as
-// they load, then the bot (./app.ts). Tests, the demo and --gen-docs don't read them.
+// A bot process: first the bot's emojis' ids (src/bot/app-emojis.ts), which its messages
+// use, then the bot (./app.ts). Tests, the demo and --gen-docs don't read them.
 //
 // --gen-docs [dir]: build the bot without connecting it, write the website's pages (default
 // dir: website) and exit.
@@ -10,6 +10,7 @@
 // samples (demo/features/ux-samples) come in this way, so the bot itself has neither.
 
 import { loadAppEmojis } from "./app-emojis";
+import { createBot, startBot } from "./app";
 import type { Feature } from "./framework/feature";
 import { createRest } from "../transport/edge-rest";
 import { botProcess, isFirstProcess } from "../transport/bot-process";
@@ -29,8 +30,6 @@ async function main(): Promise<void> {
 		await loadAppEmojis(new DiscordRest(createRest()), {
 			sync: isFirstProcess(),
 		});
-	// the features read the emojis on import
-	const { createBot, startBot } = await import("./app");
 	const bot = createBot({ extendFeatures: extraFeatures() });
 	if (!genDocs) return startBot(bot);
 	log.info("generating docs");

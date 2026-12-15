@@ -45,7 +45,6 @@ export const [ultimateTicTacToe, ultimateTicTacToeLobby] = boardGame({
 			],
 		];
 	},
-	turn: (s) => (s.status.s === "playing" ? s.players[s.status.turn].id : ""),
 	giveUp(s, winner) {
 		if (s.status.s !== "playing") return;
 		s.status = {

@@ -3,7 +3,6 @@
 // The button shows the presser the ranks they may give, privately.
 
 import {
-	canManageRole,
 	fail,
 	markup,
 	mention,
@@ -20,20 +19,17 @@ import {
 	giveRoles,
 	giverOf,
 	rankAnnouncement,
-	rankerRights,
+	loadRanker,
+	mayGive,
+	type Ranker,
 	rolesToGive,
 	splitByHas,
 } from "./grant";
-import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import { RANK_BUTTON_ID, RANK_PICK_ID, ticketRanks } from "./ticket-menu";
-import type { GuildId, RoleId, UserId } from "../../../lib/snowflake";
+import type { RoleId, UserId } from "../../../lib/snowflake";
 
-type Ranking = {
-	guildId: GuildId;
-	member: UserId;
-	config: QuickrankConfig;
-	isManager: boolean;
-};
+/** The presser as a ranker, and the member whose ticket it is. */
+type Ranking = Ranker & { member: UserId };
 
 /**
  * Who this press would rank, if the presser may rank at all: the member whose ticket this
@@ -43,23 +39,17 @@ async function ranking(ctx: GuildCtx): Promise<Ranking | Response> {
 	const guildId = ctx.guild.id;
 	const member = await ticketOwner(ctx, ctx.channelId);
 	if (!member) return fail("This isn't a ticket any more.");
-	const config = await loadQuickrankConfig(guildId);
-	const rights = rankerRights(ctx.guilds, guildId, config, ctx.user);
-	if (!rights)
+	const ranker = await loadRanker(ctx, guildId);
+	if (!ranker)
 		return fail(
 			"You need the Manage Roles permission or the quickrank role to give ranks.",
 		);
-	return { guildId, member, config, isManager: rights.isManager };
+	return { ...ranker, member };
 }
 
 /** The menu's ranks the presser may give. */
 const ranksFor = (ctx: GuildCtx, r: Ranking) =>
-	ticketRanks(
-		ctx.guilds,
-		r.guildId,
-		r.config,
-		(id) => r.isManager || canManageRole(ctx, id, "runner") === true,
-	);
+	ticketRanks(ctx.guilds, r.guildId, r.config, (id) => mayGive(ctx, r, id));
 
 export const rankPicker = route({
 	prefix: RANK_PICK_ID,

@@ -103,10 +103,10 @@ describe("panel buttons", () => {
 			expect(r).toEqual({ kind: "callback", type: 6 });
 		});
 
-		it("the help2 menu's placeholder buttons are NONE too", async () => {
+		it("the inertmenu menu's placeholder buttons are NONE too", async () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
-			const { rows } = await command(s.general, s.alice, "ip!help2");
+			const { rows } = await command(s.general, s.alice, "ip!inertmenu");
 			expect(labelRows(rows)).toMatchInlineSnapshot(`
 				[
 				  "Configuration | Games | Tickets | Emoji | Messages",
@@ -124,9 +124,7 @@ describe("panel buttons", () => {
 		/** guild where `cool` sits below the bot's role, so the bot can grant it. */
 		function roleSetup() {
 			const s = setup();
-			const botRole = s.guild.roles.find(
-				(r) => r.name === "inter·punct",
-			)!;
+			const botRole = s.guild.botRole;
 			const cool = s.guild.addRole("cool");
 			botRole.position = 10;
 			t.discord.deliverGuild(s.guild);

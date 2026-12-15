@@ -11,6 +11,8 @@ import {
 	designHint,
 	labelled,
 	layout,
+	MAX_MODAL_TEXT,
+	MAX_SELECT_OPTIONS,
 	modal,
 	modalText,
 	raw,
@@ -115,7 +117,7 @@ function renderMessage(s: State) {
 						roleSelect<BuilderMsg>({
 							placeholder: "Add role buttons",
 							min: 1,
-							max: Math.min(room, 25),
+							max: Math.min(room, MAX_SELECT_OPTIONS),
 							on: { t: "roles", values: [] },
 						}),
 					),
@@ -126,14 +128,16 @@ function renderMessage(s: State) {
 					row<BuilderMsg>(
 						select<BuilderMsg>({
 							placeholder: "Or open a saved panel",
-							options: s.saved.slice(0, 25).map((p) => ({
-								label: p.name.slice(0, 100),
-								value: savedPanelValue(p).slice(0, 100),
-								description:
-									p.owner === SERVER_PANEL
-										? "The server's"
-										: "Yours",
-							})),
+							options: s.saved
+								.slice(0, MAX_SELECT_OPTIONS)
+								.map((p) => ({
+									label: p.name.slice(0, 100),
+									value: savedPanelValue(p).slice(0, 100),
+									description:
+										p.owner === SERVER_PANEL
+											? "The server's"
+											: "Yours",
+								})),
 							on: { t: "open", values: [] },
 						}),
 					),
@@ -280,6 +284,9 @@ function renderButton(s: State, i: number) {
 
 // ---------------------------------------------------------------- forms
 
+/** The text form's example, as its placeholder and in its design hint. */
+const EXAMPLE_TEXT = "Pick the games you play to see their channels.";
+
 export function textForm(s: State) {
 	const value = boxValue(s.text, s.design);
 	return modal<BuilderMsg>({
@@ -294,21 +301,13 @@ export function textForm(s: State) {
 				input: textInput({
 					style: "paragraph",
 					required: false,
-					maxLength: 4000,
-					placeholder:
-						"Pick the games you play to see their channels.",
+					maxLength: MAX_MODAL_TEXT,
+					placeholder: EXAMPLE_TEXT,
 					...(value ? { value } : {}),
 				}),
 			}),
 			modalText(
-				raw(
-					designHint(
-						s.text ||
-							"Pick the games you play to see their channels.",
-						s.design,
-						["buttons"],
-					),
-				),
+				raw(designHint(s.text || EXAMPLE_TEXT, s.design, ["buttons"])),
 			),
 		],
 		on: { t: "text" },

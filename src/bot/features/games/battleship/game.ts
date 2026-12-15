@@ -25,6 +25,7 @@ import {
 	refuse,
 	type Game,
 	type GameUpdate,
+	unsupported,
 } from "../shared/game";
 import {
 	gameButton,
@@ -39,7 +40,6 @@ import {
 	seatOf,
 	stagePress,
 	stageView,
-	unsupported,
 	type Joining,
 	type Lobby,
 	type Stage,

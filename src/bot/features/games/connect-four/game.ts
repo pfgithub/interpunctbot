@@ -28,7 +28,6 @@ export const [connectFour, connectFourLobby] = boardGame({
 			],
 		];
 	},
-	turn: (s) => s.players[s.turn].id,
 	giveUp(s, winner) {
 		s.status = {
 			s: "winner",

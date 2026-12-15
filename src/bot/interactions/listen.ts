@@ -7,13 +7,18 @@ import { InteractionResponder } from "./responder";
 
 const log = logger("interactions");
 
-type Deps = Pick<Bot, "core" | "rest" | "framework">;
+type Deps = Pick<Bot, "core" | "rest" | "framework" | "sensitivePictures">;
 
 /** Answer interactions (through the framework). */
 export function listenForInteractions(bot: Deps): void {
 	bot.core.on(d.GatewayDispatchEvents.InteractionCreate, ({ data }) => {
 		bot.framework
-			.handleInteraction(data, new InteractionResponder(bot.rest, data))
+			.handleInteraction(
+				data,
+				new InteractionResponder(bot.rest, data, (channelId, m) =>
+					bot.sensitivePictures.sent(channelId, m),
+				),
+			)
 			.catch((e: unknown) => log.error("handler failed", { err: e }));
 	});
 }

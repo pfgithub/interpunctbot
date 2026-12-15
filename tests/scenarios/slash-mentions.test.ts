@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeDiscord } from "../harness/fake-discord";
-import { sub } from "../harness/slash-options";
+import { subcommand } from "../harness/slash-options";
 
 function idOf(discord: FakeDiscord, name: string): string {
 	const cmd = [...discord.registeredCommands.values()].find(
@@ -22,7 +22,7 @@ async function setPrefixReply(t: ReturnType<typeof useBot>) {
 	const general = guild.addChannel("general");
 	t.discord.deliverGuild(guild);
 	const ix = t.discord.slashCommand(general, guild.owner, "set", [
-		sub("prefix", [{ type: 3, name: "to", value: "!" }]),
+		subcommand("prefix", [{ type: 3, name: "to", value: "!" }]),
 	]);
 	const r = await t.discord.waitForInteractionResponse(ix);
 	return r.data?.content as string;

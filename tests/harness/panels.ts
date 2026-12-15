@@ -3,6 +3,11 @@
 // built itself. Panel presses a posted panel's buttons, chooses in its selects and fills in
 // the forms they open, waiting each time until the bot has gone quiet.
 
+import {
+	ApplicationCommandOptionType as Option,
+	InteractionResponseType,
+	InteractionType,
+} from "discord-api-types/v10";
 import { expect } from "vitest";
 import type { Step } from "../../demo/flow/format";
 import { modalAnswers } from "../../demo/flow/modal-answers";
@@ -23,7 +28,9 @@ import type {
 	FakeMessage,
 	FakeUser,
 } from "./fake-discord";
+import { textDisplays } from "./fake-discord/text";
 import { textOf } from "./layout";
+import { ROUTES } from "./route-names";
 
 /**
  * A flow session on `guild` (already delivered): its members by username and its roles by
@@ -68,10 +75,10 @@ export function lastMessage(
 }
 
 /** an entity select's type → the option type Discord resolves its values as */
-const ENTITY_OPTION: Record<number, number> = {
-	[COMPONENT.USER_SELECT]: 6,
-	[COMPONENT.ROLE_SELECT]: 8,
-	[COMPONENT.CHANNEL_SELECT]: 7,
+const ENTITY_OPTION: Record<number, Option> = {
+	[COMPONENT.USER_SELECT]: Option.User,
+	[COMPONENT.ROLE_SELECT]: Option.Role,
+	[COMPONENT.CHANNEL_SELECT]: Option.Channel,
 };
 
 export class Panel {
@@ -103,10 +110,7 @@ export class Panel {
 
 	/** Every text display of the panel, one per line. */
 	get text(): string {
-		return allComponents(this.components)
-			.filter((c) => c.type === COMPONENT.TEXT_DISPLAY)
-			.map((c) => c.content)
-			.join("\n");
+		return textDisplays(this.components).join("\n");
 	}
 
 	/** The button `label`; with `nth`, the nth one labelled so (from 0), for a panel with several. */
@@ -194,10 +198,13 @@ export class Panel {
 		const form = this.form;
 		if (!form) throw new Error("no form is open");
 		this.form = undefined;
-		const chosen: { type: number; value: string }[] = [];
+		const chosen: { type: Option; value: string }[] = [];
 		const components = modalAnswers(form.components, answers, {
 			entity: (type, id) => {
-				chosen.push({ type: ENTITY_OPTION[type] ?? 7, value: id });
+				chosen.push({
+					type: ENTITY_OPTION[type] ?? Option.Channel,
+					value: id,
+				});
 				return id;
 			},
 		});
@@ -209,7 +216,7 @@ export class Panel {
 		return this.settle(
 			start,
 			this.discord.interact(
-				5,
+				InteractionType.ModalSubmit,
 				this.discord.channels.get(this.message.channel_id)!,
 				user,
 				{
@@ -231,7 +238,9 @@ export class Panel {
 		const responses =
 			this.discord.interactionResponses.get(interaction.id) ?? [];
 		const opened = responses.find(
-			(r) => r.kind === "callback" && r.type === 9,
+			(r) =>
+				r.kind === "callback" &&
+				r.type === InteractionResponseType.Modal,
 		);
 		if (opened) this.form = opened.data;
 		return responses;
@@ -246,7 +255,7 @@ export function waitForBotText(
 ) {
 	return discord.waitForCall(
 		(c) =>
-			c.route === "POST /channels/:channel/messages" &&
+			c.route === ROUTES.postMessage &&
 			c.params.channel === channel.id &&
 			(!opts.match || opts.match.test(textOf(c.body))),
 		opts,

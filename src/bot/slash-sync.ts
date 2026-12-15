@@ -36,6 +36,8 @@ function appId({ guildState }: Deps): string {
 		throw new Error("no READY yet: application id unknown");
 	return id;
 }
+// loadCommands, addCommand and removeCommand: only in the process that syncs
+// (syncSlashCommands checks shouldUpdateCommandsHere once)
 async function loadCommands(bot: Deps): Promise<d.APIApplicationCommand[]> {
 	return await bot.rest.call("GET /applications/:app/commands", {
 		params: { app: appId(bot) },
@@ -151,11 +153,11 @@ export async function syncSlashCommands(
 
 	// Compare the registered global commands with ours and send only the ones that differ
 	// (removed, changed or new), one call each.
-	const currentSlashCommands = await loadCommands(bot);
+	const registered = await loadCommands(bot);
 
-	for (const remote of currentSlashCommands) {
-		const localCommand = ownGet(commands, remote.name);
-		if (!localCommand) {
+	for (const remote of registered) {
+		const ours = ownGet(commands, remote.name);
+		if (!ours) {
 			log.info("removing", {
 				command: remote.name,
 				id: remote.id,
@@ -163,7 +165,7 @@ export async function syncSlashCommands(
 			await removeCommand(bot, remote.id);
 			continue;
 		}
-		const local = { ...localCommand, name: remote.name };
+		const local = { ...ours, name: remote.name };
 		if (remote.type !== local.type) {
 			log.info("re-adding", {
 				command: remote.name,
@@ -181,9 +183,9 @@ export async function syncSlashCommands(
 			await addCommand(bot, local);
 		}
 	}
-	const registered = new Set(currentSlashCommands.map((c) => c.name));
+	const registeredNames = new Set(registered.map((c) => c.name));
 	for (const [name, command] of Object.entries(commands))
-		if (!registered.has(name)) {
+		if (!registeredNames.has(name)) {
 			log.info("adding", { command: name });
 			await addCommand(bot, { ...command, name });
 		}
