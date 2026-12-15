@@ -19,7 +19,7 @@ import type { Ctx, GuildLookup } from "./context";
 import type { Command } from "./command";
 import { slashMention } from "./markup";
 import { Text, escapeNoPings, md, raw, toText } from "./message";
-import { beforeCommand, code, refOf } from "./naming";
+import { code, refOf, typedCommand } from "./naming";
 
 export type RunnerPerm =
 	| "manage_server" // Manage Server (or Administrator)
@@ -175,7 +175,7 @@ async function textOnlyDenial(
 	const name = command?.textNames[0];
 	if (name === undefined) return raw("This only works as a text command.");
 	const prefix = ctx.guild ? await ctx.guild.settings.loadPrefix() : "";
-	return md`This only works as a text command. Type ${code(beforeCommand(prefix) + name)} instead.`;
+	return md`This only works as a text command. Type ${code(typedCommand(prefix, name))} instead.`;
 }
 
 /**

@@ -6,7 +6,7 @@ import type { Command } from "./command";
 import type { ArgError } from "./args";
 import type { Ctx, DocsLookup } from "./context";
 import { raw } from "./message";
-import { beforeCommand, loadCommandPrefix } from "./naming";
+import { loadCommandPrefix, typedCommand } from "./naming";
 import { ownGet } from "../../lib/safekeys";
 import { fail, type Response } from "./response";
 import {
@@ -120,10 +120,11 @@ export function usageErrorText(
 		(example && "in" in example
 			? // an example is DG markup ({Atmention|member}); in a code span, as plain text
 				"\nFor example: `" +
-				beforeCommand(opts.prefix) +
-				docs.toPlain(
-					example.in,
-					(c) => beforeCommand(opts.prefix) + c,
+				typedCommand(
+					opts.prefix,
+					docs.toPlain(example.in, (c) =>
+						typedCommand(opts.prefix, c),
+					),
 				) +
 				"`"
 			: "") +
