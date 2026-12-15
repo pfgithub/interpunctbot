@@ -337,7 +337,8 @@ the edge, deploy an earlier commit (or `nixos-rebuild switch --rollback`).
 
 _How it works._ Actions → Deploy → Run workflow: pick the branch (and optionally a commit on
 it); pushes to a `production` branch deploy too. Never pushes to `main`. The commit must be on
-`main` or `production`. The test suite (`test.yml`, SQLite and Postgres) runs on it first, then
+`main` or `production`. The test suite (`test.yml`: SQLite and Postgres, the flake, and the NixOS
+VM tests of the module, monitoring and this deploy script) runs on it first, then
 the `deploy` job in the GitHub environment `production`. It sends `git archive` of the commit
 over SSH as the user `interpunct-deploy`, whose key can only run the deploy script (forced
 command, `restrict`: no shell, no forwarding; sudo allows only that script). The script, in a
