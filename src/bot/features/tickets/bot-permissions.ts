@@ -1,5 +1,6 @@
 // What the bot may do in a channel of the server, from guild state.
 
+import { hasPermissions } from "../../../lib/permissions";
 import type { GuildCtx } from "../../framework";
 
 /**
@@ -24,5 +25,5 @@ export function botLacks(
 	needed: bigint,
 ): boolean {
 	const perms = botPermissionsIn(ctx, channelId);
-	return perms !== undefined && (perms & needed) !== needed;
+	return hasPermissions(perms, needed) === false;
 }

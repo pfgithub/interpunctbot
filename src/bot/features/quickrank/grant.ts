@@ -2,6 +2,7 @@
 // announcement once they're given. Shared by rank, reaction ranking, Give a rank and the
 // ticket's rank menu.
 
+import { hasPermissions } from "../../../lib/permissions";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	cantGiveRole,
@@ -43,9 +44,7 @@ export function rankerRights(
 	const isManager = hasQuickrankRole(config, user.roles);
 	if (isManager) return { isManager };
 	const perms = guilds.guildPermissions(guildId, user.id, user.roles);
-	return perms !== undefined && (perms & P.ManageRoles) === P.ManageRoles
-		? { isManager }
-		: undefined;
+	return hasPermissions(perms, P.ManageRoles) ? { isManager } : undefined;
 }
 
 /**

@@ -12,6 +12,7 @@
 // Edit message (Apps → interpunct) on a posted welcome or goodbye message opens the same
 // form, and changes that message too.
 
+import { hasPermissions } from "../../../lib/permissions";
 import { fillMember } from "./fill";
 import { backToSettings } from "../settings/back";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
@@ -103,7 +104,7 @@ function cantPost(ctx: GuildCtx, channelId: string): string | undefined {
 	const bot = ctx.guilds.botUserId
 		? `<@${ctx.guilds.botUserId}>`
 		: "inter·punct";
-	if (perms !== undefined && (perms & P.SendMessages) === 0n)
+	if (hasPermissions(perms, P.SendMessages) === false)
 		return `I can't send messages in <#${channelId}>: give ${bot} **Send Messages** there, or choose another channel`;
 	return undefined;
 }

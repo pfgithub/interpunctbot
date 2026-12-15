@@ -1,6 +1,7 @@
 // Autoban on join: a member who joins with one of the server's words in their name is
 // banned, if the bot can.
 
+import { hasPermissions } from "../../../lib/permissions";
 import type * as d from "discord-api-types/v10";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import type { BackgroundCtx, GuildLookup } from "../../framework";
@@ -11,13 +12,7 @@ export function botCanBan(
 	guilds: GuildLookup,
 	guildId: string,
 ): boolean | undefined {
-	const roles = guilds.botRoles(guildId);
-	const botId = guilds.botUserId;
-	const perms =
-		roles && botId
-			? guilds.guildPermissions(guildId, botId, roles)
-			: undefined;
-	return perms === undefined ? undefined : (perms & P.BanMembers) !== 0n;
+	return hasPermissions(guilds.botGuildPermissions(guildId), P.BanMembers);
 }
 
 /**
