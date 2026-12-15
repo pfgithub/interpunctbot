@@ -138,11 +138,10 @@ describe("channel management", () => {
 
 		it("rejects counts outside 1..100", async () => {
 			const s = setup();
-			// KNOWN BUG: 0 is a count that was given, not a missing one
 			expect(await run(s.general, s.owner, "ip!purge 0"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> A message limit must be given, such as </purge:<id>> \`count:25\`",
+					  "<@<user:owner>>, <:error:0> Message limit must be positive.",
 					]
 				`);
 			expect(await run(s.general, s.owner, "ip!purge 101"))
@@ -910,7 +909,6 @@ describe("channel management", () => {
 
 		it("errors and permissions", async () => {
 			const s = setup();
-			// KNOWN BUG: 0 is a count that was given, not a missing one
 			expect(await slash(s.general, s.owner, 0)).toMatchInlineSnapshot(`
 				{
 				  "data": {
@@ -920,7 +918,7 @@ describe("channel management", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:error:0> A message limit must be given, such as </purge:<id>> \`count:25\`",
+				    "content": "<:error:0> Message limit must be positive.",
 				    "flags": 64,
 				  },
 				  "kind": "callback",

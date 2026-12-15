@@ -55,14 +55,8 @@ function byAge<M extends { id: string }>(
 	};
 }
 
-async function countError(
-	ctx: Ctx,
-	count: number,
-): Promise<string | undefined> {
-	if (!count) {
-		const example = await callOf(ctx, purge, { count: "25" });
-		return `A message limit must be given, such as ${example.markdown}`;
-	}
+/** What's wrong with `count`, if anything. */
+function countError(count: number): string | undefined {
 	if (count < 1) return "Message limit must be positive.";
 	if (count > 100) return "Message limit must be between 1 and 100";
 	if (!Number.isInteger(count)) return "Message limit must be an integer.";
@@ -87,7 +81,7 @@ const deleting: InServer = {
 };
 
 async function run(ctx: Ctx, { count }: { count: number }): Promise<Response> {
-	const error = await countError(ctx, count);
+	const error = countError(count);
 	if (error) return fail(raw(error));
 	if (await asksSkipped(ctx, ASK))
 		return reply(raw(await deleteLast(ctx, count)), { tone: "success" });
