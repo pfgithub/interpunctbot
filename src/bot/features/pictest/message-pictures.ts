@@ -6,6 +6,7 @@ import {
 	UnfurledMediaItemContentScanMetadataFlags as ScanFlags,
 	type APIAttachment,
 } from "discord-api-types/v10";
+import { isRecord } from "../../../lib/is-record";
 import { signature } from "./links";
 
 /** attachment flags; the content scan's in capitals */
@@ -60,15 +61,12 @@ function mediaItems(components: unknown): Record<string, unknown>[] {
 	const out: Record<string, unknown>[] = [];
 	const walk = (v: unknown): void => {
 		if (Array.isArray(v)) return v.forEach(walk);
-		if (!v || typeof v !== "object") return;
-		const o = v as Record<string, unknown>;
-		if (o.media && typeof o.media === "object")
-			out.push(o.media as Record<string, unknown>);
-		if (o.file && typeof o.file === "object")
-			out.push(o.file as Record<string, unknown>);
-		walk(o.components);
-		walk(o.items);
-		walk(o.accessory);
+		if (!isRecord(v)) return;
+		if (isRecord(v.media)) out.push(v.media);
+		if (isRecord(v.file)) out.push(v.file);
+		walk(v.components);
+		walk(v.items);
+		walk(v.accessory);
 	};
 	walk(components);
 	return out;
