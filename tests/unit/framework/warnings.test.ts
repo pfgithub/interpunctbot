@@ -56,7 +56,7 @@ describe("withWarnings", () => {
 		await text("refused");
 		await text("plain");
 		expect(contents(sent)).toEqual([
-			"<@30>, <:warning:0> first \\<b>",
+			"<@30>, <:warning:0> first <b>",
 			"<@30>, <:warning:0> `second`",
 			"<@30>, <:success:0> done",
 			"<@30>, <:warning:0> careful",
@@ -75,7 +75,7 @@ describe("withWarnings", () => {
 				return [data.content, data.flags];
 			}),
 		).toEqual([
-			["<:warning:0> first \\<b>", undefined],
+			["<:warning:0> first <b>", undefined],
 			["<:warning:0> `second`", undefined],
 			["<:success:0> done", undefined],
 			["<:warning:0> careful", undefined],
@@ -85,10 +85,10 @@ describe("withWarnings", () => {
 });
 
 describe("a warning given as a string", () => {
-	it("KNOWN BUG: withWarnings escapes it, while warning() takes a string as markdown", () => {
+	it("is markdown, in withWarnings as in warning()", () => {
 		const warned = withWarnings(["**bold**"], reply("done"));
 		expect(warned.kind === "warned" && warned.warnings[0]!.markdown).toBe(
-			"\\*\\*bold\\*\\*",
+			"**bold**",
 		);
 		const alone = warning("**bold**");
 		expect(alone.kind === "reply" && alone.message).toMatchObject({
