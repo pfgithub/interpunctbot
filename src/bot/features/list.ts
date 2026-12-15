@@ -4,7 +4,7 @@
 import type { Bot } from "../app";
 import type { Feature } from "../framework";
 import { autoban } from "./autoban";
-import { autodelete } from "./autodelete";
+import { applyingRules } from "./autodelete";
 import { channels } from "./channels";
 import { customCommands } from "./custom-commands";
 import { debug } from "./debug";
@@ -35,9 +35,14 @@ export function featureList({
 	rest,
 	readyTime,
 	processStats,
-}: Pick<Bot, "core" | "rest" | "readyTime" | "processStats">): Feature[] {
+	timedEvents,
+	usage,
+}: Pick<
+	Bot,
+	"core" | "rest" | "readyTime" | "processStats" | "timedEvents" | "usage"
+>): Feature[] {
 	return [
-		autodelete,
+		applyingRules({ rest, timedEvents, usage }),
 		debug,
 		emoji,
 		help,

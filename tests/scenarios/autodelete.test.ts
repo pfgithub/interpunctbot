@@ -198,7 +198,7 @@ describe("autodelete", () => {
 		const s = setup();
 		await addRule(s, { in: ["auto"], after: "2s" });
 		const msg = t.discord.userSends(s.auto, s.member, "important");
-		await sleep(300);
+		await t.discord.barrier(s.auto);
 		t.discord.userPins(msg, s.owner);
 		await expectNotDeleted(msg, 2500);
 	});
@@ -343,7 +343,7 @@ describe("autodelete", () => {
 			s.member,
 			"oops, deleting this myself",
 		);
-		await sleep(200);
+		await t.discord.barrier(s.auto);
 		t.discord.userDeletes(msg);
 		const del = await waitForDelete(msg);
 		expect(del.status).toBe(404);

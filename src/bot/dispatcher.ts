@@ -193,6 +193,11 @@ export function listenForMessages({
 			latest.id = data.id;
 			latest.dispatching++;
 		} else newest.set(data.channel_id, { id: data.id, dispatching: 1 });
+		// beside the command (autodelete): never rejects
+		const background = framework.backgroundMessageHooks(
+			data,
+			shouldIgnore(data.author),
+		);
 		onMessage(data)
 			.catch((e: unknown) =>
 				reportError(data.guild_id, "MessageCreate", e, {
@@ -204,11 +209,13 @@ export function listenForMessages({
 				const entry = newest.get(data.channel_id);
 				if (entry && --entry.dispatching === 0)
 					newest.delete(data.channel_id);
-				testEvent({
-					event: "messageHandled",
-					channel: data.channel_id,
-					message: data.id,
-				});
+				void background.then(() =>
+					testEvent({
+						event: "messageHandled",
+						channel: data.channel_id,
+						message: data.id,
+					}),
+				);
 			});
 	});
 
