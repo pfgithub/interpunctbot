@@ -9,7 +9,7 @@
 //
 // Giving a rank is in give.ts (Apps → interpunct on the member's message) and reactions.ts.
 
-import { humanList } from "../../../lib/text";
+import { humanList, plural } from "../../../lib/text";
 import { backToSettings } from "../settings/back";
 import { durationFormat } from "../../../lib/duration-format";
 import { isPrototypeKey } from "../../../lib/safekeys";
@@ -48,7 +48,6 @@ import {
 } from "./ranks";
 import { loadEmoji } from "./emojis";
 import { loadQuickrankConfig, updateQuickrankConfig } from "./storage";
-import { plural } from "../../../lib/text";
 import {
 	absent,
 	arrayOf,
@@ -115,8 +114,8 @@ type Msg =
 
 const WARNING = 0xc46800;
 const ON = 0x23a55a;
-const M = 60_000;
-const TIMES = [5, 10, 15, 20, 30, 60].map((m) => m * M);
+const MINUTE = 60_000;
+const TIMES = [5, 10, 15, 20, 30, 60].map((m) => m * MINUTE);
 const NONE = "none";
 const CUSTOM = "custom";
 /** the emoji menu: 24 emojis and "No emoji" (Discord's limit is 25 options) */
@@ -374,9 +373,9 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 		),
 		textBlock(
 			raw(
-				editing(d) === undefined
+				changes === undefined
 					? "## New rank"
-					: `## Change <@&${editing(d)}>`,
+					: `## Change <@&${changes}>`,
 			),
 		),
 		container<Msg>({}, [
@@ -401,8 +400,7 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 		),
 		row<Msg>(
 			button({
-				label:
-					editing(d) === undefined ? "Add the rank" : "Save changes",
+				label: changes === undefined ? "Add the rank" : "Save changes",
 				style: "success",
 				disabled: !d.role,
 				on: { t: "save" },
@@ -467,10 +465,9 @@ function customForm(d: Draft) {
 const warn = (text: string) =>
 	reply(raw(text), { visibility: "private", tone: "warning" });
 
-async function loadServerEmojis(
-	ctx: GuildCtx,
-	guildId: string,
-): Promise<Emoji[]> {
+/** The server's custom emojis, as many as the emoji menu lists. */
+async function loadServerEmojis(ctx: GuildCtx): Promise<Emoji[]> {
+	const guildId = ctx.guild.id;
 	const ids = ctx.guilds.emojiIds(guildId).slice(0, MAX_EMOJIS);
 	const found = await Promise.all(
 		ids.map(async (id) => {
@@ -490,7 +487,7 @@ async function loadPanelState(
 	return {
 		ranks: ranksOf(ctx.guilds, guildId, config),
 		...(config.managerRole ? { managerRole: config.managerRole } : {}),
-		emojis: await loadServerEmojis(ctx, guildId),
+		emojis: await loadServerEmojis(ctx),
 		...more,
 	};
 }
@@ -655,7 +652,6 @@ function setPart(
 				: {};
 		}
 	}
-	return {};
 }
 
 /** The names form: opens it, then checks and sets the names typed. */

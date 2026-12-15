@@ -425,8 +425,10 @@ async function timedRank(
 			),
 		};
 	const fits = (r ? ranksFor(ctx, r) : [])
-		.filter((x) => x.time !== undefined && ms < x.time)
-		.sort((a, b) => a.time! - b.time!)[0];
+		.flatMap(({ role, time }) =>
+			time !== undefined && ms < time ? [{ role, time }] : [],
+		)
+		.sort((a, b) => a.time - b.time)[0];
 	return fits
 		? { role: fits.role }
 		: { response: warn(`No timed rank is for a time of \`${typed}\`.`) };
