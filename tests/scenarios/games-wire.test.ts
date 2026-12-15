@@ -4,6 +4,7 @@
 //
 // Normalised as tests/harness/wire.ts says: only what Discord would show differently counts.
 
+import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { pressComponent } from "../harness/helpers";
@@ -213,17 +214,26 @@ describe("games on the wire", () => {
 		expect(wire(mark)).toMatchSnapshot();
 	});
 
-	it("goi without Use External Emojis", async () => {
+	it("goi without Use External Emojis: ip!goi and /play goi refuse", async () => {
 		const guild = t.discord.createGuild({
 			botPermissions:
-				(1n << 10n) | (1n << 11n) | (1n << 14n) | (1n << 16n),
+				P.ViewChannel |
+				P.SendMessages |
+				P.EmbedLinks |
+				P.ReadMessageHistory,
 		});
+		// the bot has what @everyone has too, as on Discord
+		guild.everyone.permissions &= ~P.UseExternalEmojis;
 		const general = guild.addChannel("general");
 		const alice = t.discord.makeUser("alice");
 		guild.addMember(alice);
 		t.discord.deliverGuild(guild);
 		const mark = t.discord.mark();
 		await text(general, alice, "ip!goi");
+		const ix = t.discord.slashCommand(general, alice, "play", [
+			{ type: 3, name: "game", value: "goi" },
+		]);
+		await t.discord.waitForInteractionResponse(ix);
 		expect(wire(mark)).toMatchSnapshot();
 	});
 
