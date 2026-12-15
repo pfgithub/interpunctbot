@@ -6,6 +6,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { ChannelType } from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { parseFlow, type Role } from "../../demo/flow/format";
@@ -35,7 +36,11 @@ async function play(t: ReturnType<typeof useBot>, file: string, role: Role) {
 	).toBeUndefined();
 	expect(results.filter((r) => r.timedOut)).toEqual([]);
 	const channels = [...t.discord.channels.values()]
-		.filter((c) => c.guild_id === session.guild.id && c.type !== 4)
+		.filter(
+			(c) =>
+				c.guild_id === session.guild.id &&
+				c.type !== ChannelType.GuildCategory,
+		)
 		.map((c) => `#${c.name}\n${session.transcript(c.name) || "(empty)"}`);
 	// Discord's timestamps (<t:…>) show as the time they name: not the same twice
 	return t.discord
