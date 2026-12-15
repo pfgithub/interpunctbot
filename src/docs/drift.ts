@@ -13,6 +13,8 @@
 import fs from "fs";
 import path from "path";
 import { markupToDiscord } from "./markup/discord";
+import { renderMarkup } from "./markup/parse";
+import { isRecord } from "../lib/is-record";
 import { exampleProblems } from "./example-check";
 import type { DocsRegistry } from "./registry";
 import type { SlashCommandList } from "../bot/slash-commands";
@@ -36,20 +38,32 @@ function slashCommandNames(registered: SlashCommandList): string[] {
 	return slashLeaves(registered).map((leaf) => leaf.words.join(" "));
 }
 
-/** The command each example flow names. */
-function exampleCommands(): string[] {
+/** Each example flow's file and the command it names, if it names one. */
+function exampleFlows(): { file: string; command?: string }[] {
 	const dir = appPath(EXAMPLE_FLOWS_DIR);
 	return fs
 		.readdirSync(dir)
-		.filter((f) => f.endsWith(".json"))
-		.map((f) => {
-			const flow = JSON.parse(
-				fs.readFileSync(path.join(dir, f), "utf-8"),
-			) as { command?: unknown };
-			return typeof flow.command === "string"
-				? flow.command
-				: `(${f} names no command)`;
+		.filter((file) => file.endsWith(".json"))
+		.map((file) => {
+			const flow: unknown = JSON.parse(
+				fs.readFileSync(path.join(dir, file), "utf-8"),
+			);
+			const command = isRecord(flow) ? flow.command : undefined;
+			return typeof command === "string" ? { file, command } : { file };
 		});
+}
+
+/** Whether docs markup shows an example ({ExampleUserMessage}). */
+function showsExample(markup: string): boolean {
+	let found = false;
+	renderMarkup(markup, {
+		text: () => "",
+		call: (fn) => {
+			if (fn === "ExampleUserMessage") found = true;
+			return "";
+		},
+	});
+	return found;
 }
 
 /** What's out of step, one line per problem; empty when help matches the code. */
@@ -66,7 +80,8 @@ export function helpDrift(
 	for (const cmd of docs.commands)
 		if (cmd.slashPath && docs.slashCommandNamed(cmd.name) === cmd)
 			textOfSlash.set(cmd.slashPath.join(" "), cmd.name);
-	for (const name of slashCommandNames(registered)) {
+	const slashNames = slashCommandNames(registered);
+	for (const name of slashNames) {
 		const text = textOfSlash.get(name);
 		if (!documented.has(name) && !(text && documented.has(text)))
 			problems.push(`/${name}: no help entry`);
@@ -84,7 +99,7 @@ export function helpDrift(
 			problems.push(`${docsPath}: no settings area "${page.panel}"`);
 	}
 
-	const slash = new Set(slashCommandNames(registered));
+	const slash = new Set(slashNames);
 	const listed = HELP_CATEGORIES.flatMap((c) => c.topics);
 	// the menu has "Help home" and a choice for each topic, and Discord allows 25
 	if (listed.length > 24)
@@ -112,6 +127,12 @@ export function helpDrift(
 		}
 	}
 
+	const flows = exampleFlows();
+	for (const flow of flows)
+		if (flow.command === undefined)
+			problems.push(
+				`${EXAMPLE_FLOWS_DIR}/${flow.file}: names no command`,
+			);
 	problems.push(
 		...exampleProblems({
 			commands: withPages.map(({ name, page }) => ({
@@ -125,10 +146,12 @@ export function helpDrift(
 				.filter((page) => !docs.commandAt(page.path))
 				.map((page) => ({
 					title: page.summaries.title,
-					body: page.body,
+					hasExample: showsExample(page.body),
 					hidden: page.hidden,
 				})),
-			recorded: exampleCommands(),
+			recorded: flows.flatMap((f) =>
+				f.command === undefined ? [] : [f.command],
+			),
 		}),
 	);
 	return [...new Set(problems)];
