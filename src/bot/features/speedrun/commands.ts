@@ -170,12 +170,6 @@ const wr = command({
 		defer("public", () => showRun(ctx, { place: 1 }, category)),
 });
 
-/** A whole number above 0, written as one ("2", not "2.0" or "+2"). */
-function isPlace(n: number): boolean {
-	const whole = Math.floor(n);
-	return whole !== Infinity && String(whole) === String(n) && whole > 0;
-}
-
 const leaderboard: Command = command({
 	name: "leaderboard",
 	docs: {
@@ -197,7 +191,8 @@ const leaderboard: Command = command({
 	requires: { guild: true },
 	run: (ctx, { place, category = "" }) =>
 		defer("public", async () => {
-			if (!isPlace(place)) {
+			// the text form reads any number: a place is a whole number above 0
+			if (!Number.isInteger(place) || place < 1) {
 				const example = await callOf(ctx, leaderboard, {
 					place: "26",
 				});
