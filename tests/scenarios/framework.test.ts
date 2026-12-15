@@ -500,6 +500,27 @@ describe("command framework", () => {
 		});
 	});
 
+	it("a thrown object that isn't an Error is reported with its JSON", async () => {
+		t.bot.allowErrorLogs();
+		const guild = t.discord.createGuild();
+		const general = guild.addChannel("general");
+		const member = t.discord.createUser("member");
+		guild.addMember(member);
+		t.discord.deliverGuild(guild);
+		await text(general, member, "ip!fwtest throwobject");
+		await vi.waitFor(async () => {
+			const reports = await t.bot.query<{
+				message: string;
+				stack: string;
+			}>("select message, stack from error_reports where guild_id = ?", [
+				guild.id,
+			]);
+			expect(reports).toEqual([
+				{ message: 'non-Error object: {"code":5}', stack: "" },
+			]);
+		});
+	});
+
 	it("text errors follow the guild's commandErrors setting", async () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");

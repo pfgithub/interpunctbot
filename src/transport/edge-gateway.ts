@@ -78,16 +78,15 @@ export class EdgeGateway extends EventEmitter<EdgeGatewayEvents> {
 	private sendRaw?: (msg: BotToEdge) => void;
 	private allReady = false;
 
-	/** The bot's total shard count (the edge's); this process has shardIds of them. */
-	get shardCount(): number {
-		return this.count;
-	}
-
 	/** This process's shards. */
 	get shardIds(): readonly number[] {
 		return this.ids;
 	}
 
+	/**
+	 * The bot's total shard count (the edge's); this process has shardIds of them. A method,
+	 * as @discordjs/core's Client calls it.
+	 */
 	getShardCount(): number {
 		return this.count;
 	}

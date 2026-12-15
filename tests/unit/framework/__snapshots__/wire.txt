@@ -501,6 +501,25 @@
     content="<@31>, <:error:0> Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+- "ip!fwtest throwobject "
+- send="20"
+  body:
+    content="<@30>, <:error:0> Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!fwtest throwobject (alerting)"
+- react=["20","50","❌"]
+- send="20"
+  body:
+    content="<@30>, <:error:0> Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
+    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    components=[]
+- "ip!fwtest throwobject (as a member)"
+- send="20"
+  body:
+    content="<@31>, <:error:0> Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
 - "ip!fwtest slow "
 - send="20"
   body: content="<@30>, Done thinking." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]

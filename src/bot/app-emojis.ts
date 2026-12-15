@@ -8,6 +8,7 @@
 //
 // To change a picture, give it a new name, or delete the old emoji in the Developer Portal.
 
+import { customEmojiMarkup } from "../lib/emoji-markup";
 import fs from "fs";
 import path from "path";
 import * as d from "discord-api-types/v10";
@@ -51,7 +52,11 @@ export function hasEmoji(name: string): boolean {
  * where the emojis aren't loaded (tests, the demo and docs, or a failed load, logged).
  */
 export function emoji(name: string): string {
-	return `<${animated(name) ? "a" : ""}:${name}:${ids.get(name) ?? "0"}>`;
+	return customEmojiMarkup({
+		name,
+		id: ids.get(name) ?? "0",
+		animated: animated(name),
+	});
 }
 
 function upload(
