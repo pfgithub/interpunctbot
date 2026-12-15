@@ -10,30 +10,27 @@ const PAUSE_MS = 100;
 
 /**
  * Deletes the rows of `table` that `where` picks, `batch` at a time; returns how many.
- * `before` gets each batch's ids before they're deleted. The table needs an `id` column,
- * or `key` naming one that identifies a row.
+ * `before` gets each batch's ids before they're deleted. The table needs an `id` column.
  */
 export async function deleteInBatches(
 	table: TableName,
 	where: (q: Knex.QueryBuilder) => Knex.QueryBuilder,
 	opts: {
 		batch?: number;
-		key?: string;
 		before?: (ids: (string | number)[]) => Promise<void>;
 	} = {},
 ): Promise<number> {
 	const batch = opts.batch ?? 5000;
-	const key = opts.key ?? "id";
 	let total = 0;
 	for (;;) {
 		const ids = (
-			(await where(db()(table).select({ k: key }))
-				.orderBy(key)
+			(await where(db()(table).select({ k: "id" }))
+				.orderBy("id")
 				.limit(batch)) as { k: string | number }[]
 		).map((r) => r.k);
 		if (!ids.length) return total;
 		if (opts.before) await opts.before(ids);
-		total += await db()(table).whereIn(key, ids).delete();
+		total += await db()(table).whereIn("id", ids).delete();
 		if (ids.length < batch) return total;
 		await sleep(PAUSE_MS, { unref: true });
 	}

@@ -4,9 +4,6 @@
 // Both sides are here, so the messages they exchange are in one place.
 
 import type { ChildProcess } from "node:child_process";
-import { logger } from "./log";
-
-const log = logger("stats");
 
 /** What one bot process reports for ip!stats. */
 export type ProcessCounts = {
@@ -88,14 +85,9 @@ export class ProcessStats {
 		});
 	}
 
-	/** The number of servers across every bot process; undefined if it can't be counted. */
-	async totalGuildCount(): Promise<number | undefined> {
-		try {
-			return (await this.all()).reduce((t, s) => t + s.guilds, 0);
-		} catch (e) {
-			log.warn("collecting the processes' counts failed", { err: e });
-			return undefined;
-		}
+	/** The number of servers across every bot process (this one's alone, as `all` says). */
+	async totalGuildCount(): Promise<number> {
+		return (await this.all()).reduce((t, s) => t + s.guilds, 0);
 	}
 }
 

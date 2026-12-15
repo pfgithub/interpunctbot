@@ -13,6 +13,7 @@
 
 import type { Ctx, Runtime } from "./context";
 import type { GuildId } from "../../lib/snowflake";
+import { MAX_EVENT_KEY } from "../../jobs/timed-events";
 
 /**
  * What a timed event's handler gets: the guild and Discord, no user or channel. `guilds`
@@ -70,7 +71,7 @@ async function schedule<P>(
 ): Promise<void> {
 	if (guildId === undefined)
 		throw new Error(`timed event ${event.kind}: not in a guild`);
-	if (opts.key.length > 100)
+	if (opts.key.length > MAX_EVENT_KEY)
 		throw new Error(`timed event ${event.kind}: key too long`);
 	await runtime.schedule(guildId, event.kind, payload, opts);
 }

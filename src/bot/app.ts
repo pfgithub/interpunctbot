@@ -131,8 +131,13 @@ export function startBot(bot: Bot): void {
 	listenForInteractions(bot);
 	const guildDeletions = botGuildDeletions(bot);
 	const jobs = onReady(bot, guildDeletions);
-	startObservability(bot);
-	stopOnShutdown(bot, jobs);
+	const stats = startObservability(bot);
+	stopOnShutdown(bot, {
+		stop() {
+			jobs.stop();
+			stats.stop();
+		},
+	});
 	listenForMembersAndEdits(bot);
 	followGuilds(bot, guildDeletions);
 	logUnhandledRejections(() => metrics.unhandledRejection());
@@ -217,8 +222,8 @@ function onReady(bot: Bot, guildDeletions: GuildDeletions): { stop(): void } {
 	};
 }
 
-/** The activity, the counters, the stats, the metrics and the heartbeat. */
-function startObservability(bot: Bot): void {
+/** The activity, the counters, the stats, the metrics and the heartbeat; stops the stats. */
+function startObservability(bot: Bot): { stop(): void } {
 	const { gateway, guildState, framework } = bot;
 	// update every 30 min
 	setInterval(
@@ -231,7 +236,7 @@ function startObservability(bot: Bot): void {
 	// Feature-usage counters (src/observability/command-usage.ts): each bot process writes its own rows.
 	bot.usage.start();
 	// Product and growth numbers from the database (src/observability/db-stats.ts), exported with the metrics.
-	startStats({
+	const stats = startStats({
 		processIndex: processIndex(),
 		readsDatabase: isFirstProcess(),
 		guildCount: () => guildState.size,
@@ -241,6 +246,7 @@ function startObservability(bot: Bot): void {
 	// serves /metrics on 127.0.0.1:(port + N).
 	metrics.startMetrics({ processIndex: processIndex(), gateway });
 	if (env.heartbeat) startHeartbeat(bot);
+	return stats;
 }
 
 // systemd stops the service with SIGTERM to every process in it (KillMode=control-group),

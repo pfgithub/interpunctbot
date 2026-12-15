@@ -49,6 +49,17 @@ const RUN_CONCURRENCY = 10;
 
 const eventsTable = (): Knex.QueryBuilder<StoredEvent, StoredEvent[]> =>
 	db()<StoredEvent, StoredEvent[]>("timed_events");
+/**
+ * The rows not run or canceled yet. The literal `completed = false` (not a bound parameter)
+ * lets SQLite use the partial index on (due_at) where completed = false.
+ */
+const pendingEvents = () => eventsTable().whereRaw("completed = false");
+
+/**
+ * The longest key a timed event can have, in UTF-16 units (`key` is a varchar(200); Postgres
+ * counts code points, which are never more).
+ */
+export const MAX_EVENT_KEY = 100;
 
 export interface QueuedEvent extends EventToRun {
 	/**
@@ -85,8 +96,8 @@ export class TimedEvents {
 	private ticking = false;
 	/** The earliest event time queued while a tick was running. */
 	private notedDuringTick: number | null = null;
-	/** the purge's and the pending gauge's timers, cleared on stop */
-	private readonly timers: NodeJS.Timeout[] = [];
+	/** stop the purge's and the pending gauge's timers */
+	private readonly stopTimers: (() => void)[] = [];
 
 	constructor(private readonly run: RunEvent) {}
 
@@ -124,16 +135,11 @@ export class TimedEvents {
 	async cancelByKey(key: string): Promise<void> {
 		for (const timer of [...(this.memoryEvents.get(key)?.keys() ?? [])])
 			this.forgetMemoryEvent(key, timer);
-		await eventsTable()
-			.where({
-				completed: false,
-				key,
-			})
-			.update({
-				completed: true,
-				status: "CANCELED",
-				completed_at: Date.now(),
-			});
+		await pendingEvents().where({ key }).update({
+			completed: true,
+			status: "CANCELED",
+			completed_at: Date.now(),
+		});
 	}
 
 	/**
@@ -142,10 +148,7 @@ export class TimedEvents {
 	 */
 	async isScheduled(key: string): Promise<boolean> {
 		if (this.memoryEvents.has(key)) return true;
-		const row = await eventsTable()
-			.where({ key })
-			.whereRaw("completed = false")
-			.first("id");
+		const row = await pendingEvents().where({ key }).first("id");
 		return row !== undefined;
 	}
 
@@ -171,9 +174,8 @@ export class TimedEvents {
 			}
 		}
 		// a guild's pending rows (index on guild_id); the channel is inside the JSON
-		const rows = await eventsTable()
+		const rows = await pendingEvents()
 			.where({ guild_id: guildId })
-			.whereRaw("completed = false")
 			.select("id", "event");
 		const ids = rows
 			.filter((r) => {
@@ -184,9 +186,8 @@ export class TimedEvents {
 			})
 			.map((r) => r.id);
 		for (let i = 0; i < ids.length; i += CANCEL_BATCH) {
-			n += await eventsTable()
+			n += await pendingEvents()
 				.whereIn("id", ids.slice(i, i + CANCEL_BATCH))
-				.whereRaw("completed = false")
 				.update({
 					completed: true,
 					status: "CANCELED",
@@ -202,7 +203,8 @@ export class TimedEvents {
 			return;
 		}
 
-		if (event.key.length > 100) throw new Error("timed event key too long"); // postgres counts codepoints
+		if (event.key.length > MAX_EVENT_KEY)
+			throw new Error("timed event key too long");
 
 		const time = Date.now() + fromNowMs;
 		const row: Omit<StoredEvent, "id"> = {
@@ -292,10 +294,10 @@ export class TimedEvents {
 			if (batch.length < CLAIM_BATCH) break;
 		}
 		if (total > 0) {
-			log[total >= CLAIM_BATCH ? "info" : "debug"]("ran due events", {
-				events: total,
-				claims,
-			});
+			// info only for a backlog (more than one batch); a quiet run is debug
+			const fields = { events: total, claims };
+			if (total >= CLAIM_BATCH) log.info("ran due events", fields);
+			else log.debug("ran due events", fields);
 			testEvent({ event: "timedEventsRan", count: total, claims });
 		}
 	}
@@ -375,7 +377,7 @@ export class TimedEvents {
 		this.stopping = true;
 		if (this.wake) clearTimeout(this.wake.timer);
 		this.wake = null;
-		for (const t of this.timers) clearTimeout(t);
+		for (const stop of this.stopTimers) stop();
 	}
 
 	private startPurgingCompletedEvents(): void {
@@ -393,9 +395,11 @@ export class TimedEvents {
 				});
 		};
 		// a while after startup, then hourly
-		this.timers.push(
-			setTimeout(run, 5 * 60 * 1000).unref(),
-			setInterval(run, 60 * 60 * 1000).unref(),
+		const first = setTimeout(run, 5 * 60 * 1000).unref();
+		const hourly = setInterval(run, 60 * 60 * 1000).unref();
+		this.stopTimers.push(
+			() => clearTimeout(first),
+			() => clearInterval(hourly),
 		);
 		if (metrics.metricsEnabled()) {
 			const count = (): void => {
@@ -406,16 +410,14 @@ export class TimedEvents {
 					});
 			};
 			count();
-			this.timers.push(setInterval(count, 60 * 1000).unref());
+			const every = setInterval(count, 60 * 1000).unref();
+			this.stopTimers.push(() => clearInterval(every));
 		}
 	}
 }
 
 async function nextPendingTime(): Promise<number | null> {
-	// the partial index on (due_at) where completed = false; the literal (not a bound
-	// parameter) lets SQLite match the index's WHERE clause
-	const row = await eventsTable()
-		.whereRaw("completed = false")
+	const row = await pendingEvents()
 		.orderBy("due_at", "asc")
 		.select("due_at")
 		.first();
@@ -429,17 +431,15 @@ async function nextPendingTime(): Promise<number | null> {
  */
 async function claimDueEvents(): Promise<StoredEvent[]> {
 	const now = Date.now();
-	const rows = await eventsTable()
+	const rows = await pendingEvents()
 		.whereIn(
 			"id",
-			eventsTable()
+			pendingEvents()
 				.select("id")
-				.whereRaw("completed = false")
 				.where("due_at", "<=", now)
 				.orderBy("due_at", "asc")
 				.limit(CLAIM_BATCH),
 		)
-		.whereRaw("completed = false")
 		.update(
 			{
 				completed: true,
@@ -479,12 +479,9 @@ async function countPendingEvents(): Promise<{
 	pending: number;
 	overdue: number;
 }> {
-	// both use the partial index on (due_at) where completed = false
-	const [p] = await eventsTable()
-		.whereRaw("completed = false")
-		.count({ n: "*" });
-	const [o] = await eventsTable()
-		.whereRaw("completed = false")
+	// both use the partial index (pendingEvents)
+	const [p] = await pendingEvents().count({ n: "*" });
+	const [o] = await pendingEvents()
 		.where("due_at", "<", Date.now() - OVERDUE_MS)
 		.count({ n: "*" });
 	return {
