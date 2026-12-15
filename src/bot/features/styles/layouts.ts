@@ -21,8 +21,8 @@ import {
 	type Layout,
 	type Media,
 } from "../../framework";
-import { cdn, LOADING, markers } from "./images";
-import { label, postSample, type Topic } from "./topic";
+import { discordCdn, LOADING, markers } from "./images";
+import { sampleLabel, postSample, type Topic } from "./topic";
 import { choice, press } from "./route";
 
 const BLURPLE = 0x5865f2;
@@ -32,23 +32,23 @@ const RED = 0xda373c;
 /** Gallery items: Discord's default avatars, then the bot's emojis, with alt text. */
 const IMAGES: Media[] = [
 	...[0, 1, 2, 3, 4, 5].map((n) => ({
-		url: cdn.avatar(n),
+		url: discordCdn.avatar(n),
 		description: `Discord's default avatar number ${n + 1}`,
 	})),
 	{
-		url: cdn.emoji(markers.success, 256),
+		url: discordCdn.emoji(markers.success, 256),
 		description: "The success marker, a green check",
 	},
 	{
-		url: cdn.emoji(markers.warning, 256),
+		url: discordCdn.emoji(markers.warning, 256),
 		description: "The warning marker",
 	},
 	{
-		url: cdn.emoji(markers.error, 256),
+		url: discordCdn.emoji(markers.error, 256),
 		description: "The error marker, a red cross",
 	},
 	{
-		url: cdn.emoji(LOADING, 256),
+		url: discordCdn.emoji(LOADING, 256),
 		description: "The animated loading emoji",
 	},
 ];
@@ -94,7 +94,7 @@ function sections(): InnerBlock<never>[] {
 				raw("**A section with a thumbnail**"),
 				raw("The thumbnail sits beside up to three texts."),
 			],
-			thumbnail(cdn.avatar(0), {
+			thumbnail(discordCdn.avatar(0), {
 				description: "Discord's default avatar",
 			}),
 		),
@@ -120,7 +120,7 @@ function sections(): InnerBlock<never>[] {
 function accentContainerSample(ctx: GuildCtx): Layout {
 	return layout([
 		textBlock(
-			label(
+			sampleLabel(
 				"layouts",
 				1,
 				"a container with an accent color: text, the four separators, sections, a row inside; then a row and text outside it",
@@ -158,7 +158,7 @@ function accentContainerSample(ctx: GuildCtx): Layout {
 function gallerySample(): Layout {
 	return layout([
 		textBlock(
-			label(
+			sampleLabel(
 				"layouts",
 				2,
 				"media galleries of 1, 2, 3, 4 and 5 items in a container without an accent color, then 10 outside it",
@@ -180,7 +180,7 @@ function fileAndSpoilerSample(): Layout {
 	return layout(
 		[
 			textBlock(
-				label(
+				sampleLabel(
 					"layouts",
 					3,
 					"a file, spoilers (an image, a thumbnail, a file, a whole container) and a select menu in a container",
@@ -193,7 +193,7 @@ function fileAndSpoilerSample(): Layout {
 				gallery([{ ...IMAGES[3]!, spoiler: true }, IMAGES[4]!]),
 				section(
 					"A section with a spoilered thumbnail",
-					thumbnail(cdn.avatar(5), {
+					thumbnail(discordCdn.avatar(5), {
 						description: "Discord's default avatar",
 						spoiler: true,
 					}),
@@ -221,7 +221,7 @@ function fileAndSpoilerSample(): Layout {
 function noContainerSample(): Layout {
 	return layout([
 		textBlock(
-			label(
+			sampleLabel(
 				"layouts",
 				4,
 				"no container: text displays and a row at the top level",
@@ -236,7 +236,7 @@ function noContainerSample(): Layout {
 function confirmationSample(): Layout {
 	return layout([
 		textBlock(
-			label(
+			sampleLabel(
 				"layouts",
 				5,
 				"a destructive confirmation: the red accent (nothing is deleted)",

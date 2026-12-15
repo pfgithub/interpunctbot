@@ -39,7 +39,7 @@ export const emptyGrid = (): ShipGrid =>
 	createGrid(SIZE, SIZE, (): Tile => ({ ship: WATER, attacked: false }));
 
 /** "B4": the square's letter and number */
-export const square = (x: number, y: number) =>
+export const squareName = (x: number, y: number) =>
 	String.fromCharCode(0x41 + x) + (y + 1);
 
 /**
@@ -47,7 +47,7 @@ export const square = (x: number, y: number) =>
  * The direction and the ship come from a press's custom_id, so anything but one step
  * across or down and a ship of the fleet doesn't fit.
  */
-export function fits(
+export function shipFits(
 	grid: ShipGrid,
 	x: number,
 	y: number,
@@ -65,14 +65,14 @@ export function fits(
 }
 
 /** Moves ship `ship` to start at (x, y) in direction (dx, dy); false if it doesn't fit. */
-export function place(
+export function placeShip(
 	grid: ShipGrid,
 	x: number,
 	y: number,
 	direction: readonly [number, number],
 	ship: number,
 ): boolean {
-	if (!isShip(ship) || !fits(grid, x, y, direction, ship)) return false;
+	if (!isShip(ship) || !shipFits(grid, x, y, direction, ship)) return false;
 	forEachTile(grid, (tile) => {
 		if (tile.ship === ship) tile.ship = WATER;
 	});
@@ -108,7 +108,7 @@ export type Shot =
 	| { result: "won"; ship: ShipNumber };
 
 /** Fires at (x, y), which hasn't been fired at yet. */
-export function fire(grid: ShipGrid, x: number, y: number): Shot {
+export function fireShot(grid: ShipGrid, x: number, y: number): Shot {
 	const tile = tileAt(grid, x, y)!;
 	tile.attacked = true;
 	if (tile.ship === WATER) return { result: "miss" };

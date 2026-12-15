@@ -14,7 +14,7 @@ import {
 	slashMention,
 	type TextFallback,
 } from "../framework";
-import { beforeCommand, code, loadCommandPrefix } from "../framework/naming";
+import { typedCommand, code, loadCommandPrefix } from "../framework/naming";
 import { docsUrl } from "../framework";
 
 /** `ip!help purge` without the `help`: the page at /help/<words> or /<words>. */
@@ -64,9 +64,8 @@ const unknownCommand: TextFallback = {
 		}
 		ctx.count("unknown_command", "replied");
 		const prefix = await loadCommandPrefix(ctx);
-		const before = beforeCommand(prefix);
 		return reply(
-			md`I don't know the command ${code(before + (cmd.split(/\s/)[0] ?? cmd))}. To see the commands, use ${code(before + "help")}.`,
+			md`I don't know the command ${code(typedCommand(prefix, cmd.split(/\s/)[0] ?? cmd))}. To see the commands, use ${code(typedCommand(prefix, "help"))}.`,
 			{ tone: "error" },
 		);
 	},
@@ -83,7 +82,7 @@ export const mentionReply: TextFallback = {
 			? await ctx.guild.settings.loadPrefix()
 			: DEFAULT_PREFIX;
 		return reply(
-			md`My prefix for text commands here is ${code(prefix)}. To see what I can do, use ${slashMention("help")} or ${code(beforeCommand(prefix) + "help")}.`,
+			md`My prefix for text commands here is ${code(prefix)}. To see what I can do, use ${slashMention("help")} or ${code(typedCommand(prefix, "help"))}.`,
 		);
 	},
 };

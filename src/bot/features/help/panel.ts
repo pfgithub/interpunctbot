@@ -39,6 +39,7 @@ import {
 	type Layout,
 	type Response,
 	type Text,
+	manageServer,
 } from "../../framework";
 import { areaButton, areaSummary, isArea, type Area } from "../settings/home";
 import { truncate } from "../../../lib/text";
@@ -145,10 +146,7 @@ async function canUse(ctx: Ctx, t: HelpTopic): Promise<boolean> {
 
 /** Whether the member can open settings panels (help's Open buttons, server state). */
 async function canManage(ctx: Ctx): Promise<boolean> {
-	return (
-		inServer(ctx) &&
-		!(await denial(ctx, { guild: true, runner: ["manage_server"] }))
-	);
+	return inServer(ctx) && !(await denial(ctx, manageServer));
 }
 
 async function visibleTopics(

@@ -30,11 +30,11 @@ import {
 	type Response,
 	type InServer,
 	code,
-	beforeCommand,
+	manageServer,
+	typedCommand,
 } from "../../framework";
 import { saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
-import { typedName } from "./texts";
 import { plural } from "../../../lib/text";
 
 type Reply = { name: string; type: "reply"; text: string; design?: Design };
@@ -46,12 +46,6 @@ type Msg = { t: "add" } | { t: "edit"; i: number } | { t: "settings" };
 
 /** A message holds at most 40 components: the replies past these are listed by name. */
 const SHOWN = 15;
-
-/** Who may change the saved replies (here and in the message menu) and the quote lists. */
-export const manageServer: InServer = {
-	guild: true,
-	runner: ["manage_server"],
-};
 
 async function load(ctx: GuildCtx): Promise<State> {
 	const guild = ctx.guild;
@@ -99,7 +93,7 @@ function render(state: State) {
 		row<Msg>(button({ label: "‹ All settings", on: { t: "settings" } })),
 		textBlock(
 			raw(
-				`## 💬 Saved replies\n-# Anyone can type one after the prefix, like ${inline(typedName(state.prefix, replies[0]?.e.name ?? "rules"))}. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.`,
+				`## 💬 Saved replies\n-# Anyone can type one after the prefix, like ${inline(typedCommand(state.prefix, replies[0]?.e.name ?? "rules"))}. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.`,
 			),
 		),
 		container<Msg>({}, [
@@ -108,7 +102,7 @@ function render(state: State) {
 						section<Msg>(
 							[
 								raw(
-									`**${inline(typedName(state.prefix, e.name))}**${e.design ? " ✨" : ""}\n${preview(e.text)}`,
+									`**${inline(typedCommand(state.prefix, e.name))}**${e.design ? " ✨" : ""}\n${preview(e.text)}`,
 								),
 							],
 							button({ label: "Edit", on: { t: "edit", i } }),
@@ -125,7 +119,7 @@ function render(state: State) {
 				? [
 						textBlock(
 							raw(
-								`-# And ${hidden.map(({ e }) => inline(typedName(state.prefix, e.name))).join(", ")}.`,
+								`-# And ${hidden.map(({ e }) => inline(typedCommand(state.prefix, e.name))).join(", ")}.`,
 							),
 						),
 					]
@@ -134,7 +128,7 @@ function render(state: State) {
 				? [
 						textBlock(
 							raw(
-								`-# Quote lists and panels: ${others.map((e) => inline(typedName(state.prefix, e.name))).join(", ")}. Change them with ${inline(beforeCommand(state.prefix) + "lists edit")} and the panel editor.`,
+								`-# Quote lists and panels: ${others.map((e) => inline(typedCommand(state.prefix, e.name))).join(", ")}. Change them with ${inline(typedCommand(state.prefix, "lists edit"))} and the panel editor.`,
 							),
 						),
 					]

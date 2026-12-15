@@ -27,7 +27,7 @@ import {
 	ROW_WIDTH,
 	type Emoji,
 	type State,
-	type Msg,
+	type BuilderMsg,
 	COLORS,
 	SERVER_PANEL,
 	savedPanelValue,
@@ -44,7 +44,7 @@ const emojiText = (id: string | undefined, emojis: readonly Emoji[]) => {
 
 function previewButton(b: PanelButton, i: number, s: State) {
 	const emoji = emojiText(b.emoji, s.emojis);
-	return button<Msg>({
+	return button<BuilderMsg>({
 		label: b.action.kind === "link" ? `🔗 ${b.label}` : b.label || "​",
 		...(emoji ? { emoji } : {}),
 		style: b.action.kind === "link" ? "secondary" : buttonStyle(b.color),
@@ -62,7 +62,7 @@ function renderMessage(s: State) {
 	const rows = [];
 	for (let i = 0; i < s.buttons.length; i += ROW_WIDTH)
 		rows.push(
-			row<Msg>(
+			row<BuilderMsg>(
 				...s.buttons
 					.slice(i, i + ROW_WIDTH)
 					.map((b, j) => previewButton(b, i + j, s)),
@@ -72,10 +72,10 @@ function renderMessage(s: State) {
 	const where = s.posted
 		? `Posted in <#${s.posted.channel}>: **Save** changes it there.`
 		: "Members press a role's button to get it, and again to take it off.";
-	return layout<Msg>([
+	return layout<BuilderMsg>([
 		...(s.settings
 			? [
-					row<Msg>(
+					row<BuilderMsg>(
 						button({
 							label: "‹ All settings",
 							on: { t: "settings" },
@@ -83,7 +83,7 @@ function renderMessage(s: State) {
 					),
 				]
 			: []),
-		container<Msg>({ accent: s.posted ? ON : undefined }, [
+		container<BuilderMsg>({ accent: s.posted ? ON : undefined }, [
 			textBlock(
 				raw(
 					`## 🔘 A message with buttons\n-# ${where}${s.buttons.length ? " Press a button to change it." : ""}`,
@@ -100,7 +100,7 @@ function renderMessage(s: State) {
 			...rows,
 			...(s.note ? [textBlock(raw(`-# ${s.note}`))] : []),
 		]),
-		row<Msg>(
+		row<BuilderMsg>(
 			button({ label: "Write the text", emoji: "✏️", on: { t: "text" } }),
 			button({
 				label: "Add a link",
@@ -111,8 +111,8 @@ function renderMessage(s: State) {
 		),
 		...(room > 0
 			? [
-					row<Msg>(
-						roleSelect<Msg>({
+					row<BuilderMsg>(
+						roleSelect<BuilderMsg>({
 							placeholder: "Add role buttons",
 							min: 1,
 							max: Math.min(room, 25),
@@ -123,8 +123,8 @@ function renderMessage(s: State) {
 			: []),
 		...(s.saved.length && !s.buttons.length && !s.posted
 			? [
-					row<Msg>(
-						select<Msg>({
+					row<BuilderMsg>(
+						select<BuilderMsg>({
 							placeholder: "Or open a saved panel",
 							options: s.saved.slice(0, 25).map((p) => ({
 								label: p.name.slice(0, 100),
@@ -139,8 +139,8 @@ function renderMessage(s: State) {
 					),
 				]
 			: []),
-		row<Msg>(
-			channelSelect<Msg>({
+		row<BuilderMsg>(
+			channelSelect<BuilderMsg>({
 				placeholder: s.posted ? "Post a copy in" : "Post in",
 				min: 1,
 				max: 1,
@@ -152,21 +152,21 @@ function renderMessage(s: State) {
 				on: { t: "channel", values: [] },
 			}),
 		),
-		row<Msg>(
+		row<BuilderMsg>(
 			...(s.posted
 				? [
-						button<Msg>({
+						button<BuilderMsg>({
 							label: "Save",
 							style: "primary",
 							on: { t: "save" },
 						}),
-						button<Msg>({
+						button<BuilderMsg>({
 							label: "Post a copy",
 							on: { t: "copy" },
 						}),
 					]
 				: [
-						button<Msg>({
+						button<BuilderMsg>({
 							label: "Post",
 							style: "primary",
 							disabled: !s.buttons.length && !s.text,
@@ -194,23 +194,28 @@ function sentence(b: PanelButton): string {
 
 function renderButton(s: State, i: number) {
 	const b = s.buttons[i]!;
-	return layout<Msg>([
-		container<Msg>({}, [
+	return layout<BuilderMsg>([
+		container<BuilderMsg>({}, [
 			textBlock(
 				raw(
 					`## Button ${i + 1} of ${s.buttons.length}\n${sentence(b)}`,
 				),
 			),
-			row<Msg>(previewButton(b, i, s)),
+			row<BuilderMsg>(previewButton(b, i, s)),
 		]),
-		row<Msg>(
+		row<BuilderMsg>(
 			button({ label: "Change the text", on: { t: "label" } }),
 			...(b.action.kind === "link"
-				? [button<Msg>({ label: "Change the link", on: { t: "url" } })]
+				? [
+						button<BuilderMsg>({
+							label: "Change the link",
+							on: { t: "url" },
+						}),
+					]
 				: []),
 		),
-		row<Msg>(
-			select<Msg>({
+		row<BuilderMsg>(
+			select<BuilderMsg>({
 				placeholder: "No emoji",
 				options: [
 					{ label: "No emoji", value: NONE, default: !b.emoji },
@@ -227,8 +232,8 @@ function renderButton(s: State, i: number) {
 		...(b.action.kind === "link"
 			? []
 			: [
-					row<Msg>(
-						select<Msg>({
+					row<BuilderMsg>(
+						select<BuilderMsg>({
 							placeholder: "Color",
 							options: COLORS.map((c) => ({
 								label: c.label,
@@ -241,8 +246,8 @@ function renderButton(s: State, i: number) {
 				]),
 		...(b.action.kind === "role"
 			? [
-					row<Msg>(
-						roleSelect<Msg>({
+					row<BuilderMsg>(
+						roleSelect<BuilderMsg>({
 							placeholder: "The role it gives",
 							min: 1,
 							max: 1,
@@ -254,7 +259,7 @@ function renderButton(s: State, i: number) {
 					),
 				]
 			: []),
-		row<Msg>(
+		row<BuilderMsg>(
 			button({
 				label: "Earlier",
 				emoji: "◀️",
@@ -277,7 +282,7 @@ function renderButton(s: State, i: number) {
 
 export function textForm(s: State) {
 	const value = boxValue(s.text, s.design);
-	return modal<Msg>({
+	return modal<BuilderMsg>({
 		title: "The message's text",
 		keepDraft: false,
 		items: [
@@ -312,7 +317,7 @@ export function textForm(s: State) {
 
 export function linkForm(b?: PanelButton) {
 	const url = b?.action.kind === "link" ? b.action.url : undefined;
-	return modal<Msg>({
+	return modal<BuilderMsg>({
 		title: b ? "The button's link" : "A link button",
 		keepDraft: false,
 		items: [
@@ -343,7 +348,7 @@ export function linkForm(b?: PanelButton) {
 }
 
 export function labelForm(b: PanelButton) {
-	return modal<Msg>({
+	return modal<BuilderMsg>({
 		title: "The button's text",
 		keepDraft: false,
 		items: [

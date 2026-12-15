@@ -17,10 +17,12 @@ import {
 	type Command,
 	type GuildCtx,
 	type MovedTo,
+	manageServer,
+	typedCommand,
 } from "../../framework";
-import { manageServer, savedRepliesCommand } from "./panel";
+import { savedRepliesCommand } from "./panel";
 import { loadCustomCommands, updateCustomCommands } from "./storage";
-import { listTexts, typedName } from "./texts";
+import { listTexts } from "./texts";
 
 const builtIn =
 	"That command is already built into interpunct bot. Pick a different name.";
@@ -32,7 +34,7 @@ const REPLIES_IN_THE_PANEL: MovedTo = async (ctx) =>
 
 /** What `command remove` and `lists edit` say about a saved reply: it's changed in /command. */
 async function isSavedReply(ctx: GuildCtx, name: string): Promise<string> {
-	const typed = typedName(await ctx.guild.settings.loadPrefix(), name);
+	const typed = typedCommand(await ctx.guild.settings.loadPrefix(), name);
 	return `${code(typed).markdown} is a saved reply: ${await REPLIES_IN_THE_PANEL(ctx)}`;
 }
 
@@ -195,7 +197,7 @@ async function addOrEditList(
 			),
 		);
 	// the list is a custom command: typed after the prefix, never a slash command
-	const typed = code(typedName(prefix, listName)).markdown;
+	const typed = code(typedCommand(prefix, listName)).markdown;
 	return success(
 		mode === "add"
 			? listTexts.added(listName, id, typed)

@@ -56,6 +56,12 @@ export type Requires = {
  */
 export type InServer = Requires & { guild: true };
 
+/** The most common requirement: in a server, and the runner can Manage Server. */
+export const manageServer: InServer = Object.freeze({
+	guild: true,
+	runner: Object.freeze(["manage_server"] as const),
+});
+
 /** Each permission's bit and its name as Discord shows it, for denials and help pages. */
 const PERMISSIONS: {
 	[key in Exclude<RunnerPerm, "bot_owner"> | BotPerm]: {

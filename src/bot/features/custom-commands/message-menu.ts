@@ -36,11 +36,12 @@ import {
 	type FetchedMessage,
 	type Modal,
 	type Response,
+	manageServer,
+	typedCommand,
 } from "../../framework";
-import { manageServer, savedRepliesCommand } from "./panel";
+import { savedRepliesCommand } from "./panel";
 import { replyName, saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
-import { typedName } from "./texts";
 import { firstLine } from "../../../lib/text";
 
 /** Discord's limit for a select's options. */
@@ -132,7 +133,7 @@ export const saveRoute = route({
 		const why = whyNot(outcome, name, editWith);
 		if (why) return warn(why);
 		const prefix = await ctx.guild.settings.loadPrefix();
-		const typed = code(typedName(prefix, replyName(name))).markdown;
+		const typed = code(typedCommand(prefix, replyName(name))).markdown;
 		return reply(
 			raw(
 				`Saved ${typed}. Anyone can type it; to answer someone with it, open the menu on their message: Apps → interpunct → **Answer with a saved reply**. Change it with ${editWith}.`,
@@ -192,7 +193,7 @@ export const answerAction = messageAction({
 						type: "select",
 						placeholder: "Choose a reply",
 						options: replies.slice(0, MAX_OPTIONS).map((r) => ({
-							label: typedName(prefix, r.name).slice(0, 100),
+							label: typedCommand(prefix, r.name).slice(0, 100),
 							value: r.name.slice(0, 100),
 							description: firstLine(r.text, 100) || undefined,
 						})),
@@ -219,7 +220,7 @@ export const answerRoute = route({
 		// the reply notifies the member who asked; nothing in the text pings
 		const quiet = (t: string) =>
 			new Text(t, { users: [], roles: [], everyone: false });
-		const by = `-# Answered by <@${ctx.user.id}> with ${code(typedName(prefix, chosen.name)).markdown}`;
+		const by = `-# Answered by <@${ctx.user.id}> with ${code(typedCommand(prefix, chosen.name)).markdown}`;
 		try {
 			await ctx.discord.send(
 				channel,

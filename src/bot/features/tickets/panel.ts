@@ -56,6 +56,7 @@ import {
 	type Row,
 	type InServer,
 	type Update,
+	manageServer,
 } from "../../framework";
 import { vetStoredText } from "./stored-text";
 import { quoted, staffPingText } from "./messages";
@@ -962,7 +963,7 @@ export const ticketPanel = element<State, Msg, InServer>({
 	state: TICKET_CONFIG,
 	home: (ctx) => loadTicketConfig(ctx.guild.id),
 	openedBy: { slash: "ticket" },
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	encode: (msg) =>
 		msg.t === "set"
 			? [TAG.set, PART_TAG[msg.part]]
@@ -1017,7 +1018,7 @@ export const ticketCommand: Command = command({
 		noExamples: "The panel is interactive: see the guide above.",
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	async run(ctx) {
 		return ticketPanel.create(ctx, await loadTicketConfig(ctx.guild.id), {
 			visibility: "private",

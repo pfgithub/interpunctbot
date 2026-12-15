@@ -28,6 +28,16 @@ export function beforeCommand(prefix: string): string {
 }
 
 /**
+ * Text as a member types it to run a text command: the prefix, with a space after one that
+ * ends in a word, then `words` (`pls help`, `!help`). For a command the framework knows,
+ * nameCommand (callOf) names it as rule 13 has it; this is for what has no Command: a
+ * custom command's name, an old name, a sample.
+ */
+export function typedCommand(prefix: string, words: string): string {
+	return beforeCommand(prefix) + words;
+}
+
+/**
  * A command named as plans/ux-style.md rule 13 has it, on every surface: its slash
  * mention, then `options` as `name:value`; while this process doesn't know the slash
  * command's id, the text form with the server's prefix and `values` in order (`text` is

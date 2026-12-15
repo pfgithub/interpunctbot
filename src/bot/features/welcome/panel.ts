@@ -56,6 +56,7 @@ import {
 	type Response,
 	type View,
 	cantPostIn,
+	manageServer,
 } from "../../framework";
 import { globalConfig } from "../../../config";
 import { loadMemberMessage, saveMemberMessage, type Which } from "./storage";
@@ -76,8 +77,6 @@ type State = { welcome: Side; goodbye: Side };
 type Msg = { t: "edit" | "save" | "preview"; w: Which } | { t: "settings" };
 
 const WHICH: Which[] = ["welcome", "goodbye"];
-
-const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
 /** The preview and Edit message's redone copy ping no one. */
 const NO_PINGS = { parse: [], users: [], roles: [] };
