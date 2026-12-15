@@ -1,7 +1,7 @@
 // Ultimate tic tac toe as a button game (rules.ts has the rules and the board).
 
 import { GAME_KINDS } from "../shared/kinds";
-import { btn, rulesButton } from "../shared/game";
+import { gameButton, rulesButton } from "../shared/buttons";
 import { boardGame, moreHelp, moveButton } from "../shared/board-game";
 import * as rules from "./rules";
 
@@ -37,7 +37,7 @@ export const [ultimateTicTacToe, ultimateTicTacToeLobby] = boardGame({
 				[
 					moveButton(moves, ts.backbtn, "⎌", "primary"),
 					rulesButton(),
-					btn("give_up", "Give Up", "deny"),
+					gameButton("give_up", "Give Up", "deny"),
 				],
 			],
 		];

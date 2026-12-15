@@ -10,7 +10,7 @@ import {
 	slashMention,
 	type Text,
 } from "../../framework";
-import { RULES_EMOJI } from "../games/shared/game";
+import { RULES_EMOJI } from "../games/shared/buttons";
 import { LOADING, label, markers, send, someRole, type Topic } from "./common";
 
 /** A message of the label and then the sample's markdown (trusted: it's this file's). */

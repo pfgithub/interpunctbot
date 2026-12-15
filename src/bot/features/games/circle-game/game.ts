@@ -3,7 +3,13 @@
 
 import { GAME_KINDS } from "../shared/kinds";
 import { element, type Element } from "../../../framework";
-import { GAME_USAGE, board, btn, names, type GameUpdate } from "../shared/game";
+import {
+	GAME_USAGE_KEY,
+	buttonNameCodec,
+	gameMessage,
+	type GameUpdate,
+} from "../shared/game";
+import { gameButton } from "../shared/buttons";
 import {
 	finishedRows,
 	joining,
@@ -67,8 +73,8 @@ export const circleGame: Element<CircleGameState, string> = element<
 	string
 >({
 	kind: GAME_KINDS.circlegame,
-	usageKey: GAME_USAGE,
-	...names,
+	usageKey: GAME_USAGE_KEY,
+	...buttonNameCodec,
 	render(state) {
 		const stage = stageOf(state);
 		// stageView draws both
@@ -92,7 +98,7 @@ export const circleGame: Element<CircleGameState, string> = element<
 			const left = line.filter((c) => c === " ").length;
 			return [
 				...line.map((circle, x) =>
-					btn(
+					gameButton(
 						"C," + (left - x) + "," + y,
 						circle === " " ? "​" + (left - x) : " ",
 						STYLE[circle],
@@ -100,11 +106,11 @@ export const circleGame: Element<CircleGameState, string> = element<
 					),
 				),
 				...(y === 0 && !state.over
-					? [btn("give_up", "Give Up", "deny")]
+					? [gameButton("give_up", "Give Up", "deny")]
 					: []),
 			];
 		});
-		return board(content, finishedRows(stage, rows));
+		return gameMessage(content, finishedRows(stage, rows));
 	},
 	async update(state, name, ctx): Promise<GameUpdate<CircleGameState>> {
 		const shared = await stagePress(ctx, {

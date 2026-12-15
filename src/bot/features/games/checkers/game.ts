@@ -1,7 +1,7 @@
 // Checkers as a button game (rules.ts has the rules and the board).
 
 import { GAME_KINDS } from "../shared/kinds";
-import { btn, rulesButton } from "../shared/game";
+import { gameButton, rulesButton } from "../shared/buttons";
 import { boardGame, moreHelp, moveButton } from "../shared/board-game";
 import * as rules from "./rules";
 
@@ -34,7 +34,7 @@ export const [checkers, checkersLobby] = boardGame({
 				[
 					moveButton(moves, ts.arrows.dl, "↙"),
 					moveButton(moves, ts.arrows.dr, "↘"),
-					btn("give_up", "Give Up", "deny"),
+					gameButton("give_up", "Give Up", "deny"),
 				],
 				[piece(0), piece(1), piece(2), piece(3)],
 				[piece(4), piece(5), piece(6), piece(7)],

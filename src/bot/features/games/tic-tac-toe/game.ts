@@ -4,13 +4,13 @@ import { GAME_KINDS } from "../shared/kinds";
 import { element, type Element } from "../../../framework";
 import { inARow } from "../shared/grid";
 import {
-	GAME_USAGE,
-	board,
-	btn,
-	err,
-	names,
+	GAME_USAGE_KEY,
+	buttonNameCodec,
+	gameMessage,
+	refuse,
 	type GameUpdate,
 } from "../shared/game";
+import { gameButton } from "../shared/buttons";
 import {
 	finishedRows,
 	joining,
@@ -89,8 +89,8 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 	string
 >({
 	kind: GAME_KINDS.tictactoe,
-	usageKey: GAME_USAGE,
-	...names,
+	usageKey: GAME_USAGE_KEY,
+	...buttonNameCodec,
 	render(state) {
 		const stage = stageOf(state);
 		// stageView draws both
@@ -119,14 +119,14 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 		const rows = [
 			...state.board.grid.map((row, y) =>
 				row.map((tile, x) =>
-					btn("T," + x + "," + y, tile, TILE_STYLE[tile]),
+					gameButton("T," + x + "," + y, tile, TILE_STYLE[tile]),
 				),
 			),
 			...(state.mode === "playing"
-				? [[btn("give_up", "Give Up", "deny")]]
+				? [[gameButton("give_up", "Give Up", "deny")]]
 				: []),
 		];
-		return board(content, finishedRows(stage, rows));
+		return gameMessage(content, finishedRows(stage, rows));
 	},
 	async update(state, name, ctx): Promise<GameUpdate<TicTacToeState>> {
 		const shared = await stagePress(ctx, {
@@ -148,7 +148,7 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 			// the T buttons' custom_ids are "T,<x>,<y>", a tile of the 3 by 3 grid
 			const [, tx, ty] = name.split(",").map(Number);
 			if (state.board.grid[ty!]![tx!] !== " ")
-				return err("You must click an empty tile");
+				return refuse("You must click an empty tile");
 			state.board.grid[ty!]![tx!] = state.player;
 			if (threeInARow(state.board.grid, tx!, ty!))
 				return {

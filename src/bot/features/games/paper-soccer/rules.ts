@@ -1,5 +1,5 @@
-import { makeBoard, Player, MoveSet, type GameConfig } from "../shared/grid";
-import * as gl from "../shared/grid";
+import { createGrid, drawGrid } from "../shared/grid";
+import { type BoardRules, type Move, type Player } from "../shared/board-rules";
 import { emoji, hasEmoji } from "../../../framework";
 
 // a: -1, b: 0, c: 1
@@ -78,7 +78,7 @@ function displayBoard(
 	player: string,
 	bottom: boolean,
 ): string {
-	const glboard = makeBoard<DisplayTile>(8, 12, (rvx, rvy) => {
+	const glboard = createGrid<DisplayTile>(8, 12, (rvx, rvy) => {
 		const [x, y] = [rvx + 1, rvy + 1];
 		if (
 			!inBoard(x, y) ||
@@ -117,28 +117,26 @@ function displayBoard(
 		};
 		return res;
 	});
-	const res = gl
-		.boardRender(glboard, (tile) => {
-			if (!tile) return "⬛";
+	const res = drawGrid(glboard, (tile) => {
+		if (!tile) return "⬛";
 
-			const mode = [
-				0,
-				+tile.down,
-				+tile.left,
-				+tile.right,
-				+tile.up,
-				+tile.diagonbr,
-				+tile.diagonur,
-				ballPositions.indexOf(tile.ball),
-			];
+		const mode = [
+			0,
+			+tile.down,
+			+tile.left,
+			+tile.right,
+			+tile.up,
+			+tile.diagonbr,
+			+tile.diagonur,
+			ballPositions.indexOf(tile.ball),
+		];
 
-			// ps_ and the mode's digits: ps_01111114
-			const name = "ps_" + mode.join("");
-			if (!hasEmoji(name))
-				throw new Error("Bad tile match " + JSON.stringify(mode));
-			return emoji(name);
-		})
-		.split("\n");
+		// ps_ and the mode's digits: ps_01111114
+		const name = "ps_" + mode.join("");
+		if (!hasEmoji(name))
+			throw new Error("Bad tile match " + JSON.stringify(mode));
+		return emoji(name);
+	}).split("\n");
 	for (const line of [0, res.length - 1]) {
 		res[line] = res[line]!.slice(0, res[line]!.length - 3); // a line of the board
 	}
@@ -250,7 +248,7 @@ function availableConnections(
 	return "some";
 }
 
-export const paperSoccerRules: GameConfig<GameState> = {
+export const paperSoccerRules: BoardRules<GameState> = {
 	setup(players) {
 		return {
 			board: initBoard(),
@@ -259,8 +257,8 @@ export const paperSoccerRules: GameConfig<GameState> = {
 			ball: [5, 7],
 		};
 	},
-	getMoves(state) {
-		const resMoves: MoveSet<GameState> = [];
+	moves(state) {
+		const resMoves: Move<GameState>[] = [];
 		const index = xyToPtIndex(...state.ball);
 		const point = state.board.points[index]!; // the ball is on the grid
 
@@ -306,7 +304,7 @@ export const paperSoccerRules: GameConfig<GameState> = {
 
 		return resMoves;
 	},
-	checkGameOver(state) {
+	isOver(state) {
 		return !!state.over;
 	},
 	render(state) {

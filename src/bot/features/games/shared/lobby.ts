@@ -19,14 +19,8 @@ import {
 	type Layout,
 	type Row,
 } from "../../../framework";
-import {
-	btn,
-	err,
-	playAgainstYourself,
-	rulesButton,
-	type Game,
-	type GameUpdate,
-} from "./game";
+import { gameButton, rulesButton } from "./buttons";
+import { gameMessage, refuse, type Game, type GameUpdate } from "./game";
 import { countStarted } from "../metrics";
 
 /** Who opened the lobby, and whom they challenged (if anyone). */
@@ -87,8 +81,8 @@ function lobbyView<S>(l: Lobby<S>, seat: Seat): Layout<string> {
 		container({}, [
 			textBlock(md`### ${l.title}\n${who}\n-# ${l.goal}`),
 			row<string>(
-				btn("join", "Join", "accept"),
-				btn("end", "Cancel", "deny"),
+				gameButton("join", "Join", "accept"),
+				gameButton("end", "Cancel", "deny"),
 				...(l.rules ? [rulesButton()] : []),
 			),
 		]),
@@ -127,7 +121,7 @@ async function lobbyPress<S>(
 	const by = ctx.user.id;
 	if (name === "end") {
 		if (by !== seat.host && by !== seat.invited)
-			return err(
+			return refuse(
 				seat.invited === undefined
 					? md`Only ${at(seat.host)} can cancel.`.markdown
 					: md`Only ${at(seat.host)} or ${at(seat.invited)} can cancel.`
@@ -137,7 +131,7 @@ async function lobbyPress<S>(
 	}
 	if (name !== "join" && name !== "join_anyway") return undefined;
 	if (seat.invited !== undefined && by !== seat.invited)
-		return err(
+		return refuse(
 			by === seat.host
 				? md`Wait for ${at(seat.invited)} to join.`.markdown
 				: md`${at(seat.host)} challenged ${at(seat.invited)}, so only they can join.`
@@ -145,12 +139,39 @@ async function lobbyPress<S>(
 		);
 	if (by === seat.host && name !== "join_anyway") {
 		if (l.forTwo)
-			return err(
+			return refuse(
 				`Wait for someone else to join: ${l.title.toLowerCase()} is for two.`,
 			);
 		return await playAgainstYourself(game, state, ctx);
 	}
 	return { state: l.begin(seat.host, by, ctx) };
+}
+
+/**
+ * Joining your own game: a copy of the game, offered in a message only you see, whose
+ * button joins it as the other player too.
+ */
+export async function playAgainstYourself<S>(
+	game: Game<S>,
+	state: S,
+	ctx: Ctx,
+): Promise<GameUpdate<S>> {
+	const response = await game.create(ctx, state, {
+		visibility: "private",
+		first: () =>
+			gameMessage("You are already in the game.", [
+				[
+					gameButton(
+						"join_anyway",
+						"Play against yourself",
+						"secondary",
+					),
+				],
+			]),
+	});
+	// the copy is a game of its own, ended (or abandoned) apart from the lobby
+	countStarted(game.kind);
+	return { response };
 }
 
 /** Rematch: what a finished game shows until someone presses it. */
@@ -162,7 +183,7 @@ export const REMATCH = {
 
 /** The button a finished game shows until someone presses it. */
 export const rematchButton = (): Button<string> =>
-	btn(REMATCH.name, REMATCH.label, REMATCH.style);
+	gameButton(REMATCH.name, REMATCH.label, REMATCH.style);
 
 /** `rows` with Rematch at the end of the last row (or a row of its own). */
 function withRematch(rows: Row<string>[]): Row<string>[] {
@@ -190,7 +211,7 @@ export async function rematch<S>(
 	const { game, lobby: l, players, pressed } = opts;
 	const by = ctx.user.id;
 	if (!players.includes(by))
-		return err("Only the players can start a rematch.");
+		return refuse("Only the players can start a rematch.");
 	const other = players[0] === by ? players[1] : players[0];
 	await game.post(
 		ctx,
@@ -219,11 +240,11 @@ export type Stage<S> =
 	  };
 
 /** The answer to a press on a finished game. */
-export const over = <S>(): GameUpdate<S> => err("This game is over.");
+export const over = <S>(): GameUpdate<S> => refuse("This game is over.");
 
 /** The answer to a button this state of the game doesn't have. */
 export const unsupported = <S>(name: string): GameUpdate<S> =>
-	err("Error! Unsupported " + name);
+	refuse("Error! Unsupported " + name);
 
 /** The lobby's and a canceled game's message; undefined once the game has started. */
 export function stageView<S>(
@@ -261,7 +282,7 @@ export async function stagePress<S>(
 				name,
 			})) ?? unsupported(name)
 		);
-	if (stage.is === "canceled") return err("This game was not started.");
+	if (stage.is === "canceled") return refuse("This game was not started.");
 	if (stage.is === "over" && name === REMATCH.name)
 		return stage.rematched
 			? over()
@@ -291,7 +312,7 @@ export function turnOf<S>(
 	by: string,
 ): GameUpdate<S> | undefined {
 	if (by === turn) return undefined;
-	return err(
+	return refuse(
 		players.includes(by) ? "It's not your turn" : "You're not in this game",
 	);
 }

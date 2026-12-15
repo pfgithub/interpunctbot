@@ -5,28 +5,30 @@
 import { OTHER_KINDS } from "../shared/kinds";
 import { element } from "../../../framework";
 import {
-	boardForEach,
-	boardGet,
-	boardMap,
-	boardRender,
-	makeBoard,
+	forEachTile,
+	tileAt,
+	mapGrid,
+	drawGrid,
+	createGrid,
 	range,
-	type Board,
+	type Grid,
 } from "../shared/grid";
 import {
-	GAME_USAGE,
-	declarative,
-	err,
-	names,
-	type BoardButton,
-	type DeclarativeBoard,
+	GAME_USAGE_KEY,
+	buttonNameCodec,
+	refuse,
 	type Game,
 } from "../shared/game";
+import {
+	declarativeBoard,
+	type BoardButton,
+	type DeclarativeBoard,
+} from "../shared/declarative-board";
 import { DIRECTIONS, SHIPS, type Tile } from "./rules";
 
 export type BattleshipOldBoardState = {
-	your_board: Board<Tile>;
-	their_board: Board<Tile>;
+	your_board: Grid<Tile>;
+	their_board: Grid<Tile>;
 	initiator: string;
 	crosshair: { x?: number; y?: number };
 	who: "your_board" | "their_board";
@@ -40,13 +42,13 @@ export type BattleshipOldBoardState = {
 function placeShip(
 	x: number,
 	y: number,
-	board: Board<Tile>,
+	board: Grid<Tile>,
 	[dx, dy]: [number, number],
 	ship: number,
 ): boolean {
 	// ship numbers are 1 to 5, the ships of SHIPS
 	for (let i = 0; i < SHIPS[ship]!.length; i++) {
-		const tile = boardGet(board, x, y);
+		const tile = tileAt(board, x, y);
 		if (!tile || tile.ship) return false;
 		tile.ship = ship;
 		x += dx;
@@ -71,19 +73,19 @@ function build(
 		...(disabled === undefined ? {} : { disabled }),
 		press: (ctx) =>
 			state.initiator !== ctx.user.id
-				? err("This isn't your game")
+				? refuse("This isn't your game")
 				: press(),
 	});
-	const grid = makeBoard(11, 11, (x, y) => {
+	const grid = createGrid(11, 11, (x, y) => {
 		if (x === 0 && y === 0) return "corner";
 		if (y === 0) return "letter";
 		if (x === 0) return "number";
-		return boardGet(state[state.who], x - 1, y - 1)!;
+		return tileAt(state[state.who], x - 1, y - 1)!;
 	});
 	const { crosshair } = state;
 	const content =
 		".\n" +
-		boardRender(grid, (tile, x, y) => {
+		drawGrid(grid, (tile, x, y) => {
 			if (typeof tile === "string") {
 				if (tile === "corner") return "🟦";
 				if (x - 1 === crosshair.x) return "🟦";
@@ -143,7 +145,7 @@ function build(
 						"PUT" + dx + "," + dy,
 						() => {
 							const ship = placing.ship;
-							boardForEach(state.your_board, (tile) => {
+							forEachTile(state.your_board, (tile) => {
 								if (tile.ship === ship) tile.ship = 0;
 							});
 							placeShip(
@@ -163,7 +165,7 @@ function build(
 								crosshair.x!,
 								crosshair.y!,
 								// a copy without this ship, so it can move
-								boardMap(state.your_board, (tile) =>
+								mapGrid(state.your_board, (tile) =>
 									tile.ship === placing.ship
 										? { ...tile, ship: 0 }
 										: { ...tile },
@@ -235,7 +237,7 @@ function build(
 								"deny",
 								"FIRE",
 								() => {
-									boardGet(
+									tileAt(
 										state.their_board,
 										crosshair.x!,
 										crosshair.y!,
@@ -260,7 +262,7 @@ export const battleshipOldBoard: Game<BattleshipOldBoardState> = element<
 	string
 >({
 	kind: OTHER_KINDS.battleshipOldBoard,
-	usageKey: GAME_USAGE,
-	...names,
-	...declarative(build),
+	usageKey: GAME_USAGE_KEY,
+	...buttonNameCodec,
+	...declarativeBoard(build),
 });

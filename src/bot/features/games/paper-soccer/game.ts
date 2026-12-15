@@ -1,7 +1,7 @@
 // Paper soccer as a button game (rules.ts has the rules and the board).
 
 import { GAME_KINDS } from "../shared/kinds";
-import { btn, rulesButton } from "../shared/game";
+import { gameButton, rulesButton } from "../shared/buttons";
 import { boardGame, moveButton } from "../shared/board-game";
 import * as rules from "./rules";
 
@@ -51,7 +51,7 @@ export const [paperSoccer, paperSoccerLobby] = boardGame({
 				],
 				[
 					moveButton(moves, ts.ab, "←"),
-					btn("none", " ", "secondary", { disabled: true }),
+					gameButton("none", " ", "secondary", { disabled: true }),
 					moveButton(moves, ts.cb, "→"),
 				],
 				[
@@ -59,7 +59,7 @@ export const [paperSoccer, paperSoccerLobby] = boardGame({
 					moveButton(moves, ts.bc, "↓"),
 					moveButton(moves, ts.cc, "↘"),
 				],
-				[rulesButton(), btn("give_up", "Give Up", "deny")],
+				[rulesButton(), gameButton("give_up", "Give Up", "deny")],
 			],
 		];
 	},

@@ -92,13 +92,12 @@ function statusEnd(s: { status: { s: string } }): GameEnd {
 }
 
 function boardGameEnd<T>(
-	game: { checkGameOver(state: T): boolean },
+	game: { isOver(state: T): boolean },
 	how: (state: T) => GameEnd,
 ): (s: BoardGameState<T>) => GameEnd | undefined {
 	return (s) => {
 		if (s.mode === "canceled") return "canceled";
-		if (s.mode !== "playing" || !game.checkGameOver(s.state))
-			return undefined;
+		if (s.mode !== "playing" || !game.isOver(s.state)) return undefined;
 		return how(s.state);
 	};
 }
