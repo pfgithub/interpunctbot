@@ -301,6 +301,41 @@ describe("welcome / goodbye messages", () => {
 		]);
 	});
 
+	it("KNOWN BUG: the panel shows a message posted in the system channel as off, with no channel", async () => {
+		const guild = t.discord.createGuild();
+		const config = guild.addChannel("config");
+		const system = guild.addChannel("system");
+		guild.systemChannelId = system.id;
+		await t.bot.query(
+			"insert into guilds (id, prefix, member_messages) values (?, 'ip!', ?)",
+			[
+				guild.id,
+				JSON.stringify({
+					welcome: {
+						action: "message",
+						message: "Hi {Name}!",
+						channel: "{SystemMessagesChannel}",
+					},
+				}),
+			],
+		);
+		t.discord.deliverGuild(guild);
+		const start = t.discord.mark();
+		t.discord.userSends(config, guild.owner, "ip!messages");
+		const panel = await t.discord.waitForBotMessage(config, {
+			after: start,
+		});
+		expect(t.discord.redact(messageText(panel.body)))
+			.toMatchInlineSnapshot(`
+			"<@<user:owner>>, 
+			👋 Welcome · Off
+			-# Hi inter·punct!
+			⚠️ No channel: choose one to turn it on
+			🚪 Goodbye · Off
+			-# Nothing is posted when someone leaves."
+		`);
+	});
+
 	it("welcome: an empty message turns it off", async () => {
 		const s = setup();
 		await save(s, "welcome", s.welcome, "Welcome {Mention}");

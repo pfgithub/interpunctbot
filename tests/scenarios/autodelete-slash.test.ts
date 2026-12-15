@@ -363,6 +363,79 @@ describe("/autodelete", () => {
 		).toEqual([2, 3, 4, 5]);
 	});
 
+	it("rules the panel can't change show as cards that can only be deleted; KNOWN BUG: a reacting rule shows as publishing, and the page repeats the card's Edit", async () => {
+		const s = setup();
+		const old = [
+			// stored by an older bot; none of these delete or publish anything
+			{ type: "counting", channel: s.auto.id, duration: 1000, id: 1 },
+			{
+				type: "channel",
+				channel: s.general.id,
+				duration: { type: "autoreact", reactions: ["👍"] },
+				id: 2,
+			},
+			// deletes only the messages of members with a role
+			{
+				type: "channel",
+				channel: s.auto.id,
+				duration: 60000,
+				apply_roles: { exclude: [], include_only: [s.muted.id] },
+				id: 3,
+			},
+		];
+		await t.bot.query(
+			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
+			[s.guild.id, JSON.stringify({ rules: old, nextID: 4 })],
+		);
+		const session = s.deliver();
+		await play(session, [open()]);
+		expect(shows(session)).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used /autodelete):
+			  ## 🧹 Autodelete
+			  -# 3 rules
+			  🔢 #auto · after 1 second
+			  -# Messages that don't count
+			  📣 #general · published automatically
+			  -# Every new announcement goes to the servers following it
+			  #auto · after 1 minute
+			  -# Only some roles' messages
+			  [‹ All settings]
+			  ⟨select: Show the rules for one channel⟩
+			  [Edit]
+			  [Edit]
+			  [Edit]
+			  [➕ Add a rule]"
+		`);
+		await play(session, [{ click: 2 }]);
+		expect(shows(session)).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /autodelete):
+			  🔢 #auto · after 1 second
+			  -# Messages that don't count
+			  -# This kind of rule can only be deleted here.
+			  [‹ Back] [Delete this rule]
+			  [Edit]"
+		`);
+		await play(session, [{ click: "‹ Back" }, { click: 4 }]);
+		expect(shows(session)).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /autodelete):
+			  #auto · after 1 minute
+			  -# Only some roles' messages
+			  -# This kind of rule can only be deleted here.
+			  [‹ Back] [Delete this rule]
+			  [Edit]"
+		`);
+		// the third rule queues the delete of a muted member's message only
+		const muted = t.discord.userSends(s.auto, s.member, "deleted later");
+		t.discord.userSends(s.auto, s.mod, "kept");
+		await new Promise((r) => setTimeout(r, 500));
+		expect(
+			await t.bot.query<{ search: string }>(
+				"select search from timed_events where guild_id = ?",
+				[s.guild.id],
+			),
+		).toEqual([{ search: "AUTODELETE:" + muted.id }]);
+	});
+
 	it("with three rules or more, a channel menu shows only the rules that delete in one channel", async () => {
 		const s = setup();
 		const session = s.deliver();

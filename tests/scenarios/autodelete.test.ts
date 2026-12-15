@@ -270,6 +270,54 @@ describe("autodelete", () => {
 		await expectNotDeleted(msg, 1800);
 	});
 
+	it("KNOWN BUG: a channel rule the old commands stored skips the channel's threads; the same rule from the panel deletes there", async () => {
+		// both show as "#auto · after 1 second" on the panel
+		const guild = t.discord.createGuild();
+		const auto = guild.addChannel("auto");
+		const other = guild.addChannel("other");
+		const autoThread = guild.addChannel("auto thread", {
+			type: 11,
+			parent_id: auto.id,
+		});
+		const otherThread = guild.addChannel("other thread", {
+			type: 11,
+			parent_id: other.id,
+		});
+		const member = t.discord.makeUser("member");
+		guild.addMember(member);
+		await t.bot.query(
+			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
+			[
+				guild.id,
+				JSON.stringify({
+					rules: [
+						{
+							type: "channel",
+							channel: auto.id,
+							duration: 1000,
+							id: 1,
+						},
+						{
+							type: "match",
+							channels: [other.id],
+							users: [],
+							roles: [],
+							messages: { type: "all" },
+							duration: 1000,
+							id: 2,
+						},
+					],
+					nextID: 3,
+				}),
+			],
+		);
+		t.discord.deliverGuild(guild);
+		const inAuto = t.discord.userSends(autoThread, member, "kept");
+		const inOther = t.discord.userSends(otherThread, member, "deleted");
+		await waitForDelete(inOther);
+		await expectNotDeleted(inAuto, 300);
+	});
+
 	// ---- webhooks and expected Discord errors ----
 
 	it("channel rule: deletes webhook messages too (PluralKit, crossposts, integrations)", async () => {
