@@ -223,12 +223,107 @@ function sentence(d: Draft, emojis: readonly Emoji[]): string {
 	return `This rank gives ${gives}.\nModerators give it ${humanList(ways, "and")}.`;
 }
 
-function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
-	const emojis = state.emojis ?? [];
+/** The rank's role, and the roles it also gives. */
+function roleParts(d: Draft) {
+	return [
+		textBlock(raw("**Role**\n-# The role this rank gives.")),
+		row<Msg>(
+			roleSelect<Msg>({
+				placeholder: "Choose a role",
+				defaults: d.role ? [d.role] : [],
+				on: { t: "set", part: "role", values: [] },
+			}),
+		),
+		textBlock(
+			raw(
+				"**Also gives**\n-# Lower ranks that come with it: SUB-10 also gives SUB-15 and SUB-20.",
+			),
+		),
+		row<Msg>(
+			roleSelect<Msg>({
+				placeholder: "Nothing else",
+				min: 0,
+				max: 10,
+				defaults: d.gives,
+				on: { t: "set", part: "gives", values: [] },
+			}),
+		),
+	];
+}
+
+/** The rank's emoji: a menu of the server's own emojis. */
+function emojiPart(d: Draft, emojis: readonly Emoji[]) {
+	return [
+		textBlock(
+			raw(
+				"**Emoji**\n-# React with it on a member's message, then click ✅.",
+			),
+		),
+		row<Msg>(
+			select<Msg>({
+				placeholder: emojis.length
+					? "No emoji"
+					: "This server has no custom emojis",
+				disabled: !emojis.length,
+				options: [
+					{
+						label: "No emoji",
+						value: NONE,
+						default: d.emoji === undefined,
+					},
+					...emojis.map((e) => ({
+						label: `:${e.name}:`,
+						value: e.id,
+						emoji: e.id,
+						default: e.id === d.emoji,
+					})),
+				],
+				on: { t: "set", part: "emoji", values: [] },
+			}),
+		),
+	];
+}
+
+/** The rank's time: a menu, or Custom… to type one. */
+function timePart(d: Draft) {
 	const times =
 		d.time === undefined || TIMES.includes(d.time)
 			? TIMES
 			: [...TIMES, d.time].sort((a, b) => a - b);
+	return [
+		textBlock(
+			raw(
+				"**Time**\n-# For timed ranks: a time under this gives the rank.",
+			),
+		),
+		row<Msg>(
+			select<Msg>({
+				placeholder: "No time",
+				options: [
+					{
+						label: "No time",
+						value: NONE,
+						default: d.time === undefined,
+					},
+					...times.map((t) => ({
+						label: `Under ${durationFormat(t)}`,
+						value: String(t),
+						default: t === d.time,
+					})),
+					{
+						label: "Custom…",
+						description: "Type a time, like 7m 30s",
+						value: CUSTOM,
+					},
+				],
+				on: { t: "set", part: "time", values: [] },
+			}),
+		),
+	];
+}
+
+function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
+	const emojis = state.emojis ?? [];
 	const trouble = d.role ? rankProblem(ctx, d) : undefined;
 	return layout<Msg>([
 		row<Msg>(
@@ -251,83 +346,9 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 			),
 		),
 		container<Msg>({}, [
-			textBlock(raw("**Role**\n-# The role this rank gives.")),
-			row<Msg>(
-				roleSelect<Msg>({
-					placeholder: "Choose a role",
-					defaults: d.role ? [d.role] : [],
-					on: { t: "set", part: "role", values: [] },
-				}),
-			),
-			textBlock(
-				raw(
-					"**Also gives**\n-# Lower ranks that come with it: SUB-10 also gives SUB-15 and SUB-20.",
-				),
-			),
-			row<Msg>(
-				roleSelect<Msg>({
-					placeholder: "Nothing else",
-					min: 0,
-					max: 10,
-					defaults: d.gives,
-					on: { t: "set", part: "gives", values: [] },
-				}),
-			),
-			textBlock(
-				raw(
-					"**Emoji**\n-# React with it on a member's message, then click ✅.",
-				),
-			),
-			row<Msg>(
-				select<Msg>({
-					placeholder: emojis.length
-						? "No emoji"
-						: "This server has no custom emojis",
-					disabled: !emojis.length,
-					options: [
-						{
-							label: "No emoji",
-							value: NONE,
-							default: d.emoji === undefined,
-						},
-						...emojis.map((e) => ({
-							label: `:${e.name}:`,
-							value: e.id,
-							emoji: e.id,
-							default: e.id === d.emoji,
-						})),
-					],
-					on: { t: "set", part: "emoji", values: [] },
-				}),
-			),
-			textBlock(
-				raw(
-					"**Time**\n-# For timed ranks: a time under this gives the rank.",
-				),
-			),
-			row<Msg>(
-				select<Msg>({
-					placeholder: "No time",
-					options: [
-						{
-							label: "No time",
-							value: NONE,
-							default: d.time === undefined,
-						},
-						...times.map((t) => ({
-							label: `Under ${durationFormat(t)}`,
-							value: String(t),
-							default: t === d.time,
-						})),
-						{
-							label: "Custom…",
-							description: "Type a time, like 7m 30s",
-							value: CUSTOM,
-						},
-					],
-					on: { t: "set", part: "time", values: [] },
-				}),
-			),
+			...roleParts(d),
+			...emojiPart(d, emojis),
+			...timePart(d),
 			section<Msg>(
 				[
 					raw(
