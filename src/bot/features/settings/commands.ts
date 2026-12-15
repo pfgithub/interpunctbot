@@ -2,12 +2,7 @@
 // General (home.ts), whatever was typed after it, and `set managebotrole` says there is no
 // bot manager role.
 
-import {
-	callMarkdown,
-	moved,
-	retired,
-	type MovedTo,
-} from "../channels/removed";
+import { callMarkdown, moved, retired, type MovedTo } from "../../framework";
 import { settingsCommand } from "./home";
 
 /** where the old /set settings are now */

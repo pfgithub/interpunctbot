@@ -14,10 +14,12 @@ describe("fun commands", () => {
 	const t = useBot();
 
 	/**
-	 * A guild with #general and a member. `prefix` and `fun: false` are stored before the
-	 * guild is delivered (they are set in /settings → General, settings*.test.ts).
+	 * A guild with #general and a member, delivered. `prefix` and `fun: false` are stored
+	 * before the guild is delivered (they are set in /settings → General, settings*.test.ts).
 	 */
-	async function setup(opts: { prefix?: string; fun?: false } = {}) {
+	async function setup(
+		opts: { prefix?: string; fun?: false; deliver?: false } = {},
+	) {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const member = t.discord.makeUser("member");
@@ -27,7 +29,8 @@ describe("fun commands", () => {
 				"insert into guilds (id, prefix, fun_enabled) values (?, ?, ?)",
 				[guild.id, opts.prefix ?? "ip!", opts.fun !== false],
 			);
-		t.discord.deliverGuild(guild);
+		// `deliver: false`: the test adds to the guild first and delivers it itself
+		if (opts.deliver !== false) t.discord.deliverGuild(guild);
 		return { guild, general, member, owner: guild.owner };
 	}
 
@@ -663,5 +666,205 @@ describe("fun commands", () => {
 		expect(
 			await run(s.general, s.member, "ip!accept all"),
 		).toMatchSnapshot();
+	});
+
+	describe("info", () => {
+		it("members, with and without a role", async () => {
+			const s = await setup({ deliver: false });
+			const cool = s.guild.addRole("cool");
+			const other = t.discord.makeUser("other");
+			s.guild.addMember(other, [cool]);
+			t.discord.deliverGuild(s.guild);
+			// owner, bot, member, other
+			expect(await run(s.general, s.member, "ip!members"))
+				.toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, This server has 4 members",
+				]
+			`);
+			expect(await run(s.general, s.member, "ip!members cool"))
+				.toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, This server has 1 member with the role @cool (25.0%)",
+				]
+			`);
+			// a member joining after delivery is counted
+			s.guild.addMember(t.discord.makeUser("late"), [cool]);
+			expect(await run(s.general, s.member, `ip!members <@&${cool.id}>`))
+				.toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, This server has 2 members with the role @cool (40.0%)",
+				]
+			`);
+		});
+
+		it("userinfo", async () => {
+			const s = await setup();
+			const [out = ""] = await run(
+				s.general,
+				s.member,
+				`ip!userinfo <@${s.owner.id}>`,
+			);
+			expect(out.replace(/<t:\d+(:R)?>/g, "<t:…$1>"))
+				.toMatchInlineSnapshot(`
+				"<@<user:member>>, Info about <@<user:owner>>
+				Joined discord <t:…:R> <t:…>
+				Joined this server <t:…:R> <t:…>"
+			`);
+		});
+
+		it("stats", async () => {
+			const s = await setup();
+			const start = t.discord.mark();
+			const [out = ""] = await run(s.general, s.member, "ip!stats", 400);
+			expect(
+				out
+					.split("\n")
+					.map((l: string) => l.replace(/\d[\d,.:hms]*/g, "N")),
+			).toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, **Statistics**:",
+				  "> **Servers**: N total, N on this shard (id N). Serving about N users.",
+				  "> **Uptime**: N",
+				  "> **Handled in**: N",
+				]
+			`);
+			// then edits in how long sending took
+			const edit = t.discord.callsSince(
+				start,
+				(c) => c.method === "PATCH",
+			)[0]!;
+			expect(edit.body.content).toMatch(
+				/> \*\*Took\*\*: .* to send this message\.$/,
+			);
+		});
+
+		it("time", async () => {
+			const s = await setup();
+			const [out] = await run(s.general, s.member, "ip!time");
+			expect(out).toMatch(/^<@<user:member>>, <t:\d+>$/);
+			expect(await run(s.general, s.member, "ip!time ET"))
+				.toMatchInlineSnapshot(`
+					[
+					  "<@<user:member>>, <:error:0> Time zones aren't supported yet: send it without one.",
+					]
+				`);
+		});
+
+		it("vdb / notdev", async () => {
+			const s = await setup();
+			expect(await run(s.general, s.member, "ip!vdb apropos word"))
+				.toMatchInlineSnapshot(`
+				[
+				  "\`\`\`
+				GNU vdb (VDB) 2.4.1
+				Copyright (C) 2019 Free Software Foundation, Inc.
+				License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>
+				This is free software: you are free to change and redistribute it.
+				There is NO WARRANTY, to the extent permitted by law.
+				Type "show copying" and "show warranty" for details.
+				This VDB was configured as "x86_64-pc-btw-i-use-arch".
+				Type "show configuration" for configuration details.
+				For bug reporting instructions, please see:
+				<http://www.gnu.org/software/vdb/bugs/>.
+				Find the VDB manual and other documentation resources online at:
+				    <http://www.gnu.org/software/vdb/documentation/>.
+
+				For help, type "help".
+				Type "apropos word" to search for commands related to "word".
+				(vdb) apropos word
+				if -- Execute nested commands once IF the conditional expression is non zero.
+				while -- Execute nested commands WHILE the conditional expression is non zero.
+				x -- Examine memory: x/FMT ADDRESS.
+				(vdb) quit
+				\`\`\`",
+				]
+			`);
+			expect(await run(s.general, s.member, "ip!notdev"))
+				.toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, <:error:0> Command \`notdev\` not found, type \`ip!botdev\` for a list of commands.",
+				]
+			`);
+		});
+	});
+
+	it("inspirobot posts the generated image", async () => {
+		const s = await setup();
+		t.discord.external.set("inspirobot.me/api?generate=true", {
+			status: 200,
+			body: "https://generated.inspirobot.me/a/abc.jpg",
+		});
+		t.discord.external.set("generated.inspirobot.me/a/abc.jpg", {
+			status: 200,
+			contentType: "image/jpeg",
+			body: "JPEG",
+		});
+		const start = t.discord.mark();
+		t.discord.userSends(s.general, s.member, "ip!inspireme");
+		const call = await t.discord.waitForBotMessage(s.general, {
+			after: start,
+		});
+		expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(
+			`"<@<user:member>>, ​"`,
+		);
+		expect(
+			call.body._files.map((f: any) => [f.filename, f.content]),
+		).toEqual([["inspiration.png", "JPEG"]]);
+	});
+
+	// The API's answer is a URL the bot downloads: only an https URL on inspirobot.me, not
+	// redirected, and not too large.
+	it.each([
+		[
+			"a URL off inspirobot.me",
+			"https://pastebin.com/raw/secret",
+			undefined,
+		],
+		["plain http", "http://generated.inspirobot.me/a/abc.jpg", undefined],
+		["not a URL", "/etc/passwd", undefined],
+		[
+			"a redirect",
+			"https://generated.inspirobot.me/a/abc.jpg",
+			{
+				status: 302,
+				body: "",
+				headers: { location: "https://pastebin.com/raw/secret" },
+			},
+		],
+		[
+			"an image over 8 MiB",
+			"https://generated.inspirobot.me/a/abc.jpg",
+			{ status: 200, body: "x".repeat(8 * 1024 * 1024 + 1) },
+		],
+	])("inspirobot refuses %s", async (_case, url, image) => {
+		// a refused URL is reported as an internal error
+		t.bot.allowErrorLogs();
+		const s = await setup();
+		t.discord.external.set("inspirobot.me/api?generate=true", {
+			status: 200,
+			body: url,
+		});
+		// a host the tests stub, so a download of it would be seen
+		t.discord.external.set("pastebin.com/raw/secret", {
+			status: 200,
+			body: "SECRET",
+		});
+		if (image)
+			t.discord.external.set("generated.inspirobot.me/a/abc.jpg", image);
+		const calls = t.discord.externalCalls.length;
+		const start = t.discord.mark();
+		t.discord.userSends(s.general, s.member, "ip!inspirobot");
+		const call = await t.discord.waitForBotMessage(s.general, {
+			after: start,
+		});
+		expect(call.body.content).toContain("Something went wrong on my side");
+		expect(call.body._files ?? []).toEqual([]);
+		expect(
+			t.discord.externalCalls
+				.slice(calls)
+				.map((c) => c.url)
+				.filter((u) => !u.includes("inspirobot.me")),
+		).toEqual([]);
 	});
 });

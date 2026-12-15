@@ -32,7 +32,7 @@ const MESSAGES = oneOf(
 export type MatchMessages = Infer<typeof MESSAGES>;
 
 /** What a delete rule deletes and when; the autodelete panel's parts. */
-const DELETE_PARTS = {
+export const DELETE_PARTS = {
 	/** channels or categories; a thread is in its channel. Empty: every channel. */
 	channels: ids,
 	/** these users' messages and those of members with these roles; both empty: anyone's */
@@ -53,7 +53,7 @@ const DELETE_PARTS = {
 	pausedIn: orElse(ids, none),
 };
 
-const RULE = oneOf(
+export const RULE = oneOf(
 	object({ type: literal("delete"), id: number, ...DELETE_PARTS }),
 	// publishes every new message in an announcement channel (/autopublish add)
 	object({

@@ -14,8 +14,8 @@ import {
 	update,
 	type Command,
 	type Row,
+	type Route,
 } from "../../framework";
-import type { Route } from "../../framework/routes";
 import { inertButton } from "../panels/buttons";
 import { hiddenDocs } from "./hidden-docs";
 

@@ -65,6 +65,7 @@ import type { Overwrite } from "../../../transport/guilds";
 import { botLacks } from "./bot-permissions";
 import {
 	loadTicketConfig,
+	TICKET_CONFIG,
 	updateTicketConfig,
 	type TicketConfig,
 } from "./storage";
@@ -950,6 +951,8 @@ async function postButton(
 
 export const ticketPanel = element<State, Msg, InServer>({
 	kind: "TICKETS",
+	// the panel's state is the ticket settings, read through their check
+	state: TICKET_CONFIG,
 	home: (ctx) => loadTicketConfig(ctx.guild.id),
 	openedBy: { slash: "ticket" },
 	requires: { guild: true, runner: ["manage_server"] },

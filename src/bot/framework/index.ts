@@ -17,6 +17,14 @@ export {
 export type { ChannelArg, Choice, EmojiArg, RoleArg, UserArg } from "./args";
 export type { Ask } from "../../db/skipped-asks";
 export { command, notice, slashGroup } from "./command";
+export {
+	callMarkdown,
+	moved,
+	removed,
+	renamed,
+	retired,
+	type MovedTo,
+} from "./notices";
 export type { Command, CommandDocs } from "./command";
 export type { Install, Localizations } from "./command";
 export { inServer } from "./context";
@@ -150,7 +158,8 @@ export {
 export { messageAction, messageUrl } from "./menu";
 export type { MessageAction } from "./menu";
 export { elementRoute, route } from "./routes";
-export type { ElementPress } from "./routes";
+export type { ElementPress, Route } from "./routes";
+export { MAX_CONTENT, MAX_MODAL_TEXT } from "./limits";
 export type { ReactionCtx } from "./events";
 export { timedEvent } from "./timers";
 export type { BackgroundCtx } from "./timers";

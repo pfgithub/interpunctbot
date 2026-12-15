@@ -4,6 +4,13 @@
 // starter (or the member challenged) can cancel; at the end, Rematch posts a new game. It
 // ignores the server's fun setting (as it always has).
 
+import {
+	literal,
+	object,
+	oneOf,
+	string,
+	type Infer,
+} from "../../../../db/stored-json";
 import { GAME_KINDS } from "../shared/kinds";
 import {
 	button,
@@ -30,6 +37,7 @@ import {
 
 type Choice = "rock" | "paper" | "scissors";
 type Player = { id: string; choice: Choice | null };
+/** As stored (the elements table): read through `stageOf`. */
 export type RockPaperScissorsState = {
 	p1: Player;
 	p2: Player | null;
@@ -40,6 +48,52 @@ export type RockPaperScissorsState = {
 	/** a rematch was posted */
 	rematch?: true;
 };
+
+const CHOICE = oneOf(literal("rock"), literal("paper"), literal("scissors"));
+const PLAYER = object({ id: string }, { choice: CHOICE });
+const STORED = object(
+	{ p1: PLAYER },
+	{
+		p2: PLAYER,
+		invited: string,
+		canceled: string,
+		rematch: literal(true),
+	},
+);
+/** A player as read: `choice` unset until they pick. */
+type Seated = Infer<typeof PLAYER>;
+type Picked = { id: string; choice: Choice };
+
+/** A stored game, as the stage it is at. */
+type Stage =
+	/** waiting for player 2 (player 1 may have picked already) */
+	| { stage: "lobby"; p1: Seated; invited?: string }
+	| { stage: "playing"; p1: Seated; p2: Seated }
+	| { stage: "over"; p1: Picked; p2: Picked; rematchPosted: boolean }
+	| { stage: "canceled"; by: string };
+
+/** The stage a stored state is at; a TypeError for one that doesn't fit (the press is refused). */
+function stageOf(state: RockPaperScissorsState): Stage {
+	const problems: string[] = [];
+	const s = STORED(state, "rock paper scissors", problems);
+	if (!s) throw new TypeError(problems.join("; "));
+	if (s.canceled !== undefined) return { stage: "canceled", by: s.canceled };
+	const { p1, p2 } = s;
+	if (!p2)
+		return {
+			stage: "lobby",
+			p1,
+			...(s.invited !== undefined && { invited: s.invited }),
+		};
+	if (p1.choice && p2.choice)
+		return {
+			stage: "over",
+			p1: { id: p1.id, choice: p1.choice },
+			p2: { id: p2.id, choice: p2.choice },
+			rematchPosted: s.rematch === true,
+		};
+	return { stage: "playing", p1, p2 };
+}
 
 const CHOICES: {
 	[c in Choice]: { label: string; emoji: string; beats: Choice };
@@ -72,24 +126,23 @@ export const rockPaperScissorsLobby: Lobby<RockPaperScissorsState> = {
 	}),
 };
 
-function status(
-	state: RockPaperScissorsState,
-	p: Player | null,
-	n: number,
-): Text {
-	if (!p)
-		return state.invited === undefined
-			? raw(`Player ${n}: nobody yet. Pick to join.`)
-			: md`Player ${n}: ${who(state.invited, true)}, pick to join.`;
-	return md`Player ${n}: ${who(p.id)}, ${p.choice ? "has picked" : "has not picked yet"}`;
-}
+/** A player's line: who, and whether they picked (never what). */
+const status = (p: Seated, n: number): Text =>
+	md`Player ${n}: ${who(p.id)}, ${p.choice ? "has picked" : "has not picked yet"}`;
+
+/** Player 2's line in the lobby: nobody yet, or the member challenged. */
+const waitingFor = (invited: string | undefined): Text =>
+	invited === undefined
+		? raw("Player 2: nobody yet. Pick to join.")
+		: md`Player 2: ${who(invited, true)}, pick to join.`;
 
 function render(state: RockPaperScissorsState) {
-	const { p1, p2 } = state;
+	const game = stageOf(state);
 	const l = rockPaperScissorsLobby;
-	if (state.canceled !== undefined) return canceledView(l, state.canceled);
+	if (game.stage === "canceled") return canceledView(l, game.by);
 	const title = textBlock(md`### ${l.title}`);
-	if (p1.choice && p2?.choice) {
+	if (game.stage === "over") {
+		const { p1, p2 } = game;
 		const picks = md`${who(p1.id)} picked ${p1.choice}. ${who(p2.id)} picked ${p2.choice}.`;
 		const result =
 			p1.choice === p2.choice
@@ -102,14 +155,16 @@ function render(state: RockPaperScissorsState) {
 				title,
 				textBlock(result),
 				textBlock(picks),
-				...(state.rematch ? [] : [row(rematchButton())]),
+				...(game.rematchPosted ? [] : [row(rematchButton())]),
 			]),
 		]);
 	}
+	const second =
+		game.stage === "lobby" ? waitingFor(game.invited) : status(game.p2, 2);
 	return layout<string>([
 		container({}, [
 			title,
-			textBlock(md`${status(state, p1, 1)}\n${status(state, p2, 2)}`),
+			textBlock(md`${status(game.p1, 1)}\n${second}`),
 			textBlock(
 				raw("-# Picks stay hidden until both players have picked."),
 			),
@@ -122,15 +177,16 @@ function render(state: RockPaperScissorsState) {
 						on: c,
 					}),
 				),
-				...(p2
-					? []
-					: [
+				// player 2 hasn't come yet: the game can still be called off
+				...(game.stage === "lobby"
+					? [
 							button<string>({
 								label: "Cancel",
 								style: "danger",
 								on: "end",
 							}),
-						]),
+						]
+					: []),
 			),
 		]),
 	]);
@@ -161,42 +217,51 @@ export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 			ctx: Ctx,
 		): Promise<GameUpdate<RockPaperScissorsState>> {
 			const by = ctx.user.id;
-			const { p1, p2 } = state;
-			if (state.canceled !== undefined)
+			const game = stageOf(state);
+			if (game.stage === "canceled")
 				return privately("This game was canceled.");
-			if (p1.choice && p2?.choice) {
-				if (name === "rematch" && !state.rematch)
+			if (game.stage === "over") {
+				if (name === "rematch" && !game.rematchPosted)
 					return await rematch(ctx, {
 						game: rockPaperScissors,
 						lobby: rockPaperScissorsLobby,
-						players: [p1.id, p2.id],
+						players: [game.p1.id, game.p2.id],
 						pressed: { ...state, rematch: true },
 					});
 				return privately("This game is over.");
 			}
 			if (name === "end") {
-				if (p2) return privately("Someone already joined this game.");
-				if (by !== p1.id && by !== state.invited)
-					return privately(md`Only ${who(p1.id)} can cancel.`);
+				if (game.stage === "playing")
+					return privately("Someone already joined this game.");
+				if (by !== game.p1.id && by !== game.invited)
+					return privately(md`Only ${who(game.p1.id)} can cancel.`);
 				return {
-					state: rockPaperScissorsLobby.canceled({ host: p1.id }, by),
+					state: rockPaperScissorsLobby.canceled(
+						{ host: game.p1.id },
+						by,
+					),
 				};
 			}
 			if (!isChoice(name)) return {};
-			for (const p of [p1, p2])
-				if (p?.id === by) {
-					if (p.choice != null)
-						return privately(
-							md`You already picked ${p.choice}. Picks can't be changed.`,
-						);
-					p.choice = name;
-					return { state };
-				}
-			if (p2 != null)
+			const seated =
+				game.stage === "lobby" ? [game.p1] : [game.p1, game.p2];
+			const me = seated.find((p) => p.id === by);
+			if (me) {
+				if (me.choice)
+					return privately(
+						md`You already picked ${me.choice}. Picks can't be changed.`,
+					);
+				// the stored player who pressed: their pick is all that changes
+				const mine = state.p1.id === by ? "p1" : "p2";
+				return {
+					state: { ...state, [mine]: { id: by, choice: name } },
+				};
+			}
+			if (game.stage === "playing")
 				return privately("There are already two players in this game.");
-			if (state.invited !== undefined && by !== state.invited)
+			if (game.invited !== undefined && by !== game.invited)
 				return privately(
-					md`${who(p1.id)} challenged ${who(state.invited)}, so only they can join.`,
+					md`${who(game.p1.id)} challenged ${who(game.invited)}, so only they can join.`,
 				);
 			return { state: { ...state, p2: { id: by, choice: name } } };
 		},

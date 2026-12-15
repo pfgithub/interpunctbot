@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`message tools & info commands > /msgs send | edit | source > registers /msgs with these options 1`] = `
+exports[`message tools > /msgs send | edit | source > registers /msgs with these options 1`] = `
 {
   "description": "Welcome and goodbye messages, and sending, editing and pinning the bot's messages.",
   "name": "msgs",

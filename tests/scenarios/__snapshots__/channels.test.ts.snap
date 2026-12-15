@@ -146,7 +146,7 @@ Discord now has a builtin way for you to get the ID of roles by right clicking a
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings lists 1`] = `
 [
-  "<@<user:member>>, <:error:0> \`settings lists\` has been renamed to \`lists [add/edit/remove]\` as part of Interpunct Bot 3.0. See \`help\` for more information. Join the support server in \`about\` if you have any issues.",
+  "<@<user:member>>, <:error:0> \`settings lists\` has been renamed to \`lists [add/edit/remove]\` as part of Interpunct Bot 3.0. See </help:<id>> for more information. Join the support server in \`ip!about\` if you have any issues.",
 ]
 `;
 
@@ -158,7 +158,7 @@ exports[`channel management > removed and renamed commands > each notice > ip!se
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings speedrun 1`] = `
 [
-  "<@<user:member>>, <:error:0> \`settings speedrun\` has been renamed to \`speedrun set\` as part of Interpunct Bot 3.0. See \`help\` for more information. Join the support server in \`about\` if you have any issues.",
+  "<@<user:member>>, <:error:0> \`settings speedrun\` has been renamed to \`speedrun set\` as part of Interpunct Bot 3.0. See </help:<id>> for more information. Join the support server in \`ip!about\` if you have any issues.",
 ]
 `;
 

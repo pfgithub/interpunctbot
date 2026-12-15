@@ -16,8 +16,9 @@ import {
 	textInput,
 	type Ctx,
 	type Response,
+	MAX_CONTENT,
+	MAX_MODAL_TEXT,
 } from "../../framework";
-import { MESSAGE_CONTENT_MAX, MODAL_TEXT_MAX } from "./edit";
 
 /** The Write modal: one message, or a design code from the website. */
 export function writer(): Response {
@@ -33,7 +34,7 @@ export function writer(): Response {
 					input: textInput({
 						style: "paragraph",
 						minLength: 1,
-						maxLength: MODAL_TEXT_MAX,
+						maxLength: MAX_MODAL_TEXT,
 						required: true,
 					}),
 				}),
@@ -68,9 +69,9 @@ export const sendRoute = route({
 				tone: "success",
 			});
 		}
-		if (text.length > MESSAGE_CONTENT_MAX)
+		if (text.length > MAX_CONTENT)
 			return fail(
-				`A message can have at most ${MESSAGE_CONTENT_MAX} characters (that's ${text.length}).`,
+				`A message can have at most ${MAX_CONTENT} characters (that's ${text.length}).`,
 			);
 		// never pings
 		await ctx.discord.send(ctx.channelId, { text: raw(text) });

@@ -1,8 +1,7 @@
-// Button games other than tic tac toe (which lives in buttons-panels.test.ts) and
-// battleship (battleship.test.ts): connect4, checkers, ultimate / infinite tic tac toe,
-// paper soccer, circle game, calculator, and battleship's old setup-only boards. All of
-// them store their state in the `elements` table and redraw the message with an
-// UPDATE_MESSAGE (type 7) response.
+// Button games other than battleship (battleship.test.ts): tic tac toe, connect4, checkers,
+// ultimate / infinite tic tac toe, paper soccer, circle game, calculator, and battleship's
+// old setup-only boards. All of them store their state in the `elements` table and redraw
+// the message with an UPDATE_MESSAGE (type 7) response.
 
 import { describe, expect, it } from "vitest";
 import { useBot, dbJson } from "../harness/bot";
@@ -122,7 +121,7 @@ describe("button games", () => {
 
 	// ---------------------------------------------------------------- shared joining flow
 
-	describe("joining (shared by the board games)", () => {
+	describe("joining (the lobby every two-player game shares)", () => {
 		it("the starting message", async () => {
 			const s = setup();
 			const g = await command(s.general, s.alice, "ip!connect4");
@@ -195,6 +194,135 @@ describe("button games", () => {
 			expect(anyway.type).toBe(7);
 			expect(t.discord.redact(textOf(anyway.data))).toContain(
 				"<@<user:alice>>",
+			);
+		});
+	});
+
+	// ---------------------------------------------------------------- tic tac toe
+
+	describe("tic tac toe", () => {
+		const start = (s: ReturnType<typeof setup>) =>
+			command(s.general, s.alice, "ip!tictactoe");
+
+		it("start → join → play to a win", async () => {
+			const s = setup();
+			const g = await start(s);
+			expect(t.discord.redact(g.content)).toMatchInlineSnapshot(
+				`
+				"### Tic Tac Toe
+				<@<user:alice>> wants to play. Anyone can join.
+				-# Get three in a row."
+			`,
+			);
+			expect(layout(g.rows)).toMatchInlineSnapshot(`
+				[
+				  "Join | Cancel",
+				]
+			`);
+
+			let r = await click(g.msg, s.bob, idFor(g.rows, "join"));
+			expect(r.type).toBe(7);
+			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
+				`"It's your turn <@<user:alice>>, You are X"`,
+			);
+			let rows = rowsOf(r.data);
+			expect(layout(rows)).toMatchInlineSnapshot(`
+				[
+				  "· | · | ·",
+				  "· | · | ·",
+				  "· | · | ·",
+				  "Give Up",
+				]
+			`);
+
+			// X = alice, O = bob. alice takes the top row.
+			const moves: [FakeUser, string][] = [
+				[s.alice, "T,0,0"],
+				[s.bob, "T,0,1"],
+				[s.alice, "T,1,0"],
+				[s.bob, "T,1,1"],
+				[s.alice, "T,2,0"],
+			];
+			for (const [who, tile] of moves) {
+				r = await click(g.msg, who, idFor(rows, tile));
+				expect(r.type).toBe(7);
+				rows = rowsOf(r.data);
+			}
+			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
+				`"<@<user:alice>> won! (Three in a row). Players: X <@<user:alice>>, O <@<user:bob>>"`,
+			);
+			expect(layout(rows)).toMatchInlineSnapshot(`
+				[
+				  "X | X | X",
+				  "O | O | ·",
+				  "· | · | · | Rematch",
+				]
+			`);
+
+			// the game is stored in the elements table
+			const game = await savedGame(t.bot, rows);
+			expect(game.kind).toBe("TTT");
+			expect(game.state.mode).toBe("won");
+		});
+
+		it("clicking an old (stale) button", async () => {
+			const s = setup();
+			const g = await start(s);
+			// carol's client still shows the lobby
+			const lobby = t.discord.olderRender(g.msg);
+			await click(g.msg, s.bob, idFor(g.rows, "join"));
+			// g.rows are stage-0 buttons; the game is at stage 1 now: the press only
+			// redraws the game as it is
+			const r = await click(lobby, s.carol, idFor(g.rows, "join"));
+			expect(r.type).toBe(7);
+			expect(t.discord.redact(textOf(r.data))).toBe(
+				"It's your turn <@<user:alice>>, You are X",
+			);
+			expect(rowsOf(r.data)[0]!.components[0]!.custom_id).toMatch(
+				/^#0#E\|TTT\|[0-9a-z]+\|1\|/,
+			);
+		});
+
+		it("the other player clicking out of turn is told it's not their turn", async () => {
+			const s = setup();
+			const g = await start(s);
+			const joined = await click(g.msg, s.bob, idFor(g.rows, "join"));
+			const r = await click(
+				g.msg,
+				s.bob,
+				idFor(rowsOf(joined.data), "T,1,1"),
+			);
+			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
+				`"<:error:0> It's not your turn."`,
+			);
+			expect(r.data.flags).toBe(EPHEMERAL);
+		});
+
+		it("someone outside the game clicking a tile", async () => {
+			const s = setup();
+			const g = await start(s);
+			const joined = await click(g.msg, s.bob, idFor(g.rows, "join"));
+			const r = await click(
+				g.msg,
+				s.carol,
+				idFor(rowsOf(joined.data), "T,1,1"),
+			);
+			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
+				`"<:error:0> You're not in this game."`,
+			);
+		});
+
+		it("give up", async () => {
+			const s = setup();
+			const g = await start(s);
+			const joined = await click(g.msg, s.bob, idFor(g.rows, "join"));
+			const r = await click(
+				g.msg,
+				s.alice,
+				idFor(rowsOf(joined.data), "give_up"),
+			);
+			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
+				`"<@<user:bob>> won! (Other player gave up). Players: X <@<user:alice>>, O <@<user:bob>>"`,
 			);
 		});
 	});

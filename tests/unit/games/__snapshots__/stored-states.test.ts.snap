@@ -1,0 +1,1706 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`rock paper scissors' stored rows > answer presses as they always have 1`] = `
+{
+  "canceled, a pick": {
+    "response": {
+      "kind": "reply",
+      "message": {
+        "rows": undefined,
+        "text": Text {
+          "markdown": "This game was canceled.",
+          "pings": {
+            "everyone": false,
+            "roles": [],
+            "users": [],
+          },
+        },
+      },
+      "tone": undefined,
+      "visibility": "private",
+    },
+  },
+  "challenge, B cancels": {
+    "state": {
+      "canceled": "200",
+      "p1": {
+        "choice": null,
+        "id": "100",
+      },
+      "p2": null,
+    },
+  },
+  "challenge, B picks": {
+    "state": {
+      "invited": "200",
+      "p1": {
+        "choice": null,
+        "id": "100",
+      },
+      "p2": {
+        "choice": "paper",
+        "id": "200",
+      },
+    },
+  },
+  "challenge, C picks": {
+    "response": {
+      "kind": "reply",
+      "message": {
+        "rows": undefined,
+        "text": Text {
+          "markdown": "<@100> challenged <@200>, so only they can join.",
+          "pings": {
+            "everyone": false,
+            "roles": [],
+            "users": [],
+          },
+        },
+      },
+      "tone": undefined,
+      "visibility": "private",
+    },
+  },
+  "open, B cancels": {
+    "response": {
+      "kind": "reply",
+      "message": {
+        "rows": undefined,
+        "text": Text {
+          "markdown": "Only <@100> can cancel.",
+          "pings": {
+            "everyone": false,
+            "roles": [],
+            "users": [],
+          },
+        },
+      },
+      "tone": undefined,
+      "visibility": "private",
+    },
+  },
+  "open, B picks": {
+    "state": {
+      "p1": {
+        "choice": null,
+        "id": "100",
+      },
+      "p2": {
+        "choice": "paper",
+        "id": "200",
+      },
+    },
+  },
+  "over, a pick": {
+    "response": {
+      "kind": "reply",
+      "message": {
+        "rows": undefined,
+        "text": Text {
+          "markdown": "This game is over.",
+          "pings": {
+            "everyone": false,
+            "roles": [],
+            "users": [],
+          },
+        },
+      },
+      "tone": undefined,
+      "visibility": "private",
+    },
+  },
+  "picked, A picks again": {
+    "response": {
+      "kind": "reply",
+      "message": {
+        "rows": undefined,
+        "text": Text {
+          "markdown": "You already picked rock. Picks can't be changed.",
+          "pings": {
+            "everyone": false,
+            "roles": [],
+            "users": [],
+          },
+        },
+      },
+      "tone": undefined,
+      "visibility": "private",
+    },
+  },
+  "playing, B picks": {
+    "state": {
+      "p1": {
+        "choice": "rock",
+        "id": "100",
+      },
+      "p2": {
+        "choice": "paper",
+        "id": "200",
+      },
+    },
+  },
+  "playing, C picks": {
+    "response": {
+      "kind": "reply",
+      "message": {
+        "rows": undefined,
+        "text": Text {
+          "markdown": "There are already two players in this game.",
+          "pings": {
+            "everyone": false,
+            "roles": [],
+            "users": [],
+          },
+        },
+      },
+      "tone": undefined,
+      "visibility": "private",
+    },
+  },
+  "playing, cancel": {
+    "response": {
+      "kind": "reply",
+      "message": {
+        "rows": undefined,
+        "text": Text {
+          "markdown": "Someone already joined this game.",
+          "pings": {
+            "everyone": false,
+            "roles": [],
+            "users": [],
+          },
+        },
+      },
+      "tone": undefined,
+      "visibility": "private",
+    },
+  },
+}
+`;
+
+exports[`rock paper scissors' stored rows > render as they always have 1`] = `
+{
+  "canceled": {
+    "layout": [
+      {
+        "blocks": [
+          {
+            "text": Text {
+              "markdown": "### Rock Paper Scissors
+Canceled by <@200>.",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+        ],
+        "type": "container",
+      },
+    ],
+  },
+  "challenge": {
+    "layout": [
+      {
+        "blocks": [
+          {
+            "text": Text {
+              "markdown": "### Rock Paper Scissors",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "text": Text {
+              "markdown": "Player 1: <@100>, has not picked yet
+Player 2: <@200>, pick to join.",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [
+                  "200",
+                ],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "text": Text {
+              "markdown": "-# Picks stay hidden until both players have picked.",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "row": [
+              {
+                "emoji": "🪨",
+                "label": "Rock",
+                "on": "rock",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "emoji": "📄",
+                "label": "Paper",
+                "on": "paper",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "emoji": "✂️",
+                "label": "Scissors",
+                "on": "scissors",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "Cancel",
+                "on": "end",
+                "style": "danger",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+        ],
+        "type": "container",
+      },
+    ],
+  },
+  "open": {
+    "layout": [
+      {
+        "blocks": [
+          {
+            "text": Text {
+              "markdown": "### Rock Paper Scissors",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "text": Text {
+              "markdown": "Player 1: <@100>, has not picked yet
+Player 2: nobody yet. Pick to join.",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "text": Text {
+              "markdown": "-# Picks stay hidden until both players have picked.",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "row": [
+              {
+                "emoji": "🪨",
+                "label": "Rock",
+                "on": "rock",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "emoji": "📄",
+                "label": "Paper",
+                "on": "paper",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "emoji": "✂️",
+                "label": "Scissors",
+                "on": "scissors",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "Cancel",
+                "on": "end",
+                "style": "danger",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+        ],
+        "type": "container",
+      },
+    ],
+  },
+  "over": {
+    "layout": [
+      {
+        "blocks": [
+          {
+            "text": Text {
+              "markdown": "### Rock Paper Scissors",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "text": Text {
+              "markdown": "<@100> wins: rock beats scissors.",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "text": Text {
+              "markdown": "<@100> picked rock. <@200> picked scissors.",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "row": [
+              {
+                "label": "Rematch",
+                "on": "rematch",
+                "style": "primary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+        ],
+        "type": "container",
+      },
+    ],
+  },
+  "over, rematch posted": {
+    "layout": [
+      {
+        "blocks": [
+          {
+            "text": Text {
+              "markdown": "### Rock Paper Scissors",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "text": Text {
+              "markdown": "It's a tie.",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "text": Text {
+              "markdown": "<@100> picked paper. <@200> picked paper.",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+        ],
+        "type": "container",
+      },
+    ],
+  },
+  "player 1 picked": {
+    "layout": [
+      {
+        "blocks": [
+          {
+            "text": Text {
+              "markdown": "### Rock Paper Scissors",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "text": Text {
+              "markdown": "Player 1: <@100>, has picked
+Player 2: nobody yet. Pick to join.",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "text": Text {
+              "markdown": "-# Picks stay hidden until both players have picked.",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "row": [
+              {
+                "emoji": "🪨",
+                "label": "Rock",
+                "on": "rock",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "emoji": "📄",
+                "label": "Paper",
+                "on": "paper",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "emoji": "✂️",
+                "label": "Scissors",
+                "on": "scissors",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "Cancel",
+                "on": "end",
+                "style": "danger",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+        ],
+        "type": "container",
+      },
+    ],
+  },
+  "playing": {
+    "layout": [
+      {
+        "blocks": [
+          {
+            "text": Text {
+              "markdown": "### Rock Paper Scissors",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "text": Text {
+              "markdown": "Player 1: <@100>, has picked
+Player 2: <@200>, has not picked yet",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "text": Text {
+              "markdown": "-# Picks stay hidden until both players have picked.",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "row": [
+              {
+                "emoji": "🪨",
+                "label": "Rock",
+                "on": "rock",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "emoji": "📄",
+                "label": "Paper",
+                "on": "paper",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "emoji": "✂️",
+                "label": "Scissors",
+                "on": "scissors",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+        ],
+        "type": "container",
+      },
+    ],
+  },
+}
+`;
+
+exports[`the calculator's stored rows > answer presses as they always have 1`] = `
+{
+  "after = then an operator: I,4": {
+    "before_eq": {
+      "lhs": "12",
+      "number": "3",
+      "operation": "+",
+    },
+    "current": "4",
+    "player": "100",
+    "previous": {
+      "number": "15",
+      "operation": "×",
+    },
+  },
+  "after = then an operator: O,-": {
+    "before_eq": {
+      "lhs": "15",
+      "number": "",
+      "operation": "×",
+    },
+    "current": "",
+    "player": "100",
+    "previous": {
+      "number": "0",
+      "operation": "-",
+    },
+  },
+  "after = then an operator: ac": {
+    "current": "",
+    "player": "100",
+  },
+  "after = then an operator: bksp": {
+    "before_eq": {
+      "lhs": "12",
+      "number": "3",
+      "operation": "+",
+    },
+    "current": "15",
+    "player": "100",
+    "previous": undefined,
+  },
+  "after = then an operator: eq": {
+    "before_eq": {
+      "lhs": "15",
+      "number": "",
+      "operation": "×",
+    },
+    "current": "0",
+    "player": "100",
+    "previous": undefined,
+  },
+  "after = then an operator: negative": {
+    "before_eq": {
+      "lhs": "12",
+      "number": "3",
+      "operation": "+",
+    },
+    "current": "-",
+    "player": "100",
+    "previous": {
+      "number": "15",
+      "operation": "×",
+    },
+  },
+  "after =: I,4": {
+    "before_eq": {
+      "lhs": "12",
+      "number": "3",
+      "operation": "+",
+    },
+    "current": "154",
+    "player": "100",
+  },
+  "after =: O,-": {
+    "before_eq": {
+      "lhs": "12",
+      "number": "3",
+      "operation": "+",
+    },
+    "current": "",
+    "player": "100",
+    "previous": {
+      "number": "15",
+      "operation": "-",
+    },
+  },
+  "after =: ac": {
+    "current": "",
+    "player": "100",
+  },
+  "after =: bksp": {
+    "before_eq": {
+      "lhs": "12",
+      "number": "3",
+      "operation": "+",
+    },
+    "current": "1",
+    "player": "100",
+  },
+  "after =: eq": {
+    "before_eq": {
+      "lhs": "15",
+      "number": "3",
+      "operation": "+",
+    },
+    "current": "18",
+    "player": "100",
+    "previous": undefined,
+  },
+  "after =: negative": {
+    "before_eq": {
+      "lhs": "12",
+      "number": "3",
+      "operation": "+",
+    },
+    "current": "-15",
+    "player": "100",
+  },
+  "after an operator: I,4": {
+    "current": "34",
+    "player": "100",
+    "previous": {
+      "number": "12",
+      "operation": "+",
+    },
+  },
+  "after an operator: O,-": {
+    "before_eq": {
+      "lhs": "12",
+      "number": "3",
+      "operation": "+",
+    },
+    "current": "",
+    "player": "100",
+    "previous": {
+      "number": "15",
+      "operation": "-",
+    },
+  },
+  "after an operator: ac": {
+    "current": "",
+    "player": "100",
+  },
+  "after an operator: bksp": {
+    "current": "",
+    "player": "100",
+    "previous": {
+      "number": "12",
+      "operation": "+",
+    },
+  },
+  "after an operator: eq": {
+    "before_eq": {
+      "lhs": "12",
+      "number": "3",
+      "operation": "+",
+    },
+    "current": "15",
+    "player": "100",
+    "previous": undefined,
+  },
+  "after an operator: negative": {
+    "current": "-3",
+    "player": "100",
+    "previous": {
+      "number": "12",
+      "operation": "+",
+    },
+  },
+  "no player (posted before the check): I,4": {
+    "current": "124",
+  },
+  "no player (posted before the check): O,-": {
+    "current": "",
+    "previous": {
+      "number": "12",
+      "operation": "-",
+    },
+  },
+  "no player (posted before the check): ac": {
+    "current": "",
+    "player": undefined,
+  },
+  "no player (posted before the check): bksp": {
+    "current": "1",
+  },
+  "no player (posted before the check): eq": {
+    "response": {
+      "error": [Error: There is nothing to calculate.],
+      "kind": "error",
+    },
+  },
+  "no player (posted before the check): negative": {
+    "current": "-12",
+  },
+  "someone else's press": {
+    "response": {
+      "error": [Error: Only the member who posted this calculator can press its buttons.],
+      "kind": "error",
+    },
+  },
+  "typing: I,4": {
+    "current": "4",
+    "player": "100",
+  },
+  "typing: O,-": {
+    "current": "",
+    "player": "100",
+    "previous": {
+      "number": "",
+      "operation": "-",
+    },
+  },
+  "typing: ac": {
+    "current": "",
+    "player": "100",
+  },
+  "typing: bksp": {
+    "current": "",
+    "player": "100",
+  },
+  "typing: eq": {
+    "response": {
+      "error": [Error: There is nothing to calculate.],
+      "kind": "error",
+    },
+  },
+  "typing: negative": {
+    "current": "-",
+    "player": "100",
+  },
+}
+`;
+
+exports[`the calculator's stored rows > render as they always have 1`] = `
+{
+  "after =": {
+    "layout": [
+      {
+        "blocks": [
+          {
+            "text": Text {
+              "markdown": "\`\`\`
++ 3 = 15
+\`\`\`",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "row": [
+              {
+                "disabled": false,
+                "label": "xʸ",
+                "on": "O,^",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "±",
+                "on": "negative",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "⌫",
+                "on": "bksp",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "AC",
+                "on": "ac",
+                "style": "danger",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "7",
+                "on": "I,7",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "8",
+                "on": "I,8",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "9",
+                "on": "I,9",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "÷",
+                "on": "O,÷",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "4",
+                "on": "I,4",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "5",
+                "on": "I,5",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "6",
+                "on": "I,6",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "×",
+                "on": "O,×",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "1",
+                "on": "I,1",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "2",
+                "on": "I,2",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "3",
+                "on": "I,3",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "-",
+                "on": "O,-",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "0",
+                "on": "I,0",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": ".",
+                "on": "I,.",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "=",
+                "on": "eq",
+                "style": "primary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "+",
+                "on": "O,+",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+        ],
+        "type": "container",
+      },
+    ],
+  },
+  "after = then an operator": {
+    "layout": [
+      {
+        "blocks": [
+          {
+            "text": Text {
+              "markdown": "\`\`\`
+= 15 × 0
+\`\`\`",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "row": [
+              {
+                "disabled": true,
+                "label": "xʸ",
+                "on": "O,^",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "±",
+                "on": "negative",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "⌫",
+                "on": "bksp",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "AC",
+                "on": "ac",
+                "style": "danger",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "7",
+                "on": "I,7",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "8",
+                "on": "I,8",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "9",
+                "on": "I,9",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "÷",
+                "on": "O,÷",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "4",
+                "on": "I,4",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "5",
+                "on": "I,5",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "6",
+                "on": "I,6",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "×",
+                "on": "O,×",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "1",
+                "on": "I,1",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "2",
+                "on": "I,2",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "3",
+                "on": "I,3",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "-",
+                "on": "O,-",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "0",
+                "on": "I,0",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": ".",
+                "on": "I,.",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "=",
+                "on": "eq",
+                "style": "primary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "+",
+                "on": "O,+",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+        ],
+        "type": "container",
+      },
+    ],
+  },
+  "after an operator": {
+    "layout": [
+      {
+        "blocks": [
+          {
+            "text": Text {
+              "markdown": "\`\`\`
+12 + 3
+\`\`\`",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "row": [
+              {
+                "disabled": false,
+                "label": "xʸ",
+                "on": "O,^",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "±",
+                "on": "negative",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "⌫",
+                "on": "bksp",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "AC",
+                "on": "ac",
+                "style": "danger",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "7",
+                "on": "I,7",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "8",
+                "on": "I,8",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "9",
+                "on": "I,9",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "÷",
+                "on": "O,÷",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "4",
+                "on": "I,4",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "5",
+                "on": "I,5",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "6",
+                "on": "I,6",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "×",
+                "on": "O,×",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "1",
+                "on": "I,1",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "2",
+                "on": "I,2",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "3",
+                "on": "I,3",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "-",
+                "on": "O,-",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "0",
+                "on": "I,0",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": ".",
+                "on": "I,.",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "=",
+                "on": "eq",
+                "style": "primary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "+",
+                "on": "O,+",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+        ],
+        "type": "container",
+      },
+    ],
+  },
+  "no player (posted before the check)": {
+    "layout": [
+      {
+        "blocks": [
+          {
+            "text": Text {
+              "markdown": "\`\`\`
+12
+\`\`\`",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "row": [
+              {
+                "disabled": false,
+                "label": "xʸ",
+                "on": "O,^",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "±",
+                "on": "negative",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "⌫",
+                "on": "bksp",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "AC",
+                "on": "ac",
+                "style": "danger",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "7",
+                "on": "I,7",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "8",
+                "on": "I,8",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "9",
+                "on": "I,9",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "÷",
+                "on": "O,÷",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "4",
+                "on": "I,4",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "5",
+                "on": "I,5",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "6",
+                "on": "I,6",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "×",
+                "on": "O,×",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "1",
+                "on": "I,1",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "2",
+                "on": "I,2",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "3",
+                "on": "I,3",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "-",
+                "on": "O,-",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "0",
+                "on": "I,0",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": ".",
+                "on": "I,.",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "=",
+                "on": "eq",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "+",
+                "on": "O,+",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+        ],
+        "type": "container",
+      },
+    ],
+  },
+  "typing": {
+    "layout": [
+      {
+        "blocks": [
+          {
+            "text": Text {
+              "markdown": "\`\`\`
+0
+\`\`\`",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "row": [
+              {
+                "disabled": true,
+                "label": "xʸ",
+                "on": "O,^",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "±",
+                "on": "negative",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "⌫",
+                "on": "bksp",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "AC",
+                "on": "ac",
+                "style": "danger",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "7",
+                "on": "I,7",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "8",
+                "on": "I,8",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "9",
+                "on": "I,9",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "÷",
+                "on": "O,÷",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "4",
+                "on": "I,4",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "5",
+                "on": "I,5",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "6",
+                "on": "I,6",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "×",
+                "on": "O,×",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "1",
+                "on": "I,1",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "2",
+                "on": "I,2",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "3",
+                "on": "I,3",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "-",
+                "on": "O,-",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "0",
+                "on": "I,0",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": ".",
+                "on": "I,.",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "=",
+                "on": "eq",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "+",
+                "on": "O,+",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+        ],
+        "type": "container",
+      },
+    ],
+  },
+}
+`;

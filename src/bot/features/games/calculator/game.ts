@@ -1,5 +1,12 @@
 // A calculator with buttons: + - × ÷ and powers.
 
+import {
+	literal,
+	object,
+	oneOf,
+	string,
+	type Infer,
+} from "../../../../db/stored-json";
 import { GAME_KINDS } from "../shared/kinds";
 import { element } from "../../../framework";
 import {
@@ -17,17 +24,38 @@ const INPUT = "I";
 /** An operator's button: "O,<operator>". */
 const OPERATOR = "O";
 
-type Op = "+" | "-" | "×" | "÷" | "^";
-export type CalculatorState = {
-	/** who may press its buttons; calculators posted before there was a check have none */
-	player?: string;
-	/** the number being typed */
-	current: string;
-	/** the number and operation before it */
-	previous?: { operation: Op; number: string };
-	/** the last calculation, shown after = and repeated by pressing = again */
-	before_eq?: { operation: Op; lhs: string; number: string };
-};
+const OPS = ["+", "-", "×", "÷", "^"] as const;
+type Op = (typeof OPS)[number];
+const OP = oneOf(...OPS.map((o) => literal(o)));
+const isOp = (s: string): s is Op => OPS.some((o) => o === s);
+
+/**
+ * As stored (the elements table). `previous` and `before_eq` are independent: after =
+ * and then an operator, both are there.
+ */
+const STATE = object(
+	{
+		/** the number being typed */
+		current: string,
+	},
+	{
+		/** who may press its buttons; calculators posted before there was a check have none */
+		player: string,
+		/** the number and operation before it */
+		previous: object({ operation: OP, number: string }),
+		/** the last calculation, shown after = and repeated by pressing = again */
+		before_eq: object({ operation: OP, lhs: string, number: string }),
+	},
+);
+export type CalculatorState = Infer<typeof STATE>;
+
+/** A stored state, checked; a TypeError for one that doesn't fit (the framework then redraws from home, or refuses the press). */
+function read(state: CalculatorState): CalculatorState {
+	const problems: string[] = [];
+	const checked = STATE(state, "calculator", problems);
+	if (!checked) throw new TypeError(problems.join("; "));
+	return checked;
+}
 
 function apply(lhs: string, op: Op, rhs: string): number {
 	const [a, b] = [+lhs, +rhs];
@@ -100,7 +128,8 @@ export const calculator = element<CalculatorState, string>({
 	kind: GAME_KINDS.calculator,
 	usageKey: GAME_USAGE_KEY,
 	...buttonNameCodec,
-	render(state) {
+	render(stored) {
+		const state = read(stored);
 		// an operator needs a number before it
 		const operatorsOff = !state.current;
 		const canEq = pending(state) !== undefined;
@@ -132,7 +161,8 @@ export const calculator = element<CalculatorState, string>({
 			],
 		]);
 	},
-	update(state, name, ctx): GameUpdate<CalculatorState> {
+	update(stored, name, ctx): GameUpdate<CalculatorState> {
+		const state = read(stored);
 		if (state.player !== undefined && ctx.user.id !== state.player)
 			return refuse(
 				"Only the member who posted this calculator can press its buttons.",
@@ -143,13 +173,10 @@ export const calculator = element<CalculatorState, string>({
 			return { state };
 		}
 		const operator = valueOf(name, OPERATOR);
-		if (operator !== undefined) {
+		if (operator !== undefined && isOp(operator)) {
 			// an operator after a calculation typed in does it first (12 + 3 + → 15 +)
 			if (state.previous) calculate(state);
-			state.previous = {
-				operation: operator as Op,
-				number: state.current,
-			};
+			state.previous = { operation: operator, number: state.current };
 			state.current = "";
 			return { state };
 		}

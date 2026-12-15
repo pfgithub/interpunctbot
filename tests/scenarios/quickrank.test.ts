@@ -1017,4 +1017,66 @@ describe("quickrank / rank", () => {
 			);
 		});
 	});
+
+	it("a panel row stored by the code before: its rank page and its list read as they were", async () => {
+		const s = setup();
+		await deliver(s, { bare: [s.sub10] });
+		const panel = await Panel.open(
+			t.discord,
+			s.channel,
+			s.owner,
+			"ip!quickrank",
+		);
+		// the panel's row as the code stores it: changing a rank, with no emojis listed;
+		// a later stage, so the next press redraws from it
+		const store = (state: unknown) =>
+			t.bot.query(
+				"update elements set state = ?, stage = stage + 1 where id = (select max(id) from elements where kind = 'QUICKRANK')",
+				[JSON.stringify(state)],
+			);
+		await store({
+			ranks: [{ role: s.sub10.id, names: [], gives: [] }],
+			draft: {
+				role: s.sub10.id,
+				names: ["sub10"],
+				gives: [],
+				time: 600_000,
+				editing: s.sub10.id,
+			},
+		});
+		await panel.press("Add a rank");
+		expect(panel.text).toContain("## Change <@&");
+		expect(panel.button("Delete this rank")).toBeDefined();
+		// a new rank's page, and the list
+		await store({
+			ranks: [],
+			draft: { role: "", names: [], gives: [] },
+			emojis: [],
+		});
+		await panel.press("‹ Cancel");
+		expect(panel.text).toContain("## New rank");
+		await store({
+			ranks: [{ role: s.sub10.id, names: ["sub10"], gives: [] }],
+		});
+		await panel.press("‹ Cancel");
+		expect(panel.button("Add a rank")).toBeDefined();
+	});
+
+	it("a panel row that doesn't fit the panel's state is drawn again from the list", async () => {
+		const s = setup();
+		await deliver(s, { bare: [s.sub10] });
+		const panel = await Panel.open(
+			t.discord,
+			s.channel,
+			s.owner,
+			"ip!quickrank",
+		);
+		await t.bot.query(
+			"update elements set state = ? where id = (select max(id) from elements where kind = 'QUICKRANK')",
+			[JSON.stringify({ ranks: "not a list", draft: { role: 5 } })],
+		);
+		await panel.press("Add a rank");
+		expect(panel.button("Add a rank")).toBeDefined();
+		expect(panel.text).toContain("<@&");
+	});
 });
