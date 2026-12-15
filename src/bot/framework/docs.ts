@@ -7,6 +7,7 @@ import type { ArgError } from "./args";
 import type { Ctx, DocsLookup } from "./context";
 import { raw } from "./message";
 import { beforeCommand } from "./naming";
+import { dgToPlain } from "../../docs/dg";
 import { fail, type Response } from "./response";
 import {
 	docsURL,
@@ -89,7 +90,11 @@ export function usageErrorText(
 		"\nUsage: " +
 		docs.toDiscord(cmdPage.usage, opts) +
 		(example && "in" in example
-			? "\nFor example: `" + beforeCommand(opts.prefix) + example.in + "`"
+			? // the example as typed: {Channel|other} is #other
+				"\nFor example: `" +
+				beforeCommand(opts.prefix) +
+				dgToPlain(example.in, (c) => c) +
+				"`"
 			: "") +
 		(cmdPage.hidden
 			? ""
