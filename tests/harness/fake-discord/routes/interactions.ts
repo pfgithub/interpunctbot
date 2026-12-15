@@ -1,5 +1,6 @@
 // Interaction responses and the webhook routes of their followups and @original (no bot token on these routes).
 
+import { InteractionResponseType } from "discord-api-types/v10";
 import type { FakeDiscord } from "../../fake-discord";
 import { snowflake } from "../world.ts";
 import {
@@ -88,27 +89,37 @@ function callbackRoute(fake: FakeDiscord): void {
 					10062,
 					"Unknown interaction",
 				);
-			// type 7 (UPDATE_MESSAGE) edits the message the component is on
+			// UpdateMessage edits the message the component is on
 			const source = fake.interactionMessages.get(params.interaction);
-			if (body?.type === 4) checkMessageBody(body.data);
-			if (body?.type === 8) checkChoices(body.data);
-			if (body?.type === 9) checkModal(body.data);
-			if (body?.type === 7 && source)
+			if (body?.type === InteractionResponseType.ChannelMessageWithSource)
+				checkMessageBody(body.data);
+			if (
+				body?.type ===
+				InteractionResponseType.ApplicationCommandAutocompleteResult
+			)
+				checkChoices(body.data);
+			if (body?.type === InteractionResponseType.Modal)
+				checkModal(body.data);
+			if (body?.type === InteractionResponseType.UpdateMessage && source)
 				checkMessageBody(body.data ?? {}, source);
 			recordResponse(fake, params.interaction, {
 				kind: "callback",
 				...body,
 			});
-			if (body?.type === 7 && source)
+			if (body?.type === InteractionResponseType.UpdateMessage && source)
 				fake.applyEdit(source, body.data ?? {});
 			if (
 				fake.storeInteractionReplies &&
-				(body?.type === 4 || body?.type === 5)
+				(body?.type ===
+					InteractionResponseType.ChannelMessageWithSource ||
+					body?.type ===
+						InteractionResponseType.DeferredChannelMessageWithSource)
 			) {
 				const reply = fake.storeReply(
 					params.interaction,
 					body.data,
-					body.type === 5,
+					body.type ===
+						InteractionResponseType.DeferredChannelMessageWithSource,
 				);
 				if (reply) fake.replyMessages.set(params.interaction, reply);
 			}
@@ -116,9 +127,11 @@ function callbackRoute(fake: FakeDiscord): void {
 			if (query.with_response === "true") {
 				const reply = fake.replyMessages.get(params.interaction);
 				const message =
-					body?.type === 7 && source
+					body?.type === InteractionResponseType.UpdateMessage &&
+					source
 						? fake.messageToApi(source)
-						: body?.type === 4
+						: body?.type ===
+							  InteractionResponseType.ChannelMessageWithSource
 							? reply
 								? fake.messageToApi(reply)
 								: fake.withScan({
@@ -161,11 +174,18 @@ function originalRoutes(fake: FakeDiscord): void {
 			const cb = fake.interactionResponses
 				.get(id)
 				?.find((r) => r.kind === "callback");
-			const onSource = source && (cb?.type === 6 || cb?.type === 7);
+			const onSource =
+				source &&
+				(cb?.type === InteractionResponseType.DeferredMessageUpdate ||
+					cb?.type === InteractionResponseType.UpdateMessage);
 			// otherwise it's the deferred reply ("thinking…"), a message without content
 			checkMessageBody(body ?? {}, onSource ? source : undefined);
 			recordResponse(fake, id, { kind: "edit_original", data: body });
-			if (source && (cb?.type === 6 || cb?.type === 7)) {
+			if (
+				source &&
+				(cb?.type === InteractionResponseType.DeferredMessageUpdate ||
+					cb?.type === InteractionResponseType.UpdateMessage)
+			) {
 				return {
 					status: 200,
 					body: fake.applyEdit(source, body ?? {}),

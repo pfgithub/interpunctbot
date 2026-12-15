@@ -1,6 +1,7 @@
 // What Discord refuses in a message, modal or autocomplete answer (400 Invalid Form Body),
 // checked by the fake Discord's routes.
 
+import { ComponentType } from "discord-api-types/v10";
 import type { FakeMessage } from "./world.ts";
 import { DiscordError, type SentJson } from "./protocol.ts";
 import { allComponents } from "../../../demo/flow/view.ts";
@@ -110,13 +111,13 @@ function checkEmbedLimits(embeds: SentJson[]): void {
 /** One component's limits: custom_id, a row's contents, a button's label, a select's. */
 function checkComponentLimits(c: SentJson): void {
 	over("custom_id", c.custom_id, 100);
-	if (c.type === 1) {
+	if (c.type === ComponentType.ActionRow) {
 		const n = c.components?.length ?? 0;
 		if (n > 5) invalid("action row: more than 5 components");
 		if (n > 1 && c.components.some((x: SentJson) => x.type !== 2))
 			invalid("action row: a select menu is alone in its row");
 	}
-	if (c.type === 2) over("button label", c.label, 80);
+	if (c.type === ComponentType.Button) over("button label", c.label, 80);
 	if (c.type >= 3 && c.type <= 8) {
 		over("select placeholder", c.placeholder, 150);
 		if ((c.options?.length ?? 0) > 25)
@@ -136,8 +137,12 @@ export function checkModal(data: SentJson) {
 	for (const c of allComponents(data?.components ?? []) as SentJson[]) {
 		over("custom_id", c.custom_id, 100);
 		over("label", c.label, 45);
-		over("placeholder", c.placeholder, c.type === 4 ? 100 : 150);
-		if (c.type === 4) over("value", c.value, 4000);
+		over(
+			"placeholder",
+			c.placeholder,
+			c.type === ComponentType.TextInput ? 100 : 150,
+		);
+		if (c.type === ComponentType.TextInput) over("value", c.value, 4000);
 	}
 }
 

@@ -20,6 +20,7 @@ import {
 	ApplicationCommandOptionType as Option,
 	ApplicationCommandType,
 	ComponentType,
+	InteractionResponseType,
 	InteractionType,
 } from "discord-api-types/v10";
 import { allComponents, type Component } from "../../../demo/flow/view.ts";
@@ -429,7 +430,11 @@ export class Interactions {
 			this.fake.interactionResponses.get(interaction.id) ?? [];
 		const reply =
 			responses.find((r) => r.kind === "edit_original") ??
-			responses.find((r) => r.kind === "callback" && r.type === 4);
+			responses.find(
+				(r) =>
+					r.kind === "callback" &&
+					r.type === InteractionResponseType.ChannelMessageWithSource,
+			);
 		if (!reply)
 			throw new Error(
 				`fake-discord: interaction ${interaction.id} has no reply message yet`,
