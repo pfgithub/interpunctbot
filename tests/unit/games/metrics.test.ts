@@ -37,6 +37,7 @@ import {
 import type { Game } from "../../../src/bot/features/games/shared/button-games";
 import type { Lobby } from "../../../src/bot/features/games/shared/lobby";
 import { testCtx } from "../../../src/bot/framework/testing";
+import { memoryElements } from "../framework/helpers";
 
 const sample = (line: string) =>
 	Number(
@@ -144,5 +145,48 @@ describe("how each game ended", () => {
 			);
 		expect("state" in r && r.state !== undefined).toBe(true);
 		expect(sample(line)).toBe(before + 1);
+	});
+});
+
+describe("games started", () => {
+	const started = () =>
+		sample('interpunct_games_started_total{game="tictactoe"}');
+	const won = {
+		mode: "won" as const,
+		board: {
+			grid: [
+				["X", "X", "X"],
+				["O", "O", " "],
+				[" ", " ", " "],
+			] as (" " | "X" | "O")[][],
+		},
+		player: "X" as const,
+		players: { X: "1", O: "2" },
+		win: { player: "X" as const, reason: "Three in a row" },
+	};
+
+	it("KNOWN BUG: Rematch posts a new game without counting it as started", async () => {
+		const ctx = testCtx({ userId: "2", elements: await memoryElements() });
+		const before = started();
+		const r = await counted(ticTacToe).update(
+			structuredClone(won),
+			"rematch",
+			ctx,
+		);
+		expect("state" in r && r.state).toMatchObject({ rematch: true });
+		expect(ctx.sent).toHaveLength(1);
+		expect(started()).toBe(before);
+	});
+
+	it("KNOWN BUG: a play-against-yourself copy isn't counted as started", async () => {
+		const ctx = testCtx({ userId: "1", elements: await memoryElements() });
+		const before = started();
+		const r = await ticTacToe.update(
+			ticTacToeLobby.open({ host: "1" }),
+			"join",
+			ctx,
+		);
+		expect("response" in r && r.response).toBeTruthy();
+		expect(started()).toBe(before);
 	});
 });

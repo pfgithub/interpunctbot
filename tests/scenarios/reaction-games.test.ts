@@ -285,5 +285,29 @@ describe("reaction games", () => {
 				),
 			).toEqual([]);
 		});
+
+		it("KNOWN BUG: an HTTP error from opentdb is an internal error, reported", async () => {
+			const s = setup();
+			t.discord.external.set(
+				"opentdb.com/api.php?amount=1&encode=url3986",
+				{
+					status: 503,
+					contentType: "text/html",
+					body: "<h1>busy</h1>",
+				},
+			);
+			const start = t.discord.mark();
+			t.discord.userSends(s.general, s.alice, "ip!trivia");
+			const call = await t.discord.waitForBotMessage(s.general, {
+				after: start,
+			});
+			expect(call.body.content).toContain("Something went wrong on my side");
+			expect(
+				await t.bot.query(
+					"select id from error_reports where guild = ?",
+					[s.guild.id],
+				),
+			).toHaveLength(1);
+		});
 	});
 });
