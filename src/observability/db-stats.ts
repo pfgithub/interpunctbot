@@ -324,15 +324,15 @@ async function collect(now: number): Promise<StatRow[]> {
 }
 
 async function write(
-	shard: number,
+	processIndex: number,
 	now: number,
 	rows: StatRow[],
 ): Promise<void> {
 	if (!rows.length) return;
 	const day = dayString(now);
 	await db()(TABLE)
-		.insert(rows.map((r) => ({ day, shard, ...r })))
-		.onConflict(["day", "shard", "metric", "key"])
+		.insert(rows.map((r) => ({ day, process: processIndex, ...r })))
+		.onConflict(["day", "process", "metric", "key"])
 		.merge(["value"]);
 }
 

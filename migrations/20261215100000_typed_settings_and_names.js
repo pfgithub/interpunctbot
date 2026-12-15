@@ -15,6 +15,9 @@
 //   database has it (down leaves them).
 // error_reports
 // - `guild` → `guild_id`.
+// usage_daily, stats_daily
+// - `shard` → `process`: it's the index of the bot process that wrote the row (each process
+//   holds several shards).
 //
 // The values are copied a batch of rows at a time, into new columns, before the old ones
 // are dropped. down: the old columns and names come back, with the values in their old
@@ -80,6 +83,8 @@ const RENAMED = [
 	["timed_events", "started_at_time", "started_at"],
 	["timed_events", "completed_at_time", "completed_at"],
 	["error_reports", "guild", "guild_id"],
+	["usage_daily", "shard", "process"],
+	["stats_daily", "shard", "process"],
 ];
 
 /** timed_events' indexes: [old name, new name, columns, method] */
