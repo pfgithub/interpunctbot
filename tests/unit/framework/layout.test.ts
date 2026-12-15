@@ -29,7 +29,7 @@ import {
 } from "../../../src/bot/framework/message";
 import { reply } from "../../../src/bot/framework/response";
 import { wireView } from "../../../src/bot/framework/view";
-import { fwHarness, press, slash } from "./fwharness";
+import { fwHarness, press, slash } from "./framework-harness";
 
 const V2 = d.MessageFlags.IsComponentsV2;
 

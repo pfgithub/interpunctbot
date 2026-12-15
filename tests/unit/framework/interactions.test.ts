@@ -1,7 +1,7 @@
 // src/bot/framework/{framework,interactions}.ts with a fake runtime: which interactions the
 // framework takes, and what it answers and counts when things go wrong.
 
-import { fakeRuntime } from "./fwharness";
+import { fakeRuntime } from "./framework-harness";
 import * as d from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import {
