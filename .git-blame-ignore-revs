@@ -13,3 +13,5 @@ ff01047ab3b2d484d2dd22f674defa39bf4ebcb9
 8da07608c29e8636e9fe49abe22d7a8a012a7288
 # Format tests/scenarios/reaction-games.test.ts (no other changes)
 bb15cd9d54ded6f158156c9e1cdc1399de274a75
+# Format tests/scenarios/edge-shards.test.ts (no other changes)
+9253ffcd19ddf8e4011af838f24be8e9828a41d0
