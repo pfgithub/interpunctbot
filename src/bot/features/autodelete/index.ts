@@ -12,12 +12,19 @@ import { createPauseTracker } from "./pause";
 import { autodeletePanel, autodeleteCommand } from "./panel";
 import { autopublishAdd } from "./autopublish";
 import { oldCommands } from "./commands";
+import { setautodeletelimit } from "./owner";
 import { docsPages } from "./docs";
 import { autodeleteSetup, loadRules } from "./storage";
 
 export const autodelete: Feature = {
 	name: "autodelete",
-	commands: [autodeleteCommand, autopublishAdd, ...oldCommands],
+	commands: [
+		autodeleteCommand,
+		autopublishAdd,
+		...oldCommands,
+		// the owner's
+		setautodeletelimit,
+	],
 	slashGroups: [
 		slashGroup(
 			"autopublish",
