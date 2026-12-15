@@ -1,7 +1,6 @@
 // speedrun.com's API (https://github.com/speedruncomorg/api): only the fields used here.
 
 import { fetchJson } from "../../../lib/fetch-json";
-import { log } from "../../../observability/log";
 
 export type Category = {
 	id: string;
@@ -44,24 +43,21 @@ export type Leaderboard = {
 export async function gamesByAbbreviation(
 	abbreviation: string,
 ): Promise<(Game & { categories: { data: Category[] } })[]> {
-	const start = Date.now();
 	const res = await fetchJson<{
 		data: (Game & { categories: { data: Category[] } })[];
 	}>`https://www.speedrun.com/api/v1/games?abbreviation=${abbreviation}&embed=categories`;
-	log.debug("speedrun: got games", { ms: Date.now() - start });
 	return res.data;
 }
 
 /** The game's full-game categories. */
 export async function gameCategories(gameId: string): Promise<Category[]> {
-	const start = Date.now();
 	const res = await fetchJson<{
 		data: Category[];
 	}>`https://www.speedrun.com/api/v1/games/${gameId}/categories`;
-	log.debug("speedrun: got categories", { ms: Date.now() - start });
 	return res.data.filter((cat) => cat.type === "per-game");
 }
 
+/** One category, by its id. */
 export async function category(id: string): Promise<Category> {
 	return (
 		await fetchJson<{
@@ -70,6 +66,7 @@ export async function category(id: string): Promise<Category> {
 	).data;
 }
 
+/** A full-game category's leaderboard, with its category, game and players. */
 export async function leaderboard(
 	gameId: string,
 	categoryId: string,

@@ -75,10 +75,12 @@ function canEmbed(ctx: Ctx): boolean {
 const card = (ctx: Ctx, c: Card): Response =>
 	reply(cardMessage(c, canEmbed(ctx)));
 
-/** The run in a place, or a runner's run (by speedrun.com username). */
+/** Which run to show: the one in a place, or a runner's (by speedrun.com username). */
+type RunChoice = { place: number } | { runner: string };
+
 async function showRun(
 	ctx: GuildCtx,
-	which: number | string,
+	which: RunChoice,
 	categoryName: string,
 ): Promise<Response> {
 	const start = ctx.now();
@@ -86,30 +88,43 @@ async function showRun(
 	const board = await api.leaderboard(gameId, category.id);
 	const player = (id: string) => board.players.data.find((p) => p.id === id);
 	const found = board.runs.find((r) =>
-		typeof which === "string"
+		"runner" in which
 			? player(
 					r.run.players[0]?.id ?? "",
-				)?.names.international.toLowerCase() === which.toLowerCase()
-			: r.place === which,
+				)?.names.international.toLowerCase() ===
+				which.runner.toLowerCase()
+			: r.place === which.place,
 	);
 	if (!found)
-		return typeof which === "string"
-			? fail(raw(escapeNoPings(`No runs found for player ${which}.`)))
-			: fail(raw(`No run found in ${ordinal(which)} place.` + MORE_INFO));
+		return "runner" in which
+			? fail(
+					raw(
+						escapeNoPings(
+							`No runs found for player ${which.runner}.`,
+						),
+					),
+				)
+			: fail(
+					raw(
+						`No run found in ${ordinal(which.place)} place.` +
+							MORE_INFO,
+					),
+				);
 	const run = found.run;
 	// a speedrun.com run always has at least one player
 	const runner = player(run.players[0]!.id)!;
 	const boardCategory = board.category.data;
+	// the game's trophy pictures: trophy-1st to trophy-4th
 	const trophy = ownGet(
 		board.game.data.assets,
-		"trophy-" + ["1st", "2nd", "3rd", "4th"][found.place - 1],
+		`trophy-${ordinal(found.place)}`,
 	);
 	return card(ctx, {
 		url: run.weblink,
 		title: escape(speedrunTimeFormat(run.times.primary_t)),
 		author: {
 			name: runner.names.international,
-			icon_url: runner.location
+			iconUrl: runner.location
 				? `https://www.speedrun.com/images/flags/${runner.location.country.code}.png`
 				: undefined,
 			url: runner.weblink,
@@ -142,7 +157,7 @@ const wr = command({
 	args: { category: categoryArg() },
 	requires: { guild: true },
 	run: (ctx, { category = "" }) =>
-		defer("public", () => showRun(ctx, 1, category)),
+		defer("public", () => showRun(ctx, { place: 1 }, category)),
 });
 
 /** A whole number above 0, written as one ("2", not "2.0" or "+2"). */
@@ -189,7 +204,7 @@ const leaderboard = command({
 							MORE_INFO,
 					),
 				);
-			return await showRun(ctx, place, category);
+			return await showRun(ctx, { place }, category);
 		}),
 });
 
@@ -217,7 +232,7 @@ const pb = command({
 	},
 	requires: { guild: true },
 	run: (ctx, { username, category = "" }) =>
-		defer("public", () => showRun(ctx, username, category)),
+		defer("public", () => showRun(ctx, { runner: username }, category)),
 });
 
 const rules = command({
