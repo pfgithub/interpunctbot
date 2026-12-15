@@ -252,8 +252,9 @@ certificate and passes `/ssh-tunnel/` to websockify, which only forwards to the 
 own sshd. Logins still need the session's SSH key, listed in `authorizedKeys`.
 
 - A new session makes a new key (the old one is lost with its container); it asks you to
-  put its public key in `interpunct.agentAccess.authorizedKeys` (and in
-  `scripts/agent/rescue-access.sh` if it should install from a rescue system), and you give
+  put its public key in `nix/agent-access.json` (`sessionKey`, which the host's
+  `authorizedKeys` reads) and in `scripts/agent/rescue-access.sh` (a unit test checks the two
+  match), and you give
   it the server's host key (`cat /etc/ssh/ssh_host_ed25519_key.pub`), which pins the server.
 - The session connects with `scripts/agent/ssh.sh` and deploys the working tree with
   `scripts/agent/deploy-test-vm.sh HOST interpunct` (builds on the server, then checks the

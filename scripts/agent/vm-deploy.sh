@@ -10,11 +10,13 @@ export PATH=/run/current-system/sw/bin
 log() { echo "[$(date +%T)] $*"; }
 
 ws_bin() { systemctl show -P ExecStart interpunct-agent-websockify | grep -o '/nix/store/[^ ;]*/bin/websockify' | head -1; }
+# the loopback port websockify listens on (interpunct.agentAccess.port), from the unit itself
+ws_port() { systemctl show -P ExecStart interpunct-agent-websockify | grep -o '127\.0\.0\.1:[0-9]*' | grep -v ':22$' | head -1 | cut -d: -f2; }
 selftest() {
   local ws py
   ws=$(ws_bin)
   py=$(head -1 "$(dirname "$ws")/.websockify-wrapped" | sed 's/^#!//; s/ .*//')
-  "$py" /root/tunnel-selftest.py >/dev/null 2>&1
+  "$py" /root/tunnel-selftest.py "$(ws_port)" >/dev/null 2>&1
 }
 
 log "rebuild start (.#$CONFIG)"
@@ -34,6 +36,7 @@ done
 journalctl -u interpunct-agent-websockify -n 5 --no-pager
 log "FALLBACK: new websockify failed the selftest; starting a temporary one"
 ws=$(ws_bin)
+port=$(ws_port)
 systemctl stop interpunct-agent-websockify
-systemd-run --unit "agent-ws-fallback-$(date +%s)" "$ws" 127.0.0.1:8091 127.0.0.1:22
+systemd-run --unit "agent-ws-fallback-$(date +%s)" "$ws" "127.0.0.1:$port" 127.0.0.1:22
 log DONE-FAILED; exit 1
