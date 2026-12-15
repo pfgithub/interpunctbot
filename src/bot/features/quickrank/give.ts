@@ -558,8 +558,8 @@ export const givePanel = element<GiveState, GiveMsg, InServer>({
 					: undefined;
 			// a select's choice comes after its parts
 			case GIVE_TAG.pick: {
-				// a select's part is one digit, then its values; a panel posted with a
-				// single select has the values straight after the tag
+				// a select's part (one digit) comes before its values; an id without one
+				// is read as part 0
 				const parted = a !== undefined && /^\d$/.test(a);
 				const values = parted ? rest : a ? [a, ...rest] : [];
 				return {
