@@ -146,11 +146,6 @@ A session says in its report which files it read, so none is skipped.
 C read every file of its share. What it found and didn't fix, because the fix is in another
 share or wants its own change:
 
-- **Panels repeat the framework's job (D):** the accent colours (`WARNING`, `ON`) are
-  written in 5 panels (tickets, quickrank, welcome, autodelete, panels/builder), and a
-  `warn` reply helper in about 10 files. Discord's 25-option select limit is a constant in
-  several features (`custom-commands/message-menu.ts`, `autoban/panel.ts`,
-  `quickrank/ranks.ts`). Both belong in the framework.
 - **`framework/timers.ts`'s `timedEvent` takes a hand-written `parse` (D):** it could take a
   stored-json `Check` itself; the ticket timers and remindme pass one through `parse`.
 

@@ -3,24 +3,25 @@
 
 import {
 	denial,
+	type Design,
 	designGist,
 	dropBlocks,
-	inServer,
-	messageAction,
-	postedDesign,
-	reply,
-	rowsAsBlock,
-	type Design,
 	type FetchedButton,
 	type FetchedMessage,
 	type GuildCtx,
-	type Response,
+	inServer,
 	manageServer,
+	messageAction,
+	postedDesign,
+	reply,
+	type Response,
+	rowsAsBlock,
+	warning,
 } from "../../framework";
 import { colorOfStyle, managesServer, type PanelButton } from "./panel";
 import { grantedRole, inertButton } from "./buttons";
 import { MAX_BUTTONS } from "./builder-state";
-import { panelBuilder, stateOf, warn } from "./builder";
+import { panelBuilder, stateOf } from "./builder";
 import { customEmojiId } from "../../../lib/text";
 
 /** A posted button as the builder has it; undefined if it isn't a panel's. */
@@ -104,7 +105,7 @@ export const editButtonsAction = messageAction({
 			});
 		const buttons = postedButtons(ctx, m);
 		if (m.authorId !== ctx.guilds.botUserId || !buttons)
-			return warn("That message isn't one of mine with buttons.");
+			return warning("That message isn't one of mine with buttons.");
 		return panelBuilder.create(
 			ctx,
 			await stateOf(ctx, {

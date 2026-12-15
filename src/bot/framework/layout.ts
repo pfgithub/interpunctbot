@@ -380,3 +380,13 @@ class LayoutWriter {
 		};
 	}
 }
+
+/** A panel's accent colour by its state (layout containers' `accent`). */
+export const ACCENT = {
+	/** something needs fixing before it works */
+	warning: 0xc46800,
+	/** turned on and working */
+	on: 0x23a55a,
+	/** turned off */
+	off: 0x80848e,
+} as const;

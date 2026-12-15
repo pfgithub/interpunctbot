@@ -11,34 +11,35 @@
 import {
 	callOf,
 	code,
+	type Ctx,
 	denial,
+	type Design,
 	designCode,
 	designHint,
 	designLayout,
 	dropBlocks,
 	fail,
+	type FetchedMessage,
 	labelled,
+	manageServer,
 	MAX_CONTENT,
 	MAX_MODAL_TEXT,
+	MAX_SELECT_OPTIONS,
 	messageAction,
+	type Modal,
 	modalText,
 	postedDesign,
 	raw,
 	refusedForPermission,
 	reply,
+	type Response,
 	route,
 	storedDesign,
 	Text,
 	textBlock,
 	textInput,
-	type Ctx,
-	type Design,
-	type FetchedMessage,
-	type Modal,
-	type Response,
-	manageServer,
 	typedCommand,
-	MAX_SELECT_OPTIONS,
+	warning,
 } from "../../framework";
 import { savedRepliesCommand } from "./panel";
 import { replyName, saveReply, whyNot } from "./save-reply";
@@ -50,9 +51,6 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 
 const manages = async (ctx: Ctx) =>
 	!!ctx.guild && !(await denial(ctx, manageServer));
-
-const warn = (text: string) =>
-	reply(raw(text), { visibility: "private", tone: "warning" });
 
 // ---------------------------------------------------------------- save
 
@@ -132,7 +130,7 @@ export const saveRoute = route({
 		});
 		const editWith = (await callOf(ctx, savedRepliesCommand)).markdown;
 		const why = whyNot(outcome, name, editWith);
-		if (why) return warn(why);
+		if (why) return warning(why);
 		const prefix = await ctx.guild.settings.loadPrefix();
 		const typed = code(typedCommand(prefix, replyName(name))).markdown;
 		return reply(
@@ -279,7 +277,7 @@ export const answerRoute = route({
 			(r) => r.name === name,
 		);
 		if (!chosen)
-			return warn(
+			return warning(
 				typed
 					? "There's no saved reply by that name."
 					: "That reply was removed meanwhile.",

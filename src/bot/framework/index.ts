@@ -56,6 +56,7 @@ export { docsPage, errorPage } from "./feature";
 export type { DocsPage, Feature } from "./feature";
 export type { Field, Input } from "./input";
 export {
+	ACCENT,
 	container,
 	file,
 	fitsLimits,
@@ -152,6 +153,7 @@ export {
 	openModal,
 	reply,
 	update,
+	warning,
 	withWarnings,
 } from "./response";
 export type { Response } from "./response";
