@@ -461,7 +461,7 @@ describe("channel management", () => {
 			`);
 		});
 
-		it("KNOWN BUG: sends to a channel the runner can't see or write in", async () => {
+		it("doesn't send to a channel the runner can't see or write in", async () => {
 			const guild = t.discord.createGuild();
 			const general = guild.addChannel("general");
 			const mods = guild.addRole("channel mods", Perm.ManageChannels);
@@ -480,12 +480,17 @@ describe("channel management", () => {
 			});
 			t.discord.deliverGuild(guild);
 			const start = t.discord.mark();
-			await run(general, mod, `ip!send <#${staff.id}> hi`);
+			expect(await run(general, mod, `ip!send <#${staff.id}> hi`))
+				.toMatchInlineSnapshot(`
+				[
+				  "<@<user:mod>>, <:error:0> Your message wasn't sent to <#<channel:staff>>: you can't send messages there.",
+				]
+			`);
 			expect(
 				t.discord
 					.callsSince(start)
 					.filter((c) => c.path === `/channels/${staff.id}/messages`),
-			).toHaveLength(1);
+			).toEqual([]);
 		});
 
 		it("needs at least one channel", async () => {

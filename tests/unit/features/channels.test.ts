@@ -1,6 +1,7 @@
 // src/bot/features/channels: purge's choice between bulk and one-at-a-time deletes, its
 // count checks, and which mentioned channels send uses, with the framework's fake ctx.
 
+import { PermissionFlagsBits } from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import { purge } from "../../../src/bot/features/channels/purge";
 import { send } from "../../../src/bot/features/channels/send";
@@ -107,7 +108,16 @@ describe("send", () => {
 		guildPayload({
 			id: "1",
 			ownerId: "9",
-			roles: [role("1", "@everyone", 0, 0n)],
+			// the runner sends only where they may see and send messages themselves
+			roles: [
+				role(
+					"1",
+					"@everyone",
+					0,
+					PermissionFlagsBits.ViewChannel |
+						PermissionFlagsBits.SendMessages,
+				),
+			],
 			channels: [
 				{ id: "20000000000000001", name: "general" },
 				{ id: "20000000000000002", name: "voice", type: 2 },
