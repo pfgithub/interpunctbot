@@ -5,6 +5,7 @@
 // (Next step during an animation finishes it; acting by hand takes over and drops it).
 
 import type {
+	MessageRef,
 	Step,
 	StepOf,
 	WorldChannel,
@@ -15,7 +16,8 @@ import {
 	COMPONENT,
 	findButton,
 	findSelect,
-	messageTranscript,
+	pickMessage,
+	typed,
 	type Names,
 	type ViewMessage,
 } from "../flow/view.ts";
@@ -148,28 +150,6 @@ async function type(
 	show(text);
 }
 
-/**
- * A flow text's templates as the user would type them and the transcript shows them:
- * `{#welcome}` is #welcome, `{member}` @member, `{member.id}` their id.
- */
-export function typed(text: string, names: Names = {}): string {
-	const idOf = (kind: string, name: string) =>
-		Object.entries(names).find(
-			([, n]) => n.kind === kind && n.name === name,
-		)?.[0];
-	return text.replace(
-		/\{([#@]?)([^{}]+?)(\.id)?\}|\{:(\w+):\}/g,
-		(all, sigil: string, name: string, id: string, emoji: string) => {
-			if (emoji) return `:${emoji}:`;
-			const kind =
-				sigil === "#" ? "channel" : sigil === "@" ? "role" : "user";
-			if (id) return idOf(kind, name) ?? all;
-			if (sigil) return sigil + name;
-			return idOf("user", name) ? `@${name}` : all;
-		},
-	);
-}
-
 /** The side's chat box, as the animation shows it. */
 function chatBox(side: number): HTMLElement | null {
 	return document.getElementById(`pane-fake-${side}`);
@@ -180,28 +160,19 @@ function fxLayer(side: number): HTMLElement | null {
 	return document.getElementById(`pane-fx-${side}`);
 }
 
-/** The message a step acts on, as the runner picks it (runner.ts `pick`). */
+/** The message a step acts on, as the runner picks it (view.ts pickMessage). */
 function pick(
 	stage: Stage,
-	ref: { from?: string; contains?: string; last?: number } | undefined,
+	ref: MessageRef | undefined,
 	has: (m: ViewMessage) => boolean,
 ): ViewMessage | undefined {
-	const list = [...stage.messages].reverse().filter((m) => {
-		if (ref?.from === "bot" && !m.author.bot) return false;
-		if (ref?.from && ref.from !== "bot" && m.author.name !== ref.from)
-			return false;
-		if (
-			ref?.contains &&
-			!messageTranscript(m, stage.names).includes(
-				typed(ref.contains, stage.names),
-			)
-		)
-			return false;
-		return true;
-	});
-	const m =
-		ref?.last !== undefined ? list[ref.last - 1] : list.find((v) => has(v));
-	return m && has(m) ? m : undefined;
+	return pickMessage(
+		[...stage.messages].reverse(),
+		(m) => m,
+		ref,
+		has,
+		stage.names,
+	);
 }
 
 function messageEl(stage: Stage, m: ViewMessage): HTMLElement | null {

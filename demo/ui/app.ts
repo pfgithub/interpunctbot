@@ -10,6 +10,7 @@ import {
 	findButton,
 	FLAG,
 	namePattern,
+	typed,
 	type ViewMessage,
 } from "../flow/view.ts";
 import {
@@ -38,7 +39,6 @@ import {
 	setField,
 	slashHtml,
 	slashOptions,
-	typed,
 	whileRunning,
 } from "./playback.ts";
 import {

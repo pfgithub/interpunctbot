@@ -45,6 +45,7 @@ import {
 	findButton,
 	findSelect,
 	messageTranscript,
+	pickMessage,
 	namePattern,
 	type Component,
 	type NameKind,
@@ -510,32 +511,14 @@ export class FlowSession {
 		has: (v: ViewMessage) => boolean,
 		what: string,
 	): FakeMessage {
-		const names = this.names();
-		const list = this.messagesFor(channel, user)
-			.reverse()
-			.filter((m) => {
-				const v = this.view(m);
-				if (ref?.from === "bot" && !v.author.bot) return false;
-				if (
-					ref?.from &&
-					ref.from !== "bot" &&
-					v.author.name !== ref.from
-				)
-					return false;
-				if (
-					ref?.contains &&
-					!messageTranscript(v, names).includes(
-						this.expand(ref.contains),
-					)
-				)
-					return false;
-				return true;
-			});
-		const m =
-			ref?.last !== undefined
-				? list[ref.last - 1]
-				: list.find((x) => has(this.view(x)));
-		if (!m || !has(this.view(m)))
+		const m = pickMessage(
+			this.messagesFor(channel, user).reverse(),
+			(x) => this.view(x),
+			ref,
+			has,
+			this.names(),
+		);
+		if (!m)
 			throw new NothingToActOn(
 				`no message with ${what} in #${channel.name}` +
 					(ref ? ` matching ${JSON.stringify(ref)}` : ""),
