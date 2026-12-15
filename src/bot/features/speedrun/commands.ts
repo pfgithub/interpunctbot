@@ -63,14 +63,14 @@ async function gameAndCategory(
 		};
 	const categories = await api.gameCategories(saved.gameId);
 	const category = categories.find((c) => sameCategory(c.name, categoryName));
-	if (!category)
-		throw new UserError(
-			raw(
-				`The category ${escapeNoPings(categoryName)} is not on the selected game. Valid categories are: ${escapeNoPings(categories.map((c) => c.name).join(", "))}.` +
-					MORE_INFO,
-			),
-		);
+	if (!category) throw new UserError(notACategory(categoryName, categories));
 	return { gameId: saved.gameId, category };
+}
+
+/** The error for a category name that isn't one of the game's `categories`. */
+function notACategory(name: string, categories: readonly api.Category[]) {
+	const valid = categories.map((c) => c.name).join(", ");
+	return markup`The category ${name} is not on the selected game. Valid categories are: ${valid}.${raw(MORE_INFO)}`;
 }
 
 /** An embed where the bot can embed links in the channel (unknown: it tries), else text. */
@@ -314,12 +314,7 @@ const set: Command = command({
 			const category = categories.find((c) =>
 				sameCategory(c.name, categoryName),
 			);
-			if (!category)
-				return fail(
-					raw(
-						`The category \`${escapeMarkdown(categoryName)}\` is not in the game.\n\tValid categories: ${escapeMarkdown(categories.map((c) => c.name).join(", "))}`,
-					),
-				);
+			if (!category) return fail(notACategory(categoryName, categories));
 			await saveDefault(ctx.guild.id, game.id, category.id); // requires.guild
 			return reply(
 				raw(

@@ -251,8 +251,8 @@ describe("speedrun", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> The category \`100%\` is not in the game.
-					Valid categories: Any%, All Red Berries",
+				  "<@<user:owner>>, <:error:0> The category 100% is not on the selected game. Valid categories are: Any%, All Red Berries.
+				> More Info: <https://interpunct.info/speedrun>",
 				]
 			`);
 		});
@@ -267,8 +267,8 @@ describe("speedrun", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> The category \`chapter 1\` is not in the game.
-					Valid categories: Any%, All Red Berries",
+				  "<@<user:owner>>, <:error:0> The category chapter 1 is not on the selected game. Valid categories are: Any%, All Red Berries.
+				> More Info: <https://interpunct.info/speedrun>",
 				]
 			`);
 		});
