@@ -6,6 +6,7 @@ import { fork, type ChildProcess } from "child_process";
 import { appPath } from "./paths";
 import { log, setLogShard } from "./observability/log";
 import { env } from "./env";
+import { logUnhandledRejections, onShutdown } from "./lib/shutdown";
 
 // Bot processes get no __proto__ accessor and no code generation from strings (defence in
 // depth; the bot must keep working under both). They also get this process's other node flags
@@ -102,12 +103,19 @@ const start = (index: number) => {
 	});
 };
 for (let i = 0; i < count; i++) start(i);
-const stop = () => {
-	stopping = true;
-	for (const c of children) c.kill("SIGTERM");
-	if (!children.size) process.exit(0);
-	for (const c of children)
-		c.on("exit", () => !children.size && process.exit(0));
-};
-process.on("SIGTERM", stop);
-process.on("SIGINT", stop);
+logUnhandledRejections();
+// the bot processes get the signal too (systemd signals the whole service); pass it on for
+// a launcher run by hand, and exit once they all have (each takes at most 10 s)
+onShutdown(
+	"launcher",
+	() =>
+		new Promise<void>((resolve) => {
+			stopping = true;
+			if (!children.size) return resolve();
+			for (const c of children) {
+				c.on("exit", () => !children.size && resolve());
+				c.kill("SIGTERM");
+			}
+		}),
+	20_000,
+);

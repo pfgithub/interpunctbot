@@ -22,6 +22,7 @@ import { startEdgeMetrics } from "./metrics";
 import { log } from "../observability/log";
 import { edgeSocketPath } from "./socket-path";
 import { env } from "../env";
+import { logUnhandledRejections, onShutdown } from "../lib/shutdown";
 
 function readToken(): string {
 	const dir = env.credentialsDirectory;
@@ -76,6 +77,7 @@ function listen(
 }
 
 async function main(): Promise<void> {
+	logUnhandledRejections();
 	const token = readToken();
 	const upstream = (env.discordApiUrl ?? "https://discord.com/api").replace(
 		/\/$/,
@@ -104,13 +106,14 @@ async function main(): Promise<void> {
 	log.info(`edge: gateway relay listening on ${gatewayAt}`);
 	log.info(`edge: REST proxy listening on ${restAt}`);
 
-	const shutdown = () => {
-		rest.server.close();
-		gateway.server.close();
-		process.exit(0);
-	};
-	process.on("SIGTERM", shutdown);
-	process.on("SIGINT", shutdown);
+	onShutdown(
+		"edge",
+		() => {
+			rest.server.close();
+			gateway.server.close();
+		},
+		5_000,
+	);
 }
 
 main().catch((e: unknown) => {
