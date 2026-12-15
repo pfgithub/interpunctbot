@@ -183,11 +183,12 @@ export function interactionRoutes(fake: FakeDiscord): void {
 		if (fake.storeInteractionReplies) {
 			// the first followup after a defer fills in the "thinking…" message
 			const reply = fake.replyMessages.get(id);
-			if (reply && reply.flags & LOADING && !reply.deleted)
-				return {
-					status: 200,
-					body: fake.applyEdit(reply, body ?? {}),
-				};
+			if (reply && reply.flags & LOADING && !reply.deleted) {
+				const filled = fake.applyEdit(reply, body ?? {});
+				return query.wait === "true"
+					? { status: 200, body: filled }
+					: { status: 204 };
+			}
 			const msg = fake.storeReply(id, body);
 			if (msg && query.wait === "true")
 				return { status: 200, body: fake.messageToApi(msg) };
