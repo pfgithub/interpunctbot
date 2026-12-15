@@ -152,9 +152,6 @@ share or wants its own change:
   ":x: You do not have permission to manage @role" where every other giving path answers with
   `cantGiveRole`'s error page. That returns an interaction Response; the reaction path posts a
   Text in the channel from a ReactionCtx, so sharing it needs a Text form of `docsError`.
-- **Give a rank's state is `given?` plus `undone?` (`quickrank/give.ts`):** three states in
-  two fields. A union would change the stored panel state, so it wants a reading of the old
-  shape too.
 - **`ip!customcommands` showing its help page is tested in custom-commands.test.ts:** it
   tests D's help fallback, not the feature.
 
