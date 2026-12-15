@@ -871,6 +871,27 @@ describe("ticket creation: the CREATETICKET button", () => {
 		).toEqual([]);
 	});
 
+	it("KNOWN BUG: autoclose still closes a ticket after tickets are turned off", async () => {
+		const s = await setup({
+			ticket: (ids) => ({
+				category: ids.category,
+				welcome: "Hi.",
+				autoclose: 1000,
+				deleteAfter: 1000,
+			}),
+		});
+		const { start } = await press(s);
+		const channel = ticketOf(s);
+		// Turn tickets off removes every ticket setting; open tickets stay
+		await t.bot.query("update guilds set ticket = null where id = ?", [
+			s.guild.id,
+		]);
+		await waitForBotText(t.discord, channel, {
+			after: start,
+			match: /^🔒 Closed/,
+		});
+	});
+
 	// ---------------------------------------------------------------- restarts
 
 	it("a button posted before a restart still opens a ticket after it", async () => {
