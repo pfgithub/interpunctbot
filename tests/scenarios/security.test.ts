@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useBot, dbJson } from "../harness/bot";
-import { ROUTES } from "../harness/routes";
+import { ROUTES } from "../harness/route-names";
 import { sleep } from "../../src/lib/sleep";
 import {
 	Perm,

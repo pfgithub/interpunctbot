@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { idOf } from "../harness/layout";
-import { ROUTES } from "../harness/routes";
+import { ROUTES } from "../harness/route-names";
 import { sleep } from "../../src/lib/sleep";
 import type { FakeMessage } from "../harness/fake-discord";
 
