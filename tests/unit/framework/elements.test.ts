@@ -543,6 +543,33 @@ describe("an unfinished form", () => {
 		expect(saved.kind).toBe("update");
 	});
 
+	it("KNOWN BUG: a stored draft that doesn't fit throws (should be an old form)", async () => {
+		const { knex, elements } = await memoryDb();
+		const ctx = testCtx({ elements, now: 1000 });
+		const created = await named.create(ctx, { name: "ab" });
+		const press = async (id: string, c: Ctx = ctx) =>
+			(
+				await pressElement(named, parseCustomId(id)!, [], c, {
+					ownerIds: [],
+					message: { layout: false },
+				})
+			).responses[0]!;
+		const opened = await press(customIdOf(created));
+		if (opened.kind !== "modal") throw new Error(opened.kind);
+		const refused = await press(
+			opened.modal.customId,
+			submitted(ctx, "abcdef"),
+		);
+		const keep = customIdOf(refused);
+		// the right element and user, but its values aren't a list of fields
+		const row = await knex("elements").where({ kind: "DRAFT" }).first();
+		const stored = JSON.parse(row.state) as object;
+		await knex("elements")
+			.where({ kind: "DRAFT" })
+			.update({ state: JSON.stringify({ ...stored, values: 5 }) });
+		await expect(press(keep)).rejects.toThrow(TypeError);
+	});
+
 	it("keepDraft: false opts out", async () => {
 		const elements = await memoryElements();
 		const ctx = testCtx({ elements, now: 1000 });
