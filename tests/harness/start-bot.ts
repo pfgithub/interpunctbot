@@ -212,15 +212,57 @@ async function queryDb(
 	}
 }
 
+/**
+ * Starts the bot behind its edge, against `discord`: a fresh config dir and migrated database,
+ * the events socket, the edge, then the bot, and resolves once every bot process is ready.
+ */
 export async function startBot(
 	discord: FakeDiscord,
 	opts: BotOptions = {},
 ): Promise<BotProcess> {
+	const root = opts.root ?? ROOT;
 	const configDir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-test-"));
-	const dbPath = PG_URL
+	const dbPath = dbPathIn(configDir);
+	writeConfig(configDir, dbPath, opts);
+	await migrate(dbPath, root);
+	await opts.beforeStart?.((sql, bindings) => queryDb(dbPath, sql, bindings));
+	const entry = botEntry(root);
+	const events = await listenForEvents(configDir, discord);
+	const edge = await startEdge({ root, configDir, discord, events, opts });
+	const { bot, waitUntilReady } = runBot({
+		root,
+		entry,
+		configDir,
+		dbPath,
+		discord,
+		events,
+		edge,
+		opts,
+	});
+	try {
+		await waitUntilReady(0);
+	} catch (e) {
+		// don't leave the edge (and a bot that's still starting) running behind a failed start
+		await bot.stop();
+		throw e;
+	}
+	return bot;
+}
+
+/** The bot's database: a file in its config dir, or its own database on TEST_PG_URL. */
+function dbPathIn(configDir: string): string {
+	return PG_URL
 		? "ipbot_test_" +
-			path.basename(configDir).replace(/\W/g, "_").toLowerCase()
+				path.basename(configDir).replace(/\W/g, "_").toLowerCase()
 		: path.join(configDir, "test.db");
+}
+
+/** The config dir's files: the bot's settings (config.json, or settings.json and credentials/) and knexfile.json. */
+function writeConfig(
+	configDir: string,
+	dbPath: string,
+	opts: BotOptions,
+): void {
 	// the bot gets no token: only the edge (started below) has it
 	fs.writeFileSync(
 		path.join(configDir, "config.json"),
@@ -250,10 +292,24 @@ export async function startBot(
 			test: knexConfig(dbPath),
 		}),
 	);
-	const root = opts.root ?? ROOT;
-	await migrate(dbPath, root);
-	await opts.beforeStart?.((sql, bindings) => queryDb(dbPath, sql, bindings));
+}
 
+/** The config dir (after keeping its coverage) and, on Postgres, the bot's database. */
+async function removeConfigDir(
+	configDir: string,
+	dbPath: string,
+): Promise<void> {
+	keepBuiltCoverage(
+		path.join(configDir, "coverage"),
+		path.basename(configDir),
+	);
+	fs.rmSync(configDir, { recursive: true, force: true });
+	if (PG_URL)
+		await pgAdmin(`DROP DATABASE IF EXISTS "${dbPath}" WITH (FORCE)`);
+}
+
+/** The bot's entry point in `root`'s build. */
+function botEntry(root: string): string {
 	// a demo ref older than src/bot/main.ts has its entry at built/index.js
 	const entry = [
 		path.join(root, "built", "src", "bot", "main.js"),
@@ -263,13 +319,30 @@ export async function startBot(
 		throw new Error(
 			"built/src/bot/main.js missing: globalSetup should have run tsc",
 		);
+	return entry;
+}
 
-	// What the bot and the edge finished doing (src/observability/test-events.ts): each process
-	// connects to this socket and writes JSON lines.
-	const eventsSocket = path.join(configDir, "events.sock");
+/** What the bot and the edge report (src/observability/test-events.ts), as they report it. */
+type Events = {
+	socket: string;
+	received: ReceivedEvent[];
+	/** called after each batch of events and when the bot exits */
+	listeners: Set<() => void>;
+	close(): Promise<void>;
+};
+
+/**
+ * The socket each bot and edge process connects to and writes its events to, as JSON
+ * lines. A message the bot reports handled is passed on to the fake (discord.barrier).
+ */
+async function listenForEvents(
+	configDir: string,
+	discord: FakeDiscord,
+): Promise<Events> {
+	const socket = path.join(configDir, "events.sock");
 	const received: ReceivedEvent[] = [];
-	const eventListeners = new Set<() => void>();
-	const eventServer = net.createServer((conn) => {
+	const listeners = new Set<() => void>();
+	const server = net.createServer((conn) => {
 		let buffered = "";
 		conn.on("data", (chunk) => {
 			buffered += chunk.toString();
@@ -284,141 +357,194 @@ export async function startBot(
 				if (e.event === "messageHandled")
 					discord.messageHandled(e.channel, e.message);
 			}
-			for (const l of eventListeners) l();
+			for (const l of listeners) l();
 		});
 		// a process that exits mid-line: its partial event is dropped
 		conn.on("error", () => {});
 	});
-	await new Promise<void>((resolve) =>
-		eventServer.listen(eventsSocket, resolve),
-	);
+	await new Promise<void>((resolve) => server.listen(socket, resolve));
+	return {
+		socket,
+		received,
+		listeners,
+		close: () => new Promise((resolve) => server.close(() => resolve())),
+	};
+}
 
-	// The edge, in front of the bot as in production: it has the token (its own credentials
-	// directory), runs the gateway shards against the fake and proxies the bot's REST calls.
-	let edgeOut = "";
-	const edgeSocketDir = path.join(configDir, "edge");
-	const edge: ChildProcess = await (async () => {
-		const edgeCreds = path.join(configDir, "edge-credentials");
-		fs.mkdirSync(edgeCreds);
-		fs.writeFileSync(path.join(edgeCreds, "token"), discord.token + "\n");
-		const edgeProc = spawn(
-			process.execPath,
-			[
-				...edgeFlags,
-				"-r",
-				path.join(HARNESS, "no-network.cjs"),
-				path.join(root, "built", "src", "edge", "main.js"),
-			],
-			{
-				cwd: root,
-				env: {
-					...process.env,
-					CREDENTIALS_DIRECTORY: edgeCreds,
-					DISCORD_API_URL: discord.apiUrl,
-					INTERPUNCT_EDGE_SOCKET_DIR: edgeSocketDir,
-					INTERPUNCT_TEST_EVENTS: eventsSocket,
-					...(COVERAGE_DIR
-						? { NODE_V8_COVERAGE: path.join(configDir, "coverage") }
-						: {}),
-					...opts.edgeEnv,
-				},
-				stdio: ["ignore", "pipe", "pipe"],
+/** The running edge: its process, what it printed, and how to stop it. */
+type Edge = {
+	proc: ChildProcess;
+	socketDir: string;
+	output(): string;
+	stop(): Promise<void>;
+};
+
+/**
+ * The edge, in front of the bot as in production: it has the token (its own credentials
+ * directory), runs the gateway shards against the fake and proxies the bot's REST calls.
+ * Resolves once it listens for the bot.
+ */
+async function startEdge(o: {
+	root: string;
+	configDir: string;
+	discord: FakeDiscord;
+	events: Events;
+	opts: BotOptions;
+}): Promise<Edge> {
+	let out = "";
+	const socketDir = path.join(o.configDir, "edge");
+	const creds = path.join(o.configDir, "edge-credentials");
+	fs.mkdirSync(creds);
+	fs.writeFileSync(path.join(creds, "token"), o.discord.token + "\n");
+	const proc = spawn(
+		process.execPath,
+		[
+			...edgeFlags,
+			"-r",
+			path.join(HARNESS, "no-network.cjs"),
+			path.join(o.root, "built", "src", "edge", "main.js"),
+		],
+		{
+			cwd: o.root,
+			env: {
+				...process.env,
+				CREDENTIALS_DIRECTORY: creds,
+				DISCORD_API_URL: o.discord.apiUrl,
+				INTERPUNCT_EDGE_SOCKET_DIR: socketDir,
+				INTERPUNCT_TEST_EVENTS: o.events.socket,
+				...(COVERAGE_DIR
+					? { NODE_V8_COVERAGE: path.join(o.configDir, "coverage") }
+					: {}),
+				...o.opts.edgeEnv,
 			},
-		);
-		const onData = (b: Buffer) => {
-			edgeOut += b.toString();
+			stdio: ["ignore", "pipe", "pipe"],
+		},
+	);
+	const onData = (b: Buffer) => {
+		out += b.toString();
+	};
+	proc.stdout.on("data", onData);
+	proc.stderr.on("data", onData);
+	const stop = async () => {
+		if (proc.exitCode == null && proc.signalCode == null) {
+			const gone = new Promise((r) => proc.once("exit", r));
+			proc.kill("SIGTERM");
+			await gone;
+		}
+	};
+	await new Promise<void>((resolve, reject) => {
+		const listening = () => {
+			if (!o.events.received.some((e) => e.event === "edgeListening"))
+				return;
+			o.events.listeners.delete(listening);
+			resolve();
 		};
-		edgeProc.stdout.on("data", onData);
-		edgeProc.stderr.on("data", onData);
-		await new Promise<void>((resolve, reject) => {
-			const listening = () => {
-				if (!received.some((e) => e.event === "edgeListening")) return;
-				eventListeners.delete(listening);
-				resolve();
-			};
-			eventListeners.add(listening);
-			edgeProc.once("exit", (code) => {
-				eventListeners.delete(listening);
-				reject(new Error(`edge exited (code ${code})\n${edgeOut}`));
-			});
+		o.events.listeners.add(listening);
+		proc.once("exit", (code) => {
+			o.events.listeners.delete(listening);
+			reject(new Error(`edge exited (code ${code})\n${out}`));
 		});
-		return edgeProc;
-	})();
+	});
+	return { proc, socketDir, output: () => out, stop };
+}
 
+/** The bot process's command line: its node flags, preloads and entry. */
+function botArgs(o: {
+	root: string;
+	entry: string;
+	opts: BotOptions;
+}): string[] {
+	return [
+		// defence in depth (plans/security.md), as in production; no eval() on Postgres only
+		...botFlags(Boolean(PG_URL)),
+		"-r",
+		path.join(HARNESS, "no-network.cjs"),
+		...(o.opts.timerScale
+			? ["-r", path.join(HARNESS, "fast-timers.cjs")]
+			: []),
+		o.opts.botProcesses
+			? path.join(o.root, "built", "src", "launcher.js")
+			: o.entry,
+	];
+}
+
+/** The bot process's environment. */
+function botEnv(o: {
+	root: string;
+	configDir: string;
+	discord: FakeDiscord;
+	events: Events;
+	edge: Edge;
+	opts: BotOptions;
+}): NodeJS.ProcessEnv {
+	const { opts, configDir } = o;
+	return {
+		...process.env,
+		NODE_ENV: "test",
+		INTERPUNCT_CONFIG_DIR: configDir,
+		INTERPUNCT_TEST_EVENTS: o.events.socket,
+		TEST_EXTERNAL_HTTP: o.discord.baseUrl,
+		...(COVERAGE_DIR
+			? { NODE_V8_COVERAGE: path.join(configDir, "coverage") }
+			: {}),
+		...(opts.timerScale
+			? { TEST_TIMER_SCALE: String(opts.timerScale) }
+			: {}),
+		INTERPUNCT_EDGE_SOCKET_DIR: o.edge.socketDir,
+		...(opts.extraFeatures?.length
+			? {
+					INTERPUNCT_EXTRA_FEATURES: opts.extraFeatures
+						.map((f) =>
+							path.join(o.root, "built", EXTRA_FEATURES[f]),
+						)
+						.join(path.delimiter),
+				}
+			: {}),
+		...(opts.botProcesses
+			? { INTERPUNCT_BOT_PROCESSES: String(opts.botProcesses) }
+			: {}),
+		...(opts.credentials
+			? {
+					INTERPUNCT_CONFIG_FILE: path.join(
+						configDir,
+						"settings.json",
+					),
+					CREDENTIALS_DIRECTORY: path.join(configDir, "credentials"),
+				}
+			: {}),
+		...Object.fromEntries(
+			Object.entries(opts.env ?? {}).map(([k, v]) => [
+				k,
+				v.replaceAll("{configDir}", configDir),
+			]),
+		),
+	};
+}
+
+/**
+ * Starts the bot process. Returns the handle the tests use and the wait for every bot
+ * process to be ready, which startBot and restart() do.
+ */
+function runBot(o: {
+	root: string;
+	entry: string;
+	configDir: string;
+	dbPath: string;
+	discord: FakeDiscord;
+	events: Events;
+	edge: Edge;
+	opts: BotOptions;
+}): { bot: BotProcess; waitUntilReady: (from: number) => Promise<void> } {
+	const { opts, events } = o;
+	const received = events.received;
 	let out = "";
 	let exited: number | null | undefined;
 	const spawnBot = (): ChildProcess => {
-		const child = spawn(
-			process.execPath,
-			[
-				// defence in depth (plans/security.md), as in production; no eval() on Postgres only
-				...botFlags(Boolean(PG_URL)),
-				"-r",
-				path.join(HARNESS, "no-network.cjs"),
-				...(opts.timerScale
-					? ["-r", path.join(HARNESS, "fast-timers.cjs")]
-					: []),
-				opts.botProcesses
-					? path.join(root, "built", "src", "launcher.js")
-					: entry,
-			],
-			{
-				cwd: opts.cwd ?? root,
-				env: {
-					...process.env,
-					NODE_ENV: "test",
-					INTERPUNCT_CONFIG_DIR: configDir,
-					INTERPUNCT_TEST_EVENTS: eventsSocket,
-					TEST_EXTERNAL_HTTP: discord.baseUrl,
-					...(COVERAGE_DIR
-						? { NODE_V8_COVERAGE: path.join(configDir, "coverage") }
-						: {}),
-					...(opts.timerScale
-						? { TEST_TIMER_SCALE: String(opts.timerScale) }
-						: {}),
-					INTERPUNCT_EDGE_SOCKET_DIR: edgeSocketDir,
-					...(opts.extraFeatures?.length
-						? {
-								INTERPUNCT_EXTRA_FEATURES: opts.extraFeatures
-									.map((f) =>
-										path.join(
-											root,
-											"built",
-											EXTRA_FEATURES[f],
-										),
-									)
-									.join(path.delimiter),
-							}
-						: {}),
-					...(opts.botProcesses
-						? {
-								INTERPUNCT_BOT_PROCESSES: String(
-									opts.botProcesses,
-								),
-							}
-						: {}),
-					...(opts.credentials
-						? {
-								INTERPUNCT_CONFIG_FILE: path.join(
-									configDir,
-									"settings.json",
-								),
-								CREDENTIALS_DIRECTORY: path.join(
-									configDir,
-									"credentials",
-								),
-							}
-						: {}),
-					...Object.fromEntries(
-						Object.entries(opts.env ?? {}).map(([k, v]) => [
-							k,
-							v.replaceAll("{configDir}", configDir),
-						]),
-					),
-				},
-				stdio: ["ignore", "pipe", "pipe"],
-			},
-		);
+		const child = spawn(process.execPath, botArgs(o), {
+			cwd: opts.cwd ?? o.root,
+			env: botEnv(o),
+			stdio: ["ignore", "pipe", "pipe"],
+		});
 		exited = undefined;
 		const onData = (b: Buffer) => {
 			out += b.toString();
@@ -427,7 +553,7 @@ export async function startBot(
 		child.stderr.on("data", onData);
 		child.on("exit", (code) => {
 			exited = code;
-			for (const l of eventListeners) l();
+			for (const l of events.listeners) l();
 		});
 		return child;
 	};
@@ -445,38 +571,15 @@ export async function startBot(
 			clearTimeout(t);
 		}
 	};
-	const waitUntilReady = async (from: number) => {
-		// every bot process is ready (several behind the launcher)
-		await bot.waitForEvent(
-			{ event: "ready" },
-			{ from, count: opts.botProcesses ?? 1 },
-		);
-		// slash command registration runs after ready, then every process reads the commands'
-		// ids: let them finish, so their REST calls don't land in the first test's window and
-		// replies name commands by their mentions (plans/ux-style.md rule 13)
-		await bot.waitForEvent({ event: "slashCommandsSynced" }, { from });
-		await bot.waitForEvent(
-			{ event: "slashIdsRead" },
-			{ from, count: opts.botProcesses ?? 1 },
-		);
-	};
-
-	const stopEdge = async () => {
-		if (edge.exitCode == null && edge.signalCode == null) {
-			const gone = new Promise((r) => edge.once("exit", r));
-			edge.kill("SIGTERM");
-			await gone;
-		}
-	};
 	const bot: BotProcess = {
 		get proc() {
 			return proc;
 		},
-		edge,
-		configDir,
-		dbPath,
+		edge: o.edge.proc,
+		configDir: o.configDir,
+		dbPath: o.dbPath,
 		output: () => out,
-		edgeOutput: () => edgeOut,
+		edgeOutput: () => o.edge.output(),
 		edgeRefusalsAllowed: false,
 		allowEdgeRefusals() {
 			bot.edgeRefusalsAllowed = true;
@@ -527,13 +630,13 @@ export async function startBot(
 				}, timeout);
 				const done = () => {
 					clearTimeout(timer);
-					eventListeners.delete(check);
+					events.listeners.delete(check);
 				};
-				eventListeners.add(check);
+				events.listeners.add(check);
 				check();
 			});
 		},
-		query: (sql, bindings) => queryDb(dbPath, sql, bindings),
+		query: (sql, bindings) => queryDb(o.dbPath, sql, bindings),
 		async kill(signal) {
 			if (exited === undefined) {
 				const gone = new Promise((r) => proc.once("exit", r));
@@ -553,28 +656,27 @@ export async function startBot(
 		},
 		async stop() {
 			await stopBot("SIGTERM");
-			await stopEdge();
-			await new Promise((resolve) => eventServer.close(resolve));
-			keepBuiltCoverage(
-				path.join(configDir, "coverage"),
-				path.basename(configDir),
-			);
-			fs.rmSync(configDir, { recursive: true, force: true });
-			if (PG_URL)
-				await pgAdmin(
-					`DROP DATABASE IF EXISTS "${dbPath}" WITH (FORCE)`,
-				);
+			await o.edge.stop();
+			await events.close();
+			await removeConfigDir(o.configDir, o.dbPath);
 		},
 	};
-
-	try {
-		await waitUntilReady(0);
-	} catch (e) {
-		// don't leave the edge (and a bot that's still starting) running behind a failed start
-		await bot.stop();
-		throw e;
-	}
-	return bot;
+	const waitUntilReady = async (from: number) => {
+		// every bot process is ready (several behind the launcher)
+		await bot.waitForEvent(
+			{ event: "ready" },
+			{ from, count: opts.botProcesses ?? 1 },
+		);
+		// slash command registration runs after ready, then every process reads the commands'
+		// ids: let them finish, so their REST calls don't land in the first test's window and
+		// replies name commands by their mentions (plans/ux-style.md rule 13)
+		await bot.waitForEvent({ event: "slashCommandsSynced" }, { from });
+		await bot.waitForEvent(
+			{ event: "slashIdsRead" },
+			{ from, count: opts.botProcesses ?? 1 },
+		);
+	};
+	return { bot, waitUntilReady };
 }
 
 /**
