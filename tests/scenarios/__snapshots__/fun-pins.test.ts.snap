@@ -11,7 +11,7 @@ For example: \`ip!accept all\`
   "award": [
     "<@<user:member>>, <:error:0> I need a user here. Type @ and pick them, or use their user ID.
 Usage: \`ip!award <user> <award>\`
-For example: \`ip!award {Atmention|owner} best owner\`
+For example: \`ip!award @owner best owner\`
 [Help: award](<https://interpunct.info/help/fun/award>)",
   ],
   "award <@<user:owner>>": [
@@ -20,7 +20,7 @@ For example: \`ip!award {Atmention|owner} best owner\`
   "award nobody best": [
     "<@<user:member>>, <:error:0> I need a user here. Type @ and pick them, or use their user ID.
 Usage: \`ip!award <user> <award>\`
-For example: \`ip!award {Atmention|owner} best owner\`
+For example: \`ip!award @owner best owner\`
 [Help: award](<https://interpunct.info/help/fun/award>)",
   ],
   "color": [
@@ -84,13 +84,13 @@ For example: \`ip!stats\`
   "userinfo": [
     "<@<user:member>>, <:error:0> I need a user here. Type @ and pick them, or use their user ID.
 Usage: \`ip!userinfo <user>\`
-For example: \`ip!userinfo {Atmention|owner}\`
+For example: \`ip!userinfo @owner\`
 [Help: userinfo](<https://interpunct.info/help/fun/userinfo>)",
   ],
   "userinfo nobody": [
     "<@<user:member>>, <:error:0> I need a user here. Type @ and pick them, or use their user ID.
 Usage: \`ip!userinfo <user>\`
-For example: \`ip!userinfo {Atmention|owner}\`
+For example: \`ip!userinfo @owner\`
 [Help: userinfo](<https://interpunct.info/help/fun/userinfo>)",
   ],
 }

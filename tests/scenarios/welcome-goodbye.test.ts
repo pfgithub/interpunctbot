@@ -1,6 +1,17 @@
+// Welcome and goodbye messages (src/bot/features/welcome): `ip!messages` (or /msgs setup)
+// opens a panel with a card for each message; Edit opens a form with a channel picker and
+// the text. What's saved is posted when someone joins or leaves, with {Mention} and {Name}
+// filled in and only the mentions the setter could make.
+
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { Perm } from "../harness/fake-discord";
+import {
+	messageText,
+	Perm,
+	type FakeChannel,
+	type FakeMessage,
+	type FakeUser,
+} from "../harness/fake-discord";
 
 describe("welcome / goodbye messages", () => {
 	const t = useBot();
@@ -12,52 +23,106 @@ describe("welcome / goodbye messages", () => {
 		t.discord.deliverGuild(guild);
 		return { guild, config, welcome, owner: guild.owner };
 	}
+	type S = ReturnType<typeof setup>;
 
-	async function run(
-		s: ReturnType<typeof setup>,
-		cmd: string,
-		user = s.owner,
-	) {
+	/** The custom_ids of the buttons labelled `label` on `message`, in order. */
+	function buttonIds(message: FakeMessage, label: string): string[] {
+		const all = (list: any[]): any[] =>
+			list.flatMap((c) => [
+				c,
+				...all([
+					...(c.components ?? []),
+					...(c.accessory ? [c.accessory] : []),
+				]),
+			]);
+		return all(message.components as any[])
+			.filter((c) => c.label === label && c.custom_id)
+			.map((c) => c.custom_id as string);
+	}
+
+	/** `user` types `ip!messages` in #config: the panel, or the bot's answer. */
+	async function openPanel(s: S, user: FakeUser = s.owner) {
 		const start = t.discord.mark();
-		t.discord.userSends(s.config, user, cmd);
-		// warnings come first; the command ends with its success or error reply
-		await t.discord.waitForBotMessage(s.config, {
+		t.discord.userSends(s.config, user, "ip!messages");
+		await t.discord.waitForBotMessage(s.config, { after: start });
+		return t.discord.botMessagesIn(s.config).at(-1)!;
+	}
+
+	/**
+	 * `user` opens the panel, presses Edit on the welcome or goodbye card and submits the form
+	 * with `channel` (none: no channel chosen) and `text`. Returns the panel's text after it
+	 * and the private notes sent with it.
+	 */
+	async function save(
+		s: S,
+		which: "welcome" | "goodbye",
+		channel: FakeChannel | undefined,
+		text: string,
+		user: FakeUser = s.owner,
+	) {
+		const panel = await openPanel(s, user);
+		const edit = buttonIds(panel, "Edit")[which === "welcome" ? 0 : 1]!;
+		const click = t.discord.clickButton(panel, user, edit);
+		const form = await t.discord.waitForInteractionResponse(click);
+		expect(form.type).toBe(9);
+		const ix = t.discord.submitLabelledModal(
+			s.config,
+			user,
+			form.data.custom_id,
+			{
+				channel: { type: 8, values: channel ? [channel.id] : [] },
+				message: { type: 4, value: text },
+			},
+			{ message: panel },
+		);
+		const updated = await t.discord.waitForInteractionResponse(ix);
+		expect(updated.type).toBe(7);
+		await new Promise((r) => setTimeout(r, 200));
+		return {
+			panel: t.discord.redact(messageText(panel)),
+			notes: t.discord.interactionResponses
+				.get(ix.id)!
+				.slice(1)
+				.map((r) => t.discord.redact(messageText(r.data ?? {}))),
+		};
+	}
+
+	/** A member joins; the welcome message posted in `channel`. */
+	async function join(s: S, channel: FakeChannel, name = "newbie") {
+		const start = t.discord.mark();
+		const user = t.discord.makeUser(name);
+		s.guild.addMember(user);
+		const greet = await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /^(?!<@\d+>, <:warning:)/,
 		});
-		// and nothing after it
-		await new Promise((r) => setTimeout(r, 150));
-		return t.discord
-			.callsSince(
-				start,
-				(c) =>
-					c.route === "POST /channels/:channel_id/messages" &&
-					c.params.channel_id === s.config.id,
-			)
-			.map((c) => t.discord.redact(c.body.content));
+		return { user, greet };
+	}
+
+	/** Whatever `act` does, the bot sends nothing. */
+	async function nothingSent(act: () => void) {
+		const start = t.discord.mark();
+		act();
+		await new Promise((r) => setTimeout(r, 400));
+		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
+			[],
+		);
 	}
 
 	it("welcome: set, then a joining member is greeted with {Mention} and {Name} filled in", async () => {
 		const s = setup();
 		expect(
-			await run(
-				s,
-				`ip!messages set welcome <#${s.welcome.id}> Welcome {Mention} ({Name})!`,
-			),
+			await save(s, "welcome", s.welcome, "Welcome {Mention} ({Name})!"),
 		).toMatchInlineSnapshot(`
-			[
-			  "<@<user:owner>>, <:success:<id>> Welcome message set. Here is an example of what might be sent to <#<channel:welcome>> when someone joins:
-
-			Welcome <@<user:bot>> (inter·punct)!",
-			]
+			{
+			  "notes": [],
+			  "panel": "👋 Welcome · <#<channel:welcome>>
+			-# Welcome <@<user:bot>> \\(inter·punct\\)!
+			🚪 Goodbye · Off
+			-# Nothing is posted when someone leaves.",
+			}
 		`);
 
-		const start = t.discord.mark();
-		const newbie = t.discord.makeUser("newbie");
-		s.guild.addMember(newbie);
-		const greet = await t.discord.waitForBotMessage(s.welcome, {
-			after: start,
-		});
+		const { greet } = await join(s, s.welcome);
 		expect(t.discord.redact(greet.body.content)).toMatchInlineSnapshot(
 			`"Welcome <@<user:newbie>> (newbie)!"`,
 		);
@@ -73,49 +138,27 @@ describe("welcome / goodbye messages", () => {
 		t.discord.allowPings(); // the @everyone and role pings are intended here
 		const s = setup();
 		const role = s.guild.addRole("newcomers");
-		const join = async (name: string) => {
-			const start = t.discord.mark();
-			s.guild.addMember(t.discord.makeUser(name));
-			const greet = await t.discord.waitForBotMessage(s.welcome, {
-				after: start,
-			});
+		const greeting = async (name: string) => {
+			const { greet } = await join(s, s.welcome, name);
 			return t.discord.redact(
 				greet.body.content +
 					" " +
 					JSON.stringify(greet.body.allowed_mentions),
 			);
 		};
-		await run(
+		await save(
 			s,
-			`ip!messages set welcome <#${s.welcome.id}> Welcome {Mention} ({Name})! <@&${role.id}> say hi`,
+			"welcome",
+			s.welcome,
+			`Welcome {Mention} ({Name})! <@&${role.id}> say hi`,
 		);
-		expect(await join("@everyone")).toMatchInlineSnapshot(
+		expect(await greeting("@everyone")).toMatchInlineSnapshot(
 			`"Welcome <@<user:@everyone>> (@every​one)! <@&<role:newcomers>> say hi {"parse":[],"users":["<user:@everyone>"],"roles":["<role:newcomers>"]}"`,
 		);
-		await run(
-			s,
-			`ip!messages set welcome <#${s.welcome.id}> @here {Name} joined`,
-		);
-		expect(await join("someone")).toMatchInlineSnapshot(
+		await save(s, "welcome", s.welcome, "@here {Name} joined");
+		expect(await greeting("someone")).toMatchInlineSnapshot(
 			`"@here someone joined {"parse":["everyone"],"users":[],"roles":[]}"`,
 		);
-	});
-
-	it("welcome: warns when the message has no {Mention}/{Name}", async () => {
-		const s = setup();
-		expect(
-			await run(
-				s,
-				`ip!messages set welcome <#${s.welcome.id}> hello there`,
-			),
-		).toMatchInlineSnapshot(`
-			[
-			  "<@<user:owner>>, <:warning:<id>> To include the username or mention the user who joined, put \`{Mention}\` or \`{Name}\` in your message.",
-			  "<@<user:owner>>, <:success:<id>> Welcome message set. Here is an example of what might be sent to <#<channel:welcome>> when someone joins:
-
-			hello there",
-			]
-		`);
 	});
 
 	it("welcome: strips mentions for people without Mention Everyone", async () => {
@@ -125,19 +168,28 @@ describe("welcome / goodbye messages", () => {
 		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
 		s.guild.addMember(mod, [modRole]);
 		expect(
-			await run(
+			await save(
 				s,
-				`ip!messages set welcome <#${s.welcome.id}> hi {Mention} @everyone see <#${s.config.id}>`,
+				"welcome",
+				s.welcome,
+				`hi {Mention} @everyone see <#${s.config.id}>`,
 				mod,
 			),
 		).toMatchInlineSnapshot(`
-			[
-			  "<@<user:mod>>, <:warning:<id>> To include arbitrary mentions in the welcome message, you must have permission to MENTION_EVERYONE.",
-			  "<@<user:mod>>, <:success:<id>> Welcome message set. Here is an example of what might be sent to <#<channel:welcome>> when someone joins:
-
-			hi <@<user:bot>>  see",
-			]
+			{
+			  "notes": [
+			    "<:warning:0> Other mentions were removed: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.",
+			  ],
+			  "panel": "👋 Welcome · <#<channel:welcome>>
+			-# hi <@<user:bot>>  see
+			🚪 Goodbye · Off
+			-# Nothing is posted when someone leaves.",
+			}
 		`);
+		const { greet } = await join(s, s.welcome);
+		expect(t.discord.redact(greet.body.content)).toMatchInlineSnapshot(
+			`"hi <@<user:newbie>>  see"`,
+		);
 	});
 
 	it("welcome/goodbye: nested mentions can't slip past the strip and ping", async () => {
@@ -149,30 +201,17 @@ describe("welcome / goodbye messages", () => {
 		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
 		s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
 		const sneaky = `@@everyoneeveryone @@herehere <<@1>@&${role.id}> hi {Mention}`;
-		await run(
-			s,
-			`ip!messages set welcome <#${s.welcome.id}> ${sneaky}`,
-			mod,
-		);
-		await run(
-			s,
-			`ip!messages set goodbye <#${s.welcome.id}> ${sneaky}`,
-			mod,
-		);
+		await save(s, "welcome", s.welcome, sneaky, mod);
+		await save(s, "goodbye", s.welcome, sneaky, mod);
 
-		let start = t.discord.mark();
-		const newbie = t.discord.makeUser("newbie");
-		s.guild.addMember(newbie);
-		const greet = await t.discord.waitForBotMessage(s.welcome, {
-			after: start,
-		});
+		const { user: newbie, greet } = await join(s, s.welcome);
 		expect(
 			t.discord.redact([greet.body.content, greet.body.allowed_mentions]),
 		).toEqual([
 			"hi <@<user:newbie>>",
 			{ parse: [], users: ["<user:newbie>"], roles: [] },
 		]);
-		start = t.discord.mark();
+		const start = t.discord.mark();
 		t.discord.memberLeaves(s.guild, newbie);
 		const bye = await t.discord.waitForBotMessage(s.welcome, {
 			after: start,
@@ -218,12 +257,25 @@ describe("welcome / goodbye messages", () => {
 	});
 
 	it("welcome/goodbye: the old bot's welcome and goodbye columns post in the system channel", async () => {
+		// the settings cleanup migration turned the old columns ("Hi %s (@s)!", "Bye %s")
+		// into these (tests/unit/settings-cleanup-migration.test.ts)
 		const guild = t.discord.createGuild();
 		const system = guild.addChannel("system");
 		guild.systemChannelId = system.id;
+		const old = (message: string) => ({
+			action: "message",
+			message,
+			channel: "{SystemMessagesChannel}",
+		});
 		await t.bot.query(
-			"insert into guilds (id, prefix, welcome, goodbye) values (?, 'ip!', ?, ?)",
-			[guild.id, "Hi %s (@s)!", "Bye %s"],
+			"insert into guilds (id, prefix, events) values (?, 'ip!', ?)",
+			[
+				guild.id,
+				JSON.stringify({
+					userJoin: old("Hi {Name} ({Mention})!"),
+					userLeave: old("Bye {Name}"),
+				}),
+			],
 		);
 		t.discord.deliverGuild(guild);
 		let start = t.discord.mark();
@@ -249,27 +301,44 @@ describe("welcome / goodbye messages", () => {
 		]);
 	});
 
-	it("welcome: remove stops greeting", async () => {
+	it("welcome: an empty message turns it off", async () => {
 		const s = setup();
-		await run(
-			s,
-			`ip!messages set welcome <#${s.welcome.id}> Welcome {Mention}`,
-		);
-		expect(await run(s, "ip!messages remove welcome"))
-			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:owner>>, <:success:<id>> Welcome message removed.",
-			]
+		await save(s, "welcome", s.welcome, "Welcome {Mention}");
+		expect(await save(s, "welcome", s.welcome, "")).toMatchInlineSnapshot(`
+			{
+			  "notes": [],
+			  "panel": "👋 Welcome · Off
+			-# Nothing is posted when someone joins.
+			⚠️ No message: write one to turn it on
+			🚪 Goodbye · Off
+			-# Nothing is posted when someone leaves.",
+			}
 		`);
-		const start = t.discord.mark();
-		s.guild.addMember(t.discord.makeUser("newbie"));
-		await new Promise((r) => setTimeout(r, 500));
-		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
-			[],
+		await nothingSent(() =>
+			s.guild.addMember(t.discord.makeUser("newbie")),
 		);
 	});
 
-	it("welcome: refuses a channel the bot can't send in", async () => {
+	it("welcome: no channel chosen turns it off", async () => {
+		const s = setup();
+		await save(s, "welcome", s.welcome, "Welcome {Mention}");
+		expect(await save(s, "welcome", undefined, "Welcome {Mention}"))
+			.toMatchInlineSnapshot(`
+			{
+			  "notes": [],
+			  "panel": "👋 Welcome · Off
+			-# Welcome <@<user:bot>>
+			⚠️ No channel: choose one to turn it on
+			🚪 Goodbye · Off
+			-# Nothing is posted when someone leaves.",
+			}
+		`);
+		await nothingSent(() =>
+			s.guild.addMember(t.discord.makeUser("newbie")),
+		);
+	});
+
+	it("welcome: a channel the bot can't send in shows a warning on the panel", async () => {
 		const s = setup();
 		const locked = s.guild.addChannel("locked", {
 			overwrites: [
@@ -281,15 +350,16 @@ describe("welcome / goodbye messages", () => {
 				},
 			],
 		});
-		expect(
-			await run(
-				s,
-				`ip!messages set welcome <#${locked.id}> Welcome {Mention}`,
-			),
-		).toMatchInlineSnapshot(`
-			[
-			  "<@<user:owner>>, <:error:<id>> I do not have permissions to send messages in <#<channel:locked>>.",
-			]
+		expect(await save(s, "welcome", locked, "Welcome {Mention}"))
+			.toMatchInlineSnapshot(`
+			{
+			  "notes": [],
+			  "panel": "👋 Welcome · <#<channel:locked>>
+			-# Welcome <@<user:bot>>
+			⚠️ I can't send messages in <#<channel:locked>>: give <@<user:bot>> **Send Messages** there, or choose another channel
+			🚪 Goodbye · Off
+			-# Nothing is posted when someone leaves.",
+			}
 		`);
 	});
 
@@ -297,17 +367,15 @@ describe("welcome / goodbye messages", () => {
 		const s = setup();
 		const leaver = t.discord.makeUser("leaver");
 		s.guild.addMember(leaver);
-		expect(
-			await run(
-				s,
-				`ip!messages set goodbye <#${s.welcome.id}> Bye {Name} ({Mention})`,
-			),
-		).toMatchInlineSnapshot(`
-			[
-			  "<@<user:owner>>, <:success:<id>> Goodbye message set. Here is an example of what might be sent to <#<channel:welcome>> when someone leaves:
-
-			Bye inter·punct (<@<user:bot>>)",
-			]
+		expect(await save(s, "goodbye", s.welcome, "Bye {Name} ({Mention})"))
+			.toMatchInlineSnapshot(`
+			{
+			  "notes": [],
+			  "panel": "👋 Welcome · Off
+			-# Nothing is posted when someone joins.
+			🚪 Goodbye · <#<channel:welcome>>
+			-# Bye inter·punct \\(<@<user:bot>>\\)",
+			}
 		`);
 
 		const start = t.discord.mark();
@@ -320,347 +388,157 @@ describe("welcome / goodbye messages", () => {
 		);
 	});
 
-	it("goodbye: remove", async () => {
+	it("goodbye: an empty message turns it off", async () => {
 		const s = setup();
-		await run(s, `ip!messages set goodbye <#${s.welcome.id}> Bye {Name}`);
-		expect(await run(s, "ip!messages remove goodbye"))
-			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:owner>>, <:success:<id>> Goodbye message removed.",
-			]
-		`);
+		await save(s, "goodbye", s.welcome, "Bye {Name}");
+		await save(s, "goodbye", s.welcome, "");
 		const leaver = t.discord.makeUser("leaver");
 		s.guild.addMember(leaver);
-		const start = t.discord.mark();
-		t.discord.memberLeaves(s.guild, leaver);
-		await new Promise((r) => setTimeout(r, 500));
-		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
-			[],
-		);
+		await new Promise((r) => setTimeout(r, 200));
+		await nothingSent(() => t.discord.memberLeaves(s.guild, leaver));
 	});
 
 	it("requires Manage Server", async () => {
 		const s = setup();
 		const member = t.discord.makeUser("member");
 		s.guild.addMember(member);
-		expect(
-			await run(
-				s,
-				`ip!messages set welcome <#${s.welcome.id}> hi {Mention}`,
-				member,
-			),
-		).toMatchInlineSnapshot(`
-			[
-			  "<@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command",
-			]
-		`);
+		const reply = await openPanel(s, member);
+		expect(t.discord.redact(messageText(reply))).toMatchInlineSnapshot(
+			`"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use \`ip!messages\`."`,
+		);
 	});
 
-	it("goodbye: warns about a missing {Mention}/{Name} and strips mentions for people without Mention Everyone", async () => {
+	it("goodbye: strips mentions for people without Mention Everyone; only mentions leaves it empty, so off", async () => {
 		const s = setup();
 		const mod = t.discord.makeUser("mod");
 		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
 		s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
-		expect(
-			await run(
-				s,
-				`ip!messages set goodbye <#${s.welcome.id}> bye @everyone`,
-				mod,
-			),
-		).toMatchInlineSnapshot(`
-			[
-			  "<@<user:mod>>, <:warning:<id>> To include arbitrary mentions in the goodbye message, you must have permission to MENTION_EVERYONE.",
-			  "<@<user:mod>>, <:warning:<id>> To include the username or mention the user who left, put \`{Mention}\` or \`{Name}\` in your message.",
-			  "<@<user:mod>>, <:success:<id>> Goodbye message set. Here is an example of what might be sent to <#<channel:welcome>> when someone leaves:
-
-			bye",
-			]
+		expect(await save(s, "goodbye", s.welcome, "bye @everyone", mod))
+			.toMatchInlineSnapshot(`
+			{
+			  "notes": [
+			    "<:warning:0> Other mentions were removed: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.",
+			  ],
+			  "panel": "👋 Welcome · Off
+			-# Nothing is posted when someone joins.
+			🚪 Goodbye · <#<channel:welcome>>
+			-# bye",
+			}
+		`);
+		expect(await save(s, "goodbye", s.welcome, "@everyone", mod))
+			.toMatchInlineSnapshot(`
+			{
+			  "notes": [
+			    "<:warning:0> Other mentions were removed: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.",
+			  ],
+			  "panel": "👋 Welcome · Off
+			-# Nothing is posted when someone joins.
+			🚪 Goodbye · Off
+			-# Nothing is posted when someone leaves.
+			⚠️ No message: write one to turn it on",
+			}
 		`);
 	});
 
-	it("welcome: a channel that isn't a text channel is refused", async () => {
+	it("welcome: a channel that isn't a text channel shows a warning, and nothing is posted there", async () => {
 		const s = setup();
 		const voice = s.guild.addChannel("voice", { type: 2 });
-		const news = s.guild.addChannel("news", { type: 5 });
-		expect(
-			await run(s, `ip!messages set welcome <#${voice.id}> hi {Mention}`),
-		).toMatchInlineSnapshot(`
-			[
-			  "<@<user:owner>>, <:error:<id>> Cannot send messages in a 2 channel. Please select a text channel.",
-			]
-		`);
-		expect(await run(s, `ip!messages set goodbye <#${news.id}> bye {Name}`))
+		expect(await save(s, "welcome", voice, "hi {Mention}"))
 			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:owner>>, <:error:<id>> Cannot send messages in a 5 channel. Please select a text channel.",
-			]
+			{
+			  "notes": [],
+			  "panel": "👋 Welcome · <#<channel:voice>>
+			-# hi <@<user:bot>>
+			⚠️ <#<channel:voice>> isn't a text channel: choose another channel
+			🚪 Goodbye · Off
+			-# Nothing is posted when someone leaves.",
+			}
 		`);
-	});
-
-	it("welcome/goodbye: an empty message is refused", async () => {
-		const s = setup();
-		expect(await run(s, `ip!messages set welcome <#${s.welcome.id}>`))
-			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:owner>>, <:error:<id>> The message is empty. To stop posting one, use \`ip!messages remove welcome\`.",
-			]
-		`);
-		const mod = t.discord.makeUser("mod");
-		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
-		s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
-		expect(
-			await run(
-				s,
-				`ip!messages set goodbye <#${s.welcome.id}> @everyone`,
-				mod,
-			),
-		).toMatchInlineSnapshot(`
-			[
-			  "<@<user:mod>>, <:warning:<id>> To include arbitrary mentions in the goodbye message, you must have permission to MENTION_EVERYONE.",
-			  "<@<user:mod>>, <:error:<id>> The message is empty. To stop posting one, use \`ip!messages remove goodbye\`.",
-			]
-		`);
-		const rows = await t.bot.query<{ events: string | null }>(
-			"select events from guilds where id = ?",
-			[s.guild.id],
+		await nothingSent(() =>
+			s.guild.addMember(t.discord.makeUser("newbie")),
 		);
-		expect(rows[0]?.events ?? null).toBe(null);
 	});
 
 	it("welcome: the channel was deleted since: nothing is sent", async () => {
 		const s = setup();
 		const gone = s.guild.addChannel("gone");
-		await run(s, `ip!messages set welcome <#${gone.id}> hi {Mention}`);
+		await save(s, "welcome", gone, "hi {Mention}");
 		t.discord.userDeletesChannel(gone);
-		const start = t.discord.mark();
-		s.guild.addMember(t.discord.makeUser("newbie"));
-		await new Promise((r) => setTimeout(r, 400));
-		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
-			[],
+		await nothingSent(() =>
+			s.guild.addMember(t.discord.makeUser("newbie")),
 		);
 	});
 
-	it("the manage-bot role may set them; the text commands don't work in DMs", async () => {
+	it("the panel doesn't open in DMs", async () => {
 		const s = setup();
-		const managers = s.guild.addRole("bot managers");
-		const helper = t.discord.makeUser("helper");
-		s.guild.addMember(helper, [managers]);
-		await run(s, `ip!set managebotrole <@&${managers.id}>`);
-		expect(await run(s, `ip!messages remove goodbye`, helper))
-			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:helper>>, <:success:<id>> Goodbye message removed.",
-			]
-		`);
 		const dm = t.discord.dmChannelFor(s.owner);
 		const start = t.discord.mark();
-		t.discord.userSends(dm, s.owner, "ip!messages remove welcome");
+		t.discord.userSends(dm, s.owner, "ip!messages");
 		const reply = await t.discord.waitForBotMessage(dm, { after: start });
 		expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:<id>> This command cannot be used in a PM"`,
+			`"<@<user:owner>>, <:error:0> You can only use \`messages\` in a server, not in DMs."`,
 		);
 	});
 
-	describe("/msgs user_join and user_leave", () => {
-		const opts = (group: string, sub: string, options: unknown[] = []) => [
+	it("/msgs setup opens the panel privately; it needs Manage Server", async () => {
+		const s = setup();
+		const member = t.discord.makeUser("member");
+		s.guild.addMember(member);
+		const open = async (user: FakeUser) => {
+			const ix = t.discord.slashCommand(s.config, user, "msgs", [
+				{ type: 1, name: "setup", options: [] },
+			]);
+			const r = await t.discord.waitForInteractionResponse(ix);
+			return {
+				type: r.type,
+				flags: r.data?.flags,
+				text: t.discord.redact(messageText(r.data ?? {})),
+			};
+		};
+		expect(await open(s.owner)).toMatchInlineSnapshot(`
 			{
-				type: 2,
-				name: group,
-				options: [{ type: 1, name: sub, options }],
-			},
-		];
-		async function slash(
-			s: ReturnType<typeof setup>,
-			user: ReturnType<typeof setup>["owner"],
-			options: unknown[],
-		) {
-			const start = t.discord.mark();
-			const ix = t.discord.slashCommand(s.config, user, "msgs", options);
-			await t.discord.waitForInteractionResponse(ix);
-			// warnings come first: the answer is the callback, its followups and messages
-			// in the channel
-			await new Promise((r) => setTimeout(r, 200));
-			return [
-				...t.discord.interactionResponses.get(ix.id)!.map((r) => ({
-					kind: r.kind,
-					type: r.type,
-					flags: r.data?.flags,
-					content: t.discord.redact(r.data?.content),
-				})),
-				...t.discord
-					.callsSince(
-						start,
-						(c) =>
-							c.route === "POST /channels/:channel_id/messages" &&
-							c.params.channel_id === s.config.id,
-					)
-					.map((c) => ({
-						kind: "channel message",
-						content: t.discord.redact(c.body.content),
-					})),
-			];
-		}
-		const set = (channel: string, message: string) => [
-			{ type: 7, name: "channel", value: channel },
-			{ type: 3, name: "message", value: message },
-		];
-
-		it("user_join set, then a member joins; user_join off", async () => {
-			const s = setup();
-			expect(
-				await slash(
-					s,
-					s.owner,
-					opts(
-						"user_join",
-						"set",
-						set(s.welcome.id, "Hi {Mention}!"),
-					),
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  {
-				    "content": "<:success:<id>> Welcome message set. Here is an example of what might be sent to <#<channel:welcome>> when someone joins:
-
-				Hi <@<user:bot>>!",
-				    "flags": undefined,
-				    "kind": "callback",
-				    "type": 4,
-				  },
-				]
-			`);
-			let start = t.discord.mark();
-			const newbie = t.discord.makeUser("newbie");
-			s.guild.addMember(newbie);
-			const greet = await t.discord.waitForBotMessage(s.welcome, {
-				after: start,
-			});
-			expect(t.discord.redact(greet.body.content)).toBe(
-				"Hi <@<user:newbie>>!",
-			);
-			expect(await slash(s, s.owner, opts("user_join", "off")))
-				.toMatchInlineSnapshot(`
-				[
-				  {
-				    "content": "<:success:<id>> Welcome message removed.",
-				    "flags": undefined,
-				    "kind": "callback",
-				    "type": 4,
-				  },
-				]
-			`);
-			start = t.discord.mark();
-			s.guild.addMember(t.discord.makeUser("second"));
-			await new Promise((r) => setTimeout(r, 400));
-			expect(
-				t.discord.callsSince(start, (c) => c.method !== "GET"),
-			).toEqual([]);
-		});
-
-		it("user_leave set with warnings; user_leave off", async () => {
-			const s = setup();
-			expect(
-				await slash(
-					s,
-					s.owner,
-					opts(
-						"user_leave",
-						"set",
-						set(s.welcome.id, "someone left"),
-					),
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  {
-				    "content": "<:warning:<id>> To include the username or mention the user who left, put \`{Mention}\` or \`{Name}\` in your message.",
-				    "flags": undefined,
-				    "kind": "callback",
-				    "type": 4,
-				  },
-				  {
-				    "content": "<:success:<id>> Goodbye message set. Here is an example of what might be sent to <#<channel:welcome>> when someone leaves:
-
-				someone left",
-				    "flags": undefined,
-				    "kind": "followup",
-				    "type": undefined,
-				  },
-				]
-			`);
-			expect(await slash(s, s.owner, opts("user_leave", "off")))
-				.toMatchInlineSnapshot(`
-				[
-				  {
-				    "content": "<:success:<id>> Goodbye message removed.",
-				    "flags": undefined,
-				    "kind": "callback",
-				    "type": 4,
-				  },
-				]
-			`);
-		});
-
-		it("needs Manage Server; a channel the bot can't send in is refused", async () => {
-			const s = setup();
-			const member = t.discord.makeUser("member");
-			s.guild.addMember(member);
-			expect(
-				await slash(
-					s,
-					member,
-					opts("user_join", "set", set(s.welcome.id, "hi")),
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  {
-				    "content": "<:error:<id>> You need permisison to \`Manage Server\` to use this command",
-				    "flags": 64,
-				    "kind": "callback",
-				    "type": 4,
-				  },
-				]
-			`);
-			const locked = s.guild.addChannel("locked", {
-				overwrites: [
-					{
-						id: t.discord.botUser.id,
-						type: 1,
-						allow: 0n,
-						deny: Perm.SendMessages,
-					},
-				],
-			});
-			expect(
-				await slash(
-					s,
-					s.owner,
-					opts("user_leave", "set", set(locked.id, "bye {Name}")),
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  {
-				    "content": "<:error:<id>> I do not have permissions to send messages in <#<channel:locked>>.",
-				    "flags": 64,
-				    "kind": "callback",
-				    "type": 4,
-				  },
-				]
-			`);
-		});
+			  "flags": 32832,
+			  "text": "👋 Welcome · Off
+			-# Nothing is posted when someone joins.
+			🚪 Goodbye · Off
+			-# Nothing is posted when someone leaves.",
+			  "type": 4,
+			}
+		`);
+		expect(await open(member)).toMatchInlineSnapshot(`
+			{
+			  "flags": 64,
+			  "text": "<:error:0> You need the **Manage Server** permission to use </msgs setup:<id>>.",
+			  "type": 4,
+			}
+		`);
 	});
 
-	it("deprecated aliases still point at the new commands", async () => {
+	it("the old commands say where welcome and goodbye messages are set now", async () => {
 		const s = setup();
-		expect(await run(s, "ip!settings events welcome"))
-			.toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!messages set welcome <channel> <message>\`
-				I need a channel here. Type # and pick the channel, or use its ID.
-
-				More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
-				> Command Help: <https://interpunct.info/help/messages/set-welcome>
-				> Error Details: <https://interpunct.info/arg/channel/not-found>",
-				]
-			`);
+		const said = [];
+		for (const cmd of [
+			`ip!messages set welcome <#${s.welcome.id}> hi {Mention}`,
+			"ip!messages remove goodbye",
+			"ip!settings events welcome",
+		]) {
+			const start = t.discord.mark();
+			t.discord.userSends(s.config, s.owner, cmd);
+			const reply = await t.discord.waitForBotMessage(s.config, {
+				after: start,
+			});
+			said.push(t.discord.redact(reply.body.content));
+		}
+		expect(said).toMatchInlineSnapshot(`
+			[
+			  "<@<user:owner>>, \`ip!messages set welcome\` has a new home. The welcome and goodbye messages are set up in one place now: \`/msgs setup\` (or \`messages\`), then **Edit** on the message.",
+			  "<@<user:owner>>, \`ip!messages remove goodbye\` has a new home. The welcome and goodbye messages are set up in one place now: \`/msgs setup\` (or \`messages\`), then **Edit** on the message.",
+			  "<@<user:owner>>, \`ip!settings events welcome\` has a new home. The welcome and goodbye messages are set up in one place now: \`/msgs setup\` (or \`messages\`), then **Edit** on the message.",
+			]
+		`);
+		// and nothing was saved
+		await nothingSent(() =>
+			s.guild.addMember(t.discord.makeUser("newbie")),
+		);
 	});
 });

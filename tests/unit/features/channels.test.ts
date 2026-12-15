@@ -40,7 +40,7 @@ describe("purge", () => {
 			message: {
 				text: {
 					markdown:
-						"Succesfully deleted 3 messages. (Skipped 1 pinned messages)",
+						"Deleted 3 messages in this channel. Kept 1 pinned message.",
 				},
 			},
 		});

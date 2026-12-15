@@ -1,0 +1,48 @@
+// Adding an autodelete rule the way people do: the autodelete panel's "Add a rule" page,
+// one menu per part (src/bot/features/autodelete/panel.ts), as flow steps (./panels.ts).
+
+import type { Step } from "../../demo/flow/flow";
+
+export type RuleParts = {
+	/** channels' or categories' names; none: every channel */
+	in?: string[];
+	/** users' or roles' names; none: anyone */
+	from?: string[];
+	/** none: every message */
+	which?: "chat" | { prefixes: string[] };
+	/** typed into Custom…, like "1s" or "2 days" */
+	after: string;
+	/** roles' names whose messages are kept */
+	keep?: string[];
+};
+
+/**
+ * The steps that fill in a rule on the panel's page and add it: on the newest panel the
+ * user sees (open one first, with `{ slash: "autodelete" }` or the text command).
+ */
+export function addRuleSteps(rule: RuleParts): Step[] {
+	return [
+		{ click: "Add a rule" },
+		...(rule.in ? [{ select: rule.in, placeholder: "Every channel" }] : []),
+		...(rule.from ? [{ select: rule.from, placeholder: "Anyone" }] : []),
+		...(rule.which === "chat"
+			? [{ select: ["Chat only"], placeholder: "Which messages" }]
+			: rule.which
+				? [
+						{
+							select: ["Messages that start with some text…"],
+							placeholder: "Which messages",
+						},
+						{
+							submit: {
+								"Starting with": rule.which.prefixes.join("\n"),
+							},
+						},
+					]
+				: []),
+		{ select: ["Custom…"], placeholder: "Delete after" },
+		{ submit: { "Delete after": rule.after } },
+		...(rule.keep ? [{ select: rule.keep, placeholder: "No one" }] : []),
+		{ click: "Add the rule" },
+	];
+}
