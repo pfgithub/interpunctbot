@@ -10,7 +10,7 @@ How to use it: pick the next unticked group, list what its users want to get don
 
 A redesign replaces the old commands; it doesn't add a second way next to them (owner, 2026-12-13). The goal is one cohesive UX, not a new UX on top of the old one. Be kind to the people who remember the old commands:
 
-- **Text commands:** each old command stays only as a short notice (`moved()` in `src/bot/features/channels/removed.ts`) that names the new command and what to press there, whatever was typed after it. No "removed", no "complain" line: the command moved, it didn't go away.
+- **Text commands:** each old command stays only as a short notice (`moved()` in `src/bot/framework/notices.ts`) that names the new command and what to press there, whatever was typed after it. No "removed", no "complain" line: the command moved, it didn't go away.
 - **Slash commands:** the new command keeps the old command's first word (`/ticket`, `/quickrank`, `/command`, `/autodelete`, `/panel`), so typing the old name in Discord's command list finds it. The old subcommands are gone.
 - **Nothing is lost:** before an old command goes, the new interface does everything it did (the ticket panel got the closing settings and Turn tickets off for this). Something the redesign didn't cover stays, and is listed here as a decision.
 - **Everything points to the new way:** help pages, error messages and other replies that named an old command name the new one.

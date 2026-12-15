@@ -467,11 +467,6 @@ in
         defaultText = lib.literalExpression ''"''${secretsDir}/restic-s3-env"'';
         description = "File with AWS_ACCESS_KEY_ID=… and AWS_SECRET_ACCESS_KEY=… lines for an S3 repository (bunny: zone name and zone password); null for rclone.";
       };
-      excludeTableData = mkOption {
-        type = types.listOf types.str;
-        default = [ "errors" ];
-        description = "Tables whose rows aren't backed up (schema only).";
-      };
       timerConfig = mkOption {
         type = types.attrsOf types.anything;
         default = {
@@ -695,9 +690,8 @@ in
             "${config.services.postgresql.package}/bin/pg_dump"
             "--format=custom"
             "--host=${cfg.database.socketDir}"
-          ]
-          ++ map (t: "--exclude-table-data=${t}") cfg.backup.excludeTableData
-          ++ [ cfg.database.name ];
+            cfg.database.name
+          ];
           extraBackupArgs = [
             "--stdin-filename=${cfg.database.name}.dump"
             "--tag=pg_dump"

@@ -6,21 +6,21 @@ A Discord bot: welcome and goodbye messages, autodelete, tickets, quickrank, emo
 
 ## Layout
 
-| path                                    | what                                                                                                                                                 |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/edge/`                             | the edge: the only process that has the bot token. Runs the gateway shards and a REST proxy with a policy; bot processes connect to it.              |
-| `src/bot/main.ts`, `src/`               | the bot (TypeScript, Node 24): `@discordjs/core` over the edge's gateway and REST (`src/bot/connection.ts`), our own guild state in `src/transport/` |
-| `src/launcher.ts`                       | production entry: starts the bot processes and restarts any that exits                                                                               |
-| `src/db/knex.ts`, `src/db/guild-row.ts` | knex over Postgres (production) or SQLite (development and tests); migrations in `migrations/`                                                       |
-| `src/bot/framework/`                    | the command framework ([`plans/framework.md`](plans/framework.md))                                                                                   |
-| `src/bot/features/`                     | every feature: its commands, buttons, timers and docs                                                                                                |
-| `src/docs/`                             | the docs pages registry and DG markup; generates the website's command pages from the command definitions                                            |
-| `tests/`                                | scenario tests: the real bot against a fake Discord ([`tests/README.md`](tests/README.md))                                                           |
-| `demo/`                                 | `npm run demo`: the bot in a Discord-like page, scripted flows, before/after ([`demo/README.md`](demo/README.md))                                    |
-| `website/`                              | the Astro site at interpunct.info ([`website/README.md`](website/README.md))                                                                         |
-| `nix/`, `flake.nix`                     | the Nix package, NixOS module, monitoring and the production host ([`plans/deploy-runbook.md`](plans/deploy-runbook.md))                             |
-| `plans/`                                | open work ([`plans/roadmap.md`](plans/roadmap.md)), design references and runbooks                                                                   |
-| `assets/`                               | source art for the game emojis ([`assets/README.md`](assets/README.md))                                                                              |
+| path                                          | what                                                                                                                                                 |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/edge/`                                   | the edge: the only process that has the bot token. Runs the gateway shards and a REST proxy with a policy; bot processes connect to it.              |
+| `src/bot/main.ts`, `src/`                     | the bot (TypeScript, Node 24): `@discordjs/core` over the edge's gateway and REST (`src/bot/connection.ts`), our own guild state in `src/transport/` |
+| `src/launcher.ts`                             | production entry: starts the bot processes and restarts any that exits                                                                               |
+| `src/db/connection.ts`, `src/db/guild-row.ts` | knex over Postgres (production) or SQLite (development and tests); migrations in `migrations/`                                                       |
+| `src/bot/framework/`                          | the command framework ([`plans/framework.md`](plans/framework.md))                                                                                   |
+| `src/bot/features/`                           | every feature: its commands, buttons, timers and docs                                                                                                |
+| `src/docs/`                                   | the docs pages registry and DG markup; generates the website's command pages from the command definitions                                            |
+| `tests/`                                      | scenario tests: the real bot against a fake Discord ([`tests/README.md`](tests/README.md))                                                           |
+| `demo/`                                       | `npm run demo`: the bot in a Discord-like page, scripted flows, before/after ([`demo/README.md`](demo/README.md))                                    |
+| `website/`                                    | the Astro site at interpunct.info ([`website/README.md`](website/README.md))                                                                         |
+| `nix/`, `flake.nix`                           | the Nix package, NixOS module, monitoring and the production host ([`plans/deploy-runbook.md`](plans/deploy-runbook.md))                             |
+| `plans/`                                      | open work ([`plans/roadmap.md`](plans/roadmap.md)), design references and runbooks                                                                   |
+| `assets/`                                     | source art for the game emojis ([`assets/README.md`](assets/README.md))                                                                              |
 
 Contributor rules (tests first, small commits, formatting) are in [`CLAUDE.md`](CLAUDE.md).
 
@@ -97,9 +97,7 @@ npm run format:check                              # prettier (npm run format fix
 | script                    | what                                                                                                                                                                                                                                                                            |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `build`                   | compile with tsc into `built/`                                                                                                                                                                                                                                                  |
-| `demo`                    | the bot against a fake Discord in a Discord-like page, flows, two builds side by side ([`demo/README.md`](demo/README.md))                                                                                                                                                      |
-| `demo:fonts`              | copy Discord's fonts into `demo/fonts/` (git-ignored) for the demo and the editor ([`demo/README.md`](demo/README.md))                                                                                                                                                          |
-| `editor`                  | the components editor alone, without the demo's bots (`demo/editor.ts`)                                                                                                                                                                                                         |
+| `demo`                    | the bot against a fake Discord in a Discord-like page, flows, two builds side by side; `-- --editor` for the components editor alone, `-- --fonts` to copy Discord's fonts into `demo/fonts/` ([`demo/README.md`](demo/README.md))                                              |
 | `test`                    | the whole test suite (it builds first)                                                                                                                                                                                                                                          |
 | `coverage`                | the suite with coverage of the test code and the bot processes, merged into `coverage/` ([`tests/README.md`](tests/README.md#coverage))                                                                                                                                         |
 | `lint`                    | `lint:eslint` (eslint over everything, no warnings allowed) `typecheck` (tsc over the bot, the tests, the tools, the demo, and the scripts and migrations with `tsconfig.js.json`) and `lint:imports` (no import cycles in `src/`, and its layers: `scripts/check-imports.mjs`) |

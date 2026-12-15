@@ -21,13 +21,13 @@ The process that parses untrusted input never has the token. A bot compromise th
 - **No pings by default.** Every send carries `allowed_mentions`; a send that should ping says whom (`users: [id]`, `roles: [id]`). User-written content never gets `parse: ["everyone"]` unless the user had Mention Everyone in that channel when it was set. The fake Discord fails a test whose bot message would ping without `allowPings()`.
 - **No prototype lookups.** A table indexed by user-controlled text is a `Map` or a null-prototype object (`src/lib/safekeys.ts`), enforced by the `no-proto-key-lookup` lint rule; tests feed `__proto__`, `constructor` and `toString` into commands, help and button ids.
 - **Node flags** for the bot processes (`nix/node-flags.json`, which the launcher passes on to the processes it starts): `--disable-proto=delete`, `--disallow-code-generation-from-strings` (the test harness adds the latter on Postgres only, as `better-sqlite3` builds rows with `new Function`).
-- **No eval, no `vm`, no `child_process`, no `new RegExp` from user input, no raw SQL from user input, no inbound HTTP** other than `/metrics` on 127.0.0.1.
+- **No eval, no `vm`, no `child_process` outside the launcher, no `new RegExp` from user input, no raw SQL from user input, no inbound HTTP** other than `/metrics` on 127.0.0.1.
 - **Role grants** (quickrank, role buttons, panels, tickets) never give a role the granter couldn't give in Discord: they need Manage Roles and the role must be below their highest role (`src/bot/framework/roles.ts`).
 - **No message content** in error reports or logs. Error reports keep ids only, for 30 days.
 
 ## Operations
 
 - Token rotation (`plans/deploy-runbook.md`, "Secrets"): reset it in the developer portal, replace the root-only token file, restart the edge. Do it when moving servers and whenever anything looks off.
-- `config/` is git-ignored; GitHub secret scanning makes Discord revoke a leaked token.
+- `config/config.json` and `config/knexfile.json` are git-ignored; GitHub secret scanning makes Discord revoke a leaked token.
 - The host: SSH keys only, firewall closed except SSH, automatic security updates.
 - Security reports: `interpunct.security@pfg.pw` (also in `/.well-known/security.txt`).

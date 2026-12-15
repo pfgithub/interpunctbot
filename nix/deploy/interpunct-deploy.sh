@@ -125,7 +125,7 @@ run() {
   elif ! wait_healthy "$since"; then
     log "health check FAILED within ${HEALTH_TIMEOUT}s"
   else
-    log "healthy: interpunct.service active and every shard connected"
+    log "healthy: interpunct.service and interpunct-edge.service active, every shard connected"
     echo "$rev" > "$STATE/current-rev"
     record "$rev" "$new" ok
     journalctl -u interpunct.service --since "@$since" -n 20 -o cat --no-pager || true
