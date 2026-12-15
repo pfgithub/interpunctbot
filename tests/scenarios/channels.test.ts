@@ -1112,6 +1112,7 @@ describe("channel management", () => {
 				"ip!settings listroles",
 				"ip!settings prefix !",
 				"ip!channels spacing dash",
+				"ip!settings autospacechannels",
 			])
 				expect(await run(s.general, s.member, cmd)).toMatchSnapshot(
 					cmd,
