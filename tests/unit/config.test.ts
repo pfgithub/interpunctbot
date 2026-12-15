@@ -100,3 +100,13 @@ test("a settings file that isn't JSON throws", async () => {
 	const { globalConfig } = await load(undefined);
 	expect(() => globalConfig.owners).toThrow(SyntaxError);
 });
+
+test("keys it doesn't know are ignored", async () => {
+	const { globalConfig } = await load({ owners: ["1"], colour: "blue" });
+	expect(globalConfig.owners).toEqual(["1"]);
+});
+
+test("KNOWN BUG: owners given as a string is split into its characters", async () => {
+	const { globalConfig } = await load({ owners: "123" });
+	expect(globalConfig.owners).toEqual(["1", "2", "3"]);
+});
