@@ -112,10 +112,10 @@ const guildDelete = (shard: number, id: string) =>
 	dispatch(shard, "GUILD_DELETE", { id, unavailable: true });
 
 describe("EdgeGateway", () => {
-	it("KNOWN BUG: throws at once, outside the promise, when INTERPUNCT_EDGE_SOCKET_DIR isn't set", () => {
+	it("rejects when INTERPUNCT_EDGE_SOCKET_DIR isn't set", async () => {
 		vi.stubEnv("INTERPUNCT_EDGE_SOCKET_DIR", "");
 		server = net.createServer();
-		expect(() => new EdgeGateway().connect(0)).toThrow(
+		await expect(new EdgeGateway().connect(0)).rejects.toThrow(
 			"INTERPUNCT_EDGE_SOCKET_DIR is not set",
 		);
 	});
