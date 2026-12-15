@@ -109,9 +109,17 @@ run() {
   log "deploying $rev as .#$FLAKE_ATTR; the current system is $prev"
 
   log "building"
-  if ! new=$("$BUILD" "$dir"); then log "build FAILED: nothing was changed"; return 1; fi
+  if ! new=$("$BUILD" "$dir"); then
+    log "build FAILED: nothing was changed"
+    echo "$(date -u +%FT%TZ) $rev - build-failed" >> "$STATE/history"
+    return 1
+  fi
   new=$(echo "$new" | tail -n 1)
-  if [ ! -x "$new/bin/switch-to-configuration" ]; then log "the build gave no NixOS system ($new)"; return 1; fi
+  if [ ! -x "$new/bin/switch-to-configuration" ]; then
+    log "the build gave no NixOS system ($new)"
+    echo "$(date -u +%FT%TZ) $rev $new build-failed" >> "$STATE/history"
+    return 1
+  fi
   log "built $new"
 
   since=$(date +%s)

@@ -40,9 +40,11 @@ jobs:
             - name: Build and test
               if: steps.update.outputs.changed == 'true'
               run: |
+                  # the host's toplevel (checks.host only evaluates it), the package and the
+                  # alert and recording rules
                   nix build -L --no-link \
                       .#checks.x86_64-linux.package \
-                      .#checks.x86_64-linux.host \
+                      .#checks.x86_64-linux.monitoring-rules \
                       .#nixosConfigurations.interpunct.config.system.build.toplevel
                   # the VM tests need KVM (GitHub's Linux runners have it)
                   nix build -L --no-link .#checks.x86_64-linux.vm \
