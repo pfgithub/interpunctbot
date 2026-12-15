@@ -2,7 +2,7 @@
 
 import type { FakeDiscord } from "../../fake-discord";
 import { snowflake } from "../world.ts";
-import { DiscordError, LOADING } from "../protocol.ts";
+import { DiscordError, LOADING, type FakeRoute } from "../protocol.ts";
 import { checkChoices, checkMessageBody, checkModal } from "../checks.ts";
 
 export function interactionRoutes(fake: FakeDiscord): void {
@@ -15,7 +15,7 @@ export function interactionRoutes(fake: FakeDiscord): void {
 	const tokenToId = (token: string) => token.replace(/^itoken-/, "");
 	/** Record a response real Discord would reject, then reject it the same way. */
 	const reject = (
-		route: string,
+		route: FakeRoute,
 		id: string,
 		status: number,
 		code: number,
@@ -30,7 +30,7 @@ export function interactionRoutes(fake: FakeDiscord): void {
 		throw new DiscordError(status, code, message);
 	};
 	/** Followups and @original need the initial response first (Discord: 10015 Unknown Webhook). */
-	const requireAcked = (route: string, id: string) => {
+	const requireAcked = (route: FakeRoute, id: string) => {
 		const list = fake.interactionResponses.get(id);
 		if (!list) reject(route, id, 404, 10062, "Unknown interaction");
 		if (!list!.some((r) => r.kind === "callback"))

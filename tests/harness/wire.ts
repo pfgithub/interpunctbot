@@ -9,9 +9,14 @@
 // - empty `users`/`roles` allow-lists, `flags: 0`, `tts: false`, `enforce_nonce: false` and
 //   a new message's empty `components` are dropped (Discord reads them as absent).
 
-import type { FakeDiscord, RecordedCall } from "./fake-discord";
+import type {
+	CallRoute,
+	FakeDiscord,
+	FakeRoute,
+	RecordedCall,
+} from "./fake-discord";
 
-const WIRE_ROUTES = new Set([
+const WIRE_ROUTES: ReadonlySet<CallRoute> = new Set<FakeRoute>([
 	"POST /channels/:channel/messages",
 	"PATCH /channels/:channel/messages/:message",
 	"POST /interactions/:interaction/:token/callback",

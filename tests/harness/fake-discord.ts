@@ -41,6 +41,8 @@ import {
 	LOADING,
 	MESSAGE_ROUTES,
 	effectivePings,
+	type FakeRoute,
+	type OutsideRoute,
 	type RecordedCall,
 	type RecordedPing,
 	type RouteHandler,
@@ -56,6 +58,8 @@ export * from "./fake-discord/world.ts";
 export {
 	effectivePings,
 	HeldResponses,
+	type CallRoute,
+	type FakeRoute,
 	type RecordedCall,
 	type RecordedPing,
 } from "./fake-discord/protocol.ts";
@@ -85,7 +89,7 @@ export class FakeDiscord extends EventEmitter {
 	 * useBot() fails the test if any are left at the end.
 	 */
 	readonly interactionErrors: {
-		route: string;
+		route: FakeRoute;
 		interaction: string;
 		code: number;
 		message: string;
@@ -96,18 +100,18 @@ export class FakeDiscord extends EventEmitter {
 	 * Slow Discord: route template (e.g. "PUT /guilds/:guild/members/:user/roles/:role")
 	 * -> milliseconds to wait before handling it. useBot() clears it after each test.
 	 */
-	readonly slowRoutes = new Map<string, number>();
+	readonly slowRoutes = new Map<FakeRoute, number>();
 	/**
 	 * Refused calls: route template -> how many of the next calls to it Discord refuses with
 	 * 400 Invalid Form Body (code 50035), as for a body it doesn't take. useBot() clears it.
 	 */
-	readonly refuseRoutes = new Map<string, number>();
+	readonly refuseRoutes = new Map<FakeRoute, number>();
 	/**
 	 * Slow answers: route template -> milliseconds between handling the request (it's recorded
 	 * and visible to the test) and sending the HTTP response to the bot. Lets a test act while
 	 * the bot is still waiting for Discord's answer. useBot() clears it after each test.
 	 */
-	readonly slowResponses = new Map<string, number>();
+	readonly slowResponses = new Map<FakeRoute, number>();
 	/**
 	 * Held answers, by route template: the HTTP response is sent once the route is released
 	 * (the request is handled and recorded first, as with slowResponses). useBot() clears
@@ -157,6 +161,7 @@ export class FakeDiscord extends EventEmitter {
 	readonly externalCalls: { method: string; url: string; body: string }[] =
 		[];
 	private routes: {
+		key: FakeRoute;
 		method: string;
 		template: string;
 		regex: RegExp;
@@ -1084,7 +1089,7 @@ export class FakeDiscord extends EventEmitter {
 	}
 
 	/** Record a message-creating/editing REST body that would ping @everyone/@here or a role. */
-	private checkPings(route: string, body: any): void {
+	private checkPings(route: FakeRoute, body: any): void {
 		const mentions = effectivePings(body);
 		if (mentions.length)
 			this.pings.push({
@@ -1376,7 +1381,7 @@ export class FakeDiscord extends EventEmitter {
 	 * a table route's special case, registered first so it's matched first (a template
 	 * with a literal segment where the table has a parameter: `@original`).
 	 */
-	routeOutsideTable<T extends string>(
+	routeOutsideTable<T extends OutsideRoute>(
 		key: T,
 		handler: RouteHandler<RouteParams<T>>,
 	): void {
@@ -1384,11 +1389,11 @@ export class FakeDiscord extends EventEmitter {
 	}
 
 	/** The route keys answered, in the order they're matched. */
-	answeredRoutes(): string[] {
-		return this.routes.map((r) => `${r.method} ${r.template}`);
+	answeredRoutes(): FakeRoute[] {
+		return this.routes.map((r) => r.key);
 	}
 
-	private addRoute<T extends string>(
+	private addRoute<T extends FakeRoute>(
 		key: T,
 		handler: RouteHandler<RouteParams<T>>,
 	): void {
@@ -1406,6 +1411,7 @@ export class FakeDiscord extends EventEmitter {
 		);
 		// the regex captures exactly the template's keys, so params has them all
 		this.routes.push({
+			key,
 			method,
 			template,
 			regex,
@@ -1483,7 +1489,7 @@ export class FakeDiscord extends EventEmitter {
 				this.unhandled.push({
 					method: req.method ?? "GET",
 					path: "https://" + key,
-					route: "EXTERNAL " + key,
+					route: `EXTERNAL ${key}`,
 					params: {},
 					query: {},
 					body: raw,
@@ -1508,7 +1514,7 @@ export class FakeDiscord extends EventEmitter {
 		const call: RecordedCall = {
 			method,
 			path,
-			route: `${method} ${path}`,
+			route: `UNROUTED ${method} ${path}`,
 			params: {},
 			query,
 			body,
@@ -1550,29 +1556,29 @@ export class FakeDiscord extends EventEmitter {
 			match.keys.forEach(
 				(k, i) => (call.params[k] = decodeURIComponent(m[i + 1]!)),
 			);
-			call.route = `${method} ${match.template}`;
+			const route = match.key;
+			call.route = route;
 			const delay =
-				(this.slowRoutes.get(call.route) ?? 0) +
-				this.latency.rest(call.route);
+				(this.slowRoutes.get(route) ?? 0) + this.latency.rest(route);
 			if (delay) await new Promise((r) => setTimeout(r, delay));
 			try {
-				const refuse = this.refuseRoutes.get(call.route) ?? 0;
+				const refuse = this.refuseRoutes.get(route) ?? 0;
 				if (refuse > 0) {
-					this.refuseRoutes.set(call.route, refuse - 1);
+					this.refuseRoutes.set(route, refuse - 1);
 					throw new DiscordError(
 						400,
 						50035,
 						"Invalid Form Body: refused by the test",
 					);
 				}
-				if (MESSAGE_ROUTES.has(call.route)) {
+				if (MESSAGE_ROUTES.has(route)) {
 					// interaction callbacks carry the message in `data` (types 4 and 7)
-					const msgBody = call.route.endsWith("/callback")
+					const msgBody = route.endsWith("/callback")
 						? [4, 7].includes(body?.type)
 							? body.data
 							: undefined
 						: body;
-					this.checkPings(call.route, msgBody);
+					this.checkPings(route, msgBody);
 				}
 				result = await match.handler({
 					params: call.params,
@@ -1603,9 +1609,13 @@ export class FakeDiscord extends EventEmitter {
 		call.index = this.calls.length;
 		this.calls.push(call);
 		this.emit("call", call);
-		const answerDelay = this.slowResponses.get(call.route);
-		if (answerDelay) await new Promise((r) => setTimeout(r, answerDelay));
-		await this.heldResponses.wait(call.route);
+		// a request no route matched has no slow or held answer
+		if (match) {
+			const answerDelay = this.slowResponses.get(match.key);
+			if (answerDelay)
+				await new Promise((r) => setTimeout(r, answerDelay));
+			await this.heldResponses.wait(match.key);
+		}
 		const json =
 			result.body === undefined ? "" : JSON.stringify(result.body);
 		res.writeHead(result.status, {

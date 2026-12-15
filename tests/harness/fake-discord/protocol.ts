@@ -1,12 +1,30 @@
 // What the fake Discord records and answers: REST calls, route handlers, Discord's errors,
 // which bot messages would ping, and responses held back by a test.
 
+import type { RouteKey } from "../../../src/lib/discord-routes";
+
+/** Routes the fake answers that the bot's route table doesn't list (routeOutsideTable). */
+export type OutsideRoute =
+	| "GET /gateway/bot"
+	| "PATCH /webhooks/:app/:token/messages/@original"
+	| "DELETE /webhooks/:app/:token/messages/@original";
+
+/** A route template the fake answers, as `METHOD /template`. */
+export type FakeRoute = RouteKey | OutsideRoute;
+
+/**
+ * What a recorded call's `route` is: the route it matched, a third-party request
+ * (`EXTERNAL host/path`), or a request no route matched (`UNROUTED METHOD /path`, answered
+ * 501, and the test fails). A misspelled route in a test's comparison fails to compile.
+ */
+export type CallRoute = FakeRoute | `EXTERNAL ${string}` | `UNROUTED ${string}`;
+
 export type RecordedCall = {
 	method: string;
 	/** e.g. "/channels/123/messages" (without the /api/v10 prefix) */
 	path: string;
 	/** e.g. "POST /channels/:channel/messages" */
-	route: string;
+	route: CallRoute;
 	params: Record<string, string>;
 	query: Record<string, string>;
 	body: any;
@@ -37,7 +55,7 @@ export type RouteHandler<P = Record<string, string>> = (ctx: {
 
 /** A bot message whose effective allowed_mentions would ping @everyone/@here or a role. */
 export type RecordedPing = {
-	route: string;
+	route: FakeRoute;
 	mentions: string[];
 	content: string;
 	allowed_mentions: unknown;
@@ -80,7 +98,7 @@ export const EPHEMERAL = 1 << 6;
 export const LOADING = 1 << 7;
 
 /** Routes that create or edit a message as the bot (checked by checkPings). */
-export const MESSAGE_ROUTES = new Set([
+export const MESSAGE_ROUTES = new Set<FakeRoute>([
 	"POST /channels/:channel/messages",
 	"PATCH /channels/:channel/messages/:message",
 	"POST /interactions/:interaction/:token/callback",
@@ -90,9 +108,12 @@ export const MESSAGE_ROUTES = new Set([
 ]);
 
 export class HeldResponses {
-	private held = new Map<string, { done: Promise<void>; release(): void }>();
+	private held = new Map<
+		FakeRoute,
+		{ done: Promise<void>; release(): void }
+	>();
 	/** Holds the route's answers until the returned function runs (or clear()). */
-	hold(route: string): () => void {
+	hold(route: FakeRoute): () => void {
 		this.held.get(route)?.release();
 		let release!: () => void;
 		const done = new Promise<void>((r) => (release = r));
@@ -100,7 +121,7 @@ export class HeldResponses {
 		return release;
 	}
 	/** Waits while the route is held. */
-	async wait(route: string): Promise<void> {
+	async wait(route: FakeRoute): Promise<void> {
 		await this.held.get(route)?.done;
 	}
 	/** Releases every held route. */
