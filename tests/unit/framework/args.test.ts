@@ -290,19 +290,27 @@ describe("text arguments", () => {
 		).toBe("/arg/tagged/not-found");
 	});
 
-	it("KNOWN BUG: user and channel skip the words before the first id", () => {
+	it("user and channel: the id must be in the first word", () => {
+		// a word before it isn't skipped: the argument is missing
 		expect(
-			text(arg.user({ description: "" }), "oops <@12345678901234567> x"),
-		).toEqual({ value: { id: "12345678901234567" }, rest: "x" });
-		expect(
-			text(
-				arg.channel({ description: "" }),
-				"oops <#20000000000000001> x",
+			page(
+				text(
+					arg.user({ description: "" }),
+					"oops <@12345678901234567> x",
+				),
 			),
-		).toEqual({
-			value: { id: "20000000000000001", type: 0, name: "general" },
-			rest: "x",
-		});
+		).toBe("/arg/user/not-found");
+		expect(
+			page(
+				text(
+					arg.channel({ description: "" }),
+					"oops <#20000000000000001> x",
+				),
+			),
+		).toBe("/arg/channel/not-found");
+		expect(
+			text(arg.user({ description: "" }), "  12345678901234567  x"),
+		).toEqual({ value: { id: "12345678901234567" }, rest: "x" });
 	});
 
 	it("user: the first id; word; words; optional", () => {

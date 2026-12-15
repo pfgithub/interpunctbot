@@ -104,7 +104,8 @@ export async function resolveArgs(
 const notFound = (kind: string) =>
 	new ArgError(`/arg/${kind}/not-found`, `no ${kind} given`);
 
-const ID_FIRST = /^[\S\s]*?([0-9]{14,})[^\s]*\s*([\S\s]*)$/;
+/** An id in the text's first word (a mention like <@!1…> or <#1…>, or the bare id), then the rest. */
+const ID_FIRST = /^\s*[^\s0-9]*([0-9]{14,})\S*\s*([\S\s]*)$/;
 const WORD = /^([\S]+)\s*([\S\s]*)/m;
 /** A two-group pattern's match (ID_FIRST, WORD and others) as [first, rest]. */
 function firstAndRest(
