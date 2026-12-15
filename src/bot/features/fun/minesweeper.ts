@@ -1,6 +1,7 @@
 // minesweeper: a board of spoiler tags, the top-left corner uncovered. Options in any
 // order: a difficulty, a mine percentage, a size (at most 25x25), a theme, flag, group.
 
+import { keysOf } from "../../../lib/safekeys";
 import {
 	arg,
 	command,
@@ -27,8 +28,8 @@ const DIFFICULTIES = {
 	ultra: 0.45,
 } as const;
 type Difficulty = keyof typeof DIFFICULTIES;
-const DIFFICULTY_NAMES = Object.keys(DIFFICULTIES) as Difficulty[];
-const THEME_NAMES = Object.keys(THEMES) as Theme[];
+const DIFFICULTY_NAMES = keysOf(DIFFICULTIES);
+const THEME_NAMES = keysOf(THEMES);
 /** The largest board side. */
 const MAX_SIDE = 25;
 /** The board without a size (or with a side of 0): 13 wide, 15 high, medium. */

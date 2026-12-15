@@ -13,10 +13,11 @@
 // What leaves the database here: counts per code-defined name (feature, table, rule type,
 // usage metric and key). Never ids, names or content.
 
+import { keysOf } from "../lib/safekeys";
 import type { Knex } from "knex";
 import type { GuildColumn } from "../db/guild-row";
 import { db, isPostgres } from "../db/connection";
-import { TABLES, type TableName } from "../db/tables";
+import { TABLES } from "../db/tables";
 import { logger } from "./log";
 import { Gauge } from "../lib/prometheus";
 import { registry } from "./bot-metrics";
@@ -210,7 +211,7 @@ async function tableSizes(): Promise<{
 			bytes.set(r.table, Number(r.bytes));
 		}
 	} else {
-		for (const table of Object.keys(TABLES) as TableName[]) {
+		for (const table of keysOf(TABLES)) {
 			if (!(await knex.schema.hasTable(table))) continue;
 			rows.set(table, await count(knex(table).count({ n: "*" })));
 		}

@@ -4,6 +4,7 @@
 // starter (or the member challenged) can cancel; at the end, Rematch posts a new game. It
 // ignores the server's fun setting (as it always has).
 
+import { keysOf } from "../../../../lib/safekeys";
 import {
 	literal,
 	object,
@@ -122,7 +123,7 @@ const CHOICES: {
 	paper: { label: "Paper", emoji: "📄", beats: "rock" },
 	scissors: { label: "Scissors", emoji: "✂️", beats: "paper" },
 };
-const NAMES = Object.keys(CHOICES) as Choice[];
+const NAMES = keysOf(CHOICES);
 
 const who = (id: string, ping = false) => mention({ user: id, ping });
 

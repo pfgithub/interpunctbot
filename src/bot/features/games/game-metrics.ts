@@ -3,6 +3,7 @@
 // deletes them after 90 days without a press). The `game` label is the game's command
 // name, from the fixed list below.
 
+import { keysOf } from "../../../lib/safekeys";
 import {
 	gameAbandoned,
 	gameEnded,
@@ -25,10 +26,7 @@ import type { TicTacToeState } from "./tic-tac-toe/game";
 
 /** Each game element kind's name in the metrics */
 const GAME_NAMES = new Map<string, GameName>(
-	(Object.keys(GAME_KINDS) as GameName[]).map((name) => [
-		GAME_KINDS[name],
-		name,
-	]),
+	keysOf(GAME_KINDS).map((name) => [GAME_KINDS[name], name]),
 );
 
 /** How a game with this state ended; undefined while it goes on (or for games that don't end). */

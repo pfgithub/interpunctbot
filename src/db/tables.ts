@@ -4,6 +4,8 @@
 // (guild-deletion.ts), db-stats exports the tables' sizes, and GuildRow's column types come
 // from `guilds`. tests/unit/db-schema.test.ts checks the migrated database against it.
 
+import { keysOf } from "../lib/safekeys";
+
 /** A column's kind; `?` if it may be null. */
 type Kind =
 	"string" | "text" | "json" | "integer" | "bigint" | "boolean" | "float";
@@ -139,7 +141,7 @@ export type TableName = keyof typeof TABLES;
 
 /** Each table, with its name. */
 export const tableList = (): (Table & { name: TableName })[] =>
-	(Object.keys(TABLES) as TableName[]).map((name) => ({
+	keysOf(TABLES).map((name) => ({
 		name,
 		...TABLES[name],
 	}));

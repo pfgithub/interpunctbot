@@ -17,7 +17,7 @@ import {
 	reply,
 	type GuildCtx,
 } from "../../framework";
-import { nullProto } from "../../../lib/safekeys";
+import { nullProto, keysOf } from "../../../lib/safekeys";
 import { funOn, type Topic } from "./topic";
 import { buttonsTopic } from "./components";
 import { embedsTopic } from "./embeds";
@@ -42,7 +42,6 @@ const TOPICS = {
 	games: gamesTopic,
 	errors: errorsTopic,
 } satisfies { [name: string]: Topic };
-type TopicName = keyof typeof TOPICS;
 
 function names<T extends string>(all: readonly T[]): { [n in T]: string } {
 	const out = nullProto<{ [n in T]: string }>();
@@ -83,7 +82,7 @@ const stylesCommand: Command = command({
 		topic: arg.optional(
 			arg.oneOf({
 				description: "What to post samples of",
-				values: names(Object.keys(TOPICS) as TopicName[]),
+				values: names(keysOf(TOPICS)),
 			}),
 		),
 		error: arg.optional(
