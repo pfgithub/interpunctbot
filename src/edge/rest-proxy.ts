@@ -9,13 +9,13 @@
 
 import http from "http";
 import { performance } from "node:perf_hooks";
-import { Agent, request } from "undici";
-import { Policy, normalizePath, type MatchedRoute } from "./policy";
+import { Agent, request, type Dispatcher } from "undici";
+import { Policy, normalizePath } from "./policy";
 import * as metrics from "./metrics";
 import { REFUSED_HEADER, type RestRefusal } from "./protocol";
 import type { InteractionTracker } from "./interactions";
 import { log as logger } from "../observability/log";
-import { env } from "../env";
+import type { MatchedRoute, RouteKey } from "../lib/discord-routes";
 
 /**
  * Connections to Discord: HTTP/1.1, as the rest of the bot's REST stack (@discordjs/rest)
@@ -24,7 +24,8 @@ import { env } from "../env";
 const upstreamAgent = new Agent({ allowH2: false });
 
 /** The interaction callback: the latency tracker follows its outcome (./interactions.ts). */
-const CALLBACK_ROUTE = "/interactions/:interaction/:token/callback";
+const CALLBACK_ROUTE: RouteKey =
+	"POST /interactions/:interaction/:token/callback";
 
 const MAX_BODY = 26 * 1024 * 1024; // Discord's upload limit is 25 MiB (non-boosted: less)
 
@@ -49,27 +50,11 @@ export type RestProxyOptions = {
 	token: string;
 	policy: Policy;
 	log?: (line: string) => void;
+	/** Logs every forwarded call's status and route (INTERPUNCT_EDGE_DEBUG). */
+	debug?: boolean;
 	/** Shared with the gateway relay, which sees the interactions arrive. */
 	interactions?: InteractionTracker;
 };
-
-/** A 403 with the refusal's class in REFUSED_HEADER (the bot counts them, ./protocol.ts). */
-function refuse(
-	res: http.ServerResponse,
-	cls: RestRefusal,
-	reason: string,
-): void {
-	const body = JSON.stringify({
-		message: `interpunct-edge: refused (${reason})`,
-		code: 0,
-	});
-	res.writeHead(403, {
-		"content-type": "application/json",
-		"content-length": Buffer.byteLength(body),
-		[REFUSED_HEADER]: cls,
-	});
-	res.end(body);
-}
 
 /**
  * Replaces the `payload_json` part of a multipart/form-data body, leaving the file
@@ -134,27 +119,40 @@ export function createRestProxy(opts: RestProxyOptions): {
 	server: http.Server;
 } {
 	const log = opts.log ?? ((line) => logger.info(line));
-	/** Refuses the request: counts it, logs it and answers 403. `m`: the route, or the path shown when none matched. */
-	const reject = (
+	/** Refuses a request for a route the policy allows, for `reason`. */
+	const refuseRoute = (
 		res: http.ServerResponse,
 		cls: RestRefusal,
 		reason: string,
-		m: MatchedRoute | string,
-		method: string,
+		m: MatchedRoute,
 	) => {
-		const key = `${reason}: ${method} ${typeof m === "string" ? m : m.route.template}`;
 		metrics.refused.inc({ reason: cls });
 		metrics.refusedRoutes.inc({
 			reason: cls,
-			method: typeof m === "string" ? "_unmatched" : method,
-			route: typeof m === "string" ? "_unmatched" : m.route.template,
+			method: m.method,
+			route: m.template,
 		});
-		log("edge: refused " + key);
+		log(`edge: refused ${reason}: ${m.method} ${m.template}`);
 		// a refused initial response counts as `refused`, not later as `unanswered`
-		if (typeof m !== "string" && m.route.template === CALLBACK_ROUTE)
+		if (m.key === CALLBACK_ROUTE)
 			// the callback route has an :interaction param
 			opts.interactions?.refused(m.params.interaction!);
-		refuse(res, cls, reason);
+		answerRefused(res, cls, reason);
+	};
+	/** Refuses a request for a route the policy doesn't allow; `shown` is its path without ids. */
+	const refuseUnmatched = (
+		res: http.ServerResponse,
+		method: string,
+		shown: string,
+	) => {
+		metrics.refused.inc({ reason: "route" });
+		metrics.refusedRoutes.inc({
+			reason: "route",
+			method: "_unmatched",
+			route: "_unmatched",
+		});
+		log(`edge: refused route not allowed: ${method} ${shown}`);
+		answerRefused(res, "route", "route not allowed");
 	};
 
 	const server = http.createServer((req, res) => {
@@ -201,7 +199,7 @@ export function createRestProxy(opts: RestProxyOptions): {
 							)
 							.join("/");
 			req.resume();
-			return reject(res, "route", "route not allowed", shown, method);
+			return refuseUnmatched(res, method, shown);
 		}
 
 		// body
@@ -210,7 +208,7 @@ export function createRestProxy(opts: RestProxyOptions): {
 		for await (const c of req) {
 			size += (c as Buffer).length;
 			if (size > MAX_BODY) {
-				return reject(res, "body", "body too large", m, method);
+				return refuseRoute(res, "body", "body too large", m);
 			}
 			chunks.push(c as Buffer);
 		}
@@ -219,24 +217,22 @@ export function createRestProxy(opts: RestProxyOptions): {
 			: undefined;
 		const contentType = String(req.headers["content-type"] ?? "");
 
-		const capReason = opts.policy.checkCap(m);
-		if (capReason) {
-			return reject(res, "rate", capReason, m, method);
-		}
+		if (!opts.policy.countAgainstCap(m))
+			return refuseRoute(res, "rate", "rate cap", m);
 
-		const isCallback = m.route.template === CALLBACK_ROUTE;
+		const isCallback = m.key === CALLBACK_ROUTE;
 		let callbackType: unknown;
-		if (m.route.message && body) {
+		if (m.info.message && body) {
 			let refusal: string | undefined;
 			const edit = (payload: unknown) => {
 				if (isCallback)
 					callbackType = (payload as { type?: unknown } | null)?.type;
-				const r = opts.policy.checkMessage(m, payload);
-				if (r.refuse) refusal = r.refuse;
-				if (r.capped) {
+				const verdict = opts.policy.checkMessage(m, payload);
+				if (!verdict.ok) refusal = verdict.reason;
+				else if (verdict.pingsDropped) {
 					metrics.mentionsCapped.inc();
 					log(
-						`edge: mention cap reached, pings dropped: ${method} ${m.route.template}`,
+						`edge: mention cap reached, pings dropped: ${m.method} ${m.template}`,
 					);
 				}
 				return payload;
@@ -246,38 +242,28 @@ export function createRestProxy(opts: RestProxyOptions): {
 				try {
 					payload = JSON.parse(body.toString("utf8"));
 				} catch {
-					return reject(res, "body", "bad json", m, method);
+					return refuseRoute(res, "body", "bad json", m);
 				}
 				body = Buffer.from(JSON.stringify(edit(payload)), "utf8");
 			} else if (contentType.includes("multipart/form-data")) {
 				const rewritten = rewriteMultipart(body, contentType, edit);
 				if (!rewritten) {
-					return reject(res, "body", "bad multipart", m, method);
+					return refuseRoute(res, "body", "bad multipart", m);
 				}
 				body = rewritten;
 			} else {
-				return reject(
-					res,
-					"body",
-					"unexpected content type",
-					m,
-					method,
-				);
+				return refuseRoute(res, "body", "unexpected content type", m);
 			}
 			if (refusal) {
 				// the mention rules (policy.checkMessage)
-				return reject(res, "mention", refusal, m, method);
+				return refuseRoute(res, "mention", refusal, m);
 			}
 		}
 
-		const headers: Record<string, string | string[]> = {};
-		for (const [k, v] of Object.entries(req.headers)) {
-			if (v === undefined || DROP_HEADERS.has(k)) continue;
-			headers[k] = v;
-		}
+		const headers = forwardedHeaders(req.headers);
 		// the bot sends a placeholder token; requests without Authorization (interaction
 		// tokens) stay without it
-		if (req.headers.authorization && !m.route.noAuth)
+		if (req.headers.authorization && !m.info.noAuth)
 			headers.authorization = "Bot " + opts.token;
 		if (body) headers["content-length"] = String(body.length);
 
@@ -290,7 +276,7 @@ export function createRestProxy(opts: RestProxyOptions): {
 			query;
 		const sentAt = performance.now();
 		const up = await request(upstreamUrl, {
-			method: method as "GET",
+			method: m.method as Dispatcher.HttpMethod,
 			headers,
 			body,
 			headersTimeout: 60_000,
@@ -298,20 +284,15 @@ export function createRestProxy(opts: RestProxyOptions): {
 			dispatcher: upstreamAgent,
 		});
 		metrics.restDuration.observe(
-			{ method, route: m.route.template },
+			{ method: m.method, route: m.template },
 			(performance.now() - sentAt) / 1000,
 		);
 		metrics.restForwarded.inc({
 			status: `${Math.floor(up.statusCode / 100)}xx`,
 		});
-		if (env.edgeDebug)
-			log(`edge: ${up.statusCode} ${method} ${m.route.template}`);
-		const outHeaders: Record<string, string | string[]> = {};
-		for (const [k, v] of Object.entries(up.headers)) {
-			if (v === undefined || DROP_HEADERS.has(k) || k === "set-cookie")
-				continue;
-			outHeaders[k] = v;
-		}
+		if (opts.debug) log(`edge: ${up.statusCode} ${m.method} ${m.template}`);
+		const outHeaders = forwardedHeaders(up.headers);
+		delete outHeaders["set-cookie"];
 		const respBody = Buffer.from(await up.body.arrayBuffer());
 		if (isCallback && opts.interactions) {
 			let code: unknown;
@@ -338,4 +319,34 @@ export function createRestProxy(opts: RestProxyOptions): {
 	}
 
 	return { server };
+}
+
+/** A 403 with the refusal's class in REFUSED_HEADER (the bot counts them, ./protocol.ts). */
+function answerRefused(
+	res: http.ServerResponse,
+	cls: RestRefusal,
+	reason: string,
+): void {
+	const body = JSON.stringify({
+		message: `interpunct-edge: refused (${reason})`,
+		code: 0,
+	});
+	res.writeHead(403, {
+		"content-type": "application/json",
+		"content-length": Buffer.byteLength(body),
+		[REFUSED_HEADER]: cls,
+	});
+	res.end(body);
+}
+
+/** The headers passed on, without DROP_HEADERS (own properties only: names come from the request). */
+function forwardedHeaders(
+	headers: Record<string, string | string[] | undefined>,
+): Record<string, string | string[]> {
+	return Object.fromEntries(
+		Object.entries(headers).filter(
+			(e): e is [string, string | string[]] =>
+				e[1] !== undefined && !DROP_HEADERS.has(e[0]),
+		),
+	);
 }

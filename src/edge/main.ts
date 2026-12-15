@@ -84,7 +84,10 @@ async function main(): Promise<void> {
 		/\/$/,
 		"",
 	);
-	const policy = new Policy({ mentionCap: env.edgeMentionCap });
+	const policy = new Policy({
+		mentionCap: env.edgeMentionCap,
+		pictureTests: env.pictureTests,
+	});
 	setInterval(() => policy.sweep(), 5 * 60_000).unref();
 	const fds = inheritedSockets();
 	const metricsPort = env.edgeMetricsPort;
@@ -95,7 +98,13 @@ async function main(): Promise<void> {
 
 	// the relay sees interactions arrive, the proxy sees their responses leave
 	const interactions = new InteractionTracker();
-	const rest = createRestProxy({ upstream, token, policy, interactions });
+	const rest = createRestProxy({
+		upstream,
+		token,
+		policy,
+		interactions,
+		debug: env.edgeDebug,
+	});
 	const restAt = await listen(rest.server, "rest", fds);
 	const gateway = createGatewayRelay({
 		token,
