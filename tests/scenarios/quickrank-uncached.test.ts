@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { quickrankSettings } from "../harness/quickrank";
 
 describe("rank: members the bot hasn't cached", () => {
 	const t = useBot();
@@ -20,12 +21,9 @@ describe("rank: members the bot hasn't cached", () => {
 			[
 				guild.id,
 				"ip!",
-				JSON.stringify({
-					nameAlias: { "sub-10": { name: "sub-10", role: sub10.id } },
-					timeAlias: [],
-					emojiAlias: {},
-					providesAlias: {},
-				}),
+				JSON.stringify(
+					quickrankSettings({ named: [["sub-10", sub10]] }),
+				),
 			],
 		);
 		t.discord.deliverGuild(guild);

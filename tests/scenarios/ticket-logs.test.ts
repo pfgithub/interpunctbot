@@ -24,11 +24,9 @@ describe("tickets: servers with the old ticket logs", () => {
 				[
 					GUILD,
 					JSON.stringify({
-						main: {
-							logs: { pretty: LOGS, uploads_2: UPLOADS },
-							joinmsg: "Hi",
-							deletetime: 1000,
-						},
+						logsChannel: LOGS,
+						welcome: "Hi",
+						deleteAfter: 1000,
 					}),
 				],
 			);
@@ -37,13 +35,8 @@ describe("tickets: servers with the old ticket logs", () => {
 				[
 					GUILD_HIDDEN,
 					JSON.stringify({
-						main: {
-							logs: {
-								pretty: LOGS_HIDDEN,
-								uploads_2: LOGS_HIDDEN,
-							},
-							deletetime: 1000,
-						},
+						logsChannel: LOGS_HIDDEN,
+						deleteAfter: 1000,
 					}),
 				],
 			);

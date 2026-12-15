@@ -5,7 +5,7 @@ import { pressTicketButton, setUpTickets } from "../harness/tickets";
 // The ticket ping (the /ticket panel's Staff): sent once, when the ticket's creator sends their first
 // message, and it must actually notify whoever it mentions (allowed_mentions lists exactly
 // those roles/users). Configs are seeded the way the old bot stored them, in the shapes
-// guilds.ticket.main.ping can have: a role, a user, several roles and users with text,
+// guilds.ticket.ping can have: a role, a user, several roles and users with text,
 // and @everyone. The panel then sets up the category and posts the button.
 const ROLE = "910000000000000011";
 const ROLE2 = "910000000000000012";
@@ -57,7 +57,7 @@ describe("tickets: the staff ping after the creator's first message", () => {
 			for (const c of cases) {
 				await query(
 					"insert into guilds (id, prefix, ticket) values (?, 'ip!', ?)",
-					[c.guild, JSON.stringify({ main: { ping: c.ping } })],
+					[c.guild, JSON.stringify({ ping: c.ping })],
 				);
 			}
 			await query(
@@ -65,10 +65,8 @@ describe("tickets: the staff ping after the creator's first message", () => {
 				[
 					GUILD_HIDDEN_TRANSCRIPTS,
 					JSON.stringify({
-						main: {
-							ping: `<@&${ROLE}>`,
-							transcripts: TRANSCRIPTS_HIDDEN,
-						},
+						ping: `<@&${ROLE}>`,
+						transcripts: TRANSCRIPTS_HIDDEN,
 					}),
 				],
 			);

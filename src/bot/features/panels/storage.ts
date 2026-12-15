@@ -1,7 +1,7 @@
 // Saved panels: the `panels` table, one row per owner (a server, or a member for their own
 // panels) and name, with the panel as JSON (`data`: a SavedPanel).
 
-import { db } from "../../../db/knex";
+import { db } from "../../../db/connection";
 import {
 	arrayOf,
 	literal,

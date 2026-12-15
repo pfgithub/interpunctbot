@@ -1,12 +1,9 @@
-// The Rank button on a ticket's first message: it shows the
-// presser the ranks they may give, and the ranks they pick go to the ticket's member, with
-// the checks of reaction ranking. Rank emojis on ticket headers posted before keep working
-// (reactions.ts).
+// The routes of a ticket's rank menu (ticket-menu.ts) and of the Rank button older tickets
+// carry: the ranks picked go to the ticket's member, with the checks of reaction ranking.
+// The button shows the presser the ranks they may give, privately.
 
-import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	canManageRole,
-	cantGiveRole,
 	fail,
 	md,
 	mention,
@@ -14,23 +11,20 @@ import {
 	reply,
 	route,
 	select,
-	type Ctx,
 	type GuildCtx,
 	type Response,
 } from "../../framework";
 import { ticketOwner } from "../tickets";
 import {
+	cantGive,
 	giveRoles,
-	isQuickrankManager,
-	rankedMessage,
-	rankedRoles,
-	split,
+	rankAnnouncement,
+	rankerRights,
+	rolesToGive,
+	splitByHas,
 } from "./grant";
-import { quickrankConfig, rankRoles, type QuickrankConfig } from "./storage";
-import { RANK_BUTTON, RANK_PICK } from "./ticket-button";
-
-/** At most this many ranks in the menu (Discord's limit for a select). */
-const MAX_OPTIONS = 25;
+import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
+import { RANK_BUTTON_ID, RANK_PICK_ID, ticketRanks } from "./ticket-menu";
 
 type Ranking = {
 	guildId: string;
@@ -47,36 +41,26 @@ async function ranking(ctx: GuildCtx): Promise<Ranking | Response> {
 	const guildId = ctx.guild.id;
 	const member = await ticketOwner(ctx, ctx.channelId);
 	if (!member) return fail("This isn't a ticket any more.");
-	const config = await quickrankConfig(guildId);
-	const isManager = isQuickrankManager(config, ctx.user.roles);
-	const perms = ctx.guilds.guildPermissions(
-		guildId,
-		ctx.user.id,
-		ctx.user.roles,
-	);
-	if (
-		!isManager &&
-		(perms === undefined || (perms & P.ManageRoles) !== P.ManageRoles)
-	)
+	const config = await loadQuickrankConfig(guildId);
+	const rights = rankerRights(ctx.guilds, guildId, config, ctx.user);
+	if (!rights)
 		return fail(
 			"You need the Manage Roles permission or the quickrank role to give ranks.",
 		);
-	return { guildId, member, config, isManager };
+	return { guildId, member, config, isManager: rights.isManager };
 }
 
-/** The ranks the presser may give: the roles of the server's rank names, emojis and times. */
-function ranksFor(ctx: Ctx, r: Ranking) {
-	return [...rankRoles(r.config)].flatMap((id) => {
-		const role = ctx.guilds.role(r.guildId, id);
-		if (!role) return [];
-		if (!r.isManager && canManageRole(ctx, id, "runner") !== true)
-			return [];
-		return [role];
-	});
-}
+/** The menu's ranks the presser may give. */
+const ranksFor = (ctx: GuildCtx, r: Ranking) =>
+	ticketRanks(
+		ctx.guilds,
+		r.guildId,
+		r.config,
+		(id) => r.isManager || canManageRole(ctx, id, "runner") === true,
+	);
 
 export const rankPicker = route({
-	prefix: RANK_PICK,
+	prefix: RANK_PICK_ID,
 	requires: { guild: true },
 	// the chosen roles, appended by the select
 	parse: (roles) => (roles.length ? { roles } : undefined),
@@ -88,7 +72,7 @@ export const rankPicker = route({
 			return fail("One of those ranks can't be given any more.");
 		const member = await ctx.discord.member(r.guildId, r.member);
 		if (!member) return fail("The member of this ticket left the server.");
-		const ranked = rankedRoles(
+		const ranked = rolesToGive(
 			ctx,
 			r.guildId,
 			r.config,
@@ -98,21 +82,17 @@ export const rankPicker = route({
 		for (const role of ranked) {
 			if (role.deleted) return fail("One of those roles was deleted.");
 			if (role.has) continue;
-			const refused = await cantGiveRole(
-				ctx,
-				role.id,
-				r.isManager ? ["bot"] : ["runner", "bot"],
-			);
+			const refused = await cantGive(ctx, role.id, r.isManager);
 			if (refused) return refused;
 		}
-		const roles = split(ranked);
+		const roles = splitByHas(ranked);
 		await giveRoles(ctx, r.guildId, member, roles.give, {
 			id: ctx.user.id,
 			name: ctx.user.displayName ?? ctx.user.name ?? "",
 		});
 		return reply(
 			message(
-				rankedMessage(ctx, {
+				rankAnnouncement(ctx, {
 					guildId: r.guildId,
 					giverId: ctx.user.id,
 					member,
@@ -125,15 +105,13 @@ export const rankPicker = route({
 });
 
 export const rankButton = route({
-	prefix: RANK_BUTTON,
+	prefix: RANK_BUTTON_ID,
 	requires: { guild: true },
 	parse: () => ({}),
 	async handle(ctx) {
 		const r = await ranking(ctx);
 		if (!("member" in r)) return r;
-		const ranks = ranksFor(ctx, r)
-			.sort((a, b) => b.position - a.position)
-			.slice(0, MAX_OPTIONS);
+		const ranks = ranksFor(ctx, r);
 		if (!ranks.length) return fail("There are no ranks you can give.");
 		return reply(
 			message(

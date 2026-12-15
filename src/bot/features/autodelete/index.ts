@@ -1,17 +1,16 @@
-// Autodelete: rules that delete matching messages after a while, and autopublish rules,
-// stored with them. The commands are here; the handler that applies them (handler.ts) runs on
-// its own MESSAGE_CREATE listener, wired in src/bot/app.ts.
+// Autodelete: rules that delete matching messages a while after they're sent, and the
+// autopublish rules stored with them. apply-rules.ts applies them, on the bot's own
+// MESSAGE_CREATE listener (src/bot/app.ts).
 
 import { slashGroup, type Feature } from "../../framework";
-import { autodeletePanel } from "./panel";
-import { autopublishCommands } from "./autopublish";
-import { commands } from "./commands";
+import { autodeletePanel, panelCommand } from "./panel";
+import { autopublishAdd } from "./autopublish";
+import { oldCommands } from "./commands";
 import { docsPages } from "./docs";
-import { removedCommands } from "./removed";
 
 export const autodelete: Feature = {
 	name: "autodelete",
-	commands: [...commands, ...autopublishCommands, ...removedCommands],
+	commands: [panelCommand, autopublishAdd, ...oldCommands],
 	slashGroups: [
 		slashGroup(
 			"autopublish",

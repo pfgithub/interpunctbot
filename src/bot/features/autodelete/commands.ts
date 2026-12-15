@@ -1,13 +1,17 @@
-// The old autodelete commands (`autodelete add …`, one `/autodelete add` subcommand per kind
-// of rule, `autodelete remove <number>`), replaced by the panel (panel.ts): typing one in
-// text says so; their slash forms are gone. `autodelete list` opens the panel.
+// The old autodelete text commands: `autodelete list` opens the panel (panel.ts), as
+// `autodelete` does; `add` and `remove` say where rules are set up; `restrict` and `bypass`,
+// never finished, say what to use instead. None has a slash form.
 
 import { command, type Command } from "../../framework";
-import { autodeletePanel, panelCommand } from "./panel";
-import { callMarkdown, moved, type MovedTo } from "../channels/removed";
-import { listRules } from "./storage";
+import { openPanel, panelCommand } from "./panel";
+import {
+	callMarkdown,
+	moved,
+	removed,
+	type MovedTo,
+} from "../channels/removed";
 
-const NOW: MovedTo = async (ctx) =>
+const IN_THE_PANEL: MovedTo = async (ctx) =>
 	`Autodelete rules are set up in one place now: ${await callMarkdown(ctx, panelCommand)}, then **Add a rule**, or **Edit** on a rule to change or remove it.`;
 
 const listAlias = command({
@@ -22,17 +26,20 @@ const listAlias = command({
 	},
 	args: {},
 	requires: { guild: true, runner: ["manage_server", "manage_messages"] },
-	async run(ctx) {
-		return autodeletePanel.create(
-			ctx,
-			{ rules: await listRules(ctx.guild.id), page: 0 },
-			{ visibility: "private" },
-		);
-	},
+	run: openPanel,
 });
 
-export const commands: Command[] = [
-	panelCommand,
+export const oldCommands: Command[] = [
 	listAlias,
-	...["autodelete add", "autodelete remove"].map((name) => moved(name, NOW)),
+	...["autodelete add", "autodelete remove"].map((name) =>
+		moved(name, IN_THE_PANEL),
+	),
+	removed(
+		"autodelete restrict",
+		"It was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel.",
+	),
+	removed(
+		"autodelete bypass",
+		"It was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.",
+	),
 ];

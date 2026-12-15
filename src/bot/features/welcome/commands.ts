@@ -6,7 +6,7 @@ import type { Command } from "../../framework";
 import { callMarkdown, moved, type MovedTo } from "../channels/removed";
 import { panelCommand } from "./panel";
 
-const NOW: MovedTo = async (ctx) =>
+const IN_THE_PANEL: MovedTo = async (ctx) =>
 	`The welcome and goodbye messages are set up in one place now: ${await callMarkdown(ctx, panelCommand)}, then **Edit** on the message.`;
 
 export const commands: Command[] = [
@@ -16,4 +16,4 @@ export const commands: Command[] = [
 	"messages remove goodbye",
 	"settings events welcome",
 	"settings events goodbye",
-].map((name) => moved(name, NOW));
+].map((name) => moved(name, IN_THE_PANEL));

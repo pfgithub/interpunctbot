@@ -1,45 +1,80 @@
-// Giving quickrank roles: the roles a rank gives (with what they provide), and the
-// announcement once they're given. Shared by rank, reaction ranking and the ticket button.
+// Giving ranks: who may, the roles a rank gives (with what they also give), and the
+// announcement once they're given. Shared by rank, reaction ranking, Give a rank and the
+// ticket's rank menu.
 
+import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
+	cantGiveRole,
 	escapeNoPings,
 	roleDisplay,
 	Text,
 	type Ctx,
+	type GuildLookup,
 	type GuildMember,
+	type Response,
 } from "../../framework";
 import { humanList } from "../../../lib/text";
-import { withProvidedRoles, type QuickrankConfig } from "./storage";
+import { withAlsoGiven } from "./ranks";
+import type { QuickrankConfig } from "./storage";
 
 /** The name the server shows for a member: nickname, else global name, else username. */
 function displayName(member: GuildMember): string {
 	return member.nick ?? member.user.globalName ?? member.user.username;
 }
 
-/** Whether the member has the quickrank role. */
-export function isQuickrankManager(
+/** Whether the member has the quickrank role (`managerRole`). */
+export function hasQuickrankRole(
 	config: QuickrankConfig,
 	roles: readonly string[],
 ): boolean {
 	return !!config.managerRole && roles.includes(config.managerRole);
 }
 
-export type RoleOf = { id: string; position: number };
+/**
+ * Whether `user` may give ranks: with the quickrank role (`isManager`), every rank; with
+ * Manage Roles, the ranks below their highest role. undefined if neither.
+ */
+export function rankerRights(
+	guilds: Pick<GuildLookup, "guildPermissions">,
+	guildId: string,
+	config: QuickrankConfig,
+	user: { id: string; roles: readonly string[] },
+): { isManager: boolean } | undefined {
+	const isManager = hasQuickrankRole(config, user.roles);
+	if (isManager) return { isManager };
+	const perms = guilds.guildPermissions(guildId, user.id, user.roles);
+	return perms !== undefined && (perms & P.ManageRoles) === P.ManageRoles
+		? { isManager }
+		: undefined;
+}
+
+/**
+ * Why the ctx's user can't give `roleId`, or undefined: the bot must be able to, and so
+ * must they unless they have the quickrank role.
+ */
+export const cantGive = (
+	ctx: Ctx,
+	roleId: string,
+	isManager: boolean,
+): Promise<Response | undefined> =>
+	cantGiveRole(ctx, roleId, isManager ? ["bot"] : ["runner", "bot"]);
+
+export type PositionedRole = { id: string; position: number };
 
 /** A role the rank gives: one the member has, one to give, or one that was deleted. */
 export type RankedRole =
 	| { id: string; deleted: true }
-	| { id: string; deleted: false; role: RoleOf; has: boolean };
+	| { id: string; deleted: false; role: PositionedRole; has: boolean };
 
-/** The roles `explicit` gives with what they provide, in the guild as it is now. */
-export function rankedRoles(
+/** The roles `explicit` gives with what they also give, in the guild as it is now. */
+export function rolesToGive(
 	ctx: Pick<Ctx, "guilds">,
 	guildId: string,
 	config: QuickrankConfig,
 	explicit: readonly string[],
 	memberRoles: readonly string[],
 ): RankedRole[] {
-	return withProvidedRoles(explicit, config).map((id) => {
+	return withAlsoGiven(explicit, config).map((id) => {
 		const role = ctx.guilds.role(guildId, id);
 		return role
 			? { id, deleted: false, role, has: memberRoles.includes(id) }
@@ -48,9 +83,9 @@ export function rankedRoles(
 }
 
 /** The roles to give and the ones the member has, once none is deleted. */
-export function split(roles: readonly RankedRole[]): {
-	give: RoleOf[];
-	has: RoleOf[];
+export function splitByHas(roles: readonly RankedRole[]): {
+	give: PositionedRole[];
+	has: PositionedRole[];
 } {
 	const present = roles.flatMap((r) => (r.deleted ? [] : [r]));
 	return {
@@ -67,7 +102,7 @@ export async function giveRoles(
 	ctx: Pick<Ctx, "discord">,
 	guildId: string,
 	member: GuildMember,
-	give: readonly RoleOf[],
+	give: readonly PositionedRole[],
 	giver: { id: string; name: string },
 ): Promise<void> {
 	const reason = `Given by <@${giver.id}> (${giver.name})`;
@@ -75,8 +110,10 @@ export async function giveRoles(
 		await ctx.discord.addRole(guildId, member.user.id, role.id, reason);
 }
 
-const byPosition = (roles: readonly RoleOf[]) =>
-	[...roles].sort((a, b) => b.position - a.position);
+/** Highest first. */
+export const byPosition = <R extends { position: number }>(
+	roles: readonly R[],
+) => [...roles].sort((a, b) => b.position - a.position);
 const plural = (n: number) => (n === 1 ? "" : "s");
 
 /**
@@ -84,13 +121,16 @@ const plural = (n: number) => (n === 1 ? "" : "s");
  * No roles were given. member already has …". It pings the giver and the member, never
  * the roles.
  */
-export function rankedMessage(
+export function rankAnnouncement(
 	ctx: Pick<Ctx, "guilds">,
 	ranked: {
 		guildId: string;
 		giverId: string;
 		member: GuildMember;
-		roles: { give: readonly RoleOf[]; has: readonly RoleOf[] };
+		roles: {
+			give: readonly PositionedRole[];
+			has: readonly PositionedRole[];
+		};
 		/** the roles asked for, before what they provide */
 		explicit: readonly string[];
 	},

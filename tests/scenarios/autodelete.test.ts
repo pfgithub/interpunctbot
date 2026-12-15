@@ -3,7 +3,11 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { addRuleSteps, type RuleParts } from "../harness/autodelete";
+import {
+	addRuleSteps,
+	storedDeleteRule,
+	type RuleParts,
+} from "../harness/autodelete";
 import {
 	ALL_PERMISSIONS,
 	Perm,
@@ -268,6 +272,37 @@ describe("autodelete", () => {
 
 		const msg = t.discord.userSends(s.auto, s.member, "survives now");
 		await expectNotDeleted(msg, 1800);
+	});
+
+	it("a rule for a channel also deletes in the channel's threads", async () => {
+		const guild = t.discord.createGuild();
+		const auto = guild.addChannel("auto");
+		const other = guild.addChannel("other");
+		const autoThread = guild.addChannel("auto thread", {
+			type: 11,
+			parent_id: auto.id,
+		});
+		const otherThread = guild.addChannel("other thread", {
+			type: 11,
+			parent_id: other.id,
+		});
+		const member = t.discord.makeUser("member");
+		guild.addMember(member);
+		await t.bot.query(
+			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
+			[
+				guild.id,
+				JSON.stringify({
+					rules: [storedDeleteRule(1, 1000, { channels: [auto.id] })],
+					nextId: 2,
+				}),
+			],
+		);
+		t.discord.deliverGuild(guild);
+		const inAuto = t.discord.userSends(autoThread, member, "deleted");
+		const inOther = t.discord.userSends(otherThread, member, "kept");
+		await waitForDelete(inAuto);
+		await expectNotDeleted(inOther, 300);
 	});
 
 	// ---- webhooks and expected Discord errors ----

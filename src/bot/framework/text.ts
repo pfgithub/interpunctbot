@@ -6,6 +6,7 @@
 // author's mention, which pings them (and the bot reacts to their message) only when the
 // reply wouldn't be noticed otherwise; errors follow the guild's `commandErrors` setting.
 
+import { DEFAULT_PREFIX } from "../../db/guild-row";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { ArgError } from "./args";
 import { runCommand, type Command } from "./command";
@@ -74,7 +75,7 @@ export function parsePrefix(
 	const dm = o.guildPrefix === undefined;
 	const prefixes = [
 		...(o.botUserId ? [`<@${o.botUserId}>`, `<@!${o.botUserId}>`] : []),
-		...(dm ? ["ip!"] : []),
+		...(dm ? [DEFAULT_PREFIX] : []),
 		o.guildPrefix ?? "",
 	];
 	const lc = content.toLowerCase();
@@ -86,7 +87,7 @@ export function parsePrefix(
 			? "dm"
 			: prefix.startsWith("<@")
 				? "mention"
-				: prefix === "ip!"
+				: prefix === DEFAULT_PREFIX
 					? "prefix_default"
 					: "prefix_custom",
 	};

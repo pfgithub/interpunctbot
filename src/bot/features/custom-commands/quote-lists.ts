@@ -42,17 +42,16 @@ function parseQuery(argText: string) {
 export function runQuoteList(
 	ctx: Ctx,
 	listName: string,
-	pastebinId: string,
+	pasteId: string,
 	argText: string,
 ): Response {
-	if (!pastebinId)
-		return fail(raw(listTexts.listExistsButNotReally(listName)));
+	if (!pasteId) return fail(raw(listTexts.noPaste(listName)));
 	const query = parseQuery(argText);
 	// typing while the paste downloads
 	return defer("public", async () => {
 		const paste = await (
 			await fetch(
-				"https://pastebin.com/raw/" + encodeURIComponent(pastebinId),
+				"https://pastebin.com/raw/" + encodeURIComponent(pasteId),
 			)
 		).text();
 		let quotes = escapeMarkdown(paste)
@@ -63,8 +62,7 @@ export function runQuoteList(
 			.filter((q) =>
 				query.search.every((w) => q.toLowerCase().includes(w)),
 			);
-		if (quotes.length < 1)
-			quotes = [listTexts.nothingFoundForSearch(query.search)];
+		if (quotes.length < 1) quotes = [listTexts.noQuoteFound(query.search)];
 
 		const index = Math.min(
 			Math.max(

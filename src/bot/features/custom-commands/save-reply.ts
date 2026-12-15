@@ -49,7 +49,7 @@ export async function saveReply(
 		}
 		if (was !== undefined && was !== cmdname) delete lists[was];
 		lists[cmdname] = {
-			type: "command",
+			type: "reply",
 			text: body,
 			...(design ? { design } : {}),
 		};
