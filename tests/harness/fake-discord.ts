@@ -52,7 +52,7 @@ import {
 	type RouteResult,
 	type SentJson,
 } from "./fake-discord/protocol.ts";
-import { textDisplays } from "./fake-discord/text.ts";
+import { textDisplays, textOf } from "./fake-discord/text.ts";
 import { allComponents, type Component } from "../../demo/flow/view.ts";
 import { checkMessageBody } from "./fake-discord/checks.ts";
 import { installRoutes } from "./fake-discord/routes.ts";
@@ -1083,7 +1083,7 @@ export class FakeDiscord extends EventEmitter {
 			this.pings.push({
 				route,
 				mentions,
-				content: body.content,
+				content: textOf(body),
 				allowed_mentions: body.allowed_mentions,
 			});
 	}
