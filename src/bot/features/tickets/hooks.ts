@@ -9,7 +9,7 @@
 import type * as d from "discord-api-types/v10";
 import { ChannelType } from "discord-api-types/v10";
 import { log } from "../../../observability/log";
-import { mentionsIn } from "../../../lib/mentions";
+import { mentionsIn } from "../../../lib/allowed-mentions";
 import { countEvent } from "../../../observability/command-usage";
 import {
 	embed,

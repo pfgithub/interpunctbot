@@ -27,7 +27,7 @@ export async function settle<T>(
  * the work, like "activity update".
  */
 export function reportBackgroundFailure(thrown: unknown, what: string): void {
-	reportError("0", "background", asError(thrown), { route: what });
+	reportError(undefined, "background", asError(thrown), { route: what });
 }
 
 /** Runs `v` without waiting for it; if it fails, the error is reported. */

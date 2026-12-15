@@ -206,7 +206,7 @@ export async function handleInteraction(
 			);
 		} catch (e) {
 			// no answer: Discord shows no suggestions
-			runtime.reportError(guildId ?? "0", sourceOf(target), e, {
+			runtime.reportError(guildId, sourceOf(target), e, {
 				channel_id: channelId,
 				user_id: userId,
 				route: "autocomplete " + usageName.slash(target.path),
@@ -270,7 +270,7 @@ export async function handleInteraction(
 		}
 	} catch (e) {
 		const code = newErrorCode();
-		runtime.reportError(guildId ?? "0", sourceOf(target), e, {
+		runtime.reportError(guildId, sourceOf(target), e, {
 			channel_id: channelId,
 			user_id: userId,
 			route: name,
@@ -414,7 +414,7 @@ async function run(
 		// a stored state the element can't render: the presser was told it's no longer
 		// active, and the error goes to the reports
 		if (error !== undefined)
-			runtime.reportError(i.guild_id ?? "0", sourceOf(target), error, {
+			runtime.reportError(i.guild_id, sourceOf(target), error, {
 				channel_id: ctx.channelId,
 				user_id: ctx.user.id,
 				route: usageOf(target, ctx.surface, i)[1],

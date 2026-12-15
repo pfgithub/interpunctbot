@@ -40,10 +40,10 @@ import { runTimedEvent } from "../jobs/run-timed-event";
 import { startGameRetention } from "../jobs/retention";
 import { setRegisteredSlashCommands } from "../docs/slash-forms";
 import {
-	discordErrorCode,
 	reportError,
 	startErrorReportRetention,
 } from "../observability/report-error";
+import { discordErrorCode } from "../lib/discord-errors";
 import { startStats } from "../observability/db-stats";
 import { answerStatsRequests } from "../observability/stats-ipc";
 import { flushUsage, startUsage } from "../observability/command-usage";
@@ -174,7 +174,7 @@ export function startBot(bot: Bot): void {
 
 	// ip!stats across bot processes behind the edge (the launcher asks every process)
 	answerStatsRequests(() => ({
-		ids: [...gateway.shardIds],
+		shardIds: [...gateway.shardIds],
 		guilds: guildState.size,
 		users: guildState.totalMemberCount(),
 	}));
@@ -182,14 +182,14 @@ export function startBot(bot: Bot): void {
 	startUsage(processIndex());
 	// Product and growth numbers from the database (src/observability/db-stats.ts), exported with the metrics.
 	startStats({
-		process: processIndex(),
-		first: isFirstProcess(),
+		processIndex: processIndex(),
+		readsDatabase: isFirstProcess(),
 		guildCount: () => guildState.size,
 	});
 	// Prometheus metrics (src/observability/metrics.ts): with INTERPUNCT_METRICS_PORT set, bot process N
 	// serves /metrics on 127.0.0.1:(port + N).
 	setLogProcess(String(processIndex()));
-	metrics.startMetrics(processIndex());
+	metrics.startMetrics({ processIndex: processIndex(), gateway });
 	if (env.heartbeat) startHeartbeat(bot);
 
 	// systemd stops the service with SIGTERM to every process in it (KillMode=control-group),
@@ -227,7 +227,7 @@ export function startBot(bot: Bot): void {
 				);
 			},
 		}).catch((e: unknown) =>
-			reportError(msg.guild_id ?? "0", "MessageCreate", e, {
+			reportError(msg.guild_id, "MessageCreate", e, {
 				channel_id: msg.channel_id,
 				message_id: msg.id,
 			}),

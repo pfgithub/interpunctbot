@@ -6,6 +6,7 @@
 // Settings that aren't environment variables (owners, error reporting, …) are the config
 // file's (src/config.ts); secrets are files in $CREDENTIALS_DIRECTORY.
 
+import path from "node:path";
 import { ownGet } from "./lib/safekeys";
 
 /** A variable's raw value. */
@@ -103,9 +104,13 @@ export const env = {
 	get botProcesses(): number {
 		return Math.max(1, number("INTERPUNCT_BOT_PROCESSES") ?? 1);
 	},
-	/** INTERPUNCT_BOT_PROCESS: "index/count", set by the launcher for each bot process. */
-	get botProcess(): string | undefined {
-		return text("INTERPUNCT_BOT_PROCESS");
+	/**
+	 * INTERPUNCT_BOT_PROCESS: "index/count", set by the launcher for each bot process;
+	 * undefined when unset or malformed.
+	 */
+	get botProcess(): { index: number; count: number } | undefined {
+		const m = /^(\d+)\/(\d+)$/.exec(text("INTERPUNCT_BOT_PROCESS") ?? "");
+		return m ? { index: +m[1]!, count: +m[2]! } : undefined;
 	},
 	/** INTERPUNCT_TOTAL_SHARDS: the edge's shard count. Default: Discord's recommendation. */
 	get totalShards(): number | undefined {
@@ -175,10 +180,12 @@ export const env = {
 
 	/**
 	 * INTERPUNCT_EXTRA_FEATURES (NODE_ENV=test only): built modules, separated like PATH, each
-	 * exporting `extendFeatures` (src/bot/main.ts).
+	 * exporting `extendFeatures` (src/bot/main.ts). Empty when unset.
 	 */
-	get extraFeatures(): string | undefined {
-		return text("INTERPUNCT_EXTRA_FEATURES");
+	get extraFeatures(): string[] {
+		return (text("INTERPUNCT_EXTRA_FEATURES") ?? "")
+			.split(path.delimiter)
+			.filter((file) => file !== "");
 	},
 	/** INTERPUNCT_PICTURE_TESTS=1: the picture tests of a testing bot, and the edge route they need. */
 	get pictureTests(): boolean {

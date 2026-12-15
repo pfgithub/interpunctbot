@@ -99,7 +99,18 @@ abstract class Labeled<V> implements Rendered {
 	}
 }
 
-export class Counter extends Labeled<{ n: number }> {
+/** A metric with one number per label combination. */
+abstract class Valued extends Labeled<{ n: number }> {
+	render(out: string[]): void {
+		this.header(out);
+		for (const { values, v } of this.series.values())
+			out.push(
+				`${this.name}${labelString(this.labelNames, values)} ${formatValue(v.n)}`,
+			);
+	}
+}
+
+export class Counter extends Valued {
 	constructor(
 		registry: Registry,
 		name: string,
@@ -111,16 +122,9 @@ export class Counter extends Labeled<{ n: number }> {
 	inc(labels: Labels = {}, by = 1): void {
 		this.get(labels).n += by;
 	}
-	render(out: string[]): void {
-		this.header(out);
-		for (const { values, v } of this.series.values())
-			out.push(
-				`${this.name}${labelString(this.labelNames, values)} ${formatValue(v.n)}`,
-			);
-	}
 }
 
-export class Gauge extends Labeled<{ n: number }> {
+export class Gauge extends Valued {
 	/** `collect`: sets the gauge's values at each render (values read at scrape time). */
 	constructor(
 		registry: Registry,
@@ -137,13 +141,9 @@ export class Gauge extends Labeled<{ n: number }> {
 	inc(labels: Labels = {}, by = 1): void {
 		this.get(labels).n += by;
 	}
-	render(out: string[]): void {
+	override render(out: string[]): void {
 		this.collect?.(this);
-		this.header(out);
-		for (const { values, v } of this.series.values())
-			out.push(
-				`${this.name}${labelString(this.labelNames, values)} ${formatValue(v.n)}`,
-			);
+		super.render(out);
 	}
 }
 

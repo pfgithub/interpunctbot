@@ -3,7 +3,10 @@
 // Their slash forms are gone; /ticket is the panel. Also the check of a stored ticket text
 // (the welcome message, the staff ping) that the panel uses.
 
-import { unpingedRoles, type AllowedMentions } from "../../../lib/mentions";
+import {
+	unpingedRoles,
+	type AllowedMentions,
+} from "../../../lib/allowed-mentions";
 import {
 	setterMentions,
 	withoutUnsendable,

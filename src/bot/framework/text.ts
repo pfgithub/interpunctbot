@@ -252,7 +252,7 @@ async function internalError(
 	e: unknown,
 ): Promise<void> {
 	const code = newErrorCode();
-	runtime.reportError(msg.guildId ?? "0", source, e, {
+	runtime.reportError(msg.guildId, source, e, {
 		channel_id: msg.channelId,
 		user_id: msg.authorId,
 		route,

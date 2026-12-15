@@ -190,7 +190,7 @@ export function listenForMessages({
 		} else newest.set(data.channel_id, { id: data.id, dispatching: 1 });
 		onMessage(data)
 			.catch((e: unknown) =>
-				reportError(data.guild_id ?? "0", "MessageCreate", e, {
+				reportError(data.guild_id, "MessageCreate", e, {
 					channel_id: data.channel_id,
 					message_id: data.id,
 				}),

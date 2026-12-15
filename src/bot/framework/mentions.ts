@@ -1,13 +1,13 @@
 // Texts a member stores for the bot to send later (welcome and goodbye messages,
 // pinbottom, the ticket texts): the mentions their setter couldn't make are taken out
 // (withoutUnsendable), and they may ping only what their setter could have pinged, decided
-// when they are set (setterMentions, src/lib/mentions.ts) and stored with the text.
+// when they are set (setterMentions, src/lib/allowed-mentions.ts) and stored with the text.
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	mentionsSetterCanSend,
 	type AllowedMentions,
-} from "../../lib/mentions";
+} from "../../lib/allowed-mentions";
 import type { Ctx } from "./context";
 import { Text } from "./markup";
 import { stripMentions } from "../../lib/text";
@@ -56,7 +56,7 @@ export function withoutUnsendable(
 	return { text: out, removed: out !== text };
 }
 
-/** `markdown` sent with stored mentions (src/lib/mentions.ts's shape). */
+/** `markdown` sent with stored mentions (src/lib/allowed-mentions.ts's shape). */
 export function textWithMentions(
 	markdown: string,
 	mentions: AllowedMentions,

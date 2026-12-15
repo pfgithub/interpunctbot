@@ -16,6 +16,7 @@ import { log } from "./log";
 import { errorReported, retentionDeleted } from "./metrics";
 import { env } from "../env";
 import { truncate } from "../lib/text";
+import { discordErrorCode } from "../lib/discord-errors";
 
 /** Only ids and short code-defined strings. No message content, no config values. */
 export type ErrorContext = {
@@ -29,7 +30,7 @@ export type ErrorContext = {
 	error_code?: string;
 };
 
-type DBErrorReport = {
+type ErrorReportRow = {
 	id: number;
 	guild_id: string;
 	fingerprint: string;
@@ -45,29 +46,10 @@ type DBErrorReport = {
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const PURGE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
-const reportsDb = () => db()<DBErrorReport, DBErrorReport[]>("error_reports");
+/** The guild_id of a report from outside any server: a DM, or work for no server. */
+const NO_GUILD = "0";
 
-/** Discord API error code (e.g. 10008 Unknown Message), if `e` is a Discord API error. */
-export function discordErrorCode(e: unknown): number | undefined {
-	const code = (e as { code?: unknown } | null)?.code;
-	return typeof code === "number" ? code : undefined;
-}
-
-/** Discord errors that are expected in timed events and not worth reporting. */
-const EXPECTED_DISCORD_CODES: ReadonlySet<number> = new Set([
-	10003, // Unknown Channel: the channel was deleted
-	10008, // Unknown Message: the message is already gone
-	10013, // Unknown User: a reminder for a deleted account
-	40033, // This message has already been crossposted
-	50001, // Missing Access: the bot left the server or can't see the channel any more
-	50007, // Cannot send messages to this user: a reminder to someone whose DMs are closed
-	50013, // Missing Permissions: the bot lost Manage Messages there (autodelete pauses itself, src/bot/features/autodelete/pause.ts)
-]);
-
-export function isExpectedDiscordError(e: unknown): boolean {
-	const code = discordErrorCode(e);
-	return code !== undefined && EXPECTED_DISCORD_CODES.has(code);
-}
+const reportsDb = () => db()<ErrorReportRow, ErrorReportRow[]>("error_reports");
 
 // "    at fn (/nix/store/…/built/src/x.js:1:2)" -> "at fn (x.js:1:2)", so the
 // fingerprint doesn't change with the install path.
@@ -93,7 +75,7 @@ function cleanContext(context: ErrorContext): string {
 }
 
 async function saveReport(
-	row: Omit<DBErrorReport, "id" | "count" | "first_seen" | "last_seen">,
+	row: Omit<ErrorReportRow, "id" | "count" | "first_seen" | "last_seen">,
 	now: number,
 ): Promise<void> {
 	const knex = db();
@@ -148,8 +130,12 @@ export function errorFingerprint(
 		.digest("hex");
 }
 
+/**
+ * Logs an error, counts it and stores it as a report. `guildId` is the server it happened
+ * in, undefined outside any.
+ */
 export function reportError(
-	guild_id: string,
+	guildId: string | undefined,
 	source: string,
 	thrown: unknown,
 	context: ErrorContext = {},
@@ -165,7 +151,7 @@ export function reportError(
 		errorReported(source);
 		log.error("[error]", {
 			source,
-			guild: guild_id,
+			guild: guildId,
 			code,
 			message: truncate(message, 120),
 			ctx,
@@ -174,7 +160,7 @@ export function reportError(
 
 		saveReport(
 			{
-				guild_id,
+				guild_id: guildId ?? NO_GUILD,
 				fingerprint,
 				source: truncate(source, 100),
 				message,
@@ -206,7 +192,8 @@ export function startErrorReportRetention(): void {
 	const purge = () => {
 		purgeOldErrorReports()
 			.then((n) => {
-				if (n > 0) log.info(`[error] purged ${n} old error reports`);
+				if (n > 0)
+					log.info("[error] purged old reports", { reports: n });
 			})
 			.catch((e: unknown) =>
 				log.error("[error] failed to purge old error reports", {
@@ -216,5 +203,5 @@ export function startErrorReportRetention(): void {
 	};
 	purge();
 	purgeTimer = setInterval(purge, PURGE_INTERVAL_MS);
-	purgeTimer.unref?.();
+	purgeTimer.unref();
 }

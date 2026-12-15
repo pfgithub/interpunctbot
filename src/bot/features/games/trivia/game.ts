@@ -15,7 +15,7 @@ import {
 	type Ctx,
 	type Response,
 } from "../../../framework";
-import { setEditInterval } from "../../../../lib/edit-interval";
+import { repeatEdits } from "../../../../lib/edit-interval";
 import { humanList } from "../../../../lib/text";
 import { gameEnded, gameStarted } from "../../../../observability/metrics";
 
@@ -203,7 +203,7 @@ ${footer}`,
 		// the time starts once the answers' reactions are there and the question shows
 		setTimeout(() => answering.end(), ANSWER_MS);
 	}
-	const interval = setEditInterval(async () => {
+	const interval = repeatEdits(async () => {
 		if (winners) return;
 		await show();
 		if (start + EDIT_FOR_MS - ctx.now() < 0) interval.end();

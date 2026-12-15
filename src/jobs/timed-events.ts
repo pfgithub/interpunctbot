@@ -6,11 +6,8 @@ import {
 	eventKind,
 	readEventContent,
 } from "./run-timed-event";
-import {
-	ErrorContext,
-	isExpectedDiscordError,
-	reportError,
-} from "../observability/report-error";
+import { ErrorContext, reportError } from "../observability/report-error";
+import { isExpectedDiscordError } from "../lib/discord-errors";
 import { log } from "../observability/log";
 import * as metrics from "../observability/metrics";
 
@@ -281,7 +278,9 @@ export class TimedEvents {
 			if (first != null) next = Math.min(next, first);
 		})()
 			.catch((e: unknown) => {
-				reportError("0", "timed-events", e, { kind: "scheduler" });
+				reportError(undefined, "timed-events", e, {
+					kind: "scheduler",
+				});
 			})
 			.finally(() => {
 				this.ticking = false;
@@ -412,7 +411,9 @@ export class TimedEvents {
 						);
 				})
 				.catch((e: unknown) => {
-					reportError("0", "timed-events", e, { kind: "purge" });
+					reportError(undefined, "timed-events", e, {
+						kind: "purge",
+					});
 				});
 		};
 		// a while after startup, then hourly
@@ -423,7 +424,7 @@ export class TimedEvents {
 		if (metrics.metricsEnabled()) {
 			const count = (): void => {
 				countPendingEvents()
-					.then((c) => metrics.setTimedEventsDb(c.pending, c.overdue))
+					.then(metrics.timedEventsInDb)
 					.catch((e: unknown) => {
 						log.warn(
 							"[timed-events] could not count pending events",

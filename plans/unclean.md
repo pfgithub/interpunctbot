@@ -47,7 +47,6 @@
 
 ## 3. Names that say the wrong thing
 
-- **`lib/mentions.ts` vs `framework/mentions.ts`**: the first builds `allowed_mentions` (rename it `allowedMentions.ts`); the second decides who a stored text may ping.
 - **`common.ts` (×2: `styles/`, `msgtools/`)**: grab-bag file names.
 - **`tickets/index.ts` exports `settings`** and is imported as `* as settings`, which reads like the settings feature.
 - **`kind: "words"` on `channelByName`**: used as a behaviour flag, not a docs kind.
@@ -126,7 +125,8 @@ knows. Each one wants a single source that the others read, not a check that the
 - **Command calls written by hand in messages:** `` `${prefix}emoji unrestrict ${id}` `` (`emoji/index.ts`), the `lists` texts (`custom-commands/texts.ts`), `purge`, `minesweeper`'s usage line, `styles`, and `channels sendMany has been renamed` (`channels/send.ts`). A renamed command leaves them wrong, and they always show the text form, even to someone using slash commands. They want a framework helper that formats a call to a `Command` with arguments, in the form the person uses.
 - **Help paths are written per command** (`/help/customcommands/quotes/remove` for `command remove`, `/help/channels/slowmode/set`). Each feature picks its own hierarchy, and a feature's panel page sits elsewhere (`/help/autoban`, but `/help/administration/autoban` for its panel). Paths that come from the command or the feature would leave the redirects table as the only list of old URLs.
 - **The fake Discord lists its REST routes by hand** (`tests/harness/fake-discord.ts`, with `MESSAGE_ROUTES` and `wire.ts`'s `WIRE_ROUTES`), beside the route table (`src/lib/discord-routes.ts`) that the edge's allowlist, the metric labels and the bot's REST client (`DiscordRest.call`) read. D, while splitting fake-discord.ts: key its handlers by the table's `RouteKey`, so a route the bot can call and the fake can't answer is a type error.
-- **Setters that hand data to modules:** `setCommandIds` and `setCommandIdRefresh` (`slash-mentions.ts`), `setGatewayInfo` and `setTimedEventsDb` (metrics), `setLogProcess`, `setEditInterval`, and `onElementsPurged` (`jobs/retention.ts`). Also `markReady` (`bot/uptime.ts`), the ready time for `ip!stats`. Each is a value the bot could pass in where it builds the module (More #1).
+- **Setters that hand data to modules:** `setCommandIds` and `setCommandIdRefresh` (`slash-mentions.ts`), `onElementsPurged` (`jobs/retention.ts`) and `setLogProcess` (`observability/log.ts`). Also `markReady` (`bot/uptime.ts`), the ready time for `ip!stats`. Each is a value the bot could pass in where it builds the module (More #1).
+- **Observability state set up by a call at startup:** `startUsage` (`command-usage.ts`: the process index, counted only once started), `answerStatsRequests` (`stats-ipc.ts`: `allProcessCounts` throws before it), and the metrics registry. The features call their module functions (`countEvent`, `allProcessCounts`, `gameEnded`) directly; an object built in `createBot` and reached through the ctx would make the order explicit.
 - **Removed-command notices** (`channels/removed.ts`) build fake help paths (`/help/deprecated/…`, `/help/removed/…`) and a "renamed as part of Interpunct Bot 3.0" text. A notice is a command that only answers, but it needs a docs path because every command must have one.
 
 # Full pass: every file

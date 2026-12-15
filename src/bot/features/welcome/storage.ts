@@ -13,7 +13,7 @@ import {
 	unknown,
 	type Check,
 } from "../../../db/stored-json";
-import type { AllowedMentions } from "../../../lib/mentions";
+import type { AllowedMentions } from "../../../lib/allowed-mentions";
 
 export type Event =
 	| {

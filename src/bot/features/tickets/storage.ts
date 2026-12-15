@@ -14,7 +14,7 @@ import {
 	unknown,
 	type Check,
 } from "../../../db/stored-json";
-import type { AllowedMentions } from "../../../lib/mentions";
+import type { AllowedMentions } from "../../../lib/allowed-mentions";
 
 export type TicketMessageType =
 	// clicking the join button when you already have a ticket
