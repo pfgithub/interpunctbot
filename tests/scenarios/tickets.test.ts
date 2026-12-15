@@ -313,7 +313,7 @@ describe("tickets", () => {
 		]);
 	});
 
-	it("KNOWN BUG: Open a test ticket with a ticket open already calls that one a test ticket", async () => {
+	it("Open a test ticket with a ticket open already says so", async () => {
 		const s = await setup();
 		const panel = await Panel.open(
 			t.discord,
@@ -327,7 +327,7 @@ describe("tickets", () => {
 			.filter((r) => r.kind !== "callback" || r.type === 4)
 			.map((r) => t.discord.redact(textOf(r.data)));
 		expect(said).toEqual([
-			"Your test ticket: <#<channel:ticket-user:owner>>. Close it with its Close button.",
+			"You have a ticket open already: <#<channel:ticket-user:owner>>. Close it with its Close button to open a test one.",
 		]);
 	});
 

@@ -955,7 +955,9 @@ async function openTestTicket(
 					? opened.problem === "full"
 						? `I couldn't open a ticket: the category is full (Discord allows ${CATEGORY_MAX} channels in a category). Delete old tickets, or choose another category above.`
 						: "I couldn't open a ticket: the category is gone. Choose another one above."
-					: `Your test ticket: <#${opened.channel}>. Close it with its Close button.`,
+					: opened.existing
+						? `You have a ticket open already: <#${opened.channel}>. Close it with its Close button to open a test one.`
+						: `Your test ticket: <#${opened.channel}>. Close it with its Close button.`,
 			),
 			{ visibility: "private" },
 		),
