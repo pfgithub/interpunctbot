@@ -1591,170 +1591,177 @@ function clickButton(el: HTMLElement): void {
 	act({ click: unique ? text : index, ...refFor(i, m.id, has) }, i);
 }
 
+/**
+ * What each `data-act` does when clicked: `el` is the element that has it, `d` its
+ * dataset, `ev` the click.
+ */
+const CLICKS: Record<
+	string,
+	(click: { el: HTMLElement; d: DOMStringMap; ev: MouseEvent }) => void
+> = {
+	channel: ({ d }) => {
+		channelKey = d.key!;
+		scrolledUp.clear();
+		render();
+	},
+	user: ({ d }) => {
+		me = d.name!;
+		modalShown.clear();
+		render();
+	},
+	click: ({ el }) => {
+		clickButton(el);
+	},
+	"open-select": ({ el }) => {
+		selectPopover(el);
+	},
+	react: ({ el, d }) => {
+		react(sideOf(el), d.msg!, d.emoji!);
+	},
+	"add-reaction": ({ el }) => {
+		reactionPopover(el);
+	},
+	more: ({ el }) => {
+		const msg = el.closest<HTMLElement>(".msg");
+		const r = el.getBoundingClientRect();
+		if (msg) messageMenu(msg, r.left, r.bottom + 4);
+	},
+	"msg-json": ({ el }) => {
+		jsonPopover(el);
+	},
+	hide: ({ d, ev }) => {
+		ev.preventDefault();
+		hidden.add(d.msg!);
+		drawn.clear();
+		render();
+	},
+	spoiler: ({ el }) => {
+		el.classList.add("revealed");
+	},
+	"modal-json": ({ el, d }) => {
+		const s = sideAt(sideOf(el));
+		if (Object.hasOwn(s.modals, me))
+			// eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn above)
+			share(sideOf(el), s.modals[me]!, d.op!);
+	},
+	"close-modal": () => {
+		hideModals();
+		send({ type: "dismiss", as: me });
+	},
+	reset: () => {
+		playing = false;
+		anim?.abort("takeover");
+		captions.clear();
+		justDone = false;
+		cleanUp();
+		clearMarks();
+		send({ type: "reset" });
+	},
+	next: () => {
+		void nextMove();
+	},
+	seek: ({ d, ev }) => {
+		if ((ev.target as HTMLElement).closest("#flow-steps"))
+			seekTo(Number(d.row));
+	},
+	resume: () => {
+		jumpTo(state!.flow.ran);
+	},
+	play: () => {
+		void play();
+	},
+	pause: () => {
+		playing = false;
+		render();
+	},
+	dock: ({ d }) => {
+		dock(Number(d.side));
+		adoptDraft(Number(d.side));
+		$<HTMLInputElement>("#composer-input").focus();
+	},
+	latency: () => {
+		send({
+			type: "latency",
+			restMs: Number($<HTMLInputElement>("#rest-ms").value),
+			gatewayMs: Number($<HTMLInputElement>("#gateway-ms").value),
+		});
+	},
+	"copy-flow": ({ el }) => {
+		navigator.clipboard.writeText(recordedFlow()).then(
+			() => (el.textContent = "Copied"),
+			() => (el.textContent = "Copy failed"),
+		);
+	},
+	"download-flow": () => {
+		const a = document.createElement("a");
+		a.href = URL.createObjectURL(
+			new Blob([recordedFlow()], { type: "application/json" }),
+		);
+		a.download = "recorded.json";
+		a.click();
+		// not right away: a browser may still be starting the download after click()
+		const href = a.href;
+		setTimeout(() => URL.revokeObjectURL(href), 10_000);
+	},
+	"log-side": ({ d }) => {
+		logSide = Number(d.side);
+		render();
+	},
+	"log-kind": ({ el }) => {
+		const input = el as HTMLInputElement;
+		if (input.checked) logKinds.add(input.value);
+		else logKinds.delete(input.value);
+		render();
+	},
+	"pick-command": ({ d }) => {
+		slash = { name: d.name!, path: [], values: new Map() };
+		$<HTMLInputElement>("#composer-input").value = "";
+		renderSuggestions();
+		renderSlashForm();
+	},
+	"pick-sub": ({ d }) => {
+		slash!.path.push(d.name!);
+		renderSlashForm();
+	},
+	"slash-cancel": () => {
+		slash = undefined;
+		renderSlashForm();
+	},
+	"slash-send": () => {
+		readSlashValues();
+		const s = slash!;
+		const options = Object.fromEntries(
+			[...s.values]
+				.filter(([, v]) => v !== "")
+				.map(([k, v]) => [k, toTemplates(v, sideAt(0))]),
+		);
+		slash = undefined;
+		renderSlashForm();
+		act({
+			slash: [s.name, ...s.path].join(" "),
+			...(Object.keys(options).length ? { options } : {}),
+		});
+	},
+	"ac-pick": ({ el, d }) => {
+		const input = document.querySelector<HTMLInputElement>(
+			`#slash-form input[data-option="${CSS.escape(d.option!)}"]`,
+		);
+		if (input) input.value = d.value!;
+		el.parentElement!.innerHTML = "";
+	},
+};
+
 document.addEventListener("click", (ev) => {
 	const t = ev.target as HTMLElement;
 	if (!t.closest("#popover") && !t.closest("[data-act=open-select]"))
 		closePopover();
 	const el = t.closest<HTMLElement>("[data-act]");
 	if (!el || !state) return;
-	const d = el.dataset;
-	switch (d.act) {
-		case "channel":
-			channelKey = d.key!;
-			scrolledUp.clear();
-			render();
-			break;
-		case "user":
-			me = d.name!;
-			modalShown.clear();
-			render();
-			break;
-		case "click":
-			clickButton(el);
-			break;
-		case "open-select":
-			selectPopover(el);
-			break;
-		case "react":
-			react(sideOf(el), d.msg!, d.emoji!);
-			break;
-		case "add-reaction":
-			reactionPopover(el);
-			break;
-		case "more": {
-			const msg = el.closest<HTMLElement>(".msg");
-			const r = el.getBoundingClientRect();
-			if (msg) messageMenu(msg, r.left, r.bottom + 4);
-			break;
-		}
-		case "msg-json":
-			jsonPopover(el);
-			break;
-		case "hide":
-			ev.preventDefault();
-			hidden.add(d.msg!);
-			drawn.clear();
-			render();
-			break;
-		case "spoiler":
-			el.classList.add("revealed");
-			break;
-		case "modal-json": {
-			const s = sideAt(sideOf(el));
-			if (Object.hasOwn(s.modals, me))
-				// eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn above)
-				share(sideOf(el), s.modals[me]!, d.op!);
-			break;
-		}
-		case "close-modal":
-			hideModals();
-			send({ type: "dismiss", as: me });
-			break;
-		case "reset":
-			playing = false;
-			anim?.abort("takeover");
-			captions.clear();
-			justDone = false;
-			cleanUp();
-			clearMarks();
-			send({ type: "reset" });
-			break;
-		case "next":
-			void nextMove();
-			break;
-		case "seek":
-			if (t.closest("#flow-steps")) seekTo(Number(d.row));
-			break;
-		case "resume":
-			jumpTo(state.flow.ran);
-			break;
-		case "play":
-			void play();
-			break;
-		case "pause":
-			playing = false;
-			render();
-			break;
-		case "dock":
-			dock(Number(d.side));
-			adoptDraft(Number(d.side));
-			$<HTMLInputElement>("#composer-input").focus();
-			break;
-		case "latency":
-			send({
-				type: "latency",
-				restMs: Number($<HTMLInputElement>("#rest-ms").value),
-				gatewayMs: Number($<HTMLInputElement>("#gateway-ms").value),
-			});
-			break;
-		case "copy-flow":
-			navigator.clipboard.writeText(recordedFlow()).then(
-				() => (el.textContent = "Copied"),
-				() => (el.textContent = "Copy failed"),
-			);
-			break;
-		case "download-flow": {
-			const a = document.createElement("a");
-			a.href = URL.createObjectURL(
-				new Blob([recordedFlow()], { type: "application/json" }),
-			);
-			a.download = "recorded.json";
-			a.click();
-			// not right away: a browser may still be starting the download after click()
-			const href = a.href;
-			setTimeout(() => URL.revokeObjectURL(href), 10_000);
-			break;
-		}
-		case "log-side":
-			logSide = Number(d.side);
-			render();
-			break;
-		case "log-kind": {
-			const input = el as HTMLInputElement;
-			if (input.checked) logKinds.add(input.value);
-			else logKinds.delete(input.value);
-			render();
-			break;
-		}
-		case "pick-command":
-			slash = { name: d.name!, path: [], values: new Map() };
-			$<HTMLInputElement>("#composer-input").value = "";
-			renderSuggestions();
-			renderSlashForm();
-			break;
-		case "pick-sub":
-			slash!.path.push(d.name!);
-			renderSlashForm();
-			break;
-		case "slash-cancel":
-			slash = undefined;
-			renderSlashForm();
-			break;
-		case "slash-send": {
-			readSlashValues();
-			const s = slash!;
-			const options = Object.fromEntries(
-				[...s.values]
-					.filter(([, v]) => v !== "")
-					.map(([k, v]) => [k, toTemplates(v, sideAt(0))]),
-			);
-			slash = undefined;
-			renderSlashForm();
-			act({
-				slash: [s.name, ...s.path].join(" "),
-				...(Object.keys(options).length ? { options } : {}),
-			});
-			break;
-		}
-		case "ac-pick": {
-			const input = document.querySelector<HTMLInputElement>(
-				`#slash-form input[data-option="${CSS.escape(d.option!)}"]`,
-			);
-			if (input) input.value = d.value!;
-			el.parentElement!.innerHTML = "";
-			break;
-		}
-	}
+	const handler = Object.hasOwn(CLICKS, el.dataset.act!)
+		? // eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn)
+			CLICKS[el.dataset.act!]
+		: undefined;
+	handler?.({ el, d: el.dataset, ev });
 });
 
 document.addEventListener("change", (ev) => {
