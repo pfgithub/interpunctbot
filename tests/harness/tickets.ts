@@ -2,6 +2,7 @@
 // way a server posts it (the /ticket panel's Post the button), opening a ticket with it or
 // with the invitation's reaction, and the stored ticket settings.
 
+import { ChannelType } from "discord-api-types/v10";
 import { findButton, type Component } from "../../demo/flow/view";
 import { dbJson, type BotProcess } from "./bot";
 import {
@@ -82,7 +83,7 @@ export async function setUpTicketServer(
 		deny: 0n,
 	};
 	const category = guild.addChannel("TICKETS", {
-		type: 4,
+		type: ChannelType.GuildCategory,
 		overwrites: [
 			...(access === "none" ? [] : [everyone]),
 			...(access === "hidden" ? [bots] : []),
@@ -142,7 +143,7 @@ export function addTicketCategory(
 ): FakeChannel {
 	const botRole = guild.botRole;
 	return guild.addChannel("TICKETS", {
-		type: 4,
+		type: ChannelType.GuildCategory,
 		overwrites: [
 			{ id: guild.id, type: 0, allow: 0n, deny: Perm.ViewChannel },
 			{ id: botRole.id, type: 0, allow: Perm.ViewChannel, deny: 0n },
