@@ -580,6 +580,9 @@ function render(state: State, ctx: GuildCtx) {
 
 // ---------------------------------------------------------------- forms
 
+/** The most text the prefix form's box holds. */
+const PREFIX_FORM_LENGTH = 1000;
+
 function prefixForm(d: Draft) {
 	return modal<Msg>({
 		title: "Messages starting with…",
@@ -592,7 +595,7 @@ function prefixForm(d: Draft) {
 				input: textInput({
 					style: "paragraph",
 					placeholder: "!rank\nhttps://tenor.com/",
-					maxLength: 1000,
+					maxLength: PREFIX_FORM_LENGTH,
 					...(d.messages.type === "prefix"
 						? { value: d.messages.prefixes.join("\n") }
 						: {}),
@@ -774,7 +777,20 @@ function setPrefixes(
 	d: Draft,
 ): Update<State, Msg> {
 	// the Change button opens the form; the form's answer comes back here
-	if (!ctx.input?.fields.has("prefixes")) return { modal: prefixForm(d) };
+	if (!ctx.input?.fields.has("prefixes")) {
+		// a rule stored before the form's limits can hold more than the form shows
+		if (
+			d.messages.type === "prefix" &&
+			(d.messages.prefixes.length > MAX_PREFIXES ||
+				d.messages.prefixes.join("\n").length > PREFIX_FORM_LENGTH)
+		)
+			return {
+				response: warn(
+					`This rule has ${d.messages.prefixes.length} texts to start with, more than the form holds. To change them, add a new rule and delete this one.`,
+				),
+			};
+		return { modal: prefixForm(d) };
+	}
 	const prefixes = [
 		...new Set(
 			ctx.input

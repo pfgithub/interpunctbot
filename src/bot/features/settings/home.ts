@@ -51,7 +51,7 @@ import {
 	quickrankPage,
 	quickrankSummary,
 } from "../quickrank/panel";
-import { ticketsPage, ticketsSummary } from "../tickets/panel";
+import { MANAGES_TICKETS, ticketsPage, ticketsSummary } from "../tickets/panel";
 import { welcomePage, welcomeSummary } from "../welcome/panel";
 import {
 	loadUnknownCommandsAudience,
@@ -95,6 +95,7 @@ const AREAS = [
 		about: "Private channels for members to talk to staff.",
 		open: ticketsPage,
 		summary: ticketsSummary,
+		requires: MANAGES_TICKETS,
 	},
 	{
 		id: "quickrank",

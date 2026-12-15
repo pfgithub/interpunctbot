@@ -12,6 +12,7 @@ import {
 	container,
 	designHint,
 	element,
+	fitsLimits,
 	labelled,
 	layout,
 	MAX_MODAL_TEXT,
@@ -33,7 +34,6 @@ import {
 	manageServer,
 	typedCommand,
 } from "../../framework";
-import { MAX_LAYOUT_TEXT } from "../../framework/limits";
 import { saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
 import { plural } from "../../../lib/text";
@@ -114,49 +114,47 @@ function render(state: State) {
 					hidden.map(({ e }) => e),
 				)}.`
 			: undefined;
+	const panel = (count: number) => {
+		const shown = replies.slice(0, count);
+		const hidden = hiddenText(replies.slice(count));
+		return layout<Msg>([
+			row<Msg>(
+				button({ label: "‹ All settings", on: { t: "settings" } }),
+			),
+			textBlock(raw(header)),
+			container<Msg>({}, [
+				...(replies.length
+					? shown.map(({ e, i }) =>
+							section<Msg>(
+								[raw(entryText(e))],
+								button({ label: "Edit", on: { t: "edit", i } }),
+							),
+						)
+					: [
+							textBlock(
+								raw(
+									"-# None yet. Add one here, or save a good answer from its message: Apps → interpunct → Save as a saved reply.",
+								),
+							),
+						]),
+				...(hidden ? [textBlock(raw(hidden))] : []),
+				...(othersText ? [textBlock(raw(othersText))] : []),
+			]),
+			row<Msg>(
+				button({
+					label: "Add a reply",
+					emoji: "➕",
+					style: "primary",
+					on: { t: "add" },
+				}),
+			),
+		]);
+	};
 	// as many of the first SHOWN replies as fit in a message with the rest (a reply's start
 	// can be long); the others are listed by name
-	const fits = (count: number) =>
-		[
-			header,
-			othersText,
-			hiddenText(replies.slice(count)),
-			...replies.slice(0, count).map(({ e }) => entryText(e)),
-		].reduce((n, t) => n + (t?.length ?? 0), 0) <= MAX_LAYOUT_TEXT;
 	let count = Math.min(SHOWN, replies.length);
-	while (count > 0 && !fits(count)) count--;
-	const shown = replies.slice(0, count);
-	const hidden = hiddenText(replies.slice(count));
-	return layout<Msg>([
-		row<Msg>(button({ label: "‹ All settings", on: { t: "settings" } })),
-		textBlock(raw(header)),
-		container<Msg>({}, [
-			...(replies.length
-				? shown.map(({ e, i }) =>
-						section<Msg>(
-							[raw(entryText(e))],
-							button({ label: "Edit", on: { t: "edit", i } }),
-						),
-					)
-				: [
-						textBlock(
-							raw(
-								"-# None yet. Add one here, or save a good answer from its message: Apps → interpunct → Save as a saved reply.",
-							),
-						),
-					]),
-			...(hidden ? [textBlock(raw(hidden))] : []),
-			...(othersText ? [textBlock(raw(othersText))] : []),
-		]),
-		row<Msg>(
-			button({
-				label: "Add a reply",
-				emoji: "➕",
-				style: "primary",
-				on: { t: "add" },
-			}),
-		),
-	]);
+	while (count > 0 && !fitsLimits(panel(count))) count--;
+	return panel(count);
 }
 
 /** The form that adds a reply, or edits `editing` (its name and text are filled in). */

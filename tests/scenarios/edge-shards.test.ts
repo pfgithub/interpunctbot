@@ -321,6 +321,62 @@ describe("edge with two bot processes", () => {
 	});
 });
 
+describe("edge, a bot process that sends start twice", () => {
+	// this bot is process 0 of 2 (shard 0); the test plays process 1 (shard 1)
+	const t = useBot({
+		shards: 2,
+		env: { INTERPUNCT_BOT_PROCESS: "0/2" },
+	});
+
+	it(
+		"a second start in the same read closes the connection, and leaves no shard connected",
+		{ timeout: 30_000 },
+		async () => {
+			const sock = net.connect(
+				edgeSocketPath(path.join(t.bot.configDir, "edge"), "gateway"),
+			);
+			const lines: any[] = [];
+			let buf = "";
+			sock.setEncoding("utf8");
+			sock.on("data", (c: string) => {
+				buf += c;
+				let nl;
+				while ((nl = buf.indexOf("\n")) >= 0) {
+					lines.push(JSON.parse(buf.slice(0, nl)));
+					buf = buf.slice(nl + 1);
+				}
+			});
+			sock.write(
+				JSON.stringify({
+					t: "hello",
+					process: 1,
+					processes: 2,
+					intents: 1,
+				}) + "\n",
+			);
+			await vi.waitFor(() => expect(lines[0]?.t).toBe("hello"));
+			const start = JSON.stringify({ t: "start", presence: null }) + "\n";
+			t.bot.allowEdgeRefusals();
+			const closed = new Promise((r) => sock.once("close", r));
+			sock.write(start + start);
+			// the second start breaks the protocol: the edge closes the connection
+			await closed;
+			await vi.waitFor(() =>
+				expect(t.bot.events()).toContainEqual(
+					expect.objectContaining({
+						event: "edgeClosedBotConnection",
+						reason: "start out of order",
+					}),
+				),
+			);
+			// whatever the first start connected closed with the connection (after the
+			// identify queue's 5 s, a shard left behind would have connected)
+			await sleep(6_000);
+			expect(t.discord.connectedShards()).toEqual([0]);
+		},
+	);
+});
+
 describe("edge with the launcher and two bot processes", () => {
 	// production layout: src/launcher.ts starts the bot processes (here one shard each)
 	const t = useBot({ shards: 2, botProcesses: 2 });
