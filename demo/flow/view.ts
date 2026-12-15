@@ -326,8 +326,9 @@ export function typed(text: string, names: Names = {}): string {
 			([, n]) => n.kind === kind && n.name === name,
 		)?.[0];
 	return text.replace(
-		/\{([#@]?)([^{}]+?)(\.id)?\}|\{:(\w+):\}/g,
-		(all, sigil: string, name: string, id: string, emoji: string) => {
+		// the emoji form first: the general form would take {:wave:} for a member's name
+		/\{:(\w+):\}|\{([#@]?)([^{}]+?)(\.id)?\}/g,
+		(all, emoji: string, sigil: string, name: string, id: string) => {
 			if (emoji) return `:${emoji}:`;
 			const kind = SIGIL_KINDS.get(sigil) ?? "user";
 			if (id) return idOf(kind, name) ?? all;

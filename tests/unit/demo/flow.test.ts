@@ -716,9 +716,7 @@ describe("a button's text and a flow text as typed", () => {
 			),
 		).toBe("#welcome @mods @member {stranger} 1 2 3");
 	});
-	// KNOWN BUG: `{:wave:}` should read :wave:, but the template pattern's first part also
-	// matches it (as a user named ":wave:"), so the emoji part never runs.
-	it("KNOWN BUG: typed leaves an emoji template as it is", () => {
-		expect(typed("{:wave:}")).toBe("{:wave:}");
+	it("typed writes an emoji template as :name:", () => {
+		expect(typed("{:wave:}")).toBe(":wave:");
 	});
 });

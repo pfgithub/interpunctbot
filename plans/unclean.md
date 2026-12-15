@@ -203,8 +203,7 @@ soccer's steps as a table, the help panel and battleship's `move` split by kind.
 - **Framework (D):** `FetchedButton.style` is a plain number, so `panels/posted-message.ts`
   names the link style `5` itself. In `src/lib` (A): `Object.keys(...) as K[]` is written in
   minesweeper, rock paper scissors and styles, where a typed `keysOf` would do.
-- **Demo:** `typed()` never turns `{:emoji:}` into `:emoji:` (pinned as a KNOWN BUG in
-  `tests/unit/demo/flow.test.ts`). `demo/ui/app.ts`, `editor/canvas.tsx`, `editor/page.ts`
+- **Demo:** `demo/ui/app.ts`, `editor/canvas.tsx`, `editor/page.ts`
   and `render.ts` still hold about 25 nested ternaries, mostly HTML templates; the select
   popover and other browser-only paths have no test, so split them with a browser test.
 - **Games:** battleship's `fits`/`place` take five positional parameters (a grid, x, y, a
