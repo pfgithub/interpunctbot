@@ -1,3 +1,4 @@
+import { ApplicationCommandType } from "discord-api-types/v10";
 // Slash command mentions: Discord shows `</name sub:id>` as the command, clickable, and a
 // click puts it in the user's message box. The id is the top-level command's id, which
 // Discord gives each application's registration (the development and production bots'
@@ -28,11 +29,16 @@ export function slashPathWords(path: string): string[] | undefined {
  * Only chat input commands have mentions: message commands are left out.
  */
 export function setCommandIds(
-	commands: readonly { name: string; id: string; type?: number }[],
+	commands: readonly {
+		name: string;
+		id: string;
+		type?: ApplicationCommandType;
+	}[],
 ): void {
 	ids.clear();
 	for (const c of commands)
-		if (c.type === undefined || c.type === 1) ids.set(c.name, c.id);
+		if (c.type === undefined || c.type === ApplicationCommandType.ChatInput)
+			ids.set(c.name, c.id);
 }
 
 /**

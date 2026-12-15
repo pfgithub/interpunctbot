@@ -4,7 +4,11 @@
 // the autoclose. The Open a ticket button (the panel's Post the button) opens one here; so
 // does a reaction on the invitation message (events.ts).
 
-import { ChannelType, PermissionFlagsBits } from "discord-api-types/v10";
+import {
+	ChannelType,
+	OverwriteType,
+	PermissionFlagsBits,
+} from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
 import { countEvent } from "../../../observability/command-usage";
 import {
@@ -146,7 +150,7 @@ async function openTicketNow(
 			...(ctx.guilds.overwrites(category.id) ?? []),
 			{
 				id: creator.id,
-				type: 1, // a member
+				type: OverwriteType.Member,
 				allow: PermissionFlagsBits.ViewChannel,
 				deny: 0n,
 			},

@@ -11,6 +11,7 @@
 import type { Ctx, FetchedMessage } from "./context";
 import { button, message, raw, type Button } from "./message";
 import { fail, reply, type Response } from "./response";
+import { ApplicationCommandType } from "discord-api-types/v10";
 
 /** The message command's name, as Discord shows it under Apps. */
 export const MESSAGE_MENU_NAME = "interpunct";
@@ -62,13 +63,17 @@ export function messageAction(def: MessageAction): MessageAction {
 
 /** The menu's registration (src/bot/slash-sync.ts syncs it with the slash commands). */
 export type MessageCommandPayload = {
-	type: 3; // discord-api-types ApplicationCommandType.Message
+	type: ApplicationCommandType.Message;
 	description: "";
 	default_member_permissions: null;
 };
 
 export function messageCommandPayload(): MessageCommandPayload {
-	return { type: 3, description: "", default_member_permissions: null };
+	return {
+		type: ApplicationCommandType.Message,
+		description: "",
+		default_member_permissions: null,
+	};
 }
 
 /** The message's link (Copy Message Link), in the ctx's guild or a DM. */

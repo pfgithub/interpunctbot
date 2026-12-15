@@ -19,6 +19,10 @@ import type { SlashNodes } from "./site/pages";
 import { appPath } from "../paths";
 import { isArea } from "../bot/features/settings/home";
 import { HELP_CATEGORIES } from "../bot/features/help/catalog";
+import {
+	ApplicationCommandOptionType,
+	ApplicationCommandType,
+} from "discord-api-types/v10";
 
 /**
  * The most a page's short part may take in Discord, rendered: Discord allows 4000
@@ -37,14 +41,19 @@ function slashCommandNames(registered: SlashNodes): string[] {
 	const names: string[] = [];
 	const walk = (name: string, node: SlashNode) => {
 		const subs = (node.options ?? []).filter(
-			(o) => o.type === 1 || o.type === 2,
+			(o) =>
+				o.type === ApplicationCommandOptionType.Subcommand ||
+				o.type === ApplicationCommandOptionType.SubcommandGroup,
 		);
 		if (!subs.length) names.push(name);
 		for (const s of subs) walk(name + " " + s.name, s);
 	};
 	for (const [name, node] of Object.entries(registered))
-		// 2 and 3 are the user and message menus (right-click), not commands
-		if (node.type === undefined || node.type === 1)
+		// the user and message menus (right-click) aren't commands
+		if (
+			node.type === undefined ||
+			node.type === ApplicationCommandType.ChatInput
+		)
 			walk(name, node as SlashNode);
 	return names;
 }
