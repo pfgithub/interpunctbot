@@ -80,13 +80,11 @@ export async function loadPanel(
 	}[];
 	if (!row) return undefined;
 	return {
-		panel: readStored(
-			row.data,
-			PANEL,
-			{ rows: [] },
-			"panels.data",
-			ownerId,
-		),
+		panel: readStored(row.data, PANEL, {
+			fallback: { rows: [] },
+			where: "panels.data",
+			guildId: ownerId,
+		}),
 		lastUpdated: Number(row.last_updated),
 	};
 }

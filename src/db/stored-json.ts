@@ -157,25 +157,33 @@ export function oneOf<C extends Check<unknown>[]>(
 
 /** what was reported already: a setting read on every message is reported once a process */
 const reported = new Set<string>();
-function report(guildId: string, message: string): void {
-	const key = guildId + " " + message;
+function report(guildId: string | undefined, message: string): void {
+	const key = (guildId ?? "") + " " + message;
 	if (reported.has(key)) return;
 	if (reported.size > 10_000) reported.clear();
 	reported.add(key);
 	reportError(guildId, "stored-json", new Error(message));
 }
 
+/** How readStored answers a value it can't use, and how it reports it. */
+export type ReadOptions<T> = {
+	/** the value when it's unset, unreadable or doesn't fit */
+	fallback: T;
+	/** names it in error reports, like "guilds.autodelete" */
+	where: string;
+	/** the server whose value it is, for the report (unset: none) */
+	guildId?: string;
+};
+
 /**
  * A stored JSON value (SQLite returns the text, Postgres already parsed it) checked against
- * `check`; `fallback` if it's unset, unreadable or doesn't fit. `where` names it in error
- * reports, like "guilds.autodelete".
+ * `check`; the fallback if it's unset, unreadable or doesn't fit, which is reported once a
+ * process.
  */
 export function readStored<T>(
 	stored: unknown,
 	check: Check<T>,
-	fallback: T,
-	where: string,
-	guildId = "0",
+	{ fallback, where, guildId }: ReadOptions<T>,
 ): T {
 	if (stored == null || stored === "") return fallback;
 	let value: unknown = stored;
@@ -222,7 +230,11 @@ export function jsonSetting<T>(
 	fallback: () => NoInfer<T>,
 ) {
 	const read = (stored: unknown, guildId: string): T =>
-		readStored(stored, check, fallback(), `guilds.${column}`, guildId);
+		readStored(stored, check, {
+			fallback: fallback(),
+			where: `guilds.${column}`,
+			guildId,
+		});
 	return {
 		read,
 		async load(guildId: string): Promise<T> {
