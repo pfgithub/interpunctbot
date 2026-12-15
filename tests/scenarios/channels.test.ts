@@ -594,7 +594,7 @@ describe("channel management", () => {
 			});
 		});
 
-		it("keeps the user's own spoiler marks, and works without text", async () => {
+		it("KNOWN BUG: text with its own || marks is posted with the rest of it not hidden; works without text", async () => {
 			const s = setup();
 			await withCdn(PNG, async (url) => {
 				for (const cmd of ["ip!spoiler a ||b|| c", "ip!spoiler"]) {
