@@ -129,9 +129,9 @@ export default tseslint.config(
 		linterOptions: { reportUnusedDisableDirectives: "error" },
 	},
 	{
-		// the fake Discord's REST bodies, the payloads tests read back and the demo's flow
-		// steps are loosely typed JSON (`any`); typing them is a task of its own
-		files: ["tests/**", "demo/**"],
+		// the fake Discord's REST bodies and the payloads tests read back are loosely typed
+		// JSON (`any`); typing them is a task of its own
+		files: ["tests/**"],
 		rules: {
 			"@typescript-eslint/no-explicit-any": "off",
 			"@typescript-eslint/no-unsafe-assignment": "off",
