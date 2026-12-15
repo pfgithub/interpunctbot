@@ -20,7 +20,7 @@ import {
 } from "../../flow/view.ts";
 import {
 	mountCanvas,
-	showDropSpots,
+	type MountedCanvas,
 	type CanvasState,
 	type PaletteItem,
 } from "./canvas.tsx";
@@ -87,8 +87,8 @@ type EditorState = {
 	drops: number;
 	/** the popover's fields, for the part selected */
 	fields: Field[];
-	/** draws the canvas, once it has mounted */
-	render: ((s: CanvasState) => void) | undefined;
+	/** the canvas, once it has mounted */
+	canvas: MountedCanvas | undefined;
 	toastTimer: ReturnType<typeof setTimeout> | undefined;
 };
 
@@ -104,7 +104,7 @@ function createEditorState(): EditorState {
 		open: null,
 		drops: 0,
 		fields: [],
-		render: undefined,
+		canvas: undefined,
 		toastTimer: undefined,
 	};
 }
@@ -645,7 +645,7 @@ function draw(
 	ed: EditorState,
 	{ rebuild = false }: { rebuild?: boolean } = {},
 ): void {
-	ed.render ??= mountCanvas(preview, {
+	ed.canvas ??= mountCanvas(preview, {
 		ctx: { names: ed.names, me: "me" },
 		entities: {
 			users: byKind(ed, "user"),
@@ -677,7 +677,7 @@ function draw(
 			else draw(ed, { rebuild: true });
 		},
 	});
-	ed.render(canvasState(ed));
+	ed.canvas.render(canvasState(ed));
 	drawIssues(ed);
 	drawJson(ed);
 	if (ed.selected == null) {
@@ -1622,11 +1622,6 @@ function typing(el: EventTarget | null): boolean {
 	);
 }
 
-const dropSpotsBox = $<HTMLInputElement>("#ed-drop-spots");
-dropSpotsBox.addEventListener("change", () => {
-	showDropSpots(dropSpotsBox.checked);
-});
-
 function listOp(ed: EditorState, i: number, op: string, j: number): void {
 	const f = ed.fields[i];
 	// the buttons that change a list are only on list fields
@@ -1765,6 +1760,11 @@ function start(ed: EditorState): void {
 
 /** Runs the page on `ed`, its state. */
 function startEditor(ed: EditorState): void {
+	const dropSpotsBox = $<HTMLInputElement>("#ed-drop-spots");
+	dropSpotsBox.addEventListener("change", () => {
+		ed.canvas?.showDropSpots(dropSpotsBox.checked);
+	});
+
 	// a click on the canvas that isn't on the message or a part: nothing is selected
 	preview.addEventListener("click", () => {
 		ed.open = null;

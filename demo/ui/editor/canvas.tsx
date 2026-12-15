@@ -100,45 +100,77 @@ const PAD = 3;
 /** the message's own box reaches this far past its parts */
 const FRAME_PAD = 6;
 
+/** What one mounted canvas keeps between draws. */
+type Canvas = {
+	hooks: CanvasHooks;
+	/** sizes of drawn html, by where, width and html */
+	measureCache: Map<string, { w: number; h: number }>;
+	/** the hidden element html is measured in */
+	measurer: HTMLDivElement | undefined;
+	/** images' own sizes, once they load (a gallery of one shows an image at its size) */
+	imageSizes: Map<string, { w: number; h: number } | null>;
+	/** draws the canvas again with its last state */
+	redraw: () => void;
+	/** a press that may become a click: what it would do, and where it started */
+	press: { run: () => void; x: number; y: number; e: Event } | null;
+	/** the key of the part being dragged (for `dropped`) */
+	dragging: string | null;
+	/** dragology's own picture of a drag: its drop spots and how far the pointer is from each */
+	overlay: boolean;
+};
+
+/** The page's state as it starts. */
+function createCanvas(hooks: CanvasHooks): Canvas {
+	return {
+		hooks,
+		measureCache: new Map(),
+		measurer: undefined,
+		imageSizes: new Map(),
+		redraw: () => {},
+		press: null,
+		dragging: null,
+		overlay: false,
+	};
+}
+
 /** The class of the box a part is drawn in: its font comes from where it is. */
 type Where = "top" | "in-container" | "modal" | "palette";
 
-const measureCache = new Map<string, { w: number; h: number }>();
-let measurer: HTMLDivElement | undefined;
-
 /** The size of `html` drawn `width` wide (a block fills it; a button is as wide as it is). */
-function measure(html: string, width: number, where: Where) {
+function measure(canvas: Canvas, html: string, width: number, where: Where) {
 	const key = `${where}\u0000${width}\u0000${html}`;
-	const hit = measureCache.get(key);
+	const hit = canvas.measureCache.get(key);
 	if (hit) return hit;
-	if (!measurer) {
-		measurer = document.createElement("div");
-		measurer.className = "ed-measure";
-		document.body.append(measurer);
+	if (!canvas.measurer) {
+		canvas.measurer = document.createElement("div");
+		canvas.measurer.className = "ed-measure";
+		document.body.append(canvas.measurer);
 	}
-	measurer.innerHTML = `<div class="ed-leaf ${where}" style="width:${width}px">${html}</div>`;
-	const el = measurer.firstElementChild!.firstElementChild;
+	canvas.measurer.innerHTML = `<div class="ed-leaf ${where}" style="width:${width}px">${html}</div>`;
+	const el = canvas.measurer.firstElementChild!.firstElementChild;
 	const r = el?.getBoundingClientRect();
 	const size = { w: Math.ceil(r?.width ?? 0), h: Math.ceil(r?.height ?? 0) };
-	measureCache.set(key, size);
+	canvas.measureCache.set(key, size);
 	return size;
 }
 
-/** Images' own sizes, once they load (a gallery of one shows an image at its size). */
-const imageSizes = new Map<string, { w: number; h: number } | null>();
-let redraw = () => {};
-
-function imageSize(url: string): { w: number; h: number } | undefined {
-	if (!imageSizes.has(url)) {
-		imageSizes.set(url, null);
+function imageSize(
+	canvas: Canvas,
+	url: string,
+): { w: number; h: number } | undefined {
+	if (!canvas.imageSizes.has(url)) {
+		canvas.imageSizes.set(url, null);
 		const img = new Image();
 		img.onload = () => {
-			imageSizes.set(url, { w: img.naturalWidth, h: img.naturalHeight });
-			redraw();
+			canvas.imageSizes.set(url, {
+				w: img.naturalWidth,
+				h: img.naturalHeight,
+			});
+			canvas.redraw();
 		};
 		img.src = url;
 	}
-	return imageSizes.get(url) ?? undefined;
+	return canvas.imageSizes.get(url) ?? undefined;
 }
 
 // ---------------------------------------------------------------- layout
@@ -170,13 +202,14 @@ type Box = {
 };
 
 function leaf(
+	canvas: Canvas,
 	id: string,
 	html: string,
 	width: number,
 	where: Where,
 	more: Partial<Box> = {},
 ): Box {
-	const { w, h } = measure(html, width, where);
+	const { w, h } = measure(canvas, html, width, where);
 	return { id, x: 0, y: 0, w, h, html, where, kids: [], ...more };
 }
 
@@ -188,37 +221,63 @@ type Ctx = {
 
 const id = (x: Keyed) => x._k!;
 
-function textBox(c: Part, width: number, where: Where, cx: Ctx): Box {
+function textBox(
+	canvas: Canvas,
+	c: Part,
+	width: number,
+	where: Where,
+	cx: Ctx,
+): Box {
 	return {
-		...leaf(id(c), renderLeaf(c, cx.m, cx.hooks.ctx), width, where),
+		...leaf(canvas, id(c), renderLeaf(c, cx.m, cx.hooks.ctx), width, where),
 		w: width,
 		click: id(c),
 		drag: true,
 	};
 }
 
-function buttonBox(c: Part, where: Where, cx: Ctx): Box {
-	return leaf(id(c), renderLeaf(c, cx.m, cx.hooks.ctx), BODY_W, where, {
-		click: id(c),
-		drag: true,
-	});
+function buttonBox(canvas: Canvas, c: Part, where: Where, cx: Ctx): Box {
+	return leaf(
+		canvas,
+		id(c),
+		renderLeaf(c, cx.m, cx.hooks.ctx),
+		BODY_W,
+		where,
+		{
+			click: id(c),
+			drag: true,
+		},
+	);
 }
 
 /** A row: its buttons left to right (wrapping), or its select. */
-function rowBox(c: Part, width: number, where: Where, cx: Ctx): Box {
+function rowBox(
+	canvas: Canvas,
+	c: Part,
+	width: number,
+	where: Where,
+	cx: Ctx,
+): Box {
 	const items = c.components ?? [];
 	const sel = items.find((x) => isSelect(x));
 	if (sel) {
 		const w = Math.min(400, width);
 		// the row is its select: one box, dragged and drawn as the select (a box of the select's
 		// own inside the row's would be a layer of its own, which dragology doesn't drag the row by)
-		const s = leaf(id(c), renderLeaf(sel, cx.m, cx.hooks.ctx), w, where, {
-			click: id(sel),
+		const s = leaf(
+			canvas,
+			id(c),
+			renderLeaf(sel, cx.m, cx.hooks.ctx),
 			w,
-			drag: true,
-		});
+			where,
+			{
+				click: id(sel),
+				w,
+				drag: true,
+			},
+		);
 		if (cx.s.open === id(sel) && sel.type === C.STRING_SELECT)
-			s.kids.push(dropdown(sel, w, s.h, cx));
+			s.kids.push(dropdown(canvas, sel, w, s.h, cx));
 		return s;
 	}
 	const kids: Box[] = [];
@@ -226,7 +285,7 @@ function rowBox(c: Part, width: number, where: Where, cx: Ctx): Box {
 	let y = 0;
 	let line = 0;
 	for (const b of items) {
-		const box = buttonBox(b, where, cx);
+		const box = buttonBox(canvas, b, where, cx);
 		if (x > 0 && x + box.w > width) {
 			x = 0;
 			y += line + 8;
@@ -250,12 +309,18 @@ function rowBox(c: Part, width: number, where: Where, cx: Ctx): Box {
 }
 
 /** A select's options, under it: each one dragged on its own. */
-function dropdown(sel: Part, w: number, top: number, cx: Ctx): Box {
+function dropdown(
+	canvas: Canvas,
+	sel: Part,
+	w: number,
+	top: number,
+	cx: Ctx,
+): Box {
 	const kids: Box[] = [];
 	let y = 4;
 	for (const o of (sel.options ?? []) as Item[]) {
 		const html = `<div class="ed-option">${o.emoji?.name ? `<span>${escapeHtml(o.emoji.name)}</span>` : ""}<div><div class="ed-option-label">${escapeHtml(o.label ?? "")}</div>${o.description ? `<div class="ed-option-desc">${escapeHtml(o.description)}</div>` : ""}</div></div>`;
-		const b = leaf(id(o), html, w - 8, "top", {
+		const b = leaf(canvas, id(o), html, w - 8, "top", {
 			x: 4,
 			y,
 			w: w - 8,
@@ -268,6 +333,7 @@ function dropdown(sel: Part, w: number, top: number, cx: Ctx): Box {
 	if (!kids.length) {
 		kids.push(
 			leaf(
+				canvas,
 				`${id(sel)}-none`,
 				'<div class="ed-option-empty">No options: drag one in from the palette</div>',
 				w - 8,
@@ -291,12 +357,12 @@ function dropdown(sel: Part, w: number, top: number, cx: Ctx): Box {
 }
 
 /** Where a gallery's images go (Discord's mosaic, as style.css draws it). */
-function mosaic(items: Item[], width: number) {
+function mosaic(canvas: Canvas, items: Item[], width: number) {
 	const W = Math.min(width, 600);
 	const n = items.length;
 	const r: { x: number; y: number; w: number; h: number }[] = [];
 	if (n === 1) {
-		const size = imageSize(items[0]!.media?.url ?? "");
+		const size = imageSize(canvas, items[0]!.media?.url ?? "");
 		let w = Math.min(W, 400);
 		let h = w * 0.75;
 		if (size && size.w && size.h) {
@@ -345,9 +411,9 @@ function mosaic(items: Item[], width: number) {
 	return { rects: r, w: W, h: y - 4 };
 }
 
-function galleryBox(c: Part, width: number): Box {
+function galleryBox(canvas: Canvas, c: Part, width: number): Box {
 	const items = (c.items ?? []) as Item[];
-	const { rects, w, h } = mosaic(items, width);
+	const { rects, w, h } = mosaic(canvas, items, width);
 	return {
 		id: id(c),
 		x: 0,
@@ -371,8 +437,8 @@ function galleryBox(c: Part, width: number): Box {
 }
 
 /** A section's accessory: a thumbnail, or a button. */
-function accessoryBox(acc: Part, where: Where, cx: Ctx): Box {
-	if (acc.type !== C.THUMBNAIL) return buttonBox(acc, where, cx);
+function accessoryBox(canvas: Canvas, acc: Part, where: Where, cx: Ctx): Box {
+	if (acc.type !== C.THUMBNAIL) return buttonBox(canvas, acc, where, cx);
 	return {
 		id: id(acc),
 		x: 0,
@@ -387,15 +453,21 @@ function accessoryBox(acc: Part, where: Where, cx: Ctx): Box {
 	};
 }
 
-function sectionBox(c: Part, width: number, where: Where, cx: Ctx): Box {
+function sectionBox(
+	canvas: Canvas,
+	c: Part,
+	width: number,
+	where: Where,
+	cx: Ctx,
+): Box {
 	const acc = c.accessory;
 	const thumb = acc?.type === C.THUMBNAIL;
-	const side = acc && accessoryBox(acc, where, cx);
+	const side = acc && accessoryBox(canvas, acc, where, cx);
 	const textW = width - (side ? side.w + 12 : 0);
 	const texts: Box[] = [];
 	let y = 0;
 	for (const t of c.components ?? []) {
-		const b = textBox(t, textW, where, cx);
+		const b = textBox(canvas, t, textW, where, cx);
 		texts.push({ ...b, y });
 		y += b.h + 4;
 	}
@@ -424,8 +496,9 @@ function sectionBox(c: Part, width: number, where: Where, cx: Ctx): Box {
 	};
 }
 
-function containerBox(c: Part, width: number, cx: Ctx): Box {
+function containerBox(canvas: Canvas, c: Part, width: number, cx: Ctx): Box {
 	const inner = blockList(
+		canvas,
 		c.components ?? [],
 		width - 32,
 		"in-container",
@@ -451,18 +524,24 @@ function containerBox(c: Part, width: number, cx: Ctx): Box {
 	};
 }
 
-function blockBox(c: Part, width: number, where: Where, cx: Ctx): Box {
+function blockBox(
+	canvas: Canvas,
+	c: Part,
+	width: number,
+	where: Where,
+	cx: Ctx,
+): Box {
 	switch (c.type) {
 		case C.TEXT_DISPLAY:
-			return textBox(c, width, where, cx);
+			return textBox(canvas, c, width, where, cx);
 		case C.ROW:
-			return rowBox(c, width, where, cx);
+			return rowBox(canvas, c, width, where, cx);
 		case C.SECTION:
-			return sectionBox(c, width, where, cx);
+			return sectionBox(canvas, c, width, where, cx);
 		case C.MEDIA_GALLERY:
-			return galleryBox(c, width);
+			return galleryBox(canvas, c, width);
 		case C.CONTAINER:
-			return containerBox(c, width, cx);
+			return containerBox(canvas, c, width, cx);
 		case C.SEPARATOR: {
 			const large = c.spacing === 2;
 			return {
@@ -481,6 +560,7 @@ function blockBox(c: Part, width: number, where: Where, cx: Ctx): Box {
 		case C.LABEL:
 			return {
 				...leaf(
+					canvas,
 					id(c),
 					renderModalPart(c, cx.hooks.entities, cx.hooks.ctx),
 					width,
@@ -492,7 +572,13 @@ function blockBox(c: Part, width: number, where: Where, cx: Ctx): Box {
 			};
 		default:
 			return {
-				...leaf(id(c), renderLeaf(c, cx.m, cx.hooks.ctx), width, where),
+				...leaf(
+					canvas,
+					id(c),
+					renderLeaf(c, cx.m, cx.hooks.ctx),
+					width,
+					where,
+				),
 				w: width,
 				click: id(c),
 				drag: true,
@@ -508,6 +594,7 @@ function blockGap(where: Where, doc: Doc): number {
 
 /** A list of blocks, top to bottom (an empty one: a place to drop into). */
 function blockList(
+	canvas: Canvas,
 	list: Part[],
 	width: number,
 	where: Where,
@@ -517,6 +604,7 @@ function blockList(
 	const gap = blockGap(where, cx.s.doc);
 	if (!list.length) {
 		const b = leaf(
+			canvas,
 			`${owner?._k ?? "doc"}-empty`,
 			'<div class="ed-empty">Drag parts here</div>',
 			width,
@@ -528,14 +616,18 @@ function blockList(
 	const boxes: Box[] = [];
 	let y = 0;
 	for (const c of list) {
-		const b = blockBox(c, width, where, cx);
+		const b = blockBox(canvas, c, width, where, cx);
 		boxes.push({ ...b, y });
 		y += b.h + gap;
 	}
 	return { boxes, h: y - gap };
 }
 
-function messageBoxes(d: MessageDoc, cx: Ctx): { boxes: Box[]; h: number } {
+function messageBoxes(
+	canvas: Canvas,
+	d: MessageDoc,
+	cx: Ctx,
+): { boxes: Box[]; h: number } {
 	const name = BOT_NAME;
 	const ephemeral = ((d.flags ?? 0) & FLAG.EPHEMERAL) !== 0;
 	const boxes: Box[] = [];
@@ -543,6 +635,7 @@ function messageBoxes(d: MessageDoc, cx: Ctx): { boxes: Box[]; h: number } {
 	if (!isV2(d)) {
 		if (d.content) {
 			const b = leaf(
+				canvas,
 				"content",
 				`<div class="content">${renderMarkdown(d.content, cx.hooks.ctx)}</div>`,
 				BODY_W,
@@ -554,6 +647,7 @@ function messageBoxes(d: MessageDoc, cx: Ctx): { boxes: Box[]; h: number } {
 		}
 		(d.embeds ?? []).forEach((e, i) => {
 			const b = leaf(
+				canvas,
 				`embeds-${i}`,
 				renderEmbed(e, cx.hooks.ctx),
 				BODY_W,
@@ -564,7 +658,7 @@ function messageBoxes(d: MessageDoc, cx: Ctx): { boxes: Box[]; h: number } {
 			y += b.h + 4;
 		});
 	}
-	const list = blockList(d.components ?? [], BODY_W, "top", cx);
+	const list = blockList(canvas, d.components ?? [], BODY_W, "top", cx);
 	for (const b of list.boxes)
 		boxes.push({ ...b, x: b.x + BODY_X, y: b.y + y });
 	y += list.h;
@@ -588,16 +682,21 @@ function messageBoxes(d: MessageDoc, cx: Ctx): { boxes: Box[]; h: number } {
 	return { boxes: [frame, ...boxes], h: y };
 }
 
-function modalBoxes(d: ModalDoc, cx: Ctx): { boxes: Box[]; h: number } {
+function modalBoxes(
+	canvas: Canvas,
+	d: ModalDoc,
+	cx: Ctx,
+): { boxes: Box[]; h: number } {
 	const x = MSG_X;
 	const head = leaf(
+		canvas,
 		"title",
 		`<div class="modal-title">${escapeHtml(d.title)}</div>`,
 		MODAL_W - 32,
 		"modal",
 		{ click: "title" },
 	);
-	const list = blockList(d.components, MODAL_W - 32, "modal", cx);
+	const list = blockList(canvas, d.components, MODAL_W - 32, "modal", cx);
 	const fieldsY = 16 + head.h + 16;
 	const h = fieldsY + list.h + 16 + 68;
 	return {
@@ -625,12 +724,13 @@ function modalBoxes(d: ModalDoc, cx: Ctx): { boxes: Box[]; h: number } {
 	};
 }
 
-function paletteBoxes(cx: Ctx): { boxes: Box[]; h: number } {
+function paletteBoxes(canvas: Canvas, cx: Ctx): { boxes: Box[]; h: number } {
 	const boxes: Box[] = [];
 	let y = 0;
 	let n = 0;
 	for (const [title, items] of cx.hooks.palette(cx.s)) {
 		const t = leaf(
+			canvas,
 			`pal-title-${n}`,
 			`<h3 class="pal-title">${escapeHtml(title)}</h3>`,
 			PALETTE_W,
@@ -643,6 +743,7 @@ function paletteBoxes(cx: Ctx): { boxes: Box[]; h: number } {
 			const key = `p${PAGE}${cx.s.drops}x${n}`;
 			n += 1;
 			const b = leaf(
+				canvas,
 				key,
 				`<div class="pal-item${item.make ? "" : " pal-cmd"}">${escapeHtml(item.name)}</div>`,
 				PALETTE_W,
@@ -664,16 +765,17 @@ function paletteBoxes(cx: Ctx): { boxes: Box[]; h: number } {
 const PAGE = Math.random().toString(36).slice(2, 7);
 
 /** Everything on the canvas, and its height. */
-function layout(s: CanvasState, hooks: CanvasHooks) {
+function layout(canvas: Canvas, s: CanvasState) {
+	const { hooks } = canvas;
 	const cx: Ctx = {
 		s,
 		hooks,
 		m: hooks.message(isModal(s.doc) ? {} : s.doc),
 	};
-	const pal = paletteBoxes(cx);
+	const pal = paletteBoxes(canvas, cx);
 	const main = isModal(s.doc)
-		? modalBoxes(s.doc, cx)
-		: messageBoxes(s.doc, cx);
+		? modalBoxes(canvas, s.doc, cx)
+		: messageBoxes(canvas, s.doc, cx);
 	return {
 		boxes: [...pal.boxes, ...main.boxes],
 		h: Math.max(pal.h, main.h) + 24,
@@ -689,35 +791,20 @@ function paletteItems(boxes: Box[]): Map<string, PaletteItem> {
 
 /** Pixels a press may move and still be a click (dragology's drag threshold). */
 const CLICK_SLOP = 4;
-/** A press that may become a click: what it would do, and where it started. */
-let press: { run: () => void; x: number; y: number; e: Event } | null = null;
 
 /**
  * A click is a press and a release close together, seen here rather than as a DOM click: the
  * canvas redraws between the two, and a click needs both on the same element.
  */
-function pressed(e: PointerEvent, run: (() => void) | undefined) {
+function pressed(
+	canvas: Canvas,
+	e: PointerEvent,
+	run: (() => void) | undefined,
+) {
 	// the innermost part pressed wins (a button, not the row around it)
-	if (!run || e.button !== 0 || press?.e === e.nativeEvent) return;
-	press = { run, x: e.clientX, y: e.clientY, e: e.nativeEvent };
+	if (!run || e.button !== 0 || canvas.press?.e === e.nativeEvent) return;
+	canvas.press = { run, x: e.clientX, y: e.clientY, e: e.nativeEvent };
 }
-
-document.addEventListener(
-	"pointerup",
-	(e) => {
-		const p = press;
-		press = null;
-		if (!p || Math.hypot(e.clientX - p.x, e.clientY - p.y) >= CLICK_SLOP)
-			return;
-		p.run();
-		// the DOM click that follows was handled here (the page's own click would clear the selection)
-		const eat = (c: Event) => c.stopPropagation();
-		document.addEventListener("click", eat, { capture: true, once: true });
-		setTimeout(() => document.removeEventListener("click", eat, true));
-	},
-	true,
-);
-document.addEventListener("pointercancel", () => (press = null), true);
 
 /** A part's HTML: a click selects it (the page's own buttons and links do nothing here). */
 function Html(props: {
@@ -727,25 +814,30 @@ function Html(props: {
 	w: number;
 	h: number;
 	selected: boolean;
-	onClick?: () => void;
+	/** pressing it does something (it shows as clickable) */
+	clickable: boolean;
+	onPointerDown: (e: PointerEvent) => void;
 }) {
 	return (
 		<div
-			className={`ed-leaf ${props.where}${props.cls ? ` ${props.cls}` : ""}${props.selected ? " sel" : ""}${props.onClick ? " clickable" : ""}`}
+			className={`ed-leaf ${props.where}${props.cls ? ` ${props.cls}` : ""}${props.selected ? " sel" : ""}${props.clickable ? " clickable" : ""}`}
 			style={{ width: props.w, height: props.h }}
-			onPointerDown={(e) => pressed(e, props.onClick)}
+			onPointerDown={props.onPointerDown}
 			onClick={(e) => e.preventDefault()}
 			dangerouslySetInnerHTML={{ __html: props.html }}
 		/>
 	);
 }
 
-function Grip(props: { onClick: () => void; selected: boolean }) {
+function Grip(props: {
+	onPointerDown: (e: PointerEvent) => void;
+	selected: boolean;
+}) {
 	return (
 		<div
 			className={`ed-grip${props.selected ? " sel" : ""}`}
 			title="Drag to move it; click to select it"
-			onPointerDown={(e) => pressed(e, props.onClick)}
+			onPointerDown={props.onPointerDown}
 		>
 			⋮⋮
 		</div>
@@ -840,8 +932,12 @@ const ACCESSORY_ZONE = 160;
  * else makes or moves a block, so its slot is the width of the list the block is in, less the
  * right end where a button or image makes a section.
  */
-function slotSpan(st: CanvasState, key: string): [number, number] {
-	const { boxes } = layout(st, hooks);
+function slotSpan(
+	canvas: Canvas,
+	st: CanvasState,
+	key: string,
+): [number, number] {
+	const { boxes } = layout(canvas, st);
 	const doc = st.doc;
 	const self = boxAt(boxes, key);
 	const at = find(doc, key);
@@ -908,119 +1004,133 @@ function clickOf(b: Box, on: CanvasHooks): (() => void) | undefined {
 
 const noop = () => {};
 
-let hooks!: CanvasHooks;
-/** the key of the part being dragged (for `dropped`) */
-let dragging: string | null = null;
+/** The canvas's drag behaviour, as dragology asks for it with each state. */
+function draggableOf(canvas: Canvas): Draggable<CanvasState> {
+	return ({ state, d, draggedId }) => {
+		const { boxes } = layout(canvas, state);
+		const items = paletteItems(boxes);
 
-const draggable: Draggable<CanvasState> = ({ state, d, draggedId }) => {
-	const { boxes } = layout(state, hooks);
-	const items = paletteItems(boxes);
+		/** Where `key` (a part, or a palette item's key) can go. */
+		const spec = (key: string) => {
+			canvas.dragging = key;
+			const item = items.get(key);
+			let base: Doc;
+			let part: Keyed;
+			let next = state;
+			if (item?.make) {
+				base = state.doc;
+				part = item.make(key);
+				next = { ...state, drops: state.drops + 1 };
+			} else {
+				const w = without(state.doc, key);
+				if (!w) return d.fixed(state);
+				base = w.base;
+				part = w.part;
+			}
+			// nothing is selected while dragging; the drop selects what was dragged (`dropped`)
+			const spots = dropSpots(base, part, state.open).map((doc) => ({
+				...next,
+				doc,
+				sel: null,
+			}));
+			// dropped where it was: the document as it is (a palette item goes back)
+			const here = { ...state, sel: null };
+			const stay = d.fixed(here);
+			if (!spots.length) return stay;
+			const states = item ? spots : [here, ...spots];
+			const line = (st: CanvasState) =>
+				d.fixed(st).with(alongLine(st, slotSpan(canvas, st, key)));
+			return d.closest(states.map(line)).whenFar(stay);
+		};
 
-	/** Where `key` (a part, or a palette item's key) can go. */
-	const spec = (key: string) => {
-		dragging = key;
-		const item = items.get(key);
-		let base: Doc;
-		let part: Keyed;
-		let next = state;
-		if (item?.make) {
-			base = state.doc;
-			part = item.make(key);
-			next = { ...state, drops: state.drops + 1 };
-		} else {
-			const w = without(state.doc, key);
-			if (!w) return d.fixed(state);
-			base = w.base;
-			part = w.part;
-		}
-		// nothing is selected while dragging; the drop selects what was dragged (`dropped`)
-		const spots = dropSpots(base, part, state.open).map((doc) => ({
-			...next,
-			doc,
-			sel: null,
-		}));
-		// dropped where it was: the document as it is (a palette item goes back)
-		const here = { ...state, sel: null };
-		const stay = d.fixed(here);
-		if (!spots.length) return stay;
-		const states = item ? spots : [here, ...spots];
-		const line = (st: CanvasState) =>
-			d.fixed(st).with(alongLine(st, slotSpan(st, key)));
-		return d.closest(states.map(line)).whenFar(stay);
+		const draw = (b: Box): JSX.Element => (
+			<g
+				id={b.id}
+				transform={translate(b.x, b.y)}
+				dragologyZIndex={zIndexOf(b, draggedId)}
+				// dragology waits for the drag threshold only where something has an onClick (else a
+				// press starts a drag at once); clicks themselves are seen by `pressed`
+				onClick={b.drag ? noop : undefined}
+				// a little faint while it's held
+				opacity={draggedId === b.id ? 0.75 : 1}
+				dragologyOnDrag={b.drag ? () => spec(b.id) : undefined}
+			>
+				{b.html !== undefined && (
+					<foreignObject
+						dragologyKey="html"
+						x={-PAD}
+						y={-PAD}
+						width={b.w + 2 * PAD}
+						height={b.h + 2 * PAD}
+					>
+						<Html
+							html={b.html}
+							where={b.where ?? "top"}
+							cls={b.cls}
+							w={b.w}
+							h={b.h}
+							selected={
+								state.sel === b.click && b.click !== undefined
+							}
+							clickable={clickOf(b, canvas.hooks) !== undefined}
+							onPointerDown={(e) =>
+								pressed(canvas, e, clickOf(b, canvas.hooks))
+							}
+						/>
+					</foreignObject>
+				)}
+				{b.grip && (
+					<foreignObject
+						dragologyKey="grip"
+						x={-26}
+						y={Math.max(0, b.h / 2 - 12)}
+						width={20}
+						height={24}
+					>
+						<Grip
+							selected={state.sel === b.id}
+							onPointerDown={(e) =>
+								pressed(canvas, e, () =>
+									canvas.hooks.click(b.id),
+								)
+							}
+						/>
+					</foreignObject>
+				)}
+				{b.html === undefined && state.sel === b.id && (
+					<rect
+						dragologyKey="sel"
+						x={-4}
+						y={-4}
+						width={b.w + 8}
+						height={b.h + 8}
+						rx={6}
+						fill="none"
+						className="ed-sel-outline"
+					/>
+				)}
+				{b.kids.map(draw)}
+			</g>
+		);
+
+		return <g>{boxes.map(draw)}</g>;
 	};
+}
 
-	const draw = (b: Box): JSX.Element => (
-		<g
-			id={b.id}
-			transform={translate(b.x, b.y)}
-			dragologyZIndex={zIndexOf(b, draggedId)}
-			// dragology waits for the drag threshold only where something has an onClick (else a
-			// press starts a drag at once); clicks themselves are seen by `pressed`
-			onClick={b.drag ? noop : undefined}
-			// a little faint while it's held
-			opacity={draggedId === b.id ? 0.75 : 1}
-			dragologyOnDrag={b.drag ? () => spec(b.id) : undefined}
-		>
-			{b.html !== undefined && (
-				<foreignObject
-					dragologyKey="html"
-					x={-PAD}
-					y={-PAD}
-					width={b.w + 2 * PAD}
-					height={b.h + 2 * PAD}
-				>
-					<Html
-						html={b.html}
-						where={b.where ?? "top"}
-						cls={b.cls}
-						w={b.w}
-						h={b.h}
-						selected={
-							state.sel === b.click && b.click !== undefined
-						}
-						onClick={clickOf(b, hooks)}
-					/>
-				</foreignObject>
-			)}
-			{b.grip && (
-				<foreignObject
-					dragologyKey="grip"
-					x={-26}
-					y={Math.max(0, b.h / 2 - 12)}
-					width={20}
-					height={24}
-				>
-					<Grip
-						selected={state.sel === b.id}
-						onClick={() => hooks.click(b.id)}
-					/>
-				</foreignObject>
-			)}
-			{b.html === undefined && state.sel === b.id && (
-				<rect
-					dragologyKey="sel"
-					x={-4}
-					y={-4}
-					width={b.w + 8}
-					height={b.h + 8}
-					rx={6}
-					fill="none"
-					className="ed-sel-outline"
-				/>
-			)}
-			{b.kids.map(draw)}
-		</g>
-	);
-
-	return <g>{boxes.map(draw)}</g>;
+/** A mounted canvas: draws it for a state, and turns dragology's drop-spot picture on or off. */
+export type MountedCanvas = {
+	render: (s: CanvasState) => void;
+	showDropSpots: (on: boolean) => void;
 };
 
-/** Draws the canvas in `el`; returns the function that draws it again for a state. */
+/** Draws the canvas in `el`, with `hooks` for what it can't do itself. */
 export function mountCanvas(
 	el: HTMLElement,
-	h: CanvasHooks,
-): (s: CanvasState) => void {
-	hooks = h;
+	hooks: CanvasHooks,
+): MountedCanvas {
+	const canvas = createCanvas(hooks);
+	listenForPresses(canvas);
+	const drag = draggableOf(canvas);
 	const root = createRoot(el);
 	let last: CanvasState | undefined;
 	let shown: string | null = null;
@@ -1033,39 +1143,68 @@ export function mountCanvas(
 		const key = st.behaviorCtx.draggedId;
 		if (!key || shown === key) return;
 		shown = key;
-		hooks.dragStart();
+		canvas.hooks.dragStart();
 	};
 
 	const render = (s: CanvasState) => {
 		last = s;
-		const { h: height } = layout(s, hooks);
+		const { h: height } = layout(canvas, s);
 		const width = Math.max(BODY_X + BODY_W, MSG_X + MODAL_W) + 24;
 		root.render(
 			<DraggableRenderer
-				draggable={draggable}
+				draggable={drag}
 				state={s}
 				width={width}
 				height={height + 240}
 				dragThreshold={CLICK_SLOP}
-				showDebugOverlay={overlay}
+				showDebugOverlay={canvas.overlay}
 				onDragStatus={status}
 				onDropState={(next) => {
-					const key = dragging;
-					dragging = null;
-					hooks.dropped(next, key);
+					const key = canvas.dragging;
+					canvas.dragging = null;
+					canvas.hooks.dropped(next, key);
 				}}
 			/>,
 		);
 	};
-	redraw = () => {
+	canvas.redraw = () => {
 		if (last) render(last);
 	};
-	return render;
+	return {
+		render,
+		showDropSpots: (on) => {
+			canvas.overlay = on;
+			canvas.redraw();
+		},
+	};
 }
 
-/** dragology's own picture of a drag: its drop spots and how far the pointer is from each. */
-let overlay = false;
-export function showDropSpots(on: boolean): void {
-	overlay = on;
-	redraw();
+/** Makes a press and a release close together on the canvas a click (`pressed`). */
+function listenForPresses(canvas: Canvas): void {
+	document.addEventListener(
+		"pointerup",
+		(e) => {
+			const p = canvas.press;
+			canvas.press = null;
+			if (
+				!p ||
+				Math.hypot(e.clientX - p.x, e.clientY - p.y) >= CLICK_SLOP
+			)
+				return;
+			p.run();
+			// the DOM click that follows was handled here (the page's own click would clear the selection)
+			const eat = (c: Event) => c.stopPropagation();
+			document.addEventListener("click", eat, {
+				capture: true,
+				once: true,
+			});
+			setTimeout(() => document.removeEventListener("click", eat, true));
+		},
+		true,
+	);
+	document.addEventListener(
+		"pointercancel",
+		() => (canvas.press = null),
+		true,
+	);
 }
