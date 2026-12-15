@@ -16,6 +16,7 @@ import {
 	type GuildCtx,
 } from "../../framework";
 import { beforeCommand, code } from "../../framework/naming";
+import { nullProto } from "../../../lib/safekeys";
 import { funOn, type Topic } from "./common";
 import { buttonsTopic } from "./components";
 import { embedsTopic } from "./embeds";
@@ -42,10 +43,11 @@ const TOPICS = {
 } satisfies { [name: string]: Topic };
 type TopicName = keyof typeof TOPICS;
 
-const names = <T extends string>(all: readonly T[]) =>
-	Object.fromEntries(all.map((n) => [n, n])) as unknown as {
-		[n in T]: string;
-	};
+function names<T extends string>(all: readonly T[]): { [n in T]: string } {
+	const out = nullProto<{ [n in T]: string }>();
+	for (const n of all) out[n] = n;
+	return out;
+}
 
 async function list(ctx: GuildCtx) {
 	const prefix = beforeCommand(await ctx.guild.settings.getPrefix()); // requires a server

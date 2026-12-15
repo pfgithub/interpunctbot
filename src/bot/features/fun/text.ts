@@ -1,15 +1,7 @@
 // tiny and small: your text in superscript or small capital letters.
 
-import {
-	arg,
-	command,
-	escapeNoPings,
-	raw,
-	reply,
-	type Requires,
-} from "../../framework";
-
-const fun: Requires = { fun: true };
+import { arg, command, escapeNoPings, raw, reply } from "../../framework";
+import { fun } from "./requires";
 
 function initMapping(fromstr: string, tostr: string): (str: string) => string {
 	const from = [...fromstr];
