@@ -10,9 +10,9 @@ import {
 	pickChannelExtras,
 	snowflake,
 	type FakeChannel,
-} from "./world";
-import { DiscordError, LOADING, type RouteParams } from "./protocol";
-import { checkChoices, checkMessageBody, checkModal } from "./checks";
+} from "./world.ts";
+import { DiscordError, LOADING, type RouteParams } from "./protocol.ts";
+import { checkChoices, checkMessageBody, checkModal } from "./checks.ts";
 
 export function installRoutes(fake: FakeDiscord): void {
 	fake.route("GET", "/gateway/bot", () => ({
