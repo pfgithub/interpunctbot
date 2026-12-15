@@ -20,7 +20,7 @@ import { help } from "./help";
 import { logging } from "./logging";
 import { speedrun } from "./speedrun";
 import { settings } from "./settings";
-import { stylesGallery } from "./styles";
+import { styles } from "./styles";
 import { tickets } from "./tickets";
 import { welcome } from "./welcome";
 import { env } from "../../env";
@@ -50,7 +50,7 @@ export function featureList({
 		customCommands,
 		fun({ readyTime }),
 		// hidden: samples of every message style, for the owner (styles/index.ts)
-		stylesGallery,
+		styles,
 		games,
 		panels,
 		// /msgs is welcome's, pinbottom's and msgtools' commands, in this order

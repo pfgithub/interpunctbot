@@ -8,7 +8,7 @@ import { dbJson, useBot } from "../harness/bot";
 import type { FakeUser } from "../harness/fake-discord";
 import { FlowSession } from "../../demo/flow/runner";
 import { messageTranscript } from "../../demo/flow/view";
-import type { Step, World } from "../../demo/flow/flow";
+import type { Step, World } from "../../demo/flow/format";
 
 const PUT_ROLE = "PUT /guilds/:guild_id/members/:user_id/roles/:role_id";
 

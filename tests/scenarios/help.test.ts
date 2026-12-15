@@ -123,7 +123,7 @@ describe("help", () => {
 	it("/help (the overview)", async () => {
 		expect(await slash(setup())).toMatchInlineSnapshot(`
 			"## inter·punct help
-			inter·punct helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Pick a topic, or type \`/help\` and a command's name.
+			inter·punct helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Pick a topic, or type </help:<id>> and a command's name.
 			⚙️ **Set up**
 			-# Add inter·punct, give it what it needs, and choose how it works on your server.
 			🎫 **Tickets**

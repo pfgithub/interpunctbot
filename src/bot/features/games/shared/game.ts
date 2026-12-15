@@ -1,0 +1,72 @@
+// What every game element shares: its types, how a button's name rides in its custom_id,
+// the usage key its presses count under, its message, and the answers only the presser
+// sees.
+//
+// Every game is an element (src/bot/framework/elements.ts) whose message is a button's
+// name ("join", "T,1,2", "TILE,0,-1"): the name's comma-separated parts are the custom_id's
+// parts, so `E|TTT|<id>|<stage>|T,1,2` and the old `GAME|<id>|TTT|<stage>|T,1,2` press the
+// same thing (old-buttons.ts).
+
+import {
+	container,
+	fail,
+	layout,
+	raw,
+	reply,
+	row,
+	textBlock,
+	type Element,
+	type Layout,
+	type Row,
+	type Update,
+} from "../../../framework";
+
+export type GameUpdate<S> = Update<S, string>;
+export type Game<S> = Element<S, string>;
+
+/** A game element's message codec: a button's name ↔ the custom_id's parts. */
+export const buttonNameCodec = {
+	encode: (name: string): string[] => name.split(","),
+	decode: (parts: string[]): string | undefined => parts.join(","),
+};
+
+/**
+ * The usage key every game's presses are counted under. Stored in the usage counts as
+ * "GAME", the key the button games always used.
+ */
+export const GAME_USAGE_KEY = "GAME";
+
+/**
+ * A game's message: one box holding the markdown the game builds itself and its rows of
+ * buttons. Every game message is a layout, the lobby included, since a layout can't turn
+ * back into a plain message when the game starts on it.
+ */
+export function gameMessage(
+	content: string,
+	rows: Row<string>[],
+): Layout<string> {
+	return layout([
+		container({}, [
+			textBlock(raw(content)),
+			...rows.filter((r) => r.length).map((r) => row(...r)),
+		]),
+	]);
+}
+
+/** An error only the presser sees (`<:error:…> text`); the game stays as it is. */
+export function refuse<S>(text: string): GameUpdate<S> {
+	return { response: fail(raw(text)) };
+}
+
+/** A message only the presser sees; the game stays as it is. */
+export function answerPrivately<S>(
+	content: string,
+	rows: Row<never>[] = [],
+): GameUpdate<S> {
+	return {
+		response: reply(
+			{ text: raw(content), embeds: [], rows },
+			{ visibility: "private" },
+		),
+	};
+}

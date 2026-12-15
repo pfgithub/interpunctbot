@@ -5,7 +5,7 @@
 	"extends": "../tests/tsconfig.json",
 	"compilerOptions": {
 		"lib": ["es2024", "dom", "dom.iterable"],
-		// the editor's canvas (demo/ui/editor-canvas.tsx), bundled by esbuild for the browser
+		// the editor's canvas (demo/ui/editor/canvas.tsx), bundled by esbuild for the browser
 		"jsx": "react-jsx"
 	},
 	"include": ["./**/*.ts", "./**/*.tsx"]

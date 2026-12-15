@@ -81,20 +81,19 @@ if (!start) {
 const log = (s: string) => console.log(`demo: ${s}`);
 const cacheDir = args["cache-dir"] ?? defaultCacheDir();
 const uxSamples = args["ux-samples"] ?? false;
-if (uxSamples && (args.before !== undefined || args.after !== undefined)) {
+const comparing = args.before !== undefined || args.after !== undefined;
+if (uxSamples && comparing) {
 	console.error(
 		"--ux-samples compares this checkout with itself: no --before or --after",
 	);
 	process.exit(2);
 }
-const refs: [string, string][] = uxSamples
-	? [["bot", WORKING_TREE]]
-	: args.before !== undefined || args.after !== undefined
-		? [
-				["before", args.before ?? WORKING_TREE],
-				["after", args.after ?? WORKING_TREE],
-			]
-		: [["bot", WORKING_TREE]];
+const refs: [string, string][] = comparing
+	? [
+			["before", args.before ?? WORKING_TREE],
+			["after", args.after ?? WORKING_TREE],
+		]
+	: [["bot", WORKING_TREE]];
 const sides: SideOptions[] = [];
 for (const [label, ref] of refs) {
 	let prepared: { root: string; commit: string };

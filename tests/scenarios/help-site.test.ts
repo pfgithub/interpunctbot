@@ -12,7 +12,7 @@ import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { dumpDocs } from "../harness/docs-dump";
-import { parseFlow, type Flow } from "../../demo/flow/flow";
+import { parseFlow, type Flow } from "../../demo/flow/format";
 import { FLAG, type ViewMessage } from "../../demo/flow/view";
 import { FlowSession, runFlow } from "../../demo/flow/runner";
 import { renderMessages } from "../../demo/ui/render";
@@ -128,7 +128,7 @@ describe("help as the website shows it", () => {
 				failed && `${failed.text}: ${failed.error}`,
 				"a step failed",
 			).toBeUndefined();
-			const { as, in: channel } = session.current;
+			const { as, in: channel } = session.current!; // the world is built
 			expect(
 				t.discord.redact(session.transcript(channel, as)),
 			).toMatchSnapshot();

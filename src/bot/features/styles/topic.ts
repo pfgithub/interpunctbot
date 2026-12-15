@@ -1,0 +1,41 @@
+// What every style sample topic (`ip!styles`, index.ts) shares: the Topic it is, the label
+// above each sample, posting in the command's channel, and a role to show.
+
+import {
+	md,
+	type Ctx,
+	type GuildCtx,
+	type InServer,
+	type Response,
+	type Text,
+	type View,
+} from "../../framework";
+
+/** What each topic's buttons and posts need: fun on, as for every fun command. */
+export const funOn: InServer = { guild: true, fun: true };
+
+/** A topic: its summary in the list, and what posting its samples does. */
+export type Topic = {
+	summary: string;
+	/** posts the samples; the answer is the text command's own reply, if any */
+	post(ctx: GuildCtx): Promise<Response>;
+};
+
+/** The subtext line that says which sample a message is: `-# styles embeds · 2. …`. */
+export function label(topic: string, n: number, what: string): Text {
+	return md`-# styles ${topic} · ${String(n)}. ${what}`;
+}
+
+/** Posts a sample in the command's channel (not a reply: no mention before it). */
+export function postSample(ctx: Ctx, view: View): Promise<{ id: string }> {
+	return ctx.discord.send(ctx.channelId, view);
+}
+
+/** A role for a sample: the server's highest role other than @everyone, if it has one. */
+export function someRole(ctx: GuildCtx): string | undefined {
+	const guild = ctx.guild.id; // the command requires a server
+	return ctx.guilds
+		.roles(guild)
+		.filter((r) => r.id !== guild)
+		.sort((a, b) => b.position - a.position)[0]?.id;
+}

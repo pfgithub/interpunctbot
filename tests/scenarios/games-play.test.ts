@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { FlowSession } from "../../demo/flow/runner";
 import { messageTranscript, type ViewMessage } from "../../demo/flow/view";
-import type { Step } from "../../demo/flow/flow";
+import type { Step } from "../../demo/flow/format";
 
 describe("/play and the games' lobby", () => {
 	const t = useBot();

@@ -12,7 +12,7 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 import { FlowSession } from "../../demo/flow/runner";
-import type { Step } from "../../demo/flow/flow";
+import type { Step } from "../../demo/flow/format";
 
 const POST_MSG = "POST /channels/:channel_id/messages";
 const GET_MSG = "GET /channels/:channel_id/messages/:message_id";

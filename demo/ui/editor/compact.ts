@@ -2,15 +2,8 @@
 // in. For pasting into a chat with someone (or a model) who wants the layout, not the raw JSON:
 // it's a fraction of the JSON's length, and only goes one way (it isn't read back).
 
-import { COMPONENT as C, FLAG, type Component } from "../flow/view.ts";
-
-type Message = {
-	flags?: number;
-	content?: string;
-	embeds?: unknown[];
-	components?: Component[];
-};
-type Modal = { title: string; custom_id?: string; components: Component[] };
+import { COMPONENT as C, FLAG, type Component } from "../../flow/view.ts";
+import { isModal, type Doc } from "./model.ts";
 
 const STYLES = [
 	"",
@@ -130,9 +123,9 @@ function lines(c: Component, depth: number, out: string[], lead = ""): void {
 }
 
 /** The message or modal as short indented lines (see the top of this file). */
-export function compactText(doc: Message | Modal): string {
+export function compactText(doc: Doc): string {
 	const out: string[] = [];
-	if ("title" in doc) {
+	if (isModal(doc)) {
 		out.push(
 			`modal ${q(doc.title)}${doc.custom_id ? ` #${doc.custom_id}` : ""}`,
 		);

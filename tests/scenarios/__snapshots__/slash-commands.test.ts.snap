@@ -33,7 +33,7 @@ Their messages disappear after the time, with no notice. Members with Manage Mes
 
 exports[`slash commands > commands with text and slash forms > /help with no argument: one private panel of the categories 1`] = `
 "## inter·punct help
-inter·punct helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Pick a topic, or type \`/help\` and a command's name.
+inter·punct helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Pick a topic, or type </help:<id>> and a command's name.
 ⚙️ **Set up**
 -# Add inter·punct, give it what it needs, and choose how it works on your server.
 🎫 **Tickets**
