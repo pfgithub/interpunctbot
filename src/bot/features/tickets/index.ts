@@ -11,7 +11,7 @@ import { claimButton, closeButton } from "./controls";
 import { createTicketButton } from "./create";
 import { disableConfirmation } from "./disable";
 import { docsPages } from "./docs";
-import { onTicketMessage, onTicketReaction } from "./events";
+import { createTicketMessageHook, onTicketReaction } from "./events";
 import { reopenButton } from "./reopen";
 import { ticketCommand, ticketPanel } from "./panel";
 import { ticketSetup } from "./storage";
@@ -28,7 +28,7 @@ export const tickets: Feature = {
 	docsPages,
 	events: {
 		// transcripts copy the bots' messages too
-		message: { ignored: true, run: onTicketMessage },
+		message: { ignored: true, run: createTicketMessageHook() },
 		reactionAdd: onTicketReaction,
 	},
 	setupCounts: [ticketSetup],

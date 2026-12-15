@@ -4,9 +4,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { textOf } from "../harness/layout";
-import { Perm, shardOf, snowflake } from "../harness/fake-discord";
+import { shardOf, snowflake } from "../harness/fake-discord";
 import { untimed, waitForBotText } from "../harness/panels";
-import { postTicketButton } from "../harness/tickets";
+import { addTicketCategory, postTicketButton } from "../harness/tickets";
 import { sleep } from "../harness/helpers";
 
 const CREATE_CHANNEL = "POST /guilds/:guild/channels";
@@ -26,16 +26,9 @@ describe("tickets with two bot processes", () => {
 
 	it("a stored autoclose of a guild on the other process closes the ticket like the timer did", async () => {
 		const guild = t.discord.createGuild({ id: guildIdOfProcess1() });
-		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
 		const config = guild.addChannel("config");
 		const logs = guild.addChannel("ticket-logs");
-		const category = guild.addChannel("TICKETS", {
-			type: 4,
-			overwrites: [
-				{ id: guild.id, type: 0, allow: 0n, deny: Perm.ViewChannel },
-				{ id: botRole.id, type: 0, allow: Perm.ViewChannel, deny: 0n },
-			],
-		});
+		const category = addTicketCategory(guild);
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
 		await t.bot.query(
@@ -102,15 +95,8 @@ describe("tickets with two bot processes", () => {
 
 	it("🗑️ during the delete delay after a stored autoclose doesn't close the ticket again", async () => {
 		const guild = t.discord.createGuild({ id: guildIdOfProcess1() });
-		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
 		const config = guild.addChannel("config");
-		const category = guild.addChannel("TICKETS", {
-			type: 4,
-			overwrites: [
-				{ id: guild.id, type: 0, allow: 0n, deny: Perm.ViewChannel },
-				{ id: botRole.id, type: 0, allow: Perm.ViewChannel, deny: 0n },
-			],
-		});
+		const category = addTicketCategory(guild);
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
 		const invitation = t.discord.existingMessage(

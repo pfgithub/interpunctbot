@@ -272,6 +272,28 @@ describe("quickrank / rank", () => {
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
 
+	it("rank gives a rank whose provided role the member has already, even if the ranker can't give that one", async () => {
+		const s = setup();
+		const mod = t.discord.makeUser("mod");
+		const modRole = s.guild.addRole("mod", Perm.ManageRoles);
+		modRole.position = 50;
+		s.sub20.position = 60; // above the mod's highest role
+		s.guild.addMember(mod, [modRole]);
+		s.guild.members.get(s.member.id)!.roles.push(s.sub20.id);
+		await deliver(s, {
+			named: [["sub-10", s.sub10]],
+			provides: [[s.sub10, s.sub20]],
+		});
+		// like reaction ranking, Give a rank and the ticket's rank menu: a role the member
+		// has is skipped, so the ranker's rights over it don't matter
+		expect(
+			await cmd(s, mod, `ip!rank <@${s.member.id}> sub-10`),
+		).toMatchInlineSnapshot(
+			`"<@<user:mod>>, <@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:mod>>"`,
+		);
+		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10", "SUB-20"]);
+	});
+
 	it("an Administrator can't rank a role above their highest role", async () => {
 		const s = setup();
 		const admin = t.discord.makeUser("admin");
@@ -457,6 +479,52 @@ describe("quickrank / rank", () => {
 		expect(
 			undone.map((r) => [r.type, t.discord.redact(textOf(r.data))]),
 		).toEqual([[7, "Took <@&<role:SUB-10>> back from <@<user:member>>."]]);
+	});
+
+	it("Give a rank, Type their time: the timed rank the time is under, or why none", async () => {
+		const s = setup();
+		await deliver(s, {
+			times: [
+				[10, s.sub10],
+				[15, s.sub15],
+				[20, s.sub20],
+			],
+		});
+		const { ix, menu } = await messageMenu(s);
+		expect(menuButtons(menu)).toContainEqual(["Give a rank", undefined]);
+		const menuPanel = new Panel(
+			t.discord,
+			t.discord.replyMessage(ix),
+			s.owner,
+		);
+		const press = t.discord.clickButton(
+			menuPanel.message,
+			s.owner,
+			menuPanel.button("Give a rank")!.custom_id!,
+		);
+		await t.discord.waitForInteractionResponse(press);
+		const give = new Panel(
+			t.discord,
+			t.discord.replyMessage(press),
+			s.owner,
+		);
+		const typed = async (time: string) => {
+			await give.press("Type their time");
+			return (await give.submit({ Time: time })).map((r) =>
+				t.discord.redact(textOf(r.data)),
+			);
+		};
+		expect(await typed("soon")).toEqual([
+			"<:warning:0> I can't read `soon` as a time: try something like `9:41` or `12m 5s`.",
+		]);
+		expect(await typed("25:00")).toEqual([
+			"<:warning:0> No timed rank is for a time of `25:00`.",
+		]);
+		// under 15 minutes, the smallest time it is under
+		expect(await typed("12:30")).toEqual([
+			"Gave <@<user:member>> <@&<role:SUB-15>>.\n-# I posted it under their message.",
+		]);
+		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-15"]);
 	});
 
 	it("reaction ranking: react with the rank emoji, then ✅, gives the role", async () => {

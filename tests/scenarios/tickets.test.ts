@@ -622,6 +622,30 @@ describe("tickets", () => {
 		);
 	});
 
+	it("two quick first messages from the creator mark the ticket and ping the staff once", async () => {
+		t.discord.allowPings(); // the staff role ping is the point
+		const s = await setup({
+			stored: { ping: "<@&123456789012345678> new ticket" },
+		});
+		const { channel } = await openTicket(s);
+		const start = t.discord.mark();
+		t.discord.userSends(channel, s.member, "hello");
+		t.discord.userSends(channel, s.member, "I need help");
+		await t.discord.barrier(channel);
+		await sleep(300);
+		// the second is handled before the gateway says the topic was marked written
+		const calls = t.discord
+			.callsSince(
+				start,
+				(c) => c.method !== "GET" && c.params.channel === channel.id,
+			)
+			.map((c) => t.discord.redact(c.body.content ?? c.route));
+		expect(calls).toEqual([
+			"PATCH /channels/:channel",
+			"<@&<id>> new ticket",
+		]);
+	});
+
 	it("🗑️ on the ticket closes it, then deletes the channel after deletetime", async () => {
 		const s = await setup({ stored: {} });
 		const { channel, header } = await openTicket(s);
@@ -777,40 +801,9 @@ describe("tickets", () => {
 	// ---------------------------------------------------------------- slash commands & buttons
 
 	it("📝 self-assign (claiming; the panel doesn't set it, so it's seeded in the database)", async () => {
-		// same guild as setup(), but the ticket config is written before the bot sees the guild
-		const guild = t.discord.createGuild();
-		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
-		const requests = guild.addChannel("rank-requests");
-		const category = guild.addChannel("TICKETS", {
-			type: 4,
-			overwrites: [
-				{ id: guild.id, type: 0, allow: 0n, deny: Perm.ViewChannel },
-				{ id: botRole.id, type: 0, allow: Perm.ViewChannel, deny: 0n },
-			],
-		});
-		const member = t.discord.makeUser("member");
+		const s = await setup({ stored: { claiming: true } });
 		const helper = t.discord.makeUser("helper");
-		guild.addMember(member);
-		guild.addMember(helper);
-		const invitation = t.discord.existingMessage(
-			requests,
-			guild.owner,
-			"React 📬 to request a rank.",
-		);
-		const ticket = {
-			category: category.id,
-			invitation: { channel: requests.id, message: invitation.id },
-			welcome: "Hi.",
-			deleteAfter: 1000,
-			claiming: true,
-		};
-		await t.bot.query(
-			"insert into guilds (id, prefix, ticket) values (?, ?, ?)",
-			[guild.id, "ip!", JSON.stringify(ticket)],
-		);
-		t.discord.deliverGuild(guild);
-		const s = { guild, member, invitation } as unknown as Setup;
-
+		s.guild.addMember(helper);
 		const { channel, header, start } = await openTicket(s);
 		const headerReacts = t.discord
 			.callsSince(
@@ -826,7 +819,7 @@ describe("tickets", () => {
 
 		// the creator can't assign their own ticket
 		let mark = t.discord.mark();
-		t.discord.userReacts(header, member, "📝");
+		t.discord.userReacts(header, s.member, "📝");
 		await sleep(300);
 		expect(
 			t.discord.callsSince(

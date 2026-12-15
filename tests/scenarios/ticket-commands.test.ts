@@ -529,6 +529,39 @@ describe("ticket commands", () => {
 		).toEqual([]);
 	});
 
+	it("KNOWN BUG: a ticket closed, reopened and closed again is deleted when the first close said", async () => {
+		const s = await setup({ stored: { deleteAfter: 3000 } });
+		const { channel, header } = await openTicket(s);
+		const closeId = headerButton(channel, 0);
+		let start = t.discord.mark();
+		t.discord.clickButton(header, s.owner, closeId);
+		await waitForBotText(t.discord, channel, {
+			after: start,
+			match: /^🔒 Closed/,
+		});
+		const notice = new Panel(
+			t.discord,
+			t.discord.botMessagesIn(channel).at(-1)!,
+			s.member,
+		);
+		await notice.press("Reopen");
+		await sleep(1500);
+		start = t.discord.mark();
+		t.discord.clickButton(header, s.owner, closeId);
+		const closed = await waitForBotText(t.discord, channel, {
+			after: start,
+			match: /^🔒 Closed/,
+		});
+		const deleted = await t.discord.waitForCall(
+			(c) =>
+				c.route === DELETE_CHANNEL && c.params.channel === channel.id,
+			{ after: start },
+		);
+		// the second notice says 3 seconds; the first close's delete, still pending (the
+		// reopen can't cancel it), deletes the channel before that
+		expect(deleted.at - closed.at).toBeLessThan(2500);
+	});
+
 	it("the header's Claim button (claiming on): anyone but the creator", async () => {
 		const s = await setup({ stored: { claiming: true } });
 		const helper = t.discord.makeUser("helper");
