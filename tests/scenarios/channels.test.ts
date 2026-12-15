@@ -273,7 +273,7 @@ describe("channel management", () => {
 				  "<@<user:owner>>, <:error:0> Your message was sent to <#<channel:other>>.
 				It could not be sent to <#<channel:locked>>. Maybe <@<user:bot>> does not have permission to Read and Send Messages there?
 				Check the channel settings to see if <@<user:bot>> has permission to read and send messages.
-				> Discord Support: <https://support.discordapp.com/hc/en-us/articles/206029707-How-do-I-set-up-Permissions->
+				> Discord Support: <https://support.discord.com/hc/en-us/articles/206029707-Setting-Up-Permissions-FAQ>
 				> Command Help: <https://interpunct.info/sending-messages-to-multiple-channels>",
 				]
 			`);
@@ -1008,7 +1008,7 @@ describe("channel management", () => {
 				[
 				  "<@<user:owner>>, <:error:0> Your message could not be sent to <#<channel:voice>> or <#<channel:locked>>. Maybe <@<user:bot>> does not have permission to Read and Send Messages there?
 				Check the channel settings to see if <@<user:bot>> has permission to read and send messages.
-				> Discord Support: <https://support.discordapp.com/hc/en-us/articles/206029707-How-do-I-set-up-Permissions->
+				> Discord Support: <https://support.discord.com/hc/en-us/articles/206029707-Setting-Up-Permissions-FAQ>
 				> Command Help: <https://interpunct.info/sending-messages-to-multiple-channels>",
 				]
 			`);

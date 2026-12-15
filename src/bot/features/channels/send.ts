@@ -21,7 +21,7 @@ const MORE_INFO =
 const PERMISSIONS_HELP = (bot: string) =>
 	`Maybe ${bot} does not have permission to Read and Send Messages there?
 Check the channel settings to see if ${bot} has permission to read and send messages.
-> Discord Support: <https://support.discordapp.com/hc/en-us/articles/206029707-How-do-I-set-up-Permissions->
+> Discord Support: <https://support.discord.com/hc/en-us/articles/206029707-Setting-Up-Permissions-FAQ>
 > Command Help: ${MORE_INFO}`;
 
 /** The channels of this server mentioned in `text`, in order, each once. */
