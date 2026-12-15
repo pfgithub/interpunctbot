@@ -23,11 +23,11 @@ import { GuildCounter } from "./guilds";
 import { InteractionTracker } from "./interactions";
 import { RateWindows } from "./rate-windows";
 import { logger, type Logger } from "../observability/log";
+import { checkMemberRequest, checkPresence } from "./payload-checks";
 import {
 	GatewayDispatchEvents,
 	GatewayOpcodes,
 	type GatewayPresenceUpdateData,
-	type GatewayRequestGuildMembersData,
 	type RESTGetAPIGatewayBotResult,
 } from "discord-api-types/v10";
 
@@ -306,8 +306,12 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 		async function start(msg: BotMessage): Promise<void> {
 			if (!shardIds.length || manager)
 				throw new Error("start out of order");
-			const presence = (msg.presence ??
-				null) as GatewayPresenceUpdateData | null;
+			let presence: GatewayPresenceUpdateData | null = null;
+			if (msg.presence != null) {
+				const checked = checkPresence(msg.presence);
+				if (!checked.ok) throw new Error(checked.reason);
+				presence = checked.value;
+			}
 			const count = await loadShardCount();
 			const m = new WebSocketManager({
 				token: opts.token,
@@ -415,22 +419,21 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 				throw new Error("send to a shard this bot doesn't have");
 			if (typeof msg.d !== "object" || msg.d == null)
 				throw new Error("bad payload");
-			// only op (and a member request's guild_id, for the cap) is checked; d goes to
-			// Discord as the bot sent it, so it stays `unknown` until the send
+			// every field of d is checked (./payload-checks.ts); only the checked copy is sent
 			const payload = msg.d as { op?: unknown; d?: unknown };
 			if (payload.op === GatewayOpcodes.PresenceUpdate) {
+				const presence = checkPresence(payload.d);
+				if (!presence.ok) return refuse(presence.reason);
 				await manager.send(shard, {
 					op: GatewayOpcodes.PresenceUpdate,
-					d: payload.d as GatewayPresenceUpdateData,
+					d: presence.value,
 				});
 			} else if (payload.op === GatewayOpcodes.RequestGuildMembers) {
-				const d = payload.d;
-				const guild = String(
-					(d as { guild_id?: unknown } | null | undefined)?.guild_id,
-				);
+				const request = checkMemberRequest(payload.d);
+				if (!request.ok) return refuse(request.reason);
 				if (
 					!memberRequests.take(
-						guild,
+						request.value.guild_id,
 						MEMBER_REQUESTS_PER_MINUTE,
 						60_000,
 						Date.now(),
@@ -439,7 +442,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 					return refuse("member request cap");
 				await manager.send(shard, {
 					op: GatewayOpcodes.RequestGuildMembers,
-					d: d as GatewayRequestGuildMembersData,
+					d: request.value,
 				});
 			} else {
 				refuse("opcode " + Number(payload.op));
