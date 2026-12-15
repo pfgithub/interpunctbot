@@ -362,6 +362,8 @@ export interface DocsLookup {
 		| undefined;
 	/** what help shows of a page: a topic page's short part, or a command's whole page */
 	body(path: string): string | undefined;
+	/** the pages that best match what's typed (src/docs/help-index.ts), for /help's suggestions */
+	search(typed: string): { path: string; title: string; summary: string }[];
 	/** the help page of a command by its name or any of its text names */
 	commandPath(name: string): string | undefined;
 	toDiscord(dg: string, opts: { slash: boolean; prefix: string }): string;

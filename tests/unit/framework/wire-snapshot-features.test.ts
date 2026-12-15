@@ -116,6 +116,7 @@ async function setup() {
 			page: (path) => ({ usage: "usage of " + path, description: "D" }),
 			body: () => undefined,
 			commandPath: () => undefined,
+			search: () => [],
 			toDiscord: (dg, { slash, prefix }) =>
 				`${dg} (${slash ? "slash" : "text"}, ${prefix})`,
 		},

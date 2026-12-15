@@ -87,6 +87,8 @@ export type PageData = {
 	more?: string;
 	/** the settings area a topic page is about (src/bot/framework/feature.ts DocsPage) */
 	panel?: string;
+	/** an error page (addErrorDocsPage): what argument errors link to, not a topic to look for */
+	error?: true;
 	/**
 	 * Not generated on the website, so nothing links to it: help in Discord still shows
 	 * it (removed-command notices, owner and debug commands).
@@ -193,6 +195,7 @@ export function addErrorDocsPage(docsPath: string, error: ErrorData): void {
 				error.mainPath +
 				"}",
 		},
+		error: true,
 	});
 }
 

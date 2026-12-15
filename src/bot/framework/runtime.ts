@@ -25,6 +25,7 @@ import {
 	pagelessCommands,
 } from "../../docs/registry";
 import { dgToDiscord } from "../../docs/dg";
+import { searchHelp } from "../../docs/help-index";
 import { ownGet } from "../../lib/safekeys";
 import { log } from "../../observability/log";
 import { slashFormOfTextCommand } from "../../docs/slashforms";
@@ -366,6 +367,7 @@ export function createFramework({
 			},
 			body: (path) => ownGet(globalDocs, path)?.body,
 			commandPath: commandDocsPath,
+			search: (typed) => searchHelp(typed),
 			toDiscord: (dg, { slash, prefix }) =>
 				dgToDiscord(dg, {
 					slash,

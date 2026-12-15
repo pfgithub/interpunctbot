@@ -136,6 +136,7 @@ async function setup() {
 			page: () => ({ usage: "t", description: "T" }),
 			body: () => undefined,
 			commandPath: () => undefined,
+			search: () => [],
 			toDiscord: (dg) => dg,
 		},
 		reportError: (...args) => reports.push(args),

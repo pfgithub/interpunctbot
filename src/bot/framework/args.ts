@@ -444,12 +444,20 @@ function backtick(opts: { description: string }): Arg<string> {
 }
 
 /** The rest of the message: must be the last argument. */
-function words(opts: { description: string }): Arg<string> {
+function words(opts: {
+	description: string;
+	/** suggestions while the slash option is typed */
+	autocomplete?: Autocomplete;
+}): Arg<string> {
 	return {
 		kind: "words",
 		description: opts.description,
 		inGuild: false,
-		option: stringOption(opts.description),
+		option: () => ({
+			...stringOption(opts.description)(),
+			autocomplete: opts.autocomplete !== undefined,
+		}),
+		autocomplete: opts.autocomplete,
 		fromSlash: (value) => slashString(value) ?? "",
 		fromText: (text) => ({ value: text.trim(), rest: "" }),
 	};

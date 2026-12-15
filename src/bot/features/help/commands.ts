@@ -28,6 +28,11 @@ function findPage(ctx: Ctx, asked: string): string | undefined {
 	);
 }
 
+/** At most `n` characters, with "…" if cut (Discord's limit on a suggestion's name). */
+function clip(s: string, n: number): string {
+	return s.length <= n ? s : s.slice(0, n - 1) + "…";
+}
+
 const help = command({
 	name: "help",
 	docs: {
@@ -49,6 +54,12 @@ const help = command({
 			arg.words({
 				description:
 					"A command or topic, like purge or slowmode set (leave empty for the list)",
+				// the help index: the value is the page's path, which help takes as it is
+				autocomplete: (typed, ctx) =>
+					ctx.docs.search(typed).map((e) => ({
+						name: clip(`${e.title}: ${e.summary}`, 100),
+						value: e.path,
+					})),
 			}),
 		),
 	},

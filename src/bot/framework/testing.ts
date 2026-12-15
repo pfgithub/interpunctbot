@@ -244,6 +244,7 @@ export function testCtx(
 			page: () => undefined,
 			body: () => undefined,
 			commandPath: () => undefined,
+			search: () => [],
 			toDiscord: (dg) => dg,
 		},
 		collect: collectFor(

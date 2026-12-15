@@ -24,6 +24,7 @@ import {
 	slashFormOfTextCommand,
 } from "./slashforms";
 import { log } from "../observability/log";
+import { helpIndex } from "./help-index";
 import { SETTINGS_AREAS } from "../bot/features/settings/home";
 
 const GENERATED =
@@ -712,6 +713,14 @@ export async function generateSite(outDir: string): Promise<void> {
 		{ title: "more", collapsed: true, items: rest.map((k) => item([k])) },
 	];
 	await fs.mkdir(generatedDir, { recursive: true });
+	// the same index /help suggests from (src/docs/help-index.ts), for the website's search
+	await fs.mkdir(path.join(outDir, "public"), { recursive: true });
+	await fs.writeFile(
+		path.join(outDir, "public", "help-index.json"),
+		JSON.stringify(
+			helpIndex().map((e) => ({ ...e, url: siteURL(e.path) })),
+		) + "\n",
+	);
 	await fs.writeFile(
 		path.join(generatedDir, "sidebar.json"),
 		JSON.stringify(sidebar, null, "\t") + "\n",

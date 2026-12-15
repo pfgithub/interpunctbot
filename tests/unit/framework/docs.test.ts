@@ -22,6 +22,7 @@ const docs = {
 				: undefined,
 	body: () => undefined,
 	commandPath: () => undefined,
+	search: () => [],
 	toDiscord: (dg: string, opts: { slash: boolean; prefix: string }) =>
 		dg.replace(
 			/\{Command\|(.*?)\}/g,
