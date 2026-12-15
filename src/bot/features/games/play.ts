@@ -42,6 +42,7 @@ import {
 import { calculator, createCalculator } from "./calculator/game";
 import { circleGame, circleGameLobby } from "./circle-game/game";
 import { gettingOverIt, createGettingOverIt } from "./getting-over-it/game";
+import { gettingOverItCommand } from "./getting-over-it/command";
 import {
 	infiniteTicTacToe,
 	infiniteTicTacToeLobby,
@@ -209,7 +210,7 @@ const GAMES = {
 		launch: async (ctx) =>
 			missingPermission(ctx, P.UseExternalEmojis, "use external emojis", {
 				game: "goi",
-				path: "/help/fun/goi",
+				path: gettingOverItCommand.docs.path,
 			}) ??
 			(await posted(
 				ctx,
