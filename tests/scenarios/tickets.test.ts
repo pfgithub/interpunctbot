@@ -1059,7 +1059,7 @@ describe("tickets", () => {
 		expect(warnings(await panel.choose("Nobody is pinged", [staff.id])))
 			.toMatchInlineSnapshot(`
 			[
-			  "<:warning:0> <@&<role:staff>> isn't mentionable and you don't have permission to MENTION_EVERYONE, so it won't be pinged. Turn on **Allow anyone to @mention this role** in the role's settings.",
+			  "<:warning:0> <@&<role:staff>> isn't mentionable and you don't have the **Mention Everyone** permission, so it won't be pinged. Turn on **Allow anyone to @mention this role** in the role's settings.",
 			]
 		`);
 		await panel.press("Edit");
@@ -1067,7 +1067,7 @@ describe("tickets", () => {
 			warnings(await panel.submit({ "Welcome message": "Hi @everyone" })),
 		).toMatchInlineSnapshot(`
 			[
-			  "<:warning:0> To include @everyone or @here in the welcome message, you must have permission to MENTION_EVERYONE.",
+			  "<:warning:0> To include @everyone or @here in the welcome message, you need the **Mention Everyone** permission.",
 			]
 		`);
 		const settings = await stored(s);
@@ -1096,7 +1096,7 @@ describe("tickets", () => {
 		s.guild.addMember(mod, [s.guild.addRole("mod", MANAGES_TICKETS)]);
 		const panel = await Panel.open(t.discord, s.config, mod, "ip!ticket");
 		const notPinged =
-			/^<:warning:0> <@&<role:staff>> isn.t mentionable and you don.t have permission to MENTION_EVERYONE, so it won.t be pinged\./;
+			/^<:warning:0> <@&<role:staff>> isn.t mentionable and you don.t have the \*\*Mention Everyone\*\* permission, so it won.t be pinged\./;
 		expect(
 			warnings(
 				await panel.choose("Nobody is pinged", [open.id, closed.id]),
