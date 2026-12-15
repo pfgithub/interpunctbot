@@ -28,7 +28,7 @@ import {
 	readEventContent,
 } from "./run-timed-event";
 import { ErrorContext, reportError } from "../observability/report-error";
-import { isExpectedDiscordError } from "../lib/discord-errors";
+import { isExpectedDiscordError } from "./expected-discord-errors";
 import { logger } from "../observability/log";
 import * as metrics from "../observability/bot-metrics";
 import { testEvent } from "../observability/test-events";
