@@ -1307,6 +1307,19 @@ describe("channel management", () => {
 				);
 		});
 
+		it("settings logging says logging is gone", async () => {
+			const s = setup();
+			expect(await run(s.general, s.member, "ip!settings logging"))
+				.toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, <:error:0> The command \`ip!settings logging\` has been removed.
+
+				Discord's rules for message logs changed.
+				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+				]
+			`);
+		});
+
 		it("help pages", async () => {
 			const s = setup();
 			for (const cmd of [

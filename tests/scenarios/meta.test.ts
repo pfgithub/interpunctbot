@@ -113,10 +113,10 @@ describe("log aliases", () => {
 	it("downloadLog and resetLog are log download and log reset", async () => {
 		const s = setup();
 		expect(await run(s.general, s.owner, "ip!downloadLog")).toEqual([
-			"<@<user:owner>>, <:error:0> Logging has been removed from interpunctbot due to discord policy changes. Please disable logging on your server. If you need this functionality, please find a different bot that can provide it or ask me in the support server: <https://interpunct.info/support>",
+			"<@<user:owner>>, <:error:0> I don't keep message logs any more: Discord's rules for them changed. If you need logs, another bot can keep them. Questions: <https://interpunct.info/support>",
 		]);
 		expect(await run(s.general, s.owner, "ip!resetlog")).toEqual([
-			"<@<user:owner>>, <:error:0> Logging is not enabled on your server",
+			"<@<user:owner>>, <:error:0> Logging isn't on in this server, so there are no logs to reset.",
 		]);
 		expect(await run(s.general, s.member, "ip!log reset")).toEqual([
 			"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use `ip!log reset`.",
