@@ -28,7 +28,7 @@ import { checkRequires, type Requires } from "./requires";
 import { FIELD, type Field } from "./input";
 import { checkCustomId, Modal, resolveModalAction } from "./message";
 import { Text, markup, mention } from "./markup";
-import { commandRef } from "./naming";
+import { nameCommand } from "./naming";
 import type { ModalInput, ModalItem } from "./modal";
 import { isLayout, resolveViewActions, wireView, type View } from "./view";
 import { fail, type Response, type Visibility } from "./response";
@@ -491,7 +491,7 @@ async function goneText(el: AnyElement, ctx: Ctx): Promise<Response> {
 		"These buttons stopped working because nobody used them for 90 days.";
 	return fail(
 		el.openedBy
-			? markup`${start} To get new ones, use ${await commandRef(ctx, el.openedBy.slash, el.openedBy.text)}.`
+			? markup`${start} To get new ones, use ${await nameCommand(ctx, el.openedBy)}.`
 			: `${start} Use the command again to get new ones.`,
 	);
 }

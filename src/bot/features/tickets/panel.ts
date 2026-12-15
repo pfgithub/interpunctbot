@@ -66,6 +66,7 @@ import { vetStoredText } from "./stored-text";
 import { quoted, staffPingText, WELCOME_ADDED } from "./messages";
 import { DEFAULT_DELETE_AFTER_MS, deleteAfterMs } from "./close";
 import { CATEGORY_MAX, createTicket, createTicketButton } from "./create";
+import { TICKET_COMMAND } from "./name";
 import { DISABLE_ASK, disableConfirmation, turnTicketsOff } from "./disable";
 import { MANAGES_TICKETS } from "./manages-tickets";
 import type { Overwrite } from "../../../transport/guilds";
@@ -1087,7 +1088,7 @@ export const ticketPanel = element<State, PanelPress, InServer>({
 });
 
 export const ticketCommand: Command = command({
-	name: "ticket",
+	name: TICKET_COMMAND.text,
 	docs: {
 		// the guide is /help/ticket
 		path: "/help/ticket/panel",

@@ -81,15 +81,6 @@ function formsOf(cmd: Command): CommandForms {
 		: { text: cmd.textNames[0] ?? cmd.name };
 }
 
-/** Another command by its forms' words, named as `nameCommand` does. */
-export async function commandRef(
-	ctx: Pick<Ctx, "guild">,
-	slash: string,
-	text?: string,
-): Promise<Text> {
-	return await nameCommand(ctx, { slash, text });
-}
-
 /** Argument values by the command's argument names; the text form takes them in order. */
 export type CallArgs = { readonly [name: string]: string | undefined };
 
