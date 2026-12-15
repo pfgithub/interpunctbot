@@ -6,7 +6,7 @@
 import type * as d from "discord-api-types/v10";
 import {
 	canManageRole,
-	md,
+	markup,
 	mention,
 	message,
 	raw,
@@ -160,7 +160,7 @@ async function giveConfirmed(
 	const { ranker } = opts;
 	/** An answer to the ranker: why nothing was given. */
 	const toRanker = (text: Text) =>
-		md`${mention({ user: ranker.id, ping: true })}, ${text}`;
+		markup`${mention({ user: ranker.id, ping: true })}, ${text}`;
 	const member = await ctx.discord.member(guildId, opts.target);
 	if (!member)
 		return toRanker(

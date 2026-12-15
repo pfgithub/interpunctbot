@@ -8,7 +8,7 @@ import {
 	answerFirst,
 	escapeNoPings as safe,
 	fail,
-	none,
+	noAnswer,
 	raw,
 	reply,
 	Text,
@@ -120,7 +120,9 @@ export async function trivia(ctx: Ctx): Promise<Response> {
 
 	// the game is played in the channel after the answer
 	const answer =
-		ctx.surface === "text" ? none : reply("✓", { visibility: "private" });
+		ctx.surface === "text"
+			? noAnswer
+			: reply("✓", { visibility: "private" });
 	return answerFirst(answer, () => play(ctx, question, answers));
 }
 

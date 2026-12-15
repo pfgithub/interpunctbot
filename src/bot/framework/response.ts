@@ -107,7 +107,7 @@ export function defer(
 	return { kind: "defer", visibility, later };
 }
 
-export const none: Response = { kind: "none" };
+export const noAnswer: Response = { kind: "none" };
 
 export function answerFirst(
 	answer: Response,

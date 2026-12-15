@@ -2,9 +2,9 @@
 
 import {
 	emoji,
-	md,
+	markup,
 	mention,
-	none,
+	noAnswer,
 	raw,
 	slashMention,
 	type Text,
@@ -82,7 +82,7 @@ export const markdownTopic: Topic = {
 			ctx,
 			sample(head, longText(2000 - head.markdown.length - 20)),
 		);
-		return none;
+		return noAnswer;
 	},
 };
 
@@ -105,11 +105,11 @@ export const mentionsTopic: Topic = {
 		// the bot's own mention, once it knows its id
 		const bot =
 			botId === undefined
-				? md``
-				: md` · ${mention({ user: botId, ping: false })}`;
+				? markup``
+				: markup` · ${mention({ user: botId, ping: false })}`;
 		const role = someRole(ctx);
 		await postSample(ctx, {
-			text: md`${sampleLabel("mentions", 1, "mentions; none of them pings anyone")}
+			text: markup`${sampleLabel("mentions", 1, "mentions; none of them pings anyone")}
 Members: ${me}${bot}
 Role: ${role ? mention({ role, ping: false }) : raw("(this server has no role to mention)")}
 Channel: ${raw(`<#${ctx.channelId}>`)}
@@ -117,7 +117,7 @@ Everyone: ${raw("@everyone · @here")}
 In a sentence: ${me} asked ${bot} to post in ${raw(`<#${ctx.channelId}>`)}.`,
 		});
 		await postSample(ctx, {
-			text: md`${sampleLabel("mentions", 2, "slash command mentions: click one to put the command in the message box")}
+			text: markup`${sampleLabel("mentions", 2, "slash command mentions: click one to put the command in the message box")}
 ${slashMention("help")} · ${slashMention("autodelete")} · ${slashMention("play")}
 A command without a known id shows as code: ${slashMention("styles")}`,
 		});
@@ -168,6 +168,6 @@ A command without a known id shows as code: ${slashMention("styles")}`,
 		await postSample(ctx, {
 			text: raw(markers.success + markers.warning + markers.error),
 		});
-		return none;
+		return noAnswer;
 	},
 };

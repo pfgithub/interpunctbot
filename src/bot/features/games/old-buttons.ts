@@ -7,7 +7,13 @@
 //   a restart ended every one.
 
 import { ROUTE_PREFIXES } from "./shared/kinds";
-import { elementRoute, fail, md, route, slashMention } from "../../framework";
+import {
+	elementRoute,
+	fail,
+	markup,
+	route,
+	slashMention,
+} from "../../framework";
 
 export const oldGameIds = elementRoute({
 	prefix: ROUTE_PREFIXES.oldGame,
@@ -31,6 +37,6 @@ export const expiredRockPaperScissors = route({
 	parse: () => ({}),
 	handle: () =>
 		fail(
-			md`This game ended when I restarted. To start a new one, use ${slashMention("play")}.`,
+			markup`This game ended when I restarted. To start a new one, use ${slashMention("play")}.`,
 		),
 });

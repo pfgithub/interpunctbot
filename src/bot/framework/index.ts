@@ -39,13 +39,7 @@ export type {
 export { embed } from "./embed";
 export type { Embed } from "./embed";
 export { docsError, docsUrl, docsUsage, renderDocs } from "./docs";
-export {
-	beforeCommand,
-	code,
-	commandRef,
-	loadCommandPrefix,
-	typedCommand,
-} from "./naming";
+export { code, commandRef, loadCommandPrefix, typedCommand } from "./naming";
 export { callOf, usageFail, type CallArgs } from "./calls";
 export { element, onlyFor } from "./elements";
 export type { Element, Update } from "./elements";
@@ -106,7 +100,7 @@ export {
 	button,
 	channelSelect,
 	escapeNoPings,
-	md,
+	markup,
 	mention,
 	slashMention,
 	mentionableSelect,
@@ -121,7 +115,7 @@ export {
 export type {
 	Button,
 	Modal,
-	Msg,
+	LegacyMessage,
 	Poll,
 	Row,
 	Select,
@@ -154,7 +148,7 @@ export {
 	answerFirst,
 	defer,
 	fail,
-	none,
+	noAnswer,
 	openModal,
 	reply,
 	update,

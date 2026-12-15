@@ -12,7 +12,7 @@ import type { AutodeleteRule } from "../../../src/bot/features/autodelete/storag
 import { Framework } from "../../../src/bot/framework/framework";
 import {
 	button,
-	md,
+	markup,
 	mention,
 	message,
 	modal,
@@ -343,9 +343,9 @@ describe("what the framework sends", () => {
 		log.push({
 			messages: [
 				message(undefined),
-				message(md`*${"<@1> @everyone"}*`),
+				message(markup`*${"<@1> @everyone"}*`),
 				message(
-					md`${mention({ user: "1", ping: true })} ${mention({ role: "2", ping: true })} ${mention({ user: "3", ping: false })}`,
+					markup`${mention({ user: "1", ping: true })} ${mention({ role: "2", ping: true })} ${mention({ user: "3", ping: false })}`,
 				),
 				message(
 					new Text("@everyone", {

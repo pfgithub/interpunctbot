@@ -5,7 +5,7 @@ import { keysOf } from "../../../lib/safekeys";
 import {
 	arg,
 	command,
-	none,
+	noAnswer,
 	raw,
 	usageFail,
 	type Command,
@@ -137,6 +137,6 @@ Big boards can be too long for one message and fail.`,
 		const lines = [...board.text.split("\n").map((l) => `> ${l}`), summary];
 		// a big board is longer than a message can be, and fails
 		await ctx.discord.send(ctx.channelId, { text: raw(lines.join("\n")) });
-		return none;
+		return noAnswer;
 	},
 });

@@ -20,7 +20,7 @@ import {
 	container,
 	element,
 	layout,
-	md,
+	markup,
 	mention,
 	raw,
 	reply,
@@ -152,28 +152,28 @@ export const rockPaperScissorsLobby: Lobby<RockPaperScissorsState> = {
 
 /** A player's line: who, and whether they picked (never what). */
 const status = (p: Seated, n: number): Text =>
-	md`Player ${n}: ${who(p.id)}, ${p.choice ? "has picked" : "has not picked yet"}`;
+	markup`Player ${n}: ${who(p.id)}, ${p.choice ? "has picked" : "has not picked yet"}`;
 
 /** Player 2's line in the lobby: nobody yet, or the member challenged. */
 const waitingFor = (invited: string | undefined): Text =>
 	invited === undefined
 		? raw("Player 2: nobody yet. Pick to join.")
-		: md`Player 2: ${who(invited, true)}, pick to join.`;
+		: markup`Player 2: ${who(invited, true)}, pick to join.`;
 
 function render(state: RockPaperScissorsState) {
 	const game = stageOf(state);
 	const l = rockPaperScissorsLobby;
 	if (game.stage === "canceled") return canceledView(l, game.by);
-	const title = textBlock(md`### ${l.title}`);
+	const title = textBlock(markup`### ${l.title}`);
 	if (game.stage === "over") {
 		const { p1, p2 } = game;
-		const picks = md`${who(p1.id)} picked ${p1.choice}. ${who(p2.id)} picked ${p2.choice}.`;
+		const picks = markup`${who(p1.id)} picked ${p1.choice}. ${who(p2.id)} picked ${p2.choice}.`;
 		const [winner, loser] =
 			CHOICES[p1.choice].beats === p2.choice ? [p1, p2] : [p2, p1];
 		const result =
 			p1.choice === p2.choice
 				? raw("It's a tie.")
-				: md`${who(winner.id)} wins: ${winner.choice} beats ${loser.choice}.`;
+				: markup`${who(winner.id)} wins: ${winner.choice} beats ${loser.choice}.`;
 		return layout<string>([
 			container({}, [
 				title,
@@ -188,7 +188,7 @@ function render(state: RockPaperScissorsState) {
 	return layout<string>([
 		container({}, [
 			title,
-			textBlock(md`${status(game.p1, 1)}\n${second}`),
+			textBlock(markup`${status(game.p1, 1)}\n${second}`),
 			textBlock(
 				raw("-# Picks stay hidden until both players have picked."),
 			),
@@ -259,7 +259,9 @@ export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 				if (game.stage === "playing")
 					return privately("Someone already joined this game.");
 				if (by !== game.p1.id && by !== game.invited)
-					return privately(md`Only ${who(game.p1.id)} can cancel.`);
+					return privately(
+						markup`Only ${who(game.p1.id)} can cancel.`,
+					);
 				return {
 					state: rockPaperScissorsLobby.canceled(
 						{ host: game.p1.id },
@@ -274,7 +276,7 @@ export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 			if (me) {
 				if (me.choice)
 					return privately(
-						md`You already picked ${me.choice}. Picks can't be changed.`,
+						markup`You already picked ${me.choice}. Picks can't be changed.`,
 					);
 				// the stored player who pressed: their pick is all that changes
 				const mine = state.p1.id === by ? "p1" : "p2";
@@ -286,7 +288,7 @@ export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 				return privately("There are already two players in this game.");
 			if (game.invited !== undefined && by !== game.invited)
 				return privately(
-					md`${who(game.p1.id)} challenged ${who(game.invited)}, so only they can join.`,
+					markup`${who(game.p1.id)} challenged ${who(game.invited)}, so only they can join.`,
 				);
 			return { state: { ...state, p2: { id: by, choice: name } } };
 		},

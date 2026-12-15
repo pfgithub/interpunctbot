@@ -8,7 +8,7 @@ import {
 	arg,
 	command,
 	fail,
-	none,
+	noAnswer,
 	reply,
 	route,
 	slashGroup,
@@ -87,7 +87,7 @@ const feature = {
 			name: "t quiet",
 			docs,
 			args: {},
-			run: () => none,
+			run: () => noAnswer,
 		}),
 		command({
 			name: "t boom",

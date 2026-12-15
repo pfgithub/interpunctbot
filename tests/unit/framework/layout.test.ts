@@ -20,11 +20,11 @@ import {
 } from "../../../src/bot/framework/layout";
 import {
 	button,
-	md,
+	markup,
 	mention,
 	raw,
 	select,
-	type Msg,
+	type LegacyMessage,
 } from "../../../src/bot/framework/message";
 import { reply } from "../../../src/bot/framework/response";
 import { wireView } from "../../../src/bot/framework/view";
@@ -38,7 +38,7 @@ describe("layouts", () => {
 			[
 				textBlock("# not a heading"),
 				section(
-					[md`**${"a*b"}**`, raw("_two_")],
+					[markup`**${"a*b"}**`, raw("_two_")],
 					button({ label: "Go", customId: "GO" }),
 				),
 				container({ accent: 0xff0000, spoiler: true }, [
@@ -132,10 +132,10 @@ describe("layouts", () => {
 
 	it("collect the pings of every text into allowed_mentions", () => {
 		const l = layout([
-			textBlock(md`${mention({ user: "1", ping: true })}`),
+			textBlock(markup`${mention({ user: "1", ping: true })}`),
 			container({}, [
 				section(
-					md`${mention({ role: "2", ping: true })} ${mention({ user: "3", ping: false })}`,
+					markup`${mention({ role: "2", ping: true })} ${mention({ user: "3", ping: false })}`,
 					thumbnail("https://i/t.png"),
 				),
 			]),
@@ -183,7 +183,9 @@ const flip = element<FlipState, "next" | "legacy">({
 	kind: "FLIP",
 	encode: (m) => [m],
 	decode: ([m]) => (m === "next" || m === "legacy" ? m : undefined),
-	render: (s): Msg<"next" | "legacy"> | Layout<"next" | "legacy"> =>
+	render: (
+		s,
+	): LegacyMessage<"next" | "legacy"> | Layout<"next" | "legacy"> =>
 		s.layout
 			? layout([
 					textBlock(`layout ${s.n}`),
@@ -222,7 +224,7 @@ const feature = {
 				reply(
 					layout([
 						textBlock(
-							md`shown ${mention({ user: "9", ping: true })}`,
+							markup`shown ${mention({ user: "9", ping: true })}`,
 						),
 					]),
 					{
