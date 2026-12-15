@@ -33,6 +33,7 @@ import {
 	type ViewMessage,
 } from "../../../demo/flow/view";
 import { FakeDiscord } from "../../harness/fake-discord";
+import { layoutText } from "../../harness/layout";
 
 describe("modal answers", () => {
 	it("a required field left empty fails, as Discord won't submit it", () => {
@@ -537,6 +538,41 @@ describe("message text", () => {
 			"[Join] [:rules: Rules] [🗑️]",
 			"[Back]",
 			"⟨select: Roles⟩",
+		]);
+	});
+
+	it("a link button and a disabled button, in a row and beside a text", () => {
+		const link = {
+			type: 2,
+			style: 5,
+			label: "Site",
+			url: "https://example.com/",
+		};
+		const off = { type: 2, label: "Off", custom_id: "o", disabled: true };
+		const components = [
+			{ type: 1, components: [link, off] },
+			{
+				type: 9,
+				components: [{ type: 10, content: "a" }],
+				accessory: link,
+			},
+			{
+				type: 9,
+				components: [{ type: 10, content: "b" }],
+				accessory: off,
+			},
+		];
+		// the flows' transcripts: a link shows no url, a disabled section button no "(off)"
+		expect(controlsText(message({ components }))).toEqual([
+			"[Site] [Off](off)",
+			"[Site]",
+			"[Off]",
+		]);
+		// the scenario tests' text: a link shows its url
+		expect(layoutText({ components }).split("\n").slice(2)).toEqual([
+			"[Site](<https://example.com/>) [Off](off)",
+			"[Site](<https://example.com/>)",
+			"[Off](off)",
 		]);
 	});
 
