@@ -159,4 +159,44 @@ describe("saved replies: /command and the message menu", () => {
 			/Answered by @member with `ip!apply`/,
 		);
 	}, 60_000);
+
+	it("Answer with a saved reply where the bot can't send: says so, and nothing is reported", async () => {
+		const s = await play([
+			{ as: "mod", in: "help", slash: "command" },
+			{ click: "Add a reply" },
+			{ submit: { Name: "apply", Reply: "Fill in the form" } },
+			{
+				editPermissions: {
+					channel: "help",
+					overwrites: [{ for: "@bot", deny: ["SendMessages"] }],
+				},
+			},
+			{
+				as: "member",
+				menu: "interpunct",
+				on: { contains: "how do I apply" },
+			},
+			{ click: "Answer with a saved reply" },
+			{ submit: { Reply: ["ip!apply"] } },
+			{
+				expect: {
+					last: {
+						contains:
+							"I couldn't reply there: I can't send messages in that channel.",
+					},
+				},
+			},
+		]);
+		// nothing posted: the send was refused
+		expect(
+			t.discord.calls.filter(
+				(c) =>
+					c.route === "POST /channels/:channel/messages" &&
+					c.status === 200 &&
+					t.discord.channels.get(c.params.channel ?? "")?.guild_id ===
+						s.guild.id &&
+					String(c.body.content ?? "").startsWith("Fill in the form"),
+			),
+		).toEqual([]);
+	}, 60_000);
 });
