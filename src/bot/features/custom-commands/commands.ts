@@ -43,6 +43,12 @@ async function call(
 const REPLIES_IN_THE_PANEL: MovedTo = async (ctx) =>
 	`Saved replies are added and changed in one place now: ${await callMarkdown(ctx, panelCommand)}, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).`;
 
+/** What `command remove` and `lists edit` say about a saved reply: it's changed in /command. */
+async function isSavedReply(ctx: GuildCtx, name: string): Promise<string> {
+	const typed = beforeCommand(await ctx.guild.settings.loadPrefix()) + name;
+	return `${code(typed).markdown} is a saved reply: ${await REPLIES_IN_THE_PANEL(ctx)}`;
+}
+
 // saved replies are added in /command (panel.ts)
 const add = moved("command add", REPLIES_IN_THE_PANEL);
 
@@ -84,11 +90,7 @@ const remove: Command = command({
 			return listName;
 		});
 		if (typeof removed === "object")
-			return reply(
-				raw(
-					`${code(beforeCommand(await guild.settings.loadPrefix()) + removed.reply).markdown} is a saved reply: ${await REPLIES_IN_THE_PANEL(ctx)}`,
-				),
-			);
+			return reply(raw(await isSavedReply(ctx, removed.reply)));
 		if (removed === undefined)
 			return fail(
 				raw(
@@ -166,8 +168,11 @@ async function addOrEditList(
 
 	const id = pasteIdOf(pastebinUrl);
 	const outcome = await updateCustomCommands(guild.id, (lists) => {
-		if ((ownGet(lists, listName) !== undefined) === (mode === "add"))
+		const found = ownGet(lists, listName);
+		if ((found !== undefined) === (mode === "add"))
 			return mode === "add" ? "exists" : "missing";
+		// a saved reply is changed in the panel, as command remove says
+		if (found?.type === "reply") return "saved reply";
 		if (!id) return "invalid url";
 		lists[listName] = { type: "quotes", pasteId: id };
 		return "stored";
@@ -183,6 +188,8 @@ async function addOrEditList(
 				}),
 			),
 		);
+	if (outcome === "saved reply")
+		return fail(raw(await isSavedReply(ctx, listName)));
 	if (outcome === "missing")
 		return fail(
 			raw(
