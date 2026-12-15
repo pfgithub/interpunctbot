@@ -153,17 +153,71 @@ journal with `fstat` on import, and it calls a process index `shard` (`setLogSha
 
 For each file, check:
 
-- Its name, and every name in it, against `plans/naming.md`.
-- Whether it should exist: merge it, split it or move it to where it belongs.
-- Parsing, formatting or rules that another file already has, and facts known in two places
-  (see "Parallel sources of truth").
-- Types: `as` casts, `any`, optional fields that are really a union, strings that should be
-  a union or a branded id, and stringly-typed references.
-- Error handling and async: swallowed errors, unawaited promises, work done on import.
-- Dead code, unused parameters, needless indirection, functions that are too long or take
-  too many parameters.
-- Comments against `plans/naming.md`.
-- Its tests: they test what the file promises, through helpers, not by copying them.
+- **Organization:**
+    - Is the file where it belongs, and should it exist (merge, split, move)?
+    - Is its code in the right layer? Look for behaviour a lower layer should own and helpers
+      that know a feature, and for features reaching into another's internals or the
+      framework's.
+    - Leaky abstractions: callers that must know how something works inside (call order,
+      a field to set first, a format to build by hand).
+    - Cohesion: one job per file and per function. Code that changes together lives
+      together.
+    - A file reads top-down: what it exports first, its helpers after.
+- **Naming:** the file and every name in it, against `plans/naming.md`. Units in names
+  where a number has one (`timeoutMs`, `ageDays`).
+- **Typed structures instead of string hacks:**
+    - strings that are parsed, split, concatenated or regex-matched to carry structure
+    - sentinels (`"ERNOID"`, `-1` for unknown, `""` for none)
+    - boolean parameters, and positional parameters that travel together (make them one
+      object)
+    - optional fields that are really a union, and bags of options where only some
+      combinations are valid
+    - `as`, `!`, `any`
+    - types written by hand that a source already has (`discord-api-types`, a schema, a
+      table definition)
+- **Duplication:** code, rules, formatting and parsing that another file already has; facts
+  kept in two places ("Parallel sources of truth"); the standard library or a dependency
+  done again by hand.
+- **Readable code:**
+    - confusing ternaries (nested, or long), overcomplicated lines
+    - deep nesting where an early return would do
+    - flag variables
+    - long `if` chains that are a table
+    - clever one-liners
+    - magic numbers and strings with no name
+- **Needless code:**
+    - dead code, unused parameters, exports and options
+    - wrappers that only forward, abstractions with one user and no reason, settings
+      nothing changes ("for later")
+- **API shape:**
+    - functions that do more than their name says (a getter that writes or fetches, a check
+      that also reports)
+    - arguments that are mutated
+    - inconsistent return conventions (throw vs `undefined` vs a result)
+    - work done on import, and setup that must happen in a certain order
+- **State and lifetime:**
+    - module-level mutable state
+    - stored values that could be computed
+    - timers, listeners and collectors with no clear owner or cleanup
+    - ad hoc locks and queues
+- **Errors and async:** swallowed errors, catch-alls, errors as strings, unawaited promises,
+  and inconsistent ways of reporting the same kind of failure.
+- **Logging and metrics:** consistent messages, fields and levels; one name per thing.
+- **Comments:**
+    - useless ones (restating the code)
+    - misleading or out-of-date ones
+    - history
+    - commented-out code
+    - TODOs with no plan
+    - anything else against `plans/naming.md`
+- **Tests:**
+    - They test what the file promises, through shared helpers, not by copying them or
+      reaching into internals.
+    - Each has a clear name and one thing it checks.
+    - No expected values computed with the code under test's own logic.
+    - No snapshots nobody can review.
+- **Docs that describe the file** (READMEs, plans, `CLAUDE.md`, header comments) still
+  match it.
 
 A file's share follows who owns its area. Scenario tests go with the feature they test; tests
 with no single feature go to D.
