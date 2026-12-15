@@ -2,7 +2,8 @@ import { log } from "../observability/log";
 import * as metrics from "../observability/metrics";
 import { createCore, type Core } from "../transport/core";
 import { GuildState } from "../transport/guilds";
-import { EdgeGateway, createRest } from "../transport/edge-client";
+import { EdgeGateway } from "../transport/edge-gateway";
+import { createRest } from "../transport/edge-rest";
 import { DiscordRest } from "../transport/discord-rest";
 import { INTENTS, isRestRefusal, REFUSED_HEADER } from "../edge/protocol";
 

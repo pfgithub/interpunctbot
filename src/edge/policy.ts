@@ -1,19 +1,11 @@
-import { env } from "../env";
-import {
-	compileRoutes,
-	DISCORD_ROUTES,
-	matchRoute,
-	splitRouteKey,
-	type RouteInfo,
-	type RouteKey,
-} from "../lib/discord-routes";
 // The edge's REST policy: what the bot process may ask Discord to do with the token.
 //
 // The bot (all the command and parsing code) never holds the token; it sends its REST
 // calls to the edge (src/edge/rest-proxy.ts), which adds the token, but only for calls
 // that pass this policy. A compromised bot can then only do what the features do:
-//   - routes: only those in the route table (src/lib/discord-routes.ts). Anything else (PATCH /users/@me, DELETE
-//     /guilds/:id, role edits, webhook creation, application edits, …) is refused.
+//   - routes: only those in the route table (src/lib/discord-routes.ts). Anything else
+//     (PATCH /users/@me, DELETE /guilds/:id, role edits, webhook creation, application
+//     edits, …) is refused.
 //   - mentions: a message without `allowed_mentions` gets `{ parse: [] }` (pings off unless
 //     the call says whom, src/lib/mentions.ts). `parse: ["roles"]` is refused (no feature
 //     uses it). `@everyone`/`@here` and explicit role pings are allowed when the bot asks
@@ -27,34 +19,123 @@ import {
 // This file and the route table must stay small and dependency-free: they run in the process
 // that has the token.
 
-const MIN = 60_000;
+import { InteractionResponseType } from "discord-api-types/v10";
+import {
+	compileRoutes,
+	DISCORD_ROUTES,
+	matchRoute,
+	type CompiledRoute,
+	type MatchedRoute,
+	type RouteInfo,
+	type RouteKey,
+} from "../lib/discord-routes";
+import { RateWindows } from "./rate-windows";
 
-/** An allowed route: its method and template, and what the policy does with it. */
-export type Route = RouteInfo & {
-	method: string;
-	/** e.g. "/channels/:channel/messages/:message"; ":x" matches one path segment */
-	template: string;
+const HOUR_MS = 60 * 60_000;
+
+export type PolicyOptions = {
+	/** pinging messages per channel per hour before pings are dropped (default 60) */
+	mentionCap?: number;
+	/** allow the picture tests' routes (INTERPUNCT_PICTURE_TESTS); never in production */
+	pictureTests?: boolean;
 };
 
-/**
- * The routes the bot processes may call: the route table (src/lib/discord-routes.ts), without
- * the picture tests' route unless they are on. A route
- * that's missing fails at runtime with "interpunct-edge: route not allowed"; the bot's REST
- * client (src/transport/discord-rest.ts) only takes routes from the table.
- */
-const ALLOWED: RouteKey[] = (Object.keys(DISCORD_ROUTES) as RouteKey[]).filter(
-	(key) => {
-		const info: RouteInfo = DISCORD_ROUTES[key];
-		return !info.testing || env.pictureTests;
-	},
-);
+/** What the policy says about a message body: send it (maybe without its pings), or refuse it. */
+export type MessageVerdict =
+	{ ok: true; pingsDropped: boolean } | { ok: false; reason: string };
 
-export const ROUTES: Route[] = ALLOWED.map((key) => ({
-	...DISCORD_ROUTES[key],
-	...splitRouteKey(key),
-}));
+export class Policy {
+	private readonly routes: CompiledRoute[];
+	private readonly mentionCap: number;
+	private readonly windows = new RateWindows();
 
-export type MatchedRoute = { route: Route; params: Record<string, string> };
+	constructor(opts: PolicyOptions = {}) {
+		this.mentionCap = opts.mentionCap ?? 60;
+		// a route that's missing fails at runtime with "interpunct-edge: route not allowed";
+		// the bot's REST client (src/transport/discord-rest.ts) only takes routes from the table
+		this.routes = compileRoutes(
+			(Object.keys(DISCORD_ROUTES) as RouteKey[]).filter((key) => {
+				const info: RouteInfo = DISCORD_ROUTES[key];
+				return !info.testing || opts.pictureTests;
+			}),
+		);
+	}
+
+	/** The allowed route a request is for; `path` as normalizePath gives it. */
+	match(method: string, path: string): MatchedRoute | undefined {
+		return matchRoute(method, path, this.routes);
+	}
+
+	/** Counts the call against its route's rate cap; false if it is over the cap. */
+	countAgainstCap(m: MatchedRoute, now = Date.now()): boolean {
+		const cap = m.info.cap;
+		if (!cap) return true;
+		// eslint-disable-next-line local/no-proto-key-lookup -- cap.per is a parameter name from the route table
+		const per = cap.per ? m.params[cap.per] : "";
+		return this.windows.take(
+			`cap ${m.key} ${per}`,
+			cap.limit,
+			cap.windowMs,
+			now,
+		);
+	}
+
+	/**
+	 * Applies the mention rules to a message body, editing it in place: pings off when it
+	 * doesn't say, and dropped past the channel's mention cap.
+	 */
+	checkMessage(
+		m: MatchedRoute,
+		body: unknown,
+		now = Date.now(),
+	): MessageVerdict {
+		const msg = m.info.message === "interaction" ? messageOf(body) : body;
+		if (!isObject(msg)) return { ok: true, pingsDropped: false };
+		const am = msg.allowed_mentions;
+		if (am == null) {
+			msg.allowed_mentions = { parse: [] };
+			return { ok: true, pingsDropped: false };
+		}
+		if (!isObject(am))
+			return { ok: false, reason: "allowed_mentions is not an object" };
+		const parse = am.parse ?? [];
+		if (
+			!Array.isArray(parse) ||
+			!parse.every(
+				(p) => p === "everyone" || p === "users" || p === "roles",
+			)
+		)
+			return { ok: false, reason: "bad allowed_mentions.parse" };
+		if (parse.includes("roles"))
+			return { ok: false, reason: "allowed_mentions.parse roles" };
+		const roles = am.roles ?? [];
+		if (!Array.isArray(roles))
+			return { ok: false, reason: "bad allowed_mentions.roles" };
+
+		const content = typeof msg.content === "string" ? msg.content : "";
+		const pingsEveryone =
+			parse.includes("everyone") && /@(everyone|here)/.test(content);
+		const pingsRole = roles.some(
+			(r) => typeof r === "string" && content.includes(`<@&${r}>`),
+		);
+		if (!pingsEveryone && !pingsRole)
+			return { ok: true, pingsDropped: false };
+		const where = m.params.channel ?? m.params.token ?? "";
+		if (
+			this.windows.take(`mention ${where}`, this.mentionCap, HOUR_MS, now)
+		)
+			return { ok: true, pingsDropped: false };
+		// over the cap: send it, without the ping
+		am.parse = parse.filter((p) => p !== "everyone");
+		am.roles = [];
+		return { ok: true, pingsDropped: true };
+	}
+
+	/** Forgets old counters (call every few minutes). */
+	sweep(now = Date.now()): void {
+		this.windows.sweep(HOUR_MS, now);
+	}
+}
 
 /**
  * The path without the API prefix and version ("/api/v10/channels/1/messages" →
@@ -89,126 +170,15 @@ export function normalizePath(rawPath: string): string | undefined {
 	return p;
 }
 
-export class Policy {
-	private routes = compileRoutes(ALLOWED);
-	private hits = new Map<string, number[]>();
-	/** pinging messages per channel per hour before pings are dropped */
-	mentionCap: number;
-
-	constructor(opts: { mentionCap?: number } = {}) {
-		this.mentionCap = opts.mentionCap ?? 60;
-	}
-
-	match(method: string, path: string): MatchedRoute | undefined {
-		const m = matchRoute(method, path, this.routes);
-		return (
-			m && {
-				route: { ...m.info, method: m.method, template: m.template },
-				params: m.params,
-			}
-		);
-	}
-
-	/** Sliding-window counter; true if this hit is within `limit` per `windowMs`. */
-	private take(
-		key: string,
-		limit: number,
-		windowMs: number,
-		now: number,
-	): boolean {
-		const list = (this.hits.get(key) ?? []).filter(
-			(t) => now - t < windowMs,
-		);
-		if (list.length >= limit) {
-			this.hits.set(key, list);
-			return false;
-		}
-		list.push(now);
-		this.hits.set(key, list);
-		return true;
-	}
-
-	/** Forget old counters (call every few minutes). */
-	sweep(now = Date.now()): void {
-		for (const [k, list] of this.hits) {
-			const fresh = list.filter((t) => now - t < 60 * MIN);
-			if (fresh.length) this.hits.set(k, fresh);
-			else this.hits.delete(k);
-		}
-	}
-
-	/** Rate cap of the route; a reason string if refused. */
-	checkCap(m: MatchedRoute, now = Date.now()): string | undefined {
-		const cap = m.route.cap;
-		if (!cap) return undefined;
-		// eslint-disable-next-line local/no-proto-key-lookup -- cap.per is a parameter name from the route table
-		const key = `cap ${m.route.method} ${m.route.template} ${cap.per ? m.params[cap.per] : ""}`;
-		return this.take(key, cap.limit, cap.windowMs, now)
-			? undefined
-			: "rate cap";
-	}
-
-	/**
-	 * Applies the mention rules to a message body (in place). Returns a reason string if
-	 * the message must be refused, and whether pings were dropped because of the cap.
-	 */
-	checkMessage(
-		m: MatchedRoute,
-		body: unknown,
-		now = Date.now(),
-	): { refuse?: string; changed: boolean; capped?: boolean } {
-		let msg: unknown = body;
-		if (m.route.message === "interaction") {
-			// only CHANNEL_MESSAGE_WITH_SOURCE (4) and UPDATE_MESSAGE (7) carry a message
-			if (
-				!isObject(body) ||
-				(body.type !== 4 && body.type !== 7) ||
-				!isObject(body.data)
-			)
-				return { changed: false };
-			msg = body.data;
-		}
-		if (!isObject(msg)) return { changed: false };
-		const am = msg.allowed_mentions;
-		if (am == null) {
-			msg.allowed_mentions = { parse: [] };
-			return { changed: true };
-		}
-		if (!isObject(am))
-			return {
-				refuse: "allowed_mentions is not an object",
-				changed: false,
-			};
-		const parse = am.parse ?? [];
-		if (
-			!Array.isArray(parse) ||
-			!parse.every(
-				(p) => p === "everyone" || p === "users" || p === "roles",
-			)
-		) {
-			return { refuse: "bad allowed_mentions.parse", changed: false };
-		}
-		if (parse.includes("roles"))
-			return { refuse: "allowed_mentions.parse roles", changed: false };
-		const roles = am.roles ?? [];
-		if (!Array.isArray(roles))
-			return { refuse: "bad allowed_mentions.roles", changed: false };
-
-		const content = typeof msg.content === "string" ? msg.content : "";
-		const pingsEveryone =
-			parse.includes("everyone") && /@(everyone|here)/.test(content);
-		const pingsRole = roles.some(
-			(r) => typeof r === "string" && content.includes(`<@&${r}>`),
-		);
-		if (!pingsEveryone && !pingsRole) return { changed: false };
-		const key = m.params.channel ?? m.params.token ?? "";
-		if (this.take("mention " + key, this.mentionCap, 60 * MIN, now))
-			return { changed: false };
-		// over the cap: send it, without the ping
-		am.parse = parse.filter((p) => p !== "everyone");
-		am.roles = [];
-		return { changed: true, capped: true };
-	}
+/** The message in an interaction response; only these two response types carry one. */
+function messageOf(body: unknown): unknown {
+	if (
+		!isObject(body) ||
+		(body.type !== InteractionResponseType.ChannelMessageWithSource &&
+			body.type !== InteractionResponseType.UpdateMessage)
+	)
+		return undefined;
+	return body.data;
 }
 
 function isObject(v: unknown): v is Record<string, unknown> {

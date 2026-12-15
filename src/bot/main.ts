@@ -12,7 +12,8 @@
 import path from "node:path";
 import { loadAppEmojis } from "./app-emojis";
 import type { Feature } from "./framework/feature";
-import { createRest, isFirstProcess } from "../transport/edge-client";
+import { createRest } from "../transport/edge-rest";
+import { isFirstProcess } from "../transport/bot-process";
 import { DiscordRest } from "../transport/discord-rest";
 import { log } from "../observability/log";
 import { env } from "../env";

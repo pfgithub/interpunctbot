@@ -1,11 +1,9 @@
-// The bot's side of the edge (src/edge), its only way to Discord: REST calls go to the edge's
-// unix socket in INTERPUNCT_EDGE_SOCKET_DIR (the edge adds the token), and the gateway events
-// come from the edge's shards. The bot process never has the token.
+// The bot's gateway: the edge (src/edge/gateway.ts) runs the shards with the token and relays
+// this process's shards' events over its unix socket in INTERPUNCT_EDGE_SOCKET_DIR. REST goes
+// through the edge too (./edge-rest.ts).
 
 import net from "net";
 import { EventEmitter } from "events";
-import { Agent, Dispatcher1Wrapper, FormData, type Dispatcher } from "undici";
-import { REST, type RESTOptions } from "@discordjs/rest";
 import {
 	GatewayCloseCodes,
 	GatewayDispatchEvents,
@@ -18,60 +16,7 @@ import { log } from "../observability/log";
 import { edgeSocketPath } from "../edge/socket-path";
 import type { BotToEdge, EdgeToBot, ShardEvent } from "../edge/protocol";
 import { env } from "../env";
-
-/**
- * An undici 8 dispatcher for an undici 6 caller (@discordjs/rest). The wrapper translates
- * undici 6's handler API; this also drops the `dispatcher` option that undici 6's request()
- * leaves in the options it dispatches, and copies a multipart body from Node's FormData
- * (which @discordjs/rest builds) into undici 8's: undici 8 refuses both.
- */
-class Undici6Dispatcher extends Dispatcher1Wrapper {
-	dispatch(
-		opts: Dispatcher.DispatchOptions & { dispatcher?: unknown },
-		handler: Dispatcher.DispatchHandler,
-	): boolean {
-		const { dispatcher: _, ...rest } = opts;
-		const body: unknown = rest.body;
-		if (body instanceof globalThis.FormData) {
-			const form = new FormData();
-			for (const [name, value] of body) form.append(name, value);
-			rest.body = form;
-		}
-		return super.dispatch(rest, handler);
-	}
-}
-
-/**
- * The REST client, through the edge. Without INTERPUNCT_EDGE_SOCKET_DIR (only `--gen-docs`,
- * which makes no calls) it has no edge to go to; EdgeGateway.connect() refuses to start then.
- */
-export function createRest(): REST {
-	const dir = env.edgeSocketDir;
-	const rest = new REST({
-		version: "10",
-		...(dir
-			? {
-					// the host is ignored: the agent connects to the socket
-					api: "http://interpunct-edge/api",
-					// @discordjs/rest calls it through its own undici 6 (so it is an undici 6
-					// Dispatcher to the type checker)
-					agent: new Undici6Dispatcher(
-						new Agent({
-							connect: {
-								socketPath: edgeSocketPath(dir, "rest"),
-							},
-						}),
-					) as unknown as RESTOptions["agent"],
-				}
-			: {}),
-	});
-	// @discordjs/rest refuses to send without a token: the edge replaces this one
-	return rest.setToken("token-held-by-the-edge");
-}
-
-// ---- gateway ------------------------------------------------------------------------
-//
-// The edge runs the shards (src/edge/gateway.ts) and relays their events here.
+import { botProcess } from "./bot-process";
 
 /** The presence the shards identify with; the "ip!help on N servers" activity follows once ready (src/bot/events/activity.ts). */
 const INITIAL_PRESENCE: GatewayPresenceUpdateData = {
@@ -103,14 +48,6 @@ type Shard = {
 	timer?: NodeJS.Timeout;
 };
 
-/** This bot process's index and the number of bot processes: INTERPUNCT_BOT_PROCESS="i/n". */
-function botProcess(): { index: number; count: number } {
-	const m = /^(\d+)\/(\d+)$/.exec(env.botProcess ?? "");
-	if (!m) return { index: 0, count: 1 };
-	// both groups are non-optional
-	return { index: +m[1]!, count: +m[2]! };
-}
-
 export type EdgeGatewayEvents = {
 	/** a gateway event; @discordjs/core's Client listens to this */
 	dispatch: [data: GatewayDispatchPayload, shardId: number];
@@ -131,15 +68,24 @@ export type EdgeGatewayEvents = {
  * "ready" handlers see every guild.
  */
 export class EdgeGateway extends EventEmitter<EdgeGatewayEvents> {
-	/** the bot's total shard count; this process has shardIds of them */
-	shardCount = 1;
-	shardIds: number[] = [];
+	private count = 1;
+	private ids: readonly number[] = [];
 	private shards = new Map<number, Shard>();
 	private sendRaw?: (msg: BotToEdge) => void;
 	private allReady = false;
 
+	/** The bot's total shard count (the edge's); this process has shardIds of them. */
+	get shardCount(): number {
+		return this.count;
+	}
+
+	/** This process's shards. */
+	get shardIds(): readonly number[] {
+		return this.ids;
+	}
+
 	getShardCount(): number {
-		return this.shardCount;
+		return this.count;
 	}
 
 	send(shardId: number, payload: GatewaySendPayload): void {
@@ -213,8 +159,8 @@ export class EdgeGateway extends EventEmitter<EdgeGatewayEvents> {
 						new Error("unexpected message from the edge"),
 					);
 				connected = true;
-				this.shardCount = msg.shardCount;
-				this.shardIds = msg.shardIds;
+				this.count = msg.shardCount;
+				this.ids = msg.shardIds;
 				for (const id of msg.shardIds)
 					this.shards.set(id, { ready: false, ping: -1 });
 				this.sendRaw = send;
@@ -302,19 +248,4 @@ export class EdgeGateway extends EventEmitter<EdgeGatewayEvents> {
 		this.allReady = true;
 		this.emit("ready");
 	}
-}
-
-// ---- process identity -----------------------------------------------------------------
-//
-// A bot process has several shards (INTERPUNCT_BOT_PROCESS="i/n": the shards with
-// id % n == i, so process i has shard i).
-
-/** A number for this process: its index among the bot processes. */
-export function processId(): number {
-	return botProcess().index;
-}
-
-/** Whether this process runs once-per-bot jobs (it has shard 0). */
-export function isFirstProcess(): boolean {
-	return botProcess().index === 0;
 }

@@ -1,4 +1,4 @@
-// What the edge (src/edge) and the bot processes (src/transport/edge-client.ts,
+// What the edge (src/edge) and the bot processes (src/transport/edge-gateway.ts,
 // src/bot/connection.ts) say to each other, defined once for both sides: the intents, the
 // gateway relay's messages, the REST proxy's refusal marker and the sockets' names.
 //

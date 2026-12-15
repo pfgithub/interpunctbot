@@ -4,11 +4,24 @@
 import * as http from "node:http";
 import * as net from "node:net";
 import type { AddressInfo } from "node:net";
+import type { RESTGetAPIGatewayBotResult } from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import {
 	createGatewayRelay,
 	sharedIdentifyThrottler,
 } from "../../../src/edge/gateway.ts";
+
+/** Discord's answer to GET /gateway/bot: one shard. */
+const GATEWAY_BOT: RESTGetAPIGatewayBotResult = {
+	url: "wss://unused",
+	shards: 1,
+	session_start_limit: {
+		total: 1000,
+		remaining: 1000,
+		reset_after: 0,
+		max_concurrency: 1,
+	},
+};
 
 /** A Discord whose GET /gateway/bot answers only once `release` is called. */
 async function slowDiscord() {
@@ -17,18 +30,7 @@ async function slowDiscord() {
 	const server = http.createServer((req, res) => {
 		void released.then(() => {
 			res.setHeader("content-type", "application/json");
-			res.end(
-				JSON.stringify({
-					url: "wss://unused",
-					shards: 1,
-					session_start_limit: {
-						total: 1000,
-						remaining: 1000,
-						reset_after: 0,
-						max_concurrency: 1,
-					},
-				}),
-			);
+			res.end(JSON.stringify(GATEWAY_BOT));
 		});
 	});
 	await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
@@ -109,18 +111,7 @@ async function flakyDiscord() {
 			res.end(JSON.stringify({ message: "404: Not Found", code: 0 }));
 			return;
 		}
-		res.end(
-			JSON.stringify({
-				url: "wss://unused",
-				shards: 1,
-				session_start_limit: {
-					total: 1000,
-					remaining: 1000,
-					reset_after: 0,
-					max_concurrency: 1,
-				},
-			}),
-		);
+		res.end(JSON.stringify(GATEWAY_BOT));
 	});
 	await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
 	const port = (server.address() as AddressInfo).port;
@@ -165,16 +156,7 @@ describe("the shared identify throttler", () => {
 			},
 			fetchGatewayInformation: async () => {
 				if (calls++ === 0) throw new Error("Discord didn't answer");
-				return {
-					url: "wss://unused",
-					shards: 1,
-					session_start_limit: {
-						total: 1000,
-						remaining: 1000,
-						reset_after: 0,
-						max_concurrency: 1,
-					},
-				};
+				return GATEWAY_BOT;
 			},
 		};
 	}

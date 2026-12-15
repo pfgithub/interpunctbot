@@ -1,4 +1,4 @@
-// src/transport/edge-client.ts: EdgeGateway's view of its shards, fed by a stand-in for the
+// src/transport/edge-gateway.ts: EdgeGateway's view of its shards, fed by a stand-in for the
 // edge's gateway socket (src/edge/gateway.ts speaks the same protocol).
 
 import { mkdtempSync, rmSync } from "fs";
@@ -6,7 +6,7 @@ import net from "net";
 import os from "os";
 import path from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EdgeGateway } from "../../src/transport/edge-client";
+import { EdgeGateway } from "../../src/transport/edge-gateway";
 import { edgeSocketPath } from "../../src/edge/socket-path";
 
 type Sent = Record<string, unknown>;

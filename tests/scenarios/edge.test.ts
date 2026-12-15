@@ -8,6 +8,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { freePort, useBot } from "../harness/bot";
 import { edgeSocketPath } from "../../src/edge/socket-path";
+import { REFUSED_HEADER } from "../../src/edge/protocol";
 
 type Res = { status: number; body: any; refused?: string };
 
@@ -73,9 +74,8 @@ describe("edge", () => {
 						resolve({
 							status: res.statusCode!,
 							body: text ? JSON.parse(text) : undefined,
-							refused: res.headers[
-								"x-interpunct-edge-refused"
-							] as string | undefined,
+							refused: res.headers[REFUSED_HEADER] as
+								string | undefined,
 						});
 					});
 				},
