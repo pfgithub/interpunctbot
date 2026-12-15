@@ -43,8 +43,8 @@ export type AnyTimedEvent = TimedEvent<any>;
 export type ScheduleOpts = {
 	/** milliseconds from now */
 	in: number;
-	/** what cancels it (at most 100 characters), e.g. "TICKET_AUTOCLOSE:<channel>" */
-	search: string;
+	/** what finds it again to cancel it or check it waits (at most 100 characters), e.g. "TICKET_AUTOCLOSE:<channel>" */
+	key: string;
 };
 
 export function timedEvent<P>(def: TimedEvent<P>): TimedEvent<P> {
@@ -63,8 +63,8 @@ export async function schedule<P>(
 ): Promise<void> {
 	if (guildId === undefined)
 		throw new Error(`timed event ${event.kind}: not in a guild`);
-	if (opts.search.length > 100)
-		throw new Error(`timed event ${event.kind}: search too long`);
+	if (opts.key.length > 100)
+		throw new Error(`timed event ${event.kind}: key too long`);
 	await runtime.schedule(guildId, event.kind, payload, opts);
 }
 
@@ -87,7 +87,7 @@ function withoutGuild(
 		discord: runtime.discord,
 		schedule: (event, payload, opts) =>
 			schedule(runtime, guildId, event, payload, opts),
-		isScheduled: (search) => runtime.isScheduled(search),
+		isScheduled: (key) => runtime.isScheduled(key),
 		now: () => runtime.now(),
 	};
 }

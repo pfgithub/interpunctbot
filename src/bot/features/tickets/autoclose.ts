@@ -71,17 +71,17 @@ export async function scheduleAutoclose(
 	after: number,
 ): Promise<void> {
 	const payload = { channel, creator, after };
-	const search = autocloseSearch(channel);
-	await ctx.schedule(autoclose, payload, { in: after, search });
+	const key = autocloseKey(channel);
+	await ctx.schedule(autoclose, payload, { in: after, key });
 	const before = warnBefore(after);
 	if (before)
 		await ctx.schedule(autocloseWarning, payload, {
 			in: after - before,
-			search,
+			key,
 		});
 }
 
-/** What finds a ticket's autoclose and its warning (timed_events.search). */
-function autocloseSearch(channelId: string): string {
+/** What finds a ticket's autoclose and its warning (timed_events.key). */
+function autocloseKey(channelId: string): string {
 	return "TICKET_AUTOCLOSE:" + channelId;
 }

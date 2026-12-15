@@ -77,7 +77,7 @@ export type TestCtx = Ctx & {
 	/** created channels get ids "c1", "c2", … */
 	createdChannels: { guildId: string; channel: NewChannel }[];
 	dms: { userId: string; msg: View }[];
-	scheduled: { kind: string; payload: unknown; in: number; search: string }[];
+	scheduled: { kind: string; payload: unknown; in: number; key: string }[];
 	editedChannels: {
 		channelId: string;
 		edit: { name?: string; topic?: string };
@@ -255,8 +255,7 @@ export function testCtx(
 		async schedule(_guildId, kind, payload, o) {
 			scheduled.push({ kind, payload, ...o });
 		},
-		isScheduled: async (search) =>
-			scheduled.some((e) => e.search === search),
+		isScheduled: async (key) => scheduled.some((e) => e.key === key),
 		now: () => opts.now ?? 0,
 		random: () => randoms.shift() ?? Math.random(),
 	};

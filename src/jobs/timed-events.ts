@@ -15,7 +15,7 @@
 //
 // Finished rows: successes (and "already gone" Discord errors) are deleted right away, one
 // statement per batch; other errors keep their row (status ERROR) for the 7-day purge.
-// Cancellation (cancelSearch) marks pending rows CANCELED, so the claim skips them,
+// Cancellation (cancelByKey) marks pending rows CANCELED, so the claim skips them,
 // and clears matching in-memory timers.
 
 import { deleteInBatches } from "../db/batch-delete";
@@ -46,9 +46,11 @@ const eventsTable = (): Knex.QueryBuilder<StoredEvent, StoredEvent[]> =>
 	db()<StoredEvent, StoredEvent[]>("timed_events");
 
 export interface TimedEvent extends EventToRun {
-	// for cancelSearch, e.g. a user's pending reminders, or the pending
-	// autodelete of one message
-	search: string;
+	/**
+	 * What finds it again, to cancel it (cancelByKey) or see that it waits (isScheduled):
+	 * e.g. a user's pending reminders, or the pending autodelete of one message.
+	 */
+	key: string;
 }
 export type EventToRun = {
 	guildId: string;
@@ -68,7 +70,7 @@ export type RunEvent = (event: EventToRun, due: number) => Promise<void>;
 
 /** The timed events of one bot process: its in-memory timers, and the scheduler if it runs one. */
 export class TimedEvents {
-	/** Pending in-memory timers by search string; an entry is removed when it fires or is canceled. */
+	/** Pending in-memory timers by key; an entry is removed when it fires or is canceled. */
 	private readonly memoryEvents = new Map<
 		string,
 		Map<NodeJS.Timeout, TimedEvent>
@@ -89,38 +91,38 @@ export class TimedEvents {
 		const at = Date.now() + fromNowMs;
 		metrics.timedEventQueued("memory", eventKind(event.content));
 		const timer = setTimeout(() => {
-			this.forgetMemoryEvent(event.search, timer);
+			this.forgetMemoryEvent(event.key, timer);
 			metrics.timedEventStarted("memory", at);
 			this.runEvent(event, at).catch(() => {
 				/* runEvent reports its own errors */
 			});
 		}, fromNowMs);
-		let timers = this.memoryEvents.get(event.search);
+		let timers = this.memoryEvents.get(event.key);
 		if (!timers)
 			this.memoryEvents.set(
-				event.search,
+				event.key,
 				(timers = new Map<NodeJS.Timeout, TimedEvent>()),
 			);
 		timers.set(timer, event);
 	}
 
-	private forgetMemoryEvent(search: string, timer: NodeJS.Timeout): void {
-		const timers = this.memoryEvents.get(search);
+	private forgetMemoryEvent(key: string, timer: NodeJS.Timeout): void {
+		const timers = this.memoryEvents.get(key);
 		if (!timers?.delete(timer)) return;
-		if (timers.size === 0) this.memoryEvents.delete(search);
+		if (timers.size === 0) this.memoryEvents.delete(key);
 		clearTimeout(timer);
 		metrics.timedEventMemoryDone();
 	}
 
 	// ---- queue / cancel --------------------------------------------------------------
 
-	async cancelSearch(search: string): Promise<void> {
-		for (const timer of [...(this.memoryEvents.get(search)?.keys() ?? [])])
-			this.forgetMemoryEvent(search, timer);
+	async cancelByKey(key: string): Promise<void> {
+		for (const timer of [...(this.memoryEvents.get(key)?.keys() ?? [])])
+			this.forgetMemoryEvent(key, timer);
 		await eventsTable()
 			.where({
 				completed: false,
-				search: search,
+				key,
 			})
 			.update({
 				completed: true,
@@ -131,13 +133,13 @@ export class TimedEvents {
 	}
 
 	/**
-	 * Whether an event with this search waits to run: a row, or a timer of this process
+	 * Whether an event with this key waits to run: a row, or a timer of this process
 	 * (other processes' timers aren't seen).
 	 */
-	async isScheduled(search: string): Promise<boolean> {
-		if (this.memoryEvents.has(search)) return true;
+	async isScheduled(key: string): Promise<boolean> {
+		if (this.memoryEvents.has(key)) return true;
 		const row = await eventsTable()
-			.where({ search })
+			.where({ key })
 			.whereRaw("completed = false")
 			.first("id");
 		return row !== undefined;
@@ -152,14 +154,14 @@ export class TimedEvents {
 		channelId: string,
 	): Promise<number> {
 		let n = 0;
-		for (const [search, timers] of [...this.memoryEvents]) {
+		for (const [key, timers] of [...this.memoryEvents]) {
 			for (const [timer, ev] of [...timers]) {
 				if (
 					ev.guildId === guildId &&
 					ev.content.kind === "delete_message" &&
 					ev.content.channel_id === channelId
 				) {
-					this.forgetMemoryEvent(search, timer);
+					this.forgetMemoryEvent(key, timer);
 					n++;
 				}
 			}
@@ -196,8 +198,7 @@ export class TimedEvents {
 			return;
 		}
 
-		if (event.search.length > 100)
-			throw new Error("search string too long"); // postgres counts codepoints
+		if (event.key.length > 100) throw new Error("timed event key too long"); // postgres counts codepoints
 
 		const time = Date.now() + fromNowMs;
 		const row: Omit<StoredEvent, "id"> = {
@@ -211,7 +212,7 @@ export class TimedEvents {
 			completed_at: null,
 			status: "NEW",
 			error_id: null,
-			search: event.search,
+			key: event.key,
 		};
 		await eventsTable().insert(row);
 		metrics.timedEventQueued("db", eventKind(event.content));
@@ -311,7 +312,7 @@ export class TimedEvents {
 					{
 						guildId: String(row.guild_id),
 						content,
-						search: row.search ?? "",
+						key: row.key ?? "",
 					},
 					time,
 				);

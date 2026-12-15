@@ -2012,7 +2012,7 @@
 			},
 			{
 				"in": 60000,
-				"search": "TICKET_AUTOCLOSE:998"
+				"key": "TICKET_AUTOCLOSE:998"
 			}
 		]
 	},

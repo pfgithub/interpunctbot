@@ -13,6 +13,7 @@ import { commands } from "./commands";
 import { docsPages } from "./docs";
 import { panelCommand, repliesPanel } from "./panel";
 import { runCustomCommand } from "./run";
+import { customCommandsSetup } from "./storage";
 
 export const customCommands: Feature = {
 	name: "customCommands",
@@ -23,4 +24,5 @@ export const customCommands: Feature = {
 	messageActions: [saveAction, answerAction],
 	textFallback: runCustomCommand,
 	docsPages,
+	setupCounts: [customCommandsSetup],
 };

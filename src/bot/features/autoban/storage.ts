@@ -1,6 +1,7 @@
 // Autoban's words: one JSON list in the guild's row (the `autoban` column).
 
 import { arrayOf, jsonSetting, string } from "../../../db/stored-json";
+import type { SetupCount } from "../../../observability/db-stats";
 
 const setting = jsonSetting("autoban", arrayOf(string), () => []);
 
@@ -20,3 +21,12 @@ export function addAutobanWords(
 
 export const saveAutobanWords = (guildId: string, all: string[]) =>
 	setting.save(guildId, all);
+
+/** For the product stats: a server with any autoban word. */
+export const autobanSetup: SetupCount = {
+	column: "autoban",
+	features: ["autoban"],
+	count: (stored, guildId) => ({
+		features: setting.read(stored, guildId).length ? ["autoban"] : [],
+	}),
+};
