@@ -466,6 +466,25 @@ describe("tickets", () => {
 		).toBeUndefined();
 	});
 
+	it("KNOWN BUG: a role taken off the staff keeps seeing the ticket category", async () => {
+		const s = await setup({ stored: {} });
+		const before = s.guild.addRole("old staff");
+		const after = s.guild.addRole("new staff");
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		await panel.choose("Nobody is pinged", [before.id]);
+		await panel.choose("Nobody is pinged", [after.id]);
+		const sees = (role: { id: string }) =>
+			s.category.permission_overwrites.some(
+				(o) => o.id === role.id && o.allow & Perm.ViewChannel,
+			);
+		expect([sees(before), sees(after)]).toEqual([true, true]);
+	});
+
 	it("Make one for transcripts hides it from everyone, even when the category is public", async () => {
 		const s = await setup({ categoryAccess: "visible", stored: {} });
 		const panel = await Panel.open(
