@@ -30,7 +30,7 @@ export type ErrorContext = {
 	error_code?: string;
 };
 
-type DBErrorReport = {
+type ErrorReportRow = {
 	id: number;
 	guild_id: string;
 	fingerprint: string;
@@ -46,7 +46,10 @@ type DBErrorReport = {
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const PURGE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
-const reportsDb = () => db()<DBErrorReport, DBErrorReport[]>("error_reports");
+/** The guild_id of a report from outside any server: a DM, or work for no server. */
+const NO_GUILD = "0";
+
+const reportsDb = () => db()<ErrorReportRow, ErrorReportRow[]>("error_reports");
 
 // "    at fn (/nix/store/…/built/src/x.js:1:2)" -> "at fn (x.js:1:2)", so the
 // fingerprint doesn't change with the install path.
@@ -72,7 +75,7 @@ function cleanContext(context: ErrorContext): string {
 }
 
 async function saveReport(
-	row: Omit<DBErrorReport, "id" | "count" | "first_seen" | "last_seen">,
+	row: Omit<ErrorReportRow, "id" | "count" | "first_seen" | "last_seen">,
 	now: number,
 ): Promise<void> {
 	const knex = db();
@@ -127,8 +130,12 @@ export function errorFingerprint(
 		.digest("hex");
 }
 
+/**
+ * Logs an error, counts it and stores it as a report. `guildId` is the server it happened
+ * in, undefined outside any.
+ */
 export function reportError(
-	guild_id: string,
+	guildId: string | undefined,
 	source: string,
 	thrown: unknown,
 	context: ErrorContext = {},
@@ -144,7 +151,7 @@ export function reportError(
 		errorReported(source);
 		log.error("[error]", {
 			source,
-			guild: guild_id,
+			guild: guildId,
 			code,
 			message: truncate(message, 120),
 			ctx,
@@ -153,7 +160,7 @@ export function reportError(
 
 		saveReport(
 			{
-				guild_id,
+				guild_id: guildId ?? NO_GUILD,
 				fingerprint,
 				source: truncate(source, 100),
 				message,

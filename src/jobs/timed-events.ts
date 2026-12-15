@@ -278,7 +278,9 @@ export class TimedEvents {
 			if (first != null) next = Math.min(next, first);
 		})()
 			.catch((e: unknown) => {
-				reportError("0", "timed-events", e, { kind: "scheduler" });
+				reportError(undefined, "timed-events", e, {
+					kind: "scheduler",
+				});
 			})
 			.finally(() => {
 				this.ticking = false;
@@ -409,7 +411,9 @@ export class TimedEvents {
 						);
 				})
 				.catch((e: unknown) => {
-					reportError("0", "timed-events", e, { kind: "purge" });
+					reportError(undefined, "timed-events", e, {
+						kind: "purge",
+					});
 				});
 		};
 		// a while after startup, then hourly

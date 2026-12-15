@@ -227,7 +227,7 @@ export function startBot(bot: Bot): void {
 				);
 			},
 		}).catch((e: unknown) =>
-			reportError(msg.guild_id ?? "0", "MessageCreate", e, {
+			reportError(msg.guild_id, "MessageCreate", e, {
 				channel_id: msg.channel_id,
 				message_id: msg.id,
 			}),
