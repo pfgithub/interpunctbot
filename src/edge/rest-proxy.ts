@@ -192,6 +192,29 @@ function splitUrl(rawUrl: string): { rawPath: string; query: string } {
 		: { rawPath: rawUrl, query: "" };
 }
 
+/** A query string of RFC 3986's query characters only: no "#" or anything a client rewrites. */
+const QUERY_CHARS =
+	/^(?:\?(?:[A-Za-z0-9\-._~!$&'()*+,;=:@/?]|%[0-9A-Fa-f]{2})*)?$/;
+
+/**
+ * The URL a checked request goes to: the upstream, the API version the bot asked for, the
+ * path the policy checked and the query. Undefined if a URL parser would read another
+ * path from it (then Discord could see another route than the one checked).
+ */
+function upstreamUrl(
+	upstream: string,
+	rawPath: string,
+	path: string,
+	query: string,
+): string | undefined {
+	if (!QUERY_CHARS.test(query)) return undefined;
+	const version = /^(?:\/api)?(\/v\d+)(?=\/)/.exec(rawPath)?.[1] ?? "";
+	const url = upstream + version + path + query;
+	return new URL(url).pathname === new URL(upstream).pathname + version + path
+		? url
+		: undefined;
+}
+
 /** One request from the bot: refused, or forwarded to Discord and its answer passed back. */
 async function handle(
 	p: Proxy,
@@ -201,11 +224,20 @@ async function handle(
 	const method = (req.method ?? "GET").toUpperCase();
 	const { rawPath, query } = splitUrl(req.url ?? "/");
 	const path = normalizePath(rawPath);
+	const url =
+		path === undefined
+			? undefined
+			: upstreamUrl(p.opts.upstream, rawPath, path, query);
 	const m =
-		path === undefined ? undefined : p.opts.policy.match(method, path);
-	if (!m) {
+		path === undefined || url === undefined
+			? undefined
+			: p.opts.policy.match(method, path);
+	if (!m || url === undefined) {
 		req.resume();
-		const shown = path === undefined ? "(bad path)" : pathForLog(path);
+		const shown =
+			path === undefined || url === undefined
+				? "(bad path)"
+				: pathForLog(path);
 		return refuse(p, res, "route", "route not allowed", { method, shown });
 	}
 	const read = await readBody(req);
@@ -232,10 +264,7 @@ async function handle(
 		headers.authorization = "Bot " + p.opts.token;
 	const { body } = checked;
 	if (body) headers["content-length"] = String(body.length);
-	// the path as the bot sent it (normalizePath only checked it), under the upstream's /api
-	const upstreamUrl =
-		p.opts.upstream + rawPath.replace(/^\/api(?=\/)/, "") + query;
-	const up = await forward(p, m, upstreamUrl, headers, body);
+	const up = await forward(p, m, url, headers, body);
 	if (m.key === CALLBACK_ROUTE)
 		// the callback route has an :interaction param
 		p.opts.interactions?.responded(m.params.interaction!, {

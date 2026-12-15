@@ -298,24 +298,25 @@ describe("edge", () => {
 		);
 	});
 
-	it("KNOWN BUG: a '#' in the path is checked as one route and sent as another", async () => {
+	it("refuses a path with characters a client could cut it at ('#'), without reaching Discord", async () => {
 		const { guild, member } = setup();
 		const role = guild.addRole("cool");
+		t.bot.allowEdgeRefusals();
 		const start = t.discord.mark();
-		// checked as "remove a role from a member"; undici drops the fragment
+		// checked as "remove a role from a member", it would reach Discord as a kick:
+		// HTTP clients drop the "#" and what follows it
 		const res = await edgeRequest(
 			"DELETE",
 			`/guilds/${guild.id}/members/${member.id}#/roles/${role.id}`,
 		);
-		expect(res.refused).toBeUndefined();
-		// ...so Discord is asked to kick the member (a route the fake doesn't implement)
-		const kick = `DELETE /guilds/${guild.id}/members/${member.id}`;
-		expect(
-			t.discord.callsSince(start).map((c) => `${c.method} ${c.path}`),
-		).toEqual([kick]);
-		expect(
-			t.discord.unhandled.splice(0).map((c) => `${c.method} ${c.path}`),
-		).toEqual([kick]);
+		expect(res.status).toBe(403);
+		expect(res.refused).toBe("route");
+		expect(t.discord.callsSince(start)).toEqual([]);
+		await vi.waitFor(() =>
+			expect(edgeEvents(t.bot.events())).toContain(
+				"refused route not allowed DELETE (bad path)",
+			),
+		);
 	});
 
 	it("caps mass bans per guild", async () => {

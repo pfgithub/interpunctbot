@@ -153,13 +153,19 @@ export class Policy {
 }
 
 /**
+ * A path of RFC 3986's path characters only (unreserved, percent-encoded, sub-delims, ":"
+ * and "@"). Anything else ("#", "?", spaces, "\\", non-ASCII) an HTTP client may cut at
+ * or rewrite, so Discord could see another route than the one checked.
+ */
+const PATH_CHARS = /^(?:[A-Za-z0-9\-._~!$&'()*+,;=:@/]|%[0-9A-Fa-f]{2})*$/;
+
+/**
  * The path without the API prefix and version ("/api/v10/channels/1/messages" →
  * "/channels/1/messages"), with "@" unescaped, or undefined for a malformed path.
  */
 export function normalizePath(rawPath: string): string | undefined {
-	// split always returns at least one part
+	if (!PATH_CHARS.test(rawPath)) return undefined;
 	const p = rawPath
-		.split("?")[0]!
 		.replace(/^\/api(?=\/)/, "")
 		.replace(/^\/v\d+(?=\/)/, "")
 		.replace(/%40/gi, "@");

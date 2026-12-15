@@ -30,14 +30,16 @@ describe("normalizePath", () => {
 		).toBeUndefined();
 		expect(normalizePath("/api/v10/channels//messages")).toBeUndefined();
 		expect(normalizePath("/api/v10/channels/%zz/messages")).toBeUndefined();
-	});
-});
-
-describe("KNOWN BUG: normalizePath", () => {
-	it("lets a '#' through, which undici drops with what follows it", () => {
-		expect(normalizePath("/api/v10/guilds/1/members/2#/roles/3")).toBe(
-			"/guilds/1/members/2#/roles/3",
-		);
+		// characters outside RFC 3986's path: an HTTP client may cut the path there
+		// ("#": DELETE …/members/2#/roles/3 would reach Discord as a kick) or rewrite it
+		for (const bad of [
+			"/api/v10/guilds/1/members/2#/roles/3",
+			"/api/v10/channels/1/messages /x",
+			"/api/v10/channels/1\\messages",
+			"/api/v10/channels/1/messages/é",
+			"/api/v10/channels/1/[messages]",
+		])
+			expect(normalizePath(bad), bad).toBeUndefined();
 	});
 });
 
