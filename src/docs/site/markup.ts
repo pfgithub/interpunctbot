@@ -27,8 +27,6 @@ const md = (args: MarkupArg[], i: number) => args[i]?.safe ?? "";
 
 /** Docs markup → the website's Markdown, for one website build. */
 export class SiteMarkup {
-	/** Docs pages and commands a page links to that don't exist: the build fails on them. */
-	readonly missingPages = new Set<string>();
 	private readonly renderers: Renderers;
 
 	constructor(readonly docs: DocsRegistry) {
@@ -68,10 +66,8 @@ export class SiteMarkup {
 
 	private summaryLine(docsPath: string): string {
 		const page = this.docs.page(docsPath);
-		if (!page) {
-			this.missingPages.add(docsPath);
-			return "\n- " + docsPath + "\n";
-		}
+		// a missing page fails the build first (DocsRegistry.check)
+		if (!page) return "\n- " + docsPath + "\n";
 		const cmd = this.docs.commandAt(docsPath);
 		const usage = cmd?.page?.usage;
 		const head = cmd
@@ -141,10 +137,7 @@ export class SiteMarkup {
 			CmdSummary: (args) => {
 				const name = raw(args, 0).toLowerCase();
 				const docsPath = docs.commandPath(name);
-				if (docsPath === undefined) {
-					this.missingPages.add("command " + name);
-					return "";
-				}
+				if (docsPath === undefined) return "";
 				return this.summaryLine(docsPath);
 			},
 			LinkSummary: (args) => this.summaryLine(raw(args, 0)),

@@ -1,6 +1,6 @@
-// Outside production the docs registry checks every page's markup when it is built
-// (src/docs/registry.ts DocsRegistry): a page with an unknown docs function, or one that
-// links to a page or names a command that doesn't exist, stops the bot at startup.
+// The docs registry's check (src/docs/registry.ts DocsRegistry.check, run at startup
+// outside production and by the website build): a page with an unknown docs function, or
+// one that links to a page or names a command that doesn't exist, fails it.
 
 import { describe, expect, it } from "vitest";
 import { DocsRegistry, topicDocsPage } from "../../src/docs/registry";
@@ -13,14 +13,14 @@ describe("the docs registry", () => {
 			summary: "A page.",
 			short: "{Title|Good}\nUse {Code|ip!help}.",
 		});
-		expect(() => new DocsRegistry([good], [])).not.toThrow();
+		expect(() => new DocsRegistry([good], []).check()).not.toThrow();
 		const bad = topicDocsPage({
 			path: "/test/confirm/bad",
 			title: "Bad",
 			summary: "A page.",
 			short: "{NoSuchFunction|x}",
 		});
-		expect(() => new DocsRegistry([good, bad], [])).toThrow(
+		expect(() => new DocsRegistry([good, bad], []).check()).toThrow(
 			"docs markup function {NoSuchFunction} not found",
 		);
 	});
@@ -32,7 +32,7 @@ describe("the docs registry", () => {
 			summary: "A page.",
 			short: "{LinkDocs|/test/nowhere}\n{CmdSummary|nosuch}\nUse {Command|nosuch thing}.",
 		});
-		expect(() => new DocsRegistry([linking], [])).toThrow(
+		expect(() => new DocsRegistry([linking], []).check()).toThrow(
 			"docs refer to what doesn't exist:\n" +
 				"/test/links: links to a missing page /test/nowhere\n" +
 				'/test/links: summarises a command with no page "nosuch"\n' +

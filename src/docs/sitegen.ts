@@ -42,6 +42,7 @@ export async function generateSite(
 	slashCommands: SlashCommandList,
 ): Promise<void> {
 	// what can fail fails before anything is written
+	docs.check();
 	checkSlashDescriptions(slashCommands);
 	// help in step with the code: entries, links, short parts, areas, examples (src/docs/drift.ts)
 	const drift = helpDrift(docs, slashCommands);
@@ -66,11 +67,6 @@ export async function generateSite(
 		recordedSite,
 		slashCommands,
 	);
-	if (site.missingPages.size)
-		throw new Error(
-			"sitegen: links to missing docs pages: " +
-				[...site.missingPages].join(", "),
-		);
 
 	// the previous output
 	await fs.rm(contentDir, { recursive: true, force: true });

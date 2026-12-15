@@ -3,7 +3,6 @@
 // features' pages (src/bot/framework/runtime.ts createDocs) and passes it to what reads
 // it: help, argument errors, the slash descriptions and the website (src/docs/sitegen.ts).
 
-import { env } from "../env";
 import { logger } from "../observability/log";
 import { confirmMarkup } from "./markup/functions";
 import { renderMarkup } from "./markup/parse";
@@ -169,28 +168,32 @@ export class DocsRegistry {
 				this.bySlashPath.set(cmd.slashPath.join(" "), cmd);
 			}
 		}
-		// outside production a page with an unknown function or wrong arguments, or one that
-		// refers to a page or command that doesn't exist, stops the bot at startup
-		if (!env.production) {
-			const problems: string[] = [];
-			for (const page of pages)
-				for (const markup of [
-					page.body,
-					page.more ?? "",
-					page.summaries.title,
-					page.summaries.usage ?? "",
-					page.summaries.description,
-				]) {
-					confirmMarkup(markup);
-					for (const problem of this.missingReferences(markup))
-						problems.push(`${page.path}: ${problem}`);
-				}
-			if (problems.length)
-				throw new Error(
-					"docs refer to what doesn't exist:\n" + problems.join("\n"),
-				);
-		}
 		log.info("pages registered", { pages: this.pageMap.size });
+	}
+
+	/**
+	 * Throws if a page's markup calls an unknown function or calls one wrongly, or refers
+	 * to a page or command that doesn't exist. The bot checks outside production
+	 * (framework/runtime.ts createDocs), and the website build always does (sitegen.ts).
+	 */
+	check(): void {
+		const problems: string[] = [];
+		for (const page of this.pageMap.values())
+			for (const markup of [
+				page.body,
+				page.more ?? "",
+				page.summaries.title,
+				page.summaries.usage ?? "",
+				page.summaries.description,
+			]) {
+				confirmMarkup(markup);
+				for (const problem of this.missingReferences(markup))
+					problems.push(`${page.path}: ${problem}`);
+			}
+		if (problems.length)
+			throw new Error(
+				"docs refer to what doesn't exist:\n" + problems.join("\n"),
+			);
 	}
 
 	/** The pages and commands `markup` refers to that don't exist, one line each. */
