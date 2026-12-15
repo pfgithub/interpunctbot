@@ -585,6 +585,30 @@ describe("quickrank / rank", () => {
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
 
+	it("KNOWN BUG: Give a rank with more than 25 ranks offers only 25 of them", async () => {
+		const s = setup();
+		const many = Array.from({ length: 30 }, (_, i) =>
+			s.guild.addRole(`R${i + 1}`),
+		);
+		await deliver(s, { bare: many });
+		const { ix } = await messageMenu(s);
+		const menuPanel = new Panel(
+			t.discord,
+			t.discord.replyMessage(ix),
+			s.owner,
+		);
+		const press = t.discord.clickButton(
+			menuPanel.message,
+			s.owner,
+			menuPanel.button("Give a rank")!.custom_id!,
+		);
+		const panel = await t.discord.waitForInteractionResponse(press);
+		const offered = buttonsOf(panel.data)
+			.filter((c) => c.options)
+			.flatMap((c) => c.options.map((o: any) => o.label));
+		expect(offered).toHaveLength(25);
+	});
+
 	it("reaction ranking: react with the rank emoji, then ✅, gives the role", async () => {
 		const s = setup();
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
