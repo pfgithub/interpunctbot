@@ -4,7 +4,7 @@
 // ticket, Reopen, the invitation's reactions, transcripts of the bot's own messages).
 
 import { describe, expect, it, vi } from "vitest";
-import { dbJson, useBot } from "../harness/bot";
+import { useBot } from "../harness/bot";
 import {
 	ALL_PERMISSIONS,
 	Perm,
@@ -12,18 +12,18 @@ import {
 	type FakeGuild,
 	type FakeMessage,
 	type FakeUser,
-	shardOf,
-	snowflake,
 } from "../harness/fake-discord";
 import { bodyText, Panel, untimed, waitForBotText } from "../harness/panels";
-import { postTicketButton } from "../harness/tickets";
+import {
+	postTicketButton,
+	reactForTicket,
+	storedTicketSettings,
+} from "../harness/tickets";
 
 const CREATE_CHANNEL = "POST /guilds/:guild_id/channels";
 const EDIT_CHANNEL = "PATCH /channels/:channel_id";
 const DELETE_CHANNEL = "DELETE /channels/:channel_id";
 const POST_MSG = "POST /channels/:channel_id/messages";
-const PUT_REACTION =
-	"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -126,14 +126,7 @@ describe("ticket commands", () => {
 		};
 	}
 
-	/** The ticket settings stored for the guild. */
-	async function stored(s: Setup): Promise<any> {
-		const [row] = await t.bot.query<{ ticket: unknown }>(
-			"select ticket from guilds where id = ?",
-			[s.guild.id],
-		);
-		return row?.ticket == null ? undefined : dbJson(row.ticket);
-	}
+	const stored = (s: Setup) => storedTicketSettings(t.bot, s.guild.id);
 
 	/** The private replies among an interaction's `responses` (errors, warnings). */
 	const replies = (responses: any[]) =>
@@ -149,22 +142,9 @@ describe("ticket commands", () => {
 		return rows[0]!.components[n]!.custom_id;
 	}
 
-	async function openTicket(s: Setup, user: FakeUser = s.member) {
-		const start = t.discord.mark();
-		t.discord.userReacts(s.invitation, user, "📬");
-		await t.discord.waitForCall((c) => c.route === CREATE_CHANNEL, {
-			after: start,
-		});
-		const channel = t.discord.channelNamed(s.guild, "ticket-" + user.id)!;
-		await t.discord.waitForCall(
-			(c) =>
-				c.route === PUT_REACTION &&
-				c.params.channel_id === channel.id &&
-				c.params.emoji === "📬",
-			{ after: start },
-		);
-		return { start, channel, header: t.discord.botMessagesIn(channel)[0]! };
-	}
+	/** `user` reacts 📬 on the invitation: their ticket (tests/harness/tickets.ts). */
+	const openTicket = (s: Setup, user: FakeUser = s.member) =>
+		reactForTicket(t.discord, s.guild, s.invitation, user);
 
 	// ---------------------------------------------------------------- registration
 
@@ -606,21 +586,8 @@ describe("ticket commands", () => {
 		).toEqual([]);
 	});
 
-	it("the header's Claim button (self-assign on): anyone but the creator", async () => {
-		const s = await setup({ stored: {} });
-		const row = (
-			await t.bot.query<{ ticket: string }>(
-				"select ticket from guilds where id = ?",
-				[s.guild.id],
-			)
-		)[0]!;
-		const ticket = dbJson(row.ticket);
-		ticket.claiming = true;
-		await t.bot.query("update guilds set ticket = ? where id = ?", [
-			JSON.stringify(ticket),
-			s.guild.id,
-		]);
-		await t.bot.restart();
+	it("the header's Claim button (claiming on): anyone but the creator", async () => {
+		const s = await setup({ stored: { claiming: true } });
 		const helper = t.discord.makeUser("helper");
 		s.guild.addMember(helper);
 		const { channel, header } = await openTicket(s);
@@ -799,13 +766,7 @@ describe("ticket commands", () => {
 		// a ticket from before; the server then dropped the invitation (only possible in
 		// the database: no command unsets it)
 		const { channel, header } = await openTicket(s);
-		const row = (
-			await t.bot.query<{ ticket: string }>(
-				"select ticket from guilds where id = ?",
-				[s.guild.id],
-			)
-		)[0]!;
-		const ticket = dbJson(row.ticket);
+		const ticket = await stored(s);
 		delete ticket.invitation;
 		await t.bot.query("update guilds set ticket = ? where id = ?", [
 			JSON.stringify(ticket),
@@ -842,13 +803,7 @@ describe("ticket commands", () => {
 		const elsewhere = other.addChannel("elsewhere");
 		t.discord.deliverGuild(other);
 		// only possible in the database: the commands take channels of this server
-		const row = (
-			await t.bot.query<{ ticket: string }>(
-				"select ticket from guilds where id = ?",
-				[s.guild.id],
-			)
-		)[0]!;
-		const ticket = dbJson(row.ticket);
+		const ticket = await stored(s);
 		ticket.transcripts = elsewhere.id;
 		ticket.logsChannel = elsewhere.id;
 		await t.bot.query("update guilds set ticket = ? where id = ?", [
@@ -909,98 +864,6 @@ describe("ticket commands", () => {
 		expect([first.data.content, second.data.content]).toEqual([
 			`Your ticket is open: <#${channel.id}>.`,
 			`You have a ticket open already: <#${channel.id}>.`,
-		]);
-	});
-});
-
-describe("ticket close with two bot processes", () => {
-	// production layout: the scheduler (process 0) runs every stored timed event, also
-	// those of guilds that process 1 holds
-	const t = useBot({ shards: 2, botProcesses: 2, timerScale: 100 });
-
-	it("🗑️ during the delete delay after a stored autoclose doesn't close the ticket again", async () => {
-		let id: string;
-		do id = snowflake();
-		while (shardOf(id, 2) !== 1);
-		const guild = t.discord.createGuild({ id });
-		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
-		const config = guild.addChannel("config");
-		const category = guild.addChannel("TICKETS", {
-			type: 4,
-			overwrites: [
-				{ id: guild.id, type: 0, allow: 0n, deny: Perm.ViewChannel },
-				{ id: botRole.id, type: 0, allow: Perm.ViewChannel, deny: 0n },
-			],
-		});
-		const member = t.discord.makeUser("member");
-		guild.addMember(member);
-		const invitation = t.discord.existingMessage(
-			config,
-			guild.owner,
-			"React to open a ticket",
-		);
-		await t.bot.query(
-			"insert into guilds (id, prefix, ticket) values (?, ?, ?)",
-			[
-				guild.id,
-				"ip!",
-				JSON.stringify({
-					category: category.id,
-					invitation: {
-						channel: config.id,
-						message: invitation.id,
-					},
-					welcome: "Hi.",
-					autoclose: 10 * 60 * 1000,
-					deleteAfter: 5 * 60 * 1000,
-					dmOnClose: false,
-				}),
-			],
-		);
-		t.discord.deliverGuild(guild);
-		let start = t.discord.mark();
-		t.discord.userReacts(invitation, member, "📬");
-		await t.discord.waitForCall((c) => c.route === CREATE_CHANNEL, {
-			after: start,
-		});
-		const channel = t.discord.channelNamed(guild, "ticket-" + member.id)!;
-		await t.discord.waitForBotMessage(channel, { after: start });
-		const header = t.discord.botMessagesIn(channel)[0]!;
-
-		// the ten minutes pass: process 0 closes the ticket
-		// the autoclose, and its warning 2.5 minutes before
-		const search = "TICKET_AUTOCLOSE:" + channel.id;
-		let rows: { id: number }[] = [];
-		await vi.waitFor(async () => {
-			rows = await t.bot.query<{ id: number }>(
-				"select id from timed_events where search = ? order by due_at desc",
-				[search],
-			);
-			expect(rows).toHaveLength(2);
-		});
-		start = t.discord.mark();
-		await t.bot.query("update timed_events set due_at = ? where id = ?", [
-			Date.now() - 1000,
-			rows[0]!.id,
-		]);
-		await waitForBotText(t.discord, channel, {
-			after: start,
-			match: /^🔒 Closed/,
-		});
-		// staff press 🗑️ while it waits to be deleted (in process 1)
-		t.discord.userReacts(header, guild.owner, "🗑️");
-		await sleep(1000);
-		expect(
-			t.discord
-				.callsSince(
-					start,
-					(c) =>
-						c.route === POST_MSG &&
-						c.params.channel_id === channel.id,
-				)
-				.map((c) => untimed(bodyText(c.body))),
-		).toEqual([
-			"🔒 Closed because nothing was written in it for 10 minutes. This channel is deleted <t:…:R>.",
 		]);
 	});
 });

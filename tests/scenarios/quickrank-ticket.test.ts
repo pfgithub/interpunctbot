@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { pressTicketButton } from "../harness/tickets";
 import {
 	Perm,
 	type FakeChannel,
@@ -124,17 +125,7 @@ describe("quickrank: ranks from a ticket header", () => {
 	}
 
 	/** The member opens a ticket; its channel and first message. */
-	async function openTicket(s: Setup) {
-		const start = t.discord.mark();
-		const click = t.discord.clickButton(s.button, s.member, s.customId);
-		await t.discord.waitForInteractionResponse(click, { nth: 1 });
-		const channel = t.discord.channelNamed(
-			s.guild,
-			"ticket-" + s.member.id,
-		)!;
-		await t.discord.waitForBotMessage(channel, { after: start });
-		return { channel, header: t.discord.botMessagesIn(channel)[0]! };
-	}
+	const openTicket = (s: Setup) => pressTicketButton(t.discord, s, s.member);
 
 	const buttonsOf = (m: FakeMessage) =>
 		(m.components as any[])[0].components.map(
