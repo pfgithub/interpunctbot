@@ -26,6 +26,7 @@ import { wireEmbeds, type Embed } from "./embed";
 import type { ModalItem } from "./modal";
 import { Text, toText } from "./markup";
 import { truncate } from "../../lib/text";
+import { optional } from "../../lib/optional";
 
 type ButtonStyle = "primary" | "secondary" | "success" | "danger";
 /** A plain message's components have custom_ids; an element's may carry its messages. */
@@ -332,11 +333,11 @@ export function wireSelect(
 		);
 	const common = {
 		custom_id: checkCustomId(customId),
-		...(c.placeholder === undefined ? {} : { placeholder: c.placeholder }),
-		...(c.min === undefined ? {} : { min_values: c.min }),
-		...(c.max === undefined ? {} : { max_values: c.max }),
-		...(c.disabled === undefined ? {} : { disabled: c.disabled }),
-		...(c.required === undefined ? {} : { required: c.required }),
+		...optional("placeholder", c.placeholder),
+		...optional("min_values", c.min),
+		...optional("max_values", c.max),
+		...optional("disabled", c.disabled),
+		...optional("required", c.required),
 	};
 	const ids = (type: d.SelectMenuDefaultValueType, list?: string[]) =>
 		list && { default_values: list.map((id) => ({ id, type })) };
@@ -359,15 +360,11 @@ export function wireSelect(
 					return {
 						label: o.label,
 						value: o.value,
-						...(o.description === undefined
-							? {}
-							: { description: o.description }),
+						...optional("description", o.description),
 						...(o.emoji === undefined
 							? {}
 							: { emoji: wireEmoji(o.emoji) }),
-						...(o.default === undefined
-							? {}
-							: { default: o.default }),
+						...optional("default", o.default),
 					};
 				}),
 			};
@@ -400,9 +397,7 @@ export function wireSelect(
 				type: d.ComponentType.ChannelSelect,
 				...common,
 				...ids(T.Channel, c.defaults),
-				...(c.channelTypes === undefined
-					? {}
-					: { channel_types: c.channelTypes }),
+				...optional("channel_types", c.channelTypes),
 			} as d.APIChannelSelectComponent;
 	}
 }
@@ -474,7 +469,7 @@ export function wireAttachments(
 	return files.map((f, id) => ({
 		id,
 		filename: uploadName(f),
-		...(f.description === undefined ? {} : { description: f.description }),
+		...optional("description", f.description),
 	}));
 }
 
@@ -506,10 +501,8 @@ function wirePoll(p: Poll): d.RESTAPIPoll {
 				},
 			};
 		}),
-		...(p.hours === undefined ? {} : { duration: p.hours }),
-		...(p.multiselect === undefined
-			? {}
-			: { allow_multiselect: p.multiselect }),
+		...optional("duration", p.hours),
+		...optional("allow_multiselect", p.multiselect),
 	};
 }
 
@@ -521,6 +514,6 @@ export function wireFiles(msg: { files?: readonly Upload[] }): WireFile[] {
 	return (msg.files ?? []).map((f) => ({
 		name: uploadName(f),
 		data: f.data,
-		...(f.contentType === undefined ? {} : { contentType: f.contentType }),
+		...optional("contentType", f.contentType),
 	}));
 }

@@ -15,6 +15,7 @@ import {
 	type WithoutType,
 } from "./message";
 import { MAX_MODAL_TEXT } from "./limits";
+import { optional } from "../../lib/optional";
 
 /** A select menu in a modal: its key is its custom_id, and it can't be disabled. */
 export type ModalSelect = DistributiveOmit<
@@ -134,15 +135,13 @@ function choices(options: ChoiceOption[]) {
 	return options.map((o) => ({
 		value: o.value,
 		label: o.label,
-		...(o.description === undefined ? {} : { description: o.description }),
-		...(o.default === undefined ? {} : { default: o.default }),
+		...optional("description", o.description),
+		...optional("default", o.default),
 	}));
 }
 
 function wireInput(input: ModalInput, key: string): d.APIComponentInLabel {
 	const T = d.ComponentType;
-	const optional = <K extends string, V>(k: K, v: V | undefined) =>
-		(v === undefined ? {} : { [k]: v }) as { [P in K]?: V };
 	switch (input.type) {
 		case "textInput":
 			return {
@@ -226,9 +225,7 @@ export function wireModal(m: Modal): d.APIModalInteractionResponseCallbackData {
 			return {
 				type: d.ComponentType.Label,
 				label: item.label,
-				...(item.description === undefined
-					? {}
-					: { description: item.description }),
+				...optional("description", item.description),
 				component: wireInput(item.input, item.key),
 			};
 		},

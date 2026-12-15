@@ -6,6 +6,7 @@ import { comparePositions } from "../../../lib/role-order";
 import type { GuildLookup } from "../../framework";
 import type { QuickrankConfig } from "./storage";
 import type { GuildId, RoleId } from "../../../lib/snowflake";
+import { optional } from "../../../lib/optional";
 
 /** A rank: a role and the ways to give it. */
 export type Rank = {
@@ -67,8 +68,8 @@ export function ranksOf(
 				names: Object.values(config.byName)
 					.filter((n) => n.role === role)
 					.map((n) => n.name),
-				...(emoji === undefined ? {} : { emoji }),
-				...(time === undefined ? {} : { time }),
+				...optional("emoji", emoji),
+				...optional("time", time),
 				gives: config.alsoGives[role] ?? [],
 			};
 		})

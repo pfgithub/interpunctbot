@@ -9,6 +9,7 @@
 import type * as d from "discord-api-types/v10";
 import { Text, toText } from "./markup";
 import { truncate } from "../../lib/text";
+import { optional } from "../../lib/optional";
 
 export type Embed = {
 	readonly title?: Text;
@@ -119,25 +120,21 @@ export function wireEmbeds(embeds: readonly Embed[]): d.APIEmbed[] {
 		if (e.footer)
 			json.footer = {
 				text: cut("footer", e.footer.text),
-				...(e.footer.iconUrl === undefined
-					? {}
-					: { icon_url: e.footer.iconUrl }),
+				...optional("icon_url", e.footer.iconUrl),
 			};
 		if (e.image !== undefined) json.image = { url: e.image };
 		if (e.thumbnail !== undefined) json.thumbnail = { url: e.thumbnail };
 		if (e.author)
 			json.author = {
 				name: cut("author", e.author.name),
-				...(e.author.url === undefined ? {} : { url: e.author.url }),
-				...(e.author.iconUrl === undefined
-					? {}
-					: { icon_url: e.author.iconUrl }),
+				...optional("url", e.author.url),
+				...optional("icon_url", e.author.iconUrl),
 			};
 		if (e.fields)
 			json.fields = e.fields.map((f) => ({
 				name: cut("field name", f.name.markdown),
 				value: cut("field value", f.value.markdown),
-				...(f.inline === undefined ? {} : { inline: f.inline }),
+				...optional("inline", f.inline),
 			}));
 		total +=
 			(json.title?.length ?? 0) +
