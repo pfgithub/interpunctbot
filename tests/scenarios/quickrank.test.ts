@@ -481,6 +481,52 @@ describe("quickrank / rank", () => {
 		).toEqual([[7, "Took <@&<role:SUB-10>> back from <@<user:member>>."]]);
 	});
 
+	it("Give a rank, Type their time: the timed rank the time is under, or why none", async () => {
+		const s = setup();
+		await deliver(s, {
+			times: [
+				[10, s.sub10],
+				[15, s.sub15],
+				[20, s.sub20],
+			],
+		});
+		const { ix, menu } = await messageMenu(s);
+		expect(menuButtons(menu)).toContainEqual(["Give a rank", undefined]);
+		const menuPanel = new Panel(
+			t.discord,
+			t.discord.replyMessage(ix),
+			s.owner,
+		);
+		const press = t.discord.clickButton(
+			menuPanel.message,
+			s.owner,
+			menuPanel.button("Give a rank")!.custom_id!,
+		);
+		await t.discord.waitForInteractionResponse(press);
+		const give = new Panel(
+			t.discord,
+			t.discord.replyMessage(press),
+			s.owner,
+		);
+		const typed = async (time: string) => {
+			await give.press("Type their time");
+			return (await give.submit({ Time: time })).map((r) =>
+				t.discord.redact(textOf(r.data)),
+			);
+		};
+		expect(await typed("soon")).toEqual([
+			"<:warning:0> I can't read `soon` as a time: try something like `9:41` or `12m 5s`.",
+		]);
+		expect(await typed("25:00")).toEqual([
+			"<:warning:0> No timed rank is for a time of `25:00`.",
+		]);
+		// under 15 minutes, the smallest time it is under
+		expect(await typed("12:30")).toEqual([
+			"Gave <@<user:member>> <@&<role:SUB-15>>.\n-# I posted it under their message.",
+		]);
+		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-15"]);
+	});
+
 	it("reaction ranking: react with the rank emoji, then ✅, gives the role", async () => {
 		const s = setup();
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
