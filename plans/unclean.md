@@ -206,6 +206,47 @@ knows. Each one wants a single source that the others read, not a check that the
 - **Setters that hand data to modules:** `setCommandIds` and `setCommandIdRefresh` (`slash-mentions.ts`), `setGatewayInfo` and `setTimedEventsDb` (metrics), `setLogShard`, `setEditInterval`, and `onElementsPurged` (`jobs/retention.ts`). Also the exported mutable `serverStartTime` (`lib/errors.ts`). Each is a value the bot could pass in where it builds the module (More #1).
 - **Removed-command notices** (`channels/removed.ts`) build fake help paths (`/help/deprecated/…`, `/help/removed/…`) and a "renamed as part of Interpunct Bot 3.0" text. A notice is a command that only answers, but it needs a docs path because every command must have one.
 
+# Full pass: every file
+
+The lists above come from searches, so they miss what no search finds. Once a session's
+current items are done, it reads every file in its share (below), whatever its state, and
+fixes what it finds there. Example: `observability/log.ts` parses `JOURNAL_STREAM` itself
+(`js.split(":")`, `js` for a name) instead of `env.ts` giving `{ dev, ino }`. It checks the
+journal with `fstat` on import, and it calls a process index `shard` (`setLogShard`, the
+`shard=` field). None of that is listed above.
+
+For each file, check:
+
+- Its name, and every name in it, against `plans/naming.md`.
+- Whether it should exist: merge it, split it or move it to where it belongs.
+- Parsing, formatting or rules that another file already has, and facts known in two places
+  (see "Parallel sources of truth").
+- Types: `as` casts, `any`, optional fields that are really a union, strings that should be
+  a union or a branded id, and stringly-typed references.
+- Error handling and async: swallowed errors, unawaited promises, work done on import.
+- Dead code, unused parameters, needless indirection, functions that are too long or take
+  too many parameters.
+- Comments against `plans/naming.md`.
+- Its tests: they test what the file promises, through helpers, not by copying them.
+
+A file's share follows who owns its area. Scenario tests go with the feature they test; tests
+with no single feature go to D.
+
+- **A:** `src/edge`, `src/transport`, `src/observability`, `src/lib`, and `src/env.ts`,
+  `launcher.ts`, `config.ts`, `paths.ts`. Also `scripts/`, `nix/`, `.github/`, `config/`,
+  `assets/`, `tools/`, `website/`, the root config files, `README.md`, `CLAUDE.md`,
+  `plans/` and `tests/edge`. Features: `channels`, `debug`, `emoji`, `logging`, `msgtools`,
+  `pictest`, `speedrun`.
+- **B:** the features `games`, `fun`, `styles`, `panels` and `help`, and all of `demo/`.
+- **C:** `src/db`, `src/jobs`, `src/migrate.ts` and `migrations/`. Features: `autoban`,
+  `autodelete`, `custom-commands`, `pinbottom`, `quickrank`, `settings`, `tickets`,
+  `welcome`.
+- **D:** `src/bot/framework`, `src/docs`, and the files directly in `src/bot` and
+  `src/bot/events`, with `features/index.ts`. Also `tests/harness`, `tests/fixtures`,
+  `tests/unit`, and the scenario tests of no single feature.
+
+A session says in its report which files it read, so none is skipped.
+
 # Confirmation pass
 
 Surely once all of these are fixed there will be many more code uncleanliness issues to find. This could go on forever but eventually we will reach diminishing returns, at which point it is time to stop.
