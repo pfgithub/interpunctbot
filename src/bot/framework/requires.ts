@@ -24,6 +24,7 @@ import { code, refOf, typedCommand } from "./naming";
 export type RunnerPerm =
 	| "manage_server" // Manage Server (or Administrator)
 	| "manage_channels"
+	| "manage_roles"
 	| "manage_emoji"
 	| "manage_messages" // Manage Messages in the server (for commands that act on all channels)
 	| "manage_messages_here" // Manage Messages in this channel
@@ -79,6 +80,7 @@ const PERMISSIONS: {
 } = {
 	manage_server: { bit: P.ManageGuild, name: "Manage Server" },
 	manage_channels: { bit: P.ManageChannels, name: "Manage Channels" },
+	manage_roles: { bit: P.ManageRoles, name: "Manage Roles" },
 	manage_emoji: { bit: P.ManageGuildExpressions, name: "Manage Expressions" },
 	manage_messages: { bit: P.ManageMessages, name: "Manage Messages" },
 	manage_messages_here: {

@@ -56,7 +56,6 @@ import {
 	type Row,
 	type InServer,
 	type Update,
-	manageServer,
 } from "../../framework";
 import { vetStoredText } from "./stored-text";
 import { quoted, staffPingText } from "./messages";
@@ -972,13 +971,26 @@ async function postButton(
 	});
 }
 
+/**
+ * Who may use the panel: it makes channels, sets their permissions and gives roles access
+ * to them, so whoever uses it must be able to do that themselves.
+ */
+export const MANAGES_TICKETS: InServer = Object.freeze({
+	guild: true,
+	runner: Object.freeze([
+		"manage_server",
+		"manage_channels",
+		"manage_roles",
+	] as const),
+});
+
 export const ticketPanel = element<State, Msg, InServer>({
 	kind: "TICKETS",
 	// the panel's state is the ticket settings, read through their check
 	state: TICKET_CONFIG,
 	home: (ctx) => loadTicketConfig(ctx.guild.id),
 	openedBy: { slash: "ticket" },
-	requires: manageServer,
+	requires: MANAGES_TICKETS,
 	encode: (msg) =>
 		msg.t === "set"
 			? [TAG.set, PART_TAG[msg.part]]
@@ -1033,7 +1045,7 @@ export const ticketCommand: Command = command({
 		noExamples: "The panel is interactive: see the guide above.",
 	},
 	args: {},
-	requires: manageServer,
+	requires: MANAGES_TICKETS,
 	async run(ctx) {
 		return ticketPanel.create(ctx, await loadTicketConfig(ctx.guild.id), {
 			visibility: "private",
