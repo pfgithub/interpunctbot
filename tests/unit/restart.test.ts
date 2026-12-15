@@ -1,6 +1,6 @@
 // src/bot/features/debug/restart.ts: ip!restart's marker and the "Bot restarted" edit.
 
-import { mkdtempSync, existsSync, rmSync } from "node:fs";
+import { mkdtempSync, existsSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -49,6 +49,16 @@ describe("the restart report", () => {
 			async (...a) => void edits.push(a),
 			0,
 		);
+		expect(edits).toEqual([]);
+	});
+
+	it("a marker without its message is refused, with no edit", async () => {
+		const file = markerFile();
+		writeFileSync(file, JSON.stringify({ atMs: 0 }));
+		const edits: unknown[][] = [];
+		await expect(
+			reportRestart(file, async (...a) => void edits.push(a), 0),
+		).rejects.toThrow("isn't one");
 		expect(edits).toEqual([]);
 	});
 });

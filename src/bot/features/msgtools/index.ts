@@ -19,7 +19,7 @@ export const msgtools: Feature = {
 			id: "edit",
 			label: "Edit",
 			offer: canEdit,
-			// a welcome or goodbye message as posted: its setting (UX proposal)
+			// a welcome or goodbye message as posted: its setting
 			run: async (ctx, m) =>
 				editRefusal(ctx, m) ??
 				(await memberMessageEditor(ctx, m)) ??
