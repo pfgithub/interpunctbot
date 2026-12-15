@@ -2,15 +2,15 @@
 // plain text and components v2 layouts.
 
 import { embed, md, none, raw } from "../../framework";
-import { cdn, markers } from "./images";
-import { label, postSample, type Topic } from "./topic";
+import { discordCdn, markers } from "./images";
+import { sampleLabel, postSample, type Topic } from "./topic";
 
 export const embedsTopic: Topic = {
 	summary:
 		"an embed with every field, a description-only embed, an embed without a color, two embeds in one message",
 	async post(ctx) {
 		await postSample(ctx, {
-			text: label(
+			text: sampleLabel(
 				"embeds",
 				1,
 				"every field: author with an icon, title with a link, description, color, fields, thumbnail, image, footer with an icon, timestamp",
@@ -20,7 +20,7 @@ export const embedsTopic: Topic = {
 					author: {
 						name: "inter·punct",
 						url: "https://interpunct.info",
-						iconUrl: cdn.avatar(0),
+						iconUrl: discordCdn.avatar(0),
 					},
 					title: "The title, which links to interpunct.info",
 					url: "https://interpunct.info",
@@ -40,18 +40,18 @@ export const embedsTopic: Topic = {
 							inline: true,
 						},
 					],
-					thumbnail: cdn.avatar(1),
-					image: cdn.avatar(2),
+					thumbnail: discordCdn.avatar(1),
+					image: discordCdn.avatar(2),
 					footer: {
 						text: "The footer, with an icon",
-						iconUrl: cdn.emoji(markers.success),
+						iconUrl: discordCdn.emoji(markers.success),
 					},
 					timestamp: new Date(ctx.now()),
 				}),
 			],
 		});
 		await postSample(ctx, {
-			text: label("embeds", 2, "a description-only embed"),
+			text: sampleLabel("embeds", 2, "a description-only embed"),
 			embeds: [
 				embed({
 					description:
@@ -60,7 +60,7 @@ export const embedsTopic: Topic = {
 			],
 		});
 		await postSample(ctx, {
-			text: label("embeds", 3, "an embed without a color"),
+			text: sampleLabel("embeds", 3, "an embed without a color"),
 			embeds: [
 				embed({
 					title: "No color",
@@ -70,7 +70,7 @@ export const embedsTopic: Topic = {
 			],
 		});
 		await postSample(ctx, {
-			text: label("embeds", 4, "two embeds in one message"),
+			text: sampleLabel("embeds", 4, "two embeds in one message"),
 			embeds: [
 				embed({ description: "The first embed.", color: 0xda373c }),
 				embed({ description: "The second embed.", color: 0x23a55a }),

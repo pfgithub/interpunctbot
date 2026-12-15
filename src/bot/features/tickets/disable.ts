@@ -18,6 +18,7 @@ import {
 	type Layout,
 	type InServer,
 	type Text,
+	manageServer,
 } from "../../framework";
 import { saveTicketConfig } from "./storage";
 
@@ -34,8 +35,6 @@ type Answer = "disable" | "always" | "cancel";
 
 /** The kind of ask, for "Don't ask again" (asking.ts asksSkipped). */
 export const DISABLE_ASK = "ticket-disable" satisfies Ask;
-
-const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
 const done = (text: Text): Layout<Answer> =>
 	layout([container({}, [textBlock(text)])]);

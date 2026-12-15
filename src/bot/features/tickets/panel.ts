@@ -12,6 +12,7 @@
 // transcripts channel in it. "Fix it" sets a category's permissions the way tickets need
 // them, and choosing staff lets them see the category.
 
+import { keysOf } from "../../../lib/safekeys";
 import { backToSettings } from "../settings/back";
 import {
 	ChannelType,
@@ -55,11 +56,12 @@ import {
 	type Row,
 	type InServer,
 	type Update,
+	manageServer,
 } from "../../framework";
 import { vetStoredText } from "./stored-text";
-import { staffPingText } from "./messages";
+import { quoted, staffPingText } from "./messages";
 import { DEFAULT_DELETE_AFTER_MS } from "./close";
-import { createTicket, createTicketButton } from "./create";
+import { CATEGORY_MAX, createTicket, createTicketButton } from "./create";
 import { DISABLE_ASK, disableConfirmation, turnTicketsOff } from "./disable";
 import type { Overwrite } from "../../../transport/guilds";
 import { botLacks } from "./bot-permissions";
@@ -101,11 +103,12 @@ type Msg =
 
 const WARNING = 0xc46800;
 const ON = 0x23a55a;
-const H = 60 * 60_000;
-const CLOSE_AFTER = [H, 6 * H, 24 * H, 3 * 24 * H, 7 * 24 * H];
-const M = 60_000;
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+const CLOSE_AFTER = [HOUR, 6 * HOUR, DAY, 3 * DAY, 7 * DAY];
 /** how long a closed ticket's channel stays: the first is the default */
-const DELETE_AFTER = [DEFAULT_DELETE_AFTER_MS, 5 * M, H, 24 * H];
+const DELETE_AFTER = [DEFAULT_DELETE_AFTER_MS, 5 * MINUTE, HOUR, DAY];
 const NEVER = "never";
 const CREATOR_CLOSES = "creator";
 const DM_ON_CLOSE = "dm";
@@ -315,17 +318,14 @@ function readiness(
 
 // ---------------------------------------------------------------- the panel
 
-const quote = (text: string) =>
-	text
-		.split("\n")
-		.map((l) => "> " + l)
-		.join("\n");
-
-/** The category menu, then an offer to make one, or what's wrong with it and Fix it. */
+/**
+ * The category menu, then an offer to make one, or what's wrong with it (`problem`, from
+ * categoryProblem) and Fix it.
+ */
 function categoryBlocks(
 	config: State,
 	ctx: GuildCtx,
-	category: string | undefined,
+	problem: string | undefined,
 ) {
 	return [
 		textBlock(
@@ -347,7 +347,7 @@ function categoryBlocks(
 						[
 							raw(
 								// a deleted category: why, then the same offer
-								(category ? category + "\n" : "") +
+								(problem ? problem + "\n" : "") +
 									"-# No category yet? I'll make one that only your staff and I can see.",
 							),
 						],
@@ -359,10 +359,10 @@ function categoryBlocks(
 						}),
 					),
 				]
-			: category
+			: problem
 				? [
 						section<Msg>(
-							[raw(category)],
+							[raw(problem)],
 							button({
 								label: "Fix it",
 								emoji: "🔧",
@@ -375,8 +375,8 @@ function categoryBlocks(
 	];
 }
 
-/** The transcripts menu, then what's wrong with the channel or an offer to make one. */
-function transcriptsBlocks(config: State, transcripts: string | undefined) {
+/** The transcripts menu, then what's wrong with the channel (`problem`) or an offer to make one. */
+function transcriptsBlocks(config: State, problem: string | undefined) {
 	return [
 		textBlock(
 			raw("**Transcripts**\n-# A copy of every message sent in tickets."),
@@ -390,8 +390,8 @@ function transcriptsBlocks(config: State, transcripts: string | undefined) {
 				on: { t: "set", part: "transcripts", values: [] },
 			}),
 		),
-		...(transcripts
-			? [textBlock(raw(transcripts))]
+		...(problem
+			? [textBlock(raw(problem))]
 			: !config.transcripts && config.category
 				? [
 						section<Msg>(
@@ -493,7 +493,7 @@ function messageBlocks(config: State) {
 		section<Msg>(
 			[
 				raw(
-					`**Welcome message**${config.welcomeDesign ? " ✨" : ""}\n${config.welcome ? quote(config.welcome) : "-# None: tickets start with the member's mention only."}`,
+					`**Welcome message**${config.welcomeDesign ? " ✨" : ""}\n${config.welcome ? quoted(config.welcome) : "-# None: tickets start with the member's mention only."}`,
 				),
 			],
 			button({ label: "Edit", on: { t: "welcome" } }),
@@ -501,7 +501,7 @@ function messageBlocks(config: State) {
 		section<Msg>(
 			[
 				raw(
-					`**Question before it opens**\n${config.question ? quote(config.question) : "-# None: the ticket opens at once."}`,
+					`**Question before it opens**\n${config.question ? quoted(config.question) : "-# None: the ticket opens at once."}`,
 				),
 			],
 			button({ label: "Edit", on: { t: "question" } }),
@@ -509,8 +509,11 @@ function messageBlocks(config: State) {
 	];
 }
 
-/** Post the button, Open a test ticket and Turn tickets off. */
-function actionRow(config: State, category: string | undefined) {
+/**
+ * Post the button, Open a test ticket (not while the category has a problem) and Turn
+ * tickets off.
+ */
+function actionRow(config: State, categoryTrouble: string | undefined) {
 	return row<Msg>(
 		button({
 			label: config.button ? "Post the button again" : "Post the button",
@@ -521,7 +524,7 @@ function actionRow(config: State, category: string | undefined) {
 		}),
 		button({
 			label: "Open a test ticket",
-			disabled: !config.category || !!category,
+			disabled: !config.category || !!categoryTrouble,
 			on: { t: "test" },
 		}),
 		button({
@@ -535,10 +538,10 @@ function actionRow(config: State, category: string | undefined) {
 
 function render(config: State, ctx: GuildCtx) {
 	const s = readiness(ctx, config);
-	const category = config.category
+	const categoryTrouble = config.category
 		? categoryProblem(ctx, config.category)
 		: undefined;
-	const transcripts = config.transcripts
+	const transcriptsTrouble = config.transcripts
 		? transcriptsProblem(ctx, config.transcripts)
 		: undefined;
 	return layout<Msg>([
@@ -547,10 +550,14 @@ function render(config: State, ctx: GuildCtx) {
 		container<Msg>(
 			{
 				accent:
-					category || transcripts ? WARNING : s.ok ? ON : undefined,
+					categoryTrouble || transcriptsTrouble
+						? WARNING
+						: s.ok
+							? ON
+							: undefined,
 			},
 			[
-				...categoryBlocks(config, ctx, category),
+				...categoryBlocks(config, ctx, categoryTrouble),
 				textBlock(
 					raw(
 						"**Staff**\n-# Pinged when the member first writes in their ticket.",
@@ -565,13 +572,13 @@ function render(config: State, ctx: GuildCtx) {
 						on: { t: "set", part: "staff", values: [] },
 					}),
 				),
-				...transcriptsBlocks(config, transcripts),
+				...transcriptsBlocks(config, transcriptsTrouble),
 				...closingBlocks(config),
 				separator(),
 				...messageBlocks(config),
 			],
 		),
-		actionRow(config, category),
+		actionRow(config, categoryTrouble),
 	]);
 }
 
@@ -642,7 +649,7 @@ function questionForm(config: TicketConfig) {
 const POST_TEXT =
 	"**Need help?** Open a ticket: a private channel with the staff.";
 
-function postForm(ctx: GuildCtx, config: TicketConfig) {
+function postForm(config: TicketConfig) {
 	return modal<Msg>({
 		title: "Post the button",
 		keepDraft: false,
@@ -789,7 +796,6 @@ async function setPart(
 			});
 		}
 	}
-	return {};
 }
 
 /** The welcome message form: opens it, then vets and saves the text or design. */
@@ -907,7 +913,9 @@ async function openTestTicket(ctx: GuildCtx): Promise<Update<State, Msg>> {
 		response: reply(
 			raw(
 				"problem" in opened
-					? "I couldn't open a ticket: the category is full or gone."
+					? opened.problem === "full"
+						? `I couldn't open a ticket: the category is full (Discord allows ${CATEGORY_MAX} channels in a category). Delete old tickets, or choose another category above.`
+						: "I couldn't open a ticket: the category is gone. Choose another one above."
 					: `Your test ticket: <#${opened.channel}>. Close it with its Close button.`,
 			),
 			{ visibility: "private" },
@@ -920,7 +928,7 @@ async function postButton(
 	ctx: GuildCtx,
 	state: State,
 ): Promise<Update<State, Msg>> {
-	if (!ctx.input?.fields.has("label")) return { modal: postForm(ctx, state) };
+	if (!ctx.input?.fields.has("label")) return { modal: postForm(state) };
 	// the channel menu's value
 	const channel = ctx.input.chosen("channel")[0] as ChannelId | undefined;
 	const label = ctx.input.text("label").trim() || "Open a ticket";
@@ -961,7 +969,7 @@ export const ticketPanel = element<State, Msg, InServer>({
 	state: TICKET_CONFIG,
 	home: (ctx) => loadTicketConfig(ctx.guild.id),
 	openedBy: { slash: "ticket" },
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	encode: (msg) =>
 		msg.t === "set"
 			? [TAG.set, PART_TAG[msg.part]]
@@ -974,9 +982,7 @@ export const ticketPanel = element<State, Msg, InServer>({
 				? { t: "make", what: a }
 				: undefined;
 		if (tag === TAG.set) {
-			const p = (Object.keys(PART_TAG) as Part[]).find(
-				(k) => PART_TAG[k] === a,
-			);
+			const p = keysOf(PART_TAG).find((k) => PART_TAG[k] === a);
 			return p ? { t: "set", part: p, values: rest } : undefined;
 		}
 		const t = PLAIN.find((k) => TAG[k] === tag);
@@ -1018,7 +1024,7 @@ export const ticketCommand: Command = command({
 		noExamples: "The panel is interactive: see the guide above.",
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	async run(ctx) {
 		return ticketPanel.create(ctx, await loadTicketConfig(ctx.guild.id), {
 			visibility: "private",

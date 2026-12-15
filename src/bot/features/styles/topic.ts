@@ -24,7 +24,7 @@ export type Topic = {
 };
 
 /** The subtext line that says which sample a message is: `-# styles embeds · 2. …`. */
-export function label(topic: string, n: number, what: string): Text {
+export function sampleLabel(topic: string, n: number, what: string): Text {
 	return md`-# styles ${topic} · ${String(n)}. ${what}`;
 }
 

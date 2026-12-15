@@ -13,7 +13,7 @@ import {
 	type InServer,
 } from "../../../src/bot/framework";
 import { savePrefix } from "../../../src/bot/features/settings/storage";
-import { beforeCommand, code } from "../../../src/bot/framework/naming";
+import { code, typedCommand } from "../../../src/bot/framework/naming";
 
 const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
@@ -26,14 +26,14 @@ async function run(ctx: GuildCtx, args: { [name: string]: unknown }) {
 	if (!newPrefix) {
 		// text only: the slash option is required
 		const current = await guild.settings.loadPrefix();
-		const example = beforeCommand(current) + "set prefix !";
+		const example = typedCommand(current, "set prefix !");
 		return reply(
-			md`The prefix for text commands on this server is ${code(current)}. To change it, type ${code(beforeCommand(current) + "set prefix")} and the new prefix, for example ${code(example)}.`,
+			md`The prefix for text commands on this server is ${code(current)}. To change it, type ${code(typedCommand(current, "set prefix"))} and the new prefix, for example ${code(example)}.`,
 			{ visibility },
 		);
 	}
 	await savePrefix(guild.id, newPrefix);
-	const tryIt = code(beforeCommand(newPrefix) + "help");
+	const tryIt = code(typedCommand(newPrefix, "help"));
 	return reply(
 		ctx.surface === "text"
 			? md`The prefix is now ${code(newPrefix)}. Try it: ${tryIt}`

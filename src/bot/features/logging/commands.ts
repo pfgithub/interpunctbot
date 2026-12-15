@@ -9,10 +9,11 @@ import {
 	raw,
 	reply,
 	type Command,
+	manageServer,
 } from "../../framework";
 
 const REMOVED = raw(
-	"Logging has been removed from interpunctbot due to discord policy changes. Please disable logging on your server. If you need this functionality, please find a different bot that can provide it or ask me in the support server: <https://interpunct.info/support>",
+	"I don't keep message logs any more: Discord's rules for them changed. If you need logs, another bot can keep them. Questions: <https://interpunct.info/support>",
 );
 
 const download = command({
@@ -26,7 +27,7 @@ const download = command({
 		examples: [
 			{
 				in: "log download",
-				out: "{Emoji|failure} Logging has been removed from interpunctbot due to discord policy changes. Please disable logging on your server. If you need this functionality, please find a different bot that can provide it or ask me in the support server: {Link|https://interpunct.info/support}",
+				out: "{Emoji|failure} I don't keep message logs any more: Discord's rules for them changed. If you need logs, another bot can keep them. Questions: {Link|https://interpunct.info/support}",
 			},
 		],
 	},
@@ -47,15 +48,17 @@ const reset: Command = command({
 		examples: [
 			{
 				in: "log reset",
-				out: "{Emoji|failure} Logging is not enabled on your server",
+				out: "{Emoji|failure} Logging isn't on in this server, so there are no logs to reset.",
 			},
 		],
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	async run(ctx) {
 		if (!(await loadLoggingEnabled(ctx.guild.id)))
-			return fail("Logging is not enabled on your server");
+			return fail(
+				"Logging isn't on in this server, so there are no logs to reset.",
+			);
 		const off = await callOf(ctx, disable);
 		return fail(
 			raw(
@@ -80,7 +83,7 @@ const disable: Command = command({
 		],
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	async run(ctx) {
 		const guildId = ctx.guild.id; // requires.guild
 		if (!(await loadLoggingEnabled(guildId)))
@@ -102,7 +105,7 @@ const enable = command({
 		examples: [
 			{
 				in: "log enable",
-				out: "{Emoji|failure} Logging has been removed from interpunctbot due to discord policy changes. Please disable logging on your server. If you need this functionality, please find a different bot that can provide it or ask me in the support server: {Link|https://interpunct.info/support}",
+				out: "{Emoji|failure} I don't keep message logs any more: Discord's rules for them changed. If you need logs, another bot can keep them. Questions: {Link|https://interpunct.info/support}",
 			},
 		],
 	},

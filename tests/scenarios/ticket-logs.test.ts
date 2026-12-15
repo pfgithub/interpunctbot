@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { textOf } from "../harness/layout";
-import { setUpTickets } from "../harness/tickets";
+import { Perm } from "../harness/fake-discord";
+import { addTicketCategory, setUpTickets } from "../harness/tickets";
 
 // Ticket logs (an HTML log uploaded on close, opened through interpunct.info/viewticket) are
 // discontinued: Discord's attachment links expire, so the viewer couldn't load them. Servers
@@ -45,14 +46,7 @@ describe("tickets: servers with the old ticket logs", () => {
 	it("keep the opened/closed notices; nothing is uploaded, and the close notice has no log link", async () => {
 		const guild = t.discord.createGuild({ id: GUILD });
 		const config = guild.addChannel("config");
-		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
-		const category = guild.addChannel("TICKETS", {
-			type: 4,
-			overwrites: [
-				{ id: guild.id, type: 0, allow: 0n, deny: 1024n },
-				{ id: botRole.id, type: 0, allow: 1024n, deny: 0n },
-			],
-		});
+		const category = addTicketCategory(guild);
 		const logs = guild.addChannel("ticket-logs", { id: LOGS });
 		const member = t.discord.createUser("member");
 		guild.addMember(member);
@@ -116,16 +110,12 @@ describe("tickets: servers with the old ticket logs", () => {
 		const guild = t.discord.createGuild({ id: GUILD_HIDDEN });
 		const config = guild.addChannel("config");
 		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
-		const category = guild.addChannel("TICKETS", {
-			type: 4,
-			overwrites: [
-				{ id: guild.id, type: 0, allow: 0n, deny: 1024n },
-				{ id: botRole.id, type: 0, allow: 1024n, deny: 0n },
-			],
-		});
+		const category = addTicketCategory(guild);
 		const logs = guild.addChannel("ticket-logs", {
 			id: LOGS_HIDDEN,
-			overwrites: [{ id: botRole.id, type: 0, allow: 0n, deny: 1024n }],
+			overwrites: [
+				{ id: botRole.id, type: 0, allow: 0n, deny: Perm.ViewChannel },
+			],
 		});
 		const member = t.discord.createUser("member");
 		guild.addMember(member);

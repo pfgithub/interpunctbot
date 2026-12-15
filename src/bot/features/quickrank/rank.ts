@@ -111,6 +111,7 @@ export const rankCommand = command({
 		for (const role of ranked) {
 			if (role.deleted)
 				return await docsError(ctx, "/errors/quickrank/deleted-role");
+			if (role.has) continue;
 			const refused = await cantGive(ctx, role.id, isManager);
 			if (refused) return refused;
 		}

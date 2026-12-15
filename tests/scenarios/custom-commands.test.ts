@@ -158,6 +158,7 @@ describe("custom commands and quote lists", () => {
 		it("lists add, then the list command picks a quote from pastebin by number", async () => {
 			const s = await setup();
 			t.discord.external.set("pastebin.com/raw/AbCd1234", {
+				status: 200,
 				body: QUOTES,
 			});
 			expect(
@@ -186,6 +187,7 @@ describe("custom commands and quote lists", () => {
 		it("search narrows the quotes", async () => {
 			const s = await setup();
 			t.discord.external.set("pastebin.com/raw/AbCd1234", {
+				status: 200,
 				body: QUOTES,
 			});
 			await run(
@@ -219,6 +221,7 @@ describe("custom commands and quote lists", () => {
 			const general = guild.addChannel("general");
 			t.discord.deliverGuild(guild);
 			t.discord.external.set("pastebin.com/raw/AbCd1234", {
+				status: 200,
 				body: QUOTES,
 			});
 			await run(
@@ -322,6 +325,22 @@ describe("custom commands and quote lists", () => {
 					  "content": "<@<user:member>>, line one
 					line two <@<user:member>> @everyone",
 					}
+				`);
+		});
+
+		it("a name that starts with another stored first runs; the shorter one runs too", async () => {
+			const s = await setup({ hello: "hi", "hello world": "hi world" });
+			expect(await run(s.general, s.member, "ip!hello world"))
+				.toMatchInlineSnapshot(`
+					[
+					  "<@<user:member>>, hi world",
+					]
+				`);
+			expect(await run(s.general, s.member, "ip!hello"))
+				.toMatchInlineSnapshot(`
+					[
+					  "<@<user:member>>, hi",
+					]
 				`);
 		});
 
@@ -585,6 +604,7 @@ describe("custom commands and quote lists", () => {
 	describe("using a quote list", () => {
 		function withQuotes() {
 			t.discord.external.set("pastebin.com/raw/AbCd1234", {
+				status: 200,
 				body: QUOTES,
 			});
 		}
@@ -664,6 +684,39 @@ describe("custom commands and quote lists", () => {
 			);
 			expect(reply.body.embeds).toHaveLength(1);
 			expect(del.at - reply.at).toBeGreaterThanOrEqual(900);
+		});
+
+		it("a paste pastebin doesn't have: says it's deleted or not public", async () => {
+			const s = await setup({
+				gone: { type: "quotes", pasteId: "GoNe1234" },
+			});
+			t.discord.external.set("pastebin.com/raw/GoNe1234", {
+				status: 404,
+				body: "Not Found (#404)",
+			});
+			expect(await run(s.general, s.member, "ip!gone"))
+				.toMatchInlineSnapshot(`
+					[
+					  "<@<user:member>>, <:error:0> I couldn't get the list gone from pastebin: <https://pastebin.com/GoNe1234> was deleted or isn't public.
+					> More Info: <https://interpunct.info/lists>",
+					]
+				`);
+		});
+
+		it("quotes in any alphabet count; a part without a letter isn't a quote", async () => {
+			const s = await setup({
+				words: { type: "quotes", pasteId: "WoRd1234" },
+			});
+			t.discord.external.set("pastebin.com/raw/WoRd1234", {
+				status: 200,
+				body: "Привет, мир. - Аноним\n\n42",
+			});
+			expect(await run(s.general, s.member, "ip!words"))
+				.toMatchInlineSnapshot(`
+					[
+					  "<@<user:member>>, ​ [embed] [{"author":{"name":"Аноним"},"color":3092790,"description":"*Привет, мир.*","footer":{"text":"1/1"}}]",
+					]
+				`);
 		});
 
 		it("a list without a pastebin id", async () => {

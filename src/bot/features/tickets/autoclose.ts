@@ -57,11 +57,13 @@ export const autocloseWarning = timedEvent<Payload>({
 	},
 });
 
-const HOUR = 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+/** An autoclose shorter than this has no warning. */
+const WARNED_FROM_MS = 4 * 60 * 1000;
 
 /** How long before the autoclose the warning comes; 0 for none (a short autoclose). */
 function warnBeforeMs(afterMs: number): number {
-	return afterMs >= 4 * 60 * 1000 ? Math.min(afterMs / 4, HOUR) : 0;
+	return afterMs >= WARNED_FROM_MS ? Math.min(afterMs / 4, HOUR_MS) : 0;
 }
 
 /** Schedules a new ticket's autoclose, and its warning. */

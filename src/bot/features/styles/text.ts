@@ -11,7 +11,7 @@ import {
 } from "../../framework";
 import { RULES_EMOJI } from "../games/shared/buttons";
 import { LOADING, markers } from "./images";
-import { label, postSample, someRole, type Topic } from "./topic";
+import { sampleLabel, postSample, someRole, type Topic } from "./topic";
 
 /** A message of the label and then the sample's markdown (trusted: it's this file's). */
 const sample = (head: Text, markdown: string) =>
@@ -71,9 +71,9 @@ export const markdownTopic: Topic = {
 		for (const [what, markdown] of markdownSamples)
 			await postSample(
 				ctx,
-				sample(label("markdown", ++n, what), markdown),
+				sample(sampleLabel("markdown", ++n, what), markdown),
 			);
-		const head = label(
+		const head = sampleLabel(
 			"markdown",
 			n + 1,
 			"a long message, near 2000 characters",
@@ -109,7 +109,7 @@ export const mentionsTopic: Topic = {
 				: md` · ${mention({ user: botId, ping: false })}`;
 		const role = someRole(ctx);
 		await postSample(ctx, {
-			text: md`${label("mentions", 1, "mentions; none of them pings anyone")}
+			text: md`${sampleLabel("mentions", 1, "mentions; none of them pings anyone")}
 Members: ${me}${bot}
 Role: ${role ? mention({ role, ping: false }) : raw("(this server has no role to mention)")}
 Channel: ${raw(`<#${ctx.channelId}>`)}
@@ -117,14 +117,14 @@ Everyone: ${raw("@everyone · @here")}
 In a sentence: ${me} asked ${bot} to post in ${raw(`<#${ctx.channelId}>`)}.`,
 		});
 		await postSample(ctx, {
-			text: md`${label("mentions", 2, "slash command mentions: click one to put the command in the message box")}
+			text: md`${sampleLabel("mentions", 2, "slash command mentions: click one to put the command in the message box")}
 ${slashMention("help")} · ${slashMention("autodelete")} · ${slashMention("play")}
 A command without a known id shows as code: ${slashMention("styles")}`,
 		});
 		const now = Math.floor(ctx.now() / 1000);
 		await postSample(ctx, {
 			text: raw(
-				label(
+				sampleLabel(
 					"mentions",
 					3,
 					"timestamps: each reader sees their own time zone",
@@ -140,7 +140,7 @@ A command without a known id shows as code: ${slashMention("styles")}`,
 		});
 		await postSample(ctx, {
 			text: raw(
-				label(
+				sampleLabel(
 					"mentions",
 					4,
 					"custom emoji: the bot's markers and game emojis",
@@ -153,12 +153,12 @@ A command without a known id shows as code: ${slashMention("styles")}`,
 		});
 		await postSample(ctx, {
 			text: raw(
-				label("mentions", 5, "unicode emoji in text").markdown +
+				sampleLabel("mentions", 5, "unicode emoji in text").markdown +
 					"\nGames: 🪨 📄 ✂️ 🎲 · Tickets: 🗑️ 📝 · Fallback markers: ✅ ⚠ ❌\nSkin tone 👋🏽 · flag 🇳🇿 · joined 👩‍💻 · keycap 1️⃣",
 			),
 		});
 		await postSample(ctx, {
-			text: label(
+			text: sampleLabel(
 				"mentions",
 				6,
 				"emoji-only messages: Discord shows the next two large",

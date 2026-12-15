@@ -25,7 +25,7 @@ Saved replies are your own text commands, like {Code|rules} or {Code|faq}, that 
 {LinkSummary|/help/customcommands/quotes}
 
 {Heading|Common problems}
-- "That command is already built into interpunct bot" → Pick a name that isn't one of {Interpunct}'s commands.
+- "… is one of my own commands" → Pick a name that isn't one of {Interpunct}'s commands.
 - "No args." → Use the custom command on its own, with nothing after its name.
 - Mentions in the text are shown but don't ping anyone.
 `,

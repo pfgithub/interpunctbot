@@ -1,7 +1,7 @@
 // Opening a ticket with the CREATETICKET button (posted by the /ticket panel): the
 // channel, its header message, an existing ticket, a missing or full category, the
-// welcome message and its pings, autoclose and restarts. The invitation reaction opens
-// tickets the same way (tickets.test.ts).
+// welcome message and its pings, the question asked before, autoclose and its warning, and
+// restarts. The invitation reaction opens tickets the same way (tickets.test.ts).
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
@@ -15,7 +15,7 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 import { Panel, untimed, waitForBotText } from "../harness/panels";
-import { postTicketButton } from "../harness/tickets";
+import { addTicketCategory, postTicketButton } from "../harness/tickets";
 import { sleep } from "../../src/lib/sleep";
 
 const CREATE_CHANNEL = "POST /guilds/:guild/channels";
@@ -58,22 +58,16 @@ describe("ticket creation: the CREATETICKET button", () => {
 		const guild = t.discord.createGuild({
 			botPermissions: opts.botPermissions,
 		});
-		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
 		const staff = guild.addRole("staff");
 		const config = guild.addChannel("config");
-		const category = guild.addChannel("TICKETS", {
-			type: 4,
-			overwrites: [
-				{ id: guild.id, type: 0, allow: 0n, deny: Perm.ViewChannel },
-				{ id: botRole.id, type: 0, allow: Perm.ViewChannel, deny: 0n },
-				{
-					id: staff.id,
-					type: 0,
-					allow: opts.staffAllow ?? Perm.ViewChannel,
-					deny: 0n,
-				},
-			],
-		});
+		const category = addTicketCategory(guild, [
+			{
+				id: staff.id,
+				type: 0,
+				allow: opts.staffAllow ?? Perm.ViewChannel,
+				deny: 0n,
+			},
+		]);
 		for (let i = 0; i < (opts.fill ?? 0); i++)
 			guild.addChannel("old-" + i, { parent_id: category.id });
 		const member = t.discord.createUser("member");
@@ -589,7 +583,140 @@ describe("ticket creation: the CREATETICKET button", () => {
 		).toEqual(["<@<user:member>>, Hi."]);
 	});
 
+	// ---------------------------------------------------------------- the question
+
+	it("a question: the form's answer is quoted under the welcome, the ticket counts as written in, and the staff are pinged", async () => {
+		const s = await setup({
+			ticket: (ids) => ({
+				category: ids.category,
+				welcome: "Hi.",
+				question: "What's your account name?",
+				ping: `<@&${ids.staff}> new ticket`,
+				autoclose: 1000,
+			}),
+		});
+		t.discord.allowPings(); // the staff role ping is the point
+		const button = new Panel(t.discord, s.button, s.member);
+		const start = t.discord.mark();
+		await button.press("Ticket");
+		await button.submit({
+			"What's your account name?": "  speedy @everyone\nsecond line ",
+		});
+		const channel = ticketOf(s);
+		await sleep(1500); // past the autoclose
+		expect(
+			t.discord
+				.callsSince(
+					start,
+					(c) =>
+						c.method !== "GET" &&
+						c.params.channel === channel.id &&
+						c.route !== PUT_REACTION,
+				)
+				.map((c) =>
+					c.route === POST_MSG
+						? shown(c.body)
+						: t.discord.redact([c.route, c.body]),
+				),
+		).toMatchInlineSnapshot(`
+			[
+			  {
+			    "allowed_mentions": {
+			      "parse": [],
+			      "roles": [],
+			      "users": [
+			        "<user:member>",
+			      ],
+			    },
+			    "content": "<@<user:member>>, Hi.",
+			  },
+			  {
+			    "allowed_mentions": {
+			      "parse": [],
+			      "roles": [],
+			      "users": [],
+			    },
+			    "content": "**What's your account name?** · <@<user:member>>
+			> speedy @everyone
+			> second line",
+			  },
+			  [
+			    "PATCH /channels/:channel",
+			    {
+			      "topic": "+ <@<user:member>>'s ticket",
+			    },
+			  ],
+			  {
+			    "allowed_mentions": {
+			      "parse": [],
+			      "roles": [
+			        "<role:staff>",
+			      ],
+			      "users": [],
+			    },
+			    "content": "<@&<role:staff>> new ticket",
+			  },
+			]
+		`);
+	});
+
 	// ---------------------------------------------------------------- autoclose
+
+	it("autoclose: a quarter of the time before (at most an hour), the creator is told when it closes", async () => {
+		const s = await setup({
+			ticket: (ids) => ({
+				category: ids.category,
+				welcome: "Hi.",
+				autoclose: 10 * 60_000,
+			}),
+		});
+		await press(s);
+		const channel = ticketOf(s);
+		const rows = await t.bot.query<{ id: number; due_at: string }>(
+			"select id, due_at from timed_events where key = ? and completed = ? order by due_at",
+			["TICKET_AUTOCLOSE:" + channel.id, false],
+		);
+		// the warning, then the autoclose 2.5 minutes after it
+		expect(rows).toHaveLength(2);
+		const apart = Number(rows[1]!.due_at) - Number(rows[0]!.due_at);
+		// each is scheduled at its own now: a few milliseconds apart
+		expect(Math.abs(apart - 2.5 * 60_000)).toBeLessThan(100);
+		const start = t.discord.mark();
+		// the warning's time passes while the bot is down
+		await t.bot.restart(async () => {
+			await t.bot.query(
+				"update timed_events set due_at = ? where id = ?",
+				[Date.now() - 1000, rows[0]!.id],
+			);
+		});
+		const warning = await t.discord.waitForBotMessage(channel, {
+			after: start,
+		});
+		expect(t.discord.redact(untimed(warning.body.content))).toBe(
+			"<@<user:member>>, this ticket closes <t:…:R> because nothing has been written in it yet. Write a message to keep it open.",
+		);
+		expect(warning.body.allowed_mentions).toEqual({
+			parse: [],
+			users: [s.member.id],
+			roles: [],
+		});
+	});
+
+	it("autoclose: no warning before an autoclose under four minutes", async () => {
+		const s = await setup({
+			ticket: (ids) => ({
+				category: ids.category,
+				welcome: "Hi.",
+				autoclose: 3 * 60_000,
+			}),
+		});
+		await press(s);
+		const rows = await t.bot.query(
+			"select id from timed_events where key = ? and completed = ?",
+			["TICKET_AUTOCLOSE:" + ticketOf(s).id, false],
+		);
+		expect(rows).toHaveLength(1);
+	});
 
 	it("autoclose: a ticket nobody wrote in is closed for inactivity, by the creator", async () => {
 		const s = await setup({

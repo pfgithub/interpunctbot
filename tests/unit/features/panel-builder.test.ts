@@ -5,7 +5,7 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import { panelBuilder } from "../../../src/bot/features/panels/builder";
 import type {
-	Msg,
+	BuilderMsg,
 	State,
 } from "../../../src/bot/features/panels/builder-state";
 import { designCode, type GuildCtx } from "../../../src/bot/framework";
@@ -78,7 +78,7 @@ const modal = (fields: Record<string, string>) =>
 	);
 
 describe("panel builder: changing the picked button", () => {
-	const cases: [string, number | undefined, Msg, Input?][] = [
+	const cases: [string, number | undefined, BuilderMsg, Input?][] = [
 		["label, nothing picked", undefined, { t: "label" }],
 		["label: the form", 0, { t: "label" }],
 		["label: set", 0, { t: "label" }, modal({ label: " New " })],

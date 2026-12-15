@@ -4,7 +4,6 @@ import { ChannelType } from "discord-api-types/v10";
 import { humanList, stripMentions } from "../../../lib/text";
 import {
 	arg,
-	beforeCommand,
 	callOf,
 	code,
 	command,
@@ -14,6 +13,7 @@ import {
 	reply,
 	type Command,
 	type Ctx,
+	typedCommand,
 } from "../../framework";
 import type { ChannelId } from "../../../lib/snowflake";
 
@@ -103,7 +103,7 @@ ${(await callOf(ctx, send, { message: "This is my great message! #rules #general
 			if (ctx.textMessage?.typedName === OLD_NAME)
 				return reply(
 					raw(
-						`Message sent. ${code(beforeCommand(await loadCommandPrefix(ctx)) + "channels sendMany").markdown} has been renamed, next time you can use ${(await callOf(ctx, send, { message: "#channels …message" })).markdown}`,
+						`Message sent. ${code(typedCommand(await loadCommandPrefix(ctx), "channels sendMany")).markdown} has been renamed, next time you can use ${(await callOf(ctx, send, { message: "#channels …message" })).markdown}`,
 					),
 					{ tone: "warning" },
 				);

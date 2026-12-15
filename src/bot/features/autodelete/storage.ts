@@ -1,7 +1,7 @@
 // Autodelete rules: one JSON list in the guild's settings row (the `autodelete` column), the
 // one apply-rules.ts reads for every message, and the guild's rule limit (`autodelete_limit`).
 
-import GuildRow, { type NotPromise } from "../../../db/guild-row";
+import GuildRow from "../../../db/guild-row";
 import {
 	arrayOf,
 	boolean,
@@ -18,6 +18,7 @@ import {
 } from "../../../db/stored-json";
 import type { SetupCount } from "../../../observability/db-stats";
 import type { ChannelId } from "../../../lib/snowflake";
+import { plural } from "../../../lib/text";
 
 const channels = arrayOf(snowflake.channel);
 const roles = arrayOf(snowflake.role);
@@ -83,15 +84,6 @@ const setting = jsonSetting(
 	() => ({ rules: [], nextId: 1 }),
 );
 
-/** setting.update for the rules. */
-const updateRules = <R>(
-	guildId: string,
-	change: (stored: {
-		rules: AutodeleteRule[];
-		nextId: number;
-	}) => NotPromise<R>,
-): Promise<R> => setting.update(guildId, change);
-
 /** How many rules a server can have, unless an owner changed its limit. */
 export const DEFAULT_RULE_LIMIT = 30;
 
@@ -112,7 +104,7 @@ export async function saveRuleLimit(
 
 /** What a server is told when it has as many rules as its limit. */
 export function ruleLimitText(limit: number): string {
-	return `A server can have ${limit} rules: delete the ones you don't use, or ask on the support server: <https://interpunct.info/support>`;
+	return `A server can have ${limit} ${plural(limit, "rule")}: delete the ones you don't use, or ask on the support server: <https://interpunct.info/support>`;
 }
 
 export async function loadRules(guildId: string): Promise<AutodeleteRule[]> {
@@ -126,7 +118,7 @@ export async function addRule(
 ): Promise<{ id: number } | { limit: number }> {
 	const limit = await loadRuleLimit(guildId);
 	// checked in the same transaction as the write, so two adds at once can't pass the limit
-	return await updateRules(guildId, (stored) => {
+	return await setting.update(guildId, (stored) => {
 		if (stored.rules.length >= limit) return { limit };
 		const id = stored.nextId++;
 		stored.rules.push({ ...rule, id });
@@ -139,7 +131,7 @@ export async function removeRule(
 	guildId: string,
 	id: number,
 ): Promise<boolean> {
-	return await updateRules(guildId, (stored) => {
+	return await setting.update(guildId, (stored) => {
 		const had = stored.rules.some((rule) => rule.id === id);
 		stored.rules = stored.rules.filter((rule) => rule.id !== id);
 		return had;
@@ -151,7 +143,7 @@ export async function replaceRule(
 	guildId: string,
 	rule: AutodeleteRule,
 ): Promise<boolean> {
-	return await updateRules(guildId, (stored) => {
+	return await setting.update(guildId, (stored) => {
 		const i = stored.rules.findIndex((r) => r.id === rule.id);
 		if (i < 0) return false;
 		stored.rules[i] = rule;
@@ -165,7 +157,7 @@ export async function saveRuleDisabled(
 	id: number,
 	disabled: boolean,
 ): Promise<boolean> {
-	return await updateRules(guildId, (stored) => {
+	return await setting.update(guildId, (stored) => {
 		const rule = stored.rules.find((r) => r.id === id);
 		if (!rule || rule.type === "inert") return false;
 		rule.disabled = disabled;
@@ -180,7 +172,7 @@ export async function saveRulePaused(
 	channel: ChannelId,
 	paused: boolean,
 ): Promise<boolean> {
-	return await updateRules(guildId, (stored) => {
+	return await setting.update(guildId, (stored) => {
 		const rule = stored.rules.find((r) => r.id === id);
 		if (rule?.type !== "delete") return false;
 		if (rule.pausedIn.includes(channel) === paused) return false;

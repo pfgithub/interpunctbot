@@ -16,7 +16,7 @@ import {
 	type View,
 } from "../../framework";
 import { RULES_EMOJI } from "../games/shared/buttons";
-import { label, postSample, someRole, type Topic } from "./topic";
+import { sampleLabel, postSample, someRole, type Topic } from "./topic";
 import { choice, press } from "./route";
 
 /** Discord's longest button label: 80 characters. */
@@ -50,7 +50,7 @@ const shapes: Button<never>[] = [
 
 function buttonsSample(): View {
 	return {
-		text: label(
+		text: sampleLabel(
 			"buttons",
 			1,
 			"buttons: the five styles; emoji-only, emoji with a label, disabled; a long label; a full row of 5",
@@ -89,7 +89,7 @@ const fruitSelect = select({
 
 function selectsSample(ctx: GuildCtx): View {
 	return {
-		text: label(
+		text: sampleLabel(
 			"buttons",
 			2,
 			"select menus: string (with descriptions, emoji and a default), member, role, channel, mentionable; the last four show their defaults",
@@ -134,7 +134,7 @@ function selectsSample(ctx: GuildCtx): View {
 
 function limitsAndDisabledSample(): View {
 	return {
-		text: label(
+		text: sampleLabel(
 			"buttons",
 			3,
 			"select menus: choose 0 to 3, with no placeholder text; and two disabled ones",

@@ -18,6 +18,8 @@ import {
 	dropBlocks,
 	fail,
 	labelled,
+	MAX_CONTENT,
+	MAX_MODAL_TEXT,
 	messageAction,
 	modalText,
 	postedDesign,
@@ -34,19 +36,19 @@ import {
 	type FetchedMessage,
 	type Modal,
 	type Response,
+	manageServer,
+	typedCommand,
 } from "../../framework";
 import { savedRepliesCommand } from "./panel";
-import { saveReply, whyNot } from "./save-reply";
+import { replyName, saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
-import { typedName } from "./texts";
 import { firstLine } from "../../../lib/text";
 
 /** Discord's limit for a select's options. */
 const MAX_OPTIONS = 25;
 
 const manages = async (ctx: Ctx) =>
-	!!ctx.guild &&
-	!(await denial(ctx, { guild: true, runner: ["manage_server"] }));
+	!!ctx.guild && !(await denial(ctx, manageServer));
 
 const warn = (text: string) =>
 	reply(raw(text), { visibility: "private", tone: "warning" });
@@ -67,9 +69,11 @@ function savable(
 		const d = dropBlocks(posted);
 		if (!d.length) return undefined;
 		const value = designCode(d);
-		return value.length <= 4000 ? { value, design: d } : undefined;
+		return value.length <= MAX_MODAL_TEXT
+			? { value, design: d }
+			: undefined;
 	}
-	const text = m.content.trim() ? m.content.slice(0, 2000) : "";
+	const text = m.content.trim() ? m.content.slice(0, MAX_CONTENT) : "";
 	return text ? { value: text } : undefined;
 }
 
@@ -80,11 +84,7 @@ export const saveAction = messageAction({
 		return !!savable(m) && (await manages(ctx));
 	},
 	async run(ctx, m) {
-		const no = await denial(
-			ctx,
-			{ guild: true, runner: ["manage_server"] },
-			"save replies",
-		);
+		const no = await denial(ctx, manageServer, "save replies");
 		if (no) return fail(no);
 		const kept = savable(m);
 		if (!kept) return fail("That message has no text to save.");
@@ -108,7 +108,7 @@ export const saveAction = messageAction({
 					key: "text",
 					input: textInput({
 						style: "paragraph",
-						maxLength: 4000,
+						maxLength: MAX_MODAL_TEXT,
 						value: kept.value,
 					}),
 				}),
@@ -121,7 +121,7 @@ export const saveAction = messageAction({
 
 export const saveRoute = route({
 	prefix: "SAVEREPLY",
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	parse: () => ({}),
 	async handle(ctx): Promise<Response> {
 		const name = ctx.input?.text("name") ?? "";
@@ -133,9 +133,7 @@ export const saveRoute = route({
 		const why = whyNot(outcome, name, editWith);
 		if (why) return warn(why);
 		const prefix = await ctx.guild.settings.loadPrefix();
-		const typed = code(
-			typedName(prefix, name.trim().toLowerCase()),
-		).markdown;
+		const typed = code(typedCommand(prefix, replyName(name))).markdown;
 		return reply(
 			raw(
 				`Saved ${typed}. Anyone can type it; to answer someone with it, open the menu on their message: Apps → interpunct → **Answer with a saved reply**. Change it with ${editWith}.`,
@@ -195,7 +193,7 @@ export const answerAction = messageAction({
 						type: "select",
 						placeholder: "Choose a reply",
 						options: replies.slice(0, MAX_OPTIONS).map((r) => ({
-							label: typedName(prefix, r.name).slice(0, 100),
+							label: typedCommand(prefix, r.name).slice(0, 100),
 							value: r.name.slice(0, 100),
 							description: firstLine(r.text, 100) || undefined,
 						})),
@@ -222,7 +220,7 @@ export const answerRoute = route({
 		// the reply notifies the member who asked; nothing in the text pings
 		const quiet = (t: string) =>
 			new Text(t, { users: [], roles: [], everyone: false });
-		const by = `-# Answered by <@${ctx.user.id}> with ${code(typedName(prefix, chosen.name)).markdown}`;
+		const by = `-# Answered by <@${ctx.user.id}> with ${code(typedCommand(prefix, chosen.name)).markdown}`;
 		try {
 			await ctx.discord.send(
 				channel,

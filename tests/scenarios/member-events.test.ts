@@ -1,13 +1,13 @@
-// What the bot does when members join or leave: name-screening autoban, then the welcome and
-// goodbye messages, including ones posted in the server's system channel. These run on the raw
-// member events and the bot's own guild state (src/transport/guilds.ts). The settings are
-// stored in the guild's row the way the /autoban and /msgs setup panels store them
-// (src/bot/features/autoban/storage.ts, src/bot/features/welcome/storage.ts); the panels
-// themselves are tested in settings.test.ts and welcome-goodbye.test.ts.
+// What the bot does when members join or leave: name-screening autoban before the welcome
+// message, and the welcome and goodbye messages, including ones posted in the server's system
+// channel. These run on the raw member events and the bot's own guild state
+// (src/transport/guilds.ts). The settings are stored in the guild's row the way the /autoban
+// and /msgs setup panels store them (src/bot/features/autoban/storage.ts,
+// src/bot/features/welcome/storage.ts); the panels, and who autoban bans, are tested in
+// autoban.test.ts and welcome-goodbye.test.ts.
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { ALL_PERMISSIONS, Perm } from "../harness/fake-discord";
 import { sleep } from "../../src/lib/sleep";
 
 type Message =
@@ -17,8 +17,8 @@ type Message =
 describe("member join/leave", () => {
 	const t = useBot();
 
-	function setup(opts: { botPermissions?: bigint } = {}) {
-		const guild = t.discord.createGuild(opts);
+	function setup() {
+		const guild = t.discord.createGuild();
 		const config = guild.addChannel("config");
 		const welcome = guild.addChannel("welcome");
 		return { guild, config, welcome, owner: guild.owner };
@@ -44,59 +44,6 @@ describe("member join/leave", () => {
 	const welcomeIn = (channel: string, message: string): Message => ({
 		message,
 		channel,
-	});
-
-	const bans = (start: number) =>
-		t.discord.callsSince(
-			start,
-			(c) => c.route === "PUT /guilds/:guild/bans/:user",
-		);
-
-	it("autoban: a member whose name contains a screened word is banned, with the reason", async () => {
-		const s = setup();
-		await store(s, { autoban: ["free nitro"] });
-		t.discord.deliverGuild(s.guild);
-		const start = t.discord.mark();
-		const spammer = t.discord.createUser("get FREE NITRO here");
-		s.guild.addMember(spammer);
-		const ban = await t.discord.waitForCall(
-			(c) => c.route === "PUT /guilds/:guild/bans/:user",
-			{ after: start },
-		);
-		expect(ban.params).toEqual({
-			guild: s.guild.id,
-			user: spammer.id,
-		});
-		expect(ban.auditLogReason).toBe(
-			"Name contains disallowed words: free nitro",
-		);
-		// someone else joins: nothing
-		const mark = t.discord.mark();
-		s.guild.addMember(t.discord.createUser("regular person"));
-		await sleep(300);
-		expect(bans(mark)).toEqual([]);
-	});
-
-	it("autoban: no ban for a member the bot doesn't outrank, or without Ban Members", async () => {
-		const s = setup();
-		const high = s.guild.addRole("above the bot"); // created after the bot's role: higher
-		await store(s, { autoban: ["free nitro"] });
-		t.discord.deliverGuild(s.guild);
-		const start = t.discord.mark();
-		s.guild.addMember(t.discord.createUser("free nitro mod"), [high]);
-		await sleep(400);
-		expect(bans(start)).toEqual([]);
-
-		const s2 = setup({
-			botPermissions:
-				ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.BanMembers,
-		});
-		await store(s2, { autoban: ["free nitro"] });
-		t.discord.deliverGuild(s2.guild);
-		const start2 = t.discord.mark();
-		s2.guild.addMember(t.discord.createUser("free nitro"));
-		await sleep(400);
-		expect(bans(start2)).toEqual([]);
 	});
 
 	it("autoban and a welcome message: the ban comes first, then the welcome is still sent", async () => {

@@ -1,7 +1,7 @@
 // Reopen, on the notice a closed ticket gets (close.ts): until the channel is deleted, anyone
 // in the ticket can bring it back. The channel loses its closing- name and its topic is
-// marked written (so the autoclose leaves it), and the pending delete then deletes nothing
-// (ticketDelete checks the name). The notice says who reopened it.
+// marked written (so the autoclose leaves it), and its pending delete is canceled (so closing
+// it again counts its time from then). The notice says who reopened it.
 
 import {
 	container,
@@ -13,7 +13,7 @@ import {
 	update,
 } from "../../framework";
 import { isClosingName, reopenedName, withMark } from "./channel";
-import { REOPEN_ID } from "./close";
+import { deleteKey, REOPEN_ID } from "./close";
 
 export const reopenButton = route({
 	prefix: REOPEN_ID,
@@ -32,6 +32,7 @@ export const reopenButton = route({
 			},
 			"Ticket reopened by <@" + ctx.user.id + ">",
 		);
+		await ctx.cancelScheduled(deleteKey(ctx.channelId));
 		return update(
 			layout([
 				container({}, [

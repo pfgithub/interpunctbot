@@ -8,6 +8,7 @@
 // /autodelete, /msgs pinbottom, /autoban, /command, /msgs setup, /panel): typing the name
 // you remember opens it in one step, and /settings is where you find them all.
 
+import { keysOf } from "../../../lib/safekeys";
 import {
 	button,
 	callOf,
@@ -36,6 +37,8 @@ import {
 	type Requires,
 	type Response,
 	code,
+	manageServer,
+	typedCommand,
 } from "../../framework";
 import { globalConfig } from "../../../config";
 import { autobanPage, autobanSummary } from "../autoban/panel";
@@ -58,8 +61,6 @@ import {
 	saveUnknownCommandsAudience,
 	type Audience,
 } from "./storage";
-
-const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
 type AreaDef = {
 	id: string;
@@ -373,9 +374,7 @@ export const generalPanel = element<GeneralState, GeneralMsg, InServer>({
 	requires: manageServer,
 	encode: (msg) => [GTAG[msg.t]],
 	decode([tag, ...values]) {
-		const t = (Object.keys(GTAG) as GeneralMsg["t"][]).find(
-			(k) => GTAG[k] === tag,
-		);
+		const t = keysOf(GTAG).find((k) => GTAG[k] === tag);
 		if (!t) return undefined;
 		if (t === "errors" || t === "unknown") return { t, values };
 		return { t };
@@ -390,7 +389,7 @@ export const generalPanel = element<GeneralState, GeneralMsg, InServer>({
 				section<GeneralMsg>(
 					[
 						raw(
-							`**Prefix:** ${inline(s.prefix)}\n-# Typed before text commands, like ${inline(s.prefix + "help")}. Mentioning inter·punct always works too.`,
+							`**Prefix:** ${inline(s.prefix)}\n-# Typed before text commands, like ${inline(typedCommand(s.prefix, "help"))}. Mentioning inter·punct always works too.`,
 						),
 					],
 					button({ label: "Change", on: { t: "prefix" } }),

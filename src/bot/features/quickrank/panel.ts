@@ -9,7 +9,7 @@
 //
 // Giving a rank is in give.ts (Apps → interpunct on the member's message) and reactions.ts.
 
-import { humanList } from "../../../lib/text";
+import { humanList, plural } from "../../../lib/text";
 import { backToSettings } from "../settings/back";
 import { durationFormat } from "../../../lib/duration-format";
 import { isPrototypeKey } from "../../../lib/safekeys";
@@ -38,6 +38,7 @@ import {
 	type Response,
 	type Update,
 	code,
+	manageServer,
 } from "../../framework";
 import {
 	rankRoleIds,
@@ -47,12 +48,12 @@ import {
 	saveRank,
 	type Rank,
 } from "./ranks";
-import { loadEmoji } from "./emojis";
+import { emojiMarkdown, loadEmoji } from "./emojis";
 import { loadQuickrankConfig, updateQuickrankConfig } from "./storage";
-import { plural } from "../../../lib/text";
 import {
 	absent,
 	arrayOf,
+	boolean,
 	number,
 	object,
 	oneOf,
@@ -60,11 +61,7 @@ import {
 	string,
 	type Infer,
 } from "../../../db/stored-json";
-import {
-	everyoneRole,
-	type GuildId,
-	type RoleId,
-} from "../../../lib/snowflake";
+import { everyoneRole, type RoleId } from "../../../lib/snowflake";
 
 // The panel's stored state (its elements row), read through STATE: the list of ranks, or
 // a rank's page, whose draft is a new rank or a change to one (`editing`, the rank it
@@ -91,7 +88,7 @@ const NO_ROLE = "" as RoleId;
 const editing = (d: Draft): RoleId | undefined =>
 	isChange(d) ? d.editing : undefined;
 
-const EMOJI = object({ id: string, name: string });
+const EMOJI = object({ id: string, name: string }, { animated: boolean });
 type Emoji = Infer<typeof EMOJI>;
 
 const LIST_FIELDS = { ranks: arrayOf(object(RANK_FIELDS, RANK_OPTIONAL)) };
@@ -128,8 +125,8 @@ type Msg =
 
 const WARNING = 0xc46800;
 const ON = 0x23a55a;
-const M = 60_000;
-const TIMES = [5, 10, 15, 20, 30, 60].map((m) => m * M);
+const MINUTE = 60_000;
+const TIMES = [5, 10, 15, 20, 30, 60].map((m) => m * MINUTE);
 const NONE = "none";
 const CUSTOM = "custom";
 /** the emoji menu: 24 emojis and "No emoji" (Discord's limit is 25 options) */
@@ -140,7 +137,7 @@ const inline = (s: string) => code(s).markdown;
 
 /** A custom emoji by its id, with its name where the panel has it. */
 const emojiText = (id: string, emojis: readonly Emoji[] = []) =>
-	`<:${emojis.find((e) => e.id === id)?.name ?? "emoji"}:${id}>`;
+	emojiMarkdown(emojis.find((e) => e.id === id) ?? { id, name: "emoji" });
 const under = (ms: number) => `under ${durationFormat(ms)}`;
 
 /** What can't work about a rank: inter·punct can't give its role, or a role it gives. */
@@ -388,9 +385,9 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 		),
 		textBlock(
 			raw(
-				editing(d) === undefined
+				changes === undefined
 					? "## New rank"
-					: `## Change <@&${editing(d)}>`,
+					: `## Change <@&${changes}>`,
 			),
 		),
 		container<Msg>({}, [
@@ -415,8 +412,7 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 		),
 		row<Msg>(
 			button({
-				label:
-					editing(d) === undefined ? "Add the rank" : "Save changes",
+				label: changes === undefined ? "Add the rank" : "Save changes",
 				style: "success",
 				disabled: !d.role,
 				on: { t: "save" },
@@ -481,15 +477,20 @@ function customForm(d: Draft) {
 const warn = (text: string) =>
 	reply(raw(text), { visibility: "private", tone: "warning" });
 
-async function loadServerEmojis(
-	ctx: GuildCtx,
-	guildId: GuildId,
-): Promise<Emoji[]> {
+/** The server's custom emojis, as many as the emoji menu lists. */
+async function loadServerEmojis(ctx: GuildCtx): Promise<Emoji[]> {
+	const guildId = ctx.guild.id;
 	const ids = ctx.guilds.emojiIds(guildId).slice(0, MAX_EMOJIS);
 	const found = await Promise.all(
 		ids.map(async (id) => {
 			const e = await loadEmoji(ctx, guildId, id);
-			return e ? { id: e.id, name: e.name } : undefined;
+			return e
+				? {
+						id: e.id,
+						name: e.name,
+						...(e.animated ? { animated: true } : {}),
+					}
+				: undefined;
 		}),
 	);
 	return found.flatMap((e) => (e ? [e] : []));
@@ -504,7 +505,7 @@ async function loadPanelState(
 	return {
 		ranks: ranksOf(ctx.guilds, guildId, config),
 		...(config.managerRole ? { managerRole: config.managerRole } : {}),
-		emojis: await loadServerEmojis(ctx, guildId),
+		emojis: await loadServerEmojis(ctx),
 		...more,
 	};
 }
@@ -672,7 +673,6 @@ function setPart(
 				: {};
 		}
 	}
-	return {};
 }
 
 /** The names form: opens it, then checks and sets the names typed. */
@@ -789,7 +789,7 @@ export const quickrankPanel = element<State, Msg, InServer>({
 	state: STATE,
 	home: (ctx) => loadPanelState(ctx),
 	openedBy: { slash: "quickrank" },
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	encode(msg) {
 		switch (msg.t) {
 			case "edit":
@@ -885,7 +885,7 @@ export const quickrankCommand: Command = command({
 		noExamples: "The panel is interactive: see the guide above.",
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	async run(ctx) {
 		return quickrankPanel.create(ctx, await loadPanelState(ctx), {
 			visibility: "private",

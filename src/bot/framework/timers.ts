@@ -20,7 +20,13 @@ import type { GuildId } from "../../lib/snowflake";
  */
 export type BackgroundCtx = Pick<
 	Ctx,
-	"guilds" | "discord" | "schedule" | "isScheduled" | "count" | "now"
+	| "guilds"
+	| "discord"
+	| "schedule"
+	| "isScheduled"
+	| "cancelScheduled"
+	| "count"
+	| "now"
 > & {
 	readonly guild: NonNullable<Ctx["guild"]>;
 };
@@ -89,6 +95,7 @@ function withoutGuild(
 		schedule: (event, payload, opts) =>
 			schedule(runtime, guildId, event, payload, opts),
 		isScheduled: (key) => runtime.isScheduled(key),
+		cancelScheduled: (key) => runtime.cancelScheduled(key),
 		count: (metric, key) => runtime.usage.event(metric, key, guildId),
 		now: () => runtime.now(),
 	};

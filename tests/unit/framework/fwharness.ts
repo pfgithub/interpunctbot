@@ -66,6 +66,7 @@ export function fakeRuntime(
 		collectors: new Collectors(),
 		schedule: opts.schedule ?? (async () => {}),
 		isScheduled: async () => false,
+		cancelScheduled: async () => {},
 		now: () => 0,
 	};
 }

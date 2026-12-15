@@ -9,7 +9,7 @@ import {
 	rockPaperScissorsLobby,
 } from "../games/rock-paper-scissors/game";
 import { ticTacToe, ticTacToeLobby } from "../games/tic-tac-toe/game";
-import { label, postSample, type Topic } from "./topic";
+import { sampleLabel, postSample, type Topic } from "./topic";
 
 export const gamesTopic: Topic = {
 	summary:
@@ -41,7 +41,7 @@ export const gamesTopic: Topic = {
 		] as const;
 		let n = 0;
 		for (const [what, post] of games) {
-			await postSample(ctx, { text: label("games", ++n, what) });
+			await postSample(ctx, { text: sampleLabel("games", ++n, what) });
 			await post();
 		}
 		return none;

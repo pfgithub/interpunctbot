@@ -19,6 +19,7 @@
 // This file and the route table must stay small and dependency-free: they run in the process
 // that has the token.
 
+import { keysOf } from "../lib/safekeys";
 import { InteractionResponseType } from "discord-api-types/v10";
 import {
 	compileRoutes,
@@ -27,7 +28,6 @@ import {
 	type CompiledRoute,
 	type MatchedRoute,
 	type RouteInfo,
-	type RouteKey,
 } from "../lib/discord-routes";
 import { RateWindows } from "./rate-windows";
 
@@ -61,7 +61,7 @@ export class Policy {
 		// a route that's missing fails at runtime with "interpunct-edge: route not allowed";
 		// the bot's REST client (src/transport/discord-rest.ts) only takes routes from the table
 		this.routes = compileRoutes(
-			(Object.keys(DISCORD_ROUTES) as RouteKey[]).filter((key) => {
+			keysOf(DISCORD_ROUTES).filter((key) => {
 				const info: RouteInfo = DISCORD_ROUTES[key];
 				return !info.testing || opts.pictureTests;
 			}),

@@ -58,3 +58,14 @@ export function plural(n: number, word: string, many = word + "s"): string {
 export function customEmojiId(markup: string): string | undefined {
 	return /^<a?:\w*:(\d+)>$/.exec(markup)?.[1];
 }
+
+/**
+ * An audit log entry's reason: what was done and by whom ("Set by Alice (123)"). The audit
+ * log shows text as it is, so a mention would show as `<@123>`.
+ */
+export function auditReason(
+	done: string,
+	by: { id: string; name?: string },
+): string {
+	return by.name ? `${done} by ${by.name} (${by.id})` : `${done} by ${by.id}`;
+}

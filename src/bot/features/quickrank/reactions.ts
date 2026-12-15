@@ -158,11 +158,12 @@ async function giveConfirmed(
 ): Promise<Text> {
 	const guildId = ctx.guild.id;
 	const { ranker } = opts;
-	const fail = (text: Text) =>
+	/** An answer to the ranker: why nothing was given. */
+	const toRanker = (text: Text) =>
 		md`${mention({ user: ranker.id, ping: true })}, ${text}`;
 	const member = await ctx.discord.member(guildId, opts.target);
 	if (!member)
-		return fail(
+		return toRanker(
 			raw(
 				`Member <@${opts.target}> not found. Are they still on the server?`,
 			),
@@ -183,18 +184,18 @@ async function giveConfirmed(
 		},
 	};
 	for (const role of ranked) {
-		if (role.deleted) return fail(raw(":x: Role not found."));
+		if (role.deleted) return toRanker(raw(":x: Role not found."));
 		if (role.has) continue;
 		const shown = roleDisplay(ctx.guilds, guildId, role.id);
 		if (
 			!ranker.isManager &&
 			canManageRole(asRanker, role.id, "runner") !== true
 		)
-			return fail(
+			return toRanker(
 				raw(`:x: You do not have permission to manage ${shown}.`),
 			);
 		if (canManageRole(asRanker, role.id, "bot") !== true)
-			return fail(
+			return toRanker(
 				raw(`:x: I do not have permission to manage ${shown}.`),
 			);
 	}
