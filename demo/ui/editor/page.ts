@@ -436,21 +436,25 @@ function made(item: Item, key?: string): Keyed {
 	return x;
 }
 
+/** The palette's groups for a kind of document: a modal, a legacy message, a layout. */
+function paletteGroups(doc: Doc): [string, Item[]][] {
+	if (isModal(doc))
+		return [
+			["Fields", FIELDS],
+			["Layout", [LAYOUT[0]!]],
+		];
+	if (!isV2(doc)) return [["Interactive", INTERACTIVE]];
+	return [
+		["Layout", LAYOUT],
+		["Interactive", INTERACTIVE],
+		["Media", MEDIA],
+		[BOT_NAME, BOT_BLOCKS],
+	];
+}
+
 /** The palette's groups for the document. */
 function palette(): [string, Item[]][] {
-	const groups: [string, Item[]][] = isModal(ed.doc)
-		? [
-				["Fields", FIELDS],
-				["Layout", [LAYOUT[0]!]],
-			]
-		: !isV2(ed.doc)
-			? [["Interactive", INTERACTIVE]]
-			: [
-					["Layout", LAYOUT],
-					["Interactive", INTERACTIVE],
-					["Media", MEDIA],
-					[BOT_NAME, BOT_BLOCKS],
-				];
+	const groups = paletteGroups(ed.doc);
 	const sel = ed.open ? find(ed.doc, ed.open)?.part : undefined;
 	if (sel && "type" in sel && sel.type === C.STRING_SELECT)
 		groups.push(["Select menu", OPTIONS]);
@@ -1400,12 +1404,10 @@ function remove(): void {
 		if (!key || !removePart(ed.doc, key)) return;
 		// what slid into its place, else what held it
 		const parent = parentOf(path);
-		ed.selected =
-			get(path) !== undefined
-				? path
-				: parent != null && get(nodePath(parent)) !== undefined
-					? parent
-					: null;
+		if (get(path) !== undefined) ed.selected = path;
+		else if (parent != null && get(nodePath(parent)) !== undefined)
+			ed.selected = parent;
+		else ed.selected = null;
 	}
 	changed("", { rebuild: true });
 }

@@ -370,25 +370,27 @@ function galleryBox(c: Part, width: number): Box {
 	};
 }
 
+/** A section's accessory: a thumbnail, or a button. */
+function accessoryBox(acc: Part, where: Where, cx: Ctx): Box {
+	if (acc.type !== C.THUMBNAIL) return buttonBox(acc, where, cx);
+	return {
+		id: id(acc),
+		x: 0,
+		y: 0,
+		w: 85,
+		h: 85,
+		html: renderLeaf(acc, cx.m, cx.hooks.ctx),
+		where,
+		click: id(acc),
+		drag: true,
+		kids: [],
+	};
+}
+
 function sectionBox(c: Part, width: number, where: Where, cx: Ctx): Box {
 	const acc = c.accessory;
 	const thumb = acc?.type === C.THUMBNAIL;
-	const side: Box | undefined = !acc
-		? undefined
-		: thumb
-			? {
-					id: id(acc),
-					x: 0,
-					y: 0,
-					w: 85,
-					h: 85,
-					html: renderLeaf(acc, cx.m, cx.hooks.ctx),
-					where,
-					click: id(acc),
-					drag: true,
-					kids: [],
-				}
-			: buttonBox(acc, where, cx);
+	const side = acc && accessoryBox(acc, where, cx);
 	const textW = width - (side ? side.w + 12 : 0);
 	const texts: Box[] = [];
 	let y = 0;
@@ -849,11 +851,7 @@ function slotSpan(st: CanvasState, key: string): [number, number] {
 	while (holder && holder.type !== C.CONTAINER)
 		holder = find(doc, holder._k!)?.owner ?? null;
 	const c = holder ? boxAt(boxes, holder._k!) : undefined;
-	const list: [number, number] = c
-		? [c.x + 16, c.x + c.w - 16]
-		: isModal(doc)
-			? [MSG_X + 16, MSG_X + MODAL_W - 16]
-			: [BODY_X, BODY_X + BODY_W];
+	const list = listSpan(doc, c);
 	const o = at.owner;
 	const items = o?.type === C.MEDIA_GALLERY ? o.items : o?.components;
 	const among =
@@ -872,6 +870,40 @@ function slotSpan(st: CanvasState, key: string): [number, number] {
 	if (!among) return besideText ? [list[0], zone] : list;
 	const last = at.index === (items?.length ?? 0) - 1;
 	return [self.x, last ? list[1] : self.x + self.w];
+}
+
+/** The x span of the list a block is in: its container's, or the message's or modal's own. */
+function listSpan(
+	doc: Doc,
+	container: { x: number; w: number } | undefined,
+): [number, number] {
+	if (container) return [container.x + 16, container.x + container.w - 16];
+	if (isModal(doc)) return [MSG_X + 16, MSG_X + MODAL_W - 16];
+	return [BODY_X, BODY_X + BODY_W];
+}
+
+/** A box's drawing order: the dragged one on top, then `top`, and `bottom` under the rest. */
+function zIndexOf(
+	b: Box,
+	draggedId: string | null | undefined,
+): string | false {
+	if (draggedId === b.id) return "/2";
+	if (b.top) return "/1";
+	if (b.bottom) return "/-1";
+	return false;
+}
+
+/** What pressing a box does: a palette item adds itself, a part selects itself. */
+function clickOf(b: Box, on: CanvasHooks): (() => void) | undefined {
+	if (b.item) {
+		const item = b.item;
+		return () => on.add(item);
+	}
+	if (b.click !== undefined) {
+		const key = b.click;
+		return () => on.click(key);
+	}
+	return undefined;
 }
 
 const noop = () => {};
@@ -921,15 +953,7 @@ const draggable: Draggable<CanvasState> = ({ state, d, draggedId }) => {
 		<g
 			id={b.id}
 			transform={translate(b.x, b.y)}
-			dragologyZIndex={
-				draggedId === b.id
-					? "/2"
-					: b.top
-						? "/1"
-						: b.bottom
-							? "/-1"
-							: false
-			}
+			dragologyZIndex={zIndexOf(b, draggedId)}
 			// dragology waits for the drag threshold only where something has an onClick (else a
 			// press starts a drag at once); clicks themselves are seen by `pressed`
 			onClick={b.drag ? noop : undefined}
@@ -954,13 +978,7 @@ const draggable: Draggable<CanvasState> = ({ state, d, draggedId }) => {
 						selected={
 							state.sel === b.click && b.click !== undefined
 						}
-						onClick={
-							b.item
-								? () => hooks.add(b.item!)
-								: b.click !== undefined
-									? () => hooks.click(b.click!)
-									: undefined
-						}
+						onClick={clickOf(b, hooks)}
 					/>
 				</foreignObject>
 			)}

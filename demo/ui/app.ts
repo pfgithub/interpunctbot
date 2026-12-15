@@ -455,6 +455,19 @@ function renderUsers(): void {
 	);
 }
 
+/** A pane's messages, or why it has none. */
+function paneHtml(
+	s: SideState,
+	row: ChannelRow | undefined,
+	msgs: Parameters<typeof renderMessages>[0],
+): string {
+	if (!channelOf(s) && row)
+		return `<div class="empty">There's no #${escapeHtml(row.name)} on this side.</div>`;
+	if (!msgs.length)
+		return `<div class="empty">No messages in this channel yet.</div>`;
+	return renderMessages(msgs, ctxFor(s), ui.hidden);
+}
+
 function renderPanes(): void {
 	const sides = ui.state!.sides;
 	const panes = $("#panes");
@@ -481,14 +494,7 @@ function renderPanes(): void {
 		draw(`#pane-caption-${i}`, captionHtml(i, s));
 		const msgs = visible(i);
 		const before = ui.drawn.get(`#pane-${i}`);
-		draw(
-			`#pane-${i}`,
-			!channelOf(s) && row
-				? `<div class="empty">There's no #${escapeHtml(row.name)} on this side.</div>`
-				: msgs.length
-					? renderMessages(msgs, ctxFor(s), ui.hidden)
-					: `<div class="empty">No messages in this channel yet.</div>`,
-		);
+		draw(`#pane-${i}`, paneHtml(s, row, msgs));
 		if (before !== ui.drawn.get(`#pane-${i}`))
 			stickToBottom($(`#pane-${i}`));
 		renderDraft(i, s);
@@ -908,6 +914,16 @@ function renderFlow(): void {
 }
 
 /** The step list: each row, with the line where the flow is (`at`). */
+
+/**
+ * The side that plays a user story's role: "after" on the last side, "before" on the first
+ * when there are two; with one side nobody plays "before" (-1).
+ */
+function storySide(role: "before" | "after", sides: number): number {
+	if (role === "after") return sides - 1;
+	return sides === 2 ? 0 : -1;
+}
+
 function flowStepsHtml(at: number, divider: string): string {
 	const st = ui.state!;
 	const f = st.flow;
@@ -941,16 +957,9 @@ function flowStepsHtml(at: number, divider: string): string {
 						);
 					// a user story's pair: the left side plays "before" (with two sides), then
 					// the right side its equivalent, "after"
-					const two = st.sides.length === 2;
 					const path = (role: "before" | "after") => {
 						const steps = s[role];
-						// with one side, nobody plays "before" (-1)
-						const side =
-							role === "after"
-								? st.sides.length - 1
-								: two
-									? 0
-									: -1;
+						const side = storySide(role, st.sides.length);
 						// a side with several steps plays one per press: which ran, which is next
 						const here = f.next?.row === i && f.next.side === side;
 						const sub = (k: number) => {
