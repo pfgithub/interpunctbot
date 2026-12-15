@@ -101,7 +101,7 @@ function sitePages(
 		// one of the pages
 		const page = docs.page(docsPath)!;
 		const cmd = docs.commandAt(docsPath);
-		const title = cmd ? cmd.name : site.plainTitle(page.summaries.title);
+		const title = site.plainTitle(page.summaries.title);
 		const description = site.plainTitle(page.summaries.description);
 		let body = cmd?.page
 			? commandSitePage(
@@ -163,11 +163,8 @@ type Item = { label: string; link: string; children?: Item[] };
  */
 function sidebarOf(site: SiteMarkup, docs: DocsRegistry, paths: string[]) {
 	const label = (docsPath: string) =>
-		(
-			docs.commandAt(docsPath)?.name ??
-			// every page the index lists exists (a missing one fails the build)
-			site.plainTitle(docs.page(docsPath)!.summaries.title)
-		).toLowerCase();
+		// every page the index lists exists (a missing one fails the build)
+		site.plainTitle(docs.page(docsPath)!.summaries.title).toLowerCase();
 	const top: [string, string?][] = [
 		["/index", "home"],
 		["/about"],
