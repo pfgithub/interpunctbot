@@ -2,7 +2,7 @@
 // the last move, and your move becomes the centre of the next one.
 
 import { element } from "../../framework";
-import { boardRender, newBoard } from "./shared/board";
+import { boardRender, inARow, newBoard } from "./shared/board";
 import { ownGet } from "../../../lib/safekeys";
 import {
 	GAME_USAGE,
@@ -58,31 +58,16 @@ function range<T>(from: number, to: number, map: (v: number) => T): T[] {
 function place(s: Playing, x: number, y: number) {
 	setTile(s, x, y, s.turn);
 	s.center = [s.center[0] + x, s.center[1] + y];
-	const lines: [number, number][][] = [
-		[
-			[-2, -2],
-			[-1, -1],
-		],
-		[
-			[-1, -1],
-			[1, 1],
-		],
-		[
-			[1, 1],
-			[2, 2],
-		],
-	];
-	const mark = tileAt(s, 0, 0);
-	for (const line of lines) {
-		const won =
-			line.every(([xm, ym]) => tileAt(s, xm, ym) === mark) ||
-			line.every(([xm, ym]) => tileAt(s, xm, -ym) === mark) ||
-			line.every(([xm]) => tileAt(s, xm, 0) === mark) ||
-			line.every(([, ym]) => tileAt(s, 0, ym) === mark);
-		if (won) {
-			s.over = { winner: s.turn, reason: "three in a row" };
-			return;
-		}
+	if (
+		inARow(
+			(dx, dy) => tileAt(s, dx, dy),
+			[0, 0],
+			3,
+			(t) => t === s.turn,
+		)
+	) {
+		s.over = { winner: s.turn, reason: "three in a row" };
+		return;
 	}
 	const stuck = range(-1, 1, (xm) =>
 		range(-1, 1, (ym) => tileAt(s, ym, xm) != null),

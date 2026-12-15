@@ -224,7 +224,7 @@ export const [paperSoccer, paperSoccerLobby] = gamelibGame({
 		if (s.players[s.turn]!.id !== by) return err("It's not your turn");
 		// the other player wins
 		s.turn = (s.turn + 1) % s.players.length;
-		s.over = { reason: "Other player gave up" };
+		s.over = { reason: "Other player gave up", gaveUp: true };
 		return { state: playing };
 	},
 });
@@ -274,6 +274,7 @@ export const [ultimateTicTacToe, ultimateTicTacToeLobby] = gamelibGame({
 			s: "winner",
 			winner: s.players[s.status.turn === "x" ? "o" : "x"],
 			reason: "Other player gave up",
+			gaveUp: true,
 		};
 		return { state: playing };
 	},
@@ -311,6 +312,7 @@ export const [connectFour, connectFourLobby] = gamelibGame({
 			s: "winner",
 			winner: s.players[s.turn === "r" ? "y" : "r"],
 			reason: "Other player gave up",
+			gaveUp: true,
 		};
 		return { state: playing };
 	},
@@ -361,6 +363,7 @@ export const [checkersGame, checkersLobby] = gamelibGame({
 		s.status = {
 			s: "winner",
 			reason: "Other p. gave up",
+			gaveUp: true,
 			winner: s.players[s.status.turn === "red" ? "black" : "red"],
 		};
 		checkers.updateOverlay(s);

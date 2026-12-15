@@ -226,7 +226,8 @@ type GameState = {
 	players: Player[];
 	turn: number;
 	ball: [number, number];
-	over?: { reason: string };
+	/** `gaveUp`: the other player gave up */
+	over?: { reason: string; gaveUp?: true };
 };
 
 function availableConnections(

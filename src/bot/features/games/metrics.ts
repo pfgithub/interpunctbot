@@ -37,9 +37,6 @@ export const GAME_NAMES = new Map([
 	["GOI", "goi"],
 ]);
 
-const gaveUp = (reason: string) =>
-	/gave up/.test(reason) || reason === "Other p. gave up";
-
 /** How a game with this state ended; undefined while it goes on (or for games that don't end). */
 const ENDS = new Map<string, (state: never) => GameEnd | undefined>([
 	[
@@ -48,7 +45,7 @@ const ENDS = new Map<string, (state: never) => GameEnd | undefined>([
 			if (s.mode === "canceled") return "canceled";
 			if (s.mode !== "won" || !s.win) return undefined;
 			if (s.win.player === "Tie") return "tie";
-			return gaveUp(s.win.reason) ? "gave_up" : "won";
+			return s.win.gaveUp ? "gave_up" : "won";
 		},
 	],
 	[
@@ -57,20 +54,20 @@ const ENDS = new Map<string, (state: never) => GameEnd | undefined>([
 			if (s.mode === "canceled") return "canceled";
 			if (s.mode !== "playing" || !s.over) return undefined;
 			if (s.over.winner === "Tie") return "tie";
-			return gaveUp(s.over.reason) ? "gave_up" : "won";
+			return s.over.gaveUp ? "gave_up" : "won";
 		},
 	],
 	[
 		"PS2",
 		gamelib(papersoccer.papersoccer, (s) =>
-			s.over && gaveUp(s.over.reason) ? "gave_up" : "won",
+			s.over?.gaveUp ? "gave_up" : "won",
 		),
 	],
 	[
 		"UTTT",
 		gamelib(uttt.ultimatetictactoe, (s) =>
 			s.status.s === "winner"
-				? gaveUp(s.status.reason)
+				? s.status.gaveUp
 					? "gave_up"
 					: "won"
 				: "tie",
@@ -80,7 +77,7 @@ const ENDS = new Map<string, (state: never) => GameEnd | undefined>([
 		"C4",
 		gamelib(connect4.connect4, (s) =>
 			s.status.s === "winner"
-				? gaveUp(s.status.reason)
+				? s.status.gaveUp
 					? "gave_up"
 					: "won"
 				: "tie",
@@ -90,7 +87,7 @@ const ENDS = new Map<string, (state: never) => GameEnd | undefined>([
 		"CHK",
 		gamelib(checkers.checkers, (s) =>
 			s.status.s === "winner"
-				? gaveUp(s.status.reason)
+				? s.status.gaveUp
 					? "gave_up"
 					: "won"
 				: "tie",
@@ -109,7 +106,7 @@ const ENDS = new Map<string, (state: never) => GameEnd | undefined>([
 		(s: BattleshipGameState) => {
 			if (s.phase === "canceled") return "canceled";
 			if (s.phase !== "over" || !s.winner) return undefined;
-			return gaveUp(s.winner.reason) ? "gave_up" : "won";
+			return s.winner.gaveUp ? "gave_up" : "won";
 		},
 	],
 	[

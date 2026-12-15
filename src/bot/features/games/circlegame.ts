@@ -24,7 +24,12 @@ export type CirclegameState =
 	| { mode: "joining"; initiator: string; invited?: string }
 	| {
 			mode: "playing";
-			over?: { winner: "O" | "X" | "Tie"; reason: string };
+			over?: {
+				winner: "O" | "X" | "Tie";
+				reason: string;
+				/** the other player gave up */
+				gaveUp?: true;
+			};
 			lines: Circle[][];
 			player: "O" | "X";
 			players: { O: string; X: string };
@@ -166,6 +171,7 @@ export const circleGame: Element<CirclegameState, string> = element<
 					over: {
 						winner: other(state.player),
 						reason: "Other player gave up.",
+						gaveUp: true,
 					},
 				},
 			};

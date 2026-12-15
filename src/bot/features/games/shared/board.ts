@@ -140,3 +140,30 @@ export function newBoard<TileData>(
 	}
 	return { tiles, w, h };
 }
+
+/**
+ * Whether the tile at (x, y) is in a line of `n` or more tiles that `same` accepts: across,
+ * down or diagonally. `at` gives a tile, undefined off the board.
+ */
+export function inARow<T>(
+	at: (x: number, y: number) => T | undefined,
+	[x, y]: Pos,
+	n: number,
+	same: (tile: T) => boolean,
+): boolean {
+	const run = (dx: number, dy: number) => {
+		let count = 0;
+		for (;;) {
+			const tile = at(x + dx * (count + 1), y + dy * (count + 1));
+			if (tile === undefined || !same(tile)) return count;
+			count++;
+		}
+	};
+	const lines: Pos[] = [
+		[1, 0],
+		[0, 1],
+		[1, 1],
+		[1, -1],
+	];
+	return lines.some(([dx, dy]) => 1 + run(dx, dy) + run(-dx, -dy) >= n);
+}

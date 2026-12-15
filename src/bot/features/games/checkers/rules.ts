@@ -34,7 +34,7 @@ export type Checkers = {
 		| { s: "moveany"; turn: Color; piece: number }
 		/// Move or jump with the selected piece. Back button not allowed.
 		| { s: "jump"; turn: Color; piece: number }
-		| { s: "winner"; winner: g.Player; reason: string }
+		| { s: "winner"; winner: g.Player; reason: string; gaveUp?: true }
 		| { s: "tie"; reason: string };
 };
 

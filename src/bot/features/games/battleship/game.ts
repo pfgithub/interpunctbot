@@ -59,7 +59,8 @@ export type BattleshipGameState =
 			turn: Seat;
 			/** the last thing that happened, for everyone */
 			last?: string;
-			winner?: { seat: Seat; reason: string };
+			/** `gaveUp`: the other player gave up */
+			winner?: { seat: Seat; reason: string; gaveUp?: true };
 			/** the public message, edited when a player acts on their board */
 			message?: { channel: string; id: string };
 			/** the game is over and a rematch was posted */
@@ -244,6 +245,7 @@ export const battleshipGame: Game<BattleshipGameState> = element<
 					winner: {
 						seat: other(seat as Seat),
 						reason: "Other player gave up",
+						gaveUp: true,
 					},
 				},
 			};

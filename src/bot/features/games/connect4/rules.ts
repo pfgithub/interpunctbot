@@ -19,7 +19,7 @@ export type Connect4 = {
 	players: { r: Player; y: Player };
 	status:
 		| { s: "playing" }
-		| { s: "winner"; winner: Player; reason: string }
+		| { s: "winner"; winner: Player; reason: string; gaveUp?: true }
 		| { s: "tie" };
 };
 
@@ -39,37 +39,15 @@ export const tileset = newTileset({
 	],
 });
 
-function checkWin(gameState: Connect4, [placedX, placedY]: [number, number]) {
-	const checks: [number, number][] = [
-		[-1, -1],
-		[-1, 0],
-		[-1, 1],
-		[0, -1],
-	];
-	const tile = gl.boardGet(gameState.board, placedX, placedY)!;
+function checkWin(gameState: Connect4, placed: [number, number]): boolean {
+	const tile = gl.boardGet(gameState.board, ...placed)!;
 	if (!tile.color) throw new Error("checkWin called at invalid location");
-	for (const check of checks) {
-		const downmost = gl.boardSearch(
-			gameState.board,
-			[placedX, placedY],
-			(tileh, x, y) => {
-				if (tileh.color !== tile.color) return "previous";
-				return [x + check[0], y + check[1]];
-			},
-		);
-		if (!downmost) throw new Error("tile was not found but it must be");
-		const upmost = gl.boardSearch(
-			gameState.board,
-			[downmost.x, downmost.y],
-			(tileh, x, y) => {
-				if (tileh.color !== tile.color) return "previous";
-				return [x - check[0], y - check[1]];
-			},
-		);
-		if (!upmost) throw new Error("tile was not found but it must be 2");
-		if (upmost.distance >= 4) return true;
-	}
-	return false;
+	return gl.inARow(
+		(x, y) => gl.boardGet(gameState.board, x, y),
+		placed,
+		4,
+		(t) => t.color === tile.color,
+	);
 }
 
 function checkTie(gameState: Connect4): boolean {
