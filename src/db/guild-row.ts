@@ -195,8 +195,9 @@ export default class GuildRow {
 	/**
 	 * Change a JSON column: read, `change` and write in one transaction that holds the row
 	 * (Postgres) or the database (SQLite), so changes made at the same time all land, unlike a
-	 * read then `saveJson`. `read` makes the value from the stored one (undefined if unset):
-	 * its default, and anything older ones lack. `change` edits it in place and returns what
+	 * read then `saveJson`. `read` makes the value from the stored one (SQLite's text,
+	 * Postgres' parsed JSON, null if unset): its default, and anything older ones lack.
+	 * `change` edits it in place and returns what
 	 * the caller gets; it runs inside the transaction, so it can't be async. A change that
 	 * leaves the value as it was writes nothing (a refused command stores nothing). Throws if
 	 * the guild's row is gone (its data was deleted since it was loaded): nothing is written
@@ -204,7 +205,7 @@ export default class GuildRow {
 	 */
 	async updateJson<T, R>(
 		name: GuildColumn,
-		read: (stored: string | undefined) => T,
+		read: (stored: unknown) => T,
 		change: (value: T) => NotPromise<R>,
 	): Promise<R> {
 		await this.loadRow(); // the row exists
@@ -217,7 +218,7 @@ export default class GuildRow {
 				throw new Error(
 					`guild ${this.guild}: no settings row (its data was deleted)`,
 				);
-			const value = read(row[name] as string | undefined);
+			const value = read(row[name]);
 			const before = JSON.stringify(value);
 			const result = change(value);
 			const text = JSON.stringify(value);
