@@ -3,7 +3,7 @@
 import { auditReason } from "../../../lib/text";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/duration-format";
-import { arg, command, fail, raw, reply } from "../../framework";
+import { arg, command, fail, raw, reply, runnerHasIn } from "../../framework";
 
 // a channel's type as a number: what the guild state holds
 
@@ -38,13 +38,7 @@ export const slowmodeSet = command({
 		if (channel.type !== ChannelType.GuildText)
 			return fail("Slowmode can only be set on text channels.");
 		// the server-wide check passed: the channel's overwrites can still take it away
-		const perms = ctx.guilds.permissionsFor(
-			ctx.guild.id,
-			channel.id,
-			ctx.user.id,
-			ctx.user.roles,
-		);
-		if (perms === undefined || (perms & P.ManageChannels) === 0n)
+		if (!runnerHasIn(ctx, channel.id, P.ManageChannels))
 			return fail(
 				raw(
 					`You need permission to Manage Channels in <#${channel.id}> to set its slowmode.`,

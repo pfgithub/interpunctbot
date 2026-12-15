@@ -14,6 +14,7 @@ import {
 	type Command,
 	type Ctx,
 	typedCommand,
+	runnerHasIn,
 } from "../../framework";
 import type { ChannelId } from "../../../lib/snowflake";
 
@@ -35,19 +36,6 @@ function mentionedChannels(ctx: Ctx, text: string) {
 		const c = ctx.guilds.channel(id);
 		return c && c.guildId === ctx.guild?.id ? [c] : [];
 	});
-}
-
-/** Whether the runner may see and send messages in the channel themselves. */
-function runnerCanSend(ctx: Ctx, channelId: ChannelId): boolean {
-	if (!ctx.guild) return false;
-	const need = P.ViewChannel | P.SendMessages;
-	const perms = ctx.guilds.permissionsFor(
-		ctx.guild.id,
-		channelId,
-		ctx.user.id,
-		ctx.user.roles,
-	);
-	return perms !== undefined && (perms & need) === need;
 }
 
 /** the command's name before it was renamed, which still works and says so */
@@ -96,7 +84,7 @@ ${(await callOf(ctx, send, { message: "This is my great message! #rules #general
 				continue;
 			}
 			// the runner sends through the bot only where they could send themselves
-			if (!runnerCanSend(ctx, c.id)) {
+			if (!runnerHasIn(ctx, c.id, P.ViewChannel | P.SendMessages)) {
 				notYours.push(at);
 				continue;
 			}
