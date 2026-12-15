@@ -13,6 +13,7 @@ import {
 	type Ctx,
 } from "../../framework";
 import { HELP_HOME, openHelp } from "./panel";
+import { truncate } from "../../../lib/text";
 
 const NOT_FOUND = "/errors/help-path-not-found";
 
@@ -26,11 +27,6 @@ function findPage(ctx: Ctx, asked: string): string | undefined {
 	return candidates.find(
 		(path) => path !== undefined && ctx.docs.body(path) !== undefined,
 	);
-}
-
-/** At most `n` characters, with "…" if cut (Discord's limit on a suggestion's name). */
-function clip(s: string, n: number): string {
-	return s.length <= n ? s : s.slice(0, n - 1) + "…";
 }
 
 const help = command({
@@ -57,7 +53,8 @@ const help = command({
 				// the help index: the value is the page's path, which help takes as it is
 				autocomplete: (typed, ctx) =>
 					ctx.docs.search(typed).map((e) => ({
-						name: clip(`${e.title}: ${e.summary}`, 100),
+						// Discord's limit on a suggestion's name
+						name: truncate(`${e.title}: ${e.summary}`, 100),
 						value: e.path,
 					})),
 			}),

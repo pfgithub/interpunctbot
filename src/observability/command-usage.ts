@@ -7,7 +7,7 @@
 // numbers. Never message content, user ids, guild ids, channel ids or names users chose
 // (custom command names are counted as `custom_command`).
 //
-// Everything is aggregated in memory and written every FLUSH_MS (and on SIGTERM/SIGINT,
+// Everything is aggregated in memory and written every DEFAULT_FLUSH_MS (INTERPUNCT_USAGE_FLUSH_SECONDS in tests; and on SIGTERM/SIGINT,
 // see src/bot/app.ts) with one upsert per batch of rows, so there is no database write per
 // command. Distinct guilds are counted with an in-memory Set of guild ids per (day,
 // metric, key); only the Set's size is written, and the Sets of a day are dropped once
