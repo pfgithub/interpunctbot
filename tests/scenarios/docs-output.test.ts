@@ -3,6 +3,7 @@
 // generated website (`--gen-docs`). The snapshot holds a hash of each, so any change to
 // the renderers' output shows here; the test prints the outputs that changed.
 
+import { botFlags } from "../harness/node-flags";
 import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -40,7 +41,7 @@ describe("docs output", () => {
 			const res = spawnSync(
 				process.execPath,
 				[
-					"--disable-proto=delete",
+					...botFlags(false),
 					"-r",
 					path.join(ROOT, "tests", "harness", "no-network.cjs"),
 					"-r",
