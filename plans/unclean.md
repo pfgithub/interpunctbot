@@ -85,7 +85,7 @@ These exported names are defined more than once with different meanings:
 
 6. **Discord markdown to HTML twice.** The website draws Discord with the demo's `discord.css` now, but `demo/ui/markdown.ts` and `src/docs/site/html.ts`'s `discordMarkdownToHTML` still both parse Discord markdown (the website's reads DG markers and plain `@names`, the demo's Discord ids). Replacing the help pages' hand-written examples (`{ExampleUserMessage}`, `{ExampleBotMessage}`) with recorded example flows would leave one.
 
-7. **Large data and generated files in git.** The Grafana dashboard JSON (`nix/monitoring/dashboards/`, about 4,800 lines, exported by hand from Grafana) could be generated from a short description of its panels; checking that needs the monitoring VM test. The snapshots are the wire-snapshot item in section 5. (The random word list is plain text now, `words.txt`.)
+7. **Large generated files in git:** the wire snapshots (section 5). (The dashboards are built from `nix/monitoring/dashboards.mts`; the random word list is plain text, `words.txt`.)
 
 8. **Determinism and isolation in tests.** Tests that depend on run order, random inputs without seeds, and temporary directories that aren't cleaned up.
 
