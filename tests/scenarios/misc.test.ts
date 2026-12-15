@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { useBot } from "../harness/bot";
+import { layoutText } from "../harness/layout";
+import { FlowSession } from "../../demo/flow/runner";
+import { messageTranscript } from "../../demo/flow/view";
+import type { Step } from "../../demo/flow/flow";
 
 const POST_MSG = "POST /channels/:channel_id/messages";
 
@@ -35,9 +39,12 @@ describe("misc commands", () => {
 			)
 			.map(
 				(c) =>
-					t.discord.redact(c.body.content ?? "") +
-					(c.body.embeds?.length ? " [embed]" : "") +
-					(c.body.components?.length ? " [components]" : ""),
+					t.discord.redact(
+						// a Components v2 layout (help's panel) as its text and buttons
+						c.body.components?.length
+							? layoutText(c.body)
+							: (c.body.content ?? ""),
+					) + (c.body.embeds?.length ? " [embed]" : ""),
 			);
 	}
 
@@ -45,8 +52,8 @@ describe("misc commands", () => {
 		const s = setup();
 		const [reply] = await run(s.general, s.member, "ip!ping");
 		expect([
-			"<@<user:member>>,  Pong!",
-			"<@<user:member>>,  \\*misses\\*",
+			"<@<user:member>>, Pong!",
+			"<@<user:member>>, \\*misses\\*",
 		]).toContain(reply);
 	});
 
@@ -91,26 +98,26 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.member, "ip!about")).toMatchSnapshot();
 		expect(await run(s.general, s.member, "ip!invite"))
 			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:member>>,  Invite: <https://interpunct.info/invite>",
-			]
-		`);
+				[
+				  "<@<user:member>>, Invite: <https://interpunct.info/invite>",
+				]
+			`);
 	});
 
 	it("deprecated commands point to their replacement", async () => {
 		const s = setup();
 		expect(await run(s.general, s.owner, "ip!settings prefix"))
 			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:owner>>, <:error:<id>> \`settings prefix\` has been renamed to \`set prefix [new prefix]\` as part of Interpunct Bot 3.0. See \`help\` for more information. Join the support server in \`about\` if you have any issues.",
-			]
-		`);
+				[
+				  "<@<user:owner>>, \`ip!settings prefix\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**.",
+				]
+			`);
 		expect(await run(s.general, s.owner, "ip!spacechannels"))
 			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:owner>>, <:error:<id>> \`spaceChannels\` has been renamed to \`channels spacing\` as part of Interpunct Bot 2.0. See \`help\` for more information. Join the support server in \`about\` if you have any issues.",
-			]
-		`);
+				[
+				  "<@<user:owner>>, <:error:0> \`spaceChannels\` has been renamed to \`channels spacing\` as part of Interpunct Bot 2.0. See \`help\` for more information. Join the support server in \`about\` if you have any issues.",
+				]
+			`);
 	});
 
 	it("removed commands explain why", async () => {
@@ -118,7 +125,7 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!channels spacing"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:<id>> The command \`ip!channels spacing\` has been removed as part of inter·punct bot version 3.0.
+				  "<@<user:owner>>, <:error:0> The command \`ip!channels spacing\` has been removed as part of inter·punct bot version 3.0.
 
 				Unfortunately, discord has removed the ability for bots to put spaces in channel names.	
 				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
@@ -127,7 +134,7 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!settings permreplacements"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:<id>> The command \`ip!settings permreplacements\` has been removed as part of inter·punct bot version 3.0.
+				  "<@<user:owner>>, <:error:0> The command \`ip!settings permreplacements\` has been removed as part of inter·punct bot version 3.0.
 
 				Permreplacements were never tested and probably didn't work.	
 				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
@@ -136,7 +143,7 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!vote cats are great"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:<id>> The command \`ip!vote\` has been removed.
+				  "<@<user:owner>>, <:error:0> The command \`ip!vote\` has been removed.
 
 				Discord has built-in polls now: use the + button next to the message box, then Create Poll.	
 				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
@@ -145,7 +152,7 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!vote2 tabs are better"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:<id>> The command \`ip!vote2\` has been removed.
+				  "<@<user:owner>>, <:error:0> The command \`ip!vote2\` has been removed.
 
 				Discord has built-in polls now: use the + button next to the message box, then Create Poll.	
 				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
@@ -154,7 +161,7 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!spyfall"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:<id>> The command \`ip!spyfall\` has been removed.
+				  "<@<user:owner>>, <:error:0> The command \`ip!spyfall\` has been removed.
 
 				It hadn't worked for a long time.	
 				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
@@ -166,41 +173,10 @@ describe("misc commands", () => {
 		const s = setup();
 		expect(await run(s.general, s.owner, "ip!log download"))
 			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:owner>>, <:error:<id>> Logging has been removed from interpunctbot due to discord policy changes. Please disable logging on your server. If you need this functionality, please find a different bot that can provide it or ask me in the support server: <https://interpunct.info/support>",
-			]
-		`);
-	});
-
-	it("fun disable blocks fun commands, enable restores them", async () => {
-		const s = setup();
-		expect(await run(s.general, s.owner, "ip!fun disable"))
-			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:owner>>, <:success:<id>> Fun is no longer allowed on this server.",
-			]
-		`);
-		expect(await run(s.general, s.member, "ip!tiny abc"))
-			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:member>>, <:error:<id>> Fun is not allowed on this server.",
-			]
-		`);
-		// eval is a joke, so it's a fun command
-		expect(await run(s.general, s.member, "ip!eval 1 + 1")).toEqual([
-			"<@<user:member>>, <:error:<id>> Fun is not allowed on this server.",
-		]);
-		// suggests a random game
-		const [enabled] = await run(s.general, s.owner, "ip!fun enable");
-		expect(enabled).toMatch(
-			/^<@<user:owner>>, <:success:<id>> Fun enabled\.\n> Try it out with `ip!\w+`$/,
-		);
-		expect(await run(s.general, s.member, "ip!tiny abc"))
-			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:member>>,  ᵃᵇᶜ",
-			]
-		`);
+				[
+				  "<@<user:owner>>, <:error:0> Logging has been removed from interpunctbot due to discord policy changes. Please disable logging on your server. If you need this functionality, please find a different bot that can provide it or ask me in the support server: <https://interpunct.info/support>",
+				]
+			`);
 	});
 
 	it("commands in DMs use the default prefix and refuse guild-only commands", async () => {
@@ -208,12 +184,12 @@ describe("misc commands", () => {
 		const dm = t.discord.dmChannelFor(s.member);
 		expect(await run(dm, s.member, "ip!test")).toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>, <:success:<id>> it works! This is the default webpage for this web server.",
+			  "<@<user:member>>, <:success:0> it works! This is the default webpage for this web server.",
 			]
 		`);
 		expect(await run(dm, s.member, "ip!purge 5")).toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>, <:error:<id>> This command cannot be used in a PM",
+			  "<@<user:member>>, <:error:0> You can only use \`purge\` in a server, not in DMs.",
 			]
 		`);
 	});
@@ -243,32 +219,29 @@ describe("misc commands", () => {
 			const s = setup();
 			const [reply] = await run(s.general, s.member, "ip!pong");
 			expect([
-				"<@<user:member>>,  Ping!",
-				"<@<user:member>>,  \\*misses\\*",
+				"<@<user:member>>, Ping!",
+				"<@<user:member>>, \\*misses\\*",
 			]).toContain(reply);
 		});
 
 		it("crash / warn / eval (the eval is fake)", async () => {
 			const s = setup();
 			const crash = (await run(s.general, s.member, "ip!crash"))[0]!;
-			expect(crash.replace(/`\w+`/g, "`CODE`")).toMatchInlineSnapshot(`
-				"<@<user:member>>, <:error:<id>> An internal error occured while running this command.
-				For help, ask on the support server with your error code \`CODE\`
-				> **Support Server**: <https://interpunct.info/support>
-				> **Error Code**: \`CODE\`"
-			`);
+			expect(crash.replace(/`\w+`/g, "`CODE`")).toMatchInlineSnapshot(
+				`"<@<user:member>>, <:error:0> Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: \`CODE\`. [Support server](<https://interpunct.info/support>)"`,
+			);
 			expect(await run(s.general, s.member, "ip!warn"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:warning:<id>> warning",
-				]
-			`);
+					[
+					  "<@<user:member>>, <:warning:0> warning",
+					]
+				`);
 			expect(await run(s.general, s.member, "ip!eval 1 + 1"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>,  2",
-				]
-			`);
+					[
+					  "<@<user:member>>, 2",
+					]
+				`);
 		});
 
 		it("spooky: a Boo! button that answers 👻", async () => {
@@ -337,42 +310,105 @@ describe("misc commands", () => {
 			const s = setup();
 			expect(await run(s.general, s.owner, "ip!log enable"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:<id>> Logging has been removed from interpunctbot due to discord policy changes. Please disable logging on your server. If you need this functionality, please find a different bot that can provide it or ask me in the support server: <https://interpunct.info/support>",
-				]
-			`);
+					[
+					  "<@<user:owner>>, <:error:0> Logging has been removed from interpunctbot due to discord policy changes. Please disable logging on your server. If you need this functionality, please find a different bot that can provide it or ask me in the support server: <https://interpunct.info/support>",
+					]
+				`);
 			expect(await run(s.general, s.owner, "ip!log disable"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:<id>> Logs are already disabled.",
-				]
-			`);
+					[
+					  "<@<user:owner>>, <:error:0> Logs are already disabled.",
+					]
+				`);
 			expect(await run(s.general, s.owner, "ip!log reset"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:<id>> Logging is not enabled on your server",
-				]
-			`);
+					[
+					  "<@<user:owner>>, <:error:0> Logging is not enabled on your server",
+					]
+				`);
 		});
 
-		it("givetext / giveemoji were removed (the panel editor asks itself); so was postmsg", async () => {
+		it("givetext / giveemoji point to /panel; postmsg was removed", async () => {
 			const s = setup();
 			for (const cmd of ["givetext hello", "giveemoji nope"])
 				expect(await run(s.general, s.member, "ip!" + cmd)).toEqual([
-					`<@<user:member>>, <:error:<id>> The command \`ip!${cmd.split(" ")[0]}\` has been removed.
-
-The panel editor asks for text, roles and emoji itself now: press the button in the editor again.\t
-> Join the support server to complain if this removal affects you: <https://interpunct.info/support>`,
+					`<@<user:member>>, \`ip!${cmd.split(" ")[0]}\` has a new home. Messages with buttons are made in one place now: \`/panel\` (or \`panel\`), then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**.`,
 				]);
 			// postmsg (a message-creator code for a long-text prompt) was removed with the codes
 			const [postmsg] = await run(s.general, s.member, "ip!postmsg");
-			expect(postmsg).toContain("not found");
+			expect(postmsg).toContain("I don't know the command `ip!postmsg`");
 		});
 
 		it("createthread was removed", async () => {
 			const s = setup();
 			const [reply] = await run(s.general, s.member, "ip!createthread");
-			expect(reply).toContain("not found");
+			expect(reply).toContain(
+				"I don't know the command `ip!createthread`",
+			);
 		});
+	});
+});
+
+// `ip!fun disable` moved to /settings → General (src/bot/features/settings/home.ts), which
+// a flow session clicks through as in demo/flows/proposal-settings.json. Its own bot: the
+// session stores interaction replies as messages.
+describe("fun on and off", () => {
+	const t = useBot();
+
+	it("turning fun off in /settings blocks fun commands; turning it on restores them", async () => {
+		const session = new FlowSession(t.discord, {
+			users: [{ name: "owner", owner: true }, { name: "member" }],
+			channels: [{ name: "general" }],
+		});
+		expect((await session.start()).every((r) => r.ok)).toBe(true);
+		const step = async (as: string, s: Step) => {
+			const r = await session.run({ as, in: "general", ...s });
+			expect(r.error, JSON.stringify(s)).toBeUndefined();
+		};
+		/** the newest message `as` sees that has `text` (any, without) */
+		const last = (as: string, text = "") =>
+			t.discord.redact(
+				session
+					.messagesFor(session.channel("general"), session.user(as))
+					.map((m) =>
+						messageTranscript(session.view(m), session.names()),
+					)
+					.filter((m) => m.includes(text))
+					.at(-1)!,
+			);
+		const GENERAL = "Who can change settings";
+		const general = { contains: GENERAL };
+
+		await step("owner", { slash: "settings" });
+		// General's →
+		await step("owner", {
+			click: 9,
+			on: { contains: "inter·punct settings" },
+		});
+		await step("owner", { click: "Turn off", on: general });
+		expect(last("owner", GENERAL)).toContain(
+			"**Fun commands and games:** off",
+		);
+		await step("member", { send: "ip!tiny abc" });
+		expect(last("member")).toMatchInlineSnapshot(`
+			"inter·punct:
+			  @member, :error: Fun commands and games are turned off on this server. A server admin can turn them on in /settings → General."
+		`);
+		// eval is a joke, so it's a fun command
+		await step("member", { send: "ip!eval 1 + 1" });
+		expect(last("member")).toMatchInlineSnapshot(`
+			"inter·punct:
+			  @member, :error: Fun commands and games are turned off on this server. A server admin can turn them on in /settings → General."
+		`);
+
+		await step("owner", { click: "Turn on", on: general });
+		expect(last("owner", GENERAL)).toContain(
+			"**Fun commands and games:** on",
+		);
+		await step("member", { send: "ip!tiny abc" });
+		expect(last("member")).toMatchInlineSnapshot(`
+			"inter·punct:
+			  @member, ᵃᵇᶜ"
+		`);
 	});
 });

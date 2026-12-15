@@ -1,10 +1,11 @@
 // Autodelete in a channel where the bot lost Manage Messages (src/bot/features/autodelete/pause.ts): after
 // 5 denials in a row over at least 5 minutes the rule pauses in that channel (no more REST
-// calls, pending deletes canceled), `autodelete list` says so, and it resumes by itself once
+// calls, pending deletes canceled), the autodelete panel says so, and it resumes by itself once
 // the permission is back. Timers run 60× faster: the 5-minute window takes 5 s.
 
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
+import { addRuleSteps, type RuleParts } from "../harness/autodelete";
 import {
 	ALL_PERMISSIONS,
 	Perm,
@@ -12,6 +13,7 @@ import {
 	type FakeGuild,
 	type FakeUser,
 } from "../harness/fake-discord";
+import { lastMessage, panelSession, play } from "../harness/panels";
 
 const DELETE_ROUTE = "DELETE /channels/:channel_id/messages/:message_id";
 const WINDOW_MS = (5 * 60 * 1000) / 60;
@@ -27,6 +29,7 @@ describe("autodelete without permission", () => {
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
+		const session = panelSession(t.discord, guild);
 		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
 		return {
 			guild,
@@ -34,6 +37,7 @@ describe("autodelete without permission", () => {
 			auto,
 			member,
 			owner: guild.owner,
+			session,
 			revoke: () =>
 				guild.setRolePermissions(
 					botRole,
@@ -48,17 +52,19 @@ describe("autodelete without permission", () => {
 				),
 		};
 	}
-	async function say(
-		channel: FakeChannel,
-		user: FakeUser,
-		text: string,
-	): Promise<string> {
-		const start = t.discord.mark();
-		t.discord.userSends(channel, user, text);
-		return t.discord.redact(
-			(await t.discord.waitForBotMessage(channel, { after: start })).body
-				.content as string,
-		);
+	type S = ReturnType<typeof setup>;
+	async function addRule(s: S, rule: RuleParts) {
+		await play(s.session, [
+			{ as: "owner", in: "config", slash: "autodelete" },
+			...addRuleSteps(rule),
+		]);
+	}
+	/** The autodelete panel, opened again. */
+	async function panel(s: S): Promise<string> {
+		await play(s.session, [
+			{ as: "owner", in: "config", slash: "autodelete" },
+		]);
+		return lastMessage(s.session, "config", "owner");
 	}
 	const deletesIn = (channel: FakeChannel, after: number) =>
 		t.discord.callsSince(
@@ -89,11 +95,7 @@ describe("autodelete without permission", () => {
 
 	it("pauses after repeated denials, shows it in the list, resumes when the permission is back", async () => {
 		const s = setup();
-		await say(
-			s.config,
-			s.owner,
-			`ip!autodelete add 1s channel <#${s.auto.id}>`,
-		);
+		await addRule(s, { in: ["auto"], after: "1s" });
 		s.revoke();
 		await sleep(100);
 
@@ -123,16 +125,23 @@ describe("autodelete without permission", () => {
 		expect(deletesIn(s.auto, start)).toEqual([]);
 		expect(await errors(s.guild)).toEqual([]);
 
-		expect(await say(s.config, s.owner, "ip!autodelete list"))
-			.toMatchInlineSnapshot(`
-			"<@<user:owner>>,  Autodelete Rules:
-			\`ip!autodelete remove 1\` - Remove messages in <#<channel:auto>> after 1 second
-			  ⏸ Paused in <#<channel:auto>>: inter·punct needs the **Manage Messages** permission there. It resumes by itself with the next matching message once it has it."
+		expect(await panel(s)).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used /autodelete):
+			  ## 🧹 Autodelete
+			  -# 1 rule
+			  #auto · after 1 second
+			  -# Every message
+			  ⚠️ I can't delete messages in #auto: give @inter·punct **Manage Messages** there
+			  [‹ All settings]
+			  [Edit]
+			  [➕ Add a rule]"
 		`);
 
-		// permission back: the next match resumes the rule
+		// permission back: the card still warns while the rule is paused in #auto, until
+		// the next match resumes it
 		s.restore();
 		await sleep(100);
+		expect(await panel(s)).toContain("I can't delete messages in #auto");
 		start = t.discord.mark();
 		const back = t.discord.userSends(s.auto, s.member, "back");
 		const del = await t.discord.waitForCall(
@@ -140,18 +149,12 @@ describe("autodelete without permission", () => {
 			{ after: start, timeout: 5000 },
 		);
 		expect(del.status).toBe(204);
-		expect(
-			await say(s.config, s.owner, "ip!autodelete list"),
-		).not.toContain("Paused");
+		expect(await panel(s)).not.toContain("I can't delete");
 	}, 30_000);
 
 	it("a short permission blip pauses nothing", async () => {
 		const s = setup();
-		await say(
-			s.config,
-			s.owner,
-			`ip!autodelete add 1s channel <#${s.auto.id}>`,
-		);
+		await addRule(s, { in: ["auto"], after: "1s" });
 		s.revoke();
 		await sleep(100);
 		await sendMany(s.auto, s.member, 6, "blip");
@@ -168,18 +171,14 @@ describe("autodelete without permission", () => {
 		expect(deletesIn(s.auto, start).map((c) => c.status)).toEqual([
 			403, 403,
 		]);
-		expect(
-			await say(s.config, s.owner, "ip!autodelete list"),
-		).not.toContain("Paused");
+		s.restore();
+		await sleep(100);
+		expect(await panel(s)).not.toContain("I can't delete");
 	}, 30_000);
 
 	it("pausing cancels the channel's pending deletes", async () => {
 		const s = setup();
-		await say(
-			s.config,
-			s.owner,
-			`ip!autodelete add 10m channel <#${s.auto.id}>`,
-		);
+		await addRule(s, { in: ["auto"], after: "10m" });
 		s.revoke();
 		await sleep(100);
 		await sendMany(s.auto, s.member, 5, "pending");

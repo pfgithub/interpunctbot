@@ -3053,6 +3053,17 @@ export class FakeDiscord extends EventEmitter {
 	}
 }
 
+/**
+ * What a message body shows as text: its content, or for a components v2 message the text
+ * of its text displays, one per line.
+ */
+export function messageText(body: {
+	content?: string;
+	components?: unknown[];
+}): string {
+	return body.content || textDisplays(body.components ?? []).join("\n");
+}
+
 /** The text of every text display in a components v2 message's components. */
 function textDisplays(components: unknown[]): string[] {
 	return components.flatMap((c) => {

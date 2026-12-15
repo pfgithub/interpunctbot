@@ -2,69 +2,59 @@
 
 exports[`misc commands > about / invite 1`] = `
 [
-  "<@<user:member>>,  <@<user:bot>> is a Discord bot that helps you run a server\\: tickets, autodelete rules, role buttons, welcome messages, and games for your members. To see everything it can do, use \`ip!help\`.
-
-== **Add it to your server** ==
+  "<@<user:member>>,
+## About inter·punct
+<@<user:bot>> is a Discord bot that helps you run a server\\: tickets, autodelete rules, role buttons, welcome messages, and games for your members. To see everything it can do, use \`ip!help\`.
+### Add it to your server
 <https://interpunct.info/invite>
 The invite asks only for the permissions most servers need. Some features need more\\: \`ip!help start\` lists them.
-
-== **Get help** ==
+### Get help
 Ask on the support server\\: <https://interpunct.info/support>
-
-== **Source code** ==
+### Source code
 <https://github.com/pfgithub/interpunctbot>
-
-> Full Page: <https://interpunct.info/about>",
+[On the website](<https://interpunct.info/about?syntax=text>)
+⟨select: Jump to a topic⟩
+[‹ Back] [📣 Share]",
 ]
 `;
 
 exports[`misc commands > help (top level) 1`] = `
 [
-  "<@<user:member>>,  ==== **inter·punct help** ====
-<@<user:bot>> helps you run a Discord server\\: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Just added <@<user:bot>>? Start with \`ip!help start\`.
-
-== **Set up your server** ==
-- \`ip!help configuration\`\\: the text command prefix, who can manage <@<user:bot>>, who sees error messages, turning fun commands off
-- \`ip!help messages\`\\: post a message when someone joins or leaves
-- \`ip!help ticket\`\\: let members open a private channel to talk to your staff
-- \`ip!help buttons\`\\: buttons that give members a role, and panels of buttons
-- \`ip!help quickrank\`\\: let moderators give a set of roles with one command or reaction
-- \`ip!help customcommands\`\\: your own commands that reply with a message or a random quote
-- \`ip!help speedrun\`\\: show a game\\'s speedrun.com records and rules
-
-== **Moderate** ==
-- \`ip!help autodelete\`\\: delete messages automatically, by channel, user, role or prefix
-- \`ip!help channels\`\\: purge messages, set any slowmode, send to several channels, keep a message at the bottom
-- \`ip!help administration\`\\: purge, and autoban members whose names contain certain words
-- \`ip!help emoji\`\\: limit an emoji to members with certain roles
-
-== **Have fun** ==
-- \`ip!help games\`\\: tic tac toe, connect 4, checkers, trivia and other games to play with buttons
-- \`ip!help fun\`\\: reminders, minesweeper and other small commands
-
-**Full Help**: <https://interpunct.info/help?syntax=text>",
+  "<@<user:member>>,
+## inter·punct help
+inter·punct helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Pick a topic, or type \`/help\` and a command's name.
+⚙️ **Set up**
+-# Add inter·punct, give it what it needs, and choose how it works on your server.
+🎫 **Tickets**
+-# Private channels where a member talks to your staff.
+🎲 **Games and fun**
+-# Games your members play with buttons, and small commands.
+-# Topics for server staff are left out, as you can't use them here. The website lists every topic.
+[On the website](<https://interpunct.info/help>)
+[Browse]
+[Browse]
+[Browse]
+⟨select: Jump to a topic⟩
+[📣 Share]",
 ]
 `;
 
 exports[`misc commands > help for a command 1`] = `
 [
-  "<@<user:member>>,  == **purge** ==
+  "<@<user:member>>,
+### purge
 Usage\\: \`ip!purge <message count>\`
-Permissions\\: You need Manage Messages in the channel.
-
+Permissions\\: You need Manage Messages in the channel. inter·punct needs Manage Messages.
 Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
-
 In the text form, your command message is one of them. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
-
-== **Common problems** ==
-- "…does not have some of the permissions it needs to run this command" → Give <@<user:bot>> Manage Messages in the channel.
-
+### Common problems
+- "I need the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
 **you**: ip!purge 4
-**inter·punct** [BOT]: @you, <:success:<id>> Succesfully deleted 3 messages. \\(Skipped 1 pinned messages\\)
-
+**inter·punct** [BOT]: @you, <:success:0> Deleted 3 messages in this channel. Kept 1 pinned message.
 **you**: ip!purge 101
-**inter·punct** [BOT]: @you, <:failure:<id>> Message limit must be between 1 and 100
-
-**Full Help**: <https://interpunct.info/help/channels/purge?syntax=text>",
+**inter·punct** [BOT]: @you, <:error:0> Message limit must be between 1 and 100
+[On the website](<https://interpunct.info/help/channels/purge?syntax=text>)
+⟨select: Jump to a topic⟩
+[‹ Back] [📣 Share]",
 ]
 `;

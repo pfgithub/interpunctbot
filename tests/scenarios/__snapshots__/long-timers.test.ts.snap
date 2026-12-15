@@ -8,7 +8,7 @@ exports[`long timers (60× faster) > load > deletes the command, then edits its 
       "roles": [],
       "users": [],
     },
-    "content": "<@<user:member>>, <a:loading:<id>>",
+    "content": "<@<user:member>>, <a:loading:0>",
     "route": "POST /channels/:channel_id/messages",
   },
   {
@@ -22,7 +22,7 @@ exports[`long timers (60× faster) > load > deletes the command, then edits its 
       "roles": [],
       "users": [],
     },
-    "content": "<@<user:member>>, <a:loading:<id>> Just one moment...",
+    "content": "<@<user:member>>, <a:loading:0> Just one moment...",
     "route": "PATCH /channels/:channel_id/messages/:message_id",
   },
   {
@@ -31,7 +31,7 @@ exports[`long timers (60× faster) > load > deletes the command, then edits its 
       "roles": [],
       "users": [],
     },
-    "content": "<@<user:member>>, <a:loading:<id>> This is taking a bit longer than expected...",
+    "content": "<@<user:member>>, <a:loading:0> This is taking a bit longer than expected...",
     "route": "PATCH /channels/:channel_id/messages/:message_id",
   },
   {
@@ -40,7 +40,7 @@ exports[`long timers (60× faster) > load > deletes the command, then edits its 
       "roles": [],
       "users": [],
     },
-    "content": "<@<user:member>>, <a:loading:<id>> Please wait, fetching results...",
+    "content": "<@<user:member>>, <a:loading:0> Please wait, fetching results...",
     "route": "PATCH /channels/:channel_id/messages/:message_id",
   },
   {
@@ -49,7 +49,7 @@ exports[`long timers (60× faster) > load > deletes the command, then edits its 
       "roles": [],
       "users": [],
     },
-    "content": "<@<user:member>>, <:success_2:<id>> all done *now*",
+    "content": "<@<user:member>>, <:success:0> all done *now*",
     "route": "PATCH /channels/:channel_id/messages/:message_id",
   },
 ]
