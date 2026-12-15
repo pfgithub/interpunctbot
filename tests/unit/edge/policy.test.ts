@@ -226,20 +226,44 @@ describe("rewriteMultipart", () => {
 		const start = out.indexOf("\r\n\r\n") + 4;
 		expect(out.subarray(start, start + file.length)).toEqual(file);
 	});
-	it("KNOWN BUG: passes message fields sent as form fields unchecked", () => {
-		// Discord also reads a message's JSON params from form fields: this one pings
-		// @everyone, as a message without allowed_mentions does
-		const body = Buffer.from(
-			'--XyZ\r\nContent-Disposition: form-data; name="content"\r\n\r\n@everyone\r\n--XyZ--\r\n',
+	it("refuses parts other than payload_json and files", () => {
+		// Discord also reads a message's JSON params from form fields, which would pass
+		// unchecked: this one pings @everyone, as a message without allowed_mentions does
+		const part = (disposition: string, value: string) =>
+			`--XyZ\r\nContent-Disposition: ${disposition}\r\n\r\n${value}\r\n`;
+		const payload = part('form-data; name="payload_json"', "{}");
+		for (const extra of [
+			part('form-data; name="content"', "@everyone"),
+			part(
+				'form-data; name="allowed_mentions"',
+				'{"parse":["everyone"]}',
+			),
+			part('form-data; name=content; name="files[0]"; filename="a"', "x"),
+			// two dispositions: which one Discord reads isn't ours to guess
+			'--XyZ\r\nContent-Disposition: form-data; name="files[0]"; filename="a"\r\nContent-Disposition: form-data; name="content"\r\n\r\n@everyone\r\n',
+		]) {
+			const body = Buffer.from(payload + extra + "--XyZ--\r\n");
+			expect(
+				rewriteMultipart(
+					body,
+					"multipart/form-data; boundary=XyZ",
+					(p) => p,
+				),
+				extra,
+			).toBeUndefined();
+		}
+		// files alone have no text to check: they pass as they are
+		const files = Buffer.from(
+			part('form-data; name="files[0]"; filename="a.txt"', "@everyone") +
+				"--XyZ--\r\n",
 		);
-		const edited: unknown[] = [];
 		expect(
-			rewriteMultipart(body, "multipart/form-data; boundary=XyZ", (p) => {
-				edited.push(p);
-				return p;
-			}),
-		).toBe(body);
-		expect(edited).toEqual([]);
+			rewriteMultipart(
+				files,
+				"multipart/form-data; boundary=XyZ",
+				(p) => p,
+			),
+		).toBe(files);
 	});
 	it("gives up on bodies it can't parse", () => {
 		expect(

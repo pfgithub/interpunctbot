@@ -58,8 +58,19 @@ export type RestProxyOptions = {
 };
 
 /**
+ * The parts of a message's multipart body, as @discordjs/rest writes them (undici's
+ * FormData): the message as JSON, and its files. Discord also reads a message's fields
+ * from plain form fields (`content`, `allowed_mentions`), which would pass the policy
+ * unchecked, so any other part is refused.
+ */
+const PAYLOAD_PART = /^content-disposition: form-data; name="payload_json"$/i;
+const FILE_PART =
+	/^content-disposition: form-data; name="files\[\d+\]"; filename="[^"]*"$/i;
+
+/**
  * Replaces the `payload_json` part of a multipart/form-data body, leaving the file
- * parts byte for byte. Returns undefined if the body can't be parsed.
+ * parts byte for byte. Returns undefined if the body can't be parsed or has a part
+ * that is neither (PAYLOAD_PART, FILE_PART).
  */
 export function rewriteMultipart(
 	body: Buffer,
@@ -90,9 +101,16 @@ export function rewriteMultipart(
 	for (const p of parts) {
 		const headerEnd = body.indexOf("\r\n\r\n", p.start);
 		if (headerEnd < 0 || headerEnd > p.end) return undefined;
-		const headers = body.subarray(p.start, headerEnd).toString("utf8");
-		if (!/content-disposition:[^\r\n]*\bname="payload_json"/i.test(headers))
-			continue;
+		const dispositions = body
+			.subarray(p.start, headerEnd)
+			.toString("utf8")
+			.split("\r\n")
+			.filter((line) => /^content-disposition:/i.test(line));
+		if (dispositions.length !== 1) return undefined;
+		// one disposition, checked above
+		const disposition = dispositions[0]!;
+		if (FILE_PART.test(disposition)) continue;
+		if (!PAYLOAD_PART.test(disposition)) return undefined;
 		let payload: unknown;
 		try {
 			payload = JSON.parse(
@@ -109,7 +127,7 @@ export function rewriteMultipart(
 		found = true;
 	}
 	if (!found) {
-		// no payload_json: treat as an empty message body
+		// only files: no message text to check
 		return body;
 	}
 	out.push(body.subarray(last));
