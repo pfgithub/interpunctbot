@@ -42,7 +42,8 @@ export type CommandPage = {
 		needs: readonly string[];
 	};
 };
-type ErrorData = {
+/** An error page's text (framework/feature.ts DocsPage's `error`). */
+export type ErrorPageText = {
 	overview: string;
 	detail: string;
 	mainPath: string;
@@ -253,17 +254,16 @@ export function helpPage(page: CommandPage, title: string): RegisteredPage {
 	if (!docsPath.startsWith("/help/"))
 		throw new Error("Docs path must start with /help/: " + docsPath);
 	const permlist = page.perms.needs;
+	const usage = "{Command|" + page.usage + "|" + docsPath + "}";
 	return {
 		path: docsPath,
 		body:
 			"{Heading|" +
 			title +
 			"}\n" +
-			"Usage: {Command|" +
-			page.usage +
-			"|" +
-			docsPath +
-			"}\n" +
+			"Usage: " +
+			usage +
+			"\n" +
 			(permlist.length
 				? "Permissions: " + permlist.join(" ") + "\n"
 				: "") +
@@ -275,7 +275,7 @@ export function helpPage(page: CommandPage, title: string): RegisteredPage {
 			docs.examples.map((ex) => `{ExampleUserMessage|${ex}}`).join("\n"),
 		summaries: {
 			title,
-			usage: "{Command|" + page.usage + "|" + docsPath + "}",
+			usage,
 			description: docs.description,
 		},
 		...(docs.hidden && { hidden: true }),
@@ -285,45 +285,41 @@ export function helpPage(page: CommandPage, title: string): RegisteredPage {
 /** An error page: what an argument error links to. */
 export function errorDocsPage(
 	docsPath: string,
-	error: ErrorData,
+	error: ErrorPageText,
 ): RegisteredPage {
+	const moreInfo = "\n\nMore info: {LinkSummary|" + error.mainPath + "}";
+	const overview = error.overview.trim();
 	return {
 		path: docsPath,
-		body:
-			`{Title|Error}\n${error.overview}\n\n${error.detail}` +
-			"\n\nMore info: {LinkSummary|" +
-			error.mainPath +
-			"}",
+		body: `{Title|Error}\n${error.overview}\n\n${error.detail}` + moreInfo,
 		summaries: {
 			title: docsPath.slice(docsPath.lastIndexOf("/") + 1),
-			description:
-				error.overview.trim() +
-				"\n\nMore info: {LinkSummary|" +
-				error.mainPath +
-				"}",
+			description: overview + moreInfo,
 		},
 		error: true,
-		overview: error.overview.trim(),
+		overview,
 	};
 }
 
 /** A topic or guide page. */
-export function topicPage(
-	docsPath: string,
-	title: string,
-	summary: string,
-	body: string,
-	opts: { hidden?: boolean; more?: string; panel?: string } = {},
-): RegisteredPage {
+export function topicDocsPage(page: {
+	path: string;
+	title: string;
+	summary: string;
+	short: string;
+	hidden?: boolean;
+	more?: string;
+	panel?: string;
+}): RegisteredPage {
 	return {
-		path: docsPath,
-		body: body,
-		...(opts.more !== undefined && { more: opts.more }),
-		...(opts.panel !== undefined && { panel: opts.panel }),
+		path: page.path,
+		body: page.short,
+		...(page.more !== undefined && { more: page.more }),
+		...(page.panel !== undefined && { panel: page.panel }),
 		summaries: {
-			title,
-			description: summary,
+			title: page.title,
+			description: page.summary,
 		},
-		...(opts.hidden && { hidden: true }),
+		...(page.hidden && { hidden: true }),
 	};
 }

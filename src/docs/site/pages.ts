@@ -5,7 +5,7 @@ import type { SlashCommandList } from "../../bot/slash-commands";
 import { slashLeaves } from "../slash-leaves";
 import type { CommandPage, DocsCommand } from "../registry";
 import { SETTINGS_AREAS } from "../../bot/features/settings/home";
-import { escapeHtml, slashFormOf } from "./html";
+import { escapeHtml, slashFormOf, tableCell } from "./html";
 import type { SiteMarkup } from "./markup";
 
 const GENERATED =
@@ -102,9 +102,9 @@ export function commandSitePage(
 	];
 	if (perms.length) parts.push("**Permissions:** " + perms.join(" "));
 	parts.push(site.toSite(page.docs.description).trim());
+	const slashCmd = slash && site.docs.slashCommandNamed(cmd.name);
 	if (page.docs.extendedDescription)
 		parts.push(site.toSite(page.docs.extendedDescription).trim());
-	const slashCmd = slash && site.docs.slashCommandNamed(cmd.name);
 	const options = slashCmd ? slashCmd.args.filter((a) => !a.textOnly) : [];
 	if (options.length) {
 		parts.push(
@@ -112,7 +112,7 @@ export function commandSitePage(
 				options
 					.map(
 						(o) =>
-							`| \`${o.key}\` | ${o.required ? "required" : "optional"} | ${escapeHtml(o.description).replace(/\|/g, "\\|")} |`,
+							`| \`${o.key}\` | ${o.required ? "required" : "optional"} | ${tableCell(o.description)} |`,
 					)
 					.join("\n"),
 		);
@@ -136,7 +136,7 @@ export function slashReferencePage(slashCommands: SlashCommandList): string {
 			const opts = leaf.options
 				.map((o) => (o.required ? `${o.name}:` : `[${o.name}]`))
 				.join(" ");
-			return `| \`${leaf.path}${opts ? " " + opts : ""}\` | ${escapeHtml(leaf.description).replace(/\|/g, "\\|")} |`;
+			return `| \`${leaf.path}${opts ? " " + opts : ""}\` | ${tableCell(leaf.description)} |`;
 		});
 	return (
 		"Every slash command inter·punct registers, as Discord shows them.\n\n| command | description |\n|---|---|\n" +
@@ -166,7 +166,5 @@ export function hardBreaks(md: string): string {
 
 /** Summary lines come out as separate paragraphs; join consecutive ones into one list. */
 export function tightLists(md: string): string {
-	return md
-		.replace(/^(- [^\n]*)\n\n(?=- )/gm, "$1\n")
-		.replace(/^(- [^\n]*)\n\n(?=- )/gm, "$1\n");
+	return md.replace(/^(- [^\n]*)\n\n(?=- )/gm, "$1\n");
 }

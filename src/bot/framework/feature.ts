@@ -11,6 +11,7 @@ import type { AnyRoute } from "./routes";
 import type { TextFallback } from "./text";
 import type { AnyTimedEvent } from "./timers";
 import type { SetupCount } from "../../observability/db-stats";
+import type { ErrorPageText } from "../../docs/registry";
 
 /**
  * A docs page that isn't a command's (in docs markup, DG): a guide or topic page, or
@@ -40,7 +41,7 @@ export type DocsPage =
 	  }
 	| {
 			path: string;
-			error: { overview: string; detail: string; mainPath: string };
+			error: ErrorPageText;
 	  };
 
 /** A topic page: a guide or a feature's page, not a command's. */
@@ -51,10 +52,7 @@ export function docsPage(
 }
 
 /** An error page: what an argument or permission error links to. */
-export function errorPage(
-	path: string,
-	error: Extract<DocsPage, { error: unknown }>["error"],
-): DocsPage {
+export function errorPage(path: string, error: ErrorPageText): DocsPage {
 	return { path, error };
 }
 

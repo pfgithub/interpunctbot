@@ -15,6 +15,11 @@ export const LT = "\uE000",
 export const MENTION = "\uE006",
 	MENTION_END = "\uE007"; // @user, @role, #channel chips
 
+/** Text for one cell of a markdown table: escaped, with its `|` kept from ending the cell. */
+export function tableCell(text: string): string {
+	return escapeHtml(text).replace(/\|/g, "\\|");
+}
+
 export function escapeHtml(s: string): string {
 	return s
 		.replace(/&/g, "&amp;")
