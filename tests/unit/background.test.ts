@@ -24,4 +24,11 @@ describe("settle", () => {
 		const { error } = await settle(Promise.reject(null));
 		expect(error?.message).toBe("primitive error: null");
 	});
+
+	it("KNOWN BUG: passes an object that isn't an Error on as if it were one", async () => {
+		// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- what's tested
+		const { error } = await settle(Promise.reject({ code: 5 }));
+		expect(error instanceof Error).toBe(false);
+		expect(error?.message).toBeUndefined();
+	});
 });
