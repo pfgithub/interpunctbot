@@ -9,7 +9,9 @@ import {
 	defer,
 	element,
 	fail,
+	gallery,
 	labelled,
+	layout,
 	markup,
 	mention,
 	message,
@@ -233,6 +235,16 @@ const ping = command({
 		reply(markup`Hello ${mention({ user: user.id, ping: true })}`),
 });
 
+/** A picture linked in a reply, for Discord's scan of linked pictures (sensitive.ts). */
+export const FWTEST_PICTURE = "https://cdn.example.test/picture.png";
+
+const picture = command({
+	name: "fwtest picture",
+	docs: docs("Replies with a picture."),
+	args: {},
+	run: () => reply(layout([gallery([FWTEST_PICTURE])])),
+});
+
 export const frameworkTest: Feature = {
 	name: "fwtest",
 	commands: [
@@ -246,6 +258,7 @@ export const frameworkTest: Feature = {
 		slow,
 		save,
 		ping,
+		picture,
 	],
 	slashGroups: [
 		slashGroup("fwtest", "Framework test commands"),

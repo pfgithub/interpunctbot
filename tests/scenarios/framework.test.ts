@@ -7,6 +7,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { idOf } from "../harness/layout";
+import { sleep } from "../../src/lib/sleep";
+import { FWTEST_PICTURE } from "../fixtures/features/fwtest";
 import {
 	Perm,
 	type FakeChannel,
@@ -76,6 +78,21 @@ describe("command framework", () => {
 		return await t.discord.waitForInteractionResponse(ix);
 	}
 
+	it("KNOWN BUG: a slash reply with a picture Discord marks as sensitive isn't deleted", async () => {
+		const s = setup();
+		t.discord.contentScan.set(FWTEST_PICTURE, 1); // explicit
+		const start = t.discord.mark();
+		await slash(s.general, s.member, ["fwtest", "picture"]);
+		await sleep(300);
+		expect(
+			t.discord.callsSince(
+				start,
+				(c) =>
+					c.route === "DELETE /channels/:channel/messages/:message",
+			),
+		).toEqual([]);
+	});
+
 	const channelOption = (c: FakeChannel) => ({
 		resolved: {
 			channels: { [c.id]: { id: c.id, type: c.type, name: c.name } },
@@ -98,6 +115,7 @@ describe("command framework", () => {
 				"fail",
 				"fancyfail",
 				"perms",
+				"picture",
 				"ping",
 				"post",
 				"save",
