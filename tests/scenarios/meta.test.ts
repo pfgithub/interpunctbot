@@ -85,6 +85,19 @@ describe("debug commands", () => {
 		);
 		expect(row.autodelete_limit).toBe(5);
 	});
+
+	it("KNOWN BUG: setautodeletelimit takes a negative or fractional limit", async () => {
+		const s = setup();
+		const other = setup();
+		for (const limit of ["-1", "2.5"])
+			expect(
+				await run(
+					s.general,
+					s.hoster,
+					`ip!setautodeletelimit ${other.guild.id} ${limit}`,
+				),
+			).toEqual([expect.stringContaining(`updated from [`)]);
+	});
 });
 
 describe("log aliases", () => {
