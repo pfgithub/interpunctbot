@@ -302,7 +302,7 @@ export function cantPostIn(
 	const c = ctx.guilds.channel(channelId);
 	if (!c || c.guildId !== ctx.guild?.id)
 		return "That channel is gone: choose another channel";
-	if (c.type !== (ChannelType.GuildText as number))
+	if (c.type !== ChannelType.GuildText)
 		return `<#${channelId}> isn't a text channel: choose another channel`;
 	const perms = ctx.guilds.botPermissionsFor(channelId);
 	if (hasPermissions(perms, P.SendMessages) === false)

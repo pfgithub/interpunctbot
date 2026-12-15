@@ -112,6 +112,14 @@ const guildDelete = (shard: number, id: string) =>
 	dispatch(shard, "GUILD_DELETE", { id, unavailable: true });
 
 describe("EdgeGateway", () => {
+	it("rejects when INTERPUNCT_EDGE_SOCKET_DIR isn't set", async () => {
+		vi.stubEnv("INTERPUNCT_EDGE_SOCKET_DIR", "");
+		server = net.createServer();
+		await expect(new EdgeGateway().connect(0)).rejects.toThrow(
+			"INTERPUNCT_EDGE_SOCKET_DIR is not set",
+		);
+	});
+
 	it("starts its shards with the identify presence", async () => {
 		const { received, gateway } = await connect([0]);
 		expect(received).toEqual([

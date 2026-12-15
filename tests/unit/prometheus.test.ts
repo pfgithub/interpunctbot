@@ -14,6 +14,17 @@ describe("Counter", () => {
 		expect(out.length).toBe(2 + 2000 + 1);
 		expect(out.at(-1)).toBe(`test_capped_total{k="_other"} 100`);
 	});
+
+	it("refuses to go down", () => {
+		const c = new Counter(new Registry(10), "test_down_total", "test");
+		c.inc({}, 2);
+		expect(() => c.inc({}, -3)).toThrow(
+			"test_down_total can't go down (-3)",
+		);
+		const out: string[] = [];
+		c.render(out);
+		expect(out.at(-1)).toBe("test_down_total 2");
+	});
 });
 
 describe("Gauge", () => {

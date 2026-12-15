@@ -234,7 +234,7 @@ function refuse(
 	// a refused initial response counts as `refused`, not later as `unanswered`
 	if (matched && route.key === CALLBACK_ROUTE)
 		// the callback route has an :interaction param
-		p.opts.interactions?.refused(route.params.interaction!);
+		p.opts.interactions?.refused(route.params.get("interaction")!);
 	answerRefused(res, refusal, reason);
 }
 
@@ -328,7 +328,7 @@ async function handle(
 	const up = await forward(p, m, url, headers, body);
 	if (m.key === CALLBACK_ROUTE)
 		// the callback route has an :interaction param
-		p.opts.interactions?.responded(m.params.interaction!, {
+		p.opts.interactions?.responded(m.params.get("interaction")!, {
 			callbackType: checked.callbackType,
 			status: up.status,
 			code: up.status >= 400 ? errorCode(up.body) : undefined,

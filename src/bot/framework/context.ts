@@ -5,7 +5,11 @@
 // them a fake (tests/unit/test-ctx.ts). The runtime is what the framework itself needs on top: the
 // real one is wired in runtime.ts.
 
-import type { ButtonStyle } from "discord-api-types/v10";
+import type {
+	ButtonStyle,
+	ChannelType,
+	RESTPostAPIGuildChannelJSONBody,
+} from "discord-api-types/v10";
 import type { MessagePayload, ReactionPayload } from "./payloads";
 import type {
 	ChannelId,
@@ -70,7 +74,8 @@ export type GuildLookup = {
 	): ReturnType<GuildState["botOutranks"]>;
 	systemChannel(guildId: GuildId): ReturnType<GuildState["systemChannel"]>;
 	hasEmoji(guildId: GuildId, emojiId: string): boolean;
-	emojiIds(guildId: GuildId): string[];
+	emojis(guildId: GuildId): ReturnType<GuildState["emojis"]>;
+	emoji(guildId: GuildId, emojiId: string): ReturnType<GuildState["emoji"]>;
 	shardOf(guildId: GuildId): ReturnType<GuildState["shardOf"]>;
 };
 
@@ -102,8 +107,7 @@ export interface GuildSettings {
 /** A channel to create (POST /guilds/:guild/channels). */
 export type NewChannel = {
 	name: string;
-	/** discord-api-types ChannelType */
-	type: number;
+	type: NonNullable<RESTPostAPIGuildChannelJSONBody["type"]>;
 	parentId?: string;
 	topic?: string;
 	overwrites?: readonly Overwrite[];
@@ -114,7 +118,7 @@ type FetchedChannel = {
 	id: ChannelId;
 	/** undefined for a DM */
 	guildId: GuildId | undefined;
-	type: number;
+	type: ChannelType;
 	name: string | undefined;
 	topic: string | undefined;
 	/** the category it's in */

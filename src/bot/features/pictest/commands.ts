@@ -2,7 +2,15 @@
 // refreshing a signed link, reporting a linked message's pictures, and watching a channel.
 
 import type { Bot } from "../../app";
-import { arg, command, defer, raw, reply, type Command } from "../../framework";
+import {
+	arg,
+	command,
+	defer,
+	hiddenDocs,
+	raw,
+	reply,
+	type Command,
+} from "../../framework";
 import { linkAsTyped, signature, unsigned } from "./links";
 import { describePictures } from "./message-pictures";
 import { postAndReport, postPicture, refreshLinks } from "./posting";
@@ -12,12 +20,11 @@ import { WATCH_FOR, WATCH_MS, type Watches } from "./watch";
 export const OWNER = { runner: ["bot_owner"] } as const;
 
 /** `name`: the command's name, which its path is made from */
-export const ownerDocs = (name: string, description: string) => ({
-	path: "/help/owner/" + name.split(" ").slice(0, 2).join("-"),
-	description,
-	examples: [],
-	hidden: true as const,
-});
+export const ownerDocs = (name: string, description: string) =>
+	hiddenDocs(
+		"/help/owner/" + name.split(" ").slice(0, 2).join("-"),
+		description,
+	);
 
 export function linkCommand(rest: Bot["rest"], watches: Watches): Command {
 	return command({

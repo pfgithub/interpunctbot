@@ -306,7 +306,7 @@ describe("pictest", () => {
 				"**What the form gave me**",
 				"• `my.cat.png` (image/png, 7 bytes): flags 2 (thumbnail), ephemeral",
 				"• link <https://dummyimage.com/cat.png?ex=ffffffff&is=1&hm=2>: signed until <t:4294967295:f> (<t:4294967295:R>)",
-				"• downloading it now: HTTP 200",
+				"• downloading it now: 7 bytes",
 				"**Refreshing the form's link**",
 				"• <https://dummyimage.com/cat.png?ex=ffffffff&is=1&hm=2>",
 				"  → <https://dummyimage.com/cat.png?ex=ffffffff&is=1&hm=2> (signed until <t:4294967295:f> (<t:4294967295:R>))",
@@ -317,7 +317,7 @@ describe("pictest", () => {
 				"**Sent in the message (uploaded again, kept in memory only)** (message <id>), 4 seconds later:",
 				"• attachment `picture.png`: flags missing, not signed (no ex/is/hm)",
 				"• picture <attachment://picture.png>: no loading state, no scan result, proxy no",
-				"I'll post any Message Update on these for 15 minutes. Later, try `pictest refresh` and `pictest link` with the links above.",
+				"I'll post any Message Update on these for 15 minutes. Later, try </pictest refresh:<id>> and </pictest link:<id>> with the links above.",
 			].join("\n"),
 		);
 	});

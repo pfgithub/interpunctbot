@@ -69,7 +69,7 @@ describe("edge with two shards", () => {
 		await vi.waitFor(() => expect(t.discord.identifies.length).toBe(4), {
 			timeout: 15_000,
 		});
-		await sleep(500);
+		await t.discord.eventsHandled();
 		expect(joins()).toEqual([]);
 		// and the bot answers on both shards after the restart
 		for (const shard of [0, 1]) {

@@ -19,7 +19,7 @@ import { loadPrefix } from "./features/settings/storage";
 import { mentionReply, unknownCommandFallbacks } from "./unknown-command";
 import { reportError } from "../observability/report-error";
 import { runInBackground } from "../observability/background";
-import { logCommand } from "../observability/log";
+import { logCommand } from "./command-log";
 import { snowflakeTime } from "../lib/snowflake";
 import { branded } from "./framework/payloads";
 import type {

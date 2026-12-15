@@ -34,7 +34,7 @@ export async function logNotice(
 		// a channel of this server only, whatever the setting holds
 		if (
 			channel?.guildId !== ctx.guild.id ||
-			channel.type !== (ChannelType.GuildText as number)
+			channel.type !== ChannelType.GuildText
 		)
 			return;
 		const user = ticketOwnerId
