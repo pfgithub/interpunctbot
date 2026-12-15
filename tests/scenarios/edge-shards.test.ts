@@ -27,7 +27,8 @@ describe("edge with two shards", () => {
 	}
 
 	it("the edge identifies both shards with the token; the bot has none", async () => {
-		const shards = t.discord.identifies.map((i) => i.shard);
+		// the start's identifies: a test that restarts or reconnects a shard adds more
+		const shards = t.discord.identifies.slice(0, 2).map((i) => i.shard);
 		expect(shards.sort()).toEqual([
 			[0, 2],
 			[1, 2],

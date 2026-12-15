@@ -258,7 +258,8 @@ describe("usage counters", () => {
 	});
 
 	it("custom commands are counted by type, never by name", async () => {
-		const name = "zebra" + Math.random().toString(36).slice(2, 8);
+		// a name no other row could hold by chance
+		const name = "zebrakqx";
 		// a saved reply, as /command stores it
 		const s = await setup(() => ({
 			custom_commands: {
@@ -387,21 +388,32 @@ describe("usage counters", () => {
 	});
 
 	it("rolling 30-day distinct guilds per invocation kind", async () => {
-		const rows = await t.bot.query<{ count: number; guilds: number }>(
-			"select count, guilds from usage_daily where metric = 'kind_30d' and key = 'prefix_default'",
-		);
-		expect(rows.length).toBeGreaterThan(0);
+		const rolling = () =>
+			t.bot.query<{ count: number; guilds: number }>(
+				"select count, guilds from usage_daily where metric = 'kind_30d' and key = 'prefix_default'",
+			);
+		const guildsIn = (rows: { guilds: number }[]) =>
+			rows.reduce((n, r) => n + Number(r.guilds), 0);
+		const before = guildsIn(await rolling());
+		// the default prefix in 3 fresh guilds
+		for (let i = 0; i < 3; i++) {
+			const s = await setup();
+			await run(s.general, s.member, "ip!ping");
+		}
+		const deadline = Date.now() + 8000;
+		let rows = await rolling();
+		while (Date.now() < deadline && guildsIn(rows) < before + 3) {
+			await sleep(200);
+			rows = await rolling();
+		}
+		expect(guildsIn(rows)).toBeGreaterThanOrEqual(before + 3);
 		// count: how many of the 30 days this process saw (1: it started today)
 		expect(rows.map((r) => Number(r.count))).toEqual(rows.map(() => 1));
-		// the tests above used the default prefix in 6 fresh guilds
-		expect(
-			rows.reduce((n, r) => n + Number(r.guilds), 0),
-		).toBeGreaterThanOrEqual(6);
 	});
 
 	it("the table holds counts and code-defined names only: no ids, no message content", async () => {
 		const s = await setup();
-		const secret = "zebra-secret-" + Math.random().toString(36).slice(2);
+		const secret = "zebra-secret-usage-7qk2";
 		await run(s.general, s.owner, "ip!autodelete add 1s prefix " + secret);
 		await run(s.general, s.owner, `ip!${secret}`);
 		await run(s.general, s.owner, `<@${t.discord.botUser.id}> ${secret}`);

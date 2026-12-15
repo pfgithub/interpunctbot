@@ -346,17 +346,130 @@ function addLink(ctx: GuildCtx, s: State): Update<State, Msg> {
 	};
 }
 
+type PickedMsg = Extract<
+	Msg,
+	{ t: "label" | "url" | "emoji" | "color" | "role" | "move" | "remove" }
+>;
+
+/** The builder with a button's page open, for the changes to that button. */
+type Picked = {
+	ctx: GuildCtx;
+	s: State;
+	/** the picked button, if one is picked */
+	b: PanelButton | undefined;
+	/** the picked button with `next` merged into it (nothing when none is picked) */
+	at: (next: Partial<PanelButton>) => Update<State, Msg>;
+};
+
+const needsTextOrEmoji = () => ({
+	response: warn("A button needs text or an emoji."),
+});
+
+/** Its text: the form first, then the text from its answer. */
+function editLabel({ ctx, b, at }: Picked): Update<State, Msg> {
+	if (!b) return {};
+	if (!ctx.input?.fields?.has("label")) return { modal: labelForm(b) };
+	const label = ctx.input.text("label").trim();
+	if (!label && !b.emoji) return needsTextOrEmoji();
+	return at({ label });
+}
+
+/** A link button's URL: the form first, then the URL from its answer. */
+function editUrl({ ctx, b, at }: Picked): Update<State, Msg> {
+	if (b?.action.kind !== "link") return {};
+	if (!ctx.input?.fields?.has("url")) return { modal: linkForm(b) };
+	const url = ctx.input.text("url").trim();
+	const bad = urlProblem(url);
+	if (bad) return { response: warn(bad) };
+	return at({ action: { kind: "link", url } });
+}
+
+/** Its emoji, or none (when it has text). */
+function editEmoji(
+	{ s, b, at }: Picked,
+	msg: Extract<Msg, { t: "emoji" }>,
+): Update<State, Msg> {
+	if (!b) return {};
+	const id = msg.values[0];
+	if (id && id !== NONE) return at({ emoji: id });
+	if (!b.label) return needsTextOrEmoji();
+	const { emoji: _, ...rest } = b;
+	return {
+		state: {
+			...s,
+			buttons: s.buttons.map((x, i) => (i === s.pick ? rest : x)),
+		},
+	};
+}
+
+function editColor(
+	{ at }: Picked,
+	msg: Extract<Msg, { t: "color" }>,
+): Update<State, Msg> {
+	const c = COLORS.find((x) => x.value === msg.values[0]);
+	return c ? at({ color: c.value }) : {};
+}
+
+/** A role button's role, if the presser may put it on a button. */
+function editRole(
+	{ ctx, b, at }: Picked,
+	msg: Extract<Msg, { t: "role" }>,
+): Update<State, Msg> {
+	const id = msg.values[0];
+	if (!id || b?.action.kind !== "role") return {};
+	const no = cantUse(ctx, id);
+	if (no) return { response: warn(no) };
+	const name = ctx.guilds.role(ctx.guild.id, id)?.name ?? "";
+	return at({ action: { kind: "role", role_id: id, role_name: name } });
+}
+
+/** Swaps it with the button before or after it. */
+function move(
+	{ s }: Picked,
+	msg: Extract<Msg, { t: "move" }>,
+): Update<State, Msg> {
+	if (s.pick === undefined) return {};
+	const to = s.pick + msg.by;
+	if (to < 0 || to >= s.buttons.length) return {};
+	const buttons = [...s.buttons];
+	[buttons[s.pick], buttons[to]] = [buttons[to]!, buttons[s.pick]!];
+	return { state: { ...s, buttons, pick: to } };
+}
+
+function remove({ s }: Picked): Update<State, Msg> {
+	if (s.pick === undefined) return {};
+	return {
+		state: {
+			...s,
+			note: undefined,
+			buttons: s.buttons.filter((_, i) => i !== s.pick),
+			pick: undefined,
+		},
+	};
+}
+
+const PICKED_EDITS: {
+	[K in PickedMsg["t"]]: (
+		p: Picked,
+		msg: Extract<PickedMsg, { t: K }>,
+	) => Update<State, Msg>;
+} = {
+	label: editLabel,
+	url: editUrl,
+	emoji: editEmoji,
+	color: editColor,
+	role: editRole,
+	move,
+	remove,
+};
+
 /** A change to the picked button: its label, link, emoji, color or role, its place, or removing it. */
 function editPicked(
 	ctx: GuildCtx,
 	s: State,
-	msg: Extract<
-		Msg,
-		{ t: "label" | "url" | "emoji" | "color" | "role" | "move" | "remove" }
-	>,
+	msg: PickedMsg,
 ): Update<State, Msg> {
 	const b = s.pick === undefined ? undefined : s.buttons[s.pick];
-	const fields = ctx.input?.fields;
 	const at = (next: Partial<PanelButton>): Update<State, Msg> =>
 		b && s.pick !== undefined
 			? {
@@ -368,79 +481,12 @@ function editPicked(
 					},
 				}
 			: {};
-	const plain = { ...s, note: undefined };
-	switch (msg.t) {
-		case "label": {
-			if (!b) return {};
-			if (!fields?.has("label")) return { modal: labelForm(b) };
-			const label = ctx.input!.text("label").trim();
-			if (!label && !b.emoji)
-				return {
-					response: warn("A button needs text or an emoji."),
-				};
-			return at({ label });
-		}
-		case "url": {
-			if (b?.action.kind !== "link") return {};
-			if (!fields?.has("url")) return { modal: linkForm(b) };
-			const url = ctx.input!.text("url").trim();
-			const bad = urlProblem(url);
-			if (bad) return { response: warn(bad) };
-			return at({ action: { kind: "link", url } });
-		}
-		case "emoji": {
-			if (!b) return {};
-			const id = msg.values[0];
-			if (!id || id === NONE) {
-				if (!b.label)
-					return {
-						response: warn("A button needs text or an emoji."),
-					};
-				const { emoji: _, ...rest } = b;
-				return {
-					state: {
-						...s,
-						buttons: s.buttons.map((x, i) =>
-							i === s.pick ? rest : x,
-						),
-					},
-				};
-			}
-			return at({ emoji: id });
-		}
-		case "color": {
-			const c = COLORS.find((x) => x.value === msg.values[0]);
-			return c ? at({ color: c.value }) : {};
-		}
-		case "role": {
-			const id = msg.values[0];
-			if (!id || b?.action.kind !== "role") return {};
-			const no = cantUse(ctx, id);
-			if (no) return { response: warn(no) };
-			const name = ctx.guilds.role(ctx.guild.id, id)?.name ?? "";
-			return at({
-				action: { kind: "role", role_id: id, role_name: name },
-			});
-		}
-		case "move": {
-			if (s.pick === undefined) return {};
-			const to = s.pick + msg.by;
-			if (to < 0 || to >= s.buttons.length) return {};
-			const buttons = [...s.buttons];
-			[buttons[s.pick], buttons[to]] = [buttons[to]!, buttons[s.pick]!];
-			return { state: { ...s, buttons, pick: to } };
-		}
-		case "remove":
-			return s.pick === undefined
-				? {}
-				: {
-						state: {
-							...plain,
-							buttons: s.buttons.filter((_, i) => i !== s.pick),
-							pick: undefined,
-						},
-					};
-	}
+	// each message goes to its own kind's change
+	const edit = PICKED_EDITS[msg.t] as (
+		p: Picked,
+		msg: PickedMsg,
+	) => Update<State, Msg>;
+	return edit({ ctx, s, b, at }, msg);
 }
 
 export const panelBuilder = element<State, Msg, InServer>({

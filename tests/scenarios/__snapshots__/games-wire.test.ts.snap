@@ -1357,7 +1357,7 @@ allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32768
     TextDisplay content="It's a tie."
     TextDisplay content="<@<user:alice>> picked scissors. <@<user:bob>> picked scissors."
     ActionRow
-      Button style=Primary custom_id="#0#E|RPS|zik10c|2|rematch" label="Rematch"
+      Button style=Primary custom_id="#0#E|RPS|<id>|2|rematch" label="Rematch"
 `;
 
 exports[`games on the wire > tic tac toe 1`] = `

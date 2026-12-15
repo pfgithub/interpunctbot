@@ -54,8 +54,10 @@ describe("games retention", () => {
 
 	it("elements unused for 90 days are purged at startup, newer ones are kept", async () => {
 		await t.bot.waitForEvent({ event: "elementsPurged", count: 1 });
+		// the two stored before the start (other tests make elements of their own)
 		const ids = await t.bot.query<{ id: string | number }>(
-			"select id from elements order by id",
+			"select id from elements where id in (?, ?) order by id",
+			[OLD, RECENT],
 		);
 		expect(ids.map((r) => Number(r.id))).toEqual([RECENT]);
 	});

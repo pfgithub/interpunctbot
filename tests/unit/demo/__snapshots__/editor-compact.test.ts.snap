@@ -1,0 +1,50 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`compactText > a modal's inputs and labels 1`] = `
+"modal "Form"
+  label "Story" ("Tell it")
+    input paragraph "Old label" #s placeholder="Once" optional
+  label ""
+  input short
+  label "Pick"
+    select #p pick=1..2
+      option "A" ="a""
+`;
+
+exports[`compactText > every kind, with and without each of its parts 1`] = `
+"message
+  content "Hello"
+  embed {"title":"An embed"}
+  row
+    button secondary "Plain"
+    button link 🎲 https://a.example disabled
+    button 9 <:dice:12> #odd
+    button primary <::13>
+  row
+    user-select #u pick=0..1
+    role-select pick=1..3
+    channel-select disabled
+    mentionable-select "Who"
+    select
+      option 🍎 "Same" ("A fruit")
+  container #000012 spoiler
+    text ""
+    section
+      text "x"
+    thumbnail 
+    thumbnail https://a.example/t.png "A face" spoiler
+    gallery
+      image https://a.example/1.png
+      image https://a.example/2.png "Two" spoiler
+    gallery
+    file 
+    file attachment://a.txt spoiler
+    separator
+    separator large invisible
+    separator
+  container
+  container
+  {"type":99,"id":4}
+    text "in"
+  {"type":98}"
+`;
