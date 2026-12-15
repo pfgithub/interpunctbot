@@ -17,7 +17,8 @@ user=${1:-interpunct}
 pkg=$(readlink -f "$repo/result")
 app=$pkg/lib/interpunct
 pg=$(nix build --no-link --print-out-paths --inputs-from "$repo" nixpkgs#postgresql_17.out)
-node=$(nix eval --raw "$repo#packages.x86_64-linux.interpunct.nodejs")/bin/node
+system=$(nix eval --impure --raw --expr builtins.currentSystem)
+node=$(nix eval --raw "$repo#packages.$system.interpunct.nodejs")/bin/node
 port=$((47000 + RANDOM % 1000))
 
 id "$user" >/dev/null 2>&1 || { echo "create a user '$user' first (useradd -r -m $user)"; exit 2; }
@@ -55,23 +56,35 @@ edge_env=(
   DISCORD_API_URL="http://127.0.0.1:$port/api"
   INTERPUNCT_EDGE_SOCKET_DIR="$work/edge"
 )
-# the module's flags: nix/node-flags.json, then the permission model as nix/module.nix sets it
+# the module's flags, from nix/node-flags.json: `hardening KEY` prints .KEY, `permission KEY
+# name=path…` prints .permission.KEY with its {name} placeholders filled in as nix/module.nix does
 hardening() { "$node" -p "require('$repo/nix/node-flags.json').$1.join('\n')"; }
+permission() {
+  "$node" -e '
+    const [key, ...given] = process.argv.slice(2);
+    const paths = new Map();
+    for (const g of given) {
+      const i = g.indexOf("=");
+      paths.set(g.slice(0, i), [...(paths.get(g.slice(0, i)) ?? []), g.slice(i + 1)]);
+    }
+    for (const flag of require(process.argv[1]).permission[key]) {
+      const m = /^(.*)\{([a-z]+)\}(.*)$/.exec(flag);
+      if (!m) console.log(flag);
+      else for (const p of paths.get(m[2]) ?? []) console.log(m[1] + p + m[3]);
+    }' "$repo/nix/node-flags.json" "$@"
+}
 mapfile -t bot_hardening < <(hardening bot)
 mapfile -t launcher_hardening < <(hardening launcher)
 mapfile -t edge_hardening < <(hardening edge)
-flags=(
-  "${bot_hardening[@]}"
-  --permission
-  --allow-fs-read="$app"
-  --allow-fs-read="$work/settings.json"
-  --allow-fs-read="$work/state" --allow-fs-write="$work/state"
-)
-launcher_flags=(--allow-child-process "${launcher_hardening[@]}")
+# no credentials for the bot here (the module's are the optional listing tokens)
+mapfile -t bot_permission < <(permission bot app="$app" settings="$work/settings.json" state="$work/state")
+mapfile -t launcher_permission < <(permission launcher)
+mapfile -t edge_permission < <(permission edge app="$app" credentials="$work/creds")
+flags=("${bot_hardening[@]}" "${bot_permission[@]}")
+launcher_flags=("${launcher_permission[@]}" "${launcher_hardening[@]}")
 # the module socket-activates the edge; here it makes its sockets
 edge_flags=(
-  "${edge_hardening[@]}"
-  --permission --allow-fs-read="$app" --allow-fs-read="$work/creds"
+  "${edge_hardening[@]}" "${edge_permission[@]}"
   --allow-fs-read="$work/edge" --allow-fs-write="$work/edge"
 )
 
