@@ -66,7 +66,6 @@
 
 - **knip skips the exports of the files being split** (`ignoreIssues` in `knip.json`): `sitegen.ts`, `slash-command-manager.ts`, `tests/harness/fake-discord.ts`, `lib/errors.ts` and `docs/dg.ts`. Take each out of the list once it is split, and remove what knip then reports.
 - **The test harness copies the hardening flags**: `tests/harness/start-bot.ts` passes `--disable-proto=delete` itself instead of reading `nix/node-flags.json`.
-- **Separately:** check the licence for the Whitney font served publicly from `website/public/font/`.
 
 ## 7. Comment hygiene
 
