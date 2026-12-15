@@ -22,8 +22,9 @@ const DESTRUCTIVE = 0xda373c;
 type Target<M> = [M] extends [never] ? { customId: string } : { on: M };
 
 /**
- * D2: a red container with the bold question, what is kept and "You can't undo this.",
- * then the action as the danger button and Cancel.
+ * A red container with the bold question, what is kept and "You can't undo this.", then
+ * the action as the danger button, "Don't ask again" (the action, and from then on the
+ * action without the question: `skipAsks`) and Cancel (plans/ux-style.md rule 10).
  */
 export function confirmation<M = never>(opts: {
 	/** what will happen, as a question: "Delete the last 25 messages in this channel?" */
@@ -33,19 +34,26 @@ export function confirmation<M = never>(opts: {
 	/** the danger button's label: the action ("Delete 25 messages"), not "Yes" */
 	action: string;
 	confirm: Target<M>;
+	/** the action, remembering that this member doesn't want the question again */
+	dontAsk: Target<M>;
 	cancel: Target<M>;
 }): Layout<M> {
 	const detail = opts.detail ? md`${toText(opts.detail)} ` : raw("");
 	return layout([
 		container<M>({ accent: DESTRUCTIVE }, [
 			textBlock(
-				md`**${toText(opts.question)}**\n${detail}You can't undo this.`,
+				md`**${toText(opts.question)}**\n${detail}You can't undo this.\n-# **Don't ask again** does it now, and next time does it without asking.`,
 			),
 			row<M>(
 				button<M>({
 					label: opts.action,
 					style: "danger",
 					...opts.confirm,
+				} as Parameters<typeof button<M>>[0]),
+				button<M>({
+					label: "Don't ask again",
+					style: "secondary",
+					...opts.dontAsk,
 				} as Parameters<typeof button<M>>[0]),
 				button<M>({
 					label: "Cancel",
@@ -55,6 +63,22 @@ export function confirmation<M = never>(opts: {
 			),
 		]),
 	]);
+}
+
+/**
+ * Whether the member turned off the `ask` question ("Don't ask again"): then the act
+ * happens at once. `ask` names the kind of question ("purge"), the same for every
+ * confirmation of that act.
+ */
+export async function asksSkipped(ctx: Ctx, ask: string): Promise<boolean> {
+	return (
+		(await ctx.guild?.settings.loadAskSkipped(ctx.user.id, ask)) ?? false
+	);
+}
+
+/** The member pressed "Don't ask again" on the `ask` question: a forever setting. */
+export async function skipAsks(ctx: Ctx, ask: string): Promise<void> {
+	await ctx.guild?.settings.saveAskSkipped(ctx.user.id, ask, ctx.now());
 }
 
 /** Who asked and when, as custom_id parts for the confirmation's buttons (D3, D4). */

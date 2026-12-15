@@ -21,6 +21,7 @@ import {
 import { durationFormat } from "../../../lib/duration-format";
 import { sleep } from "../../../lib/sleep";
 import {
+	asksSkipped,
 	boxValue,
 	button,
 	channelSelect,
@@ -56,7 +57,7 @@ import {
 import { vetStoredText } from "./stored-text";
 import { DEFAULT_DELETE_AFTER_MS } from "./close";
 import { createTicket, createTicketButton } from "./create";
-import { disableConfirmation } from "./disable";
+import { DISABLE_ASK, disableConfirmation, turnTicketsOff } from "./disable";
 import type { Overwrite } from "../../../transport/guilds";
 import { botLacks } from "./bot-permissions";
 import {
@@ -874,7 +875,13 @@ export const ticketPanel = element<State, Msg, InServer>({
 			case "post":
 				return state.category ? await postButton(ctx, state) : {};
 			case "off":
-				// Turn tickets off asks first, privately
+				// Turn tickets off asks first, privately, unless they said not to ask again
+				if (await asksSkipped(ctx, DISABLE_ASK))
+					return {
+						response: reply(raw(await turnTicketsOff(ctx)), {
+							visibility: "private",
+						}),
+					};
 				return {
 					response: await disableConfirmation.create(
 						ctx,
