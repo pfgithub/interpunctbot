@@ -5,6 +5,26 @@ import { describe, expect, it } from "vitest";
 import { GuildState } from "../../../src/transport/guilds";
 import type { Core } from "../../../src/transport/core";
 
+/**
+ * GuildState taking the test's literal ids: the bot brands ids where they enter (the
+ * gateway events here), and the calls stand in for the code that passes them on.
+ */
+type LiteralIds<T> = {
+	[K in keyof T]: T[K] extends (...args: infer A) => infer R
+		? (
+				...args: {
+					[I in keyof A]: A[I] extends string
+						? string
+						: A[I] extends readonly string[]
+							? readonly string[]
+							: A[I];
+				}
+			) => R
+		: T[K];
+};
+const withLiteralIds = (s: GuildState) =>
+	s as unknown as LiteralIds<GuildState>;
+
 function fakeCore() {
 	const handlers = new Map<string, ((ev: unknown) => void)[]>();
 	const core = {
@@ -28,7 +48,7 @@ const role = (id: string, name: string, position: number) => ({
 
 function setup() {
 	const { core, emit } = fakeCore();
-	const state = new GuildState(core);
+	const state = withLiteralIds(new GuildState(core));
 	emit("READY", {
 		user: { id: "100" },
 		application: { id: "100" },
@@ -235,7 +255,7 @@ describe("GuildState emojis and shards", () => {
 describe("GuildState permissions", () => {
 	it("a channel of another guild gives a member no permissions there", () => {
 		const { core, emit } = fakeCore();
-		const state = new GuildState(core);
+		const state = withLiteralIds(new GuildState(core));
 		emit("READY", {
 			user: { id: "100" },
 			application: { id: "100" },
@@ -267,7 +287,7 @@ describe("GuildState permissions", () => {
 describe("GuildState joins and removals", () => {
 	function withEvents() {
 		const { core, emit } = fakeCore();
-		const state = new GuildState(core);
+		const state = withLiteralIds(new GuildState(core));
 		const events: string[] = [];
 		state.listen({
 			joined: (id) => events.push("joined " + id),
@@ -323,7 +343,7 @@ describe("GuildState joins and removals", () => {
 
 	it("a fresh READY on one shard leaves the other shard's guilds alone", () => {
 		const { core, emit } = fakeCore();
-		const state = new GuildState(core);
+		const state = withLiteralIds(new GuildState(core));
 		const left: string[] = [];
 		state.listen({ joined: () => {}, left: (id) => left.push(id) });
 		const ready = (shard: number, ids: string[]) =>
@@ -349,7 +369,7 @@ describe("GuildState permissions", () => {
 	const SEND = 1n << 11n;
 	function permissionsGuild() {
 		const { core, emit } = fakeCore();
-		const state = new GuildState(core);
+		const state = withLiteralIds(new GuildState(core));
 		emit("READY", {
 			user: { id: "100" },
 			application: { id: "100" },
@@ -414,7 +434,7 @@ describe("GuildState permissions", () => {
 describe("GuildState botOutranks", () => {
 	function rankedGuild(owner = "2") {
 		const { core, emit } = fakeCore();
-		const state = new GuildState(core);
+		const state = withLiteralIds(new GuildState(core));
 		emit("READY", {
 			user: { id: "100" },
 			application: { id: "100" },

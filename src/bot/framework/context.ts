@@ -516,7 +516,11 @@ export function createCtx(
 			message: { id: at.messageId as MessageId },
 		}),
 		docs: runtime.docs,
-		collect: collectFor(runtime, at.guildId, at.channelId),
+		collect: collectFor(
+			runtime,
+			at.guildId as GuildId | undefined,
+			at.channelId as ChannelId,
+		),
 		random: () => (runtime.random ? runtime.random() : Math.random()),
 	};
 }
@@ -524,8 +528,8 @@ export function createCtx(
 /** ctx.collect over the runtime's collectors; callback errors go to reportError. */
 export function collectFor(
 	runtime: Pick<Runtime, "collectors" | "reportError">,
-	guildId: string | undefined,
-	channelId: string,
+	guildId: GuildId | undefined,
+	channelId: ChannelId,
 ): Collect {
 	const safely =
 		<T>(on: (event: T) => void | Promise<void>) =>
