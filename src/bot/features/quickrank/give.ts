@@ -13,7 +13,7 @@
 import { highestFirst } from "../../../lib/role-order";
 import { RESTJSONErrorCodes } from "discord-api-types/v10";
 import { discordErrorCode } from "../../../lib/discord-errors";
-import { firstLine, humanList } from "../../../lib/text";
+import { auditReason, firstLine, humanList } from "../../../lib/text";
 import { logger } from "../../../observability/log";
 import {
 	button,
@@ -448,7 +448,7 @@ async function takeBack(ctx: Ctx, s: GiveState): Promise<Response | undefined> {
 				r.guildId,
 				s.member,
 				id,
-				`Taken back by <@${taker.id}> (${taker.name})`,
+				auditReason("Taken back", taker),
 			);
 	try {
 		await ctx.discord.editText(
