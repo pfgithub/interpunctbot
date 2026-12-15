@@ -10,10 +10,9 @@ export {
 	confirmation,
 	skipAsks,
 	finished,
-	pageButtons,
-	pageOf,
 	readAsked,
 } from "./asking";
+export { pageButtons, pageOf } from "./paging";
 export type { ChannelArg, Choice, EmojiArg, RoleArg, UserArg } from "./args";
 export type { Ask } from "../../db/skipped-asks";
 export { command, notice, slashGroup } from "./command";
@@ -57,6 +56,7 @@ export { docsPage, errorPage } from "./feature";
 export type { DocsPage, Feature } from "./feature";
 export type { Field, Input } from "./input";
 export {
+	ACCENT,
 	container,
 	file,
 	fitsLimits,
@@ -154,6 +154,7 @@ export {
 	openModal,
 	reply,
 	update,
+	warning,
 	withWarnings,
 } from "./response";
 export type { Response } from "./response";

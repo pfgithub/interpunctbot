@@ -14,17 +14,24 @@ import { backToSettings } from "../settings/back";
 import { durationFormat } from "../../../lib/duration-format";
 import { isPrototypeKey } from "../../../lib/safekeys";
 import {
+	ACCENT,
 	button,
 	canManageRole,
+	code,
 	command,
+	type Command,
 	container,
 	durationFromText,
 	element,
+	type GuildCtx,
+	type InServer,
 	labelled,
 	layout,
+	manageServer,
 	modal,
 	raw,
 	reply,
+	type Response,
 	roleSelect,
 	row,
 	section,
@@ -32,13 +39,8 @@ import {
 	separator,
 	textBlock,
 	textInput,
-	type Command,
-	type GuildCtx,
-	type InServer,
-	type Response,
 	type Update,
-	code,
-	manageServer,
+	warning,
 } from "../../framework";
 import {
 	rankRoleIds,
@@ -124,8 +126,6 @@ type PanelPress =
 	| { t: "custom" }
 	| { t: "many" };
 
-const WARNING = 0xc46800;
-const ON = 0x23a55a;
 const MINUTE = 60_000;
 const TIMES = [5, 10, 15, 20, 30, 60].map((m) => m * MINUTE);
 const NONE = "none";
@@ -188,7 +188,7 @@ function renderList(state: State, ctx: GuildCtx) {
 			button({ label: "‹ All settings", on: { t: "settings" } }),
 		),
 		container<PanelPress>(
-			{ accent: broken ? WARNING : n ? ON : undefined },
+			{ accent: broken ? ACCENT.warning : n ? ACCENT.on : undefined },
 			[
 				textBlock(
 					raw(
@@ -412,7 +412,13 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 			),
 		]),
 		container<PanelPress>(
-			{ accent: trouble ? WARNING : d.role ? ON : undefined },
+			{
+				accent: trouble
+					? ACCENT.warning
+					: d.role
+						? ACCENT.on
+						: undefined,
+			},
 			[
 				textBlock(raw(sentence(d, emojis))),
 				...(trouble ? [textBlock(raw(trouble))] : []),
@@ -482,9 +488,6 @@ function customForm(d: Draft) {
 
 // ---------------------------------------------------------------- answering
 
-const warn = (text: string) =>
-	reply(raw(text), { visibility: "private", tone: "warning" });
-
 /** The server's custom emojis, as many as the emoji menu lists. */
 async function loadServerEmojis(ctx: GuildCtx): Promise<Emoji[]> {
 	const guildId = ctx.guild.id;
@@ -544,7 +547,7 @@ async function addMany(ctx: GuildCtx, state: State, ids: RoleId[]) {
 	const guildId = ctx.guild.id;
 	for (const id of ids) {
 		const no = whyNotRankable(ctx, id);
-		if (no) return { response: warn(no) };
+		if (no) return { response: warning(no) };
 	}
 	const emojis = state.emojis ?? [];
 	const skipped: string[] = [];
@@ -632,10 +635,10 @@ function setPart(
 			const role = ctx.input?.roles()[0];
 			if (!role) return {};
 			const no = whyNotRankable(ctx, role);
-			if (no) return { response: warn(no) };
+			if (no) return { response: warning(no) };
 			if (role !== editing(d) && state.ranks.some((r) => r.role === role))
 				return {
-					response: warn(
+					response: warning(
 						`<@&${role}> is a rank already: Cancel, then Edit it.`,
 					),
 				};
@@ -648,7 +651,7 @@ function setPart(
 			const gives = ctx.input?.roles() ?? [];
 			for (const id of gives) {
 				const no = whyNotRankable(ctx, id);
-				if (no) return { response: warn(no) };
+				if (no) return { response: warning(no) };
 			}
 			return withDraft(state, d, {
 				gives: gives.filter((g) => g !== d.role),
@@ -663,7 +666,7 @@ function setPart(
 			);
 			if (taken)
 				return {
-					response: warn(
+					response: warning(
 						`${emojiText(id, state.emojis)} gives <@&${taken.role}> already: choose another emoji.`,
 					),
 				};
@@ -701,7 +704,7 @@ function setNames(
 	const bad = names.find((n) => n.includes(","));
 	if (bad)
 		return {
-			response: warn(
+			response: warning(
 				`${inline(bad)} can't be a name: names can't have commas.`,
 			),
 		};
@@ -709,7 +712,7 @@ function setNames(
 	const reserved = names.find((n) => isPrototypeKey(n.toLowerCase()));
 	if (reserved)
 		return {
-			response: warn(
+			response: warning(
 				`${inline(reserved)} can't be a name. Choose another.`,
 			),
 		};
@@ -722,7 +725,7 @@ function setNames(
 	);
 	if (taken)
 		return {
-			response: warn(
+			response: warning(
 				`${inline(taken)} is another rank's name already: choose another.`,
 			),
 		};
@@ -739,7 +742,7 @@ function setCustomTime(
 	const r = durationFromText(text);
 	if ("error" in r || r.rest || r.ms < 1000)
 		return {
-			response: warn(
+			response: warning(
 				`I can't read ${inline(text)} as a time: try something like \`7m 30s\` or \`1h\`.`,
 			),
 		};
@@ -756,7 +759,7 @@ async function editRank(
 	if (!r)
 		return {
 			state: fresh,
-			response: warn("That rank was deleted already."),
+			response: warning("That rank was deleted already."),
 		};
 	const page = { ...fresh, draft: { ...r, editing: r.role } };
 	return { state: page };
@@ -774,7 +777,7 @@ async function setManagerRole(
 		const config = await loadQuickrankConfig(ctx.guild.id);
 		for (const id of withAlsoGiven([...rankRoleIds(config)], config)) {
 			const no = whyNotRankable(ctx, id);
-			if (no) return { response: warn(no) };
+			if (no) return { response: warning(no) };
 		}
 	}
 	await updateQuickrankConfig(ctx.guild.id, (config) => {
@@ -791,7 +794,7 @@ async function saveDraft(
 ): Promise<Update<State, PanelPress>> {
 	for (const id of [d.role, ...d.gives]) {
 		const no = whyNotRankable(ctx, id);
-		if (no) return { response: warn(no) };
+		if (no) return { response: warning(no) };
 	}
 	await updateQuickrankConfig(ctx.guild.id, (config) =>
 		saveRank(config, d, editing(d)),

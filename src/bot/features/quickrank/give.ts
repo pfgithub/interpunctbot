@@ -19,29 +19,30 @@ import {
 	button,
 	callOf,
 	container,
+	type Ctx,
 	durationFromText,
 	element,
 	fail,
+	type FetchedMessage,
+	type GuildCtx,
 	inServer,
+	type InServer,
 	labelled,
 	layout,
 	MAX_CHOICES,
+	MAX_SELECT_OPTIONS,
 	messageAction,
 	modal,
 	raw,
 	refusedForPermission,
 	reply,
+	type Response,
 	row,
 	select,
 	Text,
 	textBlock,
 	textInput,
-	type Ctx,
-	type FetchedMessage,
-	type GuildCtx,
-	type InServer,
-	type Response,
-	MAX_SELECT_OPTIONS,
+	warning,
 } from "../../framework";
 import { emojiMarkdown, loadEmoji } from "./emojis";
 import {
@@ -351,9 +352,6 @@ export const giveAction = messageAction({
 
 // ---------------------------------------------------------------- giving
 
-const warn = (text: string) =>
-	reply(raw(text), { visibility: "private", tone: "warning" });
-
 /** Gives the picked ranks (and what they give); the roles given, or why not. */
 async function give(
 	ctx: Ctx,
@@ -421,7 +419,7 @@ async function timedRank(
 	const ms = parseTypedTime(typed);
 	if (ms === undefined)
 		return {
-			response: warn(
+			response: warning(
 				`I can't read \`${typed}\` as a time: try something like \`9:41\` or \`12m 5s\`.`,
 			),
 		};
@@ -432,7 +430,7 @@ async function timedRank(
 		.sort((a, b) => a.time - b.time)[0];
 	return fits
 		? { role: fits.role }
-		: { response: warn(`No timed rank is for a time of \`${typed}\`.`) };
+		: { response: warning(`No timed rank is for a time of \`${typed}\`.`) };
 }
 
 async function takeBack(ctx: Ctx, s: GiveState): Promise<Response | undefined> {

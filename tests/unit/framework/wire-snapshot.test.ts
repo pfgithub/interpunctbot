@@ -5,7 +5,7 @@
 
 import { compactJson } from "../../harness/wire";
 import { allComponents, type Component } from "../../../demo/flow/view";
-import { fakeRuntime } from "./fwharness";
+import { fakeRuntime } from "./framework-harness";
 import * as d from "discord-api-types/v10";
 import { describe, expect, it, vi } from "vitest";
 import type { AutodeleteRule } from "../../../src/bot/features/autodelete/storage";

@@ -4,7 +4,7 @@
 // wire-snapshot.test.ts does for autodelete and the test feature.
 
 import { compactJson } from "../../harness/wire";
-import { fakeRuntime } from "./fwharness";
+import { fakeRuntime } from "./framework-harness";
 import * as d from "discord-api-types/v10";
 import { describe, expect, it, vi } from "vitest";
 import { Framework } from "../../../src/bot/framework/framework";

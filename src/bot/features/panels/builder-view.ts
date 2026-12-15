@@ -3,6 +3,7 @@
 
 import { ChannelType } from "discord-api-types/v10";
 import {
+	ACCENT,
 	boxValue,
 	button,
 	channelSelect,
@@ -23,7 +24,6 @@ import { buttonStyle, MAX_LABEL, MAX_URL, type PanelButton } from "./panel";
 import {
 	MAX_BUTTONS,
 	NONE,
-	ON,
 	ROW_WIDTH,
 	type Emoji,
 	type State,
@@ -83,7 +83,7 @@ function renderMessage(s: State) {
 					),
 				]
 			: []),
-		container<BuilderMsg>({ accent: s.posted ? ON : undefined }, [
+		container<BuilderMsg>({ accent: s.posted ? ACCENT.on : undefined }, [
 			textBlock(
 				raw(
 					`## 🔘 A message with buttons\n-# ${where}${s.buttons.length ? " Press a button to change it." : ""}`,

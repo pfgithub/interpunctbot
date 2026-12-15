@@ -1,26 +1,28 @@
 // Apps → interpunct → Edit buttons: a message the builder posted (or grantrolebtn did),
 // read back into the builder.
 
+import { ButtonStyle } from "discord-api-types/v10";
 import {
 	denial,
+	type Design,
 	designGist,
 	dropBlocks,
-	inServer,
-	messageAction,
-	postedDesign,
-	reply,
-	rowsAsBlock,
-	type Design,
 	type FetchedButton,
 	type FetchedMessage,
 	type GuildCtx,
-	type Response,
+	inServer,
 	manageServer,
+	messageAction,
+	postedDesign,
+	reply,
+	type Response,
+	rowsAsBlock,
+	warning,
 } from "../../framework";
 import { colorOfStyle, managesServer, type PanelButton } from "./panel";
 import { grantedRole, inertButton } from "./buttons";
 import { MAX_BUTTONS } from "./builder-state";
-import { panelBuilder, stateOf, warn } from "./builder";
+import { panelBuilder, stateOf } from "./builder";
 import { customEmojiId } from "../../../lib/text";
 
 /** A posted button as the builder has it; undefined if it isn't a panel's. */
@@ -67,9 +69,6 @@ function postedText(m: FetchedMessage): { text: string; design?: Design } {
 		: { text: designGist(d).trim() || "🖼️", design: d };
 }
 
-/** Discord's link button style (FetchedButton.style is a plain number) */
-const LINK_STYLE = 5;
-
 function postedButtons(ctx: GuildCtx, m: FetchedMessage) {
 	const all = (m.buttons ?? []).flat();
 	const parsed = all
@@ -77,7 +76,7 @@ function postedButtons(ctx: GuildCtx, m: FetchedMessage) {
 		.filter((b) => b !== undefined);
 	// links alone (a design's own) don't make it a message with role buttons, and one
 	// button that isn't ours makes it someone else's
-	return all.some((b) => b.style !== LINK_STYLE) &&
+	return all.some((b) => b.style !== ButtonStyle.Link) &&
 		parsed.length === all.length
 		? parsed
 		: undefined;
@@ -104,7 +103,7 @@ export const editButtonsAction = messageAction({
 			});
 		const buttons = postedButtons(ctx, m);
 		if (m.authorId !== ctx.guilds.botUserId || !buttons)
-			return warn("That message isn't one of mine with buttons.");
+			return warning("That message isn't one of mine with buttons.");
 		return panelBuilder.create(
 			ctx,
 			await stateOf(ctx, {

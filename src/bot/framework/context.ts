@@ -5,6 +5,7 @@
 // them a fake (tests/unit/test-ctx.ts). The runtime is what the framework itself needs on top: the
 // real one is wired in runtime.ts.
 
+import type { ButtonStyle } from "discord-api-types/v10";
 import type { MessagePayload, ReactionPayload } from "./payloads";
 import type {
 	ChannelId,
@@ -143,8 +144,7 @@ export type FetchedButton = {
 	label?: string;
 	/** unicode, or a custom one as `<:name:id>` */
 	emoji?: string;
-	/** 1 primary, 2 secondary, 3 success, 4 danger, 5 link */
-	style: number;
+	style: ButtonStyle;
 	customId?: string;
 	url?: string;
 };

@@ -24,7 +24,6 @@ import { markupToPlain } from "../../docs/markup/plain";
 import { HelpIndex } from "../../docs/help-index";
 import { logger } from "../../observability/log";
 import { FeatureRegistry, type Feature } from "./feature";
-import { guildSettings } from "../features/settings/storage";
 import type { Runtime } from "./context";
 import { docsCommand } from "./docs";
 import { ElementStore } from "./elements";
@@ -43,6 +42,8 @@ export type FrameworkDeps = {
 	timedEvents: TimedEvents;
 	/** the bot process's usage counters (src/observability/command-usage.ts) */
 	usage: UsageCounter;
+	/** a guild's settings the framework reads (the settings feature's, src/bot/app.ts) */
+	settings: Runtime["settings"];
 	features: readonly Feature[];
 };
 
@@ -53,6 +54,7 @@ export function createFramework({
 	collectors,
 	timedEvents,
 	usage,
+	settings,
 	features,
 }: FrameworkDeps): {
 	framework: Framework;
@@ -86,7 +88,7 @@ export function createFramework({
 	const runtime: Runtime = {
 		...(random && { random }),
 		guilds: guildState,
-		settings: guildSettings,
+		settings,
 		discord: createDiscordFacade(rest, sensitivePictures),
 		elements: new ElementStore(db),
 		docs: {

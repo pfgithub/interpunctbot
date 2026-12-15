@@ -34,7 +34,6 @@
           options:
             - type=7 description="where to post" required=true channel_types=undefined name="channel"
         - type=1 name="fail" description="Fails." options=[]
-        - type=1 name="fancyfail" description="Fails in the fancy error style." options=[]
         - type=1 name="crash" description="Throws." options=[]
         - type=1 name="slow" description="Answers after thinking." options=[]
         - type=1 name="save" description="Answers with a success marker." options=[]
@@ -170,14 +169,6 @@
   respond: type=4
     data: content="<:error:0> That didn't work." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=64
 - "/fwtest fail (as a member)"
--
-  respond: type=4
-    data: content="<:error:0> That didn't work." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=64
-- "/fwtest fancyfail"
--
-  respond: type=4
-    data: content="<:error:0> That didn't work." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=64
-- "/fwtest fancyfail (as a member)"
 -
   respond: type=4
     data: content="<:error:0> That didn't work." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=64
@@ -489,16 +480,6 @@
 - send="20"
   body: content="<@30>, <:error:0> That didn't work." allowed_mentions={"parse":[],"users":["30"],"roles":[]} components=[]
 - "ip!fwtest fail (as a member)"
-- send="20"
-  body: content="<@31>, <:error:0> That didn't work." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
-- "ip!fwtest fancyfail "
-- send="20"
-  body: content="<@30>, <:error:0> That didn't work." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
-- "ip!fwtest fancyfail (alerting)"
-- react=["20","50","❌"]
-- send="20"
-  body: content="<@30>, <:error:0> That didn't work." allowed_mentions={"parse":[],"users":["30"],"roles":[]} components=[]
-- "ip!fwtest fancyfail (as a member)"
 - send="20"
   body: content="<@31>, <:error:0> That didn't work." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
 - "ip!fwtest crash "

@@ -19,7 +19,7 @@ import {
 } from "../../../src/bot/framework/modal";
 import { openModal, reply } from "../../../src/bot/framework/response";
 import { route } from "../../../src/bot/framework/routes";
-import { base, fwHarness, slash } from "./fwharness";
+import { base, fwHarness, slash } from "./framework-harness";
 
 const options = [
 	{ label: "Red", value: "r", description: "warm" },

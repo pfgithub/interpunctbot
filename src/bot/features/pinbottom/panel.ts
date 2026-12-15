@@ -11,34 +11,34 @@ import {
 	arg,
 	boxValue,
 	button,
+	cantPostIn,
 	command,
+	type Command,
 	container,
+	type Design,
 	designHint,
 	element,
+	type GuildCtx,
+	type InServer,
 	labelled,
 	layout,
+	manageServer,
 	MAX_MODAL_TEXT,
 	modal,
 	modalText,
 	raw,
 	readBox,
-	reply,
+	type Response,
 	row,
 	selectInput,
 	setterMentions,
 	storedDesign,
 	textBlock,
 	textInput,
+	warning,
 	withoutUnsendable,
-	type Command,
-	type Design,
-	type GuildCtx,
-	type InServer,
-	type Response,
-	cantPostIn,
 	presserCantPostIn,
 	tooLongToPost,
-	manageServer,
 } from "../../framework";
 import { forgetLastPost, repost } from "./repost";
 import { loadAllPinbottoms, updatePinbottom } from "./storage";
@@ -177,9 +177,6 @@ function form(msg: PanelPress, pin?: Pin) {
 	});
 }
 
-const warn = (text: string) =>
-	reply(raw(text), { visibility: "private", tone: "warning" });
-
 /** Stops the channel's message and deletes the copy posted last, if there is one. */
 async function stop(ctx: GuildCtx, channelId: ChannelId) {
 	const lastCopy = await updatePinbottom(ctx.guild.id, channelId, (p) => {
@@ -235,20 +232,21 @@ export const pinbottomPanel = element<State, PanelPress, InServer>({
 		if (!ctx.input?.fields.has("message")) return { modal: form(msg, pin) };
 		// the channel menu's value
 		const channel = ctx.input.channels("channel")[0];
-		if (!channel) return { response: warn("Choose a channel.") };
+		if (!channel) return { response: warning("Choose a channel.") };
 		const refused =
 			presserCantPostIn(ctx, channel) ?? cantPostIn(ctx, channel);
-		if (refused) return { response: warn(refused + ".") };
+		if (refused) return { response: warning(refused + ".") };
 		let removed = false;
 		const box = readBox(ctx.input.text("message"), (t) => {
 			const vetted = withoutUnsendable(ctx, t, "all");
 			removed ||= vetted.removed;
 			return vetted.text;
 		});
-		if ("problem" in box) return { response: warn(box.problem) };
-		if (!box.text) return { response: warn("Write the message to keep.") };
+		if ("problem" in box) return { response: warning(box.problem) };
+		if (!box.text)
+			return { response: warning("Write the message to keep.") };
 		const tooLong = box.design ? undefined : tooLongToPost(box.text);
-		if (tooLong) return { response: warn(tooLong) };
+		if (tooLong) return { response: warning(tooLong) };
 		if (pin && pin.channel !== channel) await stop(ctx, pin.channel);
 		await updatePinbottom(guildId, channel, (p) => {
 			p.message = box.text;
@@ -264,7 +262,7 @@ export const pinbottomPanel = element<State, PanelPress, InServer>({
 			state: await load(guildId),
 			...(removed
 				? {
-						response: warn(
+						response: warning(
 							"I took the mentions out: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.",
 						),
 					}

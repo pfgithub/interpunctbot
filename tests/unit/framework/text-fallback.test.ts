@@ -11,7 +11,7 @@ import {
 	reply,
 	UserError,
 } from "../../../src/bot/framework";
-import { fwHarness } from "./fwharness";
+import { fwHarness } from "./framework-harness";
 
 const feature = (
 	name: string,

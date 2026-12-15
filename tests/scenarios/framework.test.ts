@@ -122,7 +122,6 @@ describe("command framework", () => {
 				"crash",
 				"echo",
 				"fail",
-				"fancyfail",
 				"perms",
 				"picture",
 				"ping",
@@ -467,9 +466,6 @@ describe("command framework", () => {
 			content: "<:error:0> That didn't work.",
 			flags: 64,
 		});
-		const fancy = await slash(s.general, s.member, ["fwtest", "fancyfail"]);
-		// there is one error style now: fancyfail answers as fail does
-		expect(fancy.data.content).toBe("<:error:0> That didn't work.");
 		expect(await text(s.general, s.member, "ip!fwtest fail")).toBe(
 			"<@<user:member>>, <:error:0> That didn't work.",
 		);

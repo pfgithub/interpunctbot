@@ -7,6 +7,7 @@
 
 import type { ChannelId, MessageId } from "../../lib/snowflake";
 import { UserError } from "./errors";
+import { raw } from "./markup";
 import { Modal, Text, message } from "./message";
 import type { View } from "./view";
 
@@ -130,6 +131,19 @@ export function withWarnings(
 		),
 		response,
 	};
+}
+
+/**
+ * A warning only the presser sees: what they did can't be done as it is, and why (a
+ * string is markdown from the code, as `raw`).
+ */
+export function warning(
+	text: string | Text,
+): Extract<Response, { kind: "reply" }> {
+	return reply(typeof text === "string" ? raw(text) : text, {
+		visibility: "private",
+		tone: "warning",
+	});
 }
 
 export function fail(

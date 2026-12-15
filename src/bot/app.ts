@@ -17,12 +17,12 @@ import { slashCommandList, type SlashCommandList } from "./slash-commands";
 import { syncSlashCommands } from "./slash-sync";
 import { createFramework } from "./framework/runtime";
 import type { DocsRegistry } from "../docs/registry";
-import { createCollectors } from "./framework/collectors";
-import type { Collectors } from "./framework/events";
+import { createCollectors, type Collectors } from "./framework/events";
 import type { Framework } from "./framework/framework";
 import type { SensitivePictures } from "./framework/sensitive";
 import type { Feature } from "./framework/feature";
 import { featureList } from "./features/list";
+import { guildSettings } from "./features/settings/storage";
 import { countAbandoned } from "./features/games";
 import { reportRestart, restartMarkerPath } from "./features/debug/restart";
 import { updateActivity } from "./events/activity";
@@ -99,6 +99,7 @@ export function createBot(
 		collectors,
 		timedEvents,
 		usage,
+		settings: guildSettings,
 		features: (opts.extendFeatures ?? ((f) => f))(
 			featureList({
 				...connection,

@@ -15,26 +15,37 @@
 import { backToSettings } from "../settings/back";
 import { ChannelType } from "discord-api-types/v10";
 import {
+	ACCENT,
 	button,
+	cantPostIn,
 	checkDesign,
 	checkRequires,
 	command,
+	type Command,
 	container,
+	type Ctx,
+	type Design,
 	designCode,
 	designGist,
 	designHint,
 	designLayout,
 	element,
 	escapeNoPings,
+	type FetchedMessage,
+	type GuildCtx,
+	type InServer,
 	labelled,
 	layout,
+	manageServer,
 	MAX_MODAL_TEXT,
 	modal,
+	type Modal,
 	modalText,
 	openModal,
 	raw,
 	readBox,
 	reply,
+	type Response,
 	route,
 	row,
 	section,
@@ -44,22 +55,13 @@ import {
 	textBlock,
 	textInput,
 	textWithMentions,
-	withoutUnsendable,
-	type Command,
-	type Ctx,
-	type Design,
-	type FetchedMessage,
-	type GuildCtx,
-	type InServer,
-	type Modal,
-	type Response,
 	type View,
-	cantPostIn,
 	presserCantPostIn,
-	manageServer,
 	designTexts,
 	fillMember,
 	tooLongToPost,
+	warning,
+	withoutUnsendable,
 } from "../../framework";
 import { globalConfig } from "../../../config";
 import { loadMemberMessage, saveMemberMessage, type Which } from "./storage";
@@ -152,15 +154,17 @@ function gist(ctx: GuildCtx, message: string): string {
 }
 
 /** A card's accent: green when the message is on, orange when something is missing. */
-const WARNING = 0xc46800;
-const ON = 0x23a55a;
 
 /** One message: a card with its status, the start of its text, Edit, and what's missing. */
 function card(ctx: GuildCtx, w: Which, s: Side) {
 	const words = WORDS[w];
 	const status = s.message && s.channel ? `<#${s.channel}>` : "Off";
-	const warning = missing(ctx, s);
-	const accent = warning ? WARNING : s.message && s.channel ? ON : undefined;
+	const problem = missing(ctx, s);
+	const accent = problem
+		? ACCENT.warning
+		: s.message && s.channel
+			? ACCENT.on
+			: undefined;
 	return container<PanelPress>(accent === undefined ? {} : { accent }, [
 		section<PanelPress>(
 			[
@@ -174,7 +178,7 @@ function card(ctx: GuildCtx, w: Which, s: Side) {
 			],
 			button({ label: "Edit", on: { t: "edit", w } }),
 		),
-		...(warning ? [textBlock(raw(`⚠️ ${warning}`))] : []),
+		...(problem ? [textBlock(raw(`⚠️ ${problem}`))] : []),
 	]);
 }
 
@@ -203,9 +207,7 @@ async function save(guildId: GuildId, w: Which, s: Side): Promise<void> {
 	);
 }
 
-const warn = (text: string) => ({
-	response: reply(raw(text), { visibility: "private", tone: "warning" }),
-});
+const warn = (text: string) => ({ response: warning(text) });
 
 export const messagesPanel = element<State, PanelPress, InServer>({
 	kind: "MEMBERMSGS",
