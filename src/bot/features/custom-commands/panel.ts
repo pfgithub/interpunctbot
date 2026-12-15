@@ -8,31 +8,31 @@ import {
 	boxValue,
 	button,
 	callOf,
+	code,
 	command,
+	type Command,
 	container,
+	type Design,
 	designHint,
 	element,
 	fitsLimits,
+	type GuildCtx,
+	type InServer,
 	labelled,
 	layout,
+	manageServer,
 	MAX_MODAL_TEXT,
 	modal,
 	modalText,
 	raw,
-	reply,
+	type Response,
 	row,
 	section,
 	storedDesign,
 	textBlock,
 	textInput,
-	type Command,
-	type GuildCtx,
-	type Design,
-	type Response,
-	type InServer,
-	code,
-	manageServer,
 	typedCommand,
+	warning,
 } from "../../framework";
 import { saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
@@ -193,9 +193,6 @@ function form(msg: Msg, editing?: Reply) {
 	});
 }
 
-const warn = (text: string) =>
-	reply(raw(text), { visibility: "private", tone: "warning" });
-
 export const repliesPanel = element<State, Msg, InServer>({
 	kind: "CUSTOMCMDS",
 	home: (ctx) => load(ctx),
@@ -235,7 +232,7 @@ export const repliesPanel = element<State, Msg, InServer>({
 			(await callOf(ctx, savedRepliesCommand)).markdown,
 		);
 		const next = { state: await load(ctx) };
-		return why ? { ...next, response: warn(why) } : next;
+		return why ? { ...next, response: warning(why) } : next;
 	},
 });
 

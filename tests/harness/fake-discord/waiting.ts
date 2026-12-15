@@ -113,3 +113,54 @@ export class MessageHandling {
 		});
 	}
 }
+
+/**
+ * Gateway events other than MESSAGE_CREATE delivered to the bot and not yet handled, by
+ * sequence number: the gateway adds one when it delivers it, the bot's gatewayEventHandled
+ * event (tests/harness/start-bot.ts) removes it, and eventsHandled() waits for none to be
+ * left.
+ */
+export class EventHandling {
+	private readonly unhandled = new Set<number>();
+	private readonly listeners = new Set<() => void>();
+
+	/** An event went out to the bot. */
+	delivered(seq: number): void {
+		this.unhandled.add(seq);
+	}
+
+	/** The bot finished handling an event. */
+	handled(seq: number): void {
+		if (!this.unhandled.delete(seq)) return;
+		for (const l of this.listeners) l();
+	}
+
+	/** See FakeDiscord.eventsHandled. */
+	settled(timeout: number): Promise<void> {
+		// the events delivered so far; later ones don't hold the wait up
+		const waiting = new Set(this.unhandled);
+		return new Promise((resolve, reject) => {
+			const check = () => {
+				for (const seq of waiting)
+					if (!this.unhandled.has(seq)) waiting.delete(seq);
+				if (waiting.size) return;
+				done();
+				resolve();
+			};
+			const timer = setTimeout(() => {
+				done();
+				reject(
+					new Error(
+						`fake-discord: the bot didn't finish handling gateway events ${[...waiting].join(", ")} within ${timeout}ms`,
+					),
+				);
+			}, timeout);
+			const done = () => {
+				clearTimeout(timer);
+				this.listeners.delete(check);
+			};
+			this.listeners.add(check);
+			check();
+		});
+	}
+}

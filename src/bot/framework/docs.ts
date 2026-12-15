@@ -96,7 +96,9 @@ export function usageErrorText(
 		whatWentWrong(error, docs, opts);
 	if (path === undefined) return what;
 	const cmdPage = docs.page(path);
-	if (!cmdPage) throw new Error(cmd.name + ": no docs page " + path);
+	const usage = cmdPage?.usage;
+	if (!cmdPage || usage === undefined)
+		throw new Error(cmd.name + ": no docs page with a usage at " + path);
 	const example =
 		opts.slash || !("examples" in cmd.docs)
 			? undefined
@@ -104,7 +106,7 @@ export function usageErrorText(
 	return (
 		what +
 		"\nUsage: " +
-		docs.toDiscord(cmdPage.usage, opts) +
+		docs.toDiscord(usage, opts) +
 		(example !== undefined
 			? // an example is DG markup ({Atmention|member}); in a code span, as plain text
 				"\nFor example: `" +
@@ -176,11 +178,14 @@ async function pageFor(ctx: Ctx, path: string) {
 	if (!page) throw new Error("no docs page " + path);
 	const prefix = await loadCommandPrefix(ctx);
 	return {
-		render: (part: "usage" | "description") =>
-			ctx.docs.toDiscord(page[part], {
+		render: (part: "usage" | "description") => {
+			const markup = page[part];
+			if (markup === undefined) throw new Error(`${path}: no ${part}`);
+			return ctx.docs.toDiscord(markup, {
 				slash: ctx.surface !== "text",
 				prefix,
-			}),
+			});
+		},
 		link: "<" + docsUrl(path) + ">",
 	};
 }

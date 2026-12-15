@@ -17,23 +17,23 @@ import { backToSettings } from "../settings/back";
 import {
 	canManageRole,
 	command,
+	type Command,
 	designGist,
 	designLayout,
-	fitsLimits,
 	element,
+	fitsLimits,
+	type GuildCtx,
+	type InServer,
+	manageServer,
 	raw,
 	readBox,
-	reply,
+	type Response,
 	row,
 	takeLinkRows,
 	textBlock,
-	type Command,
-	type GuildCtx,
-	type Response,
-	type View,
-	type InServer,
 	type Update,
-	manageServer,
+	type View,
+	warning,
 } from "../../framework";
 import {
 	labelProblem,
@@ -73,9 +73,6 @@ const log = logger("panel builder");
 const bare = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 // ---------------------------------------------------------------- answering
-
-export const warn = (text: string) =>
-	reply(raw(text), { visibility: "private", tone: "warning" });
 
 /** Why the presser can't put a button giving `id` on a message. */
 function cantUse(ctx: GuildCtx, id: RoleId): string | undefined {
@@ -176,7 +173,7 @@ function addRoles(ctx: GuildCtx, s: State, ids: RoleId[]) {
 	const guildId = ctx.guild.id;
 	for (const id of ids) {
 		const no = cantUse(ctx, id);
-		if (no) return { response: warn(no) };
+		if (no) return { response: warning(no) };
 	}
 	const has = new Set(
 		s.buttons.flatMap((b) =>
@@ -216,11 +213,11 @@ function setText(ctx: GuildCtx, s: State): Update<State, BuilderMsg> {
 	const plain = { ...s, note: undefined };
 	if (!ctx.input?.fields.has("text")) return { modal: textForm(s) };
 	const box = readBox(ctx.input.text("text"), (t) => t, ["buttons"]);
-	if ("problem" in box) return { response: warn(box.problem) };
+	if ("problem" in box) return { response: warning(box.problem) };
 	if (!box.design) {
 		if (box.text.length > MAX_TEXT)
 			return {
-				response: warn(
+				response: warning(
 					`The text can have at most ${MAX_TEXT} characters. For more, make it a design on the website.`,
 				),
 			};
@@ -273,7 +270,7 @@ async function openSaved(
 		picked.owner === SERVER_PANEL ? ctx.guild.id : ctx.user.id,
 		picked.name,
 	);
-	if (!found) return { response: warn("That panel was deleted.") };
+	if (!found) return { response: warning("That panel was deleted.") };
 	return {
 		state: {
 			...plain,
@@ -296,7 +293,7 @@ async function post(
 	const copy = as === "copy";
 	const plain = { ...s, note: undefined };
 	const shown = message(ctx, s);
-	if ("error" in shown) return { response: warn(shown.error) };
+	if ("error" in shown) return { response: warning(shown.error) };
 	const sent = await ctx.discord.send(s.channel, shown.message);
 	return {
 		state: {
@@ -321,7 +318,7 @@ async function saveInPlace(
 	const plain = { ...s, note: undefined };
 	if (!s.posted) return {};
 	const shown = message(ctx, s, { replacesFancy: !!s.posted.fancy });
-	if ("error" in shown) return { response: warn(shown.error) };
+	if ("error" in shown) return { response: warning(shown.error) };
 	await ctx.discord.edit(s.posted.channel, s.posted.message, shown.message);
 	return {
 		state: {
@@ -342,7 +339,7 @@ function addLink(ctx: GuildCtx, s: State): Update<State, BuilderMsg> {
 	const label = ctx.input!.text("label").trim();
 	const url = ctx.input!.text("url").trim();
 	const bad = labelProblem(label) ?? urlProblem(url);
-	if (bad) return { response: warn(bad) };
+	if (bad) return { response: warning(bad) };
 	return {
 		state: {
 			...s,
@@ -374,7 +371,7 @@ type Picked = {
 };
 
 const needsTextOrEmoji = () => ({
-	response: warn("A button needs text or an emoji."),
+	response: warning("A button needs text or an emoji."),
 });
 
 /** Its text: the form first, then the text from its answer. */
@@ -392,7 +389,7 @@ function editUrl({ ctx, b, at }: Picked): Update<State, BuilderMsg> {
 	if (!ctx.input?.fields?.has("url")) return { modal: linkForm(b) };
 	const url = ctx.input.text("url").trim();
 	const bad = urlProblem(url);
-	if (bad) return { response: warn(bad) };
+	if (bad) return { response: warning(bad) };
 	return at({ action: { kind: "link", url } });
 }
 
@@ -430,7 +427,7 @@ function editRole(
 	const id = ctx.input?.roles()[0];
 	if (!id || b?.action.kind !== "role") return {};
 	const no = cantUse(ctx, id);
-	if (no) return { response: warn(no) };
+	if (no) return { response: warning(no) };
 	const name = ctx.guilds.role(ctx.guild.id, id)?.name ?? "";
 	return at({ action: { kind: "role", role_id: id, role_name: name } });
 }

@@ -13,7 +13,7 @@
 
 ## Checked with grep
 
-1. **Global mutable state and setup on import.** Mostly done: the bot is built once at startup (`src/bot/app.ts`, `createBot` then `startBot`) and passed in, nothing connects or registers on import, and the `set…` injectors and the tests' `vi.mock` workarounds for them are gone. The usage counters (`UsageCounts`, `bot.usage`; features count with `ctx.count`), the ip!stats IPC (`ProcessStats`) and the retention timers (`startRetention`) are objects made at startup now. Still module-level: the log (its process tag is set first thing by each entry point) and the Prometheus registry and its metrics (`observability/bot-metrics.ts`, `db-stats.ts`'s gauges: process-wide, and counting before `startMetrics` serves them is harmless): kept (A). The docs registry and the slash-mention ids (D). The database's (C): the connection (`db/connection.ts`, made on first `db()`), `GuildRow`'s settings cache and its in-flight loads (`guild-row.ts`), and stored-json's set of problems already reported; one process has one of each, and tests reach them only through a bot process, so they stay until something needs two. `startStats` returns its stop now (the bot stops it on shutdown).
+1. **Global mutable state and setup on import.** Mostly done: the bot is built once at startup (`src/bot/app.ts`, `createBot` then `startBot`) and passed in, nothing connects or registers on import, and the `set…` injectors and the tests' `vi.mock` workarounds for them are gone. The usage counters (`UsageCounts`, `bot.usage`; features count with `ctx.count`), the ip!stats IPC (`ProcessStats`) and the retention timers (`startRetention`) are objects made at startup now. Still module-level: the log (its process tag is set first thing by each entry point) and the Prometheus registry and its metrics (`observability/bot-metrics.ts`, `db-stats.ts`'s gauges: process-wide, and counting before `startMetrics` serves them is harmless): kept (A). The docs registry is built by `createFramework`. The slash-mention ids (`slash-mentions.ts`) and the app emojis' ids (`app-emojis.ts`) stay module-level (D, kept): `slashMention()` and the docs renderers turn a command into `</name:id>` when the text is built, often at module level or in a DG renderer with no ctx, so passing the ids in would reach every place text is made; resolving them when a message is sent instead would make the text-length checks measure a placeholder, not the sent text. One process has one application, so there is only ever one set. The database's (C): the connection (`db/connection.ts`, made on first `db()`), `GuildRow`'s settings cache and its in-flight loads (`guild-row.ts`), and stored-json's set of problems already reported; one process has one of each, and tests reach them only through a bot process, so they stay until something needs two. `startStats` returns its stop now (the bot stops it on shutdown).
 
 2. **The injected clock is bypassed (kept).** `ctx.now()` is used 40 times. In features, `Date.now()` is left only in `pictest/index.ts`'s raw gateway handlers (link expiry and the 15-minute watch; A): they have no ctx, and the runtime's clock is `Date.now` itself, so a clock passed in would be the same function; pictest runs only against real Discord. Elsewhere in `src/`, `Date.now()` is common in code that isn't feature code, so timer tests depend on wall-clock time. Games, fun commands and custom command lists draw from `ctx.random()`; only the error codes (`framework/errors.ts`) use `Math.random()`, as identifiers.
 
@@ -23,8 +23,7 @@
 
 4. **Type design.** Checked outside the framework, the docs and the harness: the flow runner's step result and the demo editor's fields are tagged unions, game command specs take the framework's `CommandDocs`, and earlier passes typed the style samples' route, the help panel's place, panels' saved-panel values, the games' button names, battleship's ships and the config file. `?: … | null` left there means three states (not loaded, none, a value: `transport/guilds.ts` `systemChannelId`) or a Discord or database shape; the `Record`s keyed by data are stored JSON read through null-prototype objects. Left:
     - **Branded ids:** `src/lib/snowflake.ts` has `GuildId`, `ChannelId`, `UserId`, `RoleId` and `MessageId`. They are branded where they enter: the ctx, `GuildState`'s views, the facade's responses, the argument parsers, stored-json's `snowflake.*` checks, the gateway payloads feature hooks and collectors get (`framework/payloads.ts`), an entity select's ids (`ctx.input.channels`, `roles`, `users`, `mentionables`) and, in features, the bot's own custom_id parts and string-select options. `GuildLookup` and the features whose settings hold ids take them. `DiscordFacade` and `GuildState` take them too (GuildState brands the gateway's ids in its event handlers; app.ts brands the stored server ids `src/db` gives it). Left: features with no stored ids (debug, logging, speedrun, games, …) and `src/db` take `string`; `edge/` keeps plain strings on purpose (it only counts and caps by id, and passes no id from one kind to another).
-    - **A version for stored element states (D):** an element can give the framework a stored-json check (`ElementDef.state`; rock paper scissors, the calculator and the autodelete, quickrank and tickets panels do), and a row that doesn't fit is redrawn from the element's home page where it has one. Without a home, or for a change of meaning rather than shape, a panel opened before a deploy that changes its stored state still breaks on its next press: stored states have no version (tickets' were converted by the migration, others aren't).
-    - **`HelpData.examples` (D)** is still a bag of optional fields.
+    - **No version for stored element states (D, kept):** an element can give the framework a stored-json check (`ElementDef.state`; rock paper scissors, the calculator and the autodelete, quickrank and tickets panels do), and a row that doesn't fit is redrawn from the element's home page where it has one. A framework-wide version would need a column on the elements table and every row migrated, for a case no element has yet: a change of meaning rather than shape. An element that ever needs one can keep a version field in its own state and read both forms with its check (`oneOf`), as the checks already do for older forms.
     - **`transport/guilds.ts` `Guild` stays as it is (A, decided):** its name, owner and member count are optional because READY lists unavailable guilds without them; one object is updated in place as a guild comes and goes (so a union would mean replacing it on each change), and the accessors already answer undefined for an unknown value.
 
 5. **Performance and resource hygiene.** Checked: the settings cache, collectors and in-memory timed events are bounded or expire, hot paths read cached settings, the startup reconciliation and timed-event cancels are batched, and the retention deletes use indexes. Left:
@@ -41,10 +40,10 @@ Code that rebuilds, guesses or re-checks something another part of the program a
 knows. Each one wants a single source that the others read, not a check that they agree.
 
 - **The docs refer to commands and pages by strings, and a drift check catches mismatches (D).**
-    - `help/catalog.ts` lists topics by docs path and command name, and a page's `panel` names a settings area by string. `src/docs/drift.ts` checks after the fact that each exists (it imports `settings/home` and `help/catalog` to do it). Links between pages and `{Command|…}` references are checked when the docs registry is built.
+    - `help/catalog.ts` lists topics by docs path and command name, and a page's `panel` names a settings area by string (a catalog topic's `panel` is the settings feature's `Area` type). `src/docs/drift.ts` checks after the fact that each exists (it imports `settings/home` and `help/catalog` to do it); paths that come from the feature (Help paths, below) would leave it only the command names. Links between pages and `{Command|…}` references are checked when the docs registry is built.
 - **Help paths are written per command** (`/help/customcommands/quotes/remove` for `command remove`, `/help/channels/slowmode/set`). Each feature picks its own hierarchy, and a feature's panel page sits elsewhere (`/help/autoban`, but `/help/administration/autoban` for its panel). Paths that come from the command or the feature would leave the redirects table as the only list of old URLs.
     - Proposal (B): a command's page is `/help/<feature>/<its words>` (`/help/custom-commands/command/remove`, `/help/emoji/restrict`), the feature's own command (its panel: `autodelete`, `ticket`, `quickrank`, `panel`, `autoban`, `messages`) is `/help/<feature>`, and a feature's other pages are `/help/<feature>/<topic>`. `<feature>` is the feature's name in kebab case (one place, on the `Feature`). Commands lose `docs.path`; the registry gives each its path when the feature registers it, and docs markup, `help/catalog.ts` and the examples name a command by its name or object, not by its path. Removed-command notices get no page (a command that only answers needs none). Every path that moves gets a `redirects.json` entry, written once by a script from today's registry; from then on that table is the only list of old URLs, and a test checks each target exists. About 40 of the 160 commands move (games from `/help/fun/…` to `/help/games/…`, the `customcommands/quotes` and `test`/`owner` pages, `/help/time`, `/help/sendmsg`, …). It changes the docs registry and how DG names pages, so it waits for D's docs restructuring (§3 sitegen, §4 DG renderers).
-- **Setters that hand data to modules (D):** `setCommandIds` and `setCommandIdRefresh` (`slash-mentions.ts`: the slash-mention ids, read when any text is rendered). The bot could pass them in where it builds the module (More #1).
+- **Setters that hand data to modules (D, kept):** `setCommandIds` and `setCommandIdRefresh` (`slash-mentions.ts`) fill the module-level slash-mention ids; why they stay is in More #1.
 - **The Prometheus metrics are module functions (A, kept: nothing needs it yet)** (`gameEnded`, `retentionDeleted`, `restResponse`, …) over one registry: the features and jobs import them directly. A metrics object made in `createBot` would let tests read a process's counts without `/metrics`.
 
 # Full pass: every file
@@ -147,11 +146,6 @@ A session says in its report which files it read, so none is skipped.
 C read every file of its share. What it found and didn't fix, because the fix is in another
 share or wants its own change:
 
-- **Panels repeat the framework's job (D):** the accent colours (`WARNING`, `ON`) are
-  written in 5 panels (tickets, quickrank, welcome, autodelete, panels/builder), and a
-  `warn` reply helper in about 10 files. Discord's 25-option select limit is a constant in
-  several features (`custom-commands/message-menu.ts`, `autoban/panel.ts`,
-  `quickrank/ranks.ts`). Both belong in the framework.
 - **`framework/timers.ts`'s `timedEvent` takes a hand-written `parse` (D):** it could take a
   stored-json `Check` itself; the ticket timers and remindme pass one through `parse`.
 
@@ -161,20 +155,16 @@ D's share (framework, docs, the bot's own files, tests/harness, tests/unit, test
 
 - **Framework:**
     - `design.ts` is a feature-level format (welcome, tickets, panels), not framework; it uses raw component and button style numbers throughout.
-    - `runtime.ts` imports `guildSettings` from the settings feature (pass it in through `FrameworkDeps`).
     - `duration.ts`'s slash errors are sentences while its text errors are codes.
     - `text.ts`' `TextRegistry` re-indexes `FeatureRegistry.text` for the dispatcher alone; `deleteAfter` keeps `runTextCommand` waiting until the delete.
-    - `asking.ts` holds pagination too; `collectors.ts` holds only a factory for `events.ts`' `Collectors`.
     - `Arg.kind` is a free string compared to literals (`"words"` also stands for "takes the rest"); the snowflake pattern is written four ways in `args.ts`.
     - `layout.ts` and `message.ts` copy the row check and the reply reference; "This form is out of date" is worded twice (`interactions.ts`, `elements.ts`).
 - **Docs:**
-    - `sitegen.ts`' sidebar repeats the order of `help/catalog.ts`' categories.
-    - A topic page's `summaries.usage` is a sentinel string; `DocsPage`/`RegisteredPage` could be a union of command and topic pages.
-    - `markupToPlain` and the site's `markupToSiteText` are near-identical plain renderers; the SlashMention link renderer is copied in the Discord and site renderers.
+    - `sitegen.ts`' sidebar lists the help pages by path prefix in an order of its own, not `help/catalog.ts`' categories; deriving it changes the website's sidebar, so it waits for the help paths (paths from the feature would make a feature's pages one group).
+    - `DocsPage`/`RegisteredPage` could be a union of command, topic and error pages (a command page's `summaries.usage` is the only optional part that says which).
 - **Bot files:** `src/bot/events/` holds a periodic job (`activity.ts`) and a text fallback, not gateway events.
 - **Tests:**
-    - `tests/unit/framework/fwharness.ts` is an abbreviated name; `memory-db.ts` runs only the baseline migration, so its "real schema" is the baseline's.
-    - The fixture's `fwtest fancyfail` duplicates `fwtest fail`.
+    - `tests/unit/framework/memory-db.ts` runs only the baseline migration, so its "real schema" is the baseline's.
 
 ## Left after B's second pass
 
@@ -182,8 +172,6 @@ B read its share again in full (games, fun, styles, panels, help, demo). Fixed: 
 Edit buttons read without casts, nested ternaries in the games and builder notes, paper
 soccer's steps as a table, the help panel and battleship's `move` split by kind. Left:
 
-- **Framework (D):** `FetchedButton.style` is a plain number, so `panels/posted-message.ts`
-  names the link style `5` itself.
 - **Demo (B):** nine nested ternaries are left where the code runs only in a browser and no
   test reaches it: `app.ts` (a pane's empty text, a story row's side), `editor/canvas.tsx` (five: box layout, z-order, click handlers) and
   `editor/page.ts` (the palette's groups, the part selected after a delete). There is no
