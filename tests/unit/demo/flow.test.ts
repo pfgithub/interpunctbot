@@ -659,20 +659,22 @@ describe("matching a message's text", () => {
 		return s;
 	}
 
-	it("KNOWN BUG: a template in an expect's `contains` never matches a mention", async () => {
+	it("a template in an expect's `contains` matches as the transcript shows it", async () => {
 		const s = await session();
 		expect(s.transcript("general")).toContain("hi @member");
-		// the transcript says "@member", but the check looks for the raw mention, <@id>
-		const r = await s.run({
+		const ok = await s.run({
 			as: "owner",
 			in: "general",
 			expect: { last: { contains: "hi {member}" } },
 		});
-		expect(r.ok).toBe(false);
-		expect(r.error).toMatch(/it doesn't contain "hi <@\d+>"/);
+		expect(ok.ok).toBe(true);
+		const missed = await s.run({
+			expect: { last: { contains: "bye {member}" } },
+		});
+		expect(missed.error).toMatch(/it doesn't contain "bye @member"/);
 	});
 
-	it("KNOWN BUG: a template in a step's `on.contains` never matches a mention", async () => {
+	it("a template in a step's `on.contains` finds the message", async () => {
 		const s = await session();
 		const r = await s.run({
 			as: "owner",
@@ -680,9 +682,7 @@ describe("matching a message's text", () => {
 			react: "👍",
 			on: { contains: "hi {member}" },
 		});
-		expect(r.ok).toBe(false);
-		expect(r.error).toMatch(
-			/no message with a message that isn't ephemeral/,
-		);
+		expect(r.ok).toBe(true);
+		expect(s.transcript("general")).toContain("👍 1");
 	});
 });

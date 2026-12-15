@@ -45,6 +45,7 @@ import {
 	findSelect,
 	messageTranscript,
 	namePattern,
+	plainText,
 	type Component,
 	type NameKind,
 	type Names,
@@ -390,6 +391,14 @@ export class FlowSession {
 		);
 	}
 
+	/**
+	 * A flow's text as a transcript shows it, to find in one: templates filled in, then
+	 * mentions and custom emoji as their names ("{member}" is "@member").
+	 */
+	private asShown(text: string, names: Names): string {
+		return plainText(this.expand(text), names);
+	}
+
 	/** Messages in a channel that `user` sees (everyone's ephemeral ones without), oldest first. */
 	messagesFor(channel: FakeChannel, user?: FakeUser): FakeMessage[] {
 		return [...this.discord.messages.values()]
@@ -535,7 +544,7 @@ export class FlowSession {
 				if (
 					ref?.contains &&
 					!messageTranscript(v, names).includes(
-						this.expand(ref.contains),
+						this.asShown(ref.contains, names),
 					)
 				)
 					return false;
@@ -980,9 +989,11 @@ export class FlowSession {
 			if (want.from === "bot" && !v.author.bot) fail("not from the bot");
 			if (want.from && want.from !== "bot" && v.author.name !== want.from)
 				fail(`not from ${want.from}`);
-			for (const c of [want.contains ?? []].flat())
-				if (!text.includes(this.expand(c)))
-					fail(`it doesn't contain "${this.expand(c)}"`);
+			for (const c of [want.contains ?? []].flat()) {
+				const shown = this.asShown(c, this.names());
+				if (!text.includes(shown))
+					fail(`it doesn't contain "${shown}"`);
+			}
 			if (
 				want.ephemeral !== undefined &&
 				want.ephemeral !== !!v.ephemeralFor
