@@ -129,3 +129,229 @@ describe("migrations", () => {
 		expect(SQUASHED).toContain("20261211120000_stats_daily.js");
 	});
 });
+
+// ---------------------------------------------------------------- stored settings' forms
+
+const TYPED_SETTINGS = "20261215100000_typed_settings_and_names.js";
+
+/** A JSON column's value: SQLite returns the text, Postgres the parsed value. */
+const parsed = (v: unknown): unknown =>
+	typeof v === "string" ? JSON.parse(v) : v;
+
+describe(TYPED_SETTINGS, () => {
+	/** The guild's autodelete and custom_commands after migrating up or down to `name`. */
+	async function settings(knex: KnexT) {
+		const [row] = await knex("guilds")
+			.where({ id: "1" })
+			.select("autodelete", "custom_commands");
+		return {
+			autodelete: parsed(row.autodelete),
+			customCommands: parsed(row.custom_commands),
+		};
+	}
+
+	const OLD_RULES = {
+		rules: [
+			{ type: "channel", channel: "10", duration: 1000, id: 1 },
+			{
+				type: "textonly",
+				channel: "11",
+				duration: 2000,
+				disabled: true,
+				id: 2,
+			},
+			{
+				type: "user",
+				user: "20",
+				duration: 3000,
+				only_channels: ["12"],
+				paused_channels: ["12"],
+				id: 3,
+			},
+			{
+				type: "role",
+				role: "30",
+				duration: 4000,
+				apply_roles: { exclude: ["31"], include_only: [] },
+				id: 4,
+			},
+			{ type: "prefix", prefix: "!!", duration: 5000, id: 5 },
+			{
+				type: "match",
+				channels: ["13"],
+				users: [],
+				roles: ["32"],
+				messages: { type: "textonly" },
+				duration: 6000,
+				id: 6,
+			},
+			{
+				type: "channel",
+				channel: "14",
+				duration: { type: "autopublish" },
+				id: 7,
+			},
+			{ type: "counting", channel: "15", duration: 1000, id: 8 },
+			{
+				type: "channel",
+				channel: "16",
+				duration: { type: "autoreact", reactions: ["👍"] },
+				id: 9,
+			},
+			// never read: left out
+			{ type: "channel", channel: "17", duration: 1 },
+		],
+		nextID: 10,
+	};
+	const OLD_COMMANDS = {
+		rules: { type: "command", text: "Be nice" },
+		fancy: { type: "command", text: "Hi", design: [{ type: 10 }] },
+		maths: { type: "list", pastebin: "AbCd1234" },
+		roles: { type: "sendpanel", guild_command_name: "rp" },
+	};
+	/** a delete rule's parts that the old rules leave empty */
+	const parts = {
+		users: [],
+		roles: [],
+		keepRoles: [],
+		onlyRoles: [],
+		disabled: false,
+		pausedIn: [],
+	};
+
+	it("up: every autodelete rule in one form and readable custom commands; down: back to forms the old bot reads", async () => {
+		const knex = await freshDb();
+		await knex.migrate.up({ directory: MIGRATIONS, name: BASELINE });
+		await knex("guilds").insert({
+			id: "1",
+			prefix: "ip!",
+			autodelete: JSON.stringify(OLD_RULES),
+			custom_commands: JSON.stringify(OLD_COMMANDS),
+		});
+		await knex.migrate.up({ directory: MIGRATIONS, name: TYPED_SETTINGS });
+		const all = { type: "all" };
+		expect(await settings(knex)).toEqual({
+			autodelete: {
+				rules: [
+					{
+						type: "delete",
+						id: 1,
+						...parts,
+						channels: ["10"],
+						messages: all,
+						afterMs: 1000,
+					},
+					{
+						type: "delete",
+						id: 2,
+						...parts,
+						channels: ["11"],
+						messages: { type: "chat" },
+						afterMs: 2000,
+						disabled: true,
+					},
+					{
+						type: "delete",
+						id: 3,
+						...parts,
+						channels: ["12"],
+						users: ["20"],
+						messages: all,
+						afterMs: 3000,
+						pausedIn: ["12"],
+					},
+					{
+						type: "delete",
+						id: 4,
+						...parts,
+						channels: [],
+						roles: ["30"],
+						messages: all,
+						afterMs: 4000,
+						keepRoles: ["31"],
+					},
+					{
+						type: "delete",
+						id: 5,
+						...parts,
+						channels: [],
+						messages: { type: "prefix", prefixes: ["!!"] },
+						afterMs: 5000,
+					},
+					{
+						type: "delete",
+						id: 6,
+						...parts,
+						channels: ["13"],
+						roles: ["32"],
+						messages: { type: "chat" },
+						afterMs: 6000,
+					},
+					{ type: "publish", id: 7, channel: "14", disabled: false },
+					{ type: "inert", id: 8, stored: OLD_RULES.rules[7] },
+					{ type: "inert", id: 9, stored: OLD_RULES.rules[8] },
+				],
+				nextId: 10,
+			},
+			customCommands: {
+				rules: { type: "reply", text: "Be nice" },
+				fancy: { type: "reply", text: "Hi", design: [{ type: 10 }] },
+				maths: { type: "quotes", pasteId: "AbCd1234" },
+				roles: { type: "panel", panelName: "rp" },
+			},
+		});
+
+		await knex.migrate.down({
+			directory: MIGRATIONS,
+			name: TYPED_SETTINGS,
+		});
+		const match = (id: number, more: object) => ({
+			type: "match",
+			channels: [],
+			users: [],
+			roles: [],
+			messages: all,
+			id,
+			...more,
+		});
+		expect(await settings(knex)).toEqual({
+			autodelete: {
+				rules: [
+					match(1, { channels: ["10"], duration: 1000 }),
+					match(2, {
+						channels: ["11"],
+						messages: { type: "textonly" },
+						duration: 2000,
+						disabled: true,
+					}),
+					match(3, {
+						channels: ["12"],
+						users: ["20"],
+						duration: 3000,
+						paused_channels: ["12"],
+					}),
+					match(4, {
+						roles: ["30"],
+						duration: 4000,
+						apply_roles: { exclude: ["31"], include_only: [] },
+					}),
+					match(5, {
+						messages: { type: "prefix", prefixes: ["!!"] },
+						duration: 5000,
+					}),
+					match(6, {
+						channels: ["13"],
+						roles: ["32"],
+						messages: { type: "textonly" },
+						duration: 6000,
+					}),
+					OLD_RULES.rules[6],
+					OLD_RULES.rules[7],
+					OLD_RULES.rules[8],
+				],
+				nextID: 10,
+			},
+			customCommands: OLD_COMMANDS,
+		});
+	});
+});

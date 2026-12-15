@@ -91,7 +91,7 @@ const remove = command({
 			const found = ownGet(lists, listName);
 			if (found === undefined) return undefined;
 			// a saved reply is deleted in the panel; quote lists and panels still here
-			if (found.type === "command") return { reply: listName };
+			if (found.type === "reply") return { reply: listName };
 			delete lists[listName];
 			return listName;
 		});
@@ -174,7 +174,7 @@ async function addOrEditList(
 		if ((ownGet(lists, listName) !== undefined) === (mode === "add"))
 			return mode === "add" ? "exists" : "missing";
 		if (!id) return "invalid url";
-		lists[listName] = { type: "list", pastebin: id };
+		lists[listName] = { type: "quotes", pasteId: id };
 		return "stored";
 	});
 	if (outcome === "exists")

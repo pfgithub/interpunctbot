@@ -57,7 +57,7 @@ const configuredGuilds = new Gauge(
 const autodeleteRules = new Gauge(
 	registry,
 	"interpunct_autodelete_rules",
-	"Autodelete rules of all guilds, by type.",
+	"Autodelete rules of all guilds, by kind: what a delete rule deletes (all, chat, prefix), publish, or inert.",
 	["type"],
 );
 const dbRows = new Gauge(
@@ -159,11 +159,16 @@ async function configured(): Promise<{
 			?.rules;
 		if (Array.isArray(rules) && rules.length) {
 			has("autodelete");
-			for (const rule of rules as { type?: unknown }[]) {
+			for (const rule of rules as {
+				type?: unknown;
+				messages?: { type?: unknown };
+			}[]) {
+				// a delete rule's kind is what it deletes (src/bot/features/autodelete/storage.ts)
+				const kind =
+					rule?.type === "delete" ? rule.messages?.type : rule?.type;
 				const type =
-					typeof rule?.type === "string" &&
-					/^[a-z_]{1,20}$/.test(rule.type)
-						? rule.type
+					typeof kind === "string" && /^[a-z_]{1,20}$/.test(kind)
+						? kind
 						: "_other";
 				ruleTypes.set(type, (ruleTypes.get(type) ?? 0) + 1);
 			}

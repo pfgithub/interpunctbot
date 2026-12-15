@@ -6,6 +6,7 @@
 // each one uses fresh guilds and checks how the totals changed.
 
 import { describe, expect, it } from "vitest";
+import { storedDeleteRule } from "../harness/autodelete";
 import { useBot } from "../harness/bot";
 import { type FakeChannel, type FakeUser } from "../harness/fake-discord";
 import { ownGet } from "../../src/lib/safekeys";
@@ -256,7 +257,7 @@ describe("usage counters", () => {
 		// a saved reply, as /command stores it
 		const s = await setup(() => ({
 			custom_commands: {
-				[name]: { type: "command", text: "hello there" },
+				[name]: { type: "reply", text: "hello there" },
 			},
 		}));
 		const before = await settled();
@@ -274,20 +275,17 @@ describe("usage counters", () => {
 		).not.toContain(name);
 	});
 
-	it("autodelete matches by rule type; content-based rules also count as Message Content use", async () => {
-		// a channel rule and a prefix rule, as the autodelete panel stores them
+	it("autodelete matches by what the rule deletes; content-based rules also count as Message Content use", async () => {
+		// a rule for a channel and one for a prefix, as the autodelete panel stores them
 		const s = await setup(({ auto }) => ({
 			autodelete: {
 				rules: [
-					{
-						type: "channel",
-						channel: auto.id,
-						duration: 1000,
-						id: 1,
-					},
-					{ type: "prefix", prefix: "!!", duration: 1000, id: 2 },
+					storedDeleteRule(1, 1000, { channels: [auto.id] }),
+					storedDeleteRule(2, 1000, {
+						messages: { type: "prefix", prefixes: ["!!"] },
+					}),
 				],
-				nextID: 3,
+				nextId: 3,
 			},
 		}));
 		const before = await settled();
@@ -297,7 +295,7 @@ describe("usage counters", () => {
 		t.discord.userSends(s.general, s.member, "not matching");
 
 		await expectGrowth(before, {
-			"autodelete channel": { count: 2, guilds: 1 },
+			"autodelete all": { count: 2, guilds: 1 },
 			"autodelete prefix": { count: 1, guilds: 1 },
 			"message_content autodelete_prefix": { count: 1, guilds: 1 },
 		});
@@ -306,13 +304,13 @@ describe("usage counters", () => {
 	it("welcome and goodbye messages sent, and guilds using any command", async () => {
 		// welcome and goodbye messages, as /msgs setup stores them
 		const s = await setup(({ general }) => ({
-			events: {
-				userJoin: {
+			member_messages: {
+				welcome: {
 					action: "message",
 					message: "hi {Mention}",
 					channel: general.id,
 				},
-				userLeave: {
+				goodbye: {
 					action: "message",
 					message: "bye {Name}",
 					channel: general.id,

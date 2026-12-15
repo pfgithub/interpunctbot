@@ -1,10 +1,10 @@
 // Applying the autodelete and autopublish rules to new messages. It runs on its own
-// MESSAGE_CREATE listener (src/bot/run.ts), beside the dispatcher, so a slow or failing rule never
-// holds up commands; the running bot hands it its guild state and REST calls.
+// MESSAGE_CREATE listener (src/bot/app.ts), beside the dispatcher, so a slow or failing rule
+// never holds up commands; the running bot hands it its guild state and REST calls.
 
 import * as d from "discord-api-types/v10";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
-import { type AutodeleteRule, loadRules } from "./storage";
+import { type DeleteRule, loadRules } from "./storage";
 import { autodeleteAllowed } from "./pause";
 import type { TimedEvents } from "../../../jobs/timed-events";
 import {
@@ -23,16 +23,13 @@ type AutodeleteDeps = {
 };
 
 /**
- * Whether the bot may delete a message by `authorId` in `channelId` now, from our own guild
- * state (src/transport/guilds.ts: roles, overwrites, the bot's roles). Its own messages need
- * no permission; unknown means yes.
+ * Whether the bot may delete others' messages in `channelId` now, from our own guild state
+ * (src/transport/guilds.ts: roles, overwrites, the bot's roles); unknown means yes.
  */
-function botCanDelete(
+export function botCanDeleteIn(
 	guilds: GuildLookup,
 	channelId: string,
-	authorId: string,
 ): boolean {
-	if (authorId === guilds.botUserId) return true;
 	const perms = guilds.botPermissionsFor(channelId);
 	if (perms === undefined) return true;
 	const need = P.ManageMessages | P.ViewChannel;
@@ -50,36 +47,47 @@ function isChat(msg: d.GatewayMessageCreateDispatchData): boolean {
 	);
 }
 
-/** Whether a match rule (the panel's) covers a message: where, whose, which. */
-function matches(
-	rule: Extract<AutodeleteRule, { type: "match" }>,
+/** Where a message is: its channel, the thread's channel, and their category. */
+function placesOf(
+	msg: d.GatewayMessageCreateDispatchData,
+	guilds: GuildLookup,
+): string[] {
+	const c = guilds.channel(msg.channel_id);
+	const parent = c?.parentId ? guilds.channel(c.parentId) : undefined;
+	return [
+		msg.channel_id,
+		c?.parentId,
+		c?.categoryId,
+		parent?.categoryId,
+	].filter((id) => id !== undefined);
+}
+
+/** Whether a delete rule covers a message: where, whose, which. */
+function deletes(
+	rule: DeleteRule,
 	msg: d.GatewayMessageCreateDispatchData,
 	guilds: GuildLookup,
 ): boolean {
-	if (rule.channels.length) {
-		// a thread is in its channel, a channel in its category
-		const c = guilds.channel(msg.channel_id);
-		const parent = c?.parentId ? guilds.channel(c.parentId) : undefined;
-		const where = [
-			msg.channel_id,
-			c?.parentId,
-			c?.categoryId,
-			parent?.categoryId,
-		];
-		if (!where.some((id) => id && rule.channels.includes(id))) return false;
-	}
-	if (rule.users.length || rule.roles.length) {
-		const roles = msg.member?.roles ?? [];
-		if (
-			!rule.users.includes(msg.author.id) &&
-			!rule.roles.some((r) => roles.includes(r))
-		)
-			return false;
-	}
+	if (
+		rule.channels.length &&
+		!placesOf(msg, guilds).some((id) => rule.channels.includes(id))
+	)
+		return false;
+	// undefined for webhook messages: they have no roles
+	const roles = msg.member?.roles ?? [];
+	const hasRole = (ids: string[]) => ids.some((r) => roles.includes(r));
+	if (
+		(rule.users.length || rule.roles.length) &&
+		!rule.users.includes(msg.author.id) &&
+		!hasRole(rule.roles)
+	)
+		return false;
+	if (rule.onlyRoles.length && !hasRole(rule.onlyRoles)) return false;
+	if (hasRole(rule.keepRoles)) return false;
 	switch (rule.messages.type) {
 		case "all":
 			return true;
-		case "textonly":
+		case "chat":
 			return isChat(msg);
 		case "prefix":
 			return rule.messages.prefixes.some((p) =>
@@ -89,9 +97,19 @@ function matches(
 }
 
 /**
- * Autodelete rules (`ip!autodelete`), on the raw MESSAGE_CREATE: the rule matching reads the
- * payload (channel, author, content, attachments, the member's roles), permissions come from
- * our own guild state. Any guild message, the bot's own and webhooks' included.
+ * The Message Content usage key of a rule that decides on the message's text. The stored
+ * usage key of chat rules is `autodelete_textonly`, chat's earlier name, so the counts go on
+ * in the same series.
+ */
+const CONTENT_USAGE = {
+	chat: "autodelete_textonly",
+	prefix: "autodelete_prefix",
+} as const;
+
+/**
+ * Applies the autodelete and autopublish rules to a new message (any guild message, the
+ * bot's own and webhooks' included): matching reads the payload (channel, author, content,
+ * attachments, the member's roles), permissions come from our own guild state.
  */
 async function applyAutodelete(
 	msg: d.GatewayMessageCreateDispatchData,
@@ -100,141 +118,94 @@ async function applyAutodelete(
 	const guildId = msg.guild_id;
 	if (!guildId) return;
 	const rules = await loadRules(guildId);
-	if (rules.length === 0) return;
-	const memberRoles = msg.member?.roles; // undefined for webhook messages: they have no roles
-
 	for (const rule of rules) {
-		if (rule.disabled) continue;
-		let deleteMsg = false;
-		if (rule.type === "channel" && msg.channel_id === rule.channel) {
-			deleteMsg = true;
-		} else if (
-			rule.type === "textonly" &&
-			msg.channel_id === rule.channel
-		) {
-			deleteMsg = isChat(msg);
-		} else if (rule.type === "user" && msg.author.id === rule.user) {
-			deleteMsg = true;
-		} else if (
-			rule.type === "prefix" &&
-			msg.content.startsWith(rule.prefix)
-		) {
-			deleteMsg = true;
-		} else if (rule.type === "role" && memberRoles?.includes(rule.role)) {
-			deleteMsg = true;
-		} else if (rule.type === "match") {
-			deleteMsg = matches(rule, msg, deps.guilds);
-		}
-		// a user, role or prefix rule limited to some channels
-		if (
-			deleteMsg &&
-			rule.only_channels?.length &&
-			!rule.only_channels.includes(msg.channel_id)
-		)
-			deleteMsg = false;
-		// counting rules (no command creates them) match nothing
-		const apply_to_only = rule.apply_roles?.include_only || [];
-		const exclude_roles = rule.apply_roles?.exclude || [];
-
-		if (deleteMsg) {
-			const has_exclude = exclude_roles.some((v) =>
-				memberRoles?.includes(v),
-			);
-			const has_apto = apply_to_only.some((v) =>
-				memberRoles?.includes(v),
-			);
-			if (!has_apto && apply_to_only.length > 0) deleteMsg = false;
-			if (has_exclude) deleteMsg = false;
-		}
-		if (!deleteMsg) continue;
-
-		countEvent("autodelete", rule.type, guildId);
-		// these rule types decide on the message's text (Message Content intent)
-		if (rule.type === "prefix")
-			countEvent("message_content", "autodelete_prefix", guildId);
-		if (rule.type === "textonly")
-			countEvent("message_content", "autodelete_textonly", guildId);
-		if (rule.type === "match" && rule.messages.type !== "all")
-			countEvent(
-				"message_content",
-				`autodelete_${rule.messages.type}`,
-				guildId,
-			);
-		if (typeof rule.duration === "number") {
-			// {{DoNotDelete}} from someone with Manage Messages in the channel (webhooks: yes)
-			const authorPerms = memberRoles
-				? deps.guilds.permissionsFor(
-						guildId,
-						msg.channel_id,
-						msg.author.id,
-						memberRoles,
-					)
-				: undefined;
-			const authorManagesMessages =
-				authorPerms === undefined ||
-				(authorPerms & P.ManageMessages) !== 0n;
-			if (
-				msg.content.includes("{{DoNotDelete}}") &&
-				authorManagesMessages
-			) {
-				// kept: {{DoNotDelete}} bypasses the rule
-				countEvent(
-					"message_content",
-					"autodelete_donotdelete",
-					guildId,
-				);
-			} else if (
-				await autodeleteAllowed(
-					guildId,
-					rule,
-					msg.channel_id,
-					botCanDelete(deps.guilds, msg.channel_id, msg.author.id),
-					deps,
-				)
-			) {
-				await deps.timedEvents.queue(
-					{
-						guildId,
-						search: "AUTODELETE:" + msg.id,
-						content: {
-							kind: "delete_message",
-							channel_id: msg.channel_id,
-							message_id: msg.id,
-						},
-					},
-					rule.duration,
-				);
-			}
-		} else if (rule.duration.type === "autopublish") {
+		if (rule.type === "inert" || rule.disabled) continue;
+		if (rule.type === "publish") {
+			if (msg.channel_id !== rule.channel) continue;
+			countEvent("autodelete", "publish", guildId);
 			try {
 				await deps.crosspost(msg.channel_id, msg.id);
 			} catch (e) {
 				// 40033: someone already published it
 				if (discordErrorCode(e) !== 40033) throw e;
 			}
+			continue;
 		}
+		if (!deletes(rule, msg, deps.guilds)) continue;
+		countEvent("autodelete", rule.messages.type, guildId);
+		if (rule.messages.type !== "all")
+			countEvent(
+				"message_content",
+				CONTENT_USAGE[rule.messages.type],
+				guildId,
+			);
+		if (
+			msg.content.includes("{{DoNotDelete}}") &&
+			managesMessages(msg, deps)
+		) {
+			// kept: {{DoNotDelete}} from someone with Manage Messages in the channel
+			countEvent("message_content", "autodelete_donotdelete", guildId);
+			continue;
+		}
+		const allowed = await autodeleteAllowed(
+			guildId,
+			rule,
+			msg.channel_id,
+			// its own messages need no permission
+			msg.author.id === deps.guilds.botUserId ||
+				botCanDeleteIn(deps.guilds, msg.channel_id),
+			deps,
+		);
+		if (allowed)
+			await deps.timedEvents.queue(
+				{
+					guildId,
+					search: AUTODELETE_SEARCH + msg.id,
+					content: {
+						kind: "delete_message",
+						channel_id: msg.channel_id,
+						message_id: msg.id,
+					},
+				},
+				rule.afterMs,
+			);
 	}
 }
+
+/** Whether the message's author has Manage Messages in its channel (webhooks: yes). */
+function managesMessages(
+	msg: d.GatewayMessageCreateDispatchData,
+	deps: AutodeleteDeps,
+): boolean {
+	const roles = msg.member?.roles;
+	if (!roles || !msg.guild_id) return true;
+	const perms = deps.guilds.permissionsFor(
+		msg.guild_id,
+		msg.channel_id,
+		msg.author.id,
+		roles,
+	);
+	return perms === undefined || (perms & P.ManageMessages) !== 0n;
+}
+
+/** A queued delete's search key, before the message's id: a pin cancels it by this. */
+const AUTODELETE_SEARCH = "AUTODELETE:";
 
 /** A message that is pinned is kept: the pin's system message cancels its autodelete. */
 export function cancelAutodeleteOnPin(
 	msg: d.GatewayMessageCreateDispatchData,
 	timedEvents: Pick<TimedEvents, "cancelSearch">,
 ): void {
-	if (msg.guild_id == null) return;
-	const guild_id = msg.guild_id;
-	if (msg.type === d.MessageType.ChannelPinnedMessage) {
-		if (msg.message_reference != null) {
-			timedEvents
-				.cancelSearch("AUTODELETE:" + msg.message_reference.message_id)
-				.catch((e: unknown) => {
-					reportError(guild_id, "CancelPin", e, {
-						channel_id: msg.channel_id,
-						message_id: msg.message_reference?.message_id,
-					});
-				});
-		}
-	}
+	const guildId = msg.guild_id;
+	const pinned = msg.message_reference?.message_id;
+	if (!guildId || msg.type !== d.MessageType.ChannelPinnedMessage || !pinned)
+		return;
+	timedEvents.cancelSearch(AUTODELETE_SEARCH + pinned).catch((e: unknown) => {
+		reportError(guildId, "CancelPin", e, {
+			channel_id: msg.channel_id,
+			message_id: pinned,
+		});
+	});
 }
 
 export { applyAutodelete };

@@ -3,7 +3,11 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { addRuleSteps, type RuleParts } from "../harness/autodelete";
+import {
+	addRuleSteps,
+	storedDeleteRule,
+	type RuleParts,
+} from "../harness/autodelete";
 import {
 	ALL_PERMISSIONS,
 	Perm,
@@ -270,8 +274,7 @@ describe("autodelete", () => {
 		await expectNotDeleted(msg, 1800);
 	});
 
-	it("KNOWN BUG: a channel rule the old commands stored skips the channel's threads; the same rule from the panel deletes there", async () => {
-		// both show as "#auto · after 1 second" on the panel
+	it("a rule for a channel also deletes in the channel's threads", async () => {
 		const guild = t.discord.createGuild();
 		const auto = guild.addChannel("auto");
 		const other = guild.addChannel("other");
@@ -290,32 +293,16 @@ describe("autodelete", () => {
 			[
 				guild.id,
 				JSON.stringify({
-					rules: [
-						{
-							type: "channel",
-							channel: auto.id,
-							duration: 1000,
-							id: 1,
-						},
-						{
-							type: "match",
-							channels: [other.id],
-							users: [],
-							roles: [],
-							messages: { type: "all" },
-							duration: 1000,
-							id: 2,
-						},
-					],
-					nextID: 3,
+					rules: [storedDeleteRule(1, 1000, { channels: [auto.id] })],
+					nextId: 2,
 				}),
 			],
 		);
 		t.discord.deliverGuild(guild);
-		const inAuto = t.discord.userSends(autoThread, member, "kept");
-		const inOther = t.discord.userSends(otherThread, member, "deleted");
-		await waitForDelete(inOther);
-		await expectNotDeleted(inAuto, 300);
+		const inAuto = t.discord.userSends(autoThread, member, "deleted");
+		const inOther = t.discord.userSends(otherThread, member, "kept");
+		await waitForDelete(inAuto);
+		await expectNotDeleted(inOther, 300);
 	});
 
 	// ---- webhooks and expected Discord errors ----

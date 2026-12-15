@@ -3,6 +3,7 @@
 // every second (INTERPUNCT_STATS_SECONDS=1; 15 minutes in production).
 
 import { describe, expect, it, vi } from "vitest";
+import { storedDeleteRule } from "../harness/autodelete";
 import { freePort, useBot } from "../harness/bot";
 
 const port = await freePort();
@@ -35,14 +36,9 @@ describe("stats", () => {
 				guild.id,
 				JSON.stringify({
 					rules: [
-						{
-							type: "channel",
-							channel: auto.id,
-							duration: 3_600_000,
-							id: 1,
-						},
+						storedDeleteRule(1, 3_600_000, { channels: [auto.id] }),
 					],
-					nextID: 2,
+					nextId: 2,
 				}),
 			],
 		);
@@ -72,7 +68,7 @@ describe("stats", () => {
 					),
 				).toBeGreaterThanOrEqual(1);
 				expect(
-					value(text, `interpunct_autodelete_rules{type="channel"}`),
+					value(text, `interpunct_autodelete_rules{type="all"}`),
 				).toBeGreaterThanOrEqual(1);
 				expect(
 					value(
@@ -138,7 +134,7 @@ describe("stats", () => {
 					NaN,
 			);
 		expect(get("configured_guilds", "prefix")).toBeGreaterThanOrEqual(1);
-		expect(get("autodelete_rules", "channel")).toBeGreaterThanOrEqual(1);
+		expect(get("autodelete_rules", "all")).toBeGreaterThanOrEqual(1);
 		expect(get("db_rows", "guilds")).toBeGreaterThan(0);
 		// each process writes its own guild count (one process here)
 		expect(get("guilds", "all")).toBeGreaterThanOrEqual(1);
@@ -188,10 +184,8 @@ describe("stats", () => {
 				{
 					prefix: "ip!",
 					autodelete: JSON.stringify({
-						rules: [
-							{ id: 1, type: "user", user: "1", duration: 1 },
-						],
-						nextID: 2,
+						rules: [storedDeleteRule(1, 1, { users: ["1"] })],
+						nextId: 2,
 					}),
 				},
 			],
@@ -200,7 +194,7 @@ describe("stats", () => {
 				"910000000000000005",
 				{
 					prefix: "ip!",
-					autodelete: JSON.stringify({ rules: [], nextID: 2 }),
+					autodelete: JSON.stringify({ rules: [], nextId: 2 }),
 					autoban: "[]",
 					member_messages: JSON.stringify({
 						welcome: { action: "none" },
@@ -228,7 +222,7 @@ describe("stats", () => {
 				{
 					prefix: "ip!",
 					custom_commands: JSON.stringify({
-						quote: { type: "list", pastebin: "abc" },
+						quote: { type: "quotes", pasteId: "abc" },
 					}),
 				},
 			],

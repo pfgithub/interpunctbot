@@ -66,35 +66,46 @@ async function stored(guild: string) {
 	const value: unknown = row.autodelete;
 	// SQLite returns the text, Postgres the parsed value
 	return (typeof value === "string" ? JSON.parse(value) : value) as {
-		rules: { id: number; paused_channels?: string[] }[];
-		nextID: number;
+		rules: { id: number; pausedIn: string[] }[];
+		nextId: number;
 	};
 }
+
+/** A rule that deletes every message in `channel`, or starting with `prefix` anywhere. */
+const rule = (where: { channel: string } | { prefix: string }) => ({
+	type: "delete" as const,
+	channels: "channel" in where ? [where.channel] : [],
+	users: [],
+	roles: [],
+	messages:
+		"prefix" in where
+			? { type: "prefix" as const, prefixes: [where.prefix] }
+			: { type: "all" as const },
+	afterMs: 1,
+	keepRoles: [],
+	onlyRoles: [],
+	disabled: false,
+	pausedIn: [],
+});
 
 describe("autodelete rules", () => {
 	it("pausing a rule while another is added and one removed: every change lands", async () => {
 		const guild = "400000000000000001";
-		await ad.addRule(guild, { type: "channel", channel: "1", duration: 1 });
-		await ad.addRule(guild, { type: "channel", channel: "2", duration: 1 });
+		await ad.addRule(guild, rule({ channel: "1" }));
+		await ad.addRule(guild, rule({ channel: "2" }));
 		await ad.loadRules(guild); // cached, as the handler finds it
 		const results = await Promise.all([
-			ad.setRulePaused(guild, 1, "1", true),
-			ad.addRule(guild, { type: "prefix", prefix: "!", duration: 1 }),
+			ad.saveRulePaused(guild, 1, "1", true),
+			ad.addRule(guild, rule({ prefix: "!" })),
 			ad.removeRule(guild, 2),
 		]);
 		expect(results).toEqual([true, { id: 3 }, true]);
 		const expected = {
 			rules: [
-				{
-					type: "channel",
-					channel: "1",
-					duration: 1,
-					id: 1,
-					paused_channels: ["1"],
-				},
-				{ type: "prefix", prefix: "!", duration: 1, id: 3 },
+				{ ...rule({ channel: "1" }), id: 1, pausedIn: ["1"] },
+				{ ...rule({ prefix: "!" }), id: 3 },
 			],
-			nextID: 4,
+			nextId: 4,
 		};
 		expect(await stored(guild)).toEqual(expected);
 		// and what the process reads next (its cache)
@@ -108,11 +119,9 @@ describe("autodelete rules", () => {
 			prefix: "ip!",
 			autodelete_limit: 2,
 		});
-		await ad.addRule(guild, { type: "prefix", prefix: "a", duration: 1 });
+		await ad.addRule(guild, rule({ prefix: "a" }));
 		const results = await Promise.all(
-			["b", "c"].map((prefix) =>
-				ad.addRule(guild, { type: "prefix", prefix, duration: 1 }),
-			),
+			["b", "c"].map((prefix) => ad.addRule(guild, rule({ prefix }))),
 		);
 		// either add can take the row first (on Postgres they run on separate connections):
 		// one gets id 2, the other the limit
@@ -120,8 +129,8 @@ describe("autodelete rules", () => {
 		expect(results[winner]).toEqual({ id: 2 });
 		expect(results[1 - winner]).toEqual({ limit: 2 });
 		expect((await stored(guild)).rules).toEqual([
-			{ type: "prefix", prefix: "a", duration: 1, id: 1 },
-			{ type: "prefix", prefix: ["b", "c"][winner], duration: 1, id: 2 },
+			{ ...rule({ prefix: "a" }), id: 1 },
+			{ ...rule({ prefix: ["b", "c"][winner]! }), id: 2 },
 		]);
 	});
 
@@ -134,9 +143,9 @@ describe("autodelete rules", () => {
 		await expect(
 			row.updateJson(
 				"autodelete",
-				() => ({ nextID: 1 }),
+				() => ({ nextId: 1 }),
 				(field) => {
-					field.nextID++;
+					field.nextId++;
 				},
 			),
 		).rejects.toThrow("no settings row");
@@ -148,7 +157,7 @@ describe("autodelete rules", () => {
 		await new GuildRow(guild).getOrLoadData();
 		await new GuildRow(guild).deleteAllData();
 		// a handler that starts after the deletion: its instance loads (so creates) the row
-		await ad.addRule(guild, { type: "channel", channel: "1", duration: 1 });
+		await ad.addRule(guild, rule({ channel: "1" }));
 		const rows = (await knex("guilds").where({ id: guild })) as {
 			prefix: string;
 			autodelete: unknown;
@@ -161,9 +170,9 @@ describe("autodelete rules", () => {
 		const check = () =>
 			new GuildRow("1").updateJson(
 				"autodelete",
-				() => ({ nextID: 1 }),
+				() => ({ nextId: 1 }),
 				// @ts-expect-error -- the change must not be async
-				async (field) => field.nextID,
+				async (field) => field.nextId,
 			);
 		expect(typeof check).toBe("function");
 	});
@@ -233,7 +242,7 @@ describe("feature settings changed at the same time", () => {
 		await Promise.all(
 			["a", "b"].map((name) =>
 				cc.updateCustomCommands(g, (all) => {
-					all[name] = { type: "command", text: name };
+					all[name] = { type: "reply", text: name };
 				}),
 			),
 		);

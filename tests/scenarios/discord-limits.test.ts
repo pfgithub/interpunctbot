@@ -54,7 +54,7 @@ describe("Discord's limits on what users type", () => {
 		// a saved reply, as /command stores it
 		const s = await setup({
 			custom_commands: JSON.stringify({
-				long: { type: "command", text },
+				long: { type: "reply", text },
 			}),
 		});
 		const sent = await run(s.general, s.owner, "ip!long");

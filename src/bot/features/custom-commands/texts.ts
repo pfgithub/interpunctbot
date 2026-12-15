@@ -14,10 +14,10 @@ export const listTexts = {
 		`**Lists**:\n` +
 		(Object.entries(lists)
 			.map(([name, c]) =>
-				c.type === "list"
-					? `> ${name}: <https://pastebin.com/${c.pastebin}>`
-					: c.type === "sendpanel"
-						? `> ${name}: sendpanel ${c.guild_command_name}`
+				c.type === "quotes"
+					? `> ${name}: <https://pastebin.com/${c.pasteId}>`
+					: c.type === "panel"
+						? `> ${name}: sendpanel ${c.panelName}`
 						: `> ${name}: ${
 								c.text.substring(0, 25).replace(/\n/g, "") +
 								(c.text.length > 25 ? "..." : "")

@@ -148,7 +148,7 @@ export const saveRoute = route({
 async function repliesOf(guildId: string) {
 	return Object.entries(await loadCustomCommands(guildId))
 		.flatMap(([name, c]) =>
-			c.type === "command"
+			c.type === "reply"
 				? [{ name, text: c.text, design: storedDesign(c.design) }]
 				: [],
 		)
