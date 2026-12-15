@@ -70,13 +70,13 @@ describe("/autodelete", () => {
 		const admins = guild.addRole("admins", Perm.ManageGuild);
 		const mods = guild.addRole("mods", Perm.ManageMessages);
 		const muted = guild.addRole("muted");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member, [muted]);
-		const admin = t.discord.makeUser("admin");
+		const admin = t.discord.createUser("admin");
 		guild.addMember(admin, [admins]);
-		const adminMod = t.discord.makeUser("admin-mod");
+		const adminMod = t.discord.createUser("admin-mod");
 		guild.addMember(adminMod, [admins, mods]);
-		const mod = t.discord.makeUser("mod");
+		const mod = t.discord.createUser("mod");
 		guild.addMember(mod, [mods]);
 		return {
 			guild,

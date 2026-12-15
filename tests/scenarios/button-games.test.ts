@@ -68,9 +68,9 @@ describe("button games", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const alice = t.discord.makeUser("alice");
-		const bob = t.discord.makeUser("bob");
-		const carol = t.discord.makeUser("carol");
+		const alice = t.discord.createUser("alice");
+		const bob = t.discord.createUser("bob");
+		const carol = t.discord.createUser("carol");
 		guild.addMember(alice);
 		guild.addMember(bob);
 		guild.addMember(carol);

@@ -30,7 +30,7 @@ describe("autodelete", () => {
 		const guild = t.discord.createGuild();
 		const config = guild.addChannel("config");
 		const auto = guild.addChannel("auto");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		const session = panelSession(t.discord, guild);
@@ -116,7 +116,7 @@ describe("autodelete", () => {
 
 	it("user rule", async () => {
 		const s = setup();
-		const other = t.discord.makeUser("other");
+		const other = t.discord.createUser("other");
 		s.guild.addMember(other);
 		s.session.users.set("other", other);
 		await addRule(s, { from: ["member"], after: "1s" });
@@ -129,7 +129,7 @@ describe("autodelete", () => {
 	it("role rule", async () => {
 		const s = setup();
 		const muted = s.guild.addRole("muted");
-		const mutedUser = t.discord.makeUser("muted-user");
+		const mutedUser = t.discord.createUser("muted-user");
 		s.guild.addMember(mutedUser, [muted]);
 		s.session.roles.set("muted", muted);
 		await addRule(s, { from: ["muted"], after: "1s" });
@@ -273,7 +273,7 @@ describe("autodelete", () => {
 			type: 11,
 			parent_id: other.id,
 		});
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		await t.bot.query(
 			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",

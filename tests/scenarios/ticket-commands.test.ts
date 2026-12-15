@@ -270,7 +270,7 @@ describe("ticket commands", () => {
 		try {
 			const confirm = await turnOff(s);
 			// a member with Manage Server who didn't ask
-			const admin = t.discord.makeUser("admin");
+			const admin = t.discord.createUser("admin");
 			s.guild.addMember(admin, [
 				s.guild.addRole("admins", Perm.ManageGuild),
 			]);
@@ -531,7 +531,7 @@ describe("ticket commands", () => {
 
 	it("the header's Claim button (claiming on): anyone but the creator", async () => {
 		const s = await setup({ stored: { claiming: true } });
-		const helper = t.discord.makeUser("helper");
+		const helper = t.discord.createUser("helper");
 		s.guild.addMember(helper);
 		const { channel, header } = await openTicket(s);
 		const claimId = headerButton(channel, 1);
@@ -574,7 +574,7 @@ describe("ticket commands", () => {
 	it("the invitation: the first reaction is copied by the bot; with others there, it isn't", async () => {
 		const s = await setup({ stored: {} });
 		await openTicket(s);
-		const other = t.discord.makeUser("other");
+		const other = t.discord.createUser("other");
 		s.guild.addMember(other);
 		const start = t.discord.mark();
 		t.discord.userReacts(s.invitation, other, "📬");

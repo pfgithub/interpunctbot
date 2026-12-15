@@ -51,7 +51,7 @@ describe("channel management", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const other = guild.addChannel("other");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, general, other, member, owner: guild.owner };
@@ -220,7 +220,7 @@ describe("channel management", () => {
 
 		it("Cancel deletes nothing; someone else's press is answered privately", async () => {
 			const s = setup();
-			const admin = t.discord.makeUser("admin");
+			const admin = t.discord.createUser("admin");
 			s.guild.addMember(admin, [
 				s.guild.addRole("admins", Perm.ManageMessages),
 			]);
@@ -273,7 +273,7 @@ describe("channel management", () => {
 				"<@<user:owner>>, <:success:0> Deleted 1 message in this channel.",
 			);
 			// another member is still asked
-			const admin = t.discord.makeUser("admin");
+			const admin = t.discord.createUser("admin");
 			s.guild.addMember(admin, [
 				s.guild.addRole("admins", Perm.ManageMessages),
 			]);
@@ -559,7 +559,7 @@ describe("channel management", () => {
 		it("nested mentions can't slip past the strip and ping", async () => {
 			const s = setup();
 			const role = s.guild.addRole("staff");
-			const mod = t.discord.makeUser("mod");
+			const mod = t.discord.createUser("mod");
 			s.guild.everyone.permissions &= ~Perm.MentionEveryone;
 			s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
 			const start = t.discord.mark();
@@ -688,7 +688,7 @@ describe("channel management", () => {
 					~Perm.ManageMessages,
 			});
 			const general = guild.addChannel("general");
-			const member = t.discord.makeUser("member");
+			const member = t.discord.createUser("member");
 			guild.addMember(member);
 			t.discord.deliverGuild(guild);
 			expect(await run(general, member, "ip!spoiler secret"))

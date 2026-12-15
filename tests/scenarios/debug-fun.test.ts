@@ -21,7 +21,7 @@ describe("debug test commands need fun", () => {
 	async function setup(funOff: boolean) {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		if (funOff)
 			await t.bot.query(

@@ -15,7 +15,7 @@ describe("misc commands", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, general, member, owner: guild.owner };

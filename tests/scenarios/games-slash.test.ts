@@ -36,8 +36,8 @@ describe("trivia, randomword and calculator from /play", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const alice = t.discord.makeUser("alice");
-		const bob = t.discord.makeUser("bob");
+		const alice = t.discord.createUser("alice");
+		const bob = t.discord.createUser("bob");
 		guild.addMember(alice);
 		guild.addMember(bob);
 		t.discord.deliverGuild(guild);

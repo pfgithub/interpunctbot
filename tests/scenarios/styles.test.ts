@@ -54,7 +54,7 @@ describe("styles: samples of every message feature", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const role = guild.addRole("Moderators");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		if (opts.fun === false)
 			await t.bot.query(

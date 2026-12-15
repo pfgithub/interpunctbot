@@ -13,7 +13,7 @@ describe("settings", () => {
 			botPermissions: opts.botPermissions,
 		});
 		const channel = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, channel, member, owner: guild.owner };
@@ -168,7 +168,7 @@ describe("settings", () => {
 			const guild = t.discord.createGuild();
 			const channel = guild.addChannel("general");
 			const managers = guild.addRole("bot managers");
-			const manager = t.discord.makeUser("manager");
+			const manager = t.discord.createUser("manager");
 			guild.addMember(manager, [managers]);
 			await t.bot.query(
 				"insert into guilds (id, prefix, manage_bot_role) values (?, ?, ?)",

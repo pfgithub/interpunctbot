@@ -63,9 +63,9 @@ describe("quickrank: ranks from a ticket header", () => {
 		verified.position = 5;
 		const modRole = guild.addRole("mod", Perm.ManageRoles);
 		modRole.position = 15;
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
-		const mod = t.discord.makeUser("mod");
+		const mod = t.discord.createUser("mod");
 		guild.addMember(mod, [modRole]);
 		const quickrank =
 			opts.ranks === false

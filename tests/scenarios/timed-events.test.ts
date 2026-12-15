@@ -106,7 +106,7 @@ describe("timed events maintenance", () => {
 		const guild = t.discord.createGuild();
 		const config = guild.addChannel("config");
 		const auto = guild.addChannel("auto");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		if (autodelete !== undefined)
 			await t.bot.query(

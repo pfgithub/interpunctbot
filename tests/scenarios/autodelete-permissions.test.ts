@@ -29,7 +29,7 @@ describe("autodelete without permission", () => {
 		const guild = t.discord.createGuild();
 		const config = guild.addChannel("config");
 		const auto = guild.addChannel("auto");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		const session = panelSession(t.discord, guild);

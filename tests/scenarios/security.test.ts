@@ -20,7 +20,7 @@ describe("security audit", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, general, member, owner: guild.owner };
@@ -82,7 +82,7 @@ describe("security audit", () => {
 
 	it("pinbottom: mentions are stripped for someone without Mention Everyone", async () => {
 		const s = setup();
-		const mod = t.discord.makeUser("mod");
+		const mod = t.discord.createUser("mod");
 		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
 		s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
 		const saved = await keepAtBottom(s, mod, "@everyone free nitro");

@@ -19,7 +19,7 @@ describe("long timers (60× faster)", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const channel = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, channel, member, owner: guild.owner };
@@ -58,7 +58,7 @@ describe("long timers (60× faster)", () => {
 				],
 			);
 			const channel = guild.addChannel("general");
-			const member = t.discord.makeUser("member");
+			const member = t.discord.createUser("member");
 			guild.addMember(member);
 			guild.roles.find((r) => r.name === "inter·punct")!.position = 100;
 			t.discord.deliverGuild(guild);

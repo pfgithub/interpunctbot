@@ -258,7 +258,7 @@ export class FakeDiscord extends EventEmitter {
 
 	// ---------------------------------------------------------------- world
 
-	makeUser(username: string, opts: { bot?: boolean } = {}): FakeUser {
+	createUser(username: string, opts: { bot?: boolean } = {}): FakeUser {
 		const user = {
 			id: snowflake(),
 			username,
@@ -309,7 +309,7 @@ export class FakeDiscord extends EventEmitter {
 			id?: string;
 		} = {},
 	): FakeGuild {
-		const owner = opts.owner ?? this.makeUser("owner");
+		const owner = opts.owner ?? this.createUser("owner");
 		const guild = new FakeGuild(
 			this,
 			opts.name ?? "test guild",
@@ -812,7 +812,7 @@ export class FakeDiscord extends EventEmitter {
 		});
 	}
 
-	// ---------------------------------------------------------------- feature helpers
+	// ---------------------------------------------------------------- what happens on Discord; the ping check
 
 	/**
 	 * demo: any interaction, with `data` as Discord sends it (a modal of any components, a

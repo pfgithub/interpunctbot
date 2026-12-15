@@ -45,7 +45,7 @@ describe("dispatcher", () => {
 	async function setup(columns: Record<string, string> = {}) {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		if (Object.keys(columns).length) await settingsRow(guild, columns);
 		t.discord.deliverGuild(guild);
@@ -147,7 +147,7 @@ describe("dispatcher", () => {
 		// for quickrank: a role below the bot's
 		const sub10 = guild.addRole("SUB-10");
 		botRole.position = 100;
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		const invitation = t.discord.existingMessage(
 			requests,
@@ -295,8 +295,8 @@ describe("dispatcher", () => {
 			async function server(columns: Record<string, string>) {
 				const guild = t.discord.createGuild();
 				const general = guild.addChannel("general");
-				const member = t.discord.makeUser("member");
-				const manager = t.discord.makeUser("manager");
+				const member = t.discord.createUser("member");
+				const manager = t.discord.createUser("manager");
 				guild.addMember(member);
 				guild.addMember(manager, [
 					guild.addRole("managers", Perm.ManageGuild),
@@ -425,10 +425,10 @@ describe("dispatcher", () => {
 	describe("ignored messages", () => {
 		it("bots and webhooks are ignored, unless the config lists them as testers", async () => {
 			const s = await setup();
-			const otherBot = t.discord.makeUser("otherbot", { bot: true });
+			const otherBot = t.discord.createUser("otherbot", { bot: true });
 			s.guild.addMember(otherBot);
 			const tester: FakeUser = {
-				...t.discord.makeUser("tester", { bot: true }),
+				...t.discord.createUser("tester", { bot: true }),
 				id: TESTER_ID,
 			};
 			s.guild.addMember(tester);
@@ -561,7 +561,7 @@ describe("dispatcher", () => {
 
 		it("reactions by bots are ignored without a fetch", async () => {
 			const s = await setup();
-			const otherBot = t.discord.makeUser("otherbot", { bot: true });
+			const otherBot = t.discord.createUser("otherbot", { bot: true });
 			s.guild.addMember(otherBot);
 			const start = await react(s.general, s.member, otherBot, "👍");
 			expect(messageFetches(start)).toBe(0);

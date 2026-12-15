@@ -17,7 +17,7 @@ describe("interaction replies stored as messages", () => {
 		t.discord.storeInteractionReplies = true;
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, general, owner: guild.owner, member };

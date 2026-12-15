@@ -40,7 +40,7 @@ describe("autodelete (text)", () => {
 		const messageMods = guild.addRole("message mods", Perm.ManageMessages);
 		const admins = guild.addRole("admins", Perm.ManageGuild);
 		const user = (name: string, roles: (typeof admins)[]) => {
-			const u = t.discord.makeUser(name);
+			const u = t.discord.createUser(name);
 			guild.addMember(u, roles);
 			return u;
 		};

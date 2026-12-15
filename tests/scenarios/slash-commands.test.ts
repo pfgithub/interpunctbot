@@ -24,7 +24,7 @@ describe("slash commands", () => {
 		});
 		const general = guild.addChannel("general");
 		const auto = guild.addChannel("auto");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, general, auto, member, owner: guild.owner };
@@ -207,7 +207,7 @@ describe("slash commands", () => {
 
 	describe("guards", () => {
 		it("rejects interactions in DMs", async () => {
-			const user = t.discord.makeUser("dm-user");
+			const user = t.discord.createUser("dm-user");
 			const ix = {
 				id: String(BigInt(Date.now()) << 22n),
 				token: "",
@@ -625,7 +625,7 @@ describe("slash commands", () => {
 		it("mentions autodelete when rules exist", async () => {
 			const guild = t.discord.createGuild();
 			const general = guild.addChannel("general");
-			const member = t.discord.makeUser("member");
+			const member = t.discord.createUser("member");
 			guild.addMember(member);
 			// a prefix rule, as the autodelete panel stores it
 			await t.bot.query(

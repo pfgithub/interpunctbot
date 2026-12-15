@@ -15,10 +15,10 @@ describe("reaction games", () => {
 	function setup(opts: { botPermissions?: bigint } = {}) {
 		const guild = t.discord.createGuild(opts);
 		const general = guild.addChannel("general");
-		const alice = t.discord.makeUser("alice");
-		const bob = t.discord.makeUser("bob");
-		const carol = t.discord.makeUser("carol");
-		const dave = t.discord.makeUser("dave");
+		const alice = t.discord.createUser("alice");
+		const bob = t.discord.createUser("bob");
+		const carol = t.discord.createUser("carol");
+		const dave = t.discord.createUser("dave");
 		for (const u of [alice, bob, carol, dave]) guild.addMember(u);
 		t.discord.deliverGuild(guild);
 		return { guild, general, alice, bob, carol, dave };

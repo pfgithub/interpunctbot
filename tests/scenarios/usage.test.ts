@@ -46,7 +46,7 @@ describe("usage counters", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const auto = guild.addChannel("auto");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		const set = settings({ auto, general });
 		const row = Object.entries({ prefix: "ip!", ...set });
@@ -315,7 +315,7 @@ describe("usage counters", () => {
 		const before = await settled();
 		await run(s.general, s.owner, "ip!ping");
 		await run(s.general, s.owner, "ip!ping");
-		const newbie = t.discord.makeUser("newbie");
+		const newbie = t.discord.createUser("newbie");
 		let start = t.discord.mark();
 		s.guild.addMember(newbie);
 		await t.discord.waitForBotMessage(s.general, { after: start });

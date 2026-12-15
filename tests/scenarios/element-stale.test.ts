@@ -38,8 +38,8 @@ describe("a press on an element that can't act", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const alice = t.discord.makeUser("alice");
-		const bob = t.discord.makeUser("bob");
+		const alice = t.discord.createUser("alice");
+		const bob = t.discord.createUser("bob");
 		guild.addMember(alice);
 		guild.addMember(bob);
 		t.discord.deliverGuild(guild);
@@ -270,8 +270,8 @@ describe("a press that can't act, with two bot processes", () => {
 			while (shardOf(id, 2) !== shard);
 			const guild = t.discord.createGuild({ id });
 			const general = guild.addChannel("general");
-			const alice = t.discord.makeUser("alice");
-			const bob = t.discord.makeUser("bob");
+			const alice = t.discord.createUser("alice");
+			const bob = t.discord.createUser("bob");
 			guild.addMember(alice);
 			guild.addMember(bob);
 			t.discord.deliverGuild(guild);

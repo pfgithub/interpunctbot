@@ -35,7 +35,7 @@ describe("command framework", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const other = guild.addChannel("other");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, general, other, member, owner: guild.owner };
@@ -480,7 +480,7 @@ describe("command framework", () => {
 	it("text errors follow the guild's commandErrors setting", async () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		await t.bot.query(
 			"insert into guilds (id, prefix, command_errors) values (?, 'ip!', 'never')",

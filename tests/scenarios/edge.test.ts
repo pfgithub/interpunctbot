@@ -101,7 +101,7 @@ describe("edge", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const channel = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, channel, member };
@@ -481,7 +481,7 @@ describe("edge", () => {
 		const other = t.discord.createGuild();
 		other.addChannel("general");
 		t.discord.deliverGuild(other);
-		other.addMember(t.discord.makeUser("bob"));
+		other.addMember(t.discord.createUser("bob"));
 		t.discord.guildOutage(guild);
 		t.discord.botRemovedFromGuild(other);
 		await sleep(300);

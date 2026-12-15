@@ -31,9 +31,9 @@ describe("games on the wire", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const alice = t.discord.makeUser("alice");
-		const bob = t.discord.makeUser("bob");
-		const carol = t.discord.makeUser("carol");
+		const alice = t.discord.createUser("alice");
+		const bob = t.discord.createUser("bob");
+		const carol = t.discord.createUser("carol");
 		for (const u of [alice, bob, carol]) guild.addMember(u);
 		t.discord.deliverGuild(guild);
 		return { guild, general, alice, bob, carol };
@@ -219,7 +219,7 @@ describe("games on the wire", () => {
 				(1n << 10n) | (1n << 11n) | (1n << 14n) | (1n << 16n),
 		});
 		const general = guild.addChannel("general");
-		const alice = t.discord.makeUser("alice");
+		const alice = t.discord.createUser("alice");
 		guild.addMember(alice);
 		t.discord.deliverGuild(guild);
 		const mark = t.discord.mark();
@@ -343,7 +343,7 @@ describe("the game commands' text forms", () => {
 	async function setup({ funOff = false } = {}) {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const alice = t.discord.makeUser("alice");
+		const alice = t.discord.createUser("alice");
 		guild.addMember(alice);
 		// fun is turned off in /settings → General now (`ip!fun disable` only says so)
 		if (funOff)

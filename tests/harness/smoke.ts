@@ -43,7 +43,7 @@ console.log(`smoke: all ${shardCount} shard(s) identified`);
 
 const guild = discord.createGuild();
 const general = guild.addChannel("general");
-const member = discord.makeUser("member");
+const member = discord.createUser("member");
 guild.addMember(member);
 discord.deliverGuild(guild);
 // give the bot a moment to process GUILD_CREATE

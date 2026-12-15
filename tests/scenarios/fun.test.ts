@@ -23,7 +23,7 @@ describe("fun commands", () => {
 	) {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		if (opts.prefix !== undefined || opts.fun === false)
 			await t.bot.query(
@@ -236,12 +236,12 @@ describe("fun commands", () => {
 	it("award pads by the member's server nickname, or the username", async () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member).nick = "a much longer nickname";
 		t.discord.deliverGuild(guild);
 		// someone Discord knows, from another server
 		const elsewhere = t.discord.createGuild();
-		const outsider = t.discord.makeUser("outsider");
+		const outsider = t.discord.createUser("outsider");
 		elsewhere.addMember(outsider);
 		t.discord.deliverGuild(elsewhere);
 		expect(
@@ -443,7 +443,7 @@ describe("fun commands", () => {
 	it("userinfo on someone who isn't in the server: no join date", async () => {
 		const s = await setup();
 		const elsewhere = t.discord.createGuild();
-		const outsider = t.discord.makeUser("outsider");
+		const outsider = t.discord.createUser("outsider");
 		elsewhere.addMember(outsider);
 		t.discord.deliverGuild(elsewhere);
 		const reply = (
@@ -504,8 +504,8 @@ describe("fun commands", () => {
 		const s = await setup();
 		const a = s.guild.addRole("twin");
 		const b = s.guild.addRole("twin");
-		s.guild.addMember(t.discord.makeUser("x"), [a]);
-		s.guild.addMember(t.discord.makeUser("y"), [a, b]);
+		s.guild.addMember(t.discord.createUser("x"), [a]);
+		s.guild.addMember(t.discord.createUser("y"), [a, b]);
 		expect(await run(s.general, s.member, "ip!members twin"))
 			.toMatchInlineSnapshot(`
 				[
@@ -531,7 +531,7 @@ describe("fun commands", () => {
 	it("members counts one member as '1 member'", async () => {
 		const s = await setup();
 		const one = s.guild.addRole("one");
-		s.guild.addMember(t.discord.makeUser("x"), [one]);
+		s.guild.addMember(t.discord.createUser("x"), [one]);
 		expect(await run(s.general, s.member, "ip!members one")).toEqual([
 			"<@<user:member>>, This server has 1 member with the role @one (25.0%)",
 		]);
@@ -539,7 +539,7 @@ describe("fun commands", () => {
 
 	it("members: @everyone is every member", async () => {
 		const s = await setup();
-		s.guild.addMember(t.discord.makeUser("x"));
+		s.guild.addMember(t.discord.createUser("x"));
 		expect(await run(s.general, s.member, "ip!members @everyone"))
 			.toMatchInlineSnapshot(`
 				[
@@ -658,7 +658,7 @@ describe("fun commands", () => {
 		it("members, with and without a role", async () => {
 			const s = await setup({ deliver: false });
 			const cool = s.guild.addRole("cool");
-			const other = t.discord.makeUser("other");
+			const other = t.discord.createUser("other");
 			s.guild.addMember(other, [cool]);
 			t.discord.deliverGuild(s.guild);
 			// owner, bot, member, other
@@ -675,7 +675,7 @@ describe("fun commands", () => {
 				]
 			`);
 			// a member joining after delivery is counted
-			s.guild.addMember(t.discord.makeUser("late"), [cool]);
+			s.guild.addMember(t.discord.createUser("late"), [cool]);
 			expect(await run(s.general, s.member, `ip!members <@&${cool.id}>`))
 				.toMatchInlineSnapshot(`
 				[

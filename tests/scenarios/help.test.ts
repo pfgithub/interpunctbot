@@ -10,7 +10,7 @@ describe("help", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, general, member };
@@ -67,7 +67,7 @@ describe("help", () => {
 		// the prefix is set in /settings → General; here it is in the guild's row already
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		await t.bot.query("insert into guilds (id, prefix) values (?, ?)", [
 			guild.id,
