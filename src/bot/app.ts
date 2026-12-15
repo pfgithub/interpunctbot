@@ -16,7 +16,7 @@ import {
 	slashCommandList,
 	syncSlashCommands,
 	type SlashCommandList,
-} from "./slash-command-manager";
+} from "./interactions/responder";
 import { createFramework, registerDocs } from "./framework/runtime";
 import { createCollectors } from "./framework/collectors";
 import type { Collectors } from "./framework/events";

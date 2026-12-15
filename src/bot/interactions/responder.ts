@@ -3,32 +3,32 @@
 // no handler for, gives it the InteractionHelper that responds to one, and keeps the
 // commands registered with Discord in sync with the framework's.
 
-import type { Bot } from "./app";
-import { production } from "../config";
-import { reportBackgroundFailure, settle } from "../observability/background";
-import { logCommand } from "../observability/log";
-import { discordErrorCode } from "../observability/report-error";
-import { snowflakeTime } from "../lib/snowflake";
-import { globalConfig } from "../config";
+import type { Bot } from "../app";
+import { production } from "../../config";
+import { reportBackgroundFailure, settle } from "../../observability/background";
+import { logCommand } from "../../observability/log";
+import { discordErrorCode } from "../../observability/report-error";
+import { snowflakeTime } from "../../lib/snowflake";
+import { globalConfig } from "../../config";
 import { isDeepStrictEqual } from "node:util";
 import * as d from "discord-api-types/v10";
 import { Routes } from "discord-api-types/v10";
-import { slashPlainText } from "../docs/dg";
+import { slashPlainText } from "../../docs/dg";
 import type { RawFile } from "@discordjs/rest";
 import {
 	countInvocation,
 	countResult,
 	type InvocationKind,
-} from "../observability/usage";
-import { log } from "../observability/log";
-import { isFirstProcess } from "../transport/edge-client";
+} from "../../observability/usage";
+import { log } from "../../observability/log";
+import { isFirstProcess } from "../../transport/edge-client";
 import {
 	setCommandIdRefresh,
 	setCommandIds,
 	slashMentionMarkdown,
-} from "./slash-mentions";
-import { interactionChannelId } from "./framework/interactions";
-import { internalErrorText, MARKERS, newErrorCode } from "./framework/errors";
+} from "../slash-mentions";
+import { interactionChannelId } from "../framework/interactions";
+import { internalErrorText, MARKERS, newErrorCode } from "../framework/errors";
 
 type NamelessAPIApplicationCommand = Omit<
 	UnsubmittedAPIApplicationCommand,
