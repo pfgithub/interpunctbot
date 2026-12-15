@@ -46,6 +46,7 @@ import {
 	removeRank,
 	roleMentions,
 	saveRank,
+	withAlsoGiven,
 	type Rank,
 } from "./ranks";
 import { emojiMarkdown, loadEmoji } from "./emojis";
@@ -753,13 +754,15 @@ async function editRank(
 /** Who can give ranks: sets or clears the quickrank role. */
 async function setManagerRole(
 	ctx: GuildCtx,
-	state: State,
 	role: RoleId | undefined,
 ): Promise<Update<State, Msg>> {
 	if (role) {
-		// whoever sets it must be able to give every rank it lets others give
-		for (const r of state.ranks) {
-			const no = whyNotRankable(ctx, r.role);
+		// whoever sets it must be able to give every rank it lets others give, and what
+		// they also give: the stored ranks (another panel may have added one since this one
+		// was drawn)
+		const config = await loadQuickrankConfig(ctx.guild.id);
+		for (const id of withAlsoGiven([...rankRoleIds(config)], config)) {
+			const no = whyNotRankable(ctx, id);
 			if (no) return { response: warn(no) };
 		}
 	}
@@ -852,7 +855,7 @@ export const quickrankPanel = element<State, Msg, InServer>({
 				);
 				return { state: await loadPanelState(ctx) };
 			case "manager":
-				return await setManagerRole(ctx, state, ctx.input?.roles()[0]);
+				return await setManagerRole(ctx, ctx.input?.roles()[0]);
 			case "set":
 				return d ? setPart(ctx, state, d, msg.part, msg.values) : {};
 			case "names":

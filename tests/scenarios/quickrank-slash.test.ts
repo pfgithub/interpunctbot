@@ -362,8 +362,8 @@ describe("/quickrank and /rank", () => {
 		expect(await stored()).not.toContain("managerRole");
 	}, 60_000);
 
-	it("KNOWN BUG: Who can give ranks checks the ranks of the panel's last render, not the stored ones", async () => {
-		const { step, stored } = await open();
+	it("Who can give ranks checks the stored ranks, not the panel's last render", async () => {
+		const { step, text, stored } = await open();
 		// mod's panel, from before the owner adds a rank mod can't give
 		await step("mod", { slash: "quickrank" });
 		await step("owner", { slash: "quickrank" });
@@ -372,7 +372,11 @@ describe("/quickrank and /rank", () => {
 			select: ["Mod"],
 			placeholder: "Only members with Manage Roles",
 		});
-		expect(await stored()).toContain('"managerRole":"<role:Mod>"');
+		expect(text("mod")).toMatchInlineSnapshot(`
+			"inter·punct (only mod, mod used a component):
+			  :warning: You can't give @SUB-10: it isn't below your highest role."
+		`);
+		expect(await stored()).not.toContain("managerRole");
 	}, 60_000);
 
 	it("Add many ranks at once: each role named after itself, with the emoji of its name", async () => {
