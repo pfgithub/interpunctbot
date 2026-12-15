@@ -7,7 +7,7 @@ import { dbJson, useBot } from "../harness/bot";
 import { parseFlow, type Step } from "../../demo/flow/format";
 import { runFlow } from "../../demo/flow/runner";
 import { lastMessage, panelSession, play as playOn } from "../harness/panels";
-import { textOf } from "../harness/layout";
+import { idOf, textOf } from "../harness/layout";
 
 const world = {
 	roles: [{ name: "Mod", permissions: ["ManageGuild"] }],
@@ -265,4 +265,77 @@ describe("saved replies: /command and the message menu", () => {
 			),
 		).toEqual([]);
 	}, 60_000);
+
+	it("KNOWN BUG: a member who can't send in the channel can still answer there with a saved reply", async () => {
+		await play([
+			{ as: "mod", in: "help", slash: "command" },
+			{ click: "Add a reply" },
+			{ submit: { Name: "apply", Reply: "Fill in the form" } },
+			{
+				editPermissions: {
+					channel: "help",
+					overwrites: [{ for: "member", deny: ["SendMessages"] }],
+				},
+			},
+			{
+				as: "member",
+				menu: "interpunct",
+				on: { contains: "how do I apply" },
+			},
+			{ click: "Answer with a saved reply" },
+			{ submit: { Reply: ["ip!apply"] } },
+			{ expect: { last: { contains: "Answered." } } },
+		]);
+	}, 60_000);
+
+	it('KNOWN BUG: a long saved reply\'s "Answered by" line is cut off', async () => {
+		const long = "y".repeat(1990);
+		await play([
+			{ as: "mod", in: "help", slash: "command" },
+			{ click: "Add a reply" },
+			{ submit: { Name: "long", Reply: long } },
+			{
+				as: "member",
+				menu: "interpunct",
+				on: { contains: "how do I apply" },
+			},
+			{ click: "Answer with a saved reply" },
+			{ submit: { Reply: ["ip!long"] } },
+		]);
+		const posted = t.discord.calls.filter(
+			(c) =>
+				c.route === "POST /channels/:channel/messages" &&
+				String(c.body.content ?? "").startsWith("yyyy"),
+		);
+		expect(posted).toHaveLength(1);
+		const content = String(posted[0]!.body.content);
+		expect(content.length).toBe(2000);
+		expect(content).not.toContain("Answered by");
+	}, 60_000);
+
+	it("KNOWN BUG: Answer with a saved reply offers only the first 25 replies, and doesn't say so", async () => {
+		const replies = Object.fromEntries(
+			Array.from({ length: 30 }, (_, i) => [
+				`r${String(i).padStart(2, "0")}`,
+				{ type: "reply", text: `reply ${i}` },
+			]),
+		);
+		const s = await seeded(replies);
+		const member = t.discord.createUser("member");
+		s.guild.addMember(member);
+		const question = t.discord.userSends(s.channel, member, "how do I?");
+		const menu = t.discord.messageCommand(question, s.owner, "interpunct");
+		await t.discord.waitForInteractionResponse(menu);
+		const actions = t.discord.replyMessage(menu);
+		const ix = t.discord.clickButton(
+			actions,
+			s.owner,
+			idOf(actions, "Answer with a saved reply"),
+		);
+		const answer = await t.discord.waitForInteractionResponse(ix);
+		const json = JSON.stringify(answer.data);
+		expect(json).toContain("ip!r24");
+		expect(json).not.toContain("ip!r25");
+		expect(json).not.toMatch(/\b30 saved replies\b|more/);
+	});
 });
