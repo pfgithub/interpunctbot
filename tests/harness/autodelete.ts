@@ -36,13 +36,21 @@ export function waitForDelete(
 	);
 }
 
-/** After `waitMs`, checks the bot never asked to delete `msg`. */
+/**
+ * Checks the bot never asks to delete `msg`. First it waits for the bot to handle `msg`
+ * (the rules are read and any delete queued by then). Then, with `after`: a message sent
+ * after `msg` that a rule with the same wait (or a longer one) deletes. Deletes run in the
+ * order they are due, so once that one's delete is seen, `msg`'s would have come first.
+ * With `windowMs` (where no rule is left to delete such a message): a fixed wait.
+ */
 export async function expectNotDeleted(
 	discord: FakeDiscord,
 	msg: FakeMessage,
-	waitMs: number,
+	until: { after: FakeMessage } | { windowMs: number },
 ): Promise<void> {
-	await sleep(waitMs);
+	await discord.barrier({ id: msg.channel_id });
+	if ("after" in until) await waitForDelete(discord, until.after);
+	else await sleep(until.windowMs);
 	expect(
 		discord.calls.filter(
 			(c) =>

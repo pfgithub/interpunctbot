@@ -11,7 +11,7 @@ exports[`help panel > a member sees only the topics they can use > member home 1
   🎲 **Games and fun**
   -# Games your members play with buttons, and small commands.
   -# Topics for server staff are left out, as you can't use them here. The website lists every topic.
-  [On the website]
+  [On the website](<https://interpunct.info/help>)
   [Browse]
   [Browse]
   [Browse]
@@ -29,7 +29,7 @@ exports[`help panel > opens on the categories, and each category lists its topic
   -# Reminders, minesweeper and other small commands
   **Speedrun**
   -# Show world records, runs and rules for one speedrun.com game.
-  [On the website]
+  [On the website](<https://interpunct.info/help#games-and-fun>)
   [Details]
   [Details]
   [Details]
@@ -51,7 +51,7 @@ exports[`help panel > opens on the categories, and each category lists its topic
   -# Delete messages, slow a channel down, and keep unwanted members out.
   🎲 **Games and fun**
   -# Games your members play with buttons, and small commands.
-  [On the website]
+  [On the website](<https://interpunct.info/help>)
   [Browse]
   [Browse]
   [Browse]
@@ -79,7 +79,7 @@ exports[`help panel > opens on the categories, and each category lists its topic
   **Kept at the bottom** · /msgs pinbottom
   -# Keep a message at the bottom of a channel\\: I post it again after each new message there. Opens the list of them, to add, edit or stop one.
   -# On this server: None yet.
-  [On the website]
+  [On the website](<https://interpunct.info/help#messages-and-roles>)
   [Details]
   [Details]
   [Details]
@@ -104,7 +104,7 @@ exports[`help panel > opens on the categories, and each category lists its topic
   -# Purge messages, set any slowmode, send to several channels, keep a message at the bottom
   **Emoji**
   -# Limit one of your server\\'s emojis to members with certain roles.
-  [On the website]
+  [On the website](<https://interpunct.info/help#moderation>)
   [Details]
   [Details]
   [Details]
@@ -129,7 +129,7 @@ exports[`help panel > opens on the categories, and each category lists its topic
   -# Show this server\\'s ID and where to get help with inter·punct\\'s setup.
   **About inter·punct**
   -# Who runs inter·punct, how to add it to your server, and where to get help.
-  [On the website]
+  [On the website](<https://interpunct.info/help#set-up>)
   [Details]
   [Details]
   [Details]
@@ -149,7 +149,7 @@ exports[`help panel > opens on the categories, and each category lists its topic
   -# On this server: Off
   **Ticket setup** · /ticket
   -# Set up tickets step by step, from the category to the first test ticket.
-  [On the website]
+  [On the website](<https://interpunct.info/help#tickets>)
   [Details]
   [Details]
   [🎫 Open Tickets]
