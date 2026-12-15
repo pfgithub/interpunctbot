@@ -6,8 +6,8 @@ import { DEFAULT_PREFIX } from "../../db/guild-row";
 import { loadUnknownCommandsAudience } from "../features/settings/storage";
 import {
 	denial,
-	md,
-	none,
+	markup,
+	noAnswer,
 	raw,
 	renderDocs,
 	reply,
@@ -25,10 +25,10 @@ const docsPage: TextFallback = {
 		const path = [`/help${words}`, words].find(
 			(p) => ctx.docs.body(p) !== undefined,
 		);
-		const markup = path === undefined ? undefined : ctx.docs.body(path);
-		if (path === undefined || markup === undefined) return undefined;
+		const dg = path === undefined ? undefined : ctx.docs.body(path);
+		if (path === undefined || dg === undefined) return undefined;
 		// a text fallback: the page in text command syntax
-		const body = await renderDocs(ctx, markup);
+		const body = await renderDocs(ctx, dg);
 		return reply(
 			raw(
 				(
@@ -60,12 +60,12 @@ const unknownCommand: TextFallback = {
 				!(await denial(ctx, { runner: ["manage_server"] })));
 		if (!shown || /^[^a-zA-Z]/.exec(cmd)) {
 			ctx.count("unknown_command", "not_replied");
-			return none;
+			return noAnswer;
 		}
 		ctx.count("unknown_command", "replied");
 		const prefix = await loadCommandPrefix(ctx);
 		return reply(
-			md`I don't know the command ${code(typedCommand(prefix, cmd.split(/\s/)[0] ?? cmd))}. To see the commands, use ${code(typedCommand(prefix, "help"))}.`,
+			markup`I don't know the command ${code(typedCommand(prefix, cmd.split(/\s/)[0] ?? cmd))}. To see the commands, use ${code(typedCommand(prefix, "help"))}.`,
 			{ tone: "error" },
 		);
 	},
@@ -82,7 +82,7 @@ export const mentionReply: TextFallback = {
 			? await ctx.guild.settings.loadPrefix()
 			: DEFAULT_PREFIX;
 		return reply(
-			md`My prefix for text commands here is ${code(prefix)}. To see what I can do, use ${slashMention("help")} or ${code(typedCommand(prefix, "help"))}.`,
+			markup`My prefix for text commands here is ${code(prefix)}. To see what I can do, use ${slashMention("help")} or ${code(typedCommand(prefix, "help"))}.`,
 		);
 	},
 };

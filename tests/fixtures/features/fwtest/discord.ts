@@ -12,7 +12,7 @@ import {
 	embed,
 	labelled,
 	layout,
-	md,
+	markup,
 	mention,
 	modal,
 	raw,
@@ -79,10 +79,10 @@ const flip = element<FlipState, FlipMsg>({
 			defaults: state.roles,
 			on: { t: "roles", values: [] },
 		});
-		const summary = md`roles ${state.roles.join(" ") || "none"}, note ${state.note || "none"}${state.agreed ? ", agreed" : ""}`;
+		const summary = markup`roles ${state.roles.join(" ") || "none"}, note ${state.note || "none"}${state.agreed ? ", agreed" : ""}`;
 		if (!state.layout)
 			return {
-				text: md`Legacy card: ${summary}`,
+				text: markup`Legacy card: ${summary}`,
 				embeds: [embed({ title: "Card", description: summary })],
 				rows: [
 					[
@@ -95,7 +95,7 @@ const flip = element<FlipState, FlipMsg>({
 			};
 		return layout([
 			container({ accent: 0x5865f2 }, [
-				textBlock(md`Layout card: ${summary}`),
+				textBlock(markup`Layout card: ${summary}`),
 				section(
 					"Go back to a legacy message",
 					button({ label: "Back", on: { t: "down" } }),
@@ -158,7 +158,7 @@ const flipCommand = command({
 
 const card = () =>
 	layout([
-		textBlock(md`A card for ${mention({ user: "1", ping: false })}`),
+		textBlock(markup`A card for ${mention({ user: "1", ping: false })}`),
 		section(
 			raw("**bold**"),
 			button({ label: "Site", url: "https://interpunct.info" }),

@@ -10,7 +10,7 @@ import {
 	escapeNoPings,
 	fail,
 	loadCommandPrefix,
-	none,
+	noAnswer,
 	raw,
 	reply,
 	type Command,
@@ -92,7 +92,7 @@ export const load = command({
 		await ctx.discord.edit(ctx.channelId, id, {
 			text: raw(`<@${ctx.user.id}>, ${emoji("success")} ${text.trim()}`),
 		});
-		return none;
+		return noAnswer;
 	},
 });
 
@@ -122,7 +122,7 @@ export const nowPlaying = command({
 󠀀󠀀󠀀0:01━━━━━━●─────── 0:02
 󠀀󠀀󠀀⇆ㅤㅤㅤ◁ㅤㅤ❚❚ㅤㅤ▷ㅤㅤㅤ↻`),
 		});
-		return none;
+		return noAnswer;
 	},
 });
 
@@ -194,7 +194,7 @@ For help, type "help".
 Type "apropos word" to search for commands related to "word".
 (vdb) ${session}\n\`\`\``),
 		});
-		return none;
+		return noAnswer;
 	},
 });
 

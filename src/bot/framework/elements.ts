@@ -29,7 +29,7 @@ import {
 	checkCustomId,
 	Modal,
 	Text,
-	md,
+	markup,
 	mention,
 	resolveModalAction,
 } from "./message";
@@ -462,7 +462,7 @@ async function goneText(el: AnyElement, ctx: Ctx): Promise<Response> {
 		"These buttons stopped working because nobody used them for 90 days.";
 	return fail(
 		el.openedBy
-			? md`${start} To get new ones, use ${await commandRef(ctx, el.openedBy.slash, el.openedBy.text)}.`
+			? markup`${start} To get new ones, use ${await commandRef(ctx, el.openedBy.slash, el.openedBy.text)}.`
 			: `${start} Use the command again to get new ones.`,
 	);
 }
@@ -473,11 +473,11 @@ const oldForm = () =>
 	);
 /**
  * Someone else's press (rule 9): who can, and what the presser can do instead, e.g.
- * onlyFor(owner, "change this panel", md`To make your own, use ${ref}.`).
+ * onlyFor(owner, "change this panel", markup`To make your own, use ${ref}.`).
  */
 export function onlyFor(userId: string, what: string, instead?: Text): Text {
-	const who = md`Only ${mention({ user: userId, ping: false })} can ${what}.`;
-	return instead ? md`${who} ${instead}` : who;
+	const who = markup`Only ${mention({ user: userId, ping: false })} can ${what}.`;
+	return instead ? markup`${who} ${instead}` : who;
 }
 
 /** A press that can't act and can't redraw the message either. */

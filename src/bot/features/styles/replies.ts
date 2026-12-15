@@ -2,7 +2,7 @@
 // without a ping), an edited message, a silent one, links with and without previews, and
 // the reply markers as text commands send them.
 
-import { md, raw, reply, withWarnings } from "../../framework";
+import { markup, raw, reply, withWarnings } from "../../framework";
 import { sampleLabel, postSample, type Topic } from "./topic";
 
 const LINKS =
@@ -32,20 +32,20 @@ export const repliesTopic: Topic = {
 		});
 		const head = sampleLabel("replies", 3, "an edited message");
 		const sent = await postSample(ctx, {
-			text: md`${head}\nThis is the first version.`,
+			text: markup`${head}\nThis is the first version.`,
 		});
 		await ctx.discord.edit(ctx.channelId, sent.id, {
-			text: md`${head}\nThis is the second version: Discord shows that it was edited.`,
+			text: markup`${head}\nThis is the second version: Discord shows that it was edited.`,
 		});
 		await postSample(ctx, {
-			text: md`${sampleLabel("replies", 4, "a silent message")}\nIt notifies nobody, and Discord marks it with a bell.`,
+			text: markup`${sampleLabel("replies", 4, "a silent message")}\nIt notifies nobody, and Discord marks it with a bell.`,
 			silent: true,
 		});
 		await postSample(ctx, {
-			text: md`${sampleLabel("replies", 5, "links with previews")}\n${raw(LINKS)}`,
+			text: markup`${sampleLabel("replies", 5, "links with previews")}\n${raw(LINKS)}`,
 		});
 		await postSample(ctx, {
-			text: md`${sampleLabel("replies", 6, "the same links with their previews suppressed")}\n${raw(LINKS)}`,
+			text: markup`${sampleLabel("replies", 6, "the same links with their previews suppressed")}\n${raw(LINKS)}`,
 			suppressEmbeds: true,
 		});
 		await postSample(ctx, {
@@ -73,7 +73,7 @@ export const repliesTopic: Topic = {
 				"I saved the welcome message, but I can't send messages in #welcome. Give my role Send Messages there.",
 			],
 			reply(
-				md`The prefix is now ${raw("`!`")}. Try it: ${raw("`!help`")}`,
+				markup`The prefix is now ${raw("`!`")}. Try it: ${raw("`!help`")}`,
 				{
 					tone: "success",
 				},

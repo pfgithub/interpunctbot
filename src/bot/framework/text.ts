@@ -18,7 +18,7 @@ import { logger } from "../../observability/log";
 import { Text, raw } from "./markup";
 import { isLayout, prefixView, type View } from "./view";
 import { checkRequires } from "./requires";
-import { handlerResponse, none, type Response } from "./response";
+import { handlerResponse, noAnswer, type Response } from "./response";
 import type {
 	InvocationKind,
 	UsageResult,
@@ -235,7 +235,7 @@ export async function runTextFallbacks(
 			const response = await handlerResponse(async () => {
 				const r = await f.run(ctx, commandText);
 				if (r === undefined) mine = false;
-				return r ?? none;
+				return r ?? noAnswer;
 			});
 			if (!mine) continue;
 			await out.send(response);

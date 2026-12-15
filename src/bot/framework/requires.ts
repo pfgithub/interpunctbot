@@ -18,7 +18,7 @@ import {
 import type { Ctx, GuildLookup } from "./context";
 import type { Command } from "./command";
 import { slashMention } from "./markup";
-import { Text, escapeNoPings, md, raw, toText } from "./message";
+import { Text, escapeNoPings, markup, raw, toText } from "./message";
 import { code, refOf, typedCommand } from "./naming";
 
 export type RunnerPerm =
@@ -141,22 +141,22 @@ export async function checkRequires(
 		toText(
 			opts.action ??
 				(opts.command
-					? md`use ${await refOf(ctx, opts.command)}`
+					? markup`use ${await refOf(ctx, opts.command)}`
 					: "do that"),
 		);
 	const guild = ctx.guild;
 	if (req.textOnly && ctx.surface !== "text")
 		return await textOnlyDenial(ctx, opts.command);
 	if (req.fun && guild && !(await guild.settings.loadFunEnabled()))
-		return md`Fun commands and games are turned off on this server. A server admin can turn them on in ${slashMention("settings")} → General.`;
+		return markup`Fun commands and games are turned off on this server. A server admin can turn them on in ${slashMention("settings")} → General.`;
 	const serverOnly = async () =>
-		md`You can only ${await action()} in a server, not in DMs.`;
+		markup`You can only ${await action()} in a server, not in DMs.`;
 	if (req.guild && !guild) return await serverOnly();
 
 	for (const perm of req.runner ?? []) {
 		if (perm === "bot_owner") {
 			if (!opts.ownerIds.includes(ctx.user.id))
-				return md`Only the bot's owner can ${await action()}.`;
+				return markup`Only the bot's owner can ${await action()}.`;
 			continue;
 		}
 		if (!guild) return await serverOnly();
@@ -175,7 +175,7 @@ async function textOnlyDenial(
 	const name = command?.textNames[0];
 	if (name === undefined) return raw("This only works as a text command.");
 	const prefix = ctx.guild ? await ctx.guild.settings.loadPrefix() : "";
-	return md`This only works as a text command. Type ${code(typedCommand(prefix, name))} instead.`;
+	return markup`This only works as a text command. Type ${code(typedCommand(prefix, name))} instead.`;
 }
 
 /**
@@ -210,11 +210,11 @@ async function botDenial(
 			? raw("in this server")
 			: channelId === undefined
 				? raw("in this channel")
-				: md`in ${raw(`<#${channelId}>`)}`;
+				: markup`in ${raw(`<#${channelId}>`)}`;
 		const fix = guildWide
 			? "Give it to my role in Server Settings → Roles, then try again."
 			: "Give it to my role in the channel's permissions, then try again.";
-		return md`I need the **${name}** permission ${where} to ${await action()}. ${fix}`;
+		return markup`I need the **${name}** permission ${where} to ${await action()}. ${fix}`;
 	}
 	return undefined;
 }
@@ -273,13 +273,13 @@ async function runnerDenial(
 		: ctx.guilds.guildPermissions(guild.id, id, roles);
 	if (has(have, bit)) return undefined;
 	const need = async () =>
-		md`You need the **${name}** permission${raw(inChannel ? " in this channel" : "")} to ${await action()}.`;
+		markup`You need the **${name}** permission${raw(inChannel ? " in this channel" : "")} to ${await action()}.`;
 	if (perm !== "manage_server") return await need();
 	// a member with the stored bot manager role, which doesn't count, is told why
 	const role = await guild.settings.loadManageBotRole();
 	if (!role || !roles.includes(role)) return await need();
 	const named = roleDisplay(ctx.guilds, guild.id, role);
-	return md`You need the **Manage Server** permission to ${await action()}. The ${raw(named)} role doesn't count anymore, because I no longer have a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles.`;
+	return markup`You need the **Manage Server** permission to ${await action()}. The ${raw(named)} role doesn't count anymore, because I no longer have a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles.`;
 }
 
 /** A role in a message: `@name` if it's mentionable or the bot may mention everyone, else `<@&id>`. */

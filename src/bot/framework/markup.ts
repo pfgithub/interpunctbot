@@ -14,7 +14,7 @@ type Pings = {
 };
 const NO_PINGS: Pings = { users: [], roles: [], everyone: false };
 
-/** Markdown with the pings it allows. Make it with md`…`, raw() or mention(). */
+/** Markdown with the pings it allows. Make it with markup`…`, raw() or mention(). */
 export class Text {
 	constructor(
 		readonly markdown: string,
@@ -65,8 +65,8 @@ export function toText(value: string | Text): Text {
 	return value instanceof Text ? value : new Text(escapeMarkdown(value));
 }
 
-/** md`Rolled ${n}, ${mention({ user: id, ping: false })}`: strings and numbers are escaped. */
-export function md(
+/** markup`Rolled ${n}, ${mention({ user: id, ping: false })}`: strings and numbers are escaped. */
+export function markup(
 	strings: TemplateStringsArray,
 	...values: (string | number | Text)[]
 ): Text {

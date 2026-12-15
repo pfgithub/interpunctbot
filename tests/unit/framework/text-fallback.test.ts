@@ -6,7 +6,7 @@ import type { Feature } from "../../../src/bot/framework/feature";
 import {
 	defer,
 	fail,
-	none,
+	noAnswer,
 	raw,
 	reply,
 	UserError,
@@ -101,7 +101,7 @@ describe("text fallbacks", () => {
 		const h = await fwHarness([
 			feature("panel", async (ctx) => {
 				await ctx.discord.send(ctx.channelId, { text: raw("a panel") });
-				return none;
+				return noAnswer;
 			}),
 		]);
 		expect(await h.fallback("x")).toEqual({ name: "panel", result: "ok" });

@@ -9,7 +9,10 @@ import {
 	pressElement,
 } from "../../../src/bot/framework/elements";
 import type { InnerBlock } from "../../../src/bot/framework/layout";
-import { wireMessage, type Msg } from "../../../src/bot/framework/message";
+import {
+	wireMessage,
+	type LegacyMessage,
+} from "../../../src/bot/framework/message";
 import { testCtx } from "../test-ctx";
 import { isLayout, type View } from "../../../src/bot/framework/view";
 import { gameButton } from "../../../src/bot/features/games/shared/buttons";
@@ -22,7 +25,7 @@ import {
 import { playAgainstYourself } from "../../../src/bot/features/games/shared/lobby";
 import { memoryElements } from "../framework/memory-db";
 
-const wire = (m: Msg<string>) =>
+const wire = (m: LegacyMessage<string>) =>
 	wireMessage({
 		...m,
 		rows: m.rows?.map((r) =>
@@ -31,7 +34,7 @@ const wire = (m: Msg<string>) =>
 					? { ...c, on: undefined, customId: "X|" + String(c.on) }
 					: c,
 			),
-		) as Msg["rows"],
+		) as LegacyMessage["rows"],
 	});
 
 /** A game message's box: its text, then its rows. */

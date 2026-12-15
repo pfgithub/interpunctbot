@@ -5,8 +5,8 @@ import {
 	button,
 	code,
 	element,
-	md,
-	none,
+	markup,
+	noAnswer,
 	type GuildCtx,
 	type InServer,
 	type Text,
@@ -21,7 +21,7 @@ const typed = (prefix: string, words: string) =>
 	code(typedCommand(prefix, words));
 
 function intro(prefix: string): Text {
-	return md`${sampleLabel("errors", 1, "errors and status messages: press a button, or send a command below")}
+	return markup`${sampleLabel("errors", 1, "errors and status messages: press a button, or send a command below")}
 **Errors as the bot sends them today**
 The buttons answer as a press does, privately. To see each error as a text command's reply, send:
 - ${typed(prefix, "styles errors failure")}: an error a command reports
@@ -62,6 +62,6 @@ export const errorsTopic: Topic = {
 	async post(ctx: GuildCtx) {
 		const prefix = await ctx.guild.settings.loadPrefix(); // the command requires a server
 		await errorsPanel.post(ctx, { prefix });
-		return none;
+		return noAnswer;
 	},
 };

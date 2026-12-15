@@ -1,6 +1,11 @@
 // A run or a category's rules as an embed, or as plain text where the bot can't embed links.
 
-import { embed, escapeMarkdown, raw, type Msg } from "../../framework";
+import {
+	embed,
+	escapeMarkdown,
+	raw,
+	type LegacyMessage,
+} from "../../framework";
 
 /** What a reply shows; `title` and `description` are markdown, already escaped. */
 export type Card = {
@@ -15,7 +20,7 @@ export type Card = {
 /** The embeds' side colour: the background of Discord's dark theme. */
 const EMBED_COLOR = 0x2f3136;
 
-export function cardMessage(card: Card, asEmbed: boolean): Msg {
+export function cardMessage(card: Card, asEmbed: boolean): LegacyMessage {
 	// the framework cuts an embed's fields and a message's text to Discord's limits
 	const { title, description, footer, url } = card;
 	if (asEmbed)

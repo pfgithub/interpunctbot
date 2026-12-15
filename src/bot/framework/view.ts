@@ -14,12 +14,12 @@ import {
 	resolveActions,
 	wireFiles,
 	wireMessage,
-	type Msg,
+	type LegacyMessage,
 	type WireFile,
 	type WireMessage,
 } from "./message";
 
-export type View<M = never> = Msg<M> | Layout<M>;
+export type View<M = never> = LegacyMessage<M> | Layout<M>;
 
 export function isLayout<M>(v: View<M>): v is Layout<M> {
 	return v.layout !== undefined;

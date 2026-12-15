@@ -26,11 +26,11 @@ args.ts          argument kinds: slash option + text parser + autocomplete
 duration.ts      text and slash durations
 requires.ts      permission requirements and their texts
 roles.ts         whether someone may give or take a role
-markup.ts        Text (md`…` escaped, raw(), mention())
-message.ts       Msg (legacy: text, embeds, files, poll, rows), button(), select menus, modal(), Discord JSON, the custom_id position prefix
+markup.ts        Text (markup`…` escaped, raw(), mention())
+message.ts       LegacyMessage (legacy: text, embeds, files, poll, rows), button(), select menus, modal(), Discord JSON, the custom_id position prefix
 embed.ts         embed() and its limits
 layout.ts        components v2 layouts and their blocks; the legacy → layout upgrade
-view.ts          View = Msg | Layout: what replies, updates and sends take
+view.ts          View = LegacyMessage | Layout: what replies, updates and sends take
 design.ts        designs: a components v2 message as a code, made on the website's editor
 sensitive.ts     pictures Discord marks as sensitive in the bot's own messages
 modal.ts         modals of labelled inputs and text
@@ -166,12 +166,12 @@ type Requires = {
 type Response =
 	| {
 			kind: "reply";
-			message: Msg;
+			message: LegacyMessage;
 			visibility: "public" | "private";
 			tone?: Tone;
 			deleteAfter?: number;
 	  }
-	| { kind: "update"; message: Msg } // edit the clicked message (type 7)
+	| { kind: "update"; message: LegacyMessage } // edit the clicked message (type 7)
 	| { kind: "modal"; modal: Modal }
 	| {
 			kind: "defer";
@@ -187,7 +187,7 @@ type Response =
 
 - `later`, not `then`: a value with a `then` method is a thenable, and `await`ing it would call it.
 - `answerFirst(answer, rest)` (B2.3): sends `answer`, then runs `rest`, work the user shouldn't wait for (`/play trivia` answers ✓ and the game is played in the channel, as the old slash bridge answered ✓ before the game). An error in `rest` is reported and answered like one in the handler (an interaction gets the internal-error followup).
-- Each response is sent per surface: slash/component → interaction callback through `InteractionResponder` (one ack, auto-defer after ~2 s, visibility swap after a defer, followups after the first answer); text → a channel message in today's reply style (author mention prefix, ❌ reaction on the user's message and a ping when `shouldAlert`, emoji fallback without Use External Emojis, the guild's `commandErrors` setting; `Info.ts:417-580`). `visibility: "private"` on text is a normal reply; `none` on text sends no reply (the command's effects were its answer). `update` and `modal` on text are programming errors.
+- Each response is sent per surface: slash/component → interaction callback through `InteractionResponder` (one ack, auto-defer after ~2 s, visibility swap after a defer, followups after the first answer); text → a channel message in today's reply style (author mention prefix, ❌ reaction on the user's message and a ping when `shouldAlert`, emoji fallback without Use External Emojis, the guild's `commandErrors` setting; `Info.ts:417-580`). `visibility: "private"` on text is a normal reply; `noAnswer` on text sends no reply (the command's effects were its answer). `update` and `modal` on text are programming errors.
 - A `Msg` may carry `files` (name, bytes, content type, alt text): uploaded with channel messages, edits and interaction replies (G8's `/spoiler`). B4 extends the message model further.
 - A `defer` on a text command shows typing while `later` runs (G11), as `Info.typing()` did.
 - `reply(…, { onSent })` (G10): runs once a text command's reply is posted, with its channel and message id, so the command can edit it later (stats adds how long sending took). `Msg.replyTo` sends a `message_reference` (a reply to the user's message). Both are for messages sent to a channel; on an interaction answer they throw, since the answer has no message id there and can't reply to a message.
@@ -240,7 +240,7 @@ const ticTacToe = element<TttState, TttMsg>({
 - **Press path:** decode → lock (per element, in process) → load row → missing: the "stopped working" text (`goneText`, naming the element's `openedBy` command) → kind mismatch: the "out of date" text (`inactive`) → stage mismatch or a message that doesn't decode: **redraw** (below) → `requires` → `update` → if a new state: **`UPDATE … SET state, stage = stage + 1, last_used WHERE id = ? AND stage = ?`**, 0 rows (another process stored first): reload and redraw → respond (type 7 render at the new stage, then the update's response as a followup); no new state: touch `last_used`, send the response (default: ack). The lock is the real guarantee (each guild's presses come to one process: the edge shards by guild); the stored stage check is the backstop across processes. `update` runs before the write can still fail, so effects that can't be undone belong after it (in the response, or a later step).
 - **Retention:** `last_used` set on every press that finds the row, a press on an older render included (as the games did); `src/jobs/retention.ts` purges `elements` after 90 days, as `games`.
 - **Element routes** (`elementRoute({ prefix, parse })`, B2.3): an old custom_id format whose buttons press elements. `parse(parts)` gives the element kind, the row id, the stage and the element message's parts; the press then goes the element's way (lock, stage check, `requires`, `update`) and the message is rendered again with `E|…` ids. An id whose row and kind parse but whose stage doesn't gives `stage: undefined` and redraws; parts `parse` rejects are "no longer active"; so is a kind that isn't a registered element (since G3 no old code has such kinds; the panel editor's `PANL` was the last). The games' `GAME|<id>|<KIND>|<stage>|<name>` is one: their element messages are the old button names (`name.split(",")`), so an old button and an element button with the same name do the same thing. Usage is counted under the route's prefix. `fancylib` custom_ids say the game ended when the bot restarted, with the command for a new one.
-- **Plain messages:** `element.post(ctx, state, channelId?)` stores a new element and posts its first render as a plain channel message (the old game commands post the board without a reply); the command then answers `none` on text (no reply) or whatever it answers on slash.
+- **Plain messages:** `element.post(ctx, state, channelId?)` stores a new element and posts its first render as a plain channel message (the old game commands post the board without a reply); the command then answers `noAnswer` on text (no reply) or whatever it answers on slash.
 - **Ephemeral copies** (play against yourself): `create(ctx, state, { visibility: "private", first })`, same table; `first(state)` is another first message whose buttons are already the new element's ("You are already in the game." with a Play against yourself button).
 - **Errors:** an element's errors look as every interaction error does: the error marker, privately (plans/ux-style.md rule 9; the `× Error:` style is gone).
 - **Redraw on stale** (owner, E1): a press that can't act (an older render's button or select, a modal opened from one, a custom_id whose message the current code can't decode, the loser of two presses at once) updates the pressed message to the element's current state (type 7) and does nothing else: `update` doesn't run, a select's values and a modal's fields are dropped. Pressing again then acts, so buttons keep working across deploys that change an element's messages, a refused or failed edit (battleship's public message, a 10062), and restarts. Discord allows type 7 for every component interaction and for a modal submit that carries the message it was opened from; a modal without one is refused. The redraw checks `requires` against the presser (a denial answers as a press would); who sees it is whoever sees the message (an ephemeral board only its player), as custom_ids can't be forged (CLAUDE.md). It is refused with "This message is out of date, and I couldn't update it." when there is nothing to redraw into: a kind mismatch, no message, a layout message whose current render is a legacy message, or a stored state whose render throws (that error is reported, source `el:<kind>`). Counted as the usage event `element_stale` (`redrawn` / `refused`).

@@ -6,7 +6,7 @@
 import {
 	button,
 	command,
-	none,
+	noAnswer,
 	raw,
 	reply,
 	route,
@@ -40,7 +40,7 @@ export const selectMenuSample: Command = command({
 				],
 			],
 		});
-		return none;
+		return noAnswer;
 	},
 });
 
@@ -140,6 +140,6 @@ export const inertHelpMenu: Command = command({
 			embeds: [],
 			rows,
 		});
-		return none;
+		return noAnswer;
 	},
 });

@@ -17,8 +17,8 @@ import {
 	element,
 	fail,
 	layout,
-	md,
-	none,
+	markup,
+	noAnswer,
 	raw,
 	reply,
 	row,
@@ -220,7 +220,7 @@ async function startGame(
 	const r = await launchChecked(ctx, entry, start, state);
 	if (r !== "posted") return r;
 	return ctx.surface === "text"
-		? none
+		? noAnswer
 		: reply("✓", { visibility: "private" });
 }
 
@@ -264,7 +264,7 @@ function renderPicker(s: PickerState) {
 		return layout<PickerMsg>([
 			container({}, [
 				textBlock(
-					md`${raw(title)}\nStarted ${entryOf(s.started)?.name ?? s.started} in this channel.`,
+					markup`${raw(title)}\nStarted ${entryOf(s.started)?.name ?? s.started} in this channel.`,
 				),
 			]),
 		]);
