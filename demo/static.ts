@@ -14,6 +14,7 @@ const DEMO = path.dirname(fileURLToPath(import.meta.url));
 /** Files the browser may load: the UI, and the flow modules it shares with the server. */
 const STATIC = new Map([
 	["/", "ui/index.html"],
+	["/ui/discord.css", "ui/discord.css"],
 	["/ui/style.css", "ui/style.css"],
 	["/ui/app.ts", "ui/app.ts"],
 	["/ui/render.ts", "ui/render.ts"],
