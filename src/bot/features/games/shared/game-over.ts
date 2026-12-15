@@ -10,7 +10,7 @@ export function resultLine(
 }
 
 /** "Players: X <@a>, O <@b>", or without marks "Players: <@a>, <@b>". */
-export function playersLine(
+function playersLine(
 	players: readonly { id: string; mark?: string }[],
 ): string {
 	return (
