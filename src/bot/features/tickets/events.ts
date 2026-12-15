@@ -35,6 +35,9 @@ import { loadTicketConfig } from "./storage";
 
 const log = logger("tickets");
 
+/** How long a reaction on the invitation waits for the bot to copy it before the ticket opens. */
+const COPY_REACTION_WAIT_MS = 1000;
+
 /** A received embed as the framework sends one: its text as it was (no escaping). */
 function copyEmbed(e: d.APIEmbed): Embed {
 	return embed({
@@ -215,7 +218,7 @@ export async function onTicketReaction(
 				if (users.length === 1)
 					await ctx.discord.react(r.channel_id, r.message_id, emoji);
 			})(),
-			new Promise((done) => setTimeout(done, 1000)),
+			new Promise((done) => setTimeout(done, COPY_REACTION_WAIT_MS)),
 		]);
 		await ctx.discord.removeReaction(
 			r.channel_id,

@@ -21,16 +21,17 @@ import {
 	reply,
 	route,
 	textWithMentions,
+	type Modal,
 } from "../../framework";
+import { pingUsers } from "../../../lib/allowed-mentions";
 import { scheduleAutoclose } from "./autoclose";
 import type { TicketCtx } from "./close";
 import { ticketRankMenu } from "../quickrank/ticket-menu";
 import { ticketName, ticketTopic } from "./channel";
 import { controlsRow } from "./controls";
 import { logNotice } from "./logs";
-import { staffPing, ticketText, welcomePost } from "./messages";
+import { quoted, staffPing, ticketText, welcomePost } from "./messages";
 import { loadTicketConfig, type TicketConfig } from "./storage";
-import type { Modal } from "../../framework/message";
 
 const log = logger("tickets");
 
@@ -207,11 +208,8 @@ async function postAnswer(
 		channelId,
 		message(
 			textWithMentions(
-				`**${config.question ?? "Their answer"}** · <@${creator.id}>\n${answer
-					.split("\n")
-					.map((l) => "> " + l)
-					.join("\n")}`,
-				{ parse: [], users: [], roles: [] },
+				`**${config.question ?? "Their answer"}** · <@${creator.id}>\n${quoted(answer)}`,
+				pingUsers(),
 			),
 		),
 	);
