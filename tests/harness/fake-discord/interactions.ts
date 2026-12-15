@@ -250,21 +250,39 @@ export class Interactions {
 		return interaction;
 	}
 
-	/** Wait for the first response to an interaction (callback, or edit of the original). */
-	async waitForInteractionResponse(
+	/**
+	 * Wait for a response to an interaction (callback, or edit of the original): the
+	 * `nth`, first by default. Checked again after each REST call the fake answers, since a
+	 * response is recorded by the call that makes it.
+	 */
+	waitForInteractionResponse(
 		interaction: { id: string },
 		opts: { timeout?: number; nth?: number } = {},
 	): Promise<SentJson> {
 		const nth = opts.nth ?? 0;
-		const deadline = Date.now() + (opts.timeout ?? 10_000);
-		while (Date.now() < deadline) {
-			const r = this.fake.interactionResponses.get(interaction.id) ?? [];
-			if (r.length > nth) return r[nth]!;
-			await new Promise((res) => setTimeout(res, 20));
-		}
-		throw new Error(
-			`no interaction response #${nth} for ${interaction.id} (got ${(this.fake.interactionResponses.get(interaction.id) ?? []).length})`,
-		);
+		const responses = () =>
+			this.fake.interactionResponses.get(interaction.id) ?? [];
+		const ready = responses()[nth];
+		if (ready) return Promise.resolve(ready);
+		const timeout = opts.timeout ?? 10_000;
+		return new Promise((resolve, reject) => {
+			const timer = setTimeout(() => {
+				this.fake.off("call", onCall);
+				reject(
+					new Error(
+						`no interaction response #${nth} for ${interaction.id} (got ${responses().length})`,
+					),
+				);
+			}, timeout);
+			const onCall = () => {
+				const r = responses()[nth];
+				if (!r) return;
+				clearTimeout(timer);
+				this.fake.off("call", onCall);
+				resolve(r);
+			};
+			this.fake.on("call", onCall);
+		});
 	}
 
 	/**
