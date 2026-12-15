@@ -128,15 +128,14 @@ export function commandSitePage(
 }
 
 export function slashReferencePage(slashCommands: SlashCommandList): string {
-	const topName = (path: string) => path.split(" ")[0]!;
 	const lines = slashLeaves(slashCommands)
 		// by command, each command's subcommands in their order
-		.sort((a, b) => topName(a.path).localeCompare(topName(b.path)))
+		.sort((a, b) => a.words[0]!.localeCompare(b.words[0]!))
 		.map((leaf) => {
 			const opts = leaf.options
 				.map((o) => (o.required ? `${o.name}:` : `[${o.name}]`))
 				.join(" ");
-			return `| \`${leaf.path}${opts ? " " + opts : ""}\` | ${tableCell(leaf.description)} |`;
+			return `| \`/${leaf.words.join(" ")}${opts ? " " + opts : ""}\` | ${tableCell(leaf.description)} |`;
 		});
 	return (
 		"Every slash command inter·punct registers, as Discord shows them.\n\n| command | description |\n|---|---|\n" +

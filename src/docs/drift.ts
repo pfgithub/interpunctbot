@@ -33,7 +33,7 @@ const EXAMPLE_FLOWS_DIR = "demo/flows/examples";
 
 /** Every slash command a user can run, by its full name ("ticket panel"). */
 function slashCommandNames(registered: SlashCommandList): string[] {
-	return slashLeaves(registered).map((leaf) => leaf.path.slice(1));
+	return slashLeaves(registered).map((leaf) => leaf.words.join(" "));
 }
 
 /** The command each example flow names. */
