@@ -75,6 +75,8 @@ export type GuildLookup = {
 	systemChannel(guildId: GuildId): ReturnType<GuildState["systemChannel"]>;
 	hasEmoji(guildId: GuildId, emojiId: string): boolean;
 	emojiIds(guildId: GuildId): string[];
+	emojis(guildId: GuildId): ReturnType<GuildState["emojis"]>;
+	emoji(guildId: GuildId, emojiId: string): ReturnType<GuildState["emoji"]>;
 	shardOf(guildId: GuildId): ReturnType<GuildState["shardOf"]>;
 };
 

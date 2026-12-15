@@ -4,7 +4,7 @@
 //     GUILD_DELETE), and which events are joins and removals: src/lib/shard-guilds.ts;
 //   - per guild: its name, the owner, the system channel, the member count (GUILD_CREATE's,
 //     then counted on joins and leaves), the roles (name, permissions, position,
-//     mentionable), the bot's own roles and the ids of its custom emojis; per channel: its
+//     mentionable), the bot's own roles and its custom emojis (id, name, animated); per channel: its
 //     guild, type, name, topic, parent and permission overwrites (threads take their
 //     parent's), so permissionsFor() can apply Discord's permission rules.
 // No messages, no members except the bot's own roles.
@@ -82,7 +82,8 @@ type Guild = {
 	botRoles: RoleId[];
 	channels: Set<ChannelId>;
 	/** custom emoji ids (only ids: commands fetch the rest when they need it) */
-	emojis: Set<string>;
+	/** custom emojis by id (commands fetch the rest, such as their roles, when they need it) */
+	emojis: Map<string, Emoji>;
 };
 type ChannelInfo = {
 	guildId: GuildId;
@@ -110,6 +111,9 @@ export type ChannelView = {
 	/** the category a channel (not a thread) is in */
 	categoryId: ChannelId | undefined;
 };
+type Emoji = { name: string; animated: boolean };
+/** What GuildState knows about a custom emoji. */
+export type EmojiView = { id: string } & Emoji;
 /** What GuildState knows about a role. */
 export type RoleView = {
 	id: RoleId;
@@ -135,7 +139,7 @@ function emptyGuild(): Guild {
 		roles: new Map(),
 		botRoles: [],
 		channels: new Set(),
-		emojis: new Set(),
+		emojis: new Map(),
 	};
 }
 /** What GUILD_CREATE and GUILD_UPDATE both carry: the name, owner, system channel, roles. */
@@ -157,8 +161,22 @@ function roleOf(r: APIRole): Role {
 		managed: !!r.managed,
 	};
 }
-function emojiIds(list: readonly { id: string | null }[] | undefined) {
-	return new Set((list ?? []).flatMap((e) => (e.id ? [e.id] : [])));
+function emojisOf(
+	list:
+		| readonly {
+				id: string | null;
+				name: string | null;
+				animated?: boolean;
+		  }[]
+		| undefined,
+): Map<string, Emoji> {
+	return new Map(
+		(list ?? []).flatMap((e) =>
+			e.id && e.name
+				? [[e.id, { name: e.name, animated: !!e.animated }]]
+				: [],
+		),
+	);
 }
 function overwritesOf(list: APIOverwrite[] | undefined): Overwrite[] {
 	return (list ?? []).map((o) => ({
@@ -207,7 +225,7 @@ export class GuildState {
 		});
 		core.on(E.GuildEmojisUpdate, ({ data }) => {
 			const g = this.guilds.get(data.guild_id as GuildId);
-			if (g) g.emojis = emojiIds(data.emojis);
+			if (g) g.emojis = emojisOf(data.emojis);
 		});
 		core.on(E.GuildDelete, ({ data }) => {
 			const id = data.id as GuildId;
@@ -244,7 +262,7 @@ export class GuildState {
 		const g = emptyGuild();
 		setGuildFields(g, data);
 		g.memberCount = data.member_count;
-		g.emojis = emojiIds(data.emojis);
+		g.emojis = emojisOf(data.emojis);
 		const me = data.members?.find((m) => m.user?.id === this.botId);
 		if (me) g.botRoles = me.roles as RoleId[];
 		this.guilds.set(id, g);
@@ -414,7 +432,21 @@ export class GuildState {
 
 	/** The guild's custom emoji ids (none if the guild isn't known). */
 	emojiIds(guildId: GuildId): string[] {
-		return [...(this.guilds.get(guildId)?.emojis ?? [])];
+		return [...(this.guilds.get(guildId)?.emojis.keys() ?? [])];
+	}
+
+	/** The guild's custom emojis (none if the guild isn't known). */
+	emojis(guildId: GuildId): EmojiView[] {
+		return [...(this.guilds.get(guildId)?.emojis ?? [])].map(([id, e]) => ({
+			id,
+			...e,
+		}));
+	}
+
+	/** One of the guild's custom emojis; undefined if it isn't the guild's (any more). */
+	emoji(guildId: GuildId, emojiId: string): EmojiView | undefined {
+		const e = this.guilds.get(guildId)?.emojis.get(emojiId);
+		return e && { id: emojiId, ...e };
 	}
 
 	/** Whether the guild has this custom emoji (false if the guild isn't known). */
