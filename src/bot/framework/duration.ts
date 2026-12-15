@@ -52,6 +52,47 @@ const UNITS: { [name: string]: number } = nullProto({
 	qm: 108 / 125,
 });
 
+/**
+ * The next number and unit at the start of `text`, after a comma between pairs. `at` is
+ * `text` without that comma; `afterNumber` what follows the number.
+ */
+type Pair =
+	| { kind: "no-number"; at: string }
+	| { kind: "no-unit"; at: string; afterNumber: string }
+	| { kind: "unknown-unit"; at: string; afterNumber: string; unit: string }
+	| {
+			kind: "pair";
+			at: string;
+			afterNumber: string;
+			ms: number;
+			/** what follows the unit */
+			rest: string;
+	  };
+
+function nextPair(text: string): Pair {
+	const at = text.startsWith(",") ? text.substring(1).trim() : text;
+	const num = /^[0-9.-]+/.exec(at);
+	if (!num || isNaN(+num[0])) return { kind: "no-number", at };
+	const afterNumber = at.substring(num[0].length).trim();
+	const unit = /^[A-Za-z]+/.exec(afterNumber);
+	if (!unit) return { kind: "no-unit", at, afterNumber };
+	const size = UNITS[unit[0].toLowerCase()];
+	if (size === undefined)
+		return {
+			kind: "unknown-unit",
+			at,
+			afterNumber,
+			unit: unit[0].toLowerCase(),
+		};
+	return {
+		kind: "pair",
+		at,
+		afterNumber,
+		ms: +num[0] * size,
+		rest: afterNumber.substring(unit[0].length).trim(),
+	};
+}
+
 type TextDurationError = "not-found" | "bad-unit" | "in-the-past";
 
 /** A duration at the start of `text`; `rest` is what follows it. */
@@ -63,22 +104,15 @@ export function durationFromText(
 	let total = 0;
 	let found = false;
 	for (;;) {
-		if (rest.startsWith(",")) rest = rest.substring(1).trim();
-		const num = /^[0-9.-]+/.exec(rest);
-		if (!num || isNaN(+num[0])) break;
-		const afterNum = rest.substring(num[0].length).trim();
-		const unit = /^[A-Za-z]+/.exec(afterNum);
-		if (!unit) {
-			if (!found) return { error: "bad-unit" };
-			break; // "2 days 3": the duration ends before "3"
+		const p = nextPair(rest);
+		if (p.kind !== "pair") {
+			if (p.kind !== "no-number" && !found) return { error: "bad-unit" };
+			// "2 days 3" or "2 days 3 things": the duration ends before "3"
+			rest = p.at;
+			break;
 		}
-		const size = UNITS[unit[0].toLowerCase()];
-		if (size === undefined) {
-			if (!found) return { error: "bad-unit" };
-			break; // "2 days 3 things": the duration ends before "3 things"
-		}
-		rest = afterNum.substring(unit[0].length).trim();
-		total += +num[0] * size;
+		total += p.ms;
+		rest = p.rest;
 		found = true;
 	}
 	if (rest.startsWith(",")) rest = rest.substring(1).trim();
@@ -107,31 +141,24 @@ export function durationFromSlash(value: string): {
 	let total = 0;
 	while (rest.trim()) {
 		const start = rest;
-		if (rest.startsWith(",")) rest = rest.substring(1).trim();
-		const num = /^[0-9.-]+/.exec(rest);
-		if (!num || isNaN(+num[0]))
+		const p = nextPair(rest);
+		if (p.kind === "no-number")
 			return fail("missing number", [
 				typed,
 				...EXAMPLES.map((e) => typed + " " + e),
 			]);
-		const afterNum = rest.substring(num[0].length).trim();
 		// everything typed up to this number: "1h 2" → "1h 2" + sec, min, hr
 		const withNumber =
-			typed + start.substring(0, start.length - afterNum.length);
+			typed + start.substring(0, start.length - p.afterNumber.length);
 		const unitSuggestions = [
 			typed,
 			...["sec", "min", "hr"].map((u) => withNumber + u),
 		];
-		const unit = /^[A-Za-z]+/.exec(afterNum);
-		if (!unit) return fail("missing unit", unitSuggestions);
-		const size = UNITS[unit[0].toLowerCase()];
-		if (size === undefined)
-			return fail(
-				"unsupported unit: " + unit[0].toLowerCase(),
-				unitSuggestions,
-			);
-		rest = afterNum.substring(unit[0].length).trim();
-		total += +num[0] * size;
+		if (p.kind === "no-unit") return fail("missing unit", unitSuggestions);
+		if (p.kind === "unknown-unit")
+			return fail("unsupported unit: " + p.unit, unitSuggestions);
+		rest = p.rest;
+		total += p.ms;
 		typed += start.substring(0, start.length - rest.length);
 	}
 	const ms = Math.round(total);
