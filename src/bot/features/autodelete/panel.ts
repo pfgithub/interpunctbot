@@ -11,6 +11,7 @@
 // the rule reads as a sentence. Rules the page can't show (publishing, inert, or only for
 // some roles' members) open a page that can only delete them.
 
+import { hasPermissions } from "../../../lib/permissions";
 import { backToSettings } from "../settings/back";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import type { AutodeleteRule, DeleteRule } from "./storage";
@@ -178,12 +179,12 @@ function cantDeleteWarning(
 		return `⚠️ I can't delete messages in ${mentionList(all, "#")}: give ${bot} **Manage Messages** there`;
 	if (!where) {
 		const g = ctx.guild.id;
-		const roles = ctx.guilds.botRoles(g);
-		const perms =
-			roles && ctx.guilds.botUserId
-				? ctx.guilds.guildPermissions(g, ctx.guilds.botUserId, roles)
-				: undefined;
-		if (perms !== undefined && (perms & P.ManageMessages) === 0n)
+		if (
+			hasPermissions(
+				ctx.guilds.botGuildPermissions(g),
+				P.ManageMessages,
+			) === false
+		)
 			return `⚠️ I can't delete messages in most channels: give ${bot} **Manage Messages**`;
 	}
 	return undefined;

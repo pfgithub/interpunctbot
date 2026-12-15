@@ -3,6 +3,7 @@
 // or failing rule never holds up commands; the running bot hands it its timed events and
 // REST calls.
 
+import { hasPermissions } from "../../../lib/permissions";
 import * as d from "discord-api-types/v10";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { type DeleteRule, loadRules } from "./storage";
@@ -32,10 +33,12 @@ export function botCanDeleteIn(
 	guilds: GuildLookup,
 	channelId: string,
 ): boolean {
-	const perms = guilds.botPermissionsFor(channelId);
-	if (perms === undefined) return true;
-	const need = P.ManageMessages | P.ViewChannel;
-	return (perms & need) === need;
+	return (
+		hasPermissions(
+			guilds.botPermissionsFor(channelId),
+			P.ManageMessages | P.ViewChannel,
+		) !== false
+	);
 }
 
 /** Chat: a person's message without a link, a file, an embed or components. */
@@ -196,7 +199,7 @@ function managesMessages(
 		msg.author.id,
 		roles,
 	);
-	return perms === undefined || (perms & P.ManageMessages) !== 0n;
+	return hasPermissions(perms, P.ManageMessages) !== false;
 }
 
 /** A queued delete's key, before the message's id: a pin cancels it by this. */

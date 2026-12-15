@@ -36,6 +36,7 @@ export type GuildLookup = Pick<
 	| "overwrites"
 	| "guildPermissions"
 	| "permissionsFor"
+	| "botGuildPermissions"
 	| "botPermissionsFor"
 	| "botOutranks"
 	| "systemChannel"

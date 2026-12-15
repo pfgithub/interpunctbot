@@ -6,6 +6,7 @@
 // doesn't look at channel overwrites when roles are given.
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
+import { comparePositions, type Positioned } from "../../lib/role-order";
 import type { Ctx, GuildLookup } from "./context";
 import { docsError } from "./docs";
 import type { Response } from "./response";
@@ -75,18 +76,6 @@ export function manageRoleError(
 	refusal: RoleRefusal,
 ): Promise<Response> {
 	return docsError(ctx, REFUSAL_PAGES[who][refusal]);
-}
-
-type Positioned = { id: string; position: number };
-
-/**
- * How Discord orders roles: positive if `a` is higher. By position, then the older role
- * (lower id) is higher.
- */
-export function comparePositions(a: Positioned, b: Positioned): number {
-	if (a.position !== b.position) return a.position - b.position;
-	const [x, y] = [BigInt(a.id), BigInt(b.id)];
-	return x === y ? 0 : x < y ? 1 : -1;
 }
 
 /** The highest of these roles, or @everyone (the role with the guild's id) without any. */

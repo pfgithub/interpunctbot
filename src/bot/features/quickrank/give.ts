@@ -10,6 +10,7 @@
 // Taps on a phone: hold the message, Apps, interpunct, the rank (4). Reacting with a
 // rank's emoji (reactions.ts) is the quickest way: hold, the emoji, ✅ (3).
 
+import { highestFirst } from "../../../lib/role-order";
 import { RESTJSONErrorCodes } from "discord-api-types/v10";
 import { discordErrorCode } from "../../../lib/discord-errors";
 import { humanList } from "../../../lib/text";
@@ -44,7 +45,6 @@ import {
 import { MAX_CHOICES } from "../../framework/menu";
 import { loadEmoji } from "./emojis";
 import {
-	byPosition,
 	cantGive,
 	giveRoles,
 	giverOf,
@@ -396,7 +396,7 @@ async function give(
 	await giveRoles(ctx, r.guildId, member, roles.give, giverOf(ctx));
 	// a reply to the run: it pings the member, not the roles or the verifier
 	const text = new Text(
-		`<@${s.member}> got ${humanList(roleMentions(byPosition(roles.give).map((x) => x.id)), "and")} for this, from <@${ctx.user.id}>.`,
+		`<@${s.member}> got ${humanList(roleMentions(highestFirst(roles.give).map((x) => x.id)), "and")} for this, from <@${ctx.user.id}>.`,
 		{ users: [s.member], roles: [], everyone: false },
 	);
 	// under the member's message; on its own if it was deleted meanwhile
@@ -405,7 +405,7 @@ async function give(
 		.catch(() => ctx.discord.send(s.channel, { text }));
 	return {
 		given: {
-			roles: byPosition(roles.give).map((x) => x.id),
+			roles: highestFirst(roles.give).map((x) => x.id),
 			announcement: posted.id,
 		},
 	};
