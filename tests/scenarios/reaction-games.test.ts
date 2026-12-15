@@ -244,7 +244,9 @@ describe("reaction games", () => {
 			let call = await t.discord.waitForBotMessage(s.general, {
 				after: start,
 			});
-			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(`"<@<user:alice>>, <:error:0> I need the **Manage Messages** permission in this channel to remove people's reactions in trivia. Give it to my role in the channel's permissions, then try again."`);
+			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(
+				`"<@<user:alice>>, <:error:0> I need the **Manage Messages** permission in this channel to remove people's reactions in trivia. Give it to my role in the channel's permissions, then try again."`,
+			);
 
 			const s2 = setup({
 				botPermissions:
@@ -259,7 +261,9 @@ describe("reaction games", () => {
 			call = await t.discord.waitForBotMessage(s2.general, {
 				after: start,
 			});
-			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(`"<@<user:alice>>, <:error:0> I need the **Add Reactions** permission in this channel to play trivia. Give it to my role in the channel's permissions, then try again."`);
+			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(
+				`"<@<user:alice>>, <:error:0> I need the **Add Reactions** permission in this channel to play trivia. Give it to my role in the channel's permissions, then try again."`,
+			);
 		});
 
 		it("a non-zero opentdb response code (e.g. 5, rate limited) is a user-facing error, not logged", async () => {
