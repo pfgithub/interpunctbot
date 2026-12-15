@@ -11,10 +11,9 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 import { sleep } from "../../src/lib/sleep";
+import { ROUTES } from "../harness/route-names";
 
-const PUT_ROLE = "PUT /guilds/:guild/members/:user/roles/:role";
 const GET_EMOJI = "GET /guilds/:guild/emojis/:emoji";
-const EDIT_MESSAGE = "PATCH /channels/:channel/messages/:message";
 const PUT_MY_REACTION =
 	"PUT /channels/:channel/messages/:message/reactions/:emoji/@me";
 
@@ -132,7 +131,10 @@ describe("quickrank / rank", () => {
 		).toMatchInlineSnapshot(
 			`"<@<user:owner>>, <@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>>"`,
 		);
-		const put = t.discord.callsSince(start, (c) => c.route === PUT_ROLE);
+		const put = t.discord.callsSince(
+			start,
+			(c) => c.route === ROUTES.putRole,
+		);
 		expect(put).toHaveLength(1);
 		expect(put[0]!.params.user).toBe(s.member.id);
 		expect(
@@ -191,7 +193,7 @@ describe("quickrank / rank", () => {
 		);
 		expect(
 			t.discord
-				.callsSince(start, (c) => c.route === PUT_ROLE)
+				.callsSince(start, (c) => c.route === ROUTES.putRole)
 				.map((c) => t.discord.redact(c.params.role)),
 		).toEqual(["<role:SUB-10>", "<role:SUB-15>"]);
 		// the first role stays; nothing says so
@@ -250,7 +252,7 @@ describe("quickrank / rank", () => {
 				> More Info: <https://interpunct.info/errors/perm/manage-roles>"
 			`);
 		expect(
-			t.discord.callsSince(start, (c) => c.route === PUT_ROLE),
+			t.discord.callsSince(start, (c) => c.route === ROUTES.putRole),
 		).toEqual([]);
 	});
 
@@ -445,14 +447,14 @@ describe("quickrank / rank", () => {
 			s.owner,
 		);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
-		t.discord.refuseRoutes.set(EDIT_MESSAGE, 1);
+		t.discord.refuseRoutes.set(ROUTES.editMessage, 1);
 		const start = t.discord.mark();
 		const undone = await given.press("Undo");
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 		// the announcement's edit was refused
 		expect(
 			t.discord
-				.callsSince(start, (c) => c.route === EDIT_MESSAGE)
+				.callsSince(start, (c) => c.route === ROUTES.editMessage)
 				.map((c) => c.status),
 		).toEqual([400]);
 		expect(undone.map((r) => [r.type, textOf(r.data)])).toEqual([
@@ -490,7 +492,7 @@ describe("quickrank / rank", () => {
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 		expect(
 			t.discord
-				.callsSince(start, (c) => c.route === EDIT_MESSAGE)
+				.callsSince(start, (c) => c.route === ROUTES.editMessage)
 				.map((c) => [c.params.message, c.status]),
 		).toEqual([[announcement.id, 404]]);
 		expect(
@@ -568,7 +570,10 @@ describe("quickrank / rank", () => {
 		expect(t.discord.redact(announce.body.content)).toMatchInlineSnapshot(
 			`"<@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>>"`,
 		);
-		const put = t.discord.callsSince(start, (c) => c.route === PUT_ROLE);
+		const put = t.discord.callsSince(
+			start,
+			(c) => c.route === ROUTES.putRole,
+		);
 		expect(
 			t.discord.redact(
 				JSON.stringify({
@@ -695,7 +700,7 @@ describe("quickrank / rank", () => {
 					> More Info: <https://interpunct.info/errors/quickrank/invalid-member>"
 				`);
 			expect(
-				t.discord.callsSince(start, (c) => c.route === PUT_ROLE),
+				t.discord.callsSince(start, (c) => c.route === ROUTES.putRole),
 			).toEqual([]);
 		});
 
@@ -972,7 +977,7 @@ describe("quickrank / rank", () => {
 				`"<@<user:owner>>, Member <@<user:stranger>> not found. Are they still on the server?"`,
 			);
 			expect(
-				t.discord.callsSince(start, (c) => c.route === PUT_ROLE),
+				t.discord.callsSince(start, (c) => c.route === ROUTES.putRole),
 			).toEqual([]);
 		});
 
@@ -1059,7 +1064,7 @@ describe("quickrank / rank", () => {
 				),
 			).toHaveLength(1);
 			const given = t.discord
-				.callsSince(start, (c) => c.route === PUT_ROLE)
+				.callsSince(start, (c) => c.route === ROUTES.putRole)
 				.map((c) => t.discord.redact(c.params.role!));
 			expect(given[0]).toBe("<role:SUB-10>");
 			expect(new Set(given).size).toBe(given.length);

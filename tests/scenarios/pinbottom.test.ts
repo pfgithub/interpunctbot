@@ -10,9 +10,7 @@ import { Perm, type FakeChannel } from "../harness/fake-discord";
 import { FlowSession } from "../../demo/flow/runner";
 import type { Step, World } from "../../demo/flow/format";
 import { sleep } from "../../src/lib/sleep";
-
-const POST_MSG = "POST /channels/:channel/messages";
-const DELETE_MSG = "DELETE /channels/:channel/messages/:message";
+import { ROUTES } from "../harness/route-names";
 
 const WORLD: World = {
 	roles: [{ name: "Mod", permissions: ["ManageGuild"] }],
@@ -61,11 +59,14 @@ describe("pinbottom", () => {
 			.callsSince(
 				start,
 				(c) =>
-					(c.route === POST_MSG || c.route === DELETE_MSG) &&
+					(c.route === ROUTES.postMessage ||
+						c.route === ROUTES.deleteMessage) &&
 					c.params.channel === channel.id,
 			)
 			.map((c) =>
-				c.route === POST_MSG ? "post: " + c.body.content : "delete",
+				c.route === ROUTES.postMessage
+					? "post: " + c.body.content
+					: "delete",
 			);
 	}
 	/** The bot's messages in #general that `as` sees (the panel and its warnings). */
@@ -166,10 +167,11 @@ describe("pinbottom", () => {
 		// past the 5 s throttle (1 s at this timerScale), so the next message posts a copy at once
 		await sleep(1200);
 		// the copy's send takes 1.5 s: Stop comes while it's on its way
-		t.discord.latency.set({ routes: { [POST_MSG]: 1500 } });
+		t.discord.latency.set({ routes: { [ROUTES.postMessage]: 1500 } });
 		t.discord.userSends(other, s.user("member"), "chat");
 		await t.discord.waitForCall(
-			(c) => c.route === POST_MSG && c.params.channel === other.id,
+			(c) =>
+				c.route === ROUTES.postMessage && c.params.channel === other.id,
 		);
 		await play(s, { click: "Stop" });
 		await sleep(2000);
@@ -185,11 +187,12 @@ describe("pinbottom", () => {
 		// past the 5 s window (1 s at this timerScale)
 		await sleep(1200);
 		// the copy's send takes 1.5 s: the window ends while it's on its way
-		t.discord.latency.set({ routes: { [POST_MSG]: 1500 } });
+		t.discord.latency.set({ routes: { [ROUTES.postMessage]: 1500 } });
 		const start = t.discord.mark();
 		t.discord.userSends(other, s.user("member"), "first");
 		await t.discord.waitForCall(
-			(c) => c.route === POST_MSG && c.params.channel === other.id,
+			(c) =>
+				c.route === ROUTES.postMessage && c.params.channel === other.id,
 			{ after: start },
 		);
 		t.discord.userSends(other, s.user("member"), "second");
@@ -245,7 +248,9 @@ describe("pinbottom", () => {
 		// (deleting the gone copy fails quietly)
 		const posts = t.discord.callsSince(
 			start,
-			(c) => c.route === POST_MSG && c.params.channel === general.id,
+			(c) =>
+				c.route === ROUTES.postMessage &&
+				c.params.channel === general.id,
 		);
 		expect(
 			posts.map((c) => [
@@ -338,7 +343,8 @@ describe("pinbottom", () => {
 		);
 		const posts = t.discord.callsSince(
 			start,
-			(c) => c.route === POST_MSG && c.params.channel === other.id,
+			(c) =>
+				c.route === ROUTES.postMessage && c.params.channel === other.id,
 		);
 		expect(
 			posts.map((c) => [c.body.content, c.body.allowed_mentions]),
