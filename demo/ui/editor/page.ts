@@ -28,6 +28,7 @@ import {
 	dropSpots,
 	find,
 	isModal,
+	isV2,
 	keyAt,
 	pathOf as keyPath,
 	remove as removePart,
@@ -39,7 +40,12 @@ import {
 	type Part,
 } from "./model.ts";
 import { escapeHtml } from "../markdown.ts";
-import { designCode, readDesignCode, readEditorLink } from "../share.ts";
+import {
+	DESIGN_PREFIX,
+	designCode,
+	readDesignCode,
+	readEditorLink,
+} from "../share.ts";
 
 type Json = Record<string, unknown>;
 
@@ -61,10 +67,6 @@ const preview = $("#ed-preview");
 const pop = $("#ed-pop");
 
 // ---------------------------------------------------------------- documents
-
-function isV2(): boolean {
-	return !isModal(doc) && ((doc.flags ?? 0) & FLAG.V2) !== 0;
-}
 
 function sampleMessage(): MessageDoc {
 	return {
@@ -431,7 +433,7 @@ function palette(): [string, Item[]][] {
 				["Fields", FIELDS],
 				["Layout", [LAYOUT[0]!]],
 			]
-		: !isV2()
+		: !isV2(doc)
 			? [["Interactive", INTERACTIVE]]
 			: [
 					["Layout", LAYOUT],
@@ -456,7 +458,7 @@ function canvasPalette(): [string, PaletteItem[]][] {
 			})),
 		],
 	);
-	if (!isModal(doc) && !isV2())
+	if (!isModal(doc) && !isV2(doc))
 		groups.push([
 			"Message",
 			[
@@ -934,7 +936,7 @@ function fieldsFor(path: string): Field[] {
 /** The message's own fields: its content (not in a layout) and its flags. */
 function messageFields(): Field[] {
 	return [
-		...(isV2()
+		...(isV2(doc)
 			? []
 			: [
 					{
@@ -1469,7 +1471,7 @@ function issues(): string[] {
 		if (doc.components.length > 5) out.push("A modal has at most 5 parts.");
 		if (!doc.custom_id) out.push("The modal has no custom ID.");
 	} else {
-		const v2 = isV2();
+		const v2 = isV2(doc);
 		if (v2 && (doc.content || doc.embeds?.length))
 			out.push("A components v2 message can't have content or embeds.");
 		if (!v2 && (doc.components ?? []).some((c) => c.type !== C.ROW))
@@ -1591,7 +1593,7 @@ async function copy(short = false): Promise<void> {
 
 /** The design code to paste in Discord (a components v2 message only). */
 async function copyDesign(): Promise<void> {
-	if (!isV2()) {
+	if (!isV2(doc)) {
 		toast("Only a components v2 message can be a design.", true);
 		return;
 	}
@@ -1875,7 +1877,7 @@ async function openDesign(): Promise<boolean> {
 }
 
 function start(): void {
-	if (location.hash.startsWith("#ipd1.")) {
+	if (location.hash.startsWith(`#${DESIGN_PREFIX}`)) {
 		void openDesign().then((ok) => {
 			if (!ok) toast("That design link is cut short.", true);
 		});

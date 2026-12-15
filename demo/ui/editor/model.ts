@@ -53,7 +53,6 @@ const LIMITS = {
 	sectionTexts: 3,
 	gallery: 10,
 	options: 25,
-	modal: 5,
 };
 
 // ---------------------------------------------------------------- keys
