@@ -62,7 +62,8 @@ export function runQuoteList(
 			.split("\r")
 			.join("")
 			.split(query.single ? "\n" : /\n{2,}/)
-			.filter((q) => /[A-Za-z]/.exec(q))
+			// a quote has a letter, in any alphabet: a line of dashes or a number isn't one
+			.filter((q) => /\p{L}/u.test(q))
 			.filter((q) =>
 				query.search.every((w) => q.toLowerCase().includes(w)),
 			);

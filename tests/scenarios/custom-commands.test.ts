@@ -703,7 +703,7 @@ describe("custom commands and quote lists", () => {
 				`);
 		});
 
-		it("KNOWN BUG: quotes without a Latin letter are left out", async () => {
+		it("quotes in any alphabet count; a part without a letter isn't a quote", async () => {
 			const s = await setup({
 				words: { type: "quotes", pasteId: "WoRd1234" },
 			});
@@ -714,7 +714,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!words"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, ​ [embed] [{"color":3092790,"description":"*No results for .*","footer":{"text":"1/1"},"title":"Quote"}]",
+					  "<@<user:member>>, ​ [embed] [{"author":{"name":"Аноним"},"color":3092790,"description":"*Привет, мир.*","footer":{"text":"1/1"}}]",
 					]
 				`);
 		});
