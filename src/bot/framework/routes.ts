@@ -47,9 +47,13 @@ export type ElementRoute = {
 	parse(parts: string[]): ElementPress | undefined;
 };
 
+/** A route's prefix starts its custom_ids, before the first `|`: letters, digits and `_`. */
+function checkPrefix(prefix: string): void {
+	if (!/^\w+$/.test(prefix)) throw new Error("bad route prefix: " + prefix);
+}
+
 export function elementRoute(def: ElementRoute): ElementRoute {
-	if (!/^\w+$/.test(def.prefix))
-		throw new Error("bad route prefix: " + def.prefix);
+	checkPrefix(def.prefix);
 	return { ...def };
 }
 
@@ -63,8 +67,7 @@ export type AnyRoute = Route<any> | ElementRoute;
 export function route<A, const R extends Requires = Requires>(
 	def: RouteDef<A, R>,
 ): Route<A, R> {
-	if (!/^\w+$/.test(def.prefix))
-		throw new Error("bad route prefix: " + def.prefix);
+	checkPrefix(def.prefix);
 	return {
 		...def,
 		id(...parts) {

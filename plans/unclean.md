@@ -158,9 +158,30 @@ D's share (framework, docs, the bot's own files, tests/harness, tests/unit, test
     - `text.ts`' `TextRegistry` re-indexes `FeatureRegistry.text` for the dispatcher alone; `deleteAfter` keeps `runTextCommand` waiting until the delete.
     - `Arg.kind` is a free string compared to literals (`"words"` also stands for "takes the rest"); the snowflake pattern is written four ways in `args.ts`.
     - "This form is out of date" is worded twice (`interactions.ts`, `elements.ts`).
+    - `message.ts` re-exports markup's `Text`, `markup`, `raw` and `toText`, so files import them from two modules; dropping the re-export touches most features, so it waits for a quiet moment between the shares.
+    - `response.ts`' `deleteAfter` is in milliseconds without saying so (`deleteAfterMs`); the rename touches `text.ts` and `interactions.ts` (other shares).
+    - Design emojis go structure → `<a:name:id>` string → parsed back (`emojiString`, `wireEmoji`, `takeLinkRows`): `Button.emoji` taking `{ id?, name?, animated? }` would end the round trip; it changes the button builder every feature uses.
+    - `design.ts`: `DesignReader.row` reads the first component's custom_id twice (`slotOf`, then by hand); `designLayout` repeats `flatMapParts`'s "a box left empty goes".
+    - `input.ts`: `Input`'s constructor takes `selected, fields, resolved, selectType` positionally with placeholders; `SelectType` is written as a type and as a `literal(...)` list.
+    - `runtime.ts` deletes a sensitive message, logs it and ignores `UnknownMessage` in the composition root; `SensitivePictures` could own that with the facade's delete.
+    - `context.ts`' `NewChannel` has `type: number` and `parentId?: string`, and `Collect.reactions` takes an unbranded message id; the facade (A's) implements them.
+    - `notices.ts`' `MovedTo` returns markdown, so 22 callers use `callMarkdown`; returning `Text` changes each feature's notice.
+    - `naming.ts`' `commandRef` only forwards to `nameCommand`; its callers are in tickets, which could use `callOf(ctx, ticketCommand)`.
+    - `asking.ts`' three buttons each cast a spread `Action<M>` to `button`'s spec.
+    - `view.ts`' `wireViewFiles` only forwards to `wireFiles`; its callers include the facade (A's).
+- **Bot core:**
+    - `SlashCommandList` is a plain object built from the framework's two `Map`s, so slash-sync, sitegen and the site pages use `Object.entries` and `ownGet`; a `ReadonlyMap` would change the boot test's and fixtures' types too.
+    - `interactions/responder.ts`: `sendInitial` takes `auto` as a positional boolean, `done`'s IIFE sets an outer `refused`, `this.initial!` after `sendRaw` checked it, and `delete()` builds the `@original` params by hand.
+    - `app.ts` passes `guildState.has` to guild-deletion twice under two names (`inCache`, `present`); the reconciler is C's.
+    - `ready-time.ts`' `since()` is a timestamp with 0 for "never ready"; `undefined` changes what `ip!info` shows before the first READY.
 - **Docs:**
     - `sitegen.ts`' sidebar lists the help pages by path prefix in an order of its own, not `help/catalog.ts`' categories; deriving it changes the website's sidebar, so it waits for the help paths (paths from the feature would make a feature's pages one group).
     - `DocsPage`/`RegisteredPage` could be a union of command, topic and error pages (a command page's `summaries.usage` is the only optional part that says which).
+    - `sitegen.ts` strips a leading `## ` heading from a rendered page with a regex; leaving the page's `{Title}` out when rendering would need the renderer to know the page's frontmatter title.
+    - Each renderer reads its arguments its own way (`discord.ts`' `arg` throws on a missing one, `plain.ts`' `a` and the site's `raw`/`md` give `""`); one convention changes what a call with a missing optional argument shows.
+    - `slashPlainText` cuts text over 100 characters to its first sentence, for slash descriptions; the help index and every website title and description go through it too (asked whether that's wanted).
+    - `confirmMarkup`'s `call` returns a `[[Confirm{fn}]]` placeholder: a call nested in another's argument shows up in that argument's raw text, which the outer check reads, so it stays.
+    - `sitegen.ts`' slash-description check and `tests/scenarios/boot.test.ts` check the same thing (no docs markup in a registered description): the first guards the build, the second the bot.
 - **Tests:**
     - `tests/unit/framework/memory-db.ts` runs only the baseline migration, so its "real schema" is the baseline's.
 

@@ -1,10 +1,5 @@
 import { plural } from "./text";
-
-const SECOND = 1000;
-const MINUTE = 60 * SECOND;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
-const WEEK = 7 * DAY;
+import { DAY, HOUR, MINUTE, MONTH, SECOND, WEEK } from "./time-units";
 
 type Parts = {
 	years: number;
@@ -16,9 +11,6 @@ type Parts = {
 	seconds: number;
 	milliseconds: number;
 };
-
-/** The average month of the Gregorian calendar (146097 days in 4800 months), as the duration argument reads "1 month". */
-const MONTH = (146097 * DAY) / 4800;
 
 /**
  * Splits a duration (rounded to the millisecond) into whole average months (12 to a year)

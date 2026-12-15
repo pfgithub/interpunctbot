@@ -5,28 +5,30 @@
 import { DEFAULT_PREFIX } from "../db/guild-row";
 import { loadUnknownCommandsAudience } from "./features/settings/storage";
 import {
+	code,
 	denial,
+	docsUrl,
+	loadCommandPrefix,
 	markup,
 	noAnswer,
 	raw,
 	renderDocs,
 	reply,
 	slashMention,
+	typedCommand,
 	type TextFallback,
 } from "./framework";
-import { typedCommand, code, loadCommandPrefix } from "./framework/naming";
-import { docsUrl } from "./framework";
 
 /** `ip!help purge` without the `help`: the page at /help/<words> or /<words>. */
 const docsPage: TextFallback = {
 	usageName: "docs_page",
 	async run(ctx, cmd) {
 		const words = "/" + cmd.trim().split(" ").join("/");
-		const path = [`/help${words}`, words].find(
-			(p) => ctx.docs.body(p) !== undefined,
-		);
-		const dg = path === undefined ? undefined : ctx.docs.body(path);
-		if (path === undefined || dg === undefined) return undefined;
+		const found = [`/help${words}`, words]
+			.map((path) => ({ path, dg: ctx.docs.body(path) }))
+			.find((p) => p.dg !== undefined);
+		if (found?.dg === undefined) return undefined;
+		const { path, dg } = found;
 		// a text fallback: the page in text command syntax
 		const body = await renderDocs(ctx, dg);
 		return reply(
@@ -58,14 +60,14 @@ const unknownCommand: TextFallback = {
 			setting === "always" ||
 			(setting === "admins" &&
 				!(await denial(ctx, { runner: ["manage_server"] })));
-		if (!shown || /^[^a-zA-Z]/.exec(cmd)) {
+		if (!shown || /^[^a-zA-Z]/.test(cmd)) {
 			ctx.count("unknown_command", "not_replied");
 			return noAnswer;
 		}
 		ctx.count("unknown_command", "replied");
 		const prefix = await loadCommandPrefix(ctx);
 		return reply(
-			markup`I don't know the command ${code(typedCommand(prefix, cmd.split(/\s/)[0] ?? cmd))}. To see the commands, use ${code(typedCommand(prefix, "help"))}.`,
+			markup`I don't know the command ${code(typedCommand(prefix, cmd.split(/\s/)[0]!))}. To see the commands, use ${code(typedCommand(prefix, "help"))}.`,
 			{ tone: "error" },
 		);
 	},

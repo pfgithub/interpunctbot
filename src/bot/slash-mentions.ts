@@ -1,4 +1,3 @@
-import { ApplicationCommandType } from "discord-api-types/v10";
 // Slash command mentions: Discord shows `</name sub:id>` as the command, clickable, and a
 // click puts it in the user's message box. The id is the top-level command's id, which
 // Discord gives each application's registration (the development and production bots'
@@ -8,6 +7,8 @@ import { ApplicationCommandType } from "discord-api-types/v10";
 // No imports from the bot: the docs renderers (src/docs/markup/) and the framework's markup
 // both use it.
 
+import { ApplicationCommandType } from "discord-api-types/v10";
+
 /** top-level command name → its id, for this application */
 const ids = new Map<string, string>();
 let refresh: (() => Promise<void>) | undefined;
@@ -15,13 +16,12 @@ let lastRefresh = 0;
 /** at most one refresh for a missing id per this long */
 const REFRESH_EVERY_MS = 5 * 60 * 1000;
 
-const PATH = /^\/?([a-z0-9_-]+)((?: [a-z0-9_-]+){0,2})$/;
+/** a command path: up to three words, with or without the leading `/` */
+const PATH = /^\/?([a-z0-9_-]+(?: [a-z0-9_-]+){0,2})$/;
 
 /** A command path ("ticket welcome", "/purge") as its words, or undefined if it isn't one. */
 export function slashPathWords(path: string): string[] | undefined {
-	const m = PATH.exec(path.trim());
-	if (!m) return undefined;
-	return path.trim().replace(/^\//, "").split(" ");
+	return PATH.exec(path.trim())?.[1]!.split(" ");
 }
 
 /**

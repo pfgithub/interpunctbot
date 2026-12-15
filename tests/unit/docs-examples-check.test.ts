@@ -53,9 +53,9 @@ describe("every command has an example", () => {
 			pages: [
 				{
 					title: "autodelete add channel",
-					body: "{ExampleUserMessage|autodelete add 1s channel #a}",
+					hasExample: true,
 				},
-				{ title: "autodelete add role", body: "no example here" },
+				{ title: "autodelete add role", hasExample: false },
 			],
 			recorded: ["ticket setup"],
 		};

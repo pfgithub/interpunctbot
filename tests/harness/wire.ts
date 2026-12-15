@@ -9,7 +9,11 @@
 // - empty `users`/`roles` allow-lists, `flags: 0`, `tts: false`, `enforce_nonce: false` and
 //   a new message's empty `components` are dropped (Discord reads them as absent).
 
-import { ButtonStyle, ComponentType } from "discord-api-types/v10";
+import {
+	ButtonStyle,
+	ComponentType,
+	InteractionResponseType,
+} from "discord-api-types/v10";
 import type {
 	CallRoute,
 	FakeDiscord,
@@ -73,7 +77,8 @@ export function wireSince(discord: FakeDiscord, mark: number): unknown[] {
 			const isNew =
 				c.route === "POST /channels/:channel/messages" ||
 				c.route === "POST /webhooks/:app/:token" ||
-				c.body?.type === 4;
+				c.body?.type ===
+					InteractionResponseType.ChannelMessageWithSource;
 			const body =
 				c.body && "type" in c.body
 					? {

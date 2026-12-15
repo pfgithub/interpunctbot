@@ -8,12 +8,17 @@
 //
 // A message sent with the flag keeps it: it can't become a legacy message again. A legacy
 // message can become a layout when an edit clears its content and embeds, which every
-// layout edit does (wireLayout's `upgrade`), so an element may start rendering a layout on
+// layout edit does (wireLayout's `edit`), so an element may start rendering a layout on
 // a message it posted as a legacy one.
 
-import { MAX_COMPONENTS, MAX_LAYOUT_TEXT } from "./limits";
+import {
+	MAX_COMPONENTS,
+	MAX_GALLERY_ITEMS,
+	MAX_LAYOUT_TEXT,
+	MAX_SECTION_TEXTS,
+} from "./limits";
 import * as d from "discord-api-types/v10";
-import { mergePings, Text, toText } from "./markup";
+import { concatText, mergePings, Text, toText } from "./markup";
 import {
 	checkRow,
 	resolveAction,
@@ -31,7 +36,7 @@ import { optional } from "../../lib/optional";
 /** An image or video by URL, or an upload as `attachment://<name>`. */
 export type Media = {
 	url: string;
-	/** alt text, at most 1024 characters */
+	/** alt text, at most MAX_MEDIA_DESCRIPTION characters */
 	description?: string;
 	spoiler?: boolean;
 };
@@ -75,7 +80,7 @@ export type Layout<M = never> = {
 	files?: readonly Upload[];
 	/** posted without notifying anyone (SUPPRESS_NOTIFICATIONS) */
 	silent?: boolean;
-	/** as a Msg's: a reply to this message of the same channel (not for interaction answers) */
+	/** as a LegacyMessage's: a reply to this message of the same channel (not for interaction answers) */
 	replyTo?: string;
 	/** with `replyTo`: the reply notifies the replied message's author */
 	replyPing?: boolean;
@@ -185,18 +190,13 @@ export function prefixLayout(l: Layout, prefix: Text): Layout {
 			layout: [
 				{
 					type: "text",
-					text: new Text(
-						prefix.markdown + first.text.markdown,
-						mergePings(prefix.pings, first.text.pings),
-					),
+					text: concatText(prefix, first.text),
 				},
 				...rest,
 			],
 		};
 	return { ...l, layout: [{ type: "text", text: prefix }, ...l.layout] };
 }
-
-// Discord's limits (components/reference.mdx)
 
 export type WireLayout = Omit<
 	WireMessage,
@@ -223,18 +223,18 @@ export function fitsLimits<M>(l: Layout<M>): boolean {
 }
 
 /**
- * The layout as Discord's JSON, with IS_COMPONENTS_V2. `upgrade`: for an edit of a message
+ * The layout as Discord's JSON, with IS_COMPONENTS_V2. `edit`: for an edit of a message
  * that may be a legacy one: also clears its content and embeds, which Discord requires
  * when the flag is set on an existing message. Throws past Discord's limits.
  */
 export function wireLayout(l: Layout): WireLayout;
 export function wireLayout(
 	l: Layout,
-	opts: { upgrade?: boolean },
+	opts: { edit?: boolean },
 ): WireLayout | WireLayoutEdit;
 export function wireLayout(
 	l: Layout,
-	opts: { upgrade?: boolean } = {},
+	opts: { edit?: boolean } = {},
 ): WireLayout | WireLayoutEdit {
 	const w = new LayoutWriter();
 	const components = l.layout.map((b) => w.top(b));
@@ -246,18 +246,14 @@ export function wireLayout(
 		);
 	const json: WireLayout = {
 		components,
-		allowed_mentions: wireMentions({
-			users: [...w.pings.users],
-			roles: [...w.pings.roles],
-			everyone: w.everyone,
-		}),
+		allowed_mentions: wireMentions(w.pings),
 		flags:
 			d.MessageFlags.IsComponentsV2 |
 			(l.silent ? d.MessageFlags.SuppressNotifications : 0),
 	};
 	if (l.files) json.attachments = wireAttachments(l.files);
 	setReply(json, l);
-	return opts.upgrade ? { content: null, embeds: [], ...json } : json;
+	return opts.edit ? { content: null, embeds: [], ...json } : json;
 }
 
 /**
@@ -268,15 +264,13 @@ class LayoutWriter {
 	private index = 0;
 	count = 0;
 	textLength = 0;
-	readonly pings = { users: new Set<string>(), roles: new Set<string>() };
-	everyone = false;
+	/** whom the texts so far may ping (none yet) */
+	pings = new Text("").pings;
 
 	private text(t: Text): d.APITextDisplayComponent {
 		this.count++;
 		this.textLength += t.markdown.length;
-		t.pings.users.forEach((u) => this.pings.users.add(u));
-		t.pings.roles.forEach((r) => this.pings.roles.add(r));
-		this.everyone ||= t.pings.everyone;
+		this.pings = mergePings(this.pings, t.pings);
 		return { type: d.ComponentType.TextDisplay, content: t.markdown };
 	}
 
@@ -291,8 +285,8 @@ class LayoutWriter {
 	private section(
 		b: Extract<InnerBlock<never>, { type: "section" }>,
 	): d.APISectionComponent {
-		if (b.texts.length < 1 || b.texts.length > 3)
-			throw new Error("a section has 1 to 3 texts");
+		if (b.texts.length < 1 || b.texts.length > MAX_SECTION_TEXTS)
+			throw new Error(`a section has 1 to ${MAX_SECTION_TEXTS} texts`);
 		this.count += 2; // the section and its accessory
 		const components = b.texts.map((t) => this.text(t));
 		const accessory: d.APISectionAccessoryComponent =
@@ -327,8 +321,10 @@ class LayoutWriter {
 			case "section":
 				return this.section(b);
 			case "gallery":
-				if (b.items.length < 1 || b.items.length > 10)
-					throw new Error("a gallery has 1 to 10 items");
+				if (b.items.length < 1 || b.items.length > MAX_GALLERY_ITEMS)
+					throw new Error(
+						`a gallery has 1 to ${MAX_GALLERY_ITEMS} items`,
+					);
 				this.count++;
 				return {
 					type: d.ComponentType.MediaGallery,

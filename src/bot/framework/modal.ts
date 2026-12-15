@@ -14,7 +14,7 @@ import {
 	type Select,
 	type WithoutType,
 } from "./message";
-import { MAX_MODAL_TEXT } from "./limits";
+import { MODAL_LIMITS } from "./limits";
 import { optional } from "../../lib/optional";
 
 /** A select menu in a modal: its key is its custom_id, and it can't be disabled. */
@@ -116,22 +116,12 @@ export function selectInput(spec: ModalSelect): ModalInput {
 	return spec;
 }
 
-// Discord's limits (components/reference.mdx)
-const LIMITS = {
-	title: 45,
-	items: 5,
-	label: 45,
-	description: 100,
-	options: 10,
-	text: MAX_MODAL_TEXT,
-};
-
 function check(what: string, length: number, max: number) {
 	if (length > max) throw new Error(`modal ${what} longer than ${max}`);
 }
 
 function choices(options: ChoiceOption[]) {
-	check("options", options.length, LIMITS.options);
+	check("options", options.length, MODAL_LIMITS.options);
 	return options.map((o) => ({
 		value: o.value,
 		label: o.label,
@@ -198,9 +188,9 @@ function wireInput(input: ModalInput, key: string): d.APIComponentInLabel {
 /** A modal as Discord's JSON: labels and text. */
 export function wireModal(m: Modal): d.APIModalInteractionResponseCallbackData {
 	const items = m.items;
-	check("title", m.title.length, LIMITS.title);
-	if (items.length < 1 || items.length > LIMITS.items)
-		throw new Error(`a modal has 1 to ${LIMITS.items} items`);
+	check("title", m.title.length, MODAL_LIMITS.title);
+	if (items.length < 1 || items.length > MODAL_LIMITS.items)
+		throw new Error(`a modal has 1 to ${MODAL_LIMITS.items} items`);
 	const keys = new Set<string>();
 	let text = 0;
 	const components = items.map(
@@ -212,11 +202,11 @@ export function wireModal(m: Modal): d.APIModalInteractionResponseCallbackData {
 					content: item.text.markdown,
 				};
 			}
-			check("label", item.label.length, LIMITS.label);
+			check("label", item.label.length, MODAL_LIMITS.label);
 			check(
 				"description",
 				item.description?.length ?? 0,
-				LIMITS.description,
+				MODAL_LIMITS.description,
 			);
 			checkCustomId(item.key);
 			if (keys.has(item.key))
@@ -230,6 +220,6 @@ export function wireModal(m: Modal): d.APIModalInteractionResponseCallbackData {
 			};
 		},
 	);
-	check("text", text, LIMITS.text);
+	check("text", text, MODAL_LIMITS.text);
 	return { custom_id: checkCustomId(m.customId), title: m.title, components };
 }

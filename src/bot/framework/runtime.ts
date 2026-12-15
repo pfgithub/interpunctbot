@@ -16,7 +16,7 @@ import {
 	DocsRegistry,
 	errorDocsPage,
 	helpPage,
-	topicPage,
+	topicDocsPage,
 	type RegisteredPage,
 } from "../../docs/registry";
 import { markupToDiscord } from "../../docs/markup/discord";
@@ -159,14 +159,7 @@ function createDocs(registry: FeatureRegistry): DocsRegistry {
 	const pages: RegisteredPage[] = [];
 	for (const page of registry.docsPages.values()) {
 		if ("error" in page) pages.push(errorDocsPage(page.path, page.error));
-		else
-			pages.push(
-				topicPage(page.path, page.title, page.summary, page.short, {
-					hidden: page.hidden,
-					more: page.more,
-					panel: page.panel,
-				}),
-			);
+		else pages.push(topicDocsPage(page));
 	}
 	// a notice documents nothing: it only answers
 	const commands = [
@@ -176,7 +169,10 @@ function createDocs(registry: FeatureRegistry): DocsRegistry {
 		.map(docsCommand);
 	for (const cmd of commands)
 		if (cmd.page) pages.push(helpPage(cmd.page, cmd.name));
-	return new DocsRegistry(pages, commands);
+	const docs = new DocsRegistry(pages, commands);
+	// a docs mistake stops the bot at startup, except in production
+	if (!env.production) docs.check();
+	return docs;
 }
 
 /**

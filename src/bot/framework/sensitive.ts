@@ -16,7 +16,6 @@ import { isRecord } from "../../lib/is-record";
 
 /** how long a sent message is watched for Message Updates */
 export const WATCH_MS = 15 * 60_000;
-const IS_COMPONENTS_V2 = MessageFlags.IsComponentsV2;
 
 /** an uploaded file's attachment flags: explicit, gore, self-harm */
 const SENSITIVE =
@@ -76,7 +75,7 @@ export class SensitivePictures {
 	/** The message as Discord answered a send or an edit of the bot's. */
 	async sent(channelId: string, m: Seen): Promise<void> {
 		this.prune();
-		if (!((m.flags ?? 0) & IS_COMPONENTS_V2)) return;
+		if (!((m.flags ?? 0) & MessageFlags.IsComponentsV2)) return;
 		const marks = pictures(m);
 		if (!marks.length) return;
 		if (marks.some(Boolean)) {

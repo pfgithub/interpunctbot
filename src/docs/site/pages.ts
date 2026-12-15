@@ -5,7 +5,7 @@ import type { SlashCommandList } from "../../bot/slash-commands";
 import { slashLeaves } from "../slash-leaves";
 import type { CommandPage, DocsCommand } from "../registry";
 import { SETTINGS_AREAS } from "../../bot/features/settings/home";
-import { escapeHtml, slashFormOf } from "./html";
+import { escapeHtml, tableCell } from "./html";
 import type { SiteMarkup } from "./markup";
 
 const GENERATED =
@@ -72,10 +72,11 @@ export type Page = {
 export function frontmatter(p: {
 	title: string;
 	description: string;
-	extra?: string;
+	path?: string;
 }): string {
 	const y = (s: string) => JSON.stringify(s);
-	return `---\ntitle: ${y(p.title)}\ndescription: ${y(p.description)}\n${p.extra ?? ""}---\n\n${GENERATED}\n\n`;
+	const path = p.path === undefined ? "" : `path: ${y(p.path)}\n`;
+	return `---\ntitle: ${y(p.title)}\ndescription: ${y(p.description)}\n${path}---\n\n${GENERATED}\n\n`;
 }
 
 export function commandSitePage(
@@ -84,10 +85,10 @@ export function commandSitePage(
 	page: CommandPage,
 	examples: HelpSite["examples"],
 ): string {
-	const slash = slashFormOf(site.docs, cmd.name);
+	const slashCmd = site.docs.slashCommandNamed(cmd.name);
 	const parts: string[] = [];
 	parts.push(
-		`<p class="ip-usage">${site.command(site.toSiteInline(page.usage))}${slash ? "" : ` <span class="ip-badge">text command only</span>`}</p>`,
+		`<p class="ip-usage">${site.command(site.toSiteInline(page.usage))}${slashCmd ? "" : ` <span class="ip-badge">text command only</span>`}</p>`,
 	);
 	const perms = [
 		...page.perms.needs,
@@ -104,7 +105,6 @@ export function commandSitePage(
 	parts.push(site.toSite(page.docs.description).trim());
 	if (page.docs.extendedDescription)
 		parts.push(site.toSite(page.docs.extendedDescription).trim());
-	const slashCmd = slash && site.docs.slashCommandNamed(cmd.name);
 	const options = slashCmd ? slashCmd.args.filter((a) => !a.textOnly) : [];
 	if (options.length) {
 		parts.push(
@@ -112,7 +112,7 @@ export function commandSitePage(
 				options
 					.map(
 						(o) =>
-							`| \`${o.key}\` | ${o.required ? "required" : "optional"} | ${escapeHtml(o.description).replace(/\|/g, "\\|")} |`,
+							`| \`${o.key}\` | ${o.required ? "required" : "optional"} | ${tableCell(o.description)} |`,
 					)
 					.join("\n"),
 		);
@@ -128,15 +128,14 @@ export function commandSitePage(
 }
 
 export function slashReferencePage(slashCommands: SlashCommandList): string {
-	const topName = (path: string) => path.split(" ")[0]!;
 	const lines = slashLeaves(slashCommands)
 		// by command, each command's subcommands in their order
-		.sort((a, b) => topName(a.path).localeCompare(topName(b.path)))
+		.sort((a, b) => a.words[0]!.localeCompare(b.words[0]!))
 		.map((leaf) => {
 			const opts = leaf.options
 				.map((o) => (o.required ? `${o.name}:` : `[${o.name}]`))
 				.join(" ");
-			return `| \`${leaf.path}${opts ? " " + opts : ""}\` | ${escapeHtml(leaf.description).replace(/\|/g, "\\|")} |`;
+			return `| \`/${leaf.words.join(" ")}${opts ? " " + opts : ""}\` | ${tableCell(leaf.description)} |`;
 		});
 	return (
 		"Every slash command inter·punct registers, as Discord shows them.\n\n| command | description |\n|---|---|\n" +
@@ -166,7 +165,5 @@ export function hardBreaks(md: string): string {
 
 /** Summary lines come out as separate paragraphs; join consecutive ones into one list. */
 export function tightLists(md: string): string {
-	return md
-		.replace(/^(- [^\n]*)\n\n(?=- )/gm, "$1\n")
-		.replace(/^(- [^\n]*)\n\n(?=- )/gm, "$1\n");
+	return md.replace(/^(- [^\n]*)\n\n(?=- )/gm, "$1\n");
 }

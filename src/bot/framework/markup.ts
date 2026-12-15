@@ -40,6 +40,11 @@ export function mergePings(a: Pings, b: Pings): Pings {
 	};
 }
 
+/** `a` then `b`, with the pings of both. */
+export function concatText(a: Text, b: Text): Text {
+	return new Text(a.markdown + b.markdown, mergePings(a.pings, b.pings));
+}
+
 /**
  * The bot's original markdown escaping, for docs text (src/docs/markup/). It escapes `]`
  * only before a `"` (a typo in the pattern, kept so those texts don't change).

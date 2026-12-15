@@ -103,21 +103,16 @@ export function usageErrorText(
 		opts.slash || !("examples" in cmd.docs)
 			? undefined
 			: cmd.docs.examples[0];
-	return (
-		what +
-		"\nUsage: " +
-		docs.toDiscord(usage, opts) +
-		(example !== undefined
-			? // an example is DG markup ({Atmention|member}); in a code span, as plain text
-				"\nFor example: `" +
-				typedCommand(
-					opts.prefix,
-					docs.toPlain(example, (c) => typedCommand(opts.prefix, c)),
-				) +
-				"`"
-			: "") +
-		(cmdPage.hidden ? "" : `\n[Help: ${cmd.name}](<${docsUrl(path)}>)`)
-	);
+	const lines = [what, "Usage: " + docs.toDiscord(usage, opts)];
+	// an example is DG markup ({Atmention|member}); in a code span, as plain text
+	if (example !== undefined) {
+		const plain = docs.toPlain(example, (c) =>
+			typedCommand(opts.prefix, c),
+		);
+		lines.push("For example: `" + typedCommand(opts.prefix, plain) + "`");
+	}
+	if (!cmdPage.hidden) lines.push(`[Help: ${cmd.name}](<${docsUrl(path)}>)`);
+	return lines.join("\n");
 }
 
 /** An argument error's short reason as a sentence: "no number given" → "No number given." */
@@ -131,8 +126,10 @@ function sentence(text: string): string {
  * page, written as the reply), with a link to the page.
  */
 export async function docsError(ctx: Ctx, path: string): Promise<Response> {
-	const { render, link } = await pageFor(ctx, path);
-	return fail(raw(render("description") + "\n\n> More Info: " + link));
+	const { render, link } = pageFor(ctx, path);
+	return fail(
+		raw((await render("description")) + "\n\n> More Info: " + link),
+	);
 }
 
 /**
@@ -140,8 +137,8 @@ export async function docsError(ctx: Ctx, path: string): Promise<Response> {
  * to the page, for a command that finds its arguments incomplete itself.
  */
 export async function docsUsage(ctx: Ctx, path: string): Promise<Response> {
-	const { render, link } = await pageFor(ctx, path);
-	return fail(raw("Usage: " + render("usage") + " (" + link + ")"));
+	const { render, link } = pageFor(ctx, path);
+	return fail(raw("Usage: " + (await render("usage")) + " (" + link + ")"));
 }
 
 /**
@@ -173,18 +170,14 @@ export async function renderDocs(ctx: Ctx, dg: string): Promise<string> {
 	});
 }
 
-async function pageFor(ctx: Ctx, path: string) {
+function pageFor(ctx: Ctx, path: string) {
 	const page = ctx.docs.page(path);
 	if (!page) throw new Error("no docs page " + path);
-	const prefix = await loadCommandPrefix(ctx);
 	return {
-		render: (part: "usage" | "description") => {
+		render: async (part: "usage" | "description") => {
 			const markup = page[part];
 			if (markup === undefined) throw new Error(`${path}: no ${part}`);
-			return ctx.docs.toDiscord(markup, {
-				slash: ctx.surface !== "text",
-				prefix,
-			});
+			return await renderDocs(ctx, markup);
 		},
 		link: "<" + docsUrl(path) + ">",
 	};

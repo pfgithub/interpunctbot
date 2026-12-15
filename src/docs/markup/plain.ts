@@ -2,7 +2,7 @@
 // descriptions, and examples in a code span.
 
 import type { DocsRegistry } from "../registry";
-import { slashFormOfPlain } from "../slash-forms";
+import { slashFormText } from "../slash-forms";
 import { slashPathWords } from "../../bot/slash-mentions";
 import { renderMarkup, type MarkupArg } from "./parse";
 import { callRenderer, type Renderers } from "./functions";
@@ -60,7 +60,7 @@ export function slashPlainText(docs: DocsRegistry, markup: string): string {
 	const text = markupToPlain(
 		docs,
 		markup,
-		(cmd) => slashFormOfPlain(docs, cmd) ?? "ip!" + cmd,
+		(cmd) => slashFormText(docs, cmd) ?? "ip!" + cmd,
 	);
 	// too long for Discord's 100 characters: the first sentence is the summary
 	const sentence = /^.+?[.!?](?=\s)/.exec(text)?.[0];

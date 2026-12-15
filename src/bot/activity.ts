@@ -4,11 +4,53 @@ import {
 	PresenceUpdateStatus,
 } from "discord-api-types/v10";
 import type { Bot } from "./app";
-import { listingToken } from "../config";
+import { listingToken, type ListingSite } from "../config";
 import { logger } from "../observability/log";
 import { env } from "../env";
 
 const log = logger("activity");
+
+/** The bot listings that show the server count: where to post it and in what shape. */
+const LISTINGS: {
+	site: ListingSite;
+	url: (botId: string) => string;
+	body: (count: number) => unknown;
+}[] = [
+	{
+		site: "discord.bots.gg",
+		url: (botId) =>
+			"https://discord.bots.gg/api/v1/bots/" + botId + "/stats",
+		body: (count) => ({ guildCount: count }),
+	},
+	{
+		site: "top.gg",
+		url: (botId) => "https://top.gg/api/bots/" + botId + "/stats",
+		body: (count) => ({ server_count: count }),
+	},
+];
+
+/** Posts the server count (the total across every bot process) to one listing, if it has a token. */
+async function postCount(
+	listing: (typeof LISTINGS)[number],
+	botId: string,
+	count: number,
+): Promise<void> {
+	const token = listingToken(listing.site);
+	if (!token) return;
+	const response = await fetch(listing.url(botId), {
+		method: "POST",
+		headers: {
+			Accept: "application/json",
+			"Content-Type": "application/json",
+			Authorization: token,
+		},
+		body: JSON.stringify(listing.body(count)),
+	});
+	log.info("server count posted", {
+		site: listing.site,
+		status: response.status,
+	});
+}
 
 /** Set the bot's status (the server count) and post the count to the bot listings. */
 export async function updateActivity({
@@ -38,47 +80,7 @@ export async function updateActivity({
 						: PresenceUpdateStatus.Idle,
 				},
 			});
-		const dbgToken = listingToken("discord.bots.gg");
-		if (count !== undefined && dbgToken) {
-			const fres = await fetch(
-				"https://discord.bots.gg/api/v1/bots/" + botId + "/stats",
-				{
-					method: "POST",
-					headers: {
-						Accept: "application/json",
-						"Content-Type": "application/json",
-						Authorization: dbgToken,
-					},
-					// the total across every bot process (processStats.totalGuildCount)
-					body: JSON.stringify({ guildCount: count }),
-				},
-			);
-			log.info("server count posted", {
-				site: "discord.bots.gg",
-				status: fres.status,
-			});
-		}
-		const tggToken = listingToken("top.gg");
-		if (count !== undefined && tggToken) {
-			const fres = await fetch(
-				"https://top.gg/api/bots/" + botId + "/stats",
-				{
-					method: "POST",
-					headers: {
-						Accept: "application/json",
-						"Content-Type": "application/json",
-						Authorization: tggToken,
-					},
-					body: JSON.stringify({
-						server_count: count,
-					}),
-				},
-			);
-			log.info("server count posted", {
-				site: "top.gg",
-				status: fres.status,
-			});
-		}
+		for (const listing of LISTINGS) await postCount(listing, botId, count);
 	}
 	log.debug("posted");
 }
