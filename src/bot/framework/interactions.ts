@@ -202,7 +202,8 @@ export async function handleInteraction(
 			: i.type === d.InteractionType.ModalSubmit
 				? "modal"
 				: "component";
-	const [kind, name] = usageOf(target, surface, i);
+	const names = namesOf(target, surface, i);
+	const [kind, name] = names.usage;
 	runtime.usage.invocation(kind, name, guildId);
 	logInteraction(i, target, who);
 	responder.startAutoDefer();
@@ -240,7 +241,7 @@ export async function handleInteraction(
 			);
 		}
 	} catch (e) {
-		await answerInternalError(runtime, responder, target, who, name, e);
+		await answerInternalError(runtime, responder, names, who, e);
 		result = "error";
 	}
 	runtime.usage.result(kind, name, result, guildId);
@@ -258,9 +259,13 @@ type Presser = {
 };
 
 function presserOf(i: d.APIInteraction): Presser {
+	const userId = i.member?.user.id ?? i.user?.id;
+	// Discord sends `member` in a guild and `user` elsewhere: without either it isn't an
+	// interaction to answer as someone
+	if (userId === undefined) throw new Error("an interaction without a user");
 	return {
 		guildId: i.guild_id,
-		userId: i.member?.user.id ?? i.user?.id ?? "",
+		userId,
 		userName: i.member?.user.username ?? i.user?.username,
 		displayName: i.member
 			? shownName({
@@ -299,7 +304,7 @@ async function answerAutocomplete(
 		);
 	} catch (e) {
 		// no answer: Discord shows no suggestions
-		runtime.reportError(guildId, sourceOf(target), e, {
+		runtime.reportError(guildId, namesOf(target, "slash", i).source, e, {
 			channel_id: channelId,
 			user_id: userId,
 			route: "autocomplete " + usageName.slash(target.path),
@@ -331,16 +336,15 @@ function logInteraction(
 async function answerInternalError(
 	runtime: Runtime,
 	responder: Responder,
-	target: Target,
+	names: ReturnType<typeof namesOf>,
 	{ guildId, userId, channelId }: Presser,
-	route: string,
 	e: unknown,
 ): Promise<void> {
 	const code = createErrorCode();
-	runtime.reportError(guildId, sourceOf(target), e, {
+	runtime.reportError(guildId, names.source, e, {
 		channel_id: channelId,
 		user_id: userId,
-		route,
+		route: names.usage[1],
 		error_code: code,
 	});
 	// the error is reported; the reply failing too mustn't skip the count and finish()
@@ -382,42 +386,69 @@ function handlerGuildId(
 		: undefined;
 }
 
-/** The usage counters' kind and name (usage.ts). */
-function usageOf(
+/**
+ * What a press of `target` is called: the usage counters' kind and name, and the source
+ * error reports name. A modal submit counts as the modal, whatever opened it.
+ */
+function namesOf(
 	target: Target,
 	surface: Surface,
 	i: d.APIInteraction,
-): ["slash" | "component" | "context_menu", string] {
-	if (target.kind === "slash") return ["slash", usageName.slash(target.path)];
-	// a command that's gone: counted under "unknown" names, never its own
-	if (
-		target.kind === "unknown" &&
-		i.type === d.InteractionType.ApplicationCommand
-	)
-		return i.data.type === d.ApplicationCommandType.ChatInput
-			? ["slash", "/unknown"]
-			: ["context_menu", "unknown"];
-	if (target.kind === "menu") return ["context_menu", MESSAGE_MENU_NAME];
-	if (surface === "modal") return ["component", usageName.modal];
-	if (target.kind === "action") return ["component", MESSAGE_ACTION_PREFIX];
-	if (target.kind === "element")
-		return ["component", target.usage ?? usageName.element(target.element)];
-	if (target.kind === "route")
-		return ["component", usageName.route(target.route)];
-	return [
+): {
+	usage: ["slash" | "component" | "context_menu", string];
+	source: string;
+} {
+	const component = (
+		name: string,
+	): ["slash" | "component" | "context_menu", string] => [
 		"component",
-		(target.kind === "stale" && target.usage) || "unknown",
+		surface === "modal" ? usageName.modal : name,
 	];
-}
-
-function sourceOf(target: Target): string {
-	if (target.kind === "slash") return "cmd:" + target.command.name;
-	if (target.kind === "element") return "el:" + target.element.kind;
-	if (target.kind === "route") return "route:" + target.route.prefix;
-	if (target.kind === "menu") return "menu:" + MESSAGE_MENU_NAME;
-	if (target.kind === "action") return "route:" + MESSAGE_ACTION_PREFIX;
-	if (target.kind === "unknown") return "unknown";
-	return "el:unknown";
+	switch (target.kind) {
+		case "slash":
+			return {
+				usage: ["slash", usageName.slash(target.path)],
+				source: "cmd:" + target.command.name,
+			};
+		case "menu":
+			return {
+				usage: ["context_menu", MESSAGE_MENU_NAME],
+				source: "menu:" + MESSAGE_MENU_NAME,
+			};
+		case "unknown":
+			// a command that's gone: counted under "unknown" names, never its own
+			return {
+				usage:
+					i.type !== d.InteractionType.ApplicationCommand
+						? component("unknown")
+						: i.data.type === d.ApplicationCommandType.ChatInput
+							? ["slash", "/unknown"]
+							: ["context_menu", "unknown"],
+				source: "unknown",
+			};
+		case "action":
+			return {
+				usage: component(MESSAGE_ACTION_PREFIX),
+				source: "route:" + MESSAGE_ACTION_PREFIX,
+			};
+		case "element":
+			return {
+				usage: component(
+					target.usage ?? usageName.element(target.element),
+				),
+				source: "el:" + target.element.kind,
+			};
+		case "route":
+			return {
+				usage: component(usageName.route(target.route)),
+				source: "route:" + target.route.prefix,
+			};
+		case "stale":
+			return {
+				usage: component(target.usage || "unknown"),
+				source: "el:unknown",
+			};
+	}
 }
 
 async function run(
@@ -523,12 +554,14 @@ async function runElement(
 	if (stale) runtime.usage.event("element_stale", stale, i.guild_id);
 	// a stored state the element can't render: the presser was told it's no longer
 	// active, and the error goes to the reports
-	if (error !== undefined)
-		runtime.reportError(i.guild_id, sourceOf(target), error, {
+	if (error !== undefined) {
+		const names = namesOf(target, ctx.surface, i);
+		runtime.reportError(i.guild_id, names.source, error, {
 			channel_id: ctx.channelId,
 			user_id: ctx.user.id,
-			route: usageOf(target, ctx.surface, i)[1],
+			route: names.usage[1],
 		});
+	}
 	for (const r of responses) await send(r);
 	return denied ? "denied" : "ok";
 }

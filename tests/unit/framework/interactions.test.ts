@@ -227,6 +227,15 @@ describe("interaction dispatch", () => {
 		]);
 	});
 
+	it("refuses an interaction with no user, rather than answer it as nobody", async () => {
+		const { handle, sent } = await setup();
+		const { member: _m, ...noUser } = click("TR|1");
+		await expect(handle(noUser)).rejects.toThrow(
+			"an interaction without a user",
+		);
+		expect(sent).toEqual([]);
+	});
+
 	it("answers, and counts each invocation and its result", async () => {
 		const { handle, sent, counted } = await setup();
 		await handle(slash("ok"));
