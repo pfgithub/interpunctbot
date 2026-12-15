@@ -12,7 +12,6 @@ import {
 	fitsLimits,
 	fail,
 	isDesignCode,
-	labelled,
 	message,
 	messageUrl,
 	modal,
@@ -26,7 +25,6 @@ import {
 	route,
 	starterDesign,
 	textBlock,
-	textInput,
 	type Ctx,
 	type Design,
 	type Layout,
@@ -36,6 +34,7 @@ import {
 	MAX_MODAL_TEXT,
 } from "../../framework";
 import { permissionsIn } from "./permissions";
+import { messageField } from "./write";
 
 /** The message is the bot's and the user has Manage Messages in its channel. */
 export function canEdit(ctx: Ctx, m: FetchedMessage): boolean {
@@ -141,20 +140,7 @@ export function editor(m: FetchedMessage): Response {
 			title: "Edit message",
 			customId: editRoute.id(m.channelId, m.id),
 			items: [
-				labelled({
-					label: "Message",
-					description: "Text, or a design code from the website.",
-					key: "value",
-					input: textInput({
-						style: "paragraph",
-						minLength: 1,
-						maxLength: MAX_MODAL_TEXT,
-						required: true,
-						...(value && value.length <= MAX_MODAL_TEXT
-							? { value }
-							: {}),
-					}),
-				}),
+				messageField(value),
 				modalText(raw(designHint(m.content, design))),
 			],
 		}),
