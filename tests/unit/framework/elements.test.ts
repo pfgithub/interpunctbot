@@ -503,10 +503,9 @@ describe("an unfinished form", () => {
 	});
 	const submitted = (ctx: Ctx, name: string): Ctx => ({
 		...ctx,
-		input: new Input(
-			[],
-			new Map([["name", { kind: "text", value: name }]]),
-		),
+		input: new Input({
+			fields: new Map([["name", { kind: "text", value: name }]]),
+		}),
 	});
 
 	it("a refused submit keeps what was typed, and Keep editing opens it again", async () => {

@@ -66,15 +66,26 @@ type SelectType =
 	| d.ComponentType.ChannelSelect;
 
 export class Input {
+	/** what was chosen in the select that was used (empty for a modal) */
+	readonly selected: readonly string[];
+	/** a modal's fields, by their key (none for a select) */
+	readonly fields: ReadonlyMap<string, Field>;
+	private readonly resolved: Resolved;
+	/** the type of the select that was used (none for a modal) */
+	private readonly selectType?: SelectType;
+
+	/** A select's press (its values and type) or a modal's submit (its fields), with what Discord resolved. */
 	constructor(
-		/** what was chosen in the select that was used (empty for a modal) */
-		readonly selected: readonly string[],
-		/** a modal's fields, by their key */
-		readonly fields: ReadonlyMap<string, Field>,
-		private readonly resolved: Resolved = {},
-		/** the type of the select that was used (none for a modal) */
-		private readonly selectType?: SelectType,
-	) {}
+		from: (
+			| { select: { values: readonly string[]; type: SelectType } }
+			| { fields: ReadonlyMap<string, Field> }
+		) & { resolved?: Resolved },
+	) {
+		this.selected = "select" in from ? from.select.values : [];
+		this.fields = "fields" in from ? from.fields : new Map();
+		this.resolved = from.resolved ?? {};
+		if ("select" in from) this.selectType = from.select.type;
+	}
 
 	private field<K extends Field["kind"]>(
 		key: string,
@@ -206,12 +217,10 @@ export function readInput(
 		const data = i.data;
 		if (!("values" in data)) return undefined;
 		return {
-			input: new Input(
-				data.values,
-				new Map(),
-				resolvedOf(data),
-				data.component_type,
-			),
+			input: new Input({
+				select: { values: data.values, type: data.component_type },
+				resolved: resolvedOf(data),
+			}),
 			parts: data.values,
 		};
 	}
@@ -233,7 +242,7 @@ export function readInput(
 		}
 	}
 	return {
-		input: new Input([], fields, resolvedOf(i.data)),
+		input: new Input({ fields, resolved: resolvedOf(i.data) }),
 		parts,
 	};
 }
