@@ -21,9 +21,9 @@ test("bot processes get the launcher's flags but not the right to start processe
 	]);
 });
 
-test("bot processes get --disable-proto=delete even when the launcher hasn't it", () => {
-	expect(botProcessFlags([])).toEqual(["--disable-proto=delete"]);
+test("bot processes get no flag the launcher hasn't", () => {
+	expect(botProcessFlags([])).toEqual([]);
 	expect(botProcessFlags(["--disable-proto=throw"])).toEqual([
-		"--disable-proto=delete",
+		"--disable-proto=throw",
 	]);
 });
