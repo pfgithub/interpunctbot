@@ -344,10 +344,7 @@ describe("what the framework sends for settings, autoban and tickets", () => {
 				// permission bits in channel overwrites
 				(_k, v: unknown) => (typeof v === "bigint" ? `${v}n` : v),
 				"\t",
-			).replace(
-				/error code `[0-9a-z]+`(.*)\*\*Error Code\*\*: `[0-9a-z]+`/g,
-				"error code `CODE`$1**Error Code**: `CODE`",
-			) + "\n",
+			).replace(/this code: `[0-9a-z]+`/g, "this code: `CODE`") + "\n",
 		).toMatchFileSnapshot("__snapshots__/wire-features.json");
 	});
 });

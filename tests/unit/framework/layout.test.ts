@@ -323,7 +323,7 @@ describe("layout replies", () => {
 			components: [
 				{
 					type: 10,
-					content: "<:success:508840840416854026> shown <@9>",
+					content: "<:success:0> shown <@9>",
 				},
 			],
 			allowed_mentions: { parse: [], users: ["9"], roles: [] },
@@ -339,7 +339,7 @@ describe("layout replies", () => {
 				send: "20",
 				body: expect.objectContaining({
 					components: [
-						{ type: 10, content: "<@30>,  " },
+						{ type: 10, content: "<@30>, " },
 						expect.objectContaining({ type: 9 }),
 					],
 					flags: V2,
@@ -351,7 +351,7 @@ describe("layout replies", () => {
 		expect(
 			(sent[1] as { body: { components: { content: string }[] } }).body
 				.components[0]!.content,
-		).toBe("<@30>, <:success:508840840416854026> shown <@9>");
+		).toBe("<@30>, <:success:0> shown <@9>");
 	});
 
 	it("an edit with a layout clears a legacy message's content and embeds; a legacy edit doesn't", () => {
