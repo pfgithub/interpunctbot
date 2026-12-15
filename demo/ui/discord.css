@@ -33,8 +33,7 @@
 	--mono:
 		"gg mono", "Source Code Pro", Consolas, "Andale Mono", "Lucida Console",
 		"DejaVu Sans Mono", "Liberation Mono", Monaco, "Courier New", monospace;
-	font-family:
-		"gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+	font-family: "gg sans", Arial, system-ui, sans-serif;
 	font-size: 16px;
 	color: var(--text);
 	background: var(--bg);
