@@ -14,6 +14,7 @@ import {
 	element,
 	labelled,
 	layout,
+	MAX_MODAL_TEXT,
 	modal,
 	modalText,
 	raw,
@@ -43,6 +44,12 @@ type Msg = { t: "add" } | { t: "edit"; i: number } | { t: "settings" };
 
 /** A message holds at most 40 components: the replies past these are listed by name. */
 const SHOWN = 15;
+
+/** Who may change the saved replies (here and in the message menu) and the quote lists. */
+export const manageServer: InServer = {
+	guild: true,
+	runner: ["manage_server"],
+};
 
 async function load(ctx: GuildCtx): Promise<State> {
 	const guild = ctx.guild;
@@ -141,11 +148,11 @@ function render(state: State) {
 	]);
 }
 
-function form(title: string, msg: Msg, name = "", text = "", design?: Design) {
-	const editing = msg.t === "edit";
-	const value = boxValue(text, design);
+/** The form that adds a reply, or edits `editing` (its name and text are filled in). */
+function form(msg: Msg, editing?: Reply) {
+	const value = editing ? boxValue(editing.text, editing.design) : "";
 	return modal<Msg>({
-		title,
+		title: editing ? "Edit the reply" : "Add a reply",
 		keepDraft: false,
 		items: [
 			labelled({
@@ -155,7 +162,7 @@ function form(title: string, msg: Msg, name = "", text = "", design?: Design) {
 				input: textInput({
 					maxLength: 32,
 					placeholder: "rules",
-					...(name ? { value: name } : {}),
+					...(editing ? { value: editing.name } : {}),
 				}),
 			}),
 			labelled({
@@ -167,11 +174,11 @@ function form(title: string, msg: Msg, name = "", text = "", design?: Design) {
 				input: textInput({
 					style: "paragraph",
 					required: !editing,
-					maxLength: 4000,
+					maxLength: MAX_MODAL_TEXT,
 					...(value ? { value } : {}),
 				}),
 			}),
-			modalText(raw(designHint(text, design))),
+			modalText(raw(designHint(editing?.text ?? "", editing?.design))),
 		],
 		on: msg,
 	});
@@ -184,7 +191,7 @@ export const repliesPanel = element<State, Msg, InServer>({
 	kind: "CUSTOMCMDS",
 	home: (ctx) => load(ctx),
 	openedBy: { slash: "command" },
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	encode: (msg) =>
 		msg.t === "edit" ? ["e", String(msg.i)] : [msg.t === "add" ? "a" : "s"],
 	decode([tag, i]) {
@@ -205,16 +212,7 @@ export const repliesPanel = element<State, Msg, InServer>({
 			return { state: await load(ctx) };
 		if (!ctx.input?.fields.has("name"))
 			return {
-				modal:
-					entry?.type === "reply"
-						? form(
-								"Edit the reply",
-								msg,
-								entry.name,
-								entry.text,
-								entry.design,
-							)
-						: form("Add a reply", msg),
+				modal: form(msg, entry?.type === "reply" ? entry : undefined),
 			};
 		const name = ctx.input.text("name");
 		const outcome = await saveReply(ctx, guildId, {
@@ -242,7 +240,7 @@ export const savedRepliesCommand: Command = command({
 		noExamples: "The panel is interactive.",
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	async run(ctx) {
 		return repliesPanel.create(ctx, await load(ctx), {
 			visibility: "private",
