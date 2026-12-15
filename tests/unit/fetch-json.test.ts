@@ -37,4 +37,13 @@ describe("fetchJson", () => {
 			"fetchJson: 404 Not Found for https://example.com/api/x",
 		);
 	});
+
+	it("KNOWN BUG: the error's message holds the interpolated values, which can be what a user typed (an error report must not)", async () => {
+		stubFetch(404, {});
+		await expect(
+			fetchJson`https://example.com/api/games?abbreviation=${"typed by someone"}`,
+		).rejects.toThrow(
+			"fetchJson: 404 Not Found for https://example.com/api/games?abbreviation=typed%20by%20someone",
+		);
+	});
 });
