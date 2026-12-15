@@ -3,10 +3,6 @@
 import { embed, raw, type Msg } from "../../framework";
 import { escapeMarkdown } from "../../framework/markup";
 
-/** Embed fields keep at most 2000 characters. */
-const cut = (text: string) =>
-	text.length > 2000 ? text.substring(0, 1997) + "..." : text;
-
 /** What a reply shows; `title` and `description` are markdown, already escaped. */
 export type Card = {
 	url: string;
@@ -21,10 +17,8 @@ export type Card = {
 const EMBED_COLOR = 0x2f3136;
 
 export function cardMessage(card: Card, asEmbed: boolean): Msg {
-	const title = cut(card.title);
-	const description = cut(card.description);
-	const footer = cut(card.footer);
-	const url = cut(card.url);
+	// the framework cuts an embed's fields and a message's text to Discord's limits
+	const { title, description, footer, url } = card;
 	if (asEmbed)
 		return {
 			text: raw("\u200b"),
