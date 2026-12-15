@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { rowsOf, textOf } from "../harness/layout";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
 
 const POST_MSG = "POST /channels/:channel_id/messages";
@@ -14,14 +15,18 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 describe("Discord's limits on what users type", () => {
 	const t = useBot();
 
-	function setup() {
+	/** A guild; `settings` are columns of its row, stored before it's delivered. */
+	async function setup(settings: { [column: string]: string } = {}) {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
-		const role = guild.addRole("cool");
-		botRole.position = 10;
+		const cols = Object.entries({ prefix: "ip!", ...settings });
+		if (Object.keys(settings).length)
+			await t.bot.query(
+				`insert into guilds (id, ${cols.map(([k]) => k).join(", ")}) values (?, ${cols.map(() => "?").join(", ")})`,
+				[guild.id, ...cols.map(([, v]) => v)],
+			);
 		t.discord.deliverGuild(guild);
-		return { guild, general, owner: guild.owner, role };
+		return { guild, general, owner: guild.owner };
 	}
 
 	/** The messages the bot tried to post after `cmd`: status, and what Discord got. */
@@ -41,75 +46,36 @@ describe("Discord's limits on what users type", () => {
 			.map((c) => ({
 				status: c.status,
 				content: t.discord.redact(String(c.body.content ?? "")),
-				labels: ((c.body.components ?? []) as any[]).flatMap((r) =>
-					(r.components ?? []).map((b: any) => b.label as string),
-				),
 			}));
 	}
 
-	it("a ticket button label longer than 80 characters", async () => {
-		const s = setup();
-		const label = "Open a ticket ".repeat(7).trim(); // 97 characters
-		const sent = await run(
-			s.general,
-			s.owner,
-			"ip!createticketbtn " + label,
-		);
-		// cut to Discord's 80 characters
-		expect(sent.map((m) => [m.status, m.labels])).toEqual([
-			[200, [label.substring(0, 79) + "…"]],
-		]);
-	});
-
-	it("a role button label longer than 80 characters", async () => {
-		const s = setup();
-		const label = "Be cool ".repeat(12).trim(); // 95 characters
-		const sent = await run(
-			s.general,
-			s.owner,
-			`ip!grantrolebtn \`${label}\` <@&${s.role.id}>`,
-		);
-		// cut to Discord's 80 characters
-		expect(sent.map((m) => [m.status, m.labels])).toEqual([
-			[200, [label.substring(0, 79) + "…"]],
-		]);
-	});
-
 	it("a custom command whose text is one line close to 2000 characters", async () => {
-		const s = setup();
 		const text = "x".repeat(1990);
-		await run(s.general, s.owner, "ip!command add long " + text);
+		// a saved reply, as /command stores it
+		const s = await setup({
+			custom_commands: JSON.stringify({
+				long: { type: "command", text },
+			}),
+		});
 		const sent = await run(s.general, s.owner, "ip!long");
 		// `<@user>, ` makes the line longer than 2000 characters: it is cut into two messages
 		expect(sent.map((m) => m.status)).toEqual([200, 200]);
 		expect(sent.map((m) => m.content).join("")).toBe(
-			"<@<user:owner>>,  " + text,
+			"<@<user:owner>>, " + text,
 		);
 	});
 
 	it("a typed duration longer than an autocomplete choice may be", async () => {
-		const s = setup();
+		const s = await setup();
 		const start = t.discord.mark();
-		t.discord.autocomplete(s.general, s.owner, "autodelete", [
+		t.discord.autocomplete(s.general, s.owner, "remindme", [
 			{
-				type: 2,
-				name: "add",
-				options: [
-					{
-						type: 1,
-						name: "prefix",
-						options: [
-							{ type: 3, name: "prefix", value: "!!" },
-							{
-								type: 3,
-								name: "time",
-								value: "1h " + "2".repeat(120),
-								focused: true,
-							},
-						],
-					},
-				],
+				type: 3,
+				name: "when",
+				value: "1h " + "2".repeat(120),
+				focused: true,
 			},
+			{ type: 3, name: "message", value: "hi" },
 		]);
 		await t.discord.waitForCall((c) => c.route === CALLBACK, {
 			after: start,
@@ -126,11 +92,9 @@ describe("an answer Discord refuses (Invalid Form Body)", () => {
 	const t = useBot();
 
 	type Button = { custom_id?: string; label?: string };
-	const buttons = (msg: { components: unknown }) =>
-		(msg.components as { components: Button[] }[]).flatMap(
-			(r) => r.components,
-		);
-	const named = (msg: { components: unknown }, name: string) =>
+	const buttons = (msg: { components?: any[] }): Button[] =>
+		rowsOf(msg).flatMap((r) => r.components);
+	const named = (msg: { components?: any[] }, name: string) =>
 		buttons(msg).find((b) => b.custom_id?.endsWith("|" + name))!.custom_id!;
 
 	/** A tic tac toe game alice started; bob is yet to join. */
@@ -162,16 +126,14 @@ describe("an answer Discord refuses (Invalid Form Body)", () => {
 			[204, 4],
 		]);
 		expect(r.type).toBe(4);
-		expect(r.data.content).toBe(
-			"Uh oh! Something went wrong while handling this interaction",
-		);
+		expect(r.data.content).toContain("Something went wrong on my side");
 		// the join was stored before the answer: the message still shows the old render, so
 		// the next press redraws the game as stored (E1), and its buttons act
 		const redraw = await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(s.msg, s.bob, named(s.msg, "join")),
 		);
 		expect(redraw.type).toBe(7);
-		expect(t.discord.redact(redraw.data.content)).toBe(
+		expect(t.discord.redact(textOf(redraw.data))).toBe(
 			"It's your turn <@<user:alice>>, You are X",
 		);
 		const moved = await t.discord.waitForInteractionResponse(
@@ -182,7 +144,7 @@ describe("an answer Discord refuses (Invalid Form Body)", () => {
 			),
 		);
 		expect(moved.type).toBe(7);
-		expect(t.discord.redact(moved.data.content)).toBe(
+		expect(t.discord.redact(textOf(moved.data))).toBe(
 			"It's your turn <@<user:bob>>, You are O",
 		);
 	});

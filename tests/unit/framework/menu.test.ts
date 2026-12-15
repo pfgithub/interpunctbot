@@ -120,7 +120,7 @@ describe("the message context menu", () => {
 		await handle(menu("43"));
 		expect(sent.map(data).map((d) => [d.content, d.flags])).toEqual([
 			["There's nothing I can do with this message.", 64],
-			["<:error:508841130503438356> I can't find that message.", 64],
+			["<:error:0> I can't find that message.", 64],
 		]);
 	});
 
@@ -137,11 +137,11 @@ describe("the message context menu", () => {
 		await handle(press("MSGACT|source"));
 		expect(sent.map(data).map((d) => d.content)).toEqual([
 			"editing from the bot",
-			"<:error:508841130503438356> not mine",
+			"<:error:0> not mine",
 			"from the bot",
-			"<:error:508841130503438356> That action is no longer available.",
-			"<:error:508841130503438356> I can't find that message any more.",
-			"<:error:508841130503438356> I can't find that message any more.",
+			"<:error:0> That action is no longer available.",
+			"<:error:0> I can't find that message any more.",
+			"<:error:0> I can't find that message any more.",
 		]);
 		expect(new Set(usage)).toEqual(new Set(["component|MSGACT|ok"]));
 	});

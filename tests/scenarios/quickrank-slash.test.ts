@@ -233,7 +233,7 @@ describe("/quickrank and /rank", () => {
 		await step("owner", { submit: { Names: "__proto__" } });
 		expect(text("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: \`__proto__\` can't be a name: choose another."
+			  :warning: \`__proto__\` can't be a name. Choose another."
 		`);
 		expect(await stored()).toBeUndefined();
 	}, 60_000);

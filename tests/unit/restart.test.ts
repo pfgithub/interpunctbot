@@ -37,11 +37,7 @@ describe("the restart report", () => {
 			reportRestart(file, edit, 6_500),
 		]);
 		expect(edits).toEqual([
-			[
-				"123",
-				"456",
-				"<:success:508840840416854026> Bot restarted in 5 seconds, 500ms.",
-			],
+			["123", "456", "<:success:0> Bot restarted in 5 seconds, 500ms."],
 		]);
 		expect(existsSync(file)).toBe(false);
 	});

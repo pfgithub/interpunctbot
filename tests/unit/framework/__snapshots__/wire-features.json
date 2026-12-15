@@ -1,306 +1,204 @@
 [
 	{
 		"slash": {
-			"set": {
+			"settings": {
 				"type": 1,
-				"description": "Change inter·punct's settings for this server.",
-				"default_member_permissions": null,
-				"options": [
-					{
-						"type": 1,
-						"name": "prefix",
-						"description": "Change the prefix for text commands on this server.",
-						"options": [
-							{
-								"type": 3,
-								"description": "The new prefix, like ! or ip! (the default is ip!)",
-								"required": true,
-								"name": "to"
-							}
-						]
-					},
-					{
-						"type": 1,
-						"name": "fun",
-						"description": "Turn fun commands and games on or off for this server.",
-						"options": [
-							{
-								"type": 3,
-								"description": "Enable turns fun on, disable turns it off",
-								"required": true,
-								"choices": [
-									{
-										"name": "On",
-										"value": "enable"
-									},
-									{
-										"name": "Off",
-										"value": "disable"
-									}
-								],
-								"name": "to"
-							}
-						]
-					},
-					{
-						"type": 1,
-						"name": "show_errors",
-						"description": "Choose who sees error messages from text commands.",
-						"options": [
-							{
-								"type": 3,
-								"description": "Who sees errors: Everyone, Admins (Manage Server or the bot manager role) or Hidden",
-								"required": true,
-								"choices": [
-									{
-										"name": "Everyone",
-										"value": "always"
-									},
-									{
-										"name": "Admins",
-										"value": "admins"
-									},
-									{
-										"name": "Hidden",
-										"value": "never"
-									}
-								],
-								"name": "to"
-							}
-						]
-					},
-					{
-						"type": 1,
-						"name": "show_unknown_command",
-						"description": "Choose who is told when a text command doesn't exist.",
-						"options": [
-							{
-								"type": 3,
-								"description": "Who is told: Everyone, Admins (Manage Server or the bot manager role) or Hidden",
-								"required": true,
-								"choices": [
-									{
-										"name": "Everyone",
-										"value": "always"
-									},
-									{
-										"name": "Admins",
-										"value": "admins"
-									},
-									{
-										"name": "Hidden",
-										"value": "never"
-									}
-								],
-								"name": "to"
-							}
-						]
-					},
-					{
-						"type": 1,
-						"name": "manage_bot_role",
-						"description": "Let members with a role change inter·punct's settings.",
-						"options": [
-							{
-								"type": 8,
-								"description": "The role whose members can manage inter·punct",
-								"required": true,
-								"name": "to"
-							}
-						]
-					}
+				"description": "Everything inter·punct does on this server, in one panel: welcome messages, tickets, ranks and more.",
+				"default_member_permissions": "32",
+				"options": [],
+				"contexts": [
+					0
+				]
+			},
+			"autoban": {
+				"type": 1,
+				"description": "Ban members who join with certain words in their name: the list of words, to add or remove some.",
+				"default_member_permissions": "36",
+				"options": [],
+				"contexts": [
+					0
 				]
 			},
 			"ticket": {
 				"type": 1,
-				"description": "Configure tickets",
-				"default_member_permissions": null,
-				"options": [
-					{
-						"type": 1,
-						"name": "setup",
-						"description": "Show the step-by-step guide to setting up tickets.",
-						"options": []
-					},
-					{
-						"type": 1,
-						"name": "category",
-						"description": "Set the category that new tickets are created in.",
-						"options": [
-							{
-								"type": 7,
-								"description": "The category for ticket channels",
-								"required": true,
-								"channel_types": [
-									4
-								],
-								"name": "category"
-							}
-						]
-					},
-					{
-						"type": 1,
-						"name": "invitation",
-						"description": "Set the message that members react to to open a ticket.",
-						"options": [
-							{
-								"type": 3,
-								"description": "The invitation message's link (right click it and select Copy Message Link)",
-								"required": true,
-								"name": "message_link"
-							}
-						]
-					},
-					{
-						"type": 1,
-						"name": "welcome",
-						"description": "Set the message sent at the top of every new ticket.",
-						"options": [
-							{
-								"type": 3,
-								"description": "What to say in new tickets (leave empty to remove it)",
-								"required": false,
-								"name": "message"
-							}
-						]
-					},
-					{
-						"type": 1,
-						"name": "logs_transcripts",
-						"description": "Copy every message sent in tickets into a channel.",
-						"options": [
-							{
-								"type": 7,
-								"description": "The channel to copy ticket messages into",
-								"required": true,
-								"name": "log_channel"
-							}
-						]
-					},
-					{
-						"type": 1,
-						"name": "ping",
-						"description": "Mention your staff when a member writes their first message in their ticket.",
-						"options": [
-							{
-								"type": 3,
-								"description": "Who to mention, like @Moderators, with any text (leave empty to turn it off)",
-								"required": false,
-								"name": "who"
-							}
-						]
-					},
-					{
-						"type": 1,
-						"name": "autoclose",
-						"description": "Close new tickets that the member who opened them never writes in.",
-						"options": [
-							{
-								"type": 3,
-								"description": "How long a ticket can stay without a message from its member, like 15m (0s turns it off)",
-								"required": true,
-								"autocomplete": false,
-								"name": "time"
-							}
-						]
-					},
-					{
-						"type": 1,
-						"name": "deletetime",
-						"description": "Set how long a closed ticket stays before its channel is deleted.",
-						"options": [
-							{
-								"type": 3,
-								"description": "How long to wait after closing, like 1m (0s sets the default, 1 minute)",
-								"required": true,
-								"autocomplete": false,
-								"name": "time"
-							}
-						]
-					},
-					{
-						"type": 1,
-						"name": "diagnose",
-						"description": "Show the next missing step of your ticket setup.",
-						"options": []
-					},
-					{
-						"type": 1,
-						"name": "creatorcanclose",
-						"description": "Choose whether members can close their own ticket after writing in it.",
-						"options": [
-							{
-								"type": 3,
-								"description": "Yes lets members close their own ticket at any time",
-								"required": true,
-								"choices": [
-									{
-										"name": "Yes",
-										"value": "yes"
-									},
-									{
-										"name": "No",
-										"value": "no"
-									}
-								],
-								"name": "can"
-							}
-						]
-					},
-					{
-						"type": 1,
-						"name": "dmonclose",
-						"description": "Choose whether members get a DM when their ticket is closed.",
-						"options": [
-							{
-								"type": 3,
-								"description": "Yes sends the member a DM when their ticket is closed",
-								"required": true,
-								"choices": [
-									{
-										"name": "Yes",
-										"value": "yes"
-									},
-									{
-										"name": "No",
-										"value": "no"
-									}
-								],
-								"name": "dm"
-							}
-						]
-					},
-					{
-						"type": 1,
-						"name": "disable",
-						"description": "Turn tickets off and remove all ticket settings.",
-						"options": []
-					}
+				"description": "Set up tickets: a panel of every ticket setting, with a button to post where members open them.",
+				"default_member_permissions": "32",
+				"options": [],
+				"contexts": [
+					0
 				]
 			}
 		}
 	},
-	"/set prefix",
+	"/settings",
 	{
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:success:508840840416854026> Prefix changed to 1.\n> Try it out with `1 test`.",
+				"components": [
+					{
+						"type": 10,
+						"content": "## inter·punct settings\n-# For Guild. Each one's own command opens it too, like `/quickrank`."
+					},
+					{
+						"type": 17,
+						"components": [
+							{
+								"type": 9,
+								"components": [
+									{
+										"type": 10,
+										"content": "👋 **Welcome and goodbye**\n-# Welcome: off · Goodbye: off"
+									}
+								],
+								"accessory": {
+									"type": 2,
+									"style": 2,
+									"custom_id": "#0#E|SETTINGS|zik0zk|0|w",
+									"label": "→"
+								}
+							},
+							{
+								"type": 9,
+								"components": [
+									{
+										"type": 10,
+										"content": "🎫 **Tickets**\n-# Off"
+									}
+								],
+								"accessory": {
+									"type": 2,
+									"style": 2,
+									"custom_id": "#1#E|SETTINGS|zik0zk|0|t",
+									"label": "→"
+								}
+							},
+							{
+								"type": 9,
+								"components": [
+									{
+										"type": 10,
+										"content": "⭐ **Ranks**\n-# No ranks yet."
+									}
+								],
+								"accessory": {
+									"type": 2,
+									"style": 2,
+									"custom_id": "#2#E|SETTINGS|zik0zk|0|q",
+									"label": "→"
+								}
+							},
+							{
+								"type": 9,
+								"components": [
+									{
+										"type": 10,
+										"content": "🗑️ **Autodelete**\n-# No rules yet."
+									}
+								],
+								"accessory": {
+									"type": 2,
+									"style": 2,
+									"custom_id": "#3#E|SETTINGS|zik0zk|0|d",
+									"label": "→"
+								}
+							},
+							{
+								"type": 9,
+								"components": [
+									{
+										"type": 10,
+										"content": "📌 **Kept at the bottom**\n-# None yet."
+									}
+								],
+								"accessory": {
+									"type": 2,
+									"style": 2,
+									"custom_id": "#4#E|SETTINGS|zik0zk|0|p",
+									"label": "→"
+								}
+							},
+							{
+								"type": 9,
+								"components": [
+									{
+										"type": 10,
+										"content": "🚫 **Autoban**\n-# Off"
+									}
+								],
+								"accessory": {
+									"type": 2,
+									"style": 2,
+									"custom_id": "#5#E|SETTINGS|zik0zk|0|x",
+									"label": "→"
+								}
+							},
+							{
+								"type": 9,
+								"components": [
+									{
+										"type": 10,
+										"content": "💬 **Saved replies**\n-# None yet."
+									}
+								],
+								"accessory": {
+									"type": 2,
+									"style": 2,
+									"custom_id": "#6#E|SETTINGS|zik0zk|0|r",
+									"label": "→"
+								}
+							},
+							{
+								"type": 9,
+								"components": [
+									{
+										"type": 10,
+										"content": "🔘 **Role buttons**\n-# Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it."
+									}
+								],
+								"accessory": {
+									"type": 2,
+									"style": 2,
+									"custom_id": "#7#E|SETTINGS|zik0zk|0|b",
+									"label": "→"
+								}
+							},
+							{
+								"type": 14
+							},
+							{
+								"type": 9,
+								"components": [
+									{
+										"type": 10,
+										"content": "⚙️ **General**\n-# Prefix `ip!` · fun on"
+									}
+								],
+								"accessory": {
+									"type": 2,
+									"style": 2,
+									"custom_id": "#8#E|SETTINGS|zik0zk|0|g",
+									"label": "→"
+								}
+							}
+						]
+					}
+				],
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
 					"roles": []
 				},
-				"components": []
+				"flags": 32832
 			}
 		}
 	},
-	"/set prefix (no options)",
+	"/settings (as a member)",
 	{
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:508841130503438356> The current prefix for this server is ip!. To change it, use `ip!set prefix new_prefix`",
+				"content": "<:error:0> You need the **Manage Server** permission to use `/settings`.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -311,738 +209,66 @@
 			}
 		}
 	},
-	"/set prefix (as a member)",
+	"/autoban",
 	{
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/set fun",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> Expected enable | disable, got 1\nUsage: usage of /help/fun/config (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/fun/config>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/set fun (no options)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> Expected enable | disable\nUsage: usage of /help/fun/config (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/fun/config>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/set fun (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/set show_errors",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> Expected always | admins | never, got 1\nUsage: usage of /help/settings/show-errors (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-errors>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/set show_errors (no options)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> Expected always | admins | never\nUsage: usage of /help/settings/show-errors (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-errors>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/set show_errors (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/set show_unknown_command",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> Expected always | admins | never, got 1\nUsage: usage of /help/settings/show-unknown-command (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-unknown-command>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/set show_unknown_command (no options)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> Expected always | admins | never\nUsage: usage of /help/settings/show-unknown-command (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-unknown-command>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/set show_unknown_command (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/set manage_bot_role",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:success:508840840416854026> set @Helpers",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": []
-			}
-		}
-	},
-	"/set manage_bot_role (no options)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> Usage: usage of /help/settings/managebotrole (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/settings/managebotrole>\n> Error Details: <https://interpunct.info/arg/role/not-found>",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/set manage_bot_role (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket setup",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": " (slash, ip!)\n\n**Full Help**: <https://interpunct.info/help/ticket/setup>",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": []
-			}
-		}
-	},
-	"/ticket setup (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": " (slash, ip!)\n\n**Full Help**: <https://interpunct.info/help/ticket/setup>",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": []
-			}
-		}
-	},
-	"/ticket category",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> I could not find a category with that name. Make sure you have made a category and its permissions look like this: https://i.imgur.com/IgmAku7.png",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket category (no options)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> I could not find a category with that name. Make sure you have made a category and its permissions look like this: https://i.imgur.com/IgmAku7.png",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket category (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket invitation",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> Right click/tap and hold the message you want to use as an invitation message and select Copy Message Link. Then use it {Command|ticket invitation PASTE} (slash, ip!)",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket invitation (no options)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> Right click/tap and hold the message you want to use as an invitation message and select Copy Message Link. Then use it {Command|ticket invitation PASTE} (slash, ip!)",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket invitation (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket welcome",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:success:508840840416854026> Success! Ticket welcome message set.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (slash, ip!)",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": []
-			}
-		}
-	},
-	"/ticket welcome (no options)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:success:508840840416854026> Success! Ticket welcome message removed.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (slash, ip!)",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": []
-			}
-		}
-	},
-	"/ticket welcome (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket logs_transcripts",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:success:508840840416854026> Success! Messages people send in tickets will be copied into <#21>\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (slash, ip!)",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": []
-			}
-		}
-	},
-	"/ticket logs_transcripts (no options)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> Usage: usage of /help/ticket/transcripts (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/ticket/transcripts>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket logs_transcripts (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket ping",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:success:508840840416854026> Success! Ticket ping set.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (slash, ip!)",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": []
-			}
-		}
-	},
-	"/ticket ping (no options)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:success:508840840416854026> Success! Ticket ping removed.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (slash, ip!)",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": []
-			}
-		}
-	},
-	"/ticket ping (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket autoclose",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:success:508840840416854026> Success! Tickets will be automatically closed if no one has said anything after the time period.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (slash, ip!)",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": []
-			}
-		}
-	},
-	"/ticket autoclose (no options)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> Usage: usage of /help/ticket/autoclose (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/ticket/autoclose>\n> Error Details: <https://interpunct.info/arg/duration/not-found>",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket autoclose (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket deletetime",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:success:508840840416854026> Success! Tickets will deleted in 1 hour, 30 minutes after closing.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (slash, ip!)",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": []
-			}
-		}
-	},
-	"/ticket deletetime (no options)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> Usage: usage of /help/ticket/deletetime (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/ticket/deletetime>\n> Error Details: <https://interpunct.info/arg/duration/not-found>",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket deletetime (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket diagnose",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "The next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (slash, ip!)",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": []
-			}
-		}
-	},
-	"/ticket diagnose (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket creatorcanclose",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> Expected yes | no, got 1\nUsage: usage of /help/ticket/creatorcanclose (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/ticket/creatorcanclose>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket creatorcanclose (no options)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> Expected yes | no\nUsage: usage of /help/ticket/creatorcanclose (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/ticket/creatorcanclose>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket creatorcanclose (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket dmonclose",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> Expected yes | no, got 1\nUsage: usage of /help/ticket/dmonclose (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/ticket/dmonclose>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket dmonclose (no options)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> Expected yes | no\nUsage: usage of /help/ticket/dmonclose (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/ticket/dmonclose>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket dmonclose (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/ticket disable",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "Are you sure you want to disable tickets?",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
 				"components": [
 					{
 						"type": 1,
 						"components": [
 							{
 								"type": 2,
-								"style": 4,
-								"custom_id": "#0#E|TICKET_DISABLE|zik0zk|0|disable",
-								"label": "Disable Tickets"
-							},
+								"style": 2,
+								"custom_id": "#0#E|AUTOBAN|zik0zl|0|s",
+								"label": "‹ All settings"
+							}
+						]
+					},
+					{
+						"type": 10,
+						"content": "## 🚫 Autoban\n-# I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs."
+					},
+					{
+						"type": 17,
+						"components": [
+							{
+								"type": 10,
+								"content": "-# No words yet, so autoban is off. Words people put in spam accounts' names, like an invite link, go well here."
+							}
+						]
+					},
+					{
+						"type": 1,
+						"components": [
 							{
 								"type": 2,
 								"style": 1,
-								"custom_id": "#1#E|TICKET_DISABLE|zik0zk|0|cancel",
-								"label": "Cancel"
+								"custom_id": "#1#E|AUTOBAN|zik0zl|0|a",
+								"label": "Add words",
+								"emoji": {
+									"name": "➕"
+								}
 							}
 						]
 					}
-				]
+				],
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"flags": 32832
 			}
 		}
 	},
-	"/ticket disable (as a member)",
+	"/autoban (as a member)",
 	{
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+				"content": "<:error:0> You need the **Manage Server** permission to use `/autoban`.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -1053,11 +279,344 @@
 			}
 		}
 	},
+	"/ticket",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"components": [
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#0#E|TICKETS|zik0zm|0|a",
+								"label": "‹ All settings"
+							}
+						]
+					},
+					{
+						"type": 10,
+						"content": "## 🎫 Tickets\n-# Not set up: choose a category."
+					},
+					{
+						"type": 17,
+						"components": [
+							{
+								"type": 10,
+								"content": "**Category**\n-# Each ticket is a channel in it that only the member and your staff can see."
+							},
+							{
+								"type": 1,
+								"components": [
+									{
+										"type": 8,
+										"custom_id": "#1#E|TICKETS|zik0zm|0|v,category",
+										"placeholder": "Choose a category",
+										"default_values": [],
+										"channel_types": [
+											4
+										]
+									}
+								]
+							},
+							{
+								"type": 9,
+								"components": [
+									{
+										"type": 10,
+										"content": "-# No category yet? I'll make one that only your staff and I can see."
+									}
+								],
+								"accessory": {
+									"type": 2,
+									"style": 1,
+									"custom_id": "#2#E|TICKETS|zik0zm|0|m,category",
+									"label": "Make one",
+									"emoji": {
+										"name": "✨"
+									}
+								}
+							},
+							{
+								"type": 10,
+								"content": "**Staff**\n-# Pinged when the member first writes in their ticket."
+							},
+							{
+								"type": 1,
+								"components": [
+									{
+										"type": 6,
+										"custom_id": "#3#E|TICKETS|zik0zm|0|v,staff",
+										"placeholder": "Nobody is pinged",
+										"min_values": 0,
+										"max_values": 5,
+										"default_values": []
+									}
+								]
+							},
+							{
+								"type": 10,
+								"content": "**Transcripts**\n-# A copy of every message sent in tickets."
+							},
+							{
+								"type": 1,
+								"components": [
+									{
+										"type": 8,
+										"custom_id": "#4#E|TICKETS|zik0zm|0|v,transcripts",
+										"placeholder": "No transcripts",
+										"min_values": 0,
+										"default_values": [],
+										"channel_types": [
+											0
+										]
+									}
+								]
+							},
+							{
+								"type": 10,
+								"content": "**Close tickets nobody wrote in**\n-# When the member never writes."
+							},
+							{
+								"type": 1,
+								"components": [
+									{
+										"type": 3,
+										"custom_id": "#5#E|TICKETS|zik0zm|0|v,autoclose",
+										"placeholder": "Never",
+										"options": [
+											{
+												"label": "Never",
+												"value": "never",
+												"default": true
+											},
+											{
+												"label": "After 1 hour",
+												"value": "3600000",
+												"default": false
+											},
+											{
+												"label": "After 6 hours",
+												"value": "21600000",
+												"default": false
+											},
+											{
+												"label": "After 1 day",
+												"value": "86400000",
+												"default": false
+											},
+											{
+												"label": "After 3 days",
+												"value": "259200000",
+												"default": false
+											},
+											{
+												"label": "After 1 week",
+												"value": "604800000",
+												"default": false
+											}
+										]
+									}
+								]
+							},
+							{
+								"type": 10,
+								"content": "**When a ticket closes**\n-# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts."
+							},
+							{
+								"type": 1,
+								"components": [
+									{
+										"type": 3,
+										"custom_id": "#6#E|TICKETS|zik0zm|0|v,deletetime",
+										"placeholder": "Delete it after a minute",
+										"options": [
+											{
+												"label": "Delete it after 1 minute",
+												"value": "60000",
+												"default": true
+											},
+											{
+												"label": "Delete it after 5 minutes",
+												"value": "300000",
+												"default": false
+											},
+											{
+												"label": "Delete it after 1 hour",
+												"value": "3600000",
+												"default": false
+											},
+											{
+												"label": "Delete it after 1 day",
+												"value": "86400000",
+												"default": false
+											}
+										]
+									}
+								]
+							},
+							{
+								"type": 1,
+								"components": [
+									{
+										"type": 3,
+										"custom_id": "#7#E|TICKETS|zik0zm|0|v,closing",
+										"placeholder": "Only staff close tickets, nobody is told",
+										"min_values": 0,
+										"max_values": 2,
+										"options": [
+											{
+												"label": "Members can close their own ticket",
+												"value": "creator",
+												"description": "Even after writing in it",
+												"default": true
+											},
+											{
+												"label": "Tell the member when it closes",
+												"value": "dm",
+												"description": "In a direct message, with who closed it",
+												"default": true
+											}
+										]
+									}
+								]
+							},
+							{
+								"type": 14
+							},
+							{
+								"type": 9,
+								"components": [
+									{
+										"type": 10,
+										"content": "**Welcome message**\n-# None: tickets start with the member's mention only."
+									}
+								],
+								"accessory": {
+									"type": 2,
+									"style": 2,
+									"custom_id": "#8#E|TICKETS|zik0zm|0|w",
+									"label": "Edit"
+								}
+							},
+							{
+								"type": 9,
+								"components": [
+									{
+										"type": 10,
+										"content": "**Question before it opens**\n-# None: the ticket opens at once."
+									}
+								],
+								"accessory": {
+									"type": 2,
+									"style": 2,
+									"custom_id": "#9#E|TICKETS|zik0zm|0|q",
+									"label": "Edit"
+								}
+							}
+						]
+					},
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 1,
+								"custom_id": "#a#E|TICKETS|zik0zm|0|p",
+								"label": "Post the button",
+								"emoji": {
+									"name": "📮"
+								},
+								"disabled": true
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#b#E|TICKETS|zik0zm|0|t",
+								"label": "Open a test ticket",
+								"disabled": true
+							},
+							{
+								"type": 2,
+								"style": 4,
+								"custom_id": "#c#E|TICKETS|zik0zm|0|o",
+								"label": "Turn tickets off",
+								"disabled": true
+							}
+						]
+					}
+				],
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"flags": 32832
+			}
+		}
+	},
+	"/ticket (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:0> You need the **Manage Server** permission to use `/ticket`.",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"ip!settings ",
+	{
+		"send": "20",
+		"body": {
+			"content": "",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!settings (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"content": "",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!settings (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:0> You need the **Manage Server** permission to use `ip!settings`.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
 	"ip!set prefix 1",
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> Prefix changed to 1.\n> Try it out with `1 test`.",
+			"content": "<@30>, `ip!set prefix` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1068,16 +627,9 @@
 	},
 	"ip!set prefix (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"✅"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> Prefix changed to 1.\n> Try it out with `1 test`.",
+			"content": "<@30>, `ip!set prefix` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1092,7 +644,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> The current prefix for this server is ip!. To change it, use `ip!set prefix new_prefix`",
+			"content": "<@30>, `ip!set prefix` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1105,7 +657,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@31>, `ip!set prefix` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1118,7 +670,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> Prefix changed to 1.\n> Try it out with `1 test`.",
+			"content": "<@30>, `ip!prefix` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1129,16 +681,9 @@
 	},
 	"ip!prefix (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"✅"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> Prefix changed to 1.\n> Try it out with `1 test`.",
+			"content": "<@30>, `ip!prefix` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1153,7 +698,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> The current prefix for this server is ip!. To change it, use `ip!set prefix new_prefix`",
+			"content": "<@30>, `ip!prefix` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1166,7 +711,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@31>, `ip!prefix` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1179,7 +724,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Expected enable | disable, got 1\nUsage: usage of /help/fun/config (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fun/config>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"content": "<@30>, `ip!fun` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1190,16 +735,9 @@
 	},
 	"ip!fun (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"❌"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Expected enable | disable, got 1\nUsage: usage of /help/fun/config (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fun/config>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"content": "<@30>, `ip!fun` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1214,7 +752,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Expected enable | disable\nUsage: usage of /help/fun/config (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fun/config>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"content": "<@30>, `ip!fun` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1227,7 +765,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@31>, `ip!fun` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1240,7 +778,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never, got 1\nUsage: usage of /help/settings/show-errors (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-errors>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"content": "<@30>, `ip!set showerrors` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1251,16 +789,9 @@
 	},
 	"ip!set showerrors (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"❌"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never, got 1\nUsage: usage of /help/settings/show-errors (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-errors>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"content": "<@30>, `ip!set showerrors` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1275,7 +806,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never\nUsage: usage of /help/settings/show-errors (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-errors>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"content": "<@30>, `ip!set showerrors` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1288,7 +819,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@31>, `ip!set showerrors` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1301,7 +832,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never, got 1\nUsage: usage of /help/settings/show-errors (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-errors>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"content": "<@30>, `ip!set show errors` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1312,16 +843,9 @@
 	},
 	"ip!set show errors (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"❌"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never, got 1\nUsage: usage of /help/settings/show-errors (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-errors>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"content": "<@30>, `ip!set show errors` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1336,7 +860,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never\nUsage: usage of /help/settings/show-errors (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-errors>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"content": "<@30>, `ip!set show errors` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1349,7 +873,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@31>, `ip!set show errors` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1362,7 +886,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never, got 1\nUsage: usage of /help/settings/show-unknown-command (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-unknown-command>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"content": "<@30>, `ip!set showunknowncommand` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1373,16 +897,9 @@
 	},
 	"ip!set showunknowncommand (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"❌"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never, got 1\nUsage: usage of /help/settings/show-unknown-command (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-unknown-command>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"content": "<@30>, `ip!set showunknowncommand` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1397,7 +914,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never\nUsage: usage of /help/settings/show-unknown-command (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-unknown-command>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"content": "<@30>, `ip!set showunknowncommand` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1410,7 +927,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@31>, `ip!set showunknowncommand` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1423,7 +940,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never, got 1\nUsage: usage of /help/settings/show-unknown-command (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-unknown-command>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"content": "<@30>, `ip!set show unknown command` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1434,16 +951,9 @@
 	},
 	"ip!set show unknown command (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"❌"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never, got 1\nUsage: usage of /help/settings/show-unknown-command (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-unknown-command>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"content": "<@30>, `ip!set show unknown command` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1458,7 +968,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never\nUsage: usage of /help/settings/show-unknown-command (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-unknown-command>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"content": "<@30>, `ip!set show unknown command` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1471,7 +981,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@31>, `ip!set show unknown command` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1480,11 +990,11 @@
 			"components": []
 		}
 	},
-	"ip!set managebotrole Helpers",
+	"ip!set managebotrole 1",
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> set @Helpers",
+			"content": "<@30>, I don't have a bot manager role anymore. Changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1495,16 +1005,9 @@
 	},
 	"ip!set managebotrole (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"✅"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> set @Helpers",
+			"content": "<@30>, I don't have a bot manager role anymore. Changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1519,7 +1022,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/settings/managebotrole (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/managebotrole>\n> Error Details: <https://interpunct.info/arg/role/not-found>",
+			"content": "<@30>, I don't have a bot manager role anymore. Changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1532,7 +1035,46 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@31>, I don't have a bot manager role anymore. Changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autoban ",
+	{
+		"send": "20",
+		"body": {
+			"content": "",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autoban (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"content": "",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autoban (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:0> You need the **Manage Server** permission to use `ip!autoban`.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1545,7 +1087,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> Users with these words in their name (not case-sensitive) will be banned when they join the server:\n(new) - 1",
+			"content": "<@30>, `ip!autoban add` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1556,16 +1098,9 @@
 	},
 	"ip!autoban add (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"✅"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> Users with these words in their name (not case-sensitive) will be banned when they join the server:\n(new) - 1\n(new) - 1",
+			"content": "<@30>, `ip!autoban add` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1580,7 +1115,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> D (text, ip!)\n\n> More Info: <https://interpunct.info/errors/autoban/no-words>",
+			"content": "<@30>, `ip!autoban add` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1593,7 +1128,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Ban Members` to use this command",
+			"content": "<@31>, `ip!autoban add` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1602,11 +1137,11 @@
 			"components": []
 		}
 	},
-	"ip!autoban list ",
+	"ip!autoban list 1",
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>,  Users with these words in their name (not case-sensitive) will be banned when they join the server:\n- 1\n- 1",
+			"content": "<@30>, `ip!autoban list` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1619,7 +1154,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>,  Users with these words in their name (not case-sensitive) will be banned when they join the server:\n- 1\n- 1",
+			"content": "<@30>, `ip!autoban list` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1630,11 +1165,11 @@
 			"components": []
 		}
 	},
-	"ip!autoban list (as a member)",
+	"ip!autoban list (no args)",
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@30>, `ip!autoban list` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1643,11 +1178,24 @@
 			"components": []
 		}
 	},
-	"ip!autoban clear ",
+	"ip!autoban list (as a member)",
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> Autoban is now disabled on this server",
+			"content": "<@31>, `ip!autoban list` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autoban clear 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!autoban clear` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1658,16 +1206,9 @@
 	},
 	"ip!autoban clear (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"✅"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> Autoban is now disabled on this server",
+			"content": "<@30>, `ip!autoban clear` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1678,11 +1219,63 @@
 			"components": []
 		}
 	},
+	"ip!autoban clear (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!autoban clear` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
 	"ip!autoban clear (as a member)",
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@31>, `ip!autoban clear` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket ",
+	{
+		"send": "20",
+		"body": {
+			"content": "",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"content": "",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:0> You need the **Manage Server** permission to use `ip!ticket`.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1695,7 +1288,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> I could not find a category with that name. Make sure you have made a category and its permissions look like this: https://i.imgur.com/IgmAku7.png",
+			"content": "<@30>, `ip!ticket category` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1706,16 +1299,9 @@
 	},
 	"ip!ticket category (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"❌"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> I could not find a category with that name. Make sure you have made a category and its permissions look like this: https://i.imgur.com/IgmAku7.png",
+			"content": "<@30>, `ip!ticket category` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1730,7 +1316,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> I could not find a category with that name. Make sure you have made a category and its permissions look like this: https://i.imgur.com/IgmAku7.png",
+			"content": "<@30>, `ip!ticket category` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1743,7 +1329,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@31>, `ip!ticket category` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1756,7 +1342,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Right click/tap and hold the message you want to use as an invitation message and select Copy Message Link. Then use it {Command|ticket invitation PASTE} (text, ip!)",
+			"content": "<@30>, `ip!ticket invitation` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1767,16 +1353,9 @@
 	},
 	"ip!ticket invitation (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"❌"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Right click/tap and hold the message you want to use as an invitation message and select Copy Message Link. Then use it {Command|ticket invitation PASTE} (text, ip!)",
+			"content": "<@30>, `ip!ticket invitation` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1791,7 +1370,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Right click/tap and hold the message you want to use as an invitation message and select Copy Message Link. Then use it {Command|ticket invitation PASTE} (text, ip!)",
+			"content": "<@30>, `ip!ticket invitation` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1804,7 +1383,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@31>, `ip!ticket invitation` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1817,7 +1396,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> Success! Ticket welcome message set.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
+			"content": "<@30>, `ip!ticket welcome` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1828,16 +1407,9 @@
 	},
 	"ip!ticket welcome (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"✅"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> Success! Ticket welcome message set.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
+			"content": "<@30>, `ip!ticket welcome` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1852,7 +1424,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> Success! Ticket welcome message removed.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
+			"content": "<@30>, `ip!ticket welcome` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1865,7 +1437,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@31>, `ip!ticket welcome` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1874,11 +1446,11 @@
 			"components": []
 		}
 	},
-	"ip!ticket transcripts <#21>",
+	"ip!ticket transcripts 1",
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/ticket/transcripts (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/transcripts>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"content": "<@30>, `ip!ticket transcripts` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1889,16 +1461,9 @@
 	},
 	"ip!ticket transcripts (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"❌"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/ticket/transcripts (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/transcripts>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"content": "<@30>, `ip!ticket transcripts` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1913,7 +1478,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/ticket/transcripts (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/transcripts>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"content": "<@30>, `ip!ticket transcripts` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1926,7 +1491,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@31>, `ip!ticket transcripts` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1939,7 +1504,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> Success! Ticket ping set.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
+			"content": "<@30>, `ip!ticket ping` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1950,16 +1515,9 @@
 	},
 	"ip!ticket ping (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"✅"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> Success! Ticket ping set.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
+			"content": "<@30>, `ip!ticket ping` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1974,7 +1532,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> Success! Ticket ping removed.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
+			"content": "<@30>, `ip!ticket ping` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1987,7 +1545,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@31>, `ip!ticket ping` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1996,11 +1554,11 @@
 			"components": []
 		}
 	},
-	"ip!ticket autoclose 1h 30min",
+	"ip!ticket autoclose 1",
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> Success! Tickets will be automatically closed if no one has said anything after the time period.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
+			"content": "<@30>, `ip!ticket autoclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2011,16 +1569,9 @@
 	},
 	"ip!ticket autoclose (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"✅"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> Success! Tickets will be automatically closed if no one has said anything after the time period.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
+			"content": "<@30>, `ip!ticket autoclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -2035,7 +1586,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/ticket/autoclose (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/autoclose>\n> Error Details: <https://interpunct.info/arg/duration/not-found>",
+			"content": "<@30>, `ip!ticket autoclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2048,7 +1599,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@31>, `ip!ticket autoclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2057,11 +1608,11 @@
 			"components": []
 		}
 	},
-	"ip!ticket deletetime 1h 30min",
+	"ip!ticket deletetime 1",
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> Success! Tickets will deleted in 1 hour, 30 minutes after closing.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
+			"content": "<@30>, `ip!ticket deletetime` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2072,16 +1623,9 @@
 	},
 	"ip!ticket deletetime (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"✅"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> Success! Tickets will deleted in 1 hour, 30 minutes after closing.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
+			"content": "<@30>, `ip!ticket deletetime` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -2096,7 +1640,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/ticket/deletetime (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/deletetime>\n> Error Details: <https://interpunct.info/arg/duration/not-found>",
+			"content": "<@30>, `ip!ticket deletetime` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2109,48 +1653,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
-	"ip!ticket diagnose ",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>,  The next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
-	"ip!ticket diagnose (alerting)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>,  The next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [
-					"30"
-				],
-				"roles": []
-			},
-			"components": []
-		}
-	},
-	"ip!ticket diagnose (as a member)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@31>, `ip!ticket deletetime` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2163,7 +1666,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Expected yes | no, got 1\nUsage: usage of /help/ticket/creatorcanclose (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/creatorcanclose>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"content": "<@30>, `ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2174,16 +1677,9 @@
 	},
 	"ip!ticket creatorcanclose (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"❌"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Expected yes | no, got 1\nUsage: usage of /help/ticket/creatorcanclose (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/creatorcanclose>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"content": "<@30>, `ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -2198,7 +1694,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Expected yes | no\nUsage: usage of /help/ticket/creatorcanclose (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/creatorcanclose>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"content": "<@30>, `ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2211,7 +1707,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@31>, `ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2224,7 +1720,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Expected yes | no, got 1\nUsage: usage of /help/ticket/dmonclose (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/dmonclose>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"content": "<@30>, `ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2235,16 +1731,9 @@
 	},
 	"ip!ticket dmonclose (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"❌"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Expected yes | no, got 1\nUsage: usage of /help/ticket/dmonclose (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/dmonclose>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"content": "<@30>, `ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -2259,7 +1748,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Expected yes | no\nUsage: usage of /help/ticket/dmonclose (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/dmonclose>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"content": "<@30>, `ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2272,7 +1761,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@31>, `ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2281,42 +1770,24 @@
 			"components": []
 		}
 	},
-	"ip!ticket disable ",
+	"ip!ticket disable 1",
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>,  Are you sure you want to disable tickets?",
+			"content": "<@30>, `ip!ticket disable` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
 				"roles": []
 			},
-			"components": [
-				{
-					"type": 1,
-					"components": [
-						{
-							"type": 2,
-							"style": 4,
-							"custom_id": "#0#E|TICKET_DISABLE|zik0zl|0|disable",
-							"label": "Disable Tickets"
-						},
-						{
-							"type": 2,
-							"style": 1,
-							"custom_id": "#1#E|TICKET_DISABLE|zik0zl|0|cancel",
-							"label": "Cancel"
-						}
-					]
-				}
-			]
+			"components": []
 		}
 	},
 	"ip!ticket disable (alerting)",
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>,  Are you sure you want to disable tickets?",
+			"content": "<@30>, `ip!ticket disable` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -2324,32 +1795,189 @@
 				],
 				"roles": []
 			},
-			"components": [
-				{
-					"type": 1,
-					"components": [
-						{
-							"type": 2,
-							"style": 4,
-							"custom_id": "#0#E|TICKET_DISABLE|zik0zm|0|disable",
-							"label": "Disable Tickets"
-						},
-						{
-							"type": 2,
-							"style": 1,
-							"custom_id": "#1#E|TICKET_DISABLE|zik0zm|0|cancel",
-							"label": "Cancel"
-						}
-					]
-				}
-			]
+			"components": []
+		}
+	},
+	"ip!ticket disable (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!ticket disable` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
 		}
 	},
 	"ip!ticket disable (as a member)",
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@31>, `ip!ticket disable` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket diagnose 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!ticket diagnose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket diagnose (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!ticket diagnose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket diagnose (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!ticket diagnose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket diagnose (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, `ip!ticket diagnose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket info 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!ticket info` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket info (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!ticket info` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket info (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!ticket info` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket info (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, `ip!ticket info` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!createticketbtn 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!createticketbtn` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!createticketbtn (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!createticketbtn` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!createticketbtn (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!createticketbtn` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!createticketbtn (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, `ip!createticketbtn` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2362,7 +1990,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Ticket logs are discontinued: Discord now expires attachment links, so the log viewer couldn't open them. Use {Command|ticket transcripts} instead: it copies every message (and attachment) sent in a ticket into a channel. (text, ip!)",
+			"content": "<@30>, `ip!ticket logs` has a new home. Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in `/ticket` instead: it copies every message and attachment sent in a ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2373,16 +2001,9 @@
 	},
 	"ip!ticket logs (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"❌"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Ticket logs are discontinued: Discord now expires attachment links, so the log viewer couldn't open them. Use {Command|ticket transcripts} instead: it copies every message (and attachment) sent in a ticket into a channel. (text, ip!)",
+			"content": "<@30>, `ip!ticket logs` has a new home. Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in `/ticket` instead: it copies every message and attachment sent in a ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -2397,7 +2018,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Ticket logs are discontinued: Discord now expires attachment links, so the log viewer couldn't open them. Use {Command|ticket transcripts} instead: it copies every message (and attachment) sent in a ticket into a channel. (text, ip!)",
+			"content": "<@30>, `ip!ticket logs` has a new home. Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in `/ticket` instead: it copies every message and attachment sent in a ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2410,124 +2031,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> Ticket logs are discontinued: Discord now expires attachment links, so the log viewer couldn't open them. Use {Command|ticket transcripts} instead: it copies every message (and attachment) sent in a ticket into a channel. (text, ip!)",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
-	"ip!ticket info ",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>,  ```json\n{\"dm_on_close\":true,\"joinmsg\":\"\",\"transcripts\":\"21\",\"ping\":\"\",\"autoclose\":5400000,\"deletetime\":5400000}\n```",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
-	"ip!ticket info (alerting)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>,  ```json\n{\"dm_on_close\":true,\"joinmsg\":\"\",\"transcripts\":\"21\",\"ping\":\"\",\"autoclose\":5400000,\"deletetime\":5400000}\n```",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [
-					"30"
-				],
-				"roles": []
-			},
-			"components": []
-		}
-	},
-	"ip!ticket info (as a member)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
-	"ip!createticketbtn 1",
-	{
-		"send": "20",
-		"body": {
-			"content": "​",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": [
-				{
-					"type": 1,
-					"components": [
-						{
-							"type": 2,
-							"style": 1,
-							"custom_id": "#0#CREATETICKET",
-							"label": "1"
-						}
-					]
-				}
-			]
-		}
-	},
-	"ip!createticketbtn (alerting)",
-	{
-		"send": "20",
-		"body": {
-			"content": "​",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": [
-				{
-					"type": 1,
-					"components": [
-						{
-							"type": 2,
-							"style": 1,
-							"custom_id": "#0#CREATETICKET",
-							"label": "1"
-						}
-					]
-				}
-			]
-		}
-	},
-	"ip!createticketbtn (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, <:error:508841130503438356> The button needs a label.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
-	"ip!createticketbtn (as a member)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@31>, `ip!ticket logs` has a new home. Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in `/ticket` instead: it copies every message and attachment sent in a ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2541,7 +2045,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:508841130503438356> Tickets are not set up on this server. An admin can set them up with `ticket category`; see <https://interpunct.info/help/ticket/setup>.",
+				"content": "<:error:0> Tickets are not set up on this server. An admin can set them up with `/ticket`; see <https://interpunct.info/help/ticket/setup>.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -2583,7 +2087,7 @@
 	{
 		"send": "998",
 		"body": {
-			"content": "<@31>, No join message has been set. Set one with `ticket welcome <Welcome message…>`",
+			"content": "<@31>, No welcome message has been set. Admins can write one in `/ticket`.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -2620,7 +2124,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "Your ticket: <#998>",
+				"content": "Your ticket is open: <#998>.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -2663,7 +2167,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "Uh oh! Something went wrong while handling this interaction",
+				"content": "<:error:0> Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)",
 				"flags": 64,
 				"allowed_mentions": {
 					"parse": []
@@ -2676,7 +2180,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "× DMs not supported.",
+				"content": "This only works in a server. Use it in a server channel where I am.",
 				"flags": 64,
 				"allowed_mentions": {
 					"parse": []
@@ -2686,11 +2190,7 @@
 	},
 	{
 		"rows": {
-			"10": {
-				"prefix": "1",
-				"managebotrole": "40",
-				"autoban": []
-			}
+			"10": {}
 		}
 	}
 ]

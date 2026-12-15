@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { answerFirst, command, none, reply } from "../../../src/bot/framework";
+import { internalErrorText } from "../../../src/bot/framework/errors";
 import { fwHarness, slash } from "./fwharness";
 
 describe("a text command answering none", () => {
@@ -62,7 +63,7 @@ describe("text.ignoreRest", () => {
 		const contents = h.sent.map((s) =>
 			"send" in s ? (s.body as { content: string }).content : "",
 		);
-		expect(contents[0]).toBe("<@30>,  ran");
+		expect(contents[0]).toBe("<@30>, ran");
 		expect(contents[1]).toMatch(/Usage/);
 	});
 });
@@ -125,9 +126,10 @@ describe("answerFirst", () => {
 				? (s.respond.data as { content?: string }).content
 				: undefined,
 		);
+		const { error_code } = h.reports[0]![3] as { error_code: string };
 		expect(answers).toEqual([
 			"✓",
-			"Uh oh! Something went wrong while handling this interaction",
+			`<:error:0> ${internalErrorText(error_code)}`,
 		]);
 	});
 });

@@ -166,7 +166,9 @@ describe("slash registrations", () => {
 		expect(payloads.get("autodelete")).toEqual({
 			type: 1,
 			description: "Autodelete",
-			default_member_permissions: null,
+			// Manage Server | Manage Messages, from requires.runner; servers only
+			default_member_permissions: "8224",
+			contexts: [0],
 			options: [
 				{
 					type: 2,
@@ -244,7 +246,6 @@ describe("docs", () => {
 			docs: noPage,
 			args: {},
 			text: false,
-			errorStyle: "cross",
 			run,
 		});
 		expect(docsPath(list)).toBeUndefined();
@@ -258,18 +259,9 @@ describe("docs", () => {
 		expect(payload?.options[0]).toMatchObject({
 			description: "List rules",
 		});
-		// a text command or router-style errors need the page
+		// a text command needs the page
 		expect(() =>
-			command({
-				name: "x",
-				docs: noPage,
-				args: {},
-				errorStyle: "cross",
-				run,
-			}),
-		).toThrow(/without a help page/);
-		expect(() =>
-			command({ name: "x", docs: noPage, args: {}, text: false, run }),
+			command({ name: "x", docs: noPage, args: {}, run }),
 		).toThrow(/without a help page/);
 	});
 });

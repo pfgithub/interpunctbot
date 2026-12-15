@@ -1,5 +1,4 @@
-// Role buttons and the old panel prompts on the wire: the slash forms, and what the role
-// buttons do when pressed.
+// Role buttons on the wire: the slash forms, and what the role buttons do when pressed.
 // The snapshot only changes in commits that name the change.
 //
 // Normalised as tests/harness/wire.ts says; also a modal's custom_id, the "… ms ago" of the
@@ -9,9 +8,6 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { Perm, type FakeMessage, type FakeUser } from "../harness/fake-discord";
 import { wireSince } from "../harness/wire";
-
-type Button = { custom_id?: string; label?: string; disabled?: boolean };
-type Row = { components: Button[] };
 
 describe("panels on the wire", () => {
 	const t = useBot();
@@ -73,14 +69,6 @@ describe("panels on the wire", () => {
 		return wireSince(t.discord, mark).map(stable);
 	}
 
-	async function text(channel: { id: string }, user: FakeUser, cmd: string) {
-		const ch = t.discord.channels.get(channel.id)!;
-		const mark = t.discord.mark();
-		t.discord.userSends(ch, user, cmd);
-		await t.discord.waitForBotMessage(ch, { after: mark });
-		return t.discord.botMessagesIn(ch).at(-1)!;
-	}
-
 	/** Waits 300 ms: for a command's later messages, or for the bot to apply a gateway update. */
 	async function settle() {
 		await new Promise((r) => setTimeout(r, 300));
@@ -91,11 +79,8 @@ describe("panels on the wire", () => {
 		return await t.discord.waitForInteractionResponse(ix);
 	}
 
-	const rowsOf = (msg: FakeMessage) => msg.components as unknown as Row[];
-	const buttons = (rows: Row[]) => rows.flatMap((r) => r.components);
-
 	describe("slash forms", () => {
-		it("/panel new, edit, send; /button role; /give (gone)", async () => {
+		it("/panel for the owner and for a member; /button and /give (gone)", async () => {
 			const s = setup();
 			const mark = t.discord.mark();
 			const run = async (
@@ -112,30 +97,9 @@ describe("panels on the wire", () => {
 				await t.discord.waitForInteractionResponse(ix);
 				await settle();
 			};
-			await run(s.owner, "panel", [
-				{ type: 1, name: "new", options: [] },
-			]);
-			await run(s.owner, "panel", [
-				{
-					type: 1,
-					name: "edit",
-					options: [{ type: 3, name: "name", value: "x" }],
-				},
-			]);
-			await run(s.owner, "panel", [
-				{ type: 1, name: "send", options: [] },
-			]);
+			await run(s.owner, "panel", []);
+			await run(s.alice, "panel", []);
 			await run(s.owner, "button", [
-				{
-					type: 1,
-					name: "role",
-					options: [
-						{ type: 3, name: "name", value: "Be Cool" },
-						{ type: 8, name: "role", value: s.cool.id },
-					],
-				},
-			]);
-			await run(s.alice, "button", [
 				{
 					type: 1,
 					name: "role",
@@ -152,97 +116,25 @@ describe("panels on the wire", () => {
 					options: [{ type: 8, name: "role", value: s.cool.id }],
 				},
 			]);
-			await run(s.owner, "give", [
-				{
-					type: 1,
-					name: "emoji",
-					options: [{ type: 3, name: "emoji", value: "nope" }],
-				},
-			]);
-			await run(s.owner, "give", [
-				{
-					type: 1,
-					name: "text",
-					options: [{ type: 3, name: "text", value: "hi" }],
-				},
-			]);
 			expect(wire(mark)).toMatchSnapshot();
 		});
 	});
 
 	describe("role buttons", () => {
-		it("grantrolebtn's checks", async () => {
-			const s = setup();
-			const mark = t.discord.mark();
-			// Manage Server without Manage Roles
-			await text(
-				s.general,
-				s.manager,
-				`ip!grantrolebtn x <@&${s.cool.id}>`,
-			);
-			// Manage Roles, but the role is above theirs
-			await text(s.general, s.mod, `ip!grantrolebtn x <@&${s.high.id}>`);
-			await text(s.general, s.owner, "ip!grantrolebtn x");
-			await text(s.general, s.owner, "ip!grantrolebtn `x");
-			// the bot without Manage Roles in this channel only
-			const overwrite = (deny: bigint) => {
-				s.general.permission_overwrites = [
-					{ id: s.botRole.id, type: 0, allow: 0n, deny },
-				];
-				t.discord.dispatch("CHANNEL_UPDATE", {
-					id: s.general.id,
-					guild_id: s.guild.id,
-					type: 0,
-					name: s.general.name,
-					permission_overwrites: [
-						{
-							id: s.botRole.id,
-							type: 0,
-							allow: "0",
-							deny: String(deny),
-						},
-					],
-				});
-			};
-			overwrite(Perm.ManageRoles);
-			await settle();
-			await text(
-				s.general,
-				s.owner,
-				`ip!grantrolebtn x <@&${s.cool.id}>`,
-			);
-			overwrite(0n);
-			// the bot without Manage Roles at all
-			s.guild.setRolePermissions(s.botRole, 0n);
-			await settle();
-			await text(
-				s.general,
-				s.owner,
-				`ip!grantrolebtn x <@&${s.cool.id}>`,
-			);
-			expect(wire(mark)).toMatchSnapshot();
-		});
-
 		it("a role button stops giving the role once its sender may no longer", async () => {
 			const s = setup();
-			const msg = await text(
-				s.general,
-				s.mod,
-				`ip!grantrolebtn Cool <@&${s.cool.id}>`,
-			);
-			const id = buttons(rowsOf(msg))[0]!.custom_id!;
-			expect(t.discord.redact(id)).toMatch(
-				/^#\w+#GRANTROLE\|<role:cool>\|<user:mod>$/,
-			);
+			// a role button mod posted with /panel
+			const msg = t.discord.userSends(s.general, s.alice, "hi");
+			const id = `#0#GRANTROLE|${s.cool.id}|${s.mod.id}`;
 			const given = await click(msg, s.alice, id);
 			expect(t.discord.redact(given.data.content)).toBe(
-				"<:success:<id>> Given role <@&<role:cool>>. Press the button again to undo.",
+				"You have <@&<role:cool>> now. Press the button again to take it off.",
 			);
 			s.guild.setRolePermissions(s.mods, Perm.ManageGuild);
 			await settle();
 			const refused = await click(msg, s.alice, id);
 			expect(t.discord.redact(refused.data.content)).toBe(
-				"<:failure:<id>> This button can't give <@&<role:cool>> any more: the member who posted it can no longer give that role.",
+				"<:error:0> This button can't give <@&<role:cool>> any more: the member who posted it can no longer give that role.",
 			);
 			// taking the role away is refused too
 			expect(s.guild.members.get(s.alice.id)!.roles).toContain(s.cool.id);
@@ -250,12 +142,9 @@ describe("panels on the wire", () => {
 
 		it("a role button whose sender left, or that the bot can't give, says why", async () => {
 			const s = setup();
-			const msg = await text(
-				s.general,
-				s.mod,
-				`ip!grantrolebtn Cool <@&${s.cool.id}>`,
-			);
-			const id = buttons(rowsOf(msg))[0]!.custom_id!;
+			// a role button mod posted with /panel
+			const msg = t.discord.userSends(s.general, s.alice, "hi");
+			const id = `#0#GRANTROLE|${s.cool.id}|${s.mod.id}`;
 			const mark = t.discord.mark();
 			s.guild.setRolePermissions(s.botRole, 0n);
 			await settle();
@@ -367,7 +256,7 @@ describe("panels on the wire", () => {
 			const msg = t.discord.userSends(s.general, s.alice, "hi");
 			const r = await click(msg, s.alice, `#0#GRANTROLE|${s.cool.id}`);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:success:<id>> Given role <@&<role:cool>>. Press the button again to undo.",
+				"You have <@&<role:cool>> now. Press the button again to take it off.",
 			);
 		});
 
