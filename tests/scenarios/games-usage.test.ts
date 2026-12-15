@@ -87,11 +87,7 @@ describe("games' usage counters", () => {
 		t.discord.userSends(general, alice, "ip!help2");
 		await t.discord.waitForBotMessage(general, { after: mark });
 		const help2 = t.discord.botMessagesIn(general).at(-1)!;
-		await click(
-			help2,
-			bob,
-			(help2.components as any[])[0].components[0].custom_id,
-		);
+		await click(help2, bob, rowsOf(help2)[0]!.components[0].custom_id);
 
 		await sleep(2500);
 		expect(growth(before, await totals())).toMatchSnapshot();
