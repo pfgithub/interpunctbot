@@ -54,7 +54,7 @@ export async function usageFail(
 	const prefix = await loadCommandPrefix(ctx);
 	return fail(
 		raw(
-			usageErrorText(cmd, new ArgError(undefined, reason), ctx.docs, {
+			usageErrorText(cmd, new ArgError(reason), ctx.docs, {
 				slash: ctx.surface !== "text",
 				prefix,
 			}),
