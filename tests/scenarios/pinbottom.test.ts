@@ -152,6 +152,27 @@ describe("pinbottom", () => {
 		expect(t.discord.botMessagesIn(other)).toEqual([]);
 	}, 30_000);
 
+	it("KNOWN BUG: Stop while a copy is being posted leaves that copy in the channel", async () => {
+		const s = await setup(...keep("other", "rules"));
+		const other = s.channel("other");
+		// past the 5 s throttle, so the next message posts a copy at once
+		await new Promise((r) => setTimeout(r, 5200));
+		// the copy's send takes 1.5 s: Stop comes while it's on its way
+		t.discord.latency.set({ routes: { [POST_MSG]: 1500 } });
+		t.discord.userSends(other, s.user("member"), "chat");
+		await t.discord.waitForCall(
+			(c) => c.route === POST_MSG && c.params.channel === other.id,
+		);
+		await play(s, { click: "Stop" });
+		await new Promise((r) => setTimeout(r, 2000));
+		t.discord.latency.set({ routes: {} });
+		expect(seen(s, "owner")).toContain("None yet.");
+		// the copy posted after Stop is still there
+		expect(t.discord.botMessagesIn(other).map((m) => m.content)).toEqual([
+			"rules",
+		]);
+	}, 30_000);
+
 	it("a message stored without its mentions (older configs), whose last copy is gone, keeps working", async () => {
 		t.discord.allowPings(); // the role ping is the point
 		const guild = t.discord.createGuild();
