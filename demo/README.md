@@ -263,4 +263,4 @@ The modals hold, between them, every input in `discord-api-types` 0.38.62 (the l
 | `ui/`                                   | the page: TypeScript without a build step (the server strips the types)                        |
 | `ui/editor/`, `ui/share.ts`             | the components editor (React and dragology, bundled by esbuild); handing it a message or modal |
 
-The page's drawing is plain functions returning HTML (`ui/markdown.ts`, `ui/render.ts`), tested in `tests/unit/demo/render.test.ts`; the runner's parts in `tests/unit/demo/flow.test.ts`; the latency in `tests/unit/harness/latency.test.ts`.
+The page's drawing is plain functions returning HTML (`ui/markdown.ts`, `ui/render.ts`), tested in `tests/unit/demo/render.test.ts`; the runner's parts in `tests/unit/demo/flow.test.ts`; the latency in `tests/unit/fake-discord/latency.test.ts`.

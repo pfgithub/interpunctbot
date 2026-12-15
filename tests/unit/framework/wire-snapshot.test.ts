@@ -3,10 +3,11 @@
 // the messages handlers send. The file snapshot pins it byte for byte, so a change to the
 // message model can't change what existing commands, routes and elements send.
 
+import { compactJson } from "../../harness/wire";
+import { fakeRuntime } from "./fwharness";
 import * as d from "discord-api-types/v10";
 import { describe, expect, it, vi } from "vitest";
 import type { AutodeleteRule } from "../../../src/bot/features/autodelete/storage";
-import type { Runtime } from "../../../src/bot/framework/context";
 import { Framework } from "../../../src/bot/framework/framework";
 import {
 	button,
@@ -29,7 +30,6 @@ import { fakeDocs, fakeGuildState, testCtx } from "../test-ctx";
 import { frameworkTest } from "../../fixtures/features/fwtest";
 import { autodelete } from "../../../src/bot/features/autodelete";
 import { guildPayload, memoryElements, role } from "./helpers";
-import { Collectors } from "../../../src/bot/framework/events";
 
 const rules: AutodeleteRule[] = [];
 vi.mock("../../../src/bot/features/autodelete/storage", async (original) => ({
@@ -75,11 +75,9 @@ async function setup() {
 		}),
 	]);
 	const ctx = testCtx({ elements: await memoryElements(), guilds });
-	const runtime: Runtime = {
+	const runtime = fakeRuntime(ctx, {
 		guilds,
-		settings: () => ctx.guild!.settings,
 		discord: {
-			...ctx.discord,
 			async send(channelId, msg) {
 				log.push({ send: channelId, body: wireView(msg) });
 				return { id: "999" };
@@ -94,7 +92,6 @@ async function setup() {
 				log.push({ react: [channelId, messageId, emoji] });
 			},
 		},
-		elements: ctx.elements,
 		docs: fakeDocs({
 			page: (path) => ({
 				title: path,
@@ -104,14 +101,7 @@ async function setup() {
 			toDiscord: (dg, { slash, prefix }) =>
 				`${dg} (${slash ? "slash" : "text"}, ${prefix})`,
 		}),
-		reportError: () => {},
-		ownerIds: [],
-		usage: { invocation: () => {}, result: () => {}, event: () => {} },
-		collectors: new Collectors(),
-		schedule: async () => {},
-		isScheduled: async () => false,
-		now: () => 0,
-	};
+	});
 	const fw = new Framework([autodelete, frameworkTest], runtime);
 	const responder = () => ({
 		sendRaw: async (v: d.APIInteractionResponse) => {
@@ -440,10 +430,10 @@ describe("what the framework sends", () => {
 
 		await expect(
 			// error codes are random
-			JSON.stringify(log, null, "\t").replace(
+			compactJson(log).replace(
 				/this code: `[0-9a-z]+`/g,
 				"this code: `CODE`",
-			) + "\n",
-		).toMatchFileSnapshot("__snapshots__/wire.json");
+			),
+		).toMatchFileSnapshot("__snapshots__/wire.txt");
 	});
 });

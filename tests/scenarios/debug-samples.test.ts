@@ -11,9 +11,12 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 import { rowsOf } from "../harness/layout";
-import { wireSince } from "../harness/wire";
+import { wireSince, compactSnapshots } from "../harness/wire";
 
 const SAMPLES = ["spooky", "help2"];
+
+// one line per component: reviewable wire snapshots (harness/wire.ts compactJson)
+expect.addSnapshotSerializer(compactSnapshots);
 
 describe("debug samples", () => {
 	const t = useBot();
