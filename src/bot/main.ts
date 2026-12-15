@@ -12,13 +12,13 @@
 import { loadAppEmojis } from "./app-emojis";
 import type { Feature } from "./framework/feature";
 import { createRest } from "../transport/edge-rest";
-import { isFirstProcess, processIndex } from "../transport/bot-process";
+import { botProcess, isFirstProcess } from "../transport/bot-process";
 import { DiscordRest } from "../transport/discord-rest";
 import { logger, setLogProcess } from "../observability/log";
 import { env } from "../env";
 
 // before anything logs: every line of this process says which it is
-setLogProcess(String(processIndex()));
+setLogProcess(String(botProcess().index));
 const log = logger("bot");
 
 const genDocs = process.argv.includes("--gen-docs");
