@@ -5,8 +5,7 @@ import { db } from "./connection";
 import GuildRow from "./guild-row";
 
 /** Every kind of ask a member can turn off; the stored `ask` values. */
-const ASKS = ["purge", "ticket-disable"] as const;
-export type Ask = (typeof ASKS)[number];
+export type Ask = "purge" | "ticket-disable";
 
 /** Whether `userId` turned off the `ask` question in this server. */
 export async function isAskSkipped(
