@@ -113,7 +113,7 @@ const emojiCmd = {
 } satisfies DGCommand;
 
 /** The docs page of the text command whose slash form is `/path`, if there is one. */
-function slashDocsPath(path: string): string | undefined {
+export function slashDocsPath(path: string): string | undefined {
 	const slash = "/" + path;
 	for (const [text, form] of slashFormOfTextCommand)
 		if (form === slash) return commandDocsPath(text);

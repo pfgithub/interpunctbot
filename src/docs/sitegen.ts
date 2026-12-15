@@ -14,7 +14,8 @@ import {
 } from "./registry";
 import { helpDrift } from "./drift";
 import { parseDG } from "./parse-dg";
-import { dgToMD, slashPlainText } from "./dg";
+import { dgToMD, slashDocsPath, slashPlainText } from "./dg";
+import { slashPathWords } from "../bot/slash-mentions";
 import {
 	findSlash,
 	permissionText,
@@ -213,6 +214,13 @@ export function dgToSite(text: string): string {
 				return "\n" + args.map((a) => "- " + a.safe).join("\n") + "\n";
 			case "Command":
 				return commandHTML(raw(0), args[1]?.raw);
+			case "SlashMention": {
+				// a slash command in code style, linked to its page if it has one
+				const words = slashPathWords(raw(0))?.join(" ") ?? raw(0);
+				const page = slashDocsPath(words);
+				const code = "`/" + words + "`";
+				return page === undefined ? code : `[${code}](${siteURL(page)})`;
+			}
 			case "Interpunct":
 				return MENTION + "@inter·punct" + MENTION_END;
 			case "Perm":
@@ -450,6 +458,8 @@ function dgToSiteRaw(dg: string): string {
 				return raw(0);
 			case "Command":
 				return "ip!" + raw(0);
+			case "SlashMention":
+				return "/" + (slashPathWords(raw(0))?.join(" ") ?? raw(0));
 			case "Interpunct":
 				return "@inter·punct";
 			case "Atmention":
