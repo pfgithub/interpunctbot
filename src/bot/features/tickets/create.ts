@@ -176,8 +176,9 @@ async function openTicketNow(
 			answer,
 			isNew: true,
 		});
-	const after = config.autoclose;
-	if (after) await scheduleAutoclose(ctx, channel.id, creator.id, after);
+	const autocloseMs = config.autoclose;
+	if (autocloseMs)
+		await scheduleAutoclose(ctx, channel.id, creator.id, autocloseMs);
 	await Promise.all([
 		// the emoji the ticket was asked for with
 		ctx.discord.react(channel.id, header.id, emoji),
@@ -225,12 +226,15 @@ async function postAnswer(
 	if (ping) await ctx.discord.send(channelId, ping);
 }
 
+/** The custom_id part of the question's form: the form was submitted. */
+const ANSWERED = "q";
+
 /** The form a member fills in before their ticket opens, when the server asks a question. */
 function questionForm(question: string): Modal {
 	return modal({
 		title: "Open a ticket",
 		keepDraft: false,
-		customId: "CREATETICKET|q",
+		customId: createTicketButton.id(ANSWERED),
 		items: [
 			labelled({
 				label: question.slice(0, 45),
@@ -245,11 +249,9 @@ function questionForm(question: string): Modal {
 export const createTicketButton = route({
 	prefix: "CREATETICKET",
 	requires: { guild: true },
-	// "q": the question's form was submitted
-	parse: ([form]) => ({ answered: form === "q" }),
+	parse: ([form]) => ({ answered: form === ANSWERED }),
 	async handle(ctx, { answered }) {
-		const guild = ctx.guild;
-		const config = await loadTicketConfig(guild.id);
+		const config = await loadTicketConfig(ctx.guild.id);
 		const question = config.question;
 		if (question && !answered && config.category)
 			return { kind: "modal", modal: questionForm(question) };
@@ -262,7 +264,7 @@ export const createTicketButton = route({
 			);
 		return defer("private", async () => {
 			const opened = await createTicket(
-				{ ...ctx, guild },
+				ctx,
 				{ id: ctx.user.id, name: ctx.user.name },
 				"📬",
 				answer || undefined,

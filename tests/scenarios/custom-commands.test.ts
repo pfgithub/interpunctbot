@@ -554,21 +554,23 @@ describe("custom commands and quote lists", () => {
 			`);
 		});
 
-		it("lists edit turns a text command into a list", async () => {
+		it("lists edit on a saved reply says to change it in /command, and keeps it", async () => {
+			// as command remove does: saved replies are changed in the /command panel
 			const s = await setup({ faq: "read the faq" });
-			await run(
-				s.general,
-				s.owner,
-				"ip!lists edit faq https://pastebin.com/AbCd1234",
-			);
-			expect(await stored(s.guild.id)).toMatchInlineSnapshot(`
-				{
-				  "faq": {
-				    "pasteId": "AbCd1234",
-				    "type": "quotes",
-				  },
-				}
+			expect(
+				await run(
+					s.general,
+					s.owner,
+					"ip!lists edit faq https://pastebin.com/AbCd1234",
+				),
+			).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:error:0> \`ip!faq\` is a saved reply: Saved replies are added and changed in one place now: \`ip!command\`, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).",
+				]
 			`);
+			expect(await stored(s.guild.id)).toEqual({
+				faq: { type: "reply", text: "read the faq" },
+			});
 		});
 
 		it("require Manage Server", async () => {

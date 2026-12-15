@@ -18,6 +18,7 @@ import { ticketOwner } from "../tickets";
 import {
 	cantGive,
 	giveRoles,
+	giverOf,
 	rankAnnouncement,
 	rankerRights,
 	rolesToGive,
@@ -86,10 +87,7 @@ export const rankPicker = route({
 			if (refused) return refused;
 		}
 		const roles = splitByHas(ranked);
-		await giveRoles(ctx, r.guildId, member, roles.give, {
-			id: ctx.user.id,
-			name: ctx.user.displayName ?? ctx.user.name ?? "",
-		});
+		await giveRoles(ctx, r.guildId, member, roles.give, giverOf(ctx));
 		return reply(
 			message(
 				rankAnnouncement(ctx, {

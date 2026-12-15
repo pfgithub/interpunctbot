@@ -7,9 +7,7 @@ import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
 import {
 	inServer,
 	arg,
-	callOf,
 	command,
-	type CallArgs,
 	type Command,
 	escapeNoPings,
 	fail,
@@ -18,11 +16,11 @@ import {
 	type GuildCtx,
 	type InServer,
 } from "../../framework";
-import { beforeCommand, code } from "../../framework/naming";
+import { code } from "../../framework/naming";
 import { callMarkdown, moved, type MovedTo } from "../channels/removed";
 import { panelCommand } from "./panel";
 import { loadCustomCommands, updateCustomCommands } from "./storage";
-import { listTexts } from "./texts";
+import { listTexts, typedName } from "./texts";
 
 const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
@@ -31,17 +29,14 @@ const builtIn =
 
 const success = (text: string) => reply(raw(text), { tone: "success" });
 
-/** A call to one of these commands as the reader types it (callOf), as markdown. */
-async function call(
-	ctx: GuildCtx,
-	cmd: Command,
-	args?: CallArgs,
-): Promise<string> {
-	return (await callOf(ctx, cmd, args)).markdown;
-}
-
 const REPLIES_IN_THE_PANEL: MovedTo = async (ctx) =>
 	`Saved replies are added and changed in one place now: ${await callMarkdown(ctx, panelCommand)}, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).`;
+
+/** What `command remove` and `lists edit` say about a saved reply: it's changed in /command. */
+async function isSavedReply(ctx: GuildCtx, name: string): Promise<string> {
+	const typed = typedName(await ctx.guild.settings.loadPrefix(), name);
+	return `${code(typed).markdown} is a saved reply: ${await REPLIES_IN_THE_PANEL(ctx)}`;
+}
 
 // saved replies are added in /command (panel.ts)
 const add = moved("command add", REPLIES_IN_THE_PANEL);
@@ -84,17 +79,13 @@ const remove: Command = command({
 			return listName;
 		});
 		if (typeof removed === "object")
-			return reply(
-				raw(
-					`${code(beforeCommand(await guild.settings.loadPrefix()) + removed.reply).markdown} is a saved reply: ${await REPLIES_IN_THE_PANEL(ctx)}`,
-				),
-			);
+			return reply(raw(await isSavedReply(ctx, removed.reply)));
 		if (removed === undefined)
 			return fail(
 				raw(
 					listTexts.noCommandToRemove(
 						typed,
-						await call(ctx, listCommands),
+						await callMarkdown(ctx, listCommands),
 					),
 				),
 			);
@@ -125,7 +116,7 @@ const listCommands: Command = command({
 			raw(
 				listTexts.allCommands(
 					await loadCustomCommands(ctx.guild.id),
-					await call(ctx, listsAdd),
+					await callMarkdown(ctx, listsAdd),
 				),
 			),
 		);
@@ -147,7 +138,7 @@ async function addOrEditList(
 	const prefix = await guild.settings.loadPrefix();
 	const [first, ...rest] = argText.split(" ");
 	const pastebinUrl = rest.join(" ").trim();
-	const addCall = (list: string) => call(ctx, listsAdd, { list });
+	const addCall = (list: string) => callMarkdown(ctx, listsAdd, { list });
 	if (!first)
 		return fail(
 			raw(
@@ -166,8 +157,11 @@ async function addOrEditList(
 
 	const id = pasteIdOf(pastebinUrl);
 	const outcome = await updateCustomCommands(guild.id, (lists) => {
-		if ((ownGet(lists, listName) !== undefined) === (mode === "add"))
+		const found = ownGet(lists, listName);
+		if ((found !== undefined) === (mode === "add"))
 			return mode === "add" ? "exists" : "missing";
+		// a saved reply is changed in the panel, as command remove says
+		if (found?.type === "reply") return "saved reply";
 		if (!id) return "invalid url";
 		lists[listName] = { type: "quotes", pasteId: id };
 		return "stored";
@@ -176,13 +170,15 @@ async function addOrEditList(
 		return fail(
 			raw(
 				listTexts.nameTaken(listName, {
-					edit: await call(ctx, listsEdit, {
+					edit: await callMarkdown(ctx, listsEdit, {
 						list: `${listName} ${pastebinUrl}`,
 					}),
-					remove: await call(ctx, remove, { name: listName }),
+					remove: await callMarkdown(ctx, remove, { name: listName }),
 				}),
 			),
 		);
+	if (outcome === "saved reply")
+		return fail(raw(await isSavedReply(ctx, listName)));
 	if (outcome === "missing")
 		return fail(
 			raw(
@@ -201,7 +197,7 @@ async function addOrEditList(
 			),
 		);
 	// the list is a custom command: typed after the prefix, never a slash command
-	const typed = code(beforeCommand(prefix) + listName).markdown;
+	const typed = code(typedName(prefix, listName)).markdown;
 	return success(
 		mode === "add"
 			? listTexts.added(listName, id, typed)

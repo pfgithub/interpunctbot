@@ -8,6 +8,7 @@ import {
 	notice,
 	raw,
 	reply,
+	type CallArgs,
 	type Command,
 	type Ctx,
 } from "../../framework";
@@ -45,8 +46,12 @@ export function removed(
 export type MovedTo = (ctx: Ctx) => Promise<string>;
 
 /** A call to `cmd` as the reader types it (callOf), as markdown. */
-export async function callMarkdown(ctx: Ctx, cmd: Command): Promise<string> {
-	return (await callOf(ctx, cmd)).markdown;
+export async function callMarkdown(
+	ctx: Ctx,
+	cmd: Command,
+	args?: CallArgs,
+): Promise<string> {
+	return (await callOf(ctx, cmd, args)).markdown;
 }
 
 /**
