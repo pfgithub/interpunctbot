@@ -127,13 +127,16 @@ export const calculator = element<CalculatorState, string>({
 	},
 	update(state, name, ctx): GameUpdate<CalculatorState> {
 		if (state.player !== undefined && ctx.user.id !== state.player)
-			return refuse("This isn't your calculator - make your own.");
+			return refuse(
+				"Only the member who posted this calculator can press its buttons.",
+			);
 		if (name.startsWith("I,")) {
 			state.current += name.slice(2);
 			return { state };
 		}
 		if (name.startsWith("O,")) {
-			if (state.previous && !calculate(state)) return refuse("Never.");
+			if (state.previous && !calculate(state))
+				return refuse("That can't be calculated.");
 			state.previous = {
 				operation: name.slice(2) as Op,
 				number: state.current,
@@ -159,7 +162,8 @@ export const calculator = element<CalculatorState, string>({
 				}
 				return { state };
 			case "eq":
-				if (!calculate(state)) return refuse("Cannot = nothing");
+				if (!calculate(state))
+					return refuse("There is nothing to calculate.");
 				return { state };
 			case "negative":
 				state.current = state.current.includes("-")

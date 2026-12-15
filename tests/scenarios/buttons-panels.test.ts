@@ -324,7 +324,7 @@ describe("buttons & panels", () => {
 				idFor(rowsOf(joined.data), "give_up"),
 			);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-				`"<@<user:bob>> won! (Other player gave up.). Players: X <@<user:alice>>, O: <@<user:bob>>"`,
+				`"<@<user:bob>> won! (Other player gave up). Players: X <@<user:alice>>, O: <@<user:bob>>"`,
 			);
 		});
 	});

@@ -162,7 +162,7 @@ async function play(
 **Winners**: ${humanList(
 					winners.map((w) => `<@${w}>`),
 					"and",
-					"*Empty list oops*",
+					"nobody",
 				)}`
 			: `**Time Left**: ${((start + ANSWER_MS - ctx.now()) / 1000).toFixed(0)}s`;
 		return ctx.discord.edit(channel, game.id, {

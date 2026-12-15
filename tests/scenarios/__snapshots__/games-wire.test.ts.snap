@@ -2354,7 +2354,7 @@ exports[`games on the wire > calculator 1`] = `
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:0> Cannot = nothing",
+        "content": "<:error:0> There is nothing to calculate.",
         "flags": 64,
       },
       "type": 4,
@@ -4492,7 +4492,7 @@ exports[`games on the wire > checkers 1`] = `
             "components": [
               {
                 "content": "**Checkers**
-=== <@<user:bob>> won! (Other p. gave up) ===
+=== <@<user:bob>> won! (Other player gave up) ===
 <:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>
 <:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>
 <:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>
@@ -4501,7 +4501,7 @@ exports[`games on the wire > checkers 1`] = `
 <:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>
 <:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>
 <:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>
-=== <@<user:bob>> won! (Other p. gave up) ===",
+=== <@<user:bob>> won! (Other player gave up) ===",
                 "type": 10,
               },
               {
@@ -4547,7 +4547,7 @@ exports[`games on the wire > checkers 1`] = `
             "components": [
               {
                 "content": "**Checkers**
-=== <@<user:bob>> won! (Other p. gave up) ===
+=== <@<user:bob>> won! (Other player gave up) ===
 <:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>
 <:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>
 <:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>
@@ -4556,7 +4556,7 @@ exports[`games on the wire > checkers 1`] = `
 <:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>
 <:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>
 <:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>
-=== <@<user:bob>> won! (Other p. gave up) ===",
+=== <@<user:bob>> won! (Other player gave up) ===",
                 "type": 10,
               },
               {
@@ -4602,7 +4602,7 @@ exports[`games on the wire > checkers 1`] = `
             "components": [
               {
                 "content": "**Checkers**
-=== <@<user:bob>> won! (Other p. gave up) ===
+=== <@<user:bob>> won! (Other player gave up) ===
 <:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>
 <:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>
 <:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>
@@ -4611,7 +4611,7 @@ exports[`games on the wire > checkers 1`] = `
 <:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>
 <:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>
 <:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>
-=== <@<user:bob>> won! (Other p. gave up) ===",
+=== <@<user:bob>> won! (Other player gave up) ===",
                 "type": 10,
               },
               {
@@ -5253,7 +5253,7 @@ Try to be the last player to take a circle.",
           {
             "components": [
               {
-                "content": "<@<user:alice>> won! (Other player gave up.). Players: <@<user:alice>>, <@<user:bob>>",
+                "content": "<@<user:alice>> won! (Other player gave up). Players: <@<user:alice>>, <@<user:bob>>",
                 "type": 10,
               },
               {
@@ -5417,7 +5417,7 @@ Try to be the last player to take a circle.",
           {
             "components": [
               {
-                "content": "<@<user:alice>> won! (Other player gave up.). Players: <@<user:alice>>, <@<user:bob>>",
+                "content": "<@<user:alice>> won! (Other player gave up). Players: <@<user:alice>>, <@<user:bob>>",
                 "type": 10,
               },
               {
@@ -6552,7 +6552,7 @@ exports[`games on the wire > goi: the start and someone else's press (moves are 
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:0> This isn't your game - make your own.",
+        "content": "<:error:0> Only the player who started this game can press its buttons.",
         "flags": 64,
       },
       "type": 4,
@@ -8792,7 +8792,7 @@ exports[`games on the wire > tic tac toe 1`] = `
           {
             "components": [
               {
-                "content": "<@<user:alice>> won! (Other player gave up.). Players: X <@<user:alice>>, O: <@<user:bob>>",
+                "content": "<@<user:alice>> won! (Other player gave up). Players: X <@<user:alice>>, O: <@<user:bob>>",
                 "type": 10,
               },
               {
@@ -8890,7 +8890,7 @@ exports[`games on the wire > tic tac toe 1`] = `
           {
             "components": [
               {
-                "content": "<@<user:alice>> won! (Other player gave up.). Players: X <@<user:alice>>, O: <@<user:bob>>",
+                "content": "<@<user:alice>> won! (Other player gave up). Players: X <@<user:alice>>, O: <@<user:bob>>",
                 "type": 10,
               },
               {

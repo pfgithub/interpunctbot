@@ -67,7 +67,7 @@ function place(s: Playing, x: number, y: number) {
 			(t) => t === s.turn,
 		)
 	) {
-		s.over = { winner: s.turn, reason: "three in a row" };
+		s.over = { winner: s.turn, reason: "Three in a row" };
 		return;
 	}
 	const stuck = range(-1, 1, (xm) =>
@@ -76,7 +76,7 @@ function place(s: Playing, x: number, y: number) {
 		.flat()
 		.every((t) => t);
 	if (stuck) {
-		s.over = { winner: "Tie", reason: "Can't move." };
+		s.over = { winner: "Tie", reason: "No moves left" };
 		return;
 	}
 	s.turn = s.turn === "X" ? "O" : "X";

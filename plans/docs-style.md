@@ -10,7 +10,8 @@ Server admins setting a feature up, and members using it. Not developers: no "gu
 
 - Second person, present tense, active voice: "inter·punct deletes the message", not "the message will be deleted".
 - In docs, the bot is "inter·punct" (`{Interpunct}` in markup). In the bot's own replies and in error pages (which are replies too), it says "I": "I need the Manage Roles permission to do that."
-- Plain words, short sentences. Say what happens, not how clever it is. No "simply", "just", "easily", "stuff", jokes or in-jokes on serious features (a fun command can be playful).
+- Plain words, short sentences. Say what happens, not how clever it is. No "simply", "just", "easily", "stuff", jokes or in-jokes.
+- In regular use, nobody sees a joke. Jokes live only in the hidden text-only joke commands (`fun/jokes.ts`, `eval`): not slash commands, and not on the front page of the help menu. Every game, setting, error and help string is plain.
 - Discord's names, spelled as Discord's settings spell them: Manage Messages, Manage Server, Server Settings → Roles, Copy Message Link, slowmode, DMs.
 - "Turn on / turn off" in prose; "enable"/"disable" only as a command or option value.
 - US spelling (the commands are `color`, `ticket category`).

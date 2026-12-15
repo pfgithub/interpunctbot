@@ -4,6 +4,7 @@
 import { GAME_KINDS } from "../shared/kinds";
 import { element, type Element } from "../../../framework";
 import {
+	GAVE_UP_REASON,
 	GAME_USAGE_KEY,
 	buttonNameCodec,
 	gameMessage,
@@ -142,7 +143,7 @@ export const circleGame: Element<CircleGameState, string> = element<
 					...state,
 					over: {
 						winner: other(state.player),
-						reason: "Other player gave up.",
+						reason: GAVE_UP_REASON,
 						gaveUp: true,
 					},
 				},
