@@ -334,6 +334,33 @@ describe("welcome / goodbye messages", () => {
 		);
 	});
 
+	it("KNOWN BUG: Edit on a welcome without {Mention}, saved with one: the posted message gets an empty mention", async () => {
+		const s = setup();
+		await save(s, "welcome", s.welcome, "Hello there!");
+		await join(s, s.welcome, "new one");
+		const greet = t.discord.botMessagesIn(s.welcome).at(-1)!;
+		const ix = t.discord.messageCommand(greet, s.owner, "interpunct");
+		await t.discord.waitForInteractionResponse(ix);
+		const menu = t.discord.replyMessage(ix);
+		const form = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(menu, s.owner, buttonIds(menu, "Edit")[0]!),
+		);
+		await t.discord.waitForInteractionResponse(
+			t.discord.submitLabelledModal(
+				s.welcome,
+				s.owner,
+				form.data.custom_id,
+				{
+					channel: { type: 8, values: [s.welcome.id] },
+					message: { type: 4, value: "Hi {Mention}!" },
+				},
+				{ message: menu },
+			),
+		);
+		await sleep(200);
+		expect(greet.content).toBe("Hi !");
+	});
+
 	it("welcome: a config stored by the old bot keeps pinging what it mentions", async () => {
 		t.discord.allowPings(); // the role ping is the point
 		const guild = t.discord.createGuild();
