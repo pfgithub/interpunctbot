@@ -122,7 +122,7 @@ function argOptions(cmd: Command): d.APIApplicationCommandBasicOption[] {
 
 /**
  * The top-level slash commands, by name. `describe` turns a docs description (DG markup)
- * into the plain text Discord shows (src/docs/dg.ts slashPlainText).
+ * into the plain text Discord shows (src/docs/markup/plain.ts slashPlainText).
  */
 export function slashPayloads(
 	registry: Registry,
@@ -142,6 +142,8 @@ export function slashPayloads(
 		// split always returns at least one part
 		const first = words[0]!;
 		under.set(first, [...(under.get(first) ?? []), cmd]);
+		// command() refuses a notice with a slash form
+		if ("notice" in cmd.docs) throw new Error(`/${path}: a notice`);
 		const description = clamp(
 			describe(
 				("slashDescription" in cmd.docs && cmd.docs.slashDescription) ||

@@ -1,13 +1,13 @@
 // The components editor (/editor, or `npm run editor`): a message or a modal drawn on a canvas
-// (editor-canvas.tsx: the demo's HTML for each part, laid out on an SVG and dragged with
+// (canvas.tsx: the demo's HTML for each part, laid out on an SVG and dragged with
 // dragology). Click a part to edit it in a popover beside it; drag parts to move them, and
 // drag them in from the palette on the left. Parts make what holds them: a button beside a
-// text makes a section, a button elsewhere a row, an image a gallery (editor-model.ts).
+// text makes a section, a button elsewhere a row, an image a gallery (model.ts).
 // The JSON goes in and out by paste and copy (the buttons, or Ctrl+V / Ctrl+C anywhere),
 // and by the URL's hash (the demo's "Open in editor"). The last document is kept in
 // localStorage.
 
-import { compactText } from "./editor-compact.ts";
+import { compactText } from "./compact.ts";
 import {
 	allComponents,
 	COMPONENT as C,
@@ -15,13 +15,13 @@ import {
 	type Component,
 	type Names,
 	type ViewMessage,
-} from "../flow/view.ts";
+} from "../../flow/view.ts";
 import {
 	mountCanvas,
 	showDropSpots,
 	type CanvasState,
 	type PaletteItem,
-} from "./editor-canvas.tsx";
+} from "./canvas.tsx";
 import {
 	allKeys,
 	assignKeys,
@@ -37,9 +37,9 @@ import {
 	type MessageDoc,
 	type ModalDoc,
 	type Part,
-} from "./editor-model.ts";
-import { escapeHtml } from "./markdown.ts";
-import { designCode, readDesignCode, readEditorLink } from "./share.ts";
+} from "./model.ts";
+import { escapeHtml } from "../markdown.ts";
+import { designCode, readDesignCode, readEditorLink } from "../share.ts";
 
 type Json = Record<string, unknown>;
 
@@ -916,59 +916,9 @@ function fieldsFor(path: string): Field[] {
 			{ k: "title", label: "Title", kind: "text", max: 45 },
 			{ k: "custom_id", label: "Custom ID", kind: "text" },
 		];
-	if (path === "")
-		return [
-			...(isV2()
-				? []
-				: [
-						{
-							k: "content",
-							label: "Content",
-							kind: "area",
-							max: 2000,
-						} satisfies Field,
-					]),
-			{
-				...flag(
-					FLAG.V2,
-					"Components v2",
-					"Layouts: text, sections, containers. No content or embeds.",
-				),
-				set: (node, v) => {
-					const d = node as MessageDoc;
-					d.flags = v
-						? (d.flags ?? 0) | FLAG.V2
-						: (d.flags ?? 0) & ~FLAG.V2;
-					// the content becomes the first text, and back
-					if (v && d.content) {
-						d.components = [
-							text(d.content),
-							...(d.components ?? []),
-						];
-						delete d.content;
-					}
-					const first = d.components?.[0];
-					if (!v && first?.type === C.TEXT_DISPLAY && !d.content) {
-						d.content = first.content;
-						d.components = d.components!.slice(1);
-					}
-				},
-			},
-			flag(FLAG.EPHEMERAL, "Only you can see this (ephemeral)"),
-			flag(FLAG.SUPPRESS_NOTIFICATIONS, "Silent"),
-		];
+	if (path === "") return messageFields();
 	if (/^embeds\/\d+$/.test(path)) return [];
-	if (/\/items\/\d+$/.test(path))
-		return [
-			{
-				k: "media/url",
-				label: "Image URL",
-				kind: "text",
-				hint: PICTURE_HINT,
-			},
-			{ k: "description", label: "Alt text", kind: "text" },
-			{ k: "spoiler", label: "Spoiler", kind: "check" },
-		];
+	if (/\/items\/\d+$/.test(path)) return imageFields();
 	if (/\/options\/\d+$/.test(path))
 		return [
 			{ k: "label", label: "Label", kind: "text", max: 100 },
@@ -978,125 +928,178 @@ function fieldsFor(path: string): Field[] {
 			{ k: "default", label: "Selected by default", kind: "check" },
 		];
 	const c = get(path) as Component | undefined;
-	if (!c) return [];
-	switch (c.type) {
-		case C.TEXT_DISPLAY:
-			return [
-				{
-					k: "content",
-					label: "Text",
-					kind: "area",
-					max: 4000,
-					hint: "Markdown: **bold**, # heading, -# small, [link](https://…), <@id>, <#id>",
-				},
-			];
-		case C.BUTTON:
-			return buttonFields(c);
-		case C.STRING_SELECT:
-		case C.USER_SELECT:
-		case C.ROLE_SELECT:
-		case C.MENTIONABLE_SELECT:
-		case C.CHANNEL_SELECT:
-			return selectFields(c);
-		case C.TEXT_INPUT:
-			return [
-				{ k: "label", label: "Label", kind: "text", max: 45 },
-				...inputFields(c, ""),
-			];
-		case C.SECTION:
-			return [
-				{
-					k: "accessory",
-					label: "Beside the text",
-					kind: "choice",
-					choices: [
-						[C.BUTTON, "A button"],
-						[C.THUMBNAIL, "A thumbnail"],
-					],
-					set: (node, v) => {
-						node.accessory =
-							v === C.THUMBNAIL
-								? { type: C.THUMBNAIL, media: { url: IMAGE } }
-								: button();
-					},
-				},
-			];
-		case C.THUMBNAIL:
-			return [
-				{
-					k: "media/url",
-					label: "Image URL",
-					kind: "text",
-					hint: PICTURE_HINT,
-				},
-				{ k: "description", label: "Alt text", kind: "text" },
-				{ k: "spoiler", label: "Spoiler", kind: "check" },
-			];
-		case C.MEDIA_GALLERY:
-			return [];
-		case C.FILE:
-			return [
-				{
-					k: "file/url",
-					label: "File",
-					kind: "text",
-					hint: "attachment://name of an attached file",
-				},
-				{ k: "spoiler", label: "Spoiler", kind: "check" },
-			];
-		case C.SEPARATOR:
-			return [
-				{
-					k: "divider",
-					label: "Line",
-					kind: "check",
-					on: true,
-					keep: true,
-				},
-				{
-					k: "spacing",
-					label: "Space",
-					kind: "choice",
-					choices: [
-						[1, "Small"],
-						[2, "Large"],
-					],
-				},
-			];
-		case C.CONTAINER:
-			return [
-				{ k: "accent_color", label: "Accent", kind: "color" },
-				{ k: "spoiler", label: "Spoiler", kind: "check" },
-			];
-		case C.LABEL: {
-			const inner = c.component ?? { type: C.TEXT_INPUT };
-			return [
-				{ k: "label", label: "Label", kind: "text", max: 45 },
-				{
-					k: "description",
-					label: "Description",
-					kind: "text",
-					max: 100,
-				},
-				{
-					k: "component/type",
-					label: "Input",
-					kind: "choice",
-					choices: INPUT_TYPES,
-					set: (node, v) => {
-						node.component = input(
-							v as number,
-							node.component as Component,
-						);
-					},
-				},
-				...inputFields(inner, "component/"),
-			];
-		}
-		default:
-			return [];
-	}
+	return c ? (COMPONENT_FIELDS.get(c.type)?.(c) ?? []) : [];
 }
+
+/** The message's own fields: its content (not in a layout) and its flags. */
+function messageFields(): Field[] {
+	return [
+		...(isV2()
+			? []
+			: [
+					{
+						k: "content",
+						label: "Content",
+						kind: "area",
+						max: 2000,
+					} satisfies Field,
+				]),
+		{
+			...flag(
+				FLAG.V2,
+				"Components v2",
+				"Layouts: text, sections, containers. No content or embeds.",
+			),
+			set: (node, v) => {
+				const d = node as MessageDoc;
+				d.flags = v
+					? (d.flags ?? 0) | FLAG.V2
+					: (d.flags ?? 0) & ~FLAG.V2;
+				// the content becomes the first text, and back
+				if (v && d.content) {
+					d.components = [text(d.content), ...(d.components ?? [])];
+					delete d.content;
+				}
+				const first = d.components?.[0];
+				if (!v && first?.type === C.TEXT_DISPLAY && !d.content) {
+					d.content = first.content;
+					d.components = d.components!.slice(1);
+				}
+			},
+		},
+		flag(FLAG.EPHEMERAL, "Only you can see this (ephemeral)"),
+		flag(FLAG.SUPPRESS_NOTIFICATIONS, "Silent"),
+	];
+}
+
+/** A gallery image's or a thumbnail's fields. */
+function imageFields(): Field[] {
+	return [
+		{
+			k: "media/url",
+			label: "Image URL",
+			kind: "text",
+			hint: PICTURE_HINT,
+		},
+		{ k: "description", label: "Alt text", kind: "text" },
+		{ k: "spoiler", label: "Spoiler", kind: "check" },
+	];
+}
+
+/** Each component type's fields; a type without an entry has none. */
+const COMPONENT_FIELDS = new Map<number, (c: Component) => Field[]>([
+	[
+		C.TEXT_DISPLAY,
+		() => [
+			{
+				k: "content",
+				label: "Text",
+				kind: "area",
+				max: 4000,
+				hint: "Markdown: **bold**, # heading, -# small, [link](https://…), <@id>, <#id>",
+			},
+		],
+	],
+	[C.BUTTON, buttonFields],
+	...[
+		C.STRING_SELECT,
+		C.USER_SELECT,
+		C.ROLE_SELECT,
+		C.MENTIONABLE_SELECT,
+		C.CHANNEL_SELECT,
+	].map((t): [number, (c: Component) => Field[]] => [
+		t,
+		(c) => selectFields(c),
+	]),
+	[
+		C.TEXT_INPUT,
+		(c) => [
+			{ k: "label", label: "Label", kind: "text", max: 45 },
+			...inputFields(c, ""),
+		],
+	],
+	[
+		C.SECTION,
+		() => [
+			{
+				k: "accessory",
+				label: "Beside the text",
+				kind: "choice",
+				choices: [
+					[C.BUTTON, "A button"],
+					[C.THUMBNAIL, "A thumbnail"],
+				],
+				set: (node, v) => {
+					node.accessory =
+						v === C.THUMBNAIL
+							? { type: C.THUMBNAIL, media: { url: IMAGE } }
+							: button();
+				},
+			},
+		],
+	],
+	[C.THUMBNAIL, imageFields],
+	[
+		C.FILE,
+		() => [
+			{
+				k: "file/url",
+				label: "File",
+				kind: "text",
+				hint: "attachment://name of an attached file",
+			},
+			{ k: "spoiler", label: "Spoiler", kind: "check" },
+		],
+	],
+	[
+		C.SEPARATOR,
+		() => [
+			{
+				k: "divider",
+				label: "Line",
+				kind: "check",
+				on: true,
+				keep: true,
+			},
+			{
+				k: "spacing",
+				label: "Space",
+				kind: "choice",
+				choices: [
+					[1, "Small"],
+					[2, "Large"],
+				],
+			},
+		],
+	],
+	[
+		C.CONTAINER,
+		() => [
+			{ k: "accent_color", label: "Accent", kind: "color" },
+			{ k: "spoiler", label: "Spoiler", kind: "check" },
+		],
+	],
+	[
+		C.LABEL,
+		(c) => [
+			{ k: "label", label: "Label", kind: "text", max: 45 },
+			{ k: "description", label: "Description", kind: "text", max: 100 },
+			{
+				k: "component/type",
+				label: "Input",
+				kind: "choice",
+				choices: INPUT_TYPES,
+				set: (node, v) => {
+					node.component = input(
+						v as number,
+						node.component as Component,
+					);
+				},
+			},
+			...inputFields(c.component ?? { type: C.TEXT_INPUT }, "component/"),
+		],
+	],
+]);
 
 // ---------------------------------------------------------------- the popover
 
@@ -1427,7 +1430,7 @@ function duplicate(): void {
 	changed("", true);
 }
 
-/** Deletes the selection: what held it stays valid (editor-model.ts, `remove`). */
+/** Deletes the selection: what held it stays valid (model.ts, `remove`). */
 function remove(): void {
 	if (selected == null) return;
 	const path = selected;

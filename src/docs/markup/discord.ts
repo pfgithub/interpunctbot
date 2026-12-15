@@ -2,12 +2,11 @@
 // world (markupToMarkdown: top.gg and the website's summaries).
 
 import { escapeDocsText as safe } from "../../bot/framework/markup";
-import { slashFormOfPlain, slashFormOfTextCommand } from "../slash-forms";
+import { slashFormOfPlain } from "../slash-forms";
 import { nullProto } from "../../lib/safekeys";
-import { commandDocsPath, docsURL, globalDocs } from "../registry";
+import { docsURL, type DocsPage, type DocsRegistry } from "../registry";
 import { slashMentionMarkdown, slashPathWords } from "../../bot/slash-mentions";
 import { emoji as botEmoji } from "../../bot/app-emojis";
-import { permissionText } from "../slash-forms";
 import { renderMarkup, type MarkupArg } from "./parse";
 import { DOCS_EMOJIS, type Renderers } from "./functions";
 
@@ -42,8 +41,6 @@ const emojiNamed = (name: string) =>
 /** What a call to a function that doesn't exist shows (text the registry didn't confirm). */
 const unknownFunction = () => "Uh oh! " + botEmoji("error");
 
-let summaryDepth = 0;
-
 const inlineOrBlockQuote = (text: string) =>
 	text.includes("\n")
 		? "\n" +
@@ -59,20 +56,22 @@ function arg(args: MarkupArg[], i: number): MarkupArg {
 	if (!a) throw new Error(`docs markup: missing argument ${i}`);
 	return a;
 }
-type DocsPage = NonNullable<(typeof globalDocs)[string]>;
-
 /** A command's docs page (every framework command's path has one). */
-const commandDocs = (name: string): DocsPage | undefined => {
-	const path = commandDocsPath(name);
-	return path === undefined ? undefined : globalDocs[path];
+const commandDocs = (
+	docs: DocsRegistry,
+	name: string,
+): DocsPage | undefined => {
+	const path = docs.commandPath(name);
+	return path === undefined ? undefined : docs.page(path);
 };
 
-/** The docs page of the text command whose slash form is `/path`, if there is one. */
-export function slashDocsPath(path: string): string | undefined {
-	const slash = "/" + path;
-	for (const [text, form] of slashFormOfTextCommand)
-		if (form === slash) return commandDocsPath(text);
-	return undefined;
+/** The docs page of the command whose slash words are `words`, if there is one. */
+export function slashDocsPath(
+	docs: DocsRegistry,
+	words: string,
+): string | undefined {
+	const cmd = docs.commandWithSlashPath(words);
+	return cmd && docs.commandPath(cmd.name);
 }
 
 /** `help <page>` for a docs page: `/help/ticket/welcome` is `help ticket welcome`. */
@@ -86,115 +85,135 @@ function helpCommandOf(docsPath: string): MarkupArg {
 		: { safe: "help " + safe(docsPath), raw: "help " + docsPath };
 }
 
-const markdown: Renderers = {
-	Heading: (args) => `## ${arg(args, 0).safe}`,
-	List: (args) => args.map((a) => "- " + a.safe).join("\n"),
-	Title: (args) => `# ${arg(args, 0).safe}`,
-	Command: (args) => "`ip!" + arg(args, 0).safe + "`",
-	// the website: the command in code style, linked to its page
-	SlashMention: (args) => {
-		const path = slashPathWords(arg(args, 0).raw)?.join(" ") ?? "";
-		const page = slashDocsPath(path);
-		const code = "`/" + safe(path) + "`";
-		return page === undefined ? code : `[${code}](${docsURL(page)})`;
-	},
-	Interpunct: () => `@inter·punct`,
-	Perm: (args) => permissionText(arg(args, 0).raw, arg(args, 1).raw),
-	Optional: (args) => "[" + arg(args, 0).safe + "]",
-	Required: (args) => "<" + arg(args, 0).safe + ">",
-	ExampleUserMessage: (args) =>
-		`**you**: ${inlineOrBlockQuote("ip!" + arg(args, 0).safe)}`,
-	ExampleUserMessageNoPfx: (args) =>
-		`**you**: ${inlineOrBlockQuote(arg(args, 0).safe)}`,
-	ExampleBotMessage: (args) =>
-		`**inter·punct** [BOT]: ${inlineOrBlockQuote(arg(args, 0).safe)}`,
-	Role: (args) => "@" + arg(args, 0).safe,
-	Channel: (args) => "#" + arg(args, 0).safe,
-	Duration: () => "duration eg. 10h 5min",
-	Bold: (args) => "**" + (arg(args, 0).safe || "​") + "**",
-	Atmention: (args) => "@" + arg(args, 0).safe,
-	Screenshot: (args) => `![screenshot](${encodeURI(arg(args, 0).raw)})`,
-	Emoji: (args) => `:${arg(args, 0).safe}:`,
-	Code: (args) => "`" + (arg(args, 0).safe || "​") + "`",
-	Blockquote: (args) =>
-		arg(args, 0)
-			.safe.split("\n")
-			.map((l) => "> " + l)
-			.join("\n"),
-	CmdSummary: (args) => {
-		const docs = commandDocs(arg(args, 0).raw);
-		if (!docs) return "- " + markdown.Command(args) + " — Error :(";
-		return usageLineMarkdown(docs);
-	},
-	LinkSummary: (args) => {
-		const docs = globalDocs[arg(args, 0).raw];
-		if (!docs) return "- " + arg(args, 0).safe + " — Error :(";
-		if (summaryDepth >= 1)
+/**
+ * Markdown's renderers: `ip!` commands, links to the website. `depth`: how many
+ * {LinkSummary} pages this text is inside (one level shows the page, deeper a link).
+ */
+function markdown(docs: DocsRegistry, depth = 0): Renderers {
+	const md = (markup: string) => render(markup, markdown(docs, depth));
+	const renderers: Renderers = {
+		Heading: (args) => `## ${arg(args, 0).safe}`,
+		List: (args) => args.map((a) => "- " + a.safe).join("\n"),
+		Title: (args) => `# ${arg(args, 0).safe}`,
+		Command: (args) => "`ip!" + arg(args, 0).safe + "`",
+		// the website: the command in code style, linked to its page
+		SlashMention: (args) => {
+			const path = slashPathWords(arg(args, 0).raw)?.join(" ") ?? "";
+			const page = slashDocsPath(docs, path);
+			const code = "`/" + safe(path) + "`";
+			return page === undefined ? code : `[${code}](${docsURL(page)})`;
+		},
+		Interpunct: () => `@inter·punct`,
+		Optional: (args) => "[" + arg(args, 0).safe + "]",
+		Required: (args) => "<" + arg(args, 0).safe + ">",
+		ExampleUserMessage: (args) =>
+			`**you**: ${inlineOrBlockQuote("ip!" + arg(args, 0).safe)}`,
+		ExampleUserMessageNoPfx: (args) =>
+			`**you**: ${inlineOrBlockQuote(arg(args, 0).safe)}`,
+		ExampleBotMessage: (args) =>
+			`**inter·punct** [BOT]: ${inlineOrBlockQuote(arg(args, 0).safe)}`,
+		Role: (args) => "@" + arg(args, 0).safe,
+		Channel: (args) => "#" + arg(args, 0).safe,
+		Duration: () => "duration eg. 10h 5min",
+		Bold: (args) => "**" + (arg(args, 0).safe || "​") + "**",
+		Atmention: (args) => "@" + arg(args, 0).safe,
+		Screenshot: (args) => `![screenshot](${encodeURI(arg(args, 0).raw)})`,
+		Emoji: (args) => `:${arg(args, 0).safe}:`,
+		Code: (args) => "`" + (arg(args, 0).safe || "​") + "`",
+		Blockquote: (args) =>
+			arg(args, 0)
+				.safe.split("\n")
+				.map((l) => "> " + l)
+				.join("\n"),
+		CmdSummary: (args) => {
+			const page = commandDocs(docs, arg(args, 0).raw);
+			if (!page) return "- " + renderers.Command(args) + " — Error :(";
+			return usageLineMarkdown(docs, page, depth);
+		},
+		LinkSummary: (args) => {
+			const page = docs.page(arg(args, 0).raw);
+			if (!page) return "- " + arg(args, 0).safe + " — Error :(";
+			if (depth >= 1)
+				return (
+					"- [" +
+					md(page.summaries.title) +
+					"](https://interpunct.info" +
+					page.path +
+					"): " +
+					md(page.summaries.description) +
+					"\n"
+				);
 			return (
-				"- [" +
-				markupToMarkdown(docs.summaries.title) +
-				"](https://interpunct.info" +
-				docs.path +
-				"): " +
-				markupToMarkdown(docs.summaries.description) +
-				"\n"
+				renderers.Blockquote([
+					{
+						raw: "no",
+						safe: render(page.body, markdown(docs, depth + 1)),
+					},
+				]) + "\n"
 			);
-		summaryDepth++;
-		const result =
-			markdown.Blockquote([
-				{ raw: "no", safe: markupToMarkdown(docs.body) },
-			]) + "\n";
-		summaryDepth--;
-		return result;
-	},
-	LinkDocs: (args) => {
-		const docs = globalDocs[arg(args, 0).raw];
-		if (!docs) return "Error :(";
-		return `[${markupToMarkdown(docs.summaries.title)}](https://interpunct.info${docs.path})`;
-	},
-	Link: (args) =>
-		"[" +
-		(args[1]?.safe || arg(args, 0).safe) +
-		"](" +
-		encodeURI(arg(args, 0).safe) +
-		")",
-	Nothing: () => "",
-};
+		},
+		LinkDocs: (args) => {
+			const page = docs.page(arg(args, 0).raw);
+			if (!page) return "Error :(";
+			return `[${md(page.summaries.title)}](https://interpunct.info${page.path})`;
+		},
+		Link: (args) =>
+			"[" +
+			(args[1]?.safe || arg(args, 0).safe) +
+			"](" +
+			encodeURI(arg(args, 0).safe) +
+			")",
+		Nothing: () => "",
+	};
+	return renderers;
+}
 
 /** A docs page's usage and description, as a list item. */
-function usageLineMarkdown(docs: DocsPage): string {
+function usageLineMarkdown(
+	docs: DocsRegistry,
+	page: DocsPage,
+	depth: number,
+): string {
+	const md = (markup: string) => render(markup, markdown(docs, depth));
 	return (
 		"- " +
-		markupToMarkdown(docs.summaries.usage) +
+		md(page.summaries.usage) +
 		" — " +
 		"[" +
-		markupToMarkdown(docs.summaries.description) +
+		md(page.summaries.description) +
 		"](" +
 		"https://interpunct.info" +
-		docs.path +
+		page.path +
 		")"
 	);
 }
-function usageLineDiscord(docs: DocsPage, o: DiscordOpts): string {
+function usageLineDiscord(
+	docs: DocsRegistry,
+	page: DocsPage,
+	o: DiscordOpts,
+): string {
 	return (
 		"- " +
-		markupToDiscord(docs.summaries.usage, o) +
+		markupToDiscord(docs, page.summaries.usage, o) +
 		" — " +
-		markupToDiscord(docs.summaries.description, o)
+		markupToDiscord(docs, page.summaries.description, o)
 	);
 }
 
 /** Discord's renderers: Markdown's, except where Discord shows something else. */
-function discord(o: DiscordOpts): Renderers {
+function discord(docs: DocsRegistry, o: DiscordOpts): Renderers {
 	const command = (args: MarkupArg[]) => {
 		// help matches how it was asked for: /help shows the slash form where there is one
-		const slash = o.slash ? slashFormOfPlain(arg(args, 0).raw) : undefined;
+		const slash = o.slash
+			? slashFormOfPlain(docs, arg(args, 0).raw)
+			: undefined;
 		if (slash) return "`" + slash.replace(/`/g, "'") + "`";
 		const space = /[a-zA-Z]$/.exec(o.prefix) ? " " : "";
 		return "`" + safe(o.prefix) + space + arg(args, 0).safe + "`";
 	};
+	const toDiscord = (markup: string) => markupToDiscord(docs, markup, o);
 	return {
-		...markdown,
+		...markdown(docs),
 		Heading: (args) => `### ${arg(args, 0).safe}`,
 		Title: (args) => `## ${arg(args, 0).safe}`,
 		Command: command,
@@ -202,7 +221,7 @@ function discord(o: DiscordOpts): Renderers {
 		Interpunct: () => o.atme,
 		ExampleUserMessage: (args) => {
 			const slash = o.slash
-				? slashFormOfPlain(arg(args, 0).raw)
+				? slashFormOfPlain(docs, arg(args, 0).raw)
 				: undefined;
 			if (slash) return `**you**: \`${slash.replace(/`/g, "'")}\``;
 			return `**you**: ${inlineOrBlockQuote(safe(o.prefix) + arg(args, 0).safe)}`;
@@ -210,26 +229,26 @@ function discord(o: DiscordOpts): Renderers {
 		Screenshot: (args) => `screenshot: <${encodeURI(arg(args, 0).raw)}>`,
 		Emoji: (args) => emojiNamed(arg(args, 0).raw),
 		CmdSummary: (args) => {
-			const docs = commandDocs(arg(args, 0).raw);
-			if (!docs) return "- " + command(args) + " — Error :(";
-			return usageLineDiscord(docs, o);
+			const page = commandDocs(docs, arg(args, 0).raw);
+			if (!page) return "- " + command(args) + " — Error :(";
+			return usageLineDiscord(docs, page, o);
 		},
 		LinkSummary: (args) => {
-			const docs = globalDocs[arg(args, 0).raw];
-			if (!docs) return "- " + arg(args, 0).safe + " — Error :(";
+			const page = docs.page(arg(args, 0).raw);
+			if (!page) return "- " + arg(args, 0).safe + " — Error :(";
 			return (
 				"- " +
-				markupToDiscord(docs.summaries.title, o) +
+				toDiscord(page.summaries.title) +
 				": " +
-				command([helpCommandOf(docs.path)]) +
+				command([helpCommandOf(page.path)]) +
 				" — " +
-				markupToDiscord(docs.summaries.description, o)
+				toDiscord(page.summaries.description)
 			);
 		},
 		LinkDocs: (args) => {
-			const docs = globalDocs[arg(args, 0).raw];
-			if (!docs) return "- " + arg(args, 0).safe + " — Error :(";
-			return command([helpCommandOf(docs.path)]);
+			const page = docs.page(arg(args, 0).raw);
+			if (!page) return "- " + arg(args, 0).safe + " — Error :(";
+			return command([helpCommandOf(page.path)]);
 		},
 		Link: (args) => "<" + encodeURI(arg(args, 0).raw) + ">",
 	};
@@ -247,11 +266,15 @@ function render(markup: string, renderers: Renderers): string {
 }
 
 /** Docs markup as help in Discord shows it. */
-export function markupToDiscord(markup: string, o: DiscordOpts): string {
-	return render(markup, discord(o));
+export function markupToDiscord(
+	docs: DocsRegistry,
+	markup: string,
+	o: DiscordOpts,
+): string {
+	return render(markup, discord(docs, o));
 }
 
 /** Docs markup as Markdown (`ip!` commands, links to the website). */
-export function markupToMarkdown(markup: string): string {
-	return render(markup, markdown);
+export function markupToMarkdown(docs: DocsRegistry, markup: string): string {
+	return render(markup, markdown(docs));
 }

@@ -7,7 +7,6 @@ export const calculatorCommand: Command = gameCommand({
 	name: "calculator",
 	docs: {
 		path: "/help/fun/calculator",
-		usage: "calculator",
 		description:
 			"Post a calculator you use with buttons. It does + − × ÷ and powers (xʸ); ± changes the sign, ⌫ deletes a digit and AC clears. Only you can press its buttons.",
 		examples: [

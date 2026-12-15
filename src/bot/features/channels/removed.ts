@@ -3,10 +3,9 @@
 // `settings events welcome`, …).
 
 import {
-	arg,
 	callOf,
-	command,
 	fail,
+	notice,
 	raw,
 	reply,
 	type Command,
@@ -15,25 +14,13 @@ import {
 import { beforeCommand } from "../../framework/naming";
 
 function renamed(oldName: string, newName: string, version = "3.0"): Command {
-	const name = oldName.toLowerCase();
-	return command({
-		name,
-		docs: {
-			path: "/help/deprecated/" + name.replace(" ", "/"),
-			usage: name,
-			description: "renamed",
-			examples: [],
-			hidden: true,
-		},
-		args: {},
-		slash: false,
-		run: () =>
-			fail(
-				raw(
-					`\`${oldName}\` has been renamed to \`${newName}\` as part of Interpunct Bot ${version}. See \`help\` for more information. Join the support server in \`about\` if you have any issues.`,
-				),
+	return notice(oldName.toLowerCase(), () =>
+		fail(
+			raw(
+				`\`${oldName}\` has been renamed to \`${newName}\` as part of Interpunct Bot ${version}. See \`help\` for more information. Join the support server in \`about\` if you have any issues.`,
 			),
-	});
+		),
+	);
 }
 
 /** `version`: the release that removed it; left out for removals since there are no versions */
@@ -42,36 +29,18 @@ export function removed(
 	reason: string,
 	version?: string,
 ): Command {
-	const name = oldName.toLowerCase();
-	return command({
-		name,
-		docs: {
-			path: "/help/removed/" + name,
-			usage: name,
-			description: "removed",
-			examples: [],
-			hidden: true,
-		},
-		args: { rest: arg.optional(arg.words({ description: "Ignored" })) },
-		slash: false,
-		async run(ctx) {
-			const prefix = ctx.guild
-				? beforeCommand(await ctx.guild.settings.getPrefix())
-				: "";
-			return fail(
-				raw(
-					`The command \`${prefix}${oldName}\` has been removed${version ? ` as part of inter·punct bot version ${version}` : ""}.\n\n${reason}\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>`,
-				),
-			);
-		},
+	return notice(oldName.toLowerCase(), async (ctx) => {
+		const prefix = ctx.guild
+			? beforeCommand(await ctx.guild.settings.getPrefix())
+			: "";
+		return fail(
+			raw(
+				`The command \`${prefix}${oldName}\` has been removed${version ? ` as part of inter·punct bot version ${version}` : ""}.\n\n${reason}\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>`,
+			),
+		);
 	});
 }
 
-/**
- * An old command that a redesign replaced: typing it says, kindly, what to use now (it
- * didn't go away, it moved), whatever was typed after it. Text only: the new command is a
- * slash command of the same first word, so typing the old slash name finds it.
- */
 /** What a moved command says after "has a new home.": built when it's typed. */
 export type MovedTo = (ctx: Ctx) => Promise<string>;
 
@@ -80,29 +49,19 @@ export async function callMarkdown(ctx: Ctx, cmd: Command): Promise<string> {
 	return (await callOf(ctx, cmd)).markdown;
 }
 
+/**
+ * An old command that a redesign replaced: typing it says, kindly, what to use now (it
+ * didn't go away, it moved), whatever was typed after it. Text only: the new command is a
+ * slash command of the same first word, so typing the old slash name finds it.
+ */
 export function moved(oldName: string, now: MovedTo): Command {
-	const name = oldName.toLowerCase();
-	return command({
-		name,
-		docs: {
-			path: "/help/moved/" + name.replace(/ /g, "/"),
-			usage: name,
-			description: "moved",
-			examples: [],
-			hidden: true,
-		},
-		args: { rest: arg.optional(arg.words({ description: "Ignored" })) },
-		slash: false,
-		async run(ctx) {
-			const prefix = ctx.guild
-				? beforeCommand(await ctx.guild.settings.getPrefix())
-				: "";
-			return reply(
-				raw(
-					`\`${prefix}${oldName}\` has a new home. ${await now(ctx)}`,
-				),
-			);
-		},
+	return notice(oldName.toLowerCase(), async (ctx) => {
+		const prefix = ctx.guild
+			? beforeCommand(await ctx.guild.settings.getPrefix())
+			: "";
+		return reply(
+			raw(`\`${prefix}${oldName}\` has a new home. ${await now(ctx)}`),
+		);
 	});
 }
 
@@ -111,20 +70,7 @@ export function moved(oldName: string, now: MovedTo): Command {
  * instead, whatever was typed after it.
  */
 export function retired(oldName: string, instead: string): Command {
-	const name = oldName.toLowerCase();
-	return command({
-		name,
-		docs: {
-			path: "/help/retired/" + name.replace(/ /g, "/"),
-			usage: name,
-			description: "retired",
-			examples: [],
-			hidden: true,
-		},
-		args: { rest: arg.optional(arg.words({ description: "Ignored" })) },
-		slash: false,
-		run: () => reply(raw(instead)),
-	});
+	return notice(oldName.toLowerCase(), () => reply(raw(instead)));
 }
 
 export const removedCommands: Command[] = [

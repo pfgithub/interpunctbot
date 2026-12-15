@@ -2,12 +2,12 @@
 // the commands that draw from ctx.random.
 
 import { describe, expect, it } from "vitest";
-import { displayName } from "../../../src/bot/features/fun/award";
+import { shownName } from "../../../src/bot/features/fun/award";
 import { ping } from "../../../src/bot/features/fun/ping";
 import { needle } from "../../../src/bot/features/fun/spoilers";
 import { testCtx } from "../test-ctx";
 
-describe("displayName", () => {
+describe("shownName", () => {
 	it("nickname, display name or username; empty when the lookup fails", async () => {
 		const ctx = testCtx();
 		const failing = {
@@ -21,7 +21,7 @@ describe("displayName", () => {
 				},
 			},
 		};
-		expect(await displayName(failing, "1", "5")).toBe("");
+		expect(await shownName(failing, "1", "5")).toBe("");
 		const named = testCtx({
 			members: {
 				"1/5": {
@@ -33,8 +33,8 @@ describe("displayName", () => {
 			},
 			users: { "6": { id: "6", username: "six", globalName: undefined } },
 		});
-		expect(await displayName(named, "1", "5")).toBe("G");
-		expect(await displayName(named, "1", "6")).toBe("six");
+		expect(await shownName(named, "1", "5")).toBe("G");
+		expect(await shownName(named, "1", "6")).toBe("six");
 	});
 });
 

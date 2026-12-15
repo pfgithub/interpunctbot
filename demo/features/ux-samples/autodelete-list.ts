@@ -5,6 +5,7 @@
 // slash; on text a public reply.
 
 import {
+	denial,
 	inServer,
 	container,
 	fail,
@@ -28,7 +29,7 @@ import {
 import { pausedNote } from "../../../src/bot/features/autodelete/pause";
 import { formatRule } from "../../../src/bot/features/autodelete/format-rule";
 import { loadRules } from "../../../src/bot/features/autodelete/storage";
-import { commandRef, denied } from "./style";
+import { commandRef } from "../../../src/bot/framework/naming";
 
 const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
@@ -84,7 +85,7 @@ export const pageRoute = route<number>({
 		return Number.isInteger(wanted) && wanted >= 1 ? wanted : undefined;
 	},
 	async handle(ctx, n) {
-		const no: Text | undefined = await denied(
+		const no: Text | undefined = await denial(
 			ctx,
 			manageServer,
 			"see the autodelete rules",

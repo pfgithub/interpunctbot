@@ -216,7 +216,7 @@ const feature = {
 	commands: [
 		command({
 			name: "form",
-			docs: { usage: "form", description: "F", examples: [] },
+			docs: { description: "F", examples: [] },
 			args: {},
 			run: () => openModal(form),
 		}),

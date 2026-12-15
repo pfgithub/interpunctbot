@@ -8,7 +8,7 @@ import { circleGameCommand } from "./circle-game/command";
 import { paperSoccerCommand } from "./paper-soccer/command";
 import { ultimateTicTacToeCommand } from "./ultimate-tic-tac-toe/command";
 import { infiniteTicTacToeCommand } from "./infinite-tic-tac-toe/command";
-import { connectFourCommand } from "./connect4/command";
+import { connectFourCommand } from "./connect-four/command";
 import { gettingOverItCommand } from "./getting-over-it/command";
 import { calculatorCommand } from "./calculator/command";
 import { battleshipCommand } from "./battleship/command";

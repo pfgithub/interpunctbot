@@ -4,12 +4,12 @@
 import { GAME_KINDS } from "../shared/kinds";
 import { element, type Element } from "../../../framework";
 import {
-	GAME_USAGE,
-	board,
-	btn,
-	names,
+	GAME_USAGE_KEY,
+	buttonNameCodec,
+	gameMessage,
 	type GameUpdate,
-} from "../shared/button-games";
+} from "../shared/game";
+import { gameButton, giveUpButton } from "../shared/buttons";
 import {
 	finishedRows,
 	joining,
@@ -73,44 +73,33 @@ export const circleGame: Element<CircleGameState, string> = element<
 	string
 >({
 	kind: GAME_KINDS.circlegame,
-	usageKey: GAME_USAGE,
-	...names,
+	usageKey: GAME_USAGE_KEY,
+	...buttonNameCodec,
 	render(state) {
 		const stage = stageOf(state);
 		// stageView draws both
 		if (state.mode === "joining" || state.mode === "canceled")
 			return stageView(circleGameLobby, stage)!;
-		const content = !state.over
-			? "It's your turn <@" +
-				state.players[state.player] +
-				">\nTry to be the last player to take a circle."
-			: "<@" +
-				state.players[state.over.winner] +
-				"> won! (" +
-				state.over.reason +
-				"). Players: <@" +
-				state.players.X +
-				">, <@" +
-				state.players.O +
-				">";
+		const { X, O } = state.players;
+		const content = state.over
+			? `<@${state.players[state.over.winner]}> won! (${state.over.reason}). Players: <@${X}>, <@${O}>`
+			: `It's your turn <@${state.players[state.player]}>\nTry to be the last player to take a circle.`;
 		const rows = state.lines.map((line, y) => {
 			// a button takes that many circles: the first left untaken counts most
 			const left = line.filter((c) => c === " ").length;
 			return [
 				...line.map((circle, x) =>
-					btn(
+					gameButton(
 						"C," + (left - x) + "," + y,
 						circle === " " ? "​" + (left - x) : " ",
 						STYLE[circle],
 						{ disabled: circle !== " " },
 					),
 				),
-				...(y === 0 && !state.over
-					? [btn("give_up", "Give Up", "deny")]
-					: []),
+				...(y === 0 && !state.over ? [giveUpButton()] : []),
 			];
 		});
-		return board(content, finishedRows(stage, rows));
+		return gameMessage(content, finishedRows(stage, rows));
 	},
 	async update(state, name, ctx): Promise<GameUpdate<CircleGameState>> {
 		const shared = await stagePress(ctx, {

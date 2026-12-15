@@ -113,6 +113,8 @@ async function setup() {
 			body: () => undefined,
 			commandPath: () => undefined,
 			search: () => [],
+			toPlain: (dg: string) => dg,
+			notice: () => undefined,
 			toDiscord: (dg, { slash, prefix }) =>
 				`${dg} (${slash ? "slash" : "text"}, ${prefix})`,
 		},

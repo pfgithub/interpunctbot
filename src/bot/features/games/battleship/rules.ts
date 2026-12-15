@@ -1,10 +1,10 @@
 // Battleship's rules, without Discord: the ships, placing them, firing at a grid.
 
-import { boardForEach, boardGet, makeBoard, type Board } from "../shared/board";
+import { forEachTile, tileAt, createGrid, type Grid } from "../shared/grid";
 
 /** `ship`: 0 for water, else which ship (SHIPS[ship]) */
 export type Tile = { ship: number; attacked: boolean };
-export type Grid = Board<Tile>;
+export type ShipGrid = Grid<Tile>;
 
 export const SIZE = 10;
 export const SHIPS: { length: number; color: string; name: string }[] = [
@@ -26,8 +26,8 @@ export const DIRECTIONS = [
 	[1, 0, "→"],
 ] as const;
 
-export const emptyGrid = (): Grid =>
-	makeBoard(SIZE, SIZE, () => ({ ship: 0, attacked: false }));
+export const emptyGrid = (): ShipGrid =>
+	createGrid(SIZE, SIZE, () => ({ ship: 0, attacked: false }));
 
 /** "B4": the square's letter and number */
 export const square = (x: number, y: number) =>
@@ -39,7 +39,7 @@ export const square = (x: number, y: number) =>
  * across or down and a ship of the fleet doesn't fit.
  */
 export function fits(
-	grid: Grid,
+	grid: ShipGrid,
 	x: number,
 	y: number,
 	[dx, dy]: readonly [number, number],
@@ -50,7 +50,7 @@ export function fits(
 	if (!FLEET.includes(ship)) return false;
 	// ship is one of FLEET, 1 to 5
 	for (let i = 0; i < SHIPS[ship]!.length; i++) {
-		const tile = boardGet(grid, x + dx * i, y + dy * i);
+		const tile = tileAt(grid, x + dx * i, y + dy * i);
 		if (!tile || (tile.ship && tile.ship !== ship)) return false;
 	}
 	return true;
@@ -58,40 +58,40 @@ export function fits(
 
 /** Moves ship `ship` to start at (x, y) in direction (dx, dy); false if it doesn't fit. */
 export function place(
-	grid: Grid,
+	grid: ShipGrid,
 	x: number,
 	y: number,
 	direction: readonly [number, number],
 	ship: number,
 ): boolean {
 	if (!fits(grid, x, y, direction, ship)) return false;
-	boardForEach(grid, (tile) => {
+	forEachTile(grid, (tile) => {
 		if (tile.ship === ship) tile.ship = 0;
 	});
 	// fits checked that ship is one of FLEET
 	for (let i = 0; i < SHIPS[ship]!.length; i++)
-		boardGet(grid, x + direction[0] * i, y + direction[1] * i)!.ship = ship;
+		tileAt(grid, x + direction[0] * i, y + direction[1] * i)!.ship = ship;
 	return true;
 }
 
-export function placed(grid: Grid): Set<number> {
+export function placed(grid: ShipGrid): Set<number> {
 	const ships = new Set<number>();
-	boardForEach(grid, (tile) => {
+	forEachTile(grid, (tile) => {
 		if (tile.ship) ships.add(tile.ship);
 	});
 	return ships;
 }
 
-const afloat = (grid: Grid, ship: number) => {
+const afloat = (grid: ShipGrid, ship: number) => {
 	let left = false;
-	boardForEach(grid, (tile) => {
+	forEachTile(grid, (tile) => {
 		if (tile.ship === ship && !tile.attacked) left = true;
 	});
 	return left;
 };
 
 /** How many of the fleet's ships still have a square that hasn't been hit. */
-export const shipsLeft = (grid: Grid) =>
+export const shipsLeft = (grid: ShipGrid) =>
 	FLEET.filter((ship) => afloat(grid, ship)).length;
 
 export type Shot =
@@ -101,8 +101,8 @@ export type Shot =
 	| { result: "won"; ship: number };
 
 /** Fires at (x, y), which hasn't been fired at yet. */
-export function fire(grid: Grid, x: number, y: number): Shot {
-	const tile = boardGet(grid, x, y)!;
+export function fire(grid: ShipGrid, x: number, y: number): Shot {
+	const tile = tileAt(grid, x, y)!;
 	tile.attacked = true;
 	if (!tile.ship) return { result: "miss" };
 	if (afloat(grid, tile.ship)) return { result: "hit" };

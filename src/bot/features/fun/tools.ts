@@ -7,8 +7,8 @@ export const time = command({
 	name: "time",
 	slash: false,
 	docs: {
+		args: { timezone: { hidden: true } },
 		path: "/help/time",
-		usage: "time",
 		description:
 			"Show the current date and time, in each reader's own time zone.",
 		extendedDescription:
@@ -35,8 +35,8 @@ export const color = command({
 	name: "color",
 	slash: false,
 	docs: {
+		args: { hex: "hex code" },
 		path: "/help/fun/color",
-		usage: "color {Required|hex code}",
 		description: "Show a square of a color from its hex code.",
 		examples: [
 			{
@@ -49,11 +49,10 @@ export const color = command({
 	requires: fun,
 	run(_ctx, { hex }) {
 		const code = hex.replace("#", "");
-		const url = encodeURIComponent("#" + code);
-		const e = escapeNoPings;
+		const inUrl = escapeNoPings(encodeURIComponent("#" + code));
 		return reply(
 			raw(
-				`Color #${e(code)}: https://dummyimage.com/300x300/${e(url)}/fff&text=${e(url)}`,
+				`Color #${escapeNoPings(code)}: https://dummyimage.com/300x300/${inUrl}/fff&text=${inUrl}`,
 			),
 		);
 	},

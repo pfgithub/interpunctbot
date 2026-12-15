@@ -33,7 +33,7 @@ import {
 	type FakeChannel,
 	type FakeMessage,
 	type FakeUser,
-} from "./fake-discord/world";
+} from "./fake-discord/world.ts";
 import {
 	DiscordError,
 	EPHEMERAL,
@@ -46,19 +46,19 @@ import {
 	type RouteHandler,
 	type RouteParams,
 	type RouteResult,
-} from "./fake-discord/protocol";
-import { textDisplays } from "./fake-discord/text";
-import { checkMessageBody } from "./fake-discord/checks";
-import { installRoutes } from "./fake-discord/routes";
+} from "./fake-discord/protocol.ts";
+import { textDisplays } from "./fake-discord/text.ts";
+import { checkMessageBody } from "./fake-discord/checks.ts";
+import { installRoutes } from "./fake-discord/routes.ts";
 
-export * from "./fake-discord/world";
+export * from "./fake-discord/world.ts";
 export {
 	effectivePings,
 	HeldResponses,
 	type RecordedCall,
 	type RecordedPing,
-} from "./fake-discord/protocol";
-export { messageText } from "./fake-discord/text";
+} from "./fake-discord/protocol.ts";
+export { messageText } from "./fake-discord/text.ts";
 
 export class FakeDiscord extends EventEmitter {
 	readonly applicationId = snowflake();

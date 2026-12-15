@@ -1,7 +1,7 @@
-// The components editor's canvas (demo/ui/editor.ts owns the document, the inspector and the
+// The components editor's canvas (demo/ui/editor/page.ts owns the document, the inspector and the
 // history): the message or modal drawn as an SVG with dragology (npm:dragology), each part a
 // piece of the demo's HTML (render.ts) in a foreignObject, laid out here from measured sizes.
-// A drag offers every document the dragged part could be dropped into (editor-model.ts,
+// A drag offers every document the dragged part could be dropped into (model.ts,
 // `dropSpots`); the part moves to the nearest, so it's always shown where it would land.
 // The layout is a function of the document alone, so a drag that starts or hovers over the
 // same spot always draws the same thing: nothing shifts when a drag starts, and nothing
@@ -25,7 +25,7 @@ import {
 } from "dragology";
 import type { JSX, PointerEvent } from "react";
 import { createRoot } from "react-dom/client";
-import { COMPONENT as C, FLAG, type ViewMessage } from "../flow/view.ts";
+import { COMPONENT as C, FLAG, type ViewMessage } from "../../flow/view.ts";
 import {
 	dropSpots,
 	find,
@@ -40,8 +40,8 @@ import {
 	type MessageDoc,
 	type ModalDoc,
 	type Part,
-} from "./editor-model.ts";
-import { escapeHtml, renderMarkdown } from "./markdown.ts";
+} from "./model.ts";
+import { escapeHtml, renderMarkdown } from "../markdown.ts";
 import {
 	avatarColor,
 	renderEmbed,
@@ -50,7 +50,7 @@ import {
 	renderModalPart,
 	type Entities,
 	type RenderContext,
-} from "./render.ts";
+} from "../render.ts";
 
 export type CanvasState = {
 	doc: Doc;

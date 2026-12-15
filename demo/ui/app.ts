@@ -1,22 +1,32 @@
 // The demo UI: a Discord-like client for the fake Discord(s) the demo server runs. It
-// shows the server's state and turns what the user does into flow steps (flow.ts) that the
+// shows the server's state and turns what the user does into flow steps (format.ts) that the
 // server runs as the gateway events and interactions Discord would send. With two sides
 // (before/after) both are shown next to each other and actions go to both.
 
 import {
 	allComponents,
+	CHANNEL,
 	COMPONENT,
 	findButton,
 	FLAG,
+	namePattern,
 	type ViewMessage,
 } from "../flow/view.ts";
-import type { MessageRef, Step, StepOf } from "../flow/flow.ts";
-import { optionsAt, OPTION, type OptionDef } from "../flow/slash.ts";
+import {
+	roleOf,
+	type MessageRef,
+	type Step,
+	type StepOf,
+} from "../flow/format.ts";
+import { COMMAND, optionsAt, OPTION, type OptionDef } from "../flow/slash.ts";
 import type {
 	ClientMessage,
 	DemoState,
+	Move,
 	ServerMessage,
 	SideState,
+	StepOutcome,
+	StepView,
 } from "../protocol.ts";
 import { escapeHtml } from "./markdown.ts";
 import {
@@ -146,33 +156,13 @@ function channelOf(s: SideState) {
 }
 
 /** A side's steps in a row of the step list: one for a shared step, a pair's side's otherwise. */
-function rowSteps(
-	beat: number,
-	side: number,
-): { step: Step; text: string; note?: string }[] {
-	const row = state!.flow.steps[beat];
-	if (!row) return [];
-	if (!row.pair)
-		return row.step
-			? [
-					{
-						step: row.step,
-						text: row.text,
-						...(row.note ? { note: row.note } : {}),
-					},
-				]
-			: [];
-	const role = state!.sides.length === 2 && side === 0 ? "before" : "after";
-	return row.pair[role];
+function rowSteps(row: number, side: number): StepView[] {
+	return state!.flow.rows[row]?.[roleOf(side, state!.sides.length)] ?? [];
 }
 
 /** The step a move runs, with the text the step list shows for it, and how many its side has in the row. */
-function moveStep(move: {
-	beat: number;
-	side: number;
-	index: number;
-}): { step: Step; text: string; note?: string; count: number } | undefined {
-	const all = rowSteps(move.beat, move.side);
+function moveStep(move: Move): (StepView & { count: number }) | undefined {
+	const all = rowSteps(move.row, move.side);
 	const one = all[move.index];
 	return one && { ...one, count: all.length };
 }
@@ -228,15 +218,10 @@ function channelNamed(
 	where: string,
 	categories = false,
 ): ChannelRow | undefined {
-	const re = new RegExp(
-		"^" +
-			where
-				.split("*")
-				.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-				.join(".*") +
-			"$",
+	const re = namePattern(where);
+	const rows = allChannels().filter(
+		(c) => categories || c.type !== CHANNEL.CATEGORY,
 	);
-	const rows = allChannels().filter((c) => categories || c.type !== 4);
 	return (
 		rows.findLast((c) => c.key === where || c.name === where) ??
 		rows.findLast((c) => re.test(c.key) || re.test(c.name))
@@ -331,7 +316,8 @@ function render(): void {
 	const rows = allChannels();
 	if (!rows.some((c) => c.key === channelKey && c.viewers.has(me)))
 		channelKey =
-			rows.find((c) => c.type !== 4 && c.viewers.has(me))?.key ?? "";
+			rows.find((c) => c.type !== CHANNEL.CATEGORY && c.viewers.has(me))
+				?.key ?? "";
 	$("#status").textContent = state.sides
 		.map((s) => `${s.label}: ${s.status === "ready" ? s.ref : s.status}`)
 		.join(" · ");
@@ -358,7 +344,7 @@ function render(): void {
 function renderChannels(rows: ChannelRow[]): void {
 	const sides = state!.sides;
 	const visibleChannels = rows.filter(
-		(c) => c.type !== 4 && c.viewers.has(me),
+		(c) => c.type !== CHANNEL.CATEGORY && c.viewers.has(me),
 	);
 	// a channel only some sides have (one side made it): which
 	const only = (c: ChannelRow) =>
@@ -367,7 +353,7 @@ function renderChannels(rows: ChannelRow[]): void {
 			: "";
 	const item = (c: ChannelRow) =>
 		`<div class="channel${c.key === channelKey ? " active" : ""}" data-act="channel" data-key="${escapeHtml(c.key)}" data-name="${escapeHtml(c.name)}"><span class="hash">#</span>${escapeHtml(c.name)}${only(c)}</div>`;
-	const categories = rows.filter((c) => c.type === 4);
+	const categories = rows.filter((c) => c.type === CHANNEL.CATEGORY);
 	draw(
 		"#channels",
 		visibleChannels
@@ -470,7 +456,7 @@ function captionHtml(i: number, s: SideState): string {
 			: "";
 	const c = captions.get(i);
 	if (!c)
-		return state!.flow.steps.length
+		return state!.flow.rows.length
 			? `<div class="caption past"><span class="cap-icon">·</span><span class="cap-text"><span class="cap-main">${captions.size ? "waits" : "Next step plays the first step"}</span></span><span class="cap-hint"></span></div>${gaveUp}`
 			: gaveUp;
 	const hint = c.past
@@ -644,11 +630,7 @@ async function nextMove(): Promise<void> {
 }
 
 /** One step of a row's side: animated, then run. */
-async function playMove(move: {
-	beat: number;
-	side: number;
-	index: number;
-}): Promise<"ok" | "failed" | "stopped"> {
+async function playMove(move: Move): Promise<"ok" | "failed" | "stopped"> {
 	const f = state!.flow;
 	const found = moveStep(move);
 	// a side with nothing to do shows why on the page, so the caption stays short
@@ -730,7 +712,7 @@ async function playMove(move: {
 	document.body.classList.remove("animating");
 	cleanUp();
 	phase = "idle";
-	const r = sideAt(move.side).results[move.beat];
+	const r = sideAt(move.side).results[move.row];
 	const ok = !r || r.ok;
 	if (found) afterRun(found.step, move.side, ok);
 	captions.set(move.side, {
@@ -772,14 +754,14 @@ async function play(): Promise<void> {
 }
 
 /** Go to the start of a row of the step list (its first move), without the animations. */
-function seekTo(beat: number): void {
+function seekTo(row: number): void {
 	if (phase !== "idle") return;
 	const f = state!.flow;
 	// the moves before the row: one per side that has a step in each earlier row
 	let to = 0;
-	for (let b = 0; b < beat; b++)
+	for (let r = 0; r < row; r++)
 		state!.sides.forEach((_, side) => {
-			to += rowSteps(b, side).length;
+			to += rowSteps(r, side).length;
 		});
 	if (to === f.ran && !state!.recorded.length) return;
 	jumpTo(to);
@@ -846,42 +828,28 @@ function settleJump(): void {
 	justDone = landed;
 }
 
-const ICON: Record<string, string> = {
+const ICON = {
 	ok: "✓",
 	fail: "✗",
 	slow: "⌛",
 	todo: "·",
-};
+} as const;
+
+/** How a step's result shows in the step list. */
+function resultKind(r: StepOutcome | null | undefined): keyof typeof ICON {
+	if (!r) return "todo";
+	if (!r.ok) return "fail";
+	return r.timedOut ? "slow" : "ok";
+}
 
 function renderFlow(): void {
 	const st = state!;
 	const f = st.flow;
-	const sideIcons = (i: number, only?: number) =>
-		st.sides
-			.map((s, j) => ({ s, j }))
-			.filter(({ j }) => only === undefined || j === only)
-			.map(({ s, j }) => {
-				const next = f.next?.beat === i && f.next.side === j;
-				// a side partway through its steps isn't done yet
-				const r = next ? null : s.results[i];
-				const k = !r
-					? "todo"
-					: !r.ok
-						? "fail"
-						: r.timedOut
-							? "slow"
-							: "ok";
-				const title = r
-					? `${s.label}: ${r.ok ? "ok" : r.error} (${r.ms} ms, ${r.calls} REST calls)`
-					: s.label;
-				return `<span class="st ${k}${next ? " next" : ""}" title="${escapeHtml(title)}">${ICON[k]}</span>`;
-			})
-			.join("");
 	const done = !f.next;
 	// a step done by hand puts the world somewhere the flow didn't plan for: only Restart
 	const handled = st.recorded.length > 0;
 	const stuck = done || handled;
-	const at = f.next?.beat ?? f.steps.length;
+	const at = f.next?.row ?? f.rows.length;
 	// a line marks where the flow is: the steps above it ran, the one below it runs next
 	const divider = `<li class="divider" aria-label="next step"><span>${done ? "end" : "next"}</span></li>`;
 	draw(
@@ -893,60 +861,9 @@ function renderFlow(): void {
 			)
 			.join("")}</select>
 		${f.description ? `<p class="flow-description">${escapeHtml(f.description)}</p>` : ""}
-		${f.steps.length ? "" : '<p class="hint">No scripted steps: use the server as any of the users.</p>'}`,
+		${f.rows.length ? "" : '<p class="hint">No scripted steps: use the server as any of the users.</p>'}`,
 	);
-	draw(
-		"#flow-steps",
-		f.steps.length
-			? f.steps
-					.map((s, i) => {
-						const text = (t: { text: string; note?: string }) =>
-							`${escapeHtml(t.text)}${t.note ? `<small>${escapeHtml(t.note)}</small>` : ""}`;
-						const row = (body: string, cls = "") =>
-							`${i === at ? divider : ""}<li class="${i < at ? "ran" : ""}${cls}" data-act="seek" data-beat="${i}" title="Go here: the steps before it run, without the animations">${body}</li>`;
-						if (!s.pair)
-							return row(
-								`<span class="icons">${sideIcons(i)}</span><span>${text(s)}</span>`,
-								s.kind === "expect" ? " check" : "",
-							);
-						// a user story's pair: the left side plays "before" (with two sides), then
-						// the right side its equivalent, "after"
-						const two = st.sides.length === 2;
-						const path = (role: "before" | "after") => {
-							const steps = s.pair![role];
-							const side =
-								role === "before"
-									? two
-										? 0
-										: -1
-									: st.sides.length - 1;
-							// a side with several steps plays one per press: which ran, which is next
-							const here =
-								f.next?.beat === i && f.next.side === side;
-							const sub = (k: number) =>
-								here && k === f.next!.index
-									? ' class="sub-next"'
-									: here && k < f.next!.index
-										? ' class="sub-ran"'
-										: "";
-							const lines =
-								steps.length > 1
-									? `<ol class="path-steps">${steps.map((p, k) => `<li${sub(k)}>${text(p)}</li>`).join("")}</ol>`
-									: text(steps[0]!);
-							return `<div class="path ${role}"><span class="icons">${side < 0 ? '<span class="st todo">–</span>' : sideIcons(i, side)}</span><span><b>${role}</b> ${lines}</span></div>`;
-						};
-						return row(
-							(s.note
-								? `<div class="split-note">${escapeHtml(s.note)}</div>`
-								: "") +
-								path("before") +
-								path("after"),
-							" split",
-						);
-					})
-					.join("") + (done ? divider : "")
-			: "",
-	);
+	draw("#flow-steps", flowStepsHtml(at, divider));
 	const seeking = f.seeking !== undefined;
 	const busy = phase !== "idle" || seeking || f.running;
 	const nextLabel =
@@ -962,16 +879,93 @@ function renderFlow(): void {
 		${playing ? '<button data-act="pause">Pause</button>' : `<button data-act="play"${stuck || busy ? " disabled" : ""}>Play</button>`}
 		${flowHint(seeking, handled, busy, done)}`,
 	);
-	draw(
-		"#flow-extra",
-		`<h3>Latency</h3>
+	draw("#flow-extra", flowExtraHtml());
+	keepDividerInView();
+}
+
+/** The step list: each row, with the line where the flow is (`at`). */
+function flowStepsHtml(at: number, divider: string): string {
+	const st = state!;
+	const f = st.flow;
+	const done = !f.next;
+	const sideIcons = (i: number, only?: number) =>
+		st.sides
+			.map((s, j) => ({ s, j }))
+			.filter(({ j }) => only === undefined || j === only)
+			.map(({ s, j }) => {
+				const next = f.next?.row === i && f.next.side === j;
+				// a side partway through its steps isn't done yet
+				const r = next ? null : s.results[i];
+				const k = resultKind(r);
+				const title = r
+					? `${s.label}: ${r.ok ? "ok" : r.error} (${r.ms} ms, ${r.calls} REST calls)`
+					: s.label;
+				return `<span class="st ${k}${next ? " next" : ""}" title="${escapeHtml(title)}">${ICON[k]}</span>`;
+			})
+			.join("");
+	return f.rows.length
+		? f.rows
+				.map((s, i) => {
+					const text = (t: { text: string; note?: string }) =>
+						`${escapeHtml(t.text)}${t.note ? `<small>${escapeHtml(t.note)}</small>` : ""}`;
+					const row = (body: string, cls = "") =>
+						`${i === at ? divider : ""}<li class="${i < at ? "ran" : ""}${cls}" data-act="seek" data-row="${i}" title="Go here: the steps before it run, without the animations">${body}</li>`;
+					if (s.shared)
+						return row(
+							`<span class="icons">${sideIcons(i)}</span><span>${text(s.after[0]!)}</span>`,
+							s.after[0]!.kind === "expect" ? " check" : "",
+						);
+					// a user story's pair: the left side plays "before" (with two sides), then
+					// the right side its equivalent, "after"
+					const two = st.sides.length === 2;
+					const path = (role: "before" | "after") => {
+						const steps = s[role];
+						// with one side, nobody plays "before" (-1)
+						const side =
+							role === "after"
+								? st.sides.length - 1
+								: two
+									? 0
+									: -1;
+						// a side with several steps plays one per press: which ran, which is next
+						const here = f.next?.row === i && f.next.side === side;
+						const sub = (k: number) => {
+							if (!here) return "";
+							if (k === f.next!.index) return ' class="sub-next"';
+							return k < f.next!.index ? ' class="sub-ran"' : "";
+						};
+						const lines =
+							steps.length > 1
+								? `<ol class="path-steps">${steps.map((p, k) => `<li${sub(k)}>${text(p)}</li>`).join("")}</ol>`
+								: text(steps[0]!);
+						return `<div class="path ${role}"><span class="icons">${side < 0 ? '<span class="st todo">–</span>' : sideIcons(i, side)}</span><span><b>${role}</b> ${lines}</span></div>`;
+					};
+					return row(
+						(s.note
+							? `<div class="split-note">${escapeHtml(s.note)}</div>`
+							: "") +
+							path("before") +
+							path("after"),
+						" split",
+					);
+				})
+				.join("") + (done ? divider : "")
+		: "";
+}
+
+/** The latency, both-sides switch and recording under the step list. */
+function flowExtraHtml(): string {
+	const st = state!;
+	return `<h3>Latency</h3>
 		<div class="latency"><label>REST <input id="rest-ms" type="number" min="0" value="${st.latency.restMs}"> ms</label><label>gateway <input id="gateway-ms" type="number" min="0" value="${st.latency.gatewayMs}"> ms</label><button data-act="latency">Set</button></div>
 		${st.sides.length > 1 ? `<label class="mirror"><input type="checkbox" id="mirror"${mirror ? " checked" : ""}> actions go to both sides</label>` : ""}
 		<h3>Recorded</h3>
 		<p class="hint">${st.recorded.length} step${st.recorded.length === 1 ? "" : "s"} since the world was built.</p>
-		<div class="buttons"><button data-act="copy-flow"${st.recorded.length ? "" : " disabled"}>Copy as a flow</button><button data-act="download-flow"${st.recorded.length ? "" : " disabled"}>Download</button></div>`,
-	);
-	// keep the line in view inside the step list (only the list scrolls, not the panel)
+		<div class="buttons"><button data-act="copy-flow"${st.recorded.length ? "" : " disabled"}>Copy as a flow</button><button data-act="download-flow"${st.recorded.length ? "" : " disabled"}>Download</button></div>`;
+}
+
+/** Keeps the line in view inside the step list (only the list scrolls, not the panel). */
+function keepDividerInView(): void {
 	const list = $("#flow-steps");
 	const line = list.querySelector<HTMLElement>("li.divider");
 	if (line) {
@@ -1024,7 +1018,9 @@ function entities(s: SideState) {
 	return {
 		users: s.members.map((m) => m.name),
 		roles: s.roles.filter((r) => r.name !== "@everyone").map((r) => r.name),
-		channels: s.channels.filter((c) => c.type !== 4).map((c) => c.name),
+		channels: s.channels
+			.filter((c) => c.type !== CHANNEL.CATEGORY)
+			.map((c) => c.name),
 		names: Object.fromEntries(
 			[...s.members, ...s.roles, ...s.channels].map((x) => [
 				x.id,
@@ -1249,7 +1245,7 @@ function messageMenu(
 	const id = el.dataset.id ?? el.dataset.msg!;
 	const msg = message(i, id);
 	if (!msg) return null;
-	const cmds = sideAt(i).commands.filter((c) => c.type === 3);
+	const cmds = sideAt(i).commands.filter((c) => c.type === COMMAND.MESSAGE);
 	const p = $("#popover");
 	p.classList.add("bare");
 	p.innerHTML = `<div class="context-menu">${
@@ -1297,7 +1293,7 @@ const APPS_GLYPH = '<span class="apps-glyph">⌘</span>';
 
 // ---------------------------------------------------------------- the editor
 
-/** A message as the JSON a bot sends (what the editor, demo/ui/editor.ts, takes). */
+/** A message as the JSON a bot sends (what the editor, demo/ui/editor/page.ts, takes). */
 function messagePayload(m: ViewMessage): object {
 	return {
 		...(m.content ? { content: m.content } : {}),
@@ -1377,7 +1373,9 @@ function composerSide(): number {
 
 /** Side `side`'s bot's slash commands (the chat box's side by default). */
 function slashCommands(side = composerSide()) {
-	return sideAt(side).commands.filter((c) => (c.type ?? 1) === 1);
+	return sideAt(side).commands.filter(
+		(c) => (c.type ?? COMMAND.SLASH) === COMMAND.SLASH,
+	);
 }
 
 function renderSuggestions(): void {
@@ -1608,170 +1606,177 @@ function clickButton(el: HTMLElement): void {
 	act({ click: unique ? text : index, ...refFor(i, m.id, has) }, i);
 }
 
+/**
+ * What each `data-act` does when clicked: `el` is the element that has it, `d` its
+ * dataset, `ev` the click.
+ */
+const CLICKS: Record<
+	string,
+	(click: { el: HTMLElement; d: DOMStringMap; ev: MouseEvent }) => void
+> = {
+	channel: ({ d }) => {
+		channelKey = d.key!;
+		scrolledUp.clear();
+		render();
+	},
+	user: ({ d }) => {
+		me = d.name!;
+		modalShown.clear();
+		render();
+	},
+	click: ({ el }) => {
+		clickButton(el);
+	},
+	"open-select": ({ el }) => {
+		selectPopover(el);
+	},
+	react: ({ el, d }) => {
+		react(sideOf(el), d.msg!, d.emoji!);
+	},
+	"add-reaction": ({ el }) => {
+		reactionPopover(el);
+	},
+	more: ({ el }) => {
+		const msg = el.closest<HTMLElement>(".msg");
+		const r = el.getBoundingClientRect();
+		if (msg) messageMenu(msg, r.left, r.bottom + 4);
+	},
+	"msg-json": ({ el }) => {
+		jsonPopover(el);
+	},
+	hide: ({ d, ev }) => {
+		ev.preventDefault();
+		hidden.add(d.msg!);
+		drawn.clear();
+		render();
+	},
+	spoiler: ({ el }) => {
+		el.classList.add("revealed");
+	},
+	"modal-json": ({ el, d }) => {
+		const s = sideAt(sideOf(el));
+		if (Object.hasOwn(s.modals, me))
+			// eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn above)
+			share(sideOf(el), s.modals[me]!, d.op!);
+	},
+	"close-modal": () => {
+		hideModals();
+		send({ type: "dismiss", as: me });
+	},
+	reset: () => {
+		playing = false;
+		anim?.abort("takeover");
+		captions.clear();
+		justDone = false;
+		cleanUp();
+		clearMarks();
+		send({ type: "reset" });
+	},
+	next: () => {
+		void nextMove();
+	},
+	seek: ({ d, ev }) => {
+		if ((ev.target as HTMLElement).closest("#flow-steps"))
+			seekTo(Number(d.row));
+	},
+	resume: () => {
+		jumpTo(state!.flow.ran);
+	},
+	play: () => {
+		void play();
+	},
+	pause: () => {
+		playing = false;
+		render();
+	},
+	dock: ({ d }) => {
+		dock(Number(d.side));
+		adoptDraft(Number(d.side));
+		$<HTMLInputElement>("#composer-input").focus();
+	},
+	latency: () => {
+		send({
+			type: "latency",
+			restMs: Number($<HTMLInputElement>("#rest-ms").value),
+			gatewayMs: Number($<HTMLInputElement>("#gateway-ms").value),
+		});
+	},
+	"copy-flow": ({ el }) => {
+		navigator.clipboard.writeText(recordedFlow()).then(
+			() => (el.textContent = "Copied"),
+			() => (el.textContent = "Copy failed"),
+		);
+	},
+	"download-flow": () => {
+		const a = document.createElement("a");
+		a.href = URL.createObjectURL(
+			new Blob([recordedFlow()], { type: "application/json" }),
+		);
+		a.download = "recorded.json";
+		a.click();
+		// not right away: a browser may still be starting the download after click()
+		const href = a.href;
+		setTimeout(() => URL.revokeObjectURL(href), 10_000);
+	},
+	"log-side": ({ d }) => {
+		logSide = Number(d.side);
+		render();
+	},
+	"log-kind": ({ el }) => {
+		const input = el as HTMLInputElement;
+		if (input.checked) logKinds.add(input.value);
+		else logKinds.delete(input.value);
+		render();
+	},
+	"pick-command": ({ d }) => {
+		slash = { name: d.name!, path: [], values: new Map() };
+		$<HTMLInputElement>("#composer-input").value = "";
+		renderSuggestions();
+		renderSlashForm();
+	},
+	"pick-sub": ({ d }) => {
+		slash!.path.push(d.name!);
+		renderSlashForm();
+	},
+	"slash-cancel": () => {
+		slash = undefined;
+		renderSlashForm();
+	},
+	"slash-send": () => {
+		readSlashValues();
+		const s = slash!;
+		const options = Object.fromEntries(
+			[...s.values]
+				.filter(([, v]) => v !== "")
+				.map(([k, v]) => [k, toTemplates(v, sideAt(0))]),
+		);
+		slash = undefined;
+		renderSlashForm();
+		act({
+			slash: [s.name, ...s.path].join(" "),
+			...(Object.keys(options).length ? { options } : {}),
+		});
+	},
+	"ac-pick": ({ el, d }) => {
+		const input = document.querySelector<HTMLInputElement>(
+			`#slash-form input[data-option="${CSS.escape(d.option!)}"]`,
+		);
+		if (input) input.value = d.value!;
+		el.parentElement!.innerHTML = "";
+	},
+};
+
 document.addEventListener("click", (ev) => {
 	const t = ev.target as HTMLElement;
 	if (!t.closest("#popover") && !t.closest("[data-act=open-select]"))
 		closePopover();
 	const el = t.closest<HTMLElement>("[data-act]");
 	if (!el || !state) return;
-	const d = el.dataset;
-	switch (d.act) {
-		case "channel":
-			channelKey = d.key!;
-			scrolledUp.clear();
-			render();
-			break;
-		case "user":
-			me = d.name!;
-			modalShown.clear();
-			render();
-			break;
-		case "click":
-			clickButton(el);
-			break;
-		case "open-select":
-			selectPopover(el);
-			break;
-		case "react":
-			react(sideOf(el), d.msg!, d.emoji!);
-			break;
-		case "add-reaction":
-			reactionPopover(el);
-			break;
-		case "more": {
-			const msg = el.closest<HTMLElement>(".msg");
-			const r = el.getBoundingClientRect();
-			if (msg) messageMenu(msg, r.left, r.bottom + 4);
-			break;
-		}
-		case "msg-json":
-			jsonPopover(el);
-			break;
-		case "hide":
-			ev.preventDefault();
-			hidden.add(d.msg!);
-			drawn.clear();
-			render();
-			break;
-		case "spoiler":
-			el.classList.add("revealed");
-			break;
-		case "modal-json": {
-			const s = sideAt(sideOf(el));
-			if (Object.hasOwn(s.modals, me))
-				// eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn above)
-				share(sideOf(el), s.modals[me]!, d.op!);
-			break;
-		}
-		case "close-modal":
-			hideModals();
-			send({ type: "dismiss", as: me });
-			break;
-		case "reset":
-			playing = false;
-			anim?.abort("takeover");
-			captions.clear();
-			justDone = false;
-			cleanUp();
-			clearMarks();
-			send({ type: "reset" });
-			break;
-		case "next":
-			void nextMove();
-			break;
-		case "seek":
-			if (t.closest("#flow-steps")) seekTo(Number(d.beat));
-			break;
-		case "resume":
-			jumpTo(state.flow.ran);
-			break;
-		case "play":
-			void play();
-			break;
-		case "pause":
-			playing = false;
-			render();
-			break;
-		case "dock":
-			dock(Number(d.side));
-			adoptDraft(Number(d.side));
-			$<HTMLInputElement>("#composer-input").focus();
-			break;
-		case "latency":
-			send({
-				type: "latency",
-				restMs: Number($<HTMLInputElement>("#rest-ms").value),
-				gatewayMs: Number($<HTMLInputElement>("#gateway-ms").value),
-			});
-			break;
-		case "copy-flow":
-			navigator.clipboard.writeText(recordedFlow()).then(
-				() => (el.textContent = "Copied"),
-				() => (el.textContent = "Copy failed"),
-			);
-			break;
-		case "download-flow": {
-			const a = document.createElement("a");
-			a.href = URL.createObjectURL(
-				new Blob([recordedFlow()], { type: "application/json" }),
-			);
-			a.download = "recorded.json";
-			a.click();
-			// not right away: a browser may still be starting the download after click()
-			const href = a.href;
-			setTimeout(() => URL.revokeObjectURL(href), 10_000);
-			break;
-		}
-		case "log-side":
-			logSide = Number(d.side);
-			render();
-			break;
-		case "log-kind": {
-			const input = el as HTMLInputElement;
-			if (input.checked) logKinds.add(input.value);
-			else logKinds.delete(input.value);
-			render();
-			break;
-		}
-		case "pick-command":
-			slash = { name: d.name!, path: [], values: new Map() };
-			$<HTMLInputElement>("#composer-input").value = "";
-			renderSuggestions();
-			renderSlashForm();
-			break;
-		case "pick-sub":
-			slash!.path.push(d.name!);
-			renderSlashForm();
-			break;
-		case "slash-cancel":
-			slash = undefined;
-			renderSlashForm();
-			break;
-		case "slash-send": {
-			readSlashValues();
-			const s = slash!;
-			const options = Object.fromEntries(
-				[...s.values]
-					.filter(([, v]) => v !== "")
-					.map(([k, v]) => [k, toTemplates(v, sideAt(0))]),
-			);
-			slash = undefined;
-			renderSlashForm();
-			act({
-				slash: [s.name, ...s.path].join(" "),
-				...(Object.keys(options).length ? { options } : {}),
-			});
-			break;
-		}
-		case "ac-pick": {
-			const input = document.querySelector<HTMLInputElement>(
-				`#slash-form input[data-option="${CSS.escape(d.option!)}"]`,
-			);
-			if (input) input.value = d.value!;
-			el.parentElement!.innerHTML = "";
-			break;
-		}
-	}
+	const handler = Object.hasOwn(CLICKS, el.dataset.act!)
+		? // eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn)
+			CLICKS[el.dataset.act!]
+		: undefined;
+	handler?.({ el, d: el.dataset, ev });
 });
 
 document.addEventListener("change", (ev) => {

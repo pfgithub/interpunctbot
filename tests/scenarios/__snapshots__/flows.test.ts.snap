@@ -342,7 +342,7 @@ inter·punct (only owner, edited, owner used /help):
   3. Take turns pressing the buttons on the board. Only the player whose turn it is can move or give up.
   4. When the game is over, either player can press Rematch to challenge the other again.
   Before anyone joins, the member who started the game \\(or the member they picked\\) can press Cancel. To try a game alone, pick yourself as the opponent.
-  A game keeps working for 90 days after its last button press. After that, its buttons say the game no longer exists.
+  A game keeps working for 90 days after its last button press. After that, its buttons say they stopped working.
   ### The games and their text commands
   Two players\\: \`ip!tictactoe\`, \`ip!connect4\`, \`ip!checkers\`, \`ip!ultimatetictactoe\`, \`ip!infinitetictactoe\`, \`ip!papersoccer\`, \`ip!circlegame\`, \`ip!battleship\`, \`ip!rock\\_paper\\_scissors\`
   The whole channel\\: \`ip!trivia\`, \`ip!randomword\`
@@ -397,7 +397,7 @@ inter·punct (owner used a component):
   3. Take turns pressing the buttons on the board. Only the player whose turn it is can move or give up.
   4. When the game is over, either player can press Rematch to challenge the other again.
   Before anyone joins, the member who started the game \\(or the member they picked\\) can press Cancel. To try a game alone, pick yourself as the opponent.
-  A game keeps working for 90 days after its last button press. After that, its buttons say the game no longer exists.
+  A game keeps working for 90 days after its last button press. After that, its buttons say they stopped working.
   ### The games and their text commands
   Two players\\: \`ip!tictactoe\`, \`ip!connect4\`, \`ip!checkers\`, \`ip!ultimatetictactoe\`, \`ip!infinitetictactoe\`, \`ip!papersoccer\`, \`ip!circlegame\`, \`ip!battleship\`, \`ip!rock\\_paper\\_scissors\`
   The whole channel\\: \`ip!trivia\`, \`ip!randomword\`
@@ -415,7 +415,7 @@ inter·punct (owner used a component):
   [More on the website]
 inter·punct (only member, member used /help):
   ## inter·punct help
-  inter·punct helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Pick a topic, or type \`/help\` and a command's name.
+  inter·punct helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Pick a topic, or type /help and a command's name.
   ⚙️ **Set up**
   -# Add inter·punct, give it what it needs, and choose how it works on your server.
   🎫 **Tickets**

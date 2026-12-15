@@ -58,8 +58,8 @@ function rolesNamed(
 export const rankCommand = command({
 	name: "rank",
 	docs: {
+		args: { who: "member" },
 		path: "/help/quickrank/rank",
-		usage: "rank {Required|member} {Required|ranks}",
 		description: "Give a member one or more quickrank roles by name.",
 		extendedDescription:
 			"Each name gives its role plus every role it provides. sub-N (or subN) gives every time rank of N minutes or more. Roles the member already has are skipped. You need Manage Roles with your highest role above each role given, or the quickrank role. {Interpunct} needs Manage Roles and a role above them.\n\n{Heading|Common problems}\n- A usage error after sub-N → no time rank matches N. The times are in {Command|quickrank}.",

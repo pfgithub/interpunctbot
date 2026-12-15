@@ -7,7 +7,6 @@ export const connectFourCommand: Command = gameCommand({
 	name: "connect4",
 	docs: {
 		path: "/help/fun/connect4",
-		usage: "connect4",
 		description:
 			"Start a game of connect 4 against another member. Press a column number to drop your piece. Get 4 in a row in any direction, including diagonally, to win.",
 		examples: [

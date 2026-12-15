@@ -5,7 +5,7 @@ import { useBot } from "../harness/bot";
 import { layoutText } from "../harness/layout";
 import { FlowSession } from "../../demo/flow/runner";
 import { messageTranscript } from "../../demo/flow/view";
-import type { Step } from "../../demo/flow/flow";
+import type { Step } from "../../demo/flow/format";
 
 const POST_MSG = "POST /channels/:channel_id/messages";
 

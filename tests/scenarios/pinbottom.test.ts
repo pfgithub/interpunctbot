@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
 import { Perm, type FakeChannel } from "../harness/fake-discord";
 import { FlowSession } from "../../demo/flow/runner";
-import type { Step, World } from "../../demo/flow/flow";
+import type { Step, World } from "../../demo/flow/format";
 
 const POST_MSG = "POST /channels/:channel_id/messages";
 const DELETE_MSG = "DELETE /channels/:channel_id/messages/:message_id";

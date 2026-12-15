@@ -1,7 +1,7 @@
 // members, userinfo and stats: counts and dates about the server, someone, and the bot.
 
 import { durationFormat, uptimeFormat } from "../../../lib/duration-format";
-import { readySince } from "../../uptime";
+import type { ReadyTime } from "../../uptime";
 import { log } from "../../../observability/log";
 import {
 	allProcessCounts,
@@ -13,9 +13,11 @@ import {
 	raw,
 	reply,
 	roleDisplay,
+	type Command,
 	type Ctx,
 } from "../../framework";
 import { snowflakeTime } from "../../../lib/snowflake";
+import { fun } from "./requires";
 
 /** `<t:…:R> <t:…>`: a time as Discord shows it to each reader, relative and absolute. */
 const when = (ms: number) => {
@@ -23,12 +25,12 @@ const when = (ms: number) => {
 	return `<t:${s}:R> <t:${s}>`;
 };
 
-const members = command({
+export const members = command({
 	name: "members",
 	slash: false,
 	docs: {
+		args: { roles: "role" },
 		path: "/help/fun/members",
-		usage: "members {Optional|role}",
 		description:
 			"Count the members of this server, or the members who have a role.",
 		extendedDescription:
@@ -49,7 +51,7 @@ const members = command({
 			}),
 		),
 	},
-	requires: { guild: true, fun: true },
+	requires: { ...fun, guild: true },
 	async run(ctx, { roles }) {
 		const guildId = ctx.guild.id; // requires.guild
 		const total = ctx.guilds.memberCount(guildId);
@@ -82,12 +84,11 @@ const members = command({
 	},
 });
 
-const userinfo = command({
+export const userinfo = command({
 	name: "userinfo",
 	slash: false,
 	docs: {
 		path: "/help/fun/userinfo",
-		usage: "userinfo {Required|user}",
 		description:
 			"Show when someone joined Discord and when they joined this server.",
 		examples: [
@@ -100,7 +101,7 @@ Joined this server 3 years ago November 14, 2023 10:13 PM`,
 		],
 	},
 	args: { user: arg.user({ description: "Who to look up" }) },
-	requires: { guild: true, fun: true },
+	requires: { ...fun, guild: true },
 	async run(ctx, { user }) {
 		const member = await ctx.discord.member(ctx.guild.id, user.id); // requires.guild
 		return reply(
@@ -132,60 +133,60 @@ async function totals(): Promise<
 	}
 }
 
-const stats = command({
-	name: "stats",
-	slash: false,
-	docs: {
-		path: "/help/fun/stats",
-		usage: "stats",
-		description:
-			"Show how many servers inter·punct is in, how long it has been running and how fast it answered.",
-		examples: [
-			{
-				in: "stats",
-				out: "**Statistics**:\n> **Servers**: N total, N on this shard. Serving about N users.\n> **Uptime**: (how long it has been running)\n> **Handled in**: Nms.\n(then an edit adds how long the reply took to send)",
-			},
-		],
-	},
-	args: {},
-	requires: { fun: true },
-	async run(ctx: Ctx) {
-		const shard = ctx.guild && ctx.guilds.shardOf(ctx.guild.id);
-		const all = await totals();
-		const here = `${ctx.guilds.size.toLocaleString("en-US")} on this shard${shard === undefined ? "" : ` (id ${shard})`}`;
-		const servers = all
-			? `${all.servers.toLocaleString("en-US")} total, ${here}. Serving about ${all.users.toLocaleString("en-US")} users.`
-			: `${here}.`;
-		// one bot process lists no shards
-		const shards =
-			all && all.processes.length > 1
-				? "\n> **Shards**: " +
-					all.processes
-						.map((p) => p.ids.join(":") + ": " + p.guilds)
-						.join(", ")
-				: "";
-		const asked = ctx.textMessage
-			? snowflakeTime(ctx.textMessage.id)
-			: ctx.now();
-		const text = `**Statistics**:
+/** `ip!stats`, which shows how long the bot has been up. */
+export function statsCommand(readyTime: ReadyTime): Command {
+	return command({
+		name: "stats",
+		slash: false,
+		docs: {
+			path: "/help/fun/stats",
+			description:
+				"Show how many servers inter·punct is in, how long it has been running and how fast it answered.",
+			examples: [
+				{
+					in: "stats",
+					out: "**Statistics**:\n> **Servers**: N total, N on this shard. Serving about N users.\n> **Uptime**: (how long it has been running)\n> **Handled in**: Nms.\n(then an edit adds how long the reply took to send)",
+				},
+			],
+		},
+		args: {},
+		requires: fun,
+		async run(ctx: Ctx) {
+			const shard = ctx.guild && ctx.guilds.shardOf(ctx.guild.id);
+			const all = await totals();
+			const here = `${ctx.guilds.size.toLocaleString("en-US")} on this shard${shard === undefined ? "" : ` (id ${shard})`}`;
+			const servers = all
+				? `${all.servers.toLocaleString("en-US")} total, ${here}. Serving about ${all.users.toLocaleString("en-US")} users.`
+				: `${here}.`;
+			// one bot process lists no shards
+			const shards =
+				all && all.processes.length > 1
+					? "\n> **Shards**: " +
+						all.processes
+							.map((p) => p.ids.join(":") + ": " + p.guilds)
+							.join(", ")
+					: "";
+			const asked = ctx.textMessage
+				? snowflakeTime(ctx.textMessage.id)
+				: ctx.now();
+			const text = `**Statistics**:
 > **Servers**: ${servers}
-> **Uptime**: ${uptimeFormat(ctx.now() - readySince())}${shards}
+> **Uptime**: ${uptimeFormat(ctx.now() - readyTime.since())}${shards}
 > **Handled in**: ${ctx.now() - asked}ms.`;
-		return reply(raw(text), {
-			// then how long Discord took to show it
-			onSent: async (sent) =>
-				await ctx.discord.edit(sent.channelId, sent.messageId, {
-					text: raw(
-						text +
-							"\n> **Took**: " +
-							durationFormat(
-								snowflakeTime(sent.messageId) - asked,
-							) +
-							" to send this message.",
-					),
-				}),
-		});
-	},
-});
-
-export const infoCommands = [members, userinfo, stats];
+			return reply(raw(text), {
+				// then how long Discord took to show it
+				onSent: async (sent) =>
+					await ctx.discord.edit(sent.channelId, sent.messageId, {
+						text: raw(
+							text +
+								"\n> **Took**: " +
+								durationFormat(
+									snowflakeTime(sent.messageId) - asked,
+								) +
+								" to send this message.",
+						),
+					}),
+			});
+		},
+	});
+}

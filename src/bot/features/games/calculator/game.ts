@@ -3,13 +3,13 @@
 import { GAME_KINDS } from "../shared/kinds";
 import { element } from "../../../framework";
 import {
-	GAME_USAGE,
-	board,
-	btn,
-	err,
-	names,
+	GAME_USAGE_KEY,
+	buttonNameCodec,
+	gameMessage,
+	refuse,
 	type GameUpdate,
-} from "../shared/button-games";
+} from "../shared/game";
+import { gameButton } from "../shared/buttons";
 
 type Op = "+" | "-" | "×" | "÷" | "^";
 export type CalculatorState = {
@@ -92,31 +92,33 @@ function display(state: CalculatorState): string {
 
 export const calculator = element<CalculatorState, string>({
 	kind: GAME_KINDS.calculator,
-	usageKey: GAME_USAGE,
-	...names,
+	usageKey: GAME_USAGE_KEY,
+	...buttonNameCodec,
 	render(state) {
 		// an operator needs a number before it
 		const operatorsOff = !state.current;
 		const canEq = pending(state) !== undefined;
 		const op = (o: Op, label: string) =>
-			btn("O," + o, label, "secondary", { disabled: operatorsOff });
-		const digit = (n: string) => btn("I," + n, n, "secondary");
-		return board("```\n" + display(state) + "\n```", [
+			gameButton("O," + o, label, "secondary", {
+				disabled: operatorsOff,
+			});
+		const digit = (n: string) => gameButton("I," + n, n, "secondary");
+		return gameMessage("```\n" + display(state) + "\n```", [
 			[
 				op("^", "xʸ"),
-				btn("negative", "±", "secondary"),
-				btn("bksp", "⌫", "secondary"),
-				btn("ac", "AC", "deny"),
+				gameButton("negative", "±", "secondary"),
+				gameButton("bksp", "⌫", "secondary"),
+				gameButton("ac", "AC", "deny"),
 			],
 			[digit("7"), digit("8"), digit("9"), op("÷", "÷")],
 			[digit("4"), digit("5"), digit("6"), op("×", "×")],
 			[digit("1"), digit("2"), digit("3"), op("-", "-")],
 			[
 				digit("0"),
-				btn("I,.", ".", "secondary", {
+				gameButton("I,.", ".", "secondary", {
 					disabled: state.current.includes("."),
 				}),
-				btn("eq", "=", canEq ? "primary" : "secondary", {
+				gameButton("eq", "=", canEq ? "primary" : "secondary", {
 					disabled: !canEq,
 				}),
 				op("+", "+"),
@@ -125,13 +127,13 @@ export const calculator = element<CalculatorState, string>({
 	},
 	update(state, name, ctx): GameUpdate<CalculatorState> {
 		if (state.player !== undefined && ctx.user.id !== state.player)
-			return err("This isn't your calculator - make your own.");
+			return refuse("This isn't your calculator - make your own.");
 		if (name.startsWith("I,")) {
 			state.current += name.slice(2);
 			return { state };
 		}
 		if (name.startsWith("O,")) {
-			if (state.previous && !calculate(state)) return err("Never.");
+			if (state.previous && !calculate(state)) return refuse("Never.");
 			state.previous = {
 				operation: name.slice(2) as Op,
 				number: state.current,
@@ -157,7 +159,7 @@ export const calculator = element<CalculatorState, string>({
 				}
 				return { state };
 			case "eq":
-				if (!calculate(state)) return err("Cannot = nothing");
+				if (!calculate(state)) return refuse("Cannot = nothing");
 				return { state };
 			case "negative":
 				state.current = state.current.includes("-")
@@ -165,11 +167,11 @@ export const calculator = element<CalculatorState, string>({
 					: "-" + state.current;
 				return { state };
 		}
-		return err("This button doesn't do anything in this game.");
+		return refuse("This button doesn't do anything in this game.");
 	},
 });
 
-export const makeCalculator = (player: string): CalculatorState => ({
+export const createCalculator = (player: string): CalculatorState => ({
 	player,
 	current: "",
 });

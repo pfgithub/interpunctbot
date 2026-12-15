@@ -10,7 +10,6 @@ export const slowmodeSet = command({
 	name: "slowmode set",
 	docs: {
 		path: "/help/channels/slowmode/set",
-		usage: "slowmode set {Required|channel} {Required|duration}",
 		description:
 			"Set a channel's slowmode to any time up to 6 hours, like 5s or 45m. Set it to 0s to turn slowmode off.",
 		extendedDescription:

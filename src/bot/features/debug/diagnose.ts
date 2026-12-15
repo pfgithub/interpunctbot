@@ -9,7 +9,6 @@ export const diagnose = command({
 	text: false,
 	docs: {
 		path: "/help/diagnose",
-		usage: "diagnose",
 		description:
 			"Show this server's ID and where to get help with inter·punct's setup.",
 		extendedDescription:

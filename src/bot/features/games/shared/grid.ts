@@ -1,50 +1,32 @@
-export type Player = { id: string };
-type Tile = string;
+// A grid of tiles, w wide and h high, and what the board games do with one: look tiles up,
+// change them, draw them as text, search them, and find lines of the same tile.
 
-export type Move<State> = {
-	button: Tile;
-	player: Player;
-	apply: (state: State) => State;
-};
-export type MoveSet<State> = Move<State>[];
-export type GameConfig<State> = {
-	setup: (player: Player[]) => State;
-	getMoves: (state: State) => MoveSet<State>;
-	/** the board and its status line, as the message's text */
-	render: (state: Readonly<State>) => string;
-	checkGameOver: (state: Readonly<State>) => boolean;
-};
-
-export type Board<TileData> = {
+export type Grid<TileData> = {
 	w: number;
 	h: number;
 	tiles: TileData[][];
 };
-export function boardGet<T>(
-	board: Board<T>,
-	x: number,
-	y: number,
-): T | undefined {
+export function tileAt<T>(board: Grid<T>, x: number, y: number): T | undefined {
 	return board.tiles[y]?.[x];
 }
-export function boardSet<T>(
-	board: Board<T>,
+export function setTile<T>(
+	board: Grid<T>,
 	x: number,
 	y: number,
 	tile: T,
 ): void {
 	board.tiles[y]![x] = tile; // callers set a square of the board
 }
-export function boardMap<T>(
-	board: Board<T>,
+export function mapGrid<T>(
+	board: Grid<T>,
 	tile: (tile: T, x: number, y: number) => T,
-): Board<T> {
-	return makeBoard(board.w, board.h, (x, y) =>
-		tile(boardGet(board, x, y)!, x, y),
+): Grid<T> {
+	return createGrid(board.w, board.h, (x, y) =>
+		tile(tileAt(board, x, y)!, x, y),
 	);
 }
-export function boardRender<T>(
-	board: Board<T>,
+export function drawGrid<T>(
+	board: Grid<T>,
 	draw: (tile: T, x: number, y: number) => string,
 ): string {
 	return board.tiles
@@ -52,8 +34,8 @@ export function boardRender<T>(
 		.join("\n");
 }
 /** Each tile drawn as `h` lines; per row of the board, its lines of drawn tiles. */
-export function boardMegarender<T>(
-	board: Board<T>,
+export function drawGridBlocks<T>(
+	board: Grid<T>,
 	h: number,
 	draw: (tile: T, x: number, y: number) => string[],
 ): string[][][] {
@@ -71,30 +53,30 @@ export function boardMegarender<T>(
 	});
 	return res;
 }
-export function boardForEach<T>(
-	board: Board<T>,
+export function forEachTile<T>(
+	board: Grid<T>,
 	cb: (tile: T, x: number, y: number) => void,
 ): void {
 	for (let y = 0; y < board.h; y++) {
 		for (let x = 0; x < board.w; x++) {
-			cb(boardGet(board, x, y)!, x, y);
+			cb(tileAt(board, x, y)!, x, y);
 		}
 	}
 }
-export function boardFilter<T>(
-	board: Board<T>,
+export function findTiles<T>(
+	board: Grid<T>,
 	filtration: (tile: T, x: number, y: number) => boolean,
 ): { tile: T; x: number; y: number }[] {
 	const results: { tile: T; x: number; y: number }[] = [];
-	boardForEach(board, (tile, x, y) => {
+	forEachTile(board, (tile, x, y) => {
 		if (filtration(tile, x, y)) results.push({ tile, x, y });
 	});
 	return results;
 }
-export function boardSearch<T>(
-	board: Board<T>,
-	startingPosition: Pos,
-	cb: (tile: T, x: number, y: number) => Pos | "current" | "previous",
+export function walkGrid<T>(
+	board: Grid<T>,
+	startingPosition: Position,
+	cb: (tile: T, x: number, y: number) => Position | "current" | "previous",
 ): { x: number; y: number; distance: number } | undefined {
 	let [cx, cy] = startingPosition;
 	let [x, y] = startingPosition;
@@ -116,13 +98,13 @@ export function boardSearch<T>(
 	throw new Error("Potentially infinite find!:(passed 1000)");
 }
 
-export type Pos = [number, number];
+export type Position = [number, number];
 
-export function makeBoard<TileData>(
+export function createGrid<TileData>(
 	w: number,
 	h: number,
 	fill: (x: number, y: number) => TileData,
-): Board<TileData> {
+): Grid<TileData> {
 	const tiles: TileData[][] = [];
 	for (let y = 0; y < h; y++) {
 		tiles[y] = [];
@@ -139,7 +121,7 @@ export function makeBoard<TileData>(
  */
 export function inARow<T>(
 	at: (x: number, y: number) => T | undefined,
-	[x, y]: Pos,
+	[x, y]: Position,
 	n: number,
 	same: (tile: T) => boolean,
 ): boolean {
@@ -151,7 +133,7 @@ export function inARow<T>(
 			count++;
 		}
 	};
-	const lines: Pos[] = [
+	const lines: Position[] = [
 		[1, 0],
 		[0, 1],
 		[1, 1],

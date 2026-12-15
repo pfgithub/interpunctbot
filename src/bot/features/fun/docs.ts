@@ -3,19 +3,12 @@
 
 import type { DocsPage } from "../../framework";
 
-const page = (
-	path: string,
-	title: string,
-	summary: string,
-	body: string,
-): DocsPage => ({ path, title, summary, short: body });
-
 export const funPages: DocsPage[] = [
-	page(
-		"/help/fun",
-		"Fun",
-		"Reminders, minesweeper and other small commands",
-		`{Title|Fun}
+	{
+		path: "/help/fun",
+		title: "Fun",
+		summary: "Reminders, minesweeper and other small commands",
+		short: `{Title|Fun}
 
 {Interpunct} has small commands for your members: some useful, like reminders, and some just for fun. For games, see {LinkDocs|/help/games}.
 
@@ -53,20 +46,20 @@ Right-click (or tap and hold) a message, then Apps → interpunct, to edit one o
 {Heading|Common problems}
 - "Fun commands and games are turned off on this server." → Ask an admin to turn fun on in {Command|settings} → General.
 - A reminder never arrived: {Interpunct} sends reminders by DM, so you need DMs from server members allowed in a server you share with {Interpunct}.`,
-	),
-	page(
-		"/help/tutorial",
-		"Tutorials",
-		"Tutorials",
-		`{Title|Tutorials}
+	},
+	{
+		path: "/help/tutorial",
+		title: "Tutorials",
+		summary: "Tutorials",
+		short: `{Title|Tutorials}
 {LinkSummary|/help/tutorial/cube}`,
-	),
+	},
 
-	page(
-		"/help/tutorial/cube",
-		"cube",
-		"making a cube in blender",
-		`{Title|Making a cube in blender}
+	{
+		path: "/help/tutorial/cube",
+		title: "cube",
+		summary: "making a cube in blender",
+		short: `{Title|Making a cube in blender}
 Making cubes in blender is easy and fun!
 
 {Screenshot|https://i.imgur.com/HXoUOPN.png}
@@ -98,5 +91,5 @@ Congratulations, you have completed the tutorial. All that is left now is to ren
 {Screenshot|https://i.imgur.com/KnYCPJW.png}
 
 Looking a bit noisy? Enable denoise in the Layer Properties tab. Taking too long? Decrease the resolution in the Output Properties tab.`,
-	),
+	},
 ];

@@ -4,16 +4,15 @@
 
 import { promises as fs } from "fs";
 import path from "path";
-import { globalCommandHelp, globalDocs } from "./registry";
+import type { DocsRegistry } from "./registry";
 import { helpDrift } from "./drift";
 import { markupToMarkdown } from "./markup/discord";
-import { registeredSlashCommands } from "./slash-forms";
 import { log } from "../observability/log";
 import { appPath } from "../paths";
 import { ownGet } from "../lib/safekeys";
-import { helpIndex } from "./help-index";
+import { HelpIndex } from "./help-index";
 import { finishText, siteURL } from "./site/html";
-import { markupToSite, missingPages, plainTitle } from "./site/markup";
+import { SiteMarkup } from "./site/markup";
 import {
 	SKIP,
 	slashReferencePage,
@@ -27,9 +26,16 @@ import {
 	tightLists,
 	type HelpSite,
 	type Page,
+	type SlashNodes,
 } from "./site/pages";
 
-export async function generateSite(outDir: string): Promise<void> {
+/** Writes the website's pages and data into `outDir` from the docs and what the bot registers. */
+export async function generateSite(
+	outDir: string,
+	docs: DocsRegistry,
+	slashCommands: SlashNodes,
+): Promise<void> {
+	const site = new SiteMarkup(docs);
 	const contentDir = path.join(outDir, "src/content/generated");
 	const generatedDir = path.join(outDir, "src/generated");
 	let recordedSite: HelpSite = { panels: {}, examples: [] };
@@ -44,30 +50,31 @@ export async function generateSite(outDir: string): Promise<void> {
 	// the previous output
 	await fs.rm(contentDir, { recursive: true, force: true });
 
-	// hidden pages (removed-command notices, owner and debug commands) are only for help
+	// hidden pages (owner and debug commands) are only for help
 	// in Discord: a link to one from a page that is generated is a broken link
-	const paths = Object.entries(globalDocs)
-		.filter(([p, page]) => !SKIP.has(p) && !page.hidden)
-		.map(([p]) => p)
+	const paths = [...docs.pages()]
+		.filter((page) => !SKIP.has(page.path) && !page.hidden)
+		.map((page) => page.path)
 		.sort();
 	const pages: Page[] = [];
 	for (const docsPath of paths) {
-		// a key of globalDocs
-		const page = globalDocs[docsPath]!;
-		const cmd = globalCommandHelp[docsPath];
-		const title = cmd ? cmd.name : plainTitle(page.summaries.title);
-		const description = plainTitle(page.summaries.description);
-		let body = cmd
+		// one of the pages
+		const page = docs.page(docsPath)!;
+		const cmd = docs.commandAt(docsPath);
+		const title = cmd ? cmd.name : site.plainTitle(page.summaries.title);
+		const description = site.plainTitle(page.summaries.description);
+		let body = cmd?.page
 			? commandPage(
-					cmd.name,
-					cmd.help,
+					site,
+					cmd,
+					cmd.page,
 					recordedSite.examples.filter((e) => e.command === cmd.name),
 				)
 			: // the panel /help sends, as recorded; the page's text without a recording
 				(ownGet(recordedSite.panels, docsPath) ??
-					markupToSite(page.body)) +
-				inDiscord(page.panel) +
-				moreSection(page.more);
+					site.toSite(page.body)) +
+				inDiscord(site, page.panel) +
+				moreSection(site, page.more);
 		// the page title is the frontmatter title; drop a leading duplicate heading
 		body = body.replace(/^\s*## [^\n]*\n/, "");
 		pages.push({
@@ -83,7 +90,7 @@ export async function generateSite(outDir: string): Promise<void> {
 		path: "/help/slash-commands/",
 		title: "All slash commands",
 		description: "Every slash command inter·punct registers",
-		body: slashReferencePage(),
+		body: slashReferencePage(slashCommands),
 	});
 
 	for (const p of pages) {
@@ -107,9 +114,9 @@ export async function generateSite(outDir: string): Promise<void> {
 	type Item = { label: string; link: string; children?: Item[] };
 	const label = (docsPath: string) =>
 		(
-			globalCommandHelp[docsPath]?.name ??
+			docs.commandAt(docsPath)?.name ??
 			// every page the index lists exists (a missing one fails the build)
-			plainTitle(globalDocs[docsPath]!.summaries.title)
+			site.plainTitle(docs.page(docsPath)!.summaries.title)
 		).toLowerCase();
 	const top: [string, string?][] = [
 		["/index", "home"],
@@ -149,7 +156,7 @@ export async function generateSite(outDir: string): Promise<void> {
 		{ label: "getting started", link: "/help/start/" },
 		{ label: "all slash commands", link: "/help/slash-commands/" },
 	];
-	for (const c of categories.filter((cat) => globalDocs[cat[0]])) {
+	for (const c of categories.filter((cat) => docs.page(cat[0]))) {
 		const kids = paths.filter(
 			(p) => p.startsWith(c[0] + "/") && !used.has(p),
 		);
@@ -158,7 +165,7 @@ export async function generateSite(outDir: string): Promise<void> {
 	}
 	const rest = paths.filter((p) => !used.has(p) && p.startsWith("/help/"));
 	const sidebar = [
-		{ items: top.filter((t) => globalDocs[t[0]]).map(item) },
+		{ items: top.filter((t) => docs.page(t[0])).map(item) },
 		{ title: "help", items: helpItems },
 		{ title: "more", collapsed: true, items: rest.map((k) => item([k])) },
 	];
@@ -182,7 +189,10 @@ export async function generateSite(outDir: string): Promise<void> {
 	await fs.writeFile(
 		path.join(outDir, "public", "help-index.json"),
 		JSON.stringify(
-			helpIndex().map((e) => ({ ...e, url: siteURL(e.path) })),
+			new HelpIndex(docs).entries.map((e) => ({
+				...e,
+				url: siteURL(e.path),
+			})),
 		) + "\n",
 	);
 	await fs.writeFile(
@@ -201,9 +211,9 @@ export async function generateSite(outDir: string): Promise<void> {
 	await fs.writeFile(
 		path.join(generatedDir, "hidden-pages.json"),
 		JSON.stringify(
-			Object.entries(globalDocs)
-				.filter(([, page]) => page.hidden)
-				.map(([p]) => p)
+			[...docs.pages()]
+				.filter((page) => page.hidden)
+				.map((page) => page.path)
 				.sort()
 				.map(siteURL),
 			null,
@@ -214,7 +224,7 @@ export async function generateSite(outDir: string): Promise<void> {
 
 	// top.gg description
 	// /help always exists (a missing one fails the build)
-	const topgg = markupToMarkdown(globalDocs["/help"]!.body);
+	const topgg = markupToMarkdown(docs, docs.page("/help")!.body);
 	if (topgg.length < 300)
 		throw new Error(
 			"Top.gg text must be at least 300 characters in length",
@@ -232,7 +242,7 @@ export async function generateSite(outDir: string): Promise<void> {
 		for (const o of (node.options ?? []) as (typeof node)[])
 			checkSlash(where + " " + o.name, o);
 	};
-	for (const [name, cmd] of Object.entries(registeredSlashCommands()))
+	for (const [name, cmd] of Object.entries(slashCommands))
 		checkSlash("/" + name, cmd);
 	if (markup.length)
 		throw new Error(
@@ -240,13 +250,13 @@ export async function generateSite(outDir: string): Promise<void> {
 				markup.join("\n"),
 		);
 	// help in step with the code: entries, links, short parts, areas, examples (src/docs/drift.ts)
-	const drift = helpDrift();
+	const drift = helpDrift(docs, slashCommands);
 	if (drift.length)
 		throw new Error("sitegen: help is out of step:\n" + drift.join("\n"));
-	if (missingPages.size)
+	if (site.missingPages.size)
 		throw new Error(
 			"sitegen: links to missing docs pages: " +
-				[...missingPages].join(", "),
+				[...site.missingPages].join(", "),
 		);
 	log.info("Generated " + pages.length + " pages into " + contentDir);
 }

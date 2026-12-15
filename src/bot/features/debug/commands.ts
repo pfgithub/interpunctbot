@@ -11,9 +11,8 @@ import { emoji } from "../../framework";
 const funOn = { fun: true } as const;
 
 /** owner and debug commands: help in Discord only */
-const docs = (path: string, usage: string, description: string) => ({
+const docs = (path: string, description: string) => ({
 	path,
-	usage,
 	description,
 	examples: [],
 	hidden: true as const,
@@ -23,7 +22,6 @@ const test = command({
 	name: "test",
 	docs: {
 		path: "/help/test/test",
-		usage: "test",
 		description:
 			"Check that inter·punct is online and can reply. Works in DMs too.",
 		examples: [
@@ -46,7 +44,6 @@ const success = command({
 	slash: false,
 	docs: docs(
 		"/help/test/success",
-		"success",
 		"{Emoji|success} succeed. Note that success may return failure if it is passed any arguments.",
 	),
 	args: {},
@@ -57,7 +54,7 @@ const success = command({
 const error = command({
 	name: "error",
 	slash: false,
-	docs: docs("/help/test/error", "error", "{Emoji|failure} Error :("),
+	docs: docs("/help/test/error", "{Emoji|failure} Error :("),
 	args: {},
 	requires: funOn,
 	run: () => fail("failure"),
@@ -66,7 +63,7 @@ const error = command({
 const warn = command({
 	name: "warn",
 	slash: false,
-	docs: docs("/help/test/warn", "warn", "{Emoji|warning} warn :("),
+	docs: docs("/help/test/warn", "{Emoji|warning} warn :("),
 	args: {},
 	requires: funOn,
 	run: () => reply(raw("warning"), { tone: "warning" }),
@@ -75,11 +72,7 @@ const warn = command({
 const warnEventually = command({
 	name: "warn eventually",
 	slash: false,
-	docs: docs(
-		"/help/test/warn/eventually",
-		"warn eventually",
-		"{Emoji|warning} warn :(",
-	),
+	docs: docs("/help/test/warn/eventually", "{Emoji|warning} warn :("),
 	args: {},
 	requires: funOn,
 	run: () =>
@@ -94,7 +87,6 @@ const crash = command({
 	slash: false,
 	docs: {
 		path: "/help/test/crash",
-		usage: "crash",
 		description: "Crash the bot",
 		examples: [],
 		hidden: true,
@@ -109,7 +101,7 @@ const crash = command({
 const restart = command({
 	name: "restart",
 	slash: false,
-	docs: docs("/help/owner/restart", "restart", "restart the shard"),
+	docs: docs("/help/owner/restart", "restart the shard"),
 	args: {},
 	requires: { runner: ["bot_owner"] },
 	async run(ctx) {
@@ -131,11 +123,10 @@ const restart = command({
 const setautodeletelimit = command({
 	name: "setautodeletelimit",
 	slash: false,
-	docs: docs(
-		"/help/owner/setautodeletelimit",
-		"setautodeletelimit [guild_id] [new_limit]",
-		"setautodeletelimit",
-	),
+	docs: {
+		...docs("/help/owner/setautodeletelimit", "setautodeletelimit"),
+		args: { guild: "server id", limit: "new limit" },
+	},
 	args: {
 		guild: arg.word({ description: "The server's id" }),
 		limit: arg.number({ description: "The new limit" }),

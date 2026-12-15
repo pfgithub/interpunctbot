@@ -1,7 +1,7 @@
 // Adding an autodelete rule the way people do: the autodelete panel's "Add a rule" page,
 // one menu per part (src/bot/features/autodelete/panel.ts), as flow steps (./panels.ts).
 
-import type { Step } from "../../demo/flow/flow";
+import type { Step } from "../../demo/flow/format";
 
 export type RuleParts = {
 	/** channels' or categories' names; none: every channel */

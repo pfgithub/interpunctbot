@@ -19,7 +19,7 @@ export const gamesPage: DocsPage = {
 
 Before anyone joins, the member who started the game (or the member they picked) can press Cancel. To try a game alone, pick yourself as the opponent.
 
-A game keeps working for 90 days after its last button press. After that, its buttons say the game no longer exists.
+A game keeps working for 90 days after its last button press. After that, its buttons say they stopped working.
 
 {Heading|The games and their text commands}
 Two players: {Command|tictactoe}, {Command|connect4}, {Command|checkers}, {Command|ultimatetictactoe}, {Command|infinitetictactoe}, {Command|papersoccer}, {Command|circlegame}, {Command|battleship}, {Command|rock_paper_scissors}

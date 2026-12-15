@@ -34,8 +34,10 @@ export class Framework {
 	constructor(
 		private readonly features: readonly Feature[],
 		private readonly runtime: Runtime,
+		/** the features' registry, where the caller has already built it */
+		registry: Registry = new Registry(features),
 	) {
-		this.registry = new Registry(features);
+		this.registry = registry;
 	}
 
 	/** Every feature's message hook (events.ts), before the message is read as a command. */

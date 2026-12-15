@@ -11,7 +11,6 @@ export const autopublishAdd = command({
 	name: "autopublish add",
 	text: false,
 	docs: {
-		usage: "autopublish add {Required|channel}",
 		description:
 			"Publish every new message in an announcement channel automatically. {Interpunct} publishes each new message in the channel to the servers that follow it; messages someone already published are skipped. The rule shows in the {Command|autodelete} panel; stop it there with **Edit**.",
 		extendedDescription: `{Heading|Who can use it}

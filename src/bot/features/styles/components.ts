@@ -13,11 +13,9 @@ import {
 	userSelect,
 	type Button,
 } from "../../framework";
-import { RULES_EMOJI } from "../games/shared/button-games";
-import { label, send, someRole, type Topic } from "./common";
-import { press, sampleRoute } from "./route";
-
-const chosen = (kind: string) => sampleRoute.id("s", kind);
+import { RULES_EMOJI } from "../games/shared/buttons";
+import { label, postSample, someRole, type Topic } from "./topic";
+import { choice, press } from "./route";
 
 /** Discord's longest button label: 80 characters. */
 const LONG_LABEL =
@@ -52,7 +50,7 @@ export const buttonsTopic: Topic = {
 	summary:
 		"every button style, emoji buttons, disabled buttons, a long label, a full row of 5, every select menu with defaults, limits and disabled",
 	async post(ctx) {
-		await send(ctx, {
+		await postSample(ctx, {
 			text: label(
 				"buttons",
 				1,
@@ -72,7 +70,7 @@ export const buttonsTopic: Topic = {
 				),
 			],
 		});
-		await send(ctx, {
+		await postSample(ctx, {
 			text: label(
 				"buttons",
 				2,
@@ -82,7 +80,7 @@ export const buttonsTopic: Topic = {
 				[
 					select({
 						placeholder: "Choose a fruit",
-						customId: chosen("string"),
+						customId: choice("string"),
 						options: [
 							{
 								label: "Apple",
@@ -106,7 +104,7 @@ export const buttonsTopic: Topic = {
 						placeholder: "Choose members",
 						max: 3,
 						defaults: [ctx.user.id],
-						customId: chosen("user"),
+						customId: choice("user"),
 					}),
 				],
 				[
@@ -116,7 +114,7 @@ export const buttonsTopic: Topic = {
 						defaults: [someRole(ctx)].filter(
 							(r) => r !== undefined,
 						),
-						customId: chosen("role"),
+						customId: choice("role"),
 					}),
 				],
 				[
@@ -124,7 +122,7 @@ export const buttonsTopic: Topic = {
 						placeholder: "Choose a text channel",
 						defaults: [ctx.channelId],
 						channelTypes: [d.ChannelType.GuildText],
-						customId: chosen("channel"),
+						customId: choice("channel"),
 					}),
 				],
 				[
@@ -132,12 +130,12 @@ export const buttonsTopic: Topic = {
 						placeholder: "Choose members or roles",
 						max: 5,
 						defaults: [{ user: ctx.user.id }],
-						customId: chosen("mentionable"),
+						customId: choice("mentionable"),
 					}),
 				],
 			],
 		});
-		await send(ctx, {
+		await postSample(ctx, {
 			text: label(
 				"buttons",
 				3,
@@ -148,7 +146,7 @@ export const buttonsTopic: Topic = {
 					select({
 						min: 0,
 						max: 3,
-						customId: chosen("string"),
+						customId: choice("string"),
 						options: ["Red", "Green", "Blue", "Yellow"].map(
 							(c) => ({ label: c, value: c.toLowerCase() }),
 						),
@@ -158,7 +156,7 @@ export const buttonsTopic: Topic = {
 					select({
 						placeholder: "A disabled select menu",
 						disabled: true,
-						customId: chosen("string"),
+						customId: choice("string"),
 						options: [{ label: "Nothing", value: "nothing" }],
 					}),
 				],
@@ -166,7 +164,7 @@ export const buttonsTopic: Topic = {
 					userSelect({
 						placeholder: "A disabled member select menu",
 						disabled: true,
-						customId: chosen("user"),
+						customId: choice("user"),
 					}),
 				],
 			],

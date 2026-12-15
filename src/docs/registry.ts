@@ -1,80 +1,52 @@
-// The docs pages (DG markup): every command's help page, the topic pages and the error
-// pages, registered while the bot starts (src/bot/framework/runtime.ts, which then closes
-// registration). Help, argument errors and the website (src/docs/sitegen.ts, which
-// src/bot/run.ts runs with --gen-docs) read them.
+// The docs: every command's help page, the topic pages and the error pages (docs markup),
+// and the commands they describe. The framework builds it once from its commands and the
+// features' pages (src/bot/framework/runtime.ts createDocs) and passes it to what reads
+// it: help, argument errors, the slash descriptions and the website (src/docs/sitegen.ts).
 
-import { nullProto } from "../lib/safekeys";
+import { env } from "../env";
 import { log } from "../observability/log";
+import { confirmMarkup } from "./markup/functions";
+import { renderMarkup } from "./markup/parse";
 
-/** A command's help page, from its docs (src/bot/framework/docs.ts helpData). */
-export type HelpData = {
-	usage: string;
+/** A command's hand-written example: what a member types and what the bot answers, or a whole example in docs markup. */
+type CommandExample = { in: string; out: string } | { custom: string };
+
+/** What a command's docs say, as written in the command (src/bot/framework/command.ts CommandDocs). */
+export type CommandText = {
 	description: string;
 	extendedDescription?: string;
-	examples: (
-		{ custom?: undefined; in: string; out: string } | { custom: string }
-	)[];
-	/** not on the website (src/bot/framework/command.ts CommandDocs.hidden) */
-	hidden?: boolean;
-	/** why it has no example (src/docs/example-check.ts) */
+	examples: CommandExample[];
+	/**
+	 * Not on the website, in its search or in its lists: owner or debug commands.
+	 * `help` still shows the page in Discord, without a link.
+	 */
+	hidden?: true;
+	/** why the command has no example: the website build requires one otherwise */
 	noExamples?: string;
+};
+
+/** A command's help page: its docs, and what the framework works out from the command. */
+export type CommandPage = {
+	path: string;
+	docs: CommandText;
+	/** the usage line in docs markup (src/bot/framework/docs.ts usageOf) */
+	usage: string;
 	perms: {
 		fun?: boolean;
-		raw_message?: boolean;
-		runner?: readonly DocsRunnerPermission[];
-		bot?: readonly DocsBotPermission[];
+		/** text command only */
+		textOnly?: boolean;
+		/** the permissions it needs, in words (src/bot/framework/requires.ts requirementsInWords) */
+		needs: readonly string[];
 	};
 };
-/** {Perm|runner|…}: what the person using the command needs (src/docs/slashforms.ts words them) */
-export type DocsRunnerPermission =
-	| "manage_channels"
-	| "manage_server"
-	| "manage_emoji"
-	| "manage_messages_thischannel"
-	| "ban_members"
-	| "dm_only"
-	| "bot_owner";
-/** {Perm|bot|…}: what the bot needs */
-type DocsBotPermission =
-	"manage_channels" | "manage_emoji" | "manage_messages" | "ban_members";
-export type ErrorData = {
+type ErrorData = {
 	overview: string;
 	detail: string;
 	mainPath: string;
 };
-let canModifyGlobalValues = true;
-// null-prototype: these are looked up by user text (e.g. `ip!help constructor`)
-export const globalDocs: { [key: string]: PageData & { path: string } } =
-	nullProto();
-/** The structured help of each text command, by docs path (the website's command pages are built from it). */
-export const globalCommandHelp: {
-	[docsPath: string]: { name: string; help: HelpData };
-} = nullProto();
 
-/**
- * A command's help page by each of its text names (aliases too) and its name;
- * src/bot/framework/runtime.ts fills it.
- */
-export const frameworkCommandDocsPaths = new Map<string, string>();
-
-/** Slash-only commands documented on another page (`docs: { page: false }`), by name. */
-export const pagelessCommands = new Set<string>();
-
-/** A command's help page by its name or an alias. */
-export function commandDocsPath(name: string): string | undefined {
-	return frameworkCommandDocsPaths.get(name.toLowerCase());
-}
-
-/** A docs page's path on interpunct.info ("/help/removed/channels spacing" → "/help/removed/channels-spacing"). */
-export function docsURLPath(docsPath: string): string {
-	return docsPath.replace(/ /g, "-");
-}
-/** A docs page's full URL, for links the bot sends. */
-export function docsURL(docsPath: string): string {
-	return "https://interpunct.info" + docsURLPath(docsPath);
-}
-
-export type PageData = {
+export type DocsPage = {
+	path: string;
 	summaries: {
 		title: string;
 		usage: string;
@@ -86,60 +58,197 @@ export type PageData = {
 	more?: string;
 	/** the settings area a topic page is about (src/bot/framework/feature.ts DocsPage) */
 	panel?: string;
-	/** an error page (addErrorDocsPage): what argument errors link to, not a topic to look for */
+	/** an error page (errorPage): what argument errors link to, not a topic to look for */
 	error?: true;
 	/**
 	 * Not generated on the website, so nothing links to it: help in Discord still shows
-	 * it (removed-command notices, owner and debug commands).
+	 * it (owner and debug commands).
 	 */
 	hidden?: boolean;
 };
 
-/** Every page is registered (src/bot/framework/runtime.ts): adding one later throws. */
-export function closeDocsRegistration(): void {
-	log.info("All docs pages loaded", {
-		docs: Object.entries(globalDocs).length,
-	});
-	canModifyGlobalValues = false;
+/** A command's argument, as the docs need it to show the command's slash form. */
+export type DocsArg = {
+	/** the slash option's name */
+	key: string;
+	/** the slash option's description */
+	description: string;
+	/** required in the slash command */
+	required: boolean;
+	/** only the text command takes it: the slash command has no such option */
+	textOnly: boolean;
+	/** in text it takes the rest of the message */
+	takesRest: boolean;
+};
+
+/** A command, as the docs describe it (src/bot/framework/command.ts Command). */
+export type DocsCommand = {
+	name: string;
+	/** its text names, aliases too; none for a slash-only command */
+	textNames: readonly string[];
+	/** the slash command's words; undefined without a slash form */
+	slashPath: readonly string[] | undefined;
+	/** in text order */
+	args: readonly DocsArg[];
+	/** its help page; undefined for a command documented on another page (`page: false`) */
+	page: CommandPage | undefined;
+};
+
+/** A docs page's full URL, for links the bot sends. */
+export function docsURL(docsPath: string): string {
+	return "https://interpunct.info" + docsPath;
 }
 
-function addDocsPage(docsPath: string, page: PageData): void {
-	if (!canModifyGlobalValues)
-		throw new Error("Time to add global commands is over!");
+/** Every page and command the docs know, looked up by path and by name. */
+export class DocsRegistry {
+	private readonly pageMap = new Map<string, DocsPage>();
+	private readonly byName = new Map<string, DocsCommand>();
+	private readonly bySlashName = new Map<string, DocsCommand>();
+	private readonly byPath = new Map<string, DocsCommand>();
+	private readonly bySlashPath = new Map<string, DocsCommand>();
 
-	if (docsPath.toLowerCase() !== docsPath)
-		throw new Error("Docs path must be lowercase");
-	if (!docsPath.startsWith("/"))
-		throw new Error("Docs path must start with /");
-	if (docsPath.endsWith("/"))
-		throw new Error("Docs path must not end with /");
-	if (globalDocs[docsPath])
-		throw new Error("Docs path must be unique. " + docsPath);
+	constructor(
+		pages: readonly DocsPage[],
+		readonly commands: readonly DocsCommand[],
+	) {
+		for (const page of pages) {
+			const p = page.path;
+			// the path is the page's address on the website as it is
+			if (!/^[a-z0-9/_-]+$/.test(p))
+				throw new Error(
+					"Docs path must be lowercase letters, digits, / _ and -: " +
+						p,
+				);
+			if (!p.startsWith("/"))
+				throw new Error("Docs path must start with /: " + p);
+			if (p.endsWith("/"))
+				throw new Error("Docs path must not end with /: " + p);
+			if (this.pageMap.has(p))
+				throw new Error("Docs path must be unique: " + p);
+			this.pageMap.set(p, page);
+		}
+		// a command documented on another page is found through that page's command
+		for (const cmd of commands) {
+			if (!cmd.page) continue;
+			this.byPath.set(cmd.page.path, cmd);
+			for (const name of [cmd.name, ...cmd.textNames])
+				if (!this.byName.has(name)) this.byName.set(name, cmd);
+			if (cmd.slashPath) {
+				if (!this.bySlashName.has(cmd.name))
+					this.bySlashName.set(cmd.name, cmd);
+				this.bySlashPath.set(cmd.slashPath.join(" "), cmd);
+			}
+		}
+		// outside production a page with an unknown function or wrong arguments, or one that
+		// refers to a page or command that doesn't exist, stops the bot at startup
+		if (!env.production) {
+			const problems: string[] = [];
+			for (const page of pages)
+				for (const markup of [
+					page.body,
+					page.more ?? "",
+					page.summaries.title,
+					page.summaries.usage,
+					page.summaries.description,
+				]) {
+					confirmMarkup(markup);
+					for (const problem of this.missingReferences(markup))
+						problems.push(`${page.path}: ${problem}`);
+				}
+			if (problems.length)
+				throw new Error(
+					"docs refer to what doesn't exist:\n" + problems.join("\n"),
+				);
+		}
+		log.info("All docs pages loaded", { docs: this.pageMap.size });
+	}
 
-	globalDocs[docsPath] = { ...page, path: docsPath };
+	/** The pages and commands `markup` refers to that don't exist, one line each. */
+	private missingReferences(markup: string): string[] {
+		const missing: string[] = [];
+		renderMarkup(markup, {
+			text: () => "",
+			call: (fn, args) => {
+				const first = args[0]?.raw ?? "";
+				if (
+					(fn === "LinkDocs" || fn === "LinkSummary") &&
+					!this.page(first)
+				)
+					missing.push(`links to a missing page ${first}`);
+				if (
+					fn === "CmdSummary" &&
+					this.commandPath(first) === undefined
+				)
+					missing.push(
+						`summarises a command with no page "${first}"`,
+					);
+				if (fn === "Command" && !this.namesCommand(first))
+					missing.push(
+						`refers to a command that doesn't exist "${first}"`,
+					);
+				return "";
+			},
+		});
+		return missing;
+	}
+
+	/** Whether `text`'s leading words (`purge 5`) are a command's name. */
+	private namesCommand(text: string): boolean {
+		const words = text.trim().split(/\s+/);
+		for (let n = words.length; n > 0; n--)
+			if (this.command(words.slice(0, n).join(" "))) return true;
+		return false;
+	}
+
+	page(path: string): DocsPage | undefined {
+		return this.pageMap.get(path);
+	}
+
+	/** Every page, in the order they were given. */
+	pages(): IterableIterator<DocsPage> {
+		return this.pageMap.values();
+	}
+
+	/** The command with a help page whose name or text alias is `name` (lower case). */
+	command(name: string): DocsCommand | undefined {
+		return this.byName.get(name.toLowerCase());
+	}
+
+	/** A command's help page by its name or an alias. */
+	commandPath(name: string): string | undefined {
+		return this.command(name)?.page?.path;
+	}
+
+	/** The command whose help page is `path`. */
+	commandAt(path: string): DocsCommand | undefined {
+		return this.byPath.get(path);
+	}
+
+	/** The slash command named `name` (its name, not its slash words), where there is one. */
+	slashCommandNamed(name: string): DocsCommand | undefined {
+		return this.bySlashName.get(name);
+	}
+
+	/** The command whose slash words are `words` ("ticket welcome"). */
+	commandWithSlashPath(words: string): DocsCommand | undefined {
+		return this.bySlashPath.get(words);
+	}
 }
 
-export function addHelpDocsPage(
-	docsPath: string,
-	help: HelpData & { title: string },
-): void {
+/** A command's help page. */
+export function helpPage(page: CommandPage, title: string): DocsPage {
+	const { path: docsPath, docs } = page;
 	if (!docsPath.startsWith("/help/"))
-		throw new Error("Docs path must start with /help/");
-	const permlist: string[] = [];
-	(help.perms.runner || []).forEach((runnerperm) =>
-		permlist.push("{Perm|runner|" + runnerperm + "}"),
-	);
-	(help.perms.bot || []).forEach((botperm) =>
-		permlist.push("{Perm|bot|" + botperm + "}"),
-	);
-	// if(help.perms.fun) permlist.push("")
-	addDocsPage(docsPath, {
+		throw new Error("Docs path must start with /help/: " + docsPath);
+	const permlist = page.perms.needs;
+	return {
+		path: docsPath,
 		body:
 			"{Heading|" +
-			help.title +
+			title +
 			"}\n" +
 			"Usage: {Command|" +
-			help.usage +
+			page.usage +
 			"|" +
 			docsPath +
 			"}\n" +
@@ -147,28 +256,30 @@ export function addHelpDocsPage(
 				? "Permissions: " + permlist.join(" ") + "\n"
 				: "") +
 			"\n" +
-			help.description +
+			docs.description +
 			"\n\n" +
-			(help.extendedDescription || "") +
+			(docs.extendedDescription || "") +
 			"\n\n" +
-			help.examples
-				.map(
-					(ex) =>
-						ex.custom ??
-						`{ExampleUserMessage|${ex.in}}\n{ExampleBotMessage|${ex.out}}`,
+			docs.examples
+				.map((ex) =>
+					"custom" in ex
+						? ex.custom
+						: `{ExampleUserMessage|${ex.in}}\n{ExampleBotMessage|${ex.out}}`,
 				)
 				.join("\n{Nothing}\n"),
 		summaries: {
 			title: docsPath.slice(docsPath.lastIndexOf("/") + 1),
-			usage: "{Command|" + help.usage + "|" + docsPath + "}",
-			description: help.description,
+			usage: "{Command|" + page.usage + "|" + docsPath + "}",
+			description: docs.description,
 		},
-		...(help.hidden && { hidden: true }),
-	});
+		...(docs.hidden && { hidden: true }),
+	};
 }
 
-export function addErrorDocsPage(docsPath: string, error: ErrorData): void {
-	addDocsPage(docsPath, {
+/** An error page: what an argument error links to. */
+export function errorPage(docsPath: string, error: ErrorData): DocsPage {
+	return {
+		path: docsPath,
 		body:
 			`{Title|Error}\n${error.overview}\n\n${error.detail}` +
 			"\n\nMore info: {LinkSummary|" +
@@ -184,17 +295,19 @@ export function addErrorDocsPage(docsPath: string, error: ErrorData): void {
 				"}",
 		},
 		error: true,
-	});
+	};
 }
 
-export function addDocsWebPage(
+/** A topic or guide page. */
+export function webPage(
 	docsPath: string,
 	title: string,
 	summary: string,
 	body: string,
 	opts: { hidden?: boolean; more?: string; panel?: string } = {},
-): void {
-	addDocsPage(docsPath, {
+): DocsPage {
+	return {
+		path: docsPath,
 		body: body,
 		...(opts.more !== undefined && { more: opts.more }),
 		...(opts.panel !== undefined && { panel: opts.panel }),
@@ -204,5 +317,5 @@ export function addDocsWebPage(
 			description: summary,
 		},
 		...(opts.hidden && { hidden: true }),
-	});
+	};
 }

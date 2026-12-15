@@ -612,7 +612,7 @@
 			"components": []
 		}
 	},
-	"ip!set prefix 1",
+	"ip!set prefix ",
 	{
 		"send": "20",
 		"body": {
@@ -640,19 +640,6 @@
 			"components": []
 		}
 	},
-	"ip!set prefix (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!set prefix` has a new home. Open `ip!settings`, then **General**.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!set prefix (as a member)",
 	{
 		"send": "20",
@@ -666,7 +653,7 @@
 			"components": []
 		}
 	},
-	"ip!prefix 1",
+	"ip!prefix ",
 	{
 		"send": "20",
 		"body": {
@@ -694,19 +681,6 @@
 			"components": []
 		}
 	},
-	"ip!prefix (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!prefix` has a new home. Open `ip!settings`, then **General**.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!prefix (as a member)",
 	{
 		"send": "20",
@@ -720,7 +694,7 @@
 			"components": []
 		}
 	},
-	"ip!fun 1",
+	"ip!fun ",
 	{
 		"send": "20",
 		"body": {
@@ -748,19 +722,6 @@
 			"components": []
 		}
 	},
-	"ip!fun (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!fun` has a new home. Open `ip!settings`, then **General**.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!fun (as a member)",
 	{
 		"send": "20",
@@ -774,7 +735,7 @@
 			"components": []
 		}
 	},
-	"ip!set showerrors 1",
+	"ip!set showerrors ",
 	{
 		"send": "20",
 		"body": {
@@ -802,19 +763,6 @@
 			"components": []
 		}
 	},
-	"ip!set showerrors (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!set showerrors` has a new home. Open `ip!settings`, then **General**.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!set showerrors (as a member)",
 	{
 		"send": "20",
@@ -828,7 +776,7 @@
 			"components": []
 		}
 	},
-	"ip!set show errors 1",
+	"ip!set show errors ",
 	{
 		"send": "20",
 		"body": {
@@ -856,19 +804,6 @@
 			"components": []
 		}
 	},
-	"ip!set show errors (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!set show errors` has a new home. Open `ip!settings`, then **General**.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!set show errors (as a member)",
 	{
 		"send": "20",
@@ -882,7 +817,7 @@
 			"components": []
 		}
 	},
-	"ip!set showunknowncommand 1",
+	"ip!set showunknowncommand ",
 	{
 		"send": "20",
 		"body": {
@@ -910,19 +845,6 @@
 			"components": []
 		}
 	},
-	"ip!set showunknowncommand (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!set showunknowncommand` has a new home. Open `ip!settings`, then **General**.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!set showunknowncommand (as a member)",
 	{
 		"send": "20",
@@ -936,7 +858,7 @@
 			"components": []
 		}
 	},
-	"ip!set show unknown command 1",
+	"ip!set show unknown command ",
 	{
 		"send": "20",
 		"body": {
@@ -964,19 +886,6 @@
 			"components": []
 		}
 	},
-	"ip!set show unknown command (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!set show unknown command` has a new home. Open `ip!settings`, then **General**.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!set show unknown command (as a member)",
 	{
 		"send": "20",
@@ -990,7 +899,7 @@
 			"components": []
 		}
 	},
-	"ip!settings prefix 1",
+	"ip!settings prefix ",
 	{
 		"send": "20",
 		"body": {
@@ -1018,19 +927,6 @@
 			"components": []
 		}
 	},
-	"ip!settings prefix (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!settings prefix` has a new home. Open `ip!settings`, then **General**.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!settings prefix (as a member)",
 	{
 		"send": "20",
@@ -1044,7 +940,7 @@
 			"components": []
 		}
 	},
-	"ip!settings unknowncommandmessages 1",
+	"ip!settings unknowncommandmessages ",
 	{
 		"send": "20",
 		"body": {
@@ -1072,19 +968,6 @@
 			"components": []
 		}
 	},
-	"ip!settings unknowncommandmessages (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!settings unknownCommandMessages` has a new home. Open `ip!settings`, then **General**.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!settings unknowncommandmessages (as a member)",
 	{
 		"send": "20",
@@ -1098,7 +981,7 @@
 			"components": []
 		}
 	},
-	"ip!settings commandfailuremessages 1",
+	"ip!settings commandfailuremessages ",
 	{
 		"send": "20",
 		"body": {
@@ -1126,19 +1009,6 @@
 			"components": []
 		}
 	},
-	"ip!settings commandfailuremessages (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!settings commandFailureMessages` has a new home. Open `ip!settings`, then **General**.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!settings commandfailuremessages (as a member)",
 	{
 		"send": "20",
@@ -1152,7 +1022,7 @@
 			"components": []
 		}
 	},
-	"ip!set managebotrole 1",
+	"ip!set managebotrole ",
 	{
 		"send": "20",
 		"body": {
@@ -1175,19 +1045,6 @@
 				"users": [
 					"30"
 				],
-				"roles": []
-			},
-			"components": []
-		}
-	},
-	"ip!set managebotrole (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, I don't have a bot manager role anymore. Changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
 				"roles": []
 			},
 			"components": []
@@ -1245,7 +1102,7 @@
 			"components": []
 		}
 	},
-	"ip!autoban add 1",
+	"ip!autoban add ",
 	{
 		"send": "20",
 		"body": {
@@ -1273,19 +1130,6 @@
 			"components": []
 		}
 	},
-	"ip!autoban add (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!autoban add` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!autoban add (as a member)",
 	{
 		"send": "20",
@@ -1299,7 +1143,7 @@
 			"components": []
 		}
 	},
-	"ip!autoban list 1",
+	"ip!autoban list ",
 	{
 		"send": "20",
 		"body": {
@@ -1327,19 +1171,6 @@
 			"components": []
 		}
 	},
-	"ip!autoban list (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!autoban list` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!autoban list (as a member)",
 	{
 		"send": "20",
@@ -1353,7 +1184,7 @@
 			"components": []
 		}
 	},
-	"ip!autoban clear 1",
+	"ip!autoban clear ",
 	{
 		"send": "20",
 		"body": {
@@ -1376,19 +1207,6 @@
 				"users": [
 					"30"
 				],
-				"roles": []
-			},
-			"components": []
-		}
-	},
-	"ip!autoban clear (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!autoban clear` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
 				"roles": []
 			},
 			"components": []
@@ -1446,7 +1264,7 @@
 			"components": []
 		}
 	},
-	"ip!ticket category 1",
+	"ip!ticket category ",
 	{
 		"send": "20",
 		"body": {
@@ -1474,19 +1292,6 @@
 			"components": []
 		}
 	},
-	"ip!ticket category (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!ticket category` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!ticket category (as a member)",
 	{
 		"send": "20",
@@ -1500,7 +1305,7 @@
 			"components": []
 		}
 	},
-	"ip!ticket invitation 1",
+	"ip!ticket invitation ",
 	{
 		"send": "20",
 		"body": {
@@ -1528,19 +1333,6 @@
 			"components": []
 		}
 	},
-	"ip!ticket invitation (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!ticket invitation` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!ticket invitation (as a member)",
 	{
 		"send": "20",
@@ -1554,7 +1346,7 @@
 			"components": []
 		}
 	},
-	"ip!ticket welcome 1",
+	"ip!ticket welcome ",
 	{
 		"send": "20",
 		"body": {
@@ -1582,19 +1374,6 @@
 			"components": []
 		}
 	},
-	"ip!ticket welcome (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!ticket welcome` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!ticket welcome (as a member)",
 	{
 		"send": "20",
@@ -1608,7 +1387,7 @@
 			"components": []
 		}
 	},
-	"ip!ticket transcripts 1",
+	"ip!ticket transcripts ",
 	{
 		"send": "20",
 		"body": {
@@ -1636,19 +1415,6 @@
 			"components": []
 		}
 	},
-	"ip!ticket transcripts (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!ticket transcripts` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!ticket transcripts (as a member)",
 	{
 		"send": "20",
@@ -1662,7 +1428,7 @@
 			"components": []
 		}
 	},
-	"ip!ticket ping 1",
+	"ip!ticket ping ",
 	{
 		"send": "20",
 		"body": {
@@ -1690,19 +1456,6 @@
 			"components": []
 		}
 	},
-	"ip!ticket ping (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!ticket ping` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!ticket ping (as a member)",
 	{
 		"send": "20",
@@ -1716,7 +1469,7 @@
 			"components": []
 		}
 	},
-	"ip!ticket autoclose 1",
+	"ip!ticket autoclose ",
 	{
 		"send": "20",
 		"body": {
@@ -1744,19 +1497,6 @@
 			"components": []
 		}
 	},
-	"ip!ticket autoclose (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!ticket autoclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!ticket autoclose (as a member)",
 	{
 		"send": "20",
@@ -1770,7 +1510,7 @@
 			"components": []
 		}
 	},
-	"ip!ticket deletetime 1",
+	"ip!ticket deletetime ",
 	{
 		"send": "20",
 		"body": {
@@ -1798,19 +1538,6 @@
 			"components": []
 		}
 	},
-	"ip!ticket deletetime (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!ticket deletetime` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!ticket deletetime (as a member)",
 	{
 		"send": "20",
@@ -1824,7 +1551,7 @@
 			"components": []
 		}
 	},
-	"ip!ticket creatorcanclose 1",
+	"ip!ticket creatorcanclose ",
 	{
 		"send": "20",
 		"body": {
@@ -1852,19 +1579,6 @@
 			"components": []
 		}
 	},
-	"ip!ticket creatorcanclose (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!ticket creatorcanclose (as a member)",
 	{
 		"send": "20",
@@ -1878,7 +1592,7 @@
 			"components": []
 		}
 	},
-	"ip!ticket dmonclose 1",
+	"ip!ticket dmonclose ",
 	{
 		"send": "20",
 		"body": {
@@ -1906,19 +1620,6 @@
 			"components": []
 		}
 	},
-	"ip!ticket dmonclose (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!ticket dmonclose (as a member)",
 	{
 		"send": "20",
@@ -1932,7 +1633,7 @@
 			"components": []
 		}
 	},
-	"ip!ticket disable 1",
+	"ip!ticket disable ",
 	{
 		"send": "20",
 		"body": {
@@ -1960,19 +1661,6 @@
 			"components": []
 		}
 	},
-	"ip!ticket disable (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!ticket disable` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!ticket disable (as a member)",
 	{
 		"send": "20",
@@ -1986,7 +1674,7 @@
 			"components": []
 		}
 	},
-	"ip!ticket diagnose 1",
+	"ip!ticket diagnose ",
 	{
 		"send": "20",
 		"body": {
@@ -2014,19 +1702,6 @@
 			"components": []
 		}
 	},
-	"ip!ticket diagnose (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!ticket diagnose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!ticket diagnose (as a member)",
 	{
 		"send": "20",
@@ -2040,7 +1715,7 @@
 			"components": []
 		}
 	},
-	"ip!ticket info 1",
+	"ip!ticket info ",
 	{
 		"send": "20",
 		"body": {
@@ -2068,19 +1743,6 @@
 			"components": []
 		}
 	},
-	"ip!ticket info (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!ticket info` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!ticket info (as a member)",
 	{
 		"send": "20",
@@ -2094,7 +1756,7 @@
 			"components": []
 		}
 	},
-	"ip!createticketbtn 1",
+	"ip!createticketbtn ",
 	{
 		"send": "20",
 		"body": {
@@ -2122,19 +1784,6 @@
 			"components": []
 		}
 	},
-	"ip!createticketbtn (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!createticketbtn` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!createticketbtn (as a member)",
 	{
 		"send": "20",
@@ -2148,7 +1797,7 @@
 			"components": []
 		}
 	},
-	"ip!ticket logs 1",
+	"ip!ticket logs ",
 	{
 		"send": "20",
 		"body": {
@@ -2171,19 +1820,6 @@
 				"users": [
 					"30"
 				],
-				"roles": []
-			},
-			"components": []
-		}
-	},
-	"ip!ticket logs (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!ticket logs` has a new home. Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in `ip!ticket` instead: it copies every message and attachment sent in a ticket.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
 				"roles": []
 			},
 			"components": []

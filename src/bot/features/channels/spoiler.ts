@@ -14,8 +14,8 @@ async function download(url: string): Promise<Uint8Array> {
 const spoilerText = command({
 	name: "spoiler",
 	docs: {
+		args: { text: { optional: true } },
 		path: "/help/channels/spoiler",
-		usage: "spoiler {Optional|text}",
 		description: "Post an image or file as a spoiler.",
 		extendedDescription:
 			'- With the slash command, pick the file: {Interpunct} posts it as a spoiler.\n- In the text form, attach one file to your command and add text if you like. {Interpunct} deletes your message and posts "@you sent a spoiler:" with your text and the file, both hidden as spoilers. It needs Manage Messages in the channel for this.',

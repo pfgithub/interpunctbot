@@ -52,7 +52,6 @@ const remove: Command = command({
 	text: { aliases: ["lists remove", "list remove"] },
 	docs: {
 		path: "/help/customcommands/quotes/remove",
-		usage: "command remove {Required|name}",
 		description:
 			"Remove a quote list or a panel's command (saved replies are deleted in {Command|command}).",
 		extendedDescription:
@@ -109,7 +108,6 @@ const listCommands: Command = command({
 	slash: false,
 	docs: {
 		path: "/help/customcommands/quotes/list",
-		usage: "lists list",
 		description: "Show the server's custom commands and quote lists.",
 		extendedDescription:
 			"Commands show the start of their text; lists show their pastebin link. Anyone can use it.",
@@ -223,8 +221,8 @@ const listsAdd: Command = command({
 	name: "lists add",
 	slash: false,
 	docs: {
+		args: { list: { label: ["name", "pastebin link"], optional: false } },
 		path: "/help/customcommands/quotes/add",
-		usage: "lists add {Required|name} {Required|pastebin link}",
 		description: "Add a quote list command from a pastebin link.",
 		extendedDescription:
 			"Separate quotes with a blank line; end a quote with \" - \" and a name to credit it. The list name can't contain markdown characters or be one of {Interpunct}'s commands. See {LinkDocs|/help/customcommands/quotes} for how members use the list.",
@@ -248,8 +246,8 @@ const listsEdit: Command = command({
 	name: "lists edit",
 	slash: false,
 	docs: {
+		args: { list: { label: ["name", "pastebin link"], optional: false } },
 		path: "/help/customcommands/quotes/edit",
-		usage: "lists edit {Required|name} {Required|pastebin link}",
 		description:
 			"Point an existing quote list at a different pastebin link.",
 		extendedDescription:

@@ -1,4 +1,12 @@
-import * as g from "../shared/board";
+import {
+	type Grid,
+	createGrid,
+	drawGrid,
+	findTiles,
+	forEachTile,
+	tileAt,
+} from "../shared/grid";
+import { type BoardRules, type Move, type Player } from "../shared/board-rules";
 import { assertNever } from "../../../../lib/assert-never";
 import { emoji } from "../../../framework";
 
@@ -25,16 +33,16 @@ type Piece = {
 };
 
 export type Checkers = {
-	board: g.Board<Piece>;
-	players: { red: g.Player; black: g.Player };
+	board: Grid<Piece>;
+	players: { red: Player; black: Player };
 	status:
-		/// Pick which piece to move with
+		// Pick which piece to move with
 		| { s: "selectpiece"; turn: Color }
-		/// Move or jump with the selected piece, or pick another piece
+		// Move or jump with the selected piece, or pick another piece
 		| { s: "moveany"; turn: Color; piece: number }
-		/// Jump again with the piece that just jumped
+		// Jump again with the piece that just jumped
 		| { s: "jump"; turn: Color; piece: number }
-		| { s: "winner"; winner: g.Player; reason: string; gaveUp?: true };
+		| { s: "winner"; winner: Player; reason: string; gaveUp?: true };
 };
 
 export const tileset = {
@@ -119,11 +127,12 @@ type MoveType = {
 	direction: [number, number];
 };
 
-// it is required to get available moves for all pieces in normal:
-// - pieces with no available moves should not get the number overlay
-// - it has to be decided whether a jump move must be made
-// - extrainfo should have some message like "Since a piece is available to take, you must jump"
-function getMovablePieces(
+/**
+ * The pieces the player to move can pick: only those that can jump when any can (a jump
+ * must be made), else those that can step. Throws once a piece is jumping or the game is
+ * over.
+ */
+function movablePieces(
 	state: Checkers,
 ): { position: [number, number]; number: number }[] {
 	const jumpMoves = new Array<[number, number] | undefined>(12).fill(
@@ -135,23 +144,13 @@ function getMovablePieces(
 
 	if (state.status.s === "winner") throw new Error("Game already over");
 	if (state.status.s !== "selectpiece" && state.status.s !== "moveany")
-		throw new Error(
-			"already moving. getAvailableMoves must be used instead",
-		);
+		throw new Error("already moving: selectedPieceSteps has the moves");
 	const st = state.status;
 
-	const pieces = g.boardFilter(
-		state.board,
-		(t) => t.piece?.color === st.turn,
-	);
+	const pieces = findTiles(state.board, (t) => t.piece?.color === st.turn);
 
 	for (const piece of pieces) {
-		const moveDirections = getMoveDirectionsForPiece(
-			state,
-			piece.tile,
-			piece.x,
-			piece.y,
-		);
+		const moveDirections = stepsOf(state, piece.tile, piece.x, piece.y);
 		for (const mvdir of moveDirections.moves) {
 			if (moveDirections.mode === "jump")
 				jumpMoves[mvdir.number] = mvdir.from;
@@ -168,7 +167,7 @@ function getMovablePieces(
 	return normalMoves.flatMap(movelistmap);
 }
 
-function getMoveDirectionsForPiece(
+function stepsOf(
 	state: Checkers,
 	tile: Piece,
 	x: number,
@@ -191,7 +190,7 @@ function getMoveDirectionsForPiece(
 
 	for (const [dx, dy] of possibledirs) {
 		const [nx, ny] = [x + dx, y + dy];
-		const moveto = g.boardGet(state.board, nx, ny);
+		const moveto = tileAt(state.board, nx, ny);
 		if (!moveto) continue; // off screen
 		if (!moveto.piece) {
 			normalMoves.push({
@@ -205,7 +204,7 @@ function getMoveDirectionsForPiece(
 		if (moveto.piece.color === pcdat.color) continue; // cannot jump same-color piece
 
 		const [fx, fy] = [nx + dx, ny + dy];
-		const jumpto = g.boardGet(state.board, fx, fy);
+		const jumpto = tileAt(state.board, fx, fy);
 		if (!jumpto) continue; // off screen
 		if (jumpto.piece) continue; // cannot jump over piece to piece
 
@@ -222,25 +221,20 @@ function getMoveDirectionsForPiece(
 	return { mode: "move", moves: normalMoves };
 }
 
-function getAvailableMoves(
+function selectedPieceSteps(
 	state: Checkers,
 ): (MoveType & { take?: [number, number] })[] {
 	if (state.status.s === "winner") throw new Error("Game already over");
 	if (state.status.s === "selectpiece") throw new Error("not moving yet");
 	const st = state.status;
 
-	const piece = g.boardFilter(
+	const piece = findTiles(
 		state.board,
 		(t) => t.piece?.number === st.piece && t.piece?.color === st.turn,
 	)[0];
 	if (!piece) throw new Error("Could not find selected piece");
 
-	const moveDirections = getMoveDirectionsForPiece(
-		state,
-		piece.tile,
-		piece.x,
-		piece.y,
-	);
+	const moveDirections = stepsOf(state, piece.tile, piece.x, piece.y);
 
 	if (moveDirections.mode === "jump") return moveDirections.moves;
 	if (state.status.s === "jump") return []; // no jump moves available for this piece.
@@ -249,38 +243,36 @@ function getAvailableMoves(
 
 /** Marks the tiles the player to move can pick (pieces, or a selected piece's moves). */
 export function updateOverlay(state: Checkers): void {
-	g.boardForEach(state.board, (tile) => {
+	forEachTile(state.board, (tile) => {
 		tile.overlay = undefined;
 	});
 
 	if (state.status.s === "selectpiece" || state.status.s === "moveany") {
-		const movablePieces = getMovablePieces(state);
-		for (const avpc of movablePieces) {
-			// set overlay icon
-			const pc = g.boardGet(state.board, ...avpc.position);
+		const movable = movablePieces(state);
+		for (const avpc of movable) {
+			const pc = tileAt(state.board, ...avpc.position);
 			if (!pc || !pc.piece) throw new Error("bad movable piece");
 			pc.overlay = { type: "select" };
 		}
 	}
 
 	if (state.status.s === "moveany" || state.status.s === "jump") {
-		const moveDirs = getAvailableMoves(state);
+		const moveDirs = selectedPieceSteps(state);
 		for (const moveDir of moveDirs) {
-			// set dir icon
-			const mvpc = g.boardGet(state.board, ...moveDir.to);
+			const mvpc = tileAt(state.board, ...moveDir.to);
 			if (!mvpc || mvpc.piece) throw new Error("bad movedir tile");
 			mvpc.overlay = {
 				type: "move",
-				direction: directionToDirectionString(moveDir.direction),
+				direction: directionName(moveDir.direction),
 			};
 
 			if (moveDir.take) {
-				const takepce = g.boardGet(state.board, ...moveDir.take);
+				const takepce = tileAt(state.board, ...moveDir.take);
 				if (!takepce || !takepce.piece) throw new Error("bad takepce");
 				takepce.overlay = { type: "ghost" };
 			}
 
-			const selxtdpc = g.boardGet(state.board, ...moveDir.from);
+			const selxtdpc = tileAt(state.board, ...moveDir.from);
 			if (!selxtdpc || !selxtdpc.piece)
 				throw new Error("bad movedir current");
 			selxtdpc.overlay = { type: "selpiece" };
@@ -288,7 +280,7 @@ export function updateOverlay(state: Checkers): void {
 	}
 }
 
-function getMoves(state: Checkers): g.MoveSet<Checkers> {
+function movesOf(state: Checkers): Move<Checkers>[] {
 	if (state.status.s === "winner") {
 		return []; // the game is over
 	}
@@ -296,8 +288,8 @@ function getMoves(state: Checkers): g.MoveSet<Checkers> {
 	if (state.status.s === "selectpiece") {
 		const st = state.status;
 
-		const movablePieces = getMovablePieces(state);
-		return movablePieces.map((pc) => ({
+		const movable = movablePieces(state);
+		return movable.map((pc) => ({
 			button: tileset.interaction.pieces[pc.number]!, // pieces are numbered 0 to 11
 			player: state.players[st.turn],
 			apply: (state) => {
@@ -312,29 +304,35 @@ function getMoves(state: Checkers): g.MoveSet<Checkers> {
 		}));
 	}
 
-	const resMoves: g.MoveSet<Checkers> = [];
+	const resMoves: Move<Checkers>[] = [];
 	const st = state.status;
 
-	const availableMoves = getAvailableMoves(state);
+	const availableMoves = selectedPieceSteps(state);
 	for (const move of availableMoves) {
 		resMoves.push({
-			button: tileset.interaction.arrows[
-				directionToDirectionString(move.direction)
-			],
+			button: tileset.interaction.arrows[directionName(move.direction)],
 			player: state.players[st.turn],
 			apply: (state) => {
-				const from = g.boardGet(state.board, ...move.from)!;
-				const to = g.boardGet(state.board, ...move.to)!;
+				const from = tileAt(state.board, ...move.from)!;
+				const to = tileAt(state.board, ...move.to)!;
 				to.piece = from.piece;
 				from.piece = undefined;
 
 				if (move.take) {
-					g.boardGet(state.board, ...move.take)!.piece = undefined;
-					// prettier-ignore
-					if(g.boardFilter(state.board, t => t.piece ? t.piece.color !== st.turn : false).length === 0) {
-					    state.status = {s: "winner", winner: state.players[st.turn], reason: "Captured every piece"};
-					    updateOverlay(state);
-					    return state;
+					tileAt(state.board, ...move.take)!.piece = undefined;
+					const left = findTiles(
+						state.board,
+						(t) =>
+							t.piece !== undefined && t.piece.color !== st.turn,
+					);
+					if (left.length === 0) {
+						state.status = {
+							s: "winner",
+							winner: state.players[st.turn],
+							reason: "Captured every piece",
+						};
+						updateOverlay(state);
+						return state;
 					}
 				}
 
@@ -344,22 +342,18 @@ function getMoves(state: Checkers): g.MoveSet<Checkers> {
 
 				if (makeKing) to.piece!.king = true;
 
-				// ==: Jump (for getAvailableMoves call)
+				// a jump goes on with the same piece while it can jump again; a step, a
+				// new king or a jump with no jump after it ends the turn
 				state.status = {
 					s: "jump",
 					turn: st.turn,
 					piece: st.piece,
 				};
-				// : Check if the current player should continue or if next turn.
 				if (
-					// ==: If this move did not jump, next turn
 					!move.take ||
-					// ==: If this move created a king, next turn
 					makeKing ||
-					// ==: If there are no moves available, next turn
-					getAvailableMoves(state).length === 0
+					selectedPieceSteps(state).length === 0
 				) {
-					// ==: Next turn
 					state.status = {
 						s: "selectpiece",
 						turn: st.turn === "red" ? "black" : "red",
@@ -374,12 +368,12 @@ function getMoves(state: Checkers): g.MoveSet<Checkers> {
 
 	// before moving, another piece can be picked instead
 	if (state.status.s === "moveany") {
-		const movablePieces = getMovablePieces(state);
+		const movable = movablePieces(state);
 		const curpiece = state.status.piece;
 		resMoves.push(
-			...movablePieces
+			...movable
 				.filter((mp) => mp.number !== curpiece)
-				.map((pc): g.Move<Checkers> => ({
+				.map((pc): Move<Checkers> => ({
 					button: tileset.interaction.pieces[pc.number]!, // numbered 0 to 11
 					player: state.players[st.turn],
 					apply: (state) => {
@@ -394,14 +388,12 @@ function getMoves(state: Checkers): g.MoveSet<Checkers> {
 				})),
 		);
 	}
-	// there is no option to preemtively end your turn if you are forced to jump. you must follow the full jump chain (any of your choosing)
+	// a turn can't end in the middle of a chain of jumps: the piece jumps until it can't
 
 	return resMoves;
 }
 
-function directionToDirectionString(
-	direction: [number, number],
-): "ul" | "ur" | "dl" | "dr" {
+function directionName(direction: [number, number]): "ul" | "ur" | "dl" | "dr" {
 	if (direction[0] === -1) {
 		if (direction[1] === -1) return "ul";
 		return "dl";
@@ -410,7 +402,7 @@ function directionToDirectionString(
 	return "dr";
 }
 
-export const checkersRules: g.GameConfig<Checkers> = {
+export const checkersRules: BoardRules<Checkers> = {
 	setup(players) {
 		const u___ = {};
 		const r = (n: number): Partial<Piece> => ({
@@ -432,7 +424,7 @@ export const checkersRules: g.GameConfig<Checkers> = {
 		];
 
 		const initialState: Checkers = {
-			board: g.makeBoard<Piece>(8, 8, (x, y) => {
+			board: createGrid<Piece>(8, 8, (x, y) => {
 				const base: Piece =
 					x % 2 !== y % 2 ? { bg: "black" } : { bg: "white" };
 				Object.assign(base, checkerPieces[y]![x]); // checkerPieces is 8 by 8
@@ -454,7 +446,7 @@ export const checkersRules: g.GameConfig<Checkers> = {
 				: `<@${state.players[mode.turn].id}>'s turn (${
 						tileset[mode.turn].blank
 					})`;
-		const boardRender = g.boardRender(state.board, (tile) => {
+		const drawn = drawGrid(state.board, (tile) => {
 			if (tile.overlay) {
 				if (tile.overlay.type === "move")
 					return tileset.board.arrows[tile.overlay.direction];
@@ -481,11 +473,11 @@ export const checkersRules: g.GameConfig<Checkers> = {
 
 		return `**Checkers**
 === ${status1} ===
-${boardRender}
+${drawn}
 === ${status1} ===`;
 	},
-	getMoves,
-	checkGameOver(state) {
+	moves: movesOf,
+	isOver(state) {
 		return state.status.s === "winner";
 	},
 };

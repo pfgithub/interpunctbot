@@ -1,5 +1,5 @@
 // Turning tickets off (the ticket panel's Turn tickets off): removes every ticket setting,
-// after the framework's confirmation (plans/ux-style.md D1-D5).
+// after the framework's confirmation: there is no undo, so it asks first (plans/ux-style.md rule 10).
 
 import {
 	checkAnswer,
