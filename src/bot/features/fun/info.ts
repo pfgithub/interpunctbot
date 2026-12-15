@@ -129,7 +129,8 @@ async function totals(
 
 /** How long the bot has been up, as `ip!stats` shows it. */
 export function uptimeText(now: number, readyTime: ReadyTime): string {
-	return uptimeFormat(now - readyTime.since());
+	const at = readyTime.at();
+	return at === undefined ? "not ready yet" : uptimeFormat(now - at);
 }
 
 /** `ip!stats`, which shows how long the bot has been up. */

@@ -10,6 +10,6 @@ test("the time since the bot was last ready", () => {
 	expect(uptimeText(61_000, ready)).toBe("1m:0.000s");
 });
 
-test("KNOWN BUG: before the first READY, the uptime counts from 1970", () => {
-	expect(uptimeText(61_000, new ReadyTime())).toBe("1m:1.000s");
+test("before the first READY, it says so", () => {
+	expect(uptimeText(61_000, new ReadyTime())).toBe("not ready yet");
 });
