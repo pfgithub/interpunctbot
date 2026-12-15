@@ -257,6 +257,21 @@ describe("speedrun", () => {
 			`);
 		});
 
+		it("KNOWN BUG: a level category is saved as the default, though only full-game categories work", async () => {
+			const s = setup();
+			expect(
+				await run_(
+					s.general,
+					s.owner,
+					"ip!speedrun set https://www.speedrun.com/celeste chapter 1",
+				),
+			).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:success:0> Default speedrun page updated to celeste\\: chapter 1 \\(ids\\: game-celeste, cat-il\\). Took N ms.",
+				]
+			`);
+		});
+
 		it("needs manage_bot", async () => {
 			const s = setup();
 			expect(
