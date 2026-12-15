@@ -151,7 +151,7 @@ type Box = {
 	cls?: string;
 	/** what a click selects (a key, "" the whole); undefined: nothing */
 	click?: string;
-	/** a palette item's index in `palette` */
+	/** the palette item it shows (a click adds it, a drag brings it in) */
 	item?: PaletteItem;
 	/** can be dragged (by its own HTML, or its grip) */
 	drag?: boolean;
