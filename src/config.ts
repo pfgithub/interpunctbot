@@ -22,8 +22,8 @@ type Config = {
 	testing: {
 		users: string[];
 	};
-	/** Development: any non-empty string syncs the global slash commands at startup. */
-	slashCommandServer?: string;
+	/** Development: sync the global slash commands at startup (production always does, in the first process). */
+	syncSlashCommands: boolean;
 	/**
 	 * The startup reconciliation of servers removed while the bot was down
 	 * (src/db/guild-deletion.ts): "on" (default), "dry-run" (log only) or "off".
@@ -40,6 +40,8 @@ type RawConfig = {
 	testing?: {
 		users?: string[];
 	};
+	syncSlashCommands?: boolean;
+	/** what syncSlashCommands was before: any non-empty string turned the sync on */
 	slashCommandServer?: string;
 	reconcileRemovedGuilds?: string;
 };
@@ -97,7 +99,8 @@ export const globalConfig: Config = {
 	testing: {
 		users: rawConfig.testing?.users || [],
 	},
-	slashCommandServer: rawConfig.slashCommandServer,
+	syncSlashCommands:
+		rawConfig.syncSlashCommands ?? !!rawConfig.slashCommandServer,
 	reconcileRemovedGuilds: reconcileMode(rawConfig.reconcileRemovedGuilds),
 };
 

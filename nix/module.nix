@@ -54,16 +54,12 @@ let
   stateDir = "/var/lib/interpunct";
 
   settingsFile = pkgs.writeText "interpunct-settings.json" (
-    builtins.toJSON (
-      {
-        owners = cfg.owners;
-        testing.users = cfg.testingUsers;
-        reconcileRemovedGuilds = cfg.reconcileRemovedGuilds;
-      }
-      // lib.optionalAttrs (cfg.slashCommandServer != null) {
-        slashCommandServer = cfg.slashCommandServer;
-      }
-    )
+    builtins.toJSON ({
+      owners = cfg.owners;
+      testing.users = cfg.testingUsers;
+      reconcileRemovedGuilds = cfg.reconcileRemovedGuilds;
+      syncSlashCommands = cfg.syncSlashCommands;
+    })
   );
 
   # Node's hardening flags per process (nix/node-flags.json, shared with the scripts)
@@ -213,10 +209,10 @@ in
       '';
     };
 
-    slashCommandServer = mkOption {
-      type = types.nullOr types.str;
-      default = null;
-      description = "Development bots (nodeEnv not production) register slash commands, globally, only when this is set; any server id.";
+    syncSlashCommands = mkOption {
+      type = types.bool;
+      default = false;
+      description = "Development bots (nodeEnv not production) register slash commands, globally, only when this is on. Production bots always do.";
     };
 
     secretsDir = mkOption {
@@ -281,7 +277,7 @@ in
     nodeEnv = mkOption {
       type = types.str;
       default = "production";
-      description = "NODE_ENV. Non-production bots show as idle and sync slash commands (globally) only when slashCommandServer is set.";
+      description = "NODE_ENV. Non-production bots show as idle and sync slash commands (globally) only with syncSlashCommands.";
     };
 
     nodePermission = mkOption {

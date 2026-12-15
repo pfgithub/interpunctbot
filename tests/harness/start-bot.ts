@@ -188,7 +188,7 @@ export async function startBot(
 		JSON.stringify({
 			owners: opts.owners ?? [],
 			// non-production builds only sync slash commands when this is set
-			slashCommandServer: "0",
+			syncSlashCommands: true,
 			listings: {},
 			testing: { users: opts.testingUsers ?? [] },
 			...opts.config,
@@ -200,7 +200,7 @@ export async function startBot(
 			path.join(configDir, "settings.json"),
 			JSON.stringify({
 				owners: opts.owners ?? [],
-				slashCommandServer: "0",
+				syncSlashCommands: true,
 			}),
 		);
 		fs.rmSync(path.join(configDir, "config.json"));

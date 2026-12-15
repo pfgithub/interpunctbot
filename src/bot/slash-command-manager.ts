@@ -476,15 +476,13 @@ export function slashCommandList(
 
 /**
  * Whether this process syncs the (global) slash commands: in production the first bot
- * process; in development only when the config sets `slashCommandServer`, which turns the
- * sync on and names no server any more.
+ * process; in development only when the config sets `syncSlashCommands`.
  */
 function shouldUpdateCommandsHere() {
 	if (production) return isFirstProcess();
-	return !!syncInDevelopment;
+	return globalConfig.syncSlashCommands;
 }
 
-const syncInDevelopment = globalConfig.slashCommandServer;
 /** The application whose commands these are: READY's, so only after a shard is ready. */
 function appId({ guildState }: Deps): string {
 	const id = guildState.applicationId;

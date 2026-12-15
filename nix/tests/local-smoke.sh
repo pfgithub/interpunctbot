@@ -38,7 +38,7 @@ as "$pg/bin/pg_ctl" -D "$work/pgdata" -l "$work/pg.log" -w start \
   -o "-k $work/sock -c listen_addresses=''" >/dev/null
 as "$pg/bin/createdb" -h "$work/sock" interpunct
 
-echo '{"owners":[],"slashCommandServer":"0"}' > "$work/settings.json"
+echo '{"owners":[],"syncSlashCommands":true}' > "$work/settings.json"
 
 env=(
   NODE_ENV=production
