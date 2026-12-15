@@ -10,8 +10,12 @@ describe("createRest", () => {
 		else process.env.INTERPUNCT_BOT_PROCESS = saved;
 	});
 
-	it("KNOWN BUG: every bot process takes all of Discord's global 50 requests a second", () => {
+	it("each bot process takes its share of Discord's global 50 requests a second", () => {
 		process.env.INTERPUNCT_BOT_PROCESS = "1/2";
+		expect(createRest().options.globalRequestsPerSecond).toBe(25);
+		process.env.INTERPUNCT_BOT_PROCESS = "0/3";
+		expect(createRest().options.globalRequestsPerSecond).toBe(16);
+		delete process.env.INTERPUNCT_BOT_PROCESS;
 		expect(createRest().options.globalRequestsPerSecond).toBe(50);
 	});
 });

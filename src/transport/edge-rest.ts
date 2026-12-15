@@ -6,6 +6,10 @@ import { Agent, Dispatcher1Wrapper, FormData, type Dispatcher } from "undici";
 import { REST, type RESTOptions } from "@discordjs/rest";
 import { edgeSocketPath } from "../edge/socket-path";
 import { env } from "../env";
+import { botProcess } from "./bot-process";
+
+/** Discord's global limit: requests a second for the whole bot (interaction answers aside). */
+const GLOBAL_PER_SECOND = 50;
 
 /**
  * An undici 8 dispatcher for an undici 6 caller (@discordjs/rest). The wrapper translates
@@ -37,6 +41,11 @@ export function createRest(): REST {
 	const dir = env.edgeSocketDir;
 	const rest = new REST({
 		version: "10",
+		// each bot process limits its own calls: an equal share of the bot's global limit
+		globalRequestsPerSecond: Math.max(
+			1,
+			Math.floor(GLOBAL_PER_SECOND / botProcess().count),
+		),
 		...(dir
 			? {
 					// the host is ignored: the agent connects to the socket
