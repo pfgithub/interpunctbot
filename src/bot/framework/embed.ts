@@ -1,4 +1,4 @@
-// Embeds on legacy messages (Msg.embeds).
+// Embeds on legacy messages (LegacyMessage.embeds).
 //
 // Title, description and field texts are markdown: a string is escaped like markup`…`
 // interpolation, a Text (markup`…`, raw()) is sent as it is. Footer text and author
