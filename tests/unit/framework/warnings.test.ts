@@ -4,7 +4,12 @@
 import { describe, expect, it } from "vitest";
 import { command } from "../../../src/bot/framework/command";
 import { raw } from "../../../src/bot/framework/message";
-import { fail, reply, withWarnings } from "../../../src/bot/framework/response";
+import {
+	fail,
+	reply,
+	warning,
+	withWarnings,
+} from "../../../src/bot/framework/response";
 import { fwHarness, slash } from "./framework-harness";
 
 const docs = { usage: "x", description: "X", examples: [] };
@@ -76,5 +81,18 @@ describe("withWarnings", () => {
 			["<:warning:0> careful", undefined],
 			["<:error:0> no", 64],
 		]);
+	});
+});
+
+describe("a warning given as a string", () => {
+	it("KNOWN BUG: withWarnings escapes it, while warning() takes a string as markdown", () => {
+		const warned = withWarnings(["**bold**"], reply("done"));
+		expect(warned.kind === "warned" && warned.warnings[0]!.markdown).toBe(
+			"\\*\\*bold\\*\\*",
+		);
+		const alone = warning("**bold**");
+		expect(alone.kind === "reply" && alone.message).toMatchObject({
+			text: { markdown: "**bold**" },
+		});
 	});
 });
