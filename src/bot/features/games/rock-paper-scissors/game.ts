@@ -164,12 +164,12 @@ function render(state: RockPaperScissorsState) {
 	if (game.stage === "over") {
 		const { p1, p2 } = game;
 		const picks = md`${who(p1.id)} picked ${p1.choice}. ${who(p2.id)} picked ${p2.choice}.`;
+		const [winner, loser] =
+			CHOICES[p1.choice].beats === p2.choice ? [p1, p2] : [p2, p1];
 		const result =
 			p1.choice === p2.choice
 				? raw("It's a tie.")
-				: CHOICES[p1.choice].beats === p2.choice
-					? md`${who(p1.id)} wins: ${p1.choice} beats ${p2.choice}.`
-					: md`${who(p2.id)} wins: ${p2.choice} beats ${p1.choice}.`;
+				: md`${who(winner.id)} wins: ${winner.choice} beats ${loser.choice}.`;
 		return layout<string>([
 			container({}, [
 				title,

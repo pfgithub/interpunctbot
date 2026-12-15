@@ -25,7 +25,12 @@ import {
 	type Game,
 	type GameUpdate,
 } from "../shared/game";
-import { gameButton, rulesButton, giveUpButton } from "../shared/buttons";
+import {
+	gameButton,
+	rulesButton,
+	giveUpButton,
+	type ButtonStyle,
+} from "../shared/buttons";
 import {
 	finishedRows,
 	joining,
@@ -346,6 +351,21 @@ function status(s: BattleshipPlayerBoardState): string {
 		: "Your turn: go to their board to fire.";
 }
 
+/** A ship's button: green while it's being placed, grey once placed, blue until then. */
+function shipButtonStyle(
+	ship: ShipNumber,
+	{
+		picked,
+		placedShips,
+	}: {
+		picked: ShipNumber | typeof NO_SHIP;
+		placedShips: ReadonlySet<ShipNumber>;
+	},
+): ButtonStyle {
+	if (ship === picked) return "accept";
+	return placedShips.has(ship) ? "secondary" : "primary";
+}
+
 function renderBoard(s: BattleshipPlayerBoardState) {
 	const title = s.view === "mine" ? "**Your board**" : "**Their board**";
 	const content = [title, status(s), ...(s.seen.last ? [s.seen.last] : [])]
@@ -361,11 +381,10 @@ function renderBoard(s: BattleshipPlayerBoardState) {
 				gameButton(
 					buttonName(SHIP, n),
 					SHIPS[n].color.repeat(SHIPS[n].length),
-					ship === n
-						? "accept"
-						: placed(s.seen.mine).has(n)
-							? "secondary"
-							: "primary",
+					shipButtonStyle(n, {
+						picked: ship,
+						placedShips: placed(s.seen.mine),
+					}),
 					{ disabled: ship === n },
 				),
 			),

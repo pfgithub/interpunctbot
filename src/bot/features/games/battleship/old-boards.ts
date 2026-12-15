@@ -108,6 +108,16 @@ function drawBoard(state: BattleshipOldBoardState): string {
 	);
 }
 
+/** A ship's button on these boards: green while it's being placed, blue once placed, grey before. */
+function oldShipStyle(
+	ship: number,
+	picked: number,
+	ships: readonly boolean[],
+): "accept" | "primary" | "secondary" {
+	if (ship === picked) return "accept";
+	return ships[ship] ? "primary" : "secondary";
+}
+
 /** The buttons while placing a ship: back, the fleet, and the directions. */
 function placingRows(
 	state: BattleshipOldBoardState,
@@ -126,12 +136,7 @@ function placingRows(
 			mine(
 				{
 					label: SHIPS[ship].color.repeat(SHIPS[ship].length),
-					style:
-						placing.ship === ship
-							? "accept"
-							: state.ships[ship]
-								? "primary"
-								: "secondary",
+					style: oldShipStyle(ship, placing.ship, state.ships),
 					name: "SHIP," + ship,
 					disabled: placing.ship === ship,
 				},
