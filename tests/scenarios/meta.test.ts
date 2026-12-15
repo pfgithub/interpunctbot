@@ -86,17 +86,23 @@ describe("debug commands", () => {
 		expect(row.autodelete_limit).toBe(5);
 	});
 
-	it("KNOWN BUG: setautodeletelimit takes a negative or fractional limit", async () => {
+	it("setautodeletelimit takes a whole number, 0 or more", async () => {
 		const s = setup();
 		const other = setup();
-		for (const limit of ["-1", "2.5"])
-			expect(
-				await run(
-					s.general,
-					s.hoster,
-					`ip!setautodeletelimit ${other.guild.id} ${limit}`,
-				),
-			).toEqual([expect.stringContaining(`updated from [`)]);
+		for (const limit of ["-1", "2.5"]) {
+			const [answer] = await run(
+				s.general,
+				s.hoster,
+				`ip!setautodeletelimit ${other.guild.id} ${limit}`,
+			);
+			expect(answer, limit).toContain("<:error:0>");
+		}
+		const rows = await t.bot.query(
+			"select autodelete_limit from guilds where id = ?",
+			[other.guild.id],
+		);
+		expect(rows.map((r) => r.autodelete_limit)).not.toContain(-1);
+		expect(rows.map((r) => r.autodelete_limit)).not.toContain(2.5);
 	});
 });
 
