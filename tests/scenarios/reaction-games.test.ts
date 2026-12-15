@@ -306,7 +306,7 @@ describe("reaction games", () => {
 			);
 			expect(
 				await t.bot.query(
-					"select id from error_reports where guild = ?",
+					"select id from error_reports where guild_id = ?",
 					[s.guild.id],
 				),
 			).toEqual([]);

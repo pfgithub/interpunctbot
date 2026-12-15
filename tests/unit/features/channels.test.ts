@@ -66,7 +66,10 @@ describe("purge", () => {
 	});
 
 	it("checks the count first", async () => {
-		const ctx = testCtx({ settings: { getPrefix: async () => "?" } });
+		const ctx = testCtx({
+			surface: "text",
+			settings: { getPrefix: async () => "?" },
+		});
 		const error = async (count: number) => {
 			const r = await purge.run(ctx, { count });
 			return r.kind === "error" ? r.error.text.markdown : r.kind;
