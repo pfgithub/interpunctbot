@@ -25,6 +25,9 @@ const channels = arrayOf(snowflake.channel);
 const roles = arrayOf(snowflake.role);
 const none = () => [];
 
+/** The most prefixes a rule takes from the panel's form (a stored rule may have more). */
+export const MAX_PREFIXES = 25;
+
 /**
  * Which messages a delete rule deletes: every one, chat (a person's message without a link,
  * a file or an embed), or the ones starting with one of the prefixes.

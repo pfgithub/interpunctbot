@@ -21,6 +21,7 @@ import {
 	inlineCode,
 	mentionList,
 	messagesText,
+	prefixList,
 	ruleSentence,
 	whoText,
 } from "./format-rule";
@@ -55,6 +56,7 @@ import {
 	DELETE_PARTS,
 	RULE,
 	MAX_AFTER_MS,
+	MAX_PREFIXES,
 	addRule,
 	loadRules,
 	removeRule,
@@ -457,7 +459,7 @@ function whichMessagesPart(d: Draft) {
 					section<Msg>(
 						[
 							raw(
-								`-# Starting with ${prefixes.map(inlineCode).join(" or ")}`,
+								`-# Starting with ${prefixList(prefixes, MAX_PREFIXES)}`,
 							),
 						],
 						button({ label: "Change", on: { t: "prefixes" } }),
@@ -776,6 +778,12 @@ function setPrefixes(
 				.filter((p) => p),
 		),
 	];
+	if (prefixes.length > MAX_PREFIXES)
+		return {
+			response: warn(
+				`A rule can have at most ${MAX_PREFIXES} texts to start with, and you typed ${prefixes.length}: put the others in another rule.`,
+			),
+		};
 	return withDraft(state, d, {
 		messages: prefixes.length
 			? { type: "prefix", prefixes }
