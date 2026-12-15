@@ -27,7 +27,6 @@ import {
 	channelToApi,
 	emojiToApi,
 	memberToApi,
-	roleToApi,
 	snowflake,
 	type FakeChannel,
 	type FakeEmoji,
@@ -37,7 +36,6 @@ import {
 } from "./fake-discord/world.ts";
 import {
 	DiscordError,
-	EPHEMERAL,
 	HeldResponses,
 	LOADING,
 	type FakeRoute,
@@ -50,11 +48,11 @@ import {
 	type SentJson,
 } from "./fake-discord/protocol.ts";
 import { textDisplays } from "./fake-discord/text.ts";
-import { allComponents, type Component } from "../../demo/flow/view.ts";
 import { checkMessageBody } from "./fake-discord/checks.ts";
 import { installRoutes } from "./fake-discord/routes.ts";
 import { Gateway } from "./fake-discord/gateway.ts";
 import { Rest } from "./fake-discord/rest.ts";
+import { Interactions } from "./fake-discord/interactions.ts";
 import {
 	MessageHandling,
 	waitForBotMessage,
@@ -178,6 +176,7 @@ export class FakeDiscord extends EventEmitter {
 	);
 	private readonly gateway: Gateway = new Gateway(this, this.handling);
 	private readonly rest = new Rest(this);
+	private readonly interactions = new Interactions(this);
 
 	constructor() {
 		super();
@@ -381,7 +380,7 @@ export class FakeDiscord extends EventEmitter {
 	}
 
 	/** MESSAGE_CREATE gateway payload: the message plus channel_type, like real Discord. */
-	private messageCreateEvent(m: FakeMessage) {
+	messageCreateEvent(m: FakeMessage) {
 		return {
 			...this.messageToApi(m),
 			channel_type: this.channels.get(m.channel_id)?.type,
@@ -468,24 +467,6 @@ export class FakeDiscord extends EventEmitter {
 		});
 	}
 
-	/**
-	 * The message as a user's client shows it now: press its buttons later (clickButton,
-	 * chooseInSelect) to press them as they were, after the bot has changed the message, the
-	 * way someone does whose client hadn't caught up.
-	 */
-	olderRender(message: FakeMessage): FakeMessage {
-		const copy = structuredClone(message);
-		this.renders.set(copy, message.id);
-		return copy;
-	}
-	/** olderRender copies → the id of the message they show */
-	private readonly renders = new WeakMap<FakeMessage, string>();
-	/** The stored message a message (or an older render of it) is. */
-	private stored(message: FakeMessage): FakeMessage {
-		const id = this.renders.get(message);
-		return id === undefined ? message : (this.messages.get(id) ?? message);
-	}
-
 	/** A webhook (PluralKit, crossposts, integrations…) sends a message: no member object. */
 	webhookSends(
 		channel: FakeChannel,
@@ -515,11 +496,6 @@ export class FakeDiscord extends EventEmitter {
 	interactionMessages = new Map<string, FakeMessage>();
 	/** When each interaction was dispatched (for the 3 s initial-response limit). */
 	interactionCreatedAt = new Map<string, number>();
-	/** Who sent each interaction, where, and the command's name (for interaction replies). */
-	private interactionSources = new Map<
-		string,
-		{ channel: FakeChannel; user: FakeUser; type: number; name?: string }
-	>();
 
 	/**
 	 * Store interaction replies as messages, as Discord does: the reply (type 4, or the
@@ -587,204 +563,52 @@ export class FakeDiscord extends EventEmitter {
 		return ch;
 	}
 
-	private memberPayload(
-		guild: FakeGuild,
-		user: FakeUser,
-		channel?: FakeChannel,
+	// ---------------------------------------------------------------- interactions (fake-discord/interactions.ts)
+
+	slashCommand(...a: Parameters<Interactions["slashCommand"]>) {
+		return this.interactions.slashCommand(...a);
+	}
+	messageCommand(...a: Parameters<Interactions["messageCommand"]>) {
+		return this.interactions.messageCommand(...a);
+	}
+	autocomplete(...a: Parameters<Interactions["autocomplete"]>) {
+		return this.interactions.autocomplete(...a);
+	}
+	resolvedFor(...a: Parameters<Interactions["resolvedFor"]>) {
+		return this.interactions.resolvedFor(...a);
+	}
+	clickButton(...a: Parameters<Interactions["clickButton"]>) {
+		return this.interactions.clickButton(...a);
+	}
+	chooseInSelect(...a: Parameters<Interactions["chooseInSelect"]>) {
+		return this.interactions.chooseInSelect(...a);
+	}
+	submitModal(...a: Parameters<Interactions["submitModal"]>) {
+		return this.interactions.submitModal(...a);
+	}
+	submitLabelledModal(...a: Parameters<Interactions["submitLabelledModal"]>) {
+		return this.interactions.submitLabelledModal(...a);
+	}
+	interact(...a: Parameters<Interactions["interact"]>) {
+		return this.interactions.interact(...a);
+	}
+	olderRender(...a: Parameters<Interactions["olderRender"]>) {
+		return this.interactions.olderRender(...a);
+	}
+	waitForInteractionResponse(
+		...a: Parameters<Interactions["waitForInteractionResponse"]>
 	) {
-		const m = guild.members.get(user.id);
-		if (!m) throw new Error("user is not a member of the guild");
-		return {
-			...memberToApi(m),
-			permissions: guild.permissionsFor(user.id, channel).toString(),
-		};
+		return this.interactions.waitForInteractionResponse(...a);
 	}
-
-	private interactionBase(
-		type: number,
-		channel: FakeChannel,
-		user: FakeUser,
-	) {
-		const guild = this.guilds.get(channel.guild_id)!;
-		const id = snowflake();
-		const token = "itoken-" + id;
-		this.interactionResponses.set(id, []);
-		this.interactionCreatedAt.set(id, Date.now());
-		this.interactionSources.set(id, { channel, user, type });
-		return {
-			id,
-			token,
-			type,
-			version: 1,
-			application_id: this.applicationId,
-			guild_id: guild.id,
-			channel_id: channel.id,
-			channel: channelToApi(channel),
-			member: this.memberPayload(guild, user, channel),
-			app_permissions: guild
-				.permissionsFor(this.botUser.id, channel)
-				.toString(),
-			locale: "en-US",
-			guild_locale: "en-US",
-			entitlements: [],
-			authorizing_integration_owners: {},
-			context: 0,
-		};
+	replyMessage(...a: Parameters<Interactions["replyMessage"]>) {
+		return this.interactions.replyMessage(...a);
 	}
-
-	/**
-	 * A user runs a slash command. `options` is the raw option tree, e.g.
-	 * `[{ type: 1, name: "list", options: [] }]` for a subcommand.
-	 */
-	slashCommand(
-		channel: FakeChannel,
-		user: FakeUser,
-		name: string,
-		options: unknown[] = [],
-		resolved?: unknown,
-	) {
-		const cmd = [...this.registeredCommands.values()].find(
-			(c) => c.name === name,
-		);
-		resolved ??= this.resolvedFor(
-			this.guilds.get(channel.guild_id)!,
-			options,
-		);
-		const interaction = {
-			...this.interactionBase(2, channel, user),
-			data: {
-				id: cmd?.id ?? snowflake(),
-				name,
-				type: 1,
-				options,
-				...(resolved ? { resolved } : {}),
-			},
-		};
-		this.interactionSources.get(interaction.id)!.name = name;
-		this.dispatch("INTERACTION_CREATE", interaction);
-		return interaction;
+	/** The fields every interaction has; slash-commands.test.ts builds raw ones from it. */
+	private interactionBase(...a: Parameters<Interactions["interactionBase"]>) {
+		return this.interactions.interactionBase(...a);
 	}
-
-	/**
-	 * What Discord sends as `data.resolved` for the user, channel and role options in an
-	 * option tree; undefined if there are none.
-	 */
-	resolvedFor(guild: FakeGuild, options: unknown[]) {
-		const users: Record<string, unknown> = {};
-		const members: Record<string, unknown> = {};
-		const channels: Record<string, unknown> = {};
-		const roles: Record<string, unknown> = {};
-		let found = false;
-		const walk = (opts: unknown[]) => {
-			for (const o of opts as {
-				type: number;
-				value?: unknown;
-				options?: unknown[];
-			}[]) {
-				if (o.options) walk(o.options);
-				const id = String(o.value);
-				if (o.type === 6) {
-					const m = guild.members.get(id);
-					if (!m) continue;
-					users[id] = m.user;
-					const { user: _u, ...member } = memberToApi(m);
-					members[id] = member;
-				} else if (o.type === 7) {
-					const c = this.channels.get(id);
-					if (!c) continue;
-					channels[id] = {
-						id: c.id,
-						type: c.type,
-						name: c.name,
-						permissions: ALL_PERMISSIONS.toString(),
-					};
-				} else if (o.type === 8) {
-					const r = guild.roles.find((x) => x.id === id);
-					if (!r) continue;
-					roles[id] = roleToApi(r);
-				} else continue;
-				found = true;
-			}
-		};
-		walk(options);
-		if (!found) return undefined;
-		// like Discord: only the kinds that occur
-		return Object.fromEntries(
-			Object.entries({ users, members, channels, roles }).filter(
-				([, v]) => Object.keys(v).length > 0,
-			),
-		);
-	}
-
-	/** A user right-clicks `message` and picks the message command `name` (Apps → name). */
-	messageCommand(message: FakeMessage, user: FakeUser, name: string) {
-		const cmd = [...this.registeredCommands.values()].find(
-			(c) => c.name === name && c.type === 3,
-		);
-		const channel = this.channels.get(message.channel_id)!;
-		const interaction = {
-			...this.interactionBase(2, channel, user),
-			data: {
-				id: cmd?.id ?? snowflake(),
-				name,
-				type: 3,
-				target_id: message.id,
-				resolved: {
-					messages: {
-						[message.id]: this.messageToApi(message, false),
-					},
-				},
-			},
-		};
-		this.interactionSources.get(interaction.id)!.name = name;
-		this.dispatch("INTERACTION_CREATE", interaction);
-		return interaction;
-	}
-
-	/**
-	 * Discord only sends a component interaction for a custom_id that is on the message, so
-	 * a test that aims at any other id is wrong: it throws.
-	 */
-	private requireComponent(message: FakeMessage, customId: string): void {
-		const ids = allComponents(message.components as Component[]).flatMap(
-			(c) => (c.custom_id !== undefined ? [c.custom_id] : []),
-		);
-		if (!ids.includes(customId))
-			throw new Error(
-				`fake-discord: no component with custom_id ${JSON.stringify(customId)} on message ${message.id} (it has ${JSON.stringify(ids)}); Discord wouldn't send this interaction`,
-			);
-	}
-
-	/** A user clicks a button on `message`. */
-	clickButton(shown: FakeMessage, user: FakeUser, customId: string) {
-		this.requireComponent(shown, customId);
-		const message = this.stored(shown);
-		const channel = this.channels.get(message.channel_id)!;
-		const interaction = {
-			...this.interactionBase(3, channel, user),
-			message: this.messageToApi(message, false),
-			data: { custom_id: customId, component_type: 2 },
-		};
-		this.interactionMessages.set(interaction.id, message);
-		this.dispatch("INTERACTION_CREATE", interaction);
-		return interaction;
-	}
-
-	/** Wait for the first response to an interaction (callback, or edit of the original). */
-	async waitForInteractionResponse(
-		interaction: { id: string },
-		opts: { timeout?: number; nth?: number } = {},
-	): Promise<SentJson> {
-		const nth = opts.nth ?? 0;
-		const deadline = Date.now() + (opts.timeout ?? 10_000);
-		while (Date.now() < deadline) {
-			const r = this.interactionResponses.get(interaction.id) ?? [];
-			if (r.length > nth) return r[nth]!;
-			await new Promise((res) => setTimeout(res, 20));
-		}
-		throw new Error(
-			`no interaction response #${nth} for ${interaction.id} (got ${(this.interactionResponses.get(interaction.id) ?? []).length})`,
-		);
+	storeReply(...a: Parameters<Interactions["storeReply"]>) {
+		return this.interactions.storeReply(...a);
 	}
 
 	/** Someone (not the bot) deletes a message. */
@@ -813,142 +637,6 @@ export class FakeDiscord extends EventEmitter {
 	}
 
 	// ---------------------------------------------------------------- what happens on Discord; the ping check
-
-	/**
-	 * demo: any interaction, with `data` as Discord sends it (a modal of any components, a
-	 * user command, …). `message`: the message a component or modal was used on.
-	 */
-	interact(
-		type: number,
-		channel: FakeChannel,
-		user: FakeUser,
-		data: Record<string, unknown>,
-		opts: { message?: FakeMessage; name?: string } = {},
-	) {
-		const interaction = {
-			...this.interactionBase(type, channel, user),
-			...(opts.message
-				? { message: this.messageToApi(opts.message, false) }
-				: {}),
-			data,
-		};
-		if (opts.message)
-			this.interactionMessages.set(interaction.id, opts.message);
-		if (opts.name)
-			this.interactionSources.get(interaction.id)!.name = opts.name;
-		this.dispatch("INTERACTION_CREATE", interaction);
-		return interaction;
-	}
-
-	// framework: a user chooses `values` in a select menu on `message` (component_type: the
-	// select's type, found on the message; resolved: what Discord sends with entity selects)
-	chooseInSelect(
-		shown: FakeMessage,
-		user: FakeUser,
-		customId: string,
-		values: string[],
-		resolved?: unknown,
-	) {
-		const message = this.stored(shown);
-		const channel = this.channels.get(message.channel_id)!;
-		this.requireComponent(shown, customId);
-		const select: any = allComponents(shown.components as Component[]).find(
-			(c) => c.custom_id === customId,
-		);
-		const interaction = {
-			...this.interactionBase(3, channel, user),
-			message: this.messageToApi(message, false),
-			data: {
-				custom_id: customId,
-				component_type: select?.type ?? 3,
-				values,
-				...(resolved ? { resolved } : {}),
-			},
-		};
-		this.interactionMessages.set(interaction.id, message);
-		this.dispatch("INTERACTION_CREATE", interaction);
-		return interaction;
-	}
-
-	// framework: a user submits a modal of labels: `fields` maps each label's custom_id to
-	// what Discord sends for its component (type plus value or values)
-	submitLabelledModal(
-		channel: FakeChannel,
-		user: FakeUser,
-		customId: string,
-		fields: {
-			[key: string]: { type: number; value?: unknown; values?: string[] };
-		},
-		opts: { message?: FakeMessage; resolved?: unknown } = {},
-	) {
-		const interaction = {
-			...this.interactionBase(5, channel, user),
-			...(opts.message
-				? { message: this.messageToApi(opts.message, false) }
-				: {}),
-			data: {
-				custom_id: customId,
-				components: Object.entries(fields).map(([key, c], i) => ({
-					type: 18,
-					id: i * 2 + 1,
-					component: { ...c, id: i * 2 + 2, custom_id: key },
-				})),
-				...(opts.resolved ? { resolved: opts.resolved } : {}),
-			},
-		};
-		if (opts.message)
-			this.interactionMessages.set(interaction.id, opts.message);
-		this.dispatch("INTERACTION_CREATE", interaction);
-		return interaction;
-	}
-
-	// interactions: a user submits a modal (type 5) with a text input (custom_id "value"),
-	// or several (an array: "value", "part2", "part3", …), optionally opened from a button on `message`.
-	submitModal(
-		channel: FakeChannel,
-		user: FakeUser,
-		customId: string,
-		value: string | string[],
-		message?: FakeMessage,
-	) {
-		const values = typeof value === "string" ? [value] : value;
-		const interaction = {
-			...this.interactionBase(5, channel, user),
-			...(message ? { message: this.messageToApi(message, false) } : {}),
-			data: {
-				custom_id: customId,
-				components: values.map((v, i) => ({
-					type: 1,
-					components: [
-						{
-							type: 4,
-							custom_id: i === 0 ? "value" : "part" + (i + 1),
-							value: v,
-						},
-					],
-				})),
-			},
-		};
-		if (message) this.interactionMessages.set(interaction.id, message);
-		this.dispatch("INTERACTION_CREATE", interaction);
-		return interaction;
-	}
-
-	// framework: a user types in an autocompleted option of a slash command (type 4). `options`
-	// as for slashCommand(), the option being typed with `focused: true`.
-	autocomplete(
-		channel: FakeChannel,
-		user: FakeUser,
-		name: string,
-		options: unknown[],
-	) {
-		const interaction = {
-			...this.interactionBase(4, channel, user),
-			data: { id: snowflake(), name, type: 1, options },
-		};
-		this.dispatch("INTERACTION_CREATE", interaction);
-		return interaction;
-	}
 
 	// quickrank/settings: custom guild emojis. Stored on the guild as `emojis`, which
 	// GUILD_CREATE carries; after delivery, changes are sent as GUILD_EMOJIS_UPDATE.
@@ -1203,82 +891,6 @@ export class FakeDiscord extends EventEmitter {
 				proxy_url: url,
 			};
 		});
-	}
-
-	/**
-	 * The reply to an interaction as the message its user sees, ephemeral or not, to press
-	 * its buttons. Stored already with storeInteractionReplies; otherwise made from the
-	 * reply (the first response with a message, or the @original edit after a deferral),
-	 * without a gateway event.
-	 */
-	replyMessage(interaction: { id: string }): FakeMessage {
-		const stored = this.replyMessages.get(interaction.id);
-		if (stored) return stored;
-		const responses = this.interactionResponses.get(interaction.id) ?? [];
-		const reply =
-			responses.find((r) => r.kind === "edit_original") ??
-			responses.find((r) => r.kind === "callback" && r.type === 4);
-		if (!reply)
-			throw new Error(
-				`fake-discord: interaction ${interaction.id} has no reply message yet`,
-			);
-		const msg = this.storeReply(interaction.id, reply.data, false, false);
-		if (!msg) throw new Error("fake-discord: unknown interaction");
-		this.replyMessages.set(interaction.id, msg);
-		return msg;
-	}
-
-	storeReply(
-		interactionId: string,
-		data: SentJson,
-		loading = false,
-		announce = true,
-	) {
-		const source = this.interactionSources.get(interactionId);
-		if (!source) return undefined;
-		const interacted = this.interactionMessages.get(interactionId);
-		const original = this.replyMessages.get(interactionId);
-		// EPHEMERAL, IS_COMPONENTS_V2, SUPPRESS_NOTIFICATIONS, SUPPRESS_EMBEDS
-		const flags =
-			(data?.flags ?? 0) & (EPHEMERAL | (1 << 15) | (1 << 12) | (1 << 2));
-		const msg = this.createMessage(
-			source.channel,
-			this.botUser,
-			data?.content ?? "",
-			{
-				embeds: data?.embeds ?? [],
-				components: data?.components ?? [],
-				attachments: this.uploads(
-					source.channel.id,
-					data?._files ?? [],
-				),
-				flags: flags | (loading ? LOADING : 0),
-				// Discord's MessageInteractionMetadata: installed in the guild ("0"), the
-				// message a component was on, the reply a followup follows
-				interaction_metadata: {
-					id: interactionId,
-					type: source.type,
-					user: source.user,
-					authorizing_integration_owners: {
-						"0": source.channel.guild_id,
-					},
-					...(source.name ? { name: source.name } : {}),
-					...(interacted
-						? { interacted_message_id: interacted.id }
-						: {}),
-					...(original
-						? { original_response_message_id: original.id }
-						: {}),
-				},
-				...(data?.poll ? { poll: data.poll } : {}),
-			},
-		);
-		if (data?.allowed_mentions)
-			this.allowedMentions.set(msg.id, data.allowed_mentions);
-		if (flags & EPHEMERAL) this.ephemeralFor.set(msg.id, source.user.id);
-		else if (announce)
-			this.dispatchSoon("MESSAGE_CREATE", this.messageCreateEvent(msg));
-		return msg;
 	}
 
 	/** A stored message is deleted by the bot (MESSAGE_DELETE unless it's ephemeral). */
