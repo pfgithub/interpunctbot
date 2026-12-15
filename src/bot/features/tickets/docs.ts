@@ -10,7 +10,7 @@ export const docsPages: DocsPage[] = [
 			"Set up tickets step by step, from the category to the first test ticket.",
 		short: `{Title|Ticket setup}
 
-Everything is in one place: {Command|ticket}. You need Manage Server to open it. The top of it says whether tickets work and, if not, what's missing.
+Everything is in one place: {Command|ticket}. You need Manage Server, Manage Channels and Manage Roles to open it: it makes channels and sets who can see them. The top of it says whether tickets work and, if not, what's missing.
 
 {Heading|1. The category}
 Each ticket is a channel in a category that only the member and your staff can see. Choose one in the menu, or press **Make one** and {Interpunct} makes a category only your staff and it can see. If a category's permissions are wrong for tickets, the panel says what's wrong and **Fix it** sets them.
