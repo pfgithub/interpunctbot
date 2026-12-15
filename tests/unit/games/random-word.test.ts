@@ -65,4 +65,19 @@ describe("random word", () => {
 		);
 		expect(text(await rest(again))).toBe("Sending your custom word");
 	});
+
+	it("KNOWN BUG: a custom word is announced as /randomword, a command that doesn't exist (it's /play)", async () => {
+		await winTrophies(5);
+		picturesAnswer(200);
+		const ctx = testCtx({
+			channelId: "2",
+			surface: "slash",
+			userId: PLAYER,
+		});
+		await rest(await randomWord(ctx, "secret"));
+		const first = ctx.sent[0]!.msg;
+		expect("text" in first && first.text?.markdown).toBe(
+			`<@${PLAYER}> used /randomword with a custom word`,
+		);
+	});
 });
