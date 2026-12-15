@@ -225,6 +225,28 @@ describe("welcome / goodbye messages", () => {
 		]);
 	});
 
+	it("KNOWN BUG: welcome: posts in a channel the setter can't send in", async () => {
+		const s = setup();
+		const modRole = s.guild.addRole("mod", Perm.ManageGuild);
+		const mod = t.discord.createUser("mod");
+		s.guild.addMember(mod, [modRole]);
+		const hidden = s.guild.addChannel("staff-only", {
+			overwrites: [
+				{
+					id: modRole.id,
+					type: 0,
+					allow: 0n,
+					deny: Perm.ViewChannel | Perm.SendMessages,
+				},
+			],
+		});
+		await save(s, "welcome", hidden, "hi {Mention}", mod);
+		const { greet } = await join(s, hidden);
+		expect(t.discord.redact(greet.body.content)).toBe(
+			"hi <@<user:newbie>>",
+		);
+	});
+
 	it("welcome: a config stored by the old bot keeps pinging what it mentions", async () => {
 		t.discord.allowPings(); // the role ping is the point
 		const guild = t.discord.createGuild();
