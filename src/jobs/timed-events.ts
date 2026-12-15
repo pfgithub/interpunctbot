@@ -312,11 +312,7 @@ export class TimedEvents {
 				metrics.timedEventStarted("db", time);
 				const content = readEventContent(row.event, row.guild_id);
 				const ok = await this.runEvent(
-					{
-						guildId: String(row.guild_id),
-						content,
-						key: row.key ?? "",
-					},
+					{ guildId: row.guild_id, content },
 					time,
 				);
 				(ok ? done : failed).push(row.id);
@@ -342,7 +338,7 @@ export class TimedEvents {
 	 * Run one event (due at `due`, ms); never throws. True if it worked or failed in an
 	 * expected way (target already gone).
 	 */
-	private async runEvent(event: TimedEvent, due: number): Promise<boolean> {
+	private async runEvent(event: EventToRun, due: number): Promise<boolean> {
 		try {
 			await this.run(event, due);
 			metrics.timedEventFinished(eventKind(event.content), "ok");
@@ -459,7 +455,7 @@ async function claimDueEvents(
 	return rows.sort((a, b) => Number(a.due_at) - Number(b.due_at));
 }
 
-function eventErrorContext(event: TimedEvent): ErrorContext {
+function eventErrorContext(event: EventToRun): ErrorContext {
 	const c = event.content;
 	// ids only: never a feature event's data (a reminder's text)
 	if (c.kind === "delete_message")
