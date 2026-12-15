@@ -954,4 +954,33 @@ describe("tickets", () => {
 			t.discord.callsSince(start, (c) => c.route === CREATE_CHANNEL),
 		).toEqual([]);
 	});
+
+	it("a panel row stored by the code before reads as it was", async () => {
+		const s = await setup({ stored: {} });
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		// the panel's row as the code stores it (the ticket settings, staff as a list); a
+		// later stage, so the next press redraws from it
+		await t.bot.query(
+			"update elements set state = ?, stage = stage + 1 where id = (select max(id) from elements where kind = 'TICKETS')",
+			[
+				JSON.stringify({
+					category: s.category.id,
+					staff: [s.botRole.id],
+					welcome: "Hello from the stored panel",
+					question: "What do you need?",
+					deleteAfter: 60_000,
+					creatorCannotClose: true,
+					dmOnClose: false,
+				}),
+			],
+		);
+		await panel.press("Turn tickets off");
+		expect(panel.text).toContain("Hello from the stored panel");
+		expect(panel.text).toContain("What do you need?");
+	});
 });
