@@ -141,7 +141,9 @@ type ValueOf<K extends Kind> = K extends "integer" | "float"
 			K extends "boolean"
 			? boolean | number
 			: // json: SQLite returns the text, Postgres the parsed value (db/stored-json.ts reads it)
-				string;
+				K extends "json"
+				? unknown
+				: string;
 type Row<C extends Record<string, ColumnSpec>> = {
 	-readonly [
 		N in keyof C as C[N] extends `${string}?` ? never : N
