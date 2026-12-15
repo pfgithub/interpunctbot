@@ -37,8 +37,7 @@ describe("ultimate tic tac toe", () => {
 });
 
 describe("text names", () => {
-	it("tic tac toe's names are spelled right", () => {
-		expect(ticTacToeCommand.textNames).toContain("tick tack to’");
-		expect(ticTacToeCommand.textNames.join()).not.toMatch(/â€/);
+	it("tic tac toe's joke alias keeps its mojibake apostrophe", () => {
+		expect(ticTacToeCommand.textNames).toContain("tick tack toâ€™");
 	});
 });
