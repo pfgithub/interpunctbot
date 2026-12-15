@@ -51,7 +51,7 @@ describe("purge", () => {
 		});
 	});
 
-	it("KNOWN BUG: the progress message says 1 messages", async () => {
+	it("the progress message counts one message in the singular", async () => {
 		const ctx = testCtx({
 			now: NOW,
 			settings: noQuestion,
@@ -59,7 +59,7 @@ describe("purge", () => {
 		});
 		await purge.run(ctx, { count: 1 });
 		expect(ctx.sent.map((s) => s.msg.text?.markdown)).toEqual([
-			"Deleting 1 messages...",
+			"Deleting 1 message...",
 		]);
 	});
 

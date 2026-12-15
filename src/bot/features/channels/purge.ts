@@ -69,6 +69,9 @@ async function countError(
 	return undefined;
 }
 
+/** "1 message", "3 messages" */
+const messageCount = (n: number) => `${n} ${plural(n, "message")}`;
+
 function progressText(deleted: number, total: number): string {
 	const marks = Math.floor((deleted / total) * 10);
 	return `Deleting messages... [\`${"X".repeat(marks) + " ".repeat(10 - marks)}\`] (${deleted} / ${total})`;
@@ -88,7 +91,7 @@ async function run(ctx: Ctx, { count }: { count: number }): Promise<Response> {
 	if (error) return fail(raw(error));
 	if (await asksSkipped(ctx, ASK))
 		return reply(raw(await deleteLast(ctx, count)), { tone: "success" });
-	const messages = `${count} ${plural(count, "message")}`;
+	const messages = messageCount(count);
 	const asked = askedBy(ctx);
 	const id = (answer: string) =>
 		answerRoute.id(answer, String(count), ...asked);
@@ -170,7 +173,7 @@ async function deleteLast(
 	const skipped = latest.length - toDelete.length;
 	const progress = await ctx.discord.send(
 		channel,
-		message(`Deleting ${toDelete.length} messages...`),
+		message(`Deleting ${messageCount(toDelete.length)}...`),
 	);
 	const { recent, old } = byAge(toDelete, ctx.now());
 	await ctx.discord.deleteMessages(
@@ -213,7 +216,7 @@ async function deleteLast(
 			log.warn("deleting the progress message failed", { err: e }),
 		);
 	return (
-		`Deleted ${toDelete.length} ${plural(toDelete.length, "message")} in this channel.` +
+		`Deleted ${messageCount(toDelete.length)} in this channel.` +
 		(skipped
 			? ` Kept ${skipped} ${plural(skipped, "pinned message")}.`
 			: "")
