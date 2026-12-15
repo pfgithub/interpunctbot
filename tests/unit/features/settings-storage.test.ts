@@ -188,7 +188,7 @@ describe("updateJson", () => {
 		Object.keys(options(await new GuildRow(guild).load("pinbottom")));
 
 	it("changes made at the same time to another JSON setting all land", async () => {
-		const guild = "400000000000000002";
+		const guild = "400000000000000006";
 		await new GuildRow(guild).loadRow();
 		await Promise.all(
 			["1", "2", "3", "4", "5"].map((channel) =>
@@ -219,7 +219,7 @@ describe("updateJson", () => {
 	});
 
 	it("a change to an unset setting stores it", async () => {
-		const guild = "400000000000000004";
+		const guild = "400000000000000007";
 		await new GuildRow(guild).updateJson("pinbottom", options, (all) => {
 			all["1"] = { message: "hi" };
 		});

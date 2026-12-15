@@ -299,7 +299,12 @@ describe("games on the wire", () => {
 		};
 		await pick(s.alice, "Scissors");
 		const r = await pick(s.bob, "Scissors");
-		expect(t.discord.redact(r.data)).toMatchSnapshot();
+		// the stored element's id counts the elements earlier tests made
+		const shown = JSON.stringify(t.discord.redact(r.data)).replace(
+			/(E\|RPS\|)\w+\|/g,
+			"$1<id>|",
+		);
+		expect(JSON.parse(shown)).toMatchSnapshot();
 	});
 
 	it("rock paper scissors keeps working after a restart; a libfancy button has expired", async () => {

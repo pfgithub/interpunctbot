@@ -25,35 +25,44 @@ describe("registration order", () => {
 				testing: { users: [] },
 			}),
 		);
-		const outFile = path.join(dir, "registration.json");
-		const res = spawnSync(
-			process.execPath,
-			[
-				"--disable-proto=delete",
-				"-r",
-				path.join(ROOT, "tests", "harness", "no-network.cjs"),
-				"-r",
-				path.join(ROOT, "tests", "harness", "dump-registration.cjs"),
-				path.join(ROOT, "built", "src", "bot", "main.js"),
-				"--gen-docs",
-				path.join(dir, "website"),
-			],
-			{
-				cwd: ROOT,
-				env: {
-					...process.env,
-					NODE_ENV: "test",
-					INTERPUNCT_CONFIG_DIR: dir,
-					REGISTRATION_OUT: outFile,
+		let reg;
+		try {
+			const outFile = path.join(dir, "registration.json");
+			const res = spawnSync(
+				process.execPath,
+				[
+					"--disable-proto=delete",
+					"-r",
+					path.join(ROOT, "tests", "harness", "no-network.cjs"),
+					"-r",
+					path.join(
+						ROOT,
+						"tests",
+						"harness",
+						"dump-registration.cjs",
+					),
+					path.join(ROOT, "built", "src", "bot", "main.js"),
+					"--gen-docs",
+					path.join(dir, "website"),
+				],
+				{
+					cwd: ROOT,
+					env: {
+						...process.env,
+						NODE_ENV: "test",
+						INTERPUNCT_CONFIG_DIR: dir,
+						REGISTRATION_OUT: outFile,
+					},
+					encoding: "utf-8",
+					timeout: 60_000,
 				},
-				encoding: "utf-8",
-				timeout: 60_000,
-			},
-		);
-		expect(res.status, res.stdout + res.stderr).toBe(0);
-		const reg = JSON.parse(fs.readFileSync(outFile, "utf-8"));
-		for (const key of ["docs", "commandHelp"]) reg[key].sort();
-		fs.rmSync(dir, { recursive: true, force: true });
+			);
+			expect(res.status, res.stdout + res.stderr).toBe(0);
+			reg = JSON.parse(fs.readFileSync(outFile, "utf-8"));
+			for (const key of ["docs", "commandHelp"]) reg[key].sort();
+		} finally {
+			fs.rmSync(dir, { recursive: true, force: true });
+		}
 		// only a check that the dump worked
 		expect(reg.docs.length).toBeGreaterThan(10);
 		expect(reg.slash.length).toBeGreaterThan(10);

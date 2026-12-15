@@ -49,14 +49,6 @@ const STATE = object(
 );
 export type CalculatorState = Infer<typeof STATE>;
 
-/** A stored state, checked; a TypeError for one that doesn't fit (the framework then redraws from home, or refuses the press). */
-function read(state: CalculatorState): CalculatorState {
-	const problems: string[] = [];
-	const checked = STATE(state, "calculator", problems);
-	if (!checked) throw new TypeError(problems.join("; "));
-	return checked;
-}
-
 function apply(lhs: string, op: Op, rhs: string): number {
 	const [a, b] = [+lhs, +rhs];
 	switch (op) {
@@ -128,8 +120,9 @@ export const calculator = element<CalculatorState, string>({
 	kind: GAME_KINDS.calculator,
 	usageKey: GAME_USAGE_KEY,
 	...buttonNameCodec,
-	render(stored) {
-		const state = read(stored);
+	// the framework reads every stored state through it
+	state: STATE,
+	render(state) {
 		// an operator needs a number before it
 		const operatorsOff = !state.current;
 		const canEq = pending(state) !== undefined;
@@ -162,7 +155,8 @@ export const calculator = element<CalculatorState, string>({
 		]);
 	},
 	update(stored, name, ctx): GameUpdate<CalculatorState> {
-		const state = read(stored);
+		// changed field by field below, and returned as the new state
+		const state = { ...stored };
 		if (state.player !== undefined && ctx.user.id !== state.player)
 			return refuse(
 				"Only the member who posted this calculator can press its buttons.",

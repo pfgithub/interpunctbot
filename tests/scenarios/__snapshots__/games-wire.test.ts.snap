@@ -8082,7 +8082,7 @@ exports[`games on the wire > rock paper scissors ties 1`] = `
         {
           "components": [
             {
-              "custom_id": "#0#E|RPS|zik10c|2|rematch",
+              "custom_id": "#0#E|RPS|<id>|2|rematch",
               "label": "Rematch",
               "style": 1,
               "type": 2,
