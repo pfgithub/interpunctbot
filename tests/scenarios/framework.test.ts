@@ -467,10 +467,11 @@ describe("command framework", () => {
 		await vi.waitFor(async () => {
 			const reports = await t.bot.query<{
 				source: string;
-				guild: string;
-			}>("select source, guild from error_reports where guild = ?", [
-				s.guild.id,
-			]);
+				guild_id: string;
+			}>(
+				"select source, guild_id from error_reports where guild_id = ?",
+				[s.guild.id],
+			);
 			expect(new Set(reports.map((r) => r.source))).toEqual(
 				new Set(["cmd:fwtest crash"]),
 			);

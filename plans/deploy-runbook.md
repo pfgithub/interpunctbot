@@ -252,8 +252,9 @@ certificate and passes `/ssh-tunnel/` to websockify, which only forwards to the 
 own sshd. Logins still need the session's SSH key, listed in `authorizedKeys`.
 
 - A new session makes a new key (the old one is lost with its container); it asks you to
-  put its public key in `interpunct.agentAccess.authorizedKeys` (and in
-  `scripts/agent/rescue-access.sh` if it should install from a rescue system), and you give
+  put its public key in `nix/agent-access.json` (`sessionKey`, which the host's
+  `authorizedKeys` reads) and in `scripts/agent/rescue-access.sh` (a unit test checks the two
+  match), and you give
   it the server's host key (`cat /etc/ssh/ssh_host_ed25519_key.pub`), which pins the server.
 - The session connects with `scripts/agent/ssh.sh` and deploys the working tree with
   `scripts/agent/deploy-test-vm.sh HOST interpunct` (builds on the server, then checks the
@@ -337,7 +338,8 @@ the edge, deploy an earlier commit (or `nixos-rebuild switch --rollback`).
 
 _How it works._ Actions → Deploy → Run workflow: pick the branch (and optionally a commit on
 it); pushes to a `production` branch deploy too. Never pushes to `main`. The commit must be on
-`main` or `production`. The test suite (`test.yml`, SQLite and Postgres) runs on it first, then
+`main` or `production`. The test suite (`test.yml`: SQLite and Postgres, the flake, and the NixOS
+VM tests of the module, monitoring and this deploy script) runs on it first, then
 the `deploy` job in the GitHub environment `production`. It sends `git archive` of the commit
 over SSH as the user `interpunct-deploy`, whose key can only run the deploy script (forced
 command, `restrict`: no shell, no forwarding; sudo allows only that script). The script, in a
@@ -606,7 +608,7 @@ post again when resolved. Check: `systemctl status alertmanager`; a test alert:
 
 **Logs:** the bot logs one line per event to the journal with a syslog priority:
 `journalctl -u interpunct -p warning` shows only warnings and errors; each line carries
-`shard=N`; `journalctl -u interpunct-edge` has the gateway and proxy refusals. Lines hold ids, command names and error messages, never message content.
+`process=N` (the bot process index, or `launcher`); `journalctl -u interpunct-edge` has the gateway and proxy refusals. Lines hold ids, command names and error messages, never message content.
 
 ## Reference: what the module runs
 

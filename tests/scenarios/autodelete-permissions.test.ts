@@ -74,7 +74,7 @@ describe("autodelete without permission", () => {
 		);
 	async function errors(guild: FakeGuild) {
 		return await t.bot.query(
-			"select source, message from error_reports where guild = ?",
+			"select source, message from error_reports where guild_id = ?",
 			[guild.id],
 		);
 	}
@@ -185,7 +185,7 @@ describe("autodelete without permission", () => {
 		const pending = async () =>
 			(
 				await t.bot.query<{ status: string }>(
-					"select status from timed_events where for_guild = ? order by id",
+					"select status from timed_events where guild_id = ? order by id",
 					[s.guild.id],
 				)
 			).map((r) => r.status);

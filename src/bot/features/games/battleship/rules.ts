@@ -18,6 +18,14 @@ export const SHIPS: { length: number; color: string; name: string }[] = [
 /** the ships a player places: 1 to 5 */
 export const FLEET = [1, 2, 3, 4, 5];
 
+/** The ways a ship can point from its first square, with their buttons' labels. */
+export const DIRECTIONS = [
+	[-1, 0, "←"],
+	[0, 1, "↓"],
+	[0, -1, "↑"],
+	[1, 0, "→"],
+] as const;
+
 export const emptyGrid = (): Grid =>
 	makeBoard(SIZE, SIZE, () => ({ ship: 0, attacked: false }));
 

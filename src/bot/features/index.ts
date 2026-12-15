@@ -32,8 +32,9 @@ import { env } from "../../env";
  */
 export function featureList({
 	core,
+	rest,
 	readyTime,
-}: Pick<Bot, "core" | "readyTime">): Feature[] {
+}: Pick<Bot, "core" | "rest" | "readyTime">): Feature[] {
 	return [
 		autodelete,
 		debug,
@@ -60,6 +61,6 @@ export function featureList({
 		msgtools,
 		quickrank,
 		// picture tests for a testing bot (owners only), never for users
-		...(env.pictureTests ? [pictureTests(core)] : []),
+		...(env.pictureTests ? [pictureTests(core, rest)] : []),
 	];
 }

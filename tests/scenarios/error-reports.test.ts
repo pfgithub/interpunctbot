@@ -15,7 +15,7 @@ describe("error reports", () => {
 				last_seen: number,
 			) =>
 				query(
-					"insert into error_reports (guild, fingerprint, source, message, stack, context, count, first_seen, last_seen) values (?, ?, 'seed', 'seeded', '', '{}', 1, ?, ?)",
+					"insert into error_reports (guild_id, fingerprint, source, message, stack, context, count, first_seen, last_seen) values (?, ?, 'seed', 'seeded', '', '{}', 1, ?, ?)",
 					[guild, fingerprint, last_seen, last_seen],
 				);
 			await row("111", "old", Date.now() - 40 * DAY);
@@ -33,7 +33,7 @@ describe("error reports", () => {
 	it("reports not seen for 30 days are purged at startup", async () => {
 		await t.bot.waitForOutput(/purged 1 old error reports/);
 		const rows = await t.bot.query<{ fingerprint: string }>(
-			"select fingerprint from error_reports where guild = '111'",
+			"select fingerprint from error_reports where guild_id = '111'",
 		);
 		expect(rows.map((r) => r.fingerprint)).toEqual(["recent"]);
 	});
@@ -61,7 +61,7 @@ describe("error reports", () => {
 					"select * from error_reports where source = 'cmd:crash'",
 				)
 			).map((r) => ({
-				guild: r.guild,
+				guild: r.guild_id,
 				message: r.message,
 				count: r.count,
 				context: JSON.parse(r.context),
@@ -126,7 +126,7 @@ describe("error reports", () => {
 		// nothing crashed (ip!crash with an argument is a usage error)
 		expect(
 			await t.bot.query<any>(
-				"select * from error_reports where guild = ?",
+				"select * from error_reports where guild_id = ?",
 				[s.guild.id],
 			),
 		).toEqual([]);
@@ -137,7 +137,7 @@ describe("error reports", () => {
 		// commands are logged as ids + the command name only
 		expect(t.bot.output()).toMatch(
 			new RegExp(
-				`\\[cmd\\] guild=${s.guild.id} channel=${s.general.id} user=${s.owner.id} route="help"`,
+				`\\[cmd\\] guild=${s.guild.id} channel=${s.general.id} user=${s.owner.id} command=help`,
 			),
 		);
 	});

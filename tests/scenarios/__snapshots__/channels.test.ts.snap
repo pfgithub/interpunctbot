@@ -143,7 +143,7 @@ exports[`channel management > removed and renamed commands > each notice > ip!se
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings prefix ! 1`] = `
 [
-  "<@<user:member>>, \`ip!settings prefix\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**.",
+  "<@<user:member>>, \`ip!settings prefix\` has a new home. Open \`ip!settings\`, then **General**.",
 ]
 `;
 

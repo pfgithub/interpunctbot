@@ -23,6 +23,7 @@ import {
 } from "node:perf_hooks";
 import { log } from "./log";
 import { env } from "../env";
+import { matchRoute } from "../lib/discord-routes";
 import { REST_REFUSALS, type RestRefusal } from "../edge/protocol";
 import {
 	Counter,
@@ -185,93 +186,14 @@ const restRateLimits = new Counter(
 	["scope"],
 );
 
-// Path segments kept as they are; everything else becomes a placeholder. A fixed list, so
-// emoji names (reactions), webhook/interaction tokens and ids never become label values.
-const ROUTE_WORDS = new Set([
-	"@me",
-	"@original",
-	"activities",
-	"applications",
-	"archived",
-	"audit-logs",
-	"auto-moderation",
-	"bans",
-	"bot",
-	"bulk-ban",
-	"bulk-delete",
-	"callback",
-	"channels",
-	"commands",
-	"connections",
-	"crosspost",
-	"emojis",
-	"entitlements",
-	"followers",
-	"gateway",
-	"guilds",
-	"integrations",
-	"interactions",
-	"invites",
-	"member",
-	"members",
-	"messages",
-	"nick",
-	"oauth2",
-	"permissions",
-	"pins",
-	"polls",
-	"preview",
-	"private",
-	"prune",
-	"public",
-	"reactions",
-	"recipients",
-	"regions",
-	"roles",
-	"rules",
-	"scheduled-events",
-	"search",
-	"slack",
-	"github",
-	"stickers",
-	"templates",
-	"thread-members",
-	"threads",
-	"typing",
-	"users",
-	"vanity-url",
-	"voice",
-	"voice-states",
-	"webhooks",
-	"welcome-screen",
-	"widget",
-	"widget.json",
-	"widget.png",
-	"answers",
-	"expire",
-]);
-/** "/channels/123/messages/456" → "/channels/:id/messages/:id"; tokens → ":token". */
+/**
+ * The route table's template for a request path ("/channels/123/messages/456" →
+ * "/channels/:channel/messages/:message", src/lib/discord-routes.ts), or "_unmatched", so ids,
+ * tokens and emoji never become label values.
+ */
 export function routeTemplate(path: string): string {
 	// split always returns at least one part
-	const segs = path
-		.split("?")[0]!
-		.split("/")
-		.filter((s) => s !== "");
-	const out: string[] = [];
-	for (const s of segs) {
-		const prev = out[out.length - 2];
-		if (/^\d{1,20}$/.test(s)) out.push(":id");
-		// /webhooks/:id/<token>, /interactions/:id/<token>/callback
-		else if (
-			(prev === "webhooks" || prev === "interactions") &&
-			out[out.length - 1] === ":id"
-		)
-			out.push(":token");
-		else if (out[out.length - 1] === "reactions") out.push(":emoji");
-		else if (ROUTE_WORDS.has(s)) out.push(s);
-		else out.push(":other");
-	}
-	return "/" + out.join("/");
+	return matchRoute(undefined, path.split("?")[0]!)?.template ?? "_unmatched";
 }
 export function restResponse(
 	method: string,

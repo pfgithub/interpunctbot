@@ -127,7 +127,7 @@ describe("stats", () => {
 
 		const rows = await t.bot.query<{
 			day: string;
-			shard: number;
+			process: number;
 			metric: string;
 			key: string;
 			value: number | string;
@@ -145,7 +145,7 @@ describe("stats", () => {
 		const today = new Date().toISOString().slice(0, 10);
 		for (const r of rows) {
 			expect(r.day).toBe(today);
-			expect(Number(r.shard)).toBe(0);
+			expect(Number(r.process)).toBe(0);
 			expect(r.metric).toMatch(/^[a-z_]+$/);
 			expect(r.key).toMatch(/^[a-z0-9_]+$/);
 		}

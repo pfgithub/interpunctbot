@@ -88,6 +88,63 @@ function matches(
 	}
 }
 
+/** Whether the rule applies to the message (before {{DoNotDelete}} and the pause). */
+function ruleMatches(
+	rule: AutodeleteRule,
+	msg: d.GatewayMessageCreateDispatchData,
+	guilds: AutodeleteDeps["guilds"],
+): boolean {
+	const memberRoles = msg.member?.roles; // undefined for webhook messages: they have no roles
+	let deleteMsg = false;
+	if (rule.type === "channel" && msg.channel_id === rule.channel) {
+		deleteMsg = true;
+	} else if (rule.type === "textonly" && msg.channel_id === rule.channel) {
+		deleteMsg = isChat(msg);
+	} else if (rule.type === "user" && msg.author.id === rule.user) {
+		deleteMsg = true;
+	} else if (rule.type === "prefix" && msg.content.startsWith(rule.prefix)) {
+		deleteMsg = true;
+	} else if (rule.type === "role" && memberRoles?.includes(rule.role)) {
+		deleteMsg = true;
+	} else if (rule.type === "match") {
+		deleteMsg = matches(rule, msg, guilds);
+	}
+	// a user, role or prefix rule limited to some channels
+	if (
+		deleteMsg &&
+		rule.only_channels?.length &&
+		!rule.only_channels.includes(msg.channel_id)
+	)
+		deleteMsg = false;
+	// counting rules (no command creates them) match nothing
+	const apply_to_only = rule.apply_roles?.include_only || [];
+	const exclude_roles = rule.apply_roles?.exclude || [];
+
+	if (deleteMsg) {
+		const has_exclude = exclude_roles.some((v) => memberRoles?.includes(v));
+		const has_apto = apply_to_only.some((v) => memberRoles?.includes(v));
+		if (!has_apto && apply_to_only.length > 0) deleteMsg = false;
+		if (has_exclude) deleteMsg = false;
+	}
+	return deleteMsg;
+}
+
+/** Counts a match, and the rules that decided on the message's text (Message Content intent). */
+function countMatch(rule: AutodeleteRule, guildId: string): void {
+	countEvent("autodelete", rule.type, guildId);
+	// these rule types decide on the message's text (Message Content intent)
+	if (rule.type === "prefix")
+		countEvent("message_content", "autodelete_prefix", guildId);
+	if (rule.type === "textonly")
+		countEvent("message_content", "autodelete_textonly", guildId);
+	if (rule.type === "match" && rule.messages.type !== "all")
+		countEvent(
+			"message_content",
+			`autodelete_${rule.messages.type}`,
+			guildId,
+		);
+}
+
 /**
  * Autodelete rules (`ip!autodelete`), on the raw MESSAGE_CREATE: the rule matching reads the
  * payload (channel, author, content, attachments, the member's roles), permissions come from
@@ -105,61 +162,9 @@ async function applyAutodelete(
 
 	for (const rule of rules) {
 		if (rule.disabled) continue;
-		let deleteMsg = false;
-		if (rule.type === "channel" && msg.channel_id === rule.channel) {
-			deleteMsg = true;
-		} else if (
-			rule.type === "textonly" &&
-			msg.channel_id === rule.channel
-		) {
-			deleteMsg = isChat(msg);
-		} else if (rule.type === "user" && msg.author.id === rule.user) {
-			deleteMsg = true;
-		} else if (
-			rule.type === "prefix" &&
-			msg.content.startsWith(rule.prefix)
-		) {
-			deleteMsg = true;
-		} else if (rule.type === "role" && memberRoles?.includes(rule.role)) {
-			deleteMsg = true;
-		} else if (rule.type === "match") {
-			deleteMsg = matches(rule, msg, deps.guilds);
-		}
-		// a user, role or prefix rule limited to some channels
-		if (
-			deleteMsg &&
-			rule.only_channels?.length &&
-			!rule.only_channels.includes(msg.channel_id)
-		)
-			deleteMsg = false;
-		// counting rules (no command creates them) match nothing
-		const apply_to_only = rule.apply_roles?.include_only || [];
-		const exclude_roles = rule.apply_roles?.exclude || [];
+		if (!ruleMatches(rule, msg, deps.guilds)) continue;
 
-		if (deleteMsg) {
-			const has_exclude = exclude_roles.some((v) =>
-				memberRoles?.includes(v),
-			);
-			const has_apto = apply_to_only.some((v) =>
-				memberRoles?.includes(v),
-			);
-			if (!has_apto && apply_to_only.length > 0) deleteMsg = false;
-			if (has_exclude) deleteMsg = false;
-		}
-		if (!deleteMsg) continue;
-
-		countEvent("autodelete", rule.type, guildId);
-		// these rule types decide on the message's text (Message Content intent)
-		if (rule.type === "prefix")
-			countEvent("message_content", "autodelete_prefix", guildId);
-		if (rule.type === "textonly")
-			countEvent("message_content", "autodelete_textonly", guildId);
-		if (rule.type === "match" && rule.messages.type !== "all")
-			countEvent(
-				"message_content",
-				`autodelete_${rule.messages.type}`,
-				guildId,
-			);
+		countMatch(rule, guildId);
 		if (typeof rule.duration === "number") {
 			// {{DoNotDelete}} from someone with Manage Messages in the channel (webhooks: yes)
 			const authorPerms = memberRoles
@@ -194,7 +199,7 @@ async function applyAutodelete(
 			) {
 				await deps.timedEvents.queue(
 					{
-						for_guild: guildId,
+						guildId,
 						search: "AUTODELETE:" + msg.id,
 						content: {
 							kind: "delete_message",

@@ -5,12 +5,14 @@
 import { log } from "../../../observability/log";
 import { snowflakeTime } from "../../../lib/snowflake";
 import {
+	callOf,
 	arg,
 	command,
 	fail,
 	message,
 	raw,
 	reply,
+	type Command,
 	type Ctx,
 	type Response,
 } from "../../framework";
@@ -25,8 +27,8 @@ async function countError(
 	count: number,
 ): Promise<string | undefined> {
 	if (!count) {
-		const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
-		return `A message limit must be given, such as \`${prefix}purge 25\``;
+		const example = await callOf(ctx, purge, { count: "25" });
+		return `A message limit must be given, such as ${example.markdown}`;
 	}
 	if (count < 1) return "Message limit must be positive.";
 	if (count > 100) return "Message limit must be between 1 and 100";
@@ -106,7 +108,7 @@ async function run(ctx: Ctx, { count }: { count: number }): Promise<Response> {
 const plural = (n: number, thing: string) =>
 	`${n} ${thing}${n === 1 ? "" : "s"}`;
 
-export const purge = command({
+export const purge: Command = command({
 	name: "purge",
 	docs: {
 		args: { count: "message count" },

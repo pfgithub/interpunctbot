@@ -19,7 +19,7 @@ describe("usage counters", () => {
 			// retention: rows older than 400 days are deleted
 			const row = (day: string) =>
 				query(
-					"insert into usage_daily (day, shard, metric, key, count, guilds) values (?, 3, 'seed', 'x', 1, 1)",
+					"insert into usage_daily (day, process, metric, key, count, guilds) values (?, 3, 'seed', 'x', 1, 1)",
 					[day],
 				);
 			await row("2000-01-01");
@@ -431,7 +431,7 @@ describe("usage counters", () => {
 			"guilds",
 			"key",
 			"metric",
-			"shard",
+			"process",
 		]);
 		for (const r of rows) {
 			if (r.metric === "seed") continue;

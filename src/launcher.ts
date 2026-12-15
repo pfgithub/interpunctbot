@@ -4,7 +4,8 @@
 // shards), and restarts any that exits. It also answers ip!stats across the processes.
 import { fork, type ChildProcess } from "child_process";
 import { appPath } from "./paths";
-import { log, setLogShard } from "./observability/log";
+import { botProcessFlags } from "./launcher-flags";
+import { log, setLogProcess } from "./observability/log";
 import { env } from "./env";
 import { logUnhandledRejections, onShutdown } from "./lib/shutdown";
 import type {
@@ -13,23 +14,9 @@ import type {
 	ProcessCounts,
 } from "./observability/stats-ipc";
 
-// Bot processes get no __proto__ accessor and no code generation from strings (defence in
-// depth; the bot must keep working under both). They also get this process's other node flags
-// (--permission, …), except the right to start processes, which only the launcher needs.
-// --disallow-code-generation-from-strings only if this process has it (nix/module.nix sets it):
-// better-sqlite3 builds row objects with new Function, so SQLite (tests, development) can't run
-// with it, Postgres can.
-const execArgv = [
-	"--disable-proto=delete",
-	...process.execArgv.filter(
-		(arg) =>
-			!arg.startsWith("--inspect") &&
-			arg !== "--allow-child-process" &&
-			!arg.startsWith("--disable-proto"),
-	),
-];
+const execArgv = botProcessFlags(process.execArgv);
 
-setLogShard("manager");
+setLogProcess("launcher");
 
 if (!env.edgeSocketDir) {
 	throw new Error(

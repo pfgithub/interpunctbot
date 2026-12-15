@@ -378,7 +378,7 @@ describe("button games", () => {
 				idFor(rowsOf(r.data), "give_up"),
 			);
 			expect(t.discord.redact(textOf(denied.data))).toMatchInlineSnapshot(
-				`"<:error:0> You can't do that."`,
+				`"<:error:0> It's not your turn."`,
 			);
 			r = await click(g.msg, s.bob, idFor(rowsOf(r.data), "give_up"));
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
@@ -474,7 +474,7 @@ describe("button games", () => {
 				s.alice,
 				idFor(rowsOf(r.data), "give_up"),
 			);
-			expect(textOf(denied.data)).toMatch(/You can't do that\.$/);
+			expect(textOf(denied.data)).toMatch(/It's not your turn\.$/);
 			r = await click(g.msg, s.bob, idFor(rowsOf(r.data), "give_up"));
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"
@@ -636,7 +636,7 @@ describe("button games", () => {
 				idFor(rowsOf(move.data), "give_up"),
 			);
 			expect(t.discord.redact(textOf(denied.data))).toMatchInlineSnapshot(
-				`"<:error:0> It's not your turn"`,
+				`"<:error:0> It's not your turn."`,
 			);
 		});
 
@@ -711,7 +711,7 @@ describe("button games", () => {
 				idFor(rowsOf(r.data), "give_up"),
 			);
 			expect(t.discord.redact(textOf(denied.data))).toMatchInlineSnapshot(
-				`"<:error:0> It's not your turn"`,
+				`"<:error:0> It's not your turn."`,
 			);
 			r = await click(g.msg, s.bob, idFor(rowsOf(r.data), "give_up"));
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`

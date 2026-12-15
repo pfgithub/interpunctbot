@@ -40,9 +40,9 @@ describe("data deletion when the bot leaves a server", () => {
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
-		// a settings row, created through the bot
+		// a settings row, created through the bot (any command makes one)
 		const start = t.discord.mark();
-		t.discord.userSends(general, guild.owner, "ip!set prefix !");
+		t.discord.userSends(general, guild.owner, "ip!help");
 		await t.discord.waitForBotMessage(general, { after: start });
 		const panel = (owner: string) =>
 			t.bot.query(
@@ -52,11 +52,11 @@ describe("data deletion when the bot leaves a server", () => {
 		await panel(guild.id); // server panel
 		await panel(member.id); // the member's own panel
 		await t.bot.query(
-			"insert into timed_events (for_guild, time, event, completed, status) values (?, ?, '{}', ?, 'NEW')",
+			"insert into timed_events (guild_id, due_at, event, completed, status) values (?, ?, '{}', ?, 'NEW')",
 			[guild.id, Date.now() + 20 * DAY, false],
 		);
 		await t.bot.query(
-			"insert into error_reports (guild, fingerprint, source, message, stack, context, count, first_seen, last_seen) values (?, 'f', 's', 'm', '', '{}', 1, ?, ?)",
+			"insert into error_reports (guild_id, fingerprint, source, message, stack, context, count, first_seen, last_seen) values (?, 'f', 's', 'm', '', '{}', 1, ?, ?)",
 			[guild.id, Date.now(), Date.now()],
 		);
 		return { guild, member, channel: general };
@@ -81,11 +81,11 @@ describe("data deletion when the bot leaves a server", () => {
 				memberId,
 			),
 			timedEvents: await n(
-				"select count(*) as n from timed_events where for_guild = ?",
+				"select count(*) as n from timed_events where guild_id = ?",
 				guildId,
 			),
 			errorReports: await n(
-				"select count(*) as n from error_reports where guild = ?",
+				"select count(*) as n from error_reports where guild_id = ?",
 				guildId,
 			),
 		};
@@ -204,7 +204,7 @@ describe("data deletion when the bot leaves a server", () => {
 				t.discord.botRejoinsGuild(a.guild);
 				// a command on the guild's shard: the GUILD_CREATE before it has been handled
 				const start = t.discord.mark();
-				t.discord.userSends(a.channel, a.member, "!help");
+				t.discord.userSends(a.channel, a.member, "ip!help");
 				await t.discord.waitForBotMessage(a.channel, { after: start });
 				await trx.rollback();
 			} finally {

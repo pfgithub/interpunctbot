@@ -7,24 +7,24 @@
 // token's lifetime); metrics carry the interaction type and response type, never ids.
 
 import { performance } from "node:perf_hooks";
+import { InteractionResponseType } from "discord-api-types/v10";
 import * as metrics from "./metrics";
 
 /** How long an interaction can still be answered; after that it counts as unanswered. */
 const MAX_AGE_MS = 15 * 60_000;
 const MAX_PENDING = 20_000;
 
-/** Interaction callback types (Discord's InteractionResponseType) → metric label. */
-const RESPONSE_TYPES = new Map<unknown, string>([
-	[1, "pong"],
-	[4, "message"],
-	[5, "deferred_message"],
-	[6, "deferred_update"],
-	[7, "update"],
-	[8, "autocomplete"],
-	[9, "modal"],
-	[10, "premium_required"],
-	[12, "launch_activity"],
-]);
+/**
+ * The metric label for an interaction callback type: discord-api-types' name for it in
+ * snake_case ("DeferredMessageUpdate" → "deferred_message_update"), or "other".
+ */
+function responseLabel(type: unknown): string {
+	const name =
+		typeof type === "number" ? InteractionResponseType[type] : undefined;
+	return name === undefined
+		? "other"
+		: name.replace(/(?<=[a-z])(?=[A-Z])/g, "_").toLowerCase();
+}
 
 /** The metric label for an INTERACTION_CREATE payload's type. */
 export function interactionKind(d: unknown): string {
@@ -69,7 +69,7 @@ export class InteractionTracker {
 		const p = this.pending.get(id);
 		if (!p) return; // not seen on the gateway (or answered twice)
 		this.pending.delete(id);
-		const response = RESPONSE_TYPES.get(callbackType) ?? "other";
+		const response = responseLabel(callbackType);
 		let result: string;
 		if (status >= 200 && status < 300) result = "ok";
 		else if (code === 10062) result = "unknown_interaction";

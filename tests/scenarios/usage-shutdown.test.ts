@@ -30,20 +30,20 @@ describe("usage counters on shutdown", () => {
 			key: string;
 			count: number;
 			guilds: number;
-			shard: number;
+			process: number;
 		}>(
-			"select shard, metric, key, count, guilds from usage_daily where metric = 'command'",
+			"select process, metric, key, count, guilds from usage_daily where metric = 'command'",
 		);
 		expect(
 			rows.map((r) => ({
 				...r,
 				count: Number(r.count),
 				guilds: Number(r.guilds),
-				shard: Number(r.shard),
+				process: Number(r.process),
 			})),
 		).toEqual([
 			{
-				shard: 0,
+				process: 0,
 				metric: "command",
 				key: "prefix_default|ping",
 				count: 3,

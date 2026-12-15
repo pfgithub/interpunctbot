@@ -1,26 +1,12 @@
 // Games posted before the button games moved to the framework's `elements` table: their
-// `games` rows are copied over by migrations/20261211160100_games_to_elements.js (run
-// before the bot starts, as a deploy's ExecStartPre does), and their old buttons
+// `games` rows were copied over by a migration under the
+// same id, as `elements` rows with the game's kind, stage and state, and their old buttons
 // (`GAME|<id>|<kind>|<stage>|<name>`) keep working after the move and a restart. The
 // states are what the old code stored.
 
-import { createRequire } from "node:module";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { openDb, useBot } from "../harness/bot";
 import { textOf } from "../harness/layout";
-
-const require_ = createRequire(import.meta.url);
-const migration = (name: string) =>
-	require_(path.resolve(__dirname, "../../migrations", name)) as {
-		up(knex: unknown): Promise<void>;
-	};
-// The `games` table as it stood before the move (the cleanup migration has since dropped it).
-const gamesTable = [
-	"20210526132631_games.js",
-	"20261211100000_games_last_used.js",
-].map(migration);
-const copyGames = migration("20261211160100_games_to_elements.js");
 
 const gameId = (n: number) => n.toString(36).padStart(7, "0");
 
@@ -106,16 +92,16 @@ describe("games posted before the move to elements", () => {
 		await t.bot.restart(async () => {
 			const knex = openDb(t.bot);
 			try {
-				for (const m of gamesTable) await m.up(knex);
-				await knex("games").insert(
+				// as the copy made them
+				await knex("elements").insert(
 					games.map(([id, kind, stage, state]) => ({
 						id,
-						data: JSON.stringify({ kind, stage, state }),
+						kind,
+						stage,
+						state: JSON.stringify(state ?? null),
 						last_used: Date.now(),
 					})),
 				);
-				await copyGames.up(knex);
-				await knex.schema.dropTable("games");
 			} finally {
 				await knex.destroy();
 			}

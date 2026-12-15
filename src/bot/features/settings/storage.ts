@@ -20,9 +20,13 @@ export function guildSettings(guildId: string): GuildSettings {
 	const row = new GuildRow(guildId);
 	return {
 		getPrefix: async () => (await row.get("prefix")) || "ip!",
-		getManageBotRole: () => row.getJson("managebotrole", { role: "" }),
-		getFunEnabled: async () =>
-			((await row.get("fun_enabled")) || "true") === "true",
+		getManageBotRole: async () =>
+			(await row.get("manage_bot_role")) || undefined,
+		// unset is on; SQLite returns 0 or 1
+		getFunEnabled: async () => {
+			const fun = await row.get("fun_enabled");
+			return fun == null || Boolean(fun);
+		},
 		getCommandErrors: async () => audience(await row.get("command_errors")),
 	};
 }
@@ -62,5 +66,5 @@ export async function setFunEnabled(
 	guildId: string,
 	enabled: boolean,
 ): Promise<void> {
-	await new GuildRow(guildId).set("fun_enabled", String(enabled));
+	await new GuildRow(guildId).set("fun_enabled", enabled);
 }

@@ -1,6 +1,19 @@
 // The ticket settings: one JSON value in the guild's settings row (the `ticket` column).
 
-import GuildRow, { tryParse } from "../../../db/guild-row";
+import GuildRow from "../../../db/guild-row";
+import {
+	allowedMentions,
+	arrayOf,
+	boolean,
+	messageRef,
+	number,
+	object,
+	readStored,
+	recordOf,
+	string,
+	unknown,
+	type Check,
+} from "../../../db/stored-json";
 import type { AllowedMentions } from "../../../lib/mentions";
 
 export type TicketMessageType =
@@ -19,7 +32,7 @@ export type TicketConfig = {
 		joinmsgMentions?: AllowedMentions;
 		/** a fancy welcome message (design.ts); `joinmsg` then holds its texts, one per line */
 		joinmsgDesign?: unknown[];
-		logs?: { uploads_2: undefined | string; pretty: string };
+		logs?: { uploads_2?: string; pretty: string };
 		transcripts?: string;
 		/// autodelete ms
 		autoclose?: number;
@@ -48,8 +61,36 @@ const ticketDefault = (): TicketConfig => ({
 	},
 });
 
+const CHECK: Check<TicketConfig> = object({
+	main: object(
+		{},
+		{
+			category: string,
+			invitation: messageRef,
+			joinmsg: string,
+			joinmsgMentions: allowedMentions,
+			joinmsgDesign: arrayOf(unknown),
+			logs: object({ pretty: string }, { uploads_2: string }),
+			transcripts: string,
+			autoclose: number,
+			deletetime: number,
+			ping: string,
+			pingMentions: allowedMentions,
+			enable_assignment: boolean,
+			messages: recordOf(string),
+			creator_cannot_close: boolean,
+			dm_on_close: boolean,
+			question: string,
+			button: messageRef,
+		},
+	),
+});
+
+const read = (stored: unknown, guildId: string): TicketConfig =>
+	readStored(stored, CHECK, ticketDefault(), "guilds.ticket", guildId);
+
 export async function ticketConfig(guildId: string): Promise<TicketConfig> {
-	return await new GuildRow(guildId).getJson("ticket", ticketDefault());
+	return read(await new GuildRow(guildId).get("ticket"), guildId);
 }
 
 /** Whether the server has ever set a ticket setting. */
@@ -75,7 +116,7 @@ export async function updateTicketConfig(
 ): Promise<TicketConfig> {
 	return await new GuildRow(guildId).updateJson(
 		"ticket",
-		(stored) => tryParse(stored, ticketDefault()),
+		(stored) => read(stored, guildId),
 		(config) => {
 			change(config.main);
 			return config;

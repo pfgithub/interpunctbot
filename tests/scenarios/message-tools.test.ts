@@ -1232,7 +1232,6 @@ describe("message tools & info commands", () => {
 				  "<@<user:member>>, **Statistics**:",
 				  "> **Servers**: N total, N on this shard (id N). Serving about N users.",
 				  "> **Uptime**: N",
-				  "> **Shards**: ",
 				  "> **Handled in**: N",
 				]
 			`);

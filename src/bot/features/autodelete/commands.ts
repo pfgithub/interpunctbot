@@ -4,11 +4,11 @@
 
 import { command, type Command } from "../../framework";
 import { autodeletePanel, panelCommand } from "./panel";
-import { moved } from "../channels/removed";
+import { callMarkdown, moved, type MovedTo } from "../channels/removed";
 import { listRules } from "./storage";
 
-const NOW =
-	"Autodelete rules are set up in one place now: `/autodelete` (or `autodelete`), then **Add a rule**, or **Edit** on a rule to change or remove it.";
+const NOW: MovedTo = async (ctx) =>
+	`Autodelete rules are set up in one place now: ${await callMarkdown(ctx, panelCommand)}, then **Add a rule**, or **Edit** on a rule to change or remove it.`;
 
 const listAlias = command({
 	name: "autodelete list",

@@ -1,16 +1,7 @@
 // time (a Discord timestamp) and color (a square of a color).
 
-import {
-	arg,
-	command,
-	escapeNoPings,
-	fail,
-	raw,
-	reply,
-	type Requires,
-} from "../../framework";
-
-const fun: Requires = { fun: true };
+import { arg, command, escapeNoPings, fail, raw, reply } from "../../framework";
+import { fun } from "./requires";
 
 export const time = command({
 	name: "time",

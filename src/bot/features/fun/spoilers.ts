@@ -1,8 +1,7 @@
 // Spoiler games: find the needle among the haystacks, pop the bubble wrap.
 
-import { command, raw, reply, type Requires } from "../../framework";
-
-const fun: Requires = { fun: true };
+import { command, raw, reply } from "../../framework";
+import { fun } from "./requires";
 
 export const needle = command({
 	name: "needle",

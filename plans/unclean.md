@@ -1,15 +1,5 @@
 # General issues
 
-## 1. Data layer and schema
-
-- **Setting values are strings.** `fun_enabled` is stored as `"true"`/`"false"`, and speedrun as a `"game, category"` string. (Who sees errors and unknown commands is now `always`/`admins`/`never`.)
-- **`globalKnex` is nullable**: 11 `globalKnex!` assertions (the guild row has its own `db()` accessor now), and guards that sometimes return quietly and sometimes throw. A `db()` accessor that throws once would replace them.
-- **Migrations:**
-    - 51 of them, 39 being 2018–22 one-column `ALTER`s. Squash them into a baseline, which also speeds up every test bot start. (The dead tables and columns are gone: `20261214000000_settings_cleanup.js`.)
-    - They are JavaScript without type annotations (eslint and `tsconfig.js.json` check them, with implicit any), yet recent ones contain real logic.
-    - Two share the timestamp `20261211120000`.
-- **The same table list is kept by hand in four places** (`deleteAllData`, `STORED_IDS`, `stats` `TABLES`, the retention metric labels). Retention jobs are spread over four modules, with the same batch-delete loop copied in two of them.
-
 ## 2. Layout and naming
 
 - **Module names overlap**: two `mentions.ts`, and `games/metrics.ts` beside `observability/metrics.ts`.
@@ -49,18 +39,13 @@
 
 ## 6. Tooling, CI and infra
 
-- **The test harness copies the hardening flags**: `tests/harness/start-bot.ts` passes `--disable-proto=delete` itself instead of reading `nix/node-flags.json`.
+- **The test harness copies the hardening flags**: `tests/harness/start-bot.ts` (edge, bot and launcher), `tests/harness/docs-dump.ts` and `tests/scenarios/registration-order.test.ts` pass `--disable-proto=delete` themselves instead of reading `nix/node-flags.json`. The launcher passes its own flags on to the bot processes, so the harness's are what they get.
 
 ## 7. Comment hygiene
 
 - fake-discord's route labels are named after the feature that first needed each route (`tests/harness/fake-discord.ts`).
 
 # Naming issues
-
-## 1. Names that are history or version numbers
-
-- **The column `time_64b`** of `timed_events`: "64b" is a storage detail. `due_at` would say what it is. (The table, the class and the log prefix are renamed.)
-- **`speedrunv2`, `channeloptions2`, `index-fields-2`** in migration names. Those filenames must stay, because knex records them, but no code identifier should carry them.
 
 ## 2. Cryptic abbreviations
 
@@ -104,22 +89,6 @@ These exported names are defined more than once with different meanings:
 - **`new…` vs `make…` vs `create…`:** `newErrorCode` next to `make…` (`makeCtx`, `makeBackgroundCtx`, and the games' `make…`) and `create…` (`createCore`, `createTicket`, `createRest`).
 - **`…Commands` vs `commands`:** some features export `commands`, others `speedrunCommands` / `infoCommands` / `remindmeCommands`.
 
-## 6. Database naming (needs migrations)
-
-- **Columns on `guilds` mix every style:**
-    - snake_case: `custom_commands`, `autoban`, `command_errors`, `unknown_commands`, `fun_enabled`, `autodelete_limit`
-    - all lowercase: `managebotrole`, `channeloptions`
-- **Other tables** use `guild_id` while the old ones use `guildID`.
-- **`managebotrole`** stores `{ role }` JSON; `manage_bot_role` with a plain role id would be clearer.
-- **The table `elements`** stores game and panel state, with a `kind` column of short codes (`BSG`, `PS2`, …). Decided: they stay as stored, opaque values; code names them through one table (`games/shared/kinds.ts`).
-- The dead tables, the old settings formats and the `…2` and camelCase column names went in one migration (`20261214000000_settings_cleanup.js`); the names above are what's left.
-
-## On renaming stored data (eg database fields and game element codes)
-
-- These are obviously more dangerous to rename, and game element codes will require aliases for a while if renamed. Decide if it is worth it to actually rename these,
-  or keep the old names as basically just an opaque identifier, using proper names in the codebase.
-- Game element codes and custom_id prefixes: kept as opaque stored values (`games/shared/kinds.ts` names them in code). Database fields are still open.
-
 # More issues
 
 ## Checked with grep
@@ -128,31 +97,25 @@ These exported names are defined more than once with different meanings:
 
 2. **The injected clock is bypassed.** `ctx.now()` is used 40 times, but `Date.now()` still appears in features: `panels/editor.ts:681`, which shows a raw "N ms ago" to users, and `speedrun/api.ts`. Elsewhere in `src/`, `Date.now()` is common in code that isn't feature code, so timer tests depend on wall-clock time. Games, fun commands and custom command lists draw from `ctx.random()`; only the error codes (`framework/errors.ts`) use `Math.random()`, as identifiers.
 
-3. **Database JSON is parsed without validation.** There are 19 `JSON.parse` calls, many on database columns, followed by `as SomeType`. Each one is a place where old or malformed data becomes a wrongly typed object with no error. Small parse-and-check helpers per stored shape would catch it at the boundary.
-
-4. withdrawn
-
 ## Not checked yet, but worth a pass
 
-6. withdrawn (this was about user-facing messages, which will be done in the UX pass)
+3. **Function size and complexity.** The god-files were flagged, but not long functions inside otherwise reasonable files. Examples include the ~150-line `interactions.ts run()`, `installRoutes()` (~880 lines, `tests/harness/fake-discord/routes.ts`), and `editor.ts` screens. Functions with many positional or boolean parameters fall in the same category. An eslint `max-lines-per-function` / `complexity` report would list them.
 
-7. **Function size and complexity.** The god-files were flagged, but not long functions inside otherwise reasonable files. Examples include the ~150-line `interactions.ts run()`, `installRoutes()` (~880 lines, `tests/harness/fake-discord/routes.ts`), and `editor.ts` screens. Functions with many positional or boolean parameters fall in the same category. An eslint `max-lines-per-function` / `complexity` report would list them.
-
-8. **Type design.** The review looked at casts and `any`. It didn't look at:
+4. **Type design.** The review looked at casts and `any`. It didn't look at:
     - optional (`?:`) used where `| null` is meant;
     - bags of optional fields that should be tagged unions (`HelpData.examples` is one known case);
     - `string` where a branded type such as `Snowflake`, `GuildId` or `DocsPath` would stop mix-ups;
     - `Record<string, …>` that should be a `Map`.
 
-9. **Performance and resource hygiene.** Unbounded in-memory caches and maps (the guild settings cache, `memory_events`, collectors), per-message database reads on hot paths, N+1 queries in loops, and whole-table scans in stats and retention.
+5. **Performance and resource hygiene.** Checked: the settings cache, collectors and in-memory timed events are bounded or expire, hot paths read cached settings, the startup reconciliation and timed-event cancels are batched, and the retention deletes use indexes. Left:
+    - `games/randomword/` keeps every trophy winner's count in a map until a restart (by design, but unbounded).
+    - db-stats reads every configured server's settings JSON (custom commands, autodelete rules) every 15 minutes to count features; a SQL count per feature would read less.
 
-10. **Discord markdown to HTML twice.** The website draws Discord with the demo's `discord.css` now, but `demo/ui/markdown.ts` and `src/docs/site/html.ts`'s `discordMarkdownToHTML` still both parse Discord markdown (the website's reads DG markers and plain `@names`, the demo's Discord ids). Replacing the help pages' hand-written examples (`{ExampleUserMessage}`, `{ExampleBotMessage}`) with recorded example flows would leave one.
+6. **Discord markdown to HTML twice.** The website draws Discord with the demo's `discord.css` now, but `demo/ui/markdown.ts` and `src/docs/site/html.ts`'s `discordMarkdownToHTML` still both parse Discord markdown (the website's reads DG markers and plain `@names`, the demo's Discord ids). Replacing the help pages' hand-written examples (`{ExampleUserMessage}`, `{ExampleBotMessage}`) with recorded example flows would leave one.
 
-11. **Large data and generated files in git.** The Grafana dashboard JSON (`nix/monitoring/dashboards/`, about 4,800 lines, exported by hand from Grafana) could be generated from a short description of its panels; checking that needs the monitoring VM test. The snapshots are the wire-snapshot item in section 5. (The random word list is plain text now, `words.txt`.)
+7. **Large data and generated files in git.** The Grafana dashboard JSON (`nix/monitoring/dashboards/`, about 4,800 lines, exported by hand from Grafana) could be generated from a short description of its panels; checking that needs the monitoring VM test. The snapshots are the wire-snapshot item in section 5. (The random word list is plain text now, `words.txt`.)
 
-12. **Website links and redirects.** `framework/design.ts` links `https://interpunct.info/editor`, which the website doesn't build. Astro's redirect pages have no `lang` or `<title>` (they redirect at once and are noindex). The website passes axe-core on every page in both themes.
-
-13. **Determinism and isolation in tests.** Tests that depend on run order, random inputs without seeds, and temporary directories that aren't cleaned up.
+8. **Determinism and isolation in tests.** Tests that depend on run order, random inputs without seeds, and temporary directories that aren't cleaned up.
 
 # Parallel sources of truth
 
@@ -163,12 +126,9 @@ knows. Each one wants a single source that the others read, not a check that the
     - `help/catalog.ts` lists topics by docs path and command name, and a page's `panel` names a settings area by string. `src/docs/drift.ts` checks after the fact that each exists (it imports `settings/home` and `help/catalog` to do it). Links between pages and `{Command|…}` references are checked when the docs registry is built.
 - **Command calls written by hand in messages:** `` `${prefix}emoji unrestrict ${id}` `` (`emoji/index.ts`), the `lists` texts (`custom-commands/texts.ts`), `purge`, `minesweeper`'s usage line, `styles`, and `channels sendMany has been renamed` (`channels/send.ts`). A renamed command leaves them wrong, and they always show the text form, even to someone using slash commands. They want a framework helper that formats a call to a `Command` with arguments, in the form the person uses.
 - **Help paths are written per command** (`/help/customcommands/quotes/remove` for `command remove`, `/help/channels/slowmode/set`). Each feature picks its own hierarchy, and a feature's panel page sits elsewhere (`/help/autoban`, but `/help/administration/autoban` for its panel). Paths that come from the command or the feature would leave the redirects table as the only list of old URLs.
-- **Discord's REST routes are listed by hand three times:**
-    - the edge's allowlist (`edge/policy.ts`)
-    - the metrics' `ROUTE_WORDS` (`observability/metrics.ts`), which decide which path segments become metric labels
-    - the fake Discord's routes
-      The bot's call sites are a fourth, untyped list. One route table of method and path template could feed the allowlist, the metric labels and a typed REST client. `edge/interactions.ts` `RESPONSE_TYPES` also numbers by hand what `discord-api-types` names.
-- **Setters that hand data to modules:** `setCommandIds` and `setCommandIdRefresh` (`slash-mentions.ts`: the slash-mention ids, read when any text is rendered), `setGatewayInfo` (metrics) and `setLogShard`. Each is a value the bot could pass in where it builds the module (More #1). (`setTimedEventsDb` is a gauge update and `setEditInterval` a timer, not hand-offs.)
+    - Proposal (B): a command's page is `/help/<feature>/<its words>` (`/help/custom-commands/command/remove`, `/help/emoji/restrict`), the feature's own command (its panel: `autodelete`, `ticket`, `quickrank`, `panel`, `autoban`, `messages`) is `/help/<feature>`, and a feature's other pages are `/help/<feature>/<topic>`. `<feature>` is the feature's name in kebab case (one place, on the `Feature`). Commands lose `docs.path`; the registry gives each its path when the feature registers it, and docs markup, `help/catalog.ts` and the examples name a command by its name or object, not by its path. Removed-command notices get no page (a command that only answers needs none). Every path that moves gets a `redirects.json` entry, written once by a script from today's registry; from then on that table is the only list of old URLs, and a test checks each target exists. About 40 of the 160 commands move (games from `/help/fun/…` to `/help/games/…`, the `customcommands/quotes` and `test`/`owner` pages, `/help/time`, `/help/sendmsg`, …). It changes the docs registry and how DG names pages, so it waits for D's docs restructuring (§3 sitegen, §4 DG renderers).
+- **The fake Discord lists its REST routes by hand** (`tests/harness/fake-discord.ts`, with `MESSAGE_ROUTES` and `wire.ts`'s `WIRE_ROUTES`), beside the route table (`src/lib/discord-routes.ts`) that the edge's allowlist, the metric labels and the bot's REST client (`DiscordRest.call`) read. D, while splitting fake-discord.ts: key its handlers by the table's `RouteKey`, so a route the bot can call and the fake can't answer is a type error.
+- **Setters that hand data to modules:** `setCommandIds` and `setCommandIdRefresh` (`slash-mentions.ts`: the slash-mention ids, read when any text is rendered), `setGatewayInfo` (metrics) and `setLogProcess`. Each is a value the bot could pass in where it builds the module (More #1). (`setTimedEventsDb` is a gauge update and `setEditInterval` a timer, not hand-offs.)
 
 # Full pass: every file
 
@@ -181,17 +141,71 @@ journal with `fstat` on import, and it calls a process index `shard` (`setLogSha
 
 For each file, check:
 
-- Its name, and every name in it, against `plans/naming.md`.
-- Whether it should exist: merge it, split it or move it to where it belongs.
-- Parsing, formatting or rules that another file already has, and facts known in two places
-  (see "Parallel sources of truth").
-- Types: `as` casts, `any`, optional fields that are really a union, strings that should be
-  a union or a branded id, and stringly-typed references.
-- Error handling and async: swallowed errors, unawaited promises, work done on import.
-- Dead code, unused parameters, needless indirection, functions that are too long or take
-  too many parameters.
-- Comments against `plans/naming.md`.
-- Its tests: they test what the file promises, through helpers, not by copying them.
+- **Organization:**
+    - Is the file where it belongs, and should it exist (merge, split, move)?
+    - Is its code in the right layer? Look for behaviour a lower layer should own and helpers
+      that know a feature, and for features reaching into another's internals or the
+      framework's.
+    - Leaky abstractions: callers that must know how something works inside (call order,
+      a field to set first, a format to build by hand).
+    - Cohesion: one job per file and per function. Code that changes together lives
+      together.
+    - A file reads top-down: what it exports first, its helpers after.
+- **Naming:** the file and every name in it, against `plans/naming.md`. Units in names
+  where a number has one (`timeoutMs`, `ageDays`).
+- **Typed structures instead of string hacks:**
+    - strings that are parsed, split, concatenated or regex-matched to carry structure
+    - sentinels (`"ERNOID"`, `-1` for unknown, `""` for none)
+    - boolean parameters, and positional parameters that travel together (make them one
+      object)
+    - optional fields that are really a union, and bags of options where only some
+      combinations are valid
+    - `as`, `!`, `any`
+    - types written by hand that a source already has (`discord-api-types`, a schema, a
+      table definition)
+- **Duplication:** code, rules, formatting and parsing that another file already has; facts
+  kept in two places ("Parallel sources of truth"); the standard library or a dependency
+  done again by hand.
+- **Readable code:**
+    - confusing ternaries (nested, or long), overcomplicated lines
+    - deep nesting where an early return would do
+    - flag variables
+    - long `if` chains that are a table
+    - clever one-liners
+    - magic numbers and strings with no name
+- **Needless code:**
+    - dead code, unused parameters, exports and options
+    - wrappers that only forward, abstractions with one user and no reason, settings
+      nothing changes ("for later")
+- **API shape:**
+    - functions that do more than their name says (a getter that writes or fetches, a check
+      that also reports)
+    - arguments that are mutated
+    - inconsistent return conventions (throw vs `undefined` vs a result)
+    - work done on import, and setup that must happen in a certain order
+- **State and lifetime:**
+    - module-level mutable state
+    - stored values that could be computed
+    - timers, listeners and collectors with no clear owner or cleanup
+    - ad hoc locks and queues
+- **Errors and async:** swallowed errors, catch-alls, errors as strings, unawaited promises,
+  and inconsistent ways of reporting the same kind of failure.
+- **Logging and metrics:** consistent messages, fields and levels; one name per thing.
+- **Comments:**
+    - useless ones (restating the code)
+    - misleading or out-of-date ones
+    - history
+    - commented-out code
+    - TODOs with no plan
+    - anything else against `plans/naming.md`
+- **Tests:**
+    - They test what the file promises, through shared helpers, not by copying them or
+      reaching into internals.
+    - Each has a clear name and one thing it checks.
+    - No expected values computed with the code under test's own logic.
+    - No snapshots nobody can review.
+- **Docs that describe the file** (READMEs, plans, `CLAUDE.md`, header comments) still
+  match it.
 
 A file's share follows who owns its area. Scenario tests go with the feature they test; tests
 with no single feature go to D.
@@ -226,7 +240,6 @@ The infrastructure side was fixed where it was small. What is left:
     - Random word takes the 5 trophies (`random-word/game.ts`) before `picture()` fetches the image; if that fails, they are gone and no game happens.
     - Checkers offers a "back" move (`checkers/rules.ts` `getMoves`, `tiles.interaction.back`) that `checkers/game.ts` never draws.
     - Ultimate tic tac toe's move `apply` writes to the `minitile` captured from `getMoves`' state, not the state it is given.
-    - Tic tac toe has the alias `"tick tack toâ€™"` (`tic-tac-toe/command.ts`), a mangled `’`.
     - Minesweeper's usage line names defaults (`customemojis`, `10x10`, `15%`) the code doesn't use (`emojis`, 13×15), and links `/minesweeper` through a redirect.
     - `counted()` wraps four elements with no `ENDS` entry (calculator, getting over it, both battleship boards); battleship counts its end by hand with a literal name.
     - Trivia's fetch to opentdb.com has no `res.ok` check and no timeout; its answering ends from a raw `setTimeout` in a `finally` (the collector has `time`).
@@ -249,14 +262,3 @@ The infrastructure side was fixed where it was small. What is left:
     - Getting over it stores a `start_time` it never reads.
 - **Types:** battleship's `row.state as BattleshipState` and `seat as Seat` (×3); `styles/index.ts` `names()` casts through `unknown`, and `route.ts` repeats `parse`'s lookup with a `!`.
 - **Names:** `play` is both `/play` (`games/play.ts`) and the fake music player (`fun/jokes.ts`): add it to the "same name" table.
-
-### Infrastructure (bigger, or another session's area)
-
-- **The NixOS VM tests run only in the monthly flake update** (`vm`, `vm-monitoring`, `deploy`): a change to `module.nix`, `deploy.nix` or `monitoring.nix` reaches production with `nix flake check --no-build` only. Run them in `test.yml` when `nix/**` changes, or in `deploy.yml` before deploying (GitHub's runners have KVM).
-- **`interpunct-deploy.sh` repeats the module's defaults** as `${…:-…}` fallbacks nix always overrides, and hard-codes the heartbeat directory (`/var/lib/interpunct/heartbeat`).
-- **`monitoring.nix` has five hand-written `InaccessiblePaths` lists** that have drifted (some include `/var/lib/private`, Grafana's has `/run/interpunct`, which nothing creates); the heartbeat unit repeats part of `commonHardening`.
-- **Option names that don't match:** `testingUsers` (nix) is `testing.users` (config); monitoring's `edgeMetricsPort` is the bot module's `edge.metricsPort`; the edge's `MemoryMax = "1G"` is fixed while the bot's is an option.
-- **Agent access's port (8091), path (`/ssh-tunnel/`) and key are written in about six places** (`scripts/agent/*.sh`, `tunnel-selftest.py`, the host config) next to `agent-access.nix`'s options.
-- **`local-smoke.sh` copies the module's permission-model flags** and hard-codes `x86_64-linux`; the launcher (`src/launcher.ts`) writes `--disable-proto=delete` itself. Both next to `nix/node-flags.json`.
-- **`src/config.ts` reads and parses the config file on import** (and logs), the last module that does work on import besides the registries listed in More #1.
-- **`usage_daily.shard` holds a bot process index**, not a shard (C: a column name).

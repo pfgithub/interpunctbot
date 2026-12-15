@@ -115,12 +115,10 @@ Joined this server 3 years ago November 14, 2023 10:13 PM`,
 	},
 });
 
-/** Every bot process's numbers; unknown (-1) if the launcher doesn't answer. */
-async function totals(): Promise<{
-	servers: number;
-	users: number;
-	processes: ProcessCounts[];
-}> {
+/** Every bot process's numbers; undefined if the launcher doesn't answer. */
+async function totals(): Promise<
+	{ servers: number; users: number; processes: ProcessCounts[] } | undefined
+> {
 	try {
 		const stats = await allProcessCounts();
 		return {
@@ -130,7 +128,7 @@ async function totals(): Promise<{
 		};
 	} catch (e) {
 		log.warn("stats: could not collect process stats", { err: e });
-		return { servers: -1, users: -1, processes: [] };
+		return undefined;
 	}
 }
 
@@ -154,11 +152,16 @@ function statsCommand(readyTime: ReadyTime): Command {
 		requires: { fun: true },
 		async run(ctx: Ctx) {
 			const shard = ctx.guild && ctx.guilds.shardOf(ctx.guild.id);
-			const { servers, users, processes } = await totals();
+			const all = await totals();
+			const here = `${ctx.guilds.size.toLocaleString("en-US")} on this shard${shard === undefined ? "" : ` (id ${shard})`}`;
+			const servers = all
+				? `${all.servers.toLocaleString("en-US")} total, ${here}. Serving about ${all.users.toLocaleString("en-US")} users.`
+				: `${here}.`;
 			// one bot process lists no shards
 			const shards =
-				processes.length > 1
-					? processes
+				all && all.processes.length > 1
+					? "\n> **Shards**: " +
+						all.processes
 							.map((p) => p.ids.join(":") + ": " + p.guilds)
 							.join(", ")
 					: "";
@@ -166,9 +169,8 @@ function statsCommand(readyTime: ReadyTime): Command {
 				? snowflakeTime(ctx.textMessage.id)
 				: ctx.now();
 			const text = `**Statistics**:
-	> **Servers**: ${servers.toLocaleString()} total, ${ctx.guilds.size} on this shard${shard === undefined ? "" : ` (id ${shard})`}. Serving about ${users.toLocaleString()} users.
-	> **Uptime**: ${uptimeFormat(ctx.now() - readyTime.since())}
-	> **Shards**: ${shards}
+	> **Servers**: ${servers}
+	> **Uptime**: ${uptimeFormat(ctx.now() - readyTime.since())}${shards}
 	> **Handled in**: ${ctx.now() - asked}ms.`;
 			return reply(raw(text), {
 				// then how long Discord took to show it

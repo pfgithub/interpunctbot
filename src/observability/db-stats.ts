@@ -12,7 +12,8 @@
 // What leaves the database here: counts per code-defined name (feature, table, rule type,
 // usage metric and key). Never ids, names or content.
 
-import { globalKnex, isPostgres } from "../db/knex";
+import { db, isPostgres } from "../db/knex";
+import { TABLES } from "../db/tables";
 import { log } from "./log";
 import { Gauge } from "../lib/prometheus";
 import { registry } from "./metrics";
@@ -32,17 +33,6 @@ const USAGE_METRICS = [
 	"message_content",
 	"ticket",
 	"member_message",
-];
-/** Tables whose size is exported. */
-const TABLES = [
-	"guilds",
-	"elements",
-	"timed_events",
-	"error_reports",
-	"usage_daily",
-	"stats_daily",
-	"panels",
-	"guild_deletions",
 ];
 
 const usageToday = new Gauge(
@@ -125,7 +115,7 @@ async function configured(): Promise<{
 }> {
 	// only rows that set something: most guilds keep every default, and reading all of them
 	// every 15 minutes is the cost of this function
-	const rows = (await globalKnex!("guilds")
+	const rows = (await db()("guilds")
 		.select(
 			"prefix",
 			"autodelete",
@@ -202,7 +192,7 @@ async function tableSizes(): Promise<{
 	rows: Map<string, number>;
 	bytes: Map<string, number>;
 }> {
-	const knex = globalKnex!;
+	const knex = db();
 	const rows = new Map<string, number>();
 	const bytes = new Map<string, number>();
 	if (isPostgres(knex)) {
@@ -211,7 +201,10 @@ async function tableSizes(): Promise<{
 				.join("pg_namespace as n", "n.oid", "c.relnamespace")
 				.whereRaw("n.nspname = current_schema()")
 				.where("c.relkind", "r")
-				.whereIn("c.relname", TABLES)
+				.whereIn(
+					"c.relname",
+					TABLES.map((t) => t.name),
+				)
 				.select(
 					"c.relname as table",
 					knex.raw("c.reltuples::bigint as rows"),
@@ -225,7 +218,7 @@ async function tableSizes(): Promise<{
 			bytes.set(r.table, Number(r.bytes));
 		}
 	} else {
-		for (const table of TABLES) {
+		for (const { name: table } of TABLES) {
 			if (!(await knex.schema.hasTable(table))) continue;
 			rows.set(table, await count(knex(table).count({ n: "*" })));
 		}
@@ -235,7 +228,7 @@ async function tableSizes(): Promise<{
 
 /** Reads everything, sets the gauges, and returns the rows for stats_daily. */
 async function collect(now: number): Promise<StatRow[]> {
-	const knex = globalKnex!;
+	const knex = db();
 	const out: StatRow[] = [];
 	const day = dayString(now);
 	const today = dayStart(now);
@@ -331,15 +324,15 @@ async function collect(now: number): Promise<StatRow[]> {
 }
 
 async function write(
-	shard: number,
+	processIndex: number,
 	now: number,
 	rows: StatRow[],
 ): Promise<void> {
 	if (!rows.length) return;
 	const day = dayString(now);
-	await globalKnex!(TABLE)
-		.insert(rows.map((r) => ({ day, shard, ...r })))
-		.onConflict(["day", "shard", "metric", "key"])
+	await db()(TABLE)
+		.insert(rows.map((r) => ({ day, process: processIndex, ...r })))
+		.onConflict(["day", "process", "metric", "key"])
 		.merge(["value"]);
 }
 
@@ -364,7 +357,7 @@ export function startStats(opts: StatsOptions): void {
 	const intervalMs = seconds ? seconds * 1000 : DEFAULT_INTERVAL_MS;
 	let running = false;
 	const run = async () => {
-		if (running || !globalKnex) return;
+		if (running) return;
 		running = true;
 		try {
 			const now = Date.now();

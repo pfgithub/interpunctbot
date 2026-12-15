@@ -5,7 +5,7 @@
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { backToSettings } from "../settings/back";
-import { moved } from "../channels/removed";
+import { callMarkdown, moved, type MovedTo } from "../channels/removed";
 import {
 	button,
 	command,
@@ -199,8 +199,8 @@ export const autobanCommand: Command = command({
 	},
 });
 
-const NOW =
-	"Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.";
+const NOW: MovedTo = async (ctx) =>
+	`Autoban words are in one place now: ${await callMarkdown(ctx, autobanCommand)} lists them, adds some and removes some.`;
 
 export const movedCommands: Command[] = [
 	"autoban add",

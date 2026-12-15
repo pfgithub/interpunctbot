@@ -1,14 +1,14 @@
-// The framework wired to the running bot: guild state, settings, REST through @discordjs/core,
+// The framework wired to the running bot: guild state, settings, REST (src/transport/discord-rest.ts),
 // the elements table, the timed events, the docs registry (src/docs/registry.ts) and the usage
 // counters. The bot (src/bot/app.ts) builds it once; features never import this file.
 
 import type * as d from "discord-api-types/v10";
-import type { Core } from "../../transport/core";
+import type { DiscordRest } from "../../transport/discord-rest";
 import type { GuildState } from "../../transport/guilds";
 import type { TimedEvents } from "../../jobs/timed-events";
 import type { Collectors } from "./events";
 import { globalConfig } from "../../config";
-import { globalKnex } from "../../db/knex";
+import { db } from "../../db/knex";
 import {
 	discordErrorCode,
 	reportError,
@@ -44,7 +44,7 @@ import { Framework } from "./framework";
 import { stripPosition, wireMentions } from "./message";
 import { wireView, wireViewFiles } from "./view";
 
-function userOf(cdn: Core["rest"]["cdn"], u: d.APIUser): DiscordUser {
+function userOf(cdn: DiscordRest["cdn"], u: d.APIUser): DiscordUser {
 	return {
 		id: u.id,
 		username: u.username,
@@ -70,7 +70,7 @@ function guildEmoji(e: d.APIEmoji): GuildEmoji {
 }
 
 export type FrameworkDeps = {
-	core: Core;
+	rest: DiscordRest;
 	guildState: GuildState;
 	collectors: Collectors;
 	timedEvents: TimedEvents;
@@ -79,7 +79,7 @@ export type FrameworkDeps = {
 
 /** The framework on the running bot, its docs, and its sensitive picture check. */
 export function createFramework({
-	core,
+	rest,
 	guildState,
 	collectors,
 	timedEvents,
@@ -105,7 +105,9 @@ export function createFramework({
 			},
 		);
 		try {
-			await core.api.channels.deleteMessage(channelId, id);
+			await rest.call("DELETE /channels/:channel/messages/:message", {
+				params: { channel: channelId, message: id },
+			});
 		} catch (e) {
 			// already deleted
 			if (discordErrorCode(e) !== 10008) throw e;
@@ -117,37 +119,44 @@ export function createFramework({
 		settings: guildSettings,
 		discord: {
 			async send(channelId, msg) {
-				const sent = await core.api.channels.createMessage(channelId, {
-					...(wireView(msg) as d.RESTPostAPIChannelMessageJSONBody),
-					files: wireViewFiles(msg),
-				});
+				const sent = await rest.call(
+					"POST /channels/:channel/messages",
+					{
+						params: { channel: channelId },
+						body: wireView(
+							msg,
+						) as d.RESTPostAPIChannelMessageJSONBody,
+						files: wireViewFiles(msg),
+					},
+				);
 				await sensitivePictures.sent(channelId, sent);
 				return { id: sent.id };
 			},
 			async edit(channelId, messageId, view) {
-				const edited = await core.api.channels.editMessage(
-					channelId,
-					messageId,
+				const edited = await rest.call(
+					"PATCH /channels/:channel/messages/:message",
 					{
-						...(wireView(view, {
-							edit: true,
-						}) as d.RESTPatchAPIChannelMessageJSONBody),
+						params: { channel: channelId, message: messageId },
+						body: wireView(view, { edit: true }),
 						files: wireViewFiles(view),
 					},
 				);
 				await sensitivePictures.sent(channelId, edited);
 			},
 			async editText(channelId, messageId, text) {
-				await core.api.channels.editMessage(channelId, messageId, {
-					content: text.markdown,
-					allowed_mentions: wireMentions(text.pings),
+				await rest.call("PATCH /channels/:channel/messages/:message", {
+					params: { channel: channelId, message: messageId },
+					body: {
+						content: text.markdown,
+						allowed_mentions: wireMentions(text.pings),
+					},
 				});
 			},
 			async fetchMessage(channelId, messageId) {
 				try {
-					const m = await core.api.channels.getMessage(
-						channelId,
-						messageId,
+					const m = await rest.call(
+						"GET /channels/:channel/messages/:message",
+						{ params: { channel: channelId, message: messageId } },
 					);
 					return {
 						id: m.id,
@@ -175,73 +184,109 @@ export function createFramework({
 				}
 			},
 			async react(channelId, messageId, emoji) {
-				await core.api.channels.addMessageReaction(
-					channelId,
-					messageId,
-					emoji,
+				await rest.call(
+					"PUT /channels/:channel/messages/:message/reactions/:emoji/@me",
+					{
+						params: {
+							channel: channelId,
+							message: messageId,
+							emoji,
+						},
+					},
 				);
 			},
 			async unreact(channelId, messageId, emoji) {
-				await core.api.channels.deleteOwnMessageReaction(
-					channelId,
-					messageId,
-					emoji,
+				await rest.call(
+					"DELETE /channels/:channel/messages/:message/reactions/:emoji/@me",
+					{
+						params: {
+							channel: channelId,
+							message: messageId,
+							emoji,
+						},
+					},
 				);
 			},
 			async typing(channelId) {
-				await core.api.channels.showTyping(channelId);
+				await rest.call("POST /channels/:channel/typing", {
+					params: { channel: channelId },
+				});
 			},
 			emoji: async (guildId, emojiId) =>
-				guildEmoji(await core.api.guilds.getEmoji(guildId, emojiId)),
+				guildEmoji(
+					await rest.call("GET /guilds/:guild/emojis/:emoji", {
+						params: { guild: guildId, emoji: emojiId },
+					}),
+				),
 			setEmojiRoles: async (guildId, emojiId, roles, reason) =>
 				guildEmoji(
-					await core.api.guilds.editEmoji(
-						guildId,
-						emojiId,
-						{ roles: [...roles] },
-						{ reason },
-					),
+					await rest.call("PATCH /guilds/:guild/emojis/:emoji", {
+						params: { guild: guildId, emoji: emojiId },
+						body: { roles: [...roles] },
+						reason,
+					}),
 				),
 			async messages(channelId, limit) {
-				const list = await core.api.channels.getMessages(channelId, {
-					limit,
-				});
+				const list = await rest.call(
+					"GET /channels/:channel/messages",
+					{
+						params: { channel: channelId },
+						query: { limit },
+					},
+				);
 				return list.map((m) => ({ id: m.id, pinned: m.pinned }));
 			},
 			async deleteMessages(channelId, messageIds) {
 				const [only] = messageIds;
 				if (only !== undefined && messageIds.length === 1)
-					await core.api.channels.deleteMessage(channelId, only);
+					await rest.call(
+						"DELETE /channels/:channel/messages/:message",
+						{
+							params: { channel: channelId, message: only },
+						},
+					);
 				else if (messageIds.length > 1)
-					await core.api.channels.bulkDeleteMessages(channelId, [
-						...messageIds,
-					]);
+					await rest.call(
+						"POST /channels/:channel/messages/bulk-delete",
+						{
+							params: { channel: channelId },
+							body: { messages: [...messageIds] },
+						},
+					);
 			},
 			async setSlowmode(channelId, seconds, reason) {
-				await core.api.channels.edit(
-					channelId,
-					{ rate_limit_per_user: seconds },
-					{ reason },
-				);
+				await rest.call("PATCH /channels/:channel", {
+					params: { channel: channelId },
+					body: { rate_limit_per_user: seconds },
+					reason,
+				});
 			},
 			async createChannel(guildId, c) {
-				const created = await core.api.guilds.createChannel(guildId, {
-					name: c.name,
-					type: c.type,
-					parent_id: c.parentId,
-					topic: c.topic,
-					permission_overwrites: c.overwrites?.map((o) => ({
-						id: o.id,
-						type: o.type,
-						allow: String(o.allow),
-						deny: String(o.deny),
-					})),
-				});
+				const created = await rest.call(
+					"POST /guilds/:guild/channels",
+					{
+						params: { guild: guildId },
+						body: {
+							name: c.name,
+							type: c.type,
+							parent_id: c.parentId,
+							topic: c.topic,
+							permission_overwrites: c.overwrites?.map((o) => ({
+								id: o.id,
+								type: o.type,
+								allow: String(o.allow),
+								deny: String(o.deny),
+							})),
+						},
+					},
+				);
 				return { id: created.id };
 			},
 			async fetchChannel(channelId) {
 				try {
-					const c = await core.api.channels.get(channelId);
+					const c = await rest.call("GET /channels/:channel", {
+						params: { channel: channelId },
+					});
 					return {
 						id: c.id,
 						guildId: ("guild_id" in c && c.guild_id) || undefined,
@@ -255,9 +300,9 @@ export function createFramework({
 				}
 			},
 			async editChannel(channelId, { overwrites, ...edit }, reason) {
-				await core.api.channels.edit(
-					channelId,
-					{
+				await rest.call("PATCH /channels/:channel", {
+					params: { channel: channelId },
+					body: {
 						...edit,
 						...(overwrites
 							? {
@@ -272,38 +317,58 @@ export function createFramework({
 								}
 							: {}),
 					},
-					{ reason },
-				);
+					reason,
+				});
 			},
 			async deleteChannel(channelId, reason) {
-				await core.api.channels.delete(channelId, { reason });
+				await rest.call("DELETE /channels/:channel", {
+					params: { channel: channelId },
+					reason,
+				});
 			},
 			async reactionUsers(channelId, messageId, emoji, limit) {
-				const users = await core.api.channels.getMessageReactions(
-					channelId,
-					messageId,
-					emoji,
-					{ limit },
+				const users = await rest.call(
+					"GET /channels/:channel/messages/:message/reactions/:emoji",
+					{
+						params: {
+							channel: channelId,
+							message: messageId,
+							emoji,
+						},
+						query: { limit },
+					},
 				);
 				return users.map((u) => u.id);
 			},
 			async removeReaction(channelId, messageId, emoji, userId) {
-				await core.api.channels.deleteUserMessageReaction(
-					channelId,
-					messageId,
-					emoji,
-					userId,
+				await rest.call(
+					"DELETE /channels/:channel/messages/:message/reactions/:emoji/:user",
+					{
+						params: {
+							channel: channelId,
+							message: messageId,
+							emoji,
+							user: userId,
+						},
+					},
 				);
 			},
 			async dm(userId, view) {
-				const channel = await core.api.users.createDM(userId);
+				const channel = await rest.call("POST /users/@me/channels", {
+					body: { recipient_id: userId },
+				});
 				return await runtime.discord.send(channel.id, view);
 			},
 			async member(guildId, userId) {
 				try {
-					const m = await core.api.guilds.getMember(guildId, userId);
+					const m = await rest.call(
+						"GET /guilds/:guild/members/:user",
+						{
+							params: { guild: guildId, user: userId },
+						},
+					);
 					return {
-						user: userOf(core.rest.cdn, m.user),
+						user: userOf(rest.cdn, m.user),
 						nick: m.nick ?? undefined,
 						joinedAt: Date.parse(m.joined_at ?? ""),
 						roles: m.roles,
@@ -316,8 +381,10 @@ export function createFramework({
 			async user(userId) {
 				try {
 					return userOf(
-						core.rest.cdn,
-						await core.api.users.get(userId),
+						rest.cdn,
+						await rest.call("GET /users/:user", {
+							params: { user: userId },
+						}),
 					);
 				} catch (e) {
 					if (discordErrorCode(e) === 10013) return undefined; // Unknown User
@@ -325,33 +392,39 @@ export function createFramework({
 				}
 			},
 			async addRole(guildId, userId, roleId, reason) {
-				await core.api.guilds.addRoleToMember(guildId, userId, roleId, {
-					reason,
-				});
+				await rest.call(
+					"PUT /guilds/:guild/members/:user/roles/:role",
+					{
+						params: { guild: guildId, user: userId, role: roleId },
+						reason,
+					},
+				);
 			},
 			async removeRole(guildId, userId, roleId, reason) {
-				await core.api.guilds.removeRoleFromMember(
-					guildId,
-					userId,
-					roleId,
+				await rest.call(
+					"DELETE /guilds/:guild/members/:user/roles/:role",
 					{
+						params: { guild: guildId, user: userId, role: roleId },
 						reason,
 					},
 				);
 			},
 			async roleMemberCounts(guildId) {
-				const counts =
-					await core.api.guilds.getRoleMemberCounts(guildId);
+				const counts = await rest.call(
+					"GET /guilds/:guild/roles/member-counts",
+					{ params: { guild: guildId } },
+				);
 				return new Map(Object.entries(counts));
 			},
 			async ban(guildId, userId, reason) {
-				await core.api.guilds.banUser(guildId, userId, {}, { reason });
+				await rest.call("PUT /guilds/:guild/bans/:user", {
+					params: { guild: guildId, user: userId },
+					body: {},
+					reason,
+				});
 			},
 		},
-		elements: new ElementStore(() => {
-			if (!globalKnex) throw new Error("no database configured");
-			return globalKnex;
-		}),
+		elements: new ElementStore(db),
 		docs: {
 			page(path) {
 				const page = docs.page(path);
@@ -392,7 +465,7 @@ export function createFramework({
 		schedule: (guildId, kind, data, opts) =>
 			timedEvents.queue(
 				{
-					for_guild: guildId,
+					guildId,
 					search: opts.search,
 					content: {
 						kind: "feature",

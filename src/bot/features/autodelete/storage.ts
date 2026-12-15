@@ -2,7 +2,18 @@
 // one the handler that deletes messages (handler.ts) reads too, and the guild's rule limit
 // (`autodelete_limit`).
 
-import GuildRow, { type NotPromise, tryParse } from "../../../db/guild-row";
+import GuildRow, { type NotPromise } from "../../../db/guild-row";
+import {
+	arrayOf,
+	boolean,
+	literal,
+	number,
+	object,
+	oneOf,
+	readStored,
+	string,
+	type Check,
+} from "../../../db/stored-json";
 
 type AutodeleteInfo = {
 	prefix: { prefix: string };
@@ -73,15 +84,68 @@ type AutodeleteField = {
 	nextID: number;
 };
 
-const fieldFrom = (stored: string | undefined): AutodeleteField =>
-	tryParse(stored, { rules: [], nextID: 1 });
+const ids = arrayOf(string);
+/** what every kind of rule has */
+const COMMON = {
+	duration: oneOf(
+		number,
+		object({ type: literal("autoreact"), reactions: arrayOf(string) }),
+		object({ type: literal("autopublish") }),
+	),
+	id: number,
+};
+const OPTIONAL = {
+	apply_roles: object({ exclude: ids, include_only: ids }),
+	only_channels: ids,
+	paused_channels: ids,
+	disabled: boolean,
+};
+const ruleOf = <K extends string, F extends Record<string, Check<unknown>>>(
+	type: K,
+	fields: F,
+) => object({ type: literal(type), ...COMMON, ...fields }, OPTIONAL);
+const RULE = oneOf(
+	ruleOf("prefix", { prefix: string }),
+	ruleOf("user", { user: string }),
+	ruleOf("channel", { channel: string }),
+	ruleOf("role", { role: string }),
+	ruleOf("counting", { channel: string }),
+	ruleOf("textonly", { channel: string }),
+	ruleOf("match", {
+		channels: ids,
+		users: ids,
+		roles: ids,
+		messages: oneOf(
+			object({ type: literal("all") }),
+			object({ type: literal("textonly") }),
+			object({ type: literal("prefix"), prefixes: ids }),
+		),
+	}),
+) as Check<AutodeleteRule>;
+const CHECK: Check<AutodeleteField> = object({
+	rules: arrayOf(RULE),
+	nextID: number,
+});
+
+const fieldFrom = (stored: unknown, guildId: string): AutodeleteField =>
+	readStored(
+		stored,
+		CHECK,
+		{ rules: [], nextID: 1 },
+		"guilds.autodelete",
+		guildId,
+	);
 
 /** updateJson for the rules. */
 function updateRules<R>(
 	row: GuildRow,
 	change: (field: AutodeleteField) => NotPromise<R>,
 ): Promise<R> {
-	return row.updateJson("autodelete", fieldFrom, change);
+	return row.updateJson(
+		"autodelete",
+		(stored) => fieldFrom(stored, row.guild),
+		change,
+	);
 }
 
 /** The guild's limit on rules (30 unless an owner changed it). */
@@ -97,7 +161,8 @@ export async function setRuleLimit(
 }
 
 export async function listRules(guildId: string): Promise<AutodeleteRule[]> {
-	return fieldFrom(await new GuildRow(guildId).get("autodelete")).rules;
+	return fieldFrom(await new GuildRow(guildId).get("autodelete"), guildId)
+		.rules;
 }
 
 /** The new rule's id, or the guild's limit if it has that many rules already. */

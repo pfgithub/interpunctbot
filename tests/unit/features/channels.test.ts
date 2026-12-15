@@ -66,13 +66,20 @@ describe("purge", () => {
 	});
 
 	it("checks the count first", async () => {
-		const ctx = testCtx({ settings: { getPrefix: async () => "?" } });
-		const error = async (count: number) => {
-			const r = await purge.run(ctx, { count });
+		const ctx = testCtx({
+			surface: "text",
+			settings: { getPrefix: async () => "?" },
+		});
+		const error = async (count: number, on = ctx) => {
+			const r = await purge.run(on, { count });
 			return r.kind === "error" ? r.error.text.markdown : r.kind;
 		};
 		expect(await error(0)).toBe(
 			"A message limit must be given, such as `?purge 25`",
+		);
+		// on slash, the example is the slash command with its option
+		expect(await error(0, testCtx({ surface: "slash" }))).toBe(
+			"A message limit must be given, such as `/purge` `count:25`",
 		);
 		expect(await error(-2)).toBe("Message limit must be positive.");
 		expect(await error(101)).toBe(

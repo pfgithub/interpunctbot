@@ -996,7 +996,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!autodelete add` has a new home. Autodelete rules are set up in one place now: `/autodelete` (or `autodelete`), then **Add a rule**, or **Edit** on a rule to change or remove it.",
+			"content": "<@30>, `ip!autodelete add` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1009,7 +1009,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!autodelete add` has a new home. Autodelete rules are set up in one place now: `/autodelete` (or `autodelete`), then **Add a rule**, or **Edit** on a rule to change or remove it.",
+			"content": "<@30>, `ip!autodelete add` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1024,7 +1024,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!autodelete add` has a new home. Autodelete rules are set up in one place now: `/autodelete` (or `autodelete`), then **Add a rule**, or **Edit** on a rule to change or remove it.",
+			"content": "<@31>, `ip!autodelete add` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1037,7 +1037,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!autodelete remove` has a new home. Autodelete rules are set up in one place now: `/autodelete` (or `autodelete`), then **Add a rule**, or **Edit** on a rule to change or remove it.",
+			"content": "<@30>, `ip!autodelete remove` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1050,7 +1050,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!autodelete remove` has a new home. Autodelete rules are set up in one place now: `/autodelete` (or `autodelete`), then **Add a rule**, or **Edit** on a rule to change or remove it.",
+			"content": "<@30>, `ip!autodelete remove` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1065,7 +1065,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!autodelete remove` has a new home. Autodelete rules are set up in one place now: `/autodelete` (or `autodelete`), then **Add a rule**, or **Edit** on a rule to change or remove it.",
+			"content": "<@31>, `ip!autodelete remove` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],

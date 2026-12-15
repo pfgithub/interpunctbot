@@ -2,7 +2,17 @@
 
 import { ChannelType } from "discord-api-types/v10";
 import { humanList, stripMentions } from "../../../lib/text";
-import { arg, command, fail, raw, reply, type Ctx } from "../../framework";
+import {
+	arg,
+	callOf,
+	command,
+	fail,
+	raw,
+	reply,
+	type Command,
+	type Ctx,
+} from "../../framework";
+import { beforeCommand, code } from "../../framework/naming";
 
 const TEXT_CHANNEL: number = ChannelType.GuildText;
 
@@ -24,7 +34,10 @@ function mentionedChannels(ctx: Ctx, text: string) {
 	});
 }
 
-export const send = command({
+const prefixOf = async (ctx: Ctx) =>
+	ctx.guild ? await ctx.guild.settings.getPrefix() : "";
+
+export const send: Command = command({
 	name: "send",
 	docs: {
 		args: { message: { label: ["channels", "message"] } },
@@ -50,15 +63,12 @@ export const send = command({
 	text: { aliases: ["channels sendmany"] },
 	slash: false,
 	async run(ctx, { message }) {
-		const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
 		const channels = mentionedChannels(ctx, message);
 		if (channels.length === 0)
 			return fail(
 				raw(`**No channels were tagged!**
 To send a message to multiple channels, tag every channel you want to send the message to, like this:
-\`\`\`
-${prefix}send This is my great message! #rules #general
-\`\`\`
+${(await callOf(ctx, send, { message: "This is my great message! #rules #general" })).markdown}
 > More Info: ${MORE_INFO}`),
 			);
 
@@ -86,7 +96,7 @@ ${prefix}send This is my great message! #rules #general
 			if (ctx.textMessage?.content.includes("channels sendMany"))
 				return reply(
 					raw(
-						`Message sent. \`${prefix}channels sendMany\` has been renamed, next time you can use \`${prefix}send #channels …message\``,
+						`Message sent. ${code(beforeCommand(await prefixOf(ctx)) + "channels sendMany").markdown} has been renamed, next time you can use ${(await callOf(ctx, send, { message: "#channels …message" })).markdown}`,
 					),
 					{ tone: "warning" },
 				);

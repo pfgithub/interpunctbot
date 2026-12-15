@@ -19,9 +19,8 @@ import {
 	type Media,
 } from "../../framework";
 import { cdn, label, LOADING, markers, send, type Topic } from "./common";
-import { sampleRoute } from "./route";
+import { press, sampleRoute } from "./route";
 
-const press = (name: string) => sampleRoute.id("b", name);
 const BLURPLE = 0x5865f2;
 /** Discord's red: the destructive confirmation's accent (plans/ux-style.md M6) */
 const RED = 0xda373c;

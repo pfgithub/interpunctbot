@@ -1,41 +1,43 @@
-// src/observability/metrics.ts, src/lib/prometheus.ts and src/observability/log.ts helpers
+// src/observability/metrics.ts, src/lib/prometheus.ts, src/observability/log.ts and env.ts helpers
 // that don't need a bot.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Counter, Registry } from "../../src/lib/prometheus";
 import { routeTemplate } from "../../src/observability/metrics";
-import { formatLine } from "../../src/observability/log";
+import { formatLine, journalText } from "../../src/observability/log";
+import { env } from "../../src/env";
 
 describe("routeTemplate", () => {
-	it("replaces ids, tokens and emoji, keeps Discord's route words", () => {
+	it("is the route table's template, so ids, tokens and emoji never become labels", () => {
 		expect(
 			routeTemplate(
 				"/channels/123456789012345678/messages/223456789012345678",
 			),
-		).toBe("/channels/:id/messages/:id");
+		).toBe("/channels/:channel/messages/:message");
 		expect(
 			routeTemplate("/channels/1/messages/2/reactions/%F0%9F%91%8D/@me"),
-		).toBe("/channels/:id/messages/:id/reactions/:emoji/@me");
+		).toBe("/channels/:channel/messages/:message/reactions/:emoji/@me");
 		expect(
 			routeTemplate("/channels/1/messages/2/reactions/custom:999/123"),
-		).toBe("/channels/:id/messages/:id/reactions/:emoji/:id");
+		).toBe("/channels/:channel/messages/:message/reactions/:emoji/:user");
 		expect(
 			routeTemplate(
 				"/interactions/1/aW50ZXJhY3Rpb246MTIzNDU2Nzg5/callback",
 			),
-		).toBe("/interactions/:id/:token/callback");
+		).toBe("/interactions/:interaction/:token/callback");
 		expect(
 			routeTemplate("/webhooks/1/some_Token-abc/messages/@original"),
-		).toBe("/webhooks/:id/:token/messages/@original");
+		).toBe("/webhooks/:app/:token/messages/:message");
 		expect(routeTemplate("/guilds/1/members/2/roles/3?reason=x")).toBe(
-			"/guilds/:id/members/:id/roles/:id",
+			"/guilds/:guild/members/:user/roles/:role",
 		);
 		expect(routeTemplate("/users/@me/channels")).toBe(
 			"/users/@me/channels",
 		);
-		expect(routeTemplate("/guilds/1/Something-Odd")).toBe(
-			"/guilds/:id/:other",
-		);
+	});
+	it("is _unmatched for a route not in the table", () => {
+		expect(routeTemplate("/guilds/1/Something-Odd")).toBe("_unmatched");
+		expect(routeTemplate("/users/@me")).toBe("_unmatched");
 	});
 });
 
@@ -64,5 +66,26 @@ describe("formatLine", () => {
 		const r = formatLine("failed", { err: new TypeError("bad thing") });
 		expect(r.line).toBe(`failed err="TypeError: bad thing"`);
 		expect(r.stack).toMatch(/^\s+at /);
+	});
+});
+
+describe("journalText", () => {
+	it("prefixes every line with the priority and tags the first with the process", () => {
+		expect(
+			journalText("error", "failed err=x\n    at f\n    at g", "2"),
+		).toBe("<3>failed err=x process=2\n<3>    at f\n<3>    at g\n");
+		expect(journalText("info", "hi", "")).toBe("<6>hi\n");
+	});
+});
+
+describe("env.journalStream", () => {
+	afterEach(() => vi.unstubAllEnvs());
+	it("is systemd's device:inode, or undefined", () => {
+		vi.stubEnv("JOURNAL_STREAM", "8:12345");
+		expect(env.journalStream).toEqual({ device: "8", inode: "12345" });
+		vi.stubEnv("JOURNAL_STREAM", "nonsense");
+		expect(env.journalStream).toBeUndefined();
+		vi.stubEnv("JOURNAL_STREAM", "");
+		expect(env.journalStream).toBeUndefined();
 	});
 });

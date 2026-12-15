@@ -48,9 +48,9 @@ import {
 import { startStats } from "../observability/db-stats";
 import { answerStatsRequests } from "../observability/stats-ipc";
 import { flushUsage, startUsage } from "../observability/command-usage";
-import { log, setLogShard } from "../observability/log";
+import { log, setLogProcess } from "../observability/log";
 import * as metrics from "../observability/metrics";
-import { globalConfig } from "../config";
+import { globalConfig, loadConfig } from "../config";
 import { statePath } from "../paths";
 import { isFirstProcess, processId } from "../transport/edge-client";
 import { runInBackground } from "../observability/background";
@@ -78,24 +78,26 @@ export type Bot = Connection & {
 export function createBot(
 	opts: { extendFeatures?: (features: Feature[]) => Feature[] } = {},
 ): Bot {
+	// the settings file now: a broken one stops the bot before it connects
+	loadConfig();
 	const connection = createConnection();
-	const { core, guildState } = connection;
+	const { rest, guildState } = connection;
 	const collectors = createCollectors(guildState);
 	const readyTime = new ReadyTime();
 	const timedEvents = new TimedEvents((event, due) =>
 		runTimedEvent(event, due, {
-			rest: core.rest,
+			rest,
 			feature: (guildId, kind, data, at) =>
 				framework.runTimedEvent(guildId, kind, data, at),
 		}),
 	);
 	const { framework, docs, sensitivePictures } = createFramework({
-		core,
+		rest,
 		guildState,
 		collectors,
 		timedEvents,
 		features: (opts.extendFeatures ?? ((f) => f))(
-			featureList({ core, readyTime }),
+			featureList({ ...connection, readyTime }),
 		),
 	});
 	const slashCommands = slashCommandList(framework, docs);
@@ -113,7 +115,7 @@ export function createBot(
 
 /** Connect the bot, answer its events and start its jobs. */
 export function startBot(bot: Bot): void {
-	const { core, gateway, guildState, framework, timedEvents } = bot;
+	const { core, rest, gateway, guildState, framework, timedEvents } = bot;
 	log.info("Starting inter·punct bot");
 	connectGateway(gateway);
 	listenForMessages(bot);
@@ -125,7 +127,9 @@ export function startBot(bot: Bot): void {
 		inCache: (id) => guildState.has(id),
 		isBotInGuild: async (id) => {
 			try {
-				await core.rest.get(d.Routes.guild(id));
+				await rest.call("GET /guilds/:guild", {
+					params: { guild: id },
+				});
 				return true;
 			} catch (e) {
 				const code = discordErrorCode(e);
@@ -140,8 +144,9 @@ export function startBot(bot: Bot): void {
 		reportRestart(
 			statePath(".restarting"),
 			async (channel, message, content) => {
-				await core.api.channels.editMessage(channel, message, {
-					content,
+				await rest.call("PATCH /channels/:channel/messages/:message", {
+					params: { channel, message },
+					body: { content },
 				});
 			},
 			Date.now(),
@@ -190,7 +195,7 @@ export function startBot(bot: Bot): void {
 	});
 	// Prometheus metrics (src/observability/metrics.ts): with INTERPUNCT_METRICS_PORT set, bot process N
 	// serves /metrics on 127.0.0.1:(port + N).
-	setLogShard(processId());
+	setLogProcess(String(processId()));
 	metrics.startMetrics(processId());
 	if (env.heartbeat) startHeartbeat(bot);
 
@@ -223,7 +228,10 @@ export function startBot(bot: Bot): void {
 			guilds: guildState,
 			timedEvents,
 			crosspost: async (channelId, messageId) => {
-				await core.api.channels.crosspostMessage(channelId, messageId);
+				await rest.call(
+					"POST /channels/:channel/messages/:message/crosspost",
+					{ params: { channel: channelId, message: messageId } },
+				);
 			},
 		}).catch((e: unknown) =>
 			reportError(msg.guild_id ?? "0", "MessageCreate", e, {

@@ -1,8 +1,7 @@
 // inspirobot: a random poster from inspirobot.me.
 
-import { command, raw, reply, type Requires } from "../../framework";
-
-const fun: Requires = { fun: true };
+import { command, raw, reply } from "../../framework";
+import { fun } from "./requires";
 
 /** How long each request to inspirobot may take. */
 const INSPIROBOT_TIMEOUT_MS = 15_000;

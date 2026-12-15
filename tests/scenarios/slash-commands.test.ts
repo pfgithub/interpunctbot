@@ -458,17 +458,17 @@ describe("slash commands", () => {
 				str("message", "far future"),
 			]);
 			const rows = await t.bot.query<any>(
-				"select time, event, completed, status, search, created_time from timed_events where search = ?",
+				"select due_at, event, completed, status, search, created_at from timed_events where search = ?",
 				["REMINDME:" + s.member.id],
 			);
 			expect(rows).toHaveLength(1);
 			const row = rows[0];
 			expect(row.status).toBe("NEW");
 			expect(Boolean(row.completed)).toBe(false);
-			expect(Number(row.time) - before).toBeGreaterThanOrEqual(
+			expect(Number(row.due_at) - before).toBeGreaterThanOrEqual(
 				11 * 86400000,
 			);
-			expect(Number(row.time) - before).toBeLessThan(
+			expect(Number(row.due_at) - before).toBeLessThan(
 				11 * 86400000 + 60_000,
 			);
 			const ev = dbJson(row.event);

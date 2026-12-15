@@ -25,7 +25,7 @@ describe("debug test commands need fun", () => {
 		guild.addMember(member);
 		if (funOff)
 			await t.bot.query(
-				"insert into guilds (id, prefix, fun_enabled) values (?, 'ip!', 'false')",
+				"insert into guilds (id, prefix, fun_enabled) values (?, 'ip!', false)",
 				[guild.id],
 			);
 		t.discord.deliverGuild(guild);
@@ -51,7 +51,7 @@ describe("debug test commands need fun", () => {
 			);
 		}
 		const reports = await t.bot.query(
-			"select * from error_reports where guild = ?",
+			"select * from error_reports where guild_id = ?",
 			[s.guild.id],
 		);
 		expect(reports).toHaveLength(0);
@@ -71,7 +71,7 @@ describe("debug test commands need fun", () => {
 				async () =>
 					(
 						await t.bot.query(
-							"select * from error_reports where guild = ?",
+							"select * from error_reports where guild_id = ?",
 							[s.guild.id],
 						)
 					).length,

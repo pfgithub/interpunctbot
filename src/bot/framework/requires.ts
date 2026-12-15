@@ -224,7 +224,7 @@ async function runnerDenial(
 		md`You need the **${name}** permission${raw(inChannel ? " in this channel" : "")} to ${await action()}.`;
 	if (perm !== "manage_server") return await need();
 	// The bot manager role is gone: someone who had it is told why it stopped working.
-	const { role } = await guild.settings.getManageBotRole();
+	const role = await guild.settings.getManageBotRole();
 	if (!role || !roles.includes(role)) return await need();
 	const named = roleDisplay(ctx.guilds, guild.id, role);
 	return md`You need the **Manage Server** permission to ${await action()}. The ${raw(named)} role doesn't count anymore, because I no longer have a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles.`;
