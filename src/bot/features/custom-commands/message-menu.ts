@@ -43,6 +43,9 @@ import { savedRepliesCommand } from "./panel";
 import { replyName, saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
 import { firstLine } from "../../../lib/text";
+import { hasPermissions } from "../../../lib/permissions";
+import type { ChannelId } from "../../../lib/snowflake";
+import { PermissionFlagsBits as P } from "discord-api-types/v10";
 
 /** Discord's limit for a select's options. */
 const MAX_OPTIONS = 25;
@@ -156,6 +159,26 @@ async function repliesOf(guildId: string) {
 		.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/**
+ * Whether the member may send in `channelId` themselves: the answer is the bot's message,
+ * but it's posted for them, so it goes only where they could post it.
+ */
+function canSendIn(ctx: Ctx, channelId: ChannelId): boolean {
+	const guildId = ctx.guild?.id;
+	if (guildId === undefined) return false;
+	return (
+		hasPermissions(
+			ctx.guilds.permissionsFor(
+				guildId,
+				channelId,
+				ctx.user.id,
+				ctx.user.roles,
+			),
+			P.ViewChannel | P.SendMessages,
+		) === true
+	);
+}
+
 export const answerAction = messageAction({
 	id: "answer",
 	label: "Answer with a saved reply",
@@ -163,6 +186,7 @@ export const answerAction = messageAction({
 		return (
 			!!ctx.guild &&
 			m.authorId !== ctx.guilds.botUserId &&
+			canSendIn(ctx, m.channelId) &&
 			(await repliesOf(ctx.guild.id)).length > 0
 		);
 	},
@@ -208,14 +232,23 @@ export const answerAction = messageAction({
 export const answerRoute = route({
 	prefix: "ANSWERREPLY",
 	requires: { guild: true },
+	// the ids the form's custom_id carries (answerAction made it from the message)
 	parse: ([channel, message]) =>
-		channel && message ? { channel, message } : undefined,
+		channel && message
+			? { channel: channel as ChannelId, message }
+			: undefined,
 	async handle(ctx, { channel, message }): Promise<Response> {
 		const name = ctx.input?.chosen("reply")[0];
 		const chosen = (await repliesOf(ctx.guild.id)).find(
 			(r) => r.name === name,
 		);
 		if (!chosen) return warn("That reply was removed meanwhile.");
+		if (!canSendIn(ctx, channel))
+			return fail(
+				raw(
+					"You need **Send Messages** in that channel to answer there.",
+				),
+			);
 		const prefix = await ctx.guild.settings.loadPrefix();
 		// the reply notifies the member who asked; nothing in the text pings
 		const quiet = (t: string) =>

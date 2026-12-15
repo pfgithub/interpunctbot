@@ -266,25 +266,47 @@ describe("saved replies: /command and the message menu", () => {
 		).toEqual([]);
 	}, 60_000);
 
-	it("KNOWN BUG: a member who can't send in the channel can still answer there with a saved reply", async () => {
-		await play([
+	it("Answer with a saved reply only where the member can send: not offered, and refused if lost meanwhile", async () => {
+		const deny: Step = {
+			editPermissions: {
+				channel: "help",
+				overwrites: [{ for: "member", deny: ["SendMessages"] }],
+			},
+		};
+		const added: Step[] = [
 			{ as: "mod", in: "help", slash: "command" },
 			{ click: "Add a reply" },
 			{ submit: { Name: "apply", Reply: "Fill in the form" } },
-			{
-				editPermissions: {
-					channel: "help",
-					overwrites: [{ for: "member", deny: ["SendMessages"] }],
-				},
-			},
+		];
+		const ask: Step[] = [
 			{
 				as: "member",
 				menu: "interpunct",
 				on: { contains: "how do I apply" },
 			},
 			{ click: "Answer with a saved reply" },
+		];
+		// can't send there: the menu doesn't offer it
+		const flow = parseFlow(
+			{ name: "test", world, steps: [...added, deny, ...ask] },
+			"test",
+		);
+		const run = await runFlow(t.discord, flow);
+		expect(run.failed?.text).toContain("Answer with a saved reply");
+		// lost Send Messages while the form was open: refused, nothing posted
+		await play([
+			...added,
+			...ask,
+			deny,
 			{ submit: { Reply: ["ip!apply"] } },
-			{ expect: { last: { contains: "Answered." } } },
+			{
+				expect: {
+					last: {
+						contains:
+							"You need **Send Messages** in that channel to answer there.",
+					},
+				},
+			},
 		]);
 	}, 60_000);
 
