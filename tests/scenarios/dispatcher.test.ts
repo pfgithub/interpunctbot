@@ -392,7 +392,7 @@ describe("dispatcher", () => {
 			expect(await run(s.general, s.owner, "ip!settings events"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> \`settings events\` has been renamed to \`messages\` as part of Interpunct Bot 3.0. See </help:<id>> for more information. Join the support server in \`ip!about\` if you have any issues.",
+					  "<@<user:owner>>, <:error:0> \`ip!settings events\` has been renamed to \`ip!messages\` as part of Interpunct Bot 3.0. See </help:<id>> for more information. Join the support server in \`ip!about\` if you have any issues.",
 					]
 				`);
 			expect(await run(s.general, s.owner, "ip!settings events welcome"))

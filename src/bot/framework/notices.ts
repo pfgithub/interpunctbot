@@ -20,11 +20,12 @@ export function renamed(
 	version = "3.0",
 ): Command {
 	return notice(oldName.toLowerCase(), async (ctx) => {
+		const prefix = await loadCommandPrefix(ctx);
 		const help = await nameCommand(ctx, { slash: "help", text: "help" });
 		const about = await nameCommand(ctx, { text: "about" });
 		return fail(
 			raw(
-				`\`${oldName}\` has been renamed to \`${newName}\` as part of Interpunct Bot ${version}. See ${help.markdown} for more information. Join the support server in ${about.markdown} if you have any issues.`,
+				`\`${typedCommand(prefix, oldName)}\` has been renamed to \`${typedCommand(prefix, newName)}\` as part of Interpunct Bot ${version}. See ${help.markdown} for more information. Join the support server in ${about.markdown} if you have any issues.`,
 			),
 		);
 	});

@@ -146,7 +146,7 @@ To see a role's ID, turn on Developer Mode in Discord's settings (Advanced), the
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings lists 1`] = `
 [
-  "<@<user:member>>, <:error:0> \`settings lists\` has been renamed to \`lists [add/edit/remove]\` as part of Interpunct Bot 3.0. See </help:<id>> for more information. Join the support server in \`ip!about\` if you have any issues.",
+  "<@<user:member>>, <:error:0> \`ip!settings lists\` has been renamed to \`ip!lists [add/edit/remove]\` as part of Interpunct Bot 3.0. See </help:<id>> for more information. Join the support server in \`ip!about\` if you have any issues.",
 ]
 `;
 
@@ -158,7 +158,7 @@ exports[`channel management > removed and renamed commands > each notice > ip!se
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings speedrun 1`] = `
 [
-  "<@<user:member>>, <:error:0> \`settings speedrun\` has been renamed to \`speedrun set\` as part of Interpunct Bot 3.0. See </help:<id>> for more information. Join the support server in \`ip!about\` if you have any issues.",
+  "<@<user:member>>, <:error:0> \`ip!settings speedrun\` has been renamed to \`ip!speedrun set\` as part of Interpunct Bot 3.0. See </help:<id>> for more information. Join the support server in \`ip!about\` if you have any issues.",
 ]
 `;
 
