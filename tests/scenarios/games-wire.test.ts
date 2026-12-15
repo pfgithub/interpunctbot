@@ -302,34 +302,6 @@ describe("games on the wire", () => {
 		expect(t.discord.redact(r.data)).toMatchSnapshot();
 	});
 
-	it("debug commands: spooky, help2 and their buttons", async () => {
-		const s = setup();
-		const mark = t.discord.mark();
-		const spooky = await text(s.general, s.alice, "ip!spooky");
-		await click(spooky, s.bob, buttons(rowsOf(spooky))[0]!.custom_id!);
-		const help2 = await text(s.general, s.alice, "ip!help2");
-		await click(help2, s.bob, buttons(rowsOf(help2))[0]!.custom_id!);
-		// the safe-mode test buttons, as bob sees them (the first press changes the message)
-		const safeButtons = t.discord.olderRender(
-			t.discord.botMessageWith(
-				s.general,
-				["#0#TESTSAFEMODE|error", "#1#TESTSAFEMODE|success"],
-				"a message",
-			),
-		);
-		const safe = await click(safeButtons, s.bob, "#0#TESTSAFEMODE|error");
-		expect(safe.type).toBe(7);
-		await click(safeButtons, s.bob, "#1#TESTSAFEMODE|success");
-		expect(
-			JSON.parse(
-				JSON.stringify(wire(mark)).replace(
-					/fancy! a message! neat! \d+/g,
-					"fancy! a message! neat! <now>",
-				),
-			),
-		).toMatchSnapshot();
-	});
-
 	it("rock paper scissors keeps working after a restart; a libfancy button has expired", async () => {
 		const s = setup();
 		const mark = t.discord.mark();
@@ -369,6 +341,9 @@ describe("the game commands' text forms", () => {
 				[guild.id],
 			);
 		t.discord.deliverGuild(guild);
+		// the fun-off refusal links /settings once the bot has read the commands' ids, so
+		// a test that runs first, or alone, waits for that
+		if (funOff) await t.bot.waitForEvent({ event: "slashIdsRead" });
 		return { guild, general, alice, owner: guild.owner };
 	}
 
@@ -403,8 +378,6 @@ describe("the game commands' text forms", () => {
 		"calculator",
 		"battleship",
 		"goi",
-		"spooky",
-		"help2",
 	];
 
 	it("with words after the name", async () => {
