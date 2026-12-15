@@ -1,9 +1,9 @@
 // Docs markup → Discord (help in Discord: markupToDiscord) and → Markdown for the outside
-// world (markupToMarkdown: top.gg and the website's summaries).
+// world (markupToMarkdown: top.gg's text). The website has its own renderer (site/markup.ts).
 
 import { escapeDocsText as safe } from "../../bot/framework/markup";
 import { typedCommand } from "../../bot/framework/naming";
-import { slashFormText } from "../slash-forms";
+import { slashCommandLink, slashFormText } from "../slash-forms";
 import { nullProto } from "../../lib/safekeys";
 import { docsUrl, type RegisteredPage, type DocsRegistry } from "../registry";
 import { slashMentionMarkdown, slashPathWords } from "../../bot/slash-mentions";
@@ -75,27 +75,6 @@ const commandDocs = (
 		? undefined
 		: (page as CommandPageSummary);
 };
-
-/** The docs page of the command whose slash words are `words`, if there is one. */
-function slashDocsPath(docs: DocsRegistry, words: string): string | undefined {
-	const cmd = docs.commandWithSlashPath(words);
-	return cmd && docs.commandPath(cmd.name);
-}
-
-/**
- * A slash command in code style (`shown`: its words as the renderer writes them), linked
- * with `url` to the help page of the command whose words are `words`, if it has one.
- */
-export function slashCommandLink(
-	docs: DocsRegistry,
-	words: string,
-	shown: string,
-	url: (docsPath: string) => string,
-): string {
-	const page = slashDocsPath(docs, words);
-	const code = "`/" + shown + "`";
-	return page === undefined ? code : `[${code}](${url(page)})`;
-}
 
 /**
  * `help <page>` for a docs page, as typed (`raw`) and escaped (`safe`):

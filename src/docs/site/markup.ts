@@ -3,7 +3,7 @@
 
 import type { DocsRegistry } from "../registry";
 import { slashPathWords } from "../../bot/slash-mentions";
-import { slashCommandLink } from "../markup/discord";
+import { slashCommandLink } from "../slash-forms";
 import { slashPlainText } from "../markup/plain";
 import { renderMarkup, type MarkupArg } from "../markup/parse";
 import { callRenderer, isDocsEmoji, type Renderers } from "../markup/functions";

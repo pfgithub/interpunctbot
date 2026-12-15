@@ -119,3 +119,24 @@ export function slashFormText(
 		].join(" ")
 	);
 }
+
+/** The docs page of the command whose slash words are `words`, if there is one. */
+function slashDocsPath(docs: DocsRegistry, words: string): string | undefined {
+	const cmd = docs.commandWithSlashPath(words);
+	return cmd && docs.commandPath(cmd.name);
+}
+
+/**
+ * A slash command in code style (`shown`: its words as the renderer writes them), linked
+ * with `url` to the help page of the command whose words are `words`, if it has one.
+ */
+export function slashCommandLink(
+	docs: DocsRegistry,
+	words: string,
+	shown: string,
+	url: (docsPath: string) => string,
+): string {
+	const page = slashDocsPath(docs, words);
+	const code = "`/" + shown + "`";
+	return page === undefined ? code : `[${code}](${url(page)})`;
+}
