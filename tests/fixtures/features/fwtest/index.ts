@@ -190,13 +190,6 @@ const failCommand = command({
 	run: () => fail("That didn't work."),
 });
 
-const fancyFail = command({
-	name: "fwtest fancyfail",
-	docs: docs("Fails in the fancy error style."),
-	args: {},
-	run: () => fail("That didn't work."),
-});
-
 const crash = command({
 	name: "fwtest crash",
 	docs: docs("Throws."),
@@ -241,7 +234,6 @@ export const frameworkTest: Feature = {
 		counterCommand,
 		postCommand,
 		failCommand,
-		fancyFail,
 		crash,
 		slow,
 		save,

@@ -165,8 +165,7 @@ D's share (framework, docs, the bot's own files, tests/harness, tests/unit, test
     - `DocsPage`/`RegisteredPage` could be a union of command, topic and error pages (a command page's `summaries.usage` is the only optional part that says which).
 - **Bot files:** `src/bot/events/` holds a periodic job (`activity.ts`) and a text fallback, not gateway events.
 - **Tests:**
-    - `tests/unit/framework/fwharness.ts` is an abbreviated name; `memory-db.ts` runs only the baseline migration, so its "real schema" is the baseline's.
-    - The fixture's `fwtest fancyfail` duplicates `fwtest fail`.
+    - `tests/unit/framework/memory-db.ts` runs only the baseline migration, so its "real schema" is the baseline's.
 
 ## Left after B's second pass
 
