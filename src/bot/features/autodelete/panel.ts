@@ -315,139 +315,157 @@ function part(title: string, hint: string, menu: Select<Msg>) {
 	return [textBlock(raw(`**${title}**\n-# ${hint}`)), row<Msg>(menu)];
 }
 
-function renderDraft(d: Draft, ctx: GuildCtx) {
+/** Cancel; for a saved rule, also Turn this rule off (or on) and Delete this rule. */
+function draftTopRow(d: Draft) {
+	const id = d.id;
+	return row<Msg>(
+		button({ label: "‹ Cancel", on: { t: "cancel" } }),
+		...(id === undefined
+			? []
+			: [
+					// saved at once, unlike the rest of the page: turning a rule off is quick
+					button<Msg>({
+						label: d.disabled
+							? "Turn this rule on"
+							: "Turn this rule off",
+						emoji: d.disabled ? "▶️" : "⏸️",
+						on: { t: "toggle", id },
+					}),
+					button<Msg>({
+						label: "Delete this rule",
+						style: "danger",
+						on: { t: "delete", id },
+					}),
+				]),
+	);
+}
+
+/** Where the rule deletes, and whose messages. */
+function whereAndFromParts(d: Draft) {
+	return [
+		...part(
+			"Delete messages in",
+			"Channels or categories. None chosen: every channel.",
+			channelSelect<Msg>({
+				placeholder: "Every channel",
+				min: 0,
+				max: 25,
+				defaults: d.channels,
+				channelTypes: WHERE_TYPES,
+				on: { t: "set", part: "where", values: [] },
+			}),
+		),
+		...part(
+			"From",
+			"Users, bots or roles. None chosen: anyone.",
+			mentionableSelect<Msg>({
+				placeholder: "Anyone",
+				min: 0,
+				max: 25,
+				defaults: [
+					...d.users.map((user) => ({ user })),
+					...d.roles.map((role) => ({ role })),
+				],
+				on: { t: "set", part: "from", values: [] },
+			}),
+		),
+	];
+}
+
+/** Which messages: every one, chat only, or those starting with text (and Change). */
+function whichMessagesPart(d: Draft) {
+	const prefixes =
+		d.messages.type === "prefix" ? d.messages.prefixes : undefined;
+	return [
+		textBlock(raw("**Which messages**")),
+		row<Msg>(
+			select<Msg>({
+				placeholder: "Which messages",
+				options: [
+					{
+						label: "Every message",
+						value: "all",
+						default: d.messages.type === "all",
+					},
+					{
+						label: "Chat only",
+						description:
+							"Keeps messages with a link, a file or an embed: for media channels",
+						value: "chat",
+						default: d.messages.type === "chat",
+					},
+					{
+						label: "Messages that start with some text…",
+						description: prefixes
+							? prefixes.join(" · ").slice(0, 100)
+							: "Like other bots' commands",
+						value: "prefix",
+						default: d.messages.type === "prefix",
+					},
+				],
+				on: { t: "set", part: "which", values: [] },
+			}),
+		),
+		...(prefixes
+			? [
+					section<Msg>(
+						[
+							raw(
+								`-# Starting with ${prefixes.map(inlineCode).join(" or ")}`,
+							),
+						],
+						button({ label: "Change", on: { t: "prefixes" } }),
+					),
+				]
+			: []),
+	];
+}
+
+/** After how long the rule deletes, and whose messages it keeps. */
+function afterAndKeepParts(d: Draft) {
 	const times = TIMES.includes(d.afterMs)
 		? TIMES
 		: [...TIMES, d.afterMs].sort((a, b) => a - b);
-	const warning = everything(d)
-		? "⚠️ This would delete every message in the server: choose channels, people or which messages."
-		: cantDeleteWarning(ctx, d.channels.length ? d.channels : undefined);
-	const prefixes =
-		d.messages.type === "prefix" ? d.messages.prefixes : undefined;
-	const id = d.id;
-	return layout<Msg>([
-		row<Msg>(
-			button({ label: "‹ Cancel", on: { t: "cancel" } }),
-			...(id === undefined
-				? []
-				: [
-						// saved at once, unlike the rest of the page: turning a rule off is quick
-						button<Msg>({
-							label: d.disabled
-								? "Turn this rule on"
-								: "Turn this rule off",
-							emoji: d.disabled ? "▶️" : "⏸️",
-							on: { t: "toggle", id },
-						}),
-						button<Msg>({
-							label: "Delete this rule",
-							style: "danger",
-							on: { t: "delete", id },
-						}),
-					]),
+	return [
+		...part(
+			"Delete after",
+			"How long a message stays.",
+			select<Msg>({
+				placeholder: "Delete after",
+				options: [
+					...times.map((t) => ({
+						label: durationFormat(t),
+						value: String(t),
+						default: t === d.afterMs,
+					})),
+					{
+						label: "Custom…",
+						description: "Type a time, like 90s or 2h 30m",
+						value: CUSTOM,
+					},
+				],
+				on: { t: "set", part: "after", values: [] },
+			}),
 		),
-		textBlock(raw(id === undefined ? "## New rule" : "## Change the rule")),
-		container<Msg>({}, [
-			...part(
-				"Delete messages in",
-				"Channels or categories. None chosen: every channel.",
-				channelSelect<Msg>({
-					placeholder: "Every channel",
-					min: 0,
-					max: 25,
-					defaults: d.channels,
-					channelTypes: WHERE_TYPES,
-					on: { t: "set", part: "where", values: [] },
-				}),
-			),
-			...part(
-				"From",
-				"Users, bots or roles. None chosen: anyone.",
-				mentionableSelect<Msg>({
-					placeholder: "Anyone",
-					min: 0,
-					max: 25,
-					defaults: [
-						...d.users.map((user) => ({ user })),
-						...d.roles.map((role) => ({ role })),
-					],
-					on: { t: "set", part: "from", values: [] },
-				}),
-			),
-			textBlock(raw("**Which messages**")),
-			row<Msg>(
-				select<Msg>({
-					placeholder: "Which messages",
-					options: [
-						{
-							label: "Every message",
-							value: "all",
-							default: d.messages.type === "all",
-						},
-						{
-							label: "Chat only",
-							description:
-								"Keeps messages with a link, a file or an embed: for media channels",
-							value: "chat",
-							default: d.messages.type === "chat",
-						},
-						{
-							label: "Messages that start with some text…",
-							description: prefixes
-								? prefixes.join(" · ").slice(0, 100)
-								: "Like other bots' commands",
-							value: "prefix",
-							default: d.messages.type === "prefix",
-						},
-					],
-					on: { t: "set", part: "which", values: [] },
-				}),
-			),
-			...(prefixes
-				? [
-						section<Msg>(
-							[
-								raw(
-									`-# Starting with ${prefixes.map(inlineCode).join(" or ")}`,
-								),
-							],
-							button({ label: "Change", on: { t: "prefixes" } }),
-						),
-					]
-				: []),
-			...part(
-				"Delete after",
-				"How long a message stays.",
-				select<Msg>({
-					placeholder: "Delete after",
-					options: [
-						...times.map((t) => ({
-							label: durationFormat(t),
-							value: String(t),
-							default: t === d.afterMs,
-						})),
-						{
-							label: "Custom…",
-							description: "Type a time, like 90s or 2h 30m",
-							value: CUSTOM,
-						},
-					],
-					on: { t: "set", part: "after", values: [] },
-				}),
-			),
-			...part(
-				"Keep the messages of",
-				"Members with these roles, like your moderators. None chosen: no one's are kept.",
-				roleSelect<Msg>({
-					placeholder: "No one",
-					min: 0,
-					max: 25,
-					defaults: d.keepRoles,
-					on: { t: "set", part: "keep", values: [] },
-				}),
-			),
-		]),
-		container<Msg>({ accent: d.disabled ? OFF : warning ? WARNING : ON }, [
+		...part(
+			"Keep the messages of",
+			"Members with these roles, like your moderators. None chosen: no one's are kept.",
+			roleSelect<Msg>({
+				placeholder: "No one",
+				min: 0,
+				max: 25,
+				defaults: d.keepRoles,
+				on: { t: "set", part: "keep", values: [] },
+			}),
+		),
+	];
+}
+
+/** The rule as a sentence, and what can't work about it. */
+function draftSummary(d: Draft, warning: string | undefined) {
+	return container<Msg>(
+		{ accent: d.disabled ? OFF : warning ? WARNING : ON },
+		[
 			textBlock(
 				raw(
 					d.disabled
@@ -456,7 +474,24 @@ function renderDraft(d: Draft, ctx: GuildCtx) {
 				),
 			),
 			...(warning ? [textBlock(raw(warning))] : []),
+		],
+	);
+}
+
+function renderDraft(d: Draft, ctx: GuildCtx) {
+	const warning = everything(d)
+		? "⚠️ This would delete every message in the server: choose channels, people or which messages."
+		: cantDeleteWarning(ctx, d.channels.length ? d.channels : undefined);
+	const id = d.id;
+	return layout<Msg>([
+		draftTopRow(d),
+		textBlock(raw(id === undefined ? "## New rule" : "## Change the rule")),
+		container<Msg>({}, [
+			...whereAndFromParts(d),
+			...whichMessagesPart(d),
+			...afterAndKeepParts(d),
 		]),
+		draftSummary(d, warning),
 		row<Msg>(
 			button({
 				label: id === undefined ? "Add the rule" : "Save changes",
