@@ -22,6 +22,7 @@ import type { Framework } from "./framework/framework";
 import type { SensitivePictures } from "./framework/sensitive";
 import type { Feature } from "./framework/feature";
 import { featureList } from "./features";
+import { countAbandoned } from "./features/games";
 import { reportRestart } from "./features/debug/restart";
 import {
 	applyAutodelete,
@@ -53,7 +54,7 @@ import { globalConfig } from "../config";
 import { statePath } from "../paths";
 import { isFirstProcess, processId } from "../transport/edge-client";
 import { runInBackground } from "../observability/background";
-import { markReady } from "./uptime";
+import { ReadyTime } from "./uptime";
 import { env } from "../env";
 import { logUnhandledRejections, onShutdown } from "../lib/shutdown";
 
@@ -63,6 +64,8 @@ export type Bot = Connection & {
 	framework: Framework;
 	/** the help pages and the commands they describe */
 	docs: DocsRegistry;
+	/** when the gateway was last ready */
+	readyTime: ReadyTime;
 	sensitivePictures: SensitivePictures;
 	/** What the bot registers with Discord. */
 	slashCommands: SlashCommandList;
@@ -78,6 +81,7 @@ export function createBot(
 	const connection = createConnection();
 	const { core, guildState } = connection;
 	const collectors = createCollectors(guildState);
+	const readyTime = new ReadyTime();
 	const timedEvents = new TimedEvents((event, due) =>
 		runTimedEvent(event, due, {
 			rest: core.rest,
@@ -90,7 +94,9 @@ export function createBot(
 		guildState,
 		collectors,
 		timedEvents,
-		features: (opts.extendFeatures ?? ((f) => f))(featureList({ core })),
+		features: (opts.extendFeatures ?? ((f) => f))(
+			featureList({ core, readyTime }),
+		),
 	});
 	const slashCommands = slashCommandList(framework, docs);
 	return {
@@ -99,6 +105,7 @@ export function createBot(
 		timedEvents,
 		framework,
 		docs,
+		readyTime,
 		sensitivePictures,
 		slashCommands,
 	};
@@ -146,7 +153,7 @@ export function startBot(bot: Bot): void {
 		timedEvents.start({ scheduler: isFirstProcess() });
 
 		log.info("Ready");
-		markReady();
+		bot.readyTime.mark();
 		runInBackground(updateActivity(bot), "activity update");
 
 		runInBackground(
@@ -156,7 +163,7 @@ export function startBot(bot: Bot): void {
 
 		if (isFirstProcess()) {
 			startErrorReportRetention();
-			startGameRetention();
+			startGameRetention(countAbandoned);
 			startGuildDeletionSweep(guildDeletionDeps);
 		}
 	});

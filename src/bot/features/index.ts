@@ -26,10 +26,14 @@ import { welcome } from "./welcome";
 import { env } from "../../env";
 
 /**
- * The bot's features, given what the picture tests need (they talk to Discord directly).
- * The tests and the demo add their own (src/bot/main.ts).
+ * The bot's features, given what the picture tests need (they talk to Discord directly)
+ * and when the bot became ready (fun's stats). The tests and the demo add their own
+ * (src/bot/main.ts).
  */
-export function featureList({ core }: Pick<Bot, "core">): Feature[] {
+export function featureList({
+	core,
+	readyTime,
+}: Pick<Bot, "core" | "readyTime">): Feature[] {
 	return [
 		autodelete,
 		debug,
@@ -43,7 +47,7 @@ export function featureList({ core }: Pick<Bot, "core">): Feature[] {
 		autoban,
 		tickets,
 		customCommands,
-		fun,
+		fun({ readyTime }),
 		// hidden: samples of every message style, for the owner (styles/index.ts)
 		stylesGallery,
 		games,

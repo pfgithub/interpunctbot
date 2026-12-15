@@ -169,7 +169,7 @@ knows. Each one wants a single source that the others read, not a check that the
     - the metrics' `ROUTE_WORDS` (`observability/metrics.ts`), which decide which path segments become metric labels
     - the fake Discord's routes
       The bot's call sites are a fourth, untyped list. One route table of method and path template could feed the allowlist, the metric labels and a typed REST client. `edge/interactions.ts` `RESPONSE_TYPES` also numbers by hand what `discord-api-types` names.
-- **Setters that hand data to modules:** `setCommandIds` and `setCommandIdRefresh` (`slash-mentions.ts`), `setGatewayInfo` and `setTimedEventsDb` (metrics), `setLogShard`, `setEditInterval`, and `onElementsPurged` (`jobs/retention.ts`). Also the exported mutable `serverStartTime` (`lib/errors.ts`). Each is a value the bot could pass in where it builds the module (More #1).
+- **Setters that hand data to modules:** `setCommandIds` and `setCommandIdRefresh` (`slash-mentions.ts`: the slash-mention ids, read when any text is rendered), `setGatewayInfo` (metrics) and `setLogShard`. Each is a value the bot could pass in where it builds the module (More #1). (`setTimedEventsDb` is a gauge update and `setEditInterval` a timer, not hand-offs.)
 
 # Full pass: every file
 

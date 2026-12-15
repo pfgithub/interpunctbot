@@ -1,7 +1,7 @@
 // members, userinfo and stats: counts and dates about the server, someone, and the bot.
 
 import { durationFormat, uptimeFormat } from "../../../lib/duration-format";
-import { readySince } from "../../uptime";
+import type { ReadyTime } from "../../uptime";
 import { log } from "../../../observability/log";
 import {
 	allProcessCounts,
@@ -13,6 +13,7 @@ import {
 	raw,
 	reply,
 	roleDisplay,
+	type Command,
 	type Ctx,
 } from "../../framework";
 import { snowflakeTime } from "../../../lib/snowflake";
@@ -133,55 +134,61 @@ async function totals(): Promise<{
 	}
 }
 
-const stats = command({
-	name: "stats",
-	slash: false,
-	docs: {
-		path: "/help/fun/stats",
-		description:
-			"Show how many servers inter·punct is in, how long it has been running and how fast it answered.",
-		examples: [
-			{
-				in: "stats",
-				out: "**Statistics**:\n> **Servers**: N total, N on this shard. Serving about N users.\n> **Uptime**: (how long it has been running)\n> **Handled in**: Nms.\n(then an edit adds how long the reply took to send)",
-			},
-		],
-	},
-	args: {},
-	requires: { fun: true },
-	async run(ctx: Ctx) {
-		const shard = ctx.guild && ctx.guilds.shardOf(ctx.guild.id);
-		const { servers, users, processes } = await totals();
-		// one bot process lists no shards
-		const shards =
-			processes.length > 1
-				? processes
-						.map((p) => p.ids.join(":") + ": " + p.guilds)
-						.join(", ")
-				: "";
-		const asked = ctx.textMessage
-			? snowflakeTime(ctx.textMessage.id)
-			: ctx.now();
-		const text = `**Statistics**:
-> **Servers**: ${servers.toLocaleString()} total, ${ctx.guilds.size} on this shard${shard === undefined ? "" : ` (id ${shard})`}. Serving about ${users.toLocaleString()} users.
-> **Uptime**: ${uptimeFormat(ctx.now() - readySince())}
-> **Shards**: ${shards}
-> **Handled in**: ${ctx.now() - asked}ms.`;
-		return reply(raw(text), {
-			// then how long Discord took to show it
-			onSent: async (sent) =>
-				await ctx.discord.edit(sent.channelId, sent.messageId, {
-					text: raw(
-						text +
-							"\n> **Took**: " +
-							durationFormat(
-								snowflakeTime(sent.messageId) - asked,
-							) +
-							" to send this message.",
-					),
-				}),
-		});
-	},
-});
+/** `ip!stats`, which shows how long the bot has been up. */
+function statsCommand(readyTime: ReadyTime): Command {
+	return command({
+		name: "stats",
+		slash: false,
+		docs: {
+			path: "/help/fun/stats",
+			description:
+				"Show how many servers inter·punct is in, how long it has been running and how fast it answered.",
+			examples: [
+				{
+					in: "stats",
+					out: "**Statistics**:\n> **Servers**: N total, N on this shard. Serving about N users.\n> **Uptime**: (how long it has been running)\n> **Handled in**: Nms.\n(then an edit adds how long the reply took to send)",
+				},
+			],
+		},
+		args: {},
+		requires: { fun: true },
+		async run(ctx: Ctx) {
+			const shard = ctx.guild && ctx.guilds.shardOf(ctx.guild.id);
+			const { servers, users, processes } = await totals();
+			// one bot process lists no shards
+			const shards =
+				processes.length > 1
+					? processes
+							.map((p) => p.ids.join(":") + ": " + p.guilds)
+							.join(", ")
+					: "";
+			const asked = ctx.textMessage
+				? snowflakeTime(ctx.textMessage.id)
+				: ctx.now();
+			const text = `**Statistics**:
+	> **Servers**: ${servers.toLocaleString()} total, ${ctx.guilds.size} on this shard${shard === undefined ? "" : ` (id ${shard})`}. Serving about ${users.toLocaleString()} users.
+	> **Uptime**: ${uptimeFormat(ctx.now() - readyTime.since())}
+	> **Shards**: ${shards}
+	> **Handled in**: ${ctx.now() - asked}ms.`;
+			return reply(raw(text), {
+				// then how long Discord took to show it
+				onSent: async (sent) =>
+					await ctx.discord.edit(sent.channelId, sent.messageId, {
+						text: raw(
+							text +
+								"\n> **Took**: " +
+								durationFormat(
+									snowflakeTime(sent.messageId) - asked,
+								) +
+								" to send this message.",
+						),
+					}),
+			});
+		},
+	});
+}
 
-export const infoCommands = [members, userinfo, stats];
+/** `readyTime`: when the bot became ready, for the uptime in stats */
+export function infoCommands(readyTime: ReadyTime): Command[] {
+	return [members, userinfo, statsCommand(readyTime)];
+}
