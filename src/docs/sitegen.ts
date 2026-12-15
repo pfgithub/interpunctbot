@@ -5,6 +5,7 @@
 import { promises as fs } from "fs";
 import path from "path";
 import type { DocsRegistry } from "./registry";
+import type { SlashCommandList } from "../bot/slash-commands";
 import { helpDrift } from "./drift";
 import { markupToMarkdown } from "./markup/discord";
 import { log } from "../observability/log";
@@ -26,14 +27,13 @@ import {
 	tightLists,
 	type HelpSite,
 	type Page,
-	type SlashNodes,
 } from "./site/pages";
 
 /** Writes the website's pages and data into `outDir` from the docs and what the bot registers. */
 export async function generateSite(
 	outDir: string,
 	docs: DocsRegistry,
-	slashCommands: SlashNodes,
+	slashCommands: SlashCommandList,
 ): Promise<void> {
 	const site = new SiteMarkup(docs);
 	const contentDir = path.join(outDir, "src/content/generated");

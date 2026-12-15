@@ -2,7 +2,7 @@
 // the elements table, the timed events, the docs registry (src/docs/registry.ts) and the usage
 // counters. The bot (src/bot/app.ts) builds it once; features never import this file.
 
-import type * as d from "discord-api-types/v10";
+import * as d from "discord-api-types/v10";
 import type { DiscordRest } from "../../transport/discord-rest";
 import type { GuildState } from "../../transport/guilds";
 import type { TimedEvents } from "../../jobs/timed-events";
@@ -110,7 +110,8 @@ export function createFramework({
 			});
 		} catch (e) {
 			// already deleted
-			if (discordErrorCode(e) !== 10008) throw e;
+			if (discordErrorCode(e) !== d.RESTJSONErrorCodes.UnknownMessage)
+				throw e;
 		}
 	});
 
@@ -170,14 +171,20 @@ export function createFramework({
 							count: r.count,
 						})),
 						buttons: fetchedButtons(m.components ?? []),
-						...((m.flags ?? 0) & (1 << 15)
+						...((m.flags ?? 0) & d.MessageFlags.IsComponentsV2
 							? { layout: m.components ?? [] }
 							: { rows: m.components ?? [] }),
 					};
 				} catch (e) {
 					// Unknown Channel, Unknown Message, Missing Access
 					if (
-						[10003, 10008, 50001].includes(discordErrorCode(e) ?? 0)
+						(
+							[
+								d.RESTJSONErrorCodes.UnknownChannel,
+								d.RESTJSONErrorCodes.UnknownMessage,
+								d.RESTJSONErrorCodes.MissingAccess,
+							] as number[]
+						).includes(discordErrorCode(e) ?? 0)
 					)
 						return undefined;
 					throw e;
@@ -295,7 +302,11 @@ export function createFramework({
 						topic: ("topic" in c && c.topic) || undefined,
 					};
 				} catch (e) {
-					if (discordErrorCode(e) === 10003) return undefined; // Unknown Channel
+					if (
+						discordErrorCode(e) ===
+						d.RESTJSONErrorCodes.UnknownChannel
+					)
+						return undefined;
 					throw e;
 				}
 			},
@@ -374,7 +385,11 @@ export function createFramework({
 						roles: m.roles,
 					};
 				} catch (e) {
-					if (discordErrorCode(e) === 10007) return undefined; // Unknown Member
+					if (
+						discordErrorCode(e) ===
+						d.RESTJSONErrorCodes.UnknownMember
+					)
+						return undefined;
 					throw e;
 				}
 			},
@@ -387,7 +402,10 @@ export function createFramework({
 						}),
 					);
 				} catch (e) {
-					if (discordErrorCode(e) === 10013) return undefined; // Unknown User
+					if (
+						discordErrorCode(e) === d.RESTJSONErrorCodes.UnknownUser
+					)
+						return undefined;
 					throw e;
 				}
 			},
@@ -522,14 +540,14 @@ function fetchedButtons(
 	const out: FetchedButton[][] = [];
 	for (const row of rows) {
 		// a box's rows too (a fancy message may put buttons in one)
-		if (row.type === (17 as d.ComponentType.Container)) {
+		if (row.type === d.ComponentType.Container) {
 			out.push(...fetchedButtons(row.components));
 			continue;
 		}
-		if (row.type !== (1 as d.ComponentType.ActionRow)) continue;
+		if (row.type !== d.ComponentType.ActionRow) continue;
 		const buttons: FetchedButton[] = [];
 		for (const c of row.components) {
-			if (c.type !== (2 as d.ComponentType.Button)) continue;
+			if (c.type !== d.ComponentType.Button) continue;
 			const b: FetchedButton = { style: c.style };
 			if ("label" in c && c.label) b.label = c.label;
 			if ("emoji" in c && c.emoji)

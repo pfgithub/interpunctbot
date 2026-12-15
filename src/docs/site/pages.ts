@@ -1,7 +1,8 @@
 // The website's pages: a command's page, the slash command reference, and how a page
 // becomes a Markdown file.
 
-import * as d from "discord-api-types/v10";
+import type { SlashCommandList } from "../../bot/slash-commands";
+import { slashLeaves } from "../slash-leaves";
 import type { CommandPage, DocsCommand } from "../registry";
 import { SETTINGS_AREAS } from "../../bot/features/settings/home";
 import { escapeHtml, exampleMessage, plainBrackets, slashFormOf } from "./html";
@@ -133,55 +134,22 @@ export function commandSitePage(
 	return parts.join("\n\n");
 }
 
-export function slashReferencePage(slashCommands: SlashNodes): string {
-	const lines: string[] = [];
-	const walk = (
-		prefix: string,
-		node: {
-			name: string;
-			description?: string;
-			options?: unknown[];
-			type?: number;
-		},
-	) => {
-		const here = prefix ? prefix + " " + node.name : "/" + node.name;
-		const subs = ((node.options ?? []) as (typeof node)[]).filter(
-			(o) => o.type === 1 || o.type === 2,
-		);
-		if (subs.length) {
-			subs.forEach((s) => walk(here, s));
-			return;
-		}
-		const opts = (
-			(node.options ?? []) as { name: string; required?: boolean }[]
-		)
-			.map((o) => (o.required ? `${o.name}:` : `[${o.name}]`))
-			.join(" ");
-		lines.push(
-			`| \`${here}${opts ? " " + opts : ""}\` | ${escapeHtml(node.description ?? "").replace(/\|/g, "\\|")} |`,
-		);
-	};
-	for (const [name, cmd] of Object.entries(slashCommands).sort(([a], [b]) =>
-		a.localeCompare(b),
-	)) {
-		if (cmd.type !== d.ApplicationCommandType.ChatInput) continue;
-		walk("", { name, description: cmd.description, options: cmd.options });
-	}
+export function slashReferencePage(slashCommands: SlashCommandList): string {
+	const topName = (path: string) => path.split(" ")[0]!;
+	const lines = slashLeaves(slashCommands)
+		// by command, each command's subcommands in their order
+		.sort((a, b) => topName(a.path).localeCompare(topName(b.path)))
+		.map((leaf) => {
+			const opts = leaf.options
+				.map((o) => (o.required ? `${o.name}:` : `[${o.name}]`))
+				.join(" ");
+			return `| \`${leaf.path}${opts ? " " + opts : ""}\` | ${escapeHtml(leaf.description).replace(/\|/g, "\\|")} |`;
+		});
 	return (
 		"Every slash command inter·punct registers, as Discord shows them.\n\n| command | description |\n|---|---|\n" +
 		lines.join("\n")
 	);
 }
-
-/** A registered slash command, as the website reads it. */
-type SlashNode = {
-	type?: number;
-	description?: string;
-	options?: unknown[];
-};
-
-/** What the bot registers with Discord, by name (src/bot/slash-commands.ts SlashCommandList). */
-export type SlashNodes = { readonly [name: string]: SlashNode };
 
 export const SKIP = new Set(["/404"]);
 
