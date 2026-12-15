@@ -7,6 +7,12 @@ inter·punct:
   @you, :success: You made the right choice!"
 `;
 
+exports[`help as the website shows it > example autopublish-add.json 1`] = `
+"inter·punct (you used /autopublish):
+  These types of messages will be automatically published.
+  > To remove it, use /autodelete"
+`;
+
 exports[`help as the website shows it > example award.json 1`] = `
 "you:
   ip!award @owner best owner
@@ -134,6 +140,14 @@ exports[`help as the website shows it > example cube.json 1`] = `
 inter·punct:
   @you, https://i.imgur.com/HXoUOPN.png
   > For more info on making cubes, ip!tutorial cube"
+`;
+
+exports[`help as the website shows it > example diagnose.json 1`] = `
+"inter·punct (you used /diagnose):
+  ## Diagnostics
+  Server ID: \`<guild:Demo server>\` (shard id 0)
+  ### Support server
+  If you need help with the bot, ask on the support server: <https://interpunct.info/support>"
 `;
 
 exports[`help as the website shows it > example emoji-inspect.json 1`] = `
@@ -378,6 +392,18 @@ exports[`help as the website shows it > example send.json 1`] = `
   ip!send #other #third hello @everyone
 inter·punct:
   @you, :success: Your message was sent to #other and #third."
+`;
+
+exports[`help as the website shows it > example sendmsg.json 1`] = `
+"you:
+  ip!sendmsg
+inter·punct:
+  @you, Press **Write** to write your message; I'll send it in this channel.
+  [Write]
+inter·punct:
+  Welcome! Read the rules first.
+inter·punct (only you, you used a component):
+  :success: Sent!"
 `;
 
 exports[`help as the website shows it > example slowmode-set.json 1`] = `
