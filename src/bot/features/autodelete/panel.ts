@@ -54,6 +54,7 @@ import {
 import {
 	DELETE_PARTS,
 	RULE,
+	MAX_AFTER_MS,
 	addRule,
 	loadRules,
 	removeRule,
@@ -782,7 +783,7 @@ function setPrefixes(
 	});
 }
 
-/** The Custom… form's answer: a time of at least a second. */
+/** The Custom… form's answer: a time of at least a second and at most MAX_AFTER_MS. */
 function setCustomTime(
 	ctx: GuildCtx,
 	state: State,
@@ -794,6 +795,12 @@ function setCustomTime(
 		return {
 			response: warn(
 				`I can't read ${inlineCode(text)} as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,
+			),
+		};
+	if (r.ms > MAX_AFTER_MS)
+		return {
+			response: warn(
+				"A rule can wait at most a year: try a shorter time.",
 			),
 		};
 	return withDraft(state, d, { afterMs: r.ms });

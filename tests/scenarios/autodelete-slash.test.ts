@@ -247,7 +247,7 @@ describe("/autodelete", () => {
 			]);
 		});
 
-		it("KNOWN BUG: a custom time has no maximum", async () => {
+		it("a custom time over a year is refused", async () => {
 			const s = setup();
 			const session = s.deliver();
 			await play(session, [
@@ -256,12 +256,11 @@ describe("/autodelete", () => {
 				{ select: ["auto"], placeholder: "Every channel" },
 				{ select: ["Custom…"], placeholder: "Delete after" },
 				{ submit: { "Delete after": "300000000 years" } },
-				{ click: "Add the rule" },
 			]);
-			const [rule] = (await storedRules(s.guild.id)) as {
-				afterMs: number;
-			}[];
-			expect(rule!.afterMs).toBeGreaterThan(1e18);
+			expect(shows(session)).toMatchInlineSnapshot(`
+				"inter·punct (only owner, owner used a component):
+				  :warning: A rule can wait at most a year: try a shorter time."
+			`);
 		});
 
 		it("refuses past the server's autodelete limit", async () => {
