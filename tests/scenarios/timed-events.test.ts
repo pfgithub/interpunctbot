@@ -11,6 +11,7 @@ import { storedDeleteRule } from "../harness/autodelete";
 import { useBot } from "../harness/bot";
 import type { FakeMessage } from "../harness/fake-discord";
 import { sleep } from "../../src/lib/sleep";
+import { ROUTES } from "../harness/route-names";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -96,8 +97,6 @@ describe("timed events maintenance", () => {
 
 	// ------------------------------------------------------------ durable events
 
-	const DELETE_ROUTE = "DELETE /channels/:channel/messages/:message";
-
 	/**
 	 * A guild with #auto; `autodelete` (ms) seeds a rule deleting #auto's messages after
 	 * that long (rules are set up in the autodelete panel, autodelete*.test.ts).
@@ -161,7 +160,8 @@ describe("timed events maintenance", () => {
 	}
 	const deletesOf = (msg: FakeMessage) =>
 		t.discord.calls.filter(
-			(c) => c.route === DELETE_ROUTE && c.params.message === msg.id,
+			(c) =>
+				c.route === ROUTES.deleteMessage && c.params.message === msg.id,
 		);
 
 	it("events under 60 s stay in memory, longer ones are stored", async () => {
@@ -171,7 +171,8 @@ describe("timed events maintenance", () => {
 		expect(await rowsFor("AUTODELETE:" + msg.id)).toEqual([]);
 		// 30 bot-seconds = 0.5 s
 		await t.discord.waitForCall(
-			(c) => c.route === DELETE_ROUTE && c.params.message === msg.id,
+			(c) =>
+				c.route === ROUTES.deleteMessage && c.params.message === msg.id,
 			{ timeout: 5000 },
 		);
 
@@ -201,7 +202,8 @@ describe("timed events maintenance", () => {
 		});
 		// overdue at startup: runs right away
 		await t.discord.waitForCall(
-			(c) => c.route === DELETE_ROUTE && c.params.message === msg.id,
+			(c) =>
+				c.route === ROUTES.deleteMessage && c.params.message === msg.id,
 			{ after: start, timeout: 5000 },
 		);
 		expect(msg.deleted).toBe(true);
@@ -317,7 +319,9 @@ describe("timed events maintenance", () => {
 		).toBeLessThanOrEqual(3);
 		const deletes = t.discord.callsSince(
 			start,
-			(c) => c.route === DELETE_ROUTE && c.params.channel === s.auto.id,
+			(c) =>
+				c.route === ROUTES.deleteMessage &&
+				c.params.channel === s.auto.id,
 		);
 		expect(deletes).toHaveLength(N);
 		const left = (

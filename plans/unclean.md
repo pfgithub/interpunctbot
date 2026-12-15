@@ -8,7 +8,6 @@
 ## 5. Tests
 
 - **About 100 fixed sleeps (about 70 s) are left in the scenario tests.** Waits for the bot to finish a text command use `discord.barrier(channel)` (conversation.ts `postsAnswering`) now. Most of the rest are windows in which a test asserts that nothing happens (no barrier exists for reactions, restarts or timers); the long ones that aren't: `usage`/`games-usage`' waits for the usage flush (no event says it ran), and the ticket autoclose/delete timers (`ticket-create`, `ticket-commands`, `tickets`: real-time 1–3.5 s, their files don't run at a `timerScale`).
-- **Helpers still copied across files:** 19 scenario files declare their own route constants (`POST_MSG = "POST /channels/:channel/messages"` …) beside `route-names.ts`' `ROUTES`. `help-panel.test.ts` walks `HELP_CATEGORIES` from the code under test to know which categories to open, so a category dropped from the catalog only leaves an obsolete snapshot; it should list them itself.
 
 # More issues
 
@@ -194,14 +193,12 @@ soccer's steps as a table, the help panel and battleship's `move` split by kind.
 - **Framework (D):** `FetchedButton.style` is a plain number, so `panels/posted-message.ts`
   names the link style `5` itself. In `src/lib` (A): `Object.keys(...) as K[]` is written in
   minesweeper, rock paper scissors and styles, where a typed `keysOf` would do.
-- **Demo:** `demo/ui/app.ts`, `editor/canvas.tsx`, `editor/page.ts`
-  and `render.ts` still hold about 25 nested ternaries, mostly HTML templates; the select
-  popover and other browser-only paths have no test, so split them with a browser test.
-- **Games:** battleship's `fits`/`place` take five positional parameters (a grid, x, y, a
-  direction and a ship); `play.ts` `createPlay` (109 lines), `shared/board-game.ts`
-  `boardGame` (100), trivia's `play` (100) and checkers' `movesOf` (94) are long but read
-  top-down; `fun/inspirobot.ts` casts the response body to an async iterable because the
-  DOM `ReadableStream` type doesn't declare one.
+- **Demo:** nine nested ternaries are left where the code runs only in a browser and no
+  test reaches it: `app.ts` (a pane's empty text, a story row's side), `editor/canvas.tsx` (five: box layout, z-order, click handlers) and
+  `editor/page.ts` (the palette's groups, the part selected after a delete). There is no
+  browser test to pin them first (Playwright isn't a dependency and CI installs no
+  browser); pure parts can move to a tested module the way `captions.ts` and
+  `editor/controls.ts` did.
 
 # Confirmation pass
 

@@ -22,7 +22,13 @@ import {
 	type StepKind,
 	type StepOf,
 } from "../flow/format.ts";
-import { COMMAND, optionsAt, OPTION, type OptionDef } from "../flow/slash.ts";
+import {
+	COMMAND,
+	mentionSigil,
+	optionsAt,
+	OPTION,
+	type OptionDef,
+} from "../flow/slash.ts";
 import type {
 	ClientMessage,
 	DemoState,
@@ -33,6 +39,14 @@ import type {
 	StepView,
 } from "../protocol.ts";
 import { escapeHtml } from "./markdown.ts";
+import {
+	captionHint,
+	moveText,
+	nextStepLabel,
+	paneHeadHtml,
+	resultNote,
+	type Caption,
+} from "./captions.ts";
 import {
 	afterRun,
 	animate,
@@ -71,16 +85,7 @@ let phase: "idle" | "animating" | "running" = "idle";
 /** a move just finished: Next step pulses until it's pressed */
 let justDone = false;
 /** each side's caption over its pane: the step it plays and how far it got */
-const captions = new Map<
-	number,
-	{
-		text: string;
-		status: "playing" | "running" | "done" | "failed" | "stopped";
-		note?: string;
-		/** an earlier move's: shown dimmed */
-		past?: boolean;
-	}
->();
+const captions = new Map<number, Caption>();
 /** a chat box draft the user took into the composer (so its box no longer shows it) */
 let adopted = "";
 /** A jump to a step in flight: where to, and whether the server has started it. */
@@ -423,14 +428,7 @@ function renderPanes(): void {
 	for (const box of document.querySelectorAll<HTMLElement>(".fake-input"))
 		box.dataset.placeholder = row ? `Message #${row.name}` : "";
 	sides.forEach((s, i) => {
-		draw(
-			`#pane-head-${i}`,
-			sides.length > 1 || s.status !== "ready"
-				? `<b>${escapeHtml(s.label)}</b> ${escapeHtml(s.ref)}${s.busy ? ' <span class="busy">bot working…</span>' : ""}${s.error ? ` <span class="bad">${escapeHtml(s.error)}</span>` : ""}`
-				: s.busy
-					? '<span class="busy">bot working…</span>'
-					: "",
-		);
+		draw(`#pane-head-${i}`, paneHeadHtml(s, sides.length));
 		draw(`#pane-caption-${i}`, captionHtml(i, s));
 		const msgs = visible(i);
 		const before = drawn.get(`#pane-${i}`);
@@ -466,13 +464,7 @@ function captionHtml(i: number, s: SideState): string {
 		return state!.flow.rows.length
 			? `<div class="caption past"><span class="cap-icon">·</span><span class="cap-text"><span class="cap-main">${captions.size ? "waits" : "Next step plays the first step"}</span></span><span class="cap-hint"></span></div>${gaveUp}`
 			: gaveUp;
-	const hint = c.past
-		? ""
-		: c.status === "done" && !playing && state!.flow.next
-			? "Next step →"
-			: c.status === "running"
-				? "the bot is answering…"
-				: "";
+	const hint = captionHint(c, playing, !!state!.flow.next);
 	// the caption keeps its size whatever it says (the step list has the whole text), so
 	// the chat under it doesn't move; the hint keeps its place even when empty
 	const full = c.note ? `${c.text}\n${c.note}` : c.text;
@@ -627,17 +619,10 @@ async function nextMove(): Promise<void> {
 async function playMove(move: Move): Promise<"ok" | "failed" | "stopped"> {
 	const f = state!.flow;
 	const found = moveStep(move);
-	// a side with nothing to do shows why on the page, so the caption stays short
-	const what =
-		found && "nothing" in found.step
-			? "nothing to do on this side"
-			: found?.text;
-	// a side's several steps in a row: which one this is
-	const text = found
-		? found.count > 1
-			? `${move.index + 1}/${found.count} · ${what}`
-			: what!
-		: "";
+	const text = moveText(
+		found && { ...found, nothing: "nothing" in found.step },
+		move.index,
+	);
 	const side = sideAt(move.side);
 	const ctrl = new AbortController();
 	anim = ctrl;
@@ -712,11 +697,7 @@ async function playMove(move: Move): Promise<"ok" | "failed" | "stopped"> {
 	captions.set(move.side, {
 		text,
 		status: ok ? "done" : "failed",
-		...(ok
-			? found?.note
-				? { note: found.note }
-				: {}
-			: { note: r?.error ?? "" }),
+		...resultNote(ok, found?.note, r?.error),
 	});
 	adopted = "";
 	drawn.clear();
@@ -860,12 +841,7 @@ function renderFlow(): void {
 	draw("#flow-steps", flowStepsHtml(at, divider));
 	const seeking = f.seeking !== undefined;
 	const busy = phase !== "idle" || seeking || f.running;
-	const nextLabel =
-		phase === "animating"
-			? "Skip animation ⏭"
-			: phase === "running" || f.running
-				? "Running…"
-				: "Next step ▶";
+	const nextLabel = nextStepLabel(phase, f.running);
 	draw(
 		"#flow-buttons",
 		`<button data-act="reset" title="A new world, back at the first step">⟲ Restart</button>
@@ -1362,11 +1338,7 @@ function optionPrefix(slashName: string, option: string, side: number): string {
 	if (!cmd) return "";
 	try {
 		const t = optionsAt(cmd, path).find((o) => o.name === option)?.type;
-		return t === OPTION.CHANNEL
-			? "#"
-			: t === OPTION.USER || t === OPTION.ROLE || t === OPTION.MENTIONABLE
-				? "@"
-				: "";
+		return mentionSigil(t);
 	} catch {
 		return "";
 	}

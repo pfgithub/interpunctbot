@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { shardOf, snowflake } from "../harness/fake-discord";
 import { sleep } from "../../src/lib/sleep";
+import { ROUTES } from "../harness/route-names";
 
 // Data deletion (src/db/guild-deletion.ts) with the production layout: two bot processes behind
 // the launcher. The guilds here are on shard 1 (process 1), which records the removal and
@@ -10,7 +11,6 @@ import { sleep } from "../../src/lib/sleep";
 //
 // Timers run 120× faster: the 10-minute delay takes 5 s.
 const SCALE = 120;
-const CHECK = "GET /guilds/:guild";
 
 describe("data deletion with two bot processes", () => {
 	const t = useBot({ shards: 2, botProcesses: 2, timerScale: SCALE });
@@ -55,7 +55,7 @@ describe("data deletion with two bot processes", () => {
 
 	/** Hold Discord's answer to the bot's membership check until the returned function runs. */
 	function holdCheck(): () => void {
-		return t.discord.heldResponses.hold(CHECK);
+		return t.discord.heldResponses.hold(ROUTES.getGuild);
 	}
 	async function checkAsked(id: string) {
 		await vi.waitFor(
@@ -64,7 +64,9 @@ describe("data deletion with two bot processes", () => {
 					t.discord
 						.callsSince(0)
 						.some(
-							(c) => c.route === CHECK && c.params.guild === id,
+							(c) =>
+								c.route === ROUTES.getGuild &&
+								c.params.guild === id,
 						),
 				).toBe(true),
 			{ timeout: 15_000, interval: 20 },

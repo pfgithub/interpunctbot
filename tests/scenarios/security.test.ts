@@ -11,8 +11,6 @@ import {
 } from "../harness/fake-discord";
 import { idNamed, textOf } from "../harness/layout";
 
-const POST_MSG = ROUTES.postMessage;
-
 // Pins the fixes for the security audit's findings (plans/security.md).
 describe("security audit", () => {
 	const t = useBot();
@@ -67,7 +65,7 @@ describe("security audit", () => {
 		t.discord.userSends(s.general, s.member, "hi");
 		const post = await t.discord.waitForCall(
 			(c) =>
-				c.route === POST_MSG &&
+				c.route === ROUTES.postMessage &&
 				c.body?.content === "@everyone free nitro",
 			{ after },
 		);
@@ -96,7 +94,7 @@ describe("security audit", () => {
 		t.discord.userSends(s.general, s.member, "hi");
 		const post = await t.discord.waitForCall(
 			(c) =>
-				c.route === POST_MSG &&
+				c.route === ROUTES.postMessage &&
 				/free nitro/.test(c.body?.content ?? ""),
 			{ after },
 		);

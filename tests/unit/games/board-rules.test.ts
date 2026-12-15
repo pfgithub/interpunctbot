@@ -41,6 +41,33 @@ describe("checkers", () => {
 		);
 	});
 
+	it("whole games: picks, steps, jumps, kings and the end, as played by fixed choices", () => {
+		for (const seed of [1, 2, 3]) {
+			let next = seed;
+			const choose = (n: number) => {
+				next = (next * 1103515245 + 12345) % 2 ** 31;
+				return next % n;
+			};
+			let state = checkersRules.setup(players);
+			const pressed: string[] = [];
+			for (
+				let turn = 0;
+				turn < 600 && !checkersRules.isOver(state);
+				turn++
+			) {
+				const moves = checkersRules.moves(state);
+				const move = moves[choose(moves.length)]!;
+				pressed.push(move.button);
+				state = move.apply(state);
+			}
+			expect({
+				pressed: pressed.join(""),
+				board: checkersRules.render(state),
+				status: state.status,
+			}).toMatchSnapshot();
+		}
+	});
+
 	it("a selected piece offers no back move (picking another piece is the way back)", () => {
 		let state = checkersRules.setup(players);
 		const pick = checkersRules.moves(state)[0]!;
