@@ -282,6 +282,47 @@ nested ternaries; the demo samples use the framework's exports; the editor's che
 - **`wire.ts` `lines`** compares `c.body?.type === 4` (an interaction response's type) (D, with
   its split).
 
+## Left after A's full pass
+
+A read every file of its share: `src/edge`, `src/transport`, `src/observability`, `src/lib`,
+`src/env.ts`, `config.ts`, `launcher.ts`, `launcher-flags.ts`, `paths.ts`, `scripts/`, `tools/`,
+`.github/`, `config/`, `nix/`, `website/` (source), `plans/` (but this file), the root config
+files, `README.md`, `CLAUDE.md`, and the features `channels`, `debug`, `emoji`, `logging`,
+`msgtools`, `pictest` and `speedrun` with their tests. Fixed (bugs pinned first): malformed
+process and shard counts in `env.ts`, fetchJson's errors holding what someone typed,
+dashboards.mts' script check, `speedrun set` taking level categories and escaping inside a
+code span, plans that no longer matched the code, and casts, sentinels and names along the
+way. Left:
+
+- **Features reaching into other features (D):** `debug/diagnose.ts` and `debug/storage.ts`
+  import autodelete's and tickets' panel and storage, `debug/samples.ts` panels'
+  `inertButton`, `src/bot/app.ts` `debug/restart`, and msgtools welcome's
+  `memberMessageEditor`: they need a framework way to reach another feature's command or
+  settings.
+- **Repeated by hand (D/A):** the runner's permissions in a channel (`channels/send.ts`,
+  `channels/slowmode.ts`, `msgtools/permissions.ts`) want a framework helper; emoji markup
+  (emoji, quickrank, framework/design, app-emojis) and the emoji CDN URL (emoji,
+  styles/images) want one lib helper; pictest's `ownerDocs` and debug's `hiddenDocs` build the
+  same hidden-docs object; purge's progress timer is `lib/repeat-edits.ts` with a first delay
+  it doesn't have.
+- **Command names written by hand:** send's old-name note (an alias, which `callOf` can't
+  name), speedrun set's `about`, pictest's `pictest refresh`/`link` (owner-only).
+- **pictest's upload** fetches without a size limit or timeout (owner-only; `fetchBytes`
+  would change its report).
+- **`lib/discord-errors.ts` `isExpectedDiscordError`** is timed-event policy (C): its only
+  caller is `jobs/timed-events.ts`.
+- **`observability/report-error.ts`** stores a thrown non-Error object as "[object Object]";
+  `background.ts`' `asError` text would change stored messages and fingerprints.
+- **`lib/duration-format.ts`:** `durationFormat(Infinity)` gives "∞ years, NaN months, …",
+  pinned as plain expected output; no caller passes Infinity.
+- **`transport/edge-gateway.ts`** has both a `shardCount` getter and `getShardCount()`
+  (@discordjs/core needs the method; the getter's callers are in `src/bot`).
+- **`edge/gateway.ts`:** two hellos at once fail the second with "already have a bot process"
+  instead of "hello twice" (the connection closes either way).
+- **`nix/tests/local-smoke.sh`** runs one bot process where the module's default is two
+  (two would also need `INTERPUNCT_TOTAL_SHARDS=2`); it needs root and a build to run.
+- **`plans/framework.md`** keeps task tags (B1, G9, …) on purpose; only its facts were fixed.
+
 # Confirmation pass
 
 Surely once all of these are fixed there will be many more code uncleanliness issues to find. This could go on forever but eventually we will reach diminishing returns, at which point it is time to stop.
