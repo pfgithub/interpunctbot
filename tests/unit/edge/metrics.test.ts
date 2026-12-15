@@ -9,7 +9,7 @@ import {
 	InteractionTracker,
 	interactionKind,
 } from "../../../src/edge/interactions.ts";
-import { guilds, render } from "../../../src/edge/metrics.ts";
+import { guilds, render } from "../../../src/edge/edge-metrics";
 
 function value(series: string): number {
 	const line = render()
