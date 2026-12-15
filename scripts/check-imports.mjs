@@ -4,7 +4,9 @@
 //   2. src/lib/ is small helpers that know nothing of the bot or the database: it imports
 //      only src/lib/, src/env.ts and src/observability/log.ts.
 //   3. A feature (src/bot/features/<name>/) uses another feature only through that
-//      feature's index.ts or one of the modules PUBLIC lists below.
+//      feature's index.ts or one of the modules PUBLIC lists below (SEES_INTERNALS: the
+//      features that may import any).
+// KNOWN lists the imports that break a rule for now, each with the reason.
 // Prints each problem and exits 1 if there is any. Reads the code with the TypeScript
 // compiler the project already has.
 import fs from "node:fs";
@@ -22,8 +24,10 @@ const src = path.join(root, "src");
 const PUBLIC = {
 	// the notices for old commands (moved, removed, retired) every feature uses
 	"channels/removed.ts": "shared",
-	// the /settings hub: each area's panel opens from it and goes back to it
+	// the /settings hub: help's panel opens its areas; each area's panel goes back to it
+	// through settings/back.ts, which loads the hub when pressed (the hub imports the panels)
 	"settings/home.ts": "the hub",
+	"settings/back.ts": "the way back to the hub",
 	"autoban/panel.ts": "a settings area",
 	"autodelete/panel.ts": "a settings area",
 	"custom-commands/panel.ts": "a settings area",
@@ -32,6 +36,32 @@ const PUBLIC = {
 	"quickrank/panel.ts": "a settings area",
 	"tickets/panel.ts": "a settings area",
 	"welcome/panel.ts": "a settings area",
+	// a saved reply can send a saved panel
+	"panels/send.ts": "custom commands send panels",
+	// the debug feature's owner tools and samples
+	"panels/buttons.ts": "debug's samples",
+	"autodelete/storage.ts": "debug's setautodeletelimit and /diagnose",
+	"tickets/storage.ts": "debug's /diagnose",
+	// a ticket shows quickrank's button for its creator
+	"quickrank/ticket-button.ts": "tickets",
+};
+
+/**
+ * Features that may import any other feature's modules, and why.
+ * @type {Record<string, string>}
+ */
+const SEES_INTERNALS = {
+	styles: "the owner's sample gallery shows the games' real boards and buttons",
+};
+
+/**
+ * Imports the layer rules allow for now, and why: each is a known problem
+ * (plans/unclean.md) whose fix is under way.
+ * @type {Record<string, string>}
+ */
+const KNOWN = {
+	"lib/errors.ts -> observability/report-error.ts":
+		"lib/errors.ts is being split (plans/unclean.md, section 2)",
 };
 
 /** @param {string} dir @returns {string[]} */
@@ -156,6 +186,7 @@ for (const [file, { all }] of imports) {
 	const fromFeature = /^bot\/features\/([^/]+)\//.exec(from)?.[1];
 	for (const target of all) {
 		const to = rel(target);
+		if (Object.hasOwn(KNOWN, `${from} -> ${to}`)) continue;
 		if (
 			from.startsWith("lib/") &&
 			!LIB_MAY_IMPORT.some(
@@ -171,6 +202,7 @@ for (const [file, { all }] of imports) {
 			m &&
 			m[1] !== fromFeature &&
 			m[2] !== "index.ts" &&
+			!Object.hasOwn(SEES_INTERNALS, fromFeature) &&
 			!Object.hasOwn(PUBLIC, `${m[1]}/${m[2]}`)
 		)
 			problems.push(

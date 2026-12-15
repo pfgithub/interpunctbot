@@ -31,6 +31,8 @@ jobs:
               run: npm run typecheck
             - name: Lint (everything)
               run: npm run lint:eslint
+            - name: Import rules (no cycles, layers)
+              run: npm run lint:imports
             - name: Formatting (prettier)
               run: npm run format:check
             - name: Audit dependencies
