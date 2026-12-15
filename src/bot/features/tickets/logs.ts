@@ -42,7 +42,11 @@ export async function logNotice(
 			: undefined;
 		const author = user
 			? {
-					name: user.username + "#" + (user.discriminator ?? "0"),
+					// a legacy tag keeps its #1234; a unique username has the discriminator "0"
+					name:
+						user.discriminator && user.discriminator !== "0"
+							? `${user.username}#${user.discriminator}`
+							: user.username,
 					iconUrl: user.avatarUrl && user.avatarUrl + "?size=32",
 				}
 			: { name: ticketOwnerId ? "id: " + ticketOwnerId : "no owner" };
