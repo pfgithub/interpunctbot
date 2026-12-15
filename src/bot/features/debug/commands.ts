@@ -93,7 +93,10 @@ const crash = command({
 const restart = command({
 	name: "restart",
 	slash: false,
-	docs: hiddenDocs("/help/owner/restart", "restart the shard"),
+	docs: hiddenDocs(
+		"/help/owner/restart",
+		"Restart this bot process; the launcher starts it again.",
+	),
 	args: {},
 	requires: { runner: ["bot_owner"] },
 	async run(ctx) {
