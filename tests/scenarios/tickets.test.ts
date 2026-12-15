@@ -511,8 +511,7 @@ describe("tickets", () => {
 		expect(t.discord.botMessagesIn(hidden)).toEqual([]);
 	});
 
-	it("KNOWN BUG: when marking the ticket written fails, the member's command in it isn't run", async () => {
-		t.bot.allowErrorLogs(); // the failed edit
+	it("when marking the ticket written fails, the member's command in it still runs", async () => {
 		const s = await setup({
 			stored: {},
 			botPermissions: ALL_PERMISSIONS & ~Perm.Administrator,
@@ -535,13 +534,18 @@ describe("tickets", () => {
 		await sleep(100);
 		const start = t.discord.mark();
 		t.discord.userSends(channel, s.member, "ip!ping");
-		await sleep(1000);
+		const answer = await t.discord.waitForBotMessage(channel, {
+			after: start,
+			match: /Pong|misses/,
+		});
+		expect(answer).toBeDefined();
+		// the ticket wasn't marked written: Discord refused the edit
 		expect(
-			t.discord
-				.callsSince(start, (c) => c.route === ROUTES.postMessage)
-				.map((c) => c.body.content as string)
-				.filter((text) => /Pong|misses/.test(text)),
-		).toEqual([]);
+			t.discord.callsSince(
+				start,
+				(c) => c.route === ROUTES.editChannel && c.status === 403,
+			),
+		).toHaveLength(1);
 	});
 
 	it("Make one for transcripts hides it from everyone, even when the category is public", async () => {

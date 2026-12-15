@@ -178,13 +178,26 @@ export function createTicketMessageHook(): (
 				"active",
 			);
 		} catch (e) {
-			// not marked: the creator's next message tries again
+			// not marked: the creator's next message tries again. Logged, not thrown: the
+			// hooks run before the message's command, which must still run
 			marked.delete(msg.channel_id);
-			throw e;
+			log.warn("marking a ticket written failed", {
+				channel: msg.channel_id,
+				err: e,
+			});
+			return;
 		}
 		setTimeout(() => marked.delete(msg.channel_id), MARKED_FOR_MS).unref();
 		const ping = staffPing(config, olderMentions(ctx));
-		if (ping) await ctx.discord.send(msg.channel_id, ping);
+		if (!ping) return;
+		try {
+			await ctx.discord.send(msg.channel_id, ping);
+		} catch (e) {
+			log.warn("the staff ping failed", {
+				channel: msg.channel_id,
+				err: e,
+			});
+		}
 	};
 }
 
