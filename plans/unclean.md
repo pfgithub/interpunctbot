@@ -274,20 +274,12 @@ Fixed where small (bugs pinned first). Left:
     - The custom-emoji regex twice (`panels/posted-message.ts`, `styles/images.ts`); features import `code`, `beforeCommand` and `FetchedButton` from framework files the index doesn't export.
     - `sensitive.ts` writes the attachment and content-scan flag bits as numbers; pictest names them from `discord-api-types` now.
     - The demo editor repeats `design.ts`' `SLOTS`, `"ipslot:"` and `"ipd1."`: the editor bundle can't import `design.ts` (it uses `node:zlib`).
-- **Hand-written command names (rule 13)**, each blocked by an import cycle: `tickets/messages.ts`, `tickets/create.ts`, `custom-commands/panel.ts` ("`lists edit`"), `help/panel.ts` ("/help").
-- **Four features export a different `panelCommand`** (autodelete, custom-commands, panels; welcome's is `messagesCommand` now).
-- **Visible wording left as is:**
-    - Game refusals disagree on a final period; game-over lines differ per game (`Players: X <@>, O: <@>`, `Winner:`, `won.`, "Tie!" / "Tie"); `lobby.ts` "Error! Unsupported …".
-    - `remindme` says PMs, and `lists list` in DMs has its own old text.
-    - The styles "only the errors topic takes an error kind" is a `reply`, not a `fail`.
-    - The calculator's minus label is "-" while its docs say "−".
-- **Stored shapes:** `tickets/panel.ts` `staffRoles` regex-parses the stored ping text for role ids; panels' saved-panel select values are `"g:"`/`"u:"` + name.
-- **Sentinels:** `ctx.guilds.botUserId ?? ""` renders `<@>` (`fun/eval.ts`, `styles/text.ts`); battleship's `SHIPS[0]` placeholder and `ship === 0`; random word's bot trophies under `"MEMEME"`; `goi.json`'s type is written by hand and not checked.
+- **Hand-written command names (rule 13)**, each blocked by an import cycle: `tickets/messages.ts`, `tickets/create.ts`, `custom-commands/panel.ts` ("`lists edit`").
+- **Stored shapes:** `tickets/panel.ts` `staffRoles` regex-parses the stored ping text for role ids.
 - **Module-level state and timers:** `pinbottom/repost.ts` `lastPosted` (never pruned) and one unowned real-time `setTimeout` per throttled message; `quickrank/reactions.ts` `waiting`; `tickets/close.ts` `closing`; `tickets/create.ts` `opening`/`created`; `db/guild-deletion.ts` `timers`/`queues`/`sweepTimer`; `jobs/retention.ts`' purge timers; the usage counters (`command-usage.ts`, already under "Observability state set up by a call at startup").
 - **Errors swallowed into one message:** `custom-commands/message-menu.ts` (any failure is "can't send messages there"), `tickets/panel.ts` → `CANT_MAKE` (3 places), quickrank's emoji fetches and announcement edit.
-- **Performance:** the quickrank panel and Give a rank fetch each emoji over REST on every press; `demo/server.ts` `state()` re-reads every flow file on each state push.
-- **Small bugs:** `rank @m sub--5` parses as −5 minutes; `pinbottom/panel.ts` `deleteLastCopy` can race an in-flight repost; the autoban panel can remove only the first 25 words; a panel link button with a bad URL points to a `/invalid-url` docs page that doesn't exist; `panels/send.ts` puts a saved panel's name in `raw()` unescaped; the demo's runner skips `noteOpenedModal` for `"wait": false` steps, and the page templates typed text with side 0's names whatever the side.
+- **Performance:** the quickrank panel and Give a rank fetch each emoji over REST on every press.
+- **Small bugs:** `rank @m sub--5` parses as −5 minutes; `pinbottom/panel.ts` `deleteLastCopy` can race an in-flight repost; the autoban panel can remove only the first 25 words.
 - **Docs:** three quickrank error pages no code shows (`/errors/quickrank/name/…`, `emoji-already-used`); `/arg/role/multiple-found-fuzzy` repeats `multiple-found` (D's `args.ts` links it); `help/catalog.ts` `categoryAnchor` rebuilds the website's heading ids.
-- **Positional and boolean parameters:** `db/stored-json.ts` `readStored` (5, the last a sentinel guild `"0"`), `games/battleship/old-boards.ts` `mine`, `panels/builder.ts` `message(…, fancy)`/`post(…, copy)`, `help/panel.ts` `content(s, shared)`.
-- **Duplication left:** trivia repeats `play.ts`' `missingPermission`; `demo/ui/playback.ts` re-implements the runner's `pick` and `expand`; the demo's purge sample copies `channels/purge.ts`' rules; the bot's name is hard-coded three times in the demo editor and page.
-- **Tests:** `settings.test.ts` holds emoji and role-argument tests; "autoban runs before the welcome message" is tested twice; `gamelib.test.ts` and `rules-bugs.test.ts` overlap; games-wire's "with fun turned off" fails when run alone (slash ids not loaded yet); debug commands are tested in games-wire; autodelete's `storedRules`, `waitForDelete` and quickrank's bot-role update payload are copied between files.
+- **Positional and boolean parameters:** `db/stored-json.ts` `readStored` (5, the last a sentinel guild `"0"`).
+- **Tests:** `settings.test.ts` holds emoji and role-argument tests; "autoban runs before the welcome message" is tested twice; autodelete's `storedRules`, `waitForDelete` and quickrank's bot-role update payload are copied between files.
