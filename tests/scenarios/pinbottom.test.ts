@@ -148,6 +148,12 @@ describe("pinbottom", () => {
 		expect(t.discord.botMessagesIn(hidden)).toEqual([]);
 	}, 30_000);
 
+	it("KNOWN BUG: a message longer than a message holds is kept, and posted cut", async () => {
+		const s = await setup(...keep("other", "b".repeat(2500)));
+		const posted = t.discord.botMessagesIn(s.channel("other"));
+		expect(posted.at(-1)!.content.length).toBeLessThan(2500);
+	}, 30_000);
+
 	it("a channel that isn't a text channel is refused", async () => {
 		const s = await setup();
 		const voice = s.guild.addChannel("voice", { type: 2 });

@@ -305,6 +305,13 @@ describe("welcome / goodbye messages", () => {
 		);
 	});
 
+	it("KNOWN BUG: welcome: a message longer than a message holds is saved, and posted cut", async () => {
+		const s = setup();
+		await save(s, "welcome", s.welcome, "a".repeat(2500) + " {Mention}");
+		const { greet } = await join(s, s.welcome);
+		expect(greet.body.content.length).toBeLessThan(2500);
+	});
+
 	it("welcome: a config stored by the old bot keeps pinging what it mentions", async () => {
 		t.discord.allowPings(); // the role ping is the point
 		const guild = t.discord.createGuild();

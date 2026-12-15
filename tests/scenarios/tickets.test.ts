@@ -548,6 +548,20 @@ describe("tickets", () => {
 		).toHaveLength(1);
 	});
 
+	it("KNOWN BUG: a welcome longer than a message holds is saved, and posted cut", async () => {
+		const s = await setup({ stored: {} });
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		await panel.press("Edit");
+		await panel.submit({ "Welcome message": "c".repeat(2500) });
+		const { header } = await openTicket(s);
+		expect(header.content.length).toBeLessThan(2500);
+	});
+
 	it("Make one for transcripts hides it from everyone, even when the category is public", async () => {
 		const s = await setup({ categoryAccess: "visible", stored: {} });
 		const panel = await Panel.open(
