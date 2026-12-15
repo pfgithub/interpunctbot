@@ -114,9 +114,11 @@ export function buildSlashOptions(
 	}
 	// wrap in the subcommand (group) nodes, innermost first
 	let tree = leaf;
-	for (const word of [...path].reverse()) {
-		const parentDefs = optionsAt(cmd, path.slice(0, path.indexOf(word)));
-		const def = parentDefs.find((o) => o.name === word)!;
+	for (let depth = path.length - 1; depth >= 0; depth--) {
+		const word = path[depth]!;
+		const parentDefs = optionsAt(cmd, path.slice(0, depth));
+		// optionsAt(cmd, path) above checked each word is a subcommand (group) there
+		const def = parentDefs.find((o) => isSub(o) && o.name === word)!;
 		tree = [{ type: def.type, name: word, options: tree }];
 	}
 	return tree;

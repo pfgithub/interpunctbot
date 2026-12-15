@@ -281,30 +281,9 @@ Discord's opcodes, flags and error codes; the role setters go through `updateRol
 runner uses `guild.botRole`; `render.ts` draws each part once; the editor model finds a part
 and its path in one walk (pinned first); the demo server reads the fake's typed fields. Left:
 
-- **`autodelete.ts` `expectNotDeleted`** sleeps `waitMs` and then checks: a fixed-window negative
-  check, as the flakiness list has.
-- **The fake looks a user up across its guilds' members twice** (`routes/users.ts` GET
-  /users/:user, `routes/channels.ts` POST /users/@me/channels): a `fake.userById`.
-- **Two text forms of a message's controls:** `demo/flow/view.ts` `controlsText` and
-  `tests/harness/layout.ts` `layoutText` each write buttons and selects as text, with different
-  rules (link URLs and "(off)" on a section's button only in the harness's).
-- **`demo/flow/slash.ts` `buildSlashOptions`** wraps the options back up with
-  `path.indexOf(word)`, which finds the wrong level when a group and its subcommand share a name.
 - **`demo/flow/modal-answers.ts` `modalAnswers`** is 120 lines of closures; the field values and
   the required check could be functions of their own.
 - **`demo/ui/editor/compact.ts`** calls `JSON.stringify` `q` and indexes button styles by number.
-- **`tests/harness/smoke.ts`** waits a fixed second after GUILD_CREATE: it runs against a
-  deployed bot, which sends no test events.
-- **The fake's facade and interactions (kept small while C changes them on fix-tests-c):**
-    - `FakeDiscord.messageToApi` builds `mentions` and `mention_roles` with nested ternaries
-      over regexes, and `pingsOf` repeats protocol.ts `effectivePings`' reading of
-      `allowed_mentions.parse`.
-    - Its fields are declared in three places (the top, mid-file `withholdReady`, and the
-      interaction maps above `storeInteractionReplies`).
-    - `Interactions.storeReply(id, data, loading, announce)` takes two positional booleans.
-    - `waitForInteractionResponse` polls every 20 ms where an event would do.
-    - `clickButton`, `chooseInSelect`, `submitModal` and `submitLabelledModal` each repeat
-      "build the interaction, note its message, dispatch".
 - **The demo UI (browser-only, no test in CI):**
     - `ui/app.ts`' `ui: PageState` and `ui/editor/page.ts`' `ed: EditorState` are one
       module-level object each, not passed to the functions that read them (the page has

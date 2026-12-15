@@ -80,24 +80,37 @@ export type RecordedPing = {
 };
 
 /**
- * What a message would ping, by Discord's rules: no `allowed_mentions` means
- * parse everything in its text (the content and every components v2 text display);
- * otherwise only the `parse` types plus the listed `roles` ids. (User pings are not
- * tracked.)
+ * What `allowed_mentions` lets a message ping, by Discord's rules: without it, everything
+ * its text mentions; with it, the `parse` types plus the users and roles it lists.
+ */
+export function mentionRules(am: SentJson): {
+	everyone: boolean;
+	user: (id: string) => boolean;
+	role: (id: string) => boolean;
+} {
+	const parse: string[] =
+		am == null ? ["everyone", "roles", "users"] : (am.parse ?? []);
+	return {
+		everyone: parse.includes("everyone"),
+		user: (id) => parse.includes("users") || (am?.users ?? []).includes(id),
+		role: (id) => parse.includes("roles") || (am?.roles ?? []).includes(id),
+	};
+}
+
+/**
+ * What a message would ping, by `mentionRules`: the @everyone/@here and role mentions in
+ * its text (the content and every components v2 text display). User pings are not tracked.
  */
 export function effectivePings(body: SentJson): string[] {
 	if (!body || typeof body !== "object") return [];
 	const content = textOf(body);
-	const am = body.allowed_mentions;
-	const parse: string[] =
-		am == null ? ["everyone", "roles", "users"] : (am.parse ?? []);
+	const allowed = mentionRules(body.allowed_mentions);
 	const res: string[] = [];
 	for (const m of content.matchAll(/@(everyone|here)/g)) {
-		if (parse.includes("everyone")) res.push("@" + m[1]);
+		if (allowed.everyone) res.push("@" + m[1]);
 	}
 	for (const m of content.matchAll(/<@&(\d+)>/g)) {
-		if (parse.includes("roles") || (am?.roles ?? []).includes(m[1]))
-			res.push(`<@&${m[1]}>`);
+		if (allowed.role(m[1]!)) res.push(`<@&${m[1]}>`);
 	}
 	return res;
 }

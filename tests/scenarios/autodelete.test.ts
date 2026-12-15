@@ -22,8 +22,10 @@ describe("autodelete", () => {
 	const t = useBot();
 	const waitForDelete = (msg: FakeMessage, timeout?: number) =>
 		waitForDeleteOf(t.discord, msg, timeout);
-	const expectNotDeleted = (msg: FakeMessage, waitMs: number) =>
-		expectNotDeletedOf(t.discord, msg, waitMs);
+	const expectNotDeleted = (
+		msg: FakeMessage,
+		until: Parameters<typeof expectNotDeletedOf>[2],
+	) => expectNotDeletedOf(t.discord, msg, until);
 
 	/** Fresh guild: owner opens the panel in #config; rules target #auto. */
 	function setup() {
@@ -84,7 +86,8 @@ describe("autodelete", () => {
 		const s = setup();
 		await addRule(s, { in: ["auto"], after: "1s" });
 		const msg = t.discord.userSends(s.config, s.member, "hello");
-		await expectNotDeleted(msg, 1800);
+		const inAuto = t.discord.userSends(s.auto, s.member, "hello");
+		await expectNotDeleted(msg, { after: inAuto });
 	});
 
 	it("prefix rule", async () => {
@@ -104,14 +107,13 @@ describe("autodelete", () => {
 			  [Edit]
 			  [➕ Add a rule]"
 		`);
+		const other = t.discord.userSends(s.auto, s.member, "not a gif");
 		const gif = t.discord.userSends(
 			s.auto,
 			s.member,
 			"https://tenor.com/view/abc",
 		);
-		const other = t.discord.userSends(s.auto, s.member, "not a gif");
-		await waitForDelete(gif);
-		await expectNotDeleted(other, 500);
+		await expectNotDeleted(other, { after: gif });
 	});
 
 	it("user rule", async () => {
@@ -120,10 +122,9 @@ describe("autodelete", () => {
 		s.guild.addMember(other);
 		s.session.users.set("other", other);
 		await addRule(s, { from: ["member"], after: "1s" });
-		const fromMember = t.discord.userSends(s.auto, s.member, "hi");
 		const fromOther = t.discord.userSends(s.auto, other, "hi");
-		await waitForDelete(fromMember);
-		await expectNotDeleted(fromOther, 500);
+		const fromMember = t.discord.userSends(s.auto, s.member, "hi");
+		await expectNotDeleted(fromOther, { after: fromMember });
 	});
 
 	it("role rule", async () => {
@@ -133,16 +134,14 @@ describe("autodelete", () => {
 		s.guild.addMember(mutedUser, [muted]);
 		s.session.roles.set("muted", muted);
 		await addRule(s, { from: ["muted"], after: "1s" });
-		const fromMuted = t.discord.userSends(s.auto, mutedUser, "hi");
 		const fromMember = t.discord.userSends(s.auto, s.member, "hi");
-		await waitForDelete(fromMuted);
-		await expectNotDeleted(fromMember, 500);
+		const fromMuted = t.discord.userSends(s.auto, mutedUser, "hi");
+		await expectNotDeleted(fromMember, { after: fromMuted });
 	});
 
 	it("chat rule: deletes plain text, keeps links and attachments", async () => {
 		const s = setup();
 		await addRule(s, { in: ["auto"], which: "chat", after: "1s" });
-		const text = t.discord.userSends(s.auto, s.member, "just chatting");
 		const link = t.discord.userSends(
 			s.auto,
 			s.member,
@@ -159,9 +158,9 @@ describe("autodelete", () => {
 				},
 			],
 		});
-		await waitForDelete(text);
-		await expectNotDeleted(link, 300);
-		await expectNotDeleted(image, 0);
+		const text = t.discord.userSends(s.auto, s.member, "just chatting");
+		await expectNotDeleted(link, { after: text });
+		await expectNotDeleted(image, { after: text });
 	});
 
 	it("{{DoNotDelete}} bypasses the rule for people with Manage Messages", async () => {
@@ -177,8 +176,7 @@ describe("autodelete", () => {
 			s.member,
 			"keep this {{DoNotDelete}}",
 		);
-		await waitForDelete(byMember);
-		await expectNotDeleted(byOwner, 300);
+		await expectNotDeleted(byOwner, { after: byMember });
 	});
 
 	it("pinning a message cancels its pending autodelete", async () => {
@@ -187,7 +185,9 @@ describe("autodelete", () => {
 		const msg = t.discord.userSends(s.auto, s.member, "important");
 		await t.discord.barrier(s.auto);
 		t.discord.userPins(msg, s.owner);
-		await expectNotDeleted(msg, 2500);
+		await t.discord.eventsHandled();
+		const later = t.discord.userSends(s.auto, s.member, "not pinned");
+		await expectNotDeleted(msg, { after: later });
 	});
 
 	it("requires Manage Server and Manage Messages to open the panel", async () => {
@@ -258,7 +258,8 @@ describe("autodelete", () => {
 		`);
 
 		const msg = t.discord.userSends(s.auto, s.member, "survives now");
-		await expectNotDeleted(msg, 1800);
+		// no rule is left that would delete a later message
+		await expectNotDeleted(msg, { windowMs: 1500 });
 	});
 
 	it("a rule for a channel also deletes in the channel's threads", async () => {
@@ -286,10 +287,9 @@ describe("autodelete", () => {
 			],
 		);
 		t.discord.deliverGuild(guild);
-		const inAuto = t.discord.userSends(autoThread, member, "deleted");
 		const inOther = t.discord.userSends(otherThread, member, "kept");
-		await waitForDelete(inAuto);
-		await expectNotDeleted(inOther, 300);
+		const inAuto = t.discord.userSends(autoThread, member, "deleted");
+		await expectNotDeleted(inOther, { after: inAuto });
 	});
 
 	// ---- webhooks and expected Discord errors ----

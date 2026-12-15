@@ -33,6 +33,7 @@ import {
 	type ViewMessage,
 } from "../../../demo/flow/view";
 import { FakeDiscord } from "../../harness/fake-discord";
+import { layoutText } from "../../harness/layout";
 
 describe("modal answers", () => {
 	it("a required field left empty fails, as Discord won't submit it", () => {
@@ -281,6 +282,43 @@ describe("buildSlashOptions", () => {
 		]);
 	});
 
+	it("a subcommand named like its group gets the subcommand type", () => {
+		// `/rank set set`: the group "set" holds a subcommand "set"
+		const rank: SlashCommandDef = {
+			name: "rank",
+			options: [
+				{
+					type: 2,
+					name: "set",
+					options: [
+						{
+							type: 1,
+							name: "set",
+							options: [
+								{ type: 4, name: "count", required: true },
+							],
+						},
+					],
+				},
+			],
+		};
+		expect(
+			buildSlashOptions(rank, ["set", "set"], { count: "3" }, entity),
+		).toEqual([
+			{
+				type: 2,
+				name: "set",
+				options: [
+					{
+						type: 1,
+						name: "set",
+						options: [{ type: 4, name: "count", value: 3 }],
+					},
+				],
+			},
+		]);
+	});
+
 	it("errors say what exists", () => {
 		expect(() => buildSlashOptions(ticket, [], {}, entity)).toThrow(
 			"/ticket needs a subcommand: category, set",
@@ -501,6 +539,37 @@ describe("message text", () => {
 			"[Back]",
 			"⟨select: Roles⟩",
 		]);
+	});
+
+	it("a link button and a disabled button, in a row and beside a text", () => {
+		const link = {
+			type: 2,
+			style: 5,
+			label: "Site",
+			url: "https://example.com/",
+		};
+		const off = { type: 2, label: "Off", custom_id: "o", disabled: true };
+		const components = [
+			{ type: 1, components: [link, off] },
+			{
+				type: 9,
+				components: [{ type: 10, content: "a" }],
+				accessory: link,
+			},
+			{
+				type: 9,
+				components: [{ type: 10, content: "b" }],
+				accessory: off,
+			},
+		];
+		// one form for both: a link shows its url, any disabled button "(off)"
+		const lines = [
+			"[Site](<https://example.com/>) [Off](off)",
+			"[Site](<https://example.com/>)",
+			"[Off](off)",
+		];
+		expect(controlsText(message({ components }))).toEqual(lines);
+		expect(layoutText({ components }).split("\n").slice(2)).toEqual(lines);
 	});
 
 	it("a transcript shows who sees it, embeds, layouts, files, polls and reactions", () => {
