@@ -136,6 +136,11 @@ fails, and snapshots each example's channel. The website build runs it with `HEL
 (`npm run docs:record`) to record them, drawn by the demo's renderer, for the pages; that output
 is a build product and is never committed.
 
+`tests/scenarios/help-drift.test.ts` checks help is in step with the code (`src/docs/drift.ts`):
+every command has a help entry, links between pages resolve, every page's short part fits one
+/help panel, the settings areas pages name exist, and every command has an example. It lists
+what to fix; the website build runs the same check.
+
 ## Running against Postgres
 
 Production uses Postgres; the suite defaults to SQLite. To run it against a

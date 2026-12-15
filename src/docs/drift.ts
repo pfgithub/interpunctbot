@@ -1,0 +1,147 @@
+// Help drift: what keeps the help entries, the commands and the website in step. The tests
+// (tests/scenarios/help-drift.test.ts, through tests/harness/dump-docs.cjs) and the website
+// build (src/docs/sitegen.ts) both fail on any of these, so help can't fall behind the code:
+// - every command, text or slash, has a help entry (a page, or a pageless one documented on one)
+// - every link between help pages leads to a page that exists
+// - every page's short part fits one help panel in Discord (SHORT_LIMIT)
+// - every settings area a page names exists
+// - every command has an example, and every example flow names a command that exists
+
+import fs from "fs";
+import path from "path";
+import { dgToDiscord } from "./dg";
+import { exampleProblems } from "./example-check";
+import { parseDG } from "./parse-dg";
+import {
+	commandDocsPath,
+	globalCommandHelp,
+	globalDocs,
+	pagelessCommands,
+} from "./registry";
+import { registeredSlashCommands, slashFormOfTextCommand } from "./slashforms";
+import { appPath } from "../paths";
+import { isArea } from "../bot/features/settings/home";
+
+/**
+ * The most a page's short part may take in Discord, rendered: Discord allows 4000
+ * characters of text in a whole panel, and the rest is room for what /help adds around it
+ * (src/bot/features/help/panel.ts).
+ */
+export const SHORT_LIMIT = 3000;
+
+/** Where the example flows are: each names the command whose page shows it. */
+const EXAMPLE_FLOWS_DIR = "demo/flows/examples";
+
+type SlashNode = { name?: string; type?: number; options?: SlashNode[] };
+
+/** Every slash command a user can run, by its full name ("ticket panel"); menus aren't. */
+function slashCommands(): string[] {
+	const names: string[] = [];
+	const walk = (name: string, node: SlashNode) => {
+		const subs = (node.options ?? []).filter(
+			(o) => o.type === 1 || o.type === 2,
+		);
+		if (!subs.length) names.push(name);
+		for (const s of subs) walk(name + " " + s.name, s);
+	};
+	for (const [name, node] of Object.entries(registeredSlashCommands()))
+		// 2 and 3 are the user and message menus (right-click), not commands
+		if (node.type === undefined || node.type === 1) walk(name, node);
+	return names;
+}
+
+/** The docs pages a page's text links to, and the commands it summarises. */
+function links(dg: string): { pages: string[]; commands: string[] } {
+	const pages: string[] = [];
+	const commands: string[] = [];
+	parseDG(dg, (fn, args) => {
+		const first = args[0]?.raw ?? "";
+		if (fn === "LinkDocs" || fn === "LinkSummary" || fn === "UsageSummary")
+			pages.push(first);
+		else if (fn === "CmdSummary") commands.push(first.toLowerCase());
+		return "";
+	});
+	return { pages, commands };
+}
+
+/** The command each example flow names. */
+function exampleCommands(): string[] {
+	const dir = appPath(EXAMPLE_FLOWS_DIR);
+	return fs
+		.readdirSync(dir)
+		.filter((f) => f.endsWith(".json"))
+		.map((f) => {
+			const flow = JSON.parse(
+				fs.readFileSync(path.join(dir, f), "utf-8"),
+			) as { command?: unknown };
+			return typeof flow.command === "string"
+				? flow.command
+				: `(${f} names no command)`;
+		});
+}
+
+/** What's out of step, one line per problem; empty when help matches the code. */
+export function helpDrift(): string[] {
+	const problems: string[] = [];
+	const documented = new Set([
+		...Object.values(globalCommandHelp).map((c) => c.name),
+		...pagelessCommands,
+	]);
+	// a slash command is documented under its text command's name where it has one
+	const textOfSlash = new Map(
+		[...slashFormOfTextCommand].map(([text, slash]) => [
+			slash.slice(1),
+			text,
+		]),
+	);
+	for (const name of slashCommands()) {
+		const text = textOfSlash.get(name);
+		if (!documented.has(name) && !(text && documented.has(text)))
+			problems.push(`/${name}: no help entry`);
+	}
+
+	const render = { slash: true, prefix: "ip!", atme: "@inter·punct" };
+	for (const [docsPath, page] of Object.entries(globalDocs)) {
+		for (const text of [page.body, page.more ?? ""]) {
+			const { pages, commands } = links(text);
+			for (const p of pages)
+				if (!Object.hasOwn(globalDocs, p))
+					problems.push(`${docsPath}: links to a missing page ${p}`);
+			for (const c of commands)
+				if (commandDocsPath(c) === undefined)
+					problems.push(
+						`${docsPath}: summarises a command with no page "${c}"`,
+					);
+		}
+		const length = dgToDiscord(page.body, render).length;
+		if (length > SHORT_LIMIT)
+			problems.push(
+				`${docsPath}: its short part takes ${length} characters in Discord, more than ${SHORT_LIMIT} (move the rest to "more", the website's part)`,
+			);
+		if (page.panel !== undefined && !isArea(page.panel))
+			problems.push(`${docsPath}: no settings area "${page.panel}"`);
+	}
+
+	problems.push(
+		...exampleProblems({
+			commands: Object.values(globalCommandHelp).map(
+				({ name, help }) => ({
+					name,
+					hidden: help.hidden,
+					examples: help.examples.length,
+					noExamples: help.noExamples,
+				}),
+			),
+			pageless: [...pagelessCommands],
+			pages: Object.entries(globalDocs)
+				.filter(([p]) => !Object.hasOwn(globalCommandHelp, p))
+				.map(([, page]) => ({
+					title: page.summaries.title,
+					body: page.body,
+					hidden: page.hidden,
+				})),
+			recorded: exampleCommands(),
+		}),
+	);
+	return [...new Set(problems)];
+}

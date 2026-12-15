@@ -1,5 +1,6 @@
 // What each docs page is, read from the built bot (tests/harness/dump-docs.cjs), for tests
-// that go through every page: the website's help panels (tests/scenarios/help-site.test.ts).
+// that go through every page: the website's help panels (tests/scenarios/help-site.test.ts)
+// and the help drift check (tests/scenarios/help-drift.test.ts).
 
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -22,7 +23,11 @@ export type DocsPageInfo = {
 	panel?: string;
 };
 
-export type DocsDump = { pages: DocsPageInfo[] };
+export type DocsDump = {
+	pages: DocsPageInfo[];
+	/** what's out of step between help and the code (src/docs/drift.ts) */
+	drift: string[];
+};
 
 /** Starts the built bot without connecting it and reads its docs registry. */
 export function dumpDocs(): DocsDump {

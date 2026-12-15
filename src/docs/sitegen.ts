@@ -10,10 +10,9 @@ import {
 	globalCommandHelp,
 	commandDocsPath,
 	globalDocs,
-	pagelessCommands,
 	type HelpData,
 } from "./registry";
-import { exampleProblems } from "./example-check";
+import { helpDrift } from "./drift";
 import { parseDG } from "./parse-dg";
 import { dgToMD, slashPlainText } from "./dg";
 import {
@@ -762,28 +761,10 @@ export async function generateSite(outDir: string): Promise<void> {
 			"sitegen: slash descriptions with docs markup:\n" +
 				markup.join("\n"),
 		);
-	// every command has an example (hand-written, or an example flow in demo/flows/examples/)
-	const noExample = exampleProblems({
-		commands: Object.values(globalCommandHelp).map(({ name, help }) => ({
-			name,
-			hidden: help.hidden,
-			examples: help.examples.length,
-			noExamples: help.noExamples,
-		})),
-		pageless: [...pagelessCommands],
-		pages: Object.entries(globalDocs)
-			.filter(([p]) => !globalCommandHelp[p])
-			.map(([, page]) => ({
-				title: page.summaries.title,
-				body: page.body,
-				hidden: page.hidden,
-			})),
-		recorded: recordedSite.examples.map((e) => e.command),
-	});
-	if (noExample.length)
-		throw new Error(
-			"sitegen: commands without an example:\n" + noExample.join("\n"),
-		);
+	// help in step with the code: entries, links, short parts, areas, examples (src/docs/drift.ts)
+	const drift = helpDrift();
+	if (drift.length)
+		throw new Error("sitegen: help is out of step:\n" + drift.join("\n"));
 	if (missingPages.size)
 		throw new Error(
 			"sitegen: links to missing docs pages: " +

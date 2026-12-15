@@ -20,13 +20,9 @@ import {
 import { areaButton, isArea } from "../settings/home";
 
 /**
- * The most a page's short part may take in Discord, rendered (Discord allows 4000 characters
- * of text in a whole panel: the rest is room for the title and what's added around it).
- * tests/scenarios/help-site.test.ts checks every page.
+ * The help panel for a docs page that exists. Its text fits one panel: the help drift check
+ * (src/docs/drift.ts SHORT_LIMIT) keeps every page's short part within Discord's limit.
  */
-export const SHORT_LIMIT = 3000;
-
-/** The help panel for a docs page that exists. */
 export async function helpPanel(ctx: Ctx, path: string): Promise<Layout> {
 	const page = ctx.docs.page(path);
 	if (!page) throw new Error("no docs page " + path);
