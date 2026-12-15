@@ -189,7 +189,6 @@ D's share (framework, docs, the bot's own files, tests/harness, tests/unit, test
     - `markupToPlain` and the site's `siteText` are near-identical plain renderers; the SlashMention link renderer is copied in the Discord and site renderers.
 - **Bot files:** `startBot` is about 185 lines, and two more `MessageCreate` listeners (autodelete) sit outside the dispatcher; `src/bot/events/` holds a periodic job (`activity.ts`) and a text fallback, not gateway events.
 - **Tests:**
-    - `tests/harness/fake-discord.ts` is about 1800 lines, one class: the world, what happens on Discord (interactions, reactions, guild events), waiting, the gateway and REST. The gateway and the "what happens on Discord" section could be modules of their own beside `fake-discord/`.
     - `tests/unit/framework/fwharness.ts` is an abbreviated name; `memory-db.ts` runs only the baseline migration, so its "real schema" is the baseline's.
     - The fixture's `fwtest fancyfail` duplicates `fwtest fail`.
 

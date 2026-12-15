@@ -9,11 +9,17 @@
 // in `unhandled`; `useBot` fails the test if any are left at its end.
 // Implement routes as the bot turns out to need them (fake-discord/routes/, one file per kind of resource).
 //
-// The parts: fake-discord/world.ts (ids, permissions, the world's objects and how they look
-// on the wire), protocol.ts (recorded calls, Discord's errors, pings, held responses),
-// checks.ts (what Discord refuses in a body), routes.ts (the REST routes) and text.ts.
-// This file has the FakeDiscord itself: the HTTP and gateway servers, what tests do in the
-// world, and waiting. Its members without `private` that look internal are routes.ts's.
+// The parts, in fake-discord/: world.ts (ids, permissions, the world's objects and how they
+// look on the wire), protocol.ts (recorded calls, Discord's errors, pings, held responses),
+// checks.ts (what Discord refuses in a body), text.ts, routes.ts and routes/ (the REST
+// routes), rest.ts (answering HTTP requests through the route table), gateway.ts (the WebSocket
+// connections and dispatching), actions.ts (what others than the bot do on Discord),
+// interactions.ts (the interactions users make, and the replies as messages) and waiting.ts
+// (waiting for calls, the barrier).
+// This file has the FakeDiscord itself, the facade tests use: the world's state and what
+// the bot did, the settings a test changes, making users and guilds, and the stored
+// messages; the rest it hands to those modules. Its members without `private` that look
+// internal are for the modules and routes.
 
 import { EventEmitter } from "node:events";
 import http from "node:http";
