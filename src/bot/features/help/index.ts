@@ -5,9 +5,11 @@ import { argPages } from "./arg-pages";
 import { helpCommands } from "./commands";
 import { helpHomePage } from "./catalog";
 import { helpPages } from "./pages";
+import { helpPanel } from "./panel";
 
 export const help: Feature = {
 	name: "help",
 	commands: helpCommands,
+	elements: [helpPanel],
 	docsPages: [helpHomePage, ...helpPages, ...argPages],
 };

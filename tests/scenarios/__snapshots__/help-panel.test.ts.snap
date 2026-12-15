@@ -1,0 +1,158 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`help panel > a member sees only the topics they can use > member home 1`] = `
+"inter·punct (only member, member used /help):
+  ## inter·punct help
+  inter·punct helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Pick a topic, or type \`/help\` and a command's name.
+  ⚙️ **Set up**
+  -# Add inter·punct, give it what it needs, and choose how it works on your server.
+  🎫 **Tickets**
+  -# Private channels where a member talks to your staff.
+  🎲 **Games and fun**
+  -# Games your members play with buttons, and small commands.
+  -# Topics for server staff are left out, as you can't use them here. The website lists every topic.
+  [On the website]
+  [Browse]
+  [Browse]
+  [Browse]
+  ⟨select: Jump to a topic⟩
+  [📣 Share]"
+`;
+
+exports[`help panel > opens on the categories, and each category lists its topics > games 1`] = `
+"inter·punct (only owner, edited, owner used /help):
+  ## 🎲 Games and fun
+  -# Games your members play with buttons, and small commands.
+  **Games**
+  -# Games members play in a channel with buttons, alone or against each other
+  **Fun**
+  -# Reminders, minesweeper and other small commands
+  **Speedrun**
+  -# Show world records, runs and rules for one speedrun.com game.
+  [On the website]
+  [Details]
+  [Details]
+  [Details]
+  ⟨select: Jump to a topic⟩
+  [‹ Back] [📣 Share]"
+`;
+
+exports[`help panel > opens on the categories, and each category lists its topics > home 1`] = `
+"inter·punct (only owner, owner used /help):
+  ## inter·punct help
+  inter·punct helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Pick a topic, or type \`/help\` and a command's name.
+  ⚙️ **Set up**
+  -# Add inter·punct, give it what it needs, and choose how it works on your server.
+  🎫 **Tickets**
+  -# Private channels where a member talks to your staff.
+  💬 **Messages and roles**
+  -# Welcome messages, buttons that give roles, ranks, and replies of your own.
+  🛡️ **Moderation**
+  -# Delete messages, slow a channel down, and keep unwanted members out.
+  🎲 **Games and fun**
+  -# Games your members play with buttons, and small commands.
+  [On the website]
+  [Browse]
+  [Browse]
+  [Browse]
+  [Browse]
+  [Browse]
+  ⟨select: Jump to a topic⟩
+  [📣 Share]"
+`;
+
+exports[`help panel > opens on the categories, and each category lists its topics > messages 1`] = `
+"inter·punct (only owner, edited, owner used /help):
+  ## 💬 Messages and roles
+  -# Welcome messages, buttons that give roles, ranks, and replies of your own.
+  **Welcome and goodbye messages** · /msgs setup
+  -# Post a message when someone joins or leaves the server
+  -# On this server: Welcome: off · Goodbye: off
+  **Buttons** · /panel
+  -# Buttons that give members a role, and panels of buttons
+  **Quickrank** · /quickrank
+  -# Let moderators give ranks from a member\\'s message, by name or by a reaction.
+  -# On this server: No ranks yet.
+  **Custom commands** · /command
+  -# Add your own commands that reply with a text or a random quote.
+  -# On this server: None yet.
+  **Kept at the bottom** · /msgs pinbottom
+  -# Keep a message at the bottom of a channel\\: I post it again after each new message there. Opens the list of them, to add, edit or stop one.
+  -# On this server: None yet.
+  [On the website]
+  [Details]
+  [Details]
+  [Details]
+  [Details]
+  [Details]
+  [👋 Open Welcome and goodbye] [🔘 Open Role buttons] [⭐ Open Ranks] [💬 Open Saved replies] [📌 Open Kept at the bottom]
+  ⟨select: Jump to a topic⟩
+  [‹ Back] [📣 Share]"
+`;
+
+exports[`help panel > opens on the categories, and each category lists its topics > moderation 1`] = `
+"inter·punct (only owner, edited, owner used /help):
+  ## 🛡️ Moderation
+  -# Delete messages, slow a channel down, and keep unwanted members out.
+  **Autodelete** · /autodelete
+  -# Delete messages automatically\\: by channel, by who sent them, or by what they say
+  -# On this server: No rules yet.
+  **Autoban** · /autoban
+  -# Ban members whose names contain certain words, when they join
+  -# On this server: Off
+  **Channels** · /purge
+  -# Purge messages, set any slowmode, send to several channels, keep a message at the bottom
+  **Emoji**
+  -# Limit one of your server\\'s emojis to members with certain roles.
+  [On the website]
+  [Details]
+  [Details]
+  [Details]
+  [Details]
+  [🗑️ Open Autodelete] [🚫 Open Autoban]
+  ⟨select: Jump to a topic⟩
+  [‹ Back] [📣 Share]"
+`;
+
+exports[`help panel > opens on the categories, and each category lists its topics > setup 1`] = `
+"inter·punct (only owner, edited, owner used /help):
+  ## ⚙️ Set up
+  -# Add inter·punct, give it what it needs, and choose how it works on your server.
+  **Getting started**
+  -# Add inter·punct to your server and run your first command
+  **Configuration** · /settings
+  -# One panel for everything inter·punct is set up with on your server.
+  -# On this server: Prefix \`ip!\` · fun on
+  **Using commands**
+  -# How to give channels, roles, users, times and other values to commands.
+  **Diagnose** · /diagnose
+  -# Show this server\\'s ID and where to get help with inter·punct\\'s setup.
+  **About inter·punct**
+  -# Who runs inter·punct, how to add it to your server, and where to get help.
+  [On the website]
+  [Details]
+  [Details]
+  [Details]
+  [Details]
+  [Details]
+  [⚙️ Open General]
+  ⟨select: Jump to a topic⟩
+  [‹ Back] [📣 Share]"
+`;
+
+exports[`help panel > opens on the categories, and each category lists its topics > tickets 1`] = `
+"inter·punct (only owner, edited, owner used /help):
+  ## 🎫 Tickets
+  -# Private channels where a member talks to your staff.
+  **Tickets** · /ticket
+  -# Let members open a private channel to talk to your staff.
+  -# On this server: Off
+  **Ticket setup** · /ticket
+  -# Set up tickets step by step, from the category to the first test ticket.
+  [On the website]
+  [Details]
+  [Details]
+  [🎫 Open Tickets]
+  ⟨select: Jump to a topic⟩
+  [‹ Back] [📣 Share]"
+`;

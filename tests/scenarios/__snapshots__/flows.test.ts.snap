@@ -294,29 +294,30 @@ inter·punct:
 
 exports[`demo flows > proposal-help.json (after) 1`] = `
 "#general
-inter·punct (owner used /help):
-  ## Tickets
-  Tickets give each member who asks for help their own private channel, which only they and your staff can see. A member clicks a button \\(or, on servers set up before the panel, reacts to an invitation message\\). @inter·punct then creates a channel for them in a category you choose. When you\\'re done, anyone in the ticket can close it.
-  ### What members see
-  - They click the button, or react to the invitation message. @inter·punct opens a channel named ticket-\\(their user ID\\); with a reaction, it removes their reaction.
-  - The ticket starts with a mention of them and your welcome message, with a Close button under it.
-  - Asking again while their ticket is open doesn\\'t open a second one\\: @inter·punct mentions them in the ticket they already have.
-  - When someone presses Close \\(or reacts 🗑️\\), @inter·punct renames the channel to closing-… and says who closed it. It deletes the channel after the delete time \\(1 minute unless you change it\\).
-  ### Set it up
-  Open \`/ticket\`\\: choose the category, the staff, and post the button. The step-by-step guide\\: \`/help command:ticket setup\`.
-  ### Commands
-  - \`/ticket\` — Set up tickets\\: a panel of every ticket setting, with a button to post where members open them.
+inter·punct (only owner, edited, owner used /help):
+  ## Games
+  @inter·punct has games your members play right in a channel. Most are for two players\\: one member starts a game, and someone else joins it with a button.
+  ### How to play
+  1. Start a game, for example \`/play connect4\`. @inter·punct posts a message with Join Game and Cancel buttons \\(and Rules for most games\\).
+  2. Someone else presses Join Game. To try a game alone, press Join Game yourself, then Play against yourself.
+  3. Take turns pressing the buttons on the board. Only the player whose turn it is can move or give up.
+  4. Before anyone joins, the member who started the game can press Cancel.
+  A game keeps working for 90 days after its last button press. After that, its buttons say the game no longer exists.
+  ### The games
+  Two players\\: \`/play tictactoe\`, \`/play connect4\`, \`/play checkers\`, \`/play ultimatetictactoe\`, \`/play infinitetictactoe\`, \`/play papersoccer\`, \`/play circlegame\`, \`/play battleship\`, \`/play rock_paper_scissors\`
+  The whole channel\\: \`/play trivia\`, \`/play randomword\`
+  Alone\\: \`/play goi\`
+  ### Turning games off
+  Games are on by default. Fun commands and games in \`/settings\` → General turns them off for the whole server.
   ### Common problems
-  - Nothing happens when a member clicks the button or reacts\\: @inter·punct couldn\\'t create the channel. Discord doesn\\'t let a bot copy an overwrite for a permission it doesn\\'t have. Check that @inter·punct has\\:
-    - View Channel and Manage Channels in the ticket category
-    - every permission that the category\\'s overwrites turn on
-  - "The ticket category is full" → Discord allows 50 channels in a category. Delete old tickets, or choose another category in \`/ticket\`.
-  - Your staff can\\'t see new tickets\\: turn on View Channel in the staff role\\'s overwrite on the category. A ticket copies the category\\'s permissions when it\\'s created, so tickets opened before the change keep the old ones.
-  - The ticket says "No welcome message has been set"\\: write one in \`/ticket\`.
-  - A ticket stays as closing-…\\: press Close or react 🗑️ again.
-  - Close or 🗑️ does nothing\\: they only work in channels of the ticket category whose names start with ticket- or closing-, and only while tickets are set up.
-  - To turn tickets off, press **Turn tickets off** in \`/ticket\`.
-  [🎫 Open Tickets] [On the website]
+  - A button only redraws the game\\: the game had moved on since its buttons were drawn. Check the game, then press again.
+  - "These buttons stopped working because nobody used them for 90 days." or "This message is out of date" → Start a new game.
+  - "It\\'s not your turn" or "You can\\'t do that." → Wait for the other player to move.
+  - "Fun commands and games are turned off on this server." → Ask an admin to turn games on in \`/settings\` → General.
+  - Trivia needs Add Reactions and Manage Messages in the channel, and goi needs Use External Emojis.
+  [More on the website]
+  ⟨select: Jump to a topic⟩
+  [‹ Back] [📣 Share]
 inter·punct (only owner, owner used a component):
   ## 🎫 Tickets
   -# Not set up: choose a category.
@@ -346,7 +347,7 @@ inter·punct (only owner, owner used a component):
   [Edit]
   [Edit]
   [📮 Post the button](off) [Open a test ticket](off) [Turn tickets off](off)
-inter·punct (owner used /help):
+inter·punct (owner used a component):
   ## Games
   @inter·punct has games your members play right in a channel. Most are for two players\\: one member starts a game, and someone else joins it with a button.
   ### How to play
@@ -367,7 +368,24 @@ inter·punct (owner used /help):
   - "It\\'s not your turn" or "You can\\'t do that." → Wait for the other player to move.
   - "Fun commands and games are turned off on this server." → Ask an admin to turn games on in \`/settings\` → General.
   - Trivia needs Add Reactions and Manage Messages in the channel, and goi needs Use External Emojis.
-  [More on the website]"
+  -# Shared by @owner from /help
+  [More on the website]
+inter·punct (only member, member used /help):
+  ## inter·punct help
+  inter·punct helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Pick a topic, or type \`/help\` and a command's name.
+  ⚙️ **Set up**
+  -# Add inter·punct, give it what it needs, and choose how it works on your server.
+  🎫 **Tickets**
+  -# Private channels where a member talks to your staff.
+  🎲 **Games and fun**
+  -# Games your members play with buttons, and small commands.
+  -# Topics for server staff are left out, as you can't use them here. The website lists every topic.
+  [On the website]
+  [Browse]
+  [Browse]
+  [Browse]
+  ⟨select: Jump to a topic⟩
+  [📣 Share]"
 `;
 
 exports[`demo flows > proposal-messages.json (after) 1`] = `

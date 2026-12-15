@@ -348,11 +348,12 @@ export type CtxFor<R> = R extends { guild: true } ? GuildCtx : Ctx;
 /** Docs pages (DG markup until Phase 5), for argument errors, help and docsError. */
 export interface DocsLookup {
 	/**
-	 * a page's summaries; `hidden`: not on the website; `more`: it has a website-only rest;
+	 * a page's summaries (`title`: what lists of pages show); `hidden`: not on the website; `more`: it has a website-only rest;
 	 * `panel`: the settings area it's about (registry.ts PageData)
 	 */
 	page(path: string):
 		| {
+				title: string;
 				usage: string;
 				description: string;
 				hidden?: boolean;

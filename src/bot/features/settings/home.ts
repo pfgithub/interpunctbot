@@ -282,6 +282,14 @@ export const openAreaButton = route({
 	},
 });
 
+/** Where an area stands on this server ("On, in #tickets"), when it says. */
+export async function areaSummary(
+	ctx: GuildCtx,
+	area: Area,
+): Promise<string | undefined> {
+	return await AREAS[area].summary?.(ctx);
+}
+
 /** The button that opens an area's page: "Open Tickets". */
 export function areaButton(area: Area): Button<never> {
 	const d = AREAS[area];

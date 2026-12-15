@@ -1,5 +1,5 @@
-// Help as the website shows it, played on the real bot: the panel /help sends for every topic
-// page, and the example flows (demo/flows/examples/, each a command's examples). Every /help
+// Help as the website shows it, played on the real bot: the page /help shows for every topic
+// (its panel's content, without the buttons that move around in help), and the example flows (demo/flows/examples/, each a command's examples). Every /help
 // must answer with a panel and every example step must succeed, so a broken example fails
 // here and not in the website build; the examples' channels are snapshotted.
 //
@@ -13,11 +13,13 @@ import { afterAll, describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { dumpDocs } from "../harness/docs-dump";
 import { parseFlow, type Flow } from "../../demo/flow/flow";
-import { FLAG } from "../../demo/flow/view";
+import { FLAG, type ViewMessage } from "../../demo/flow/view";
 import { FlowSession, runFlow } from "../../demo/flow/runner";
 import { renderMessages } from "../../demo/ui/render";
 
 const OUT = process.env.HELP_SITE_OUT;
+/** Discord's component type of a container */
+const CONTAINER = 17;
 const DIR = path.join(__dirname, "../../demo/flows/examples");
 
 /** What sitegen reads (src/docs/sitegen.ts HelpSite). */
@@ -29,15 +31,29 @@ type HelpSite = {
 const site: HelpSite = { panels: {}, examples: [] };
 
 /** A channel's messages as `user` sees them, drawn as the demo draws them. */
-function draw(session: FlowSession, channel: string, user: string): string {
+function draw(
+	session: FlowSession,
+	channel: string,
+	user: string,
+	edit: (m: ViewMessage) => ViewMessage = (m) => m,
+): string {
 	const me = session.user(user);
 	const html = renderMessages(
 		session
 			.messagesFor(session.channel(channel), me)
-			.map((m) => session.view(m)),
+			.map((m) => edit(session.view(m))),
 		{ names: session.names(), me: me.id },
 	);
 	return `<div class="ip-discord">${html}</div>`;
+}
+
+/** A help page as the website shows it: its content alone, not who asked or help's menu. */
+function helpContent(m: ViewMessage): ViewMessage {
+	const { interaction: _asked, ephemeralFor: _for, ...rest } = m;
+	return {
+		...rest,
+		components: m.components.filter((c) => c.type === CONTAINER),
+	};
 }
 
 describe("help as the website shows it", () => {
@@ -50,19 +66,28 @@ describe("help as the website shows it", () => {
 	});
 
 	it("/help answers every topic page with its panel", async () => {
+		// the website's help page lists the topics itself (help/catalog.ts helpHomePage)
 		const topics = dumpDocs()
-			.pages.filter((p) => !p.hidden && !p.error && !p.command)
+			.pages.filter(
+				(p) =>
+					!p.hidden && !p.error && !p.command && p.path !== "/help",
+			)
 			.map((p) => p.path)
 			.sort();
 		expect(topics.length).toBeGreaterThan(10);
+		// a member without Manage Server: the page as anyone reads it, without where things
+		// stand on this server or the Open buttons ("In Discord" says where those are)
 		const session = new FlowSession(t.discord, {
-			users: [{ name: "you", owner: true }],
+			users: [{ name: "owner", owner: true }, { name: "you" }],
 			channels: [{ name: "general" }],
 		});
 		expect((await session.start()).every((r) => r.ok)).toBe(true);
 		const failed: string[] = [];
 		for (const topic of topics) {
-			for (const m of session.messagesFor(session.channel("general")))
+			for (const m of session.messagesFor(
+				session.channel("general"),
+				session.user("you"),
+			))
 				t.discord.messages.delete(m.id);
 			const r = await session.run({
 				as: "you",
@@ -71,12 +96,18 @@ describe("help as the website shows it", () => {
 				options: { command: topic },
 			});
 			const reply = session
-				.messagesFor(session.channel("general"))
+				.messagesFor(session.channel("general"), session.user("you"))
 				.map((m) => session.view(m))
 				.at(-1);
 			if (!r.ok || !reply || (reply.flags & FLAG.V2) === 0)
 				failed.push(`${topic}: ${r.error ?? "no panel"}`);
-			else site.panels[topic] = draw(session, "general", "you");
+			else
+				site.panels[topic] = draw(
+					session,
+					"general",
+					"you",
+					helpContent,
+				);
 		}
 		expect(failed).toEqual([]);
 	}, 120_000);

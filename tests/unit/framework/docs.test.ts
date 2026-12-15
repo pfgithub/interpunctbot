@@ -16,9 +16,13 @@ import { testCtx } from "../../../src/bot/framework/testing";
 const docs = {
 	page: (path: string) =>
 		path === "/errors/thing broke"
-			? { usage: "", description: "Try {Command|thing}." }
+			? { title: "", usage: "", description: "Try {Command|thing}." }
 			: path === "/help/thing"
-				? { usage: "{Command|thing} <what>", description: "" }
+				? {
+						title: "thing",
+						usage: "{Command|thing} <what>",
+						description: "",
+					}
 				: undefined,
 	body: () => undefined,
 	commandPath: () => undefined,
@@ -92,7 +96,12 @@ describe("hidden pages", () => {
 		...docs,
 		page: (path: string) =>
 			path === "/help/removed/vote"
-				? { usage: "{Command|vote}", description: "", hidden: true }
+				? {
+						title: "vote",
+						usage: "{Command|vote}",
+						description: "",
+						hidden: true,
+					}
 				: docs.page(path),
 	};
 

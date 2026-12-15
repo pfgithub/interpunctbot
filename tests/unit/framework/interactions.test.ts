@@ -133,7 +133,7 @@ async function setup() {
 		discord: ctx.discord,
 		elements: ctx.elements,
 		docs: {
-			page: () => ({ usage: "t", description: "T" }),
+			page: () => ({ title: "t", usage: "t", description: "T" }),
 			body: () => undefined,
 			commandPath: () => undefined,
 			search: () => [],

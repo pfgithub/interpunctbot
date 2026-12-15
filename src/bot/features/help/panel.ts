@@ -1,51 +1,425 @@
-// The help panel: what /help shows of a docs page, a topic's short part or a command's
-// page, with an Open button for the settings area it's about and a link to the page on
-// the website ("More on the website" when the page has a website-only rest, to #more).
-// The website shows this same panel above the rest (tests/scenarios/help-site.test.ts
-// records it), so a page's short part is written once for both.
+// Help in Discord: one private message you move around in. It opens on the categories
+// (catalog.ts); a category lists its topics with their command, what each is for and, for
+// staff, where it stands on this server; Details turns the message into that topic's page:
+// its short part (the docs page), an Open button for the settings it's about, and a link
+// to the rest on the website. Back goes up a level, the menu jumps to any topic, and Share
+// posts the page in the channel for everyone. Topics a member can't use are left out.
+//
+// The website shows the same topic pages, drawn as Discord draws them
+// (tests/scenarios/help-site.test.ts records them), so a page is written once for both.
 
 import {
 	button,
 	container,
 	docsURL,
+	denial,
+	element,
+	inServer,
 	layout,
+	mention,
 	raw,
 	renderDocs,
+	reply,
 	row,
+	section,
+	select,
+	separator,
+	slashMention,
 	textBlock,
+	type Block,
 	type Button,
 	type Ctx,
+	type Element,
+	type InnerBlock,
 	type Layout,
+	type Response,
+	type Text,
 } from "../../framework";
-import { areaButton, isArea } from "../settings/home";
+import { areaButton, areaSummary, isArea, type Area } from "../settings/home";
+import {
+	HELP_CATEGORIES,
+	categoryAnchor,
+	categoryOf,
+	type HelpCategory,
+	type HelpTopic,
+} from "./catalog";
 
-/**
- * The help panel for a docs page that exists. Its text fits one panel: the help drift check
- * (src/docs/drift.ts SHORT_LIMIT) keeps every page's short part within Discord's limit.
- */
-export async function helpPanel(ctx: Ctx, path: string): Promise<Layout> {
+const HOME = "home";
+const CATEGORY = "c:";
+
+/** A topic as a category lists it. */
+type Line = {
+	path: string;
+	title: string;
+	summary: string;
+	/** its command, clickable */
+	command?: string;
+	/** where it stands on this server (for staff) */
+	state?: string;
+};
+
+/** What a page shows, worked out when it's opened (rendering can't wait on the database). */
+type Page =
+	| { k: "home"; categories: string[]; hidden: number }
+	| {
+			k: "category";
+			id: string;
+			lines: Line[];
+			areas: Area[];
+			hidden: number;
+	  }
+	| {
+			k: "page";
+			path: string;
+			/** its first line, a heading */
+			head: string;
+			body: string;
+			state?: string;
+			area?: Area;
+			/** on the website: its address, and whether there's more there than here */
+			site?: { url: string; more: boolean };
+	  };
+
+type HelpState = {
+	/** who asked: a text command's help is public, and someone else's press opens their own */
+	by: string;
+	/** "home", "c:<category>" or a docs path */
+	at: string;
+	page: Page;
+	/** the menu's topics: what the member can use */
+	jump: { path: string; title: string }[];
+};
+
+type HelpMsg =
+	{ t: "go"; at: string } | { t: "jump"; values: string[] } | { t: "share" };
+
+const INTRO =
+	"inter·punct helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Pick a topic, or type `/help` and a command's name.";
+
+const HIDDEN_NOTE =
+	"-# Topics for server staff are left out, as you can't use them here. The website lists every topic.";
+
+/** Whether the member can use a topic here: everything in DMs, staff topics with their permission. */
+async function canUse(ctx: Ctx, t: HelpTopic): Promise<boolean> {
+	if (!t.staff || !inServer(ctx)) return true;
+	return !(await denial(ctx, { guild: true, runner: [t.staff] }));
+}
+
+/** Whether the member can open settings panels (help's Open buttons, server state). */
+async function canManage(ctx: Ctx): Promise<boolean> {
+	return (
+		inServer(ctx) &&
+		!(await denial(ctx, { guild: true, runner: ["manage_server"] }))
+	);
+}
+
+async function visibleTopics(
+	ctx: Ctx,
+	c: HelpCategory,
+): Promise<{ shown: HelpTopic[]; hidden: number }> {
+	const ok = await Promise.all(c.topics.map((t) => canUse(ctx, t)));
+	const shown = c.topics.filter((_, i) => ok[i]);
+	return { shown, hidden: c.topics.length - shown.length };
+}
+
+/** The settings area a page is about: its own, or its topic's in the catalog. */
+function areaOf(ctx: Ctx, path: string): Area | undefined {
+	const panel = ctx.docs.page(path)?.panel ?? topicOf(path)?.panel;
+	return panel !== undefined && isArea(panel) ? panel : undefined;
+}
+
+async function stateOf(ctx: Ctx, area: Area | undefined, manage: boolean) {
+	return area && manage && inServer(ctx)
+		? await areaSummary(ctx, area)
+		: undefined;
+}
+
+function topicOf(path: string): HelpTopic | undefined {
+	for (const c of HELP_CATEGORIES)
+		for (const t of c.topics) if (t.path === path) return t;
+	return undefined;
+}
+
+async function titleOf(ctx: Ctx, path: string): Promise<string> {
+	const title = topicOf(path)?.title;
+	if (title !== undefined) return title;
 	const page = ctx.docs.page(path);
-	if (!page) throw new Error("no docs page " + path);
-	const text = (await renderDocs(ctx, ctx.docs.body(path) ?? ""))
-		.replace(/\n\n+/g, "\n\n")
-		.trim();
-	const buttons: Button<never>[] = [];
-	// settings are per server: no Open button in DMs
-	if (page.panel !== undefined && isArea(page.panel) && ctx.guild)
-		buttons.push(areaButton(page.panel));
-	// a hidden page isn't on the website
-	if (!page.hidden)
-		buttons.push(
-			button({
-				label: page.more ? "More on the website" : "On the website",
+	return page ? (await renderDocs(ctx, page.title)).trim() : path;
+}
+
+/** Works out what the page at `at` shows for this member. */
+async function pageAt(ctx: Ctx, at: string): Promise<Page | undefined> {
+	if (at === HOME) {
+		let hidden = 0;
+		const categories: string[] = [];
+		for (const c of HELP_CATEGORIES) {
+			const v = await visibleTopics(ctx, c);
+			hidden += v.hidden;
+			if (v.shown.length) categories.push(c.id);
+		}
+		return { k: "home", categories, hidden };
+	}
+	if (at.startsWith(CATEGORY)) {
+		const c = HELP_CATEGORIES.find((x) => CATEGORY + x.id === at);
+		if (!c) return undefined;
+		const { shown, hidden } = await visibleTopics(ctx, c);
+		const manage = await canManage(ctx);
+		const lines: Line[] = [];
+		const areas: Area[] = [];
+		for (const t of shown) {
+			const page = ctx.docs.page(t.path);
+			if (!page) continue;
+			const area = areaOf(ctx, t.path);
+			if (area && manage && !areas.includes(area)) areas.push(area);
+			const state = await stateOf(ctx, area, manage);
+			lines.push({
+				path: t.path,
+				title: await titleOf(ctx, t.path),
+				summary: (await renderDocs(ctx, page.description)).trim(),
+				...(t.command !== undefined && {
+					command: slashMention(t.command).markdown,
+				}),
+				...(state !== undefined && { state }),
+			});
+		}
+		return { k: "category", id: c.id, lines, areas, hidden };
+	}
+	const page = ctx.docs.page(at);
+	const dg = ctx.docs.body(at);
+	if (!page || dg === undefined) return undefined;
+	const text = (await renderDocs(ctx, dg)).replace(/\n\n+/g, "\n\n").trim();
+	const [first = "", ...rest] = text.split("\n");
+	const titled = /^#{1,3} /.test(first);
+	const head = titled ? first : "## " + (await titleOf(ctx, at));
+	const body = (titled ? rest.join("\n") : text).trim();
+	const manage = await canManage(ctx);
+	const area = areaOf(ctx, at);
+	const state = await stateOf(ctx, area, manage);
+	return {
+		k: "page",
+		path: at,
+		head,
+		body,
+		...(state !== undefined && { state }),
+		...(area && manage && { area }),
+		...(!page.hidden && {
+			site: {
 				url:
-					docsURL(path) +
+					docsURL(at) +
 					(ctx.surface === "text" ? "?syntax=text" : "") +
 					(page.more ? "#more" : ""),
+				more: page.more === true,
+			},
+		}),
+	};
+}
+
+async function jumpList(ctx: Ctx): Promise<HelpState["jump"]> {
+	const jump: HelpState["jump"] = [];
+	for (const c of HELP_CATEGORIES)
+		for (const t of (await visibleTopics(ctx, c)).shown)
+			jump.push({ path: t.path, title: await titleOf(ctx, t.path) });
+	return jump;
+}
+
+async function stateAt(ctx: Ctx, at: string): Promise<HelpState | undefined> {
+	const page = await pageAt(ctx, at);
+	return page && { by: ctx.user.id, at, page, jump: await jumpList(ctx) };
+}
+
+/** One level up: a topic's category, a category's home. */
+function parentOf(at: string): string | undefined {
+	if (at === HOME) return undefined;
+	if (at.startsWith(CATEGORY)) return HOME;
+	const c = categoryOf(at);
+	return c ? CATEGORY + c.id : HOME;
+}
+
+const link = (label: string, url: string): Button<never> =>
+	button({ label, url });
+
+const helpURL = (anchor?: string) =>
+	docsURL("/help") + (anchor ? "#" + anchor : "");
+
+/** The page's content, in one container: what Share posts too (`shared`: no buttons that move). */
+function content(s: HelpState, shared: boolean): Block<HelpMsg> {
+	const blocks: InnerBlock<HelpMsg>[] = [];
+	const go = (label: string, at: string): Button<HelpMsg> =>
+		button({ label, on: { t: "go", at } });
+	const p = s.page;
+	switch (p.k) {
+		case "home": {
+			blocks.push(
+				section<HelpMsg>(
+					raw("## inter·punct help\n" + INTRO),
+					link("On the website", helpURL()),
+				),
+				separator(),
+			);
+			for (const id of p.categories) {
+				const c = HELP_CATEGORIES.find((x) => x.id === id)!;
+				const text = raw(`${c.icon} **${c.name}**\n-# ${c.about}`);
+				blocks.push(
+					shared
+						? textBlock(text)
+						: section<HelpMsg>(text, go("Browse", CATEGORY + c.id)),
+				);
+			}
+			if (p.hidden) blocks.push(textBlock(raw(HIDDEN_NOTE)));
+			break;
+		}
+		case "category": {
+			const c = HELP_CATEGORIES.find((x) => x.id === p.id)!;
+			blocks.push(
+				section<HelpMsg>(
+					raw(`## ${c.icon} ${c.name}\n-# ${c.about}`),
+					link("On the website", helpURL(categoryAnchor(c))),
+				),
+				separator(),
+			);
+			for (const l of p.lines) {
+				const text = raw(
+					`**${l.title}**${l.command ? " · " + l.command : ""}\n-# ${l.summary}` +
+						(l.state && !shared
+							? `\n-# On this server: ${l.state}`
+							: ""),
+				);
+				blocks.push(
+					shared
+						? textBlock(text)
+						: section<HelpMsg>(text, go("Details", l.path)),
+				);
+			}
+			if (!shared && p.areas.length)
+				blocks.push(
+					row<HelpMsg>(...p.areas.slice(0, 5).map(areaButton)),
+				);
+			if (p.hidden) blocks.push(textBlock(raw(HIDDEN_NOTE)));
+			break;
+		}
+		case "page": {
+			const head = raw(
+				p.head +
+					(p.state && !shared
+						? `\n-# On this server: ${p.state}`
+						: ""),
+			);
+			blocks.push(
+				p.site
+					? section<HelpMsg>(
+							head,
+							link(
+								p.site.more
+									? "More on the website"
+									: "On the website",
+								p.site.url,
+							),
+						)
+					: textBlock(head),
+			);
+			if (p.body) blocks.push(textBlock(raw(p.body)));
+			if (p.area && !shared)
+				blocks.push(row<HelpMsg>(areaButton(p.area)));
+			break;
+		}
+	}
+	return container<HelpMsg>({}, blocks);
+}
+
+function render(s: HelpState): Layout<HelpMsg> {
+	const up = parentOf(s.at);
+	return layout<HelpMsg>([
+		content(s, false),
+		row<HelpMsg>(
+			select<HelpMsg>({
+				placeholder: "Jump to a topic",
+				options: [
+					{ label: "Help home", value: HOME, default: s.at === HOME },
+					...s.jump.slice(0, 24).map((j) => ({
+						label: j.title.slice(0, 100),
+						value: j.path,
+						default: j.path === s.at,
+					})),
+				],
+				on: { t: "jump", values: [] },
 			}),
-		);
-	return layout([
-		container({}, [textBlock(raw(text))]),
-		...(buttons.length ? [row(...buttons)] : []),
+		),
+		row<HelpMsg>(
+			...(up
+				? [
+						button<HelpMsg>({
+							label: "‹ Back",
+							on: { t: "go", at: up },
+						}),
+					]
+				: []),
+			button<HelpMsg>({
+				label: "Share",
+				emoji: "📣",
+				on: { t: "share" },
+			}),
+		),
 	]);
 }
+
+/** The page as Share posts it: no buttons that move, and who shared it. */
+function sharedLayout(s: HelpState, by: Text): Layout {
+	return layout([
+		content(s, true) as Block<never>,
+		textBlock(raw(`-# Shared by ${by.markdown} from /help`)),
+	]);
+}
+
+const TAG = { go: "g", jump: "j", share: "s" } as const;
+
+export const helpPanel: Element<HelpState, HelpMsg> = element<
+	HelpState,
+	HelpMsg
+>({
+	kind: "HELP",
+	openedBy: { slash: "help", text: "help" },
+	encode: (msg) =>
+		msg.t === "go"
+			? [TAG.go, msg.at]
+			: [msg.t === "jump" ? TAG.jump : TAG.share],
+	decode([tag, ...rest]) {
+		if (tag === TAG.go && rest[0] !== undefined)
+			return { t: "go", at: rest[0] };
+		if (tag === TAG.jump) return { t: "jump", values: rest };
+		if (tag === TAG.share) return { t: "share" };
+		return undefined;
+	},
+	render,
+	async update(state, msg, ctx) {
+		if (msg.t === "share")
+			return {
+				response: reply(
+					sharedLayout(
+						state,
+						mention({ user: ctx.user.id, ping: false }),
+					),
+					{ visibility: "public" },
+				),
+			};
+		const at = msg.t === "go" ? msg.at : msg.values[0];
+		const next = at === undefined ? undefined : await stateAt(ctx, at);
+		if (!next) return {};
+		// someone else's help (a text command's, which everyone sees): theirs stays as it is
+		if (ctx.user.id !== state.by)
+			return {
+				response: await helpPanel.create(ctx, next, {
+					visibility: "private",
+				}),
+			};
+		return { state: next };
+	},
+});
+
+/** /help's answer: the page at `at` ("home", or a docs path), in a new private message. */
+export async function openHelp(ctx: Ctx, at: string): Promise<Response> {
+	const state = await stateAt(ctx, at);
+	if (!state) throw new Error("no help page " + at);
+	return helpPanel.create(ctx, state, { visibility: "private" });
+}
+
+export const HELP_HOME = HOME;

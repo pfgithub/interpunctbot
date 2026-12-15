@@ -1,4 +1,4 @@
-// help, about and invite. Help shows any docs page as its panel (panel.ts): a path ("/arg/role"), a topic or
+// help, about and invite. Help opens its panel (panel.ts) on any docs page: a path ("/arg/role"), a topic or
 // command by its words ("ticket welcome" → /help/ticket/welcome), or a command by any of
 // its names, in the syntax of the form it was asked in.
 
@@ -12,7 +12,7 @@ import {
 	reply,
 	type Ctx,
 } from "../../framework";
-import { helpPanel } from "./panel";
+import { HELP_HOME, openHelp } from "./panel";
 
 const NOT_FOUND = "/errors/help-path-not-found";
 
@@ -39,13 +39,13 @@ const help = command({
 		path: "/help/help/help",
 		usage: "help {Optional|command or topic}",
 		description:
-			"Show help for a command or topic, or the list of topics. Give a command name, like {Code|purge} or {Code|slowmode set}, or a topic, like {Code|autodelete}. With nothing, it shows the list of topics.",
+			"Show help for a command or topic, or the list of topics. Give a command name, like {Code|purge} or {Code|slowmode set}, or a topic, like {Code|autodelete}. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.",
 		extendedDescription:
 			'{Heading|Common problems}\n- "That help page could not be found" → Type the command without the prefix or slash: {Code|help purge}, not {Code|help /purge}.',
 		examples: [
 			{
 				in: "help purge",
-				out: "The help page for {Command|purge}, with a link to it on the website",
+				out: "The help page for {Command|purge}, only for you, with a link to it on the website",
 			},
 		],
 	},
@@ -65,6 +65,7 @@ const help = command({
 	},
 	async run(ctx, { command: asked = "" }) {
 		const path = findPage(ctx, asked);
+		if (path === "/help") return await openHelp(ctx, HELP_HOME);
 		if (path === undefined) {
 			const summary = ctx.docs.page(NOT_FOUND)?.description ?? "";
 			return fail(
@@ -76,7 +77,7 @@ const help = command({
 				),
 			);
 		}
-		return reply(await helpPanel(ctx, path));
+		return await openHelp(ctx, path);
 	},
 });
 
@@ -95,7 +96,7 @@ const about = command({
 		],
 	},
 	args: {},
-	run: async (ctx) => reply(await helpPanel(ctx, "/about")),
+	run: (ctx) => openHelp(ctx, "/about"),
 });
 
 const invite = command({

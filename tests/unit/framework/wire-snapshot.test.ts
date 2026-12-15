@@ -95,7 +95,11 @@ async function setup() {
 		},
 		elements: ctx.elements,
 		docs: {
-			page: (path) => ({ usage: "usage of " + path, description: "D" }),
+			page: (path) => ({
+				title: path,
+				usage: "usage of " + path,
+				description: "D",
+			}),
 			body: () => undefined,
 			commandPath: () => undefined,
 			search: () => [],

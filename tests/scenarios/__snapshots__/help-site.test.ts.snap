@@ -1,7 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`help as the website shows it > example help.json 1`] = `
-"inter·punct (you used /help):
+"inter·punct (only you, you used /help):
   ### purge
   Usage\\: \`/purge count:<message count>\`
   Permissions\\: You need Manage Messages in the channel. inter·punct needs Manage Messages.
@@ -14,11 +14,13 @@ exports[`help as the website shows it > example help.json 1`] = `
   **you**: \`/purge count:101\`
   **inter·punct** [BOT]: @you, :error: Message limit must be between 1 and 100
   [On the website]
+  ⟨select: Jump to a topic⟩
+  [‹ Back] [📣 Share]
 you:
   ip!help nonsense
 inter·punct:
   @you, :error: That help page could not be found. To see every topic, use \`ip!help\`.
-  More info\\: - help: \`ip!help help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`slowmode set\`, or a topic, like \`autodelete\`. With nothing, it shows the list of topics.
+  More info\\: - help: \`ip!help help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`slowmode set\`, or a topic, like \`autodelete\`. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.
   > More Info: <https://interpunct.info/errors/help-path-not-found>"
 `;
 

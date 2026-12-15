@@ -1,6 +1,6 @@
 {
 	"name": "Story: help",
-	"description": "The server owner looks up how tickets and games work. Before, /help sends the page's whole text, as long as it is, and the website keeps its own copy. After, /help sends one panel: the page's short part, an Open button for the settings it's about, and a link to the rest on the website, which shows this same panel above it. /help also suggests pages as you type.",
+	"description": "The server owner looks up tickets and games, and a member asks for help. Before, /help sends a page's whole text, and the overview is a list of commands to type. After, /help is one private message to move around in: categories, then each one's topics with their command, what they're for and where they stand on this server, then the topic's page with an Open button for its settings and a link to the rest on the website. A menu jumps to any topic, Back goes up, and Share posts the page for everyone. A member only sees what they can use.",
 	"world": {
 		"guild": "Gaming",
 		"botRoleOnTop": true,
@@ -13,12 +13,30 @@
 			{
 				"name": "owner",
 				"owner": true
+			},
+			{
+				"name": "member"
 			}
 		]
 	},
 	"steps": [
 		{
-			"note": "Look up how tickets work.",
+			"note": "Ask for help.",
+			"before": {
+				"as": "owner",
+				"in": "general",
+				"slash": "help",
+				"note": "Every topic as a command to type next."
+			},
+			"after": {
+				"as": "owner",
+				"in": "general",
+				"slash": "help",
+				"note": "Help's first page: five categories, only for you."
+			}
+		},
+		{
+			"note": "Find out how tickets work.",
 			"before": {
 				"as": "owner",
 				"in": "general",
@@ -26,17 +44,18 @@
 				"options": {
 					"command": "ticket"
 				},
-				"note": "The whole page, with commands to type next."
+				"note": "The whole page, posted for everyone."
 			},
-			"after": {
-				"as": "owner",
-				"in": "general",
-				"slash": "help",
-				"options": {
-					"command": "ticket"
+			"after": [
+				{
+					"click": 3,
+					"note": "Browse Tickets: its topics, their command, and where tickets stand on this server."
 				},
-				"note": "One panel: how tickets work, an Open button for their settings, and a link to the website."
-			}
+				{
+					"click": "Details",
+					"note": "The same message turns into the Tickets page: what fits in Discord, with a link to the rest."
+				}
+			]
 		},
 		{
 			"note": "Set them up from there.",
@@ -63,13 +82,37 @@
 				"note": "Every game's usage in one long page."
 			},
 			"after": {
+				"select": ["Games"],
+				"placeholder": "Jump to a topic",
+				"note": "The menu jumps to any topic."
+			}
+		},
+		{
+			"note": "Show everyone how to play.",
+			"before": {
 				"as": "owner",
 				"in": "general",
+				"send": "Type /help games to see how to play",
+				"note": "The page was only for whoever asked."
+			},
+			"after": {
+				"click": "Share",
+				"note": "Posts the page in the channel, with who shared it."
+			}
+		},
+		{
+			"note": "A member asks for help.",
+			"before": {
+				"as": "member",
+				"in": "general",
 				"slash": "help",
-				"options": {
-					"command": "games"
-				},
-				"note": "The games in one line; each game's usage is on the website, under More."
+				"note": "The same list as staff get, settings and all."
+			},
+			"after": {
+				"as": "member",
+				"in": "general",
+				"slash": "help",
+				"note": "Only what they can use: staff topics are left out, and it says so."
 			}
 		}
 	]
