@@ -154,6 +154,53 @@ describe("pinbottom", () => {
 		expect(t.discord.botMessagesIn(other)).toEqual([]);
 	}, 30_000);
 
+	it("Stop while a copy is being posted: that copy is deleted when it lands", async () => {
+		const s = await setup(...keep("other", "rules"));
+		const other = s.channel("other");
+		// past the 5 s throttle, so the next message posts a copy at once
+		await new Promise((r) => setTimeout(r, 5200));
+		// the copy's send takes 1.5 s: Stop comes while it's on its way
+		t.discord.latency.set({ routes: { [POST_MSG]: 1500 } });
+		t.discord.userSends(other, s.user("member"), "chat");
+		await t.discord.waitForCall(
+			(c) => c.route === POST_MSG && c.params.channel === other.id,
+		);
+		await play(s, { click: "Stop" });
+		await new Promise((r) => setTimeout(r, 2000));
+		t.discord.latency.set({ routes: {} });
+		expect(seen(s, "owner")).toContain("None yet.");
+		// the copy that landed after Stop is deleted again
+		expect(t.discord.botMessagesIn(other)).toEqual([]);
+	}, 30_000);
+
+	it("a message while a copy is being posted: it's posted again once the 5 s window is over", async () => {
+		const s = await setup(...keep("other", "rules"));
+		const other = s.channel("other");
+		// past the 5 s window (1 s at this timerScale)
+		await sleep(1200);
+		// the copy's send takes 0.3 s, well within the window
+		t.discord.latency.set({ routes: { [POST_MSG]: 300 } });
+		const start = t.discord.mark();
+		t.discord.userSends(other, s.user("member"), "first");
+		await t.discord.waitForCall(
+			(c) => c.route === POST_MSG && c.params.channel === other.id,
+			{ after: start },
+		);
+		t.discord.userSends(other, s.user("member"), "second");
+		await sleep(3000);
+		t.discord.latency.set({ routes: {} });
+		// one copy after "first", and one more after "second" (it went below that copy)
+		expect(botActivity(start, other)).toEqual([
+			"post: rules",
+			"delete",
+			"post: rules",
+			"delete",
+		]);
+		expect(t.discord.botMessagesIn(other).map((m) => m.content)).toEqual([
+			"rules",
+		]);
+	}, 30_000);
+
 	it("Stop removes the channel from the stored settings", async () => {
 		const s = await setup(...keep("other", "rules"));
 		await play(s, { click: "Stop" });

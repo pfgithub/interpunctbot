@@ -772,7 +772,7 @@ export const autodeletePanel = element<State, Msg, InServer>({
 	},
 });
 
-export const panelCommand: Command = command({
+export const autodeleteCommand: Command = command({
 	name: "autodelete",
 	docs: {
 		// the guide is /help/autodelete

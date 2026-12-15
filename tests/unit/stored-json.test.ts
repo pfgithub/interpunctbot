@@ -37,13 +37,21 @@ describe("readStored", () => {
 	it("reads text and parsed values alike; unset is the fallback", () => {
 		const value = { rules: [{ type: "user", user: "1" }], nextID: 2 };
 		expect(
-			readStored(JSON.stringify(value), RULES, fallback(), "t.a"),
+			readStored(JSON.stringify(value), RULES, {
+				fallback: fallback(),
+				where: "t.a",
+			}),
 		).toEqual(value);
-		expect(readStored(value, RULES, fallback(), "t.a")).toEqual(value);
+		expect(
+			readStored(value, RULES, { fallback: fallback(), where: "t.a" }),
+		).toEqual(value);
 		for (const unset of [null, undefined, ""])
-			expect(readStored(unset, RULES, fallback(), "t.a")).toEqual(
-				fallback(),
-			);
+			expect(
+				readStored(unset, RULES, {
+					fallback: fallback(),
+					where: "t.a",
+				}),
+			).toEqual(fallback());
 		expect(reports).toEqual([]);
 	});
 
@@ -57,7 +65,12 @@ describe("readStored", () => {
 			nextID: 3,
 			extra: "kept",
 		});
-		const read = () => readStored(stored, RULES, fallback(), "t.b", "42");
+		const read = () =>
+			readStored(stored, RULES, {
+				fallback: fallback(),
+				where: "t.b",
+				guildId: "42",
+			});
 		expect(read()).toEqual({
 			rules: [{ type: "prefix", prefix: "!" }],
 			nextID: 3,
@@ -71,11 +84,14 @@ describe("readStored", () => {
 
 	it("required parts that don't fit, or text that isn't JSON: the fallback", () => {
 		expect(
-			readStored({ rules: [], nextID: "2" }, RULES, fallback(), "t.c"),
+			readStored({ rules: [], nextID: "2" }, RULES, {
+				fallback: fallback(),
+				where: "t.c",
+			}),
 		).toEqual(fallback());
-		expect(readStored("{oops", RULES, fallback(), "t.d")).toEqual(
-			fallback(),
-		);
+		expect(
+			readStored("{oops", RULES, { fallback: fallback(), where: "t.d" }),
+		).toEqual(fallback());
 		// the message has the length, not the text
 		expect(reports.splice(0)).toEqual([
 			"t.c doesn't fit: t.c.nextID: not a number",
@@ -88,8 +104,7 @@ describe("readStored", () => {
 		const read = readStored(
 			{ "1": { message: "hi" }, "2": { message: 3 }, "3": "no" },
 			check,
-			{},
-			"t.e",
+			{ fallback: {}, where: "t.e" },
 		);
 		expect(Object.getPrototypeOf(read)).toBeNull();
 		expect({ ...read }).toEqual({ "1": { message: "hi" }, "2": {} });

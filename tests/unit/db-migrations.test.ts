@@ -120,7 +120,7 @@ describe("migrations", () => {
 		expect(await recorded(knex)).toEqual(before);
 	});
 
-	it("typed settings: the ticket and quickrank settings get readable keys, and down gives the old ones back", async () => {
+	it("typed settings: the ticket and quickrank settings get readable keys and the staff roles as a list, and down gives the old ones back", async () => {
 		const knex = await freshDb();
 		await knex.migrate.up({ directory: MIGRATIONS, name: BASELINE });
 		const ticket = {
@@ -134,8 +134,12 @@ describe("migrations", () => {
 				messages: { doublejoin: "Here", selfassign: "Mine" },
 				creator_cannot_close: true,
 				dm_on_close: false,
-				ping: "<@&11>",
+				ping: "<@&11> <@&13>",
 			},
+		};
+		// a ping with other text than the staff's mentions stays as it is
+		const panelState = {
+			main: { ...ticket.main, ping: "<@&11> new ticket" },
 		};
 		const quickrank = {
 			nameAlias: { "sub-10": { name: "SUB-10", role: "20" } },
@@ -156,7 +160,7 @@ describe("migrations", () => {
 		await knex("elements").insert({
 			kind: "TICKETS",
 			stage: 0,
-			state: JSON.stringify(ticket),
+			state: JSON.stringify(panelState),
 			last_used: 0,
 		});
 		const read = async () => {
@@ -182,7 +186,7 @@ describe("migrations", () => {
 			texts: { alreadyOpen: "Here", claimed: "Mine" },
 			creatorCannotClose: true,
 			dmOnClose: false,
-			ping: "<@&11>",
+			staff: ["11", "13"],
 		};
 		expect(await read()).toEqual({
 			ticket: settings,
@@ -196,11 +200,11 @@ describe("migrations", () => {
 				alsoGives: { "20": ["21"] },
 				managerRole: "22",
 			},
-			panel: settings,
+			panel: { ...settings, staff: ["11"], ping: "<@&11> new ticket" },
 		});
 
 		await knex.migrate.down({ directory: MIGRATIONS });
-		expect(await read()).toEqual({ ticket, quickrank, panel: ticket });
+		expect(await read()).toEqual({ ticket, quickrank, panel: panelState });
 	});
 
 	it("the squashed migrations' names: unique, in order, all before the baseline", () => {

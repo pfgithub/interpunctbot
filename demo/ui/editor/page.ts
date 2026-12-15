@@ -10,6 +10,7 @@
 import { compactText } from "./compact.ts";
 import {
 	allComponents,
+	BOT_NAME,
 	COMPONENT as C,
 	FLAG,
 	type Component,
@@ -50,7 +51,6 @@ import {
 type Json = Record<string, unknown>;
 
 const STORE = "components-editor";
-const BOT = "inter·punct";
 
 let doc: Doc = assignKeys(sampleMessage());
 let names: Names = {};
@@ -439,7 +439,7 @@ function palette(): [string, Item[]][] {
 					["Layout", LAYOUT],
 					["Interactive", INTERACTIVE],
 					["Media", MEDIA],
-					["inter·punct", BOT_BLOCKS],
+					[BOT_NAME, BOT_BLOCKS],
 				];
 	const sel = open ? find(doc, open)?.part : undefined;
 	if (sel && "type" in sel && sel.type === C.STRING_SELECT)
@@ -529,7 +529,7 @@ function viewMessage(d: MessageDoc): ViewMessage {
 	return {
 		id: "editor",
 		channelId: "editor",
-		author: { id: "bot", name: BOT, bot: true },
+		author: { id: "bot", name: BOT_NAME, bot: true },
 		content: d.content ?? "",
 		embeds: d.embeds ?? [],
 		components: d.components ?? [],

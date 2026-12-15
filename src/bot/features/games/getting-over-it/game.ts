@@ -5,7 +5,7 @@ import { GAME_KINDS } from "../shared/kinds";
 import fs from "node:fs";
 import { element, emoji, hasEmoji } from "../../../framework";
 import { appPath } from "../../../../paths";
-import { ownGet } from "../../../../lib/safekeys";
+import { nullProto, ownGet } from "../../../../lib/safekeys";
 import {
 	GAME_USAGE_KEY,
 	buttonNameCodec,
@@ -25,8 +25,12 @@ export type GettingOverItState = {
 	events: string[];
 };
 
-/** What can happen on a move: a message, or one with a chance and a level to go to. */
-type Outcomes = (string | { msg: string; goto?: string; chance?: string })[];
+/**
+ * What can happen on a move: a message, or one with a weight (`chance`, default 1) and a
+ * level to go to.
+ */
+type Outcome = string | { msg: string; goto?: string; chance?: number };
+type Outcomes = Outcome[];
 type Level = { text: string; left?: Outcomes; up?: Outcomes; right?: Outcomes };
 type GoiData = {
 	emojis: { [name: string]: string };
@@ -34,14 +38,99 @@ type GoiData = {
 	start: string;
 };
 
-// read on first use, not on import
-let data: GoiData | undefined;
-function goiData(): GoiData {
-	data ??= JSON.parse(
-		fs.readFileSync(appPath("src/bot/features/games/goi.json"), "utf-8"),
-	) as GoiData;
-	return data;
+const isObject = (v: unknown): v is { [key: string]: unknown } =>
+	typeof v === "object" && v != null && !Array.isArray(v);
+
+/** `v` as a map of strings; throws naming `where` if it isn't one. */
+function stringMap(v: unknown, where: string): { [name: string]: string } {
+	if (!isObject(v)) throw new Error(`goi.json: ${where} is not an object`);
+	const out = nullProto<{ [name: string]: string }>();
+	for (const [k, x] of Object.entries(v)) {
+		if (typeof x !== "string")
+			throw new Error(`goi.json: ${where}.${k} is not a string`);
+		out[k] = x;
+	}
+	return out;
 }
+
+function parseOutcome(v: unknown, where: string): Outcome {
+	if (typeof v === "string") return v;
+	if (!isObject(v)) throw new Error(`goi.json: ${where} is not an outcome`);
+	const { msg, goto, chance, ...rest } = v;
+	const extra = Object.keys(rest);
+	if (extra.length)
+		throw new Error(
+			`goi.json: ${where} has unknown keys ${extra.join(", ")}`,
+		);
+	if (typeof msg !== "string")
+		throw new Error(`goi.json: ${where}.msg is not a string`);
+	if (goto !== undefined && typeof goto !== "string")
+		throw new Error(`goi.json: ${where}.goto is not a string`);
+	if (chance !== undefined && (typeof chance !== "number" || !(chance > 0)))
+		throw new Error(`goi.json: ${where}.chance is not a positive number`);
+	return {
+		msg,
+		...(goto !== undefined && { goto }),
+		...(chance !== undefined && { chance }),
+	};
+}
+
+/** The game's data, checked: the emojis, every level's text and outcomes, and the start. */
+export function parseGoiData(raw: unknown): GoiData {
+	if (!isObject(raw)) throw new Error("goi.json: not an object");
+	const emojis = stringMap(raw.emojis, "emojis");
+	if (!isObject(raw.levels))
+		throw new Error("goi.json: levels is not an object");
+	const levels = nullProto<{ [name: string]: Level }>();
+	for (const [name, v] of Object.entries(raw.levels)) {
+		const where = `levels.${name}`;
+		if (!isObject(v) || typeof v.text !== "string")
+			throw new Error(`goi.json: ${where}.text is not a string`);
+		const level: Level = { text: v.text };
+		for (const dir of ["left", "up", "right"] as const) {
+			const list = v[dir];
+			if (list === undefined) continue;
+			if (!Array.isArray(list) || list.length === 0)
+				throw new Error(
+					`goi.json: ${where}.${dir} is not a list of outcomes`,
+				);
+			level[dir] = list.map((o, i) =>
+				parseOutcome(o, `${where}.${dir}[${i}]`),
+			);
+		}
+		levels[name] = level;
+	}
+	if (typeof raw.start !== "string" || !Object.hasOwn(levels, raw.start))
+		throw new Error("goi.json: start is not a level");
+	return { emojis, levels, start: raw.start };
+}
+
+/** The levels outcomes go to that don't exist, as "<level>.<arrow> → <goto>". */
+export function missingLevels(data: GoiData): string[] {
+	const missing: string[] = [];
+	for (const [name, level] of Object.entries(data.levels))
+		for (const dir of ["left", "up", "right"] as const)
+			for (const o of level[dir] ?? [])
+				if (
+					typeof o !== "string" &&
+					o.goto &&
+					!Object.hasOwn(data.levels, o.goto)
+				)
+					missing.push(`${name}.${dir} → ${o.goto}`);
+	return missing;
+}
+
+// read and checked on first use
+let loaded: GoiData | undefined;
+const goiData = (): GoiData =>
+	(loaded ??= parseGoiData(
+		JSON.parse(
+			fs.readFileSync(
+				appPath("src/bot/features/games/goi.json"),
+				"utf-8",
+			),
+		),
+	));
 
 /** Picks an outcome by its chance (default 1) with `random` in [0, 1) and adds it to the state. */
 function happen(
@@ -50,7 +139,7 @@ function happen(
 	random: number,
 ): void {
 	const weights = outcomes.map((o) =>
-		typeof o === "string" || o.chance === undefined ? 1 : +o.chance,
+		typeof o === "string" ? 1 : (o.chance ?? 1),
 	);
 	let pick = random * weights.reduce((a, b) => a + b, 0);
 	let index = weights.findIndex((w) => (pick -= w) < 0);

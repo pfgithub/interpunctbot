@@ -33,7 +33,10 @@ export function forgetLastPost(channelId: string): void {
 
 type RepostCtx = Pick<BackgroundCtx, "guild" | "guilds" | "discord">;
 
-/** Posts the channel's pinbottom message again, if it has one; throws if it can't. */
+/**
+ * Posts the channel's pinbottom message again, if it has one, and deletes the previous copy;
+ * throws if it can't post.
+ */
 export async function repost(ctx: RepostCtx, channelId: string): Promise<void> {
 	const p = await loadPinbottom(ctx.guild.id, channelId);
 	if (!p?.message) return;
@@ -74,9 +77,21 @@ export async function repost(ctx: RepostCtx, channelId: string): Promise<void> {
 					err: e,
 				}),
 			);
-	await updatePinbottom(ctx.guild.id, channelId, (q) => {
+	// a copy that lands after the message was stopped (Stop came while it was on its way)
+	// is deleted again
+	const stillOn = await updatePinbottom(ctx.guild.id, channelId, (q) => {
+		if (!q.message) return false;
 		q.lastCopy = sent.id;
+		return true;
 	});
+	if (!stillOn)
+		await ctx.discord
+			.deleteMessages(channelId, [sent.id])
+			.catch((e: unknown) =>
+				log.warn("deleting a copy posted after Stop failed", {
+					err: e,
+				}),
+			);
 }
 
 /** The message hook: someone (not a bot) sent a message in a server channel. */

@@ -9,9 +9,16 @@ import {
 	fail,
 	raw,
 	reply,
+	type Ctx,
 } from "../../framework";
 import { snowflakeTime } from "../../../lib/snowflake";
 import { fun } from "./requires";
+
+/** The bot as a mention, or its name before it knows its own id. */
+const botName = (ctx: Ctx) =>
+	ctx.guilds.botUserId === undefined
+		? "inter·punct"
+		: `<@${ctx.guilds.botUserId}>`;
 
 /** `message.reply("…")`: the one input that "resolves" into a message. */
 const REPLY_START = 'message.reply("';
@@ -52,7 +59,7 @@ export const evalCommand = command({
 						});
 						await ctx.discord.edit(sent.channelId, sent.messageId, {
 							text: raw(
-								`Message { author: <@${ctx.guilds.botUserId ?? ""}>, content: "` +
+								`Message { author: ${botName(ctx)}, content: "` +
 									escapeNoPings(content.substring(0, 50)) +
 									'", createdAt: ' +
 									new Date(

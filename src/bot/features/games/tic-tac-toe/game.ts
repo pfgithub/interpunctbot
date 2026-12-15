@@ -1,5 +1,6 @@
 // Tic tac toe: two players, three in a row wins.
 
+import { gameOverLine } from "../shared/game-over";
 import { GAME_KINDS } from "../shared/kinds";
 import { element, type Element } from "../../../framework";
 import { inARow } from "../shared/grid";
@@ -133,8 +134,7 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 		if (tile) {
 			const [tx, ty] = tile;
 			const row = state.board.grid[ty];
-			if (row?.[tx] !== " ")
-				return refuse("You must click an empty tile");
+			if (row?.[tx] !== " ") return refuse("That tile is taken.");
 			row[tx] = state.player;
 			if (threeInARow(state.board.grid, tx, ty))
 				return {
@@ -166,7 +166,7 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 					},
 				},
 			};
-		return unsupported(name);
+		return unsupported();
 	},
 });
 
@@ -177,11 +177,16 @@ function statusLine(state: Started): string {
 		return `It's your turn <@${state.players[state.player]}>, You are ${state.player}`;
 	// a finished game stored without how it ended
 	if (!state.win) return "This game is over.";
-	const result =
+	return gameOverLine(
 		state.win.player === "Tie"
-			? "Tie"
-			: `<@${state.players[state.win.player]}> won!`;
-	return `${result} (${state.win.reason}). Players: X <@${X}>, O: <@${O}>`;
+			? undefined
+			: state.players[state.win.player],
+		state.win.reason,
+		[
+			{ mark: "X", id: X },
+			{ mark: "O", id: O },
+		],
+	);
 }
 
 function stageOf(state: TicTacToeState): Stage<TicTacToeState> {

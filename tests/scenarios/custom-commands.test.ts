@@ -364,9 +364,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(dm, s.member, "lists list"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> This command cannot be used in PMs!
-					> **Support Server**: <https://interpunct.info/support>
-					> **About this Error**: <https://interpunct.info/command-cannot-be-used-in-pms>",
+					  "<@<user:member>>, <:error:0> You can only use \`lists list\` in a server, not in DMs.",
 					]
 				`);
 			expect(

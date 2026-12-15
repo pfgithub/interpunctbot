@@ -10,10 +10,10 @@ import {
 	type Command,
 	type MovedTo,
 } from "../../framework";
-import { openPanel, panelCommand } from "./panel";
+import { openPanel, autodeleteCommand } from "./panel";
 
 const IN_THE_PANEL: MovedTo = async (ctx) =>
-	`Autodelete rules are set up in one place now: ${await callMarkdown(ctx, panelCommand)}, then **Add a rule**, or **Edit** on a rule to change or remove it.`;
+	`Autodelete rules are set up in one place now: ${await callMarkdown(ctx, autodeleteCommand)}, then **Add a rule**, or **Edit** on a rule to change or remove it.`;
 
 const listAlias = command({
 	name: "autodelete list",

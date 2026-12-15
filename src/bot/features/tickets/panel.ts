@@ -19,6 +19,7 @@ import {
 	PermissionFlagsBits as P,
 } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/duration-format";
+import { logger } from "../../../observability/log";
 import { sleep } from "../../../lib/sleep";
 import {
 	asksSkipped,
@@ -37,6 +38,7 @@ import {
 	modalText,
 	raw,
 	readBox,
+	refusedForPermission,
 	reply,
 	roleSelect,
 	row,
@@ -55,6 +57,7 @@ import {
 	type Update,
 } from "../../framework";
 import { vetStoredText } from "./stored-text";
+import { staffPingText } from "./messages";
 import { DEFAULT_DELETE_AFTER_MS } from "./close";
 import { createTicket, createTicketButton } from "./create";
 import { DISABLE_ASK, disableConfirmation, turnTicketsOff } from "./disable";
@@ -172,10 +175,31 @@ function ticketOverwrites(
 	return out;
 }
 
-const CANT_MAKE =
-	"⚠️ I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.";
+const log = logger("tickets");
 
-/** Makes the ticket category or the transcripts channel; its id, or undefined if Discord said no. */
+/** a warning reply: the warning tone adds the sign */
+const CANT_MAKE =
+	"I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.";
+
+/**
+ * Whether `e` is Discord refusing the bot a permission as it made or changed a channel for
+ * the panel, which then says what its role needs; the refusal is logged. Anything else isn't
+ * the server's to fix: the caller throws it.
+ */
+function isRefusal(e: unknown, ctx: GuildCtx, action: string): boolean {
+	if (!refusedForPermission(e)) return false;
+	log.warn("discord refused a panel change", {
+		guild: ctx.guild.id,
+		action,
+		err: e,
+	});
+	return true;
+}
+
+/**
+ * Makes the ticket category or the transcripts channel; its id, or undefined if Discord
+ * refused a permission.
+ */
 async function createChannel(
 	ctx: GuildCtx,
 	config: TicketConfig,
@@ -201,8 +225,9 @@ async function createChannel(
 				: ticketOverwrites(ctx, [], staffRoles(config)),
 		});
 		return made.id;
-	} catch {
-		return undefined;
+	} catch (e) {
+		if (isRefusal(e, ctx, "make " + what)) return undefined;
+		throw e;
 	}
 }
 
@@ -219,9 +244,9 @@ const canSee = (ctx: Ctx, channel: string, role: string) =>
 		.overwrites(channel)
 		?.some((o) => o.id === role && o.allow & P.ViewChannel);
 
-/** Lets `roles` see the ticket category; false if Discord said no. */
+/** Lets `roles` see the ticket category; false if Discord refused a permission. */
 async function letStaffSee(
-	ctx: Ctx,
+	ctx: GuildCtx,
 	category: string | undefined,
 	roles: string[],
 ): Promise<boolean> {
@@ -249,14 +274,13 @@ async function letStaffSee(
 			missing.every((r) => canSee(ctx, category, r)),
 		);
 		return true;
-	} catch {
-		return false;
+	} catch (e) {
+		if (isRefusal(e, ctx, "let staff see")) return false;
+		throw e;
 	}
 }
 
-/** The staff roles the ping mentions (the panel only sets roles). */
-const staffRoles = (config: TicketConfig) =>
-	[...(config.ping ?? "").matchAll(/<@&(\d+)>/g)].map((m) => m[1]!);
+const staffRoles = (config: TicketConfig) => config.staff ?? [];
 
 /** Tickets work once there's a category and a way to open one. */
 function readiness(
@@ -678,14 +702,19 @@ async function setPart(
 				else delete m.transcripts;
 			});
 		case "staff": {
-			const text = v.map((id) => `<@&${id}>`).join(" ");
-			const vetted = vetStoredText(ctx, text, "the staff ping");
+			const vetted = vetStoredText(
+				ctx,
+				staffPingText(v),
+				"the staff ping",
+			);
 			const result = await saveConfig(ctx, (m) => {
-				if (vetted.text) {
-					m.ping = vetted.text;
+				// the staff's mentions take the place of an old ping text
+				delete m.ping;
+				if (v.length) {
+					m.staff = v;
 					m.pingMentions = vetted.mentions;
 				} else {
-					delete m.ping;
+					delete m.staff;
 					delete m.pingMentions;
 				}
 			});
@@ -854,8 +883,10 @@ export const ticketPanel = element<State, Msg, InServer>({
 						"Ticket category permissions, from /ticket",
 					);
 					await waitForGuildState(() => !categoryProblem(ctx, id));
-				} catch {
-					return { response: warn(CANT_MAKE) };
+				} catch (e) {
+					if (isRefusal(e, ctx, "fix category"))
+						return { response: warn(CANT_MAKE) };
+					throw e;
 				}
 				// the same state: shown again, with what guild state knows now
 				return { state };

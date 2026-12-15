@@ -10,7 +10,6 @@ import {
 	command,
 	escapeNoPings,
 	fail,
-	inServer,
 	moved,
 	raw,
 	reply,
@@ -20,7 +19,7 @@ import {
 	type MovedTo,
 } from "../../framework";
 import { code } from "../../framework/naming";
-import { panelCommand } from "./panel";
+import { savedRepliesCommand } from "./panel";
 import { loadCustomCommands, updateCustomCommands } from "./storage";
 import { listTexts, typedName } from "./texts";
 
@@ -32,7 +31,7 @@ const builtIn =
 const success = (text: string) => reply(raw(text), { tone: "success" });
 
 const REPLIES_IN_THE_PANEL: MovedTo = async (ctx) =>
-	`Saved replies are added and changed in one place now: ${await callMarkdown(ctx, panelCommand)}, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).`;
+	`Saved replies are added and changed in one place now: ${await callMarkdown(ctx, savedRepliesCommand)}, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).`;
 
 /** What `command remove` and `lists edit` say about a saved reply: it's changed in /command. */
 async function isSavedReply(ctx: GuildCtx, name: string): Promise<string> {
@@ -112,8 +111,8 @@ const listCommands: Command = command({
 		],
 	},
 	args: {},
+	requires: { guild: true },
 	async run(ctx) {
-		if (!inServer(ctx)) return fail(raw(listTexts.notInDms));
 		return reply(
 			raw(
 				listTexts.allCommands(

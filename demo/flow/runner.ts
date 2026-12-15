@@ -20,6 +20,7 @@ import {
 	type FakeRole,
 	type FakeUser,
 } from "../../tests/harness/fake-discord.ts";
+import type { RecordedCall } from "../../tests/harness/fake-discord/protocol.ts";
 import {
 	describeStep,
 	stepKind,
@@ -44,6 +45,7 @@ import {
 	findButton,
 	findSelect,
 	messageTranscript,
+	pickMessage,
 	namePattern,
 	plainText,
 	type Component,
@@ -529,32 +531,14 @@ export class FlowSession {
 		has: (v: ViewMessage) => boolean,
 		what: string,
 	): FakeMessage {
-		const names = this.names();
-		const list = this.messagesFor(channel, user)
-			.reverse()
-			.filter((m) => {
-				const v = this.view(m);
-				if (ref?.from === "bot" && !v.author.bot) return false;
-				if (
-					ref?.from &&
-					ref.from !== "bot" &&
-					v.author.name !== ref.from
-				)
-					return false;
-				if (
-					ref?.contains &&
-					!messageTranscript(v, names).includes(
-						this.asShown(ref.contains, names),
-					)
-				)
-					return false;
-				return true;
-			});
-		const m =
-			ref?.last !== undefined
-				? list[ref.last - 1]
-				: list.find((x) => has(this.view(x)));
-		if (!m || !has(this.view(m)))
+		const m = pickMessage(
+			this.messagesFor(channel, user).reverse(),
+			(x) => this.view(x),
+			ref,
+			has,
+			this.names(),
+		);
+		if (!m)
 			throw new NothingToActOn(
 				`no message with ${what} in #${channel.name}` +
 					(ref ? ` matching ${JSON.stringify(ref)}` : ""),
@@ -626,7 +610,15 @@ export class FlowSession {
 		}
 		const mark = this.discord.mark();
 		const sent = this.act(kind, s, { as, user, channel });
-		if (step.wait === false) return {};
+		if (step.wait === false) {
+			if (sent.interaction)
+				this.noteModalWhenAnswered(
+					sent.interaction,
+					{ as, channel },
+					sent.source,
+				);
+			return {};
+		}
 		const waited = await waitForBot(this.discord, mark, this.wait);
 		if (sent.interaction)
 			this.noteOpenedModal(
@@ -861,6 +853,28 @@ export class FlowSession {
 			(v) => !v.ephemeralFor,
 			"a message that isn't ephemeral",
 		);
+	}
+
+	/**
+	 * For a step that doesn't wait: notes the form the bot opens once it answers
+	 * `interaction` (noteOpenedModal), whenever that is.
+	 */
+	private noteModalWhenAnswered(
+		interaction: { id: string },
+		at: { as: string; channel: FakeChannel },
+		source: FakeMessage | undefined,
+	): void {
+		const onCall = (call: RecordedCall) => {
+			if (
+				call.route !==
+					"POST /interactions/:interaction/:token/callback" ||
+				call.params.interaction !== interaction.id
+			)
+				return;
+			this.discord.off("call", onCall);
+			this.noteOpenedModal(interaction, at, source);
+		};
+		this.discord.on("call", onCall);
 	}
 
 	/** A form the bot opened in answer to `interaction`: `at.as` has it open now. */

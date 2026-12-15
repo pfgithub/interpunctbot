@@ -9,7 +9,6 @@
 import {
 	arg,
 	command,
-	fail,
 	raw,
 	reply,
 	timedEvent,
@@ -90,11 +89,10 @@ Reminders a minute or more ahead survive restarts. A reminder that comes due whi
 				"What to remind you about (required in the slash form)",
 		}),
 	},
-	text: { requires: { ...fun, textOnly: true } },
+	// timed events belong to a server (error reports, data deletion)
+	requires: { guild: true },
+	text: { requires: { ...fun, textOnly: true, guild: true } },
 	async run(ctx, { when, message }) {
-		// timed events belong to a guild (error reports, data deletion); slash commands
-		// don't reach here from DMs
-		if (!ctx.guild) return fail("remindme is not supported in PMs");
 		const now = ctx.now();
 		const text = ctx.textMessage
 			? `Reminder: https://discord.com/channels/${ctx.guild.id}/${ctx.channelId}/${ctx.textMessage.id}\n${quoted(message)}`

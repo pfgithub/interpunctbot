@@ -225,14 +225,14 @@ export const repliesPanel = element<State, Msg, InServer>({
 		const why = whyNot(
 			outcome,
 			name,
-			(await callOf(ctx, panelCommand)).markdown,
+			(await callOf(ctx, savedRepliesCommand)).markdown,
 		);
 		const next = { state: await load(ctx) };
 		return why ? { ...next, response: warn(why) } : next;
 	},
 });
 
-export const panelCommand: Command = command({
+export const savedRepliesCommand: Command = command({
 	name: "command",
 	docs: {
 		path: "/help/customcommands/panel",

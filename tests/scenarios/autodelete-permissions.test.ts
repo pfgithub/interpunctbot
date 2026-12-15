@@ -5,7 +5,11 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
-import { addRuleSteps, type RuleParts } from "../harness/autodelete";
+import {
+	addRuleSteps,
+	type RuleParts,
+	DELETE_ROUTE,
+} from "../harness/autodelete";
 import {
 	ALL_PERMISSIONS,
 	Perm,
@@ -16,7 +20,6 @@ import {
 import { lastMessage, panelSession, play } from "../harness/panels";
 import { sleep } from "../harness/helpers";
 
-const DELETE_ROUTE = "DELETE /channels/:channel/messages/:message";
 const WINDOW_MS = (5 * 60 * 1000) / 60;
 
 describe("autodelete without permission", () => {

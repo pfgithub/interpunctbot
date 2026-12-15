@@ -101,11 +101,16 @@ export const mentionsTopic: Topic = {
 		"member, role, channel and @everyone mentions (nobody is pinged), slash command mentions, timestamps, custom and unicode emoji, emoji-only messages",
 	async post(ctx) {
 		const me = mention({ user: ctx.user.id, ping: false });
-		const bot = mention({ user: ctx.guilds.botUserId ?? "", ping: false });
+		const botId = ctx.guilds.botUserId;
+		// the bot's own mention, once it knows its id
+		const bot =
+			botId === undefined
+				? md``
+				: md` · ${mention({ user: botId, ping: false })}`;
 		const role = someRole(ctx);
 		await postSample(ctx, {
 			text: md`${label("mentions", 1, "mentions; none of them pings anyone")}
-Members: ${me} · ${bot}
+Members: ${me}${bot}
 Role: ${role ? mention({ role, ping: false }) : raw("(this server has no role to mention)")}
 Channel: ${raw(`<#${ctx.channelId}>`)}
 Everyone: ${raw("@everyone · @here")}

@@ -46,6 +46,7 @@ import {
 	saveRank,
 	type Rank,
 } from "./ranks";
+import { loadEmoji } from "./emojis";
 import { loadQuickrankConfig, updateQuickrankConfig } from "./storage";
 import { plural } from "../../../lib/text";
 
@@ -419,9 +420,7 @@ async function loadServerEmojis(
 	const ids = ctx.guilds.emojiIds(guildId).slice(0, MAX_EMOJIS);
 	const found = await Promise.all(
 		ids.map(async (id) => {
-			const e = await ctx.discord
-				.emoji(guildId, id)
-				.catch(() => undefined);
+			const e = await loadEmoji(ctx, guildId, id);
 			return e ? { id: e.id, name: e.name } : undefined;
 		}),
 	);

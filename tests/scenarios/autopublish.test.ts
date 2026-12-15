@@ -3,7 +3,7 @@
 // and its card on the autodelete panel, where it's deleted.
 
 import { describe, expect, it } from "vitest";
-import { dbJson, useBot } from "../harness/bot";
+import { useBot } from "../harness/bot";
 import { lastMessage, panelSession, play } from "../harness/panels";
 import {
 	ALL_PERMISSIONS,
@@ -11,6 +11,7 @@ import {
 	type FakeChannel,
 	type FakeUser,
 } from "../harness/fake-discord";
+import { storedRules as storedAutodeleteRules } from "../harness/autodelete";
 import { sleep } from "../harness/helpers";
 
 const CROSSPOST_ROUTE = "POST /channels/:channel/messages/:message/crosspost";
@@ -34,6 +35,8 @@ describe("/autopublish", () => {
 			);
 		},
 	});
+	const storedRules = (guildId: string) =>
+		storedAutodeleteRules(t.bot, guildId);
 
 	function setup(
 		opts: {
@@ -103,15 +106,6 @@ describe("/autopublish", () => {
 		return t.discord.redact(
 			(await run(channel, user, target)).data.content,
 		);
-	}
-	async function storedRules(guildId: string): Promise<unknown[]> {
-		const [row] = await t.bot.query<{ autodelete: string | null }>(
-			"select autodelete from guilds where id = ?",
-			[guildId],
-		);
-		return row?.autodelete == null
-			? []
-			: dbJson<{ rules: unknown[] }>(row.autodelete).rules;
 	}
 	async function errorsFor(
 		guildId: string,

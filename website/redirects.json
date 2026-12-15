@@ -151,5 +151,8 @@
 	"/help/moved/ticket/ping": "/help/ticket/",
 	"/help/moved/ticket/transcripts": "/help/ticket/",
 	"/help/moved/ticket/welcome": "/help/ticket/",
-	"/help/retired/set/managebotrole": "/help/settings/"
+	"/help/retired/set/managebotrole": "/help/settings/",
+	"/errors/quickrank/name/comma-not-allowed": "/errors/quickrank/",
+	"/errors/quickrank/name-already-used": "/errors/quickrank/",
+	"/errors/quickrank/emoji-already-used": "/errors/quickrank/"
 }

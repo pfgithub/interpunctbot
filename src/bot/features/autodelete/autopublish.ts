@@ -4,7 +4,7 @@
 
 import { ChannelType } from "discord-api-types/v10";
 import { arg, callOf, command, fail, raw, reply } from "../../framework";
-import { panelCommand } from "./panel";
+import { autodeleteCommand } from "./panel";
 import { addRule, ruleLimitText } from "./storage";
 
 export const autopublishAdd = command({
@@ -42,7 +42,7 @@ Manage Server and Manage Messages. {Interpunct} needs Manage Messages in that ch
 		return reply(
 			raw(
 				"These types of messages will be automatically published.\n" +
-					`> To remove it, use ${(await callOf(ctx, panelCommand)).markdown}`,
+					`> To remove it, use ${(await callOf(ctx, autodeleteCommand)).markdown}`,
 			),
 		);
 	},

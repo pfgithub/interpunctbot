@@ -4,8 +4,12 @@
 // in autodelete.test.ts.
 
 import { describe, expect, it } from "vitest";
-import { dbJson, useBot } from "../harness/bot";
-import { addRuleSteps, storedDeleteRule } from "../harness/autodelete";
+import { useBot } from "../harness/bot";
+import {
+	addRuleSteps,
+	storedDeleteRule,
+	storedRules as storedAutodeleteRules,
+} from "../harness/autodelete";
 import {
 	ALL_PERMISSIONS,
 	Perm,
@@ -16,6 +20,8 @@ import { lastMessage, panelSession, play } from "../harness/panels";
 
 describe("autodelete (text)", () => {
 	const t = useBot();
+	const storedRules = (guildId: string) =>
+		storedAutodeleteRules(t.bot, guildId);
 
 	function setup(
 		opts: {
@@ -76,15 +82,6 @@ describe("autodelete (text)", () => {
 			after: start,
 		});
 		return t.discord.redact(reply.body.content as string);
-	}
-	async function storedRules(guildId: string): Promise<unknown[]> {
-		const [row] = await t.bot.query<{ autodelete: string | null }>(
-			"select autodelete from guilds where id = ?",
-			[guildId],
-		);
-		return row?.autodelete == null
-			? []
-			: dbJson<{ rules: unknown[] }>(row.autodelete).rules;
 	}
 
 	describe("the panel", () => {

@@ -34,13 +34,11 @@ export function readEventContent(
 	stored: unknown,
 	guildId: string,
 ): EventContent {
-	return readStored<EventContent>(
-		stored,
-		CONTENT,
-		{ kind: "corrupted" },
-		"timed_events.event",
+	return readStored<EventContent>(stored, CONTENT, {
+		fallback: { kind: "corrupted" },
+		where: "timed_events.event",
 		guildId,
-	);
+	});
 }
 
 /** The kind in metrics and error reports: a feature event's own kind. */

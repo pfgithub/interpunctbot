@@ -44,7 +44,8 @@ function rolesNamed(
 		}
 		if (lower.startsWith("sub")) {
 			const minutes = +name.substring(3).replace("-", "").trim();
-			if (!minutes)
+			// not a number, or not a time (0, or below it: sub--5)
+			if (!(minutes > 0))
 				return { error: "/errors/quickrank/invalid-sub-time" };
 			for (const t of config.byTime)
 				if (t.when === "under" && minutes * 60_000 <= t.ms)
