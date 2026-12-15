@@ -263,6 +263,9 @@ export function createDiscordFacade(
 					type: c.type,
 					name: c.name ?? undefined,
 					topic: ("topic" in c && c.topic) || undefined,
+					categoryId:
+						(("parent_id" in c && c.parent_id) as
+							ChannelId | undefined) || undefined,
 				};
 			} catch (e) {
 				if (discordErrorCode(e) === d.RESTJSONErrorCodes.UnknownChannel)

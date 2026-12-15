@@ -57,17 +57,19 @@ import {
 	textBlock,
 	textInput,
 	type Update,
+	presserCantManage,
 	presserCantPostIn,
 	tooLongToPost,
 	warning,
 } from "../../framework";
 import { vetStoredText } from "./stored-text";
 import { quoted, staffPingText, WELCOME_ADDED } from "./messages";
-import { DEFAULT_DELETE_AFTER_MS } from "./close";
+import { DEFAULT_DELETE_AFTER_MS, deleteAfterMs } from "./close";
 import { CATEGORY_MAX, createTicket, createTicketButton } from "./create";
 import { DISABLE_ASK, disableConfirmation, turnTicketsOff } from "./disable";
+import { MANAGES_TICKETS } from "./manages-tickets";
 import type { Overwrite } from "../../../transport/guilds";
-import { botLacks } from "./bot-permissions";
+import { hasPermissions } from "../../../lib/permissions";
 import {
 	loadTicketConfig,
 	TICKET_CONFIG,
@@ -110,6 +112,23 @@ const DAY = 24 * HOUR;
 const CLOSE_AFTER = [HOUR, 6 * HOUR, DAY, 3 * DAY, 7 * DAY];
 /** how long a closed ticket's channel stays: the first is the default */
 const DELETE_AFTER = [DEFAULT_DELETE_AFTER_MS, 5 * MINUTE, HOUR, DAY];
+
+/**
+ * Whether guild state says the bot lacks one of `needed` in a channel: always for another
+ * server's channel; not when guild state doesn't know (Discord decides then).
+ */
+function botLacks(
+	ctx: GuildCtx,
+	channelId: ChannelId,
+	needed: bigint,
+): boolean {
+	const guild = ctx.guilds.channel(channelId)?.guildId;
+	if (guild !== undefined && guild !== ctx.guild.id) return true;
+	return (
+		hasPermissions(ctx.guilds.botPermissionsFor(channelId), needed) ===
+		false
+	);
+}
 const NEVER = "never";
 const CREATOR_CLOSES = "creator";
 const DM_ON_CLOSE = "dm";
@@ -435,7 +454,7 @@ function transcriptsBlocks(config: State, problem: string | undefined) {
 /** When tickets close by themselves, and what happens when one closes. */
 function closingBlocks(config: State) {
 	const close = config.autoclose;
-	const deleteAfter = config.deleteAfter || DEFAULT_DELETE_AFTER_MS;
+	const deleteAfter = deleteAfterMs(config);
 	const deleteTimes = DELETE_AFTER.includes(deleteAfter)
 		? DELETE_AFTER
 		: [...DELETE_AFTER, deleteAfter].sort((a, b) => a - b);
@@ -754,18 +773,30 @@ async function setPart(
 	switch (part) {
 		case "category": {
 			const channel = ctx.input?.channels()[0];
-			return channel
-				? await saveConfig(ctx, (m) => void (m.category = channel))
-				: {};
+			if (!channel) return {};
+			// the panel sets its permissions: only for a category the presser manages
+			const notYours = presserCantManage(ctx, channel);
+			if (notYours) return { response: warning(notYours + ".") };
+			return await saveConfig(ctx, (m) => void (m.category = channel));
 		}
 		case "transcripts": {
 			const channel = ctx.input?.channels()[0];
+			// every ticket's messages are copied there: only to a channel the presser
+			// could post in themselves
+			const notYours = channel && presserCantPostIn(ctx, channel);
+			if (notYours) return { response: warning(notYours + ".") };
 			return await saveConfig(ctx, (m) => {
 				if (channel) m.transcripts = channel;
 				else delete m.transcripts;
 			});
 		}
 		case "staff": {
+			// the staff are given the category: only by someone who manages it
+			const notYours =
+				state.category && ctx.guilds.channel(state.category)
+					? presserCantManage(ctx, state.category)
+					: undefined;
+			if (notYours) return { response: warning(notYours + ".") };
 			const roles = ctx.input?.roles() ?? [];
 			const vetted = vetStoredText(
 				ctx,
@@ -884,6 +915,8 @@ async function fixCategory(
 ): Promise<Update<State, PanelPress>> {
 	const id = state.category;
 	if (!id || !ctx.guilds.channel(id)) return {};
+	const notYours = presserCantManage(ctx, id);
+	if (notYours) return { response: warning(notYours + ".") };
 	try {
 		await ctx.discord.editChannel(
 			id,
@@ -950,7 +983,9 @@ async function openTestTicket(
 					? opened.problem === "full"
 						? `I couldn't open a ticket: the category is full (Discord allows ${CATEGORY_MAX} channels in a category). Delete old tickets, or choose another category above.`
 						: "I couldn't open a ticket: the category is gone. Choose another one above."
-					: `Your test ticket: <#${opened.channel}>. Close it with its Close button.`,
+					: opened.existing
+						? `You have a ticket open already: <#${opened.channel}>. Close it with its Close button to open a test one.`
+						: `Your test ticket: <#${opened.channel}>. Close it with its Close button.`,
 			),
 			{ visibility: "private" },
 		),
@@ -1000,19 +1035,6 @@ async function postButton(
 		m.button = { channel, message: posted.id };
 	});
 }
-
-/**
- * Who may use the panel: it makes channels, sets their permissions and gives roles access
- * to them, so whoever uses it must be able to do that themselves.
- */
-export const MANAGES_TICKETS: InServer = Object.freeze({
-	guild: true,
-	runner: Object.freeze([
-		"manage_server",
-		"manage_channels",
-		"manage_roles",
-	] as const),
-});
 
 export const ticketPanel = element<State, PanelPress, InServer>({
 	kind: "TICKETS",

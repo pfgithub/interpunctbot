@@ -59,6 +59,7 @@ import {
 	presserCantPostIn,
 	designTexts,
 	fillMember,
+	memberValues,
 	tooLongToPost,
 	warning,
 	withoutUnsendable,
@@ -67,8 +68,9 @@ import { globalConfig } from "../../../config";
 import { loadMemberMessage, saveMemberMessage, type Which } from "./storage";
 import { channelOf } from "./events";
 import type { ChannelId, GuildId, MessageId } from "../../../lib/snowflake";
+import { pingUsers, type AllowedMentions } from "../../../lib/allowed-mentions";
 
-/** One message as the panel shows it; on when it has a channel and a message. */
+/** One message as the panel shows it. */
 type Side = {
 	channel: ChannelId | undefined;
 	/** empty: off; with a design, its texts (for the summary and the pings) */
@@ -76,17 +78,18 @@ type Side = {
 	/** a fancy message from the website */
 	design?: Design;
 	/** the mentions the message may ping, decided when it was last saved */
-	mentions?: ReturnType<typeof setterMentions>;
+	mentions?: AllowedMentions;
 };
 type State = { welcome: Side; goodbye: Side };
+
+/** A message is on when it has a channel and a message. */
+const isOn = (s: Side): boolean => !!(s.channel && s.message);
 
 type PanelPress =
 	{ t: "edit" | "save" | "preview"; w: Which } | { t: "settings" };
 
 const WHICH: Which[] = ["welcome", "goodbye"];
 
-/** The preview and Edit message's redone copy ping no one. */
-const NO_PINGS = { parse: [], users: [], roles: [] };
 const TAG = { edit: "e", save: "s", preview: "p", settings: "a" } as const;
 
 const WORDS = {
@@ -108,11 +111,13 @@ const WORDS = {
 
 /** The message as it would be posted, with the presser as the member. */
 function filled(ctx: GuildCtx, message: string): string {
-	const name = ctx.user.displayName ?? ctx.user.name ?? "you";
-	return fillMember(message, {
-		mention: `<@${ctx.user.id}>`,
-		name: escapeNoPings(name),
-	});
+	return fillMember(
+		message,
+		memberValues({
+			id: ctx.user.id,
+			name: ctx.user.displayName ?? ctx.user.name ?? "you",
+		}),
+	);
 }
 
 /** About how many characters of a message's first line a card shows. */
@@ -153,18 +158,12 @@ function gist(ctx: GuildCtx, message: string): string {
 	return out + (message.includes("\n") ? " …" : "");
 }
 
-/** A card's accent: green when the message is on, orange when something is missing. */
-
 /** One message: a card with its status, the start of its text, Edit, and what's missing. */
 function card(ctx: GuildCtx, w: Which, s: Side) {
 	const words = WORDS[w];
-	const status = s.message && s.channel ? `<#${s.channel}>` : "Off";
+	const status = isOn(s) ? `<#${s.channel}>` : "Off";
 	const problem = missing(ctx, s);
-	const accent = problem
-		? ACCENT.warning
-		: s.message && s.channel
-			? ACCENT.on
-			: undefined;
+	const accent = problem ? ACCENT.warning : isOn(s) ? ACCENT.on : undefined;
 	return container<PanelPress>(accent === undefined ? {} : { accent }, [
 		section<PanelPress>(
 			[
@@ -264,7 +263,7 @@ export const messagesPanel = element<State, PanelPress, InServer>({
 				// exactly what a member would see (events.ts posts it), with the presser as
 				// the member: only to them, and pinging no one
 				const text = (t: string) =>
-					textWithMentions(filled(ctx, t), NO_PINGS);
+					textWithMentions(filled(ctx, t), pingUsers());
 				return {
 					response: reply(
 						s.design
@@ -522,7 +521,7 @@ export const memberMessageEditRoute = route({
 		await save(guildId, w, read.side);
 		const s = read.side;
 		const words = WORDS[w];
-		const on = !!(s.channel && s.message);
+		const on = isOn(s);
 		let redone = false;
 		// the new text can be filled in for this message's member only with what the old
 		// one showed of them
@@ -541,7 +540,7 @@ export const memberMessageEditRoute = route({
 					mention: posted.mention ?? "",
 					name: posted.name ?? "",
 				});
-			const text = (t: string) => textWithMentions(fill(t), NO_PINGS);
+			const text = (t: string) => textWithMentions(fill(t), pingUsers());
 			const view: View = s.design
 				? designLayout(s.design, text)
 				: m.layout
@@ -576,6 +575,6 @@ export async function welcomePage(ctx: GuildCtx): Promise<Response> {
 export async function welcomeSummary(ctx: GuildCtx): Promise<string> {
 	const s = await sides(ctx);
 	const one = (w: Which) =>
-		`${WORDS[w].title}: ${s[w].channel && s[w].message ? `<#${s[w].channel}>` : "off"}`;
+		`${WORDS[w].title}: ${isOn(s[w]) ? `<#${s[w].channel}>` : "off"}`;
 	return `${one("welcome")} · ${one("goodbye")}`;
 }

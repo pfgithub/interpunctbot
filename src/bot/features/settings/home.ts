@@ -51,7 +51,8 @@ import {
 	quickrankPage,
 	quickrankSummary,
 } from "../quickrank/panel";
-import { MANAGES_TICKETS, ticketsPage, ticketsSummary } from "../tickets/panel";
+import { MANAGES_TICKETS } from "../tickets/manages-tickets";
+import { ticketsPage, ticketsSummary } from "../tickets/panel";
 import { welcomePage, welcomeSummary } from "../welcome/panel";
 import {
 	loadUnknownCommandsAudience,

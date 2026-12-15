@@ -23,6 +23,12 @@ const STATIC = new Map([
 	["/editor", "ui/editor/index.html"],
 	["/ui/editor.css", "ui/editor/style.css"],
 	["/ui/share.ts", "ui/share.ts"],
+	["/ui/captions.ts", "ui/captions.ts"],
+	// share.ts' DESIGN_PREFIX: the file imports nothing, so the browser can load it as it is
+	[
+		"/src/bot/framework/design-code.ts",
+		"../src/bot/framework/design-code.ts",
+	],
 	["/flow/view.ts", "flow/view.ts"],
 	["/flow/format.ts", "flow/format.ts"],
 	["/flow/slash.ts", "flow/slash.ts"],

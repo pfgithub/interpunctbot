@@ -9,6 +9,7 @@
 // here. `context` only takes ids and route-like strings (see ErrorContext), and
 // the error message is truncated.
 
+import { asError } from "../lib/as-error";
 import crypto from "crypto";
 import { db } from "../db/connection";
 import type { RowOf } from "../db/tables";
@@ -128,9 +129,11 @@ export function reportError(
 	context: ErrorContext = {},
 ): void {
 	try {
-		const error = (thrown ?? {}) as Partial<Error>;
-		const message = truncate(String(error.message ?? thrown), 300);
-		const stack = truncate(String(error.stack ?? ""), 4000);
+		// a value that isn't an Error is described (its JSON), with no stack of its own
+		const error = asError(thrown);
+		const message = truncate(error.message, 300);
+		const stack =
+			thrown instanceof Error ? truncate(error.stack ?? "", 4000) : "";
 		const code = discordErrorCode(thrown);
 		const fingerprint = errorFingerprint(source, message, stack, context);
 		const ctx = cleanContext(context);

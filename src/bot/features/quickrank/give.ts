@@ -45,7 +45,8 @@ import {
 	textInput,
 	warning,
 } from "../../framework";
-import { emojiMarkdown, loadEmoji } from "./emojis";
+import { loadEmoji } from "./emojis";
+import { customEmojiMarkup } from "../../../lib/emoji-markup";
 import {
 	cantGive,
 	giveRoles,
@@ -113,6 +114,9 @@ function parseTypedTime(text: string): number | undefined {
 
 /** Discord allows 40 components in a message: 4 rows of 5 rank buttons, then a select. */
 const MAX_BUTTONS = 20;
+/** Past the buttons, a select per 25 ranks: 4 rows of them fit beside the time button. */
+const MAX_SELECTS = 4;
+const MAX_IN_SELECTS = MAX_SELECTS * MAX_SELECT_OPTIONS;
 
 type Choice = { role: RoleId; label: string; emoji?: string; has: boolean };
 
@@ -132,7 +136,8 @@ type GiveState = {
 
 type GiveMsg =
 	| { t: "give"; role: RoleId }
-	| { t: "pick"; values: RoleId[] }
+	/** part: which of the selects, for each needs its own custom_id */
+	| { t: "pick"; part: number; values: RoleId[] }
 	| { t: "time" }
 	| { t: "undo" };
 
@@ -180,24 +185,39 @@ function renderGive(s: GiveState) {
 					),
 				),
 			);
-	else
-		rows.push(
-			row<GiveMsg>(
-				select<GiveMsg>({
-					placeholder: "Choose a rank",
-					options: s.ranks.slice(0, MAX_SELECT_OPTIONS).map((r) => ({
-						label: r.label,
-						value: r.role,
-						...(r.emoji ? { emoji: r.emoji } : {}),
-						...(r.has
-							? { description: "They have it already" }
-							: {}),
-					})),
-					on: { t: "pick", values: [] },
-				}),
-			),
-		);
+	else {
+		const shown = s.ranks.slice(0, MAX_IN_SELECTS);
+		const parts = Math.ceil(shown.length / MAX_SELECT_OPTIONS);
+		for (let part = 0; part < parts; part++) {
+			const from = part * MAX_SELECT_OPTIONS;
+			const ranks = shown.slice(from, from + MAX_SELECT_OPTIONS);
+			rows.push(
+				row<GiveMsg>(
+					select<GiveMsg>({
+						placeholder:
+							parts === 1
+								? "Choose a rank"
+								: `Choose a rank (${from + 1} to ${from + ranks.length})`,
+						options: ranks.map((r) => ({
+							label: r.label,
+							value: r.role,
+							...(r.emoji ? { emoji: r.emoji } : {}),
+							...(r.has
+								? { description: "They have it already" }
+								: {}),
+						})),
+						on: { t: "pick", part, values: [] },
+					}),
+				),
+			);
+		}
+	}
 	const notes = [
+		...(s.ranks.length > MAX_IN_SELECTS
+			? [
+					`Only the first ${MAX_IN_SELECTS} ranks fit here: give the others with \`rank\`.`,
+				]
+			: []),
 		...s.also,
 		...(s.ranks.some((r) => r.has)
 			? ["Greyed out: they have it already."]
@@ -261,7 +281,7 @@ async function initialState(
 	// a button shows a custom emoji by its id; the name is for everywhere else
 	const emojiOf = async (id: string) => {
 		const e = await loadEmoji(ctx, r.guildId, id);
-		return e ? emojiMarkdown(e) : id;
+		return e ? customEmojiMarkup(e) : id;
 	};
 	const emojis = await Promise.all(
 		ranks.map(async (x) => (x.emoji ? await emojiOf(x.emoji) : undefined)),
@@ -525,7 +545,11 @@ export const givePanel = element<GiveState, GiveMsg, InServer>({
 	kind: "QUICKRANK_GIVE",
 	requires: { guild: true },
 	encode: (msg) =>
-		msg.t === "give" ? [GIVE_TAG.give, msg.role] : [GIVE_TAG[msg.t]],
+		msg.t === "give"
+			? [GIVE_TAG.give, msg.role]
+			: msg.t === "pick"
+				? [GIVE_TAG.pick, String(msg.part)]
+				: [GIVE_TAG[msg.t]],
 	decode([tag, a, ...rest]) {
 		switch (tag) {
 			case GIVE_TAG.give:
@@ -534,11 +558,17 @@ export const givePanel = element<GiveState, GiveMsg, InServer>({
 					? { t: "give", role: a as RoleId }
 					: undefined;
 			// a select's choice comes after its parts
-			case GIVE_TAG.pick:
+			case GIVE_TAG.pick: {
+				// a select's part (one digit) comes before its values; an id without one
+				// is read as part 0
+				const parted = a !== undefined && /^\d$/.test(a);
+				const values = parted ? rest : a ? [a, ...rest] : [];
 				return {
 					t: "pick",
-					values: (a ? [a, ...rest] : []) as RoleId[],
+					part: parted ? Number(a) : 0,
+					values: values as RoleId[],
 				};
+			}
 			case GIVE_TAG.time:
 				return { t: "time" };
 			case GIVE_TAG.undo:

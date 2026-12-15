@@ -585,6 +585,39 @@ describe("quickrank / rank", () => {
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
 
+	it("Give a rank with more than 25 ranks: a select per 25, every rank offered", async () => {
+		const s = setup();
+		const many = Array.from({ length: 30 }, (_, i) =>
+			s.guild.addRole(`R${i + 1}`),
+		);
+		await deliver(s, { bare: many });
+		const { ix } = await messageMenu(s);
+		const menuPanel = new Panel(
+			t.discord,
+			t.discord.replyMessage(ix),
+			s.owner,
+		);
+		const press = t.discord.clickButton(
+			menuPanel.message,
+			s.owner,
+			menuPanel.button("Give a rank")!.custom_id!,
+		);
+		const panel = await t.discord.waitForInteractionResponse(press);
+		const selects = buttonsOf(panel.data).filter((c) => c.options);
+		expect(selects.map((c) => [c.placeholder, c.options.length])).toEqual([
+			["Choose a rank (1 to 25)", 25],
+			["Choose a rank (26 to 30)", 5],
+		]);
+		const give = new Panel(
+			t.discord,
+			t.discord.replyMessage(press),
+			s.owner,
+		);
+		const last = selects[1].options[4].label;
+		await give.choose("Choose a rank (26 to 30)", [last]);
+		expect(rolesOf(s.guild, s.member)).toEqual([last]);
+	});
+
 	it("reaction ranking: react with the rank emoji, then ✅, gives the role", async () => {
 		const s = setup();
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
@@ -924,6 +957,37 @@ describe("quickrank / rank", () => {
 			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 		});
 
+		it("the bot's message in a non-ticket channel of the ticket category is ignored", async () => {
+			const s = setup();
+			const category = s.guild.addChannel("TICKETS", { type: 4 });
+			const rules = s.guild.addChannel("rules", {
+				parent_id: category.id,
+				topic: `Ask <@${s.member.id}> about tickets`,
+			});
+			const emoji = rankEmoji(s);
+			await deliver(
+				s,
+				{ emojis: [[emoji, s.sub10]] },
+				{ category: category.id },
+			);
+			const own = t.discord.existingMessage(
+				rules,
+				t.discord.botUser,
+				"hello",
+			);
+			const start = t.discord.mark();
+			t.discord.userReacts(own, s.owner, emoji);
+			t.discord.userSends(rules, s.member, "ip!test");
+			await t.discord.waitForBotMessage(rules, { after: start });
+			// the reactions are handled too
+			await t.discord.eventsHandled();
+			expect(
+				t.discord
+					.callsSince(start, (c) => c.method !== "GET")
+					.map((c) => c.route),
+			).toEqual(["POST /channels/:channel/messages"]);
+		});
+
 		it("the bot's own message outside a ticket is ignored", async () => {
 			const s = setup();
 			const emoji = rankEmoji(s);
@@ -1074,6 +1138,29 @@ describe("quickrank / rank", () => {
 			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10", "SUB-15"]);
 		});
 
+		it("a second rank emoji before the bot's ✅ joins the ranking", async () => {
+			const s = setup();
+			const e10 = rankEmoji(s, s.sub10);
+			const e15 = rankEmoji(s, s.sub15);
+			await deliver(s, {
+				emojis: [
+					[e10, s.sub10],
+					[e15, s.sub15],
+				],
+			});
+			const target = t.discord.userSends(s.channel, s.member, "my run");
+			const start = t.discord.mark();
+			t.discord.userReacts(target, s.owner, e10);
+			t.discord.userReacts(target, s.owner, e15);
+			await t.discord.waitForCall(
+				(c) => c.route === ROUTES.putMyReaction,
+				{ after: start },
+			);
+			t.discord.userReacts(target, s.owner, "✅");
+			await t.discord.waitForBotMessage(s.channel, { after: start });
+			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10", "SUB-15"]);
+		});
+
 		it("two rank emojis at once start one ranking", async () => {
 			const s = setup();
 			const e10 = rankEmoji(s, s.sub10);
@@ -1102,9 +1189,7 @@ describe("quickrank / rank", () => {
 			});
 			// every reaction's hook has finished
 			await t.discord.eventsHandled();
-			// one ranking: one ✅ and one announcement. The second emoji may or may not
-			// have joined it (whether it came before the collector started), so it gives
-			// SUB-10, perhaps SUB-15, each once.
+			// one ranking: one ✅ and one announcement, giving each role once
 			expect(
 				t.discord.callsSince(
 					start,

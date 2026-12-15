@@ -32,6 +32,7 @@ const PUBLIC = {
 	"pinbottom/panel.ts": "a settings area",
 	"quickrank/panel.ts": "a settings area",
 	"tickets/panel.ts": "a settings area",
+	"tickets/manages-tickets.ts": "a settings area's permission",
 	"welcome/panel.ts": "a settings area",
 	// a saved reply can send a saved panel
 	"panels/send.ts": "custom commands send panels",

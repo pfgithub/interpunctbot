@@ -5,7 +5,7 @@
 // Close closes at once, with no question: the closed notice's Reopen button undoes it until
 // the channel is deleted (close.ts, reopen.ts).
 
-import type { ChannelId } from "../../../lib/snowflake";
+import type { ChannelId, UserId } from "../../../lib/snowflake";
 import {
 	button,
 	fail,
@@ -60,6 +60,21 @@ export async function claimTicket(
 	);
 }
 
+/**
+ * Why `userId` can't claim the ticket channel `name` (the Claim button and the 📝
+ * reaction); undefined if they can.
+ */
+export function claimRefusal(
+	config: TicketConfig,
+	name: string,
+	userId: UserId,
+): string | undefined {
+	if (!config.claiming) return "Claiming tickets is off on this server.";
+	if (isClosingName(name)) return "This ticket is closing.";
+	if (name === ticketName(userId)) return "You can't claim your own ticket.";
+	return undefined;
+}
+
 export const claimButton = route({
 	prefix: "TICKET_CLAIM",
 	requires: { guild: true },
@@ -68,12 +83,8 @@ export const claimButton = route({
 		const config = await loadTicketConfig(ctx.guild.id);
 		const channel = ctx.guilds.channel(ctx.channelId);
 		if (!isTicketChannel(config, channel)) return fail(NOT_A_TICKET);
-		if (!config.claiming)
-			return fail("Claiming tickets is off on this server.");
-		const name = channel?.name ?? "";
-		if (isClosingName(name)) return fail("This ticket is closing.");
-		if (name === ticketName(ctx.user.id))
-			return fail("You can't claim your own ticket.");
+		const refused = claimRefusal(config, channel?.name ?? "", ctx.user.id);
+		if (refused) return fail(refused);
 		await claimTicket(ctx, ctx.channelId, config, ctx.user);
 		return noAnswer;
 	},

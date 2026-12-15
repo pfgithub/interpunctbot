@@ -51,7 +51,8 @@ import {
 	withAlsoGiven,
 	type Rank,
 } from "./ranks";
-import { emojiMarkdown, loadEmoji } from "./emojis";
+import { loadEmoji } from "./emojis";
+import { customEmojiMarkup } from "../../../lib/emoji-markup";
 import { loadQuickrankConfig, updateQuickrankConfig } from "./storage";
 import {
 	absent,
@@ -138,7 +139,7 @@ const inline = (s: string) => code(s).markdown;
 
 /** A custom emoji by its id, with its name where the panel has it. */
 const emojiText = (id: string, emojis: readonly Emoji[] = []) =>
-	emojiMarkdown(emojis.find((e) => e.id === id) ?? { id, name: "emoji" });
+	customEmojiMarkup(emojis.find((e) => e.id === id) ?? { id, name: "emoji" });
 const under = (ms: number) => `under ${durationFormat(ms)}`;
 
 /** What can't work about a rank: inter·punct can't give its role, or a role it gives. */

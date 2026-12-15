@@ -243,9 +243,6 @@ fixed sleeps in the tests (styles, panels-wire). Left:
     - Discord's 100-character limit on a select option's label and value and on an
       autocomplete suggestion's name has no constant: `help/panel.ts` and
       `panels/builder-view.ts` write `100`.
-    - The help panel's Share casts its container to `Block<never>`
-      (`sharedLayout`): the share leaves out every button, but the type still carries
-      the panel's messages.
 - **No stored-state check:** the `/panel` builder (its state holds a design) and the help
   panel (`Page` is a union) are elements without `state:`. The help panel looks up a
   stored category id with `HELP_CATEGORIES.find(...)!`, so a help message stored before a
@@ -284,8 +281,6 @@ Discord's opcodes, flags and error codes; the role setters go through `updateRol
 runner uses `guild.botRole`; `render.ts` draws each part once; the editor model finds a part
 and its path in one walk (pinned first); the demo server reads the fake's typed fields. Left:
 
-- **`games.ts` `savedGame`** parses an element's custom_id with its own regex
-  (`#E|<kind>|<id>|<stage>|`); a parser from the framework would keep one copy of the format (D).
 - **`autodelete.ts` `expectNotDeleted`** sleeps `waitMs` and then checks: a fixed-window negative
   check, as the flakiness list has.
 - **The fake looks a user up across its guilds' members twice** (`routes/users.ts` GET
@@ -310,15 +305,15 @@ and its path in one walk (pinned first); the demo server reads the fake's typed 
     - `waitForInteractionResponse` polls every 20 ms where an event would do.
     - `clickButton`, `chooseInSelect`, `submitModal` and `submitLabelledModal` each repeat
       "build the interaction, note its message, dispatch".
-- **The demo UI (browser-only, no test):**
-    - `ui/app.ts` keeps about twenty page settings as module `let`s (`me`, `channelKey`,
-      `docked`, `phase`, …) and `ui/editor/page.ts` the document, selection and undo
-      history (`past`, `pos`); one state object each would show what a render reads.
-    - `page.ts` has about 40 casts, mostly `doc as MessageDoc` after an `isModal` check a
-      type guard could carry.
-    - Positional booleans: `copy(true)`, `changed("", true)`, `selectFields(c, pre, true)`.
-    - `ui/editor/model.ts` numbers keys from a module counter.
-    - `markdown.ts` `emojiUrl(id, animated, name)` takes them positionally.
+- **The demo UI (browser-only, no test in CI):**
+    - `ui/app.ts`' `ui: PageState` and `ui/editor/page.ts`' `ed: EditorState` are one
+      module-level object each, not passed to the functions that read them (the page has
+      one of each).
+    - `editor/canvas.tsx` still keeps module state: the measure cache and measurer, image
+      sizes, `redraw`, the pending `press`, `hooks`, `dragging` and `overlay`.
+    - `page.ts` keeps about 30 casts on its JSON walks (a part read by its path as a
+      `Component` or as `Json`, a part's flags); typed paths (`paths.ts`) would carry them.
+      DOM event targets are still cast where one kind of element sends the event.
 - **The editor's gallery (10) and section-text (3) limits** have no constant in the framework's
   `limits.ts` (D): `model.ts`, `checks.ts` and `framework/layout.ts` each write them.
 - **`wire.ts` `lines`** compares `c.body?.type === 4` (an interaction response's type) (D, with
@@ -341,28 +336,17 @@ way. Left:
   `inertButton`, `src/bot/app.ts` `debug/restart`, and msgtools welcome's
   `memberMessageEditor`: they need a framework way to reach another feature's command or
   settings.
-- **Repeated by hand (D/A):** the runner's permissions in a channel (`channels/send.ts`,
-  `channels/slowmode.ts`, `msgtools/permissions.ts`) want a framework helper; emoji markup
-  (emoji, quickrank, framework/design, app-emojis) and the emoji CDN URL (emoji,
-  styles/images) want one lib helper; pictest's `ownerDocs` and debug's `hiddenDocs` build the
-  same hidden-docs object; purge's progress timer is `lib/repeat-edits.ts` with a first delay
-  it doesn't have.
+- **Repeated by hand:** the runner's permissions in a channel (`channels/send.ts`,
+  `channels/slowmode.ts`, `msgtools/permissions.ts`) want a framework helper (D makes it, A
+  switches the three); pictest's `ownerDocs` and debug's `hiddenDocs` build the same
+  hidden-docs object; purge's progress timer is `lib/repeat-edits.ts` with a first delay it
+  doesn't have.
 - **Command names written by hand:** send's old-name note (an alias, which `callOf` can't
   name), speedrun set's `about`, pictest's `pictest refresh`/`link` (owner-only).
 - **pictest's upload** fetches without a size limit or timeout (owner-only; `fetchBytes`
   would change its report).
-- **`lib/discord-errors.ts` `isExpectedDiscordError`** is timed-event policy (C): its only
-  caller is `jobs/timed-events.ts`.
-- **`observability/report-error.ts`** stores a thrown non-Error object as "[object Object]";
-  `background.ts`' `asError` text would change stored messages and fingerprints.
-- **`lib/duration-format.ts`:** `durationFormat(Infinity)` gives "∞ years, NaN months, …",
-  pinned as plain expected output; no caller passes Infinity.
-- **`transport/edge-gateway.ts`** has both a `shardCount` getter and `getShardCount()`
-  (@discordjs/core needs the method; the getter's callers are in `src/bot`).
 - **`edge/gateway.ts`:** two hellos at once fail the second with "already have a bot process"
   instead of "hello twice" (the connection closes either way).
-- **`nix/tests/local-smoke.sh`** runs one bot process where the module's default is two
-  (two would also need `INTERPUNCT_TOTAL_SHARDS=2`); it needs root and a build to run.
 - **`plans/framework.md`** keeps task tags (B1, G9, …) on purpose; only its facts were fixed.
 
 # Confirmation pass
@@ -407,10 +391,8 @@ a text channel, and setautodeletelimit takes whole numbers. Left (A):
     - `log.ts` `logCommand` is a command helper in the generic log module (its callers are the dispatcher and `framework/interactions.ts`).
     - `interpunct_games_active` counts every element, not only games (kept: renaming it breaks dashboards and rules).
     - `lib/prometheus.ts`: `inc` is written in both Counter and Gauge, and a counter accepts a negative `by`.
-- **Nix:** `dashboards.mts`' run-as-main check compares `import.meta.url` with a hand-built `file://` URL (`pathToFileURL` would escape it); `local-smoke.sh` doesn't set the module's bot-process count or the edge's mention cap.
 - **Features:**
     - send's old-name note writes `channels sendMany` by hand (rule 13); its bot mention falls back to `<@>`.
-    - emoji builds the emoji CDN URL here and in `styles/images.ts`.
     - msgtools imports welcome's `memberMessageEditor` (one feature reaching into another); `write.ts` and `edit.ts` build the same "Message" input.
     - speedrun: `cardMessage` takes a boolean; two wordings of "not a category of this game"; `isPlace` re-checks what `arg.number({ integer })` and a range would.
 - **Tests:** `tests/unit/edge/edge-metrics.test.ts` tests `interactions.ts` and `guilds.ts`; `security.test.ts` has a harness test (D's).

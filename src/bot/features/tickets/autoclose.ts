@@ -6,7 +6,8 @@
 import { number, object, snowflake, type Infer } from "../../../db/stored-json";
 import { pingUsers } from "../../../lib/allowed-mentions";
 import { message, textWithMentions, timedEvent } from "../../framework";
-import { topicMark } from "./channel";
+import { isTicketChannel, topicMark } from "./channel";
+import { loadTicketConfig } from "./storage";
 import { closeTicket, countdown, type TicketCtx } from "./close";
 import type { ChannelId, UserId } from "../../../lib/snowflake";
 
@@ -21,13 +22,18 @@ type Payload = Infer<typeof PAYLOAD>;
 const parse = (data: unknown): Payload | undefined =>
 	PAYLOAD(data, "ticket autoclose", []);
 
-/** Whether nobody wrote in the ticket yet; false once it's deleted. */
+/**
+ * Whether it's still a ticket nobody wrote in; false once it's deleted, moved out of the
+ * category, or tickets are off (their open channels stay).
+ */
 async function isUnwritten(
-	ctx: Pick<TicketCtx, "discord">,
+	ctx: Pick<TicketCtx, "discord" | "guild">,
 	channelId: ChannelId,
 ): Promise<boolean> {
 	const channel = await ctx.discord.fetchChannel(channelId);
-	return topicMark(channel?.topic) === "unwritten";
+	if (topicMark(channel?.topic) !== "unwritten") return false;
+	const config = await loadTicketConfig(ctx.guild.id);
+	return isTicketChannel(config, channel);
 }
 
 export const autoclose = timedEvent<Payload>({
