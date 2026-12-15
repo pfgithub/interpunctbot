@@ -4,10 +4,10 @@
 
 import type { Command } from "../../framework";
 import { callMarkdown, moved, type MovedTo } from "../channels/removed";
-import { panelCommand } from "./panel";
+import { messagesCommand } from "./panel";
 
 const IN_THE_PANEL: MovedTo = async (ctx) =>
-	`The welcome and goodbye messages are set up in one place now: ${await callMarkdown(ctx, panelCommand)}, then **Edit** on the message.`;
+	`The welcome and goodbye messages are set up in one place now: ${await callMarkdown(ctx, messagesCommand)}, then **Edit** on the message.`;
 
 export const commands: Command[] = [
 	"messages set welcome",

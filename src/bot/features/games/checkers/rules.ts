@@ -6,6 +6,7 @@ import {
 	forEachTile,
 	tileAt,
 } from "../shared/grid";
+import { resultLine } from "../shared/game-over";
 import { type BoardRules, type Move, type Player } from "../shared/board-rules";
 import { assertNever } from "../../../../lib/assert-never";
 import { emoji } from "../../../framework";
@@ -442,7 +443,7 @@ export const checkersRules: BoardRules<Checkers> = {
 		const mode = state.status;
 		const status1 =
 			mode.s === "winner"
-				? `<@${mode.winner.id}> won! (${mode.reason})`
+				? resultLine(mode.winner.id, mode.reason)
 				: `<@${state.players[mode.turn].id}>'s turn (${
 						tileset[mode.turn].blank
 					})`;

@@ -1,6 +1,7 @@
 // The circle game: rows of 1 to 5 circles; players take circles from one row in turn, and
 // whoever takes the last one wins.
 
+import { gameOverLine } from "../shared/game-over";
 import { GAME_KINDS } from "../shared/kinds";
 import { element, type Element } from "../../../framework";
 import {
@@ -87,7 +88,11 @@ export const circleGame: Element<CircleGameState, string> = element<
 			return stageView(circleGameLobby, stage)!;
 		const { X, O } = state.players;
 		const content = state.over
-			? `<@${state.players[state.over.winner]}> won! (${state.over.reason}). Players: <@${X}>, <@${O}>`
+			? gameOverLine(
+					state.players[state.over.winner],
+					state.over.reason,
+					[{ id: X }, { id: O }],
+				)
 			: `It's your turn <@${state.players[state.player]}>\nTry to be the last player to take a circle.`;
 		const rows = state.lines.map((line, y) => {
 			// a button takes that many circles: the first left untaken counts most
@@ -152,7 +157,7 @@ export const circleGame: Element<CircleGameState, string> = element<
 					},
 				},
 			};
-		return unsupported(name);
+		return unsupported();
 	},
 });
 

@@ -16,7 +16,15 @@ import {
 	type BoardButton,
 	type DeclarativeBoard,
 } from "../shared/declarative-board";
-import { DIRECTIONS, SHIPS, fits, place, type Tile } from "./rules";
+import {
+	DIRECTIONS,
+	FLEET,
+	SHIPS,
+	WATER,
+	fits,
+	place,
+	type Tile,
+} from "./rules";
 
 export type BattleshipOldBoardState = {
 	your_board: Grid<Tile>;
@@ -33,20 +41,18 @@ export type BattleshipOldBoardState = {
 function build(
 	state: BattleshipOldBoardState,
 ): DeclarativeBoard<BattleshipOldBoardState> {
+	/** A button only the player who started can press. */
 	const mine = (
-		label: string,
-		style: BoardButton<BattleshipOldBoardState>["style"],
-		name: string,
+		button: Pick<
+			BoardButton<BattleshipOldBoardState>,
+			"label" | "style" | "name" | "disabled"
+		>,
 		press: () => ReturnType<BoardButton<BattleshipOldBoardState>["press"]>,
-		disabled?: boolean,
 	): BoardButton<BattleshipOldBoardState> => ({
-		label,
-		style,
-		name,
-		...(disabled === undefined ? {} : { disabled }),
+		...button,
 		press: (ctx) =>
 			state.initiator !== ctx.user.id
-				? refuse("This isn't your game")
+				? refuse("This isn't your game.")
 				: press(),
 	});
 	const grid = createGrid(11, 11, (x, y) => {
@@ -72,8 +78,11 @@ function build(
 			if (state.who === "your_board") {
 				// a 0 or 1 index into two emoji
 				if (tile.attacked) return [..."🔄❎"][+!!tile.ship]!;
-				if (tile.ship && state.placing_ship?.ship !== tile.ship)
-					return SHIPS[tile.ship]!.color; // a placed ship's number, 1 to 5
+				if (
+					tile.ship !== WATER &&
+					state.placing_ship?.ship !== tile.ship
+				)
+					return SHIPS[tile.ship].color;
 				if (state.placing_ship) {
 					if (onX && onY) return "🔳";
 				} else if (onX !== onY) return "⬛";
@@ -89,33 +98,49 @@ function build(
 			content,
 			rows: [
 				[
-					mine("< Back", "secondary", "START", () => {
-						state.placing_ship = undefined;
-						return { state };
-					}),
-				],
-				range(1, 5, (ship) =>
 					mine(
-						// ship is 1 to 5
-						SHIPS[ship]!.color.repeat(SHIPS[ship]!.length),
-						placing.ship === ship
-							? "accept"
-							: state.ships[ship]
-								? "primary"
-								: "secondary",
-						"SHIP," + ship,
+						{ label: "< Back", style: "secondary", name: "START" },
+						() => {
+							state.placing_ship = undefined;
+							return { state };
+						},
+					),
+				],
+				FLEET.map((ship) =>
+					mine(
+						{
+							label: SHIPS[ship].color.repeat(SHIPS[ship].length),
+							style:
+								placing.ship === ship
+									? "accept"
+									: state.ships[ship]
+										? "primary"
+										: "secondary",
+							name: "SHIP," + ship,
+							disabled: placing.ship === ship,
+						},
 						() => {
 							state.placing_ship = { ship };
 							return { state };
 						},
-						placing.ship === ship,
 					),
 				),
 				DIRECTIONS.map(([dx, dy, label]) =>
 					mine(
-						label,
-						placing.ship ? "primary" : "secondary",
-						"PUT" + dx + "," + dy,
+						{
+							label: label,
+							style: placing.ship ? "primary" : "secondary",
+							name: "PUT" + dx + "," + dy,
+							disabled:
+								!placing.ship ||
+								!fits(
+									state.your_board,
+									crosshair.x!,
+									crosshair.y!,
+									[dx, dy],
+									placing.ship,
+								),
+						},
 						() => {
 							const ship = placing.ship;
 							// a press from an older render, where it doesn't fit now: the
@@ -135,25 +160,20 @@ function build(
 							state.crosshair = {};
 							return { state };
 						},
-						!placing.ship ||
-							!fits(
-								state.your_board,
-								crosshair.x!,
-								crosshair.y!,
-								[dx, dy],
-								placing.ship,
-							),
 					),
 				),
 			],
 		};
 	const axis = (mode: "x" | "y", n: number) =>
 		mine(
-			mode === "x"
-				? String.fromCodePoint(0x41 + n)
-				: String((n + 1) % 10),
-			crosshair[mode] === n ? "primary" : "secondary",
-			"NUM," + mode + "," + n,
+			{
+				label:
+					mode === "x"
+						? String.fromCodePoint(0x41 + n)
+						: String((n + 1) % 10),
+				style: crosshair[mode] === n ? "primary" : "secondary",
+				name: "NUM," + mode + "," + n,
+			},
 			() => {
 				crosshair[mode] = crosshair[mode] === n ? undefined : n;
 				return { state };
@@ -165,11 +185,14 @@ function build(
 		rows: [
 			[
 				mine(
-					"Go to " +
-						(state.who === "your_board" ? "their" : "your") +
-						" board",
-					"secondary",
-					"GOTO",
+					{
+						label:
+							"Go to " +
+							(state.who === "your_board" ? "their" : "your") +
+							" board",
+						style: "secondary",
+						name: "GOTO",
+					},
 					() => {
 						state.who =
 							state.who === "your_board"
@@ -182,30 +205,37 @@ function build(
 				...(state.who === "your_board"
 					? [
 							mine(
-								"Place Ship",
-								state.ships.every((s) => !s)
-									? "secondary"
-									: "primary",
-								"SHIPS",
+								{
+									label: "Place Ship",
+									style: state.ships.every((s) => !s)
+										? "secondary"
+										: "primary",
+									name: "SHIPS",
+									disabled: notAimed,
+								},
 								() => {
 									state.placing_ship = { ship: 0 };
 									return { state };
 								},
-								notAimed,
 							),
 							mine(
-								"Ready",
-								"accept",
-								"START",
+								{
+									label: "Ready",
+									style: "accept",
+									name: "START",
+									disabled: !state.ships.every((s) => !s),
+								},
 								() => ({ state }),
-								!state.ships.every((s) => !s),
 							),
 						]
 					: [
 							mine(
-								"Fire!",
-								"deny",
-								"FIRE",
+								{
+									label: "Fire!",
+									style: "deny",
+									name: "FIRE",
+									disabled: notAimed,
+								},
 								() => {
 									tileAt(
 										state.their_board,
@@ -215,7 +245,6 @@ function build(
 									state.crosshair = {};
 									return { state };
 								},
-								notAimed,
 							),
 						]),
 			],

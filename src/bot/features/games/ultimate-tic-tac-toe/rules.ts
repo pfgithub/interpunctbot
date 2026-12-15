@@ -1,4 +1,5 @@
 // 3x3 grid of tic tac toe games
+import { resultLine } from "../shared/game-over";
 import {
 	type Grid,
 	type Position,
@@ -170,8 +171,8 @@ function getMoves(state: UltimateTicTacToe): Move<UltimateTicTacToe>[] {
 function statusLine(state: UltimateTicTacToe): string {
 	const status = state.status;
 	if (status.s === "winner")
-		return `<@${status.winner.id}> won! (${status.reason})`;
-	if (status.s === "tie") return "Tie!";
+		return resultLine(status.winner.id, status.reason);
+	if (status.s === "tie") return resultLine(undefined);
 	return `<@${state.players[status.turn].id}>'s turn (${tileset[status.turn]})`;
 }
 

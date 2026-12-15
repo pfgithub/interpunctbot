@@ -28,6 +28,8 @@ import {
 	type State,
 	type Msg,
 	COLORS,
+	SERVER_PANEL,
+	savedPanelValue,
 } from "./builder-state";
 
 const emojiText = (id: string | undefined, emojis: readonly Emoji[]) => {
@@ -125,9 +127,11 @@ function renderMessage(s: State) {
 							placeholder: "Or open a saved panel",
 							options: s.saved.slice(0, 25).map((p) => ({
 								label: p.name.slice(0, 100),
-								value: `${p.owner}:${p.name}`.slice(0, 100),
+								value: savedPanelValue(p).slice(0, 100),
 								description:
-									p.owner === "g" ? "The server's" : "Yours",
+									p.owner === SERVER_PANEL
+										? "The server's"
+										: "Yours",
 							})),
 							on: { t: "open", values: [] },
 						}),

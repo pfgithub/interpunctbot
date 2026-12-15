@@ -206,7 +206,7 @@ describe("buttons & panels", () => {
 				rows = rowsOf(r.data);
 			}
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-				`"<@<user:alice>> won! (Three in a row). Players: X <@<user:alice>>, O: <@<user:bob>>"`,
+				`"<@<user:alice>> won! (Three in a row). Players: X <@<user:alice>>, O <@<user:bob>>"`,
 			);
 			expect(layout(rows)).toMatchInlineSnapshot(`
 				[
@@ -254,7 +254,7 @@ describe("buttons & panels", () => {
 				idFor(rowsOf(joined.data), "T,1,1"),
 			);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-				`"<:error:0> It's not your turn"`,
+				`"<:error:0> It's not your turn."`,
 			);
 			expect(r.data.flags).toBe(EPHEMERAL);
 		});
@@ -273,7 +273,7 @@ describe("buttons & panels", () => {
 				idFor(rowsOf(joined.data), "T,1,1"),
 			);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-				`"<:error:0> You're not in this game"`,
+				`"<:error:0> You're not in this game."`,
 			);
 		});
 
@@ -324,7 +324,7 @@ describe("buttons & panels", () => {
 				idFor(rowsOf(joined.data), "give_up"),
 			);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-				`"<@<user:bob>> won! (Other player gave up). Players: X <@<user:alice>>, O: <@<user:bob>>"`,
+				`"<@<user:bob>> won! (Other player gave up). Players: X <@<user:alice>>, O <@<user:bob>>"`,
 			);
 		});
 	});

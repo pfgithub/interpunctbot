@@ -4287,7 +4287,7 @@ exports[`games on the wire > checkers 1`] = `
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:0> You can't do that.",
+        "content": "<:error:0> You can't make that move.",
         "flags": 64,
       },
       "type": 4,
@@ -5063,7 +5063,7 @@ Try to be the last player to take a circle.",
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:0> It's not your turn",
+        "content": "<:error:0> It's not your turn.",
         "flags": 64,
       },
       "type": 4,
@@ -5236,7 +5236,7 @@ Try to be the last player to take a circle.",
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:0> It's not your turn",
+        "content": "<:error:0> It's not your turn.",
         "flags": 64,
       },
       "type": 4,
@@ -5925,7 +5925,7 @@ Try to get 4 in a row in any direction, including diagonal.",
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:0> You can't do that.",
+        "content": "<:error:0> You can't make that move.",
         "flags": 64,
       },
       "type": 4,
@@ -6170,267 +6170,6 @@ Try to get 4 in a row in any direction, including diagonal.",
           },
         ],
         "flags": 32768,
-      },
-      "type": 7,
-    },
-    "route": "POST /interactions callback",
-  },
-]
-`;
-
-exports[`games on the wire > debug commands: spooky, help2 and their buttons 1`] = `
-[
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "components": [
-        {
-          "components": [
-            {
-              "custom_id": "boo_btn",
-              "label": "Boo!",
-              "style": 1,
-              "type": 2,
-            },
-          ],
-          "type": 1,
-        },
-      ],
-      "content": "spooky",
-      "embeds": [],
-    },
-    "route": "POST /channels/:channel/messages",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "components": [
-          {
-            "components": [
-              {
-                "custom_id": "dropdown",
-                "max_values": 3,
-                "min_values": 1,
-                "options": [
-                  {
-                    "label": "Hi!",
-                    "value": "one",
-                  },
-                  {
-                    "description": "desc",
-                    "label": "Bye",
-                    "value": "two",
-                  },
-                  {
-                    "description": "woah",
-                    "label": "Hmm",
-                    "value": "three",
-                  },
-                ],
-                "placeholder": "default",
-                "type": 3,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "content": "👻",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "components": [
-        {
-          "components": [
-            {
-              "custom_id": "NONE",
-              "label": "Configuration",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "NONE",
-              "label": "Games",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "NONE",
-              "label": "Tickets",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "NONE",
-              "label": "Emoji",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "NONE",
-              "label": "Messages",
-              "style": 2,
-              "type": 2,
-            },
-          ],
-          "type": 1,
-        },
-        {
-          "components": [
-            {
-              "custom_id": "NONE",
-              "label": "Channels",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "NONE",
-              "label": "Administration",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "NONE",
-              "label": "Custom Commands",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "NONE",
-              "label": "Log",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "NONE",
-              "label": "Fun",
-              "style": 2,
-              "type": 2,
-            },
-          ],
-          "type": 1,
-        },
-        {
-          "components": [
-            {
-              "custom_id": "NONE",
-              "label": "speedrun.com",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "NONE",
-              "label": "Quickrank",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "NONE",
-              "label": "Autodelete",
-              "style": 2,
-              "type": 2,
-            },
-          ],
-          "type": 1,
-        },
-        {
-          "components": [
-            {
-              "disabled": false,
-              "label": "Full Help",
-              "style": 5,
-              "type": 2,
-              "url": "https://interpunct.info/help",
-            },
-          ],
-          "type": 1,
-        },
-      ],
-      "content": "help2",
-      "embeds": [],
-    },
-    "route": "POST /channels/:channel/messages",
-  },
-  {
-    "body": {
-      "type": 6,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "components": [
-          {
-            "components": [
-              {
-                "custom_id": "TESTSAFEMODE|error",
-                "emoji": {
-                  "animated": false,
-                  "id": "cdjnklanl",
-                  "name": "dnjklancjkd",
-                },
-                "label": "× error :/",
-                "style": 4,
-                "type": 2,
-              },
-              {
-                "custom_id": "TESTSAFEMODE|success",
-                "label": "✓ succeed :)",
-                "style": 3,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "content": "fancy! a message! neat! <now>",
-      },
-      "type": 7,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "components": [
-          {
-            "components": [
-              {
-                "custom_id": "TESTSAFEMODE|error",
-                "label": "× error :/",
-                "style": 4,
-                "type": 2,
-              },
-              {
-                "custom_id": "TESTSAFEMODE|success",
-                "label": "✓ succeed :)",
-                "style": 3,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "content": "fancy! a message! neat! <now>",
       },
       "type": 7,
     },
@@ -8023,7 +7762,7 @@ If you get the ball stuck, your opponent wins.",
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:0> You can't do that.",
+        "content": "<:error:0> You can't make that move.",
         "flags": 64,
       },
       "type": 4,
@@ -8659,7 +8398,7 @@ exports[`games on the wire > tic tac toe 1`] = `
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:0> It's not your turn",
+        "content": "<:error:0> It's not your turn.",
         "flags": 64,
       },
       "type": 4,
@@ -8775,7 +8514,7 @@ exports[`games on the wire > tic tac toe 1`] = `
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:0> It's not your turn",
+        "content": "<:error:0> It's not your turn.",
         "flags": 64,
       },
       "type": 4,
@@ -8792,7 +8531,7 @@ exports[`games on the wire > tic tac toe 1`] = `
           {
             "components": [
               {
-                "content": "<@<user:alice>> won! (Other player gave up). Players: X <@<user:alice>>, O: <@<user:bob>>",
+                "content": "<@<user:alice>> won! (Other player gave up). Players: X <@<user:alice>>, O <@<user:bob>>",
                 "type": 10,
               },
               {
@@ -8890,7 +8629,7 @@ exports[`games on the wire > tic tac toe 1`] = `
           {
             "components": [
               {
-                "content": "<@<user:alice>> won! (Other player gave up). Players: X <@<user:alice>>, O: <@<user:bob>>",
+                "content": "<@<user:alice>> won! (Other player gave up). Players: X <@<user:alice>>, O <@<user:bob>>",
                 "type": 10,
               },
               {
@@ -9413,7 +9152,7 @@ exports[`games on the wire > ultimate tic tac toe 1`] = `
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:0> You can't do that.",
+        "content": "<:error:0> You can't make that move.",
         "flags": 64,
       },
       "type": 4,
@@ -9777,10 +9516,8 @@ exports[`the game commands' text forms > in DMs (their buttons answer that DMs a
   "circlegame": "<board>",
   "connect4": "<board>",
   "goi": "<board>",
-  "help2": "<board>",
   "infinitetictactoe": "<board>",
   "papersoccer": "<board>",
-  "spooky": "<board>",
   "tictactoe": "<board>",
   "ultimatetictactoe": "<board>",
 }
@@ -9794,11 +9531,9 @@ exports[`the game commands' text forms > with fun turned off 1`] = `
   "ip!circlegame": "<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   "ip!connect4": "<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   "ip!goi": "<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
-  "ip!help2": "<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   "ip!infinitetictactoe": "<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   "ip!papersoccer": "<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   "ip!randomword": "<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
-  "ip!spooky": "<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   "ip!tictactoe": "<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   "ip!trivia": "<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   "ip!ultimatetictactoe": "<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
@@ -9822,14 +9557,10 @@ For example: \`ip!circlegame\`
 Usage: \`ip!goi\`
 For example: \`ip!goi\`
 [Help: goi](<https://interpunct.info/help/fun/goi>)",
-  "ip!help2 extra words": "<@<user:alice>>, <:error:0> There's more after the last option than I can use.
-Usage: \`ip!help2\`",
   "ip!infinitetictactoe extra words": "<board>",
   "ip!papersoccer extra words": "<@<user:alice>>, <:error:0> There's more after the last option than I can use.
 Usage: \`ip!papersoccer\`
 [Help: papersoccer](<https://interpunct.info/help/fun/papersoccer>)",
-  "ip!spooky extra words": "<@<user:alice>>, <:error:0> There's more after the last option than I can use.
-Usage: \`ip!spooky\`",
   "ip!tictactoe extra words": "<@<user:alice>>, <:error:0> There's more after the last option than I can use.
 Usage: \`ip!tictactoe\`
 For example: \`ip!tictactoe\`
