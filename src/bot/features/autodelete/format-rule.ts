@@ -29,13 +29,13 @@ export function messagesText(m: MatchMessages): string {
 }
 
 /** The parts of a delete rule the panel's page shows. */
-export type RuleParts = Pick<
+type SentenceParts = Pick<
 	DeleteRule,
 	"channels" | "users" | "roles" | "messages" | "afterMs" | "keepRoles"
 >;
 
 /** A delete rule as a sentence: "Deletes every message in #a after 1 minute." */
-export function ruleSentence(r: RuleParts): string {
+export function ruleSentence(r: SentenceParts): string {
 	const who = whoText(r);
 	const where = r.channels.length
 		? `in ${mentionList(r.channels, "#")}`

@@ -5,7 +5,7 @@
 import * as d from "discord-api-types/v10";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { type DeleteRule, loadRules } from "./storage";
-import { autodeleteAllowed } from "./pause";
+import { canQueueDelete } from "./pause";
 import type { TimedEvents } from "../../../jobs/timed-events";
 import {
 	discordErrorCode,
@@ -14,7 +14,7 @@ import {
 import { countEvent } from "../../../observability/command-usage";
 import type { GuildLookup } from "../../framework";
 
-/** What the handler needs from the running bot. */
+/** What applying the rules needs from the running bot. */
 type AutodeleteDeps = {
 	guilds: GuildLookup;
 	timedEvents: Pick<TimedEvents, "queue" | "cancelDeletesInChannel">;
@@ -111,7 +111,7 @@ const CONTENT_USAGE = {
  * bot's own and webhooks' included): matching reads the payload (channel, author, content,
  * attachments, the member's roles), permissions come from our own guild state.
  */
-async function applyAutodelete(
+export async function applyAutodelete(
 	msg: d.GatewayMessageCreateDispatchData,
 	deps: AutodeleteDeps,
 ): Promise<void> {
@@ -147,7 +147,7 @@ async function applyAutodelete(
 			countEvent("message_content", "autodelete_donotdelete", guildId);
 			continue;
 		}
-		const allowed = await autodeleteAllowed(
+		const allowed = await canQueueDelete(
 			guildId,
 			rule,
 			msg.channel_id,
@@ -207,5 +207,3 @@ export function cancelAutodeleteOnPin(
 		});
 	});
 }
-
-export { applyAutodelete };

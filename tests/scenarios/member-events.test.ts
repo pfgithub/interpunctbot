@@ -67,7 +67,7 @@ describe("member join/leave", () => {
 			user_id: spammer.id,
 		});
 		expect(ban.auditLogReason).toBe(
-			"Name contains dissallowed words: free nitro",
+			"Name contains disallowed words: free nitro",
 		);
 		// someone else joins: nothing
 		const mark = t.discord.mark();

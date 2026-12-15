@@ -1,9 +1,8 @@
-// The /settings page for autoban (and `/autoban`): the words that get a member banned when
-// they join with one in their name, a menu to remove some, and Add words (a form, one word
-// per line). Says when the bot can't ban, so the list doesn't look like it works when it
-// doesn't. The old `autoban add`, `autoban list` and `autoban clear` say where they went.
+// `/autoban` (or `ip!autoban`, and the /settings page): the words that get a member banned
+// when they join with one in their name, a menu to remove some, and Add words (a form, one
+// word per line). Says when the bot can't ban, so the list doesn't look like it works when
+// it doesn't. The old `autoban add`, `autoban list` and `autoban clear` say where to go.
 
-import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { backToSettings } from "../settings/back";
 import { moved } from "../channels/removed";
 import {
@@ -26,6 +25,7 @@ import {
 	type Response,
 } from "../../framework";
 import { addAutobanWords, loadAutobanWords, saveAutobanWords } from "./storage";
+import { botCanBan } from "./join";
 
 type State = { words: string[] };
 type Msg = { t: "add" } | { t: "remove"; values: string[] } | { t: "settings" };
@@ -40,21 +40,10 @@ const MENU_MAX = 25;
 
 const code = (s: string) => "`" + escapeNoPings(s).replace(/`/g, "ˋ") + "`";
 
-/** Whether the bot has Ban Members on the server (undefined: it can't tell). */
-function botCanBan(ctx: GuildCtx): boolean | undefined {
-	const guildId = ctx.guild.id;
-	const roles = ctx.guilds.botRoles(guildId);
-	const botId = ctx.guilds.botUserId;
-	const perms =
-		roles && botId
-			? ctx.guilds.guildPermissions(guildId, botId, roles)
-			: undefined;
-	return perms === undefined ? undefined : (perms & P.BanMembers) !== 0n;
-}
-
 function render(state: State, ctx: GuildCtx) {
 	const { words } = state;
-	const cantBan = words.length > 0 && botCanBan(ctx) === false;
+	const cantBan =
+		words.length > 0 && botCanBan(ctx.guilds, ctx.guild.id) === false;
 	return layout<Msg>([
 		row<Msg>(button({ label: "‹ All settings", on: { t: "settings" } })),
 		textBlock(
@@ -200,14 +189,14 @@ export const autobanCommand: Command = command({
 	},
 });
 
-const NOW =
+const IN_THE_PANEL =
 	"Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.";
 
 export const movedCommands: Command[] = [
 	"autoban add",
 	"autoban list",
 	"autoban clear",
-].map((name) => moved(name, NOW));
+].map((name) => moved(name, IN_THE_PANEL));
 
 /** /settings: the page, in place of the pressed message. */
 export async function autobanPage(ctx: GuildCtx): Promise<Response> {

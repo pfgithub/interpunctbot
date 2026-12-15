@@ -77,14 +77,14 @@ const TAG = { edit: "e", save: "s", preview: "p", settings: "a" } as const;
 
 const WORDS = {
 	welcome: {
-		Name: "Welcome",
+		title: "Welcome",
 		icon: "👋",
 		when: "joins",
 		member: "the new member",
 		start: "Welcome {Mention}!",
 	},
 	goodbye: {
-		Name: "Goodbye",
+		title: "Goodbye",
 		icon: "🚪",
 		when: "leaves",
 		member: "the member who left",
@@ -171,7 +171,7 @@ function card(ctx: GuildCtx, w: Which, s: Side) {
 		section<Msg>(
 			[
 				raw(
-					`${words.icon} ${words.Name} · ${status}\n-# ${
+					`${words.icon} ${words.title} · ${status}\n-# ${
 						s.message
 							? (s.design ? "✨ " : "") + gist(ctx, s.message)
 							: `Nothing is posted when someone ${words.when}.`
@@ -278,7 +278,7 @@ function form(w: Which, s: Side, target: { on: Msg } | { customId: string }) {
 	const words = WORDS[w];
 	const code = s.design ? designCode(s.design) : undefined;
 	return modal<Msg>({
-		title: `${words.Name} message`,
+		title: `${words.title} message`,
 		// whatever is submitted is saved: nothing to keep editing
 		keepDraft: false,
 		items: [
@@ -524,6 +524,6 @@ export async function welcomePage(ctx: GuildCtx): Promise<Response> {
 export async function welcomeSummary(ctx: GuildCtx): Promise<string> {
 	const s = await sides(ctx);
 	const one = (w: Which) =>
-		`${WORDS[w].Name}: ${s[w].channel && s[w].message ? `<#${s[w].channel}>` : "off"}`;
+		`${WORDS[w].title}: ${s[w].channel && s[w].message ? `<#${s[w].channel}>` : "off"}`;
 	return `${one("welcome")} · ${one("goodbye")}`;
 }

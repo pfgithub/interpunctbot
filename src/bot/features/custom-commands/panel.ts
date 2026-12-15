@@ -1,8 +1,7 @@
-// `/command` opens a private
-// panel of the server's saved replies (text custom commands), each with its text and an
-// Edit button: a form with its name and its text, several lines long. Today a reply can't
-// be edited (remove it, then add it again) and the slash form's text is one line.
-// Quote lists and panel commands are listed too; their own commands still manage them.
+// `/command`: a private panel of the server's saved replies, each with the start of its text
+// and an Edit button that opens a form with its name and its text (several lines, or a
+// design code); an empty text deletes it. Quote lists and panel commands are listed by name;
+// their own commands manage them.
 
 import { backToSettings } from "../settings/back";
 import {

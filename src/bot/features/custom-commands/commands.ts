@@ -1,7 +1,7 @@
-// The text commands that manage quote lists and panels' commands: command remove, lists
-// list, lists add and edit. Saved replies (text custom commands) are managed in /command
-// (panel.ts): `command add` says so, and so does `command remove` on a saved reply.
-// Adding and removing need Manage Server; listing doesn't.
+// The text commands that manage quote lists and panel commands: command remove, lists list,
+// lists add and edit. Saved replies are managed in /command (panel.ts): `command add` says
+// so, and so does `command remove` on a saved reply. Adding and removing need Manage
+// Server; listing doesn't.
 
 import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
 import {
@@ -22,8 +22,6 @@ import { listTexts } from "./texts";
 
 const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
-/** requires.guild */
-
 const builtIn =
 	"That command is already built into interpunct bot. Pick a different name.";
 
@@ -38,7 +36,7 @@ function tagged(ctx: GuildCtx) {
 		strings: TemplateStringsArray,
 		...values: string[]
 	): Promise<string> => {
-		const dg = strings.reduce(
+		const markup = strings.reduce(
 			(out, s, i) =>
 				out +
 				s +
@@ -47,15 +45,15 @@ function tagged(ctx: GuildCtx) {
 					: ""),
 			"",
 		);
-		return renderDocs(ctx, dg);
+		return renderDocs(ctx, markup);
 	};
 }
 
-const REPLIES_NOW =
+const REPLIES_IN_THE_PANEL =
 	"Saved replies are added and changed in one place now: `/command` (or `command`), then **Add a reply**, or **Edit** on a reply (an empty text deletes it).";
 
-// /command is the panel (panel.ts): adding a saved reply moved there
-const add = moved("command add", REPLIES_NOW);
+// saved replies are added in /command (panel.ts)
+const add = moved("command add", REPLIES_IN_THE_PANEL);
 
 const remove = command({
 	name: "command remove",
@@ -98,19 +96,19 @@ const remove = command({
 		if (typeof removed === "object")
 			return reply(
 				raw(
-					`\`${await guild.settings.getPrefix()}${removed.reply}\` is a saved reply: ${REPLIES_NOW}`,
+					`\`${await guild.settings.getPrefix()}${removed.reply}\` is a saved reply: ${REPLIES_IN_THE_PANEL}`,
 				),
 			);
 		if (removed === undefined)
 			return fail(
 				raw(
-					listTexts.removeListThatDoesNotExist(
+					listTexts.noCommandToRemove(
 						await guild.settings.getPrefix(),
 						typed,
 					),
 				),
 			);
-		return success(listTexts.removeListSuccessful(removed));
+		return success(listTexts.removed(removed));
 	},
 });
 
@@ -133,10 +131,10 @@ const listCommands = command({
 	},
 	args: {},
 	async run(ctx) {
-		if (!inServer(ctx)) return fail(raw(listTexts.cannotBeUsedInPms));
+		if (!inServer(ctx)) return fail(raw(listTexts.notInDms));
 		return reply(
 			raw(
-				listTexts.listLists(
+				listTexts.allCommands(
 					await loadCustomCommands(ctx.guild.id),
 					await tagged(ctx)`{Command|lists add}`,
 				),
@@ -146,7 +144,7 @@ const listCommands = command({
 });
 
 /** The paste's id: the last eight letters or digits in a row (in a link or on their own). */
-function pastebinId(url: string): string | undefined {
+function pasteIdOf(url: string): string | undefined {
 	return /^.*([A-Za-z0-9]{8})/.exec(url)?.[1];
 }
 
@@ -160,7 +158,7 @@ async function addOrEditList(
 	const prefix = await guild.settings.getPrefix();
 	const [first, ...rest] = argText.split(" ");
 	const pastebinUrl = rest.join(" ").trim();
-	if (!first) return fail(raw(listTexts.noListNameProvided(prefix)));
+	if (!first) return fail(raw(listTexts.noName(prefix)));
 	if (escapeNoPings(first) !== first)
 		return fail(raw("List name must be safe"));
 	const listName = first.toLowerCase();
@@ -169,7 +167,7 @@ async function addOrEditList(
 	if (mode === "add" && ctx.docs.commandPath(listName) !== undefined)
 		return fail(raw(builtIn));
 
-	const id = pastebinId(pastebinUrl);
+	const id = pasteIdOf(pastebinUrl);
 	const outcome = await updateCustomCommands(guild.id, (lists) => {
 		if ((ownGet(lists, listName) !== undefined) === (mode === "add"))
 			return mode === "add" ? "exists" : "missing";
@@ -178,17 +176,15 @@ async function addOrEditList(
 		return "stored";
 	});
 	if (outcome === "exists")
-		return fail(
-			raw(listTexts.listAlreadyExists(prefix, listName, pastebinUrl)),
-		);
+		return fail(raw(listTexts.nameTaken(prefix, listName, pastebinUrl)));
 	if (outcome === "missing")
-		return fail(raw(listTexts.listDoesNotExist(listName, pastebinUrl)));
+		return fail(raw(listTexts.noListToEdit(listName, pastebinUrl)));
 	if (outcome === "invalid url" || !id)
-		return fail(raw(listTexts.invalidPastebinUrl(prefix, listName)));
+		return fail(raw(listTexts.notAPasteLink(prefix, listName)));
 	return success(
 		mode === "add"
-			? listTexts.addSuccessful(prefix, listName, id)
-			: listTexts.editSuccessful(prefix, listName, id),
+			? listTexts.added(prefix, listName, id)
+			: listTexts.edited(prefix, listName, id),
 	);
 }
 

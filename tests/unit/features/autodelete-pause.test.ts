@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DeleteRule } from "../../../src/bot/features/autodelete/storage";
 
-import { autodeleteAllowed } from "../../../src/bot/features/autodelete/pause";
+import { canQueueDelete } from "../../../src/bot/features/autodelete/pause";
 
 const WINDOW_MS = 5 * 60 * 1000;
 const rule: DeleteRule = {
@@ -28,7 +28,7 @@ function slowStore() {
 	return { savePaused, writes };
 }
 
-describe("autodeleteAllowed", () => {
+describe("canQueueDelete", () => {
 	afterEach(() => {
 		vi.useRealTimers();
 	});
@@ -37,7 +37,7 @@ describe("autodeleteAllowed", () => {
 		vi.useFakeTimers();
 		const { savePaused, writes } = slowStore();
 		const allowed = (canDelete: boolean) =>
-			autodeleteAllowed("g1", rule, "100", canDelete, {
+			canQueueDelete("g1", rule, "100", canDelete, {
 				timedEvents: { cancelDeletesInChannel: async () => 0 },
 				savePaused,
 			});

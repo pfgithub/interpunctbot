@@ -96,18 +96,18 @@ const WARNING = 0xc46800;
 const ON = 0x23a55a;
 const OFF = 0x80848e;
 
-const S = 1000;
+const SECOND = 1000;
 const TIMES = [
-	5 * S,
-	10 * S,
-	30 * S,
-	60 * S,
-	5 * 60 * S,
-	15 * 60 * S,
-	60 * 60 * S,
-	6 * 60 * 60 * S,
-	24 * 60 * 60 * S,
-	7 * 24 * 60 * 60 * S,
+	5 * SECOND,
+	10 * SECOND,
+	30 * SECOND,
+	60 * SECOND,
+	5 * 60 * SECOND,
+	15 * 60 * SECOND,
+	60 * 60 * SECOND,
+	6 * 60 * 60 * SECOND,
+	24 * 60 * 60 * SECOND,
+	7 * 24 * 60 * 60 * SECOND,
 ];
 const CUSTOM = "custom";
 
@@ -126,7 +126,7 @@ const blank = (): Draft => ({
 	users: [],
 	roles: [],
 	messages: { type: "all" },
-	afterMs: 60 * S,
+	afterMs: 60 * SECOND,
 	keepRoles: [],
 	onlyRoles: [],
 	disabled: false,
@@ -165,7 +165,7 @@ function deletesIn(ctx: Ctx, r: AutodeleteRule, channel: string): boolean {
 }
 
 /** Why inter·punct can't delete where a rule deletes, or undefined. */
-function problem(
+function cantDeleteWarning(
 	ctx: GuildCtx,
 	where: string[] | undefined,
 	paused: string[] = [],
@@ -215,7 +215,7 @@ function card(ctx: GuildCtx, r: AutodeleteRule, edit = true) {
 	const warning =
 		disabled || r.type === "inert"
 			? undefined
-			: problem(
+			: cantDeleteWarning(
 					ctx,
 					channelsOf(r),
 					r.type === "delete" ? r.pausedIn : [],
@@ -320,7 +320,7 @@ function renderDraft(d: Draft, ctx: GuildCtx) {
 		: [...TIMES, d.afterMs].sort((a, b) => a - b);
 	const warning = everything(d)
 		? "⚠️ This would delete every message in the server: choose channels, people or which messages."
-		: problem(ctx, d.channels.length ? d.channels : undefined);
+		: cantDeleteWarning(ctx, d.channels.length ? d.channels : undefined);
 	const prefixes =
 		d.messages.type === "prefix" ? d.messages.prefixes : undefined;
 	const id = d.id;
@@ -735,7 +735,7 @@ export const autodeletePanel = element<State, Msg, InServer>({
 				if (!d) return {};
 				const text = ctx.input?.text("after") ?? "";
 				const r = durationFromText(text);
-				if ("error" in r || r.rest || r.ms < S)
+				if ("error" in r || r.rest || r.ms < SECOND)
 					return {
 						response: warn(
 							`I can't read ${inlineCode(text)} as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,

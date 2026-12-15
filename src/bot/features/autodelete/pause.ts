@@ -53,7 +53,7 @@ function forget(key: string): void {
  * (the rule's stored pause by default) and cancels the deletes already queued in that
  * channel (`timedEvents`).
  */
-export async function autodeleteAllowed(
+export async function canQueueDelete(
 	guildId: string,
 	rule: DeleteRule,
 	channelId: string,
