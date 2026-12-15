@@ -176,6 +176,27 @@ describe("autoban", () => {
 		expect(listed()).toEqual(all.slice(25, 29));
 	});
 
+	it("KNOWN BUG: a list longer than a message can hold stops the panel opening", async () => {
+		// 900 words of six characters: the list alone is past 4000 characters
+		const all = Array.from(
+			{ length: 900 },
+			(_, i) => `w${String(i).padStart(5, "0")}`,
+		);
+		const s = await seeded({ autoban: JSON.stringify(all) });
+		t.bot.allowErrorLogs();
+		const reply = await cmd(s, s.owner, "ip!autoban");
+		expect(reply).toContain("Something went wrong on my side");
+	});
+
+	it("KNOWN BUG: a word added again in other letter case is stored twice", async () => {
+		const s = await play([
+			{ as: "owner", in: "general", slash: "autoban" },
+			{ click: "Add words" },
+			{ submit: { "Words, one per line": "Free Nitro\nfree nitro" } },
+		]);
+		expect(await words(s.guild.id)).toEqual(["Free Nitro", "free nitro"]);
+	}, 60_000);
+
 	it("who may: Manage Server and Ban Members", async () => {
 		const s = await play([
 			{ as: "member", in: "general", slash: "autoban" },
