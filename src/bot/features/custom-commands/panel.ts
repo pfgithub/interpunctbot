@@ -31,11 +31,11 @@ import {
 } from "../../framework";
 import { saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
+import { typedName } from "./texts";
 import { plural } from "../../../lib/text";
 
-type Entry =
-	| { name: string; type: "reply"; text: string; design?: Design }
-	| { name: string; type: "quotes" | "panel" };
+type Reply = { name: string; type: "reply"; text: string; design?: Design };
+type Entry = Reply | { name: string; type: "quotes" | "panel" };
 
 type State = { prefix: string; entries: Entry[] };
 
@@ -79,7 +79,7 @@ function preview(text: string): string {
 }
 
 function render(state: State) {
-	const replies = state.entries.flatMap((e, i) =>
+	const replies = state.entries.flatMap((e, i): { e: Reply; i: number }[] =>
 		e.type === "reply" ? [{ e, i }] : [],
 	);
 	const others = state.entries.filter((e) => e.type !== "reply");
@@ -89,7 +89,7 @@ function render(state: State) {
 		row<Msg>(button({ label: "‹ All settings", on: { t: "settings" } })),
 		textBlock(
 			raw(
-				`## 💬 Saved replies\n-# Anyone can type one after the prefix, like ${code(state.prefix + (replies[0]?.e.name ?? "rules"))}. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.`,
+				`## 💬 Saved replies\n-# Anyone can type one after the prefix, like ${code(typedName(state.prefix, replies[0]?.e.name ?? "rules"))}. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.`,
 			),
 		),
 		container<Msg>({}, [
@@ -98,7 +98,7 @@ function render(state: State) {
 						section<Msg>(
 							[
 								raw(
-									`**${code(state.prefix + e.name)}**${e.type === "reply" && e.design ? " ✨" : ""}\n${preview(e.type === "reply" ? e.text : "")}`,
+									`**${code(typedName(state.prefix, e.name))}**${e.design ? " ✨" : ""}\n${preview(e.text)}`,
 								),
 							],
 							button({ label: "Edit", on: { t: "edit", i } }),
@@ -115,7 +115,7 @@ function render(state: State) {
 				? [
 						textBlock(
 							raw(
-								`-# And ${hidden.map(({ e }) => code(state.prefix + e.name)).join(", ")}.`,
+								`-# And ${hidden.map(({ e }) => code(typedName(state.prefix, e.name))).join(", ")}.`,
 							),
 						),
 					]
@@ -124,7 +124,7 @@ function render(state: State) {
 				? [
 						textBlock(
 							raw(
-								`-# Quote lists and panels: ${others.map((e) => code(state.prefix + e.name)).join(", ")}. Change them with \`lists edit\` and the panel editor.`,
+								`-# Quote lists and panels: ${others.map((e) => code(typedName(state.prefix, e.name))).join(", ")}. Change them with \`lists edit\` and the panel editor.`,
 							),
 						),
 					]

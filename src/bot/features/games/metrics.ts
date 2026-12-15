@@ -1,7 +1,7 @@
-// Game metrics (src/observability/metrics.ts): games started and ended per game, how they ended, how many
-// moves they took, and the games that never ended (counted when retention deletes them
-// after 90 days without a press). The `game` label is the game's command name, from the
-// fixed list below.
+// Game metrics (src/observability/metrics.ts): games started and ended per game, how they
+// ended, how many moves they took, and the games that never ended (counted when retention
+// deletes them after 90 days without a press). The `game` label is the game's command
+// name, from the fixed list below.
 
 import {
 	gameAbandoned,
@@ -104,14 +104,17 @@ function boardGameEnd<T>(
 	};
 }
 
-gameMetrics({
-	started: [...GAME_NAMES.values(), "trivia", "randomword"],
-	canEnd: [
-		...[...ENDS.keys()].map((kind) => GAME_NAMES.get(kind)!),
-		"trivia",
-		"randomword",
-	],
-});
+/** Exports every game's counters at 0, so a game nobody played yet shows as 0. */
+export function registerGameMetrics(): void {
+	gameMetrics({
+		started: [...GAME_NAMES.values(), "trivia", "randomword"],
+		canEnd: [
+			...[...ENDS.keys()].map((kind) => GAME_NAMES.get(kind)!),
+			"trivia",
+			"randomword",
+		],
+	});
+}
 
 /** The game's name in the metrics. */
 export const gameName = (kind: string) => GAME_NAMES.get(kind) ?? "_other";

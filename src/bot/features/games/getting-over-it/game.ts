@@ -34,9 +34,14 @@ type GoiData = {
 	start: string;
 };
 
-const data = JSON.parse(
-	fs.readFileSync(appPath("src/bot/features/games/goi.json"), "utf-8"),
-) as GoiData;
+// read on first use, not on import
+let data: GoiData | undefined;
+function goiData(): GoiData {
+	data ??= JSON.parse(
+		fs.readFileSync(appPath("src/bot/features/games/goi.json"), "utf-8"),
+	) as GoiData;
+	return data;
+}
 
 /** Picks an outcome by its chance (default 1) with `random` in [0, 1) and adds it to the state. */
 function happen(
@@ -66,14 +71,15 @@ const DIRECTIONS = [
 function build(
 	state: GettingOverItState,
 ): DeclarativeBoard<GettingOverItState> {
-	const level = ownGet(data.levels, state.level);
+	const { levels, emojis } = goiData();
+	const level = ownGet(levels, state.level);
 	const scene = level
 		? level.text.replace(/{(.+?)}/g, (_, name: string) => {
 				const v = name.trim();
 				const key = v === "player" ? "normalcharacter" : v;
 				// the bot's own emoji of that name, or one of goi.json's
 				if (hasEmoji(key)) return emoji(key);
-				return ownGet(data.emojis, key) ?? "{err`" + v + "`}";
+				return ownGet(emojis, key) ?? "{err`" + v + "`}";
 			})
 		: `Level \`${state.level}\` doesn't exist.`;
 	return {
@@ -115,7 +121,7 @@ export const gettingOverIt: Game<GettingOverItState> = element<
 // games stored before this also have a start_time, which nothing reads
 export const createGettingOverIt = (author: string): GettingOverItState => ({
 	player: author,
-	level: data.start,
+	level: goiData().start,
 	event_index: 1,
 	events: [],
 });

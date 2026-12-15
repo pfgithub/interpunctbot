@@ -1,4 +1,4 @@
-// The board games' rules (shared/board.ts BoardRules) and the games' text names.
+// The board games' rules (shared/board-rules.ts BoardRules) and the games' text names.
 
 import { describe, expect, it } from "vitest";
 import { checkersRules } from "../../../src/bot/features/games/checkers/rules";

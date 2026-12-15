@@ -22,7 +22,7 @@
 // 10 minutes, and each check of a server the bot left is a 403).
 // Transport-agnostic: the caller passes how to ask Discord (`GuildDeletionDeps`).
 import { db } from "./connection";
-import { tableList } from "./tables";
+import { tableList, type RowOf } from "./tables";
 import GuildRow from "./guild-row";
 import { isSnowflake, shardOfGuild } from "../lib/snowflake";
 import { logger } from "../observability/log";
@@ -64,7 +64,7 @@ export type GuildDeletionDeps = {
 };
 
 /** A recorded removal: the data is deleted after `delete_after` (ms), once Discord confirms. */
-type PendingDeletion = { guild_id: string; delete_after: string | number };
+type PendingDeletion = RowOf<"guild_deletions">;
 const pendingDeletions = () => db()<PendingDeletion>("guild_deletions");
 
 /** Per guild: its delayed check, or the retry of a removal not recorded yet. */
@@ -168,16 +168,9 @@ export function cancelGuildDeletion(guildId: string): Promise<void> {
 		clearTimeout(timers.get(guildId));
 		timers.delete(guildId);
 		const n = await pendingDeletions().where({ guild_id: guildId }).del();
-		if (n > 0)
-			log.info("rejoined, data deletion canceled", {
-				guild: guildId,
-			});
-		if (n > 0)
-			testEvent({
-				event: "guildDataKept",
-				guild: guildId,
-				why: "rejoined",
-			});
+		if (n === 0) return;
+		log.info("rejoined, data deletion canceled", { guild: guildId });
+		testEvent({ event: "guildDataKept", guild: guildId, why: "rejoined" });
 	});
 }
 

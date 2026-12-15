@@ -6,6 +6,7 @@ import { GAME_KINDS } from "../shared/kinds";
 import { giveUpButton, rulesButton } from "../shared/buttons";
 import { boardGame, moreHelp, moveButton } from "../shared/board-game";
 import * as rules from "./rules";
+import { ultimateTicTacToeCommand } from "./command";
 
 export const [ultimateTicTacToe, ultimateTicTacToeLobby] = boardGame({
 	kind: GAME_KINDS.ultimatetictactoe,
@@ -18,7 +19,7 @@ export const [ultimateTicTacToe, ultimateTicTacToeLobby] = boardGame({
 			"- When you get 3 in a row on a small board, you win that board.\n" +
 			"- To win the game, win 3 small boards in a row (up/down, left/right, or diagonal)\n" +
 			"- The square you play on determines which board your opponent must play on next.",
-		[moreHelp(docsUrl("/help/fun/ultimatetictactoe"))],
+		[moreHelp(docsUrl(ultimateTicTacToeCommand.docs.path))],
 	],
 	board(moves, rendered, playing) {
 		// render returns the board

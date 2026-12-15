@@ -72,6 +72,8 @@ small {
 	flex: 1;
 }
 .category {
+	display: flex;
+	align-items: center;
 	text-transform: uppercase;
 	font-size: 12px;
 	font-weight: 600;
@@ -79,6 +81,8 @@ small {
 	padding: 16px 8px 4px;
 }
 .channel {
+	display: flex;
+	align-items: center;
 	padding: 4px 8px;
 	min-height: 32px;
 	border-radius: 8px;
@@ -223,6 +227,7 @@ small {
 }
 /* each pane has a chat box: the one you type in, or one the flow's animation types in */
 .pane-composer {
+	position: relative;
 	flex: none;
 }
 .fake-input {
@@ -918,9 +923,6 @@ textarea {
 	display: grid;
 	place-items: center;
 }
-.pane-fx[hidden] {
-	display: none;
-}
 .pane-fx:has(.fx-dialog) {
 	background: rgba(0, 0, 0, 0.7);
 }
@@ -1054,9 +1056,6 @@ textarea {
 }
 
 /* the command list over the chat box as the animation types "/" */
-.pane-composer {
-	position: relative;
-}
 .anim-suggestions {
 	position: absolute;
 	left: 16px;
@@ -1246,10 +1245,6 @@ textarea {
 .user.left {
 	opacity: 0.45;
 }
-.category {
-	display: flex;
-	align-items: center;
-}
 .channel .only,
 .category .only {
 	margin-left: auto;
@@ -1279,10 +1274,6 @@ textarea {
 }
 #flow-steps li[data-act="seek"]:hover {
 	background: var(--bg-hover);
-}
-.channel {
-	display: flex;
-	align-items: center;
 }
 .caption.past {
 	background: var(--bg-2);

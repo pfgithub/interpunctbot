@@ -125,7 +125,10 @@ export async function onTicketMessage(
 	if (msg.channel_id === transcripts) return;
 	if (transcripts) await transcribe(ctx, msg, transcripts, channel.topic);
 	const topic = channel.topic ?? "";
-	if (topicMark(topic) === "unwritten" && topic.includes(msg.author.id)) {
+	if (
+		topicMark(topic) === "unwritten" &&
+		topicOwner(topic) === msg.author.id
+	) {
 		await ctx.discord.editChannel(
 			msg.channel_id,
 			{ topic: withMark(topic, "written") },

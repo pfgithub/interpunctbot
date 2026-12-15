@@ -17,6 +17,7 @@ import {
 	type Ctx,
 } from "../../framework";
 import { snowflakeTime } from "../../../lib/snowflake";
+import { plural } from "../../../lib/text";
 import { fun } from "./requires";
 
 const log = logger("stats");
@@ -41,7 +42,7 @@ export const members = command({
 			{ in: "members", out: "This server has 4 members" },
 			{
 				in: "members {Role|cool}",
-				out: "This server has 1 members with the role {Role|cool} (25.0%)",
+				out: "This server has 1 member with the role {Role|cool} (25.0%)",
 			},
 		],
 	},
@@ -61,7 +62,9 @@ export const members = command({
 			throw new Error("members: the member count isn't known");
 		if (!roles)
 			return reply(
-				raw(`This server has ${total.toLocaleString("en-US")} members`),
+				raw(
+					`This server has ${total.toLocaleString("en-US")} ${plural(total, "member")}`,
+				),
 			);
 		const counts = await ctx.discord.roleMemberCounts(guildId);
 		return reply(
@@ -78,7 +81,7 @@ export const members = command({
 							minimumSignificantDigits: 3,
 							maximumSignificantDigits: 3,
 						});
-						return `This server has ${n.toLocaleString("en-US")} members with the role ${roleDisplay(ctx.guilds, guildId, role.id)} (${share})`;
+						return `This server has ${n.toLocaleString("en-US")} ${plural(n, "member")} with the role ${roleDisplay(ctx.guilds, guildId, role.id)} (${share})`;
 					})
 					.join("\n"),
 			),

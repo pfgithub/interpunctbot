@@ -151,7 +151,7 @@ type Box = {
 	cls?: string;
 	/** what a click selects (a key, "" the whole); undefined: nothing */
 	click?: string;
-	/** a palette item's index in `palette` */
+	/** the palette item it shows (a click adds it, a drag brings it in) */
 	item?: PaletteItem;
 	/** can be dragged (by its own HTML, or its grip) */
 	drag?: boolean;
@@ -340,7 +340,7 @@ function mosaic(items: Item[], width: number) {
 	return { rects: r, w: W, h: y - 4 };
 }
 
-function galleryBox(c: Part, width: number, cx: Ctx): Box {
+function galleryBox(c: Part, width: number): Box {
 	const items = (c.items ?? []) as Item[];
 	const { rects, w, h } = mosaic(items, width);
 	return {
@@ -453,7 +453,7 @@ function blockBox(c: Part, width: number, where: Where, cx: Ctx): Box {
 		case C.SECTION:
 			return sectionBox(c, width, where, cx);
 		case C.MEDIA_GALLERY:
-			return galleryBox(c, width, cx);
+			return galleryBox(c, width);
 		case C.CONTAINER:
 			return containerBox(c, width, cx);
 		case C.SEPARATOR: {

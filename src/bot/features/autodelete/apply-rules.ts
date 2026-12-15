@@ -145,7 +145,7 @@ export async function applyAutodelete(
 			);
 		if (
 			msg.content.includes("{{DoNotDelete}}") &&
-			managesMessages(msg, deps)
+			managesMessages(msg, guildId, deps.guilds)
 		) {
 			// kept: {{DoNotDelete}} from someone with Manage Messages in the channel
 			countEvent("message_content", "autodelete_donotdelete", guildId);
@@ -179,12 +179,13 @@ export async function applyAutodelete(
 /** Whether the message's author has Manage Messages in its channel (webhooks: yes). */
 function managesMessages(
 	msg: d.GatewayMessageCreateDispatchData,
-	deps: AutodeleteDeps,
+	guildId: string,
+	guilds: GuildLookup,
 ): boolean {
 	const roles = msg.member?.roles;
-	if (!roles || !msg.guild_id) return true;
-	const perms = deps.guilds.permissionsFor(
-		msg.guild_id,
+	if (!roles) return true;
+	const perms = guilds.permissionsFor(
+		guildId,
 		msg.channel_id,
 		msg.author.id,
 		roles,

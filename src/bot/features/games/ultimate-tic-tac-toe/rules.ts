@@ -1,4 +1,5 @@
-// 3x3 grid of tic tac toe games
+// Ultimate tic tac toe's rules, without Discord: a 3 by 3 board of tic tac toe boards.
+
 import {
 	type Grid,
 	type Position,
@@ -13,20 +14,25 @@ import {
 } from "../shared/grid";
 import { type BoardRules, type Move, type Player } from "../shared/board-rules";
 
-type MegaTile = OneGrid | Color | "~";
-type MegaGrid = Grid<MegaTile>;
-type OneGrid = Grid<OneTile>;
-type OneTile = Color | null;
+/** A square of the big board: a small board still being played, won, or tied ("~"). */
+type BigSquare = SmallBoard | Color | "~";
+type SmallBoard = Grid<SmallSquare>;
+type SmallSquare = Color | null;
 type Color = "x" | "o";
 
-function checkTie(board: Grid<MegaTile | OneTile>) {
+/** Whether no square of `board` is left to play (on the big board: no small board). */
+function isFull(board: Grid<BigSquare | SmallSquare>) {
 	return findTiles(board, (q) => typeof q !== "string").length === 0;
 }
 
-function checkWin(board: Grid<MegaTile | OneTile>, placed: Position): boolean {
+/** Whether the mark just placed at `placed` makes three in a row. */
+function isWin(
+	board: Grid<BigSquare | SmallSquare>,
+	placed: Position,
+): boolean {
 	const tile = tileAt(board, ...placed);
 	if (tile !== "x" && tile !== "o")
-		throw new Error("checkWin called at invalid location");
+		throw new Error("isWin called at invalid location");
 	return inARow(
 		(x, y) => tileAt(board, x, y),
 		placed,
@@ -43,7 +49,8 @@ export const tileset = {
 	buttons: ["1️⃣", "2⃣", "3⃣", "4⃣", "5⃣", "6⃣", "7⃣", "8⃣", "9⃣"],
 };
 
-const megatiles = {
+/** A won or tied small board, drawn as 3 lines of 3. */
+const bigSquares = {
 	// a tie: T I E in regional-indicator letters; the zero-width spaces between them stop
 	// Discord from joining the letters into a flag
 	"~": ["⬛⬛⬛", "🇹​🇮​🇪", "⬛⬛⬛"],
@@ -52,10 +59,12 @@ const megatiles = {
 };
 
 export type UltimateTicTacToe = {
-	board: MegaGrid;
+	board: Grid<BigSquare>;
 	players: { x: Player; o: Player };
 	status:
-		| { s: "playing"; turn: Color; board: number | "pick"; back?: boolean } // if board is full, pick which board to play on
+		// `board`: the small board to play on (0 to 8), or "pick" one; `back`: the board
+		// was picked this turn, so ⎌ can pick another
+		| { s: "playing"; turn: Color; board: number | "pick"; back?: boolean }
 		| { s: "winner"; winner: Player; reason: string; gaveUp?: true }
 		| { s: "tie" };
 };
@@ -64,33 +73,23 @@ function toXY(v: number): Position {
 	return [v % 3, (v - (v % 3)) / 3];
 }
 
-function joinBetween<T>(
-	a: T[],
-	cb: () => T,
-	xtramode: "startend" | "between" = "between",
-): T[] {
-	const res: T[] = [];
-	a.forEach((itm, i) => {
-		if (i !== 0 || xtramode !== "between") res.push(cb());
-		res.push(itm);
-		if (i === a.length - 1 && xtramode === "startend") res.push(cb());
-	});
-	return res;
+/** `items` with `border()` before, between and after them. */
+function bordered<T>(items: T[], border: () => T): T[] {
+	return [border(), ...items.flatMap((item) => [item, border()])];
 }
 
-function getMoves(state: UltimateTicTacToe): Move<UltimateTicTacToe>[] {
+function movesOf(state: UltimateTicTacToe): Move<UltimateTicTacToe>[] {
 	if (state.status.s !== "playing")
-		throw new Error("Get moves called while game over");
+		throw new Error("movesOf called while game over");
 
 	const turn = state.status.turn;
 
-	// check if target board is "pick"
-	// if so, choose which board
+	// no board to play on yet: pick one that is still being played
 	if (state.status.board === "pick") {
-		const resmoves: Move<UltimateTicTacToe>[] = [];
+		const picks: Move<UltimateTicTacToe>[] = [];
 		forEachTile(state.board, (tile, x, y) => {
 			if (typeof tile === "string") return;
-			resmoves.push({
+			picks.push({
 				button: tileset.buttons[y * 3 + x]!, // a square of the 3 by 3 board
 				player: state.players[turn],
 				apply: (state) => {
@@ -104,50 +103,50 @@ function getMoves(state: UltimateTicTacToe): Move<UltimateTicTacToe>[] {
 				},
 			});
 		});
-		return resmoves;
+		return picks;
 	}
-	const onboard = state.status.board;
 
-	// else, choose where to go on that board
-	const resmoves: Move<UltimateTicTacToe>[] = [];
+	// a square of the small board being played on
+	const moves: Move<UltimateTicTacToe>[] = [];
 
-	const [tx, ty] = toXY(onboard);
+	const [tx, ty] = toXY(state.status.board);
 	/** the small board being played on, in `of` */
 	const smallBoard = (of: UltimateTicTacToe) =>
-		tileAt(of.board, tx, ty) as Grid<OneTile>;
+		tileAt(of.board, tx, ty) as SmallBoard;
 
 	forEachTile(smallBoard(state), (tile, x, y) => {
-		if (tile === "x" || tile === "o") return; // invalid move
-		resmoves.push({
+		if (tile === "x" || tile === "o") return; // taken
+		moves.push({
 			button: tileset.buttons[y * 3 + x]!, // a square of the 3 by 3 board
 			player: state.players[turn],
 			apply: (state) => {
-				const minitile = smallBoard(state);
-				setTile(minitile, x, y, turn);
-				if (checkWin(minitile, [x, y])) {
+				const small = smallBoard(state);
+				setTile(small, x, y, turn);
+				if (isWin(small, [x, y])) {
 					setTile(state.board, tx, ty, turn);
-					if (checkWin(state.board, [tx, ty])) {
+					if (isWin(state.board, [tx, ty])) {
 						state.status = {
 							s: "winner",
 							winner: state.players[turn],
 							reason: "Three boards in a row",
 						};
-					} else if (checkTie(state.board)) {
+					} else if (isFull(state.board)) {
 						state.status = { s: "tie" };
 					}
-				} else if (checkTie(minitile)) {
+				} else if (isFull(small)) {
 					setTile(state.board, tx, ty, "~");
-					if (checkTie(state.board)) {
+					if (isFull(state.board)) {
 						state.status = { s: "tie" };
 					}
 				}
 				if (state.status.s === "playing") {
-					const bv = tileAt(state.board, x, y);
-					const bsel = typeof bv === "string" ? "pick" : y * 3 + x;
+					// the next player plays on the board at the square just played, or
+					// picks one if that board is over
+					const next = tileAt(state.board, x, y);
 					state.status = {
 						s: "playing",
 						turn: turn === "x" ? "o" : "x",
-						board: bsel,
+						board: typeof next === "string" ? "pick" : y * 3 + x,
 					};
 				}
 				return state;
@@ -155,7 +154,7 @@ function getMoves(state: UltimateTicTacToe): Move<UltimateTicTacToe>[] {
 		});
 	});
 	if (state.status.back) {
-		resmoves.push({
+		moves.push({
 			button: tileset.backbtn,
 			player: state.players[turn],
 			apply: (state) => {
@@ -164,8 +163,9 @@ function getMoves(state: UltimateTicTacToe): Move<UltimateTicTacToe>[] {
 			},
 		});
 	}
-	return resmoves;
+	return moves;
 }
+
 /** Whose turn it is, or how the game ended. */
 function statusLine(state: UltimateTicTacToe): string {
 	const status = state.status;
@@ -175,21 +175,16 @@ function statusLine(state: UltimateTicTacToe): string {
 	return `<@${state.players[status.turn].id}>'s turn (${tileset[status.turn]})`;
 }
 
+/**
+ * The board, outlined in black. Picking a board: every open square shows its board's
+ * number, and the whole board is outlined in yellow. Else only the board being played on
+ * shows its squares' numbers, and only it is outlined in yellow.
+ */
 function render(state: UltimateTicTacToe) {
-	// when picking a 3x3 grid to play on
-	// show all empty tiles as numbers.
-	// each grid numbered 1-9
-
-	// when picking normally, show blank tiles
-	// and only the grid that is yours has real numbers.
-
-	const statusbar = statusLine(state);
-
-	// make tiles like
-	const renderedBoard = drawGridBlocks(state.board, 3, (tile, x, y) => {
-		if (typeof tile === "string") return megatiles[tile];
-		return drawGrid(tile, (tyle, tx, ty) => {
-			if (tyle) return tileset[tyle];
+	const drawnBoards = drawGridBlocks(state.board, 3, (tile, x, y) => {
+		if (typeof tile === "string") return bigSquares[tile];
+		return drawGrid(tile, (square, tx, ty) => {
+			if (square) return tileset[square];
 			if (state.status.s === "playing") {
 				if (state.status.board === "pick")
 					return tileset.buttons[y * 3 + x]!; // squares of 3 by 3 boards
@@ -200,10 +195,10 @@ function render(state: UltimateTicTacToe) {
 		}).split("\n");
 	});
 
-	// do some magic to outline all tiles with 1 layer of black tiles
-	const rbth: string[][][] = joinBetween(
-		renderedBoard.map((q) =>
-			q.map((v) => joinBetween(v, () => "⬛", "startend")),
+	// a black line around and between the small boards
+	const lines: string[][][] = bordered(
+		drawnBoards.map((boardRow) =>
+			boardRow.map((line) => bordered(line, () => "⬛")),
 		),
 		() => [
 			[
@@ -216,10 +211,9 @@ function render(state: UltimateTicTacToe) {
 				"⬛",
 			],
 		],
-		"startend",
 	);
 
-	// resulting structure looks like this (numbers represent # of emojis in a string)
+	// each line is 7 strings of 1 or 3 emoji (numbers: emoji per string)
 	// [
 	//  [[1 3 1 3 1 3 1]]
 	//  [[1 3 1 3 1 3 1]
@@ -236,48 +230,43 @@ function render(state: UltimateTicTacToe) {
 	//  [[1 3 1 3 1 3 1]]
 	// ]
 
-	// do some magic to outline either the current board or the whole map depending on what is available rn
+	const yellow = (line: string[], i: number) => {
+		line[i] = line[i]!.split("⬛").join("🟨"); // each line has 7 parts
+	};
 	if (state.status.s === "playing") {
 		if (state.status.board === "pick") {
-			rbth.forEach((fl, yv) => {
-				for (const fq of fl) {
-					let lim = [0, 6];
-					if (yv === 0 || yv === 6) lim = [0, 1, 2, 3, 4, 5, 6];
-					for (const i of lim) {
-						fq[i] = fq[i]!.split("⬛").join("🟨"); // each line has 7 parts
-					}
-				}
+			// the outline of the whole board
+			lines.forEach((group, row) => {
+				const edge = row === 0 || row === 6;
+				for (const line of group)
+					for (const i of edge ? [0, 1, 2, 3, 4, 5, 6] : [0, 6])
+						yellow(line, i);
 			});
 		} else {
-			// surround
+			// the outline of the board being played on
 			const [x, y] = toXY(state.status.board);
-			const [rx, ry] = [x * 2 + 1, y * 2 + 1];
-			const fixlines = rbth.slice(ry - 1, ry + 2);
-			for (const fixlinel of fixlines) {
-				for (const fixline of fixlinel) {
-					for (let i = rx - 1; i < rx + 2; i++) {
-						fixline[i] = fixline[i]!.split("⬛").join("🟨"); // each line has 7 parts
-					}
-				}
-			}
+			const [cx, cy] = [x * 2 + 1, y * 2 + 1];
+			for (const group of lines.slice(cy - 1, cy + 2))
+				for (const line of group)
+					for (let i = cx - 1; i < cx + 2; i++) yellow(line, i);
 		}
 	}
 
-	const finalboard = rbth
-		.map((q) => q.map((i) => i.join("")).join("\n"))
+	const drawn = lines
+		.map((group) => group.map((line) => line.join("")).join("\n"))
 		.join("\n");
 	return `
 **Ultimate Tic Tac Toe**
-${statusbar}
+${statusLine(state)}
 ==============
-${finalboard}
+${drawn}
 ==============
 `;
 }
 
 function setup(players: string[]): UltimateTicTacToe {
 	return {
-		board: createGrid<MegaTile>(3, 3, () => createGrid(3, 3, () => null)),
+		board: createGrid<BigSquare>(3, 3, () => createGrid(3, 3, () => null)),
 		players: {
 			// setup is given the two players
 			x: { id: players[0]! }, // person who ran the command
@@ -287,15 +276,11 @@ function setup(players: string[]): UltimateTicTacToe {
 	};
 }
 
-function checkGameOver(state: UltimateTicTacToe): boolean {
-	return state.status.s === "winner" || state.status.s === "tie";
-}
-
 export const ultimateTicTacToeRules: BoardRules<UltimateTicTacToe> = {
 	setup(players) {
-		return setup(players.map((pl) => pl.id));
+		return setup(players.map((player) => player.id));
 	},
-	moves: getMoves,
-	isOver: checkGameOver,
+	moves: movesOf,
+	isOver: (state) => state.status.s === "winner" || state.status.s === "tie",
 	render,
 };

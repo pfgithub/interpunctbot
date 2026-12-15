@@ -36,7 +36,7 @@ export function namesIn(json: string, names: Names): Names {
 // Discord and back without a server. "ipd1." then the components' JSON, deflated, in
 // base64url. The bot links to the editor with a code in the hash.
 
-const DESIGN_PREFIX = "ipd1.";
+export const DESIGN_PREFIX = "ipd1.";
 
 /** Bytes as base64url (no padding). */
 function toBase64url(bytes: Uint8Array): string {
