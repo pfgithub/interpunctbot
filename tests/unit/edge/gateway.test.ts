@@ -10,6 +10,7 @@ import {
 	createGatewayRelay,
 	sharedIdentifyThrottler,
 } from "../../../src/edge/gateway.ts";
+import { sleep } from "../../../src/lib/sleep";
 
 /** a logger that prints nothing */
 const quiet = { error() {}, warn() {}, info() {}, debug() {} };
@@ -80,11 +81,11 @@ describe("gateway relay", () => {
 		// the first process says hello and leaves while the edge asks Discord for the shard count
 		const first = hello(port);
 		await first.connected;
-		await new Promise((r) => setTimeout(r, 50));
+		await sleep(50);
 		first.sock.destroy();
-		await new Promise((r) => setTimeout(r, 50));
+		await sleep(50);
 		discord.release();
-		await new Promise((r) => setTimeout(r, 50));
+		await sleep(50);
 
 		// the next process with that index gets the shard
 		const second = hello(port);

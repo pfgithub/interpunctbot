@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
 import { FakeDiscord } from "../../harness/fake-discord";
 import { Latency } from "../../harness/latency";
+import { sleep } from "../../../src/lib/sleep";
 
 let discord: FakeDiscord | undefined;
 afterEach(async () => {
@@ -36,8 +37,7 @@ async function connect(d: FakeDiscord) {
 	});
 	await new Promise((r) => ws.once("open", r));
 	ws.send(JSON.stringify({ op: 2, d: { token: d.token, intents: 0 } }));
-	while (!got.some((g) => g.t === "READY"))
-		await new Promise((r) => setTimeout(r, 5));
+	while (!got.some((g) => g.t === "READY")) await sleep(5);
 	return { ws, got };
 }
 
@@ -75,7 +75,7 @@ describe("latency model", () => {
 		// a shorter delay for a later event doesn't let it overtake
 		discord.latency.set({ gatewayMs: 0 });
 		discord.dispatch("D", {});
-		while (got.length < 5) await new Promise((r) => setTimeout(r, 5));
+		while (got.length < 5) await sleep(5);
 		ws.close();
 		expect(got.slice(1).map((g) => g.t)).toEqual(["A", "B", "C", "D"]);
 		expect(got[1]!.at - sent).toBeGreaterThanOrEqual(70);
@@ -95,7 +95,7 @@ describe("Latency.gateway", () => {
 		let ran = false;
 		l.gateway(() => (ran = true));
 		l.clear();
-		await new Promise((r) => setTimeout(r, 50));
+		await sleep(50);
 		expect(ran).toBe(false);
 	});
 });
