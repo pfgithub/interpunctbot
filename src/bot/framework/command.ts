@@ -136,13 +136,13 @@ export function command<A extends Args, const R extends Requires = Requires>(
 	)
 		throw new Error(`${def.name}: its arguments need requires.guild`);
 	argList.forEach(([name, a], i) => {
-		// text takes arguments in order and `words` takes the rest; slash names each one
+		// text takes arguments in order and one that takes the rest ends them; slash names each
 		if (
-			a.kind === "words" &&
+			a.takesRest &&
 			i !== argList.length - 1 &&
 			def.text !== false
 		)
-			throw new Error(`${def.name}: ${name} (words) must be last`);
+			throw new Error(`${def.name}: ${name} takes the rest, so it must be last`);
 		const optionalBefore = argList
 			.slice(0, i)
 			.some(([, b]) => !b.option().required);

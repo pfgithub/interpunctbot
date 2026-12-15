@@ -63,6 +63,8 @@ export type Arg<T, P = T> = {
 	): { value: P; rest: string } | ArgError;
 	/** only in the text command: the slash command has no such option */
 	readonly textOnly?: true;
+	/** in text it takes the rest of the message, so it must be the last argument */
+	readonly takesRest?: true;
 	/** the parsed value as the argument's value; without it, the parsed value is */
 	resolve?(parsed: P, ctx: Ctx): Promise<T | ArgError>;
 	/** suggestions while a slash option is typed */
@@ -175,7 +177,8 @@ function channelByName(opts: {
 }): Arg<ChannelArg | undefined> {
 	const allowed = (type: number) => opts.types.includes(type);
 	return {
-		kind: "words", // takes the rest of the text
+		kind: "channel",
+		takesRest: true,
 		description: opts.description,
 		inGuild: true,
 		option: () => ({
@@ -455,6 +458,7 @@ function words(opts: {
 }): Arg<string> {
 	return {
 		kind: "words",
+		takesRest: true,
 		description: opts.description,
 		inGuild: false,
 		option: () => ({
