@@ -246,10 +246,6 @@ export const purge: Command = command({
 			integer: true,
 		}),
 	},
-	requires: {
-		guild: true,
-		runner: ["manage_messages_here"],
-		bot: ["manage_messages"],
-	},
+	requires: deleting,
 	run,
 });
