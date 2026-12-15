@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { quickrankSettings, type Ranks } from "../harness/quickrank";
 import {
 	Perm,
 	type FakeGuild,
@@ -42,42 +43,6 @@ describe("quickrank / rank", () => {
 	}
 	type S = ReturnType<typeof setup>;
 
-	/** The ranks a test starts with: set up before the bot sees the server. */
-	type Ranks = {
-		/** a rank name → its role */
-		named?: [string, FakeRole][];
-		/** "under N minutes" → its role */
-		times?: [number, FakeRole][];
-		emojis?: [{ id: string }, FakeRole][];
-		/** a role → a role it also gives */
-		provides?: [FakeRole, FakeRole][];
-		managerRole?: FakeRole;
-	};
-
-	function configOf(r: Ranks) {
-		const alsoGives: Record<string, string[]> = {};
-		for (const [from, to] of r.provides ?? [])
-			(alsoGives[from.id] ??= []).push(to.id);
-		return {
-			byName: Object.fromEntries(
-				(r.named ?? []).map(([name, role]) => [
-					name.toLowerCase(),
-					{ name, role: role.id },
-				]),
-			),
-			byTime: (r.times ?? []).map(([minutes, role]) => ({
-				ms: minutes * 60_000,
-				when: "under",
-				role: role.id,
-			})),
-			byEmoji: Object.fromEntries(
-				(r.emojis ?? []).map(([e, role]) => [e.id, role.id]),
-			),
-			alsoGives,
-			...(r.managerRole ? { managerRole: r.managerRole.id } : {}),
-		};
-	}
-
 	/**
 	 * Delivers the server to the bot, with `ranks` set up as the /quickrank panel stores
 	 * them (quickrank-slash.test.ts sets them up through the panel) and `ticket` settings.
@@ -95,7 +60,9 @@ describe("quickrank / rank", () => {
 					"ip!",
 					ranks
 						? JSON.stringify(
-								"byName" in ranks ? ranks : configOf(ranks),
+								"byName" in ranks
+									? ranks
+									: quickrankSettings(ranks),
 							)
 						: null,
 					ticket ? JSON.stringify(ticket) : null,

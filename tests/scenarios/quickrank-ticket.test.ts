@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { quickrankSettings } from "../harness/quickrank";
 import { pressTicketButton } from "../harness/tickets";
 import {
 	Perm,
@@ -69,18 +70,16 @@ describe("quickrank: ranks from a ticket header", () => {
 		const quickrank =
 			opts.ranks === false
 				? undefined
-				: JSON.stringify({
-						byName: {
-							"sub-10": { name: "sub-10", role: sub10.id },
-							"sub-15": { name: "sub-15", role: sub15.id },
-						},
-						byTime: [],
-						byEmoji: {},
-						alsoGives: {
-							[sub10.id]: [sub15.id],
-							...(opts.verified ? { [verified.id]: [] } : {}),
-						},
-					});
+				: JSON.stringify(
+						quickrankSettings({
+							named: [
+								["sub-10", sub10],
+								["sub-15", sub15],
+							],
+							provides: [[sub10, sub15]],
+							bare: opts.verified ? [verified] : [],
+						}),
+					);
 		await t.bot.query(
 			"insert into guilds (id, prefix, ticket, quickrank) values (?, ?, ?, ?)",
 			[
