@@ -75,7 +75,7 @@ import {
 const DRAFT = object(DELETE_PARTS, { id: number });
 type Draft = Infer<typeof DRAFT>;
 
-/** As stored (the elements table): read through `readState`. */
+/** As stored (the elements table): the framework reads every stored state through it. */
 const STATE = object(
 	{
 		/** the rules as last read (every press reads them again) */
@@ -92,14 +92,6 @@ const STATE = object(
 	},
 );
 type State = Infer<typeof STATE>;
-
-/** A stored state, checked; a TypeError for one that doesn't fit (the framework then redraws from home, or refuses the press). */
-function readState(state: State): State {
-	const problems: string[] = [];
-	const checked = STATE(state, "autodelete panel", problems);
-	if (!checked) throw new TypeError(problems.join("; "));
-	return checked;
-}
 
 /** The page the panel shows: a rule being made or changed, a rule to delete, or the list. */
 type Open =
@@ -558,8 +550,7 @@ function renderOther(r: AutodeleteRule, ctx: GuildCtx) {
 	]);
 }
 
-function render(stored: State, ctx: GuildCtx) {
-	const state = readState(stored);
+function render(state: State, ctx: GuildCtx) {
 	const open = openPage(state);
 	switch (open.page) {
 		case "draft":
@@ -816,6 +807,8 @@ async function saveDraft(
 export const autodeletePanel = element<State, Msg, InServer>({
 	kind: "AUTODELETE",
 	home: async (ctx) => ({ rules: await loadRules(ctx.guild.id), page: 0 }),
+	// a stored state that doesn't fit redraws the panel from home
+	state: STATE,
 	openedBy: { slash: "autodelete" },
 	requires: { guild: true, runner: ["manage_server", "manage_messages"] },
 	encode(msg) {
@@ -867,8 +860,7 @@ export const autodeletePanel = element<State, Msg, InServer>({
 		}
 	},
 	render,
-	async update(stored, msg, ctx) {
-		const state = readState(stored);
+	async update(state, msg, ctx) {
 		const guildId = ctx.guild.id;
 		const d = state.draft;
 		switch (msg.t) {
