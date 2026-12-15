@@ -29,6 +29,8 @@ import {
 import type { Ctx } from "./context";
 import type { Feature } from "./feature";
 import type { BackgroundCtx } from "./timers";
+import type { GuildState } from "../../transport/guilds";
+import { env } from "../../env";
 
 type MessageHook = {
 	/** `ctx`: the message's guild; undefined in DMs */
@@ -263,4 +265,15 @@ export class Collectors {
 	get size(): number {
 		return this.byMessage.size + this.byChannel.size;
 	}
+}
+
+/**
+ * This process's transient collectors, fed by src/bot/dispatcher.ts. In tests, a collector
+ * for a guild whose events go to another bot process fails (the edge shards by guild;
+ * collectors rely on that).
+ */
+export function createCollectors(guildState: GuildState): Collectors {
+	return new Collectors(
+		env.test ? { ownsGuild: (guildId) => guildState.has(guildId) } : {},
+	);
 }
