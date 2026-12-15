@@ -9,7 +9,7 @@ import type { PauseTracker } from "./pause";
 import type { TimedEvents } from "../../../jobs/timed-events";
 import { reportError } from "../../../observability/report-error";
 import { discordErrorCode } from "../../../lib/discord-errors";
-import { countEvent } from "../../../observability/command-usage";
+import type { UsageCounts } from "../../../observability/command-usage";
 import type { GuildLookup } from "../../framework";
 
 /** What applying the rules needs from the running bot. */
@@ -20,6 +20,7 @@ type AutodeleteDeps = {
 	pauses: PauseTracker;
 	/** POST /channels/:channel/messages/:message/crosspost */
 	crosspost(channelId: string, messageId: string): Promise<void>;
+	usage: Pick<UsageCounts, "event">;
 };
 
 /**
@@ -122,7 +123,7 @@ export async function applyAutodelete(
 		if (rule.type === "inert" || rule.disabled) continue;
 		if (rule.type === "publish") {
 			if (msg.channel_id !== rule.channel) continue;
-			countEvent("autodelete", "publish", guildId);
+			deps.usage.event("autodelete", "publish", guildId);
 			try {
 				await deps.crosspost(msg.channel_id, msg.id);
 			} catch (e) {
@@ -136,9 +137,9 @@ export async function applyAutodelete(
 			continue;
 		}
 		if (!deletes(rule, msg, deps.guilds)) continue;
-		countEvent("autodelete", rule.messages.type, guildId);
+		deps.usage.event("autodelete", rule.messages.type, guildId);
 		if (rule.messages.type !== "all")
-			countEvent(
+			deps.usage.event(
 				"message_content",
 				CONTENT_USAGE[rule.messages.type],
 				guildId,
@@ -148,7 +149,11 @@ export async function applyAutodelete(
 			managesMessages(msg, guildId, deps.guilds)
 		) {
 			// kept: {{DoNotDelete}} from someone with Manage Messages in the channel
-			countEvent("message_content", "autodelete_donotdelete", guildId);
+			deps.usage.event(
+				"message_content",
+				"autodelete_donotdelete",
+				guildId,
+			);
 			continue;
 		}
 		const allowed = await deps.pauses.canQueueDelete(

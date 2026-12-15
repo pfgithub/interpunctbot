@@ -7,6 +7,7 @@
 
 import type * as d from "discord-api-types/v10";
 import type { GuildState, Overwrite } from "../../transport/guilds";
+import type { EventMetric } from "../../observability/command-usage";
 import type { ElementStore } from "./elements";
 import type { Collector, Collectors } from "./events";
 import type { Input } from "./input";
@@ -333,6 +334,8 @@ export interface Ctx {
 	/** The docs pages, for help and for answers that quote one (docsError) */
 	readonly docs: DocsLookup;
 	readonly collect: Collect;
+	/** Counts a feature event in this guild (src/observability/command-usage.ts). */
+	count(metric: EventMetric, key: string): void;
 	now(): number;
 	/** A number in [0, 1), like Math.random; the runtime's source, so tests can fix it. */
 	random(): number;
@@ -461,6 +464,7 @@ export function createCtx(
 		isScheduled: (search) => runtime.isScheduled(search),
 		docs: runtime.docs,
 		collect: collectFor(runtime, at.guildId, at.channelId),
+		count: (metric, key) => runtime.usage.event(metric, key, at.guildId),
 		now: () => runtime.now(),
 		random: () => (runtime.random ? runtime.random() : Math.random()),
 	};

@@ -14,7 +14,6 @@ import {
 } from "../../../framework";
 import { appPath } from "../../../../paths";
 import { gameEnded, gameStarted } from "../../../../observability/metrics";
-import { countEvent } from "../../../../observability/command-usage";
 
 const GUESS_MS = 10_000;
 const CUSTOM_WORD_COST = 5;
@@ -113,7 +112,7 @@ async function play(
 	gameStarted("randomword");
 	const start = ctx.now();
 	// guesses are matched on the messages' text (Message Content intent)
-	countEvent("message_content", "word_game", ctx.guild?.id);
+	ctx.count("message_content", "word_game");
 	let guessed = false;
 	const collector = ctx.collect.messages({
 		time: GUESS_MS,
@@ -123,7 +122,7 @@ async function play(
 			guessed = true;
 			collector.end();
 			gameEnded("randomword", "won");
-			countEvent("message_content", "word_game_guess", ctx.guild?.id);
+			ctx.count("message_content", "word_game_guess");
 			const time = ctx.now() - start;
 			const n = addTrophy(trophies, msg.author.id);
 			await say(

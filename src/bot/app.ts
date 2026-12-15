@@ -48,7 +48,7 @@ import {
 import { discordErrorCode } from "../lib/discord-errors";
 import { startStats } from "../observability/db-stats";
 import { answerStatsRequests } from "../observability/stats-ipc";
-import { flushUsage, startUsage } from "../observability/command-usage";
+import { UsageCounts } from "../observability/command-usage";
 import { logger, setLogProcess } from "../observability/log";
 import * as metrics from "../observability/metrics";
 import { globalConfig, loadConfig } from "../config";
@@ -74,6 +74,8 @@ export type Bot = Connection & {
 	sensitivePictures: SensitivePictures;
 	/** What the bot registers with Discord. */
 	slashCommands: SlashCommandList;
+	/** this process's feature-usage counters (src/observability/command-usage.ts) */
+	usage: UsageCounts;
 };
 
 /**
@@ -89,6 +91,7 @@ export function createBot(
 	const { rest, guildState } = connection;
 	const collectors = createCollectors(guildState);
 	const readyTime = new ReadyTime();
+	const usage = new UsageCounts(processIndex());
 	const timedEvents = new TimedEvents((event, due) =>
 		runEventContent(event, due, {
 			rest,
@@ -101,6 +104,7 @@ export function createBot(
 		guildState,
 		collectors,
 		timedEvents,
+		usage,
 		features: (opts.extendFeatures ?? ((f) => f))(
 			featureList({ ...connection, readyTime }),
 		),
@@ -115,6 +119,7 @@ export function createBot(
 		readyTime,
 		sensitivePictures,
 		slashCommands,
+		usage,
 	};
 }
 
@@ -197,7 +202,7 @@ export function startBot(bot: Bot): void {
 		users: guildState.totalMemberCount(),
 	}));
 	// Feature-usage counters (src/observability/command-usage.ts): each bot process writes its own rows.
-	startUsage(processIndex());
+	bot.usage.start();
 	// Product and growth numbers from the database (src/observability/db-stats.ts), exported with the metrics.
 	startStats({
 		processIndex: processIndex(),
@@ -220,7 +225,8 @@ export function startBot(bot: Bot): void {
 		async (signal) => {
 			timedEvents.stop();
 			log.info("saving the usage counters before exiting", { signal });
-			await flushUsage();
+			bot.usage.stop();
+			await bot.usage.flush();
 		},
 		10_000,
 	);
@@ -241,6 +247,7 @@ export function startBot(bot: Bot): void {
 			guilds: guildState,
 			timedEvents,
 			pauses: autodeletePauses,
+			usage: bot.usage,
 			crosspost: async (channelId, messageId) => {
 				await rest.call(
 					"POST /channels/:channel/messages/:message/crosspost",
