@@ -12,17 +12,36 @@ import {
 	textWithMentions,
 	type BackgroundCtx,
 } from "../../framework";
-import { loadPinbottom, updatePinbottom } from "./storage";
+import { loadPinbottom, updatePinbottom, type Pinbottom } from "./storage";
 
 const log = logger("pinbottom");
 
 const THROTTLE_MS = 5000;
 
 /**
- * channel id → the 5 seconds after its last copy (this process); `again`: a message came
- * meanwhile, so the window's end posts a copy
+ * The 5 seconds after a channel's last copy (this process). It ends once they are over and
+ * the copy has landed, so the next copy never goes before the last one is stored; `again`:
+ * a message came meanwhile, so its end posts a copy.
  */
-const windows = new Map<string, { timer: NodeJS.Timeout; again?: RepostCtx }>();
+type Window = {
+	timer: NodeJS.Timeout;
+	timeUp: boolean;
+	posting: boolean;
+	again?: RepostCtx;
+};
+/** channel id → its window */
+const windows = new Map<string, Window>();
+
+/** Ends `window` once its time is up and its copy has landed; posts again if asked. */
+function endWhenDone(channelId: string, window: Window): void {
+	if (!window.timeUp || window.posting) return;
+	if (windows.get(channelId) !== window) return; // forgotten meanwhile
+	windows.delete(channelId);
+	if (window.again)
+		repost(window.again, channelId).catch((e: unknown) =>
+			log.warn("reposting failed", { err: e }),
+		);
+}
 
 /** A setting changed: the next message posts a copy at once. */
 export function forgetLastPost(channelId: string): void {
@@ -45,16 +64,29 @@ export async function repost(ctx: RepostCtx, channelId: string): Promise<void> {
 		open.again = ctx;
 		return;
 	}
-	const window: { timer: NodeJS.Timeout; again?: RepostCtx } = {
+	const window: Window = {
 		timer: setTimeout(() => {
-			windows.delete(channelId);
-			if (window.again)
-				repost(window.again, channelId).catch((e: unknown) =>
-					log.warn("reposting failed", { err: e }),
-				);
+			window.timeUp = true;
+			endWhenDone(channelId, window);
 		}, THROTTLE_MS),
+		timeUp: false,
+		posting: true,
 	};
 	windows.set(channelId, window);
+	try {
+		await postCopy(ctx, channelId, { ...p, message: p.message });
+	} finally {
+		window.posting = false;
+		endWhenDone(channelId, window);
+	}
+}
+
+/** Posts a copy of `p`, deletes the previous one and remembers the new one. */
+async function postCopy(
+	ctx: RepostCtx,
+	channelId: string,
+	p: Pinbottom & { message: string },
+): Promise<void> {
 	if (!ctx.guilds.channel(channelId)) return;
 	const text = p.message;
 	// what the setter could ping (decided when it was set); older configs: the text was

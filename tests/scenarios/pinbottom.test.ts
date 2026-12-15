@@ -173,7 +173,7 @@ describe("pinbottom", () => {
 		expect(t.discord.botMessagesIn(other)).toEqual([]);
 	}, 30_000);
 
-	it("KNOWN BUG: a message while a copy is being posted, past the window's end, leaves two copies", async () => {
+	it("a message while a copy is being posted, past the window's end: posted again once that copy has landed", async () => {
 		const s = await setup(...keep("other", "rules"));
 		const other = s.channel("other");
 		// past the 5 s window (1 s at this timerScale)
@@ -189,10 +189,14 @@ describe("pinbottom", () => {
 		t.discord.userSends(other, s.user("member"), "second");
 		await sleep(5000);
 		t.discord.latency.set({ routes: {} });
-		// the window's end posts again before the first copy is stored, so that copy is
-		// never deleted
+		// one copy after "first"; the one after "second" waits for it, then replaces it
+		expect(botActivity(start, other)).toEqual([
+			"post: rules",
+			"delete",
+			"post: rules",
+			"delete",
+		]);
 		expect(t.discord.botMessagesIn(other).map((m) => m.content)).toEqual([
-			"rules",
 			"rules",
 		]);
 	}, 30_000);
