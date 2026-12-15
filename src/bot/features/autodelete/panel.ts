@@ -18,15 +18,16 @@ import type { AutodeleteRule } from "./storage";
 import { botCanDeleteIn } from "./apply-rules";
 import { durationFormat } from "../../../lib/duration-format";
 import {
-	inlineCode,
 	mentionList,
 	messagesText,
+	prefixList,
 	ruleSentence,
 	whoText,
 } from "./format-rule";
 import {
 	button,
 	channelSelect,
+	code,
 	command,
 	container,
 	durationFromText,
@@ -54,6 +55,8 @@ import {
 import {
 	DELETE_PARTS,
 	RULE,
+	MAX_AFTER_MS,
+	MAX_PREFIXES,
 	addRule,
 	loadRules,
 	removeRule,
@@ -74,7 +77,6 @@ import {
 	type Infer,
 } from "../../../db/stored-json";
 
-/** A delete rule being added (no id) or changed: the page's parts. */
 /** A rule on the rule page: a delete rule's parts, and its id once it is stored. */
 const DRAFT = object(DELETE_PARTS, { id: number });
 type Draft = Infer<typeof DRAFT>;
@@ -456,7 +458,7 @@ function whichMessagesPart(d: Draft) {
 					section<Msg>(
 						[
 							raw(
-								`-# Starting with ${prefixes.map(inlineCode).join(" or ")}`,
+								`-# Starting with ${prefixList(prefixes, MAX_PREFIXES)}`,
 							),
 						],
 						button({ label: "Change", on: { t: "prefixes" } }),
@@ -648,6 +650,14 @@ const PLAIN = [
 	"prefixes",
 	"custom",
 ] as const;
+/** the presses on one rule: a rule's id after the tag */
+const WITH_ID = ["edit", "delete", "toggle"] as const;
+
+/** A page number or a rule's id from a custom_id part; undefined if it isn't one. */
+function indexOf(text: string | undefined): number | undefined {
+	const n = Number(text);
+	return Number.isInteger(n) && n >= 0 ? n : undefined;
+}
 
 /** The panel with the rules read again, and `more` changed. */
 async function reloaded(
@@ -775,6 +785,12 @@ function setPrefixes(
 				.filter((p) => p),
 		),
 	];
+	if (prefixes.length > MAX_PREFIXES)
+		return {
+			response: warn(
+				`A rule can have at most ${MAX_PREFIXES} texts to start with, and you typed ${prefixes.length}: put the others in another rule.`,
+			),
+		};
 	return withDraft(state, d, {
 		messages: prefixes.length
 			? { type: "prefix", prefixes }
@@ -782,7 +798,7 @@ function setPrefixes(
 	});
 }
 
-/** The Custom… form's answer: a time of at least a second. */
+/** The Custom… form's answer: a time of at least a second and at most MAX_AFTER_MS. */
 function setCustomTime(
 	ctx: GuildCtx,
 	state: State,
@@ -793,7 +809,13 @@ function setCustomTime(
 	if ("error" in r || r.rest || r.ms < SECOND)
 		return {
 			response: warn(
-				`I can't read ${inlineCode(text)} as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,
+				`I can't read ${code(text).markdown} as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,
+			),
+		};
+	if (r.ms > MAX_AFTER_MS)
+		return {
+			response: warn(
+				"A rule can wait at most a year: try a shorter time.",
 			),
 		};
 	return withDraft(state, d, { afterMs: r.ms });
@@ -856,24 +878,16 @@ export const autodeletePanel = element<State, Msg, InServer>({
 				const p = PARTS.find((x) => x === a);
 				return p ? { t: "set", part: p, values: rest } : undefined;
 			}
-			case TAG.page:
-			case TAG.edit:
-			case TAG.delete:
-			case TAG.toggle: {
-				const n = Number(a);
-				if (!Number.isInteger(n) || n < 0) return undefined;
-				if (tag === TAG.page) return { t: "page", to: n };
-				return {
-					t:
-						tag === TAG.edit
-							? "edit"
-							: tag === TAG.delete
-								? "delete"
-								: "toggle",
-					id: n,
-				};
+			case TAG.page: {
+				const n = indexOf(a);
+				return n === undefined ? undefined : { t: "page", to: n };
 			}
 			default: {
+				const withId = WITH_ID.find((k) => TAG[k] === tag);
+				if (withId) {
+					const n = indexOf(a);
+					return n === undefined ? undefined : { t: withId, id: n };
+				}
 				const t = PLAIN.find((k) => TAG[k] === tag);
 				return t ? { t } : undefined;
 			}
