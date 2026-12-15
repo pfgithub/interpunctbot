@@ -5,9 +5,11 @@
 import type { Knex } from "knex";
 import { db } from "./knex";
 import { TABLES } from "./tables";
-import { reportError } from "../observability/report-error";
 
-/** The columns of `guilds` and how they're stored (JSON columns as text: `getJson`). */
+/**
+ * The columns of `guilds` and how they're stored. JSON columns are read by their feature
+ * through db/stored-json.ts (SQLite returns the text, Postgres the parsed value).
+ */
 export type GuildColumns = {
 	id: string;
 	prefix: string;
@@ -57,25 +59,6 @@ const shouldCache: { [column in GuildColumn]?: true } = {
 	// the welcome and goodbye messages, read on every member join and leave
 	events: true,
 };
-
-export function tryParse<T>(json: string | undefined, defaultValue: T): T {
-	if (!json) {
-		return defaultValue;
-	}
-	// knex's SQLite driver returns json columns as strings, its Postgres driver already decoded
-	if (typeof json !== "string") return json;
-	try {
-		return JSON.parse(json) as T;
-	} catch {
-		// not the value, nor the parser's message (which quotes it): it's server configuration
-		reportError(
-			"0",
-			"tryParse",
-			new Error(`Malformed JSON (${json.length} chars)`),
-		);
-		return defaultValue;
-	}
-}
 
 /** R, unless it's a promise (then never: the callback must not be async). */
 export type NotPromise<R> = R extends PromiseLike<unknown> ? never : R;
@@ -222,13 +205,6 @@ export default class GuildRow {
 			// so a get on this instance after a set returns the new value
 			if (this.data) this.data[name] = values[name] as never;
 		}
-	}
-	/** A JSON column's value, or `defaultValue` if it is unset (or unreadable). */
-	async getJson<T>(name: GuildColumn, defaultValue: T): Promise<T> {
-		return tryParse(
-			(await this.get(name)) as string | undefined,
-			defaultValue,
-		);
 	}
 	/** null or undefined unsets it. */
 	async setJson(name: GuildColumn, value: unknown): Promise<void> {

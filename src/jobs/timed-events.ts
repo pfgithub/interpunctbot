@@ -1,8 +1,11 @@
-import { tryParse } from "../db/guild-row";
 import { deleteInBatches } from "../db/batch-delete";
 import { db } from "../db/knex";
 import type { Knex } from "knex";
-import { type EventContent, eventKind } from "./run-timed-event";
+import {
+	type EventContent,
+	eventKind,
+	readEventContent,
+} from "./run-timed-event";
 import {
 	ErrorContext,
 	isExpectedDiscordError,
@@ -187,11 +190,9 @@ export class TimedEvents {
 			.select("id", "event");
 		const ids = rows
 			.filter((r) => {
-				const c = tryParse<EventContent>(r.event, {
-					kind: "corrupted",
-				});
+				const c = readEventContent(r.event, guildId);
 				return (
-					c?.kind === "delete_message" && c.channel_id === channelId
+					c.kind === "delete_message" && c.channel_id === channelId
 				);
 			})
 			.map((r) => r.id);
@@ -325,11 +326,7 @@ export class TimedEvents {
 				const row = batch[i++]!;
 				const time = Number(row.due_at);
 				metrics.timedEventStarted("db", time);
-				let content = tryParse<EventContent>(row.event, {
-					kind: "corrupted",
-				});
-				if (content == null || typeof content !== "object")
-					content = { kind: "corrupted" };
+				const content = readEventContent(row.event, row.guild_id);
 				const ok = await this.runEvent(
 					{
 						guildId: String(row.guild_id),

@@ -170,12 +170,13 @@ describe("autodelete rules", () => {
 });
 
 describe("updateJson", () => {
-	const options = (value: string | undefined) =>
-		(value ? JSON.parse(value) : {}) as {
+	// SQLite returns the text, Postgres the parsed value
+	const options = (value: unknown) =>
+		(typeof value === "string" ? JSON.parse(value) : (value ?? {})) as {
 			[channel: string]: { pinBottom?: string };
 		};
 	const channels = async (guild: string) =>
-		Object.keys(await new GuildRow(guild).getJson("channel_options", {}));
+		Object.keys(options(await new GuildRow(guild).get("channel_options")));
 
 	it("changes made at the same time to another JSON setting all land", async () => {
 		const guild = "400000000000000002";

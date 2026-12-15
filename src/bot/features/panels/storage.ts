@@ -2,7 +2,50 @@
 // panels) and name, with the panel as JSON (`data`: a SavedPanel).
 
 import { db } from "../../../db/knex";
-import type { SavedPanel } from "./panel";
+import {
+	arrayOf,
+	literal,
+	object,
+	oneOf,
+	readStored,
+	string,
+	type Check,
+} from "../../../db/stored-json";
+import type { ButtonAction, SavedPanel } from "./panel";
+
+const ACTION: Check<ButtonAction> = oneOf(
+	object({ kind: literal("nothing") }),
+	object({ kind: literal("role") }, { role_id: string, role_name: string }),
+	object({ kind: literal("link") }, { url: string }),
+	object(
+		{ kind: literal("show_panel") },
+		{ panel: object({ owner: string, name: string }) },
+	),
+	object({ kind: literal("open_ticket") }),
+	object({ kind: literal("unsupported") }),
+);
+const PANEL: Check<SavedPanel> = object(
+	{
+		rows: arrayOf(
+			arrayOf(
+				object(
+					{
+						color: oneOf(
+							literal("primary"),
+							literal("secondary"),
+							literal("accept"),
+							literal("deny"),
+						),
+						label: string,
+						action: ACTION,
+					},
+					{ emoji: string, disabled: literal(true) },
+				),
+			),
+		),
+	},
+	{ content: string },
+);
 
 function panels() {
 	return db()("panels");
@@ -44,15 +87,17 @@ export async function loadPanel(
 		.select(["last_updated", "data"])
 		.where({ owner_id: ownerId, name })) as {
 		last_updated: number;
-		data: string | SavedPanel;
+		data: unknown;
 	}[];
 	if (!row) return undefined;
 	return {
-		// Postgres returns the json column parsed, SQLite as text
-		panel:
-			typeof row.data === "string"
-				? (JSON.parse(row.data) as SavedPanel)
-				: row.data,
+		panel: readStored(
+			row.data,
+			PANEL,
+			{ rows: [] },
+			"panels.data",
+			ownerId,
+		),
 		lastUpdated: Number(row.last_updated),
 	};
 }

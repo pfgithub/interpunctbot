@@ -1,5 +1,14 @@
 import * as d from "discord-api-types/v10";
 import type { REST } from "@discordjs/rest";
+import {
+	literal,
+	object,
+	oneOf,
+	readStored,
+	string,
+	unknown,
+	type Check,
+} from "../db/stored-json";
 import type { TimedEventExclSearch } from "./timed-events";
 
 export type EventContent =
@@ -19,6 +28,34 @@ export type EventContent =
 	| {
 			kind: "corrupted";
 	  };
+
+const CONTENT: Check<EventContent> = oneOf(
+	object({
+		kind: literal("delete_message"),
+		channel_id: string,
+		message_id: string,
+	}),
+	object({
+		kind: literal("feature"),
+		event: string,
+		guild: string,
+		data: unknown,
+	}),
+);
+
+/** A stored event's content; "corrupted" if it can't be read. */
+export function readEventContent(
+	stored: unknown,
+	guildId: string,
+): EventContent {
+	return readStored(
+		stored,
+		CONTENT,
+		{ kind: "corrupted" },
+		"timed_events.event",
+		guildId,
+	);
+}
 
 /** The kind in metrics and error reports: a feature event's own kind. */
 export function eventKind(content: EventContent): string {
