@@ -7,15 +7,13 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { idOf } from "../harness/layout";
 import type { FakeMessage } from "../harness/fake-discord";
 import { allComponents, type Component } from "../../demo/flow/view";
 
 const V2 = 1 << 15;
 const INTERNAL_ERROR = "<:error:0> Something went wrong on my side";
 
-const idOf = (m: FakeMessage, label: string) =>
-	allComponents(m.components as Component[]).find((c) => c.label === label)!
-		.custom_id!;
 const texts = (m: { components: unknown[] }) =>
 	allComponents(m.components as Component[])
 		.filter((c) => c.type === 10)

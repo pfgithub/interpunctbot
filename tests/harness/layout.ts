@@ -20,6 +20,16 @@ export type FlatRow = { type: 1; components: any[] };
 
 export { textOf } from "./fake-discord/text";
 
+/** The custom_id of a message body's first component labelled `label`, however deep. */
+export function idOf(body: Body, label: string): string {
+	const c = allComponents((body?.components ?? []) as Component[]).find(
+		(x) => x.label === label,
+	);
+	if (!c?.custom_id)
+		throw new Error(`no component labelled ${JSON.stringify(label)}`);
+	return c.custom_id;
+}
+
 /**
  * Every action row of a message body, however deep (inside containers), in order; a
  * section's accessory button is a row of its own.

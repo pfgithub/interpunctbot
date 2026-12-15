@@ -6,6 +6,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
+import { idOf } from "../harness/layout";
 import { botRoleOf } from "../harness/helpers";
 import {
 	Perm,
@@ -24,8 +25,6 @@ const componentsOf = (m: FakeMessage | { components?: unknown[] }) =>
 	((m.components ?? []) as { components: Component[] }[]).flatMap(
 		(r) => r.components,
 	);
-const idOf = (m: FakeMessage, label: string) =>
-	componentsOf(m).find((c) => c.label === label)!.custom_id!;
 
 describe("command framework", () => {
 	const t = useBot({

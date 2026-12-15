@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { idOf } from "../harness/layout";
 import { ROUTES, sleep } from "../harness/helpers";
 import type { FakeMessage } from "../harness/fake-discord";
 
@@ -43,11 +44,6 @@ const texts = (m: { components: unknown[] }) =>
 	components(m)
 		.filter((c) => c.type === 10)
 		.map((c) => c.content!);
-const idOf = (m: FakeMessage, label: string) => {
-	const c = components(m).find((x) => x.label === label);
-	if (!c?.custom_id) throw new Error("no button " + label);
-	return c.custom_id;
-};
 
 describe("styles: samples of every message feature", () => {
 	const t = useBot();

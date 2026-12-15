@@ -13,13 +13,8 @@
 
 ## 5. Tests
 
-- **About 120 fixed sleeps add up to about 117 s.** The worst is 35 s in `data-deletion-reconcile:187`, and several are 5 s or more. There's already an ad-hoc barrier (send a command, wait for its reply); make it a harness `discord.barrier(channel)`. Use `timerScale` for the long timer waits.
-- **Helpers repeated across files:**
-    - About 25 variants of the run-a-text-command helper.
-    - About 8 copies of click-a-button-and-wait.
-    - Component helpers (`rowsOf`/`buttons`/`idOf`) copied around.
-    - `sub`/`str` option builders, the `POST_MSG` route constant, `sleep` and the bot's role by name: `tests/harness/helpers.ts` has them now, and six scenario files use it; the rest still have their own copies.
-    - Role positions set by hand 30 times, with a workaround to tell the bot.
+- **About 100 fixed sleeps (about 70 s) are left in the scenario tests.** Waits for the bot to finish a text command use `discord.barrier(channel)` (helpers.ts `postsAnswering`) now. Most of the rest are windows in which a test asserts that nothing happens (no barrier exists for reactions, restarts or timers); the long ones that aren't: `channels.test.ts`' pinbottom test (5.2 s: its purge test breaks at `timerScale`; move it into `pinbottom.test.ts`), `usage`/`games-usage`' waits for the usage flush (no event says it ran), and the ticket autoclose/delete timers (`ticket-create`, `ticket-commands`, `tickets`: real-time 1–3.5 s, their files don't run at a `timerScale`).
+- **Helpers still copied across files:** `buttons`/`byLabel`/`rowsOf` variants in the game tests (`button-games`, `battleship`, `games-restart`, `games-wire`, `discord-limits`); a few files still have their own `sub`/`str`, `POST_MSG` or `sleep` instead of `tests/harness/helpers.ts`'.
 - **The fake Discord is weakly typed**: about 36 `any`, untyped components, and an untyped `RecordedCall.body`.
 
 # Naming issues
