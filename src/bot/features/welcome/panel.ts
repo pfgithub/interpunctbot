@@ -59,6 +59,7 @@ import {
 	presserCantPostIn,
 	designTexts,
 	fillMember,
+	memberValues,
 	tooLongToPost,
 	warning,
 	withoutUnsendable,
@@ -110,11 +111,13 @@ const WORDS = {
 
 /** The message as it would be posted, with the presser as the member. */
 function filled(ctx: GuildCtx, message: string): string {
-	const name = ctx.user.displayName ?? ctx.user.name ?? "you";
-	return fillMember(message, {
-		mention: `<@${ctx.user.id}>`,
-		name: escapeNoPings(name),
-	});
+	return fillMember(
+		message,
+		memberValues({
+			id: ctx.user.id,
+			name: ctx.user.displayName ?? ctx.user.name ?? "you",
+		}),
+	);
 }
 
 /** About how many characters of a message's first line a card shows. */
