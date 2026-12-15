@@ -121,7 +121,7 @@ The bot gets no token at all. `useBot({ botProcesses: n })` runs the launcher
 shards. A test fails if the edge refused anything, unless it calls
 `t.bot.allowEdgeRefusals()`; `t.bot.edgeOutput()` has the edge's log.
 `tests/scenarios/edge.test.ts` plays a compromised bot against the edge's socket;
-`tests/edge/policy.test.ts` unit-tests the policy.
+`tests/unit/edge/policy.test.ts` unit-tests the policy.
 
 The bot keeps no members or users (`src/transport/guilds.ts` has guilds, channels, roles and
 the bot's own roles); it fetches the ones it needs. Like Discord, the fake puts mentioned users (with their member) in `mentions` and answers

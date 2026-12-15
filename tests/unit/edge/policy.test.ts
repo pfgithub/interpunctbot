@@ -3,8 +3,8 @@
 // tests/scenarios/edge.test.ts.
 
 import { describe, expect, it } from "vitest";
-import { Policy, normalizePath, ROUTES } from "../../src/edge/policy.ts";
-import { rewriteMultipart } from "../../src/edge/rest-proxy.ts";
+import { Policy, normalizePath, ROUTES } from "../../../src/edge/policy.ts";
+import { rewriteMultipart } from "../../../src/edge/rest-proxy.ts";
 
 describe("normalizePath", () => {
 	it("strips the API prefix and version and unescapes @", () => {
