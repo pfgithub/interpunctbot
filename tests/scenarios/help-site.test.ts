@@ -1,7 +1,8 @@
 // Help as the website shows it, played on the real bot: the page /help shows for every topic
-// (its panel's content, without the buttons that move around in help), and the example flows (demo/flows/examples/, each a command's examples). Every /help
-// must answer with a panel and every example step must succeed, so a broken example fails
-// here and not in the website build; the examples' channels are snapshotted.
+// (its panel's content, without the buttons that move around in help), and the example
+// flows (demo/flows/examples/, each a command's examples). Every /help must answer with a
+// panel and every example step must succeed, so a broken example fails here and not in the
+// website build; the examples' channels are snapshotted.
 //
 // With HELP_SITE_OUT=<file> it also writes them drawn as Discord draws them (the demo's
 // renderer, demo/ui/render.ts) for the website (src/docs/sitegen.ts): the website build does

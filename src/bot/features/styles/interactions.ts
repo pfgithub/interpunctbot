@@ -1,8 +1,8 @@
 // Style samples of what a button press can answer with: a private reply ("Only you can
 // see this"), "thinking…" that resolves after 3 seconds (public and private), an update
 // in place, a slow update (the button's loading state), a follow-up, and modals with
-// every input Discord has. A persistent
-// element, so its buttons keep working after a restart.
+// every input Discord has. A persistent element, so its buttons keep working after a
+// restart.
 
 import {
 	button,
