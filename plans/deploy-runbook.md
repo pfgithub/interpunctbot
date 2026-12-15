@@ -455,12 +455,11 @@ After READY on all its shards, each bot process compares the servers it has stor
 
 **Before the first deploy with it:** deploy once with `reconcileRemovedGuilds = "dry-run"`, check the count in the summary lines, then switch to `"on"`. To stop a run in progress, set `"off"` and restart. Already scheduled rows stay in `guild_deletions`; `delete from guild_deletions` drops them all, including genuine pending removals. The deletion can't be undone (backups expire within 60 days).
 
-**How many.** Roughly: the rows in `guilds`, plus servers that only have rows in the legacy `channels`/`channeloptions` tables, minus the servers the bot is in now. In metrics, that is about `interpunct_db_rows{table="guilds"}` minus `sum(interpunct_edge_guilds)` (per shard). For a closer number before deploying, run this against production. It counts the stored server ids without a pending deletion; subtract the servers the bot is in (a dry run, below, gives the exact number):
+**How many.** Roughly: the rows in `guilds` (the only table it reads), minus the servers the bot is in now. In metrics, that is about `interpunct_db_rows{table="guilds"}` minus `sum(interpunct_edge_guilds)` (per shard). For a closer number before deploying, run this against production. It counts the stored server ids without a pending deletion; subtract the servers the bot is in (a dry run, below, gives the exact number):
 
 ```sql
-select count(*) from (
-  select id from guilds union select "guildID" from channels union select "guildID" from channeloptions
-) s where id ~ '^[1-9][0-9]{15,19}$' and id not in (select guild_id from guild_deletions);
+select count(*) from guilds
+where id ~ '^[1-9][0-9]{15,19}$' and id not in (select guild_id from guild_deletions);
 -- minus the servers the bot is in (≈ sum(interpunct_edge_guilds))
 ```
 
