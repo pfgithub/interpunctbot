@@ -1,4 +1,4 @@
-// A calculator with buttons: + − × ÷ and powers.
+// A calculator with buttons: + - × ÷ and powers.
 
 import { GAME_KINDS } from "../shared/kinds";
 import { element } from "../../../framework";
