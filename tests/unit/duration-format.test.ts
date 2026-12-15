@@ -50,8 +50,10 @@ describe("durationFormat: the largest three non-zero units", () => {
 		expect(durationFormat(ms)).toBe(text);
 	});
 
-	it("KNOWN BUG: Infinity prints NaN units", () => {
-		expect(durationFormat(Infinity)).toBe("∞ years, NaN months, NaN weeks");
+	it("Infinity is forever", () => {
+		expect(durationFormat(Infinity)).toBe("forever");
+		expect(durationFormat(-Infinity)).toBe("-forever");
+		expect(uptimeFormat(Infinity)).toBe("forever");
 	});
 
 	it("thousands separators, sign and NaN", () => {
