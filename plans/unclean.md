@@ -135,8 +135,8 @@ with no single feature go to D.
 - **C:** `src/db`, `src/jobs`, `src/migrate.ts` and `migrations/`. Features: `autoban`,
   `autodelete`, `custom-commands`, `pinbottom`, `quickrank`, `settings`, `tickets`,
   `welcome`.
-- **D:** `src/bot/framework`, `src/docs`, and the files directly in `src/bot` and
-  `src/bot/events`, with `features/index.ts`. Also `tests/harness`, `tests/fixtures`,
+- **D:** `src/bot/framework`, `src/docs`, and the files directly in `src/bot` (and the
+  former `src/bot/events`), with `features/index.ts`. Also `tests/harness`, `tests/fixtures`,
   `tests/unit`, and the scenario tests of no single feature.
 
 A session says in its report which files it read, so none is skipped.
@@ -161,7 +161,6 @@ D's share (framework, docs, the bot's own files, tests/harness, tests/unit, test
 - **Docs:**
     - `sitegen.ts`' sidebar lists the help pages by path prefix in an order of its own, not `help/catalog.ts`' categories; deriving it changes the website's sidebar, so it waits for the help paths (paths from the feature would make a feature's pages one group).
     - `DocsPage`/`RegisteredPage` could be a union of command, topic and error pages (a command page's `summaries.usage` is the only optional part that says which).
-- **Bot files:** `src/bot/events/` holds a periodic job (`activity.ts`) and a text fallback, not gateway events.
 - **Tests:**
     - `tests/unit/framework/memory-db.ts` runs only the baseline migration, so its "real schema" is the baseline's.
 
