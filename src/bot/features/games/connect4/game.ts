@@ -1,7 +1,7 @@
 // Connect 4 as a button game (rules.ts has the rules and the board).
 
 import { GAME_KINDS } from "../shared/kinds";
-import { btn, err, rulesButton } from "../shared/button-games";
+import { btn, rulesButton } from "../shared/button-games";
 import { boardGame, moveButton } from "../shared/board-game";
 import * as rules from "./rules";
 
@@ -30,16 +30,13 @@ export const [connectFour, connectFourLobby] = boardGame({
 			],
 		];
 	},
-	giveUp(by, playing) {
-		const s = playing.state;
-		if (s.status.s !== "playing" || s.players[s.turn].id !== by)
-			return err("It's not your turn.");
+	turn: (s) => s.players[s.turn].id,
+	giveUp(s) {
 		s.status = {
 			s: "winner",
 			winner: s.players[s.turn === "r" ? "y" : "r"],
 			reason: "Other player gave up",
 			gaveUp: true,
 		};
-		return { state: playing };
 	},
 });

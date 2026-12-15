@@ -7,20 +7,21 @@ import {
 	GAME_USAGE,
 	board,
 	btn,
-	err,
 	names,
 	type GameUpdate,
 } from "../shared/button-games";
 import {
-	canceledView,
-	lobbyPress,
-	lobbyView,
-	rematch,
-	withRematch,
-	type Lobby,
+	finishedRows,
 	joining,
+	over,
 	seatOf,
+	stagePress,
+	stageView,
+	turnOf,
+	unsupported,
 	type Joining,
+	type Lobby,
+	type Stage,
 } from "../shared/lobby";
 
 type Circle = "O" | "X" | " ";
@@ -29,7 +30,7 @@ export type CircleGameState =
 	| {
 			mode: "playing";
 			over?: {
-				winner: "O" | "X" | "Tie";
+				winner: "O" | "X";
 				reason: string;
 				/** the other player gave up */
 				gaveUp?: true;
@@ -75,18 +76,17 @@ export const circleGame: Element<CircleGameState, string> = element<
 	usageKey: GAME_USAGE,
 	...names,
 	render(state) {
-		if (state.mode === "joining")
-			return lobbyView(circleGameLobby, seatOf(state));
-		if (state.mode === "canceled")
-			return canceledView(circleGameLobby, state.by);
+		const stage = stageOf(state);
+		// stageView draws both
+		if (state.mode === "joining" || state.mode === "canceled")
+			return stageView(circleGameLobby, stage)!;
 		const content = !state.over
 			? "It's your turn <@" +
 				state.players[state.player] +
 				">\nTry to be the last player to take a circle."
-			: (state.over.winner === "Tie"
-					? "There was a tie. (" + state.over.reason + "). "
-					: "<@" + state.players[state.over.winner] + "> won!") +
-				" (" +
+			: "<@" +
+				state.players[state.over.winner] +
+				"> won! (" +
 				state.over.reason +
 				"). Players: <@" +
 				state.players.X +
@@ -110,39 +110,24 @@ export const circleGame: Element<CircleGameState, string> = element<
 					: []),
 			];
 		});
-		return board(
-			content,
-			state.over && !state.rematch ? withRematch(rows) : rows,
-		);
+		return board(content, finishedRows(stage, rows));
 	},
 	async update(state, name, ctx): Promise<GameUpdate<CircleGameState>> {
-		const by = ctx.user.id;
-		if (state.mode === "joining")
-			return (
-				(await lobbyPress(ctx, {
-					game: circleGame,
-					lobby: circleGameLobby,
-					state,
-					seat: seatOf(state),
-					name,
-				})) ?? err("Error! Unsupported " + name)
-			);
-		if (state.mode === "canceled") return err("This game was not started.");
-		if (state.over) {
-			if (name === "rematch" && !state.rematch)
-				return await rematch(ctx, {
-					game: circleGame,
-					lobby: circleGameLobby,
-					players: [state.players.X, state.players.O],
-					pressed: { ...state, rematch: true },
-				});
-			return err("This game is over.");
-		}
-		if (by !== state.players[state.player]) {
-			if (state.players.X !== by && state.players.O !== by)
-				return err("You're not in this game");
-			return err("It's not your turn");
-		}
+		const shared = await stagePress(ctx, {
+			game: circleGame,
+			lobby: circleGameLobby,
+			state,
+			stage: stageOf(state),
+			name,
+		});
+		if (shared) return shared;
+		if (state.mode !== "playing" || state.over) return over();
+		const notYours = turnOf<CircleGameState>(
+			[state.players.X, state.players.O],
+			state.players[state.player],
+			ctx.user.id,
+		);
+		if (notYours) return notYours;
 		if (name.startsWith("C,")) {
 			// the C buttons' custom_ids are "C,<take>,<line>", for a line of the game
 			const [, take, y] = name.split(",").map(Number);
@@ -173,6 +158,18 @@ export const circleGame: Element<CircleGameState, string> = element<
 					},
 				},
 			};
-		return err("Error! Unsupported " + name);
+		return unsupported(name);
 	},
 });
+
+function stageOf(state: CircleGameState): Stage<CircleGameState> {
+	if (state.mode === "joining") return { is: "joining", seat: seatOf(state) };
+	if (state.mode === "canceled") return { is: "canceled", by: state.by };
+	if (!state.over) return { is: "playing" };
+	return {
+		is: "over",
+		players: [state.players.X, state.players.O],
+		rematched: state.rematch === true,
+		pressed: () => ({ ...state, rematch: true }),
+	};
+}

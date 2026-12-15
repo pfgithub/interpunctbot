@@ -169,3 +169,10 @@ export function inARow<T>(
 	];
 	return lines.some(([dx, dy]) => 1 + run(dx, dy) + run(-dx, -dy) >= n);
 }
+
+/** `map` of each whole number from `from` to `to`, both included. */
+export function range<T>(from: number, to: number, map: (v: number) => T): T[] {
+	const out: T[] = [];
+	for (let i = from; i <= to; i++) out.push(map(i));
+	return out;
+}

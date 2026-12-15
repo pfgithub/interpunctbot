@@ -15,15 +15,15 @@ import {
 	type GameUpdate,
 } from "./button-games";
 import {
-	canceledView,
-	lobbyPress,
-	lobbyView,
-	rematch,
-	withRematch,
-	type Lobby,
+	finishedRows,
 	joining,
+	over,
 	seatOf,
+	stagePress,
+	stageView,
 	type Joining,
+	type Lobby,
+	type Stage,
 } from "./lobby";
 
 export type BoardGameState<T> =
@@ -60,7 +60,10 @@ export function boardGame<T>(def: {
 		rendered: string[],
 		state: Playing<T>,
 	) => [content: string, rows: Row<string>[]];
-	giveUp: (by: string, state: Playing<T>) => GameUpdate<BoardGameState<T>>;
+	/** the player to move */
+	turn: (state: T) => string;
+	/** Give Up by the player to move: the other player wins (changes `state`) */
+	giveUp: (state: T) => void;
 }): [Game<BoardGameState<T>>, Lobby<BoardGameState<T>>] {
 	const lobby: Lobby<BoardGameState<T>> = {
 		title: def.title,
@@ -76,27 +79,39 @@ export function boardGame<T>(def: {
 		}),
 		canceled: (_, by) => ({ mode: "canceled", by }),
 	};
+	const stageOf = (state: BoardGameState<T>): Stage<BoardGameState<T>> => {
+		if (state.mode === "joining")
+			return { is: "joining", seat: seatOf(state) };
+		if (state.mode === "canceled") return { is: "canceled", by: state.by };
+		if (!def.game.checkGameOver(state.state)) return { is: "playing" };
+		return {
+			is: "over",
+			players: def.players(state.state),
+			rematched: state.rematch === true,
+			pressed: () => ({ ...state, rematch: true }),
+		};
+	};
 	const el: Game<BoardGameState<T>> = element<BoardGameState<T>, string>({
 		kind: def.kind,
 		usageKey: GAME_USAGE,
 		...names,
 		render(state) {
-			if (state.mode === "joining")
-				return lobbyView(lobby, seatOf(state));
-			if (state.mode === "canceled") return canceledView(lobby, state.by);
-			const over = def.game.checkGameOver(state.state);
-			const moves = over
-				? undefined
-				: new Set(def.game.getMoves(state.state).map((m) => m.button));
+			const stage = stageOf(state);
+			// stageView draws both
+			if (state.mode === "joining" || state.mode === "canceled")
+				return stageView(lobby, stage)!;
+			const moves =
+				stage.is === "over"
+					? undefined
+					: new Set(
+							def.game.getMoves(state.state).map((m) => m.button),
+						);
 			const [content, rows] = def.board(
 				moves,
 				def.game.render(state.state),
 				state,
 			);
-			return board(
-				content,
-				over && !state.rematch ? withRematch(rows) : rows,
-			);
+			return board(content, finishedRows(stage, rows));
 		},
 		async update(state, name, ctx): Promise<GameUpdate<BoardGameState<T>>> {
 			const by = ctx.user.id;
@@ -106,29 +121,22 @@ export function boardGame<T>(def: {
 						state.mode === "playing" ? state.state : undefined,
 					),
 				);
-			if (state.mode === "joining")
-				return (
-					(await lobbyPress(ctx, {
-						game: el,
-						lobby,
-						state,
-						seat: seatOf(state),
-						name,
-					})) ?? err("Error! Unsupported " + name)
-				);
-			if (state.mode === "canceled")
-				return err("This game was not started.");
-			if (def.game.checkGameOver(state.state)) {
-				if (name === "rematch" && !state.rematch)
-					return await rematch(ctx, {
-						game: el,
-						lobby,
-						players: def.players(state.state),
-						pressed: { ...state, rematch: true },
-					});
-				return err("The game is over");
+			const stage = stageOf(state);
+			const shared = await stagePress(ctx, {
+				game: el,
+				lobby,
+				state,
+				stage,
+				name,
+			});
+			if (shared) return shared;
+			if (state.mode !== "playing" || stage.is === "over") return over();
+			if (name === "give_up") {
+				if (def.turn(state.state) !== by)
+					return err("It's not your turn.");
+				def.giveUp(state.state);
+				return { state };
 			}
-			if (name === "give_up") return def.giveUp(by, state);
 			if (name.startsWith("E,")) {
 				const pressed = name.replace("E,", "");
 				const move = def.game

@@ -12,15 +12,17 @@ import {
 	type GameUpdate,
 } from "../shared/button-games";
 import {
-	canceledView,
-	lobbyPress,
-	lobbyView,
-	rematch,
-	withRematch,
-	type Lobby,
+	finishedRows,
 	joining,
+	over,
 	seatOf,
+	stagePress,
+	stageView,
+	turnOf,
+	unsupported,
 	type Joining,
+	type Lobby,
+	type Stage,
 } from "../shared/lobby";
 
 type Tile = " " | "O" | "X";
@@ -90,10 +92,10 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 	usageKey: GAME_USAGE,
 	...names,
 	render(state) {
-		if (state.mode === "joining")
-			return lobbyView(ticTacToeLobby, seatOf(state));
-		if (state.mode === "canceled")
-			return canceledView(ticTacToeLobby, state.by);
+		const stage = stageOf(state);
+		// stageView draws both
+		if (state.mode === "joining" || state.mode === "canceled")
+			return stageView(ticTacToeLobby, stage)!;
 		const content =
 			state.mode === "playing"
 				? "It's your turn <@" +
@@ -124,39 +126,24 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 				? [[btn("give_up", "Give Up", "deny")]]
 				: []),
 		];
-		return board(
-			content,
-			state.mode === "won" && !state.rematch ? withRematch(rows) : rows,
-		);
+		return board(content, finishedRows(stage, rows));
 	},
 	async update(state, name, ctx): Promise<GameUpdate<TicTacToeState>> {
-		const by = ctx.user.id;
-		if (state.mode === "joining")
-			return (
-				(await lobbyPress(ctx, {
-					game: ticTacToe,
-					lobby: ticTacToeLobby,
-					state,
-					seat: seatOf(state),
-					name,
-				})) ?? err("Error! Unsupported " + name)
-			);
-		if (state.mode === "won") {
-			if (name === "rematch" && !state.rematch)
-				return await rematch(ctx, {
-					game: ticTacToe,
-					lobby: ticTacToeLobby,
-					players: [state.players.X, state.players.O],
-					pressed: { ...state, rematch: true },
-				});
-			return err("This game is over.");
-		}
-		if (state.mode === "canceled") return err("This game was not started.");
-		if (by !== state.players[state.player]) {
-			if (state.players.X !== by && state.players.O !== by)
-				return err("You're not in this game");
-			return err("It's not your turn");
-		}
+		const shared = await stagePress(ctx, {
+			game: ticTacToe,
+			lobby: ticTacToeLobby,
+			state,
+			stage: stageOf(state),
+			name,
+		});
+		if (shared) return shared;
+		if (state.mode !== "playing") return over();
+		const notYours = turnOf<TicTacToeState>(
+			[state.players.X, state.players.O],
+			state.players[state.player],
+			ctx.user.id,
+		);
+		if (notYours) return notYours;
 		if (name.startsWith("T,")) {
 			// the T buttons' custom_ids are "T,<x>,<y>", a tile of the 3 by 3 grid
 			const [, tx, ty] = name.split(",").map(Number);
@@ -193,6 +180,18 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 					},
 				},
 			};
-		return err("Error! Unsupported " + name);
+		return unsupported(name);
 	},
 });
+
+function stageOf(state: TicTacToeState): Stage<TicTacToeState> {
+	if (state.mode === "joining") return { is: "joining", seat: seatOf(state) };
+	if (state.mode === "canceled") return { is: "canceled", by: state.by };
+	if (state.mode === "playing") return { is: "playing" };
+	return {
+		is: "over",
+		players: [state.players.X, state.players.O],
+		rematched: state.rematch === true,
+		pressed: () => ({ ...state, rematch: true }),
+	};
+}

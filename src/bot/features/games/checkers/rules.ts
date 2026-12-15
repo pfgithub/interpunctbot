@@ -34,8 +34,7 @@ export type Checkers = {
 		| { s: "moveany"; turn: Color; piece: number }
 		/// Jump again with the piece that just jumped
 		| { s: "jump"; turn: Color; piece: number }
-		| { s: "winner"; winner: g.Player; reason: string; gaveUp?: true }
-		| { s: "tie"; reason: string };
+		| { s: "winner"; winner: g.Player; reason: string; gaveUp?: true };
 };
 
 export const tileset = g.makeTileset({
@@ -134,8 +133,7 @@ function getMovablePieces(
 		undefined,
 	);
 
-	if (state.status.s === "winner" || state.status.s === "tie")
-		throw new Error("Game already over");
+	if (state.status.s === "winner") throw new Error("Game already over");
 	if (state.status.s !== "selectpiece" && state.status.s !== "moveany")
 		throw new Error(
 			"already moving. getAvailableMoves must be used instead",
@@ -227,8 +225,7 @@ function getMoveDirectionsForPiece(
 function getAvailableMoves(
 	state: Checkers,
 ): (MoveType & { take?: [number, number] })[] {
-	if (state.status.s === "winner" || state.status.s === "tie")
-		throw new Error("Game already over");
+	if (state.status.s === "winner") throw new Error("Game already over");
 	if (state.status.s === "selectpiece") throw new Error("not moving yet");
 	const st = state.status;
 
@@ -292,7 +289,7 @@ export function updateOverlay(state: Checkers): void {
 }
 
 function getMoves(state: Checkers): g.MoveSet<Checkers> {
-	if (state.status.s === "winner" || state.status.s === "tie") {
+	if (state.status.s === "winner") {
 		return []; // the game is over
 	}
 
@@ -331,7 +328,6 @@ function getMoves(state: Checkers): g.MoveSet<Checkers> {
 				to.piece = from.piece;
 				from.piece = undefined;
 
-				// TODO: show a ghost overlay?
 				if (move.take) {
 					g.boardGet(state.board, ...move.take)!.piece = undefined;
 					// prettier-ignore
@@ -423,7 +419,7 @@ export const checkersRules = g.makeRules<Checkers>({
 		const b = (n: number): Partial<Piece> => ({
 			piece: { color: "black", number: n, king: false },
 		});
-		const [A, B] = [10, 11, 12];
+		const [A, B] = [10, 11];
 		const checkerPieces: Partial<Piece>[][] = [
 			[u___, r(0), u___, u___, u___, b(0), u___, b(1)],
 			[r(1), u___, r(2), u___, u___, u___, b(2), u___],
@@ -453,23 +449,11 @@ export const checkersRules = g.makeRules<Checkers>({
 	render(state) {
 		const mode = state.status;
 		const status1 =
-			mode.s === "selectpiece"
-				? `<@${state.players[mode.turn].id}>'s turn (${
+			mode.s === "winner"
+				? `<@${mode.winner.id}> won! (${mode.reason})`
+				: `<@${state.players[mode.turn].id}>'s turn (${
 						tileset.tiles[mode.turn].blank
-					})`
-				: mode.s === "moveany"
-					? `<@${state.players[mode.turn].id}>'s turn (${
-							tileset.tiles[mode.turn].blank
-						})`
-					: mode.s === "jump"
-						? `<@${state.players[mode.turn].id}>'s turn (${
-								tileset.tiles[mode.turn].blank
-							})`
-						: mode.s === "winner"
-							? `<@${mode.winner.id}> won! (${mode.reason})`
-							: mode.s === "tie"
-								? `Tie!`
-								: assertNever(mode);
+					})`;
 		const boardRender = g.boardRender(state.board, (tile) => {
 			if (tile.overlay) {
 				if (tile.overlay.type === "move")
@@ -502,10 +486,8 @@ ${boardRender}
 === ${status1} ===`,
 		];
 	},
-	getMoves(state) {
-		return getMoves(state);
-	},
+	getMoves,
 	checkGameOver(state) {
-		return state.status.s === "winner" || state.status.s === "tie";
+		return state.status.s === "winner";
 	},
 });
