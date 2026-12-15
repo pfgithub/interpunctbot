@@ -735,6 +735,39 @@ describe("ticket commands", () => {
 		`);
 	});
 
+	it("KNOWN BUG: transcripts download an attachment however large it is", async () => {
+		t.discord.external.set("dummyimage.com/big.png", {
+			status: 200,
+			body: "PNGDATA",
+			contentType: "image/png",
+		});
+		const s = await setup({
+			stored: (c) => ({ transcripts: c.transcripts.id }),
+		});
+		const { channel } = await openTicket(s);
+		await sleep(300);
+		const start = t.discord.mark();
+		t.discord.userSends(channel, s.member, "huge", {
+			attachments: [
+				{
+					id: "2",
+					filename: "big.png",
+					size: 100 * 1024 * 1024, // Discord's size of it
+					url: "https://dummyimage.com/big.png",
+					proxy_url: "https://dummyimage.com/big.png",
+				},
+			],
+		});
+		const copy = await t.discord.waitForBotMessage(s.transcripts, {
+			after: start,
+			match: /^Attachment/,
+		});
+		expect(copy.body.content).toBe("Attachment:");
+		expect(
+			t.discord.externalCalls.some((c) => c.url.includes("big.png")),
+		).toBe(true);
+	});
+
 	it("without an invitation set, transcripts, the first message and 🗑️ still work", async () => {
 		const s = await setup({
 			stored: (c) => ({ transcripts: c.transcripts.id }),
