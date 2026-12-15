@@ -2,7 +2,7 @@
 // becomes a Markdown file.
 
 import * as d from "discord-api-types/v10";
-import { docsURLPath, type DocsCommand, type HelpData } from "../registry";
+import type { DocsCommand, HelpData } from "../registry";
 import { SETTINGS_AREAS } from "../../bot/features/settings/home";
 import { escapeHtml, exampleMessage, plainBrackets, slashFormOf } from "./html";
 import { markupToSiteText, type SiteMarkup } from "./markup";
@@ -188,7 +188,7 @@ export const SKIP = new Set(["/404"]);
 export function fileFor(docsPath: string, all: string[]): string {
 	if (docsPath === "/index") return "index.md";
 	const isParent = all.some((p) => p.startsWith(docsPath + "/"));
-	return docsURLPath(docsPath).slice(1) + (isParent ? "/index.md" : ".md");
+	return docsPath.slice(1) + (isParent ? "/index.md" : ".md");
 }
 
 /** In docs markup a single newline is a line break; in Markdown it isn't, so mark it as a hard break. */

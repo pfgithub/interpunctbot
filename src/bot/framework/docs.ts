@@ -19,7 +19,7 @@ import { requirementsInWords } from "./requires";
 
 /** The command's help page; undefined if it has none. */
 export function docsPath(cmd: Command): string | undefined {
-	if ("page" in cmd.docs) return undefined;
+	if (!("examples" in cmd.docs)) return undefined;
 	return cmd.docs.path ?? "/help/" + cmd.name.replace(/ /g, "/");
 }
 
@@ -63,7 +63,8 @@ function usageOf(cmd: Command): string {
 
 /** The HelpData for this command (its docs page lists the permissions). */
 export function helpData(cmd: Command): HelpData {
-	if ("page" in cmd.docs) throw new Error(cmd.name + " has no help page");
+	if (!("examples" in cmd.docs))
+		throw new Error(cmd.name + " has no help page");
 	// the docs page describes the text command, if there is one
 	const req = cmd.textNames.length ? cmd.textRequires : cmd.requires;
 	return {

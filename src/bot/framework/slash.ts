@@ -142,6 +142,8 @@ export function slashPayloads(
 		// split always returns at least one part
 		const first = words[0]!;
 		under.set(first, [...(under.get(first) ?? []), cmd]);
+		// command() refuses a notice with a slash form
+		if ("notice" in cmd.docs) throw new Error(`/${path}: a notice`);
 		const description = clamp(
 			describe(
 				("slashDescription" in cmd.docs && cmd.docs.slashDescription) ||

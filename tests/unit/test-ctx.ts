@@ -238,6 +238,7 @@ export function testCtx(
 			commandPath: () => undefined,
 			search: () => [],
 			toPlain: (dg: string) => dg,
+			notice: () => undefined,
 			toDiscord: (dg) => dg,
 		},
 		reportError: (_guild, _source, e) => collectErrors.push(e),

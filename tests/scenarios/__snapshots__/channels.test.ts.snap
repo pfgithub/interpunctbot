@@ -155,21 +155,19 @@ exports[`channel management > removed and renamed commands > each notice > ip!se
 
 exports[`channel management > removed and renamed commands > help pages > ip!help channels spacing 1`] = `
 [
-  "<@<user:member>>, 
-### channels spacing
-Usage\\: \`ip!channels spacing\`
+  "<@<user:member>>, <:error:0> The command \`ip!channels spacing\` has been removed as part of inter·punct bot version 3.0.
 
-removed",
+Unfortunately, discord has removed the ability for bots to put spaces in channel names.	
+> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > help pages > ip!help listroles 1`] = `
 [
-  "<@<user:member>>, 
-### listroles
-Usage\\: \`ip!listroles\`
+  "<@<user:member>>, <:error:0> The command \`ip!listRoles\` has been removed as part of inter·punct bot version 3.0.
 
-removed",
+To see a role's ID, turn on Developer Mode in Discord's settings (Advanced), then right-click the role in Server Settings → Roles and choose Copy Role ID.	
+> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 ]
 `;
 

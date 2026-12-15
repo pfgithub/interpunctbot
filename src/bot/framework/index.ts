@@ -12,7 +12,7 @@ export {
 	readAsked,
 } from "./asking";
 export type { ChannelArg, Choice, EmojiArg, RoleArg, UserArg } from "./args";
-export { command, slashGroup } from "./command";
+export { command, notice, slashGroup } from "./command";
 export type { Command, CommandDocs } from "./command";
 export type { Install, Localizations } from "./command";
 export { inServer } from "./context";

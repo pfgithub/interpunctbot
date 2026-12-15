@@ -366,6 +366,12 @@ export function createFramework({
 			},
 			body: (path) => docs.page(path)?.body,
 			commandPath: (name) => docs.commandPath(name),
+			notice(name) {
+				const cmd = registry.text.get(name.toLowerCase());
+				return cmd && "notice" in cmd.docs
+					? (ctx) => cmd.run(ctx, {})
+					: undefined;
+			},
 			search: (typed) => helpIndex.search(typed),
 			toDiscord: (dg, { slash, prefix }) =>
 				markupToDiscord(docs, dg, {
@@ -425,9 +431,12 @@ function createDocs(registry: Registry): DocsRegistry {
 				}),
 			);
 	}
+	// a notice documents nothing: it only answers
 	const commands = [
 		...new Set([...registry.text.values(), ...registry.slash.values()]),
-	].map(docsCommand);
+	]
+		.filter((cmd) => !("notice" in cmd.docs))
+		.map(docsCommand);
 	for (const cmd of commands)
 		if (cmd.page)
 			pages.push(

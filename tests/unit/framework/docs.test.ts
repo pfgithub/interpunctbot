@@ -15,7 +15,7 @@ import { testCtx } from "../test-ctx";
 
 const docs = {
 	page: (path: string) =>
-		path === "/errors/thing broke"
+		path === "/errors/thing-broke"
 			? { title: "", usage: "", description: "Try {Command|thing}." }
 			: path === "/help/thing"
 				? {
@@ -28,6 +28,7 @@ const docs = {
 	commandPath: () => undefined,
 	search: () => [],
 	toPlain: (dg: string) => dg,
+	notice: () => undefined,
 	toDiscord: (dg: string, opts: { slash: boolean; prefix: string }) =>
 		dg.replace(
 			/\{Command\|(.*?)\}/g,
@@ -43,14 +44,14 @@ describe("docsError", () => {
 				docs,
 				settings: { getPrefix: async () => "$" },
 			}),
-			"/errors/thing broke",
+			"/errors/thing-broke",
 		);
 		expect(text.kind === "error" && text.error.text.markdown).toBe(
 			"Try $thing.\n\n> More Info: <https://interpunct.info/errors/thing-broke>",
 		);
 		const slash = await docsError(
 			testCtx({ surface: "slash", docs }),
-			"/errors/thing broke",
+			"/errors/thing-broke",
 		);
 		expect(slash.kind === "error" && slash.error.text.markdown).toMatch(
 			/^Try \/thing\./,

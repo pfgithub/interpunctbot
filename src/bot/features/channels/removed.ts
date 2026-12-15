@@ -2,28 +2,17 @@
 // replaced it, or why it's gone. The welcome feature has its own (`messages set welcome`,
 // `settings events welcome`, …).
 
-import { arg, command, fail, raw, reply, type Command } from "../../framework";
+import { fail, notice, raw, reply, type Command } from "../../framework";
 import { beforeCommand } from "../../framework/naming";
 
 function renamed(oldName: string, newName: string, version = "3.0"): Command {
-	const name = oldName.toLowerCase();
-	return command({
-		name,
-		docs: {
-			path: "/help/deprecated/" + name.replace(" ", "/"),
-			description: "renamed",
-			examples: [],
-			hidden: true,
-		},
-		args: {},
-		slash: false,
-		run: () =>
-			fail(
-				raw(
-					`\`${oldName}\` has been renamed to \`${newName}\` as part of Interpunct Bot ${version}. See \`help\` for more information. Join the support server in \`about\` if you have any issues.`,
-				),
+	return notice(oldName.toLowerCase(), () =>
+		fail(
+			raw(
+				`\`${oldName}\` has been renamed to \`${newName}\` as part of Interpunct Bot ${version}. See \`help\` for more information. Join the support server in \`about\` if you have any issues.`,
 			),
-	});
+		),
+	);
 }
 
 /** `version`: the release that removed it; left out for removals since there are no versions */
@@ -32,28 +21,15 @@ export function removed(
 	reason: string,
 	version?: string,
 ): Command {
-	const name = oldName.toLowerCase();
-	return command({
-		name,
-		docs: {
-			path: "/help/removed/" + name,
-			description: "removed",
-			examples: [],
-			hidden: true,
-			args: { rest: { hidden: true } },
-		},
-		args: { rest: arg.optional(arg.words({ description: "Ignored" })) },
-		slash: false,
-		async run(ctx) {
-			const prefix = ctx.guild
-				? beforeCommand(await ctx.guild.settings.getPrefix())
-				: "";
-			return fail(
-				raw(
-					`The command \`${prefix}${oldName}\` has been removed${version ? ` as part of inter·punct bot version ${version}` : ""}.\n\n${reason}\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>`,
-				),
-			);
-		},
+	return notice(oldName.toLowerCase(), async (ctx) => {
+		const prefix = ctx.guild
+			? beforeCommand(await ctx.guild.settings.getPrefix())
+			: "";
+		return fail(
+			raw(
+				`The command \`${prefix}${oldName}\` has been removed${version ? ` as part of inter·punct bot version ${version}` : ""}.\n\n${reason}\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>`,
+			),
+		);
 	});
 }
 
@@ -63,24 +39,11 @@ export function removed(
  * slash command of the same first word, so typing the old slash name finds it.
  */
 export function moved(oldName: string, now: string): Command {
-	const name = oldName.toLowerCase();
-	return command({
-		name,
-		docs: {
-			path: "/help/moved/" + name.replace(/ /g, "/"),
-			description: "moved",
-			examples: [],
-			hidden: true,
-			args: { rest: { hidden: true } },
-		},
-		args: { rest: arg.optional(arg.words({ description: "Ignored" })) },
-		slash: false,
-		async run(ctx) {
-			const prefix = ctx.guild
-				? beforeCommand(await ctx.guild.settings.getPrefix())
-				: "";
-			return reply(raw(`\`${prefix}${oldName}\` has a new home. ${now}`));
-		},
+	return notice(oldName.toLowerCase(), async (ctx) => {
+		const prefix = ctx.guild
+			? beforeCommand(await ctx.guild.settings.getPrefix())
+			: "";
+		return reply(raw(`\`${prefix}${oldName}\` has a new home. ${now}`));
 	});
 }
 
@@ -89,20 +52,7 @@ export function moved(oldName: string, now: string): Command {
  * instead, whatever was typed after it.
  */
 export function retired(oldName: string, instead: string): Command {
-	const name = oldName.toLowerCase();
-	return command({
-		name,
-		docs: {
-			path: "/help/retired/" + name.replace(/ /g, "/"),
-			description: "retired",
-			examples: [],
-			hidden: true,
-			args: { rest: { hidden: true } },
-		},
-		args: { rest: arg.optional(arg.words({ description: "Ignored" })) },
-		slash: false,
-		run: () => reply(raw(instead)),
-	});
+	return notice(oldName.toLowerCase(), () => reply(raw(instead)));
 }
 
 /** where the old /set settings are now */

@@ -45,8 +45,8 @@ export type CommandDocs<A extends Args = Args> =
 			extendedDescription?: string;
 			examples: ({ in: string; out: string } | { custom: string })[];
 			/**
-			 * Not on the website, in its search or in its lists: removed-command notices and
-			 * owner or debug commands. `help` still shows the page in Discord, without a link.
+			 * Not on the website, in its search or in its lists: owner or debug commands.
+			 * `help` still shows the page in Discord, without a link.
 			 */
 			hidden?: true;
 			/** why the command has no example: the website build requires one otherwise */
@@ -57,7 +57,9 @@ export type CommandDocs<A extends Args = Args> =
 	 * another page (its text form's). Needs `text: false`; its argument errors give only
 	 * the reason (usageErrorText).
 	 */
-	| { page: false; description: string };
+	| { page: false; description: string }
+	/** a notice (notice()): no help page, nothing to document */
+	| { notice: true };
 
 export type CommandDef<A extends Args, R extends Requires = Requires> = {
 	/** Lowercase words: `ip!<name>` and /<name> (up to three words for slash). */
@@ -127,6 +129,11 @@ export function command<A extends Args, const R extends Requires = Requires>(
 		throw new Error(
 			`${def.name}: a command without a help page needs text: false`,
 		);
+	if (
+		"notice" in def.docs &&
+		(def.slash !== false || Object.keys(def.args).length)
+	)
+		throw new Error(`${def.name}: a notice has no slash form or arguments`);
 	const requires: Requires = def.requires ?? {};
 	const textRequires = (def.text && def.text.requires) || requires;
 	if (requires.guild && !textRequires.guild)
@@ -181,6 +188,24 @@ export function command<A extends Args, const R extends Requires = Requires>(
 		// checkRequires has refused a ctx without a guild if `requires.guild`
 		run: (ctx, args) => def.run(ctx as CtxFor<R>, args as ArgValues<A>),
 	};
+}
+
+/**
+ * A text command that only answers: an old command's name that now says what replaced it
+ * or why it's gone. It has no help page or slash form, and ignores what follows its name.
+ */
+export function notice(
+	name: string,
+	answer: (ctx: Ctx) => Response | Promise<Response>,
+): Command {
+	return command({
+		name,
+		docs: { notice: true },
+		args: {},
+		slash: false,
+		text: { ignoreRest: true },
+		run: answer,
+	});
 }
 
 /** Whether Discord may run the command in DMs or in servers the bot isn't in. */

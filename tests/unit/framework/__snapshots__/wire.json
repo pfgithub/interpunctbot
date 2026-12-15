@@ -992,7 +992,7 @@
 			"components": []
 		}
 	},
-	"ip!autodelete add 1",
+	"ip!autodelete add ",
 	{
 		"send": "20",
 		"body": {
@@ -1020,19 +1020,6 @@
 			"components": []
 		}
 	},
-	"ip!autodelete add (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!autodelete add` has a new home. Autodelete rules are set up in one place now: `/autodelete` (or `autodelete`), then **Add a rule**, or **Edit** on a rule to change or remove it.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!autodelete add (as a member)",
 	{
 		"send": "20",
@@ -1046,7 +1033,7 @@
 			"components": []
 		}
 	},
-	"ip!autodelete remove 1",
+	"ip!autodelete remove ",
 	{
 		"send": "20",
 		"body": {
@@ -1074,19 +1061,6 @@
 			"components": []
 		}
 	},
-	"ip!autodelete remove (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, `ip!autodelete remove` has a new home. Autodelete rules are set up in one place now: `/autodelete` (or `autodelete`), then **Add a rule**, or **Edit** on a rule to change or remove it.",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!autodelete remove (as a member)",
 	{
 		"send": "20",
@@ -1100,7 +1074,7 @@
 			"components": []
 		}
 	},
-	"ip!autodelete restrict 1",
+	"ip!autodelete restrict ",
 	{
 		"send": "20",
 		"body": {
@@ -1135,19 +1109,6 @@
 			"components": []
 		}
 	},
-	"ip!autodelete restrict (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, <:error:0> The command `ip!autodelete restrict` has been removed.\n\nIt was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
 	"ip!autodelete restrict (as a member)",
 	{
 		"send": "20",
@@ -1161,7 +1122,7 @@
 			"components": []
 		}
 	},
-	"ip!autodelete bypass 1",
+	"ip!autodelete bypass ",
 	{
 		"send": "20",
 		"body": {
@@ -1191,19 +1152,6 @@
 				"users": [
 					"30"
 				],
-				"roles": []
-			},
-			"components": []
-		}
-	},
-	"ip!autodelete bypass (no args)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>, <:error:0> The command `ip!autodelete bypass` has been removed.\n\nIt was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
 				"roles": []
 			},
 			"components": []

@@ -64,6 +64,9 @@ const help = command({
 		const path = findPage(ctx, asked);
 		if (path === "/help") return await openHelp(ctx, HELP_HOME);
 		if (path === undefined) {
+			// an old command's name: what typing it answers, where it went or why it's gone
+			const notice = ctx.docs.notice(asked);
+			if (notice) return await notice(ctx);
 			const summary = ctx.docs.page(NOT_FOUND)?.description ?? "";
 			return fail(
 				raw(

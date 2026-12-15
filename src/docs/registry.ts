@@ -50,7 +50,7 @@ export type DocsPage = {
 	error?: true;
 	/**
 	 * Not generated on the website, so nothing links to it: help in Discord still shows
-	 * it (removed-command notices, owner and debug commands).
+	 * it (owner and debug commands).
 	 */
 	hidden?: boolean;
 };
@@ -82,13 +82,9 @@ export type DocsCommand = {
 	page: { path: string; help: HelpData } | undefined;
 };
 
-/** A docs page's path on interpunct.info ("/help/removed/channels spacing" → "/help/removed/channels-spacing"). */
-export function docsURLPath(docsPath: string): string {
-	return docsPath.replace(/ /g, "-");
-}
 /** A docs page's full URL, for links the bot sends. */
 export function docsURL(docsPath: string): string {
-	return "https://interpunct.info" + docsURLPath(docsPath);
+	return "https://interpunct.info" + docsPath;
 }
 
 /** Every page and command the docs know, looked up by path and by name. */
@@ -105,8 +101,12 @@ export class DocsRegistry {
 	) {
 		for (const page of pages) {
 			const p = page.path;
-			if (p.toLowerCase() !== p)
-				throw new Error("Docs path must be lowercase: " + p);
+			// the path is the page's address on the website as it is
+			if (!/^[a-z0-9/_-]+$/.test(p))
+				throw new Error(
+					"Docs path must be lowercase letters, digits, / _ and -: " +
+						p,
+				);
 			if (!p.startsWith("/"))
 				throw new Error("Docs path must start with /: " + p);
 			if (p.endsWith("/"))

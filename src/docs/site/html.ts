@@ -1,7 +1,7 @@
 // The website's HTML pieces: markers for placeholders and mentions that survive rendering,
 // escaping, command references with both forms, and Discord-style example messages.
 
-import { docsURLPath, type DocsRegistry } from "../registry";
+import type { DocsRegistry } from "../registry";
 import { slashParts, type SlashForm } from "../slash-forms";
 
 // Markers that survive until the end, where they become HTML or plain text:
@@ -48,7 +48,7 @@ const argHTML = (s: string) => finishText(escapeHtml(s));
 /** Docs path ("/help/fun/eval") → site URL ("/help/fun/eval/"). */
 export function siteURL(docsPath: string): string {
 	if (docsPath === "/index") return "/";
-	return docsURLPath(docsPath) + "/";
+	return docsPath + "/";
 }
 
 /** @name / #channel in example messages (HTML-escaped text) → mention chips, as Discord shows them. */

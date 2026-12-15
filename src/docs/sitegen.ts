@@ -50,7 +50,7 @@ export async function generateSite(
 	// the previous output
 	await fs.rm(contentDir, { recursive: true, force: true });
 
-	// hidden pages (removed-command notices, owner and debug commands) are only for help
+	// hidden pages (owner and debug commands) are only for help
 	// in Discord: a link to one from a page that is generated is a broken link
 	const paths = [...docs.pages()]
 		.filter((page) => !SKIP.has(page.path) && !page.hidden)
