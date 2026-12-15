@@ -32,30 +32,19 @@ export type Route = {
 const MIN = 60_000;
 
 /**
- * Every Discord REST route the bot uses. Keep in sync with the code: a route that's
- * missing here fails at runtime with "interpunct-edge: route not allowed" (and fails the
- * scenario tests that run through the edge).
+ * Every Discord REST route the bot calls, and no other. Keep in sync with the code: a route
+ * that's missing here fails at runtime with "interpunct-edge: route not allowed" (and fails
+ * the scenario tests that run through the edge); one the code no longer calls comes out.
  */
 export const ROUTES: Route[] = [
-	// startup (the shard count and gateway come from the edge's hello, not GET /gateway/bot)
-	{ method: "GET", template: "/users/@me" },
-	{ method: "GET", template: "/oauth2/applications/@me" },
+	// the application's id, for its emojis (src/bot/app-emojis.ts); the shard count and
+	// gateway come from the edge's hello
 	{ method: "GET", template: "/applications/@me" },
-	// slash command sync (global, and the development guild)
+	// slash command sync (src/bot/slash-command-manager.ts): read, create (POST overwrites a
+	// command of the same name) and delete global commands
 	{ method: "GET", template: "/applications/:app/commands" },
 	{ method: "POST", template: "/applications/:app/commands" },
-	{ method: "PATCH", template: "/applications/:app/commands/:command" },
 	{ method: "DELETE", template: "/applications/:app/commands/:command" },
-	{ method: "GET", template: "/applications/:app/guilds/:guild/commands" },
-	{ method: "POST", template: "/applications/:app/guilds/:guild/commands" },
-	{
-		method: "PATCH",
-		template: "/applications/:app/guilds/:guild/commands/:command",
-	},
-	{
-		method: "DELETE",
-		template: "/applications/:app/guilds/:guild/commands/:command",
-	},
 	// the bot's own emojis (src/bot/app-emojis.ts): read them, upload new ones, remove old ones
 	{ method: "GET", template: "/applications/:app/emojis" },
 	{
@@ -89,12 +78,6 @@ export const ROUTES: Route[] = [
 		template: "/channels/:channel/messages/:message/crosspost",
 	},
 	{ method: "POST", template: "/channels/:channel/typing" },
-	{ method: "GET", template: "/channels/:channel/pins" },
-	{ method: "PUT", template: "/channels/:channel/pins/:message" },
-	{ method: "DELETE", template: "/channels/:channel/pins/:message" },
-	{ method: "GET", template: "/channels/:channel/messages/pins" },
-	{ method: "PUT", template: "/channels/:channel/messages/pins/:message" },
-	{ method: "DELETE", template: "/channels/:channel/messages/pins/:message" },
 	// reactions
 	{
 		method: "GET",
@@ -112,12 +95,8 @@ export const ROUTES: Route[] = [
 		method: "DELETE",
 		template: "/channels/:channel/messages/:message/reactions/:emoji/:user",
 	},
-	{
-		method: "DELETE",
-		template: "/channels/:channel/messages/:message/reactions/:emoji",
-	},
 
-	// channels (tickets, channel commands)
+	// channels (tickets, channel commands): overwrites are set with PATCH, not one by one
 	{ method: "GET", template: "/channels/:channel" },
 	{ method: "PATCH", template: "/channels/:channel" },
 	{
@@ -125,8 +104,6 @@ export const ROUTES: Route[] = [
 		template: "/channels/:channel",
 		cap: { limit: 60, windowMs: MIN },
 	},
-	{ method: "PUT", template: "/channels/:channel/permissions/:overwrite" },
-	{ method: "DELETE", template: "/channels/:channel/permissions/:overwrite" },
 	{
 		method: "POST",
 		template: "/guilds/:guild/channels",
@@ -160,11 +137,6 @@ export const ROUTES: Route[] = [
 		method: "POST",
 		template: "/interactions/:interaction/:token/callback",
 		message: "interaction",
-		noAuth: true,
-	},
-	{
-		method: "GET",
-		template: "/webhooks/:app/:token/messages/:message",
 		noAuth: true,
 	},
 	{
@@ -203,7 +175,8 @@ function compile(routes: Route[]): CompiledRoute[] {
 					.map((seg) => {
 						if (seg.startsWith(":")) {
 							keys.push(seg.slice(1));
-							return "([^/]+)";
+							// never "@me": a route about the bot itself names it (/users/@me/channels)
+							return "(?!@me(?:/|$))([^/]+)";
 						}
 						return seg.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 					})
