@@ -26,7 +26,7 @@ describe("stats", () => {
 		return line ? Number(line.slice(series.length + 1)) : NaN;
 	}
 
-	it("KNOWN BUG: error_hidden and element_stale usage rows aren't exported", async () => {
+	it("exports every usage metric, and the 30-day ones the bot keeps", async () => {
 		const day = new Date().toISOString().slice(0, 10);
 		for (const [metric, key] of [
 			["error_hidden", "admins"],
@@ -45,19 +45,19 @@ describe("stats", () => {
 				text,
 				`interpunct_usage_guilds{metric="error_hidden_30d",key="admins"}`,
 			),
-		).toBeNaN();
+		).toBe(1);
 		expect(
 			value(
 				text,
 				`interpunct_usage_today{metric="error_hidden",key="admins"}`,
 			),
-		).toBeNaN();
+		).toBe(1);
 		expect(
 			value(
 				text,
 				`interpunct_usage_today{metric="element_stale",key="redrawn"}`,
 			),
-		).toBeNaN();
+		).toBe(1);
 	});
 
 	it("exports configured features, usage, table sizes and errors, and writes stats_daily", async () => {

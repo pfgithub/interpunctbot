@@ -21,7 +21,7 @@ import { logger } from "./log";
 import { Gauge } from "../lib/prometheus";
 import { registry } from "./bot-metrics";
 import { env } from "../env";
-import type { UsageMetric } from "./command-usage";
+import { ROLLING_METRICS, USAGE_METRICS } from "./command-usage";
 import { DAY_MS, utcDate, utcDay } from "../lib/utc-day";
 
 const log = logger("stats");
@@ -30,17 +30,9 @@ const DEFAULT_INTERVAL_MS = 15 * 60_000;
 const TABLE = "stats_daily";
 
 /** usage_daily metrics exported as today's totals (not `result`: interpunct_commands_total has it live). */
-const USAGE_METRICS: readonly UsageMetric[] = [
-	"kind",
-	"command",
-	"active",
-	"custom_command",
-	"unknown_command",
-	"autodelete",
-	"message_content",
-	"ticket",
-	"member_message",
-];
+const TODAY_METRICS = USAGE_METRICS.filter((m) => m !== "result");
+/** and as distinct guilds over 30 days */
+const ROLLING_ROWS = [...ROLLING_METRICS].map((m) => m + "_30d");
 
 const usageToday = new Gauge(
 	registry,
@@ -246,10 +238,7 @@ async function loadStats(
 		guilds: string | number;
 	}[] = await knex("usage_daily")
 		.where("day", day)
-		.whereIn("metric", [
-			...USAGE_METRICS,
-			...USAGE_METRICS.map((m) => m + "_30d"),
-		])
+		.whereIn("metric", [...TODAY_METRICS, ...ROLLING_ROWS])
 		.groupBy("metric", "key")
 		.select("metric", "key")
 		.sum({ count: "count", guilds: "guilds" });
