@@ -7,7 +7,7 @@ import type { Bot } from "../app";
 import { listingToken } from "../../config";
 import { totalGuildCount } from "../../observability/stats-ipc";
 import { log } from "../../observability/log";
-import { production } from "../../lib/errors";
+import { env } from "../../env";
 
 /** Set the bot's status (the server count) and post the count to the bot listings. */
 export async function updateActivity({
@@ -34,7 +34,7 @@ export async function updateActivity({
 					],
 					afk: false,
 					since: null,
-					status: production
+					status: env.production
 						? PresenceUpdateStatus.Online
 						: PresenceUpdateStatus.Idle,
 				},

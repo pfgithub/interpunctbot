@@ -1,13 +1,10 @@
 import { defineConfig } from "vitest/config";
 
+// Two projects: unit tests import the code directly; scenarios run the built bot, so only
+// they build it first (tests/harness/global-setup.ts). `npx vitest run --project unit` runs
+// the unit tests without a build.
 export default defineConfig({
 	test: {
-		include: ["tests/**/*.test.ts"],
-		globalSetup: ["tests/harness/global-setup.ts"],
-		// each scenario file boots its own bot process
-		pool: "forks",
-		testTimeout: 20_000,
-		hookTimeout: 60_000,
 		// npm run coverage: this covers the code the tests import directly; the bot
 		// processes' coverage comes from tests/harness/start-bot.ts, and
 		// tools/coverage-report/report.ts merges both
@@ -16,5 +13,25 @@ export default defineConfig({
 			reporter: ["json"],
 			reportsDirectory: "coverage/vitest",
 		},
+		projects: [
+			{
+				test: {
+					name: "unit",
+					include: ["tests/unit/**/*.test.ts"],
+					testTimeout: 20_000,
+				},
+			},
+			{
+				test: {
+					name: "scenarios",
+					include: ["tests/scenarios/**/*.test.ts"],
+					globalSetup: ["tests/harness/global-setup.ts"],
+					// each scenario file boots its own bot process
+					pool: "forks",
+					testTimeout: 20_000,
+					hookTimeout: 60_000,
+				},
+			},
+		],
 	},
 });

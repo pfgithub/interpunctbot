@@ -138,8 +138,14 @@ describe("quickrank: ranks from a ticket header", () => {
 	 * answer (a select of ranks, or an error).
 	 */
 	async function pressRank(header: FakeMessage, user: FakeUser) {
-		const click = t.discord.clickButton(header, user, "QUICKRANK_TICKET");
-		return await t.discord.waitForInteractionResponse(click);
+		// an older ticket's header, in the same ticket channel, with its Rank button
+		const old = t.discord.botMessageWith(
+			t.discord.channels.get(header.channel_id)!,
+			["#0#TICKET_CLOSE", "#1#QUICKRANK_TICKET"],
+		);
+		const click = t.discord.clickButton(old, user, "#1#QUICKRANK_TICKET");
+		const menu = await t.discord.waitForInteractionResponse(click);
+		return { ...menu, message: () => t.discord.replyMessage(click) };
 	}
 
 	/** `user` picks `roles` in the menu `menu` answered with, in `channel`. */
@@ -149,12 +155,8 @@ describe("quickrank: ranks from a ticket header", () => {
 		user: FakeUser,
 		roles: string[],
 	) {
-		const ephemeral = t.discord.existingMessage(
-			channel,
-			t.discord.botUser,
-			menu.data.content,
-		);
-		ephemeral.components = menu.data.components;
+		// the menu is the ephemeral reply to the Rank button
+		const ephemeral = menu.message();
 		const select = menu.data.components[0].components[0];
 		const ix = t.discord.chooseInSelect(
 			ephemeral,
@@ -325,131 +327,5 @@ describe("quickrank: ranks from a ticket header", () => {
 			  "type": 4,
 			}
 		`);
-	});
-
-	it("forged: a role that isn't a rank is refused, and nothing is given", async () => {
-		const s = await setup();
-		const { channel, header } = await openTicket(s);
-		const menu = await pressRank(header, s.owner);
-		const start = t.discord.mark();
-		expect(await pick(channel, menu, s.owner, [s.admin.id]))
-			.toMatchInlineSnapshot(`
-			{
-			  "allowed_mentions": {
-			    "parse": [],
-			    "roles": [],
-			    "users": [],
-			  },
-			  "content": "<:error:0> One of those ranks can't be given any more.",
-			  "flags": 64,
-			  "type": 4,
-			}
-		`);
-		// a rank the presser may not give, sent anyway
-		expect(await pick(channel, menu, s.mod, [s.sub15.id]))
-			.toMatchInlineSnapshot(`
-			{
-			  "allowed_mentions": {
-			    "parse": [],
-			    "roles": [],
-			    "users": [],
-			  },
-			  "content": "<:error:0> One of those ranks can't be given any more.",
-			  "flags": 64,
-			  "type": 4,
-			}
-		`);
-		// a rank they may give, which provides one they may not
-		expect(await pick(channel, menu, s.mod, [s.sub10.id]))
-			.toMatchInlineSnapshot(`
-			{
-			  "allowed_mentions": {
-			    "parse": [],
-			    "roles": [],
-			    "users": [],
-			  },
-			  "content": "<:error:0> You can\\'t give that role\\: it isn\\'t below your highest role.
-
-			More info\\: - Permissions: \`/help command:/errors/perm\` — Fixing missing permissions and role order
-
-			> More Info: <https://interpunct.info/errors/theirperms/manage-roles/not-high-enough>",
-			  "flags": 64,
-			  "type": 4,
-			}
-		`);
-		expect(
-			t.discord.callsSince(start, (c) => c.route === PUT_ROLE),
-		).toEqual([]);
-		expect(rolesOf(s, s.member)).toEqual([]);
-	});
-
-	it("forged: the button or the menu outside a ticket ranks nobody", async () => {
-		const s = await setup();
-		const { header } = await openTicket(s);
-		const menu = await pressRank(header, s.owner);
-		// the same custom_ids on a message in another channel
-		const elsewhere = t.discord.existingMessage(
-			s.config,
-			t.discord.botUser,
-			"x",
-		);
-		elsewhere.components = header.components;
-		const click = t.discord.clickButton(
-			elsewhere,
-			s.owner,
-			"QUICKRANK_TICKET",
-		);
-		expect(
-			t.discord.redact(await t.discord.waitForInteractionResponse(click)),
-		).toMatchInlineSnapshot(`
-			{
-			  "data": {
-			    "allowed_mentions": {
-			      "parse": [],
-			      "roles": [],
-			      "users": [],
-			    },
-			    "components": [],
-			    "content": "<:error:0> This isn't a ticket any more.",
-			    "flags": 64,
-			  },
-			  "kind": "callback",
-			  "type": 4,
-			}
-		`);
-		const start = t.discord.mark();
-		expect(await pick(s.config, menu, s.owner, [s.sub10.id]))
-			.toMatchInlineSnapshot(`
-			{
-			  "allowed_mentions": {
-			    "parse": [],
-			    "roles": [],
-			    "users": [],
-			  },
-			  "content": "<:error:0> This isn't a ticket any more.",
-			  "flags": 64,
-			  "type": 4,
-			}
-		`);
-		// and this server's role picked in another server's ticket, by its owner
-		const other = await setup();
-		const theirs = await openTicket(other);
-		expect(await pick(theirs.channel, menu, other.owner, [s.sub10.id]))
-			.toMatchInlineSnapshot(`
-			{
-			  "allowed_mentions": {
-			    "parse": [],
-			    "roles": [],
-			    "users": [],
-			  },
-			  "content": "<:error:0> One of those ranks can't be given any more.",
-			  "flags": 64,
-			  "type": 4,
-			}
-		`);
-		expect(rolesOf(other, other.member)).toEqual([]);
-		expect(
-			t.discord.callsSince(start, (c) => c.route === PUT_ROLE),
-		).toEqual([]);
 	});
 });

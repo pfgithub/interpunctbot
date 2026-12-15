@@ -2,7 +2,7 @@
 // collected and writes the report.
 //
 // - coverage/vitest/coverage-final.json: the code the tests import directly (vitest's v8
-//   provider; a few files: tests/unit, tests/edge)
+//   provider; a few files: tests/unit)
 // - coverage/bot/*.json: V8 coverage of built/ from every bot and edge process
 //   (tests/harness/start-bot.ts), mapped back to the TypeScript through the inline source maps
 //   with the converter and parser vitest's provider uses

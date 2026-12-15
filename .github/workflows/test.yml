@@ -53,9 +53,51 @@ jobs:
               run: nix flake check --no-build
             - name: Build the bot package
               run: nix build .#default --no-link -L
-            # the alert and recording rules (no KVM needed; the VM tests run in flake-update.yml)
-            - name: Monitoring rules
-              run: nix build .#checks.x86_64-linux.monitoring-rules --no-link -L
+            # the alert and recording rules, and the older option names (no KVM needed)
+            - name: Monitoring rules and option names
+              run: nix build --no-link -L .#checks.x86_64-linux.monitoring-rules .#checks.x86_64-linux.option-names
+    nixos-vm-tests:
+        # the NixOS VM tests: the module with Postgres and the fake Discord (vm), monitoring
+        # behind Caddy (vm-monitoring) and the deploy script's switch and rollback (deploy).
+        # Always when Deploy calls this workflow (inputs.ref is set), so no deploy skips them;
+        # on pushes and pull requests only when nix/ or the flake changed. GitHub's hosted
+        # Linux runners have KVM; the udev rule lets the nix build users open /dev/kvm.
+        runs-on: ubuntu-latest
+        timeout-minutes: 90
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  ref: ${{ inputs.ref || github.sha }}
+                  fetch-depth: 0
+            - name: Needed?
+              id: needed
+              env:
+                  CALLED_FOR: ${{ inputs.ref }}
+                  BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+              run: |
+                  if [ -n "$CALLED_FOR" ]; then run=true
+                  elif [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then run=true
+                  elif git diff --quiet "$BASE" HEAD -- nix flake.nix flake.lock; then run=false
+                  else run=true
+                  fi
+                  echo "run=$run" >> "$GITHUB_OUTPUT"
+                  echo "NixOS VM tests: $run" >> "$GITHUB_STEP_SUMMARY"
+            - name: Enable KVM
+              if: steps.needed.outputs.run == 'true'
+              run: |
+                  echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+                  sudo udevadm control --reload-rules
+                  sudo udevadm trigger --name-match=kvm
+            - uses: cachix/install-nix-action@v32
+              if: steps.needed.outputs.run == 'true'
+              with:
+                  extra_nix_config: |
+                      system-features = nixos-test benchmark big-parallel kvm
+            - name: VM tests
+              if: steps.needed.outputs.run == 'true'
+              run: |
+                  nix build -L --no-link .#checks.x86_64-linux.vm \
+                      .#checks.x86_64-linux.vm-monitoring .#checks.x86_64-linux.deploy
     test-postgres:
         # production runs Postgres; the default suite runs on SQLite
         runs-on: ubuntu-latest

@@ -1,0 +1,407 @@
+// The fake Discord's world: ids, permissions, users, guilds, channels, roles, members and
+// messages, and how they look on the wire.
+
+import { PermissionFlagsBits as P } from "discord-api-types/v10";
+import type { FakeDiscord } from "../fake-discord";
+
+export { P as Perm };
+
+const DISCORD_EPOCH = 1420070400000n;
+let snowflakeCounter = 0n;
+export function snowflake(at: number = Date.now()): string {
+	const ms = BigInt(at) - DISCORD_EPOCH;
+	snowflakeCounter = (snowflakeCounter + 1n) & 0xfffn;
+	return ((ms << 22n) | (1n << 17n) | snowflakeCounter).toString();
+}
+
+/** The shard a guild's events go to (Discord's formula). */
+export function shardOf(guildId: string, shardCount: number): number {
+	return Number((BigInt(guildId) >> 22n) % BigInt(shardCount));
+}
+
+export const ALL_PERMISSIONS = Object.values(P).reduce((a, b) => a | b, 0n);
+/** Roughly what a freshly invited bot / @everyone role gets. */
+export const DEFAULT_EVERYONE =
+	P.ViewChannel |
+	P.SendMessages |
+	P.ReadMessageHistory |
+	P.AddReactions |
+	P.EmbedLinks |
+	P.AttachFiles |
+	P.UseExternalEmojis |
+	P.CreateInstantInvite |
+	P.ChangeNickname;
+
+export type FakeUser = {
+	id: string;
+	username: string;
+	discriminator: string;
+	global_name: string | null;
+	avatar: null;
+	bot?: boolean;
+};
+export type FakeRole = {
+	id: string;
+	name: string;
+	permissions: bigint;
+	position: number;
+	/** anyone may @mention it */ mentionable?: boolean;
+	/** an integration's role (a bot's own, the booster role) */ managed?: boolean;
+};
+export type FakeOverwrite = {
+	id: string;
+	type: 0 | 1;
+	allow: bigint;
+	deny: bigint;
+};
+export type FakeChannel = {
+	id: string;
+	guild_id: string;
+	name: string;
+	type: number;
+	position: number;
+	permission_overwrites: FakeOverwrite[];
+	last_message_id: string | null;
+};
+export type FakeMember = {
+	user: FakeUser;
+	roles: string[];
+	joined_at: string;
+	/** the server nickname */
+	nick?: string;
+};
+export type FakeMessage = {
+	id: string;
+	channel_id: string;
+	guild_id?: string;
+	author: FakeUser;
+	interaction?: unknown;
+	/** set on an interaction reply stored as a message (storeInteractionReplies) */
+	interaction_metadata?: unknown;
+	poll?: unknown;
+	content: string;
+	webhook_id?: string;
+	type: number;
+	pinned: boolean;
+	timestamp: string;
+	edited_timestamp: string | null;
+	embeds: unknown[];
+	attachments: unknown[];
+	components: unknown[];
+	mentions: unknown[];
+	mention_roles: string[];
+	reactions: { emoji: string; user_ids: string[] }[];
+	flags: number;
+	message_reference?: unknown;
+	deleted: boolean;
+};
+
+export class FakeGuild {
+	readonly id: string;
+	readonly channels: FakeChannel[] = [];
+	readonly roles: FakeRole[] = [];
+	readonly members = new Map<string, FakeMember>();
+	/** Set once the bot has been sent GUILD_CREATE; later changes are sent as events. */
+	delivered = false;
+	/** In an outage (guildOutage): a new session's READY lists it, but no GUILD_CREATE follows. */
+	unavailable = false;
+
+	constructor(
+		readonly discord: FakeDiscord,
+		public name: string,
+		readonly owner: FakeUser,
+		id?: string,
+	) {
+		this.id = id ?? snowflake();
+		discord.names.set(this.id, `guild:${name}`);
+		this.roles.push({
+			id: this.id,
+			name: "@everyone",
+			permissions: DEFAULT_EVERYONE,
+			position: 0,
+		});
+		this.addMember(owner);
+	}
+
+	/** The guild's system channel (where Discord posts joins); set before delivery. */
+	systemChannelId: string | null = null;
+
+	get ownerId(): string {
+		return this.owner.id;
+	}
+
+	get everyone(): FakeRole {
+		// pushed by the constructor
+		return this.roles[0]!;
+	}
+
+	addRole(name: string, permissions: bigint = 0n): FakeRole {
+		const role = {
+			id: snowflake(),
+			name,
+			permissions,
+			position: this.roles.length,
+		};
+		this.roles.push(role);
+		this.discord.names.set(role.id, `role:${name}`);
+		if (this.delivered)
+			this.discord.dispatch("GUILD_ROLE_CREATE", {
+				guild_id: this.id,
+				role: roleToApi(role),
+			});
+		return role;
+	}
+
+	/** Allow anyone to @mention the role (or not); GUILD_ROLE_UPDATE once delivered. */
+	setRoleMentionable(role: FakeRole, mentionable: boolean): void {
+		role.mentionable = mentionable;
+		if (this.delivered)
+			this.discord.dispatch("GUILD_ROLE_UPDATE", {
+				guild_id: this.id,
+				role: roleToApi(role),
+			});
+	}
+
+	setRolePermissions(role: FakeRole, permissions: bigint): void {
+		role.permissions = permissions;
+		if (this.delivered)
+			this.discord.dispatch("GUILD_ROLE_UPDATE", {
+				guild_id: this.id,
+				role: roleToApi(role),
+			});
+	}
+
+	/** `id`: a fixed id, for rows seeded before the bot starts (useBot's beforeStart). */
+	addChannel(
+		name: string,
+		opts: {
+			overwrites?: FakeOverwrite[];
+			type?: number;
+			parent_id?: string;
+			topic?: string;
+			id?: string;
+		} = {},
+	): FakeChannel {
+		const channel: FakeChannel = {
+			id: opts.id ?? snowflake(),
+			guild_id: this.id,
+			name,
+			type: opts.type ?? 0,
+			position: this.channels.length,
+			permission_overwrites: opts.overwrites ?? [],
+			last_message_id: null,
+			// set before CHANNEL_CREATE goes out, so the event carries them
+			...(opts.parent_id ? { parent_id: opts.parent_id } : {}),
+			...(opts.topic ? { topic: opts.topic } : {}),
+		};
+		this.channels.push(channel);
+		this.discord.channels.set(channel.id, channel);
+		this.discord.names.set(channel.id, `channel:${name}`);
+		if (this.delivered)
+			this.discord.dispatch("CHANNEL_CREATE", channelToApi(channel));
+		return channel;
+	}
+
+	/** A member changes a channel's permissions in Discord's own settings (CHANNEL_UPDATE). */
+	setOverwrites(channel: FakeChannel, overwrites: FakeOverwrite[]): void {
+		channel.permission_overwrites = overwrites;
+		if (this.delivered)
+			this.discord.dispatch("CHANNEL_UPDATE", channelToApi(channel));
+	}
+
+	/** Adds a member. After delivery this is a user joining (GUILD_MEMBER_ADD). */
+	addMember(user: FakeUser, roles: FakeRole[] = []): FakeMember {
+		const member = {
+			user,
+			roles: roles.map((r) => r.id),
+			joined_at: new Date().toISOString(),
+		};
+		this.members.set(user.id, member);
+		if (this.delivered)
+			this.discord.dispatch("GUILD_MEMBER_ADD", {
+				guild_id: this.id,
+				...memberToApi(member),
+			});
+		return member;
+	}
+
+	/** Position of the user's highest role (0 = only @everyone). */
+	highestRolePosition(userId: string): number {
+		const m = this.members.get(userId);
+		if (!m) return 0;
+		return Math.max(
+			0,
+			...m.roles.map(
+				(rid) => this.roles.find((r) => r.id === rid)?.position ?? 0,
+			),
+		);
+	}
+
+	/** Discord's permission algorithm: base guild perms, then channel overwrites. */
+	permissionsFor(userId: string, channel?: FakeChannel): bigint {
+		if (userId === this.ownerId) return ALL_PERMISSIONS;
+		const member = this.members.get(userId);
+		if (!member) return 0n;
+		let perms = this.everyone.permissions;
+		for (const rid of member.roles)
+			perms |= this.roles.find((r) => r.id === rid)?.permissions ?? 0n;
+		if (perms & P.Administrator) return ALL_PERMISSIONS;
+		if (!channel) return perms;
+		const ow = channel.permission_overwrites;
+		const apply = (o?: FakeOverwrite) => {
+			if (o) perms = (perms & ~o.deny) | o.allow;
+		};
+		apply(ow.find((o) => o.id === this.id));
+		let allow = 0n,
+			deny = 0n;
+		for (const o of ow) {
+			if (
+				o.type === 0 &&
+				o.id !== this.id &&
+				member.roles.includes(o.id)
+			) {
+				allow |= o.allow;
+				deny |= o.deny;
+			}
+		}
+		perms = (perms & ~deny) | allow;
+		apply(ow.find((o) => o.type === 1 && o.id === userId));
+		return perms;
+	}
+
+	toGatewayPayload(): unknown {
+		return {
+			id: this.id,
+			name: this.name,
+			icon: null,
+			splash: null,
+			discovery_splash: null,
+			banner: null,
+			description: null,
+			owner_id: this.ownerId,
+			afk_channel_id: null,
+			afk_timeout: 300,
+			verification_level: 0,
+			default_message_notifications: 0,
+			explicit_content_filter: 0,
+			mfa_level: 0,
+			nsfw_level: 0,
+			premium_tier: 0,
+			premium_progress_bar_enabled: false,
+			application_id: null,
+			system_channel_id: this.systemChannelId,
+			system_channel_flags: 0,
+			rules_channel_id: null,
+			public_updates_channel_id: null,
+			vanity_url_code: null,
+			preferred_locale: "en-US",
+			features: [],
+			emojis: ((this as any).emojis ?? []).map(emojiToApi),
+			stickers: [],
+			roles: this.roles.map(roleToApi),
+			joined_at: new Date().toISOString(),
+			large: false,
+			unavailable: false,
+			member_count: this.members.size,
+			members: [...this.members.values()].map(memberToApi),
+			channels: this.channels.map((c) => channelToApi(c, false)),
+			threads: [],
+			presences: [],
+			voice_states: [],
+			stage_instances: [],
+			guild_scheduled_events: [],
+		};
+	}
+}
+
+export function pickChannelExtras(c: FakeChannel): Record<string, unknown> {
+	const x = c as any;
+	return {
+		...(x.rate_limit_per_user !== undefined
+			? { rate_limit_per_user: x.rate_limit_per_user }
+			: {}),
+		...(x.topic !== undefined ? { topic: x.topic } : {}),
+		...(x.parent_id !== undefined ? { parent_id: x.parent_id } : {}),
+	};
+}
+
+// quickrank/settings: custom emoji payload
+export function emojiToApi(e: { id: string; name: string; roles: string[] }) {
+	return {
+		id: e.id,
+		name: e.name,
+		roles: e.roles,
+		require_colons: true,
+		managed: false,
+		animated: false,
+		available: true,
+	};
+}
+
+export function roleToApi(r: FakeRole) {
+	return {
+		id: r.id,
+		name: r.name,
+		color: 0,
+		colors: {
+			primary_color: 0,
+			secondary_color: null,
+			tertiary_color: null,
+		},
+		hoist: false,
+		icon: null,
+		unicode_emoji: null,
+		position: r.position,
+		permissions: r.permissions.toString(),
+		managed: r.managed ?? false,
+		mentionable: r.mentionable ?? false,
+		flags: 0,
+	};
+}
+export function memberToApi(m: FakeMember) {
+	return {
+		user: m.user,
+		nick: m.nick ?? null,
+		avatar: null,
+		roles: m.roles,
+		joined_at: m.joined_at,
+		premium_since: null,
+		deaf: false,
+		mute: false,
+		flags: 0,
+		pending: false,
+	};
+}
+export function channelToApi(
+	c: FakeChannel,
+	withGuild = true,
+): Record<string, unknown> {
+	if (c.type === 1)
+		return {
+			id: c.id,
+			type: 1,
+			last_message_id: c.last_message_id,
+			recipients: [(c as any).recipient],
+		};
+	return {
+		id: c.id,
+		type: c.type,
+		...(withGuild ? { guild_id: c.guild_id } : {}),
+		name: c.name,
+		position: c.position,
+		parent_id: null,
+		topic: null,
+		nsfw: false,
+		rate_limit_per_user: 0,
+		last_message_id: c.last_message_id,
+		permission_overwrites: c.permission_overwrites.map((o) => ({
+			id: o.id,
+			type: o.type,
+			allow: o.allow.toString(),
+			deny: o.deny.toString(),
+		})),
+		...pickChannelExtras(c),
+	};
+}
+
+/** Routes whose answers wait until released (FakeDiscord.heldResponses). */

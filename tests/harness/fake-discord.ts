@@ -7,524 +7,58 @@
 //
 // Any REST route that isn't implemented is answered with an error AND recorded
 // in `unhandled`; `useBot` fails the test if any are left at its end.
-// Implement routes as the bot turns out to need them.
+// Implement routes as the bot turns out to need them (fake-discord/routes.ts).
+//
+// The parts: fake-discord/world.ts (ids, permissions, the world's objects and how they look
+// on the wire), protocol.ts (recorded calls, Discord's errors, pings, held responses),
+// checks.ts (what Discord refuses in a body), routes.ts (the REST routes) and text.ts.
+// This file has the FakeDiscord itself: the HTTP and gateway servers, what tests do in the
+// world, and waiting. Its members without `private` that look internal are routes.ts's.
 
 import { EventEmitter } from "node:events";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { WebSocketServer, WebSocket } from "ws";
-import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { Latency } from "./latency.ts";
+import {
+	ALL_PERMISSIONS,
+	FakeGuild,
+	Perm as P,
+	channelToApi,
+	emojiToApi,
+	memberToApi,
+	roleToApi,
+	shardOf,
+	snowflake,
+	type FakeChannel,
+	type FakeMessage,
+	type FakeUser,
+} from "./fake-discord/world";
+import {
+	DiscordError,
+	EPHEMERAL,
+	HeldResponses,
+	LOADING,
+	MESSAGE_ROUTES,
+	effectivePings,
+	type RecordedCall,
+	type RecordedPing,
+	type RouteHandler,
+	type RouteParams,
+	type RouteResult,
+} from "./fake-discord/protocol";
+import { textDisplays } from "./fake-discord/text";
+import { checkMessageBody } from "./fake-discord/checks";
+import { installRoutes } from "./fake-discord/routes";
 
-export { P as Perm };
-
-const DISCORD_EPOCH = 1420070400000n;
-let snowflakeCounter = 0n;
-export function snowflake(at: number = Date.now()): string {
-	const ms = BigInt(at) - DISCORD_EPOCH;
-	snowflakeCounter = (snowflakeCounter + 1n) & 0xfffn;
-	return ((ms << 22n) | (1n << 17n) | snowflakeCounter).toString();
-}
-
-/** The shard a guild's events go to (Discord's formula). */
-export function shardOf(guildId: string, shardCount: number): number {
-	return Number((BigInt(guildId) >> 22n) % BigInt(shardCount));
-}
-
-export const ALL_PERMISSIONS = Object.values(P).reduce((a, b) => a | b, 0n);
-/** Roughly what a freshly invited bot / @everyone role gets. */
-export const DEFAULT_EVERYONE =
-	P.ViewChannel |
-	P.SendMessages |
-	P.ReadMessageHistory |
-	P.AddReactions |
-	P.EmbedLinks |
-	P.AttachFiles |
-	P.UseExternalEmojis |
-	P.CreateInstantInvite |
-	P.ChangeNickname;
-
-export type FakeUser = {
-	id: string;
-	username: string;
-	discriminator: string;
-	global_name: string | null;
-	avatar: null;
-	bot?: boolean;
-};
-export type FakeRole = {
-	id: string;
-	name: string;
-	permissions: bigint;
-	position: number;
-	/** anyone may @mention it */ mentionable?: boolean;
-	/** an integration's role (a bot's own, the booster role) */ managed?: boolean;
-};
-export type FakeOverwrite = {
-	id: string;
-	type: 0 | 1;
-	allow: bigint;
-	deny: bigint;
-};
-export type FakeChannel = {
-	id: string;
-	guild_id: string;
-	name: string;
-	type: number;
-	position: number;
-	permission_overwrites: FakeOverwrite[];
-	last_message_id: string | null;
-};
-export type FakeMember = {
-	user: FakeUser;
-	roles: string[];
-	joined_at: string;
-	/** the server nickname */
-	nick?: string;
-};
-export type FakeMessage = {
-	id: string;
-	channel_id: string;
-	guild_id?: string;
-	author: FakeUser;
-	interaction?: unknown;
-	/** set on an interaction reply stored as a message (storeInteractionReplies) */
-	interaction_metadata?: unknown;
-	poll?: unknown;
-	content: string;
-	webhook_id?: string;
-	type: number;
-	pinned: boolean;
-	timestamp: string;
-	edited_timestamp: string | null;
-	embeds: unknown[];
-	attachments: unknown[];
-	components: unknown[];
-	mentions: unknown[];
-	mention_roles: string[];
-	reactions: { emoji: string; user_ids: string[] }[];
-	flags: number;
-	message_reference?: unknown;
-	deleted: boolean;
-};
-
-export type RecordedCall = {
-	method: string;
-	/** e.g. "/channels/123/messages" (without the /api/v10 prefix) */
-	path: string;
-	/** e.g. "POST /channels/:channel_id/messages" */
-	route: string;
-	params: Record<string, string>;
-	query: Record<string, string>;
-	body: any;
-	/** the Authorization header the request came with */
-	authorization?: string;
-	/** X-Audit-Log-Reason, decoded */
-	auditLogReason?: string;
-	status: number;
-	/** wall-clock ms, for timing assertions */
-	at: number;
-	/** position in `calls`; compare against mark() for ordering */
-	index: number;
-};
-
-type RouteResult = { status: number; body?: unknown };
-/** The `:name` segments of a route template, as an object of strings. */
-type RouteParams<T extends string> =
-	T extends `${string}:${infer K}/${infer Rest}`
-		? { [k in K]: string } & RouteParams<Rest>
-		: T extends `${string}:${infer K}`
-			? { [k in K]: string }
-			: unknown;
-type RouteHandler<P = Record<string, string>> = (ctx: {
-	params: P;
-	query: Record<string, string>;
-	body: any;
-}) => RouteResult | Promise<RouteResult>;
-
-/** A bot message whose effective allowed_mentions would ping @everyone/@here or a role. */
-export type RecordedPing = {
-	route: string;
-	mentions: string[];
-	content: string;
-	allowed_mentions: unknown;
-};
-
-/**
- * What a message would ping, by Discord's rules: no `allowed_mentions` means
- * parse everything in the content; otherwise only the `parse` types plus the
- * listed `roles` ids. (User pings are not tracked.)
- */
-export function effectivePings(body: any): string[] {
-	if (!body || typeof body.content !== "string") return [];
-	const content: string = body.content;
-	const am = body.allowed_mentions;
-	const parse: string[] =
-		am == null ? ["everyone", "roles", "users"] : (am.parse ?? []);
-	const res: string[] = [];
-	for (const m of content.matchAll(/@(everyone|here)/g)) {
-		if (parse.includes("everyone")) res.push("@" + m[1]);
-	}
-	for (const m of content.matchAll(/<@&(\d+)>/g)) {
-		if (parse.includes("roles") || (am?.roles ?? []).includes(m[1]))
-			res.push(`<@&${m[1]}>`);
-	}
-	return res;
-}
-
-class DiscordError extends Error {
-	constructor(
-		public status: number,
-		public code: number,
-		message: string,
-	) {
-		super(message);
-	}
-}
-
-const EPHEMERAL = 1 << 6;
-/** A deferred interaction reply still "thinking". */
-const LOADING = 1 << 7;
-
-/** Routes that create or edit a message as the bot (checked by checkPings). */
-const MESSAGE_ROUTES = new Set([
-	"POST /channels/:channel_id/messages",
-	"PATCH /channels/:channel_id/messages/:message_id",
-	"POST /interactions/:interaction_id/:token/callback",
-	"PATCH /webhooks/:app/:token/messages/@original",
-	"POST /webhooks/:app/:token",
-	"PATCH /webhooks/:app/:token/messages/:message_id",
-]);
-
-export class FakeGuild {
-	readonly id: string;
-	readonly channels: FakeChannel[] = [];
-	readonly roles: FakeRole[] = [];
-	readonly members = new Map<string, FakeMember>();
-	/** Set once the bot has been sent GUILD_CREATE; later changes are sent as events. */
-	delivered = false;
-	/** In an outage (guildOutage): a new session's READY lists it, but no GUILD_CREATE follows. */
-	unavailable = false;
-
-	constructor(
-		readonly discord: FakeDiscord,
-		public name: string,
-		readonly owner: FakeUser,
-		id?: string,
-	) {
-		this.id = id ?? snowflake();
-		discord.names.set(this.id, `guild:${name}`);
-		this.roles.push({
-			id: this.id,
-			name: "@everyone",
-			permissions: DEFAULT_EVERYONE,
-			position: 0,
-		});
-		this.addMember(owner);
-	}
-
-	/** The guild's system channel (where Discord posts joins); set before delivery. */
-	systemChannelId: string | null = null;
-
-	get ownerId(): string {
-		return this.owner.id;
-	}
-
-	get everyone(): FakeRole {
-		// pushed by the constructor
-		return this.roles[0]!;
-	}
-
-	addRole(name: string, permissions: bigint = 0n): FakeRole {
-		const role = {
-			id: snowflake(),
-			name,
-			permissions,
-			position: this.roles.length,
-		};
-		this.roles.push(role);
-		this.discord.names.set(role.id, `role:${name}`);
-		if (this.delivered)
-			this.discord.dispatch("GUILD_ROLE_CREATE", {
-				guild_id: this.id,
-				role: roleToApi(role),
-			});
-		return role;
-	}
-
-	/** Allow anyone to @mention the role (or not); GUILD_ROLE_UPDATE once delivered. */
-	setRoleMentionable(role: FakeRole, mentionable: boolean): void {
-		role.mentionable = mentionable;
-		if (this.delivered)
-			this.discord.dispatch("GUILD_ROLE_UPDATE", {
-				guild_id: this.id,
-				role: roleToApi(role),
-			});
-	}
-
-	setRolePermissions(role: FakeRole, permissions: bigint): void {
-		role.permissions = permissions;
-		if (this.delivered)
-			this.discord.dispatch("GUILD_ROLE_UPDATE", {
-				guild_id: this.id,
-				role: roleToApi(role),
-			});
-	}
-
-	/** `id`: a fixed id, for rows seeded before the bot starts (useBot's beforeStart). */
-	addChannel(
-		name: string,
-		opts: {
-			overwrites?: FakeOverwrite[];
-			type?: number;
-			parent_id?: string;
-			topic?: string;
-			id?: string;
-		} = {},
-	): FakeChannel {
-		const channel: FakeChannel = {
-			id: opts.id ?? snowflake(),
-			guild_id: this.id,
-			name,
-			type: opts.type ?? 0,
-			position: this.channels.length,
-			permission_overwrites: opts.overwrites ?? [],
-			last_message_id: null,
-			// set before CHANNEL_CREATE goes out, so the event carries them
-			...(opts.parent_id ? { parent_id: opts.parent_id } : {}),
-			...(opts.topic ? { topic: opts.topic } : {}),
-		};
-		this.channels.push(channel);
-		this.discord.channels.set(channel.id, channel);
-		this.discord.names.set(channel.id, `channel:${name}`);
-		if (this.delivered)
-			this.discord.dispatch("CHANNEL_CREATE", channelToApi(channel));
-		return channel;
-	}
-
-	/** A member changes a channel's permissions in Discord's own settings (CHANNEL_UPDATE). */
-	setOverwrites(channel: FakeChannel, overwrites: FakeOverwrite[]): void {
-		channel.permission_overwrites = overwrites;
-		if (this.delivered)
-			this.discord.dispatch("CHANNEL_UPDATE", channelToApi(channel));
-	}
-
-	/** Adds a member. After delivery this is a user joining (GUILD_MEMBER_ADD). */
-	addMember(user: FakeUser, roles: FakeRole[] = []): FakeMember {
-		const member = {
-			user,
-			roles: roles.map((r) => r.id),
-			joined_at: new Date().toISOString(),
-		};
-		this.members.set(user.id, member);
-		if (this.delivered)
-			this.discord.dispatch("GUILD_MEMBER_ADD", {
-				guild_id: this.id,
-				...memberToApi(member),
-			});
-		return member;
-	}
-
-	/** Position of the user's highest role (0 = only @everyone). */
-	highestRolePosition(userId: string): number {
-		const m = this.members.get(userId);
-		if (!m) return 0;
-		return Math.max(
-			0,
-			...m.roles.map(
-				(rid) => this.roles.find((r) => r.id === rid)?.position ?? 0,
-			),
-		);
-	}
-
-	/** Discord's permission algorithm: base guild perms, then channel overwrites. */
-	permissionsFor(userId: string, channel?: FakeChannel): bigint {
-		if (userId === this.ownerId) return ALL_PERMISSIONS;
-		const member = this.members.get(userId);
-		if (!member) return 0n;
-		let perms = this.everyone.permissions;
-		for (const rid of member.roles)
-			perms |= this.roles.find((r) => r.id === rid)?.permissions ?? 0n;
-		if (perms & P.Administrator) return ALL_PERMISSIONS;
-		if (!channel) return perms;
-		const ow = channel.permission_overwrites;
-		const apply = (o?: FakeOverwrite) => {
-			if (o) perms = (perms & ~o.deny) | o.allow;
-		};
-		apply(ow.find((o) => o.id === this.id));
-		let allow = 0n,
-			deny = 0n;
-		for (const o of ow) {
-			if (
-				o.type === 0 &&
-				o.id !== this.id &&
-				member.roles.includes(o.id)
-			) {
-				allow |= o.allow;
-				deny |= o.deny;
-			}
-		}
-		perms = (perms & ~deny) | allow;
-		apply(ow.find((o) => o.type === 1 && o.id === userId));
-		return perms;
-	}
-
-	toGatewayPayload(): unknown {
-		return {
-			id: this.id,
-			name: this.name,
-			icon: null,
-			splash: null,
-			discovery_splash: null,
-			banner: null,
-			description: null,
-			owner_id: this.ownerId,
-			afk_channel_id: null,
-			afk_timeout: 300,
-			verification_level: 0,
-			default_message_notifications: 0,
-			explicit_content_filter: 0,
-			mfa_level: 0,
-			nsfw_level: 0,
-			premium_tier: 0,
-			premium_progress_bar_enabled: false,
-			application_id: null,
-			system_channel_id: this.systemChannelId,
-			system_channel_flags: 0,
-			rules_channel_id: null,
-			public_updates_channel_id: null,
-			vanity_url_code: null,
-			preferred_locale: "en-US",
-			features: [],
-			emojis: ((this as any).emojis ?? []).map(emojiToApi),
-			stickers: [],
-			roles: this.roles.map(roleToApi),
-			joined_at: new Date().toISOString(),
-			large: false,
-			unavailable: false,
-			member_count: this.members.size,
-			members: [...this.members.values()].map(memberToApi),
-			channels: this.channels.map((c) => channelToApi(c, false)),
-			threads: [],
-			presences: [],
-			voice_states: [],
-			stage_instances: [],
-			guild_scheduled_events: [],
-		};
-	}
-}
-
-function pickChannelExtras(c: FakeChannel): Record<string, unknown> {
-	const x = c as any;
-	return {
-		...(x.rate_limit_per_user !== undefined
-			? { rate_limit_per_user: x.rate_limit_per_user }
-			: {}),
-		...(x.topic !== undefined ? { topic: x.topic } : {}),
-		...(x.parent_id !== undefined ? { parent_id: x.parent_id } : {}),
-	};
-}
-
-// quickrank/settings: custom emoji payload
-function emojiToApi(e: { id: string; name: string; roles: string[] }) {
-	return {
-		id: e.id,
-		name: e.name,
-		roles: e.roles,
-		require_colons: true,
-		managed: false,
-		animated: false,
-		available: true,
-	};
-}
-
-function roleToApi(r: FakeRole) {
-	return {
-		id: r.id,
-		name: r.name,
-		color: 0,
-		colors: {
-			primary_color: 0,
-			secondary_color: null,
-			tertiary_color: null,
-		},
-		hoist: false,
-		icon: null,
-		unicode_emoji: null,
-		position: r.position,
-		permissions: r.permissions.toString(),
-		managed: r.managed ?? false,
-		mentionable: r.mentionable ?? false,
-		flags: 0,
-	};
-}
-function memberToApi(m: FakeMember) {
-	return {
-		user: m.user,
-		nick: m.nick ?? null,
-		avatar: null,
-		roles: m.roles,
-		joined_at: m.joined_at,
-		premium_since: null,
-		deaf: false,
-		mute: false,
-		flags: 0,
-		pending: false,
-	};
-}
-function channelToApi(
-	c: FakeChannel,
-	withGuild = true,
-): Record<string, unknown> {
-	if (c.type === 1)
-		return {
-			id: c.id,
-			type: 1,
-			last_message_id: c.last_message_id,
-			recipients: [(c as any).recipient],
-		};
-	return {
-		id: c.id,
-		type: c.type,
-		...(withGuild ? { guild_id: c.guild_id } : {}),
-		name: c.name,
-		position: c.position,
-		parent_id: null,
-		topic: null,
-		nsfw: false,
-		rate_limit_per_user: 0,
-		last_message_id: c.last_message_id,
-		permission_overwrites: c.permission_overwrites.map((o) => ({
-			id: o.id,
-			type: o.type,
-			allow: o.allow.toString(),
-			deny: o.deny.toString(),
-		})),
-		...pickChannelExtras(c),
-	};
-}
-
-/** Routes whose answers wait until released (FakeDiscord.heldResponses). */
-export class HeldResponses {
-	private held = new Map<string, { done: Promise<void>; release(): void }>();
-	/** Holds the route's answers until the returned function runs (or clear()). */
-	hold(route: string): () => void {
-		this.held.get(route)?.release();
-		let release!: () => void;
-		const done = new Promise<void>((r) => (release = r));
-		this.held.set(route, { done, release });
-		return release;
-	}
-	/** Waits while the route is held. */
-	async wait(route: string): Promise<void> {
-		await this.held.get(route)?.done;
-	}
-	/** Releases every held route. */
-	clear(): void {
-		for (const h of this.held.values()) h.release();
-		this.held.clear();
-	}
-}
+export * from "./fake-discord/world";
+export {
+	effectivePings,
+	HeldResponses,
+	type RecordedCall,
+	type RecordedPing,
+} from "./fake-discord/protocol";
+export { messageText } from "./fake-discord/text";
 
 export class FakeDiscord extends EventEmitter {
 	readonly applicationId = snowflake();
@@ -641,7 +175,7 @@ export class FakeDiscord extends EventEmitter {
 			bot: true,
 		};
 		this.names.set(this.applicationId, "user:bot");
-		this.installRoutes();
+		installRoutes(this);
 	}
 
 	static async start(port = 0): Promise<FakeDiscord> {
@@ -686,6 +220,22 @@ export class FakeDiscord extends EventEmitter {
 	/** Drops every gateway connection, as a network failure would; the shards reconnect. */
 	dropGateway(): void {
 		for (const ws of this.sockets.keys()) ws.terminate();
+	}
+
+	/**
+	 * What a test changes about how the fake behaves, back to the defaults: useBot calls it
+	 * after every test, so no setting leaks into the next one.
+	 */
+	resetBetweenTests(): void {
+		this.slowRoutes.clear();
+		this.refuseRoutes.clear();
+		this.slowResponses.clear();
+		this.heldResponses.clear();
+		this.pingsAllowed = false;
+		this.storeInteractionReplies = false;
+		this.interactionDeadlineMs = 3000;
+		this.latency.set({ restMs: 0, gatewayMs: 0, routes: {} });
+		this.external.clear();
 	}
 
 	// ---------------------------------------------------------------- world
@@ -767,7 +317,7 @@ export class FakeDiscord extends EventEmitter {
 		this.dispatch("GUILD_CREATE", guild.toGatewayPayload());
 	}
 
-	private messageToApi(m: FakeMessage, withMember = true) {
+	messageToApi(m: FakeMessage, withMember = true) {
 		const guild = m.guild_id ? this.guilds.get(m.guild_id) : undefined;
 		const member =
 			guild && !m.webhook_id ? guild.members.get(m.author.id) : undefined;
@@ -819,7 +369,7 @@ export class FakeDiscord extends EventEmitter {
 		};
 	}
 
-	private createMessage(
+	createMessage(
 		channel: FakeChannel,
 		author: FakeUser,
 		content: string,
@@ -873,6 +423,50 @@ export class FakeDiscord extends EventEmitter {
 		return this.createMessage(channel, author, content);
 	}
 
+	/**
+	 * A message the bot posted earlier (before a restart, or by an older version of the bot)
+	 * with a button for each custom_id, five to a row: stored, no gateway event. For
+	 * pressing buttons the bot's code no longer makes.
+	 */
+	botMessageWith(
+		channel: FakeChannel,
+		customIds: string[],
+		content = "",
+	): FakeMessage {
+		const rows: unknown[] = [];
+		for (let i = 0; i < customIds.length; i += 5)
+			rows.push({
+				type: 1,
+				components: customIds.slice(i, i + 5).map((custom_id) => ({
+					type: 2,
+					style: 2,
+					label: "button",
+					custom_id,
+				})),
+			});
+		return this.createMessage(channel, this.botUser, content, {
+			components: rows,
+		});
+	}
+
+	/**
+	 * The message as a user's client shows it now: press its buttons later (clickButton,
+	 * chooseInSelect) to press them as they were, after the bot has changed the message, the
+	 * way someone does whose client hadn't caught up.
+	 */
+	olderRender(message: FakeMessage): FakeMessage {
+		const copy = structuredClone(message);
+		this.renders.set(copy, message.id);
+		return copy;
+	}
+	/** olderRender copies → the id of the message they show */
+	private readonly renders = new WeakMap<FakeMessage, string>();
+	/** The stored message a message (or an older render of it) is. */
+	private stored(message: FakeMessage): FakeMessage {
+		const id = this.renders.get(message);
+		return id === undefined ? message : (this.messages.get(id) ?? message);
+	}
+
 	/** A webhook (PluralKit, crossposts, integrations…) sends a message: no member object. */
 	webhookSends(
 		channel: FakeChannel,
@@ -899,9 +493,9 @@ export class FakeDiscord extends EventEmitter {
 	/** Responses to interactions, keyed by interaction id, in order. */
 	readonly interactionResponses = new Map<string, any[]>();
 	/** Component/modal interactions: the message they were triggered from. */
-	private interactionMessages = new Map<string, FakeMessage>();
+	interactionMessages = new Map<string, FakeMessage>();
 	/** When each interaction was dispatched (for the 3 s initial-response limit). */
-	private interactionCreatedAt = new Map<string, number>();
+	interactionCreatedAt = new Map<string, number>();
 	/** Who sent each interaction, where, and the command's name (for interaction replies). */
 	private interactionSources = new Map<
 		string,
@@ -922,7 +516,7 @@ export class FakeDiscord extends EventEmitter {
 	/** Ephemeral message id -> the only user who sees it (storeInteractionReplies). */
 	readonly ephemeralFor = new Map<string, string>();
 	/** Message id -> the allowed_mentions it was sent or last edited with. */
-	private allowedMentions = new Map<string, any>();
+	allowedMentions = new Map<string, any>();
 
 	/**
 	 * Who a stored message pings, by Discord's rules: the users its content mentions that
@@ -1129,8 +723,34 @@ export class FakeDiscord extends EventEmitter {
 		return interaction;
 	}
 
+	/**
+	 * Discord only sends a component interaction for a custom_id that is on the message, so
+	 * a test that aims at any other id is wrong: it throws.
+	 */
+	private requireComponent(message: FakeMessage, customId: string): void {
+		const ids: string[] = [];
+		const walk = (list: unknown): void => {
+			for (const c of (list ?? []) as {
+				custom_id?: string;
+				components?: unknown;
+				accessory?: unknown;
+			}[]) {
+				if (c.custom_id !== undefined) ids.push(c.custom_id);
+				walk(c.components);
+				if (c.accessory) walk([c.accessory]);
+			}
+		};
+		walk(message.components);
+		if (!ids.includes(customId))
+			throw new Error(
+				`fake-discord: no component with custom_id ${JSON.stringify(customId)} on message ${message.id} (it has ${JSON.stringify(ids)}); Discord wouldn't send this interaction`,
+			);
+	}
+
 	/** A user clicks a button on `message`. */
-	clickButton(message: FakeMessage, user: FakeUser, customId: string) {
+	clickButton(shown: FakeMessage, user: FakeUser, customId: string) {
+		this.requireComponent(shown, customId);
+		const message = this.stored(shown);
 		const channel = this.channels.get(message.channel_id)!;
 		const interaction = {
 			...this.interactionBase(3, channel, user),
@@ -1215,12 +835,13 @@ export class FakeDiscord extends EventEmitter {
 	// framework: a user chooses `values` in a select menu on `message` (component_type: the
 	// select's type, found on the message; resolved: what Discord sends with entity selects)
 	chooseInSelect(
-		message: FakeMessage,
+		shown: FakeMessage,
 		user: FakeUser,
 		customId: string,
 		values: string[],
 		resolved?: unknown,
 	) {
+		const message = this.stored(shown);
 		const channel = this.channels.get(message.channel_id)!;
 		const find = (list: any[]): any =>
 			list
@@ -1233,7 +854,8 @@ export class FakeDiscord extends EventEmitter {
 							]),
 				)
 				.find((c) => c);
-		const select = find(message.components as any[]);
+		this.requireComponent(shown, customId);
+		const select = find(shown.components as any[]);
 		const interaction = {
 			...this.interactionBase(3, channel, user),
 			message: this.messageToApi(message, false),
@@ -1545,7 +1167,7 @@ export class FakeDiscord extends EventEmitter {
 	 * the gateway stream stays in the order things happened.
 	 */
 	private pendingDispatches: [string, unknown][] = [];
-	private dispatchSoon(t: string, d: unknown): void {
+	dispatchSoon(t: string, d: unknown): void {
 		this.pendingDispatches.push([t, d]);
 		setImmediate(() => this.flushDispatches());
 	}
@@ -1673,7 +1295,7 @@ export class FakeDiscord extends EventEmitter {
 
 	// ---------------------------------------------------------------- REST
 
-	private route<T extends string>(
+	route<T extends string>(
 		method: string,
 		template: T,
 		handler: RouteHandler<RouteParams<T>>,
@@ -1904,153 +1526,16 @@ export class FakeDiscord extends EventEmitter {
 	 * set, when the edit clears the content (null) and embeds ([]) the message has, but
 	 * never removed, and a v2 message gets no content or embeds. Throws Discord's 400.
 	 */
-	private checkMessageBody(body: any, existing?: FakeMessage) {
-		const V2 = 1 << 15;
-		const invalid = (why: string): never => {
-			throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
-		};
-		const hasContent = body?.content != null && body.content !== "";
-		const hasEmbeds = Array.isArray(body?.embeds) && body.embeds.length > 0;
-		const setsV2 = ((body?.flags ?? 0) & V2) !== 0;
-		const v2 = existing ? (existing.flags & V2) !== 0 || setsV2 : setsV2;
-		if (existing && existing.flags & V2 && body?.flags != null && !setsV2)
-			invalid("IS_COMPONENTS_V2 can't be removed");
-		if (v2 && (hasContent || hasEmbeds || body?.poll != null))
-			invalid("a components v2 message has no content, embeds or poll");
-		if (existing && !(existing.flags & V2) && setsV2) {
-			// JSON has no undefined: the key must be there, as null
-			if (
-				existing.content !== "" &&
-				!("content" in body && body.content == null)
-			)
-				invalid("setting IS_COMPONENTS_V2 needs content: null");
-			if (existing.embeds.length > 0 && !Array.isArray(body.embeds))
-				invalid("setting IS_COMPONENTS_V2 needs embeds: []");
-		}
-		this.checkLimits(body, invalid);
-		const components: any[] | undefined = body?.components;
-		if (!components) return;
-		if (!v2 && components.length > 5) invalid("more than 5 action rows");
-		const count = (list: any[]): number =>
-			list.reduce(
-				(n, c) =>
-					n +
-					1 +
-					(c.components ? count(c.components) : 0) +
-					(c.accessory ? 1 : 0),
-				0,
-			);
-		if (v2 && count(components) > 40) invalid("more than 40 components");
-		if (!v2 && components.some((c) => c.type !== 1))
-			invalid("components v2 types need IS_COMPONENTS_V2");
-	}
-
 	/**
 	 * Discord's length and count limits on a message body (resources/message.mdx "Embed
 	 * Limits", components/reference.mdx): content, embeds, and every button and select
 	 * however deep (action rows, sections, containers).
 	 */
-	private checkLimits(body: any, invalid: (why: string) => never) {
-		const over = (what: string, value: unknown, max: number) => {
-			if (typeof value === "string" && value.length > max)
-				invalid(`${what}: Must be ${max} or fewer in length.`);
-		};
-		over("content", body?.content, 2000);
-		const embeds: any[] = Array.isArray(body?.embeds) ? body.embeds : [];
-		if (embeds.length > 10) invalid("embeds: more than 10");
-		let total = 0;
-		const count = (what: string, value: unknown, max: number) => {
-			over(what, value, max);
-			if (typeof value === "string") total += value.length;
-		};
-		for (const e of embeds) {
-			count("embed title", e.title, 256);
-			count("embed description", e.description, 4096);
-			count("embed footer", e.footer?.text, 2048);
-			count("embed author", e.author?.name, 256);
-			if ((e.fields?.length ?? 0) > 25)
-				invalid("embed: more than 25 fields");
-			for (const f of e.fields ?? []) {
-				count("embed field name", f.name, 256);
-				count("embed field value", f.value, 1024);
-			}
-		}
-		if (total > 6000) invalid("embeds: more than 6000 characters in all");
-		const walk = (list: any[] | undefined) => {
-			for (const c of list ?? []) {
-				over("custom_id", c.custom_id, 100);
-				if (c.type === 1) {
-					const n = c.components?.length ?? 0;
-					if (n > 5) invalid("action row: more than 5 components");
-					if (n > 1 && c.components.some((x: any) => x.type !== 2))
-						invalid(
-							"action row: a select menu is alone in its row",
-						);
-				}
-				if (c.type === 2) over("button label", c.label, 80);
-				if (c.type >= 3 && c.type <= 8) {
-					over("select placeholder", c.placeholder, 150);
-					if ((c.options?.length ?? 0) > 25)
-						invalid("select: more than 25 options");
-					for (const o of c.options ?? []) {
-						over("select option label", o.label, 100);
-						over("select option value", o.value, 100);
-						over("select option description", o.description, 100);
-					}
-				}
-				walk(c.components);
-				if (c.accessory) walk([c.accessory]);
-			}
-		};
-		walk(body?.components);
-	}
-
 	/** Discord's limits on a modal (type 9 callback): title, custom_id, labels. */
-	private checkModal(data: any) {
-		const invalid = (why: string): never => {
-			throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
-		};
-		const over = (what: string, value: unknown, max: number) => {
-			if (typeof value === "string" && value.length > max)
-				invalid(`${what}: Must be ${max} or fewer in length.`);
-		};
-		over("modal title", data?.title, 45);
-		over("modal custom_id", data?.custom_id, 100);
-		const walk = (list: any[] | undefined) => {
-			for (const c of list ?? []) {
-				over("custom_id", c.custom_id, 100);
-				over("label", c.label, 45);
-				over("placeholder", c.placeholder, c.type === 4 ? 100 : 150);
-				if (c.type === 4) over("value", c.value, 4000);
-				walk(c.components);
-				if (c.component) walk([c.component]);
-			}
-		};
-		walk(data?.components);
-	}
-
 	/** Discord's limits on autocomplete choices (type 8 callback). */
-	private checkChoices(data: any) {
-		const choices: any[] = data?.choices ?? [];
-		const invalid = (why: string): never => {
-			throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
-		};
-		if (choices.length > 25) invalid("choices: more than 25");
-		for (const c of choices) {
-			if (
-				typeof c.name !== "string" ||
-				c.name.length < 1 ||
-				c.name.length > 100
-			)
-				invalid("choice name: Must be between 1 and 100 in length.");
-			if (typeof c.value === "string" && c.value.length > 100)
-				invalid("choice value: Must be 100 or fewer in length.");
-		}
-	}
-
 	/** Edit a stored message (REST edit or interaction update) and send MESSAGE_UPDATE. */
-	private applyEdit(msg: FakeMessage, body: any) {
-		this.checkMessageBody(body, msg);
+	applyEdit(msg: FakeMessage, body: any) {
+		checkMessageBody(body, msg);
 		if (body.content !== undefined) msg.content = body.content ?? "";
 		if (body.allowed_mentions)
 			this.allowedMentions.set(msg.id, body.allowed_mentions);
@@ -2078,10 +1563,7 @@ export class FakeDiscord extends EventEmitter {
 	}
 
 	/** Attachments for files uploaded with a message (multipart `files[n]`). */
-	private uploads(
-		channelId: string,
-		files: { filename: string; content: string }[],
-	) {
+	uploads(channelId: string, files: { filename: string; content: string }[]) {
 		return files.map((f) => {
 			const id = snowflake();
 			const url = `https://cdn.discordapp.com/attachments/${channelId}/${id}/${f.filename}`;
@@ -2096,7 +1578,35 @@ export class FakeDiscord extends EventEmitter {
 	}
 
 	/** storeInteractionReplies: an interaction reply or followup becomes a message. */
-	private storeReply(interactionId: string, data: any, loading = false) {
+	/**
+	 * The reply to an interaction as the message its user sees, ephemeral or not, to press
+	 * its buttons. Stored already with storeInteractionReplies; otherwise made from the
+	 * reply (the first response with a message, or the @original edit after a deferral),
+	 * without a gateway event.
+	 */
+	replyMessage(interaction: { id: string }): FakeMessage {
+		const stored = this.replyMessages.get(interaction.id);
+		if (stored) return stored;
+		const responses = this.interactionResponses.get(interaction.id) ?? [];
+		const reply =
+			responses.find((r) => r.kind === "edit_original") ??
+			responses.find((r) => r.kind === "callback" && r.type === 4);
+		if (!reply)
+			throw new Error(
+				`fake-discord: interaction ${interaction.id} has no reply message yet`,
+			);
+		const msg = this.storeReply(interaction.id, reply.data, false, false);
+		if (!msg) throw new Error("fake-discord: unknown interaction");
+		this.replyMessages.set(interaction.id, msg);
+		return msg;
+	}
+
+	storeReply(
+		interactionId: string,
+		data: any,
+		loading = false,
+		announce = true,
+	) {
 		const source = this.interactionSources.get(interactionId);
 		if (!source) return undefined;
 		const interacted = this.interactionMessages.get(interactionId);
@@ -2139,12 +1649,13 @@ export class FakeDiscord extends EventEmitter {
 		if (data?.allowed_mentions)
 			this.allowedMentions.set(msg.id, data.allowed_mentions);
 		if (flags & EPHEMERAL) this.ephemeralFor.set(msg.id, source.user.id);
-		else this.dispatchSoon("MESSAGE_CREATE", this.messageCreateEvent(msg));
+		else if (announce)
+			this.dispatchSoon("MESSAGE_CREATE", this.messageCreateEvent(msg));
 		return msg;
 	}
 
 	/** A stored message is deleted by the bot (MESSAGE_DELETE unless it's ephemeral). */
-	private deleteStored(msg: FakeMessage) {
+	deleteStored(msg: FakeMessage) {
 		msg.deleted = true;
 		if (!this.ephemeralFor.has(msg.id))
 			this.dispatchSoon("MESSAGE_DELETE", {
@@ -2155,12 +1666,12 @@ export class FakeDiscord extends EventEmitter {
 	}
 
 	// helpers that throw Discord-shaped errors
-	private channelOr404(id: string): FakeChannel {
+	channelOr404(id: string): FakeChannel {
 		const c = this.channels.get(id);
 		if (!c) throw new DiscordError(404, 10003, "Unknown Channel");
 		return c;
 	}
-	private messageOr404(channelId: string, id: string): FakeMessage {
+	messageOr404(channelId: string, id: string): FakeMessage {
 		const m = this.messages.get(id);
 		if (
 			!m ||
@@ -2171,7 +1682,7 @@ export class FakeDiscord extends EventEmitter {
 			throw new DiscordError(404, 10008, "Unknown Message");
 		return m;
 	}
-	private requirePerm(channel: FakeChannel, perm: bigint): void {
+	requirePerm(channel: FakeChannel, perm: bigint): void {
 		if (!channel.guild_id) return; // DM
 		const guild = this.guilds.get(channel.guild_id)!;
 		const perms = guild.permissionsFor(this.botUser.id, channel);
@@ -2181,902 +1692,9 @@ export class FakeDiscord extends EventEmitter {
 			throw new DiscordError(403, 50013, "Missing Permissions");
 	}
 
-	private installRoutes(): void {
-		this.route("GET", "/gateway/bot", () => ({
-			status: 200,
-			body: {
-				url: this.baseUrl.replace("http", "ws") + "/gateway",
-				shards: this.recommendedShards,
-				session_start_limit: {
-					total: 1000,
-					remaining: 1000,
-					reset_after: 0,
-					max_concurrency: 1,
-				},
-			},
-		}));
-		this.route("GET", "/users/@me", () => ({
-			status: 200,
-			body: this.botUser,
-		}));
-
-		// application commands (global). Stored so a second boot sees them.
-		const commands = this.registeredCommands;
-		this.route("GET", "/applications/:app/commands", () => ({
-			status: 200,
-			body: [...commands.values()],
-		}));
-		this.route("POST", "/applications/:app/commands", ({ body }) => {
-			const existing = [...commands.values()].find(
-				(c) => c.name === body.name,
-			);
-			const cmd = {
-				...body,
-				id: existing?.id ?? snowflake(),
-				application_id: this.applicationId,
-				version: snowflake(),
-			};
-			commands.set(cmd.id, cmd);
-			return { status: existing ? 200 : 201, body: cmd };
-		});
-		this.route(
-			"DELETE",
-			"/applications/:app/commands/:id",
-			({ params }) => {
-				commands.delete(params.id);
-				return { status: 204 };
-			},
-		);
-
-		// messages
-		this.route(
-			"POST",
-			"/channels/:channel_id/messages",
-			({ params, body }) => {
-				const channel = this.channelOr404(params.channel_id);
-				this.requirePerm(channel, P.ViewChannel | P.SendMessages);
-				this.checkMessageBody(body);
-				const attachments = this.uploads(
-					channel.id,
-					body?._files ?? [],
-				);
-				const msg = this.createMessage(
-					channel,
-					this.botUser,
-					body?.content ?? "",
-					{
-						embeds: body?.embeds ?? [],
-						components: body?.components ?? [],
-						attachments,
-						// the flags a message is created with that it keeps (IS_COMPONENTS_V2,
-						// SUPPRESS_NOTIFICATIONS, SUPPRESS_EMBEDS)
-						flags:
-							(body?.flags ?? 0) &
-							((1 << 15) | (1 << 12) | (1 << 2)),
-						...(body?.poll ? { poll: body.poll } : {}),
-						// a reply: Discord's type 19 (REPLY), with the reference
-						...(body?.message_reference
-							? {
-									type: 19,
-									message_reference: {
-										message_id:
-											body.message_reference.message_id,
-										channel_id: channel.id,
-										...(channel.guild_id
-											? { guild_id: channel.guild_id }
-											: {}),
-									},
-								}
-							: {}),
-					},
-				);
-				if (body?.allowed_mentions)
-					this.allowedMentions.set(msg.id, body.allowed_mentions);
-				const api = this.messageToApi(msg);
-				// Discord echoes the bot's own messages back over the gateway.
-				this.dispatchSoon("MESSAGE_CREATE", {
-					...api,
-					channel_type: channel.type,
-				});
-				return { status: 200, body: api };
-			},
-		);
-		this.route(
-			"GET",
-			"/channels/:channel_id/messages/:message_id",
-			({ params }) => {
-				const channel = this.channelOr404(params.channel_id);
-				this.requirePerm(channel, P.ViewChannel | P.ReadMessageHistory);
-				return {
-					status: 200,
-					body: this.messageToApi(
-						this.messageOr404(channel.id, params.message_id),
-						false,
-					),
-				};
-			},
-		);
-		this.route(
-			"PATCH",
-			"/channels/:channel_id/messages/:message_id",
-			({ params, body }) => {
-				const channel = this.channelOr404(params.channel_id);
-				const msg = this.messageOr404(channel.id, params.message_id);
-				if (msg.author.id !== this.botUser.id)
-					throw new DiscordError(
-						403,
-						50005,
-						"Cannot edit a message authored by another user",
-					);
-				return { status: 200, body: this.applyEdit(msg, body ?? {}) };
-			},
-		);
-		this.route(
-			"DELETE",
-			"/channels/:channel_id/messages/:message_id",
-			({ params }) => {
-				const channel = this.channelOr404(params.channel_id);
-				const msg = this.messageOr404(channel.id, params.message_id);
-				if (msg.author.id !== this.botUser.id)
-					this.requirePerm(channel, P.ManageMessages);
-				msg.deleted = true;
-				this.dispatchSoon("MESSAGE_DELETE", {
-					id: msg.id,
-					channel_id: channel.id,
-					guild_id: channel.guild_id,
-				});
-				return { status: 204 };
-			},
-		);
-		this.route(
-			"POST",
-			"/channels/:channel_id/messages/:message_id/crosspost",
-			({ params }) => {
-				const channel = this.channelOr404(params.channel_id);
-				const msg = this.messageOr404(channel.id, params.message_id);
-				if (channel.type !== 5)
-					throw new DiscordError(
-						400,
-						50024,
-						"Cannot execute action on this channel type",
-					);
-				if (msg.flags & 1)
-					throw new DiscordError(
-						400,
-						40033,
-						"This message has already been crossposted.",
-					);
-				msg.flags |= 1;
-				return { status: 200, body: this.messageToApi(msg) };
-			},
-		);
-		this.route(
-			"PUT",
-			"/channels/:channel_id/messages/:message_id/reactions/:emoji/@me",
-			({ params }) => {
-				const channel = this.channelOr404(params.channel_id);
-				this.requirePerm(
-					channel,
-					P.ViewChannel | P.ReadMessageHistory | P.AddReactions,
-				);
-				const msg = this.messageOr404(channel.id, params.message_id);
-				let r = msg.reactions.find((x) => x.emoji === params.emoji);
-				if (!r)
-					msg.reactions.push(
-						(r = { emoji: params.emoji, user_ids: [] }),
-					);
-				if (!r.user_ids.includes(this.botUser.id))
-					r.user_ids.push(this.botUser.id);
-				return { status: 204 };
-			},
-		);
-		this.route("POST", "/channels/:channel_id/typing", ({ params }) => {
-			this.channelOr404(params.channel_id);
-			return { status: 204 };
-		});
-
-		this.route(
-			"DELETE",
-			"/channels/:channel_id/messages/:message_id/reactions/:emoji/@me",
-			({ params }) => {
-				const channel = this.channelOr404(params.channel_id);
-				const msg = this.messageOr404(channel.id, params.message_id);
-				const r = msg.reactions.find((x) => x.emoji === params.emoji);
-				if (r)
-					r.user_ids = r.user_ids.filter(
-						(u) => u !== this.botUser.id,
-					);
-				return { status: 204 };
-			},
-		);
-		// remove every reaction with this emoji
-		this.route(
-			"DELETE",
-			"/channels/:channel_id/messages/:message_id/reactions/:emoji",
-			({ params }) => {
-				const channel = this.channelOr404(params.channel_id);
-				this.requirePerm(channel, P.ManageMessages);
-				const msg = this.messageOr404(channel.id, params.message_id);
-				msg.reactions = msg.reactions.filter(
-					(x) => x.emoji !== params.emoji,
-				);
-				return { status: 204 };
-			},
-		);
-		this.route(
-			"DELETE",
-			"/channels/:channel_id/messages/:message_id/reactions/:emoji/:user_id",
-			({ params }) => {
-				const channel = this.channelOr404(params.channel_id);
-				this.requirePerm(channel, P.ManageMessages);
-				const msg = this.messageOr404(channel.id, params.message_id);
-				const r = msg.reactions.find((x) => x.emoji === params.emoji);
-				if (r)
-					r.user_ids = r.user_ids.filter((u) => u !== params.user_id);
-				return { status: 204 };
-			},
-		);
-		this.route(
-			"GET",
-			"/channels/:channel_id/messages",
-			({ params, query }) => {
-				const channel = this.channelOr404(params.channel_id);
-				this.requirePerm(channel, P.ViewChannel | P.ReadMessageHistory);
-				let list = [...this.messages.values()]
-					.filter(
-						(m) =>
-							m.channel_id === channel.id &&
-							!m.deleted &&
-							!this.ephemeralFor.has(m.id),
-					)
-					.sort((a, b) => (BigInt(b.id) > BigInt(a.id) ? 1 : -1)); // newest first
-				const { before, after } = query;
-				if (before)
-					list = list.filter((m) => BigInt(m.id) < BigInt(before));
-				if (after)
-					list = list.filter((m) => BigInt(m.id) > BigInt(after));
-				const limit = Math.min(Number(query.limit ?? 50), 100);
-				return {
-					status: 200,
-					body: list
-						.slice(0, limit)
-						.map((m) => this.messageToApi(m, false)),
-				};
-			},
-		);
-		this.route(
-			"POST",
-			"/channels/:channel_id/messages/bulk-delete",
-			({ params, body }) => {
-				const channel = this.channelOr404(params.channel_id);
-				this.requirePerm(channel, P.ManageMessages);
-				const ids: string[] = body?.messages ?? [];
-				if (ids.length < 2 || ids.length > 100)
-					throw new DiscordError(
-						400,
-						50016,
-						"You must provide between 2 and 100 messages",
-					);
-				for (const id of ids) {
-					const m = this.messages.get(id);
-					if (m && m.channel_id === channel.id) m.deleted = true;
-				}
-				this.dispatchSoon("MESSAGE_DELETE_BULK", {
-					ids,
-					channel_id: channel.id,
-					guild_id: channel.guild_id,
-				});
-				return { status: 204 };
-			},
-		);
-		this.route("GET", "/channels/:channel_id/pins", ({ params }) => {
-			const channel = this.channelOr404(params.channel_id);
-			const pins = [...this.messages.values()].filter(
-				(m) => m.channel_id === channel.id && m.pinned && !m.deleted,
-			);
-			return {
-				status: 200,
-				body: pins.map((m) => this.messageToApi(m, false)),
-			};
-		});
-		this.route(
-			"PUT",
-			"/channels/:channel_id/pins/:message_id",
-			({ params }) => {
-				const channel = this.channelOr404(params.channel_id);
-				this.requirePerm(channel, P.ManageMessages);
-				const msg = this.messageOr404(channel.id, params.message_id);
-				msg.pinned = true;
-				return { status: 204 };
-			},
-		);
-		this.route(
-			"DELETE",
-			"/channels/:channel_id/pins/:message_id",
-			({ params }) => {
-				const channel = this.channelOr404(params.channel_id);
-				this.requirePerm(channel, P.ManageMessages);
-				const msg = this.messageOr404(channel.id, params.message_id);
-				msg.pinned = false;
-				return { status: 204 };
-			},
-		);
-
-		// channels
-		this.route("GET", "/channels/:channel_id", ({ params }) => {
-			const channel = this.channelOr404(params.channel_id);
-			return { status: 200, body: channelToApi(channel) };
-		});
-		this.route("PATCH", "/channels/:channel_id", ({ params, body }) => {
-			const channel = this.channelOr404(params.channel_id);
-			this.requirePerm(channel, P.ManageChannels);
-			if (body.name !== undefined) channel.name = body.name;
-			if (body.rate_limit_per_user !== undefined)
-				(channel as any).rate_limit_per_user = body.rate_limit_per_user;
-			if (body.topic !== undefined) (channel as any).topic = body.topic;
-			if (body.parent_id !== undefined)
-				(channel as any).parent_id = body.parent_id;
-			if (body.permission_overwrites !== undefined) {
-				channel.permission_overwrites = body.permission_overwrites.map(
-					(o: any) => ({
-						id: o.id,
-						type: Number(o.type) as 0 | 1,
-						allow: BigInt(o.allow ?? 0),
-						deny: BigInt(o.deny ?? 0),
-					}),
-				);
-			}
-			const api = {
-				...channelToApi(channel),
-				...pickChannelExtras(channel),
-			};
-			this.dispatchSoon("CHANNEL_UPDATE", api);
-			return { status: 200, body: api };
-		});
-		this.route("DELETE", "/channels/:channel_id", ({ params }) => {
-			const channel = this.channelOr404(params.channel_id);
-			this.requirePerm(channel, P.ManageChannels);
-			this.channels.delete(channel.id);
-			const guild = this.guilds.get(channel.guild_id);
-			if (guild)
-				guild.channels.splice(guild.channels.indexOf(channel), 1);
-			const api = channelToApi(channel);
-			this.dispatchSoon("CHANNEL_DELETE", api);
-			return { status: 200, body: api };
-		});
-		this.route(
-			"PUT",
-			"/channels/:channel_id/permissions/:overwrite_id",
-			({ params, body }) => {
-				const channel = this.channelOr404(params.channel_id);
-				this.requirePerm(channel, P.ManageRoles);
-				channel.permission_overwrites =
-					channel.permission_overwrites.filter(
-						(o) => o.id !== params.overwrite_id,
-					);
-				channel.permission_overwrites.push({
-					id: params.overwrite_id,
-					type: Number(body.type) as 0 | 1,
-					allow: BigInt(body.allow ?? 0),
-					deny: BigInt(body.deny ?? 0),
-				});
-				this.dispatchSoon("CHANNEL_UPDATE", channelToApi(channel));
-				return { status: 204 };
-			},
-		);
-		this.route(
-			"DELETE",
-			"/channels/:channel_id/permissions/:overwrite_id",
-			({ params }) => {
-				const channel = this.channelOr404(params.channel_id);
-				this.requirePerm(channel, P.ManageRoles);
-				channel.permission_overwrites =
-					channel.permission_overwrites.filter(
-						(o) => o.id !== params.overwrite_id,
-					);
-				this.dispatchSoon("CHANNEL_UPDATE", channelToApi(channel));
-				return { status: 204 };
-			},
-		);
-		this.route("POST", "/guilds/:guild_id/channels", ({ params, body }) => {
-			const guild = this.guildOr404(params.guild_id);
-			const botPerms = guild.permissionsFor(this.botUser.id);
-			if (!(botPerms & P.ManageChannels))
-				throw new DiscordError(403, 50013, "Missing Permissions");
-			// like Discord: overwrites may only allow or deny what the bot itself has
-			if (!(botPerms & P.Administrator))
-				for (const o of body.permission_overwrites ?? [])
-					if (
-						(BigInt(o.allow ?? 0) | BigInt(o.deny ?? 0)) &
-						~botPerms
-					)
-						throw new DiscordError(
-							403,
-							50013,
-							"Missing Permissions",
-						);
-			if (
-				body.parent_id &&
-				guild.channels.filter(
-					(c) => (c as any).parent_id === body.parent_id,
-				).length >= 50
-			)
-				throw new DiscordError(400, 50035, "Invalid Form Body");
-			const channel = guild.addChannel(body.name, {
-				type: body.type ?? 0,
-				overwrites: (body.permission_overwrites ?? []).map(
-					(o: any) => ({
-						id: o.id,
-						type: Number(o.type) as 0 | 1,
-						allow: BigInt(o.allow ?? 0),
-						deny: BigInt(o.deny ?? 0),
-					}),
-				),
-				parent_id: body.parent_id ?? undefined,
-				topic: body.topic ?? undefined,
-			});
-			return {
-				status: 201,
-				body: {
-					...channelToApi(channel),
-					...pickChannelExtras(channel),
-				},
-			};
-		});
-
-		// DMs
-		this.route("POST", "/users/@me/channels", ({ body }) => {
-			const user = [...this.guilds.values()]
-				.map((g) => g.members.get(body.recipient_id)?.user)
-				.find(Boolean);
-			if (!user) throw new DiscordError(404, 10013, "Unknown User");
-			const ch = this.dmChannelFor(user);
-			return {
-				status: 200,
-				body: {
-					id: ch.id,
-					type: 1,
-					last_message_id: ch.last_message_id,
-					recipients: [user],
-				},
-			};
-		});
-
-		// a guild the bot isn't in: 403 Missing Access (10004 Unknown Guild once it's deleted)
-		this.route("GET", "/guilds/:guild_id", ({ params }) => {
-			const guild = this.guildOr404(params.guild_id);
-			if (!guild.members.has(this.botUser.id))
-				throw new DiscordError(403, 50001, "Missing Access");
-			const {
-				members: _m,
-				channels: _c,
-				threads: _t,
-				presences: _p,
-				voice_states: _v,
-				joined_at: _j,
-				large: _l,
-				member_count: _n,
-				unavailable: _u,
-				stage_instances: _s,
-				guild_scheduled_events: _e,
-				...api
-			} = guild.toGatewayPayload() as Record<string, unknown>;
-			return { status: 200, body: api };
-		});
-
-		// members & roles
-		this.route(
-			"GET",
-			"/guilds/:guild_id/roles/member-counts",
-			({ params }) => {
-				const guild = this.guildOr404(params.guild_id);
-				const counts: Record<string, number> = {};
-				for (const r of guild.roles)
-					if (r.id !== guild.id)
-						counts[r.id] = [...guild.members.values()].filter((m) =>
-							m.roles.includes(r.id),
-						).length;
-				return { status: 200, body: counts };
-			},
-		);
-		this.route(
-			"GET",
-			"/guilds/:guild_id/members/:user_id",
-			({ params }) => {
-				const guild = this.guildOr404(params.guild_id);
-				const m = guild.members.get(params.user_id);
-				if (!m) throw new DiscordError(404, 10007, "Unknown Member");
-				return { status: 200, body: memberToApi(m) };
-			},
-		);
-		const roleChange =
-			(add: boolean) =>
-			({
-				params,
-			}: {
-				params: RouteParams<"/guilds/:guild_id/members/:user_id/roles/:role_id">;
-			}) => {
-				const guild = this.guildOr404(params.guild_id);
-				const m = guild.members.get(params.user_id);
-				if (!m) throw new DiscordError(404, 10007, "Unknown Member");
-				const role = guild.roles.find((r) => r.id === params.role_id);
-				if (!role) throw new DiscordError(404, 10011, "Unknown Role");
-				if (!(guild.permissionsFor(this.botUser.id) & P.ManageRoles))
-					throw new DiscordError(403, 50013, "Missing Permissions");
-				if (role.position >= guild.highestRolePosition(this.botUser.id))
-					throw new DiscordError(403, 50013, "Missing Permissions");
-				m.roles = m.roles.filter((r) => r !== role.id);
-				if (add) m.roles.push(role.id);
-				this.dispatchSoon("GUILD_MEMBER_UPDATE", {
-					guild_id: guild.id,
-					...memberToApi(m),
-				});
-				return { status: 204 };
-			};
-		this.route(
-			"PUT",
-			"/guilds/:guild_id/members/:user_id/roles/:role_id",
-			roleChange(true),
-		);
-		this.route(
-			"DELETE",
-			"/guilds/:guild_id/members/:user_id/roles/:role_id",
-			roleChange(false),
-		);
-		this.route("PUT", "/guilds/:guild_id/bans/:user_id", ({ params }) => {
-			const guild = this.guildOr404(params.guild_id);
-			if (!(guild.permissionsFor(this.botUser.id) & P.BanMembers))
-				throw new DiscordError(403, 50013, "Missing Permissions");
-			const m = guild.members.get(params.user_id);
-			if (m) {
-				guild.members.delete(params.user_id);
-				this.dispatchSoon("GUILD_MEMBER_REMOVE", {
-					guild_id: guild.id,
-					user: m.user,
-				});
-			}
-			return { status: 204 };
-		});
-
-		// interactions (no bot token on these routes)
-		const recordResponse = (id: string, r: unknown) => {
-			const list = this.interactionResponses.get(id);
-			if (!list)
-				throw new DiscordError(404, 10062, "Unknown interaction");
-			list.push(r);
-		};
-		const tokenToId = (token: string) => token.replace(/^itoken-/, "");
-		/** Record a response real Discord would reject, then reject it the same way. */
-		const reject = (
-			route: string,
-			id: string,
-			status: number,
-			code: number,
-			message: string,
-		): never => {
-			this.interactionErrors.push({
-				route,
-				interaction: id,
-				code,
-				message,
-			});
-			throw new DiscordError(status, code, message);
-		};
-		/** Followups and @original need the initial response first (Discord: 10015 Unknown Webhook). */
-		const requireAcked = (route: string, id: string) => {
-			const list = this.interactionResponses.get(id);
-			if (!list) reject(route, id, 404, 10062, "Unknown interaction");
-			if (!list!.some((r) => r.kind === "callback"))
-				reject(route, id, 404, 10015, "Unknown Webhook");
-		};
-		this.route(
-			"POST",
-			"/interactions/:interaction_id/:token/callback",
-			({ params, body }) => {
-				const route =
-					"POST /interactions/:interaction_id/:token/callback";
-				const list = this.interactionResponses.get(
-					params.interaction_id,
-				);
-				if (!list)
-					throw new DiscordError(404, 10062, "Unknown interaction");
-				if (list.some((r) => r.kind === "callback"))
-					reject(
-						route,
-						params.interaction_id,
-						400,
-						40060,
-						"Interaction has already been acknowledged.",
-					);
-				const created =
-					this.interactionCreatedAt.get(params.interaction_id) ??
-					Date.now();
-				if (Date.now() - created > this.interactionDeadlineMs)
-					reject(
-						route,
-						params.interaction_id,
-						404,
-						10062,
-						"Unknown interaction",
-					);
-				// type 7 (UPDATE_MESSAGE) edits the message the component is on
-				const source = this.interactionMessages.get(
-					params.interaction_id,
-				);
-				if (body?.type === 4) this.checkMessageBody(body.data);
-				if (body?.type === 8) this.checkChoices(body.data);
-				if (body?.type === 9) this.checkModal(body.data);
-				if (body?.type === 7 && source)
-					this.checkMessageBody(body.data ?? {}, source);
-				recordResponse(params.interaction_id, {
-					kind: "callback",
-					...body,
-				});
-				if (body?.type === 7 && source)
-					this.applyEdit(source, body.data ?? {});
-				if (
-					this.storeInteractionReplies &&
-					(body?.type === 4 || body?.type === 5)
-				) {
-					const reply = this.storeReply(
-						params.interaction_id,
-						body.data,
-						body.type === 5,
-					);
-					if (reply)
-						this.replyMessages.set(params.interaction_id, reply);
-				}
-				return { status: 204 };
-			},
-		);
-		this.route(
-			"PATCH",
-			"/webhooks/:app/:token/messages/@original",
-			({ params, body }) => {
-				const id = tokenToId(params.token);
-				requireAcked(
-					"PATCH /webhooks/:app/:token/messages/@original",
-					id,
-				);
-				// after a type 6/7 callback, "@original" is the message the component is on
-				const source = this.interactionMessages.get(id);
-				const cb = this.interactionResponses
-					.get(id)
-					?.find((r) => r.kind === "callback");
-				const onSource = source && (cb?.type === 6 || cb?.type === 7);
-				// otherwise it's the deferred reply ("thinking…"), a message without content
-				this.checkMessageBody(
-					body ?? {},
-					onSource ? source : undefined,
-				);
-				recordResponse(id, { kind: "edit_original", data: body });
-				if (source && (cb?.type === 6 || cb?.type === 7)) {
-					return {
-						status: 200,
-						body: this.applyEdit(source, body ?? {}),
-					};
-				}
-				const reply = this.replyMessages.get(id);
-				if (reply)
-					return {
-						status: 200,
-						body: this.applyEdit(reply, body ?? {}),
-					};
-				return { status: 200, body: { id: snowflake(), ...body } };
-			},
-		);
-		this.route(
-			"DELETE",
-			"/webhooks/:app/:token/messages/@original",
-			({ params }) => {
-				requireAcked(
-					"DELETE /webhooks/:app/:token/messages/@original",
-					tokenToId(params.token),
-				);
-				recordResponse(tokenToId(params.token), {
-					kind: "delete_original",
-				});
-				const reply = this.replyMessages.get(tokenToId(params.token));
-				if (reply) this.deleteStored(reply);
-				return { status: 204 };
-			},
-		);
-		this.route("POST", "/webhooks/:app/:token", ({ params, body }) => {
-			requireAcked("POST /webhooks/:app/:token", tokenToId(params.token));
-			this.checkMessageBody(body);
-			const id = tokenToId(params.token);
-			recordResponse(id, {
-				kind: "followup",
-				data: body,
-			});
-			if (this.storeInteractionReplies) {
-				// the first followup after a defer fills in the "thinking…" message
-				const reply = this.replyMessages.get(id);
-				if (reply && reply.flags & LOADING && !reply.deleted)
-					return {
-						status: 200,
-						body: this.applyEdit(reply, body ?? {}),
-					};
-				const msg = this.storeReply(id, body);
-				if (msg) return { status: 200, body: this.messageToApi(msg) };
-			}
-			return { status: 200, body: { id: snowflake(), ...body } };
-		});
-		// demo: a followup (storeInteractionReplies) edited or deleted
-		const followupOr404 = (token: string, messageId: string) => {
-			const m = this.messages.get(messageId);
-			const meta = m?.interaction_metadata as { id?: string } | undefined;
-			if (!m || m.deleted || meta?.id !== tokenToId(token))
-				throw new DiscordError(404, 10008, "Unknown Message");
-			return m;
-		};
-		this.route(
-			"PATCH",
-			"/webhooks/:app/:token/messages/:message_id",
-			({ params, body }) => {
-				const m = followupOr404(params.token, params.message_id);
-				return { status: 200, body: this.applyEdit(m, body ?? {}) };
-			},
-		);
-		this.route(
-			"DELETE",
-			"/webhooks/:app/:token/messages/:message_id",
-			({ params }) => {
-				this.deleteStored(
-					followupOr404(params.token, params.message_id),
-				);
-				return { status: 204 };
-			},
-		);
-
-		// feature routes
-
-		// test commands: start a thread without a message (public thread, type 11)
-		this.route(
-			"POST",
-			"/channels/:channel_id/threads",
-			({ params, body }) => {
-				const parent = this.channelOr404(params.channel_id);
-				this.requirePerm(parent, P.CreatePublicThreads);
-				const guild = this.guildOr404(parent.guild_id);
-				const thread: FakeChannel = {
-					id: snowflake(),
-					guild_id: guild.id,
-					name: body.name,
-					type: body.type ?? 11,
-					position: 0,
-					permission_overwrites: [],
-					last_message_id: null,
-				};
-				(thread as any).parent_id = parent.id;
-				this.channels.set(thread.id, thread);
-				this.names.set(thread.id, `thread:${body.name}`);
-				const api = {
-					...channelToApi(thread),
-					parent_id: parent.id,
-					owner_id: this.botUser.id,
-					thread_metadata: {
-						archived: false,
-						auto_archive_duration:
-							body.auto_archive_duration ?? 1440,
-						locked: false,
-						archive_timestamp: new Date().toISOString(),
-					},
-					member_count: 1,
-					message_count: 0,
-				};
-				this.dispatchSoon("THREAD_CREATE", {
-					...api,
-					newly_created: true,
-				});
-				return { status: 201, body: api };
-			},
-		);
-
-		// emoji commands: one custom emoji of a guild
-		this.route(
-			"GET",
-			"/guilds/:guild_id/emojis/:emoji_id",
-			({ params }) => {
-				const guild = this.guildOr404(params.guild_id);
-				const emoji = ((guild as any).emojis ?? []).find(
-					(e: any) => e.id === params.emoji_id,
-				);
-				if (!emoji) throw new DiscordError(404, 10014, "Unknown Emoji");
-				return { status: 200, body: emojiToApi(emoji) };
-			},
-		);
-
-		// settings: emoji role restrictions (emoji restrict/unrestrict)
-		this.route(
-			"PATCH",
-			"/guilds/:guild_id/emojis/:emoji_id",
-			({ params, body }) => {
-				const guild = this.guildOr404(params.guild_id);
-				const emoji = ((guild as any).emojis ?? []).find(
-					(e: any) => e.id === params.emoji_id,
-				);
-				if (!emoji) throw new DiscordError(404, 10014, "Unknown Emoji");
-				if (
-					!(
-						guild.permissionsFor(this.botUser.id) &
-						P.ManageGuildExpressions
-					)
-				)
-					throw new DiscordError(403, 50013, "Missing Permissions");
-				if (body.name !== undefined) emoji.name = body.name;
-				if (body.roles !== undefined) emoji.roles = [...body.roles];
-				setImmediate(() => this.sendEmojis(guild));
-				return { status: 200, body: emojiToApi(emoji) };
-			},
-		);
-
-		// tickets: users who reacted with an emoji (newest-first order not modelled)
-		this.route(
-			"GET",
-			"/channels/:channel_id/messages/:message_id/reactions/:emoji",
-			({ params, query }) => {
-				const channel = this.channelOr404(params.channel_id);
-				this.requirePerm(channel, P.ViewChannel | P.ReadMessageHistory);
-				const msg = this.messageOr404(channel.id, params.message_id);
-				const r = msg.reactions.find((x) => x.emoji === params.emoji);
-				if (!r) throw new DiscordError(404, 10014, "Unknown Emoji");
-				const limit = Math.min(Number(query.limit ?? 25), 100);
-				const users = r.user_ids
-					.map((id) =>
-						id === this.botUser.id
-							? this.botUser
-							: [...this.guilds.values()]
-									.map((g) => g.members.get(id)?.user)
-									.find(Boolean),
-					)
-					.filter(Boolean);
-				return { status: 200, body: users.slice(0, limit) };
-			},
-		);
-		// a user by id
-		this.route("GET", "/users/:user_id", ({ params }) => {
-			if (params.user_id === this.botUser.id)
-				return { status: 200, body: this.botUser };
-			const user = [...this.guilds.values()]
-				.map((g) => g.members.get(params.user_id)?.user)
-				.find(Boolean);
-			if (!user) throw new DiscordError(404, 10013, "Unknown User");
-			return { status: 200, body: user };
-		});
-	}
-
-	private guildOr404(id: string): FakeGuild {
+	guildOr404(id: string): FakeGuild {
 		const g = this.guilds.get(id);
 		if (!g) throw new DiscordError(404, 10004, "Unknown Guild");
 		return g;
 	}
-}
-
-/**
- * What a message body shows as text: its content, or for a components v2 message the text
- * of its text displays, one per line.
- */
-export function messageText(body: {
-	content?: string;
-	components?: unknown[];
-}): string {
-	return body.content || textDisplays(body.components ?? []).join("\n");
-}
-
-/** The text of every text display in a components v2 message's components. */
-function textDisplays(components: unknown[]): string[] {
-	return components.flatMap((c) => {
-		const comp = c as {
-			type?: number;
-			content?: string;
-			components?: unknown[];
-		};
-		return [
-			...(comp.type === 10 && typeof comp.content === "string"
-				? [comp.content]
-				: []),
-			...textDisplays(comp.components ?? []),
-		];
-	});
 }

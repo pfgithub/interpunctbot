@@ -21,12 +21,12 @@ export type HelpData = {
 	perms: {
 		fun?: boolean;
 		raw_message?: boolean;
-		runner?: readonly RunnerPermission[];
-		bot?: readonly BotPermission[];
+		runner?: readonly DocsRunnerPermission[];
+		bot?: readonly DocsBotPermission[];
 	};
 };
 /** {Perm|runner|…}: what the person using the command needs (src/docs/slashforms.ts words them) */
-export type RunnerPermission =
+export type DocsRunnerPermission =
 	| "manage_channels"
 	| "manage_server"
 	| "manage_emoji"
@@ -35,7 +35,7 @@ export type RunnerPermission =
 	| "dm_only"
 	| "bot_owner";
 /** {Perm|bot|…}: what the bot needs */
-type BotPermission =
+type DocsBotPermission =
 	"manage_channels" | "manage_emoji" | "manage_messages" | "ban_members";
 export type ErrorData = {
 	overview: string;

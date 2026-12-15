@@ -6,6 +6,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
+import { botRoleOf } from "../harness/helpers";
 import {
 	Perm,
 	type FakeChannel,
@@ -207,7 +208,7 @@ describe("command framework", () => {
 		expect(await text(s.general, s.owner, cmd)).toBe(
 			"<@<user:owner>>, <#<channel:other>> 3600000ms",
 		);
-		const botRole = s.guild.roles.find((r) => r.name === "inter·punct")!;
+		const botRole = botRoleOf(s.guild);
 		s.other.permission_overwrites.push({
 			id: botRole.id,
 			type: 0,
@@ -305,16 +306,18 @@ describe("command framework", () => {
 			inert[1]!.replace(/^#.+?#/, ""),
 		);
 
-		const click = async (user: FakeUser, id: string) =>
+		const click = async (user: FakeUser, id: string, shown = msg) =>
 			await t.discord.waitForInteractionResponse(
-				t.discord.clickButton(msg, user, id),
+				t.discord.clickButton(shown, user, id),
 			);
+		// the owner's client still shows this render after the member's press
+		const ownersView = t.discord.olderRender(msg);
 		expect(await click(s.member, first)).toMatchObject({
 			type: 7,
 			data: { content: "**Count**: 1" },
 		});
 		// the old render's buttons redraw the current state, and change nothing
-		expect(await click(s.owner, first)).toMatchObject({
+		expect(await click(s.owner, first, ownersView)).toMatchObject({
 			type: 7,
 			data: { content: "**Count**: 1" },
 		});

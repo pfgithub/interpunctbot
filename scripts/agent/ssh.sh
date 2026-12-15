@@ -8,13 +8,15 @@
 #   ssh DOMAIN uptime
 #
 # The key is ~/.ssh/interpunct_vm (created here if missing; its public half goes in
-# the host's interpunct.agentAccess.authorizedKeys and rescue-access.sh). AGENT_HOSTKEY is the
+# nix/agent-access.json's sessionKey). AGENT_HOSTKEY is the
 # machine's host key line from /etc/ssh/ssh_host_ed25519_key.pub, given by the owner: it pins
 # the server. (The proxy re-terminates TLS, so the HTTPS certificate isn't what authenticates it.)
 set -euo pipefail
 DOMAIN=${1:?usage: scripts/agent/ssh.sh DOMAIN}
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 NODE=$(command -v node)
+# interpunct.agentAccess.pathPrefix's default
+TUNNEL_PATH=$("$NODE" -p "require('$REPO/nix/agent-access.json').pathPrefix")
 [[ -d $REPO/node_modules/ws ]] || (cd "$REPO" && npm ci --silent)
 
 mkdir -p ~/.ssh && chmod 700 ~/.ssh
@@ -36,7 +38,7 @@ Host $DOMAIN
   UserKnownHostsFile $KNOWN
   StrictHostKeyChecking $CHECK
   ServerAliveInterval 30
-  ProxyCommand $NODE $REPO/scripts/agent/ws-proxycommand.mjs wss://$DOMAIN/ssh-tunnel/
+  ProxyCommand $NODE $REPO/scripts/agent/ws-proxycommand.mjs wss://$DOMAIN/$TUNNEL_PATH/
 # agent-access $DOMAIN end
 CONF
 echo "ok: ssh $DOMAIN"

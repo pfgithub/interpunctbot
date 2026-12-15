@@ -1,0 +1,139 @@
+// What Discord refuses in a message, modal or autocomplete answer (400 Invalid Form Body),
+// checked by the fake Discord's routes.
+
+import type { FakeMessage } from "./world";
+import { DiscordError } from "./protocol";
+
+export function checkMessageBody(body: any, existing?: FakeMessage) {
+	const V2 = 1 << 15;
+	const invalid = (why: string): never => {
+		throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
+	};
+	const hasContent = body?.content != null && body.content !== "";
+	const hasEmbeds = Array.isArray(body?.embeds) && body.embeds.length > 0;
+	const setsV2 = ((body?.flags ?? 0) & V2) !== 0;
+	const v2 = existing ? (existing.flags & V2) !== 0 || setsV2 : setsV2;
+	if (existing && existing.flags & V2 && body?.flags != null && !setsV2)
+		invalid("IS_COMPONENTS_V2 can't be removed");
+	if (v2 && (hasContent || hasEmbeds || body?.poll != null))
+		invalid("a components v2 message has no content, embeds or poll");
+	if (existing && !(existing.flags & V2) && setsV2) {
+		// JSON has no undefined: the key must be there, as null
+		if (
+			existing.content !== "" &&
+			!("content" in body && body.content == null)
+		)
+			invalid("setting IS_COMPONENTS_V2 needs content: null");
+		if (existing.embeds.length > 0 && !Array.isArray(body.embeds))
+			invalid("setting IS_COMPONENTS_V2 needs embeds: []");
+	}
+	checkLimits(body, invalid);
+	const components: any[] | undefined = body?.components;
+	if (!components) return;
+	if (!v2 && components.length > 5) invalid("more than 5 action rows");
+	const count = (list: any[]): number =>
+		list.reduce(
+			(n, c) =>
+				n +
+				1 +
+				(c.components ? count(c.components) : 0) +
+				(c.accessory ? 1 : 0),
+			0,
+		);
+	if (v2 && count(components) > 40) invalid("more than 40 components");
+	if (!v2 && components.some((c) => c.type !== 1))
+		invalid("components v2 types need IS_COMPONENTS_V2");
+}
+
+function checkLimits(body: any, invalid: (why: string) => never) {
+	const over = (what: string, value: unknown, max: number) => {
+		if (typeof value === "string" && value.length > max)
+			invalid(`${what}: Must be ${max} or fewer in length.`);
+	};
+	over("content", body?.content, 2000);
+	const embeds: any[] = Array.isArray(body?.embeds) ? body.embeds : [];
+	if (embeds.length > 10) invalid("embeds: more than 10");
+	let total = 0;
+	const count = (what: string, value: unknown, max: number) => {
+		over(what, value, max);
+		if (typeof value === "string") total += value.length;
+	};
+	for (const e of embeds) {
+		count("embed title", e.title, 256);
+		count("embed description", e.description, 4096);
+		count("embed footer", e.footer?.text, 2048);
+		count("embed author", e.author?.name, 256);
+		if ((e.fields?.length ?? 0) > 25) invalid("embed: more than 25 fields");
+		for (const f of e.fields ?? []) {
+			count("embed field name", f.name, 256);
+			count("embed field value", f.value, 1024);
+		}
+	}
+	if (total > 6000) invalid("embeds: more than 6000 characters in all");
+	const walk = (list: any[] | undefined) => {
+		for (const c of list ?? []) {
+			over("custom_id", c.custom_id, 100);
+			if (c.type === 1) {
+				const n = c.components?.length ?? 0;
+				if (n > 5) invalid("action row: more than 5 components");
+				if (n > 1 && c.components.some((x: any) => x.type !== 2))
+					invalid("action row: a select menu is alone in its row");
+			}
+			if (c.type === 2) over("button label", c.label, 80);
+			if (c.type >= 3 && c.type <= 8) {
+				over("select placeholder", c.placeholder, 150);
+				if ((c.options?.length ?? 0) > 25)
+					invalid("select: more than 25 options");
+				for (const o of c.options ?? []) {
+					over("select option label", o.label, 100);
+					over("select option value", o.value, 100);
+					over("select option description", o.description, 100);
+				}
+			}
+			walk(c.components);
+			if (c.accessory) walk([c.accessory]);
+		}
+	};
+	walk(body?.components);
+}
+
+export function checkModal(data: any) {
+	const invalid = (why: string): never => {
+		throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
+	};
+	const over = (what: string, value: unknown, max: number) => {
+		if (typeof value === "string" && value.length > max)
+			invalid(`${what}: Must be ${max} or fewer in length.`);
+	};
+	over("modal title", data?.title, 45);
+	over("modal custom_id", data?.custom_id, 100);
+	const walk = (list: any[] | undefined) => {
+		for (const c of list ?? []) {
+			over("custom_id", c.custom_id, 100);
+			over("label", c.label, 45);
+			over("placeholder", c.placeholder, c.type === 4 ? 100 : 150);
+			if (c.type === 4) over("value", c.value, 4000);
+			walk(c.components);
+			if (c.component) walk([c.component]);
+		}
+	};
+	walk(data?.components);
+}
+
+export function checkChoices(data: any) {
+	const choices: any[] = data?.choices ?? [];
+	const invalid = (why: string): never => {
+		throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
+	};
+	if (choices.length > 25) invalid("choices: more than 25");
+	for (const c of choices) {
+		if (
+			typeof c.name !== "string" ||
+			c.name.length < 1 ||
+			c.name.length > 100
+		)
+			invalid("choice name: Must be between 1 and 100 in length.");
+		if (typeof c.value === "string" && c.value.length > 100)
+			invalid("choice value: Must be 100 or fewer in length.");
+	}
+}

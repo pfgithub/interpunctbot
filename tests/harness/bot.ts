@@ -93,11 +93,7 @@ export function useBot(opts: BotOptions = {}): {
 			const pings = ctx.discord.pings.splice(0);
 			const pingsAllowed = ctx.discord.pingsAllowed;
 			const interactionErrors = ctx.discord.interactionErrors.splice(0);
-			ctx.discord.slowRoutes.clear();
-			ctx.discord.refuseRoutes.clear();
-			ctx.discord.slowResponses.clear();
-			ctx.discord.heldResponses.clear();
-			ctx.discord.pingsAllowed = false;
+			ctx.discord.resetBetweenTests();
 			expect(
 				unhandled.map((c) => `${c.method} ${c.path}`),
 				"bot called REST routes the fake Discord doesn't implement",

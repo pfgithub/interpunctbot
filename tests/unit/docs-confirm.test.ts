@@ -1,9 +1,9 @@
 // Outside production the bot checks every registered docs page's markup before docs
-// registration closes (confirmAllDocs, src/docs/dg.ts): a page with an unknown docs
+// registration closes (confirmAllDocs, src/docs/confirm.ts): a page with an unknown docs
 // function stops it at startup.
 
 import { describe, expect, it } from "vitest";
-import { confirmAllDocs } from "../../src/docs/dg";
+import { confirmAllDocs } from "../../src/docs/confirm";
 import { addDocsWebPage } from "../../src/docs/registry";
 
 describe("confirmAllDocs", () => {

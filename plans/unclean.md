@@ -1,25 +1,15 @@
 # General issues
 
-## 0. Fix before the cleanup
-
-- **Tests that guard against forged custom_ids,** which `CLAUDE.md`'s threat model says not to do. The fake Discord accepts a click on any custom_id (`clickButton`/`chooseInSelect`), so it should reject ids that aren't on the message, as Discord does. Then delete those tests: `quickrank-ticket:282,338`, `panels-wire:666,708,901,954`, `message-tools:511,1162`.
-
 ## 2. Layout and naming
 
-- **`src/lib/errors.ts`** is a grab-bag with cryptic names (`ilt`, `perr`).
-- **`framework/testing.ts` is test-only code inside `src/`.** It also builds its own Ctx instead of using `makeCtx`.
 - **Module names overlap**: two `mentions.ts`, and `games/metrics.ts` beside `observability/metrics.ts`.
 
 ## 3. God-files to split
 
-- **`SlashCommandManager.ts`** has four jobs: the responder, answering unknown interactions, slash descriptions, and slash sync.
-- **`tests/harness/fake-discord.ts`** (2873 lines): about 45 REST routes in one 845-line function, plus the gateway, HTTP server, serialisers and validation.
-- **`src/docs/sitegen.ts`** (792 lines): markdown, HTML, page assembly, top.gg text and build checks.
+- **`tests/harness/fake-discord/routes.ts`**: the REST routes are split out of the fake, but `installRoutes` is still one ~880-line function.
 
 ## 4. Duplication
 
-- **Five DG renderers**: `dgToDiscord`, `dgToMD`, `dgToPlain`, `dgToSite`, `dgToSiteRaw`. They already disagree (for example on how `Duration` renders), and 5 DG functions are used nowhere. Parse once into a tree and keep one table of renderers. The text-command-to-slash-form algorithm also exists twice (`slashforms.ts` and `sitegen.ts`).
-- **Answering unknown interactions** copies the framework's error strings and checks, including a hard-coded error emoji.
 - **Role-order maths twice; the permission-bit idiom about 8 times**; bot guild permissions in 3 places.
 - **`tickets/invitation.ts` reimplements `arg.message`**, error strings included.
 - **Hard-coded values instead of shared ones:**
@@ -38,24 +28,18 @@
     - About 25 variants of the run-a-text-command helper.
     - About 8 copies of click-a-button-and-wait.
     - Component helpers (`rowsOf`/`buttons`/`idOf`) copied around.
-    - `sub`/`str` option builders in 10 files.
-    - The `POST_MSG` route constant in 15 files.
-    - The bot's role looked up by name in 27 places.
+    - `sub`/`str` option builders, the `POST_MSG` route constant, `sleep` and the bot's role by name: `tests/harness/helpers.ts` has them now, and five files use it; the rest still have their own copies.
     - Role positions set by hand 30 times, with a workaround to tell the bot.
 - **The fake Discord is weakly typed**: about 36 `any`, untyped components, and an untyped `RecordedCall.body`.
 - **Ticket tests are spread over 7 files with overlapping cases**, and `openTicket` is defined 3 times. `buttons-panels.test.ts` duplicates `button-games`; `message-tools` also covers `info` and `randomword`.
 - **Wire snapshots are too big to review**: 12k and 9k lines. Render the components compactly.
 - **The unit-test layout is inconsistent:**
-    - `tests/edge/` holds unit tests outside `tests/unit/`.
     - The framework test harness is written 4 times.
     - `unit/harness/` holds tests _of_ the harness.
-    - Every unit run builds the whole bot first. Split vitest into projects so unit tests skip the build.
-- **Per-test reset of the fake's settings is ad hoc**: some are reset by hand with try/finally, and others are never reset.
 
 ## 6. Tooling, CI and infra
 
-- **knip skips the exports of the files being split** (`ignoreIssues` in `knip.json`): `sitegen.ts`, `slash-command-manager.ts`, `tests/harness/fake-discord.ts`, `lib/errors.ts` and `docs/dg.ts`. Take each out of the list once it is split, and remove what knip then reports.
-- **The test harness copies the hardening flags**: `tests/harness/start-bot.ts` passes `--disable-proto=delete` itself instead of reading `nix/node-flags.json`.
+- **The test harness copies the hardening flags**: `tests/harness/start-bot.ts` (edge, bot and launcher), `tests/harness/docs-dump.ts` and `tests/scenarios/registration-order.test.ts` pass `--disable-proto=delete` themselves instead of reading `nix/node-flags.json`. The launcher passes its own flags on to the bot processes, so the harness's are what they get.
 
 ## 7. Comment hygiene
 
@@ -65,20 +49,15 @@
 
 ## 2. Cryptic abbreviations
 
-- **`ilt` / `perr`** (`lib/errors.ts:23,44`), with `reportILTFailure` and the local `ewid` ("error with id"). These are core error helpers used everywhere, and the names say nothing. Suggest `settle()` / `runInBackground()` / `reportBackgroundFailure()`.
-- **`DG`** (`dg.ts`, `parseDG.ts`, `dgToSite`, `dgToMD`…): nothing in the code says what DG stands for. It's the docs markup, so `docsMarkup` / `parseDocsMarkup` / `markupToSite`. There are also two `dg.ts` files, and `tickets/dg.ts` isn't about docs markup at all: it holds `botPermissionsIn`.
 - **`printrule`** (autodelete): it formats a rule, so `formatRule`.
-- **`getURL`**: it fetches JSON without checking `res.ok`. Suggest `fetchJson`.
 - **`Msg`, `md`, `cdn`, `fits`, `none`, `place`, `split`, `square`, `fire`, `label`** are exported from framework or feature modules. Short generic exports read badly at the import site.
 
 ## 3. Names that say the wrong thing
 
-- **`SlashCommandManager`**: it is mainly the interaction responder plus the unknown-interaction fallback; slash sync is only a third of it. Split it and name the parts (see the god-file item).
 - **`lib/mentions.ts` vs `framework/mentions.ts`**: the first builds `allowed_mentions` (rename it `allowedMentions.ts`); the second decides who a stored text may ping.
 - **`common.ts` (×2: `styles/`, `msgtools/`)**: grab-bag file names.
 - **`Pinbottom` / `pinbottom`**: fine as a user-facing feature name, but `pinbottom/command.ts` is the only singular `command.ts`.
 - **`tickets/index.ts` exports `settings`** and is imported as `* as settings`, which reads like the settings feature.
-- **`ArgError.page`** sometimes holds user text, not a page.
 - **`kind: "words"` on `channelByName`**: used as a behaviour flag, not a docs kind.
 
 ## 4. The same name for different things
@@ -103,16 +82,9 @@ These exported names are defined more than once with different meanings:
 | `plural`          | 4×      | 4 different signatures                       |
 | `sleep`           | 11×     |                                              |
 
-Near-duplicates that should be one name:
-
-- `CollectOptions` / `CollectOpts`
-- `RunnerPerm` / `RunnerPermission`
-- `WithoutType` / `DistributiveOmit`
-- `escapeHTML` / `escapeHtml`
-
 ## 5. Spelling and casing inconsistencies
 
-- **`ID` vs `Id`:** most code uses `Id`, but there are `AutodeleteRuleNoID`, `nextID`, `channelID`, `ErrorWithID`, `pinnedMessageID`, `guildID`.
+- **`ID` vs `Id`:** most code uses `Id`, but there is still `nextID`.
 - **`get…` vs `…Of` vs bare nouns for getters:** `getPrefix`, `getUnknownCommandMessages`, `pinbottomOf`, `ticketConfig`, `quickrankConfig`, `listRules`.
 - **`new…` vs `make…` vs `create…`:** `newErrorCode` next to `make…` (`makeCtx`, `makeBackgroundCtx`, and the games' `make…`) and `create…` (`createCore`, `createTicket`, `createRest`).
 - **`…Commands` vs `commands`:** some features export `commands`, others `speedrunCommands` / `infoCommands` / `remindmeCommands`.
@@ -123,33 +95,29 @@ Near-duplicates that should be one name:
 
 1. **Global mutable state and setup on import.** Mostly done: the bot is built once at startup (`src/bot/app.ts`, `createBot` then `startBot`) and passed in, nothing connects or registers on import, and the `set…` injectors and the tests' `vi.mock` workarounds for them are gone. Still module-level: the log, the metrics and usage registries, the docs registry, the slash-mention ids, and the autodelete pause denials.
 
-2. **The injected clock is bypassed.** `ctx.now()` is used 40 times, but `Date.now()` still appears in features: `panels/editor.ts:681`, which shows a raw "N ms ago" to users, and `speedrun/api.ts`. Elsewhere in `src/`, `Date.now()` is common in code that isn't feature code, so timer tests depend on wall-clock time. Games, fun commands and custom command lists draw from `ctx.random()`; only the error codes (`framework/errors.ts`, `lib/errors.ts`) use `Math.random()`, as identifiers.
+2. **The injected clock is bypassed.** `ctx.now()` is used 40 times, but `Date.now()` still appears in features: `panels/editor.ts:681`, which shows a raw "N ms ago" to users, and `speedrun/api.ts`. Elsewhere in `src/`, `Date.now()` is common in code that isn't feature code, so timer tests depend on wall-clock time. Games, fun commands and custom command lists draw from `ctx.random()`; only the error codes (`framework/errors.ts`) use `Math.random()`, as identifiers.
 
 ## Not checked yet, but worth a pass
 
-6. withdrawn (this was about user-facing messages, which will be done in the UX pass)
+3. **Function size and complexity.** The god-files were flagged, but not long functions inside otherwise reasonable files. Examples include the ~150-line `interactions.ts run()`, `installRoutes()` (~880 lines, `tests/harness/fake-discord/routes.ts`), and `editor.ts` screens. Functions with many positional or boolean parameters fall in the same category. An eslint `max-lines-per-function` / `complexity` report would list them.
 
-7. **Function size and complexity.** The god-files were flagged, but not long functions inside otherwise reasonable files. Examples include the ~150-line `interactions.ts run()`, `installRoutes()` (845 lines), and `editor.ts` screens. Functions with many positional or boolean parameters fall in the same category. An eslint `max-lines-per-function` / `complexity` report would list them.
-
-8. **One import breaks the layer rules** (`npm run lint:imports`, `scripts/check-imports.mjs`, KNOWN): `lib/errors.ts` imports `observability/report-error.ts`. It goes when `lib/errors.ts` is split.
-
-9. **Type design.** The review looked at casts and `any`. It didn't look at:
+4. **Type design.** The review looked at casts and `any`. It didn't look at:
     - optional (`?:`) used where `| null` is meant;
     - bags of optional fields that should be tagged unions (`HelpData.examples` is one known case);
     - `string` where a branded type such as `Snowflake`, `GuildId` or `DocsPath` would stop mix-ups;
     - `Record<string, …>` that should be a `Map`.
 
-10. **Performance and resource hygiene.** Checked: the settings cache, collectors and in-memory timed events are bounded or expire, hot paths read cached settings, the startup reconciliation and timed-event cancels are batched, and the retention deletes use indexes. Left:
+5. **Performance and resource hygiene.** Checked: the settings cache, collectors and in-memory timed events are bounded or expire, hot paths read cached settings, the startup reconciliation and timed-event cancels are batched, and the retention deletes use indexes. Left:
     - `games/randomword/` keeps every trophy winner's count in a map until a restart (by design, but unbounded).
     - db-stats reads every configured server's settings JSON (custom commands, autodelete rules) every 15 minutes to count features; a SQL count per feature would read less.
 
-11. **Discord markdown to HTML twice.** The website draws Discord with the demo's `discord.css` now, but `demo/ui/markdown.ts` and `sitegen.ts`'s `discordMarkdownToHTML` still both parse Discord markdown (the website's reads DG markers and plain `@names`, the demo's Discord ids). Replacing the help pages' hand-written examples (`{ExampleUserMessage}`, `{ExampleBotMessage}`) with recorded example flows would leave one.
+6. **Discord markdown to HTML twice.** The website draws Discord with the demo's `discord.css` now, but `demo/ui/markdown.ts` and `src/docs/site/html.ts`'s `discordMarkdownToHTML` still both parse Discord markdown (the website's reads DG markers and plain `@names`, the demo's Discord ids). Replacing the help pages' hand-written examples (`{ExampleUserMessage}`, `{ExampleBotMessage}`) with recorded example flows would leave one.
 
-12. **Large data and generated files in git.** The Grafana dashboard JSON (`nix/monitoring/dashboards/`, about 4,800 lines, exported by hand from Grafana) could be generated from a short description of its panels; checking that needs the monitoring VM test. The snapshots are the wire-snapshot item in section 5. (The random word list is plain text now, `words.txt`.)
+7. **Large data and generated files in git.** The Grafana dashboard JSON (`nix/monitoring/dashboards/`, about 4,800 lines, exported by hand from Grafana) could be generated from a short description of its panels; checking that needs the monitoring VM test. The snapshots are the wire-snapshot item in section 5. (The random word list is plain text now, `words.txt`.)
 
-13. **Website links and redirects.** `framework/design.ts` links `https://interpunct.info/editor`, which the website doesn't build. Astro's redirect pages have no `lang` or `<title>` (they redirect at once and are noindex). The website passes axe-core on every page in both themes.
+8. **Website links and redirects.** `framework/design.ts` links `https://interpunct.info/editor`, which the website doesn't build. Astro's redirect pages have no `lang` or `<title>` (they redirect at once and are noindex). The website passes axe-core on every page in both themes.
 
-14. **Determinism and isolation in tests.** Tests that depend on run order, shared state in the fake that is never reset (`external` stubs and `latency` were found), random inputs without seeds, and temporary directories that aren't cleaned up.
+9. **Determinism and isolation in tests.** Tests that depend on run order, random inputs without seeds, and temporary directories that aren't cleaned up.
 
 # Parallel sources of truth
 
@@ -186,17 +154,71 @@ journal with `fstat` on import, and it calls a process index `shard` (`setLogSha
 
 For each file, check:
 
-- Its name, and every name in it, against `plans/naming.md`.
-- Whether it should exist: merge it, split it or move it to where it belongs.
-- Parsing, formatting or rules that another file already has, and facts known in two places
-  (see "Parallel sources of truth").
-- Types: `as` casts, `any`, optional fields that are really a union, strings that should be
-  a union or a branded id, and stringly-typed references.
-- Error handling and async: swallowed errors, unawaited promises, work done on import.
-- Dead code, unused parameters, needless indirection, functions that are too long or take
-  too many parameters.
-- Comments against `plans/naming.md`.
-- Its tests: they test what the file promises, through helpers, not by copying them.
+- **Organization:**
+    - Is the file where it belongs, and should it exist (merge, split, move)?
+    - Is its code in the right layer? Look for behaviour a lower layer should own and helpers
+      that know a feature, and for features reaching into another's internals or the
+      framework's.
+    - Leaky abstractions: callers that must know how something works inside (call order,
+      a field to set first, a format to build by hand).
+    - Cohesion: one job per file and per function. Code that changes together lives
+      together.
+    - A file reads top-down: what it exports first, its helpers after.
+- **Naming:** the file and every name in it, against `plans/naming.md`. Units in names
+  where a number has one (`timeoutMs`, `ageDays`).
+- **Typed structures instead of string hacks:**
+    - strings that are parsed, split, concatenated or regex-matched to carry structure
+    - sentinels (`"ERNOID"`, `-1` for unknown, `""` for none)
+    - boolean parameters, and positional parameters that travel together (make them one
+      object)
+    - optional fields that are really a union, and bags of options where only some
+      combinations are valid
+    - `as`, `!`, `any`
+    - types written by hand that a source already has (`discord-api-types`, a schema, a
+      table definition)
+- **Duplication:** code, rules, formatting and parsing that another file already has; facts
+  kept in two places ("Parallel sources of truth"); the standard library or a dependency
+  done again by hand.
+- **Readable code:**
+    - confusing ternaries (nested, or long), overcomplicated lines
+    - deep nesting where an early return would do
+    - flag variables
+    - long `if` chains that are a table
+    - clever one-liners
+    - magic numbers and strings with no name
+- **Needless code:**
+    - dead code, unused parameters, exports and options
+    - wrappers that only forward, abstractions with one user and no reason, settings
+      nothing changes ("for later")
+- **API shape:**
+    - functions that do more than their name says (a getter that writes or fetches, a check
+      that also reports)
+    - arguments that are mutated
+    - inconsistent return conventions (throw vs `undefined` vs a result)
+    - work done on import, and setup that must happen in a certain order
+- **State and lifetime:**
+    - module-level mutable state
+    - stored values that could be computed
+    - timers, listeners and collectors with no clear owner or cleanup
+    - ad hoc locks and queues
+- **Errors and async:** swallowed errors, catch-alls, errors as strings, unawaited promises,
+  and inconsistent ways of reporting the same kind of failure.
+- **Logging and metrics:** consistent messages, fields and levels; one name per thing.
+- **Comments:**
+    - useless ones (restating the code)
+    - misleading or out-of-date ones
+    - history
+    - commented-out code
+    - TODOs with no plan
+    - anything else against `plans/naming.md`
+- **Tests:**
+    - They test what the file promises, through shared helpers, not by copying them or
+      reaching into internals.
+    - Each has a clear name and one thing it checks.
+    - No expected values computed with the code under test's own logic.
+    - No snapshots nobody can review.
+- **Docs that describe the file** (READMEs, plans, `CLAUDE.md`, header comments) still
+  match it.
 
 A file's share follows who owns its area. Scenario tests go with the feature they test; tests
 with no single feature go to D.
@@ -231,7 +253,6 @@ The infrastructure side was fixed where it was small. What is left:
     - Random word takes the 5 trophies (`random-word/game.ts`) before `picture()` fetches the image; if that fails, they are gone and no game happens.
     - Checkers offers a "back" move (`checkers/rules.ts` `getMoves`, `tiles.interaction.back`) that `checkers/game.ts` never draws.
     - Ultimate tic tac toe's move `apply` writes to the `minitile` captured from `getMoves`' state, not the state it is given.
-    - Tic tac toe has the alias `"tick tack toâ€™"` (`tic-tac-toe/command.ts`), a mangled `’`.
     - Minesweeper's usage line names defaults (`customemojis`, `10x10`, `15%`) the code doesn't use (`emojis`, 13×15), and links `/minesweeper` through a redirect.
     - `counted()` wraps four elements with no `ENDS` entry (calculator, getting over it, both battleship boards); battleship counts its end by hand with a literal name.
     - Trivia's fetch to opentdb.com has no `res.ok` check and no timeout; its answering ends from a raw `setTimeout` in a `finally` (the collector has `time`).
@@ -254,13 +275,3 @@ The infrastructure side was fixed where it was small. What is left:
     - Getting over it stores a `start_time` it never reads.
 - **Types:** battleship's `row.state as BattleshipState` and `seat as Seat` (×3); `styles/index.ts` `names()` casts through `unknown`, and `route.ts` repeats `parse`'s lookup with a `!`.
 - **Names:** `play` is both `/play` (`games/play.ts`) and the fake music player (`fun/jokes.ts`): add it to the "same name" table.
-
-### Infrastructure (bigger, or another session's area)
-
-- **The NixOS VM tests run only in the monthly flake update** (`vm`, `vm-monitoring`, `deploy`): a change to `module.nix`, `deploy.nix` or `monitoring.nix` reaches production with `nix flake check --no-build` only. Run them in `test.yml` when `nix/**` changes, or in `deploy.yml` before deploying (GitHub's runners have KVM).
-- **`interpunct-deploy.sh` repeats the module's defaults** as `${…:-…}` fallbacks nix always overrides, and hard-codes the heartbeat directory (`/var/lib/interpunct/heartbeat`).
-- **`monitoring.nix` has five hand-written `InaccessiblePaths` lists** that have drifted (some include `/var/lib/private`, Grafana's has `/run/interpunct`, which nothing creates); the heartbeat unit repeats part of `commonHardening`.
-- **Option names that don't match:** `testingUsers` (nix) is `testing.users` (config); monitoring's `edgeMetricsPort` is the bot module's `edge.metricsPort`; the edge's `MemoryMax = "1G"` is fixed while the bot's is an option.
-- **Agent access's port (8091), path (`/ssh-tunnel/`) and key are written in about six places** (`scripts/agent/*.sh`, `tunnel-selftest.py`, the host config) next to `agent-access.nix`'s options.
-- **`local-smoke.sh` copies the module's permission-model flags** and hard-codes `x86_64-linux`; the launcher (`src/launcher.ts`) writes `--disable-proto=delete` itself. Both next to `nix/node-flags.json`.
-- **`src/config.ts` reads and parses the config file on import** (and logs), the last module that does work on import besides the registries listed in More #1.

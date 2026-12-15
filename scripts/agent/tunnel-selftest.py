@@ -1,8 +1,10 @@
-# Local tunnel self-test: WebSocket handshake to websockify on 127.0.0.1:8091, then expect
-# the sshd banner in the first frame. Exit 0 if it works.
+# Local tunnel self-test: WebSocket handshake to websockify on 127.0.0.1:PORT (websockify
+# ignores the path; Caddy routes by it), then expect the sshd banner in the first frame.
+# Exit 0 if it works.
+#   python3 tunnel-selftest.py PORT
 import socket, sys
-s = socket.create_connection(("127.0.0.1", 8091), timeout=5)
-s.sendall(b"GET /ssh-tunnel/ HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+s = socket.create_connection(("127.0.0.1", int(sys.argv[1])), timeout=5)
+s.sendall(b"GET / HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
           b"Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: binary\r\n\r\n")
 buf = b""
 while b"SSH-2.0" not in buf:

@@ -3,7 +3,7 @@
 
 import type * as d from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
-import { testCtx } from "../../../src/bot/framework/testing";
+import { testCtx } from "../test-ctx";
 
 const reaction = (messageId: string, emoji: string, userId = "5") =>
 	({

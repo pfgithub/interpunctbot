@@ -24,11 +24,12 @@ import {
 	globalDocs,
 	pagelessCommands,
 } from "../../docs/registry";
-import { confirmAllDocs, dgToDiscord } from "../../docs/dg";
+import { markupToDiscord } from "../../docs/markup/discord";
+import { confirmAllDocs } from "../../docs/confirm";
 import { searchHelp } from "../../docs/help-index";
 import { ownGet } from "../../lib/safekeys";
 import { log } from "../../observability/log";
-import { slashFormOfTextCommand } from "../../docs/slashforms";
+import { slashFormOfTextCommand } from "../../docs/slash-forms";
 import {
 	countEvent,
 	countInvocation,
@@ -366,7 +367,7 @@ export function createFramework({
 			commandPath: commandDocsPath,
 			search: (typed) => searchHelp(typed),
 			toDiscord: (dg, { slash, prefix }) =>
-				dgToDiscord(dg, {
+				markupToDiscord(dg, {
 					slash,
 					prefix,
 					atme: `<@${guildState.botUserId ?? ""}>`,

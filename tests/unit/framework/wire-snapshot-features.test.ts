@@ -9,7 +9,7 @@ import type { Runtime } from "../../../src/bot/framework/context";
 import { Framework } from "../../../src/bot/framework/framework";
 import { wireMessage } from "../../../src/bot/framework/message";
 import type { TextMessage } from "../../../src/bot/framework/text";
-import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
+import { fakeGuildState, testCtx } from "../test-ctx";
 import { guildPayload, memoryElements, role } from "./helpers";
 import { Collectors } from "../../../src/bot/framework/events";
 import { settings } from "../../../src/bot/features/settings";
@@ -144,9 +144,7 @@ async function setup() {
 	});
 	const interact = async (label: string, i: object) => {
 		log.push(label);
-		const r = fw.handleInteraction(i as d.APIInteraction, responder);
-		if (r === false) log.push("(not the framework's)");
-		else await r;
+		await fw.handleInteraction(i as d.APIInteraction, responder);
 	};
 	const text = async (
 		label: string,

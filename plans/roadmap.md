@@ -146,7 +146,7 @@ Found during the cleanup and not yet done. Small; any task touching the code can
 
 ### Docs markup
 
-The help and docs pages are still written in DG markup (`src/docs/dg.ts`, `src/docs/parse-dg.ts`; comments "DG markup until Phase 5"), converted at build time for the website. Rewrite them as Markdown with a few custom components (command reference, `{Interpunct}`, rendered example), then delete the DG parser. Also: recorded examples in `/help`.
+The help and docs pages are still written in DG markup (`src/docs/markup/`; comments "DG markup until Phase 5"), converted at build time for the website. Rewrite them as Markdown with a few custom components (command reference, `{Interpunct}`, rendered example), then delete the DG parser. Also: recorded examples in `/help`.
 
 ### Buttons over reactions, the rest
 

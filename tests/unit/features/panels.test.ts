@@ -6,7 +6,7 @@ import {
 	panelMessage,
 	type SavedPanel,
 } from "../../../src/bot/features/panels/panel";
-import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
+import { fakeGuildState, testCtx } from "../test-ctx";
 import { guildPayload, role } from "../framework/helpers";
 
 const guilds = () =>

@@ -80,9 +80,9 @@ const RULE = oneOf(
 	}),
 );
 /** a rule as made, before it's stored with an id */
-export type AutodeleteRuleNoID = Infer<typeof RULE>;
+export type AutodeleteRuleNoId = Infer<typeof RULE>;
 /** a stored rule */
-export type AutodeleteRule = AutodeleteRuleNoID & { id: number };
+export type AutodeleteRule = AutodeleteRuleNoId & { id: number };
 
 const STORED = object({
 	rules: arrayOf(
@@ -133,7 +133,7 @@ export async function loadRules(guildId: string): Promise<AutodeleteRule[]> {
 /** The new rule's id, or the guild's limit if it has that many rules already. */
 export async function addRule(
 	guildId: string,
-	rule: AutodeleteRuleNoID,
+	rule: AutodeleteRuleNoId,
 ): Promise<{ id: number } | { limit: number }> {
 	const limit = await loadRuleLimit(guildId);
 	// checked in the same transaction as the write, so two adds at once can't pass the limit
@@ -160,7 +160,7 @@ export async function removeRule(
 /** Adds as many of `rules` as the limit allows: how many were added, and the limit. */
 export async function addRules(
 	guildId: string,
-	rules: AutodeleteRuleNoID[],
+	rules: AutodeleteRuleNoId[],
 ): Promise<{ added: number; limit: number }> {
 	const limit = await loadRuleLimit(guildId);
 	return await updateRules(guildId, (field) => {

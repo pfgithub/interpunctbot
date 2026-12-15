@@ -3,13 +3,13 @@
 // against the fake Discord is in tests/scenarios/edge.test.ts.
 
 import { describe, expect, it } from "vitest";
-import { createGatewayRelay } from "../../src/edge/gateway.ts";
-import { GuildCounter } from "../../src/edge/guilds.ts";
+import { createGatewayRelay } from "../../../src/edge/gateway.ts";
+import { GuildCounter } from "../../../src/edge/guilds.ts";
 import {
 	InteractionTracker,
 	interactionKind,
-} from "../../src/edge/interactions.ts";
-import { guilds, render } from "../../src/edge/metrics.ts";
+} from "../../../src/edge/interactions.ts";
+import { guilds, render } from "../../../src/edge/metrics.ts";
 
 function value(series: string): number {
 	const line = render()

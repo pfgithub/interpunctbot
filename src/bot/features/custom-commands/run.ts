@@ -3,7 +3,7 @@
 // with its text, a quote list with a quote, a panel command posts its panel. Custom
 // commands run in servers only.
 
-import { assertNever } from "../../../lib/errors";
+import { assertNever } from "../../../lib/assert-never";
 import { countEvent } from "../../../observability/command-usage";
 import {
 	designLayout,

@@ -1,5 +1,5 @@
 // Which text commands have a slash form, and what they look like: for help in Discord
-// (src/docs/dg.ts: /help shows slash syntax) and the website (src/docs/sitegen.ts).
+// (src/docs/markup/discord.ts: /help shows slash syntax) and the website (src/docs/site/).
 // No imports from the bot: the bot (src/bot/app.ts) fills in the slash forms and what it
 // registers with Discord when it builds the framework (importing the bot from the DG
 // renderer would be circular).
@@ -49,29 +49,60 @@ export function findSlash(
 	return { description: node.description ?? "", options };
 }
 
+/** A text command's slash form, its arguments matched to the slash command's options. */
+export type SlashForm = {
+	command: string;
+	/** an argument the command has no option for is joined to the one before */
+	args: { name?: string; value: string }[];
+};
+
+/**
+ * "purge <message count> 5" (text form after the prefix) → `/purge` with `count` given
+ * `<message count>` and the 5 joined to it, or undefined if the command has no slash form.
+ * `tokens` splits the arguments (the website's text has markers for its placeholders),
+ * `name` reads the command's name from the words (the default: lower case), and
+ * `optionValue` an option's value from its argument.
+ */
+export function slashParts(
+	textCommand: string,
+	tokens: RegExp = /<[^>]*>|\[[^\]]*\]|\S+/g,
+	name: (words: string) => string = (w) => w.toLowerCase(),
+	optionValue: (argument: string) => string = (a) => a,
+): SlashForm | undefined {
+	const words = textCommand.trim().split(/\s+/);
+	for (let n = words.length; n > 0; n--) {
+		const slash = slashFormOfTextCommand.get(
+			name(words.slice(0, n).join(" ")),
+		);
+		if (!slash) continue;
+		const found = words.slice(n).join(" ").match(tokens) ?? [];
+		const options = findSlash(slash)?.options ?? [];
+		const args: SlashForm["args"] = [];
+		found.forEach((tok, i) => {
+			const opt = options[i];
+			const last = args[args.length - 1];
+			if (opt) args.push({ name: opt.name, value: optionValue(tok) });
+			else if (last) last.value += " " + tok;
+			else args.push({ value: tok });
+		});
+		return { command: slash, args };
+	}
+	return undefined;
+}
+
 /**
  * "purge <message count>" (text form after the prefix, arguments as <required> / [optional])
  * → "/purge count:<message count>", or undefined if the command has no slash form.
  */
 export function slashFormOfPlain(textCommand: string): string | undefined {
-	const words = textCommand.trim().split(/\s+/);
-	for (let n = words.length; n > 0; n--) {
-		const slash = slashFormOfTextCommand.get(
-			words.slice(0, n).join(" ").toLowerCase(),
-		);
-		if (!slash) continue;
-		const rest = words.slice(n).join(" ");
-		const tokens = rest.match(/<[^>]*>|\[[^\]]*\]|\S+/g) ?? [];
-		const options = findSlash(slash)?.options ?? [];
-		const parts = [slash];
-		tokens.forEach((tok, i) => {
-			const opt = options[i];
-			if (opt) parts.push(opt.name + ":" + tok);
-			else parts[parts.length - 1] += " " + tok;
-		});
-		return parts.join(" ");
-	}
-	return undefined;
+	const f = slashParts(textCommand);
+	return (
+		f &&
+		[
+			f.command,
+			...f.args.map((a) => (a.name ? a.name + ":" : "") + a.value),
+		].join(" ")
+	);
 }
 
 const RUNNER_PERMS: { [key: string]: string } = {

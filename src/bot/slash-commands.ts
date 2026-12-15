@@ -1,0 +1,32 @@
+// What the bot registers with Discord: the framework's slash commands, with their docs
+// descriptions as plain text, then the message context menu.
+
+import type * as d from "discord-api-types/v10";
+import type { Bot } from "./app";
+import { slashPlainText } from "../docs/markup/plain";
+
+export type UnsubmittedAPIApplicationCommand = Omit<
+	d.APIApplicationCommand,
+	"id" | "application_id" | "version"
+>;
+type NamelessAPIApplicationCommand = Omit<
+	UnsubmittedAPIApplicationCommand,
+	"name"
+>;
+
+export type SlashCommandList = {
+	[name: string]: NamelessAPIApplicationCommand;
+};
+
+/** What gets registered with Discord: the framework's slash commands, then the message context menu, in this order. */
+export function slashCommandList(
+	framework: Bot["framework"],
+): SlashCommandList {
+	const list = Object.fromEntries<NamelessAPIApplicationCommand>([
+		...framework.slashCommands(slashPlainText),
+		...framework.messageCommands(),
+	]);
+	if (Object.entries(list).length > 100)
+		throw new Error("Max 100 slash commands");
+	return list;
+}
