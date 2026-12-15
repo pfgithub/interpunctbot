@@ -63,21 +63,8 @@ let
   );
 
   # Node's hardening flags per process (nix/node-flags.json, shared with the scripts)
-  hardening = builtins.fromJSON (builtins.readFile ./node-flags.json);
-  # node-flags.json's permission flags with their {placeholder}s filled in from `paths`
-  # (name -> list of paths; a flag is repeated for each)
-  permissionFlags =
-    paths:
-    lib.concatMap (
-      flag:
-      let
-        m = builtins.match "(.*)[{]([a-z]+)[}](.*)" flag;
-      in
-      if m == null then
-        [ flag ]
-      else
-        map (p: builtins.elemAt m 0 + p + builtins.elemAt m 2) paths.${builtins.elemAt m 1}
-    );
+  hardening = import ./node-flags.nix;
+  # what node-flags.json's permission placeholders stand for here
   permissionPaths = {
     app = [ app ];
     settings = [ settingsFile ];
@@ -93,12 +80,13 @@ let
   nodeFlags =
     hardening.bot
     ++ optional (cfg.maxOldSpaceSize != null) "--max-old-space-size=${toString cfg.maxOldSpaceSize}"
-    ++ optionals cfg.nodePermission (permissionFlags permissionPaths hardening.permission.bot)
+    ++ optionals cfg.nodePermission (hardening.permissionFlags "bot" permissionPaths)
     ++ cfg.extraNodeFlags;
   # --allow-child-process: the launcher forks the bot processes (src/launcher.ts doesn't pass
   # it on to them). No eval()/new Function() for any of them (Postgres; better-sqlite3 would
   # need it).
-  launcherFlags = optionals cfg.nodePermission hardening.permission.launcher ++ hardening.launcher;
+  launcherFlags =
+    optionals cfg.nodePermission (hardening.permissionFlags "launcher" { }) ++ hardening.launcher;
 
   # listing/<site> files become credentials `listing_<site>` (systemd loads every file in
   # the directory, so missing ones are simply absent)
@@ -106,8 +94,7 @@ let
   edgeSocketDir = cfg.edge.socketDir;
   # the edge's node flags: no fs access beyond the app and its credentials
   edgeNodeFlags =
-    hardening.edge
-    ++ optionals cfg.nodePermission (permissionFlags permissionPaths hardening.permission.edge);
+    hardening.edge ++ optionals cfg.nodePermission (hardening.permissionFlags "edge" permissionPaths);
   # interpunct-edge-<name>.socket listens on ${edgeSocketDir}/<name>.sock; the edge finds
   # each by its FileDescriptorName
   edgeSocketNames = [

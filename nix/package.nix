@@ -16,7 +16,7 @@
 }:
 
 let
-  hardening = builtins.fromJSON (builtins.readFile ./node-flags.json);
+  hardening = import ./node-flags.nix;
   fs = lib.fileset;
   root = ../.;
   packageJson = lib.importJSON ../package.json;
