@@ -400,6 +400,10 @@ describe("edge", () => {
 	it("counts an interaction response the policy refused as refused", async () => {
 		const { channel, member } = setup();
 		t.bot.allowEdgeRefusals();
+		// the bot answers the ping too, and the fake, which doesn't know this interaction,
+		// says it's unknown: the bot reports that
+		t.bot.allowErrorLogs();
+		const outputFrom = t.bot.output().length;
 		const series = `interpunct_edge_interactions_total{type="other",result="refused"}`;
 		const before = value(await scrape(), series);
 		// an interaction the bot ignores (a ping), answered with a message the policy refuses
@@ -431,12 +435,21 @@ describe("edge", () => {
 			expect(res.status).toBe(403);
 			expect(value(await scrape(), series) - before).toBe(1);
 		});
+		await vi.waitFor(
+			() =>
+				expect(t.bot.output().slice(outputFrom)).toMatch(
+					/error reports: reported .*code=10062/,
+				),
+			{ timeout: 8_000 },
+		);
+		t.discord.interactionErrors.splice(0);
 	});
 
 	it("measures interactions, guilds, REST latency and the identify budget", async () => {
 		t.bot.allowErrorLogs();
 		const { guild, channel, member } = setup();
 		const before = await scrape();
+		const outputFrom = t.bot.output().length;
 
 		// an interaction answered in time, and one answered after Discord's 3 s limit
 		const ix = t.discord.slashCommand(channel, member, "test");
@@ -455,6 +468,14 @@ describe("edge", () => {
 			t.discord.interactionDeadlineMs = 3000;
 		}
 		t.discord.interactionErrors.splice(0);
+		// the bot reports the late answer: wait for it, or it lands in the next test's output
+		await vi.waitFor(
+			() =>
+				expect(t.bot.output().slice(outputFrom)).toMatch(
+					/error reports: reported .*code=10062/,
+				),
+			{ timeout: 8_000 },
+		);
 
 		// a join, a member joining, an outage, a removal
 		const other = t.discord.createGuild();

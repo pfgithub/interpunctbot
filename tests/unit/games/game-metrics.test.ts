@@ -1,6 +1,6 @@
 // src/bot/features/games/metrics.ts: game endings and abandoned games in the metrics.
 
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { renderMetrics } from "../../../src/observability/bot-metrics";
 import {
 	countAbandoned,
@@ -40,27 +40,42 @@ import type { Lobby } from "../../../src/bot/features/games/shared/lobby";
 import { testCtx } from "../test-ctx";
 import { memoryElements } from "../framework/helpers";
 
+/** A series's value; 0 before it has one (a histogram before its first observation). */
 const sample = (line: string) =>
 	Number(
 		renderMetrics()
 			.split("\n")
 			.find((l) => l.startsWith(line + " "))
-			?.split(" ")[1] ?? NaN,
+			?.split(" ")[1] ?? 0,
 	);
 
+// the games feature does this when the bot builds it; the counts below are then read as
+// growth, since every test in the file counts into the one registry
+beforeAll(() => registerGameMetrics());
+
 describe("game metrics", () => {
-	it("every game is exported at 0 from the start", () => {
-		// the games feature does this when the bot builds it
-		registerGameMetrics();
+	it("every game is exported at 0 from the start", async () => {
+		// fresh modules: a registry nothing has counted into yet
+		vi.resetModules();
+		const metrics = await import("../../../src/observability/bot-metrics");
+		const games =
+			await import("../../../src/bot/features/games/game-metrics");
+		games.registerGameMetrics();
+		const fresh = (line: string) =>
+			metrics
+				.renderMetrics()
+				.split("\n")
+				.find((l) => l.startsWith(line + " "))
+				?.split(" ")[1];
+		expect(fresh('interpunct_games_started_total{game="battleship"}')).toBe(
+			"0",
+		);
 		expect(
-			sample('interpunct_games_started_total{game="battleship"}'),
-		).toBe(0);
-		expect(
-			sample('interpunct_games_ended_total{game="trivia",how="nobody"}'),
-		).toBe(0);
-		expect(
-			sample('interpunct_games_abandoned_total{game="connect4"}'),
-		).toBe(0);
+			fresh('interpunct_games_ended_total{game="trivia",how="nobody"}'),
+		).toBe("0");
+		expect(fresh('interpunct_games_abandoned_total{game="connect4"}')).toBe(
+			"0",
+		);
 	});
 
 	it("a press that ends a game counts the ending and its moves; later presses don't", async () => {
@@ -68,6 +83,10 @@ describe("game metrics", () => {
 		const before = sample(
 			'interpunct_games_ended_total{game="tictactoe",how="gave_up"}',
 		);
+		const movesBefore = sample(
+			'interpunct_game_moves_count{game="tictactoe"}',
+		);
+		const sumBefore = sample('interpunct_game_moves_sum{game="tictactoe"}');
 		const playing = {
 			mode: "playing" as const,
 			board: {
@@ -91,8 +110,12 @@ describe("game metrics", () => {
 				'interpunct_games_ended_total{game="tictactoe",how="gave_up"}',
 			),
 		).toBe(before + 1);
-		expect(sample('interpunct_game_moves_count{game="tictactoe"}')).toBe(1);
-		expect(sample('interpunct_game_moves_sum{game="tictactoe"}')).toBe(5);
+		expect(sample('interpunct_game_moves_count{game="tictactoe"}')).toBe(
+			movesBefore + 1,
+		);
+		expect(sample('interpunct_game_moves_sum{game="tictactoe"}')).toBe(
+			sumBefore + 5,
+		);
 		// a press on the finished game changes nothing in the metrics
 		if (!("state" in r) || !r.state) throw new Error("no state");
 		await game.update(r.state, "give_up", ctx);
@@ -104,6 +127,9 @@ describe("game metrics", () => {
 	});
 
 	it("deleted games that never ended are abandoned; others aren't", () => {
+		const before = sample(
+			'interpunct_games_abandoned_total{game="connect4"}',
+		);
 		countAbandoned([
 			{
 				kind: "C4",
@@ -115,7 +141,7 @@ describe("game metrics", () => {
 		]);
 		expect(
 			sample('interpunct_games_abandoned_total{game="connect4"}'),
-		).toBe(1);
+		).toBe(before + 1);
 	});
 });
 
