@@ -8,7 +8,7 @@ import { dbJson, useBot } from "../harness/bot";
 import type { FakeUser } from "../harness/fake-discord";
 import { FlowSession } from "../../demo/flow/runner";
 import { messageTranscript } from "../../demo/flow/view";
-import type { Step, World } from "../../demo/flow/flow";
+import type { Step, World } from "../../demo/flow/format";
 
 const PUT_ROLE = "PUT /guilds/:guild_id/members/:user_id/roles/:role_id";
 
@@ -129,7 +129,7 @@ describe("/quickrank and /rank", () => {
 		await step("owner", { click: "Add the rank" });
 		expect(text("owner")).toMatchSnapshot("the panel with its card");
 		expect(await stored()).toMatchInlineSnapshot(
-			`"{"nameAlias":{"sub-10":{"name":"sub-10","role":"<role:SUB-10>"},"gold pot":{"name":"Gold Pot","role":"<role:SUB-10>"}},"timeAlias":[{"ms":600000,"ltgt":"<","role":"<role:SUB-10>"}],"emojiAlias":{"<emoji:sub10>":{"role":"<role:SUB-10>"}},"providesAlias":{"<role:SUB-10>":[{"role":"<role:SUB-15>"},{"role":"<role:SUB-20>"}]}}"`,
+			`"{"byName":{"sub-10":{"name":"sub-10","role":"<role:SUB-10>"},"gold pot":{"name":"Gold Pot","role":"<role:SUB-10>"}},"byTime":[{"ms":600000,"when":"under","role":"<role:SUB-10>"}],"byEmoji":{"<emoji:sub10>":"<role:SUB-10>"},"alsoGives":{"<role:SUB-10>":["<role:SUB-15>","<role:SUB-20>"]}}"`,
 		);
 	}, 60_000);
 
@@ -151,7 +151,7 @@ describe("/quickrank and /rank", () => {
 		await step("owner", { submit: { Under: "7m 30s" } });
 		await step("owner", { click: "Add the rank" });
 		expect(await stored()).toMatchInlineSnapshot(
-			`"{"nameAlias":{},"timeAlias":[{"ms":450000,"ltgt":"<","role":"<role:SUB-10>"}],"emojiAlias":{},"providesAlias":{}}"`,
+			`"{"byName":{},"byTime":[{"ms":450000,"when":"under","role":"<role:SUB-10>"}],"byEmoji":{},"alsoGives":{}}"`,
 		);
 	}, 60_000);
 
@@ -167,13 +167,31 @@ describe("/quickrank and /rank", () => {
 		});
 		await step("owner", { click: "Save changes" });
 		expect(await stored()).toMatchInlineSnapshot(
-			`"{"nameAlias":{"sub-10":{"name":"sub-10","role":"<role:SUB-10>"}},"timeAlias":[{"ms":600000,"ltgt":"<","role":"<role:SUB-10>"}],"emojiAlias":{"<emoji:sub10>":{"role":"<role:SUB-10>"}},"providesAlias":{}}"`,
+			`"{"byName":{"sub-10":{"name":"sub-10","role":"<role:SUB-10>"}},"byTime":[{"ms":600000,"when":"under","role":"<role:SUB-10>"}],"byEmoji":{"<emoji:sub10>":"<role:SUB-10>"},"alsoGives":{}}"`,
 		);
 		await step("owner", { click: "Edit" });
 		await step("owner", { click: "Delete this rank" });
 		expect(text("owner")).toContain("No ranks yet");
 		expect(await stored()).toMatchInlineSnapshot(
-			`"{"nameAlias":{},"timeAlias":[],"emojiAlias":{},"providesAlias":{}}"`,
+			`"{"byName":{},"byTime":[],"byEmoji":{},"alsoGives":{}}"`,
+		);
+	}, 60_000);
+
+	it("a rank with only its role (given from the member's message) is kept", async () => {
+		const { step, text, stored } = await open();
+		await step("owner", { slash: "quickrank" });
+		await step("owner", { click: "Add a rank" });
+		await step("owner", {
+			select: ["SUB-10"],
+			placeholder: "Choose a role",
+		});
+		expect(text("owner")).toContain(
+			"Moderators give it from the member's message",
+		);
+		await step("owner", { click: "Add the rank" });
+		expect(text("owner")).toContain("1 rank");
+		expect(await stored()).toMatchInlineSnapshot(
+			`"{"byName":{},"byTime":[],"byEmoji":{},"alsoGives":{"<role:SUB-10>":[]}}"`,
 		);
 	}, 60_000);
 
@@ -360,7 +378,7 @@ describe("/quickrank and /rank", () => {
 			  @SUB-20 is a rank already."
 		`);
 		expect(await stored()).toMatchInlineSnapshot(
-			`"{"nameAlias":{"sub-20":{"name":"sub-20","role":"<role:SUB-20>"},"sub-10":{"name":"SUB-10","role":"<role:SUB-10>"},"sub-15":{"name":"SUB-15","role":"<role:SUB-15>"}},"timeAlias":[],"emojiAlias":{"<emoji:sub10>":{"role":"<role:SUB-10>"},"<emoji:sub15>":{"role":"<role:SUB-15>"}},"providesAlias":{}}"`,
+			`"{"byName":{"sub-20":{"name":"sub-20","role":"<role:SUB-20>"},"sub-10":{"name":"SUB-10","role":"<role:SUB-10>"},"sub-15":{"name":"SUB-15","role":"<role:SUB-15>"}},"byTime":[],"byEmoji":{"<emoji:sub10>":"<role:SUB-10>","<emoji:sub15>":"<role:SUB-15>"},"alsoGives":{}}"`,
 		);
 	}, 60_000);
 

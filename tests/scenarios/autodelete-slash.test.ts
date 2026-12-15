@@ -6,7 +6,11 @@
 
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
-import { addRuleSteps, type RuleParts } from "../harness/autodelete";
+import {
+	addRuleSteps,
+	storedDeleteRule,
+	type RuleParts,
+} from "../harness/autodelete";
 import {
 	ALL_PERMISSIONS,
 	Perm,
@@ -182,16 +186,13 @@ describe("/autodelete", () => {
 				  [➕ Add a rule]"
 			`);
 			expect(await storedRules(s.guild.id)).toEqual([
-				{
-					type: "match",
+				storedDeleteRule(1, 2 * 60 * 60 * 1000, {
 					channels: [s.auto.id],
 					users: [s.member.id],
 					roles: [s.muted.id],
 					messages: { type: "prefix", prefixes: ["!!", "?"] },
-					duration: 2 * 60 * 60 * 1000,
-					apply_roles: { exclude: [s.mods.id], include_only: [] },
-					id: 1,
-				},
+					keepRoles: [s.mods.id],
+				}),
 			]);
 		});
 
@@ -207,15 +208,10 @@ describe("/autodelete", () => {
 				}),
 			]);
 			expect(await storedRules(s.guild.id)).toEqual([
-				{
-					type: "match",
-					channels: [],
-					users: [],
+				storedDeleteRule(1, 1000, {
 					roles: [s.muted.id],
-					messages: { type: "textonly" },
-					duration: 1000,
-					id: 1,
-				},
+					messages: { type: "chat" },
+				}),
 			]);
 			const chat = t.discord.userSends(s.auto, s.member, "chatting");
 			const link = t.discord.userSends(
@@ -263,7 +259,7 @@ describe("/autodelete", () => {
 				{ click: "Add the rule" },
 			]);
 			expect(await storedRules(s.guild.id)).toMatchObject([
-				{ channels: [s.auto.id], duration: 90_000 },
+				{ channels: [s.auto.id], afterMs: 90_000 },
 			]);
 		});
 
@@ -283,18 +279,23 @@ describe("/autodelete", () => {
 		});
 	});
 
-	it("rules the old commands stored show as cards and open on the same page; saving makes them rules of parts", async () => {
+	it("stored rules show as cards and open on the rule page; saving one unchanged keeps it", async () => {
 		const s = setup();
-		const old = [
-			{ type: "channel", channel: s.auto.id, duration: 1000, id: 1 },
-			{ type: "prefix", prefix: "!!", duration: 86400000, id: 2 },
-			{ type: "role", role: s.muted.id, duration: 3600000, id: 3 },
-			{ type: "user", user: s.mod.id, duration: 7200000, id: 4 },
-			{ type: "textonly", channel: s.general.id, duration: 10000, id: 5 },
+		const rules = [
+			storedDeleteRule(1, 1000, { channels: [s.auto.id] }),
+			storedDeleteRule(2, 86400000, {
+				messages: { type: "prefix", prefixes: ["!!"] },
+			}),
+			storedDeleteRule(3, 3600000, { roles: [s.muted.id] }),
+			storedDeleteRule(4, 7200000, { users: [s.mod.id] }),
+			storedDeleteRule(5, 10000, {
+				channels: [s.general.id],
+				messages: { type: "chat" },
+			}),
 		];
 		await t.bot.query(
 			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
-			[s.guild.id, JSON.stringify({ rules: old, nextID: 6 })],
+			[s.guild.id, JSON.stringify({ rules, nextId: 6 })],
 		);
 		const session = s.deliver();
 		await play(session, [open()]);
@@ -345,15 +346,7 @@ describe("/autodelete", () => {
 			  [Save changes]"
 		`);
 		await play(session, [{ click: "Save changes" }]);
-		expect((await storedRules(s.guild.id))[2]).toEqual({
-			type: "match",
-			channels: [],
-			users: [],
-			roles: [s.muted.id],
-			messages: { type: "all" },
-			duration: 3600000,
-			id: 3,
-		});
+		expect((await storedRules(s.guild.id))[2]).toEqual(rules[2]);
 		// the first card's Edit, then Delete this rule
 		await play(session, [{ click: 2 }, { click: "Delete this rule" }]);
 		expect(
@@ -361,6 +354,85 @@ describe("/autodelete", () => {
 				(r) => r.id,
 			),
 		).toEqual([2, 3, 4, 5]);
+	});
+
+	it("rules the panel can't change show as cards that can only be deleted", async () => {
+		const s = setup();
+		const rules = [
+			// an older bot's rules that do nothing
+			{
+				type: "inert",
+				id: 1,
+				stored: {
+					type: "counting",
+					channel: s.auto.id,
+					duration: 1000,
+				},
+			},
+			{
+				type: "inert",
+				id: 2,
+				stored: {
+					type: "channel",
+					channel: s.general.id,
+					duration: { type: "autoreact", reactions: ["👍"] },
+				},
+			},
+			// deletes only the messages of members with a role
+			storedDeleteRule(3, 60000, {
+				channels: [s.auto.id],
+				onlyRoles: [s.muted.id],
+			}),
+		];
+		await t.bot.query(
+			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
+			[s.guild.id, JSON.stringify({ rules, nextId: 4 })],
+		);
+		const session = s.deliver();
+		await play(session, [open()]);
+		expect(shows(session)).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used /autodelete):
+			  ## 🧹 Autodelete
+			  -# 3 rules
+			  💤 Does nothing
+			  -# A kind of rule inter·punct doesn't run: delete it
+			  💤 Does nothing
+			  -# A kind of rule inter·punct doesn't run: delete it
+			  #auto · after 1 minute
+			  -# Only some roles' messages
+			  [‹ All settings]
+			  ⟨select: Show the rules for one channel⟩
+			  [Edit]
+			  [Edit]
+			  [Edit]
+			  [➕ Add a rule]"
+		`);
+		await play(session, [{ click: 2 }]);
+		expect(shows(session)).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /autodelete):
+			  💤 Does nothing
+			  -# A kind of rule inter·punct doesn't run: delete it
+			  -# This kind of rule can only be deleted here.
+			  [‹ Back] [Delete this rule]"
+		`);
+		await play(session, [{ click: "‹ Back" }, { click: 4 }]);
+		expect(shows(session)).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /autodelete):
+			  #auto · after 1 minute
+			  -# Only some roles' messages
+			  -# This kind of rule can only be deleted here.
+			  [‹ Back] [Delete this rule]"
+		`);
+		// the third rule queues the delete of a muted member's message only
+		const muted = t.discord.userSends(s.auto, s.member, "deleted later");
+		t.discord.userSends(s.auto, s.mod, "kept");
+		await new Promise((r) => setTimeout(r, 500));
+		expect(
+			await t.bot.query<{ search: string }>(
+				"select search from timed_events where guild_id = ?",
+				[s.guild.id],
+			),
+		).toEqual([{ search: "AUTODELETE:" + muted.id }]);
 	});
 
 	it("with three rules or more, a channel menu shows only the rules that delete in one channel", async () => {

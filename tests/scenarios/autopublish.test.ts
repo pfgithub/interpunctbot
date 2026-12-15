@@ -203,10 +203,10 @@ describe("/autopublish", () => {
 		`);
 		expect(await storedRules(s.guild.id)).toEqual([
 			{
-				type: "channel",
-				channel: s.news.id,
-				duration: { type: "autopublish" },
+				type: "publish",
 				id: 1,
+				channel: s.news.id,
+				disabled: false,
 			},
 		]);
 		const msg = t.discord.userSends(s.news, s.member, "big news");
@@ -257,8 +257,7 @@ describe("/autopublish", () => {
 			  📣 #news · published automatically
 			  -# Every new announcement goes to the servers following it
 			  -# This kind of rule can only be deleted here.
-			  [‹ Back] [Delete this rule]
-			  [Edit]"
+			  [‹ Back] [Delete this rule]"
 		`);
 		await play(session, [{ click: "Delete this rule" }]);
 		expect(lastMessage(session, "general", "owner")).toContain(
@@ -281,12 +280,9 @@ describe("/autopublish", () => {
 		await run(s.general, s.owner, s.news);
 		const r = await run(s.general, s.owner, s.news);
 		expect(r.data.flags).toBe(EPHEMERAL);
-		expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(`
-			"<:error:0> This server has reached its autodelete limit (1).
-			> To increase this limit, ask on the support server
-			> Make sure to include your server id which is \`<guild:test guild>\`
-			> https://interpunct.info/support"
-		`);
+		expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
+			`"<:error:0> A server can have 1 rules: delete the ones you don't use, or ask on the support server: <https://interpunct.info/support>"`,
+		);
 		expect(await storedRules(s.guild.id)).toHaveLength(1);
 	});
 

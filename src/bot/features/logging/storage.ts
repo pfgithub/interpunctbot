@@ -3,10 +3,10 @@
 import GuildRow from "../../../db/guild-row";
 
 export async function loadLoggingEnabled(guildId: string): Promise<boolean> {
-	return (await new GuildRow(guildId).get("logging")) === "true";
+	return (await new GuildRow(guildId).load("logging")) === "true";
 }
 
 /** Turns the stored setting off (logging itself is gone; nothing turns it on). */
 export async function saveLoggingOff(guildId: string): Promise<void> {
-	await new GuildRow(guildId).set("logging", "false");
+	await new GuildRow(guildId).save("logging", "false");
 }

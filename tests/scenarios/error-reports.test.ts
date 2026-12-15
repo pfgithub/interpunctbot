@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { storedDeleteRule } from "../harness/autodelete";
 import { useBot } from "../harness/bot";
 
 // Error reports (src/observability/report-error.ts): deduplicated per guild by
@@ -101,10 +102,8 @@ describe("error reports", () => {
 			[
 				guild.id,
 				JSON.stringify({
-					rules: [
-						{ type: "role", role: role.id, duration: 1000, id: 1 },
-					],
-					nextID: 2,
+					rules: [storedDeleteRule(1, 1000, { roles: [role.id] })],
+					nextId: 2,
 				}),
 			],
 		);

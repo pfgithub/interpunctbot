@@ -7,8 +7,8 @@ export async function loadDefault(
 	guildId: string,
 ): Promise<{ gameId: string; categoryId: string } | undefined> {
 	const row = new GuildRow(guildId);
-	const gameId = await row.get("speedrun_game");
-	const categoryId = await row.get("speedrun_category");
+	const gameId = await row.load("speedrun_game");
+	const categoryId = await row.load("speedrun_category");
 	if (!gameId || !categoryId) return undefined;
 	return { gameId, categoryId };
 }
@@ -18,14 +18,14 @@ export async function saveDefault(
 	gameId: string,
 	categoryId: string,
 ): Promise<void> {
-	await new GuildRow(guildId).setColumns({
+	await new GuildRow(guildId).saveColumns({
 		speedrun_game: gameId,
 		speedrun_category: categoryId,
 	});
 }
 
 export async function clearDefault(guildId: string): Promise<void> {
-	await new GuildRow(guildId).setColumns({
+	await new GuildRow(guildId).saveColumns({
 		speedrun_game: undefined,
 		speedrun_category: undefined,
 	});

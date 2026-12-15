@@ -8,14 +8,18 @@
 //   is due; if not, the failure is an expected result, counted in metrics, not an error
 //   report). After PAUSE_AFTER_DENIALS denials in a row spanning at least PAUSE_AFTER_MS,
 //   with no allowed match in between, the rule is paused in that channel: stored in the
-//   rule (`paused_channels`, shown on its card in the autodelete panel), no more deletes are queued there,
+//   rule (`pausedIn`, shown on its card in the autodelete panel), no more deletes are queued there,
 //   and the pending ones are canceled. One short permission blip doesn't pause anything.
 // - Paused: matches are skipped without any REST call. The first match where the bot has the
 //   permission again resumes the rule there and queues that delete. No DMs to anyone.
 //
 // The denial counts are per process, in memory (the guild's messages are handled by one
 // shard); a restart starts them over, the pause itself is stored.
-import { type AutodeleteRule, setRulePaused } from "./storage";
+import {
+	type AutodeleteRule,
+	type DeleteRule,
+	saveRulePaused,
+} from "./storage";
 import type { TimedEvents } from "../../../jobs/timed-events";
 import { logger } from "../../../observability/log";
 import * as metrics from "../../../observability/metrics";
@@ -47,29 +51,29 @@ function forget(key: string): void {
 
 /**
  * Decide whether to queue the delete for a message that matched `rule` in `channelId`.
- * `canDelete`: whether the bot may delete it there now. A pause is stored with `setPaused`
+ * `canDelete`: whether the bot may delete it there now. A pause is stored with `savePaused`
  * (the rule's stored pause by default) and cancels the deletes already queued in that
  * channel (`timedEvents`).
  */
-export async function autodeleteAllowed(
+export async function canQueueDelete(
 	guildId: string,
-	rule: AutodeleteRule,
+	rule: DeleteRule,
 	channelId: string,
 	canDelete: boolean,
 	{
 		timedEvents,
-		setPaused = (paused) =>
-			setRulePaused(guildId, rule.id, channelId, paused),
+		savePaused = (paused) =>
+			saveRulePaused(guildId, rule.id, channelId, paused),
 	}: {
 		timedEvents: Pick<TimedEvents, "cancelDeletesInChannel">;
-		setPaused?: (paused: boolean) => Promise<boolean>;
+		savePaused?: (paused: boolean) => Promise<boolean>;
 	},
 ): Promise<boolean> {
 	const key = `${guildId}:${rule.id}:${channelId}`;
-	const paused = rule.paused_channels?.includes(channelId) ?? false;
+	const paused = rule.pausedIn.includes(channelId);
 	if (canDelete) {
 		forget(key);
-		if (paused && (await setPaused(false))) {
+		if (paused && (await savePaused(false))) {
 			metrics.autodeletePermission("resumed");
 			log.info("permission back, rule resumed", {
 				guild: guildId,
@@ -108,7 +112,7 @@ export async function autodeleteAllowed(
 	clearTimeout(d.timer);
 	let stored: boolean;
 	try {
-		stored = await setPaused(true);
+		stored = await savePaused(true);
 	} catch (e) {
 		forget(key);
 		throw e;
@@ -131,7 +135,7 @@ export async function autodeleteAllowed(
 
 /** For a rule list (uxsamples): why and where a rule is paused, or "" if it isn't. */
 export function pausedNote(rule: AutodeleteRule): string {
-	const channels = rule.paused_channels ?? [];
+	const channels = rule.type === "delete" ? rule.pausedIn : [];
 	if (channels.length === 0) return "";
 	return (
 		`\n  ⏸ Paused in ${channels.map((c) => `<#${c}>`).join(", ")}: inter·punct needs the **Manage Messages** permission there. ` +

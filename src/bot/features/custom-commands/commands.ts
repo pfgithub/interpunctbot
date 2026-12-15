@@ -1,7 +1,7 @@
-// The text commands that manage quote lists and panels' commands: command remove, lists
-// list, lists add and edit. Saved replies (text custom commands) are managed in /command
-// (panel.ts): `command add` says so, and so does `command remove` on a saved reply.
-// Adding and removing need Manage Server; listing doesn't.
+// The text commands that manage quote lists and panel commands: command remove, lists list,
+// lists add and edit. Saved replies are managed in /command (panel.ts): `command add` says
+// so, and so does `command remove` on a saved reply. Adding and removing need Manage
+// Server; listing doesn't.
 
 import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
 import {
@@ -21,12 +21,10 @@ import {
 import { beforeCommand, code } from "../../framework/naming";
 import { callMarkdown, moved, type MovedTo } from "../channels/removed";
 import { panelCommand } from "./panel";
-import { customCommands, updateCustomCommands } from "./storage";
+import { loadCustomCommands, updateCustomCommands } from "./storage";
 import { listTexts } from "./texts";
 
 const manageServer: InServer = { guild: true, runner: ["manage_server"] };
-
-/** requires.guild */
 
 const builtIn =
 	"That command is already built into interpunct bot. Pick a different name.";
@@ -42,11 +40,11 @@ async function call(
 	return (await callOf(ctx, cmd, args)).markdown;
 }
 
-const REPLIES_NOW: MovedTo = async (ctx) =>
+const REPLIES_IN_THE_PANEL: MovedTo = async (ctx) =>
 	`Saved replies are added and changed in one place now: ${await callMarkdown(ctx, panelCommand)}, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).`;
 
-// /command is the panel (panel.ts): adding a saved reply moved there
-const add = moved("command add", REPLIES_NOW);
+// saved replies are added in /command (panel.ts)
+const add = moved("command add", REPLIES_IN_THE_PANEL);
 
 const remove: Command = command({
 	name: "command remove",
@@ -81,26 +79,26 @@ const remove: Command = command({
 			const found = ownGet(lists, listName);
 			if (found === undefined) return undefined;
 			// a saved reply is deleted in the panel; quote lists and panels still here
-			if (found.type === "command") return { reply: listName };
+			if (found.type === "reply") return { reply: listName };
 			delete lists[listName];
 			return listName;
 		});
 		if (typeof removed === "object")
 			return reply(
 				raw(
-					`${code(beforeCommand(await guild.settings.getPrefix()) + removed.reply).markdown} is a saved reply: ${await REPLIES_NOW(ctx)}`,
+					`${code(beforeCommand(await guild.settings.getPrefix()) + removed.reply).markdown} is a saved reply: ${await REPLIES_IN_THE_PANEL(ctx)}`,
 				),
 			);
 		if (removed === undefined)
 			return fail(
 				raw(
-					listTexts.removeListThatDoesNotExist(
+					listTexts.noCommandToRemove(
 						typed,
 						await call(ctx, listCommands),
 					),
 				),
 			);
-		return success(listTexts.removeListSuccessful(removed));
+		return success(listTexts.removed(removed));
 	},
 });
 
@@ -122,11 +120,11 @@ const listCommands: Command = command({
 	},
 	args: {},
 	async run(ctx) {
-		if (!inServer(ctx)) return fail(raw(listTexts.cannotBeUsedInPms));
+		if (!inServer(ctx)) return fail(raw(listTexts.notInDms));
 		return reply(
 			raw(
-				listTexts.listLists(
-					await customCommands(ctx.guild.id),
+				listTexts.allCommands(
+					await loadCustomCommands(ctx.guild.id),
 					await call(ctx, listsAdd),
 				),
 			),
@@ -135,7 +133,7 @@ const listCommands: Command = command({
 });
 
 /** The paste's id: the last eight letters or digits in a row (in a link or on their own). */
-function pastebinId(url: string): string | undefined {
+function pasteIdOf(url: string): string | undefined {
 	return /^.*([A-Za-z0-9]{8})/.exec(url)?.[1];
 }
 
@@ -153,7 +151,7 @@ async function addOrEditList(
 	if (!first)
 		return fail(
 			raw(
-				listTexts.noListNameProvided(
+				listTexts.noName(
 					await addCall("listname pastebin.com/NFuKYjUN"),
 				),
 			),
@@ -166,18 +164,18 @@ async function addOrEditList(
 	if (mode === "add" && ctx.docs.commandPath(listName) !== undefined)
 		return fail(raw(builtIn));
 
-	const id = pastebinId(pastebinUrl);
+	const id = pasteIdOf(pastebinUrl);
 	const outcome = await updateCustomCommands(guild.id, (lists) => {
 		if ((ownGet(lists, listName) !== undefined) === (mode === "add"))
 			return mode === "add" ? "exists" : "missing";
 		if (!id) return "invalid url";
-		lists[listName] = { type: "list", pastebin: id };
+		lists[listName] = { type: "quotes", pasteId: id };
 		return "stored";
 	});
 	if (outcome === "exists")
 		return fail(
 			raw(
-				listTexts.listAlreadyExists(listName, {
+				listTexts.nameTaken(listName, {
 					edit: await call(ctx, listsEdit, {
 						list: `${listName} ${pastebinUrl}`,
 					}),
@@ -188,7 +186,7 @@ async function addOrEditList(
 	if (outcome === "missing")
 		return fail(
 			raw(
-				listTexts.listDoesNotExist(
+				listTexts.noListToEdit(
 					listName,
 					await addCall(`${listName} ${pastebinUrl}`),
 				),
@@ -197,7 +195,7 @@ async function addOrEditList(
 	if (outcome === "invalid url" || !id)
 		return fail(
 			raw(
-				listTexts.invalidPastebinUrl(
+				listTexts.notAPasteLink(
 					await addCall(`${listName} https://pastebin.com/NFuKYjUN`),
 				),
 			),
@@ -206,8 +204,8 @@ async function addOrEditList(
 	const typed = code(beforeCommand(prefix) + listName).markdown;
 	return success(
 		mode === "add"
-			? listTexts.addSuccessful(listName, id, typed)
-			: listTexts.editSuccessful(listName, id, typed),
+			? listTexts.added(listName, id, typed)
+			: listTexts.edited(listName, id, typed),
 	);
 }
 

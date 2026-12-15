@@ -3,7 +3,6 @@
 import {
 	answerFirst,
 	arg,
-	cantGiveRole,
 	command,
 	docsError,
 	docsUsage,
@@ -13,13 +12,14 @@ import {
 	type Response,
 } from "../../framework";
 import {
+	cantGive,
 	giveRoles,
-	isQuickrankManager,
-	rankedMessage,
-	rankedRoles,
-	split,
+	rankAnnouncement,
+	hasQuickrankRole,
+	rolesToGive,
+	splitByHas,
 } from "./grant";
-import { quickrankConfig, type QuickrankConfig } from "./storage";
+import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 
 /**
  * The roles a comma-separated list of rank names gives: each name's role, and for sub-N
@@ -35,8 +35,8 @@ function rolesNamed(
 		.map((w) => w.trim())
 		.filter((w) => w)) {
 		const lower = name.toLowerCase();
-		// eslint-disable-next-line local/no-proto-key-lookup -- nameAlias is null-prototype (quickrank storage)
-		const named = config.nameAlias[lower];
+		// eslint-disable-next-line local/no-proto-key-lookup -- byName is null-prototype (quickrank storage)
+		const named = config.byName[lower];
 		if (named) {
 			roles.push(named.role);
 			continue;
@@ -45,8 +45,8 @@ function rolesNamed(
 			const minutes = +name.substring(3).replace("-", "").trim();
 			if (!minutes)
 				return { error: "/errors/quickrank/invalid-sub-time" };
-			for (const t of config.timeAlias)
-				if (t.ltgt === "<" && minutes * 60_000 <= t.ms)
+			for (const t of config.byTime)
+				if (t.when === "under" && minutes * 60_000 <= t.ms)
 					roles.push(t.role);
 			continue;
 		}
@@ -55,14 +55,14 @@ function rolesNamed(
 	return roles;
 }
 
-export const rank = command({
+export const rankCommand = command({
 	name: "rank",
 	docs: {
 		args: { who: "member" },
 		path: "/help/quickrank/rank",
 		description: "Give a member one or more quickrank roles by name.",
 		extendedDescription:
-			"Each name gives its role plus every role it provides. sub-N (or subN) gives every time rank of N minutes or more. Roles the member already has are skipped. You need Manage Roles with your highest role above each role given, or the quickrank role. {Interpunct} needs Manage Roles and a role above them.\n\n{Heading|Common problems}\n- A usage error after sub-N → no time rank matches N. See the times with {Command|quickrank list}.",
+			"Each name gives its role plus every role it provides. sub-N (or subN) gives every time rank of N minutes or more. Roles the member already has are skipped. You need Manage Roles with your highest role above each role given, or the quickrank role. {Interpunct} needs Manage Roles and a role above them.\n\n{Heading|Common problems}\n- A usage error after sub-N → no time rank matches N. The times are in {Command|quickrank}.",
 		examples: [
 			{
 				in: "rank {Atmention|member} gold pot",
@@ -90,37 +90,33 @@ export const rank = command({
 		const member = await ctx.discord.member(guildId, who.id);
 		if (!member)
 			return await docsError(ctx, "/errors/quickrank/invalid-member");
-		const config = await quickrankConfig(guildId);
+		const config = await loadQuickrankConfig(guildId);
 		const explicit = rolesNamed(config, ranks);
 		if ("error" in explicit) return await docsError(ctx, explicit.error);
 		if (!explicit.length)
 			return await docsUsage(ctx, "/help/quickrank/rank");
 
-		const ranked = rankedRoles(
+		const ranked = rolesToGive(
 			ctx,
 			guildId,
 			config,
 			explicit,
 			member.roles,
 		);
-		const isManager = isQuickrankManager(config, ctx.user.roles);
+		// the runner needn't be able to if they have the quickrank role
+		const isManager = hasQuickrankRole(config, ctx.user.roles);
 		for (const role of ranked) {
 			if (role.deleted)
 				return await docsError(ctx, "/errors/quickrank/deleted-role");
-			// the runner needn't be able to if they have the quickrank role
-			const refused = await cantGiveRole(
-				ctx,
-				role.id,
-				isManager ? ["bot"] : ["runner", "bot"],
-			);
+			const refused = await cantGive(ctx, role.id, isManager);
 			if (refused) return refused;
 		}
-		const roles = split(ranked);
+		const roles = splitByHas(ranked);
 		await giveRoles(ctx, guildId, member, roles.give, {
 			id: ctx.user.id,
 			name: ctx.user.displayName ?? ctx.user.name ?? "",
 		});
-		const announcement = rankedMessage(ctx, {
+		const announcement = rankAnnouncement(ctx, {
 			guildId,
 			giverId: ctx.user.id,
 			member,

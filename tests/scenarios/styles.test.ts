@@ -5,9 +5,9 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { ROUTES, sleep } from "../harness/helpers";
 import type { FakeMessage } from "../harness/fake-discord";
 
-const POST = "POST /channels/:channel_id/messages";
 const V2 = 1 << 15;
 const EPHEMERAL = 1 << 6;
 
@@ -73,7 +73,7 @@ describe("styles: samples of every message feature", () => {
 		const deadline = Date.now() + ms;
 		while (!ok()) {
 			if (Date.now() > deadline) throw new Error("timed out: " + what);
-			await new Promise((r) => setTimeout(r, 20));
+			await sleep(20);
 		}
 	}
 
@@ -84,11 +84,13 @@ describe("styles: samples of every message feature", () => {
 		const posted = () =>
 			t.discord.callsSince(
 				start,
-				(c) => c.route === POST && c.params.channel_id === s.general.id,
+				(c) =>
+					c.route === ROUTES.postMessage &&
+					c.params.channel_id === s.general.id,
 			);
 		await until(() => posted().length >= count, `${count} messages`);
 		// nothing more comes
-		await new Promise((r) => setTimeout(r, 300));
+		await sleep(300);
 		expect(posted().every((c) => c.status === 200)).toBe(true);
 		expect(posted()).toHaveLength(count);
 		const msgs = t.discord

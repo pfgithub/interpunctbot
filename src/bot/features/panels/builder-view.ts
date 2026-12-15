@@ -1,0 +1,358 @@
+// What the /panel builder shows: the message as it will look, a button's page, and the
+// forms it opens.
+
+import { ChannelType } from "discord-api-types/v10";
+import {
+	boxValue,
+	button,
+	channelSelect,
+	container,
+	designHint,
+	labelled,
+	layout,
+	modal,
+	modalText,
+	raw,
+	roleSelect,
+	row,
+	select,
+	textBlock,
+	textInput,
+} from "../../framework";
+import { buttonStyle, type PanelButton } from "./panel";
+import {
+	MAX_BUTTONS,
+	NONE,
+	ON,
+	type Emoji,
+	type State,
+	type Msg,
+	COLORS,
+} from "./builder-state";
+
+const emojiText = (id: string | undefined, emojis: readonly Emoji[]) => {
+	if (!id) return undefined;
+	if (id.startsWith("<")) return id;
+	const e = emojis.find((x) => x.id === id);
+	return e ? `<:${e.name}:${id}>` : id;
+};
+
+// ---------------------------------------------------------------- rendering
+
+function previewButton(b: PanelButton, i: number, s: State) {
+	const emoji = emojiText(b.emoji, s.emojis);
+	return button<Msg>({
+		label: b.action.kind === "link" ? `🔗 ${b.label}` : b.label || "​",
+		...(emoji ? { emoji } : {}),
+		style: b.action.kind === "link" ? "secondary" : buttonStyle(b.color),
+		on: { t: "pick", i },
+	});
+}
+
+export function render(s: State) {
+	return s.pick !== undefined && s.buttons[s.pick]
+		? renderButton(s, s.pick)
+		: renderMessage(s);
+}
+
+function renderMessage(s: State) {
+	const rows = [];
+	for (let i = 0; i < s.buttons.length; i += 5)
+		rows.push(
+			row<Msg>(
+				...s.buttons
+					.slice(i, i + 5)
+					.map((b, j) => previewButton(b, i + j, s)),
+			),
+		);
+	const room = MAX_BUTTONS - s.buttons.length;
+	const where = s.posted
+		? `Posted in <#${s.posted.channel}>: **Save** changes it there.`
+		: "Members press a role's button to get it, and again to take it off.";
+	return layout<Msg>([
+		...(s.settings
+			? [
+					row<Msg>(
+						button({
+							label: "‹ All settings",
+							on: { t: "settings" },
+						}),
+					),
+				]
+			: []),
+		container<Msg>({ accent: s.posted ? ON : undefined }, [
+			textBlock(
+				raw(
+					`## 🔘 A message with buttons\n-# ${where}${s.buttons.length ? " Press a button to change it." : ""}`,
+				),
+			),
+			textBlock(
+				raw(
+					s.design
+						? `-# ✨ A design from the website: it shows in full once posted.\n${s.text}`
+						: s.text ||
+								"-# No text yet: **Write the text** puts a line above the buttons.",
+				),
+			),
+			...rows,
+			...(s.note ? [textBlock(raw(`-# ${s.note}`))] : []),
+		]),
+		row<Msg>(
+			button({ label: "Write the text", emoji: "✏️", on: { t: "text" } }),
+			button({
+				label: "Add a link",
+				emoji: "🔗",
+				disabled: room <= 0,
+				on: { t: "link" },
+			}),
+		),
+		...(room > 0
+			? [
+					row<Msg>(
+						roleSelect<Msg>({
+							placeholder: "Add role buttons",
+							min: 1,
+							max: Math.min(room, 25),
+							on: { t: "roles", values: [] },
+						}),
+					),
+				]
+			: []),
+		...(s.saved.length && !s.buttons.length && !s.posted
+			? [
+					row<Msg>(
+						select<Msg>({
+							placeholder: "Or open a saved panel",
+							options: s.saved.slice(0, 25).map((p) => ({
+								label: p.name.slice(0, 100),
+								value: `${p.owner}:${p.name}`.slice(0, 100),
+								description:
+									p.owner === "g" ? "The server's" : "Yours",
+							})),
+							on: { t: "open", values: [] },
+						}),
+					),
+				]
+			: []),
+		row<Msg>(
+			channelSelect<Msg>({
+				placeholder: s.posted ? "Post a copy in" : "Post in",
+				min: 1,
+				max: 1,
+				defaults: [s.channel],
+				channelTypes: [
+					ChannelType.GuildText,
+					ChannelType.GuildAnnouncement,
+				],
+				on: { t: "channel", values: [] },
+			}),
+		),
+		row<Msg>(
+			...(s.posted
+				? [
+						button<Msg>({
+							label: "Save",
+							style: "primary",
+							on: { t: "save" },
+						}),
+						button<Msg>({
+							label: "Post a copy",
+							on: { t: "copy" },
+						}),
+					]
+				: [
+						button<Msg>({
+							label: "Post",
+							style: "primary",
+							disabled: !s.buttons.length && !s.text,
+							on: { t: "post" },
+						}),
+					]),
+		),
+	]);
+}
+
+function sentence(b: PanelButton): string {
+	switch (b.action.kind) {
+		case "role":
+			return b.action.role_id
+				? `Gives <@&${b.action.role_id}> to whoever presses it, and takes it back when they press it again.`
+				: "Choose the role it gives.";
+		case "link":
+			return `Opens ${b.action.url ?? "a link"}.`;
+		case "nothing":
+			return "Does nothing when pressed.";
+		default:
+			return "Does something inter·punct can't change here.";
+	}
+}
+
+function renderButton(s: State, i: number) {
+	const b = s.buttons[i]!;
+	return layout<Msg>([
+		container<Msg>({}, [
+			textBlock(
+				raw(
+					`## Button ${i + 1} of ${s.buttons.length}\n${sentence(b)}`,
+				),
+			),
+			row<Msg>(previewButton(b, i, s)),
+		]),
+		row<Msg>(
+			button({ label: "Change the text", on: { t: "label" } }),
+			...(b.action.kind === "link"
+				? [button<Msg>({ label: "Change the link", on: { t: "url" } })]
+				: []),
+		),
+		row<Msg>(
+			select<Msg>({
+				placeholder: "No emoji",
+				options: [
+					{ label: "No emoji", value: NONE, default: !b.emoji },
+					...s.emojis.map((e) => ({
+						label: e.name,
+						value: e.id,
+						emoji: `<:${e.name}:${e.id}>`,
+						default: b.emoji === e.id,
+					})),
+				],
+				on: { t: "emoji", values: [] },
+			}),
+		),
+		...(b.action.kind === "link"
+			? []
+			: [
+					row<Msg>(
+						select<Msg>({
+							placeholder: "Color",
+							options: COLORS.map((c) => ({
+								label: c.label,
+								value: c.value,
+								default: c.value === b.color,
+							})),
+							on: { t: "color", values: [] },
+						}),
+					),
+				]),
+		...(b.action.kind === "role"
+			? [
+					row<Msg>(
+						roleSelect<Msg>({
+							placeholder: "The role it gives",
+							min: 1,
+							max: 1,
+							defaults: b.action.role_id
+								? [b.action.role_id]
+								: [],
+							on: { t: "role", values: [] },
+						}),
+					),
+				]
+			: []),
+		row<Msg>(
+			button({
+				label: "Earlier",
+				emoji: "◀️",
+				disabled: i === 0,
+				on: { t: "move", by: -1 },
+			}),
+			button({
+				label: "Later",
+				emoji: "▶️",
+				disabled: i === s.buttons.length - 1,
+				on: { t: "move", by: 1 },
+			}),
+			button({ label: "Remove", style: "danger", on: { t: "remove" } }),
+			button({ label: "Done", style: "primary", on: { t: "done" } }),
+		),
+	]);
+}
+
+// ---------------------------------------------------------------- forms
+
+export function textForm(s: State) {
+	const value = boxValue(s.text, s.design);
+	return modal<Msg>({
+		title: "The message's text",
+		keepDraft: false,
+		items: [
+			labelled({
+				label: "Text",
+				description:
+					"Shown above the buttons. Markdown works. Or a design code from the website.",
+				key: "text",
+				input: textInput({
+					style: "paragraph",
+					required: false,
+					maxLength: 4000,
+					placeholder:
+						"Pick the games you play to see their channels.",
+					...(value ? { value } : {}),
+				}),
+			}),
+			modalText(
+				raw(
+					designHint(
+						s.text ||
+							"Pick the games you play to see their channels.",
+						s.design,
+						["buttons"],
+					),
+				),
+			),
+		],
+		on: { t: "text" },
+	});
+}
+
+export function linkForm(b?: PanelButton) {
+	const url = b?.action.kind === "link" ? b.action.url : undefined;
+	return modal<Msg>({
+		title: b ? "The button's link" : "A link button",
+		keepDraft: false,
+		items: [
+			...(b
+				? []
+				: [
+						labelled({
+							label: "Text",
+							key: "label",
+							input: textInput({
+								maxLength: 80,
+								placeholder: "Rules",
+							}),
+						}),
+					]),
+			labelled({
+				label: "Link",
+				key: "url",
+				input: textInput({
+					maxLength: 512,
+					placeholder: "https://",
+					...(url ? { value: url } : {}),
+				}),
+			}),
+		],
+		on: { t: b ? "url" : "link" },
+	});
+}
+
+export function labelForm(b: PanelButton) {
+	return modal<Msg>({
+		title: "The button's text",
+		keepDraft: false,
+		items: [
+			labelled({
+				label: "Text",
+				description: "Empty is fine when it has an emoji.",
+				key: "label",
+				input: textInput({
+					required: false,
+					maxLength: 80,
+					...(b.label ? { value: b.label } : {}),
+				}),
+			}),
+		],
+		on: { t: "label" },
+	});
+}

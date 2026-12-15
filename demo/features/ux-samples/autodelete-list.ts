@@ -1,10 +1,11 @@
-// Sample: `autodelete list` in the new style (plans/ux-style.md, "Lists"). One container:
+// Sample: `autodelete list` in the new style (plans/ux-style.md rule 14). One container:
 // a heading with the count, one line per rule, how to remove and add rules, and Previous /
 // Next buttons when there is more than one page. A page press reads the rules again and
 // updates the message in place. With no rules it says so and how to add one. Private on
 // slash; on text a public reply.
 
 import {
+	denial,
 	inServer,
 	container,
 	fail,
@@ -26,14 +27,14 @@ import {
 	type Text,
 } from "../../../src/bot/framework";
 import { pausedNote } from "../../../src/bot/features/autodelete/pause";
-import { printrule } from "../../../src/bot/features/autodelete/rules";
-import { listRules } from "../../../src/bot/features/autodelete/storage";
-import { commandRef, denied } from "./style";
+import { formatRule } from "../../../src/bot/features/autodelete/format-rule";
+import { loadRules } from "../../../src/bot/features/autodelete/storage";
+import { commandRef } from "../../../src/bot/framework/naming";
 
 const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
 async function page(ctx: GuildCtx, wanted: number): Promise<Layout> {
-	const rules = await listRules(ctx.guild.id);
+	const rules = await loadRules(ctx.guild.id);
 	const remove = await commandRef(
 		ctx,
 		"autodelete remove",
@@ -55,7 +56,7 @@ async function page(ctx: GuildCtx, wanted: number): Promise<Layout> {
 		]);
 	const { items: shown, page: n, pages } = pageOf(rules, wanted);
 	const lines = shown.map(
-		(r) => `**${r.id}.** ${printrule(r)}${pausedNote(r)}`,
+		(r) => `**${r.id}.** ${formatRule(r)}${pausedNote(r)}`,
 	);
 	const count = `${rules.length} ${rules.length === 1 ? "rule" : "rules"}`;
 	return layout([
@@ -84,7 +85,7 @@ export const pageRoute = route<number>({
 		return Number.isInteger(wanted) && wanted >= 1 ? wanted : undefined;
 	},
 	async handle(ctx, n) {
-		const no: Text | undefined = await denied(
+		const no: Text | undefined = await denial(
 			ctx,
 			manageServer,
 			"see the autodelete rules",

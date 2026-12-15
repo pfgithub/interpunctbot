@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
-import { parseFlow, type Step } from "../../demo/flow/flow";
+import { parseFlow, type Step } from "../../demo/flow/format";
 import { runFlow } from "../../demo/flow/runner";
 
 const world = {
@@ -61,12 +61,12 @@ describe("saved replies: /command and the message menu", () => {
 			{ expect: { last: { contains: ["`ip!apply`", "> the form"] } } },
 		]);
 		expect(await stored(s.guild.id)).toEqual({
-			apply: { type: "command", text: "Fill in\nthe form" },
+			apply: { type: "reply", text: "Fill in\nthe form" },
 		});
 		await s.run({ click: "Edit" });
 		await s.run({ submit: { Name: "join", Reply: "New text" } });
 		expect(await stored(s.guild.id)).toEqual({
-			join: { type: "command", text: "New text" },
+			join: { type: "reply", text: "New text" },
 		});
 		await s.run({ click: "Edit" });
 		await s.run({ submit: { Reply: "" } });
@@ -90,7 +90,7 @@ describe("saved replies: /command and the message menu", () => {
 			{ expect: { last: { contains: "one of my own commands" } } },
 		]);
 		expect(await stored(s.guild.id)).toEqual({
-			rules: { type: "command", text: "Be nice" },
+			rules: { type: "reply", text: "Be nice" },
 		});
 	}, 60_000);
 
@@ -116,7 +116,7 @@ describe("saved replies: /command and the message menu", () => {
 			{ expect: { last: { contains: "Saved `ip!lines`" } } },
 		]);
 		expect(await stored(s.guild.id)).toEqual({
-			lines: { type: "command", text: "Line one\nLine two" },
+			lines: { type: "reply", text: "Line one\nLine two" },
 		});
 	}, 60_000);
 

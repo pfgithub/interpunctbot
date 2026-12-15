@@ -8,12 +8,11 @@
 6. **Plain text or cards.** A single line is plain text. Anything with structure is a v2 layout, with `##` headings and `-#` for small print.
 7. **Bulk first.** Selects take many channels, roles or members at once, show the current values, and are never "type the name".
 8. **Text goes in modals.** Any form that takes a message also takes a design code from the editor, and the bot's own parts are blocks you can place anywhere.
-9. **Private unless others need it.** Panels, help, errors and denials are private. Things for the channel are public. Someone else's press gets a private answer and changes nothing.
-10. **Undo, not questions.** Act at once and offer the undo. Ask only when there is no undo, with a red card that names the act on its button.
+9. **Private unless others need it.** Panels, help, errors and denials are private. Things for the channel are public. Someone else's press gets a private answer and changes nothing. Text commands can't answer privately, so their answers are public.
+10. **Undo, not questions.** Act at once and offer the undo. Ask only when there is no undo, with a red card that names the act on its button, or a modal where one suits the question. Every ask has "Don't ask again", so a member who repeats the act (purge) turns the question off for good.
 11. **Errors say what happened and what to do.** Name the missing permission and the action. Internal errors include a code.
-12. **Plain words.** The bot says "I", uses server, channel and member, writes short sentences in sentence case, and puts emoji next to words, never in place of them.
-13. **Name commands the way the member used them.** Use the slash mention on slash and presses, the prefix form on text commands, and arrows for menu paths.
-14. **Buttons.** Labels are verbs, 20 characters or fewer. Use one primary button for the page's main action, green to save, red to delete for good, and grey for the rest.
-15. **Long things.** Lists page at 5 cards. Empty lists start the setup. Text that doesn't fit one message links to the website.
-16. **One source for help.** Discord shows the short part and the website shows the rest, both from the same entry, with a test that catches drift.
-17. **Buttons, not reactions,** for new controls. Mentions don't ping unless someone has to act.
+12. **Plain words.** The bot says "I", uses server, channel and member, writes short sentences in sentence case, and puts emoji next to words, never in place of them (except in games).
+13. **The framework names commands.** A reply never writes a command's name by hand: the framework uses the slash mention whenever it can, and arrows for menu paths.
+14. **Long things.** Lists page at 5 cards. Empty lists start the setup. Text that doesn't fit one message links to the website.
+15. **One source for help.** Discord shows the short part and the website shows the rest, both from the same entry, with a test that catches drift.
+16. **Buttons, not reactions,** for new controls. Mentions don't ping unless someone has to act.

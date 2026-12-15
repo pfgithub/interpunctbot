@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import {
 	answerFirst,
+	slashMention,
 	none,
 	raw,
 	reply,
@@ -75,7 +76,9 @@ async function play(
 	custom: string | undefined,
 ): Promise<void> {
 	if (custom !== undefined)
-		await say(`<@${ctx.user.id}> used /randomword with a custom word`);
+		await say(
+			`<@${ctx.user.id}> used ${slashMention("play").markdown} with a custom word`,
+		);
 
 	const word = custom ?? pickWord(ctx.random());
 	let image: Uint8Array;
@@ -111,10 +114,10 @@ async function play(
 			const time = ctx.now() - start;
 			const n = addTrophy(msg.author.id);
 			await say(
-				`Congrats <@${msg.author.id}>, you typed it first in ${time}ms.` +
+				`<@${msg.author.id}> typed it first, in ${time}ms, and gets a trophy.` +
 					(n > 1
-						? "\nYour trophies this session: " + shown(n)
-						: " Here is your prize: 🏆"),
+						? "\nTheir trophies since I restarted: " + shown(n)
+						: ""),
 			);
 			await ctx.discord.react(ctx.channelId, msg.id, "🏆");
 		},
@@ -123,7 +126,10 @@ async function play(
 			gameEnded("randomword", "nobody");
 			const n = addTrophy(BOT);
 			await say(word);
-			await say("Ha! I win\nMy trophy collection: " + shown(n));
+			await say(
+				"Nobody typed it in time, so I get the trophy.\nMy trophies since I restarted: " +
+					shown(n),
+			);
 		},
 	});
 	// only now that the collector listens: a guess that arrives while this request is in

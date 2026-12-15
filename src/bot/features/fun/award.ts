@@ -10,6 +10,7 @@ import {
 	reply,
 	type Ctx,
 } from "../../framework";
+import { fun } from "./requires";
 
 const log = logger("award");
 
@@ -17,7 +18,7 @@ const log = logger("award");
  * The name the server shows for someone: their nickname, display name or username; ""
  * if Discord can't say (the award is then padded as for an empty name).
  */
-export async function displayName(
+export async function shownName(
 	ctx: Ctx,
 	guildId: string,
 	userId: string,
@@ -54,10 +55,10 @@ export const award = command({
 		user: arg.user({ description: "Who gets the award" }),
 		award: arg.words({ description: "What the award is for" }),
 	},
-	requires: { guild: true, fun: true },
+	requires: { ...fun, guild: true },
 	async run(ctx, { user, award: text }) {
 		if (!text) return await docsUsage(ctx, "/help/fun/award");
-		const name = await displayName(ctx, ctx.guild.id, user.id); // requires.guild
+		const name = await shownName(ctx, ctx.guild.id, user.id); // requires.guild
 		return reply(
 			raw(
 				`

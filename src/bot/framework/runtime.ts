@@ -8,7 +8,7 @@ import type { GuildState } from "../../transport/guilds";
 import type { TimedEvents } from "../../jobs/timed-events";
 import type { Collectors } from "./events";
 import { globalConfig } from "../../config";
-import { db } from "../../db/knex";
+import { db } from "../../db/connection";
 import { reportError } from "../../observability/report-error";
 import { discordErrorCode } from "../../lib/discord-errors";
 import {

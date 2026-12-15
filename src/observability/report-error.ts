@@ -11,7 +11,7 @@
 
 import crypto from "crypto";
 import { deleteInBatches } from "../db/batch-delete";
-import { db } from "../db/knex";
+import { db } from "../db/connection";
 import { logger } from "./log";
 import { errorReported, retentionDeleted } from "./metrics";
 import { truncate } from "../lib/text";

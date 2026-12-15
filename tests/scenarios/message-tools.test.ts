@@ -1252,10 +1252,10 @@ describe("message tools & info commands", () => {
 			expect(out).toMatch(/^<@<user:member>>, <t:\d+>$/);
 			expect(await run(s.general, s.member, "ip!time ET"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:0> timezones are not implemented yet :(",
-				]
-			`);
+					[
+					  "<@<user:member>>, <:error:0> Time zones aren't supported yet: send it without one.",
+					]
+				`);
 		});
 
 		it("vdb / notdev", async () => {
@@ -1347,7 +1347,7 @@ describe("message tools & info commands", () => {
 			expect(
 				t.discord.redact(congrats.body.content).replace(/\d+ms/, "Nms"),
 			).toMatchInlineSnapshot(
-				`"Congrats <@<user:owner>>, you typed it first in Nms. Here is your prize: 🏆"`,
+				`"<@<user:owner>> typed it first, in Nms, and gets a trophy."`,
 			);
 			await t.discord.waitForCall(
 				(c) =>
@@ -1364,14 +1364,16 @@ describe("message tools & info commands", () => {
 			const { word, start } = await startRandomWord(s);
 			await t.discord.waitForBotMessage(s.general, {
 				after: start + 1,
-				match: /I win/,
+				match: /Nobody typed it in time/,
 				timeout: 5_000,
 			});
 			const posted = t.discord
 				.callsSince(start, (c) => c.route === POST_MSG)
 				.map((c) => c.body.content);
 			expect(posted.slice(1, 3)[0]).toBe(word);
-			expect(posted[2]).toMatch(/^Ha! I win\nMy trophy collection: 🏆+$/);
+			expect(posted[2]).toMatch(
+				/^Nobody typed it in time, so I get the trophy\.\nMy trophies since I restarted: 🏆+$/,
+			);
 		});
 
 		it("a custom word only works from the slash command", async () => {

@@ -16,6 +16,22 @@ import { emoji } from "../../framework";
 
 const SNOWFLAKE = /^\d{1,20}$/;
 
+function parseGrantRole([role, sender, ...rest]: string[]):
+	{ role: string; sender: string | undefined } | undefined {
+	if (rest.length || role === undefined || !SNOWFLAKE.test(role))
+		return undefined;
+	if (sender !== undefined && !SNOWFLAKE.test(sender)) return undefined;
+	return { role, sender };
+}
+
+/** The role a posted GRANTROLE button gives; undefined for any other custom_id. */
+export function grantedRole(customId: string): string | undefined {
+	const [prefix, ...parts] = customId.split("|");
+	return prefix === grantRole.prefix
+		? parseGrantRole(parts)?.role
+		: undefined;
+}
+
 /**
  * `GRANTROLE|<role>|<sender>`: gives the presser the role, or takes it away if they have
  * it, while the member who posted the button may still give it, and the bot can. Buttons
@@ -24,12 +40,7 @@ const SNOWFLAKE = /^\d{1,20}$/;
  */
 export const grantRole = route({
 	prefix: "GRANTROLE",
-	parse([role, sender, ...rest]) {
-		if (rest.length || role === undefined || !SNOWFLAKE.test(role))
-			return undefined;
-		if (sender !== undefined && !SNOWFLAKE.test(sender)) return undefined;
-		return { role, sender };
-	},
+	parse: parseGrantRole,
 	requires: { guild: true },
 	async handle(ctx, { role, sender }) {
 		const guildId = ctx.guild.id;
@@ -87,13 +98,9 @@ async function senderRefusal(
 	return undefined;
 }
 
-/** Why a panel's role button can't give its role here. */
-export type RoleProblem = "missing" | "runner" | "bot";
-const ROLE_PROBLEMS: ReadonlySet<string> = new Set<RoleProblem>([
-	"missing",
-	"runner",
-	"bot",
-]);
+/** Why a panel's role button can't give its role here (on posted previews' custom_ids). */
+const ROLE_PROBLEMS = ["missing", "runner", "bot"] as const;
+export type RoleProblem = (typeof ROLE_PROBLEMS)[number];
 
 /** `role`: how to show the role, `<@&id>` (and its name when known) */
 export function roleProblemText(problem: RoleProblem, role: string): string {
@@ -114,29 +121,27 @@ export function roleProblemText(problem: RoleProblem, role: string): string {
  */
 export const roleError = route({
 	prefix: "ERROR_PERMS",
-	parse([problem, role, ...rest]) {
-		if (problem === undefined)
-			return { problem: undefined, role: undefined };
-		if (
-			rest.length ||
-			!ROLE_PROBLEMS.has(problem) ||
-			!role ||
-			!SNOWFLAKE.test(role)
-		)
+	// a bare ERROR_PERMS (an older preview) knows no problem
+	parse([tag, role, ...rest]):
+		| { problem: RoleProblem; role: string }
+		| { problem?: undefined }
+		| undefined {
+		if (tag === undefined) return {};
+		const problem = ROLE_PROBLEMS.find((p) => p === tag);
+		if (rest.length || !problem || !role || !SNOWFLAKE.test(role))
 			return undefined;
-		return { problem: problem as RoleProblem, role };
+		return { problem, role };
 	},
-	handle: (_ctx, { problem, role }) =>
+	handle: (_ctx, known) =>
 		fail(
 			raw(
-				problem && role
-					? roleProblemText(problem, `<@&${role}>`)
+				known.problem
+					? roleProblemText(known.problem, `<@&${known.role}>`)
 					: "This button can't give its role here: the role doesn't exist, or you or I can't give it.",
 			),
 		),
 });
 
-/** `UNSUPPORTED`: a panel button whose action inter·punct can't do. */
 /** `NONE`: a button that does nothing; the press is acknowledged and nothing changes */
 export const inertButton = route({
 	prefix: "NONE",
@@ -144,6 +149,7 @@ export const inertButton = route({
 	handle: () => none,
 });
 
+/** `UNSUPPORTED`: a panel button whose action inter·punct can't do. */
 export const unsupported = route({
 	prefix: "UNSUPPORTED",
 	parse: () => ({}),

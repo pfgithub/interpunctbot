@@ -21,9 +21,10 @@
 // hourly, one server a second (Discord bans an IP that makes 10,000 failed requests in
 // 10 minutes, and each check of a server the bot left is a 403).
 // Transport-agnostic: the caller passes how to ask Discord (`GuildDeletionDeps`).
-import { db } from "./knex";
-import { TABLES } from "./tables";
+import { db } from "./connection";
+import { tableList } from "./tables";
 import GuildRow from "./guild-row";
+import { isSnowflake, shardOfGuild } from "../lib/snowflake";
 import { logger } from "../observability/log";
 import {
 	guildDataDeletion,
@@ -60,8 +61,9 @@ export type GuildDeletionDeps = {
 	isBotInGuild: (guildId: string) => Promise<boolean>;
 };
 
-type Row = { guild_id: string; delete_after: string | number };
-const table = () => db()<Row>("guild_deletions");
+/** A recorded removal: the data is deleted after `delete_after` (ms), once Discord confirms. */
+type PendingDeletion = { guild_id: string; delete_after: string | number };
+const pendingDeletions = () => db()<PendingDeletion>("guild_deletions");
 const sleep = (ms: number) =>
 	new Promise<void>((r) => setTimeout(r, ms).unref?.());
 
@@ -121,7 +123,7 @@ export function scheduleGuildDeletion(
 	return inOrder(guildId, async () => {
 		const deleteAfter = Date.now() + GUILD_DELETE_DELAY_MS;
 		try {
-			await table()
+			await pendingDeletions()
 				.insert({ guild_id: guildId, delete_after: deleteAfter })
 				.onConflict("guild_id")
 				.merge();
@@ -163,7 +165,7 @@ export function cancelGuildDeletion(guildId: string): Promise<void> {
 	return inOrder(guildId, async () => {
 		clearTimeout(timers.get(guildId));
 		timers.delete(guildId);
-		const n = await table().where({ guild_id: guildId }).del();
+		const n = await pendingDeletions().where({ guild_id: guildId }).del();
 		if (n > 0)
 			log.info("rejoined, data deletion canceled", {
 				guild: guildId,
@@ -181,7 +183,7 @@ async function processGuildDeletion(
 	expected: number,
 ): Promise<void> {
 	const retryAt = Date.now() + RETRY_MS;
-	const claimed = await table()
+	const claimed = await pendingDeletions()
 		.where({ guild_id: guildId, delete_after: expected })
 		.update({ delete_after: retryAt });
 	if (claimed === 0) return; // canceled, rescheduled, or another process has it
@@ -201,7 +203,9 @@ async function processGuildDeletion(
 	}
 	if (present) {
 		guildDataDeletion("still_member");
-		await table().where({ guild_id: guildId, delete_after: retryAt }).del();
+		await pendingDeletions()
+			.where({ guild_id: guildId, delete_after: retryAt })
+			.del();
 		log.info("still a member, data deletion canceled", {
 			guild: guildId,
 		});
@@ -212,7 +216,7 @@ async function processGuildDeletion(
 	// the row this check claimed, in one transaction; a cancel waits for it or wins.
 	const deleted = await new GuildRow(guildId).deleteAllData(
 		async (trx) =>
-			(await trx<Row>("guild_deletions")
+			(await trx<PendingDeletion>("guild_deletions")
 				.where({ guild_id: guildId, delete_after: retryAt })
 				.del()) > 0,
 	);
@@ -237,7 +241,7 @@ async function sweepGuildDeletions(
 	opts: { armFuture?: boolean } = {},
 ): Promise<void> {
 	const now = Date.now();
-	const rows = await table().orderBy("delete_after").select("*");
+	const rows = await pendingDeletions().orderBy("delete_after").select("*");
 	let armed = 0;
 	let first = true;
 	for (const row of rows) {
@@ -282,14 +286,6 @@ export function startGuildDeletionSweep(deps: GuildDeletionDeps): void {
 /** `reconcileRemovedGuilds` in the config: "dry-run" only logs what it would schedule. */
 type ReconcileMode = "on" | "dry-run" | "off";
 
-/** A Discord snowflake (other ids, like a test's "0", are never checked with Discord). */
-const SNOWFLAKE = /^[1-9][0-9]{15,19}$/;
-
-/** The gateway shard of a server, of `shardCount` (Discord's rule). */
-function shardOfGuild(guildId: string, shardCount: number): number {
-	return Number((BigInt(guildId) >> 22n) % BigInt(shardCount));
-}
-
 export type ReconcileOptions = {
 	deps: GuildDeletionDeps;
 	mode: ReconcileMode;
@@ -322,7 +318,7 @@ async function reconcileGuildDeletions(
 	const seen = new Set<string>();
 	let scheduled = 0;
 	const toArm: [string, number][] = [];
-	for (const { name, serverColumn: column, reconcile } of TABLES) {
+	for (const { name, serverColumn: column, reconcile } of tableList()) {
 		if (!column || !reconcile) continue;
 		let after = "";
 		for (;;) {
@@ -338,7 +334,8 @@ async function reconcileGuildDeletions(
 			const gone = ids.filter(
 				(id) =>
 					!seen.has(id) &&
-					SNOWFLAKE.test(id) &&
+					// other ids, like a test's "0", are never checked with Discord
+					isSnowflake(id) &&
 					shards.has(shardOfGuild(id, shardCount)) &&
 					!opts.present(id),
 			);
@@ -346,7 +343,7 @@ async function reconcileGuildDeletions(
 			if (gone.length) {
 				const pending = new Set(
 					(
-						await table()
+						await pendingDeletions()
 							.whereIn("guild_id", gone)
 							.select("guild_id")
 					).map((r) => r.guild_id),
@@ -357,7 +354,7 @@ async function reconcileGuildDeletions(
 				);
 				if (due.length && !dry) {
 					const deleteAfter = Date.now() + GUILD_DELETE_DELAY_MS;
-					await table()
+					await pendingDeletions()
 						.insert(
 							due.map((id) => ({
 								guild_id: id,

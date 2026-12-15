@@ -11,7 +11,7 @@ import {
 	textWithMentions,
 	type BackgroundCtx,
 } from "../../framework";
-import { pinbottomOf, updatePinbottom } from "./storage";
+import { loadPinbottom, updatePinbottom } from "./storage";
 
 const log = logger("pinbottom");
 
@@ -33,8 +33,8 @@ export async function repost(
 	channelId: string,
 	fromTimer = false,
 ): Promise<void> {
-	const p = await pinbottomOf(ctx.guild.id, channelId);
-	if (!p?.pinBottom) return;
+	const p = await loadPinbottom(ctx.guild.id, channelId);
+	if (!p?.message) return;
 	const last = lastPosted.get(channelId);
 	if (last !== undefined && last > ctx.now() - THROTTLE_MS) {
 		if (!fromTimer)
@@ -47,21 +47,21 @@ export async function repost(
 	}
 	lastPosted.set(channelId, ctx.now());
 	if (!ctx.guilds.channel(channelId)) return;
-	const text = p.pinBottom;
+	const text = p.message;
 	// what the setter could ping (decided when it was set); older configs: the text was
 	// mention-stripped at set time unless the setter had Mention Everyone, so whatever
 	// mentions it still has
-	const pings = p.pinBottomMentions ?? mentionsIn(text);
-	const design = storedDesign(p.pinBottomDesign);
+	const pings = p.mentions ?? mentionsIn(text);
+	const design = storedDesign(p.design);
 	const sent = await ctx.discord.send(
 		channelId,
 		design
 			? designLayout(design, (t) => textWithMentions(t, pings))
 			: { text: textWithMentions(text, pings) },
 	);
-	if (p.lastestPinBottom)
+	if (p.lastCopy)
 		await ctx.discord
-			.deleteMessages(channelId, [p.lastestPinBottom])
+			.deleteMessages(channelId, [p.lastCopy])
 			// deleted already, or no permission: the new copy is remembered all the same
 			.catch((e: unknown) =>
 				log.warn("deleting the previous copy failed", {
@@ -69,12 +69,12 @@ export async function repost(
 				}),
 			);
 	await updatePinbottom(ctx.guild.id, channelId, (q) => {
-		q.lastestPinBottom = sent.id;
+		q.lastCopy = sent.id;
 	});
 }
 
 /** The message hook: someone (not a bot) sent a message in a server channel. */
-export async function onMessage(
+export async function repostAfterMessage(
 	msg: d.GatewayMessageCreateDispatchData,
 	ctx: BackgroundCtx | undefined,
 ): Promise<void> {

@@ -12,7 +12,7 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 import { FlowSession } from "../../demo/flow/runner";
-import type { Step } from "../../demo/flow/flow";
+import type { Step } from "../../demo/flow/format";
 
 const POST_MSG = "POST /channels/:channel_id/messages";
 const GET_MSG = "GET /channels/:channel_id/messages/:message_id";
@@ -163,24 +163,22 @@ describe("dispatcher", () => {
 			: undefined;
 		await settingsRow(guild, {
 			ticket: JSON.stringify({
-				main: {
-					category: category.id,
-					invitation: {
-						channel: requests.id,
-						message: invitation.id,
-					},
-					joinmsg: "Please describe your request.",
-					transcripts: transcripts.id,
-					dm_on_close: true,
+				category: category.id,
+				invitation: {
+					channel: requests.id,
+					message: invitation.id,
 				},
+				welcome: "Please describe your request.",
+				transcripts: transcripts.id,
+				dmOnClose: true,
 			}),
 			...(emoji
 				? {
 						quickrank: JSON.stringify({
-							nameAlias: {},
-							timeAlias: [],
-							emojiAlias: { [emoji.id]: { role: sub10.id } },
-							providesAlias: {},
+							byName: {},
+							byTime: [],
+							byEmoji: { [emoji.id]: sub10.id },
+							alsoGives: {},
 						}),
 					}
 				: {}),

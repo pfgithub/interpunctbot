@@ -283,7 +283,7 @@ A modal field's `key` sets its text input's custom_id (G9: the message tools kee
 
 ### 2.12 Storage
 
-Each feature owns `features/<name>/storage.ts` over the shared DB handle (`src/db/knex.ts`); settings are read through the cached guild row (`GuildRow.getOrLoadData`, `src/db/guild-row.ts`) and written per column, and stored JSON is read through `src/db/stored-json.ts`'s checks. Phase 7 replaces the handle. Element state goes through `elements.ts` only.
+Each feature owns `features/<name>/storage.ts` over the shared DB handle; settings are read through the cached guild row (`GuildRow.loadRow`) and written per field. `Database.ts` methods move into the features that use them as each port lands; Phase 7 replaces the handle. Element state goes through `elements.ts` only.
 
 ### 2.13 Docs
 

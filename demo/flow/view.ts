@@ -1,5 +1,7 @@
 // What the demo shows of a message, and its text. Plain functions without node or DOM
 // imports: the flow runner (node) and the demo UI (the browser, demo/ui/) both use them.
+// The browser loads this file as it is (types stripped, no bundling), so Discord's numbers
+// are written here rather than imported from discord-api-types.
 
 /** A component as Discord sends it (only the fields the demo reads). */
 export type Component = {
@@ -125,10 +127,34 @@ export const COMPONENT = {
 	CHECKBOX: 23,
 } as const;
 
-const SELECTS: readonly number[] = [3, 5, 6, 7, 8];
+/** Channel types the demo tells apart. */
+export const CHANNEL = { CATEGORY: 4 } as const;
 
-/** Names for ids: kind "user", "channel", "role" or "emoji". */
-export type Names = Record<string, { kind: string; name: string }>;
+/** A channel name as a flow writes it: `*` matches any text. */
+export function namePattern(name: string): RegExp {
+	return new RegExp(
+		"^" +
+			name
+				.split("*")
+				.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+				.join(".*") +
+			"$",
+	);
+}
+
+const SELECTS: readonly number[] = [
+	COMPONENT.STRING_SELECT,
+	COMPONENT.USER_SELECT,
+	COMPONENT.ROLE_SELECT,
+	COMPONENT.MENTIONABLE_SELECT,
+	COMPONENT.CHANNEL_SELECT,
+];
+
+/** What an id names. */
+export type NameKind = "user" | "channel" | "role" | "emoji";
+
+/** Names for ids. */
+export type Names = Record<string, { kind: NameKind; name: string }>;
 
 /** The name for an id, if `names` has one (ids come from messages: Object.hasOwn first). */
 export function nameOf(names: Names, id: string): string | undefined {

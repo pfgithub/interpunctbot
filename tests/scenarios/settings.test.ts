@@ -6,7 +6,7 @@ import {
 	type FakeChannel,
 	type FakeUser,
 } from "../harness/fake-discord";
-import { parseFlow, type Step, type World } from "../../demo/flow/flow";
+import { parseFlow, type Step, type World } from "../../demo/flow/format";
 import { runFlow } from "../../demo/flow/runner";
 
 describe("settings", () => {
@@ -510,14 +510,13 @@ describe("settings", () => {
 			const guild = t.discord.createGuild();
 			const channel = guild.addChannel("general");
 			await t.bot.query(
-				"insert into guilds (id, prefix, autoban, events) values (?, ?, ?, ?)",
+				"insert into guilds (id, prefix, autoban, member_messages) values (?, ?, ?, ?)",
 				[
 					guild.id,
 					"ip!",
 					JSON.stringify(["twitch.tv"]),
 					JSON.stringify({
-						userJoin: {
-							action: "message",
+						welcome: {
 							message: "hi {Name}",
 							channel: channel.id,
 						},

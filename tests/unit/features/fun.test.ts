@@ -2,12 +2,12 @@
 // the commands that draw from ctx.random.
 
 import { describe, expect, it } from "vitest";
-import { displayName } from "../../../src/bot/features/fun/award";
-import { ping } from "../../../src/bot/features/fun/ping";
+import { shownName } from "../../../src/bot/features/fun/award";
+import { ping, pong } from "../../../src/bot/features/fun/ping";
 import { needle } from "../../../src/bot/features/fun/spoilers";
 import { testCtx } from "../test-ctx";
 
-describe("displayName", () => {
+describe("shownName", () => {
 	it("nickname, display name or username; empty when the lookup fails", async () => {
 		const ctx = testCtx();
 		const failing = {
@@ -21,7 +21,7 @@ describe("displayName", () => {
 				},
 			},
 		};
-		expect(await displayName(failing, "1", "5")).toBe("");
+		expect(await shownName(failing, "1", "5")).toBe("");
 		const named = testCtx({
 			members: {
 				"1/5": {
@@ -33,20 +33,23 @@ describe("displayName", () => {
 			},
 			users: { "6": { id: "6", username: "six", globalName: undefined } },
 		});
-		expect(await displayName(named, "1", "5")).toBe("G");
-		expect(await displayName(named, "1", "6")).toBe("six");
+		expect(await shownName(named, "1", "5")).toBe("G");
+		expect(await shownName(named, "1", "6")).toBe("six");
 	});
 });
 
 describe("fun commands draw from ctx.random", () => {
 	const text = async (r: unknown) => JSON.stringify(await r);
 
-	it("ping misses when the random number is over 0.9", async () => {
-		expect(await text(ping.run(testCtx({ random: [0.5] }), {}))).toContain(
-			"Pong!",
+	it("pong misses when the random number is over 0.9; ping never does", async () => {
+		expect(await text(pong.run(testCtx({ random: [0.5] }), {}))).toContain(
+			"Ping!",
+		);
+		expect(await text(pong.run(testCtx({ random: [0.95] }), {}))).toContain(
+			"misses",
 		);
 		expect(await text(ping.run(testCtx({ random: [0.95] }), {}))).toContain(
-			"misses",
+			"Pong!",
 		);
 	});
 

@@ -1,7 +1,7 @@
-// Ticket texts the bot sends from stored settings: what each may ping is decided when it
-// was set (src/lib/allowed-mentions.ts), so these build a Text with exactly those pings.
+// Ticket messages built from the stored settings: what each text may ping is decided when
+// it's set (src/lib/mentions.ts), so these build a Text with exactly those pings.
 
-import type { TicketConfig, TicketMessageType } from "./storage";
+import type { TicketConfig, TicketTextKind } from "./storage";
 import {
 	designLayout,
 	designTexts,
@@ -20,9 +20,9 @@ import {
 	type AllowedMentions,
 } from "../../../lib/allowed-mentions";
 
-const DEFAULT_MESSAGES: { [key in TicketMessageType]: string } = {
-	doublejoin: "{Mention}, Your ticket is here.",
-	selfassign: "This ticket has been assigned to {Mention}.",
+const DEFAULT_TEXTS: { [key in TicketTextKind]: string } = {
+	alreadyOpen: "{Mention}, Your ticket is here.",
+	claimed: "This ticket has been assigned to {Mention}.",
 };
 
 /** {Mention} mentions `user` and {Name} is their username (escaped; the mention without one). */
@@ -36,15 +36,15 @@ function fillIn(template: string, user: { id: string; name?: string }): string {
 }
 
 /**
- * A ticket message (stored or the default) for `user`, with {Mention} and {Name} filled in.
+ * A ticket text (stored or the default) for `user`, with {Mention} and {Name} filled in.
  * It pings them if it has {Mention}, and whatever the stored template mentions.
  */
-export function ticketMessage(
+export function ticketText(
 	config: TicketConfig,
-	kind: TicketMessageType,
+	kind: TicketTextKind,
 	user: { id: string; name?: string },
 ): { content: string; allowed: AllowedMentions } {
-	const template = config.main.messages?.[kind] || DEFAULT_MESSAGES[kind];
+	const template = config.texts?.[kind] || DEFAULT_TEXTS[kind];
 	return {
 		content: fillIn(template, user),
 		allowed: mentionsIn(
@@ -54,7 +54,8 @@ export function ticketMessage(
 	};
 }
 
-const TRANSCRIPTS =
+/** under the welcome message when transcripts are on */
+const LOGGED_NOTICE =
 	"Messages sent in this channel will be logged and visible to moderators.";
 
 /**
@@ -70,20 +71,19 @@ export function welcomePost(
 	creator: { id: string; name?: string },
 	parts: { controls: Row<never>; rank?: Row<never> },
 ): View {
-	const { joinmsg, joinmsgMentions, joinmsgDesign, transcripts } =
-		config.main;
-	const pings = withUsers(joinmsgMentions ?? mentionsIn(joinmsg ?? ""), [
+	const { welcome, welcomeMentions, welcomeDesign, transcripts } = config;
+	const pings = withUsers(welcomeMentions ?? mentionsIn(welcome ?? ""), [
 		creator.id,
 	]);
-	const design = storedDesign(joinmsgDesign);
+	const design = storedDesign(welcomeDesign);
 	if (!design)
 		return message(
 			textWithMentions(
 				`<@${creator.id}>, ` +
-					(joinmsg
-						? fillIn(joinmsg, creator)
+					(welcome
+						? fillIn(welcome, creator)
 						: "No welcome message has been set. Admins can write one in `/ticket`.") +
-					(transcripts ? "\n\n" + TRANSCRIPTS : ""),
+					(transcripts ? "\n\n" + LOGGED_NOTICE : ""),
 				pings,
 			),
 			[parts.controls, ...(parts.rank ? [parts.rank] : [])],
@@ -103,7 +103,17 @@ export function welcomePost(
 				? []
 				: [textBlock(textWithMentions(`<@${creator.id}>`, pings))]),
 			...body,
-			...(transcripts ? [textBlock(`-# ${TRANSCRIPTS}`)] : []),
+			...(transcripts ? [textBlock(`-# ${LOGGED_NOTICE}`)] : []),
 		],
 	};
+}
+
+/**
+ * The staff ping, sent when the creator first writes (or answers the question): what its
+ * setter could ping; whatever it mentions when that wasn't stored. undefined if unset.
+ */
+export function staffPing(config: TicketConfig): View | undefined {
+	const { ping, pingMentions } = config;
+	if (!ping) return undefined;
+	return message(textWithMentions(ping, pingMentions ?? mentionsIn(ping)));
 }

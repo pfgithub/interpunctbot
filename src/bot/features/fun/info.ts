@@ -17,6 +17,7 @@ import {
 	type Ctx,
 } from "../../framework";
 import { snowflakeTime } from "../../../lib/snowflake";
+import { fun } from "./requires";
 
 const log = logger("stats");
 
@@ -26,7 +27,7 @@ const when = (ms: number) => {
 	return `<t:${s}:R> <t:${s}>`;
 };
 
-const members = command({
+export const members = command({
 	name: "members",
 	slash: false,
 	docs: {
@@ -52,7 +53,7 @@ const members = command({
 			}),
 		),
 	},
-	requires: { guild: true, fun: true },
+	requires: { ...fun, guild: true },
 	async run(ctx, { roles }) {
 		const guildId = ctx.guild.id; // requires.guild
 		const total = ctx.guilds.memberCount(guildId);
@@ -85,7 +86,7 @@ const members = command({
 	},
 });
 
-const userinfo = command({
+export const userinfo = command({
 	name: "userinfo",
 	slash: false,
 	docs: {
@@ -102,7 +103,7 @@ Joined this server 3 years ago November 14, 2023 10:13 PM`,
 		],
 	},
 	args: { user: arg.user({ description: "Who to look up" }) },
-	requires: { guild: true, fun: true },
+	requires: { ...fun, guild: true },
 	async run(ctx, { user }) {
 		const member = await ctx.discord.member(ctx.guild.id, user.id); // requires.guild
 		return reply(
@@ -135,7 +136,7 @@ async function totals(): Promise<
 }
 
 /** `ip!stats`, which shows how long the bot has been up. */
-function statsCommand(readyTime: ReadyTime): Command {
+export function statsCommand(readyTime: ReadyTime): Command {
 	return command({
 		name: "stats",
 		slash: false,
@@ -151,7 +152,7 @@ function statsCommand(readyTime: ReadyTime): Command {
 			],
 		},
 		args: {},
-		requires: { fun: true },
+		requires: fun,
 		async run(ctx: Ctx) {
 			const shard = ctx.guild && ctx.guilds.shardOf(ctx.guild.id);
 			const all = await totals();
@@ -190,9 +191,4 @@ function statsCommand(readyTime: ReadyTime): Command {
 			});
 		},
 	});
-}
-
-/** `readyTime`: when the bot became ready, for the uptime in stats */
-export function infoCommands(readyTime: ReadyTime): Command[] {
-	return [members, userinfo, statsCommand(readyTime)];
 }

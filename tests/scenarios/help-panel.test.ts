@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { FlowSession } from "../../demo/flow/runner";
 import { messageTranscript, type ViewMessage } from "../../demo/flow/view";
-import type { Step } from "../../demo/flow/flow";
+import type { Step } from "../../demo/flow/format";
 import { HELP_CATEGORIES } from "../../src/bot/features/help/catalog";
 
 describe("help panel", () => {

@@ -1,5 +1,127 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`fun commands > argument errors 1`] = `
+{
+  "accept all now": [
+    "<@<user:member>>, <:error:0> There's more after the last option than I can use.
+Usage: \`ip!accept all\`
+For example: \`ip!accept all\`
+[Help: accept all](<https://interpunct.info/help/fun/accept-all>)",
+  ],
+  "award": [
+    "<@<user:member>>, <:error:0> I need a user here. Type @ and pick them, or use their user ID.
+Usage: \`ip!award <user> <award>\`
+For example: \`ip!award @owner best owner\`
+[Help: award](<https://interpunct.info/help/fun/award>)",
+  ],
+  "award <@<user:owner>>": [
+    "<@<user:member>>, <:error:0> Usage: \`ip!award <user> <award>\` (<https://interpunct.info/help/fun/award>)",
+  ],
+  "award nobody best": [
+    "<@<user:member>>, <:error:0> I need a user here. Type @ and pick them, or use their user ID.
+Usage: \`ip!award <user> <award>\`
+For example: \`ip!award @owner best owner\`
+[Help: award](<https://interpunct.info/help/fun/award>)",
+  ],
+  "color": [
+    "<@<user:member>>, <:error:0> I need a word here.
+Usage: \`ip!color <hex code>\`
+For example: \`ip!color #ff8800\`
+[Help: color](<https://interpunct.info/help/fun/color>)",
+  ],
+  "cube x": [
+    "<@<user:member>>, <:error:0> There's more after the last option than I can use.
+Usage: \`ip!cube\`
+For example: \`ip!cube\`
+[Help: cube](<https://interpunct.info/help/fun/cube>)",
+  ],
+  "members nosuchrole": [
+    "<@<user:member>>, <:error:0> I can\\'t find that role. Mention it, type its exact name, or use its ID.
+Usage: \`ip!members [role]\`
+For example: \`ip!members\`
+[Help: members](<https://interpunct.info/help/fun/members>)",
+  ],
+  "minesweeper huge": [
+    "<@<user:member>>, <:error:0> I don't know the option huge. Options: a difficulty (easy, medium, hard, veryhard, epic, ultra), a mine percentage like 20%, a size like 10x10, a theme (numbers, customemojis, emojis), flag, group.
+Usage: \`ip!minesweeper [options]\`
+For example: \`ip!minesweeper 3x3 0%\`
+[Help: minesweeper](<https://interpunct.info/help/fun/minesweeper>)",
+  ],
+  "ping now": [
+    "<@<user:member>>, <:error:0> There's more after the last option than I can use.
+Usage: \`ip!ping\`
+For example: \`ip!ping\`
+[Help: ping](<https://interpunct.info/help/fun/ping>)",
+  ],
+  "play": [
+    "<@<user:member>>, <:error:0> Usage: \`ip!play <song>\` (<https://interpunct.info/help/fun/play>)",
+  ],
+  "remindme": [
+    "<@<user:member>>, <:error:0> I need a length of time here, like 10s, 5m or 1h.
+Usage: \`ip!remindme <time> [message]\`
+For example: \`ip!remindme 1d stretch\`
+[Help: remindme](<https://interpunct.info/help/fun/remindme>)",
+  ],
+  "remindme soon x": [
+    "<@<user:member>>, <:error:0> I need a length of time here, like 10s, 5m or 1h.
+Usage: \`ip!remindme <time> [message]\`
+For example: \`ip!remindme 1d stretch\`
+[Help: remindme](<https://interpunct.info/help/fun/remindme>)",
+  ],
+  "small": [
+    "<@<user:member>>, ",
+  ],
+  "stats now": [
+    "<@<user:member>>, <:error:0> There's more after the last option than I can use.
+Usage: \`ip!stats\`
+For example: \`ip!stats\`
+[Help: stats](<https://interpunct.info/help/fun/stats>)",
+  ],
+  "time ET": [
+    "<@<user:member>>, <:error:0> Time zones aren't supported yet: send it without one.",
+  ],
+  "tiny": [
+    "<@<user:member>>, ",
+  ],
+  "userinfo": [
+    "<@<user:member>>, <:error:0> I need a user here. Type @ and pick them, or use their user ID.
+Usage: \`ip!userinfo <user>\`
+For example: \`ip!userinfo @owner\`
+[Help: userinfo](<https://interpunct.info/help/fun/userinfo>)",
+  ],
+  "userinfo nobody": [
+    "<@<user:member>>, <:error:0> I need a user here. Type @ and pick them, or use their user ID.
+Usage: \`ip!userinfo <user>\`
+For example: \`ip!userinfo @owner\`
+[Help: userinfo](<https://interpunct.info/help/fun/userinfo>)",
+  ],
+}
+`;
+
+exports[`fun commands > award pads by the member's server nickname, or the username 1`] = `
+[
+  "<@<user:owner>>, 
+**=============== 🏅 =================**
+        Congratulations <@<user:member>>,
+               You have been granted the award:
+                                       **best**
+            for all your dedication and hard work!
+**===================================**",
+]
+`;
+
+exports[`fun commands > award pads by the member's server nickname, or the username 2`] = `
+[
+  "<@<user:owner>>, 
+**=============== 🏅 =================**
+                      Congratulations <@<user:outsider>>,
+               You have been granted the award:
+                                       **best**
+            for all your dedication and hard work!
+**===================================**",
+]
+`;
+
 exports[`fun commands > cube / snek / botdev / play / accept all 1`] = `
 [
   "<@<user:member>>, https://i.imgur.com/HXoUOPN.png
@@ -31,5 +153,436 @@ exports[`fun commands > cube / snek / botdev / play / accept all 4`] = `
 exports[`fun commands > cube / snek / botdev / play / accept all 5`] = `
 [
   "<@<user:member>>, <:success:0> You made the right choice!",
+]
+`;
+
+exports[`fun commands > eval knows a few inputs 1`] = `
+{
+  "\`1 + 1\`": [
+    "<@<user:member>>, N",
+  ],
+  "client.guilds.cache.size": [
+    "<@<user:member>>, N",
+  ],
+  "client.token": [
+    "<@<user:member>>, <:error:0> no",
+  ],
+  "process.exit()": [
+    "<@<user:member>>, <:error:0> \`\`\`diff
+- SyntaxError: expected expression, got ')'
+\`\`\`",
+  ],
+}
+`;
+
+exports[`fun commands > eval message.reply: replies to the message, then edits its first answer 1`] = `
+[
+  {
+    "body": {
+      "allowed_mentions": {
+        "parse": [],
+        "roles": [],
+        "users": [],
+      },
+      "components": [],
+      "content": "<@<user:member>>, <a:loading:0> Promise { <state>: "pending" }",
+    },
+    "refersToCommand": false,
+    "route": "POST /channels/:channel_id/messages",
+  },
+  {
+    "body": {
+      "allowed_mentions": {
+        "parse": [],
+        "roles": [],
+        "users": [],
+      },
+      "components": [],
+      "content": "hi  ",
+      "message_reference": {
+        "fail_if_not_exists": true,
+        "message_id": "<id>",
+      },
+    },
+    "refersToCommand": true,
+    "route": "POST /channels/:channel_id/messages",
+  },
+  {
+    "body": {
+      "allowed_mentions": {
+        "parse": [],
+        "roles": [],
+        "users": [],
+      },
+      "components": [],
+      "content": "Message { author: <@<user:bot>>, content: "hi  ", createdAt: DATE, ...30 more }",
+    },
+    "refersToCommand": false,
+    "route": "PATCH /channels/:channel_id/messages/:message_id",
+  },
+]
+`;
+
+exports[`fun commands > every text command refuses when fun is off; /ping too, /remindme doesn't 1`] = `
+{
+  "accept all": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "award <@<user:owner>> best": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "botdev": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "bubblewrap": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "color #fff": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "cube": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "eval 1 + 1": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "inspirobot": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "load done": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "members": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "minesweeper": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "needle": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "notdev": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "ping": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "play a song": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "pong": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "remindme 1h x": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "small a": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "snek": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "stats": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "time": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "tiny a": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "userinfo <@<user:owner>>": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+  "vdb": [
+    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+  ],
+}
+`;
+
+exports[`fun commands > help pages 1`] = `
+{
+  "/help/tutorial": [
+    "<@<user:member>>, 
+## Tutorials
+- cube: \`ip!help tutorial cube\` — making a cube in blender",
+  ],
+  "/help/tutorial/cube": [
+    "<@<user:member>>, 
+## Making a cube in blender
+Making cubes in blender is easy and fun!
+
+screenshot: <https://i.imgur.com/HXoUOPN.png>
+
+Start by downloading and installing blender \\(any version above 2.8\\). Open blender and create a new project. Next, switch to the cycles renderer.
+
+screenshot: <https://i.imgur.com/ukrXL1F.png>
+
+Now it\\'s time to modify your cube. Select your cube and navigate to the materials tab.
+
+screenshot: <https://i.imgur.com/0qMb8cO.png>
+
+Try changing around some of the settings. You will notice that nothing changes. This is because your cube is being rendered in solid mode. To view the real material, switch to rendered mode.
+
+screenshot: <https://i.imgur.com/VLMgLkF.png>
+
+Now you can see the cube and material changes, but everything will be noisy. If you get tired of the noise, you can switch back to solid mode.
+
+It\\'s time to make a floor. Click the add button and select mesh \\> cube to add another cube or plane.
+
+screenshot: <https://i.imgur.com/bmkiRGL.png>
+
+Move and resize this cube into a floor using the tools on the side.
+
+screenshot: <https://i.imgur.com/5ouoDNF.png>
+
+Congratulations, you have completed the tutorial. All that is left now is to render your cube by pressing F12. To preview how it will look before rendering, press Numpad0.
+
+screenshot: <https://i.imgur.com/KnYCPJW.png>
+
+Looking a bit noisy? Enable denoise in the Layer Properties tab. Taking too long? Decrease the resolution in the Output Properties tab.",
+  ],
+  "eval": [
+    "<@<user:member>>, 
+### eval
+Usage\\: \`ip!eval <code>\`
+
+Pretend to run JavaScript; it only knows a few inputs.
+
+It doesn\\'t run code. It answers 1 + 1, client.guilds.cache.size and a few others, and gives a syntax error for anything else.
+
+**you**: ip!eval 1 + 1
+**inter·punct** [BOT]: 2",
+  ],
+  "fun": [
+    "<@<user:member>>, 
+## Fun
+<@<user:bot>> has small commands for your members\\: some useful, like reminders, and some just for fun. For games, see \`ip!help games\`.
+
+### Turning fun off
+Fun commands and games are on by default. To turn them off for the whole server\\:
+1. Open \`ip!settings\`, then General, and press Turn off beside Fun commands and games. You need Manage Server.
+2. Members who use a fun command or a game now get "Fun commands and games are turned off on this server. …"
+3. Press Turn on there to turn them back on.
+
+### Useful
+- \`ip!remindme <time> [message]\` — Get a DM from inter·punct with your message after the time you choose.
+- \`ip!members [role]\` — Count the members of this server, or the members who have a role.
+- \`ip!userinfo <user>\` — Show when someone joined Discord and when they joined this server.
+- \`ip!time\` — Show the current date and time, in each reader\\'s own time zone.
+- \`ip!calculator\` — Post a calculator you use with buttons. It does + − × ÷ and powers \\(xʸ\\); ± changes the sign, ⌫ deletes a digit and AC clears. Only you can press its buttons.
+- \`ip!stats\` — Show how many servers inter·punct is in, how long it has been running and how fast it answered.
+
+### Messages
+- \`ip!sendmsg\` — Write a message in an editor and have inter·punct send it in this channel.
+- \`ip!editmsg <message link>\` — Edit a message inter·punct sent, in an editor.
+- \`ip!viewmsgsource <message link>\` — Get a message\\'s text with its formatting, as a file.
+Right-click \\(or tap and hold\\) a message, then Apps → interpunct, to edit one of <@<user:bot>>\\'s messages or view a message\\'s source.
+
+### Just for fun
+- \`ip!ping\` — Check that inter·punct is answering; it replies with Pong.
+- \`ip!needle\` — Find the one needle hidden among the spoiler-tagged haystacks.
+- \`ip!bubblewrap\` — Post a sheet of bubble wrap to pop by opening spoilers.
+- \`ip!minesweeper [options]\` — Post a minesweeper board made of spoiler tags.
+- \`ip!inspirobot\` — Post a random inspirational poster from inspirobot.me.
+- \`ip!award <user> <award>\` — Give someone a certificate-style award with your own text.
+- \`ip!color <hex code>\` — Show a square of a color from its hex code.
+- \`ip!tiny <text>\` — Rewrite your text in tiny superscript letters.
+- \`ip!small <text>\` — Rewrite your text in small capital letters.
+
+### Common problems
+- "Fun commands and games are turned off on this server." → Ask an admin to turn fun on in \`ip!settings\` → General.
+- A reminder never arrived\\: <@<user:bot>> sends reminders by DM, so you need DMs from server members allowed in a server you share with <@<user:bot>>.",
+  ],
+  "members": [
+    "<@<user:member>>, 
+### members
+Usage\\: \`ip!members [role]\`
+
+Count the members of this server, or the members who have a role.
+
+With a role, it also shows what share of the server has it. If several roles have that name, you get one line for each.
+
+**you**: ip!members
+**inter·punct** [BOT]: This server has 4 members
+
+**you**: ip!members @cool
+**inter·punct** [BOT]: This server has 1 members with the role @cool \\(25.0%\\)",
+  ],
+  "minesweeper": [
+    "<@<user:member>>, 
+### minesweeper
+Usage\\: \`ip!minesweeper [options]\`
+
+Post a minesweeper board made of spoiler tags.
+
+Open spoilers to uncover squares; the top-left corner is uncovered for you. By default the board is 13×15, medium, with emoji. Add any of\\:
+- a difficulty\\: easy, medium, hard, veryhard, epic or ultra
+- a mine percentage, like 20%
+- a size, like 10x10 \\(at most 25x25\\)
+- a theme\\: emojis, numbers or customemojis
+- flag or group
+
+Big boards can be too long for one message and fail.
+
+**you**: ip!minesweeper 3x3 0%
+**inter·punct** [BOT]: 
+> > ⬜⬜⬜
+> > ⬜⬜⬜
+> > ⬜⬜⬜
+> **3**x**3** | theme\\: **emojis** | difficulty\\: **custom** \\(0%\\) | 0 mines",
+  ],
+  "ping": [
+    "<@<user:member>>, 
+### ping
+Usage\\: \`ip!ping\`
+
+Check that inter·punct is answering; it replies with Pong.
+
+**you**: ip!ping
+**inter·punct** [BOT]: Pong!",
+  ],
+  "remindme": [
+    "<@<user:member>>, 
+### remindme
+Usage\\: \`ip!remindme <time> [message]\`
+
+Get a DM from inter·punct with your message after the time you choose.
+
+It works only in a server. You can\\'t list or cancel your reminders. The slash form works even when fun is turned off; the text form doesn\\'t.
+- Text form\\: the reminder links back to your message, and the message is optional.
+- Slash form\\: the reminder names the channel and the time you set it, and the confirmation is shown only to you.
+
+Reminders a minute or more ahead survive restarts. A reminder that comes due while <@<user:bot>> is offline is sent late, with a note saying so.
+
+### Common problems
+- "Usage\\: …remindme \\<time\\> \\[message\\]" \\(text form\\) or "error in argument \\[missing number\\]" \\(slash\\) → Give the time as a number and a unit, like 1h 10m.
+- No DM arrived → Allow DMs from server members in a server you share with <@<user:bot>>.
+
+**you**: ip!remindme 1d stretch
+**inter·punct** [BOT]: <:success:0> Reminder set for December 12, 2026 9\\:00 AM \\(in a day\\)
+
+A day later, in your DMs\\:
+**inter·punct** [BOT]: 
+> Reminder\\: \\(a link to your message\\)
+> \\> stretch",
+  ],
+}
+`;
+
+exports[`fun commands > in DMs 1`] = `
+{
+  "award <@<user:owner>> best": [
+    "<@<user:member>>, <:error:0> You can only use \`award\` in a server, not in DMs.",
+  ],
+  "botdev": [
+    "<@<user:member>>, <:error:0> Command \`botdev\` not found, type \`notdev\` for a list of commands.",
+  ],
+  "cube": [
+    "<@<user:member>>, https://i.imgur.com/HXoUOPN.png
+
+> For more info on making cubes, tutorial cube",
+  ],
+  "members": [
+    "<@<user:member>>, <:error:0> You can only use \`members\` in a server, not in DMs.",
+  ],
+  "minesweeper 2x2": [
+    "> ⬜⬜
+> ⬜⬜
+**2**x**2** | theme: **emojis** | difficulty: **medium** (15%) | 0 mines ",
+  ],
+  "ping": [
+    "<@<user:member>>, (the answer or a miss)",
+  ],
+  "pong": [
+    "<@<user:member>>, (the answer or a miss)",
+  ],
+  "remindme": [
+    "<@<user:member>>, <:error:0> I need a length of time here, like 10s, 5m or 1h.
+Usage: \`remindme <time> [message]\`
+For example: \`remindme 1d stretch\`
+[Help: remindme](<https://interpunct.info/help/fun/remindme>)",
+  ],
+  "remindme 1h x": [
+    "<@<user:member>>, <:error:0> remindme is not supported in PMs",
+  ],
+  "time": [
+    "<@<user:member>>, <t:TIME>",
+  ],
+  "tiny a": [
+    "<@<user:member>>, ᵃ",
+  ],
+  "userinfo <@<user:owner>>": [
+    "<@<user:member>>, <:error:0> You can only use \`userinfo\` in a server, not in DMs.",
+  ],
+}
+`;
+
+exports[`fun commands > minesweeper: options, sizes, themes 1`] = `
+{
+  "2x2 customemojis": [
+    "> <:e_0:0><:e_0:0>
+> <:e_0:0><:e_0:0>
+**2**x**2** | theme: **customemojis** | difficulty: **medium** (15%) | 0 mines ",
+  ],
+  "2x2 easy": [
+    "> ⬜⬜
+> ⬜⬜
+**2**x**2** | theme: **emojis** | difficulty: **easy** (5%) | 0 mines ",
+  ],
+  "2x2 ultra numbers": [
+    ">  \` \`  \` \` 
+>  \` \`  \` \` 
+**2**x**2** | theme: **numbers** | difficulty: **ultra** (45%) | 0 mines ",
+  ],
+  "30x2 0% numbers": [
+    ">  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \` 
+>  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \` 
+**25**x**2** | theme: **numbers** | difficulty: **custom** (0%) | 0 mines ",
+  ],
+  "3x3 0%": [
+    "> ⬜⬜⬜
+> ⬜⬜⬜
+> ⬜⬜⬜
+**3**x**3** | theme: **emojis** | difficulty: **custom** (0%) | 0 mines ",
+  ],
+  "3x3 100% flag": [
+    "> ⬜||;||:two:||;||||💥||||;||
+> :two:||;||:five:||;||||💥||||;||
+> ||💥||||;||||💥||||;||||💥||||;||
+**3**x**3** | theme: **emojis** | difficulty: **custom** (100%) | 5 mines flag ",
+  ],
+  "3x3 100% group": [
+    "> ⬜:two:||💥||
+> :two::five:||💥||
+> ||💥||||💥||||💥||
+**3**x**3** | theme: **emojis** | difficulty: **custom** (100%) | 5 mines group",
+  ],
+  "3x3 100% numbers": [
+    ">  \` \`  \`2\` || \`X\` ||
+>  \`2\`  \`5\` || \`X\` ||
+> || \`X\` |||| \`X\` |||| \`X\` ||
+**3**x**3** | theme: **numbers** | difficulty: **custom** (100%) | 5 mines ",
+  ],
+}
+`;
+
+exports[`fun commands > what the raw sends allow to ping 4`] = `
+[
+  {
+    "allowed_mentions": {
+      "parse": [],
+      "roles": [],
+      "users": [],
+    },
+    "components": [],
+    "content": "<@<user:member>>, 
+**=============== 🏅 =================**
+                         Congratulations <@<user:owner>>,
+               You have been granted the award:
+                                        **you**
+            for all your dedication and hard work!
+**===================================**",
+  },
 ]
 `;

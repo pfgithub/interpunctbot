@@ -1,6 +1,5 @@
-// Notices in the old `ticket logs` channel: servers that set one up before the logs were
-// discontinued keep getting "Created ticket" and "Closed by …" there. No command sets it
-// any more.
+// Notices in a server's logs channel (`logsChannel`, which no command sets): "Created
+// ticket" and "Closed by …", with the ticket's creator.
 
 import { ChannelType } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
@@ -11,12 +10,12 @@ const log = logger("tickets");
 
 const COLORS = { green: 3066993, red: 15158332 };
 
-/** Best effort: a logs channel the bot can't post in must not stop a ticket opening or closing. */
 /** "<@id>'s ticket", or "A ticket with no owner" when its topic names no one. */
 export function whoseTicket(owner: string | undefined): string {
 	return owner ? `<@${owner}>'s ticket` : "A ticket with no owner";
 }
 
+/** Best effort: a logs channel the bot can't post in must not stop a ticket opening or closing. */
 export async function logNotice(
 	ctx: Pick<BackgroundCtx, "guild" | "guilds" | "discord">,
 	config: TicketConfig,
@@ -24,7 +23,7 @@ export async function logNotice(
 	text: string,
 	color: keyof typeof COLORS,
 ): Promise<void> {
-	const logsId = config.main.logs?.pretty;
+	const logsId = config.logsChannel;
 	if (!logsId) return;
 	try {
 		// a stored event may run in a process that doesn't hold the guild: then over REST
@@ -53,6 +52,6 @@ export async function logNotice(
 			],
 		});
 	} catch (e) {
-		log.warn("posting in the old logs channel failed", { err: e });
+		log.warn("posting in the logs channel failed", { err: e });
 	}
 }

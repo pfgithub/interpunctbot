@@ -17,7 +17,7 @@ export const gettingOverItCommand: Command = gameCommand({
 				out: "{Bold|Getting Over It with Bennett Foddy} (the first level, with ← ↑ → buttons)",
 			},
 			{
-				custom: "Someone else presses a button:\n{ExampleBotMessage|This isn't your game - make your own. (only they see it)}",
+				custom: "Someone else presses a button:\n{ExampleBotMessage|Only the player who started this game can press its buttons. (only they see it)}",
 			},
 		],
 	},

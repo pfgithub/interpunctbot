@@ -3,11 +3,11 @@
 
 import type { Feature } from "../../framework";
 import { pinbottomCommand, pinbottomPanel } from "./panel";
-import { onMessage } from "./repost";
+import { repostAfterMessage } from "./repost";
 
 export const pinbottom: Feature = {
 	name: "pinbottom",
 	commands: [pinbottomCommand],
 	elements: [pinbottomPanel],
-	events: { message: { run: onMessage } },
+	events: { message: { run: repostAfterMessage } },
 };

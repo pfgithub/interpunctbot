@@ -10,7 +10,7 @@ import {
 	cube,
 	load,
 	notdev,
-	play,
+	nowPlaying,
 	snek,
 	vdb,
 } from "./jokes";
@@ -18,11 +18,11 @@ import { ping, pong } from "./ping";
 import { bubblewrap, needle } from "./spoilers";
 import { small, tiny } from "./text";
 import { color, time } from "./tools";
-import { evalCommands } from "./eval";
-import { infoCommands } from "./info";
-import { minesweeperCommands } from "./minesweeper";
-import { funPages } from "./pages";
-import { reminder, remindmeCommands } from "./remindme";
+import { evalCommand } from "./eval";
+import { members, statsCommand, userinfo } from "./info";
+import { minesweeper } from "./minesweeper";
+import { funPages } from "./docs";
+import { reminder, remindme } from "./remindme";
 
 /** `readyTime`: when the bot became ready, for the uptime `ip!stats` shows. */
 export const fun = ({ readyTime }: { readyTime: ReadyTime }): Feature => ({
@@ -38,7 +38,7 @@ export const fun = ({ readyTime }: { readyTime: ReadyTime }): Feature => ({
 		load,
 		time,
 		color,
-		play,
+		nowPlaying,
 		acceptAll,
 		tiny,
 		small,
@@ -46,10 +46,12 @@ export const fun = ({ readyTime }: { readyTime: ReadyTime }): Feature => ({
 		inspirobot,
 		cube,
 		snek,
-		...remindmeCommands,
-		...infoCommands(readyTime),
-		...minesweeperCommands,
-		...evalCommands,
+		remindme,
+		members,
+		userinfo,
+		statsCommand(readyTime),
+		minesweeper,
+		evalCommand,
 	],
 	timedEvents: [reminder],
 	docsPages: funPages,

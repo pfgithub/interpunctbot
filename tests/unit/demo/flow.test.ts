@@ -3,14 +3,15 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import {
-	beats,
+	rows,
 	describeStep,
 	parseFlow,
 	setupFor,
 	stepKind,
 	stepsFor,
-} from "../../../demo/flow/flow";
-import { modalAnswers, waitForBot } from "../../../demo/flow/runner";
+} from "../../../demo/flow/format";
+import { modalAnswers } from "../../../demo/flow/modal-answers";
+import { waitForBot } from "../../../demo/flow/wait";
 import {
 	buildSlashOptions,
 	type SlashCommandDef,
@@ -20,8 +21,10 @@ import {
 	findButton,
 	findSelect,
 	messageTranscript,
+	namePattern,
 	plainText,
 	type Component,
+	type Names,
 	type ViewMessage,
 } from "../../../demo/flow/view";
 import { FakeDiscord } from "../../harness/fake-discord";
@@ -101,7 +104,7 @@ describe("flow format", () => {
 			"newbie joins the server",
 		]);
 		expect(
-			beats(flow).map((x) => [
+			rows(flow).map((x) => [
 				x.shared,
 				x.before.length,
 				x.after.length,
@@ -415,7 +418,7 @@ describe("modalAnswers", () => {
 	});
 });
 
-const names = {
+const names: Names = {
 	"100000000000000001": { kind: "user", name: "member" },
 	"100000000000000002": { kind: "channel", name: "general" },
 	"100000000000000003": { kind: "role", name: "Admin" },
@@ -617,5 +620,15 @@ describe("waitForBot", () => {
 		} finally {
 			clearInterval(timer);
 		}
+	});
+});
+
+describe("channel names in flows", () => {
+	it("* matches any text; everything else is literal", () => {
+		const re = namePattern("ticket-*.log");
+		expect(re.test("ticket-42.log")).toBe(true);
+		expect(re.test("ticket-.log")).toBe(true);
+		expect(re.test("ticket-42xlog")).toBe(false);
+		expect(re.test("a-ticket-42.log")).toBe(false);
 	});
 });

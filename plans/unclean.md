@@ -28,7 +28,7 @@
     - `sub`/`str` option builders, the `POST_MSG` route constant, `sleep` and the bot's role by name: `tests/harness/helpers.ts` has them now, and six scenario files use it; the rest still have their own copies.
     - Role positions set by hand 30 times, with a workaround to tell the bot.
 - **The fake Discord is weakly typed**: about 36 `any`, untyped components, and an untyped `RecordedCall.body`.
-- **Ticket tests are spread over 7 files with overlapping cases**, and `openTicket` is defined 3 times. `buttons-panels.test.ts` duplicates `button-games`; `message-tools` also covers `info` and `randomword`.
+- **Ticket tests are spread over 7 files with overlapping cases** (`tickets.test.ts` and `ticket-commands.test.ts` set up the same way), and `openTicket` is defined 3 times (`tickets`, `ticket-commands`, `quickrank-ticket`). `buttons-panels.test.ts` duplicates `button-games`; `message-tools` also covers `info` and `randomword`.
 - **Wire snapshots are too big to review**: 12k and 9k lines. Render the components compactly.
 - **The unit-test layout is inconsistent:**
     - The framework test harness is written 4 times.
@@ -42,13 +42,11 @@
 
 ## 2. Cryptic abbreviations
 
-- **`printrule`** (autodelete): it formats a rule, so `formatRule`.
 - **`Msg`, `md`, `cdn`, `fits`, `none`, `place`, `split`, `square`, `fire`, `label`** are exported from framework or feature modules. Short generic exports read badly at the import site.
 
 ## 3. Names that say the wrong thing
 
 - **`common.ts` (×2: `styles/`, `msgtools/`)**: grab-bag file names.
-- **`tickets/index.ts` exports `settings`** and is imported as `* as settings`, which reads like the settings feature.
 - **`kind: "words"` on `channelByName`**: used as a behaviour flag, not a docs kind.
 
 ## 4. The same name for different things
@@ -75,8 +73,7 @@ These exported names are defined more than once with different meanings:
 
 ## 5. Spelling and casing inconsistencies
 
-- **`ID` vs `Id`:** most code uses `Id`, but there is still `nextID`.
-- **`get…` vs `…Of` vs bare nouns for getters:** `getPrefix`, `getUnknownCommandMessages`, `pinbottomOf`, `ticketConfig`, `quickrankConfig`, `listRules`.
+- **`get…` for getters:** the framework's `GuildSettings` (`getPrefix`, `getManageBotRole`, `getFunEnabled`, `getCommandErrors`), used in most features.
 - **`new…` vs `make…` vs `create…`:** `newErrorCode` next to `make…` (`makeCtx`, `makeBackgroundCtx`, and the games' `make…`) and `create…` (`createCore`, `createTicket`, `createRest`).
 - **`…Commands` vs `commands`:** some features export `commands`, others `speedrunCommands` / `infoCommands` / `remindmeCommands`.
 
@@ -217,6 +214,36 @@ with no single feature go to D.
 
 A session says in its report which files it read, so none is skipped.
 
+## Left after C's pass
+
+C read every file of its share. What it found and didn't fix, because the fix is in another
+share or wants its own change:
+
+- **Panels repeat the framework's job:** the accent colours (`WARNING`, `ON`) and a `warn`
+  reply helper are written in 5 panels (tickets, quickrank, welcome, autodelete,
+  panels/builder). Discord's 25-option select limit is a constant in several features
+  (`custom-commands/message-menu.ts`, `autoban/panel.ts`, `quickrank/ranks.ts`). Both belong
+  in the framework (D).
+- **`framework/timers.ts`'s `timedEvent` takes a hand-written `parse`:** it could take a
+  stored-json `Check`, as the ticket timers now read their payloads; `fun/remindme.ts` still
+  casts by hand (D, B).
+- **`db-stats.ts` knows each feature's stored settings shape** to count what is set up; each
+  feature could say what it counts (A, with each feature's owner).
+- **A panel opened before a deploy that changes its stored state** breaks on its next
+  render: stored element states have no version (tickets' are converted by the migration,
+  others aren't).
+- **Two "and" lists:** `lib/text.ts` `humanList` (Oxford comma) and quickrank's `andList`
+  (none). Merging them changes visible text.
+- **Other features' tests spell the quickrank settings by hand** (`long-timers`,
+  `dispatcher`): `tests/harness/quickrank.ts` has `quickrankSettings`.
+- **`ticket-logs.test.ts` makes an uploads channel** and checks nothing is posted there;
+  nothing stores one any more.
+- **`timed_events.search`** names the column a timed event is found by (its kind and key);
+  a clearer name wants a migration.
+- **Games:** the retention metric's label is `games` though it counts elements; the random
+  word trophies map and `pause.ts` are module-level maps (B).
+- **The demo's autodelete sample** points to removed commands (B).
+
 # Confirmation pass
 
 Surely once all of these are fixed there will be many more code uncleanliness issues to find. This could go on forever but eventually we will reach diminishing returns, at which point it is time to stop.
@@ -225,32 +252,10 @@ Surely once all of these are fixed there will be many more code uncleanliness is
 
 The infrastructure side was fixed where it was small. What is left:
 
-### Games, fun and styles (B's features; each bug wants a pinned test first)
+### Games, fun and styles
 
-- **Wrong behaviour:**
-    - Rematches (`shared/lobby.ts` `rematch()`) and play-against-yourself copies (`button-games.ts`) post a game without `gameStarted`, so started and ended counts drift apart.
-    - Random word takes the 5 trophies (`random-word/game.ts`) before `picture()` fetches the image; if that fails, they are gone and no game happens.
-    - Checkers offers a "back" move (`checkers/rules.ts` `getMoves`, `tiles.interaction.back`) that `checkers/game.ts` never draws.
-    - Ultimate tic tac toe's move `apply` writes to the `minitile` captured from `getMoves`' state, not the state it is given.
-    - Minesweeper's usage line names defaults (`customemojis`, `10x10`, `15%`) the code doesn't use (`emojis`, 13×15), and links `/minesweeper` through a redirect.
-    - `counted()` wraps four elements with no `ENDS` entry (calculator, getting over it, both battleship boards); battleship counts its end by hand with a literal name.
-    - Trivia's fetch to opentdb.com has no `res.ok` check and no timeout; its answering ends from a raw `setTimeout` in a `finally` (the collector has `time`).
-    - `fun/info.ts` (stats): `toLocaleString()` without the file's `"en-US"`, the `-1` "unknown" printed as "-1 total", and an empty "Shards:" line for a process without shards.
-- **Duplication:**
-    - The two-player flow (lobby, cancel, over and rematch, turn check, give up) is written five times (tic tac toe, circle game, infinite tic tac toe, battleship, `board-game.ts`); `"Error! Unsupported "` appears 9 times.
-    - Give Up in four board games, with three different "not your turn" texts.
-    - Three identical end-of-game lambdas in `games/metrics.ts`.
-    - Paper soccer's rules text twice, already different (`rules.ts` render's first part is unused); connect 4's rules text twice, and `checkTie` repeats `getMoves`.
-    - `range()`, the battleship arrow table, the empty-label rule and a hand-built Rematch button, each copied.
-    - `const fun: Requires = { fun: true }` declared in five fun files.
-    - In `styles/`, `someRole` and `aRole` are the same function (and `aRole`'s comment says "the bot's highest role" but it returns the server's), and `press` is defined twice; comments name `common.ts sampleRoute` and `errors.ts`, which are `route.ts` and `errors-panel.ts`.
-- **Dead code and odd names:**
-    - `shared/board.ts`: `makeRules` is the identity, `makeTileset` a wrapper, and `boardMegarender` has an unused width parameter.
-    - Checkers: `[A, B] = [10, 11, 12]`, three identical `status1` branches, a `tie` status nothing sets, a wrapper `getMoves` that calls `getMoves`, and a TODO.
-    - Circle game's "Tie" message (can't happen, and would print its reason twice) and tic tac toe's "Someone won but I'm not sure who".
-    - Random word's text-surface usage branch (`/play` is slash only).
-    - Old battleship boards: `aimed` is true when _not_ aimed, and `placeShip` repeats `rules.ts`' `place`.
-    - The calculator clones its whole state to compute one boolean; its `ops` means "operator buttons disabled".
-    - Getting over it stores a `start_time` it never reads.
-- **Types:** battleship's `row.state as BattleshipState` and `seat as Seat` (×3); `styles/index.ts` `names()` casts through `unknown`, and `route.ts` repeats `parse`'s lookup with a `!`.
-- **Names:** `play` is both `/play` (`games/play.ts`) and the fake music player (`fun/jokes.ts`): add it to the "same name" table.
+Fixed (each bug pinned first). Left on purpose:
+
+- Trivia ends its answer window with its own timer: the collector's `time` would start before the answer reactions are posted and shorten the window.
+- The old battleship boards keep their own `placeShip`: it places a ship square by square and leaves one that doesn't fit half placed, unlike `rules.ts`' `place`, and stored boards depend on it.
+- Game button names (`"T,x,y"`, `"C,take,line"`, …) are still comma strings split by hand; typing them needs a codec per game that keeps the custom_id format of posted buttons.
