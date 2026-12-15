@@ -3,7 +3,8 @@
 // response, POST /interactions/:id/:token/callback, passes through the REST proxy
 // (./rest-proxy.ts). Nothing in the bot has to report it.
 //
-// Holds only interaction ids and arrival times, for at most 15 minutes (the interaction
+// Holds only interaction ids and arrival times, and each interaction's token and channel
+// (the policy caps pings per channel, ./policy.ts), for at most 15 minutes (the interaction
 // token's lifetime); metrics carry the interaction type and response type, never ids.
 
 import { performance } from "node:perf_hooks";
@@ -54,14 +55,34 @@ export function interactionKind(d: unknown): string {
 
 export class InteractionTracker {
 	private pending = new Map<string, { at: number; kind: string }>();
+	/** by interaction token: the channel it was used in */
+	private channels = new Map<string, { at: number; channel: string }>();
 
 	constructor(private now: () => number = () => performance.now()) {}
 
 	/** An INTERACTION_CREATE arrived (its `d`). */
 	received(d: unknown): void {
-		const id = (d as { id?: unknown } | null)?.id;
+		const i = d as {
+			id?: unknown;
+			token?: unknown;
+			channel_id?: unknown;
+			channel?: { id?: unknown };
+		} | null;
+		const channel = i?.channel_id ?? i?.channel?.id;
+		if (
+			typeof i?.token === "string" &&
+			typeof channel === "string" &&
+			this.channels.size < MAX_PENDING
+		)
+			this.channels.set(i.token, { at: this.now(), channel });
+		const id = i?.id;
 		if (typeof id !== "string" || this.pending.size >= MAX_PENDING) return;
 		this.pending.set(id, { at: this.now(), kind: interactionKind(d) });
+	}
+
+	/** The channel the interaction with this token was used in, while it can be answered. */
+	channelOf(token: string): string | undefined {
+		return this.channels.get(token)?.channel;
 	}
 
 	/**
@@ -109,6 +130,10 @@ export class InteractionTracker {
 			if (p.at > cutoff) break; // insertion order: the rest are newer
 			this.pending.delete(id);
 			metrics.interactions.inc({ type: p.kind, result: "unanswered" });
+		}
+		for (const [token, c] of this.channels) {
+			if (c.at > cutoff) break;
+			this.channels.delete(token);
 		}
 	}
 }
