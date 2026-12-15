@@ -25,6 +25,20 @@ describe("tickets", () => {
 		Perm.ManageGuild | Perm.ManageChannels | Perm.ManageRoles;
 	const setup = (opts?: TicketServerOptions) =>
 		setUpTicketServer(t.discord, t.bot, opts);
+	/** A role that may manage tickets, and sees and manages the hidden ticket category. */
+	function ticketManagers(s: TicketServer) {
+		const role = s.guild.addRole("mod", MANAGES_TICKETS);
+		s.guild.setOverwrites(s.category, [
+			...s.category.permission_overwrites,
+			{
+				id: role.id,
+				type: 0,
+				allow: Perm.ViewChannel | Perm.ManageRoles,
+				deny: 0n,
+			},
+		]);
+		return role;
+	}
 
 	/** Run a text command in #config and return the bot's (redacted) reply. */
 	const cmd = (s: Setup, text: string, user: FakeUser = s.owner) =>
@@ -471,7 +485,7 @@ describe("tickets", () => {
 		expect(t.discord.channelNamed(s.guild, "Tickets")).toBeUndefined();
 	});
 
-	it("KNOWN BUG: staff roles change the overwrites of a category the presser can't see", async () => {
+	it("staff roles leave a category the presser can't see as it is", async () => {
 		// the category is hidden from @everyone; the mod has no overwrite there
 		const s = await setup({ stored: {} });
 		const modRole = s.guild.addRole("mod", MANAGES_TICKETS);
@@ -479,10 +493,15 @@ describe("tickets", () => {
 		s.guild.addMember(mod, [modRole]);
 		const helpers = s.guild.addRole("helpers");
 		const panel = await Panel.open(t.discord, s.config, mod, "ip!ticket");
-		await panel.choose("Nobody is pinged", [helpers.id]);
+		expect(
+			warnings(await panel.choose("Nobody is pinged", [helpers.id])),
+		).toEqual([
+			"<:warning:0> You can't see <#<channel:TICKETS>> or manage its permissions, so I won't change them for you.",
+		]);
 		expect(
 			s.category.permission_overwrites.some((o) => o.id === helpers.id),
-		).toBe(true);
+		).toBe(false);
+		expect((await stored(s)).staff).toBeUndefined();
 	});
 
 	it("Manage Server alone doesn't open the ticket panel: it also needs Manage Channels and Manage Roles", async () => {
@@ -1066,8 +1085,9 @@ describe("tickets", () => {
 		const s = await setup({ stored: {} });
 		const mod = t.discord.createUser("mod");
 		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
-		// the panel needs Manage Channels and Manage Roles besides Manage Server
-		s.guild.addMember(mod, [s.guild.addRole("mod", MANAGES_TICKETS)]);
+		// the panel needs Manage Channels and Manage Roles besides Manage Server, and the
+		// staff change the category's permissions
+		s.guild.addMember(mod, [ticketManagers(s)]);
 		const staff = s.guild.addRole("staff");
 		const panel = await Panel.open(t.discord, s.config, mod, "ip!ticket");
 		expect(warnings(await panel.choose("Nobody is pinged", [staff.id])))
@@ -1106,8 +1126,9 @@ describe("tickets", () => {
 		s.guild.addMember(helper);
 		const mod = t.discord.createUser("mod");
 		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
-		// the panel needs Manage Channels and Manage Roles besides Manage Server
-		s.guild.addMember(mod, [s.guild.addRole("mod", MANAGES_TICKETS)]);
+		// the panel needs Manage Channels and Manage Roles besides Manage Server, and the
+		// staff change the category's permissions
+		s.guild.addMember(mod, [ticketManagers(s)]);
 		const panel = await Panel.open(t.discord, s.config, mod, "ip!ticket");
 		const notPinged =
 			/^<:warning:0> <@&<role:staff>> isn.t mentionable and you don.t have the \*\*Mention Everyone\*\* permission, so it won.t be pinged\./;

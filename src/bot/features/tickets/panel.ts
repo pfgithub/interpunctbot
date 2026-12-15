@@ -57,6 +57,7 @@ import {
 	textBlock,
 	textInput,
 	type Update,
+	presserCantManage,
 	presserCantPostIn,
 	tooLongToPost,
 	warning,
@@ -755,9 +756,11 @@ async function setPart(
 	switch (part) {
 		case "category": {
 			const channel = ctx.input?.channels()[0];
-			return channel
-				? await saveConfig(ctx, (m) => void (m.category = channel))
-				: {};
+			if (!channel) return {};
+			// the panel sets its permissions: only for a category the presser manages
+			const notYours = presserCantManage(ctx, channel);
+			if (notYours) return { response: warning(notYours + ".") };
+			return await saveConfig(ctx, (m) => void (m.category = channel));
 		}
 		case "transcripts": {
 			const channel = ctx.input?.channels()[0];
@@ -771,6 +774,12 @@ async function setPart(
 			});
 		}
 		case "staff": {
+			// the staff are given the category: only by someone who manages it
+			const notYours =
+				state.category && ctx.guilds.channel(state.category)
+					? presserCantManage(ctx, state.category)
+					: undefined;
+			if (notYours) return { response: warning(notYours + ".") };
 			const roles = ctx.input?.roles() ?? [];
 			const vetted = vetStoredText(
 				ctx,
@@ -889,6 +898,8 @@ async function fixCategory(
 ): Promise<Update<State, PanelPress>> {
 	const id = state.category;
 	if (!id || !ctx.guilds.channel(id)) return {};
+	const notYours = presserCantManage(ctx, id);
+	if (notYours) return { response: warning(notYours + ".") };
 	try {
 		await ctx.discord.editChannel(
 			id,
