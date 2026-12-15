@@ -38,6 +38,7 @@ import type { ModalInput, ModalItem } from "./modal";
 import { isLayout, resolveViewActions, wireView, type View } from "./view";
 import { fail, type Response, type Visibility } from "./response";
 import { logger } from "../../observability/log";
+import type { Check } from "../../db/stored-json";
 
 const log = logger("elements");
 
@@ -74,6 +75,13 @@ export type ElementDef<S, M, R extends Requires = Requires> = {
 	 * Without it, such a press fails as an internal error.
 	 */
 	home?(ctx: CtxFor<R>): S | Promise<S>;
+	/**
+	 * The stored state's shape (db/stored-json.ts). A loaded state is read through it before
+	 * `render` or `update` sees it, so rows stored by older code are read as they are (a
+	 * check can accept their form too); one that doesn't fit is a TypeError, which redraws
+	 * the message from `home`. Without it, the stored JSON is passed as it is.
+	 */
+	state?: Check<S>;
 	/** A message as custom_id parts (no `|` or `,` in them). */
 	encode(msg: M): string[];
 	/**
@@ -200,6 +208,18 @@ function renderAt<S, M>(
 	return resolveViewActions(el.render(row.state, ctx), (on) =>
 		customId(el, row, on),
 	);
+}
+
+/** A loaded state, read through the element's check if it has one (ElementDef.state). */
+function storedState<S>(el: ElementDef<S, unknown>, stored: unknown): S {
+	if (!el.state) return stored as S;
+	const problems: string[] = [];
+	const state = el.state(stored, el.kind, problems);
+	if (state === undefined || problems.length)
+		throw new TypeError(
+			`element ${el.kind}: the stored state doesn't fit (${problems.slice(0, 3).join("; ")})`,
+		);
+	return state;
 }
 
 /** Framework parts of an element's custom_id (an element's own parts can't start with ~~). */
@@ -554,7 +574,11 @@ export async function pressElement(
 		try {
 			view = renderAt(
 				el,
-				{ stage: row.stage, state: row.state, id: press.id },
+				{
+					stage: row.stage,
+					state: storedState(el, row.state),
+					id: press.id,
+				},
 				ctx,
 			);
 			wireView(view);
@@ -596,7 +620,11 @@ export async function pressElement(
 			if (openMsg === undefined) return refused();
 			const denied = await checkRequires(el.requires ?? {}, ctx, opts);
 			if (denied) return { responses: [fail(denied)], denied: true };
-			const result = await el.update(row.state, openMsg, ctx);
+			const result = await el.update(
+				storedState(el, row.state),
+				openMsg,
+				ctx,
+			);
 			if (!("modal" in result)) return refused();
 			return answers({
 				kind: "modal",
@@ -626,7 +654,7 @@ export async function pressElement(
 		if (denied) return { responses: [fail(denied)], denied: true };
 		let result: Update<unknown, unknown>;
 		try {
-			result = await el.update(row.state, msg, ctx);
+			result = await el.update(storedState(el, row.state), msg, ctx);
 		} catch (e) {
 			const home = await fromHome(row, e);
 			if (home) return home;
