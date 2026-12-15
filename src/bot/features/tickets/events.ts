@@ -1,15 +1,14 @@
 // What tickets do with messages and reactions in the server:
 // - a message in a channel of the ticket category is copied to the transcripts channel
-//   (the bot's own too); the creator's first message marks the ticket active (topic ~ → +)
+//   (the bot's own too); the creator's first message marks the ticket written (channel.ts)
 //   and sends the staff ping;
-// - 🗑️ on a message in a ticket closes it, 📝 claims it (self-assign): the reactions on
-//   tickets opened before the buttons (controls.ts), which work on any ticket;
+// - 🗑️ on a message in a ticket closes it, 📝 claims it (when claiming is on), like the
+//   Close and Claim buttons (controls.ts);
 // - any reaction on the invitation message opens a ticket for whoever reacted.
 
 import type * as d from "discord-api-types/v10";
 import { ChannelType } from "discord-api-types/v10";
 import { log } from "../../../observability/log";
-import { mentionsIn } from "../../../lib/mentions";
 import { countEvent } from "../../../observability/command-usage";
 import {
 	embed,
@@ -18,14 +17,21 @@ import {
 	type BackgroundCtx,
 	type Embed,
 	type Upload,
-	textWithMentions,
 } from "../../framework";
 
-import { CREATOR_CANT_CLOSE, closeTicket, topicOwner } from "./close";
+import {
+	isClosingName,
+	isTicketChannel,
+	ticketName,
+	topicMark,
+	topicOwner,
+	withMark,
+} from "./channel";
+import { CREATOR_CANT_CLOSE, closeTicket } from "./close";
 import { whoseTicket } from "./logs";
 import { claimTicket } from "./controls";
 import { createTicket } from "./create";
-
+import { staffPing } from "./messages";
 import { loadTicketConfig } from "./storage";
 
 /** A received embed as the framework sends one: its text as it was (no escaping). */
@@ -109,7 +115,7 @@ export async function onTicketMessage(
 ): Promise<void> {
 	if (!ctx) return; // a DM
 	const config = await loadTicketConfig(ctx.guild.id);
-	const { category, transcripts, ping } = config.main;
+	const { category, transcripts } = config;
 	if (!category) return;
 	const channel = ctx.guilds.channel(msg.channel_id);
 	if (!channel || channel.categoryId !== category) return;
@@ -117,24 +123,14 @@ export async function onTicketMessage(
 	if (msg.channel_id === transcripts) return;
 	if (transcripts) await transcribe(ctx, msg, transcripts, channel.topic);
 	const topic = channel.topic ?? "";
-	if (topic.startsWith("~") && topic.includes(msg.author.id)) {
+	if (topicMark(topic) === "unwritten" && topic.includes(msg.author.id)) {
 		await ctx.discord.editChannel(
 			msg.channel_id,
-			{ topic: topic.replace("~", "+") },
+			{ topic: withMark(topic, "written") },
 			"active",
 		);
-		if (ping)
-			// the staff ping (usually a role): what its setter could ping; older configs:
-			// whoever it mentions
-			await ctx.discord.send(
-				msg.channel_id,
-				message(
-					textWithMentions(
-						ping,
-						config.main.pingMentions ?? mentionsIn(ping),
-					),
-				),
-			);
+		const ping = staffPing(config);
+		if (ping) await ctx.discord.send(msg.channel_id, ping);
 	}
 }
 
@@ -151,27 +147,23 @@ export async function onTicketReaction(
 ): Promise<boolean> {
 	if (r.member?.user.bot) return false;
 	const config = await loadTicketConfig(ctx.guild.id);
-	const { category, invitation } = config.main;
-	if (!category) return false;
+	if (!config.category) return false;
 	const channel = ctx.guilds.channel(r.channel_id);
 	if (channel?.type !== ChannelType.GuildText) return false;
 	const name = channel.name ?? "";
 	const user = { id: r.user_id, name: r.member?.user.username };
 
-	if (channel.categoryId === category) {
+	if (isTicketChannel(config, channel)) {
 		if (
 			r.emoji.name === "📝" &&
-			config.main.enable_assignment &&
-			name !== "ticket-" + r.user_id &&
-			!name.startsWith("closing-")
+			config.claiming &&
+			!isClosingName(name) &&
+			name !== ticketName(r.user_id)
 		) {
 			await claimTicket(ctx, r.channel_id, config, user);
 			return true;
 		}
-		if (
-			r.emoji.name === "🗑️" &&
-			(name.startsWith("ticket-") || name.startsWith("closing-"))
-		) {
+		if (r.emoji.name === "🗑️") {
 			const closed = await closeTicket(ctx, r.channel_id, {
 				id: r.user_id,
 				roles: r.member?.roles ?? [],
@@ -184,7 +176,7 @@ export async function onTicketReaction(
 			return true;
 		}
 	}
-	if (r.message_id === invitation?.message) {
+	if (r.message_id === config.invitation?.message) {
 		const emoji = emojiOf(r.emoji);
 		// the first reaction on the invitation is copied, so members have one to click
 		await Promise.race([

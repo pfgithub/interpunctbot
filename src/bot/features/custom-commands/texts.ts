@@ -40,23 +40,14 @@ export const listTexts = {
 	notAPasteLink: (example: string): string =>
 		`A valid pastebin URL is required as the second argument to this command. For example: ${example}.` +
 		moreInfo,
-	added: (
-		listName: string,
-		pastebinId: string,
-		typed: string,
-	): string =>
+	added: (listName: string, pastebinId: string, typed: string): string =>
 		`Added list ${listName} with pastebin URL <https://pastebin.com/${pastebinId}>\nTry it out with ${typed}`,
-	edited: (
-		listName: string,
-		pastebinId: string,
-		typed: string,
-	): string =>
+	edited: (listName: string, pastebinId: string, typed: string): string =>
 		`Updated list ${listName} with new pastebin URL <https://pastebin.com/${pastebinId}>\nTry it out with ${typed}`,
 	noCommandToRemove: (listName: string, list: string): string =>
 		`There is no list named ${listName}. See a list of lists using ${list}.` +
 		moreInfo,
-	removed: (listName: string): string =>
-		`List ${listName} removed.`,
+	removed: (listName: string): string => `List ${listName} removed.`,
 	notInDms:
 		"This command cannot be used in PMs!\n> **Support Server**: <https://interpunct.info/support>\n> **About this Error**: <https://interpunct.info/command-cannot-be-used-in-pms>",
 };

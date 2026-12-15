@@ -23,7 +23,7 @@ const row = (g: string) => {
 	if (!r) rows.set(g, (r = new Map()));
 	return r;
 };
-const ticketGuild = { config: { main: { dm_on_close: true } } as object };
+const ticketGuild = { config: { dmOnClose: true } as object };
 // The guild's row in memory; the ticket settings live in the shared config (the button tests
 // below set it), and quickrank isn't set up (new tickets get no Rank button).
 vi.mock("../../../src/db/guild-row", async (actual) => ({
@@ -308,19 +308,17 @@ describe("what the framework sends for settings, autoban and tickets", () => {
 
 		// the ticket button: not set up, set up, and set up with every option
 		await interact("create ticket (not set up)", click("CREATETICKET"));
-		ticketGuild.config = { main: { category: CATEGORY } };
+		ticketGuild.config = { category: CATEGORY };
 		await interact("create ticket", click("CREATETICKET", MEMBER));
 		ticketGuild.config = {
-			main: {
-				category: CATEGORY,
-				joinmsg: "Welcome {Mention} <@&40> **bold**",
-				joinmsgMentions: { parse: [], users: [], roles: [ROLE] },
-				ping: "<@&40>",
-				pingMentions: { parse: [], users: [], roles: [ROLE] },
-				autoclose: 60_000,
-				enable_assignment: true,
-				logs: { uploads_2: undefined, pretty: OTHER },
-			},
+			category: CATEGORY,
+			welcome: "Welcome {Mention} <@&40> **bold**",
+			welcomeMentions: { parse: [], users: [], roles: [ROLE] },
+			ping: "<@&40>",
+			pingMentions: { parse: [], users: [], roles: [ROLE] },
+			autoclose: 60_000,
+			claiming: true,
+			logsChannel: OTHER,
 		};
 		await interact("create ticket (every option)", click("CREATETICKET"));
 		await interact("create ticket (DM)", {

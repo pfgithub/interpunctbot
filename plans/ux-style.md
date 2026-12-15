@@ -265,7 +265,7 @@ Product changes (new commands, user install, threads, application emojis) are no
 - **What:** user, role, channel and mentionable selects, with `default_values` showing what is chosen now.
 - **Today:**
     - The panel editor has a role select inside a modal (`panels/editor.ts`).
-    - String selects are in `quickrank/ticket.ts` and `games/debug.ts`.
+    - String selects are in `quickrank/ticket-ranking.ts` and `games/debug.ts`.
     - `default_values` is used only by the test feature.
 - **Rule:**
     - Any message UI that picks roles, channels or members uses the matching select, never "type the name".

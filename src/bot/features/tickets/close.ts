@@ -1,18 +1,16 @@
-// Closing a ticket: the channel is renamed closing-…, its topic marked ×, a notice says who
-// closed it and when the channel goes (with Reopen, reopen.ts), the old logs channel is
-// told, the creator DMed (the panel's DM on close), and the channel deleted after the delete
-// time (1 minute by default): a timed event, stored (it survives restarts) when it's a
-// minute or more away. A ticket reopened meanwhile isn't deleted.
-//
-// A ticket's state is its channel: the name (ticket-<creator id>, closing-…) and the
-// topic's first character (~ nobody wrote yet, + the creator wrote, × closing), with the
-// creator mentioned in the topic.
+// Closing a ticket: the channel is renamed closing-… and its topic marked closing
+// (channel.ts), a notice says who closed it and when the channel goes (with Reopen,
+// reopen.ts), the logs channel is told, the creator gets a direct message (the panel's "Tell
+// the member when it closes"), and the channel is deleted after the delete time (1 minute by
+// default): a timed event, stored (it survives restarts) when it's a minute or more away. A
+// ticket reopened meanwhile isn't deleted.
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/duration-format";
 import { log } from "../../../observability/log";
 import { pingUsers } from "../../../lib/mentions";
 import { countEvent } from "../../../observability/command-usage";
+import { object, string, type Infer } from "../../../db/stored-json";
 import {
 	button,
 	container,
@@ -26,8 +24,14 @@ import {
 	textWithMentions,
 	type View,
 } from "../../framework";
+import {
+	closingName,
+	isClosingName,
+	topicMark,
+	topicOwner,
+	withMark,
+} from "./channel";
 import { logNotice } from "./logs";
-
 import { loadTicketConfig, type TicketConfig } from "./storage";
 
 export type TicketCtx = Pick<
@@ -35,31 +39,26 @@ export type TicketCtx = Pick<
 	"guild" | "guilds" | "discord" | "schedule" | "isScheduled" | "now"
 >;
 
-export const DEFAULT_DELETE_TIME = 60 * 1000;
-
-/** The ticket's creator, from its topic; undefined if the topic names no one. */
-export function topicOwner(topic: string | undefined): string | undefined {
-	return /<@!?([0-9]+?)>/.exec(topic ?? "")?.[1];
-}
+/** How long a closed ticket's channel stays when the server hasn't said. */
+export const DEFAULT_DELETE_AFTER = 60 * 1000;
 
 // tickets this process is closing right now (two 🗑️ at once close once)
 const closing = new Set<string>();
 
-/** What cancels or finds a ticket's pending delete. */
+/** What finds a ticket's pending delete (timed_events.search). */
 function deleteSearch(channelId: string): string {
 	return "TICKET_DELETE:" + channelId;
 }
 
-export const ticketDelete = timedEvent<{ channel: string }>({
+const DELETE_PAYLOAD = object({ channel: string });
+
+export const ticketDelete = timedEvent<Infer<typeof DELETE_PAYLOAD>>({
 	kind: "ticket_delete",
-	parse(data) {
-		const channel = (data as { channel?: unknown } | null)?.channel;
-		return typeof channel === "string" ? { channel } : undefined;
-	},
+	parse: (data) => DELETE_PAYLOAD(data, "ticket delete", []),
 	async run(ctx, { channel }) {
 		const now = await ctx.discord.fetchChannel(channel);
 		// deleted by hand, or reopened
-		if (!now?.name?.startsWith("closing-")) return;
+		if (!isClosingName(now?.name ?? "")) return;
 		try {
 			await ctx.discord.deleteChannel(channel);
 		} catch (e) {
@@ -79,7 +78,7 @@ export const ticketDelete = timedEvent<{ channel: string }>({
 });
 
 /** The custom_id of the notice's Reopen button (reopen.ts). */
-export const REOPEN = "TICKET_REOPEN";
+export const REOPEN_ID = "TICKET_REOPEN";
 
 /** Discord's countdown to `ms`: "in a minute". */
 export const countdown = (ms: number) => `<t:${Math.floor(ms / 1000)}:R>`;
@@ -96,7 +95,7 @@ function closedNotice(why: string, deleteAt: number): View {
 					label: "Reopen",
 					emoji: "🔓",
 					style: "secondary",
-					customId: REOPEN,
+					customId: REOPEN_ID,
 				}),
 			),
 		]),
@@ -107,16 +106,16 @@ function closedNotice(why: string, deleteAt: number): View {
  * Whether `closer` may close the ticket: not its creator after they wrote in it, when the
  * server says creators can't close their own (unless they have Manage Channels).
  */
-export function mayClose(
+function mayClose(
 	ctx: Pick<TicketCtx, "guild" | "guilds">,
 	config: TicketConfig,
 	topic: string,
 	closer: { id: string; roles: readonly string[] },
 ): boolean {
 	if (
-		!config.main.creator_cannot_close ||
+		!config.creatorCannotClose ||
 		topicOwner(topic) !== closer.id ||
-		!topic.startsWith("+")
+		topicMark(topic) !== "written"
 	)
 		return true;
 	const perms = ctx.guilds.guildPermissions(
@@ -129,10 +128,9 @@ export function mayClose(
 
 /**
  * How a close went: closed (or closed again after its delete was lost), refused (the
- * creator may not close it, `ticket creatorcanclose`), already closing, or the channel is
- * gone.
+ * creator may not close it: `creatorCannotClose`), already closing, or the channel is gone.
  */
-export type Closed = "closed" | "refused" | "closing" | "gone";
+export type CloseResult = "closed" | "refused" | "closing" | "gone";
 
 export const CREATOR_CANT_CLOSE =
 	"You cannot close your own ticket after sending messages in it.";
@@ -146,7 +144,7 @@ export async function closeTicket(
 	channelId: string,
 	closer: { id: string; roles: readonly string[] },
 	inactivity?: number,
-): Promise<Closed> {
+): Promise<CloseResult> {
 	if (closing.has(channelId)) return "closing";
 	closing.add(channelId);
 	try {
@@ -169,7 +167,7 @@ async function close(
 	channelId: string,
 	closer: { id: string; roles: readonly string[] },
 	inactivity: number | undefined,
-): Promise<Closed> {
+): Promise<CloseResult> {
 	const config = await loadTicketConfig(ctx.guild.id);
 	const channel = await ctx.discord.fetchChannel(channelId);
 	if (!channel) return "gone";
@@ -178,21 +176,21 @@ async function close(
 
 	const unwritten =
 		inactivity === undefined ? undefined : durationFormat(inactivity);
-	const deleteTime = config.main.deletetime || DEFAULT_DELETE_TIME;
+	const deleteAfter = config.deleteAfter || DEFAULT_DELETE_AFTER;
 	const notice = closedNotice(
 		unwritten === undefined
 			? `Closed by <@${closer.id}>.`
 			: `Closed because nothing was written in it for ${unwritten}.`,
-		ctx.now() + deleteTime,
+		ctx.now() + deleteAfter,
 	);
 	const scheduleDelete = () =>
 		ctx.schedule(
 			ticketDelete,
 			{ channel: channelId },
-			{ in: deleteTime, search: deleteSearch(channelId) },
+			{ in: deleteAfter, search: deleteSearch(channelId) },
 		);
 
-	if (topic.startsWith("×") || (channel.name ?? "").startsWith("closing-")) {
+	if (topicMark(topic) === "closing" || isClosingName(channel.name ?? "")) {
 		// closing already: its delete is on the way, unless it was lost (a delete under a
 		// minute is a timer, gone after a restart), and then this closes it again
 		if (await ctx.isScheduled(deleteSearch(channelId))) return "closing";
@@ -204,8 +202,8 @@ async function close(
 	await ctx.discord.editChannel(
 		channelId,
 		{
-			name: "closing-" + (channel.name ?? ""),
-			topic: topic.replace("~", "×").replace("+", "×"),
+			name: closingName(channel.name ?? ""),
+			topic: withMark(topic, "closing"),
 		},
 		"Ticket closed by <@" + closer.id + ">",
 	);
@@ -219,11 +217,11 @@ async function close(
 		`Closed by <@${closer.id}>${unwritten === undefined ? "" : " for inactivity"}`,
 		"red",
 	);
-	if (owner && (config.main.dm_on_close ?? false)) {
+	if (owner && config.dmOnClose) {
 		const server =
 			md`**${ctx.guilds.guildName(ctx.guild.id) ?? "the server"}**`
 				.markdown;
-		const opener = config.main.button?.channel;
+		const opener = config.button?.channel;
 		const again = opener
 			? ` To open another, use the button in <#${opener}>.`
 			: "";

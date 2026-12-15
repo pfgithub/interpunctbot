@@ -160,7 +160,7 @@ describe("/diagnose", () => {
 		// a welcome message set in the /ticket panel: the ticket setting exists
 		await t.bot.query(
 			"insert into guilds (id, prefix, ticket) values (?, 'ip!', ?)",
-			[s.guild.id, JSON.stringify({ main: { joinmsg: "Hi there" } })],
+			[s.guild.id, JSON.stringify({ welcome: "Hi there" })],
 		);
 		const r = await slash(s.general, s.member, "diagnose");
 		expect(r.data.content).toMatchInlineSnapshot(`
