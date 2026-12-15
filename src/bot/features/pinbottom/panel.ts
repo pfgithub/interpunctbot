@@ -6,7 +6,7 @@
 
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import { log } from "../../../observability/log";
-import { openSettings } from "../settings/home";
+import { backToSettings } from "../settings/back";
 import {
 	arg,
 	boxValue,
@@ -222,7 +222,8 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 	},
 	render,
 	async update(state, msg, ctx) {
-		if (msg.t === "settings") return { response: await openSettings(ctx) };
+		if (msg.t === "settings")
+			return { response: await backToSettings(ctx) };
 		const guildId = ctx.guild.id;
 		const pin = msg.t === "add" ? undefined : state.pins[msg.i];
 		if (msg.t !== "add" && !pin) return { state: await load(guildId) };
