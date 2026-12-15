@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { bodyText } from "../harness/panels";
+import { setUpTickets } from "../harness/tickets";
 
 // Ticket logs (an HTML log uploaded on close, opened through interpunct.info/viewticket) are
 // discontinued: Discord's attachment links expire, so the viewer couldn't load them. Servers
 // that set them up before keep the opened/closed notices in their logs channel, but nothing
-// is uploaded any more. Their config can't be created through `ticket logs` now, so it is
-// seeded before the bot starts.
+// is uploaded any more. Their config can't be created through the /ticket panel, so it is
+// seeded before the bot starts (with a delete time of a second, which the old bot allowed);
+// the panel then sets up the category and posts the button.
 const GUILD = "900000000000000001";
 const LOGS = "900000000000000002";
 const UPLOADS = "900000000000000003";
@@ -21,7 +24,11 @@ describe("tickets: servers with the old ticket logs", () => {
 				[
 					GUILD,
 					JSON.stringify({
-						main: { logs: { pretty: LOGS, uploads_2: UPLOADS } },
+						main: {
+							logs: { pretty: LOGS, uploads_2: UPLOADS },
+							joinmsg: "Hi",
+							deletetime: 1000,
+						},
 					}),
 				],
 			);
@@ -35,6 +42,7 @@ describe("tickets: servers with the old ticket logs", () => {
 								pretty: LOGS_HIDDEN,
 								uploads_2: LOGS_HIDDEN,
 							},
+							deletetime: 1000,
 						},
 					}),
 				],
@@ -45,9 +53,8 @@ describe("tickets: servers with the old ticket logs", () => {
 	it("keep the opened/closed notices; nothing is uploaded, and the close notice has no log link", async () => {
 		const guild = t.discord.createGuild({ id: GUILD });
 		const config = guild.addChannel("config");
-		const requests = guild.addChannel("rank-requests");
 		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
-		guild.addChannel("TICKETS", {
+		const category = guild.addChannel("TICKETS", {
 			type: 4,
 			overwrites: [
 				{ id: guild.id, type: 0, allow: 0n, deny: 1024n },
@@ -59,29 +66,14 @@ describe("tickets: servers with the old ticket logs", () => {
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
-		const invitation = t.discord.userSends(
-			requests,
+		const posted = await setUpTickets(
+			t.discord,
+			config,
 			guild.owner,
-			"React 📬 to open a ticket.",
+			category,
 		);
-
-		for (const c of [
-			"ip!ticket category TICKETS",
-			`ip!ticket invitation https://discord.com/channels/${guild.id}/${requests.id}/${invitation.id}`,
-			"ip!ticket welcome Hi",
-			"ip!ticket deletetime 1s",
-		]) {
-			const start = t.discord.mark();
-			t.discord.userSends(config, guild.owner, c);
-			const reply = await t.discord.waitForBotMessage(config, {
-				after: start,
-			});
-			expect(reply.body.content, c).toMatch(/<:success:/);
-		}
-
-		// open: the notice in the logs channel
 		let start = t.discord.mark();
-		t.discord.userReacts(invitation, member, "📬");
+		t.discord.clickButton(posted.button, member, posted.customId);
 		const opened = await t.discord.waitForBotMessage(logs, {
 			after: start,
 		});
@@ -138,9 +130,8 @@ describe("tickets: servers with the old ticket logs", () => {
 	it("a logs channel the bot can't see doesn't stop tickets from opening or closing", async () => {
 		const guild = t.discord.createGuild({ id: GUILD_HIDDEN });
 		const config = guild.addChannel("config");
-		const requests = guild.addChannel("rank-requests");
 		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
-		guild.addChannel("TICKETS", {
+		const category = guild.addChannel("TICKETS", {
 			type: 4,
 			overwrites: [
 				{ id: guild.id, type: 0, allow: 0n, deny: 1024n },
@@ -154,27 +145,14 @@ describe("tickets: servers with the old ticket logs", () => {
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
-		const invitation = t.discord.userSends(
-			requests,
+		const posted = await setUpTickets(
+			t.discord,
+			config,
 			guild.owner,
-			"React 📬 to open a ticket.",
+			category,
 		);
-		for (const c of [
-			"ip!ticket category TICKETS",
-			`ip!ticket invitation https://discord.com/channels/${guild.id}/${requests.id}/${invitation.id}`,
-			"ip!ticket deletetime 1s",
-		]) {
-			const start = t.discord.mark();
-			t.discord.userSends(config, guild.owner, c);
-			const reply = await t.discord.waitForBotMessage(config, {
-				after: start,
-			});
-			expect(reply.body.content, c).toMatch(/<:success:/);
-		}
-
-		// open: the ticket is set up completely (header reactions included)
 		let start = t.discord.mark();
-		t.discord.userReacts(invitation, member, "📬");
+		t.discord.clickButton(posted.button, member, posted.customId);
 		await t.discord.waitForCall(
 			(c) => c.route === "POST /guilds/:guild_id/channels",
 			{ after: start },
@@ -208,7 +186,7 @@ describe("tickets: servers with the old ticket logs", () => {
 		expect(
 			t.discord
 				.botMessagesIn(channel)
-				.map((m) => m.content)
+				.map((m) => bodyText(m))
 				.join("\n"),
 		).not.toMatch(/error/i);
 		expect(t.discord.botMessagesIn(logs)).toEqual([]);

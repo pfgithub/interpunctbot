@@ -1,4 +1,4 @@
-// Opening a ticket with the CREATETICKET button (posted by `ip!createticketbtn`): the
+// Opening a ticket with the CREATETICKET button (posted by the /ticket panel): the
 // channel, its header message, an existing ticket, a missing or full category, the
 // welcome message and its pings, autoclose and restarts. The invitation reaction opens
 // tickets the same way (tickets.test.ts).
@@ -15,6 +15,8 @@ import {
 	shardOf,
 	snowflake,
 } from "../harness/fake-discord";
+import { bodyText, Panel, untimed, waitForBotText } from "../harness/panels";
+import { postTicketButton } from "../harness/tickets";
 
 const CREATE_CHANNEL = "POST /guilds/:guild_id/channels";
 const DELETE_CHANNEL = "DELETE /channels/:channel_id";
@@ -43,7 +45,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 	/**
 	 * A guild with a ticket category (@everyone can't see it, interpunct and the staff
 	 * role can), its ticket config stored before the bot sees the guild, and a
-	 * CREATETICKET button posted with `ip!createticketbtn`.
+	 * CREATETICKET button posted with the ticket panel's Post the button.
 	 */
 	async function setup(
 		opts: {
@@ -95,11 +97,12 @@ describe("ticket creation: the CREATETICKET button", () => {
 		);
 		t.discord.deliverGuild(guild);
 
-		const start = t.discord.mark();
-		t.discord.userSends(config, guild.owner, "ip!createticketbtn Ticket");
-		const posted = await t.discord.waitForBotMessage(config, {
-			after: start,
-		});
+		const { button, customId } = await postTicketButton(
+			t.discord,
+			config,
+			guild.owner,
+			"Ticket",
+		);
 		return {
 			guild,
 			owner: guild.owner,
@@ -107,8 +110,8 @@ describe("ticket creation: the CREATETICKET button", () => {
 			config,
 			category,
 			staff,
-			button: t.discord.botMessagesIn(config).at(-1)!,
-			customId: posted.body.components[0].components[0].custom_id,
+			button,
+			customId,
 		};
 	}
 
@@ -160,7 +163,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		expect(answer).toEqual({
 			kind: "edit_original",
 			data: {
-				content: `Your ticket: <#${channel.id}>`,
+				content: `Your ticket is open: <#${channel.id}>.`,
 				allowed_mentions: { parse: [], users: [], roles: [] },
 				components: [],
 			},
@@ -264,7 +267,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		s.guild.addMember(nobody);
 		const { answer } = await press(s, nobody);
 		expect(answer.data.content).toBe(
-			`Your ticket: <#${ticketOf(s, nobody).id}>`,
+			`Your ticket is open: <#${ticketOf(s, nobody).id}>.`,
 		);
 	});
 
@@ -275,7 +278,13 @@ describe("ticket creation: the CREATETICKET button", () => {
 		const first = await press(s);
 		const channel = ticketOf(s);
 		const again = await press(s);
-		expect(again.answer).toEqual(first.answer);
+		expect(again.answer).toEqual({
+			...first.answer,
+			data: {
+				...first.answer.data,
+				content: `You have a ticket open already: <#${channel.id}>.`,
+			},
+		});
 		expect(
 			t.discord.callsSince(
 				again.start,
@@ -335,7 +344,9 @@ describe("ticket creation: the CREATETICKET button", () => {
 		const elsewhere = s.guild.addChannel("ticket-" + s.member.id);
 		await sleep(100); // CHANNEL_CREATE
 		const { answer } = await press(s);
-		expect(answer.data.content).toBe(`Your ticket: <#${elsewhere.id}>`);
+		expect(answer.data.content).toBe(
+			`You have a ticket open already: <#${elsewhere.id}>.`,
+		);
 
 		const other = t.discord.makeUser("other");
 		s.guild.addMember(other);
@@ -351,8 +362,29 @@ describe("ticket creation: the CREATETICKET button", () => {
 
 	// ---------------------------------------------------------------- the category
 
-	it("tickets not set up: says how to set them up", async () => {
-		const s = await setup({ ticket: () => ({ main: {} }) });
+	it("tickets turned off after the button was posted: says how to set them up", async () => {
+		const s = await setup();
+		// the panel's Turn tickets off, and its confirmation (a private reply)
+		t.discord.storeInteractionReplies = true;
+		try {
+			const panel = await Panel.open(
+				t.discord,
+				s.config,
+				s.owner,
+				"ip!ticket",
+			);
+			await panel.press("Turn tickets off");
+			const confirm = new Panel(
+				t.discord,
+				t.discord.botMessagesIn(s.config).at(-1)!,
+				s.owner,
+			);
+			expect(confirm.text).toMatch(/^\*\*Turn tickets off\?\*\*/);
+			await confirm.press("Turn tickets off");
+			expect(confirm.text).toMatch(/^Tickets are off\./);
+		} finally {
+			t.discord.storeInteractionReplies = false;
+		}
 		const click = t.discord.clickButton(s.button, s.member, s.customId);
 		expect(
 			t.discord.redact(await t.discord.waitForInteractionResponse(click)),
@@ -361,7 +393,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			type: 4,
 			data: {
 				content:
-					"<:error:<id>> Tickets are not set up on this server. An admin can set them up with `/ticket`; see <https://interpunct.info/help/ticket/setup>.",
+					"<:error:0> Tickets are not set up on this server. An admin can set them up with `/ticket`; see <https://interpunct.info/help/ticket/setup>.",
 				flags: 64,
 				allowed_mentions: { parse: [], users: [], roles: [] },
 				components: [],
@@ -373,7 +405,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		kind: "edit_original",
 		data: {
 			content:
-				"<:error:<id>> The ticket category is missing. Ask an admin to set it again with `ticket category`.",
+				"<:error:0> The ticket category is missing. Ask an admin to choose one in `/ticket`.",
 			allowed_mentions: { parse: [], users: [], roles: [] },
 			components: [],
 		},
@@ -400,7 +432,8 @@ describe("ticket creation: the CREATETICKET button", () => {
 
 	/**
 	 * Discord refuses to create the channel (status `status`): the press is deferred, then
-	 * answered privately with the internal-error text; nothing is posted in the channel.
+	 * answered privately with what to check and a code for the support server; nothing is
+	 * posted in the channel.
 	 */
 	async function pressRefused(s: Setup, status: number) {
 		const { start, first, answer } = await press(s);
@@ -412,8 +445,9 @@ describe("ticket creation: the CREATETICKET button", () => {
 		expect(answer).toEqual({
 			kind: "edit_original",
 			data: {
-				content:
-					"Uh oh! Something went wrong while handling this interaction",
+				content: expect.stringMatching(
+					/^<:error:0> Discord refused me a permission I needed for that\. Check my role's permissions in this channel and the channel's own permissions, then try again\. If it happens again, tell the support server this code: `\w+`\./,
+				),
 				allowed_mentions: { parse: [] },
 			},
 		});
@@ -437,7 +471,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			kind: "edit_original",
 			data: {
 				content:
-					"<:error:<id>> The ticket category is full: Discord allows 50 channels in a category. Ask an admin to delete old tickets, or to set another category with `ticket category`.",
+					"<:error:0> The ticket category is full: Discord allows 50 channels in a category. Ask an admin to delete old tickets, or to choose another category in `/ticket`.",
 				allowed_mentions: { parse: [], users: [], roles: [] },
 				components: [],
 			},
@@ -447,7 +481,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		).toEqual([]);
 	});
 
-	it("the bot can't manage channels: Discord refuses, the internal-error answer", async () => {
+	it("the bot can't manage channels: Discord refuses, what to check", async () => {
 		const s = await setup({
 			botPermissions:
 				ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.ManageChannels,
@@ -455,7 +489,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		await pressRefused(s, 403);
 	});
 
-	it("a category overwrite allows a permission the bot lacks: Discord refuses, the internal-error answer", async () => {
+	it("a category overwrite allows a permission the bot lacks: Discord refuses, what to check", async () => {
 		const s = await setup({
 			botPermissions:
 				ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.MentionEveryone,
@@ -477,7 +511,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 				c.route === POST_MSG && c.params.channel_id === ticketOf(s).id,
 		)[0]!;
 		expect(t.discord.redact(header.body.content)).toBe(
-			"<@<user:member>>, No join message has been set. Set one with `ticket welcome <Welcome message…>`",
+			"<@<user:member>>, No welcome message has been set. Admins can write one in `/ticket`.",
 		);
 	});
 
@@ -592,17 +626,12 @@ describe("ticket creation: the CREATETICKET button", () => {
 		});
 		const { start } = await press(s);
 		const channel = ticketOf(s);
-		const notice = await t.discord.waitForBotMessage(channel, {
+		const closed = await waitForBotText(t.discord, channel, {
 			after: start,
-			match: /inactivity$/,
+			match: /^🔒 Closed/,
 		});
-		expect(notice.body.content).toBe("1 second inactivity");
-		const closed = await t.discord.waitForBotMessage(channel, {
-			after: start,
-			match: /^Ticket closed/,
-		});
-		expect(t.discord.redact(closed.body.content)).toBe(
-			"Ticket closed by <@<user:member>> for inactivity. This channel will be deleted in 1 second.",
+		expect(untimed(bodyText(closed.body))).toBe(
+			"🔒 Closed because nothing was written in it for 1 second. This channel is deleted <t:…:R>.",
 		);
 		await t.discord.waitForCall(
 			(c) =>
@@ -660,7 +689,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 					c.route === DELETE_CHANNEL ||
 					(c.route === POST_MSG &&
 						c.params.channel_id === channel.id &&
-						/^Ticket closed/.test(c.body.content)),
+						/^🔒 Closed/.test(bodyText(c.body))),
 			),
 		).toEqual([]);
 	});
@@ -698,7 +727,9 @@ describe("ticket creation: the CREATETICKET button", () => {
 		const s = await setup();
 		await t.bot.restart();
 		const { answer } = await press(s);
-		expect(answer.data.content).toBe(`Your ticket: <#${ticketOf(s).id}>`);
+		expect(answer.data.content).toBe(
+			`Your ticket is open: <#${ticketOf(s).id}>.`,
+		);
 	});
 
 	it("an autoclose of a minute or more survives a restart", async () => {
@@ -718,7 +749,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		const channel = ticketOf(s);
 		const row = (
 			await t.bot.query<{ id: number; time: string }>(
-				"select id, time from timed_events where search = ? and completed = ?",
+				"select id, time from timed_events where search = ? and completed = ? order by time desc",
 				["TICKET_AUTOCLOSE:" + channel.id, false],
 			)
 		)[0]!;
@@ -732,17 +763,12 @@ describe("ticket creation: the CREATETICKET button", () => {
 				row.id,
 			]);
 		});
-		const notice = await t.discord.waitForBotMessage(channel, {
+		const closed = await waitForBotText(t.discord, channel, {
 			after: start,
-			match: /inactivity$/,
+			match: /^🔒 Closed/,
 		});
-		expect(notice.body.content).toBe("10 minutes inactivity");
-		const closed = await t.discord.waitForBotMessage(channel, {
-			after: start,
-			match: /^Ticket closed/,
-		});
-		expect(t.discord.redact(closed.body.content)).toBe(
-			"Ticket closed by <@<user:member>> for inactivity. This channel will be deleted in 1 second.",
+		expect(untimed(bodyText(closed.body))).toBe(
+			"🔒 Closed because nothing was written in it for 10 minutes. This channel is deleted <t:…:R>.",
 		);
 		await t.discord.waitForCall(
 			(c) =>
@@ -815,16 +841,13 @@ describe("ticket autoclose with two bot processes", () => {
 			],
 		);
 		t.discord.deliverGuild(guild);
-		let start = t.discord.mark();
-		t.discord.userSends(config, guild.owner, "ip!createticketbtn Ticket");
-		const posted = await t.discord.waitForBotMessage(config, {
-			after: start,
-		});
-		const click = t.discord.clickButton(
-			t.discord.botMessagesIn(config).at(-1)!,
-			member,
-			posted.body.components[0].components[0].custom_id,
+		const { button, customId } = await postTicketButton(
+			t.discord,
+			config,
+			guild.owner,
 		);
+		let start = t.discord.mark();
+		const click = t.discord.clickButton(button, member, customId);
 		await t.discord.waitForInteractionResponse(click, { nth: 1 });
 		const channel = t.discord.channelNamed(guild, "ticket-" + member.id)!;
 		await t.discord.waitForBotMessage(logs, { after: start });
