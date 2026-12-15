@@ -196,8 +196,8 @@ async function close(
 		// closing already: its delete is on the way, unless it was lost (a delete under a
 		// minute is a timer, gone after a restart), and then this closes it again
 		if (await ctx.isScheduled(deleteKey(channelId))) return "closing";
-		await ctx.discord.send(channelId, notice);
 		await scheduleDelete();
+		await ctx.discord.send(channelId, notice);
 		return "closed";
 	}
 
@@ -209,8 +209,11 @@ async function close(
 		},
 		"Ticket closed by <@" + closer.id + ">",
 	);
-	await ctx.discord.send(channelId, notice);
+	// scheduled as soon as the channel is named closing-: a 🗑️ (or Close) that sees the
+	// name, even in another process, finds the delete and leaves the ticket alone. Not before
+	// the rename: the delete deletes only a channel named closing- (ticketDelete).
 	await scheduleDelete();
+	await ctx.discord.send(channelId, notice);
 	const owner = topicOwner(topic);
 	await logNotice(
 		ctx,
