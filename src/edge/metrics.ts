@@ -8,6 +8,7 @@
 
 import http from "http";
 import { Counter, Gauge, Histogram, Registry } from "../lib/prometheus";
+import { REST_REFUSALS } from "./protocol";
 
 const registry = new Registry(500);
 
@@ -18,8 +19,7 @@ export const refused = new Counter(
 	"Requests the edge refused: route, mention, rate, body (REST) or gateway (a gateway message from a bot process).",
 	["reason"],
 );
-for (const reason of ["route", "mention", "rate", "body", "gateway"])
-	refused.inc({ reason }, 0);
+for (const reason of [...REST_REFUSALS, "gateway"]) refused.inc({ reason }, 0);
 export const restForwarded = new Counter(
 	registry,
 	"interpunct_edge_rest_requests_total",

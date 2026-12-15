@@ -306,12 +306,11 @@ export function createRestProxy(opts: RestProxyOptions): {
 				} catch {
 					// not JSON: no error code
 				}
-			opts.interactions.responded(
-				m.params.interaction!,
+			opts.interactions.responded(m.params.interaction!, {
 				callbackType,
-				up.statusCode,
+				status: up.statusCode,
 				code,
-			);
+			});
 		}
 		outHeaders["content-length"] = String(respBody.length);
 		res.writeHead(up.statusCode, outHeaders);

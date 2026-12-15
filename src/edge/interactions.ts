@@ -7,11 +7,17 @@
 // token's lifetime); metrics carry the interaction type and response type, never ids.
 
 import { performance } from "node:perf_hooks";
-import { InteractionResponseType } from "discord-api-types/v10";
+import {
+	ApplicationCommandType,
+	InteractionResponseType,
+	InteractionType,
+	RESTJSONErrorCodes,
+} from "discord-api-types/v10";
 import * as metrics from "./metrics";
 
 /** How long an interaction can still be answered; after that it counts as unanswered. */
 const MAX_AGE_MS = 15 * 60_000;
+/** Interactions followed at once; past this, new ones aren't measured. */
 const MAX_PENDING = 20_000;
 
 /**
@@ -30,14 +36,16 @@ function responseLabel(type: unknown): string {
 export function interactionKind(d: unknown): string {
 	const i = d as { type?: unknown; data?: { type?: unknown } } | null;
 	switch (i?.type) {
-		case 2:
-			// application command: 1 chat input, 2 user, 3 message (context menus)
-			return i.data?.type === 1 ? "slash" : "context_menu";
-		case 3:
+		case InteractionType.ApplicationCommand:
+			// the others are the user and message context menus
+			return i.data?.type === ApplicationCommandType.ChatInput
+				? "slash"
+				: "context_menu";
+		case InteractionType.MessageComponent:
 			return "component";
-		case 4:
+		case InteractionType.ApplicationCommandAutocomplete:
 			return "autocomplete";
-		case 5:
+		case InteractionType.ModalSubmit:
 			return "modal";
 		default:
 			return "other";
@@ -62,18 +70,21 @@ export class InteractionTracker {
 	 */
 	responded(
 		id: string,
-		callbackType: unknown,
-		status: number,
-		code: unknown,
+		answer: { callbackType: unknown; status: number; code: unknown },
 	): void {
+		const { callbackType, status, code } = answer;
 		const p = this.pending.get(id);
 		if (!p) return; // not seen on the gateway (or answered twice)
 		this.pending.delete(id);
 		const response = responseLabel(callbackType);
 		let result: string;
 		if (status >= 200 && status < 300) result = "ok";
-		else if (code === 10062) result = "unknown_interaction";
-		else if (code === 40060) result = "already_acknowledged";
+		else if (code === RESTJSONErrorCodes.UnknownInteraction)
+			result = "unknown_interaction";
+		else if (
+			code === RESTJSONErrorCodes.InteractionHasAlreadyBeenAcknowledged
+		)
+			result = "already_acknowledged";
 		else result = "error";
 		metrics.interactions.inc({ type: p.kind, result });
 		if (result === "ok")
