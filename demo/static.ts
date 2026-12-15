@@ -1,4 +1,4 @@
-// The demo UI's files (demo/server.ts, and the standalone editor: demo/editor.ts): the
+// The demo UI's files (demo/server.ts, and the standalone editor: demo/editor-server.ts): the
 // browser gets the TypeScript with its types stripped. The editor uses React and dragology,
 // so it is bundled (esbuild) on each request.
 
@@ -20,11 +20,11 @@ const STATIC = new Map([
 	["/ui/render.ts", "ui/render.ts"],
 	["/ui/markdown.ts", "ui/markdown.ts"],
 	["/ui/playback.ts", "ui/playback.ts"],
-	["/editor", "ui/editor.html"],
-	["/ui/editor.css", "ui/editor.css"],
+	["/editor", "ui/editor/index.html"],
+	["/ui/editor.css", "ui/editor/style.css"],
 	["/ui/share.ts", "ui/share.ts"],
 	["/flow/view.ts", "flow/view.ts"],
-	["/flow/flow.ts", "flow/flow.ts"],
+	["/flow/format.ts", "flow/format.ts"],
 	["/flow/slash.ts", "flow/slash.ts"],
 ]);
 const TYPES = new Map([
@@ -71,11 +71,11 @@ function serveEmoji(url: string, res: http.ServerResponse): boolean {
 	return true;
 }
 
-/** The editor's script: demo/ui/editor.ts and what it imports, in one file. */
+/** The editor's script: demo/ui/editor/page.ts and what it imports, in one file. */
 async function editorBundle(res: http.ServerResponse): Promise<void> {
 	try {
 		const out = await build({
-			entryPoints: [path.join(DEMO, "ui", "editor.ts")],
+			entryPoints: [path.join(DEMO, "ui", "editor", "page.ts")],
 			bundle: true,
 			format: "esm",
 			jsx: "automatic",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { COMPONENT as C, FLAG } from "../../../demo/flow/view";
-import { compactText } from "../../../demo/ui/editor-compact";
+import { compactText } from "../../../demo/ui/editor/compact";
 
 describe("compactText", () => {
 	it("a message: one line per part, indented by what holds it", () => {

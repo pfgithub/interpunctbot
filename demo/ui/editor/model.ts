@@ -1,4 +1,4 @@
-// The components editor's document model (demo/ui/editor.ts draws and edits it): every part
+// The components editor's document model (demo/ui/editor/page.ts draws and edits it): every part
 // of a message or modal carries a key (`_k`), so a part keeps its identity as it moves and the
 // canvas can animate it. Removing a part keeps the document valid (a section without its
 // button is plain text again; a row or a gallery left empty goes), and `dropSpots` lists every
@@ -10,7 +10,7 @@ import {
 	FLAG,
 	type Component,
 	type Embed,
-} from "../flow/view.ts";
+} from "../../flow/view.ts";
 
 /** A gallery's image, or a select's option. */
 export type Item = {
@@ -344,35 +344,52 @@ function blockAllowed(d: Doc, owner: Part | null, x: Part): boolean {
  * the key of the select whose options are showing (an option goes only in it).
  */
 export function dropSpots(base: Doc, x: Keyed, open?: string | null): Doc[] {
-	const out: Doc[] = [];
-	const spot = (fn: (d: Doc) => void) => {
-		const d = structuredClone(base);
+	const spots = new Spots(base);
+	SPOTS[kindOf(x)](spots, x, open);
+	return spots.out;
+}
+
+/** The documents a drop could make, each a copy of `base` with the part placed. */
+class Spots {
+	readonly out: Doc[] = [];
+	readonly all: Part[];
+
+	constructor(readonly base: Doc) {
+		this.all = allParts(base);
+	}
+
+	/** A copy of the base, changed by `fn`. */
+	add(fn: (d: Doc) => void): void {
+		const d = structuredClone(this.base);
 		fn(d);
-		out.push(d);
-	};
-	const blockSpots = (make: (d: Doc) => Part) => {
-		for (const owner of blockLists(base)) {
-			const n = (owner?.components ?? base.components ?? []).length;
+		this.out.push(d);
+	}
+
+	/** `make`'s block at every place of every list of blocks (that allows it). */
+	blocks(
+		make: (d: Doc) => Part,
+		allowed: (owner: Part | null) => boolean = () => true,
+	): void {
+		for (const owner of blockLists(this.base)) {
+			if (!allowed(owner)) continue;
+			const n = (owner?.components ?? this.base.components ?? []).length;
 			for (let i = 0; i <= n; i++)
-				spot((d) => {
+				this.add((d) => {
 					const o = owner ? (get(d, owner._k!) as Part) : null;
 					listOf(d, o, "components").splice(i, 0, make(d));
 				});
 		}
-	};
-	const intoLists = (
-		owners: Part[],
-		field: string,
-		max: number,
-		make: () => Keyed,
-	) => {
+	}
+
+	/** `make`'s part at every place of each owner's `field` list that has room. */
+	into(owners: Part[], field: string, max: number, make: () => Keyed): void {
 		for (const owner of owners) {
 			// eslint-disable-next-line local/no-proto-key-lookup -- field is one of our list names
 			const n = ((owner as Record<string, unknown>)[field] as unknown[])
 				.length;
 			if (n >= max) continue;
 			for (let i = 0; i <= n; i++)
-				spot((d) => {
+				this.add((d) => {
 					listOf(d, get(d, owner._k!) as Part, field).splice(
 						i,
 						0,
@@ -380,10 +397,12 @@ export function dropSpots(base: Doc, x: Keyed, open?: string | null): Doc[] {
 					);
 				});
 		}
-	};
-	const beside = (make: () => Part) => {
-		for (const t of loneTexts(base))
-			spot((d) => {
+	}
+
+	/** Beside each text on its own: the text and `make`'s accessory become a section. */
+	beside(make: () => Part): void {
+		for (const t of loneTexts(this.base))
+			this.add((d) => {
 				const at = find(d, t._k!)!;
 				listOf(d, at.owner, at.field).splice(at.index, 1, {
 					_k: uniqueKey(d, `s-${t._k}`),
@@ -392,111 +411,108 @@ export function dropSpots(base: Doc, x: Keyed, open?: string | null): Doc[] {
 					accessory: make(),
 				});
 			});
-	};
-	const all = allParts(base);
-	switch (kindOf(x)) {
-		case "button": {
-			const button = () => structuredClone(x) as Part;
-			if (isModal(base)) break;
-			intoLists(
-				all.filter((c) => isButtonRow(c) && c.components?.length),
-				"components",
-				LIMITS.row,
-				button,
-			);
-			blockSpots((d) => ({
-				_k: uniqueKey(d, `r-${x._k}`),
-				type: C.ROW,
-				components: [button()],
-			}));
-			if (isV2(base)) beside(button);
-			break;
-		}
-		case "image": {
-			if (!isV2(base)) break;
-			intoLists(
-				all.filter((c) => c.type === C.MEDIA_GALLERY),
-				"items",
-				LIMITS.gallery,
-				() => asItem(structuredClone(x)),
-			);
-			blockSpots(
-				(d) =>
-					({
-						_k: uniqueKey(d, `g-${x._k}`),
-						type: C.MEDIA_GALLERY,
-						items: [asItem(structuredClone(x))],
-					}) as Part,
-			);
-			beside(() => asThumbnail(structuredClone(x)));
-			break;
-		}
-		case "option": {
-			const sel = all.find(
-				(c) => c._k === open && c.type === C.STRING_SELECT,
-			);
-			if (sel)
-				intoLists([sel], "options", LIMITS.options, () =>
-					structuredClone(x),
-				);
-			break;
-		}
-		case "text": {
-			const p = x as Part;
-			if (isModal(base) || isV2(base))
-				blockSpots(() => structuredClone(p));
-			if (isV2(base)) {
-				intoLists(
-					all.filter((c) => c.type === C.SECTION),
-					"components",
-					LIMITS.sectionTexts,
-					() => structuredClone(p),
-				);
-				// left of a lone button or image: the two become a section
-				for (const c of all) {
-					const button =
-						isButtonRow(c) && c.components?.length === 1
-							? c.components[0]
-							: undefined;
-					const image =
-						c.type === C.MEDIA_GALLERY && c.items?.length === 1
-							? c.items[0]
-							: undefined;
-					if (!button && !image) continue;
-					spot((d) => {
-						const at = find(d, c._k!)!;
-						listOf(d, at.owner, at.field).splice(at.index, 1, {
-							_k: uniqueKey(d, `s-${p._k}`),
-							type: C.SECTION,
-							components: [structuredClone(p)],
-							accessory: button
-								? structuredClone(button)
-								: asThumbnail(structuredClone(image!)),
-						});
-					});
-				}
-			}
-			break;
-		}
-		case "block": {
-			const p = x as Part;
-			for (const owner of blockLists(base)) {
-				if (!blockAllowed(base, owner, p)) continue;
-				const n = (owner?.components ?? base.components ?? []).length;
-				for (let i = 0; i <= n; i++)
-					spot((d) => {
-						const o = owner ? (get(d, owner._k!) as Part) : null;
-						listOf(d, o, "components").splice(
-							i,
-							0,
-							structuredClone(p),
-						);
-					});
-			}
-			break;
-		}
 	}
-	return out;
+}
+
+/** Where each kind of part can go. */
+const SPOTS: Record<
+	Kind,
+	(spots: Spots, x: Keyed, open: string | null | undefined) => void
+> = {
+	button(spots, x) {
+		const { base, all } = spots;
+		if (isModal(base)) return;
+		const button = () => structuredClone(x) as Part;
+		spots.into(
+			all.filter((c) => isButtonRow(c) && c.components?.length),
+			"components",
+			LIMITS.row,
+			button,
+		);
+		spots.blocks((d) => ({
+			_k: uniqueKey(d, `r-${x._k}`),
+			type: C.ROW,
+			components: [button()],
+		}));
+		if (isV2(base)) spots.beside(button);
+	},
+	image(spots, x) {
+		const { base, all } = spots;
+		if (!isV2(base)) return;
+		spots.into(
+			all.filter((c) => c.type === C.MEDIA_GALLERY),
+			"items",
+			LIMITS.gallery,
+			() => asItem(structuredClone(x)),
+		);
+		spots.blocks(
+			(d) =>
+				({
+					_k: uniqueKey(d, `g-${x._k}`),
+					type: C.MEDIA_GALLERY,
+					items: [asItem(structuredClone(x))],
+				}) as Part,
+		);
+		spots.beside(() => asThumbnail(structuredClone(x)));
+	},
+	option(spots, x, open) {
+		const sel = spots.all.find(
+			(c) => c._k === open && c.type === C.STRING_SELECT,
+		);
+		if (sel)
+			spots.into([sel], "options", LIMITS.options, () =>
+				structuredClone(x),
+			);
+	},
+	text(spots, x) {
+		const { base, all } = spots;
+		const p = x as Part;
+		if (isModal(base) || isV2(base)) spots.blocks(() => structuredClone(p));
+		if (!isV2(base)) return;
+		spots.into(
+			all.filter((c) => c.type === C.SECTION),
+			"components",
+			LIMITS.sectionTexts,
+			() => structuredClone(p),
+		);
+		// left of a lone button or image: the two become a section
+		for (const c of all) {
+			const accessory = loneAccessory(c);
+			if (!accessory) continue;
+			spots.add((d) => {
+				const at = find(d, c._k!)!;
+				listOf(d, at.owner, at.field).splice(at.index, 1, {
+					_k: uniqueKey(d, `s-${p._k}`),
+					type: C.SECTION,
+					components: [structuredClone(p)],
+					accessory: accessory(),
+				});
+			});
+		}
+	},
+	block(spots, x) {
+		const p = x as Part;
+		spots.blocks(
+			() => structuredClone(p),
+			(owner) => blockAllowed(spots.base, owner, p),
+		);
+	},
+};
+
+/**
+ * A row of one button or a gallery of one image: what a text dropped left of it pairs
+ * with as a section's accessory (a copy each call).
+ */
+function loneAccessory(c: Part): (() => Part) | undefined {
+	if (isButtonRow(c) && c.components?.length === 1) {
+		const button = c.components[0]!;
+		return () => structuredClone(button);
+	}
+	if (c.type === C.MEDIA_GALLERY && c.items?.length === 1) {
+		const image = c.items[0]!;
+		return () => asThumbnail(structuredClone(image));
+	}
+	return undefined;
 }
 
 /** Every component of the document (not images or options). */

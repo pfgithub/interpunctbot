@@ -1,4 +1,4 @@
-/* The components editor (editor.html): the demo's message and modal styles (style.css),
+/* The components editor (index.html): the demo's message and modal styles (ui/style.css),
    a toolbar, the selection outlines and the popover that edits the selection. */
 
 body.editor {
@@ -97,7 +97,7 @@ body.with-json #ed-stage {
 	min-height: 0;
 }
 
-/* the canvas (editor-canvas.tsx): each part's HTML in its own box, with room for the
+/* the canvas (canvas.tsx): each part's HTML in its own box, with room for the
    selection's outline */
 .ed-leaf {
 	padding: 3px;

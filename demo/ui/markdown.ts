@@ -41,19 +41,23 @@ const DATE_STYLES = new Map<string, Intl.DateTimeFormatOptions>([
 	["F", { dateStyle: "full", timeStyle: "short" }],
 ]);
 
+/** Units of a relative timestamp ("in 3 hours"), largest first, in seconds. */
+const RELATIVE_UNITS: [string, number][] = [
+	["day", 86400],
+	["hour", 3600],
+	["minute", 60],
+	["second", 1],
+];
+
 function timestamp(seconds: number, style: string, now: number): string {
 	const d = new Date(seconds * 1000);
 	if (style === "R") {
 		const diff = Math.round((d.getTime() - now) / 1000);
 		const abs = Math.abs(diff);
-		const [n, unit] =
-			abs < 60
-				? [abs, "second"]
-				: abs < 3600
-					? [Math.round(abs / 60), "minute"]
-					: abs < 86400
-						? [Math.round(abs / 3600), "hour"]
-						: [Math.round(abs / 86400), "day"];
+		// the largest unit the time is at least one of
+		const [unit, size] =
+			RELATIVE_UNITS.find(([, s]) => abs >= s) ?? RELATIVE_UNITS.at(-1)!;
+		const n = Math.round(abs / size);
 		const amount = `${n} ${unit}${n === 1 ? "" : "s"}`;
 		return diff >= 0 ? `in ${amount}` : `${amount} ago`;
 	}
@@ -222,7 +226,6 @@ function blocks(lines: string[], ctx: MdContext): string {
 	return out.join("");
 }
 
-/** A message's (or embed's, or text display's) markdown as HTML. */
 /**
  * Whether Discord shows the text as large emoji: only custom and unicode emoji (and
  * spaces), at most 30 of them.
@@ -242,6 +245,7 @@ export function isJumbo(text: string): boolean {
 	return leftover === "" && count > 0 && count <= 30;
 }
 
+/** A message's (or embed's, or text display's) markdown as HTML. */
 export function renderMarkdown(text: string, ctx: MdContext): string {
 	const out: string[] = [];
 	const fence = /```(?:([\w+-]*)\n)?([\s\S]*?)```/g;

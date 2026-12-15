@@ -20,6 +20,9 @@ export type SlashCommandDef = {
 	options?: OptionDef[];
 };
 
+/** Application command types (the page loads this file as it is: no discord-api-types). */
+export const COMMAND = { SLASH: 1, MESSAGE: 3 } as const;
+
 export const OPTION = {
 	SUB_COMMAND: 1,
 	SUB_COMMAND_GROUP: 2,

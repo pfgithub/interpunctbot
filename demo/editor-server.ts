@@ -1,4 +1,4 @@
-// `npm run editor`: the components v2 editor (demo/ui/editor.ts) on its own, without the
+// `npm run editor`: the components v2 editor (demo/ui/editor/page.ts) on its own, without the
 // demo's bots. The demo serves it too, at /editor.
 
 import http from "node:http";
