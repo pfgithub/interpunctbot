@@ -117,7 +117,7 @@ describe("/autopublish", () => {
 		guildId: string,
 	): Promise<{ source: string; message: string }[]> {
 		return await t.bot.query<{ source: string; message: string }>(
-			"select source, message from error_reports where guild = ? order by id",
+			"select source, message from error_reports where guild_id = ? order by id",
 			[guildId],
 		);
 	}
@@ -129,7 +129,7 @@ describe("/autopublish", () => {
 				c.route === "POST /applications/:app/commands" &&
 				c.body.name === "autopublish",
 		);
-		// as the sync compares it with Discord's copy (src/bot/slash-command-manager.ts normalizeSCO):
+		// as the sync compares it with Discord's copy (src/bot/slash-sync.ts normalizeSCO):
 		// null, false and [] are the same as leaving the field out
 		const normalized = JSON.parse(JSON.stringify(posted?.body), (_k, v) =>
 			v == null || v === false || (Array.isArray(v) && v.length === 0)

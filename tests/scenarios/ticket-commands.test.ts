@@ -175,7 +175,7 @@ describe("ticket commands", () => {
 				c.route === "POST /applications/:app/commands" &&
 				c.body.name === "ticket",
 		);
-		// as the sync compares it with Discord's copy (src/bot/slash-command-manager.ts normalizeSCO)
+		// as the sync compares it with Discord's copy (src/bot/slash-sync.ts normalizeSCO)
 		const normalized = JSON.parse(JSON.stringify(posted?.body), (_k, v) =>
 			v == null || v === false || (Array.isArray(v) && v.length === 0)
 				? undefined
@@ -506,7 +506,7 @@ describe("ticket commands", () => {
 		start = t.discord.mark();
 		await t.bot.restart(async () => {
 			await t.bot.query(
-				"update timed_events set time = ? where search = ?",
+				"update timed_events set due_at = ? where search = ?",
 				[Date.now() - 1000, search],
 			);
 		});
@@ -963,13 +963,13 @@ describe("ticket close with two bot processes", () => {
 		let rows: { id: number }[] = [];
 		await vi.waitFor(async () => {
 			rows = await t.bot.query<{ id: number }>(
-				"select id from timed_events where search = ? order by time desc",
+				"select id from timed_events where search = ? order by due_at desc",
 				[search],
 			);
 			expect(rows).toHaveLength(2);
 		});
 		start = t.discord.mark();
-		await t.bot.query("update timed_events set time = ? where id = ?", [
+		await t.bot.query("update timed_events set due_at = ? where id = ?", [
 			Date.now() - 1000,
 			rows[0]!.id,
 		]);

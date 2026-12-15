@@ -15,7 +15,7 @@ import {
 import type { Runtime } from "../../../src/bot/framework/context";
 import { internalErrorText } from "../../../src/bot/framework/errors";
 import { Framework } from "../../../src/bot/framework/framework";
-import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
+import { fakeGuildState, testCtx } from "../test-ctx";
 import { memoryElements } from "./helpers";
 import {
 	Collectors,
@@ -163,9 +163,7 @@ async function setup() {
 		finish: async () => {},
 	});
 	const handle = async (i: object) => {
-		const r = fw.handleInteraction(i as d.APIInteraction, responder);
-		if (r) await r;
-		return r !== false;
+		await fw.handleInteraction(i as d.APIInteraction, responder);
 	};
 	return {
 		fw,
@@ -216,15 +214,35 @@ const content = (r: d.APIInteractionResponse) =>
 	"data" in r ? (r.data as { content?: string }).content : undefined;
 
 describe("interaction dispatch", () => {
-	it("takes only its own commands and custom_ids", async () => {
-		const { handle } = await setup();
-		expect(await handle(slash("ok"))).toBe(true);
+	it("answers every interaction: its handler's answer, or that it is gone", async () => {
+		const { handle, sent, counted } = await setup();
+		await handle(slash("ok"));
+		await handle({ ...slash("ok"), data: { type: 1, name: "ping" } });
+		await handle(click("TR|1"));
+		await handle(click("GAME|1|TTT|0|x"));
+		await handle({
+			...click("NOSUCHMODAL|1"),
+			type: d.InteractionType.ModalSubmit,
+			data: { custom_id: "NOSUCHMODAL|1", components: [] },
+		});
+		expect(sent.map(content)).toEqual([
+			"fine",
+			"<:error:0> This command no longer exists. To see the commands, use `/help`.",
+			"routed",
+			"<:error:0> I don't have this button anymore, so it does nothing. Use the command again to get new buttons.",
+			"<:error:0> This form is out of date. Open it again from its button or command.",
+		]);
+		// what's gone is counted under "unknown" names, never its own
 		expect(
-			await handle({ ...slash("ok"), data: { type: 1, name: "ping" } }),
-		).toBe(false);
-		expect(await handle(click("TR|1"))).toBe(true);
-		expect(await handle(click("GAME|1|TTT|0|x"))).toBe(false);
-		expect(await handle(click("E|GONE|1|0|x"))).toBe(true);
+			counted.filter((c) => c.includes("unknown") || c.includes("modal")),
+		).toEqual([
+			"slash|/unknown",
+			"slash|/unknown|ok",
+			"component|unknown",
+			"component|unknown|ok",
+			"component|modal",
+			"component|modal|ok",
+		]);
 	});
 
 	it("answers, and counts each invocation and its result", async () => {

@@ -11,12 +11,9 @@ import {
 	type Connection,
 } from "./connection";
 import { listenForMessages } from "./dispatcher";
-import {
-	listenForInteractions,
-	slashCommandList,
-	syncSlashCommands,
-	type SlashCommandList,
-} from "./slash-command-manager";
+import { listenForInteractions } from "./interactions/listen";
+import { slashCommandList, type SlashCommandList } from "./slash-commands";
+import { syncSlashCommands } from "./slash-sync";
 import { createFramework, registerDocs } from "./framework/runtime";
 import { createCollectors } from "./framework/collectors";
 import type { Collectors } from "./framework/events";
@@ -41,7 +38,7 @@ import {
 import { TimedEvents } from "../jobs/timed-events";
 import { runTimedEvent } from "../jobs/run-timed-event";
 import { startGameRetention } from "../jobs/retention";
-import { setRegisteredSlashCommands } from "../docs/slashforms";
+import { setRegisteredSlashCommands } from "../docs/slash-forms";
 import {
 	discordErrorCode,
 	reportError,
@@ -55,7 +52,8 @@ import * as metrics from "../observability/metrics";
 import { globalConfig, loadConfig } from "../config";
 import { statePath } from "../paths";
 import { isFirstProcess, processId } from "../transport/edge-client";
-import { markServerStart, perr } from "../lib/errors";
+import { runInBackground } from "../observability/background";
+import { markReady } from "./uptime";
 import { env } from "../env";
 import { logUnhandledRejections, onShutdown } from "../lib/shutdown";
 
@@ -153,10 +151,10 @@ export function startBot(bot: Bot): void {
 		timedEvents.start({ scheduler: isFirstProcess() });
 
 		log.info("Ready");
-		markServerStart();
-		perr(updateActivity(bot), "activity update");
+		markReady();
+		runInBackground(updateActivity(bot), "activity update");
 
-		perr(
+		runInBackground(
 			syncSlashCommands(bot, bot.slashCommands),
 			"slash command manager",
 		);
@@ -170,7 +168,7 @@ export function startBot(bot: Bot): void {
 
 	// update every 30 min
 	setInterval(
-		() => perr(updateActivity(bot), "activity update"),
+		() => runInBackground(updateActivity(bot), "activity update"),
 		30 * 60 * 1000,
 	).unref();
 
@@ -210,11 +208,11 @@ export function startBot(bot: Bot): void {
 
 	core.on(d.GatewayDispatchEvents.GuildMemberAdd, ({ data }) => {
 		// the features' member hooks: autoban's ban, then the welcome message
-		perr(framework.memberAdded(data), "member joined");
+		runInBackground(framework.memberAdded(data), "member joined");
 	});
 
 	core.on(d.GatewayDispatchEvents.GuildMemberRemove, ({ data }) => {
-		perr(framework.memberRemoved(data), "member left");
+		runInBackground(framework.memberRemoved(data), "member left");
 	});
 
 	core.on(d.GatewayDispatchEvents.MessageCreate, ({ data: msg }) => {
@@ -242,7 +240,10 @@ export function startBot(bot: Bot): void {
 
 	// the bot's messages whose pictures Discord marks as sensitive after they're sent
 	core.on(d.GatewayDispatchEvents.MessageUpdate, ({ data }) => {
-		perr(bot.sensitivePictures.updated(data), "sensitive picture check");
+		runInBackground(
+			bot.sensitivePictures.updated(data),
+			"sensitive picture check",
+		);
 	});
 
 	// joins and removals from our own guild state (src/transport/guilds.ts), not every

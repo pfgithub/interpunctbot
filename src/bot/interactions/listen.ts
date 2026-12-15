@@ -1,0 +1,22 @@
+// Interactions from the gateway go to the command framework, which answers every one.
+
+import * as d from "discord-api-types/v10";
+import type { Bot } from "../app";
+import { log } from "../../observability/log";
+import { InteractionResponder } from "./responder";
+
+type Deps = Pick<Bot, "core" | "rest" | "framework">;
+
+/** Answer interactions (through the framework). */
+export function listenForInteractions(bot: Deps): void {
+	bot.core.on(d.GatewayDispatchEvents.InteractionCreate, ({ data }) => {
+		bot.framework
+			.handleInteraction(
+				data,
+				() => new InteractionResponder(bot.rest, data),
+			)
+			.catch((e: unknown) =>
+				log.error("framework interaction failed", { err: e }),
+			);
+	});
+}

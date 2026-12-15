@@ -2,30 +2,15 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { useBot, dbJson } from "../harness/bot";
+import { chan, group, sleep, str, sub } from "../harness/helpers";
 import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
 import { rowsOf, textOf } from "../harness/layout";
 
 const EPHEMERAL = 1 << 6;
 
-// option-tree helpers
-const sub = (name: string, options: unknown[] = []) => ({
-	type: 1,
-	name,
-	options,
-});
-const group = (name: string, options: unknown[]) => ({
-	type: 2,
-	name,
-	options,
-});
-const str = (name: string, value: string) => ({ type: 3, name, value });
-const chan = (name: string, value: string) => ({ type: 7, name, value });
-
 /** `<t:1234567890>` style timestamps aren't snowflakes; make them stable too. */
 const stableTimes = (s: string) =>
 	s.replace(/<t:\d+(:\w)?>/g, (_m, f) => `<t:TIME${f ?? ""}>`);
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe("slash commands", () => {
 	const t = useBot();
@@ -216,7 +201,7 @@ describe("slash commands", () => {
 		});
 	});
 
-	// ---------------------------------------------------------------- guards (src/bot/framework/interactions.ts, SlashCommandManager.ts)
+	// ---------------------------------------------------------------- guards (src/bot/framework/interactions.ts)
 
 	describe("guards", () => {
 		it("rejects interactions in DMs", async () => {
@@ -288,7 +273,10 @@ describe("slash commands", () => {
 				  "data": {
 				    "allowed_mentions": {
 				      "parse": [],
+				      "roles": [],
+				      "users": [],
 				    },
+				    "components": [],
 				    "content": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 				    "flags": 64,
 				  },
@@ -338,7 +326,8 @@ describe("slash commands", () => {
 					content:
 						"I can't see this channel, so I can't answer here. Give my role the **View Channel** permission in this channel's permissions, then try again.",
 					flags: EPHEMERAL,
-					allowed_mentions: { parse: [] },
+					allowed_mentions: { parse: [], users: [], roles: [] },
+					components: [],
 				},
 			});
 		});
@@ -359,7 +348,8 @@ describe("slash commands", () => {
 					content:
 						"<:error:0> This form is out of date. Open it again from its button or command.",
 					flags: EPHEMERAL,
-					allowed_mentions: { parse: [] },
+					allowed_mentions: { parse: [], users: [], roles: [] },
+					components: [],
 				},
 			});
 		});
@@ -468,17 +458,17 @@ describe("slash commands", () => {
 				str("message", "far future"),
 			]);
 			const rows = await t.bot.query<any>(
-				"select time, event, completed, status, search, created_time from timed_events where search = ?",
+				"select due_at, event, completed, status, search, created_at from timed_events where search = ?",
 				["REMINDME:" + s.member.id],
 			);
 			expect(rows).toHaveLength(1);
 			const row = rows[0];
 			expect(row.status).toBe("NEW");
 			expect(Boolean(row.completed)).toBe(false);
-			expect(Number(row.time) - before).toBeGreaterThanOrEqual(
+			expect(Number(row.due_at) - before).toBeGreaterThanOrEqual(
 				11 * 86400000,
 			);
-			expect(Number(row.time) - before).toBeLessThan(
+			expect(Number(row.due_at) - before).toBeLessThan(
 				11 * 86400000 + 60_000,
 			);
 			const ev = dbJson(row.event);

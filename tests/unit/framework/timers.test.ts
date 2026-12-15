@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { makeCtx, type Runtime } from "../../../src/bot/framework/context";
 import { Registry } from "../../../src/bot/framework/feature";
 import { Framework } from "../../../src/bot/framework/framework";
-import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
+import { fakeGuildState, testCtx } from "../test-ctx";
 import {
 	timedEvent,
 	type BackgroundCtx,

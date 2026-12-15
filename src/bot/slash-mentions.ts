@@ -2,7 +2,7 @@
 // click puts it in the user's message box. The id is the top-level command's id, which
 // Discord gives each application's registration (the development and production bots'
 // differ), so each bot process learns them at startup from the registered commands
-// (src/bot/slash-command-manager.ts). Without an id a mention is the command in code style.
+// (src/bot/slash-sync.ts). Without an id a mention is the command in code style.
 //
 // No imports from the bot: the docs renderer (src/docs/dg.ts) and the framework's markup
 // both use it.

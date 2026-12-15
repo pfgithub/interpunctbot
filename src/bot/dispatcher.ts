@@ -20,7 +20,8 @@ import {
 	unknownCommandFallbacks,
 } from "./events/unknown-command";
 import { reportError } from "../observability/report-error";
-import { logCommand, perr } from "../lib/errors";
+import { runInBackground } from "../observability/background";
+import { logCommand } from "../observability/log";
 import { snowflakeTime } from "../lib/snowflake";
 import { log } from "../observability/log";
 import {
@@ -195,6 +196,9 @@ export function listenForMessages({
 		collectors.reactionAdded(data);
 		// people's reactions in guilds (the bot's own and other bots' aren't)
 		if (!data.guild_id || data.member?.user.bot) return;
-		perr(framework.reactionHooks(data, data.guild_id), "handle reactions");
+		runInBackground(
+			framework.reactionHooks(data, data.guild_id),
+			"handle reactions",
+		);
 	});
 }

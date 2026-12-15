@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { purge } from "../../../src/bot/features/channels/purge";
 import { send } from "../../../src/bot/features/channels/send";
-import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
+import { fakeGuildState, testCtx } from "../test-ctx";
 import { guildPayload, role } from "../framework/helpers";
 
 const DAY = 24 * 60 * 60 * 1000;

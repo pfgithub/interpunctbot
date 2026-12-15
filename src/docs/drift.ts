@@ -11,16 +11,16 @@
 
 import fs from "fs";
 import path from "path";
-import { dgToDiscord } from "./dg";
+import { markupToDiscord } from "./markup/discord";
 import { exampleProblems } from "./example-check";
-import { parseDG } from "./parse-dg";
+import { renderMarkup } from "./markup/parse";
 import {
 	commandDocsPath,
 	globalCommandHelp,
 	globalDocs,
 	pagelessCommands,
 } from "./registry";
-import { registeredSlashCommands, slashFormOfTextCommand } from "./slashforms";
+import { registeredSlashCommands, slashFormOfTextCommand } from "./slash-forms";
 import { appPath } from "../paths";
 import { ownGet } from "../lib/safekeys";
 import { isArea } from "../bot/features/settings/home";
@@ -58,12 +58,14 @@ function slashCommands(): string[] {
 function links(dg: string): { pages: string[]; commands: string[] } {
 	const pages: string[] = [];
 	const commands: string[] = [];
-	parseDG(dg, (fn, args) => {
-		const first = args[0]?.raw ?? "";
-		if (fn === "LinkDocs" || fn === "LinkSummary" || fn === "UsageSummary")
-			pages.push(first);
-		else if (fn === "CmdSummary") commands.push(first.toLowerCase());
-		return "";
+	renderMarkup(dg, {
+		text: () => "",
+		call(fn, args) {
+			const first = args[0]?.raw ?? "";
+			if (fn === "LinkDocs" || fn === "LinkSummary") pages.push(first);
+			else if (fn === "CmdSummary") commands.push(first.toLowerCase());
+			return "";
+		},
 	});
 	return { pages, commands };
 }
@@ -117,7 +119,7 @@ export function helpDrift(): string[] {
 						`${docsPath}: summarises a command with no page "${c}"`,
 					);
 		}
-		const length = dgToDiscord(page.body, render).length;
+		const length = markupToDiscord(page.body, render).length;
 		if (length > SHORT_LIMIT)
 			problems.push(
 				`${docsPath}: its short part takes ${length} characters in Discord, more than ${SHORT_LIMIT} (move the rest to "more", the website's part)`,

@@ -64,9 +64,10 @@ describe("/settings → General", () => {
 				},
 			},
 		]);
-		expect(await column(s.guild.id, "fun_enabled")).toBe("false");
+		// SQLite returns 0 or 1
+		expect(Boolean(await column(s.guild.id, "fun_enabled"))).toBe(false);
 		await s.run({ click: "Turn on" });
-		expect(await column(s.guild.id, "fun_enabled")).toBe("true");
+		expect(Boolean(await column(s.guild.id, "fun_enabled"))).toBe(true);
 	}, 60_000);
 
 	it("who sees errors and unknown commands: each choice is stored", async () => {
@@ -144,8 +145,8 @@ describe("/settings → General", () => {
 		const manager = t.discord.makeUser("manager");
 		guild.addMember(manager, [managers]);
 		await t.bot.query(
-			"insert into guilds (id, prefix, managebotrole) values (?, ?, ?)",
-			[guild.id, "ip!", JSON.stringify({ role: managers.id })],
+			"insert into guilds (id, prefix, manage_bot_role) values (?, ?, ?)",
+			[guild.id, "ip!", managers.id],
 		);
 		t.discord.deliverGuild(guild);
 		const ix = t.discord.slashCommand(general, manager, "settings", []);

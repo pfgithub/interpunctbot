@@ -108,7 +108,7 @@ export async function runReactionHooks(
 
 export const MAX_COLLECTOR_MS = 15 * 60 * 1000;
 
-export type CollectOptions = {
+export type CollectorSpec = {
 	/** undefined in DMs */
 	guildId: string | undefined;
 	channelId: string;
@@ -132,7 +132,7 @@ export type Collector = {
 	readonly done: Promise<void>;
 };
 
-type Entry = CollectOptions & { stop: () => void; seen: () => void };
+type Entry = CollectorSpec & { stop: () => void; seen: () => void };
 
 /** Every running collector of this process, by the message and channel it watches. */
 export class Collectors {
@@ -149,7 +149,7 @@ export class Collectors {
 		} = {},
 	) {}
 
-	collect(o: CollectOptions): Collector {
+	collect(o: CollectorSpec): Collector {
 		if (o.guildId && this.opts.ownsGuild && !this.opts.ownsGuild(o.guildId))
 			throw new Error(
 				`assertion failed: a collector for guild ${o.guildId} in a process that doesn't get its events`,

@@ -83,28 +83,33 @@ describe("games on the wire", () => {
 				named(start, startName("rules", "RULES")),
 			);
 		await click(msg, s.bob, named(start, startName("end", "CANCEL")));
-		const own = await click(
+		const ownJoin = t.discord.clickButton(
 			msg,
 			s.alice,
 			named(start, startName("join", "JOIN")),
 		);
+		const own = await t.discord.waitForInteractionResponse(ownJoin);
+		// joining your own game: a copy in a message only you see, to play alone
 		if (own.type === 4 && rowsOf(own.data).length)
 			await click(
-				msg,
+				t.discord.replyMessage(ownJoin),
 				s.alice,
 				rowsOf(own.data)[0]!.components[0]!.custom_id!,
 			);
 		await click(msg, s.bob, named(start, startName("join", "JOIN")));
 		const playing = rowsOf(msg);
 		const move = firstMove(playing);
+		// alice and carol press the board as it was before bob's move
+		const beforeMove = t.discord.olderRender(msg);
 		await click(msg, s.bob, move.custom_id!);
-		await click(msg, s.alice, move.custom_id!);
+		await click(beforeMove, s.alice, move.custom_id!);
 		const after = rowsOf(msg);
 		if (has(after, "give_up")) {
+			const beforeGiveUp = t.discord.olderRender(msg);
 			await click(msg, s.alice, named(after, "give_up"));
-			await click(msg, s.bob, named(after, "give_up"));
+			await click(beforeGiveUp, s.bob, named(after, "give_up"));
 		}
-		await click(msg, s.carol, move.custom_id!);
+		await click(beforeMove, s.carol, move.custom_id!);
 		return wire(mark);
 	}
 
@@ -304,10 +309,17 @@ describe("games on the wire", () => {
 		await click(spooky, s.bob, buttons(rowsOf(spooky))[0]!.custom_id!);
 		const help2 = await text(s.general, s.alice, "ip!help2");
 		await click(help2, s.bob, buttons(rowsOf(help2))[0]!.custom_id!);
-		const plain = t.discord.userSends(s.general, s.alice, "a message");
-		const safe = await click(plain, s.bob, "#0#TESTSAFEMODE|error");
+		// the safe-mode test buttons, as bob sees them (the first press changes the message)
+		const safeButtons = t.discord.olderRender(
+			t.discord.botMessageWith(
+				s.general,
+				["#0#TESTSAFEMODE|error", "#1#TESTSAFEMODE|success"],
+				"a message",
+			),
+		);
+		const safe = await click(safeButtons, s.bob, "#0#TESTSAFEMODE|error");
 		expect(safe.type).toBe(7);
-		await click(plain, s.bob, "#1#TESTSAFEMODE|success");
+		await click(safeButtons, s.bob, "#1#TESTSAFEMODE|success");
 		expect(
 			JSON.parse(
 				JSON.stringify(wire(mark)).replace(
@@ -331,10 +343,12 @@ describe("games on the wire", () => {
 		const r = await click(msg, s.bob, buttons(rowsOf(msg))[0]!.custom_id!);
 		expect(r.type).toBe(7);
 		// rock paper scissors under libfancy kept its state in memory
+		const fancyId =
+			"#0,0#fancylib|t5n2p0|5T+ud1r+Gv/YANrqe8fI0us1Mp88YUDgWq+/55EtMg0";
 		const old = await click(
-			msg,
+			t.discord.botMessageWith(s.general, [fancyId]),
 			s.bob,
-			"#0,0#fancylib|t5n2p0|5T+ud1r+Gv/YANrqe8fI0us1Mp88YUDgWq+/55EtMg0",
+			fancyId,
 		);
 		expect(t.discord.redact(old)).toMatchSnapshot();
 	});
@@ -351,7 +365,7 @@ describe("the game commands' text forms", () => {
 		// fun is turned off in /settings → General now (`ip!fun disable` only says so)
 		if (funOff)
 			await t.bot.query(
-				"insert into guilds (id, prefix, fun_enabled) values (?, 'ip!', 'false')",
+				"insert into guilds (id, prefix, fun_enabled) values (?, 'ip!', false)",
 				[guild.id],
 			);
 		t.discord.deliverGuild(guild);

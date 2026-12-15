@@ -59,10 +59,7 @@ const SEES_INTERNALS = {
  * (plans/unclean.md) whose fix is under way.
  * @type {Record<string, string>}
  */
-const KNOWN = {
-	"lib/errors.ts -> observability/report-error.ts":
-		"lib/errors.ts is being split (plans/unclean.md, section 2)",
-};
+const KNOWN = {};
 
 /** @param {string} dir @returns {string[]} */
 function walk(dir) {

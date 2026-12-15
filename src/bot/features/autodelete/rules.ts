@@ -2,7 +2,7 @@
 
 import type { AutodeleteRule } from "./storage";
 import { durationFormat } from "../../../lib/duration-format";
-import { assertNever } from "../../../lib/errors";
+import { assertNever } from "../../../lib/assert-never";
 
 export function printrule(rule: AutodeleteRule): string {
 	if (typeof rule.duration !== "number") {

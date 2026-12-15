@@ -1,8 +1,17 @@
 // The quickrank settings: one JSON value in the guild's settings row (the `quickrank`
 // column). Its maps are null-prototype: names are looked up by user text.
 
-import GuildRow, { type NotPromise, tryParse } from "../../../db/guild-row";
-import { nullProto } from "../../../lib/safekeys";
+import GuildRow, { type NotPromise } from "../../../db/guild-row";
+import {
+	arrayOf,
+	literal,
+	number,
+	object,
+	oneOf,
+	readStored,
+	recordOf,
+	string,
+} from "../../../db/stored-json";
 
 export type QuickrankConfig = {
 	nameAlias: { [safeLCName: string]: { name: string; role: string } };
@@ -12,25 +21,42 @@ export type QuickrankConfig = {
 	managerRole?: string;
 };
 
+const role = object({ role: string });
+// the maps are null-prototype (recordOf): nameAlias is looked up by user text (`ip!rank name`)
+const CHECK = object(
+	{},
+	{
+		nameAlias: recordOf(object({ name: string, role: string })),
+		timeAlias: arrayOf(
+			object({
+				ms: number,
+				ltgt: oneOf(literal("<"), literal(">")),
+				role: string,
+			}),
+		),
+		emojiAlias: recordOf(role),
+		providesAlias: recordOf(arrayOf(role)),
+		managerRole: string,
+	},
+);
+
 /** The stored settings, or a server's that hasn't set any, with what older ones lack filled in. */
-function configFrom(stored: string | undefined): QuickrankConfig {
-	const res = tryParse<QuickrankConfig>(stored, {
-		nameAlias: {},
-		timeAlias: [],
-		emojiAlias: {},
-		providesAlias: {},
-	});
-	// null-prototype: nameAlias is looked up by user text (`ip!rank name`)
-	res.nameAlias = nullProto(res.nameAlias);
-	res.emojiAlias = nullProto(res.emojiAlias);
-	res.providesAlias = nullProto(res.providesAlias ?? {});
-	return res;
+function configFrom(stored: unknown, guildId: string): QuickrankConfig {
+	const res = readStored(stored, CHECK, {}, "guilds.quickrank", guildId);
+	const empty = <T>() => Object.create(null) as Record<string, T>;
+	return {
+		...res,
+		nameAlias: res.nameAlias ?? empty(),
+		timeAlias: res.timeAlias ?? [],
+		emojiAlias: res.emojiAlias ?? empty(),
+		providesAlias: res.providesAlias ?? empty(),
+	};
 }
 
 export async function quickrankConfig(
 	guildId: string,
 ): Promise<QuickrankConfig> {
-	return configFrom(await new GuildRow(guildId).get("quickrank"));
+	return configFrom(await new GuildRow(guildId).get("quickrank"), guildId);
 }
 
 /**
@@ -43,7 +69,7 @@ export async function updateQuickrankConfig<R>(
 ): Promise<R> {
 	return await new GuildRow(guildId).updateJson(
 		"quickrank",
-		configFrom,
+		(stored) => configFrom(stored, guildId),
 		change,
 	);
 }

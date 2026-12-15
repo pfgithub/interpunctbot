@@ -51,7 +51,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-	await (await import("../../../src/db/knex")).globalKnex?.destroy();
+	await (await import("../../../src/db/knex")).db().destroy();
 	await knex.destroy();
 	if (PG_URL) {
 		const admin = Knex({ client: "pg", connection: PG_URL });
@@ -170,12 +170,13 @@ describe("autodelete rules", () => {
 });
 
 describe("updateJson", () => {
-	const options = (value: string | undefined) =>
-		(value ? JSON.parse(value) : {}) as {
+	// SQLite returns the text, Postgres the parsed value
+	const options = (value: unknown) =>
+		(typeof value === "string" ? JSON.parse(value) : (value ?? {})) as {
 			[channel: string]: { pinBottom?: string };
 		};
 	const channels = async (guild: string) =>
-		Object.keys(await new GuildRow(guild).getJson("channeloptions", {}));
+		Object.keys(options(await new GuildRow(guild).get("channel_options")));
 
 	it("changes made at the same time to another JSON setting all land", async () => {
 		const guild = "400000000000000002";
@@ -183,7 +184,7 @@ describe("updateJson", () => {
 		await Promise.all(
 			["1", "2", "3", "4", "5"].map((channel) =>
 				new GuildRow(guild).updateJson(
-					"channeloptions",
+					"channel_options",
 					options,
 					(all) => {
 						all[channel] = { pinBottom: "hi " + channel };
@@ -203,19 +204,19 @@ describe("updateJson", () => {
 	it("a change that leaves the value as it was writes nothing", async () => {
 		const guild = "400000000000000005";
 		const result = await new GuildRow(guild).updateJson(
-			"channeloptions",
+			"channel_options",
 			options,
 			(all) => Object.keys(all).length,
 		);
 		expect(result).toBe(0);
 		const [row] = await knex("guilds").where({ id: guild });
-		expect(row.channeloptions).toBeNull();
+		expect(row.channel_options).toBeNull();
 	});
 
 	it("a change to an unset setting stores it", async () => {
 		const guild = "400000000000000004";
 		await new GuildRow(guild).updateJson(
-			"channeloptions",
+			"channel_options",
 			options,
 			(all) => {
 				all["1"] = { pinBottom: "hi" };

@@ -150,7 +150,12 @@ export function message(
 	return { text: text === undefined ? undefined : toText(text), rows };
 }
 
-type WithoutType<T> = T extends unknown ? Omit<T, "type"> : never;
+/** Omit<T, K> for each member of a union T (Omit of a union merges its members). */
+export type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
+	? Omit<T, K>
+	: never;
+/** A component's spec without its `type`, which the builder sets. */
+export type WithoutType<T> = DistributiveOmit<T, "type">;
 
 /**
  * A component: its spec with its `type`. The one cast for the builders below, whose

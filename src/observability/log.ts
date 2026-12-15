@@ -126,3 +126,18 @@ export const log = {
 		if (env.debug) write("debug", msg, fields);
 	},
 };
+
+/**
+ * One short line per command. Never the message content: only ids and the
+ * matched command name (or "unknown"/"/slashname").
+ */
+export function logCommand(
+	guild_id: string | undefined,
+	channel_id: string | undefined,
+	author_id: string | undefined,
+	route: string,
+): void {
+	log.info(
+		`[cmd] guild=${guild_id || "DM"} channel=${channel_id ?? "-"} user=${author_id ?? "-"} route=${JSON.stringify(route)}`,
+	);
+}
