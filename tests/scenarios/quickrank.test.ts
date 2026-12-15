@@ -1107,6 +1107,29 @@ describe("quickrank / rank", () => {
 			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10", "SUB-15"]);
 		});
 
+		it("KNOWN BUG: a second rank emoji before the bot's ✅ is dropped", async () => {
+			const s = setup();
+			const e10 = rankEmoji(s, s.sub10);
+			const e15 = rankEmoji(s, s.sub15);
+			await deliver(s, {
+				emojis: [
+					[e10, s.sub10],
+					[e15, s.sub15],
+				],
+			});
+			const target = t.discord.userSends(s.channel, s.member, "my run");
+			const start = t.discord.mark();
+			t.discord.userReacts(target, s.owner, e10);
+			t.discord.userReacts(target, s.owner, e15);
+			await t.discord.waitForCall(
+				(c) => c.route === ROUTES.putMyReaction,
+				{ after: start },
+			);
+			t.discord.userReacts(target, s.owner, "✅");
+			await t.discord.waitForBotMessage(s.channel, { after: start });
+			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
+		});
+
 		it("two rank emojis at once start one ranking", async () => {
 			const s = setup();
 			const e10 = rankEmoji(s, s.sub10);
