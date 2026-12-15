@@ -39,6 +39,8 @@ const DAY = 24 * 60 * 60 * 1000;
 /** Discord's limit for bulk deletes is 14 days; 13 leaves a margin */
 const BULK_MAX_AGE = 13 * DAY;
 const PROGRESS_EVERY = 3000;
+/** what Discord gives in one page of a channel's messages, and what purge deletes at most */
+const MAX_FETCH = 100;
 
 /**
  * `messages` split by what Discord allows: the `recent` ones can go in one bulk delete,
@@ -58,7 +60,7 @@ function byAge<M extends { id: string }>(
 /** What's wrong with `count`, if anything. */
 function countError(count: number): string | undefined {
 	if (count < 1) return "Message limit must be positive.";
-	if (count > 100) return "Message limit must be between 1 and 100";
+	if (count > MAX_FETCH) return "Message limit must be between 1 and 100";
 	if (!Number.isInteger(count)) return "Message limit must be an integer.";
 	return undefined;
 }
@@ -125,7 +127,7 @@ export const answerRoute = route<Answer, InServer>({
 			!asked ||
 			!Number.isInteger(n) ||
 			n < 1 ||
-			n > 100
+			n > MAX_FETCH
 		)
 			return undefined;
 		return { answer, count: n, ...asked };
@@ -146,6 +148,32 @@ export const answerRoute = route<Answer, InServer>({
 });
 
 /**
+ * The channel's last `count` messages (at most 100) but `except`: one more is fetched to
+ * make up for it, from a second page when the first is full.
+ */
+async function lastMessages(
+	ctx: Ctx,
+	count: number,
+	except: string | undefined,
+): Promise<{ id: string; pinned: boolean }[]> {
+	const page = await ctx.discord.messages(
+		ctx.channelId,
+		except === undefined ? count : Math.min(count + 1, MAX_FETCH),
+	);
+	const list = page.filter((m) => m.id !== except);
+	const oldest = page.at(-1);
+	if (list.length < count && page.length === MAX_FETCH && oldest)
+		list.push(
+			...(await ctx.discord.messages(
+				ctx.channelId,
+				count - list.length,
+				oldest.id,
+			)),
+		);
+	return list.slice(0, count);
+}
+
+/**
  * Deletes the channel's last `count` messages but pinned ones and `except` (the
  * confirmation), with a progress message meanwhile; what it did.
  */
@@ -155,14 +183,7 @@ async function deleteLast(
 	except?: string,
 ): Promise<string> {
 	const channel = ctx.channelId;
-	const latest = (
-		await ctx.discord.messages(
-			channel,
-			except === undefined ? count : Math.min(count + 1, 100),
-		)
-	)
-		.filter((m) => m.id !== except)
-		.slice(0, count);
+	const latest = await lastMessages(ctx, count, except);
 	const toDelete = latest.filter((m) => !m.pinned);
 	const skipped = latest.length - toDelete.length;
 	const progress = await ctx.discord.send(

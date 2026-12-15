@@ -175,10 +175,14 @@ export interface DiscordFacade {
 		roles: readonly string[],
 		reason: string,
 	): Promise<GuildEmoji>;
-	/** the channel's latest messages, newest first (`limit` at most 100) */
+	/**
+	 * the channel's latest messages, newest first (`limit` at most 100), or the latest
+	 * before the message `before`
+	 */
 	messages(
 		channelId: string,
 		limit: number,
+		before?: string,
 	): Promise<{ id: string; pinned: boolean }[]>;
 	/**
 	 * Several in one bulk delete (Discord refuses messages older than two weeks there),

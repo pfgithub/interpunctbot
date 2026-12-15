@@ -217,16 +217,16 @@ describe("channel management", () => {
 			expect(t.discord.botMessagesIn(s.general)).toHaveLength(1);
 		});
 
-		it("KNOWN BUG: Delete 100 messages deletes 99 (the question takes one of the 100 fetched)", async () => {
+		it("Delete 100 messages deletes 100 (one more fetched for the question)", async () => {
 			const s = setup();
 			for (let i = 0; i < 110; i++)
 				t.discord.existingMessage(s.general, s.member, "old " + i);
 			const start = t.discord.mark();
 			const { confirm } = await ask(s, 100);
 			await confirm.press("Delete 100 messages");
-			expect(deleted(start)).toHaveLength(99);
+			expect(deleted(start)).toHaveLength(100);
 			expect(confirm.text).toBe(
-				"<:success:0> Deleted 99 messages in this channel.",
+				"<:success:0> Deleted 100 messages in this channel.",
 			);
 		});
 
