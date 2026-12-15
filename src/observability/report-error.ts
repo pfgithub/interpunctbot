@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { globalKnex } from "../db/knex";
 import { log } from "./log";
 import { errorReported, retentionDeleted } from "./metrics";
+import { env } from "../env";
 
 // Error reports go to the `error_reports` table, deduplicated per guild by a
 // fingerprint of (source, route/kind from the context, error message, top stack
@@ -174,7 +175,7 @@ export function reportError(
 		log.error(
 			`[error] source=${source} guild=${guild_id}${code !== undefined ? " code=" + code : ""} message=${JSON.stringify(clip(message, 120))} ctx=${ctx}`,
 		);
-		if (process.env.NODE_ENV !== "production" && stack) log.info(stack);
+		if (!env.production && stack) log.info(stack);
 
 		saveReport(
 			{

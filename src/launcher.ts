@@ -5,6 +5,7 @@
 import { fork, type ChildProcess } from "child_process";
 import { appPath } from "./paths";
 import { log, setLogShard } from "./observability/log";
+import { env } from "./env";
 
 // Bot processes get no __proto__ accessor and no code generation from strings (defence in
 // depth; the bot must keep working under both). They also get this process's other node flags
@@ -24,13 +25,13 @@ const execArgv = [
 
 setLogShard("manager");
 
-if (!process.env.INTERPUNCT_EDGE_SOCKET_DIR) {
+if (!env.edgeSocketDir) {
 	throw new Error(
 		"INTERPUNCT_EDGE_SOCKET_DIR is not set: the bot runs behind the edge (src/edge)",
 	);
 }
 
-const count = Math.max(1, +(process.env.INTERPUNCT_BOT_PROCESSES ?? 1) || 1);
+const count = env.botProcesses;
 const children = new Set<ChildProcess>();
 const live = new Map<number, ChildProcess>();
 // ip!stats (src/observability/process-stats.ts): a bot process asks for every process's numbers
@@ -80,6 +81,8 @@ let stopping = false;
 const start = (index: number) => {
 	const child = fork(appPath("built/src/bot/main.js"), [], {
 		execArgv,
+		// the launcher's environment, passed on (src/env.ts reads it in each process)
+		// eslint-disable-next-line no-restricted-properties
 		env: { ...process.env, INTERPUNCT_BOT_PROCESS: `${index}/${count}` },
 	});
 	children.add(child);

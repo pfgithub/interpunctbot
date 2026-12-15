@@ -55,6 +55,7 @@ import { globalConfig } from "../config";
 import { statePath } from "../paths";
 import { isFirstProcess, processId } from "../transport/edge-client";
 import { markServerStart, perr } from "../lib/errors";
+import { env } from "../env";
 
 export type Bot = Connection & {
 	collectors: Collectors;
@@ -180,7 +181,7 @@ export function startBot(bot: Bot): void {
 	// serves /metrics on 127.0.0.1:(port + N).
 	setLogShard(processId());
 	metrics.startMetrics(processId());
-	if (process.env.INTERPUNCT_HEARTBEAT) startHeartbeat(bot);
+	if (env.heartbeat) startHeartbeat(bot);
 
 	// systemd stops the service with SIGTERM to every process in it (KillMode=control-group),
 	// so each bot process gets it directly. Write the counters gathered since the last flush, then

@@ -7,9 +7,10 @@
 import { loadAppEmojis } from "./app-emojis";
 import { createRest, isFirstProcess } from "../transport/edge-client";
 import { log } from "../observability/log";
+import { env } from "../env";
 
 const genDocs = process.argv.includes("--gen-docs");
-const skip = process.env.NODE_ENV === "test" || genDocs;
+const skip = env.test || genDocs;
 
 async function main(): Promise<void> {
 	if (!skip) await loadAppEmojis(createRest(), isFirstProcess());

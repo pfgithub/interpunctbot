@@ -26,6 +26,7 @@
 import { globalKnex, isPostgres } from "../db/knex";
 import { log } from "./log";
 import { commandFinished, retentionDeleted, usageEvent } from "./metrics";
+import { env } from "../env";
 
 /** How a command was invoked. */
 export type InvocationKind =
@@ -284,9 +285,8 @@ export function startUsage(index: number): void {
 	started = true;
 	processIndex = index;
 	processStartDay = dayNumber(Date.now());
-	const flushMs = process.env.INTERPUNCT_USAGE_FLUSH_SECONDS
-		? +process.env.INTERPUNCT_USAGE_FLUSH_SECONDS * 1000
-		: DEFAULT_FLUSH_MS;
+	const seconds = env.usageFlushSeconds;
+	const flushMs = seconds ? seconds * 1000 : DEFAULT_FLUSH_MS;
 	setInterval(() => {
 		flushUsage().catch((e: unknown) =>
 			log.error("usage flush failed", { err: e }),

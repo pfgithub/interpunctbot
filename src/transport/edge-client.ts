@@ -16,9 +16,10 @@ import {
 } from "discord-api-types/v10";
 import { log } from "../observability/log";
 import { edgeSocketPath } from "../edge/socket-path";
+import { env } from "../env";
 
 function edgeSocketDir(): string | undefined {
-	return process.env.INTERPUNCT_EDGE_SOCKET_DIR || undefined;
+	return env.edgeSocketDir;
 }
 
 /**
@@ -121,7 +122,7 @@ type Shard = {
 
 /** This bot process's index and the number of bot processes: INTERPUNCT_BOT_PROCESS="i/n". */
 function botProcess(): { index: number; count: number } {
-	const m = /^(\d+)\/(\d+)$/.exec(process.env.INTERPUNCT_BOT_PROCESS ?? "");
+	const m = /^(\d+)\/(\d+)$/.exec(env.botProcess ?? "");
 	if (!m) return { index: 0, count: 1 };
 	// both groups are non-optional
 	return { index: +m[1]!, count: +m[2]! };

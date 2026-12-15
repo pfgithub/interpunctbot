@@ -25,6 +25,7 @@ import { settings } from "./settings";
 import { tickets } from "./tickets";
 import { withUxSamples } from "./uxsamples";
 import { welcome } from "./welcome";
+import { env } from "../../env";
 
 /** The bot's features, given what the test-only ones need (the picture tests talk to Discord directly). */
 export function featureList({ core }: Pick<Bot, "core">): Feature[] {
@@ -52,16 +53,12 @@ export function featureList({ core }: Pick<Bot, "core">): Feature[] {
 		msgtools,
 		quickrank,
 		// only for the framework's scenario tests
-		...(process.env.INTERPUNCT_TEST_FEATURE === "1"
-			? [frameworkTest, discordFeaturesTest]
-			: []),
+		...(env.testFeature ? [frameworkTest, discordFeaturesTest] : []),
 		// picture tests for a testing bot (owners only), never for users
-		...(process.env.INTERPUNCT_PICTURE_TESTS === "1"
-			? [pictureTests(core)]
-			: []),
+		...(env.pictureTests ? [pictureTests(core)] : []),
 	];
 
 	// the UX style guide's samples replace four commands' answers: only in the demo
 	// (`npm run demo -- --ux-samples`) and the samples' tests
-	return process.env.INTERPUNCT_UX_SAMPLES === "1" ? withUxSamples(all) : all;
+	return env.uxSamples ? withUxSamples(all) : all;
 }

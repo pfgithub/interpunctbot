@@ -1,3 +1,4 @@
+import { env } from "../env";
 // The edge's REST policy: what the bot process may ask Discord to do with the token.
 //
 // The bot (all the command and parsing code) never holds the token; it sends its REST
@@ -158,7 +159,7 @@ export const ROUTES: Route[] = [
 	},
 
 	// the picture tests of a testing bot (src/bot/features/pictest), never in production
-	...(process.env.INTERPUNCT_PICTURE_TESTS === "1"
+	...(env.pictureTests
 		? [{ method: "POST", template: "/attachments/refresh-urls" } as Route]
 		: []),
 ];

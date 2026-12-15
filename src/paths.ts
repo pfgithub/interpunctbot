@@ -9,10 +9,10 @@
 
 import fs from "fs";
 import path from "path";
+import { env } from "./env";
 
 function findAppRoot(): string {
-	if (process.env.INTERPUNCT_APP_ROOT)
-		return path.resolve(process.env.INTERPUNCT_APP_ROOT);
+	if (env.appRoot) return path.resolve(env.appRoot);
 	// built/src/paths.js (tsc) or src/paths.ts (ts-node): walk up to package.json
 	let dir = __dirname;
 	for (;;) {
@@ -24,9 +24,7 @@ function findAppRoot(): string {
 }
 
 const appRoot = findAppRoot();
-const stateDir = path.resolve(
-	process.env.INTERPUNCT_STATE_DIR ?? process.cwd(),
-);
+const stateDir = path.resolve(env.stateDir ?? process.cwd());
 
 /** A bundled, read-only file: appPath("src/bot/features/games/goi.json") */
 export function appPath(...parts: string[]): string {

@@ -16,6 +16,7 @@ import { Policy, normalizePath, type MatchedRoute } from "./policy";
 import * as metrics from "./metrics";
 import type { InteractionTracker } from "./interactions";
 import { log as logger } from "../observability/log";
+import { env } from "../env";
 
 /**
  * Connections to Discord: HTTP/1.1, as the rest of the bot's REST stack (@discordjs/rest)
@@ -297,7 +298,7 @@ export function createRestProxy(opts: RestProxyOptions): {
 		metrics.restForwarded.inc({
 			status: `${Math.floor(up.statusCode / 100)}xx`,
 		});
-		if (process.env.INTERPUNCT_EDGE_DEBUG)
+		if (env.edgeDebug)
 			log(`edge: ${up.statusCode} ${method} ${m.route.template}`);
 		const outHeaders: Record<string, string | string[]> = {};
 		for (const [k, v] of Object.entries(up.headers)) {

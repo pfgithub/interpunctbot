@@ -133,6 +133,21 @@ export default tseslint.config(
 		linterOptions: { reportUnusedDisableDirectives: "error" },
 	},
 	{
+		// environment variables are read in one place, src/env.ts
+		files: ["src/**/*.ts"],
+		ignores: ["src/env.ts"],
+		rules: {
+			"no-restricted-properties": [
+				"error",
+				{
+					object: "process",
+					property: "env",
+					message: "Read environment variables through src/env.ts.",
+				},
+			],
+		},
+	},
+	{
 		// the fake Discord's REST bodies and the payloads tests read back are loosely typed
 		// JSON (`any`); typing them is a task of its own
 		files: ["tests/**"],

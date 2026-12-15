@@ -39,6 +39,7 @@ import {
 	type EventLoopUtilization,
 } from "node:perf_hooks";
 import { log } from "./log";
+import { env } from "../env";
 
 type Labels = Record<string, string>;
 
@@ -684,7 +685,7 @@ export function renderMetrics(): string {
 
 /** Whether this process exports metrics (INTERPUNCT_METRICS_PORT set). */
 export function metricsEnabled(): boolean {
-	return !!Number(process.env.INTERPUNCT_METRICS_PORT);
+	return env.metricsPort !== undefined;
 }
 
 let server: http.Server | undefined;
@@ -693,11 +694,11 @@ let server: http.Server | undefined;
  * INTERPUNCT_METRICS_PORT. Never throws: a busy port is logged, and the bot runs on.
  */
 export function startMetrics(offset: number): void {
-	const base = Number(process.env.INTERPUNCT_METRICS_PORT);
+	const base = env.metricsPort;
 	if (server || !base) return;
 	loopDelay.enable();
 	const port = base + offset;
-	const host = process.env.INTERPUNCT_METRICS_HOST ?? "127.0.0.1";
+	const host = env.metricsHost;
 	server = http.createServer((req, res) => {
 		if (
 			req.method !== "GET" ||

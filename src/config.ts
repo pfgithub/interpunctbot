@@ -15,6 +15,7 @@
 import fs from "fs";
 import path from "path";
 import { log } from "./observability/log";
+import { env } from "./env";
 
 type Config = {
 	owners: string[];
@@ -47,10 +48,9 @@ let rawConfig: RawConfig = {};
 let configText = "";
 try {
 	configText = fs.readFileSync(
-		process.env.INTERPUNCT_CONFIG_FILE ??
+		env.configFile ??
 			path.join(
-				process.env.INTERPUNCT_CONFIG_DIR ??
-					path.join(process.cwd(), "config"),
+				env.configDir ?? path.join(process.cwd(), "config"),
 				"config.json",
 			),
 		"utf-8",
@@ -72,7 +72,7 @@ const devListings: NonNullable<RawConfig["listings"]> =
 delete rawConfig.listings;
 
 function readCredential(name: string): string | undefined {
-	const dir = process.env.CREDENTIALS_DIRECTORY;
+	const dir = env.credentialsDirectory;
 	if (!dir) return undefined;
 	try {
 		return (

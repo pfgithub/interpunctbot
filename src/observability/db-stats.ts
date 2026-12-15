@@ -15,6 +15,7 @@
 import { globalKnex, isPostgres } from "../db/knex";
 import { log } from "./log";
 import { Gauge } from "./metrics";
+import { env } from "../env";
 
 const DEFAULT_INTERVAL_MS = 15 * 60_000;
 const TABLE = "stats_daily";
@@ -349,9 +350,8 @@ let started = false;
 export function startStats(opts: StatsOptions): void {
 	if (started) return;
 	started = true;
-	const intervalMs = process.env.INTERPUNCT_STATS_SECONDS
-		? +process.env.INTERPUNCT_STATS_SECONDS * 1000
-		: DEFAULT_INTERVAL_MS;
+	const seconds = env.statsSeconds;
+	const intervalMs = seconds ? seconds * 1000 : DEFAULT_INTERVAL_MS;
 	let running = false;
 	const run = async () => {
 		if (running || !globalKnex) return;

@@ -1,0 +1,192 @@
+// Every environment variable the bot processes, the launcher and the edge read: its name,
+// what it does, its type and its default. Other modules read them from here, never from
+// process.env (eslint: no-restricted-properties). Each is read when it is asked for, so a
+// test that sets one before calling the code sees it.
+//
+// Settings that aren't environment variables (owners, error reporting, …) are the config
+// file's (src/config.ts); secrets are files in $CREDENTIALS_DIRECTORY.
+
+import { ownGet } from "./lib/safekeys";
+
+/** A variable's raw value. */
+function raw(name: string): string | undefined {
+	return ownGet(process.env, name);
+}
+
+/** A variable's text; unset and empty are the same. */
+function text(name: string): string | undefined {
+	return raw(name) || undefined;
+}
+
+/** A number; unset, empty or not a number is undefined. */
+function number(name: string): number | undefined {
+	const v = text(name);
+	if (v === undefined) return undefined;
+	const n = Number(v);
+	return Number.isFinite(n) ? n : undefined;
+}
+
+/** On when set to "1". */
+function on(name: string): boolean {
+	return raw(name) === "1";
+}
+
+/** Reads a variable and removes it from the environment (secrets, systemd's socket hand-off). */
+function take(name: string): string | undefined {
+	const v = raw(name);
+	delete process.env[name];
+	return v;
+}
+
+export const env = {
+	// ---- the kind of run
+
+	/**
+	 * NODE_ENV: "production" (the NixOS module), "test" (the test harness) or anything else
+	 * (development; unset is "development"). Also picks the knexfile entry in development.
+	 */
+	get nodeEnv(): string {
+		return text("NODE_ENV") ?? "development";
+	},
+	get production(): boolean {
+		return this.nodeEnv === "production";
+	},
+	get test(): boolean {
+		return this.nodeEnv === "test";
+	},
+
+	// ---- files and directories
+
+	/** INTERPUNCT_APP_ROOT: the app's files (package.json, migrations/, …). Default: found from the code's location. */
+	get appRoot(): string | undefined {
+		return text("INTERPUNCT_APP_ROOT");
+	},
+	/** INTERPUNCT_STATE_DIR: where the bot writes (.restarting, heartbeat/). Default: the cwd. */
+	get stateDir(): string | undefined {
+		return text("INTERPUNCT_STATE_DIR");
+	},
+	/** INTERPUNCT_CONFIG_FILE: the config file (production). Default: $INTERPUNCT_CONFIG_DIR/config.json. */
+	get configFile(): string | undefined {
+		return text("INTERPUNCT_CONFIG_FILE");
+	},
+	/** INTERPUNCT_CONFIG_DIR: config.json and knexfile.json (development, tests). Default: ./config. */
+	get configDir(): string | undefined {
+		return text("INTERPUNCT_CONFIG_DIR");
+	},
+	/** CREDENTIALS_DIRECTORY: systemd's directory of credentials (the token, listing tokens). */
+	get credentialsDirectory(): string | undefined {
+		return text("CREDENTIALS_DIRECTORY");
+	},
+
+	// ---- the database (production: Postgres over a unix socket, peer authentication)
+
+	/** INTERPUNCT_PG_SOCKET_DIR: Postgres's socket directory; unset uses the knexfile. */
+	get pgSocketDir(): string | undefined {
+		return text("INTERPUNCT_PG_SOCKET_DIR");
+	},
+	/** INTERPUNCT_PG_DATABASE: the database. Default: interpunct. */
+	get pgDatabase(): string {
+		return text("INTERPUNCT_PG_DATABASE") ?? "interpunct";
+	},
+	/** INTERPUNCT_PG_USER: the role. Default: the Unix user. */
+	get pgUser(): string | undefined {
+		return text("INTERPUNCT_PG_USER");
+	},
+
+	// ---- processes and the edge
+
+	/** INTERPUNCT_EDGE_SOCKET_DIR: the edge's unix sockets (rest.sock, gateway.sock). Required by the launcher. */
+	get edgeSocketDir(): string | undefined {
+		return text("INTERPUNCT_EDGE_SOCKET_DIR");
+	},
+	/** INTERPUNCT_BOT_PROCESSES: how many bot processes the launcher starts. Default: 1. */
+	get botProcesses(): number {
+		return Math.max(1, number("INTERPUNCT_BOT_PROCESSES") ?? 1);
+	},
+	/** INTERPUNCT_BOT_PROCESS: "index/count", set by the launcher for each bot process. */
+	get botProcess(): string | undefined {
+		return text("INTERPUNCT_BOT_PROCESS");
+	},
+	/** INTERPUNCT_TOTAL_SHARDS: the edge's shard count. Default: Discord's recommendation. */
+	get totalShards(): number | undefined {
+		return number("INTERPUNCT_TOTAL_SHARDS");
+	},
+	/** INTERPUNCT_EDGE_MENTION_CAP: pinging messages per channel per hour. Default: the policy's (60). */
+	get edgeMentionCap(): number | undefined {
+		return number("INTERPUNCT_EDGE_MENTION_CAP");
+	},
+	/** DISCORD_API_URL: Discord's API (the tests' fake Discord). Default: discord.com's. */
+	get discordApiUrl(): string | undefined {
+		return text("DISCORD_API_URL");
+	},
+	/** DISCORD_TOKEN: the bot token in development (production: a credential). Removed once read. */
+	takeDiscordToken(): string | undefined {
+		return take("DISCORD_TOKEN");
+	},
+	/**
+	 * systemd's socket activation (LISTEN_FDS, LISTEN_PID, LISTEN_FDNAMES): the names of the
+	 * sockets it passed this process, in order from fd 3; undefined if none were passed to
+	 * this process. Removed once read, so child processes don't take them.
+	 */
+	takeListenFds(pid: number): string[] | undefined {
+		const fds = take("LISTEN_FDS");
+		const forPid = take("LISTEN_PID");
+		const names = (take("LISTEN_FDNAMES") ?? "").split(":");
+		if (!fds || forPid !== String(pid)) return undefined;
+		return Array.from({ length: +fds }, (_, i) => names[i] ?? String(i));
+	},
+
+	// ---- observability
+
+	/** INTERPUNCT_METRICS_PORT: the first bot process's Prometheus port (the others count up). Unset: no metrics server. */
+	get metricsPort(): number | undefined {
+		return number("INTERPUNCT_METRICS_PORT") || undefined;
+	},
+	/** INTERPUNCT_METRICS_HOST: the metrics servers' address. Default: 127.0.0.1. */
+	get metricsHost(): string {
+		return text("INTERPUNCT_METRICS_HOST") ?? "127.0.0.1";
+	},
+	/** INTERPUNCT_EDGE_METRICS_PORT: the edge's Prometheus port. Unset: none. */
+	get edgeMetricsPort(): number | undefined {
+		return number("INTERPUNCT_EDGE_METRICS_PORT");
+	},
+	/** INTERPUNCT_STATS_SECONDS: how often the database size gauges update. Default: the code's. */
+	get statsSeconds(): number | undefined {
+		return number("INTERPUNCT_STATS_SECONDS");
+	},
+	/** INTERPUNCT_USAGE_FLUSH_SECONDS: how often usage counts are written. Default: the code's. */
+	get usageFlushSeconds(): number | undefined {
+		return number("INTERPUNCT_USAGE_FLUSH_SECONDS");
+	},
+	/** INTERPUNCT_DEBUG: any value logs debug lines. */
+	get debug(): boolean {
+		return !!text("INTERPUNCT_DEBUG");
+	},
+	/** INTERPUNCT_EDGE_DEBUG: any value logs each REST call the edge proxies. */
+	get edgeDebug(): boolean {
+		return !!text("INTERPUNCT_EDGE_DEBUG");
+	},
+	/** JOURNAL_STREAM: set by systemd when stderr is the journal (logs then go without timestamps). */
+	get journalStream(): string | undefined {
+		return text("JOURNAL_STREAM");
+	},
+	/** INTERPUNCT_HEARTBEAT: any value writes heartbeat files (the NixOS module's watchdog). */
+	get heartbeat(): boolean {
+		return !!text("INTERPUNCT_HEARTBEAT");
+	},
+
+	// ---- extra features (tests, the demo, a testing bot)
+
+	/** INTERPUNCT_TEST_FEATURE=1: the framework's test features (src/bot/features/fwtest). */
+	get testFeature(): boolean {
+		return on("INTERPUNCT_TEST_FEATURE");
+	},
+	/** INTERPUNCT_UX_SAMPLES=1: the UX samples (the demo). */
+	get uxSamples(): boolean {
+		return on("INTERPUNCT_UX_SAMPLES");
+	},
+	/** INTERPUNCT_PICTURE_TESTS=1: the picture tests of a testing bot, and the edge route they need. */
+	get pictureTests(): boolean {
+		return on("INTERPUNCT_PICTURE_TESTS");
+	},
+};
