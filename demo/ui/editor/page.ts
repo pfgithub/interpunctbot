@@ -7,7 +7,7 @@
 // and by the URL's hash (the demo's "Open in editor"). The last document is kept in
 // localStorage.
 
-import { compactText } from "./editor-compact.ts";
+import { compactText } from "./compact.ts";
 import {
 	allComponents,
 	COMPONENT as C,
@@ -15,13 +15,13 @@ import {
 	type Component,
 	type Names,
 	type ViewMessage,
-} from "../flow/view.ts";
+} from "../../flow/view.ts";
 import {
 	mountCanvas,
 	showDropSpots,
 	type CanvasState,
 	type PaletteItem,
-} from "./editor-canvas.tsx";
+} from "./canvas.tsx";
 import {
 	allKeys,
 	assignKeys,
@@ -37,9 +37,9 @@ import {
 	type MessageDoc,
 	type ModalDoc,
 	type Part,
-} from "./editor-model.ts";
-import { escapeHtml } from "./markdown.ts";
-import { designCode, readDesignCode, readEditorLink } from "./share.ts";
+} from "./model.ts";
+import { escapeHtml } from "../markdown.ts";
+import { designCode, readDesignCode, readEditorLink } from "../share.ts";
 
 type Json = Record<string, unknown>;
 

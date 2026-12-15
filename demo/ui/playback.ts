@@ -4,7 +4,7 @@
 // animation is over (or skipped). Every wait ends at once when the animation is aborted
 // (Next step during an animation finishes it; acting by hand takes over and drops it).
 
-import type { Step, StepOf, WorldOverwrite } from "../flow/flow.ts";
+import type { Step, StepOf, WorldOverwrite } from "../flow/format.ts";
 import {
 	allComponents,
 	COMPONENT,

@@ -6,7 +6,7 @@
 		"src/edge/main.ts",
 		"migrations/*.js",
 		"demo/ui/app.ts",
-		"demo/ui/editor.ts",
+		"demo/ui/editor/page.ts",
 		"demo/features/*/index.ts",
 		"tests/**/*.test.ts",
 		"tests/harness/fake-discord-serve.ts",

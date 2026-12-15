@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
-import { parseFlow, type Step } from "../../demo/flow/flow";
+import { parseFlow, type Step } from "../../demo/flow/format";
 import { runFlow } from "../../demo/flow/runner";
 
 const world = {

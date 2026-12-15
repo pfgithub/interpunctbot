@@ -26,7 +26,7 @@ import {
 	type Flow,
 	type Role,
 	type Step,
-} from "./flow/flow.ts";
+} from "./flow/format.ts";
 import {
 	DEFAULT_WORLD,
 	FlowSession,

@@ -4,7 +4,7 @@
 // the forms they open, waiting each time until the bot has gone quiet.
 
 import { expect } from "vitest";
-import type { Step } from "../../demo/flow/flow";
+import type { Step } from "../../demo/flow/format";
 import { FlowSession, modalAnswers, waitForBot } from "../../demo/flow/runner";
 import {
 	allComponents,

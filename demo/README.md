@@ -253,7 +253,7 @@ The modals hold, between them, every input in `discord-api-types` 0.38.62 (the l
 | `worktree.ts`                    | a git ref as a built worktree                                                                       |
 | `server.ts`                      | the sides (a fake Discord and a bot each), the HTTP and WebSocket server, flows on every side       |
 | `protocol.ts`                    | what the server and the page send each other                                                        |
-| `flow/flow.ts`, `flow/runner.ts` | the flow format, and running it against a fake Discord                                              |
+| `flow/format.ts`, `flow/runner.ts` | the flow format, and running it against a fake Discord                                              |
 | `flow/slash.ts`, `flow/view.ts`  | slash command option trees; what a message shows and its text (shared with the page)                |
 | `static.ts`, `editor.ts`         | the page's files (types stripped); `npm run editor`, the editor without the demo                    |
 | `ui/`                            | the page: TypeScript without a build step (the server strips the types); the editor uses SortableJS |

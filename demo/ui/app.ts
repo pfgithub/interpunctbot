@@ -10,7 +10,7 @@ import {
 	FLAG,
 	type ViewMessage,
 } from "../flow/view.ts";
-import type { MessageRef, Step, StepOf } from "../flow/flow.ts";
+import type { MessageRef, Step, StepOf } from "../flow/format.ts";
 import { optionsAt, OPTION, type OptionDef } from "../flow/slash.ts";
 import type {
 	ClientMessage,

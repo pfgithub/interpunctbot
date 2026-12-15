@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { parseFlow, type Role } from "../../demo/flow/flow";
+import { parseFlow, type Role } from "../../demo/flow/format";
 import { runFlow } from "../../demo/flow/runner";
 
 const DIR = path.join(__dirname, "../../demo/flows");

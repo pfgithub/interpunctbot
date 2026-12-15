@@ -25,7 +25,7 @@ import {
 } from "dragology";
 import type { JSX, PointerEvent } from "react";
 import { createRoot } from "react-dom/client";
-import { COMPONENT as C, FLAG, type ViewMessage } from "../flow/view.ts";
+import { COMPONENT as C, FLAG, type ViewMessage } from "../../flow/view.ts";
 import {
 	dropSpots,
 	find,
@@ -40,8 +40,8 @@ import {
 	type MessageDoc,
 	type ModalDoc,
 	type Part,
-} from "./editor-model.ts";
-import { escapeHtml, renderMarkdown } from "./markdown.ts";
+} from "./model.ts";
+import { escapeHtml, renderMarkdown } from "../markdown.ts";
 import {
 	avatarColor,
 	renderEmbed,
@@ -50,7 +50,7 @@ import {
 	renderModalPart,
 	type Entities,
 	type RenderContext,
-} from "./render.ts";
+} from "../render.ts";
 
 export type CanvasState = {
 	doc: Doc;

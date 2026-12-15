@@ -20,11 +20,11 @@ const STATIC = new Map([
 	["/ui/render.ts", "ui/render.ts"],
 	["/ui/markdown.ts", "ui/markdown.ts"],
 	["/ui/playback.ts", "ui/playback.ts"],
-	["/editor", "ui/editor.html"],
-	["/ui/editor.css", "ui/editor.css"],
+	["/editor", "ui/editor/index.html"],
+	["/ui/editor.css", "ui/editor/style.css"],
 	["/ui/share.ts", "ui/share.ts"],
 	["/flow/view.ts", "flow/view.ts"],
-	["/flow/flow.ts", "flow/flow.ts"],
+	["/flow/format.ts", "flow/format.ts"],
 	["/flow/slash.ts", "flow/slash.ts"],
 ]);
 const TYPES = new Map([
@@ -75,7 +75,7 @@ function serveEmoji(url: string, res: http.ServerResponse): boolean {
 async function editorBundle(res: http.ServerResponse): Promise<void> {
 	try {
 		const out = await build({
-			entryPoints: [path.join(DEMO, "ui", "editor.ts")],
+			entryPoints: [path.join(DEMO, "ui", "editor", "page.ts")],
 			bundle: true,
 			format: "esm",
 			jsx: "automatic",

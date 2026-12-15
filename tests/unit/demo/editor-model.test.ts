@@ -14,7 +14,7 @@ import {
 	type Item,
 	type MessageDoc,
 	type Part,
-} from "../../../demo/ui/editor-model";
+} from "../../../demo/ui/editor/model";
 
 const text = (k: string, content = k): Part => ({
 	_k: k,

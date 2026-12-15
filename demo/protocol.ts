@@ -3,7 +3,7 @@
 // actions. A user's action is a flow step (flow.ts), so it can be mirrored to both sides of
 // a before/after comparison and recorded as a flow.
 
-import type { Step, World } from "./flow/flow.ts";
+import type { Step, World } from "./flow/format.ts";
 import type { SlashCommandDef } from "./flow/slash.ts";
 import type { Component, Names, ViewMessage } from "./flow/view.ts";
 

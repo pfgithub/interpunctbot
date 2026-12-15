@@ -28,7 +28,7 @@ import {
 	type World,
 	type WorldChannel,
 	type WorldOverwrite,
-} from "./flow.ts";
+} from "./format.ts";
 import {
 	allComponents,
 	buttonText,

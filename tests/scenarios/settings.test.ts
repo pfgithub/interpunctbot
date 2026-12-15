@@ -6,7 +6,7 @@ import {
 	type FakeChannel,
 	type FakeUser,
 } from "../harness/fake-discord";
-import { parseFlow, type Step, type World } from "../../demo/flow/flow";
+import { parseFlow, type Step, type World } from "../../demo/flow/format";
 import { runFlow } from "../../demo/flow/runner";
 
 describe("settings", () => {

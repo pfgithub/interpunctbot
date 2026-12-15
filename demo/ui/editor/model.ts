@@ -10,7 +10,7 @@ import {
 	FLAG,
 	type Component,
 	type Embed,
-} from "../flow/view.ts";
+} from "../../flow/view.ts";
 
 /** A gallery's image, or a select's option. */
 export type Item = {

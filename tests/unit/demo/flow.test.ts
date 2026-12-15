@@ -9,7 +9,7 @@ import {
 	setupFor,
 	stepKind,
 	stepsFor,
-} from "../../../demo/flow/flow";
+} from "../../../demo/flow/format";
 import { modalAnswers, waitForBot } from "../../../demo/flow/runner";
 import {
 	buildSlashOptions,
