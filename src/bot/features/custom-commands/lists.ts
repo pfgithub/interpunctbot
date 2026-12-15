@@ -69,7 +69,7 @@ export function runQuoteList(
 		const index = Math.min(
 			Math.max(
 				query.number === undefined
-					? Math.floor(Math.random() * quotes.length)
+					? Math.floor(ctx.random() * quotes.length)
 					: query.number - 1,
 				0,
 			),
