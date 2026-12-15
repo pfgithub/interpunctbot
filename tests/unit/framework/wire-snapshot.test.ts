@@ -251,13 +251,19 @@ function customIds(entry: unknown): string[] {
 	const respond = (entry as Resp).respond;
 	// messages only (4: reply, 7: update), not a modal's text inputs
 	if (respond?.type !== 4 && respond?.type !== 7) return [];
-	const data = respond.data;
-	const rows = (data?.components ?? []) as {
-		components: { custom_id?: string }[];
-	}[];
-	return rows.flatMap((r) =>
-		r.components.flatMap((c) => (c.custom_id ? [c.custom_id] : [])),
-	);
+	// every custom_id in the message: legacy rows, or a layout's nested components
+	const ids: string[] = [];
+	const walk = (v: unknown): void => {
+		if (Array.isArray(v)) v.forEach(walk);
+		else if (v && typeof v === "object") {
+			const o = v as { custom_id?: unknown };
+			if (typeof o.custom_id === "string") ids.push(o.custom_id);
+			for (const [k, c] of Object.entries(o))
+				if (k === "components" || k === "accessory") walk(c);
+		}
+	};
+	walk(respond.data?.components);
+	return ids;
 }
 
 describe("what the framework sends", () => {
@@ -439,8 +445,8 @@ describe("what the framework sends", () => {
 		await expect(
 			// error codes are random
 			JSON.stringify(log, null, "\t").replace(
-				/error code `[0-9a-z]+`(.*)\*\*Error Code\*\*: `[0-9a-z]+`/g,
-				"error code `CODE`$1**Error Code**: `CODE`",
+				/this code: `[0-9a-z]+`/g,
+				"this code: `CODE`",
 			) + "\n",
 		).toMatchFileSnapshot("__snapshots__/wire.json");
 	});

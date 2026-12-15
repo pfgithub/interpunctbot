@@ -2,7 +2,7 @@
 // docsUsage: a command page's usage line; hidden pages (CommandDocs.hidden).
 
 import { describe, expect, it } from "vitest";
-import { arg } from "../../../src/bot/framework/args";
+import { arg, ArgError } from "../../../src/bot/framework/args";
 import { command } from "../../../src/bot/framework/command";
 import {
 	docsError,
@@ -120,7 +120,51 @@ describe("hidden pages", () => {
 			slash: false,
 			prefix: "ip!",
 		});
-		expect(text).toBe("Usage: ip!vote\n");
+		expect(text).toBe(
+			"There's more after the last option than I can use.\nUsage: ip!vote",
+		);
 		expect(text).not.toContain("interpunct.info");
+	});
+});
+
+describe("usage errors", () => {
+	const vote = command({
+		name: "vote",
+		docs: {
+			path: "/help/vote",
+			usage: "vote",
+			description: "Vote.",
+			examples: [],
+			hidden: true,
+		},
+		args: {},
+		run: () => reply("ok"),
+	});
+	const voteDocs = {
+		...docs,
+		page: (path: string) =>
+			path === "/help/vote"
+				? {
+						title: "vote",
+						usage: "vote",
+						description: "",
+						hidden: true,
+					}
+				: docs.page(path),
+	};
+
+	it("an argument error whose page is a sentence shows that sentence as the reason", () => {
+		const text = usageErrorText(
+			vote,
+			new ArgError(
+				"I could not find the message you linked in <#1>.",
+				"message not found",
+			),
+			voteDocs,
+			{ slash: false, prefix: "ip!" },
+		);
+		expect(text).toBe(
+			"I could not find the message you linked in <#1>.\nUsage: vote",
+		);
 	});
 });

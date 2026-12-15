@@ -190,7 +190,7 @@ describe("opting into user install or DMs", () => {
 		expect(() => command({ ...def, slash: false })).not.toThrow();
 	});
 
-	it("a command offered in DMs runs there; others still answer DMs not supported", async () => {
+	it("a command offered in DMs runs there; others say they only work in a server", async () => {
 		const { sent, handle } = await fwHarness([
 			{
 				name: "o",
@@ -222,7 +222,10 @@ describe("opting into user install or DMs", () => {
 				"respond" in s &&
 				(s.respond as { data: { content: string } }).data.content,
 		);
-		expect(contents).toEqual(["rolled in a DM", "× DMs not supported."]);
+		expect(contents).toEqual([
+			"rolled in a DM",
+			"This only works in a server. Use it in a server channel where I am.",
+		]);
 	});
 
 	it("a user-installed command in a server the bot isn't in runs without ctx.guild", async () => {
@@ -330,6 +333,6 @@ describe("text-only arguments", () => {
 					? (s.respond as { data: { content: string } }).data.content
 					: (s as { body: { content: string } }).body.content,
 			),
-		).toEqual(["none", "<@30>,  abc def", "<@30>,  none"]);
+		).toEqual(["none", "<@30>, abc def", "<@30>, none"]);
 	});
 });

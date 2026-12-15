@@ -45,7 +45,7 @@ describe("text fallbacks", () => {
 				send: "20",
 				body: {
 					components: [],
-					content: "<@30>,  hi <@30>, rules now",
+					content: "<@30>, hi <@30>, rules now",
 					allowed_mentions: { parse: [], users: [], roles: [] },
 				},
 				files: [],

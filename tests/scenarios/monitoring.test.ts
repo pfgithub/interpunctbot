@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { freePort, useBot } from "../harness/bot";
+import { rowsOf } from "../harness/layout";
 
 const ROOT = path.resolve(__dirname, "../..");
 const MONITORING = path.join(ROOT, "nix/monitoring");
@@ -88,8 +89,31 @@ describe("monitoring", () => {
 		const auto = guild.addChannel("auto");
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
-		const cool = guild.addRole("cool");
-		guild.roles.find((r) => r.name === "inter·punct")!.position = 10;
+		// an autodelete rule and a welcome message, as their panels store them
+		await t.bot.query(
+			"insert into guilds (id, prefix, autodelete, events) values (?, 'ip!', ?, ?)",
+			[
+				guild.id,
+				JSON.stringify({
+					rules: [
+						{
+							type: "channel",
+							channel: auto.id,
+							duration: 1000,
+							id: 1,
+						},
+					],
+					nextID: 2,
+				}),
+				JSON.stringify({
+					userJoin: {
+						action: "message",
+						message: "hi {Mention}",
+						channel: general.id,
+					},
+				}),
+			],
+		);
 		t.discord.deliverGuild(guild);
 		const say = async (text: string) => {
 			const start = t.discord.mark();
@@ -99,38 +123,26 @@ describe("monitoring", () => {
 		await say("ip!help");
 		await say("ip!nosuchcommand");
 		await say("ip!crash");
-		await say(`ip!autodelete add 1s channel <#${auto.id}>`);
 		// a timed event (the autodelete) queued and run
 		const doomed = t.discord.userSends(auto, member, "bye");
 		await vi.waitFor(() => expect(doomed.deleted).toBe(true), {
 			timeout: 5000,
 		});
-		await say(`ip!messages set welcome <#${general.id}> hi {Mention}`);
 		await say("ip!remindme 1s hi");
-		// a button (a component interaction)
-		await say(`ip!grantrolebtn Cool <@&${cool.id}>`);
-		const withButton = t.discord.botMessagesIn(general).at(-1)!;
-		const click = t.discord.clickButton(
-			withButton,
-			member,
-			(withButton.components as any[])[0].components[0]
-				.custom_id as string,
-		);
-		await t.discord.waitForInteractionResponse(click, { timeout: 8_000 });
-		// a game, joined and given up (the game metrics)
+		// a game, joined and given up (buttons: component interactions; the game metrics)
 		await say("ip!tictactoe");
-		const game = t.discord.botMessagesIn(general).at(-1)!;
-		const gameButton = (name: string) =>
-			(game.components as any[])
+		const press = (name: string, user: typeof member) => {
+			const game = t.discord.botMessagesIn(general).at(-1)!;
+			const id = rowsOf(game as any)
 				.flatMap((r) => r.components)
-				.find((c) => c.custom_id.endsWith("|" + name))
-				.custom_id as string;
-		await t.discord.waitForInteractionResponse(
-			t.discord.clickButton(game, member, gameButton("join")),
-		);
-		await t.discord.waitForInteractionResponse(
-			t.discord.clickButton(game, guild.owner, gameButton("give_up")),
-		);
+				.find((c) => c.custom_id.endsWith("|" + name)).custom_id;
+			return t.discord.waitForInteractionResponse(
+				t.discord.clickButton(game, user, id),
+				{ timeout: 8_000 },
+			);
+		};
+		await press("join", member);
+		await press("give_up", guild.owner);
 		const start = t.discord.mark();
 		guild.addMember(t.discord.makeUser("joiner"));
 		await t.discord.waitForBotMessage(general, { after: start });

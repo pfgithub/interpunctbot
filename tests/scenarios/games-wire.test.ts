@@ -11,6 +11,7 @@ import {
 	type FakeMessage,
 	type FakeUser,
 } from "../harness/fake-discord";
+import { rowsOf as layoutRows } from "../harness/layout";
 import { elementButton as gameButton, wireSince } from "../harness/wire";
 
 type Button = { custom_id?: string; label?: string; disabled?: boolean };
@@ -45,8 +46,9 @@ describe("games on the wire", () => {
 		return await t.discord.waitForInteractionResponse(ix);
 	}
 
-	/** The rows the message shows now. */
-	const rowsOf = (msg: FakeMessage) => msg.components as unknown as Row[];
+	/** The rows the message shows now (inside its box, for a layout). */
+	const rowsOf = (msg: { components?: unknown[] }) =>
+		layoutRows(msg) as unknown as Row[];
 	const buttons = (rows: Row[]) => rows.flatMap((r) => r.components);
 	function named(rows: Row[], name: string): string {
 		const b = buttons(rows).find(
@@ -86,11 +88,11 @@ describe("games on the wire", () => {
 			s.alice,
 			named(start, startName("join", "JOIN")),
 		);
-		if (own.type === 4 && own.data.components?.length)
+		if (own.type === 4 && rowsOf(own.data).length)
 			await click(
 				msg,
 				s.alice,
-				own.data.components[0].components[0].custom_id,
+				rowsOf(own.data)[0]!.components[0]!.custom_id!,
 			);
 		await click(msg, s.bob, named(start, startName("join", "JOIN")));
 		const playing = rowsOf(msg);
@@ -185,6 +187,7 @@ describe("games on the wire", () => {
 			"",
 		);
 		board.components = opened.data.components;
+		board.flags = opened.data.flags & ~(1 << 6);
 		for (const name of ["num,x,2", "num,y,3", "ships", "ship,2", "put,0,1"])
 			await press(board, s.alice, name);
 		await press(board, s.alice, "view");
@@ -228,7 +231,7 @@ describe("games on the wire", () => {
 		]) {
 			const mark = t.discord.mark();
 			const ix = t.discord.slashCommand(s.general, s.alice, "play", [
-				{ type: 1, name: game, options: [] },
+				{ type: 3, name: "game", value: game },
 			]);
 			await t.discord.waitForInteractionResponse(ix);
 			await t.discord.waitForBotMessage(s.general, { after: mark });
@@ -241,11 +244,8 @@ describe("games on the wire", () => {
 		const s = setup();
 		const mark = t.discord.mark();
 		const ix = t.discord.slashCommand(s.general, s.alice, "play", [
-			{
-				type: 1,
-				name: "randomword",
-				options: [{ type: 3, name: "custom_word", value: "banana" }],
-			},
+			{ type: 3, name: "game", value: "randomword" },
+			{ type: 3, name: "word", value: "banana" },
 		]);
 		await t.discord.waitForInteractionResponse(ix);
 		expect(wire(mark)).toMatchSnapshot();
@@ -255,22 +255,20 @@ describe("games on the wire", () => {
 		const s = setup();
 		const mark = t.discord.mark();
 		const ix = t.discord.slashCommand(s.general, s.alice, "play", [
-			{ type: 1, name: "rock_paper_scissors", options: [] },
+			{ type: 3, name: "game", value: "rock_paper_scissors" },
 		]);
-		const first = await t.discord.waitForInteractionResponse(ix);
-		// the reply is the game's message
-		const msg = t.discord.existingMessage(s.general, t.discord.botUser, "");
-		msg.components = first.data.components;
+		await t.discord.waitForInteractionResponse(ix);
+		// /play posts the game in the channel
+		await t.discord.waitForBotMessage(s.general, { after: mark });
+		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 		const pick = async (who: FakeUser, label: string) => {
 			const b = buttons(rowsOf(msg)).find((c) => c.label === label)!;
-			const r = await click(msg, who, b.custom_id!);
-			if (r.type === 7) msg.components = r.data.components;
-			return r;
+			return await click(msg, who, b.custom_id!);
 		};
-		await pick(s.bob, "scissors");
-		await pick(s.carol, "rock");
-		await pick(s.bob, "paper");
-		await pick(s.alice, "rock");
+		await pick(s.bob, "Scissors");
+		await pick(s.carol, "Rock");
+		await pick(s.bob, "Paper");
+		await pick(s.alice, "Rock");
 		// compare without the custom_ids
 		const shown = JSON.parse(
 			JSON.stringify(wire(mark)).replace(
@@ -283,20 +281,19 @@ describe("games on the wire", () => {
 
 	it("rock paper scissors ties", async () => {
 		const s = setup();
+		const mark = t.discord.mark();
 		const ix = t.discord.slashCommand(s.general, s.alice, "play", [
-			{ type: 1, name: "rock_paper_scissors", options: [] },
+			{ type: 3, name: "game", value: "rock_paper_scissors" },
 		]);
-		const first = await t.discord.waitForInteractionResponse(ix);
-		const msg = t.discord.existingMessage(s.general, t.discord.botUser, "");
-		msg.components = first.data.components;
+		await t.discord.waitForInteractionResponse(ix);
+		await t.discord.waitForBotMessage(s.general, { after: mark });
+		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 		const pick = async (who: FakeUser, label: string) => {
 			const b = buttons(rowsOf(msg)).find((c) => c.label === label)!;
-			const r = await click(msg, who, b.custom_id!);
-			if (r.type === 7) msg.components = r.data.components;
-			return r;
+			return await click(msg, who, b.custom_id!);
 		};
-		await pick(s.alice, "scissors");
-		const r = await pick(s.bob, "scissors");
+		await pick(s.alice, "Scissors");
+		const r = await pick(s.bob, "Scissors");
 		expect(t.discord.redact(r.data)).toMatchSnapshot();
 	});
 
@@ -323,12 +320,13 @@ describe("games on the wire", () => {
 
 	it("rock paper scissors keeps working after a restart; a libfancy button has expired", async () => {
 		const s = setup();
+		const mark = t.discord.mark();
 		const ix = t.discord.slashCommand(s.general, s.alice, "play", [
-			{ type: 1, name: "rock_paper_scissors", options: [] },
+			{ type: 3, name: "game", value: "rock_paper_scissors" },
 		]);
-		const first = await t.discord.waitForInteractionResponse(ix);
-		const msg = t.discord.existingMessage(s.general, t.discord.botUser, "");
-		msg.components = first.data.components;
+		await t.discord.waitForInteractionResponse(ix);
+		await t.discord.waitForBotMessage(s.general, { after: mark });
+		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 		await t.bot.restart();
 		const r = await click(msg, s.bob, buttons(rowsOf(msg))[0]!.custom_id!);
 		expect(r.type).toBe(7);
@@ -345,11 +343,17 @@ describe("games on the wire", () => {
 describe("the game commands' text forms", () => {
 	const t = useBot();
 
-	function setup() {
+	async function setup({ funOff = false } = {}) {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const alice = t.discord.makeUser("alice");
 		guild.addMember(alice);
+		// fun is turned off in /settings → General now (`ip!fun disable` only says so)
+		if (funOff)
+			await t.bot.query(
+				"insert into guilds (id, prefix, fun_enabled) values (?, 'ip!', 'false')",
+				[guild.id],
+			);
 		t.discord.deliverGuild(guild);
 		return { guild, general, alice, owner: guild.owner };
 	}
@@ -390,7 +394,7 @@ describe("the game commands' text forms", () => {
 	];
 
 	it("with words after the name", async () => {
-		const s = setup();
+		const s = await setup();
 		expect(
 			await replies(
 				s.general,
@@ -401,8 +405,7 @@ describe("the game commands' text forms", () => {
 	});
 
 	it("with fun turned off", async () => {
-		const s = setup();
-		await replies(s.general, s.owner, ["ip!fun disable"]);
+		const s = await setup({ funOff: true });
 		expect(
 			await replies(s.general, s.alice, [
 				...GAMES.map((g) => `ip!${g}`),
@@ -413,18 +416,17 @@ describe("the game commands' text forms", () => {
 	});
 
 	it("in DMs (their buttons answer that DMs aren't supported)", async () => {
-		const s = setup();
+		const s = await setup();
 		const dm = t.discord.dmChannelFor(s.alice);
 		expect(await replies(dm, s.alice, GAMES)).toMatchSnapshot();
 	});
 
 	it("/play with fun turned off", async () => {
-		const s = setup();
-		await replies(s.general, s.owner, ["ip!fun disable"]);
+		const s = await setup({ funOff: true });
 		const out: Record<string, unknown> = {};
 		for (const game of ["tictactoe", "trivia", "randomword", "goi"]) {
 			const ix = t.discord.slashCommand(s.general, s.alice, "play", [
-				{ type: 1, name: game, options: [] },
+				{ type: 3, name: "game", value: game },
 			]);
 			const r = await t.discord.waitForInteractionResponse(ix);
 			out[game] = t.discord.redact(r.data?.content);

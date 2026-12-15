@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { rowsOf, textOf } from "../harness/layout";
 import {
 	type FakeChannel,
 	type FakeMessage,
@@ -12,8 +13,10 @@ import {
 
 const EPHEMERAL = 1 << 6;
 type Button = { custom_id?: string; label?: string; disabled?: boolean };
-type Row = { components: Button[] };
 const SHIP_COLORS = /[🟫🟩🟪]/u;
+/** the lobby (shared/lobby.ts) alice opens */
+const LOBBY =
+	"### Battleship\n<@<user:alice>> wants to play. Anyone can join.\n-# Sink the other player's ships before they sink yours.";
 
 describe("battleship", () => {
 	const t = useBot();
@@ -29,8 +32,8 @@ describe("battleship", () => {
 		return { guild, general, alice, bob, carol };
 	}
 
-	const buttons = (msg: FakeMessage) =>
-		(msg.components as unknown as Row[]).flatMap((r) => r.components);
+	const buttons = (msg: FakeMessage): Button[] =>
+		rowsOf(msg).flatMap((r) => r.components);
 	function named(msg: FakeMessage, name: string): string {
 		const b = buttons(msg).find((x) => x.custom_id?.endsWith("|" + name));
 		if (!b)
@@ -64,8 +67,9 @@ describe("battleship", () => {
 		expect(r.type).toBe(4);
 		expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 		const board = t.discord.existingMessage(channel, t.discord.botUser, "");
-		board.content = r.data.content;
+		board.content = r.data.content ?? "";
 		board.components = r.data.components;
+		board.flags = r.data.flags & ~EPHEMERAL;
 		return board;
 	}
 
@@ -103,18 +107,16 @@ describe("battleship", () => {
 	it("a full game: join, place the fleets, fire until one is sunk", async () => {
 		const s = setup();
 		const game = await start(s.general, s.alice);
-		expect(t.discord.redact(game.content)).toBe(
-			"<@<user:alice>> is starting a game of Battleship",
-		);
+		expect(t.discord.redact(textOf(game))).toBe(LOBBY);
 		expect(buttons(game).map((b) => b.label)).toEqual([
-			"Join Game",
+			"Join",
 			"Cancel",
 			"Rules",
 		]);
 		const own = await press(game, s.alice, "join");
-		expect(own.data.content).toMatch(/battleship is for two/);
+		expect(textOf(own.data)).toMatch(/battleship is for two/);
 		await press(game, s.bob, "join");
-		expect(t.discord.redact(game.content)).toMatchInlineSnapshot(`
+		expect(t.discord.redact(textOf(game))).toMatchInlineSnapshot(`
 			"**Battleship**
 			<@<user:alice>> vs <@<user:bob>>
 			<@<user:alice>>: placing ships
@@ -123,10 +125,10 @@ describe("battleship", () => {
 		`);
 
 		const outsider = await press(game, s.carol, "board");
-		expect(outsider.data.content).toMatch(/You're not in this game$/);
+		expect(textOf(outsider.data)).toMatch(/You're not in this game$/);
 
 		const aliceBoard = await openBoard(s.general, game, s.alice);
-		expect(t.discord.redact(aliceBoard.content)).toMatchInlineSnapshot(`
+		expect(t.discord.redact(textOf(aliceBoard))).toMatchInlineSnapshot(`
 			"**Your board**
 			Place your ships: pick a letter and a number, then Place Ship. Left: Carrier, Battleship, Cruiser, Submarine, Destroyer
 			🟦🇦​🇧​🇨​🇩​🇪​🇫​🇬​🇭​🇮​🇯​
@@ -143,25 +145,25 @@ describe("battleship", () => {
 		`);
 		// someone else pressing alice's board
 		const forged = await press(aliceBoard, s.bob, "num,x,0");
-		expect(forged.data.content).toMatch(/This isn't your board\.$/);
+		expect(textOf(forged.data)).toMatch(/This isn't your board\.$/);
 
 		await placeFleet(aliceBoard, s.alice);
-		expect(t.discord.redact(game.content)).toMatchInlineSnapshot(`
+		expect(t.discord.redact(textOf(game))).toMatchInlineSnapshot(`
 			"**Battleship**
 			<@<user:alice>> vs <@<user:bob>>
 			<@<user:alice>>: ready
 			<@<user:bob>>: placing ships
 			Press Your board to place your ships. Only you see your board."
 		`);
-		expect(game.content).not.toMatch(SHIP_COLORS);
+		expect(textOf(game)).not.toMatch(SHIP_COLORS);
 
 		const bobBoard = await openBoard(s.general, game, s.bob);
 		// bob's board doesn't show alice's ships anywhere
 		await press(bobBoard, s.bob, "view");
-		expect(bobBoard.content).not.toMatch(SHIP_COLORS);
+		expect(textOf(bobBoard)).not.toMatch(SHIP_COLORS);
 		await press(bobBoard, s.bob, "view");
 		await placeFleet(bobBoard, s.bob);
-		expect(t.discord.redact(game.content)).toMatchInlineSnapshot(`
+		expect(t.discord.redact(textOf(game))).toMatchInlineSnapshot(`
 			"**Battleship**
 			<@<user:alice>> vs <@<user:bob>>
 			Both players are ready.
@@ -172,15 +174,15 @@ describe("battleship", () => {
 		// alice's board is from before bob was ready: ↻ brings it up to date
 		await press(aliceBoard, s.alice, "refresh");
 		await press(aliceBoard, s.alice, "view");
-		expect(t.discord.redact(aliceBoard.content).split("\n")[0]).toBe(
+		expect(t.discord.redact(textOf(aliceBoard)).split("\n")[0]).toBe(
 			"**Their board**",
 		);
-		expect(aliceBoard.content).not.toMatch(SHIP_COLORS);
+		expect(textOf(aliceBoard)).not.toMatch(SHIP_COLORS);
 
 		// bob can't fire out of turn
 		await press(bobBoard, s.bob, "view");
 		const early = await fireAt(bobBoard, s.bob, 9, 9);
-		expect(early.data.content).toMatch(/It's not your turn\.$/);
+		expect(textOf(early.data)).toMatch(/It's not your turn\.$/);
 
 		// alice hits every square of bob's fleet (17); bob misses in the bottom rows
 		const fleet: [number, number][] = [];
@@ -193,7 +195,7 @@ describe("battleship", () => {
 		for (const [i, [x, y]] of fleet.entries()) {
 			const r = await fireAt(aliceBoard, s.alice, x, y);
 			expect(r.type).toBe(7);
-			results.push(t.discord.redact(game.content).split("\n")[2]!);
+			results.push(t.discord.redact(textOf(game)).split("\n")[2]!);
 			if (i === fleet.length - 1) break;
 			await press(bobBoard, s.bob, "refresh");
 			const [mx, my] = misses[i]!;
@@ -209,25 +211,27 @@ describe("battleship", () => {
 			  "<@<user:alice>> fired at B5: hit and sank the Destroyer, the last ship!",
 			]
 		`);
-		expect(t.discord.redact(game.content)).toMatchInlineSnapshot(`
+		expect(t.discord.redact(textOf(game))).toMatchInlineSnapshot(`
 			"**Battleship**
 			<@<user:alice>> won! (Sank every ship). Players: <@<user:alice>>, <@<user:bob>>
 			<@<user:alice>> fired at B5: hit and sank the Destroyer, the last ship!"
 		`);
+		// a finished game offers a rematch
 		expect(buttons(game).map((b) => b.label)).toEqual([
 			"Your board",
 			"Rules",
+			"Rematch",
 		]);
-		expect(t.discord.redact(aliceBoard.content).split("\n")[1]).toBe(
+		expect(t.discord.redact(textOf(aliceBoard)).split("\n")[1]).toBe(
 			"You won! (Sank every ship)",
 		);
 		await press(bobBoard, s.bob, "refresh");
-		expect(t.discord.redact(bobBoard.content).split("\n")[1]).toBe(
+		expect(t.discord.redact(textOf(bobBoard)).split("\n")[1]).toBe(
 			"<@<user:alice>> won. (Sank every ship)",
 		);
 		// the board shows bob's own fleet, hit squares crossed out
 		await press(bobBoard, s.bob, "view");
-		expect(bobBoard.content).toMatch(/❎/);
+		expect(textOf(bobBoard)).toMatch(/❎/);
 	});
 
 	it("giving up, and the rules", async () => {
@@ -235,7 +239,7 @@ describe("battleship", () => {
 		const game = await start(s.general, s.alice);
 		const rules = await press(game, s.carol, "rules");
 		expect(rules.data.flags & EPHEMERAL).toBe(EPHEMERAL);
-		expect(rules.data.content).toMatchInlineSnapshot(`
+		expect(textOf(rules.data)).toMatchInlineSnapshot(`
 			"Each player places five ships on their own board, which only they see, then presses Ready.
 			Then you take turns firing at the other player's board: pick a letter and a number, then press Fire!
 			Hit every square of a ship to sink it. Sink all five ships to win."
@@ -243,7 +247,7 @@ describe("battleship", () => {
 		await press(game, s.bob, "join");
 		const r = await press(game, s.bob, "give_up");
 		expect(r.type).toBe(7);
-		expect(t.discord.redact(game.content).split("\n")[1]).toBe(
+		expect(t.discord.redact(textOf(game)).split("\n")[1]).toBe(
 			"<@<user:alice>> won! (Other player gave up). Players: <@<user:alice>>, <@<user:bob>>",
 		);
 	});
@@ -265,7 +269,7 @@ describe("battleship", () => {
 		// the message's buttons are a stage behind: the first press brings it up to date
 		const r = await press(game, s.bob, "give_up");
 		expect(r.type).toBe(7);
-		expect(t.discord.redact(game.content)).toMatchInlineSnapshot(`
+		expect(t.discord.redact(textOf(game))).toMatchInlineSnapshot(`
 			"**Battleship**
 			<@<user:alice>> vs <@<user:bob>>
 			<@<user:alice>>: placing ships
@@ -277,7 +281,7 @@ describe("battleship", () => {
 		expect(board.type).toBe(4);
 		const gaveUp = await press(game, s.bob, "give_up");
 		expect(gaveUp.type).toBe(7);
-		expect(t.discord.redact(game.content).split("\n")[1]).toBe(
+		expect(t.discord.redact(textOf(game)).split("\n")[1]).toBe(
 			"<@<user:alice>> won! (Other player gave up). Players: <@<user:alice>>, <@<user:bob>>",
 		);
 	});
@@ -309,7 +313,7 @@ describe("battleship", () => {
 		// (one process takes them one at a time: the race itself is in
 		// tests/unit/games/battleship-race.test.ts)
 		expect(answers.map((r) => r.type)).toEqual([7, 7]);
-		expect(t.discord.redact(game.content).split("\n")[2]).toBe(
+		expect(t.discord.redact(textOf(game)).split("\n")[2]).toBe(
 			"Both players are ready.",
 		);
 	});
@@ -318,15 +322,13 @@ describe("battleship", () => {
 		const s = setup();
 		const mark = t.discord.mark();
 		const ix = t.discord.slashCommand(s.general, s.alice, "play", [
-			{ type: 1, name: "battleship", options: [] },
+			{ type: 3, name: "game", value: "battleship" },
 		]);
 		const answer = await t.discord.waitForInteractionResponse(ix);
-		expect(answer.data.content).toBe("✓");
+		expect(textOf(answer.data)).toBe("✓");
 		const post = await t.discord.waitForBotMessage(s.general, {
 			after: mark,
 		});
-		expect(t.discord.redact(post.body.content)).toBe(
-			"<@<user:alice>> is starting a game of Battleship",
-		);
+		expect(t.discord.redact(textOf(post.body))).toBe(LOBBY);
 	});
 });

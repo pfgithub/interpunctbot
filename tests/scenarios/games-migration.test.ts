@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import { openDb, useBot } from "../harness/bot";
+import { textOf } from "../harness/layout";
 
 const gameId = (n: number) => n.toString(36).padStart(7, "0");
 
@@ -118,7 +119,7 @@ describe("games posted before the move to elements", () => {
 				t.discord.clickButton(msg, who, button),
 			);
 			shown[kind] =
-				r.type + " " + t.discord.redact(r.data.content).split("\n")[0];
+				r.type + " " + t.discord.redact(textOf(r.data)).split("\n")[0];
 			if (r.type !== 7) continue;
 			// the same button again: the game has moved on, so it only redraws the
 			// game as stored, with the element's own custom_ids at the new stage
@@ -126,7 +127,7 @@ describe("games posted before the move to elements", () => {
 				t.discord.clickButton(msg, who, button),
 			);
 			expect(stale.type).toBe(7);
-			expect(stale.data.content).toBe(r.data.content);
+			expect(textOf(stale.data)).toBe(textOf(r.data));
 			expect(JSON.stringify(stale.data.components)).toBe(
 				JSON.stringify(r.data.components),
 			);
@@ -138,7 +139,7 @@ describe("games posted before the move to elements", () => {
 			  "CALC": "7 \`\`\`",
 			  "CG": "7 It's your turn <@<user:alice>>",
 			  "CHK": "7 **Checkers**",
-			  "GOI": "4 <:error:<id>> This isn't your game - make your own.",
+			  "GOI": "4 <:error:0> This isn't your game - make your own.",
 			  "ITTT": "7 <@<user:alice>>'s turn (X)",
 			  "PS2": "7 -",
 			  "TTT": "7 It's your turn <@<user:alice>>, You are X",

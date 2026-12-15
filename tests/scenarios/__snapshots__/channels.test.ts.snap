@@ -2,49 +2,49 @@
 
 exports[`channel management > purge: more > the count must be a whole number > ip!purge -3 1`] = `
 [
-  "<@<user:owner>>, <:error:<id>> Message limit must be positive.",
+  "<@<user:owner>>, <:error:0> Message limit must be positive.",
 ]
 `;
 
 exports[`channel management > purge: more > the count must be a whole number > ip!purge 1`] = `
 [
-  "<@<user:owner>>, <:error:<id>> Usage: \`ip!purge <message count>\`
-I need a number here, written with digits, like 25.
-
-More info\\: - Numbers: \`ip!help /arg/number\` — Give a number, like 25.
-> Command Help: <https://interpunct.info/help/channels/purge>
-> Error Details: <https://interpunct.info/arg/number/not-found>",
+  "<@<user:owner>>, <:error:0> I need a number here, written with digits, like 25.
+Usage: \`ip!purge <message count>\`
+For example: \`ip!purge 4\`
+[Help: purge](<https://interpunct.info/help/channels/purge>)",
 ]
 `;
 
 exports[`channel management > purge: more > the count must be a whole number > ip!purge 1.5 1`] = `
 [
-  "<@<user:owner>>, <:error:<id>> Message limit must be an integer.",
+  "<@<user:owner>>, <:error:0> Message limit must be an integer.",
 ]
 `;
 
 exports[`channel management > purge: more > the count must be a whole number > ip!purge 3 4 1`] = `
 [
-  "<@<user:owner>>, <:error:<id>> Usage: \`ip!purge <message count>\`
-Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
-> Command Help: <https://interpunct.info/help/channels/purge>
-> Error Details: <https://interpunct.info/help/channels/purge>",
+  "<@<user:owner>>, <:error:0> There's more after the last option than I can use.
+Usage: \`ip!purge <message count>\`
+For example: \`ip!purge 4\`
+[Help: purge](<https://interpunct.info/help/channels/purge>)",
 ]
 `;
 
 exports[`channel management > purge: more > the count must be a whole number > ip!purge many 1`] = `
 [
-  "<@<user:owner>>, <:error:<id>> Usage: \`ip!purge <message count>\`
-I need a number here, written with digits, like 25.
-
-More info\\: - Numbers: \`ip!help /arg/number\` — Give a number, like 25.
-> Command Help: <https://interpunct.info/help/channels/purge>
-> Error Details: <https://interpunct.info/arg/number/not-found>",
+  "<@<user:owner>>, <:error:0> I need a number here, written with digits, like 25.
+Usage: \`ip!purge <message count>\`
+For example: \`ip!purge 4\`
+[Help: purge](<https://interpunct.info/help/channels/purge>)",
 ]
 `;
 
 exports[`channel management > registers /purge, /slowmode and /spoiler with these options > purge 1`] = `
 {
+  "contexts": [
+    0,
+  ],
+  "default_member_permissions": "8192",
   "description": "Delete the last messages in this channel, skipping pinned ones.",
   "name": "purge",
   "options": [
@@ -61,7 +61,11 @@ exports[`channel management > registers /purge, /slowmode and /spoiler with thes
 
 exports[`channel management > registers /purge, /slowmode and /spoiler with these options > slowmode 1`] = `
 {
-  "description": "Configure slowmode",
+  "contexts": [
+    0,
+  ],
+  "default_member_permissions": "16",
+  "description": "Change a channel's slowmode.",
   "name": "slowmode",
   "options": [
     {
@@ -106,7 +110,7 @@ exports[`channel management > registers /purge, /slowmode and /spoiler with thes
 
 exports[`channel management > removed and renamed commands > each notice > ip!channels spacing dash 1`] = `
 [
-  "<@<user:member>>, <:error:<id>> The command \`ip!channels spacing\` has been removed as part of inter·punct bot version 3.0.
+  "<@<user:member>>, <:error:0> The command \`ip!channels spacing\` has been removed as part of inter·punct bot version 3.0.
 
 Unfortunately, discord has removed the ability for bots to put spaces in channel names.	
 > Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
@@ -115,22 +119,16 @@ Unfortunately, discord has removed the ability for bots to put spaces in channel
 
 exports[`channel management > removed and renamed commands > each notice > ip!listroles 1`] = `
 [
-  "<@<user:member>>, <:error:<id>> The command \`ip!listRoles\` has been removed as part of inter·punct bot version 3.0.
+  "<@<user:member>>, <:error:0> The command \`ip!listRoles\` has been removed as part of inter·punct bot version 3.0.
 
 3.0	
 > Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 ]
 `;
 
-exports[`channel management > removed and renamed commands > each notice > ip!settings 1`] = `
-[
-  "<@<user:member>>, <:error:<id>> \`settings\` has been renamed to \`help\` as part of Interpunct Bot 3.0. See \`help\` for more information. Join the support server in \`about\` if you have any issues.",
-]
-`;
-
 exports[`channel management > removed and renamed commands > each notice > ip!settings listroles 1`] = `
 [
-  "<@<user:member>>, <:error:<id>> The command \`ip!settings listroles\` has been removed as part of inter·punct bot version 3.0.
+  "<@<user:member>>, <:error:0> The command \`ip!settings listroles\` has been removed as part of inter·punct bot version 3.0.
 
 Discord now has a builtin way for you to get the ID of roles by right clicking a role in the Roles section of settings. Also, most interpunct commands will now accept a role name instead of ID.	
 > Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
@@ -139,26 +137,26 @@ Discord now has a builtin way for you to get the ID of roles by right clicking a
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings lists 1`] = `
 [
-  "<@<user:member>>, <:error:<id>> \`settings lists\` has been renamed to \`lists [add/edit/remove]\` as part of Interpunct Bot 3.0. See \`help\` for more information. Join the support server in \`about\` if you have any issues.",
+  "<@<user:member>>, <:error:0> \`settings lists\` has been renamed to \`lists [add/edit/remove]\` as part of Interpunct Bot 3.0. See \`help\` for more information. Join the support server in \`about\` if you have any issues.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings prefix ! 1`] = `
 [
-  "<@<user:member>>, <:error:<id>> Usage: \`ip!settings prefix\`
-depricated",
+  "<@<user:member>>, \`ip!settings prefix\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings speedrun 1`] = `
 [
-  "<@<user:member>>, <:error:<id>> \`settings speedrun\` has been renamed to \`speedrun <add/remove/default>\` as part of Interpunct Bot 3.0. See \`help\` for more information. Join the support server in \`about\` if you have any issues.",
+  "<@<user:member>>, <:error:0> \`settings speedrun\` has been renamed to \`speedrun <add/remove/default>\` as part of Interpunct Bot 3.0. See \`help\` for more information. Join the support server in \`about\` if you have any issues.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > help pages > ip!help channels spacing 1`] = `
 [
-  "<@<user:member>>,  == **channels spacing** ==
+  "<@<user:member>>, 
+### channels spacing
 Usage\\: \`ip!channels spacing\`
 
 removed",
@@ -167,7 +165,8 @@ removed",
 
 exports[`channel management > removed and renamed commands > help pages > ip!help listroles 1`] = `
 [
-  "<@<user:member>>,  == **listroles** ==
+  "<@<user:member>>, 
+### listroles
 Usage\\: \`ip!listroles\`
 
 removed",
@@ -176,7 +175,8 @@ removed",
 
 exports[`channel management > removed and renamed commands > help pages > ip!help spoiler 1`] = `
 [
-  "<@<user:member>>,  == **spoiler** ==
+  "<@<user:member>>, 
+### spoiler
 Usage\\: \`ip!spoiler [text]\`
 Permissions\\: inter·punct needs Manage Messages.
 
@@ -189,42 +189,34 @@ Post an image or file as a spoiler.
 **inter·punct** [BOT]: Spoiler \\(with the file SPOILER\\_cat.png\\)
 
 **you**: ip!spoiler secret
-**inter·punct** [BOT]: @you, <:failure:<id>> Attach an image.
-
-**Full Help**: <https://interpunct.info/help/channels/spoiler?syntax=text>",
+**inter·punct** [BOT]: @you, <:error:0> Attach an image.",
 ]
 `;
 
 exports[`channel management > slowmode: more > argument errors 1`] = `
 [
-  "<@<user:owner>>, <:error:<id>> Usage: \`ip!slowmode set <channel> <duration>\`
-I need a length of time here, like 10s, 5m or 1h.
-
-More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
-> Command Help: <https://interpunct.info/help/channels/slowmode/set>
-> Error Details: <https://interpunct.info/arg/duration/not-found>",
+  "<@<user:owner>>, <:error:0> I need a length of time here, like 10s, 5m or 1h.
+Usage: \`ip!slowmode set <channel> <duration>\`
+For example: \`ip!slowmode set #other 45 minutes\`
+[Help: slowmode set](<https://interpunct.info/help/channels/slowmode/set>)",
 ]
 `;
 
 exports[`channel management > slowmode: more > argument errors 2`] = `
 [
-  "<@<user:owner>>, <:error:<id>> Usage: \`ip!slowmode set <channel> <duration>\`
-I need a length of time here, like 10s, 5m or 1h.
-
-More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
-> Command Help: <https://interpunct.info/help/channels/slowmode/set>
-> Error Details: <https://interpunct.info/arg/duration/not-found>",
+  "<@<user:owner>>, <:error:0> I need a length of time here, like 10s, 5m or 1h.
+Usage: \`ip!slowmode set <channel> <duration>\`
+For example: \`ip!slowmode set #other 45 minutes\`
+[Help: slowmode set](<https://interpunct.info/help/channels/slowmode/set>)",
 ]
 `;
 
 exports[`channel management > slowmode: more > argument errors 3`] = `
 [
-  "<@<user:owner>>, <:error:<id>> Usage: \`ip!slowmode set <channel> <duration>\`
-I need a channel here. Type # and pick the channel, or use its ID.
-
-More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
-> Command Help: <https://interpunct.info/help/channels/slowmode/set>
-> Error Details: <https://interpunct.info/arg/channel/not-found>",
+  "<@<user:owner>>, <:error:0> I need a channel here. Type # and pick the channel, or use its ID.
+Usage: \`ip!slowmode set <channel> <duration>\`
+For example: \`ip!slowmode set #other 45 minutes\`
+[Help: slowmode set](<https://interpunct.info/help/channels/slowmode/set>)",
 ]
 `;
 

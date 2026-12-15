@@ -31,12 +31,32 @@ describe("usage counters", () => {
 		},
 	});
 
-	function setup() {
+	/**
+	 * A guild; `settings` are columns of its row (JSON for the JSON ones), stored before
+	 * it's delivered, as the panels that set them store them.
+	 */
+	async function setup(
+		settings: (s: { auto: FakeChannel; general: FakeChannel }) => {
+			[column: string]: unknown;
+		} = () => ({}),
+	) {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const auto = guild.addChannel("auto");
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
+		const set = settings({ auto, general });
+		const row = Object.entries({ prefix: "ip!", ...set });
+		if (Object.keys(set).length)
+			await t.bot.query(
+				`insert into guilds (id, ${row.map(([k]) => k).join(", ")}) values (?, ${row.map(() => "?").join(", ")})`,
+				[
+					guild.id,
+					...row.map(([, v]) =>
+						typeof v === "string" ? v : JSON.stringify(v),
+					),
+				],
+			);
 		t.discord.deliverGuild(guild);
 		return { guild, general, auto, member, owner: guild.owner };
 	}
@@ -116,40 +136,42 @@ describe("usage counters", () => {
 	}
 
 	it("text commands by invocation kind: default prefix, mention, custom prefix", async () => {
-		const s = setup();
+		const s = await setup();
+		// a server whose prefix was changed in /settings
+		const custom = await setup(() => ({ prefix: "$" }));
 		const before = await settled();
 		// ping replies "Pong!" or "*misses*"
 		expect(await run(s.general, s.owner, "ip!ping")).toMatch(/Pong|misses/);
 		expect(
 			await run(s.general, s.owner, `<@${t.discord.botUser.id}> ping`),
 		).toMatch(/Pong|misses/);
-		await run(s.general, s.owner, "ip!set prefix $");
-		expect(await run(s.general, s.owner, "$ping")).toMatch(/Pong|misses/);
+		expect(await run(custom.general, custom.owner, "$ping")).toMatch(
+			/Pong|misses/,
+		);
 
 		await expectGrowth(before, {
-			"kind prefix_default": { count: 2, guilds: 1 },
+			"kind prefix_default": { count: 1, guilds: 1 },
 			"kind mention": { count: 1, guilds: 1 },
 			"kind prefix_custom": { count: 1, guilds: 1 },
 			"command prefix_default|ping": { count: 1, guilds: 1 },
-			"command prefix_default|set prefix": { count: 1, guilds: 1 },
 			"command mention|ping": { count: 1, guilds: 1 },
 			"command prefix_custom|ping": { count: 1, guilds: 1 },
 			"result prefix_default|ping|ok": { count: 1, guilds: 1 },
 			"result mention|ping|ok": { count: 1, guilds: 1 },
 			"result prefix_custom|ping|ok": { count: 1, guilds: 1 },
 			// prefix commands need the Message Content intent; mentions don't
-			"message_content text_command": { count: 3, guilds: 1 },
+			"message_content text_command": { count: 2, guilds: 2 },
 		});
 	});
 
 	it("text commands in DMs: kind dm, no guild, no Message Content use", async () => {
-		const s = setup();
+		const s = await setup();
 		const dm = t.discord.dmChannelFor(s.member);
 		const before = await settled();
 		expect(await run(dm, s.member, "ping")).toMatch(/Pong|misses/);
 		expect(await run(dm, s.member, "ip!ping")).toMatch(/Pong|misses/);
 		expect(await run(dm, s.member, "notacommandatall")).toContain(
-			"not found",
+			"I don't know the command",
 		);
 
 		await expectGrowth(before, {
@@ -163,21 +185,17 @@ describe("usage counters", () => {
 	});
 
 	it("results: denied (permissions) and unknown commands", async () => {
-		const s = setup();
+		const s = await setup();
 		const before = await settled();
-		expect(
-			await run(
-				s.general,
-				s.member,
-				`ip!autodelete add 1s channel <#${s.auto.id}>`,
-			),
-		).toContain("You need permisison");
+		expect(await run(s.general, s.member, "ip!autodelete")).toContain(
+			"You need the **Manage Server** permission",
+		);
 		expect(await run(s.general, s.member, "ip!notacommandatall")).toContain(
-			"not found",
+			"I don't know the command",
 		);
 
 		await expectGrowth(before, {
-			"result prefix_default|autodelete add|denied": {
+			"result prefix_default|autodelete|denied": {
 				count: 1,
 				guilds: 1,
 			},
@@ -188,23 +206,20 @@ describe("usage counters", () => {
 	});
 
 	it("slash commands (with subcommands), buttons", async () => {
-		const s = setup();
+		const s = await setup();
 		const before = await settled();
 		const ping = t.discord.slashCommand(s.general, s.member, "ping");
 		expect(
 			(await t.discord.waitForInteractionResponse(ping)).data.content,
 		).toMatch(/Pong|misses/);
-		const setPrefix = t.discord.slashCommand(s.general, s.member, "set", [
-			{
-				type: 1,
-				name: "prefix",
-				options: [{ type: 3, name: "to", value: "!!" }],
-			},
-		]);
+		const settings = t.discord.slashCommand(
+			s.general,
+			s.member,
+			"settings",
+		);
 		expect(
-			(await t.discord.waitForInteractionResponse(setPrefix)).data
-				.content,
-		).toContain("You need permisison");
+			(await t.discord.waitForInteractionResponse(settings)).data.content,
+		).toContain("You need the **Manage Server** permission");
 		const msg = t.discord.userSends(s.general, s.member, "some message");
 		await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(msg, s.member, "#5#NONE"),
@@ -218,7 +233,7 @@ describe("usage counters", () => {
 			"kind component": { count: 2, guilds: 1 },
 			"command slash|/ping": { count: 1, guilds: 1 },
 			"result slash|/ping|ok": { count: 1, guilds: 1 },
-			"result slash|/set prefix|denied": { count: 1, guilds: 1 },
+			"result slash|/settings|denied": { count: 1, guilds: 1 },
 			"result component|NONE|ok": { count: 1, guilds: 1 },
 			// a custom_id the code doesn't know is never stored as is
 			"command component|unknown": { count: 1, guilds: 1 },
@@ -226,8 +241,8 @@ describe("usage counters", () => {
 	});
 
 	it("distinct guilds per key: several uses in a guild count once", async () => {
-		const a = setup();
-		const b = setup();
+		const a = await setup();
+		const b = await setup();
 		const before = await settled();
 		for (const s of [a, a, a, b]) await run(s.general, s.member, "ip!ping");
 		await expectGrowth(before, {
@@ -237,9 +252,13 @@ describe("usage counters", () => {
 	});
 
 	it("custom commands are counted by type, never by name", async () => {
-		const s = setup();
 		const name = "zebra" + Math.random().toString(36).slice(2, 8);
-		await run(s.general, s.owner, `ip!command add ${name} hello there`);
+		// a saved reply, as /command stores it
+		const s = await setup(() => ({
+			custom_commands: {
+				[name]: { type: "command", text: "hello there" },
+			},
+		}));
 		const before = await settled();
 		expect(await run(s.general, s.member, `ip!${name}`)).toContain(
 			"hello there",
@@ -256,13 +275,21 @@ describe("usage counters", () => {
 	});
 
 	it("autodelete matches by rule type; content-based rules also count as Message Content use", async () => {
-		const s = setup();
-		await run(
-			s.general,
-			s.owner,
-			`ip!autodelete add 1s channel <#${s.auto.id}>`,
-		);
-		await run(s.general, s.owner, "ip!autodelete add 1s prefix !!");
+		// a channel rule and a prefix rule, as the autodelete panel stores them
+		const s = await setup(({ auto }) => ({
+			autodelete: {
+				rules: [
+					{
+						type: "channel",
+						channel: auto.id,
+						duration: 1000,
+						id: 1,
+					},
+					{ type: "prefix", prefix: "!!", duration: 1000, id: 2 },
+				],
+				nextID: 3,
+			},
+		}));
 		const before = await settled();
 		t.discord.userSends(s.auto, s.member, "hello");
 		t.discord.userSends(s.auto, s.member, "hello again");
@@ -277,18 +304,24 @@ describe("usage counters", () => {
 	});
 
 	it("welcome and goodbye messages sent, and guilds using any command", async () => {
-		const s = setup();
+		// welcome and goodbye messages, as /msgs setup stores them
+		const s = await setup(({ general }) => ({
+			events: {
+				userJoin: {
+					action: "message",
+					message: "hi {Mention}",
+					channel: general.id,
+				},
+				userLeave: {
+					action: "message",
+					message: "bye {Name}",
+					channel: general.id,
+				},
+			},
+		}));
 		const before = await settled();
-		await run(
-			s.general,
-			s.owner,
-			`ip!messages set welcome <#${s.general.id}> hi {Mention}`,
-		);
-		await run(
-			s.general,
-			s.owner,
-			`ip!messages set goodbye <#${s.general.id}> bye {Name}`,
-		);
+		await run(s.general, s.owner, "ip!ping");
+		await run(s.general, s.owner, "ip!ping");
 		const newbie = t.discord.makeUser("newbie");
 		let start = t.discord.mark();
 		s.guild.addMember(newbie);
@@ -305,7 +338,7 @@ describe("usage counters", () => {
 	});
 
 	it("message tools: the right-click menu, its buttons, the Write button and modals", async () => {
-		const s = setup();
+		const s = await setup();
 		await run(s.general, s.owner, "ip!sendmsg");
 		const prompt = t.discord.botMessagesIn(s.general).at(-1)!;
 		const before = await settled();
@@ -365,7 +398,7 @@ describe("usage counters", () => {
 	});
 
 	it("the table holds counts and code-defined names only: no ids, no message content", async () => {
-		const s = setup();
+		const s = await setup();
 		const secret = "zebra-secret-" + Math.random().toString(36).slice(2);
 		await run(s.general, s.owner, "ip!autodelete add 1s prefix " + secret);
 		await run(s.general, s.owner, `ip!${secret}`);

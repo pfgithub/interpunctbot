@@ -23,7 +23,7 @@ exports[`help panel > opens on the categories, and each category lists its topic
 "inter·punct (only owner, edited, owner used /help):
   ## 🎲 Games and fun
   -# Games your members play with buttons, and small commands.
-  **Games**
+  **Games** · /play
   -# Games members play in a channel with buttons, alone or against each other
   **Fun**
   -# Reminders, minesweeper and other small commands

@@ -772,7 +772,7 @@ export const quickrankPanel = element<State, Msg, InServer>({
 				if (reserved)
 					return {
 						response: warn(
-							`${code(reserved)} can't be a name: choose another.`,
+							`${code(reserved)} can't be a name. Choose another.`,
 						),
 					};
 				const taken = names.find((n) =>

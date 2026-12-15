@@ -35,17 +35,27 @@ describe("interaction responses", () => {
 		return t.discord.interactionResponses.get(ix.id)!;
 	}
 
-	async function grantRoleButton(
-		s: ReturnType<typeof setup>,
-	): Promise<FakeMessage> {
-		const start = t.discord.mark();
-		t.discord.userSends(
+	/** A role button for @cool, as /panel posts it (`GRANTROLE|<role>|<sender>`). */
+	function grantRoleButton(s: ReturnType<typeof setup>): FakeMessage {
+		const msg = t.discord.existingMessage(
 			s.general,
-			s.owner,
-			`ip!grantrolebtn Cool <@&${s.cool.id}>`,
+			t.discord.botUser,
+			"Get a role",
 		);
-		await t.discord.waitForBotMessage(s.general, { after: start });
-		return t.discord.botMessagesIn(s.general).at(-1)!;
+		msg.components = [
+			{
+				type: 1,
+				components: [
+					{
+						type: 2,
+						style: 2,
+						label: "Cool",
+						custom_id: `GRANTROLE|${s.cool.id}|${s.owner.id}`,
+					},
+				],
+			},
+		];
+		return msg;
 	}
 	const customId = (msg: FakeMessage) =>
 		(msg.components as any[])[0].components[0].custom_id as string;
@@ -98,13 +108,13 @@ describe("interaction responses", () => {
 			["callback", 4],
 		]);
 		expect(t.discord.redact(responses[0].data.content)).toBe(
-			"<:success:<id>> it works! This is the default webpage for this web server.",
+			"<:success:0> it works! This is the default webpage for this web server.",
 		);
 	});
 
 	it("a button handler slower than 3 s is deferred in time, then answered with a followup", async () => {
 		const s = setup();
-		const msg = await grantRoleButton(s);
+		const msg = grantRoleButton(s);
 		t.discord.slowRoutes.set(
 			"PUT /guilds/:guild_id/members/:user_id/roles/:role_id",
 			3200,
@@ -117,14 +127,14 @@ describe("interaction responses", () => {
 		]);
 		expect(responses[1].data.flags & EPHEMERAL).toBe(EPHEMERAL);
 		expect(t.discord.redact(responses[1].data.content)).toBe(
-			"<:success:<id>> Given role <@&<role:cool>>. Press the button again to undo.",
+			"You have <@&<role:cool>> now. Press the button again to take it off.",
 		);
 		expect(s.guild.members.get(s.alice.id)!.roles).toContain(s.cool.id);
 	});
 
 	it("a fast button handler isn't deferred", async () => {
 		const s = setup();
-		const msg = await grantRoleButton(s);
+		const msg = grantRoleButton(s);
 		const ix = t.discord.clickButton(msg, s.alice, customId(msg));
 		const responses = await waitResponses(ix, 1, 2500);
 		expect(responses.map((r) => [r.kind, r.type])).toEqual([

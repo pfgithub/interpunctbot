@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { rowsOf, textOf } from "../harness/layout";
 
 const PATCH_MSG = "PATCH /channels/:channel_id/messages/:message_id";
 const POST_MSG = "POST /channels/:channel_id/messages";
@@ -66,7 +67,7 @@ describe("trivia, randomword and calculator from /play", () => {
 		});
 		const mark = t.discord.mark();
 		const ix = t.discord.slashCommand(s.general, s.alice, "play", [
-			{ type: 1, name: "trivia", options: [] },
+			{ type: 3, name: "game", value: "trivia" },
 		]);
 		const answer = await t.discord.waitForInteractionResponse(ix);
 		expect(answer.type).toBe(4);
@@ -117,7 +118,7 @@ describe("trivia, randomword and calculator from /play", () => {
 		});
 		const mark = t.discord.mark();
 		const ix = t.discord.slashCommand(s.general, s.alice, "play", [
-			{ type: 1, name: "randomword", options: [] },
+			{ type: 3, name: "game", value: "randomword" },
 		]);
 		const answer = await t.discord.waitForInteractionResponse(ix);
 		expect(shown(answer.data)).toEqual({
@@ -152,7 +153,7 @@ describe("trivia, randomword and calculator from /play", () => {
 		const s = setup();
 		const mark = t.discord.mark();
 		const ix = t.discord.slashCommand(s.general, s.alice, "play", [
-			{ type: 1, name: "calculator", options: [] },
+			{ type: 3, name: "game", value: "calculator" },
 		]);
 		const answer = await t.discord.waitForInteractionResponse(ix);
 		expect(shown(answer.data)).toEqual({
@@ -163,9 +164,10 @@ describe("trivia, randomword and calculator from /play", () => {
 		const post = await t.discord.waitForBotMessage(s.general, {
 			after: mark,
 		});
-		expect(post.body.content).toBe("```\n0\n```");
+		// a board: one box, the display then the buttons
+		expect(textOf(post.body)).toBe("```\n0\n```");
 		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
-		const seven = (post.body.components as any[])
+		const seven = rowsOf(post.body)
 			.flatMap((r) => r.components)
 			.find((b) => b.label === "7").custom_id;
 		const bob = await t.discord.waitForInteractionResponse(
@@ -175,6 +177,6 @@ describe("trivia, randomword and calculator from /play", () => {
 		const alice = await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(msg, s.alice, seven),
 		);
-		expect(alice.data.content).toBe("```\n7\n```");
+		expect(textOf(alice.data)).toBe("```\n7\n```");
 	});
 });

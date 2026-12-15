@@ -1,8 +1,10 @@
 // /autopublish add: a rule (stored with the autodelete rules) that publishes every new
-// message in an announcement channel. Who may add one, what it answers, and the rule at work.
+// message in an announcement channel. Who may add one, what it answers, the rule at work,
+// and its card on the autodelete panel, where it's deleted.
 
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
+import { lastMessage, panelSession, play } from "../harness/panels";
 import {
 	ALL_PERMISSIONS,
 	Perm,
@@ -60,14 +62,14 @@ describe("/autopublish", () => {
 					]
 				: [],
 		});
-		const managers = guild.addRole("bot managers");
+		const admins = guild.addRole("admins", Perm.ManageGuild);
 		const mods = guild.addRole("mods", Perm.ManageMessages);
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
-		const manager = t.discord.makeUser("manager");
-		guild.addMember(manager, [managers]);
-		const managerMod = t.discord.makeUser("manager-mod");
-		guild.addMember(managerMod, [managers, mods]);
+		const admin = t.discord.makeUser("admin");
+		guild.addMember(admin, [admins]);
+		const adminMod = t.discord.makeUser("admin-mod");
+		guild.addMember(adminMod, [admins, mods]);
 		const mod = t.discord.makeUser("mod");
 		guild.addMember(mod, [mods]);
 		t.discord.deliverGuild(guild);
@@ -75,15 +77,13 @@ describe("/autopublish", () => {
 			guild,
 			general,
 			news,
-			managers,
 			member,
-			manager,
-			managerMod,
+			admin,
+			adminMod,
 			mod,
 			owner: guild.owner,
 		};
 	}
-	type S = ReturnType<typeof setup>;
 
 	async function run(
 		channel: FakeChannel,
@@ -103,15 +103,6 @@ describe("/autopublish", () => {
 		return t.discord.redact(
 			(await run(channel, user, target)).data.content,
 		);
-	}
-	async function setManagerRole(s: S) {
-		const start = t.discord.mark();
-		t.discord.userSends(
-			s.general,
-			s.owner,
-			`ip!set managebotrole <@&${s.managers.id}>`,
-		);
-		await t.discord.waitForBotMessage(s.general, { after: start });
 	}
 	async function storedRules(guildId: string): Promise<unknown[]> {
 		const [row] = await t.bot.query<{ autodelete: string | null }>(
@@ -147,7 +138,11 @@ describe("/autopublish", () => {
 		);
 		expect(normalized).toMatchInlineSnapshot(`
 			{
-			  "description": "Automatically publish announcements",
+			  "contexts": [
+			    0,
+			  ],
+			  "default_member_permissions": "8224",
+			  "description": "Publish new messages in an announcement channel automatically.",
 			  "name": "autopublish",
 			  "options": [
 			    {
@@ -174,9 +169,16 @@ describe("/autopublish", () => {
 
 	it("add: only accepts announcement channels", async () => {
 		const s = setup();
+		// Discord's channel picker offers only announcement channels (channel_types), so only
+		// an outdated or forged command gets here: the answer is the channel argument's
+		// usage error, which doesn't say why the channel was refused
 		const r = await run(s.general, s.owner, s.general);
 		expect(r.data.content).toMatchInlineSnapshot(
-			`"× Error: error in argument [this kind of channel can't be used here]: this kind of channel can't be used here"`,
+			`
+			"<:error:0> I need a channel here. Type # and pick the channel, or use its ID.
+			Usage: \`/autopublish add channel:<channel>\`
+			[Help: autopublish add](<https://interpunct.info/help/autopublish/add>)"
+		`,
 		);
 	});
 
@@ -193,7 +195,7 @@ describe("/autopublish", () => {
 			    },
 			    "components": [],
 			    "content": "These types of messages will be automatically published.
-			> To remove this rule, \`ip!autodelete remove 1\`",
+			> To remove it, use \`/autodelete\`",
 			  },
 			  "kind": "callback",
 			  "type": 4,
@@ -232,27 +234,46 @@ describe("/autopublish", () => {
 		expect(await errorsFor(s.guild.id)).toEqual([]);
 	});
 
-	it("is listed by autodelete list", async () => {
+	it("shows on the autodelete panel, and is deleted there", async () => {
 		const s = setup();
 		await run(s.general, s.owner, s.news);
-		const ix = t.discord.slashCommand(s.general, s.owner, "autodelete", [
-			sub("list"),
+		const session = panelSession(t.discord, s.guild);
+		await play(session, [
+			{ as: "owner", in: "general", slash: "autodelete" },
 		]);
-		const list = await t.discord.waitForInteractionResponse(ix);
-		expect(t.discord.redact(list.data.content)).toMatchInlineSnapshot(`
-			"Autodelete Rules:
-			(Remove with /autodelete remove)
-			1 - Automatically publish messages in <#<channel:news>>"
+		expect(lastMessage(session, "general", "owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used /autodelete):
+			  ## 🧹 Autodelete
+			  -# 1 rule
+			  📣 #news · published automatically
+			  -# Every new announcement goes to the servers following it
+			  [‹ All settings]
+			  [Edit]
+			  [➕ Add a rule]"
 		`);
-		const start = t.discord.mark();
-		t.discord.userSends(s.general, s.owner, "ip!autodelete list");
-		const text = await t.discord.waitForBotMessage(s.general, {
-			after: start,
-		});
-		expect(t.discord.redact(text.body.content)).toMatchInlineSnapshot(`
-			"<@<user:owner>>,  Autodelete Rules:
-			\`ip!autodelete remove 1\` - Automatically publish messages in <#<channel:news>>"
+		await play(session, [{ click: "Edit" }]);
+		expect(lastMessage(session, "general", "owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /autodelete):
+			  📣 #news · published automatically
+			  -# Every new announcement goes to the servers following it
+			  -# This kind of rule can only be deleted here.
+			  [‹ Back] [Delete this rule]
+			  [Edit]"
 		`);
+		await play(session, [{ click: "Delete this rule" }]);
+		expect(lastMessage(session, "general", "owner")).toContain(
+			"No rules yet.",
+		);
+		expect(await storedRules(s.guild.id)).toEqual([]);
+		const msg = t.discord.userSends(s.news, s.member, "not published");
+		await new Promise((r) => setTimeout(r, 500));
+		expect(
+			t.discord.calls.filter(
+				(c) =>
+					c.route === CROSSPOST_ROUTE &&
+					c.params.message_id === msg.id,
+			),
+		).toEqual([]);
 	});
 
 	it("add: refuses past the server's limit", async () => {
@@ -261,7 +282,7 @@ describe("/autopublish", () => {
 		const r = await run(s.general, s.owner, s.news);
 		expect(r.data.flags).toBe(EPHEMERAL);
 		expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(`
-			"× Error: This server has reached its autodelete limit (1).
+			"<:error:0> This server has reached its autodelete limit (1).
 			> To increase this limit, ask on the support server
 			> Make sure to include your server id which is \`<guild:test guild>\`
 			> https://interpunct.info/support"
@@ -270,21 +291,17 @@ describe("/autopublish", () => {
 	});
 
 	describe("who may", () => {
-		it("Manage Server, or the manage-bot role, and also Manage Messages", async () => {
+		it("Manage Server and Manage Messages", async () => {
 			const s = setup();
 			expect(await says(s.general, s.mod, s.news)).toMatchInlineSnapshot(
-				`"× Error: You need permisison to \`Manage Server\` to use this command"`,
-			);
-			await setManagerRole(s);
-			expect(await says(s.general, s.mod, s.news)).toMatchInlineSnapshot(
-				`"× Error: You need permisison to \`Manage Server\` or the role @bot managers to use this command"`,
+				`"<:error:0> You need the **Manage Server** permission to use </autopublish add:<id>>."`,
 			);
 			expect(
-				await says(s.general, s.manager, s.news),
+				await says(s.general, s.admin, s.news),
 			).toMatchInlineSnapshot(
-				`"× Error: You need permisison to \`Manage Messages\` to use this command"`,
+				`"<:error:0> You need the **Manage Messages** permission to use </autopublish add:<id>>."`,
 			);
-			expect(await says(s.general, s.managerMod, s.news)).toContain(
+			expect(await says(s.general, s.adminMod, s.news)).toContain(
 				"automatically published",
 			);
 		});
@@ -294,7 +311,7 @@ describe("/autopublish", () => {
 			expect(
 				await says(s.general, s.owner, s.news),
 			).toMatchInlineSnapshot(
-				`"× Error: <@<user:bot>> needs permission to \`Manage Messages\` in <#<channel:news>> to use this command."`,
+				`"<:error:0> I need the **Manage Messages** permission in <#<channel:news>> to use </autopublish add:<id>>. Give it to my role in the channel's permissions, then try again."`,
 			);
 			const lacking = setup({
 				botPermissions:
@@ -304,7 +321,7 @@ describe("/autopublish", () => {
 			});
 			expect(
 				await says(lacking.general, lacking.owner, lacking.news),
-			).toContain("needs permission to `Manage Messages` in");
+			).toContain("I need the **Manage Messages** permission in");
 			expect(await storedRules(s.guild.id)).toEqual([]);
 		});
 
@@ -313,7 +330,7 @@ describe("/autopublish", () => {
 			expect(
 				await says(s.general, s.member, s.general),
 			).toMatchInlineSnapshot(
-				`"× Error: You need permisison to \`Manage Server\` to use this command"`,
+				`"<:error:0> You need the **Manage Server** permission to use </autopublish add:<id>>."`,
 			);
 		});
 	});

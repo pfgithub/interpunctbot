@@ -1,17 +1,22 @@
+// Autodelete rules at work: what each kind of rule deletes, what it leaves, and the Discord
+// errors it expects. Rules are added on the autodelete panel (autodelete-slash.test.ts).
+
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { addRuleSteps, type RuleParts } from "../harness/autodelete";
 import {
 	ALL_PERMISSIONS,
 	Perm,
 	type FakeMessage,
 } from "../harness/fake-discord";
+import { lastMessage, panelSession, play } from "../harness/panels";
 
 const DELETE_ROUTE = "DELETE /channels/:channel_id/messages/:message_id";
 
 describe("autodelete", () => {
 	const t = useBot();
 
-	/** Fresh guild: owner runs commands in #config; rules target #auto. */
+	/** Fresh guild: owner opens the panel in #config; rules target #auto. */
 	function setup() {
 		const guild = t.discord.createGuild();
 		const config = guild.addChannel("config");
@@ -19,19 +24,20 @@ describe("autodelete", () => {
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
-		return { guild, config, auto, member, owner: guild.owner };
+		const session = panelSession(t.discord, guild);
+		return { guild, config, auto, member, owner: guild.owner, session };
 	}
 
+	/** Adds a rule on the panel; returns the panel as it shows afterwards. */
 	async function addRule(
 		s: ReturnType<typeof setup>,
-		rule: string,
+		rule: RuleParts,
 	): Promise<string> {
-		const start = t.discord.mark();
-		t.discord.userSends(s.config, s.owner, "ip!autodelete add " + rule);
-		const reply = await t.discord.waitForBotMessage(s.config, {
-			after: start,
-		});
-		return t.discord.redact(reply.body.content);
+		await play(s.session, [
+			{ as: "owner", in: "config", slash: "autodelete" },
+			...addRuleSteps(rule),
+		]);
+		return lastMessage(s.session, "config", "owner");
 	}
 
 	function waitForDelete(msg: FakeMessage, timeout = 5000) {
@@ -61,13 +67,19 @@ describe("autodelete", () => {
 		);
 	}
 
-	it("channel rule: confirms, then deletes messages in that channel after the duration", async () => {
+	it("channel rule: shows on the panel, then deletes messages in that channel after the time", async () => {
 		const s = setup();
-		expect(await addRule(s, `1s channel <#${s.auto.id}>`))
+		expect(await addRule(s, { in: ["auto"], after: "1s" }))
 			.toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:success:<id>> These types of messages will be automatically deleted after 1 second.
-			> To remove this rule, \`ip!autodelete remove 1\`"
-		`);
+				"inter·punct (only owner, edited, owner used /autodelete):
+				  ## 🧹 Autodelete
+				  -# 1 rule
+				  #auto · after 1 second
+				  -# Every message
+				  [‹ All settings]
+				  [Edit]
+				  [➕ Add a rule]"
+			`);
 
 		const sentAt = Date.now();
 		const msg = t.discord.userSends(s.auto, s.member, "hello");
@@ -79,17 +91,27 @@ describe("autodelete", () => {
 
 	it("channel rule: leaves other channels alone", async () => {
 		const s = setup();
-		await addRule(s, `1s channel <#${s.auto.id}>`);
+		await addRule(s, { in: ["auto"], after: "1s" });
 		const msg = t.discord.userSends(s.config, s.member, "hello");
 		await expectNotDeleted(msg, 1800);
 	});
 
 	it("prefix rule", async () => {
 		const s = setup();
-		expect(await addRule(s, "1s prefix https://tenor.com/"))
-			.toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:success:<id>> These types of messages will be automatically deleted after 1 second.
-			> To remove this rule, \`ip!autodelete remove 1\`"
+		expect(
+			await addRule(s, {
+				which: { prefixes: ["https://tenor.com/"] },
+				after: "1s",
+			}),
+		).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /autodelete):
+			  ## 🧹 Autodelete
+			  -# 1 rule
+			  Every channel · after 1 second
+			  -# Messages starting with \`https://tenor.com/\`
+			  [‹ All settings]
+			  [Edit]
+			  [➕ Add a rule]"
 		`);
 		const gif = t.discord.userSends(
 			s.auto,
@@ -105,7 +127,8 @@ describe("autodelete", () => {
 		const s = setup();
 		const other = t.discord.makeUser("other");
 		s.guild.addMember(other);
-		await addRule(s, `1s user <@${s.member.id}>`);
+		s.session.users.set("other", other);
+		await addRule(s, { from: ["member"], after: "1s" });
 		const fromMember = t.discord.userSends(s.auto, s.member, "hi");
 		const fromOther = t.discord.userSends(s.auto, other, "hi");
 		await waitForDelete(fromMember);
@@ -117,7 +140,8 @@ describe("autodelete", () => {
 		const muted = s.guild.addRole("muted");
 		const mutedUser = t.discord.makeUser("muted-user");
 		s.guild.addMember(mutedUser, [muted]);
-		await addRule(s, `1s role <@&${muted.id}>`);
+		s.session.roles.set("muted", muted);
+		await addRule(s, { from: ["muted"], after: "1s" });
 		const fromMuted = t.discord.userSends(s.auto, mutedUser, "hi");
 		const fromMember = t.discord.userSends(s.auto, s.member, "hi");
 		await waitForDelete(fromMuted);
@@ -126,7 +150,7 @@ describe("autodelete", () => {
 
 	it("textonly rule: deletes plain text, keeps links and attachments", async () => {
 		const s = setup();
-		await addRule(s, `1s textonly <#${s.auto.id}>`);
+		await addRule(s, { in: ["auto"], which: "chat", after: "1s" });
 		const text = t.discord.userSends(s.auto, s.member, "just chatting");
 		const link = t.discord.userSends(
 			s.auto,
@@ -151,7 +175,7 @@ describe("autodelete", () => {
 
 	it("{{DoNotDelete}} bypasses the rule for people with Manage Messages", async () => {
 		const s = setup();
-		await addRule(s, `1s channel <#${s.auto.id}>`);
+		await addRule(s, { in: ["auto"], after: "1s" });
 		const byOwner = t.discord.userSends(
 			s.auto,
 			s.owner,
@@ -168,72 +192,79 @@ describe("autodelete", () => {
 
 	it("pinning a message cancels its pending autodelete", async () => {
 		const s = setup();
-		await addRule(s, `2s channel <#${s.auto.id}>`);
+		await addRule(s, { in: ["auto"], after: "2s" });
 		const msg = t.discord.userSends(s.auto, s.member, "important");
 		await new Promise((r) => setTimeout(r, 300));
 		t.discord.userPins(msg, s.owner);
 		await expectNotDeleted(msg, 2500);
 	});
 
-	it("requires Manage Channels + Manage Server to add rules", async () => {
+	it("requires Manage Server and Manage Messages to open the panel", async () => {
 		const s = setup();
-		const start = t.discord.mark();
-		t.discord.userSends(
-			s.config,
-			s.member,
-			`ip!autodelete add 1s channel <#${s.auto.id}>`,
-		);
-		const reply = await t.discord.waitForBotMessage(s.config, {
-			after: start,
-		});
-		expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:<id>> You need permisison to \`Manage Channels\` to use this command"`,
-		);
+		await play(s.session, [
+			{ as: "member", in: "config", slash: "autodelete" },
+		]);
+		expect(lastMessage(s.session, "config", "member"))
+			.toMatchInlineSnapshot(`
+			"inter·punct (only member, member used /autodelete):
+			  :error: You need the **Manage Server** permission to use /autodelete."
+		`);
 	});
 
 	it("a month prints as one month, in the confirmation and the list", async () => {
-		// durationFormat is shared with /autodelete (known bugs 16, 17)
+		// durationFormat (known bugs 16, 17)
 		const s = setup();
-		expect(await addRule(s, `1mo channel <#${s.auto.id}>`)).toContain(
-			"automatically deleted after 1 month.\n",
-		);
-		await addRule(s, "1y prefix !!");
-		const start = t.discord.mark();
-		t.discord.userSends(s.config, s.owner, "ip!autodelete list");
-		const list = await t.discord.waitForBotMessage(s.config, {
-			after: start,
-		});
-		expect(t.discord.redact(list.body.content)).toMatchInlineSnapshot(`
-			"<@<user:owner>>,  Autodelete Rules:
-			\`ip!autodelete remove 1\` - Remove messages in <#<channel:auto>> after 1 month
-			\`ip!autodelete remove 2\` - Remove messages starting with !! after 1 year"
+		await addRule(s, { in: ["auto"], after: "1mo" });
+		expect(await addRule(s, { which: { prefixes: ["!!"] }, after: "1y" }))
+			.toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /autodelete):
+			  ## 🧹 Autodelete
+			  -# 2 rules
+			  #auto · after 1 month
+			  -# Every message
+			  Every channel · after 1 year
+			  -# Messages starting with \`!!\`
+			  [‹ All settings]
+			  [Edit]
+			  [Edit]
+			  [➕ Add a rule]"
 		`);
 	});
 
 	it("lists and removes rules", async () => {
 		const s = setup();
-		await addRule(s, `1s channel <#${s.auto.id}>`);
-		await addRule(s, "5m prefix !!");
-
-		let start = t.discord.mark();
-		t.discord.userSends(s.config, s.owner, "ip!autodelete list");
-		const list = await t.discord.waitForBotMessage(s.config, {
-			after: start,
-		});
-		expect(t.discord.redact(list.body.content)).toMatchInlineSnapshot(`
-			"<@<user:owner>>,  Autodelete Rules:
-			\`ip!autodelete remove 1\` - Remove messages in <#<channel:auto>> after 1 second
-			\`ip!autodelete remove 2\` - Remove messages starting with !! after 5 minutes"
+		await addRule(s, { in: ["auto"], after: "1s" });
+		expect(await addRule(s, { which: { prefixes: ["!!"] }, after: "5m" }))
+			.toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /autodelete):
+			  ## 🧹 Autodelete
+			  -# 2 rules
+			  #auto · after 1 second
+			  -# Every message
+			  Every channel · after 5 minutes
+			  -# Messages starting with \`!!\`
+			  [‹ All settings]
+			  [Edit]
+			  [Edit]
+			  [➕ Add a rule]"
 		`);
 
-		start = t.discord.mark();
-		t.discord.userSends(s.config, s.owner, "ip!autodelete remove 1");
-		const removed = await t.discord.waitForBotMessage(s.config, {
-			after: start,
-		});
-		expect(t.discord.redact(removed.body.content)).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:success:<id>> Autodelete rule removed"`,
-		);
+		// the first rule's Edit, then Delete this rule
+		await play(s.session, [
+			{ click: "Edit", on: { contains: "#auto · after 1 second" } },
+			{ click: "Delete this rule" },
+		]);
+		expect(lastMessage(s.session, "config", "owner"))
+			.toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /autodelete):
+			  ## 🧹 Autodelete
+			  -# 1 rule
+			  Every channel · after 5 minutes
+			  -# Messages starting with \`!!\`
+			  [‹ All settings]
+			  [Edit]
+			  [➕ Add a rule]"
+		`);
 
 		const msg = t.discord.userSends(s.auto, s.member, "survives now");
 		await expectNotDeleted(msg, 1800);
@@ -243,7 +274,7 @@ describe("autodelete", () => {
 
 	it("channel rule: deletes webhook messages too (PluralKit, crossposts, integrations)", async () => {
 		const s = setup();
-		await addRule(s, `1s channel <#${s.auto.id}>`);
+		await addRule(s, { in: ["auto"], after: "1s" });
 		const msg = t.discord.webhookSends(
 			s.auto,
 			"PluralKit proxy",
@@ -256,8 +287,9 @@ describe("autodelete", () => {
 		// Webhook messages have no member: the role rule must not read one.
 		const s = setup();
 		const someRole = s.guild.addRole("some role");
-		await addRule(s, `1s role <@&${someRole.id}>`);
-		await addRule(s, `1s channel <#${s.auto.id}>`);
+		s.session.roles.set("some role", someRole);
+		await addRule(s, { from: ["some role"], after: "1s" });
+		await addRule(s, { in: ["auto"], after: "1s" });
 		const msg = t.discord.webhookSends(
 			s.auto,
 			"PluralKit proxy",
@@ -270,7 +302,7 @@ describe("autodelete", () => {
 	it("a message deleted before its autodelete fires is not reported as an error", async () => {
 		// Unknown Message (10008) is expected here, not an error to report.
 		const s = setup();
-		await addRule(s, `1s channel <#${s.auto.id}>`);
+		await addRule(s, { in: ["auto"], after: "1s" });
 		const msg = t.discord.userSends(
 			s.auto,
 			s.member,
@@ -288,7 +320,7 @@ describe("autodelete", () => {
 		// A server that takes away Manage Messages makes every delete fail with Missing Permissions.
 		// Pausing the rule after repeated denials is in autodelete-permissions.test.ts.
 		const s = setup();
-		await addRule(s, `1s channel <#${s.auto.id}>`);
+		await addRule(s, { in: ["auto"], after: "1s" });
 		const botRole = s.guild.roles.find((r) => r.name === "inter·punct")!;
 		s.guild.setRolePermissions(
 			botRole,

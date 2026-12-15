@@ -178,7 +178,7 @@ describe("speedrun", () => {
 		const s = setup();
 		expect(await run_(s.general, s.member, "ip!wr")).toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>, <:error:<id>> Speedrun commands have not been set up on this server. Set them up with \`ip!speedrun set https://speedrun.com/game Category Name\`.
+			  "<@<user:member>>, <:error:0> Speedrun commands have not been set up on this server. Set them up with \`ip!speedrun set https://speedrun.com/game Category Name\`.
 			> More Info: <https://interpunct.info/speedrun>",
 			]
 		`);
@@ -195,7 +195,7 @@ describe("speedrun", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:<id>> Default speedrun page updated to celeste\\: any% \\(ids\\: game-celeste, cat-any\\). Took N ms.",
+				  "<@<user:owner>>, <:success:0> Default speedrun page updated to celeste\\: any% \\(ids\\: game-celeste, cat-any\\). Took N ms.",
 				]
 			`);
 			const [row] = await t.bot.query(
@@ -215,7 +215,7 @@ describe("speedrun", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:<id>> Usage: \`speedrun set https://speedrun.com/mygame My Category\`",
+				  "<@<user:owner>>, <:error:0> Usage: \`speedrun set https://speedrun.com/mygame My Category\`",
 				]
 			`);
 			expect(
@@ -226,7 +226,7 @@ describe("speedrun", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:<id>> No games found for the abbreviation \`nothing\`. Is the URL right?",
+				  "<@<user:owner>>, <:error:0> No games found for the abbreviation \`nothing\`. Is the URL right?",
 				]
 			`);
 			expect(
@@ -237,7 +237,7 @@ describe("speedrun", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:<id>> The category \`100%\` is not in the game.
+				  "<@<user:owner>>, <:error:0> The category \`100%\` is not in the game.
 					Valid categories: Any%, All Red Berries, Chapter 1",
 				]
 			`);
@@ -253,7 +253,7 @@ describe("speedrun", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command",
+				  "<@<user:member>>, <:error:0> You need the **Manage Server** permission to use \`ip!speedrun set\`.",
 				]
 			`);
 		});
@@ -264,7 +264,7 @@ describe("speedrun", () => {
 			expect(await run_(s.general, s.owner, "ip!speedrun disable"))
 				.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:<id>> Speedrun commands disabled.",
+				  "<@<user:owner>>, <:success:0> Speedrun commands disabled.",
 				]
 			`);
 			const [row] = await t.bot.query(
@@ -286,7 +286,7 @@ describe("speedrun", () => {
 				.toMatchInlineSnapshot(`
 				[
 				  {
-				    "content": "<@<user:member>>,  ​",
+				    "content": "<@<user:member>>, ​",
 				    "embed": {
 				      "author": {
 				        "icon_url": "https://www.speedrun.com/images/flags/ca.png",
@@ -325,7 +325,7 @@ describe("speedrun", () => {
 			expect(await run_(s.general, s.member, "ip!wr chapter 1"))
 				.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:<id>> The category chapter 1 is not on the selected game. Valid categories are: Any%, All Red Berries.
+				  "<@<user:member>>, <:error:0> The category chapter 1 is not on the selected game. Valid categories are: Any%, All Red Berries.
 				> More Info: <https://interpunct.info/speedrun>",
 				]
 			`);
@@ -338,7 +338,7 @@ describe("speedrun", () => {
 				.toMatchInlineSnapshot(`
 				[
 				  {
-				    "content": "<@<user:member>>,  ​",
+				    "content": "<@<user:member>>, ​",
 				    "embed": {
 				      "author": {
 				        "name": "Slower",
@@ -360,19 +360,17 @@ describe("speedrun", () => {
 			expect(await run_(s.general, s.member, "ip!leaderboard 5"))
 				.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:<id>> No run found in 5th place.
+				  "<@<user:member>>, <:error:0> No run found in 5th place.
 				> More Info: <https://interpunct.info/speedrun>",
 				]
 			`);
 			expect(await run_(s.general, s.member, "ip!leaderboard"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:<id>> Usage: \`ip!leaderboard <place> [category]\`
-					I need a number here, written with digits, like 25.
-
-					More info\\: - Numbers: \`ip!help /arg/number\` — Give a number, like 25.
-					> Command Help: <https://interpunct.info/help/speedrun/leaderboard>
-					> Error Details: <https://interpunct.info/arg/number/not-found>",
+					  "<@<user:member>>, <:error:0> I need a number here, written with digits, like 25.
+					Usage: \`ip!leaderboard <place> [category]\`
+					For example: \`ip!leaderboard 2\`
+					[Help: leaderboard](<https://interpunct.info/help/speedrun/leaderboard>)",
 					]
 				`);
 		});
@@ -391,7 +389,7 @@ describe("speedrun", () => {
 			expect(await run_(s.general, s.member, "ip!pb nobody"))
 				.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:<id>> No runs found for player nobody.",
+				  "<@<user:member>>, <:error:0> No runs found for player nobody.",
 				]
 			`);
 		});
@@ -411,7 +409,7 @@ describe("speedrun", () => {
 			expect(await run_(s.general, s.member, "ip!wr"))
 				.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>,  By Fast <https://www.speedrun.com/user/Fast>
+				  "<@<user:member>>, By Fast <https://www.speedrun.com/user/Fast>
 
 				https://www.speedrun.com/celeste/run/run1
 				**27m:05.500s**
@@ -431,7 +429,7 @@ describe("speedrun", () => {
 			.toMatchInlineSnapshot(`
 			[
 			  {
-			    "content": "<@<user:member>>,  ​",
+			    "content": "<@<user:member>>, ​",
 			    "embed": {
 			      "color": 3092790,
 			      "description": "Timing starts on file select.",
@@ -458,14 +456,14 @@ describe("speedrun", () => {
 		expect(await run_(s.general, s.member, "ip!leaderboard 0"))
 			.toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>, <:error:<id>> A position is required, such as \`ip!speedrun leaderboard 26\`
+			  "<@<user:member>>, <:error:0> A position is required, such as \`ip!speedrun leaderboard 26\`
 			> More Info: <https://interpunct.info/speedrun>",
 			]
 		`);
 		expect(await run_(s.general, s.member, "ip!leaderboard 1.5"))
 			.toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>, <:error:<id>> A position is required, such as \`ip!speedrun leaderboard 26\`
+			  "<@<user:member>>, <:error:0> A position is required, such as \`ip!speedrun leaderboard 26\`
 			> More Info: <https://interpunct.info/speedrun>",
 			]
 		`);
@@ -476,14 +474,14 @@ describe("speedrun", () => {
 		const dm = t.discord.dmChannelFor(s.member);
 		expect(await run_(dm, s.member, "ip!wr")).toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>, <:error:<id>> This command cannot be used in a PM",
+			  "<@<user:member>>, <:error:0> You can only use \`wr\` in a server, not in DMs.",
 			]
 		`);
 		expect(await run_(dm, s.member, "ip!speedrun disable"))
 			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:member>>, <:error:<id>> This command cannot be used in a PM",
-			]
-		`);
+				[
+				  "<@<user:member>>, <:error:0> You can only use \`speedrun disable\` in a server, not in DMs.",
+				]
+			`);
 	});
 });

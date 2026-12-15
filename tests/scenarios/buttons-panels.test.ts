@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { useBot, dbJson } from "../harness/bot";
+import { useBot } from "../harness/bot";
 import { savedGame } from "../harness/games";
+import { rowsOf, textOf } from "../harness/layout";
 import {
 	Perm,
 	type FakeChannel,
-	type FakeGuild,
 	type FakeMessage,
 	type FakeUser,
 } from "../harness/fake-discord";
@@ -77,7 +77,7 @@ describe("buttons & panels", () => {
 			after: start,
 		});
 		const msg = t.discord.botMessagesIn(channel).at(-1)!;
-		return { call, msg, rows: (call.body.components ?? []) as Row[] };
+		return { call, msg, rows: rowsOf(call.body) as Row[] };
 	}
 
 	async function click(
@@ -107,7 +107,7 @@ describe("buttons & panels", () => {
 				    "allowed_mentions": {
 				      "parse": [],
 				    },
-				    "content": "<:error:<id>> Unsupported button kind \`BOGUS\`.",
+				    "content": "<:error:0> I don't have this button anymore, so it does nothing. Use the command again to get new buttons.",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
@@ -155,21 +155,25 @@ describe("buttons & panels", () => {
 		it("start → join → play to a win", async () => {
 			const s = setup();
 			const g = await start(s);
-			expect(t.discord.redact(g.call.body.content)).toMatchInlineSnapshot(
-				`"<@<user:alice>> is starting a game of Tic Tac Toe"`,
+			expect(t.discord.redact(textOf(g.call.body))).toMatchInlineSnapshot(
+				`
+				"### Tic Tac Toe
+				<@<user:alice>> wants to play. Anyone can join.
+				-# Get three in a row."
+			`,
 			);
 			expect(layout(g.rows)).toMatchInlineSnapshot(`
 				[
-				  "Join Game | Cancel",
+				  "Join | Cancel",
 				]
 			`);
 
 			let { r } = await click(g.msg, s.bob, idFor(g.rows, "join"));
 			expect(r.type).toBe(7);
-			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
+			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
 				`"It's your turn <@<user:alice>>, You are X"`,
 			);
-			let rows: Row[] = r.data.components;
+			let rows = rowsOf(r.data) as Row[];
 			expect(layout(rows)).toMatchInlineSnapshot(`
 				[
 				  "· | · | ·",
@@ -190,16 +194,16 @@ describe("buttons & panels", () => {
 			for (const [who, tile] of moves) {
 				({ r } = await click(g.msg, who, idFor(rows, tile)));
 				expect(r.type).toBe(7);
-				rows = r.data.components;
+				rows = rowsOf(r.data);
 			}
-			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
+			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
 				`"<@<user:alice>> won! (Three in a row). Players: X <@<user:alice>>, O: <@<user:bob>>"`,
 			);
 			expect(layout(rows)).toMatchInlineSnapshot(`
 				[
 				  "X | X | X",
 				  "O | O | ·",
-				  "· | · | ·",
+				  "· | · | · | Rematch",
 				]
 			`);
 
@@ -217,12 +221,12 @@ describe("buttons & panels", () => {
 			// redraws the game as it is
 			const { r } = await click(g.msg, s.carol, idFor(g.rows, "join"));
 			expect(r.type).toBe(7);
-			expect(t.discord.redact(r.data.content)).toBe(
+			expect(t.discord.redact(textOf(r.data))).toBe(
 				"It's your turn <@<user:alice>>, You are X",
 			);
-			expect(
-				(r.data.components as Row[])[0]!.components[0]!.custom_id,
-			).toMatch(/^#0#E\|TTT\|[0-9a-z]+\|1\|/);
+			expect(rowsOf(r.data)[0]!.components[0]!.custom_id).toMatch(
+				/^#0#E\|TTT\|[0-9a-z]+\|1\|/,
+			);
 		});
 
 		it("the other player clicking out of turn is told it's not their turn", async () => {
@@ -236,10 +240,10 @@ describe("buttons & panels", () => {
 			const { r } = await click(
 				g.msg,
 				s.bob,
-				idFor(joined.data.components, "T,1,1"),
+				idFor(rowsOf(joined.data), "T,1,1"),
 			);
-			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
-				`"<:error:<id>> It's not your turn"`,
+			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
+				`"<:error:0> It's not your turn"`,
 			);
 			expect(r.data.flags).toBe(EPHEMERAL);
 		});
@@ -255,10 +259,10 @@ describe("buttons & panels", () => {
 			const { r } = await click(
 				g.msg,
 				s.carol,
-				idFor(joined.data.components, "T,1,1"),
+				idFor(rowsOf(joined.data), "T,1,1"),
 			);
-			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
-				`"<:error:<id>> You're not in this game"`,
+			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
+				`"<:error:0> You're not in this game"`,
 			);
 		});
 
@@ -267,9 +271,10 @@ describe("buttons & panels", () => {
 			const g = await start(s);
 			const { r } = await click(g.msg, s.alice, idFor(g.rows, "join"));
 			expect(r.type).toBe(4);
-			expect(r.data.flags).toBe(EPHEMERAL);
-			expect(r.data.content).toBe("You are already in the game.");
-			expect(layout(r.data.components)).toEqual([
+			// a private layout: ephemeral and components v2
+			expect(r.data.flags).toBe(EPHEMERAL | (1 << 15));
+			expect(textOf(r.data)).toBe("You are already in the game.");
+			expect(layout(rowsOf(r.data) as Row[])).toEqual([
 				"Play against yourself",
 			]);
 		});
@@ -282,14 +287,16 @@ describe("buttons & panels", () => {
 				s.bob,
 				idFor(g.rows, "end"),
 			);
-			expect(t.discord.redact(denied.data.content)).toMatchInlineSnapshot(
-				`"<:error:<id>> Only <@<user:alice>> can cancel."`,
+			expect(t.discord.redact(textOf(denied.data))).toMatchInlineSnapshot(
+				`"<:error:0> Only <@<user:alice>> can cancel."`,
 			);
 			const { r } = await click(g.msg, s.alice, idFor(g.rows, "end"));
-			expect(r).toMatchObject({
-				type: 7,
-				data: { content: "Canceled game.", components: [] },
-			});
+			expect(r.type).toBe(7);
+			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
+				"### Tic Tac Toe
+				Canceled by <@<user:alice>>."
+			`);
+			expect(rowsOf(r.data)).toEqual([]);
 		});
 
 		it("give up", async () => {
@@ -303,17 +310,17 @@ describe("buttons & panels", () => {
 			const { r } = await click(
 				g.msg,
 				s.alice,
-				idFor(joined.data.components, "give_up"),
+				idFor(rowsOf(joined.data), "give_up"),
 			);
-			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
+			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
 				`"<@<user:bob>> won! (Other player gave up.). Players: X <@<user:alice>>, O: <@<user:bob>>"`,
 			);
 		});
 	});
 
-	// ---------------------------------------------------------------- grant role buttons
+	// ---------------------------------------------------------------- role buttons
 
-	describe("grantrolebtn", () => {
+	describe("role buttons (GRANTROLE)", () => {
 		/** guild where `cool` sits below the bot's role, so the bot can grant it. */
 		function roleSetup() {
 			const s = setup();
@@ -323,55 +330,16 @@ describe("buttons & panels", () => {
 			const cool = s.guild.addRole("cool");
 			botRole.position = 10;
 			t.discord.deliverGuild(s.guild);
-			return { ...s, cool, botRole };
+			// a role button the owner posted (with /panel, or grantrolebtn before it)
+			const msg = t.discord.userSends(s.general, s.owner, "panel");
+			const id = `#0#GRANTROLE|${cool.id}|${s.owner.id}`;
+			return { ...s, cool, botRole, msg, id };
 		}
 
-		it("posts a button that toggles the role", async () => {
+		it("pressing toggles the role", async () => {
 			const s = roleSetup();
-			const { msg, call, rows } = await command(
-				s.general,
-				s.owner,
-				`ip!grantrolebtn \`Be Cool\` <@&${s.cool.id}>`,
-			);
-			// each custom_id starts with its position in the message: #<n>#
-			expect(
-				JSON.parse(
-					JSON.stringify(t.discord.redact(call.body)).replace(
-						/#[0-9a-z]+#/g,
-						"#n#",
-					),
-				),
-			).toMatchInlineSnapshot(`
-				{
-				  "allowed_mentions": {
-				    "parse": [],
-				    "roles": [],
-				    "users": [],
-				  },
-				  "components": [
-				    {
-				      "components": [
-				        {
-				          "custom_id": "#n#GRANTROLE|<role:cool>|<user:owner>",
-				          "label": "Be Cool",
-				          "style": 1,
-				          "type": 2,
-				        },
-				      ],
-				      "type": 1,
-				    },
-				  ],
-				  "content": "​",
-				  "embeds": [],
-				}
-			`);
-
 			const start = t.discord.mark();
-			let { r } = await click(
-				msg,
-				s.alice,
-				rows[0]!.components[0]!.custom_id!,
-			);
+			let { r } = await click(s.msg, s.alice, s.id);
 			expect(t.discord.redact(r)).toMatchInlineSnapshot(`
 				{
 				  "data": {
@@ -381,7 +349,7 @@ describe("buttons & panels", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:success:<id>> Given role <@&<role:cool>>. Press the button again to undo.",
+				    "content": "You have <@&<role:cool>> now. Press the button again to take it off.",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
@@ -397,356 +365,43 @@ describe("buttons & panels", () => {
 			]);
 			expect(s.guild.members.get(s.alice.id)!.roles).toContain(s.cool.id);
 
-			({ r } = await click(
-				msg,
-				s.alice,
-				rows[0]!.components[0]!.custom_id!,
-			));
-			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
-				`"<:info:<id>> Removed role <@&<role:cool>>. Press the button again to undo."`,
+			({ r } = await click(s.msg, s.alice, s.id));
+			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
+				`"Took <@&<role:cool>> off. Press the button again to get it back."`,
 			);
 			expect(s.guild.members.get(s.alice.id)!.roles).not.toContain(
 				s.cool.id,
 			);
 		});
 
-		it("requires manage bot", async () => {
-			const s = roleSetup();
-			const { call } = await command(
-				s.general,
-				s.alice,
-				`ip!grantrolebtn Cool <@&${s.cool.id}>`,
-			);
-			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(
-				`"<@<user:alice>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command"`,
-			);
-		});
-
-		it("refuses roles above the bot", async () => {
-			const s = setup();
-			const high = s.guild.addRole("high"); // position 2, above the bot's role (1)
-			t.discord.deliverGuild(s.guild);
-			const { call } = await command(
-				s.general,
-				s.owner,
-				`ip!grantrolebtn Cool <@&${high.id}>`,
-			);
-			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> I can\\'t give that role\\: it isn\\'t below my highest role.
-
-				More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
-
-				> More Info: <https://interpunct.info/errors/ourperms/manage-roles/not-high-enough>"
-			`);
-		});
-
 		it("clicking when the bot can no longer grant the role", async () => {
 			const s = roleSetup();
-			const { msg, rows } = await command(
-				s.general,
-				s.owner,
-				`ip!grantrolebtn Cool <@&${s.cool.id}>`,
-			);
 			s.guild.setRolePermissions(
 				s.botRole,
 				s.botRole.permissions & ~Perm.ManageRoles,
 			);
-			const { r } = await click(
-				msg,
-				s.alice,
-				rows[0]!.components[0]!.custom_id!,
-			);
-			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
-				`"<:failure:<id>> I can't give <@&<role:cool>>: I need Manage Roles, and my highest role must be above it."`,
+			const { r } = await click(s.msg, s.alice, s.id);
+			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
+				`"<:error:0> I can't give <@&<role:cool>>: I need Manage Roles, and my highest role must be above it."`,
 			);
 		});
 	});
 
-	// ---------------------------------------------------------------- panel editor
+	// ---------------------------------------------------------------- the old panel commands
 
-	describe("panel editor", () => {
-		/** Click a panel-editor button by key name and return the new component rows. */
-		async function step(
-			msg: FakeMessage,
-			user: FakeUser,
-			rows: Row[],
-			name: string,
-		) {
-			const { r, ix } = await click(msg, user, idFor(rows, name));
-			return { r, ix, rows: (r.data?.components ?? []) as Row[] };
+	it("grantrolebtn and the panel editor's commands say they moved to /panel", async () => {
+		const s = setup();
+		t.discord.deliverGuild(s.guild);
+		for (const cmd of [
+			"ip!grantrolebtn Cool @cool",
+			"ip!newpanel",
+			"ip!editpanel",
+			"ip!sendpanel roles",
+		]) {
+			const { call } = await command(s.general, s.owner, cmd);
+			expect(textOf(call.body), cmd).toContain(
+				"Messages with buttons are made in one place now: `/panel`",
+			);
 		}
-		async function modal(
-			channel: FakeChannel,
-			user: FakeUser,
-			msg: FakeMessage,
-			r: any,
-			value: string,
-		) {
-			expect(r.type).toBe(9);
-			const ix = t.discord.submitModal(
-				channel,
-				user,
-				r.data.custom_id,
-				value,
-				msg,
-			);
-			const res = await t.discord.waitForInteractionResponse(ix);
-			return { r: res, rows: (res.data?.components ?? []) as Row[] };
-		}
-
-		/** Build a one-button "grant role" panel, save it to the server as `name`. */
-		async function buildAndSave(
-			s: ReturnType<typeof setup> & { cool: { id: string } },
-			guild: FakeGuild,
-			name: string,
-		) {
-			const { msg, rows: home } = await command(
-				s.general,
-				s.owner,
-				"ip!newpanel",
-			);
-			expect(layout(home)).toMatchInlineSnapshot(`
-				[
-				  "Content:(off) | 🖉 Edit",
-				  "Buttons:(off) | 🖉 Edit",
-				  "🖫 Save Panel | 👁 Preview",
-				]
-			`);
-
-			// content
-			let r: any, rows: Row[];
-			({ r } = await step(msg, s.owner, home, "SET_CONTENT"));
-			expect(r.data.title).toBe("Text Input");
-			({ r, rows } = await modal(
-				s.general,
-				s.owner,
-				msg,
-				r,
-				"Pick a role!",
-			));
-			expect(r.type).toBe(7);
-			expect(layout(rows)[0]).toBe(
-				"Content:(off) | 12/2000 characters | 🖉 Edit",
-			);
-
-			// first button → edit_button screen
-			({ rows } = await step(msg, s.owner, rows, "EDIT_BUTTONS"));
-			expect(layout(rows)).toMatchInlineSnapshot(`
-				[
-				  "Preview:(off) | Button",
-				  "Label:(off) | Set Text | Clear Text | Set Emoji",
-				  "Color:(off) | Blurple | Gray | Green | Red",
-				  "Action:(off) | Nothing | Role | Link | ▸ More",
-				  "🖫 Save | 🗑 Delete",
-				]
-			`);
-			({ r } = await step(msg, s.owner, rows, "SET_TEXT"));
-			({ rows } = await modal(s.general, s.owner, msg, r, "Get Cool"));
-			({ rows } = await step(msg, s.owner, rows, "SETCOL,accept"));
-
-			// action: role → edit_action → choose the role in a modal
-			({ rows } = await step(msg, s.owner, rows, "ACTION,role"));
-			expect(layout(rows)).toMatchInlineSnapshot(`
-				[
-				  "🖫 Save | Nothing | Role | Link | ▸ More",
-				  "Role:(off) | 🖉 Edit",
-				]
-			`);
-			const setRole = await step(msg, s.owner, rows, "SET_ROLE");
-			expect(setRole.r.type).toBe(9);
-			expect(setRole.r.data.title).toBe("Button role");
-			const chosen = t.discord.submitLabelledModal(
-				s.general,
-				s.owner,
-				setRole.r.data.custom_id,
-				{ role: { type: 6, values: [s.cool.id] } },
-				{ message: msg },
-			);
-			const edited = await t.discord.waitForInteractionResponse(chosen);
-			expect(edited.type).toBe(7);
-			rows = edited.data.components;
-			expect(layout(rows)).toMatchInlineSnapshot(`
-				[
-				  "🖫 Save | Nothing | Role | Link | ▸ More",
-				  "Role:(off) | @cool | 🖉 Edit",
-				]
-			`);
-
-			// back out to home: edit_action -BACK-> edit_button -SAVE-> root -ROOT-> home
-			({ rows } = await step(msg, s.owner, rows, "BACK"));
-			({ rows } = await step(msg, s.owner, rows, "SAVE"));
-			expect(layout(rows)).toMatchInlineSnapshot(`
-				[
-				  "Get Cool | +",
-				  "+ Row | 🖫 Save",
-				]
-			`);
-			({ rows } = await step(msg, s.owner, rows, "ROOT"));
-
-			// save to server
-			({ rows } = await step(msg, s.owner, rows, "SAVE"));
-			expect(layout(rows)).toMatchInlineSnapshot(`
-				[
-				  "< Back",
-				  "Server Panels:(off) | 🖫 Save to Server",
-				  "Your Panels:(off) | 🖫 Save for Yourself",
-				]
-			`);
-			({ r } = await step(msg, s.owner, rows, "SAVE_SERVER"));
-			({ r, rows } = await modal(s.general, s.owner, msg, r, name));
-			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
-				`"<:success:<id>> Your panel has been saved."`,
-			);
-			expect(layout(rows)).toMatchInlineSnapshot(`
-				[
-				  "Last Save:(off) | Server(off) | roles(off)",
-				  "Add server command",
-				  "Send | × Close | Keep Editing",
-				]
-			`);
-
-			const saved = await t.bot.query<{
-				owner_id: string;
-				name: string;
-				data: string;
-			}>(
-				"select owner_id, name, data from panels where name = ? and owner_id = ?",
-				[name, guild.id],
-			);
-			expect(saved).toHaveLength(1);
-			expect(t.discord.redact(dbJson(saved[0]!.data)))
-				.toMatchInlineSnapshot(`
-				{
-				  "content": "Pick a role!",
-				  "rows": [
-				    [
-				      {
-				        "action": {
-				          "kind": "role",
-				          "role_id": "<role:cool>",
-				          "role_name": "cool",
-				        },
-				        "color": "accept",
-				        "label": "Get Cool",
-				      },
-				    ],
-				  ],
-				}
-			`);
-			return { msg, rows };
-		}
-
-		function panelSetup() {
-			const s = setup();
-			const botRole = s.guild.roles.find(
-				(r) => r.name === "inter·punct",
-			)!;
-			const cool = s.guild.addRole("cool");
-			botRole.position = 10;
-			t.discord.deliverGuild(s.guild);
-			return { ...s, cool };
-		}
-
-		it("new panel: content, a role button, save to server, send, click", async () => {
-			const s = panelSetup();
-			const { msg, rows } = await buildAndSave(s, s.guild, "roles");
-
-			// Send replaces the editor message with the real panel
-			const { r } = await step(msg, s.owner, rows, "SEND");
-			expect(r.type).toBe(7);
-			expect(
-				t.discord.redact({
-					...r.data,
-					components: layout(r.data.components),
-				}),
-			).toMatchInlineSnapshot(`
-				{
-				  "allowed_mentions": {
-				    "parse": [],
-				    "roles": [],
-				    "users": [],
-				  },
-				  "components": [
-				    "Get Cool",
-				  ],
-				  "content": "Pick a role!",
-				  "embeds": [],
-				}
-			`);
-			const grant = buttons(r.data.components)[0]!.custom_id!;
-			expect(t.discord.redact(grant)).toMatch(
-				/^#\w+#GRANTROLE\|<role:cool>\|<user:owner>$/,
-			);
-
-			// anyone can use the sent panel
-			const { r: clicked } = await click(msg, s.carol, grant);
-			expect(
-				t.discord.redact(clicked.data.content),
-			).toMatchInlineSnapshot(
-				`"<:success:<id>> Given role <@&<role:cool>>. Press the button again to undo."`,
-			);
-			expect(s.guild.members.get(s.carol.id)!.roles).toContain(s.cool.id);
-		});
-
-		it("only the person editing can press editor buttons", async () => {
-			const s = panelSetup();
-			const { msg, rows } = await command(
-				s.general,
-				s.owner,
-				"ip!newpanel",
-			);
-			const { r } = await click(msg, s.alice, idFor(rows, "SET_CONTENT"));
-			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
-				`"<:error:<id>> This is not your panel."`,
-			);
-			expect(r.data.flags).toBe(EPHEMERAL);
-		});
-
-		it("sendpanel lists saved server panels and sends one", async () => {
-			const s = panelSetup();
-			await buildAndSave(s, s.guild, "roles");
-			const { msg, rows } = await command(
-				s.general,
-				s.owner,
-				"ip!sendpanel",
-			);
-			expect(layout(rows)).toMatchInlineSnapshot(`
-				[
-				  "+ New",
-				  "Server Panels:(off) | roles",
-				  "Your Panels:(off)",
-				]
-			`);
-			const { r } = await click(msg, s.owner, idFor(rows, "SAVEg,0"));
-			expect(r.type).toBe(7);
-			expect(layout(r.data.components)).toEqual(["Get Cool"]);
-			expect(r.data.content).toBe("Pick a role!");
-		});
-
-		it("editpanel without manage-bot hides server panels", async () => {
-			const s = panelSetup();
-			const { rows } = await command(s.general, s.alice, "ip!editpanel");
-			expect(layout(rows)).toMatchInlineSnapshot(`
-				[
-				  "+ New",
-				  "Server Panels:(off) | You do not have permission(off)",
-				  "Your Panels:(off)",
-				]
-			`);
-		});
-
-		it("preview shows the panel ephemerally", async () => {
-			const s = panelSetup();
-			const { msg, rows } = await command(
-				s.general,
-				s.owner,
-				"ip!newpanel",
-			);
-			const { r } = await click(msg, s.owner, idFor(rows, "PREVIEW"));
-			expect(r).toMatchObject({
-				type: 4,
-				data: { flags: EPHEMERAL, content: "​", components: [] },
-			});
-		});
 	});
 });
