@@ -39,10 +39,17 @@ async function purgeUnusedElements(onPurged: OnPurged): Promise<number> {
 	return deleted;
 }
 
-let purgeTimer: NodeJS.Timeout | undefined;
-/** Purge now, then daily. The tables are shared by all bot processes: call this in one. */
-export function startElementRetention(onPurged: OnPurged): void {
-	if (purgeTimer) return;
+/** The element retention job of one bot process. */
+export type ElementRetention = {
+	/**
+	 * Purge now, then daily; a second call does nothing. The tables are shared by all bot
+	 * processes: start it in one.
+	 */
+	start: () => void;
+};
+
+export function createElementRetention(onPurged: OnPurged): ElementRetention {
+	let purgeTimer: NodeJS.Timeout | undefined;
 	const purge = () => {
 		purgeUnusedElements(onPurged)
 			.then((n) => {
@@ -59,7 +66,12 @@ export function startElementRetention(onPurged: OnPurged): void {
 				}),
 			);
 	};
-	purge();
-	purgeTimer = setInterval(purge, PURGE_INTERVAL_MS);
-	purgeTimer.unref?.();
+	return {
+		start() {
+			if (purgeTimer) return;
+			purge();
+			purgeTimer = setInterval(purge, PURGE_INTERVAL_MS);
+			purgeTimer.unref?.();
+		},
+	};
 }

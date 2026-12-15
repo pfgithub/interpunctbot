@@ -17,7 +17,7 @@
 // process stops first, the next startup's reconciliation records it.
 //
 // The pending deletions are in the database, so they survive a restart: on startup the
-// first bot process (startGuildDeletionSweep) processes those that are due, and checks
+// first bot process (GuildDeletions.startSweep) processes those that are due, and checks
 // hourly, one server a second (Discord bans an IP that makes 10,000 failed requests in
 // 10 minutes, and each check of a server the bot left is a 403).
 // Transport-agnostic: the caller passes how to ask Discord (`GuildDeletionDeps`).
@@ -67,128 +67,210 @@ export type GuildDeletionDeps = {
 type PendingDeletion = { guild_id: string; delete_after: string | number };
 const pendingDeletions = () => db()<PendingDeletion>("guild_deletions");
 
-/** Per guild: its delayed check, or the retry of a removal not recorded yet. */
-const timers = new Map<string, NodeJS.Timeout>();
+/** Deleting the data of servers the bot was removed from, for one bot process. */
+export type GuildDeletions = {
+	/** The bot was removed from a guild (GUILD_DELETE without `unavailable`). */
+	schedule: (guildId: string) => Promise<void>;
+	/**
+	 * The bot joined a guild (a GUILD_CREATE after startup, not the initial ones for every
+	 * guild): a pending deletion for it is canceled.
+	 */
+	cancel: (guildId: string) => Promise<void>;
+	/** Pending deletions from before a restart: now, then hourly. Call this in one bot process. */
+	startSweep: () => void;
+	/**
+	 * Runs the startup reconciliation once per shard, after that shard's first READY
+	 * (`shardReady`): a shard whose READY never comes is never reconciled. Shards that are
+	 * ready while a run is going are reconciled together in the next run.
+	 */
+	reconciler: (opts: ReconcileOptions) => (shardId: number) => void;
+};
 
-function setGuildTimer(guildId: string, ms: number, fn: () => void): void {
-	clearTimeout(timers.get(guildId));
-	const timer = setTimeout(() => {
-		timers.delete(guildId);
-		fn();
-	}, ms);
-	timer.unref?.();
-	timers.set(guildId, timer);
-}
+/** The bot process's guild deletions: their timers, per-guild queues and hourly sweep. */
+export function createGuildDeletions(deps: GuildDeletionDeps): GuildDeletions {
+	/** Per guild: its delayed check, or the retry of a removal not recorded yet. */
+	const timers = new Map<string, NodeJS.Timeout>();
+	/**
+	 * Schedules and cancels for one guild run one after another, in the order its events
+	 * came (one shard, in order): a rejoin right after a removal must find the row the
+	 * removal is still inserting, but the two queries would otherwise run on separate pool
+	 * connections.
+	 */
+	const queues = new Map<string, Promise<void>>();
+	let sweepTimer: NodeJS.Timeout | undefined;
 
-function arm(
-	deps: GuildDeletionDeps,
-	guildId: string,
-	deleteAfter: number,
-	ms: number,
-): void {
-	setGuildTimer(guildId, ms, () => {
-		processGuildDeletion(deps, guildId, deleteAfter).catch((e: unknown) =>
-			log.error("deletion check failed", {
+	function setGuildTimer(guildId: string, ms: number, fn: () => void): void {
+		clearTimeout(timers.get(guildId));
+		const timer = setTimeout(() => {
+			timers.delete(guildId);
+			fn();
+		}, ms);
+		timer.unref?.();
+		timers.set(guildId, timer);
+	}
+
+	function arm(guildId: string, deleteAfter: number, ms: number): void {
+		setGuildTimer(guildId, ms, () => {
+			processGuildDeletion(deps, guildId, deleteAfter, (at, inMs) =>
+				arm(guildId, at, inMs),
+			).catch((e: unknown) =>
+				log.error("deletion check failed", { guild: guildId, err: e }),
+			);
+		});
+	}
+
+	function inOrder(guildId: string, fn: () => Promise<void>): Promise<void> {
+		const run = (queues.get(guildId) ?? Promise.resolve())
+			.catch(() => {}) // the previous caller handles its own failure
+			.then(fn);
+		queues.set(guildId, run);
+		const done = () => {
+			if (queues.get(guildId) === run) queues.delete(guildId);
+		};
+		run.then(done, done);
+		return run;
+	}
+
+	function schedule(
+		guildId: string,
+		retryMs = SCHEDULE_RETRY_MS,
+	): Promise<void> {
+		return inOrder(guildId, async () => {
+			const deleteAfter = Date.now() + GUILD_DELETE_DELAY_MS;
+			try {
+				await pendingDeletions()
+					.insert({ guild_id: guildId, delete_after: deleteAfter })
+					.onConflict("guild_id")
+					.merge();
+			} catch (e) {
+				log.error("scheduling the data deletion failed, retrying", {
+					guild: guildId,
+					retry_s: retryMs / 1000,
+					err: e,
+				});
+				testEvent({ event: "guildDataScheduleFailed", guild: guildId });
+				// a rejoin (cancel) or a newer removal clears this timer
+				setGuildTimer(guildId, retryMs, () => {
+					schedule(guildId, Math.min(retryMs * 2, RETRY_MS)).catch(
+						(e2: unknown) =>
+							log.error("scheduling the data deletion failed", {
+								guild: guildId,
+								err: e2,
+							}),
+					);
+				});
+				return;
+			}
+			arm(guildId, deleteAfter, GUILD_DELETE_DELAY_MS);
+			log.info("left, data deletion scheduled", { guild: guildId });
+			testEvent({
+				event: "guildDataScheduled",
 				guild: guildId,
-				err: e,
-			}),
-		);
-	});
-}
-
-/**
- * Schedules and cancels for one guild run one after another, in the order its events came
- * (one shard, in order): a rejoin right after a removal must find the row the removal is
- * still inserting, but the two queries would otherwise run on separate pool connections.
- */
-const queues = new Map<string, Promise<void>>();
-function inOrder(guildId: string, fn: () => Promise<void>): Promise<void> {
-	const run = (queues.get(guildId) ?? Promise.resolve())
-		.catch(() => {}) // the previous caller handles its own failure
-		.then(fn);
-	queues.set(guildId, run);
-	const done = () => {
-		if (queues.get(guildId) === run) queues.delete(guildId);
-	};
-	run.then(done, done);
-	return run;
-}
-
-/** The bot was removed from a guild (GUILD_DELETE without `unavailable`). */
-export function scheduleGuildDeletion(
-	deps: GuildDeletionDeps,
-	guildId: string,
-	retryMs = SCHEDULE_RETRY_MS,
-): Promise<void> {
-	return inOrder(guildId, async () => {
-		const deleteAfter = Date.now() + GUILD_DELETE_DELAY_MS;
-		try {
-			await pendingDeletions()
-				.insert({ guild_id: guildId, delete_after: deleteAfter })
-				.onConflict("guild_id")
-				.merge();
-		} catch (e) {
-			log.error("scheduling the data deletion failed, retrying", {
-				guild: guildId,
-				retry_s: retryMs / 1000,
-				err: e,
+				why: "left",
 			});
-			testEvent({ event: "guildDataScheduleFailed", guild: guildId });
-			// a rejoin (cancelGuildDeletion) or a newer removal clears this timer
-			setGuildTimer(guildId, retryMs, () => {
-				scheduleGuildDeletion(
-					deps,
-					guildId,
-					Math.min(retryMs * 2, RETRY_MS),
-				).catch((e2: unknown) =>
-					log.error("scheduling the data deletion failed", {
-						guild: guildId,
-						err: e2,
-					}),
-				);
-			});
-			return;
-		}
-		arm(deps, guildId, deleteAfter, GUILD_DELETE_DELAY_MS);
-		log.info("left, data deletion scheduled", { guild: guildId });
-		testEvent({ event: "guildDataScheduled", guild: guildId, why: "left" });
-	});
-}
+		});
+	}
 
-/**
- * The bot joined a guild (a GUILD_CREATE after startup, not the initial ones for every
- * guild): a pending deletion for it is canceled.
- */
-export function cancelGuildDeletion(guildId: string): Promise<void> {
-	// now and in turn: a retry of the removal must not fire while this waits in the queue,
-	// and a removal ahead of it in the queue arms a new timer
-	clearTimeout(timers.get(guildId));
-	timers.delete(guildId);
-	return inOrder(guildId, async () => {
+	function cancel(guildId: string): Promise<void> {
+		// now and in turn: a retry of the removal must not fire while this waits in the
+		// queue, and a removal ahead of it in the queue arms a new timer
 		clearTimeout(timers.get(guildId));
 		timers.delete(guildId);
-		const n = await pendingDeletions().where({ guild_id: guildId }).del();
-		if (n > 0)
-			log.info("rejoined, data deletion canceled", {
-				guild: guildId,
-			});
-		if (n > 0)
-			testEvent({
-				event: "guildDataKept",
-				guild: guildId,
-				why: "rejoined",
-			});
-	});
+		return inOrder(guildId, async () => {
+			clearTimeout(timers.get(guildId));
+			timers.delete(guildId);
+			const n = await pendingDeletions()
+				.where({ guild_id: guildId })
+				.del();
+			if (n > 0) {
+				log.info("rejoined, data deletion canceled", {
+					guild: guildId,
+				});
+				testEvent({
+					event: "guildDataKept",
+					guild: guildId,
+					why: "rejoined",
+				});
+			}
+		});
+	}
+
+	/**
+	 * Process the pending deletions that are due, one at a time, SWEEP_GAP_MS apart; with
+	 * `armFuture`, also set timers for (up to ARM_MAX of) the ones that aren't due yet (at
+	 * startup, for removals just before a restart).
+	 */
+	async function sweepGuildDeletions(armFuture: boolean): Promise<void> {
+		const now = Date.now();
+		const rows = await pendingDeletions()
+			.orderBy("delete_after")
+			.select("*");
+		let armed = 0;
+		let due = 0;
+		for (const row of rows) {
+			const at = Number(row.delete_after);
+			if (at <= now) {
+				if (due) await sleep(SWEEP_GAP_MS, { unref: true });
+				due++;
+				await processGuildDeletion(deps, row.guild_id, at, (a, ms) =>
+					arm(row.guild_id, a, ms),
+				);
+			} else if (
+				armFuture &&
+				armed < ARM_MAX &&
+				!timers.has(row.guild_id)
+			) {
+				armed++;
+				arm(row.guild_id, at, at - now);
+			}
+		}
+		testEvent({ event: "guildDeletionsSwept", due, armed });
+	}
+
+	function startSweep(): void {
+		if (sweepTimer) return;
+		// a sweep can take longer than the interval (one check a second): don't start a second
+		let sweeping = false;
+		const sweep = (armFuture: boolean) => {
+			if (sweeping) return;
+			sweeping = true;
+			sweepGuildDeletions(armFuture)
+				.catch((e: unknown) =>
+					log.error("sweeping pending deletions failed", { err: e }),
+				)
+				.finally(() => (sweeping = false));
+		};
+		sweep(true);
+		sweepTimer = setInterval(() => sweep(false), SWEEP_INTERVAL_MS);
+		sweepTimer.unref?.();
+	}
+
+	const reconcileDeps: ReconcileDeps = {
+		cancel,
+		armIfIdle: (guildId, at) => {
+			if (!timers.has(guildId))
+				arm(guildId, at, Math.max(0, at - Date.now()));
+		},
+	};
+
+	return {
+		schedule: (guildId) => schedule(guildId),
+		cancel,
+		startSweep,
+		reconciler: (opts) => guildReconciler(opts, reconcileDeps),
+	};
 }
 
 /**
  * Claim the pending deletion (compare-and-set on the `delete_after` the caller saw, so two
- * processes or a newer GUILD_DELETE don't process it twice), check with Discord, then delete.
+ * processes or a newer GUILD_DELETE don't process it twice), check with Discord, then
+ * delete. `retry` arms the next check when Discord can't be asked.
  */
 async function processGuildDeletion(
 	deps: GuildDeletionDeps,
 	guildId: string,
 	expected: number,
+	retry: (deleteAfter: number, ms: number) => void,
 ): Promise<void> {
 	const retryAt = Date.now() + RETRY_MS;
 	const claimed = await pendingDeletions()
@@ -206,7 +288,7 @@ async function processGuildDeletion(
 			err: e,
 		});
 		guildDataDeletion("retry");
-		arm(deps, guildId, retryAt, RETRY_MS);
+		retry(retryAt, RETRY_MS);
 		return;
 	}
 	if (present) {
@@ -225,7 +307,7 @@ async function processGuildDeletion(
 		return;
 	}
 	// The answer may be stale by now: a rejoin while Discord was asked deletes the row
-	// (cancelGuildDeletion), a newer removal changes it. So the data goes only together with
+	// (GuildDeletions.cancel), a newer removal changes it. So the data goes only together with
 	// the row this check claimed, in one transaction; a cancel waits for it or wins.
 	const deleted = await new GuildRow(guildId).deleteAllData(
 		async (trx) =>
@@ -250,64 +332,12 @@ async function processGuildDeletion(
 	testEvent({ event: "guildDataDeleted", guild: guildId });
 }
 
-/**
- * Process the pending deletions that are due, one at a time, SWEEP_GAP_MS apart; with
- * `armFuture`, also set timers for (up to ARM_MAX of) the ones that aren't due yet (at
- * startup, for removals just before a restart).
- */
-async function sweepGuildDeletions(
-	deps: GuildDeletionDeps,
-	opts: { armFuture?: boolean } = {},
-): Promise<void> {
-	const now = Date.now();
-	const rows = await pendingDeletions().orderBy("delete_after").select("*");
-	let armed = 0;
-	let due = 0;
-	for (const row of rows) {
-		const at = Number(row.delete_after);
-		if (at <= now) {
-			if (due) await sleep(SWEEP_GAP_MS, { unref: true });
-			due++;
-			await processGuildDeletion(deps, row.guild_id, at);
-		} else if (
-			opts.armFuture &&
-			armed < ARM_MAX &&
-			!timers.has(row.guild_id)
-		) {
-			armed++;
-			arm(deps, row.guild_id, at, at - now);
-		}
-	}
-	testEvent({ event: "guildDeletionsSwept", due, armed });
-}
-
-let sweepTimer: NodeJS.Timeout | undefined;
-/** Pending deletions from before a restart: now, then hourly. Call this in one bot process. */
-export function startGuildDeletionSweep(deps: GuildDeletionDeps): void {
-	if (sweepTimer) return;
-	// a sweep can take longer than the interval (one check a second): don't start a second
-	let sweeping = false;
-	const sweep = (armFuture: boolean) => {
-		if (sweeping) return;
-		sweeping = true;
-		sweepGuildDeletions(deps, { armFuture })
-			.catch((e: unknown) =>
-				log.error("sweeping pending deletions failed", { err: e }),
-			)
-			.finally(() => (sweeping = false));
-	};
-	sweep(true);
-	sweepTimer = setInterval(() => sweep(false), SWEEP_INTERVAL_MS);
-	sweepTimer.unref?.();
-}
-
 // ---- startup reconciliation -----------------------------------------------------------
 
 /** `reconcileRemovedGuilds` in the config: "dry-run" only logs what it would schedule. */
 type ReconcileMode = "on" | "dry-run" | "off";
 
-export type ReconcileOptions = {
-	deps: GuildDeletionDeps;
+type ReconcileOptions = {
 	mode: ReconcileMode;
 	/** The bot's total shard count (the edge's, from its hello). */
 	shardCount: () => number;
@@ -330,6 +360,7 @@ export type ReconcileOptions = {
  */
 async function reconcileGuildDeletions(
 	opts: ReconcileOptions,
+	deletions: ReconcileDeps,
 	shards: ReadonlySet<number>,
 ): Promise<number> {
 	if (opts.mode === "off" || !shards.size) return 0;
@@ -388,12 +419,14 @@ async function reconcileGuildDeletions(
 					// a join during the insert: its cancel may have run before the row existed
 					for (const id of due)
 						if (opts.present(id))
-							cancelGuildDeletion(id).catch((e: unknown) =>
-								log.error(
-									"canceling the data deletion failed",
-									{ guild: id, err: e },
-								),
-							);
+							deletions
+								.cancel(id)
+								.catch((e: unknown) =>
+									log.error(
+										"canceling the data deletion failed",
+										{ guild: id, err: e },
+									),
+								);
 				}
 				for (const id of due) {
 					log.info(
@@ -416,19 +449,21 @@ async function reconcileGuildDeletions(
 		}
 	}
 	if (scheduled <= ARM_MAX)
-		for (const [id, at] of toArm)
-			if (!timers.has(id))
-				arm(opts.deps, id, at, Math.max(0, at - Date.now()));
+		for (const [id, at] of toArm) deletions.armIfIdle(id, at);
 	return scheduled;
 }
 
-/**
- * Runs reconcileGuildDeletions once per shard, after that shard's first READY
- * (`shardReady`): a shard whose READY never comes is never reconciled. Shards that are ready
- * while a run is going are reconciled together in the next run.
- */
-export function guildReconciler(
+/** What the reconciliation needs of the process's GuildDeletions. */
+type ReconcileDeps = {
+	cancel: (guildId: string) => Promise<void>;
+	/** sets the check's timer for a new pending deletion, unless the guild has one */
+	armIfIdle: (guildId: string, deleteAfter: number) => void;
+};
+
+/** reconcileGuildDeletions once per shard (GuildDeletions.reconciler). */
+function guildReconciler(
 	opts: ReconcileOptions,
+	deletions: ReconcileDeps,
 ): (shardId: number) => void {
 	const done = new Set<number>();
 	const waiting = new Set<number>();
@@ -440,7 +475,7 @@ export function guildReconciler(
 		waiting.clear();
 		for (const id of shards) done.add(id);
 		const started = Date.now();
-		reconcileGuildDeletions(opts, shards)
+		reconcileGuildDeletions(opts, deletions, shards)
 			.then((n) => {
 				log.info("reconciled with READY", {
 					shards: [...shards].join(","),
