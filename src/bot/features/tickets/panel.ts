@@ -332,7 +332,9 @@ function render(state: State, ctx: GuildCtx) {
 							section<Msg>(
 								[
 									raw(
-										"-# No category yet? I'll make one that only your staff and I can see.",
+										// a deleted category: why, then the same offer
+										(category ? category + "\n" : "") +
+											"-# No category yet? I'll make one that only your staff and I can see.",
 									),
 								],
 								button({

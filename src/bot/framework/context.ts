@@ -57,7 +57,8 @@ export type GuildEmoji = {
  */
 export interface GuildSettings {
 	getPrefix(): Promise<string>;
-	getManageBotRole(): Promise<{ role: string }>;
+	/** the bot manager role a server had set, which no longer counts (requires.ts says so) */
+	getManageBotRole(): Promise<string | undefined>;
 	getFunEnabled(): Promise<boolean>;
 	getCommandErrors(): Promise<"always" | "admins" | "never">;
 }

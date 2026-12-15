@@ -465,7 +465,10 @@ describe("tickets", () => {
 			"ip!ticket",
 		);
 		expect(shown(again)).toMatchInlineSnapshot(
-			`"-# Members can't open tickets yet: fix the category."`,
+			`
+			"-# Members can't open tickets yet: fix the category.
+			⚠️ The ticket category was deleted: choose another."
+		`,
 		);
 		await again.press("Make one");
 		const made = t.discord.channelNamed(s.guild, "Tickets")!;

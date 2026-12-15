@@ -316,9 +316,9 @@ describe("what the framework sends for settings, autoban and tickets", () => {
 			main: {
 				category: CATEGORY,
 				joinmsg: "Welcome {Mention} <@&40> **bold**",
-				joinmsgMentions: { users: [], roles: [ROLE], everyone: false },
+				joinmsgMentions: { parse: [], users: [], roles: [ROLE] },
 				ping: "<@&40>",
-				pingMentions: { users: [], roles: [ROLE], everyone: false },
+				pingMentions: { parse: [], users: [], roles: [ROLE] },
 				autoclose: 60_000,
 				enable_assignment: true,
 				logs: { uploads_2: undefined, pretty: OTHER },

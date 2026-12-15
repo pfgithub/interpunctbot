@@ -10,7 +10,8 @@
 // the error message is truncated.
 
 import crypto from "crypto";
-import { globalKnex } from "../db/knex";
+import { deleteInBatches } from "../db/batch-delete";
+import { db } from "../db/knex";
 import { log } from "./log";
 import { errorReported, retentionDeleted } from "./metrics";
 import { env } from "../env";
@@ -30,7 +31,7 @@ export type ErrorContext = {
 
 type DBErrorReport = {
 	id: number;
-	guild: string;
+	guild_id: string;
 	fingerprint: string;
 	source: string;
 	message: string;
@@ -44,8 +45,7 @@ type DBErrorReport = {
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const PURGE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
-const reportsDb = () =>
-	globalKnex!<DBErrorReport, DBErrorReport[]>("error_reports");
+const reportsDb = () => db()<DBErrorReport, DBErrorReport[]>("error_reports");
 
 /** Discord API error code (e.g. 10008 Unknown Message), if `e` is a Discord API error. */
 export function discordErrorCode(e: unknown): number | undefined {
@@ -96,14 +96,13 @@ async function saveReport(
 	row: Omit<DBErrorReport, "id" | "count" | "first_seen" | "last_seen">,
 	now: number,
 ): Promise<void> {
-	const knex = globalKnex;
-	if (!knex) return;
+	const knex = db();
 	// update-then-insert (works on every knex/Postgres/SQLite version). If
 	// another process inserts the same row in between, the insert hits the
 	// unique index and the second attempt updates it.
 	for (let attempt = 0; ; attempt++) {
 		const updated = await reportsDb()
-			.where({ guild: row.guild, fingerprint: row.fingerprint })
+			.where({ guild_id: row.guild_id, fingerprint: row.fingerprint })
 			.update({
 				count: knex.raw("?? + 1", ["count"]) as unknown as number,
 				last_seen: `${now}`,
@@ -180,7 +179,7 @@ export function reportError(
 
 		saveReport(
 			{
-				guild: guild_id,
+				guild_id,
 				fingerprint,
 				source: truncate(source, 100),
 				message,
@@ -198,10 +197,9 @@ export function reportError(
 
 /** Delete reports not seen for ~30 days. */
 async function purgeOldErrorReports(now = Date.now()): Promise<number> {
-	if (!globalKnex) return 0;
-	const deleted = await reportsDb()
-		.where("last_seen", "<", `${now - RETENTION_MS}`)
-		.delete();
+	const deleted = await deleteInBatches("error_reports", (q) =>
+		q.where("last_seen", "<", `${now - RETENTION_MS}`),
+	);
 	retentionDeleted("error_reports", deleted);
 	return deleted;
 }

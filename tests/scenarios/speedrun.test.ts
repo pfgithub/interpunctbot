@@ -199,10 +199,13 @@ describe("speedrun", () => {
 				]
 			`);
 			const [row] = await t.bot.query(
-				"select speedrun from guilds where id = ?",
+				"select speedrun_game, speedrun_category from guilds where id = ?",
 				[s.guild.id],
 			);
-			expect(row.speedrun).toBe(`${game.id}, ${anyPct.id}`);
+			expect(row).toEqual({
+				speedrun_game: game.id,
+				speedrun_category: anyPct.id,
+			});
 		});
 
 		it("errors", async () => {
@@ -268,10 +271,13 @@ describe("speedrun", () => {
 				]
 			`);
 			const [row] = await t.bot.query(
-				"select speedrun from guilds where id = ?",
+				"select speedrun_game, speedrun_category from guilds where id = ?",
 				[s.guild.id],
 			);
-			expect(row.speedrun).toBe(null);
+			expect(row).toEqual({
+				speedrun_game: null,
+				speedrun_category: null,
+			});
 			expect(await run_(s.general, s.member, "ip!wr")).toEqual([
 				expect.stringMatching(/have not been set up/),
 			]);

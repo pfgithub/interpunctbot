@@ -1,7 +1,11 @@
-import { tryParse } from "../db/guild-row";
-import { globalKnex } from "../db/knex";
+import { deleteInBatches } from "../db/batch-delete";
+import { db } from "../db/knex";
 import type { Knex } from "knex";
-import { type EventContent, eventKind } from "./run-timed-event";
+import {
+	type EventContent,
+	eventKind,
+	readEventContent,
+} from "./run-timed-event";
 import {
 	ErrorContext,
 	isExpectedDiscordError,
@@ -41,7 +45,7 @@ const CLAIM_BATCH = 500;
 const RUN_CONCURRENCY = 10;
 
 const eventsTable = (): Knex.QueryBuilder<DBEvent, DBEvent[]> =>
-	globalKnex!<DBEvent, DBEvent[]>("timed_events");
+	db()<DBEvent, DBEvent[]>("timed_events");
 
 export interface TimedEvent extends TimedEventExclSearch {
 	// for cancelSearch, e.g. a user's pending reminders, or the pending
@@ -49,20 +53,20 @@ export interface TimedEvent extends TimedEventExclSearch {
 	search: string;
 }
 export type TimedEventExclSearch = {
-	for_guild: string;
+	guildId: string;
 	content: EventContent;
 };
 
 type DBEvent = {
 	id: number;
-	for_guild: string;
-	time: `${number}`;
+	guild_id: string;
+	due_at: `${number}`;
 	event: string; // EventContent
 	completed: boolean;
 
-	created_time: null | `${string}`;
-	started_at_time: null | `${string}`;
-	completed_at_time: null | `${string}`;
+	created_at: null | `${string}`;
+	started_at: null | `${string}`;
+	completed_at: null | `${string}`;
 	status:
 		| null
 		| "NEW"
@@ -141,7 +145,7 @@ export class TimedEvents {
 				completed: true,
 
 				status: "CANCELED",
-				completed_at_time: `${Date.now()}`,
+				completed_at: `${Date.now()}`,
 			});
 	}
 
@@ -170,7 +174,7 @@ export class TimedEvents {
 		for (const [search, timers] of [...this.memoryEvents]) {
 			for (const [timer, ev] of [...timers]) {
 				if (
-					ev.for_guild === guildId &&
+					ev.guildId === guildId &&
 					ev.content.kind === "delete_message" &&
 					ev.content.channel_id === channelId
 				) {
@@ -179,18 +183,16 @@ export class TimedEvents {
 				}
 			}
 		}
-		// a guild's pending rows (index on for_guild); the channel is inside the JSON
+		// a guild's pending rows (index on guild_id); the channel is inside the JSON
 		const rows = await eventsTable()
-			.where({ for_guild: guildId })
+			.where({ guild_id: guildId })
 			.whereRaw("completed = false")
 			.select("id", "event");
 		const ids = rows
 			.filter((r) => {
-				const c = tryParse<EventContent>(r.event, {
-					kind: "corrupted",
-				});
+				const c = readEventContent(r.event, guildId);
 				return (
-					c?.kind === "delete_message" && c.channel_id === channelId
+					c.kind === "delete_message" && c.channel_id === channelId
 				);
 			})
 			.map((r) => r.id);
@@ -201,7 +203,7 @@ export class TimedEvents {
 				.update({
 					completed: true,
 					status: "CANCELED",
-					completed_at_time: `${Date.now()}`,
+					completed_at: `${Date.now()}`,
 				});
 		}
 		return n;
@@ -218,14 +220,14 @@ export class TimedEvents {
 
 		const time = Date.now() + fromNowMs;
 		const row: Omit<DBEvent, "id"> = {
-			for_guild: event.for_guild,
-			time: `${time}`,
+			guild_id: event.guildId,
+			due_at: `${time}`,
 			event: JSON.stringify(event.content),
 			completed: false,
 
-			created_time: `${Date.now()}`,
-			started_at_time: null,
-			completed_at_time: null,
+			created_at: `${Date.now()}`,
+			started_at: null,
+			completed_at: null,
 			status: "NEW",
 			error_id: null,
 			search: event.search,
@@ -322,16 +324,12 @@ export class TimedEvents {
 			while (i < batch.length) {
 				// in bounds: checked just above, with no await in between
 				const row = batch[i++]!;
-				const time = Number(row.time);
+				const time = Number(row.due_at);
 				metrics.timedEventStarted("db", time);
-				let content = tryParse<EventContent>(row.event, {
-					kind: "corrupted",
-				});
-				if (content == null || typeof content !== "object")
-					content = { kind: "corrupted" };
+				const content = readEventContent(row.event, row.guild_id);
 				const ok = await this.runEvent(
 					{
-						for_guild: String(row.for_guild),
+						guildId: String(row.guild_id),
 						content,
 						search: row.search ?? "",
 					},
@@ -352,7 +350,7 @@ export class TimedEvents {
 				.whereIn("id", failed)
 				.update({
 					status: "ERROR",
-					completed_at_time: `${Date.now()}`,
+					completed_at: `${Date.now()}`,
 				});
 	}
 
@@ -374,7 +372,7 @@ export class TimedEvents {
 			);
 			if (!expected)
 				reportError(
-					event.for_guild,
+					event.guildId,
 					"timed-events",
 					e,
 					eventErrorContext(event),
@@ -446,10 +444,10 @@ async function nextPendingTime(): Promise<number | null> {
 	// parameter) lets SQLite match the index's WHERE clause
 	const row = await eventsTable()
 		.whereRaw("completed = false")
-		.orderBy("time", "asc")
-		.select("time")
+		.orderBy("due_at", "asc")
+		.select("due_at")
 		.first();
-	return row ? Number(row.time) : null;
+	return row ? Number(row.due_at) : null;
 }
 
 /**
@@ -467,8 +465,8 @@ async function claimDueEvents(
 			eventsTable()
 				.select("id")
 				.whereRaw("completed = false")
-				.where("time", "<=", `${now}`)
-				.orderBy("time", "asc")
+				.where("due_at", "<=", `${now}`)
+				.orderBy("due_at", "asc")
 				.limit(limit),
 		)
 		.whereRaw("completed = false")
@@ -476,11 +474,11 @@ async function claimDueEvents(
 			{
 				completed: true,
 				status: "LOAD",
-				started_at_time: `${now}`,
+				started_at: `${now}`,
 			},
 			"*",
 		);
-	return rows.sort((a, b) => Number(a.time) - Number(b.time));
+	return rows.sort((a, b) => Number(a.due_at) - Number(b.due_at));
 }
 
 function eventErrorContext(event: TimedEvent): ErrorContext {
@@ -499,25 +497,11 @@ function eventErrorContext(event: TimedEvent): ErrorContext {
 // (one row per autodelete). Delete completed events whose time is
 // more than a week ago, in batches so a large backlog doesn't hold a long lock.
 const PURGE_COMPLETED_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
-const PURGE_BATCH_SIZE = 5000;
 async function purgeCompletedEvents(now = Date.now()): Promise<number> {
 	const cutoff = `${now - PURGE_COMPLETED_AFTER_MS}`;
-	let total = 0;
-	for (;;) {
-		const deleted: number = await eventsTable()
-			.whereIn(
-				"id",
-				eventsTable()
-					.select("id")
-					.where({ completed: true })
-					.where("time", "<", cutoff)
-					.limit(PURGE_BATCH_SIZE),
-			)
-			.del();
-		total += deleted;
-		if (deleted < PURGE_BATCH_SIZE) return total;
-		await new Promise((r) => setTimeout(r, 100)); // let other queries in between batches
-	}
+	return deleteInBatches("timed_events", (q) =>
+		q.where({ completed: true }).where("due_at", "<", cutoff),
+	);
 }
 
 /** Uncompleted events in the table (every process's), and those more than 5 minutes overdue. */
@@ -530,7 +514,7 @@ async function countPendingEvents(
 		.count({ n: "*" });
 	const [o] = await eventsTable()
 		.whereRaw("completed = false")
-		.where("time", "<", `${now - 5 * 60 * 1000}`)
+		.where("due_at", "<", `${now - 5 * 60 * 1000}`)
 		.count({ n: "*" });
 	return {
 		pending: Number((p as { n: unknown }).n),

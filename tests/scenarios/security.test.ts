@@ -460,7 +460,7 @@ describe("security audit", () => {
 		// nothing above was a crash
 		expect(
 			await t.bot.query(
-				"select source, message from error_reports where guild in (?, '0')",
+				"select source, message from error_reports where guild_id in (?, '0')",
 				[s.guild.id],
 			),
 		).toEqual([]);

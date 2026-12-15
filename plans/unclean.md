@@ -4,16 +4,6 @@
 
 - **Tests that guard against forged custom_ids,** which `CLAUDE.md`'s threat model says not to do. The fake Discord accepts a click on any custom_id (`clickButton`/`chooseInSelect`), so it should reject ids that aren't on the message, as Discord does. Then delete those tests: `quickrank-ticket:282,338`, `panels-wire:666,708,901,954`, `message-tools:511,1162`.
 
-## 1. Data layer and schema
-
-- **Setting values are strings.** `fun_enabled` is stored as `"true"`/`"false"`, and speedrun as a `"game, category"` string. (Who sees errors and unknown commands is now `always`/`admins`/`never`.)
-- **`globalKnex` is nullable**: 11 `globalKnex!` assertions (the guild row has its own `db()` accessor now), and guards that sometimes return quietly and sometimes throw. A `db()` accessor that throws once would replace them.
-- **Migrations:**
-    - 51 of them, 39 being 2018–22 one-column `ALTER`s. Squash them into a baseline, which also speeds up every test bot start. (The dead tables and columns are gone: `20261214000000_settings_cleanup.js`.)
-    - They are JavaScript without type annotations (eslint and `tsconfig.js.json` check them, with implicit any), yet recent ones contain real logic.
-    - Two share the timestamp `20261211120000`.
-- **The same table list is kept by hand in four places** (`deleteAllData`, `STORED_IDS`, `stats` `TABLES`, the retention metric labels). Retention jobs are spread over four modules, with the same batch-delete loop copied in two of them.
-
 ## 2. Layout and naming
 
 - **`src/lib/errors.ts`** is a grab-bag with cryptic names (`ilt`, `perr`).
@@ -73,11 +63,6 @@
 
 # Naming issues
 
-## 1. Names that are history or version numbers
-
-- **The column `time_64b`** of `timed_events`: "64b" is a storage detail. `due_at` would say what it is. (The table, the class and the log prefix are renamed.)
-- **`speedrunv2`, `channeloptions2`, `index-fields-2`** in migration names. Those filenames must stay, because knex records them, but no code identifier should carry them.
-
 ## 2. Cryptic abbreviations
 
 - **`ilt` / `perr`** (`lib/errors.ts:23,44`), with `reportILTFailure` and the local `ewid` ("error with id"). These are core error helpers used everywhere, and the names say nothing. Suggest `settle()` / `runInBackground()` / `reportBackgroundFailure()`.
@@ -132,22 +117,6 @@ Near-duplicates that should be one name:
 - **`new…` vs `make…` vs `create…`:** `newErrorCode` next to `make…` (`makeCtx`, `makeBackgroundCtx`, and the games' `make…`) and `create…` (`createCore`, `createTicket`, `createRest`).
 - **`…Commands` vs `commands`:** some features export `commands`, others `speedrunCommands` / `infoCommands` / `remindmeCommands`.
 
-## 6. Database naming (needs migrations)
-
-- **Columns on `guilds` mix every style:**
-    - snake_case: `custom_commands`, `autoban`, `command_errors`, `unknown_commands`, `fun_enabled`, `autodelete_limit`
-    - all lowercase: `managebotrole`, `channeloptions`
-- **Other tables** use `guild_id` while the old ones use `guildID`.
-- **`managebotrole`** stores `{ role }` JSON; `manage_bot_role` with a plain role id would be clearer.
-- **The table `elements`** stores game and panel state, with a `kind` column of short codes (`BSG`, `PS2`, …). Decided: they stay as stored, opaque values; code names them through one table (`games/shared/kinds.ts`).
-- The dead tables, the old settings formats and the `…2` and camelCase column names went in one migration (`20261214000000_settings_cleanup.js`); the names above are what's left.
-
-## On renaming stored data (eg database fields and game element codes)
-
-- These are obviously more dangerous to rename, and game element codes will require aliases for a while if renamed. Decide if it is worth it to actually rename these,
-  or keep the old names as basically just an opaque identifier, using proper names in the codebase.
-- Game element codes and custom_id prefixes: kept as opaque stored values (`games/shared/kinds.ts` names them in code). Database fields are still open.
-
 # More issues
 
 ## Checked with grep
@@ -155,10 +124,6 @@ Near-duplicates that should be one name:
 1. **Global mutable state and setup on import.** Mostly done: the bot is built once at startup (`src/bot/app.ts`, `createBot` then `startBot`) and passed in, nothing connects or registers on import, and the `set…` injectors and the tests' `vi.mock` workarounds for them are gone. Still module-level: the log, the metrics and usage registries, the docs registry, the slash-mention ids, and the autodelete pause denials.
 
 2. **The injected clock is bypassed.** `ctx.now()` is used 40 times, but `Date.now()` still appears in features: `panels/editor.ts:681`, which shows a raw "N ms ago" to users, and `speedrun/api.ts`. Elsewhere in `src/`, `Date.now()` is common in code that isn't feature code, so timer tests depend on wall-clock time. Games, fun commands and custom command lists draw from `ctx.random()`; only the error codes (`framework/errors.ts`, `lib/errors.ts`) use `Math.random()`, as identifiers.
-
-3. **Database JSON is parsed without validation.** There are 19 `JSON.parse` calls, many on database columns, followed by `as SomeType`. Each one is a place where old or malformed data becomes a wrongly typed object with no error. Small parse-and-check helpers per stored shape would catch it at the boundary.
-
-4. withdrawn
 
 ## Not checked yet, but worth a pass
 
@@ -174,7 +139,9 @@ Near-duplicates that should be one name:
     - `string` where a branded type such as `Snowflake`, `GuildId` or `DocsPath` would stop mix-ups;
     - `Record<string, …>` that should be a `Map`.
 
-10. **Performance and resource hygiene.** Unbounded in-memory caches and maps (the guild settings cache, `memory_events`, collectors), per-message database reads on hot paths, N+1 queries in loops, and whole-table scans in stats and retention.
+10. **Performance and resource hygiene.** Checked: the settings cache, collectors and in-memory timed events are bounded or expire, hot paths read cached settings, the startup reconciliation and timed-event cancels are batched, and the retention deletes use indexes. Left:
+    - `games/randomword/` keeps every trophy winner's count in a map until a restart (by design, but unbounded).
+    - db-stats reads every configured server's settings JSON (custom commands, autodelete rules) every 15 minutes to count features; a SQL count per feature would read less.
 
 11. **Discord markdown to HTML twice.** The website draws Discord with the demo's `discord.css` now, but `demo/ui/markdown.ts` and `sitegen.ts`'s `discordMarkdownToHTML` still both parse Discord markdown (the website's reads DG markers and plain `@names`, the demo's Discord ids). Replacing the help pages' hand-written examples (`{ExampleUserMessage}`, `{ExampleBotMessage}`) with recorded example flows would leave one.
 
@@ -296,4 +263,3 @@ The infrastructure side was fixed where it was small. What is left:
 - **Agent access's port (8091), path (`/ssh-tunnel/`) and key are written in about six places** (`scripts/agent/*.sh`, `tunnel-selftest.py`, the host config) next to `agent-access.nix`'s options.
 - **`local-smoke.sh` copies the module's permission-model flags** and hard-codes `x86_64-linux`; the launcher (`src/launcher.ts`) writes `--disable-proto=delete` itself. Both next to `nix/node-flags.json`.
 - **`src/config.ts` reads and parses the config file on import** (and logs), the last module that does work on import besides the registries listed in More #1.
-- **`usage_daily.shard` holds a bot process index**, not a shard (C: a column name).

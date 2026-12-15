@@ -26,7 +26,7 @@ describe("timed events maintenance", () => {
 				["pending", now + 30 * DAY, false],
 			] as const)
 				await query(
-					"insert into timed_events (for_guild, time, event, completed, status, search) values (?, ?, ?, ?, ?, ?)",
+					"insert into timed_events (guild_id, due_at, event, completed, status, search) values (?, ?, ?, ?, ?, ?)",
 					[
 						"1",
 						time,
@@ -49,13 +49,13 @@ describe("timed events maintenance", () => {
 				);
 		expect(rows).toHaveLength(1);
 		expect(rows[0]!.sql).toMatch(
-			/ON (public\.)?timed_events .*\(("time"|time)\) WHERE \(?completed = false\)?$/,
+			/ON (public\.)?timed_events .*\(("due_at"|due_at)\) WHERE \(?completed = false\)?$/,
 		);
 	});
 
-	it("a stored event's guild is read back exactly (for_guild is text)", async () => {
+	it("a stored event's guild is read back exactly (guild_id is text)", async () => {
 		await t.bot.query(
-			"insert into timed_events (for_guild, time, event, completed, search) values (?, ?, ?, ?, ?)",
+			"insert into timed_events (guild_id, due_at, event, completed, search) values (?, ?, ?, ?, ?)",
 			[
 				"1234567890123456789",
 				String(Date.now() + DAY),
@@ -65,12 +65,12 @@ describe("timed events maintenance", () => {
 			],
 		);
 		const row = (
-			await t.bot.query<{ for_guild: unknown }>(
-				"select for_guild from timed_events where search = ?",
+			await t.bot.query<{ guild_id: unknown }>(
+				"select guild_id from timed_events where search = ?",
 				["GUILD_ID_TEST"],
 			)
 		)[0]!;
-		expect(row.for_guild).toBe("1234567890123456789");
+		expect(row.guild_id).toBe("1234567890123456789");
 		await t.bot.query("delete from timed_events where search = ?", [
 			"GUILD_ID_TEST",
 		]);
@@ -142,13 +142,13 @@ describe("timed events maintenance", () => {
 	}
 	type Row = {
 		id: number;
-		time: string | number;
+		due_at: string | number;
 		completed: unknown;
 		status: string;
 	};
 	async function rowsFor(search: string): Promise<Row[]> {
 		return await t.bot.query<Row>(
-			"select id, time, completed, status from timed_events where search = ?",
+			"select id, due_at, completed, status from timed_events where search = ?",
 			[search],
 		);
 	}
@@ -189,19 +189,19 @@ describe("timed events maintenance", () => {
 		const msg = t.discord.userSends(s.auto, s.member, "delete me tomorrow");
 		const before = Date.now();
 		const ad = await storedRow("AUTODELETE:" + msg.id);
-		expect(Number(ad.time) - before).toBeGreaterThan(DAY - 60_000);
+		expect(Number(ad.due_at) - before).toBeGreaterThan(DAY - 60_000);
 		await say(s.config, s.member, "ip!remindme 1d stretch");
 		const rm = await storedRow("REMINDME:" + s.member.id);
-		expect(Number(rm.time) - before).toBeGreaterThan(DAY - 60_000);
+		expect(Number(rm.due_at) - before).toBeGreaterThan(DAY - 60_000);
 
 		// the bot restarts; while it is down, the autodelete becomes due (a day passes)
 		expect(deletesOf(msg)).toHaveLength(0);
 		const start = t.discord.mark();
 		await t.bot.restart(async () => {
-			await t.bot.query("update timed_events set time = ? where id = ?", [
-				Date.now() - 1000,
-				ad.id,
-			]);
+			await t.bot.query(
+				"update timed_events set due_at = ? where id = ?",
+				[Date.now() - 1000, ad.id],
+			);
 		});
 		// overdue at startup: runs right away
 		await t.discord.waitForCall(
@@ -213,7 +213,7 @@ describe("timed events maintenance", () => {
 		// the reminder becomes due while the new process runs: its scheduler finds it on a poll
 		await sleep(300);
 		expect(await rowsFor("REMINDME:" + s.member.id)).toHaveLength(1);
-		await t.bot.query("update timed_events set time = ? where id = ?", [
+		await t.bot.query("update timed_events set due_at = ? where id = ?", [
 			Date.now() + 500,
 			rm.id,
 		]);
@@ -238,10 +238,10 @@ describe("timed events maintenance", () => {
 		const rm = await storedRow("REMINDME:" + s.member.id);
 		const start = t.discord.mark();
 		await t.bot.restart(async () => {
-			await t.bot.query("update timed_events set time = ? where id = ?", [
-				Date.now() - 60 * 60 * 1000,
-				rm.id,
-			]);
+			await t.bot.query(
+				"update timed_events set due_at = ? where id = ?",
+				[Date.now() - 60 * 60 * 1000, rm.id],
+			);
 		});
 		const sent = await t.discord.waitForBotMessage(
 			t.discord.dmChannelFor(s.member),
@@ -271,7 +271,7 @@ describe("timed events maintenance", () => {
 			"CANCELED",
 		);
 		// now due: the scheduler skips it
-		await t.bot.query("update timed_events set time = ? where id = ?", [
+		await t.bot.query("update timed_events set due_at = ? where id = ?", [
 			Date.now() - 1000,
 			row.id,
 		]);
@@ -306,7 +306,7 @@ describe("timed events maintenance", () => {
 		const start = t.discord.mark();
 		// one statement, so the scheduler sees all of them at once
 		await t.bot.query(
-			"insert into timed_events (for_guild, time, event, completed, status, search) values " +
+			"insert into timed_events (guild_id, due_at, event, completed, status, search) values " +
 				tuples.join(", "),
 			values,
 		);
@@ -335,9 +335,10 @@ describe("timed events maintenance", () => {
 		expect(Number(left.n)).toBe(0);
 		// none reported as errors (the message being gone is expected)
 		expect(
-			await t.bot.query("select id from error_reports where guild = ?", [
-				s.guild.id,
-			]),
+			await t.bot.query(
+				"select id from error_reports where guild_id = ?",
+				[s.guild.id],
+			),
 		).toEqual([]);
 	}, 60_000);
 });

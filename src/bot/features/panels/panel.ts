@@ -28,7 +28,7 @@ const STYLES = {
 } as const;
 
 /** What a panel button does. The editor keeps the fields of an action it switched away from. */
-type ButtonAction =
+export type ButtonAction =
 	| { kind: "nothing" }
 	| { kind: "role"; role_id?: string; role_name?: string }
 	| { kind: "link"; url?: string }

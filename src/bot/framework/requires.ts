@@ -191,7 +191,7 @@ async function runnerDenial(
 		case "manage_server": {
 			if (has(guildWide, P.ManageGuild)) return undefined;
 			// The bot manager role is gone: someone who had it is told why it stopped working.
-			const { role } = await guild.settings.getManageBotRole();
+			const role = await guild.settings.getManageBotRole();
 			if (!role || !roles.includes(role))
 				return await need("Manage Server");
 			const named = roleDisplay(ctx.guilds, guild.id, role);

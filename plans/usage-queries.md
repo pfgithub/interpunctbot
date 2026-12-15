@@ -11,15 +11,15 @@ Tests: `tests/scenarios/usage.test.ts`, `tests/scenarios/usage-shutdown.test.ts`
 
 ## What is stored
 
-Counters only. One row per (UTC day, shard, metric, key):
+Counters only. One row per (UTC day, bot process, metric, key):
 
-| column          |                                                                                |
-| --------------- | ------------------------------------------------------------------------------ |
-| `day`           | `YYYY-MM-DD`, UTC                                                              |
-| `shard`         | the shard that wrote the row; each shard writes only its own rows              |
-| `metric`, `key` | see below; keys are built only from names in the code                          |
-| `count`         | number of events that day                                                      |
-| `guilds`        | number of distinct guilds with at least one such event that day, on that shard |
+| column          |                                                                                  |
+| --------------- | -------------------------------------------------------------------------------- |
+| `day`           | `YYYY-MM-DD`, UTC                                                                |
+| `process`       | the index of the bot process that wrote the row; each writes only its own rows   |
+| `metric`, `key` | see below; keys are built only from names in the code                            |
+| `count`         | number of events that day                                                        |
+| `guilds`        | number of distinct guilds with at least one such event that day, in that process |
 
 Never stored: message content, user/guild/channel ids, option values, custom command or
 quote list names (counted as `custom_command`), button custom_id data. Guild ids are kept
@@ -27,11 +27,11 @@ in memory only (a `Set` per day and key, plus the 30-day sets below) and only th
 is written.
 
 Writes: everything is aggregated in memory and written every 5 minutes, plus on
-SIGTERM/SIGINT (systemd stops the service with SIGTERM to every process; each shard writes
+SIGTERM/SIGINT (systemd stops the service with SIGTERM to every process; each process writes
 its counters before exiting, within 10 s). No database write per command. A crash (SIGKILL,
 OOM) loses at most the last 5 minutes.
 
-Retention: rows older than 400 days are deleted (by shard 0, once a day). ~10 shards ×
+Retention: rows older than 400 days are deleted (by process 0, once a day). ~10 processes ×
 a few hundred keys a day is on the order of 1–2 M rows a year; fine for Postgres. Change
 `RETENTION_DAYS` in `src/observability/command-usage.ts` to keep more.
 
@@ -91,16 +91,16 @@ Also content-dependent, but visible through their command counts: `editmsg` and
   lower bound on the period's distinct guilds, the sum an upper bound.
 - For the main questions there is a **rolling 30-day distinct count** per invocation kind,
   `message_content` feature and `custom_command` type: rows `<metric>_30d` where `guilds`
-  = distinct guilds over the 30 days ending on `day` (per shard; sum over shards), and
+  = distinct guilds over the 30 days ending on `day` (per process; sum over processes), and
   `count` = how many of those 30 days the writing process saw. The sets live in memory, so
-  a restart starts the window again: **only rows with `count = 30` on every shard cover a
+  a restart starts the window again: **only rows with `count = 30` in every process cover a
   full 30 days**; others are lower bounds. If the bot is redeployed often, use the
   max-of-daily / sum-of-daily bounds instead.
 - After a restart in the middle of a day, that day's `guilds` is a lower bound (the higher
   of the two processes' counts) since the ids from before the restart are gone. `count`
   is exact.
-- If the shard count changes during a day, a guild can be on two shards that day and be
-  counted twice.
+- If the number of shards or processes changes during a day, a guild can be in two processes
+  that day and be counted twice.
 - Slash and text commands have different names (`/ping` vs `ping`, `/set prefix` vs
   `set prefix`), so comparing them means matching names by hand.
 

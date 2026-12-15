@@ -1,9 +1,13 @@
 // Autoban's words: one JSON list in the guild's row (the `autoban` column).
 
-import GuildRow, { tryParse } from "../../../db/guild-row";
+import GuildRow from "../../../db/guild-row";
+import { arrayOf, readStored, string } from "../../../db/stored-json";
+
+const read = (stored: unknown, guildId: string): string[] =>
+	readStored(stored, arrayOf(string), [], "guilds.autoban", guildId);
 
 export async function autobanWords(guildId: string): Promise<string[]> {
-	return await new GuildRow(guildId).getJson<string[]>("autoban", []);
+	return read(await new GuildRow(guildId).get("autoban"), guildId);
 }
 
 /** Adds the words, in one locked change; returns the whole list. */
@@ -13,7 +17,7 @@ export async function addAutobanWords(
 ): Promise<string[]> {
 	return await new GuildRow(guildId).updateJson(
 		"autoban",
-		(stored) => tryParse<string[]>(stored, []),
+		(stored) => read(stored, guildId),
 		(all) => {
 			all.push(...words);
 			return [...all];

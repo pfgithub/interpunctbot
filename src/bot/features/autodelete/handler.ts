@@ -194,7 +194,7 @@ async function applyAutodelete(
 			) {
 				await deps.timedEvents.queue(
 					{
-						for_guild: guildId,
+						guildId,
 						search: "AUTODELETE:" + msg.id,
 						content: {
 							kind: "delete_message",
