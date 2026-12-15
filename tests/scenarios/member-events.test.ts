@@ -1,35 +1,49 @@
-// What the bot does when members join or leave: name-screening autoban, welcome and goodbye
-// messages (ip!messages) incl. {SystemMessagesChannel}. These run on the raw member events
-// and the bot's own guild state (src/transport/guilds.ts).
+// What the bot does when members join or leave: name-screening autoban, then the welcome and
+// goodbye messages, including an old config's {SystemMessagesChannel}. These run on the raw
+// member events and the bot's own guild state (src/transport/guilds.ts). The settings are
+// stored in the guild's row the way the /autoban and /msgs setup panels store them
+// (src/bot/features/autoban/storage.ts, src/bot/features/welcome/storage.ts); the panels
+// themselves are tested in settings.test.ts and welcome-goodbye.test.ts.
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { ALL_PERMISSIONS, Perm } from "../harness/fake-discord";
 
-// a server configured with the old bot's welcome/goodbye columns: they go to the system channel
-const LEGACY = "900000000000000101";
+type Message = { action: "message"; message: string; channel: string };
 
 describe("member join/leave", () => {
-	const t = useBot({
-		async beforeStart(query) {
-			await query(
-				"insert into guilds (id, prefix, welcome, goodbye) values (?, 'ip!', ?, ?)",
-				[LEGACY, "hi @s (%s)", "bye %s"],
-			);
-		},
-	});
+	const t = useBot();
 
-	function setup(opts: { botPermissions?: bigint; id?: string } = {}) {
+	function setup(opts: { botPermissions?: bigint } = {}) {
 		const guild = t.discord.createGuild(opts);
 		const config = guild.addChannel("config");
 		const welcome = guild.addChannel("welcome");
 		return { guild, config, welcome, owner: guild.owner };
 	}
-	async function cmd(s: ReturnType<typeof setup>, text: string) {
-		const start = t.discord.mark();
-		t.discord.userSends(s.config, s.owner, text);
-		await t.discord.waitForBotMessage(s.config, { after: start });
+
+	/** The guild's stored settings, before it is delivered (the bot reads them on first use). */
+	async function store(
+		s: ReturnType<typeof setup>,
+		settings: {
+			autoban?: string[];
+			events?: { userJoin?: Message; userLeave?: Message };
+		},
+	) {
+		await t.bot.query(
+			"insert into guilds (id, prefix, autoban, events) values (?, 'ip!', ?, ?)",
+			[
+				s.guild.id,
+				settings.autoban ? JSON.stringify(settings.autoban) : null,
+				settings.events ? JSON.stringify(settings.events) : null,
+			],
+		);
 	}
+	const welcomeIn = (channel: string, message: string): Message => ({
+		action: "message",
+		message,
+		channel,
+	});
+
 	const bans = (start: number) =>
 		t.discord.callsSince(
 			start,
@@ -38,8 +52,8 @@ describe("member join/leave", () => {
 
 	it("autoban: a member whose name contains a screened word is banned, with the reason", async () => {
 		const s = setup();
+		await store(s, { autoban: ["free nitro"] });
 		t.discord.deliverGuild(s.guild);
-		await cmd(s, "ip!autoban add\nfree nitro");
 		const start = t.discord.mark();
 		const spammer = t.discord.makeUser("get FREE NITRO here");
 		s.guild.addMember(spammer);
@@ -64,8 +78,8 @@ describe("member join/leave", () => {
 	it("autoban: no ban for a member the bot doesn't outrank, or without Ban Members", async () => {
 		const s = setup();
 		const high = s.guild.addRole("above the bot"); // created after the bot's role: higher
+		await store(s, { autoban: ["free nitro"] });
 		t.discord.deliverGuild(s.guild);
-		await cmd(s, "ip!autoban add\nfree nitro");
 		const start = t.discord.mark();
 		s.guild.addMember(t.discord.makeUser("free nitro mod"), [high]);
 		await new Promise((r) => setTimeout(r, 400));
@@ -75,8 +89,8 @@ describe("member join/leave", () => {
 			botPermissions:
 				ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.BanMembers,
 		});
+		await store(s2, { autoban: ["free nitro"] });
 		t.discord.deliverGuild(s2.guild);
-		await cmd(s2, "ip!autoban add\nfree nitro");
 		const start2 = t.discord.mark();
 		s2.guild.addMember(t.discord.makeUser("free nitro"));
 		await new Promise((r) => setTimeout(r, 400));
@@ -85,9 +99,11 @@ describe("member join/leave", () => {
 
 	it("autoban and a welcome message: the ban comes first, then the welcome is still sent", async () => {
 		const s = setup();
+		await store(s, {
+			autoban: ["free nitro"],
+			events: { userJoin: welcomeIn(s.welcome.id, "hi {Name}") },
+		});
 		t.discord.deliverGuild(s.guild);
-		await cmd(s, "ip!autoban add\nfree nitro");
-		await cmd(s, `ip!messages set welcome <#${s.welcome.id}> hi {Name}`);
 		const start = t.discord.mark();
 		s.guild.addMember(t.discord.makeUser("free nitro"));
 		await t.discord.waitForBotMessage(s.welcome, { after: start });
@@ -107,7 +123,17 @@ describe("member join/leave", () => {
 	});
 
 	it("old configs: welcome and goodbye in the system channel, with the user's name", async () => {
-		const s = setup({ id: LEGACY });
+		// what the settings cleanup migration made of the old welcome/goodbye columns
+		const s = setup();
+		await store(s, {
+			events: {
+				userJoin: welcomeIn(
+					"{SystemMessagesChannel}",
+					"hi {Mention} ({Name})",
+				),
+				userLeave: welcomeIn("{SystemMessagesChannel}", "bye {Name}"),
+			},
+		});
 		s.guild.systemChannelId = s.welcome.id;
 		t.discord.deliverGuild(s.guild);
 		const start = t.discord.mark();
@@ -131,8 +157,10 @@ describe("member join/leave", () => {
 	it("welcome to a channel that isn't a text channel: nothing sent", async () => {
 		const s = setup();
 		const voice = s.guild.addChannel("voice", { type: 2 });
+		await store(s, {
+			events: { userJoin: welcomeIn(voice.id, "hi {Mention}") },
+		});
 		t.discord.deliverGuild(s.guild);
-		await cmd(s, `ip!messages set welcome <#${voice.id}> hi {Mention}`);
 		const start = t.discord.mark();
 		s.guild.addMember(t.discord.makeUser("newbie"));
 		await new Promise((r) => setTimeout(r, 400));
