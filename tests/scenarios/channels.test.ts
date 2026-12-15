@@ -12,7 +12,7 @@ import {
 	type FakeMessage,
 	type FakeUser,
 } from "../harness/fake-discord";
-import { sleep } from "../harness/helpers";
+import { sleep, postsAnswering } from "../harness/helpers";
 
 const POST_MSG = "POST /channels/:channel/messages";
 const DELETE_MSG = "DELETE /channels/:channel/messages/:message";
@@ -76,21 +76,9 @@ describe("channel management", () => {
 		user: any,
 		cmd: string,
 	) {
-		const start = t.discord.mark();
-		t.discord.userSends(channel, user, cmd);
-		// warnings come first; the command ends with its success or error reply
-		await t.discord.waitForBotMessage(channel, {
-			after: start,
-			match: /^(?!<@\d+>, <:warning:)/,
-		});
-		// and nothing after it
-		await sleep(150);
-		return t.discord
-			.callsSince(
-				start,
-				(c) => c.route === POST_MSG && c.params.channel === channel.id,
-			)
-			.map((c) => t.discord.redact(messageText(c.body)));
+		return (await postsAnswering(t.discord, channel, user, cmd)).map((c) =>
+			t.discord.redact(messageText(c.body)),
+		);
 	}
 
 	describe("purge", () => {

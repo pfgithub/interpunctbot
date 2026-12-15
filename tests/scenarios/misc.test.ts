@@ -6,9 +6,7 @@ import { layoutText } from "../harness/layout";
 import { FlowSession } from "../../demo/flow/runner";
 import { messageTranscript } from "../../demo/flow/view";
 import type { Step } from "../../demo/flow/format";
-import { sleep } from "../harness/helpers";
-
-const POST_MSG = "POST /channels/:channel/messages";
+import { sleep, postsAnswering } from "../harness/helpers";
 
 describe("misc commands", () => {
 	const t = useBot();
@@ -26,26 +24,16 @@ describe("misc commands", () => {
 		channel: ReturnType<typeof setup>["general"],
 		user: any,
 		cmd: string,
-		settle = 150,
 	) {
-		const start = t.discord.mark();
-		t.discord.userSends(channel, user, cmd);
-		await t.discord.waitForBotMessage(channel, { after: start });
-		await sleep(settle);
-		return t.discord
-			.callsSince(
-				start,
-				(c) => c.route === POST_MSG && c.params.channel === channel.id,
-			)
-			.map(
-				(c) =>
-					t.discord.redact(
-						// a Components v2 layout (help's panel) as its text and buttons
-						c.body.components?.length
-							? layoutText(c.body)
-							: (c.body.content ?? ""),
-					) + (c.body.embeds?.length ? " [embed]" : ""),
-			);
+		return (await postsAnswering(t.discord, channel, user, cmd)).map(
+			(c) =>
+				t.discord.redact(
+					// a Components v2 layout (help's panel) as its text and buttons
+					c.body.components?.length
+						? layoutText(c.body)
+						: (c.body.content ?? ""),
+				) + (c.body.embeds?.length ? " [embed]" : ""),
+		);
 	}
 
 	it("ping", async () => {
@@ -76,7 +64,7 @@ describe("misc commands", () => {
 		expect(paths.size).toBeGreaterThan(4);
 		const s = setup();
 		for (const p of [...paths].sort()) {
-			const [reply] = await run(s.general, s.member, "ip!help " + p, 0);
+			const [reply] = await run(s.general, s.member, "ip!help " + p);
 			expect(reply, p).toContain(
 				"<https://interpunct.info" + p + "?syntax=text>",
 			);

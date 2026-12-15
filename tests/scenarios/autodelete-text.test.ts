@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { replyTo } from "../harness/helpers";
 import {
 	addRuleSteps,
 	storedDeleteRule,
@@ -71,18 +72,8 @@ describe("autodelete (text)", () => {
 		};
 	}
 
-	async function say(
-		channel: FakeChannel,
-		user: FakeUser,
-		text: string,
-	): Promise<string> {
-		const start = t.discord.mark();
-		t.discord.userSends(channel, user, text);
-		const reply = await t.discord.waitForBotMessage(channel, {
-			after: start,
-		});
-		return t.discord.redact(reply.body.content as string);
-	}
+	const say = (channel: FakeChannel, user: FakeUser, text: string) =>
+		replyTo(t.discord, channel, user, text);
 
 	describe("the panel", () => {
 		it("`autodelete` and `autodelete list` open it in the channel, and its buttons work", async () => {

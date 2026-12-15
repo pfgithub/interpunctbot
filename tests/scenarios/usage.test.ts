@@ -10,7 +10,7 @@ import { storedDeleteRule } from "../harness/autodelete";
 import { useBot } from "../harness/bot";
 import { type FakeChannel, type FakeUser } from "../harness/fake-discord";
 import { ownGet } from "../../src/lib/safekeys";
-import { sleep } from "../harness/helpers";
+import { sleep, replyTo } from "../harness/helpers";
 
 type Totals = Record<string, { count: number; guilds: number }>;
 
@@ -63,18 +63,8 @@ describe("usage counters", () => {
 		return { guild, general, auto, member, owner: guild.owner };
 	}
 
-	async function run(
-		channel: FakeChannel,
-		user: FakeUser,
-		text: string,
-	): Promise<string> {
-		const start = t.discord.mark();
-		t.discord.userSends(channel, user, text);
-		const reply = await t.discord.waitForBotMessage(channel, {
-			after: start,
-		});
-		return t.discord.redact(reply.body.content ?? "");
-	}
+	const run = (channel: FakeChannel, user: FakeUser, text: string) =>
+		replyTo(t.discord, channel, user, text);
 
 	/** "metric key" → count/guilds summed over days and shards (the `_30d` rows apart). */
 	async function totals(): Promise<Totals> {

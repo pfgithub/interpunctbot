@@ -10,7 +10,7 @@ import {
 	type TicketServer,
 	type TicketServerOptions,
 } from "../harness/tickets";
-import { sleep } from "../harness/helpers";
+import { sleep, replyTo } from "../harness/helpers";
 
 const CREATE_CHANNEL = "POST /guilds/:guild/channels";
 const EDIT_CHANNEL = "PATCH /channels/:channel";
@@ -25,18 +25,8 @@ describe("tickets", () => {
 		setUpTicketServer(t.discord, t.bot, opts);
 
 	/** Run a text command in #config and return the bot's (redacted) reply. */
-	async function cmd(
-		s: Setup,
-		text: string,
-		user: FakeUser = s.owner,
-	): Promise<string> {
-		const start = t.discord.mark();
-		t.discord.userSends(s.config, user, text);
-		const reply = await t.discord.waitForBotMessage(s.config, {
-			after: start,
-		});
-		return t.discord.redact(bodyText(reply.body));
-	}
+	const cmd = (s: Setup, text: string, user: FakeUser = s.owner) =>
+		replyTo(t.discord, s.config, user, text);
 
 	const stored = (s: Setup) => storedTicketSettings(t.bot, s.guild.id);
 
