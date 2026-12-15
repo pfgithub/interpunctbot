@@ -7,6 +7,7 @@ import {
 	postTicketButton,
 	reactForTicket,
 	setUpTicketServer,
+	panelReplies,
 	storedTicketSettings,
 	type TicketServer,
 	type TicketServerOptions,
@@ -47,10 +48,7 @@ describe("tickets", () => {
 	const stored = (s: Setup) => storedTicketSettings(t.bot, s.guild.id);
 
 	/** The panel's warning replies (private followups or replies) among `responses`. */
-	const warnings = (responses: any[]) =>
-		responses
-			.filter((r) => r.kind !== "callback" || r.type === 4)
-			.map((r) => t.discord.redact(textOf(r.data)));
+	const warnings = (responses: any[]) => panelReplies(t.discord, responses);
 
 	/** `user` reacts 📬 on the invitation: their ticket (tests/harness/tickets.ts). */
 	const openTicket = (s: Setup, user: FakeUser = s.member) =>
@@ -337,9 +335,7 @@ describe("tickets", () => {
 		);
 		await panel.choose("Choose a category", [s.category.id]);
 		await panel.press("Open a test ticket");
-		const said = (await panel.press("Open a test ticket"))
-			.filter((r) => r.kind !== "callback" || r.type === 4)
-			.map((r) => t.discord.redact(textOf(r.data)));
+		const said = warnings(await panel.press("Open a test ticket"));
 		expect(said).toEqual([
 			"You have a ticket open already: <#<channel:ticket-user:owner>>. Close it with its Close button to open a test one.",
 		]);

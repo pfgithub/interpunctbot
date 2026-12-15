@@ -17,6 +17,7 @@ import {
 	postTicketButton,
 	reactForTicket,
 	setUpTicketServer,
+	panelReplies,
 	storedTicketSettings,
 	type TicketServer,
 	type TicketServerOptions,
@@ -34,10 +35,7 @@ describe("ticket commands", () => {
 	const stored = (s: Setup) => storedTicketSettings(t.bot, s.guild.id);
 
 	/** The private replies among an interaction's `responses` (errors, warnings). */
-	const replies = (responses: any[]) =>
-		responses
-			.filter((r) => r.kind !== "callback" || r.type === 4)
-			.map((r) => t.discord.redact(textOf(r.data)));
+	const replies = (responses: any[]) => panelReplies(t.discord, responses);
 
 	/** The custom_id of a button on a ticket's first message. */
 	function headerButton(channel: FakeChannel, n: number): string {
