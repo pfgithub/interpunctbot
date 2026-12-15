@@ -13,10 +13,10 @@ export const randomWordCommand: Command = gameCommand({
 		examples: [
 			{
 				in: "randomword",
-				out: "Quick, type the word! (with an image of the word; the first correct answer gets) Congrats {Atmention|owner}, you typed it first in 812ms. Here is your prize: 🏆",
+				out: "Quick, type the word! (with an image of the word; then) {Atmention|owner} typed it first, in 812ms, and gets a trophy.",
 			},
 			{
-				custom: "Nobody types it:\n{ExampleBotMessage|The word, then: Ha! I win\nMy trophy collection: 🏆}",
+				custom: "Nobody types it:\n{ExampleBotMessage|The word, then: Nobody typed it in time, so I get the trophy.\nMy trophies since I restarted: 🏆}",
 			},
 		],
 	},

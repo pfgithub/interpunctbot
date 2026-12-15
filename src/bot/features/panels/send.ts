@@ -15,9 +15,9 @@ export async function sendPanel(ctx: Ctx, name: string): Promise<Response> {
 	if (!found)
 		return fail(
 			raw(
-				"Error displaying panel, it no longer exists. Named: [" +
+				"There is no saved panel named " +
 					name +
-					"]. tell a server mod to do command /delete or something.",
+					" any more. A moderator can delete the command that sends it.",
 			),
 		);
 	const shown = panelMessage(ctx, found.panel, "send");

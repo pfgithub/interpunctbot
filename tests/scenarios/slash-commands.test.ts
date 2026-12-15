@@ -83,12 +83,12 @@ describe("slash commands", () => {
 			`);
 		});
 
-		it("/ping replies Pong! (or misses, 10% of the time)", async () => {
+		it("/ping replies Pong!", async () => {
 			const s = setup();
 			const r = await run(s.general, s.member, "ping");
 			expect(r.kind).toBe("callback");
 			expect(r.type).toBe(4);
-			expect(["Pong!", "\\*misses\\*"]).toContain(r.data.content);
+			expect(r.data.content).toBe("Pong!");
 		});
 
 		it("/help with no argument: one private panel of the categories", async () => {

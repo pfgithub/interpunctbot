@@ -15,6 +15,7 @@ import { gameEnded } from "../../../../observability/metrics";
 import { gameName } from "../metrics";
 import { drawGrid, createGrid, type Grid } from "../shared/grid";
 import {
+	GAVE_UP_REASON,
 	GAME_USAGE_KEY,
 	answerPrivately,
 	buttonNameCodec,
@@ -250,7 +251,7 @@ export const battleship: Game<BattleshipState> = element<
 					phase: "over",
 					winner: {
 						seat: other(seat),
-						reason: "Other player gave up",
+						reason: GAVE_UP_REASON,
 						gaveUp: true,
 					},
 				},
@@ -298,7 +299,7 @@ function status(s: BattleshipPlayerBoardState): string {
 	if (v.phase === "over")
 		return v.won
 			? `You won! (${v.reason})`
-			: `${opponent} won. (${v.reason})`;
+			: `${opponent} won! (${v.reason})`;
 	if (v.phase === "placing") {
 		if (v.ready[0])
 			return `Ready. Waiting for ${opponent} to place their ships.`;

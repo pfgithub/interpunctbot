@@ -123,12 +123,12 @@ const markdown: Renderers = {
 			.join("\n"),
 	CmdSummary: (args) => {
 		const docs = commandDocs(arg(args, 0).raw);
-		if (!docs) return "- " + markdown.Command(args) + " — Error :(";
+		if (!docs) return "- " + markdown.Command(args) + " — (no help page)";
 		return usageLineMarkdown(docs);
 	},
 	LinkSummary: (args) => {
 		const docs = globalDocs[arg(args, 0).raw];
-		if (!docs) return "- " + arg(args, 0).safe + " — Error :(";
+		if (!docs) return "- " + arg(args, 0).safe + " — (no help page)";
 		if (summaryDepth >= 1)
 			return (
 				"- [" +
@@ -149,7 +149,7 @@ const markdown: Renderers = {
 	},
 	LinkDocs: (args) => {
 		const docs = globalDocs[arg(args, 0).raw];
-		if (!docs) return "Error :(";
+		if (!docs) return "(no help page)";
 		return `[${markupToMarkdown(docs.summaries.title)}](https://interpunct.info${docs.path})`;
 	},
 	Link: (args) =>
@@ -211,12 +211,12 @@ function discord(o: DiscordOpts): Renderers {
 		Emoji: (args) => emojiNamed(arg(args, 0).raw),
 		CmdSummary: (args) => {
 			const docs = commandDocs(arg(args, 0).raw);
-			if (!docs) return "- " + command(args) + " — Error :(";
+			if (!docs) return "- " + command(args) + " — (no help page)";
 			return usageLineDiscord(docs, o);
 		},
 		LinkSummary: (args) => {
 			const docs = globalDocs[arg(args, 0).raw];
-			if (!docs) return "- " + arg(args, 0).safe + " — Error :(";
+			if (!docs) return "- " + arg(args, 0).safe + " — (no help page)";
 			return (
 				"- " +
 				markupToDiscord(docs.summaries.title, o) +
@@ -228,7 +228,7 @@ function discord(o: DiscordOpts): Renderers {
 		},
 		LinkDocs: (args) => {
 			const docs = globalDocs[arg(args, 0).raw];
-			if (!docs) return "- " + arg(args, 0).safe + " — Error :(";
+			if (!docs) return "- " + arg(args, 0).safe + " — (no help page)";
 			return command([helpCommandOf(docs.path)]);
 		},
 		Link: (args) => "<" + encodeURI(arg(args, 0).raw) + ">",

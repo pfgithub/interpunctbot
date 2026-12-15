@@ -1,5 +1,6 @@
 // Paper soccer as a button game (rules.ts has the rules and the board).
 
+import { GAVE_UP_REASON } from "../shared/game";
 import { GAME_KINDS } from "../shared/kinds";
 import { gameButton, rulesButton, giveUpButton } from "../shared/buttons";
 import { boardGame, moveButton } from "../shared/board-game";
@@ -21,7 +22,7 @@ function rulesText(state: rules.PaperSoccer | undefined): string {
 	);
 	const text = lines.join("\n");
 	if (!state?.over) return text;
-	return `${text}\n\nThis game is over. <@${state.players[state.turn]!.id}> won (${state.over.reason})`;
+	return `${text}\n\nThis game is over. <@${state.players[state.turn]!.id}> won! (${state.over.reason})`;
 }
 
 export const [paperSoccer, paperSoccerLobby] = boardGame({
@@ -63,6 +64,6 @@ export const [paperSoccer, paperSoccerLobby] = boardGame({
 	giveUp(s) {
 		// the other player wins
 		s.turn = (s.turn + 1) % s.players.length;
-		s.over = { reason: "Other player gave up", gaveUp: true };
+		s.over = { reason: GAVE_UP_REASON, gaveUp: true };
 	},
 });

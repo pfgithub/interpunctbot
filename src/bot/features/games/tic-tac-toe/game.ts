@@ -4,6 +4,7 @@ import { GAME_KINDS } from "../shared/kinds";
 import { element, type Element } from "../../../framework";
 import { inARow } from "../shared/grid";
 import {
+	GAVE_UP_REASON,
 	GAME_USAGE_KEY,
 	buttonNameCodec,
 	gameMessage,
@@ -155,7 +156,7 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 					mode: "won",
 					win: {
 						player: other(state.player),
-						reason: "Other player gave up.",
+						reason: GAVE_UP_REASON,
 						gaveUp: true,
 					},
 				},
@@ -170,10 +171,10 @@ function statusLine(state: Started): string {
 	if (state.mode === "playing")
 		return `It's your turn <@${state.players[state.player]}>, You are ${state.player}`;
 	// a finished game stored without how it ended
-	if (!state.win) return "Someone won but I'm not sure who.";
+	if (!state.win) return "This game is over.";
 	const result =
 		state.win.player === "Tie"
-			? "There was a tie. "
+			? "Tie"
 			: `<@${state.players[state.win.player]}> won!`;
 	return `${result} (${state.win.reason}). Players: X <@${X}>, O: <@${O}>`;
 }
