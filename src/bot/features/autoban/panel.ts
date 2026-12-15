@@ -7,10 +7,10 @@ import { backToSettings } from "../settings/back";
 import {
 	button,
 	callMarkdown,
+	code,
 	command,
 	container,
 	element,
-	escapeNoPings,
 	labelled,
 	layout,
 	modal,
@@ -25,6 +25,7 @@ import {
 	type InServer,
 	type MovedTo,
 	type Response,
+	MAX_SELECT_OPTIONS,
 } from "../../framework";
 import {
 	addAutobanWords,
@@ -51,17 +52,30 @@ const requires: InServer = {
 	runner: ["manage_server", "ban_members"],
 };
 
-/** A select holds at most 25 options. */
-const MENU_MAX = 25;
+/** How much of each word the list shows, as a select option's label does. */
+const SHOWN_MAX = 100;
 
-const code = (s: string) => "`" + escapeNoPings(s).replace(/`/g, "ˋ") + "`";
+/**
+ * The words on this page, in code style, then how many the other pages hold: the whole
+ * list could be longer than a message can hold.
+ */
+function listText(words: string[], listed: string[]): string {
+	const shown = listed.map(
+		(w) =>
+			code(w.length > SHOWN_MAX ? w.slice(0, SHOWN_MAX - 1) + "…" : w)
+				.markdown,
+	);
+	const others = words.length - listed.length;
+	if (others > 0) shown.push(`and ${others} more`);
+	return `**${words.length} ${plural(words.length, "word")}:** ${shown.join(" · ")}`;
+}
 
 function render(state: State, ctx: GuildCtx) {
 	const { words } = state;
-	const pages = Math.max(1, Math.ceil(words.length / MENU_MAX));
+	const pages = Math.max(1, Math.ceil(words.length / MAX_SELECT_OPTIONS));
 	const page = Math.min(state.page ?? 0, pages - 1);
-	const first = page * MENU_MAX;
-	const listed = words.slice(first, first + MENU_MAX);
+	const first = page * MAX_SELECT_OPTIONS;
+	const listed = words.slice(first, first + MAX_SELECT_OPTIONS);
 	const cantBan =
 		words.length > 0 && botCanBan(ctx.guilds, ctx.guild.id) === false;
 	return layout<Msg>([
@@ -84,7 +98,7 @@ function render(state: State, ctx: GuildCtx) {
 			textBlock(
 				raw(
 					words.length
-						? `**${words.length} ${plural(words.length, "word")}:** ${words.map(code).join(" · ")}`
+						? listText(words, listed)
 						: "-# No words yet, so autoban is off. Words people put in spam accounts' names, like an invite link, go well here.",
 				),
 			),

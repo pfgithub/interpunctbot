@@ -13,6 +13,7 @@
 
 import type { Ctx, Runtime } from "./context";
 import type { GuildId } from "../../lib/snowflake";
+import { MAX_EVENT_KEY } from "../../jobs/timed-events";
 
 /**
  * What a timed event's handler gets: the guild and Discord, no user or channel. `guilds`
@@ -61,7 +62,7 @@ export function timedEvent<P>(def: TimedEvent<P>): TimedEvent<P> {
 }
 
 /** Schedules `event` in a guild (timed events belong to a guild: its data deletion clears them). */
-export async function schedule<P>(
+async function schedule<P>(
 	runtime: Runtime,
 	guildId: string | undefined,
 	event: TimedEvent<P>,
@@ -70,7 +71,7 @@ export async function schedule<P>(
 ): Promise<void> {
 	if (guildId === undefined)
 		throw new Error(`timed event ${event.kind}: not in a guild`);
-	if (opts.key.length > 100)
+	if (opts.key.length > MAX_EVENT_KEY)
 		throw new Error(`timed event ${event.kind}: key too long`);
 	await runtime.schedule(guildId, event.kind, payload, opts);
 }
@@ -81,11 +82,16 @@ export function createBackgroundCtx(
 ): BackgroundCtx {
 	return {
 		guild: { id: guildId as GuildId, settings: runtime.settings(guildId) },
-		...withoutGuild(runtime, guildId),
+		...ctxWithoutGuild(runtime, guildId),
 	};
 }
 
-function withoutGuild(
+/**
+ * The parts of a ctx that need no user or channel, for work in `guildId` (if any): what a
+ * timed event's ctx has besides its guild, and what every command's ctx shares with it
+ * (context.ts createCtx).
+ */
+export function ctxWithoutGuild(
 	runtime: Runtime,
 	guildId: string | undefined,
 ): Omit<BackgroundCtx, "guild"> {

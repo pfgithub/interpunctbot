@@ -17,12 +17,12 @@ import type { Ask } from "../../db/skipped-asks";
 import type { GuildState, Overwrite } from "../../transport/guilds";
 import type { EventMetric } from "../../observability/command-usage";
 import type { ElementStore } from "./elements";
-import type { Collector, Collectors } from "./events";
+import type { Collector, CollectorEnd, Collectors } from "./events";
 import type { Input } from "./input";
 import type { Response } from "./response";
 import type { Text } from "./markup";
 import type { View } from "./view";
-import { schedule, type ScheduleOpts, type TimedEvent } from "./timers";
+import { ctxWithoutGuild, type ScheduleOpts, type TimedEvent } from "./timers";
 import type { UsageCounter } from "./usage";
 
 /** How the handler was reached. */
@@ -289,10 +289,8 @@ export interface DiscordFacade {
 
 /** What a collector calls with each reaction or message; an error it throws is reported. */
 type CollectOptions<T> = {
-	/** ends after this many ms (at most 15 minutes, the default) */
-	time?: number;
-	/** instead of `time`: ends once nothing has arrived for this many ms */
-	idle?: number;
+	/** when it ends (events.ts CollectorEnd); by default after 15 minutes, the most */
+	ends?: CollectorEnd;
 	on: (event: T) => void | Promise<void>;
 	/** runs once when the collector has ended (by time or by hand); errors are reported */
 	end?: () => void | Promise<void>;
@@ -498,22 +496,15 @@ export function createCtx(
 						id: at.guildId as GuildId,
 						settings: runtime.settings(at.guildId),
 					},
-		guilds: runtime.guilds,
-		discord: runtime.discord,
+		...ctxWithoutGuild(runtime, at.guildId),
 		elements: runtime.elements,
 		textMessage: at.textMessage,
 		...(at.input && { input: at.input }),
 		...(at.messageId !== undefined && {
 			message: { id: at.messageId as MessageId },
 		}),
-		schedule: (event, payload, opts) =>
-			schedule(runtime, at.guildId, event, payload, opts),
-		isScheduled: (key) => runtime.isScheduled(key),
-		cancelScheduled: (key) => runtime.cancelScheduled(key),
 		docs: runtime.docs,
 		collect: collectFor(runtime, at.guildId, at.channelId),
-		count: (metric, key) => runtime.usage.event(metric, key, at.guildId),
-		now: () => runtime.now(),
 		random: () => (runtime.random ? runtime.random() : Math.random()),
 	};
 }
@@ -549,8 +540,7 @@ export function collectFor(
 					guildId,
 					channelId,
 					messageId,
-					time: o.time,
-					idle: o.idle,
+					ends: o.ends,
 					onReaction: safely(o.on),
 				}),
 				o.end,
@@ -560,8 +550,7 @@ export function collectFor(
 				runtime.collectors.collect({
 					guildId,
 					channelId,
-					time: o.time,
-					idle: o.idle,
+					ends: o.ends,
 					onMessage: safely(o.on),
 				}),
 				o.end,

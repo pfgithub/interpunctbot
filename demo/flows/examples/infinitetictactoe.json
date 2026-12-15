@@ -1,0 +1,27 @@
+{
+	"name": "Example: infinitetictactoe",
+	"command": "infinitetictactoe",
+	"description": "Bob joins alice's game.",
+	"world": {
+		"users": [
+			{
+				"name": "alice",
+				"owner": true
+			},
+			{
+				"name": "bob"
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "alice",
+			"in": "general",
+			"send": "ip!infinitetictactoe"
+		},
+		{
+			"as": "bob",
+			"click": "Join"
+		}
+	]
+}

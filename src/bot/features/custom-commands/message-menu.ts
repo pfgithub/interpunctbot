@@ -38,14 +38,15 @@ import {
 	type Response,
 	manageServer,
 	typedCommand,
+	MAX_SELECT_OPTIONS,
 } from "../../framework";
 import { savedRepliesCommand } from "./panel";
 import { replyName, saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
 import { firstLine } from "../../../lib/text";
-
-/** Discord's limit for a select's options. */
-const MAX_OPTIONS = 25;
+import { hasPermissions } from "../../../lib/permissions";
+import type { ChannelId } from "../../../lib/snowflake";
+import { PermissionFlagsBits as P } from "discord-api-types/v10";
 
 const manages = async (ctx: Ctx) =>
 	!!ctx.guild && !(await denial(ctx, manageServer));
@@ -156,6 +157,26 @@ async function repliesOf(guildId: string) {
 		.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/**
+ * Whether the member may send in `channelId` themselves: the answer is the bot's message,
+ * but it's posted for them, so it goes only where they could post it.
+ */
+function canSendIn(ctx: Ctx, channelId: ChannelId): boolean {
+	const guildId = ctx.guild?.id;
+	if (guildId === undefined) return false;
+	return (
+		hasPermissions(
+			ctx.guilds.permissionsFor(
+				guildId,
+				channelId,
+				ctx.user.id,
+				ctx.user.roles,
+			),
+			P.ViewChannel | P.SendMessages,
+		) === true
+	);
+}
+
 export const answerAction = messageAction({
 	id: "answer",
 	label: "Answer with a saved reply",
@@ -163,6 +184,7 @@ export const answerAction = messageAction({
 		return (
 			!!ctx.guild &&
 			m.authorId !== ctx.guilds.botUserId &&
+			canSendIn(ctx, m.channelId) &&
 			(await repliesOf(ctx.guild.id)).length > 0
 		);
 	},
@@ -185,38 +207,89 @@ export const answerAction = messageAction({
 						`<@${m.authorId}> asked:\n> ${quoted || "*(no text)*"}`,
 					),
 				),
-				labelled({
-					label: "Reply",
-					description: "Posted as a reply to their message.",
-					key: "reply",
-					input: {
-						type: "select",
-						placeholder: "Choose a reply",
-						options: replies.slice(0, MAX_OPTIONS).map((r) => ({
-							label: typedCommand(prefix, r.name).slice(0, 100),
-							value: r.name.slice(0, 100),
-							description: firstLine(r.text, 100) || undefined,
-						})),
-					},
-				}),
+				replies.length <= MAX_SELECT_OPTIONS
+					? labelled({
+							label: "Reply",
+							description: "Posted as a reply to their message.",
+							key: "reply",
+							input: {
+								type: "select",
+								placeholder: "Choose a reply",
+								options: replies.map((r) => ({
+									label: typedCommand(prefix, r.name).slice(
+										0,
+										100,
+									),
+									value: r.name.slice(0, 100),
+									description:
+										firstLine(r.text, 100) || undefined,
+								})),
+							},
+						})
+					: // more than a select holds: the reply's name, typed
+						labelled({
+							label: "Reply",
+							description: `Its name, as typed after the prefix. This server has ${replies.length} saved replies; /command lists them.`,
+							key: "name",
+							input: textInput({
+								maxLength: 60,
+								placeholder: typedCommand(
+									prefix,
+									replies[0]!.name,
+								),
+							}),
+						}),
 			],
 		};
 		return { kind: "modal", modal };
 	},
 });
 
+/** A reply's name as typed in the form: with or without the prefix, in any letter case. */
+function typedName(prefix: string, typed: string): string {
+	const t = typed.trim();
+	return replyName(
+		prefix && t.toLowerCase().startsWith(prefix.toLowerCase())
+			? t.slice(prefix.length)
+			: t,
+	);
+}
+
+/** `text`, cut to leave room for a line break and `after` in one message. */
+function fitBefore(text: string, after: string): string {
+	const room = MAX_CONTENT - after.length - 1;
+	return text.length > room ? text.slice(0, room - 1) + "…" : text;
+}
+
 export const answerRoute = route({
 	prefix: "ANSWERREPLY",
 	requires: { guild: true },
+	// the ids the form's custom_id carries (answerAction made it from the message)
 	parse: ([channel, message]) =>
-		channel && message ? { channel, message } : undefined,
+		channel && message
+			? { channel: channel as ChannelId, message }
+			: undefined,
 	async handle(ctx, { channel, message }): Promise<Response> {
-		const name = ctx.input?.chosen("reply")[0];
+		const prefix = await ctx.guild.settings.loadPrefix();
+		const typed = ctx.input?.fields.has("name");
+		const name = typed
+			? typedName(prefix, ctx.input!.text("name"))
+			: ctx.input?.chosen("reply")[0];
 		const chosen = (await repliesOf(ctx.guild.id)).find(
 			(r) => r.name === name,
 		);
-		if (!chosen) return warn("That reply was removed meanwhile.");
-		const prefix = await ctx.guild.settings.loadPrefix();
+		if (!chosen)
+			return warn(
+				typed
+					? "There's no saved reply by that name."
+					: "That reply was removed meanwhile.",
+			);
+		if (!canSendIn(ctx, channel))
+			return fail(
+				raw(
+					"You need **Send Messages** in that channel to answer there.",
+				),
+			);
 		// the reply notifies the member who asked; nothing in the text pings
 		const quiet = (t: string) =>
 			new Text(t, { users: [], roles: [], everyone: false });
@@ -234,7 +307,7 @@ export const answerRoute = route({
 							replyPing: true,
 						}
 					: {
-							text: quiet(`${chosen.text}\n${by}`),
+							text: quiet(`${fitBefore(chosen.text, by)}\n${by}`),
 							replyTo: message,
 							replyPing: true,
 						},

@@ -166,7 +166,7 @@ export { MAX_CHOICES, messageAction, messageUrl } from "./menu";
 export type { MessageAction } from "./menu";
 export { elementRoute, route } from "./routes";
 export type { ElementPress, Route } from "./routes";
-export { MAX_CONTENT, MAX_MODAL_TEXT } from "./limits";
+export { MAX_CONTENT, MAX_MODAL_TEXT, MAX_SELECT_OPTIONS } from "./limits";
 export type { ReactionCtx } from "./events";
 export type {
 	MemberAddPayload,

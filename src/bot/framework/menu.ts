@@ -12,6 +12,7 @@ import { ApplicationCommandType } from "discord-api-types/v10";
 import type { Ctx, FetchedMessage } from "./context";
 import { button, message, raw, type Button } from "./message";
 import { fail, reply, type Response } from "./response";
+import { MAX_ROW_BUTTONS } from "./limits";
 
 /** The message command's name, as Discord shows it under Apps. */
 export const MESSAGE_MENU_NAME = "interpunct";
@@ -118,10 +119,11 @@ export async function showMessageMenu(
 			visibility: "private",
 		});
 	const rows: Button<never>[][] = [];
-	for (let i = 0; i < buttons.length; i += 5)
-		rows.push(buttons.slice(i, i + 5));
+	for (let i = 0; i < buttons.length; i += MAX_ROW_BUTTONS)
+		rows.push(buttons.slice(i, i + MAX_ROW_BUTTONS));
 	const shown = choices.slice(0, MAX_CHOICES);
-	for (let i = 0; i < shown.length; i += 5) rows.push(shown.slice(i, i + 5));
+	for (let i = 0; i < shown.length; i += MAX_ROW_BUTTONS)
+		rows.push(shown.slice(i, i + MAX_ROW_BUTTONS));
 	return reply(
 		message(
 			raw("What do you want to do with " + messageUrl(ctx, target) + "?"),

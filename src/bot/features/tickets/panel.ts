@@ -220,14 +220,21 @@ async function createChannel(
 			});
 			return made.id;
 		}
-		// as private as the ticket category, but not in it: it isn't a ticket
+		// the category's overwrites, but always hidden from @everyone and shown to the bot
+		// and staff (ticketOverwrites), whatever the category allows; not in it: it isn't a
+		// ticket
+		const category = config.category
+			? ctx.guilds.overwrites(config.category)
+			: undefined;
 		const made = await ctx.discord.createChannel(guildId, {
 			name: "ticket-transcripts",
 			type: ChannelType.GuildText,
 			topic: "A copy of every message sent in tickets.",
-			overwrites: config.category
-				? (ctx.guilds.overwrites(config.category) ?? [])
-				: ticketOverwrites(ctx, [], staffRoles(config)),
+			overwrites: ticketOverwrites(
+				ctx,
+				category ?? [],
+				staffRoles(config),
+			),
 		});
 		return made.id;
 	} catch (e) {

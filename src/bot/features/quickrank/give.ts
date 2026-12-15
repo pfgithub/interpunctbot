@@ -42,6 +42,7 @@ import {
 	type GuildCtx,
 	type InServer,
 	type Response,
+	MAX_SELECT_OPTIONS,
 } from "../../framework";
 import { emojiMarkdown, loadEmoji } from "./emojis";
 import {
@@ -53,7 +54,7 @@ import {
 	splitByHas,
 } from "./grant";
 import { quickrankCommand } from "./panel";
-import { MAX_SELECT_OPTIONS, ranksOf, roleMentions, type Rank } from "./ranks";
+import { ranksOf, roleMentions, type Rank } from "./ranks";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import type { GuildId, RoleId } from "../../../lib/snowflake";
 

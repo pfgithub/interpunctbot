@@ -93,7 +93,7 @@ async function startRanking(
 	const roleIds = [first];
 	let confirmed = false;
 	const collector = ctx.collect.reactions(reaction.message_id, {
-		time: CONFIRM_WITHIN_MS,
+		ends: { afterMs: CONFIRM_WITHIN_MS },
 		on(r) {
 			if (r.user_id !== reaction.user_id) return;
 			if (!r.emoji.id) {

@@ -154,11 +154,14 @@ async function configured(counts: readonly SetupCount[]): Promise<{
 			: q.whereNotNull(c.column);
 	// only rows that set something: most guilds keep every default, and reading all of them
 	// every 15 minutes is the cost of this function
+	// any column set: (column 1 set) or (column 2 set) or …; knex's builders are thenables,
+	// so `void` says these calls add to the query and aren't awaited
+	const anySet = (q: Knex.QueryBuilder): void => {
+		for (const c of counts) void q.orWhere((w) => void set(w, c));
+	};
 	const rows = (await db()("guilds")
 		.select("id", ...new Set(counts.map((c) => c.column)))
-		.where((q) => {
-			for (const c of counts) void q.orWhere((w) => void set(w, c));
-		})) as Record<string, unknown>[];
+		.where(anySet)) as Record<string, unknown>[];
 	const add = (map: Map<string, number>, key: string) =>
 		map.set(key, (map.get(key) ?? 0) + 1);
 	for (const r of rows)
@@ -329,14 +332,11 @@ export type StatsOptions = {
 	setupCounts: readonly SetupCount[];
 };
 
-let started = false;
 /**
  * Start reading and writing the stats: shortly after start, then every 15 minutes
  * (INTERPUNCT_STATS_SECONDS overrides, for tests).
  */
-export function startStats(opts: StatsOptions): void {
-	if (started) return;
-	started = true;
+export function startStats(opts: StatsOptions): { stop(): void } {
 	const seconds = env.statsSeconds;
 	const intervalMs = seconds ? seconds * 1000 : DEFAULT_INTERVAL_MS;
 	let running = false;
@@ -361,6 +361,12 @@ export function startStats(opts: StatsOptions): void {
 	const tick = () => {
 		run().catch((e: unknown) => log.warn("update failed", { err: e }));
 	};
-	setTimeout(tick, Math.min(intervalMs, 30_000)).unref();
-	setInterval(tick, intervalMs).unref();
+	const first = setTimeout(tick, Math.min(intervalMs, 30_000)).unref();
+	const every = setInterval(tick, intervalMs).unref();
+	return {
+		stop() {
+			clearTimeout(first);
+			clearInterval(every);
+		},
+	};
 }

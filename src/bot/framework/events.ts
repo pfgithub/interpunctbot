@@ -153,19 +153,20 @@ export type CollectorSpec = {
 	onReaction?(reaction: ReactionPayload): void;
 	/** collect the channel's messages */
 	onMessage?(msg: MessagePayload): void;
-	/** ends after this many ms; at most (and by default) MAX_COLLECTOR_MS */
-	time?: number;
-	/**
-	 * instead of `time`: ends once nothing has arrived for this many ms, however long it
-	 * has run
-	 */
-	idle?: number;
+	/** when it ends; by default after MAX_COLLECTOR_MS */
+	ends?: CollectorEnd;
 };
+
+/**
+ * When a collector ends: `afterMs` after it starts (at most MAX_COLLECTOR_MS), or once
+ * nothing has arrived for `idleMs`, however long it has run.
+ */
+export type CollectorEnd = { afterMs: number } | { idleMs: number };
 
 export type Collector = {
 	end(): void;
 	/**
-	 * Ends it `ms` from now instead of when `time` or `idle` would: for a window that starts
+	 * Ends it `ms` from now instead of when `ends` would: for a window that starts
 	 * later than the collector, e.g. once a message's reactions have been added.
 	 */
 	endIn(ms: number): void;
@@ -201,12 +202,15 @@ export class Collectors {
 		if (o.messageId && o.onReaction)
 			keys.push([this.byMessage, o.messageId]);
 		if (o.onMessage) keys.push([this.byChannel, o.channelId]);
-		const lifetime =
-			o.idle ?? Math.min(o.time ?? MAX_COLLECTOR_MS, MAX_COLLECTOR_MS);
+		const ends = o.ends ?? { afterMs: MAX_COLLECTOR_MS };
+		const idle = "idleMs" in ends;
+		const lifetime = idle
+			? ends.idleMs
+			: Math.min(ends.afterMs, MAX_COLLECTOR_MS);
 		const entry: Entry = {
 			...o,
 			seen: () => {
-				if (o.idle === undefined || fixed) return;
+				if (!idle || fixed) return;
 				clearTimeout(timer);
 				timer = setTimeout(entry.stop, lifetime);
 			},

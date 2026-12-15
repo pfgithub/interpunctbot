@@ -5,7 +5,7 @@
 import type { Knex } from "knex";
 import { db } from "./connection";
 import { keysOf } from "../lib/safekeys";
-import { tableList, type RowOf } from "./tables";
+import { TABLES, tableList, type RowOf } from "./tables";
 
 /** The columns of `guilds` (db/tables.ts). */
 export type GuildColumns = RowOf<"guilds">;
@@ -54,6 +54,25 @@ export type NotPromise<R> = R extends PromiseLike<unknown> ? never : R;
  * `updateJson` throws: its caller's error report is an `error_reports` row (ids only, purged
  * after 30 days).
  */
+/** The JSON columns of `guilds` (tables.ts). */
+const JSON_COLUMNS = keysOf(TABLES.guilds.columns).filter((c) =>
+	TABLES.guilds.columns[c].startsWith("json"),
+);
+
+/**
+ * A row read from the database as GuildRow keeps it: each JSON column as its text, on
+ * either database (SQLite returns the text, Postgres the parsed value, and a saved value is
+ * its text), so the cache holds one shape.
+ */
+function storedShape(row: GuildColumns): GuildColumns {
+	const columns: { [column: string]: unknown } = row;
+	for (const c of JSON_COLUMNS) {
+		const v = columns[c];
+		if (v != null && typeof v !== "string") columns[c] = JSON.stringify(v);
+	}
+	return row;
+}
+
 export default class GuildRow {
 	readonly guild: string;
 	private data?: GuildColumns;
@@ -121,20 +140,23 @@ export default class GuildRow {
 		return this.data;
 	}
 	private async selectOrInsert(): Promise<GuildColumns> {
-		const select = async () =>
-			(await db()("guilds").where({ id: this.guild }))[0] as
-				GuildColumns | undefined;
+		const select = async () => {
+			const [row] = (await db()("guilds").where({
+				id: this.guild,
+			})) as GuildColumns[];
+			return row && storedShape(row);
+		};
 		let data = await select();
 		if (!data) {
-			// Several handlers can load a new guild at once (on Postgres they raced and one
-			// failed with a duplicate key). The insert is idempotent; then read the row back,
-			// whoever created it.
+			// Several handlers can load a new guild at once: the insert ignores a row that
+			// exists (a plain one would fail with a duplicate key on Postgres), then the row is
+			// read back, whoever created it.
 			const [inserted] = (await db()("guilds")
 				.insert({ id: this.guild, prefix: DEFAULT_PREFIX })
 				.onConflict("id")
 				.ignore()
 				.returning("*")) as GuildColumns[];
-			data = inserted ?? (await select());
+			data = inserted ? storedShape(inserted) : await select();
 			if (!data)
 				throw new Error(
 					`no db entry was found for guild id ${this.guild}`,
@@ -218,7 +240,7 @@ export default class GuildRow {
 				throw new Error(
 					`guild ${this.guild}: no settings row (its data was deleted)`,
 				);
-			const value = read(row[name]);
+			const value = read(storedShape(row)[name]);
 			const before = JSON.stringify(value);
 			const result = change(value);
 			const text = JSON.stringify(value);

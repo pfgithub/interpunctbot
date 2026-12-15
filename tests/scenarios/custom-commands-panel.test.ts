@@ -7,6 +7,7 @@ import { dbJson, useBot } from "../harness/bot";
 import { parseFlow, type Step } from "../../demo/flow/format";
 import { runFlow } from "../../demo/flow/runner";
 import { lastMessage, panelSession, play as playOn } from "../harness/panels";
+import { idOf, textOf } from "../harness/layout";
 
 const world = {
 	roles: [{ name: "Mod", permissions: ["ManageGuild"] }],
@@ -121,6 +122,44 @@ describe("saved replies: /command and the message menu", () => {
 		`);
 	});
 
+	/** A server whose saved replies are `commands` (stored before the bot sees it). */
+	async function seeded(commands: Record<string, unknown>) {
+		const guild = t.discord.createGuild();
+		const channel = guild.addChannel("help");
+		await t.bot.query(
+			"insert into guilds (id, prefix, custom_commands) values (?, 'ip!', ?)",
+			[guild.id, JSON.stringify(commands)],
+		);
+		t.discord.deliverGuild(guild);
+		return { guild, channel, owner: guild.owner };
+	}
+
+	/** `count` saved replies with 32-letter names and 4 lines of text each. */
+	function manyReplies(count: number): Record<string, unknown> {
+		const line = "x".repeat(80);
+		return Object.fromEntries(
+			Array.from({ length: count }, (_, i) => [
+				`reply${String(i).padStart(27, "0")}`,
+				{ type: "reply", text: [line, line, line, line].join("\n") },
+			]),
+		);
+	}
+
+	it("with many long replies, /command shows the ones that fit and names some of the rest", async () => {
+		const s = await seeded(manyReplies(60));
+		const ix = t.discord.slashCommand(s.channel, s.owner, "command");
+		const answer = await t.discord.waitForInteractionResponse(ix);
+		const text = textOf(answer.data);
+		// each reply shown has an Edit button; the others after "And", 20 by name
+		const shown = (text.match(/\*\*`ip!reply/g) ?? []).length;
+		expect(shown).toBeGreaterThan(0);
+		expect(shown).toBeLessThan(15);
+		expect(text).toMatch(
+			new RegExp(`-# And .*, ${60 - shown - 20} more\\.`),
+		);
+		expect(text.length).toBeLessThanOrEqual(4000);
+	});
+
 	it("/command needs Manage Server", async () => {
 		await play([
 			{ as: "member", in: "help", slash: "command" },
@@ -226,4 +265,107 @@ describe("saved replies: /command and the message menu", () => {
 			),
 		).toEqual([]);
 	}, 60_000);
+
+	it("Answer with a saved reply only where the member can send: not offered, and refused if lost meanwhile", async () => {
+		const deny: Step = {
+			editPermissions: {
+				channel: "help",
+				overwrites: [{ for: "member", deny: ["SendMessages"] }],
+			},
+		};
+		const added: Step[] = [
+			{ as: "mod", in: "help", slash: "command" },
+			{ click: "Add a reply" },
+			{ submit: { Name: "apply", Reply: "Fill in the form" } },
+		];
+		const ask: Step[] = [
+			{
+				as: "member",
+				menu: "interpunct",
+				on: { contains: "how do I apply" },
+			},
+			{ click: "Answer with a saved reply" },
+		];
+		// can't send there: the menu doesn't offer it
+		const flow = parseFlow(
+			{ name: "test", world, steps: [...added, deny, ...ask] },
+			"test",
+		);
+		const run = await runFlow(t.discord, flow);
+		expect(run.failed?.text).toContain("Answer with a saved reply");
+		// lost Send Messages while the form was open: refused, nothing posted
+		await play([
+			...added,
+			...ask,
+			deny,
+			{ submit: { Reply: ["ip!apply"] } },
+			{
+				expect: {
+					last: {
+						contains:
+							"You need **Send Messages** in that channel to answer there.",
+					},
+				},
+			},
+		]);
+	}, 60_000);
+
+	it('a long saved reply is cut to keep its "Answered by" line', async () => {
+		const long = "y".repeat(1990);
+		await play([
+			{ as: "mod", in: "help", slash: "command" },
+			{ click: "Add a reply" },
+			{ submit: { Name: "long", Reply: long } },
+			{
+				as: "member",
+				menu: "interpunct",
+				on: { contains: "how do I apply" },
+			},
+			{ click: "Answer with a saved reply" },
+			{ submit: { Reply: ["ip!long"] } },
+		]);
+		const posted = t.discord.calls.filter(
+			(c) =>
+				c.route === "POST /channels/:channel/messages" &&
+				String(c.body.content ?? "").startsWith("yyyy"),
+		);
+		expect(posted).toHaveLength(1);
+		const content = String(posted[0]!.body.content);
+		expect(content.length).toBeLessThanOrEqual(2000);
+		expect(content).toMatch(/y…\n-# Answered by <@\d+> with `ip!long`$/);
+	}, 60_000);
+
+	it("Answer with a saved reply, with more replies than a menu holds: the name is typed", async () => {
+		const replies = Object.fromEntries(
+			Array.from({ length: 30 }, (_, i) => [
+				`r${String(i).padStart(2, "0")}`,
+				{ type: "reply", text: `reply ${i}` },
+			]),
+		);
+		const s = await seeded(replies);
+		const member = t.discord.createUser("member");
+		s.guild.addMember(member);
+		const question = t.discord.userSends(s.channel, member, "how do I?");
+		const menu = t.discord.messageCommand(question, s.owner, "interpunct");
+		await t.discord.waitForInteractionResponse(menu);
+		const actions = t.discord.replyMessage(menu);
+		const ix = t.discord.clickButton(
+			actions,
+			s.owner,
+			idOf(actions, "Answer with a saved reply"),
+		);
+		const answer = await t.discord.waitForInteractionResponse(ix);
+		const form = answer.data as { custom_id: string };
+		expect(JSON.stringify(form)).toContain(
+			"Its name, as typed after the prefix. This server has 30 saved replies; /command lists them.",
+		);
+		const mark = t.discord.mark();
+		t.discord.submitLabelledModal(s.channel, s.owner, form.custom_id, {
+			name: { type: 4, value: " IP!R27 " },
+		});
+		const posted = await t.discord.waitForBotMessage(s.channel, {
+			after: mark,
+		});
+		expect(posted.body.content).toMatch(/^reply 27\n-# Answered by/);
+	});
 });

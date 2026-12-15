@@ -103,12 +103,10 @@ const usageLog = logger("usage");
 async function purgeOldUsage(): Promise<void> {
 	try {
 		const today = utcDay(Date.now());
-		// whole days at a time (the key is day, process, metric and key)
-		const deleted = await deleteInBatches(
-			"usage_daily",
-			(q) => q.where("day", "<", utcDate(today - USAGE_KEPT_DAYS)),
-			{ key: "day" },
-		);
+		// one statement: a day expires each day, a few hundred rows (a key per command)
+		const deleted = await db()("usage_daily")
+			.where("day", "<", utcDate(today - USAGE_KEPT_DAYS))
+			.delete();
 		retentionDeleted("usage_daily", deleted);
 		if (deleted > 0)
 			usageLog.info("deleted old rows", {

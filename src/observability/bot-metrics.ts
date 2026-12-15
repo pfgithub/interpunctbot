@@ -267,7 +267,7 @@ export function unhandledRejection(): void {
 const timedQueued = new Counter(
 	registry,
 	"interpunct_timed_events_queued_total",
-	"Timed events queued, by store (`memory`: less than 60 s ahead, a setTimeout; `db`) and kind (send_pm: reminders, delete_message: autodelete, ticket_autoclose, ticket_delete: tickets).",
+	"Timed events queued, by store (`memory`: less than 60 s ahead, a setTimeout; `db`) and kind (send_pm: reminders, delete_message: autodelete, ticket_autoclose, ticket_autoclose_warn, ticket_delete: tickets).",
 	["store", "kind"],
 );
 const timedMemoryPending = new Gauge(
