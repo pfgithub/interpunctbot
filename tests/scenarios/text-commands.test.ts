@@ -35,7 +35,7 @@ describe("text commands", () => {
 			after: start,
 		});
 		expect(reply.body.content).toBe(
-			`<@${member.id}>, <:success:0> it works! This is the default webpage for this web server.`,
+			`<@${member.id}>, <:success:0> I'm online and can reply.`,
 		);
 		expect(reply.body.allowed_mentions).toEqual({
 			parse: [],
@@ -55,7 +55,9 @@ describe("text commands", () => {
 		const reply = await t.discord.waitForBotMessage(channel, {
 			after: start,
 		});
-		expect(reply.body.content).toMatch(/^<@\d+>, ✅ it works!/);
+		expect(reply.body.content).toMatch(
+			/^<@\d+>, ✅ I'm online and can reply/,
+		);
 	});
 
 	it("is case-insensitive and answers a mention prefix", async () => {
@@ -64,14 +66,14 @@ describe("text commands", () => {
 		t.discord.userSends(channel, member, "IP!TEST");
 		await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /it works!/,
+			match: /online and can reply/,
 		});
 
 		start = t.discord.mark();
 		t.discord.userSends(channel, member, `<@${t.discord.botUser.id}> test`);
 		await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /it works!/,
+			match: /online and can reply/,
 		});
 	});
 
@@ -172,7 +174,7 @@ describe("text commands", () => {
 		t.discord.userSends(channel, member, "!!test");
 		await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /it works!/,
+			match: /online and can reply/,
 		});
 
 		// and the old prefix no longer works
@@ -180,7 +182,7 @@ describe("text commands", () => {
 		t.discord.userSends(channel, member, "!!test");
 		await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /it works!/,
+			match: /online and can reply/,
 		});
 
 		// and the old prefix no longer works
@@ -189,7 +191,7 @@ describe("text commands", () => {
 		t.discord.userSends(channel, member, "!!test"); // marker
 		await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /it works!/,
+			match: /online and can reply/,
 		});
 		await t.discord.barrier(channel);
 		expect(

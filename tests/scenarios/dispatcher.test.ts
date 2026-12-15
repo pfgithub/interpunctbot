@@ -124,10 +124,12 @@ describe("dispatcher", () => {
 		t.discord.userSends(channel, user, `<@${t.discord.botUser.id}> test`);
 		await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /it works!/,
+			match: /online and can reply/,
 		});
 		await t.discord.barrier(channel);
-		return sentSince(start, channel).filter((m) => !/it works!/.test(m));
+		return sentSince(start, channel).filter(
+			(m) => !/online and can reply/.test(m),
+		);
 	}
 
 	/**
@@ -222,7 +224,7 @@ describe("dispatcher", () => {
 			expect(await run(s.general, s.member, "ip!   test"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:success:0> it works! This is the default webpage for this web server.",
+					  "<@<user:member>>, <:success:0> I'm online and can reply.",
 					]
 				`);
 			expect(
@@ -239,7 +241,7 @@ describe("dispatcher", () => {
 				`<@${bot}>    test`,
 			])
 				expect(await run(s.general, s.member, text)).toEqual([
-					"<@<user:member>>, <:success:0> it works! This is the default webpage for this web server.",
+					"<@<user:member>>, <:success:0> I'm online and can reply.",
 				]);
 			// a mention somewhere else in the message isn't a prefix
 			expect(
@@ -250,7 +252,7 @@ describe("dispatcher", () => {
 		it("a custom prefix: matched case-insensitively, the mention keeps working", async () => {
 			const s = await setup({ prefix: "q!" });
 			const works = [
-				"<@<user:member>>, <:success:0> it works! This is the default webpage for this web server.",
+				"<@<user:member>>, <:success:0> I'm online and can reply.",
 			];
 			expect(await run(s.general, s.member, "Q!test")).toEqual(works);
 			expect(await run(s.general, s.member, "q!TEST")).toEqual(works);
@@ -266,7 +268,7 @@ describe("dispatcher", () => {
 		it("a custom prefix with capitals matches in any case", async () => {
 			const s = await setup({ prefix: "Q!" });
 			const works = [
-				"<@<user:member>>, <:success:0> it works! This is the default webpage for this web server.",
+				"<@<user:member>>, <:success:0> I'm online and can reply.",
 			];
 			expect(await run(s.general, s.member, "Q!test")).toEqual(works);
 			expect(await run(s.general, s.member, "q!test")).toEqual(works);
@@ -355,7 +357,7 @@ describe("dispatcher", () => {
 			const s = await setup();
 			const dm = t.discord.dmChannelFor(s.member);
 			const works = [
-				"<@<user:member>>, <:success:0> it works! This is the default webpage for this web server.",
+				"<@<user:member>>, <:success:0> I'm online and can reply.",
 			];
 			expect(await run(dm, s.member, "test")).toEqual(works);
 			expect(await run(dm, s.member, "ip!test")).toEqual(works);
@@ -444,7 +446,7 @@ describe("dispatcher", () => {
 			await t.discord.barrier(s.general);
 			expect(sentSince(start, s.general)).toMatchInlineSnapshot(`
 				[
-				  "<@<id>>, <:success:0> it works! This is the default webpage for this web server.",
+				  "<@<id>>, <:success:0> I'm online and can reply.",
 				]
 			`);
 		});
@@ -491,7 +493,7 @@ describe("dispatcher", () => {
 			t.discord.userSends(s.ticket, s.member, "ip!test");
 			await t.discord.waitForBotMessage(s.ticket, {
 				after: start,
-				match: /it works!/,
+				match: /online and can reply/,
 			});
 			await t.discord.barrier(s.ticket);
 			const posts = postsSince(start, s);
@@ -507,7 +509,7 @@ describe("dispatcher", () => {
 							c.params.channel === s.ticket.id,
 					)
 					.map((c) =>
-						/it works!/.test(c.body.content)
+						/online and can reply/.test(c.body.content)
 							? "reply"
 							: c.body.content,
 					),
