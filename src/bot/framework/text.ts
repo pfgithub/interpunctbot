@@ -262,7 +262,7 @@ async function internalError(
 		route,
 		error_code: code,
 	});
-	// shown even where the server hides command errors: the code finds the report (E5)
+	// shown even where the server hides command errors: the code finds the report (rule 11)
 	await out.error(raw(thrownErrorText(e, code)), { always: true });
 }
 

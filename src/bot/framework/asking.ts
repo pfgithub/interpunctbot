@@ -1,5 +1,5 @@
 // Confirmations of destructive actions and paged lists, as plans/ux-style.md describes
-// them (D1-D5, L1-L4), so each feature draws them the same way.
+// them (rules 10 and 14), so each feature draws them the same way.
 //
 // A confirmation: the command checks everything that can fail, then answers with
 // `confirmation(…)`; its buttons carry who asked and when (`askedBy`), and the press handler
@@ -13,10 +13,10 @@ import { container, layout, row, textBlock, type Layout } from "./layout";
 import { button, md, raw, toText, type Text } from "./message";
 import { reply, update, type Response } from "./response";
 
-/** How long a confirmation can be answered (D4). */
+/** How long a confirmation can be answered. */
 const CONFIRM_FOR_MS = 5 * 60 * 1000;
 
-/** Discord's red, for a destructive confirmation; the words say it too (A1). */
+/** Discord's red, for a destructive confirmation; the words say it too (rule 5). */
 const DESTRUCTIVE = 0xda373c;
 
 /** A button's target: a custom_id, or an element message. */
@@ -82,7 +82,7 @@ export async function skipAsks(ctx: Ctx, ask: Ask): Promise<void> {
 	await ctx.guild?.settings.saveAskSkipped(ctx.user.id, ask, ctx.now());
 }
 
-/** Who asked and when, as custom_id parts for the confirmation's buttons (D3, D4). */
+/** Who asked and when, as custom_id parts for the confirmation's buttons. */
 export function askedBy(ctx: Ctx): [user: string, at: string] {
 	return [ctx.user.id, ctx.now().toString(36)];
 }
@@ -97,8 +97,8 @@ export function readAsked(
 }
 
 /**
- * The start of a confirmation's press: someone else's press answers privately (D3), an
- * expired one becomes "expired" (D4); undefined to go ahead (check the permissions again
+ * The start of a confirmation's press: someone else's press answers privately (rule 9),
+ * an expired one becomes "expired"; undefined to go ahead (check the permissions again
  * next). `use` is how to ask again ("use </purge:…>"), `does` what the action does
  * ("delete messages"), `nothing` what an expired one didn't do ("nothing was deleted").
  */
@@ -123,15 +123,15 @@ export function checkAnswer(
 	return undefined;
 }
 
-/** D5: the confirmation becomes its result, with no buttons. */
+/** The confirmation becomes its result, with no buttons. */
 export function finished(text: string | Text): Response {
 	return update(layout([container({}, [textBlock(toText(text))])]));
 }
 
-/** Items per page of a list (L3). */
+/** Items per page of a text list. */
 const PAGE_SIZE = 10;
 
-/** One page of `items`: a page past the end shows the last one (L3). */
+/** One page of `items`: a page past the end shows the last one. */
 export function pageOf<T>(
 	items: readonly T[],
 	wanted: number,
@@ -146,7 +146,7 @@ export function pageOf<T>(
 }
 
 /**
- * L3: Previous, "Page 2 of 5" (disabled, a label) and Next, or nothing with one page.
+ * Previous, "Page 2 of 5" (disabled, a label) and Next, or nothing with one page.
  * `id(n)` is the custom_id of a press that shows page n (0: the label, never pressed).
  */
 export function pageButtons(

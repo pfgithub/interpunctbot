@@ -61,7 +61,7 @@ export type ElementDef<S, M, R extends Requires = Requires> = {
 	requires?: R;
 	/**
 	 * The command that makes a new one (its slash words, and its text words if it has a
-	 * text form), so a press on one that is gone says what to use instead (I6).
+	 * text form), so a press on one that is gone says what to use instead (rule 4: no dead end).
 	 */
 	openedBy?: { slash: string; text?: string };
 	/** A message as custom_id parts (no `|` or `,` in them). */
@@ -442,7 +442,7 @@ const oldForm = () =>
 		"This form is out of date. Press the button on the message again to open a new one.",
 	);
 /**
- * Someone else's press (I5): who can, and what the presser can do instead, e.g.
+ * Someone else's press (rule 9): who can, and what the presser can do instead, e.g.
  * onlyFor(owner, "change this panel", md`To make your own, use ${ref}.`).
  */
 export function onlyFor(userId: string, what: string, instead?: Text): Text {

@@ -4,7 +4,7 @@
 import { db } from "./connection";
 import GuildRow from "./guild-row";
 
-/** Every kind of ask a member can turn off; the stored `ask` values. */
+/** Every kind of ask a member can turn off: the stored `ask` values (at most 40 characters). */
 export type Ask = "purge" | "ticket-disable";
 
 /** Whether `userId` turned off the `ask` question in this server. */

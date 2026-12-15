@@ -79,7 +79,7 @@ export function commandPage(cmd: Command): CommandPage | undefined {
 }
 
 /**
- * The reply to arguments that didn't parse (plans/ux-style.md E4, E7): what went wrong (the
+ * The reply to arguments that didn't parse (plans/ux-style.md rule 11): what went wrong (the
  * error's details, then its page's summary), the usage, an example on text commands, and
  * one link to the command's page (none for a hidden page, which isn't on the website).
  * `error` undefined: extra arguments. A command without a help page gives only the reason.
@@ -96,7 +96,7 @@ export function usageErrorText(
 	const what =
 		(error?.details ? error.details + "\n" : "") +
 		(errorPage
-			? // the summary without its "More info" link: the help link follows (E7)
+			? // the summary without its "More info" link: the help link follows
 				docs.toDiscord(
 					errorPage.description.split("\n\nMore info:")[0]!,
 					opts,

@@ -124,7 +124,7 @@ function compareCommands(
 		(local.default_permission ?? true)
 	)
 		return "different";
-	// who sees it and where (plans/ux-style.md DF1, DF2): a command that sets none keeps
+	// who sees it and where: a command that sets none keeps
 	// Discord's defaults, whatever the registered one says
 	if (
 		(remote.default_member_permissions ?? null) !==

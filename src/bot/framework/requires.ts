@@ -99,7 +99,7 @@ export function requirementsInWords(req: Requires): string[] {
 type Action = string | Text;
 
 /**
- * undefined if allowed; otherwise what to tell the user (plans/ux-style.md E1-E3): what is
+ * undefined if allowed; otherwise what to tell the user (plans/ux-style.md rule 11): what is
  * missing, where, and for what. `args` are the parsed arguments, for `bot.in`. `command`
  * names the command in the text ("to use </purge:…>"); `action` says it in words instead;
  * with neither, "to do that".
