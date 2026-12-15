@@ -8,7 +8,7 @@ import type { Step } from "../../demo/flow/format";
 describe("flow runner", () => {
 	const t = useBot();
 
-	it("KNOWN BUG: a press that doesn't wait never opens the form it gets", async () => {
+	it("a press that doesn't wait still opens the form it gets", async () => {
 		const session = new FlowSession(t.discord, {
 			roles: [{ name: "Admin", permissions: ["Administrator"] }],
 			users: [{ name: "admin", roles: ["Admin"], owner: true }],
@@ -22,11 +22,6 @@ describe("flow runner", () => {
 		await run({ slash: "autoban" });
 		await run({ click: "Add words", wait: false });
 		await run({ pause: 500 });
-		const r = await session.run({
-			as: "admin",
-			in: "mods",
-			submit: { "Words, one per line": "free nitro" },
-		});
-		expect(r.error).toBe("no form is open for admin");
+		await run({ submit: { "Words, one per line": "free nitro" } });
 	});
 });

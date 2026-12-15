@@ -20,6 +20,7 @@ import {
 	type FakeRole,
 	type FakeUser,
 } from "../../tests/harness/fake-discord.ts";
+import type { RecordedCall } from "../../tests/harness/fake-discord/protocol.ts";
 import {
 	describeStep,
 	stepKind,
@@ -606,7 +607,15 @@ export class FlowSession {
 		}
 		const mark = this.discord.mark();
 		const sent = this.act(kind, s, { as, user, channel });
-		if (step.wait === false) return {};
+		if (step.wait === false) {
+			if (sent.interaction)
+				this.noteModalWhenAnswered(
+					sent.interaction,
+					{ as, channel },
+					sent.source,
+				);
+			return {};
+		}
 		const waited = await waitForBot(this.discord, mark, this.wait);
 		if (sent.interaction)
 			this.noteOpenedModal(
@@ -841,6 +850,28 @@ export class FlowSession {
 			(v) => !v.ephemeralFor,
 			"a message that isn't ephemeral",
 		);
+	}
+
+	/**
+	 * For a step that doesn't wait: notes the form the bot opens once it answers
+	 * `interaction` (noteOpenedModal), whenever that is.
+	 */
+	private noteModalWhenAnswered(
+		interaction: { id: string },
+		at: { as: string; channel: FakeChannel },
+		source: FakeMessage | undefined,
+	): void {
+		const onCall = (call: RecordedCall) => {
+			if (
+				call.route !==
+					"POST /interactions/:interaction/:token/callback" ||
+				call.params.interaction !== interaction.id
+			)
+				return;
+			this.discord.off("call", onCall);
+			this.noteOpenedModal(interaction, at, source);
+		};
+		this.discord.on("call", onCall);
 	}
 
 	/** A form the bot opened in answer to `interaction`: `at.as` has it open now. */
