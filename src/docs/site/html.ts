@@ -22,26 +22,26 @@ export function escapeHtml(s: string): string {
 		.replace(/>/g, "&gt;")
 		.replace(/"/g, "&quot;");
 }
+/** Every one of these markers, for String.replace. */
+const any = (...markers: string[]) => new RegExp(`[${markers.join("")}]`, "g");
+
 /** Markers → HTML: arguments become placeholder pills. */
 export const finishText = (s: string) =>
 	s
-		.replace(/\uE000/g, "&lt;")
-		.replace(/\uE001/g, "&gt;")
-		.replace(/\uE002/g, `<span class="ip-arg" title="fill this in">`)
-		.replace(
-			/\uE004/g,
-			`<span class="ip-arg ip-optional" title="optional">`,
-		)
-		.replace(/\uE006/g, `<span class="mention">`)
-		.replace(/[\uE003\uE005\uE007]/g, "</span>");
+		.replace(any(LT), "&lt;")
+		.replace(any(GT), "&gt;")
+		.replace(any(RQ), `<span class="ip-arg" title="fill this in">`)
+		.replace(any(OPT), `<span class="ip-arg ip-optional" title="optional">`)
+		.replace(any(MENTION), `<span class="mention">`)
+		.replace(any(RQ_END, OPT_END, MENTION_END), "</span>");
 /** Markers → plain text: <required> [optional]. */
 export const plainBrackets = (s: string) =>
 	s
-		.replace(/[\uE000\uE002]/g, "<")
-		.replace(/[\uE001\uE003]/g, ">")
-		.replace(/\uE004/g, "[")
-		.replace(/\uE005/g, "]")
-		.replace(/[\uE006\uE007]/g, "");
+		.replace(any(LT, RQ), "<")
+		.replace(any(GT, RQ_END), ">")
+		.replace(any(OPT), "[")
+		.replace(any(OPT_END), "]")
+		.replace(any(MENTION, MENTION_END), "");
 /** Text with markers → HTML. */
 const argHtml = (s: string) => finishText(escapeHtml(s));
 
@@ -52,8 +52,10 @@ export function siteUrl(docsPath: string): string {
 }
 
 /** The website's text splits its arguments at its placeholder markers too. */
-const SITE_TOKENS =
-	/\uE002[^\uE003]*\uE003|\uE004[^\uE005]*\uE005|\[[^\]]*\]|\S+/g;
+const SITE_TOKENS = new RegExp(
+	`${RQ}[^${RQ_END}]*${RQ_END}|${OPT}[^${OPT_END}]*${OPT_END}|\\[[^\\]]*\\]|\\S+`,
+	"g",
+);
 
 /** `ip!`-form command text (no prefix, with markers) → its slash form, if the command has one. */
 function siteSlashParts(
