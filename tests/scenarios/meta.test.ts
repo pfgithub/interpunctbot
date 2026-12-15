@@ -86,10 +86,10 @@ describe("debug commands", () => {
 		expect(row.autodelete_limit).toBe(5);
 	});
 
-	it("setautodeletelimit takes a whole number, 0 or more", async () => {
+	it("setautodeletelimit takes a whole number, 1 or more", async () => {
 		const s = setup();
 		const other = setup();
-		for (const limit of ["-1", "2.5"]) {
+		for (const limit of ["-1", "2.5", "0"]) {
 			const [answer] = await run(
 				s.general,
 				s.hoster,
@@ -103,24 +103,7 @@ describe("debug commands", () => {
 		);
 		expect(rows.map((r) => r.autodelete_limit)).not.toContain(-1);
 		expect(rows.map((r) => r.autodelete_limit)).not.toContain(2.5);
-	});
-
-	it("KNOWN BUG: setautodeletelimit 0 says it worked, but the limit stays the default", async () => {
-		const s = setup();
-		const other = setup();
-		const [answer] = await run(
-			s.general,
-			s.hoster,
-			`ip!setautodeletelimit ${other.guild.id} 0`,
-		);
-		expect(answer).toContain("updated from [30] to [0]");
-		// 0 is read as unset: the next change still says 30 was in force
-		const [again] = await run(
-			s.general,
-			s.hoster,
-			`ip!setautodeletelimit ${other.guild.id} 5`,
-		);
-		expect(again).toContain("updated from [30] to [5]");
+		expect(rows.map((r) => r.autodelete_limit)).not.toContain(0);
 	});
 });
 
