@@ -17,7 +17,7 @@ import { Framework } from "../../../src/bot/framework/framework";
 import type { WireFile } from "../../../src/bot/framework/message";
 import { wireView, wireViewFiles } from "../../../src/bot/framework/view";
 import { fakeDocs, fakeGuildState, testCtx, type TestCtx } from "../test-ctx";
-import { memoryElements } from "./guild-payload";
+import { memoryElements } from "./memory-db";
 import { Collectors } from "../../../src/bot/framework/events";
 
 type Sent =

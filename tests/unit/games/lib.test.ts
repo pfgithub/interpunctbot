@@ -20,7 +20,7 @@ import {
 	type Game,
 } from "../../../src/bot/features/games/shared/game";
 import { playAgainstYourself } from "../../../src/bot/features/games/shared/lobby";
-import { memoryElements } from "../framework/guild-payload";
+import { memoryElements } from "../framework/memory-db";
 
 const wire = (m: Msg<string>) =>
 	wireMessage({

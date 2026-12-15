@@ -38,7 +38,7 @@ import {
 import type { Game } from "../../../src/bot/features/games/shared/game";
 import type { Lobby } from "../../../src/bot/features/games/shared/lobby";
 import { testCtx } from "../test-ctx";
-import { memoryElements } from "../framework/guild-payload";
+import { memoryElements } from "../framework/memory-db";
 
 /** A series's value; 0 before it has one (a histogram before its first observation). */
 const sample = (line: string) =>
