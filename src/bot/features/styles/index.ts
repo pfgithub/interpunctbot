@@ -7,7 +7,9 @@
 
 import {
 	arg,
+	callOf,
 	command,
+	type Command,
 	type Feature,
 	defer,
 	md,
@@ -15,7 +17,6 @@ import {
 	reply,
 	type GuildCtx,
 } from "../../framework";
-import { beforeCommand, code } from "../../framework/naming";
 import { nullProto } from "../../../lib/safekeys";
 import { funOn, type Topic } from "./common";
 import { buttonsTopic } from "./components";
@@ -50,9 +51,11 @@ function names<T extends string>(all: readonly T[]): { [n in T]: string } {
 }
 
 async function list(ctx: GuildCtx) {
-	const prefix = beforeCommand(await ctx.guild.settings.getPrefix()); // requires a server
-	const lines = Object.entries(TOPICS).map(
-		([name, t]) => md`- ${code(prefix + "styles " + name)}: ${t.summary}`,
+	const lines = await Promise.all(
+		Object.entries(TOPICS).map(
+			async ([name, t]) =>
+				md`- ${await callOf(ctx, styles, { topic: name })}: ${t.summary}`,
+		),
 	);
 	return reply(
 		lines.reduce(
@@ -64,7 +67,7 @@ async function list(ctx: GuildCtx) {
 	);
 }
 
-const styles = command({
+const styles: Command = command({
 	name: "styles",
 	slash: false,
 	docs: {

@@ -9,7 +9,7 @@ export const listTexts = {
 		`The list ${listName} does not exist.` + moreInfo,
 	nothingFoundForSearch: (search: string[]): string =>
 		`No results for ${search.join(" ")}.`,
-	/** `addCommand`: how to run lists add, as help shows it */
+	/** `addCommand`: a call to lists add, as the reader types it (callOf) */
 	listLists: (lists: CustomCommands, addCommand: string): string =>
 		`**Lists**:\n` +
 		(Object.entries(lists)
@@ -24,36 +24,36 @@ export const listTexts = {
 							}`,
 			)
 			.join(`\n`) || `> *No lists yet. Create some with ${addCommand}*`),
-	noListNameProvided: (prefix: string): string =>
-		`A list name and pastebin URL is required. For example: \`${prefix}lists add listname pastebin.com/NFuKYjUN\`` +
+	// the other commands named below (`example`, `edit`, `remove`, `add`, `list`) are calls
+	// as the reader types them (callOf); `typed` is the list itself as a member types it
+	noListNameProvided: (example: string): string =>
+		`A list name and pastebin URL is required. For example: ${example}` +
 		moreInfo,
 	listAlreadyExists: (
-		prefix: string,
 		listName: string,
-		pastebinUrl: string,
+		calls: { edit: string; remove: string },
 	): string =>
-		`Command ${listName} already exists, edit it with \`${prefix}lists edit ${listName} ${pastebinUrl}\` or delete it with \`${prefix}command remove ${listName}\`` +
+		`Command ${listName} already exists, edit it with ${calls.edit} or delete it with ${calls.remove}` +
 		moreInfo,
-	listDoesNotExist: (listName: string, pastebinUrl: string): string =>
-		`List ${listName} does not exist, add it with \`lists add ${listName} ${pastebinUrl}\`` +
-		moreInfo,
-	invalidPastebinUrl: (prefix: string, listName: string): string =>
-		`A valid pastebin URL is required as the second argument to this command. For example: \`${prefix}lists add ${listName} https://pastebin.com/NFuKYjUN\`.` +
+	listDoesNotExist: (listName: string, add: string): string =>
+		`List ${listName} does not exist, add it with ${add}` + moreInfo,
+	invalidPastebinUrl: (example: string): string =>
+		`A valid pastebin URL is required as the second argument to this command. For example: ${example}.` +
 		moreInfo,
 	addSuccessful: (
-		prefix: string,
 		listName: string,
 		pastebinId: string,
+		typed: string,
 	): string =>
-		`Added list ${listName} with pastebin URL <https://pastebin.com/${pastebinId}>\nTry it out with \`${prefix}${listName}\``,
+		`Added list ${listName} with pastebin URL <https://pastebin.com/${pastebinId}>\nTry it out with ${typed}`,
 	editSuccessful: (
-		prefix: string,
 		listName: string,
 		pastebinId: string,
+		typed: string,
 	): string =>
-		`Updated list ${listName} with new pastebin URL <https://pastebin.com/${pastebinId}>\nTry it out with \`${prefix}${listName}\``,
-	removeListThatDoesNotExist: (prefix: string, listName: string): string =>
-		`There is no list named ${listName}. See a list of lists using \`${prefix}lists list\`.` +
+		`Updated list ${listName} with new pastebin URL <https://pastebin.com/${pastebinId}>\nTry it out with ${typed}`,
+	removeListThatDoesNotExist: (listName: string, list: string): string =>
+		`There is no list named ${listName}. See a list of lists using ${list}.` +
 		moreInfo,
 	removeListSuccessful: (listName: string): string =>
 		`List ${listName} removed.`,

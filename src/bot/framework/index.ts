@@ -28,6 +28,7 @@ export { embed } from "./embed";
 export type { Embed } from "./embed";
 export { docsError, docsURL, docsUsage, renderDocs } from "./docs";
 export { commandRef } from "./naming";
+export { callOf, usageFail, type CallArgs } from "./calls";
 export { element, onlyFor } from "./elements";
 export type { Element, Update } from "./elements";
 export { UserError } from "./errors";
