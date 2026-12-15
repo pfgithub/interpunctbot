@@ -1,6 +1,7 @@
 // Autodelete's guide: the panel (panel.ts) does everything, so the guide is the one page.
 
 import type { Feature } from "../../framework";
+import { DEFAULT_RULE_LIMIT } from "./storage";
 
 type DocsPages = NonNullable<Feature["docsPages"]>;
 
@@ -38,6 +39,6 @@ Their messages disappear after the time, with no notice. Members with Manage Mes
 - Nothing is deleted: {Interpunct} needs Manage Messages in that channel. The rule's card turns orange and says where. Once {Interpunct} has the permission again, the rule works again by itself.
 - Old messages stay: a rule only deletes messages sent after you add it.
 - Messages that were already waiting to be deleted are still deleted after you delete a rule.
-- "a server can have 30 rules": autopublish rules count too. Delete the ones you don't use, or ask on the support server: {Link|https://interpunct.info/support}`,
+- "a server can have ${DEFAULT_RULE_LIMIT} rules": autopublish rules count too. Delete the ones you don't use, or ask on the support server: {Link|https://interpunct.info/support}`,
 	},
 ];

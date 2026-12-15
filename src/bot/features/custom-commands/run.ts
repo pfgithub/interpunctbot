@@ -1,5 +1,5 @@
 // Running a custom command: `ip!<name>` when no command has that name. The first stored
-// name the text starts with (as a whole word, in any case) runs: a text command replies
+// name the text starts with (as a whole word, in any case) runs: a saved reply replies
 // with its text, a quote list with a quote, a panel command posts its panel. Custom
 // commands run in servers only.
 
@@ -14,8 +14,18 @@ import {
 	type TextFallback,
 } from "../../framework";
 import { sendPanel } from "../panels/send";
-import { runQuoteList } from "./lists";
-import { loadCustomCommands } from "./storage";
+import { runQuoteList } from "./quote-lists";
+import { loadCustomCommands, type CustomCommand } from "./storage";
+
+/**
+ * The usage key of each type. The stored usage keys are the types' earlier names, so the
+ * counts go on in the same series.
+ */
+const USAGE_KEY: Record<CustomCommand["type"], string> = {
+	reply: "command",
+	quotes: "list",
+	panel: "sendpanel",
+};
 
 export const runCustomCommand: TextFallback = {
 	usageName: "custom_command",
@@ -30,12 +40,12 @@ export const runCustomCommand: TextFallback = {
 			)
 				continue;
 			// the type only: the name is user content
-			countEvent("custom_command", c.type, ctx.guild.id);
+			countEvent("custom_command", USAGE_KEY[c.type], ctx.guild.id);
 			const args = rest.trim();
 			switch (c.type) {
-				case "list":
-					return runQuoteList(ctx, name, c.pastebin, args);
-				case "command": {
+				case "quotes":
+					return runQuoteList(ctx, name, c.pasteId, args);
+				case "reply": {
 					if (args) return fail(raw("No args."));
 					// a broken design falls back to its texts
 					const design = storedDesign(c.design);
@@ -45,8 +55,8 @@ export const runCustomCommand: TextFallback = {
 							: raw(c.text),
 					);
 				}
-				case "sendpanel":
-					return await sendPanel(ctx, c.guild_command_name);
+				case "panel":
+					return await sendPanel(ctx, c.panelName);
 				default:
 					assertNever(c);
 			}

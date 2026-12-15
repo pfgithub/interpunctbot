@@ -235,7 +235,6 @@ describe("welcome / goodbye messages", () => {
 				guild.id,
 				JSON.stringify({
 					welcome: {
-						action: "message",
 						message: `Welcome {Mention}! <@&${role.id}> say hi`,
 						channel: welcome.id,
 					},
@@ -257,16 +256,12 @@ describe("welcome / goodbye messages", () => {
 	});
 
 	it("welcome/goodbye: the old bot's welcome and goodbye columns post in the system channel", async () => {
-		// the settings cleanup migration turned the old columns ("Hi %s (@s)!", "Bye %s")
-		// into these (tests/unit/settings-cleanup-migration.test.ts)
+		// what the migrations made of the old bot's welcome and goodbye columns ("Hi %s
+		// (@s)!", "Bye %s")
 		const guild = t.discord.createGuild();
 		const system = guild.addChannel("system");
 		guild.systemChannelId = system.id;
-		const old = (message: string) => ({
-			action: "message",
-			message,
-			channel: "{SystemMessagesChannel}",
-		});
+		const old = (message: string) => ({ message, inSystemChannel: true });
 		await t.bot.query(
 			"insert into guilds (id, prefix, member_messages) values (?, 'ip!', ?)",
 			[
@@ -299,6 +294,36 @@ describe("welcome / goodbye messages", () => {
 			],
 			["Bye newbie", { parse: [], users: [], roles: [] }],
 		]);
+	});
+
+	it("a message posted in the system channel shows that channel on the panel", async () => {
+		const guild = t.discord.createGuild();
+		const config = guild.addChannel("config");
+		const system = guild.addChannel("system");
+		guild.systemChannelId = system.id;
+		await t.bot.query(
+			"insert into guilds (id, prefix, member_messages) values (?, 'ip!', ?)",
+			[
+				guild.id,
+				JSON.stringify({
+					welcome: { message: "Hi {Name}!", inSystemChannel: true },
+				}),
+			],
+		);
+		t.discord.deliverGuild(guild);
+		const start = t.discord.mark();
+		t.discord.userSends(config, guild.owner, "ip!messages");
+		const panel = await t.discord.waitForBotMessage(config, {
+			after: start,
+		});
+		expect(t.discord.redact(messageText(panel.body)))
+			.toMatchInlineSnapshot(`
+			"<@<user:owner>>, 
+			👋 Welcome · <#<channel:system>>
+			-# Hi inter·punct!
+			🚪 Goodbye · Off
+			-# Nothing is posted when someone leaves."
+		`);
 	});
 
 	it("welcome: an empty message turns it off", async () => {

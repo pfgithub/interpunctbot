@@ -1,5 +1,5 @@
-// A server's custom commands, quote lists and panel commands, by lowercase name: one JSON
-// object in the guild's row (the `custom_commands` column).
+// A server's custom commands by lowercase name: saved replies, quote lists and panel
+// commands, in one JSON object in the guild's row (the `custom_commands` column).
 
 import type { NotPromise } from "../../../db/guild-row";
 import {
@@ -17,20 +17,21 @@ import { nullProto } from "../../../lib/safekeys";
 
 const COMMANDS = recordOf(
 	oneOf(
-		// a quote list: the pastebin paste's id
-		object({ type: literal("list"), pastebin: string }),
-		// a saved reply: `text`, or a design's texts one per line (lists show it) with the
-		// `design` itself (design.ts)
+		// replies with `text`, or with a design (design.ts) whose texts, one per line, are
+		// `text` (lists and previews show it)
 		object(
-			{ type: literal("command"), text: string },
+			{ type: literal("reply"), text: string },
 			{ design: arrayOf(unknown) },
 		),
-		// a panel the panel editor saved, by its name
-		object({ type: literal("sendpanel"), guild_command_name: string }),
+		// replies with a quote from a paste on pastebin.com (quote-lists.ts)
+		object({ type: literal("quotes"), pasteId: string }),
+		// posts a panel the panel editor saved, by its name
+		object({ type: literal("panel"), panelName: string }),
 	),
 );
 /** by lowercase name; null-prototype (names are user-chosen and looked up by user text) */
 export type CustomCommands = Infer<typeof COMMANDS>;
+export type CustomCommand = CustomCommands[string];
 
 const setting = jsonSetting("custom_commands", COMMANDS, () =>
 	nullProto<CustomCommands>({}),

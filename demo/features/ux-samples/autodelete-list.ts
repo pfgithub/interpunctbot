@@ -26,7 +26,7 @@ import {
 	type Text,
 } from "../../../src/bot/framework";
 import { pausedNote } from "../../../src/bot/features/autodelete/pause";
-import { printrule } from "../../../src/bot/features/autodelete/rules";
+import { formatRule } from "../../../src/bot/features/autodelete/format-rule";
 import { loadRules } from "../../../src/bot/features/autodelete/storage";
 import { commandRef, denied } from "./style";
 
@@ -55,7 +55,7 @@ async function page(ctx: GuildCtx, wanted: number): Promise<Layout> {
 		]);
 	const { items: shown, page: n, pages } = pageOf(rules, wanted);
 	const lines = shown.map(
-		(r) => `**${r.id}.** ${printrule(r)}${pausedNote(r)}`,
+		(r) => `**${r.id}.** ${formatRule(r)}${pausedNote(r)}`,
 	);
 	const count = `${rules.length} ${rules.length === 1 ? "rule" : "rules"}`;
 	return layout([

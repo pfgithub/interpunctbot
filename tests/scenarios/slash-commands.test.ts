@@ -1,6 +1,7 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
+import { storedDeleteRule } from "../harness/autodelete";
 import { useBot, dbJson } from "../harness/bot";
 import { chan, group, sleep, str, sub } from "../harness/helpers";
 import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
@@ -632,14 +633,11 @@ describe("slash commands", () => {
 					guild.id,
 					JSON.stringify({
 						rules: [
-							{
-								type: "prefix",
-								prefix: "!!",
-								duration: 300_000,
-								id: 1,
-							},
+							storedDeleteRule(1, 300_000, {
+								messages: { type: "prefix", prefixes: ["!!"] },
+							}),
 						],
-						nextID: 2,
+						nextId: 2,
 					}),
 				],
 			);

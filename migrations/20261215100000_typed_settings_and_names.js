@@ -10,6 +10,12 @@
 //   per channel, whose keys become `message`, `mentions`, `design` and `lastCopy` (from
 //   `pinBottom`, `pinBottomMentions`, `pinBottomDesign` and the misspelt `lastestPinBottom`).
 // - `events` → `member_messages`, its `userJoin` and `userLeave` → `welcome` and `goodbye`.
+// - `autodelete`: every rule in one form (see "Autodelete rules" below), `nextID` → `nextId`.
+// - `member_messages`: each message is its text and where it goes, on when it has both (see
+//   "Welcome and goodbye messages" below).
+// - `custom_commands`: each command's `type` says what it is (`command` → `reply`, `list` →
+//   `quotes`, `sendpanel` → `panel`), `pastebin` → `pasteId`, `guild_command_name` →
+//   `panelName`.
 // timed_events
 // - `time` → `due_at`, `for_guild` → `guild_id`, `created_time` → `created_at`,
 //   `started_at_time` → `started_at`, `completed_at_time` → `completed_at`; its indexes are
@@ -225,6 +231,7 @@ exports.up = async (knex) => {
 			"ALTER SEQUENCE timed_events_at2_id_seq RENAME TO timed_events_id_seq",
 		);
 	}
+	await convertFeatureSettings(knex, "up");
 };
 
 /**
@@ -258,6 +265,7 @@ async function renameIndexes(knex, back) {
 
 /** @param {Knex} knex */
 exports.down = async (knex) => {
+	await convertFeatureSettings(knex, "down");
 	for (const [table, from, to] of [...RENAMED].reverse())
 		await knex.schema.alterTable(table, (t) => {
 			t.renameColumn(to, from);
@@ -316,3 +324,291 @@ exports.down = async (knex) => {
 		t.dropColumn("manage_bot_role");
 	});
 };
+
+// ---------------------------------------------------------------- autodelete, custom commands,
+// welcome and goodbye messages
+//
+// Autodelete rules. Before: a rule per kind of the old commands (`channel`, `textonly`,
+// `user`, `role`, `prefix`, `counting`) beside the panel's `match`, each with `duration` (ms,
+// or `{type: "autopublish"}` / `{type: "autoreact"}`), `apply_roles: {exclude,
+// include_only}`, `only_channels` and `paused_channels`. After, one of:
+// - `{type: "delete", id, channels, users, roles, messages, afterMs, keepRoles, onlyRoles,
+//   disabled, pausedIn}`, with `messages` `{type: "all" | "chat"}` or `{type: "prefix",
+//   prefixes}`. The old kinds become the panel's rule of the same parts: a channel rule's
+//   channel now covers its threads too, as the panel's rules always did.
+// - `{type: "publish", id, channel, disabled}`: a channel rule that publishes.
+// - `{type: "inert", id, stored}`: a rule that does nothing (counting, reacting, or a shape
+//   the bot doesn't read), kept as it was stored so it can be deleted, and restored by down.
+// down writes the panel's `match` rules (the old bot reads them), not the old kinds.
+
+/** @param {unknown} v @returns {string[]} */
+const strings = (v) =>
+	Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+
+/**
+ * @param {Record<string, unknown>} r
+ * @param {number} id
+ * @returns {Record<string, unknown>}
+ */
+function ruleUp(r, id) {
+	const inert = { type: "inert", id, stored: r };
+	const where = strings(r.only_channels);
+	if (r.type === "channel" && isObject(r.duration)) {
+		if (r.duration.type !== "autopublish" || typeof r.channel !== "string")
+			return inert;
+		return {
+			type: "publish",
+			id,
+			channel: r.channel,
+			disabled: r.disabled === true,
+		};
+	}
+	if (typeof r.duration !== "number") return inert;
+	/** @type {Record<string, unknown> | undefined} */
+	let parts;
+	const one = (/** @type {unknown} */ v) =>
+		typeof v === "string" ? [v] : undefined;
+	switch (r.type) {
+		case "channel":
+		case "textonly": {
+			const channels = one(r.channel);
+			if (channels)
+				parts = {
+					channels,
+					users: [],
+					roles: [],
+					messages: { type: r.type === "channel" ? "all" : "chat" },
+				};
+			break;
+		}
+		case "user":
+		case "role": {
+			const who = one(r[r.type]);
+			if (who)
+				parts = {
+					channels: where,
+					users: r.type === "user" ? who : [],
+					roles: r.type === "role" ? who : [],
+					messages: { type: "all" },
+				};
+			break;
+		}
+		case "prefix": {
+			const prefixes = one(r.prefix);
+			if (prefixes)
+				parts = {
+					channels: where,
+					users: [],
+					roles: [],
+					messages: { type: "prefix", prefixes },
+				};
+			break;
+		}
+		case "match": {
+			const m = isObject(r.messages) ? r.messages : {};
+			const messages =
+				m.type === "prefix"
+					? { type: "prefix", prefixes: strings(m.prefixes) }
+					: { type: m.type === "textonly" ? "chat" : "all" };
+			const channels = strings(r.channels);
+			parts = {
+				channels: channels.length ? channels : where,
+				users: strings(r.users),
+				roles: strings(r.roles),
+				messages,
+			};
+			break;
+		}
+	}
+	if (!parts) return inert;
+	const apply = isObject(r.apply_roles) ? r.apply_roles : {};
+	return {
+		type: "delete",
+		id,
+		...parts,
+		afterMs: r.duration,
+		keepRoles: strings(apply.exclude),
+		onlyRoles: strings(apply.include_only),
+		disabled: r.disabled === true,
+		pausedIn: strings(r.paused_channels),
+	};
+}
+
+/** @param {Record<string, unknown>} r @returns {Record<string, unknown>} */
+function ruleDown(r) {
+	if (r.type === "inert") return isObject(r.stored) ? r.stored : {};
+	const off = r.disabled === true ? { disabled: true } : {};
+	if (r.type === "publish")
+		return {
+			type: "channel",
+			channel: r.channel,
+			duration: { type: "autopublish" },
+			id: r.id,
+			...off,
+		};
+	const m = isObject(r.messages) ? r.messages : {};
+	const keep = strings(r.keepRoles);
+	const only = strings(r.onlyRoles);
+	const paused = strings(r.pausedIn);
+	return {
+		type: "match",
+		channels: strings(r.channels),
+		users: strings(r.users),
+		roles: strings(r.roles),
+		messages:
+			m.type === "prefix"
+				? { type: "prefix", prefixes: strings(m.prefixes) }
+				: { type: m.type === "chat" ? "textonly" : "all" },
+		duration: r.afterMs,
+		...(keep.length || only.length
+			? { apply_roles: { exclude: keep, include_only: only } }
+			: {}),
+		...off,
+		...(paused.length ? { paused_channels: paused } : {}),
+		id: r.id,
+	};
+}
+
+/**
+ * The autodelete column converted, as text; undefined if it's unset or unreadable.
+ * @param {unknown} stored
+ * @param {"up" | "down"} to
+ */
+function autodeleteRules(stored, to) {
+	const all = json(stored);
+	if (!isObject(all) || !Array.isArray(all.rules)) return undefined;
+	if (to === "down")
+		return JSON.stringify({
+			rules: all.rules.filter(isObject).map(ruleDown),
+			nextID: all.nextId,
+		});
+	/** @type {Record<string, unknown>[]} */
+	const rules = [];
+	for (const r of all.rules)
+		// a rule without an id was never read: it's left out
+		if (isObject(r) && typeof r.id === "number")
+			rules.push(ruleUp(r, r.id));
+	const nextId =
+		typeof all.nextID === "number"
+			? all.nextID
+			: Math.max(0, ...rules.map((r) => Number(r.id))) + 1;
+	return JSON.stringify({ rules, nextId });
+}
+
+/** custom commands' `type`s and keys: old → new */
+const COMMAND_TYPES = { command: "reply", list: "quotes", sendpanel: "panel" };
+const COMMAND_KEYS = { pastebin: "pasteId", guild_command_name: "panelName" };
+
+/**
+ * The custom_commands column converted, as text; undefined if it's unset or unreadable.
+ * @param {unknown} stored
+ * @param {"up" | "down"} to
+ */
+function customCommands(stored, to) {
+	const all = json(stored);
+	if (!isObject(all)) return undefined;
+	const types = to === "up" ? COMMAND_TYPES : invert(COMMAND_TYPES);
+	const keys = to === "up" ? COMMAND_KEYS : invert(COMMAND_KEYS);
+	return JSON.stringify(
+		Object.fromEntries(
+			Object.entries(all).map(([name, c]) => {
+				if (!isObject(c)) return [name, c];
+				const renamed = JSON.parse(
+					/** @type {string} */ (renamedKeys(c, keys, false)),
+				);
+				if (typeof c.type === "string" && Object.hasOwn(types, c.type))
+					renamed.type = types[c.type];
+				return [name, renamed];
+			}),
+		),
+	);
+}
+
+// Welcome and goodbye messages. Before: `{action: "message", message, channel, mentions?,
+// design?}` (on; `channel` "{SystemMessagesChannel}" for the server's system channel), or
+// `{action: "none", kept?: {message, channel?, mentions?, design?}}` (off, with what the
+// panel keeps). After: `{message, channel?, inSystemChannel?, mentions?, design?}`, on when
+// it has a text and a channel; a message with neither is left out.
+
+const SYSTEM_CHANNEL = "{SystemMessagesChannel}";
+
+/** @param {unknown} m @returns {Record<string, unknown> | undefined} */
+function memberMessageUp(m) {
+	if (!isObject(m)) return undefined;
+	const from = m.action === "message" ? m : isObject(m.kept) ? m.kept : {};
+	if (typeof from.message !== "string") return undefined;
+	const channel = typeof from.channel === "string" ? from.channel : undefined;
+	return {
+		message: from.message,
+		...(channel === SYSTEM_CHANNEL
+			? { inSystemChannel: true }
+			: channel
+				? { channel }
+				: {}),
+		...(from.mentions !== undefined ? { mentions: from.mentions } : {}),
+		...(from.design !== undefined ? { design: from.design } : {}),
+	};
+}
+
+/** @param {unknown} m @returns {Record<string, unknown>} */
+function memberMessageDown(m) {
+	if (!isObject(m)) return { action: "none" };
+	const channel =
+		m.inSystemChannel === true
+			? SYSTEM_CHANNEL
+			: typeof m.channel === "string"
+				? m.channel
+				: undefined;
+	const more = {
+		...(m.mentions !== undefined ? { mentions: m.mentions } : {}),
+		...(m.design !== undefined ? { design: m.design } : {}),
+	};
+	if (m.message && channel)
+		return { action: "message", message: m.message, channel, ...more };
+	return {
+		action: "none",
+		kept: { message: m.message, ...(channel ? { channel } : {}), ...more },
+	};
+}
+
+/**
+ * The member_messages column converted, as text; undefined if it's unset or unreadable.
+ * @param {unknown} stored
+ * @param {"up" | "down"} to
+ */
+function memberMessages(stored, to) {
+	const all = json(stored);
+	if (!isObject(all)) return undefined;
+	/** @type {Record<string, unknown>} */
+	const out = {};
+	for (const which of ["welcome", "goodbye"]) {
+		if (!Object.hasOwn(all, which)) continue;
+		const m =
+			to === "up"
+				? memberMessageUp(all[which])
+				: memberMessageDown(all[which]);
+		if (m) out[which] = m;
+	}
+	return JSON.stringify(out);
+}
+
+/**
+ * The autodelete rules, custom commands and member messages in their new form (up) or
+ * their old one (down).
+ * @param {Knex} knex
+ * @param {"up" | "down"} to
+ */
+async function convertFeatureSettings(knex, to) {
+	const columns = ["autodelete", "custom_commands", "member_messages"];
+	await eachGuild(knex, columns, (row) => {
+		/** @type {Record<string, unknown>} */
+		const update = {};
+		const messages = memberMessages(row.member_messages, to);
+		if (messages !== undefined) update.member_messages = messages;
+		const rules = autodeleteRules(row.autodelete, to);
+		if (rules !== undefined) update.autodelete = rules;
+		const commands = customCommands(row.custom_commands, to);
+		if (commands !== undefined) update.custom_commands = commands;
+		return Object.keys(update).length ? update : undefined;
+	});
+}

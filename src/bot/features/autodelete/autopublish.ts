@@ -1,12 +1,12 @@
 // /autopublish add: a rule, stored with the autodelete rules, that publishes every new
 // message in an announcement channel to the servers that follow it. It shows, and is
-// removed, in the autodelete panel.
+// deleted, in the autodelete panel.
 
 import { ChannelType } from "discord-api-types/v10";
 import { arg, command, fail, raw, reply } from "../../framework";
-import { addRule } from "./storage";
+import { addRule, ruleLimitText } from "./storage";
 
-const add = command({
+export const autopublishAdd = command({
 	name: "autopublish add",
 	text: false,
 	docs: {
@@ -33,21 +33,12 @@ Manage Server and Manage Messages. {Interpunct} needs Manage Messages in that ch
 		bot: { in: "channel", perms: ["manage_messages"] },
 	},
 	async run(ctx, { channel }) {
-		const guildId = ctx.guild.id; // requires.guild
-		const added = await addRule(guildId, {
-			type: "channel",
+		const added = await addRule(ctx.guild.id, {
+			type: "publish",
 			channel: channel.id,
-			duration: { type: "autopublish" },
+			disabled: false,
 		});
-		if ("limit" in added)
-			return fail(
-				raw(
-					`This server has reached its autodelete limit (${added.limit}).\n` +
-						"> To increase this limit, ask on the support server\n" +
-						`> Make sure to include your server id which is \`${guildId}\`\n` +
-						"> https://interpunct.info/support",
-				),
-			);
+		if ("limit" in added) return fail(raw(ruleLimitText(added.limit)));
 		return reply(
 			raw(
 				"These types of messages will be automatically published.\n" +
@@ -56,5 +47,3 @@ Manage Server and Manage Messages. {Interpunct} needs Manage Messages in that ch
 		);
 	},
 });
-
-export const autopublishCommands = [add];

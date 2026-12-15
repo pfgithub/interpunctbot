@@ -25,7 +25,7 @@ import { reportRestart } from "./features/debug/restart";
 import {
 	applyAutodelete,
 	cancelAutodeleteOnPin,
-} from "./features/autodelete/handler";
+} from "./features/autodelete/apply-rules";
 import { updateActivity } from "./events/activity";
 import GuildRow from "../db/guild-row";
 import {

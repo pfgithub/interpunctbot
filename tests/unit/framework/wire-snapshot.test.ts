@@ -32,7 +32,8 @@ import { guildPayload, memoryElements, role } from "./helpers";
 import { Collectors } from "../../../src/bot/framework/events";
 
 const rules: AutodeleteRule[] = [];
-vi.mock("../../../src/bot/features/autodelete/storage", () => ({
+vi.mock("../../../src/bot/features/autodelete/storage", async (original) => ({
+	...(await original<object>()),
 	loadRules: async () => rules,
 	addRule: async (_guild: string, rule: Omit<AutodeleteRule, "id">) => {
 		if (rules.length >= 2) return { limit: 2 };

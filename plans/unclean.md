@@ -16,7 +16,6 @@
     - Marker emoji ids instead of `MARKERS`.
     - Three different support-server links.
     - Hand-built `interpunct.info` URLs instead of `docsURL`.
-    - The "autodelete limit" message exists three times, and the copies have drifted.
 - **The same tiny helpers in many places:** `sleep` in 11 places, `plural` with 4 different signatures, markdown escaping in 3 or 4 variants, `manageBot` requires declared 8 times and written inline 21 times, `prefix + command` built 17 different ways.
 - **The duration tokenizer is written twice.**
 - **Raw numbers where `discord-api-types` has names**: Discord error codes, plus channel, interaction and component type numbers.
@@ -49,7 +48,6 @@
 
 ## 2. Cryptic abbreviations
 
-- **`printrule`** (autodelete): it formats a rule, so `formatRule`.
 - **`Msg`, `md`, `cdn`, `fits`, `none`, `place`, `split`, `square`, `fire`, `label`** are exported from framework or feature modules. Short generic exports read badly at the import site.
 
 ## 3. Names that say the wrong thing
@@ -84,8 +82,7 @@ These exported names are defined more than once with different meanings:
 
 ## 5. Spelling and casing inconsistencies
 
-- **`ID` vs `Id`:** most code uses `Id`, but there is still `nextID`.
-- **`get…` vs `…Of` vs bare nouns for getters:** `getPrefix`, `getUnknownCommandMessages`, `pinbottomOf`, `ticketConfig`, `quickrankConfig`, `listRules`.
+- **`get…` for getters:** the framework's `GuildSettings` (`getPrefix`, `getManageBotRole`, `getFunEnabled`, `getCommandErrors`) and `GuildRow`'s `get`/`set`.
 - **`new…` vs `make…` vs `create…`:** `newErrorCode` next to `make…` (`makeCtx`, `makeBackgroundCtx`, and the games' `make…`) and `create…` (`createCore`, `createTicket`, `createRest`).
 - **`…Commands` vs `commands`:** some features export `commands`, others `speedrunCommands` / `infoCommands` / `remindmeCommands`.
 

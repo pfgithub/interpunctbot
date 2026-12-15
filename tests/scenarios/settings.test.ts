@@ -517,7 +517,6 @@ describe("settings", () => {
 					JSON.stringify(["twitch.tv"]),
 					JSON.stringify({
 						welcome: {
-							action: "message",
 							message: "hi {Name}",
 							channel: channel.id,
 						},

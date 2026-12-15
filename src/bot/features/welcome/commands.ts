@@ -5,7 +5,7 @@
 import type { Command } from "../../framework";
 import { moved } from "../channels/removed";
 
-const NOW =
+const IN_THE_PANEL =
 	"The welcome and goodbye messages are set up in one place now: `/msgs setup` (or `messages`), then **Edit** on the message.";
 
 export const commands: Command[] = [
@@ -15,4 +15,4 @@ export const commands: Command[] = [
 	"messages remove goodbye",
 	"settings events welcome",
 	"settings events goodbye",
-].map((name) => moved(name, NOW));
+].map((name) => moved(name, IN_THE_PANEL));

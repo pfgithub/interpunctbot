@@ -57,7 +57,7 @@ const configuredGuilds = new Gauge(
 const autodeleteRules = new Gauge(
 	registry,
 	"interpunct_autodelete_rules",
-	"Autodelete rules of all guilds, by type.",
+	"Autodelete rules of all guilds, by kind: what a delete rule deletes (all, chat, prefix), publish, or inert.",
 	["type"],
 );
 const dbRows = new Gauge(
@@ -109,6 +109,12 @@ function parse(json: unknown): unknown {
 	}
 }
 
+type MemberMessage = {
+	message?: unknown;
+	channel?: unknown;
+	inSystemChannel?: unknown;
+};
+
 /** Guilds per configured feature, and autodelete rules by type, from the guilds table. */
 async function configured(): Promise<{
 	features: Map<string, number>;
@@ -159,24 +165,29 @@ async function configured(): Promise<{
 			?.rules;
 		if (Array.isArray(rules) && rules.length) {
 			has("autodelete");
-			for (const rule of rules as { type?: unknown }[]) {
+			for (const rule of rules as {
+				type?: unknown;
+				messages?: { type?: unknown };
+			}[]) {
+				// a delete rule's kind is what it deletes (src/bot/features/autodelete/storage.ts)
+				const kind =
+					rule?.type === "delete" ? rule.messages?.type : rule?.type;
 				const type =
-					typeof rule?.type === "string" &&
-					/^[a-z_]{1,20}$/.test(rule.type)
-						? rule.type
+					typeof kind === "string" && /^[a-z_]{1,20}$/.test(kind)
+						? kind
 						: "_other";
 				ruleTypes.set(type, (ruleTypes.get(type) ?? 0) + 1);
 			}
 		}
 		if (r.ticket != null) has("ticket");
-		const events = parse(r.member_messages) as
-			| {
-					welcome?: { action?: unknown };
-					goodbye?: { action?: unknown };
-			  }
+		const messages = parse(r.member_messages) as
+			| Record<"welcome" | "goodbye", MemberMessage | undefined>
 			| undefined;
-		if (events?.welcome?.action === "message") has("welcome");
-		if (events?.goodbye?.action === "message") has("goodbye");
+		// on when it has a text and a channel (src/bot/features/welcome/storage.ts)
+		const on = (m: MemberMessage | undefined) =>
+			!!m?.message && (!!m.channel || !!m.inSystemChannel);
+		if (on(messages?.welcome)) has("welcome");
+		if (on(messages?.goodbye)) has("goodbye");
 		const lists = parse(r.custom_commands);
 		if (lists && typeof lists === "object" && Object.keys(lists).length)
 			has("custom_commands");

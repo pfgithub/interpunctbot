@@ -32,7 +32,7 @@ import {
 	type FetchedMessage,
 	type Response,
 } from "../../framework";
-import { saveReply, whyNot } from "./replies";
+import { saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
 
 /** Discord's limit for a select's options. */
@@ -148,7 +148,7 @@ export const saveRoute = route({
 async function repliesOf(guildId: string) {
 	return Object.entries(await loadCustomCommands(guildId))
 		.flatMap(([name, c]) =>
-			c.type === "command"
+			c.type === "reply"
 				? [{ name, text: c.text, design: storedDesign(c.design) }]
 				: [],
 		)
