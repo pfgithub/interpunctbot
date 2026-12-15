@@ -65,7 +65,6 @@ async function saveReport(
 	row: Omit<ErrorReportRow, "id" | "count" | "first_seen" | "last_seen">,
 	now: number,
 ): Promise<void> {
-	const knex = db();
 	// update-then-insert (works on every knex/Postgres/SQLite version). If
 	// another process inserts the same row in between, the insert hits the
 	// unique index and the second attempt updates it.
@@ -73,11 +72,11 @@ async function saveReport(
 		const updated = await reportsDb()
 			.where({ guild_id: row.guild_id, fingerprint: row.fingerprint })
 			.update({
-				count: knex.raw("?? + 1", ["count"]) as unknown as number,
 				last_seen: now,
 				stack: row.stack,
 				context: row.context,
-			});
+			})
+			.increment("count", 1);
 		if (updated > 0) return;
 		try {
 			await reportsDb().insert({
