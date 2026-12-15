@@ -25,6 +25,8 @@ let
   cfg = host.config;
   settings = cfg.systemd.services.interpunct.environment.INTERPUNCT_CONFIG_FILE;
 in
+assert cfg.services.interpunct.testing.users == [ "100000000000000001" ];
+assert cfg.interpunct.monitoring.edge.metricsPort == 9398;
 assert cfg.services.interpunct.edge.metricsPort == 9398;
 pkgs.runCommand "interpunct-option-names" { nativeBuildInputs = [ pkgs.jq ]; } ''
   jq -e '.testing.users == ["100000000000000001"]' ${settings}

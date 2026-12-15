@@ -129,6 +129,13 @@ let
     && config.interpunct.agentAccess.domain == cfg.domain;
 in
 {
+  imports = [
+    (lib.mkRenamedOptionModule
+      [ "interpunct" "monitoring" "edgeMetricsPort" ]
+      [ "interpunct" "monitoring" "edge" "metricsPort" ]
+    )
+  ];
+
   options.interpunct.monitoring = {
     enable = mkEnableOption "Prometheus, exporters, Alertmanager and Grafana (behind a key in Caddy)";
 
@@ -174,10 +181,10 @@ in
       description = "Bot process N serves its metrics on 127.0.0.1:(metricsPort + N).";
     };
 
-    edgeMetricsPort = mkOption {
+    edge.metricsPort = mkOption {
       type = types.port;
       default = 9399;
-      description = "The edge (services.interpunct.edge) serves its metrics on 127.0.0.1:edgeMetricsPort.";
+      description = "The edge (services.interpunct.edge) serves its metrics on 127.0.0.1:edge.metricsPort.";
     };
 
     scrapeInterval = mkOption {
@@ -228,7 +235,7 @@ in
       ];
 
     services.interpunct.metricsPort = cfg.metricsPort;
-    services.interpunct.edge.metricsPort = cfg.edgeMetricsPort;
+    services.interpunct.edge.metricsPort = cfg.edge.metricsPort;
 
     # ---- Prometheus --------------------------------------------------------------------
     services.prometheus = {
@@ -268,7 +275,7 @@ in
         {
           # the edge (src/edge/metrics.ts): refusals, per-shard status, reconnects, backpressure
           job_name = "interpunct-edge";
-          static_configs = [ { targets = [ "127.0.0.1:${toString cfg.edgeMetricsPort}" ]; } ];
+          static_configs = [ { targets = [ "127.0.0.1:${toString cfg.edge.metricsPort}" ]; } ];
         }
         {
           job_name = "node";

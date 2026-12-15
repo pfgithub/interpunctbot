@@ -56,7 +56,7 @@ let
   settingsFile = pkgs.writeText "interpunct-settings.json" (
     builtins.toJSON ({
       owners = cfg.owners;
-      testing.users = cfg.testingUsers;
+      testing.users = cfg.testing.users;
       reconcileRemovedGuilds = cfg.reconcileRemovedGuilds;
       syncSlashCommands = cfg.syncSlashCommands;
     })
@@ -176,6 +176,13 @@ let
   };
 in
 {
+  imports = [
+    (lib.mkRenamedOptionModule
+      [ "services" "interpunct" "testingUsers" ]
+      [ "services" "interpunct" "testing" "users" ]
+    )
+  ];
+
   options.services.interpunct = {
     enable = mkEnableOption "the inter·punct Discord bot";
 
@@ -197,7 +204,7 @@ in
       description = "Discord user ids of the bot owners (owner-only commands).";
     };
 
-    testingUsers = mkOption {
+    testing.users = mkOption {
       type = types.listOf types.str;
       default = [ ];
       description = "Bot user ids whose messages are handled like a human's (testing only).";
@@ -273,6 +280,11 @@ in
         default = "/run/interpunct-edge";
         readOnly = true;
         description = "Where systemd listens for the bot processes on the edge's sockets (<name>.sock).";
+      };
+      memoryMax = mkOption {
+        type = types.nullOr types.str;
+        default = "1G";
+        description = "systemd MemoryMax for the edge. null = no limit.";
       };
       metricsPort = mkOption {
         type = types.nullOr types.port;
@@ -546,19 +558,21 @@ in
           // lib.optionalAttrs (cfg.environment ? DISCORD_API_URL) {
             inherit (cfg.environment) DISCORD_API_URL;
           };
-          serviceConfig = commonHardening // {
-            Type = "exec";
-            DynamicUser = true;
-            User = "interpunct-edge";
-            Group = "interpunct-edge";
-            WorkingDirectory = "/";
-            LoadCredential = [ "token:${cfg.tokenFile}" ];
-            ExecStart = "${node} ${lib.escapeShellArgs edgeNodeFlags} ${app}/built/src/edge/main.js";
-            Restart = "always";
-            RestartSec = 5;
-            TimeoutStopSec = 15;
-            MemoryMax = "1G";
-          };
+          serviceConfig =
+            commonHardening
+            // {
+              Type = "exec";
+              DynamicUser = true;
+              User = "interpunct-edge";
+              Group = "interpunct-edge";
+              WorkingDirectory = "/";
+              LoadCredential = [ "token:${cfg.tokenFile}" ];
+              ExecStart = "${node} ${lib.escapeShellArgs edgeNodeFlags} ${app}/built/src/edge/main.js";
+              Restart = "always";
+              RestartSec = 5;
+              TimeoutStopSec = 15;
+            }
+            // lib.optionalAttrs (cfg.edge.memoryMax != null) { MemoryMax = cfg.edge.memoryMax; };
         };
       }
 
