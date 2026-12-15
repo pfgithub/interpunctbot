@@ -369,16 +369,30 @@ describe("quickrank / rank", () => {
 			.flatMap((r) => r.components)
 			.map((b) => [b.label, b.emoji?.name]);
 
-	it("KNOWN BUG: Apps → interpunct, when Discord fails to load a rank's emoji, shows its button without it", async () => {
+	it("Apps → interpunct, when Discord fails to load a rank's emoji: an error on my side", async () => {
+		t.bot.allowErrorLogs(); // the failure is reported
 		const s = setup();
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
 		await deliver(s, { emojis: [[emoji, s.sub10]] });
 		t.discord.refuseRoutes.set(GET_EMOJI, 1);
 		const { menu } = await messageMenu(s);
+		expect(bodyText(menu.data)).toMatch(
+			/^<:error:0> Something went wrong on my side/,
+		);
+	});
+
+	it("Apps → interpunct, a rank whose emoji was deleted since: its button without it", async () => {
+		const s = setup();
+		const emoji = t.discord.addEmoji(s.guild, "sub10");
+		await deliver(s, { emojis: [[emoji, s.sub10]] });
+		// deleted, and the gateway hasn't said so yet
+		(s.guild as any).emojis = [];
+		const { menu } = await messageMenu(s);
 		expect(menuButtons(menu)).toContainEqual(["Give SUB-10", undefined]);
 	});
 
-	it("KNOWN BUG: the /quickrank panel, when Discord fails to load an emoji, shows the rank without it", async () => {
+	it("the /quickrank panel, when Discord fails to load an emoji: an error on my side", async () => {
+		t.bot.allowErrorLogs(); // the failure is reported
 		const s = setup();
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
 		await deliver(s, { emojis: [[emoji, s.sub10]] });
@@ -389,20 +403,13 @@ describe("quickrank / rank", () => {
 			s.owner,
 			"ip!quickrank",
 		);
-		expect(t.discord.redact(panel.text)).toMatchInlineSnapshot(`
-			"<@<user:owner>>, 
-			## 🏅 Quickrank
-			-# 1 rank
-			<@&<role:SUB-10>> · <:emoji:<emoji:sub10>>
-			**Who can give ranks**
-			-# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:
-			-# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
-			**Add many ranks at once**
-			-# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give."
-		`);
+		expect(panel.message.content).toMatch(
+			/^<@\d+>, <:error:0> Something went wrong on my side/,
+		);
 	});
 
-	it("KNOWN BUG: Undo, when Discord fails to edit the announcement, says nothing of it", async () => {
+	it("Undo, when Discord fails to edit the announcement: the roles are taken back, and an error on my side", async () => {
+		t.bot.allowErrorLogs(); // the failure is reported
 		const s = setup();
 		await deliver(s, { bare: [s.sub10] });
 		const { ix } = await messageMenu(s);
@@ -429,15 +436,47 @@ describe("quickrank / rank", () => {
 				.callsSince(start, (c) => c.route === EDIT_MESSAGE)
 				.map((c) => c.status),
 		).toEqual([400]);
-		expect(undone.map((r) => [r.type, t.discord.redact(bodyText(r.data))]))
-			.toMatchInlineSnapshot(`
+		expect(undone.map((r) => [r.type, bodyText(r.data)])).toEqual([
 			[
-			  [
-			    7,
-			    "Took <@&<role:SUB-10>> back from <@<user:member>>.",
-			  ],
-			]
-		`);
+				4,
+				expect.stringMatching(
+					/^<:error:0> Something went wrong on my side/,
+				),
+			],
+		]);
+	});
+
+	it("Undo, after the announcement was deleted: the roles are taken back", async () => {
+		const s = setup();
+		await deliver(s, { bare: [s.sub10] });
+		const { ix } = await messageMenu(s);
+		const menu = new Panel(t.discord, t.discord.replyMessage(ix), s.owner);
+		const press = t.discord.clickButton(
+			menu.message,
+			s.owner,
+			menu.button("Give SUB-10")!.custom_id!,
+		);
+		await t.discord.waitForInteractionResponse(press);
+		const given = new Panel(
+			t.discord,
+			t.discord.replyMessage(press),
+			s.owner,
+		);
+		const announcement = t.discord
+			.botMessagesIn(s.channel)
+			.find((m) => m.content.includes("for this"))!;
+		t.discord.userDeletes(announcement);
+		const start = t.discord.mark();
+		const undone = await given.press("Undo");
+		expect(rolesOf(s.guild, s.member)).toEqual([]);
+		expect(
+			t.discord
+				.callsSince(start, (c) => c.route === EDIT_MESSAGE)
+				.map((c) => [c.params.message, c.status]),
+		).toEqual([[announcement.id, 404]]);
+		expect(
+			undone.map((r) => [r.type, t.discord.redact(bodyText(r.data))]),
+		).toEqual([[7, "Took <@&<role:SUB-10>> back from <@<user:member>>."]]);
 	});
 
 	it("reaction ranking: react with the rank emoji, then ✅, gives the role", async () => {
