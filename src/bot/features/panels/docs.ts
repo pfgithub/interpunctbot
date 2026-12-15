@@ -1,8 +1,8 @@
 // The buttons guide page, /help/buttons (in docs markup, DG).
 
-import type { DocsPage } from "../../framework";
+import { docsPage } from "../../framework";
 
-export const buttonsPage: DocsPage = {
+export const buttonsPage = docsPage({
 	path: "/help/buttons",
 	panel: "rolebuttons",
 	title: "Buttons",
@@ -35,4 +35,4 @@ A role button keeps checking the member who posted it: it works only while they 
 - Posting says "You do not have permission to give people @role" → you need Manage Roles, and your highest role must be above every role the panel gives.
 - To take a message down, delete it.
 `,
-};
+});

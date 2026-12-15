@@ -2,9 +2,8 @@
 // for 20 seconds, and the message then shows the correct answer and who got it, fastest
 // first.
 
-import { missingPermission } from "../shared/permissions";
+import { botNeeds } from "../shared/permissions";
 import type * as d from "discord-api-types/v10";
-import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	answerFirst,
 	escapeNoPings as safe,
@@ -26,7 +25,6 @@ import {
 import { repeatEdits } from "../../../../lib/repeat-edits";
 import { humanList } from "../../../../lib/text";
 import { gameEnded, gameStarted } from "../../../../observability/bot-metrics";
-import { triviaCommand } from "./command";
 
 /** A question as opentdb.com sends it (the fields this game shows). */
 const QUESTION = object({
@@ -45,7 +43,6 @@ const RESPONSE = object(
 );
 
 /** the trivia help page, linked from the permission errors */
-const HELP_PATH = triviaCommand.docs.path;
 
 const ANSWER_MS = 20_000;
 /** the "Time Left" edits stop after this, if the answers haven't closed by then */
@@ -99,18 +96,12 @@ const emojiOf = (e: d.APIPartialEmoji) =>
 
 export async function trivia(ctx: Ctx): Promise<Response> {
 	const refused =
-		missingPermission(ctx, {
-			flag: P.AddReactions,
-			permission: "add reactions",
-			toDo: "play trivia",
-			helpPath: HELP_PATH,
-		}) ??
-		missingPermission(ctx, {
-			flag: P.ManageMessages,
-			permission: "manage messages",
-			toDo: "remove people's reactions in trivia",
-			helpPath: HELP_PATH,
-		});
+		(await botNeeds(ctx, "add_reactions", "play trivia")) ??
+		(await botNeeds(
+			ctx,
+			"manage_messages",
+			"remove people's reactions in trivia",
+		));
 	if (refused) return refused;
 	await ctx.discord.typing(ctx.channelId);
 	const question = await fetchQuestion();

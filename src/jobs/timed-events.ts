@@ -85,7 +85,8 @@ export class TimedEvents {
 	private ticking = false;
 	/** The earliest event time queued while a tick was running. */
 	private notedDuringTick: number | null = null;
-	private readonly intervals: NodeJS.Timeout[] = [];
+	/** the purge's and the pending gauge's timers, cleared on stop */
+	private readonly timers: NodeJS.Timeout[] = [];
 
 	constructor(private readonly run: RunEvent) {}
 
@@ -130,7 +131,6 @@ export class TimedEvents {
 			})
 			.update({
 				completed: true,
-
 				status: "CANCELED",
 				completed_at: Date.now(),
 			});
@@ -210,12 +210,10 @@ export class TimedEvents {
 			due_at: time,
 			event: JSON.stringify(event.content),
 			completed: false,
-
 			created_at: Date.now(),
 			started_at: null,
 			completed_at: null,
 			status: "NEW",
-			error_id: null,
 			key: event.key,
 		};
 		await eventsTable().insert(row);
@@ -281,8 +279,8 @@ export class TimedEvents {
 			});
 	}
 
-	/** Claim and run everything that is due, a batch at a time. Returns how many ran. */
-	private async runDueEvents(): Promise<number> {
+	/** Claim and run everything that is due, a batch at a time. */
+	private async runDueEvents(): Promise<void> {
 		let total = 0;
 		let claims = 0;
 		while (!this.stopping) {
@@ -300,7 +298,6 @@ export class TimedEvents {
 			});
 			testEvent({ event: "timedEventsRan", count: total, claims });
 		}
-		return total;
 	}
 
 	private async runBatch(batch: StoredEvent[]): Promise<void> {
@@ -378,7 +375,7 @@ export class TimedEvents {
 		this.stopping = true;
 		if (this.wake) clearTimeout(this.wake.timer);
 		this.wake = null;
-		for (const t of this.intervals) clearInterval(t);
+		for (const t of this.timers) clearTimeout(t);
 	}
 
 	private startPurgingCompletedEvents(): void {
@@ -396,7 +393,7 @@ export class TimedEvents {
 				});
 		};
 		// a while after startup, then hourly
-		this.intervals.push(
+		this.timers.push(
 			setTimeout(run, 5 * 60 * 1000).unref(),
 			setInterval(run, 60 * 60 * 1000).unref(),
 		);
@@ -409,7 +406,7 @@ export class TimedEvents {
 					});
 			};
 			count();
-			this.intervals.push(setInterval(count, 60 * 1000).unref());
+			this.timers.push(setInterval(count, 60 * 1000).unref());
 		}
 	}
 }

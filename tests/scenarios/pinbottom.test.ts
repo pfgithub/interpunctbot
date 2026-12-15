@@ -128,7 +128,11 @@ describe("pinbottom", () => {
 		const s = await setup();
 		const voice = s.guild.addChannel("voice", { type: 2 });
 		await play(s, ...keep("voice", "rules"), {
-			expect: { last: { contains: "Choose a text channel." } },
+			expect: {
+				last: {
+					contains: "isn't a text channel: choose another channel.",
+				},
+			},
 		});
 		expect(t.discord.botMessagesIn(voice)).toEqual([]);
 	}, 30_000);

@@ -43,6 +43,21 @@ export type DocsPage =
 			error: { overview: string; detail: string; mainPath: string };
 	  };
 
+/** A topic page: a guide or a feature's page, not a command's. */
+export function docsPage(
+	page: Exclude<DocsPage, { error: unknown }>,
+): DocsPage {
+	return page;
+}
+
+/** An error page: what an argument or permission error links to. */
+export function errorPage(
+	path: string,
+	error: Extract<DocsPage, { error: unknown }>["error"],
+): DocsPage {
+	return { path, error };
+}
+
 export type Feature = {
 	name: string;
 	commands?: Command[];

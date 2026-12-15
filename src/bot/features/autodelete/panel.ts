@@ -24,12 +24,12 @@ import {
 	ruleSentence,
 	whoText,
 } from "./format-rule";
-import { durationFromText } from "../../framework/duration";
 import {
 	button,
 	channelSelect,
 	command,
 	container,
+	durationFromText,
 	element,
 	labelled,
 	layout,
@@ -46,10 +46,10 @@ import {
 	type Command,
 	type Ctx,
 	type GuildCtx,
+	type InServer,
+	type Response,
 	type Select,
 	type Update,
-	type Response,
-	type InServer,
 } from "../../framework";
 import {
 	DELETE_PARTS,

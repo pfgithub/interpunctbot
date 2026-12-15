@@ -68,7 +68,6 @@ export const TABLES = {
 			started_at: "bigint?",
 			completed_at: "bigint?",
 			status: "string?",
-			error_id: "integer?",
 			key: "string?",
 		},
 	},

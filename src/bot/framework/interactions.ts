@@ -56,6 +56,7 @@ import { loadCommandPrefix } from "./naming";
 import { ownGet } from "../../lib/safekeys";
 import { truncate } from "../../lib/text";
 import { splitAtNewlines } from "./text";
+import { shownName } from "../../lib/shown-name";
 
 const log = logger("interactions");
 
@@ -190,7 +191,11 @@ export async function handleInteraction(
 	const userName = i.member?.user.username ?? i.user?.username;
 	// the name the server shows: nickname, else display name, else username
 	const displayName = i.member
-		? (i.member.nick ?? i.member.user.global_name ?? i.member.user.username)
+		? shownName({
+				nick: i.member.nick,
+				globalName: i.member.user.global_name,
+				username: i.member.user.username,
+			})
 		: undefined;
 	const channelId = interactionChannelId(i);
 	if (i.type === d.InteractionType.ApplicationCommandAutocomplete) {

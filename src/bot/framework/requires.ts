@@ -6,7 +6,8 @@
 // guild-wide, except `manage_messages_here`, checked in the channel; the bot's are its permissions in the channel (or the channel argument, or
 // guild-wide).
 
-import { PermissionFlagsBits as P } from "discord-api-types/v10";
+import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
+import { hasPermissions } from "../../lib/permissions";
 import { ownGet } from "../../lib/safekeys";
 import type { Ctx, GuildLookup } from "./context";
 import type { Command } from "./command";
@@ -22,8 +23,13 @@ export type RunnerPerm =
 	| "manage_messages_here" // Manage Messages in this channel
 	| "ban_members"
 	| "bot_owner";
-type BotPerm =
-	"manage_channels" | "manage_emoji" | "manage_messages" | "ban_members";
+export type BotPerm =
+	| "manage_channels"
+	| "manage_emoji"
+	| "manage_messages"
+	| "ban_members"
+	| "add_reactions"
+	| "use_external_emojis";
 
 export type Requires = {
 	/** not in DMs */
@@ -69,6 +75,11 @@ const PERMISSIONS: {
 		inChannel: true,
 	},
 	ban_members: { bit: P.BanMembers, name: "Ban Members" },
+	add_reactions: { bit: P.AddReactions, name: "Add Reactions" },
+	use_external_emojis: {
+		bit: P.UseExternalEmojis,
+		name: "Use External Emojis",
+	},
 };
 
 /** A runner or bot permission's bit (Discord's permission flag). */
@@ -232,7 +243,8 @@ async function runnerDenial(
 	if (perm !== "manage_server") return await need();
 	// a member with the stored bot manager role, which doesn't count, is told why
 	const role = await guild.settings.loadManageBotRole();
-	if (!role || !roles.includes(role)) return await need();
+	if (!role || !(roles as readonly string[]).includes(role))
+		return await need();
 	const named = roleDisplay(ctx.guilds, guild.id, role);
 	return md`You need the **Manage Server** permission to ${await action()}. The ${raw(named)} role doesn't count anymore, because I no longer have a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles.`;
 }
@@ -249,7 +261,29 @@ export function roleDisplay(
 	const canMentionEveryone =
 		botPerms !== undefined &&
 		(botPerms & P.MentionEveryone) === P.MentionEveryone;
+	// @everyone's name has its @ already (its id is the server's)
+	const name = role.id === guildId ? role.name : "@" + role.name;
 	return role.mentionable || canMentionEveryone
-		? escapeNoPings("@" + role.name)
+		? escapeNoPings(name)
 		: `<@&${role.id}>`;
+}
+
+/**
+ * Why the bot can't post a feature's messages in `channelId` (a server's text channel it can
+ * send in), as a sentence without its full stop for a card or a warning; undefined if it
+ * can. The bot's permissions come from guild state; unknown ones count as allowed.
+ */
+export function cantPostIn(
+	ctx: Pick<Ctx, "guilds" | "guild">,
+	channelId: string,
+): string | undefined {
+	const c = ctx.guilds.channel(channelId);
+	if (!c || c.guildId !== ctx.guild?.id)
+		return "That channel is gone: choose another channel";
+	if (c.type !== (ChannelType.GuildText as number))
+		return `<#${channelId}> isn't a text channel: choose another channel`;
+	const perms = ctx.guilds.botPermissionsFor(channelId);
+	if (hasPermissions(perms, P.SendMessages) === false)
+		return `I can't send messages in <#${channelId}>: give me **Send Messages** there, or choose another channel`;
+	return undefined;
 }

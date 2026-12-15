@@ -543,13 +543,13 @@ describe("fun commands", () => {
 		expect(await run(s.general, s.member, "ip!members @everyone"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, This server has 4 members with the role @@every​one (100%)",
+				  "<@<user:member>>, This server has 4 members with the role @every​one (100%)",
 				]
 			`);
 		expect(await run(s.general, s.member, `ip!members ${s.guild.id}`))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, This server has 4 members with the role @@every​one (100%)",
+				  "<@<user:member>>, This server has 4 members with the role @every​one (100%)",
 				]
 			`);
 	});

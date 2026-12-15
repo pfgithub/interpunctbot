@@ -1046,4 +1046,29 @@ describe("quickrank / rank", () => {
 		expect(panel.button("Add a rank")).toBeDefined();
 		expect(panel.text).toContain("<@&");
 	});
+
+	it("a panel row whose draft doesn't fit is rejected by the state check and drawn again from the list", async () => {
+		const s = setup();
+		await deliver(s, { bare: [s.sub10] });
+		const panel = await Panel.open(
+			t.discord,
+			s.channel,
+			s.owner,
+			"ip!quickrank",
+		);
+		await t.bot.query(
+			"update elements set state = ?, stage = stage + 1 where id = (select max(id) from elements where kind = 'QUICKRANK')",
+			[
+				JSON.stringify({
+					ranks: [],
+					draft: { role: 5, names: "not a list" },
+				}),
+			],
+		);
+		await panel.press("Add a rank");
+		// the check refuses the row before render sees it
+		expect(panel.button("Add a rank")).toBeDefined();
+		expect(t.bot.output()).toContain("the stored state doesn't fit");
+		expect(t.bot.output()).not.toContain("r.gives is not iterable");
+	});
 });

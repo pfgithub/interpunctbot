@@ -1,8 +1,8 @@
 // /help/messages: the guide page for the welcome and goodbye messages.
 
-import type { DocsPage } from "../../framework";
+import { docsPage } from "../../framework";
 
-export const messagesPage: DocsPage = {
+export const messagesPage = docsPage({
 	path: "/help/messages",
 	panel: "welcome",
 	title: "Welcome and goodbye messages",
@@ -27,4 +27,4 @@ A new member sees, for example, "Welcome {Atmention|newbie} (newbie)!" in {Chann
 - "I can't send messages in #channel" under a message in the panel: give {Interpunct} Send Messages in that channel, or choose another one.
 - Your @everyone, role or other mentions disappeared: only people with the Mention Everyone permission can put mentions in these messages.
 - To put a mention or a custom emoji in a message: send it in any channel, right-click the message (long-press on mobile), Copy Text, and paste it into the form.`,
-};
+});
