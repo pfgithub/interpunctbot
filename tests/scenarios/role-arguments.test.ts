@@ -73,15 +73,18 @@ describe("role arguments by name", () => {
 				`ip!emoji restrict ${s.emoji} ${query}`,
 			);
 			const similar = /names similar to .*\n> (.*)/.exec(reply);
+			// the role restrict added, by name (the reply mentions it)
+			const added = /Role <@&<role:(.*)>> added/.exec(reply)?.[1];
 			results.push(
 				query +
 					" → " +
-					(/Role (@.*) added/.exec(reply)?.[1] ??
-						(similar
+					(added !== undefined
+						? "@" + added
+						: similar
 							? "several: " + similar[1]
 							: /I can\\?'t find that role/.test(reply)
 								? "not found"
-								: reply)),
+								: reply),
 			);
 		}
 		expect(results).toMatchInlineSnapshot(`
