@@ -498,7 +498,7 @@ function travel(by: number): void {
 		STORE,
 		JSON.stringify({ doc: ed.doc, names: ed.names }),
 	);
-	draw(true);
+	draw({ rebuild: true });
 }
 
 function load(d: Doc, more: Names = {}): void {
@@ -507,7 +507,7 @@ function load(d: Doc, more: Names = {}): void {
 	ed.selected = null;
 	undo.breakStep();
 	commit();
-	draw(true);
+	draw({ rebuild: true });
 }
 
 // ---------------------------------------------------------------- drawing
@@ -564,7 +564,7 @@ function canvasState(): CanvasState {
 }
 
 /** Draws the canvas (and, with `rebuild`, the popover's fields). */
-function draw(rebuild = false): void {
+function draw({ rebuild = false }: { rebuild?: boolean } = {}): void {
 	ed.render ??= mountCanvas(preview, {
 		ctx: { names: ed.names, me: "me" },
 		entities: {
@@ -593,8 +593,8 @@ function draw(rebuild = false): void {
 			const moved = s.doc !== ed.doc;
 			ed.doc = s.doc;
 			ed.selected = key && find(ed.doc, key) ? pathFor(key) : null;
-			if (moved) changed("", true);
-			else draw(true);
+			if (moved) changed("", { rebuild: true });
+			else draw({ rebuild: true });
 		},
 	});
 	ed.render(canvasState());
@@ -734,7 +734,10 @@ const SELECT_TYPES: [number, string][] = [
 	[C.CHANNEL_SELECT, "Channels"],
 ];
 
-function selectFields(c: Component, pre = "", modal = false): Field[] {
+function selectFields(
+	c: Component,
+	{ pre = "", modal = false }: { pre?: string; modal?: boolean } = {},
+): Field[] {
 	return [
 		...(modal
 			? []
@@ -832,7 +835,7 @@ function inputFields(c: Component, pre: string): Field[] {
 		case C.ROLE_SELECT:
 		case C.MENTIONABLE_SELECT:
 		case C.CHANNEL_SELECT:
-			return selectFields(c, pre, true);
+			return selectFields(c, { pre, modal: true });
 		case C.RADIO_GROUP:
 		case C.CHECKBOX_GROUP:
 			return [
@@ -1128,7 +1131,7 @@ function onListField(
 	const col = f.cols.find((c) => c.k === el.dataset.col)!;
 	const item = list[j]!;
 	put(item, col.k, listItemValue(col, read));
-	changed(`${ed.selected}:${i}:${j}:${col.k}`, false);
+	changed(`${ed.selected}:${i}:${j}:${col.k}`);
 }
 
 /** A text field's value: missing when cleared, but for the keys Discord needs. */
@@ -1191,9 +1194,10 @@ function showCustomColor(el: HTMLElement & { value: string }): void {
 }
 
 /** A change from the popover's controls. */
+/** A popover field changed: `final` when its edit is done (the field lost focus). */
 function onField(
 	el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
-	final: boolean,
+	{ final }: { final: boolean },
 ): void {
 	if (ed.selected == null) return;
 	const i = Number(el.dataset.f);
@@ -1210,22 +1214,27 @@ function onField(
 	if (f.kind === "color" && read.color === undefined) showCustomColor(el);
 	if (f.set) {
 		f.set(node, value);
-		changed("", true);
+		changed("", { rebuild: true });
 		return;
 	}
 	put(node, f.k, value);
-	changed(`${ed.selected}:${i}`, final || f.kind === "choice");
+	changed(`${ed.selected}:${i}`, {
+		rebuild: final || f.kind === "choice",
+	});
 }
 
 /** After an edit: records it, draws the preview, and with `rebuild` the popover. */
-function changed(key: string, rebuild: boolean): void {
+function changed(
+	key: string,
+	{ rebuild = false }: { rebuild?: boolean } = {},
+): void {
 	commit(key);
-	draw(rebuild);
+	draw({ rebuild });
 }
 
 function select(path: string | null): void {
 	ed.selected = path;
-	draw(true);
+	draw({ rebuild: true });
 	if (path != null)
 		pop.querySelector<HTMLElement>(
 			".ep-fields textarea, .ep-fields input[type=text]",
@@ -1252,7 +1261,7 @@ function add(item: Item): void {
 	const x = made(item);
 	const spots = dropSpots(ed.doc, x, ed.open);
 	if (!spots.length) {
-		toast(`A ${item.name.toLowerCase()} can't go here.`, true);
+		toast(`A ${item.name.toLowerCase()} can't go here.`, { bad: true });
 		return;
 	}
 	const old = allKeys(ed.doc);
@@ -1281,7 +1290,7 @@ function add(item: Item): void {
 	for (const d of spots) if (score(d) > score(best)) best = d;
 	ed.doc = best;
 	ed.selected = keyPath(ed.doc, x._k!) ?? null;
-	changed("", true);
+	changed("", { rebuild: true });
 	pop.querySelector<HTMLElement>(
 		".ep-fields textarea, .ep-fields input[type=text]",
 	)?.focus({ preventScroll: true });
@@ -1295,7 +1304,7 @@ function move(by: number): void {
 	if (to < 0 || to >= l.length) return;
 	[l[p.index], l[to]] = [l[to], l[p.index]];
 	ed.selected = join(p.list, to);
-	changed("", true);
+	changed("", { rebuild: true });
 }
 
 function duplicate(): void {
@@ -1310,7 +1319,7 @@ function duplicate(): void {
 				c.custom_id = freshId(c.custom_id.replace(/_\d+$/, ""));
 	l.splice(p.index + 1, 0, clone);
 	ed.selected = join(p.list, p.index + 1);
-	changed("", true);
+	changed("", { rebuild: true });
 }
 
 /** Deletes the selection: what held it stays valid (model.ts, `remove`). */
@@ -1337,7 +1346,7 @@ function remove(): void {
 					? parent
 					: null;
 	}
-	changed("", true);
+	changed("", { rebuild: true });
 }
 
 // ---------------------------------------------------------------- checks
@@ -1363,7 +1372,7 @@ function drawJson(): void {
 	if (document.activeElement !== t) t.value = json();
 }
 
-function toast(message: string, bad = false): void {
+function toast(message: string, { bad = false }: { bad?: boolean } = {}): void {
 	const el = $("#ed-toast");
 	el.textContent = message;
 	el.className = bad ? "bad" : "";
@@ -1377,7 +1386,7 @@ function loadText(textIn: string): boolean {
 	try {
 		raw = JSON.parse(textIn);
 	} catch {
-		toast("That isn't JSON.", true);
+		toast("That isn't JSON.", { bad: true });
 		return false;
 	}
 	const shared =
@@ -1386,7 +1395,7 @@ function loadText(textIn: string): boolean {
 			: undefined;
 	const d = normalise(shared ? shared.doc : raw);
 	if (typeof d === "string") {
-		toast(d, true);
+		toast(d, { bad: true });
 		return false;
 	}
 	load(d, shared?.names);
@@ -1394,7 +1403,9 @@ function loadText(textIn: string): boolean {
 	return true;
 }
 
-async function copy(short = false): Promise<void> {
+async function copy({
+	short = false,
+}: { short?: boolean } = {}): Promise<void> {
 	try {
 		await navigator.clipboard.writeText(
 			short ? compactText(stripKeys(ed.doc)) : json(),
@@ -1411,7 +1422,7 @@ async function copy(short = false): Promise<void> {
 /** The design code to paste in Discord (a components v2 message only). */
 async function copyDesign(): Promise<void> {
 	if (!isV2(ed.doc)) {
-		toast("Only a components v2 message can be a design.", true);
+		toast("Only a components v2 message can be a design.", { bad: true });
 		return;
 	}
 	const components = (stripKeys(ed.doc) as { components?: unknown[] })
@@ -1470,7 +1481,7 @@ pop.addEventListener("input", (ev) => {
 		el.type !== "checkbox" &&
 		el.tagName !== "SELECT"
 	)
-		onField(el, false);
+		onField(el, { final: false });
 });
 pop.addEventListener("change", (ev) => {
 	const el = ev.target as HTMLInputElement;
@@ -1480,7 +1491,7 @@ pop.addEventListener("change", (ev) => {
 		el.tagName === "SELECT" ||
 		el.type === "color"
 	)
-		onField(el, true);
+		onField(el, { final: true });
 });
 pop.addEventListener("click", (ev) => {
 	const b = (ev.target as HTMLElement).closest<HTMLElement>("button");
@@ -1488,7 +1499,7 @@ pop.addEventListener("click", (ev) => {
 	ev.preventDefault();
 	const d = b.dataset;
 	if (d.color !== undefined)
-		return onField(b as unknown as HTMLInputElement, true);
+		return onField(b as unknown as HTMLInputElement, { final: true });
 	if (d.sel !== undefined) return select(d.sel);
 	if (d.f !== undefined && d.op)
 		return listOp(Number(d.f), d.op, Number(d.j));
@@ -1519,7 +1530,7 @@ function listOp(i: number, op: string, j: number): void {
 		if (to < 0 || to >= list.length) return;
 		[list[j], list[to]] = [list[to]!, list[j]!];
 	}
-	changed("", true);
+	changed("", { rebuild: true });
 }
 
 /** The selection's JSON, edited in the popover. */
@@ -1543,7 +1554,7 @@ function jsonPart(t: HTMLTextAreaElement): void {
 		ed.doc = d;
 	} else put(ed.doc, ed.selected, value);
 	commit(`${ed.selected}:json`);
-	draw(false);
+	draw();
 }
 
 $("#ed-json-text").addEventListener("input", (ev) => {
@@ -1557,7 +1568,7 @@ $("#ed-json-text").addEventListener("input", (ev) => {
 		if (ed.selected != null && get(nodePath(ed.selected)) === undefined)
 			ed.selected = null;
 		commit("json");
-		draw(true);
+		draw({ rebuild: true });
 	} catch (e) {
 		err.textContent = (e as Error).message;
 	}
@@ -1582,7 +1593,7 @@ function command(cmd: string): void {
 			void copy();
 			return;
 		case "copy-short":
-			void copy(true);
+			void copy({ short: true });
 			return;
 		case "copy-design":
 			void copyDesign();
@@ -1602,13 +1613,13 @@ function command(cmd: string): void {
 				{ title: "Title", description: "Text" },
 			];
 			ed.selected = `embeds/${d.embeds.length - 1}`;
-			changed("", true);
+			changed("", { rebuild: true });
 			return;
 		}
 		case "add-content":
 			(ed.doc as MessageDoc).content = "Content";
 			ed.selected = "content";
-			changed("", true);
+			changed("", { rebuild: true });
 			pop.querySelector<HTMLElement>("textarea")?.focus();
 			return;
 	}
@@ -1697,7 +1708,7 @@ async function openDesign(): Promise<boolean> {
 function start(): void {
 	if (location.hash.startsWith(`#${DESIGN_PREFIX}`)) {
 		void openDesign().then((ok) => {
-			if (!ok) toast("That design link is cut short.", true);
+			if (!ok) toast("That design link is cut short.", { bad: true });
 		});
 		draw();
 		return;
