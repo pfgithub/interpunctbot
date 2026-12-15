@@ -106,10 +106,17 @@ describe("speedrun", () => {
 			json({ data: [anyPct, allRed, ilCat] }),
 		);
 		ext.set(`${API}/categories/${anyPct.id}`, json({ data: anyPct }));
-		for (const cat of [anyPct, allRed]) {
-			ext.set(
-				`${API}/leaderboards/${game.id}/category/${cat.id}?embed=category,players,game`,
-				json({
+		for (const cat of [anyPct, allRed]) stubLeaderboard(cat);
+	}
+
+	/** Serves `cat`'s leaderboard: Fast in 1st place, Slower in 2nd. */
+	function stubLeaderboard(cat: typeof anyPct) {
+		t.discord.external.set(
+			`${API}/leaderboards/${game.id}/category/${cat.id}?embed=category,players,game`,
+			{
+				status: 200,
+				contentType: "application/json",
+				body: JSON.stringify({
 					data: {
 						weblink: cat.weblink,
 						"video-only": false,
@@ -125,8 +132,8 @@ describe("speedrun", () => {
 						players: { data: players },
 					},
 				}),
-			);
-		}
+			},
+		);
 	}
 
 	function setup(opts: { botPermissions?: bigint } = {}) {
@@ -456,6 +463,7 @@ describe("speedrun", () => {
 		expect((out as any).embed.description).toBe("Collect every berry.");
 	});
 
+	// KNOWN BUG: the hint names `speedrun leaderboard`, but the command is `leaderboard`
 	it("leaderboard places that aren't whole numbers above 0", async () => {
 		const s = setup();
 		await setGame(s);
@@ -472,6 +480,35 @@ describe("speedrun", () => {
 			  "<@<user:member>>, <:error:0> A position is required, such as \`ip!speedrun leaderboard 26\`
 			> More Info: <https://interpunct.info/speedrun>",
 			]
+		`);
+	});
+
+	it("KNOWN BUG: a prefix that ends in a letter is joined to the command in hints", async () => {
+		const guild = t.discord.createGuild();
+		const general = guild.addChannel("general");
+		await t.bot.query("insert into guilds (id, prefix) values (?, ?)", [
+			guild.id,
+			"sr",
+		]);
+		t.discord.deliverGuild(guild);
+		expect(await run_(general, guild.owner, "sr wr"))
+			.toMatchInlineSnapshot(`
+			[
+			  "<@<user:owner>>, <:error:0> Speedrun commands have not been set up on this server. Set them up with \`srspeedrun set https://speedrun.com/game Category Name\`.
+			> More Info: <https://interpunct.info/speedrun>",
+			]
+		`);
+	});
+
+	it("KNOWN BUG: a ] in a category name isn't escaped, so its link breaks", async () => {
+		const s = setup();
+		await setGame(s);
+		stubLeaderboard({ ...anyPct, name: "Any% [glitchless]" });
+		const [out] = await run_(s.general, s.member, "ip!wr");
+		expect((out as any).embed.description).toMatchInlineSnapshot(`
+			"[Any% \\[glitchless]](https://www.speedrun.com/celeste#Any)
+				gg
+				"
 		`);
 	});
 
