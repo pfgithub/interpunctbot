@@ -8,6 +8,8 @@
 // interaction callbacks' outcome for the latency tracker (./interactions.ts).
 
 import http from "http";
+import { randomBytes } from "node:crypto";
+import { MIMEType, type MIMEParams } from "node:util";
 import { performance } from "node:perf_hooks";
 import { Agent, request, type Dispatcher } from "undici";
 import { Policy, normalizePath } from "./policy";
@@ -68,25 +70,48 @@ const FILE_PART =
 	/^content-disposition: form-data; name="files\[\d+\]"; filename="[^"]*"$/i;
 
 /**
- * Replaces the `payload_json` part of a multipart/form-data body, leaving the file
- * parts byte for byte. Returns undefined if the body can't be parsed or has a part
- * that is neither (PAYLOAD_PART, FILE_PART).
+ * A request's media type, with its parameters; undefined if it doesn't parse or names a
+ * parameter twice (which one a server reads isn't ours to guess).
+ */
+export function mediaType(
+	contentType: string,
+): { essence: string; params: MIMEParams } | undefined {
+	let mime: MIMEType;
+	try {
+		mime = new MIMEType(contentType);
+	} catch {
+		return undefined;
+	}
+	const names = [...contentType.matchAll(/;\s*([^=;\s]+)\s*=/g)].map((m) =>
+		m[1]!.toLowerCase(),
+	);
+	if (new Set(names).size !== names.length) return undefined;
+	return { essence: mime.essence, params: mime.params };
+}
+
+/**
+ * Reads a multipart/form-data body with `boundary` and writes it out again under a
+ * boundary of the edge's own, with the `payload_json` part replaced by `edit`'s result
+ * and the file parts byte for byte. What the edge checked is then all Discord can read,
+ * whatever else the bot's Content-Type or body said (another boundary, a preamble or an
+ * epilogue). Undefined if the body can't be parsed or has a part that is neither
+ * (PAYLOAD_PART, FILE_PART).
  */
 export function rewriteMultipart(
 	body: Buffer,
-	contentType: string,
+	boundary: string,
 	edit: (payload: unknown) => unknown,
-): Buffer | undefined {
-	const bm = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(contentType);
-	if (!bm) return undefined;
-	// one of the two alternatives matched
-	const delim = Buffer.from("--" + (bm[1] ?? bm[2])!.trim());
+	outBoundary = "interpunct-edge-" + randomBytes(16).toString("hex"),
+): { body: Buffer; contentType: string } | undefined {
+	const delim = Buffer.from("--" + boundary);
 	const parts: { start: number; end: number }[] = [];
 	let pos = body.indexOf(delim);
 	if (pos !== 0) return undefined;
 	for (;;) {
 		const after = pos + delim.length;
 		if (body.subarray(after, after + 2).toString() === "--") break; // closing delimiter
+		if (body.subarray(after, after + 2).toString() !== "\r\n")
+			return undefined;
 		const next = body.indexOf(
 			Buffer.concat([Buffer.from("\r\n"), delim]),
 			after,
@@ -95,8 +120,9 @@ export function rewriteMultipart(
 		parts.push({ start: after + 2, end: next }); // after the CRLF following the delimiter
 		pos = next + 2;
 	}
+	const outDelim = Buffer.from("--" + outBoundary);
+	if (body.includes(outDelim)) return undefined;
 	const out: Buffer[] = [];
-	let last = 0;
 	for (const p of parts) {
 		const headerEnd = body.indexOf("\r\n\r\n", p.start);
 		if (headerEnd < 0 || headerEnd > p.end) return undefined;
@@ -108,26 +134,30 @@ export function rewriteMultipart(
 		if (dispositions.length !== 1) return undefined;
 		// one disposition, checked above
 		const disposition = dispositions[0]!;
-		if (FILE_PART.test(disposition)) continue;
-		if (!PAYLOAD_PART.test(disposition)) return undefined;
-		let payload: unknown;
-		try {
-			payload = JSON.parse(
-				body.subarray(headerEnd + 4, p.end).toString("utf8"),
-			);
-		} catch {
-			return undefined;
+		let content = body.subarray(headerEnd + 4, p.end);
+		if (!FILE_PART.test(disposition)) {
+			if (!PAYLOAD_PART.test(disposition)) return undefined;
+			let payload: unknown;
+			try {
+				payload = JSON.parse(content.toString("utf8"));
+			} catch {
+				return undefined;
+			}
+			content = Buffer.from(JSON.stringify(edit(payload)), "utf8");
 		}
 		out.push(
-			body.subarray(last, headerEnd + 4),
-			Buffer.from(JSON.stringify(edit(payload)), "utf8"),
+			outDelim,
+			Buffer.from("\r\n"),
+			body.subarray(p.start, headerEnd + 4),
+			content,
+			Buffer.from("\r\n"),
 		);
-		last = p.end;
 	}
-	// only files: no message text to check
-	if (!out.length) return body;
-	out.push(body.subarray(last));
-	return Buffer.concat(out);
+	out.push(outDelim, Buffer.from("--\r\n"));
+	return {
+		body: Buffer.concat(out),
+		contentType: `multipart/form-data; boundary=${outBoundary}`,
+	};
 }
 
 /** What the proxy's steps share: its options and its logger. */
@@ -253,7 +283,7 @@ async function handle(
 					read,
 					String(req.headers["content-type"] ?? ""),
 				)
-			: { body: read, callbackType: undefined };
+			: { body: read, contentType: undefined, callbackType: undefined };
 	if ("refused" in checked)
 		return refuse(p, res, checked.refused, checked.reason, m);
 
@@ -264,6 +294,7 @@ async function handle(
 		headers.authorization = "Bot " + p.opts.token;
 	const { body } = checked;
 	if (body) headers["content-length"] = String(body.length);
+	if (checked.contentType) headers["content-type"] = checked.contentType;
 	const up = await forward(p, m, url, headers, body);
 	if (m.key === CALLBACK_ROUTE)
 		// the callback route has an :interaction param
@@ -281,7 +312,8 @@ async function handle(
 
 /**
  * A message body (JSON or multipart) through the policy's mention rules: the body as it
- * goes on, with the interaction callback's type, or why it's refused.
+ * goes on, with its Content-Type (the edge's, not the bot's) and the interaction
+ * callback's type, or why it's refused.
  */
 function checkMessageBody(
 	p: Proxy,
@@ -289,7 +321,7 @@ function checkMessageBody(
 	body: Buffer,
 	contentType: string,
 ):
-	| { body: Buffer; callbackType: unknown }
+	| { body: Buffer; contentType: string; callbackType: unknown }
 	| { refused: RestRefusal; reason: string } {
 	let callbackType: unknown;
 	let refusal: string | undefined;
@@ -301,22 +333,27 @@ function checkMessageBody(
 		else if (verdict.pingsDropped) pingsCapped(p, m);
 		return payload;
 	};
-	let out: Buffer | undefined;
-	if (contentType.includes("application/json")) {
+	const type = mediaType(contentType);
+	let out: { body: Buffer; contentType: string } | undefined;
+	if (type?.essence === "application/json") {
 		let payload: unknown;
 		try {
 			payload = JSON.parse(body.toString("utf8"));
 		} catch {
 			return { refused: "body", reason: "bad json" };
 		}
-		out = Buffer.from(JSON.stringify(edit(payload)), "utf8");
-	} else if (contentType.includes("multipart/form-data")) {
-		out = rewriteMultipart(body, contentType, edit);
+		out = {
+			body: Buffer.from(JSON.stringify(edit(payload)), "utf8"),
+			contentType: "application/json",
+		};
+	} else if (type?.essence === "multipart/form-data") {
+		const boundary = type.params.get("boundary");
+		out = boundary ? rewriteMultipart(body, boundary, edit) : undefined;
 		if (!out) return { refused: "body", reason: "bad multipart" };
 	} else return { refused: "body", reason: "unexpected content type" };
 	// the mention rules (policy.checkMessage)
 	if (refusal) return { refused: "mention", reason: refusal };
-	return { body: out, callbackType };
+	return { ...out, callbackType };
 }
 
 /** The policy dropped a message's pings at the mention cap. */

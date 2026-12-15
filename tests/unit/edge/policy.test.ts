@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { Policy, normalizePath } from "../../../src/edge/policy.ts";
-import { rewriteMultipart } from "../../../src/edge/rest-proxy.ts";
+import { mediaType, rewriteMultipart } from "../../../src/edge/rest-proxy.ts";
 
 describe("normalizePath", () => {
 	it("strips the API prefix and version and unescapes @", () => {
@@ -280,18 +280,23 @@ describe("KNOWN BUG: route params", () => {
 	});
 });
 
-describe("KNOWN BUG: rewriteMultipart's boundary", () => {
-	it("reads `boundary=` inside another parameter's name", () => {
-		const body = Buffer.from(
-			'--a\r\nContent-Disposition: form-data; name="payload_json"\r\n\r\n{}\r\n--a--\r\n',
-		);
+describe("mediaType", () => {
+	it("reads the boundary parameter, not one inside another parameter's name", () => {
 		expect(
-			rewriteMultipart(
-				body,
+			mediaType(
 				"multipart/form-data; xboundary=a; boundary=b",
-				(p) => p,
-			),
-		).toBeDefined();
+			)?.params.get("boundary"),
+		).toBe("b");
+		expect(mediaType('Multipart/Form-Data; boundary="x;y"')).toMatchObject({
+			essence: "multipart/form-data",
+		});
+	});
+	it("refuses a parameter named twice, and what doesn't parse", () => {
+		expect(
+			mediaType("multipart/form-data; boundary=a; BOUNDARY=b"),
+		).toBeUndefined();
+		expect(mediaType("not a type")).toBeUndefined();
+		expect(mediaType("")).toBeUndefined();
 	});
 });
 
@@ -309,15 +314,20 @@ describe("rewriteMultipart", () => {
 		]);
 		const out = rewriteMultipart(
 			body,
-			"multipart/form-data; boundary=XyZ",
+			"XyZ",
 			(p) => ({ ...(p as object), allowed_mentions: { parse: [] } }),
+			"OUT",
 		)!;
-		const text = out.toString("latin1");
+		// written again under the edge's own boundary
+		expect(out.contentType).toBe("multipart/form-data; boundary=OUT");
+		const text = out.body.toString("latin1");
+		expect(text.startsWith("--OUT\r\n")).toBe(true);
 		expect(text).toContain(
-			'{"content":"@everyone","allowed_mentions":{"parse":[]}}\r\n--XyZ--',
+			'{"content":"@everyone","allowed_mentions":{"parse":[]}}\r\n--OUT--\r\n',
 		);
-		const start = out.indexOf("\r\n\r\n") + 4;
-		expect(out.subarray(start, start + file.length)).toEqual(file);
+		expect(text).not.toContain("XyZ");
+		const start = out.body.indexOf("\r\n\r\n") + 4;
+		expect(out.body.subarray(start, start + file.length)).toEqual(file);
 	});
 	it("refuses parts other than payload_json and files", () => {
 		// Discord also reads a message's JSON params from form fields, which would pass
@@ -337,41 +347,34 @@ describe("rewriteMultipart", () => {
 		]) {
 			const body = Buffer.from(payload + extra + "--XyZ--\r\n");
 			expect(
-				rewriteMultipart(
-					body,
-					"multipart/form-data; boundary=XyZ",
-					(p) => p,
-				),
+				rewriteMultipart(body, "XyZ", (p) => p),
 				extra,
 			).toBeUndefined();
 		}
-		// files alone have no text to check: they pass as they are
-		const files = Buffer.from(
-			part('form-data; name="files[0]"; filename="a.txt"', "@everyone") +
-				"--XyZ--\r\n",
+		// files alone have no text to check: they pass as they are, under the edge's boundary
+		const file = part(
+			'form-data; name="files[0]"; filename="a.txt"',
+			"@everyone",
 		);
 		expect(
 			rewriteMultipart(
-				files,
-				"multipart/form-data; boundary=XyZ",
+				Buffer.from(file + "--XyZ--\r\n"),
+				"XyZ",
 				(p) => p,
-			),
-		).toBe(files);
+				"OUT",
+			)?.body.toString(),
+		).toBe(file.replace("--XyZ", "--OUT") + "--OUT--\r\n");
 	});
 	it("gives up on bodies it can't parse", () => {
 		expect(
-			rewriteMultipart(
-				Buffer.from("garbage"),
-				"multipart/form-data; boundary=XyZ",
-				(p) => p,
-			),
+			rewriteMultipart(Buffer.from("garbage"), "XyZ", (p) => p),
 		).toBeUndefined();
 		expect(
 			rewriteMultipart(
 				Buffer.from(
 					'--XyZ\r\nContent-Disposition: form-data; name="payload_json"\r\n\r\n{bad\r\n--XyZ--',
 				),
-				"multipart/form-data; boundary=XyZ",
+				"XyZ",
 				(p) => p,
 			),
 		).toBeUndefined();
