@@ -3,6 +3,7 @@
 import { ChannelType } from "discord-api-types/v10";
 import { humanList, stripMentions } from "../../../lib/text";
 import { arg, command, fail, raw, reply, type Ctx } from "../../framework";
+import { beforeCommand } from "../../framework/naming";
 
 const TEXT_CHANNEL: number = ChannelType.GuildText;
 
@@ -50,7 +51,10 @@ export const send = command({
 	text: { aliases: ["channels sendmany"] },
 	slash: false,
 	async run(ctx, { message }) {
-		const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
+		// the prefix as it goes before a command
+		const prefix = beforeCommand(
+			ctx.guild ? await ctx.guild.settings.getPrefix() : "",
+		);
 		const channels = mentionedChannels(ctx, message);
 		if (channels.length === 0)
 			return fail(
