@@ -27,7 +27,7 @@ import {
 	type MessagePayload,
 	type ReactionPayload,
 } from "./payloads";
-import type { Ctx } from "./context";
+import type { Ctx, DiscordFacade } from "./context";
 import type { Feature } from "./feature";
 import type { BackgroundCtx } from "./timers";
 import type { GuildState } from "../../transport/guilds";
@@ -68,12 +68,40 @@ type MemberRemoveHook = (
 	ctx: BackgroundCtx,
 ) => Promise<void>;
 
+/**
+ * The gateway became ready (at startup and after each reconnect), in any bot process: for
+ * work that waits for Discord, such as ip!restart's report. Not in a server.
+ */
+type ReadyHook = (ctx: ReadyCtx) => Promise<void>;
+type ReadyCtx = { discord: DiscordFacade; now(): number };
+
 export type FeatureEvents = {
 	message?: MessageHook;
 	reactionAdd?: ReactionHook;
 	memberAdd?: MemberAddHook;
 	memberRemove?: MemberRemoveHook;
+	ready?: ReadyHook;
 };
+
+/**
+ * Runs every feature's ready hook, all at once; resolves when they're done. What one
+ * throws goes to `report`, and the others go on.
+ */
+export async function runReadyHooks(
+	features: readonly Feature[],
+	ctx: ReadyCtx,
+	report: (feature: string, e: unknown) => void,
+): Promise<void> {
+	await Promise.all(
+		features.map(async (f) => {
+			try {
+				await f.events?.ready?.(ctx);
+			} catch (e) {
+				report(f.name, e);
+			}
+		}),
+	);
+}
 
 /** Whether a message hook runs for a message; an ignored one only reaches hooks that ask for it. */
 function wantsMessage(hook: { ignored?: boolean }, ignored: boolean): boolean {
