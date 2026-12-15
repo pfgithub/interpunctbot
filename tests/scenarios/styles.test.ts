@@ -52,16 +52,22 @@ const idOf = (m: FakeMessage, label: string) => {
 describe("styles: samples of every message feature", () => {
 	const t = useBot();
 
-	function setup() {
+	/** `fun: false` is stored before the guild is delivered (it's set in /settings → General). */
+	async function setup(opts: { fun?: false } = {}) {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const role = guild.addRole("Moderators");
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
+		if (opts.fun === false)
+			await t.bot.query(
+				"insert into guilds (id, prefix, fun_enabled) values (?, 'ip!', 'false')",
+				[guild.id],
+			);
 		t.discord.deliverGuild(guild);
 		return { guild, general, role, member, owner: guild.owner };
 	}
-	type Setup = ReturnType<typeof setup>;
+	type Setup = Awaited<ReturnType<typeof setup>>;
 
 	async function until(ok: () => boolean, what: string, ms = 15_000) {
 		const deadline = Date.now() + ms;
@@ -103,7 +109,7 @@ describe("styles: samples of every message feature", () => {
 	}
 
 	it("without a topic, lists the topics; not a slash command; usage errors and fun off as any command", async () => {
-		const s = setup();
+		const s = await setup();
 		const { msgs } = await post(s, "ip!styles", 1);
 		expect(msgs[0]!.content).toContain("**Message styles**");
 		for (const topic of [
@@ -134,15 +140,15 @@ describe("styles: samples of every message feature", () => {
 			"Only the errors topic takes an error kind.",
 		);
 
-		await post(s, "ip!fun disable", 1);
-		const off = await post(s, "ip!styles markdown", 1);
+		const funOff = await setup({ fun: false });
+		const off = await post(funOff, "ip!styles markdown", 1);
 		expect(off.msgs[0]!.content).toContain(
-			"Fun is not allowed on this server.",
+			"Fun commands and games are turned off on this server.",
 		);
 	});
 
 	it("markdown: six messages, the last near 2000 characters", async () => {
-		const s = setup();
+		const s = await setup();
 		const { msgs } = await post(s, "ip!styles markdown", 6);
 		expect(msgs.map((m) => m.content.split("\n")[0])).toEqual([
 			"-# styles markdown · 1. headings and subtext",
@@ -160,7 +166,7 @@ describe("styles: samples of every message feature", () => {
 	});
 
 	it("mentions: nobody is pinged, every timestamp format, emoji-only messages", async () => {
-		const s = setup();
+		const s = await setup();
 		const { msgs, calls } = await post(s, "ip!styles mentions", 8);
 		for (const c of calls)
 			expect(c.body.allowed_mentions).toEqual({
@@ -174,14 +180,15 @@ describe("styles: samples of every message feature", () => {
 		expect(msgs[1]!.content).toContain("`/styles`");
 		for (const f of "tTdDfFR")
 			expect(msgs[2]!.content).toMatch(new RegExp(`<t:\\d+:${f}>`));
-		expect(msgs[3]!.content).toContain("<a:loading:682804438783492139>");
-		expect(msgs[3]!.content).toContain("<:v:"); // paper soccer
+		// the bot's application emojis, by name (id 0: the tests don't load them)
+		expect(msgs[3]!.content).toContain("<a:loading:0>");
+		expect(msgs[3]!.content).toContain("<:ps_00000001:0>"); // paper soccer
 		expect(msgs[6]!.content).toBe("🎉🪨📄✂️");
 		expect(msgs[7]!.content).toMatch(/^(<:\w+:\d+>){3}$/);
 	});
 
 	it("replies: replies to the command with and without a ping, an edit, flags, a poll, the markers", async () => {
-		const s = setup();
+		const s = await setup();
 		const { msgs, calls, user } = await post(s, "ip!styles replies", 10);
 		expect(calls[0]!.body.message_reference.message_id).toBe(user.id);
 		expect(calls[0]!.body.allowed_mentions.replied_user).toBe(undefined);
@@ -202,7 +209,7 @@ describe("styles: samples of every message feature", () => {
 	});
 
 	it("embeds: every field, and smaller ones", async () => {
-		const s = setup();
+		const s = await setup();
 		const { msgs } = await post(s, "ip!styles embeds", 4);
 		const full = msgs[0]!.embeds[0] as Record<string, any>;
 		expect(Object.keys(full).sort()).toEqual(
@@ -239,7 +246,7 @@ describe("styles: samples of every message feature", () => {
 	});
 
 	it("buttons: every style and select; presses and choices answer privately", async () => {
-		const s = setup();
+		const s = await setup();
 		const { msgs } = await post(s, "ip!styles buttons", 3);
 		const buttons = components(msgs[0]!).filter((c) => c.type === 2);
 		expect(buttons.map((c) => c.style)).toEqual([
@@ -276,7 +283,7 @@ describe("styles: samples of every message feature", () => {
 	});
 
 	it("layouts: components v2 messages that Discord accepts, with working buttons", async () => {
-		const s = setup();
+		const s = await setup();
 		const { msgs, calls } = await post(s, "ip!styles layouts", 5);
 		for (const m of msgs) {
 			expect(m.flags & V2).toBe(V2);
@@ -313,7 +320,7 @@ describe("styles: samples of every message feature", () => {
 	});
 
 	it("interactions: private replies, thinking, updates, follow-ups and three forms", async () => {
-		const s = setup();
+		const s = await setup();
 		const { msgs } = await post(s, "ip!styles interactions", 1);
 		const panel = msgs[0]!;
 
@@ -397,29 +404,31 @@ describe("styles: samples of every message feature", () => {
 		);
 	});
 
-	it("games: a v2 board and today's games, each playable", async () => {
-		const s = setup();
-		const { msgs } = await post(s, "ip!styles games", 10);
+	it("games: every game's board is a layout, each playable", async () => {
+		const s = await setup();
+		const { msgs } = await post(s, "ip!styles games", 8);
 		const boards = msgs.filter((_, i) => i % 2 === 1);
-		expect(boards[0]!.flags & V2).toBe(V2);
-		for (const b of boards.slice(1)) expect(b.flags & V2).toBe(0);
+		for (const b of boards) expect(b.flags & V2).toBe(V2);
 
-		// the v2 board: another member joins by picking
-		const v2 = boards[0]!;
-		const joined = await press(s, v2, "Rock", s.member);
-		expect(joined.r.type).toBe(7);
-		expect(texts(v2).join("\n")).toContain(
-			`Player 2: <@${s.member.id}>, has picked`,
+		// tic tac toe: the member joins and the game starts
+		const ttt = boards[0]!;
+		const join = await press(s, ttt, "Join", s.member);
+		expect(join.r.type).toBe(7);
+		expect(texts(ttt).join("\n")).toContain(
+			`It's your turn <@${s.owner.id}>`,
 		);
 
-		// tic tac toe today: the member joins
-		const ttt = boards[1]!;
-		const join = await press(s, ttt, "Join Game", s.member);
-		expect(join.r.type).toBe(7);
+		// rock paper scissors: another member joins by picking
+		const rps = boards[1]!;
+		const joined = await press(s, rps, "Rock", s.member);
+		expect(joined.r.type).toBe(7);
+		expect(texts(rps).join("\n")).toContain(
+			`Player 2: <@${s.member.id}>, has picked`,
+		);
 	});
 
 	it("errors: each error as a press answers it, and as a text command's reply", async () => {
-		const s = setup();
+		const s = await setup();
 		const { msgs } = await post(s, "ip!styles errors", 1);
 		const panel = msgs[0]!;
 		expect(panel.content).toContain("`ip!styles errors permission`");
@@ -429,15 +438,13 @@ describe("styles: samples of every message feature", () => {
 		expect(emoji.r.data.content).toMatch(
 			/^<:error:\d+> I can't find rule 7/,
 		);
-		const cross = await press(s, panel, "× Error");
-		expect(cross.r.data.content).toMatch(/^× Error: I can't find rule 7/);
 		const perm = await press(s, panel, "Permission error");
 		expect(perm.r.data.content).toBe(
-			"<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"<:error:0> You need the **Manage Server** permission to change the bot's settings.",
 		);
 		const internal = await press(s, panel, "Internal error");
-		expect(internal.r.data.content).toBe(
-			"Uh oh! Something went wrong while handling this interaction",
+		expect(internal.r.data.content).toMatch(
+			/^<:error:0> Something went wrong on my side, and I couldn't finish that\. .*this code: `\w+`/,
 		);
 		expect(internal.r.data.flags).toBe(EPHEMERAL);
 
@@ -446,10 +453,9 @@ describe("styles: samples of every message feature", () => {
 			new RegExp(`^<@${s.owner.id}>, <:error:\\d+> I can't find rule 7`),
 		);
 		const text = await post(s, "ip!styles errors internal", 1);
-		expect(text.msgs[0]!.content).toContain(
-			"An internal error occured while running this command.",
+		expect(text.msgs[0]!.content).toMatch(
+			/Something went wrong on my side, and I couldn't finish that\. .*this code: `\w+`/,
 		);
-		expect(text.msgs[0]!.content).toMatch(/\*\*Error Code\*\*: `\w+`/);
 		// a sample: nothing was reported
 		const [reports] = await t.bot.query(
 			"select count(*) as n from error_reports",

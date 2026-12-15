@@ -19,18 +19,8 @@ describe("long timers (60× faster)", () => {
 		const channel = guild.addChannel("general");
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
-		const sub15 = guild.addRole("SUB-15");
-		const sub10 = guild.addRole("SUB-10");
-		guild.roles.find((r) => r.name === "inter·punct")!.position = 100;
 		t.discord.deliverGuild(guild);
-		return {
-			guild,
-			channel,
-			member,
-			owner: guild.owner,
-			sub10,
-			sub15,
-		};
+		return { guild, channel, member, owner: guild.owner };
 	}
 
 	function rolesOf(guild: FakeGuild, user: FakeUser): string[] {
@@ -41,30 +31,42 @@ describe("long timers (60× faster)", () => {
 	}
 
 	describe("reaction ranking", () => {
-		async function withReactionRanks(s: ReturnType<typeof setup>) {
-			const e10 = t.discord.addEmoji(s.guild, "sub10");
-			const e15 = t.discord.addEmoji(s.guild, "sub15");
-			for (const [e, role] of [
-				[e10, s.sub10],
-				[e15, s.sub15],
-			] as const) {
-				const start = t.discord.mark();
-				t.discord.userSends(
-					s.channel,
-					s.owner,
-					`ip!quickrank add reaction <:${e.name}:${e.id}> <@&${role.id}>`,
-				);
-				const reply = await t.discord.waitForBotMessage(s.channel, {
-					after: start,
-				});
-				expect(reply.body.content).toMatch(/Done!/);
-			}
-			return { e10, e15 };
+		/**
+		 * Reaction ranks for SUB-10 and SUB-15, seeded in the settings row (they are set
+		 * up in the quickrank panel, quickrank*.test.ts) before the guild is delivered.
+		 */
+		async function withReactionRanks() {
+			const guild = t.discord.createGuild();
+			const e10 = t.discord.addEmoji(guild, "sub10");
+			const e15 = t.discord.addEmoji(guild, "sub15");
+			const sub15 = guild.addRole("SUB-15");
+			const sub10 = guild.addRole("SUB-10");
+			await t.bot.query(
+				"insert into guilds (id, prefix, quickrank) values (?, 'ip!', ?)",
+				[
+					guild.id,
+					JSON.stringify({
+						nameAlias: {},
+						timeAlias: [],
+						emojiAlias: {
+							[e10.id]: { role: sub10.id },
+							[e15.id]: { role: sub15.id },
+						},
+						providesAlias: {},
+					}),
+				],
+			);
+			const channel = guild.addChannel("general");
+			const member = t.discord.makeUser("member");
+			guild.addMember(member);
+			guild.roles.find((r) => r.name === "inter·punct")!.position = 100;
+			t.discord.deliverGuild(guild);
+			return { guild, channel, member, owner: guild.owner, e10, e15 };
 		}
 
 		it("not confirmed with ✅ within 60 s: the bot takes its ✅ away and gives nothing", async () => {
-			const s = setup();
-			const { e10 } = await withReactionRanks(s);
+			const s = await withReactionRanks();
+			const { e10 } = s;
 			const target = t.discord.userSends(
 				s.channel,
 				s.member,
@@ -102,8 +104,8 @@ describe("long timers (60× faster)", () => {
 		});
 
 		it("more rank emojis before ✅ give all of those roles", async () => {
-			const s = setup();
-			const { e10, e15 } = await withReactionRanks(s);
+			const s = await withReactionRanks();
+			const { e10, e15 } = s;
 			const target = t.discord.userSends(s.channel, s.member, "my run");
 			const start = t.discord.mark();
 			t.discord.userReacts(target, s.owner, e10);
@@ -164,7 +166,7 @@ describe("long timers (60× faster)", () => {
 			const s = setup();
 			const { calls } = await load(s, "ip!load");
 			expect(calls.at(-1)!.content).toMatchInlineSnapshot(
-				`"<@<user:member>>, <:success_2:<id>> "`,
+				`"<@<user:member>>, <:success:0> "`,
 			);
 		});
 	});

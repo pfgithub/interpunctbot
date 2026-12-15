@@ -47,16 +47,16 @@ describe("fun commands", () => {
 		const s = setup();
 		expect(await run(s.general, s.member, "ip!tiny Hello World"))
 			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:member>>,  ᴴᵉˡˡᵒ ᵂᵒʳˡᵈ",
-			]
-		`);
+				[
+				  "<@<user:member>>, ᴴᵉˡˡᵒ ᵂᵒʳˡᵈ",
+				]
+			`);
 		expect(await run(s.general, s.member, "ip!small Hello World"))
 			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:member>>,  Hᴇʟʟᴏ Wᴏʀʟᴅ",
-			]
-		`);
+				[
+				  "<@<user:member>>, Hᴇʟʟᴏ Wᴏʀʟᴅ",
+				]
+			`);
 	});
 
 	it("award", async () => {
@@ -69,7 +69,7 @@ describe("fun commands", () => {
 			),
 		).toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>,  
+			  "<@<user:member>>, 
 			**=============== 🏅 =================**
 			                         Congratulations <@<user:owner>>,
 			               You have been granted the award:
@@ -84,10 +84,10 @@ describe("fun commands", () => {
 		const s = setup();
 		expect(await run(s.general, s.member, "ip!color #ff8800"))
 			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:member>>,  Color #ff8800: https://dummyimage.com/300x300/%23ff8800/fff&text=%23ff8800",
-			]
-		`);
+				[
+				  "<@<user:member>>, Color #ff8800: https://dummyimage.com/300x300/%23ff8800/fff&text=%23ff8800",
+				]
+			`);
 	});
 
 	it("cube / snek / botdev / play / accept all", async () => {
