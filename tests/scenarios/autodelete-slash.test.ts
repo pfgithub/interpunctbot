@@ -1,39 +1,22 @@
-// /autodelete: adding, listing and removing rules with slash commands, who may, and the
-// rules they store (the same JSON the text commands and the autodelete handler read).
-// More of /autodelete is in slash-commands.test.ts; the rules at work in autodelete.test.ts.
+// /autodelete: the panel of the server's autodelete rules (src/bot/features/autodelete/panel.ts).
+// Adding a rule from its parts and what that stores, the rules the old commands stored, the
+// server's limit, who may open it, what the cards say when inter·punct can't delete, and
+// changing, turning off and deleting a rule. The rules at work are in autodelete.test.ts;
+// the text command in autodelete-text.test.ts.
 
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
+import { addRuleSteps, type RuleParts } from "../harness/autodelete";
 import {
 	ALL_PERMISSIONS,
 	Perm,
-	type FakeChannel,
 	type FakeMessage,
-	type FakeUser,
 } from "../harness/fake-discord";
+import { lastMessage, panelSession, play } from "../harness/panels";
 
 const DELETE_ROUTE = "DELETE /channels/:channel_id/messages/:message_id";
-const EPHEMERAL = 1 << 6;
 /** a guild whose autodelete limit is 1 (seeded) */
 const LIMITED = "300000000000000001";
-
-const sub = (name: string, options: unknown[] = []) => ({
-	type: 1,
-	name,
-	options,
-});
-const group = (name: string, options: unknown[]) => ({
-	type: 2,
-	name,
-	options,
-});
-const str = (name: string, value: string) => ({ type: 3, name, value });
-const userOpt = (name: string, value: string) => ({ type: 6, name, value });
-const chan = (name: string, value: string) => ({ type: 7, name, value });
-const roleOpt = (name: string, value: string) => ({ type: 8, name, value });
-const add = (kind: string, options: unknown[]) => [
-	group("add", [sub(kind, options)]),
-];
 
 describe("/autodelete", () => {
 	const t = useBot({
@@ -49,8 +32,8 @@ describe("/autodelete", () => {
 		opts: {
 			botPermissions?: bigint;
 			id?: string;
-			/** overwrites denying the bot Manage Messages in #general / #auto */
-			denyBotIn?: ("general" | "auto")[];
+			/** overwrites denying the bot Manage Messages in #auto */
+			denyBotInAuto?: boolean;
 		} = {},
 	) {
 		const guild = t.discord.createGuild({
@@ -58,8 +41,9 @@ describe("/autodelete", () => {
 			id: opts.id,
 		});
 		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
-		const deny = (name: "general" | "auto") =>
-			opts.denyBotIn?.includes(name)
+		const general = guild.addChannel("general");
+		const auto = guild.addChannel("auto", {
+			overwrites: opts.denyBotInAuto
 				? [
 						{
 							id: botRole.id,
@@ -68,73 +52,53 @@ describe("/autodelete", () => {
 							deny: Perm.ManageMessages,
 						},
 					]
-				: [];
-		const general = guild.addChannel("general", {
-			overwrites: deny("general"),
+				: [],
 		});
-		const auto = guild.addChannel("auto", { overwrites: deny("auto") });
-		const managers = guild.addRole("bot managers");
+		const admins = guild.addRole("admins", Perm.ManageGuild);
 		const mods = guild.addRole("mods", Perm.ManageMessages);
 		const muted = guild.addRole("muted");
 		const member = t.discord.makeUser("member");
 		guild.addMember(member, [muted]);
-		const manager = t.discord.makeUser("manager");
-		guild.addMember(manager, [managers]);
-		const managerMod = t.discord.makeUser("manager-mod");
-		guild.addMember(managerMod, [managers, mods]);
+		const admin = t.discord.makeUser("admin");
+		guild.addMember(admin, [admins]);
+		const adminMod = t.discord.makeUser("admin-mod");
+		guild.addMember(adminMod, [admins, mods]);
 		const mod = t.discord.makeUser("mod");
 		guild.addMember(mod, [mods]);
-		t.discord.deliverGuild(guild);
 		return {
 			guild,
 			general,
 			auto,
-			managers,
+			mods,
 			muted,
 			member,
-			manager,
-			managerMod,
 			mod,
 			owner: guild.owner,
+			/** delivers the guild to the bot; then the panel can be used */
+			deliver() {
+				t.discord.deliverGuild(guild);
+				return panelSession(t.discord, guild);
+			},
 		};
 	}
-	type S = ReturnType<typeof setup>;
 
-	async function run(
-		channel: FakeChannel,
-		user: FakeUser,
-		options: unknown[],
-	): Promise<any> {
-		const ix = t.discord.slashCommand(channel, user, "autodelete", options);
-		return await t.discord.waitForInteractionResponse(ix);
-	}
-	/** The reply's text, ids replaced by names. */
-	async function says(
-		channel: FakeChannel,
-		user: FakeUser,
-		options: unknown[],
-	): Promise<string> {
-		return t.discord.redact(
-			(await run(channel, user, options)).data.content,
-		);
-	}
-	async function setManagerRole(s: S) {
-		const start = t.discord.mark();
-		t.discord.userSends(
-			s.general,
-			s.owner,
-			`ip!set managebotrole <@&${s.managers.id}>`,
-		);
-		await t.discord.waitForBotMessage(s.general, { after: start });
-	}
+	/** Opens the panel as `as` in #general. */
+	const open = (as = "owner") => ({
+		as,
+		in: "general",
+		slash: "autodelete",
+	});
+	const shows = (session: ReturnType<typeof panelSession>, as = "owner") =>
+		lastMessage(session, "general", as);
+
 	async function storedRules(guildId: string): Promise<unknown[]> {
-		const row = (
-			await t.bot.query<{ autodelete: string }>(
-				"select autodelete from guilds where id = ?",
-				[guildId],
-			)
-		)[0]!;
-		return dbJson<{ rules: unknown[] }>(row.autodelete).rules;
+		const [row] = await t.bot.query<{ autodelete: string | null }>(
+			"select autodelete from guilds where id = ?",
+			[guildId],
+		);
+		return row?.autodelete == null
+			? []
+			: dbJson<{ rules: unknown[] }>(row.autodelete).rules;
 	}
 	async function waitForDelete(msg: FakeMessage) {
 		await t.discord.waitForCall(
@@ -169,392 +133,363 @@ describe("/autodelete", () => {
 		expect(normalized).toMatchSnapshot();
 	});
 
-	describe("add: each kind stores the rule the text command stores", () => {
-		it("role", async () => {
+	describe("adding a rule", () => {
+		it("each part is stored, and the rule reads as a sentence before it's added", async () => {
 			const s = setup();
-			expect(
-				await says(
-					s.general,
-					s.owner,
-					add("role", [
-						roleOpt("role", s.muted.id),
-						str("time", "1s"),
-					]),
-				),
-			).toMatchInlineSnapshot(`
-				"These types of messages will be automatically deleted after 1 second.
-				> To remove this rule, \`ip!autodelete remove 1\`"
+			const session = s.deliver();
+			const rule: RuleParts = {
+				in: ["auto"],
+				from: ["member", "muted"],
+				which: { prefixes: ["!!", "?"] },
+				after: "2h",
+				keep: ["mods"],
+			};
+			const steps = addRuleSteps(rule);
+			// everything but "Add the rule"
+			await play(session, [open(), ...steps.slice(0, -1)]);
+			expect(shows(session)).toMatchInlineSnapshot(`
+				"inter·punct (only owner, edited, owner used /autodelete):
+				  ## New rule
+				  **Delete messages in**
+				  -# Channels or categories. None chosen: every channel.
+				  **From**
+				  -# Users, bots or roles. None chosen: anyone.
+				  **Which messages**
+				  -# Starting with \`!!\` or \`?\`
+				  **Delete after**
+				  -# How long a message stays.
+				  **Keep the messages of**
+				  -# Members with these roles, like your moderators. None chosen: no one's are kept.
+				  Deletes messages starting with \`!!\` or \`?\` from @member, @muted in #auto after 2 hours, except from @mods.
+				  [‹ Cancel]
+				  ⟨select: Every channel⟩
+				  ⟨select: Anyone⟩
+				  ⟨select: Which messages⟩
+				  [Change]
+				  ⟨select: Delete after⟩
+				  ⟨select: No one⟩
+				  [Add the rule]"
+			`);
+			await play(session, steps.slice(-1));
+			expect(shows(session)).toMatchInlineSnapshot(`
+				"inter·punct (only owner, edited, owner used /autodelete):
+				  ## 🧹 Autodelete
+				  -# 1 rule
+				  #auto · after 2 hours
+				  -# Messages starting with \`!!\` or \`?\` from @member, @muted, except from @mods
+				  [‹ All settings]
+				  [Edit]
+				  [➕ Add a rule]"
 			`);
 			expect(await storedRules(s.guild.id)).toEqual([
-				{ type: "role", role: s.muted.id, duration: 1000, id: 1 },
-			]);
-			const fromMuted = t.discord.userSends(s.auto, s.member, "hi");
-			const fromOwner = t.discord.userSends(s.auto, s.owner, "hi");
-			await waitForDelete(fromMuted);
-			await expectNotDeleted(fromOwner, 500);
-		});
-
-		it("user", async () => {
-			const s = setup();
-			expect(
-				await says(
-					s.general,
-					s.owner,
-					add("user", [userOpt("user", s.mod.id), str("time", "2h")]),
-				),
-			).toContain("deleted after 2 hours.");
-			expect(await storedRules(s.guild.id)).toEqual([
-				{ type: "user", user: s.mod.id, duration: 7200000, id: 1 },
+				{
+					type: "match",
+					channels: [s.auto.id],
+					users: [s.member.id],
+					roles: [s.muted.id],
+					messages: { type: "prefix", prefixes: ["!!", "?"] },
+					duration: 2 * 60 * 60 * 1000,
+					apply_roles: { exclude: [s.mods.id], include_only: [] },
+					id: 1,
+				},
 			]);
 		});
 
-		it("textonly", async () => {
+		it("chat only, from a role: deletes that role's chat, not their links or others' chat", async () => {
 			const s = setup();
-			expect(
-				await says(
-					s.general,
-					s.owner,
-					add("textonly", [
-						chan("channel", s.auto.id),
-						str("time", "1s"),
-					]),
-				),
-			).toContain("deleted after 1 second.");
-			expect(await storedRules(s.guild.id)).toEqual([
-				{ type: "textonly", channel: s.auto.id, duration: 1000, id: 1 },
+			const session = s.deliver();
+			await play(session, [
+				open(),
+				...addRuleSteps({
+					from: ["muted"],
+					which: "chat",
+					after: "1s",
+				}),
 			]);
-			const text = t.discord.userSends(s.auto, s.member, "chatting");
+			expect(await storedRules(s.guild.id)).toEqual([
+				{
+					type: "match",
+					channels: [],
+					users: [],
+					roles: [s.muted.id],
+					messages: { type: "textonly" },
+					duration: 1000,
+					id: 1,
+				},
+			]);
+			const chat = t.discord.userSends(s.auto, s.member, "chatting");
 			const link = t.discord.userSends(
 				s.auto,
 				s.member,
 				"see https://example.com",
 			);
-			await waitForDelete(text);
+			const owners = t.discord.userSends(s.auto, s.owner, "chatting");
+			await waitForDelete(chat);
 			await expectNotDeleted(link, 300);
+			await expectNotDeleted(owners, 0);
 		});
 
-		it("prefix and channel", async () => {
+		it("a rule of no parts would delete everything: it can't be added", async () => {
 			const s = setup();
-			await run(
-				s.general,
-				s.owner,
-				add("prefix", [str("prefix", "!!"), str("time", "1 day")]),
+			const session = s.deliver();
+			await play(session, [open(), { click: "Add a rule" }]);
+			const page = shows(session);
+			expect(page).toContain(
+				"⚠️ This would delete every message in the server: choose channels, people or which messages.",
 			);
-			await run(
-				s.general,
-				s.owner,
-				add("channel", [chan("channel", s.auto.id), str("time", "5m")]),
-			);
-			expect(await storedRules(s.guild.id)).toEqual([
-				{ type: "prefix", prefix: "!!", duration: 86400000, id: 1 },
-				{
-					type: "channel",
-					channel: s.auto.id,
-					duration: 300000,
-					id: 2,
-				},
+			expect(page).toContain("[Add the rule](off)");
+			const r = await session.run({ click: "Add the rule" });
+			expect(r.error).toBe("[Add the rule] is disabled");
+			expect(await storedRules(s.guild.id)).toEqual([]);
+		});
+
+		it("a custom time that isn't a time is refused, and the page keeps the rule", async () => {
+			const s = setup();
+			const session = s.deliver();
+			await play(session, [
+				open(),
+				{ click: "Add a rule" },
+				{ select: ["auto"], placeholder: "Every channel" },
+				{ select: ["Custom…"], placeholder: "Delete after" },
+				{ submit: { "Delete after": "soon" } },
+			]);
+			expect(shows(session)).toMatchInlineSnapshot(`
+				"inter·punct (only owner, owner used a component):
+				  :warning: I can't read \`soon\` as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`."
+			`);
+			await play(session, [
+				{ select: ["Custom…"], placeholder: "Delete after" },
+				{ submit: { "Delete after": "90s" } },
+				{ click: "Add the rule" },
+			]);
+			expect(await storedRules(s.guild.id)).toMatchObject([
+				{ channels: [s.auto.id], duration: 90_000 },
 			]);
 		});
 
-		it("the text command's rules show in /autodelete list and can be removed", async () => {
-			const s = setup();
-			const start = t.discord.mark();
-			t.discord.userSends(
-				s.general,
-				s.owner,
-				`ip!autodelete add 1s user <@${s.mod.id}>`,
-			);
-			await t.discord.waitForBotMessage(s.general, { after: start });
-			expect(await says(s.general, s.owner, [sub("list")]))
-				.toMatchInlineSnapshot(`
-					"Autodelete Rules:
-					(Remove with /autodelete remove)
-					1 - Remove messages from user <@<user:mod>> after 1 second"
-				`);
-			expect(
-				await says(s.general, s.owner, [
-					sub("remove", [str("rule", "1")]),
-				]),
-			).toBe("✓ Removed rule");
-			expect(await storedRules(s.guild.id)).toEqual([]);
+		it("refuses past the server's autodelete limit", async () => {
+			const s = setup({ id: LIMITED });
+			const session = s.deliver();
+			await play(session, [
+				open(),
+				...addRuleSteps({ which: { prefixes: ["a"] }, after: "1s" }),
+				...addRuleSteps({ which: { prefixes: ["b"] }, after: "1s" }),
+			]);
+			expect(shows(session)).toMatchInlineSnapshot(`
+				"inter·punct (only owner, owner used a component):
+				  :warning: A server can have 1 rules: delete the ones you don't use, or ask on the support server: <https://interpunct.info/support>"
+			`);
+			expect(await storedRules(s.guild.id)).toHaveLength(1);
 		});
 	});
 
-	it("add: refuses past the server's autodelete limit", async () => {
-		const s = setup({ id: LIMITED });
-		const time = str("time", "1s");
-		await run(
-			s.general,
-			s.owner,
-			add("prefix", [str("prefix", "a"), time]),
+	it("rules the old commands stored show as cards and open on the same page; saving makes them rules of parts", async () => {
+		const s = setup();
+		const old = [
+			{ type: "channel", channel: s.auto.id, duration: 1000, id: 1 },
+			{ type: "prefix", prefix: "!!", duration: 86400000, id: 2 },
+			{ type: "role", role: s.muted.id, duration: 3600000, id: 3 },
+			{ type: "user", user: s.mod.id, duration: 7200000, id: 4 },
+			{ type: "textonly", channel: s.general.id, duration: 10000, id: 5 },
+		];
+		await t.bot.query(
+			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
+			[s.guild.id, JSON.stringify({ rules: old, nextID: 6 })],
 		);
-		const r = await run(
-			s.general,
-			s.owner,
-			add("prefix", [str("prefix", "b"), time]),
-		);
-		expect(r.data.flags).toBe(EPHEMERAL);
-		expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(`
-			"× Error: This server has reached its autodelete limit (1).
-			> To increase this limit, ask on the support server
-			> Make sure to include your server id which is \`<guild:test guild>\`
-			> https://interpunct.info/support"
+		const session = s.deliver();
+		await play(session, [open()]);
+		expect(shows(session)).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used /autodelete):
+			  ## 🧹 Autodelete
+			  -# 5 rules
+			  #auto · after 1 second
+			  -# Every message
+			  Every channel · after 1 day
+			  -# Messages starting with \`!!\`
+			  Every channel · after 1 hour
+			  -# Every message from @muted
+			  Every channel · after 2 hours
+			  -# Every message from @mod
+			  #general · after 10 seconds
+			  -# Chat (messages without a link, a file or an embed)
+			  [‹ All settings]
+			  ⟨select: Show the rules for one channel⟩
+			  [Edit]
+			  [Edit]
+			  [Edit]
+			  [Edit]
+			  [Edit]
+			  [➕ Add a rule]"
 		`);
-		expect(await storedRules(s.guild.id)).toHaveLength(1);
+		// the third card's Edit (the first button is ‹ All settings)
+		await play(session, [{ click: 4 }]);
+		expect(shows(session)).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /autodelete):
+			  ## Change the rule
+			  **Delete messages in**
+			  -# Channels or categories. None chosen: every channel.
+			  **From**
+			  -# Users, bots or roles. None chosen: anyone.
+			  **Which messages**
+			  **Delete after**
+			  -# How long a message stays.
+			  **Keep the messages of**
+			  -# Members with these roles, like your moderators. None chosen: no one's are kept.
+			  Deletes every message from @muted in every channel after 1 hour.
+			  [‹ Cancel] [⏸️ Turn this rule off] [Delete this rule]
+			  ⟨select: Every channel⟩
+			  ⟨select: Anyone⟩
+			  ⟨select: Which messages⟩
+			  ⟨select: Delete after⟩
+			  ⟨select: No one⟩
+			  [Save changes]"
+		`);
+		await play(session, [{ click: "Save changes" }]);
+		expect((await storedRules(s.guild.id))[2]).toEqual({
+			type: "match",
+			channels: [],
+			users: [],
+			roles: [s.muted.id],
+			messages: { type: "all" },
+			duration: 3600000,
+			id: 3,
+		});
+		// the first card's Edit, then Delete this rule
+		await play(session, [{ click: 2 }, { click: "Delete this rule" }]);
+		expect(
+			((await storedRules(s.guild.id)) as { id: number }[]).map(
+				(r) => r.id,
+			),
+		).toEqual([2, 3, 4, 5]);
+	});
+
+	it("with three rules or more, a channel menu shows only the rules that delete in one channel", async () => {
+		const s = setup();
+		const session = s.deliver();
+		await play(session, [
+			open(),
+			...addRuleSteps({ in: ["auto"], after: "1m" }),
+			...addRuleSteps({ in: ["general"], after: "1m" }),
+			...addRuleSteps({ from: ["mod"], after: "1m" }),
+			{
+				select: ["auto"],
+				placeholder: "Show the rules for one channel",
+			},
+		]);
+		expect(shows(session)).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /autodelete):
+			  ## 🧹 Autodelete
+			  -# 2 of 3 rules delete in #auto
+			  #auto · after 1 minute
+			  -# Every message
+			  Every channel · after 1 minute
+			  -# Every message from @mod
+			  [‹ All settings]
+			  ⟨select: Show the rules for one channel⟩
+			  [Edit]
+			  [Edit]
+			  [➕ Add a rule]"
+		`);
+	});
+
+	it("a rule turned off stays on the panel and deletes nothing until it's on again", async () => {
+		const s = setup();
+		const session = s.deliver();
+		await play(session, [
+			open(),
+			...addRuleSteps({ in: ["auto"], after: "1s" }),
+			{ click: "Edit" },
+			{ click: "Turn this rule off" },
+		]);
+		expect(await storedRules(s.guild.id)).toMatchObject([
+			{ id: 1, disabled: true },
+		]);
+		await play(session, [{ click: "‹ Cancel" }]);
+		expect(shows(session)).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /autodelete):
+			  ## 🧹 Autodelete
+			  -# 1 rule
+			  ⏸️ **Off** · #auto · after 1 second
+			  -# Every message
+			  [‹ All settings]
+			  [Edit]
+			  [➕ Add a rule]"
+		`);
+		const kept = t.discord.userSends(s.auto, s.member, "kept");
+		await expectNotDeleted(kept, 1500);
+		await play(session, [
+			{ click: "Edit" },
+			{ click: "Turn this rule on" },
+		]);
+		const deleted = t.discord.userSends(s.auto, s.member, "deleted");
+		await waitForDelete(deleted);
 	});
 
 	describe("who may", () => {
-		const addPrefix = add("prefix", [
-			str("prefix", "!!"),
-			str("time", "1s"),
-		]);
-
-		it("add: Manage Server, or the manage-bot role, and also Manage Messages", async () => {
+		it("Manage Server and Manage Messages", async () => {
 			const s = setup();
-			expect(
-				await says(s.general, s.mod, addPrefix),
-			).toMatchInlineSnapshot(
-				`"× Error: You need permisison to \`Manage Server\` to use this command"`,
+			const session = s.deliver();
+			await play(session, [open("mod")]);
+			expect(shows(session, "mod")).toMatchInlineSnapshot(`
+				"inter·punct (only mod, mod used /autodelete):
+				  :error: You need the **Manage Server** permission to use /autodelete."
+			`);
+			await play(session, [open("admin")]);
+			expect(shows(session, "admin")).toMatchInlineSnapshot(`
+				"inter·punct (only admin, admin used /autodelete):
+				  :error: You need the **Manage Messages** permission to use /autodelete."
+			`);
+			await play(session, [open("admin-mod")]);
+			expect(shows(session, "admin-mod")).toContain("## 🧹 Autodelete");
+		});
+	});
+
+	describe("when inter·punct can't delete", () => {
+		it("in a rule's channel: the page and the card say where", async () => {
+			const s = setup({ denyBotInAuto: true });
+			const session = s.deliver();
+			const steps = addRuleSteps({ in: ["auto"], after: "1m" });
+			await play(session, [open(), ...steps.slice(0, -1)]);
+			expect(shows(session)).toContain(
+				"⚠️ I can't delete messages in #auto: give @inter·punct **Manage Messages** there",
 			);
-			await setManagerRole(s);
-			expect(
-				await says(s.general, s.mod, addPrefix),
-			).toMatchInlineSnapshot(
-				`"× Error: You need permisison to \`Manage Server\` or the role @bot managers to use this command"`,
-			);
-			expect(
-				await says(s.general, s.manager, addPrefix),
-			).toMatchInlineSnapshot(
-				`"× Error: You need permisison to \`Manage Messages\` to use this command"`,
-			);
-			expect(await says(s.general, s.managerMod, addPrefix)).toContain(
-				"These types of messages will be automatically deleted",
-			);
+			await play(session, steps.slice(-1));
+			expect(shows(session)).toMatchInlineSnapshot(`
+				"inter·punct (only owner, edited, owner used /autodelete):
+				  ## 🧹 Autodelete
+				  -# 1 rule
+				  #auto · after 1 minute
+				  -# Every message
+				  ⚠️ I can't delete messages in #auto: give @inter·punct **Manage Messages** there
+				  [‹ All settings]
+				  [Edit]
+				  [➕ Add a rule]"
+			`);
 		});
 
-		it("list and remove: Manage Server or the manage-bot role", async () => {
-			const s = setup();
-			await run(s.general, s.owner, addPrefix);
-			const list = [sub("list")];
-			const remove = [sub("remove", [str("rule", "1")])];
-			expect(await says(s.general, s.mod, list)).toMatchInlineSnapshot(
-				`"× Error: You need permisison to \`Manage Server\` to use this command"`,
-			);
-			expect(await says(s.general, s.mod, remove)).toMatchInlineSnapshot(
-				`"× Error: You need permisison to \`Manage Server\` to use this command"`,
-			);
-			await setManagerRole(s);
-			expect(await says(s.general, s.manager, list)).toContain(
-				"1 - Remove messages starting with !!",
-			);
-			expect(await says(s.general, s.manager, remove)).toBe(
-				"✓ Removed rule",
-			);
-		});
-
-		it("add prefix/role/user: the bot needs Manage Messages in the server, not in this channel", async () => {
-			const lacking = setup({
+		it("anywhere: a rule for every channel says most channels", async () => {
+			const s = setup({
 				botPermissions:
 					ALL_PERMISSIONS &
 					~Perm.Administrator &
 					~Perm.ManageMessages,
 			});
-			expect(
-				await says(lacking.general, lacking.owner, addPrefix),
-			).toMatchInlineSnapshot(
-				`"× Error: <@<user:bot>> needs permisison to \`Manage Messages\` to use this command."`,
-			);
-			for (const options of [
-				add("role", [
-					roleOpt("role", lacking.muted.id),
-					str("time", "1s"),
-				]),
-				add("user", [
-					userOpt("user", lacking.mod.id),
-					str("time", "1s"),
-				]),
-			])
-				expect(
-					await says(lacking.general, lacking.owner, options),
-				).toContain(
-					"needs permisison to `Manage Messages` to use this command.",
-				);
-
-			const deniedHere = setup({ denyBotIn: ["general"] });
-			expect(
-				await says(deniedHere.general, deniedHere.owner, addPrefix),
-			).toContain(
-				"These types of messages will be automatically deleted",
-			);
-		});
-
-		it("add channel/textonly: the bot needs Manage Messages in the channel given", async () => {
-			const s = setup({ denyBotIn: ["auto"] });
-			for (const kind of ["channel", "textonly"])
-				expect(
-					await says(
-						s.general,
-						s.owner,
-						add(kind, [
-							chan("channel", s.auto.id),
-							str("time", "1s"),
-						]),
-					),
-				).toMatchInlineSnapshot(
-					`"× Error: <@<user:bot>> needs permission to \`Manage Messages\` in <#<channel:auto>> to use this command."`,
-				);
-			expect(
-				await says(
-					s.auto,
-					s.owner,
-					add("channel", [
-						chan("channel", s.general.id),
-						str("time", "1s"),
-					]),
-				),
-			).toContain(
-				"These types of messages will be automatically deleted",
-			);
-		});
-
-		it("the permissions are checked before the arguments", async () => {
-			const s = setup();
-			const soon = add("prefix", [
-				str("prefix", "!!"),
-				str("time", "soon"),
+			const session = s.deliver();
+			await play(session, [
+				open(),
+				...addRuleSteps({ from: ["mod"], after: "1m" }),
 			]);
-			expect(await says(s.general, s.member, soon)).toBe(
-				"× Error: You need permisison to `Manage Server` to use this command",
-			);
-			expect(await says(s.general, s.owner, soon)).toBe(
-				"× Error: error in argument [missing number]: missing number",
-			);
-		});
-	});
-
-	it("add: suggests durations while the time is typed", async () => {
-		const s = setup();
-		const ix = t.discord.autocomplete(s.general, s.owner, "autodelete", [
-			group("add", [
-				sub("prefix", [
-					str("prefix", "!!"),
-					{ type: 3, name: "time", value: "1h 2", focused: true },
-				]),
-			]),
-		]);
-		const r = await t.discord.waitForInteractionResponse(ix);
-		expect(r.data.choices.map((c: { value: string }) => c.value)).toEqual([
-			"1h ",
-			"1h 2sec",
-			"1h 2min",
-			"1h 2hr",
-		]);
-	});
-
-	describe("remove", () => {
-		it("a rule that isn't a number", async () => {
-			const s = setup();
-			expect(
-				await says(s.general, s.owner, [
-					sub("remove", [str("rule", "the first one")]),
-				]),
-			).toBe(
-				"× Error: error in argument [no rule specified]: no rule specified",
-			);
-			// the number at the start of a suggestion is the rule
-			await run(
-				s.general,
-				s.owner,
-				add("prefix", [str("prefix", "!!"), str("time", "1s")]),
-			);
-			expect(
-				await says(s.general, s.owner, [
-					sub("remove", [str("rule", "1 - prefix after 1 second")]),
-				]),
-			).toBe("✓ Removed rule");
-		});
-
-		async function suggest(
-			channel: FakeChannel,
-			user: FakeUser,
-			typed: string,
-		): Promise<string[] | undefined> {
-			const ix = {
-				...(t.discord as any).interactionBase(4, channel, user),
-				data: {
-					id: "1",
-					name: "autodelete",
-					type: 1,
-					options: [
-						sub("remove", [
-							{
-								type: 3,
-								name: "rule",
-								value: typed,
-								focused: true,
-							},
-						]),
-					],
-				},
-			};
-			t.discord.dispatch("INTERACTION_CREATE", ix);
-			const r = await t.discord.waitForInteractionResponse(ix, {
-				timeout: 3000,
-			});
-			return r.data.choices.map((c: { name: string; value: string }) => {
-				expect(c.value).toBe(c.name);
-				return t.discord.redact(c.name);
-			});
-		}
-
-		it("suggestions: every rule, or those whose number starts with what's typed", async () => {
-			const s = setup();
-			const kinds = [
-				add("channel", [chan("channel", s.auto.id), str("time", "1s")]),
-				add("prefix", [str("prefix", "!!"), str("time", "1 month")]),
-				add("role", [roleOpt("role", s.muted.id), str("time", "1h")]),
-				add("user", [userOpt("user", s.mod.id), str("time", "1h")]),
-				add("textonly", [
-					chan("channel", s.general.id),
-					str("time", "10s"),
-				]),
-			];
-			for (let i = 0; i < 2; i++)
-				for (const options of kinds)
-					await run(s.general, s.owner, options);
-			expect(await suggest(s.general, s.owner, ""))
-				.toMatchInlineSnapshot(`
-				[
-				  "1 - #auto after 1 second",
-				  "2 - prefix after 1 month",
-				  "3 - role after 1 hour",
-				  "4 - user after 1 hour",
-				  "5 - textonly after 10 seconds",
-				  "6 - #auto after 1 second",
-				  "7 - prefix after 1 month",
-				  "8 - role after 1 hour",
-				  "9 - user after 1 hour",
-				  "10 - textonly after 10 seconds",
-				]
+			expect(shows(session)).toMatchInlineSnapshot(`
+				"inter·punct (only owner, edited, owner used /autodelete):
+				  ## 🧹 Autodelete
+				  -# 1 rule
+				  Every channel · after 1 minute
+				  -# Every message from @mod
+				  ⚠️ I can't delete messages in most channels: give @inter·punct **Manage Messages**
+				  [‹ All settings]
+				  [Edit]
+				  [➕ Add a rule]"
 			`);
-			expect(await suggest(s.general, s.owner, "1")).toEqual([
-				"1 - #auto after 1 second",
-				"10 - textonly after 10 seconds",
-			]);
-		});
-
-		it("suggestions only for those who may remove rules", async () => {
-			const s = setup();
-			await run(
-				s.general,
-				s.owner,
-				add("prefix", [str("prefix", "secret"), str("time", "1s")]),
-			);
-			expect(await suggest(s.general, s.member, "")).toEqual([]);
-			await setManagerRole(s);
-			expect(await suggest(s.general, s.manager, "")).toEqual([
-				"1 - prefix after 1 second",
-			]);
 		});
 	});
 });
