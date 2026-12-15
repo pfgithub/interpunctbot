@@ -61,7 +61,7 @@ export function timedEvent<P>(def: TimedEvent<P>): TimedEvent<P> {
 }
 
 /** Schedules `event` in a guild (timed events belong to a guild: its data deletion clears them). */
-export async function schedule<P>(
+async function schedule<P>(
 	runtime: Runtime,
 	guildId: string | undefined,
 	event: TimedEvent<P>,

@@ -3,5 +3,5 @@
 
 /** Whether `v` is a JSON object; its keys are whatever the source sent. */
 export function isRecord(v: unknown): v is Record<string, unknown> {
-	return typeof v === "object" && v !== null && !Array.isArray(v);
+	return typeof v === "object" && v != null && !Array.isArray(v);
 }
