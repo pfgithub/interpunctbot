@@ -183,7 +183,7 @@ function panelButton(
 		return {
 			...common,
 			url: bad
-				? docsUrl("/invalid-url") + "?reason=" + encodeURIComponent(bad)
+				? docsUrl("/invalid-url.html") + "?reason=" + encodeURIComponent(bad)
 				: action.url!,
 		};
 	}

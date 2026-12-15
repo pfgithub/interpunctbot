@@ -71,7 +71,7 @@ describe("panelMessage", () => {
 				type: "button",
 				label: "Site",
 				disabled: false,
-				url: "https://interpunct.info/invalid-url?reason=URL%20must%20start%20with%20%60http%3A%2F%2F%60%20or%20%60https%3A%2F%2F%60",
+				url: "https://interpunct.info/invalid-url.html?reason=URL%20must%20start%20with%20%60http%3A%2F%2F%60%20or%20%60https%3A%2F%2F%60",
 			},
 			"UNSUPPORTED",
 		]);
