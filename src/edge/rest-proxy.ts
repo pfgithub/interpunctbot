@@ -135,18 +135,19 @@ export function createRestProxy(opts: RestProxyOptions): {
 } {
 	const log = opts.log ?? logger("edge proxy");
 	/**
-	 * Refuses a request for `reason` (counted and logged under the route's template, or
-	 * `_unmatched` for a route the policy doesn't allow; `shown` is then its path without ids).
+	 * Refuses a request: `refusal` is its class (the metric's label and REFUSED_HEADER),
+	 * `reason` what is logged. Counted and logged under the route's template, or
+	 * `_unmatched` for a route the policy doesn't allow (`shown` is then its path without ids).
 	 */
 	const refuse = (
 		res: http.ServerResponse,
-		cls: RestRefusal,
+		refusal: RestRefusal,
 		reason: string,
 		route: MatchedRoute | { method: string; shown: string },
 	) => {
 		const matched = "template" in route;
 		metrics.refused.inc({
-			reason: cls,
+			reason: refusal,
 			method: matched ? route.method : "_unmatched",
 			route: matched ? route.template : "_unmatched",
 		});
@@ -160,7 +161,7 @@ export function createRestProxy(opts: RestProxyOptions): {
 		if (matched && route.key === CALLBACK_ROUTE)
 			// the callback route has an :interaction param
 			opts.interactions?.refused(route.params.interaction!);
-		answerRefused(res, cls, reason);
+		answerRefused(res, refusal, reason);
 	};
 
 	const server = http.createServer((req, res) => {
@@ -362,7 +363,7 @@ function errorCode(body: Buffer): unknown {
 /** A 403 with the refusal's class in REFUSED_HEADER (./protocol.ts). */
 function answerRefused(
 	res: http.ServerResponse,
-	cls: RestRefusal,
+	refusal: RestRefusal,
 	reason: string,
 ): void {
 	const body = JSON.stringify({
@@ -372,7 +373,7 @@ function answerRefused(
 	res.writeHead(403, {
 		"content-type": "application/json",
 		"content-length": Buffer.byteLength(body),
-		[REFUSED_HEADER]: cls,
+		[REFUSED_HEADER]: refusal,
 	});
 	res.end(body);
 }
