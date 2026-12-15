@@ -554,7 +554,9 @@ describe("custom commands and quote lists", () => {
 			`);
 		});
 
-		it("lists edit turns a text command into a list", async () => {
+		it("KNOWN BUG: lists edit turns a saved reply into a list", async () => {
+			// command remove refuses saved replies (they're deleted in /command); lists edit
+			// replaces one with a quote list, and its text is lost
 			const s = await setup({ faq: "read the faq" });
 			await run(
 				s.general,
