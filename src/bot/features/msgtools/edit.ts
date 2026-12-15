@@ -66,16 +66,16 @@ export function editRefusal(ctx: Ctx, m: FetchedMessage): Response | undefined {
 export const editRoute = route({
 	prefix: "EDITMSG",
 	// the ids the bot put in its own custom_id
-	parse: ([channelId = "", messageId = "", value]) => ({
-		channelId: channelId as ChannelId,
-		messageId: messageId as MessageId,
-		value,
-	}),
+	parse: ([channelId, messageId, value]) =>
+		channelId && messageId
+			? {
+					channelId: channelId as ChannelId,
+					messageId: messageId as MessageId,
+					value,
+				}
+			: undefined,
 	async handle(ctx, { channelId, messageId, value }) {
-		const m =
-			channelId && messageId
-				? await ctx.discord.fetchMessage(channelId, messageId)
-				: undefined;
+		const m = await ctx.discord.fetchMessage(channelId, messageId);
 		if (!m) return fail("I can't find that message any more.");
 		const refused = editRefusal(ctx, m);
 		if (refused) return refused;
