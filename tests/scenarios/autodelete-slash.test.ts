@@ -11,7 +11,6 @@ import {
 	storedDeleteRule,
 	type RuleParts,
 	storedRules as storedAutodeleteRules,
-	waitForDelete as waitForDeleteOf,
 	expectNotDeleted as expectNotDeletedOf,
 } from "../harness/autodelete";
 import {
@@ -35,10 +34,10 @@ describe("/autodelete", () => {
 	});
 	const storedRules = (guildId: string) =>
 		storedAutodeleteRules(t.bot, guildId);
-	const waitForDelete = (msg: FakeMessage, timeout?: number) =>
-		waitForDeleteOf(t.discord, msg, timeout);
-	const expectNotDeleted = (msg: FakeMessage, waitMs: number) =>
-		expectNotDeletedOf(t.discord, msg, waitMs);
+	const expectNotDeleted = (
+		msg: FakeMessage,
+		until: Parameters<typeof expectNotDeletedOf>[2],
+	) => expectNotDeletedOf(t.discord, msg, until);
 
 	function setup(
 		opts: {
@@ -196,16 +195,15 @@ describe("/autodelete", () => {
 					messages: { type: "chat" },
 				}),
 			]);
-			const chat = t.discord.userSends(s.auto, s.member, "chatting");
 			const link = t.discord.userSends(
 				s.auto,
 				s.member,
 				"see https://example.com",
 			);
 			const owners = t.discord.userSends(s.auto, s.owner, "chatting");
-			await waitForDelete(chat);
-			await expectNotDeleted(link, 300);
-			await expectNotDeleted(owners, 0);
+			const chat = t.discord.userSends(s.auto, s.member, "chatting");
+			await expectNotDeleted(link, { after: chat });
+			await expectNotDeleted(owners, { after: chat });
 		});
 
 		it("a rule of no parts would delete everything: it can't be added", async () => {
@@ -679,13 +677,14 @@ describe("/autodelete", () => {
 			  [➕ Add a rule]"
 		`);
 		const kept = t.discord.userSends(s.auto, s.member, "kept");
-		await expectNotDeleted(kept, 1500);
+		// handled while the rule is off
+		await t.discord.barrier(s.auto);
 		await play(session, [
 			{ click: "Edit" },
 			{ click: "Turn this rule on" },
 		]);
 		const deleted = t.discord.userSends(s.auto, s.member, "deleted");
-		await waitForDelete(deleted);
+		await expectNotDeleted(kept, { after: deleted });
 	});
 
 	describe("who may", () => {
