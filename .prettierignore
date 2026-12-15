@@ -2,7 +2,7 @@ built
 node_modules
 package-lock.json
 website/package-lock.json
-src/bot/features/games/words.json
+src/bot/features/games/words.txt
 coverage
 result
 result-*

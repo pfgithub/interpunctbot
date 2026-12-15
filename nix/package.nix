@@ -1,6 +1,6 @@
 # The bot as a Nix package. Layout of the output:
 #   $out/lib/interpunct/            app root (package.json, built/, node_modules/, migrations/,
-#                                   src/bot/features/games/{goi,words}.json, config/emojis/)
+#                                   src/bot/features/games/goi.json and words.txt, config/emojis/)
 #   $out/bin/interpunct             the launcher (src/launcher.ts)
 #   $out/bin/interpunct-shard       one bot process without the launcher (development)
 #   $out/bin/interpunct-migrate     run knex migrations and exit
@@ -75,7 +75,7 @@ buildNpmPackage {
     mkdir -p $app $out/bin
     cp -r package.json built node_modules migrations $app/
     mkdir -p $app/src/bot/features/games $app/config
-    cp src/bot/features/games/{goi,words}.json $app/src/bot/features/games/
+    cp src/bot/features/games/{goi.json,words.txt} $app/src/bot/features/games/
     cp -r config/emojis $app/config/
 
     # native build leftovers (object files, gyp config, node-gyp) would pull python,
