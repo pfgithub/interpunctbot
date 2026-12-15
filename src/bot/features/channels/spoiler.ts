@@ -3,6 +3,7 @@
 // posts only the file.
 
 import { logger } from "../../../observability/log";
+import { fetchBytes } from "../../../lib/fetch-bytes";
 import {
 	arg,
 	command,
@@ -15,10 +16,13 @@ import {
 
 const log = logger("spoiler");
 
-async function download(url: string): Promise<Uint8Array> {
-	const res = await fetch(url);
-	if (!res.ok) throw new Error(`attachment download: HTTP ${res.status}`);
-	return new Uint8Array(await res.arrayBuffer());
+/** Discord's upload limit (25 MiB): a bigger file couldn't be posted again. */
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const TOO_LARGE = "That file is too big for me to post again: 25 MB at most.";
+
+/** The attachment's bytes, or "too large"; a download that stalls 30 seconds fails. */
+function download(url: string): Promise<Uint8Array | "too large"> {
+	return fetchBytes(url, { maxBytes: MAX_FILE_BYTES, timeoutMs: 30_000 });
 }
 
 const spoilerText = command({
@@ -44,13 +48,15 @@ const spoilerText = command({
 		const file = files[0]!; // exactly one, checked above
 		// all of it hidden: its own | are escaped, so a || in it doesn't end the spoiler
 		const hidden = text && `||${text.replace(/\|/g, "\\|")}||`;
+		const data = await download(file.url);
+		if (data === "too large") return fail(TOO_LARGE);
 		await ctx.discord.send(ctx.channelId, {
 			text: raw(`<@${ctx.user.id}> sent a spoiler: ${hidden}`),
 			files: [
 				{
 					name: file.filename,
 					spoiler: true,
-					data: await download(file.url),
+					data,
 					contentType: file.contentType,
 				},
 			],
@@ -78,20 +84,22 @@ const spoilerSlash = command({
 	},
 	run: (_ctx, { image }) =>
 		// deferred: the download can take a while
-		defer("public", async () =>
-			reply({
+		defer("public", async () => {
+			const data = await download(image.url);
+			if (data === "too large") return fail(TOO_LARGE);
+			return reply({
 				text: raw("Spoiler"),
 				files: [
 					{
 						name: image.filename,
 						spoiler: true,
-						data: await download(image.url),
+						data,
 						contentType: image.content_type,
 						description: image.description,
 					},
 				],
-			}),
-		),
+			});
+		}),
 });
 
 export const spoilerCommands = [spoilerText, spoilerSlash];
