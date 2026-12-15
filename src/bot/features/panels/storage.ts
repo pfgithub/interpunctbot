@@ -51,6 +51,9 @@ const PANEL: Check<SavedPanel> = object(
 	{ content: string },
 );
 
+/** How many saved panels the builder's menu lists. */
+const RECENT_PANELS = 10;
+
 function panels() {
 	return db()("panels");
 }
@@ -62,16 +65,17 @@ export type PanelListing = {
 	created_by: string;
 };
 
-/** The owner's ten most recently saved panels, newest first. */
+/** The owner's most recently saved panels (RECENT_PANELS of them), newest first. */
 export async function recentPanels(ownerId: string): Promise<PanelListing[]> {
 	const rows = (await panels()
 		.select(["name", "last_updated", "created_by"])
 		.where({ owner_id: ownerId })
 		.orderBy("last_updated", "desc")
-		.limit(10)) as PanelListing[];
+		.limit(RECENT_PANELS)) as PanelListing[];
 	return rows.map((r) => ({ ...r, last_updated: Number(r.last_updated) }));
 }
 
+/** The owner's saved panel `name`, read through its check, and when it was saved (ms). */
 export async function loadPanel(
 	ownerId: string,
 	name: string,

@@ -225,6 +225,145 @@ describe("welcome / goodbye messages", () => {
 		]);
 	});
 
+	it("welcome: a channel the setter can't send in is refused", async () => {
+		const s = setup();
+		const modRole = s.guild.addRole("mod", Perm.ManageGuild);
+		const mod = t.discord.createUser("mod");
+		s.guild.addMember(mod, [modRole]);
+		const hidden = s.guild.addChannel("staff-only", {
+			overwrites: [
+				{
+					id: modRole.id,
+					type: 0,
+					allow: 0n,
+					deny: Perm.ViewChannel | Perm.SendMessages,
+				},
+			],
+		});
+		const panel = await openPanel(s, mod);
+		const form = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(panel, mod, buttonIds(panel, "Edit")[0]!),
+		);
+		const answer = await t.discord.waitForInteractionResponse(
+			t.discord.submitLabelledModal(
+				s.config,
+				mod,
+				form.data.custom_id,
+				{
+					channel: { type: 8, values: [hidden.id] },
+					message: { type: 4, value: "hi {Mention}" },
+				},
+				{ message: panel },
+			),
+		);
+		expect(t.discord.redact(textOf(answer.data))).toContain(
+			"You can't send messages in <#<channel:staff-only>>, so I won't post there for you",
+		);
+		await nothingSent(() =>
+			s.guild.addMember(t.discord.createUser("newbie")),
+		);
+	});
+
+	it("Edit on a welcome as posted (Apps → interpunct): the welcome's form, and saving it edits that message too", async () => {
+		const s = setup();
+		await save(
+			s,
+			"welcome",
+			s.welcome,
+			"Hi {Name}! Welcome, {Mention}. Bye {Name}.",
+		);
+		await join(s, s.welcome, "new one");
+		const greet = t.discord.botMessagesIn(s.welcome).at(-1)!;
+		expect(t.discord.redact(greet.content)).toBe(
+			"Hi new one! Welcome, <@<user:new one>>. Bye new one.",
+		);
+		const ix = t.discord.messageCommand(greet, s.owner, "interpunct");
+		await t.discord.waitForInteractionResponse(ix);
+		const menu = t.discord.replyMessage(ix);
+		const form = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(menu, s.owner, buttonIds(menu, "Edit")[0]!),
+		);
+		expect(form.type).toBe(9);
+		// the welcome setting's form, with its template, not the plain message editor
+		expect(JSON.stringify(form.data)).toContain(
+			"Hi {Name}! Welcome, {Mention}. Bye {Name}.",
+		);
+		const saved = t.discord.submitLabelledModal(
+			s.welcome,
+			s.owner,
+			form.data.custom_id,
+			{
+				channel: { type: 8, values: [s.welcome.id] },
+				message: { type: 4, value: "Hello {Mention} ({Name})" },
+			},
+			{ message: menu },
+		);
+		await t.discord.waitForInteractionResponse(saved);
+		await sleep(200);
+		expect(t.discord.redact(greet.content)).toBe(
+			`Hello <@<user:new one>> (new one)`,
+		);
+	});
+
+	it("welcome: a message longer than a message holds once filled in is refused", async () => {
+		const s = setup();
+		const panel = await openPanel(s);
+		const form = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(panel, s.owner, buttonIds(panel, "Edit")[0]!),
+		);
+		const answer = await t.discord.waitForInteractionResponse(
+			t.discord.submitLabelledModal(
+				s.config,
+				s.owner,
+				form.data.custom_id,
+				{
+					channel: { type: 8, values: [s.welcome.id] },
+					message: {
+						type: 4,
+						value: "a".repeat(1990) + " {Mention}",
+					},
+				},
+				{ message: panel },
+			),
+		);
+		expect(t.discord.redact(textOf(answer.data))).toContain(
+			"That's too long: a message holds 2000 characters, and this one comes to 2014 with {Mention} and {Name} filled in. Shorten it.",
+		);
+		await nothingSent(() =>
+			s.guild.addMember(t.discord.createUser("newbie")),
+		);
+	});
+
+	it("Edit on a welcome without {Mention}, saved with one: the setting changes, the posted message stays", async () => {
+		const s = setup();
+		await save(s, "welcome", s.welcome, "Hello there!");
+		await join(s, s.welcome, "new one");
+		const greet = t.discord.botMessagesIn(s.welcome).at(-1)!;
+		const ix = t.discord.messageCommand(greet, s.owner, "interpunct");
+		await t.discord.waitForInteractionResponse(ix);
+		const menu = t.discord.replyMessage(ix);
+		const form = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(menu, s.owner, buttonIds(menu, "Edit")[0]!),
+		);
+		const answer = await t.discord.waitForInteractionResponse(
+			t.discord.submitLabelledModal(
+				s.welcome,
+				s.owner,
+				form.data.custom_id,
+				{
+					channel: { type: 8, values: [s.welcome.id] },
+					message: { type: 4, value: "Hi {Mention}!" },
+				},
+				{ message: menu },
+			),
+		);
+		expect(t.discord.redact(textOf(answer.data))).toContain(
+			"I left this one as it was: it doesn't show who it was for.",
+		);
+		await sleep(200);
+		expect(greet.content).toBe("Hello there!");
+	});
+
 	it("welcome: a config stored by the old bot keeps pinging what it mentions", async () => {
 		t.discord.allowPings(); // the role ping is the point
 		const guild = t.discord.createGuild();

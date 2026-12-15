@@ -355,7 +355,7 @@ describe("autodelete", () => {
 		// Pausing the rule after repeated denials is in autodelete-permissions.test.ts.
 		const s = setup();
 		await addRule(s, { in: ["auto"], after: "1s" });
-		const botRole = s.guild.roles.find((r) => r.name === "inter·punct")!;
+		const botRole = s.guild.botRole;
 		s.guild.setRolePermissions(
 			botRole,
 			ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.ManageMessages,
@@ -364,7 +364,22 @@ describe("autodelete", () => {
 		const msg2 = t.discord.userSends(s.auto, s.member, "or this");
 		expect((await waitForDelete(msg)).status).toBe(403);
 		expect((await waitForDelete(msg2)).status).toBe(403);
-		await sleep(300);
+		// both deletes have run, and neither failure was reported
+		const deleteRun = {
+			event: "memoryTimedEventRan",
+			guild: s.guild.id,
+			kind: "delete_message",
+		} as const;
+		await t.bot.waitForEvent(deleteRun, { count: 2 });
+		const reported = t.bot
+			.events()
+			.filter(
+				(e) =>
+					e.event === "memoryTimedEventRan" &&
+					e.guild === s.guild.id &&
+					!e.ok,
+			);
+		expect(reported).toEqual([]);
 		expect(await errorsFor(s.guild.id)).toEqual([]);
 	});
 });

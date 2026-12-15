@@ -3,10 +3,10 @@ import {
 	GatewayOpcodes,
 	PresenceUpdateStatus,
 } from "discord-api-types/v10";
-import type { Bot } from "../app";
-import { listingToken } from "../../config";
-import { logger } from "../../observability/log";
-import { env } from "../../env";
+import type { Bot } from "./app";
+import { listingToken } from "../config";
+import { logger } from "../observability/log";
+import { env } from "../env";
 
 const log = logger("activity");
 

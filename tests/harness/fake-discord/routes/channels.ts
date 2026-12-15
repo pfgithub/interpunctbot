@@ -19,13 +19,8 @@ export function channelRoutes(fake: FakeDiscord): void {
 		if (body.topic !== undefined) channel.topic = body.topic;
 		if (body.parent_id !== undefined) channel.parent_id = body.parent_id;
 		if (body.permission_overwrites !== undefined) {
-			channel.permission_overwrites = body.permission_overwrites.map(
-				(o: SentJson) => ({
-					id: o.id,
-					type: Number(o.type) as 0 | 1,
-					allow: BigInt(o.allow ?? 0),
-					deny: BigInt(o.deny ?? 0),
-				}),
+			channel.permission_overwrites = overwritesFrom(
+				body.permission_overwrites,
 			);
 		}
 		const api = {
@@ -63,14 +58,7 @@ export function channelRoutes(fake: FakeDiscord): void {
 			throw new DiscordError(400, 50035, "Invalid Form Body");
 		const channel = guild.addChannel(body.name, {
 			type: body.type ?? 0,
-			overwrites: (body.permission_overwrites ?? []).map(
-				(o: SentJson) => ({
-					id: o.id,
-					type: Number(o.type) as 0 | 1,
-					allow: BigInt(o.allow ?? 0),
-					deny: BigInt(o.deny ?? 0),
-				}),
-			),
+			overwrites: overwritesFrom(body.permission_overwrites ?? []),
 			parent_id: body.parent_id ?? undefined,
 			topic: body.topic ?? undefined,
 		});
@@ -100,4 +88,14 @@ export function channelRoutes(fake: FakeDiscord): void {
 			},
 		};
 	});
+}
+
+/** Permission overwrites as a request sends them (bits as strings), as the fake keeps them. */
+function overwritesFrom(sent: SentJson[]) {
+	return sent.map((o) => ({
+		id: o.id,
+		type: Number(o.type) as 0 | 1,
+		allow: BigInt(o.allow ?? 0),
+		deny: BigInt(o.deny ?? 0),
+	}));
 }

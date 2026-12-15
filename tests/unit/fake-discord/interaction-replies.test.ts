@@ -37,18 +37,20 @@ describe("storeInteractionReplies: followups", () => {
 			{ name: "x" },
 		);
 		const hook = `/webhooks/${d.applicationId}/${ix.token}`;
+		// a followup answers with its message only when asked to (?wait=true), as Discord's does
+		const followup = `${hook}?wait=true`;
 		await call(d, "POST", `/interactions/${ix.id}/${ix.token}/callback`, {
 			type: 5,
 		});
 		const reply = d.replyMessages.get(ix.id)!;
 		expect(reply.flags & (1 << 7)).toBe(1 << 7);
 
-		const first = await call(d, "POST", hook, { content: "done" });
+		const first = await call(d, "POST", followup, { content: "done" });
 		expect(first.body.id).toBe(reply.id);
 		expect(reply.content).toBe("done");
 		expect(reply.flags & (1 << 7)).toBe(0);
 
-		const second = await call(d, "POST", hook, {
+		const second = await call(d, "POST", followup, {
 			content: "only you",
 			flags: 64,
 		});

@@ -34,6 +34,7 @@ import {
 import { logNotice } from "./logs";
 import { loadTicketConfig, type TicketConfig } from "./storage";
 import type { ChannelId, RoleId, UserId } from "../../../lib/snowflake";
+import { auditReason } from "../../../lib/text";
 
 const log = logger("tickets");
 
@@ -217,7 +218,7 @@ async function close(
 			name: closingName(channel.name ?? ""),
 			topic: withMark(topic, "closing"),
 		},
-		"Ticket closed by <@" + closer.id + ">",
+		auditReason("Ticket closed", closer),
 	);
 	// scheduled as soon as the channel is named closing-: a 🗑️ (or Close) that sees the
 	// name, even in another process, finds the delete and leaves the ticket alone. Not before

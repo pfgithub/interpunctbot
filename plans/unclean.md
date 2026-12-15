@@ -19,7 +19,7 @@
 
 ## Not checked yet, but worth a pass
 
-3. **Function size and complexity.** eslint holds `src` and `demo` at 150 lines per function and complexity 30 (`eslint.config.mjs`), outside the framework, the docs, the bot's own files (`src/bot/*.ts`) and tests. Lower both as functions are split. Over 100 lines or complexity 25, under the rule: `db/guild-deletion.ts` `createGuildDeletions` (148; C, kept: a closure factory whose functions share its per-guild timers and queues), `panels/builder-view.ts` `renderMessage` (118) (B), `demo/flow/modal-answers.ts` `modalAnswers` (119), `demo/main.ts` `runDemo` (105) and an arrow function in `demo/ui/editor/canvas.tsx` (107), and the most complex `canvas.tsx` `slotSpan` (29), `demo/flow/format.ts` `describeStep` (28) and `demo/flow/runner.ts` `start` (27) (B). Outside the rule (D): `discord-facade.ts` `createDiscordFacade` (302 lines, one small method per Discord call), `embed.ts`'s formatter (complexity 27) and `feature.ts`'s constructor (26). In the harness (D): `start-bot.ts` `runBot` (148) and `bot.ts` `useBot` (101).
+3. **Function size and complexity.** eslint holds `src` and `demo` at 150 lines per function and complexity 30 (`eslint.config.mjs`), outside the framework, the docs, the bot's own files (`src/bot/*.ts`) and tests. Lower both as functions are split. Over 100 lines or complexity 25, under the rule: `db/guild-deletion.ts` `createGuildDeletions` (148; C, kept: a closure factory whose functions share its per-guild timers and queues), `panels/builder-view.ts` `renderMessage` (118) (B), `demo/flow/modal-answers.ts` `modalAnswers` (119), `demo/main.ts` `runDemo` (105) and an arrow function in `demo/ui/editor/canvas.tsx` (107), and the most complex `canvas.tsx` `slotSpan` (29), `demo/flow/format.ts` `describeStep` (28) and `demo/flow/runner.ts` `start` (27) (B). Outside the rule (D): `discord-facade.ts` `createDiscordFacade` (302 lines, one small method per Discord call), `embed.ts`'s formatter (complexity 27) and `feature.ts`'s constructor (26).
 
 4. **Type design.** Checked outside the framework, the docs and the harness: the flow runner's step result and the demo editor's fields are tagged unions, game command specs take the framework's `CommandDocs`, and earlier passes typed the style samples' route, the help panel's place, panels' saved-panel values, the games' button names, battleship's ships and the config file. `?: … | null` left there means three states (not loaded, none, a value: `transport/guilds.ts` `systemChannelId`) or a Discord or database shape; the `Record`s keyed by data are stored JSON read through null-prototype objects. Left:
     - **Branded ids:** `src/lib/snowflake.ts` has `GuildId`, `ChannelId`, `UserId`, `RoleId` and `MessageId`. They are branded where they enter: the ctx, `GuildState`'s views, the facade's responses, the argument parsers, stored-json's `snowflake.*` checks, the gateway payloads feature hooks and collectors get (`framework/payloads.ts`), an entity select's ids (`ctx.input.channels`, `roles`, `users`, `mentionables`) and, in features, the bot's own custom_id parts and string-select options. `GuildLookup` and the features whose settings hold ids take them. `DiscordFacade` and `GuildState` take them too (GuildState brands the gateway's ids in its event handlers; app.ts brands the stored server ids `src/db` gives it). Left: features with no stored ids (debug, logging, speedrun, games, …) and `src/db` take `string`; `edge/` keeps plain strings on purpose (it only counts and caps by id, and passes no id from one kind to another).
@@ -135,8 +135,8 @@ with no single feature go to D.
 - **C:** `src/db`, `src/jobs`, `src/migrate.ts` and `migrations/`. Features: `autoban`,
   `autodelete`, `custom-commands`, `pinbottom`, `quickrank`, `settings`, `tickets`,
   `welcome`.
-- **D:** `src/bot/framework`, `src/docs`, and the files directly in `src/bot` and
-  `src/bot/events`, with `features/index.ts`. Also `tests/harness`, `tests/fixtures`,
+- **D:** `src/bot/framework`, `src/docs`, and the files directly in `src/bot` (and the
+  former `src/bot/events`), with `features/index.ts`. Also `tests/harness`, `tests/fixtures`,
   `tests/unit`, and the scenario tests of no single feature.
 
 A session says in its report which files it read, so none is skipped.
@@ -157,11 +157,10 @@ D's share (framework, docs, the bot's own files, tests/harness, tests/unit, test
     - `design.ts` is a feature-level format (welcome, tickets, panels), not framework; it uses raw component and button style numbers throughout.
     - `text.ts`' `TextRegistry` re-indexes `FeatureRegistry.text` for the dispatcher alone; `deleteAfter` keeps `runTextCommand` waiting until the delete.
     - `Arg.kind` is a free string compared to literals (`"words"` also stands for "takes the rest"); the snowflake pattern is written four ways in `args.ts`.
-    - `layout.ts` and `message.ts` copy the row check and the reply reference; "This form is out of date" is worded twice (`interactions.ts`, `elements.ts`).
+    - "This form is out of date" is worded twice (`interactions.ts`, `elements.ts`).
 - **Docs:**
     - `sitegen.ts`' sidebar lists the help pages by path prefix in an order of its own, not `help/catalog.ts`' categories; deriving it changes the website's sidebar, so it waits for the help paths (paths from the feature would make a feature's pages one group).
     - `DocsPage`/`RegisteredPage` could be a union of command, topic and error pages (a command page's `summaries.usage` is the only optional part that says which).
-- **Bot files:** `src/bot/events/` holds a periodic job (`activity.ts`) and a text fallback, not gateway events.
 - **Tests:**
     - `tests/unit/framework/memory-db.ts` runs only the baseline migration, so its "real schema" is the baseline's.
 
@@ -177,6 +176,111 @@ soccer's steps as a table, the help panel and battleship's `move` split by kind.
   browser test to pin them first (Playwright isn't a dependency and CI installs no
   browser); pure parts can move to a tested module the way `captions.ts` and
   `editor/controls.ts` did.
+
+## Left after B's full pass (games)
+
+B read every file of `src/bot/features/games/` (index, commands, docs, old-buttons,
+play, game-metrics, `shared/*`, and each game's `game.ts`, `command.ts` and `rules.ts`,
+battleship's `old-boards.ts` included) and the games' tests (`tests/unit/games/*`,
+`button-games`, `games-*`, `battleship`, `reaction-games`, `random-word` scenarios).
+Fixed: the board games' unused `turn`, one "This button doesn't do anything" answer, the
+help page's Give Up line, rock paper scissors' Cancel refusal, infinite tic tac toe's
+answer to someone outside the game, trivia's letter emoji and random word's trophies, and
+a checkers test that couldn't fail. Left:
+
+- **Framework (D):** `MAX_ROW_BUTTONS` isn't exported, so `shared/lobby.ts` `withRematch`
+  writes 5 itself.
+- **Games (B):**
+    - `game-metrics.ts` `ENDS` keeps how each game ends apart from the game, typed
+      `(state: never)` and cast back in `counted`; each game could export its own ending
+      beside its state.
+    - `shared/game-command.ts` imports `GameId` from `play.ts` (shared code depending on
+      the picker); it could live in `shared/kinds.ts` beside `GameName`.
+    - `play.ts` `Entry.launch` returns the string `"posted"` for a posted game.
+    - The board games answer "You can't make that move." both out of turn and to someone
+      outside the game (`shared/board-game.ts` `playPress`), where the other games say
+      which (`turnOf`); tests pin today's text.
+    - Only rock paper scissors and the calculator read their stored state through a
+      `state:` check; the other games trust the row (battleship's boards cast it in
+      `startedOf`).
+    - The regional-indicator letter (`0x1f1e6 + i`) is written in trivia and battleship's
+      `drawPlayerGrid`; battleship's `Seen` has `won?`/`reason?` that are one result, and
+      `axisOf` reads any mode but "x" as "y".
+
+## Left after B's full pass (fun, styles, panels, help)
+
+B read every file of `src/bot/features/{fun,styles,panels,help}` and their tests:
+`fun.test.ts`, `styles.test.ts`, `help-panel.test.ts`, `panel-buttons.test.ts`,
+`panels-wire.test.ts` and the unit tests in `tests/unit/features` (`fun`, `panels`,
+`panel-builder`, `styles-samples`). Fixed: award's two `shownName`s, the unused
+parameter of the joke `notFound`, minesweeper's group check, the limits written as 25,
+2000 and 4000, the styles selects' kind as any string, the styles panel's stored counts
+without a check, a preview's role button with no role (KNOWN BUG, then fixed), and two
+fixed sleeps in the tests (styles, panels-wire). Left:
+
+- **Framework (D):**
+    - `MAX_LABEL` (80) is in `framework/limits.ts` but not exported, so
+      `panels/panel.ts` defines its own.
+    - Discord's 100-character limit on a select option's label and value and on an
+      autocomplete suggestion's name has no constant: `help/panel.ts` and
+      `panels/builder-view.ts` write `100`.
+    - The help panel's Share casts its container to `Block<never>`
+      (`sharedLayout`): the share leaves out every button, but the type still carries
+      the panel's messages.
+- **No stored-state check:** the `/panel` builder (its state holds a design) and the help
+  panel (`Page` is a union) are elements without `state:`. The help panel looks up a
+  stored category id with `HELP_CATEGORIES.find(...)!`, so a help message stored before a
+  category's id changed fails to render, and it has no `home` to redraw from.
+- **Smaller:**
+    - `fun/tools.ts` `color` takes any word as a hex code and builds the image URL by hand.
+    - `fun/jokes.ts` `load` ignores every error deleting the command message, not only a
+      missing permission.
+    - `panels/panel.ts` `urlProblem` shows the URL parser's exception text to the member.
+    - `styles/errors.ts` makes a user `"0" as UserId` to stand for "someone without
+      Manage Server".
+    - `panels/builder.ts`' `decode` and `editPicked` cast to `BuilderMsg` and to a
+      per-message handler type: a correlated union TypeScript can't follow.
+
+## Left after B's full pass (demo, harness)
+
+Read in full: in `tests/harness`, `autodelete`, `conversation`, `docs-dump`, `dump-docs.cjs`,
+`dump-registration.cjs`, `dump-renders.cjs`, `fake-discord-serve`, `fast-timers.cjs`, `games`,
+`global-setup`, `latency`, `layout`, `no-network.cjs`, `node-flags`, `panels`, `quickrank`,
+`route-names`, `slash-options`, `smoke`, `test-db`, `tickets`, and in `fake-discord/`
+`text`, `routes/applications`, `routes/channels`, `routes/users`. In `demo/`: `editor-server`,
+`fonts`, `main`, `static`, `worktree`, `features/ux-samples/*`, `flow/modal-answers`,
+`flow/slash`, `flow/view`, `flow/wait`, `ui/captions`, `ui/share`, `ui/editor/checks`,
+`ui/editor/compact`, `ui/editor/paths`. Read in part (the parts with Discord's type
+numbers): `fake-discord.ts`, `fake-discord/{actions,interactions,world}`. Searched only
+(bare catches, `any`, nested ternaries, history comments), not read line by line:
+`fake-discord/{gateway,rest,protocol}`, `demo/server.ts`, `flow/{runner,format}`, and the UI
+(`ui/{app,render,playback,markdown}`, `ui/editor/{page,canvas,model,controls}`). Not read:
+the files D is splitting and `fake-discord/waiting.ts`/`start-bot.ts` (another change).
+
+Fixed: Discord's types named from `discord-api-types` across the fake, the panels and ticket
+harness and `slash-options` (renamed `subcommand`, `stringOption`, …); `guild.botRole` in place
+of 18 searches by name; one overwrite parser in the channel routes; `layout.ts` without its
+nested ternaries; the demo samples use the framework's exports; the editor's checks use
+`limits.ts`; `--editor`'s port is checked. Left:
+
+- **`games.ts` `savedGame`** parses an element's custom_id with its own regex
+  (`#E|<kind>|<id>|<stage>|`); a parser from the framework would keep one copy of the format (D).
+- **`autodelete.ts` `expectNotDeleted`** sleeps `waitMs` and then checks: a fixed-window negative
+  check, as the flakiness list has.
+- **The fake looks a user up across its guilds' members twice** (`routes/users.ts` GET
+  /users/:user, `routes/channels.ts` POST /users/@me/channels): a `fake.userById`.
+- **Two text forms of a message's controls:** `demo/flow/view.ts` `controlsText` and
+  `tests/harness/layout.ts` `layoutText` each write buttons and selects as text, with different
+  rules (link URLs and "(off)" on a section's button only in the harness's).
+- **`demo/flow/slash.ts` `buildSlashOptions`** wraps the options back up with
+  `path.indexOf(word)`, which finds the wrong level when a group and its subcommand share a name.
+- **`demo/flow/modal-answers.ts` `modalAnswers`** is 120 lines of closures; the field values and
+  the required check could be functions of their own.
+- **`demo/ui/editor/compact.ts`** calls `JSON.stringify` `q` and indexes button styles by number.
+- **`tests/harness/smoke.ts`** waits a fixed second after GUILD_CREATE: it runs against a
+  deployed bot, which sends no test events.
+- **`wire.ts` `lines`** compares `c.body?.type === 4` (an interaction response's type) (D, with
+  its split).
 
 # Confirmation pass
 

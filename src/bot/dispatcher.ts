@@ -15,10 +15,7 @@ import {
 } from "./framework/text";
 import { globalConfig } from "../config";
 import { loadPrefix } from "./features/settings/storage";
-import {
-	mentionReply,
-	unknownCommandFallbacks,
-} from "./events/unknown-command";
+import { mentionReply, unknownCommandFallbacks } from "./unknown-command";
 import { reportError } from "../observability/report-error";
 import { runInBackground } from "../observability/background";
 import { logCommand, logger } from "../observability/log";

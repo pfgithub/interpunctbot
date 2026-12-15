@@ -124,9 +124,7 @@ describe("panel buttons", () => {
 		/** guild where `cool` sits below the bot's role, so the bot can grant it. */
 		function roleSetup() {
 			const s = setup();
-			const botRole = s.guild.roles.find(
-				(r) => r.name === "inter·punct",
-			)!;
+			const botRole = s.guild.botRole;
 			const cool = s.guild.addRole("cool");
 			botRole.position = 10;
 			t.discord.deliverGuild(s.guild);

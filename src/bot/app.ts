@@ -25,7 +25,7 @@ import { featureList } from "./features/list";
 import { guildSettings } from "./features/settings/storage";
 import { countAbandoned } from "./features/games";
 import { reportRestart, restartMarkerPath } from "./features/debug/restart";
-import { updateActivity } from "./events/activity";
+import { updateActivity } from "./activity";
 import GuildRow from "../db/guild-row";
 import { createGuildDeletions } from "../db/guild-deletion";
 import { TimedEvents } from "../jobs/timed-events";

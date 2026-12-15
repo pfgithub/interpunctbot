@@ -42,23 +42,21 @@ const RESPONSE = object(
 	{ results: arrayOf(QUESTION) },
 );
 
-/** the trivia help page, linked from the permission errors */
-
 const ANSWER_MS = 20_000;
 /** the "Time Left" edits stop after this, if the answers haven't closed by then */
 const EDIT_FOR_MS = 30_000;
 
 const LETTERS = "abcdefghijklmnopqrstuvwxyz";
+/** The regional indicator for the `i`th letter: 🇦 🇧 🇨 … */
+const letterEmoji = (i: number) => String.fromCodePoint(0x1f1e6 + i);
 /** An answer's emoji: its first letter or digit, or *️⃣. */
 function firstCharacterEmoji(answer: string): string {
 	const c = answer.charAt(0).toLowerCase();
 	if (/^[0-9]$/.test(c)) return c + "️⃣";
 	const i = LETTERS.indexOf(c);
-	if (c && i !== -1) return String.fromCodePoint(0x1f1e6 + i);
+	if (c && i !== -1) return letterEmoji(i);
 	return "*️⃣";
 }
-/** 🇦 🇧 🇨 …, when two answers start with the same character */
-const inOrder = (i: number) => String.fromCodePoint(0x1f1e6 + i);
 
 /** how long opentdb.com may take to answer */
 const FETCH_TIMEOUT_MS = 10_000;
@@ -116,7 +114,8 @@ export async function trivia(ctx: Ctx): Promise<Response> {
 		.sort()
 		.map((name) => ({ name, emoji: firstCharacterEmoji(name) }));
 	if (new Set(answers.map((a) => a.emoji)).size !== answers.length)
-		answers.forEach((a, i) => (a.emoji = inOrder(i)));
+		// two answers start with the same character: 🇦 🇧 🇨 … in order
+		answers.forEach((a, i) => (a.emoji = letterEmoji(i)));
 
 	// the game is played in the channel after the answer
 	const answer =

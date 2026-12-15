@@ -437,12 +437,7 @@ export function wireMessage(msg: LegacyMessage): WireMessage {
 	const rows = msg.rows ?? [];
 	if (rows.length > MAX_ROWS)
 		throw new Error(`more than ${MAX_ROWS} component rows`);
-	for (const row of rows)
-		if (
-			row.length > MAX_ROW_BUTTONS ||
-			(row.length > 1 && row.some((c) => c.type !== "button"))
-		)
-			throw new Error("a row has up to 5 buttons, or one select menu");
+	rows.forEach(checkRow);
 	let index = 0;
 	const json: WireMessage = {
 		// a reply is split before it gets here (text.ts, interactions.ts); this cuts what
@@ -461,14 +456,33 @@ export function wireMessage(msg: LegacyMessage): WireMessage {
 		(msg.silent ? d.MessageFlags.SuppressNotifications : 0) |
 		(msg.suppressEmbeds ? d.MessageFlags.SuppressEmbeds : 0);
 	if (flags) json.flags = flags;
-	if (msg.replyTo) {
-		json.message_reference = {
-			message_id: msg.replyTo,
-			fail_if_not_exists: true,
-		};
-		if (msg.replyPing) json.allowed_mentions.replied_user = true;
-	}
+	setReply(json, msg);
 	return json;
+}
+
+/** Throws for a row Discord refuses: more than five buttons, or a select menu with others. */
+export function checkRow(row: Row<unknown>): void {
+	if (
+		row.length > MAX_ROW_BUTTONS ||
+		(row.length > 1 && row.some((c) => c.type !== "button"))
+	)
+		throw new Error("a row has up to 5 buttons, or one select menu");
+}
+
+/**
+ * With `replyTo`, makes the JSON a reply to that message (failing if it's gone), which
+ * notifies its author with `replyPing`.
+ */
+export function setReply(
+	json: Pick<WireMessage, "allowed_mentions" | "message_reference">,
+	to: { replyTo?: string; replyPing?: boolean },
+): void {
+	if (!to.replyTo) return;
+	json.message_reference = {
+		message_id: to.replyTo,
+		fail_if_not_exists: true,
+	};
+	if (to.replyPing) json.allowed_mentions.replied_user = true;
 }
 
 /** The uploads as the JSON's `attachments` (ids: their index among the files). */

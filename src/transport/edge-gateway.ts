@@ -22,7 +22,7 @@ import { testEvent, testEventsOn } from "../observability/test-events";
 
 const log = logger("gateway");
 
-/** The presence the shards identify with; the "ip!help on N servers" activity follows once ready (src/bot/events/activity.ts). */
+/** The presence the shards identify with; the "ip!help on N servers" activity follows once ready (src/bot/activity.ts). */
 const INITIAL_PRESENCE: GatewayPresenceUpdateData = {
 	activities: [],
 	afk: false,

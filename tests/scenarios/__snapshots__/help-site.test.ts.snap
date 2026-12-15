@@ -527,7 +527,7 @@ inter·punct:
 you:
   ip!rank @member sub-10
 inter·punct:
-  @you, @you, No roles were given. member already has @SUB-10"
+  @you, No roles were given. member already has @SUB-10"
 `;
 
 exports[`help as the website shows it > example rock-paper-scissors.json 1`] = `

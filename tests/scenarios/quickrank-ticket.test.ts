@@ -42,7 +42,7 @@ describe("quickrank: ranks from a ticket header", () => {
 		opts: { ranks?: boolean; verified?: boolean } = {},
 	): Promise<Setup> {
 		const guild = t.discord.createGuild();
-		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+		const botRole = guild.botRole;
 		botRole.position = 100;
 		const config = guild.addChannel("config");
 		const category = addTicketCategory(guild);

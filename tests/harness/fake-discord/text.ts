@@ -1,6 +1,10 @@
 // Reading a message body's text in the fake Discord.
 
-import { allComponents, type Component } from "../../../demo/flow/view.ts";
+import {
+	allComponents,
+	COMPONENT,
+	type Component,
+} from "../../../demo/flow/view.ts";
 
 /**
  * What a message body (a REST send or edit, an interaction response's data or a stored
@@ -20,6 +24,8 @@ export function textOf(
 /** The text of every text display in a components v2 message's components. */
 export function textDisplays(components: unknown[]): string[] {
 	return allComponents(components as Component[]).flatMap((c) =>
-		c.type === 10 && typeof c.content === "string" ? [c.content] : [],
+		c.type === COMPONENT.TEXT_DISPLAY && typeof c.content === "string"
+			? [c.content]
+			: [],
 	);
 }

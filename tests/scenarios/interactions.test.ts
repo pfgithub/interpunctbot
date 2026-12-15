@@ -20,7 +20,7 @@ describe("interaction responses", () => {
 		const general = guild.addChannel("general");
 		const alice = t.discord.createUser("alice");
 		guild.addMember(alice);
-		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+		const botRole = guild.botRole;
 		const cool = guild.addRole("cool");
 		botRole.position = 10;
 		t.discord.deliverGuild(guild);

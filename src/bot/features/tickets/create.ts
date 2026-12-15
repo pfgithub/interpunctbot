@@ -31,7 +31,13 @@ import { ticketRankMenu } from "../quickrank/ticket-menu";
 import { ticketName, ticketTopic } from "./channel";
 import { controlsRow } from "./controls";
 import { logNotice } from "./logs";
-import { quoted, staffPing, ticketText, welcomePost } from "./messages";
+import {
+	olderMentions,
+	quoted,
+	staffPing,
+	ticketText,
+	welcomePost,
+} from "./messages";
 import { loadTicketConfig, type TicketConfig } from "./storage";
 import type { ChannelId, UserId } from "../../../lib/snowflake";
 
@@ -117,7 +123,12 @@ async function openTicketNow(
 	const name = ticketName(creator.id);
 	const open = existingTicket(ctx, name, key);
 	if (open !== undefined) {
-		const { content, allowed } = ticketText(config, "alreadyOpen", creator);
+		const { content, allowed } = ticketText(
+			config,
+			"alreadyOpen",
+			creator,
+			olderMentions(ctx),
+		);
 		const sent = await ctx.discord.send(
 			open,
 			message(textWithMentions(content, allowed)),
@@ -175,6 +186,7 @@ async function openTicketNow(
 				...(rank ? { rank: [rank] } : {}),
 			},
 			await commandRef(ctx, "ticket"),
+			olderMentions(ctx),
 		),
 	);
 	if (answer)
@@ -227,7 +239,7 @@ async function postAnswer(
 		{ topic: ticketTopic(creator.id, "written") },
 		"answered",
 	);
-	const ping = staffPing(config);
+	const ping = staffPing(config, olderMentions(ctx));
 	if (ping) await ctx.discord.send(channelId, ping);
 }
 

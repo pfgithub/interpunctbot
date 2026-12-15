@@ -37,12 +37,13 @@ export function idOf(from: Body | readonly FlatRow[], label: string): string {
  */
 export function rowsOf(body: Body): FlatRow[] {
 	return allComponents((body?.components ?? []) as Component[]).flatMap(
-		(c): FlatRow[] =>
-			c.type === COMPONENT.ROW
-				? [{ type: 1, components: c.components ?? [] }]
-				: c.accessory?.type === COMPONENT.BUTTON
-					? [{ type: 1, components: [c.accessory] }]
-					: [],
+		(c): FlatRow[] => {
+			if (c.type === COMPONENT.ROW)
+				return [{ type: 1, components: c.components ?? [] }];
+			if (c.accessory?.type === COMPONENT.BUTTON)
+				return [{ type: 1, components: [c.accessory] }];
+			return [];
+		},
 	);
 }
 
@@ -112,12 +113,8 @@ export function layoutText(body: {
 	const texts = all
 		.filter((c) => c.type === COMPONENT.TEXT_DISPLAY)
 		.map((c) => c.content ?? "");
-	const controls = all.flatMap((c) =>
-		c.type === COMPONENT.ROW
-			? [(c.components ?? []).map(control).join(" ")]
-			: c.accessory?.type === COMPONENT.BUTTON
-				? [control(c.accessory)]
-				: [],
+	const controls = rowsOf(body).map((r) =>
+		r.components.map(control).join(" "),
 	);
 	return [...(body.content ? [body.content] : []), ...texts, ...controls]
 		.join("\n")
