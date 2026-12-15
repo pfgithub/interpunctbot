@@ -257,6 +257,29 @@ describe("speedrun", () => {
 			`);
 		});
 
+		it("KNOWN BUG: an abbreviation with _ shows a backslash in its code span", async () => {
+			const s = setup();
+			t.discord.external.set(
+				`${API}/games?abbreviation=no_game&embed=categories`,
+				{
+					status: 200,
+					contentType: "application/json",
+					body: JSON.stringify({ data: [] }),
+				},
+			);
+			expect(
+				await run_(
+					s.general,
+					s.owner,
+					"ip!speedrun set https://www.speedrun.com/no_game Any%",
+				),
+			).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:error:0> No games found for the abbreviation \`no\\_game\`. Is the URL right?",
+				]
+			`);
+		});
+
 		it("a level category can't be the default: only full-game categories work", async () => {
 			const s = setup();
 			expect(
