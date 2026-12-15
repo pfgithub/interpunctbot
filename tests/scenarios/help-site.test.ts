@@ -58,7 +58,8 @@ function helpContent(m: ViewMessage): ViewMessage {
 }
 
 describe("help as the website shows it", () => {
-	const t = useBot();
+	// seeded, so a random answer (pong, needle, bubblewrap) is the same on every run
+	const t = useBot({ env: { INTERPUNCT_TEST_RANDOM_SEED: "1" } });
 
 	afterAll(() => {
 		if (!OUT) return;

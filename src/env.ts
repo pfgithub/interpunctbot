@@ -194,6 +194,14 @@ export const env = {
 	get testEventsSocket(): string | undefined {
 		return text("INTERPUNCT_TEST_EVENTS");
 	},
+	/**
+	 * INTERPUNCT_TEST_RANDOM_SEED (NODE_ENV=test only): ctx.random gives seeded numbers, each
+	 * server's from the start of the seed's sequence, so a recorded example of a random
+	 * answer (demo/flows/examples/) is the same on every run. Unset: Math.random.
+	 */
+	get testRandomSeed(): number | undefined {
+		return this.test ? number("INTERPUNCT_TEST_RANDOM_SEED") : undefined;
+	},
 	/** INTERPUNCT_PICTURE_TESTS=1: the picture tests of a testing bot, and the edge route they need. */
 	get pictureTests(): boolean {
 		return on("INTERPUNCT_PICTURE_TESTS");

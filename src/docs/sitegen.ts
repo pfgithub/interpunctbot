@@ -36,13 +36,17 @@ export async function generateSite(
 	docs: DocsRegistry,
 	slashCommands: SlashCommandList,
 ): Promise<void> {
+	// what can fail fails before anything is written
+	checkSlashDescriptions(slashCommands);
+	// help in step with the code: entries, links, short parts, areas, examples (src/docs/drift.ts)
+	const drift = helpDrift(docs, slashCommands);
+	if (drift.length)
+		throw new Error("sitegen: help is out of step:\n" + drift.join("\n"));
+
 	const site = new SiteMarkup(docs);
 	const contentDir = path.join(outDir, "src/content/generated");
 	const generatedDir = path.join(outDir, "src/generated");
 	const recordedSite = await readRecordedSite(generatedDir);
-
-	// the previous output
-	await fs.rm(contentDir, { recursive: true, force: true });
 
 	// hidden pages (owner and debug commands) are only for help
 	// in Discord: a link to one from a page that is generated is a broken link
@@ -51,6 +55,14 @@ export async function generateSite(
 		.map((page) => page.path)
 		.sort();
 	const pages = sitePages(site, docs, paths, recordedSite, slashCommands);
+	if (site.missingPages.size)
+		throw new Error(
+			"sitegen: links to missing docs pages: " +
+				[...site.missingPages].join(", "),
+		);
+
+	// the previous output
+	await fs.rm(contentDir, { recursive: true, force: true });
 	await writePages(contentDir, pages);
 
 	await fs.mkdir(generatedDir, { recursive: true });
@@ -62,17 +74,6 @@ export async function generateSite(
 	);
 	await writeLists(generatedDir, docs, paths);
 	await writeTopgg(generatedDir, docs);
-
-	checkSlashDescriptions(slashCommands);
-	// help in step with the code: entries, links, short parts, areas, examples (src/docs/drift.ts)
-	const drift = helpDrift(docs, slashCommands);
-	if (drift.length)
-		throw new Error("sitegen: help is out of step:\n" + drift.join("\n"));
-	if (site.missingPages.size)
-		throw new Error(
-			"sitegen: links to missing docs pages: " +
-				[...site.missingPages].join(", "),
-		);
 	log.info("pages generated", { pages: pages.length, dir: contentDir });
 }
 
