@@ -15,11 +15,11 @@ describe("env.botProcess", () => {
 		vi.stubEnv("INTERPUNCT_BOT_PROCESS", "");
 		expect(env.botProcess).toBeUndefined();
 	});
-	it("KNOWN BUG: takes an index past the count, and no processes", () => {
+	it("is undefined for no processes or an index past the count", () => {
 		vi.stubEnv("INTERPUNCT_BOT_PROCESS", "2/2");
-		expect(env.botProcess).toEqual({ index: 2, count: 2 });
+		expect(env.botProcess).toBeUndefined();
 		vi.stubEnv("INTERPUNCT_BOT_PROCESS", "0/0");
-		expect(env.botProcess).toEqual({ index: 0, count: 0 });
+		expect(env.botProcess).toBeUndefined();
 	});
 });
 
@@ -34,13 +34,13 @@ describe("process and shard counts", () => {
 		expect(env.botProcesses).toBe(3);
 		expect(env.totalShards).toBe(4);
 	});
-	it("KNOWN BUG: take counts that aren't whole numbers", () => {
+	it("ignore counts that aren't whole numbers of at least 1", () => {
 		vi.stubEnv("INTERPUNCT_BOT_PROCESSES", "2.5");
-		expect(env.botProcesses).toBe(2.5);
+		expect(env.botProcesses).toBe(1);
 		vi.stubEnv("INTERPUNCT_TOTAL_SHARDS", "1.5");
-		expect(env.totalShards).toBe(1.5);
+		expect(env.totalShards).toBeUndefined();
 		vi.stubEnv("INTERPUNCT_TOTAL_SHARDS", "-1");
-		expect(env.totalShards).toBe(-1);
+		expect(env.totalShards).toBeUndefined();
 	});
 });
 
