@@ -1,6 +1,7 @@
 // Posting the pinbottom message again after someone else's message (or when it's set), and deleting the
 // previous copy: at most once every 5 seconds per channel; a message in the meantime
-// posts it once the 5 seconds are over.
+// posts it once the 5 seconds are over. The 5 seconds are a timer, not a comparison of
+// clock times, so tests that shorten timers (useBot timerScale) shorten them too.
 
 import type * as d from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
@@ -17,35 +18,40 @@ const log = logger("pinbottom");
 
 const THROTTLE_MS = 5000;
 
-/** channel id → when its copy was last posted (this process) */
-const lastPosted = new Map<string, number>();
+/**
+ * channel id → the 5 seconds after its last copy (this process); `again`: a message came
+ * meanwhile, so the window's end posts a copy
+ */
+const windows = new Map<string, { timer: NodeJS.Timeout; again?: RepostCtx }>();
 
 /** A setting changed: the next message posts a copy at once. */
 export function forgetLastPost(channelId: string): void {
-	lastPosted.delete(channelId);
+	const w = windows.get(channelId);
+	if (w) clearTimeout(w.timer);
+	windows.delete(channelId);
 }
 
-type RepostCtx = Pick<BackgroundCtx, "guild" | "guilds" | "discord" | "now">;
+type RepostCtx = Pick<BackgroundCtx, "guild" | "guilds" | "discord">;
 
 /** Posts the channel's pinbottom message again, if it has one; throws if it can't. */
-export async function repost(
-	ctx: RepostCtx,
-	channelId: string,
-	fromTimer = false,
-): Promise<void> {
+export async function repost(ctx: RepostCtx, channelId: string): Promise<void> {
 	const p = await loadPinbottom(ctx.guild.id, channelId);
 	if (!p?.message) return;
-	const last = lastPosted.get(channelId);
-	if (last !== undefined && last > ctx.now() - THROTTLE_MS) {
-		if (!fromTimer)
-			setTimeout(() => {
-				repost(ctx, channelId, true).catch((e: unknown) =>
-					log.warn("reposting failed", { err: e }),
-				);
-			}, THROTTLE_MS);
+	const open = windows.get(channelId);
+	if (open) {
+		open.again = ctx;
 		return;
 	}
-	lastPosted.set(channelId, ctx.now());
+	const window: { timer: NodeJS.Timeout; again?: RepostCtx } = {
+		timer: setTimeout(() => {
+			windows.delete(channelId);
+			if (window.again)
+				repost(window.again, channelId).catch((e: unknown) =>
+					log.warn("reposting failed", { err: e }),
+				);
+		}, THROTTLE_MS),
+	};
+	windows.set(channelId, window);
 	if (!ctx.guilds.channel(channelId)) return;
 	const text = p.message;
 	// what the setter could ping (decided when it was set); older configs: the text was

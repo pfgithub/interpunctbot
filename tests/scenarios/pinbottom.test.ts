@@ -26,7 +26,8 @@ const WORLD: World = {
 };
 
 describe("pinbottom", () => {
-	const t = useBot();
+	// timers 5× faster: pinbottom's 5 s between copies takes 1 s
+	const t = useBot({ timerScale: 5 });
 
 	/** A guild of WORLD; `steps` (each must succeed) are played in it. */
 	async function setup(...steps: Step[]) {
@@ -91,7 +92,7 @@ describe("pinbottom", () => {
 		// within 5 s of that post, a message posts it again once the 5 s are over
 		const chatted = t.discord.mark();
 		expect(await chat(s, other)).toEqual([]);
-		await sleep(5200);
+		await sleep(1200);
 		expect(botActivity(chatted, other)).toEqual(["post: rules", "delete"]);
 	}, 30_000);
 
@@ -148,7 +149,7 @@ describe("pinbottom", () => {
 		await play(s, { click: "Stop" });
 		expect(botActivity(start, other)).toEqual(["delete"]);
 		expect(seen(s, "owner")).toContain("None yet.");
-		await sleep(5200);
+		await sleep(1200);
 		expect(await chat(s, other)).toEqual([]);
 		expect(t.discord.botMessagesIn(other)).toEqual([]);
 	}, 30_000);
@@ -209,7 +210,7 @@ describe("pinbottom", () => {
 	it("messages from bots and webhooks don't move it", async () => {
 		const s = await setup(...keep("other", "rules"));
 		const other = s.channel("other");
-		await sleep(5200);
+		await sleep(1200);
 		const start = t.discord.mark();
 		t.discord.webhookSends(other, "hook", "from a webhook");
 		await t.discord.barrier(other);
