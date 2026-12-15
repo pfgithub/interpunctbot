@@ -226,7 +226,7 @@ describe("/autopublish", () => {
 		expect(await errorsFor(s.guild.id)).toEqual([]);
 	});
 
-	it("KNOWN BUG: a pin's system message is crossposted too", async () => {
+	it("a pin's system message is not crossposted (Discord refuses system messages)", async () => {
 		const s = setup();
 		await run(s.general, s.owner, s.news);
 		const msg = t.discord.userSends(s.news, s.member, "big news");
@@ -235,14 +235,24 @@ describe("/autopublish", () => {
 		);
 		const start = t.discord.mark();
 		const notice = t.discord.userPins(msg, s.owner);
+		// a message sent after the notice is crossposted, so the notice has been read
+		const after = t.discord.userSends(s.news, s.member, "more news");
 		await t.discord.waitForCall(
 			(c) =>
-				c.route === ROUTES.crosspost && c.params.message === notice.id,
+				c.route === ROUTES.crosspost && c.params.message === after.id,
 			{ after: start },
 		);
+		expect(
+			t.discord.callsSince(
+				start,
+				(c) =>
+					c.route === ROUTES.crosspost &&
+					c.params.message === notice.id,
+			),
+		).toEqual([]);
 	});
 
-	it("KNOWN BUG: a refused crosspost skips the channel's delete rules and is reported", async () => {
+	it("a refused crosspost is reported, and the channel's delete rules still run", async () => {
 		const s = setup();
 		await t.bot.query(
 			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?) on conflict (id) do update set autodelete = excluded.autodelete",
@@ -269,14 +279,10 @@ describe("/autopublish", () => {
 			(c) =>
 				c.route === ROUTES.crosspost && c.params.message === refused.id,
 		);
-		await sleep(1000);
-		expect(refused.deleted).toBe(false);
-		expect((await errorsFor(s.guild.id)).map((e) => e.source).length).toBe(
-			1,
-		);
-		// the next message goes through both rules
-		const next = t.discord.userSends(s.news, s.member, "next");
-		await waitForDelete(t.discord, next);
+		await waitForDelete(t.discord, refused);
+		expect((await errorsFor(s.guild.id)).map((e) => e.source)).toEqual([
+			"MessageCreate",
+		]);
 	});
 
 	it("shows on the autodelete panel, and is deleted there", async () => {
