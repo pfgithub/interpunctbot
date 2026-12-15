@@ -136,6 +136,7 @@ export {
 export type { ChoiceOption, ModalInput, ModalItem } from "./modal";
 export {
 	cantPostIn,
+	presserCantManage,
 	presserCantPostIn,
 	checkRequires,
 	denial,

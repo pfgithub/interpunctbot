@@ -10,6 +10,7 @@ import {
 	PermissionFlagsBits,
 } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
+import { auditReason } from "../../../lib/text";
 import {
 	defer,
 	fail,
@@ -23,12 +24,14 @@ import {
 	textWithMentions,
 	type Modal,
 	commandRef,
+	docsUrl,
 } from "../../framework";
 import { pingUsers } from "../../../lib/allowed-mentions";
 import { scheduleAutoclose } from "./autoclose";
 import type { TicketCtx } from "./close";
 import { ticketRankMenu } from "../quickrank/ticket-menu";
 import { ticketName, ticketTopic } from "./channel";
+import { SETUP_PAGE } from "./docs";
 import { controlsRow } from "./controls";
 import { logNotice } from "./logs";
 import {
@@ -237,7 +240,7 @@ async function postAnswer(
 	await ctx.discord.editChannel(
 		channelId,
 		{ topic: ticketTopic(creator.id, "written") },
-		"answered",
+		auditReason("Ticket question answered", creator),
 	);
 	const ping = staffPing(config, olderMentions(ctx));
 	if (ping) await ctx.discord.send(channelId, ping);
@@ -277,7 +280,7 @@ export const createTicketButton = route({
 		if (!config.category)
 			return fail(
 				raw(
-					`Tickets are not set up on this server. An admin can set them up with ${ticket}; see <https://interpunct.info/help/ticket/setup>.`,
+					`Tickets are not set up on this server. An admin can set them up with ${ticket}; see <${docsUrl(SETUP_PAGE)}>.`,
 				),
 			);
 		return defer("private", async () => {

@@ -56,7 +56,7 @@ const eventsTable = (): Knex.QueryBuilder<StoredEvent, StoredEvent[]> =>
 const pendingEvents = () => eventsTable().whereRaw("completed = false");
 
 /**
- * The longest key a timed event can have, in UTF-16 units (`key` is a varchar(200); Postgres
+ * The longest key a timed event can have, in UTF-16 units (`key` is a varchar(100); Postgres
  * counts code points, which are never more).
  */
 export const MAX_EVENT_KEY = 100;

@@ -120,6 +120,8 @@ type FetchedChannel = {
 	type: ChannelType;
 	name: string | undefined;
 	topic: string | undefined;
+	/** the category it's in */
+	categoryId: ChannelId | undefined;
 };
 
 /** A message as Discord has it now (GET /channels/:channel/messages/:message). */

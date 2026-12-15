@@ -1,5 +1,7 @@
 // The stored button games: rows of the framework's `elements` table (kind, stage, state).
 import { expect, vi } from "vitest";
+import { parseCustomId } from "../../src/bot/framework/elements";
+import { stripPosition } from "../../src/bot/framework/message";
 import { dbJson, type BotProcess } from "./bot";
 
 type Rows = { components: { custom_id?: string }[] }[];
@@ -12,14 +14,10 @@ type Rows = { components: { custom_id?: string }[] }[];
 export async function savedGame(bot: BotProcess, rows: Rows): Promise<any> {
 	const key = rows
 		.flatMap((r) => r.components)
-		.map((c) => {
-			const el = /#E\|\w+\|(\w+)\|(\d+)\|/.exec(c.custom_id ?? "");
-			return el && { id: el[1]!, stage: el[2]! };
-		})
-		.find((m) => m);
+		.map((c) => c.custom_id && parseCustomId(stripPosition(c.custom_id)))
+		.find((k) => k);
 	if (!key) throw new Error("no game buttons in the response");
-	const id = parseInt(key.id, 36);
-	const stage = Number(key.stage);
+	const { id, stage } = key;
 	return await vi.waitFor(
 		async () => {
 			const [row] = await bot.query<{
@@ -27,7 +25,7 @@ export async function savedGame(bot: BotProcess, rows: Rows): Promise<any> {
 				stage: number | string;
 				state: string;
 			}>("select kind, stage, state from elements where id = ?", [id]);
-			if (!row) throw new Error(`no elements row for game ${key.id}`);
+			if (!row) throw new Error(`no elements row for game ${id}`);
 			expect(Number(row.stage)).toBe(stage);
 			return {
 				kind: row.kind,

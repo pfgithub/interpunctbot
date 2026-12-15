@@ -10,6 +10,7 @@ import type * as d from "discord-api-types/v10";
 import type { MessagePayload, ReactionPayload } from "../../framework";
 import { ChannelType } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
+import { auditReason } from "../../../lib/text";
 import {
 	code,
 	embed,
@@ -20,17 +21,10 @@ import {
 	type Upload,
 } from "../../framework";
 
-import {
-	isClosingName,
-	isTicketChannel,
-	ticketName,
-	topicMark,
-	topicOwner,
-	withMark,
-} from "./channel";
+import { isTicketChannel, topicMark, topicOwner, withMark } from "./channel";
 import { CREATOR_CANT_CLOSE, closeTicket } from "./close";
 import { whoseTicket } from "./logs";
-import { claimTicket } from "./controls";
+import { claimRefusal, claimTicket } from "./controls";
 import { createTicket } from "./create";
 import { olderMentions, staffPing } from "./messages";
 import { loadTicketConfig } from "./storage";
@@ -175,7 +169,10 @@ export function createTicketMessageHook(): (
 			await ctx.discord.editChannel(
 				msg.channel_id,
 				{ topic: withMark(topic, "written") },
-				"active",
+				auditReason("Ticket written in", {
+					id: msg.author.id,
+					name: msg.author.username,
+				}),
 			);
 		} catch (e) {
 			// not marked: the creator's next message tries again. Logged, not thrown: the
@@ -221,18 +218,13 @@ export async function onTicketReaction(
 	const user = { id: r.user_id, name: r.member?.user.username };
 
 	if (isTicketChannel(config, channel)) {
-		if (
-			r.emoji.name === "📝" &&
-			config.claiming &&
-			!isClosingName(name) &&
-			name !== ticketName(r.user_id)
-		) {
+		if (r.emoji.name === "📝" && !claimRefusal(config, name, r.user_id)) {
 			await claimTicket(ctx, r.channel_id, config, user);
 			return true;
 		}
 		if (r.emoji.name === "🗑️") {
 			const closed = await closeTicket(ctx, r.channel_id, {
-				id: user.id,
+				...user,
 				roles: r.member?.roles ?? [],
 			});
 			if (closed === "refused")

@@ -25,6 +25,20 @@ describe("tickets", () => {
 		Perm.ManageGuild | Perm.ManageChannels | Perm.ManageRoles;
 	const setup = (opts?: TicketServerOptions) =>
 		setUpTicketServer(t.discord, t.bot, opts);
+	/** A role that may manage tickets, and sees and manages the hidden ticket category. */
+	function ticketManagers(s: TicketServer) {
+		const role = s.guild.addRole("mod", MANAGES_TICKETS);
+		s.guild.setOverwrites(s.category, [
+			...s.category.permission_overwrites,
+			{
+				id: role.id,
+				type: 0,
+				allow: Perm.ViewChannel | Perm.ManageRoles,
+				deny: 0n,
+			},
+		]);
+		return role;
+	}
 
 	/** Run a text command in #config and return the bot's (redacted) reply. */
 	const cmd = (s: Setup, text: string, user: FakeUser = s.owner) =>
@@ -44,7 +58,7 @@ describe("tickets", () => {
 
 	// ---------------------------------------------------------------- configuration
 
-	it("the ticket panel needs Manage Server; the old setup commands say where they went", async () => {
+	it("a member without the permissions can't use the ticket panel; the old setup commands say where they went", async () => {
 		const s = await setup();
 		expect(await cmd(s, "ip!ticket", s.member)).toMatchInlineSnapshot(
 			`"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use </ticket:<id>>."`,
@@ -79,7 +93,7 @@ describe("tickets", () => {
 			  "<:error:0> You need the **Manage Server** permission to do that.",
 			]
 		`);
-		expect(await stored(s)).toBeUndefined();
+		expect(await stored(s))?.toBeUndefined();
 
 		// the same answer for anyone
 		const said = new Set<string>();
@@ -125,7 +139,7 @@ describe("tickets", () => {
 			  "\`ip!ticket logs\` has a new home. Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in </ticket:<id>> instead: it copies every message and attachment sent in a ticket.",
 			]
 		`);
-		expect(await stored(s)).toBeUndefined();
+		expect(await stored(s))?.toBeUndefined();
 	});
 
 	it("the panel says what's missing until tickets work: a category, then the button", async () => {
@@ -147,7 +161,7 @@ describe("tickets", () => {
 		expect(status()).toBe(
 			"-# Almost ready: post the button where members ask for help.",
 		);
-		expect(await stored(s)).toEqual({
+		expect(await stored(s))?.toEqual({
 			dmOnClose: true,
 			category: s.category.id,
 		});
@@ -184,7 +198,7 @@ describe("tickets", () => {
 		expect(t.discord.redact(status())).toBe(
 			"-# Ready: members open tickets with the button in <#<channel:rank-requests>>.",
 		);
-		expect(await stored(s)).toEqual({
+		expect(await stored(s))?.toEqual({
 			dmOnClose: true,
 			category: s.category.id,
 			button: { channel: s.requests.id, message: posted.id },
@@ -218,7 +232,7 @@ describe("tickets", () => {
 		await panel.choose("Only staff close tickets, nobody is told", []);
 		await panel.press("Edit"); // the welcome message
 		await panel.submit({ "Welcome message": "Hi {Mention}!" });
-		expect(await stored(s)).toEqual({
+		expect(await stored(s))?.toEqual({
 			category: s.category.id,
 			staff: [staff.id],
 			pingMentions: { parse: [], users: [], roles: [staff.id] },
@@ -254,7 +268,7 @@ describe("tickets", () => {
 		]);
 		await panel.press("Edit");
 		await panel.submit({ "Welcome message": "" });
-		expect(await stored(s)).toEqual({
+		expect(await stored(s))?.toEqual({
 			category: s.category.id,
 			creatorCannotClose: false,
 			dmOnClose: true,
@@ -275,13 +289,13 @@ describe("tickets", () => {
 		const pressQuestion = () => panel.press("Edit", { nth: 1 });
 		await pressQuestion();
 		await panel.submit({ Question: "  What's your account name?  " });
-		expect((await stored(s)).question).toBe("What's your account name?");
+		expect((await stored(s))?.question).toBe("What's your account name?");
 		expect(panel.text).toContain(
 			"**Question before it opens**\n> What's your account name?",
 		);
 		await pressQuestion();
 		await panel.submit({ Question: "" });
-		expect(await stored(s)).not.toHaveProperty("question");
+		expect(await stored(s))?.not.toHaveProperty("question");
 		expect(panel.text).toContain(
 			"**Question before it opens**\n-# None: the ticket opens at once.",
 		);
@@ -310,6 +324,24 @@ describe("tickets", () => {
 		expect(opened).toHaveLength(1);
 		expect(said).toEqual([
 			`Your test ticket: <#${opened[0]!.id}>. Close it with its Close button.`,
+		]);
+	});
+
+	it("Open a test ticket with a ticket open already says so", async () => {
+		const s = await setup();
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		await panel.choose("Choose a category", [s.category.id]);
+		await panel.press("Open a test ticket");
+		const said = (await panel.press("Open a test ticket"))
+			.filter((r) => r.kind !== "callback" || r.type === 4)
+			.map((r) => t.discord.redact(textOf(r.data)));
+		expect(said).toEqual([
+			"You have a ticket open already: <#<channel:ticket-user:owner>>. Close it with its Close button to open a test one.",
 		]);
 	});
 
@@ -409,7 +441,7 @@ describe("tickets", () => {
 		await again.press("Make one");
 		const made = t.discord.channelNamed(s.guild, "Tickets")!;
 		expect(made.type).toBe(4);
-		expect((await stored(s)).category).toBe(made.id);
+		expect((await stored(s))?.category).toBe(made.id);
 		expect(shown(again)).toMatchInlineSnapshot(
 			`"-# Almost ready: post the button where members ask for help."`,
 		);
@@ -451,6 +483,25 @@ describe("tickets", () => {
 			]
 		`);
 		expect(t.discord.channelNamed(s.guild, "Tickets")).toBeUndefined();
+	});
+
+	it("staff roles leave a category the presser can't see as it is", async () => {
+		// the category is hidden from @everyone; the mod has no overwrite there
+		const s = await setup({ stored: {} });
+		const modRole = s.guild.addRole("mod", MANAGES_TICKETS);
+		const mod = t.discord.createUser("mod");
+		s.guild.addMember(mod, [modRole]);
+		const helpers = s.guild.addRole("helpers");
+		const panel = await Panel.open(t.discord, s.config, mod, "ip!ticket");
+		expect(
+			warnings(await panel.choose("Nobody is pinged", [helpers.id])),
+		).toEqual([
+			"<:warning:0> You can't see <#<channel:TICKETS>> or manage its permissions, so I won't change them for you.",
+		]);
+		expect(
+			s.category.permission_overwrites.some((o) => o.id === helpers.id),
+		).toBe(false);
+		expect((await stored(s))?.staff).toBeUndefined();
 	});
 
 	it("Manage Server alone doesn't open the ticket panel: it also needs Manage Channels and Manage Roles", async () => {
@@ -511,6 +562,30 @@ describe("tickets", () => {
 		expect(t.discord.botMessagesIn(hidden)).toEqual([]);
 	});
 
+	it("the transcripts menu refuses a channel the presser can't send in", async () => {
+		const s = await setup({ stored: {} });
+		const modRole = s.guild.addRole("mod", MANAGES_TICKETS);
+		const mod = t.discord.createUser("mod");
+		s.guild.addMember(mod, [modRole]);
+		const hidden = s.guild.addChannel("staff-only", {
+			overwrites: [
+				{
+					id: modRole.id,
+					type: 0,
+					allow: 0n,
+					deny: Perm.ViewChannel | Perm.SendMessages,
+				},
+			],
+		});
+		const panel = await Panel.open(t.discord, s.config, mod, "ip!ticket");
+		expect(
+			warnings(await panel.choose("No transcripts", [hidden.id])),
+		).toEqual([
+			"<:warning:0> You can't send messages in <#<channel:staff-only>>, so I won't post there for you: choose another channel.",
+		]);
+		expect((await stored(s))?.transcripts).toBeUndefined();
+	});
+
 	it("when marking the ticket written fails, the member's command in it still runs", async () => {
 		const s = await setup({
 			stored: {},
@@ -564,7 +639,9 @@ describe("tickets", () => {
 		).toEqual([
 			"<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2598. Shorten it.",
 		]);
-		expect((await stored(s)).welcome).toBe("Please describe your request.");
+		expect((await stored(s))?.welcome).toBe(
+			"Please describe your request.",
+		);
 	});
 
 	it("Make one for transcripts hides it from everyone, even when the category is public", async () => {
@@ -577,7 +654,7 @@ describe("tickets", () => {
 		);
 		await panel.press("Make one");
 		const made = t.discord.channelNamed(s.guild, "ticket-transcripts")!;
-		expect((await stored(s)).transcripts).toBe(made.id);
+		expect((await stored(s))?.transcripts).toBe(made.id);
 		expect(
 			made.permission_overwrites.find((o) => o.id === s.guild.id),
 		).toMatchObject({ allow: 0n, deny: Perm.ViewChannel });
@@ -624,7 +701,7 @@ describe("tickets", () => {
 				Every ticket setting is removed. Ticket channels that are open now stay. You can't undo this.
 				-# **Don't ask again** does it now, and next time does it without asking."
 			`);
-			expect(await stored(s)).toBeDefined();
+			expect(await stored(s))?.toBeDefined();
 			await confirm.press("Turn tickets off");
 			expect(t.discord.redact(confirm.text)).toMatchInlineSnapshot(
 				`"Tickets are off. To set them up again, use </ticket:<id>>."`,
@@ -632,7 +709,7 @@ describe("tickets", () => {
 		} finally {
 			t.discord.storeInteractionReplies = false;
 		}
-		expect(await stored(s)).toBeUndefined();
+		expect(await stored(s))?.toBeUndefined();
 
 		// reacting on the old invitation does nothing now
 		const after = t.discord.mark();
@@ -1015,14 +1092,15 @@ describe("tickets", () => {
 		const s = await setup({ stored: {} });
 		const mod = t.discord.createUser("mod");
 		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
-		// the panel needs Manage Channels and Manage Roles besides Manage Server
-		s.guild.addMember(mod, [s.guild.addRole("mod", MANAGES_TICKETS)]);
+		// the panel needs Manage Channels and Manage Roles besides Manage Server, and the
+		// staff change the category's permissions
+		s.guild.addMember(mod, [ticketManagers(s)]);
 		const staff = s.guild.addRole("staff");
 		const panel = await Panel.open(t.discord, s.config, mod, "ip!ticket");
 		expect(warnings(await panel.choose("Nobody is pinged", [staff.id])))
 			.toMatchInlineSnapshot(`
 			[
-			  "<:warning:0> <@&<role:staff>> isn't mentionable and you don't have permission to MENTION_EVERYONE, so it won't be pinged. Turn on **Allow anyone to @mention this role** in the role's settings.",
+			  "<:warning:0> <@&<role:staff>> isn't mentionable and you don't have the **Mention Everyone** permission, so it won't be pinged. Turn on **Allow anyone to @mention this role** in the role's settings.",
 			]
 		`);
 		await panel.press("Edit");
@@ -1030,14 +1108,14 @@ describe("tickets", () => {
 			warnings(await panel.submit({ "Welcome message": "Hi @everyone" })),
 		).toMatchInlineSnapshot(`
 			[
-			  "<:warning:0> To include @everyone or @here in the welcome message, you must have permission to MENTION_EVERYONE.",
+			  "<:warning:0> To include @everyone or @here in the welcome message, you need the **Mention Everyone** permission.",
 			]
 		`);
 		const settings = await stored(s);
 		expect([
-			settings.staff,
-			settings.pingMentions,
-			settings.welcome,
+			settings?.staff,
+			settings?.pingMentions,
+			settings?.welcome,
 		]).toEqual([
 			[staff.id],
 			{ parse: [], users: [], roles: [] },
@@ -1055,11 +1133,12 @@ describe("tickets", () => {
 		s.guild.addMember(helper);
 		const mod = t.discord.createUser("mod");
 		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
-		// the panel needs Manage Channels and Manage Roles besides Manage Server
-		s.guild.addMember(mod, [s.guild.addRole("mod", MANAGES_TICKETS)]);
+		// the panel needs Manage Channels and Manage Roles besides Manage Server, and the
+		// staff change the category's permissions
+		s.guild.addMember(mod, [ticketManagers(s)]);
 		const panel = await Panel.open(t.discord, s.config, mod, "ip!ticket");
 		const notPinged =
-			/^<:warning:0> <@&<role:staff>> isn.t mentionable and you don.t have permission to MENTION_EVERYONE, so it won.t be pinged\./;
+			/^<:warning:0> <@&<role:staff>> isn.t mentionable and you don.t have the \*\*Mention Everyone\*\* permission, so it won.t be pinged\./;
 		expect(
 			warnings(
 				await panel.choose("Nobody is pinged", [open.id, closed.id]),
@@ -1102,7 +1181,7 @@ describe("tickets", () => {
 				await owners.choose("Nobody is pinged", [open.id, closed.id]),
 			),
 		).toEqual([]);
-		expect((await stored(s)).pingMentions).toEqual({
+		expect((await stored(s))?.pingMentions).toEqual({
 			parse: [],
 			users: [],
 			roles: [open.id, closed.id],
