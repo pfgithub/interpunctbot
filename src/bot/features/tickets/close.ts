@@ -42,7 +42,7 @@ export type TicketCtx = Pick<
 >;
 
 /** How long a closed ticket's channel stays when the server hasn't said. */
-export const DEFAULT_DELETE_AFTER = 60 * 1000;
+export const DEFAULT_DELETE_AFTER_MS = 60 * 1000;
 
 // tickets this process is closing right now (two 🗑️ at once close once)
 const closing = new Set<string>();
@@ -139,18 +139,18 @@ export const CREATOR_CANT_CLOSE =
 
 /**
  * Closes the ticket in `channelId` as `closer` (`roles`: theirs, for the creator check).
- * `inactivity`: closed by the autoclose, in the creator's name, after this long unwritten in.
+ * `inactiveMs`: closed by the autoclose, in the creator's name, after this long unwritten in.
  */
 export async function closeTicket(
 	ctx: TicketCtx,
 	channelId: string,
 	closer: { id: string; roles: readonly string[] },
-	inactivity?: number,
+	inactiveMs?: number,
 ): Promise<CloseResult> {
 	if (closing.has(channelId)) return "closing";
 	closing.add(channelId);
 	try {
-		return await close(ctx, channelId, closer, inactivity);
+		return await close(ctx, channelId, closer, inactiveMs);
 	} catch (e) {
 		await ctx.discord
 			.send(
@@ -168,7 +168,7 @@ async function close(
 	ctx: TicketCtx,
 	channelId: string,
 	closer: { id: string; roles: readonly string[] },
-	inactivity: number | undefined,
+	inactiveMs: number | undefined,
 ): Promise<CloseResult> {
 	const config = await loadTicketConfig(ctx.guild.id);
 	const channel = await ctx.discord.fetchChannel(channelId);
@@ -177,19 +177,19 @@ async function close(
 	if (!mayClose(ctx, config, topic, closer)) return "refused";
 
 	const unwritten =
-		inactivity === undefined ? undefined : durationFormat(inactivity);
-	const deleteAfter = config.deleteAfter || DEFAULT_DELETE_AFTER;
+		inactiveMs === undefined ? undefined : durationFormat(inactiveMs);
+	const deleteAfterMs = config.deleteAfter || DEFAULT_DELETE_AFTER_MS;
 	const notice = closedNotice(
 		unwritten === undefined
 			? `Closed by <@${closer.id}>.`
 			: `Closed because nothing was written in it for ${unwritten}.`,
-		ctx.now() + deleteAfter,
+		ctx.now() + deleteAfterMs,
 	);
 	const scheduleDelete = () =>
 		ctx.schedule(
 			ticketDelete,
 			{ channel: channelId },
-			{ in: deleteAfter, key: deleteKey(channelId) },
+			{ in: deleteAfterMs, key: deleteKey(channelId) },
 		);
 
 	if (topicMark(topic) === "closing" || isClosingName(channel.name ?? "")) {

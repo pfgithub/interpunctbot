@@ -12,7 +12,7 @@ import { closeTicket, countdown, type TicketCtx } from "./close";
 const PAYLOAD = object({
 	channel: string,
 	creator: string,
-	/** the autoclose setting when the ticket opened, for the notice */
+	/** the autoclose setting when the ticket opened, in ms, for the notice (a stored name) */
 	after: number,
 });
 type Payload = Infer<typeof PAYLOAD>;
@@ -48,7 +48,7 @@ export const autocloseWarning = timedEvent<Payload>({
 			channel,
 			message(
 				textWithMentions(
-					`<@${creator}>, this ticket closes ${countdown(due + warnBefore(after))} because nothing has been written in it yet. Write a message to keep it open.`,
+					`<@${creator}>, this ticket closes ${countdown(due + warnBeforeMs(after))} because nothing has been written in it yet. Write a message to keep it open.`,
 					pingUsers(creator),
 				),
 			),
@@ -59,8 +59,8 @@ export const autocloseWarning = timedEvent<Payload>({
 const HOUR = 60 * 60 * 1000;
 
 /** How long before the autoclose the warning comes; 0 for none (a short autoclose). */
-function warnBefore(after: number): number {
-	return after >= 4 * 60 * 1000 ? Math.min(after / 4, HOUR) : 0;
+function warnBeforeMs(afterMs: number): number {
+	return afterMs >= 4 * 60 * 1000 ? Math.min(afterMs / 4, HOUR) : 0;
 }
 
 /** Schedules a new ticket's autoclose, and its warning. */
@@ -68,15 +68,15 @@ export async function scheduleAutoclose(
 	ctx: Pick<TicketCtx, "schedule">,
 	channel: string,
 	creator: string,
-	after: number,
+	afterMs: number,
 ): Promise<void> {
-	const payload = { channel, creator, after };
+	const payload = { channel, creator, after: afterMs };
 	const key = autocloseKey(channel);
-	await ctx.schedule(autoclose, payload, { in: after, key });
-	const before = warnBefore(after);
-	if (before)
+	await ctx.schedule(autoclose, payload, { in: afterMs, key });
+	const beforeMs = warnBeforeMs(afterMs);
+	if (beforeMs)
 		await ctx.schedule(autocloseWarning, payload, {
-			in: after - before,
+			in: afterMs - beforeMs,
 			key,
 		});
 }

@@ -54,7 +54,7 @@ import {
 	type Update,
 } from "../../framework";
 import { vetStoredText } from "./stored-text";
-import { DEFAULT_DELETE_AFTER } from "./close";
+import { DEFAULT_DELETE_AFTER_MS } from "./close";
 import { createTicket, createTicketButton } from "./create";
 import { disableConfirmation } from "./disable";
 import type { Overwrite } from "../../../transport/guilds";
@@ -99,7 +99,7 @@ const H = 60 * 60_000;
 const CLOSE_AFTER = [H, 6 * H, 24 * H, 3 * 24 * H, 7 * 24 * H];
 const M = 60_000;
 /** how long a closed ticket's channel stays: the first is the default */
-const DELETE_AFTER = [DEFAULT_DELETE_AFTER, 5 * M, H, 24 * H];
+const DELETE_AFTER = [DEFAULT_DELETE_AFTER_MS, 5 * M, H, 24 * H];
 const NEVER = "never";
 const CREATOR_CLOSES = "creator";
 const DM_ON_CLOSE = "dm";
@@ -302,7 +302,7 @@ function render(config: State, ctx: GuildCtx) {
 		? transcriptsProblem(ctx, config.transcripts)
 		: undefined;
 	const close = config.autoclose;
-	const deleteAfter = config.deleteAfter || DEFAULT_DELETE_AFTER;
+	const deleteAfter = config.deleteAfter || DEFAULT_DELETE_AFTER_MS;
 	const deleteTimes = DELETE_AFTER.includes(deleteAfter)
 		? DELETE_AFTER
 		: [...DELETE_AFTER, deleteAfter].sort((a, b) => a - b);
@@ -705,7 +705,8 @@ async function setPart(
 		case "deleteAfter": {
 			const ms = Number(v[0]);
 			return await saveConfig(ctx, (m) => {
-				if (ms > 0 && ms !== DEFAULT_DELETE_AFTER) m.deleteAfter = ms;
+				if (ms > 0 && ms !== DEFAULT_DELETE_AFTER_MS)
+					m.deleteAfter = ms;
 				else delete m.deleteAfter;
 			});
 		}

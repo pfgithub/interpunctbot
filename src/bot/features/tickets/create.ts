@@ -176,8 +176,9 @@ async function openTicketNow(
 			answer,
 			isNew: true,
 		});
-	const after = config.autoclose;
-	if (after) await scheduleAutoclose(ctx, channel.id, creator.id, after);
+	const autocloseMs = config.autoclose;
+	if (autocloseMs)
+		await scheduleAutoclose(ctx, channel.id, creator.id, autocloseMs);
 	await Promise.all([
 		// the emoji the ticket was asked for with
 		ctx.discord.react(channel.id, header.id, emoji),
