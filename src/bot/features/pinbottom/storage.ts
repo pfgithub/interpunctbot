@@ -47,12 +47,14 @@ export async function loadPinbottom(
 /** Every channel with a message kept at its bottom. */
 export async function loadAllPinbottoms(
 	guildId: string,
-): Promise<{ channel: ChannelId; pin: Pinbottom }[]> {
+): Promise<{ channel: ChannelId; pin: Pinbottom & { message: string } }[]> {
 	const all = await setting.load(guildId);
 	// the setting is keyed by channel id
 	return (Object.keys(all) as ChannelId[]).flatMap((channel) => {
 		const pin = ownGet(all, channel);
-		return pin?.message ? [{ channel, pin }] : [];
+		return pin?.message
+			? [{ channel, pin: { ...pin, message: pin.message } }]
+			: [];
 	});
 }
 
