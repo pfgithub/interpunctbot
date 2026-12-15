@@ -381,7 +381,7 @@ async function run(
 	/** a select's values or a modal's text inputs, appended to the custom_id's parts */
 	inputs: string[],
 ): Promise<UsageResult> {
-	const opts = { ownerIds: runtime.ownerIds };
+	const r: Run = { runtime, i, ctx, send, inputs };
 	if (target.kind === "stale") {
 		runtime.usage.event("element_stale", "refused", i.guild_id);
 		await send(inactive());
@@ -402,54 +402,8 @@ async function run(
 		}
 		// a command: answered after the visibility check below
 	}
-	if (target.kind === "element") {
-		const pressed = "message" in i ? i.message : undefined;
-		const { responses, denied, stale, error } = await pressElement(
-			target.element,
-			target.press,
-			inputs,
-			{
-				...ctx,
-				element: { id: target.press.id, stage: target.press.stage },
-			},
-			{
-				...opts,
-				message: pressed && {
-					layout:
-						((pressed.flags ?? 0) &
-							d.MessageFlags.IsComponentsV2) !==
-						0,
-				},
-			},
-		);
-		if (stale) runtime.usage.event("element_stale", stale, i.guild_id);
-		// a stored state the element can't render: the presser was told it's no longer
-		// active, and the error goes to the reports
-		if (error !== undefined)
-			runtime.reportError(i.guild_id, sourceOf(target), error, {
-				channel_id: ctx.channelId,
-				user_id: ctx.user.id,
-				route: usageOf(target, ctx.surface, i)[1],
-			});
-		for (const r of responses) await send(r);
-		return denied ? "denied" : "ok";
-	}
-	if (target.kind === "route") {
-		const route = target.route;
-		const args: unknown = route.parse([...target.parts, ...inputs]);
-		if (args === undefined) {
-			await send(inactive());
-			return "ok";
-		}
-		const denied = await checkRequires(route.requires ?? {}, ctx, opts);
-		if (denied) {
-			await send(fail(denied));
-			return "denied";
-		}
-		await send(await handlerResponse(() => route.handle(ctx, args)));
-		return "ok";
-	}
-
+	if (target.kind === "element") return await runElement(r, target);
+	if (target.kind === "route") return await runRoute(r, target);
 	if (target.kind === "action") {
 		await send(
 			await handlerResponse(() =>
@@ -459,22 +413,7 @@ async function run(
 		return "ok";
 	}
 	if (i.type !== d.InteractionType.ApplicationCommand) return "ok";
-	const botPerms = runtime.guilds.botPermissionsFor(ctx.channelId);
-	if (
-		botPerms !== undefined &&
-		(botPerms & d.PermissionFlagsBits.ViewChannel) === 0n
-	) {
-		await send({
-			kind: "reply",
-			message: message(
-				raw(
-					"I can't see this channel, so I can't answer here. Give my role the **View Channel** permission in this channel's permissions, then try again.",
-				),
-			),
-			visibility: "private",
-		});
-		return "ok"; // answered: not a failure of the command
-	}
+	if (await cantSeeChannel(r)) return "ok"; // answered: not a failure of the command
 	if (target.kind === "unknown") {
 		// a command that was removed: Discord can show it for a while after
 		await send(
@@ -497,6 +436,102 @@ async function run(
 		);
 		return "ok";
 	}
+	return await runSlashCommand(r, target);
+}
+
+/** An interaction being answered: from where, by whom, and how to answer it. */
+type Run = {
+	runtime: Runtime;
+	i: d.APIInteraction;
+	ctx: Ctx;
+	send: (r: Response) => Promise<void>;
+	/** a select's values or a modal's text inputs */
+	inputs: string[];
+};
+
+/** A press on a persistent element (elements.ts pressElement). */
+async function runElement(
+	{ runtime, i, ctx, send, inputs }: Run,
+	target: Extract<Target, { kind: "element" }>,
+): Promise<UsageResult> {
+	const pressed = "message" in i ? i.message : undefined;
+	const { responses, denied, stale, error } = await pressElement(
+		target.element,
+		target.press,
+		inputs,
+		{
+			...ctx,
+			element: { id: target.press.id, stage: target.press.stage },
+		},
+		{
+			ownerIds: runtime.ownerIds,
+			message: pressed && {
+				layout:
+					((pressed.flags ?? 0) & d.MessageFlags.IsComponentsV2) !==
+					0,
+			},
+		},
+	);
+	if (stale) runtime.usage.event("element_stale", stale, i.guild_id);
+	// a stored state the element can't render: the presser was told it's no longer
+	// active, and the error goes to the reports
+	if (error !== undefined)
+		runtime.reportError(i.guild_id, sourceOf(target), error, {
+			channel_id: ctx.channelId,
+			user_id: ctx.user.id,
+			route: usageOf(target, ctx.surface, i)[1],
+		});
+	for (const r of responses) await send(r);
+	return denied ? "denied" : "ok";
+}
+
+/** A press on a route's button, or its modal's submit (routes.ts). */
+async function runRoute(
+	{ runtime, ctx, send, inputs }: Run,
+	target: Extract<Target, { kind: "route" }>,
+): Promise<UsageResult> {
+	const route = target.route;
+	const args: unknown = route.parse([...target.parts, ...inputs]);
+	if (args === undefined) {
+		await send(inactive());
+		return "ok";
+	}
+	const denied = await checkRequires(route.requires ?? {}, ctx, {
+		ownerIds: runtime.ownerIds,
+	});
+	if (denied) {
+		await send(fail(denied));
+		return "denied";
+	}
+	await send(await handlerResponse(() => route.handle(ctx, args)));
+	return "ok";
+}
+
+/** Whether the bot can't see the channel, so a command can't answer there: then says so. */
+async function cantSeeChannel({ runtime, ctx, send }: Run): Promise<boolean> {
+	const botPerms = runtime.guilds.botPermissionsFor(ctx.channelId);
+	if (
+		botPerms === undefined ||
+		(botPerms & d.PermissionFlagsBits.ViewChannel) !== 0n
+	)
+		return false;
+	await send({
+		kind: "reply",
+		message: message(
+			raw(
+				"I can't see this channel, so I can't answer here. Give my role the **View Channel** permission in this channel's permissions, then try again.",
+			),
+		),
+		visibility: "private",
+	});
+	return true;
+}
+
+/** A slash command: its options read as its arguments, then run (command.ts runCommand). */
+async function runSlashCommand(
+	{ runtime, i, ctx, send }: Run,
+	target: Extract<Target, { kind: "slash" }>,
+): Promise<UsageResult> {
 	const cmd = target.command;
 	const resolved = (i.data as d.APIChatInputApplicationCommandInteractionData)
 		.resolved;
