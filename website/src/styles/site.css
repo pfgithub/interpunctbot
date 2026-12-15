@@ -46,9 +46,9 @@
 	--header-primary: #fff;
 	--header-secondary: #b9bbbe;
 	--text-normal: #dcddde;
-	--text-muted: #8e9297;
+	--text-muted: #a3a6aa;
 	--text-link: #00b0f4;
-	--channels-default: #8e9297;
+	--channels-default: #a3a6aa;
 	--interactive-hover: #dcddde;
 	--interactive-active: #fff;
 	--background-primary: #36393f;
@@ -67,7 +67,7 @@
 	--modifier-accent: hsla(0, 0%, 100%, 0.06);
 	--blockquote: #4f545c;
 	--mention: rgba(114, 137, 218, 0.1);
-	--mention-text: #7289da;
+	--mention-text: #a8b4ff;
 	--elevation:
 		0 1px 0 rgba(4, 4, 5, 0.2), 0 1.5px 0 rgba(6, 6, 7, 0.05),
 		0 2px 0 rgba(4, 4, 5, 0.05);
@@ -126,6 +126,11 @@ a {
 a:hover {
 	text-decoration: underline;
 }
+/* links in running text are underlined: their colour alone is too close to the text's */
+.prose :is(p, li, td) > a:not(:has(> code), .ip-discord *) {
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
 :focus-visible {
 	outline: 2px solid var(--text-link);
 	outline-offset: 2px;
@@ -177,8 +182,9 @@ a:hover {
 	padding: 0 16px;
 	display: flex;
 	align-items: center;
-	font-weight: 600;
-	font-size: 16px;
+	/* large text (bold, 19px), so white on the brand red has enough contrast */
+	font-weight: 700;
+	font-size: 19px;
 	filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
 }
 .banner-logo {
@@ -368,7 +374,7 @@ a:hover {
 	color: var(--interactive-hover);
 }
 
-.content {
+.page {
 	width: 100%;
 	max-width: 52rem;
 	padding: 8px 32px 32px;
@@ -382,6 +388,8 @@ a:hover {
 }
 .crumbs a {
 	margin: 0 1px;
+	text-decoration: underline;
+	text-underline-offset: 2px;
 }
 .footer {
 	margin-top: 48px;
@@ -395,88 +403,88 @@ a:hover {
 .prose {
 	overflow-wrap: break-word;
 }
-.prose h1 {
+.prose h1:not(.ip-discord *) {
 	color: var(--header-primary);
 	font-size: 2.25rem;
 	line-height: 1.2;
 	font-weight: 700;
 	margin: 16px 0 12px;
 }
-.prose h2 {
+.prose h2:not(.ip-discord *) {
 	color: var(--header-primary);
 	font-size: 1.5rem;
 	line-height: 1.3;
 	font-weight: 600;
 	margin: 2rem 0 0.5rem;
 }
-.prose h3 {
+.prose h3:not(.ip-discord *) {
 	color: var(--header-primary);
 	font-size: 1.2rem;
 	margin: 1.5rem 0 0.5rem;
 }
-.prose p,
-.prose ul,
-.prose ol,
-.prose table {
+.prose p:not(.ip-discord *),
+.prose ul:not(.ip-discord *),
+.prose ol:not(.ip-discord *),
+.prose table:not(.ip-discord *) {
 	margin: 0 0 1rem;
 }
-.prose li + li {
+.prose li:not(.ip-discord *) + li {
 	margin-top: 0.35rem;
 }
-.prose ul {
+.prose ul:not(.ip-discord *) {
 	padding-left: 1.5rem;
 }
-.prose strong {
+.prose strong:not(.ip-discord *) {
 	color: var(--header-primary);
 	font-weight: 600;
 }
-.prose img {
+.prose img:not(.ip-discord *) {
 	max-width: 100%;
 	height: auto;
 	border-radius: 4px;
 }
-.prose code {
+.prose code:not(.ip-discord *) {
 	font-family: var(--mono);
 	font-size: 0.875em;
 	background: var(--background-code);
 	padding: 0.15em 0.35em;
 	border-radius: 3px;
 }
-.prose pre {
+.prose pre:not(.ip-discord *) {
 	background: var(--background-code);
 	padding: 12px;
 	border-radius: 4px;
 	overflow-x: auto;
 }
-.prose pre code {
+.prose pre:not(.ip-discord *) code {
 	padding: 0;
 	background: none;
 }
-.prose blockquote {
+.prose blockquote:not(.ip-discord *) {
 	margin: 8px 0;
 	padding: 0 8px 0 12px;
 	border-left: 4px solid var(--blockquote);
 	border-radius: 4px;
 }
-.prose hr {
+.prose hr:not(.ip-discord *) {
 	border: 0;
 	border-top: 1px solid var(--modifier-accent);
 	margin: 1.5rem 0;
 }
-.prose table {
+.prose table:not(.ip-discord *) {
 	border-collapse: collapse;
 	display: block;
 	overflow-x: auto;
 	max-width: 100%;
 }
-.prose th,
-.prose td {
+.prose th:not(.ip-discord *),
+.prose td:not(.ip-discord *) {
 	text-align: left;
 	padding: 6px 12px 6px 0;
 	border-bottom: 1px solid var(--modifier-accent);
 	vertical-align: top;
 }
-.prose th {
+.prose th:not(.ip-discord *) {
 	color: var(--header-secondary);
 	font-size: 12px;
 	text-transform: uppercase;
@@ -552,83 +560,27 @@ a:hover > code.ip-cmd {
 	font-style: italic;
 	margin: 0 0 4px;
 }
-.ip-msg {
-	display: flex;
-	gap: 16px;
-	padding: 6px 0;
+/* links in the drawn messages' text are underlined too, unlike Discord: colour alone is too
+   close to the text's */
+.ip-discord :is(.content, .text-display, .ephemeral-note) a {
+	text-decoration: underline;
+	text-underline-offset: 2px;
 }
-.ip-avatar {
-	flex: none;
-	width: 40px;
-	height: 40px;
-	border-radius: 50%;
-	background: #5865f2
-		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='9' r='4' fill='white'/%3E%3Cpath d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7' fill='white'/%3E%3C/svg%3E")
-		center / 60% no-repeat;
+/* timestamps a little lighter than Discord's, for contrast on the drawn messages' black */
+.prose .ip-discord {
+	--faint: #7b7c85;
 }
-.ip-msg-bot .ip-avatar {
-	background: var(--brand) url("/logo.svg") center / 100% no-repeat;
+/* consecutive example messages (each its own .ip-discord box) read as one conversation */
+.ip-discord:has(+ .ip-discord) {
+	margin-bottom: 0;
+	padding-bottom: 0;
+	border-bottom-left-radius: 0;
+	border-bottom-right-radius: 0;
 }
-.ip-author {
-	font-weight: 500;
-	color: rgb(52, 152, 219);
-}
-.ip-author.ip-bot {
-	color: rgb(231, 76, 60);
-}
-.ip-bottag {
-	display: inline-flex;
-	align-items: center;
-	height: 15px;
-	padding: 0 4px;
-	margin-left: 4px;
-	border-radius: 3px;
-	background: #5865f2;
-	color: #fff;
-	font-size: 10px;
-	font-weight: 500;
-	vertical-align: 2px;
-	text-transform: uppercase;
-}
-.ip-ephemeral {
-	color: var(--text-muted);
-	font-size: 12px;
-}
-.ip-content {
-	overflow-wrap: anywhere;
-}
-.ip-content code {
-	font-size: 0.85em;
-}
-.ip-content pre {
-	margin: 4px 0;
-	white-space: pre-wrap;
-}
-.ip-embed {
-	margin-top: 4px;
-	max-width: 32rem;
-	padding: 8px 12px;
-	border-left: 4px solid var(--background-tertiary);
-	border-radius: 4px;
-	background: var(--background-secondary);
-}
-.ip-embed-title {
-	font-weight: 600;
-	color: var(--header-primary);
-}
-.ip-buttons {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	margin-top: 6px;
-}
-.ip-button {
-	padding: 2px 14px;
-	border-radius: 3px;
-	background: #4e5058;
-	color: #fff;
-	font-size: 14px;
-	font-weight: 500;
+.ip-discord + .ip-discord {
+	margin-top: 0;
+	border-top-left-radius: 0;
+	border-top-right-radius: 0;
 }
 
 /* ------------------------------------------------------------------ search */
@@ -703,7 +655,7 @@ a:hover > code.ip-cmd {
 	.search-button span {
 		display: none;
 	}
-	.content {
+	.page {
 		padding: 4px 16px 24px;
 	}
 	.prose h1 {
