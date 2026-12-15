@@ -61,6 +61,10 @@ Postgres with `TEST_PG_URL`) and bot process. Tests in a file share the bot, so 
   before the initial response (10015). A test fails if the bot sent any of these.
 - **Slow Discord:** `discord.slowRoutes.set("PUT /guilds/:guild_id/members/:user_id/roles/:role_id", 3200)`
   delays that route's responses (cleared after each test), e.g. to make a handler miss the 3 s limit.
+- **Per-test settings:** what a test sets on the fake (slow, refused and held routes,
+  `allowPings`, `storeInteractionReplies`, `interactionDeadlineMs`, `latency`, `external` stubs)
+  is reset after each test (`discord.resetBetweenTests()`, called by `useBot`), so there's no
+  need for try/finally around them.
 - **Latency:** `discord.latency.set({ restMs, gatewayMs, routes })` (`tests/harness/latency.ts`)
   delays every REST call and gateway event; none by default. The demo uses `DEMO_LATENCY`.
   `discord.inflight` counts REST requests not answered yet.

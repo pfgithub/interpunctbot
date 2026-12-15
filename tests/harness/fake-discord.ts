@@ -222,6 +222,22 @@ export class FakeDiscord extends EventEmitter {
 		for (const ws of this.sockets.keys()) ws.terminate();
 	}
 
+	/**
+	 * What a test changes about how the fake behaves, back to the defaults: useBot calls it
+	 * after every test, so no setting leaks into the next one.
+	 */
+	resetBetweenTests(): void {
+		this.slowRoutes.clear();
+		this.refuseRoutes.clear();
+		this.slowResponses.clear();
+		this.heldResponses.clear();
+		this.pingsAllowed = false;
+		this.storeInteractionReplies = false;
+		this.interactionDeadlineMs = 3000;
+		this.latency.set({ restMs: 0, gatewayMs: 0, routes: {} });
+		this.external.clear();
+	}
+
 	// ---------------------------------------------------------------- world
 
 	makeUser(username: string, opts: { bot?: boolean } = {}): FakeUser {
