@@ -40,6 +40,10 @@ const MEMORY_THRESHOLD_MS = 60 * 1000;
 /** The scheduler checks the table at least this often (for rows other processes inserted). */
 const POLL_MS = 30 * 1000;
 const CLAIM_BATCH = 500;
+/** Rows canceled per statement (cancelDeletesInChannel). */
+const CANCEL_BATCH = 500;
+/** The overdue gauge counts events later than this. */
+const OVERDUE_MS = 5 * 60 * 1000;
 /** Events of a batch run at once; @discordjs/rest queues requests per rate-limit bucket on top. */
 const RUN_CONCURRENCY = 10;
 
@@ -58,9 +62,8 @@ export type EventToRun = {
 	content: EventContent;
 };
 
-/** NEW until claimed (LOAD), then deleted (success) or kept for the purge (ERROR) */
-type EventStatus =
-	"NEW" | "LOAD" | "SUCCESS" | "ERROR" | "CANCELED" | "unsupported";
+/** NEW until claimed (LOAD) or canceled (CANCELED); once run, deleted (success) or kept for the purge (ERROR) */
+type EventStatus = "NEW" | "LOAD" | "ERROR" | "CANCELED";
 /** A `timed_events` row (db/tables.ts); `event` is its EventContent as JSON. */
 type StoredEvent = Omit<RowOf<"timed_events">, "status"> & {
 	status?: EventStatus | null;
@@ -180,9 +183,9 @@ export class TimedEvents {
 				);
 			})
 			.map((r) => r.id);
-		for (let i = 0; i < ids.length; i += 500) {
+		for (let i = 0; i < ids.length; i += CANCEL_BATCH) {
 			n += await eventsTable()
-				.whereIn("id", ids.slice(i, i + 500))
+				.whereIn("id", ids.slice(i, i + CANCEL_BATCH))
 				.whereRaw("completed = false")
 				.update({
 					completed: true,
@@ -312,11 +315,7 @@ export class TimedEvents {
 				metrics.timedEventStarted("db", time);
 				const content = readEventContent(row.event, row.guild_id);
 				const ok = await this.runEvent(
-					{
-						guildId: String(row.guild_id),
-						content,
-						key: row.key ?? "",
-					},
+					{ guildId: row.guild_id, content },
 					time,
 				);
 				(ok ? done : failed).push(row.id);
@@ -342,7 +341,7 @@ export class TimedEvents {
 	 * Run one event (due at `due`, ms); never throws. True if it worked or failed in an
 	 * expected way (target already gone).
 	 */
-	private async runEvent(event: QueuedEvent, due: number): Promise<boolean> {
+	private async runEvent(event: EventToRun, due: number): Promise<boolean> {
 		try {
 			await this.run(event, due);
 			metrics.timedEventFinished(eventKind(event.content), "ok");
@@ -418,7 +417,7 @@ export class TimedEvents {
 }
 
 async function nextPendingTime(): Promise<number | null> {
-	// the partial index on (time) where completed = false; the literal (not a bound
+	// the partial index on (due_at) where completed = false; the literal (not a bound
 	// parameter) lets SQLite match the index's WHERE clause
 	const row = await eventsTable()
 		.whereRaw("completed = false")
@@ -429,14 +428,12 @@ async function nextPendingTime(): Promise<number | null> {
 }
 
 /**
- * Mark up to `limit` due events as started and return them. One statement; the outer
+ * Mark up to CLAIM_BATCH due events as started and return them. One statement; the outer
  * `completed = false` makes a second concurrent claimer (Postgres re-checks it after
  * waiting for the row lock) skip rows the first one took.
  */
-async function claimDueEvents(
-	now = Date.now(),
-	limit = CLAIM_BATCH,
-): Promise<StoredEvent[]> {
+async function claimDueEvents(): Promise<StoredEvent[]> {
+	const now = Date.now();
 	const rows = await eventsTable()
 		.whereIn(
 			"id",
@@ -445,7 +442,7 @@ async function claimDueEvents(
 				.whereRaw("completed = false")
 				.where("due_at", "<=", `${now}`)
 				.orderBy("due_at", "asc")
-				.limit(limit),
+				.limit(CLAIM_BATCH),
 		)
 		.whereRaw("completed = false")
 		.update(
@@ -459,7 +456,7 @@ async function claimDueEvents(
 	return rows.sort((a, b) => Number(a.due_at) - Number(b.due_at));
 }
 
-function eventErrorContext(event: QueuedEvent): ErrorContext {
+function eventErrorContext(event: EventToRun): ErrorContext {
 	const c = event.content;
 	// ids only: never a feature event's data (a reminder's text)
 	if (c.kind === "delete_message")
@@ -475,24 +472,25 @@ function eventErrorContext(event: QueuedEvent): ErrorContext {
 // (one row per autodelete). Delete completed events whose time is
 // more than a week ago, in batches so a large backlog doesn't hold a long lock.
 const PURGE_COMPLETED_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
-async function purgeCompletedEvents(now = Date.now()): Promise<number> {
-	const cutoff = `${now - PURGE_COMPLETED_AFTER_MS}`;
+async function purgeCompletedEvents(): Promise<number> {
+	const cutoff = `${Date.now() - PURGE_COMPLETED_AFTER_MS}`;
 	return deleteInBatches("timed_events", (q) =>
 		q.where({ completed: true }).where("due_at", "<", cutoff),
 	);
 }
 
-/** Uncompleted events in the table (every process's), and those more than 5 minutes overdue. */
-async function countPendingEvents(
-	now = Date.now(),
-): Promise<{ pending: number; overdue: number }> {
-	// both use the partial index on (time) where completed = false
+/** Uncompleted events in the table (every process's), and those more than OVERDUE_MS late. */
+async function countPendingEvents(): Promise<{
+	pending: number;
+	overdue: number;
+}> {
+	// both use the partial index on (due_at) where completed = false
 	const [p] = await eventsTable()
 		.whereRaw("completed = false")
 		.count({ n: "*" });
 	const [o] = await eventsTable()
 		.whereRaw("completed = false")
-		.where("due_at", "<", `${now - 5 * 60 * 1000}`)
+		.where("due_at", "<", `${Date.now() - OVERDUE_MS}`)
 		.count({ n: "*" });
 	return {
 		pending: Number((p as { n: unknown }).n),

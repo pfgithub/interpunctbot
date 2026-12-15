@@ -13,8 +13,9 @@ import { testEvent } from "../observability/test-events";
 
 const log = logger("elements");
 
-const UNUSED_FOR_MS = 90 * 24 * 60 * 60 * 1000;
-const PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const UNUSED_FOR_DAYS = 90;
+const PURGE_INTERVAL_MS = DAY_MS;
 
 /** An element row about to be deleted: its kind and its state (JSON text). */
 type PurgedElement = { kind: string; state: string };
@@ -22,7 +23,7 @@ type PurgedElement = { kind: string; state: string };
 type OnPurged = (rows: PurgedElement[]) => void;
 
 async function purgeUnusedElements(onPurged: OnPurged): Promise<number> {
-	const cutoff = Date.now() - UNUSED_FOR_MS;
+	const cutoff = Date.now() - UNUSED_FOR_DAYS * DAY_MS;
 	const deleted = await deleteInBatches(
 		"elements",
 		(q) => q.where("last_used", "<", cutoff),
@@ -49,7 +50,7 @@ export function startElementRetention(onPurged: OnPurged): void {
 				if (n > 0)
 					log.info("deleted unused elements", {
 						elements: n,
-						unused_days: 90,
+						unused_days: UNUSED_FOR_DAYS,
 					});
 				testEvent({ event: "elementsPurged", count: n });
 			})
