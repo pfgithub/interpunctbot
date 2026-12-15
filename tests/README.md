@@ -19,6 +19,20 @@ the gateway protocol. Tests:
 2. make things happen: `discord.userSends(channel, user, "ip!test")`, `webhookSends`, `userPins`, `userDeletes`, …
 3. assert on what the bot did over REST: `discord.waitForBotMessage(channel, { after })`, `discord.waitForCall(pred)`, `discord.callsSince(mark)`
 
+The fake's parts are in `tests/harness/fake-discord/`; `FakeDiscord` in `fake-discord.ts`
+is what tests use, and hands each kind of work to one of them:
+
+| File                                  | Has                                                                                                    |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `world.ts`                            | ids, permissions, guilds, channels, members and messages, and how they look on the wire                |
+| `actions.ts`                          | what others than the bot do: `userSends`, `userPins`, `userReacts`, `memberLeaves`, `guildOutage`, …   |
+| `interactions.ts`                     | the interactions users make (`slashCommand`, `clickButton`, `submitModal`, …) and a reply as a message |
+| `gateway.ts`                          | the shards' WebSocket connections, identify and READY, dispatching events in order                     |
+| `rest.ts`                             | answering REST calls: the route table, recording, latency, refusals, held answers, third-party stubs   |
+| `routes.ts`, `routes/`                | the REST routes, one file per kind of resource                                                         |
+| `waiting.ts`                          | `waitForCall`, `waitForBotMessage` and `barrier`                                                       |
+| `protocol.ts`, `checks.ts`, `text.ts` | recorded calls, Discord's errors and pings; what Discord refuses in a body; a message's text           |
+
 Because the tests only see the Discord protocol, they don't depend on which
 Discord library the bot uses or how its code is arranged.
 
