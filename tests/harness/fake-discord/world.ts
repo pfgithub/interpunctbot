@@ -1,7 +1,12 @@
 // The fake Discord's world: ids, permissions, users, guilds, channels, roles, members and
 // messages, and how they look on the wire.
 
-import { PermissionFlagsBits as P } from "discord-api-types/v10";
+import {
+	ChannelType,
+	MessageType,
+	OverwriteType,
+	PermissionFlagsBits as P,
+} from "discord-api-types/v10";
 import type { FakeDiscord } from "../fake-discord";
 
 export { P as Perm };
@@ -56,7 +61,7 @@ export type FakeRole = {
 };
 export type FakeOverwrite = {
 	id: string;
-	type: 0 | 1;
+	type: OverwriteType;
 	allow: bigint;
 	deny: bigint;
 };
@@ -64,7 +69,7 @@ export type FakeChannel = {
 	id: string;
 	guild_id: string;
 	name: string;
-	type: number;
+	type: ChannelType;
 	position: number;
 	permission_overwrites: FakeOverwrite[];
 	last_message_id: string | null;
@@ -109,7 +114,7 @@ export type FakeMessage = {
 	poll?: unknown;
 	content: string;
 	webhook_id?: string;
-	type: number;
+	type: MessageType;
 	pinned: boolean;
 	timestamp: string;
 	edited_timestamp: string | null;
@@ -197,7 +202,12 @@ export class FakeGuild {
 	 */
 	updateRole(
 		role: FakeRole,
-		changes: Partial<Pick<FakeRole, "position" | "managed" | "name">>,
+		changes: Partial<
+			Pick<
+				FakeRole,
+				"position" | "managed" | "name" | "mentionable" | "permissions"
+			>
+		>,
 	): void {
 		Object.assign(role, changes);
 		if (this.delivered)
@@ -209,21 +219,12 @@ export class FakeGuild {
 
 	/** Allow anyone to @mention the role (or not); GUILD_ROLE_UPDATE once delivered. */
 	setRoleMentionable(role: FakeRole, mentionable: boolean): void {
-		role.mentionable = mentionable;
-		if (this.delivered)
-			this.discord.dispatch("GUILD_ROLE_UPDATE", {
-				guild_id: this.id,
-				role: roleToApi(role),
-			});
+		this.updateRole(role, { mentionable });
 	}
 
+	/** The role's server-wide permissions; GUILD_ROLE_UPDATE once delivered. */
 	setRolePermissions(role: FakeRole, permissions: bigint): void {
-		role.permissions = permissions;
-		if (this.delivered)
-			this.discord.dispatch("GUILD_ROLE_UPDATE", {
-				guild_id: this.id,
-				role: roleToApi(role),
-			});
+		this.updateRole(role, { permissions });
 	}
 
 	/** `id`: a fixed id, for rows seeded before the bot starts (useBot's beforeStart). */
@@ -231,7 +232,7 @@ export class FakeGuild {
 		name: string,
 		opts: {
 			overwrites?: FakeOverwrite[];
-			type?: number;
+			type?: ChannelType;
 			parent_id?: string;
 			topic?: string;
 			id?: string;
@@ -241,7 +242,7 @@ export class FakeGuild {
 			id: opts.id ?? snowflake(),
 			guild_id: this.id,
 			name,
-			type: opts.type ?? 0,
+			type: opts.type ?? ChannelType.GuildText,
 			position: this.channels.length,
 			permission_overwrites: opts.overwrites ?? [],
 			last_message_id: null,
@@ -311,7 +312,7 @@ export class FakeGuild {
 			deny = 0n;
 		for (const o of ow) {
 			if (
-				o.type === 0 &&
+				o.type === OverwriteType.Role &&
 				o.id !== this.id &&
 				member.roles.includes(o.id)
 			) {
@@ -320,7 +321,9 @@ export class FakeGuild {
 			}
 		}
 		perms = (perms & ~deny) | allow;
-		apply(ow.find((o) => o.type === 1 && o.id === userId));
+		apply(
+			ow.find((o) => o.type === OverwriteType.Member && o.id === userId),
+		);
 		return perms;
 	}
 
@@ -359,7 +362,10 @@ export class FakeGuild {
 			unavailable: false,
 			member_count: this.members.size,
 			members: [...this.members.values()].map(memberToApi),
-			channels: this.channels.map((c) => channelToApi(c, false)),
+			// a GUILD_CREATE's channels leave out the guild_id it already has
+			channels: this.channels.map((c) =>
+				channelToApi(c, { inGuildCreate: true }),
+			),
 			threads: [],
 			presences: [],
 			voice_states: [],
@@ -369,6 +375,7 @@ export class FakeGuild {
 	}
 }
 
+/** The fields a channel has only when set (slowmode, topic, category). */
 export function pickChannelExtras(c: FakeChannel): Record<string, unknown> {
 	return {
 		...(c.rate_limit_per_user !== undefined
@@ -379,7 +386,7 @@ export function pickChannelExtras(c: FakeChannel): Record<string, unknown> {
 	};
 }
 
-// quickrank/settings: custom emoji payload
+/** A custom emoji as Discord sends it. */
 export function emojiToApi(e: FakeEmoji) {
 	return {
 		id: e.id,
@@ -428,19 +435,19 @@ export function memberToApi(m: FakeMember) {
 }
 export function channelToApi(
 	c: FakeChannel,
-	withGuild = true,
+	opts: { inGuildCreate?: boolean } = {},
 ): Record<string, unknown> {
-	if (c.type === 1)
+	if (c.type === ChannelType.DM)
 		return {
 			id: c.id,
-			type: 1,
+			type: ChannelType.DM,
 			last_message_id: c.last_message_id,
 			recipients: [c.recipient],
 		};
 	return {
 		id: c.id,
 		type: c.type,
-		...(withGuild ? { guild_id: c.guild_id } : {}),
+		...(opts.inGuildCreate ? {} : { guild_id: c.guild_id }),
 		name: c.name,
 		position: c.position,
 		parent_id: null,

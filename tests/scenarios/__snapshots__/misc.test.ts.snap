@@ -48,7 +48,7 @@ Permissions\\: You need Manage Messages in the channel. inter·punct needs Manag
 Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
 In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can\\'t come back\\: only you can answer, and **Don\\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
 ### Common problems
-- "I need the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
+- \\"I need the Manage Messages permission in this channel to use purge.\\" → Give <@<user:bot>> Manage Messages in the channel.
 **you**: ip!purge 4
 **you**: ip!purge 101
 [On the website](<https://interpunct.info/help/channels/purge?syntax=text>)

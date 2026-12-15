@@ -3,7 +3,6 @@
 // features' pages (src/bot/framework/runtime.ts createDocs) and passes it to what reads
 // it: help, argument errors, the slash descriptions and the website (src/docs/sitegen.ts).
 
-import { env } from "../env";
 import { logger } from "../observability/log";
 import { confirmMarkup } from "./markup/functions";
 import { renderMarkup } from "./markup/parse";
@@ -42,7 +41,25 @@ export type CommandPage = {
 		needs: readonly string[];
 	};
 };
-type ErrorData = {
+/**
+ * The most leading words of `text` that `lookup` finds (`purge 5` finds `purge`), what it
+ * found and the words after them.
+ */
+export function longestLeadingWords<T>(
+	text: string,
+	lookup: (words: string) => T | undefined,
+): { found: T; rest: string } | undefined {
+	const words = text.trim().split(/\s+/);
+	for (let n = words.length; n > 0; n--) {
+		const found = lookup(words.slice(0, n).join(" "));
+		if (found !== undefined)
+			return { found, rest: words.slice(n).join(" ") };
+	}
+	return undefined;
+}
+
+/** An error page's text (framework/feature.ts DocsPage's `error`). */
+export type ErrorPageText = {
 	overview: string;
 	detail: string;
 	mainPath: string;
@@ -143,36 +160,44 @@ export class DocsRegistry {
 		for (const cmd of commands) {
 			if (!cmd.page) continue;
 			this.byPath.set(cmd.page.path, cmd);
-			for (const name of [cmd.name, ...cmd.textNames])
-				if (!this.byName.has(name)) this.byName.set(name, cmd);
+			if (!this.byName.has(cmd.name)) this.byName.set(cmd.name, cmd);
 			if (cmd.slashPath) {
 				if (!this.bySlashName.has(cmd.name))
 					this.bySlashName.set(cmd.name, cmd);
 				this.bySlashPath.set(cmd.slashPath.join(" "), cmd);
 			}
 		}
-		// outside production a page with an unknown function or wrong arguments, or one that
-		// refers to a page or command that doesn't exist, stops the bot at startup
-		if (!env.production) {
-			const problems: string[] = [];
-			for (const page of pages)
-				for (const markup of [
-					page.body,
-					page.more ?? "",
-					page.summaries.title,
-					page.summaries.usage ?? "",
-					page.summaries.description,
-				]) {
-					confirmMarkup(markup);
-					for (const problem of this.missingReferences(markup))
-						problems.push(`${page.path}: ${problem}`);
-				}
-			if (problems.length)
-				throw new Error(
-					"docs refer to what doesn't exist:\n" + problems.join("\n"),
-				);
-		}
+		// an alias names a command only where no command has it as its own name
+		for (const cmd of commands)
+			if (cmd.page)
+				for (const name of cmd.textNames)
+					if (!this.byName.has(name)) this.byName.set(name, cmd);
 		log.info("pages registered", { pages: this.pageMap.size });
+	}
+
+	/**
+	 * Throws if a page's markup calls an unknown function or calls one wrongly, or refers
+	 * to a page or command that doesn't exist. The bot checks outside production
+	 * (framework/runtime.ts createDocs), and the website build always does (sitegen.ts).
+	 */
+	check(): void {
+		const problems: string[] = [];
+		for (const page of this.pageMap.values())
+			for (const markup of [
+				page.body,
+				page.more ?? "",
+				page.summaries.title,
+				page.summaries.usage ?? "",
+				page.summaries.description,
+			]) {
+				confirmMarkup(markup);
+				for (const problem of this.missingReferences(markup))
+					problems.push(`${page.path}: ${problem}`);
+			}
+		if (problems.length)
+			throw new Error(
+				"docs refer to what doesn't exist:\n" + problems.join("\n"),
+			);
 	}
 
 	/** The pages and commands `markup` refers to that don't exist, one line each. */
@@ -206,10 +231,7 @@ export class DocsRegistry {
 
 	/** Whether `text`'s leading words (`purge 5`) are a command's name. */
 	private namesCommand(text: string): boolean {
-		const words = text.trim().split(/\s+/);
-		for (let n = words.length; n > 0; n--)
-			if (this.command(words.slice(0, n).join(" "))) return true;
-		return false;
+		return longestLeadingWords(text, (w) => this.command(w)) !== undefined;
 	}
 
 	page(path: string): RegisteredPage | undefined {
@@ -253,17 +275,16 @@ export function helpPage(page: CommandPage, title: string): RegisteredPage {
 	if (!docsPath.startsWith("/help/"))
 		throw new Error("Docs path must start with /help/: " + docsPath);
 	const permlist = page.perms.needs;
+	const usage = "{Command|" + page.usage + "|" + docsPath + "}";
 	return {
 		path: docsPath,
 		body:
 			"{Heading|" +
 			title +
 			"}\n" +
-			"Usage: {Command|" +
-			page.usage +
-			"|" +
-			docsPath +
-			"}\n" +
+			"Usage: " +
+			usage +
+			"\n" +
 			(permlist.length
 				? "Permissions: " + permlist.join(" ") + "\n"
 				: "") +
@@ -275,7 +296,7 @@ export function helpPage(page: CommandPage, title: string): RegisteredPage {
 			docs.examples.map((ex) => `{ExampleUserMessage|${ex}}`).join("\n"),
 		summaries: {
 			title,
-			usage: "{Command|" + page.usage + "|" + docsPath + "}",
+			usage,
 			description: docs.description,
 		},
 		...(docs.hidden && { hidden: true }),
@@ -285,45 +306,41 @@ export function helpPage(page: CommandPage, title: string): RegisteredPage {
 /** An error page: what an argument error links to. */
 export function errorDocsPage(
 	docsPath: string,
-	error: ErrorData,
+	error: ErrorPageText,
 ): RegisteredPage {
+	const moreInfo = "\n\nMore info: {LinkSummary|" + error.mainPath + "}";
+	const overview = error.overview.trim();
 	return {
 		path: docsPath,
-		body:
-			`{Title|Error}\n${error.overview}\n\n${error.detail}` +
-			"\n\nMore info: {LinkSummary|" +
-			error.mainPath +
-			"}",
+		body: `{Title|Error}\n${error.overview}\n\n${error.detail}` + moreInfo,
 		summaries: {
 			title: docsPath.slice(docsPath.lastIndexOf("/") + 1),
-			description:
-				error.overview.trim() +
-				"\n\nMore info: {LinkSummary|" +
-				error.mainPath +
-				"}",
+			description: overview + moreInfo,
 		},
 		error: true,
-		overview: error.overview.trim(),
+		overview,
 	};
 }
 
 /** A topic or guide page. */
-export function topicPage(
-	docsPath: string,
-	title: string,
-	summary: string,
-	body: string,
-	opts: { hidden?: boolean; more?: string; panel?: string } = {},
-): RegisteredPage {
+export function topicDocsPage(page: {
+	path: string;
+	title: string;
+	summary: string;
+	short: string;
+	hidden?: boolean;
+	more?: string;
+	panel?: string;
+}): RegisteredPage {
 	return {
-		path: docsPath,
-		body: body,
-		...(opts.more !== undefined && { more: opts.more }),
-		...(opts.panel !== undefined && { panel: opts.panel }),
+		path: page.path,
+		body: page.short,
+		...(page.more !== undefined && { more: page.more }),
+		...(page.panel !== undefined && { panel: page.panel }),
 		summaries: {
-			title,
-			description: summary,
+			title: page.title,
+			description: page.summary,
 		},
-		...(opts.hidden && { hidden: true }),
+		...(page.hidden && { hidden: true }),
 	};
 }

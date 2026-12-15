@@ -2,11 +2,16 @@
 // answers. A renamed, removed, moved or retired command keeps its old name as a notice
 // (CLAUDE.md: removing a text command leaves a notice), so every feature uses these.
 
-import { callOf, type CallArgs } from "./naming";
 import { notice, type Command } from "./command";
 import type { Ctx } from "./context";
 import { raw } from "./message";
-import { loadCommandPrefix, nameCommand, typedCommand } from "./naming";
+import {
+	callOf,
+	loadCommandPrefix,
+	nameCommand,
+	typedCommand,
+	type CallArgs,
+} from "./naming";
 import { fail, reply } from "./response";
 
 export function renamed(
@@ -15,11 +20,12 @@ export function renamed(
 	version = "3.0",
 ): Command {
 	return notice(oldName.toLowerCase(), async (ctx) => {
+		const prefix = await loadCommandPrefix(ctx);
 		const help = await nameCommand(ctx, { slash: "help", text: "help" });
 		const about = await nameCommand(ctx, { text: "about" });
 		return fail(
 			raw(
-				`\`${oldName}\` has been renamed to \`${newName}\` as part of Interpunct Bot ${version}. See ${help.markdown} for more information. Join the support server in ${about.markdown} if you have any issues.`,
+				`\`${typedCommand(prefix, oldName)}\` has been renamed to \`${typedCommand(prefix, newName)}\` as part of Interpunct Bot ${version}. See ${help.markdown} for more information. Join the support server in ${about.markdown} if you have any issues.`,
 			),
 		);
 	});

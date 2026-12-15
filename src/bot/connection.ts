@@ -1,3 +1,7 @@
+// REST goes through the edge (src/edge, INTERPUNCT_EDGE_SOCKET_DIR), which holds the token;
+// the gateway events come from it too. The bot never talks to Discord directly. REST calls
+// set their own allowed_mentions: a send that should ping says whom (plans/security.md).
+
 import { logger } from "../observability/log";
 import * as metrics from "../observability/bot-metrics";
 import { Client as CoreClient } from "@discordjs/core";
@@ -11,9 +15,6 @@ import { INTENTS } from "../edge/protocol";
 const log = logger("gateway");
 const restLog = logger("rest");
 
-// REST goes through the edge (src/edge, INTERPUNCT_EDGE_SOCKET_DIR), which holds the token;
-// the gateway events come from it too. The bot never talks to Discord directly. REST calls
-// set their own allowed_mentions: a send that should ping says whom (plans/security.md).
 export type Connection = {
 	/** REST through the edge, by route (src/transport/discord-rest.ts) */
 	rest: DiscordRest;
@@ -24,7 +25,10 @@ export type Connection = {
 	guildState: GuildState;
 };
 
-/** The REST client and gateway (not connected yet: connectGateway), with the metrics hooked in. */
+/**
+ * The REST client, the gateway (not connected yet: connectGateway), @discordjs/core over
+ * them and our guild state, with the metrics hooked in.
+ */
 export function createConnection(): Connection {
 	const rest = createRest();
 	const gateway = new EdgeGateway();
@@ -67,7 +71,7 @@ export function connectGateway(gateway: EdgeGateway): void {
 		.then(() =>
 			log.info("connected through the edge", {
 				shards: gateway.shardIds.join(","),
-				shard_count: gateway.shardCount,
+				shard_count: gateway.getShardCount(),
 			}),
 		)
 		.catch((e: unknown) => {

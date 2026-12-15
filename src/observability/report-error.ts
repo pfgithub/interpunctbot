@@ -9,6 +9,7 @@
 // here. `context` only takes ids and route-like strings (see ErrorContext), and
 // the error message is truncated.
 
+import { asError } from "../lib/as-error";
 import crypto from "crypto";
 import { db } from "../db/connection";
 import type { RowOf } from "../db/tables";
@@ -16,6 +17,7 @@ import { logger } from "./log";
 import { errorReported } from "./bot-metrics";
 import { truncate } from "../lib/text";
 import { discordErrorCode } from "../lib/discord-errors";
+import { testEvent } from "./test-events";
 
 const log = logger("error reports");
 
@@ -127,9 +129,11 @@ export function reportError(
 	context: ErrorContext = {},
 ): void {
 	try {
-		const error = (thrown ?? {}) as Partial<Error>;
-		const message = truncate(String(error.message ?? thrown), 300);
-		const stack = truncate(String(error.stack ?? ""), 4000);
+		// a value that isn't an Error is described (its JSON), with no stack of its own
+		const error = asError(thrown);
+		const message = truncate(error.message, 300);
+		const stack =
+			thrown instanceof Error ? truncate(error.stack ?? "", 4000) : "";
 		const code = discordErrorCode(thrown);
 		const fingerprint = errorFingerprint(source, message, stack, context);
 		const ctx = cleanContext(context);
@@ -143,19 +147,25 @@ export function reportError(
 			context: ctx,
 		});
 
-		saveReport(
-			{
-				guild_id: guildId ?? NO_GUILD,
-				fingerprint,
-				source: truncate(source, 100),
-				message,
-				stack,
-				context: ctx,
+		const row = {
+			guild_id: guildId ?? NO_GUILD,
+			fingerprint,
+			source: truncate(source, 100),
+			message,
+			stack,
+			context: ctx,
+		};
+		saveReport(row, Date.now()).then(
+			() =>
+				testEvent({
+					event: "errorReportSaved",
+					guild: row.guild_id,
+					source: row.source,
+				}),
+			(err: unknown) => {
+				log.error("saving a report failed", { err });
 			},
-			Date.now(),
-		).catch((err: unknown) => {
-			log.error("saving a report failed", { err });
-		});
+		);
 	} catch (err) {
 		log.error("reporting failed", { err });
 	}

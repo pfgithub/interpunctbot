@@ -1,12 +1,19 @@
 // Messages in a channel: send, fetch, edit, delete, crosspost, bulk delete, typing and reactions.
 
+import { ChannelType } from "discord-api-types/v10";
 import type { FakeDiscord } from "../../fake-discord";
 import { Perm as P } from "../world.ts";
 import { DiscordError } from "../protocol.ts";
 import { checkMessageBody } from "../checks.ts";
 
 export function messageRoutes(fake: FakeDiscord): void {
-	// messages
+	sendAndEditRoutes(fake);
+	listRoutes(fake);
+	reactionRoutes(fake);
+}
+
+/** Sending, fetching, editing and deleting messages, and typing. */
+function sendAndEditRoutes(fake: FakeDiscord): void {
 	fake.route("POST /channels/:channel/messages", ({ params, body }) => {
 		const channel = fake.channelOr404(params.channel);
 		fake.requirePerm(channel, P.ViewChannel | P.SendMessages);
@@ -92,7 +99,7 @@ export function messageRoutes(fake: FakeDiscord): void {
 		({ params }) => {
 			const channel = fake.channelOr404(params.channel);
 			const msg = fake.messageOr404(channel.id, params.message);
-			if (channel.type !== 5)
+			if (channel.type !== ChannelType.GuildAnnouncement)
 				throw new DiscordError(
 					400,
 					50024,
@@ -108,50 +115,14 @@ export function messageRoutes(fake: FakeDiscord): void {
 			return { status: 200, body: fake.messageToApi(msg) };
 		},
 	);
-	fake.route(
-		"PUT /channels/:channel/messages/:message/reactions/:emoji/@me",
-		({ params }) => {
-			const channel = fake.channelOr404(params.channel);
-			fake.requirePerm(
-				channel,
-				P.ViewChannel | P.ReadMessageHistory | P.AddReactions,
-			);
-			const msg = fake.messageOr404(channel.id, params.message);
-			let r = msg.reactions.find((x) => x.emoji === params.emoji);
-			if (!r)
-				msg.reactions.push((r = { emoji: params.emoji, user_ids: [] }));
-			if (!r.user_ids.includes(fake.botUser.id))
-				r.user_ids.push(fake.botUser.id);
-			return { status: 204 };
-		},
-	);
 	fake.route("POST /channels/:channel/typing", ({ params }) => {
 		fake.channelOr404(params.channel);
 		return { status: 204 };
 	});
+}
 
-	fake.route(
-		"DELETE /channels/:channel/messages/:message/reactions/:emoji/@me",
-		({ params }) => {
-			const channel = fake.channelOr404(params.channel);
-			const msg = fake.messageOr404(channel.id, params.message);
-			const r = msg.reactions.find((x) => x.emoji === params.emoji);
-			if (r) r.user_ids = r.user_ids.filter((u) => u !== fake.botUser.id);
-			return { status: 204 };
-		},
-	);
-	// remove one user's reaction
-	fake.route(
-		"DELETE /channels/:channel/messages/:message/reactions/:emoji/:user",
-		({ params }) => {
-			const channel = fake.channelOr404(params.channel);
-			fake.requirePerm(channel, P.ManageMessages);
-			const msg = fake.messageOr404(channel.id, params.message);
-			const r = msg.reactions.find((x) => x.emoji === params.emoji);
-			if (r) r.user_ids = r.user_ids.filter((u) => u !== params.user);
-			return { status: 204 };
-		},
-	);
+/** A channel's messages, newest first, and deleting several at once. */
+function listRoutes(fake: FakeDiscord): void {
 	fake.route("GET /channels/:channel/messages", ({ params, query }) => {
 		const channel = fake.channelOr404(params.channel);
 		fake.requirePerm(channel, P.ViewChannel | P.ReadMessageHistory);
@@ -196,7 +167,49 @@ export function messageRoutes(fake: FakeDiscord): void {
 			return { status: 204 };
 		},
 	);
+}
 
+/** The bot's reactions, removing a member's, and who reacted (matched in this order: @me first). */
+function reactionRoutes(fake: FakeDiscord): void {
+	fake.route(
+		"PUT /channels/:channel/messages/:message/reactions/:emoji/@me",
+		({ params }) => {
+			const channel = fake.channelOr404(params.channel);
+			fake.requirePerm(
+				channel,
+				P.ViewChannel | P.ReadMessageHistory | P.AddReactions,
+			);
+			const msg = fake.messageOr404(channel.id, params.message);
+			let r = msg.reactions.find((x) => x.emoji === params.emoji);
+			if (!r)
+				msg.reactions.push((r = { emoji: params.emoji, user_ids: [] }));
+			if (!r.user_ids.includes(fake.botUser.id))
+				r.user_ids.push(fake.botUser.id);
+			return { status: 204 };
+		},
+	);
+	fake.route(
+		"DELETE /channels/:channel/messages/:message/reactions/:emoji/@me",
+		({ params }) => {
+			const channel = fake.channelOr404(params.channel);
+			const msg = fake.messageOr404(channel.id, params.message);
+			const r = msg.reactions.find((x) => x.emoji === params.emoji);
+			if (r) r.user_ids = r.user_ids.filter((u) => u !== fake.botUser.id);
+			return { status: 204 };
+		},
+	);
+	// remove one user's reaction
+	fake.route(
+		"DELETE /channels/:channel/messages/:message/reactions/:emoji/:user",
+		({ params }) => {
+			const channel = fake.channelOr404(params.channel);
+			fake.requirePerm(channel, P.ManageMessages);
+			const msg = fake.messageOr404(channel.id, params.message);
+			const r = msg.reactions.find((x) => x.emoji === params.emoji);
+			if (r) r.user_ids = r.user_ids.filter((u) => u !== params.user);
+			return { status: 204 };
+		},
+	);
 	// tickets: users who reacted with an emoji (newest-first order not modelled)
 	fake.route(
 		"GET /channels/:channel/messages/:message/reactions/:emoji",

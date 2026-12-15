@@ -9,6 +9,7 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 type Target = { expr: string; legend?: string; instant?: true };
 
@@ -1308,7 +1309,12 @@ export const dashboards: Record<string, object> = Object.fromEntries(
 	[main, usage].map((d) => [d.uid, build(d)]),
 );
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// run as a script (not imported by the tests): pathToFileURL escapes the path as
+// import.meta.url does
+if (
+	process.argv[1] &&
+	import.meta.url === pathToFileURL(process.argv[1]).href
+) {
 	const out = process.argv[2];
 	if (!out) throw new Error("usage: node dashboards.mts OUT_DIR");
 	mkdirSync(out, { recursive: true });

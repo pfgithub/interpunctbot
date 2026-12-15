@@ -1,6 +1,7 @@
 // What Discord refuses in a message, modal or autocomplete answer (400 Invalid Form Body),
 // checked by the fake Discord's routes.
 
+import { ComponentType } from "discord-api-types/v10";
 import type { FakeMessage } from "./world.ts";
 import { DiscordError, type SentJson } from "./protocol.ts";
 import { allComponents } from "../../../demo/flow/view.ts";
@@ -72,13 +73,21 @@ function checkRows(components: SentJson[] | undefined, v2: boolean) {
  * Limits", components/reference.mdx): content, embeds, and every button and select
  * however deep (action rows, sections, containers).
  */
+/** Discord's "Must be N or fewer in length" for a string longer than `max`. */
+function over(what: string, value: unknown, max: number): void {
+	if (typeof value === "string" && value.length > max)
+		invalid(`${what}: Must be ${max} or fewer in length.`);
+}
+
 function checkLimits(body: SentJson) {
-	const over = (what: string, value: unknown, max: number) => {
-		if (typeof value === "string" && value.length > max)
-			invalid(`${what}: Must be ${max} or fewer in length.`);
-	};
 	over("content", body?.content, 2000);
-	const embeds: SentJson[] = Array.isArray(body?.embeds) ? body.embeds : [];
+	checkEmbedLimits(Array.isArray(body?.embeds) ? body.embeds : []);
+	for (const c of allComponents(body?.components ?? []) as SentJson[])
+		checkComponentLimits(c);
+}
+
+/** Up to 10 embeds, each part's length, and 6000 characters in all. */
+function checkEmbedLimits(embeds: SentJson[]): void {
 	if (embeds.length > 10) invalid("embeds: more than 10");
 	let total = 0;
 	const count = (what: string, value: unknown, max: number) => {
@@ -97,41 +106,43 @@ function checkLimits(body: SentJson) {
 		}
 	}
 	if (total > 6000) invalid("embeds: more than 6000 characters in all");
-	for (const c of allComponents(body?.components ?? []) as SentJson[]) {
-		over("custom_id", c.custom_id, 100);
-		if (c.type === 1) {
-			const n = c.components?.length ?? 0;
-			if (n > 5) invalid("action row: more than 5 components");
-			if (n > 1 && c.components.some((x: SentJson) => x.type !== 2))
-				invalid("action row: a select menu is alone in its row");
-		}
-		if (c.type === 2) over("button label", c.label, 80);
-		if (c.type >= 3 && c.type <= 8) {
-			over("select placeholder", c.placeholder, 150);
-			if ((c.options?.length ?? 0) > 25)
-				invalid("select: more than 25 options");
-			for (const o of c.options ?? []) {
-				over("select option label", o.label, 100);
-				over("select option value", o.value, 100);
-				over("select option description", o.description, 100);
-			}
+}
+
+/** One component's limits: custom_id, a row's contents, a button's label, a select's. */
+function checkComponentLimits(c: SentJson): void {
+	over("custom_id", c.custom_id, 100);
+	if (c.type === ComponentType.ActionRow) {
+		const n = c.components?.length ?? 0;
+		if (n > 5) invalid("action row: more than 5 components");
+		if (n > 1 && c.components.some((x: SentJson) => x.type !== 2))
+			invalid("action row: a select menu is alone in its row");
+	}
+	if (c.type === ComponentType.Button) over("button label", c.label, 80);
+	if (c.type >= 3 && c.type <= 8) {
+		over("select placeholder", c.placeholder, 150);
+		if ((c.options?.length ?? 0) > 25)
+			invalid("select: more than 25 options");
+		for (const o of c.options ?? []) {
+			over("select option label", o.label, 100);
+			over("select option value", o.value, 100);
+			over("select option description", o.description, 100);
 		}
 	}
 }
 
 /** Discord's limits on a modal (type 9 callback): title, custom_id, labels. */
 export function checkModal(data: SentJson) {
-	const over = (what: string, value: unknown, max: number) => {
-		if (typeof value === "string" && value.length > max)
-			invalid(`${what}: Must be ${max} or fewer in length.`);
-	};
 	over("modal title", data?.title, 45);
 	over("modal custom_id", data?.custom_id, 100);
 	for (const c of allComponents(data?.components ?? []) as SentJson[]) {
 		over("custom_id", c.custom_id, 100);
 		over("label", c.label, 45);
-		over("placeholder", c.placeholder, c.type === 4 ? 100 : 150);
-		if (c.type === 4) over("value", c.value, 4000);
+		over(
+			"placeholder",
+			c.placeholder,
+			c.type === ComponentType.TextInput ? 100 : 150,
+		);
+		if (c.type === ComponentType.TextInput) over("value", c.value, 4000);
 	}
 }
 

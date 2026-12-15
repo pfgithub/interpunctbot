@@ -21,6 +21,7 @@ import {
 	element,
 	inServer,
 	layout,
+	MAX_SELECT_OPTIONS,
 	mention,
 	raw,
 	renderDocs,
@@ -296,36 +297,42 @@ const helpUrl = (anchor?: string) =>
  * The page's content, in one container. `for: "share"` is what Share posts: without the
  * buttons that move around the help and without the settings' state.
  */
-function content(
-	s: HelpState,
-	{ for: shownAs }: { for: "panel" | "share" },
-): Block<HelpMsg> {
-	return container<HelpMsg>({}, blocksOf(s.page, shownAs === "share"));
+/**
+ * The page's blocks. `go` makes the buttons that move between pages: the panel has them;
+ * a shared page has none (and no settings lines), so its blocks carry no messages.
+ */
+function content<M>(s: HelpState, go?: Go<M>): Block<M> {
+	return container<M>({}, blocksOf(s.page, go));
 }
 
-function blocksOf(p: Page, shared: boolean): InnerBlock<HelpMsg>[] {
+/** A button to the page at `at`. */
+type Go<M> = (label: string, at: string) => Button<M>;
+
+function blocksOf<M>(p: Page, go: Go<M> | undefined): InnerBlock<M>[] {
 	switch (p.k) {
 		case "home":
-			return homeBlocks(p, shared);
+			return homeBlocks(p, go);
 		case "category":
-			return categoryBlocks(p, shared);
+			return categoryBlocks(p, go);
 		case "page":
-			return topicBlocks(p, shared);
+			return topicBlocks(p, go);
 	}
 }
 
 type PageOf<K extends Page["k"]> = Extract<Page, { k: K }>;
 
-const go = (label: string, at: string): Button<HelpMsg> =>
-	button({ label, on: { t: "go", at } });
+const goTo: Go<HelpMsg> = (label, at) => button({ label, on: { t: "go", at } });
 
 /** A settings line for staff: where the topic stands on this server (left out of shares). */
 const stateLine = (state: string | undefined, shared: boolean) =>
 	state && !shared ? `\n-# On this server: ${state}` : "";
 
-function homeBlocks(p: PageOf<"home">, shared: boolean): InnerBlock<HelpMsg>[] {
-	const blocks: InnerBlock<HelpMsg>[] = [
-		section<HelpMsg>(
+function homeBlocks<M>(
+	p: PageOf<"home">,
+	go: Go<M> | undefined,
+): InnerBlock<M>[] {
+	const blocks: InnerBlock<M>[] = [
+		section<M>(
 			raw("## inter·punct help\n" + intro(p.help ?? "`/help`")),
 			link("On the website", helpUrl()),
 		),
@@ -334,20 +341,20 @@ function homeBlocks(p: PageOf<"home">, shared: boolean): InnerBlock<HelpMsg>[] {
 	for (const id of p.categories) {
 		const c = HELP_CATEGORIES.find((x) => x.id === id)!;
 		const text = raw(`${c.icon} **${c.name}**\n-# ${c.about}`);
-		const browse = go("Browse", atOf({ kind: "category", id: c.id }));
-		blocks.push(shared ? textBlock(text) : section<HelpMsg>(text, browse));
+		const at = atOf({ kind: "category", id: c.id });
+		blocks.push(go ? section<M>(text, go("Browse", at)) : textBlock(text));
 	}
 	if (p.hidden) blocks.push(textBlock(raw(HIDDEN_NOTE)));
 	return blocks;
 }
 
-function categoryBlocks(
+function categoryBlocks<M>(
 	p: PageOf<"category">,
-	shared: boolean,
-): InnerBlock<HelpMsg>[] {
+	go: Go<M> | undefined,
+): InnerBlock<M>[] {
 	const c = HELP_CATEGORIES.find((x) => x.id === p.id)!;
-	const blocks: InnerBlock<HelpMsg>[] = [
-		section<HelpMsg>(
+	const blocks: InnerBlock<M>[] = [
+		section<M>(
 			raw(`## ${c.icon} ${c.name}\n-# ${c.about}`),
 			link("On the website", helpUrl(categoryAnchor(c))),
 		),
@@ -356,50 +363,48 @@ function categoryBlocks(
 	for (const l of p.lines) {
 		const usage = l.command ? " · " + l.command : "";
 		const text = raw(
-			`**${l.title}**${usage}\n-# ${l.summary}` +
-				stateLine(l.state, shared),
+			`**${l.title}**${usage}\n-# ${l.summary}` + stateLine(l.state, !go),
 		);
 		blocks.push(
-			shared
-				? textBlock(text)
-				: section<HelpMsg>(text, go("Details", l.path)),
+			go ? section<M>(text, go("Details", l.path)) : textBlock(text),
 		);
 	}
-	if (!shared && p.areas.length)
-		blocks.push(row<HelpMsg>(...p.areas.slice(0, 5).map(areaButton)));
+	if (go && p.areas.length)
+		blocks.push(row<M>(...p.areas.slice(0, 5).map(areaButton)));
 	if (p.hidden) blocks.push(textBlock(raw(HIDDEN_NOTE)));
 	return blocks;
 }
 
-function topicBlocks(
+function topicBlocks<M>(
 	p: PageOf<"page">,
-	shared: boolean,
-): InnerBlock<HelpMsg>[] {
-	const head = raw(p.head + stateLine(p.state, shared));
+	go: Go<M> | undefined,
+): InnerBlock<M>[] {
+	const head = raw(p.head + stateLine(p.state, !go));
 	const site =
 		p.site &&
 		link(
 			p.site.more ? "More on the website" : "On the website",
 			p.site.url,
 		);
-	const blocks: InnerBlock<HelpMsg>[] = [
-		site ? section<HelpMsg>(head, site) : textBlock(head),
+	const blocks: InnerBlock<M>[] = [
+		site ? section<M>(head, site) : textBlock(head),
 	];
 	if (p.body) blocks.push(textBlock(raw(p.body)));
-	if (p.area && !shared) blocks.push(row<HelpMsg>(areaButton(p.area)));
+	if (p.area && go) blocks.push(row<M>(areaButton(p.area)));
 	return blocks;
 }
 
 function render(s: HelpState): Layout<HelpMsg> {
 	const up = parentOf(s.at);
 	return layout<HelpMsg>([
-		content(s, { for: "panel" }),
+		content(s, goTo),
 		row<HelpMsg>(
 			select<HelpMsg>({
 				placeholder: "Jump to a topic",
 				options: [
 					{ label: "Help home", value: HOME, default: s.at === HOME },
-					...s.jump.slice(0, 24).map((j) => ({
+					// as many topics as fit after Help home
+					...s.jump.slice(0, MAX_SELECT_OPTIONS - 1).map((j) => ({
 						label: j.title.slice(0, 100),
 						value: j.path,
 						default: j.path === s.at,
@@ -429,7 +434,7 @@ function render(s: HelpState): Layout<HelpMsg> {
 /** The page as Share posts it: no buttons that move, and who shared it. */
 function sharedLayout(s: HelpState, by: Text): Layout {
 	return layout([
-		content(s, { for: "share" }) as Block<never>,
+		content(s),
 		textBlock(raw(`-# Shared by ${by.markdown} from /help`)),
 	]);
 }

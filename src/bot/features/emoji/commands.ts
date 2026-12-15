@@ -1,6 +1,7 @@
 // emoji restrict / unrestrict / inspect: which roles may use one of the server's custom
 // emojis (Discord's emoji roles).
 
+import { customEmojiMarkup, customEmojiUrl } from "../../../lib/emoji-markup";
 import { auditReason } from "../../../lib/text";
 import {
 	arg,
@@ -23,7 +24,7 @@ const MANAGE_EMOJI = {
 const emojiArg = () =>
 	arg.emoji({ description: "A custom emoji from this server" });
 
-const shown = (e: GuildEmoji) => `<${e.animated ? "a" : ""}:${e.name}:${e.id}>`;
+const shown = (e: GuildEmoji) => customEmojiMarkup(e);
 const roleList = (roles: readonly string[]) =>
 	roles.map((r) => `- <@&${r}>\n`).join("");
 
@@ -34,11 +35,12 @@ async function whoCanUse(
 	roles: readonly string[],
 ): Promise<string> {
 	if (roles.length === 0) return "Anyone can now use this emoji.";
-	const undo = await callOf(ctx, unrestrict, { emoji: e.id });
+	// the command, then the emoji itself: its markup in a code span would show raw
+	const undo = await callOf(ctx, unrestrict);
 	return (
 		"This emoji can now only be used by members with any of these roles:\n" +
 		roleList(roles) +
-		`\n> If this was a mistake, reset the restrictions for this emoji with ${undo.markdown}`
+		`\n> If this was a mistake, reset the restrictions for this emoji with ${undo.markdown} ${shown(e)}`
 	);
 }
 
@@ -155,7 +157,7 @@ const inspect = command({
 	requires: { guild: true },
 	async run(ctx, { emoji }) {
 		const e = await ctx.discord.emoji(ctx.guild.id, emoji.id);
-		const url = `https://cdn.discordapp.com/emojis/${e.id}.${e.animated ? "gif" : "png"}`;
+		const url = customEmojiUrl(e);
 		return reply(
 			raw(
 				`**Emoji ${shown(e)}**:\n` +

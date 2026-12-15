@@ -113,6 +113,11 @@ describe("a press on an element that can't act", () => {
 		expect(shown(await click(msg, s.alice, add))).toBe(
 			"4 <:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
 		);
+		await t.bot.waitForEvent({
+			event: "errorReportSaved",
+			guild: s.guild.id,
+			source: "el:FWCOUNT",
+		});
 		const reports = await t.bot.query<{ source: string }>(
 			"select source from error_reports where guild_id = ?",
 			[s.guild.id],

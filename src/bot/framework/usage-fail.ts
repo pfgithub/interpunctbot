@@ -1,6 +1,5 @@
-// A command's own usage error. Naming a call to a command (callOf) is in naming.ts:
-// this file needs the argument parser and the docs, which naming.ts must not import
-// (requires.ts names commands, and docs.ts imports requires.ts).
+// A command's own usage error: for arguments its parser accepted but the command finds
+// wrong. Apart from naming.ts, which must not import the argument parser or the docs.
 
 import type { Command } from "./command";
 import type { Ctx } from "./context";

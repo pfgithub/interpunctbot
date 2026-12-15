@@ -3,6 +3,13 @@
 // from a guild or Discord has an outage. Each changes the world and dispatches the gateway
 // event Discord would. (Interactions are in interactions.ts.)
 
+import {
+	ButtonStyle,
+	ComponentType,
+	MessageType,
+	ReactionType,
+} from "discord-api-types/v10";
+import { MAX_ROW_BUTTONS } from "../../../src/bot/framework/limits.ts";
 import type { FakeDiscord } from "../fake-discord.ts";
 import {
 	channelToApi,
@@ -42,7 +49,7 @@ export class Actions {
 
 	/**
 	 * A message the bot posted earlier (before a restart, or by an older version of the bot)
-	 * with a button for each custom_id, five to a row: stored, no gateway event. For
+	 * with a button for each custom_id, a row full at a time: stored, no gateway event. For
 	 * pressing buttons the bot's code no longer makes.
 	 */
 	botMessageWith(
@@ -51,15 +58,17 @@ export class Actions {
 		content = "",
 	): FakeMessage {
 		const rows: unknown[] = [];
-		for (let i = 0; i < customIds.length; i += 5)
+		for (let i = 0; i < customIds.length; i += MAX_ROW_BUTTONS)
 			rows.push({
-				type: 1,
-				components: customIds.slice(i, i + 5).map((custom_id) => ({
-					type: 2,
-					style: 2,
-					label: "button",
-					custom_id,
-				})),
+				type: ComponentType.ActionRow,
+				components: customIds
+					.slice(i, i + MAX_ROW_BUTTONS)
+					.map((custom_id) => ({
+						type: ComponentType.Button,
+						style: ButtonStyle.Secondary,
+						label: "button",
+						custom_id,
+					})),
 			});
 		return this.fake.createMessage(channel, this.fake.botUser, content, {
 			components: rows,
@@ -104,7 +113,7 @@ export class Actions {
 		this.fake.dispatch("MESSAGE_UPDATE", this.fake.messageToApi(msg));
 		const channel = this.fake.channels.get(msg.channel_id)!;
 		return this.fake.userSends(channel, by, "", {
-			type: 6,
+			type: MessageType.ChannelPinnedMessage,
 			message_reference: {
 				message_id: msg.id,
 				channel_id: msg.channel_id,
@@ -113,8 +122,10 @@ export class Actions {
 		});
 	}
 
-	// quickrank/settings: custom guild emojis. Stored on the guild as `emojis`, which
-	// GUILD_CREATE carries; after delivery, changes are sent as GUILD_EMOJIS_UPDATE.
+	/**
+	 * A custom emoji added to the guild. Stored on the guild as `emojis`, which GUILD_CREATE
+	 * carries; after delivery, the change is sent as GUILD_EMOJIS_UPDATE.
+	 */
 	addEmoji(
 		guild: FakeGuild,
 		name: string,
@@ -131,7 +142,7 @@ export class Actions {
 		this.fake.sendEmojis(guild);
 		return emoji;
 	}
-	/** quickrank/settings: GUILD_EMOJIS_UPDATE with the guild's current emojis (no-op before delivery). */
+	/** GUILD_EMOJIS_UPDATE with the guild's current emojis (no-op before delivery). */
 	sendEmojis(guild: FakeGuild): void {
 		if (!guild.delivered) return;
 		this.fake.dispatch("GUILD_EMOJIS_UPDATE", {
@@ -140,16 +151,14 @@ export class Actions {
 		});
 	}
 	/**
-	 * quickrank: a user adds a reaction (MESSAGE_REACTION_ADD). `emoji` is a
-	 * unicode string or a custom emoji from addEmoji(). Reactions are not stored
-	 * on the message (only the bot's own reactions are, via REST).
+	 * A user adds a reaction: stored on the message (so REST reaction reads see it), then
+	 * MESSAGE_REACTION_ADD. `emoji` is a unicode string or a custom emoji from addEmoji().
 	 */
 	userReacts(
 		msg: FakeMessage,
 		user: FakeUser,
 		emoji: string | { id: string; name: string; animated?: boolean },
 	): void {
-		// stored on the message (so REST reaction reads see it) + MESSAGE_REACTION_ADD
 		const key =
 			typeof emoji === "string" ? emoji : `${emoji.name}:${emoji.id}`;
 		let r = msg.reactions.find((x) => x.emoji === key);
@@ -175,7 +184,7 @@ export class Actions {
 						},
 			message_author_id: msg.author.id,
 			burst: false,
-			type: 0,
+			type: ReactionType.Normal,
 		});
 	}
 
@@ -187,7 +196,7 @@ export class Actions {
 		this.fake.dispatch("CHANNEL_DELETE", channelToApi(channel));
 	}
 
-	// members: a user leaves (or is kicked from) a guild
+	/** A user leaves (or is kicked from) a guild: GUILD_MEMBER_REMOVE. */
 	memberLeaves(guild: FakeGuild, user: FakeUser): void {
 		guild.members.delete(user.id);
 		this.fake.dispatch("GUILD_MEMBER_REMOVE", { guild_id: guild.id, user });

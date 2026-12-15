@@ -3,6 +3,8 @@
 
 import type { DocsRegistry } from "../registry";
 import { slashParts, type SlashForm } from "../slash-forms";
+import type { DocsEmoji } from "../markup/functions";
+import { nullProto } from "../../lib/safekeys";
 
 // Markers that survive until the end, where they become HTML or plain text:
 // literal < and > (escaped in HTML), and the {Required|…} / {Optional|…} argument placeholders.
@@ -15,6 +17,11 @@ export const LT = "\uE000",
 export const MENTION = "\uE006",
 	MENTION_END = "\uE007"; // @user, @role, #channel chips
 
+/** Text for one cell of a markdown table: escaped, with its `|` kept from ending the cell. */
+export function tableCell(text: string): string {
+	return escapeHtml(text).replace(/\|/g, "\\|");
+}
+
 export function escapeHtml(s: string): string {
 	return s
 		.replace(/&/g, "&amp;")
@@ -22,26 +29,26 @@ export function escapeHtml(s: string): string {
 		.replace(/>/g, "&gt;")
 		.replace(/"/g, "&quot;");
 }
+/** Every one of these markers, for String.replace. */
+const any = (...markers: string[]) => new RegExp(`[${markers.join("")}]`, "g");
+
 /** Markers → HTML: arguments become placeholder pills. */
 export const finishText = (s: string) =>
 	s
-		.replace(/\uE000/g, "&lt;")
-		.replace(/\uE001/g, "&gt;")
-		.replace(/\uE002/g, `<span class="ip-arg" title="fill this in">`)
-		.replace(
-			/\uE004/g,
-			`<span class="ip-arg ip-optional" title="optional">`,
-		)
-		.replace(/\uE006/g, `<span class="mention">`)
-		.replace(/[\uE003\uE005\uE007]/g, "</span>");
+		.replace(any(LT), "&lt;")
+		.replace(any(GT), "&gt;")
+		.replace(any(RQ), `<span class="ip-arg" title="fill this in">`)
+		.replace(any(OPT), `<span class="ip-arg ip-optional" title="optional">`)
+		.replace(any(MENTION), `<span class="mention">`)
+		.replace(any(RQ_END, OPT_END, MENTION_END), "</span>");
 /** Markers → plain text: <required> [optional]. */
 export const plainBrackets = (s: string) =>
 	s
-		.replace(/[\uE000\uE002]/g, "<")
-		.replace(/[\uE001\uE003]/g, ">")
-		.replace(/\uE004/g, "[")
-		.replace(/\uE005/g, "]")
-		.replace(/[\uE006\uE007]/g, "");
+		.replace(any(LT, RQ), "<")
+		.replace(any(GT, RQ_END), ">")
+		.replace(any(OPT), "[")
+		.replace(any(OPT_END), "]")
+		.replace(any(MENTION, MENTION_END), "");
 /** Text with markers → HTML. */
 const argHtml = (s: string) => finishText(escapeHtml(s));
 
@@ -52,8 +59,10 @@ export function siteUrl(docsPath: string): string {
 }
 
 /** The website's text splits its arguments at its placeholder markers too. */
-const SITE_TOKENS =
-	/\uE002[^\uE003]*\uE003|\uE004[^\uE005]*\uE005|\[[^\]]*\]|\S+/g;
+const SITE_TOKENS = new RegExp(
+	`${RQ}[^${RQ_END}]*${RQ_END}|${OPT}[^${OPT_END}]*${OPT_END}|\\[[^\\]]*\\]|\\S+`,
+	"g",
+);
 
 /** `ip!`-form command text (no prefix, with markers) → its slash form, if the command has one. */
 function siteSlashParts(
@@ -65,23 +74,6 @@ function siteSlashParts(
 		name: (words) => plainBrackets(words).toLowerCase(),
 		optionValue: (argument) => argument.replace(/^\[(.*)\]$/, "$1"),
 	});
-}
-
-/** The slash form as plain text ("/purge count:<message count>"). */
-export function slashFormOf(
-	docs: DocsRegistry,
-	textCommand: string,
-): string | undefined {
-	const f = siteSlashParts(docs, textCommand);
-	return (
-		f &&
-		plainBrackets(
-			[
-				f.command,
-				...f.args.map((a) => (a.name ? a.name + ":" : "") + a.value),
-			].join(" "),
-		)
-	);
 }
 
 /**
@@ -111,9 +103,10 @@ export function commandHtml(
 	return href ? `<a href="${escapeHtml(siteUrl(href))}">${code}</a>` : code;
 }
 
-/** What {Emoji|name} shows on the website. */
-export const EMOJI: { [key: string]: string } = {
+/** What {Emoji|name} shows on the website: sub10, a server's own emoji, by its name. */
+export const EMOJI: Record<DocsEmoji, string> = nullProto({
 	success: "✅",
 	failure: "❌",
 	warning: "⚠️",
-};
+	sub10: ":sub10:",
+});

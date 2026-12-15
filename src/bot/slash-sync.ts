@@ -14,6 +14,7 @@ import type {
 	UnsubmittedAPIApplicationCommand,
 } from "./slash-commands";
 import { testEvent } from "../observability/test-events";
+import { ownGet } from "../lib/safekeys";
 
 const log = logger("slash commands");
 
@@ -35,9 +36,9 @@ function appId({ guildState }: Deps): string {
 		throw new Error("no READY yet: application id unknown");
 	return id;
 }
+// loadCommands, addCommand and removeCommand: only in the process that syncs
+// (syncSlashCommands checks shouldUpdateCommandsHere once)
 async function loadCommands(bot: Deps): Promise<d.APIApplicationCommand[]> {
-	if (!shouldUpdateCommandsHere())
-		throw new Error("Not supposed to update commands here");
 	return await bot.rest.call("GET /applications/:app/commands", {
 		params: { app: appId(bot) },
 	});
@@ -47,8 +48,6 @@ async function addCommand(
 	bot: Deps,
 	commandData: UnsubmittedAPIApplicationCommand,
 ): Promise<d.APIApplicationCommand> {
-	if (!shouldUpdateCommandsHere())
-		throw new Error("Not supposed to update commands here");
 	return await bot.rest.call("POST /applications/:app/commands", {
 		params: { app: appId(bot) },
 		// a chat input or context menu command, never an entry point
@@ -57,8 +56,6 @@ async function addCommand(
 }
 
 async function removeCommand(bot: Deps, commandId: string): Promise<void> {
-	if (!shouldUpdateCommandsHere())
-		throw new Error("Not supposed to update commands here");
 	await bot.rest.call("DELETE /applications/:app/commands/:command", {
 		params: { app: appId(bot), command: commandId },
 	});
@@ -99,50 +96,44 @@ function normalizeOptions(
 	}) as d.APIApplicationCommandOption[];
 }
 
-function compareOptions(
+function sameOptions(
 	remote: d.APIApplicationCommandOption[],
 	local: d.APIApplicationCommandOption[],
-): "same" | "different" {
-	if (isDeepStrictEqual(normalizeOptions(local), normalizeOptions(remote)))
-		return "same";
-	return "different";
+): boolean {
+	return isDeepStrictEqual(normalizeOptions(local), normalizeOptions(remote));
 }
 
-function compareCommands(
+/** Whether the registered command `remote` is `local` as Discord would store it. */
+function sameCommand(
 	remote: d.APIApplicationCommand,
 	local: UnsubmittedAPIApplicationCommand,
-): "same" | "different" {
+): boolean {
 	if (
 		remote.description !== local.description &&
 		local.type === d.ApplicationCommandType.ChatInput
 	)
-		return "different";
+		return false;
 	if (
 		// eslint-disable-next-line @typescript-eslint/no-deprecated -- registered commands still carry it
 		(remote.default_permission ?? true) !==
 		// eslint-disable-next-line @typescript-eslint/no-deprecated -- registered commands still carry it
 		(local.default_permission ?? true)
 	)
-		return "different";
+		return false;
 	// who sees it and where: a command that sets none keeps
 	// Discord's defaults, whatever the registered one says
 	if (
 		(remote.default_member_permissions ?? null) !==
 		(local.default_member_permissions ?? null)
 	)
-		return "different";
+		return false;
 	for (const field of ["contexts", "integration_types"] as const)
 		if (
 			local[field] !== undefined &&
 			!isDeepStrictEqual(remote[field] ?? null, local[field])
 		)
-			return "different";
-	if (
-		compareOptions(remote.options ?? [], local.options ?? []) ===
-		"different"
-	)
-		return "different";
-	return "same";
+			return false;
+	return sameOptions(remote.options ?? [], local.options ?? []);
 }
 
 /**
@@ -162,12 +153,11 @@ export async function syncSlashCommands(
 
 	// Compare the registered global commands with ours and send only the ones that differ
 	// (removed, changed or new), one call each.
-	const currentSlashCommands = await loadCommands(bot);
+	const registered = await loadCommands(bot);
 
-	for (const remote of currentSlashCommands) {
-		// eslint-disable-next-line local/no-proto-key-lookup -- names come from Discord: the commands we registered
-		const localUser = commands[remote.name];
-		if (!localUser) {
+	for (const remote of registered) {
+		const ours = ownGet(commands, remote.name);
+		if (!ours) {
 			log.info("removing", {
 				command: remote.name,
 				id: remote.id,
@@ -175,7 +165,7 @@ export async function syncSlashCommands(
 			await removeCommand(bot, remote.id);
 			continue;
 		}
-		const local = { ...localUser, name: remote.name };
+		const local = { ...ours, name: remote.name };
 		if (remote.type !== local.type) {
 			log.info("re-adding", {
 				command: remote.name,
@@ -185,25 +175,20 @@ export async function syncSlashCommands(
 			await addCommand(bot, local);
 			continue;
 		}
-		if (compareCommands(remote, local) === "different") {
+		if (!sameCommand(remote, local)) {
 			log.info("updating", {
 				command: remote.name,
 				id: remote.id,
 			});
 			await addCommand(bot, local);
-			continue;
 		}
 	}
-	for (const [cmdName, newCommand] of Object.entries(commands)) {
-		const cmdFull: UnsubmittedAPIApplicationCommand = {
-			...newCommand,
-			name: cmdName,
-		};
-		if (!currentSlashCommands.find((csc) => csc.name === cmdName)) {
-			log.info("adding", { command: cmdName });
-			await addCommand(bot, cmdFull);
+	const registeredNames = new Set(registered.map((c) => c.name));
+	for (const [name, command] of Object.entries(commands))
+		if (!registeredNames.has(name)) {
+			log.info("adding", { command: name });
+			await addCommand(bot, { ...command, name });
 		}
-	}
 	log.info("up to date");
 	testEvent({ event: "slashCommandsSynced", synced: true });
 	await loadCommandIds(bot);

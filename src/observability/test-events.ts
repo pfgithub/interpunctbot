@@ -57,6 +57,8 @@ export type TestEvent =
 	| { event: "guildDataDeleted"; guild: string }
 	/** a sweep of the pending deletions finished: `due` were processed, `armed` timers set */
 	| { event: "guildDeletionsSwept"; due: number; armed: number }
+	/** an error report was stored (reportError's background save finished) */
+	| { event: "errorReportSaved"; guild: string; source: string }
 	/** old error reports were deleted */
 	| { event: "errorReportsPurged"; count: number }
 	/** old usage rows were deleted */
@@ -65,6 +67,12 @@ export type TestEvent =
 	| { event: "autodeletePaused"; canceled: number }
 	/** this process ran `count` due timed events; `claims`: the claiming queries it took */
 	| { event: "timedEventsRan"; count: number; claims: number }
+	/**
+	 * an in-memory timed event (due within a minute, never stored) ran in this process, and
+	 * whatever it does has finished; `kind` as in metrics. `ok`: it worked or failed in an
+	 * expected way; false: it failed and the failure was reported
+	 */
+	| { event: "memoryTimedEventRan"; guild: string; kind: string; ok: boolean }
 	/** completed timed events were deleted */
 	| { event: "timedEventsPurged"; count: number }
 	/** element rows unused for 90 days were deleted */

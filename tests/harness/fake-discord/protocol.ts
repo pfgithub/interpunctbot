@@ -1,6 +1,7 @@
 // What the fake Discord records and answers: REST calls, route handlers, Discord's errors,
 // which bot messages would ping, and responses held back by a test.
 
+import { MessageFlags } from "discord-api-types/v10";
 import type { RouteKey } from "../../../src/lib/discord-routes";
 import { textOf } from "./text.ts";
 
@@ -111,9 +112,9 @@ export class DiscordError extends Error {
 	}
 }
 
-export const EPHEMERAL = 1 << 6;
+export const EPHEMERAL: number = MessageFlags.Ephemeral;
 /** A deferred interaction reply still "thinking". */
-export const LOADING = 1 << 7;
+export const LOADING: number = MessageFlags.Loading;
 
 /** Routes that create or edit a message as the bot (checked by checkPings). */
 export const MESSAGE_ROUTES = new Set<FakeRoute>([

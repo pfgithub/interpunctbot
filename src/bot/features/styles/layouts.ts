@@ -21,7 +21,7 @@ import {
 	type Layout,
 	type Media,
 } from "../../framework";
-import { discordCdn, LOADING, markers } from "./images";
+import { discordCdn, loadingEmoji, markers } from "./images";
 import { sampleLabel, postSample, type Topic } from "./topic";
 import { choice, press } from "./route";
 
@@ -30,7 +30,7 @@ const BLURPLE = 0x5865f2;
 const RED = 0xda373c;
 
 /** Gallery items: Discord's default avatars, then the bot's emojis, with alt text. */
-const IMAGES: Media[] = [
+const images = (): Media[] => [
 	...[0, 1, 2, 3, 4, 5].map((n) => ({
 		url: discordCdn.avatar(n),
 		description: `Discord's default avatar number ${n + 1}`,
@@ -48,7 +48,7 @@ const IMAGES: Media[] = [
 		description: "The error marker, a red cross",
 	},
 	{
-		url: discordCdn.emoji(LOADING, 256),
+		url: discordCdn.emoji(loadingEmoji(), 256),
 		description: "The animated loading emoji",
 	},
 ];
@@ -168,11 +168,11 @@ function gallerySample(): Layout {
 			{},
 			[1, 2, 3, 4, 5].flatMap((n) => [
 				textBlock(`A gallery of ${n}:`),
-				gallery(IMAGES.slice(0, n)),
+				gallery(images().slice(0, n)),
 			]),
 		),
 		textBlock("A gallery of 10, outside a container:"),
-		gallery(IMAGES),
+		gallery(images()),
 	]);
 }
 
@@ -190,7 +190,7 @@ function fileAndSpoilerSample(): Layout {
 				textBlock("A file component:"),
 				file(FILES[0]!.name),
 				textBlock("A spoilered image beside one that isn't:"),
-				gallery([{ ...IMAGES[3]!, spoiler: true }, IMAGES[4]!]),
+				gallery([{ ...images()[3]!, spoiler: true }, images()[4]!]),
 				section(
 					"A section with a spoilered thumbnail",
 					thumbnail(discordCdn.avatar(5), {

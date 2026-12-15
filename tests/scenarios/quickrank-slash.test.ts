@@ -9,7 +9,7 @@ import type { FakeUser } from "../harness/fake-discord";
 import { FlowSession } from "../../demo/flow/runner";
 import { messageTranscript } from "../../demo/flow/view";
 import type { Step, World } from "../../demo/flow/format";
-import { str } from "../harness/slash-options";
+import { stringOption } from "../harness/slash-options";
 import { ROUTES } from "../harness/route-names";
 
 const userOpt = (name: string, value: string) => ({ type: 6, name, value });
@@ -496,7 +496,7 @@ describe("/quickrank and /rank", () => {
 			expect(
 				await run(session, session.user("owner"), [
 					userOpt("who", member.id),
-					str("ranks", "sub-10"),
+					stringOption("ranks", "sub-10"),
 				]),
 			).toMatchInlineSnapshot(
 				`"[4 flags 64] ✓ | pings {"parse":[],"users":[],"roles":[]}"`,
@@ -534,11 +534,11 @@ describe("/quickrank and /rank", () => {
 			const replies = [
 				await run(session, session.user("member"), [
 					userOpt("who", session.user("owner").id),
-					str("ranks", "sub-10"),
+					stringOption("ranks", "sub-10"),
 				]),
 				await run(session, session.user("owner"), [
 					userOpt("who", session.user("member").id),
-					str("ranks", "nonsense"),
+					stringOption("ranks", "nonsense"),
 				]),
 			];
 			expect(replies).toMatchInlineSnapshot(`

@@ -1,5 +1,5 @@
 // The debug feature's samples (src/bot/features/debug/samples.ts): spooky's select menu,
-// help2's inert menu and the bad-emoji retry buttons, as JSON on the wire, and how their
+// inertmenu's inert menu and the bad-emoji retry buttons, as JSON on the wire, and how their
 // text commands answer extra words, fun turned off and DMs.
 
 import { describe, expect, it } from "vitest";
@@ -13,7 +13,7 @@ import {
 import { rowsOf } from "../harness/layout";
 import { wireSince, compactSnapshots } from "../harness/wire";
 
-const SAMPLES = ["spooky", "help2"];
+const SAMPLES = ["spooky", "inertmenu"];
 
 // one line per component: reviewable wire snapshots (harness/wire.ts compactJson)
 expect.addSnapshotSerializer(compactSnapshots);
@@ -71,13 +71,20 @@ describe("debug samples", () => {
 		return out;
 	}
 
-	it("spooky, help2 and their buttons", async () => {
+	it("the old name help2 says it's inertmenu now", async () => {
+		const s = await setup();
+		expect(
+			(await replies(s.general, s.alice, ["ip!help2"]))["ip!help2"],
+		).toContain("`ip!help2` has been renamed to `ip!inertmenu`");
+	});
+
+	it("spooky, inertmenu and their buttons", async () => {
 		const s = await setup();
 		const mark = t.discord.mark();
 		const spooky = await text(s.general, s.alice, "ip!spooky");
 		await click(spooky, s.bob, firstButton(spooky));
-		const help2 = await text(s.general, s.alice, "ip!help2");
-		await click(help2, s.bob, firstButton(help2));
+		const inertmenu = await text(s.general, s.alice, "ip!inertmenu");
+		await click(inertmenu, s.bob, firstButton(inertmenu));
 		// the safe-mode test buttons, as bob sees them (the first press changes the message)
 		const safeButtons = t.discord.olderRender(
 			t.discord.botMessageWith(

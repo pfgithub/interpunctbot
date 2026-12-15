@@ -28,7 +28,7 @@ import {
 	readEventContent,
 } from "./run-timed-event";
 import { ErrorContext, reportError } from "../observability/report-error";
-import { isExpectedDiscordError } from "../lib/discord-errors";
+import { isExpectedDiscordError } from "./expected-discord-errors";
 import { logger } from "../observability/log";
 import * as metrics from "../observability/bot-metrics";
 import { testEvent } from "../observability/test-events";
@@ -109,9 +109,14 @@ export class TimedEvents {
 		const timer = setTimeout(() => {
 			this.forgetMemoryEvent(event.key, timer);
 			metrics.timedEventStarted("memory", at);
-			this.runEvent(event, at).catch(() => {
-				/* runEvent reports its own errors */
-			});
+			void this.runEvent(event, at).then((ok) =>
+				testEvent({
+					event: "memoryTimedEventRan",
+					guild: event.guildId,
+					kind: eventKind(event.content),
+					ok,
+				}),
+			);
 		}, fromNowMs);
 		let timers = this.memoryEvents.get(event.key);
 		if (!timers)

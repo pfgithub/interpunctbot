@@ -35,6 +35,7 @@ import {
 	type StepResult,
 } from "./flow/runner.ts";
 import { buildSlashOptions, COMMAND } from "./flow/slash.ts";
+import { MAX_WAIT_MS } from "./flow/wait.ts";
 import { serveStatic } from "./static.ts";
 import type {
 	ClientMessage,
@@ -50,6 +51,8 @@ import type {
 const DEMO = path.dirname(fileURLToPath(import.meta.url));
 const FLOWS_DIR = path.join(DEMO, "flows");
 const LOG_MAX = 300;
+/** how often the UI gets the state, if it changed */
+const PUSH_MS = 200;
 
 export type SideOptions = {
 	label: string;
@@ -168,12 +171,11 @@ class Side {
 			...base,
 			guild: { id: g.id, name: g.name },
 			channels: channels.map((c) => {
-				const parent = (c as { parent_id?: string }).parent_id;
 				return {
 					id: c.id,
 					name: c.name,
 					type: c.type,
-					...(parent ? { parentId: parent } : {}),
+					...(c.parent_id ? { parentId: c.parent_id } : {}),
 					key: key(c.name),
 					viewers: users
 						.filter(
@@ -195,9 +197,7 @@ class Side {
 				),
 			})),
 			roles: g.roles.map((r) => ({ id: r.id, name: r.name })),
-			emojis: (
-				(g as { emojis?: { id: string; name: string }[] }).emojis ?? []
-			).map((e) => ({ id: e.id, name: e.name })),
+			emojis: g.emojis.map((e) => ({ id: e.id, name: e.name })),
 			messages: [...d.messages.values()]
 				.filter((m) => ids.has(m.channel_id) && !m.deleted)
 				.sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? -1 : 1))
@@ -344,7 +344,7 @@ export class Demo {
 				this.opts.sides.indexOf(a.opts) -
 				this.opts.sides.indexOf(b.opts),
 		);
-		this.timer = setInterval(() => this.push(), 200);
+		this.timer = setInterval(() => this.push(), PUSH_MS);
 	}
 
 	async stop(): Promise<void> {
@@ -439,7 +439,7 @@ export class Demo {
 				else if (r.timedOut)
 					side.add(
 						"error",
-						`${r.text}: the bot was still busy after 15 s`,
+						`${r.text}: the bot was still busy after ${MAX_WAIT_MS / 1000} s`,
 					);
 				this.dirty = true;
 				return outcome(r, calls);

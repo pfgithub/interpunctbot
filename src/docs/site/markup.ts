@@ -3,10 +3,10 @@
 
 import type { DocsRegistry } from "../registry";
 import { slashPathWords } from "../../bot/slash-mentions";
-import { slashCommandLink } from "../markup/discord";
-import { slashPlainText } from "../markup/plain";
+import { slashCommandLink } from "../slash-forms";
+import { plainText } from "../markup/plain";
 import { renderMarkup, type MarkupArg } from "../markup/parse";
-import { callRenderer, type Renderers } from "../markup/functions";
+import { callRenderer, isDocsEmoji, type Renderers } from "../markup/functions";
 import {
 	EMOJI,
 	GT,
@@ -18,6 +18,7 @@ import {
 	RQ,
 	RQ_END,
 	commandHtml,
+	escapeHtml,
 	plainBrackets,
 	siteUrl,
 } from "./html";
@@ -27,8 +28,6 @@ const md = (args: MarkupArg[], i: number) => args[i]?.safe ?? "";
 
 /** Docs markup → the website's Markdown, for one website build. */
 export class SiteMarkup {
-	/** Docs pages and commands a page links to that don't exist: the build fails on them. */
-	readonly missingPages = new Set<string>();
 	private readonly renderers: Renderers;
 
 	constructor(readonly docs: DocsRegistry) {
@@ -37,7 +36,7 @@ export class SiteMarkup {
 
 	/** A docs page's title as plain text, with <required> [optional] placeholders. */
 	plainTitle(markup: string): string {
-		return plainBrackets(slashPlainText(this.docs, markup));
+		return plainBrackets(plainText(this.docs, markup));
 	}
 
 	/** Docs markup → the page's Markdown, with the website's markers (html.ts). */
@@ -68,10 +67,8 @@ export class SiteMarkup {
 
 	private summaryLine(docsPath: string): string {
 		const page = this.docs.page(docsPath);
-		if (!page) {
-			this.missingPages.add(docsPath);
-			return "\n- " + docsPath + "\n";
-		}
+		// a missing page fails the build first (DocsRegistry.check)
+		if (!page) return "\n- " + docsPath + "\n";
 		const cmd = this.docs.commandAt(docsPath);
 		const usage = cmd?.page?.usage;
 		const head = cmd
@@ -96,7 +93,7 @@ export class SiteMarkup {
 			// with an id: the anchor other pages link to, not one made from the text
 			Heading: (args) =>
 				args[1]
-					? `\n<h2 id="${args[1].raw}">${md(args, 0)}</h2>\n`
+					? `\n<h2 id="${escapeHtml(args[1].raw)}">${md(args, 0)}</h2>\n`
 					: "\n## " + md(args, 0) + "\n",
 			List: (args) =>
 				"\n" + args.map((a) => "- " + a.safe).join("\n") + "\n",
@@ -120,8 +117,10 @@ export class SiteMarkup {
 			Duration: () => RQ + "duration" + RQ_END,
 			Bold: (args) => "**" + md(args, 0) + "**",
 			Code: (args) => "`" + md(args, 0) + "`",
-			// eslint-disable-next-line local/no-proto-key-lookup -- build-time docs generator; names come from the repo's docs
-			Emoji: (args) => EMOJI[raw(args, 0)] ?? "",
+			Emoji: (args) => {
+				const name = raw(args, 0);
+				return isDocsEmoji(name) ? EMOJI[name] : "";
+			},
 			Screenshot: (args) => `![screenshot](${encodeURI(raw(args, 0))})`,
 			Blockquote: (args) =>
 				"\n" +
@@ -139,10 +138,7 @@ export class SiteMarkup {
 			CmdSummary: (args) => {
 				const name = raw(args, 0).toLowerCase();
 				const docsPath = docs.commandPath(name);
-				if (docsPath === undefined) {
-					this.missingPages.add("command " + name);
-					return "";
-				}
+				if (docsPath === undefined) return "";
 				return this.summaryLine(docsPath);
 			},
 			LinkSummary: (args) => this.summaryLine(raw(args, 0)),

@@ -35,6 +35,7 @@ import {
 	canceledView,
 	rematch,
 	rematchButton,
+	whoCanCancel,
 	type Lobby,
 } from "../shared/lobby";
 
@@ -258,10 +259,14 @@ export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 			if (name === "end") {
 				if (game.stage === "playing")
 					return privately("Someone already joined this game.");
-				if (by !== game.p1.id && by !== game.invited)
-					return privately(
-						markup`Only ${who(game.p1.id)} can cancel.`,
-					);
+				const seat = {
+					host: game.p1.id,
+					...(game.invited !== undefined && {
+						invited: game.invited,
+					}),
+				};
+				if (by !== seat.host && by !== seat.invited)
+					return privately(whoCanCancel(seat));
 				return {
 					state: rockPaperScissorsLobby.canceled(
 						{ host: game.p1.id },

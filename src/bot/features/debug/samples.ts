@@ -1,5 +1,5 @@
 // Debug samples behind the fun setting: `ip!spooky` (a Boo! button that opens a sample
-// select menu), `ip!help2` (a menu of inert category buttons, panels' inertButton), and
+// select menu), `ip!inertmenu` (a menu of inert category buttons, panels' inertButton), and
 // TESTSAFEMODE buttons (an update that carries an invalid emoji, to try the interaction
 // answerer's retry without it).
 
@@ -55,7 +55,7 @@ export const selectMenuSampleButton = route({
 				rows: [
 					[
 						select({
-							customId: "dropdown",
+							customId: selectMenuSamplePick.id(),
 							options: [
 								{ label: "Hi!", value: "one" },
 								{
@@ -78,6 +78,17 @@ export const selectMenuSampleButton = route({
 			},
 			{ visibility: "private" },
 		),
+});
+
+/** The sample select's choices: says them back to the chooser */
+export const selectMenuSamplePick = route({
+	prefix: "boo_pick",
+	// the select's values come after the prefix
+	parse: (values) => ({ values }),
+	handle: (_ctx, { values }) =>
+		reply(raw(`You chose: ${values.join(", ")}`), {
+			visibility: "private",
+		}),
 });
 
 /** Two buttons whose update has a bad emoji (error) or none (success): the answerer retries without it */
@@ -111,10 +122,10 @@ export const badEmojiRetrySample: Route<{ which: string | undefined }> = route({
 const category = (label: string) =>
 	button({ label, style: "secondary", customId: inertButton.id() });
 
-/** `help2`: a menu of inert category buttons */
-export const inertHelpMenu: Command = command({
-	name: "help2",
-	docs: hiddenDocs("/help/test/help2", "help2"),
+/** `inertmenu`: a menu of inert category buttons */
+export const inertMenuSample: Command = command({
+	name: "inertmenu",
+	docs: hiddenDocs("/help/test/inertmenu", "inertmenu"),
 	args: {},
 	requires: { fun: true },
 	slash: false,
@@ -136,7 +147,7 @@ export const inertHelpMenu: Command = command({
 			],
 		];
 		await ctx.discord.send(ctx.channelId, {
-			text: raw("help2"),
+			text: raw("inertmenu"),
 			embeds: [],
 			rows,
 		});

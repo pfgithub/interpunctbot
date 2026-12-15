@@ -151,7 +151,7 @@ describe("emoji", () => {
 				guild.owner,
 				`em emoji restrict ${emoji.id} vip`,
 			),
-		).toContain("`em emoji unrestrict <emoji:pog>`");
+		).toContain("`em emoji unrestrict` <:pog:<emoji:pog>>");
 	});
 
 	it("in DMs", async () => {
@@ -180,7 +180,7 @@ describe("emoji", () => {
 			"<@<user:owner>>, <:success:0> Role <@&<role:vip>> added to restrictions for <:pog:<emoji:pog>>. This emoji can now only be used by members with any of these roles:
 			- <@&<role:vip>>
 
-			> If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict <emoji:pog>\`"
+			> If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict\` <:pog:<emoji:pog>>"
 		`);
 		const patch = t.discord.callsSince(
 			start,
@@ -227,7 +227,7 @@ describe("emoji", () => {
 			"<@<user:owner>>, <:success:0> Role <@&<role:vip>> removed from restrictions for <:pog:<emoji:pog>>. This emoji can now only be used by members with any of these roles:
 			- <@&<role:mods>>
 
-			> If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict <emoji:pog>\`"
+			> If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict\` <:pog:<emoji:pog>>"
 		`);
 		expect(emoji.roles).toEqual([mods.id]);
 		expect(

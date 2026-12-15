@@ -25,6 +25,21 @@ export const MAX_SELECT_PLACEHOLDER = 150;
 export const MAX_SELECT_OPTION_TEXT = 100;
 /** characters in a slash command's or option's description */
 export const MAX_SLASH_DESCRIPTION = 100;
+/** texts in a components v2 section */
+export const MAX_SECTION_TEXTS = 3;
+/** items in a components v2 media gallery */
+export const MAX_GALLERY_ITEMS = 10;
+/** characters in a media item's alt text */
+export const MAX_MEDIA_DESCRIPTION = 1024;
+/** a modal's limits: characters in its title, items' labels and descriptions; items; a choice's options; characters typed */
+export const MODAL_LIMITS = {
+	title: 45,
+	items: 5,
+	label: 45,
+	description: 100,
+	options: 10,
+	text: MAX_MODAL_TEXT,
+};
 /** embeds in a message */
 export const MAX_EMBEDS = 10;
 /** characters in all of a message's embeds together */

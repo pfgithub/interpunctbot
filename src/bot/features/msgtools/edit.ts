@@ -12,7 +12,6 @@ import {
 	fitsLimits,
 	fail,
 	isDesignCode,
-	labelled,
 	message,
 	messageUrl,
 	modal,
@@ -26,7 +25,6 @@ import {
 	route,
 	starterDesign,
 	textBlock,
-	textInput,
 	type Ctx,
 	type Design,
 	type Layout,
@@ -36,6 +34,7 @@ import {
 	MAX_MODAL_TEXT,
 } from "../../framework";
 import { permissionsIn } from "./permissions";
+import { messageField } from "./write";
 
 /** The message is the bot's and the user has Manage Messages in its channel. */
 export function canEdit(ctx: Ctx, m: FetchedMessage): boolean {
@@ -67,16 +66,16 @@ export function editRefusal(ctx: Ctx, m: FetchedMessage): Response | undefined {
 export const editRoute = route({
 	prefix: "EDITMSG",
 	// the ids the bot put in its own custom_id
-	parse: ([channelId = "", messageId = "", value]) => ({
-		channelId: channelId as ChannelId,
-		messageId: messageId as MessageId,
-		value,
-	}),
+	parse: ([channelId, messageId, value]) =>
+		channelId && messageId
+			? {
+					channelId: channelId as ChannelId,
+					messageId: messageId as MessageId,
+					value,
+				}
+			: undefined,
 	async handle(ctx, { channelId, messageId, value }) {
-		const m =
-			channelId && messageId
-				? await ctx.discord.fetchMessage(channelId, messageId)
-				: undefined;
+		const m = await ctx.discord.fetchMessage(channelId, messageId);
 		if (!m) return fail("I can't find that message any more.");
 		const refused = editRefusal(ctx, m);
 		if (refused) return refused;
@@ -141,20 +140,7 @@ export function editor(m: FetchedMessage): Response {
 			title: "Edit message",
 			customId: editRoute.id(m.channelId, m.id),
 			items: [
-				labelled({
-					label: "Message",
-					description: "Text, or a design code from the website.",
-					key: "value",
-					input: textInput({
-						style: "paragraph",
-						minLength: 1,
-						maxLength: MAX_MODAL_TEXT,
-						required: true,
-						...(value && value.length <= MAX_MODAL_TEXT
-							? { value }
-							: {}),
-					}),
-				}),
+				messageField(value),
 				modalText(raw(designHint(m.content, design))),
 			],
 		}),

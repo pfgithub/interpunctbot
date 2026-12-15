@@ -30,6 +30,8 @@ const MAX_TEXT = 128;
 const MAX_URL = 512;
 const MAX_MEMBER_QUERY = 100;
 const MAX_USER_IDS = 100;
+/** A query's most members (Discord's 0, with an empty query, is all of them) */
+const MAX_MEMBER_LIMIT = 100;
 const MAX_NONCE = 32;
 
 const refuse = (reason: string): { ok: false; reason: string } => ({
@@ -42,7 +44,7 @@ export function checkPresence(d: unknown): Checked<GatewayPresenceUpdateData> {
 	if (!isRecord(d)) return refuse("presence: not an object");
 	if (!(d.since == null || isNonNegativeInteger(d.since)))
 		return refuse("presence: bad since");
-	if (!STATUSES.has(d.status)) return refuse("presence: bad status");
+	if (!isStatus(d.status)) return refuse("presence: bad status");
 	if (typeof d.afk !== "boolean") return refuse("presence: bad afk");
 	if (!Array.isArray(d.activities) || d.activities.length > MAX_ACTIVITIES)
 		return refuse("presence: bad activities");
@@ -56,7 +58,7 @@ export function checkPresence(d: unknown): Checked<GatewayPresenceUpdateData> {
 		ok: true,
 		value: {
 			since: d.since ?? null,
-			status: d.status as PresenceUpdateStatus,
+			status: d.status,
 			afk: d.afk,
 			activities,
 		},
@@ -66,8 +68,7 @@ export function checkPresence(d: unknown): Checked<GatewayPresenceUpdateData> {
 function checkActivity(a: unknown): Checked<GatewayActivityUpdateData> {
 	if (!isRecord(a)) return refuse("presence: activity not an object");
 	if (!isText(a.name, MAX_TEXT)) return refuse("presence: bad activity name");
-	if (!ACTIVITY_TYPES.has(a.type))
-		return refuse("presence: bad activity type");
+	if (!isActivityType(a.type)) return refuse("presence: bad activity type");
 	if (
 		a.url != null &&
 		!(isText(a.url, MAX_URL) && a.url.startsWith("https://"))
@@ -79,7 +80,7 @@ function checkActivity(a: unknown): Checked<GatewayActivityUpdateData> {
 		ok: true,
 		value: {
 			name: a.name,
-			type: a.type as ActivityType,
+			type: a.type,
 			...(a.url == null ? {} : { url: a.url }),
 			...(a.state === undefined ? {} : { state: a.state }),
 		},
@@ -120,11 +121,17 @@ export function checkMemberRequest(
 	}
 	if (typeof d.query !== "string" || d.query.length > MAX_MEMBER_QUERY)
 		return refuse("member request: bad query");
-	if (!(isNonNegativeInteger(d.limit) && d.limit <= MAX_USER_IDS))
+	if (!(isNonNegativeInteger(d.limit) && d.limit <= MAX_MEMBER_LIMIT))
 		return refuse("member request: bad limit");
 	return { ok: true, value: { ...common, query: d.query, limit: d.limit } };
 }
 
+function isStatus(v: unknown): v is PresenceUpdateStatus {
+	return STATUSES.has(v);
+}
+function isActivityType(v: unknown): v is ActivityType {
+	return ACTIVITY_TYPES.has(v);
+}
 function isText(v: unknown, max: number): v is string {
 	return typeof v === "string" && v.length > 0 && v.length <= max;
 }

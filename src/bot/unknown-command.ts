@@ -2,30 +2,41 @@
 // feature answers those first): a help page by its words, or the unknown-command reply.
 // src/bot/dispatcher.ts asks these after every feature's text fallback.
 
-import { DEFAULT_PREFIX } from "../../db/guild-row";
+import { DEFAULT_PREFIX } from "../db/guild-row";
 import {
+	code,
 	denial,
+	docsUrl,
 	markup,
+	nameCommand,
 	noAnswer,
 	raw,
 	renderDocs,
 	reply,
 	slashMention,
+	typedCommand,
+	type Ctx,
 	type TextFallback,
-} from "../framework";
-import { typedCommand, code, loadCommandPrefix } from "../framework/naming";
-import { docsUrl } from "../framework";
+} from "./framework";
+
+/**
+ * The prefix these replies show: the server's, or in DMs (where no prefix is needed) the
+ * default one, which works there too.
+ */
+async function shownPrefix(ctx: Pick<Ctx, "guild">): Promise<string> {
+	return ctx.guild ? await ctx.guild.settings.loadPrefix() : DEFAULT_PREFIX;
+}
 
 /** `ip!help purge` without the `help`: the page at /help/<words> or /<words>. */
 const docsPage: TextFallback = {
 	usageName: "docs_page",
 	async run(ctx, cmd) {
 		const words = "/" + cmd.trim().split(" ").join("/");
-		const path = [`/help${words}`, words].find(
-			(p) => ctx.docs.body(p) !== undefined,
-		);
-		const dg = path === undefined ? undefined : ctx.docs.body(path);
-		if (path === undefined || dg === undefined) return undefined;
+		const found = [`/help${words}`, words]
+			.map((path) => ({ path, dg: ctx.docs.body(path) }))
+			.find((p) => p.dg !== undefined);
+		if (found?.dg === undefined) return undefined;
+		const { path, dg } = found;
 		// a text fallback: the page in text command syntax
 		const body = await renderDocs(ctx, dg);
 		return reply(
@@ -56,14 +67,19 @@ const unknownCommand: TextFallback = {
 			setting === "always" ||
 			(setting === "admins" &&
 				!(await denial(ctx, { runner: ["manage_server"] })));
-		if (!shown || /^[^a-zA-Z]/.exec(cmd)) {
+		if (!shown || /^[^a-zA-Z]/.test(cmd)) {
 			ctx.count("unknown_command", "not_replied");
 			return noAnswer;
 		}
 		ctx.count("unknown_command", "replied");
-		const prefix = await loadCommandPrefix(ctx);
+		const prefix = await shownPrefix(ctx);
+		const help = await nameCommand(ctx, {
+			slash: "help",
+			text: "help",
+			prefix,
+		});
 		return reply(
-			markup`I don't know the command ${code(typedCommand(prefix, cmd.split(/\s/)[0] ?? cmd))}. To see the commands, use ${code(typedCommand(prefix, "help"))}.`,
+			markup`I don't know the command ${code(typedCommand(prefix, cmd.split(/\s/)[0]!))}. To see the commands, use ${help}.`,
 			{ tone: "error" },
 		);
 	},
@@ -76,9 +92,7 @@ const unknownCommand: TextFallback = {
 export const mentionReply: TextFallback = {
 	usageName: "mention",
 	async run(ctx) {
-		const prefix = ctx.guild
-			? await ctx.guild.settings.loadPrefix()
-			: DEFAULT_PREFIX;
+		const prefix = await shownPrefix(ctx);
 		return reply(
 			markup`My prefix for text commands here is ${code(prefix)}. To see what I can do, use ${slashMention("help")} or ${code(typedCommand(prefix, "help"))}.`,
 		);

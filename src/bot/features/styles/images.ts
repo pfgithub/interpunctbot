@@ -1,6 +1,7 @@
 // The images and emojis the style samples show: Discord's default avatars and the bot's
 // own emojis, all on Discord's CDN (no other hosts).
 
+import { customEmojiUrl } from "../../../lib/emoji-markup";
 import { emoji, MARKERS } from "../../framework";
 import { customEmojiId } from "../../../lib/text";
 
@@ -16,15 +17,24 @@ export const discordCdn = {
 	/** one of Discord's six default avatars (0–5), 256 pixels */
 	avatar: (n: number) => `https://cdn.discordapp.com/embed/avatars/${n}.png`,
 	emoji: (markup: string, size = 128) =>
-		`https://cdn.discordapp.com/emojis/${emojiId(markup)}.${markup.startsWith("<a:") ? "gif" : "png"}?size=${size}`,
+		customEmojiUrl(
+			{ id: emojiId(markup), animated: markup.startsWith("<a:") },
+			size,
+		),
 };
 
 /** The reply markers (src/bot/framework/errors.ts), as custom emojis. */
 export const markers = {
-	success: MARKERS.success[0],
-	warning: MARKERS.warning[0],
-	error: MARKERS.error[0],
+	get success() {
+		return MARKERS.success[0];
+	},
+	get warning() {
+		return MARKERS.warning[0];
+	},
+	get error() {
+		return MARKERS.error[0];
+	},
 };
 
 /** The bot's animated loading emoji, as debug and eval use it. */
-export const LOADING = emoji("loading");
+export const loadingEmoji = () => emoji("loading");

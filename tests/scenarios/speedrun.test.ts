@@ -251,8 +251,47 @@ describe("speedrun", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> The category \`100%\` is not in the game.
-					Valid categories: Any%, All Red Berries, Chapter 1",
+				  "<@<user:owner>>, <:error:0> The category 100% is not on the selected game. Valid categories are: Any%, All Red Berries.
+				> More Info: <https://interpunct.info/speedrun>",
+				]
+			`);
+		});
+
+		it("an abbreviation with _ shows as typed", async () => {
+			const s = setup();
+			t.discord.external.set(
+				`${API}/games?abbreviation=no_game&embed=categories`,
+				{
+					status: 200,
+					contentType: "application/json",
+					body: JSON.stringify({ data: [] }),
+				},
+			);
+			expect(
+				await run_(
+					s.general,
+					s.owner,
+					"ip!speedrun set https://www.speedrun.com/no_game Any%",
+				),
+			).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:error:0> No games found for the abbreviation \`no_game\`. Is the URL right?",
+				]
+			`);
+		});
+
+		it("a level category can't be the default: only full-game categories work", async () => {
+			const s = setup();
+			expect(
+				await run_(
+					s.general,
+					s.owner,
+					"ip!speedrun set https://www.speedrun.com/celeste chapter 1",
+				),
+			).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:error:0> The category chapter 1 is not on the selected game. Valid categories are: Any%, All Red Berries.
+				> More Info: <https://interpunct.info/speedrun>",
 				]
 			`);
 		});

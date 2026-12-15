@@ -27,6 +27,12 @@ function number(name: string): number | undefined {
 	return Number.isFinite(n) ? n : undefined;
 }
 
+/** A count: a whole number of at least 1; anything else is undefined. */
+function count(name: string): number | undefined {
+	const n = number(name);
+	return n !== undefined && Number.isSafeInteger(n) && n >= 1 ? n : undefined;
+}
+
 /** On when set to "1". */
 function on(name: string): boolean {
 	return raw(name) === "1";
@@ -102,27 +108,29 @@ export const env = {
 	},
 	/** INTERPUNCT_BOT_PROCESSES: how many bot processes the launcher starts. Default: 1. */
 	get botProcesses(): number {
-		return Math.max(1, number("INTERPUNCT_BOT_PROCESSES") ?? 1);
+		return count("INTERPUNCT_BOT_PROCESSES") ?? 1;
 	},
 	/**
 	 * INTERPUNCT_BOT_PROCESS: "index/count", set by the launcher for each bot process;
-	 * undefined when unset or malformed.
+	 * undefined when unset or malformed (no processes, or an index past the count).
 	 */
 	get botProcess(): { index: number; count: number } | undefined {
 		const m = /^(\d+)\/(\d+)$/.exec(text("INTERPUNCT_BOT_PROCESS") ?? "");
-		return m ? { index: +m[1]!, count: +m[2]! } : undefined;
+		if (!m) return undefined;
+		const [index, processes] = [Number(m[1]), Number(m[2])];
+		return index < processes ? { index, count: processes } : undefined;
 	},
-	/** INTERPUNCT_TOTAL_SHARDS: the edge's shard count. Default: Discord's recommendation. */
+	/** INTERPUNCT_TOTAL_SHARDS: the edge's shard count. Default (and for 0): Discord's recommendation. */
 	get totalShards(): number | undefined {
-		return number("INTERPUNCT_TOTAL_SHARDS");
+		return count("INTERPUNCT_TOTAL_SHARDS");
 	},
 	/** INTERPUNCT_EDGE_MENTION_CAP: pinging messages per channel per hour. Default: the policy's (60). */
 	get edgeMentionCap(): number | undefined {
 		return number("INTERPUNCT_EDGE_MENTION_CAP");
 	},
-	/** DISCORD_API_URL: Discord's API (the tests' fake Discord). Default: discord.com's. */
-	get discordApiUrl(): string | undefined {
-		return text("DISCORD_API_URL");
+	/** DISCORD_API_URL: Discord's API (the tests' fake Discord). Default: https://discord.com/api. */
+	get discordApiUrl(): string {
+		return text("DISCORD_API_URL") ?? "https://discord.com/api";
 	},
 	/** DISCORD_TOKEN: the bot token in development (production: a credential). Removed once read. */
 	takeDiscordToken(): string | undefined {

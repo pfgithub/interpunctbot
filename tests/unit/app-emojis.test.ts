@@ -59,7 +59,7 @@ describe("application emojis", () => {
 		expect(emoji("loading")).toBe("<a:loading:0>");
 
 		const { rest, calls } = fakeRest();
-		await loadAppEmojis(rest, true);
+		await loadAppEmojis(rest, { sync: true });
 		expect(calls).toContainEqual({
 			method: "DELETE",
 			route: "/applications/app/emojis/1300000000000000002",

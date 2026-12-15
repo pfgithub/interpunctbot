@@ -191,10 +191,10 @@ describe("data deletion with two bot processes", () => {
 				c.params.channel === channel.id,
 		);
 		expect(replies).toHaveLength(1);
-		// the answer to "ip!nosuchcommand": it names the prefix in use ("`!help`" if the
-		// cached "!" had answered, and then "ip!nosuchcommand" wouldn't have been)
+		// the answer to "ip!nosuchcommand": the default prefix answered (with the cached "!",
+		// "ip!nosuchcommand" wouldn't have been a command at all)
 		expect(replies[0]!.body.content).toContain(
-			"I don't know the command `ip!nosuchcommand`. To see the commands, use `ip!help`.",
+			"I don't know the command `ip!nosuchcommand`. To see the commands, use </help:",
 		);
 	}, 90_000);
 

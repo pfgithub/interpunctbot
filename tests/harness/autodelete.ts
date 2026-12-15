@@ -74,25 +74,25 @@ export function addRuleSteps(rule: RuleParts): Step[] {
 		{ click: "Add a rule" },
 		...(rule.in ? [{ select: rule.in, placeholder: "Every channel" }] : []),
 		...(rule.from ? [{ select: rule.from, placeholder: "Anyone" }] : []),
-		...(rule.which === "chat"
-			? [{ select: ["Chat only"], placeholder: "Which messages" }]
-			: rule.which
-				? [
-						{
-							select: ["Messages that start with some text…"],
-							placeholder: "Which messages",
-						},
-						{
-							submit: {
-								"Starting with": rule.which.prefixes.join("\n"),
-							},
-						},
-					]
-				: []),
+		...whichSteps(rule.which),
 		{ select: ["Custom…"], placeholder: "Delete after" },
 		{ submit: { "Delete after": rule.after } },
 		...(rule.keep ? [{ select: rule.keep, placeholder: "No one" }] : []),
 		{ click: "Add the rule" },
+	];
+}
+
+/** The steps that choose which messages a rule deletes: none for every message. */
+function whichSteps(which: RuleParts["which"]): Step[] {
+	if (!which) return [];
+	if (which === "chat")
+		return [{ select: ["Chat only"], placeholder: "Which messages" }];
+	return [
+		{
+			select: ["Messages that start with some text…"],
+			placeholder: "Which messages",
+		},
+		{ submit: { "Starting with": which.prefixes.join("\n") } },
 	];
 }
 

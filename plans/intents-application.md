@@ -8,7 +8,7 @@ Screenshots/videos: record in a test server (list below) and upload them as unli
 
 _Why do you need the Guild Members intent?_ (draft)
 
-> Server admins configure interpunct to post welcome and goodbye messages when members join or leave (`guildMemberAdd`/`guildMemberRemove`), and to auto-ban accounts whose names match a pattern the admins set, at join time, to stop raid/spam bots. Admins also use a member count by role (`/members`) and rank/role-assignment features that resolve the members being given roles. We only act on member events in servers that enabled these features.
+> Server admins configure interpunct to post welcome and goodbye messages when members join or leave (`guildMemberAdd`/`guildMemberRemove`), and to auto-ban accounts whose names match a pattern the admins set, at join time, to stop raid/spam bots. Admins also use a member count by role (`ip!members`) and rank/role-assignment features that resolve the members being given roles. We only act on member events in servers that enabled these features.
 
 Screenshots/videos: setting a welcome message and a member joining; a goodbye message; setting an autoban rule and a matching account getting banned on join; `ip!members @role`.
 

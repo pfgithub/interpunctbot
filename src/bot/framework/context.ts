@@ -17,6 +17,7 @@ import type {
 import type { Ask } from "../../db/skipped-asks";
 import type { GuildState, Overwrite } from "../../transport/guilds";
 import type { EventMetric } from "../../observability/command-usage";
+import type { ErrorContext } from "../../observability/report-error";
 import type { ElementStore } from "./elements";
 import type { Collector, CollectorEnd, Collectors } from "./events";
 import type { Input } from "./input";
@@ -410,7 +411,7 @@ export type CtxFor<R> = R extends { guild: true } ? GuildCtx : Ctx;
 export interface DocsLookup {
 	/**
 	 * a page's summaries (`title`: what lists of pages show); `hidden`: not on the website; `more`: it has a website-only rest;
-	 * `panel`: the settings area it's about (registry.ts PageData)
+	 * `panel`: the settings area it's about (src/docs/registry.ts RegisteredPage)
 	 */
 	page(path: string):
 		| {
@@ -451,18 +452,12 @@ export interface Runtime {
 		guildId: string | undefined,
 		source: string,
 		error: unknown,
-		context: {
-			channel_id?: string;
-			message_id?: string;
-			user_id?: string;
-			route?: string;
-			error_code?: string;
-		},
+		context: ErrorContext,
 	): void;
 	/** bot_owner: the hosters (config `owners`) */
 	ownerIds: readonly string[];
 	usage: UsageCounter;
-	/** this process's transient collectors (collectors.ts) */
+	/** this process's transient collectors (events.ts Collectors) */
 	collectors: Collectors;
 	/** Queues a timed event (src/jobs/timed-events.ts); `data` is stored as JSON. */
 	schedule(

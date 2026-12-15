@@ -5,6 +5,13 @@ import { emojiToApi, memberToApi, Perm as P } from "../world.ts";
 import { DiscordError, type RouteParams } from "../protocol.ts";
 
 export function guildRoutes(fake: FakeDiscord): void {
+	guildRoute(fake);
+	memberRoutes(fake);
+	emojiRoutes(fake);
+}
+
+/** The guild itself. */
+function guildRoute(fake: FakeDiscord): void {
 	// a guild the bot isn't in: 403 Missing Access (10004 Unknown Guild once it's deleted)
 	fake.route("GET /guilds/:guild", ({ params }) => {
 		const guild = fake.guildOr404(params.guild);
@@ -26,8 +33,10 @@ export function guildRoutes(fake: FakeDiscord): void {
 		} = guild.toGatewayPayload() as Record<string, unknown>;
 		return { status: 200, body: api };
 	});
+}
 
-	// members & roles
+/** Members, their roles, role member counts and bans. */
+function memberRoutes(fake: FakeDiscord): void {
 	fake.route("GET /guilds/:guild/roles/member-counts", ({ params }) => {
 		const guild = fake.guildOr404(params.guild);
 		const counts: Record<string, number> = {};
@@ -90,8 +99,10 @@ export function guildRoutes(fake: FakeDiscord): void {
 		}
 		return { status: 204 };
 	});
+}
 
-	// emoji commands: one custom emoji of a guild
+/** One custom emoji of a guild (the emoji commands). */
+function emojiRoutes(fake: FakeDiscord): void {
 	fake.route("GET /guilds/:guild/emojis/:emoji", ({ params }) => {
 		const guild = fake.guildOr404(params.guild);
 		const emoji = guild.emojis.find((e) => e.id === params.emoji);

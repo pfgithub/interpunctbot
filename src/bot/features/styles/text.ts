@@ -3,14 +3,15 @@
 import {
 	emoji,
 	markup,
+	MAX_CONTENT,
 	mention,
 	noAnswer,
 	raw,
 	slashMention,
 	type Text,
 } from "../../framework";
-import { RULES_EMOJI } from "../games/shared/buttons";
-import { LOADING, markers } from "./images";
+import { rulesEmoji } from "../games/shared/buttons";
+import { loadingEmoji, markers } from "./images";
 import { sampleLabel, postSample, someRole, type Topic } from "./topic";
 
 /** A message of the label and then the sample's markdown (trusted: it's this file's). */
@@ -31,14 +32,16 @@ a code block without a language
 + an added line
 \`\`\``;
 
-/** Filler paragraphs, cut at a word so the whole message stays under 2000 characters. */
+/** Filler paragraphs, cut at a word to fit in `room` characters with " The end." after. */
 function longText(room: number): string {
 	const sentence =
 		"This paragraph is filler that shows how a long message wraps, how far apart its lines are, and where Discord puts the edges of the text. ";
 	const paragraph = sentence.repeat(4).trim();
 	let text = [paragraph, paragraph, paragraph, paragraph].join("\n\n");
-	if (text.length > room) text = text.slice(0, text.lastIndexOf(" ", room));
-	return text + " The end.";
+	const end = " The end.";
+	if (text.length + end.length > room)
+		text = text.slice(0, text.lastIndexOf(" ", room - end.length));
+	return text + end;
 }
 
 const markdownSamples: [string, string][] = [
@@ -76,11 +79,12 @@ export const markdownTopic: Topic = {
 		const head = sampleLabel(
 			"markdown",
 			n + 1,
-			"a long message, near 2000 characters",
+			`a long message, near ${MAX_CONTENT} characters`,
 		);
 		await postSample(
 			ctx,
-			sample(head, longText(2000 - head.markdown.length - 20)),
+			// the label, a newline and the filler
+			sample(head, longText(MAX_CONTENT - head.markdown.length - 1)),
 		);
 		return noAnswer;
 	},
@@ -146,7 +150,7 @@ A command without a known id shows as code: ${slashMention("styles")}`,
 					"custom emoji: the bot's markers and game emojis",
 				).markdown +
 					`\nMarkers: ${markers.success} success · ${markers.warning} warning · ${markers.error} error` +
-					`\nAnimated: ${LOADING} loading · Rules button: ${RULES_EMOJI}` +
+					`\nAnimated: ${loadingEmoji()} loading · Rules button: ${rulesEmoji()}` +
 					`\nPaper soccer: ${["ps_00000001", "ps_01111114", "ps_00111110"].map(emoji).join(" ")}` +
 					`\nIn a sentence: ${markers.success} The prefix is now \`!\`.`,
 			),

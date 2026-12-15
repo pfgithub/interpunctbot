@@ -21,10 +21,12 @@ export function signature(url: string): string {
 		return "not a web address";
 	}
 	if (!ex) return "not signed (no ex/is/hm)";
-	const at = parseInt(ex, 16) * 1000;
-	if (!Number.isFinite(at)) return "signed, unreadable expiry";
-	const when = `<t:${Math.floor(at / 1000)}:f> (<t:${Math.floor(at / 1000)}:R>)`;
-	return at < Date.now() ? `EXPIRED ${when}` : `signed until ${when}`;
+	const atSeconds = parseInt(ex, 16);
+	if (!Number.isFinite(atSeconds)) return "signed, unreadable expiry";
+	const when = `<t:${atSeconds}:f> (<t:${atSeconds}:R>)`;
+	return atSeconds * 1000 < Date.now()
+		? `EXPIRED ${when}`
+		: `signed until ${when}`;
 }
 
 /** a link as typed, without the <> that turn off its preview */

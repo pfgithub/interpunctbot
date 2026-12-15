@@ -1,6 +1,6 @@
 // send: one message to several channels, the channels mentioned anywhere in the command.
 
-import { ChannelType } from "discord-api-types/v10";
+import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import { humanList, stripMentions } from "../../../lib/text";
 import {
 	arg,
@@ -22,9 +22,7 @@ const TEXT_CHANNEL: number = ChannelType.GuildText;
 
 const MORE_INFO =
 	"<https://interpunct.info/sending-messages-to-multiple-channels>";
-const permissionsHelp = (bot: string) =>
-	`Maybe ${bot} does not have permission to Read and Send Messages there?
-Check the channel settings to see if ${bot} has permission to read and send messages.
+const PERMISSIONS_HELP = `Maybe I don't have permission to View Channel and Send Messages there: check the channel's permissions for me.
 > Discord Support: <https://support.discord.com/hc/en-us/articles/206029707-Setting-Up-Permissions-FAQ>
 > Command Help: ${MORE_INFO}`;
 
@@ -40,6 +38,19 @@ function mentionedChannels(ctx: Ctx, text: string) {
 	});
 }
 
+/** Whether the runner may see and send messages in the channel themselves. */
+function runnerCanSend(ctx: Ctx, channelId: ChannelId): boolean {
+	if (!ctx.guild) return false;
+	const need = P.ViewChannel | P.SendMessages;
+	const perms = ctx.guilds.permissionsFor(
+		ctx.guild.id,
+		channelId,
+		ctx.user.id,
+		ctx.user.roles,
+	);
+	return perms !== undefined && (perms & need) === need;
+}
+
 /** the command's name before it was renamed, which still works and says so */
 const OLD_NAME = "channels sendmany";
 
@@ -51,7 +62,7 @@ export const send: Command = command({
 		description:
 			"Send the same message to several channels at once. Mention every channel to send to; the mentions can go anywhere in the command.",
 		extendedDescription:
-			'All mentions (channels, members, roles, @everyone and @here) are removed from the message that\'s sent. Only text channels work. The old name {Command|channels sendMany} still works.\n\n{Heading|Common problems}\n- "It could not be sent to #channel. Maybe inter·punct does not have permission to Read and Send Messages there?" → Give {Interpunct} View Channel and Send Messages there.\n- "No channels were tagged!" → Mention each channel to send to, like {Channel|rules}.',
+			'All mentions (channels, members, roles, @everyone and @here) are removed from the message that\'s sent. Only text channels work. The old name {Command|channels sendMany} still works.\n\n{Heading|Common problems}\n- "It could not be sent to #channel. Maybe I don\'t have permission to View Channel and Send Messages there" → Give {Interpunct} View Channel and Send Messages there.\n- "No channels were tagged!" → Mention each channel to send to, like {Channel|rules}.',
 		examples: ["send {Channel|other} {Channel|third} hello @everyone"],
 	},
 	args: {
@@ -78,10 +89,16 @@ ${(await callOf(ctx, send, { message: "This is my great message! #rules #general
 		const sent: string[] = [];
 		const failed: string[] = [];
 		const notText: string[] = [];
+		const notYours: string[] = [];
 		for (const c of channels) {
 			const at = `<#${c.id}>`;
 			if (c.type !== TEXT_CHANNEL) {
 				notText.push(at);
+				continue;
+			}
+			// the runner sends through the bot only where they could send themselves
+			if (!runnerCanSend(ctx, c.id)) {
+				notYours.push(at);
 				continue;
 			}
 			try {
@@ -93,8 +110,11 @@ ${(await callOf(ctx, send, { message: "This is my great message! #rules #general
 			}
 		}
 
-		const bot = `<@${ctx.guilds.botUserId ?? ""}>`;
-		if (failed.length === 0 && notText.length === 0) {
+		if (
+			failed.length === 0 &&
+			notText.length === 0 &&
+			notYours.length === 0
+		) {
 			if (ctx.textMessage?.typedName === OLD_NAME)
 				return reply(
 					raw(
@@ -116,9 +136,13 @@ ${(await callOf(ctx, send, { message: "This is my great message! #rules #general
 			lines.push(
 				`${lines.length ? "It" : "Your message"} wasn't sent to ${humanList(notText, "or")}: only text channels work.`,
 			);
+		if (notYours.length)
+			lines.push(
+				`${lines.length ? "It" : "Your message"} wasn't sent to ${humanList(notYours, "or")}: you can't send messages there.`,
+			);
 		if (failed.length)
 			lines.push(
-				`${lines.length ? "It" : "Your message"} could not be sent to ${humanList(failed, "or")}. ${permissionsHelp(bot)}`,
+				`${lines.length ? "It" : "Your message"} could not be sent to ${humanList(failed, "or")}. ${PERMISSIONS_HELP}`,
 			);
 		return fail(raw(lines.join("\n")));
 	},

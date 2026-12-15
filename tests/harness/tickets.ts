@@ -2,6 +2,7 @@
 // way a server posts it (the /ticket panel's Post the button), opening a ticket with it or
 // with the invitation's reaction, and the stored ticket settings.
 
+import { ChannelType } from "discord-api-types/v10";
 import { findButton, type Component } from "../../demo/flow/view";
 import { dbJson, type BotProcess } from "./bot";
 import {
@@ -61,7 +62,7 @@ export async function setUpTicketServer(
 	opts: TicketServerOptions = {},
 ): Promise<TicketServer> {
 	const guild = discord.createGuild({ botPermissions: opts.botPermissions });
-	const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+	const botRole = guild.botRole;
 	const more = (f: ((botRole: string) => object[]) | undefined) =>
 		(f?.(botRole.id) ?? []) as never[];
 	const config = guild.addChannel("config", {
@@ -84,7 +85,7 @@ export async function setUpTicketServer(
 		deny: 0n,
 	};
 	const category = guild.addChannel("TICKETS", {
-		type: 4,
+		type: ChannelType.GuildCategory,
 		overwrites: [
 			...(access === "none" ? [] : [everyone]),
 			...(access === "hidden" ? [bots] : []),
@@ -142,9 +143,9 @@ export function addTicketCategory(
 	guild: FakeGuild,
 	more: FakeOverwrite[] = [],
 ): FakeChannel {
-	const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+	const botRole = guild.botRole;
 	return guild.addChannel("TICKETS", {
-		type: 4,
+		type: ChannelType.GuildCategory,
 		overwrites: [
 			{ id: guild.id, type: 0, allow: 0n, deny: Perm.ViewChannel },
 			{ id: botRole.id, type: 0, allow: Perm.ViewChannel, deny: 0n },

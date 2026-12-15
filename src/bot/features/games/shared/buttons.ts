@@ -30,11 +30,11 @@ export function gameButton(
 }
 
 /** The rules emoji, on the games' rules buttons. */
-export const RULES_EMOJI = emoji("rules");
+export const rulesEmoji = () => emoji("rules");
 
 /** The games' Rules button (pressing it is the game's `rules` button). */
 export const rulesButton = () =>
-	gameButton("rules", "Rules", "secondary", { emoji: RULES_EMOJI });
+	gameButton("rules", "Rules", "secondary", { emoji: rulesEmoji() });
 
 /** The games' Give Up button (pressing it is the game's `give_up` button). */
 export const giveUpButton = () => gameButton("give_up", "Give Up", "deny");

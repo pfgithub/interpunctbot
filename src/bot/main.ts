@@ -1,5 +1,5 @@
-// A bot process: first the bot's emojis (src/bot/app-emojis.ts), whose ids the features use as
-// they load, then the bot (./app.ts). Tests, the demo and --gen-docs don't read them.
+// A bot process: first the bot's emojis' ids (src/bot/app-emojis.ts), which its messages
+// use, then the bot (./app.ts). Tests, the demo and --gen-docs don't read them.
 //
 // --gen-docs [dir]: build the bot without connecting it, write the website's pages (default
 // dir: website) and exit.
@@ -10,6 +10,7 @@
 // samples (demo/features/ux-samples) come in this way, so the bot itself has neither.
 
 import { loadAppEmojis } from "./app-emojis";
+import { createBot, startBot } from "./app";
 import type { Feature } from "./framework/feature";
 import { createRest } from "../transport/edge-rest";
 import { botProcess, isFirstProcess } from "../transport/bot-process";
@@ -22,13 +23,13 @@ setLogProcess(String(botProcess().index));
 const log = logger("bot");
 
 const genDocs = process.argv.includes("--gen-docs");
-const skip = env.test || genDocs;
+const skipAppEmojis = env.test || genDocs;
 
 async function main(): Promise<void> {
-	if (!skip)
-		await loadAppEmojis(new DiscordRest(createRest()), isFirstProcess());
-	// the features read the emojis on import
-	const { createBot, startBot } = await import("./app");
+	if (!skipAppEmojis)
+		await loadAppEmojis(new DiscordRest(createRest()), {
+			sync: isFirstProcess(),
+		});
 	const bot = createBot({ extendFeatures: extraFeatures() });
 	if (!genDocs) return startBot(bot);
 	log.info("generating docs");
@@ -49,7 +50,7 @@ function extraFeatures(): Extend | undefined {
 		throw new Error(
 			"INTERPUNCT_EXTRA_FEATURES is only for tests and the demo",
 		);
-	const extends_ = modules.map((file) => {
+	const extenders = modules.map((file) => {
 		// eslint-disable-next-line @typescript-eslint/no-require-imports -- a module named at run time
 		const mod = require(file) as { extendFeatures?: Extend };
 		if (typeof mod.extendFeatures !== "function")
@@ -57,7 +58,7 @@ function extraFeatures(): Extend | undefined {
 		return mod.extendFeatures;
 	});
 	return (features) =>
-		extends_.reduce((all, extend) => extend(all), features);
+		extenders.reduce((all, extend) => extend(all), features);
 }
 
 main().catch((e: unknown) => {

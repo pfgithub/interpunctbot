@@ -2,7 +2,7 @@
 // descriptions as plain text, then the message context menu.
 
 import type * as d from "discord-api-types/v10";
-import type { Bot } from "./app";
+import type { Framework } from "./framework/framework";
 import { slashPlainText } from "../docs/markup/plain";
 import type { DocsRegistry } from "../docs/registry";
 
@@ -21,7 +21,7 @@ export type SlashCommandList = {
 
 /** What gets registered with Discord: the framework's slash commands, then the message context menu, in this order. */
 export function slashCommandList(
-	framework: Bot["framework"],
+	framework: Framework,
 	docs: DocsRegistry,
 ): SlashCommandList {
 	const list = Object.fromEntries<NamelessAPIApplicationCommand>([

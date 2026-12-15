@@ -38,8 +38,14 @@ export type {
 export { embed } from "./embed";
 export type { Embed } from "./embed";
 export { docsError, docsUrl, docsUsage, renderDocs } from "./docs";
-export { code, commandRef, loadCommandPrefix, typedCommand } from "./naming";
-export { usageFail } from "./calls";
+export {
+	code,
+	commandRef,
+	loadCommandPrefix,
+	nameCommand,
+	typedCommand,
+} from "./naming";
+export { usageFail } from "./usage-fail";
 export { callOf, type CallArgs } from "./naming";
 export { element, onlyFor } from "./elements";
 export type { Element, Update } from "./elements";

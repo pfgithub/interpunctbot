@@ -7,7 +7,6 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { pressComponent } from "../harness/conversation";
-import { sleep } from "../../src/lib/sleep";
 import { Perm, type FakeMessage, type FakeUser } from "../harness/fake-discord";
 import { compactSnapshots, wireSince } from "../harness/wire";
 
@@ -74,9 +73,9 @@ describe("panels on the wire", () => {
 		return wireSince(t.discord, mark).map(stable);
 	}
 
-	/** Waits 300 ms: for a command's later messages, or for the bot to apply a gateway update. */
+	/** Waits until the bot has handled every gateway update the test sent (role and member changes). */
 	async function settle() {
-		await sleep(300);
+		await t.discord.eventsHandled();
 	}
 
 	const click = (msg: FakeMessage, user: FakeUser, customId: string) =>

@@ -28,7 +28,7 @@ describe("quickrank / rank", () => {
 		const sub20 = guild.addRole("SUB-20");
 		const sub15 = guild.addRole("SUB-15");
 		const sub10 = guild.addRole("SUB-10");
-		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+		const botRole = guild.botRole;
 		if (opts.botOnTop ?? true) botRole.position = 100;
 		return {
 			guild,

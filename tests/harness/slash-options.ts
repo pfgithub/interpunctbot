@@ -1,19 +1,25 @@
 // A slash command's options as Discord sends them in an interaction, for
-// `discord.slashCommand`: a subcommand, a group, a string and a channel.
+// `discord.slashCommand`: a subcommand, a subcommand group, a string and a channel.
 
-export const sub = (name: string, options: unknown[] = []) => ({
-	type: 1,
+import { ApplicationCommandOptionType as Option } from "discord-api-types/v10";
+
+export const subcommand = (name: string, options: unknown[] = []) => ({
+	type: Option.Subcommand,
 	name,
 	options,
 });
-export const group = (name: string, options: unknown[]) => ({
-	type: 2,
+export const subcommandGroup = (name: string, options: unknown[]) => ({
+	type: Option.SubcommandGroup,
 	name,
 	options,
 });
-export const str = (name: string, value: string) => ({ type: 3, name, value });
-export const chan = (name: string, value: string) => ({
-	type: 7,
+export const stringOption = (name: string, value: string) => ({
+	type: Option.String,
+	name,
+	value,
+});
+export const channelOption = (name: string, value: string) => ({
+	type: Option.Channel,
 	name,
 	value,
 });

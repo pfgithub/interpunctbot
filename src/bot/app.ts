@@ -25,7 +25,7 @@ import { featureList } from "./features/list";
 import { guildSettings } from "./features/settings/storage";
 import { countAbandoned } from "./features/games";
 import { reportRestart, restartMarkerPath } from "./features/debug/restart";
-import { updateActivity } from "./events/activity";
+import { updateActivity } from "./activity";
 import GuildRow from "../db/guild-row";
 import { createGuildDeletions } from "../db/guild-deletion";
 import { TimedEvents } from "../jobs/timed-events";
@@ -225,13 +225,17 @@ function onReady(bot: Bot, guildDeletions: GuildDeletions): { stop(): void } {
 	};
 }
 
-/** The activity, the counters, the stats, the metrics and the heartbeat; stops the stats. */
+/** How often the bot's status and the listings' server counts are updated. */
+const ACTIVITY_EVERY_MS = 30 * 60 * 1000;
+/** How often the heartbeat files are touched. */
+const HEARTBEAT_EVERY_MS = 30_000;
+
+/** The activity, the counters, the stats, the metrics and the heartbeat; stops the timers and the stats. */
 function startObservability(bot: Bot): { stop(): void } {
 	const { gateway, guildState, framework } = bot;
-	// update every 30 min
-	setInterval(
+	const activity = setInterval(
 		() => runInBackground(updateActivity(bot), "activity update"),
-		30 * 60 * 1000,
+		ACTIVITY_EVERY_MS,
 	).unref();
 
 	// ip!stats across bot processes behind the edge (the launcher asks every process)
@@ -248,8 +252,14 @@ function startObservability(bot: Bot): { stop(): void } {
 	// Prometheus metrics (src/observability/bot-metrics.ts): with INTERPUNCT_METRICS_PORT set, bot process N
 	// serves /metrics on 127.0.0.1:(port + N).
 	metrics.startMetrics({ processIndex: botProcess().index, gateway });
-	if (env.heartbeat) startHeartbeat(bot);
-	return stats;
+	const heartbeat = env.heartbeat ? startHeartbeat(bot) : undefined;
+	return {
+		stop() {
+			clearInterval(activity);
+			clearInterval(heartbeat);
+			stats.stop();
+		},
+	};
 }
 
 // systemd stops the service with SIGTERM to every process in it (KillMode=control-group),
@@ -338,7 +348,7 @@ function followGuilds(
 	// applied by then.
 	const reconcile = guildDeletions.reconciler({
 		mode: globalConfig.reconcileRemovedGuilds,
-		shardCount: () => gateway.shardCount,
+		shardCount: () => gateway.getShardCount(),
 		// a server id stored in the database (src/db takes them as strings)
 		present: (id) => guildState.has(id as GuildId),
 	});
@@ -351,7 +361,7 @@ function followGuilds(
  * connection is ready, and write the total shard count to $STATE/heartbeat/shard-count.
  * A systemd timer pings the external monitor only if every shard's file is fresh.
  */
-function startHeartbeat({ gateway }: Pick<Bot, "gateway">): void {
+function startHeartbeat({ gateway }: Pick<Bot, "gateway">): NodeJS.Timeout {
 	const beat = () => {
 		const ready = gateway.readyShards();
 		if (!ready.length) return;
@@ -368,7 +378,7 @@ function startHeartbeat({ gateway }: Pick<Bot, "gateway">): void {
 					),
 					fs.writeFile(
 						statePath("heartbeat", "shard-count"),
-						String(gateway.shardCount),
+						String(gateway.getShardCount()),
 						"utf-8",
 					),
 				]),
@@ -378,5 +388,5 @@ function startHeartbeat({ gateway }: Pick<Bot, "gateway">): void {
 			);
 	};
 	gateway.on("ready", beat);
-	setInterval(beat, 30_000).unref();
+	return setInterval(beat, HEARTBEAT_EVERY_MS).unref();
 }

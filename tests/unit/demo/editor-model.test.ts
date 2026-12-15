@@ -4,9 +4,10 @@
 import { describe, expect, it } from "vitest";
 import { COMPONENT as C, FLAG } from "../../../demo/flow/view";
 import {
-	assignKeys,
+	createKeys,
 	dropSpots,
 	find,
+	pathOf,
 	remove,
 	stripKeys,
 	without,
@@ -58,7 +59,7 @@ function shape(d: Doc): unknown {
 
 describe("keys", () => {
 	it("gives every part a key and strips them for Discord", () => {
-		const d = assignKeys(
+		const d = createKeys().assign(
 			v2(
 				{ type: C.TEXT_DISPLAY, content: "a" },
 				{
@@ -72,6 +73,45 @@ describe("keys", () => {
 			(d.components?.[1]?.items?.[0] as { _k?: string })._k,
 		).toBeDefined();
 		expect(JSON.stringify(stripKeys(d))).not.toContain("_k");
+	});
+
+	it("keeps a pasted document's keys, and gives new parts keys none of them has", () => {
+		const partKeys = createKeys();
+		const d = partKeys.assign(
+			v2(
+				{ type: C.TEXT_DISPLAY, content: "a", _k: "k900" },
+				{
+					type: C.TEXT_DISPLAY,
+					content: "b",
+				},
+			),
+		);
+		const keys = (d.components ?? []).map((c) => c._k);
+		expect(keys[0]).toBe("k900");
+		expect(keys[1]).not.toBe("k900");
+		// a later document's new parts don't take a key a part already has
+		const more = partKeys.assign(
+			v2({ type: C.TEXT_DISPLAY, content: "c" }),
+		);
+		expect(keys).not.toContain(more.components?.[0]?._k);
+	});
+});
+
+describe("finding parts", () => {
+	it("names where a part is, and its path in the JSON", () => {
+		const d = v2(text("a"), {
+			_k: "c",
+			type: C.CONTAINER,
+			components: [section("s", [text("t")], button("b"))],
+		});
+		expect(find(d, "t")).toMatchObject({ field: "components", index: 0 });
+		expect(find(d, "t")?.owner?._k).toBe("s");
+		expect(find(d, "b")).toMatchObject({ field: "accessory", index: -1 });
+		expect(find(d, "c")?.owner).toBeNull();
+		expect(pathOf(d, "a")).toBe("components/0");
+		expect(pathOf(d, "t")).toBe("components/1/components/0/components/0");
+		expect(pathOf(d, "b")).toBe("components/1/components/0/accessory");
+		expect(pathOf(d, "nothing")).toBeUndefined();
 	});
 });
 

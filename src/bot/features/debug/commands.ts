@@ -12,6 +12,7 @@ import {
 	reply,
 } from "../../framework";
 import { sleep } from "../../../lib/sleep";
+import { isSnowflake, type GuildId } from "../../../lib/snowflake";
 import { hiddenDocs } from "./hidden-docs";
 import { restartMarkerPath, writeRestartMarker } from "./restart";
 import { saveAutodeleteLimit } from "./storage";
@@ -118,7 +119,10 @@ const setautodeletelimit = command({
 		args: { guild: "server id", limit: "new limit" },
 	},
 	args: {
-		guild: arg.word({ description: "The server's id" }),
+		guild: arg.refine(arg.word({ description: "The server's id" }), {
+			parse: (id) => (isSnowflake(id) ? (id as GuildId) : undefined),
+			error: "That isn't a server id.",
+		}),
 		limit: arg.refine(
 			arg.number({ description: "The new limit", integer: true }),
 			{

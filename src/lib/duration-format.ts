@@ -1,10 +1,5 @@
 import { plural } from "./text";
-
-const SECOND = 1000;
-const MINUTE = 60 * SECOND;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
-const WEEK = 7 * DAY;
+import { DAY, HOUR, MINUTE, MONTH, SECOND, WEEK } from "./time-units";
 
 type Parts = {
 	years: number;
@@ -16,9 +11,6 @@ type Parts = {
 	seconds: number;
 	milliseconds: number;
 };
-
-/** The average month of the Gregorian calendar (146097 days in 4800 months), as the duration argument reads "1 month". */
-const MONTH = (146097 * DAY) / 4800;
 
 /**
  * Splits a duration (rounded to the millisecond) into whole average months (12 to a year)
@@ -60,13 +52,17 @@ function splitRest(totalMonths: number, rest: number): Parts {
 /** how many units are not zero */
 const nonZero = (p: Parts) => Object.values(p).filter((n) => n !== 0).length;
 
-// thousands separators ("1,000 years"); Infinity prints as "∞"
+// thousands separators ("1,000 years")
 const num = (n: number) => n.toLocaleString("en-US");
 const pad = (n: number, length: number) => num(n).padStart(length, "0");
 
-/** Formats the duration's size, with "-" in front of a negative one (unless it rounds to 0 ms); NaN counts as 0. */
+/**
+ * Formats the duration's size, with "-" in front of a negative one (unless it rounds to 0 ms);
+ * NaN counts as 0, and an infinite one is "forever" (it has no units to split into).
+ */
 function signed(time: number, format: (p: Parts) => string): string {
 	if (Number.isNaN(time)) time = 0;
+	if (!Number.isFinite(time)) return time < 0 ? "-forever" : "forever";
 	const size = Math.abs(time);
 	const text = format(split(size));
 	return time < 0 && Math.round(size) !== 0 ? "-" + text : text;

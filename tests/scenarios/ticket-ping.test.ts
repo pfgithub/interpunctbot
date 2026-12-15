@@ -156,7 +156,7 @@ describe("tickets: the staff ping after the creator's first message", () => {
 		t.discord.allowPings();
 		const guild = t.discord.createGuild({ id: GUILD_HIDDEN_TRANSCRIPTS });
 		const config = guild.addChannel("config");
-		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+		const botRole = guild.botRole;
 		addPingedRoles(guild);
 		const category = addTicketCategory(guild);
 		guild.addChannel("transcripts", {

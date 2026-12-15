@@ -50,7 +50,13 @@ describe("durationFormat: the largest three non-zero units", () => {
 		expect(durationFormat(ms)).toBe(text);
 	});
 
-	it("thousands separators, sign, NaN and Infinity", () => {
+	it("Infinity is forever", () => {
+		expect(durationFormat(Infinity)).toBe("forever");
+		expect(durationFormat(-Infinity)).toBe("-forever");
+		expect(uptimeFormat(Infinity)).toBe("forever");
+	});
+
+	it("thousands separators, sign and NaN", () => {
 		expect(durationFormat(1000 * YEAR)).toBe("1,000 years");
 		expect(durationFormat(1e6 * YEAR)).toBe("1,000,000 years");
 		expect(durationFormat(-(D + H + M + S + 1))).toBe(
@@ -58,7 +64,6 @@ describe("durationFormat: the largest three non-zero units", () => {
 		);
 		expect(durationFormat(-0.4)).toBe("0ms");
 		expect(durationFormat(NaN)).toBe("0ms");
-		expect(durationFormat(Infinity)).toBe("∞ years, NaN months, NaN weeks");
 		expect(uptimeFormat(1000 * YEAR)).toBe(
 			"1,000 years 0 months 0 weeks 0 days, 0h:00m:0.000s",
 		);

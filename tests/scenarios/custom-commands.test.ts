@@ -119,7 +119,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!rules"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> I don't know the command \`ip!rules\`. To see the commands, use \`ip!help\`.",
+					  "<@<user:member>>, <:error:0> I don't know the command \`ip!rules\`. To see the commands, use </help:<id>>.",
 					]
 				`);
 		});
@@ -337,30 +337,30 @@ describe("custom commands and quote lists", () => {
 			const s = await setup();
 			expect(await run(s.general, s.member, "ip!customcommands"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, ## Custom commands
+					[
+					  "<@<user:member>>, ## Custom commands
 
-				Saved replies are your own text commands, like \`rules\` or \`faq\`, that reply with a text you write. Quote lists are custom commands that reply with a random quote from a list on pastebin.com.
+					Saved replies are your own text commands, like \`rules\` or \`faq\`, that reply with a text you write. Quote lists are custom commands that reply with a random quote from a list on pastebin.com.
 
-				### Set it up
-				1. Open \`ip!command\` and press **Add a reply**\\: give it a name, like rules, and its text, several lines if you like. Or save a good answer you already wrote\\: right-click it, then Apps → interpunct → Save as a saved reply.
-				2. Anyone can now use it as a text command\\: your server\\'s prefix, then \`rules\`. Saved replies have no slash form.
-				3. To answer someone with it, right-click their message, then Apps → interpunct → Answer with a saved reply\\: the answer is a reply to their message, so they\\'re notified.
-				4. To change or delete one, press **Edit** on it in \`ip!command\`.
+					### Set it up
+					1. Open \`ip!command\` and press **Add a reply**\\: give it a name, like rules, and its text, several lines if you like. Or save a good answer you already wrote\\: right-click it, then Apps → interpunct → Save as a saved reply.
+					2. Anyone can now use it as a text command\\: your server\\'s prefix, then \`rules\`. Saved replies have no slash form.
+					3. To answer someone with it, right-click their message, then Apps → interpunct → Answer with a saved reply\\: the answer is a reply to their message, so they\\'re notified.
+					4. To change or delete one, press **Edit** on it in \`ip!command\`.
 
-				### Commands
-				- \`ip!command\` — The server\\'s saved replies\\: add one, or edit one\\'s name and text.
-				- \`ip!lists list\` — Show the server\\'s custom commands and quote lists.
-				- Quote lists: \`ip!help customcommands quotes\` — Make a command that replies with a random quote from a pastebin list.
+					### Commands
+					- \`ip!command\` — The server\\'s saved replies\\: add one, or edit one\\'s name and text.
+					- \`ip!lists list\` — Show the server\\'s custom commands and quote lists.
+					- Quote lists: \`ip!help customcommands quotes\` — Make a command that replies with a random quote from a pastebin list.
 
-				### Common problems
-				- "… is one of my own commands" → Pick a name that isn\\'t one of <@<user:bot>>\\'s commands.
-				- "No args." → Use the custom command on its own, with nothing after its name.
-				- Mentions in the text are shown but don\\'t ping anyone.
+					### Common problems
+					- \\"… is one of my own commands\\" → Pick a name that isn\\'t one of <@<user:bot>>\\'s commands.
+					- \\"No args.\\" → Use the custom command on its own, with nothing after its name.
+					- Mentions in the text are shown but don\\'t ping anyone.
 
-				**Full Help**: <https://interpunct.info/help/customcommands?syntax=text>",
-				]
-			`);
+					**Full Help**: <https://interpunct.info/help/customcommands?syntax=text>",
+					]
+				`);
 		});
 	});
 
@@ -485,7 +485,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!a"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> I don't know the command \`ip!a\`. To see the commands, use \`ip!help\`.",
+					  "<@<user:member>>, <:error:0> I don't know the command \`ip!a\`. To see the commands, use </help:<id>>.",
 					]
 				`);
 		});
@@ -716,7 +716,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!mathsx"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> I don't know the command \`ip!mathsx\`. To see the commands, use \`ip!help\`.",
+					  "<@<user:member>>, <:error:0> I don't know the command \`ip!mathsx\`. To see the commands, use </help:<id>>.",
 					]
 				`);
 			expect(await run(s.general, s.member, "ip!maths 99"))
@@ -812,7 +812,7 @@ describe("custom commands and quote lists", () => {
 			const dm = t.discord.dmChannelFor(s.member);
 			expect(await run(dm, s.member, "quote")).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> I don't know the command \`quote\`. To see the commands, use \`help\`.",
+				  "<@<user:member>>, <:error:0> I don't know the command \`ip!quote\`. To see the commands, use </help:<id>>.",
 				]
 			`);
 		});
@@ -822,7 +822,7 @@ describe("custom commands and quote lists", () => {
 		async function panelGuild(opts: { roleExists?: boolean } = {}) {
 			const guild = t.discord.createGuild();
 			const general = guild.addChannel("general");
-			const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+			const botRole = guild.botRole;
 			botRole.position = 10;
 			const cool = guild.addRole("cool");
 			const member = t.discord.createUser("member");

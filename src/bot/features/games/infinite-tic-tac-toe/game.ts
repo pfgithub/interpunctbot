@@ -26,6 +26,7 @@ import {
 	seatOf,
 	stagePress,
 	stageView,
+	turnOf,
 	type Joining,
 	type Lobby,
 	type Stage,
@@ -150,8 +151,12 @@ function build(state: Playing): DeclarativeBoard<InfiniteTicTacToeState> {
 						name: buttonName("TILE", x, y),
 						press(ctx) {
 							if (state.over) return over();
-							if (ctx.user.id !== state.players[state.turn])
-								return refuse("It's not your turn.");
+							const notYours = turnOf<InfiniteTicTacToeState>(
+								[state.players.X, state.players.O],
+								state.players[state.turn],
+								ctx.user.id,
+							);
+							if (notYours) return notYours;
 							if (markAt(state, x, y) != null)
 								return refuse("You can't play on that tile.");
 							place(state, x, y);

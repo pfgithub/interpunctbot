@@ -8,7 +8,10 @@ import { ownGet } from "../../lib/safekeys";
 import { renderMarkup, type MarkupArg } from "./parse";
 
 /** {Emoji|name}: the bot's own emojis, and sub10, a server's emoji in examples. */
-export const DOCS_EMOJIS = ["success", "failure", "warning", "sub10"] as const;
+const DOCS_EMOJIS = ["success", "failure", "warning", "sub10"] as const;
+export type DocsEmoji = (typeof DOCS_EMOJIS)[number];
+export const isDocsEmoji = (name: string): name is DocsEmoji =>
+	(DOCS_EMOJIS as readonly string[]).includes(name);
 
 const count =
 	(min: number, max = min) =>
@@ -53,8 +56,7 @@ const FUNCTIONS = {
 	Emoji: (args: MarkupArg[]) => {
 		one(args);
 		const name = args[0]!.raw;
-		if (!(DOCS_EMOJIS as readonly string[]).includes(name))
-			throw new Error("Invalid emoji " + name);
+		if (!isDocsEmoji(name)) throw new Error("Invalid emoji " + name);
 	},
 	/** a command's usage and summary, as a list item */
 	CmdSummary: one,

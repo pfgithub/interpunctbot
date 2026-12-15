@@ -354,6 +354,41 @@ describe("channel management", () => {
 			).toEqual([[true, 2]]);
 		});
 
+		it("doesn't set slowmode in a channel where the runner can't manage channels", async () => {
+			const guild = t.discord.createGuild();
+			const general = guild.addChannel("general");
+			const mods = guild.addRole("channel mods", Perm.ManageChannels);
+			const mod = t.discord.createUser("mod");
+			guild.addMember(mod, [mods]);
+			const locked = guild.addChannel("locked", {
+				overwrites: [
+					{
+						id: mods.id,
+						type: 0,
+						allow: 0n,
+						deny: Perm.ManageChannels,
+					},
+				],
+			});
+			t.discord.deliverGuild(guild);
+			const start = t.discord.mark();
+			expect(
+				await run(general, mod, `ip!slowmode set <#${locked.id}> 5s`),
+			).toMatchInlineSnapshot(`
+				[
+				  "<@<user:mod>>, <:error:0> You need permission to Manage Channels in <#<channel:locked>> to set its slowmode.",
+				]
+			`);
+			expect(
+				t.discord.callsSince(
+					start,
+					(c) =>
+						c.route === "PATCH /channels/:channel" &&
+						c.params.channel === locked.id,
+				),
+			).toEqual([]);
+		});
+
 		it("can set values Discord's UI doesn't offer, like 45 minutes", async () => {
 			const s = setup();
 			const start = t.discord.mark();
@@ -453,12 +488,43 @@ describe("channel management", () => {
 			).toMatchInlineSnapshot(`
 				[
 				  "<@<user:owner>>, <:error:0> Your message was sent to <#<channel:other>>.
-				It could not be sent to <#<channel:locked>>. Maybe <@<user:bot>> does not have permission to Read and Send Messages there?
-				Check the channel settings to see if <@<user:bot>> has permission to read and send messages.
+				It could not be sent to <#<channel:locked>>. Maybe I don't have permission to View Channel and Send Messages there: check the channel's permissions for me.
 				> Discord Support: <https://support.discord.com/hc/en-us/articles/206029707-Setting-Up-Permissions-FAQ>
 				> Command Help: <https://interpunct.info/sending-messages-to-multiple-channels>",
 				]
 			`);
+		});
+
+		it("doesn't send to a channel the runner can't see or write in", async () => {
+			const guild = t.discord.createGuild();
+			const general = guild.addChannel("general");
+			const mods = guild.addRole("channel mods", Perm.ManageChannels);
+			const mod = t.discord.createUser("mod");
+			guild.addMember(mod, [mods]);
+			// staff only: the mod can't see it
+			const staff = guild.addChannel("staff", {
+				overwrites: [
+					{
+						id: guild.id,
+						type: 0,
+						allow: 0n,
+						deny: Perm.ViewChannel,
+					},
+				],
+			});
+			t.discord.deliverGuild(guild);
+			const start = t.discord.mark();
+			expect(await run(general, mod, `ip!send <#${staff.id}> hi`))
+				.toMatchInlineSnapshot(`
+				[
+				  "<@<user:mod>>, <:error:0> Your message wasn't sent to <#<channel:staff>>: you can't send messages there.",
+				]
+			`);
+			expect(
+				t.discord
+					.callsSince(start)
+					.filter((c) => c.path === `/channels/${staff.id}/messages`),
+			).toEqual([]);
 		});
 
 		it("needs at least one channel", async () => {
@@ -527,7 +593,7 @@ describe("channel management", () => {
 			});
 		});
 
-		it("keeps the user's own spoiler marks, and works without text", async () => {
+		it("hides all of the text, its own || marks too, and works without text", async () => {
 			const s = setup();
 			await withCdn(PNG, async (url) => {
 				for (const cmd of ["ip!spoiler a ||b|| c", "ip!spoiler"]) {
@@ -1074,8 +1140,7 @@ describe("channel management", () => {
 			).toMatchInlineSnapshot(`
 				[
 				  "<@<user:owner>>, <:error:0> Your message wasn't sent to <#<channel:voice>>: only text channels work.
-				It could not be sent to <#<channel:locked>>. Maybe <@<user:bot>> does not have permission to Read and Send Messages there?
-				Check the channel settings to see if <@<user:bot>> has permission to read and send messages.
+				It could not be sent to <#<channel:locked>>. Maybe I don't have permission to View Channel and Send Messages there: check the channel's permissions for me.
 				> Discord Support: <https://support.discord.com/hc/en-us/articles/206029707-Setting-Up-Permissions-FAQ>
 				> Command Help: <https://interpunct.info/sending-messages-to-multiple-channels>",
 				]

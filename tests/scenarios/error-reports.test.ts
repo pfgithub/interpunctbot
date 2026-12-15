@@ -5,6 +5,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { storedDeleteRule } from "../harness/autodelete";
 import { useBot } from "../harness/bot";
+import { Perm } from "../harness/fake-discord";
 import { sleep } from "../../src/lib/sleep";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -94,6 +95,34 @@ describe("error reports", () => {
 		await vi.waitFor(() => {
 			for (const code of codes) expect(t.bot.output()).toContain(code);
 		});
+	});
+
+	it("a text command whose error answer can't be sent is reported by the dispatcher too", async () => {
+		t.bot.allowErrorLogs();
+		const s = setup();
+		const locked = s.guild.addChannel("locked", {
+			overwrites: [
+				{
+					id: t.discord.botUser.id,
+					type: 1,
+					allow: 0n,
+					deny: Perm.SendMessages,
+				},
+			],
+		});
+		t.discord.userSends(locked, s.owner, "ip!crash");
+		await t.discord.barrier(locked);
+		// the command's own report, and the dispatcher's for the answer that failed
+		await vi.waitFor(async () =>
+			expect(
+				(
+					await t.bot.query<{ source: string }>(
+						"select source from error_reports where guild_id = ? order by source",
+						[s.guild.id],
+					)
+				).map((r) => r.source),
+			).toEqual(["cmd:crash", "text command"]),
+		);
 	});
 
 	it("message content never reaches the database or the log output", async () => {

@@ -58,7 +58,7 @@ describe("long timers (60× faster)", () => {
 			const channel = guild.addChannel("general");
 			const member = t.discord.createUser("member");
 			guild.addMember(member);
-			guild.roles.find((r) => r.name === "inter·punct")!.position = 100;
+			guild.botRole.position = 100;
 			t.discord.deliverGuild(guild);
 			return { guild, channel, member, owner: guild.owner, e10, e15 };
 		}

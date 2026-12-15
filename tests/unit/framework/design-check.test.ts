@@ -2,7 +2,7 @@
 // show, or what to tell the member about the first thing that doesn't fit.
 
 import { describe, expect, it } from "vitest";
-import { checkDesign } from "../../../src/bot/framework/design";
+import { checkDesign, takeLinkRows } from "../../../src/bot/framework/design";
 
 const PIC =
 	"https://cdn.discordapp.com/attachments/1/2/cat.png?ex=1&is=2&hm=3&x=4";
@@ -231,5 +231,41 @@ describe("checkDesign", () => {
 		["too much text", [text("a".repeat(2001)), text("b".repeat(2000))]],
 	])("refuses %s", (_, design) => {
 		expect(checkDesign(design)).toMatchSnapshot();
+	});
+});
+
+describe("takeLinkRows", () => {
+	it("a link button's custom emoji keeps its name and animation", () => {
+		const { design, links } = takeLinkRows([
+			{ type: 10, content: "hi" },
+			{
+				type: 1,
+				components: [
+					{
+						type: 2,
+						style: 5,
+						label: "Site",
+						url: "https://example.com",
+						emoji: { id: "123", name: "wave", animated: true },
+					},
+					{
+						type: 2,
+						style: 5,
+						label: "Docs",
+						url: "https://example.org",
+						emoji: { name: "📘" },
+					},
+				],
+			},
+		]);
+		expect(design).toEqual([{ type: 10, content: "hi" }]);
+		expect(links).toEqual([
+			{
+				label: "Site",
+				emoji: "<a:wave:123>",
+				url: "https://example.com",
+			},
+			{ label: "Docs", emoji: "📘", url: "https://example.org" },
+		]);
 	});
 });

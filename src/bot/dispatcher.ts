@@ -7,6 +7,7 @@
 
 import * as d from "discord-api-types/v10";
 import type { Bot } from "./app";
+import type { Framework } from "./framework/framework";
 import {
 	parsePrefix,
 	TextRegistry,
@@ -15,13 +16,10 @@ import {
 } from "./framework/text";
 import { globalConfig } from "../config";
 import { loadPrefix } from "./features/settings/storage";
-import {
-	mentionReply,
-	unknownCommandFallbacks,
-} from "./events/unknown-command";
+import { mentionReply, unknownCommandFallbacks } from "./unknown-command";
 import { reportError } from "../observability/report-error";
 import { runInBackground } from "../observability/background";
-import { logCommand, logger } from "../observability/log";
+import { logCommand } from "../observability/log";
 import { snowflakeTime } from "../lib/snowflake";
 import { branded } from "./framework/payloads";
 import type {
@@ -30,8 +28,6 @@ import type {
 } from "../observability/command-usage";
 import { testEvent } from "../observability/test-events";
 import { shownName } from "../lib/shown-name";
-
-const log = logger("commands");
 
 /** Bots and webhooks aren't answered, unless the config lists them as testers. */
 function shouldIgnore(author: d.APIUser): boolean {
@@ -42,7 +38,7 @@ function shouldIgnore(author: d.APIUser): boolean {
 type Incoming = { text: TextMessage; prefix: string };
 
 function* textEntries(
-	framework: Bot["framework"],
+	framework: Framework,
 ): Generator<[string, TextEntry<Incoming>]> {
 	for (const [name, cmd] of framework.registry.text)
 		yield [
@@ -60,12 +56,15 @@ function* textEntries(
 		];
 }
 
+/** A reply this long after the command, or after a newer message, pings and reacts (TextMessage.shouldAlert). */
+const LATE_REPLY_MS = 3000;
+
 function textMessageOf(
-	gateway: d.GatewayMessageCreateDispatchData,
+	payload: d.GatewayMessageCreateDispatchData,
 	newest: Newest,
 ): TextMessage {
 	// its ids branded where they enter
-	const raw = branded.message(gateway);
+	const raw = branded.message(payload);
 	return {
 		id: raw.id,
 		channelId: raw.channel_id,
@@ -87,7 +86,7 @@ function textMessageOf(
 		shouldAlert: () => {
 			const latest = newest.get(raw.channel_id);
 			return (
-				Date.now() - snowflakeTime(raw.id) > 3000 ||
+				Date.now() - snowflakeTime(raw.id) > LATE_REPLY_MS ||
 				(latest !== undefined && latest.id !== raw.id)
 			);
 		},
@@ -116,7 +115,7 @@ type Newest = Map<string, { id: string; dispatching: number }>;
 
 /** What a message's handling needs from the bot: the framework, guild state and counters. */
 type MessageDeps = {
-	framework: Bot["framework"];
+	framework: Framework;
 	guildState: Bot["guildState"];
 	usage: UsageCounts;
 	newest: Newest;
@@ -173,7 +172,15 @@ async function handleMessage(
 			const result = await found.entry.run(found.args, incoming);
 			usage.result(kind, name, result, guildId);
 		} catch (e) {
-			log.error("handler failed", { err: e });
+			// the command's own errors are answered and reported by the framework; this is
+			// one that escaped it (its error answer couldn't be sent)
+			usage.result(kind, name, "error", guildId);
+			reportError(guildId, "text command", e, {
+				channel_id: raw.channel_id,
+				message_id: raw.id,
+				user_id: raw.author.id,
+				route: name,
+			});
 		}
 		return;
 	}

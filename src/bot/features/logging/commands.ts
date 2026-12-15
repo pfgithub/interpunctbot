@@ -27,7 +27,7 @@ const download = command({
 		examples: ["log download"],
 	},
 	args: {},
-	requires: { runner: ["manage_server"], textOnly: true },
+	requires: { ...manageServer, textOnly: true },
 	run: () => fail(REMOVED),
 });
 
@@ -74,7 +74,8 @@ const disable: Command = command({
 		if (!(await loadLoggingEnabled(guildId)))
 			return fail("Logs are already disabled.");
 		await saveLoggingOff(guildId);
-		return reply(raw("Logs have been disabled and deleted."), {
+		// message logging was removed: no logs were kept, so none are deleted
+		return reply(raw("The old message log setting is off now."), {
 			tone: "success",
 		});
 	},
@@ -90,7 +91,7 @@ const enable = command({
 		examples: ["log enable"],
 	},
 	args: {},
-	requires: { runner: ["manage_server"] },
+	requires: manageServer,
 	run: () => fail(REMOVED),
 });
 

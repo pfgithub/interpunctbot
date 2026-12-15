@@ -504,6 +504,64 @@ function botEnv(o: {
 }
 
 /**
+ * The `count`th event from `from` on that `match`es, once the bot sends it; rejected when
+ * the bot exits first or after `timeout`, with the end of its output.
+ */
+function waitForEvent(
+	events: Events,
+	match: Parameters<BotProcess["waitForEvent"]>[0],
+	waitOpts: Parameters<BotProcess["waitForEvent"]>[1] = {},
+	bot: { exited: () => number | null | undefined; output: () => string },
+): Promise<ReceivedEvent> {
+	const { timeout = 20_000, from = 0, count = 1 } = waitOpts;
+	const received = events.received;
+	const matches =
+		typeof match === "function"
+			? match
+			: (e: ReceivedEvent) =>
+					Object.entries(match).every(
+						([k, v]) =>
+							JSON.stringify(
+								ownGet(e as Record<string, unknown>, k),
+							) === JSON.stringify(v),
+					);
+	const describe =
+		typeof match === "function"
+			? "a matching event"
+			: JSON.stringify(match);
+	return new Promise((resolve, reject) => {
+		const check = () => {
+			const found = received.slice(from).filter(matches);
+			if (found.length >= count) {
+				done();
+				resolve(found[count - 1]!);
+			} else if (bot.exited() !== undefined) {
+				done();
+				reject(
+					new Error(
+						`bot exited (code ${bot.exited()}) before sending ${describe}\n--- bot output (tail) ---\n${bot.output().slice(-4000)}`,
+					),
+				);
+			}
+		};
+		const timer = setTimeout(() => {
+			done();
+			reject(
+				new Error(
+					`bot did not send ${count}× ${describe} within ${timeout}ms\n--- bot output (tail) ---\n${bot.output().slice(-4000)}`,
+				),
+			);
+		}, timeout);
+		const done = () => {
+			clearTimeout(timer);
+			events.listeners.delete(check);
+		};
+		events.listeners.add(check);
+		check();
+	});
+}
+
+/**
  * Starts the bot process. Returns the handle the tests use and the wait for every bot
  * process to be ready, which startBot and restart() do.
  */
@@ -571,53 +629,11 @@ function runBot(o: {
 			bot.errorLogsAllowed = true;
 		},
 		events: () => received,
-		waitForEvent(match, waitOpts = {}) {
-			const { timeout = 20_000, from = 0, count = 1 } = waitOpts;
-			const matches =
-				typeof match === "function"
-					? match
-					: (e: ReceivedEvent) =>
-							Object.entries(match).every(
-								([k, v]) =>
-									JSON.stringify(
-										ownGet(e as Record<string, unknown>, k),
-									) === JSON.stringify(v),
-							);
-			const describe =
-				typeof match === "function"
-					? "a matching event"
-					: JSON.stringify(match);
-			return new Promise((resolve, reject) => {
-				const check = () => {
-					const found = received.slice(from).filter(matches);
-					if (found.length >= count) {
-						done();
-						resolve(found[count - 1]!);
-					} else if (exited !== undefined) {
-						done();
-						reject(
-							new Error(
-								`bot exited (code ${exited}) before sending ${describe}\n--- bot output (tail) ---\n${out.slice(-4000)}`,
-							),
-						);
-					}
-				};
-				const timer = setTimeout(() => {
-					done();
-					reject(
-						new Error(
-							`bot did not send ${count}× ${describe} within ${timeout}ms\n--- bot output (tail) ---\n${out.slice(-4000)}`,
-						),
-					);
-				}, timeout);
-				const done = () => {
-					clearTimeout(timer);
-					events.listeners.delete(check);
-				};
-				events.listeners.add(check);
-				check();
-			});
-		},
+		waitForEvent: (match, waitOpts) =>
+			waitForEvent(events, match, waitOpts, {
+				exited: () => exited,
+				output: () => out,
+			}),
 		query: (sql, bindings) => queryDb(o.db, sql, bindings),
 		async kill(signal) {
 			if (exited === undefined) {

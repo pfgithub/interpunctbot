@@ -127,6 +127,12 @@ async function totals(
 	}
 }
 
+/** How long the bot has been up, as `ip!stats` shows it. */
+export function uptimeText(now: number, readyTime: ReadyTime): string {
+	const at = readyTime.at();
+	return at === undefined ? "not ready yet" : uptimeFormat(now - at);
+}
+
 /** `ip!stats`, which shows how long the bot has been up. */
 export function statsCommand(
 	readyTime: ReadyTime,
@@ -163,7 +169,7 @@ export function statsCommand(
 				: ctx.now();
 			const text = `**Statistics**:
 > **Servers**: ${servers}
-> **Uptime**: ${uptimeFormat(ctx.now() - readyTime.since())}${shards}
+> **Uptime**: ${uptimeText(ctx.now(), readyTime)}${shards}
 > **Handled in**: ${ctx.now() - asked}ms.`;
 			return reply(raw(text), {
 				// then how long Discord took to show it

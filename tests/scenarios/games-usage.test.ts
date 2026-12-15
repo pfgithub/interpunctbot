@@ -84,10 +84,10 @@ describe("games' usage counters", () => {
 		await click(rpsMsg, bob, rowsOf(rpsMsg)[0]!.components[0].custom_id);
 
 		mark = t.discord.mark();
-		t.discord.userSends(general, alice, "ip!help2");
+		t.discord.userSends(general, alice, "ip!inertmenu");
 		await t.discord.waitForBotMessage(general, { after: mark });
-		const help2 = t.discord.botMessagesIn(general).at(-1)!;
-		await click(help2, bob, rowsOf(help2)[0]!.components[0].custom_id);
+		const inertmenu = t.discord.botMessagesIn(general).at(-1)!;
+		await click(inertmenu, bob, rowsOf(inertmenu)[0]!.components[0].custom_id);
 
 		await sleep(2500);
 		expect(growth(before, await totals())).toMatchSnapshot();
