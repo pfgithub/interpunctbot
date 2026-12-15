@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot, dbJson } from "../harness/bot";
-import { pressComponent } from "../harness/helpers";
+import { pressComponent } from "../harness/conversation";
 import { savedGame } from "../harness/games";
 import { rowsOf, textOf } from "../harness/layout";
 import {

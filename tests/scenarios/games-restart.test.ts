@@ -4,7 +4,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
-import { pressComponent } from "../harness/helpers";
+import { pressComponent } from "../harness/conversation";
 import { rowsOf, textOf } from "../harness/layout";
 import {
 	type FakeMessage,

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { replyTo } from "../harness/helpers";
+import { replyTo } from "../harness/conversation";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
 
 describe("role arguments by name", () => {

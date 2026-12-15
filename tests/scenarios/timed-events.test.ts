@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { storedDeleteRule } from "../harness/autodelete";
 import { useBot } from "../harness/bot";
 import type { FakeMessage } from "../harness/fake-discord";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../harness/conversation";
 
 const DAY = 24 * 60 * 60 * 1000;
 

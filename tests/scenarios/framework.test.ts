@@ -7,7 +7,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { idOf } from "../harness/layout";
-import { botRoleOf } from "../harness/helpers";
+import { botRoleOf } from "../harness/conversation";
 import {
 	Perm,
 	type FakeChannel,

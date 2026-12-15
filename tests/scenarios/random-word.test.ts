@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { ROUTES, sleep } from "../harness/helpers";
+import { ROUTES, sleep } from "../harness/conversation";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
 
 describe("random word", () => {

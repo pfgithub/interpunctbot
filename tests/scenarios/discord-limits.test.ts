@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { ROUTES, postsAnswering } from "../harness/helpers";
+import { ROUTES, postsAnswering } from "../harness/conversation";
 import { rowsOf, textOf } from "../harness/layout";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
 

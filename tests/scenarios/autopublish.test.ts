@@ -12,7 +12,7 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 import { storedRules as storedAutodeleteRules } from "../harness/autodelete";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../harness/conversation";
 
 const CROSSPOST_ROUTE = "POST /channels/:channel/messages/:message/crosspost";
 const EPHEMERAL = 1 << 6;

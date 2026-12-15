@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { rowsOf } from "../harness/layout";
 import { type FakeMessage, type FakeUser } from "../harness/fake-discord";
-import { sleep, pressComponent } from "../harness/helpers";
+import { sleep, pressComponent } from "../harness/conversation";
 
 type Totals = Map<string, number>;
 

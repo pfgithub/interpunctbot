@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeMessage } from "../harness/fake-discord";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../harness/conversation";
 
 const CALLBACK = "POST /interactions/:interaction/:token/callback";
 const EPHEMERAL = 1 << 6;

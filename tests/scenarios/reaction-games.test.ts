@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { ALL_PERMISSIONS, Perm } from "../harness/fake-discord";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../harness/conversation";
 
 const PATCH_MSG = "PATCH /channels/:channel/messages/:message";
 

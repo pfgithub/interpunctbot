@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { replyTo } from "../harness/helpers";
+import { replyTo } from "../harness/conversation";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
 import { parseFlow, type Step, type World } from "../../demo/flow/format";
 import { runFlow } from "../../demo/flow/runner";

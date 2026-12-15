@@ -16,7 +16,7 @@ import {
 	type FakeMessage,
 } from "../harness/fake-discord";
 import { lastMessage, panelSession, play } from "../harness/panels";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../harness/conversation";
 
 describe("autodelete", () => {
 	const t = useBot();

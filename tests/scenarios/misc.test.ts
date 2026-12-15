@@ -6,7 +6,7 @@ import { layoutText } from "../harness/layout";
 import { FlowSession } from "../../demo/flow/runner";
 import { messageTranscript } from "../../demo/flow/view";
 import type { Step } from "../../demo/flow/format";
-import { sleep, postsAnswering } from "../harness/helpers";
+import { sleep, postsAnswering } from "../harness/conversation";
 
 describe("misc commands", () => {
 	const t = useBot();

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { openDb, useBot } from "../harness/bot";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../harness/conversation";
 
 // Privacy policy promise: when the bot is removed from a server, that server's data is
 // deleted (Database.deleteAllData). Not right away (src/db/guild-deletion.ts): after 10

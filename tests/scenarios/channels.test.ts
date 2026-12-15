@@ -12,7 +12,7 @@ import {
 	type FakeMessage,
 	type FakeUser,
 } from "../harness/fake-discord";
-import { sleep, postsAnswering } from "../harness/helpers";
+import { sleep, postsAnswering } from "../harness/conversation";
 
 const POST_MSG = "POST /channels/:channel/messages";
 const DELETE_MSG = "DELETE /channels/:channel/messages/:message";

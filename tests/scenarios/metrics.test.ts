@@ -4,7 +4,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { freePort, useBot } from "../harness/bot";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../harness/conversation";
 
 const port = await freePort();
 

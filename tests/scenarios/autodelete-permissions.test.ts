@@ -18,7 +18,7 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 import { lastMessage, panelSession, play } from "../harness/panels";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../harness/conversation";
 
 const WINDOW_MS = (5 * 60 * 1000) / 60;
 

@@ -10,7 +10,7 @@ import { storedDeleteRule } from "../harness/autodelete";
 import { useBot } from "../harness/bot";
 import { type FakeChannel, type FakeUser } from "../harness/fake-discord";
 import { ownGet } from "../../src/lib/safekeys";
-import { sleep, replyTo } from "../harness/helpers";
+import { sleep, replyTo } from "../harness/conversation";
 
 type Totals = Record<string, { count: number; guilds: number }>;
 

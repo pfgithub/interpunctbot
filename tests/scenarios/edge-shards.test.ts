@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { freePort, useBot } from "../harness/bot";
 import { shardOf, snowflake } from "../harness/fake-discord";
 import { edgeSocketPath } from "../../src/edge/socket-path";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../harness/conversation";
 
 describe("edge with two shards", () => {
 	const t = useBot({ shards: 2 });

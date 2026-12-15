@@ -20,7 +20,7 @@ import {
 	type FakeMessage,
 } from "../harness/fake-discord";
 import { lastMessage, panelSession, play } from "../harness/panels";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../harness/conversation";
 
 /** a guild whose autodelete limit is 1 (seeded) */
 const LIMITED = "300000000000000001";

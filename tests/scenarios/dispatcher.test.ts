@@ -15,7 +15,7 @@ import {
 import { FlowSession } from "../../demo/flow/runner";
 import type { Step } from "../../demo/flow/format";
 import { allComponents, type Component } from "../../demo/flow/view";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../harness/conversation";
 
 const POST_MSG = "POST /channels/:channel/messages";
 const GET_MSG = "GET /channels/:channel/messages/:message";

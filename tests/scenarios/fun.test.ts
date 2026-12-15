@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
-import { str, postsAnswering } from "../harness/helpers";
+import { str, postsAnswering } from "../harness/conversation";
 import { textOf } from "../harness/layout";
 
 const EPHEMERAL = 1 << 6;

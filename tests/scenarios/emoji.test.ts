@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { replyTo } from "../harness/helpers";
+import { replyTo } from "../harness/conversation";
 import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
 
 describe("emoji", () => {

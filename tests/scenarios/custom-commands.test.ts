@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
 import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
-import { postsAnswering } from "../harness/helpers";
+import { postsAnswering } from "../harness/conversation";
 
 const QUOTES = [
 	"Mathematics is written for mathematicians. - Nicolaus Copernicus",

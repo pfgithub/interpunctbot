@@ -7,7 +7,7 @@ import { textOf } from "../harness/layout";
 import { Perm, shardOf, snowflake } from "../harness/fake-discord";
 import { untimed, waitForBotText } from "../harness/panels";
 import { postTicketButton } from "../harness/tickets";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../harness/conversation";
 
 const CREATE_CHANNEL = "POST /guilds/:guild/channels";
 const DELETE_CHANNEL = "DELETE /channels/:channel";
