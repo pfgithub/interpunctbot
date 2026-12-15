@@ -21,15 +21,14 @@ import {
 	type Feature,
 } from "../../../../src/bot/framework";
 
-const docs = (usage: string, description: string) => ({
-	usage,
+const docs = (description: string) => ({
 	description,
 	examples: [],
 });
 
 const echo = command({
 	name: "fwtest echo",
-	docs: docs("fwtest echo {Required|word}", "Repeats a word."),
+	docs: docs("Repeats a word."),
 	args: { word: arg.word({ description: "a word" }) },
 	text: { aliases: ["fwtest say"] },
 	run: (ctx, { word }) => reply(md`${word}, said ${ctx.surface}`),
@@ -37,10 +36,10 @@ const echo = command({
 
 const channelCommand = command({
 	name: "fwtest channel",
-	docs: docs(
-		"fwtest channel {Required|{Channel|channel}} {Required|{Duration}}",
-		"Checks permissions in a channel.",
-	),
+	docs: {
+		...docs("Checks permissions in a channel."),
+		args: { channel: "{Channel|channel}", time: "{Duration}" },
+	},
 	args: {
 		channel: arg.channel({ description: "a channel" }),
 		time: arg.duration({ description: "a duration" }),
@@ -146,7 +145,7 @@ const counter = element<CounterState, CounterMsg>({
 
 const counterCommand = command({
 	name: "fwtest counter",
-	docs: docs("fwtest counter", "Starts a counter."),
+	docs: docs("Starts a counter."),
 	args: {},
 	run: (ctx) => counter.create(ctx, { count: 0, step: 1, label: "Count" }),
 });
@@ -169,10 +168,10 @@ const post = route({
 
 const postCommand = command({
 	name: "fwtest post",
-	docs: docs(
-		"fwtest post {Required|{Channel|channel}}",
-		"A button that posts in a channel.",
-	),
+	docs: {
+		...docs("A button that posts in a channel."),
+		args: { channel: "{Channel|channel}" },
+	},
 	args: { channel: arg.channel({ description: "where to post" }) },
 	requires: { guild: true },
 	run: (ctx, { channel }) =>
@@ -185,21 +184,21 @@ const postCommand = command({
 
 const failCommand = command({
 	name: "fwtest fail",
-	docs: docs("fwtest fail", "Fails."),
+	docs: docs("Fails."),
 	args: {},
 	run: () => fail("That didn't work."),
 });
 
 const fancyFail = command({
 	name: "fwtest fancyfail",
-	docs: docs("fwtest fancyfail", "Fails in the fancy error style."),
+	docs: docs("Fails in the fancy error style."),
 	args: {},
 	run: () => fail("That didn't work."),
 });
 
 const crash = command({
 	name: "fwtest crash",
-	docs: docs("fwtest crash", "Throws."),
+	docs: docs("Throws."),
 	args: {},
 	run: () => {
 		throw new Error("fwtest crash");
@@ -208,14 +207,14 @@ const crash = command({
 
 const save = command({
 	name: "fwtest save",
-	docs: docs("fwtest save", "Answers with a success marker."),
+	docs: docs("Answers with a success marker."),
 	args: {},
 	run: () => reply("Saved.", { tone: "success" }),
 });
 
 const slow = command({
 	name: "fwtest slow",
-	docs: docs("fwtest slow", "Answers after thinking."),
+	docs: docs("Answers after thinking."),
 	args: {},
 	run: () =>
 		defer("private", async () => {
@@ -226,7 +225,7 @@ const slow = command({
 
 const ping = command({
 	name: "fwtest ping",
-	docs: docs("fwtest ping {Required|{Atmention|user}}", "Pings a user."),
+	docs: { ...docs("Pings a user."), args: { user: "{Atmention|user}" } },
 	args: { user: arg.user({ description: "who" }) },
 	requires: { guild: true },
 	run: (ctx, { user }) =>

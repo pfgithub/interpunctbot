@@ -27,8 +27,8 @@ function mentionedChannels(ctx: Ctx, text: string) {
 export const send = command({
 	name: "send",
 	docs: {
+		args: { message: { label: ["channels", "message"] } },
 		path: "/help/channels/send",
-		usage: "send {Required|channels} {Required|message}",
 		description:
 			"Send the same message to several channels at once. Mention every channel to send to; the mentions can go anywhere in the command.",
 		extendedDescription:

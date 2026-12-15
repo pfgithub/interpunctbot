@@ -109,8 +109,8 @@ const plural = (n: number, thing: string) =>
 export const purge = command({
 	name: "purge",
 	docs: {
+		args: { count: "message count" },
 		path: "/help/channels/purge",
-		usage: "purge {Required|message count}",
 		description:
 			"Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.",
 		extendedDescription:

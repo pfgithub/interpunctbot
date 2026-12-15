@@ -1,7 +1,7 @@
 // The website's HTML pieces: markers for placeholders and mentions that survive rendering,
 // escaping, command references with both forms, and Discord-style example messages.
 
-import { docsURLPath } from "../registry";
+import { docsURLPath, type DocsRegistry } from "../registry";
 import { slashParts, type SlashForm } from "../slash-forms";
 
 // Markers that survive until the end, where they become HTML or plain text:
@@ -84,18 +84,23 @@ const SITE_TOKENS =
 	/\uE002[^\uE003]*\uE003|\uE004[^\uE005]*\uE005|\[[^\]]*\]|\S+/g;
 
 /** `ip!`-form command text (no prefix, with markers) → its slash form, if the command has one. */
-function siteSlashParts(textCommand: string): SlashForm | undefined {
-	return slashParts(
-		textCommand,
-		SITE_TOKENS,
-		(words) => plainBrackets(words).toLowerCase(),
-		(argument) => argument.replace(/^\[(.*)\]$/, "$1"),
-	);
+function siteSlashParts(
+	docs: DocsRegistry,
+	textCommand: string,
+): SlashForm | undefined {
+	return slashParts(docs, textCommand, {
+		tokens: SITE_TOKENS,
+		name: (words) => plainBrackets(words).toLowerCase(),
+		optionValue: (argument) => argument.replace(/^\[(.*)\]$/, "$1"),
+	});
 }
 
 /** The slash form as plain text ("/purge count:<message count>"). */
-export function slashFormOf(textCommand: string): string | undefined {
-	const f = siteSlashParts(textCommand);
+export function slashFormOf(
+	docs: DocsRegistry,
+	textCommand: string,
+): string | undefined {
+	const f = siteSlashParts(docs, textCommand);
 	return (
 		f &&
 		plainBrackets(
@@ -112,9 +117,13 @@ export function slashFormOf(textCommand: string): string | undefined {
  * toggle (public/syntax.js + CSS) shows one. Arguments are placeholder pills; slash options
  * are shown as option chips, like Discord's command bar.
  */
-export function commandHTML(textCommand: string, href?: string): string {
+export function commandHTML(
+	docs: DocsRegistry,
+	textCommand: string,
+	href?: string,
+): string {
 	const text = "ip!" + argHTML(textCommand.trim());
-	const slash = siteSlashParts(textCommand);
+	const slash = siteSlashParts(docs, textCommand);
 	const inner = slash
 		? `<span class="ip-form-slash">${escapeHtml(slash.command)}${slash.args
 				.map(

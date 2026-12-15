@@ -6,7 +6,6 @@ import { startGame } from "../play";
 
 type Docs = {
 	path: string;
-	usage: string;
 	description: string;
 	extendedDescription?: string;
 	examples: ({ in: string; out: string } | { custom: string })[];

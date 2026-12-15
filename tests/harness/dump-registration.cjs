@@ -8,17 +8,19 @@ const path = require("node:path");
 
 const built = path.join(__dirname, "..", "..", "built", "src");
 const bot = require(path.join(built, "bot", "app.js")).createBot();
-const docs = require(path.join(built, "docs", "registry.js"));
-const sf = require(path.join(built, "docs", "slash-forms.js"));
+const docs = bot.docs;
 const registry = bot.framework.registry;
 const out = {
-	docs: Object.keys(docs.globalDocs),
-	commandHelp: Object.keys(docs.globalCommandHelp),
+	docs: [...docs.pages()].map((p) => p.path),
+	commandHelp: docs.commands.flatMap((c) => (c.page ? [c.page.path] : [])),
 	// the command framework's persistent element kinds (the games among them) and
 	// custom_id prefixes
 	elements: [...registry.elements.keys()],
 	routes: [...registry.routes.keys()],
-	slashForms: [...sf.slashFormOfTextCommand.entries()],
+	// each command name's slash form (the first command with the name that has one)
+	slashForms: docs.commands
+		.filter((c) => c.slashPath && docs.slashCommandNamed(c.name) === c)
+		.map((c) => [c.name, "/" + c.slashPath.join(" ")]),
 	// an array: snapshots sort object keys, and this order is the sync order
 	slash: Object.entries(bot.slashCommands),
 };

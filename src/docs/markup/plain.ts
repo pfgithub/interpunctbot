@@ -1,8 +1,8 @@
 // Docs markup → plain text, for places that show no Markdown: slash command and option
 // descriptions, and examples in a code span.
 
-import { slashFormOfTextCommand, permissionText } from "../slash-forms";
-import { globalDocs } from "../registry";
+import { permissionText } from "../slash-forms";
+import type { DocsRegistry } from "../registry";
 import { slashPathWords } from "../../bot/slash-mentions";
 import { renderMarkup, type MarkupArg } from "./parse";
 import type { Renderers } from "./functions";
@@ -15,6 +15,7 @@ const joined = (args: MarkupArg[]) => args.map((x) => x.raw).join(" ");
  * there is one.
  */
 export function markupToPlain(
+	docs: DocsRegistry,
 	markup: string,
 	command: (textCommand: string) => string,
 ): string {
@@ -29,9 +30,9 @@ export function markupToPlain(
 		Required: (args) => "<" + a(args, 0) + ">",
 		Link: (args) => (args[1] ? a(args, 1) : a(args, 0)),
 		LinkDocs: (args) =>
-			globalDocs[a(args, 0)]?.summaries.title ?? a(args, 0),
+			docs.page(a(args, 0))?.summaries.title ?? a(args, 0),
 		LinkSummary: (args) =>
-			globalDocs[a(args, 0)]?.summaries.title ?? a(args, 0),
+			docs.page(a(args, 0))?.summaries.title ?? a(args, 0),
 		List: (args) => args.map((x) => x.raw).join("; "),
 		Perm: (args) => permissionText(a(args, 0), a(args, 1)),
 		Emoji: () => "",
@@ -61,11 +62,11 @@ export function markupToPlain(
 }
 
 /** A docs description as plain text for Discord's slash UI, which shows no Markdown. */
-export function slashPlainText(markup: string): string {
-	const text = markupToPlain(
-		markup,
-		(cmd) => slashFormOfTextCommand.get(cmd.toLowerCase()) ?? "ip!" + cmd,
-	);
+export function slashPlainText(docs: DocsRegistry, markup: string): string {
+	const text = markupToPlain(docs, markup, (cmd) => {
+		const slash = docs.slashCommandNamed(cmd.toLowerCase())?.slashPath;
+		return slash ? "/" + slash.join(" ") : "ip!" + cmd;
+	});
 	// too long for Discord's 100 characters: the first sentence is the summary
 	const sentence = /^.+?[.!?](?=\s)/.exec(text)?.[0];
 	if (text.length > 100 && sentence && sentence.length <= 100)

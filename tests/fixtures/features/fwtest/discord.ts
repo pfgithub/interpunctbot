@@ -28,8 +28,7 @@ import {
 	type View,
 } from "../../../../src/bot/framework";
 
-const docs = (usage: string, description: string) => ({
-	usage,
+const docs = (description: string) => ({
 	description,
 	examples: [],
 });
@@ -150,7 +149,7 @@ const flip = element<FlipState, FlipMsg>({
 
 const flipCommand = command({
 	name: "fwnew flip",
-	docs: docs("fwnew flip", "Starts a card."),
+	docs: docs("Starts a card."),
 	args: {},
 	run: (ctx) =>
 		flip.create(ctx, { layout: false, roles: [], note: "", agreed: false }),
@@ -167,14 +166,14 @@ const card = () =>
 
 const cardCommand = command({
 	name: "fwnew card",
-	docs: docs("fwnew card", "Answers with a layout."),
+	docs: docs("Answers with a layout."),
 	args: {},
 	run: () => reply(card(), { tone: "success" }),
 });
 
 const slowCard = command({
 	name: "fwnew slowcard",
-	docs: docs("fwnew slowcard", "Answers with a layout after thinking."),
+	docs: docs("Answers with a layout after thinking."),
 	args: {},
 	run: () =>
 		defer("public", async () => {
@@ -186,10 +185,7 @@ const slowCard = command({
 /** A legacy message sent and then edited into a layout, outside an interaction. */
 const relay = command({
 	name: "fwnew relay",
-	docs: docs(
-		"fwnew relay",
-		"Posts a legacy message and edits it into a layout.",
-	),
+	docs: docs("Posts a legacy message and edits it into a layout."),
 	args: {},
 	requires: { guild: true },
 	async run(ctx) {
@@ -205,10 +201,7 @@ const relay = command({
 /** A layout edited with a legacy message: Discord refuses it. */
 const unrelay = command({
 	name: "fwnew unrelay",
-	docs: docs(
-		"fwnew unrelay",
-		"Tries to edit a layout into a legacy message.",
-	),
+	docs: docs("Tries to edit a layout into a legacy message."),
 	args: {},
 	requires: { guild: true },
 	async run(ctx) {

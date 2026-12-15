@@ -14,7 +14,6 @@ const listAlias = command({
 	name: "autodelete list",
 	slash: false,
 	docs: {
-		usage: "autodelete list",
 		description:
 			"Opens the autodelete panel, as {Command|autodelete} does.",
 		examples: [],

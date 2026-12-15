@@ -27,6 +27,7 @@ const docs = {
 	body: () => undefined,
 	commandPath: () => undefined,
 	search: () => [],
+	toPlain: (dg: string) => dg,
 	toDiscord: (dg: string, opts: { slash: boolean; prefix: string }) =>
 		dg.replace(
 			/\{Command\|(.*?)\}/g,
@@ -84,7 +85,6 @@ describe("hidden pages", () => {
 		name: "vote",
 		docs: {
 			path: "/help/removed/vote",
-			usage: "vote",
 			description: "removed",
 			examples: [],
 			hidden: true,
@@ -132,7 +132,6 @@ describe("usage errors", () => {
 		name: "vote",
 		docs: {
 			path: "/help/vote",
-			usage: "vote",
 			description: "Vote.",
 			examples: [],
 			hidden: true,

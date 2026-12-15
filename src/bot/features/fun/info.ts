@@ -27,8 +27,8 @@ const members = command({
 	name: "members",
 	slash: false,
 	docs: {
+		args: { roles: "role" },
 		path: "/help/fun/members",
-		usage: "members {Optional|role}",
 		description:
 			"Count the members of this server, or the members who have a role.",
 		extendedDescription:
@@ -87,7 +87,6 @@ const userinfo = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/userinfo",
-		usage: "userinfo {Required|user}",
 		description:
 			"Show when someone joined Discord and when they joined this server.",
 		examples: [
@@ -139,7 +138,6 @@ const stats = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/stats",
-		usage: "stats",
 		description:
 			"Show how many servers inter·punct is in, how long it has been running and how fast it answered.",
 		examples: [

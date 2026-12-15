@@ -892,7 +892,6 @@ export const panelCommand: Command = command({
 	docs: {
 		// the guide is /help/ticket
 		path: "/help/ticket/panel",
-		usage: "ticket",
 		description:
 			"Set up tickets: a panel of every ticket setting, with a button to post where members open them.",
 		examples: [],

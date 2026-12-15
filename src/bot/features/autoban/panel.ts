@@ -181,7 +181,6 @@ export const autobanCommand: Command = command({
 	name: "autoban",
 	docs: {
 		path: "/help/administration/autoban",
-		usage: "autoban",
 		description:
 			"Ban members who join with certain words in their name: the list of words, to add or remove some.",
 		extendedDescription:

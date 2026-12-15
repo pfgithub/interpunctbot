@@ -70,6 +70,7 @@ export async function fwHarness(
 			body: () => undefined,
 			commandPath: () => undefined,
 			search: () => [],
+			toPlain: (dg: string) => dg,
 			toDiscord: (dg) => dg,
 		},
 		reportError: (...args) => reports.push(args),

@@ -11,7 +11,6 @@ function renamed(oldName: string, newName: string, version = "3.0"): Command {
 		name,
 		docs: {
 			path: "/help/deprecated/" + name.replace(" ", "/"),
-			usage: name,
 			description: "renamed",
 			examples: [],
 			hidden: true,
@@ -38,10 +37,10 @@ export function removed(
 		name,
 		docs: {
 			path: "/help/removed/" + name,
-			usage: name,
 			description: "removed",
 			examples: [],
 			hidden: true,
+			args: { rest: { hidden: true } },
 		},
 		args: { rest: arg.optional(arg.words({ description: "Ignored" })) },
 		slash: false,
@@ -69,10 +68,10 @@ export function moved(oldName: string, now: string): Command {
 		name,
 		docs: {
 			path: "/help/moved/" + name.replace(/ /g, "/"),
-			usage: name,
 			description: "moved",
 			examples: [],
 			hidden: true,
+			args: { rest: { hidden: true } },
 		},
 		args: { rest: arg.optional(arg.words({ description: "Ignored" })) },
 		slash: false,
@@ -95,10 +94,10 @@ export function retired(oldName: string, instead: string): Command {
 		name,
 		docs: {
 			path: "/help/retired/" + name.replace(/ /g, "/"),
-			usage: name,
 			description: "retired",
 			examples: [],
 			hidden: true,
+			args: { rest: { hidden: true } },
 		},
 		args: { rest: arg.optional(arg.words({ description: "Ignored" })) },
 		slash: false,

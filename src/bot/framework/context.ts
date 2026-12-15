@@ -372,6 +372,8 @@ export interface DocsLookup {
 	/** the help page of a command by its name or any of its text names */
 	commandPath(name: string): string | undefined;
 	toDiscord(dg: string, opts: { slash: boolean; prefix: string }): string;
+	/** docs markup as plain text; `command` formats a command reference */
+	toPlain(dg: string, command: (textCommand: string) => string): string;
 }
 
 export interface Runtime {

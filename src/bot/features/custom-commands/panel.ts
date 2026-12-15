@@ -237,7 +237,6 @@ export const panelCommand: Command = command({
 	name: "command",
 	docs: {
 		path: "/help/customcommands/panel",
-		usage: "command",
 		description:
 			"The server's saved replies: add one, or edit one's name and text.",
 		examples: [],

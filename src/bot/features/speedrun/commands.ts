@@ -124,7 +124,6 @@ const wr = command({
 	name: "wr",
 	docs: {
 		path: "/help/speedrun/wr",
-		usage: "wr {Optional|category}",
 		description:
 			"Show the world record in the server's speedrun game. Shows the run in first place: time, runner, category and the runner's comment, linked to speedrun.com. Without a category, uses the server's default category.",
 		examples: [
@@ -155,7 +154,6 @@ const leaderboard = command({
 	name: "leaderboard",
 	docs: {
 		path: "/help/speedrun/leaderboard",
-		usage: "leaderboard {Required|place} {Optional|category}",
 		description:
 			"Show the run in a given place on the server's speedrun leaderboard. Shows one run: time, runner, category and comment. Without a category, uses the server's default category.",
 		extendedDescription:
@@ -197,7 +195,6 @@ const pb = command({
 	name: "pb",
 	docs: {
 		path: "/help/speedrun/pb",
-		usage: "pb {Required|username} {Optional|category}",
 		description:
 			"Show a runner's best time in the server's speedrun game. Give the runner's speedrun.com username (not their Discord name); case doesn't matter. Without a category, uses the server's default category.",
 		examples: [
@@ -224,7 +221,6 @@ const rules = command({
 	name: "speedrun rules",
 	docs: {
 		path: "/help/speedrun/rules",
-		usage: "speedrun rules {Optional|category}",
 		description:
 			"Show a category's rules from speedrun.com. Without a category, shows the rules of the server's default category.",
 		examples: [
@@ -254,7 +250,6 @@ const disable = command({
 	name: "speedrun disable",
 	docs: {
 		path: "/help/speedrun/disable",
-		usage: "speedrun disable",
 		description:
 			"Turn off the speedrun commands and forget the game. Set a game again with {Command|speedrun set}.",
 		examples: [
@@ -276,8 +271,8 @@ const disable = command({
 const set = command({
 	name: "speedrun set",
 	docs: {
+		args: { page: "game link", category: { optional: false } },
 		path: "/help/speedrun/set",
-		usage: "speedrun set {Required|game link} {Required|category}",
 		description:
 			"Choose the speedrun.com game and default category for the speedrun commands. Replaces the game set before. Category names don't depend on case and the % is optional.",
 		extendedDescription:

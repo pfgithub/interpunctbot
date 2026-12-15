@@ -19,7 +19,6 @@ import { inertButton } from "../panels/buttons";
 
 const OLD_DOCS = (path: string, name: string) => ({
 	path,
-	usage: name,
 	description: name,
 	examples: [],
 	hidden: true as const,

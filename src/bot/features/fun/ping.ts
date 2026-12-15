@@ -12,7 +12,6 @@ export const ping = command({
 	name: "ping",
 	docs: {
 		path: "/help/fun/ping",
-		usage: "ping",
 		description:
 			"Check that inter·punct is answering; it replies with Pong.",
 		extendedDescription: "One time in ten it misses instead.",
@@ -28,7 +27,6 @@ export const pong = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/pong",
-		usage: "pong",
 		description: "Reply Ping!, the other way around from ping.",
 		extendedDescription: "One time in ten it misses instead.",
 		examples: [{ in: "pong", out: "Ping!" }],

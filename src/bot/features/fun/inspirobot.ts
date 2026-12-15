@@ -49,7 +49,6 @@ export const inspirobot = command({
 	text: { aliases: ["inspireme"] },
 	docs: {
 		path: "/help/inspirobot",
-		usage: "inspirobot",
 		description: "Post a random inspirational poster from inspirobot.me.",
 		extendedDescription: "The text form also answers to inspireme.",
 		examples: [

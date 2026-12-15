@@ -14,28 +14,22 @@ import {
 	reportError,
 } from "../../observability/report-error";
 import {
-	addDocsWebPage,
-	commandDocsPath,
-	addErrorDocsPage,
-	addHelpDocsPage,
-	closeDocsRegistration,
-	globalCommandHelp,
-	frameworkCommandDocsPaths,
-	globalDocs,
-	pagelessCommands,
+	DocsRegistry,
+	errorPage,
+	helpPage,
+	webPage,
+	type DocsPage,
 } from "../../docs/registry";
 import { markupToDiscord } from "../../docs/markup/discord";
-import { confirmAllDocs } from "../../docs/confirm";
-import { searchHelp } from "../../docs/help-index";
-import { ownGet } from "../../lib/safekeys";
+import { markupToPlain } from "../../docs/markup/plain";
+import { HelpIndex } from "../../docs/help-index";
 import { log } from "../../observability/log";
-import { slashFormOfTextCommand } from "../../docs/slash-forms";
 import {
 	countEvent,
 	countInvocation,
 	countResult,
 } from "../../observability/command-usage";
-import type { Feature } from "./feature";
+import { Registry, type Feature } from "./feature";
 import { guildSettings } from "../features/settings/storage";
 import type {
 	DiscordUser,
@@ -43,7 +37,7 @@ import type {
 	GuildEmoji,
 	Runtime,
 } from "./context";
-import { docsPath, helpData } from "./docs";
+import { docsCommand } from "./docs";
 import { ElementStore } from "./elements";
 import { SensitivePictures } from "./sensitive";
 import { Framework } from "./framework";
@@ -83,7 +77,7 @@ export type FrameworkDeps = {
 	features: readonly Feature[];
 };
 
-/** The framework on the running bot, and its sensitive picture check. */
+/** The framework on the running bot, its docs, and its sensitive picture check. */
 export function createFramework({
 	core,
 	guildState,
@@ -92,8 +86,12 @@ export function createFramework({
 	features,
 }: FrameworkDeps): {
 	framework: Framework;
+	docs: DocsRegistry;
 	sensitivePictures: SensitivePictures;
 } {
+	const registry = new Registry(features);
+	const docs = createDocs(registry);
+	const helpIndex = new HelpIndex(docs);
 	/**
 	 * The bot's messages with pictures Discord marks as sensitive are deleted (sensitive.ts);
 	 * the bot (src/bot/app.ts) passes it the Message Update events.
@@ -356,7 +354,7 @@ export function createFramework({
 		}),
 		docs: {
 			page(path) {
-				const page = ownGet(globalDocs, path);
+				const page = docs.page(path);
 				return (
 					page && {
 						...page.summaries,
@@ -366,15 +364,16 @@ export function createFramework({
 					}
 				);
 			},
-			body: (path) => ownGet(globalDocs, path)?.body,
-			commandPath: commandDocsPath,
-			search: (typed) => searchHelp(typed),
+			body: (path) => docs.page(path)?.body,
+			commandPath: (name) => docs.commandPath(name),
+			search: (typed) => helpIndex.search(typed),
 			toDiscord: (dg, { slash, prefix }) =>
-				markupToDiscord(dg, {
+				markupToDiscord(docs, dg, {
 					slash,
 					prefix,
 					atme: `<@${guildState.botUserId ?? ""}>`,
 				}),
+			toPlain: (dg, command) => markupToPlain(docs, dg, command),
 		},
 		reportError,
 		ownerIds: globalConfig.owners,
@@ -402,43 +401,39 @@ export function createFramework({
 		now: () => Date.now(),
 	};
 
-	return { framework: new Framework(features, runtime), sensitivePictures };
+	return {
+		framework: new Framework(features, runtime, registry),
+		docs,
+		sensitivePictures,
+	};
 }
 
 /**
- * Fill the docs registry from the framework: pages that aren't commands', then help pages,
- * the website's command pages and the slash forms shown in help. Once, before the docs are read.
+ * The docs from the framework's registry: pages that aren't commands', then each command's
+ * help page, and the commands as the docs describe them.
  */
-export function registerDocs(framework: Framework): void {
-	for (const page of framework.registry.docsPages.values()) {
-		if ("error" in page) addErrorDocsPage(page.path, page.error);
+function createDocs(registry: Registry): DocsRegistry {
+	const pages: DocsPage[] = [];
+	for (const page of registry.docsPages.values()) {
+		if ("error" in page) pages.push(errorPage(page.path, page.error));
 		else
-			addDocsWebPage(page.path, page.title, page.summary, page.short, {
-				hidden: page.hidden,
-				more: page.more,
-				panel: page.panel,
-			});
+			pages.push(
+				webPage(page.path, page.title, page.summary, page.short, {
+					hidden: page.hidden,
+					more: page.more,
+					panel: page.panel,
+				}),
+			);
 	}
-	for (const cmd of new Set([
-		...framework.registry.text.values(),
-		...framework.registry.slash.values(),
-	])) {
-		const path = docsPath(cmd);
-		if (path === undefined) {
-			pagelessCommands.add(cmd.name);
-			continue;
-		}
-		const help = helpData(cmd);
-		addHelpDocsPage(path, { ...help, title: cmd.name });
-		globalCommandHelp[path] = { name: cmd.name, help };
-		for (const name of [cmd.name, ...cmd.textNames])
-			if (!frameworkCommandDocsPaths.has(name))
-				frameworkCommandDocsPaths.set(name, path);
-		if (cmd.slashPath && !slashFormOfTextCommand.has(cmd.name))
-			slashFormOfTextCommand.set(cmd.name, "/" + cmd.slashPath.join(" "));
-	}
-	confirmAllDocs();
-	closeDocsRegistration();
+	const commands = [
+		...new Set([...registry.text.values(), ...registry.slash.values()]),
+	].map(docsCommand);
+	for (const cmd of commands)
+		if (cmd.page)
+			pages.push(
+				helpPage(cmd.page.path, { ...cmd.page.help, title: cmd.name }),
+			);
+	return new DocsRegistry(pages, commands);
 }
 
 /** A fetched message's buttons, row by row, with the bot's custom_ids as it set them. */

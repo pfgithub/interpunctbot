@@ -32,9 +32,9 @@ const OWNER = { runner: ["bot_owner"] } as const;
 const WATCH_MS = 15 * 60_000;
 const IS_COMPONENTS_V2 = 1 << 15;
 
-const docs = (usage: string, description: string) => ({
-	path: "/help/owner/" + usage.split(" ").slice(0, 2).join("-"),
-	usage,
+/** `name`: the command's name, which its path is made from */
+const docs = (name: string, description: string) => ({
+	path: "/help/owner/" + name.split(" ").slice(0, 2).join("-"),
 	description,
 	examples: [],
 	hidden: true as const,
@@ -337,7 +337,7 @@ export function pictureTests(core: Bot["core"]): Feature {
 	const link = command({
 		name: "pictest link",
 		docs: docs(
-			"pictest link {Required|url}",
+			"pictest link",
 			"Posts a picture by its web address, as given and without Discord's signature, and shows what Discord made of each.",
 		),
 		args: { url: arg.words({ description: "a picture's web address" }) },
@@ -373,7 +373,7 @@ export function pictureTests(core: Bot["core"]): Feature {
 	const refreshCommand = command({
 		name: "pictest refresh",
 		docs: docs(
-			"pictest refresh {Required|url}",
+			"pictest refresh",
 			"Asks Discord for fresh signed links (POST /attachments/refresh-urls), for the link as given and without its signature.",
 		),
 		args: { url: arg.words({ description: "an attachment link" }) },
@@ -500,10 +500,13 @@ export function pictureTests(core: Bot["core"]): Feature {
 
 	const flags = command({
 		name: "pictest flags",
-		docs: docs(
-			"pictest flags {Required|message link}",
-			"Shows a message's attachment flags and pictures now, then any Message Update on it for 15 minutes.",
-		),
+		docs: {
+			...docs(
+				"pictest flags",
+				"Shows a message's attachment flags and pictures now, then any Message Update on it for 15 minutes.",
+			),
+			args: { link: "message link" },
+		},
 		args: { link: arg.words({ description: "a message link" }) },
 		requires: OWNER,
 		run: (ctx, { link: text }) => {

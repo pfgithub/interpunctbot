@@ -8,18 +8,34 @@ import type { Text } from "./message";
 import { checkRequires, type Requires } from "./requires";
 import { handlerResponse, type Response } from "./response";
 
-type Args = { [name: string]: AnyArg };
+export type Args = { [name: string]: AnyArg };
 type ArgValues<A extends Args> = {
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- any parsed type
 	[K in keyof A]: A[K] extends Arg<infer T, any> ? T : never;
 };
 
-export type CommandDocs =
+/**
+ * How the usage line shows an argument, where its key and whether it's required don't say
+ * it: its placeholder (`label`; several where one argument reads as more than one), whether
+ * it's shown as optional, or `hidden`. A string is the label.
+ */
+type ArgDocs =
+	| string
+	| {
+			label?: string | readonly string[];
+			optional?: boolean;
+			hidden?: true;
+	  };
+
+export type CommandDocs<A extends Args = Args> =
 	| {
 			/** default: /help/ and the name with / for spaces */
 			path?: string;
-			/** DG markup, e.g. "autodelete add channel {Channel} {Duration}" */
-			usage: string;
+			/**
+			 * The usage line is the name and each argument's placeholder: its key (`_` as a
+			 * space), <required> or [optional] as the argument is. These change that.
+			 */
+			args?: { readonly [K in keyof A]?: ArgDocs };
 			description: string;
 			/**
 			 * The slash description, where `description` is over Discord's 100 characters
@@ -46,7 +62,7 @@ export type CommandDocs =
 export type CommandDef<A extends Args, R extends Requires = Requires> = {
 	/** Lowercase words: `ip!<name>` and /<name> (up to three words for slash). */
 	name: string;
-	docs: CommandDocs;
+	docs: CommandDocs<A>;
 	/** In text order: text commands take them positionally. */
 	args: A;
 	/** with `guild`, `run` gets a GuildCtx (and so must the text command's, if it differs) */

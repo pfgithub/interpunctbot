@@ -381,7 +381,6 @@ export const panelCommand: Command = command({
 	slash: { name: "msgs setup" },
 	docs: {
 		path: "/help/messages/setup",
-		usage: "messages",
 		description:
 			"Set up the welcome and goodbye messages: a panel with a form for each and a preview.",
 		examples: [],

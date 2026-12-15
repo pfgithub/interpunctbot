@@ -14,7 +14,6 @@ const download = command({
 	text: { aliases: ["downloadlog"] },
 	docs: {
 		path: "/help/log/download",
-		usage: "log download",
 		description: "Say that message logging was removed.",
 		hidden: true,
 		examples: [
@@ -35,7 +34,6 @@ const reset = command({
 	text: { aliases: ["resetlog"] },
 	docs: {
 		path: "/help/log/reset",
-		usage: "log reset",
 		description:
 			"Say that there are no logs to reset: message logging was removed. {Command|log disable} turns the old setting off.",
 		hidden: true,
@@ -64,7 +62,6 @@ const disable = command({
 	slash: false,
 	docs: {
 		path: "/help/log/disable",
-		usage: "log disable",
 		description: "Turn off the old message log setting.",
 		hidden: true,
 		examples: [
@@ -92,7 +89,6 @@ const enable = command({
 	slash: false,
 	docs: {
 		path: "/help/log/enable",
-		usage: "log enable",
 		description: "Say that message logging was removed.",
 		hidden: true,
 		examples: [
