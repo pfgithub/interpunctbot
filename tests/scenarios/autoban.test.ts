@@ -197,13 +197,13 @@ describe("autoban", () => {
 		expect(panel.text).toContain("`w00049` · and 875 more");
 	});
 
-	it("KNOWN BUG: a word added again in other letter case is stored twice", async () => {
+	it("a word added again in other letter case is kept once, as first written", async () => {
 		const s = await play([
 			{ as: "owner", in: "general", slash: "autoban" },
 			{ click: "Add words" },
 			{ submit: { "Words, one per line": "Free Nitro\nfree nitro" } },
 		]);
-		expect(await words(s.guild.id)).toEqual(["Free Nitro", "free nitro"]);
+		expect(await words(s.guild.id)).toEqual(["Free Nitro"]);
 	}, 60_000);
 
 	it("who may: Manage Server and Ban Members", async () => {
