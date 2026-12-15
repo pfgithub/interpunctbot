@@ -31,7 +31,7 @@ describe("checkers", () => {
 		pick("3⃣"); // red's piece 3
 		pick("↘️"); // jumps black's last piece
 		expect(checkersRules.checkGameOver(s)).toBe(true);
-		expect(checkersRules.render(s)[0]).toContain(
+		expect(checkersRules.render(s)).toContain(
 			"=== <@red> won! (Captured every piece) ===",
 		);
 	});

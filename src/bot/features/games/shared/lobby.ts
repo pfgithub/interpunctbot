@@ -27,6 +27,7 @@ import {
 	type Game,
 	type GameUpdate,
 } from "./button-games";
+import { countStarted } from "../metrics";
 
 /** Who opened the lobby, and whom they challenged (if anyone). */
 export type Seat = { host: string; invited?: string };
@@ -77,7 +78,7 @@ export type Lobby<S> = {
 const at = (id: string, ping = false) => mention({ user: id, ping });
 
 /** The lobby's message. The member challenged is pinged when it's posted. */
-export function lobbyView<S>(l: Lobby<S>, seat: Seat): Layout<string> {
+function lobbyView<S>(l: Lobby<S>, seat: Seat): Layout<string> {
 	const who =
 		seat.invited === undefined
 			? md`${at(seat.host)} wants to play. Anyone can join.`
@@ -111,14 +112,18 @@ export function canceledView<S>(l: Lobby<S>, by?: string): Layout<string> {
  * A press on the lobby: Join (and the copy's Play against yourself) and Cancel; undefined
  * for the game's other buttons (its Rules).
  */
-export async function lobbyPress<S>(
-	game: Game<S>,
-	l: Lobby<S>,
-	state: S,
-	seat: Seat,
-	name: string,
+async function lobbyPress<S>(
 	ctx: Ctx,
+	press: {
+		game: Game<S>;
+		lobby: Lobby<S>;
+		state: S;
+		seat: Seat;
+		/** the button pressed */
+		name: string;
+	},
 ): Promise<GameUpdate<S> | undefined> {
+	const { game, lobby: l, state, seat, name } = press;
 	const by = ctx.user.id;
 	if (name === "end") {
 		if (by !== seat.host && by !== seat.invited)
@@ -148,12 +153,19 @@ export async function lobbyPress<S>(
 	return { state: l.begin(seat.host, by, ctx) };
 }
 
+/** Rematch: what a finished game shows until someone presses it. */
+export const REMATCH = {
+	name: "rematch",
+	label: "Rematch",
+	style: "primary",
+} as const;
+
 /** The button a finished game shows until someone presses it. */
 export const rematchButton = (): Button<string> =>
-	btn("rematch", "Rematch", "primary");
+	btn(REMATCH.name, REMATCH.label, REMATCH.style);
 
 /** `rows` with Rematch at the end of the last row (or a row of its own). */
-export function withRematch(rows: Row<string>[]): Row<string>[] {
+function withRematch(rows: Row<string>[]): Row<string>[] {
 	const last = rows.at(-1);
 	if (last && last.length < 5 && last.every((c) => c.type === "button"))
 		return [...rows.slice(0, -1), [...last, rematchButton()]];
@@ -166,12 +178,16 @@ export function withRematch(rows: Row<string>[]): Row<string>[] {
  * game without its Rematch button.
  */
 export async function rematch<S>(
-	game: Game<S>,
-	l: Lobby<S>,
-	players: readonly [string, string],
-	pressed: S,
 	ctx: Ctx,
+	opts: {
+		game: Game<S>;
+		lobby: Lobby<S>;
+		players: readonly [string, string];
+		/** the finished game without its Rematch button */
+		pressed: S;
+	},
 ): Promise<GameUpdate<S>> {
+	const { game, lobby: l, players, pressed } = opts;
 	const by = ctx.user.id;
 	if (!players.includes(by))
 		return err("Only the players can start a rematch.");
@@ -182,5 +198,100 @@ export async function rematch<S>(
 			? l.begin(by, by, ctx)
 			: l.open({ host: by, invited: other }),
 	);
+	countStarted(game.kind);
 	return { state: pressed };
+}
+
+// ---------------------------------------------------------------- what every game shares
+
+/** Where a two-player game stands, for the presses and views every game shares. */
+export type Stage<S> =
+	| { is: "joining"; seat: Seat }
+	| { is: "canceled"; by?: string }
+	| { is: "playing" }
+	| {
+			is: "over";
+			players: readonly [string, string];
+			/** a rematch was posted already */
+			rematched: boolean;
+			/** the finished game once its Rematch is pressed */
+			pressed(): S;
+	  };
+
+/** The answer to a press on a finished game. */
+export const over = <S>(): GameUpdate<S> => err("This game is over.");
+
+/** The answer to a button this state of the game doesn't have. */
+export const unsupported = <S>(name: string): GameUpdate<S> =>
+	err("Error! Unsupported " + name);
+
+/** The lobby's and a canceled game's message; undefined once the game has started. */
+export function stageView<S>(
+	l: Lobby<S>,
+	stage: Stage<S>,
+): Layout<string> | undefined {
+	if (stage.is === "joining") return lobbyView(l, stage.seat);
+	if (stage.is === "canceled") return canceledView(l, stage.by);
+	return undefined;
+}
+
+/**
+ * The presses every two-player game answers alike: the lobby's buttons, any press on a
+ * canceled game, and Rematch on a finished one. Undefined for the game's own presses.
+ */
+export async function stagePress<S>(
+	ctx: Ctx,
+	press: {
+		game: Game<S>;
+		lobby: Lobby<S>;
+		state: S;
+		stage: Stage<S>;
+		/** the button pressed */
+		name: string;
+	},
+): Promise<GameUpdate<S> | undefined> {
+	const { game, lobby, state, stage, name } = press;
+	if (stage.is === "joining")
+		return (
+			(await lobbyPress(ctx, {
+				game,
+				lobby,
+				state,
+				seat: stage.seat,
+				name,
+			})) ?? unsupported(name)
+		);
+	if (stage.is === "canceled") return err("This game was not started.");
+	if (stage.is === "over" && name === REMATCH.name)
+		return stage.rematched
+			? over()
+			: await rematch(ctx, {
+					game,
+					lobby,
+					players: stage.players,
+					pressed: stage.pressed(),
+				});
+	return undefined;
+}
+
+/** `rows`, with Rematch when the game is over and no rematch was posted. */
+export const finishedRows = <S>(
+	stage: Stage<S>,
+	rows: Row<string>[],
+): Row<string>[] =>
+	stage.is === "over" && !stage.rematched ? withRematch(rows) : rows;
+
+/**
+ * Whose turn it is, for games that say the same as tic tac toe: an answer for someone
+ * else, undefined for the player to move.
+ */
+export function turnOf<S>(
+	players: readonly string[],
+	turn: string,
+	by: string,
+): GameUpdate<S> | undefined {
+	if (by === turn) return undefined;
+	return err(
+		players.includes(by) ? "It's not your turn" : "You're not in this game",
+	);
 }

@@ -24,20 +24,22 @@ import { ticTacToe } from "./tic-tac-toe/game";
 export const games: Feature = {
 	name: "games",
 	commands,
-	// counted: each game's endings go to the game metrics (metrics.ts)
+	// counted: each game that ends has its endings in the game metrics (metrics.ts); the
+	// calculator and getting over it don't end, and a battleship board's ending is counted
+	// on its game (battleship/game.ts)
 	elements: [
 		counted(ticTacToe),
 		counted(circleGame),
 		counted(paperSoccer),
-		counted(calculator),
+		calculator,
 		counted(ultimateTicTacToe),
 		counted(connectFour),
 		counted(checkers),
 		counted(infiniteTicTacToe),
-		counted(battleshipOldBoard),
+		battleshipOldBoard,
 		counted(battleship),
-		counted(battleshipPlayerBoard),
-		counted(gettingOverIt),
+		battleshipPlayerBoard,
+		gettingOverIt,
 		counted(rockPaperScissors),
 		gamePicker,
 	],

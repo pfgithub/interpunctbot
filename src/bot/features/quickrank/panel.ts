@@ -38,6 +38,7 @@ import {
 	type GuildCtx,
 	type Response,
 	type InServer,
+	type Update,
 } from "../../framework";
 import {
 	quickrankConfig,
@@ -594,6 +595,146 @@ const TAG = {
 const PARTS: Part[] = ["role", "emoji", "time", "gives"];
 const PLAIN = ["settings", "new", "cancel", "save", "names", "custom"] as const;
 
+/** The panel with the draft changed. */
+const withDraft = (state: State, d: Draft, next: Partial<Draft>) => ({
+	state: { ...state, draft: { ...d, ...next } },
+});
+
+/** One of the draft's menus: its role, the roles it also gives, its emoji or its time. */
+function setPart(
+	ctx: GuildCtx,
+	state: State,
+	d: Draft,
+	part: Part,
+	v: string[],
+): Update<State, Msg> {
+	switch (part) {
+		case "role": {
+			const role = v[0];
+			if (!role) return {};
+			const no = cantUse(ctx, role);
+			if (no) return { response: warn(no) };
+			if (role !== d.editing && state.ranks.some((r) => r.role === role))
+				return {
+					response: warn(
+						`<@&${role}> is a rank already: Cancel, then Edit it.`,
+					),
+				};
+			return withDraft(state, d, {
+				role,
+				gives: d.gives.filter((g) => g !== role),
+			});
+		}
+		case "gives": {
+			for (const id of v) {
+				const no = cantUse(ctx, id);
+				if (no) return { response: warn(no) };
+			}
+			return withDraft(state, d, {
+				gives: v.filter((g) => g !== d.role),
+			});
+		}
+		case "emoji": {
+			const id = v[0];
+			if (!id || id === NONE)
+				return withDraft(state, d, { emoji: undefined });
+			const taken = state.ranks.find(
+				(r) => r.emoji === id && r.role !== d.editing,
+			);
+			if (taken)
+				return {
+					response: warn(
+						`${emojiText(id, state.emojis)} gives <@&${taken.role}> already: choose another emoji.`,
+					),
+				};
+			return withDraft(state, d, { emoji: id });
+		}
+		case "time": {
+			if (v[0] === CUSTOM) return { modal: customForm(d) };
+			if (!v[0] || v[0] === NONE)
+				return withDraft(state, d, { time: undefined });
+			const ms = Number(v[0]);
+			return Number.isFinite(ms) && ms > 0
+				? withDraft(state, d, { time: ms })
+				: {};
+		}
+	}
+	return {};
+}
+
+/** The names form: opens it, then checks and sets the names typed. */
+function setNames(ctx: GuildCtx, state: State, d: Draft): Update<State, Msg> {
+	// the Change button opens the form; the form's answer comes back here
+	if (!ctx.input?.fields.has("names")) return { modal: namesForm(d) };
+	const names = [
+		...new Set(
+			ctx.input
+				.text("names")
+				.split("\n")
+				.map((n) => n.trim())
+				.filter((n) => n),
+		),
+	];
+	const bad = names.find((n) => n.includes(","));
+	if (bad)
+		return {
+			response: warn(
+				`${code(bad)} can't be a name: names can't have commas.`,
+			),
+		};
+	// names are stored as object keys (QuickrankConfig.nameAlias)
+	const reserved = names.find((n) => isPrototypeKey(n.toLowerCase()));
+	if (reserved)
+		return {
+			response: warn(
+				`${code(reserved)} can't be a name. Choose another.`,
+			),
+		};
+	const taken = names.find((n) =>
+		state.ranks.some(
+			(r) =>
+				r.role !== d.editing &&
+				r.names.some((x) => x.toLowerCase() === n.toLowerCase()),
+		),
+	);
+	if (taken)
+		return {
+			response: warn(
+				`${code(taken)} is another rank's name already: choose another.`,
+			),
+		};
+	return withDraft(state, d, { names });
+}
+
+/** Saves the draft as a rank (replacing the one it edits). */
+async function saveDraft(ctx: GuildCtx, d: Draft): Promise<Update<State, Msg>> {
+	for (const id of [d.role, ...d.gives]) {
+		const no = cantUse(ctx, id);
+		if (no) return { response: warn(no) };
+	}
+	await updateQuickrankConfig(ctx.guild.id, (config) => {
+		if (d.editing) clearRank(config, d.editing);
+		clearRank(config, d.role);
+		for (const name of d.names)
+			config.nameAlias[name.toLowerCase()] = {
+				name,
+				role: d.role,
+			};
+		if (d.emoji) config.emojiAlias[d.emoji] = { role: d.role };
+		if (d.time !== undefined)
+			config.timeAlias.push({
+				ms: d.time,
+				ltgt: "<",
+				role: d.role,
+			});
+		if (d.gives.length)
+			config.providesAlias[d.role] = d.gives.map((role) => ({
+				role,
+			}));
+	});
+	return { state: await stateOf(ctx) };
+}
+
 export const quickrankPanel = element<State, Msg, InServer>({
 	kind: "QUICKRANK",
 	openedBy: { slash: "quickrank" },
@@ -638,8 +779,6 @@ export const quickrankPanel = element<State, Msg, InServer>({
 	async update(state, msg, ctx) {
 		const guildId = ctx.guild.id;
 		const d = state.draft;
-		const withDraft = (next: Partial<Draft>) =>
-			d ? { state: { ...state, draft: { ...d, ...next } } } : {};
 		switch (msg.t) {
 			case "settings":
 				return { response: await backToSettings(ctx) };
@@ -685,113 +824,10 @@ export const quickrankPanel = element<State, Msg, InServer>({
 				});
 				return { state: await stateOf(ctx) };
 			}
-			case "set": {
-				if (!d) return {};
-				const v = msg.values;
-				switch (msg.part) {
-					case "role": {
-						const role = v[0];
-						if (!role) return {};
-						const no = cantUse(ctx, role);
-						if (no) return { response: warn(no) };
-						if (
-							role !== d.editing &&
-							state.ranks.some((r) => r.role === role)
-						)
-							return {
-								response: warn(
-									`<@&${role}> is a rank already: Cancel, then Edit it.`,
-								),
-							};
-						return withDraft({
-							role,
-							gives: d.gives.filter((g) => g !== role),
-						});
-					}
-					case "gives": {
-						for (const id of v) {
-							const no = cantUse(ctx, id);
-							if (no) return { response: warn(no) };
-						}
-						return withDraft({
-							gives: v.filter((g) => g !== d.role),
-						});
-					}
-					case "emoji": {
-						const id = v[0];
-						if (!id || id === NONE)
-							return withDraft({ emoji: undefined });
-						const taken = state.ranks.find(
-							(r) => r.emoji === id && r.role !== d.editing,
-						);
-						if (taken)
-							return {
-								response: warn(
-									`${emojiText(id, state.emojis)} gives <@&${taken.role}> already: choose another emoji.`,
-								),
-							};
-						return withDraft({ emoji: id });
-					}
-					case "time": {
-						if (v[0] === CUSTOM) return { modal: customForm(d) };
-						if (!v[0] || v[0] === NONE)
-							return withDraft({ time: undefined });
-						const ms = Number(v[0]);
-						return Number.isFinite(ms) && ms > 0
-							? withDraft({ time: ms })
-							: {};
-					}
-				}
-				return {};
-			}
-			case "names": {
-				if (!d) return {};
-				// the Change button opens the form; the form's answer comes back here
-				if (!ctx.input?.fields.has("names"))
-					return { modal: namesForm(d) };
-				const names = [
-					...new Set(
-						ctx.input
-							.text("names")
-							.split("\n")
-							.map((n) => n.trim())
-							.filter((n) => n),
-					),
-				];
-				const bad = names.find((n) => n.includes(","));
-				if (bad)
-					return {
-						response: warn(
-							`${code(bad)} can't be a name: names can't have commas.`,
-						),
-					};
-				// names are stored as object keys (QuickrankConfig.nameAlias)
-				const reserved = names.find((n) =>
-					isPrototypeKey(n.toLowerCase()),
-				);
-				if (reserved)
-					return {
-						response: warn(
-							`${code(reserved)} can't be a name. Choose another.`,
-						),
-					};
-				const taken = names.find((n) =>
-					state.ranks.some(
-						(r) =>
-							r.role !== d.editing &&
-							r.names.some(
-								(x) => x.toLowerCase() === n.toLowerCase(),
-							),
-					),
-				);
-				if (taken)
-					return {
-						response: warn(
-							`${code(taken)} is another rank's name already: choose another.`,
-						),
-					};
-				return withDraft({ names });
-			}
+			case "set":
+				return d ? setPart(ctx, state, d, msg.part, msg.values) : {};
+			case "names":
+				return d ? setNames(ctx, state, d) : {};
 			case "custom": {
 				if (!d) return {};
 				const text = ctx.input?.text("time") ?? "";
@@ -802,36 +838,10 @@ export const quickrankPanel = element<State, Msg, InServer>({
 							`I can't read ${code(text)} as a time: try something like \`7m 30s\` or \`1h\`.`,
 						),
 					};
-				return withDraft({ time: r.ms });
+				return withDraft(state, d, { time: r.ms });
 			}
-			case "save": {
-				if (!d?.role) return {};
-				for (const id of [d.role, ...d.gives]) {
-					const no = cantUse(ctx, id);
-					if (no) return { response: warn(no) };
-				}
-				await updateQuickrankConfig(guildId, (config) => {
-					if (d.editing) clearRank(config, d.editing);
-					clearRank(config, d.role);
-					for (const name of d.names)
-						config.nameAlias[name.toLowerCase()] = {
-							name,
-							role: d.role,
-						};
-					if (d.emoji) config.emojiAlias[d.emoji] = { role: d.role };
-					if (d.time !== undefined)
-						config.timeAlias.push({
-							ms: d.time,
-							ltgt: "<",
-							role: d.role,
-						});
-					if (d.gives.length)
-						config.providesAlias[d.role] = d.gives.map((role) => ({
-							role,
-						}));
-				});
-				return { state: await stateOf(ctx) };
-			}
+			case "save":
+				return d?.role ? await saveDraft(ctx, d) : {};
 		}
 	},
 });

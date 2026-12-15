@@ -7,6 +7,7 @@ import {
 	gameAbandoned,
 	gameEnded,
 	gameMetrics,
+	gameStarted,
 	type GameEnd,
 } from "../../../observability/metrics";
 import { whenElementsPurged } from "../../../jobs/retention";
@@ -44,7 +45,6 @@ const ENDS = new Map<string, (state: never) => GameEnd | undefined>([
 		(s: CircleGameState) => {
 			if (s.mode === "canceled") return "canceled";
 			if (s.mode !== "playing" || !s.over) return undefined;
-			if (s.over.winner === "Tie") return "tie";
 			return s.over.gaveUp ? "gave_up" : "won";
 		},
 	],
@@ -56,34 +56,10 @@ const ENDS = new Map<string, (state: never) => GameEnd | undefined>([
 	],
 	[
 		GAME_KINDS.ultimatetictactoe,
-		boardGameEnd(ultimateTicTacToeRules, (s) =>
-			s.status.s === "winner"
-				? s.status.gaveUp
-					? "gave_up"
-					: "won"
-				: "tie",
-		),
+		boardGameEnd(ultimateTicTacToeRules, statusEnd),
 	],
-	[
-		GAME_KINDS.connect4,
-		boardGameEnd(connectFourRules, (s) =>
-			s.status.s === "winner"
-				? s.status.gaveUp
-					? "gave_up"
-					: "won"
-				: "tie",
-		),
-	],
-	[
-		GAME_KINDS.checkers,
-		boardGameEnd(checkersRules, (s) =>
-			s.status.s === "winner"
-				? s.status.gaveUp
-					? "gave_up"
-					: "won"
-				: "tie",
-		),
-	],
+	[GAME_KINDS.connect4, boardGameEnd(connectFourRules, statusEnd)],
+	[GAME_KINDS.checkers, boardGameEnd(checkersRules, statusEnd)],
 	[
 		GAME_KINDS.infinitetictactoe,
 		(s: InfiniteTicTacToeState) => {
@@ -109,6 +85,12 @@ const ENDS = new Map<string, (state: never) => GameEnd | undefined>([
 	],
 ]);
 
+/** How a board game with a `winner` status (or a tie) ended. */
+function statusEnd(s: { status: { s: string } }): GameEnd {
+	if (s.status.s !== "winner") return "tie";
+	return "gaveUp" in s.status && s.status.gaveUp ? "gave_up" : "won";
+}
+
 function boardGameEnd<T>(
 	game: { checkGameOver(state: T): boolean },
 	how: (state: T) => GameEnd,
@@ -133,6 +115,9 @@ gameMetrics({
 /** The game's name in the metrics. */
 export const gameName = (kind: string) => GAME_NAMES.get(kind) ?? "_other";
 
+/** Counts a game of this element kind as started (a game posted in a channel or offered privately). */
+export const countStarted = (kind: string) => gameStarted(gameName(kind));
+
 /**
  * The game with its endings counted: a press whose new state has ended a game that
  * hadn't, with the moves it took (the element's stage after the press).
@@ -140,7 +125,7 @@ export const gameName = (kind: string) => GAME_NAMES.get(kind) ?? "_other";
 export function counted<S>(game: Game<S>): Game<S> {
 	const end = ENDS.get(game.kind) as
 		((s: S) => GameEnd | undefined) | undefined;
-	if (!end) return game;
+	if (!end) throw new Error(`counted: ${game.kind} has no ending in ENDS`);
 	return {
 		...game,
 		async update(state, msg, ctx): Promise<GameUpdate<S>> {

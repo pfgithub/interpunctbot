@@ -166,13 +166,12 @@ export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 				return privately("This game was canceled.");
 			if (p1.choice && p2?.choice) {
 				if (name === "rematch" && !state.rematch)
-					return await rematch(
-						rockPaperScissors,
-						rockPaperScissorsLobby,
-						[p1.id, p2.id],
-						{ ...state, rematch: true },
-						ctx,
-					);
+					return await rematch(ctx, {
+						game: rockPaperScissors,
+						lobby: rockPaperScissorsLobby,
+						players: [p1.id, p2.id],
+						pressed: { ...state, rematch: true },
+					});
 				return privately("This game is over.");
 			}
 			if (name === "end") {

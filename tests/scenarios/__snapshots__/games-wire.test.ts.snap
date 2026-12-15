@@ -8173,7 +8173,7 @@ If you get the ball stuck, your opponent wins.",
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:0> It's not your turn",
+        "content": "<:error:0> It's not your turn.",
         "flags": 64,
       },
       "type": 4,

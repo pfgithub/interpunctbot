@@ -1,15 +1,7 @@
 // tiny and small: your text in superscript or small capital letters.
 
-import {
-	arg,
-	command,
-	escapeNoPings,
-	raw,
-	reply,
-	type Requires,
-} from "../../framework";
-
-const fun: Requires = { fun: true };
+import { arg, command, escapeNoPings, raw, reply } from "../../framework";
+import { fun } from "./requires";
 
 function initMapping(fromstr: string, tostr: string): (str: string) => string {
 	const from = [...fromstr];
@@ -17,13 +9,8 @@ function initMapping(fromstr: string, tostr: string): (str: string) => string {
 	if (from.length !== to.length)
 		throw new Error("different mapping lengths.");
 
-	const res: { [key: string]: string } = {};
-	from.forEach((q, i) => {
-		res[q] = to[i]!; // from and to have the same length, checked above
-	});
-
-	// eslint-disable-next-line local/no-proto-key-lookup -- single characters can't name an Object.prototype member
-	return (str: string) => [...str].map((c) => res[c] || c).join("");
+	const res = new Map(from.map((q, i) => [q, to[i]!])); // same length, checked above
+	return (str: string) => [...str].map((c) => res.get(c) || c).join("");
 }
 
 const superscript = initMapping(

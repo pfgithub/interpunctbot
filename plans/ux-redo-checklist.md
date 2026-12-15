@@ -62,7 +62,7 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [x] Edit message (Apps → interpunct → Edit) on a welcome or goodbye message opens its setting, for someone who may change it; the message they opened changes too
 - [x] Edit message on any fancy message of the bot's opens its design code with the editor link; on a plain one, pasting a code makes it fancy
 - [x] The editor: opens a design from its link, Copy design code
-- [ ] The editor on the website itself (it's only in the demo now; the bot links to https://interpunct.info/editor)
+- [x] The editor on the website itself, at https://interpunct.info/editor, where the bot's links point: the demo's editor, built into the website by `scripts/build-editor.mjs` (`npm run website:build`)
 - [x] Designs for the other messages people set: a ticket's first message, the message with the Open a ticket button, saved replies (typed, and Answer with a saved reply), the message above role buttons (the design's own link buttons join the role buttons) and `/msgs send`
 - [x] The bot's parts are blocks in the editor (an inter·punct group): the member's mention (`{Mention}`), Close and Claim, the rank menu, Open a ticket, role buttons, and a posted message's own rows. A design puts them anywhere, a box included; the bot swaps each for the real thing, and puts a part the design has no block for at the end. A block a message can't have is refused with its name. The form's editor link opens with that message's blocks in it
 - [x] Edit message keeps the bot's rows as blocks where they are (role buttons, Close and the rank menu, Open a ticket), so a design can move them

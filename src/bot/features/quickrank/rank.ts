@@ -120,14 +120,13 @@ export const rank = command({
 			id: ctx.user.id,
 			name: ctx.user.displayName ?? ctx.user.name ?? "",
 		});
-		const announcement = rankedMessage(
-			ctx,
+		const announcement = rankedMessage(ctx, {
 			guildId,
-			ctx.user.id,
+			giverId: ctx.user.id,
 			member,
 			roles,
 			explicit,
-		);
+		});
 		if (ctx.surface === "text") return reply(message(announcement));
 		// on slash: ✓ privately, then the announcement in the channel, written as the text
 		// command's reply

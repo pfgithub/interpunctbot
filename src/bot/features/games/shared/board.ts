@@ -10,20 +10,10 @@ export type MoveSet<State> = Move<State>[];
 export type GameConfig<State> = {
 	setup: (player: Player[]) => State;
 	getMoves: (state: State) => MoveSet<State>;
-	render: (state: Readonly<State>) => string[];
+	/** the board and its status line, as the message's text */
+	render: (state: Readonly<State>) => string;
 	checkGameOver: (state: Readonly<State>) => boolean;
 };
-
-export const makeRules = <State>(
-	conf: GameConfig<State>,
-): GameConfig<State> => {
-	return conf;
-};
-
-export type Tileset<T> = { tiles: T };
-export function makeTileset<T>(tiles: T): Tileset<T> {
-	return { tiles };
-}
 
 export type Board<TileData> = {
 	w: number;
@@ -61,9 +51,9 @@ export function boardRender<T>(
 		.map((row, y) => row.map((tile, x) => draw(tile, x, y)).join(""))
 		.join("\n");
 }
+/** Each tile drawn as `h` lines; per row of the board, its lines of drawn tiles. */
 export function boardMegarender<T>(
 	board: Board<T>,
-	_w: number,
 	h: number,
 	draw: (tile: T, x: number, y: number) => string[],
 ): string[][][] {
@@ -168,4 +158,11 @@ export function inARow<T>(
 		[1, -1],
 	];
 	return lines.some(([dx, dy]) => 1 + run(dx, dy) + run(-dx, -dy) >= n);
+}
+
+/** `map` of each whole number from `from` to `to`, both included. */
+export function range<T>(from: number, to: number, map: (v: number) => T): T[] {
+	const out: T[] = [];
+	for (let i = from; i <= to; i++) out.push(map(i));
+	return out;
 }
