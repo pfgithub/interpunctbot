@@ -23,9 +23,9 @@ export const needle = command({
 	},
 	args: {},
 	requires: fun,
-	run() {
+	run(ctx) {
 		const size = 190;
-		const item = Math.floor(Math.random() * size);
+		const item = Math.floor(ctx.random() * size);
 		return reply(
 			raw(
 				"Find the needle (|):\n" +
@@ -54,11 +54,11 @@ export const bubblewrap = command({
 	},
 	args: {},
 	requires: fun,
-	run() {
+	run(ctx) {
 		const w = 8;
 		const h = 10;
-		const cx = Math.floor(Math.random() * w);
-		const cy = Math.floor(Math.random() * h);
+		const cx = Math.floor(ctx.random() * w);
+		const cy = Math.floor(ctx.random() * h);
 		const rows = Array.from({ length: h }, (_, y) =>
 			Array.from({ length: w }, (_, x) =>
 				x === cx && y === cy ? "||Pöp||" : "||Pop||",

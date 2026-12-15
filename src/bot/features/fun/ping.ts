@@ -1,12 +1,12 @@
 // ping and pong: an answer, or one time in ten a miss. ping is also /ping.
 
-import { command, raw, reply, type Requires } from "../../framework";
+import { command, raw, reply, type Ctx, type Requires } from "../../framework";
 
 const fun: Requires = { fun: true };
 
-/** The answer, or one time in ten a miss. */
-const hit = (answer: string) =>
-	reply(raw(Math.random() > 0.9 ? "\\*misses\\*" : answer));
+/** The answer, or one time in ten (by ctx.random) a miss. */
+const hit = (ctx: Ctx, answer: string) =>
+	reply(raw(ctx.random() > 0.9 ? "\\*misses\\*" : answer));
 
 export const ping = command({
 	name: "ping",
@@ -20,7 +20,7 @@ export const ping = command({
 	},
 	args: {},
 	requires: fun,
-	run: () => hit("Pong!"),
+	run: (ctx) => hit(ctx, "Pong!"),
 });
 
 export const pong = command({
@@ -35,5 +35,5 @@ export const pong = command({
 	},
 	args: {},
 	requires: fun,
-	run: () => hit("Ping!"),
+	run: (ctx) => hit(ctx, "Ping!"),
 });
