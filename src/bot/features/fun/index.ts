@@ -9,7 +9,7 @@ import {
 	cube,
 	load,
 	notdev,
-	play,
+	nowPlaying,
 	snek,
 	vdb,
 } from "./jokes";
@@ -17,11 +17,11 @@ import { ping, pong } from "./ping";
 import { bubblewrap, needle } from "./spoilers";
 import { small, tiny } from "./text";
 import { color, time } from "./tools";
-import { evalCommands } from "./eval";
-import { infoCommands } from "./info";
-import { minesweeperCommands } from "./minesweeper";
+import { evalCommand } from "./eval";
+import { members, stats, userinfo } from "./info";
+import { minesweeper } from "./minesweeper";
 import { funPages } from "./docs";
-import { reminder, remindmeCommands } from "./remindme";
+import { reminder, remindme } from "./remindme";
 
 export const fun: Feature = {
 	name: "fun",
@@ -36,7 +36,7 @@ export const fun: Feature = {
 		load,
 		time,
 		color,
-		play,
+		nowPlaying,
 		acceptAll,
 		tiny,
 		small,
@@ -44,10 +44,12 @@ export const fun: Feature = {
 		inspirobot,
 		cube,
 		snek,
-		...remindmeCommands,
-		...infoCommands,
-		...minesweeperCommands,
-		...evalCommands,
+		remindme,
+		members,
+		userinfo,
+		stats,
+		minesweeper,
+		evalCommand,
 	],
 	timedEvents: [reminder],
 	docsPages: funPages,

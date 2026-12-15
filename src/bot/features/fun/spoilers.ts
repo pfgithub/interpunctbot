@@ -3,6 +3,11 @@
 import { command, raw, reply } from "../../framework";
 import { fun } from "./requires";
 
+/** How many haystacks hide the needle. */
+const HAYSTACKS = 190;
+/** The bubble wrap's width and height, in bubbles. */
+const BUBBLE_WRAP = [8, 10] as const;
+
 export const needle = command({
 	name: "needle",
 	slash: false,
@@ -23,13 +28,12 @@ export const needle = command({
 	args: {},
 	requires: fun,
 	run(ctx) {
-		const size = 190;
-		const item = Math.floor(ctx.random() * size);
+		const needleAt = Math.floor(ctx.random() * HAYSTACKS);
 		return reply(
 			raw(
 				"Find the needle (|):\n" +
-					Array.from({ length: size }, (_, i) =>
-						i === item ? "|||||" : "|| ||",
+					Array.from({ length: HAYSTACKS }, (_, i) =>
+						i === needleAt ? "|||||" : "|| ||",
 					).join(""),
 			),
 		);
@@ -54,13 +58,12 @@ export const bubblewrap = command({
 	args: {},
 	requires: fun,
 	run(ctx) {
-		const w = 8;
-		const h = 10;
-		const cx = Math.floor(ctx.random() * w);
-		const cy = Math.floor(ctx.random() * h);
+		const [w, h] = BUBBLE_WRAP;
+		const popX = Math.floor(ctx.random() * w);
+		const popY = Math.floor(ctx.random() * h);
 		const rows = Array.from({ length: h }, (_, y) =>
 			Array.from({ length: w }, (_, x) =>
-				x === cx && y === cy ? "||Pöp||" : "||Pop||",
+				x === popX && y === popY ? "||Pöp||" : "||Pop||",
 			).join(" "),
 		);
 		return reply(raw("​\n" + rows.join("\n")));

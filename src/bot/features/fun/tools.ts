@@ -48,12 +48,13 @@ export const color = command({
 	args: { hex: arg.word({ description: "The color, like #ff8800" }) },
 	requires: fun,
 	run(_ctx, { hex }) {
-		const code = hex.replace("#", "");
-		const url = encodeURIComponent("#" + code);
-		const e = escapeNoPings;
+		const code = escapeNoPings(hex.replace("#", ""));
+		const color = escapeNoPings(
+			encodeURIComponent("#" + hex.replace("#", "")),
+		);
 		return reply(
 			raw(
-				`Color #${e(code)}: https://dummyimage.com/300x300/${e(url)}/fff&text=${e(url)}`,
+				`Color #${code}: https://dummyimage.com/300x300/${color}/fff&text=${color}`,
 			),
 		);
 	},
