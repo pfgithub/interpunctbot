@@ -147,6 +147,8 @@ export {
 	checkRequires,
 	denial,
 	manageServer,
+	runnerHasIn,
+	runnerPermissionsIn,
 } from "./requires";
 export { roleDisplay } from "./role-display";
 export { canManageRole, cantGiveRole, manageRoleError } from "./roles";
