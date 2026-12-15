@@ -166,15 +166,6 @@ export const env = {
 	get edgeDebug(): boolean {
 		return !!text("INTERPUNCT_EDGE_DEBUG");
 	},
-	/**
-	 * INTERPUNCT_LOG_FORMAT: "journal" (the NixOS module's units: syslog priority prefixes and
-	 * a process tag, src/observability/log.ts) or "plain" (default: tests, development).
-	 */
-	get logFormat(): "journal" | "plain" {
-		return text("INTERPUNCT_LOG_FORMAT") === "journal"
-			? "journal"
-			: "plain";
-	},
 	/** INTERPUNCT_HEARTBEAT: any value writes heartbeat files (the NixOS module's watchdog). */
 	get heartbeat(): boolean {
 		return !!text("INTERPUNCT_HEARTBEAT");

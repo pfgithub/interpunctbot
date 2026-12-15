@@ -1,11 +1,10 @@
-// src/observability/metrics.ts, src/lib/prometheus.ts, src/observability/log.ts and env.ts helpers
+// src/observability/metrics.ts, src/lib/prometheus.ts and src/observability/log.ts helpers
 // that don't need a bot.
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { Counter, Registry } from "../../src/lib/prometheus";
 import { routeTemplate } from "../../src/observability/metrics";
 import { formatLine, journalText } from "../../src/observability/log";
-import { env } from "../../src/env";
 
 describe("routeTemplate", () => {
 	it("is the route table's template, so ids, tokens and emoji never become labels", () => {
@@ -75,15 +74,5 @@ describe("journalText", () => {
 			journalText("error", "failed err=x\n    at f\n    at g", "2"),
 		).toBe("<3>failed err=x process=2\n<3>    at f\n<3>    at g\n");
 		expect(journalText("info", "hi", "")).toBe("<6>hi\n");
-	});
-});
-
-describe("env.logFormat", () => {
-	afterEach(() => vi.unstubAllEnvs());
-	it("is journal only when INTERPUNCT_LOG_FORMAT says so", () => {
-		vi.stubEnv("INTERPUNCT_LOG_FORMAT", "journal");
-		expect(env.logFormat).toBe("journal");
-		vi.stubEnv("INTERPUNCT_LOG_FORMAT", "");
-		expect(env.logFormat).toBe("plain");
 	});
 });

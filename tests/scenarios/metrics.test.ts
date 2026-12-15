@@ -95,7 +95,7 @@ describe("metrics endpoint", () => {
 		expect(value(after, series("reconnecting"))).toBeGreaterThanOrEqual(1);
 		expect(value(after, series("disconnected"))).toBe(0);
 		expect(value(after, "interpunct_gateway_ready")).toBe(1);
-		expect(t.bot.output().slice(from)).not.toMatch(/^Ready$/m);
+		expect(t.bot.output().slice(from)).not.toMatch(/^<6>Ready( |$)/m);
 	});
 
 	it("serves nothing but GET /metrics", async () => {

@@ -494,7 +494,6 @@ in
             INTERPUNCT_PG_SOCKET_DIR = cfg.database.socketDir;
             INTERPUNCT_PG_DATABASE = cfg.database.name;
             INTERPUNCT_HEARTBEAT = "1";
-            INTERPUNCT_LOG_FORMAT = "journal";
             INTERPUNCT_EDGE_SOCKET_DIR = edgeSocketDir;
             INTERPUNCT_BOT_PROCESSES = toString cfg.edge.botProcesses;
           }
@@ -556,7 +555,6 @@ in
           startLimitIntervalSec = 0;
           environment = {
             NODE_ENV = cfg.nodeEnv;
-            INTERPUNCT_LOG_FORMAT = "journal";
             INTERPUNCT_EDGE_MENTION_CAP = toString cfg.edge.mentionCap;
           }
           // lib.optionalAttrs (cfg.edge.metricsPort != null) {

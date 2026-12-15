@@ -146,7 +146,7 @@ in
         machine.wait_until_succeeds("curl -sf http://127.0.0.1:9401/metrics | grep -qx 'interpunct_gateway_ready 1'", timeout=120)
         # log lines carry a syslog priority and the shard: errors/warnings filter with -p
         machine.succeed("journalctl -u interpunct.service -o verbose | grep -q 'PRIORITY=6'")
-        # INTERPUNCT_LOG_FORMAT=journal: priorities journald filters by, and the process tag
+        # the log lines' priority prefixes, which journald filters by, and the process tag
         machine.succeed("journalctl -u interpunct.service -p info | grep -q 'Ready process=0'")
         machine.fail("journalctl -u interpunct.service -p warning | grep -q 'Ready process=0'")
 

@@ -6,11 +6,10 @@
 // are JSON-quoted). Fields are ids, names from the code, counts and error messages; never
 // message content or anything else a user typed.
 //
-// With INTERPUNCT_LOG_FORMAT=journal (the NixOS module's units) each line starts with a syslog
-// priority prefix (`<3>` error, `<4>` warning, `<6>` info, `<7>` debug), which journald stores
-// as PRIORITY (`journalctl -u interpunct -p warning`), and carries the process as `process=N`
-// (the bot process index, or "launcher"): all of them share one journal. Otherwise (tests,
-// development) the line is printed as it is, to stdout (errors to stderr).
+// Every line goes to stdout in journald's format: a syslog priority prefix (`<3>` error, `<4>`
+// warning, `<6>` info, `<7>` debug), which journald stores as PRIORITY (`journalctl -u
+// interpunct -p warning`), and the process as `process=N` (the bot process index, or
+// "launcher"): all of them share one journal. Tests and development see the same lines.
 
 import { env } from "../env";
 
@@ -94,9 +93,7 @@ function write(level: Level, msg: string, fields?: LogFields): void {
 		stack && (level === "error" || level === "warn")
 			? line + "\n" + stack
 			: line;
-	if (env.logFormat === "journal")
-		process.stdout.write(journalText(level, text, processName));
-	else (level === "error" ? console.error : console.log)(text);
+	process.stdout.write(journalText(level, text, processName));
 }
 
 function errorText(e: unknown): { text: string; stack?: string } {
