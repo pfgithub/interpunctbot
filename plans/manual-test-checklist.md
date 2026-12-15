@@ -23,8 +23,9 @@ deploy (so each of the two bot processes has a shard, and `ip!stats` counts acro
 Have the second account watch for actual notifications, not just the text.
 
 - [ ] A custom command whose text contains `@everyone` and a role mention: **no** ping.
-- [ ] `ip!pinbottom #channel @everyone hi` set by someone **with** Mention Everyone: the reposted
-      message **does** ping. Set by someone without it: mentions stripped, with the warning.
+- [ ] A pinbottom message (`/msgs pinbottom`) containing `@everyone`, set by someone **with** Mention
+      Everyone: the reposted message **does** ping. Set by someone without it: mentions stripped, with
+      the warning.
 - [ ] Welcome message with `{Mention}`: the joining account **is** pinged. Goodbye message: no pings.
 - [ ] Tickets: the header pings the ticket creator; the staff ping (set in `/ticket`) pings the role;
       self-assign (📝) pings as before.
