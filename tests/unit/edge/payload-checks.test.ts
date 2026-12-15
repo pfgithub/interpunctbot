@@ -6,7 +6,7 @@ import {
 	checkPresence,
 } from "../../../src/edge/payload-checks";
 
-/** the presence src/bot/events/activity.ts sends */
+/** the presence src/bot/activity.ts sends */
 const botPresence = {
 	activities: [
 		{

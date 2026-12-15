@@ -2,8 +2,8 @@
 // feature answers those first): a help page by its words, or the unknown-command reply.
 // src/bot/dispatcher.ts asks these after every feature's text fallback.
 
-import { DEFAULT_PREFIX } from "../../db/guild-row";
-import { loadUnknownCommandsAudience } from "../features/settings/storage";
+import { DEFAULT_PREFIX } from "../db/guild-row";
+import { loadUnknownCommandsAudience } from "./features/settings/storage";
 import {
 	denial,
 	markup,
@@ -13,9 +13,9 @@ import {
 	reply,
 	slashMention,
 	type TextFallback,
-} from "../framework";
-import { typedCommand, code, loadCommandPrefix } from "../framework/naming";
-import { docsUrl } from "../framework";
+} from "./framework";
+import { typedCommand, code, loadCommandPrefix } from "./framework/naming";
+import { docsUrl } from "./framework";
 
 /** `ip!help purge` without the `help`: the page at /help/<words> or /<words>. */
 const docsPage: TextFallback = {
