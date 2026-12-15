@@ -471,6 +471,20 @@ describe("tickets", () => {
 		expect(t.discord.channelNamed(s.guild, "Tickets")).toBeUndefined();
 	});
 
+	it("KNOWN BUG: staff roles change the overwrites of a category the presser can't see", async () => {
+		// the category is hidden from @everyone; the mod has no overwrite there
+		const s = await setup({ stored: {} });
+		const modRole = s.guild.addRole("mod", MANAGES_TICKETS);
+		const mod = t.discord.createUser("mod");
+		s.guild.addMember(mod, [modRole]);
+		const helpers = s.guild.addRole("helpers");
+		const panel = await Panel.open(t.discord, s.config, mod, "ip!ticket");
+		await panel.choose("Nobody is pinged", [helpers.id]);
+		expect(
+			s.category.permission_overwrites.some((o) => o.id === helpers.id),
+		).toBe(true);
+	});
+
 	it("Manage Server alone doesn't open the ticket panel: it also needs Manage Channels and Manage Roles", async () => {
 		const s = await setup({ stored: {} });
 		// a member who manages the server but not its channels or roles
