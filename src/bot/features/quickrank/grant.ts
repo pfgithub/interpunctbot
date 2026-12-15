@@ -15,7 +15,7 @@ import {
 	type GuildMember,
 	type Response,
 } from "../../framework";
-import { humanList, plural } from "../../../lib/text";
+import { humanList, plural, auditReason } from "../../../lib/text";
 import { withAlsoGiven } from "./ranks";
 import type { QuickrankConfig } from "./storage";
 import { shownName } from "../../../lib/shown-name";
@@ -114,7 +114,7 @@ export async function giveRoles(
 	give: readonly PositionedRole[],
 	giver: { id: string; name: string },
 ): Promise<void> {
-	const reason = `Given by <@${giver.id}> (${giver.name})`;
+	const reason = auditReason("Given", giver);
 	for (const role of give)
 		await ctx.discord.addRole(guildId, member.user.id, role.id, reason);
 }

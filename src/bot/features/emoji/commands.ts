@@ -1,6 +1,7 @@
 // emoji restrict / unrestrict / inspect: which roles may use one of the server's custom
 // emojis (Discord's emoji roles).
 
+import { auditReason } from "../../../lib/text";
 import {
 	arg,
 	callOf,
@@ -43,7 +44,8 @@ async function whoCanUse(
 }
 
 /** The audit log entry's reason: who ran the command, by the name the server shows. */
-const reason = (ctx: Ctx) => `@${ctx.user.displayName ?? ctx.user.id}`;
+const reason = (ctx: Ctx) =>
+	auditReason("Changed", { id: ctx.user.id, name: ctx.user.displayName });
 
 const restrict = command({
 	name: "emoji restrict",

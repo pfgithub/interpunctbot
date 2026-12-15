@@ -1023,7 +1023,7 @@ describe("channel management", () => {
 				[
 				  [
 				    0,
-				    "set by <@<user:owner>>",
+				    "Set by owner (<user:owner>)",
 				  ],
 				]
 			`);
@@ -1119,7 +1119,7 @@ describe("channel management", () => {
 				  [
 				    "<channel:other>",
 				    2700,
-				    "set by <@<user:owner>>",
+				    "Set by owner (<user:owner>)",
 				  ],
 				]
 			`);

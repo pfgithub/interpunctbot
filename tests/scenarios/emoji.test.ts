@@ -41,16 +41,16 @@ describe("emoji", () => {
 					start,
 					(c) => c.route === "PATCH /guilds/:guild/emojis/:emoji",
 				)
-				.map((c) => c.auditLogReason);
+				.map((c) => t.discord.redact(c.auditLogReason));
 		};
 		expect(await reasons(`ip!emoji restrict ${s.emoji.id} vip`)).toEqual([
-			"@owner",
+			"Changed by owner (<user:owner>)",
 		]);
 		expect(await reasons(`ip!emoji unrestrict ${s.emoji.id} vip`)).toEqual([
-			"@owner",
+			"Changed by owner (<user:owner>)",
 		]);
 		expect(await reasons(`ip!emoji unrestrict ${s.emoji.id}`)).toEqual([
-			"@owner",
+			"Changed by owner (<user:owner>)",
 		]);
 	});
 
