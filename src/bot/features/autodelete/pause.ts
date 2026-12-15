@@ -37,7 +37,7 @@ type Denials = {
 };
 /** Whether a match's delete is queued, per rule and channel (autodeleteAllowed below). */
 export type PauseTracker = {
-	autodeleteAllowed(
+	autodeleteAllowed: (
 		guildId: string,
 		rule: AutodeleteRule,
 		channelId: string,
@@ -46,7 +46,7 @@ export type PauseTracker = {
 			timedEvents: Pick<TimedEvents, "cancelDeletesInChannel">;
 			setPaused?: (paused: boolean) => Promise<boolean>;
 		},
-	): Promise<boolean>;
+	) => Promise<boolean>;
 };
 
 /** A tracker with its own denial counts: one per bot process (src/bot/app.ts). */

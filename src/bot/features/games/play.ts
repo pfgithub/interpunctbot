@@ -355,7 +355,7 @@ function gameNames(): { [id in GameId]: string } {
 export function createPlay(games: GameState): {
 	play: Command;
 	gamePicker: Element<PickerState, PickerMsg>;
-	startGame(ctx: Ctx, id: GameId): Promise<Response>;
+	startGame: (ctx: Ctx, id: GameId) => Promise<Response>;
 } {
 	const gamePicker: Element<PickerState, PickerMsg> = element<
 		PickerState,
