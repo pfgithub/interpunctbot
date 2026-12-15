@@ -15,7 +15,7 @@ import {
 	button,
 	container,
 	layout,
-	md,
+	markup,
 	message,
 	raw,
 	section,
@@ -234,7 +234,7 @@ async function close(
 	);
 	if (owner && config.dmOnClose) {
 		const server =
-			md`**${ctx.guilds.guildName(ctx.guild.id) ?? "the server"}**`
+			markup`**${ctx.guilds.guildName(ctx.guild.id) ?? "the server"}**`
 				.markdown;
 		const opener = config.button?.channel;
 		const again = opener

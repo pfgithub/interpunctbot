@@ -8,7 +8,7 @@ import {
 	answerFirst,
 	escapeNoPings as safe,
 	fail,
-	none,
+	noAnswer,
 	raw,
 	reply,
 	Text,
@@ -120,8 +120,47 @@ export async function trivia(ctx: Ctx): Promise<Response> {
 
 	// the game is played in the channel after the answer
 	const answer =
-		ctx.surface === "text" ? none : reply("✓", { visibility: "private" });
+		ctx.surface === "text"
+			? noAnswer
+			: reply("✓", { visibility: "private" });
 	return answerFirst(answer, () => play(ctx, question, answers));
+}
+
+/** The question, its answers and, once answering closed, the answer and who got it; before, the time left. */
+function questionText(
+	question: Question,
+	answers: { name: string; emoji: string }[],
+	winners: string[] | undefined,
+	msLeft: number,
+): string {
+	const list = answers
+		.map(({ name, emoji }) => `> ${emoji} - ${safe(name)}`)
+		.join("\n");
+	const correct = answers.find((a) => a.name === question.correct_answer)!;
+	const footer = winners
+		? `**Correct Answer**: ${correct.emoji} - ${safe(correct.name)}
+**Winners**: ${humanList(
+				winners.map((w) => `<@${w}>`),
+				"and",
+				"nobody",
+			)}`
+		: `**Time Left**: ${(msLeft / 1000).toFixed(0)}s`;
+	return `
+**Question**: ${safe(question.question)}
+**Answers**:
+${list}
+${footer}`;
+}
+
+/** Who picked the correct answer, fastest first. */
+function winnersOf(
+	picks: ReadonlyMap<string, { name: string; time: number }>,
+	correct: string,
+): string[] {
+	return [...picks]
+		.filter(([, p]) => p.name === correct)
+		.sort(([, a], [, b]) => a.time - b.time)
+		.map(([id]) => id);
 }
 
 /** Posts the question, collects the answers for 20 seconds and shows the winners. */
@@ -150,34 +189,20 @@ async function play(
 	let winners: string[] | undefined;
 	let start = ctx.now();
 	let edits: { end(): void } | undefined = undefined;
-	const show = () => {
-		const list = answers
-			.map(({ name, emoji }) => `> ${emoji} - ${safe(name)}`)
-			.join("\n");
-		const correct = answers.find(
-			(a) => a.name === question.correct_answer,
-		)!;
-		const footer = winners
-			? `**Correct Answer**: ${correct.emoji} - ${safe(correct.name)}
-**Winners**: ${humanList(
-					winners.map((w) => `<@${w}>`),
-					"and",
-					"nobody",
-				)}`
-			: `**Time Left**: ${((start + ANSWER_MS - ctx.now()) / 1000).toFixed(0)}s`;
-		return ctx.discord.edit(channel, game.id, {
+	const show = () =>
+		ctx.discord.edit(channel, game.id, {
 			// the winners are pinged
 			text: new Text(
 				header +
-					`
-**Question**: ${safe(question.question)}
-**Answers**:
-${list}
-${footer}`,
+					questionText(
+						question,
+						answers,
+						winners,
+						start + ANSWER_MS - ctx.now(),
+					),
 				{ users: winners ?? [], roles: [], everyone: false },
 			),
 		});
-	};
 
 	const botId = ctx.guilds.botUserId;
 	// answering closes ANSWER_MS after the question appears (below)
@@ -207,10 +232,7 @@ ${footer}`,
 		},
 		async end() {
 			edits?.end();
-			winners = [...picks]
-				.filter(([, p]) => p.name === question.correct_answer)
-				.sort(([, a], [, b]) => a.time - b.time)
-				.map(([id]) => id);
+			winners = winnersOf(picks, question.correct_answer);
 			gameEnded("trivia", winners.length ? "won" : "nobody");
 			await show();
 		},

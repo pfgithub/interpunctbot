@@ -17,8 +17,8 @@ import {
 	element,
 	fail,
 	layout,
-	md,
-	none,
+	markup,
+	noAnswer,
 	raw,
 	reply,
 	row,
@@ -220,7 +220,7 @@ async function startGame(
 	const r = await launchChecked(ctx, entry, start, state);
 	if (r !== "posted") return r;
 	return ctx.surface === "text"
-		? none
+		? noAnswer
 		: reply("✓", { visibility: "private" });
 }
 
@@ -264,7 +264,7 @@ function renderPicker(s: PickerState) {
 		return layout<PickerMsg>([
 			container({}, [
 				textBlock(
-					md`${raw(title)}\nStarted ${entryOf(s.started)?.name ?? s.started} in this channel.`,
+					markup`${raw(title)}\nStarted ${entryOf(s.started)?.name ?? s.started} in this channel.`,
 				),
 			]),
 		]);
@@ -332,10 +332,17 @@ export function createPlay(games: GameState): {
 	gamePicker: Element<PickerState, PickerMsg>;
 	startGame: (ctx: Ctx, id: GameId) => Promise<Response>;
 } {
-	const gamePicker: Element<PickerState, PickerMsg> = element<
-		PickerState,
-		PickerMsg
-	>({
+	const gamePicker = createGamePicker(games);
+	return {
+		play: createPlayCommand(games, gamePicker),
+		gamePicker,
+		startGame: (ctx, id) => startGame(ctx, id, {}, games),
+	};
+}
+
+/** /play without a game: a picker of the game and the opponent, and a Start button. */
+function createGamePicker(games: GameState): Element<PickerState, PickerMsg> {
+	return element<PickerState, PickerMsg>({
 		kind: OTHER_KINDS.picker,
 		openedBy: { slash: "play" },
 		encode: (msg) => [TAG[msg.t]],
@@ -380,8 +387,14 @@ export function createPlay(games: GameState): {
 				: { response: r };
 		},
 	});
+}
 
-	const play: Command = command({
+/** /play: starts the game named, or opens the picker. */
+function createPlayCommand(
+	games: GameState,
+	gamePicker: Element<PickerState, PickerMsg>,
+): Command {
+	return command({
 		name: "play_game",
 		docs: {
 			page: false,
@@ -432,10 +445,4 @@ export function createPlay(games: GameState): {
 			);
 		},
 	});
-
-	return {
-		play,
-		gamePicker,
-		startGame: (ctx, id) => startGame(ctx, id, {}, games),
-	};
 }

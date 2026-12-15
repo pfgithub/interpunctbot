@@ -11,7 +11,7 @@ import type { Ctx } from "./context";
 import type { Ask } from "../../db/skipped-asks";
 import { onlyFor } from "./elements";
 import { container, layout, row, textBlock, type Layout } from "./layout";
-import { button, md, raw, toText, type Text } from "./message";
+import { button, markup, raw, toText, type Text } from "./message";
 import { reply, update, type Response } from "./response";
 
 /** How long a confirmation can be answered. */
@@ -40,11 +40,11 @@ export function confirmation<M = never>(opts: {
 	dontAsk: Target<M>;
 	cancel: Target<M>;
 }): Layout<M> {
-	const detail = opts.detail ? md`${toText(opts.detail)} ` : raw("");
+	const detail = opts.detail ? markup`${toText(opts.detail)} ` : raw("");
 	return layout([
 		container<M>({ accent: DESTRUCTIVE }, [
 			textBlock(
-				md`**${toText(opts.question)}**\n${detail}You can't undo this.\n-# **Don't ask again** does it now, and next time does it without asking.`,
+				markup`**${toText(opts.question)}**\n${detail}You can't undo this.\n-# **Don't ask again** does it now, and next time does it without asking.`,
 			),
 			row<M>(
 				button<M>({
@@ -113,7 +113,7 @@ export function checkAnswer(
 			onlyFor(
 				asked.user,
 				"answer this",
-				md`To ${o.does} yourself, ${o.use}.`,
+				markup`To ${o.does} yourself, ${o.use}.`,
 			),
 			{ visibility: "private" },
 		);
@@ -123,7 +123,7 @@ export function checkAnswer(
 
 /** What an expired confirmation says (checkAnswer): how long it lasted, and how to ask again. */
 export function expiredText(o: { use: Text; nothing: string }): Text {
-	return md`This confirmation expired after ${durationFormat(CONFIRM_FOR_MS)}, so ${o.nothing}. To try again, ${o.use}.`;
+	return markup`This confirmation expired after ${durationFormat(CONFIRM_FOR_MS)}, so ${o.nothing}. To try again, ${o.use}.`;
 }
 
 /** The confirmation becomes its result, with no buttons. */

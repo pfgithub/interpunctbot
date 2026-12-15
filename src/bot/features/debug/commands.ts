@@ -7,7 +7,7 @@ import {
 	defer,
 	emoji,
 	fail,
-	none,
+	noAnswer,
 	raw,
 	reply,
 } from "../../framework";
@@ -111,7 +111,7 @@ const restart = command({
 		// the shutdown systemd would do (src/bot/app.ts): stop claiming timed events and
 		// write the usage counters, then exit; the launcher starts the process again
 		process.kill(process.pid, "SIGTERM");
-		return none; // the Restarting... message is the answer
+		return noAnswer; // the Restarting... message is the answer
 	},
 });
 

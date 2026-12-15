@@ -12,10 +12,10 @@ import {
 	element,
 	fileUpload,
 	labelled,
-	md,
+	markup,
 	modal,
 	modalText,
-	none,
+	noAnswer,
 	radioGroup,
 	raw,
 	reply,
@@ -202,30 +202,30 @@ const FORM_ITEMS: { [f in Form]: { title: string; items: ModalItem[] } } = {
 function shown(ctx: Ctx, key: string, f: Field): Text {
 	switch (f.kind) {
 		case "text":
-			return md`${key}: ${f.value || "(empty)"}`;
+			return markup`${key}: ${f.value || "(empty)"}`;
 		case "select":
 		case "checkboxes":
-			return md`${key}: ${f.values.join(", ") || "(none)"}`;
+			return markup`${key}: ${f.values.join(", ") || "(none)"}`;
 		case "files":
-			return md`${key}: ${
+			return markup`${key}: ${
 				ctx
 					.input!.files(key)
 					.map((a) => a.filename)
 					.join(", ") || "(none)"
 			}`;
 		case "radio":
-			return md`${key}: ${f.value ?? "(none)"}`;
+			return markup`${key}: ${f.value ?? "(none)"}`;
 		case "checkbox":
-			return md`${key}: ${f.value ? "checked" : "not checked"}`;
+			return markup`${key}: ${f.value ? "checked" : "not checked"}`;
 	}
 }
 
 function submitted(ctx: Ctx): Text {
 	const lines = [...(ctx.input?.fields ?? new Map<string, Field>())].map(
-		([key, f]) => md`- ${shown(ctx, key, f)}`,
+		([key, f]) => markup`- ${shown(ctx, key, f)}`,
 	);
 	return lines.reduce(
-		(all, l) => md`${all}\n${l}`,
+		(all, l) => markup`${all}\n${l}`,
 		raw("You sent this form. Only you can see this answer:"),
 	);
 }
@@ -252,7 +252,7 @@ export const interactionsPanel = element<State, Msg, InServer>({
 		return undefined;
 	},
 	render: (state) => ({
-		text: md`${sampleLabel("interactions", 1, "press the buttons: each answers as a button can")}
+		text: markup`${sampleLabel("interactions", 1, "press the buttons: each answers as a button can")}
 **What a button press can answer**
 Updated in place ${String(state.updates)} ${plural(state.updates, "time")} · follow-ups: ${String(state.followUps)} · forms sent: ${String(state.forms)}
 -# The message menu: right-click this message (or tap and hold it), then Apps → interpunct.`,
@@ -295,7 +295,7 @@ Updated in place ${String(state.updates)} ${plural(state.updates, "time")} · fo
 			case "private":
 				return {
 					response: reply(
-						md`A private reply. Discord shows it only to you, with a link to dismiss it. The next step would be a command: ${slashMention("help")}.`,
+						markup`A private reply. Discord shows it only to you, with a link to dismiss it. The next step would be a command: ${slashMention("help")}.`,
 						{ visibility: "private" },
 					),
 				};
@@ -356,6 +356,6 @@ export const interactionsTopic: Topic = {
 			followUps: 0,
 			forms: 0,
 		});
-		return none;
+		return noAnswer;
 	},
 };

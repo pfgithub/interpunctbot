@@ -12,9 +12,8 @@ import {
 } from "../harness/fake-discord";
 import { postsAnswering } from "../harness/conversation";
 import { str, sub } from "../harness/slash-options";
+import { ROUTES } from "../harness/route-names";
 
-const POST_MSG = "POST /channels/:channel/messages";
-const EDIT_ROUTE = "PATCH /channels/:channel/messages/:message";
 const EPHEMERAL = 1 << 6;
 
 /** A modal's text inputs: in labels (type 18), or in legacy action rows. */
@@ -79,7 +78,8 @@ describe("message tools", () => {
 			const sent = t.discord.callsSince(
 				start,
 				(c) =>
-					c.route === POST_MSG && c.params.channel === s.general.id,
+					c.route === ROUTES.postMessage &&
+					c.params.channel === s.general.id,
 			);
 			return { r, sent };
 		}
@@ -351,7 +351,9 @@ describe("message tools", () => {
 			expect(msg.content).toBe("edited @everyone");
 			const edit = t.discord.callsSince(
 				start,
-				(c) => c.route === EDIT_ROUTE && c.params.message === msg.id,
+				(c) =>
+					c.route === ROUTES.editMessage &&
+					c.params.message === msg.id,
 			);
 			expect(edit).toHaveLength(1);
 			expect(edit[0]!.body.allowed_mentions).toEqual({
@@ -582,7 +584,7 @@ describe("message tools", () => {
 			`);
 			const call = t.discord.callsSince(
 				start,
-				(c) => c.route === POST_MSG,
+				(c) => c.route === ROUTES.postMessage,
 			)[0]!;
 			expect(
 				call.body._files.map((f: any) => [f.filename, f.content]),
@@ -691,7 +693,7 @@ describe("message tools", () => {
 			);
 			expect(
 				t.discord
-					.callsSince(start, (c) => c.route === POST_MSG)
+					.callsSince(start, (c) => c.route === ROUTES.postMessage)
 					.map((c) => c.body.content),
 			).toEqual(["from the slash command"]);
 		});
@@ -1092,7 +1094,7 @@ describe("message tools", () => {
 			answers.push([r.type, t.discord.redact(r.data.content)]);
 			answers.push(
 				t.discord
-					.callsSince(start, (c) => c.route === POST_MSG)
+					.callsSince(start, (c) => c.route === ROUTES.postMessage)
 					.map((c) => c.body.content),
 			);
 
@@ -1108,7 +1110,7 @@ describe("message tools", () => {
 			answers.push([r.type, t.discord.redact(r.data.content)]);
 			answers.push(
 				t.discord
-					.callsSince(start, (c) => c.route === EDIT_ROUTE)
+					.callsSince(start, (c) => c.route === ROUTES.editMessage)
 					.map((c) => c.body.content),
 			);
 

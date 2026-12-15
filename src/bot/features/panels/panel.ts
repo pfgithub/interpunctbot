@@ -17,7 +17,7 @@ import {
 	raw,
 	type Button,
 	type Ctx,
-	type Msg,
+	type LegacyMessage,
 } from "../../framework";
 import { everyoneRole, type RoleId } from "../../../lib/snowflake";
 
@@ -124,17 +124,17 @@ export function panelMessage(
 	ctx: Ctx,
 	panel: SavedPanel,
 	mode: "preview",
-): { message: Msg };
+): { message: LegacyMessage };
 export function panelMessage(
 	ctx: Ctx,
 	panel: SavedPanel,
 	mode: "send",
-): { message: Msg } | { error: string };
+): { message: LegacyMessage } | { error: string };
 export function panelMessage(
 	ctx: Ctx,
 	panel: SavedPanel,
 	mode: "send" | "preview",
-): { message: Msg } | { error: string } {
+): { message: LegacyMessage } | { error: string } {
 	const rows: Button<never>[][] = [];
 	for (const row of panel.rows) {
 		const out: Button<never>[] = [];

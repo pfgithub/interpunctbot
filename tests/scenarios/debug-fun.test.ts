@@ -5,8 +5,8 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
+import { ROUTES } from "../harness/route-names";
 
-const POST_MSG = "POST /channels/:channel/messages";
 const COMMANDS = [
 	"ip!success",
 	"ip!error",
@@ -36,7 +36,9 @@ describe("debug test commands need fun", () => {
 		const start = t.discord.mark();
 		t.discord.userSends(channel, user, text);
 		const call = await t.discord.waitForCall(
-			(c) => c.route === POST_MSG && c.params.channel === channel.id,
+			(c) =>
+				c.route === ROUTES.postMessage &&
+				c.params.channel === channel.id,
 			{ after: start, timeout: 8000 },
 		);
 		return t.discord.redact(call.body.content as string);

@@ -4,7 +4,7 @@
 import { highestFirst } from "../../../lib/role-order";
 import { everyoneRole } from "../../../lib/snowflake";
 import {
-	md,
+	markup,
 	type Ctx,
 	type GuildCtx,
 	type InServer,
@@ -25,7 +25,7 @@ export type Topic = {
 
 /** The subtext line that says which sample a message is: `-# styles embeds · 2. …`. */
 export function sampleLabel(topic: string, n: number, what: string): Text {
-	return md`-# styles ${topic} · ${String(n)}. ${what}`;
+	return markup`-# styles ${topic} · ${String(n)}. ${what}`;
 }
 
 /** Posts a sample in the command's channel (not a reply: no mention before it). */

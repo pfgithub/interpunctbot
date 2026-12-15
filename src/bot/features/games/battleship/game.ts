@@ -52,9 +52,9 @@ import {
 	emptyGrid,
 	isShip,
 	fireShot,
-	shipFits,
 	placeShip,
 	placed,
+	shipFits,
 	shipsLeft,
 	squareName,
 	type ShipGrid,
@@ -397,13 +397,12 @@ function renderBoard(s: BattleshipPlayerBoardState) {
 						disabled:
 							!ship ||
 							!aimed ||
-							!shipFits(
-								s.seen.mine,
-								crosshair.x!,
-								crosshair.y!,
-								[dx, dy],
+							!shipFits(s.seen.mine, {
+								x: crosshair.x!,
+								y: crosshair.y!,
+								direction: [dx, dy],
 								ship,
-							),
+							}),
 					},
 				),
 			),
@@ -481,7 +480,12 @@ function putShip(
 		x === undefined ||
 		y === undefined ||
 		// place checks the direction
-		!placeShip(game.grids[s.seat], x, y, direction, s.placing.ship)
+		!placeShip(game.grids[s.seat], {
+			x,
+			y,
+			direction,
+			ship: s.placing.ship,
+		})
 	)
 		return { error: "That ship doesn't fit there." };
 	return game;

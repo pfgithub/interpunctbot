@@ -13,10 +13,6 @@ import {
 import { sleep } from "../../src/lib/sleep";
 import { ROUTES } from "../harness/route-names";
 
-const GET_EMOJI = "GET /guilds/:guild/emojis/:emoji";
-const PUT_MY_REACTION =
-	"PUT /channels/:channel/messages/:message/reactions/:emoji/@me";
-
 describe("quickrank / rank", () => {
 	const t = useBot();
 
@@ -376,7 +372,7 @@ describe("quickrank / rank", () => {
 		const s = setup();
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
 		await deliver(s, { emojis: [[emoji, s.sub10]] });
-		t.discord.refuseRoutes.set(GET_EMOJI, 1);
+		t.discord.refuseRoutes.set(ROUTES.getEmoji, 1);
 		const { menu } = await messageMenu(s);
 		expect(textOf(menu.data)).toMatch(
 			/^<:error:0> Something went wrong on my side/,
@@ -417,7 +413,7 @@ describe("quickrank / rank", () => {
 		const s = setup();
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
 		await deliver(s, { emojis: [[emoji, s.sub10]] });
-		t.discord.refuseRoutes.set(GET_EMOJI, 1);
+		t.discord.refuseRoutes.set(ROUTES.getEmoji, 1);
 		const panel = await Panel.open(
 			t.discord,
 			s.channel,
@@ -557,7 +553,8 @@ describe("quickrank / rank", () => {
 		// the bot adds ✅ for the ranker to confirm
 		const check = await t.discord.waitForCall(
 			(c) =>
-				c.route === PUT_MY_REACTION && c.params.message === target.id,
+				c.route === ROUTES.putMyReaction &&
+				c.params.message === target.id,
 			{ after: start },
 		);
 		expect(check.params.emoji).toBe("✅");
@@ -735,7 +732,7 @@ describe("quickrank / rank", () => {
 			t.discord.userReacts(target, by, emoji);
 			await t.discord.waitForCall(
 				(c) =>
-					c.route === PUT_MY_REACTION &&
+					c.route === ROUTES.putMyReaction &&
 					c.params.message === target.id,
 				{ after: start },
 			);
@@ -869,7 +866,7 @@ describe("quickrank / rank", () => {
 			t.discord.userReacts(header, s.owner, emoji);
 			await t.discord.waitForCall(
 				(c) =>
-					c.route === PUT_MY_REACTION &&
+					c.route === ROUTES.putMyReaction &&
 					c.params.message === header.id,
 				{ after: start },
 			);
@@ -965,7 +962,7 @@ describe("quickrank / rank", () => {
 			t.discord.userReacts(header, s.owner, emoji);
 			await t.discord.waitForCall(
 				(c) =>
-					c.route === PUT_MY_REACTION &&
+					c.route === ROUTES.putMyReaction &&
 					c.params.message === header.id,
 				{ after: start },
 			);
@@ -1013,9 +1010,12 @@ describe("quickrank / rank", () => {
 			const target = t.discord.userSends(s.channel, s.member, "my run");
 			const start = t.discord.mark();
 			t.discord.userReacts(target, s.owner, e10);
-			await t.discord.waitForCall((c) => c.route === PUT_MY_REACTION, {
-				after: start,
-			});
+			await t.discord.waitForCall(
+				(c) => c.route === ROUTES.putMyReaction,
+				{
+					after: start,
+				},
+			);
 			t.discord.userReacts(target, s.owner, e15);
 			t.discord.userReacts(target, s.owner, "✅");
 			const answer = await t.discord.waitForBotMessage(s.channel, {
@@ -1042,9 +1042,12 @@ describe("quickrank / rank", () => {
 			// the second comes before the bot has added its ✅
 			t.discord.userReacts(target, s.owner, e10);
 			t.discord.userReacts(target, s.owner, e15);
-			await t.discord.waitForCall((c) => c.route === PUT_MY_REACTION, {
-				after: start,
-			});
+			await t.discord.waitForCall(
+				(c) => c.route === ROUTES.putMyReaction,
+				{
+					after: start,
+				},
+			);
 			await sleep(200);
 			t.discord.userReacts(target, s.owner, "✅");
 			const answer = await t.discord.waitForBotMessage(s.channel, {
@@ -1055,7 +1058,10 @@ describe("quickrank / rank", () => {
 			// have joined it (whether it came before the collector started), so it gives
 			// SUB-10, perhaps SUB-15, each once.
 			expect(
-				t.discord.callsSince(start, (c) => c.route === PUT_MY_REACTION),
+				t.discord.callsSince(
+					start,
+					(c) => c.route === ROUTES.putMyReaction,
+				),
 			).toHaveLength(1);
 			expect(
 				t.discord.callsSince(

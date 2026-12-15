@@ -1,7 +1,7 @@
 // Style samples of legacy embeds: one with every field, and smaller ones to compare with
 // plain text and components v2 layouts.
 
-import { embed, md, none, raw } from "../../framework";
+import { embed, markup, noAnswer, raw } from "../../framework";
 import { discordCdn, markers } from "./images";
 import { sampleLabel, postSample, type Topic } from "./topic";
 
@@ -24,7 +24,7 @@ export const embedsTopic: Topic = {
 					},
 					title: "The title, which links to interpunct.info",
 					url: "https://interpunct.info",
-					description: md`The description has **bold**, *italic*, ${raw("`code`")}, a ${raw("[masked link](https://interpunct.info/help)")} and a mention: ${raw(`<@${ctx.user.id}>`)}.\n\nA second paragraph after an empty line.`,
+					description: markup`The description has **bold**, *italic*, ${raw("`code`")}, a ${raw("[masked link](https://interpunct.info/help)")} and a mention: ${raw(`<@${ctx.user.id}>`)}.\n\nA second paragraph after an empty line.`,
 					color: 0x5865f2,
 					fields: [
 						{ name: "Inline field", value: "First", inline: true },
@@ -76,6 +76,6 @@ export const embedsTopic: Topic = {
 				embed({ description: "The second embed.", color: 0x23a55a }),
 			],
 		});
-		return none;
+		return noAnswer;
 	},
 };

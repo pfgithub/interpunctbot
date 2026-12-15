@@ -10,7 +10,7 @@
 import {
 	container,
 	layout,
-	md,
+	markup,
 	mention,
 	row,
 	textBlock,
@@ -75,11 +75,11 @@ const at = (id: string, ping = false) => mention({ user: id, ping });
 function lobbyView<S>(l: Lobby<S>, seat: Seat): Layout<string> {
 	const who =
 		seat.invited === undefined
-			? md`${at(seat.host)} wants to play. Anyone can join.`
-			: md`${at(seat.host)} challenges ${at(seat.invited, true)}.`;
+			? markup`${at(seat.host)} wants to play. Anyone can join.`
+			: markup`${at(seat.host)} challenges ${at(seat.invited, true)}.`;
 	return layout([
 		container({}, [
-			textBlock(md`### ${l.title}\n${who}\n-# ${l.goal}`),
+			textBlock(markup`### ${l.title}\n${who}\n-# ${l.goal}`),
 			row<string>(
 				gameButton("join", "Join", "accept"),
 				gameButton("end", "Cancel", "deny"),
@@ -95,8 +95,8 @@ export function canceledView<S>(l: Lobby<S>, by?: string): Layout<string> {
 		container({}, [
 			textBlock(
 				by === undefined
-					? md`### ${l.title}\nCanceled.`
-					: md`### ${l.title}\nCanceled by ${at(by)}.`,
+					? markup`### ${l.title}\nCanceled.`
+					: markup`### ${l.title}\nCanceled by ${at(by)}.`,
 			),
 		]),
 	]);
@@ -123,8 +123,8 @@ async function lobbyPress<S>(
 		if (by !== seat.host && by !== seat.invited)
 			return refuse(
 				seat.invited === undefined
-					? md`Only ${at(seat.host)} can cancel.`.markdown
-					: md`Only ${at(seat.host)} or ${at(seat.invited)} can cancel.`
+					? markup`Only ${at(seat.host)} can cancel.`.markdown
+					: markup`Only ${at(seat.host)} or ${at(seat.invited)} can cancel.`
 							.markdown,
 			);
 		return { state: l.canceled(seat, by) };
@@ -133,8 +133,8 @@ async function lobbyPress<S>(
 	if (seat.invited !== undefined && by !== seat.invited)
 		return refuse(
 			by === seat.host
-				? md`Wait for ${at(seat.invited)} to join.`.markdown
-				: md`${at(seat.host)} challenged ${at(seat.invited)}, so only they can join.`
+				? markup`Wait for ${at(seat.invited)} to join.`.markdown
+				: markup`${at(seat.host)} challenged ${at(seat.invited)}, so only they can join.`
 						.markdown,
 		);
 	if (by === seat.host && name !== "join_anyway") {

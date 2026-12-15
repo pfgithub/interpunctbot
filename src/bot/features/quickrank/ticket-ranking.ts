@@ -5,7 +5,7 @@
 import {
 	canManageRole,
 	fail,
-	md,
+	markup,
 	mention,
 	message,
 	reply,
@@ -114,7 +114,7 @@ export const rankButton = route({
 		if (!ranks.length) return fail("There are no ranks you can give.");
 		return reply(
 			message(
-				md`Which ranks should ${mention({ user: r.member, ping: false })} get?`,
+				markup`Which ranks should ${mention({ user: r.member, ping: false })} get?`,
 				[
 					[
 						select({

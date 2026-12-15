@@ -1,0 +1,22 @@
+{
+	"name": "Example: award",
+	"command": "award",
+	"world": {
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "you"
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!award {owner} best owner"
+		}
+	]
+}

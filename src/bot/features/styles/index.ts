@@ -12,7 +12,7 @@ import {
 	type Feature,
 	defer,
 	fail,
-	md,
+	markup,
 	raw,
 	reply,
 	type GuildCtx,
@@ -53,12 +53,12 @@ async function list(ctx: GuildCtx) {
 	const lines = await Promise.all(
 		Object.entries(TOPICS).map(
 			async ([name, t]) =>
-				md`- ${await callOf(ctx, stylesCommand, { topic: name })}: ${t.summary}`,
+				markup`- ${await callOf(ctx, stylesCommand, { topic: name })}: ${t.summary}`,
 		),
 	);
 	return reply(
 		lines.reduce(
-			(all, l) => md`${all}\n${l}`,
+			(all, l) => markup`${all}\n${l}`,
 			raw(
 				"**Message styles**: one sample of every kind of message I send, to compare with the demo. Send one of these to post its samples here:",
 			),

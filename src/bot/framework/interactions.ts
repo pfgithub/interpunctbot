@@ -30,7 +30,7 @@ import {
 import { slashMention } from "./markup";
 import {
 	Text,
-	md,
+	markup,
 	message,
 	raw,
 	stripPosition,
@@ -464,7 +464,7 @@ async function run(
 		// a command that was removed: Discord can show it for a while after
 		await send(
 			fail(
-				md`This command no longer exists. To see the commands, use ${slashMention("help")}.`,
+				markup`This command no longer exists. To see the commands, use ${slashMention("help")}.`,
 			),
 		);
 		return "ok";

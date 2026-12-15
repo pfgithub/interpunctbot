@@ -1,0 +1,19 @@
+{
+	"name": "Example: color",
+	"command": "color",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!color #ff8800"
+		}
+	]
+}

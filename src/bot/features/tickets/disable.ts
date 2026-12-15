@@ -12,7 +12,7 @@ import {
 	container,
 	element,
 	layout,
-	md,
+	markup,
 	raw,
 	textBlock,
 	type Layout,
@@ -65,7 +65,7 @@ export const disableConfirmation = element<State, Answer, InServer>({
 	},
 	async update(state, msg, ctx) {
 		if (state.answer) return {};
-		const use = md`use ${await commandRef(ctx, "ticket")}`;
+		const use = markup`use ${await commandRef(ctx, "ticket")}`;
 		const early = checkAnswer(
 			ctx,
 			{ user: state.by, at: state.at ?? ctx.now() },

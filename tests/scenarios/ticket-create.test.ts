@@ -19,9 +19,6 @@ import { addTicketCategory, postTicketButton } from "../harness/tickets";
 import { sleep } from "../../src/lib/sleep";
 import { ROUTES } from "../harness/route-names";
 
-const PUT_REACTION =
-	"PUT /channels/:channel/messages/:message/reactions/:emoji/@me";
-
 describe("ticket creation: the CREATETICKET button", () => {
 	const t = useBot();
 
@@ -119,7 +116,8 @@ describe("ticket creation: the CREATETICKET button", () => {
 			.callsSince(
 				start,
 				(c) =>
-					c.route === PUT_REACTION && c.params.channel === channel.id,
+					c.route === ROUTES.putMyReaction &&
+					c.params.channel === channel.id,
 			)
 			.map((c) => c.params.emoji);
 	}
@@ -221,7 +219,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			"POST /interactions/:interaction/:token/callback",
 			ROUTES.createChannel,
 			ROUTES.postMessage,
-			PUT_REACTION,
+			ROUTES.putMyReaction,
 			"PATCH /webhooks/:app/:token/messages/@original",
 		]);
 	});
@@ -634,7 +632,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 					(c) =>
 						c.method !== "GET" &&
 						c.params.channel === channel.id &&
-						c.route !== PUT_REACTION,
+						c.route !== ROUTES.putMyReaction,
 				)
 				.map((c) =>
 					c.route === ROUTES.postMessage
@@ -785,7 +783,9 @@ describe("ticket creation: the CREATETICKET button", () => {
 			t.discord
 				.callsSince(start, (c) => c.params.channel === channel.id)
 				.map((c) => c.route)
-				.filter((r) => r !== PUT_REACTION && !r.startsWith("GET ")),
+				.filter(
+					(r) => r !== ROUTES.putMyReaction && !r.startsWith("GET "),
+				),
 		).toEqual([ROUTES.postMessage, "PATCH /channels/:channel"]);
 		expect((channel as { topic?: string }).topic).toBe(
 			`+ <@${s.member.id}>'s ticket`,

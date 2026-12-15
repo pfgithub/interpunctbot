@@ -1,0 +1,68 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`popover controls > area 1`] = `
+"<textarea data-f="3" rows="3">a
+b</textarea>"
+`;
+
+exports[`popover controls > area, long 1`] = `
+"<textarea data-f="3" rows="12" maxlength="4000">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</textarea>"
+`;
+
+exports[`popover controls > check, a flag's bit off 1`] = `"<input type="checkbox" data-f="3">"`;
+
+exports[`popover controls > check, a flag's bit on 1`] = `"<input type="checkbox" data-f="3" checked>"`;
+
+exports[`popover controls > check, missing 1`] = `"<input type="checkbox" data-f="3">"`;
+
+exports[`popover controls > check, on when missing 1`] = `"<input type="checkbox" data-f="3" checked>"`;
+
+exports[`popover controls > check, on when missing, false 1`] = `"<input type="checkbox" data-f="3">"`;
+
+exports[`popover controls > check, true 1`] = `"<input type="checkbox" data-f="3" checked>"`;
+
+exports[`popover controls > choice 1`] = `"<select data-f="3"><option value="1">Primary</option><option value="2" selected>Secondary</option></select>"`;
+
+exports[`popover controls > choice, none picked 1`] = `"<select data-f="3"><option value="1" selected>Primary</option><option value="2">Secondary</option></select>"`;
+
+exports[`popover controls > choice, the accessory's type 1`] = `"<select data-f="3"><option value="2">Button</option><option value="11" selected>Thumbnail</option></select>"`;
+
+exports[`popover controls > color, an accent 1`] = `"<div class="swatches"><button type="button" class="swatch none" data-f="3" data-color="none" title="None"></button><button type="button" class="swatch on" data-f="3" data-color="5793266" title="Blurple" style="--c:#5865f2"></button><button type="button" class="swatch" data-f="3" data-color="3447003" title="Blue" style="--c:#3498db"></button><button type="button" class="swatch" data-f="3" data-color="1752220" title="Teal" style="--c:#1abc9c"></button><button type="button" class="swatch" data-f="3" data-color="2336090" title="Green" style="--c:#23a55a"></button><button type="button" class="swatch" data-f="3" data-color="15774258" title="Yellow" style="--c:#f0b232"></button><button type="button" class="swatch" data-f="3" data-color="12871680" title="Orange (warnings)" style="--c:#c46800"></button><button type="button" class="swatch" data-f="3" data-color="14300988" title="Red (destructive)" style="--c:#da373c"></button><button type="button" class="swatch" data-f="3" data-color="15418782" title="Fuchsia" style="--c:#eb459e"></button><button type="button" class="swatch" data-f="3" data-color="10181046" title="Purple" style="--c:#9b59b6"></button><button type="button" class="swatch" data-f="3" data-color="8422542" title="Grey" style="--c:#80848e"></button><label class="swatch custom" title="Custom colour"><input type="color" data-f="3" value="#5865f2"></label></div>"`;
+
+exports[`popover controls > color, custom 1`] = `"<div class="swatches"><button type="button" class="swatch none" data-f="3" data-color="none" title="None"></button><button type="button" class="swatch" data-f="3" data-color="5793266" title="Blurple" style="--c:#5865f2"></button><button type="button" class="swatch" data-f="3" data-color="3447003" title="Blue" style="--c:#3498db"></button><button type="button" class="swatch" data-f="3" data-color="1752220" title="Teal" style="--c:#1abc9c"></button><button type="button" class="swatch" data-f="3" data-color="2336090" title="Green" style="--c:#23a55a"></button><button type="button" class="swatch" data-f="3" data-color="15774258" title="Yellow" style="--c:#f0b232"></button><button type="button" class="swatch" data-f="3" data-color="12871680" title="Orange (warnings)" style="--c:#c46800"></button><button type="button" class="swatch" data-f="3" data-color="14300988" title="Red (destructive)" style="--c:#da373c"></button><button type="button" class="swatch" data-f="3" data-color="15418782" title="Fuchsia" style="--c:#eb459e"></button><button type="button" class="swatch" data-f="3" data-color="10181046" title="Purple" style="--c:#9b59b6"></button><button type="button" class="swatch" data-f="3" data-color="8422542" title="Grey" style="--c:#80848e"></button><label class="swatch custom on" title="Custom colour" style="--c:#123456"><input type="color" data-f="3" value="#123456"></label></div>"`;
+
+exports[`popover controls > color, none 1`] = `"<div class="swatches"><button type="button" class="swatch none on" data-f="3" data-color="none" title="None"></button><button type="button" class="swatch" data-f="3" data-color="5793266" title="Blurple" style="--c:#5865f2"></button><button type="button" class="swatch" data-f="3" data-color="3447003" title="Blue" style="--c:#3498db"></button><button type="button" class="swatch" data-f="3" data-color="1752220" title="Teal" style="--c:#1abc9c"></button><button type="button" class="swatch" data-f="3" data-color="2336090" title="Green" style="--c:#23a55a"></button><button type="button" class="swatch" data-f="3" data-color="15774258" title="Yellow" style="--c:#f0b232"></button><button type="button" class="swatch" data-f="3" data-color="12871680" title="Orange (warnings)" style="--c:#c46800"></button><button type="button" class="swatch" data-f="3" data-color="14300988" title="Red (destructive)" style="--c:#da373c"></button><button type="button" class="swatch" data-f="3" data-color="15418782" title="Fuchsia" style="--c:#eb459e"></button><button type="button" class="swatch" data-f="3" data-color="10181046" title="Purple" style="--c:#9b59b6"></button><button type="button" class="swatch" data-f="3" data-color="8422542" title="Grey" style="--c:#80848e"></button><label class="swatch custom" title="Custom colour"><input type="color" data-f="3" value="#5865f2"></label></div>"`;
+
+exports[`popover controls > emoji, custom 1`] = `"<input type="text" data-f="3" value="&lt;a:x:1&gt;" placeholder="👋 or <:name:id>">"`;
+
+exports[`popover controls > emoji, unicode 1`] = `"<input type="text" data-f="3" value="👋" placeholder="👋 or <:name:id>">"`;
+
+exports[`popover controls > list 1`] = `"<div class="ef-list"><div class="ef-item"><input type="text" data-f="3" data-j="0" data-col="label" placeholder="Label" value="a"><input type="text" data-f="3" data-j="0" data-col="emoji" placeholder="Emoji" value="👋"><label class="ef-check"><input type="checkbox" data-f="3" data-j="0" data-col="default" checked> Default</label><span class="ef-item-tools"><button data-f="3" data-j="0" data-op="up" title="Move up">↑</button><button data-f="3" data-j="0" data-op="down" title="Move down">↓</button><button data-f="3" data-j="0" data-op="del" title="Remove">✕</button></span></div><div class="ef-item"><input type="text" data-f="3" data-j="1" data-col="label" placeholder="Label" value="b"><input type="text" data-f="3" data-j="1" data-col="emoji" placeholder="Emoji" value=""><label class="ef-check"><input type="checkbox" data-f="3" data-j="1" data-col="default"> Default</label><span class="ef-item-tools"><button data-f="3" data-j="1" data-op="up" title="Move up">↑</button><button data-f="3" data-j="1" data-op="down" title="Move down">↓</button><button data-f="3" data-j="1" data-op="del" title="Remove">✕</button></span></div><button data-f="3" data-op="add">+ Add</button></div>"`;
+
+exports[`popover controls > list, empty 1`] = `"<div class="ef-list"><button data-f="3" data-op="add">+ Add</button></div>"`;
+
+exports[`popover controls > number 1`] = `"<input type="number" data-f="3" value="2" min="0">"`;
+
+exports[`popover controls > text 1`] = `"<input type="text" data-f="3" value="a &quot;b&quot;" maxlength="80" placeholder="">"`;
+
+exports[`popover controls > text, no value 1`] = `"<input type="text" data-f="3" value="" placeholder="p">"`;

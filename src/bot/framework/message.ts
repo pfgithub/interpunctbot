@@ -25,7 +25,7 @@ export {
 	Text,
 	escapeNoPings,
 	escapeMarkdown,
-	md,
+	markup,
 	mention,
 	slashMention,
 	raw,
@@ -133,7 +133,7 @@ export type Poll = {
  * buttons carry. Only the fields that are set are sent: no `embeds` leaves an edited
  * message's embeds as they are, `embeds: []` removes them.
  */
-export type Msg<M = never> = {
+export type LegacyMessage<M = never> = {
 	text?: Text;
 	rows?: Row<M>[];
 	embeds?: readonly Embed[];
@@ -157,7 +157,7 @@ export type Msg<M = never> = {
 export function message(
 	text: string | Text | undefined,
 	rows?: Row<never>[],
-): Msg {
+): LegacyMessage {
 	return { text: text === undefined ? undefined : toText(text), rows };
 }
 
@@ -229,7 +229,10 @@ export function modal<M = never>(spec: Modal<M>): Modal<M> {
 }
 
 /** Replaces each `on` with the custom_id `encode` gives it. */
-export function resolveActions<M>(msg: Msg<M>, encode: (on: M) => string): Msg {
+export function resolveActions<M>(
+	msg: LegacyMessage<M>,
+	encode: (on: M) => string,
+): LegacyMessage {
 	return {
 		...msg,
 		rows: msg.rows?.map(
@@ -431,7 +434,7 @@ function uploadName(f: Upload): string {
  * attachments, poll and flags when they are set). The files themselves go separately
  * (wireFiles).
  */
-export function wireMessage(msg: Msg): WireMessage {
+export function wireMessage(msg: LegacyMessage): WireMessage {
 	const text = msg.text ?? new Text("");
 	const rows = msg.rows ?? [];
 	if (rows.length > MAX_ROWS)

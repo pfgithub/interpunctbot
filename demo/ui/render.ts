@@ -210,17 +210,21 @@ type ComponentsAt = {
 	inner: (parts: Component[]) => string;
 };
 
+/** A section's accessory: a thumbnail, a button, or nothing. */
+function accessoryHtml(acc: Component | undefined, at: ComponentsAt): string {
+	if (!acc) return "";
+	if (acc.type === COMPONENT.THUMBNAIL)
+		return spoiler(
+			media(acc.media?.url ?? "", "thumbnail", acc.description),
+			acc.spoiler,
+		);
+	return renderButton(acc, at.m, at.index);
+}
+
 /** A section: its texts, and the button or thumbnail beside them. */
 function section(c: Component, at: ComponentsAt): string {
 	const acc = c.accessory;
-	const side = !acc
-		? ""
-		: acc.type === COMPONENT.THUMBNAIL
-			? spoiler(
-					media(acc.media?.url ?? "", "thumbnail", acc.description),
-					acc.spoiler,
-				)
-			: renderButton(acc, at.m, at.index);
+	const side = accessoryHtml(acc, at);
 	// the accessory first: a thumbnail floats, and the texts wrap around it
 	return acc?.type === COMPONENT.THUMBNAIL
 		? `<div class="section with-thumbnail"><div class="accessory">${side}</div><div class="section-texts">${at.inner(c.components ?? [])}</div></div>`
@@ -338,6 +342,19 @@ export function renderPoll(p: Poll, ctx: RenderContext): string {
 		)}<div class="poll-footer">0 votes${p.duration ? ` • ${p.duration}h left` : ""}</div></div>`;
 }
 
+const EDITED = '<span class="edited">(edited)</span>';
+
+/** A message's text with its (edited) mark; a message still thinking has neither. */
+function contentHtml(
+	m: ViewMessage,
+	loading: boolean,
+	ctx: RenderContext,
+): string {
+	if (m.content)
+		return `<div class="content${isJumbo(m.content) ? " jumbo" : ""}">${renderMarkdown(m.content, ctx)}${m.edited ? EDITED : ""}</div>`;
+	return m.edited && !loading ? EDITED : "";
+}
+
 /** One message as the UI shows it. `grouped`: under the previous message by the same author. */
 export function renderMessage(
 	m: ViewMessage,
@@ -358,11 +375,7 @@ export function renderMessage(
 		loading
 			? `<div class="thinking">${author} is thinking<span class="dots">…</span></div>`
 			: "",
-		m.content
-			? `<div class="content${isJumbo(m.content) ? " jumbo" : ""}">${renderMarkdown(m.content, ctx)}${m.edited ? '<span class="edited">(edited)</span>' : ""}</div>`
-			: m.edited && !loading
-				? '<span class="edited">(edited)</span>'
-				: "",
+		contentHtml(m, loading, ctx),
 		...m.embeds.map((e) => renderEmbed(e, ctx)),
 		m.components.length
 			? `<div class="components${m.flags & FLAG.V2 ? " v2" : ""}">${renderComponents(m.components, m, ctx)}</div>`

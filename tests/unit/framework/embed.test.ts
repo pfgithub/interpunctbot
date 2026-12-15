@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { embed, wireEmbeds } from "../../../src/bot/framework/embed";
 import {
-	md,
+	markup,
 	mention,
 	message,
 	raw,
@@ -19,7 +19,7 @@ describe("embeds", () => {
 				title: "*a* title",
 				description: raw("*kept*"),
 				fields: [
-					{ name: "n_1", value: md`v ${"_x_"}`, inline: true },
+					{ name: "n_1", value: markup`v ${"_x_"}`, inline: true },
 					{ name: raw("**n2**"), value: "v2" },
 				],
 				footer: "1/3 *not markdown*",
@@ -121,7 +121,7 @@ describe("embeds", () => {
 			...message("hi"),
 			embeds: [
 				embed({
-					description: md`${mention({ user: "1", ping: true })}`,
+					description: markup`${mention({ user: "1", ping: true })}`,
 				}),
 			],
 		};

@@ -34,7 +34,7 @@ export type BoardGameState<T> =
 	| ({ mode: "joining" } & Joining)
 	| Playing<T>
 	| { mode: "canceled"; by?: string };
-export type Playing<T> = {
+type Playing<T> = {
 	mode: "playing";
 	state: T;
 	/** the game is over and a rematch was posted */
@@ -46,8 +46,8 @@ export const moreHelp = (url: string): Row<never> => [
 	button({ label: "More Help", url, disabled: false }),
 ];
 
-/** A board game's element and lobby, from its rules and how it draws its board. */
-export function boardGame<T>(def: {
+/** A board game: its rules and how it draws its board. */
+type BoardGameDef<T> = {
 	kind: string;
 	game: BoardRules<T>;
 	title: string;
@@ -68,33 +68,14 @@ export function boardGame<T>(def: {
 	turn: (state: T) => string;
 	/** Give Up by the player to move: the other player wins (changes `state`) */
 	giveUp: (state: T) => void;
-}): [Game<BoardGameState<T>>, Lobby<BoardGameState<T>>] {
-	const lobby: Lobby<BoardGameState<T>> = {
-		title: def.title,
-		goal: def.goal,
-		rules: true,
-		open: (seat) => ({
-			mode: "joining",
-			...joining(seat),
-		}),
-		begin: (host, guest) => ({
-			mode: "playing",
-			state: def.game.setup([{ id: host }, { id: guest }]),
-		}),
-		canceled: (_, by) => ({ mode: "canceled", by }),
-	};
-	const stageOf = (state: BoardGameState<T>): Stage<BoardGameState<T>> => {
-		if (state.mode === "joining")
-			return { is: "joining", seat: seatOf(state) };
-		if (state.mode === "canceled") return { is: "canceled", by: state.by };
-		if (!def.game.isOver(state.state)) return { is: "playing" };
-		return {
-			is: "over",
-			players: def.players(state.state),
-			rematched: state.rematch === true,
-			pressed: () => ({ ...state, rematch: true }),
-		};
-	};
+};
+
+/** A board game's element and lobby, from its rules and how it draws its board. */
+export function boardGame<T>(
+	def: BoardGameDef<T>,
+): [Game<BoardGameState<T>>, Lobby<BoardGameState<T>>] {
+	const lobby = boardLobby(def);
+	const stageOf = (state: BoardGameState<T>) => boardStage(def, state);
 	const el: Game<BoardGameState<T>> = element<BoardGameState<T>, string>({
 		kind: def.kind,
 		usageKey: GAME_USAGE_KEY,
@@ -133,27 +114,65 @@ export function boardGame<T>(def: {
 			});
 			if (shared) return shared;
 			if (state.mode !== "playing" || stage.is === "over") return over();
-			if (name === "give_up") {
-				if (def.turn(state.state) !== by)
-					return refuse("It's not your turn.");
-				def.giveUp(state.state);
-				return { state };
-			}
-			const pressed = valueOf(name, MOVE);
-			if (pressed !== undefined) {
-				const move = def.game
-					.moves(state.state)
-					.find((m) => m.button === pressed);
-				if (!move || move.player.id !== by)
-					return refuse("You can't make that move.");
-				return {
-					state: { mode: "playing", state: move.apply(state.state) },
-				};
-			}
-			return refuse("This button doesn't do anything in this game.");
+			return playPress(def, state, name, by);
 		},
 	});
 	return [el, lobby];
+}
+
+/** A board game's lobby: open for a second player, then the rules' first position. */
+function boardLobby<T>(def: BoardGameDef<T>): Lobby<BoardGameState<T>> {
+	return {
+		title: def.title,
+		goal: def.goal,
+		rules: true,
+		open: (seat) => ({
+			mode: "joining",
+			...joining(seat),
+		}),
+		begin: (host, guest) => ({
+			mode: "playing",
+			state: def.game.setup([{ id: host }, { id: guest }]),
+		}),
+		canceled: (_, by) => ({ mode: "canceled", by }),
+	};
+}
+
+/** Where a board game is: joining, canceled, being played or over. */
+function boardStage<T>(
+	def: BoardGameDef<T>,
+	state: BoardGameState<T>,
+): Stage<BoardGameState<T>> {
+	if (state.mode === "joining") return { is: "joining", seat: seatOf(state) };
+	if (state.mode === "canceled") return { is: "canceled", by: state.by };
+	if (!def.game.isOver(state.state)) return { is: "playing" };
+	return {
+		is: "over",
+		players: def.players(state.state),
+		rematched: state.rematch === true,
+		pressed: () => ({ ...state, rematch: true }),
+	};
+}
+
+/** A press during play: Give Up by the player to move, or a move button. */
+function playPress<T>(
+	def: BoardGameDef<T>,
+	state: Playing<T>,
+	name: string,
+	by: string,
+): GameUpdate<BoardGameState<T>> {
+	if (name === "give_up") {
+		if (def.turn(state.state) !== by) return refuse("It's not your turn.");
+		def.giveUp(state.state);
+		return { state };
+	}
+	const pressed = valueOf(name, MOVE);
+	if (pressed === undefined)
+		return refuse("This button doesn't do anything in this game.");
+	const move = def.game.moves(state.state).find((m) => m.button === pressed);
+	if (!move || move.player.id !== by)
+		return refuse("You can't make that move.");
+	return { state: { mode: "playing", state: move.apply(state.state) } };
 }
 
 /** A move button: enabled when the move is there. */

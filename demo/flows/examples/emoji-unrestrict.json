@@ -1,0 +1,31 @@
+{
+	"name": "Example: emoji unrestrict",
+	"command": "emoji unrestrict",
+	"description": "After restricting :pog: to vip.",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		],
+		"roles": [
+			{
+				"name": "vip"
+			}
+		],
+		"emojis": ["pog"]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!emoji restrict {:pog:} {@vip}"
+		},
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!emoji unrestrict {:pog:}"
+		}
+	]
+}

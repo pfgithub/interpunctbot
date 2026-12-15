@@ -9,7 +9,7 @@ import {
 	button,
 	fail,
 	message,
-	none,
+	noAnswer,
 	route,
 	type Ctx,
 	type Response,
@@ -36,7 +36,7 @@ export const closeButton = route({
 		if (closed === "closing")
 			return fail("This ticket is already closing.");
 		if (closed === "gone") return fail(NOT_A_TICKET);
-		return none; // the notice in the channel says who closed it
+		return noAnswer; // the notice in the channel says who closed it
 	},
 });
 
@@ -69,7 +69,7 @@ export const claimButton = route({
 		if (name === ticketName(ctx.user.id))
 			return fail("You can't claim your own ticket.");
 		await claimTicket(ctx, ctx.channelId, config, ctx.user);
-		return none;
+		return noAnswer;
 	},
 });
 

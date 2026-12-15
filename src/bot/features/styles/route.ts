@@ -4,7 +4,7 @@
 // elements (interactions.ts, games.ts, errors-panel.ts).
 
 import {
-	md,
+	markup,
 	mention,
 	raw,
 	reply,
@@ -19,7 +19,7 @@ import { ERRORS, errorSample, type ErrorKind } from "./errors";
 function choices(ctx: Ctx, values: string[], kind: string): Text {
 	const one = (v: string): Text => {
 		// ids come from Discord (an entity select's values); anything else is shown as text
-		if (!/^\d+$/.test(v) || kind === "string") return md`${v}`;
+		if (!/^\d+$/.test(v) || kind === "string") return markup`${v}`;
 		if (kind === "channel") return raw(`<#${v}>`);
 		const user =
 			kind === "user" || (kind === "mentionable" && !!ctx.input?.user(v));
@@ -30,7 +30,7 @@ function choices(ctx: Ctx, values: string[], kind: string): Text {
 	if (!values.length) return raw("nothing");
 	return values
 		.map(one)
-		.reduce((all, t, i) => (i === 0 ? t : md`${all}, ${t}`));
+		.reduce((all, t, i) => (i === 0 ? t : markup`${all}, ${t}`));
 }
 
 /** The custom_id's tags after STYLES (on messages already posted, so they stay). */
@@ -69,12 +69,12 @@ export const sampleRoute = route({
 				return errorSample(ctx, p.error);
 			case "press":
 				return reply(
-					md`You pressed ${p.name}. Only you can see this answer.`,
+					markup`You pressed ${p.name}. Only you can see this answer.`,
 					{ visibility: "private" },
 				);
 			case "choice":
 				return reply(
-					md`You chose ${choices(ctx, p.values, p.select)} in the ${p.select} select menu.`,
+					markup`You chose ${choices(ctx, p.values, p.select)} in the ${p.select} select menu.`,
 					{ visibility: "private" },
 				);
 		}

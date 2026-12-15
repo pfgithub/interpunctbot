@@ -276,7 +276,7 @@ export function helpPage(page: CommandPage, title: string): RegisteredPage {
 				)
 				.join("\n{Nothing}\n"),
 		summaries: {
-			title: docsPath.slice(docsPath.lastIndexOf("/") + 1),
+			title,
 			usage: "{Command|" + page.usage + "|" + docsPath + "}",
 			description: docs.description,
 		},

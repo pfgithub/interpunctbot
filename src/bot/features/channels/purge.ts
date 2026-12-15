@@ -18,7 +18,7 @@ import {
 	emoji,
 	fail,
 	finished,
-	md,
+	markup,
 	message,
 	raw,
 	readAsked,
@@ -134,7 +134,7 @@ export const answerRoute = route<Answer, InServer>({
 	},
 	async handle(ctx, a) {
 		const early = checkAnswer(ctx, a, {
-			use: md`use ${await callOf(ctx, purge)}`,
+			use: markup`use ${await callOf(ctx, purge)}`,
 			does: "delete messages",
 			nothing: "nothing was deleted",
 		});
@@ -143,7 +143,7 @@ export const answerRoute = route<Answer, InServer>({
 			return finished("Canceled. Nothing was deleted.");
 		if (a.answer === "always") await skipAsks(ctx, ASK);
 		const done = await deleteLast(ctx, a.count, ctx.message?.id);
-		return finished(md`${raw(emoji("success"))} ${done}`);
+		return finished(markup`${raw(emoji("success"))} ${done}`);
 	},
 });
 

@@ -6,7 +6,7 @@ import fs from "node:fs";
 import {
 	answerFirst,
 	slashMention,
-	none,
+	noAnswer,
 	raw,
 	reply,
 	type Ctx,
@@ -61,7 +61,7 @@ export async function randomWord(
 ): Promise<Response> {
 	const say = (text: string) =>
 		ctx.discord.send(ctx.channelId, { text: raw(text) });
-	let answer: Response = none;
+	let answer: Response = noAnswer;
 	if (custom !== undefined) {
 		const have = trophies.members.get(ctx.user.id) ?? 0;
 		if (have < CUSTOM_WORD_COST)

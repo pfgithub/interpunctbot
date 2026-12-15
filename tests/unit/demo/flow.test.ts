@@ -15,6 +15,8 @@ import { FlowSession } from "../../../demo/flow/runner";
 import { waitForBot } from "../../../demo/flow/wait";
 import {
 	buildSlashOptions,
+	mentionSigil,
+	OPTION,
 	type SlashCommandDef,
 } from "../../../demo/flow/slash";
 import {
@@ -689,6 +691,30 @@ describe("matching a message's text", () => {
 	});
 });
 
+describe("templates in a step's text", () => {
+	let discord: FakeDiscord | undefined;
+	afterEach(async () => {
+		await discord?.stop();
+		discord = undefined;
+	});
+
+	it("{:emoji:} is the world's custom emoji, not a member's name", async () => {
+		discord = await FakeDiscord.start();
+		const s = new FlowSession(
+			discord,
+			{ users: [{ name: "owner", owner: true }], emojis: ["pog"] },
+			{ firstMs: 50 },
+		);
+		await s.start();
+		const pog = s.emojis.get("pog")!;
+		expect(s.expand("{:pog:} {owner}")).toBe(
+			`<:pog:${pog.id}> <@${s.user("owner").id}>`,
+		);
+		// an emoji the world doesn't have stays as it is
+		expect(s.expand("{:nope:}")).toBe("{:nope:}");
+	});
+});
+
 describe("a button's text and a flow text as typed", () => {
 	it("buttonText: emoji then label", () => {
 		const b = (emoji?: Component["emoji"], label?: string): Component => ({
@@ -718,5 +744,15 @@ describe("a button's text and a flow text as typed", () => {
 	});
 	it("typed writes an emoji template as :name:", () => {
 		expect(typed("{:wave:}")).toBe(":wave:");
+	});
+});
+
+describe("mentionSigil", () => {
+	it("# for a channel option, @ for a user, role or mentionable, else nothing", () => {
+		expect(mentionSigil(OPTION.CHANNEL)).toBe("#");
+		for (const t of [OPTION.USER, OPTION.ROLE, OPTION.MENTIONABLE])
+			expect(mentionSigil(t)).toBe("@");
+		expect(mentionSigil(OPTION.STRING)).toBe("");
+		expect(mentionSigil(undefined)).toBe("");
 	});
 });
