@@ -1,0 +1,31 @@
+{
+	"name": "Example: autopublish add",
+	"command": "autopublish add",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			},
+			{
+				"name": "news",
+				"type": "announcement"
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"slash": "autopublish add",
+			"options": {
+				"channel": "news"
+			}
+		}
+	]
+}
