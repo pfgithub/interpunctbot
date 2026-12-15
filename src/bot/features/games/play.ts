@@ -91,13 +91,13 @@ function twoPlayer<S>(
 	game: Game<S>,
 	lobby: Lobby<S>,
 	about: string,
-	fun = true,
+	opts: Pick<Entry, "fun"> = { fun: true },
 ): Entry {
 	return {
 		name: lobby.title,
 		about,
 		players: "two",
-		fun,
+		fun: opts.fun,
 		async launch(ctx, { opponent }) {
 			const me = ctx.user.id;
 			if (opponent !== me)
@@ -185,7 +185,7 @@ const GAMES = {
 		rockPaperScissors,
 		rockPaperScissorsLobby,
 		"Both pick at once; the picks show when both are in.",
-		false,
+		{ fun: false },
 	),
 	trivia: {
 		name: "Trivia",
