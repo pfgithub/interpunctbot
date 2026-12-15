@@ -138,7 +138,11 @@ export function startBot(bot: Bot): void {
 			} catch (e) {
 				const code = discordErrorCode(e);
 				// 50001 Missing Access: not a member; 10004 Unknown Guild: deleted
-				if (code === 50001 || code === 10004) return false;
+				if (
+					code === d.RESTJSONErrorCodes.MissingAccess ||
+					code === d.RESTJSONErrorCodes.UnknownGuild
+				)
+					return false;
 				throw e;
 			}
 		},

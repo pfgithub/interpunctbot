@@ -1,3 +1,4 @@
+import { ApplicationCommandType } from "discord-api-types/v10";
 // Slash command mentions: Discord shows `</name sub:id>` as the command, clickable, and a
 // click puts it in the user's message box. The id is the top-level command's id, which
 // Discord gives each application's registration (the development and production bots'
@@ -6,8 +7,6 @@
 //
 // No imports from the bot: the docs renderers (src/docs/markup/) and the framework's markup
 // both use it.
-
-import { ApplicationCommandType } from "discord-api-types/v10";
 
 /** top-level command name → its id, for this application */
 const ids = new Map<string, string>();

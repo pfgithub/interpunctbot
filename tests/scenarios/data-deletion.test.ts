@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { openDb, useBot } from "../harness/bot";
+import { sleep } from "../harness/helpers";
 
 // Privacy policy promise: when the bot is removed from a server, that server's data is
 // deleted (Database.deleteAllData). Not right away (src/db/guild-deletion.ts): after 10
@@ -32,7 +33,6 @@ describe("data deletion when the bot leaves a server", () => {
 		},
 	});
 	const DAY = 24 * 60 * 60 * 1000;
-	const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 	async function seed() {
 		const guild = t.discord.createGuild();

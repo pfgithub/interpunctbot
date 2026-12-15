@@ -11,6 +11,7 @@ import {
 	type RoleProblem,
 } from "./buttons";
 import {
+	docsUrl,
 	canManageRole,
 	denial,
 	raw,
@@ -182,8 +183,7 @@ function panelButton(
 		return {
 			...common,
 			url: bad
-				? "https://interpunct.info/invalid-url?reason=" +
-					encodeURIComponent(bad)
+				? docsUrl("/invalid-url") + "?reason=" + encodeURIComponent(bad)
 				: action.url!,
 		};
 	}
