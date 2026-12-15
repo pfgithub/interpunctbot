@@ -53,9 +53,9 @@ jobs:
               run: nix flake check --no-build
             - name: Build the bot package
               run: nix build .#default --no-link -L
-            # the alert and recording rules (no KVM needed)
-            - name: Monitoring rules
-              run: nix build .#checks.x86_64-linux.monitoring-rules --no-link -L
+            # the alert and recording rules, and the older option names (no KVM needed)
+            - name: Monitoring rules and option names
+              run: nix build --no-link -L .#checks.x86_64-linux.monitoring-rules .#checks.x86_64-linux.option-names
     nixos-vm-tests:
         # the NixOS VM tests: the module with Postgres and the fake Discord (vm), monitoring
         # behind Caddy (vm-monitoring) and the deploy script's switch and rollback (deploy).
