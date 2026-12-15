@@ -21,6 +21,7 @@ import {
 	findButton,
 	findSelect,
 	messageTranscript,
+	namePattern,
 	plainText,
 	type Component,
 	type Names,
@@ -619,5 +620,15 @@ describe("waitForBot", () => {
 		} finally {
 			clearInterval(timer);
 		}
+	});
+});
+
+describe("channel names in flows", () => {
+	it("* matches any text; everything else is literal", () => {
+		const re = namePattern("ticket-*.log");
+		expect(re.test("ticket-42.log")).toBe(true);
+		expect(re.test("ticket-.log")).toBe(true);
+		expect(re.test("ticket-42xlog")).toBe(false);
+		expect(re.test("a-ticket-42.log")).toBe(false);
 	});
 });

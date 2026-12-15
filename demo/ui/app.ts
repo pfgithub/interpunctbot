@@ -5,9 +5,11 @@
 
 import {
 	allComponents,
+	CHANNEL,
 	COMPONENT,
 	findButton,
 	FLAG,
+	namePattern,
 	type ViewMessage,
 } from "../flow/view.ts";
 import {
@@ -216,15 +218,10 @@ function channelNamed(
 	where: string,
 	categories = false,
 ): ChannelRow | undefined {
-	const re = new RegExp(
-		"^" +
-			where
-				.split("*")
-				.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-				.join(".*") +
-			"$",
+	const re = namePattern(where);
+	const rows = allChannels().filter(
+		(c) => categories || c.type !== CHANNEL.CATEGORY,
 	);
-	const rows = allChannels().filter((c) => categories || c.type !== 4);
 	return (
 		rows.findLast((c) => c.key === where || c.name === where) ??
 		rows.findLast((c) => re.test(c.key) || re.test(c.name))
@@ -319,7 +316,8 @@ function render(): void {
 	const rows = allChannels();
 	if (!rows.some((c) => c.key === channelKey && c.viewers.has(me)))
 		channelKey =
-			rows.find((c) => c.type !== 4 && c.viewers.has(me))?.key ?? "";
+			rows.find((c) => c.type !== CHANNEL.CATEGORY && c.viewers.has(me))
+				?.key ?? "";
 	$("#status").textContent = state.sides
 		.map((s) => `${s.label}: ${s.status === "ready" ? s.ref : s.status}`)
 		.join(" · ");
@@ -346,7 +344,7 @@ function render(): void {
 function renderChannels(rows: ChannelRow[]): void {
 	const sides = state!.sides;
 	const visibleChannels = rows.filter(
-		(c) => c.type !== 4 && c.viewers.has(me),
+		(c) => c.type !== CHANNEL.CATEGORY && c.viewers.has(me),
 	);
 	// a channel only some sides have (one side made it): which
 	const only = (c: ChannelRow) =>
@@ -355,7 +353,7 @@ function renderChannels(rows: ChannelRow[]): void {
 			: "";
 	const item = (c: ChannelRow) =>
 		`<div class="channel${c.key === channelKey ? " active" : ""}" data-act="channel" data-key="${escapeHtml(c.key)}" data-name="${escapeHtml(c.name)}"><span class="hash">#</span>${escapeHtml(c.name)}${only(c)}</div>`;
-	const categories = rows.filter((c) => c.type === 4);
+	const categories = rows.filter((c) => c.type === CHANNEL.CATEGORY);
 	draw(
 		"#channels",
 		visibleChannels
@@ -1009,7 +1007,9 @@ function entities(s: SideState) {
 	return {
 		users: s.members.map((m) => m.name),
 		roles: s.roles.filter((r) => r.name !== "@everyone").map((r) => r.name),
-		channels: s.channels.filter((c) => c.type !== 4).map((c) => c.name),
+		channels: s.channels
+			.filter((c) => c.type !== CHANNEL.CATEGORY)
+			.map((c) => c.name),
 		names: Object.fromEntries(
 			[...s.members, ...s.roles, ...s.channels].map((x) => [
 				x.id,

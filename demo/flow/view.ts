@@ -127,6 +127,21 @@ export const COMPONENT = {
 	CHECKBOX: 23,
 } as const;
 
+/** Channel types the demo tells apart. */
+export const CHANNEL = { CATEGORY: 4 } as const;
+
+/** A channel name as a flow writes it: `*` matches any text. */
+export function namePattern(name: string): RegExp {
+	return new RegExp(
+		"^" +
+			name
+				.split("*")
+				.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+				.join(".*") +
+			"$",
+	);
+}
+
 const SELECTS: readonly number[] = [
 	COMPONENT.STRING_SELECT,
 	COMPONENT.USER_SELECT,

@@ -44,6 +44,7 @@ import {
 	findButton,
 	findSelect,
 	messageTranscript,
+	namePattern,
 	type Component,
 	type NameKind,
 	type Names,
@@ -321,14 +322,7 @@ export class FlowSession {
 	/** The channel called `name` (templates expanded; `*` matches anything), newest first. */
 	channel(name: string): FakeChannel {
 		const want = this.expand(name);
-		const re = new RegExp(
-			"^" +
-				want
-					.split("*")
-					.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-					.join(".*") +
-				"$",
-		);
+		const re = namePattern(want);
 		const live = [...this.discord.channels.values()].filter(
 			(c) => c.guild_id === this.guild.id && re.test(c.name),
 		);
