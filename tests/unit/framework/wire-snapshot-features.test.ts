@@ -11,7 +11,7 @@ import { Framework } from "../../../src/bot/framework/framework";
 import { wireMessage } from "../../../src/bot/framework/message";
 import type { TextMessage } from "../../../src/bot/framework/text";
 import { fakeDocs, fakeGuildState, testCtx } from "../test-ctx";
-import { guildPayload, memoryElements, role } from "./helpers";
+import { guildPayload, memoryElements, role } from "./guild-payload";
 import { settings } from "../../../src/bot/features/settings";
 import { autoban } from "../../../src/bot/features/autoban";
 import { tickets } from "../../../src/bot/features/tickets";

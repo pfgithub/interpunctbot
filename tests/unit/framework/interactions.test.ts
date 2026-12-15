@@ -16,7 +16,7 @@ import {
 import { internalErrorText } from "../../../src/bot/framework/errors";
 import { Framework } from "../../../src/bot/framework/framework";
 import { testCtx } from "../test-ctx";
-import { memoryElements } from "./helpers";
+import { memoryElements } from "./guild-payload";
 import type { ReactionCtx } from "../../../src/bot/framework/events";
 
 const docs = { usage: "t", description: "T", examples: [] };

@@ -30,7 +30,7 @@ import { wireView } from "../../../src/bot/framework/view";
 import { fakeDocs, fakeGuildState, testCtx } from "../test-ctx";
 import { frameworkTest } from "../../fixtures/features/fwtest";
 import { autodelete } from "../../../src/bot/features/autodelete";
-import { guildPayload, memoryElements, role } from "./helpers";
+import { guildPayload, memoryElements, role } from "./guild-payload";
 
 const rules: AutodeleteRule[] = [];
 vi.mock("../../../src/bot/features/autodelete/storage", async (original) => ({

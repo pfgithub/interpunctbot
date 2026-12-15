@@ -14,7 +14,7 @@ import { button, modal } from "../../../src/bot/framework/message";
 import { labelled, textInput } from "../../../src/bot/framework/modal";
 import { reply, type Response } from "../../../src/bot/framework/response";
 import { testCtx } from "../test-ctx";
-import { memoryDb, memoryElements } from "./helpers";
+import { memoryDb, memoryElements } from "./guild-payload";
 
 type Msg = { t: "add"; n: number } | { t: "say"; text: string };
 const counter = element<{ count: number }, Msg>({
