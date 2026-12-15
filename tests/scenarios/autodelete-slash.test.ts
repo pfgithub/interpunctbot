@@ -17,6 +17,7 @@ import {
 	type FakeMessage,
 } from "../harness/fake-discord";
 import { lastMessage, panelSession, play } from "../harness/panels";
+import { sleep } from "../harness/helpers";
 
 const DELETE_ROUTE = "DELETE /channels/:channel/messages/:message";
 /** a guild whose autodelete limit is 1 (seeded) */
@@ -111,7 +112,7 @@ describe("/autodelete", () => {
 		);
 	}
 	async function expectNotDeleted(msg: FakeMessage, waitMs: number) {
-		await new Promise((r) => setTimeout(r, waitMs));
+		await sleep(waitMs);
 		expect(
 			t.discord.calls.filter(
 				(c) => c.route === DELETE_ROUTE && c.params.message === msg.id,
@@ -425,7 +426,7 @@ describe("/autodelete", () => {
 		// the third rule queues the delete of a muted member's message only
 		const muted = t.discord.userSends(s.auto, s.member, "deleted later");
 		t.discord.userSends(s.auto, s.mod, "kept");
-		await new Promise((r) => setTimeout(r, 500));
+		await sleep(500);
 		expect(
 			await t.bot.query<{ key: string }>(
 				"select key from timed_events where guild_id = ?",

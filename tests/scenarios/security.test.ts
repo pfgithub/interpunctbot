@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useBot, dbJson } from "../harness/bot";
-import { botRoleOf, ROUTES } from "../harness/helpers";
+import { ROUTES, botRoleOf, sleep } from "../harness/helpers";
 import {
 	Perm,
 	effectivePings,
@@ -92,7 +92,7 @@ describe("security audit", () => {
 		expect(textOf(warning.data)).toContain(
 			"I took the mentions out: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.",
 		);
-		await new Promise((r) => setTimeout(r, 300));
+		await sleep(300);
 		const after = t.discord.mark();
 		t.discord.userSends(s.general, s.member, "hi");
 		const post = await t.discord.waitForCall(
@@ -189,7 +189,7 @@ describe("security audit", () => {
 	/** The last answer to an interaction, once it has settled (a redraw, then any warning). */
 	async function answer(ix: { id: string }): Promise<string> {
 		await t.discord.waitForInteractionResponse(ix);
-		await new Promise((r) => setTimeout(r, 300));
+		await sleep(300);
 		const last = t.discord.interactionResponses.get(ix.id)!.at(-1);
 		const text = t.discord.redact(textOf(last.data ?? {}));
 		// a page redrawn without a warning: the change was taken
@@ -318,7 +318,7 @@ describe("security audit", () => {
 		const botRole = botRoleOf(s.guild);
 		botRole.position = 100; // above the ranks' roles, so quickrank gets to the name
 		s.guild.setRolePermissions(botRole, botRole.permissions);
-		await new Promise((r) => setTimeout(r, 300));
+		await sleep(300);
 		const replies = await savedReplies(s);
 		const ranks = await quickrank(s);
 		const entries: [string, Record<string, string>][] = [];

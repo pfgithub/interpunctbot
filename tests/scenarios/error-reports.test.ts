@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { storedDeleteRule } from "../harness/autodelete";
 import { useBot } from "../harness/bot";
+import { sleep } from "../harness/helpers";
 
 // Error reports (src/observability/report-error.ts): deduplicated per guild by
 // fingerprint, ids-only context, purged after ~30 days, and never any message
@@ -121,7 +122,7 @@ describe("error reports", () => {
 			await t.discord.waitForBotMessage(s.general, { after: start });
 		}
 		t.discord.webhookSends(s.general, "PluralKit proxy", `hello ${secret}`);
-		await new Promise((r) => setTimeout(r, 500));
+		await sleep(500);
 
 		// nothing crashed (ip!crash with an argument is a usage error)
 		expect(

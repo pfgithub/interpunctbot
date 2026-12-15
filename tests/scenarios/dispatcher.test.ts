@@ -14,6 +14,7 @@ import {
 } from "../harness/fake-discord";
 import { FlowSession } from "../../demo/flow/runner";
 import type { Step } from "../../demo/flow/format";
+import { sleep } from "../harness/helpers";
 
 const POST_MSG = "POST /channels/:channel/messages";
 const GET_MSG = "GET /channels/:channel/messages/:message";
@@ -487,7 +488,7 @@ describe("dispatcher", () => {
 			const s = await ticketSetup();
 			t.discord.allowPings(); // the pinned text is the owner's to choose
 			await keepAtBottom(s, "pinned text");
-			await new Promise((r) => setTimeout(r, 5500)); // pinbottom waits 5 s between sends
+			await sleep(5500); // pinbottom waits 5 s between sends
 
 			const start = t.discord.mark();
 			t.discord.userSends(s.ticket, s.member, "ip!test");
@@ -522,7 +523,7 @@ describe("dispatcher", () => {
 			const s = await ticketSetup();
 			t.discord.allowPings();
 			await keepAtBottom(s, "pinned text");
-			await new Promise((r) => setTimeout(r, 5500));
+			await sleep(5500);
 
 			const start = t.discord.mark();
 			t.discord.webhookSends(s.ticket, "hook", "from a webhook");
@@ -550,7 +551,7 @@ describe("dispatcher", () => {
 			await t.discord.barrier(channel);
 			const start = t.discord.mark();
 			t.discord.userReacts(target, reactor, emoji);
-			await new Promise((r) => setTimeout(r, 300));
+			await sleep(300);
 			return start;
 		}
 
@@ -580,7 +581,7 @@ describe("dispatcher", () => {
 				(c) => c.route === "POST /guilds/:guild/channels",
 				{ after: start },
 			);
-			await new Promise((r) => setTimeout(r, 500));
+			await sleep(500);
 			// quickrank would have added ✅ to the invitation for the ranker to confirm
 			expect(
 				t.discord

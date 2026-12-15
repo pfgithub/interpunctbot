@@ -10,6 +10,7 @@ import { storedDeleteRule } from "../harness/autodelete";
 import { useBot } from "../harness/bot";
 import { type FakeChannel, type FakeUser } from "../harness/fake-discord";
 import { ownGet } from "../../src/lib/safekeys";
+import { sleep } from "../harness/helpers";
 
 type Totals = Record<string, { count: number; guilds: number }>;
 
@@ -100,7 +101,7 @@ describe("usage counters", () => {
 	 * second): take this as the baseline before the actions a test counts.
 	 */
 	async function settled(): Promise<Totals> {
-		await new Promise((r) => setTimeout(r, 1500));
+		await sleep(1500);
 		return await totals();
 	}
 
@@ -130,7 +131,7 @@ describe("usage counters", () => {
 			Date.now() < deadline &&
 			JSON.stringify(growth(now)) !== JSON.stringify(expected)
 		) {
-			await new Promise((r) => setTimeout(r, 200));
+			await sleep(200);
 			now = await totals();
 		}
 		expect(growth(now)).toEqual(expected);

@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { rowsOf } from "../harness/layout";
 import { type FakeMessage, type FakeUser } from "../harness/fake-discord";
+import { sleep } from "../harness/helpers";
 
 type Totals = Map<string, number>;
 
@@ -29,7 +30,7 @@ describe("games' usage counters", () => {
 
 	/** Totals once the bot has flushed everything done so far (it flushes every second). */
 	async function settled(): Promise<Totals> {
-		await new Promise((r) => setTimeout(r, 1500));
+		await sleep(1500);
 		return await totals();
 	}
 
@@ -93,7 +94,7 @@ describe("games' usage counters", () => {
 			(help2.components as any[])[0].components[0].custom_id,
 		);
 
-		await new Promise((r) => setTimeout(r, 2500));
+		await sleep(2500);
 		expect(growth(before, await totals())).toMatchSnapshot();
 	});
 });

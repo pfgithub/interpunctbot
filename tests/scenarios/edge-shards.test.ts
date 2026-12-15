@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { freePort, useBot } from "../harness/bot";
 import { shardOf, snowflake } from "../harness/fake-discord";
 import { edgeSocketPath } from "../../src/edge/socket-path";
+import { sleep } from "../harness/helpers";
 
 describe("edge with two shards", () => {
 	const t = useBot({ shards: 2 });
@@ -67,7 +68,7 @@ describe("edge with two shards", () => {
 		await vi.waitFor(() => expect(t.discord.identifies.length).toBe(4), {
 			timeout: 15_000,
 		});
-		await new Promise((r) => setTimeout(r, 500));
+		await sleep(500);
 		expect(joins()).toEqual([]);
 		// and the bot answers on both shards after the restart
 		for (const shard of [0, 1]) {
@@ -289,7 +290,7 @@ describe("edge with two bot processes", () => {
 			).toBe(true),
 		);
 		await vi.waitFor(() => expect(chunks()).toBe(5));
-		await new Promise((r) => setTimeout(r, 200));
+		await sleep(200);
 		expect(chunks()).toBe(5);
 
 		// leaving closes that shard only

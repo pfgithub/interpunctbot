@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { sleep } from "../harness/helpers";
 
 describe("usage counters on shutdown", () => {
 	const t = useBot();
@@ -18,7 +19,7 @@ describe("usage counters on shutdown", () => {
 			t.discord.userSends(general, guild.owner, "ip!ping");
 			await t.discord.waitForBotMessage(general, { after: start });
 		}
-		await new Promise((r) => setTimeout(r, 500));
+		await sleep(500);
 		expect(await t.bot.query("select * from usage_daily")).toEqual([]);
 
 		expect(await t.bot.kill("SIGTERM")).toBe(0);

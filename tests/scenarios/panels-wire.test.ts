@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { botRoleOf } from "../harness/helpers";
+import { botRoleOf, sleep } from "../harness/helpers";
 import { Perm, type FakeMessage, type FakeUser } from "../harness/fake-discord";
 import { wireSince } from "../harness/wire";
 
@@ -72,7 +72,7 @@ describe("panels on the wire", () => {
 
 	/** Waits 300 ms: for a command's later messages, or for the bot to apply a gateway update. */
 	async function settle() {
-		await new Promise((r) => setTimeout(r, 300));
+		await sleep(300);
 	}
 
 	async function click(msg: FakeMessage, user: FakeUser, customId: string) {

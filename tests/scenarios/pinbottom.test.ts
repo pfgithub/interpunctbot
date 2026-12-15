@@ -10,6 +10,7 @@ import { dbJson, useBot } from "../harness/bot";
 import { Perm, type FakeChannel } from "../harness/fake-discord";
 import { FlowSession } from "../../demo/flow/runner";
 import type { Step, World } from "../../demo/flow/format";
+import { sleep } from "../harness/helpers";
 
 const POST_MSG = "POST /channels/:channel/messages";
 const DELETE_MSG = "DELETE /channels/:channel/messages/:message";
@@ -90,7 +91,7 @@ describe("pinbottom", () => {
 		// within 5 s of that post, a message posts it again once the 5 s are over
 		const chatted = t.discord.mark();
 		expect(await chat(s, other)).toEqual([]);
-		await new Promise((r) => setTimeout(r, 5200));
+		await sleep(5200);
 		expect(botActivity(chatted, other)).toEqual(["post: rules", "delete"]);
 	}, 30_000);
 
@@ -147,7 +148,7 @@ describe("pinbottom", () => {
 		await play(s, { click: "Stop" });
 		expect(botActivity(start, other)).toEqual(["delete"]);
 		expect(seen(s, "owner")).toContain("None yet.");
-		await new Promise((r) => setTimeout(r, 5200));
+		await sleep(5200);
 		expect(await chat(s, other)).toEqual([]);
 		expect(t.discord.botMessagesIn(other)).toEqual([]);
 	}, 30_000);
@@ -208,7 +209,7 @@ describe("pinbottom", () => {
 	it("messages from bots and webhooks don't move it", async () => {
 		const s = await setup(...keep("other", "rules"));
 		const other = s.channel("other");
-		await new Promise((r) => setTimeout(r, 5200));
+		await sleep(5200);
 		const start = t.discord.mark();
 		t.discord.webhookSends(other, "hook", "from a webhook");
 		await t.discord.barrier(other);
