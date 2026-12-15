@@ -3,7 +3,7 @@
 // Not right away: a GUILD_DELETE can be wrong (or followed by a quick re-invite). So a
 // removal is recorded in `guild_deletions`, and after GUILD_DELETE_DELAY_MS
 // the bot asks Discord's REST API whether it really isn't in the server, and only then
-// deletes the data (GuildRow.deleteAllData). A rejoin (GUILD_CREATE) cancels it, also while
+// deletes the data (deleteGuildData). A rejoin (GUILD_CREATE) cancels it, also while
 // that check is running: the data is deleted in one transaction with the pending row, and
 // only if the row is still the one the check claimed.
 //
@@ -21,6 +21,7 @@
 // hourly, one server a second (Discord bans an IP that makes 10,000 failed requests in
 // 10 minutes, and each check of a server the bot left is a 403).
 // Transport-agnostic: the caller passes how to ask Discord (`GuildDeletionDeps`).
+import type { Knex } from "knex";
 import { db } from "./connection";
 import { tableList, type RowOf } from "./tables";
 import GuildRow from "./guild-row";
@@ -282,6 +283,30 @@ async function checkAndDelete(
  * processes or a newer GUILD_DELETE don't process it twice), check with Discord, then
  * delete. `retry` arms the next check when Discord can't be asked.
  */
+/**
+ * The bot was removed from the guild: delete everything stored for it, every table's rows
+ * for the server (see the privacy policy). `onlyIf` runs first in the same transaction; if
+ * it returns false nothing is deleted and this returns false.
+ */
+export async function deleteGuildData(
+	guildId: string,
+	onlyIf?: (trx: Knex.Transaction) => Promise<boolean>,
+): Promise<boolean> {
+	GuildRow.forget(guildId);
+	const deleted = await db().transaction(async (trx) => {
+		if (onlyIf && !(await onlyIf(trx))) return false;
+		for (const { name, serverColumn } of tableList())
+			if (serverColumn)
+				await trx(name)
+					.where({ [serverColumn]: guildId })
+					.del();
+		return true;
+	});
+	// a load that ran during the transaction may have cached the old row
+	GuildRow.forget(guildId);
+	return deleted;
+}
+
 async function processGuildDeletion(
 	deps: GuildDeletionDeps,
 	guildId: string,
@@ -325,7 +350,8 @@ async function processGuildDeletion(
 	// The answer may be stale by now: a rejoin while Discord was asked deletes the row
 	// (GuildDeletions.cancel), a newer removal changes it. So the data goes only together with
 	// the row this check claimed, in one transaction; a cancel waits for it or wins.
-	const deleted = await new GuildRow(guildId).deleteAllData(
+	const deleted = await deleteGuildData(
+		guildId,
 		async (trx) =>
 			(await trx<PendingDeletion>("guild_deletions")
 				.where({ guild_id: guildId, delete_after: retryAt })

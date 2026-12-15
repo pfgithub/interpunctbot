@@ -2,10 +2,9 @@
 // of the columns read most. Only the row: what a column holds, its default and its old
 // shapes are the owning feature's (its storage.ts).
 
-import type { Knex } from "knex";
 import { db } from "./connection";
 import { keysOf } from "../lib/safekeys";
-import { TABLES, tableList, type RowOf } from "./tables";
+import { TABLES, type RowOf } from "./tables";
 
 /** The columns of `guilds` (db/tables.ts). */
 export type GuildColumns = RowOf<"guilds">;
@@ -95,29 +94,6 @@ export default class GuildRow {
 		let entry = cache.get(guildId);
 		if (!entry) cache.set(guildId, (entry = {}));
 		this.cached = entry;
-	}
-	/**
-	 * The bot was removed from the guild: delete everything stored for it (see the privacy
-	 * policy). `onlyIf` runs first in the same transaction; if it returns false nothing is
-	 * deleted and this returns false.
-	 */
-	async deleteAllData(
-		onlyIf?: (trx: Knex.Transaction) => Promise<boolean>,
-	): Promise<boolean> {
-		dropCache(this.guild);
-		const guild = this.guild;
-		const deleted = await db().transaction(async (trx) => {
-			if (onlyIf && !(await onlyIf(trx))) return false;
-			for (const { name, serverColumn } of tableList())
-				if (serverColumn)
-					await trx(name)
-						.where({ [serverColumn]: guild })
-						.del();
-			return true;
-		});
-		// a load that ran during the transaction may have cached the old row
-		dropCache(this.guild);
-		return deleted;
 	}
 	/** The guild's row, loaded once per instance (and created if it doesn't exist yet). */
 	async loadRow(): Promise<GuildColumns> {
