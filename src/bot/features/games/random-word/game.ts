@@ -69,9 +69,12 @@ export async function randomWord(
 	if (custom !== undefined) {
 		const have = trophies.get(ctx.user.id) ?? 0;
 		if (have < CUSTOM_WORD_COST)
-			return reply("You need 5 trophies to set the word.", {
-				visibility: "private",
-			});
+			return reply(
+				`You need ${CUSTOM_WORD_COST} trophies to set the word.`,
+				{
+					visibility: "private",
+				},
+			);
 		trophies.set(ctx.user.id, have - CUSTOM_WORD_COST);
 		answer = reply("Sending your custom word", { visibility: "private" });
 	} else if (ctx.surface !== "text")
