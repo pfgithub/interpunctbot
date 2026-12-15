@@ -8,8 +8,8 @@ import type { MemberAddPayload, MemberRemovePayload } from "../../framework";
 import { mentionsIn, withUsers } from "../../../lib/allowed-mentions";
 import {
 	designLayout,
-	escapeNoPings,
 	fillMember,
+	memberValues,
 	storedDesign,
 	textWithMentions,
 	type BackgroundCtx,
@@ -46,10 +46,7 @@ async function post(
 	)
 		return;
 	const fill = (text: string) =>
-		fillMember(text, {
-			mention: `<@${userId}>`,
-			name: escapeNoPings(name),
-		});
+		fillMember(text, memberValues({ id: userId, name }));
 	// what the setter could ping, decided when it was set (older settings: the text had
 	// its mentions stripped when it was set unless the setter had Mention Everyone);
 	// {Mention} pings the member

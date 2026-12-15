@@ -18,8 +18,8 @@ import {
 	type Layout,
 	type InServer,
 	type Text,
-	manageServer,
 } from "../../framework";
+import { MANAGES_TICKETS } from "./manages-tickets";
 import { saveTicketConfig } from "./storage";
 
 type State = {
@@ -43,7 +43,7 @@ export const disableConfirmation = element<State, Answer, InServer>({
 	kind: "TICKET_DISABLE",
 	openedBy: { slash: "ticket" },
 	// checked again on the press: they may have lost the permission since
-	requires: manageServer,
+	requires: MANAGES_TICKETS,
 	encode: (msg) => [msg],
 	decode: ([msg]) =>
 		msg === "disable" || msg === "always" || msg === "cancel"

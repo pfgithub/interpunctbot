@@ -881,6 +881,48 @@ describe("ticket creation: the CREATETICKET button", () => {
 		).toEqual([]);
 	});
 
+	it("autoclose: a ticket open when tickets are turned off is left alone", async () => {
+		const s = await setup({
+			ticket: (ids) => ({
+				category: ids.category,
+				welcome: "Hi.",
+				autoclose: 1000,
+				deleteAfter: 1000,
+			}),
+		});
+		await press(s);
+		const channel = ticketOf(s);
+		t.discord.storeInteractionReplies = true;
+		try {
+			const panel = await Panel.open(
+				t.discord,
+				s.config,
+				s.owner,
+				"ip!ticket",
+			);
+			await panel.press("Turn tickets off");
+			const confirm = new Panel(
+				t.discord,
+				t.discord.botMessagesIn(s.config).at(-1)!,
+				s.owner,
+			);
+			await confirm.press("Turn tickets off");
+		} finally {
+			t.discord.storeInteractionReplies = false;
+		}
+		const off = t.discord.mark();
+		await sleep(2000);
+		expect(
+			t.discord
+				.callsSince(
+					off,
+					(c) =>
+						c.method !== "GET" && c.params.channel === channel.id,
+				)
+				.map((c) => [c.route, t.discord.redact(c.body?.content ?? "")]),
+		).toEqual([]);
+	});
+
 	// ---------------------------------------------------------------- restarts
 
 	it("a button posted before a restart still opens a ticket after it", async () => {

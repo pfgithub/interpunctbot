@@ -23,7 +23,7 @@ export function vetStoredText(
 		warnings.push(
 			"To include @everyone or @here in " +
 				what +
-				", you must have permission to MENTION_EVERYONE.",
+				", you need the **Mention Everyone** permission.",
 		);
 	text = vetted.text;
 	if (!text) return { text, mentions: undefined, warnings };
@@ -33,7 +33,7 @@ export function vetStoredText(
 		warnings.push(
 			unpinged.map((id) => "<@&" + id + ">").join(", ") +
 				(unpinged.length === 1 ? " isn't" : " aren't") +
-				" mentionable and you don't have permission to MENTION_EVERYONE, so " +
+				" mentionable and you don't have the **Mention Everyone** permission, so " +
 				(unpinged.length === 1 ? "it" : "they") +
 				" won't be pinged.",
 		);

@@ -331,3 +331,26 @@ export function presserCantPostIn(
 		return `You can't send messages in <#${channelId}>, so I won't post there for you: choose another channel`;
 	return undefined;
 }
+
+/**
+ * Why the ctx's user may not have the bot change `channelId`'s permissions: they can't see
+ * it or manage its permissions themselves, as a sentence without its full stop; undefined
+ * if they can. Unknown permissions count as allowed.
+ */
+export function presserCantManage(
+	ctx: Pick<Ctx, "guilds" | "guild" | "user">,
+	channelId: ChannelId,
+): string | undefined {
+	const guild = ctx.guild;
+	if (!guild) return undefined;
+	const perms = ctx.guilds.permissionsFor(
+		guild.id,
+		channelId,
+		ctx.user.id,
+		ctx.user.roles,
+	);
+	// Manage Roles in a channel is its Manage Permissions
+	if (hasPermissions(perms, P.ViewChannel | P.ManageRoles) === false)
+		return `You can't see <#${channelId}> or manage its permissions, so I won't change them for you`;
+	return undefined;
+}

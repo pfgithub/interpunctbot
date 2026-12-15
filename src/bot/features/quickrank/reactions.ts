@@ -34,23 +34,36 @@ export function createRankReactions(): (
 	reaction: ReactionPayload,
 	ctx: ReactionCtx,
 ) => Promise<boolean> {
-	/** guild|message|ranker of the rankings waiting for their ✅ (one each). */
-	const waiting = new Set<string>();
+	/**
+	 * guild|message|ranker of the rankings waiting for their ✅ (one each), with the emojis
+	 * added while the ranking was starting; undefined once its collector sees them itself.
+	 */
+	const waiting = new Map<string, string[] | undefined>();
 	return async function onRankReaction(reaction, ctx) {
 		const emojiId = reaction.emoji.id;
 		const ranker = reaction.member;
 		if (!emojiId || !ranker) return false;
 		const guildId = ctx.guild.id;
 		const key = `${guildId}|${reaction.message_id}|${reaction.user_id}`;
-		if (waiting.has(key)) return false;
+		if (waiting.has(key)) {
+			const early = waiting.get(key);
+			if (!early) return false;
+			early.push(emojiId);
+			return true;
+		}
 		// taken before the first await: a second rank emoji added at once must not start a
-		// second ranking (both would give roles and announce them)
-		waiting.add(key);
+		// second ranking (both would give roles and announce them), and joins this one
+		waiting.set(key, []);
 		let collecting = false;
 		try {
 			collecting = await startRanking(reaction, ctx, {
 				emojiId,
 				ranker,
+				takeEarly() {
+					const early = waiting.get(key) ?? [];
+					waiting.set(key, undefined);
+					return early;
+				},
 				done: () => waiting.delete(key),
 			});
 			return collecting;
@@ -61,8 +74,8 @@ export function createRankReactions(): (
 }
 
 /**
- * Waits for the ranker's ✅ if they may rank with this emoji; whether it does. `done`: when
- * it stops waiting.
+ * Waits for the ranker's ✅ if they may rank with this emoji; whether it does. `takeEarly`:
+ * the emojis they added while it was starting, `done`: when it stops waiting.
  */
 async function startRanking(
 	reaction: ReactionPayload,
@@ -70,10 +83,12 @@ async function startRanking(
 	{
 		emojiId,
 		ranker,
+		takeEarly,
 		done,
 	}: {
 		emojiId: string;
 		ranker: NonNullable<ReactionPayload["member"]>;
+		takeEarly: () => string[];
 		done: () => void;
 	},
 ): Promise<boolean> {
@@ -91,6 +106,10 @@ async function startRanking(
 	if (!target) return false;
 
 	const roleIds = [first];
+	for (const id of takeEarly()) {
+		const more = config.byEmoji[id];
+		if (more) roleIds.push(more);
+	}
 	let confirmed = false;
 	const collector = ctx.collect.reactions(reaction.message_id, {
 		ends: { afterMs: CONFIRM_WITHIN_MS },

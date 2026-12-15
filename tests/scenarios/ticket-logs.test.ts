@@ -62,8 +62,9 @@ describe("tickets: servers with the old ticket logs", () => {
 		const opened = await t.discord.waitForBotMessage(logs, {
 			after: start,
 		});
+		// the author: their username (a unique username has no #tag)
 		expect(t.discord.redact(opened.body.embeds)).toMatchObject([
-			{ description: "Created ticket" },
+			{ description: "Created ticket", author: { name: "member" } },
 		]);
 		const channel = t.discord.channelNamed(guild, "ticket-" + member.id)!;
 		await t.discord.waitForBotMessage(channel, { after: start });

@@ -17,6 +17,7 @@ import {
 } from "./fake-discord";
 import { Panel } from "./panels";
 import { ROUTES } from "./route-names";
+import type { TicketConfig } from "../../src/bot/features/tickets/storage";
 
 /** A server with a ticket category and an invitation to react on (setUpTicketServer). */
 export type TicketServer = {
@@ -156,12 +157,12 @@ export function addTicketCategory(
 export async function storedTicketSettings(
 	bot: BotProcess,
 	guildId: string,
-): Promise<any> {
+): Promise<TicketConfig | undefined> {
 	const [row] = await bot.query<{ ticket: unknown }>(
 		"select ticket from guilds where id = ?",
 		[guildId],
 	);
-	return row?.ticket == null ? undefined : dbJson(row.ticket);
+	return row?.ticket == null ? undefined : dbJson<TicketConfig>(row.ticket);
 }
 
 /**
