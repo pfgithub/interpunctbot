@@ -184,8 +184,7 @@ describe("custom commands and quote lists", () => {
 			);
 		});
 
-		it("KNOWN BUG: a list whose pastebin can't be reached is an error on my side", async () => {
-			t.bot.allowErrorLogs(); // the failure is reported
+		it("a list whose pastebin can't be reached says so", async () => {
 			const s = await setup();
 			t.discord.external.set("pastebin.com/raw/AbCd1234", {
 				unreachable: true,
@@ -196,9 +195,9 @@ describe("custom commands and quote lists", () => {
 				s.owner,
 				"ip!lists add maths https://pastebin.com/AbCd1234",
 			);
-			expect(
-				(await run(s.general, s.member, "ip!maths")).join("\n"),
-			).toContain("Something went wrong on my side");
+			expect(await run(s.general, s.member, "ip!maths")).toEqual([
+				"<@<user:member>>, <:error:0> I couldn't get the list maths: pastebin didn't answer. Try again in a bit.",
+			]);
 		});
 
 		it("lists add takes a pastebin.com link (or a bare id), and refuses other text", async () => {

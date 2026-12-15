@@ -25,6 +25,8 @@ export const listTexts = {
 	pasteGone: (listName: string, pasteId: string): string =>
 		`I couldn't get the list ${listName} from pastebin: <https://pastebin.com/${pasteId}> was deleted or isn't public.` +
 		moreInfo,
+	pastebinDown: (listName: string): string =>
+		`I couldn't get the list ${listName}: pastebin didn't answer. Try again in a bit.`,
 	noQuoteFound: (search: string[]): string =>
 		`No results for ${search.join(" ")}.`,
 	/** `addCommand`: a call to lists add, as the reader types it (callOf) */
