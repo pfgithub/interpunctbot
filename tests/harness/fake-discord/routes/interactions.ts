@@ -101,6 +101,9 @@ export function interactionRoutes(fake: FakeDiscord): void {
 								? fake.messageToApi(reply)
 								: fake.withScan({
 										id: snowflake(),
+										channel_id: fake.interactionChannelId(
+											params.interaction,
+										),
 										...body.data,
 									})
 							: undefined;
@@ -146,7 +149,11 @@ export function interactionRoutes(fake: FakeDiscord): void {
 				};
 			return {
 				status: 200,
-				body: fake.withScan({ id: snowflake(), ...body }),
+				body: fake.withScan({
+					id: snowflake(),
+					channel_id: fake.interactionChannelId(id),
+					...body,
+				}),
 			};
 		},
 	);
@@ -189,7 +196,11 @@ export function interactionRoutes(fake: FakeDiscord): void {
 		if (query.wait !== "true") return { status: 204 };
 		return {
 			status: 200,
-			body: fake.withScan({ id: snowflake(), ...body }),
+			body: fake.withScan({
+				id: snowflake(),
+				channel_id: fake.interactionChannelId(id),
+				...body,
+			}),
 		};
 	});
 	// demo: a followup (storeInteractionReplies) edited or deleted

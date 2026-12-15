@@ -566,6 +566,9 @@ export class FakeDiscord extends EventEmitter {
 	storeReply(...a: Parameters<Interactions["storeReply"]>) {
 		return this.interactions.storeReply(...a);
 	}
+	interactionChannelId(...a: Parameters<Interactions["channelIdOf"]>) {
+		return this.interactions.channelIdOf(...a);
+	}
 
 	// ---------------------------------------------------------------- what happens on Discord (fake-discord/actions.ts)
 
