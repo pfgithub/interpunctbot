@@ -294,11 +294,15 @@ const timedDb = new Gauge(
 	["state"],
 );
 
+/** A timed event's kind as a label value: a code-defined lowercase name, else "_other". */
+const timedKindLabel = (kind: string) =>
+	/^[a-z_]{1,32}$/.test(kind) ? kind : "_other";
+
 timedMemoryPending.set({}, 0);
 export function timedEventQueued(store: "memory" | "db", kind: string): void {
 	timedQueued.inc({
 		store,
-		kind: /^[a-z_]{1,32}$/.test(kind) ? kind : "_other",
+		kind: timedKindLabel(kind),
 	});
 	if (store === "memory") timedMemoryPending.inc({}, 1);
 }
@@ -317,7 +321,7 @@ export function timedEventFinished(
 	result: "ok" | "error" | "expected_error",
 ): void {
 	timedFired.inc({
-		kind: /^[a-z_]{1,32}$/.test(kind) ? kind : "_other",
+		kind: timedKindLabel(kind),
 		result,
 	});
 }
