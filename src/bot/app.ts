@@ -182,8 +182,8 @@ export function startBot(bot: Bot): void {
 	startUsage(processId());
 	// Product and growth numbers from the database (src/observability/db-stats.ts), exported with the metrics.
 	startStats({
-		process: processId(),
-		first: isFirstProcess(),
+		processIndex: processId(),
+		readsDatabase: isFirstProcess(),
 		guildCount: () => guildState.size,
 	});
 	// Prometheus metrics (src/observability/metrics.ts): with INTERPUNCT_METRICS_PORT set, bot process N
