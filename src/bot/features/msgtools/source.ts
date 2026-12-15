@@ -25,7 +25,7 @@ export function sourceRefusal(
 	if (canReadSource(ctx, m)) return undefined;
 	return fail(
 		raw(
-			`You need permission to Read Messages + Read Message History in <#${m.channelId}> in order to view the message source..`,
+			`You need permission to Read Messages + Read Message History in <#${m.channelId}> in order to view the message source.`,
 		),
 	);
 }

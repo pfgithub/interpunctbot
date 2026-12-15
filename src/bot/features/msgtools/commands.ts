@@ -139,7 +139,7 @@ const viewmsgsource = command({
 		usage: "viewmsgsource {Required|message link}",
 		description: "Get a message's text with its formatting, as a file.",
 		extendedDescription:
-			'Works on any message in this server; you need View Channel and Read Message History in its channel. Only the text is included, not embeds or attachments. The slash form and the right-click menu (Apps → interpunct → View source) reply so only you see it; the text form posts the file in the channel for everyone.\n\n{Heading|Common problems}\n- "You need permission to Read Messages + Read Message History in #channel in order to view the message source.." → Get View Channel and Read Message History in the channel of the message.',
+			'Works on any message in this server; you need View Channel and Read Message History in its channel. Only the text is included, not embeds or attachments. The slash form and the right-click menu (Apps → interpunct → View source) reply so only you see it; the text form posts the file in the channel for everyone.\n\n{Heading|Common problems}\n- "You need permission to Read Messages + Read Message History in #channel in order to view the message source." → Get View Channel and Read Message History in the channel of the message.',
 		examples: [
 			{
 				in: "viewmsgsource https://discord.com/channels/…",
