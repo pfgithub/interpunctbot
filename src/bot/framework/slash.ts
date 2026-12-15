@@ -145,7 +145,7 @@ export function slashPayloads(
 			});
 			continue;
 		}
-		const parent = parentOf(registry, top, path, cmd);
+		const parent = parentOf(registry, top, words, cmd);
 		subcommandsIn(registry, parent, words).push({
 			type: d.ApplicationCommandOptionType.Subcommand,
 			// the last word: words isn't empty
@@ -166,11 +166,11 @@ export function slashPayloads(
 function parentOf(
 	registry: FeatureRegistry,
 	top: Map<string, SlashPayload>,
-	path: string,
+	words: readonly string[],
 	cmd: Command,
 ): SlashPayload {
-	// split always returns at least one part
-	const first = path.split(" ")[0]!;
+	const first = words[0]!;
+	const install = installFields(cmd);
 	let parent = top.get(first);
 	if (!parent)
 		top.set(
@@ -180,17 +180,17 @@ function parentOf(
 				description: clamp(registry.slashGroups.get(first) ?? ""),
 				default_member_permissions: null,
 				options: [],
-				...installFields(cmd),
+				...install,
 			}),
 		);
-	const install = installFields(cmd);
+	const same = (a?: readonly number[], b?: readonly number[]) =>
+		a?.length === b?.length && (a ?? []).every((x, i) => x === b?.[i]);
 	if (
-		JSON.stringify(install.integration_types) !==
-			JSON.stringify(parent.integration_types) ||
-		JSON.stringify(install.contexts) !== JSON.stringify(parent.contexts)
+		!same(install.integration_types, parent.integration_types) ||
+		!same(install.contexts, parent.contexts)
 	)
 		throw new Error(
-			`/${path}: every subcommand of /${first} needs the same install`,
+			`/${words.join(" ")}: every subcommand of /${first} needs the same install`,
 		);
 	return parent;
 }

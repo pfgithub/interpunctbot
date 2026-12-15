@@ -79,6 +79,11 @@ export type FeatureEvents = {
  * Runs every feature's message hook but the background ones, in order. An error stops the
  * rest.
  */
+/** Whether a message hook runs for a message; an ignored one only reaches hooks that ask for it. */
+function wantsMessage(hook: { ignored?: boolean }, ignored: boolean): boolean {
+	return hook.ignored === true || !ignored;
+}
+
 export async function runMessageHooks(
 	features: readonly Feature[],
 	msg: MessagePayload,
@@ -88,7 +93,7 @@ export async function runMessageHooks(
 	const ctx = msg.guild_id && ctxFor ? ctxFor(msg.guild_id) : undefined;
 	for (const f of features) {
 		const hook = f.events?.message;
-		if (hook && !hook.background && (hook.ignored || !ignored))
+		if (hook && !hook.background && wantsMessage(hook, ignored))
 			await hook.run(msg, ctx);
 	}
 }
@@ -108,7 +113,7 @@ export async function runBackgroundMessageHooks(
 	await Promise.all(
 		features.flatMap((f) => {
 			const hook = f.events?.message;
-			if (!hook?.background || !(hook.ignored || !ignored)) return [];
+			if (!hook?.background || !wantsMessage(hook, ignored)) return [];
 			return [hook.run(msg, ctx).catch(report)];
 		}),
 	);
@@ -210,6 +215,9 @@ export class Collectors {
 		const lifetime = idle
 			? ends.idleMs
 			: Math.min(ends.afterMs, MAX_COLLECTOR_MS);
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		/** endIn set the end: arrivals no longer push it back */
+		let fixed = false;
 		const entry: Entry = {
 			...o,
 			seen: () => {
@@ -232,9 +240,7 @@ export class Collectors {
 			if (!set) map.set(key, (set = new Set()));
 			set.add(entry);
 		}
-		let timer = setTimeout(entry.stop, lifetime);
-		/** endIn set the end: arrivals no longer push it back */
-		let fixed = false;
+		timer = setTimeout(entry.stop, lifetime);
 		return {
 			end: entry.stop,
 			endIn: (ms) => {
