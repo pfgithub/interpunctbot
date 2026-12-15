@@ -34,16 +34,16 @@ describe("fetchJson", () => {
 	it("throws on a status other than 2xx, with the status", async () => {
 		stubFetch(404, {});
 		await expect(fetchJson`https://example.com/api/${"x"}`).rejects.toThrow(
-			"fetchJson: 404 Not Found for https://example.com/api/x",
+			"fetchJson: 404 Not Found for https://example.com/api/…",
 		);
 	});
 
-	it("KNOWN BUG: the error's message holds the interpolated values, which can be what a user typed (an error report must not)", async () => {
+	it("leaves the interpolated values out of the error's message: they can be what someone typed", async () => {
 		stubFetch(404, {});
 		await expect(
 			fetchJson`https://example.com/api/games?abbreviation=${"typed by someone"}`,
 		).rejects.toThrow(
-			"fetchJson: 404 Not Found for https://example.com/api/games?abbreviation=typed%20by%20someone",
+			"fetchJson: 404 Not Found for https://example.com/api/games?abbreviation=…",
 		);
 	});
 });
