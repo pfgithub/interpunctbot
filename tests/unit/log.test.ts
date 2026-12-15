@@ -16,6 +16,11 @@ describe("formatLine", () => {
 		expect(r.line).toBe(`failed err="TypeError: bad thing"`);
 		expect(r.stack).toMatch(/^\s+at /);
 	});
+	it("KNOWN BUG: an err field that isn't an Error prints as [object Object]", () => {
+		expect(formatLine("failed", { err: { code: 5 } }).line).toBe(
+			`failed err="[object Object]"`,
+		);
+	});
 });
 
 describe("journalText", () => {
