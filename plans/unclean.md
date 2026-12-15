@@ -148,6 +148,20 @@ share or wants its own change:
 
 - **`framework/timers.ts`'s `timedEvent` takes a hand-written `parse` (D):** it could take a
   stored-json `Check` itself; the ticket timers and remindme pass one through `parse`.
+- **Reaction ranking words its refusals itself (`quickrank/reactions.ts` giveConfirmed):**
+  ":x: You do not have permission to manage @role" where every other giving path answers with
+  `cantGiveRole`'s error page. That returns an interaction Response; the reaction path posts a
+  Text in the channel from a ReactionCtx, so sharing it needs a Text form of `docsError`.
+- **Give a rank's state is `given?` plus `undone?` (`quickrank/give.ts`):** three states in
+  two fields. A union would change the stored panel state, so it wants a reading of the old
+  shape too.
+- **The saved-replies panel writes `typedCommand(prefix, "lists edit")` by hand
+  (`custom-commands/panel.ts`):** the command object is in commands.ts, which imports the
+  panel; the render has only the prefix (the same rule-13 pattern as A's send).
+- **`ip!customcommands` showing its help page is tested in custom-commands.test.ts:** it
+  tests D's help fallback, not the feature.
+- **The settings tests click General's → as button 9 (`tests/harness/settings.ts`):** a new
+  area moves it. Every area's button is labelled →, so a click by label can't pick it.
 
 ## Left after D's pass
 
