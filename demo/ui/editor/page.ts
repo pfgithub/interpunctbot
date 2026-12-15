@@ -678,31 +678,34 @@ type Field = {
 	/** the value's path under the part */
 	k: string;
 	label: string;
-	kind:
-		| "text"
-		| "area"
-		| "number"
-		| "check"
-		| "choice"
-		| "emoji"
-		| "color"
-		| "list";
-	choices?: [number | string, string][];
 	hint?: string;
-	placeholder?: string;
-	/** a check that is on when the key is missing (Discord's default) */
-	on?: boolean;
-	/** a check stored as true and false, not true and missing */
-	keep?: boolean;
-	/** a list's columns, and a new item */
-	cols?: { k: string; label: string; kind: "text" | "check" | "emoji" }[];
-	blank?: () => Json;
 	/** sets the value itself (then the popover is drawn again) */
 	set?: (node: Json, value: unknown) => void;
-	max?: number;
-	/** a flag's bit (k: "flags") */
-	bit?: number;
-};
+} & (
+	| { kind: "text" | "area"; max?: number; placeholder?: string }
+	| { kind: "number" | "emoji" | "color" }
+	| {
+			kind: "check";
+			/** a check that is on when the key is missing (Discord's default) */
+			on?: boolean;
+			/** a check stored as true and false, not true and missing */
+			keep?: boolean;
+			/** a flag's bit (k: "flags") */
+			bit?: number;
+	  }
+	| { kind: "choice"; choices: [number | string, string][] }
+	| {
+			kind: "list";
+			/** the list's columns */
+			cols: {
+				k: string;
+				label: string;
+				kind: "text" | "check" | "emoji";
+			}[];
+			/** a new item */
+			blank: () => Json;
+	  }
+);
 
 const STYLES: [number, string][] = [
 	[1, "Primary"],
@@ -739,7 +742,7 @@ function buttonFields(c: Component): Field[] {
 	];
 }
 
-const OPTION_COLS: Field["cols"] = [
+const OPTION_COLS: Extract<Field, { kind: "list" }>["cols"] = [
 	{ k: "label", label: "Label", kind: "text" },
 	{ k: "value", label: "Value", kind: "text" },
 	{ k: "description", label: "Description", kind: "text" },
@@ -1174,7 +1177,7 @@ function control(f: Field, i: number, node: unknown): string {
 		case "choice": {
 			const cur =
 				f.k === "accessory" ? (v as Component | undefined)?.type : v;
-			return `<select ${attr}>${f.choices!.map(([val, label]) => `<option value="${val}"${val === cur || (cur === undefined && val === f.choices![0]![0]) ? " selected" : ""}>${escapeHtml(label)}</option>`).join("")}</select>`;
+			return `<select ${attr}>${f.choices.map(([val, label]) => `<option value="${val}"${val === cur || (cur === undefined && val === f.choices[0]?.[0]) ? " selected" : ""}>${escapeHtml(label)}</option>`).join("")}</select>`;
 		}
 		case "color": {
 			const cur = typeof v === "number" ? v : undefined;
@@ -1189,8 +1192,8 @@ function control(f: Field, i: number, node: unknown): string {
 			return `<div class="ef-list">${list
 				.map(
 					(item, j) =>
-						`<div class="ef-item">${f
-							.cols!.map((col) => {
+						`<div class="ef-item">${f.cols
+							.map((col) => {
 								const cv = get(col.k, item);
 								const a = `${attr} data-j="${j}" data-col="${escapeHtml(col.k)}"`;
 								return col.kind === "check"
@@ -1257,7 +1260,7 @@ function onField(
 	if (f.kind === "list") {
 		const list = (get(f.k, node) as Json[] | undefined) ?? [];
 		const j = Number(el.dataset.j);
-		const col = f.cols!.find((c) => c.k === el.dataset.col)!;
+		const col = f.cols.find((c) => c.k === el.dataset.col)!;
 		const item = list[j]!;
 		const v =
 			col.kind === "check"
@@ -1687,14 +1690,15 @@ pop.addEventListener("click", (ev) => {
 
 function listOp(i: number, op: string, j: number): void {
 	const f = fields[i];
-	if (!f || selected == null) return;
+	// the buttons that change a list are only on list fields
+	if (f?.kind !== "list" || selected == null) return;
 	const node = get(nodePath(selected)) as Json;
 	let list = get(f.k, node) as Json[] | undefined;
 	if (!list) {
 		list = [];
 		put(node, f.k, list);
 	}
-	if (op === "add") list.push(f.blank!());
+	if (op === "add") list.push(f.blank());
 	else if (op === "del") list.splice(j, 1);
 	else {
 		const to = op === "up" ? j - 1 : j + 1;
