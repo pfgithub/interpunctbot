@@ -1243,6 +1243,87 @@ ${
 	place();
 }
 
+/** What a popover control holds: its text, whether it's ticked, and a swatch's colour. */
+type Read = { value: string; checked: boolean; color: string | undefined };
+
+/** A list item's column, from its control. */
+function listItemValue(col: NonNullable<Field["cols"]>[number], read: Read) {
+	if (col.kind === "check") return read.checked || undefined;
+	if (col.kind === "emoji") return parseEmoji(read.value);
+	return read.value === "" &&
+		col.k !== "label" &&
+		col.k !== "value" &&
+		col.k !== "media/url"
+		? undefined
+		: read.value;
+}
+
+/** A change to one column of one item of a list field. */
+function onListField(
+	f: Field,
+	i: number,
+	el: HTMLElement,
+	node: Json,
+	read: Read,
+): void {
+	const list = (get(f.k, node) as Json[] | undefined) ?? [];
+	const j = Number(el.dataset.j);
+	const col = f.cols!.find((c) => c.k === el.dataset.col)!;
+	const item = list[j]!;
+	put(item, col.k, listItemValue(col, read));
+	changed(`${selected}:${i}:${j}:${col.k}`, false);
+}
+
+/** A text field's value: missing when cleared, but for the keys Discord needs. */
+function textValue(f: Field, read: Read): unknown {
+	if (f.k === "content" && selected === "" && read.value === "")
+		return undefined;
+	return read.value === "" &&
+		f.k !== "content" &&
+		f.k !== "title" &&
+		f.k !== "label" &&
+		!f.k.endsWith("url")
+		? undefined
+		: read.value;
+}
+
+function checkValue(f: Field, { checked }: Read): unknown {
+	if (f.set) return checked;
+	if (f.keep) return checked;
+	if (f.on) return checked ? undefined : false;
+	return checked || undefined;
+}
+
+/** A swatch's colour, none, or the custom picker's. */
+function colorValue(_f: Field, { value, color }: Read): unknown {
+	if (color === "none") return undefined;
+	if (color !== undefined) return Number(color);
+	return parseInt(value.slice(1), 16);
+}
+
+/** Each kind of field's value, from its control (a list's is per item: onListField). */
+const FIELD_VALUES: Record<
+	Exclude<Field["kind"], "list">,
+	(f: Field, read: Read) => unknown
+> = {
+	text: textValue,
+	area: textValue,
+	number: (_f, { value }) => (value === "" ? undefined : Number(value)),
+	emoji: (_f, { value }) => parseEmoji(value),
+	check: checkValue,
+	choice: (_f, { value }) =>
+		Number.isNaN(Number(value)) ? value : Number(value),
+	color: colorValue,
+};
+
+/** The custom swatch while its picker is open (the popover isn't drawn again). */
+function showCustomColor(el: HTMLElement & { value: string }): void {
+	el.parentElement!.style.setProperty("--c", el.value);
+	for (const sw of pop.querySelectorAll(".swatch.on"))
+		sw.classList.remove("on");
+	el.parentElement!.classList.add("on");
+}
+
 /** A change from the popover's controls. */
 function onField(
 	el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
@@ -1253,81 +1334,14 @@ function onField(
 	const f = fields[i];
 	if (!f) return;
 	const node = get(nodePath(selected)) as Json;
-	let value: unknown;
-	const checked = el instanceof HTMLInputElement && el.checked;
-	if (f.kind === "list") {
-		const list = (get(f.k, node) as Json[] | undefined) ?? [];
-		const j = Number(el.dataset.j);
-		const col = f.cols!.find((c) => c.k === el.dataset.col)!;
-		const item = list[j]!;
-		const v =
-			col.kind === "check"
-				? checked || undefined
-				: col.kind === "emoji"
-					? parseEmoji(el.value)
-					: el.value === "" &&
-						  col.k !== "label" &&
-						  col.k !== "value" &&
-						  col.k !== "media/url"
-						? undefined
-						: el.value;
-		put(item, col.k, v);
-		changed(`${selected}:${i}:${j}:${col.k}`, false);
-		return;
-	}
-	switch (f.kind) {
-		case "text":
-		case "area":
-			value =
-				el.value === "" &&
-				f.k !== "content" &&
-				f.k !== "title" &&
-				f.k !== "label" &&
-				!f.k.endsWith("url")
-					? undefined
-					: el.value;
-			if (f.k === "content" && selected === "" && el.value === "")
-				value = undefined;
-			break;
-		case "number":
-			value = el.value === "" ? undefined : Number(el.value);
-			break;
-		case "emoji":
-			value = parseEmoji(el.value);
-			break;
-		case "check":
-			value = f.keep
-				? checked
-				: f.on
-					? checked
-						? undefined
-						: false
-					: checked || undefined;
-			if (f.set) value = checked;
-			break;
-		case "choice":
-			value = Number.isNaN(Number(el.value))
-				? el.value
-				: Number(el.value);
-			break;
-		case "color": {
-			const pick = el.dataset.color;
-			value =
-				pick === "none"
-					? undefined
-					: pick !== undefined
-						? Number(pick)
-						: parseInt(el.value.slice(1), 16);
-			// the custom swatch while its picker is open (the popover isn't drawn again)
-			if (pick === undefined) {
-				el.parentElement!.style.setProperty("--c", el.value);
-				for (const sw of pop.querySelectorAll(".swatch.on"))
-					sw.classList.remove("on");
-				el.parentElement!.classList.add("on");
-			}
-			break;
-		}
-	}
+	const read: Read = {
+		value: el.value,
+		checked: el instanceof HTMLInputElement && el.checked,
+		color: el.dataset.color,
+	};
+	if (f.kind === "list") return onListField(f, i, el, node, read);
+	const value = FIELD_VALUES[f.kind](f, read);
+	if (f.kind === "color" && read.color === undefined) showCustomColor(el);
 	if (f.set) {
 		f.set(node, value);
 		changed("", true);
