@@ -39,7 +39,7 @@ import {
 	startGuildDeletionSweep,
 } from "../db/guild-deletion";
 import { TimedEvents } from "../jobs/timed-events";
-import { runTimedEvent } from "../jobs/run-timed-event";
+import { runEventContent } from "../jobs/run-timed-event";
 import { startElementRetention } from "../jobs/retention";
 import {
 	reportError,
@@ -89,7 +89,7 @@ export function createBot(
 	const collectors = createCollectors(guildState);
 	const readyTime = new ReadyTime();
 	const timedEvents = new TimedEvents((event, due) =>
-		runTimedEvent(event, due, {
+		runEventContent(event, due, {
 			rest,
 			feature: (guildId, kind, data, at) =>
 				framework.runTimedEvent(guildId, kind, data, at),
