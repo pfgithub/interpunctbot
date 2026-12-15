@@ -2,6 +2,7 @@
 // settings (storage.ts) list each way on its own (by name, emoji, time and what a role
 // also gives); this file reads ranks out of them and writes ranks into them.
 
+import { comparePositions } from "../../../lib/role-order";
 import type { GuildLookup } from "../../framework";
 import type { QuickrankConfig } from "./storage";
 
@@ -48,7 +49,9 @@ export function ranksOf(
 	guildId: string,
 	config: QuickrankConfig,
 ): Rank[] {
-	const position = (id: string) => guilds.role(guildId, id)?.position ?? -1;
+	// a role the server doesn't have goes last
+	const ordered = (id: string) =>
+		guilds.role(guildId, id) ?? { id, position: -1 };
 	return [...rankRoleIds(config)]
 		.map((role) => {
 			const time = config.byTime.find(
@@ -68,7 +71,7 @@ export function ranksOf(
 				gives: config.alsoGives[role] ?? [],
 			};
 		})
-		.sort((a, b) => position(b.role) - position(a.role));
+		.sort((a, b) => comparePositions(ordered(b.role), ordered(a.role)));
 }
 
 /** Takes a role's names, emoji, "under" time and what it also gives out of the settings. */

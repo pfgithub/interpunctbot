@@ -8,7 +8,7 @@ import type { Ctx, FetchedMessage, GuildLookup } from "./context";
 import { durationFromSlash, durationFromText } from "./duration";
 import { escapeNoPings } from "./message";
 import { roleDisplay } from "./requires";
-import { comparePositions } from "./roles";
+import { comparePositions } from "../../lib/role-order";
 import { ownGet } from "../../lib/safekeys";
 
 /** Why an argument didn't parse: a docs page (text) and a short message (slash). */
