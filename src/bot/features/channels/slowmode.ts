@@ -4,6 +4,9 @@ import { ChannelType } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/duration-format";
 import { arg, command, fail, raw, reply } from "../../framework";
 
+// a channel's type as a number: what the guild state holds
+const TEXT_CHANNEL: number = ChannelType.GuildText;
+
 /** Discord's longest slowmode, in seconds (6 hours). */
 const MAX_SLOWMODE_SECONDS = 6 * 60 * 60;
 
@@ -38,7 +41,7 @@ export const slowmodeSet = command({
 	},
 	requires: { guild: true, runner: ["manage_channels"] },
 	async run(ctx, { channel, duration }) {
-		if (channel.type !== ChannelType.GuildText)
+		if (channel.type !== TEXT_CHANNEL)
 			return fail("Slowmode can only be set on text channels.");
 		const seconds = Math.ceil(duration / 1000);
 		if (seconds > MAX_SLOWMODE_SECONDS)

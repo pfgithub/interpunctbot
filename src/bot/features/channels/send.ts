@@ -14,6 +14,9 @@ import {
 } from "../../framework";
 import { beforeCommand, code, loadCommandPrefix } from "../../framework/naming";
 
+// a channel's type as a number: what the guild state holds
+const TEXT_CHANNEL: number = ChannelType.GuildText;
+
 const MORE_INFO =
 	"<https://interpunct.info/sending-messages-to-multiple-channels>";
 const permissionsHelp = (bot: string) =>
@@ -73,7 +76,7 @@ ${(await callOf(ctx, send, { message: "This is my great message! #rules #general
 		const failed: string[] = [];
 		for (const c of channels) {
 			const at = `<#${c.id}>`;
-			if (c.type !== ChannelType.GuildText) {
+			if (c.type !== TEXT_CHANNEL) {
 				failed.push(at);
 				continue;
 			}
