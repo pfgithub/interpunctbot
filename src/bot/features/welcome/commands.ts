@@ -2,8 +2,12 @@
 // `settings events welcome|goodbye`), replaced by the panel (panel.ts): typing one says
 // where it went. Their slash forms (/msgs user_join|user_leave set|off) are gone.
 
-import type { Command } from "../../framework";
-import { callMarkdown, moved, type MovedTo } from "../channels/removed";
+import {
+	callMarkdown,
+	moved,
+	type Command,
+	type MovedTo,
+} from "../../framework";
 import { messagesCommand } from "./panel";
 
 const IN_THE_PANEL: MovedTo = async (ctx) =>

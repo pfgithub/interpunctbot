@@ -38,6 +38,8 @@ export type TextMessage = {
 	/** the whole message; "" and no attachments where a caller leaves them out */
 	content?: string;
 	attachments?: readonly Attachment[];
+	/** the command's name as it was typed: one of its aliases, if one was (lowercase) */
+	typedName?: string;
 	/**
 	 * Whether a reply should ping and react: the message is older than
 	 * 3 s, or isn't the channel's latest any more.
@@ -149,6 +151,7 @@ function textCtx(runtime: Runtime, msg: TextMessage): Ctx {
 			id: msg.id,
 			content: msg.content ?? "",
 			attachments: msg.attachments ?? [],
+			typedName: msg.typedName,
 		},
 	});
 }

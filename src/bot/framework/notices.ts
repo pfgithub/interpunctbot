@@ -1,0 +1,80 @@
+// Notices for old command names (notice(), command.ts): what a command typed by an old name
+// answers. A renamed, removed, moved or retired command keeps its old name as a notice
+// (CLAUDE.md: removing a text command leaves a notice), so every feature uses these.
+
+import { callOf, type CallArgs } from "./calls";
+import { notice, type Command } from "./command";
+import type { Ctx } from "./context";
+import { raw } from "./message";
+import { beforeCommand, nameCommand } from "./naming";
+import { fail, reply } from "./response";
+
+export function renamed(
+	oldName: string,
+	newName: string,
+	version = "3.0",
+): Command {
+	return notice(oldName.toLowerCase(), async (ctx) => {
+		const help = await nameCommand(ctx, { slash: "help", text: "help" });
+		const about = await nameCommand(ctx, { text: "about" });
+		return fail(
+			raw(
+				`\`${oldName}\` has been renamed to \`${newName}\` as part of Interpunct Bot ${version}. See ${help.markdown} for more information. Join the support server in ${about.markdown} if you have any issues.`,
+			),
+		);
+	});
+}
+
+/** `version`: the release that removed it; left out for removals since there are no versions */
+export function removed(
+	oldName: string,
+	reason: string,
+	version?: string,
+): Command {
+	return notice(oldName.toLowerCase(), async (ctx) => {
+		const prefix = ctx.guild
+			? beforeCommand(await ctx.guild.settings.loadPrefix())
+			: "";
+		return fail(
+			raw(
+				`The command \`${prefix}${oldName}\` has been removed${version ? ` as part of inter·punct bot version ${version}` : ""}.\n\n${reason}\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>`,
+			),
+		);
+	});
+}
+
+/** What a moved command says after "has a new home.": built when it's typed. */
+export type MovedTo = (ctx: Ctx) => Promise<string>;
+
+/** A call to `cmd` as the reader types it (callOf), as markdown. */
+export async function callMarkdown(
+	ctx: Ctx,
+	cmd: Command,
+	args?: CallArgs,
+): Promise<string> {
+	return (await callOf(ctx, cmd, args)).markdown;
+}
+
+/**
+ * An old command that a redesign replaced: typing it says, kindly, what to use now (it
+ * didn't go away, it moved), whatever was typed after it. Text only: the new command is a
+ * slash command of the same first word, so typing the old slash name finds it.
+ */
+export function moved(oldName: string, now: MovedTo): Command {
+	return notice(oldName.toLowerCase(), async (ctx) => {
+		const prefix = ctx.guild
+			? beforeCommand(await ctx.guild.settings.loadPrefix())
+			: "";
+		return reply(
+			raw(`\`${prefix}${oldName}\` has a new home. ${await now(ctx)}`),
+		);
+	});
+}
+
+/**
+ * An old command whose feature is gone on purpose: typing it says so and what to do
+ * instead, whatever was typed after it.
+ */
+export function retired(oldName: string, instead: string): Command {
+	return notice(oldName.toLowerCase(), () => reply(raw(instead)));
+}

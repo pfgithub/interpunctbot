@@ -247,7 +247,7 @@ export function startBot(bot: Bot): void {
 
 	// joins and removals from our own guild state (src/transport/guilds.ts), not every
 	// GUILD_CREATE/GUILD_DELETE: those after READY and around outages are neither
-	guildState.events = {
+	guildState.listen({
 		joined(guildId, memberCount) {
 			guildLog.info("joined", {
 				guild: guildId,
@@ -277,7 +277,7 @@ export function startBot(bot: Bot): void {
 				});
 			});
 		},
-	};
+	});
 
 	// Servers removed while this process wasn't connected (no GUILD_DELETE, not in READY): each
 	// shard, after its first READY, reconciles the servers with stored data on it

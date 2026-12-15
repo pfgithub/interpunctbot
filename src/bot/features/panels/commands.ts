@@ -2,7 +2,7 @@
 // grantrolebtn answer with where, and the old prompt answers (givetext, giverole,
 // giveemoji) say the same.
 
-import { callMarkdown, moved, type MovedTo } from "../channels/removed";
+import { callMarkdown, moved, type MovedTo } from "../../framework";
 import { panelCommand } from "./builder";
 
 const NOW: MovedTo = async (ctx) =>

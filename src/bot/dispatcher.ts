@@ -48,7 +48,12 @@ function* textEntries(
 			{
 				name: cmd.name,
 				run: (args, m) =>
-					framework.runText(cmd, args, m.text, m.prefix),
+					framework.runText(
+						cmd,
+						args,
+						{ ...m.text, typedName: name },
+						m.prefix,
+					),
 			},
 		];
 }

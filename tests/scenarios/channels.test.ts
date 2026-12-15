@@ -1217,12 +1217,25 @@ describe("channel management", () => {
 					  "<@<user:owner>>, <:warning:0> Message sent. \`ip!channels sendMany\` has been renamed, next time you can use \`ip!send #channels …message\`",
 					]
 				`);
-			// the note only when typed with that capital M
+			// typed in any case, it's the old name
+			const lower = t.discord.mark();
+			t.discord.userSends(
+				s.general,
+				s.owner,
+				`ip!channels sendmany <#${s.other.id}> hi`,
+			);
+			const again = await t.discord.waitForBotMessage(s.general, {
+				after: lower,
+			});
+			expect(t.discord.redact(again.body.content)).toBe(
+				t.discord.redact(warned.body.content),
+			);
+			// the new name, with the old one in the message: no note
 			expect(
 				await run(
 					s.general,
 					s.owner,
-					`ip!channels sendmany <#${s.other.id}> hi`,
+					`ip!send <#${s.other.id}> about channels sendMany`,
 				),
 			).toMatchInlineSnapshot(`
 				[

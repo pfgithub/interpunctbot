@@ -24,5 +24,7 @@ const out = {
 	// an array: snapshots sort object keys, and this order is the sync order
 	slash: Object.entries(bot.slashCommands),
 };
-fs.writeFileSync(process.env.REGISTRATION_OUT, JSON.stringify(out));
+const file = process.env.REGISTRATION_OUT;
+if (!file) throw new Error("REGISTRATION_OUT is not set");
+fs.writeFileSync(file, JSON.stringify(out));
 process.exit(0);
