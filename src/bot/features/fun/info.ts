@@ -1,7 +1,7 @@
 // members, userinfo and stats: counts and dates about the server, someone, and the bot.
 
 import { durationFormat, uptimeFormat } from "../../../lib/duration-format";
-import type { ReadyTime } from "../../uptime";
+import type { ReadyTime } from "../../ready-time";
 import { logger } from "../../../observability/log";
 import {
 	allProcessCounts,

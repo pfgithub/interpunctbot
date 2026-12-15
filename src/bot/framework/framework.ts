@@ -12,7 +12,7 @@ import {
 	runMessageHooks,
 	runReactionHooks,
 } from "./events";
-import { Registry, type Feature } from "./feature";
+import { FeatureRegistry, type Feature } from "./feature";
 import {
 	MESSAGE_MENU_NAME,
 	messageCommandPayload,
@@ -26,16 +26,20 @@ import {
 	type TextFallback,
 	type TextMessage,
 } from "./text";
-import { makeBackgroundCtx, runTimedEvent, type BackgroundCtx } from "./timers";
+import {
+	createBackgroundCtx,
+	runTimedEvent,
+	type BackgroundCtx,
+} from "./timers";
 
 export class Framework {
-	readonly registry: Registry;
+	readonly registry: FeatureRegistry;
 
 	constructor(
 		private readonly features: readonly Feature[],
 		private readonly runtime: Runtime,
 		/** the features' registry, where the caller has already built it */
-		registry: Registry = new Registry(features),
+		registry: FeatureRegistry = new FeatureRegistry(features),
 	) {
 		this.registry = registry;
 	}
@@ -113,7 +117,6 @@ export class Framework {
 		);
 	}
 
-	/** Handles the interaction if it's for a framework handler; false if it isn't. */
 	/** Answers an interaction: its handler's answer, or that what was used is gone. */
 	handleInteraction(
 		i: d.APIInteraction,
@@ -153,6 +156,6 @@ export class Framework {
 
 	/** A ctx for code that runs outside a command in a guild: the hooks (and tests). */
 	backgroundCtx(guildId: string): BackgroundCtx {
-		return makeBackgroundCtx(this.runtime, guildId);
+		return createBackgroundCtx(this.runtime, guildId);
 	}
 }

@@ -18,7 +18,7 @@ import {
 } from "../harness/fake-discord";
 import { lastMessage, panelSession, play } from "../harness/panels";
 
-const DELETE_ROUTE = "DELETE /channels/:channel_id/messages/:message_id";
+const DELETE_ROUTE = "DELETE /channels/:channel/messages/:message";
 /** a guild whose autodelete limit is 1 (seeded) */
 const LIMITED = "300000000000000001";
 
@@ -106,7 +106,7 @@ describe("/autodelete", () => {
 	}
 	async function waitForDelete(msg: FakeMessage) {
 		await t.discord.waitForCall(
-			(c) => c.route === DELETE_ROUTE && c.params.message_id === msg.id,
+			(c) => c.route === DELETE_ROUTE && c.params.message === msg.id,
 			{ timeout: 5000 },
 		);
 	}
@@ -114,8 +114,7 @@ describe("/autodelete", () => {
 		await new Promise((r) => setTimeout(r, waitMs));
 		expect(
 			t.discord.calls.filter(
-				(c) =>
-					c.route === DELETE_ROUTE && c.params.message_id === msg.id,
+				(c) => c.route === DELETE_ROUTE && c.params.message === msg.id,
 			),
 		).toEqual([]);
 	}
@@ -127,7 +126,7 @@ describe("/autodelete", () => {
 				c.route === "POST /applications/:app/commands" &&
 				c.body.name === "autodelete",
 		);
-		// as the sync compares it with Discord's copy (src/bot/slash-sync.ts normalizeSCO):
+		// as the sync compares it with Discord's copy (src/bot/slash-sync.ts normalizeOptions):
 		// null, false and [] are the same as leaving the field out
 		const normalized = JSON.parse(JSON.stringify(posted?.body), (_k, v) =>
 			v == null || v === false || (Array.isArray(v) && v.length === 0)
@@ -428,11 +427,11 @@ describe("/autodelete", () => {
 		t.discord.userSends(s.auto, s.mod, "kept");
 		await new Promise((r) => setTimeout(r, 500));
 		expect(
-			await t.bot.query<{ search: string }>(
-				"select search from timed_events where guild_id = ?",
+			await t.bot.query<{ key: string }>(
+				"select key from timed_events where guild_id = ?",
 				[s.guild.id],
 			),
-		).toEqual([{ search: "AUTODELETE:" + muted.id }]);
+		).toEqual([{ key: "AUTODELETE:" + muted.id }]);
 	});
 
 	it("with three rules or more, a channel menu shows only the rules that delete in one channel", async () => {

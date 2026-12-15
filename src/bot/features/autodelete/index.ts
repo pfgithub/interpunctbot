@@ -7,6 +7,7 @@ import { autodeletePanel, panelCommand } from "./panel";
 import { autopublishAdd } from "./autopublish";
 import { oldCommands } from "./commands";
 import { docsPages } from "./docs";
+import { autodeleteSetup } from "./storage";
 
 export const autodelete: Feature = {
 	name: "autodelete",
@@ -19,4 +20,5 @@ export const autodelete: Feature = {
 	],
 	elements: [autodeletePanel],
 	docsPages,
+	setupCounts: [autodeleteSetup],
 };

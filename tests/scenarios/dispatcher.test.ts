@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { quickrankSettings } from "../harness/quickrank";
 import {
 	Perm,
 	snowflake,
@@ -14,8 +15,8 @@ import {
 import { FlowSession } from "../../demo/flow/runner";
 import type { Step } from "../../demo/flow/format";
 
-const POST_MSG = "POST /channels/:channel_id/messages";
-const GET_MSG = "GET /channels/:channel_id/messages/:message_id";
+const POST_MSG = "POST /channels/:channel/messages";
+const GET_MSG = "GET /channels/:channel/messages/:message";
 /** a bot account the config's `testing.users` lists: answered like a person */
 const TESTER_ID = snowflake();
 
@@ -74,8 +75,7 @@ describe("dispatcher", () => {
 		return t.discord
 			.callsSince(
 				start,
-				(c) =>
-					c.route === POST_MSG && c.params.channel_id === channel.id,
+				(c) => c.route === POST_MSG && c.params.channel === channel.id,
 			)
 			.map((c) => t.discord.redact(c.body.content ?? panelText(c.body)));
 	}
@@ -174,12 +174,9 @@ describe("dispatcher", () => {
 			}),
 			...(emoji
 				? {
-						quickrank: JSON.stringify({
-							byName: {},
-							byTime: [],
-							byEmoji: { [emoji.id]: sub10.id },
-							alsoGives: {},
-						}),
+						quickrank: JSON.stringify(
+							quickrankSettings({ emojis: [[emoji, sub10]] }),
+						),
 					}
 				: {}),
 		});
@@ -187,7 +184,7 @@ describe("dispatcher", () => {
 		let start = t.discord.mark();
 		t.discord.userReacts(invitation, member, "📬");
 		await t.discord.waitForCall(
-			(c) => c.route === "POST /guilds/:guild_id/channels",
+			(c) => c.route === "POST /guilds/:guild/channels",
 			{ after: start },
 		);
 		const ticket = t.discord.channelNamed(guild, "ticket-" + member.id)!;
@@ -195,9 +192,9 @@ describe("dispatcher", () => {
 		await t.discord.waitForCall(
 			(c) =>
 				c.route.startsWith(
-					"PUT /channels/:channel_id/messages/:message_id/reactions",
+					"PUT /channels/:channel/messages/:message/reactions",
 				) &&
-				c.params.channel_id === ticket.id &&
+				c.params.channel === ticket.id &&
 				c.params.emoji === "📬",
 			{ after: start },
 		);
@@ -462,11 +459,11 @@ describe("dispatcher", () => {
 			return t.discord
 				.callsSince(start, (c) => c.route === POST_MSG)
 				.map((c) =>
-					c.params.channel_id === s.ticket.id
+					c.params.channel === s.ticket.id
 						? "ticket"
-						: c.params.channel_id === s.transcripts.id
+						: c.params.channel === s.transcripts.id
 							? "transcripts"
-							: c.params.channel_id!,
+							: c.params.channel!,
 				);
 		}
 
@@ -507,7 +504,7 @@ describe("dispatcher", () => {
 						start,
 						(c) =>
 							c.route === POST_MSG &&
-							c.params.channel_id === s.ticket.id,
+							c.params.channel === s.ticket.id,
 					)
 					.map((c) =>
 						/it works!/.test(c.body.content)
@@ -578,7 +575,7 @@ describe("dispatcher", () => {
 			const start = t.discord.mark();
 			t.discord.userReacts(s.invitation, s.owner, emoji);
 			await t.discord.waitForCall(
-				(c) => c.route === "POST /guilds/:guild_id/channels",
+				(c) => c.route === "POST /guilds/:guild/channels",
 				{ after: start },
 			);
 			await new Promise((r) => setTimeout(r, 500));
@@ -589,8 +586,8 @@ describe("dispatcher", () => {
 						start,
 						(c) =>
 							c.route.startsWith(
-								"PUT /channels/:channel_id/messages/:message_id/reactions",
-							) && c.params.message_id === s.invitation.id,
+								"PUT /channels/:channel/messages/:message/reactions",
+							) && c.params.message === s.invitation.id,
 					)
 					.map((c) => c.params.emoji),
 			).toEqual([`sub10:${emoji.id}`]); // the ticket's: copying the first reaction

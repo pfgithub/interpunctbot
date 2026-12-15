@@ -1,137 +1,27 @@
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
-import {
-	ALL_PERMISSIONS,
-	Perm,
-	type FakeChannel,
-	type FakeGuild,
-	type FakeMessage,
-	type FakeUser,
-} from "../harness/fake-discord";
+import { ALL_PERMISSIONS, Perm, type FakeUser } from "../harness/fake-discord";
 import { bodyText, Panel, untimed, waitForBotText } from "../harness/panels";
 import {
 	postTicketButton,
 	reactForTicket,
+	setUpTicketServer,
 	storedTicketSettings,
+	type TicketServer,
+	type TicketServerOptions,
 } from "../harness/tickets";
 
-const CREATE_CHANNEL = "POST /guilds/:guild_id/channels";
-const EDIT_CHANNEL = "PATCH /channels/:channel_id";
-const DELETE_CHANNEL = "DELETE /channels/:channel_id";
+const CREATE_CHANNEL = "POST /guilds/:guild/channels";
+const EDIT_CHANNEL = "PATCH /channels/:channel";
+const DELETE_CHANNEL = "DELETE /channels/:channel";
 
 describe("tickets", () => {
 	// usage counters (tickets opened/closed) written every second
 	const t = useBot({ env: { INTERPUNCT_USAGE_FLUSH_SECONDS: "1" } });
 
-	type Setup = {
-		guild: FakeGuild;
-		owner: FakeUser;
-		member: FakeUser;
-		config: FakeChannel;
-		requests: FakeChannel;
-		category: FakeChannel;
-		invitation: FakeMessage;
-		logs: FakeChannel;
-		uploads: FakeChannel;
-		transcripts: FakeChannel;
-	};
-
-	/**
-	 * Guild with a correctly set up ticket category and an invitation message. `stored`:
-	 * ticket settings stored before the bot sees the guild, over those of a server that set
-	 * tickets up before the /ticket panel (an invitation to react on, a welcome message, a
-	 * delete time of a second); without it, tickets aren't set up.
-	 */
-	async function setup(
-		opts: {
-			categoryOverwrites?:
-				"hidden" | "none" | "visible" | "hidden-from-bot";
-			botPermissions?: bigint;
-			stored?:
-				| Record<string, unknown>
-				| ((s: {
-						transcripts: FakeChannel;
-				  }) => Record<string, unknown>);
-		} = {},
-	): Promise<Setup> {
-		const guild = t.discord.createGuild({
-			botPermissions: opts.botPermissions,
-		});
-		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
-		const config = guild.addChannel("config");
-		const requests = guild.addChannel("rank-requests");
-		const mode = opts.categoryOverwrites ?? "hidden";
-		// as in /help/ticket/setup: @everyone can't view, interpunct can
-		const category = guild.addChannel("TICKETS", {
-			type: 4,
-			overwrites:
-				mode === "none"
-					? []
-					: [
-							{
-								id: guild.id,
-								type: 0,
-								allow:
-									mode === "visible" ? Perm.ViewChannel : 0n,
-								deny:
-									mode === "visible" ? 0n : Perm.ViewChannel,
-							},
-							...(mode === "hidden"
-								? [
-										{
-											id: botRole.id,
-											type: 0 as const,
-											allow: Perm.ViewChannel,
-											deny: 0n,
-										},
-									]
-								: []),
-						],
-		});
-		const logs = guild.addChannel("ticket-logs");
-		const uploads = guild.addChannel("uploads");
-		const transcripts = guild.addChannel("transcripts");
-		const member = t.discord.makeUser("member");
-		guild.addMember(member);
-		const invitation = t.discord.existingMessage(
-			requests,
-			guild.owner,
-			"React 📬 to request a rank.",
-		);
-		const extra =
-			typeof opts.stored === "function"
-				? opts.stored({ transcripts })
-				: opts.stored;
-		if (extra) {
-			const settings = {
-				category: category.id,
-				invitation: { channel: requests.id, message: invitation.id },
-				welcome: "Please describe your request.",
-				welcomeMentions: { parse: [], users: [], roles: [] },
-				deleteAfter: 1000,
-				// the default of a server that never turned it off
-				dmOnClose: true,
-				...extra,
-			};
-			await t.bot.query(
-				"insert into guilds (id, prefix, ticket) values (?, ?, ?)",
-				[guild.id, "ip!", JSON.stringify(settings)],
-			);
-		}
-		t.discord.deliverGuild(guild);
-		return {
-			guild,
-			owner: guild.owner,
-			member,
-			config,
-			requests,
-			category,
-			invitation,
-			logs,
-			uploads,
-			transcripts,
-		};
-	}
+	type Setup = TicketServer;
+	const setup = (opts?: TicketServerOptions) =>
+		setUpTicketServer(t.discord, t.bot, opts);
 
 	/** Run a text command in #config and return the bot's (redacted) reply. */
 	async function cmd(
@@ -215,7 +105,7 @@ describe("tickets", () => {
 			"ticket diagnose",
 			"ticket disable",
 			"createticketbtn Open a ticket",
-			`ticket logs <#${s.logs.id}> <#${s.uploads.id}>`,
+			`ticket logs <#${s.config.id}> <#${s.transcripts.id}>`,
 		])
 			for (const user of [s.owner, s.member])
 				said.add(
@@ -394,9 +284,9 @@ describe("tickets", () => {
 		};
 		const out: string[] = [];
 		for (const opts of [
-			{ categoryOverwrites: "none" },
-			{ categoryOverwrites: "visible" },
-			{ categoryOverwrites: "hidden-from-bot" },
+			{ categoryAccess: "none" },
+			{ categoryAccess: "visible" },
+			{ categoryAccess: "hidden-from-bot" },
 			{
 				botPermissions:
 					ALL_PERMISSIONS &
@@ -418,7 +308,7 @@ describe("tickets", () => {
 			]
 		`);
 
-		const s = await setup({ categoryOverwrites: "visible" });
+		const s = await setup({ categoryAccess: "visible" });
 		const panel = await problem(s);
 		expect(panel.button("Open a test ticket")?.disabled).toBe(true);
 		await panel.press("Fix it");
@@ -543,8 +433,7 @@ describe("tickets", () => {
 			.callsSince(
 				start,
 				(c) =>
-					c.params.message_id === s.invitation.id &&
-					c.method !== "GET",
+					c.params.message === s.invitation.id && c.method !== "GET",
 			)
 			.map((c) => t.discord.redact(`${c.method} ${c.path}`));
 		expect(inviteCalls).toContain(
@@ -559,9 +448,9 @@ describe("tickets", () => {
 			.callsSince(
 				start,
 				(c) =>
-					c.params.channel_id === channel.id &&
+					c.params.channel === channel.id &&
 					c.route ===
-						"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me",
+						"PUT /channels/:channel/messages/:message/reactions/:emoji/@me",
 			)
 			.map((c) => c.params.emoji);
 		expect(headerReacts).toEqual(["📬"]);
@@ -601,8 +490,7 @@ describe("tickets", () => {
 		const start = t.discord.mark();
 		t.discord.userSends(channel, s.member, "I'd like the speedrunner role");
 		const edit = await t.discord.waitForCall(
-			(c) =>
-				c.route === EDIT_CHANNEL && c.params.channel_id === channel.id,
+			(c) => c.route === EDIT_CHANNEL && c.params.channel === channel.id,
 			{ after: start },
 		);
 		expect(t.discord.redact(edit.body)).toEqual({
@@ -633,8 +521,7 @@ describe("tickets", () => {
 		const start = t.discord.mark();
 		t.discord.userReacts(header, s.owner, "🗑️");
 		const edit = await t.discord.waitForCall(
-			(c) =>
-				c.route === EDIT_CHANNEL && c.params.channel_id === channel.id,
+			(c) => c.route === EDIT_CHANNEL && c.params.channel === channel.id,
 			{ after: start },
 		);
 		expect(t.discord.redact(edit.body)).toEqual({
@@ -649,8 +536,7 @@ describe("tickets", () => {
 		);
 		const del = await t.discord.waitForCall(
 			(c) =>
-				c.route === DELETE_CHANNEL &&
-				c.params.channel_id === channel.id,
+				c.route === DELETE_CHANNEL && c.params.channel === channel.id,
 			{ after: start },
 		);
 		expect(del.status).toBe(200);
@@ -681,8 +567,7 @@ describe("tickets", () => {
 		t.discord.userReacts(header, s.member, "🗑️");
 		await t.discord.waitForCall(
 			(c) =>
-				c.route === DELETE_CHANNEL &&
-				c.params.channel_id === channel.id,
+				c.route === DELETE_CHANNEL && c.params.channel === channel.id,
 			{ after: start },
 		);
 	});
@@ -692,8 +577,7 @@ describe("tickets", () => {
 		const { channel, header } = await openTicket(s);
 		t.discord.userSends(channel, s.member, "hello");
 		await t.discord.waitForCall(
-			(c) =>
-				c.route === EDIT_CHANNEL && c.params.channel_id === channel.id,
+			(c) => c.route === EDIT_CHANNEL && c.params.channel === channel.id,
 		);
 		const start = t.discord.mark();
 		t.discord.userReacts(header, s.member, "🗑️");
@@ -761,8 +645,7 @@ describe("tickets", () => {
 		);
 		await t.discord.waitForCall(
 			(c) =>
-				c.route === DELETE_CHANNEL &&
-				c.params.channel_id === channel.id,
+				c.route === DELETE_CHANNEL && c.params.channel === channel.id,
 			{ after: start },
 		);
 	});
@@ -776,7 +659,7 @@ describe("tickets", () => {
 			t.discord.calls.filter(
 				(c) =>
 					c.route === DELETE_CHANNEL &&
-					c.params.channel_id === channel.id,
+					c.params.channel === channel.id,
 			),
 		).toEqual([]);
 	});
@@ -823,9 +706,9 @@ describe("tickets", () => {
 			.callsSince(
 				start,
 				(c) =>
-					c.params.channel_id === channel.id &&
+					c.params.channel === channel.id &&
 					c.route ===
-						"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me",
+						"PUT /channels/:channel/messages/:message/reactions/:emoji/@me",
 			)
 			.map((c) => c.params.emoji);
 		// the header has buttons; 📝 on any message of the ticket still claims it
@@ -838,7 +721,7 @@ describe("tickets", () => {
 		expect(
 			t.discord.callsSince(
 				mark,
-				(c) => c.route === "POST /channels/:channel_id/messages",
+				(c) => c.route === "POST /channels/:channel/messages",
 			),
 		).toEqual([]);
 

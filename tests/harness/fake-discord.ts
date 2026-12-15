@@ -50,6 +50,7 @@ import {
 import { textDisplays } from "./fake-discord/text.ts";
 import { checkMessageBody } from "./fake-discord/checks.ts";
 import { installRoutes } from "./fake-discord/routes.ts";
+import type { RouteKey } from "../../src/lib/discord-routes";
 
 export * from "./fake-discord/world.ts";
 export {
@@ -92,7 +93,7 @@ export class FakeDiscord extends EventEmitter {
 	/** Discord's limit for the initial interaction response. */
 	interactionDeadlineMs = 3000;
 	/**
-	 * Slow Discord: route template (e.g. "PUT /guilds/:guild_id/members/:user_id/roles/:role_id")
+	 * Slow Discord: route template (e.g. "PUT /guilds/:guild/members/:user/roles/:role")
 	 * -> milliseconds to wait before handling it. useBot() clears it after each test.
 	 */
 	readonly slowRoutes = new Map<string, number>();
@@ -1144,8 +1145,8 @@ export class FakeDiscord extends EventEmitter {
 	): Promise<RecordedCall> {
 		return this.waitForCall(
 			(c) =>
-				c.route === "POST /channels/:channel_id/messages" &&
-				c.params.channel_id === channel.id &&
+				c.route === "POST /channels/:channel/messages" &&
+				c.params.channel === channel.id &&
 				(!opts.match || opts.match.test(c.body?.content ?? "")),
 			opts,
 		);
@@ -1295,11 +1296,42 @@ export class FakeDiscord extends EventEmitter {
 
 	// ---------------------------------------------------------------- REST
 
-	route<T extends string>(
-		method: string,
-		template: T,
+	/**
+	 * Answers a route of the bot's route table (src/lib/discord-routes.ts), so the fake
+	 * can't answer a route the bot may not call. A test checks it answers every one
+	 * (tests/unit/harness/fake-routes.test.ts).
+	 */
+	route<K extends RouteKey>(
+		key: K,
+		handler: RouteHandler<RouteParams<K>>,
+	): void {
+		this.addRoute(key, handler);
+	}
+
+	/**
+	 * Answers a route the table doesn't list: the edge's own call (GET /gateway/bot), or
+	 * a table route's special case, registered first so it's matched first (a template
+	 * with a literal segment where the table has a parameter: `@original`).
+	 */
+	routeOutsideTable<T extends string>(
+		key: T,
 		handler: RouteHandler<RouteParams<T>>,
 	): void {
+		this.addRoute(key, handler);
+	}
+
+	/** The route keys answered, in the order they're matched. */
+	answeredRoutes(): string[] {
+		return this.routes.map((r) => `${r.method} ${r.template}`);
+	}
+
+	private addRoute<T extends string>(
+		key: T,
+		handler: RouteHandler<RouteParams<T>>,
+	): void {
+		const i = key.indexOf(" ");
+		const method = key.slice(0, i);
+		const template = key.slice(i + 1);
 		const keys: string[] = [];
 		const regex = new RegExp(
 			"^" +
@@ -1519,20 +1551,6 @@ export class FakeDiscord extends EventEmitter {
 		res.end(json);
 	}
 
-	/**
-	 * Discord's rules for a message body (resources/message.mdx, components/reference.mdx):
-	 * a components v2 message (flag 1 << 15) has no content, embeds or poll and at most 40
-	 * components; a legacy one at most 5 rows. On an edit (`existing`), the v2 flag can be
-	 * set, when the edit clears the content (null) and embeds ([]) the message has, but
-	 * never removed, and a v2 message gets no content or embeds. Throws Discord's 400.
-	 */
-	/**
-	 * Discord's length and count limits on a message body (resources/message.mdx "Embed
-	 * Limits", components/reference.mdx): content, embeds, and every button and select
-	 * however deep (action rows, sections, containers).
-	 */
-	/** Discord's limits on a modal (type 9 callback): title, custom_id, labels. */
-	/** Discord's limits on autocomplete choices (type 8 callback). */
 	/** Edit a stored message (REST edit or interaction update) and send MESSAGE_UPDATE. */
 	applyEdit(msg: FakeMessage, body: any) {
 		checkMessageBody(body, msg);
@@ -1577,7 +1595,6 @@ export class FakeDiscord extends EventEmitter {
 		});
 	}
 
-	/** storeInteractionReplies: an interaction reply or followup becomes a message. */
 	/**
 	 * The reply to an interaction as the message its user sees, ephemeral or not, to press
 	 * its buttons. Stored already with storeInteractionReplies; otherwise made from the

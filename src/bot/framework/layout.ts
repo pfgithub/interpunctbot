@@ -11,6 +11,7 @@
 // layout edit does (wireLayout's `upgrade`), so an element may start rendering a layout on
 // a message it posted as a legacy one.
 
+import { MAX_COMPONENTS, MAX_LAYOUT_TEXT } from "./limits";
 import * as d from "discord-api-types/v10";
 import { mergePings, Text, toText } from "./markup";
 import {
@@ -193,8 +194,6 @@ export function prefixLayout(l: Layout, prefix: Text): Layout {
 }
 
 // Discord's limits (components/reference.mdx)
-const MAX_COMPONENTS = 40;
-const MAX_TEXT = 4000;
 
 export type WireLayout = Omit<WireMessage, "content" | "components"> & {
 	components: d.APIMessageTopLevelComponent[];
@@ -324,8 +323,10 @@ export function wireLayout(
 	});
 	if (count > MAX_COMPONENTS)
 		throw new Error(`more than ${MAX_COMPONENTS} components in a layout`);
-	if (textLength > MAX_TEXT)
-		throw new Error(`layout text longer than ${MAX_TEXT} characters`);
+	if (textLength > MAX_LAYOUT_TEXT)
+		throw new Error(
+			`layout text longer than ${MAX_LAYOUT_TEXT} characters`,
+		);
 	const json: WireLayout = {
 		...(opts.upgrade ? { content: null, embeds: [] as [] } : {}),
 		components,

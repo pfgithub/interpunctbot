@@ -4,29 +4,28 @@
 
 import { promises as fs } from "fs";
 import path from "path";
-import type { DocsRegistry } from "./registry";
+import { NOT_FOUND_PAGE, type DocsRegistry } from "./registry";
+import type { SlashCommandList } from "../bot/slash-commands";
 import { helpDrift } from "./drift";
 import { markupToMarkdown } from "./markup/discord";
 import { logger } from "../observability/log";
 import { appPath } from "../paths";
 import { ownGet } from "../lib/safekeys";
 import { HelpIndex } from "./help-index";
-import { finishText, siteURL } from "./site/html";
+import { finishText, siteUrl } from "./site/html";
 import { SiteMarkup } from "./site/markup";
 import {
-	SKIP,
 	slashReferencePage,
-	commandPage,
+	commandSitePage,
 	fileFor,
 	frontmatter,
 	hardBreaks,
 	inDiscord,
 	moreSection,
-	scopedDiscordCSS,
+	scopedDiscordCss,
 	tightLists,
 	type HelpSite,
 	type Page,
-	type SlashNodes,
 } from "./site/pages";
 
 const log = logger("docs");
@@ -35,7 +34,7 @@ const log = logger("docs");
 export async function generateSite(
 	outDir: string,
 	docs: DocsRegistry,
-	slashCommands: SlashNodes,
+	slashCommands: SlashCommandList,
 ): Promise<void> {
 	const site = new SiteMarkup(docs);
 	const contentDir = path.join(outDir, "src/content/generated");
@@ -55,7 +54,7 @@ export async function generateSite(
 	// hidden pages (owner and debug commands) are only for help
 	// in Discord: a link to one from a page that is generated is a broken link
 	const paths = [...docs.pages()]
-		.filter((page) => !SKIP.has(page.path) && !page.hidden)
+		.filter((page) => page.path !== NOT_FOUND_PAGE && !page.hidden)
 		.map((page) => page.path)
 		.sort();
 	const pages: Page[] = [];
@@ -66,7 +65,7 @@ export async function generateSite(
 		const title = cmd ? cmd.name : site.plainTitle(page.summaries.title);
 		const description = site.plainTitle(page.summaries.description);
 		let body = cmd?.page
-			? commandPage(
+			? commandSitePage(
 					site,
 					cmd,
 					cmd.page,
@@ -81,7 +80,7 @@ export async function generateSite(
 		body = body.replace(/^\s*## [^\n]*\n/, "");
 		pages.push({
 			file: fileFor(docsPath, paths),
-			path: siteURL(docsPath),
+			path: siteUrl(docsPath),
 			title,
 			description,
 			body,
@@ -151,7 +150,7 @@ export async function generateSite(
 	]);
 	const item = ([p, name]: [string, string?]): Item => ({
 		label: name ?? label(p),
-		link: siteURL(p),
+		link: siteUrl(p),
 	});
 	const helpItems: Item[] = [
 		{ label: "overview", link: "/help/" },
@@ -176,7 +175,7 @@ export async function generateSite(
 	// the recorded panels' and examples' styles and the bot's emojis they show
 	await fs.writeFile(
 		path.join(outDir, "public", "discord.css"),
-		scopedDiscordCSS(
+		scopedDiscordCss(
 			await fs.readFile(appPath("demo/ui/discord.css"), "utf-8"),
 		),
 	);
@@ -193,7 +192,7 @@ export async function generateSite(
 		JSON.stringify(
 			new HelpIndex(docs).entries.map((e) => ({
 				...e,
-				url: siteURL(e.path),
+				url: siteUrl(e.path),
 			})),
 		) + "\n",
 	);
@@ -207,7 +206,7 @@ export async function generateSite(
 	// the bot shows without a link: for the link checker
 	await fs.writeFile(
 		path.join(generatedDir, "bot-pages.json"),
-		JSON.stringify(paths.map(siteURL), null, "\t") + "\n",
+		JSON.stringify(paths.map(siteUrl), null, "\t") + "\n",
 		"utf-8",
 	);
 	await fs.writeFile(
@@ -217,7 +216,7 @@ export async function generateSite(
 				.filter((page) => page.hidden)
 				.map((page) => page.path)
 				.sort()
-				.map(siteURL),
+				.map(siteUrl),
 			null,
 			"\t",
 		) + "\n",

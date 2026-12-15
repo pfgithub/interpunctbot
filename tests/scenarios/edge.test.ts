@@ -191,7 +191,7 @@ describe("edge", () => {
 		const sent = t.discord
 			.callsSince(
 				start,
-				(c) => c.route === "POST /channels/:channel_id/messages",
+				(c) => c.route === "POST /channels/:channel/messages",
 			)
 			.map((c) => c.body.allowed_mentions);
 		// INTERPUNCT_EDGE_MENTION_CAP=2: the third is sent without the ping

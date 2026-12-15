@@ -5,7 +5,7 @@ import * as d from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import { arg } from "../../../src/bot/framework/args";
 import { command, slashGroup } from "../../../src/bot/framework/command";
-import { Registry } from "../../../src/bot/framework/feature";
+import { FeatureRegistry } from "../../../src/bot/framework/feature";
 import { md, raw } from "../../../src/bot/framework/message";
 import { reply } from "../../../src/bot/framework/response";
 import { slashPayloads } from "../../../src/bot/framework/slash";
@@ -39,7 +39,7 @@ const upload = command({
 });
 const payloads = () =>
 	slashPayloads(
-		new Registry([
+		new FeatureRegistry([
 			{
 				name: "o",
 				commands: [roll, upload],
@@ -95,7 +95,7 @@ describe("command options in the slash payload", () => {
 		});
 		expect(() =>
 			slashPayloads(
-				new Registry([
+				new FeatureRegistry([
 					{
 						name: "o",
 						commands: [upload, other],

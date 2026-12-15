@@ -5,7 +5,7 @@
 import * as d from "discord-api-types/v10";
 import { ArgError } from "./args";
 import { runCommand, runsOutsideBotGuilds, type Command } from "./command";
-import { makeCtx, type Ctx, type Runtime, type Surface } from "./context";
+import { createCtx, type Ctx, type Runtime, type Surface } from "./context";
 import { usageErrorText } from "./docs";
 import {
 	parseCustomId,
@@ -15,12 +15,11 @@ import {
 } from "./elements";
 import {
 	MARKERS,
-	UserError,
 	interactionErrorText,
-	newErrorCode,
+	createErrorCode,
 	thrownErrorText,
 } from "./errors";
-import type { Registry } from "./feature";
+import type { FeatureRegistry } from "./feature";
 import {
 	MESSAGE_ACTION_PREFIX,
 	MESSAGE_MENU_NAME,
@@ -48,12 +47,12 @@ import {
 import { readInput } from "./input";
 import { wireModal } from "./modal";
 import { checkRequires } from "./requires";
-import { handlerResponse, reply, type Response } from "./response";
+import { fail, handlerResponse, reply, type Response } from "./response";
 import { isElementRoute, type Route } from "./routes";
 import { usageName } from "./usage";
 import type { UsageResult } from "../../observability/command-usage";
-import { logger } from "../../observability/log";
-import { logCommand } from "../../observability/log";
+import { logger, logCommand } from "../../observability/log";
+import { loadCommandPrefix } from "./naming";
 import { ownGet } from "../../lib/safekeys";
 import { truncate } from "../../lib/text";
 import { splitAtNewlines } from "./text";
@@ -123,7 +122,10 @@ function slashLeaf(data: d.APIChatInputApplicationCommandInteractionData): {
 }
 
 /** The framework handler for this interaction ("unknown" if it has none). */
-export function findTarget(registry: Registry, i: d.APIInteraction): Target {
+export function findTarget(
+	registry: FeatureRegistry,
+	i: d.APIInteraction,
+): Target {
 	if (
 		(i.type === d.InteractionType.ApplicationCommand ||
 			i.type === d.InteractionType.ApplicationCommandAutocomplete) &&
@@ -193,7 +195,7 @@ export async function handleInteraction(
 	const channelId = interactionChannelId(i);
 	if (i.type === d.InteractionType.ApplicationCommandAutocomplete) {
 		if (target.kind !== "slash") return; // only slash commands get suggestions
-		const ctx = makeCtx(runtime, {
+		const ctx = createCtx(runtime, {
 			surface: "slash",
 			guildId: handlerGuildId(i, target),
 			channelId: channelId ?? "",
@@ -252,7 +254,7 @@ export async function handleInteraction(
 			result = "ok";
 		} else {
 			const read = readInput(i);
-			const ctx = makeCtx(runtime, {
+			const ctx = createCtx(runtime, {
 				surface,
 				guildId: handlerGuildId(i, target),
 				channelId,
@@ -274,7 +276,7 @@ export async function handleInteraction(
 			);
 		}
 	} catch (e) {
-		const code = newErrorCode();
+		const code = createErrorCode();
 		runtime.reportError(guildId, sourceOf(target), e, {
 			channel_id: channelId,
 			user_id: userId,
@@ -382,7 +384,7 @@ async function run(
 	}
 	if (target.kind === "unknown") {
 		if (i.type === d.InteractionType.ModalSubmit) {
-			await send(gone(EXPIRED_FORM));
+			await send(fail(EXPIRED_FORM));
 			return "ok";
 		}
 		if (i.type !== d.InteractionType.ApplicationCommand) {
@@ -390,7 +392,7 @@ async function run(
 				log.info("unknown button", {
 					kind: target.prefix,
 				});
-			await send(gone(GONE_BUTTON));
+			await send(fail(GONE_BUTTON));
 			return "ok";
 		}
 		// a command: answered after the visibility check below
@@ -436,7 +438,7 @@ async function run(
 		}
 		const denied = await checkRequires(route.requires ?? {}, ctx, opts);
 		if (denied) {
-			await send({ kind: "error", error: new UserError(denied) });
+			await send(fail(denied));
 			return "denied";
 		}
 		await send(await handlerResponse(() => route.handle(ctx, args)));
@@ -471,7 +473,7 @@ async function run(
 	if (target.kind === "unknown") {
 		// a command that was removed: Discord can show it for a while after
 		await send(
-			gone(
+			fail(
 				md`This command no longer exists. To see the commands, use ${slashMention("help")}.`,
 			),
 		);
@@ -508,21 +510,17 @@ async function run(
 		}
 		return { args };
 	});
-	const userError = (text: Text) => ({
-		kind: "error" as const,
-		error: new UserError(text),
-	});
 	switch (outcome.kind) {
 		case "denied":
-			await send(userError(outcome.text));
+			await send(fail(outcome.text));
 			return "denied";
 		case "usage": {
 			const error = outcome.error!; // every option is read: none left over
 			const text = usageErrorText(cmd, error, runtime.docs, {
 				slash: true,
-				prefix: ctx.guild ? await ctx.guild.settings.getPrefix() : "",
+				prefix: await loadCommandPrefix(ctx),
 			});
-			await send(userError(raw(text)));
+			await send(fail(raw(text)));
 			return "usage";
 		}
 		case "response":
@@ -537,10 +535,6 @@ const GONE_BUTTON =
 /** A form no handler takes. */
 const EXPIRED_FORM =
 	"This form is out of date. Open it again from its button or command.";
-const gone = (text: string | Text): Response => ({
-	kind: "error",
-	error: new UserError(text),
-});
 
 /** The answer to a command or press in DMs that only works in a server. */
 const SERVER_ONLY =

@@ -7,9 +7,9 @@ import { Perm, shardOf, snowflake } from "../harness/fake-discord";
 import { bodyText, untimed, waitForBotText } from "../harness/panels";
 import { postTicketButton } from "../harness/tickets";
 
-const CREATE_CHANNEL = "POST /guilds/:guild_id/channels";
-const DELETE_CHANNEL = "DELETE /channels/:channel_id";
-const POST_MSG = "POST /channels/:channel_id/messages";
+const CREATE_CHANNEL = "POST /guilds/:guild/channels";
+const DELETE_CHANNEL = "DELETE /channels/:channel";
+const POST_MSG = "POST /channels/:channel/messages";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -66,14 +66,13 @@ describe("tickets with two bot processes", () => {
 
 		// the ten minutes pass
 		start = t.discord.mark();
-		await t.bot.query(
-			"update timed_events set due_at = ? where search = ?",
-			[Date.now() - 1000, "TICKET_AUTOCLOSE:" + channel.id],
-		);
+		await t.bot.query("update timed_events set due_at = ? where key = ?", [
+			Date.now() - 1000,
+			"TICKET_AUTOCLOSE:" + channel.id,
+		]);
 		await t.discord.waitForCall(
 			(c) =>
-				c.route === DELETE_CHANNEL &&
-				c.params.channel_id === channel.id,
+				c.route === DELETE_CHANNEL && c.params.channel === channel.id,
 			{ after: start },
 		);
 		// the old logs channel gets the close notice, as when the owner process closed it
@@ -142,12 +141,12 @@ describe("tickets with two bot processes", () => {
 
 		// the ten minutes pass: process 0 closes the ticket
 		// the autoclose, and its warning 2.5 minutes before
-		const search = "TICKET_AUTOCLOSE:" + channel.id;
+		const key = "TICKET_AUTOCLOSE:" + channel.id;
 		let rows: { id: number }[] = [];
 		await vi.waitFor(async () => {
 			rows = await t.bot.query<{ id: number }>(
-				"select id from timed_events where search = ? order by due_at desc",
-				[search],
+				"select id from timed_events where key = ? order by due_at desc",
+				[key],
 			);
 			expect(rows).toHaveLength(2);
 		});
@@ -168,8 +167,7 @@ describe("tickets with two bot processes", () => {
 				.callsSince(
 					start,
 					(c) =>
-						c.route === POST_MSG &&
-						c.params.channel_id === channel.id,
+						c.route === POST_MSG && c.params.channel === channel.id,
 				)
 				.map((c) => untimed(bodyText(c.body))),
 		).toEqual([

@@ -19,8 +19,9 @@ async function timed(fn: () => Promise<unknown>): Promise<number> {
 	return performance.now() - start;
 }
 
+/** The bot's own user, by id (GET /users/:user). */
 function getMe(d: FakeDiscord) {
-	return fetch(`${d.apiUrl}/v10/users/@me`, {
+	return fetch(`${d.apiUrl}/v10/users/${d.botUser.id}`, {
 		headers: { authorization: `Bot ${d.token}` },
 	}).then((r) => r.json());
 }
@@ -43,7 +44,7 @@ async function connect(d: FakeDiscord) {
 describe("latency model", () => {
 	it("no latency by default", async () => {
 		discord = await FakeDiscord.start();
-		expect(discord.latency.rest("GET /users/@me")).toBe(0);
+		expect(discord.latency.rest("GET /users/:user")).toBe(0);
 		expect(await timed(() => getMe(discord!))).toBeLessThan(100);
 	});
 
@@ -51,7 +52,7 @@ describe("latency model", () => {
 		discord = await FakeDiscord.start();
 		discord.latency.set({ restMs: 150 });
 		expect(await timed(() => getMe(discord!))).toBeGreaterThanOrEqual(140);
-		discord.latency.set({ routes: { "GET /users/@me": 0 } });
+		discord.latency.set({ routes: { "GET /users/:user": 0 } });
 		expect(await timed(() => getMe(discord!))).toBeLessThan(100);
 		expect(discord.latency.rest("GET /gateway/bot")).toBe(150);
 	});

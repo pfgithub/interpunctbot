@@ -2,7 +2,7 @@
 // the elements table, the timed events, the docs registry (src/docs/registry.ts) and the usage
 // counters. The bot (src/bot/app.ts) builds it once; features never import this file.
 
-import type * as d from "discord-api-types/v10";
+import * as d from "discord-api-types/v10";
 import type { DiscordRest } from "../../transport/discord-rest";
 import type { GuildState } from "../../transport/guilds";
 import type { TimedEvents } from "../../jobs/timed-events";
@@ -13,10 +13,10 @@ import { reportError } from "../../observability/report-error";
 import { discordErrorCode } from "../../lib/discord-errors";
 import {
 	DocsRegistry,
-	errorPage,
+	errorDocsPage,
 	helpPage,
-	webPage,
-	type DocsPage,
+	topicPage,
+	type RegisteredPage,
 } from "../../docs/registry";
 import { markupToDiscord } from "../../docs/markup/discord";
 import { markupToPlain } from "../../docs/markup/plain";
@@ -27,7 +27,7 @@ import {
 	countInvocation,
 	countResult,
 } from "../../observability/command-usage";
-import { Registry, type Feature } from "./feature";
+import { FeatureRegistry, type Feature } from "./feature";
 import { guildSettings } from "../features/settings/storage";
 import type {
 	DiscordUser,
@@ -89,7 +89,7 @@ export function createFramework({
 	docs: DocsRegistry;
 	sensitivePictures: SensitivePictures;
 } {
-	const registry = new Registry(features);
+	const registry = new FeatureRegistry(features);
 	const docs = createDocs(registry);
 	const helpIndex = new HelpIndex(docs);
 	/**
@@ -107,7 +107,8 @@ export function createFramework({
 			});
 		} catch (e) {
 			// already deleted
-			if (discordErrorCode(e) !== 10008) throw e;
+			if (discordErrorCode(e) !== d.RESTJSONErrorCodes.UnknownMessage)
+				throw e;
 		}
 	});
 
@@ -167,14 +168,20 @@ export function createFramework({
 							count: r.count,
 						})),
 						buttons: fetchedButtons(m.components ?? []),
-						...((m.flags ?? 0) & (1 << 15)
+						...((m.flags ?? 0) & d.MessageFlags.IsComponentsV2
 							? { layout: m.components ?? [] }
 							: { rows: m.components ?? [] }),
 					};
 				} catch (e) {
 					// Unknown Channel, Unknown Message, Missing Access
 					if (
-						[10003, 10008, 50001].includes(discordErrorCode(e) ?? 0)
+						(
+							[
+								d.RESTJSONErrorCodes.UnknownChannel,
+								d.RESTJSONErrorCodes.UnknownMessage,
+								d.RESTJSONErrorCodes.MissingAccess,
+							] as number[]
+						).includes(discordErrorCode(e) ?? 0)
 					)
 						return undefined;
 					throw e;
@@ -292,7 +299,11 @@ export function createFramework({
 						topic: ("topic" in c && c.topic) || undefined,
 					};
 				} catch (e) {
-					if (discordErrorCode(e) === 10003) return undefined; // Unknown Channel
+					if (
+						discordErrorCode(e) ===
+						d.RESTJSONErrorCodes.UnknownChannel
+					)
+						return undefined;
 					throw e;
 				}
 			},
@@ -371,7 +382,11 @@ export function createFramework({
 						roles: m.roles,
 					};
 				} catch (e) {
-					if (discordErrorCode(e) === 10007) return undefined; // Unknown Member
+					if (
+						discordErrorCode(e) ===
+						d.RESTJSONErrorCodes.UnknownMember
+					)
+						return undefined;
 					throw e;
 				}
 			},
@@ -384,7 +399,10 @@ export function createFramework({
 						}),
 					);
 				} catch (e) {
-					if (discordErrorCode(e) === 10013) return undefined; // Unknown User
+					if (
+						discordErrorCode(e) === d.RESTJSONErrorCodes.UnknownUser
+					)
+						return undefined;
 					throw e;
 				}
 			},
@@ -447,7 +465,7 @@ export function createFramework({
 				markupToDiscord(docs, dg, {
 					slash,
 					prefix,
-					atme: `<@${guildState.botUserId ?? ""}>`,
+					botMention: `<@${guildState.botUserId ?? ""}>`,
 				}),
 			toPlain: (dg, command) => markupToPlain(docs, dg, command),
 		},
@@ -463,7 +481,7 @@ export function createFramework({
 			timedEvents.queue(
 				{
 					guildId,
-					search: opts.search,
+					key: opts.key,
 					content: {
 						kind: "feature",
 						event: kind,
@@ -473,7 +491,7 @@ export function createFramework({
 				},
 				opts.in,
 			),
-		isScheduled: (search) => timedEvents.isScheduled(search),
+		isScheduled: (key) => timedEvents.isScheduled(key),
 		now: () => Date.now(),
 	};
 
@@ -488,13 +506,13 @@ export function createFramework({
  * The docs from the framework's registry: pages that aren't commands', then each command's
  * help page, and the commands as the docs describe them.
  */
-function createDocs(registry: Registry): DocsRegistry {
-	const pages: DocsPage[] = [];
+function createDocs(registry: FeatureRegistry): DocsRegistry {
+	const pages: RegisteredPage[] = [];
 	for (const page of registry.docsPages.values()) {
-		if ("error" in page) pages.push(errorPage(page.path, page.error));
+		if ("error" in page) pages.push(errorDocsPage(page.path, page.error));
 		else
 			pages.push(
-				webPage(page.path, page.title, page.summary, page.short, {
+				topicPage(page.path, page.title, page.summary, page.short, {
 					hidden: page.hidden,
 					more: page.more,
 					panel: page.panel,
@@ -519,14 +537,14 @@ function fetchedButtons(
 	const out: FetchedButton[][] = [];
 	for (const row of rows) {
 		// a box's rows too (a fancy message may put buttons in one)
-		if (row.type === (17 as d.ComponentType.Container)) {
+		if (row.type === d.ComponentType.Container) {
 			out.push(...fetchedButtons(row.components));
 			continue;
 		}
-		if (row.type !== (1 as d.ComponentType.ActionRow)) continue;
+		if (row.type !== d.ComponentType.ActionRow) continue;
 		const buttons: FetchedButton[] = [];
 		for (const c of row.components) {
-			if (c.type !== (2 as d.ComponentType.Button)) continue;
+			if (c.type !== d.ComponentType.Button) continue;
 			const b: FetchedButton = { style: c.style };
 			if ("label" in c && c.label) b.label = c.label;
 			if ("emoji" in c && c.emoji)

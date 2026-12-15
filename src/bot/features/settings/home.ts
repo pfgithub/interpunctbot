@@ -330,10 +330,10 @@ const code = (s: string) => "`" + s.replace(/`/g, "ˋ") + "`";
 async function generalState(ctx: GuildCtx): Promise<GeneralState> {
 	const s = ctx.guild.settings;
 	return {
-		prefix: await s.getPrefix(),
-		errors: await s.getCommandErrors(),
+		prefix: await s.loadPrefix(),
+		errors: await s.loadCommandErrors(),
 		unknown: await loadUnknownCommandsAudience(ctx.guild.id),
-		fun: await s.getFunEnabled(),
+		fun: await s.loadFunEnabled(),
 	};
 }
 

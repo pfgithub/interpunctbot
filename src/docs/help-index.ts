@@ -4,7 +4,7 @@
 
 import Fuse from "fuse.js";
 import { slashPlainText } from "./markup/plain";
-import type { DocsRegistry } from "./registry";
+import { NOT_FOUND_PAGE, type DocsRegistry } from "./registry";
 
 export type HelpIndexEntry = {
 	/** the docs path, which /help takes as it is */
@@ -35,7 +35,7 @@ export class HelpIndex {
 			}
 		}
 		this.entries = [...docs.pages()]
-			.filter((p) => !p.hidden && !p.error && p.path !== "/404")
+			.filter((p) => !p.hidden && !p.error && p.path !== NOT_FOUND_PAGE)
 			.map((p) => {
 				const cmd = docs.commandAt(p.path);
 				return {

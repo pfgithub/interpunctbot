@@ -1,6 +1,6 @@
 // A feature is everything one part of the bot adds: commands, persistent elements,
 // stateless routes, gateway event hooks (events.ts) and docs pages that aren't a command's.
-// The registry indexes the list of features (src/bot/features/index.ts) for dispatch and
+// The registry indexes the list of features (src/bot/features/list.ts) for dispatch and
 // refuses duplicates when the bot starts.
 
 import type { Command, SlashGroup } from "./command";
@@ -10,11 +10,12 @@ import { MESSAGE_ACTION_PREFIX, type MessageAction } from "./menu";
 import type { AnyRoute } from "./routes";
 import type { TextFallback } from "./text";
 import type { AnyTimedEvent } from "./timers";
+import type { SetupCount } from "../../observability/db-stats";
 
 /**
  * A docs page that isn't a command's (in docs markup, DG): a guide or topic page, or
- * an error page whose overview is what the bot replies with (src/docs/registry.ts webPage,
- * errorPage). Shown by help, on the website and in argument errors.
+ * an error page whose overview is what the bot replies with (src/docs/registry.ts topicPage,
+ * errorDocsPage). Shown by help, on the website and in argument errors.
  *
  * A guide or topic page is a help entry, written once for both places: `short` is what
  * /help shows in Discord and fits one panel; `more` is the rest, on the website only, and
@@ -58,6 +59,8 @@ export type Feature = {
 	/** text commands that no command name matched (text.ts), in feature-list order */
 	textFallback?: TextFallback;
 	docsPages?: DocsPage[];
+	/** what it counts as set up in a server, for the product stats (db-stats.ts) */
+	setupCounts?: SetupCount[];
 };
 
 function add<T>(map: Map<string, T>, key: string, value: T, what: string) {
@@ -65,7 +68,7 @@ function add<T>(map: Map<string, T>, key: string, value: T, what: string) {
 	map.set(key, value);
 }
 
-export class Registry {
+export class FeatureRegistry {
 	/** every text name (aliases too) → its command */
 	readonly text = new Map<string, Command>();
 	/** slash words joined by spaces → the command */
@@ -74,6 +77,7 @@ export class Registry {
 	readonly elements = new Map<string, AnyElement>();
 	readonly routes = new Map<string, AnyRoute>();
 	readonly timedEvents = new Map<string, AnyTimedEvent>();
+	readonly setupCounts: SetupCount[] = [];
 	readonly messageActions = new Map<string, MessageAction>();
 	readonly textFallbacks: TextFallback[] = [];
 	/** docs path → page */
@@ -106,6 +110,7 @@ export class Registry {
 			}
 			for (const e of f.timedEvents ?? [])
 				add(this.timedEvents, e.kind, e, "timed events");
+			this.setupCounts.push(...(f.setupCounts ?? []));
 			for (const a of f.messageActions ?? [])
 				add(this.messageActions, a.id, a, "message actions");
 			if (f.textFallback) this.textFallbacks.push(f.textFallback);

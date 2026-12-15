@@ -1,4 +1,4 @@
-// A ctx for unit tests of handlers, made by the framework's makeCtx from a runtime of
+// A ctx for unit tests of handlers, made by the framework's createCtx from a runtime of
 // fakes: guild state from gateway payloads (a real GuildState), settings with the defaults
 // of a fresh guild, and a Discord that records what was sent.
 
@@ -6,7 +6,7 @@ import { DEFAULT_PREFIX } from "../../src/db/guild-row";
 import { GuildState } from "../../src/transport/guilds";
 import type { Core } from "../../src/transport/core";
 import {
-	makeCtx,
+	createCtx,
 	type Ctx,
 	type DiscordFacade,
 	type DiscordUser,
@@ -24,6 +24,20 @@ import type { ElementStore } from "../../src/bot/framework/elements";
 import { Collectors } from "../../src/bot/framework/events";
 import type { Text } from "../../src/bot/framework/markup";
 import type { View } from "../../src/bot/framework/view";
+
+/** Docs with no pages: markup is shown as written. `overrides` replaces any part. */
+export function fakeDocs(overrides: Partial<DocsLookup> = {}): DocsLookup {
+	return {
+		page: () => undefined,
+		body: () => undefined,
+		commandPath: () => undefined,
+		search: () => [],
+		toPlain: (dg) => dg,
+		notice: () => undefined,
+		toDiscord: (dg) => dg,
+		...overrides,
+	};
+}
 
 /** A GuildState fed with a READY for `botId` and one GUILD_CREATE per payload. */
 export function fakeGuildState(botId: string, guilds: unknown[]): GuildState {
@@ -63,7 +77,7 @@ export type TestCtx = Ctx & {
 	/** created channels get ids "c1", "c2", … */
 	createdChannels: { guildId: string; channel: NewChannel }[];
 	dms: { userId: string; msg: View }[];
-	scheduled: { kind: string; payload: unknown; in: number; search: string }[];
+	scheduled: { kind: string; payload: unknown; in: number; key: string }[];
 	editedChannels: {
 		channelId: string;
 		edit: { name?: string; topic?: string };
@@ -110,10 +124,10 @@ export function testCtx(
 	} = {},
 ): TestCtx {
 	const settings: GuildSettings = {
-		getPrefix: async () => DEFAULT_PREFIX,
-		getManageBotRole: async () => undefined,
-		getFunEnabled: async () => true,
-		getCommandErrors: async () => "always",
+		loadPrefix: async () => DEFAULT_PREFIX,
+		loadManageBotRole: async () => undefined,
+		loadFunEnabled: async () => true,
+		loadCommandErrors: async () => "always",
 		...opts.settings,
 	};
 	const sent: TestCtx["sent"] = [];
@@ -233,15 +247,7 @@ export function testCtx(
 					throw new Error("testCtx: pass `elements` to use elements");
 				},
 			}),
-		docs: opts.docs ?? {
-			page: () => undefined,
-			body: () => undefined,
-			commandPath: () => undefined,
-			search: () => [],
-			toPlain: (dg: string) => dg,
-			notice: () => undefined,
-			toDiscord: (dg) => dg,
-		},
+		docs: opts.docs ?? fakeDocs(),
 		reportError: (_guild, _source, e) => collectErrors.push(e),
 		ownerIds: [],
 		usage: { invocation() {}, result() {}, event() {} },
@@ -249,13 +255,12 @@ export function testCtx(
 		async schedule(_guildId, kind, payload, o) {
 			scheduled.push({ kind, payload, ...o });
 		},
-		isScheduled: async (search) =>
-			scheduled.some((e) => e.search === search),
+		isScheduled: async (key) => scheduled.some((e) => e.key === key),
 		now: () => opts.now ?? 0,
 		random: () => randoms.shift() ?? Math.random(),
 	};
 	return {
-		...makeCtx(runtime, {
+		...createCtx(runtime, {
 			surface: opts.surface ?? "slash",
 			guildId: guildId ?? undefined,
 			channelId: opts.channelId ?? "2",

@@ -135,7 +135,7 @@ export const saveRoute = route({
 		const editWith = (await callOf(ctx, panelCommand)).markdown;
 		const why = whyNot(outcome, name, editWith);
 		if (why) return warn(why);
-		const prefix = await ctx.guild.settings.getPrefix();
+		const prefix = await ctx.guild.settings.loadPrefix();
 		const typed = code(
 			beforeCommand(prefix) + name.trim().toLowerCase(),
 		).markdown;
@@ -178,7 +178,7 @@ export const answerAction = messageAction({
 			return fail(
 				`This server has no saved replies. Add them with ${(await callOf(ctx, panelCommand)).markdown}.`,
 			);
-		const prefix = await ctx.guild.settings.getPrefix();
+		const prefix = await ctx.guild.settings.loadPrefix();
 		const quoted = snippet(m.content);
 		const modal: Modal = {
 			title: "Answer with a saved reply",
@@ -221,7 +221,7 @@ export const answerRoute = route({
 			(r) => r.name === name,
 		);
 		if (!chosen) return warn("That reply was removed meanwhile.");
-		const prefix = await ctx.guild.settings.getPrefix();
+		const prefix = await ctx.guild.settings.loadPrefix();
 		// the reply notifies the member who asked; nothing in the text pings
 		const quiet = (t: string) =>
 			new Text(t, { users: [], roles: [], everyone: false });

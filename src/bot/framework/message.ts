@@ -9,6 +9,7 @@
 // position in the message, `#<index>#…`; dispatch strips that prefix (stripPosition)
 // before looking anything up.
 
+import { MAX_CONTENT, MAX_CUSTOM_ID, MAX_LABEL } from "./limits";
 import * as d from "discord-api-types/v10";
 
 export {
@@ -246,9 +247,6 @@ export function resolveModalAction<M>(
 	return { ...rest, customId: encode(on) };
 }
 
-const MAX_CUSTOM_ID = 100;
-const MAX_LABEL = 80;
-const MAX_CONTENT = 2000;
 export function checkCustomId(id: string): string {
 	if (id.length > MAX_CUSTOM_ID)
 		throw new Error(`custom_id longer than ${MAX_CUSTOM_ID}: ${id}`);

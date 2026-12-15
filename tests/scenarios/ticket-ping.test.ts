@@ -105,7 +105,7 @@ describe("tickets: the staff ping after the creator's first message", () => {
 				t.discord.callsSince(
 					start,
 					(c2) =>
-						c2.route === "POST /channels/:channel_id/messages" &&
+						c2.route === "POST /channels/:channel/messages" &&
 						c2.body?.content === c.ping,
 				),
 			).toEqual([]);

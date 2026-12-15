@@ -169,9 +169,7 @@ describe("framework: newer Discord features", () => {
 		const editCall = t.discord.calls
 			.slice(start)
 			.find(
-				(c) =>
-					c.route ===
-					"PATCH /channels/:channel_id/messages/:message_id",
+				(c) => c.route === "PATCH /channels/:channel/messages/:message",
 			)!;
 		expect(editCall.body).toMatchObject({
 			content: null,
@@ -188,9 +186,7 @@ describe("framework: newer Discord features", () => {
 		const refused = t.discord.calls
 			.slice(before)
 			.find(
-				(c) =>
-					c.route ===
-					"PATCH /channels/:channel_id/messages/:message_id",
+				(c) => c.route === "PATCH /channels/:channel/messages/:message",
 			)!;
 		expect(refused.status).toBe(400);
 	});

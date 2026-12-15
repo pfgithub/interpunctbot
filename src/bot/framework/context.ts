@@ -2,7 +2,7 @@
 //
 // Handlers read Discord state and settings and cause effects only through the ctx, so they
 // don't import the client, the database or each other's globals, and unit tests can hand
-// them a fake (testing.ts). The runtime is what the framework itself needs on top: the
+// them a fake (tests/unit/test-ctx.ts). The runtime is what the framework itself needs on top: the
 // real one is wired in runtime.ts.
 
 import type * as d from "discord-api-types/v10";
@@ -57,11 +57,11 @@ export type GuildEmoji = {
  * feature reads and writes its own through its storage.
  */
 export interface GuildSettings {
-	getPrefix(): Promise<string>;
+	loadPrefix(): Promise<string>;
 	/** the bot manager role a server had set, which no longer counts (requires.ts says so) */
-	getManageBotRole(): Promise<string | undefined>;
-	getFunEnabled(): Promise<boolean>;
-	getCommandErrors(): Promise<"always" | "admins" | "never">;
+	loadManageBotRole(): Promise<string | undefined>;
+	loadFunEnabled(): Promise<boolean>;
+	loadCommandErrors(): Promise<"always" | "admins" | "never">;
 }
 
 /** A channel to create (POST /guilds/:guild/channels). */
@@ -328,8 +328,8 @@ export interface Ctx {
 		payload: P,
 		opts: ScheduleOpts,
 	): Promise<void>;
-	/** Whether an event with this `search` is waiting to run (timers.ts). */
-	isScheduled(search: string): Promise<boolean>;
+	/** Whether an event with this `key` is waiting to run (timers.ts). */
+	isScheduled(key: string): Promise<boolean>;
 	/** The docs pages, for help and for answers that quote one (docsError) */
 	readonly docs: DocsLookup;
 	readonly collect: Collect;
@@ -413,16 +413,16 @@ export interface Runtime {
 		opts: ScheduleOpts,
 	): Promise<void>;
 	/**
-	 * Whether a stored event or one of this process's timers with this search is waiting
+	 * Whether a stored event or one of this process's timers with this key is waiting
 	 * (another process's timers aren't seen).
 	 */
-	isScheduled(search: string): Promise<boolean>;
+	isScheduled(key: string): Promise<boolean>;
 	now(): number;
 	/** ctx.random's source; Math.random when not given */
 	random?(): number;
 }
 
-export function makeCtx(
+export function createCtx(
 	runtime: Runtime,
 	at: {
 		surface: Surface;

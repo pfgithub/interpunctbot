@@ -6,11 +6,11 @@ import type { Command } from "./command";
 import type { ArgError } from "./args";
 import type { Ctx, DocsLookup } from "./context";
 import { raw } from "./message";
-import { beforeCommand } from "./naming";
+import { beforeCommand, loadCommandPrefix } from "./naming";
 import { ownGet } from "../../lib/safekeys";
 import { fail, type Response } from "./response";
 import {
-	docsURL,
+	docsUrl,
 	type DocsArg,
 	type CommandPage,
 	type DocsCommand,
@@ -127,9 +127,7 @@ export function usageErrorText(
 				) +
 				"`"
 			: "") +
-		(cmdPage.hidden
-			? ""
-			: `\n[Help: ${cmd.name}](<https://interpunct.info${path}>)`)
+		(cmdPage.hidden ? "" : `\n[Help: ${cmd.name}](<${docsUrl(path)}>)`)
 	);
 }
 
@@ -158,7 +156,7 @@ export async function docsUsage(ctx: Ctx, path: string): Promise<Response> {
 }
 
 /** A docs page's full URL on interpunct.info. */
-export { docsURL };
+export { docsUrl };
 
 /**
  * Docs markup (DG) as the surface shows it: commands in the slash form on slash and
@@ -167,20 +165,20 @@ export { docsURL };
 export async function renderDocs(ctx: Ctx, dg: string): Promise<string> {
 	return ctx.docs.toDiscord(dg, {
 		slash: ctx.surface !== "text",
-		prefix: ctx.guild ? await ctx.guild.settings.getPrefix() : "",
+		prefix: await loadCommandPrefix(ctx),
 	});
 }
 
 async function pageFor(ctx: Ctx, path: string) {
 	const page = ctx.docs.page(path);
 	if (!page) throw new Error("no docs page " + path);
-	const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
+	const prefix = await loadCommandPrefix(ctx);
 	return {
 		render: (part: "usage" | "description") =>
 			ctx.docs.toDiscord(page[part], {
 				slash: ctx.surface !== "text",
 				prefix,
 			}),
-		link: "<" + docsURL(path) + ">",
+		link: "<" + docsUrl(path) + ">",
 	};
 }

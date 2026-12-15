@@ -59,7 +59,7 @@ export const errorsTopic: Topic = {
 	summary:
 		"a failure, a permission error and an internal error, as text command replies and as answers to a press",
 	async post(ctx: GuildCtx) {
-		const prefix = await ctx.guild.settings.getPrefix(); // the command requires a server
+		const prefix = await ctx.guild.settings.loadPrefix(); // the command requires a server
 		await errorsPanel.post(ctx, { prefix });
 		return none;
 	},

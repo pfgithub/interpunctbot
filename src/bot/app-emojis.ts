@@ -18,26 +18,30 @@ const log = logger("app emojis");
 
 const DIR = "config/emojis/images";
 
-/** name → animated, from the pictures in the repo */
-const PICTURES = new Map<string, boolean>(
-	fs.readdirSync(appPath(DIR)).flatMap((file) => {
-		const m = /^([A-Za-z0-9_]{2,32})\.(png|gif)$/.exec(file);
-		return m ? [[m[1]!, m[2] === "gif"] as const] : [];
-	}),
-);
+/** name → animated, from the pictures in the repo; read on first use */
+let pictureList: Map<string, boolean> | undefined;
+function pictures(): Map<string, boolean> {
+	pictureList ??= new Map(
+		fs.readdirSync(appPath(DIR)).flatMap((file) => {
+			const m = /^([A-Za-z0-9_]{2,32})\.(png|gif)$/.exec(file);
+			return m ? [[m[1]!, m[2] === "gif"] as const] : [];
+		}),
+	);
+	return pictureList;
+}
 
 /** name → the application's emoji id, once loaded */
 const ids = new Map<string, string>();
 
 function animated(name: string): boolean {
-	const a = PICTURES.get(name);
+	const a = pictures().get(name);
 	if (a === undefined) throw new Error(`No emoji ${name} in ${DIR}`);
 	return a;
 }
 
 /** Whether config/emojis/images has this emoji. */
 export function hasEmoji(name: string): boolean {
-	return PICTURES.has(name);
+	return pictures().has(name);
 }
 
 /**
@@ -83,7 +87,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const WAIT_MS = 10 * 60_000;
 
 const allThere = (have: d.APIApplicationEmoji[]) =>
-	[...PICTURES.keys()].every((n) => have.some((e) => e.name === n));
+	[...pictures().keys()].every((n) => have.some((e) => e.name === n));
 
 /**
  * Reads the application's emoji ids. With `sync` (the first bot process), first uploads the
@@ -101,14 +105,14 @@ export async function loadAppEmojis(
 		let have = await list(rest, app);
 		if (sync) {
 			for (const e of have)
-				if (e.id && e.name && !PICTURES.has(e.name)) {
+				if (e.id && e.name && !pictures().has(e.name)) {
 					await rest.call("DELETE /applications/:app/emojis/:emoji", {
 						params: { app, emoji: e.id },
 					});
 					log.info("removed", { name: e.name });
 				}
 			const names = new Set(have.map((e) => e.name));
-			for (const name of PICTURES.keys())
+			for (const name of pictures().keys())
 				if (!names.has(name)) {
 					await upload(rest, app, name);
 					log.info("uploaded", { name });
@@ -122,7 +126,7 @@ export async function loadAppEmojis(
 			}
 		}
 		for (const e of have) if (e.id && e.name) ids.set(e.name, e.id);
-		const missing = [...PICTURES.keys()].filter((n) => !ids.has(n));
+		const missing = [...pictures().keys()].filter((n) => !ids.has(n));
 		if (missing.length)
 			log.warn("missing", {
 				missing: missing.join(","),

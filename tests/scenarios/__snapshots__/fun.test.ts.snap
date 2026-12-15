@@ -188,7 +188,7 @@ exports[`fun commands > eval message.reply: replies to the message, then edits i
       "content": "<@<user:member>>, <a:loading:0> Promise { <state>: "pending" }",
     },
     "refersToCommand": false,
-    "route": "POST /channels/:channel_id/messages",
+    "route": "POST /channels/:channel/messages",
   },
   {
     "body": {
@@ -205,7 +205,7 @@ exports[`fun commands > eval message.reply: replies to the message, then edits i
       },
     },
     "refersToCommand": true,
-    "route": "POST /channels/:channel_id/messages",
+    "route": "POST /channels/:channel/messages",
   },
   {
     "body": {
@@ -218,7 +218,7 @@ exports[`fun commands > eval message.reply: replies to the message, then edits i
       "content": "Message { author: <@<user:bot>>, content: "hi  ", createdAt: DATE, ...30 more }",
     },
     "refersToCommand": false,
-    "route": "PATCH /channels/:channel_id/messages/:message_id",
+    "route": "PATCH /channels/:channel/messages/:message",
   },
 ]
 `;

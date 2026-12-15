@@ -15,7 +15,7 @@ import {
 	container,
 	denial,
 	element,
-	docsURL,
+	docsUrl,
 	fail,
 	layout,
 	md,
@@ -133,7 +133,7 @@ function missingPermission(
 	if (perms === undefined || (perms & perm) !== 0n) return undefined;
 	return fail(
 		raw(
-			`I need permission to \`${what}\` here to play ${page.game}\n> ${docsURL(page.path)}`,
+			`I need permission to \`${what}\` here to play ${page.game}\n> ${docsUrl(page.path)}`,
 		),
 	);
 }

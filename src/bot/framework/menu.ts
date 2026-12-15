@@ -8,6 +8,7 @@
 // buttons of their own (`choices`, like a rank to give), so the most common thing takes
 // one press there instead of a second panel (`…|<message>|<choice>`).
 
+import { ApplicationCommandType } from "discord-api-types/v10";
 import type { Ctx, FetchedMessage } from "./context";
 import { button, message, raw, type Button } from "./message";
 import { fail, reply, type Response } from "./response";
@@ -62,13 +63,17 @@ export function messageAction(def: MessageAction): MessageAction {
 
 /** The menu's registration (src/bot/slash-sync.ts syncs it with the slash commands). */
 export type MessageCommandPayload = {
-	type: 3; // discord-api-types ApplicationCommandType.Message
+	type: ApplicationCommandType.Message;
 	description: "";
 	default_member_permissions: null;
 };
 
 export function messageCommandPayload(): MessageCommandPayload {
-	return { type: 3, description: "", default_member_permissions: null };
+	return {
+		type: ApplicationCommandType.Message,
+		description: "",
+		default_member_permissions: null,
+	};
 }
 
 /** The message's link (Copy Message Link), in the ctx's guild or a DM. */

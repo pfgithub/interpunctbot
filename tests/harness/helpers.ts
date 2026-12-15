@@ -4,11 +4,11 @@ import type { FakeGuild, FakeRole } from "./fake-discord";
 
 /** The REST routes tests most often look for in `discord.calls`. */
 export const ROUTES = {
-	postMessage: "POST /channels/:channel_id/messages",
-	editMessage: "PATCH /channels/:channel_id/messages/:message_id",
-	deleteMessage: "DELETE /channels/:channel_id/messages/:message_id",
-	callback: "POST /interactions/:interaction_id/:token/callback",
-	putRole: "PUT /guilds/:guild_id/members/:user_id/roles/:role_id",
+	postMessage: "POST /channels/:channel/messages",
+	editMessage: "PATCH /channels/:channel/messages/:message",
+	deleteMessage: "DELETE /channels/:channel/messages/:message",
+	callback: "POST /interactions/:interaction/:token/callback",
+	putRole: "PUT /guilds/:guild/members/:user/roles/:role",
 } as const;
 
 /** Waits `ms` of wall-clock time: only for what has nothing to wait on (see tests/README.md). */

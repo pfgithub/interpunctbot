@@ -7,7 +7,7 @@ import { FlowSession } from "../../demo/flow/runner";
 import { messageTranscript } from "../../demo/flow/view";
 import type { Step } from "../../demo/flow/format";
 
-const POST_MSG = "POST /channels/:channel_id/messages";
+const POST_MSG = "POST /channels/:channel/messages";
 
 describe("misc commands", () => {
 	const t = useBot();
@@ -34,8 +34,7 @@ describe("misc commands", () => {
 		return t.discord
 			.callsSince(
 				start,
-				(c) =>
-					c.route === POST_MSG && c.params.channel_id === channel.id,
+				(c) => c.route === POST_MSG && c.params.channel === channel.id,
 			)
 			.map(
 				(c) =>

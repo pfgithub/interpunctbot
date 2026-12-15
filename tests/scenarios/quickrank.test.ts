@@ -9,9 +9,9 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 
-const PUT_ROLE = "PUT /guilds/:guild_id/members/:user_id/roles/:role_id";
+const PUT_ROLE = "PUT /guilds/:guild/members/:user/roles/:role";
 const PUT_MY_REACTION =
-	"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me";
+	"PUT /channels/:channel/messages/:message/reactions/:emoji/@me";
 
 describe("quickrank / rank", () => {
 	const t = useBot();
@@ -135,11 +135,11 @@ describe("quickrank / rank", () => {
 		);
 		const put = t.discord.callsSince(start, (c) => c.route === PUT_ROLE);
 		expect(put).toHaveLength(1);
-		expect(put[0]!.params.user_id).toBe(s.member.id);
+		expect(put[0]!.params.user).toBe(s.member.id);
 		expect(
 			t.discord.redact(
 				JSON.stringify({
-					role: put[0]!.params.role_id,
+					role: put[0]!.params.role,
 					reason: put[0]!.auditLogReason,
 				}),
 			),
@@ -192,7 +192,7 @@ describe("quickrank / rank", () => {
 		expect(
 			t.discord
 				.callsSince(start, (c) => c.route === PUT_ROLE)
-				.map((c) => t.discord.redact(c.params.role_id)),
+				.map((c) => t.discord.redact(c.params.role)),
 		).toEqual(["<role:SUB-10>", "<role:SUB-15>"]);
 		// the first role stays; nothing says so
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
@@ -363,8 +363,7 @@ describe("quickrank / rank", () => {
 		// the bot adds ✅ for the ranker to confirm
 		const check = await t.discord.waitForCall(
 			(c) =>
-				c.route === PUT_MY_REACTION &&
-				c.params.message_id === target.id,
+				c.route === PUT_MY_REACTION && c.params.message === target.id,
 			{ after: start },
 		);
 		expect(check.params.emoji).toBe("✅");
@@ -381,7 +380,7 @@ describe("quickrank / rank", () => {
 		expect(
 			t.discord.redact(
 				JSON.stringify({
-					role: put[0]!.params.role_id,
+					role: put[0]!.params.role,
 					reason: put[0]!.auditLogReason,
 				}),
 			),
@@ -408,7 +407,7 @@ describe("quickrank / rank", () => {
 			t.discord
 				.callsSince(start, (c) => c.method !== "GET")
 				.map((c) => c.route),
-		).toEqual(["POST /channels/:channel_id/messages"]);
+		).toEqual(["POST /channels/:channel/messages"]);
 	});
 
 	describe("argument errors", () => {
@@ -531,7 +530,7 @@ describe("quickrank / rank", () => {
 			await t.discord.waitForCall(
 				(c) =>
 					c.route === PUT_MY_REACTION &&
-					c.params.message_id === target.id,
+					c.params.message === target.id,
 				{ after: start },
 			);
 			t.discord.userReacts(target, by, "✅");
@@ -681,7 +680,7 @@ describe("quickrank / rank", () => {
 			await t.discord.waitForCall(
 				(c) =>
 					c.route === PUT_MY_REACTION &&
-					c.params.message_id === header.id,
+					c.params.message === header.id,
 				{ after: start },
 			);
 			t.discord.userReacts(header, s.owner, "✅");
@@ -712,7 +711,7 @@ describe("quickrank / rank", () => {
 				t.discord
 					.callsSince(start, (c) => c.method !== "GET")
 					.map((c) => c.route),
-			).toEqual(["POST /channels/:channel_id/messages"]);
+			).toEqual(["POST /channels/:channel/messages"]);
 			expect(rolesOf(s.guild, t.discord.botUser)).toEqual([
 				"inter·punct",
 			]);
@@ -747,7 +746,7 @@ describe("quickrank / rank", () => {
 				t.discord
 					.callsSince(start, (c) => c.method !== "GET")
 					.map((c) => c.route),
-			).toEqual(["POST /channels/:channel_id/messages"]);
+			).toEqual(["POST /channels/:channel/messages"]);
 		});
 
 		it("forged: a ticket whose topic names someone of another server ranks nobody", async () => {
@@ -777,7 +776,7 @@ describe("quickrank / rank", () => {
 			await t.discord.waitForCall(
 				(c) =>
 					c.route === PUT_MY_REACTION &&
-					c.params.message_id === header.id,
+					c.params.message === header.id,
 				{ after: start },
 			);
 			t.discord.userReacts(header, s.owner, "✅");
@@ -808,7 +807,7 @@ describe("quickrank / rank", () => {
 				t.discord
 					.callsSince(start, (c) => c.method !== "GET")
 					.map((c) => c.route),
-			).toEqual(["POST /channels/:channel_id/messages"]);
+			).toEqual(["POST /channels/:channel/messages"]);
 		});
 
 		it("a second rank emoji before ✅ adds its role to the same ranking", async () => {
@@ -871,12 +870,12 @@ describe("quickrank / rank", () => {
 			expect(
 				t.discord.callsSince(
 					start,
-					(c) => c.route === "POST /channels/:channel_id/messages",
+					(c) => c.route === "POST /channels/:channel/messages",
 				),
 			).toHaveLength(1);
 			const given = t.discord
 				.callsSince(start, (c) => c.route === PUT_ROLE)
-				.map((c) => t.discord.redact(c.params.role_id!));
+				.map((c) => t.discord.redact(c.params.role!));
 			expect(given[0]).toBe("<role:SUB-10>");
 			expect(new Set(given).size).toBe(given.length);
 			// whatever it announced is what the member has

@@ -1,8 +1,8 @@
 // src/bot/framework/timers.ts: timed event kinds, ctx.schedule and running a stored event.
 
 import { describe, expect, it } from "vitest";
-import { makeCtx, type Runtime } from "../../../src/bot/framework/context";
-import { Registry } from "../../../src/bot/framework/feature";
+import { createCtx, type Runtime } from "../../../src/bot/framework/context";
+import { FeatureRegistry } from "../../../src/bot/framework/feature";
 import { Framework } from "../../../src/bot/framework/framework";
 import { fakeGuildState, testCtx } from "../test-ctx";
 import {
@@ -32,7 +32,7 @@ function setup() {
 		schedule: async (...args: unknown[]) => {
 			queued.push(args);
 		},
-		isScheduled: async (search: string) => search === "PING:1",
+		isScheduled: async (key: string) => key === "PING:1",
 		now: () => 7,
 	} as unknown as Runtime;
 	const fw = new Framework([{ name: "t", timedEvents: [ping] }], runtime);
@@ -50,32 +50,32 @@ const at = (guildId: string | undefined) => ({
 describe("timed events", () => {
 	it("ctx.schedule queues the kind, the payload and the options in the ctx's guild", async () => {
 		const { runtime, queued } = setup();
-		await makeCtx(runtime, at("1")).schedule(
+		await createCtx(runtime, at("1")).schedule(
 			ping,
 			{ n: 5 },
-			{ in: 60_000, search: "PING:1" },
+			{ in: 60_000, key: "PING:1" },
 		);
 		expect(queued).toEqual([
-			["1", "test_ping", { n: 5 }, { in: 60_000, search: "PING:1" }],
+			["1", "test_ping", { n: 5 }, { in: 60_000, key: "PING:1" }],
 		]);
 	});
 
-	it("refuses to schedule outside a guild, or with a search over 100 characters", async () => {
+	it("refuses to schedule outside a guild, or with a key over 100 characters", async () => {
 		const { runtime, queued } = setup();
 		await expect(
-			makeCtx(runtime, at(undefined)).schedule(
+			createCtx(runtime, at(undefined)).schedule(
 				ping,
 				{ n: 1 },
-				{ in: 1, search: "x" },
+				{ in: 1, key: "x" },
 			),
 		).rejects.toThrow("not in a guild");
 		await expect(
-			makeCtx(runtime, at("1")).schedule(
+			createCtx(runtime, at("1")).schedule(
 				ping,
 				{ n: 1 },
-				{ in: 1, search: "x".repeat(101) },
+				{ in: 1, key: "x".repeat(101) },
 			),
-		).rejects.toThrow("search too long");
+		).rejects.toThrow("key too long");
 		expect(queued).toEqual([]);
 	});
 
@@ -89,9 +89,9 @@ describe("timed events", () => {
 		expect(ctx.now()).toBe(7);
 	});
 
-	it("ctx.isScheduled asks the scheduler by search, from a handler and in the background", async () => {
+	it("ctx.isScheduled asks the scheduler by key, from a handler and in the background", async () => {
 		const { runtime, fw } = setup();
-		const ctx = makeCtx(runtime, at("1"));
+		const ctx = createCtx(runtime, at("1"));
 		expect(await ctx.isScheduled("PING:1")).toBe(true);
 		expect(await ctx.isScheduled("PING:2")).toBe(false);
 		expect(await fw.backgroundCtx("9").isScheduled("PING:1")).toBe(true);
@@ -113,7 +113,7 @@ describe("timed events", () => {
 		).toThrow("bad timed event kind");
 		expect(
 			() =>
-				new Registry([
+				new FeatureRegistry([
 					{ name: "a", timedEvents: [ping] },
 					{ name: "b", timedEvents: [ping] },
 				]),

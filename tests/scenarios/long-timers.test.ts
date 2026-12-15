@@ -4,12 +4,13 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { quickrankSettings } from "../harness/quickrank";
 import { type FakeGuild, type FakeUser } from "../harness/fake-discord";
 
 const SCALE = 60;
-const POST_MSG = "POST /channels/:channel_id/messages";
+const POST_MSG = "POST /channels/:channel/messages";
 const PUT_MY_REACTION =
-	"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me";
+	"PUT /channels/:channel/messages/:message/reactions/:emoji/@me";
 
 describe("long timers (60× faster)", () => {
 	const t = useBot({ timerScale: SCALE });
@@ -45,15 +46,14 @@ describe("long timers (60× faster)", () => {
 				"insert into guilds (id, prefix, quickrank) values (?, 'ip!', ?)",
 				[
 					guild.id,
-					JSON.stringify({
-						byName: {},
-						byTime: [],
-						byEmoji: {
-							[e10.id]: sub10.id,
-							[e15.id]: sub15.id,
-						},
-						alsoGives: {},
-					}),
+					JSON.stringify(
+						quickrankSettings({
+							emojis: [
+								[e10, sub10],
+								[e15, sub15],
+							],
+						}),
+					),
 				],
 			);
 			const channel = guild.addChannel("general");
@@ -77,17 +77,16 @@ describe("long timers (60× faster)", () => {
 			const check = await t.discord.waitForCall(
 				(c) =>
 					c.route === PUT_MY_REACTION &&
-					c.params.message_id === target.id,
+					c.params.message === target.id,
 				{ after: start },
 			);
 			expect(check.params.emoji).toBe("✅");
 			const removed = await t.discord.waitForCall(
-				(c) =>
-					c.method === "DELETE" && c.params.message_id === target.id,
+				(c) => c.method === "DELETE" && c.params.message === target.id,
 				{ after: start, timeout: 5000 },
 			);
 			expect(t.discord.redact(`${removed.method} ${removed.route}`)).toBe(
-				"DELETE DELETE /channels/:channel_id/messages/:message_id/reactions/:emoji/@me",
+				"DELETE DELETE /channels/:channel/messages/:message/reactions/:emoji/@me",
 			);
 			expect(removed.params.emoji).toBe("✅");
 			// ~60 bot-seconds
@@ -112,7 +111,7 @@ describe("long timers (60× faster)", () => {
 			await t.discord.waitForCall(
 				(c) =>
 					c.route === PUT_MY_REACTION &&
-					c.params.message_id === target.id,
+					c.params.message === target.id,
 				{ after: start },
 			);
 			t.discord.userReacts(target, s.owner, e15);

@@ -7,6 +7,8 @@
 // No imports from the bot: the docs renderers (src/docs/markup/) and the framework's markup
 // both use it.
 
+import { ApplicationCommandType } from "discord-api-types/v10";
+
 /** top-level command name → its id, for this application */
 const ids = new Map<string, string>();
 let refresh: (() => Promise<void>) | undefined;
@@ -28,11 +30,16 @@ export function slashPathWords(path: string): string[] | undefined {
  * Only chat input commands have mentions: message commands are left out.
  */
 export function setCommandIds(
-	commands: readonly { name: string; id: string; type?: number }[],
+	commands: readonly {
+		name: string;
+		id: string;
+		type?: ApplicationCommandType;
+	}[],
 ): void {
 	ids.clear();
 	for (const c of commands)
-		if (c.type === undefined || c.type === 1) ids.set(c.name, c.id);
+		if (c.type === undefined || c.type === ApplicationCommandType.ChatInput)
+			ids.set(c.name, c.id);
 }
 
 /**

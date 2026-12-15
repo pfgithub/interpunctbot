@@ -12,8 +12,7 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 
-const CROSSPOST_ROUTE =
-	"POST /channels/:channel_id/messages/:message_id/crosspost";
+const CROSSPOST_ROUTE = "POST /channels/:channel/messages/:message/crosspost";
 const EPHEMERAL = 1 << 6;
 /** a guild whose autodelete limit is 1 (seeded) */
 const LIMITED = "300000000000000003";
@@ -129,7 +128,7 @@ describe("/autopublish", () => {
 				c.route === "POST /applications/:app/commands" &&
 				c.body.name === "autopublish",
 		);
-		// as the sync compares it with Discord's copy (src/bot/slash-sync.ts normalizeSCO):
+		// as the sync compares it with Discord's copy (src/bot/slash-sync.ts normalizeOptions):
 		// null, false and [] are the same as leaving the field out
 		const normalized = JSON.parse(JSON.stringify(posted?.body), (_k, v) =>
 			v == null || v === false || (Array.isArray(v) && v.length === 0)
@@ -211,8 +210,7 @@ describe("/autopublish", () => {
 		]);
 		const msg = t.discord.userSends(s.news, s.member, "big news");
 		const cp = await t.discord.waitForCall(
-			(c) =>
-				c.route === CROSSPOST_ROUTE && c.params.message_id === msg.id,
+			(c) => c.route === CROSSPOST_ROUTE && c.params.message === msg.id,
 		);
 		expect(cp.status).toBe(200);
 		expect(msg.flags & 1).toBe(1);
@@ -226,8 +224,7 @@ describe("/autopublish", () => {
 			flags: 1,
 		});
 		const cp = await t.discord.waitForCall(
-			(c) =>
-				c.route === CROSSPOST_ROUTE && c.params.message_id === msg.id,
+			(c) => c.route === CROSSPOST_ROUTE && c.params.message === msg.id,
 		);
 		expect(cp.status).toBe(400);
 		await new Promise((r) => setTimeout(r, 200));
@@ -269,8 +266,7 @@ describe("/autopublish", () => {
 		expect(
 			t.discord.calls.filter(
 				(c) =>
-					c.route === CROSSPOST_ROUTE &&
-					c.params.message_id === msg.id,
+					c.route === CROSSPOST_ROUTE && c.params.message === msg.id,
 			),
 		).toEqual([]);
 	});
