@@ -142,6 +142,7 @@ export function categoryOf(path: string): HelpCategory | undefined {
 
 /** A category's anchor on the website's help page: its heading's id. */
 export function categoryAnchor(c: HelpCategory): string {
+	// the website's help page gives each category's heading this id (helpHomePage)
 	return c.name
 		.toLowerCase()
 		.replace(/[^a-z0-9 -]/g, "")
@@ -159,7 +160,7 @@ export const helpHomePage: DocsPage = {
 		"{Interpunct} helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Just added {Interpunct}? Start with {LinkDocs|/help/start}.",
 		...HELP_CATEGORIES.flatMap((c) => [
 			"",
-			`{Heading|${c.name}}`,
+			`{Heading|${c.name}|${categoryAnchor(c)}}`,
 			c.about,
 			...c.topics.map((t) => `{LinkSummary|${t.path}}`),
 		]),

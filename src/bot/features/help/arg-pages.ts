@@ -84,12 +84,6 @@ The role is always the last value in a command: everything after the other value
 		detail: "",
 		mainPath: "/arg/role",
 	}),
-	errorPage("/arg/role/multiple-found-fuzzy", {
-		overview:
-			"More than one role matches that. Mention the role or use its ID.",
-		detail: "",
-		mainPath: "/arg/role",
-	}),
 
 	page(
 		"/arg/user",

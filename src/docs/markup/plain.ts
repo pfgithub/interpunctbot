@@ -41,7 +41,7 @@ export function markupToPlain(
 		Role: (args) => "@" + a(args, 0),
 		Channel: (args) => "#" + a(args, 0),
 		Title: joined,
-		Heading: joined,
+		Heading: (args) => a(args, 0),
 		Bold: joined,
 		Code: joined,
 		Blockquote: joined,

@@ -23,7 +23,8 @@ const one = count(1);
 const FUNCTIONS = {
 	/** a page's title */
 	Title: one,
-	Heading: one,
+	/** {Heading|text} or {Heading|text|id}: a section heading; `id` is its anchor on the website */
+	Heading: count(1, 2),
 	/** {List|first item|second item|…}: a bulleted list, one argument per item */
 	List: count(1, Infinity),
 	/** a text command, its arguments after its name; optionally the page it links to */
