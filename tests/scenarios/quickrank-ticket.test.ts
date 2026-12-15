@@ -299,8 +299,8 @@ describe("quickrank: ranks from a ticket header", () => {
 			),
 		).toEqual([
 			// the rank's role, then the one it provides
-			"<user:member> <role:SUB-10> Given by <@<user:owner>> (owner)",
-			"<user:member> <role:SUB-15> Given by <@<user:owner>> (owner)",
+			"<user:member> <role:SUB-10> Given by owner (<user:owner>)",
+			"<user:member> <role:SUB-15> Given by owner (<user:owner>)",
 		]);
 	});
 

@@ -11,6 +11,7 @@
 // role and again to take it off. What the builder shows is builder-view.ts.
 
 import { humanList } from "../../../lib/text";
+import { keysOf } from "../../../lib/safekeys";
 import { logger } from "../../../observability/log";
 import { backToSettings } from "../settings/back";
 import {
@@ -518,9 +519,7 @@ export const panelBuilder = element<State, Msg, InServer>({
 			case "m":
 				return { t: "move", by: a === "1" ? 1 : -1 };
 		}
-		const t = (Object.keys(TAG) as (keyof typeof TAG)[]).find(
-			(k) => TAG[k] === tag,
-		);
+		const t = keysOf(TAG).find((k) => TAG[k] === tag);
 		if (!t) return undefined;
 		return WITH_VALUES.has(t) ? { t, values } : ({ t } as Msg);
 	},

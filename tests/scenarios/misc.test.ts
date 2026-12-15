@@ -113,7 +113,7 @@ describe("misc commands", () => {
 				[
 				  "<@<user:owner>>, <:error:0> The command \`ip!channels spacing\` has been removed as part of inter·punct bot version 3.0.
 
-				Unfortunately, discord has removed the ability for bots to put spaces in channel names.
+				Discord no longer lets bots put spaces in channel names.
 				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 				]
 			`);
@@ -168,7 +168,7 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!log download"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> Logging has been removed from interpunctbot due to discord policy changes. Please disable logging on your server. If you need this functionality, please find a different bot that can provide it or ask me in the support server: <https://interpunct.info/support>",
+				  "<@<user:owner>>, <:error:0> I don't keep message logs any more: Discord's rules for them changed. If you need logs, another bot can keep them. Questions: <https://interpunct.info/support>",
 				]
 			`);
 	});
@@ -306,7 +306,7 @@ describe("misc commands", () => {
 			expect(await run(s.general, s.owner, "ip!log enable"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> Logging has been removed from interpunctbot due to discord policy changes. Please disable logging on your server. If you need this functionality, please find a different bot that can provide it or ask me in the support server: <https://interpunct.info/support>",
+					  "<@<user:owner>>, <:error:0> I don't keep message logs any more: Discord's rules for them changed. If you need logs, another bot can keep them. Questions: <https://interpunct.info/support>",
 					]
 				`);
 			expect(await run(s.general, s.owner, "ip!log disable"))
@@ -318,7 +318,7 @@ describe("misc commands", () => {
 			expect(await run(s.general, s.owner, "ip!log reset"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> Logging is not enabled on your server",
+					  "<@<user:owner>>, <:error:0> Logging isn't on in this server, so there are no logs to reset.",
 					]
 				`);
 		});

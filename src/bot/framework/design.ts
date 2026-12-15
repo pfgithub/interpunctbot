@@ -6,6 +6,7 @@
 // link button beside it, a picture gallery, a separator, and rows of link buttons. Within
 // Discord's limits: 40 parts and 4000 characters of text.
 
+import { keysOf } from "../../lib/safekeys";
 import { MAX_COMPONENTS, MAX_LABEL, MAX_LAYOUT_TEXT } from "./limits";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import type { Text } from "./markup";
@@ -516,8 +517,7 @@ export function designLayout(
 				]
 			: [];
 	});
-	for (const name of Object.keys(SLOTS) as SlotName[])
-		blocks.push(...(left[name] ?? []));
+	for (const name of keysOf(SLOTS)) blocks.push(...(left[name] ?? []));
 	return { layout: blocks };
 }
 

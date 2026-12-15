@@ -43,3 +43,12 @@ const PROTOTYPE_KEYS = new Set([
 export function isPrototypeKey(name: string): boolean {
 	return PROTOTYPE_KEYS.has(name);
 }
+
+/**
+ * An object's own keys, typed as its key type: for objects written in code (tables, name
+ * lists), whose keys are known. Object.keys says string, since an object may have more
+ * keys than its type names.
+ */
+export function keysOf<T extends object>(o: T): (keyof T & string)[] {
+	return Object.keys(o) as (keyof T & string)[];
+}

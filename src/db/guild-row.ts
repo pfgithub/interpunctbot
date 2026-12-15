@@ -4,6 +4,7 @@
 
 import type { Knex } from "knex";
 import { db } from "./connection";
+import { keysOf } from "../lib/safekeys";
 import { tableList, type RowOf } from "./tables";
 
 /** The columns of `guilds` (db/tables.ts). */
@@ -165,7 +166,7 @@ export default class GuildRow {
 	async saveColumns(
 		values: Partial<Omit<GuildColumns, "id">>,
 	): Promise<void> {
-		const names = Object.keys(values) as GuildColumn[];
+		const names = keysOf(values);
 		const update = () =>
 			db()("guilds")
 				.where({ id: this.guild })

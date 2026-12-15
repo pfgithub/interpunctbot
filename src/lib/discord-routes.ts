@@ -12,6 +12,7 @@
 // The edge's own call (GET /gateway/bot, src/edge/gateway.ts) isn't here: the bot may not make
 // it. Imports types only: the edge runs this in the process that has the token.
 
+import { keysOf } from "./safekeys";
 import type * as d from "discord-api-types/v10";
 
 /** What the edge's policy does with a route (src/edge/policy.ts). */
@@ -306,7 +307,7 @@ export function compileRoutes(keys: readonly RouteKey[]): CompiledRoute[] {
 	});
 }
 
-const ALL = compileRoutes(Object.keys(DISCORD_ROUTES) as RouteKey[]);
+const ALL = compileRoutes(keysOf(DISCORD_ROUTES));
 
 /**
  * The route a request is for, in `routes` (default: the whole table). `method` undefined
