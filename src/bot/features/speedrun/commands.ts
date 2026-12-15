@@ -20,7 +20,7 @@ import {
 } from "../../framework";
 import * as api from "./api";
 import { cardMessage, escape, type Card } from "./render";
-import { clearDefault, getDefault, setDefault } from "./storage";
+import { clearDefault, loadDefault, saveDefault } from "./storage";
 
 const MORE_INFO = "\n> More Info: <https://interpunct.info/speedrun>";
 
@@ -40,9 +40,9 @@ const prefix = (ctx: GuildCtx) => ctx.guild.settings.getPrefix(); // requires.gu
 async function gameAndCategory(
 	ctx: GuildCtx,
 	categoryName: string,
-): Promise<{ gameID: string; category: api.Category }> {
-	const set = await getDefault(ctx.guild.id); // requires.guild
-	if (!set)
+): Promise<{ gameId: string; category: api.Category }> {
+	const saved = await loadDefault(ctx.guild.id); // requires.guild
+	if (!saved)
 		throw new UserError(
 			raw(
 				`Speedrun commands have not been set up on this server. Set them up with \`${await prefix(ctx)}speedrun set https://speedrun.com/game Category Name\`.` +
@@ -51,10 +51,10 @@ async function gameAndCategory(
 		);
 	if (!categoryName)
 		return {
-			gameID: set.gameID,
-			category: await api.category(set.categoryID),
+			gameId: saved.gameId,
+			category: await api.category(saved.categoryId),
 		};
-	const categories = await api.gameCategories(set.gameID);
+	const categories = await api.gameCategories(saved.gameId);
 	const category = categories.find((c) => sameCategory(c.name, categoryName));
 	if (!category)
 		throw new UserError(
@@ -63,7 +63,7 @@ async function gameAndCategory(
 					MORE_INFO,
 			),
 		);
-	return { gameID: set.gameID, category };
+	return { gameId: saved.gameId, category };
 }
 
 /** The bot can embed links in the channel (unknown: it tries). */
@@ -82,8 +82,8 @@ async function showRun(
 	categoryName: string,
 ): Promise<Response> {
 	const start = ctx.now();
-	const { gameID, category } = await gameAndCategory(ctx, categoryName);
-	const board = await api.leaderboard(gameID, category.id);
+	const { gameId, category } = await gameAndCategory(ctx, categoryName);
+	const board = await api.leaderboard(gameId, category.id);
 	const player = (id: string) => board.players.data.find((p) => p.id === id);
 	const found = board.runs.find((r) =>
 		typeof which === "string"
@@ -333,7 +333,7 @@ const set = command({
 						`The category \`${escape(categoryName)}\` is not in the game.\n\tValid categories: ${escape(categories.map((c) => c.name).join(", "))}`,
 					),
 				);
-			await setDefault(ctx.guild.id, game.id, category.id); // requires.guild
+			await saveDefault(ctx.guild.id, game.id, category.id); // requires.guild
 			return reply(
 				raw(
 					escapeNoPings(
@@ -346,4 +346,4 @@ const set = command({
 	},
 });
 
-export const speedrunCommands = [wr, leaderboard, pb, rules, disable, set];
+export const commands = [wr, leaderboard, pb, rules, disable, set];
