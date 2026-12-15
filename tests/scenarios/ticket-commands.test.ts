@@ -424,6 +424,20 @@ describe("ticket commands", () => {
 		);
 	});
 
+	it("KNOWN BUG: 📝 in a channel of the category that isn't a ticket claims it", async () => {
+		const s = await setup({ stored: { claiming: true } });
+		const other = s.guild.addChannel("rules", { parent_id: s.category.id });
+		const msg = t.discord.userSends(other, s.member, "the rules");
+		const start = t.discord.mark();
+		t.discord.userReacts(msg, s.owner, "📝");
+		const claimed = await t.discord.waitForBotMessage(other, {
+			after: start,
+		});
+		expect(t.discord.redact(claimed.body.content)).toBe(
+			"This ticket has been assigned to <@<user:owner>>.",
+		);
+	});
+
 	it("🗑️ on a closing ticket does nothing; after a restart lost its delete, it schedules it again", async () => {
 		const s = await setup({ stored: { deleteAfter: 3000 } });
 		const { channel, header } = await openTicket(s);
