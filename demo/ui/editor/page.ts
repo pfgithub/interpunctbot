@@ -8,6 +8,7 @@
 // localStorage.
 
 import { compactText } from "./compact.ts";
+import { issues } from "./checks.ts";
 import {
 	allComponents,
 	BOT_NAME,
@@ -1242,6 +1243,87 @@ ${
 	place();
 }
 
+/** What a popover control holds: its text, whether it's ticked, and a swatch's colour. */
+type Read = { value: string; checked: boolean; color: string | undefined };
+
+/** A list item's column, from its control. */
+function listItemValue(col: NonNullable<Field["cols"]>[number], read: Read) {
+	if (col.kind === "check") return read.checked || undefined;
+	if (col.kind === "emoji") return parseEmoji(read.value);
+	return read.value === "" &&
+		col.k !== "label" &&
+		col.k !== "value" &&
+		col.k !== "media/url"
+		? undefined
+		: read.value;
+}
+
+/** A change to one column of one item of a list field. */
+function onListField(
+	f: Field,
+	i: number,
+	el: HTMLElement,
+	node: Json,
+	read: Read,
+): void {
+	const list = (get(f.k, node) as Json[] | undefined) ?? [];
+	const j = Number(el.dataset.j);
+	const col = f.cols!.find((c) => c.k === el.dataset.col)!;
+	const item = list[j]!;
+	put(item, col.k, listItemValue(col, read));
+	changed(`${selected}:${i}:${j}:${col.k}`, false);
+}
+
+/** A text field's value: missing when cleared, but for the keys Discord needs. */
+function textValue(f: Field, read: Read): unknown {
+	if (f.k === "content" && selected === "" && read.value === "")
+		return undefined;
+	return read.value === "" &&
+		f.k !== "content" &&
+		f.k !== "title" &&
+		f.k !== "label" &&
+		!f.k.endsWith("url")
+		? undefined
+		: read.value;
+}
+
+function checkValue(f: Field, { checked }: Read): unknown {
+	if (f.set) return checked;
+	if (f.keep) return checked;
+	if (f.on) return checked ? undefined : false;
+	return checked || undefined;
+}
+
+/** A swatch's colour, none, or the custom picker's. */
+function colorValue(_f: Field, { value, color }: Read): unknown {
+	if (color === "none") return undefined;
+	if (color !== undefined) return Number(color);
+	return parseInt(value.slice(1), 16);
+}
+
+/** Each kind of field's value, from its control (a list's is per item: onListField). */
+const FIELD_VALUES: Record<
+	Exclude<Field["kind"], "list">,
+	(f: Field, read: Read) => unknown
+> = {
+	text: textValue,
+	area: textValue,
+	number: (_f, { value }) => (value === "" ? undefined : Number(value)),
+	emoji: (_f, { value }) => parseEmoji(value),
+	check: checkValue,
+	choice: (_f, { value }) =>
+		Number.isNaN(Number(value)) ? value : Number(value),
+	color: colorValue,
+};
+
+/** The custom swatch while its picker is open (the popover isn't drawn again). */
+function showCustomColor(el: HTMLElement & { value: string }): void {
+	el.parentElement!.style.setProperty("--c", el.value);
+	for (const sw of pop.querySelectorAll(".swatch.on"))
+		sw.classList.remove("on");
+	el.parentElement!.classList.add("on");
+}
+
 /** A change from the popover's controls. */
 function onField(
 	el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
@@ -1252,81 +1334,14 @@ function onField(
 	const f = fields[i];
 	if (!f) return;
 	const node = get(nodePath(selected)) as Json;
-	let value: unknown;
-	const checked = el instanceof HTMLInputElement && el.checked;
-	if (f.kind === "list") {
-		const list = (get(f.k, node) as Json[] | undefined) ?? [];
-		const j = Number(el.dataset.j);
-		const col = f.cols!.find((c) => c.k === el.dataset.col)!;
-		const item = list[j]!;
-		const v =
-			col.kind === "check"
-				? checked || undefined
-				: col.kind === "emoji"
-					? parseEmoji(el.value)
-					: el.value === "" &&
-						  col.k !== "label" &&
-						  col.k !== "value" &&
-						  col.k !== "media/url"
-						? undefined
-						: el.value;
-		put(item, col.k, v);
-		changed(`${selected}:${i}:${j}:${col.k}`, false);
-		return;
-	}
-	switch (f.kind) {
-		case "text":
-		case "area":
-			value =
-				el.value === "" &&
-				f.k !== "content" &&
-				f.k !== "title" &&
-				f.k !== "label" &&
-				!f.k.endsWith("url")
-					? undefined
-					: el.value;
-			if (f.k === "content" && selected === "" && el.value === "")
-				value = undefined;
-			break;
-		case "number":
-			value = el.value === "" ? undefined : Number(el.value);
-			break;
-		case "emoji":
-			value = parseEmoji(el.value);
-			break;
-		case "check":
-			value = f.keep
-				? checked
-				: f.on
-					? checked
-						? undefined
-						: false
-					: checked || undefined;
-			if (f.set) value = checked;
-			break;
-		case "choice":
-			value = Number.isNaN(Number(el.value))
-				? el.value
-				: Number(el.value);
-			break;
-		case "color": {
-			const pick = el.dataset.color;
-			value =
-				pick === "none"
-					? undefined
-					: pick !== undefined
-						? Number(pick)
-						: parseInt(el.value.slice(1), 16);
-			// the custom swatch while its picker is open (the popover isn't drawn again)
-			if (pick === undefined) {
-				el.parentElement!.style.setProperty("--c", el.value);
-				for (const sw of pop.querySelectorAll(".swatch.on"))
-					sw.classList.remove("on");
-				el.parentElement!.classList.add("on");
-			}
-			break;
-		}
-	}
+	const read: Read = {
+		value: el.value,
+		checked: el instanceof HTMLInputElement && el.checked,
+		color: el.dataset.color,
+	};
+	if (f.kind === "list") return onListField(f, i, el, node, read);
+	const value = FIELD_VALUES[f.kind](f, read);
+	if (f.kind === "color" && read.color === undefined) showCustomColor(el);
 	if (f.set) {
 		f.set(node, value);
 		changed("", true);
@@ -1461,71 +1476,8 @@ function remove(): void {
 
 // ---------------------------------------------------------------- checks
 
-/** What Discord would refuse, or show differently. */
-function issues(): string[] {
-	const out: string[] = [];
-	const all = allComponents(doc.components ?? []);
-	if (isModal(doc)) {
-		if (!doc.title) out.push("A modal needs a title.");
-		if (doc.title.length > 45) out.push("The title is over 45 characters.");
-		if (doc.components.length > 5) out.push("A modal has at most 5 parts.");
-		if (!doc.custom_id) out.push("The modal has no custom ID.");
-	} else {
-		const v2 = isV2(doc);
-		if (v2 && (doc.content || doc.embeds?.length))
-			out.push("A components v2 message can't have content or embeds.");
-		if (!v2 && (doc.components ?? []).some((c) => c.type !== C.ROW))
-			out.push(
-				"Without components v2, a message has only rows of buttons and selects.",
-			);
-		if (all.length > 40) out.push(`${all.length} components: at most 40.`);
-		const chars = all.reduce(
-			(n, c) =>
-				n + (c.type === C.TEXT_DISPLAY ? (c.content ?? "").length : 0),
-			0,
-		);
-		if (chars > 4000)
-			out.push(`${chars} characters of text: at most 4000.`);
-		if (
-			!v2 &&
-			!doc.content &&
-			!doc.embeds?.length &&
-			!(doc.components ?? []).length
-		)
-			out.push("The message is empty.");
-	}
-	for (const c of all) {
-		if (c.type === C.ROW) {
-			const list = c.components ?? [];
-			if (!list.length) out.push("A row is empty.");
-			if (list.length > 5) out.push("A row has more than 5 buttons.");
-			if (list.some((x) => x.type !== C.BUTTON) && list.length > 1)
-				out.push("A select has to be alone in its row.");
-		}
-		if (c.type === C.CONTAINER && !(c.components ?? []).length)
-			out.push("A container is empty: drag something into it.");
-		if (c.type === C.SECTION) {
-			const n = (c.components ?? []).length;
-			if (n < 1 || n > 3) out.push("A section has 1 to 3 texts.");
-			if (!c.accessory)
-				out.push("A section needs a button or thumbnail beside it.");
-		}
-		if (c.type === C.BUTTON && !c.url && !c.custom_id)
-			out.push(`The button "${c.label ?? ""}" has no custom ID.`);
-		if (c.type === C.BUTTON && !c.label && !c.emoji)
-			out.push("A button has no label or emoji.");
-		if (c.type === C.STRING_SELECT && !(c.options ?? []).length)
-			out.push("A select has no options.");
-	}
-	const ids = all.map((c) => c.custom_id).filter((x) => x);
-	const twice = ids.filter((x, i) => ids.indexOf(x) !== i);
-	if (twice.length)
-		out.push(`Custom IDs used twice: ${[...new Set(twice)].join(", ")}.`);
-	return out;
-}
-
 function drawIssues(): void {
-	const list = issues();
+	const list = issues(doc);
 	const el = $("#ed-issues");
 	el.className = list.length ? "bad" : "ok";
 	el.textContent = list.length

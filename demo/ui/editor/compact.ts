@@ -37,89 +37,100 @@ function attrs(c: Component): string {
 	return out.length ? ` ${out.join(" ")}` : "";
 }
 
-function lines(c: Component, depth: number, out: string[], lead = ""): void {
-	const pad = "  ".repeat(depth) + lead;
-	const kids = (list: Component[] | undefined) => {
-		for (const k of list ?? []) lines(k, depth + 1, out);
-	};
-	const sel = SELECTS[c.type];
-	if (sel) {
-		const range =
-			c.min_values !== undefined || c.max_values !== undefined
-				? ` pick=${c.min_values ?? 1}..${c.max_values ?? 1}`
-				: "";
-		out.push(
-			`${pad}${sel}${c.placeholder ? ` ${q(c.placeholder)}` : ""}${attrs(c)}${range}`,
+/** Where a part's lines go: the output, its depth, and its own line's start. */
+type At = { depth: number; out: string[]; pad: string };
+
+/** The parts inside a part, one level deeper. */
+function kids(list: Component[] | undefined, at: At): void {
+	for (const k of list ?? []) lines(k, at.depth + 1, at.out);
+}
+
+function selectLines(c: Component, kind: string, at: At): void {
+	const range =
+		c.min_values !== undefined || c.max_values !== undefined
+			? ` pick=${c.min_values ?? 1}..${c.max_values ?? 1}`
+			: "";
+	at.out.push(
+		`${at.pad}${kind}${c.placeholder ? ` ${q(c.placeholder)}` : ""}${attrs(c)}${range}`,
+	);
+	for (const o of c.options ?? [])
+		at.out.push(
+			`${"  ".repeat(at.depth + 1)}option${emoji(o.emoji)} ${q(o.label)}${o.value !== o.label ? ` =${q(o.value)}` : ""}${o.description ? ` (${q(o.description)})` : ""}${o.default ? " default" : ""}`,
 		);
-		for (const o of c.options ?? [])
-			out.push(
-				`${"  ".repeat(depth + 1)}option${emoji(o.emoji)} ${q(o.label)}${o.value !== o.label ? ` =${q(o.value)}` : ""}${o.description ? ` (${q(o.description)})` : ""}${o.default ? " default" : ""}`,
+}
+
+/** The lines of each kind of part, by its type. */
+const KINDS: Record<number, (c: Component, at: At) => void> = {
+	[C.ROW]: (c, at) => {
+		at.out.push(`${at.pad}row`);
+		kids(c.components, at);
+	},
+	[C.BUTTON]: (c, at) => {
+		at.out.push(
+			`${at.pad}button ${STYLES[c.style ?? 2] ?? c.style}${emoji(c.emoji)}${c.label ? ` ${q(c.label)}` : ""}${attrs(c)}`,
+		);
+	},
+	[C.TEXT_DISPLAY]: (c, at) => {
+		at.out.push(`${at.pad}text ${q(c.content ?? "")}`);
+	},
+	[C.SECTION]: (c, at) => {
+		at.out.push(`${at.pad}section`);
+		kids(c.components, at);
+		if (c.accessory) lines(c.accessory, at.depth + 1, at.out, "beside: ");
+	},
+	[C.THUMBNAIL]: (c, at) => {
+		at.out.push(
+			`${at.pad}thumbnail ${c.media?.url ?? ""}${c.description ? ` ${q(c.description)}` : ""}${c.spoiler ? " spoiler" : ""}`,
+		);
+	},
+	[C.MEDIA_GALLERY]: (c, at) => {
+		at.out.push(`${at.pad}gallery`);
+		for (const i of c.items ?? [])
+			at.out.push(
+				`${"  ".repeat(at.depth + 1)}image ${i.media.url}${i.description ? ` ${q(i.description)}` : ""}${i.spoiler ? " spoiler" : ""}`,
 			);
-		return;
-	}
-	switch (c.type) {
-		case C.ROW:
-			out.push(`${pad}row`);
-			kids(c.components);
-			return;
-		case C.BUTTON:
-			out.push(
-				`${pad}button ${STYLES[c.style ?? 2] ?? c.style}${emoji(c.emoji)}${c.label ? ` ${q(c.label)}` : ""}${attrs(c)}`,
-			);
-			return;
-		case C.TEXT_DISPLAY:
-			out.push(`${pad}text ${q(c.content ?? "")}`);
-			return;
-		case C.SECTION:
-			out.push(`${pad}section`);
-			kids(c.components);
-			if (c.accessory) lines(c.accessory, depth + 1, out, "beside: ");
-			return;
-		case C.THUMBNAIL:
-			out.push(
-				`${pad}thumbnail ${c.media?.url ?? ""}${c.description ? ` ${q(c.description)}` : ""}${c.spoiler ? " spoiler" : ""}`,
-			);
-			return;
-		case C.MEDIA_GALLERY:
-			out.push(`${pad}gallery`);
-			for (const i of c.items ?? [])
-				out.push(
-					`${"  ".repeat(depth + 1)}image ${i.media.url}${i.description ? ` ${q(i.description)}` : ""}${i.spoiler ? " spoiler" : ""}`,
-				);
-			return;
-		case C.FILE:
-			out.push(
-				`${pad}file ${c.file?.url ?? ""}${c.spoiler ? " spoiler" : ""}`,
-			);
-			return;
-		case C.SEPARATOR:
-			out.push(
-				`${pad}separator${c.spacing === 2 ? " large" : ""}${c.divider === false ? " invisible" : ""}`,
-			);
-			return;
-		case C.CONTAINER:
-			out.push(
-				`${pad}container${c.accent_color != null ? ` #${c.accent_color.toString(16).padStart(6, "0")}` : ""}${c.spoiler ? " spoiler" : ""}`,
-			);
-			kids(c.components);
-			return;
-		case C.TEXT_INPUT:
-			out.push(
-				`${pad}input ${c.style === 2 ? "paragraph" : "short"}${c.label ? ` ${q(c.label)}` : ""}${attrs(c)}${c.placeholder ? ` placeholder=${q(c.placeholder)}` : ""}${c.required === false ? " optional" : ""}`,
-			);
-			return;
-		case C.LABEL:
-			out.push(
-				`${pad}label ${q(c.label ?? "")}${c.description ? ` (${q(c.description)})` : ""}`,
-			);
-			if (c.component) lines(c.component, depth + 1, out);
-			return;
-		default: {
-			const { components, ...rest } = c;
-			out.push(`${pad}${JSON.stringify(rest)}`);
-			kids(components);
-		}
-	}
+	},
+	[C.FILE]: (c, at) => {
+		at.out.push(
+			`${at.pad}file ${c.file?.url ?? ""}${c.spoiler ? " spoiler" : ""}`,
+		);
+	},
+	[C.SEPARATOR]: (c, at) => {
+		at.out.push(
+			`${at.pad}separator${c.spacing === 2 ? " large" : ""}${c.divider === false ? " invisible" : ""}`,
+		);
+	},
+	[C.CONTAINER]: (c, at) => {
+		at.out.push(
+			`${at.pad}container${c.accent_color != null ? ` #${c.accent_color.toString(16).padStart(6, "0")}` : ""}${c.spoiler ? " spoiler" : ""}`,
+		);
+		kids(c.components, at);
+	},
+	[C.TEXT_INPUT]: (c, at) => {
+		at.out.push(
+			`${at.pad}input ${c.style === 2 ? "paragraph" : "short"}${c.label ? ` ${q(c.label)}` : ""}${attrs(c)}${c.placeholder ? ` placeholder=${q(c.placeholder)}` : ""}${c.required === false ? " optional" : ""}`,
+		);
+	},
+	[C.LABEL]: (c, at) => {
+		at.out.push(
+			`${at.pad}label ${q(c.label ?? "")}${c.description ? ` (${q(c.description)})` : ""}`,
+		);
+		if (c.component) lines(c.component, at.depth + 1, at.out);
+	},
+};
+
+/** A part this file doesn't know: its JSON, then what is inside it. */
+function unknownLines(c: Component, at: At): void {
+	const { components, ...rest } = c;
+	at.out.push(`${at.pad}${JSON.stringify(rest)}`);
+	kids(components, at);
+}
+
+function lines(c: Component, depth: number, out: string[], lead = ""): void {
+	const at: At = { depth, out, pad: "  ".repeat(depth) + lead };
+	const sel = SELECTS[c.type];
+	if (sel) return selectLines(c, sel, at);
+	(KINDS[c.type] ?? unknownLines)(c, at);
 }
 
 /** The message or modal as short indented lines (see the top of this file). */
