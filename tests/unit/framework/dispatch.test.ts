@@ -356,13 +356,13 @@ describe("Collectors", () => {
 		try {
 			const collectors = new Collectors();
 			const ended: string[] = [];
-			const watch = (name: string, time?: number) =>
+			const watch = (name: string, afterMs?: number) =>
 				void collectors
 					.collect({
 						guildId: undefined,
 						channelId: name,
 						onMessage: () => {},
-						time,
+						...(afterMs === undefined ? {} : { ends: { afterMs } }),
 					})
 					.done.then(() => ended.push(name));
 			watch("ten seconds", 10_000);
@@ -377,7 +377,7 @@ describe("Collectors", () => {
 		}
 	});
 
-	it("with idle, ends once nothing has arrived for that long, however long it runs", () => {
+	it("with idleMs, ends once nothing has arrived for that long, however long it runs", () => {
 		vi.useFakeTimers();
 		try {
 			const collectors = new Collectors();
@@ -386,7 +386,7 @@ describe("Collectors", () => {
 				channelId: "c",
 				messageId: "m",
 				onReaction: () => {},
-				idle: 60_000,
+				ends: { idleMs: 60_000 },
 			});
 			for (let i = 0; i < 20; i++) {
 				vi.advanceTimersByTime(59_000);

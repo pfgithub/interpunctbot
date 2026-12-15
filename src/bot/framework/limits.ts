@@ -13,3 +13,29 @@ export const MAX_COMPONENTS = 40;
 export const MAX_LAYOUT_TEXT = 4000;
 /** characters a modal's text input holds */
 export const MAX_MODAL_TEXT = 4000;
+/** action rows in a (non components v2) message */
+export const MAX_ROWS = 5;
+/** buttons in an action row (a select fills a row alone) */
+export const MAX_ROW_BUTTONS = 5;
+/** options in a select menu */
+export const MAX_SELECT_OPTIONS = 25;
+/** characters in a select menu's placeholder */
+export const MAX_SELECT_PLACEHOLDER = 150;
+/** characters in a select option's label, value or description */
+export const MAX_SELECT_OPTION_TEXT = 100;
+/** characters in a slash command's or option's description */
+export const MAX_SLASH_DESCRIPTION = 100;
+/** embeds in a message */
+export const MAX_EMBEDS = 10;
+/** characters in all of a message's embeds together */
+export const MAX_EMBEDS_TEXT = 6000;
+/** characters (fields: entries) in each part of an embed */
+export const EMBED_LIMITS = {
+	title: 256,
+	description: 4096,
+	fields: 25,
+	"field name": 256,
+	"field value": 1024,
+	footer: 2048,
+	author: 256,
+};

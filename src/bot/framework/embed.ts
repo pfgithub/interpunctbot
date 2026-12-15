@@ -9,6 +9,8 @@
 import type * as d from "discord-api-types/v10";
 import { Text, toText } from "./markup";
 import { truncate } from "../../lib/text";
+import { optional } from "../../lib/optional";
+import { EMBED_LIMITS, MAX_EMBEDS, MAX_EMBEDS_TEXT } from "./limits";
 
 export type Embed = {
 	readonly title?: Text;
@@ -79,22 +81,9 @@ export function embed(spec: EmbedSpec): Embed {
 	};
 }
 
-// Discord's limits (resources/message.mdx, embed limits)
-const MAX_EMBEDS = 10;
-const MAX_TOTAL = 6000;
-const LIMITS = {
-	title: 256,
-	description: 4096,
-	fields: 25,
-	"field name": 256,
-	"field value": 1024,
-	footer: 2048,
-	author: 256,
-};
-
 /** Cut to the limit: an embed's text can quote what users wrote (a quote list's quotes). */
-function cut(what: keyof typeof LIMITS, text: string): string {
-	return truncate(text, LIMITS[what]);
+function cut(what: keyof typeof EMBED_LIMITS, text: string): string {
+	return truncate(text, EMBED_LIMITS[what]);
 }
 
 /**
@@ -107,8 +96,8 @@ export function wireEmbeds(embeds: readonly Embed[]): d.APIEmbed[] {
 		throw new Error(`more than ${MAX_EMBEDS} embeds`);
 	let total = 0;
 	const out = embeds.map((e): d.APIEmbed => {
-		if ((e.fields?.length ?? 0) > LIMITS.fields)
-			throw new Error(`embed fields longer than ${LIMITS.fields}`);
+		if ((e.fields?.length ?? 0) > EMBED_LIMITS.fields)
+			throw new Error(`embed fields longer than ${EMBED_LIMITS.fields}`);
 		const json: d.APIEmbed = {};
 		if (e.title) json.title = cut("title", e.title.markdown);
 		if (e.description)
@@ -119,25 +108,21 @@ export function wireEmbeds(embeds: readonly Embed[]): d.APIEmbed[] {
 		if (e.footer)
 			json.footer = {
 				text: cut("footer", e.footer.text),
-				...(e.footer.iconUrl === undefined
-					? {}
-					: { icon_url: e.footer.iconUrl }),
+				...optional("icon_url", e.footer.iconUrl),
 			};
 		if (e.image !== undefined) json.image = { url: e.image };
 		if (e.thumbnail !== undefined) json.thumbnail = { url: e.thumbnail };
 		if (e.author)
 			json.author = {
 				name: cut("author", e.author.name),
-				...(e.author.url === undefined ? {} : { url: e.author.url }),
-				...(e.author.iconUrl === undefined
-					? {}
-					: { icon_url: e.author.iconUrl }),
+				...optional("url", e.author.url),
+				...optional("icon_url", e.author.iconUrl),
 			};
 		if (e.fields)
 			json.fields = e.fields.map((f) => ({
 				name: cut("field name", f.name.markdown),
 				value: cut("field value", f.value.markdown),
-				...(f.inline === undefined ? {} : { inline: f.inline }),
+				...optional("inline", f.inline),
 			}));
 		total +=
 			(json.title?.length ?? 0) +
@@ -148,7 +133,9 @@ export function wireEmbeds(embeds: readonly Embed[]): d.APIEmbed[] {
 			total += f.name.length + f.value.length;
 		return json;
 	});
-	if (total > MAX_TOTAL)
-		throw new Error(`embeds longer than ${MAX_TOTAL} characters in all`);
+	if (total > MAX_EMBEDS_TEXT)
+		throw new Error(
+			`embeds longer than ${MAX_EMBEDS_TEXT} characters in all`,
+		);
 	return out;
 }
