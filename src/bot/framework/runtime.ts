@@ -41,6 +41,7 @@ import { SensitivePictures } from "./sensitive";
 import { Framework } from "./framework";
 import { stripPosition, wireMentions } from "./message";
 import { wireView, wireViewFiles } from "./view";
+import { RESTJSONErrorCodes } from "discord-api-types/v10";
 
 const log = logger("sensitive pictures");
 
@@ -107,7 +108,8 @@ export function createFramework({
 			});
 		} catch (e) {
 			// already deleted
-			if (discordErrorCode(e) !== 10008) throw e;
+			if (discordErrorCode(e) !== RESTJSONErrorCodes.UnknownMessage)
+				throw e;
 		}
 	});
 
@@ -174,7 +176,11 @@ export function createFramework({
 				} catch (e) {
 					// Unknown Channel, Unknown Message, Missing Access
 					if (
-						[10003, 10008, 50001].includes(discordErrorCode(e) ?? 0)
+						[
+							RESTJSONErrorCodes.UnknownChannel,
+							RESTJSONErrorCodes.UnknownMessage,
+							RESTJSONErrorCodes.MissingAccess,
+						].includes(discordErrorCode(e) ?? 0)
 					)
 						return undefined;
 					throw e;
@@ -292,7 +298,11 @@ export function createFramework({
 						topic: ("topic" in c && c.topic) || undefined,
 					};
 				} catch (e) {
-					if (discordErrorCode(e) === 10003) return undefined; // Unknown Channel
+					if (
+						discordErrorCode(e) ===
+						RESTJSONErrorCodes.UnknownChannel
+					)
+						return undefined;
 					throw e;
 				}
 			},
@@ -371,7 +381,10 @@ export function createFramework({
 						roles: m.roles,
 					};
 				} catch (e) {
-					if (discordErrorCode(e) === 10007) return undefined; // Unknown Member
+					if (
+						discordErrorCode(e) === RESTJSONErrorCodes.UnknownMember
+					)
+						return undefined;
 					throw e;
 				}
 			},
@@ -384,7 +397,8 @@ export function createFramework({
 						}),
 					);
 				} catch (e) {
-					if (discordErrorCode(e) === 10013) return undefined; // Unknown User
+					if (discordErrorCode(e) === RESTJSONErrorCodes.UnknownUser)
+						return undefined;
 					throw e;
 				}
 			},

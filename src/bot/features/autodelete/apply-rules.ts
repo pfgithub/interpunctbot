@@ -125,7 +125,11 @@ export async function applyAutodelete(
 				await deps.crosspost(msg.channel_id, msg.id);
 			} catch (e) {
 				// 40033: someone already published it
-				if (discordErrorCode(e) !== 40033) throw e;
+				if (
+					discordErrorCode(e) !==
+					d.RESTJSONErrorCodes.ThisMessageWasAlreadyCrossposted
+				)
+					throw e;
 			}
 			continue;
 		}

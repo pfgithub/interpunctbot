@@ -120,11 +120,19 @@ export class InteractionResponder implements Responder {
 					);
 					return true;
 				} catch (e) {
-					if (discordErrorCode(e) === 40060) return true; // someone (a REST retry) already did
+					if (
+						discordErrorCode(e) ===
+						d.RESTJSONErrorCodes
+							.InteractionHasAlreadyBeenAcknowledged
+					)
+						return true; // someone (a REST retry) already did
 					reportBackgroundFailure(e, "interaction sendraw");
 					// Discord refused the body (Invalid Form Body): the interaction is still
 					// unanswered, so the handler's error path can answer it
-					if (discordErrorCode(e) === 50035)
+					if (
+						discordErrorCode(e) ===
+						d.RESTJSONErrorCodes.InvalidFormBodyOrContentType
+					)
 						refused = e instanceof Error ? e : new Error(String(e));
 					return false;
 				}
