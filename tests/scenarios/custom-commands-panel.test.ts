@@ -160,6 +160,18 @@ describe("saved replies: /command and the message menu", () => {
 		expect(text.length).toBeLessThanOrEqual(4000);
 	});
 
+	it("/command names the quote lists and panels, and how to change them", async () => {
+		const s = await seeded({
+			rules: { type: "reply", text: "Be nice" },
+			maths: { type: "quotes", pasteId: "AbCd1234" },
+		});
+		const ix = t.discord.slashCommand(s.channel, s.owner, "command");
+		const answer = await t.discord.waitForInteractionResponse(ix);
+		expect(textOf(answer.data)).toContain(
+			"-# Quote lists and panels: `ip!maths`. Change them with `ip!lists edit` and the panel editor.",
+		);
+	});
+
 	it("/command needs Manage Server", async () => {
 		await play([
 			{ as: "member", in: "help", slash: "command" },
