@@ -56,7 +56,7 @@ describe("guild counter", () => {
 		g.close();
 	});
 
-	it("KNOWN BUG: doesn't count a guild a fresh READY lacks as removed", () => {
+	it("counts a guild a fresh READY lacks as removed", () => {
 		const g = new GuildCounter();
 		const removed = () =>
 			value(`interpunct_edge_guild_events_total{event="removed"}`);
@@ -64,7 +64,7 @@ describe("guild counter", () => {
 		const removed0 = removed();
 		// a new session (not a resume): the bot was removed from "e" in between
 		g.dispatch(8, "READY", { guilds: [{ id: "d" }] });
-		expect(removed() - removed0).toBe(0);
+		expect(removed() - removed0).toBe(1);
 		expect(value(`interpunct_edge_guilds{shard="8"}`)).toBe(1);
 		g.forgetShard(8);
 		g.close();
