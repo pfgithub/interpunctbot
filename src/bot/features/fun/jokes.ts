@@ -15,8 +15,7 @@ import {
 } from "../../framework";
 import { fun } from "./requires";
 import { emoji, loadCommandPrefix } from "../../framework";
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+import { sleep } from "../../../lib/sleep";
 
 /** A joke: a fake "command not found" that points to the other one. */
 function notFound(name: string, other: string, otherCommand: () => Command) {

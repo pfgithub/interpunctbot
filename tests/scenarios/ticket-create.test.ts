@@ -15,14 +15,13 @@ import {
 } from "../harness/fake-discord";
 import { bodyText, Panel, untimed, waitForBotText } from "../harness/panels";
 import { postTicketButton } from "../harness/tickets";
+import { sleep } from "../harness/helpers";
 
 const CREATE_CHANNEL = "POST /guilds/:guild/channels";
 const DELETE_CHANNEL = "DELETE /channels/:channel";
 const POST_MSG = "POST /channels/:channel/messages";
 const PUT_REACTION =
 	"PUT /channels/:channel/messages/:message/reactions/:emoji/@me";
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe("ticket creation: the CREATETICKET button", () => {
 	const t = useBot();

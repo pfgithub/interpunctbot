@@ -20,13 +20,12 @@ import {
 	type TicketServer,
 	type TicketServerOptions,
 } from "../harness/tickets";
+import { sleep } from "../harness/helpers";
 
 const CREATE_CHANNEL = "POST /guilds/:guild/channels";
 const EDIT_CHANNEL = "PATCH /channels/:channel";
 const DELETE_CHANNEL = "DELETE /channels/:channel";
 const POST_MSG = "POST /channels/:channel/messages";
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe("ticket commands", () => {
 	const t = useBot();

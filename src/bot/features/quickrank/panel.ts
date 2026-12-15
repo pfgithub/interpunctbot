@@ -47,6 +47,7 @@ import {
 	type Rank,
 } from "./ranks";
 import { loadQuickrankConfig, updateQuickrankConfig } from "./storage";
+import { plural } from "../../../lib/text";
 
 type Draft = Rank & {
 	/** the rank it changes; none: a new rank (its role is still to pick) */
@@ -141,7 +142,7 @@ function renderList(state: State, ctx: GuildCtx) {
 		container<Msg>({ accent: broken ? WARNING : n ? ON : undefined }, [
 			textBlock(
 				raw(
-					`## 🏅 Quickrank\n-# ${n ? `${n} rank${n === 1 ? "" : "s"}` : "No ranks yet"}`,
+					`## 🏅 Quickrank\n-# ${n ? `${n} ${plural(n, "rank")}` : "No ranks yet"}`,
 				),
 			),
 			...(n
@@ -804,5 +805,5 @@ export async function quickrankSummary(ctx: GuildCtx): Promise<string> {
 		guildId,
 		await loadQuickrankConfig(guildId),
 	).length;
-	return count ? `${count} rank${count === 1 ? "" : "s"}` : "No ranks yet.";
+	return count ? `${count} ${plural(count, "rank")}` : "No ranks yet.";
 }

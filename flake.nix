@@ -72,6 +72,8 @@
         deploy = pkgs.testers.runNixOSTest (import ./nix/tests/deploy.nix { inherit self; });
         # Options set by an older name still work (nix/tests/option-names.nix).
         option-names = import ./nix/tests/option-names.nix { inherit self pkgs; };
+        # Alertmanager's inhibit rules silence only the warnings they name (nix/tests/alertmanager-inhibit.nix)
+        alertmanager-inhibit = import ./nix/tests/alertmanager-inhibit.nix { inherit self pkgs; };
       };
 
       devShells.${system}.default = pkgs.mkShell {

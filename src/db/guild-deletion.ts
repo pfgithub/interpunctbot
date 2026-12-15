@@ -31,6 +31,7 @@ import {
 	guildReconciled,
 	retentionDeleted,
 } from "../observability/metrics";
+import { sleep } from "../lib/sleep";
 import { testEvent } from "../observability/test-events";
 
 const log = logger("guilds");
@@ -65,8 +66,6 @@ export type GuildDeletionDeps = {
 /** A recorded removal: the data is deleted after `delete_after` (ms), once Discord confirms. */
 type PendingDeletion = { guild_id: string; delete_after: string | number };
 const pendingDeletions = () => db()<PendingDeletion>("guild_deletions");
-const sleep = (ms: number) =>
-	new Promise<void>((r) => setTimeout(r, ms).unref?.());
 
 /** Per guild: its delayed check, or the retry of a removal not recorded yet. */
 const timers = new Map<string, NodeJS.Timeout>();
@@ -267,7 +266,7 @@ async function sweepGuildDeletions(
 	for (const row of rows) {
 		const at = Number(row.delete_after);
 		if (at <= now) {
-			if (due) await sleep(SWEEP_GAP_MS);
+			if (due) await sleep(SWEEP_GAP_MS, { unref: true });
 			due++;
 			await processGuildDeletion(deps, row.guild_id, at);
 		} else if (
@@ -413,7 +412,7 @@ async function reconcileGuildDeletions(
 				guildReconciled(dry ? "dry_run" : "scheduled", due.length);
 			}
 			if (ids.length < RECONCILE_PAGE) break;
-			await sleep(RECONCILE_PAUSE_MS);
+			await sleep(RECONCILE_PAUSE_MS, { unref: true });
 		}
 	}
 	if (scheduled <= ARM_MAX)

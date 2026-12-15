@@ -588,7 +588,10 @@ in
               name = "interpunct";
               type = "file";
               allowUiUpdates = false;
-              options.path = ./monitoring/dashboards;
+              # built from their description (nix/monitoring/dashboards.mts), by Node as it is
+              options.path = pkgs.runCommand "interpunct-dashboards" { } ''
+                ${pkgs.nodejs_24}/bin/node ${./monitoring/dashboards.mts} $out
+              '';
             }
           ];
         };

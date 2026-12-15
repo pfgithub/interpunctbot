@@ -38,6 +38,7 @@ import {
 } from "../../framework";
 import { forgetLastPost, repost } from "./repost";
 import { loadAllPinbottoms, updatePinbottom } from "./storage";
+import { plural } from "../../../lib/text";
 
 const log = logger("pinbottom");
 
@@ -322,5 +323,5 @@ export async function pinbottomPage(ctx: GuildCtx): Promise<Response> {
 
 export async function pinbottomSummary(ctx: GuildCtx): Promise<string> {
 	const n = (await loadAllPinbottoms(ctx.guild.id)).length;
-	return n ? `In ${n} channel${n === 1 ? "" : "s"}` : "None yet.";
+	return n ? `In ${n} ${plural(n, "channel")}` : "None yet.";
 }

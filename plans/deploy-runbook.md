@@ -565,9 +565,9 @@ The dashboards then open without a login: anyone through the gate is an anonymou
 installs). Treat all of Prometheus' data as readable by whoever has the key, since a Viewer
 can send any query to the datasource. The admin login at `/grafana/login` (user `admin`,
 the generated password) is only needed to edit dashboards; sign-up and API basic auth are
-off. The dashboard is "inter·punct"; it's provisioned from
-`nix/monitoring/dashboards/interpunct.json` and read-only in the UI: change the JSON in the
-repository (export from Grafana with "Save as" → JSON if you built it there) and deploy.
+off. The dashboards ("inter·punct", "inter·punct usage") are provisioned from their
+description in `nix/monitoring/dashboards.mts` and read-only in the UI: change the panels
+there and deploy (a panel built in Grafana goes in as its title, size, unit and queries).
 No DNS change is needed: Grafana shares the `bot.interpunct.pfg.pw` site with the agent
 tunnel (Caddy keeps serving it after `interpunct.agentAccess` is turned off).
 

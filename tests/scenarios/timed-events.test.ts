@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { storedDeleteRule } from "../harness/autodelete";
 import { useBot } from "../harness/bot";
 import type { FakeMessage } from "../harness/fake-discord";
+import { sleep } from "../harness/helpers";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -96,7 +97,6 @@ describe("timed events maintenance", () => {
 	// ------------------------------------------------------------ durable events
 
 	const DELETE_ROUTE = "DELETE /channels/:channel/messages/:message";
-	const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 	/**
 	 * A guild with #auto; `autodelete` (ms) seeds a rule deleting #auto's messages after

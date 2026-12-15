@@ -13,7 +13,7 @@ import {
 	type GuildMember,
 	type Response,
 } from "../../framework";
-import { humanList } from "../../../lib/text";
+import { humanList, plural } from "../../../lib/text";
 import { withAlsoGiven } from "./ranks";
 import type { QuickrankConfig } from "./storage";
 
@@ -114,7 +114,6 @@ export async function giveRoles(
 export const byPosition = <R extends { position: number }>(
 	roles: readonly R[],
 ) => [...roles].sort((a, b) => b.position - a.position);
-const plural = (n: number) => (n === 1 ? "" : "s");
 
 /**
  * "@member, You were given the roles … by @giver", or, when they had every role, "@giver,
@@ -155,9 +154,9 @@ export function rankAnnouncement(
 		roles.has.filter((r) => explicit.includes(r.id)),
 	).map((r) => `<@&${r.id}>`);
 	return new Text(
-		`<@${member.user.id}>, You were given the role${plural(given.length)} ${humanList(given, "and")} by <@${giverId}>` +
+		`<@${member.user.id}>, You were given the ${plural(given.length, "role")} ${humanList(given, "and")} by <@${giverId}>` +
 			(notGiven.length
-				? `\n> The role${plural(notGiven.length)} ${humanList(notGiven, "and")} were not given because you already have them.`
+				? `\n> The ${plural(notGiven.length, "role")} ${humanList(notGiven, "and")} were not given because you already have them.`
 				: ""),
 		pings,
 	);

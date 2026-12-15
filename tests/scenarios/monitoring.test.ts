@@ -1,4 +1,4 @@
-// The dashboards (nix/monitoring/dashboards/*.json), recording rules and alerts only use
+// The dashboards (nix/monitoring/dashboards.mts), recording rules and alerts only use
 // metrics the bot and the edge really export, and the fixture the monitoring VM test serves
 // in place of the bot (nix/tests/monitoring-fixtures/) matches what they export today. The
 // dashboards' label selectors match the fixture's series (a typo in a label value would
@@ -10,6 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { dashboards } from "../../nix/monitoring/dashboards.mts";
 import { storedDeleteRule } from "../harness/autodelete";
 import { freePort, useBot } from "../harness/bot";
 import { rowsOf } from "../harness/layout";
@@ -51,10 +52,8 @@ function sampled(text: string): Set<string> {
 /** Every PromQL expression of the dashboards (panels and annotations). */
 function dashboardExprs(): string[] {
 	const out: string[] = [];
-	for (const f of fs.readdirSync(path.join(MONITORING, "dashboards"))) {
-		const d = JSON.parse(
-			fs.readFileSync(path.join(MONITORING, "dashboards", f), "utf8"),
-		) as {
+	for (const json of Object.values(dashboards)) {
+		const d = json as {
 			panels: { targets?: { expr: string }[] }[];
 			annotations: { list: { expr?: string }[] };
 		};
@@ -181,7 +180,7 @@ describe("monitoring", () => {
 			...TEXTFILE,
 		]);
 
-		const dashboards = dashboardExprs().join("\n");
+		const queries = dashboardExprs().join("\n");
 		const recording = fs.readFileSync(
 			path.join(MONITORING, "recording.yml"),
 			"utf8",
@@ -191,7 +190,7 @@ describe("monitoring", () => {
 			"utf8",
 		);
 		for (const [what, text] of [
-			["dashboards", dashboards],
+			["dashboards", queries],
 			["recording rules", recording],
 			["alerts", alerts],
 		] as [string, string][])
@@ -201,7 +200,7 @@ describe("monitoring", () => {
 		const recorded = new Set(
 			[...recording.matchAll(/record: (\S+)/g)].map((m) => m[1]),
 		);
-		for (const name of names(dashboards, "interpunct:"))
+		for (const name of names(queries, "interpunct:"))
 			expect(recorded, name).toContain(name);
 
 		if (process.env.UPDATE_MONITORING_FIXTURES) {
@@ -217,7 +216,7 @@ describe("monitoring", () => {
 		for (const name of families(fixture))
 			expect(exported, `fixture: ${name}`).toContain(name);
 		const inFixture = sampled(fixture);
-		for (const name of names(dashboards, "interpunct_"))
+		for (const name of names(queries, "interpunct_"))
 			if (!TEXTFILE.includes(name))
 				expect(inFixture, `fixture has no sample of ${name}`).toContain(
 					name,

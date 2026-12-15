@@ -26,6 +26,7 @@ import {
 } from "../../framework";
 import { addAutobanWords, loadAutobanWords, saveAutobanWords } from "./storage";
 import { botCanBan } from "./join";
+import { plural } from "../../../lib/text";
 
 type State = { words: string[] };
 type Msg = { t: "add" } | { t: "remove"; values: string[] } | { t: "settings" };
@@ -64,7 +65,7 @@ function render(state: State, ctx: GuildCtx) {
 			textBlock(
 				raw(
 					words.length
-						? `**${words.length} word${words.length === 1 ? "" : "s"}:** ${words.map(code).join(" · ")}`
+						? `**${words.length} ${plural(words.length, "word")}:** ${words.map(code).join(" · ")}`
 						: "-# No words yet, so autoban is off. Words people put in spam accounts' names, like an invite link, go well here.",
 				),
 			),
@@ -206,5 +207,5 @@ export async function autobanPage(ctx: GuildCtx): Promise<Response> {
 
 export async function autobanSummary(ctx: GuildCtx): Promise<string> {
 	const n = (await loadAutobanWords(ctx.guild.id)).length;
-	return n ? `${n} word${n === 1 ? "" : "s"}` : "Off";
+	return n ? `${n} ${plural(n, "word")}` : "Off";
 }

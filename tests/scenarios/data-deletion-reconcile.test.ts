@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import type { ReceivedEvent } from "../harness/start-bot";
 import { shardOf, snowflake } from "../harness/fake-discord";
+import { sleep } from "../harness/helpers";
 
 // The startup reconciliation (src/db/guild-deletion.ts reconcileGuildDeletions): a server the bot
 // was removed from while it was down gets no GUILD_DELETE, it is just missing from READY. Each
@@ -19,7 +20,6 @@ function idOn(shard: number): string {
 	while (shardOf(id, 2) !== shard);
 	return id;
 }
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** The reconciliations (one per run: per process, per batch of shards). */
 function summaries(

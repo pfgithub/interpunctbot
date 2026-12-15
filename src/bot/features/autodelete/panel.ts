@@ -57,6 +57,7 @@ import {
 	ruleLimitText,
 	saveRuleDisabled,
 } from "./storage";
+import { plural } from "../../../lib/text";
 
 /** A delete rule being added (no id) or changed: the page's parts. */
 type Draft = Omit<DeleteRule, "type" | "id"> & { id?: number };
@@ -249,7 +250,7 @@ function renderList(state: State, ctx: GuildCtx) {
 		? `${rules.length} of ${n} rules delete in <#${state.filter}>`
 		: n === 0
 			? "No rules yet."
-			: `${n} ${n === 1 ? "rule" : "rules"}`;
+			: `${n} ${plural(n, "rule")}`;
 	return layout<Msg>([
 		row<Msg>(button({ label: "‹ All settings", on: { t: "settings" } })),
 		textBlock(raw(`## 🧹 Autodelete\n-# ${summary}`)),
@@ -806,5 +807,5 @@ export async function autodeletePage(ctx: GuildCtx): Promise<Response> {
 
 export async function autodeleteSummary(ctx: GuildCtx): Promise<string> {
 	const n = (await loadRules(ctx.guild.id)).length;
-	return n ? `${n} rule${n === 1 ? "" : "s"}` : "No rules yet.";
+	return n ? `${n} ${plural(n, "rule")}` : "No rules yet.";
 }

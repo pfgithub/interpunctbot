@@ -304,6 +304,126 @@ async function saveInPlace(
 	};
 }
 
+/** Add a link button: the form first, then the button from its answers. */
+function addLink(ctx: GuildCtx, s: State): Update<State, Msg> {
+	const fields = ctx.input?.fields;
+	if (!fields?.has("url")) return { modal: linkForm() };
+	const label = ctx.input!.text("label").trim();
+	const url = ctx.input!.text("url").trim();
+	const bad = labelProblem(label) ?? urlProblem(url);
+	if (bad) return { response: warn(bad) };
+	return {
+		state: {
+			...s,
+			buttons: [
+				...s.buttons,
+				{
+					color: "secondary",
+					label,
+					action: { kind: "link", url },
+				} satisfies PanelButton,
+			].slice(0, MAX_BUTTONS),
+		},
+	};
+}
+
+/** A change to the picked button: its label, link, emoji, color or role, its place, or removing it. */
+function editPicked(
+	ctx: GuildCtx,
+	s: State,
+	msg: Extract<
+		Msg,
+		{ t: "label" | "url" | "emoji" | "color" | "role" | "move" | "remove" }
+	>,
+): Update<State, Msg> {
+	const b = s.pick === undefined ? undefined : s.buttons[s.pick];
+	const fields = ctx.input?.fields;
+	const at = (next: Partial<PanelButton>): Update<State, Msg> =>
+		b && s.pick !== undefined
+			? {
+					state: {
+						...s,
+						buttons: s.buttons.map((x, i) =>
+							i === s.pick ? { ...x, ...next } : x,
+						),
+					},
+				}
+			: {};
+	const plain = { ...s, note: undefined };
+	switch (msg.t) {
+		case "label": {
+			if (!b) return {};
+			if (!fields?.has("label")) return { modal: labelForm(b) };
+			const label = ctx.input!.text("label").trim();
+			if (!label && !b.emoji)
+				return {
+					response: warn("A button needs text or an emoji."),
+				};
+			return at({ label });
+		}
+		case "url": {
+			if (b?.action.kind !== "link") return {};
+			if (!fields?.has("url")) return { modal: linkForm(b) };
+			const url = ctx.input!.text("url").trim();
+			const bad = urlProblem(url);
+			if (bad) return { response: warn(bad) };
+			return at({ action: { kind: "link", url } });
+		}
+		case "emoji": {
+			if (!b) return {};
+			const id = msg.values[0];
+			if (!id || id === NONE) {
+				if (!b.label)
+					return {
+						response: warn("A button needs text or an emoji."),
+					};
+				const { emoji: _, ...rest } = b;
+				return {
+					state: {
+						...s,
+						buttons: s.buttons.map((x, i) =>
+							i === s.pick ? rest : x,
+						),
+					},
+				};
+			}
+			return at({ emoji: id });
+		}
+		case "color": {
+			const c = COLORS.find((x) => x.value === msg.values[0]);
+			return c ? at({ color: c.value }) : {};
+		}
+		case "role": {
+			const id = msg.values[0];
+			if (!id || b?.action.kind !== "role") return {};
+			const no = cantUse(ctx, id);
+			if (no) return { response: warn(no) };
+			const name = ctx.guilds.role(ctx.guild.id, id)?.name ?? "";
+			return at({
+				action: { kind: "role", role_id: id, role_name: name },
+			});
+		}
+		case "move": {
+			if (s.pick === undefined) return {};
+			const to = s.pick + msg.by;
+			if (to < 0 || to >= s.buttons.length) return {};
+			const buttons = [...s.buttons];
+			[buttons[s.pick], buttons[to]] = [buttons[to]!, buttons[s.pick]!];
+			return { state: { ...s, buttons, pick: to } };
+		}
+		case "remove":
+			return s.pick === undefined
+				? {}
+				: {
+						state: {
+							...plain,
+							buttons: s.buttons.filter((_, i) => i !== s.pick),
+							pick: undefined,
+						},
+					};
+	}
+}
+
 export const panelBuilder = element<State, Msg, InServer>({
 	kind: "PANEL_BUILD",
 	openedBy: { slash: "panel" },
@@ -336,124 +456,26 @@ export const panelBuilder = element<State, Msg, InServer>({
 	},
 	render,
 	async update(s, msg, ctx) {
-		const b = s.pick === undefined ? undefined : s.buttons[s.pick];
-		const fields = ctx.input?.fields;
-		const at = (next: Partial<PanelButton>) =>
-			b && s.pick !== undefined
-				? {
-						state: {
-							...s,
-							buttons: s.buttons.map((x, i) =>
-								i === s.pick ? { ...x, ...next } : x,
-							),
-						},
-					}
-				: {};
 		const plain = { ...s, note: undefined };
 		switch (msg.t) {
 			case "text":
 				return setText(ctx, s);
 			case "roles":
 				return addRoles(ctx, plain, msg.values);
-			case "link": {
-				if (!fields?.has("url")) return { modal: linkForm() };
-				const label = ctx.input!.text("label").trim();
-				const url = ctx.input!.text("url").trim();
-				const bad = labelProblem(label) ?? urlProblem(url);
-				if (bad) return { response: warn(bad) };
-				return {
-					state: {
-						...plain,
-						buttons: [
-							...s.buttons,
-							{
-								color: "secondary",
-								label,
-								action: { kind: "link", url },
-							} satisfies PanelButton,
-						].slice(0, MAX_BUTTONS),
-					},
-				};
-			}
+			case "link":
+				return addLink(ctx, plain);
 			case "pick":
 				return msg.i < s.buttons.length
 					? { state: { ...plain, pick: msg.i } }
 					: {};
-			case "label": {
-				if (!b) return {};
-				if (!fields?.has("label")) return { modal: labelForm(b) };
-				const label = ctx.input!.text("label").trim();
-				if (!label && !b.emoji)
-					return {
-						response: warn("A button needs text or an emoji."),
-					};
-				return at({ label });
-			}
-			case "url": {
-				if (b?.action.kind !== "link") return {};
-				if (!fields?.has("url")) return { modal: linkForm(b) };
-				const url = ctx.input!.text("url").trim();
-				const bad = urlProblem(url);
-				if (bad) return { response: warn(bad) };
-				return at({ action: { kind: "link", url } });
-			}
-			case "emoji": {
-				if (!b) return {};
-				const id = msg.values[0];
-				if (!id || id === NONE) {
-					if (!b.label)
-						return {
-							response: warn("A button needs text or an emoji."),
-						};
-					const { emoji: _, ...rest } = b;
-					return {
-						state: {
-							...s,
-							buttons: s.buttons.map((x, i) =>
-								i === s.pick ? rest : x,
-							),
-						},
-					};
-				}
-				return at({ emoji: id });
-			}
-			case "color": {
-				const c = COLORS.find((x) => x.value === msg.values[0]);
-				return c ? at({ color: c.value }) : {};
-			}
-			case "role": {
-				const id = msg.values[0];
-				if (!id || b?.action.kind !== "role") return {};
-				const no = cantUse(ctx, id);
-				if (no) return { response: warn(no) };
-				const name = ctx.guilds.role(ctx.guild.id, id)?.name ?? "";
-				return at({
-					action: { kind: "role", role_id: id, role_name: name },
-				});
-			}
-			case "move": {
-				if (s.pick === undefined) return {};
-				const to = s.pick + msg.by;
-				if (to < 0 || to >= s.buttons.length) return {};
-				const buttons = [...s.buttons];
-				[buttons[s.pick], buttons[to]] = [
-					buttons[to]!,
-					buttons[s.pick]!,
-				];
-				return { state: { ...s, buttons, pick: to } };
-			}
+			case "label":
+			case "url":
+			case "emoji":
+			case "color":
+			case "role":
+			case "move":
 			case "remove":
-				return s.pick === undefined
-					? {}
-					: {
-							state: {
-								...plain,
-								buttons: s.buttons.filter(
-									(_, i) => i !== s.pick,
-								),
-								pick: undefined,
-							},
-						};
+				return editPicked(ctx, s, msg);
 			case "done":
 				return { state: { ...plain, pick: undefined } };
 			case "settings":

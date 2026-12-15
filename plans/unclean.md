@@ -2,7 +2,7 @@
 
 ## 2. Layout and naming
 
-- **Module names overlap**: two `mentions.ts`, and `games/metrics.ts` beside `observability/metrics.ts`.
+- **Module names overlap**: three `metrics.ts` (`observability/` for the bot process, `edge/` for the edge, `games/` for the games' counters, B).
 
 ## 3. God-files to split
 
@@ -11,13 +11,9 @@
 ## 4. Duplication
 
 - **Role-order maths twice; the permission-bit idiom about 8 times**; bot guild permissions in 3 places.
-- **Hard-coded values instead of shared ones:**
-    - Marker emoji ids instead of `MARKERS`.
-    - Three different support-server links.
-    - Hand-built `interpunct.info` URLs instead of `docsUrl`.
-- **The same tiny helpers in many places:** `sleep` in 13 places, `plural` with 4 different signatures, markdown escaping in 3 or 4 variants, `manageBot` requires declared 8 times and written inline 21 times, `prefix + command` built 17 different ways.
+- **The same tiny helpers in many places:** markdown escaping in 3 or 4 variants, `manageBot` requires declared 8 times and written inline 21 times, `prefix + command` built 17 different ways. (`sleep` and `plural` have one copy each now; the demo keeps its own `sleep` and its ux-samples `plural`, B.)
 - **The duration tokenizer is written twice.**
-- **Raw numbers where `discord-api-types` has names**: Discord error codes, plus channel, interaction and component type numbers.
+- **Raw numbers where `discord-api-types` has names**: `framework/design.ts` types its design JSON with Discord's component numbers as literal types (the design code's format), and `panels/posted-message.ts` compares them (D, B).
 
 ## 5. Tests
 
@@ -54,28 +50,13 @@
 
 These exported names are defined more than once with different meanings:
 
-| Name              | Defined | Notes                                        |
-| ----------------- | ------- | -------------------------------------------- |
-| `Route`           | 2×      |                                              |
-| `SlashOption`     | 2×      | different shapes                             |
-| `TimedEvent`      | 2×      |                                              |
-| `Player`          | 2×      |                                              |
-| `Style`           | 2×      |                                              |
-| `Board`           | 2×      |                                              |
-| `displayName`     | 2×      |                                              |
-| `send`            | 2×      |                                              |
-| `escapeMarkdown`  | 2×      | different rules; one shadows the framework's |
-| `panelMessage`    | 3×      |                                              |
-| `tileset`         | 3×      |                                              |
-| `docsPages`       | 3×      |                                              |
-| `removedCommands` | 2×      |                                              |
-| `plural`          | 4×      | 4 different signatures                       |
-| `sleep`           | 13×     |                                              |
+| Name             | Defined | Notes                                        |
+| ---------------- | ------- | -------------------------------------------- |
+| `escapeMarkdown` | 2×      | different rules; one shadows the framework's |
 
 ## 5. Spelling and casing inconsistencies
 
 - **`new…` and `make…` beside `create…`:** the games' `make…` functions.
-- **`…Commands` vs `commands`:** some features export `commands`, others `speedrunCommands` / `infoCommands` / `remindmeCommands`.
 
 # More issues
 
@@ -83,7 +64,7 @@ These exported names are defined more than once with different meanings:
 
 1. **Global mutable state and setup on import.** Mostly done: the bot is built once at startup (`src/bot/app.ts`, `createBot` then `startBot`) and passed in, nothing connects or registers on import, and the `set…` injectors and the tests' `vi.mock` workarounds for them are gone. Still module-level: the log, the metrics and usage registries, the docs registry, the slash-mention ids, and the autodelete pause denials.
 
-2. **The injected clock is bypassed.** `ctx.now()` is used 40 times, but `Date.now()` still appears in features: `speedrun/api.ts` (timings for the log) and `pictest/index.ts` (link expiry and the 15-minute watch). Elsewhere in `src/`, `Date.now()` is common in code that isn't feature code, so timer tests depend on wall-clock time. Games, fun commands and custom command lists draw from `ctx.random()`; only the error codes (`framework/errors.ts`) use `Math.random()`, as identifiers.
+2. **The injected clock is bypassed.** `ctx.now()` is used 40 times. In features, `Date.now()` is left only in `pictest/index.ts` (link expiry and the 15-minute watch), whose raw gateway handlers have no ctx and which runs only against real Discord. Elsewhere in `src/`, `Date.now()` is common in code that isn't feature code, so timer tests depend on wall-clock time. Games, fun commands and custom command lists draw from `ctx.random()`; only the error codes (`framework/errors.ts`) use `Math.random()`, as identifiers.
 
 ## Not checked yet, but worth a pass
 
@@ -97,11 +78,11 @@ These exported names are defined more than once with different meanings:
 
 5. **Performance and resource hygiene.** Checked: the settings cache, collectors and in-memory timed events are bounded or expire, hot paths read cached settings, the startup reconciliation and timed-event cancels are batched, and the retention deletes use indexes. Left:
     - `games/random-word/` keeps every trophy winner's count in a map until a restart (by design, but unbounded).
-    - db-stats reads every configured server's settings JSON (custom commands, autodelete rules) every 15 minutes to count features; a SQL count per feature would read less.
+    - db-stats reads the settings JSON of every server that set something (custom commands, autodelete rules) every 15 minutes to count features. A SQL count per feature needs the JSON functions of both SQLite and Postgres; the better fix is "each feature says what it counts" (Left after C's pass).
 
 6. **Discord markdown to HTML twice.** The website draws Discord with the demo's `discord.css` now, but `demo/ui/markdown.ts` and `src/docs/site/html.ts`'s `discordMarkdownToHtml` still both parse Discord markdown (the website's reads DG markers and plain `@names`, the demo's Discord ids). Replacing the help pages' hand-written examples (`{ExampleUserMessage}`, `{ExampleBotMessage}`) with recorded example flows would leave one.
 
-7. **Large data and generated files in git.** The Grafana dashboard JSON (`nix/monitoring/dashboards/`, about 4,800 lines, exported by hand from Grafana) could be generated from a short description of its panels; checking that needs the monitoring VM test. The snapshots are the wire-snapshot item in section 5. (The random word list is plain text now, `words.txt`.)
+7. **Large generated files in git:** the wire snapshots (section 5). (The dashboards are built from `nix/monitoring/dashboards.mts`; the random word list is plain text, `words.txt`.)
 
 8. **Determinism and isolation in tests.** Tests that depend on run order, random inputs without seeds, and temporary directories that aren't cleaned up.
 
@@ -279,6 +260,5 @@ The infrastructure side was fixed where it was small. What is left:
 
 Fixed (each bug pinned first). Left on purpose:
 
-- Trivia ends its answer window with its own timer: the collector's `time` would start before the answer reactions are posted and shorten the window.
-- The old battleship boards keep their own `placeShip`: it places a ship square by square and leaves one that doesn't fit half placed, unlike `rules.ts`' `place`, and stored boards depend on it.
-- Game button names (`"T,x,y"`, `"C,take,line"`, …) are still comma strings split by hand; typing them needs a codec per game that keeps the custom_id format of posted buttons.
+- Trivia ends its answer window with its own `setTimeout`: the collector is started before the bot adds the answer reactions (so no early answer is missed), and the window starts once they're there. The collector's `time` counts from its start; a collector whose time starts later (`Collector.endIn(ms)`, `framework/events.ts`) is a framework change (D).
+- The styles errors panel writes `ip!styles errors …` from the prefix stored in its state: `ip!styles` is text-only, so `callOf` would give the same text, and naming the command object would need an import cycle (`styles/index.ts` ↔ `errors-panel.ts`) and a second stored shape for an owner-only sample that never redraws.

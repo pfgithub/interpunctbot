@@ -14,10 +14,10 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 import { lastMessage, panelSession, play } from "../harness/panels";
+import { sleep } from "../harness/helpers";
 
 const DELETE_ROUTE = "DELETE /channels/:channel/messages/:message";
 const WINDOW_MS = (5 * 60 * 1000) / 60;
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe("autodelete without permission", () => {
 	const t = useBot({ timerScale: 60 });

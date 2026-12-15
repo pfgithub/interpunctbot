@@ -6,12 +6,11 @@ import { useBot } from "../harness/bot";
 import { Perm, shardOf, snowflake } from "../harness/fake-discord";
 import { bodyText, untimed, waitForBotText } from "../harness/panels";
 import { postTicketButton } from "../harness/tickets";
+import { sleep } from "../harness/helpers";
 
 const CREATE_CHANNEL = "POST /guilds/:guild/channels";
 const DELETE_CHANNEL = "DELETE /channels/:channel";
 const POST_MSG = "POST /channels/:channel/messages";
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** A new guild's id whose events go to process 1. */
 function guildIdOfProcess1(): string {

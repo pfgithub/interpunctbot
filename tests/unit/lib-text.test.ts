@@ -1,7 +1,7 @@
 // src/lib/text.ts: small text helpers shared by features.
 
 import { describe, expect, it } from "vitest";
-import { humanList, ordinal } from "../../src/lib/text";
+import { humanList, ordinal, plural } from "../../src/lib/text";
 
 describe("humanList", () => {
 	it("gives the empty text for no items", () => {
@@ -48,5 +48,14 @@ describe("ordinal", () => {
 			"211th",
 			"121st",
 		]);
+	});
+});
+
+describe("plural", () => {
+	it("is the word for 1 and its plural otherwise", () => {
+		expect(plural(1, "rule")).toBe("rule");
+		expect(plural(0, "rule")).toBe("rules");
+		expect(plural(2, "reply", "replies")).toBe("replies");
+		expect(plural(1, "reply", "replies")).toBe("reply");
 	});
 });
