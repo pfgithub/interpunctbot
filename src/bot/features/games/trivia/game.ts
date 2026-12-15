@@ -220,7 +220,7 @@ ${footer}`,
 		await show();
 	} finally {
 		// the time starts once the answers' reactions are there and the question shows
-		setTimeout(() => answering.end(), ANSWER_MS);
+		answering.endIn(ANSWER_MS);
 	}
 	const interval = repeatEdits(async () => {
 		if (winners) return;
