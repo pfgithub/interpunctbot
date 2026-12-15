@@ -2,8 +2,8 @@
 // for @discordjs/core's Client (only `on` is used).
 
 import { describe, expect, it } from "vitest";
-import { GuildState } from "../../src/transport/guilds";
-import type { Core } from "../../src/transport/core";
+import { GuildState } from "../../../src/transport/guilds";
+import type { Core } from "../../../src/transport/core";
 
 function fakeCore() {
 	const handlers = new Map<string, ((ev: unknown) => void)[]>();

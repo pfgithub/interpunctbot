@@ -6,8 +6,8 @@ import net from "net";
 import os from "os";
 import path from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EdgeGateway } from "../../src/transport/edge-gateway";
-import { edgeSocketPath } from "../../src/edge/socket-path";
+import { EdgeGateway } from "../../../src/transport/edge-gateway";
+import { edgeSocketPath } from "../../../src/edge/socket-path";
 
 type Sent = Record<string, unknown>;
 
