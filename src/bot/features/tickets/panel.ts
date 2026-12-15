@@ -19,6 +19,7 @@ import {
 	PermissionFlagsBits as P,
 } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/duration-format";
+import { sleep } from "../../../lib/sleep";
 import {
 	boxValue,
 	button,
@@ -209,8 +210,7 @@ async function createChannel(
  * the panel made, so the panel shows it.
  */
 async function waitForGuildState(done: () => boolean): Promise<void> {
-	for (let i = 0; i < 30 && !done(); i++)
-		await new Promise((r) => setTimeout(r, 100));
+	for (let i = 0; i < 30 && !done(); i++) await sleep(100);
 }
 
 const canSee = (ctx: Ctx, channel: string, role: string) =>
