@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { quickrankSettings, type Ranks } from "../harness/quickrank";
+import { bodyText, Panel } from "../harness/panels";
 import {
 	Perm,
 	type FakeGuild,
@@ -10,6 +11,8 @@ import {
 } from "../harness/fake-discord";
 
 const PUT_ROLE = "PUT /guilds/:guild/members/:user/roles/:role";
+const GET_EMOJI = "GET /guilds/:guild/emojis/:emoji";
+const EDIT_MESSAGE = "PATCH /channels/:channel/messages/:message";
 const PUT_MY_REACTION =
 	"PUT /channels/:channel/messages/:message/reactions/:emoji/@me";
 
@@ -351,6 +354,90 @@ describe("quickrank / rank", () => {
 				> More Info: <https://interpunct.info/errors/ourperms/manage-roles/not-high-enough>"
 			`);
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
+	});
+
+	/** The owner opens Apps → interpunct on the member's message: the menu. */
+	async function messageMenu(s: S) {
+		const target = t.discord.userSends(s.channel, s.member, "run 9:41");
+		const ix = t.discord.messageCommand(target, s.owner, "interpunct");
+		const menu = await t.discord.waitForInteractionResponse(ix);
+		return { ix, menu };
+	}
+	/** The menu's buttons: label and emoji name. */
+	const menuButtons = (menu: any) =>
+		(menu.data.components as any[])
+			.flatMap((r) => r.components)
+			.map((b) => [b.label, b.emoji?.name]);
+
+	it("KNOWN BUG: Apps → interpunct, when Discord fails to load a rank's emoji, shows its button without it", async () => {
+		const s = setup();
+		const emoji = t.discord.addEmoji(s.guild, "sub10");
+		await deliver(s, { emojis: [[emoji, s.sub10]] });
+		t.discord.refuseRoutes.set(GET_EMOJI, 1);
+		const { menu } = await messageMenu(s);
+		expect(menuButtons(menu)).toContainEqual(["Give SUB-10", undefined]);
+	});
+
+	it("KNOWN BUG: the /quickrank panel, when Discord fails to load an emoji, shows the rank without it", async () => {
+		const s = setup();
+		const emoji = t.discord.addEmoji(s.guild, "sub10");
+		await deliver(s, { emojis: [[emoji, s.sub10]] });
+		t.discord.refuseRoutes.set(GET_EMOJI, 1);
+		const panel = await Panel.open(
+			t.discord,
+			s.channel,
+			s.owner,
+			"ip!quickrank",
+		);
+		expect(t.discord.redact(panel.text)).toMatchInlineSnapshot(`
+			"<@<user:owner>>, 
+			## 🏅 Quickrank
+			-# 1 rank
+			<@&<role:SUB-10>> · <:emoji:<emoji:sub10>>
+			**Who can give ranks**
+			-# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:
+			-# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
+			**Add many ranks at once**
+			-# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give."
+		`);
+	});
+
+	it("KNOWN BUG: Undo, when Discord fails to edit the announcement, says nothing of it", async () => {
+		const s = setup();
+		await deliver(s, { bare: [s.sub10] });
+		const { ix } = await messageMenu(s);
+		const menu = new Panel(t.discord, t.discord.replyMessage(ix), s.owner);
+		const press = t.discord.clickButton(
+			menu.message,
+			s.owner,
+			menu.button("Give SUB-10")!.custom_id!,
+		);
+		await t.discord.waitForInteractionResponse(press);
+		const given = new Panel(
+			t.discord,
+			t.discord.replyMessage(press),
+			s.owner,
+		);
+		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
+		t.discord.refuseRoutes.set(EDIT_MESSAGE, 1);
+		const start = t.discord.mark();
+		const undone = await given.press("Undo");
+		expect(rolesOf(s.guild, s.member)).toEqual([]);
+		// the announcement's edit was refused
+		expect(
+			t.discord
+				.callsSince(start, (c) => c.route === EDIT_MESSAGE)
+				.map((c) => c.status),
+		).toEqual([400]);
+		expect(undone.map((r) => [r.type, t.discord.redact(bodyText(r.data))]))
+			.toMatchInlineSnapshot(`
+			[
+			  [
+			    7,
+			    "Took <@&<role:SUB-10>> back from <@<user:member>>.",
+			  ],
+			]
+		`);
 	});
 
 	it("reaction ranking: react with the rank emoji, then ✅, gives the role", async () => {
