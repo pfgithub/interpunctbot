@@ -93,7 +93,7 @@ Each phase 2 task:
 
 - does the usability redesign (guide section 12, U1–U4), built in full for the owner's review in the demo (no proposal step), then runs the guide's checklist (section 13) on every command it owns;
 - for any reply it changes, first pins today's reply, then changes the test with the reason in the commit message, per `CLAUDE.md`;
-- removes a sample (`src/bot/features/uxsamples/`) once its feature lands.
+- removes a sample (`demo/features/ux-samples/`) once its feature lands.
 
 ### Found for the UX pass
 

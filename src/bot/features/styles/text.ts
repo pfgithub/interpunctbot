@@ -10,8 +10,8 @@ import {
 	slashMention,
 	type GuildCtx,
 	type Text,
-} from "../../../framework";
-import { RULES_EMOJI } from "../../games/shared/button-games";
+} from "../../framework";
+import { RULES_EMOJI } from "../games/shared/button-games";
 import { LOADING, label, markers, send, type Topic } from "./common";
 
 /** A message of the label and then the sample's markdown (trusted: it's this file's). */

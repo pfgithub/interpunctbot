@@ -1,7 +1,7 @@
 // A feature that exists only for the framework's scenario tests of Discord's newer
 // message features (tests/scenarios/framework-discord.test.ts): embeds, select menus,
 // components v2 layouts (and a legacy message becoming one), modals with labelled
-// inputs. Registered only when INTERPUNCT_TEST_FEATURE=1, as the other test feature.
+// inputs. Given to the bot with the other test feature (../index.ts).
 
 import {
 	button,
@@ -26,7 +26,7 @@ import {
 	checkbox,
 	type Feature,
 	type View,
-} from "../../framework";
+} from "../../../../src/bot/framework";
 
 const docs = (usage: string, description: string) => ({
 	usage,

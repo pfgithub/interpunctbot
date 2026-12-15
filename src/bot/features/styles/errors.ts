@@ -14,7 +14,7 @@ import {
 	type Ctx,
 	type Response,
 	type Text,
-} from "../../../framework";
+} from "../../framework";
 
 export const ERRORS = ["failure", "permission", "internal"] as const;
 export type ErrorKind = (typeof ERRORS)[number];

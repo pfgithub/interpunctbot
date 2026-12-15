@@ -1,5 +1,5 @@
 // The framework's newer Discord features end to end, through the test-only feature
-// src/bot/features/fwtest/discord.ts (on with INTERPUNCT_TEST_FEATURE=1): components v2
+// tests/fixtures/features/fwtest/discord.ts (given with `extraFeatures`): components v2
 // layouts on every surface, a legacy message becoming a layout (an update, a deferred
 // update, a plain edit) and never the reverse, embeds, select menus and a modal of
 // labelled inputs. The fake Discord enforces Discord's rules for v2 messages, so these
@@ -40,7 +40,7 @@ const texts = (m: { components: unknown[] }) =>
 		.map((c) => c.content);
 
 describe("framework: newer Discord features", () => {
-	const t = useBot({ env: { INTERPUNCT_TEST_FEATURE: "1" } });
+	const t = useBot({ extraFeatures: ["test"] });
 
 	function setup() {
 		const guild = t.discord.createGuild();

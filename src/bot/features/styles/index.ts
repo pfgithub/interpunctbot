@@ -1,19 +1,21 @@
 // `ip!styles`: posts one sample of every message feature the bot uses or plans to use
 // (plans/ux-style.md section 1 and DF1–DF14), so the owner can compare Discord's own
-// styling with the demo's (demo/ui) and copy it. A hidden text command in the fun
-// category: no slash command, not on the website, and off when fun is turned off.
+// styling with the demo's (demo/ui) and copy it, with a test bot in a real server, so it
+// is in the bot. A hidden text command in the fun category: no slash command, not on the
+// website, and off when fun is turned off.
 // demo/README.md ("Matching Discord's styling") has the capture guide.
 
 import {
 	arg,
 	command,
+	type Feature,
 	defer,
 	md,
 	raw,
 	reply,
 	type GuildCtx,
-} from "../../../framework";
-import { beforeCommand, code } from "../../uxsamples/style";
+} from "../../framework";
+import { beforeCommand, code } from "../../framework/naming";
 import { funOn, type Topic } from "./common";
 import { buttonsTopic } from "./components";
 import { embedsTopic } from "./embeds";
@@ -100,6 +102,9 @@ const styles = command({
 	},
 });
 
-export const stylesCommands = [styles];
-export const stylesRoutes = [sampleRoute];
-export const stylesElements = [interactionsPanel, errorsPanel];
+export const stylesGallery: Feature = {
+	name: "styles",
+	commands: [styles],
+	routes: [sampleRoute],
+	elements: [interactionsPanel, errorsPanel],
+};

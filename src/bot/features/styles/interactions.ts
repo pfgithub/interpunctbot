@@ -27,7 +27,7 @@ import {
 	type ModalItem,
 	type Text,
 	type InServer,
-} from "../../../framework";
+} from "../../framework";
 import { funOn, label, sleep, type Topic } from "./common";
 
 type Form = "text" | "pickers" | "choices";

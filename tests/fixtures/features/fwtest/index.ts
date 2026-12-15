@@ -1,6 +1,6 @@
 // A feature that exists only for the framework's scenario tests
-// (tests/scenarios/framework.test.ts): one of each thing the framework does. It is
-// registered only when INTERPUNCT_TEST_FEATURE=1 (src/bot/features/index.ts).
+// (tests/scenarios/framework.test.ts): one of each thing the framework does. Tests give it
+// to the bot with `extraFeatures: ["test"]` (../index.ts).
 
 import {
 	arg,
@@ -19,7 +19,7 @@ import {
 	slashGroup,
 	textInput,
 	type Feature,
-} from "../../framework";
+} from "../../../../src/bot/framework";
 
 const docs = (usage: string, description: string) => ({
 	usage,

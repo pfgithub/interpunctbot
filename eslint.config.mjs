@@ -10,7 +10,7 @@ export default tseslint.config(
 			"node_modules/**",
 			"migrations/**",
 			// deliberately breaks local/no-proto-key-lookup (tests/unit/eslint-proto-key.test.ts)
-			"tests/fixtures/**",
+			"tests/fixtures/proto-key-lookup.ts",
 		],
 	},
 	js.configs.recommended,

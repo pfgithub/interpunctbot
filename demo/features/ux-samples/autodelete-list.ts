@@ -24,10 +24,10 @@ import {
 	type InServer,
 	type Response,
 	type Text,
-} from "../../framework";
-import { pausedNote } from "../autodelete/pause";
-import { printrule } from "../autodelete/rules";
-import { listRules } from "../autodelete/storage";
+} from "../../../src/bot/framework";
+import { pausedNote } from "../../../src/bot/features/autodelete/pause";
+import { printrule } from "../../../src/bot/features/autodelete/rules";
+import { listRules } from "../../../src/bot/features/autodelete/storage";
 import { commandRef, denied } from "./style";
 
 const manageServer: InServer = { guild: true, runner: ["manage_server"] };

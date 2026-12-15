@@ -10,8 +10,8 @@ import {
 	type Response,
 	type Text,
 	type View,
-} from "../../../framework";
-import { emoji } from "../../../framework";
+} from "../../framework";
+import { emoji } from "../../framework";
 
 /** What each topic's buttons and posts need: fun on, as for every fun command. */
 export const funOn: InServer = { guild: true, fun: true };
