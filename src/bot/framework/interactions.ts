@@ -222,17 +222,18 @@ export async function handleInteraction(
 				: "component";
 	const [kind, name] = usageOf(target, surface, i);
 	runtime.usage.invocation(kind, name, guildId);
-	logCommand(
-		guildId,
-		channelId,
-		userId || undefined,
-		target.kind === "slash"
-			? "/" + target.path.join(" ")
-			: target.kind === "unknown" &&
-				  i.type === d.InteractionType.ApplicationCommand
-				? "/" + i.data.name
-				: "@" + i.type,
-	);
+	logCommand({
+		guild: guildId,
+		channel: channelId,
+		user: userId || undefined,
+		command:
+			target.kind === "slash"
+				? "/" + target.path.join(" ")
+				: target.kind === "unknown" &&
+					  i.type === d.InteractionType.ApplicationCommand
+					? "/" + i.data.name
+					: "@" + i.type,
+	});
 	responder.startAutoDefer();
 	const send = (r: Response) => sendResponse(responder, r, surface, i);
 	let result: UsageResult;

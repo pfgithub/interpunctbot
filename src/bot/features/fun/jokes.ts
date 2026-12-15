@@ -11,11 +11,9 @@ import {
 	raw,
 	reply,
 	type Ctx,
-	type Requires,
 } from "../../framework";
+import { fun } from "./requires";
 import { emoji } from "../../framework";
-
-const fun: Requires = { fun: true };
 
 /** The server's prefix, or none in DMs (where commands work without one). */
 const prefixOf = async (ctx: Ctx) =>

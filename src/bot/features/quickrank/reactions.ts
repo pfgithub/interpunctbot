@@ -200,5 +200,11 @@ async function rank(
 			ranker.member.user.global_name ??
 			ranker.member.user.username,
 	});
-	return rankedMessage(ctx, guildId, ranker.id, member, roles, opts.roleIds);
+	return rankedMessage(ctx, {
+		guildId,
+		giverId: ranker.id,
+		member,
+		roles,
+		explicit: opts.roleIds,
+	});
 }

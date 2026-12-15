@@ -124,7 +124,13 @@ async function openTicket(
 				err: e,
 			});
 		}
-		if (answer) await postAnswer(ctx, config, open, creator, answer, false);
+		if (answer)
+			await postAnswer(ctx, config, {
+				channelId: open,
+				creator,
+				answer,
+				isNew: false,
+			});
 		return { channel: open, existing: true };
 	}
 	const inCategory = ctx.guilds
@@ -161,7 +167,12 @@ async function openTicket(
 		}),
 	);
 	if (answer)
-		await postAnswer(ctx, config, channel.id, creator, answer, true);
+		await postAnswer(ctx, config, {
+			channelId: channel.id,
+			creator,
+			answer,
+			isNew: true,
+		});
 	const after = config.main.autoclose;
 	if (after) await scheduleAutoclose(ctx, channel.id, creator.id, after);
 	await Promise.all([
@@ -180,11 +191,15 @@ async function openTicket(
 async function postAnswer(
 	ctx: TicketCtx,
 	config: TicketConfig,
-	channelId: string,
-	creator: { id: string },
-	answer: string,
-	isNew: boolean,
+	posted: {
+		channelId: string;
+		creator: { id: string };
+		answer: string;
+		/** in a ticket just opened (else one the member had open already) */
+		isNew: boolean;
+	},
 ): Promise<void> {
+	const { channelId, creator, answer, isNew } = posted;
 	await ctx.discord.send(
 		channelId,
 		message(

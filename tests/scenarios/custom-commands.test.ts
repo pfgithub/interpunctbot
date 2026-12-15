@@ -294,7 +294,7 @@ describe("custom commands and quote lists", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> List missing does not exist, add it with \`lists add missing https://pastebin.com/ZzZz9999\`
+				  "<@<user:owner>>, <:error:0> List missing does not exist, add it with \`ip!lists add missing https://pastebin.com/ZzZz9999\`
 				> More Info: <https://interpunct.info/lists>",
 				]
 			`);

@@ -39,14 +39,24 @@ function apply(lhs: string, op: Op, rhs: string): number {
 	}
 }
 
-/** Does the pending calculation into `state`; false if there is nothing to calculate. */
-function calculate(state: CalculatorState): boolean {
+/** The calculation = would do: the one typed, or the last one again; undefined: none. */
+function pending(
+	state: CalculatorState,
+): { lhs: string; op: Op; rhs: string } | undefined {
 	const lhs = state.previous?.number ?? state.current;
 	const rhs = state.previous ? state.current : state.before_eq?.number;
 	const op = state.previous
 		? state.previous.operation
 		: state.before_eq?.operation;
-	if (rhs == null || op == null) return false;
+	if (rhs == null || op == null) return undefined;
+	return { lhs, op, rhs };
+}
+
+/** Does the pending calculation into `state`; false if there is nothing to calculate. */
+function calculate(state: CalculatorState): boolean {
+	const p = pending(state);
+	if (!p) return false;
+	const { lhs, op, rhs } = p;
 	state.before_eq = { operation: op, lhs, number: rhs };
 	state.previous = undefined;
 	state.current = "" + apply(lhs, op, rhs);
@@ -85,10 +95,11 @@ export const calculator = element<CalculatorState, string>({
 	usageKey: GAME_USAGE,
 	...names,
 	render(state) {
-		const ops = !state.current;
-		const canEq = calculate(structuredClone(state));
+		// an operator needs a number before it
+		const operatorsOff = !state.current;
+		const canEq = pending(state) !== undefined;
 		const op = (o: Op, label: string) =>
-			btn("O," + o, label, "secondary", { disabled: ops });
+			btn("O," + o, label, "secondary", { disabled: operatorsOff });
 		const digit = (n: string) => btn("I," + n, n, "secondary");
 		return board("```\n" + display(state) + "\n```", [
 			[

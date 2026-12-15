@@ -1,7 +1,7 @@
 // Checkers as a button game (rules.ts has the rules and the board).
 
 import { GAME_KINDS } from "../shared/kinds";
-import { btn, err, rulesButton } from "../shared/button-games";
+import { btn, rulesButton } from "../shared/button-games";
 import { boardGame, moreHelp, moveButton } from "../shared/board-game";
 import * as rules from "./rules";
 
@@ -19,12 +19,12 @@ export const [checkers, checkersLobby] = boardGame({
 	],
 	board(moves, rendered) {
 		// render returns the board; i is 0 to 11, a piece
-		if (!moves) return [rendered[0]!, [[rulesButton()]]];
-		const ts = rules.tileset.tiles.interaction;
+		if (!moves) return [rendered, [[rulesButton()]]];
+		const ts = rules.tileset.interaction;
 		const piece = (i: number) =>
 			moveButton(moves, ts.pieces[i]!, PIECES[i]!);
 		return [
-			rendered[0]!,
+			rendered,
 			[
 				[
 					moveButton(moves, ts.arrows.ul, "↖"),
@@ -42,12 +42,9 @@ export const [checkers, checkersLobby] = boardGame({
 			],
 		];
 	},
-	giveUp(by, playing) {
-		const s = playing.state;
-		if (s.status.s === "winner" || s.status.s === "tie")
-			return err("The game is over.");
-		if (s.players[s.status.turn].id !== by)
-			return err("You can't do that.");
+	turn: (s) => (s.status.s === "winner" ? "" : s.players[s.status.turn].id),
+	giveUp(s) {
+		if (s.status.s === "winner") return;
 		s.status = {
 			s: "winner",
 			reason: "Other p. gave up",
@@ -55,6 +52,5 @@ export const [checkers, checkersLobby] = boardGame({
 			winner: s.players[s.status.turn === "red" ? "black" : "red"],
 		};
 		rules.updateOverlay(s);
-		return { state: playing };
 	},
 });

@@ -3,7 +3,7 @@
 
 import { GAME_KINDS } from "../shared/kinds";
 import { element } from "../../../framework";
-import { boardRender, inARow, makeBoard } from "../shared/board";
+import { boardRender, inARow, makeBoard, range } from "../shared/board";
 import { ownGet } from "../../../../lib/safekeys";
 import {
 	GAME_USAGE,
@@ -17,14 +17,15 @@ import {
 	type GameUpdate,
 } from "../shared/button-games";
 import {
-	canceledView,
-	lobbyPress,
-	lobbyView,
-	rematch,
-	type Lobby,
+	REMATCH,
 	joining,
+	over,
 	seatOf,
+	stagePress,
+	stageView,
 	type Joining,
+	type Lobby,
+	type Stage,
 } from "../shared/lobby";
 
 type Mark = "X" | "O";
@@ -51,12 +52,6 @@ const tileAt = (s: Playing, dx: number, dy: number): Mark | undefined =>
 const setTile = (s: Playing, dx: number, dy: number, mark: Mark) => {
 	s.board[s.center[0] + dx + "|" + (s.center[1] + dy)] = mark;
 };
-
-function range<T>(from: number, to: number, map: (v: number) => T): T[] {
-	const out: T[] = [];
-	for (let i = from; i <= to; i++) out.push(map(i));
-	return out;
-}
 
 /** The tile pressed at (x, y) around the centre: the move, a win, a tie or the next turn. */
 function place(s: Playing, x: number, y: number) {
@@ -155,7 +150,7 @@ function build(state: Playing): DeclarativeBoard<InfiniteTicTacToeState> {
 						disabled: Math.abs(x) === 2 || Math.abs(y) === 2,
 						name: "TILE," + x + "," + y,
 						press(ctx) {
-							if (state.over) return err("The game is over.");
+							if (state.over) return over();
 							if (ctx.user.id !== state.players[state.turn])
 								return err("It's not your turn.");
 							if (tileAt(state, x, y) != null)
@@ -170,17 +165,9 @@ function build(state: Playing): DeclarativeBoard<InfiniteTicTacToeState> {
 				? [
 						[
 							{
-								label: "Rematch",
-								style: "primary",
-								name: "rematch",
-								press: (ctx) =>
-									rematch(
-										infiniteTicTacToe,
-										infiniteTicTacToeLobby,
-										[state.players.X, state.players.O],
-										{ ...state, rematch: true },
-										ctx,
-									),
+								...REMATCH,
+								// stagePress answers it, before the board's own presses
+								press: () => over(),
 							} satisfies BoardButton<InfiniteTicTacToeState>,
 						],
 					]
@@ -205,10 +192,9 @@ export const infiniteTicTacToe: Game<InfiniteTicTacToeState> = element<
 	usageKey: GAME_USAGE,
 	...names,
 	render(state) {
-		if (state.kind === "joining")
-			return lobbyView(infiniteTicTacToeLobby, seatOf(state));
-		if (state.kind === "canceled")
-			return canceledView(infiniteTicTacToeLobby, state.by);
+		// stageView draws both
+		if (state.kind === "joining" || state.kind === "canceled")
+			return stageView(infiniteTicTacToeLobby, stageOf(state))!;
 		return playing.render(state);
 	},
 	async update(
@@ -218,18 +204,27 @@ export const infiniteTicTacToe: Game<InfiniteTicTacToeState> = element<
 	): Promise<GameUpdate<InfiniteTicTacToeState>> {
 		const name = OLD_NAMES.get(pressed) ?? pressed;
 		if (name === "rules") return hidden(RULES);
-		if (state.kind === "joining")
-			return (
-				(await lobbyPress(
-					infiniteTicTacToe,
-					infiniteTicTacToeLobby,
-					state,
-					seatOf(state),
-					name,
-					ctx,
-				)) ?? err("Error! Unsupported " + name)
-			);
-		if (state.kind === "canceled") return err("This game was not started.");
+		const shared = await stagePress(ctx, {
+			game: infiniteTicTacToe,
+			lobby: infiniteTicTacToeLobby,
+			state,
+			stage: stageOf(state),
+			name,
+		});
+		if (shared) return shared;
+		if (state.kind !== "playing") return over();
 		return await playing.update(state, name, ctx);
 	},
 });
+
+function stageOf(state: InfiniteTicTacToeState): Stage<InfiniteTicTacToeState> {
+	if (state.kind === "joining") return { is: "joining", seat: seatOf(state) };
+	if (state.kind === "canceled") return { is: "canceled", by: state.by };
+	if (!state.over) return { is: "playing" };
+	return {
+		is: "over",
+		players: [state.players.X, state.players.O],
+		rematched: state.rematch === true,
+		pressed: () => ({ ...state, rematch: true }),
+	};
+}

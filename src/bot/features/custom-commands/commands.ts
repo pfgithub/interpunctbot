@@ -7,15 +7,18 @@ import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
 import {
 	inServer,
 	arg,
+	callOf,
 	command,
+	type CallArgs,
+	type Command,
 	escapeNoPings,
 	fail,
 	raw,
-	renderDocs,
 	reply,
 	type GuildCtx,
 	type InServer,
 } from "../../framework";
+import { beforeCommand, code } from "../../framework/naming";
 import { moved } from "../channels/removed";
 import { loadCustomCommands, updateCustomCommands } from "./storage";
 import { listTexts } from "./texts";
@@ -29,26 +32,13 @@ const builtIn =
 
 const success = (text: string) => reply(raw(text), { tone: "success" });
 
-/**
- * Docs markup (`{Command|…}` shown as the slash or the text form) with the values
- * escaped for it.
- */
-function tagged(ctx: GuildCtx) {
-	return async (
-		strings: TemplateStringsArray,
-		...values: string[]
-	): Promise<string> => {
-		const dg = strings.reduce(
-			(out, s, i) =>
-				out +
-				s +
-				(i < values.length
-					? values[i]!.replace(/[\\{|}]/g, "\\$&")
-					: ""),
-			"",
-		);
-		return renderDocs(ctx, dg);
-	};
+/** A call to one of these commands as the reader types it (callOf), as markdown. */
+async function call(
+	ctx: GuildCtx,
+	cmd: Command,
+	args?: CallArgs,
+): Promise<string> {
+	return (await callOf(ctx, cmd, args)).markdown;
 }
 
 const REPLIES_NOW =
@@ -57,7 +47,7 @@ const REPLIES_NOW =
 // /command is the panel (panel.ts): adding a saved reply moved there
 const add = moved("command add", REPLIES_NOW);
 
-const remove = command({
+const remove: Command = command({
 	name: "command remove",
 	slash: false,
 	text: { aliases: ["lists remove", "list remove"] },
@@ -105,8 +95,8 @@ const remove = command({
 			return fail(
 				raw(
 					listTexts.removeListThatDoesNotExist(
-						await guild.settings.getPrefix(),
 						typed,
+						await call(ctx, listCommands),
 					),
 				),
 			);
@@ -114,7 +104,7 @@ const remove = command({
 	},
 });
 
-const listCommands = command({
+const listCommands: Command = command({
 	name: "lists list",
 	text: { aliases: ["list lists", "command list"] },
 	slash: false,
@@ -138,7 +128,7 @@ const listCommands = command({
 			raw(
 				listTexts.listLists(
 					await loadCustomCommands(ctx.guild.id),
-					await tagged(ctx)`{Command|lists add}`,
+					await call(ctx, listsAdd),
 				),
 			),
 		);
@@ -160,7 +150,15 @@ async function addOrEditList(
 	const prefix = await guild.settings.getPrefix();
 	const [first, ...rest] = argText.split(" ");
 	const pastebinUrl = rest.join(" ").trim();
-	if (!first) return fail(raw(listTexts.noListNameProvided(prefix)));
+	const addCall = (list: string) => call(ctx, listsAdd, { list });
+	if (!first)
+		return fail(
+			raw(
+				listTexts.noListNameProvided(
+					await addCall("listname pastebin.com/NFuKYjUN"),
+				),
+			),
+		);
 	if (escapeNoPings(first) !== first)
 		return fail(raw("List name must be safe"));
 	const listName = first.toLowerCase();
@@ -179,16 +177,38 @@ async function addOrEditList(
 	});
 	if (outcome === "exists")
 		return fail(
-			raw(listTexts.listAlreadyExists(prefix, listName, pastebinUrl)),
+			raw(
+				listTexts.listAlreadyExists(listName, {
+					edit: await call(ctx, listsEdit, {
+						list: `${listName} ${pastebinUrl}`,
+					}),
+					remove: await call(ctx, remove, { name: listName }),
+				}),
+			),
 		);
 	if (outcome === "missing")
-		return fail(raw(listTexts.listDoesNotExist(listName, pastebinUrl)));
+		return fail(
+			raw(
+				listTexts.listDoesNotExist(
+					listName,
+					await addCall(`${listName} ${pastebinUrl}`),
+				),
+			),
+		);
 	if (outcome === "invalid url" || !id)
-		return fail(raw(listTexts.invalidPastebinUrl(prefix, listName)));
+		return fail(
+			raw(
+				listTexts.invalidPastebinUrl(
+					await addCall(`${listName} https://pastebin.com/NFuKYjUN`),
+				),
+			),
+		);
+	// the list is a custom command: typed after the prefix, never a slash command
+	const typed = code(beforeCommand(prefix) + listName).markdown;
 	return success(
 		mode === "add"
-			? listTexts.addSuccessful(prefix, listName, id)
-			: listTexts.editSuccessful(prefix, listName, id),
+			? listTexts.addSuccessful(listName, id, typed)
+			: listTexts.editSuccessful(listName, id, typed),
 	);
 }
 
@@ -200,7 +220,7 @@ const listArg = () =>
 		}),
 	);
 
-const listsAdd = command({
+const listsAdd: Command = command({
 	name: "lists add",
 	slash: false,
 	docs: {
@@ -225,7 +245,7 @@ const listsAdd = command({
 	run: (ctx, { list }) => addOrEditList(ctx, "add", list ?? ""),
 });
 
-const listsEdit = command({
+const listsEdit: Command = command({
 	name: "lists edit",
 	slash: false,
 	docs: {

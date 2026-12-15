@@ -5,7 +5,7 @@ import type { Bot } from "../app";
 import { log } from "../../observability/log";
 import { InteractionResponder } from "./responder";
 
-type Deps = Pick<Bot, "core" | "framework">;
+type Deps = Pick<Bot, "core" | "rest" | "framework">;
 
 /** Answer interactions (through the framework). */
 export function listenForInteractions(bot: Deps): void {
@@ -13,7 +13,7 @@ export function listenForInteractions(bot: Deps): void {
 		bot.framework
 			.handleInteraction(
 				data,
-				() => new InteractionResponder(bot.core.rest, data),
+				() => new InteractionResponder(bot.rest, data),
 			)
 			.catch((e: unknown) =>
 				log.error("framework interaction failed", { err: e }),

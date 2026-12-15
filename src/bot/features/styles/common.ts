@@ -33,6 +33,15 @@ export function send(ctx: Ctx, view: View): Promise<{ id: string }> {
 	return ctx.discord.send(ctx.channelId, view);
 }
 
+/** A role for a sample: the server's highest role other than @everyone, if it has one. */
+export function someRole(ctx: GuildCtx): string | undefined {
+	const guild = ctx.guild.id; // the command requires a server
+	return ctx.guilds
+		.roles(guild)
+		.filter((r) => r.id !== guild)
+		.sort((a, b) => b.position - a.position)[0]?.id;
+}
+
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** The id of a custom emoji written as `<:name:id>`. */

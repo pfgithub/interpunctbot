@@ -30,15 +30,14 @@ export type Checkers = {
 	status:
 		/// Pick which piece to move with
 		| { s: "selectpiece"; turn: Color }
-		/// Move or jump with the selected piece. Allows back button.
+		/// Move or jump with the selected piece, or pick another piece
 		| { s: "moveany"; turn: Color; piece: number }
-		/// Move or jump with the selected piece. Back button not allowed.
+		/// Jump again with the piece that just jumped
 		| { s: "jump"; turn: Color; piece: number }
-		| { s: "winner"; winner: g.Player; reason: string; gaveUp?: true }
-		| { s: "tie"; reason: string };
+		| { s: "winner"; winner: g.Player; reason: string; gaveUp?: true };
 };
 
-export const tileset = g.makeTileset({
+export const tileset = {
 	red: {
 		pieces: [
 			emoji("r1"),
@@ -110,9 +109,8 @@ export const tileset = g.makeTileset({
 			dl: "↙️",
 			dr: "↘️",
 		},
-		back: "↩️",
 	},
-});
+};
 
 type MoveType = {
 	number: number;
@@ -135,8 +133,7 @@ function getMovablePieces(
 		undefined,
 	);
 
-	if (state.status.s === "winner" || state.status.s === "tie")
-		throw new Error("Game already over");
+	if (state.status.s === "winner") throw new Error("Game already over");
 	if (state.status.s !== "selectpiece" && state.status.s !== "moveany")
 		throw new Error(
 			"already moving. getAvailableMoves must be used instead",
@@ -228,8 +225,7 @@ function getMoveDirectionsForPiece(
 function getAvailableMoves(
 	state: Checkers,
 ): (MoveType & { take?: [number, number] })[] {
-	if (state.status.s === "winner" || state.status.s === "tie")
-		throw new Error("Game already over");
+	if (state.status.s === "winner") throw new Error("Game already over");
 	if (state.status.s === "selectpiece") throw new Error("not moving yet");
 	const st = state.status;
 
@@ -293,7 +289,7 @@ export function updateOverlay(state: Checkers): void {
 }
 
 function getMoves(state: Checkers): g.MoveSet<Checkers> {
-	if (state.status.s === "winner" || state.status.s === "tie") {
+	if (state.status.s === "winner") {
 		return []; // the game is over
 	}
 
@@ -302,7 +298,7 @@ function getMoves(state: Checkers): g.MoveSet<Checkers> {
 
 		const movablePieces = getMovablePieces(state);
 		return movablePieces.map((pc) => ({
-			button: tileset.tiles.interaction.pieces[pc.number]!, // pieces are numbered 0 to 11
+			button: tileset.interaction.pieces[pc.number]!, // pieces are numbered 0 to 11
 			player: state.players[st.turn],
 			apply: (state) => {
 				state.status = {
@@ -322,7 +318,7 @@ function getMoves(state: Checkers): g.MoveSet<Checkers> {
 	const availableMoves = getAvailableMoves(state);
 	for (const move of availableMoves) {
 		resMoves.push({
-			button: tileset.tiles.interaction.arrows[
+			button: tileset.interaction.arrows[
 				directionToDirectionString(move.direction)
 			],
 			player: state.players[st.turn],
@@ -332,7 +328,6 @@ function getMoves(state: Checkers): g.MoveSet<Checkers> {
 				to.piece = from.piece;
 				from.piece = undefined;
 
-				// TODO: show a ghost overlay?
 				if (move.take) {
 					g.boardGet(state.board, ...move.take)!.piece = undefined;
 					// prettier-ignore
@@ -377,28 +372,15 @@ function getMoves(state: Checkers): g.MoveSet<Checkers> {
 		});
 	}
 
-	// allow going back to selectpiece on moveany
+	// before moving, another piece can be picked instead
 	if (state.status.s === "moveany") {
-		resMoves.push({
-			button: tileset.tiles.interaction.back,
-			player: state.players[st.turn],
-			apply: (state) => {
-				state.status = {
-					s: "selectpiece",
-					turn: st.turn,
-				};
-				updateOverlay(state);
-				return state;
-			},
-		});
-
 		const movablePieces = getMovablePieces(state);
 		const curpiece = state.status.piece;
 		resMoves.push(
 			...movablePieces
 				.filter((mp) => mp.number !== curpiece)
 				.map((pc): g.Move<Checkers> => ({
-					button: tileset.tiles.interaction.pieces[pc.number]!, // numbered 0 to 11
+					button: tileset.interaction.pieces[pc.number]!, // numbered 0 to 11
 					player: state.players[st.turn],
 					apply: (state) => {
 						state.status = {
@@ -428,7 +410,7 @@ function directionToDirectionString(
 	return "dr";
 }
 
-export const checkersRules = g.makeRules<Checkers>({
+export const checkersRules: g.GameConfig<Checkers> = {
 	setup(players) {
 		const u___ = {};
 		const r = (n: number): Partial<Piece> => ({
@@ -437,7 +419,7 @@ export const checkersRules = g.makeRules<Checkers>({
 		const b = (n: number): Partial<Piece> => ({
 			piece: { color: "black", number: n, king: false },
 		});
-		const [A, B] = [10, 11, 12];
+		const [A, B] = [10, 11];
 		const checkerPieces: Partial<Piece>[][] = [
 			[u___, r(0), u___, u___, u___, b(0), u___, b(1)],
 			[r(1), u___, r(2), u___, u___, u___, b(2), u___],
@@ -467,59 +449,43 @@ export const checkersRules = g.makeRules<Checkers>({
 	render(state) {
 		const mode = state.status;
 		const status1 =
-			mode.s === "selectpiece"
-				? `<@${state.players[mode.turn].id}>'s turn (${
-						tileset.tiles[mode.turn].blank
-					})`
-				: mode.s === "moveany"
-					? `<@${state.players[mode.turn].id}>'s turn (${
-							tileset.tiles[mode.turn].blank
-						})`
-					: mode.s === "jump"
-						? `<@${state.players[mode.turn].id}>'s turn (${
-								tileset.tiles[mode.turn].blank
-							})`
-						: mode.s === "winner"
-							? `<@${mode.winner.id}> won! (${mode.reason})`
-							: mode.s === "tie"
-								? `Tie!`
-								: assertNever(mode);
+			mode.s === "winner"
+				? `<@${mode.winner.id}> won! (${mode.reason})`
+				: `<@${state.players[mode.turn].id}>'s turn (${
+						tileset[mode.turn].blank
+					})`;
 		const boardRender = g.boardRender(state.board, (tile) => {
 			if (tile.overlay) {
 				if (tile.overlay.type === "move")
-					return tileset.tiles.board.arrows[tile.overlay.direction];
+					return tileset.board.arrows[tile.overlay.direction];
 				if (tile.overlay.type === "selpiece")
-					return tileset.tiles[tile.piece!.color].selected;
+					return tileset[tile.piece!.color].selected;
 				if (tile.overlay.type === "ghost")
-					return tileset.tiles[tile.piece!.color].ghost;
+					return tileset[tile.piece!.color].ghost;
 				if (tile.overlay.type === "select")
 					// pieces are numbered 0 to 11
-					return tileset.tiles[tile.piece!.color].pieces[
+					return tileset[tile.piece!.color].pieces[
 						tile.piece!.number
 					]!;
 				assertNever(tile.overlay);
 			}
 			if (tile.piece) {
 				if (tile.piece.king) {
-					return tileset.tiles[tile.piece.color].king;
+					return tileset[tile.piece.color].king;
 				} else {
-					return tileset.tiles[tile.piece.color].blank;
+					return tileset[tile.piece.color].blank;
 				}
 			}
-			return tileset.tiles.board[tile.bg];
+			return tileset.board[tile.bg];
 		});
 
-		return [
-			`**Checkers**
+		return `**Checkers**
 === ${status1} ===
 ${boardRender}
-=== ${status1} ===`,
-		];
+=== ${status1} ===`;
 	},
-	getMoves(state) {
-		return getMoves(state);
-	},
+	getMoves,
 	checkGameOver(state) {
-		return state.status.s === "winner" || state.status.s === "tie";
+		return state.status.s === "winner";
 	},
-});
+};

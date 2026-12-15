@@ -1,7 +1,7 @@
 // The style samples' buttons and selects that only need an answer: `b|<name>` says what
 // was pressed, `s|<kind>|<values…>` what was chosen, `e|<error>` answers with an error as
 // a press gets it (errors.ts). Every answer is private. The interactive samples are
-// elements (interactions.ts, games.ts, errors.ts).
+// elements (interactions.ts, games.ts, errors-panel.ts).
 
 import {
 	md,
@@ -33,17 +33,26 @@ function choices(ctx: Ctx, values: string[], kind: string): Text {
 		.reduce((all, t, i) => (i === 0 ? t : md`${all}, ${t}`));
 }
 
+/** A sample button's id: pressing it says it was pressed. */
+export const press = (name: string): string => sampleRoute.id("b", name);
+
+type Press =
+	| { kind: "b" | "s"; name: string; values: string[] }
+	| { kind: "e"; error: (typeof ERRORS)[number] };
+
 export const sampleRoute = route({
 	prefix: "STYLES",
 	requires: funOn,
-	parse([kind, name, ...values]) {
+	parse([kind, name, ...values]): Press | undefined {
 		if ((kind === "b" || kind === "s") && name)
 			return { kind, name, values };
 		const error = ERRORS.find((e) => e === name);
-		if (kind === "e" && error) return { kind, name: error, values };
+		if (kind === "e" && error) return { kind, error };
 		return undefined;
 	},
-	handle(ctx, { kind, name, values }) {
+	handle(ctx, parsed) {
+		if (parsed.kind === "e") return errorSample(ctx, parsed.error);
+		const { kind, name, values } = parsed;
 		if (kind === "b")
 			return reply(
 				md`You pressed ${name}. Only you can see this answer.`,
@@ -51,14 +60,9 @@ export const sampleRoute = route({
 					visibility: "private",
 				},
 			);
-		if (kind === "s")
-			return reply(
-				md`You chose ${choices(ctx, values, name)} in the ${name} select menu.`,
-				{ visibility: "private" },
-			);
-		return errorSample(
-			ctx,
-			ERRORS.find((e) => e === name)!,
-		); // parse checked it
+		return reply(
+			md`You chose ${choices(ctx, values, name)} in the ${name} select menu.`,
+			{ visibility: "private" },
+		);
 	},
 });

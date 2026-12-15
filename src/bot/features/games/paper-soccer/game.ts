@@ -1,7 +1,7 @@
 // Paper soccer as a button game (rules.ts has the rules and the board).
 
 import { GAME_KINDS } from "../shared/kinds";
-import { btn, err, rulesButton } from "../shared/button-games";
+import { btn, rulesButton } from "../shared/button-games";
 import { boardGame, moveButton } from "../shared/board-game";
 import * as rules from "./rules";
 
@@ -39,10 +39,10 @@ export const [paperSoccer, paperSoccerLobby] = boardGame({
 	],
 	board(moves, rendered) {
 		// the rules' render returns the rules and the board
-		if (!moves) return [rendered[1]!, [[rulesButton()]]];
+		if (!moves) return [rendered, [[rulesButton()]]];
 		const ts = rules.buttonReactions;
 		return [
-			rendered[1]!,
+			rendered,
 			[
 				[
 					moveButton(moves, ts.aa, "↖"),
@@ -63,13 +63,11 @@ export const [paperSoccer, paperSoccerLobby] = boardGame({
 			],
 		];
 	},
-	giveUp(by, playing) {
-		const s = playing.state;
-		// a game has two players, and turn is 0 or 1
-		if (s.players[s.turn]!.id !== by) return err("It's not your turn");
+	// a game has two players, and turn is 0 or 1
+	turn: (s) => s.players[s.turn]!.id,
+	giveUp(s) {
 		// the other player wins
 		s.turn = (s.turn + 1) % s.players.length;
 		s.over = { reason: "Other player gave up", gaveUp: true };
-		return { state: playing };
 	},
 });

@@ -8,7 +8,6 @@
 
 import { OTHER_KINDS } from "./shared/kinds";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
-import { gameStarted } from "../../../observability/metrics";
 import {
 	arg,
 	button,
@@ -46,7 +45,7 @@ import {
 	infiniteTicTacToe,
 	infiniteTicTacToeLobby,
 } from "./infinite-tic-tac-toe/game";
-import { gameName } from "./metrics";
+import { countStarted } from "./metrics";
 import { randomWord } from "./random-word/game";
 import {
 	rockPaperScissors,
@@ -74,7 +73,7 @@ type Entry = {
 
 async function posted<S>(ctx: Ctx, game: Game<S>, state: S) {
 	await game.post(ctx, state);
-	gameStarted(gameName(game.kind));
+	countStarted(game.kind);
 	return "posted" as const;
 }
 
@@ -221,7 +220,7 @@ const GAMES = new Map<string, Entry>([
 				(await posted(
 					ctx,
 					gettingOverIt,
-					makeGettingOverIt(ctx.user.id, ctx.now()),
+					makeGettingOverIt(ctx.user.id),
 				)),
 		},
 	],

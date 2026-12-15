@@ -1,6 +1,6 @@
 // Style samples of legacy message components: every button style and shape, a full row,
 // and every select menu, enabled and disabled (plans/ux-style.md M9–M12, I1–I3, I7, DF5).
-// Pressing one answers privately with what was pressed or chosen (common.ts sampleRoute).
+// Pressing one answers privately with what was pressed or chosen (route.ts sampleRoute).
 
 import * as d from "discord-api-types/v10";
 import {
@@ -12,13 +12,11 @@ import {
 	select,
 	userSelect,
 	type Button,
-	type GuildCtx,
 } from "../../framework";
 import { RULES_EMOJI } from "../games/shared/button-games";
-import { label, send, type Topic } from "./common";
-import { sampleRoute } from "./route";
+import { label, send, someRole, type Topic } from "./common";
+import { press, sampleRoute } from "./route";
 
-const press = (name: string) => sampleRoute.id("b", name);
 const chosen = (kind: string) => sampleRoute.id("s", kind);
 
 /** Discord's longest button label: 80 characters. */
@@ -49,16 +47,6 @@ const shapes: Button<never>[] = [
 		disabled: true,
 	}),
 ];
-
-/** The bot's highest role other than @everyone, as a default value: any role works. */
-function aRole(ctx: GuildCtx): string[] {
-	const guild = ctx.guild.id; // the command requires a server
-	const role = ctx.guilds
-		.roles(guild)
-		.filter((r) => r.id !== guild)
-		.sort((a, b) => b.position - a.position)[0];
-	return role ? [role.id] : [];
-}
 
 export const buttonsTopic: Topic = {
 	summary:
@@ -125,7 +113,9 @@ export const buttonsTopic: Topic = {
 					roleSelect({
 						placeholder: "Choose roles",
 						max: 3,
-						defaults: aRole(ctx),
+						defaults: [someRole(ctx)].filter(
+							(r) => r !== undefined,
+						),
 						customId: chosen("role"),
 					}),
 				],

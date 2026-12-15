@@ -1,7 +1,7 @@
 // Connect 4 as a button game (rules.ts has the rules and the board).
 
 import { GAME_KINDS } from "../shared/kinds";
-import { btn, err, rulesButton } from "../shared/button-games";
+import { btn, rulesButton } from "../shared/button-games";
 import { boardGame, moveButton } from "../shared/board-game";
 import * as rules from "./rules";
 
@@ -11,18 +11,15 @@ export const [connectFour, connectFourLobby] = boardGame({
 	title: "Connect 4",
 	goal: "Get four in a row, in any direction.",
 	players: (s) => [s.players.r.id, s.players.y.id],
-	rules: () => [
-		"Try to get 4 in a row in any direction, including diagonal.",
-		[],
-	],
+	rules: () => [rules.GOAL, []],
 	board(moves, rendered) {
 		// render returns the board; i is 0 to 6, a column
-		if (!moves) return [rendered[0]!, [[rulesButton()]]];
-		const ts = rules.tileset.tiles;
+		if (!moves) return [rendered, [[rulesButton()]]];
+		const ts = rules.tileset;
 		const n = (i: number) =>
 			moveButton(moves, ts.buttons[i]!, String(i + 1));
 		return [
-			rendered[0]!,
+			rendered,
 			[
 				[n(0), n(1), n(2), n(3)],
 				[n(4), n(5), n(6)],
@@ -30,16 +27,13 @@ export const [connectFour, connectFourLobby] = boardGame({
 			],
 		];
 	},
-	giveUp(by, playing) {
-		const s = playing.state;
-		if (s.status.s !== "playing" || s.players[s.turn].id !== by)
-			return err("It's not your turn.");
+	turn: (s) => s.players[s.turn].id,
+	giveUp(s) {
 		s.status = {
 			s: "winner",
 			winner: s.players[s.turn === "r" ? "y" : "r"],
 			reason: "Other player gave up",
 			gaveUp: true,
 		};
-		return { state: playing };
 	},
 });

@@ -9,6 +9,8 @@ export default tseslint.config(
 			"built/**",
 			"node_modules/**",
 			"website/dist/**",
+			// the website's copy of the editor, built by scripts/build-editor.mjs
+			"website/public/editor/**",
 			"website/.astro/**",
 			"website/node_modules/**",
 			".claude/worktrees/**",
@@ -143,6 +145,22 @@ export default tseslint.config(
 					object: "process",
 					property: "env",
 					message: "Read environment variables through src/env.ts.",
+				},
+			],
+		},
+	},
+	{
+		// REST goes through src/transport/discord-rest.ts, by route; @discordjs/core still hands
+		// its event handlers an `api` that would bypass the route table
+		files: ["src/**/*.ts"],
+		rules: {
+			"no-restricted-syntax": [
+				"error",
+				{
+					selector:
+						'CallExpression[callee.property.name="on"] > :function > ObjectPattern > Property[key.name="api"]',
+					message:
+						"Call Discord through DiscordRest (src/transport/discord-rest.ts), by route.",
 				},
 			],
 		},
