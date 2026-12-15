@@ -511,6 +511,29 @@ describe("durations", () => {
 			"the time cannot be in the past.",
 		);
 	});
+
+	it("an argument error's page: what the member reads", () => {
+		const duration = arg.duration({ description: "" });
+		const slashPage = (value: string) =>
+			(
+				duration.fromSlash(
+					{ name: "d", type: 3, value },
+					undefined,
+					scope,
+				) as ArgError
+			).page;
+		const textPage = (typed: string) =>
+			(duration.fromText(typed, scope) as ArgError).page;
+		expect(textPage("soon")).toBe("/arg/duration/not-found");
+		expect(textPage("5 parsecs")).toBe("/arg/duration/bad-unit");
+		expect(textPage("-5min")).toBe("/arg/duration/in-the-past");
+		expect(slashPage("")).toBe("/arg/duration/not-found");
+		// KNOWN BUG: slash shows the not-found page ("I need a length of time here") for a
+		// unit it doesn't know and for a time in the past
+		expect(slashPage("5 parsecs")).toBe("/arg/duration/not-found");
+		expect(slashPage("5")).toBe("/arg/duration/not-found");
+		expect(slashPage("-1h")).toBe("/arg/duration/not-found");
+	});
 });
 
 describe("message links", () => {
