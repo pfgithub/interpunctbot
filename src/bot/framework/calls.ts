@@ -72,7 +72,7 @@ export async function usageFail(
 	const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
 	return fail(
 		raw(
-			usageErrorText(cmd, new ArgError(reason, reason), ctx.docs, {
+			usageErrorText(cmd, new ArgError(undefined, reason), ctx.docs, {
 				slash: ctx.surface !== "text",
 				prefix,
 			}),

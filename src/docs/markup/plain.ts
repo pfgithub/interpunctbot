@@ -2,6 +2,7 @@
 // descriptions, and examples in a code span.
 
 import type { DocsRegistry } from "../registry";
+import { slashFormOfPlain } from "../slash-forms";
 import { slashPathWords } from "../../bot/slash-mentions";
 import { renderMarkup, type MarkupArg } from "./parse";
 import type { Renderers } from "./functions";
@@ -61,10 +62,11 @@ export function markupToPlain(
 
 /** A docs description as plain text for Discord's slash UI, which shows no Markdown. */
 export function slashPlainText(docs: DocsRegistry, markup: string): string {
-	const text = markupToPlain(docs, markup, (cmd) => {
-		const slash = docs.slashCommandNamed(cmd.toLowerCase())?.slashPath;
-		return slash ? "/" + slash.join(" ") : "ip!" + cmd;
-	});
+	const text = markupToPlain(
+		docs,
+		markup,
+		(cmd) => slashFormOfPlain(docs, cmd) ?? "ip!" + cmd,
+	);
 	// too long for Discord's 100 characters: the first sentence is the summary
 	const sentence = /^.+?[.!?](?=\s)/.exec(text)?.[0];
 	if (text.length > 100 && sentence && sentence.length <= 100)
