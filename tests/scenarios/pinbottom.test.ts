@@ -152,7 +152,7 @@ describe("pinbottom", () => {
 		expect(t.discord.botMessagesIn(other)).toEqual([]);
 	}, 30_000);
 
-	it("KNOWN BUG: Stop leaves an empty entry for the channel in the stored settings", async () => {
+	it("Stop removes the channel from the stored settings", async () => {
 		const s = await setup(...keep("other", "rules"));
 		await play(s, { click: "Stop" });
 		const row = (
@@ -161,7 +161,7 @@ describe("pinbottom", () => {
 				[s.guild.id],
 			)
 		)[0]!;
-		expect(dbJson(row.pinbottom)).toEqual({ [s.channel("other").id]: {} });
+		expect(dbJson(row.pinbottom)).toEqual({});
 	}, 30_000);
 
 	it("a message stored without its mentions (older configs), whose last copy is gone, keeps working", async () => {
