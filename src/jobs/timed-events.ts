@@ -58,9 +58,8 @@ export type EventToRun = {
 	content: EventContent;
 };
 
-/** NEW until claimed (LOAD), then deleted (success) or kept for the purge (ERROR) */
-type EventStatus =
-	"NEW" | "LOAD" | "SUCCESS" | "ERROR" | "CANCELED" | "unsupported";
+/** NEW until claimed (LOAD) or canceled (CANCELED); once run, deleted (success) or kept for the purge (ERROR) */
+type EventStatus = "NEW" | "LOAD" | "ERROR" | "CANCELED";
 /** A `timed_events` row (db/tables.ts); `event` is its EventContent as JSON. */
 type StoredEvent = Omit<RowOf<"timed_events">, "status"> & {
 	status?: EventStatus | null;
@@ -425,14 +424,12 @@ async function nextPendingTime(): Promise<number | null> {
 }
 
 /**
- * Mark up to `limit` due events as started and return them. One statement; the outer
+ * Mark up to CLAIM_BATCH due events as started and return them. One statement; the outer
  * `completed = false` makes a second concurrent claimer (Postgres re-checks it after
  * waiting for the row lock) skip rows the first one took.
  */
-async function claimDueEvents(
-	now = Date.now(),
-	limit = CLAIM_BATCH,
-): Promise<StoredEvent[]> {
+async function claimDueEvents(): Promise<StoredEvent[]> {
+	const now = Date.now();
 	const rows = await eventsTable()
 		.whereIn(
 			"id",
@@ -441,7 +438,7 @@ async function claimDueEvents(
 				.whereRaw("completed = false")
 				.where("due_at", "<=", `${now}`)
 				.orderBy("due_at", "asc")
-				.limit(limit),
+				.limit(CLAIM_BATCH),
 		)
 		.whereRaw("completed = false")
 		.update(
@@ -471,24 +468,25 @@ function eventErrorContext(event: EventToRun): ErrorContext {
 // (one row per autodelete). Delete completed events whose time is
 // more than a week ago, in batches so a large backlog doesn't hold a long lock.
 const PURGE_COMPLETED_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
-async function purgeCompletedEvents(now = Date.now()): Promise<number> {
-	const cutoff = `${now - PURGE_COMPLETED_AFTER_MS}`;
+async function purgeCompletedEvents(): Promise<number> {
+	const cutoff = `${Date.now() - PURGE_COMPLETED_AFTER_MS}`;
 	return deleteInBatches("timed_events", (q) =>
 		q.where({ completed: true }).where("due_at", "<", cutoff),
 	);
 }
 
 /** Uncompleted events in the table (every process's), and those more than 5 minutes overdue. */
-async function countPendingEvents(
-	now = Date.now(),
-): Promise<{ pending: number; overdue: number }> {
+async function countPendingEvents(): Promise<{
+	pending: number;
+	overdue: number;
+}> {
 	// both use the partial index on (time) where completed = false
 	const [p] = await eventsTable()
 		.whereRaw("completed = false")
 		.count({ n: "*" });
 	const [o] = await eventsTable()
 		.whereRaw("completed = false")
-		.where("due_at", "<", `${now - 5 * 60 * 1000}`)
+		.where("due_at", "<", `${Date.now() - 5 * 60 * 1000}`)
 		.count({ n: "*" });
 	return {
 		pending: Number((p as { n: unknown }).n),
