@@ -3,10 +3,11 @@
 // (panel.ts): typing one says where it went. Their slash forms are gone; /quickrank is the
 // panel.
 
-import { moved } from "../channels/removed";
+import { callMarkdown, moved, type MovedTo } from "../channels/removed";
+import { panelCommand } from "./panel";
 
-const NOW =
-	"Ranks are set up in one place now: `/quickrank` (or `quickrank`), then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.";
+const NOW: MovedTo = async (ctx) =>
+	`Ranks are set up in one place now: ${await callMarkdown(ctx, panelCommand)}, then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.`;
 
 export const setupCommands = [
 	"quickrank add named",

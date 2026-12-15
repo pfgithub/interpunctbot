@@ -57,8 +57,15 @@ export async function saveReply(
 	});
 }
 
-/** Why a save didn't happen, in a sentence; undefined when it did. */
-export function whyNot(outcome: Saved, name: string): string | undefined {
+/**
+ * Why a save didn't happen, in a sentence; undefined when it did. `editWith`: the saved
+ * replies' command as the reader types it (callOf).
+ */
+export function whyNot(
+	outcome: Saved,
+	name: string,
+	editWith: string,
+): string | undefined {
 	const n = "`" + name.trim().toLowerCase().replace(/`/g, "") + "`";
 	if (typeof outcome === "object") return outcome.problem;
 	switch (outcome) {
@@ -66,7 +73,7 @@ export function whyNot(outcome: Saved, name: string): string | undefined {
 		case "removed":
 			return undefined;
 		case "exists":
-			return `There's already a command named ${n}: choose another name, or edit that one with \`/command\`.`;
+			return `There's already a command named ${n}: choose another name, or edit that one with ${editWith}.`;
 		case "reserved":
 			return `${n} can't be a command's name. Choose another.`;
 		case "built in":

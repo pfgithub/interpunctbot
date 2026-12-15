@@ -2,7 +2,16 @@
 // replaced it, or why it's gone. The welcome feature has its own (`messages set welcome`,
 // `settings events welcome`, …).
 
-import { arg, command, fail, raw, reply, type Command } from "../../framework";
+import {
+	arg,
+	callOf,
+	command,
+	fail,
+	raw,
+	reply,
+	type Command,
+	type Ctx,
+} from "../../framework";
 import { beforeCommand } from "../../framework/naming";
 
 function renamed(oldName: string, newName: string, version = "3.0"): Command {
@@ -63,7 +72,15 @@ export function removed(
  * didn't go away, it moved), whatever was typed after it. Text only: the new command is a
  * slash command of the same first word, so typing the old slash name finds it.
  */
-export function moved(oldName: string, now: string): Command {
+/** What a moved command says after "has a new home.": built when it's typed. */
+export type MovedTo = (ctx: Ctx) => Promise<string>;
+
+/** A call to `cmd` as the reader types it (callOf), as markdown. */
+export async function callMarkdown(ctx: Ctx, cmd: Command): Promise<string> {
+	return (await callOf(ctx, cmd)).markdown;
+}
+
+export function moved(oldName: string, now: MovedTo): Command {
 	const name = oldName.toLowerCase();
 	return command({
 		name,
@@ -80,7 +97,11 @@ export function moved(oldName: string, now: string): Command {
 			const prefix = ctx.guild
 				? beforeCommand(await ctx.guild.settings.getPrefix())
 				: "";
-			return reply(raw(`\`${prefix}${oldName}\` has a new home. ${now}`));
+			return reply(
+				raw(
+					`\`${prefix}${oldName}\` has a new home. ${await now(ctx)}`,
+				),
+			);
 		},
 	});
 }
@@ -105,10 +126,6 @@ export function retired(oldName: string, instead: string): Command {
 		run: () => reply(raw(instead)),
 	});
 }
-
-/** where the old /set settings are now */
-export const GENERAL =
-	"Open `/settings` (or mention inter·punct and type settings), then **General**.";
 
 export const removedCommands: Command[] = [
 	renamed("spaceChannels", "channels spacing", "2.0"),
@@ -138,7 +155,6 @@ export const removedCommands: Command[] = [
 		"Discord now has a builtin way for you to get the ID of roles by right clicking a role in the Roles section of settings. Also, most interpunct commands will now accept a role name instead of ID.",
 		"3.0",
 	),
-	moved("settings prefix", GENERAL),
 	renamed("settings lists", "lists [add/edit/remove]"),
 	renamed("settings discmoji", "emoji"),
 	renamed("settings rankmoji", "emoji"),
@@ -151,8 +167,6 @@ export const removedCommands: Command[] = [
 	renamed("settings nameScreening", "autoban"),
 	renamed("settings logging", "log <enable/disable>"),
 	renamed("settings events", "messages"),
-	moved("settings unknownCommandMessages", GENERAL),
-	moved("settings commandFailureMessages", GENERAL),
 	renamed("settings autospaceChannels", "space channels automatically"),
 	// `settings` itself is the settings panel now (settings/home.ts)
 ];
