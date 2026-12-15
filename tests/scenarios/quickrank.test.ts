@@ -542,8 +542,7 @@ describe("quickrank / rank", () => {
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-15"]);
 	});
 
-	it("KNOWN BUG: Give a rank where I can't post: the role is given, then a permission error and no Undo", async () => {
-		t.bot.allowErrorLogs(); // the refused post
+	it("Give a rank where I can't post: the role is given, the panel says so and Undo works", async () => {
 		const s = setup();
 		await deliver(s, { times: [[15, s.sub15]] });
 		const { ix } = await messageMenu(s);
@@ -577,10 +576,13 @@ describe("quickrank / rank", () => {
 		const answer = (await give.submit({ Time: "12:30" })).map((r) =>
 			t.discord.redact(textOf(r.data)),
 		);
-		expect(answer.join("\n")).toContain(
-			"Discord refused me a permission I needed for that",
-		);
+		expect(answer).toEqual([
+			"Gave <@<user:member>> <@&<role:SUB-15>>.\n-# Discord didn't let me post it in that channel.",
+		]);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-15"]);
+		// Undo still takes the role back
+		await give.press("Undo");
+		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
 
 	it("reaction ranking: react with the rank emoji, then ✅, gives the role", async () => {
