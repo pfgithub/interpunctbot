@@ -174,6 +174,11 @@ export class FakeDiscord extends EventEmitter {
 	>();
 	readonly externalCalls: { method: string; url: string; body: string }[] =
 		[];
+	/**
+	 * Discord's scan of linked pictures, by URL: the flags (explicit 1, gore 2, self-harm 4)
+	 * a message's media item with that URL comes back with, as content_scan_metadata.
+	 */
+	readonly contentScan = new Map<string, number>();
 	/** Messages delivered to the bot and not yet handled, for barrier(). */
 	private readonly handling: MessageHandling = new MessageHandling(
 		(channelId) => this.gateway.messageCreatePending(channelId),
@@ -256,6 +261,7 @@ export class FakeDiscord extends EventEmitter {
 		this.interactionDeadlineMs = 3000;
 		this.latency.set({ restMs: 0, gatewayMs: 0, routes: {} });
 		this.external.clear();
+		this.contentScan.clear();
 	}
 
 	// ---------------------------------------------------------------- world
@@ -369,6 +375,7 @@ export class FakeDiscord extends EventEmitter {
 					.filter((id) => guild?.roles.some((r) => r.id === id));
 		return {
 			...rest,
+			components: this.withScan(rest.components),
 			mentions,
 			mention_roles: mentionRoles,
 			tts: false,
@@ -382,6 +389,19 @@ export class FakeDiscord extends EventEmitter {
 				? { member: { ...memberToApi(member), user: undefined } }
 				: {}),
 		};
+	}
+
+	/** `json` with contentScan's flags on each media item it has a result for, as Discord answers. */
+	withScan<T>(json: T): T {
+		if (Array.isArray(json)) return json.map((x) => this.withScan(x)) as T;
+		if (typeof json !== "object" || json == null) return json;
+		const out: Record<string, unknown> = {};
+		for (const [k, v] of Object.entries(json)) out[k] = this.withScan(v);
+		const url = (out as { url?: unknown }).url;
+		const flags =
+			typeof url === "string" ? this.contentScan.get(url) : undefined;
+		if (flags !== undefined) out.content_scan_metadata = { flags };
+		return out as T;
 	}
 
 	/** MESSAGE_CREATE gateway payload: the message plus channel_type, like real Discord. */

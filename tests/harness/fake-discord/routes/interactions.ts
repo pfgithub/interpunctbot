@@ -43,7 +43,7 @@ export function interactionRoutes(fake: FakeDiscord): void {
 	};
 	fake.route(
 		"POST /interactions/:interaction/:token/callback",
-		({ params, body }) => {
+		({ params, body, query }) => {
 			const route = "POST /interactions/:interaction/:token/callback";
 			const list = fake.interactionResponses.get(params.interaction);
 			if (!list)
@@ -90,6 +90,31 @@ export function interactionRoutes(fake: FakeDiscord): void {
 				);
 				if (reply) fake.replyMessages.set(params.interaction, reply);
 			}
+			// with_response: the interaction and, for a reply or an update, its message
+			if (query.with_response === "true") {
+				const reply = fake.replyMessages.get(params.interaction);
+				const message =
+					body?.type === 7 && source
+						? fake.messageToApi(source)
+						: body?.type === 4
+							? reply
+								? fake.messageToApi(reply)
+								: fake.withScan({
+										id: snowflake(),
+										...body.data,
+									})
+							: undefined;
+				return {
+					status: 200,
+					body: {
+						interaction: { id: params.interaction, type: 2 },
+						resource: {
+							type: body?.type,
+							...(message ? { message } : {}),
+						},
+					},
+				};
+			}
 			return { status: 204 };
 		},
 	);
@@ -119,7 +144,10 @@ export function interactionRoutes(fake: FakeDiscord): void {
 					status: 200,
 					body: fake.applyEdit(reply, body ?? {}),
 				};
-			return { status: 200, body: { id: snowflake(), ...body } };
+			return {
+				status: 200,
+				body: fake.withScan({ id: snowflake(), ...body }),
+			};
 		},
 	);
 	fake.routeOutsideTable(
@@ -137,7 +165,7 @@ export function interactionRoutes(fake: FakeDiscord): void {
 			return { status: 204 };
 		},
 	);
-	fake.route("POST /webhooks/:app/:token", ({ params, body }) => {
+	fake.route("POST /webhooks/:app/:token", ({ params, body, query }) => {
 		requireAcked("POST /webhooks/:app/:token", tokenToId(params.token));
 		checkMessageBody(body);
 		const id = tokenToId(params.token);
@@ -154,9 +182,15 @@ export function interactionRoutes(fake: FakeDiscord): void {
 					body: fake.applyEdit(reply, body ?? {}),
 				};
 			const msg = fake.storeReply(id, body);
-			if (msg) return { status: 200, body: fake.messageToApi(msg) };
+			if (msg && query.wait === "true")
+				return { status: 200, body: fake.messageToApi(msg) };
 		}
-		return { status: 200, body: { id: snowflake(), ...body } };
+		// like Discord: the message only with ?wait=true, else 204
+		if (query.wait !== "true") return { status: 204 };
+		return {
+			status: 200,
+			body: fake.withScan({ id: snowflake(), ...body }),
+		};
 	});
 	// demo: a followup (storeInteractionReplies) edited or deleted
 	const followupOr404 = (token: string, messageId: string) => {
