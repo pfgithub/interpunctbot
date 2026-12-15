@@ -178,7 +178,7 @@ describe("gateway relay, hellos it refuses", () => {
 	const helloLine = (process: number, processes: number) =>
 		JSON.stringify({ t: "hello", processes, process, intents: 1 }) + "\n";
 
-	it("KNOWN BUG: a process index with no shards gets a hello with none", async () => {
+	it("refuses a process index with no shards", async () => {
 		const r = await relay();
 		// one shard, two processes: process 1 has none
 		const sock = net.connect(r.port, "127.0.0.1");
@@ -193,19 +193,19 @@ describe("gateway relay, hellos it refuses", () => {
 			});
 			sock.on("close", () => resolve("closed"));
 		});
-		expect(reply).toEqual({ t: "hello", shardCount: 1, shardIds: [] });
-		sock.destroy();
+		expect(reply).toBe("closed");
+		expect(r.closed).toEqual(["no shards for process 1 of 2 (1 shard(s))"]);
 		await r.close();
 	});
 
-	it("KNOWN BUG: two hellos in one read: the second fails as shards already taken", async () => {
+	it("refuses a second hello in the same read as a second hello", async () => {
 		const r = await relay();
 		const sock = net.connect(r.port, "127.0.0.1");
 		sock.write(helloLine(0, 1) + helloLine(0, 1));
 		// read what comes (the first hello's answer) so the close arrives
 		sock.resume();
 		await new Promise((resolve) => sock.on("close", resolve));
-		expect(r.closed).toEqual(["shard(s) 0 already have a bot process"]);
+		expect(r.closed).toEqual(["hello twice"]);
 		await r.close();
 	});
 });

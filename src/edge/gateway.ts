@@ -238,7 +238,8 @@ class BotConnection {
 	private manager: WebSocketManager | undefined;
 	private shardIds: number[] = [];
 	private intents = 0;
-	/** set when a start begins, before it awaits anything, so a second one is refused */
+	/** set when a hello or a start begins, before it awaits anything, so a second is refused */
+	private greeted = false;
 	private starting = false;
 	private closed = false;
 	// Backpressure: when the bot falls behind (a burst of GUILD_CREATEs at identify), stop
@@ -347,7 +348,8 @@ class BotConnection {
 
 	/** Gives the process its shards: those with id % processes == its index. */
 	private async hello(msg: BotMessage): Promise<void> {
-		if (this.shardIds.length) throw new Error("hello twice");
+		if (this.greeted) throw new Error("hello twice");
+		this.greeted = true;
 		const { process: index, processes } = msg;
 		if (
 			!isInteger(processes) ||
@@ -362,10 +364,15 @@ class BotConnection {
 		this.intents = msg.intents;
 		const count = await this.relay.loadShardCount();
 		// the process may have left while Discord answered; it must not claim shards then
-		if (this.closed) return;
+		if (this.gone()) return;
 		const ids = [...Array(count).keys()].filter(
 			(id) => id % processes === index,
 		);
+		// more processes than shards: this one would have nothing to start
+		if (!ids.length)
+			throw new Error(
+				`no shards for process ${index} of ${processes} (${count} shard(s))`,
+			);
 		const { owned } = this.relay;
 		const taken = ids.filter((id) => owned.has(id));
 		if (taken.length)
