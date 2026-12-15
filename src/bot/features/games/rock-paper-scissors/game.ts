@@ -9,6 +9,7 @@ import {
 	object,
 	oneOf,
 	string,
+	type Check,
 	type Infer,
 } from "../../../../db/stored-json";
 import { GAME_KINDS } from "../shared/kinds";
@@ -37,7 +38,7 @@ import {
 
 type Choice = "rock" | "paper" | "scissors";
 type Player = { id: string; choice: Choice | null };
-/** As stored (the elements table): read through `stageOf`. */
+/** As stored (the elements table): checked by STATE, then read as a stage by `stageOf`. */
 export type RockPaperScissorsState = {
 	p1: Player;
 	p2: Player | null;
@@ -60,8 +61,30 @@ const STORED = object(
 		rematch: literal(true),
 	},
 );
-/** A player as read: `choice` unset until they pick. */
-type Seated = Infer<typeof PLAYER>;
+/** A stored player, as the game writes them: `choice` null until they pick. */
+const storedPlayer = (p: Infer<typeof PLAYER>): Player => ({
+	id: p.id,
+	choice: p.choice ?? null,
+});
+
+/**
+ * The stored state, checked (the framework reads every stored state through it): a row
+ * that doesn't fit is a TypeError. A field left out reads as null, as the game writes it.
+ */
+const STATE: Check<RockPaperScissorsState> = (v, path, problems) => {
+	const s = STORED(v, path, problems);
+	if (!s) return undefined;
+	return {
+		p1: storedPlayer(s.p1),
+		p2: s.p2 ? storedPlayer(s.p2) : null,
+		...(s.invited !== undefined && { invited: s.invited }),
+		...(s.canceled !== undefined && { canceled: s.canceled }),
+		...(s.rematch && { rematch: s.rematch }),
+	};
+};
+
+/** A player as read: `choice` null until they pick. */
+type Seated = Player;
 type Picked = { id: string; choice: Choice };
 
 /** A stored game, as the stage it is at. */
@@ -72,11 +95,8 @@ type Stage =
 	| { stage: "over"; p1: Picked; p2: Picked; rematchPosted: boolean }
 	| { stage: "canceled"; by: string };
 
-/** The stage a stored state is at; a TypeError for one that doesn't fit (the press is refused). */
-function stageOf(state: RockPaperScissorsState): Stage {
-	const problems: string[] = [];
-	const s = STORED(state, "rock paper scissors", problems);
-	if (!s) throw new TypeError(problems.join("; "));
+/** The stage a stored state is at. */
+function stageOf(s: RockPaperScissorsState): Stage {
 	if (s.canceled !== undefined) return { stage: "canceled", by: s.canceled };
 	const { p1, p2 } = s;
 	if (!p2)
@@ -204,6 +224,7 @@ const isChoice = (name: string): name is Choice =>
 export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 	element<RockPaperScissorsState, string>({
 		kind: GAME_KINDS.rock_paper_scissors,
+		state: STATE,
 		encode: (name) => [name],
 		decode: ([name]) =>
 			name !== undefined &&
