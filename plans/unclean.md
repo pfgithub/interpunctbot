@@ -191,13 +191,6 @@ B read its share again in full (games, fun, styles, panels, help, demo). Fixed: 
 Edit buttons read without casts, nested ternaries in the games and builder notes, paper
 soccer's steps as a table, the help panel and battleship's `move` split by kind. Left:
 
-- **Demo (B):** nine nested ternaries are left where the code runs only in a browser and no
-  test reaches it: `app.ts` (a pane's empty text, a story row's side), `editor/canvas.tsx` (five: box layout, z-order, click handlers) and
-  `editor/page.ts` (the palette's groups, the part selected after a delete). There is no
-  browser test to pin them first (Playwright isn't a dependency and CI installs no
-  browser); pure parts can move to a tested module the way `captions.ts` and
-  `editor/controls.ts` did.
-
 ## Left after B's full pass (games)
 
 B read every file of `src/bot/features/games/` (index, commands, docs, old-buttons,
@@ -286,15 +279,16 @@ and its path in one walk (pinned first); the demo server reads the fake's typed 
 - **`demo/flow/modal-answers.ts` `modalAnswers`** is 120 lines of closures; the field values and
   the required check could be functions of their own.
 - **`demo/ui/editor/compact.ts`** calls `JSON.stringify` `q` and indexes button styles by number.
-- **The demo UI (browser-only, no test in CI):**
-    - `ui/app.ts`' `ui: PageState` and `ui/editor/page.ts`' `ed: EditorState` are one
-      module-level object each, not passed to the functions that read them (the page has
-      one of each).
-    - `editor/canvas.tsx` still keeps module state: the measure cache and measurer, image
-      sizes, `redraw`, the pending `press`, `hooks`, `dragging` and `overlay`.
-    - `page.ts` keeps about 30 casts on its JSON walks (a part read by its path as a
-      `Component` or as `Json`, a part's flags); typed paths (`paths.ts`) would carry them.
-      DOM event targets are still cast where one kind of element sends the event.
+- **The demo UI (browser-only, no test in CI):** its state is passed in (`startPage`,
+  `startEditor`, `mountCanvas`) and its JSON walks are checked. Left, each with a reason:
+    - `editor/canvas.tsx`'s box builders take both the canvas and a `Ctx` whose `hooks`
+      repeats `canvas.hooks`; putting the canvas in `Ctx` would drop a parameter from about 20
+      functions.
+    - `page.ts` keeps five commented casts: pasted JSON becoming the document's types in
+      `parse` (the editor shows what Discord would refuse instead of refusing it),
+      `made()`'s keying of an image or option, the `asComponent` guard, a saved document's
+      names, and `FIELD_VALUES`' reader (TypeScript can't tie it to the field's kind).
+    - A text input's placeholder limit (100) has no constant in the framework's `limits.ts`.
 - **`wire.ts` `lines`** compares `c.body?.type === 4` (an interaction response's type) (D, with
   its split).
 
