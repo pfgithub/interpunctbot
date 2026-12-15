@@ -529,7 +529,7 @@ describe("ticket commands", () => {
 		).toEqual([]);
 	});
 
-	it("KNOWN BUG: a ticket closed, reopened and closed again is deleted when the first close said", async () => {
+	it("a ticket closed, reopened and closed again is deleted when the second close said", async () => {
 		const s = await setup({ stored: { deleteAfter: 3000 } });
 		const { channel, header } = await openTicket(s);
 		const closeId = headerButton(channel, 0);
@@ -557,9 +557,8 @@ describe("ticket commands", () => {
 				c.route === DELETE_CHANNEL && c.params.channel === channel.id,
 			{ after: start },
 		);
-		// the second notice says 3 seconds; the first close's delete, still pending (the
-		// reopen can't cancel it), deletes the channel before that
-		expect(deleted.at - closed.at).toBeLessThan(2500);
+		// the second notice says 3 seconds: the reopen canceled the first close's delete
+		expect(deleted.at - closed.at).toBeGreaterThanOrEqual(2900);
 	});
 
 	it("the header's Claim button (claiming on): anyone but the creator", async () => {

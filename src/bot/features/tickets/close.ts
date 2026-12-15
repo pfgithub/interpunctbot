@@ -57,7 +57,7 @@ export const DEFAULT_DELETE_AFTER_MS = 60 * 1000;
 const closing = new Set<string>();
 
 /** What finds a ticket's pending delete (timed_events.key). */
-function deleteKey(channelId: string): string {
+export function deleteKey(channelId: string): string {
 	return "TICKET_DELETE:" + channelId;
 }
 
