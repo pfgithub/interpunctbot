@@ -6,6 +6,7 @@ import { commands } from "./commands";
 import { messagesPage } from "./docs";
 import { goodbyeOnLeave, welcomeOnJoin } from "./events";
 import { memberMessageEditRoute, messagesPanel, panelCommand } from "./panel";
+import { memberMessagesSetup } from "./storage";
 
 export const welcome: Feature = {
 	name: "welcome",
@@ -20,4 +21,5 @@ export const welcome: Feature = {
 	],
 	events: { memberAdd: welcomeOnJoin, memberRemove: goodbyeOnLeave },
 	docsPages: [messagesPage],
+	setupCounts: [memberMessagesSetup],
 };

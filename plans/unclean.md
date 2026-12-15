@@ -233,8 +233,6 @@ share or wants its own change:
 - **`framework/timers.ts`'s `timedEvent` takes a hand-written `parse`:** it could take a
   stored-json `Check`, as the ticket timers now read their payloads; `fun/remindme.ts` still
   casts by hand (D, B).
-- **`db-stats.ts` knows each feature's stored settings shape** to count what is set up; each
-  feature could say what it counts (A, with each feature's owner).
 - **A panel opened before a deploy that changes its stored state** breaks on its next
   render: stored element states have no version (tickets' are converted by the migration,
   others aren't).

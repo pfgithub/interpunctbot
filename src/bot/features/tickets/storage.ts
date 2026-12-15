@@ -13,6 +13,7 @@ import {
 	unknown,
 	type Infer,
 } from "../../../db/stored-json";
+import type { SetupCount } from "../../../observability/db-stats";
 
 /** The texts a server can change, by kind (`messages.ts` has their defaults). */
 const TEXTS = object(
@@ -94,3 +95,10 @@ export function updateTicketConfig(
 		return config;
 	});
 }
+
+/** For the product stats: a server that has set any ticket setting. */
+export const ticketSetup: SetupCount = {
+	column: "ticket",
+	features: ["ticket"],
+	count: () => ({ features: ["ticket"] }),
+};

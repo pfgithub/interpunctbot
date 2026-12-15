@@ -4,6 +4,7 @@
 
 import GuildRow, { DEFAULT_PREFIX } from "../../../db/guild-row";
 import type { GuildSettings } from "../../framework/context";
+import type { SetupCount } from "../../../observability/db-stats";
 
 /** Who sees errors or unknown-command answers: everyone, admins (Manage Server), nobody. */
 const AUDIENCES = ["always", "admins", "never"] as const;
@@ -67,3 +68,11 @@ export async function saveFunEnabled(
 ): Promise<void> {
 	await new GuildRow(guildId).save("fun_enabled", enabled);
 }
+
+/** For the product stats: a server whose prefix isn't the default. */
+export const prefixSetup: SetupCount = {
+	column: "prefix",
+	unset: ["", DEFAULT_PREFIX],
+	features: ["prefix"],
+	count: () => ({ features: ["prefix"] }),
+};

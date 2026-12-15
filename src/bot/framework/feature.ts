@@ -10,6 +10,7 @@ import { MESSAGE_ACTION_PREFIX, type MessageAction } from "./menu";
 import type { AnyRoute } from "./routes";
 import type { TextFallback } from "./text";
 import type { AnyTimedEvent } from "./timers";
+import type { SetupCount } from "../../observability/db-stats";
 
 /**
  * A docs page that isn't a command's (in docs markup, DG): a guide or topic page, or
@@ -58,6 +59,8 @@ export type Feature = {
 	/** text commands that no command name matched (text.ts), in feature-list order */
 	textFallback?: TextFallback;
 	docsPages?: DocsPage[];
+	/** what it counts as set up in a server, for the product stats (db-stats.ts) */
+	setupCounts?: SetupCount[];
 };
 
 function add<T>(map: Map<string, T>, key: string, value: T, what: string) {
@@ -74,6 +77,7 @@ export class Registry {
 	readonly elements = new Map<string, AnyElement>();
 	readonly routes = new Map<string, AnyRoute>();
 	readonly timedEvents = new Map<string, AnyTimedEvent>();
+	readonly setupCounts: SetupCount[] = [];
 	readonly messageActions = new Map<string, MessageAction>();
 	readonly textFallbacks: TextFallback[] = [];
 	/** docs path → page */
@@ -106,6 +110,7 @@ export class Registry {
 			}
 			for (const e of f.timedEvents ?? [])
 				add(this.timedEvents, e.kind, e, "timed events");
+			this.setupCounts.push(...(f.setupCounts ?? []));
 			for (const a of f.messageActions ?? [])
 				add(this.messageActions, a.id, a, "message actions");
 			if (f.textFallback) this.textFallbacks.push(f.textFallback);

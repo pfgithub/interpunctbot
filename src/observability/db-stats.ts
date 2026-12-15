@@ -12,7 +12,8 @@
 // What leaves the database here: counts per code-defined name (feature, table, rule type,
 // usage metric and key). Never ids, names or content.
 
-import { DEFAULT_PREFIX } from "../db/guild-row";
+import type { Knex } from "knex";
+import type { GuildColumn } from "../db/guild-row";
 import { db, isPostgres } from "../db/connection";
 import { TABLES, type TableName } from "../db/tables";
 import { log } from "./log";
@@ -98,102 +99,62 @@ function dayStart(now: number): number {
 function dayString(now: number): string {
 	return new Date(now).toISOString().slice(0, 10);
 }
-/** A JSON column: a string (SQLite, text columns) or already parsed (Postgres json columns). */
-function parse(json: unknown): unknown {
-	if (json != null && typeof json === "object") return json;
-	if (typeof json !== "string" || json === "") return undefined;
-	try {
-		return JSON.parse(json);
-	} catch {
-		return undefined;
-	}
-}
-
-type MemberMessage = {
-	message?: unknown;
-	channel?: unknown;
-	inSystemChannel?: unknown;
+/**
+ * What a feature counts as set up in a server, from one column of the server's guilds row.
+ * The features give these (Feature.setupCounts), so only they know their stored shape.
+ */
+export type SetupCount = {
+	column: GuildColumn;
+	/** stored values that mean unset, besides NULL (the prefix's default) */
+	unset?: readonly string[];
+	/** every name `count` can give: one no server set up is exported as 0 */
+	features: readonly string[];
+	/**
+	 * What one server's stored value sets up: features for configured_guilds, and the
+	 * kinds of its autodelete rules for autodelete_rules.
+	 */
+	count(
+		stored: unknown,
+		guildId: string,
+	): { features: string[]; autodeleteRules?: string[] };
 };
 
-/** Guilds per configured feature, and autodelete rules by type, from the guilds table. */
-async function configured(): Promise<{
+/** Guilds per configured feature, and autodelete rules by kind, from the guilds table. */
+async function configured(counts: readonly SetupCount[]): Promise<{
 	features: Map<string, number>;
 	ruleTypes: Map<string, number>;
 }> {
+	const features = new Map<string, number>(
+		counts.flatMap((c) => c.features.map((f) => [f, 0] as const)),
+	);
+	const ruleTypes = new Map<string, number>();
+	if (!counts.length) return { features, ruleTypes };
+	const set = (q: Knex.QueryBuilder, c: SetupCount) =>
+		c.unset?.length
+			? q.whereNotNull(c.column).whereNotIn(c.column, c.unset)
+			: q.whereNotNull(c.column);
 	// only rows that set something: most guilds keep every default, and reading all of them
 	// every 15 minutes is the cost of this function
 	const rows = (await db()("guilds")
-		.select(
-			"prefix",
-			"autodelete",
-			"ticket",
-			"member_messages",
-			"custom_commands",
-			"autoban",
-		)
+		.select("id", ...new Set(counts.map((c) => c.column)))
 		.where((q) => {
-			void q
-				.whereNotIn("prefix", ["", DEFAULT_PREFIX])
-				.orWhereNotNull("autodelete")
-				.orWhereNotNull("ticket")
-				.orWhereNotNull("member_messages")
-				.orWhereNotNull("custom_commands")
-				.orWhereNotNull("autoban");
+			for (const c of counts) void q.orWhere((w) => void set(w, c));
 		})) as Record<string, unknown>[];
-	const features = new Map<string, number>(
-		[
-			"prefix",
-			"autodelete",
-			"ticket",
-			"welcome",
-			"goodbye",
-			"custom_commands",
-			"autoban",
-		].map((f) => [f, 0]),
-	);
-	const ruleTypes = new Map<string, number>();
-	const has = (feature: string) =>
-		features.set(feature, (features.get(feature) ?? 0) + 1);
-	for (const r of rows) {
-		if (
-			typeof r.prefix === "string" &&
-			r.prefix &&
-			r.prefix !== DEFAULT_PREFIX
-		)
-			has("prefix");
-		const rules = (parse(r.autodelete) as { rules?: unknown } | undefined)
-			?.rules;
-		if (Array.isArray(rules) && rules.length) {
-			has("autodelete");
-			for (const rule of rules as {
-				type?: unknown;
-				messages?: { type?: unknown };
-			}[]) {
-				// a delete rule's kind is what it deletes (src/bot/features/autodelete/storage.ts)
-				const kind =
-					rule?.type === "delete" ? rule.messages?.type : rule?.type;
-				const type =
-					typeof kind === "string" && /^[a-z_]{1,20}$/.test(kind)
-						? kind
-						: "_other";
-				ruleTypes.set(type, (ruleTypes.get(type) ?? 0) + 1);
-			}
+	const add = (map: Map<string, number>, key: string) =>
+		map.set(key, (map.get(key) ?? 0) + 1);
+	for (const r of rows)
+		for (const c of counts) {
+			const stored = r[c.column];
+			if (
+				stored == null ||
+				(typeof stored === "string" && c.unset?.includes(stored))
+			)
+				continue;
+			const found = c.count(stored, String(r.id));
+			for (const f of found.features) add(features, f);
+			for (const kind of found.autodeleteRules ?? [])
+				add(ruleTypes, kind);
 		}
-		if (r.ticket != null) has("ticket");
-		const messages = parse(r.member_messages) as
-			| Record<"welcome" | "goodbye", MemberMessage | undefined>
-			| undefined;
-		// on when it has a text and a channel (src/bot/features/welcome/storage.ts)
-		const on = (m: MemberMessage | undefined) =>
-			!!m?.message && (!!m.channel || !!m.inSystemChannel);
-		if (on(messages?.welcome)) has("welcome");
-		if (on(messages?.goodbye)) has("goodbye");
-		const lists = parse(r.custom_commands);
-		if (lists && typeof lists === "object" && Object.keys(lists).length)
-			has("custom_commands");
-		const screening = parse(r.autoban);
-		if (Array.isArray(screening) && screening.length) has("autoban");
-	}
 	return { features, ruleTypes };
 }
 
@@ -240,7 +201,10 @@ async function tableSizes(): Promise<{
 }
 
 /** Reads everything, sets the gauges, and returns the rows for stats_daily. */
-async function collect(now: number): Promise<StatRow[]> {
+async function collect(
+	now: number,
+	counts: readonly SetupCount[],
+): Promise<StatRow[]> {
 	const knex = db();
 	const out: StatRow[] = [];
 	const day = dayString(now);
@@ -268,7 +232,7 @@ async function collect(now: number): Promise<StatRow[]> {
 		usageGuilds.set({ metric: r.metric, key: r.key }, Number(r.guilds));
 	}
 
-	const { features, ruleTypes } = await configured();
+	const { features, ruleTypes } = await configured(counts);
 	configuredGuilds.clear();
 	for (const [feature, n] of features) {
 		configuredGuilds.set({ feature }, n);
@@ -356,6 +320,8 @@ export type StatsOptions = {
 	first: boolean;
 	/** Guilds this process has (0 until its shards are ready: not written then). */
 	guildCount: () => number;
+	/** what each feature counts as set up (Feature.setupCounts) */
+	setupCounts: readonly SetupCount[];
 };
 
 let started = false;
@@ -374,7 +340,7 @@ export function startStats(opts: StatsOptions): void {
 		running = true;
 		try {
 			const now = Date.now();
-			const rows = opts.first ? await collect(now) : [];
+			const rows = opts.first ? await collect(now, opts.setupCounts) : [];
 			const guilds = opts.guildCount();
 			if (guilds > 0)
 				rows.push({ metric: "guilds", key: "all", value: guilds });
