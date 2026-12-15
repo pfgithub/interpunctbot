@@ -259,11 +259,6 @@ export function createGuildDeletions(deps: GuildDeletionDeps): GuildDeletions {
 }
 
 /**
- * Claim the pending deletion (compare-and-set on the `delete_after` the caller saw, so two
- * processes or a newer GUILD_DELETE don't process it twice), check with Discord, then
- * delete. `retry` arms the next check when Discord can't be asked.
- */
-/**
  * processGuildDeletion for one guild, its failure logged (its row stays claimed, so a later
  * sweep retries it); `arm` sets the guild's retry timer.
  */
@@ -282,6 +277,11 @@ async function checkAndDelete(
 	}
 }
 
+/**
+ * Claim the pending deletion (compare-and-set on the `delete_after` the caller saw, so two
+ * processes or a newer GUILD_DELETE don't process it twice), check with Discord, then
+ * delete. `retry` arms the next check when Discord can't be asked.
+ */
 async function processGuildDeletion(
 	deps: GuildDeletionDeps,
 	guildId: string,

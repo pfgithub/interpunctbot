@@ -134,7 +134,6 @@ describe("data deletion with two bot processes", () => {
 		expect(
 			t.bot
 				.events()
-				.slice(0)
 				.filter(
 					(e) =>
 						"guild" in e &&
@@ -228,7 +227,6 @@ describe("data deletion with two bot processes", () => {
 		expect(
 			t.bot
 				.events()
-				.slice(0)
 				.filter(
 					(e) =>
 						"guild" in e &&

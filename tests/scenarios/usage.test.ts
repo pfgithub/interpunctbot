@@ -370,6 +370,8 @@ describe("usage counters", () => {
 	});
 
 	it("rows older than 400 days are deleted", async () => {
+		// the purge at startup
+		await t.bot.waitForEvent({ event: "usagePurged" });
 		const rows = await t.bot.query<{ day: string }>(
 			"select day from usage_daily where metric = 'seed'",
 		);

@@ -113,6 +113,7 @@ async function purgeOldUsage(): Promise<void> {
 				rows: deleted,
 				older_than_days: USAGE_KEPT_DAYS,
 			});
+		testEvent({ event: "usagePurged", count: deleted });
 	} catch (e) {
 		usageLog.error("deleting old rows failed", { err: e });
 	}

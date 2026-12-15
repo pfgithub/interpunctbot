@@ -43,17 +43,6 @@ const shouldCache: { [column in GuildColumn]?: true } = {
 /** R, unless it's a promise (then never: the callback must not be async). */
 export type NotPromise<R> = R extends PromiseLike<unknown> ? never : R;
 
-/**
- * One guild's row in `guilds`, with a process-wide cache of the `shouldCache` columns. An
- * instance lives for one handler; it loads the row once.
- *
- * A handler still running when the guild's data is deleted (at least 10 minutes after the
- * bot was removed, src/db/guild-deletion.ts) can write into a row that is gone. On an instance
- * that hadn't loaded the row, `save` and `updateJson` create it again with that one column
- * (until the next removal deletes it). On one that had, `save` changes nothing, and
- * `updateJson` throws: its caller's error report is an `error_reports` row (ids only, purged
- * after 30 days).
- */
 /** The JSON columns of `guilds` (tables.ts). */
 const JSON_COLUMNS = keysOf(TABLES.guilds.columns).filter((c) =>
 	TABLES.guilds.columns[c].startsWith("json"),
@@ -73,6 +62,17 @@ function storedShape(row: GuildColumns): GuildColumns {
 	return row;
 }
 
+/**
+ * One guild's row in `guilds`, with a process-wide cache of the `shouldCache` columns. An
+ * instance lives for one handler; it loads the row once.
+ *
+ * A handler still running when the guild's data is deleted (at least 10 minutes after the
+ * bot was removed, src/db/guild-deletion.ts) can write into a row that is gone. On an instance
+ * that hadn't loaded the row, `save` and `updateJson` create it again with that one column
+ * (until the next removal deletes it). On one that had, `save` changes nothing, and
+ * `updateJson` throws: its caller's error report is an `error_reports` row (ids only, purged
+ * after 30 days).
+ */
 export default class GuildRow {
 	readonly guild: string;
 	private data?: GuildColumns;
@@ -218,8 +218,8 @@ export default class GuildRow {
 	/**
 	 * Change a JSON column: read, `change` and write in one transaction that holds the row
 	 * (Postgres) or the database (SQLite), so changes made at the same time all land, unlike a
-	 * read then `saveJson`. `read` makes the value from the stored one (SQLite's text,
-	 * Postgres' parsed JSON, null if unset): its default, and anything older ones lack.
+	 * read then `saveJson`. `read` makes the value from the stored text (null if unset): its
+	 * default, and anything older ones lack.
 	 * `change` edits it in place and returns what the caller gets; it runs inside the
 	 * transaction, so it can't be async. A change that leaves the value as it was writes
 	 * nothing (a refused command stores nothing). Throws if the guild's row is gone (its data

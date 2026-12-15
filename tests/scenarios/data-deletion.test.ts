@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { openDb, useBot } from "../harness/bot";
 import { sleep } from "../../src/lib/sleep";
+import { ROUTES } from "../harness/route-names";
 
 // Privacy policy promise: when the bot is removed from a server, that server's data is
-// deleted (Database.deleteAllData). Not right away (src/db/guild-deletion.ts): after 10
+// deleted (GuildRow.deleteAllData). Not right away (src/db/guild-deletion.ts): after 10
 // minutes, and only if Discord's REST API confirms the bot isn't in the server; a rejoin
 // cancels it, and pending deletions survive a restart. A Discord outage deletes nothing.
 //
@@ -153,7 +154,7 @@ describe("data deletion when the bot leaves a server", () => {
 				.callsSince(0)
 				.some(
 					(c) =>
-						c.route === "GET /guilds/:guild" &&
+						c.route === ROUTES.getGuild &&
 						c.params.guild === a.guild.id,
 				),
 		).toBe(true);
@@ -171,7 +172,7 @@ describe("data deletion when the bot leaves a server", () => {
 		});
 		// Under load the bot may handle the rejoin only after the 5 s delay. Its check then
 		// waits for this answer, so the rejoin still finds the pending row and cancels it.
-		const answer = t.discord.heldResponses.hold("GET /guilds/:guild");
+		const answer = t.discord.heldResponses.hold(ROUTES.getGuild);
 		t.discord.botRejoinsGuild(a.guild);
 		await t.bot.waitForEvent({
 			event: "guildDataKept",

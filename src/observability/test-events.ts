@@ -59,6 +59,8 @@ export type TestEvent =
 	| { event: "guildDeletionsSwept"; due: number; armed: number }
 	/** old error reports were deleted */
 	| { event: "errorReportsPurged"; count: number }
+	/** old usage rows were deleted */
+	| { event: "usagePurged"; count: number }
 	/** an autodelete rule paused for lack of permission; `canceled` deletions were dropped */
 	| { event: "autodeletePaused"; canceled: number }
 	/** this process ran `count` due timed events; `claims`: the claiming queries it took */
