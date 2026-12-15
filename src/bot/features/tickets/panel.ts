@@ -175,8 +175,9 @@ function ticketOverwrites(
 
 const log = logger("tickets");
 
+/** a warning reply: the warning tone adds the sign */
 const CANT_MAKE =
-	"⚠️ I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.";
+	"I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.";
 
 /**
  * Whether `e` is Discord refusing the bot a permission as it made or changed a channel for

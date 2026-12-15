@@ -377,13 +377,13 @@ describe("tickets", () => {
 		expect(said).toMatchInlineSnapshot(`
 			[
 			  [
-			    "<:warning:0> ⚠️ I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.",
+			    "<:warning:0> I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.",
 			  ],
 			  [
-			    "<:warning:0> ⚠️ I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.",
+			    "<:warning:0> I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.",
 			  ],
 			  [
-			    "<:warning:0> ⚠️ I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.",
+			    "<:warning:0> I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.",
 			  ],
 			]
 		`);
