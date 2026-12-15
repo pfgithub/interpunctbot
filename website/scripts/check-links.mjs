@@ -89,8 +89,8 @@ for (const [from, to] of Object.entries(redirects)) {
 		problems.push(`redirect ${from} was not generated`);
 	check(to, "redirects.json " + from);
 }
-// every hidden page redirects to a public one: hidden pages used to be on the website, and
-// old bot replies in Discord link to them
+// every hidden page redirects to a public one: links to hidden pages are out there (in
+// bot replies already sent in Discord) and must land somewhere
 for (const p of hiddenPages)
 	if (!Object.hasOwn(redirects, p.replace(/\/$/, "")))
 		problems.push(

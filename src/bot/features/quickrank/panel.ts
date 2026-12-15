@@ -1,4 +1,4 @@
-// UX PROPOSAL (branch only, for the owner's review in the demo): `/quickrank` opens a
+// `/quickrank` opens a
 // private panel of the server's ranks, instead of seven setup commands (a name, an emoji, a
 // time and a "provides" per command, `list`, `remove role`, `set role`).
 //

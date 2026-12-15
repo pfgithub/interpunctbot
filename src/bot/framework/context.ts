@@ -345,7 +345,7 @@ export function inServer(ctx: Ctx): ctx is GuildCtx {
 /** The ctx a handler gets for its requirements: a GuildCtx if they include `guild`. */
 export type CtxFor<R> = R extends { guild: true } ? GuildCtx : Ctx;
 
-/** Docs pages (DG markup until Phase 5), for argument errors, help and docsError. */
+/** Docs pages (in docs markup, DG), for argument errors, help and docsError. */
 export interface DocsLookup {
 	/**
 	 * a page's summaries (`title`: what lists of pages show); `hidden`: not on the website; `more`: it has a website-only rest;

@@ -16,7 +16,7 @@ export const legacyGame = elementRoute({
 		const n = parseInt(id!, 36); // the id comes before the kind, which is set
 		return {
 			kind,
-			// an id no row has: "This game no longer exists.", as before
+			// an id no row has: the press answers "This game no longer exists."
 			id: Number.isSafeInteger(n) && n >= 1 ? n : 0,
 			// a stage or name that can't be read: the press redraws the game
 			stage:
