@@ -11,6 +11,7 @@ import { ownGet } from "../lib/safekeys";
 import type { ChannelId, MessageId, RoleId, UserId } from "../lib/snowflake";
 import { reportError } from "../observability/report-error";
 import GuildRow, { type GuildColumn, type NotPromise } from "./guild-row";
+import { isRecord } from "../lib/is-record";
 
 /** The value as T, or undefined if it doesn't fit; `problems` gets what was left out. */
 export type Check<T> = (
@@ -24,9 +25,6 @@ export type Infer<C> = C extends Check<infer T> ? T : never;
 
 /** an intersection shown as one object type */
 type Flat<T> = { [K in keyof T]: T[K] } & {};
-
-const isObject = (v: unknown): v is Record<string, unknown> =>
-	typeof v === "object" && v != null && !Array.isArray(v);
 
 function simple<T>(test: (v: unknown) => v is T, what: string): Check<T> {
 	return (v, path, problems) => {
@@ -97,7 +95,7 @@ export function arrayOf<T>(item: Check<T>): Check<T[]> {
 /** A map by user or Discord ids: the entries that fit, in a null-prototype object. */
 export function recordOf<T>(entry: Check<T>): Check<Record<string, T>> {
 	return (v, path, problems) => {
-		if (!isObject(v)) {
+		if (!isRecord(v)) {
 			problems.push(`${path}: not an object`);
 			return undefined;
 		}
@@ -131,7 +129,7 @@ export function object<R extends Fields, O extends Fields = NoFields>(
 	optional?: O,
 ): Check<Flat<Out<R> & OptionalOut<O>>> {
 	return (v, path, problems) => {
-		if (!isObject(v)) {
+		if (!isRecord(v)) {
 			problems.push(`${path}: not an object`);
 			return undefined;
 		}
