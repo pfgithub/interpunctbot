@@ -8,11 +8,15 @@ set -euo pipefail
 : "${DISCORD_TOKEN:?set DISCORD_TOKEN to the bot token}"
 cd "$(dirname "$0")/.."
 dir=$(mktemp -d)
-INTERPUNCT_EDGE_SOCKET_DIR="$dir" node --disable-proto=delete built/src/edge/main.js &
+# nix/node-flags.json: production's hardening flags (the bot process runs without
+# --disallow-code-generation-from-strings, which better-sqlite3 needs)
+mapfile -t edge_flags < <(node -p "require('./nix/node-flags.json').edge.join('\n')")
+mapfile -t bot_flags < <(node -p "require('./nix/node-flags.json').bot.join('\n')")
+INTERPUNCT_EDGE_SOCKET_DIR="$dir" node "${edge_flags[@]}" built/src/edge/main.js &
 edge=$!
 trap 'kill $edge 2>/dev/null; rm -rf "$dir"' EXIT
 until [ -S "$dir/gateway.sock" ]; do
   kill -0 $edge 2>/dev/null || exit 1
   sleep 0.2
 done
-env -u DISCORD_TOKEN INTERPUNCT_EDGE_SOCKET_DIR="$dir" node --disable-proto=delete built/src/bot/main.js
+env -u DISCORD_TOKEN INTERPUNCT_EDGE_SOCKET_DIR="$dir" node "${bot_flags[@]}" built/src/bot/main.js

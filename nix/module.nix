@@ -66,48 +66,44 @@ let
     )
   );
 
+  # Node's hardening flags per process (nix/node-flags.json, shared with the scripts)
+  hardening = builtins.fromJSON (builtins.readFile ./node-flags.json);
+
   # Node flags for the bot's processes (launcher, bot processes, migrations).
-  nodeFlags = [
-    "--disable-proto=delete"
-    "--enable-source-maps"
-  ]
-  ++ optional (cfg.maxOldSpaceSize != null) "--max-old-space-size=${toString cfg.maxOldSpaceSize}"
-  ++ optionals cfg.nodePermission [
-    # Node's permission model: no fs access outside these paths, no child processes,
-    # workers, addons, WASI or inspector. Network isn't covered by it in Node 24.
-    "--permission"
-    "--allow-fs-read=${app}"
-    "--allow-fs-read=${settingsFile}"
-    "--allow-fs-read=%d" # $CREDENTIALS_DIRECTORY (systemd expands %d)
-    # with DynamicUser, ${stateDir} is a symlink to /var/lib/private/interpunct
-    "--allow-fs-read=${stateDir}"
-    "--allow-fs-write=${stateDir}"
-    "--allow-fs-read=/var/lib/private/interpunct"
-    "--allow-fs-write=/var/lib/private/interpunct"
-  ]
-  ++ cfg.extraNodeFlags;
+  nodeFlags =
+    hardening.bot
+    ++ optional (cfg.maxOldSpaceSize != null) "--max-old-space-size=${toString cfg.maxOldSpaceSize}"
+    ++ optionals cfg.nodePermission [
+      # Node's permission model: no fs access outside these paths, no child processes,
+      # workers, addons, WASI or inspector. Network isn't covered by it in Node 24.
+      "--permission"
+      "--allow-fs-read=${app}"
+      "--allow-fs-read=${settingsFile}"
+      "--allow-fs-read=%d" # $CREDENTIALS_DIRECTORY (systemd expands %d)
+      # with DynamicUser, ${stateDir} is a symlink to /var/lib/private/interpunct
+      "--allow-fs-read=${stateDir}"
+      "--allow-fs-write=${stateDir}"
+      "--allow-fs-read=/var/lib/private/interpunct"
+      "--allow-fs-write=/var/lib/private/interpunct"
+    ]
+    ++ cfg.extraNodeFlags;
   # --allow-child-process: the launcher forks the bot processes (src/launcher.ts doesn't pass
   # it on to them). No eval()/new Function() for any of them (Postgres; better-sqlite3 would
   # need it).
-  launcherFlags = optional cfg.nodePermission "--allow-child-process" ++ [
-    "--disallow-code-generation-from-strings"
-  ];
+  launcherFlags = optional cfg.nodePermission "--allow-child-process" ++ hardening.launcher;
 
   # listing/<site> files become credentials `listing_<site>` (systemd loads every file in
   # the directory, so missing ones are simply absent)
   credentials = [ "listing:${cfg.listingTokensDir}" ];
   edgeSocketDir = "/run/interpunct-edge";
   # the edge's node flags: no fs access beyond the app and its credentials
-  edgeNodeFlags = [
-    "--disable-proto=delete"
-    "--disallow-code-generation-from-strings"
-    "--enable-source-maps"
-  ]
-  ++ optionals cfg.nodePermission [
-    "--permission"
-    "--allow-fs-read=${app}"
-    "--allow-fs-read=%d"
-  ];
+  edgeNodeFlags =
+    hardening.edge
+    ++ optionals cfg.nodePermission [
+      "--permission"
+      "--allow-fs-read=${app}"
+      "--allow-fs-read=%d"
+    ];
   # interpunct-edge-<name>.socket listens on ${edgeSocketDir}/<name>.sock; the edge finds
   # each by its FileDescriptorName
   edgeSocketNames = [
