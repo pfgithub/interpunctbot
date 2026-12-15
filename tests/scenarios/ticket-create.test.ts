@@ -15,7 +15,7 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 import { Panel, untimed, waitForBotText } from "../harness/panels";
-import { postTicketButton } from "../harness/tickets";
+import { addTicketCategory, postTicketButton } from "../harness/tickets";
 import { sleep } from "../harness/helpers";
 
 const CREATE_CHANNEL = "POST /guilds/:guild/channels";
@@ -58,22 +58,16 @@ describe("ticket creation: the CREATETICKET button", () => {
 		const guild = t.discord.createGuild({
 			botPermissions: opts.botPermissions,
 		});
-		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
 		const staff = guild.addRole("staff");
 		const config = guild.addChannel("config");
-		const category = guild.addChannel("TICKETS", {
-			type: 4,
-			overwrites: [
-				{ id: guild.id, type: 0, allow: 0n, deny: Perm.ViewChannel },
-				{ id: botRole.id, type: 0, allow: Perm.ViewChannel, deny: 0n },
-				{
-					id: staff.id,
-					type: 0,
-					allow: opts.staffAllow ?? Perm.ViewChannel,
-					deny: 0n,
-				},
-			],
-		});
+		const category = addTicketCategory(guild, [
+			{
+				id: staff.id,
+				type: 0,
+				allow: opts.staffAllow ?? Perm.ViewChannel,
+				deny: 0n,
+			},
+		]);
 		for (let i = 0; i < (opts.fill ?? 0); i++)
 			guild.addChannel("old-" + i, { parent_id: category.id });
 		const member = t.discord.makeUser("member");

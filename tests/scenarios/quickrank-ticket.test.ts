@@ -1,11 +1,12 @@
-// The Rank button on a ticket's first message: shown when quickrank has ranks, it offers the
-// presser the ranks they may give, and the ranks they pick go to the ticket's member. Every
-// id it takes (the channel, the picked roles) is checked again on each press.
+// Ranks from a ticket's first message: its rank menu, there when quickrank has ranks, and the
+// Rank button older tickets' first messages carry, which offers the presser the ranks they
+// may give. The ranks picked go to the ticket's member. Every id they take (the channel, the
+// picked roles) is checked again on each press.
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { quickrankSettings } from "../harness/quickrank";
-import { pressTicketButton } from "../harness/tickets";
+import { addTicketCategory, pressTicketButton } from "../harness/tickets";
 import {
 	Perm,
 	type FakeChannel,
@@ -28,14 +29,13 @@ describe("quickrank: ranks from a ticket header", () => {
 		config: FakeChannel;
 		sub10: FakeRole;
 		sub15: FakeRole;
-		admin: FakeRole;
 		button: FakeMessage;
 		customId: string;
 	};
 
 	/**
-	 * A guild with tickets set up (a category, a CREATETICKET button posted before) and, unless `ranks` is
-	 * false, quickrank names for SUB-10 (which provides SUB-15) and SUB-15. `mod` has Manage
+	 * A guild with tickets set up (a category, a CREATETICKET button posted before) and,
+	 * unless `ranks` is false, quickrank names for SUB-10 (which provides SUB-15) and SUB-15. `mod` has Manage
 	 * Roles, with their highest role between SUB-10 and SUB-15. `verified`: also a rank
 	 * Verified with no name, emoji or time (given from the member's message).
 	 */
@@ -46,15 +46,7 @@ describe("quickrank: ranks from a ticket header", () => {
 		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
 		botRole.position = 100;
 		const config = guild.addChannel("config");
-		const category = guild.addChannel("TICKETS", {
-			type: 4,
-			overwrites: [
-				{ id: guild.id, type: 0, allow: 0n, deny: Perm.ViewChannel },
-				{ id: botRole.id, type: 0, allow: Perm.ViewChannel, deny: 0n },
-			],
-		});
-		const admin = guild.addRole("admin", Perm.Administrator);
-		admin.position = 50;
+		const category = addTicketCategory(guild);
 		const sub15 = guild.addRole("SUB-15");
 		sub15.position = 20;
 		const sub10 = guild.addRole("SUB-10");
@@ -117,7 +109,6 @@ describe("quickrank: ranks from a ticket header", () => {
 			config,
 			sub10,
 			sub15,
-			admin,
 			button,
 			customId: "#0#CREATETICKET",
 		};
