@@ -3,7 +3,7 @@
 // shapes are the owning feature's (its storage.ts).
 
 import type { Knex } from "knex";
-import { db } from "./knex";
+import { db } from "./connection";
 import { tableList, type RowOf } from "./tables";
 
 /** The columns of `guilds` (db/tables.ts). */

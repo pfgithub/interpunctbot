@@ -13,7 +13,7 @@
 // usage metric and key). Never ids, names or content.
 
 import { DEFAULT_PREFIX } from "../db/guild-row";
-import { db, isPostgres } from "../db/knex";
+import { db, isPostgres } from "../db/connection";
 import { TABLES, type TableName } from "../db/tables";
 import { log } from "./log";
 import { Gauge } from "../lib/prometheus";

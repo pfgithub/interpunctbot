@@ -51,7 +51,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-	await (await import("../../../src/db/knex")).db().destroy();
+	await (await import("../../../src/db/connection")).db().destroy();
 	await knex.destroy();
 	if (PG_URL) {
 		const admin = Knex({ client: "pg", connection: PG_URL });

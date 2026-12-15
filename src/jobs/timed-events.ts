@@ -1,5 +1,5 @@
 import { deleteInBatches } from "../db/batch-delete";
-import { db } from "../db/knex";
+import { db } from "../db/connection";
 import type { Knex } from "knex";
 import {
 	type EventContent,

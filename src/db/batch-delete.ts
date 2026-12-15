@@ -2,7 +2,7 @@
 // (a retention job's first run) doesn't hold a long lock or starve other queries.
 
 import type { Knex } from "knex";
-import { db } from "./knex";
+import { db } from "./connection";
 
 const PAUSE_MS = 100;
 

@@ -24,7 +24,7 @@
 // Queries: plans/usage-queries.md.
 
 import { deleteInBatches } from "../db/batch-delete";
-import { db, isPostgres } from "../db/knex";
+import { db, isPostgres } from "../db/connection";
 import { log } from "./log";
 import { commandFinished, retentionDeleted, usageEvent } from "./metrics";
 import { env } from "../env";

@@ -4,7 +4,7 @@
 // deleted. `last_used` is set on create and on every button press; a button on a purged
 // game answers that its buttons stopped working (elements.ts goneText).
 import { deleteInBatches } from "../db/batch-delete";
-import { db } from "../db/knex";
+import { db } from "../db/connection";
 import { log } from "../observability/log";
 import { retentionDeleted } from "../observability/metrics";
 

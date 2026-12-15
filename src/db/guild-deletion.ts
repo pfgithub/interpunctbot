@@ -21,7 +21,7 @@
 // hourly, one server a second (Discord bans an IP that makes 10,000 failed requests in
 // 10 minutes, and each check of a server the bot left is a 403).
 // Transport-agnostic: the caller passes how to ask Discord (`GuildDeletionDeps`).
-import { db } from "./knex";
+import { db } from "./connection";
 import { tableList } from "./tables";
 import GuildRow from "./guild-row";
 import { log } from "../observability/log";
