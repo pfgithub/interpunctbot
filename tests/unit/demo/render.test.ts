@@ -58,12 +58,14 @@ function message(over: Partial<ViewMessage> = {}): ViewMessage {
 
 describe("emoji pictures", () => {
 	it("the bot's own emojis come from the repo, others from Discord's CDN", () => {
-		expect(emojiUrl("0", false, "rules")).toBe("/emojis/rules.png");
-		expect(emojiUrl("0", true, "spin")).toBe("/emojis/spin.gif");
+		expect(emojiUrl("0", { name: "rules" })).toBe("/emojis/rules.png");
+		expect(emojiUrl("0", { animated: true, name: "spin" })).toBe(
+			"/emojis/spin.gif",
+		);
 		expect(emojiUrl("123")).toBe(
 			"https://cdn.discordapp.com/emojis/123.webp?size=48",
 		);
-		expect(emojiUrl("123", true)).toBe(
+		expect(emojiUrl("123", { animated: true })).toBe(
 			"https://cdn.discordapp.com/emojis/123.gif?size=48",
 		);
 		// id 0 without a name: the CDN
