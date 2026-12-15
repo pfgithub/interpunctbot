@@ -225,7 +225,7 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 		}
 		if (!ctx.input?.fields.has("message")) return { modal: form(msg, pin) };
 		// the channel menu's value
-		const channel = ctx.input.chosen("channel")[0] as ChannelId | undefined;
+		const channel = ctx.input.channels("channel")[0];
 		if (!channel) return { response: warn("Choose a channel.") };
 		const refused = cantPostIn(ctx, channel);
 		if (refused) return { response: warn(refused + ".") };

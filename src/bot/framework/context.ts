@@ -5,7 +5,7 @@
 // them a fake (tests/unit/test-ctx.ts). The runtime is what the framework itself needs on top: the
 // real one is wired in runtime.ts.
 
-import type * as d from "discord-api-types/v10";
+import type { MessagePayload, ReactionPayload } from "./payloads";
 import type {
 	ChannelId,
 	GuildId,
@@ -304,12 +304,10 @@ export interface Collect {
 	/** the reactions added to one message (people's and bots') */
 	reactions(
 		messageId: string,
-		opts: CollectOptions<d.GatewayMessageReactionAddDispatchData>,
+		opts: CollectOptions<ReactionPayload>,
 	): Collector;
 	/** the messages sent in the channel (people's and bots') */
-	messages(
-		opts: CollectOptions<d.GatewayMessageCreateDispatchData>,
-	): Collector;
+	messages(opts: CollectOptions<MessagePayload>): Collector;
 }
 
 /** A file attached to a message. */

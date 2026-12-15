@@ -427,8 +427,7 @@ function editRole(
 	{ ctx, b, at }: Picked,
 	msg: Extract<BuilderMsg, { t: "role" }>,
 ): Update<State, BuilderMsg> {
-	// the role menu's value
-	const id = msg.values[0] as RoleId | undefined;
+	const id = ctx.input?.roles()[0];
 	if (!id || b?.action.kind !== "role") return {};
 	const no = cantUse(ctx, id);
 	if (no) return { response: warn(no) };
@@ -538,8 +537,7 @@ export const panelBuilder = element<State, BuilderMsg, InServer>({
 			case "text":
 				return setText(ctx, s);
 			case "roles":
-				// the role menu's values
-				return addRoles(ctx, plain, msg.values as RoleId[]);
+				return addRoles(ctx, plain, ctx.input?.roles() ?? []);
 			case "link":
 				return addLink(ctx, plain);
 			case "pick":

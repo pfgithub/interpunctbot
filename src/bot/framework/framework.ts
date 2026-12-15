@@ -3,6 +3,7 @@
 // member hooks and by src/bot/interactions/listen.ts for interactions and src/bot/slash-commands.ts for slash registrations.
 
 import type * as d from "discord-api-types/v10";
+import { branded } from "./payloads";
 import type { UsageResult } from "../../observability/command-usage";
 import type { Command } from "./command";
 import { collectFor, type Runtime } from "./context";
@@ -32,7 +33,6 @@ import {
 	runTimedEvent,
 	type BackgroundCtx,
 } from "./timers";
-import type { ChannelId } from "../../lib/snowflake";
 
 export class Framework {
 	readonly registry: FeatureRegistry;
@@ -51,8 +51,11 @@ export class Framework {
 		msg: d.GatewayMessageCreateDispatchData,
 		ignored: boolean,
 	): Promise<void> {
-		return runMessageHooks(this.features, msg, ignored, (guildId) =>
-			this.backgroundCtx(guildId),
+		return runMessageHooks(
+			this.features,
+			branded.message(msg),
+			ignored,
+			(guildId) => this.backgroundCtx(guildId),
 		);
 	}
 
@@ -66,7 +69,7 @@ export class Framework {
 	): Promise<void> {
 		return runBackgroundMessageHooks(
 			this.features,
-			msg,
+			branded.message(msg),
 			ignored,
 			(guildId) => this.backgroundCtx(guildId),
 			(e) =>
@@ -82,10 +85,11 @@ export class Framework {
 		reaction: d.GatewayMessageReactionAddDispatchData,
 		guildId: string,
 	): Promise<boolean> {
-		return runReactionHooks(this.features, reaction, {
+		const r = branded.reaction(reaction);
+		return runReactionHooks(this.features, r, {
 			...this.backgroundCtx(guildId),
-			channelId: reaction.channel_id as ChannelId,
-			collect: collectFor(this.runtime, guildId, reaction.channel_id),
+			channelId: r.channel_id,
+			collect: collectFor(this.runtime, guildId, r.channel_id),
 		});
 	}
 
@@ -93,7 +97,7 @@ export class Framework {
 	memberAdded(member: d.GatewayGuildMemberAddDispatchData): Promise<void> {
 		return runMemberAddHooks(
 			this.features,
-			member,
+			branded.memberAdd(member),
 			this.backgroundCtx(member.guild_id),
 		);
 	}
@@ -102,7 +106,7 @@ export class Framework {
 	memberRemoved(data: d.GatewayGuildMemberRemoveDispatchData): Promise<void> {
 		return runMemberRemoveHooks(
 			this.features,
-			data,
+			branded.memberRemove(data),
 			this.backgroundCtx(data.guild_id),
 		);
 	}
