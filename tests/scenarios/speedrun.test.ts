@@ -257,7 +257,7 @@ describe("speedrun", () => {
 			`);
 		});
 
-		it("KNOWN BUG: an abbreviation with _ shows a backslash in its code span", async () => {
+		it("an abbreviation with _ shows as typed", async () => {
 			const s = setup();
 			t.discord.external.set(
 				`${API}/games?abbreviation=no_game&embed=categories`,
@@ -275,7 +275,7 @@ describe("speedrun", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> No games found for the abbreviation \`no\\_game\`. Is the URL right?",
+				  "<@<user:owner>>, <:error:0> No games found for the abbreviation \`no_game\`. Is the URL right?",
 				]
 			`);
 		});

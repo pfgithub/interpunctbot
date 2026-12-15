@@ -9,6 +9,7 @@ import { ordinal } from "../../../lib/text";
 import {
 	arg,
 	callOf,
+	code,
 	command,
 	defer,
 	escapeMarkdown,
@@ -299,15 +300,11 @@ const set: Command = command({
 			const games = await api.gamesByAbbreviation(abbreviation);
 			if (games.length < 1)
 				return fail(
-					raw(
-						`No games found for the abbreviation \`${escapeMarkdown(abbreviation)}\`. Is the URL right?`,
-					),
+					markup`No games found for the abbreviation ${code(abbreviation)}. Is the URL right?`,
 				);
 			if (games.length > 1)
 				return fail(
-					raw(
-						`Too many games were found for the abbreviation \`${escapeMarkdown(abbreviation)}\`. This should never happen, submit a bug report on the support server (\`about\`).`,
-					),
+					markup`Too many games were found for the abbreviation ${code(abbreviation)}. This should never happen, submit a bug report on the support server (\`about\`).`,
 				);
 			const game = games[0]!; // exactly one, checked above
 			const categories = api.fullGame(game.categories.data);
