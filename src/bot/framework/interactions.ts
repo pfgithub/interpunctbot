@@ -636,8 +636,7 @@ async function runSlashCommand(
 			await send(fail(outcome.text));
 			return "denied";
 		case "usage": {
-			const error = outcome.error!; // every option is read: none left over
-			const text = usageErrorText(cmd, error, runtime.docs, {
+			const text = usageErrorText(cmd, outcome.error, runtime.docs, {
 				slash: true,
 				prefix: await loadCommandPrefix(ctx),
 			});
