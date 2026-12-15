@@ -51,9 +51,10 @@ Tickets give each member who asks for help their own private channel, which only
 
 {Heading|What members see}
 - They click the button, or react to the invitation message. {Interpunct} opens a channel named ticket-(their user ID); with a reaction, it removes their reaction.
-- The ticket starts with a mention of them and your welcome message, with a Close button under it.
+- If you set a question, they answer it in a form first, and their answer starts the ticket.
+- The ticket starts with a mention of them and your welcome message, with a Close button under it (and a Claim button, if claiming is on: staff press it, or react 📝, to say the ticket is theirs).
 - Asking again while their ticket is open doesn't open a second one: {Interpunct} mentions them in the ticket they already have.
-- When someone presses Close (or reacts 🗑️), {Interpunct} renames the channel to closing-… and says who closed it. It deletes the channel after the delete time (1 minute unless you change it).
+- When someone presses Close (or reacts 🗑️), {Interpunct} renames the channel to closing-… and says who closed it. It deletes the channel after the delete time (1 minute unless you change it). Until then, anyone in the ticket can press Reopen on that message to bring it back.
 
 {Heading|Set it up}
 Open {Command|ticket}: choose the category, the staff, and post the button. The step-by-step guide: {LinkDocs|/help/ticket/setup}.
@@ -68,7 +69,7 @@ Open {Command|ticket}: choose the category, the staff, and post the button. The 
 - "The ticket category is full" → Discord allows 50 channels in a category. Delete old tickets, or choose another category in {Command|ticket}.
 - Your staff can't see new tickets: turn on View Channel in the staff role's overwrite on the category. A ticket copies the category's permissions when it's created, so tickets opened before the change keep the old ones.
 - The ticket says "No welcome message has been set": write one in {Command|ticket}.
-- A ticket stays as closing-…: press Close or react 🗑️ again.
+- A ticket stays as closing-…: press Reopen on its closed message to keep it, or Close (or react 🗑️) again to delete it.
 - Close or 🗑️ does nothing: they only work in channels of the ticket category whose names start with ticket- or closing-, and only while tickets are set up.
 - To turn tickets off, press {Bold|Turn tickets off} in {Command|ticket}.
 `,
