@@ -781,7 +781,7 @@ describe("message tools & info commands", () => {
 		});
 
 		it("registers /msgs with these options", async () => {
-			await t.bot.waitForOutput(/Slash commands up to date!/);
+			await t.bot.waitForOutput(/slash commands: up to date/);
 			const posted = t.discord.calls.find(
 				(c) =>
 					c.route === "POST /applications/:app/commands" &&
@@ -967,7 +967,7 @@ describe("message tools & info commands", () => {
 		});
 
 		it("registers the message command", async () => {
-			await t.bot.waitForOutput(/Slash commands up to date!/);
+			await t.bot.waitForOutput(/slash commands: up to date/);
 			const posted = t.discord.calls.find(
 				(c) =>
 					c.route === "POST /applications/:app/commands" &&

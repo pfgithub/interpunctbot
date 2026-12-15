@@ -31,7 +31,9 @@ describe("error reports", () => {
 	}
 
 	it("reports not seen for 30 days are purged at startup", async () => {
-		await t.bot.waitForOutput(/\[error\] purged old reports reports=1/);
+		await t.bot.waitForOutput(
+			/error reports: deleted old reports reports=1/,
+		);
 		const rows = await t.bot.query<{ fingerprint: string }>(
 			"select fingerprint from error_reports where guild_id = '111'",
 		);
@@ -137,7 +139,7 @@ describe("error reports", () => {
 		// commands are logged as ids + the command name only
 		expect(t.bot.output()).toMatch(
 			new RegExp(
-				`\\[cmd\\] guild=${s.guild.id} channel=${s.general.id} user=${s.owner.id} command=help`,
+				`commands: run guild=${s.guild.id} channel=${s.general.id} user=${s.owner.id} command=help`,
 			),
 		);
 	});

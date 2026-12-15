@@ -14,8 +14,10 @@
 
 import fs from "fs";
 import path from "path";
-import { log } from "./observability/log";
+import { logger } from "./observability/log";
 import { env } from "./env";
+
+const log = logger("config");
 
 type Config = {
 	owners: string[];
@@ -71,7 +73,7 @@ function load(): Loaded {
 	try {
 		text = fs.readFileSync(file, "utf-8");
 	} catch (e) {
-		log.warn("config: no settings file, using the defaults", {
+		log.warn("no settings file, using the defaults", {
 			file,
 			err: e,
 		});
@@ -133,7 +135,7 @@ function reconcileMode(
 	if (v === undefined || v === "on") return "on";
 	if (v === "dry-run" || v === "off") return v;
 	// a typo must not switch a privacy job on or off silently: the safe middle
-	log.warn('config: unknown reconcileRemovedGuilds, using "dry-run"', {
+	log.warn('unknown reconcileRemovedGuilds, using "dry-run"', {
 		value: v,
 	});
 	return "dry-run";

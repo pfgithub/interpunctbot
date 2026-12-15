@@ -20,6 +20,7 @@ A Discord bot (TypeScript, Node 24). Read `plans/roadmap.md` for open work; `pla
 - Run the suite on Postgres too when you touch the database layer: `TEST_PG_URL=postgres://… npm test` (CI runs both).
 - Tests: each test creates its own guild; use `discord.mark()` for ordering; a bot ping of @everyone/@here/a role fails the test unless the test calls `t.discord.allowPings()`; minute-long timers use `useBot({ timerScale })`.
 - Formatting is prettier's (`npm run format`); eslint has no style rules.
+- Logs go through `logger(area)` (`src/observability/log.ts`): `log.warn("event", { fields })`, a fixed lowercase event with its values in fields, and the levels as its header defines them.
 - A formatting-only commit says so in its subject ("… (no other changes)") and adds its hash to `.git-blame-ignore-revs`.
 - Docs text (command summaries, descriptions, arguments, examples, help pages) follows `plans/docs-style.md`.
 - Removing a text command: add a removed-command notice for its name (and aliases) saying why or what to use instead.

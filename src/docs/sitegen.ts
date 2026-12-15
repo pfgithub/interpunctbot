@@ -8,7 +8,7 @@ import { globalCommandHelp, globalDocs } from "./registry";
 import { helpDrift } from "./drift";
 import { markupToMarkdown } from "./markup/discord";
 import { registeredSlashCommands } from "./slash-forms";
-import { log } from "../observability/log";
+import { logger } from "../observability/log";
 import { appPath } from "../paths";
 import { ownGet } from "../lib/safekeys";
 import { helpIndex } from "./help-index";
@@ -28,6 +28,8 @@ import {
 	type HelpSite,
 	type Page,
 } from "./site/pages";
+
+const log = logger("docs");
 
 export async function generateSite(outDir: string): Promise<void> {
 	const contentDir = path.join(outDir, "src/content/generated");
@@ -248,5 +250,5 @@ export async function generateSite(outDir: string): Promise<void> {
 			"sitegen: links to missing docs pages: " +
 				[...missingPages].join(", "),
 		);
-	log.info("Generated " + pages.length + " pages into " + contentDir);
+	log.info("pages generated", { pages: pages.length, dir: contentDir });
 }

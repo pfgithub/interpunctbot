@@ -12,7 +12,7 @@ import { runCommand, type Command } from "./command";
 import { makeCtx, type Attachment, type Ctx, type Runtime } from "./context";
 import { usageErrorText } from "./docs";
 import { MARKERS, newErrorCode, thrownErrorText } from "./errors";
-import { log } from "../../observability/log";
+import { logger } from "../../observability/log";
 import { Text, raw } from "./markup";
 import { isLayout, prefixView, type View } from "./view";
 import { checkRequires } from "./requires";
@@ -21,6 +21,8 @@ import type {
 	InvocationKind,
 	UsageResult,
 } from "../../observability/command-usage";
+
+const log = logger("text commands");
 
 export type TextMessage = {
 	id: string;
@@ -330,7 +332,7 @@ class TextReplies {
 				await this.runtime.discord
 					.typing(this.msg.channelId)
 					.catch((e: unknown) =>
-						log.warn("text reply: typing failed", { err: e }),
+						log.warn("typing failed", { err: e }),
 					);
 				return await this.send(await handlerResponse(r.later));
 			case "warned":
@@ -431,9 +433,7 @@ class TextReplies {
 			await this.runtime.discord
 				.react(this.msg.channelId, this.msg.id, fallback)
 				// a failed reaction doesn't stop the reply
-				.catch((e: unknown) =>
-					log.warn("text reply: reaction failed", { err: e }),
-				);
+				.catch((e: unknown) => log.warn("reacting failed", { err: e }));
 		const perms = this.ctx.guild
 			? this.runtime.guilds.botPermissionsFor(this.msg.channelId)
 			: undefined;

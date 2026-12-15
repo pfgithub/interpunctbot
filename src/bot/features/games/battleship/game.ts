@@ -10,7 +10,7 @@
 
 import { GAME_KINDS, OTHER_KINDS } from "../shared/kinds";
 import { element, type Ctx, type Row } from "../../../framework";
-import { log } from "../../../../observability/log";
+import { logger } from "../../../../observability/log";
 import { gameEnded } from "../../../../observability/metrics";
 import { boardRender, makeBoard, type Board } from "../shared/board";
 import {
@@ -48,6 +48,8 @@ import {
 	square,
 	type Grid,
 } from "./rules";
+
+const log = logger("battleship");
 
 type Seat = 0 | 1;
 
@@ -512,9 +514,7 @@ async function editGameMessage(
 	await ctx.discord
 		.edit(m.channel, m.id, battleship.viewAt(ctx, row))
 		// the public message may have been deleted; the boards still play
-		.catch((e: unknown) =>
-			log.warn("battleship: editing the game failed", { err: e }),
-		);
+		.catch((e: unknown) => log.warn("editing the game failed", { err: e }));
 }
 
 /** how often a board press tries its move on a game row that keeps changing under it */

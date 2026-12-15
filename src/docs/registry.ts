@@ -4,7 +4,9 @@
 // src/bot/run.ts runs with --gen-docs) read them.
 
 import { nullProto } from "../lib/safekeys";
-import { log } from "../observability/log";
+import { logger } from "../observability/log";
+
+const log = logger("docs");
 
 /** A command's help page, from its docs (src/bot/framework/docs.ts helpData). */
 export type HelpData = {
@@ -97,7 +99,7 @@ export type PageData = {
 
 /** Every page is registered (src/bot/framework/runtime.ts): adding one later throws. */
 export function closeDocsRegistration(): void {
-	log.info("All docs pages loaded", {
+	log.info("pages registered", {
 		docs: Object.entries(globalDocs).length,
 	});
 	canModifyGlobalValues = false;

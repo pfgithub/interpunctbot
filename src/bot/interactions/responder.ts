@@ -5,12 +5,14 @@ import * as d from "discord-api-types/v10";
 import type { RawFile } from "@discordjs/rest";
 import type { Bot } from "../app";
 import { reportBackgroundFailure } from "../../observability/background";
-import { log } from "../../observability/log";
+import { logger } from "../../observability/log";
 import { discordErrorCode } from "../../lib/discord-errors";
 import { snowflakeTime } from "../../lib/snowflake";
 import { interactionErrorText } from "../framework/errors";
 import type { Responder } from "../framework/interactions";
 import { raw } from "../framework/message";
+
+const log = logger("interactions");
 
 // Interaction responses are raw REST calls, which have no allowed_mentions default:
 // default to no pings. A response that should ping sets its own.
@@ -268,9 +270,7 @@ export class InteractionResponder implements Responder {
 				},
 				undefined,
 				true,
-			).catch((e: unknown) =>
-				log.error("interaction auto-defer failed", { err: e }),
-			);
+			).catch((e: unknown) => log.error("auto-defer failed", { err: e }));
 		};
 		tick();
 	}

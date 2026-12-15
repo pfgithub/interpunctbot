@@ -52,11 +52,13 @@ import { handlerResponse, reply, type Response } from "./response";
 import { isElementRoute, type Route } from "./routes";
 import { usageName } from "./usage";
 import type { UsageResult } from "../../observability/command-usage";
-import { log } from "../../observability/log";
+import { logger } from "../../observability/log";
 import { logCommand } from "../../observability/log";
 import { ownGet } from "../../lib/safekeys";
 import { truncate } from "../../lib/text";
 import { splitAtNewlines } from "./text";
+
+const log = logger("interactions");
 
 /**
  * Answers one interaction (src/bot/interactions/responder.ts): the first sendRaw is
@@ -286,7 +288,7 @@ export async function handleInteraction(
 				),
 			)
 			.catch((e2: unknown) =>
-				log.warn("interaction: the error reply failed", { err: e2 }),
+				log.warn("error reply failed", { err: e2 }),
 			);
 	}
 	runtime.usage.result(kind, name, result, guildId);
@@ -382,7 +384,7 @@ async function run(
 		}
 		if (i.type !== d.InteractionType.ApplicationCommand) {
 			if (i.type === d.InteractionType.MessageComponent)
-				log.info("interaction: unknown button", {
+				log.info("unknown button", {
 					kind: stripPosition(i.data.custom_id).split("|")[0],
 				});
 			await send(gone(GONE_BUTTON));

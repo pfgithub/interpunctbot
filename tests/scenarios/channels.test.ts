@@ -1129,7 +1129,7 @@ describe("channel management", () => {
 	});
 
 	it("registers /purge, /slowmode and /spoiler with these options", async () => {
-		await t.bot.waitForOutput(/Slash commands up to date!/);
+		await t.bot.waitForOutput(/slash commands: up to date/);
 		for (const name of ["purge", "slowmode", "spoiler"]) {
 			const posted = t.discord.calls.find(
 				(c) =>

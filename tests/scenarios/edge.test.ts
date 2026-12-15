@@ -129,11 +129,11 @@ describe("edge", () => {
 		// (the edge's log lines arrive on their own schedule: wait for them, so they count for this test)
 		await vi.waitFor(() =>
 			expect(t.bot.edgeOutput()).toMatch(
-				/edge: refused route not allowed: GET \(bad path\)/,
+				/edge proxy: refused reason="route not allowed" method=GET route="\(bad path\)"/,
 			),
 		);
 		expect(t.bot.edgeOutput()).toMatch(
-			/edge: refused route not allowed: PATCH \/users\/@me/,
+			/edge proxy: refused reason="route not allowed" method=PATCH route=\/users\/@me/,
 		);
 		// ids and tokens aren't logged
 		expect(t.bot.edgeOutput()).not.toContain(guild.id);
@@ -165,7 +165,7 @@ describe("edge", () => {
 		expect(t.discord.callsSince(start)).toHaveLength(1);
 		await vi.waitFor(() =>
 			expect(t.bot.edgeOutput()).toMatch(
-				/edge: refused allowed_mentions.parse roles: POST \/channels\/:channel\/messages/,
+				/edge proxy: refused reason="allowed_mentions.parse roles" method=POST route=\/channels\/:channel\/messages/,
 			),
 		);
 	});
@@ -202,7 +202,7 @@ describe("edge", () => {
 		]);
 		await vi.waitFor(() =>
 			expect(t.bot.edgeOutput()).toMatch(
-				/edge: mention cap reached, pings dropped: POST \/channels\/:channel\/messages/,
+				/edge proxy: mention cap reached, pings dropped method=POST route=\/channels\/:channel\/messages/,
 			),
 		);
 	});
@@ -250,7 +250,7 @@ describe("edge", () => {
 				t.bot
 					.edgeOutput()
 					.match(
-						/edge: refused rate cap: PUT \/guilds\/:guild\/bans\/:user/g,
+						/edge proxy: refused reason="rate cap" method=PUT route=\/guilds\/:guild\/bans\/:user/g,
 					),
 			).toHaveLength(2),
 		);
@@ -323,7 +323,7 @@ describe("edge", () => {
 		);
 		await vi.waitFor(() =>
 			expect(t.bot.edgeOutput()).toMatch(
-				/refused allowed_mentions.parse roles/,
+				/refused reason="allowed_mentions.parse roles"/,
 			),
 		);
 	});

@@ -24,12 +24,14 @@
 import { db } from "./knex";
 import { TABLES } from "./tables";
 import GuildRow from "./guild-row";
-import { log } from "../observability/log";
+import { logger } from "../observability/log";
 import {
 	guildDataDeletion,
 	guildReconciled,
 	retentionDeleted,
 } from "../observability/metrics";
+
+const log = logger("guilds");
 
 const GUILD_DELETE_DELAY_MS = 10 * 60 * 1000;
 /** After a failed check (Discord or the database unreachable), try again this much later. */
@@ -84,7 +86,7 @@ function arm(
 ): void {
 	setGuildTimer(guildId, ms, () => {
 		processGuildDeletion(deps, guildId, deleteAfter).catch((e: unknown) =>
-			log.error("[guild] deletion check failed", {
+			log.error("deletion check failed", {
 				guild: guildId,
 				err: e,
 			}),
@@ -124,7 +126,7 @@ export function scheduleGuildDeletion(
 				.onConflict("guild_id")
 				.merge();
 		} catch (e) {
-			log.error("[guild] could not schedule data deletion, retrying", {
+			log.error("scheduling the data deletion failed, retrying", {
 				guild: guildId,
 				retry_s: retryMs / 1000,
 				err: e,
@@ -136,7 +138,7 @@ export function scheduleGuildDeletion(
 					guildId,
 					Math.min(retryMs * 2, RETRY_MS),
 				).catch((e2: unknown) =>
-					log.error("[guild] could not schedule data deletion", {
+					log.error("scheduling the data deletion failed", {
 						guild: guildId,
 						err: e2,
 					}),
@@ -145,7 +147,7 @@ export function scheduleGuildDeletion(
 			return;
 		}
 		arm(deps, guildId, deleteAfter, GUILD_DELETE_DELAY_MS);
-		log.info("[guild] left, data deletion scheduled", { guild: guildId });
+		log.info("left, data deletion scheduled", { guild: guildId });
 	});
 }
 
@@ -163,7 +165,7 @@ export function cancelGuildDeletion(guildId: string): Promise<void> {
 		timers.delete(guildId);
 		const n = await table().where({ guild_id: guildId }).del();
 		if (n > 0)
-			log.info("[guild] rejoined, data deletion canceled", {
+			log.info("rejoined, data deletion canceled", {
 				guild: guildId,
 			});
 	});
@@ -189,7 +191,7 @@ async function processGuildDeletion(
 		present = deps.inCache(guildId) || (await deps.isBotInGuild(guildId));
 	} catch (e) {
 		// can't tell (Discord outage): keep the row, try again later
-		log.warn("[guild] could not check membership, retrying later", {
+		log.warn("membership check failed, retrying later", {
 			guild: guildId,
 			err: e,
 		});
@@ -200,7 +202,7 @@ async function processGuildDeletion(
 	if (present) {
 		guildDataDeletion("still_member");
 		await table().where({ guild_id: guildId, delete_after: retryAt }).del();
-		log.info("[guild] still a member, data deletion canceled", {
+		log.info("still a member, data deletion canceled", {
 			guild: guildId,
 		});
 		return;
@@ -215,17 +217,14 @@ async function processGuildDeletion(
 				.del()) > 0,
 	);
 	if (!deleted) {
-		log.info(
-			"[guild] canceled or rescheduled during the check, data kept",
-			{
-				guild: guildId,
-			},
-		);
+		log.info("canceled or rescheduled during the check, data kept", {
+			guild: guildId,
+		});
 		return;
 	}
 	guildDataDeletion("deleted");
 	retentionDeleted("guild_data", 1);
-	log.info("[guild] deleted data", { guild: guildId });
+	log.info("data deleted", { guild: guildId });
 }
 
 /**
@@ -269,7 +268,7 @@ export function startGuildDeletionSweep(deps: GuildDeletionDeps): void {
 		sweeping = true;
 		sweepGuildDeletions(deps, { armFuture })
 			.catch((e: unknown) =>
-				log.error("[guild] pending deletion sweep failed", { err: e }),
+				log.error("sweeping pending deletions failed", { err: e }),
 			)
 			.finally(() => (sweeping = false));
 	};
@@ -374,7 +373,7 @@ async function reconcileGuildDeletions(
 						if (opts.present(id))
 							cancelGuildDeletion(id).catch((e: unknown) =>
 								log.error(
-									"[guild] could not cancel data deletion",
+									"canceling the data deletion failed",
 									{ guild: id, err: e },
 								),
 							);
@@ -382,8 +381,8 @@ async function reconcileGuildDeletions(
 				for (const id of due)
 					log.info(
 						dry
-							? "[guild] not in READY, would schedule data deletion (dry run)"
-							: "[guild] not in READY, data deletion scheduled",
+							? "not in READY, data deletion not scheduled (dry run)"
+							: "not in READY, data deletion scheduled",
 						{ guild: id },
 					);
 				scheduled += due.length;
@@ -420,7 +419,7 @@ export function guildReconciler(
 		const started = Date.now();
 		reconcileGuildDeletions(opts, shards)
 			.then((n) =>
-				log.info("[guild] reconciled stored servers with READY", {
+				log.info("reconciled with READY", {
 					shards: [...shards].join(","),
 					mode: opts.mode,
 					scheduled: n,
@@ -428,7 +427,7 @@ export function guildReconciler(
 				}),
 			)
 			.catch((e: unknown) =>
-				log.error("[guild] reconciliation failed", {
+				log.error("reconciling with READY failed", {
 					shards: [...shards].join(","),
 					err: e,
 				}),

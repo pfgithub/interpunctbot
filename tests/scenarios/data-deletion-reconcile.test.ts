@@ -20,14 +20,14 @@ function idOn(shard: number): string {
 }
 const line = (text: string, id: string) =>
 	new RegExp(`${text.replace(/[[\]()]/g, "\\$&")} guild=${id}(\\s|$)`, "m");
-const SCHEDULED = "[guild] not in READY, data deletion scheduled";
+const SCHEDULED = "guilds: not in READY, data deletion scheduled";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** The reconciliation summary lines (one per run: per process, per batch of shards). */
 function summaries(output: string): { shards: string; scheduled: number }[] {
 	return [
 		...output.matchAll(
-			/\[guild\] reconciled stored servers with READY shards=(\S+) mode=\S+ scheduled=(\d+)/g,
+			/guilds: reconciled with READY shards=(\S+) mode=\S+ scheduled=(\d+)/g,
 		),
 	].map((m) => ({ shards: m[1]!, scheduled: Number(m[2]) }));
 }
@@ -77,10 +77,7 @@ describe("startup reconciliation with two bot processes", () => {
 
 	it("schedules the stored servers missing from READY, each shard once, and deletes them after the check", async () => {
 		const out = () => t.bot.output();
-		await t.bot.waitForOutput(
-			/(reconciled stored servers with READY[\s\S]*){2}/,
-			15_000,
-		);
+		await t.bot.waitForOutput(/(reconciled with READY[\s\S]*){2}/, 15_000);
 		for (const id of GONE)
 			await t.bot.waitForOutput(line(SCHEDULED, id), 15_000);
 		for (const id of GONE) {
@@ -108,7 +105,7 @@ describe("startup reconciliation with two bot processes", () => {
 		// a small run sets the usual timers: each process checks its own with Discord
 		releaseCheck();
 		for (const id of GONE)
-			await t.bot.waitForOutput(line("[guild] deleted data", id), 15_000);
+			await t.bot.waitForOutput(line("guilds: data deleted", id), 15_000);
 		for (const id of GONE)
 			expect(
 				await t.bot.query("select id from guilds where id = ?", [id]),
@@ -131,7 +128,7 @@ describe("startup reconciliation with two bot processes", () => {
 		const from = t.bot.output().length;
 		await t.bot.restart();
 		await t.bot.waitForOutput(
-			/(reconciled stored servers with READY[\s\S]*){2}/,
+			/(reconciled with READY[\s\S]*){2}/,
 			15_000,
 			from,
 		);
@@ -166,7 +163,7 @@ describe("startup reconciliation with two bot processes", () => {
 		t.discord.botRejoinsGuild(guild);
 		await restarted;
 		await t.bot.waitForOutput(
-			line("[guild] rejoined, data deletion canceled", guild.id),
+			line("guilds: rejoined, data deletion canceled", guild.id),
 			15_000,
 			from,
 		);
@@ -178,7 +175,7 @@ describe("startup reconciliation with two bot processes", () => {
 			await t.bot.query("select id from guilds where id = ?", [guild.id]),
 		).toHaveLength(1);
 		expect(t.bot.output().slice(from)).not.toMatch(
-			line("[guild] deleted data", guild.id),
+			line("guilds: data deleted", guild.id),
 		);
 	}, 90_000);
 
@@ -237,10 +234,7 @@ describe("startup reconciliation, dry run", () => {
 	});
 
 	it("logs every server it would schedule and schedules none", async () => {
-		await t.bot.waitForOutput(
-			/(reconciled stored servers with READY[\s\S]*){2}/,
-			30_000,
-		);
+		await t.bot.waitForOutput(/(reconciled with READY[\s\S]*){2}/, 30_000);
 		const out = t.bot.output();
 		expect(
 			summaries(out)
@@ -249,7 +243,7 @@ describe("startup reconciliation, dry run", () => {
 		).toEqual(["0:600", "1:600"]);
 		const logged = [
 			...out.matchAll(
-				/\[guild\] not in READY, would schedule data deletion \(dry run\) guild=(\d+)/g,
+				/guilds: not in READY, data deletion not scheduled \(dry run\) guild=(\d+)/g,
 			),
 		].map((m) => m[1]);
 		expect(new Set(logged)).toEqual(new Set(GONE));

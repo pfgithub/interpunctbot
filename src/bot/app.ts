@@ -47,7 +47,7 @@ import { discordErrorCode } from "../lib/discord-errors";
 import { startStats } from "../observability/db-stats";
 import { answerStatsRequests } from "../observability/stats-ipc";
 import { flushUsage, startUsage } from "../observability/command-usage";
-import { log, setLogProcess } from "../observability/log";
+import { logger, setLogProcess } from "../observability/log";
 import * as metrics from "../observability/metrics";
 import { globalConfig, loadConfig } from "../config";
 import { statePath } from "../paths";
@@ -56,6 +56,9 @@ import { runInBackground } from "../observability/background";
 import { markReady } from "./uptime";
 import { env } from "../env";
 import { logUnhandledRejections, onShutdown } from "../lib/shutdown";
+
+const log = logger("bot");
+const guildLog = logger("guilds");
 
 export type Bot = Connection & {
 	collectors: Collectors;
@@ -109,7 +112,7 @@ export function createBot(
 /** Connect the bot, answer its events and start its jobs. */
 export function startBot(bot: Bot): void {
 	const { core, rest, gateway, guildState, framework, timedEvents } = bot;
-	log.info("Starting inter·punct bot");
+	log.info("starting");
 	connectGateway(gateway);
 	listenForMessages(bot);
 	listenForInteractions(bot);
@@ -144,13 +147,13 @@ export function startBot(bot: Bot): void {
 			},
 			Date.now(),
 		).catch((e: unknown) =>
-			log.warn("could not report the restart", { err: e }),
+			log.warn("reporting the restart failed", { err: e }),
 		);
 
 		// one scheduler for the whole timed_events table (the events are REST calls, any process can run them)
 		timedEvents.start({ scheduler: isFirstProcess() });
 
-		log.info("Ready");
+		log.info("ready");
 		markReady();
 		runInBackground(updateActivity(bot), "activity update");
 
@@ -200,7 +203,7 @@ export function startBot(bot: Bot): void {
 		"bot",
 		async (signal) => {
 			timedEvents.stop();
-			log.info(`${signal}: writing usage counters, then exiting`);
+			log.info("saving the usage counters before exiting", { signal });
 			await flushUsage();
 		},
 		10_000,
@@ -250,7 +253,7 @@ export function startBot(bot: Bot): void {
 	// GUILD_CREATE/GUILD_DELETE: those after READY and around outages are neither
 	guildState.events = {
 		joined(guildId, memberCount) {
-			log.info("[guild] joined", {
+			guildLog.info("joined", {
 				guild: guildId,
 				members: memberCount,
 			});
@@ -260,7 +263,7 @@ export function startBot(bot: Bot): void {
 			GuildRow.forget(guildId);
 			cancelGuildDeletion(guildId)
 				.catch((e: unknown) =>
-					log.error("[guild] could not cancel data deletion", {
+					guildLog.error("canceling the data deletion failed", {
 						guild: guildId,
 						err: e,
 					}),
@@ -271,7 +274,7 @@ export function startBot(bot: Bot): void {
 			GuildRow.forget(guildId);
 			scheduleGuildDeletion(guildDeletionDeps, guildId).catch(
 				(e: unknown) =>
-					log.error("[guild] could not schedule data deletion", {
+					guildLog.error("scheduling the data deletion failed", {
 						guild: guildId,
 						err: e,
 					}),
@@ -323,7 +326,7 @@ function startHeartbeat({ gateway }: Pick<Bot, "gateway">): void {
 				]),
 			)
 			.catch((e: unknown) =>
-				log.warn("heartbeat write failed", { err: e }),
+				log.warn("writing the heartbeat failed", { err: e }),
 			);
 	};
 	gateway.on("ready", beat);

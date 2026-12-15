@@ -5,7 +5,7 @@
 // invitation message (hooks.ts).
 
 import { ChannelType, PermissionFlagsBits } from "discord-api-types/v10";
-import { log } from "../../../observability/log";
+import { logger } from "../../../observability/log";
 import { countEvent } from "../../../observability/command-usage";
 import {
 	defer,
@@ -28,6 +28,8 @@ import { ticketMessage, welcomePost } from "./messages";
 import { ticketConfig, type TicketConfig } from "./storage";
 import { mentionsIn } from "../../../lib/allowed-mentions";
 import type { Modal } from "../../framework/message";
+
+const log = logger("tickets");
 
 /**
  * Opens a ticket for `creator`, or points them at the one they have open (a channel
@@ -120,7 +122,7 @@ async function openTicket(
 			await ctx.discord.react(open, sent.id, emoji);
 		} catch (e) {
 			// e.g. a custom emoji the bot can't use: the message says it all
-			log.debug("ticket: could not react to the second request", {
+			log.debug("reacting to the second request failed", {
 				err: e,
 			});
 		}

@@ -4,7 +4,9 @@
 // Both sides are here, so the messages they exchange are in one place.
 
 import type { ChildProcess } from "node:child_process";
-import { log } from "./log";
+import { logger } from "./log";
+
+const log = logger("stats");
 
 /** What one bot process reports for ip!stats. */
 export type ProcessCounts = {
@@ -83,7 +85,7 @@ export async function totalGuildCount(): Promise<number | undefined> {
 	try {
 		return (await allProcessCounts()).reduce((t, s) => t + s.guilds, 0);
 	} catch (e) {
-		log.warn("could not collect the processes' counts", { err: e });
+		log.warn("collecting the processes' counts failed", { err: e });
 		return undefined;
 	}
 }

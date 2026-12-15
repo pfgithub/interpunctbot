@@ -12,11 +12,12 @@
 import crypto from "crypto";
 import { deleteInBatches } from "../db/batch-delete";
 import { db } from "../db/knex";
-import { log } from "./log";
+import { logger } from "./log";
 import { errorReported, retentionDeleted } from "./metrics";
-import { env } from "../env";
 import { truncate } from "../lib/text";
 import { discordErrorCode } from "../lib/discord-errors";
+
+const log = logger("error reports");
 
 /** Only ids and short code-defined strings. No message content, no config values. */
 export type ErrorContext = {
@@ -149,14 +150,13 @@ export function reportError(
 		const ctx = cleanContext(context);
 
 		errorReported(source);
-		log.error("[error]", {
+		log.error("reported", {
 			source,
 			guild: guildId,
 			code,
-			message: truncate(message, 120),
-			ctx,
+			err: thrown instanceof Error ? thrown : truncate(message, 120),
+			context: ctx,
 		});
-		if (!env.production && stack) log.info(stack);
 
 		saveReport(
 			{
@@ -169,10 +169,10 @@ export function reportError(
 			},
 			Date.now(),
 		).catch((err: unknown) => {
-			log.error("[error] failed to save error report", { err });
+			log.error("saving a report failed", { err });
 		});
 	} catch (err) {
-		log.error("[error] failed to report error", { err });
+		log.error("reporting failed", { err });
 	}
 }
 
@@ -192,11 +192,10 @@ export function startErrorReportRetention(): void {
 	const purge = () => {
 		purgeOldErrorReports()
 			.then((n) => {
-				if (n > 0)
-					log.info("[error] purged old reports", { reports: n });
+				if (n > 0) log.info("deleted old reports", { reports: n });
 			})
 			.catch((e: unknown) =>
-				log.error("[error] failed to purge old error reports", {
+				log.error("deleting old reports failed", {
 					err: e,
 				}),
 			);

@@ -78,7 +78,7 @@ export function useBot(opts: BotOptions = {}): {
 				.edgeOutput()
 				.slice(edgeMark)
 				.split("\n")
-				.filter((l) => l.startsWith("edge: refused"));
+				.filter((l) => /^<\d>edge (proxy|gateway): refused/.test(l));
 			edgeMark = ctx.bot.edgeOutput().length;
 			const allowed = ctx.bot.edgeRefusalsAllowed;
 			ctx.bot.edgeRefusalsAllowed = false;

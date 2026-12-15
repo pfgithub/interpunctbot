@@ -55,9 +55,7 @@ describe("edge with two shards", () => {
 	it("joins are counted once; the GUILD_CREATEs after a restart's READY aren't joins", async () => {
 		const ids = [guildOn(0).guild.id, guildOn(1).guild.id];
 		for (const id of ids)
-			await t.bot.waitForOutput(
-				new RegExp(`\\[guild\\] joined guild=${id}`),
-			);
+			await t.bot.waitForOutput(new RegExp(`guilds: joined guild=${id}`));
 		const from = t.bot.output().length;
 		await t.bot.restart();
 		// both shards delivered every guild again, as GUILD_CREATE after READY
@@ -65,7 +63,7 @@ describe("edge with two shards", () => {
 			timeout: 15_000,
 		});
 		await new Promise((r) => setTimeout(r, 500));
-		expect(t.bot.output().slice(from)).not.toMatch(/\[guild\] joined/);
+		expect(t.bot.output().slice(from)).not.toMatch(/guilds: joined/);
 		// and the bot answers on both shards after the restart
 		for (const shard of [0, 1]) {
 			const { channel, member } = guildOn(shard);
@@ -77,7 +75,7 @@ describe("edge with two shards", () => {
 			t.bot
 				.output()
 				.slice(from)
-				.match(/\[guild\] joined/g),
+				.match(/guilds: joined/g),
 		).toHaveLength(2);
 	}, 40_000);
 
@@ -113,7 +111,7 @@ describe("edge with two shards", () => {
 		expect(a.lines).toEqual([]);
 		await vi.waitFor(() =>
 			expect(t.bot.edgeOutput()).toMatch(
-				/gateway client error: shard\(s\) 0,1 already have a bot process/,
+				/edge gateway: closed a broken bot connection reason="shard\(s\) 0,1 already have a bot process"/,
 			),
 		);
 
@@ -122,7 +120,7 @@ describe("edge with two shards", () => {
 		await b.closed;
 		await vi.waitFor(() =>
 			expect(t.bot.edgeOutput()).toMatch(
-				/gateway client error: intents not allowed/,
+				/edge gateway: closed a broken bot connection reason="intents not allowed/,
 			),
 		);
 
@@ -222,7 +220,7 @@ describe("edge with two bot processes", () => {
 		});
 		await vi.waitFor(() =>
 			expect(t.bot.edgeOutput()).toMatch(
-				/edge: refused gateway opcode 4/,
+				/edge gateway: refused a bot message reason="opcode 4/,
 			),
 		);
 		const metrics = await (
@@ -260,7 +258,7 @@ describe("edge with two bot processes", () => {
 			});
 		await vi.waitFor(() =>
 			expect(t.bot.edgeOutput()).toMatch(
-				/edge: refused gateway member request cap/,
+				/edge gateway: refused a bot message reason="member request cap/,
 			),
 		);
 		await vi.waitFor(() => expect(chunks()).toBe(5));
@@ -271,7 +269,7 @@ describe("edge with two bot processes", () => {
 		sock.destroy();
 		await vi.waitFor(() =>
 			expect(t.bot.edgeOutput()).toMatch(
-				/bot process left, closing shard\(s\) 1/,
+				/bot process left, closing its shards shards=1/,
 			),
 		);
 		const afterLeave = await (
@@ -315,9 +313,7 @@ describe("edge with the launcher and two bot processes", () => {
 			// each process has its own gateway connection, so the other process can still be
 			// reading its GUILD_CREATEs when this one gets the ip!stats MESSAGE_CREATE; the
 			// join is logged as the GUILD_CREATE is applied
-			await t.bot.waitForOutput(
-				new RegExp(`\\[guild\\] joined guild=${id}`),
-			);
+			await t.bot.waitForOutput(new RegExp(`guilds: joined guild=${id}`));
 		}
 		const { channel, member } = made[0]!;
 		const start = t.discord.mark();

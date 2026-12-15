@@ -1,7 +1,9 @@
 // speedrun.com's API (https://github.com/speedruncomorg/api): only the fields used here.
 
 import { fetchJson } from "../../../lib/fetch-json";
-import { log } from "../../../observability/log";
+import { logger } from "../../../observability/log";
+
+const log = logger("speedrun");
 
 export type Category = {
 	id: string;
@@ -48,7 +50,7 @@ export async function gamesByAbbreviation(
 	const res = await fetchJson<{
 		data: (Game & { categories: { data: Category[] } })[];
 	}>`https://www.speedrun.com/api/v1/games?abbreviation=${abbreviation}&embed=categories`;
-	log.debug("speedrun: got games", { ms: Date.now() - start });
+	log.debug("games loaded", { took_ms: Date.now() - start });
 	return res.data;
 }
 
@@ -58,7 +60,7 @@ export async function gameCategories(gameId: string): Promise<Category[]> {
 	const res = await fetchJson<{
 		data: Category[];
 	}>`https://www.speedrun.com/api/v1/games/${gameId}/categories`;
-	log.debug("speedrun: got categories", { ms: Date.now() - start });
+	log.debug("categories loaded", { took_ms: Date.now() - start });
 	return res.data.filter((cat) => cat.type === "per-game");
 }
 

@@ -11,6 +11,9 @@ import {
 	sharedIdentifyThrottler,
 } from "../../../src/edge/gateway.ts";
 
+/** a logger that prints nothing */
+const quiet = { error() {}, warn() {}, info() {}, debug() {} };
+
 /** Discord's answer to GET /gateway/bot: one shard. */
 const GATEWAY_BOT: RESTGetAPIGatewayBotResult = {
 	url: "wss://unused",
@@ -69,7 +72,7 @@ describe("gateway relay", () => {
 		const { server } = createGatewayRelay({
 			token: "unused",
 			upstream: discord.upstream,
-			log: () => {},
+			log: quiet,
 		});
 		await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
 		const port = (server.address() as AddressInfo).port;
@@ -124,7 +127,7 @@ describe("gateway relay, Discord failing once", () => {
 		const { server } = createGatewayRelay({
 			token: "unused",
 			upstream: discord.upstream,
-			log: () => {},
+			log: quiet,
 		});
 		await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
 		const port = (server.address() as AddressInfo).port;

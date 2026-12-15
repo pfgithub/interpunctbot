@@ -1,4 +1,6 @@
-import { log } from "../observability/log";
+import { logger } from "../observability/log";
+
+const log = logger("repeated edits");
 
 /**
  * Runs `edit` now and then `intervalMs` after each run finishes, so two runs never overlap:
@@ -15,7 +17,7 @@ export function repeatEdits(
 		try {
 			await edit();
 		} catch (e) {
-			log.warn("edit message failed (this stops the edits)", { err: e });
+			log.warn("edit failed, stopping the edits", { err: e });
 			ended = true;
 		}
 		if (!ended) timer = setTimeout(() => void run(), intervalMs);

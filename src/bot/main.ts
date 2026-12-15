@@ -14,8 +14,10 @@ import type { Feature } from "./framework/feature";
 import { createRest } from "../transport/edge-rest";
 import { isFirstProcess } from "../transport/bot-process";
 import { DiscordRest } from "../transport/discord-rest";
-import { log } from "../observability/log";
+import { logger } from "../observability/log";
 import { env } from "../env";
+
+const log = logger("bot");
 
 const genDocs = process.argv.includes("--gen-docs");
 const skip = env.test || genDocs;
@@ -27,7 +29,7 @@ async function main(): Promise<void> {
 	const { createBot, startBot } = await import("./app");
 	const bot = createBot({ extendFeatures: extraFeatures() });
 	if (!genDocs) return startBot(bot);
-	log.info("Generating docs now");
+	log.info("generating docs");
 	const arg = process.argv[process.argv.indexOf("--gen-docs") + 1];
 	const out = arg && !arg.startsWith("-") ? arg : "website";
 	const { generateSite } = await import("../docs/sitegen");
@@ -57,6 +59,6 @@ function extraFeatures(): Extend | undefined {
 }
 
 main().catch((e: unknown) => {
-	log.error("the bot could not start", { err: e });
+	log.error("could not start", { err: e });
 	process.exit(1);
 });

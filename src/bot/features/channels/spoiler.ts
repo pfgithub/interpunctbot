@@ -2,8 +2,10 @@
 // attached to it with its text, both hidden, and deletes the command; the slash command
 // posts only the file.
 
-import { log } from "../../../observability/log";
+import { logger } from "../../../observability/log";
 import { arg, command, defer, fail, none, raw, reply } from "../../framework";
+
+const log = logger("spoiler");
 
 async function download(url: string): Promise<Uint8Array> {
 	const res = await fetch(url);
@@ -55,7 +57,7 @@ const spoilerText = command({
 		await ctx.discord
 			.deleteMessages(ctx.channelId, [msg.id])
 			.catch((e: unknown) =>
-				log.warn("spoiler: deleting the command failed", { err: e }),
+				log.warn("deleting the command failed", { err: e }),
 			);
 		return none;
 	},

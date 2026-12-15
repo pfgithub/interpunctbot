@@ -24,7 +24,7 @@ import {
 	performance,
 	type EventLoopUtilization,
 } from "node:perf_hooks";
-import { log } from "./log";
+import { logger } from "./log";
 import { env } from "../env";
 import { matchRoute } from "../lib/discord-routes";
 import { REST_REFUSALS, type RestRefusal } from "../edge/protocol";
@@ -35,6 +35,8 @@ import {
 	Histogram,
 	Registry,
 } from "../lib/prometheus";
+
+const log = logger("metrics");
 
 /** This process's metrics; startMetrics() serves them. */
 export const registry = new Registry(2000);
@@ -515,15 +517,11 @@ export function startMetrics(opts: {
 				"content-type": "text/plain; version=0.0.4; charset=utf-8",
 			}).end(body);
 		} catch (e) {
-			log.error("metrics: render failed", { err: e });
+			log.error("render failed", { err: e });
 			res.writeHead(500).end();
 		}
 	});
-	server.on("error", (e) =>
-		log.error("metrics: server error", { port, err: e }),
-	);
-	server.listen(port, host, () =>
-		log.info("metrics: listening", { host, port }),
-	);
+	server.on("error", (e) => log.error("server failed", { port, err: e }));
+	server.listen(port, host, () => log.info("listening", { host, port }));
 	server.unref();
 }

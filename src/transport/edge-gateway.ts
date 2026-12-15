@@ -12,11 +12,13 @@ import {
 	type GatewayPresenceUpdateData,
 	type GatewaySendPayload,
 } from "discord-api-types/v10";
-import { log } from "../observability/log";
+import { logger } from "../observability/log";
 import { edgeSocketPath } from "../edge/socket-path";
 import type { BotToEdge, EdgeToBot, ShardEvent } from "../edge/protocol";
 import { env } from "../env";
 import { botProcess } from "./bot-process";
+
+const log = logger("gateway");
 
 /** The presence the shards identify with; the "ip!help on N servers" activity follows once ready (src/bot/events/activity.ts). */
 const INITIAL_PRESENCE: GatewayPresenceUpdateData = {
@@ -146,8 +148,8 @@ export class EdgeGateway extends EventEmitter<EdgeGatewayEvents> {
 					return reject(
 						new Error("the edge closed the gateway connection"),
 					);
-				log.info(
-					"The edge's gateway connection closed; exiting so the bot restarts with it.",
+				log.warn(
+					"the edge closed the connection, exiting to restart with it",
 				);
 				process.exit(1);
 			});

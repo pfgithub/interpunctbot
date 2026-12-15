@@ -44,7 +44,7 @@ describe("/settings → General", () => {
 	}
 
 	it("/set is gone: only /settings is registered, with no options", async () => {
-		await t.bot.waitForOutput(/Slash commands up to date!/);
+		await t.bot.waitForOutput(/slash commands: up to date/);
 		const posted = t.discord.calls.filter(
 			(c) => c.route === "POST /applications/:app/commands",
 		);

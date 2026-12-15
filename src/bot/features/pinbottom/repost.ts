@@ -3,7 +3,7 @@
 // posts it once the 5 seconds are over.
 
 import type * as d from "discord-api-types/v10";
-import { log } from "../../../observability/log";
+import { logger } from "../../../observability/log";
 import { mentionsIn } from "../../../lib/allowed-mentions";
 import {
 	designLayout,
@@ -12,6 +12,8 @@ import {
 	type BackgroundCtx,
 } from "../../framework";
 import { pinbottomOf, updatePinbottom } from "./storage";
+
+const log = logger("pinbottom");
 
 const THROTTLE_MS = 5000;
 
@@ -38,7 +40,7 @@ export async function repost(
 		if (!fromTimer)
 			setTimeout(() => {
 				repost(ctx, channelId, true).catch((e: unknown) =>
-					log.warn("pinbottom failed", { err: e }),
+					log.warn("reposting failed", { err: e }),
 				);
 			}, THROTTLE_MS);
 		return;
@@ -62,7 +64,7 @@ export async function repost(
 			.deleteMessages(channelId, [p.lastestPinBottom])
 			// deleted already, or no permission: the new copy is remembered all the same
 			.catch((e: unknown) =>
-				log.warn("pinbottom: the previous copy wasn't deleted", {
+				log.warn("deleting the previous copy failed", {
 					err: e,
 				}),
 			);
@@ -81,6 +83,6 @@ export async function onMessage(
 		await repost(ctx, msg.channel_id);
 	} catch (e) {
 		// a channel it can't post in any more must not stop the command
-		log.warn("pinbottom failed", { err: e });
+		log.warn("reposting failed", { err: e });
 	}
 }

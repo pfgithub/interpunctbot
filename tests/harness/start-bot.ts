@@ -397,19 +397,19 @@ export async function startBot(
 		}
 	};
 	const waitUntilReady = async (from: number) => {
-		// every bot process prints Ready (several behind the launcher)
+		// every bot process logs "bot: ready" (several behind the launcher)
 		await bot.waitForOutput(
 			new RegExp(
-				`(^<\\d>Ready( |$)[\\s\\S]*){${opts.botProcesses ?? 1}}`,
+				`(^<\\d>bot: ready( |$)[\\s\\S]*){${opts.botProcesses ?? 1}}`,
 				"m",
 			),
 			20_000,
 			from,
 		);
-		// slash command registration runs after Ready; let it finish so its REST calls
+		// slash command registration runs after ready; let it finish so its REST calls
 		// don't land in the first test's window
 		await bot.waitForOutput(
-			/^<\d>(Slash commands up to date!|Not updating slash commands)/m,
+			/^<\d>slash commands: (up to date|not syncing)/m,
 			20_000,
 			from,
 		);
@@ -481,7 +481,7 @@ export async function startBot(
 			const from = out.length;
 			proc = spawnBot();
 			if (restartOpts?.ready === false)
-				await bot.waitForOutput(/^<\d>Ready( |$)/m, 20_000, from);
+				await bot.waitForOutput(/^<\d>bot: ready( |$)/m, 20_000, from);
 			else await waitUntilReady(from);
 		},
 		async stop() {

@@ -2,7 +2,7 @@
 
 import { durationFormat, uptimeFormat } from "../../../lib/duration-format";
 import { readySince } from "../../uptime";
-import { log } from "../../../observability/log";
+import { logger } from "../../../observability/log";
 import {
 	allProcessCounts,
 	type ProcessCounts,
@@ -16,6 +16,8 @@ import {
 	type Ctx,
 } from "../../framework";
 import { snowflakeTime } from "../../../lib/snowflake";
+
+const log = logger("stats");
 
 /** `<t:…:R> <t:…>`: a time as Discord shows it to each reader, relative and absolute. */
 const when = (ms: number) => {
@@ -129,7 +131,7 @@ async function totals(): Promise<{
 			processes: stats,
 		};
 	} catch (e) {
-		log.warn("stats: could not collect process stats", { err: e });
+		log.warn("collecting the process stats failed", { err: e });
 		return { servers: -1, users: -1, processes: [] };
 	}
 }

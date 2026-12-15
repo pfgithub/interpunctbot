@@ -6,15 +6,17 @@ import {
 import type { Bot } from "../app";
 import { listingToken } from "../../config";
 import { totalGuildCount } from "../../observability/stats-ipc";
-import { log } from "../../observability/log";
+import { logger } from "../../observability/log";
 import { env } from "../../env";
+
+const log = logger("activity");
 
 /** Set the bot's status (the server count) and post the count to the bot listings. */
 export async function updateActivity({
 	gateway,
 	guildState,
 }: Pick<Bot, "gateway" | "guildState">): Promise<void> {
-	log.debug("posting activity");
+	log.debug("posting");
 	const botId = guildState.botUserId;
 	if (botId) {
 		const count = await totalGuildCount();
@@ -54,7 +56,8 @@ export async function updateActivity({
 					body: JSON.stringify({ guildCount: count }),
 				},
 			);
-			log.info("discord.bots.gg server count posted", {
+			log.info("server count posted", {
+				site: "discord.bots.gg",
 				status: fres.status,
 			});
 		}
@@ -74,8 +77,11 @@ export async function updateActivity({
 					}),
 				},
 			);
-			log.info("top.gg server count posted", { status: fres.status });
+			log.info("server count posted", {
+				site: "top.gg",
+				status: fres.status,
+			});
 		}
 	}
-	log.debug("activity posted");
+	log.debug("posted");
 }

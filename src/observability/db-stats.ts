@@ -15,12 +15,14 @@
 
 import { db, isPostgres } from "../db/knex";
 import { TABLES } from "../db/tables";
-import { log } from "./log";
+import { logger } from "./log";
 import { Gauge } from "../lib/prometheus";
 import { registry } from "./metrics";
 import { env } from "../env";
 import type { UsageMetric } from "./command-usage";
 import { DAY_MS, utcDate, utcDay } from "../lib/utc-day";
+
+const log = logger("stats");
 
 const DEFAULT_INTERVAL_MS = 15 * 60_000;
 const TABLE = "stats_daily";
@@ -388,9 +390,7 @@ export function startStats(opts: StatsOptions): void {
 		}
 	};
 	const tick = () => {
-		run().catch((e: unknown) =>
-			log.warn("stats: update failed", { err: e }),
-		);
+		run().catch((e: unknown) => log.warn("update failed", { err: e }));
 	};
 	setTimeout(tick, Math.min(intervalMs, 30_000)).unref();
 	setInterval(tick, intervalMs).unref();

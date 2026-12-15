@@ -22,7 +22,7 @@ import { INTENTS, type EdgeToBot } from "./protocol";
 import { GuildCounter } from "./guilds";
 import { InteractionTracker } from "./interactions";
 import { RateWindows } from "./rate-windows";
-import { log as logger } from "../observability/log";
+import { logger, type Logger } from "../observability/log";
 import {
 	GatewayDispatchEvents,
 	GatewayOpcodes,
@@ -86,7 +86,7 @@ export type GatewayRelayOptions = {
 	/** e.g. https://discord.com/api */
 	upstream: string;
 	totalShards?: number;
-	log?: (line: string) => void;
+	log?: Logger;
 	/** Shared with the REST proxy, which sees the responses (interaction latency). */
 	interactions?: InteractionTracker;
 };
@@ -121,7 +121,7 @@ export function sharedIdentifyThrottler(): (
 export function createGatewayRelay(opts: GatewayRelayOptions): {
 	server: net.Server;
 } {
-	const log = opts.log ?? ((line) => logger.info(line));
+	const log = opts.log ?? logger("edge gateway");
 	let connections = 0;
 	const rest = new REST({ api: opts.upstream }).setToken(opts.token);
 	const interactions = opts.interactions ?? new InteractionTracker();
@@ -142,10 +142,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 	};
 	const refreshSessionBudget = () => {
 		loadGatewayBot().catch((e: unknown) =>
-			log(
-				"edge: could not read the identify budget: " +
-					(e instanceof Error ? e.message : String(e)),
-			),
+			log.warn("reading the identify budget failed", { err: e }),
 		);
 	};
 	// member requests (op 8) per guild
@@ -167,7 +164,9 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 				return opts.totalShards;
 			}
 			const info = await loadGatewayBot();
-			log(`edge: Discord recommends ${info.shards} shard(s)`);
+			log.info("Discord recommends a shard count", {
+				shards: info.shards,
+			});
 			return info.shards;
 		})();
 		// a failed answer isn't kept: the next hello asks Discord again
@@ -182,7 +181,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 	const owned = new Set<number>();
 
 	const refuse = (reason: string) => {
-		log("edge: refused gateway " + reason);
+		log.warn("refused a bot message", { reason });
 		metrics.refused.inc({ reason: "gateway" });
 	};
 
@@ -210,7 +209,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 			}
 		};
 		const fail = (why: string) => {
-			log("edge: gateway client error: " + why);
+			log.warn("closed a broken bot connection", { reason: why });
 			metrics.refused.inc({ reason: "gateway" });
 			sock.destroy();
 		};
@@ -247,19 +246,16 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 				owned.delete(id);
 			}
 			if (manager) {
-				log(
-					`edge: bot process left, closing shard(s) ${shardIds.join(",")}`,
-				);
+				log.info("bot process left, closing its shards", {
+					shards: shardIds.join(","),
+				});
 				Promise.resolve(
 					manager.destroy({
 						code: 1000,
 						reason: "bot process disconnected",
 					}),
 				).catch((e: unknown) =>
-					log(
-						"edge: closing the shards failed: " +
-							(e instanceof Error ? e.message : String(e)),
-					),
+					log.warn("closing the shards failed", { err: e }),
 				);
 				manager = undefined;
 			}
@@ -359,7 +355,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 					shard: String(shardId),
 					event: "closed",
 				});
-				log(`edge: shard ${shardId} closed (${code})`);
+				log.info("shard closed", { shard: shardId, code });
 				write({
 					t: "event",
 					event: "closed",
@@ -385,7 +381,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 				},
 			);
 			const relayError = (error: Error, shardId: number) => {
-				log(`edge: shard ${shardId} error: ${error.message}`);
+				log.warn("shard error", { shard: shardId, err: error });
 				write({
 					t: "event",
 					event: "error",
@@ -402,7 +398,10 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 					return;
 				relayError(error, shardId);
 			});
-			log(`edge: starting shard(s) ${shardIds.join(",")} of ${count}`);
+			log.info("starting shards", {
+				shards: shardIds.join(","),
+				of: count,
+			});
 			await m.connect();
 			// the identifies just used come off the budget
 			refreshSessionBudget();

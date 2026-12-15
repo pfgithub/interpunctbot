@@ -1,15 +1,33 @@
-// Logging: structured logs to journald.
+// Logging: one line per event, to journald.
 //
-//   log.info("left guild", {guild: id})   →   "left guild guild=123"
+//   const log = logger("slash commands");
+//   log.info("added", { command: "help" })   →   "<6>slash commands: added command=help process=0"
 //
-// One line per event: a fixed message, then key=value fields (values with spaces or quotes
-// are JSON-quoted). Fields are ids, names from the code, counts and error messages; never
-// message content or anything else a user typed.
+// A line is "area: event", then key=value fields:
+//   - area: what the module is about, a few lowercase words, one logger per module
+//     ("slash commands", "guild data", "edge proxy").
+//   - event: what happened, lowercase, no values in it ("ready", "joined", "delete failed").
+//     Values go in fields, so the same event always reads the same.
+//   - fields: ids by what they are (guild, channel, user, message, role, shard), `err` for an
+//     error (its message on the line, its stack after it at warn and error), counts and
+//     names from the code, units in the name (`wait_ms`, `age_days`). Never message content
+//     or anything else a user typed. Values with spaces, quotes or `=` are JSON-quoted.
+//
+// Levels:
+//   - error: something is broken and needs someone to look (a bug, lost work or data).
+//   - warn: something failed and was handled (Discord refused, a retry, a fallback); worth a
+//     look when it keeps happening.
+//   - info: what the bot did that changes its state or the world: start, ready, stop,
+//     servers joined and left, commands synced, data deleted.
+//   - debug: detail for debugging, printed only with INTERPUNCT_DEBUG.
 //
 // Every line goes to stdout in journald's format: a syslog priority prefix (`<3>` error, `<4>`
 // warning, `<6>` info, `<7>` debug), which journald stores as PRIORITY (`journalctl -u
 // interpunct -p warning`), and the process as `process=N` (the bot process index, or
 // "launcher"): all of them share one journal. Tests and development see the same lines.
+// (journald's native protocol would make fields real journal fields, but it needs a Unix
+// datagram socket, which Node doesn't have; `journalctl -u interpunct -g 'guild=123'` finds
+// a field.)
 
 import { env } from "../env";
 
@@ -23,15 +41,23 @@ const PRIORITY: Record<Level, number> = {
 
 export type LogFields = Record<string, unknown>;
 
-export const log = {
-	error: (msg: string, fields?: LogFields): void =>
-		write("error", msg, fields),
-	warn: (msg: string, fields?: LogFields): void => write("warn", msg, fields),
-	info: (msg: string, fields?: LogFields): void => write("info", msg, fields),
-	debug: (msg: string, fields?: LogFields): void => {
-		if (env.debug) write("debug", msg, fields);
-	},
-};
+export type Logger = Record<Level, (event: string, fields?: LogFields) => void>;
+
+/** The logger of one area: its lines read "area: event fields…". */
+export function logger(area: string): Logger {
+	const line =
+		(level: Level) =>
+		(event: string, fields?: LogFields): void => {
+			if (level !== "debug" || env.debug)
+				write(level, `${area}: ${event}`, fields);
+		};
+	return {
+		error: line("error"),
+		warn: line("warn"),
+		info: line("info"),
+		debug: line("debug"),
+	};
+}
 
 let processName = "";
 
@@ -39,6 +65,8 @@ let processName = "";
 export function setLogProcess(name: string): void {
 	processName = name;
 }
+
+const commandLog = logger("commands");
 
 /**
  * One short line per command: ids and the matched command ("help", "/slash path",
@@ -50,7 +78,7 @@ export function logCommand(fields: {
 	user: string | undefined;
 	command: string;
 }): void {
-	log.info("[cmd]", fields);
+	commandLog.info("run", fields);
 }
 
 /** Format a line (exported for tests). Errors in fields become their message; stacks follow. */

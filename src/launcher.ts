@@ -6,10 +6,12 @@
 import { fork, type ChildProcess } from "child_process";
 import { appPath } from "./paths";
 import { botProcessFlags } from "./launcher-flags";
-import { log, setLogProcess } from "./observability/log";
+import { logger, setLogProcess } from "./observability/log";
 import { env } from "./env";
 import { logUnhandledRejections, onShutdown } from "./lib/shutdown";
 import { createStatsCollector } from "./observability/stats-ipc";
+
+const log = logger("launcher");
 
 /** How long after a bot process exits the launcher starts it again. */
 const RESTART_DELAY_MS = 5000;
@@ -37,12 +39,12 @@ const start = (index: number) => {
 		env: { ...process.env, INTERPUNCT_BOT_PROCESS: `${index}/${count}` },
 	});
 	botProcesses.set(index, child);
-	log.info("launched bot process", { bot_process: index, of: count });
+	log.info("started a bot process", { bot_process: index, of: count });
 	stats.listen(index, child);
 	child.on("exit", (code) => {
 		if (botProcesses.get(index) === child) botProcesses.delete(index);
 		if (stopping) return;
-		log.error("bot process exited", { bot_process: index, code });
+		log.error("a bot process exited", { bot_process: index, code });
 		setTimeout(() => {
 			if (!stopping) start(index);
 		}, RESTART_DELAY_MS);

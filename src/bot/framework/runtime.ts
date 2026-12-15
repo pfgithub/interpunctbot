@@ -26,7 +26,7 @@ import { markupToDiscord } from "../../docs/markup/discord";
 import { confirmAllDocs } from "../../docs/confirm";
 import { searchHelp } from "../../docs/help-index";
 import { ownGet } from "../../lib/safekeys";
-import { log } from "../../observability/log";
+import { logger } from "../../observability/log";
 import { slashFormOfTextCommand } from "../../docs/slash-forms";
 import {
 	countEvent,
@@ -47,6 +47,8 @@ import { SensitivePictures } from "./sensitive";
 import { Framework } from "./framework";
 import { stripPosition, wireMentions } from "./message";
 import { wireView, wireViewFiles } from "./view";
+
+const log = logger("sensitive pictures");
 
 function userOf(cdn: DiscordRest["cdn"], u: d.APIUser): DiscordUser {
 	return {
@@ -97,13 +99,10 @@ export function createFramework({
 	 * the bot (src/bot/app.ts) passes it the Message Update events.
 	 */
 	const sensitivePictures = new SensitivePictures(async (channelId, id) => {
-		log.warn(
-			"deleting a message whose picture Discord marked as sensitive",
-			{
-				channel: channelId,
-				message: id,
-			},
-		);
+		log.warn("deleting a message Discord marked as sensitive", {
+			channel: channelId,
+			message: id,
+		});
 		try {
 			await rest.call("DELETE /channels/:channel/messages/:message", {
 				params: { channel: channelId, message: id },

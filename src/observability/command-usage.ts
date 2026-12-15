@@ -23,10 +23,12 @@
 
 import { deleteInBatches } from "../db/batch-delete";
 import { db, isPostgres } from "../db/knex";
-import { log } from "./log";
+import { logger } from "./log";
 import { commandFinished, retentionDeleted, usageEvent } from "./metrics";
 import { env } from "../env";
 import { utcDate, utcDay } from "../lib/utc-day";
+
+const log = logger("usage");
 
 /** How a command was invoked. */
 export type InvocationKind =
@@ -280,7 +282,7 @@ async function doFlush(): Promise<void> {
 		);
 		retentionDeleted("usage_daily", deleted);
 		if (deleted)
-			log.info("usage: deleted old rows", {
+			log.info("deleted old rows", {
 				rows: deleted,
 				older_than_days: RETENTION_DAYS,
 			});
@@ -310,7 +312,7 @@ export function startUsage(index: number): void {
 	const flushMs = seconds ? seconds * 1000 : DEFAULT_FLUSH_MS;
 	setInterval(() => {
 		flushUsage().catch((e: unknown) =>
-			log.error("usage flush failed", { err: e }),
+			log.error("saving the counts failed", { err: e }),
 		);
 	}, flushMs).unref();
 }

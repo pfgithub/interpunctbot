@@ -14,7 +14,7 @@ import { Policy, normalizePath } from "./policy";
 import * as metrics from "./metrics";
 import { REFUSED_HEADER, type RestRefusal } from "./protocol";
 import type { InteractionTracker } from "./interactions";
-import { log as logger } from "../observability/log";
+import { logger, type Logger } from "../observability/log";
 import type { MatchedRoute, RouteKey } from "../lib/discord-routes";
 
 /**
@@ -49,7 +49,7 @@ export type RestProxyOptions = {
 	upstream: string;
 	token: string;
 	policy: Policy;
-	log?: (line: string) => void;
+	log?: Logger;
 	/** Logs every forwarded call's status and route (INTERPUNCT_EDGE_DEBUG). */
 	debug?: boolean;
 	/** Shared with the gateway relay, which sees the interactions arrive. */
@@ -118,7 +118,7 @@ export function rewriteMultipart(
 export function createRestProxy(opts: RestProxyOptions): {
 	server: http.Server;
 } {
-	const log = opts.log ?? ((line) => logger.info(line));
+	const log = opts.log ?? logger("edge proxy");
 	/** Refuses a request for a route the policy allows, for `reason`. */
 	const refuseRoute = (
 		res: http.ServerResponse,
@@ -132,7 +132,7 @@ export function createRestProxy(opts: RestProxyOptions): {
 			method: m.method,
 			route: m.template,
 		});
-		log(`edge: refused ${reason}: ${m.method} ${m.template}`);
+		log.warn("refused", { reason, method: m.method, route: m.template });
 		// a refused initial response counts as `refused`, not later as `unanswered`
 		if (m.key === CALLBACK_ROUTE)
 			// the callback route has an :interaction param
@@ -151,16 +151,17 @@ export function createRestProxy(opts: RestProxyOptions): {
 			method: "_unmatched",
 			route: "_unmatched",
 		});
-		log(`edge: refused route not allowed: ${method} ${shown}`);
+		log.warn("refused", {
+			reason: "route not allowed",
+			method,
+			route: shown,
+		});
 		answerRefused(res, "route", "route not allowed");
 	};
 
 	const server = http.createServer((req, res) => {
 		handle(req, res).catch((e: unknown) => {
-			log(
-				"edge: proxy error " +
-					(e instanceof Error ? e.message : String(e)),
-			);
+			log.error("proxying failed", { err: e });
 			if (!res.headersSent) {
 				const body = JSON.stringify({
 					message: "interpunct-edge: upstream error",
@@ -223,9 +224,10 @@ export function createRestProxy(opts: RestProxyOptions): {
 				if (!verdict.ok) refusal = verdict.reason;
 				else if (verdict.pingsDropped) {
 					metrics.mentionsCapped.inc();
-					log(
-						`edge: mention cap reached, pings dropped: ${m.method} ${m.template}`,
-					);
+					log.info("mention cap reached, pings dropped", {
+						method: m.method,
+						route: m.template,
+					});
 				}
 				return payload;
 			};
@@ -282,7 +284,12 @@ export function createRestProxy(opts: RestProxyOptions): {
 		metrics.restForwarded.inc({
 			status: `${Math.floor(up.statusCode / 100)}xx`,
 		});
-		if (opts.debug) log(`edge: ${up.statusCode} ${m.method} ${m.template}`);
+		if (opts.debug)
+			log.info("forwarded", {
+				status: up.statusCode,
+				method: m.method,
+				route: m.template,
+			});
 		const outHeaders = forwardedHeaders(up.headers);
 		delete outHeaders["set-cookie"];
 		const respBody = Buffer.from(await up.body.arrayBuffer());
