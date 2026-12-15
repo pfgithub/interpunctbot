@@ -24,6 +24,7 @@ import {
 } from "./grant";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import { shownName } from "../../../lib/shown-name";
+import type { RoleId, UserId } from "../../../lib/snowflake";
 
 const CONFIRM = "✅";
 const CONFIRM_WITHIN_MS = 60 * 1000;
@@ -174,7 +175,11 @@ async function giveConfirmed(
 	);
 	const asRanker = {
 		...ctx,
-		user: { id: ranker.id, roles: ranker.member.roles },
+		// the reaction's member, from Discord's payload: branded here
+		user: {
+			id: ranker.id as UserId,
+			roles: ranker.member.roles as RoleId[],
+		},
 	};
 	for (const role of ranked) {
 		if (role.deleted) return fail(raw(":x: Role not found."));

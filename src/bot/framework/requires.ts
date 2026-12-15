@@ -243,7 +243,8 @@ async function runnerDenial(
 	if (perm !== "manage_server") return await need();
 	// a member with the stored bot manager role, which doesn't count, is told why
 	const role = await guild.settings.loadManageBotRole();
-	if (!role || !roles.includes(role)) return await need();
+	if (!role || !(roles as readonly string[]).includes(role))
+		return await need();
 	const named = roleDisplay(ctx.guilds, guild.id, role);
 	return md`You need the **Manage Server** permission to ${await action()}. The ${raw(named)} role doesn't count anymore, because I no longer have a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles.`;
 }
