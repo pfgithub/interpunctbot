@@ -1,6 +1,7 @@
 // Posting a picture to see what Discord makes of it, and asking Discord to refresh signed
 // links: on the bot's own REST client, so the reports show what Discord sent back.
 
+import { durationFormat } from "../../../lib/duration-format";
 import { sleep } from "../../../lib/sleep";
 import { ComponentType, MessageFlags } from "discord-api-types/v10";
 import type { Bot } from "../../app";
@@ -71,7 +72,7 @@ export async function postAndReport(
 		});
 		const now = describePictures(m);
 		lines.push(
-			`**${s.label}** (message ${s.id}), 4 seconds later:`,
+			`**${s.label}** (message ${s.id}), ${durationFormat(LOAD_WAIT_MS)} later:`,
 			...now,
 		);
 		watches.watchMessage(s.id, channelId, s.label, now.join("\n"));

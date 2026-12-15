@@ -200,7 +200,7 @@ export class GuildState {
 		const E = GatewayDispatchEvents;
 		core.on(E.Ready, ({ data, shardId }) => this.ready(shardId, data));
 		core.on(E.GuildCreate, ({ data, shardId }) => {
-			if ((data as { unavailable?: boolean }).unavailable) return;
+			if (data.unavailable) return;
 			this.guildCreated(shardId, data);
 		});
 		core.on(E.GuildUpdate, ({ data }) => {
@@ -382,7 +382,7 @@ export class GuildState {
 		return this.guilds.get(guildId)?.name;
 	}
 
-	/** The server's owner; undefined if the guild isn't known. */
+	/** The server's owner; undefined if the guild isn't known or is unavailable. */
 	ownerId(guildId: GuildId): UserId | undefined {
 		const g = this.guilds.get(guildId);
 		return g && g.available ? g.ownerId : undefined;

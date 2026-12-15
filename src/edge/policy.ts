@@ -31,7 +31,7 @@ import {
 } from "../lib/discord-routes";
 import { RateWindows } from "./rate-windows";
 import { everyonePings } from "../lib/allowed-mentions";
-import { isRecord as isObject } from "../lib/is-record";
+import { isRecord } from "../lib/is-record";
 import { isSnowflake } from "../lib/snowflake";
 
 const HOUR_MS = 60 * 60_000;
@@ -111,7 +111,7 @@ export class Policy {
 	): MessageVerdict {
 		if (m.info.message !== "interaction")
 			return this.checkMentions(m, body, now);
-		if (!isObject(body) || !ANSWER_TYPES.has(body.type))
+		if (!isRecord(body) || !ANSWER_TYPES.has(body.type))
 			return { ok: false, reason: "unknown interaction response type" };
 		// only these two response types carry a message
 		if (
@@ -134,11 +134,11 @@ export class Policy {
 			body,
 			pingsDropped,
 		});
-		if (!isObject(msg)) return send(msg);
+		if (!isRecord(msg)) return send(msg);
 		const am = msg.allowed_mentions;
 		if (am == null)
 			return send({ ...msg, allowed_mentions: { parse: [] } });
-		if (!isObject(am))
+		if (!isRecord(am))
 			return { ok: false, reason: "allowed_mentions is not an object" };
 		const parse = am.parse ?? [];
 		if (

@@ -78,7 +78,6 @@ After the groups: new top-level commands (a user context menu "inter·punct"), t
 - Rank roles stored before the port that are managed or @everyone still fail when given.
 - Lists and quickrank product questions: lists edit turns a text command into a list; no edit for text commands; any 8 alphanumerics pass as a pastebin link; the first stored name wins; the backtick newline quirk (one decision for lists and quickrank).
 - Before the first v2 upgrade of a message with a poll or attachments: the upgrade doesn't send `poll: null` (400), and old attachments stay hidden on an upgraded message; test a deferred upgrade on a dev bot. Also unvalidated: `default_values` count vs min/max, and `min_values` ≥ 1 for required modal selects.
-- Docs: `/help/start` says the bot's role must be above "the members it bans" (should be: above those members' roles); `ticket category`'s third common-problems fix doesn't say which permissions to turn on; "permission overrides" → "overwrite" in `autodelete add channel`; debug and owner pages are public (no hidden docs flag).
 
 ## Follow-ups in code
 
@@ -90,7 +89,7 @@ Found during the cleanup and not yet done. Small; any task touching the code can
 - `GuildState` member counts have no floor at 0 and survive while a guild is unavailable (the edge floors its own count).
 - The edge could drop `GUILD_CREATE` members other than the bot's before relaying (CPU and transient memory only).
 - Edge sockets use named pipes on native Windows (E2), not yet run on real Windows: on the first run, watch for "REST proxy listening on \\?\pipe\…". Check which npm Dependabot uses (the lockfile needs npm ≥ 11.11).
-- Data deletion: the schedule-insert retry is in memory, so a restart during a database outage loses that guild's deletion; a re-invite during process 0's deleting transaction plus a load in process 1 can re-cache deleted settings (a per-guild generation number would fix it). The reconciliation's `scheduled` metric counts ignored inserts; dry-run logs the full list on every start; no alert rule yet (E3).
+- Data deletion: the schedule-insert retry is in memory, so after a restart during a database outage only the startup reconciliation records that guild's deletion (none with `reconcileRemovedGuilds` off); a re-invite during process 0's deleting transaction plus a load in process 1 can re-cache deleted settings (a per-guild generation number would fix it). The reconciliation's `scheduled` metric counts ignored inserts; dry-run logs the full list on every start; no alert rule yet (E3).
 - The demo's WebSocket has no Origin check (any page in the browser can drive it); interaction payloads send `authorizing_integration_owners: {}` where Discord sends `{"0": guild_id}` (also in the tests' fake); `interaction_metadata` lacks target fields.
 - A failed reminder's error report lost `user_id`: needs a per-feature error-context hook in `timers.ts`.
 - Stored timed events run in process 0, often not the guild's owner; consider routing a feature's event to the owning process.

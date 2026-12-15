@@ -6,7 +6,7 @@ import { arg, command, defer, raw, reply, type Command } from "../../framework";
 import { linkAsTyped, signature, unsigned } from "./links";
 import { describePictures } from "./message-pictures";
 import { postAndReport, postPicture, refreshLinks } from "./posting";
-import { WATCH_MS, type Watches } from "./watch";
+import { WATCH_FOR, WATCH_MS, type Watches } from "./watch";
 
 /** only the bot's owners (config.json "owners") run the picture tests */
 export const OWNER = { runner: ["bot_owner"] } as const;
@@ -47,7 +47,7 @@ export function linkCommand(rest: Bot["rest"], watches: Watches): Command {
 						ctx.channelId,
 						posts,
 					)),
-					"I'll post any Message Update on these for 15 minutes.",
+					`I'll post any Message Update on these for ${WATCH_FOR}.`,
 				];
 				return reply(raw(lines.join("\n")));
 			});
@@ -132,7 +132,7 @@ export function flagsCommand(rest: Bot["rest"], watches: Watches): Command {
 				const lines = [
 					`**message ${messageId} now**`,
 					...now,
-					"I'll post any Message Update on it for 15 minutes.",
+					`I'll post any Message Update on it for ${WATCH_FOR}.`,
 				];
 				return reply(raw(lines.join("\n")));
 			});
@@ -152,7 +152,7 @@ export function watchCommand(watches: Watches): Command {
 		run: (ctx) => {
 			watches.watchChannel(ctx.channelId, ctx.now() + WATCH_MS);
 			return reply(
-				"Watching this channel for 15 minutes: send a message with a picture.",
+				`Watching this channel for ${WATCH_FOR}: send a message with a picture.`,
 			);
 		},
 	});

@@ -488,8 +488,7 @@ describe("channel management", () => {
 			).toMatchInlineSnapshot(`
 				[
 				  "<@<user:owner>>, <:error:0> Your message was sent to <#<channel:other>>.
-				It could not be sent to <#<channel:locked>>. Maybe <@<user:bot>> does not have permission to Read and Send Messages there?
-				Check the channel settings to see if <@<user:bot>> has permission to read and send messages.
+				It could not be sent to <#<channel:locked>>. Maybe I don't have permission to View Channel and Send Messages there: check the channel's permissions for me.
 				> Discord Support: <https://support.discord.com/hc/en-us/articles/206029707-Setting-Up-Permissions-FAQ>
 				> Command Help: <https://interpunct.info/sending-messages-to-multiple-channels>",
 				]
@@ -1141,8 +1140,7 @@ describe("channel management", () => {
 			).toMatchInlineSnapshot(`
 				[
 				  "<@<user:owner>>, <:error:0> Your message wasn't sent to <#<channel:voice>>: only text channels work.
-				It could not be sent to <#<channel:locked>>. Maybe <@<user:bot>> does not have permission to Read and Send Messages there?
-				Check the channel settings to see if <@<user:bot>> has permission to read and send messages.
+				It could not be sent to <#<channel:locked>>. Maybe I don't have permission to View Channel and Send Messages there: check the channel's permissions for me.
 				> Discord Support: <https://support.discord.com/hc/en-us/articles/206029707-Setting-Up-Permissions-FAQ>
 				> Command Help: <https://interpunct.info/sending-messages-to-multiple-channels>",
 				]

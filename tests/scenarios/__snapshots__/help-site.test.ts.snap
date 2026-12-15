@@ -228,7 +228,7 @@ exports[`help as the website shows it > example emoji-inspect.json 1`] = `
 inter·punct:
   @you, :success: Role @vip added to restrictions for :pog:. This emoji can now only be used by members with any of these roles:
   - @vip
-  > If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict <emoji:pog>\`
+  > If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict\` :pog:
 you:
   ip!emoji inspect :pog:
 inter·punct:
@@ -244,7 +244,7 @@ exports[`help as the website shows it > example emoji-restrict.json 1`] = `
 inter·punct:
   @you, :success: Role @vip added to restrictions for :pog:. This emoji can now only be used by members with any of these roles:
   - @vip
-  > If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict <emoji:pog>\`"
+  > If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict\` :pog:"
 `;
 
 exports[`help as the website shows it > example emoji-unrestrict.json 1`] = `
@@ -253,7 +253,7 @@ exports[`help as the website shows it > example emoji-unrestrict.json 1`] = `
 inter·punct:
   @you, :success: Role @vip added to restrictions for :pog:. This emoji can now only be used by members with any of these roles:
   - @vip
-  > If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict <emoji:pog>\`
+  > If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict\` :pog:
 you:
   ip!emoji unrestrict :pog:
 inter·punct:

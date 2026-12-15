@@ -22,9 +22,7 @@ const TEXT_CHANNEL: number = ChannelType.GuildText;
 
 const MORE_INFO =
 	"<https://interpunct.info/sending-messages-to-multiple-channels>";
-const permissionsHelp = (bot: string) =>
-	`Maybe ${bot} does not have permission to Read and Send Messages there?
-Check the channel settings to see if ${bot} has permission to read and send messages.
+const PERMISSIONS_HELP = `Maybe I don't have permission to View Channel and Send Messages there: check the channel's permissions for me.
 > Discord Support: <https://support.discord.com/hc/en-us/articles/206029707-Setting-Up-Permissions-FAQ>
 > Command Help: ${MORE_INFO}`;
 
@@ -64,7 +62,7 @@ export const send: Command = command({
 		description:
 			"Send the same message to several channels at once. Mention every channel to send to; the mentions can go anywhere in the command.",
 		extendedDescription:
-			'All mentions (channels, members, roles, @everyone and @here) are removed from the message that\'s sent. Only text channels work. The old name {Command|channels sendMany} still works.\n\n{Heading|Common problems}\n- "It could not be sent to #channel. Maybe inter·punct does not have permission to Read and Send Messages there?" → Give {Interpunct} View Channel and Send Messages there.\n- "No channels were tagged!" → Mention each channel to send to, like {Channel|rules}.',
+			'All mentions (channels, members, roles, @everyone and @here) are removed from the message that\'s sent. Only text channels work. The old name {Command|channels sendMany} still works.\n\n{Heading|Common problems}\n- "It could not be sent to #channel. Maybe I don\'t have permission to View Channel and Send Messages there" → Give {Interpunct} View Channel and Send Messages there.\n- "No channels were tagged!" → Mention each channel to send to, like {Channel|rules}.',
 		examples: ["send {Channel|other} {Channel|third} hello @everyone"],
 	},
 	args: {
@@ -112,7 +110,6 @@ ${(await callOf(ctx, send, { message: "This is my great message! #rules #general
 			}
 		}
 
-		const bot = `<@${ctx.guilds.botUserId ?? ""}>`;
 		if (
 			failed.length === 0 &&
 			notText.length === 0 &&
@@ -145,7 +142,7 @@ ${(await callOf(ctx, send, { message: "This is my great message! #rules #general
 			);
 		if (failed.length)
 			lines.push(
-				`${lines.length ? "It" : "Your message"} could not be sent to ${humanList(failed, "or")}. ${permissionsHelp(bot)}`,
+				`${lines.length ? "It" : "Your message"} could not be sent to ${humanList(failed, "or")}. ${PERMISSIONS_HELP}`,
 			);
 		return fail(raw(lines.join("\n")));
 	},

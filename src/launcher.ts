@@ -61,7 +61,9 @@ onShutdown(
 			stopping = true;
 			if (!botProcesses.size) return resolve();
 			for (const c of botProcesses.values()) {
-				c.on("exit", () => !botProcesses.size && resolve());
+				c.on("exit", () => {
+					if (!botProcesses.size) resolve();
+				});
 				c.kill("SIGTERM");
 			}
 		}),

@@ -11,18 +11,18 @@ import {
 	fileUpload,
 	labelled,
 	message,
+	modal,
+	openModal,
 	raw,
 	reply,
 	route,
 	type Feature,
-	type Modal,
-	type Response,
 } from "../../framework";
 import { OWNER, ownerDocs } from "./commands";
 import { signature, unsigned } from "./links";
 import { flagNames } from "./message-pictures";
 import { postAndReport, postPicture, refreshLinks } from "./posting";
-import type { Watches } from "./watch";
+import { WATCH_FOR, type Watches } from "./watch";
 
 /** the file's name when it's uploaded again: its extension kept, "png" without one */
 function reuploadName(filename: string): string {
@@ -68,7 +68,7 @@ async function reportUpload(
 					]
 				: []),
 		])),
-		"I'll post any Message Update on these for 15 minutes. Later, try `pictest refresh` and `pictest link` with the links above.",
+		`I'll post any Message Update on these for ${WATCH_FOR}. Later, try \`pictest refresh\` and \`pictest link\` with the links above.`,
 	];
 }
 
@@ -96,7 +96,7 @@ export function uploadTest(
 		},
 	});
 
-	const uploadForm = (): Modal => ({
+	const uploadForm = modal({
 		title: "Picture test",
 		keepDraft: false,
 		customId: uploaded.id(),
@@ -114,7 +114,7 @@ export function uploadTest(
 		prefix: "PICTESTFORM",
 		requires: OWNER,
 		parse: () => ({}),
-		handle: (): Response => ({ kind: "modal", modal: uploadForm() }),
+		handle: () => openModal(uploadForm),
 	});
 
 	const upload = command({
