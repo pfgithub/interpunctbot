@@ -256,23 +256,31 @@ function checkInstall(def: CommandDef<Args>, ...requires: Requires[]): void {
 }
 
 /** How running a command went, for the surface to answer. */
-type Outcome =
+/** What reading the arguments gave: their values, an error, or (text) words left over. */
+type ReadArgs =
+	| { args: { [name: string]: unknown } }
+	| { error: ArgError }
+	| { leftover: true };
+
+/** A command's outcome; "leftover" only where reading the arguments can leave words over. */
+type Outcome<R extends ReadArgs> =
 	| { kind: "denied"; text: Text }
-	/** `error` undefined: words left over after the last argument */
-	| { kind: "usage"; error: ArgError | undefined }
-	| { kind: "response"; response: Response };
+	| { kind: "usage"; error: ArgError }
+	| { kind: "response"; response: Response }
+	| ([Extract<R, { leftover: true }>] extends [never]
+			? never
+			: { kind: "leftover" });
 
 /**
  * The same on every surface: `requires` (checked before the arguments are read),
  * the arguments, the bot's permissions in a channel argument, then `run`.
  */
-export async function runCommand(
+export async function runCommand<R extends ReadArgs>(
 	cmd: Command,
 	ctx: Ctx,
 	ownerIds: readonly string[],
-	readArgs: () =>
-		{ args: { [name: string]: unknown } } | { error: ArgError | undefined },
-): Promise<Outcome> {
+	readArgs: () => R,
+): Promise<Outcome<R>> {
 	const requires = ctx.surface === "text" ? cmd.textRequires : cmd.requires;
 	const { bot, ...beforeArgs } = requires;
 	const inArg = bot && "in" in bot ? { bot } : undefined;
@@ -281,7 +289,9 @@ export async function runCommand(
 		command: cmd,
 	});
 	if (early) return { kind: "denied", text: early };
-	const read = readArgs();
+	const read: ReadArgs = readArgs();
+	// only a reader that can leave words over returns it (Outcome<R>)
+	if ("leftover" in read) return { kind: "leftover" } as Outcome<R>;
 	if ("error" in read) return { kind: "usage", error: read.error };
 	const args = await resolveArgs(cmd.args, read.args, ctx);
 	if (args instanceof ArgError) return { kind: "usage", error: args };

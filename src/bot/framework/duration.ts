@@ -125,15 +125,12 @@ export function durationFromText(
 const EXAMPLES = ["10sec", "3min", "2hr"];
 
 /** A slash option's whole value, with what to suggest while it's typed. */
-export function durationFromSlash(value: string): {
-	ms: number | undefined;
-	suggestions: string[];
-	error: string | undefined;
-} {
+export function durationFromSlash(
+	value: string,
+): { suggestions: string[] } & ({ ms: number } | { error: string }) {
 	const fail = (error: string, suggestions = EXAMPLES) => ({
-		ms: undefined,
-		suggestions,
 		error,
+		suggestions,
 	});
 	if (!value.trim()) return fail("missing duration");
 	let rest = value.trim();
@@ -166,6 +163,5 @@ export function durationFromSlash(value: string): {
 	return {
 		ms,
 		suggestions: [typed, ...EXAMPLES.map((e) => typed + " " + e)],
-		error: undefined,
 	};
 }

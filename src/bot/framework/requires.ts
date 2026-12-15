@@ -19,7 +19,8 @@ import type { Ctx, GuildLookup } from "./context";
 import type { Command } from "./command";
 import { slashMention } from "./markup";
 import { Text, escapeNoPings, markup, raw, toText } from "./message";
-import { code, refOf, typedCommand } from "./naming";
+import { code, typedCommand } from "./naming";
+import { callOf } from "./calls";
 
 export type RunnerPerm =
 	| "manage_server" // Manage Server (or Administrator)
@@ -143,7 +144,7 @@ export async function checkRequires(
 		toText(
 			opts.action ??
 				(opts.command
-					? markup`use ${await refOf(ctx, opts.command)}`
+					? markup`use ${await callOf(ctx, opts.command)}`
 					: "do that"),
 		);
 	const guild = ctx.guild;
@@ -203,7 +204,7 @@ async function botDenial(
 		if (!guild) return await serverOnly();
 		const guildWide = "guildWide" in bot;
 		const have = guildWide
-			? botGuildPermissions(ctx.guilds, guild.id)
+			? ctx.guilds.botGuildPermissions(guild.id)
 			: ctx.guilds.botPermissionsFor(channelId ?? ctx.channelId);
 		const { bit, name } = PERMISSIONS[perm];
 		// unknown: let Discord decide
@@ -236,17 +237,6 @@ export function denial(
 		ownerIds: [],
 		...(action !== undefined && { action }),
 	});
-}
-
-function botGuildPermissions(
-	guilds: GuildLookup,
-	guildId: GuildId,
-): bigint | undefined {
-	const botId = guilds.botUserId;
-	const roles = guilds.botRoles(guildId);
-	return botId === undefined || roles === undefined
-		? undefined
-		: guilds.guildPermissions(guildId, botId, roles);
 }
 
 function channelArg(
@@ -292,7 +282,7 @@ export function roleDisplay(
 ): string {
 	const role = guilds.role(guildId, roleId);
 	if (!role) return "";
-	const botPerms = botGuildPermissions(guilds, guildId);
+	const botPerms = guilds.botGuildPermissions(guildId);
 	const canMentionEveryone =
 		botPerms !== undefined &&
 		(botPerms & P.MentionEveryone) === P.MentionEveryone;
