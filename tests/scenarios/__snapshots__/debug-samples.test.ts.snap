@@ -1,8 +1,8 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`debug samples > in DMs 1`] = `spooky="<board>" help2="<board>"`;
+exports[`debug samples > in DMs 1`] = `spooky="<board>" inertmenu="<board>"`;
 
-exports[`debug samples > spooky, help2 and their buttons 1`] = `
+exports[`debug samples > spooky, inertmenu and their buttons 1`] = `
 - route="POST /channels/:channel/messages"
   body: content="spooky" allowed_mentions={"parse":[]} embeds=[]
     ActionRow
@@ -17,7 +17,7 @@ exports[`debug samples > spooky, help2 and their buttons 1`] = `
             - label="Bye" value="two" description="desc"
             - label="Hmm" value="three" description="woah"
 - route="POST /channels/:channel/messages"
-  body: content="help2" allowed_mentions={"parse":[]} embeds=[]
+  body: content="inertmenu" allowed_mentions={"parse":[]} embeds=[]
     ActionRow
       Button style=Secondary custom_id="NONE" label="Configuration"
       Button style=Secondary custom_id="NONE" label="Games"
@@ -53,10 +53,10 @@ exports[`debug samples > spooky, help2 and their buttons 1`] = `
 
 exports[`debug samples > with fun turned off 1`] = `
 ip!spooky="<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
-ip!help2="<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
+ip!inertmenu="<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
 `;
 
 exports[`debug samples > with words after the name 1`] = `
 ip!spooky extra words="<@<user:alice>>, <:error:0> There's more after the last option than I can use.\\nUsage: \`ip!spooky\`"
-ip!help2 extra words="<@<user:alice>>, <:error:0> There's more after the last option than I can use.\\nUsage: \`ip!help2\`"
+ip!inertmenu extra words="<@<user:alice>>, <:error:0> There's more after the last option than I can use.\\nUsage: \`ip!inertmenu\`"
 `;
