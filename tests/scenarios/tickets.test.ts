@@ -312,6 +312,25 @@ describe("tickets", () => {
 		]);
 	});
 
+	it("Open a test ticket in a full category says so", async () => {
+		const s = await setup({ stored: {} });
+		// Discord allows 50 channels in a category
+		for (let i = 0; i < 50; i++)
+			s.guild.addChannel(`old-${i}`, { parent_id: s.category.id });
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		const said = (await panel.press("Open a test ticket"))
+			.filter((r) => r.kind !== "callback" || r.type === 4)
+			.map((r) => textOf(r.data));
+		expect(said).toEqual([
+			"I couldn't open a ticket: the category is full or gone.",
+		]);
+	});
+
 	it("the panel says what's wrong with a category, and Fix it fixes it", async () => {
 		const problem = async (s: Setup) => {
 			const panel = await Panel.open(
