@@ -204,6 +204,18 @@ const crash = command({
 	},
 });
 
+const throwObject = command({
+	name: "fwtest throwobject",
+	docs: docs("Throws an object that isn't an Error."),
+	args: {},
+	// text only: its slash form would change the fixture's registered commands
+	slash: false,
+	run: () => {
+		// eslint-disable-next-line @typescript-eslint/only-throw-error -- what's tested
+		throw { code: 5 };
+	},
+});
+
 const save = command({
 	name: "fwtest save",
 	docs: docs("Answers with a success marker."),
@@ -250,6 +262,7 @@ export const frameworkTest: Feature = {
 		postCommand,
 		failCommand,
 		crash,
+		throwObject,
 		slow,
 		save,
 		ping,
