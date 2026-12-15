@@ -37,7 +37,7 @@ import {
 import { TimedEvents } from "../jobs/timed-events";
 import { runTimedEvent } from "../jobs/run-timed-event";
 import { startGameRetention } from "../jobs/retention";
-import { setRegisteredSlashCommands } from "../docs/slashforms";
+import { setRegisteredSlashCommands } from "../docs/slash-forms";
 import {
 	discordErrorCode,
 	reportError,

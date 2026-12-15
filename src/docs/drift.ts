@@ -11,16 +11,16 @@
 
 import fs from "fs";
 import path from "path";
-import { dgToDiscord } from "./dg";
+import { dgToDiscord } from "./markup/discord";
 import { exampleProblems } from "./example-check";
-import { parseDG } from "./parse-dg";
+import { parseDG } from "./markup/parse";
 import {
 	commandDocsPath,
 	globalCommandHelp,
 	globalDocs,
 	pagelessCommands,
 } from "./registry";
-import { registeredSlashCommands, slashFormOfTextCommand } from "./slashforms";
+import { registeredSlashCommands, slashFormOfTextCommand } from "./slash-forms";
 import { appPath } from "../paths";
 import { ownGet } from "../lib/safekeys";
 import { isArea } from "../bot/features/settings/home";

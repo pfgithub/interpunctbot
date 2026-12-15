@@ -54,7 +54,7 @@ import { DEFAULT_DELETE_TIME } from "./close";
 import { createTicket, createTicketButton } from "./create";
 import { disableConfirmation } from "./disable";
 import type { Overwrite } from "../../../transport/guilds";
-import { botPermissionsIn } from "./dg";
+import { botPermissionsIn } from "./bot-permissions";
 import { ticketConfig, updateTicketConfig, type TicketConfig } from "./storage";
 
 type Main = TicketConfig["main"];

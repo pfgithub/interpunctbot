@@ -3,7 +3,7 @@
 
 import type * as d from "discord-api-types/v10";
 import type { Bot } from "./app";
-import { slashPlainText } from "../docs/dg";
+import { slashPlainText } from "../docs/markup/discord";
 
 export type UnsubmittedAPIApplicationCommand = Omit<
 	d.APIApplicationCommand,

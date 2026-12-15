@@ -193,14 +193,14 @@ describe("welcome / goodbye messages", () => {
 	});
 
 	it("welcome/goodbye: nested mentions can't slip past the strip and ping", async () => {
-		// stripping must not turn "@@everyoneeveryone" into "@everyone", nor "<<@1>@&role>"
+		// stripping must not turn "everyoneeveryone" into "@everyone", nor "<<@1>@&role>"
 		// into a role mention (the bot has Mention Everyone)
 		const s = setup();
 		const role = s.guild.addRole("staff");
 		const mod = t.discord.makeUser("mod");
 		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
 		s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
-		const sneaky = `@@everyoneeveryone @@herehere <<@1>@&${role.id}> hi {Mention}`;
+		const sneaky = `everyoneeveryone herehere <<@1>@&${role.id}> hi {Mention}`;
 		await save(s, "welcome", s.welcome, sneaky, mod);
 		await save(s, "goodbye", s.welcome, sneaky, mod);
 

@@ -4,7 +4,7 @@
 // src/bot/run.ts runs with --gen-docs) read them.
 
 import { nullProto } from "../lib/safekeys";
-import { confirmDocs } from "./dg";
+import { confirmDocs } from "./markup/discord";
 import { log } from "../observability/log";
 
 /** A command's help page, from its docs (src/bot/framework/docs.ts helpData). */

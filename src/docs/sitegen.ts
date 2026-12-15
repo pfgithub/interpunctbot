@@ -13,15 +13,15 @@ import {
 	type HelpData,
 } from "./registry";
 import { helpDrift } from "./drift";
-import { parseDG } from "./parse-dg";
-import { dgToMD, slashDocsPath, slashPlainText } from "./dg";
+import { parseDG } from "./markup/parse";
+import { dgToMD, slashDocsPath, slashPlainText } from "./markup/discord";
 import { slashPathWords } from "../bot/slash-mentions";
 import {
 	findSlash,
 	permissionText,
 	registeredSlashCommands,
 	slashFormOfTextCommand,
-} from "./slashforms";
+} from "./slash-forms";
 import { log } from "../observability/log";
 import { appPath } from "../paths";
 import { ownGet } from "../lib/safekeys";
@@ -219,7 +219,9 @@ export function dgToSite(text: string): string {
 				const words = slashPathWords(raw(0))?.join(" ") ?? raw(0);
 				const page = slashDocsPath(words);
 				const code = "`/" + words + "`";
-				return page === undefined ? code : `[${code}](${siteURL(page)})`;
+				return page === undefined
+					? code
+					: `[${code}](${siteURL(page)})`;
 			}
 			case "Interpunct":
 				return MENTION + "@inter·punct" + MENTION_END;

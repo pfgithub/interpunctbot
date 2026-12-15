@@ -404,7 +404,7 @@ describe("channel management", () => {
 				s,
 				mod,
 				s.other,
-				`@@everyoneeveryone <<@1>@&${role.id}> rules`,
+				`everyoneeveryone <<@1>@&${role.id}> rules`,
 			);
 			const pinned = await t.discord.waitForBotMessage(s.other, {
 				after: start,

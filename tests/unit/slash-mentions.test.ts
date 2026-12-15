@@ -10,7 +10,12 @@ import {
 	slashPathWords,
 } from "../../src/bot/slash-mentions";
 import { slashMention } from "../../src/bot/framework/markup";
-import { confirmDocs, dgToDiscord, dgToMD, dgToPlain } from "../../src/docs/dg";
+import {
+	confirmDocs,
+	dgToDiscord,
+	dgToMD,
+	dgToPlain,
+} from "../../src/docs/markup/discord";
 
 const opts = { slash: true, prefix: "ip!", atme: "@inter·punct" };
 

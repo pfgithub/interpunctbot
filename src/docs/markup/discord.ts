@@ -1,15 +1,15 @@
 import assert from "assert";
-import { escapeDocsText as safe } from "../bot/framework/markup";
-import { parseDG } from "./parse-dg";
+import { escapeDocsText as safe } from "../../bot/framework/markup";
+import { parseDG } from "./parse";
 import {
 	permissionText,
 	slashFormOfPlain,
 	slashFormOfTextCommand,
-} from "./slashforms";
-import { nullProto } from "../lib/safekeys";
-import { commandDocsPath, docsURL, globalDocs } from "./registry";
-import { slashMentionMarkdown, slashPathWords } from "../bot/slash-mentions";
-import { emoji as botEmoji } from "../bot/app-emojis";
+} from "../slash-forms";
+import { nullProto } from "../../lib/safekeys";
+import { commandDocsPath, docsURL, globalDocs } from "../registry";
+import { slashMentionMarkdown, slashPathWords } from "../../bot/slash-mentions";
+import { emoji as botEmoji } from "../../bot/app-emojis";
 
 // Docs text has no zero-width space in "everyone" and "here": every message the bot sends
 // lists who it may ping in allowed_mentions (src/bot/framework/message.ts wireMentions),

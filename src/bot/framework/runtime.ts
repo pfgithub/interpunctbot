@@ -24,11 +24,11 @@ import {
 	globalDocs,
 	pagelessCommands,
 } from "../../docs/registry";
-import { dgToDiscord } from "../../docs/dg";
+import { dgToDiscord } from "../../docs/markup/discord";
 import { searchHelp } from "../../docs/help-index";
 import { ownGet } from "../../lib/safekeys";
 import { log } from "../../observability/log";
-import { slashFormOfTextCommand } from "../../docs/slashforms";
+import { slashFormOfTextCommand } from "../../docs/slash-forms";
 import {
 	countEvent,
 	countInvocation,
