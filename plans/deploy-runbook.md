@@ -487,7 +487,7 @@ where id ~ '^[1-9][0-9]{15,19}$' and id not in (select guild_id from guild_delet
 - `"off"`.
 - Any other value means `"dry-run"`, with a warning.
 
-### Monitoring (Phase 4: Prometheus, Grafana, alerts)
+### Monitoring (Prometheus, Grafana, alerts)
 
 `nix/monitoring.nix`, on in `nix/hosts/interpunct/configuration.nix`
 (`interpunct.monitoring`). What runs, all on 127.0.0.1 only:
@@ -593,9 +593,10 @@ in Grafana (Profile → Change password); the file only seeds the first start.
 **Alerts** (`nix/monitoring/alerts.yml`, tested by `nix/monitoring/alerts.test.yml`):
 shard down or its gateway not ready, reconnect loops, command error rate over 5%, error
 reports over 10/min, REST 429s, invalid requests near Discord's 10,000/10 min ban,
-event-loop lag, shard memory, overdue timed events, host memory/swap/disk, failed systemd
+event-loop lag, bot process memory, overdue timed events, host memory/swap/disk, failed systemd
 units (bot, Postgres, backup, Caddy, the monitoring services), Postgres down, an exporter
-down; the edge down, and REST requests or mentions refused by its proxy; the gateway identify
+down; the edge down, and anything its proxy refused (a route, a mention, a message body, a
+rate cap or a bot process's gateway message); the gateway identify
 budget below 25% (warning) or 5% (critical: a restart loop can lock the bot out for up to a
 day); no successful backup for 26 h; no heartbeat sent for 1 h. The backup alert also fires
 while backups aren't set up yet (no `restic-password`): that is on purpose. A critical
