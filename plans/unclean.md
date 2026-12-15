@@ -158,8 +158,6 @@ share or wants its own change:
 - **The saved-replies panel writes `typedCommand(prefix, "lists edit")` by hand
   (`custom-commands/panel.ts`):** the command object is in commands.ts, which imports the
   panel; the render has only the prefix (the same rule-13 pattern as A's send).
-- **`ip!customcommands` showing its help page is tested in custom-commands.test.ts:** it
-  tests D's help fallback, not the feature.
 - **The settings tests click General's → as button 9 (`tests/harness/settings.ts`):** a new
   area moves it. Every area's button is labelled →, so a click by label can't pick it.
 
@@ -324,9 +322,6 @@ dashboards.mts' script check, `speedrun set` taking level categories and escapin
 code span, plans that no longer matched the code, and casts, sentinels and names along the
 way. Left:
 
-- **Repeated by hand:** the runner's permissions in a channel (`channels/send.ts`,
-  `channels/slowmode.ts`, `msgtools/permissions.ts`) use the framework's `runnerPermissionsIn` / `runnerHasIn`
-  now (A switches the three).
 - **Command names written by hand:** send's old-name note (an alias, which `callOf` can't
   name), speedrun set's `about`.
 - **`plans/framework.md`** keeps task tags (B1, G9, …) on purpose; only its facts were fixed.

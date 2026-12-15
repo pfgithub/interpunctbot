@@ -5,16 +5,15 @@ import {
 	fail,
 	raw,
 	reply,
+	runnerHasIn,
 	type Ctx,
 	type FetchedMessage,
 	type Response,
 } from "../../framework";
-import { permissionsIn } from "./permissions";
 
 /** The user can read `m`'s channel and its history. */
 export function canReadSource(ctx: Ctx, m: FetchedMessage): boolean {
-	const need = P.ViewChannel | P.ReadMessageHistory;
-	return (permissionsIn(ctx, m) & need) === need;
+	return runnerHasIn(ctx, m.channelId, P.ViewChannel | P.ReadMessageHistory);
 }
 
 /** Why the user can't read `m`'s source, or undefined if they can. */

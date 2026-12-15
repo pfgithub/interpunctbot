@@ -2,7 +2,6 @@
 // may use it, and the Edit button that opens it from a text command.
 
 import type { ChannelId, MessageId } from "../../../lib/snowflake";
-import { hasPermissions } from "../../../lib/permissions";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	button,
@@ -32,8 +31,8 @@ import {
 	type Response,
 	MAX_CONTENT,
 	MAX_MODAL_TEXT,
+	runnerHasIn,
 } from "../../framework";
-import { permissionsIn } from "./permissions";
 import { messageField } from "./write";
 
 /** The message is the bot's and the user has Manage Messages in its channel. */
@@ -49,7 +48,7 @@ export function editRefusal(ctx: Ctx, m: FetchedMessage): Response | undefined {
 				`The message you linked was sent by <@${m.authorId}>, but I can only edit my own messages.`,
 			),
 		);
-	if (!hasPermissions(permissionsIn(ctx, m), P.ManageMessages))
+	if (!runnerHasIn(ctx, m.channelId, P.ManageMessages))
 		return fail(
 			raw(
 				`You need permission to Manage Messages in <#${m.channelId}> in order to edit my message.`,
