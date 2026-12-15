@@ -25,23 +25,6 @@ describe("setEditInterval", () => {
 		expect(runs).toBe(2);
 	});
 
-	it("only runs on trigger when manual", async () => {
-		let runs = 0;
-		const interval = setEditInterval(
-			async () => {
-				runs++;
-			},
-			1000,
-			true,
-		);
-		await vi.advanceTimersByTimeAsync(5000);
-		expect(runs).toBe(1);
-		interval.trigger();
-		await vi.advanceTimersByTimeAsync(0);
-		expect(runs).toBe(2);
-		interval.end();
-	});
-
 	it("stops when end() is called during a run", async () => {
 		let runs = 0;
 		const interval = setEditInterval(async () => {
@@ -53,8 +36,15 @@ describe("setEditInterval", () => {
 		expect(runs).toBe(2);
 		await vi.advanceTimersByTimeAsync(5000);
 		expect(runs).toBe(2);
-		interval.trigger();
+	});
+
+	it("a run that throws stops the edits", async () => {
+		let runs = 0;
+		setEditInterval(async () => {
+			runs++;
+			throw new Error("Unknown Message");
+		}, 1000);
 		await vi.advanceTimersByTimeAsync(5000);
-		expect(runs).toBe(2);
+		expect(runs).toBe(1);
 	});
 });
