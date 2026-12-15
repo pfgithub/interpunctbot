@@ -116,14 +116,18 @@ function selectKind(type: number): EntityKind {
 export type StepResult = {
 	step: Step;
 	text: string;
-	ok: boolean;
-	error?: string;
-	/** the bot was still busy when the wait gave up */
-	timedOut?: boolean;
-	/** an optional step that found nothing to act on */
-	skipped?: boolean;
 	ms: number;
-};
+} & (
+	| {
+			ok: true;
+			/** the bot was still busy when the wait gave up */
+			timedOut?: true;
+			/** an optional step that found nothing to act on, or one after a giveUp */
+			skipped?: true;
+			error?: undefined;
+	  }
+	| { ok: false; error: string; timedOut?: undefined; skipped?: undefined }
+);
 
 /** Who acts in a step, and where. */
 type At = { as: string; user: FakeUser; channel: FakeChannel };
@@ -577,7 +581,7 @@ export class FlowSession {
 		}
 	}
 
-	private async runStep(step: Step): Promise<{ timedOut?: boolean }> {
+	private async runStep(step: Step): Promise<{ timedOut?: true }> {
 		const kind = stepKind(step);
 		const as = step.as ?? this.current?.as;
 		const where = step.in ?? this.current?.in;
@@ -1045,7 +1049,7 @@ export async function runFlow(
 	const session = new FlowSession(discord, flow.world ?? DEFAULT_WORLD, wait);
 	if (flow.allowPings) discord.allowPings();
 	const results = await session.start(role);
-	if (results.every((r) => r.ok))
+	if (!results.some((r) => !r.ok))
 		for (const step of stepsFor(flow, role)) {
 			const r = await session.run(step);
 			results.push(r);
