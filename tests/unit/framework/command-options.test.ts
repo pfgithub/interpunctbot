@@ -161,6 +161,27 @@ describe("opting into user install or DMs", () => {
 		).not.toThrow();
 	});
 
+	it("a role argument takes the rest of the text, so it must be last", () => {
+		// a role's name can have spaces: in text it reads the rest of the message
+		const withAfter = (r: "role" | "roles") =>
+			command({
+				name: "x",
+				docs,
+				args: {
+					r: arg[r]({ description: "r" }),
+					n: arg.words({ description: "n" }),
+				},
+				requires: { guild: true },
+				run: () => reply("x"),
+			});
+		expect(() => withAfter("role")).toThrow(
+			"x: r takes the rest, so it must be last",
+		);
+		expect(() => withAfter("roles")).toThrow(
+			"x: r takes the rest, so it must be last",
+		);
+	});
+
 	it("an attachment argument needs text: false", () => {
 		expect(() =>
 			command({

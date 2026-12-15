@@ -179,12 +179,13 @@ export async function runTextCommand(
 			let rest = argText;
 			for (const [name, a] of Object.entries(cmd.args)) {
 				const parsed = a.fromText(rest, scope);
-				if (parsed instanceof ArgError) return { error: parsed };
+				if (parsed instanceof ArgError)
+					return { error: parsed } as const;
 				args[name] = parsed.value;
 				rest = parsed.rest;
 			}
 			return rest.trim() && !cmd.textIgnoresRest
-				? { error: undefined }
+				? ({ leftover: true } as const)
 				: { args };
 		});
 		switch (outcome.kind) {
@@ -192,12 +193,20 @@ export async function runTextCommand(
 				await out.error(outcome.text);
 				return "denied";
 			case "usage":
+			case "leftover":
 				await out.error(
 					raw(
-						usageErrorText(cmd, outcome.error, runtime.docs, {
-							slash: false,
-							prefix,
-						}),
+						usageErrorText(
+							cmd,
+							outcome.kind === "usage"
+								? outcome.error
+								: undefined,
+							runtime.docs,
+							{
+								slash: false,
+								prefix,
+							},
+						),
 					),
 				);
 				return "usage";

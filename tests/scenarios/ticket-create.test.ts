@@ -328,7 +328,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 	it("a channel named ticket-<user> anywhere in the server counts as their ticket; closing-ticket-<user> doesn't", async () => {
 		const s = await setup();
 		const elsewhere = s.guild.addChannel("ticket-" + s.member.id);
-		await sleep(100); // CHANNEL_CREATE
+		await t.discord.eventsHandled(); // CHANNEL_CREATE
 		const { answer } = await press(s);
 		expect(answer.data.content).toBe(
 			`You have a ticket open already: <#${elsewhere.id}>.`,
@@ -339,7 +339,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		s.guild.addChannel("closing-ticket-" + other.id, {
 			parent_id: s.category.id,
 		});
-		await sleep(100);
+		await t.discord.eventsHandled();
 		const { start } = await press(s, other);
 		expect(
 			t.discord.callsSince(

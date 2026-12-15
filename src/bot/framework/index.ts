@@ -39,7 +39,8 @@ export { embed } from "./embed";
 export type { Embed } from "./embed";
 export { docsError, docsUrl, docsUsage, renderDocs } from "./docs";
 export { code, commandRef, loadCommandPrefix, typedCommand } from "./naming";
-export { callOf, usageFail, type CallArgs } from "./calls";
+export { usageFail } from "./calls";
+export { callOf, type CallArgs } from "./naming";
 export { element, onlyFor } from "./elements";
 export type { Element, Update } from "./elements";
 export { UserError } from "./errors";
@@ -133,13 +134,8 @@ export {
 	textInput,
 } from "./modal";
 export type { ChoiceOption, ModalInput, ModalItem } from "./modal";
-export {
-	cantPostIn,
-	checkRequires,
-	denial,
-	manageServer,
-	roleDisplay,
-} from "./requires";
+export { cantPostIn, checkRequires, denial, manageServer } from "./requires";
+export { roleDisplay } from "./role-display";
 export { canManageRole, cantGiveRole, manageRoleError } from "./roles";
 export type { RoleRefusal } from "./roles";
 export type { BotPerm, InServer, Requires, RunnerPerm } from "./requires";

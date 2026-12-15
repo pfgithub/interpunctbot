@@ -13,10 +13,7 @@ type Deps = Pick<Bot, "core" | "rest" | "framework">;
 export function listenForInteractions(bot: Deps): void {
 	bot.core.on(d.GatewayDispatchEvents.InteractionCreate, ({ data }) => {
 		bot.framework
-			.handleInteraction(
-				data,
-				() => new InteractionResponder(bot.rest, data),
-			)
+			.handleInteraction(data, new InteractionResponder(bot.rest, data))
 			.catch((e: unknown) => log.error("handler failed", { err: e }));
 	});
 }

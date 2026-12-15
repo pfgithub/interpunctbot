@@ -30,7 +30,7 @@ import { pausedNote } from "../../../src/bot/features/autodelete/pause";
 import { formatRule } from "../../../src/bot/features/autodelete/format-rule";
 import { loadRules } from "../../../src/bot/features/autodelete/storage";
 import { autodeleteCommand } from "../../../src/bot/features/autodelete/panel";
-import { callOf } from "../../../src/bot/framework/calls";
+import { callOf } from "../../../src/bot/framework/naming";
 
 const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 

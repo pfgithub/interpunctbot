@@ -2,7 +2,7 @@
 // answers. A renamed, removed, moved or retired command keeps its old name as a notice
 // (CLAUDE.md: removing a text command leaves a notice), so every feature uses these.
 
-import { callOf, type CallArgs } from "./calls";
+import { callOf, type CallArgs } from "./naming";
 import { notice, type Command } from "./command";
 import type { Ctx } from "./context";
 import { raw } from "./message";
