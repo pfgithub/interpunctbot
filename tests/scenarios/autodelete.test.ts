@@ -305,7 +305,7 @@ describe("autodelete", () => {
 		await waitForDelete(msg);
 	});
 
-	it("KNOWN BUG: {{DoNotDelete}} from a webhook keeps the message (a webhook has no Manage Messages)", async () => {
+	it("{{DoNotDelete}} from a webhook is deleted: a webhook has no Manage Messages", async () => {
 		// a proxy bot (PluralKit, bridges) posts any member's text through a webhook
 		const s = setup();
 		await addRule(s, { in: ["auto"], after: "1s" });
@@ -314,7 +314,7 @@ describe("autodelete", () => {
 			"PluralKit proxy",
 			"keep this {{DoNotDelete}}",
 		);
-		await expectNotDeleted(msg, 1500);
+		await waitForDelete(msg);
 	});
 
 	it("a role rule doesn't break rule processing for webhook messages (no member)", async () => {

@@ -191,14 +191,17 @@ export async function applyAutodelete(
 	}
 }
 
-/** Whether the message's author has Manage Messages in its channel (webhooks: yes). */
+/**
+ * Whether the message's author has Manage Messages in its channel. A webhook's message has
+ * no member and no permissions: proxy bots post any member's text through webhooks.
+ */
 function managesMessages(
 	msg: d.GatewayMessageCreateDispatchData,
 	guildId: GuildId,
 	guilds: GuildLookup,
 ): boolean {
 	const roles = msg.member?.roles as RoleId[] | undefined;
-	if (!roles) return true;
+	if (!roles) return false;
 	const perms = guilds.permissionsFor(
 		guildId,
 		msg.channel_id as ChannelId,
