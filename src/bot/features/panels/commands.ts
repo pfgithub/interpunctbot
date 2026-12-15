@@ -2,11 +2,11 @@
 // grantrolebtn answer with where, and the old prompt answers (givetext, giverole,
 // giveemoji) say the same.
 
-import { callMarkdown, moved, type MovedTo } from "../../framework";
+import { moved, type MovedTo, callOf, markup } from "../../framework";
 import { panelCommand } from "./builder";
 
 const NOW: MovedTo = async (ctx) =>
-	`Messages with buttons are made in one place now: ${await callMarkdown(ctx, panelCommand)}, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**.`;
+	markup`Messages with buttons are made in one place now: ${await callOf(ctx, panelCommand)}, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**.`;
 
 export const commands = [
 	moved("newpanel", NOW),

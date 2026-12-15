@@ -3,17 +3,18 @@
 // never finished, say what to use instead. None has a slash form.
 
 import {
-	callMarkdown,
 	command,
 	moved,
 	removed,
 	type Command,
 	type MovedTo,
+	callOf,
+	markup,
 } from "../../framework";
 import { openPanel, autodeleteCommand } from "./panel";
 
 const IN_THE_PANEL: MovedTo = async (ctx) =>
-	`Autodelete rules are set up in one place now: ${await callMarkdown(ctx, autodeleteCommand)}, then **Add a rule**, or **Edit** on a rule to change or remove it.`;
+	markup`Autodelete rules are set up in one place now: ${await callOf(ctx, autodeleteCommand)}, then **Add a rule**, or **Edit** on a rule to change or remove it.`;
 
 const listAlias = command({
 	name: "autodelete list",

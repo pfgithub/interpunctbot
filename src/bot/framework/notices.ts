@@ -4,7 +4,7 @@
 
 import { notice, type Command } from "./command";
 import type { Ctx } from "./context";
-import { raw } from "./markup";
+import { markup, raw, type Text } from "./markup";
 import {
 	callOf,
 	loadCommandPrefix,
@@ -48,7 +48,7 @@ export function removed(
 }
 
 /** What a moved command says after "has a new home.": built when it's typed. */
-export type MovedTo = (ctx: Ctx) => Promise<string>;
+export type MovedTo = (ctx: Ctx) => Promise<Text>;
 
 /** A call to `cmd` as the reader types it (callOf), as markdown. */
 export async function callMarkdown(
@@ -67,7 +67,9 @@ export async function callMarkdown(
 export function moved(oldName: string, now: MovedTo): Command {
 	return notice(oldName.toLowerCase(), async (ctx) => {
 		const typed = typedCommand(await loadCommandPrefix(ctx), oldName);
-		return reply(raw(`\`${typed}\` has a new home. ${await now(ctx)}`));
+		return reply(
+			markup`${raw(`\`${typed}\``)} has a new home. ${await now(ctx)}`,
+		);
 	});
 }
 

@@ -3,15 +3,16 @@
 // have no slash forms; /ticket is the panel.
 
 import {
-	callMarkdown,
 	moved,
 	type Command,
 	type MovedTo,
+	callOf,
+	markup,
 } from "../../framework";
 import { ticketCommand } from "./panel";
 
 const IN_THE_PANEL: MovedTo = async (ctx) =>
-	`Tickets are set up in one place now: ${await callMarkdown(ctx, ticketCommand)} has every setting, posts the button members press, and opens a test ticket.`;
+	markup`Tickets are set up in one place now: ${await callOf(ctx, ticketCommand)} has every setting, posts the button members press, and opens a test ticket.`;
 
 export const movedTicketCommands: Command[] = [
 	...[
@@ -33,6 +34,6 @@ export const movedTicketCommands: Command[] = [
 	moved(
 		"ticket logs",
 		async (ctx) =>
-			`Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in ${await callMarkdown(ctx, ticketCommand)} instead: it copies every message and attachment sent in a ticket.`,
+			markup`Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in ${await callOf(ctx, ticketCommand)} instead: it copies every message and attachment sent in a ticket.`,
 	),
 ];

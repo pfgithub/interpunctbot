@@ -2,12 +2,12 @@
 // General (home.ts), whatever was typed after it, and `set managebotrole` says there is no
 // bot manager role.
 
-import { callMarkdown, moved, retired, type MovedTo } from "../../framework";
+import { moved, retired, type MovedTo, callOf, markup } from "../../framework";
 import { settingsCommand } from "./home";
 
 /** where the old /set settings are now */
 const general: MovedTo = async (ctx) =>
-	`Open ${await callMarkdown(ctx, settingsCommand)}, then **General**.`;
+	markup`Open ${await callOf(ctx, settingsCommand)}, then **General**.`;
 
 export const commands = [
 	...[
