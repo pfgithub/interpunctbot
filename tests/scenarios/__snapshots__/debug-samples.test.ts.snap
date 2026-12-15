@@ -11,7 +11,7 @@ exports[`debug samples > spooky, help2 and their buttons 1`] = `
   body: type=4
     data: content="👻" allowed_mentions={"parse":[]} flags=64
       ActionRow
-        SelectMenu custom_id="dropdown" placeholder="default" min_values=1 max_values=3
+        SelectMenu custom_id="boo_pick" placeholder="default" min_values=1 max_values=3
           options:
             - label="Hi!" value="one"
             - label="Bye" value="two" description="desc"

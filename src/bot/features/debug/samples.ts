@@ -55,7 +55,7 @@ export const selectMenuSampleButton = route({
 				rows: [
 					[
 						select({
-							customId: "dropdown",
+							customId: selectMenuSamplePick.id(),
 							options: [
 								{ label: "Hi!", value: "one" },
 								{
@@ -78,6 +78,17 @@ export const selectMenuSampleButton = route({
 			},
 			{ visibility: "private" },
 		),
+});
+
+/** The sample select's choices: says them back to the chooser */
+export const selectMenuSamplePick = route({
+	prefix: "boo_pick",
+	// the select's values come after the prefix
+	parse: (values) => ({ values }),
+	handle: (_ctx, { values }) =>
+		reply(raw(`You chose: ${values.join(", ")}`), {
+			visibility: "private",
+		}),
 });
 
 /** Two buttons whose update has a bad emoji (error) or none (success): the answerer retries without it */

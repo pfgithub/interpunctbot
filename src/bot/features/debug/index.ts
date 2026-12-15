@@ -9,10 +9,11 @@ import {
 	inertHelpMenu,
 	selectMenuSample,
 	selectMenuSampleButton,
+	selectMenuSamplePick,
 } from "./samples";
 
 export const debug: Feature = {
 	name: "debug",
 	commands: [...debugCommands, diagnose, selectMenuSample, inertHelpMenu],
-	routes: [selectMenuSampleButton, badEmojiRetrySample],
+	routes: [selectMenuSampleButton, selectMenuSamplePick, badEmojiRetrySample],
 };
