@@ -58,10 +58,16 @@ describe("boot", () => {
 
 	it("registers its global slash commands", async () => {
 		await t.bot.waitForEvent({ event: "slashCommandsSynced" });
-		const posted = t.discord.calls
-			.filter((c) => c.route === "POST /applications/:app/commands")
-			.map((c) => c.body.name)
-			.sort();
+		// each name once: a test that restarts the bot has it post some again
+		const posted = [
+			...new Set(
+				t.discord.calls
+					.filter(
+						(c) => c.route === "POST /applications/:app/commands",
+					)
+					.map((c) => c.body.name as string),
+			),
+		].sort();
 		expect(posted.length).toBeGreaterThan(0);
 		expect(posted).toMatchSnapshot();
 	});

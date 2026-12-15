@@ -719,10 +719,13 @@ describe("tickets", () => {
 			"You cannot close your own ticket after sending messages in it.",
 		);
 		await sleep(1500);
+		// this ticket only: an earlier test's ticket can be deleted meanwhile
 		expect(
 			t.discord.callsSince(
 				start,
-				(c) => c.route === DELETE_CHANNEL || c.route === EDIT_CHANNEL,
+				(c) =>
+					(c.route === DELETE_CHANNEL || c.route === EDIT_CHANNEL) &&
+					c.params.channel === channel.id,
 			),
 		).toEqual([]);
 	});
