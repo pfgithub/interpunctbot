@@ -1,4 +1,4 @@
-// Docs pages that aren't a command's: the help overview and guides, the site's front page,
+// Docs pages that aren't a command's: the guides, the site's front page,
 // the privacy policy and terms, the update notes, and the permission and help error pages.
 // DG markup until Phase 5.
 
@@ -24,32 +24,6 @@ const CONTACT = "interpunct@pfg.pw";
 const SECURITY_CONTACT = "interpunct.security@pfg.pw";
 
 export const helpPages: DocsPage[] = [
-	page(
-		"/help",
-		"Help",
-		"Every inter·punct command, by topic",
-		`{Title|inter·punct help}
-{Interpunct} helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Just added {Interpunct}? Start with {LinkDocs|/help/start}.
-
-{Heading|Set up your server}
-- {LinkDocs|/help/configuration}: the text command prefix, who can manage {Interpunct}, who sees error messages, turning fun commands off
-- {LinkDocs|/help/messages}: post a message when someone joins or leaves
-- {LinkDocs|/help/ticket}: let members open a private channel to talk to your staff
-- {LinkDocs|/help/buttons}: buttons that give members a role, and panels of buttons
-- {LinkDocs|/help/quickrank}: let moderators give a set of roles with one command or reaction
-- {LinkDocs|/help/customcommands}: your own commands that reply with a message or a random quote
-- {LinkDocs|/help/speedrun}: show a game's speedrun.com records and rules
-
-{Heading|Moderate}
-- {LinkDocs|/help/autodelete}: delete messages automatically, by channel, user, role or prefix
-- {LinkDocs|/help/channels}: purge messages, set any slowmode, send to several channels, keep a message at the bottom
-- {LinkDocs|/help/administration}: purge, and autoban members whose names contain certain words
-- {LinkDocs|/help/emoji}: limit an emoji to members with certain roles
-
-{Heading|Have fun}
-- {LinkDocs|/help/games}: tic tac toe, connect 4, checkers, trivia and other games to play with buttons
-- {LinkDocs|/help/fun}: reminders, minesweeper and other small commands`,
-	),
 	page(
 		"/help/start",
 		"Getting started",

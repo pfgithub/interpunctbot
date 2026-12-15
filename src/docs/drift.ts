@@ -6,6 +6,8 @@
 // - every page's short part fits one help panel in Discord (SHORT_LIMIT)
 // - every settings area a page names exists
 // - every command has an example, and every example flow names a command that exists
+// - /help's categories (src/bot/features/help/catalog.ts) list pages and commands that
+//   exist, fit help's jump menu (25 choices), and each fits a row of Open buttons
 
 import fs from "fs";
 import path from "path";
@@ -20,7 +22,9 @@ import {
 } from "./registry";
 import { registeredSlashCommands, slashFormOfTextCommand } from "./slashforms";
 import { appPath } from "../paths";
+import { ownGet } from "../lib/safekeys";
 import { isArea } from "../bot/features/settings/home";
+import { HELP_CATEGORIES } from "../bot/features/help/catalog";
 
 /**
  * The most a page's short part may take in Discord, rendered: Discord allows 4000
@@ -120,6 +124,38 @@ export function helpDrift(): string[] {
 			);
 		if (page.panel !== undefined && !isArea(page.panel))
 			problems.push(`${docsPath}: no settings area "${page.panel}"`);
+	}
+
+	const slash = new Set(slashCommands());
+	const listed = HELP_CATEGORIES.flatMap((c) => c.topics);
+	// the menu has "Help home" and a choice for each topic, and Discord allows 25
+	if (listed.length > 24)
+		problems.push(
+			`help's categories list ${listed.length} topics: its jump menu holds 24`,
+		);
+	for (const c of HELP_CATEGORIES) {
+		const panels = new Set(
+			c.topics.flatMap((t) => {
+				const panel = ownGet(globalDocs, t.path)?.panel ?? t.panel;
+				return panel === undefined ? [] : [panel];
+			}),
+		);
+		if (panels.size > 5)
+			problems.push(
+				`help category ${c.id}: ${panels.size} settings areas, a row of Open buttons holds 5`,
+			);
+		for (const t of c.topics) {
+			if (!Object.hasOwn(globalDocs, t.path))
+				problems.push(`help category ${c.id}: no page ${t.path}`);
+			if (t.panel !== undefined && !isArea(t.panel))
+				problems.push(
+					`help category ${c.id}: no settings area "${t.panel}"`,
+				);
+			if (t.command !== undefined && !slash.has(t.command))
+				problems.push(
+					`help category ${c.id}: ${t.path}'s command /${t.command} doesn't exist`,
+				);
+		}
 	}
 
 	problems.push(

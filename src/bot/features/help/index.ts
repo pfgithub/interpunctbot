@@ -3,10 +3,11 @@
 import type { Feature } from "../../framework";
 import { argPages } from "./arg-pages";
 import { helpCommands } from "./commands";
+import { helpHomePage } from "./catalog";
 import { helpPages } from "./pages";
 
 export const help: Feature = {
 	name: "help",
 	commands: helpCommands,
-	docsPages: [...helpPages, ...argPages],
+	docsPages: [helpHomePage, ...helpPages, ...argPages],
 };
