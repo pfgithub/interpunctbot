@@ -511,6 +511,39 @@ describe("tickets", () => {
 		expect(t.discord.botMessagesIn(hidden)).toEqual([]);
 	});
 
+	it("KNOWN BUG: when marking the ticket written fails, the member's command in it isn't run", async () => {
+		t.bot.allowErrorLogs(); // the failed edit
+		const s = await setup({
+			stored: {},
+			botPermissions: ALL_PERMISSIONS & ~Perm.Administrator,
+		});
+		const { channel } = await openTicket(s);
+		// the bot may no longer edit the ticket's topic
+		const botId = t.discord.botUser.id;
+		s.guild.setOverwrites(channel, [
+			...channel.permission_overwrites.filter((o) => o.id !== botId),
+			{
+				id: botId,
+				type: 1,
+				allow:
+					Perm.ViewChannel |
+					Perm.SendMessages |
+					Perm.ReadMessageHistory,
+				deny: Perm.ManageChannels,
+			},
+		]);
+		await sleep(100);
+		const start = t.discord.mark();
+		t.discord.userSends(channel, s.member, "ip!ping");
+		await sleep(1000);
+		expect(
+			t.discord
+				.callsSince(start, (c) => c.route === ROUTES.postMessage)
+				.map((c) => c.body.content as string)
+				.filter((text) => /Pong|misses/.test(text)),
+		).toEqual([]);
+	});
+
 	it("Make one for transcripts hides it from everyone, even when the category is public", async () => {
 		const s = await setup({ categoryAccess: "visible", stored: {} });
 		const panel = await Panel.open(
