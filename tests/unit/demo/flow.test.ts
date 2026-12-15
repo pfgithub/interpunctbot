@@ -10,7 +10,8 @@ import {
 	stepKind,
 	stepsFor,
 } from "../../../demo/flow/format";
-import { modalAnswers, waitForBot } from "../../../demo/flow/runner";
+import { modalAnswers } from "../../../demo/flow/modal-answers";
+import { waitForBot } from "../../../demo/flow/wait";
 import {
 	buildSlashOptions,
 	type SlashCommandDef,

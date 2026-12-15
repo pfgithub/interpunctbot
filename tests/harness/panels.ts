@@ -5,7 +5,9 @@
 
 import { expect } from "vitest";
 import type { Step } from "../../demo/flow/format";
-import { FlowSession, modalAnswers, waitForBot } from "../../demo/flow/runner";
+import { modalAnswers } from "../../demo/flow/modal-answers";
+import { FlowSession } from "../../demo/flow/runner";
+import { waitForBot } from "../../demo/flow/wait";
 import {
 	allComponents,
 	COMPONENT,
