@@ -131,27 +131,10 @@ function lines(
 	component: boolean,
 ): string[] {
 	const pad = "  ".repeat(depth);
-	if (Array.isArray(v)) {
-		if (inline(v)) return [pad + head + JSON.stringify(v)];
-		const at = head ? depth + 1 : depth;
-		const items = v.flatMap((x) => lines(x, at, "- ", component));
-		return head ? [pad + head.trimEnd(), ...items] : items;
-	}
+	if (Array.isArray(v)) return arrayLines(v, depth, head, component);
 	if (!isObject(v)) return [pad + head + JSON.stringify(v)];
 	const name = component ? componentName(v) : undefined;
-	const words: string[] = name ? [name] : [];
-	const blocks: [string, unknown][] = [];
-	for (const [k, x] of Object.entries(v)) {
-		if (name && k === "type") continue;
-		if (name === "Button" && k === "style" && typeof x === "number") {
-			words.push(`style=${ButtonStyle[x] ?? x}`);
-			continue;
-		}
-		if (inline(x) && !(k === "components" && Array.isArray(x) && x.length))
-			words.push(`${k}=${JSON.stringify(x)}`);
-		else blocks.push([k, x]);
-	}
-	if (!words.length && !blocks.length) words.push("{}");
+	const { words, blocks } = wordsAndBlocks(v, name);
 	// a component stays on one line; another object's long line becomes one line per key
 	const long = !name && words.join(" ").length > LINE_MAX;
 	const out = !long
@@ -165,6 +148,44 @@ function lines(
 		else out.push(...lines(x, depth + 1, `${k}: `, k === "accessory"));
 	}
 	return out;
+}
+
+/** A list: on one line when it's short, else an item per line under its key. */
+function arrayLines(
+	v: unknown[],
+	depth: number,
+	head: string,
+	component: boolean,
+): string[] {
+	const pad = "  ".repeat(depth);
+	if (inline(v)) return [pad + head + JSON.stringify(v)];
+	const at = head ? depth + 1 : depth;
+	const items = v.flatMap((x) => lines(x, at, "- ", component));
+	return head ? [pad + head.trimEnd(), ...items] : items;
+}
+
+/**
+ * An object's keys: `key=value` words for what fits on a line (a component's name first,
+ * a button's style by name), and the rest as blocks below it.
+ */
+function wordsAndBlocks(
+	v: Record<string, unknown>,
+	name: string | undefined,
+): { words: string[]; blocks: [string, unknown][] } {
+	const words: string[] = name ? [name] : [];
+	const blocks: [string, unknown][] = [];
+	for (const [k, x] of Object.entries(v)) {
+		if (name && k === "type") continue;
+		if (name === "Button" && k === "style" && typeof x === "number") {
+			words.push(`style=${ButtonStyle[x] ?? x}`);
+			continue;
+		}
+		if (inline(x) && !(k === "components" && Array.isArray(x) && x.length))
+			words.push(`${k}=${JSON.stringify(x)}`);
+		else blocks.push([k, x]);
+	}
+	if (!words.length && !blocks.length) words.push("{}");
+	return { words, blocks };
 }
 
 /** A snapshot serializer for whole test files of wire snapshots: everything as compactJson. */
