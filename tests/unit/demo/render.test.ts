@@ -586,3 +586,210 @@ describe("modals", () => {
 		);
 	});
 });
+
+describe("every component and modal input, as drawn", () => {
+	it("components v2 parts, with and without their options", () => {
+		const components: Component[] = [
+			{
+				type: 1,
+				components: [
+					{ type: 2, style: 1, label: "Go", custom_id: "go" },
+					{ type: 3, custom_id: "s", options: [] },
+				],
+			},
+			{ type: 1 },
+			{ type: 10 },
+			{
+				type: 9,
+				components: [{ type: 10, content: "**beside**" }],
+				accessory: {
+					type: 11,
+					media: { url: "https://a.example/t.png" },
+					description: "A face",
+					spoiler: true,
+				},
+			},
+			{
+				type: 9,
+				components: [{ type: 10, content: "no media" }],
+				accessory: { type: 11 },
+			},
+			{
+				type: 9,
+				components: [{ type: 10, content: "a button" }],
+				accessory: { type: 2, style: 2, label: "Edit", custom_id: "e" },
+			},
+			{ type: 9, components: [{ type: 10, content: "alone" }] },
+			{ type: 9 },
+			{
+				type: 11,
+				media: { url: "https://a.example/x.png" },
+				spoiler: true,
+			},
+			{ type: 11 },
+			{ type: 12 },
+			{ type: 13, file: { url: "attachment://a.txt" }, spoiler: true },
+			{ type: 13, file: { url: "attachment://missing.txt" } },
+			{ type: 13 },
+			{ type: 14 },
+			{ type: 14, divider: false, spacing: 2 },
+			{
+				type: 17,
+				accent_color: 0x12,
+				spoiler: true,
+				components: [{ type: 10, content: "in" }],
+			},
+			{ type: 17, accent_color: null },
+			{ type: 17 },
+			{ type: 99 },
+		];
+		expect(
+			renderComponents(
+				components,
+				message({
+					components,
+					attachments: [
+						{ id: "1", filename: "a.txt", size: 2048, url: "" },
+					] as ViewMessage["attachments"],
+				}),
+				ctx,
+			),
+		).toMatchSnapshot();
+	});
+
+	it("modal inputs, with and without their options", () => {
+		const entities = {
+			users: ["owner", "member"],
+			roles: ["Admin"],
+			channels: ["general"],
+			names: {
+				"100000000000000004": "owner",
+				"100000000000000003": "Admin",
+			},
+		};
+		const label = (
+			l: string | undefined,
+			component: Component,
+			description?: string,
+		) => ({
+			type: 18,
+			...(l !== undefined ? { label: l } : {}),
+			...(description ? { description } : {}),
+			component,
+		});
+		expect(
+			renderModal(
+				{
+					title: "Every <input>",
+					components: [
+						{ type: 10, content: "**Read** this" },
+						label(
+							"Short",
+							{
+								type: 4,
+								style: 1,
+								custom_id: "a",
+								value: "v",
+								max_length: 10,
+								placeholder: "p",
+							},
+							"A hint",
+						),
+						label("Long", { type: 4, style: 2, required: false }),
+						label(undefined, { type: 4, custom_id: "nolabel" }),
+						label("Fruit", {
+							type: 3,
+							options: [
+								{ label: "Apple", value: "a", default: true },
+								{ label: "Pear", value: "p" },
+							],
+						}),
+						label("Fruits", {
+							type: 3,
+							max_values: 2,
+							options: [{ label: "Apple", value: "a" }],
+						}),
+						label("Who", {
+							type: 5,
+							default_values: [
+								{ id: "100000000000000004", type: "user" },
+							],
+						}),
+						label("Whom", {
+							type: 5,
+							max_values: 3,
+							required: false,
+						}),
+						label("Roles", {
+							type: 6,
+							default_values: [
+								{ id: "100000000000000003", type: "role" },
+							],
+						}),
+						label("Either", { type: 7, max_values: 2 }),
+						label("Where", { type: 8 }),
+						label("Files", {
+							type: 19,
+							file_types: [".png", ".jpg"],
+						}),
+						label("Any file", { type: 19, required: false }),
+						label("Radio", {
+							type: 21,
+							options: [
+								{
+									label: "A",
+									value: "a",
+									default: true,
+									description: "first",
+								},
+								{ label: "B", value: "b" },
+							],
+						}),
+						label("Boxes", {
+							type: 22,
+							options: [
+								{ label: "C", value: "c" },
+								{
+									label: "D",
+									value: "d",
+									default: true,
+									description: "dee",
+								},
+							],
+						}),
+						label("Agree", { type: 23, value: true }, "Tick it"),
+						label("Optional tick", { type: 23 }),
+						label("Odd", { type: 98 }),
+						{ type: 18 },
+						{ type: 97 },
+					],
+				},
+				entities,
+				ctx,
+			),
+		).toMatchSnapshot();
+		expect(
+			renderModal(
+				{
+					title: "Rows",
+					components: [
+						{
+							type: 1,
+							components: [
+								{
+									type: 4,
+									label: "Old",
+									custom_id: "o",
+									style: 1,
+								},
+							],
+						},
+						{ type: 1 },
+					],
+				},
+				{ users: [], roles: [], channels: [] },
+				ctx,
+			),
+		).toMatchSnapshot();
+	});
+});

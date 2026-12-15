@@ -7,7 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { knex as Knex, type Knex as KnexT } from "knex";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { BASELINE, SQUASHED, migrateLatest } from "../../src/db/migrations";
 
 const PG_URL = process.env.TEST_PG_URL;
@@ -38,6 +38,8 @@ async function freshDb(): Promise<KnexT> {
 	open.push({ knex, name });
 	return knex;
 }
+
+afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 afterEach(async () => {
 	for (const { knex, name } of open.splice(0)) {

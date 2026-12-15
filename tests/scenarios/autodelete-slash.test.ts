@@ -448,6 +448,77 @@ describe("/autodelete", () => {
 		`);
 	});
 
+	it("more than five rules: pages, and a new rule shows on the last page", async () => {
+		const s = setup();
+		const rules = [1, 2, 3, 4, 5, 6].map((id) =>
+			storedDeleteRule(id, id * 1000, { channels: [s.auto.id] }),
+		);
+		await t.bot.query(
+			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
+			[s.guild.id, JSON.stringify({ rules, nextId: 7 })],
+		);
+		const session = s.deliver();
+		await play(session, [open()]);
+		expect(shows(session)).toContain(
+			"[‹ Previous](off) [Page 1 of 2](off) [Next ›]",
+		);
+		expect(shows(session)).toContain("#auto · after 5 seconds");
+		expect(shows(session)).not.toContain("#auto · after 6 seconds");
+		await play(session, [{ click: "Next ›" }]);
+		expect(shows(session)).toContain(
+			"[‹ Previous] [Page 2 of 2](off) [Next ›](off)",
+		);
+		expect(shows(session)).toContain("#auto · after 6 seconds");
+		await play(session, [
+			{ click: "‹ Previous" },
+			...addRuleSteps({ in: ["general"], after: "1m" }),
+		]);
+		expect(shows(session)).toContain("[Page 2 of 2](off)");
+		expect(shows(session)).toContain("#general · after 1 minute");
+	});
+
+	it("a rule deleted elsewhere meanwhile: Save, Turn off and Edit say so", async () => {
+		const s = setup();
+		const rules = [1, 2, 3].map((id) =>
+			storedDeleteRule(id, id * 1000, { channels: [s.auto.id] }),
+		);
+		await t.bot.query(
+			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
+			[s.guild.id, JSON.stringify({ rules, nextId: 4 })],
+		);
+		const session = s.deliver();
+		/** admin-mod deletes the first rule from their own panel */
+		const deleteFirst = [
+			open("admin-mod"),
+			{ as: "admin-mod", in: "general", click: 2 },
+			{ as: "admin-mod", in: "general", click: "Delete this rule" },
+		];
+		const gone =
+			"inter·punct (only owner, owner used a component):\n" +
+			"  :warning: That rule was deleted already.";
+		await play(session, [open(), { click: 2 }, ...deleteFirst]);
+		await play(session, [
+			{ as: "owner", in: "general", click: "Save changes" },
+		]);
+		expect(shows(session)).toBe(gone);
+		expect(await storedRules(s.guild.id)).toHaveLength(2);
+
+		await play(session, [
+			{ as: "owner", in: "general", click: 2 },
+			...deleteFirst,
+		]);
+		await play(session, [
+			{ as: "owner", in: "general", click: "Turn this rule off" },
+		]);
+		expect(shows(session)).toBe(gone);
+		expect(await storedRules(s.guild.id)).toHaveLength(1);
+
+		await play(session, [...deleteFirst]);
+		await play(session, [{ as: "owner", in: "general", click: 2 }]);
+		expect(shows(session)).toBe(gone);
+		expect(await storedRules(s.guild.id)).toEqual([]);
+	});
+
 	it("a rule turned off stays on the panel and deletes nothing until it's on again", async () => {
 		const s = setup();
 		const session = s.deliver();

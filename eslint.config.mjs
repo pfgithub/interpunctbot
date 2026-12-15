@@ -166,8 +166,8 @@ export default tseslint.config(
 		},
 	},
 	{
-		// the fake Discord's REST bodies and the payloads tests read back are loosely typed
-		// JSON (`any`); typing them is a task of its own
+		// the bodies the bot sends the fake Discord, which tests read back, are loosely
+		// typed JSON on purpose (`SentJson`, tests/harness/fake-discord/protocol.ts)
 		files: ["tests/**"],
 		rules: {
 			"@typescript-eslint/no-explicit-any": "off",
@@ -176,6 +176,21 @@ export default tseslint.config(
 			"@typescript-eslint/no-unsafe-call": "off",
 			"@typescript-eslint/no-unsafe-return": "off",
 			"@typescript-eslint/no-unsafe-argument": "off",
+		},
+	},
+	{
+		// Long or branchy functions (plans/unclean.md More #3), at limits today's code meets:
+		// lower them as functions are split. Not tests (a describe block is a list of tests).
+		// The framework, the docs and the bot's own files have longer ones still; they join
+		// once those are split.
+		files: ["src/**/*.ts", "demo/**/*.ts", "demo/**/*.tsx"],
+		ignores: ["src/bot/framework/**", "src/docs/**", "src/bot/*.ts"],
+		rules: {
+			"max-lines-per-function": [
+				"error",
+				{ max: 150, skipBlankLines: true, skipComments: true },
+			],
+			complexity: ["error", 30],
 		},
 	},
 	{

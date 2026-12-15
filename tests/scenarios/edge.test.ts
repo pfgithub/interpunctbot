@@ -243,6 +243,61 @@ describe("edge", () => {
 		]);
 	});
 
+	it("refuses message bodies it can't read, without reaching Discord", async () => {
+		const { channel } = setup();
+		t.bot.allowEdgeRefusals();
+		const start = t.discord.mark();
+		const route = `/channels/${channel.id}/messages`;
+		for (const [raw, contentType, reason] of [
+			[Buffer.from("{not json"), "application/json", "bad json"],
+			[
+				Buffer.from("no delimiter here"),
+				"multipart/form-data; boundary=b0undary",
+				"bad multipart",
+			],
+			[
+				Buffer.from("content=hi"),
+				"text/plain",
+				"unexpected content type",
+			],
+		] as const) {
+			const res = await edgeRequest("POST", route, undefined, {
+				raw,
+				contentType,
+			});
+			expect(res, reason).toEqual({
+				status: 403,
+				body: {
+					message: `interpunct-edge: refused (${reason})`,
+					code: 0,
+				},
+				refused: "body",
+			});
+		}
+		const big = await edgeRequest("POST", route, undefined, {
+			raw: Buffer.alloc(26 * 1024 * 1024 + 1, 0x20),
+		});
+		expect(big).toEqual({
+			status: 403,
+			body: {
+				message: "interpunct-edge: refused (body too large)",
+				code: 0,
+			},
+			refused: "body",
+		});
+		expect(t.discord.callsSince(start)).toEqual([]);
+		await vi.waitFor(() =>
+			expect(edgeEvents(t.bot.events())).toEqual(
+				expect.arrayContaining([
+					"refused bad json POST /channels/:channel/messages",
+					"refused bad multipart POST /channels/:channel/messages",
+					"refused unexpected content type POST /channels/:channel/messages",
+					"refused body too large POST /channels/:channel/messages",
+				]),
+			),
+		);
+	});
+
 	it("caps mass bans per guild", async () => {
 		const { guild } = setup();
 		t.bot.allowEdgeRefusals();
@@ -345,6 +400,10 @@ describe("edge", () => {
 	it("counts an interaction response the policy refused as refused", async () => {
 		const { channel, member } = setup();
 		t.bot.allowEdgeRefusals();
+		// the bot answers the ping too, and the fake, which doesn't know this interaction,
+		// says it's unknown: the bot reports that
+		t.bot.allowErrorLogs();
+		const outputFrom = t.bot.output().length;
 		const series = `interpunct_edge_interactions_total{type="other",result="refused"}`;
 		const before = value(await scrape(), series);
 		// an interaction the bot ignores (a ping), answered with a message the policy refuses
@@ -376,12 +435,21 @@ describe("edge", () => {
 			expect(res.status).toBe(403);
 			expect(value(await scrape(), series) - before).toBe(1);
 		});
+		await vi.waitFor(
+			() =>
+				expect(t.bot.output().slice(outputFrom)).toMatch(
+					/error reports: reported .*code=10062/,
+				),
+			{ timeout: 8_000 },
+		);
+		t.discord.interactionErrors.splice(0);
 	});
 
 	it("measures interactions, guilds, REST latency and the identify budget", async () => {
 		t.bot.allowErrorLogs();
 		const { guild, channel, member } = setup();
 		const before = await scrape();
+		const outputFrom = t.bot.output().length;
 
 		// an interaction answered in time, and one answered after Discord's 3 s limit
 		const ix = t.discord.slashCommand(channel, member, "test");
@@ -400,6 +468,14 @@ describe("edge", () => {
 			t.discord.interactionDeadlineMs = 3000;
 		}
 		t.discord.interactionErrors.splice(0);
+		// the bot reports the late answer: wait for it, or it lands in the next test's output
+		await vi.waitFor(
+			() =>
+				expect(t.bot.output().slice(outputFrom)).toMatch(
+					/error reports: reported .*code=10062/,
+				),
+			{ timeout: 8_000 },
+		);
 
 		// a join, a member joining, an outage, a removal
 		const other = t.discord.createGuild();

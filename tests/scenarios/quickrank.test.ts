@@ -366,7 +366,7 @@ describe("quickrank / rank", () => {
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
 		await deliver(s, { emojis: [[emoji, s.sub10]] });
 		// deleted, and the gateway hasn't said so yet
-		(s.guild as any).emojis = [];
+		s.guild.emojis = [];
 		const { menu } = await messageMenu(s);
 		expect(menuButtons(menu)).toContainEqual(["Give SUB-10", undefined]);
 	});

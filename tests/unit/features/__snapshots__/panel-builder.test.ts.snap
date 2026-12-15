@@ -1,0 +1,643 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`panel builder: changing the picked button > color, nothing picked 1`] = `{}`;
+
+exports[`panel builder: changing the picked button > color: set 1`] = `
+{
+  "state": {
+    "buttons": [
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "accept",
+        "emoji": "🙂",
+        "label": "Cool",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://interpunct.info",
+        },
+        "color": "deny",
+        "label": "Site",
+      },
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "primary",
+        "emoji": "🎲",
+        "label": "",
+      },
+    ],
+    "channel": "2",
+    "emojis": [],
+    "note": "Saved.",
+    "pick": 1,
+    "saved": [],
+    "text": "Pick a role",
+  },
+}
+`;
+
+exports[`panel builder: changing the picked button > color: unknown 1`] = `{}`;
+
+exports[`panel builder: changing the picked button > emoji, nothing picked 1`] = `{}`;
+
+exports[`panel builder: changing the picked button > emoji: empty, with a label 1`] = `
+{
+  "state": {
+    "buttons": [
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "accept",
+        "label": "Cool",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://interpunct.info",
+        },
+        "color": "secondary",
+        "label": "Site",
+      },
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "primary",
+        "emoji": "🎲",
+        "label": "",
+      },
+    ],
+    "channel": "2",
+    "emojis": [],
+    "note": "Saved.",
+    "pick": 0,
+    "saved": [],
+    "text": "Pick a role",
+  },
+}
+`;
+
+exports[`panel builder: changing the picked button > emoji: none, no label 1`] = `
+{
+  "response": {
+    "kind": "reply",
+    "message": {
+      "rows": undefined,
+      "text": Text {
+        "markdown": "A button needs text or an emoji.",
+        "pings": {
+          "everyone": false,
+          "roles": [],
+          "users": [],
+        },
+      },
+    },
+    "tone": "warning",
+    "visibility": "private",
+  },
+}
+`;
+
+exports[`panel builder: changing the picked button > emoji: none, with a label 1`] = `
+{
+  "state": {
+    "buttons": [
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "accept",
+        "label": "Cool",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://interpunct.info",
+        },
+        "color": "secondary",
+        "label": "Site",
+      },
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "primary",
+        "emoji": "🎲",
+        "label": "",
+      },
+    ],
+    "channel": "2",
+    "emojis": [],
+    "note": "Saved.",
+    "pick": 0,
+    "saved": [],
+    "text": "Pick a role",
+  },
+}
+`;
+
+exports[`panel builder: changing the picked button > emoji: set 1`] = `
+{
+  "state": {
+    "buttons": [
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "accept",
+        "emoji": "🙂",
+        "label": "Cool",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://interpunct.info",
+        },
+        "color": "secondary",
+        "emoji": "123",
+        "label": "Site",
+      },
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "primary",
+        "emoji": "🎲",
+        "label": "",
+      },
+    ],
+    "channel": "2",
+    "emojis": [],
+    "note": "Saved.",
+    "pick": 1,
+    "saved": [],
+    "text": "Pick a role",
+  },
+}
+`;
+
+exports[`panel builder: changing the picked button > label, nothing picked 1`] = `{}`;
+
+exports[`panel builder: changing the picked button > label: empty, no emoji 1`] = `
+{
+  "response": {
+    "kind": "reply",
+    "message": {
+      "rows": undefined,
+      "text": Text {
+        "markdown": "A button needs text or an emoji.",
+        "pings": {
+          "everyone": false,
+          "roles": [],
+          "users": [],
+        },
+      },
+    },
+    "tone": "warning",
+    "visibility": "private",
+  },
+}
+`;
+
+exports[`panel builder: changing the picked button > label: empty, with an emoji 1`] = `
+{
+  "state": {
+    "buttons": [
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "accept",
+        "emoji": "🙂",
+        "label": "",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://interpunct.info",
+        },
+        "color": "secondary",
+        "label": "Site",
+      },
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "primary",
+        "emoji": "🎲",
+        "label": "",
+      },
+    ],
+    "channel": "2",
+    "emojis": [],
+    "note": "Saved.",
+    "pick": 0,
+    "saved": [],
+    "text": "Pick a role",
+  },
+}
+`;
+
+exports[`panel builder: changing the picked button > label: set 1`] = `
+{
+  "state": {
+    "buttons": [
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "accept",
+        "emoji": "🙂",
+        "label": "New",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://interpunct.info",
+        },
+        "color": "secondary",
+        "label": "Site",
+      },
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "primary",
+        "emoji": "🎲",
+        "label": "",
+      },
+    ],
+    "channel": "2",
+    "emojis": [],
+    "note": "Saved.",
+    "pick": 0,
+    "saved": [],
+    "text": "Pick a role",
+  },
+}
+`;
+
+exports[`panel builder: changing the picked button > label: the form 1`] = `
+{
+  "modal": {
+    "items": [
+      {
+        "description": "Empty is fine when it has an emoji.",
+        "input": {
+          "maxLength": 80,
+          "required": false,
+          "type": "textInput",
+          "value": "Cool",
+        },
+        "key": "label",
+        "label": "Text",
+        "type": "label",
+      },
+    ],
+    "keepDraft": false,
+    "on": {
+      "t": "label",
+    },
+    "title": "The button's text",
+  },
+}
+`;
+
+exports[`panel builder: changing the picked button > move, nothing picked 1`] = `{}`;
+
+exports[`panel builder: changing the picked button > move: left 1`] = `
+{
+  "state": {
+    "buttons": [
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "accept",
+        "emoji": "🙂",
+        "label": "Cool",
+      },
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "primary",
+        "emoji": "🎲",
+        "label": "",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://interpunct.info",
+        },
+        "color": "secondary",
+        "label": "Site",
+      },
+    ],
+    "channel": "2",
+    "emojis": [],
+    "note": "Saved.",
+    "pick": 1,
+    "saved": [],
+    "text": "Pick a role",
+  },
+}
+`;
+
+exports[`panel builder: changing the picked button > move: past the end 1`] = `{}`;
+
+exports[`panel builder: changing the picked button > move: past the start 1`] = `{}`;
+
+exports[`panel builder: changing the picked button > move: right 1`] = `
+{
+  "state": {
+    "buttons": [
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://interpunct.info",
+        },
+        "color": "secondary",
+        "label": "Site",
+      },
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "accept",
+        "emoji": "🙂",
+        "label": "Cool",
+      },
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "primary",
+        "emoji": "🎲",
+        "label": "",
+      },
+    ],
+    "channel": "2",
+    "emojis": [],
+    "note": "Saved.",
+    "pick": 1,
+    "saved": [],
+    "text": "Pick a role",
+  },
+}
+`;
+
+exports[`panel builder: changing the picked button > remove 1`] = `
+{
+  "state": {
+    "buttons": [
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "accept",
+        "emoji": "🙂",
+        "label": "Cool",
+      },
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "primary",
+        "emoji": "🎲",
+        "label": "",
+      },
+    ],
+    "channel": "2",
+    "emojis": [],
+    "note": undefined,
+    "pick": undefined,
+    "saved": [],
+    "text": "Pick a role",
+  },
+}
+`;
+
+exports[`panel builder: changing the picked button > remove, nothing picked 1`] = `{}`;
+
+exports[`panel builder: changing the picked button > role: @everyone 1`] = `
+{
+  "response": {
+    "kind": "reply",
+    "message": {
+      "rows": undefined,
+      "text": Text {
+        "markdown": "@everyone can't be given with a button.",
+        "pings": {
+          "everyone": false,
+          "roles": [],
+          "users": [],
+        },
+      },
+    },
+    "tone": "warning",
+    "visibility": "private",
+  },
+}
+`;
+
+exports[`panel builder: changing the picked button > role: a link button 1`] = `{}`;
+
+exports[`panel builder: changing the picked button > role: can't be given 1`] = `
+{
+  "response": {
+    "kind": "reply",
+    "message": {
+      "rows": undefined,
+      "text": Text {
+        "markdown": "I can't give <@&16>: it isn't below my highest role. Drag my role above it in Server Settings → Roles.",
+        "pings": {
+          "everyone": false,
+          "roles": [],
+          "users": [],
+        },
+      },
+    },
+    "tone": "warning",
+    "visibility": "private",
+  },
+}
+`;
+
+exports[`panel builder: changing the picked button > role: none chosen 1`] = `{}`;
+
+exports[`panel builder: changing the picked button > role: set 1`] = `
+{
+  "state": {
+    "buttons": [
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "accept",
+        "emoji": "🙂",
+        "label": "Cool",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://interpunct.info",
+        },
+        "color": "secondary",
+        "label": "Site",
+      },
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "primary",
+        "emoji": "🎲",
+        "label": "",
+      },
+    ],
+    "channel": "2",
+    "emojis": [],
+    "note": "Saved.",
+    "pick": 2,
+    "saved": [],
+    "text": "Pick a role",
+  },
+}
+`;
+
+exports[`panel builder: changing the picked button > url, a role button 1`] = `{}`;
+
+exports[`panel builder: changing the picked button > url: bad 1`] = `
+{
+  "response": {
+    "kind": "reply",
+    "message": {
+      "rows": undefined,
+      "text": Text {
+        "markdown": "Invalid URL. URL must start with \`http://\` or \`https://\`. TypeError: Invalid URL",
+        "pings": {
+          "everyone": false,
+          "roles": [],
+          "users": [],
+        },
+      },
+    },
+    "tone": "warning",
+    "visibility": "private",
+  },
+}
+`;
+
+exports[`panel builder: changing the picked button > url: set 1`] = `
+{
+  "state": {
+    "buttons": [
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "accept",
+        "emoji": "🙂",
+        "label": "Cool",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://a.example",
+        },
+        "color": "secondary",
+        "label": "Site",
+      },
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "primary",
+        "emoji": "🎲",
+        "label": "",
+      },
+    ],
+    "channel": "2",
+    "emojis": [],
+    "note": "Saved.",
+    "pick": 1,
+    "saved": [],
+    "text": "Pick a role",
+  },
+}
+`;
+
+exports[`panel builder: changing the picked button > url: the form 1`] = `
+{
+  "modal": {
+    "items": [
+      {
+        "input": {
+          "maxLength": 512,
+          "placeholder": "https://",
+          "type": "textInput",
+          "value": "https://interpunct.info",
+        },
+        "key": "url",
+        "label": "Link",
+        "type": "label",
+      },
+    ],
+    "keepDraft": false,
+    "on": {
+      "t": "url",
+    },
+    "title": "The button's link",
+  },
+}
+`;

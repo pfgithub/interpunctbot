@@ -7,6 +7,7 @@ import type {
 	FakeGuild,
 	FakeMessage,
 	FakeRole,
+	FakeRoute,
 	FakeUser,
 	RecordedCall,
 } from "./fake-discord";
@@ -19,7 +20,7 @@ export const ROUTES = {
 	deleteMessage: "DELETE /channels/:channel/messages/:message",
 	callback: "POST /interactions/:interaction/:token/callback",
 	putRole: "PUT /guilds/:guild/members/:user/roles/:role",
-} as const;
+} as const satisfies { [name: string]: FakeRoute };
 
 /** Waits `ms` of wall-clock time: only for what has nothing to wait on (see tests/README.md). */
 export const sleep = (ms: number): Promise<void> =>
@@ -90,19 +91,6 @@ export async function postsAnswering(
 		start,
 		(c) =>
 			c.route === ROUTES.postMessage && c.params.channel === channel.id,
-	);
-}
-
-/** postsAnswering, each as `render` shows it (its text by default), redacted. */
-export async function repliesTo(
-	discord: FakeDiscord,
-	channel: FakeChannel,
-	user: FakeUser,
-	text: string,
-	opts: { render?: (c: RecordedCall) => string } = {},
-): Promise<string[]> {
-	return (await postsAnswering(discord, channel, user, text)).map((c) =>
-		discord.redact((opts.render ?? shownText)(c)),
 	);
 }
 

@@ -116,42 +116,16 @@ export function rewriteMultipart(
 	return Buffer.concat(out);
 }
 
+/** What the proxy's steps share: its options and its logger. */
+type Proxy = { opts: RestProxyOptions; log: Logger };
+
 export function createRestProxy(opts: RestProxyOptions): {
 	server: http.Server;
 } {
-	const log = opts.log ?? logger("edge proxy");
-	/**
-	 * Refuses a request for `reason` (counted and logged under the route's template, or
-	 * `_unmatched` for a route the policy doesn't allow; `shown` is then its path without ids).
-	 */
-	const refuse = (
-		res: http.ServerResponse,
-		cls: RestRefusal,
-		reason: string,
-		route: MatchedRoute | { method: string; shown: string },
-	) => {
-		const matched = "template" in route;
-		metrics.refused.inc({
-			reason: cls,
-			method: matched ? route.method : "_unmatched",
-			route: matched ? route.template : "_unmatched",
-		});
-		const where = {
-			method: route.method,
-			route: matched ? route.template : route.shown,
-		};
-		log.warn("refused", { reason, ...where });
-		testEvent({ event: "edgeRefused", where: "proxy", reason, ...where });
-		// a refused initial response counts as `refused`, not later as `unanswered`
-		if (matched && route.key === CALLBACK_ROUTE)
-			// the callback route has an :interaction param
-			opts.interactions?.refused(route.params.interaction!);
-		answerRefused(res, cls, reason);
-	};
-
+	const p: Proxy = { opts, log: opts.log ?? logger("edge proxy") };
 	const server = http.createServer((req, res) => {
-		handle(req, res).catch((e: unknown) => {
-			log.error("proxying failed", { err: e });
+		handle(p, req, res).catch((e: unknown) => {
+			p.log.error("proxying failed", { err: e });
 			if (!res.headersSent) {
 				const body = JSON.stringify({
 					message: "interpunct-edge: upstream error",
@@ -162,161 +136,200 @@ export function createRestProxy(opts: RestProxyOptions): {
 			} else res.destroy();
 		});
 	});
-
-	async function handle(
-		req: http.IncomingMessage,
-		res: http.ServerResponse,
-	): Promise<void> {
-		const method = (req.method ?? "GET").toUpperCase();
-		const rawUrl = req.url ?? "/";
-		const qIndex = rawUrl.indexOf("?");
-		const rawPath = qIndex >= 0 ? rawUrl.slice(0, qIndex) : rawUrl;
-		const query = qIndex >= 0 ? rawUrl.slice(qIndex) : "";
-		const path = normalizePath(rawPath);
-		const m =
-			path === undefined ? undefined : opts.policy.match(method, path);
-		if (!m) {
-			req.resume();
-			const shown = path === undefined ? "(bad path)" : pathForLog(path);
-			return refuse(res, "route", "route not allowed", { method, shown });
-		}
-		const read = await readBody(req);
-		if (read === "too large")
-			return refuse(res, "body", "body too large", m);
-		if (!opts.policy.countAgainstCap(m))
-			return refuse(res, "rate", "rate cap", m);
-		const checked =
-			m.info.message && read
-				? checkMessageBody(
-						m,
-						read,
-						String(req.headers["content-type"] ?? ""),
-					)
-				: { body: read, callbackType: undefined };
-		if ("refused" in checked)
-			return refuse(res, checked.refused, checked.reason, m);
-
-		const headers = forwardedHeaders(req.headers);
-		// the bot sends a placeholder token; requests without Authorization (interaction
-		// tokens) stay without it
-		if (req.headers.authorization && !m.info.noAuth)
-			headers.authorization = "Bot " + opts.token;
-		const { body } = checked;
-		if (body) headers["content-length"] = String(body.length);
-		// the path as the bot sent it (normalizePath only checked it), under the upstream's /api
-		const upstreamUrl =
-			opts.upstream + rawPath.replace(/^\/api(?=\/)/, "") + query;
-		const up = await forward(m, upstreamUrl, headers, body);
-		if (m.key === CALLBACK_ROUTE)
-			// the callback route has an :interaction param
-			opts.interactions?.responded(m.params.interaction!, {
-				callbackType: checked.callbackType,
-				status: up.status,
-				code: up.status >= 400 ? errorCode(up.body) : undefined,
-			});
-		res.writeHead(up.status, {
-			...up.headers,
-			"content-length": String(up.body.length),
-		});
-		res.end(up.body);
-	}
-
-	/**
-	 * A message body (JSON or multipart) through the policy's mention rules: the body as it
-	 * goes on, with the interaction callback's type, or why it's refused.
-	 */
-	function checkMessageBody(
-		m: MatchedRoute,
-		body: Buffer,
-		contentType: string,
-	):
-		| { body: Buffer; callbackType: unknown }
-		| { refused: RestRefusal; reason: string } {
-		let callbackType: unknown;
-		let refusal: string | undefined;
-		const edit = (payload: unknown) => {
-			if (m.key === CALLBACK_ROUTE)
-				callbackType = (payload as { type?: unknown } | null)?.type;
-			const verdict = opts.policy.checkMessage(m, payload);
-			if (!verdict.ok) refusal = verdict.reason;
-			else if (verdict.pingsDropped) pingsCapped(m);
-			return payload;
-		};
-		let out: Buffer | undefined;
-		if (contentType.includes("application/json")) {
-			let payload: unknown;
-			try {
-				payload = JSON.parse(body.toString("utf8"));
-			} catch {
-				return { refused: "body", reason: "bad json" };
-			}
-			out = Buffer.from(JSON.stringify(edit(payload)), "utf8");
-		} else if (contentType.includes("multipart/form-data")) {
-			out = rewriteMultipart(body, contentType, edit);
-			if (!out) return { refused: "body", reason: "bad multipart" };
-		} else return { refused: "body", reason: "unexpected content type" };
-		// the mention rules (policy.checkMessage)
-		if (refusal) return { refused: "mention", reason: refusal };
-		return { body: out, callbackType };
-	}
-
-	/** The policy dropped a message's pings at the mention cap. */
-	function pingsCapped(m: MatchedRoute): void {
-		metrics.mentionsCapped.inc();
-		log.info("mention cap reached, pings dropped", {
-			method: m.method,
-			route: m.template,
-		});
-		testEvent({
-			event: "edgeMentionsCapped",
-			method: m.method,
-			route: m.template,
-		});
-	}
-
-	/** Sends the call to Discord: its status, headers to pass back and body, timed per route. */
-	async function forward(
-		m: MatchedRoute,
-		url: string,
-		headers: Record<string, string | string[]>,
-		body: Buffer | undefined,
-	): Promise<{
-		status: number;
-		headers: Record<string, string | string[]>;
-		body: Buffer;
-	}> {
-		const sentAt = performance.now();
-		const up = await request(url, {
-			method: m.method as Dispatcher.HttpMethod,
-			headers,
-			body,
-			headersTimeout: 60_000,
-			bodyTimeout: 60_000,
-			dispatcher: upstreamAgent,
-		});
-		metrics.restDuration.observe(
-			{ method: m.method, route: m.template },
-			(performance.now() - sentAt) / 1000,
-		);
-		metrics.restForwarded.inc({
-			status: `${Math.floor(up.statusCode / 100)}xx`,
-		});
-		if (opts.debug)
-			log.info("forwarded", {
-				status: up.statusCode,
-				method: m.method,
-				route: m.template,
-			});
-		const outHeaders = forwardedHeaders(up.headers);
-		delete outHeaders["set-cookie"];
-		return {
-			status: up.statusCode,
-			headers: outHeaders,
-			body: Buffer.from(await up.body.arrayBuffer()),
-		};
-	}
-
 	return { server };
+}
+
+/**
+ * Refuses a request for `reason` (counted and logged under the route's template, or
+ * `_unmatched` for a route the policy doesn't allow; `shown` is then its path without ids).
+ */
+function refuse(
+	p: Proxy,
+	res: http.ServerResponse,
+	cls: RestRefusal,
+	reason: string,
+	route: MatchedRoute | { method: string; shown: string },
+): void {
+	const matched = "template" in route;
+	metrics.refused.inc({
+		reason: cls,
+		method: matched ? route.method : "_unmatched",
+		route: matched ? route.template : "_unmatched",
+	});
+	const where = {
+		method: route.method,
+		route: matched ? route.template : route.shown,
+	};
+	p.log.warn("refused", { reason, ...where });
+	testEvent({ event: "edgeRefused", where: "proxy", reason, ...where });
+	// a refused initial response counts as `refused`, not later as `unanswered`
+	if (matched && route.key === CALLBACK_ROUTE)
+		// the callback route has an :interaction param
+		p.opts.interactions?.refused(route.params.interaction!);
+	answerRefused(res, cls, reason);
+}
+
+/** A request's path (with its /api prefix and version) and its query string, split. */
+function splitUrl(rawUrl: string): { rawPath: string; query: string } {
+	const qIndex = rawUrl.indexOf("?");
+	return qIndex >= 0
+		? { rawPath: rawUrl.slice(0, qIndex), query: rawUrl.slice(qIndex) }
+		: { rawPath: rawUrl, query: "" };
+}
+
+/** One request from the bot: refused, or forwarded to Discord and its answer passed back. */
+async function handle(
+	p: Proxy,
+	req: http.IncomingMessage,
+	res: http.ServerResponse,
+): Promise<void> {
+	const method = (req.method ?? "GET").toUpperCase();
+	const { rawPath, query } = splitUrl(req.url ?? "/");
+	const path = normalizePath(rawPath);
+	const m =
+		path === undefined ? undefined : p.opts.policy.match(method, path);
+	if (!m) {
+		req.resume();
+		const shown = path === undefined ? "(bad path)" : pathForLog(path);
+		return refuse(p, res, "route", "route not allowed", { method, shown });
+	}
+	const read = await readBody(req);
+	if (read === "too large")
+		return refuse(p, res, "body", "body too large", m);
+	if (!p.opts.policy.countAgainstCap(m))
+		return refuse(p, res, "rate", "rate cap", m);
+	const checked =
+		m.info.message && read
+			? checkMessageBody(
+					p,
+					m,
+					read,
+					String(req.headers["content-type"] ?? ""),
+				)
+			: { body: read, callbackType: undefined };
+	if ("refused" in checked)
+		return refuse(p, res, checked.refused, checked.reason, m);
+
+	const headers = forwardedHeaders(req.headers);
+	// the bot sends a placeholder token; requests without Authorization (interaction
+	// tokens) stay without it
+	if (req.headers.authorization && !m.info.noAuth)
+		headers.authorization = "Bot " + p.opts.token;
+	const { body } = checked;
+	if (body) headers["content-length"] = String(body.length);
+	// the path as the bot sent it (normalizePath only checked it), under the upstream's /api
+	const upstreamUrl =
+		p.opts.upstream + rawPath.replace(/^\/api(?=\/)/, "") + query;
+	const up = await forward(p, m, upstreamUrl, headers, body);
+	if (m.key === CALLBACK_ROUTE)
+		// the callback route has an :interaction param
+		p.opts.interactions?.responded(m.params.interaction!, {
+			callbackType: checked.callbackType,
+			status: up.status,
+			code: up.status >= 400 ? errorCode(up.body) : undefined,
+		});
+	res.writeHead(up.status, {
+		...up.headers,
+		"content-length": String(up.body.length),
+	});
+	res.end(up.body);
+}
+
+/**
+ * A message body (JSON or multipart) through the policy's mention rules: the body as it
+ * goes on, with the interaction callback's type, or why it's refused.
+ */
+function checkMessageBody(
+	p: Proxy,
+	m: MatchedRoute,
+	body: Buffer,
+	contentType: string,
+):
+	| { body: Buffer; callbackType: unknown }
+	| { refused: RestRefusal; reason: string } {
+	let callbackType: unknown;
+	let refusal: string | undefined;
+	const edit = (payload: unknown) => {
+		if (m.key === CALLBACK_ROUTE)
+			callbackType = (payload as { type?: unknown } | null)?.type;
+		const verdict = p.opts.policy.checkMessage(m, payload);
+		if (!verdict.ok) refusal = verdict.reason;
+		else if (verdict.pingsDropped) pingsCapped(p, m);
+		return payload;
+	};
+	let out: Buffer | undefined;
+	if (contentType.includes("application/json")) {
+		let payload: unknown;
+		try {
+			payload = JSON.parse(body.toString("utf8"));
+		} catch {
+			return { refused: "body", reason: "bad json" };
+		}
+		out = Buffer.from(JSON.stringify(edit(payload)), "utf8");
+	} else if (contentType.includes("multipart/form-data")) {
+		out = rewriteMultipart(body, contentType, edit);
+		if (!out) return { refused: "body", reason: "bad multipart" };
+	} else return { refused: "body", reason: "unexpected content type" };
+	// the mention rules (policy.checkMessage)
+	if (refusal) return { refused: "mention", reason: refusal };
+	return { body: out, callbackType };
+}
+
+/** The policy dropped a message's pings at the mention cap. */
+function pingsCapped(p: Proxy, m: MatchedRoute): void {
+	metrics.mentionsCapped.inc();
+	p.log.info("mention cap reached, pings dropped", {
+		method: m.method,
+		route: m.template,
+	});
+	testEvent({
+		event: "edgeMentionsCapped",
+		method: m.method,
+		route: m.template,
+	});
+}
+
+/** Sends the call to Discord: its status, headers to pass back and body, timed per route. */
+async function forward(
+	p: Proxy,
+	m: MatchedRoute,
+	url: string,
+	headers: Record<string, string | string[]>,
+	body: Buffer | undefined,
+): Promise<{
+	status: number;
+	headers: Record<string, string | string[]>;
+	body: Buffer;
+}> {
+	const sentAt = performance.now();
+	const up = await request(url, {
+		method: m.method as Dispatcher.HttpMethod,
+		headers,
+		body,
+		headersTimeout: 60_000,
+		bodyTimeout: 60_000,
+		dispatcher: upstreamAgent,
+	});
+	metrics.restDuration.observe(
+		{ method: m.method, route: m.template },
+		(performance.now() - sentAt) / 1000,
+	);
+	metrics.restForwarded.inc({
+		status: `${Math.floor(up.statusCode / 100)}xx`,
+	});
+	if (p.opts.debug)
+		p.log.info("forwarded", {
+			status: up.statusCode,
+			method: m.method,
+			route: m.template,
+		});
+	const outHeaders = forwardedHeaders(up.headers);
+	delete outHeaders["set-cookie"];
+	return {
+		status: up.statusCode,
+		headers: outHeaders,
+		body: Buffer.from(await up.body.arrayBuffer()),
+	};
 }
 
 /** The request's body, undefined if it has none, or "too large" past MAX_BODY. */

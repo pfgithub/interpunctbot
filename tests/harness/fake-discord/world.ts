@@ -62,7 +62,24 @@ export type FakeChannel = {
 	position: number;
 	permission_overwrites: FakeOverwrite[];
 	last_message_id: string | null;
+	/** a guild channel's category */
+	parent_id?: string;
+	topic?: string;
+	/** slowmode, in seconds */
+	rate_limit_per_user?: number;
+	/** a DM channel's other user */
+	recipient?: FakeUser;
 };
+/** A file stored on a message (FakeDiscord.uploads). */
+type FakeAttachment = {
+	id: string;
+	filename: string;
+	size: number;
+	url: string;
+	proxy_url: string;
+};
+/** A custom emoji of a guild (addEmoji). */
+export type FakeEmoji = { id: string; name: string; roles: string[] };
 export type FakeMember = {
 	user: FakeUser;
 	roles: string[];
@@ -86,7 +103,7 @@ export type FakeMessage = {
 	timestamp: string;
 	edited_timestamp: string | null;
 	embeds: unknown[];
-	attachments: unknown[];
+	attachments: FakeAttachment[];
 	components: unknown[];
 	mentions: unknown[];
 	mention_roles: string[];
@@ -101,6 +118,8 @@ export class FakeGuild {
 	readonly channels: FakeChannel[] = [];
 	readonly roles: FakeRole[] = [];
 	readonly members = new Map<string, FakeMember>();
+	/** custom emojis (addEmoji); GUILD_CREATE carries them */
+	emojis: FakeEmoji[] = [];
 	/** Set once the bot has been sent GUILD_CREATE; later changes are sent as events. */
 	delivered = false;
 	/** In an outage (guildOutage): a new session's READY lists it, but no GUILD_CREATE follows. */
@@ -313,7 +332,7 @@ export class FakeGuild {
 			vanity_url_code: null,
 			preferred_locale: "en-US",
 			features: [],
-			emojis: ((this as any).emojis ?? []).map(emojiToApi),
+			emojis: this.emojis.map(emojiToApi),
 			stickers: [],
 			roles: this.roles.map(roleToApi),
 			joined_at: new Date().toISOString(),
@@ -332,18 +351,17 @@ export class FakeGuild {
 }
 
 export function pickChannelExtras(c: FakeChannel): Record<string, unknown> {
-	const x = c as any;
 	return {
-		...(x.rate_limit_per_user !== undefined
-			? { rate_limit_per_user: x.rate_limit_per_user }
+		...(c.rate_limit_per_user !== undefined
+			? { rate_limit_per_user: c.rate_limit_per_user }
 			: {}),
-		...(x.topic !== undefined ? { topic: x.topic } : {}),
-		...(x.parent_id !== undefined ? { parent_id: x.parent_id } : {}),
+		...(c.topic !== undefined ? { topic: c.topic } : {}),
+		...(c.parent_id !== undefined ? { parent_id: c.parent_id } : {}),
 	};
 }
 
 // quickrank/settings: custom emoji payload
-export function emojiToApi(e: { id: string; name: string; roles: string[] }) {
+export function emojiToApi(e: FakeEmoji) {
 	return {
 		id: e.id,
 		name: e.name,
@@ -398,7 +416,7 @@ export function channelToApi(
 			id: c.id,
 			type: 1,
 			last_message_id: c.last_message_id,
-			recipients: [(c as any).recipient],
+			recipients: [c.recipient],
 		};
 	return {
 		id: c.id,

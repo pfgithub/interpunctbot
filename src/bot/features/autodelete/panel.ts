@@ -47,6 +47,7 @@ import {
 	type Ctx,
 	type GuildCtx,
 	type Select,
+	type Update,
 	type Response,
 	type InServer,
 } from "../../framework";
@@ -345,139 +346,157 @@ function part(title: string, hint: string, menu: Select<Msg>) {
 	return [textBlock(raw(`**${title}**\n-# ${hint}`)), row<Msg>(menu)];
 }
 
-function renderDraft(d: Draft, ctx: GuildCtx) {
+/** Cancel; for a saved rule, also Turn this rule off (or on) and Delete this rule. */
+function draftTopRow(d: Draft) {
+	const id = d.id;
+	return row<Msg>(
+		button({ label: "‹ Cancel", on: { t: "cancel" } }),
+		...(id === undefined
+			? []
+			: [
+					// saved at once, unlike the rest of the page: turning a rule off is quick
+					button<Msg>({
+						label: d.disabled
+							? "Turn this rule on"
+							: "Turn this rule off",
+						emoji: d.disabled ? "▶️" : "⏸️",
+						on: { t: "toggle", id },
+					}),
+					button<Msg>({
+						label: "Delete this rule",
+						style: "danger",
+						on: { t: "delete", id },
+					}),
+				]),
+	);
+}
+
+/** Where the rule deletes, and whose messages. */
+function whereAndFromParts(d: Draft) {
+	return [
+		...part(
+			"Delete messages in",
+			"Channels or categories. None chosen: every channel.",
+			channelSelect<Msg>({
+				placeholder: "Every channel",
+				min: 0,
+				max: 25,
+				defaults: d.channels,
+				channelTypes: WHERE_TYPES,
+				on: { t: "set", part: "where", values: [] },
+			}),
+		),
+		...part(
+			"From",
+			"Users, bots or roles. None chosen: anyone.",
+			mentionableSelect<Msg>({
+				placeholder: "Anyone",
+				min: 0,
+				max: 25,
+				defaults: [
+					...d.users.map((user) => ({ user })),
+					...d.roles.map((role) => ({ role })),
+				],
+				on: { t: "set", part: "from", values: [] },
+			}),
+		),
+	];
+}
+
+/** Which messages: every one, chat only, or those starting with text (and Change). */
+function whichMessagesPart(d: Draft) {
+	const prefixes =
+		d.messages.type === "prefix" ? d.messages.prefixes : undefined;
+	return [
+		textBlock(raw("**Which messages**")),
+		row<Msg>(
+			select<Msg>({
+				placeholder: "Which messages",
+				options: [
+					{
+						label: "Every message",
+						value: "all",
+						default: d.messages.type === "all",
+					},
+					{
+						label: "Chat only",
+						description:
+							"Keeps messages with a link, a file or an embed: for media channels",
+						value: "chat",
+						default: d.messages.type === "chat",
+					},
+					{
+						label: "Messages that start with some text…",
+						description: prefixes
+							? prefixes.join(" · ").slice(0, 100)
+							: "Like other bots' commands",
+						value: "prefix",
+						default: d.messages.type === "prefix",
+					},
+				],
+				on: { t: "set", part: "which", values: [] },
+			}),
+		),
+		...(prefixes
+			? [
+					section<Msg>(
+						[
+							raw(
+								`-# Starting with ${prefixes.map(inlineCode).join(" or ")}`,
+							),
+						],
+						button({ label: "Change", on: { t: "prefixes" } }),
+					),
+				]
+			: []),
+	];
+}
+
+/** After how long the rule deletes, and whose messages it keeps. */
+function afterAndKeepParts(d: Draft) {
 	const times = TIMES.includes(d.afterMs)
 		? TIMES
 		: [...TIMES, d.afterMs].sort((a, b) => a - b);
-	const warning = everything(d)
-		? "⚠️ This would delete every message in the server: choose channels, people or which messages."
-		: cantDeleteWarning(ctx, d.channels.length ? d.channels : undefined);
-	const prefixes =
-		d.messages.type === "prefix" ? d.messages.prefixes : undefined;
-	const id = d.id;
-	return layout<Msg>([
-		row<Msg>(
-			button({ label: "‹ Cancel", on: { t: "cancel" } }),
-			...(id === undefined
-				? []
-				: [
-						// saved at once, unlike the rest of the page: turning a rule off is quick
-						button<Msg>({
-							label: d.disabled
-								? "Turn this rule on"
-								: "Turn this rule off",
-							emoji: d.disabled ? "▶️" : "⏸️",
-							on: { t: "toggle", id },
-						}),
-						button<Msg>({
-							label: "Delete this rule",
-							style: "danger",
-							on: { t: "delete", id },
-						}),
-					]),
+	return [
+		...part(
+			"Delete after",
+			"How long a message stays.",
+			select<Msg>({
+				placeholder: "Delete after",
+				options: [
+					...times.map((t) => ({
+						label: durationFormat(t),
+						value: String(t),
+						default: t === d.afterMs,
+					})),
+					{
+						label: "Custom…",
+						description: "Type a time, like 90s or 2h 30m",
+						value: CUSTOM,
+					},
+				],
+				on: { t: "set", part: "after", values: [] },
+			}),
 		),
-		textBlock(raw(id === undefined ? "## New rule" : "## Change the rule")),
-		container<Msg>({}, [
-			...part(
-				"Delete messages in",
-				"Channels or categories. None chosen: every channel.",
-				channelSelect<Msg>({
-					placeholder: "Every channel",
-					min: 0,
-					max: 25,
-					defaults: d.channels,
-					channelTypes: WHERE_TYPES,
-					on: { t: "set", part: "where", values: [] },
-				}),
-			),
-			...part(
-				"From",
-				"Users, bots or roles. None chosen: anyone.",
-				mentionableSelect<Msg>({
-					placeholder: "Anyone",
-					min: 0,
-					max: 25,
-					defaults: [
-						...d.users.map((user) => ({ user })),
-						...d.roles.map((role) => ({ role })),
-					],
-					on: { t: "set", part: "from", values: [] },
-				}),
-			),
-			textBlock(raw("**Which messages**")),
-			row<Msg>(
-				select<Msg>({
-					placeholder: "Which messages",
-					options: [
-						{
-							label: "Every message",
-							value: "all",
-							default: d.messages.type === "all",
-						},
-						{
-							label: "Chat only",
-							description:
-								"Keeps messages with a link, a file or an embed: for media channels",
-							value: "chat",
-							default: d.messages.type === "chat",
-						},
-						{
-							label: "Messages that start with some text…",
-							description: prefixes
-								? prefixes.join(" · ").slice(0, 100)
-								: "Like other bots' commands",
-							value: "prefix",
-							default: d.messages.type === "prefix",
-						},
-					],
-					on: { t: "set", part: "which", values: [] },
-				}),
-			),
-			...(prefixes
-				? [
-						section<Msg>(
-							[
-								raw(
-									`-# Starting with ${prefixes.map(inlineCode).join(" or ")}`,
-								),
-							],
-							button({ label: "Change", on: { t: "prefixes" } }),
-						),
-					]
-				: []),
-			...part(
-				"Delete after",
-				"How long a message stays.",
-				select<Msg>({
-					placeholder: "Delete after",
-					options: [
-						...times.map((t) => ({
-							label: durationFormat(t),
-							value: String(t),
-							default: t === d.afterMs,
-						})),
-						{
-							label: "Custom…",
-							description: "Type a time, like 90s or 2h 30m",
-							value: CUSTOM,
-						},
-					],
-					on: { t: "set", part: "after", values: [] },
-				}),
-			),
-			...part(
-				"Keep the messages of",
-				"Members with these roles, like your moderators. None chosen: no one's are kept.",
-				roleSelect<Msg>({
-					placeholder: "No one",
-					min: 0,
-					max: 25,
-					defaults: d.keepRoles,
-					on: { t: "set", part: "keep", values: [] },
-				}),
-			),
-		]),
-		container<Msg>({ accent: d.disabled ? OFF : warning ? WARNING : ON }, [
+		...part(
+			"Keep the messages of",
+			"Members with these roles, like your moderators. None chosen: no one's are kept.",
+			roleSelect<Msg>({
+				placeholder: "No one",
+				min: 0,
+				max: 25,
+				defaults: d.keepRoles,
+				on: { t: "set", part: "keep", values: [] },
+			}),
+		),
+	];
+}
+
+/** The rule as a sentence, and what can't work about it. */
+function draftSummary(d: Draft, warning: string | undefined) {
+	return container<Msg>(
+		{ accent: d.disabled ? OFF : warning ? WARNING : ON },
+		[
 			textBlock(
 				raw(
 					d.disabled
@@ -486,7 +505,24 @@ function renderDraft(d: Draft, ctx: GuildCtx) {
 				),
 			),
 			...(warning ? [textBlock(raw(warning))] : []),
+		],
+	);
+}
+
+function renderDraft(d: Draft, ctx: GuildCtx) {
+	const warning = everything(d)
+		? "⚠️ This would delete every message in the server: choose channels, people or which messages."
+		: cantDeleteWarning(ctx, d.channels.length ? d.channels : undefined);
+	const id = d.id;
+	return layout<Msg>([
+		draftTopRow(d),
+		textBlock(raw(id === undefined ? "## New rule" : "## Change the rule")),
+		container<Msg>({}, [
+			...whereAndFromParts(d),
+			...whichMessagesPart(d),
+			...afterAndKeepParts(d),
 		]),
+		draftSummary(d, warning),
 		row<Msg>(
 			button({
 				label: id === undefined ? "Add the rule" : "Save changes",
@@ -599,6 +635,175 @@ const PLAIN = [
 	"custom",
 ] as const;
 
+/** The panel with the rules read again, and `more` changed. */
+async function reloaded(
+	guildId: string,
+	state: State,
+	more: Partial<State> = {},
+): Promise<State> {
+	return { ...state, rules: await loadRules(guildId), ...more };
+}
+
+/** The list again (the rule page closed), with the rules read again. */
+const backToList = (guildId: string, state: State, more: Partial<State> = {}) =>
+	reloaded(guildId, state, { draft: undefined, other: undefined, ...more });
+
+/** The list again, and a warning that the rule is gone. */
+async function ruleGone(
+	guildId: string,
+	state: State,
+): Promise<Update<State, Msg>> {
+	return {
+		state: await backToList(guildId, state),
+		response: warn("That rule was deleted already."),
+	};
+}
+
+/** The panel with the draft changed. */
+const withDraft = (state: State, d: Draft, next: Partial<Draft>) => ({
+	state: { ...state, draft: { ...d, ...next } },
+});
+
+/** Edit: the rule page, or the page that can only delete it. */
+async function editRule(
+	ctx: GuildCtx,
+	state: State,
+	id: number,
+): Promise<Update<State, Msg>> {
+	const rules = await loadRules(ctx.guild.id);
+	const r = rules.find((x) => x.id === id);
+	if (!r) return await ruleGone(ctx.guild.id, state);
+	const draft = draftOf(r);
+	return {
+		state: draft
+			? { ...state, rules, draft }
+			: { ...state, rules, other: r.id },
+	};
+}
+
+/** Turns the rule being changed off or on, saved at once. */
+async function toggleRule(
+	ctx: GuildCtx,
+	state: State,
+	d: Draft,
+	id: number,
+): Promise<Update<State, Msg>> {
+	const guildId = ctx.guild.id;
+	const off = !d.disabled;
+	if (!(await saveRuleDisabled(guildId, id, off)))
+		return await ruleGone(guildId, state);
+	// the page keeps its unsaved changes; only on or off was saved
+	return {
+		state: {
+			...(await reloaded(guildId, state)),
+			draft: { ...d, disabled: off },
+		},
+	};
+}
+
+/** One of the rule page's menus: where, from whom, which messages, after how long, whose kept. */
+function setPart(
+	ctx: GuildCtx,
+	state: State,
+	d: Draft,
+	menu: Part,
+	v: string[],
+): Update<State, Msg> {
+	switch (menu) {
+		case "where":
+			return withDraft(state, d, { channels: v });
+		case "keep":
+			return withDraft(state, d, { keepRoles: v });
+		case "from": {
+			// a mentionable menu's ids: roles, or else users
+			const isRole = (id: string) =>
+				!!ctx.input?.role(id) || !!ctx.guilds.role(ctx.guild.id, id);
+			return withDraft(state, d, {
+				roles: v.filter(isRole),
+				users: v.filter((id) => !isRole(id)),
+			});
+		}
+		case "which":
+			if (v[0] === "prefix")
+				return d.messages.type === "prefix"
+					? {}
+					: { modal: prefixForm(d) };
+			return withDraft(state, d, {
+				messages: { type: v[0] === "chat" ? "chat" : "all" },
+			});
+		case "after": {
+			if (v[0] === CUSTOM) return { modal: customForm(d) };
+			const ms = Number(v[0]);
+			return Number.isFinite(ms) && ms > 0
+				? withDraft(state, d, { afterMs: ms })
+				: {};
+		}
+	}
+	return {};
+}
+
+/** The prefixes form: opens it, then sets the texts typed (none: every message). */
+function setPrefixes(
+	ctx: GuildCtx,
+	state: State,
+	d: Draft,
+): Update<State, Msg> {
+	// the Change button opens the form; the form's answer comes back here
+	if (!ctx.input?.fields.has("prefixes")) return { modal: prefixForm(d) };
+	const prefixes = [
+		...new Set(
+			ctx.input
+				.text("prefixes")
+				.split("\n")
+				.map((p) => p.trim())
+				.filter((p) => p),
+		),
+	];
+	return withDraft(state, d, {
+		messages: prefixes.length
+			? { type: "prefix", prefixes }
+			: { type: "all" },
+	});
+}
+
+/** The Custom… form's answer: a time of at least a second. */
+function setCustomTime(
+	ctx: GuildCtx,
+	state: State,
+	d: Draft,
+): Update<State, Msg> {
+	const text = ctx.input?.text("after") ?? "";
+	const r = durationFromText(text);
+	if ("error" in r || r.rest || r.ms < SECOND)
+		return {
+			response: warn(
+				`I can't read ${inlineCode(text)} as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,
+			),
+		};
+	return withDraft(state, d, { afterMs: r.ms });
+}
+
+/** Adds the draft as a new rule (shown on the last page) or replaces the rule it changes. */
+async function saveDraft(
+	ctx: GuildCtx,
+	state: State,
+	d: Draft,
+): Promise<Update<State, Msg>> {
+	const guildId = ctx.guild.id;
+	const { id, ...parts } = d;
+	if (id === undefined) {
+		const added = await addRule(guildId, ruleOf(parts));
+		if ("limit" in added)
+			return { response: warn(ruleLimitText(added.limit)) };
+	} else if (!(await replaceRule(guildId, { ...ruleOf(parts), id })))
+		return await ruleGone(guildId, state);
+	const next = await backToList(guildId, state);
+	// a new rule is on the last page
+	if (d.id === undefined)
+		next.page = Math.max(0, Math.ceil(shown(ctx, next).length / PAGE) - 1);
+	return { state: next };
+}
+
 export const autodeletePanel = element<State, Msg, InServer>({
 	kind: "AUTODELETE",
 	home: async (ctx) => ({ rules: await loadRules(ctx.guild.id), page: 0 }),
@@ -657,154 +862,46 @@ export const autodeletePanel = element<State, Msg, InServer>({
 	render,
 	async update(state, msg, ctx) {
 		const guildId = ctx.guild.id;
-		const fresh = async (more: Partial<State> = {}): Promise<State> => ({
-			...state,
-			rules: await loadRules(guildId),
-			...more,
-		});
-		const back = async (more: Partial<State> = {}) =>
-			fresh({ draft: undefined, other: undefined, ...more });
 		const d = state.draft;
-		const withDraft = (next: Partial<Draft>) =>
-			d ? { state: { ...state, draft: { ...d, ...next } } } : {};
 		switch (msg.t) {
 			case "settings":
 				return { response: await backToSettings(ctx) };
 			case "filter":
-				return { state: await fresh({ filter: msg.channel, page: 0 }) };
-			case "page":
-				return { state: await fresh({ page: msg.to }) };
-			case "new":
-				return { state: await fresh({ draft: blank() }) };
-			case "cancel":
-				return { state: await back() };
-			case "edit": {
-				const rules = await loadRules(guildId);
-				const r = rules.find((x) => x.id === msg.id);
-				if (!r)
-					return {
-						state: await back(),
-						response: warn("That rule was deleted already."),
-					};
-				const draft = draftOf(r);
 				return {
-					state: draft
-						? { ...state, rules, draft }
-						: { ...state, rules, other: r.id },
+					state: await reloaded(guildId, state, {
+						filter: msg.channel,
+						page: 0,
+					}),
 				};
-			}
+			case "page":
+				return {
+					state: await reloaded(guildId, state, { page: msg.to }),
+				};
+			case "new":
+				return {
+					state: await reloaded(guildId, state, { draft: blank() }),
+				};
+			case "cancel":
+				return { state: await backToList(guildId, state) };
+			case "edit":
+				return await editRule(ctx, state, msg.id);
 			case "delete":
 				await removeRule(guildId, msg.id);
-				return { state: await back() };
-			case "toggle": {
-				if (!d || d.id !== msg.id) return {};
-				const off = !d.disabled;
-				if (!(await saveRuleDisabled(guildId, msg.id, off)))
-					return {
-						state: await back(),
-						response: warn("That rule was deleted already."),
-					};
-				// the page keeps its unsaved changes; only on or off was saved
-				return {
-					state: {
-						...(await fresh()),
-						draft: { ...d, disabled: off },
-					},
-				};
-			}
-			case "set": {
-				if (!d) return {};
-				const v = msg.values;
-				switch (msg.part) {
-					case "where":
-						return withDraft({ channels: v });
-					case "keep":
-						return withDraft({ keepRoles: v });
-					case "from": {
-						// a mentionable menu's ids: roles, or else users
-						const isRole = (id: string) =>
-							!!ctx.input?.role(id) ||
-							!!ctx.guilds.role(guildId, id);
-						return withDraft({
-							roles: v.filter(isRole),
-							users: v.filter((id) => !isRole(id)),
-						});
-					}
-					case "which":
-						if (v[0] === "prefix")
-							return d.messages.type === "prefix"
-								? {}
-								: { modal: prefixForm(d) };
-						return withDraft({
-							messages: {
-								type: v[0] === "chat" ? "chat" : "all",
-							},
-						});
-					case "after": {
-						if (v[0] === CUSTOM) return { modal: customForm(d) };
-						const ms = Number(v[0]);
-						return Number.isFinite(ms) && ms > 0
-							? withDraft({ afterMs: ms })
-							: {};
-					}
-				}
-				return {};
-			}
-			case "prefixes": {
-				if (!d) return {};
-				// the Change button opens the form; the form's answer comes back here
-				if (!ctx.input?.fields.has("prefixes"))
-					return { modal: prefixForm(d) };
-				const prefixes = [
-					...new Set(
-						ctx.input
-							.text("prefixes")
-							.split("\n")
-							.map((p) => p.trim())
-							.filter((p) => p),
-					),
-				];
-				return withDraft({
-					messages: prefixes.length
-						? { type: "prefix", prefixes }
-						: { type: "all" },
-				});
-			}
-			case "custom": {
-				if (!d) return {};
-				const text = ctx.input?.text("after") ?? "";
-				const r = durationFromText(text);
-				if ("error" in r || r.rest || r.ms < SECOND)
-					return {
-						response: warn(
-							`I can't read ${inlineCode(text)} as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,
-						),
-					};
-				return withDraft({ afterMs: r.ms });
-			}
-			case "save": {
-				if (!d || everything(d)) return {};
-				const { id, ...parts } = d;
-				if (id === undefined) {
-					const added = await addRule(guildId, ruleOf(parts));
-					if ("limit" in added)
-						return { response: warn(ruleLimitText(added.limit)) };
-				} else if (
-					!(await replaceRule(guildId, { ...ruleOf(parts), id }))
-				)
-					return {
-						state: await back(),
-						response: warn("That rule was deleted already."),
-					};
-				const next = await back();
-				// a new rule is on the last page
-				if (d.id === undefined)
-					next.page = Math.max(
-						0,
-						Math.ceil(shown(ctx, next).length / PAGE) - 1,
-					);
-				return { state: next };
-			}
+				return { state: await backToList(guildId, state) };
+			case "toggle":
+				return d?.id === msg.id
+					? await toggleRule(ctx, state, d, msg.id)
+					: {};
+			case "set":
+				return d ? setPart(ctx, state, d, msg.part, msg.values) : {};
+			case "prefixes":
+				return d ? setPrefixes(ctx, state, d) : {};
+			case "custom":
+				return d ? setCustomTime(ctx, state, d) : {};
+			case "save":
+				return d && !everything(d)
+					? await saveDraft(ctx, state, d)
+					: {};
 		}
 	},
 });
