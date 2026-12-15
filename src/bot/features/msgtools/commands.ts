@@ -30,7 +30,7 @@ import {
 	editor,
 	offerEditor,
 	source,
-} from "./common";
+} from "./edit";
 
 const CODES_GONE = "Message-creator codes are no longer supported. ";
 

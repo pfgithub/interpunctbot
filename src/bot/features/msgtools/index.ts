@@ -13,7 +13,7 @@ import {
 	editRoute,
 	editor,
 	source,
-} from "./common";
+} from "./edit";
 
 export const msgtools: Feature = {
 	name: "msgtools",
