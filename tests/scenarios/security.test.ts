@@ -37,7 +37,7 @@ describe("security audit", () => {
 		t.discord.userSends(s.general, user, "ip!pinbottom");
 		await t.discord.waitForBotMessage(s.general, { after: start });
 		const page = t.discord.botMessagesIn(s.general).at(-1)!;
-		const add = rowsOf(page)
+		const add = rowsOf(page as any)
 			.flatMap((r) => r.components)
 			.find((c) => c.custom_id?.endsWith("|a")).custom_id;
 		const form = await t.discord.waitForInteractionResponse(
@@ -206,7 +206,7 @@ describe("security audit", () => {
 		return text.startsWith("## ") ? "(saved)" : text;
 	}
 	const buttonOf = (msg: FakeMessage, name: string): string =>
-		rowsOf(msg)
+		rowsOf(msg as any)
 			.flatMap((r) => r.components)
 			.find((c) => c.custom_id?.endsWith("|" + name)).custom_id;
 	async function openPage(s: ReturnType<typeof setup>, cmd: string) {

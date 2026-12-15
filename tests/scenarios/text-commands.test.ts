@@ -107,7 +107,7 @@ describe("text commands", () => {
 
 	/** A button on `msg` by its label, or by the end of its custom_id. */
 	const button = (msg: FakeMessage, name: string): string =>
-		rowsOf(msg)
+		rowsOf(msg as any)
 			.flatMap((r) => r.components)
 			.find((c) => c.label === name || c.custom_id?.endsWith("|" + name))
 			.custom_id;
@@ -166,7 +166,7 @@ describe("text commands", () => {
 			),
 		);
 		expect(saved.type).toBe(7);
-		expect(textOf(panel)).toContain("**Prefix:** `!!`");
+		expect(textOf(panel as any)).toContain("**Prefix:** `!!`");
 
 		let start = t.discord.mark();
 		t.discord.userSends(channel, member, "!!test");

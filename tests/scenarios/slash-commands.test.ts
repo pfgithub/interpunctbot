@@ -156,7 +156,7 @@ describe("slash commands", () => {
 						t.discord.clickButton(
 							panel,
 							s.owner,
-							rowsOf(panel)
+							rowsOf(panel as any)
 								.flatMap((r) => r.components)
 								.find(
 									(c) =>
@@ -177,7 +177,7 @@ describe("slash commands", () => {
 					),
 				);
 				expect(saved.type).toBe(7);
-				return textOf(panel);
+				return textOf(panel as any);
 			} finally {
 				t.discord.storeInteractionReplies = false;
 			}
