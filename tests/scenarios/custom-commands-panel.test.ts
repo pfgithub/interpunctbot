@@ -121,6 +121,39 @@ describe("saved replies: /command and the message menu", () => {
 		`);
 	});
 
+	/** A server whose saved replies are `commands` (stored before the bot sees it). */
+	async function seeded(commands: Record<string, unknown>) {
+		const guild = t.discord.createGuild();
+		const channel = guild.addChannel("help");
+		await t.bot.query(
+			"insert into guilds (id, prefix, custom_commands) values (?, 'ip!', ?)",
+			[guild.id, JSON.stringify(commands)],
+		);
+		t.discord.deliverGuild(guild);
+		return { guild, channel, owner: guild.owner };
+	}
+
+	/** `count` saved replies with 32-letter names and 4 lines of text each. */
+	function manyReplies(count: number): Record<string, unknown> {
+		const line = "x".repeat(80);
+		return Object.fromEntries(
+			Array.from({ length: count }, (_, i) => [
+				`reply${String(i).padStart(27, "0")}`,
+				{ type: "reply", text: [line, line, line, line].join("\n") },
+			]),
+		);
+	}
+
+	it("KNOWN BUG: with many long replies, /command can't open", async () => {
+		const s = await seeded(manyReplies(60));
+		t.bot.allowErrorLogs();
+		const ix = t.discord.slashCommand(s.channel, s.owner, "command");
+		const answer = await t.discord.waitForInteractionResponse(ix);
+		expect(JSON.stringify(answer.data)).toContain(
+			"Something went wrong on my side",
+		);
+	});
+
 	it("/command needs Manage Server", async () => {
 		await play([
 			{ as: "member", in: "help", slash: "command" },
