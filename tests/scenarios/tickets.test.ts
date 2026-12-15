@@ -455,9 +455,7 @@ describe("tickets", () => {
 			s.category.permission_overwrites.find((o) => o.id === s.guild.id),
 		).toMatchObject({ allow: 0n, deny: Perm.ViewChannel });
 
-		// the category is deleted: the panel can make one.
-		// KNOWN BUG: it doesn't say the category was deleted (categoryProblem's line is
-		// only shown with Fix it, which a deleted category doesn't get)
+		// the category is deleted: the panel says so, and can make one
 		t.discord.userDeletesChannel(s.category);
 		await new Promise((r) => setTimeout(r, 200));
 		const again = await Panel.open(
@@ -467,7 +465,10 @@ describe("tickets", () => {
 			"ip!ticket",
 		);
 		expect(shown(again)).toMatchInlineSnapshot(
-			`"-# Members can't open tickets yet: fix the category."`,
+			`
+			"-# Members can't open tickets yet: fix the category.
+			⚠️ The ticket category was deleted: choose another."
+		`,
 		);
 		await again.press("Make one");
 		const made = t.discord.channelNamed(s.guild, "Tickets")!;
