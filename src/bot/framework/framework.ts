@@ -2,6 +2,7 @@
 // runtime (runtime.ts), asked by dispatcher.ts for text commands and hooks, by main.ts for
 // member hooks and by src/bot/interactions/listen.ts for interactions and src/bot/slash-commands.ts for slash registrations.
 
+import type { GuildId } from "../../lib/snowflake";
 import type * as d from "discord-api-types/v10";
 import { branded } from "./payloads";
 import type { UsageResult } from "../../observability/command-usage";
@@ -89,7 +90,8 @@ export class Framework {
 		return runReactionHooks(this.features, r, {
 			...this.backgroundCtx(guildId),
 			channelId: r.channel_id,
-			collect: collectFor(this.runtime, guildId, r.channel_id),
+			// the reaction's guild_id, as the dispatcher passes it
+			collect: collectFor(this.runtime, guildId as GuildId, r.channel_id),
 		});
 	}
 

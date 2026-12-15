@@ -2,6 +2,7 @@
 // connection, guild state, timed events, collectors, the framework) and wires them to each
 // other; startBot() connects it and starts its jobs. Nothing here runs on import.
 
+import type { GuildId } from "../lib/snowflake";
 import * as d from "discord-api-types/v10";
 import { promises as fs } from "fs";
 
@@ -152,7 +153,8 @@ type GuildDeletions = ReturnType<typeof createGuildDeletions>;
  */
 function botGuildDeletions({ rest, guildState }: Bot): GuildDeletions {
 	return createGuildDeletions({
-		inCache: (id) => guildState.has(id),
+		// a server id stored in the database (src/db takes them as strings)
+		inCache: (id) => guildState.has(id as GuildId),
 		isBotInGuild: async (id) => {
 			try {
 				await rest.call("GET /guilds/:guild", {
@@ -337,7 +339,8 @@ function followGuilds(
 	const reconcile = guildDeletions.reconciler({
 		mode: globalConfig.reconcileRemovedGuilds,
 		shardCount: () => gateway.shardCount,
-		present: (id) => guildState.has(id),
+		// a server id stored in the database (src/db takes them as strings)
+		present: (id) => guildState.has(id as GuildId),
 	});
 	gateway.on("shardReady", reconcile);
 }

@@ -6,7 +6,7 @@ import { shownName } from "../../../src/bot/features/fun/award";
 import { ping, pong } from "../../../src/bot/features/fun/ping";
 import { needle } from "../../../src/bot/features/fun/spoilers";
 import { testCtx } from "../test-ctx";
-import { asUserId } from "../ids";
+import { asGuildId, asUserId } from "../ids";
 
 describe("shownName", () => {
 	it("nickname, display name or username; empty when the lookup fails", async () => {
@@ -22,7 +22,9 @@ describe("shownName", () => {
 				},
 			},
 		};
-		expect(await shownName(failing, "1", "5")).toBe("");
+		expect(await shownName(failing, asGuildId("1"), asUserId("5"))).toBe(
+			"",
+		);
 		const named = testCtx({
 			members: {
 				"1/5": {
@@ -40,8 +42,10 @@ describe("shownName", () => {
 				},
 			},
 		});
-		expect(await shownName(named, "1", "5")).toBe("G");
-		expect(await shownName(named, "1", "6")).toBe("six");
+		expect(await shownName(named, asGuildId("1"), asUserId("5"))).toBe("G");
+		expect(await shownName(named, asGuildId("1"), asUserId("6"))).toBe(
+			"six",
+		);
 	});
 });
 

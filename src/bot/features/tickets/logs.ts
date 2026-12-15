@@ -1,6 +1,7 @@
 // Notices in a server's logs channel (`logsChannel`, which no command sets): "Created
 // ticket" and "Closed by …", with the ticket's creator.
 
+import type { UserId } from "../../../lib/snowflake";
 import { ChannelType } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
 import { embed, message, raw, type BackgroundCtx } from "../../framework";
@@ -19,7 +20,7 @@ export function whoseTicket(owner: string | undefined): string {
 export async function logNotice(
 	ctx: Pick<BackgroundCtx, "guild" | "guilds" | "discord">,
 	config: TicketConfig,
-	ticketOwnerId: string | undefined,
+	ticketOwnerId: UserId | undefined,
 	text: string,
 	color: keyof typeof COLORS,
 ): Promise<void> {

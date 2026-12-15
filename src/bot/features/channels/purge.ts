@@ -6,7 +6,7 @@
 // them.
 
 import { logger } from "../../../observability/log";
-import { snowflakeTime } from "../../../lib/snowflake";
+import { snowflakeTime, type MessageId } from "../../../lib/snowflake";
 import {
 	arg,
 	askedBy,
@@ -46,7 +46,7 @@ const MAX_FETCH = 100;
  * `messages` split by what Discord allows: the `recent` ones can go in one bulk delete,
  * the `old` ones (past BULK_MAX_AGE at `now`) only one at a time.
  */
-function byAge<M extends { id: string }>(
+function byAge<M extends { id: MessageId }>(
 	messages: readonly M[],
 	now: number,
 ): { recent: M[]; old: M[] } {
@@ -155,7 +155,7 @@ async function lastMessages(
 	ctx: Ctx,
 	count: number,
 	except: string | undefined,
-): Promise<{ id: string; pinned: boolean }[]> {
+): Promise<{ id: MessageId; pinned: boolean }[]> {
 	const page = await ctx.discord.messages(
 		ctx.channelId,
 		except === undefined ? count : Math.min(count + 1, MAX_FETCH),

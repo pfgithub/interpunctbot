@@ -57,7 +57,13 @@ import {
 import { quickrankCommand } from "./panel";
 import { ranksOf, roleMentions, type Rank } from "./ranks";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
-import type { GuildId, RoleId } from "../../../lib/snowflake";
+import type {
+	ChannelId,
+	GuildId,
+	MessageId,
+	RoleId,
+	UserId,
+} from "../../../lib/snowflake";
 
 const log = logger("quickrank");
 
@@ -121,16 +127,16 @@ const MAX_BUTTONS = 20;
 type Choice = { role: RoleId; label: string; emoji?: string; has: boolean };
 
 type GiveState = {
-	channel: string;
-	message: string;
-	member: string;
+	channel: ChannelId;
+	message: MessageId;
+	member: UserId;
 	snippet: string;
 	ranks: Choice[];
 	/** "SUB-10 also gives SUB-15 and SUB-20", one per rank that gives more */
 	also: string[];
 	timed: boolean;
 	/** given: the roles and the announcement */
-	given?: { roles: RoleId[]; announcement: string };
+	given?: { roles: RoleId[]; announcement: MessageId };
 	undone?: boolean;
 };
 

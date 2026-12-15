@@ -553,10 +553,10 @@ export const panelBuilder = element<State, BuilderMsg, InServer>({
 				return { state: { ...plain, pick: undefined } };
 			case "settings":
 				return { response: await backToSettings(ctx) };
-			case "channel":
-				return msg.values[0]
-					? { state: { ...plain, channel: msg.values[0] } }
-					: {};
+			case "channel": {
+				const channel = ctx.input?.channels()[0];
+				return channel ? { state: { ...plain, channel } } : {};
+			}
 			case "open":
 				return await openSaved(ctx, s, msg.values[0]);
 			case "post":

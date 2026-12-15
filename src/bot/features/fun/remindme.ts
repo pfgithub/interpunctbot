@@ -6,7 +6,7 @@
 // A reminder is a timed event (kind send_pm, as reminders were always counted): one a
 // minute or more ahead is a row in timed_events and survives restarts.
 
-import { object, string, type Infer } from "../../../db/stored-json";
+import { object, snowflake, string, type Infer } from "../../../db/stored-json";
 import {
 	arg,
 	command,
@@ -21,7 +21,7 @@ import { fun } from "./requires";
 const LATE_NOTE_AFTER_MS = 5 * 60 * 1000;
 
 const REMINDER = object({
-	user_id: string,
+	user_id: snowflake.user,
 	/** the whole DM */
 	message: string,
 });

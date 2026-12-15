@@ -5,6 +5,7 @@
 // Effects other than the answer (messages to other channels, database writes) are awaited
 // calls on the ctx inside the handler.
 
+import type { ChannelId, MessageId } from "../../lib/snowflake";
 import { UserError } from "./errors";
 import { raw } from "./markup";
 import { Modal, Text, message } from "./message";
@@ -19,7 +20,7 @@ export type Visibility = "public" | "private";
 export type Tone = "success" | "warning" | "error";
 
 /** Where a reply was posted. */
-export type Sent = { channelId: string; messageId: string };
+export type Sent = { channelId: ChannelId; messageId: MessageId };
 
 export type Response =
 	/**

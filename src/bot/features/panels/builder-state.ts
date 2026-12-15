@@ -1,6 +1,7 @@
 // The /panel builder's state and messages, and the limits it keeps to.
 
 import type { Design } from "../../framework";
+import type { ChannelId, MessageId } from "../../../lib/snowflake";
 import type { ButtonColor, PanelButton } from "./panel";
 
 /** Buttons in one row: Discord's limit. */
@@ -21,9 +22,9 @@ export type State = {
 	design?: Design;
 	buttons: PanelButton[];
 	/** where Post and Post a copy go */
-	channel: string;
+	channel: ChannelId;
 	/** the posted message Save changes */
-	posted?: { channel: string; message: string; fancy?: true };
+	posted?: { channel: ChannelId; message: MessageId; fancy?: true };
 	/** the button whose page is open */
 	pick?: number;
 	/** what the last press did, under the preview */

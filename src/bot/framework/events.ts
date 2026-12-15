@@ -18,6 +18,7 @@
 //   arrived for that long; a restart loses them. The edge shards
 //   by guild, so a guild's events reach the process that holds its collectors.
 
+import type { GuildId } from "../../lib/snowflake";
 import type * as d from "discord-api-types/v10";
 import {
 	branded,
@@ -82,7 +83,7 @@ export async function runMessageHooks(
 	features: readonly Feature[],
 	msg: MessagePayload,
 	ignored: boolean,
-	ctxFor?: (guildId: string) => BackgroundCtx,
+	ctxFor?: (guildId: GuildId) => BackgroundCtx,
 ): Promise<void> {
 	const ctx = msg.guild_id && ctxFor ? ctxFor(msg.guild_id) : undefined;
 	for (const f of features) {
@@ -100,7 +101,7 @@ export async function runBackgroundMessageHooks(
 	features: readonly Feature[],
 	msg: MessagePayload,
 	ignored: boolean,
-	ctxFor: (guildId: string) => BackgroundCtx,
+	ctxFor: (guildId: GuildId) => BackgroundCtx,
 	report: (e: unknown) => void,
 ): Promise<void> {
 	const ctx = msg.guild_id ? ctxFor(msg.guild_id) : undefined;
@@ -148,7 +149,7 @@ export const MAX_COLLECTOR_MS = 15 * 60 * 1000;
 
 export type CollectorSpec = {
 	/** undefined in DMs */
-	guildId: string | undefined;
+	guildId: GuildId | undefined;
 	channelId: string;
 	/** collect the reactions added to this message */
 	messageId?: string;
@@ -189,7 +190,7 @@ export class Collectors {
 	 */
 	constructor(
 		private readonly opts: {
-			ownsGuild?: (guildId: string) => boolean;
+			ownsGuild?: (guildId: GuildId) => boolean;
 		} = {},
 	) {}
 

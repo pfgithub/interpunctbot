@@ -23,6 +23,7 @@ import { reportError } from "../observability/report-error";
 import { runInBackground } from "../observability/background";
 import { logCommand, logger } from "../observability/log";
 import { snowflakeTime } from "../lib/snowflake";
+import { branded } from "./framework/payloads";
 import type {
 	InvocationKind,
 	UsageCounts,
@@ -60,9 +61,11 @@ function* textEntries(
 }
 
 function textMessageOf(
-	raw: d.GatewayMessageCreateDispatchData,
+	gateway: d.GatewayMessageCreateDispatchData,
 	newest: Newest,
 ): TextMessage {
+	// its ids branded where they enter
+	const raw = branded.message(gateway);
 	return {
 		id: raw.id,
 		channelId: raw.channel_id,
