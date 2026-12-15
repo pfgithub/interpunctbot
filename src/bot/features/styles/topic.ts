@@ -2,7 +2,7 @@
 // above each sample, posting in the command's channel, and a role to show.
 
 import { highestFirst } from "../../../lib/role-order";
-import { everyoneRole } from "../../../lib/snowflake";
+import { everyoneRole, type MessageId } from "../../../lib/snowflake";
 import {
 	markup,
 	type Ctx,
@@ -29,7 +29,7 @@ export function sampleLabel(topic: string, n: number, what: string): Text {
 }
 
 /** Posts a sample in the command's channel (not a reply: no mention before it). */
-export function postSample(ctx: Ctx, view: View): Promise<{ id: string }> {
+export function postSample(ctx: Ctx, view: View): Promise<{ id: MessageId }> {
 	return ctx.discord.send(ctx.channelId, view);
 }
 

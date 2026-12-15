@@ -7,6 +7,13 @@
 // reply wouldn't be noticed otherwise; errors follow the guild's `commandErrors` setting.
 
 import { MAX_CONTENT } from "./limits";
+import type {
+	ChannelId,
+	GuildId,
+	MessageId,
+	RoleId,
+	UserId,
+} from "../../lib/snowflake";
 import { DEFAULT_PREFIX } from "../../db/guild-row";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { ArgError } from "./args";
@@ -27,12 +34,12 @@ import type {
 const log = logger("text commands");
 
 export type TextMessage = {
-	id: string;
-	channelId: string;
-	guildId: string | undefined;
-	authorId: string;
+	id: MessageId;
+	channelId: ChannelId;
+	guildId: GuildId | undefined;
+	authorId: UserId;
 	/** the author's roles; empty in DMs */
-	roles: readonly string[];
+	roles: readonly RoleId[];
 	/** the author's nickname, else display name, else username */
 	displayName?: string;
 	/** the whole message; "" and no attachments where a caller leaves them out */
@@ -359,7 +366,7 @@ class TextReplies {
 		marker: string,
 		m: View,
 		alert: boolean,
-	): Promise<string[]> {
+	): Promise<MessageId[]> {
 		if (isLayout(m)) {
 			const prefix = new Text(
 				`<@${this.msg.authorId}>, ${spaced(marker)}`,
@@ -385,7 +392,7 @@ class TextReplies {
 		const parts = splitAtNewlines(
 			`<@${this.msg.authorId}>, ${spaced(marker)}${text.markdown}`,
 		);
-		const ids: string[] = [];
+		const ids: MessageId[] = [];
 		for (const [i, part] of parts.entries()) {
 			// embeds, files and the rest go with the first part
 			const sent = await this.runtime.discord.send(
@@ -430,7 +437,7 @@ class TextReplies {
 	private async marked(
 		marker: keyof typeof MARKERS,
 		m: View,
-	): Promise<string[]> {
+	): Promise<MessageId[]> {
 		const [emoji, fallback] = MARKERS[marker];
 		// decided once: the reaction and the reply's ping go together, though the 3 s can
 		// pass between them

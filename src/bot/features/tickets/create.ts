@@ -204,8 +204,8 @@ async function postAnswer(
 	ctx: TicketCtx,
 	config: TicketConfig,
 	posted: {
-		channelId: string;
-		creator: { id: string };
+		channelId: ChannelId;
+		creator: { id: UserId };
 		answer: string;
 		/** in a ticket just opened (else one the member had open already) */
 		isNew: boolean;

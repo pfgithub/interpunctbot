@@ -4,7 +4,7 @@
 import type { Ctx } from "../../framework";
 import { topicOwner } from "./channel";
 import { loadTicketConfig } from "./storage";
-import type { ChannelId } from "../../../lib/snowflake";
+import type { ChannelId, UserId } from "../../../lib/snowflake";
 
 /**
  * The creator of the ticket in `channelId`: a channel of the ticket category whose topic
@@ -13,7 +13,7 @@ import type { ChannelId } from "../../../lib/snowflake";
 export async function ticketOwner(
 	ctx: Pick<Ctx, "guild" | "guilds">,
 	channelId: ChannelId,
-): Promise<string | undefined> {
+): Promise<UserId | undefined> {
 	if (!ctx.guild) return undefined;
 	const { category } = await loadTicketConfig(ctx.guild.id);
 	const channel = ctx.guilds.channel(channelId);

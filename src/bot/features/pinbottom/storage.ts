@@ -9,6 +9,7 @@ import {
 	jsonSetting,
 	object,
 	recordOf,
+	snowflake,
 	string,
 	unknown,
 	type Infer,
@@ -27,7 +28,7 @@ const PIN = object(
 		/** a fancy message (design.ts) */
 		design: arrayOf(unknown),
 		/** the id of the copy posted last */
-		lastCopy: string,
+		lastCopy: snowflake.message,
 	},
 );
 export type Pinbottom = Infer<typeof PIN>;

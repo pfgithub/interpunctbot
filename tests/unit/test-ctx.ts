@@ -24,7 +24,7 @@ import type { ElementStore } from "../../src/bot/framework/elements";
 import { Collectors } from "../../src/bot/framework/events";
 import type { Text } from "../../src/bot/framework/markup";
 import type { View } from "../../src/bot/framework/view";
-import { asChannelId, asMessageId } from "./ids";
+import { asChannelId, asMessageId, asRoleId } from "./ids";
 import type { MessageId } from "../../src/lib/snowflake";
 
 /** Docs with no pages: markup is shown as written. `overrides` replaces any part. */
@@ -245,7 +245,12 @@ export function testCtx(
 			calls.push(["ban", inGuild, userId, reason]);
 		},
 		async roleMemberCounts() {
-			return new Map(Object.entries(opts.roleMemberCounts ?? {}));
+			return new Map(
+				Object.entries(opts.roleMemberCounts ?? {}).map(([id, n]) => [
+					asRoleId(id),
+					n,
+				]),
+			);
 		},
 	};
 	const runtime: Runtime = {

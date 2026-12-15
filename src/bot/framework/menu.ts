@@ -8,6 +8,7 @@
 // buttons of their own (`choices`, like a rank to give), so the most common thing takes
 // one press there instead of a second panel (`…|<message>|<choice>`).
 
+import type { ChannelId, MessageId } from "../../lib/snowflake";
 import { ApplicationCommandType } from "discord-api-types/v10";
 import type { Ctx, FetchedMessage } from "./context";
 import { button, message, raw, type Button } from "./message";
@@ -86,8 +87,8 @@ export function messageUrl(ctx: Ctx, m: FetchedMessage): string {
 export async function showMessageMenu(
 	actions: Iterable<MessageAction>,
 	ctx: Ctx,
-	channelId: string,
-	messageId: string,
+	channelId: ChannelId,
+	messageId: MessageId,
 ): Promise<Response> {
 	const target = await ctx.discord.fetchMessage(channelId, messageId);
 	if (!target) return fail("I can't find that message.");
@@ -143,7 +144,11 @@ export async function runMessageAction(
 	if (!action) return fail("That action is no longer available.");
 	const target =
 		channelId && messageId
-			? await ctx.discord.fetchMessage(channelId, messageId)
+			? // the ids the bot put in its own custom_id
+				await ctx.discord.fetchMessage(
+					channelId as ChannelId,
+					messageId as MessageId,
+				)
 			: undefined;
 	if (!target) return fail("I can't find that message any more.");
 	return await action.run(ctx, target, choice);

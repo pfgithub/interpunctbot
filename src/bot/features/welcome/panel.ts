@@ -61,7 +61,7 @@ import {
 import { globalConfig } from "../../../config";
 import { loadMemberMessage, saveMemberMessage, type Which } from "./storage";
 import { channelOf } from "./events";
-import type { ChannelId, GuildId } from "../../../lib/snowflake";
+import type { ChannelId, GuildId, MessageId } from "../../../lib/snowflake";
 
 /** One message as the panel shows it; on when it has a channel and a message. */
 type Side = {
@@ -465,7 +465,14 @@ export const memberMessageEditRoute = route({
 	requires: manageServer,
 	parse: ([w = "", channelId = "", messageId = ""]) => {
 		const which = WHICH.find((x) => x === w);
-		return which ? { w: which, channelId, messageId } : undefined;
+		// the ids the bot put in its own custom_id
+		return which
+			? {
+					w: which,
+					channelId: channelId as ChannelId,
+					messageId: messageId as MessageId,
+				}
+			: undefined;
 	},
 	async handle(ctx, { w, channelId, messageId }): Promise<Response> {
 		const guildId = ctx.guild.id;

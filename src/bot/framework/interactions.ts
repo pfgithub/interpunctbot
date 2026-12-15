@@ -2,6 +2,7 @@
 // of element and route components and modals. Finds the handler, checks `requires`, reads
 // the arguments, runs it, sends its Response, counts it, and reports what it didn't expect.
 
+import type { MessageId } from "../../lib/snowflake";
 import * as d from "discord-api-types/v10";
 import { ArgError } from "./args";
 import { runCommand, runsOutsideBotGuilds, type Command } from "./command";
@@ -87,7 +88,7 @@ type Target =
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- routes of any argument type
 	| { kind: "route"; route: Route<any>; parts: string[] }
 	/** the message context menu (menu.ts), on the message `messageId` */
-	| { kind: "menu"; messageId: string; actions: Actions }
+	| { kind: "menu"; messageId: MessageId; actions: Actions }
 	/** a button of the menu */
 	| { kind: "action"; parts: string[]; actions: Actions }
 	/**
@@ -147,7 +148,8 @@ export function findTarget(
 		return i.data.name === MESSAGE_MENU_NAME && registry.messageActions.size
 			? {
 					kind: "menu",
-					messageId: i.data.target_id,
+					// the right-clicked message: its id enters here
+					messageId: i.data.target_id as MessageId,
 					actions: registry.messageActions,
 				}
 			: { kind: "unknown" };

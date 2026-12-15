@@ -7,6 +7,7 @@ import { send } from "../../../src/bot/features/channels/send";
 import { fakeGuildState, testCtx } from "../test-ctx";
 import { guildPayload, role } from "../framework/guild-payload";
 import { asMessageId } from "../ids";
+import type { ChannelId, MessageId } from "../../../src/lib/snowflake";
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 11);
@@ -73,8 +74,12 @@ describe("purge", () => {
 			...base,
 			discord: {
 				...base.discord,
-				deleteMessages: async (c: string, ids: readonly string[]) => {
-					if (ids.includes("1")) throw new Error("Unknown Message");
+				deleteMessages: async (
+					c: ChannelId,
+					ids: readonly MessageId[],
+				) => {
+					if (ids.includes(asMessageId("1")))
+						throw new Error("Unknown Message");
 					await base.discord.deleteMessages(c, ids);
 				},
 			},
