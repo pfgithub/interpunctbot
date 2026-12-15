@@ -12,7 +12,7 @@
 // What leaves the database here: counts per code-defined name (feature, table, rule type,
 // usage metric and key). Never ids, names or content.
 
-import { globalKnex, isPostgres } from "../db/knex";
+import { db, isPostgres } from "../db/knex";
 import { log } from "./log";
 import { Gauge } from "./metrics";
 
@@ -114,7 +114,7 @@ async function configured(): Promise<{
 }> {
 	// only rows that set something: most guilds keep every default, and reading all of them
 	// every 15 minutes is the cost of this function
-	const rows = (await globalKnex!("guilds")
+	const rows = (await db()("guilds")
 		.select(
 			"prefix",
 			"autodelete",
@@ -191,7 +191,7 @@ async function tableSizes(): Promise<{
 	rows: Map<string, number>;
 	bytes: Map<string, number>;
 }> {
-	const knex = globalKnex!;
+	const knex = db();
 	const rows = new Map<string, number>();
 	const bytes = new Map<string, number>();
 	if (isPostgres(knex)) {
@@ -224,7 +224,7 @@ async function tableSizes(): Promise<{
 
 /** Reads everything, sets the gauges, and returns the rows for stats_daily. */
 async function collect(now: number): Promise<StatRow[]> {
-	const knex = globalKnex!;
+	const knex = db();
 	const out: StatRow[] = [];
 	const day = dayString(now);
 	const today = dayStart(now);
@@ -326,7 +326,7 @@ async function write(
 ): Promise<void> {
 	if (!rows.length) return;
 	const day = dayString(now);
-	await globalKnex!(TABLE)
+	await db()(TABLE)
 		.insert(rows.map((r) => ({ day, shard, ...r })))
 		.onConflict(["day", "shard", "metric", "key"])
 		.merge(["value"]);
@@ -354,7 +354,7 @@ export function startStats(opts: StatsOptions): void {
 		: DEFAULT_INTERVAL_MS;
 	let running = false;
 	const run = async () => {
-		if (running || !globalKnex) return;
+		if (running) return;
 		running = true;
 		try {
 			const now = Date.now();

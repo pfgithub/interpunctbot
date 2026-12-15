@@ -1,5 +1,5 @@
 import { tryParse } from "../db/guild-row";
-import { globalKnex } from "../db/knex";
+import { db } from "../db/knex";
 import type { Knex } from "knex";
 import { type EventContent, eventKind } from "./run-timed-event";
 import {
@@ -41,7 +41,7 @@ const CLAIM_BATCH = 500;
 const RUN_CONCURRENCY = 10;
 
 const eventsTable = (): Knex.QueryBuilder<DBEvent, DBEvent[]> =>
-	globalKnex!<DBEvent, DBEvent[]>("timed_events");
+	db()<DBEvent, DBEvent[]>("timed_events");
 
 export interface TimedEvent extends TimedEventExclSearch {
 	// for cancelSearch, e.g. a user's pending reminders, or the pending

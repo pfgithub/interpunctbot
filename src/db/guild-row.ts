@@ -3,7 +3,7 @@
 // shapes are the owning feature's (its storage.ts).
 
 import type { Knex } from "knex";
-import { globalKnex } from "./knex";
+import { db } from "./knex";
 import { reportError } from "../observability/report-error";
 
 /** The columns of `guilds` and how they're stored (JSON columns as text: `getJson`). */
@@ -54,11 +54,6 @@ const shouldCache: { [column in GuildColumn]?: true } = {
 	// the welcome and goodbye messages, read on every member join and leave
 	events: true,
 };
-
-function db(): Knex {
-	if (!globalKnex) throw new Error("no database configured");
-	return globalKnex;
-}
 
 export function tryParse<T>(json: string | undefined, defaultValue: T): T {
 	if (!json) {

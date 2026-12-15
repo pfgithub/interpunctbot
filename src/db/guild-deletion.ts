@@ -21,7 +21,7 @@
 // hourly, one server a second (Discord bans an IP that makes 10,000 failed requests in
 // 10 minutes, and each check of a server the bot left is a 403).
 // Transport-agnostic: the caller passes how to ask Discord (`GuildDeletionDeps`).
-import { globalKnex } from "./knex";
+import { db } from "./knex";
 import GuildRow from "./guild-row";
 import { log } from "../observability/log";
 import {
@@ -58,7 +58,7 @@ export type GuildDeletionDeps = {
 };
 
 type Row = { guild_id: string; delete_after: string | number };
-const table = () => globalKnex!<Row>("guild_deletions");
+const table = () => db()<Row>("guild_deletions");
 const sleep = (ms: number) =>
 	new Promise<void>((r) => setTimeout(r, ms).unref?.());
 
@@ -329,7 +329,7 @@ export async function reconcileGuildDeletions(
 		let after = "";
 		for (;;) {
 			const ids = (
-				(await globalKnex!(name)
+				(await db()(name)
 					.distinct({ id: column })
 					.where(column, ">", after)
 					.orderBy(column)

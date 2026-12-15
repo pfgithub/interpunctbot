@@ -1,12 +1,11 @@
 // Saved panels: the `panels` table, one row per owner (a server, or a member for their own
 // panels) and name, with the panel as JSON (`data`: a SavedPanel).
 
-import { globalKnex } from "../../../db/knex";
+import { db } from "../../../db/knex";
 import type { SavedPanel } from "./panel";
 
 function panels() {
-	if (!globalKnex) throw new Error("no database configured");
-	return globalKnex("panels");
+	return db()("panels");
 }
 
 /** A saved panel in a list: who saved it last, and when (ms). */

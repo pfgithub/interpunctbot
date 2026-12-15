@@ -23,7 +23,7 @@
 //
 // Queries: plans/usage-queries.md.
 
-import { globalKnex, isPostgres } from "../db/knex";
+import { db, isPostgres } from "../db/knex";
 import { log } from "./log";
 import { commandFinished, retentionDeleted, usageEvent } from "./metrics";
 
@@ -174,8 +174,8 @@ type Row = {
 };
 
 async function upsert(rows: Row[], mode: "add" | "max"): Promise<void> {
-	const knex = globalKnex;
-	if (!knex || rows.length === 0) return;
+	if (rows.length === 0) return;
+	const knex = db();
 	const max = isPostgres(knex) ? "greatest" : "max"; // SQLite's 2-arg max()
 	const merged = (col: string) =>
 		knex.raw(`${max}(??, ??)`, [TABLE + "." + col, "excluded." + col]);
@@ -252,9 +252,9 @@ async function doFlush(): Promise<void> {
 		if (entry.day !== todayStr && entry.delta === 0) entries.delete(id);
 	}
 
-	if (processIndex === 0 && lastPurgeDay !== today && globalKnex) {
+	if (processIndex === 0 && lastPurgeDay !== today) {
 		lastPurgeDay = today;
-		const deleted = await globalKnex(TABLE)
+		const deleted = await db()(TABLE)
 			.where("day", "<", dayString(today - RETENTION_DAYS))
 			.delete();
 		retentionDeleted("usage_daily", deleted);

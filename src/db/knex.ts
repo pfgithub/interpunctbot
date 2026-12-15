@@ -49,7 +49,13 @@ function knexConfig(): KnexT.Config | undefined {
 }
 
 const config = knexConfig();
-export const globalKnex: KnexT | undefined = config ? Knex(config) : undefined;
+const connection: KnexT | undefined = config ? Knex(config) : undefined;
+
+/** The database. Throws if none is configured (no knexfile, see above). */
+export function db(): KnexT {
+	if (!connection) throw new Error("No database configured");
+	return connection;
+}
 
 /** Whether the connection is Postgres (else SQLite). */
 export function isPostgres(knex: KnexT): boolean {

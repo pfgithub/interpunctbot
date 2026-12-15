@@ -8,7 +8,7 @@ import type { GuildState } from "../../transport/guilds";
 import type { TimedEvents } from "../../jobs/timed-events";
 import type { Collectors } from "./events";
 import { globalConfig } from "../../config";
-import { globalKnex } from "../../db/knex";
+import { db } from "../../db/knex";
 import {
 	discordErrorCode,
 	reportError,
@@ -349,10 +349,7 @@ export function createFramework({
 				await core.api.guilds.banUser(guildId, userId, {}, { reason });
 			},
 		},
-		elements: new ElementStore(() => {
-			if (!globalKnex) throw new Error("no database configured");
-			return globalKnex;
-		}),
+		elements: new ElementStore(db),
 		docs: {
 			page(path) {
 				const page = ownGet(globalDocs, path);
