@@ -216,7 +216,7 @@ describe("quickrank / rank", () => {
 		expect(
 			await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <@<user:owner>>, No roles were given. member already has @SUB-10"`,
+			`"<@<user:owner>>, No roles were given. member already has @SUB-10"`,
 		);
 	});
 
