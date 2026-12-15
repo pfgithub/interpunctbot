@@ -1,52 +1,57 @@
 // pinbottom: a message the bot keeps at the bottom of a channel by posting it again after
-// new messages (text `ip!pinbottom`, slash `/msgs pinbottom`). The basics (re-send, delete
-// the previous copy, the 5 s throttle, mention stripping, the permission) are in
-// channels.test.ts and security.test.ts; this file has the rest.
+// new messages. It's set in a panel (`/msgs pinbottom`, `ip!pinbottom`, or /settings): each
+// channel's message with Edit and Stop, and Keep a message at the bottom (a form: the channel
+// and the text). The basics of re-posting (delete the previous copy, the 5 s throttle) are in
+// channels.test.ts and security.test.ts; this file has the rest. Story:
+// demo/flows/proposal-pinbottom.json.
 
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
-import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
+import { Perm, type FakeChannel } from "../harness/fake-discord";
+import { FlowSession } from "../../demo/flow/runner";
+import type { Step, World } from "../../demo/flow/flow";
 
 const POST_MSG = "POST /channels/:channel_id/messages";
 const DELETE_MSG = "DELETE /channels/:channel_id/messages/:message_id";
 
+const WORLD: World = {
+	roles: [{ name: "Mod", permissions: ["ManageGuild"] }],
+	channels: [{ name: "general" }, { name: "other" }],
+	users: [
+		{ name: "owner", owner: true },
+		{ name: "mod", roles: ["Mod"] },
+		{ name: "member" },
+	],
+};
+
 describe("pinbottom", () => {
 	const t = useBot();
 
-	function setup() {
-		const guild = t.discord.createGuild();
-		const general = guild.addChannel("general");
-		const other = guild.addChannel("other");
-		const member = t.discord.makeUser("member");
-		guild.addMember(member);
-		t.discord.deliverGuild(guild);
-		return { guild, general, other, member, owner: guild.owner };
+	/** A guild of WORLD; `steps` (each must succeed) are played in it. */
+	async function setup(...steps: Step[]) {
+		const s = new FlowSession(t.discord, WORLD);
+		const started = await s.start();
+		expect(started.filter((r) => !r.ok)).toEqual([]);
+		await play(s, ...steps);
+		return s;
 	}
-	type S = ReturnType<typeof setup>;
-
-	/** Run a text command in #general; everything the bot posted there. */
-	async function run(s: S, cmd: string, user: FakeUser = s.owner) {
-		const start = t.discord.mark();
-		t.discord.userSends(s.general, user, cmd);
-		await t.discord.waitForBotMessage(s.general, {
-			after: start,
-			match: /^(?!<@\d+>, <:warning:)/,
-		});
-		await new Promise((r) => setTimeout(r, 150));
-		return t.discord
-			.callsSince(
-				start,
-				(c) =>
-					c.route === POST_MSG &&
-					c.params.channel_id === s.general.id,
-			)
-			.map((c) => t.discord.redact(c.body.content));
+	async function play(s: FlowSession, ...steps: Step[]) {
+		for (const step of steps) {
+			const r = await s.run(step);
+			expect(r.ok && !r.timedOut, `${r.text}: ${r.error}`).toBe(true);
+		}
 	}
+	/** Open the panel as `as` in #general and keep `text` at the bottom of `channel`. */
+	const keep = (channel: string, text: string, as = "owner"): Step[] => [
+		{ as, in: "general", slash: "msgs pinbottom" },
+		{ click: "Keep a message at the bottom" },
+		{ submit: { Channel: [channel], Message: text } },
+	];
 
 	/** Someone chats in `channel`; what the bot posts and deletes there within `wait` ms. */
-	async function chat(s: S, channel: FakeChannel, wait = 400) {
+	async function chat(s: FlowSession, channel: FakeChannel, wait = 400) {
 		const start = t.discord.mark();
-		t.discord.userSends(channel, s.member, "chat");
+		t.discord.userSends(channel, s.user("member"), "chat");
 		await new Promise((r) => setTimeout(r, wait));
 		return botActivity(start, channel);
 	}
@@ -62,12 +67,36 @@ describe("pinbottom", () => {
 				c.route === POST_MSG ? "post: " + c.body.content : "delete",
 			);
 	}
+	/** The bot's messages in #general that `as` sees (the panel and its warnings). */
+	const seen = (s: FlowSession, as: string) =>
+		t.discord.redact(s.transcript("general", as));
 
-	it("warns about removed mentions before checking the channel", async () => {
-		const s = setup();
-		const mod = t.discord.makeUser("mod");
+	it("saving posts the message at once; the panel lists it", async () => {
+		const s = await setup();
+		const other = s.channel("other");
+		const start = t.discord.mark();
+		await play(s, ...keep("other", "rules"));
+		expect(botActivity(start, other)).toEqual(["post: rules"]);
+		expect(seen(s, "owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /msgs):
+			  ## 📌 Kept at the bottom
+			  -# A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
+			  **#other**
+			  > rules
+			  [‹ All settings]
+			  [Edit] [Stop]
+			  [📌 Keep a message at the bottom]"
+		`);
+		// within 5 s of that post, a message posts it again once the 5 s are over
+		const chatted = t.discord.mark();
+		expect(await chat(s, other)).toEqual([]);
+		await new Promise((r) => setTimeout(r, 5200));
+		expect(botActivity(chatted, other)).toEqual(["post: rules", "delete"]);
+	}, 30_000);
+
+	it("a channel the bot can't post in is refused; mentions the setter can't make are taken out, with a warning", async () => {
+		const s = await setup();
 		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
-		s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
 		const locked = s.guild.addChannel("locked", {
 			overwrites: [
 				{
@@ -78,78 +107,50 @@ describe("pinbottom", () => {
 				},
 			],
 		});
-		expect(await run(s, `ip!pinbottom <#${locked.id}> @here rules`, mod))
-			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:mod>>, <:warning:<id>> To include mentions in the pinned message, you must have permission to MENTION_EVERYONE.",
-			  "<@<user:mod>>, <:error:<id>> I do not have permissions to send messages in <#<channel:locked>>.",
-			]
-		`);
-		expect(await run(s, `ip!pinbottom <#${s.other.id}> @here rules`, mod))
-			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:mod>>, <:warning:<id>> To include mentions in the pinned message, you must have permission to MENTION_EVERYONE.",
-			  "<@<user:mod>>, <:success:<id>> Success!",
-			]
-		`);
-	});
-
-	it("a channel that isn't a text channel is refused", async () => {
-		const s = setup();
-		const voice = s.guild.addChannel("voice", { type: 2 });
-		expect(await run(s, `ip!pinbottom <#${voice.id}> rules`))
-			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:owner>>, <:error:<id>> Cannot send messages in a 2 channel. Please select a text channel.",
-			]
-		`);
-	});
-
-	it("setting it again: the next message posts the new text in place of the old copy", async () => {
-		const s = setup();
-		await run(s, `ip!pinbottom <#${s.other.id}> first`);
-		expect(await chat(s, s.other)).toEqual(["post: first"]);
-		const start = t.discord.mark();
-		expect(await run(s, `ip!pinbottom <#${s.other.id}> second`))
-			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:owner>>, <:success:<id>> Success!",
-			]
-		`);
-		// nothing is posted until the next message, which needn't wait 5 s
-		expect(botActivity(start, s.other)).toEqual([]);
-		expect(await chat(s, s.other)).toMatchInlineSnapshot(`
-			[
-			  "post: second",
-			  "delete",
-			]
-		`);
-		expect(t.discord.botMessagesIn(s.other).map((m) => m.content))
-			.toMatchInlineSnapshot(`
-			[
-			  "second",
-			]
-		`);
-	});
-
-	it("no message stops it; the last copy stays", async () => {
-		const s = setup();
-		await run(s, `ip!pinbottom <#${s.other.id}> rules`);
-		expect(await chat(s, s.other)).toEqual(["post: rules"]);
-		const start = t.discord.mark();
-		expect(await run(s, `ip!pinbottom <#${s.other.id}>`))
-			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:owner>>, <:success:<id>> Success!",
-			]
-		`);
-		expect(botActivity(start, s.other)).toEqual([]);
-		await new Promise((r) => setTimeout(r, 5200));
-		expect(await chat(s, s.other)).toEqual([]);
-		expect(t.discord.botMessagesIn(s.other).map((m) => m.content)).toEqual([
+		await play(s, ...keep("locked", "@here rules", "mod"), {
+			expect: { last: { contains: "I can't send messages in" } },
+		});
+		expect(t.discord.botMessagesIn(locked)).toEqual([]);
+		const other = s.channel("other");
+		await play(s, ...keep("other", "@here rules", "mod"), {
+			expect: { last: { contains: "I took the mentions out" } },
+		});
+		expect(t.discord.botMessagesIn(other).map((m) => m.content)).toEqual([
 			"rules",
 		]);
-	}, 15_000);
+	}, 30_000);
+
+	it("a channel that isn't a text channel is refused", async () => {
+		const s = await setup();
+		const voice = s.guild.addChannel("voice", { type: 2 });
+		await play(s, ...keep("voice", "rules"), {
+			expect: { last: { contains: "Choose a text channel." } },
+		});
+		expect(t.discord.botMessagesIn(voice)).toEqual([]);
+	}, 30_000);
+
+	it("Edit: saving posts the new text in place of the old copy", async () => {
+		const s = await setup(...keep("other", "first"));
+		const other = s.channel("other");
+		const start = t.discord.mark();
+		await play(s, { click: "Edit" }, { submit: { Message: "second" } });
+		expect(botActivity(start, other)).toEqual(["post: second", "delete"]);
+		expect(t.discord.botMessagesIn(other).map((m) => m.content)).toEqual([
+			"second",
+		]);
+	}, 30_000);
+
+	it("Stop: it stops, and its last copy is deleted", async () => {
+		const s = await setup(...keep("other", "rules"));
+		const other = s.channel("other");
+		const start = t.discord.mark();
+		await play(s, { click: "Stop" });
+		expect(botActivity(start, other)).toEqual(["delete"]);
+		expect(seen(s, "owner")).toContain("None yet.");
+		await new Promise((r) => setTimeout(r, 5200));
+		expect(await chat(s, other)).toEqual([]);
+		expect(t.discord.botMessagesIn(other)).toEqual([]);
+	}, 30_000);
 
 	it("a config stored before the port (no stored mentions; its last copy is gone) keeps working", async () => {
 		t.discord.allowPings(); // the role ping is the point
@@ -205,128 +206,61 @@ describe("pinbottom", () => {
 	});
 
 	it("messages from bots and webhooks don't move it", async () => {
-		const s = setup();
-		await run(s, `ip!pinbottom <#${s.other.id}> rules`);
+		const s = await setup(...keep("other", "rules"));
+		const other = s.channel("other");
+		await new Promise((r) => setTimeout(r, 5200));
 		const start = t.discord.mark();
-		t.discord.webhookSends(s.other, "hook", "from a webhook");
+		t.discord.webhookSends(other, "hook", "from a webhook");
 		await new Promise((r) => setTimeout(r, 400));
-		expect(botActivity(start, s.other)).toEqual([]);
-	});
+		expect(botActivity(start, other)).toEqual([]);
+	}, 30_000);
 
 	it("doesn't work in DMs", async () => {
-		const s = setup();
-		const dm = t.discord.dmChannelFor(s.owner);
+		const s = await setup();
+		const owner = s.user("owner");
+		const dm = t.discord.dmChannelFor(owner);
 		const start = t.discord.mark();
-		t.discord.userSends(dm, s.owner, `ip!pinbottom <#${s.other.id}> hi`);
+		t.discord.userSends(
+			dm,
+			owner,
+			`ip!pinbottom <#${s.channel("other").id}> hi`,
+		);
 		const reply = await t.discord.waitForBotMessage(dm, { after: start });
 		expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:<id>> This command cannot be used in a PM"`,
+			`"<@<user:owner>>, <:error:0> You can only use \`pinbottom\` in a server, not in DMs."`,
 		);
-	});
+	}, 30_000);
 
-	describe("/msgs pinbottom", () => {
-		async function slash(s: S, user: FakeUser, options: unknown[]) {
-			const start = t.discord.mark();
-			const ix = t.discord.slashCommand(s.general, user, "msgs", [
-				{ type: 1, name: "pinbottom", options },
-			]);
-			await t.discord.waitForInteractionResponse(ix);
-			await new Promise((r) => setTimeout(r, 200));
-			return [
-				...t.discord.interactionResponses.get(ix.id)!.map((r) => ({
-					kind: r.kind,
-					type: r.type,
-					flags: r.data?.flags,
-					content: t.discord.redact(r.data?.content),
-				})),
-				...t.discord
-					.callsSince(
-						start,
-						(c) =>
-							c.route === POST_MSG &&
-							c.params.channel_id === s.general.id,
-					)
-					.map((c) => ({
-						kind: "channel message",
-						content: t.discord.redact(c.body.content),
-					})),
-			];
-		}
-		const channel = (id: string) => ({
-			type: 7,
-			name: "channel",
-			value: id,
+	it("the old ip!pinbottom #channel text opens the panel and says it saved nothing", async () => {
+		const s = await setup({
+			as: "owner",
+			in: "general",
+			send: "ip!pinbottom #other rules",
 		});
-		const text = (value: string) => ({ type: 3, name: "message", value });
+		expect(seen(s, "owner")).toMatchInlineSnapshot(`
+			"owner:
+			  ip!pinbottom #other rules
+			inter·punct:
+			  @owner, :warning: I didn't save what you typed after \`pinbottom\`: messages kept at the bottom are set here now.
+			inter·punct:
+			  @owner,
+			  ## 📌 Kept at the bottom
+			  -# A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
+			  -# None yet. Rules or a how-to that should never scroll away go well here.
+			  [‹ All settings]
+			  [📌 Keep a message at the bottom]"
+		`);
+		expect(t.discord.botMessagesIn(s.channel("other"))).toEqual([]);
+	}, 30_000);
 
-		it("sets it, and without a message stops it", async () => {
-			const s = setup();
-			expect(
-				await slash(s, s.owner, [channel(s.other.id), text("rules")]),
-			).toMatchInlineSnapshot(`
-				[
-				  {
-				    "content": "<:success:<id>> Success!",
-				    "flags": undefined,
-				    "kind": "callback",
-				    "type": 4,
-				  },
-				]
-			`);
-			expect(await chat(s, s.other)).toEqual(["post: rules"]);
-			expect(await slash(s, s.owner, [channel(s.other.id)]))
-				.toMatchInlineSnapshot(`
-				[
-				  {
-				    "content": "<:success:<id>> Success!",
-				    "flags": undefined,
-				    "kind": "callback",
-				    "type": 4,
-				  },
-				]
-			`);
-			await new Promise((r) => setTimeout(r, 5200));
-			expect(await chat(s, s.other)).toEqual([]);
-		}, 15_000);
-
-		it("warns about removed mentions; needs Manage Server", async () => {
-			const s = setup();
-			s.guild.everyone.permissions &= ~Perm.MentionEveryone;
-			const mod = t.discord.makeUser("mod");
-			s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
-			expect(
-				await slash(s, mod, [
-					channel(s.other.id),
-					text("@everyone rules"),
-				]),
-			).toMatchInlineSnapshot(`
-				[
-				  {
-				    "content": "<:warning:<id>> To include mentions in the pinned message, you must have permission to MENTION_EVERYONE.",
-				    "flags": undefined,
-				    "kind": "callback",
-				    "type": 4,
-				  },
-				  {
-				    "content": "<:success:<id>> Success!",
-				    "flags": undefined,
-				    "kind": "followup",
-				    "type": undefined,
-				  },
-				]
-			`);
-			expect(
-				await slash(s, s.member, [channel(s.other.id), text("rules")]),
-			).toMatchInlineSnapshot(`
-				[
-				  {
-				    "content": "<:error:<id>> You need permisison to \`Manage Server\` to use this command",
-				    "flags": 64,
-				    "kind": "callback",
-				    "type": 4,
-				  },
-				]
-			`);
-		});
-	});
+	it("needs Manage Server", async () => {
+		const s = await setup(
+			{ as: "member", in: "general", slash: "msgs pinbottom" },
+			{ expect: { last: { contains: "Manage Server" } } },
+		);
+		expect(seen(s, "member")).toMatchInlineSnapshot(`
+			"inter·punct (only member, member used /msgs):
+			  :error: You need the **Manage Server** permission to use /msgs pinbottom."
+		`);
+	}, 30_000);
 });

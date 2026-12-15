@@ -32,7 +32,7 @@ describe("quickrank: ranks from a ticket header", () => {
 	};
 
 	/**
-	 * A guild with tickets set up (a category, a CREATETICKET button) and, unless `ranks` is
+	 * A guild with tickets set up (a category, a CREATETICKET button posted before) and, unless `ranks` is
 	 * false, quickrank names for SUB-10 (which provides SUB-15) and SUB-15. `mod` has Manage
 	 * Roles, with their highest role between SUB-10 and SUB-15.
 	 */
@@ -81,12 +81,26 @@ describe("quickrank: ranks from a ticket header", () => {
 				quickrank ?? null,
 			],
 		);
+		// the button /ticket posts, posted before
+		const button = t.discord.existingMessage(
+			config,
+			t.discord.botUser,
+			"Need help?",
+		);
+		button.components = [
+			{
+				type: 1,
+				components: [
+					{
+						type: 2,
+						style: 1,
+						label: "Ticket",
+						custom_id: "#0#CREATETICKET",
+					},
+				],
+			},
+		];
 		t.discord.deliverGuild(guild);
-		const start = t.discord.mark();
-		t.discord.userSends(config, guild.owner, "ip!createticketbtn Ticket");
-		const posted = await t.discord.waitForBotMessage(config, {
-			after: start,
-		});
 		return {
 			guild,
 			owner: guild.owner,
@@ -96,8 +110,8 @@ describe("quickrank: ranks from a ticket header", () => {
 			sub10,
 			sub15,
 			admin,
-			button: t.discord.botMessagesIn(config).at(-1)!,
-			customId: posted.body.components[0].components[0].custom_id,
+			button,
+			customId: "#0#CREATETICKET",
 		};
 	}
 
@@ -202,7 +216,7 @@ describe("quickrank: ranks from a ticket header", () => {
 		]);
 		const r = await t.discord.waitForInteractionResponse(ix);
 		expect(t.discord.redact(r.data?.content)).toBe(
-			"<:error:<id>> You need the Manage Roles permission or the quickrank role to give ranks.",
+			"<:error:0> You need the Manage Roles permission or the quickrank role to give ranks.",
 		);
 		expect(rolesOf(s, s.member)).toEqual([]);
 	});
@@ -304,7 +318,7 @@ describe("quickrank: ranks from a ticket header", () => {
 			      "users": [],
 			    },
 			    "components": [],
-			    "content": "<:error:<id>> You need the Manage Roles permission or the quickrank role to give ranks.",
+			    "content": "<:error:0> You need the Manage Roles permission or the quickrank role to give ranks.",
 			    "flags": 64,
 			  },
 			  "kind": "callback",
@@ -326,7 +340,7 @@ describe("quickrank: ranks from a ticket header", () => {
 			    "roles": [],
 			    "users": [],
 			  },
-			  "content": "<:error:<id>> One of those ranks can't be given any more.",
+			  "content": "<:error:0> One of those ranks can't be given any more.",
 			  "flags": 64,
 			  "type": 4,
 			}
@@ -340,7 +354,7 @@ describe("quickrank: ranks from a ticket header", () => {
 			    "roles": [],
 			    "users": [],
 			  },
-			  "content": "<:error:<id>> One of those ranks can't be given any more.",
+			  "content": "<:error:0> One of those ranks can't be given any more.",
 			  "flags": 64,
 			  "type": 4,
 			}
@@ -354,7 +368,7 @@ describe("quickrank: ranks from a ticket header", () => {
 			    "roles": [],
 			    "users": [],
 			  },
-			  "content": "<:error:<id>> You can\\'t give that role\\: it isn\\'t below your highest role.
+			  "content": "<:error:0> You can\\'t give that role\\: it isn\\'t below your highest role.
 
 			More info\\: - Permissions: \`/help command:/errors/perm\` — Fixing missing permissions and role order
 
@@ -396,7 +410,7 @@ describe("quickrank: ranks from a ticket header", () => {
 			      "users": [],
 			    },
 			    "components": [],
-			    "content": "<:error:<id>> This isn't a ticket any more.",
+			    "content": "<:error:0> This isn't a ticket any more.",
 			    "flags": 64,
 			  },
 			  "kind": "callback",
@@ -412,7 +426,7 @@ describe("quickrank: ranks from a ticket header", () => {
 			    "roles": [],
 			    "users": [],
 			  },
-			  "content": "<:error:<id>> This isn't a ticket any more.",
+			  "content": "<:error:0> This isn't a ticket any more.",
 			  "flags": 64,
 			  "type": 4,
 			}
@@ -428,7 +442,7 @@ describe("quickrank: ranks from a ticket header", () => {
 			    "roles": [],
 			    "users": [],
 			  },
-			  "content": "<:error:<id>> One of those ranks can't be given any more.",
+			  "content": "<:error:0> One of those ranks can't be given any more.",
 			  "flags": 64,
 			  "type": 4,
 			}

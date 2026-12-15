@@ -1,262 +1,474 @@
-// /rank and /quickrank: every subcommand as a slash command, its answers, errors and
-// permission checks, and the settings it stores (the same as the text commands', in
-// quickrank.test.ts).
+// /quickrank and /rank: the /quickrank panel (src/bot/features/quickrank/panel.ts) sets up
+// ranks (a role, its names, emoji, time and what it also gives) and who may give them, with
+// the checks the old `quickrank add …` and `quickrank set role` commands made; /rank gives
+// them. Giving ranks by text and by reaction is in quickrank.test.ts.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
-import { Perm, type FakeUser } from "../harness/fake-discord";
+import type { FakeUser } from "../harness/fake-discord";
+import { FlowSession } from "../../demo/flow/runner";
+import { messageTranscript } from "../../demo/flow/view";
+import type { Step, World } from "../../demo/flow/flow";
 
 const PUT_ROLE = "PUT /guilds/:guild_id/members/:user_id/roles/:role_id";
 
-const sub = (name: string, options: unknown[] = []) => ({
-	type: 1,
-	name,
-	options,
-});
-const group = (name: string, options: unknown[]) => ({
-	type: 2,
-	name,
-	options,
-});
 const str = (name: string, value: string) => ({ type: 3, name, value });
 const userOpt = (name: string, value: string) => ({ type: 6, name, value });
-const roleOpt = (name: string, value: string) => ({ type: 8, name, value });
 
-describe("/rank and /quickrank", () => {
+/** Roles are listed lowest first: Mod (Manage Server and Manage Roles) is below the ranks. */
+const WORLD: World = {
+	botRoleOnTop: true,
+	roles: [
+		{ name: "Mod", permissions: ["ManageGuild", "ManageRoles"] },
+		{ name: "Managers", permissions: ["ManageGuild"] },
+		{ name: "SUB-20" },
+		{ name: "SUB-15" },
+		{ name: "SUB-10" },
+		{ name: "Verifiers" },
+		{ name: "Booster" },
+	],
+	channels: [{ name: "general" }],
+	users: [
+		{ name: "owner", owner: true },
+		{ name: "mod", roles: ["Mod"] },
+		{ name: "manager", roles: ["Managers"] },
+		{ name: "member" },
+	],
+	emojis: ["sub10", "sub15"],
+};
+
+describe("/quickrank and /rank", () => {
 	const t = useBot();
 
-	function setup() {
-		const guild = t.discord.createGuild();
-		const channel = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
-		guild.addMember(member);
-		const sub15 = guild.addRole("SUB-15");
-		const sub10 = guild.addRole("SUB-10");
-		guild.roles.find((r) => r.name === "inter·punct")!.position = 100;
-		t.discord.deliverGuild(guild);
-		return { guild, channel, member, owner: guild.owner, sub10, sub15 };
-	}
-	type S = ReturnType<typeof setup>;
-
-	async function run(
-		s: S,
-		user: FakeUser,
-		name: string,
-		options: unknown[],
-	): Promise<string> {
-		const ix = t.discord.slashCommand(s.channel, user, name, options);
-		const r = await t.discord.waitForInteractionResponse(ix);
-		const followup = await t.discord
-			.waitForInteractionResponse(ix, { nth: 1, timeout: 300 })
-			.catch(() => undefined);
-		const last = followup ?? r;
-		return t.discord.redact(
-			`[${r.type}${r.data?.flags ? " flags " + r.data.flags : ""}] ` +
-				(last.data?.content ?? last.content ?? "") +
-				(last.data?.allowed_mentions || last.allowed_mentions
-					? " | pings " +
-						JSON.stringify(
-							last.data?.allowed_mentions ??
-								last.allowed_mentions,
-						)
-					: ""),
-		);
-	}
-	const quickrank = (s: S, user: FakeUser, options: unknown[]) =>
-		run(s, user, "quickrank", options);
-
-	async function stored(s: S) {
-		const rows = await t.bot.query<{ quickrank: string }>(
-			"select quickrank from guilds where id = ?",
-			[s.guild.id],
-		);
-		return t.discord.redact(JSON.stringify(dbJson(rows[0]?.quickrank)));
-	}
-
-	it("add named, add reaction, set role, list, remove", async () => {
-		const s = setup();
-		const emoji = t.discord.addEmoji(s.guild, "sub10");
-		const verifiers = s.guild.addRole("verifiers");
-		const replies = [
-			await quickrank(s, s.owner, [
-				group("add", [
-					sub("named", [
-						str("name", "gold pot"),
-						roleOpt("role", s.sub10.id),
-					]),
-				]),
-			]),
-			await quickrank(s, s.owner, [
-				group("add", [
-					sub("reaction", [
-						str("reaction", `<:sub10:${emoji.id}>`),
-						roleOpt("role", s.sub10.id),
-					]),
-				]),
-			]),
-			await quickrank(s, s.owner, [
-				group("set", [sub("role", [roleOpt("role", verifiers.id)])]),
-			]),
-			await quickrank(s, s.owner, [sub("list")]),
-		];
-		expect(replies).toMatchInlineSnapshot(`
-			[
-			  "[4] <:success:<id>> Done! | pings {"parse":[],"users":[],"roles":[]}",
-			  "[4] <:success:<id>> Done! | pings {"parse":[],"users":[],"roles":[]}",
-			  "[4] <:success:<id>> Quickrank role set to <@&<role:verifiers>>! Members with the <@&<role:verifiers>> role can give any user these roles with quickrank: <@&<role:SUB-10>> | pings {"parse":[],"users":[],"roles":[]}",
-			  "[4] Users with permission to manage roles or users with the role <@&<role:verifiers>> are allowed to use quickrank
-			- <@&<role:SUB-10>>: react with <:sub10:<emoji:sub10>>✅ or use the command \`/rank who:@user ranks:gold pot\`. | pings {"parse":[],"users":[],"roles":[]}",
-			]
-		`);
-		expect(await stored(s)).toMatchInlineSnapshot(
-			`"{"nameAlias":{"gold pot":{"name":"gold pot","role":"<role:SUB-10>"}},"timeAlias":[],"emojiAlias":{"<emoji:sub10>":{"role":"<role:SUB-10>"}},"providesAlias":{},"managerRole":"<role:verifiers>"}"`,
-		);
-		expect(
-			await quickrank(s, s.owner, [
-				sub("remove", [roleOpt("role", s.sub10.id)]),
-			]),
-		).toMatchInlineSnapshot(
-			`"[4] <:success:<id>> ok. (gone @SUB-10) (removed 2 roles.) | pings {"parse":[],"users":[],"roles":[]}"`,
-		);
+	afterEach(() => {
+		// FlowSession stores interaction replies as messages; the other tests in this file
+		// make their own servers, so it does no harm, but leave the fake as it was
+		t.discord.storeInteractionReplies = false;
 	});
 
-	it("/quickrank add provides", async () => {
-		const s = setup();
-		expect(
-			await quickrank(s, s.owner, [
-				group("add", [
-					sub("provides", [
-						roleOpt("role1", s.sub10.id),
-						roleOpt("role2", s.sub15.id),
-					]),
-				]),
-			]),
-		).toMatchInlineSnapshot(
-			`"[4] <:success:<id>> done | pings {"parse":[],"users":[],"roles":[]}"`,
-		);
-		expect(await stored(s)).toMatchInlineSnapshot(
-			`"{"nameAlias":{},"timeAlias":[],"emojiAlias":{},"providesAlias":{"<role:SUB-10>":[{"role":"<role:SUB-15>"}]}}"`,
-		);
-	});
-
-	it("/rank gives the roles and announces it", async () => {
-		const s = setup();
-		await quickrank(s, s.owner, [
-			group("add", [
-				sub("named", [
-					str("name", "sub-10"),
-					roleOpt("role", s.sub10.id),
-				]),
-			]),
-		]);
-		const start = t.discord.mark();
-		// ✓ privately, then the text form's announcement in the channel
-		expect(
-			await run(s, s.owner, "rank", [
-				userOpt("who", s.member.id),
-				str("ranks", "sub-10"),
-			]),
-		).toMatchInlineSnapshot(
-			`"[4 flags 64] ✓ | pings {"parse":[],"users":[],"roles":[]}"`,
-		);
-		const announce = await t.discord.waitForBotMessage(s.channel, {
-			after: start,
-		});
-		expect(
+	async function open(world: World = WORLD) {
+		const session = new FlowSession(t.discord, world);
+		expect((await session.start()).every((r) => r.ok)).toBe(true);
+		const step = async (as: string, s: Step) => {
+			const r = await session.run({ as, in: "general", ...s });
+			expect(r.error, JSON.stringify(s)).toBeUndefined();
+		};
+		/** the newest message `as` sees, as the demo's transcript shows it */
+		const text = (as: string) =>
 			t.discord.redact(
-				announce.body.content +
-					" | pings " +
-					JSON.stringify(announce.body.allowed_mentions),
-			),
-		).toMatchInlineSnapshot(
-			`"<@<user:owner>>,  <@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>> | pings {"parse":[],"users":["<user:owner>","<user:member>"],"roles":[]}"`,
+				messageTranscript(
+					session.view(
+						session
+							.messagesFor(
+								session.channel("general"),
+								session.user(as),
+							)
+							.at(-1)!,
+					),
+					session.names(),
+				),
+			);
+		const stored = async () => {
+			const rows = await t.bot.query<{ quickrank: string }>(
+				"select quickrank from guilds where id = ?",
+				[session.guild.id],
+			);
+			return rows[0]?.quickrank == null
+				? undefined
+				: t.discord.redact(JSON.stringify(dbJson(rows[0].quickrank)));
+		};
+		return { session, step, text, stored };
+	}
+
+	/** The owner adds a rank for `role` named `name` on the panel (opened already). */
+	async function addRank(
+		step: (as: string, s: Step) => Promise<void>,
+		role: string,
+		name: string,
+	) {
+		await step("owner", { click: "Add a rank" });
+		await step("owner", { select: [role], placeholder: "Choose a role" });
+		await step("owner", { click: "Change" });
+		await step("owner", { submit: { Names: name } });
+		await step("owner", { click: "Add the rank" });
+	}
+
+	it("registers /quickrank with no options: it's the panel", async () => {
+		await t.bot.waitForOutput(/Slash commands up to date!/);
+		const posted = t.discord.calls.find(
+			(c) =>
+				c.route === "POST /applications/:app/commands" &&
+				c.body.name === "quickrank",
 		);
-		const put = t.discord.callsSince(start, (c) => c.route === PUT_ROLE);
-		expect(put).toHaveLength(1);
-		expect(
-			t.discord.redact(String(put[0]!.auditLogReason)),
-		).toMatchInlineSnapshot(`"Given by <@<user:owner>> (owner)"`);
-		expect(s.guild.members.get(s.member.id)!.roles).toEqual([s.sub10.id]);
+		expect(posted?.body.options ?? []).toEqual([]);
 	});
 
-	it("errors and permissions", async () => {
-		const s = setup();
-		const admin = t.discord.makeUser("admin");
-		const managers = s.guild.addRole("server managers", Perm.ManageGuild);
-		s.guild.addMember(admin, [managers]);
-		await quickrank(s, s.owner, [
-			group("add", [
-				sub("named", [
-					str("name", "sub-10"),
-					roleOpt("role", s.sub10.id),
-				]),
-			]),
-		]);
-		const replies = [
-			await quickrank(s, s.member, [sub("list")]),
-			await quickrank(s, admin, [
-				group("add", [
-					sub("named", [
-						str("name", "x"),
-						roleOpt("role", s.sub10.id),
-					]),
-				]),
-			]),
-			await quickrank(s, s.owner, [
-				group("add", [
-					sub("named", [
-						str("name", "a,b"),
-						roleOpt("role", s.sub10.id),
-					]),
-				]),
-			]),
-			await quickrank(s, s.owner, [
-				group("add", [
-					sub("reaction", [
-						str("reaction", "🙂"),
-						roleOpt("role", s.sub10.id),
-					]),
-				]),
-			]),
-			await run(s, s.member, "rank", [
-				userOpt("who", s.owner.id),
-				str("ranks", "sub-10"),
-			]),
-			await run(s, s.owner, "rank", [
-				userOpt("who", s.member.id),
-				str("ranks", "nonsense"),
-			]),
-		];
-		expect(replies).toMatchInlineSnapshot(`
-			[
-			  "[4 flags 64] <:error:<id>> You need permisison to \`Manage Server\` to use this command | pings {"parse":[],"users":[],"roles":[]}",
-			  "[4 flags 64] <:error:<id>> You need the Manage Roles permission to use this command.
+	it("Add a rank: its role, what it also gives, emoji, time and names, then its card", async () => {
+		const { step, text, stored } = await open();
+		await step("owner", { slash: "quickrank" });
+		expect(text("owner")).toContain("No ranks yet");
+		await step("owner", { click: "Add a rank" });
+		await step("owner", {
+			select: ["SUB-10"],
+			placeholder: "Choose a role",
+		});
+		await step("owner", {
+			select: ["SUB-15", "SUB-20"],
+			placeholder: "Nothing else",
+		});
+		await step("owner", { select: [":sub10:"], placeholder: "No emoji" });
+		await step("owner", {
+			select: ["Under 10 minutes"],
+			placeholder: "No time",
+		});
+		await step("owner", { click: "Change" });
+		await step("owner", { submit: { Names: "sub-10\nGold Pot" } });
+		expect(text("owner")).toMatchSnapshot("the rank page");
+		// nothing is stored before Add the rank
+		expect(await stored()).toBeUndefined();
+		await step("owner", { click: "Add the rank" });
+		expect(text("owner")).toMatchSnapshot("the panel with its card");
+		expect(await stored()).toMatchInlineSnapshot(
+			`"{"nameAlias":{"sub-10":{"name":"sub-10","role":"<role:SUB-10>"},"gold pot":{"name":"Gold Pot","role":"<role:SUB-10>"}},"timeAlias":[{"ms":600000,"ltgt":"<","role":"<role:SUB-10>"}],"emojiAlias":{"<emoji:sub10>":{"role":"<role:SUB-10>"}},"providesAlias":{"<role:SUB-10>":[{"role":"<role:SUB-15>"},{"role":"<role:SUB-20>"}]}}"`,
+		);
+	}, 60_000);
 
-			More info\\: - Permissions: \`/help command:/errors/perm\` — Fixing missing permissions and role order
-
-			> More Info: <https://interpunct.info/errors/perm/manage-roles> | pings {"parse":[],"users":[],"roles":[]}",
-			  "[4 flags 64] <:error:<id>> Rank names can\\'t contain commas\\: \`/rank\` uses commas to separate names.
-
-			More info\\: - Quickrank: \`/help command:quickrank\` — Let moderators give ranks with one command or a reaction.
-
-			> More Info: <https://interpunct.info/errors/quickrank/name/comma-not-allowed> | pings {"parse":[],"users":[],"roles":[]}",
-			  "[4 flags 64] <:error:<id>> Usage: \`/quickrank add reaction reaction:<emoji> role:<role>\`
-			I need a custom emoji from this server here. Pick it from the emoji menu or use its ID.
-
-			More info\\: - Emojis: \`/help command:/arg/emoji\` — Give one of this server\\'s custom emojis.
-			> Command Help: <https://interpunct.info/help/quickrank/reaction>
-			> Error Details: <https://interpunct.info/arg/emoji/not-found> | pings {"parse":[],"users":[],"roles":[]}",
-			  "[4 flags 64] <:error:<id>> You need the Manage Roles permission to use this command.
-
-			More info\\: - Permissions: \`/help command:/errors/perm\` — Fixing missing permissions and role order
-
-			> More Info: <https://interpunct.info/errors/perm/manage-roles> | pings {"parse":[],"users":[],"roles":[]}",
-			  "[4 flags 64] <:error:<id>> I don\\'t know that rank. See the rank names with \`/quickrank list\`.
-
-			More info\\: - Quickrank: \`/help command:quickrank\` — Let moderators give ranks with one command or a reaction.
-
-			> More Info: <https://interpunct.info/errors/quickrank/invalid-role> | pings {"parse":[],"users":[],"roles":[]}",
-			]
+	it("Custom… time: a time typed in the form, or one it can't read", async () => {
+		const { step, text, stored } = await open();
+		await step("owner", { slash: "quickrank" });
+		await step("owner", { click: "Add a rank" });
+		await step("owner", {
+			select: ["SUB-10"],
+			placeholder: "Choose a role",
+		});
+		await step("owner", { select: ["Custom…"], placeholder: "No time" });
+		await step("owner", { submit: { Under: "soon" } });
+		expect(text("owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: I can't read \`soon\` as a time: try something like \`7m 30s\` or \`1h\`."
 		`);
+		await step("owner", { select: ["Custom…"], placeholder: "No time" });
+		await step("owner", { submit: { Under: "7m 30s" } });
+		await step("owner", { click: "Add the rank" });
+		expect(await stored()).toMatchInlineSnapshot(
+			`"{"nameAlias":{},"timeAlias":[{"ms":450000,"ltgt":"<","role":"<role:SUB-10>"}],"emojiAlias":{},"providesAlias":{}}"`,
+		);
+	}, 60_000);
+
+	it("Edit changes a rank; Delete this rank takes away every way to give it", async () => {
+		const { step, text, stored } = await open();
+		await step("owner", { slash: "quickrank" });
+		await addRank(step, "SUB-10", "sub-10");
+		await step("owner", { click: "Edit" });
+		await step("owner", { select: [":sub10:"], placeholder: "No emoji" });
+		await step("owner", {
+			select: ["Under 10 minutes"],
+			placeholder: "No time",
+		});
+		await step("owner", { click: "Save changes" });
+		expect(await stored()).toMatchInlineSnapshot(
+			`"{"nameAlias":{"sub-10":{"name":"sub-10","role":"<role:SUB-10>"}},"timeAlias":[{"ms":600000,"ltgt":"<","role":"<role:SUB-10>"}],"emojiAlias":{"<emoji:sub10>":{"role":"<role:SUB-10>"}},"providesAlias":{}}"`,
+		);
+		await step("owner", { click: "Edit" });
+		await step("owner", { click: "Delete this rank" });
+		expect(text("owner")).toContain("No ranks yet");
+		expect(await stored()).toMatchInlineSnapshot(
+			`"{"nameAlias":{},"timeAlias":[],"emojiAlias":{},"providesAlias":{}}"`,
+		);
+	}, 60_000);
+
+	it("a role, a name or an emoji another rank has is refused", async () => {
+		const { step, text } = await open();
+		await step("owner", { slash: "quickrank" });
+		await step("owner", { click: "Add a rank" });
+		await step("owner", {
+			select: ["SUB-10"],
+			placeholder: "Choose a role",
+		});
+		await step("owner", { select: [":sub10:"], placeholder: "No emoji" });
+		await step("owner", { click: "Change" });
+		await step("owner", { submit: { Names: "sub-10" } });
+		await step("owner", { click: "Add the rank" });
+		await step("owner", { click: "Add a rank" });
+		await step("owner", {
+			select: ["SUB-10"],
+			placeholder: "Choose a role",
+		});
+		expect(text("owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: @SUB-10 is a rank already: Cancel, then Edit it."
+		`);
+		await step("owner", {
+			select: ["SUB-15"],
+			placeholder: "Choose a role",
+		});
+		await step("owner", { select: [":sub10:"], placeholder: "No emoji" });
+		expect(text("owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: :sub10: gives @SUB-10 already: choose another emoji."
+		`);
+		await step("owner", { click: "Change" });
+		await step("owner", { submit: { Names: "SUB-10" } });
+		expect(text("owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: \`SUB-10\` is another rank's name already: choose another."
+		`);
+	}, 60_000);
+
+	it("a name with a comma, or one the bot can't store, is refused", async () => {
+		const { step, text, stored } = await open();
+		await step("owner", { slash: "quickrank" });
+		await step("owner", { click: "Add a rank" });
+		await step("owner", {
+			select: ["SUB-10"],
+			placeholder: "Choose a role",
+		});
+		await step("owner", { click: "Change" });
+		await step("owner", { submit: { Names: "a, b" } });
+		expect(text("owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: \`a, b\` can't be a name: names can't have commas."
+		`);
+		await step("owner", { click: "Change" });
+		await step("owner", { submit: { Names: "__proto__" } });
+		expect(text("owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: \`__proto__\` can't be a name: choose another."
+		`);
+		expect(await stored()).toBeUndefined();
+	}, 60_000);
+
+	it("@everyone, an integration's role and roles the presser can't give are refused", async () => {
+		const { session, step, text, stored } = await open();
+		// an integration's role (the fake's world has none): Discord says so in a role update
+		const booster = session.role("Booster");
+		booster.managed = true;
+		t.discord.dispatch("GUILD_ROLE_UPDATE", {
+			guild_id: session.guild.id,
+			role: {
+				id: booster.id,
+				name: booster.name,
+				color: 0,
+				hoist: false,
+				icon: null,
+				unicode_emoji: null,
+				position: booster.position,
+				permissions: "0",
+				managed: true,
+				mentionable: false,
+				flags: 0,
+			},
+		});
+		await step("owner", { slash: "quickrank" });
+		await step("owner", { click: "Add a rank" });
+		await step("owner", {
+			// a role select's @everyone: its id is the server's
+			select: [session.guild.id],
+			placeholder: "Choose a role",
+		});
+		expect(text("owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: @everyone can't be a rank."
+		`);
+		await step("owner", {
+			select: ["Booster"],
+			placeholder: "Choose a role",
+		});
+		expect(text("owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: @Booster belongs to an integration (like a bot's own role or the Server Booster role), so nobody can give it."
+		`);
+		await step("owner", {
+			select: ["SUB-10"],
+			placeholder: "Choose a role",
+		});
+		await step("owner", {
+			select: ["Booster"],
+			placeholder: "Nothing else",
+		});
+		expect(text("owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: @Booster belongs to an integration (like a bot's own role or the Server Booster role), so nobody can give it."
+		`);
+		// Manage Server without Manage Roles
+		await step("manager", { slash: "quickrank" });
+		await step("manager", { click: "Add a rank" });
+		await step("manager", {
+			select: ["SUB-10"],
+			placeholder: "Choose a role",
+		});
+		expect(text("manager")).toMatchInlineSnapshot(`
+			"inter·punct (only manager, manager used a component):
+			  :warning: You need the **Manage Roles** permission to set up ranks."
+		`);
+		// Manage Roles, with a highest role below the rank's
+		await step("mod", { slash: "quickrank" });
+		await step("mod", { click: "Add a rank" });
+		await step("mod", { select: ["SUB-10"], placeholder: "Choose a role" });
+		expect(text("mod")).toMatchInlineSnapshot(`
+			"inter·punct (only mod, mod used a component):
+			  :warning: You can't give @SUB-10: it isn't below your highest role."
+		`);
+		expect(await stored()).toBeUndefined();
+	}, 60_000);
+
+	it("a rank the bot can't give: its card says why", async () => {
+		const { step, text } = await open({ ...WORLD, botRoleOnTop: false });
+		await step("owner", { slash: "quickrank" });
+		await addRank(step, "SUB-10", "sub-10");
+		expect(text("owner")).toMatchSnapshot();
+	}, 60_000);
+
+	it("Who can give ranks: the quickrank role is set and cleared on the panel", async () => {
+		const { step, text, stored } = await open();
+		await step("owner", { slash: "quickrank" });
+		await addRank(step, "SUB-10", "sub-10");
+		await step("owner", {
+			select: ["Verifiers"],
+			placeholder: "Only members with Manage Roles",
+		});
+		expect(await stored()).toContain('"managerRole":"<role:Verifiers>"');
+		// whoever sets it must be able to give every rank: mod's highest role is below SUB-10
+		await step("mod", { slash: "quickrank" });
+		await step("mod", {
+			select: ["Mod"],
+			placeholder: "Only members with Manage Roles",
+		});
+		expect(text("mod")).toMatchInlineSnapshot(`
+			"inter·punct (only mod, mod used a component):
+			  :warning: You can't give @SUB-10: it isn't below your highest role."
+		`);
+		expect(await stored()).toContain('"managerRole":"<role:Verifiers>"');
+		await step("owner", { slash: "quickrank" });
+		await step("owner", {
+			select: [],
+			placeholder: "Only members with Manage Roles",
+		});
+		expect(await stored()).not.toContain("managerRole");
+	}, 60_000);
+
+	it("Add many ranks at once: each role named after itself, with the emoji of its name", async () => {
+		const { step, text, stored } = await open();
+		await step("owner", { slash: "quickrank" });
+		await addRank(step, "SUB-20", "sub-20");
+		await step("owner", {
+			select: ["SUB-10", "SUB-15", "SUB-20"],
+			placeholder: "Choose roles",
+		});
+		expect(text("owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  @SUB-20 is a rank already."
+		`);
+		expect(await stored()).toMatchInlineSnapshot(
+			`"{"nameAlias":{"sub-20":{"name":"sub-20","role":"<role:SUB-20>"},"sub-10":{"name":"SUB-10","role":"<role:SUB-10>"},"sub-15":{"name":"SUB-15","role":"<role:SUB-15>"}},"timeAlias":[],"emojiAlias":{"<emoji:sub10>":{"role":"<role:SUB-10>"},"<emoji:sub15>":{"role":"<role:SUB-15>"}},"providesAlias":{}}"`,
+		);
+	}, 60_000);
+
+	it("/quickrank needs Manage Server", async () => {
+		const { step, text } = await open();
+		await step("member", { slash: "quickrank" });
+		expect(text("member")).toMatchInlineSnapshot(`
+			"inter·punct (only member, member used /quickrank):
+			  :error: You need the **Manage Server** permission to use /quickrank."
+		`);
+		await step("member", { send: "ip!quickrank" });
+		expect(text("member")).toMatchInlineSnapshot(`
+			"inter·punct:
+			  @member, :error: You need the **Manage Server** permission to use \`ip!quickrank\`."
+		`);
+	}, 60_000);
+
+	describe("/rank", () => {
+		async function run(
+			session: FlowSession,
+			user: FakeUser,
+			options: unknown[],
+		): Promise<string> {
+			const ix = t.discord.slashCommand(
+				session.channel("general"),
+				user,
+				"rank",
+				options,
+			);
+			const r = await t.discord.waitForInteractionResponse(ix);
+			return t.discord.redact(
+				`[${r.type}${r.data?.flags ? " flags " + r.data.flags : ""}] ` +
+					(r.data?.content ?? "") +
+					(r.data?.allowed_mentions
+						? " | pings " + JSON.stringify(r.data.allowed_mentions)
+						: ""),
+			);
+		}
+
+		it("/rank gives the roles and announces it", async () => {
+			const { session, step } = await open();
+			await step("owner", { slash: "quickrank" });
+			await addRank(step, "SUB-10", "sub-10");
+			const member = session.user("member");
+			const start = t.discord.mark();
+			// ✓ privately, then the text form's announcement in the channel
+			expect(
+				await run(session, session.user("owner"), [
+					userOpt("who", member.id),
+					str("ranks", "sub-10"),
+				]),
+			).toMatchInlineSnapshot(
+				`"[4 flags 64] ✓ | pings {"parse":[],"users":[],"roles":[]}"`,
+			);
+			const announce = await t.discord.waitForBotMessage(
+				session.channel("general"),
+				{ after: start },
+			);
+			expect(
+				t.discord.redact(
+					announce.body.content +
+						" | pings " +
+						JSON.stringify(announce.body.allowed_mentions),
+				),
+			).toMatchInlineSnapshot(
+				`"<@<user:owner>>, <@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>> | pings {"parse":[],"users":["<user:owner>","<user:member>"],"roles":[]}"`,
+			);
+			const put = t.discord.callsSince(
+				start,
+				(c) => c.route === PUT_ROLE,
+			);
+			expect(put).toHaveLength(1);
+			expect(
+				t.discord.redact(String(put[0]!.auditLogReason)),
+			).toMatchInlineSnapshot(`"Given by <@<user:owner>> (owner)"`);
+			expect(session.guild.members.get(member.id)!.roles).toEqual([
+				session.role("SUB-10").id,
+			]);
+		}, 60_000);
+
+		it("/rank: someone without Manage Roles, and a name that isn't a rank", async () => {
+			const { session, step } = await open();
+			await step("owner", { slash: "quickrank" });
+			await addRank(step, "SUB-10", "sub-10");
+			const replies = [
+				await run(session, session.user("member"), [
+					userOpt("who", session.user("owner").id),
+					str("ranks", "sub-10"),
+				]),
+				await run(session, session.user("owner"), [
+					userOpt("who", session.user("member").id),
+					str("ranks", "nonsense"),
+				]),
+			];
+			expect(replies).toMatchInlineSnapshot(`
+				[
+				  "[4 flags 64] <:error:0> You need the Manage Roles permission to use this command.
+
+				More info\\: - Permissions: \`/help command:/errors/perm\` — Fixing missing permissions and role order
+
+				> More Info: <https://interpunct.info/errors/perm/manage-roles> | pings {"parse":[],"users":[],"roles":[]}",
+				  "[4 flags 64] <:error:0> I don\\'t know that rank. See the rank names in \`/quickrank\`.
+
+				More info\\: - Quickrank: \`/help command:quickrank\` — Let moderators give ranks from a member\\'s message, by name or by a reaction.
+
+				> More Info: <https://interpunct.info/errors/quickrank/invalid-role> | pings {"parse":[],"users":[],"roles":[]}",
+				]
+			`);
+		}, 60_000);
 	});
 });

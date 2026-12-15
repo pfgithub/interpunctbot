@@ -5,10 +5,14 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import {
+	Perm,
 	snowflake,
 	type FakeChannel,
+	type FakeGuild,
 	type FakeUser,
 } from "../harness/fake-discord";
+import { FlowSession } from "../../demo/flow/runner";
+import type { Step } from "../../demo/flow/flow";
 
 const POST_MSG = "POST /channels/:channel_id/messages";
 const GET_MSG = "GET /channels/:channel_id/messages/:message_id";
@@ -18,13 +22,51 @@ const TESTER_ID = snowflake();
 describe("dispatcher", () => {
 	const t = useBot({ testingUsers: [TESTER_ID] });
 
-	function setup() {
+	/**
+	 * Stores settings the server already has (columns of its `guilds` row) before it's
+	 * delivered: the bot caches them after the first read.
+	 */
+	async function settingsRow(
+		guild: FakeGuild,
+		columns: Record<string, string>,
+	) {
+		columns = { prefix: "ip!", ...columns };
+		const names = Object.keys(columns);
+		await t.bot.query(
+			`insert into guilds (id, ${names.join(", ")}) values (?, ${names.map(() => "?").join(", ")})`,
+			[guild.id, ...Object.values(columns)],
+		);
+	}
+
+	async function setup(columns: Record<string, string> = {}) {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
+		if (Object.keys(columns).length) await settingsRow(guild, columns);
 		t.discord.deliverGuild(guild);
 		return { guild, general, member, owner: guild.owner };
+	}
+
+	/** Plays `steps` (each must succeed) in a guild built by the test, as `users`. */
+	async function play(
+		guild: FakeGuild,
+		users: Record<string, FakeUser>,
+		...steps: Step[]
+	) {
+		const session = new FlowSession(t.discord);
+		session.guild = guild;
+		for (const [name, user] of Object.entries(users))
+			session.users.set(name, user);
+		t.discord.storeInteractionReplies = true;
+		try {
+			for (const step of steps) {
+				const r = await session.run(step);
+				expect(r.ok && !r.timedOut, `${r.text}: ${r.error}`).toBe(true);
+			}
+		} finally {
+			t.discord.storeInteractionReplies = false;
+		}
 	}
 
 	/** Every message the bot sent to `channel` after `start`, redacted. */
@@ -35,7 +77,24 @@ describe("dispatcher", () => {
 				(c) =>
 					c.route === POST_MSG && c.params.channel_id === channel.id,
 			)
-			.map((c) => t.discord.redact(c.body.content ?? ""));
+			.map((c) => t.discord.redact(c.body.content ?? panelText(c.body)));
+	}
+
+	/** A Components v2 message (a panel): its first line of text, marked as a panel. */
+	function panelText(body: { components?: unknown[] }): string {
+		const texts: string[] = [];
+		const walk = (cs: unknown[] = []) => {
+			for (const c of cs as {
+				type: number;
+				content?: string;
+				components?: unknown[];
+			}[]) {
+				if (c.type === 10 && c.content) texts.push(c.content);
+				walk(c.components);
+			}
+		};
+		walk(body.components);
+		return texts.length ? `[panel] ${texts.join("\n").split("\n")[0]}` : "";
 	}
 
 	/** Sends `text`, waits for the first reply and a little more, returns every reply. */
@@ -71,13 +130,17 @@ describe("dispatcher", () => {
 		return sentSince(start, channel).filter((m) => !/it works!/.test(m));
 	}
 
-	/** A configured ticket system (as tickets.test.ts) with one open ticket. */
-	async function ticketSetup() {
+	/**
+	 * A configured ticket system (as tickets.test.ts: category, invitation, welcome message,
+	 * transcripts, stored as /ticket stores them) with one open ticket. With `rankEmoji`,
+	 * quickrank gives SUB-10 for that emoji (stored as /quickrank stores it).
+	 */
+	async function ticketSetup(opts: { rankEmoji?: boolean } = {}) {
 		const guild = t.discord.createGuild();
 		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
 		const config = guild.addChannel("config");
 		const requests = guild.addChannel("rank-requests");
-		guild.addChannel("TICKETS", {
+		const category = guild.addChannel("TICKETS", {
 			type: 4,
 			overwrites: [
 				{ id: guild.id, type: 0, allow: 0n, deny: 1024n },
@@ -90,21 +153,39 @@ describe("dispatcher", () => {
 		botRole.position = 100;
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
-		t.discord.deliverGuild(guild);
-		const invitation = t.discord.userSends(
+		const invitation = t.discord.existingMessage(
 			requests,
 			guild.owner,
 			"React 📬 to request a rank.",
 		);
-		for (const c of [
-			"ip!ticket category TICKETS",
-			`ip!ticket invitation https://discord.com/channels/${guild.id}/${requests.id}/${invitation.id}`,
-			"ip!ticket welcome Please describe your request.",
-			`ip!ticket transcripts <#${transcripts.id}>`,
-		])
-			expect((await run(config, guild.owner, c))[0]).toMatch(
-				/<:success:<id>>/,
-			);
+		const emoji = opts.rankEmoji
+			? t.discord.addEmoji(guild, "sub10")
+			: undefined;
+		await settingsRow(guild, {
+			ticket: JSON.stringify({
+				main: {
+					category: category.id,
+					invitation: {
+						channel: requests.id,
+						message: invitation.id,
+					},
+					joinmsg: "Please describe your request.",
+					transcripts: transcripts.id,
+					dm_on_close: true,
+				},
+			}),
+			...(emoji
+				? {
+						quickrank: JSON.stringify({
+							nameAlias: {},
+							timeAlias: [],
+							emojiAlias: { [emoji.id]: { role: sub10.id } },
+							providesAlias: {},
+						}),
+					}
+				: {}),
+		});
+		t.discord.deliverGuild(guild);
 		let start = t.discord.mark();
 		t.discord.userReacts(invitation, member, "📬");
 		await t.discord.waitForCall(
@@ -134,6 +215,7 @@ describe("dispatcher", () => {
 			config,
 			invitation,
 			sub10,
+			emoji,
 			ticket,
 			transcripts,
 		};
@@ -141,20 +223,20 @@ describe("dispatcher", () => {
 
 	describe("prefixes", () => {
 		it("spaces after the prefix are skipped; the prefix alone does nothing", async () => {
-			const s = setup();
+			const s = await setup();
 			expect(await run(s.general, s.member, "ip!   test"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:success:<id>> it works! This is the default webpage for this web server.",
-				]
-			`);
+					[
+					  "<@<user:member>>, <:success:0> it works! This is the default webpage for this web server.",
+					]
+				`);
 			expect(
 				await unanswered(s.general, s.member, "ip!", "ip!   "),
 			).toEqual([]);
 		});
 
 		it("the mention prefix: with or without the nickname marker or a space", async () => {
-			const s = setup();
+			const s = await setup();
 			const bot = t.discord.botUser.id;
 			for (const text of [
 				`<@!${bot}> test`,
@@ -162,7 +244,7 @@ describe("dispatcher", () => {
 				`<@${bot}>    test`,
 			])
 				expect(await run(s.general, s.member, text)).toEqual([
-					"<@<user:member>>, <:success:<id>> it works! This is the default webpage for this web server.",
+					"<@<user:member>>, <:success:0> it works! This is the default webpage for this web server.",
 				]);
 			// a mention somewhere else in the message isn't a prefix
 			expect(
@@ -171,10 +253,9 @@ describe("dispatcher", () => {
 		});
 
 		it("a custom prefix: matched case-insensitively, the mention keeps working", async () => {
-			const s = setup();
-			await run(s.general, s.owner, "ip!set prefix q!");
+			const s = await setup({ prefix: "q!" });
 			const works = [
-				"<@<user:member>>, <:success:<id>> it works! This is the default webpage for this web server.",
+				"<@<user:member>>, <:success:0> it works! This is the default webpage for this web server.",
 			];
 			expect(await run(s.general, s.member, "Q!test")).toEqual(works);
 			expect(await run(s.general, s.member, "q!TEST")).toEqual(works);
@@ -188,70 +269,86 @@ describe("dispatcher", () => {
 		});
 
 		it("a custom prefix with capitals matches in any case", async () => {
-			const s = setup();
-			await run(s.general, s.owner, "ip!set prefix Q!");
+			const s = await setup({ prefix: "Q!" });
 			const works = [
-				"<@<user:member>>, <:success:<id>> it works! This is the default webpage for this web server.",
+				"<@<user:member>>, <:success:0> it works! This is the default webpage for this web server.",
 			];
 			expect(await run(s.general, s.member, "Q!test")).toEqual(works);
 			expect(await run(s.general, s.member, "q!test")).toEqual(works);
 		});
 
 		it("a command reply shows the guild's prefix right away", async () => {
-			const s = setup();
-			await run(s.general, s.owner, "ip!set prefix $");
+			const s = await setup();
+			// the prefix is changed in /settings, General
+			await play(
+				s.guild,
+				{ owner: s.owner },
+				{ as: "owner", in: "general", slash: "settings" },
+				{ click: 9, on: { contains: "inter·punct settings" } },
+				{
+					click: "Change",
+					on: { contains: "Who can change settings" },
+				},
+				{ submit: { "Prefix for text commands": "$" } },
+			);
 			expect(await run(s.general, s.member, "$notacommand"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:<id>> Command \`$notacommand\` not found. Type \`$help\` for a list of commands.",
-				]
-			`);
+					[
+					  "<@<user:member>>, <:error:0> I don't know the command \`$notacommand\`. To see the commands, use \`$help\`.",
+					]
+				`);
 		});
 
-		it("the unknown-command reply follows showunknowncommand and ignores showerrors", async () => {
-			const guild = t.discord.createGuild();
-			const general = guild.addChannel("general");
-			const managers = guild.addRole("managers");
-			const member = t.discord.makeUser("member");
-			const manager = t.discord.makeUser("manager");
-			guild.addMember(member);
-			guild.addMember(manager, [managers]);
-			t.discord.deliverGuild(guild);
-			const owner = guild.owner;
+		it("the unknown-command reply follows who sees unknown commands and ignores who sees errors", async () => {
+			/** A server with these settings, and a member and someone with Manage Server. */
+			async function server(columns: Record<string, string>) {
+				const guild = t.discord.createGuild();
+				const general = guild.addChannel("general");
+				const member = t.discord.makeUser("member");
+				const manager = t.discord.makeUser("manager");
+				guild.addMember(member);
+				guild.addMember(manager, [
+					guild.addRole("managers", Perm.ManageGuild),
+				]);
+				await settingsRow(guild, columns);
+				t.discord.deliverGuild(guild);
+				return { general, member, manager, owner: guild.owner };
+			}
 			const notFound = (who: string) => [
-				`<@<user:${who}>>, <:error:<id>> Command \`ip!notacommand\` not found. Type \`ip!help\` for a list of commands.`,
+				`<@<user:${who}>>, <:error:0> I don't know the command \`ip!notacommand\`. To see the commands, use \`ip!help\`.`,
 			];
 
 			// errors hidden: the unknown-command reply still shows, to everyone
-			await run(general, owner, "ip!set showerrors never");
-			expect(await run(general, member, "ip!notacommand")).toEqual(
-				notFound("member"),
-			);
+			const hidden = await server({ command_errors: "never" });
+			expect(
+				await run(hidden.general, hidden.member, "ip!notacommand"),
+			).toEqual(notFound("member"));
 
-			// admins: Manage Server or the manage-bot role see it, others don't
-			await run(general, owner, "ip!set showerrors always");
-			await run(
-				general,
-				owner,
-				`ip!set managebotrole <@&${managers.id}>`,
-			);
-			await run(general, owner, "ip!set showunknowncommand admins");
-			expect(await unanswered(general, member, "ip!notacommand")).toEqual(
-				[],
-			);
-			expect(await run(general, owner, "ip!notacommand")).toEqual(
-				notFound("owner"),
-			);
-			expect(await run(general, manager, "ip!notacommand")).toEqual(
-				notFound("manager"),
-			);
+			// admins: those with Manage Server see it, others don't
+			const admins = await server({
+				command_errors: "always",
+				unknown_commands: "admins",
+			});
+			expect(
+				await unanswered(
+					admins.general,
+					admins.member,
+					"ip!notacommand",
+				),
+			).toEqual([]);
+			expect(
+				await run(admins.general, admins.owner, "ip!notacommand"),
+			).toEqual(notFound("owner"));
+			expect(
+				await run(admins.general, admins.manager, "ip!notacommand"),
+			).toEqual(notFound("manager"));
 
 			// never: no one sees it, a help page by its words still answers
-			await run(general, owner, "ip!set showunknowncommand never");
-			expect(await unanswered(general, owner, "ip!notacommand")).toEqual(
-				[],
-			);
-			const page = await run(general, member, "ip!channels");
+			const never = await server({ unknown_commands: "never" });
+			expect(
+				await unanswered(never.general, never.owner, "ip!notacommand"),
+			).toEqual([]);
+			const page = await run(never.general, never.member, "ip!channels");
 			expect(page.join("\n")).toContain(
 				"**Full Help**: <https://interpunct.info/help/channels?syntax=text>",
 			);
@@ -260,10 +357,10 @@ describe("dispatcher", () => {
 
 	describe("DMs", () => {
 		it("need no prefix: every message is a command, ip! and the mention work too", async () => {
-			const s = setup();
+			const s = await setup();
 			const dm = t.discord.dmChannelFor(s.member);
 			const works = [
-				"<@<user:member>>, <:success:<id>> it works! This is the default webpage for this web server.",
+				"<@<user:member>>, <:success:0> it works! This is the default webpage for this web server.",
 			];
 			expect(await run(dm, s.member, "test")).toEqual(works);
 			expect(await run(dm, s.member, "ip!test")).toEqual(works);
@@ -272,67 +369,62 @@ describe("dispatcher", () => {
 			).toEqual(works);
 			expect(await run(dm, s.member, "hello there"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:<id>> Command \`hello the​re\` not found. Type \`help\` for a list of commands.",
-				]
-			`);
+					[
+					  "<@<user:member>>, <:error:0> I don't know the command \`hello\`. To see the commands, use \`help\`.",
+					]
+				`);
 		});
 	});
 
 	describe("matching", () => {
 		it("the longest command name wins", async () => {
-			const s = setup();
+			const s = await setup();
 			// `settings`, `settings events` and `settings events welcome` are all commands
 			expect(await run(s.general, s.owner, "ip!settings"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:<id>> \`settings\` has been renamed to \`help\` as part of Interpunct Bot 3.0. See \`help\` for more information. Join the support server in \`about\` if you have any issues.",
-				]
-			`);
+					[
+					  "[panel] <@<user:owner>>, ## inter·punct settings",
+					]
+				`);
 			expect(await run(s.general, s.owner, "ip!settings events"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:<id>> \`settings events\` has been renamed to \`messages\` as part of Interpunct Bot 3.0. See \`help\` for more information. Join the support server in \`about\` if you have any issues.",
-				]
-			`);
+					[
+					  "<@<user:owner>>, <:error:0> \`settings events\` has been renamed to \`messages\` as part of Interpunct Bot 3.0. See \`help\` for more information. Join the support server in \`about\` if you have any issues.",
+					]
+				`);
 			expect(await run(s.general, s.owner, "ip!settings events welcome"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:<id>> Usage: \`ip!messages set welcome <channel> <message>\`
-					I need a channel here. Type # and pick the channel, or use its ID.
-
-					More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
-					> Command Help: <https://interpunct.info/help/messages/set-welcome>
-					> Error Details: <https://interpunct.info/arg/channel/not-found>",
+					  "<@<user:owner>>, \`ip!settings events welcome\` has a new home. The welcome and goodbye messages are set up in one place now: \`/msgs setup\` (or \`messages\`), then **Edit** on the message.",
 					]
 				`);
 		});
 
 		it("a name must end at a space or the end of the message", async () => {
-			const s = setup();
+			const s = await setup();
 			expect(await run(s.general, s.member, "ip!testing"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:<id>> Command \`ip!testing\` not found. Type \`ip!help\` for a list of commands.",
-				]
-			`);
+					[
+					  "<@<user:member>>, <:error:0> I don't know the command \`ip!testing\`. To see the commands, use \`ip!help\`.",
+					]
+				`);
 		});
 
 		it("a longer name that doesn't end at a space falls back to the shorter command", async () => {
-			const s = setup();
+			const s = await setup();
 			// `warn eventually` doesn't end at a space, so `warn` runs with `eventuallyx`
 			// (and, taking no arguments, answers with its usage)
 			expect(await run(s.general, s.member, "ip!warn eventuallyx"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:<id>> Usage: \`ip!warn\`
-					<:warning:<id>> warn \\:\\(",
+					  "<@<user:member>>, <:error:0> There's more after the last option than I can use.
+					Usage: \`ip!warn\`",
 					]
 				`);
 		});
 
 		it("unknown commands starting with something other than a letter get no reply", async () => {
-			const s = setup();
+			const s = await setup();
 			expect(
 				await unanswered(s.general, s.member, "ip!$10", "ip!:)"),
 			).toEqual([]);
@@ -341,7 +433,7 @@ describe("dispatcher", () => {
 
 	describe("ignored messages", () => {
 		it("bots and webhooks are ignored, unless the config lists them as testers", async () => {
-			const s = setup();
+			const s = await setup();
 			const otherBot = t.discord.makeUser("otherbot", { bot: true });
 			s.guild.addMember(otherBot);
 			const tester: FakeUser = {
@@ -357,7 +449,7 @@ describe("dispatcher", () => {
 			await new Promise((r) => setTimeout(r, 200));
 			expect(sentSince(start, s.general)).toMatchInlineSnapshot(`
 				[
-				  "<@<id>>, <:success:<id>> it works! This is the default webpage for this web server.",
+				  "<@<id>>, <:success:0> it works! This is the default webpage for this web server.",
 				]
 			`);
 		});
@@ -380,18 +472,24 @@ describe("dispatcher", () => {
 				);
 		}
 
+		/** The owner keeps `text` at the bottom of the ticket (the pinbottom panel). */
+		async function keepAtBottom(
+			s: Awaited<ReturnType<typeof ticketSetup>>,
+			text: string,
+		) {
+			await play(
+				s.guild,
+				{ owner: s.owner },
+				{ as: "owner", in: s.config.name, slash: "msgs pinbottom" },
+				{ click: "Keep a message at the bottom" },
+				{ submit: { Channel: [s.ticket.name], Message: text } },
+			);
+		}
+
 		it("ticket transcripts run before pinbottom, both before the command", async () => {
 			const s = await ticketSetup();
 			t.discord.allowPings(); // the pinned text is the owner's to choose
-			expect(
-				(
-					await run(
-						s.ticket,
-						s.owner,
-						`ip!pinbottom <#${s.ticket.id}> pinned text`,
-					)
-				).at(-1),
-			).toMatch(/<:success:<id>>/);
+			await keepAtBottom(s, "pinned text");
 			await new Promise((r) => setTimeout(r, 5500)); // pinbottom waits 5 s between sends
 
 			const start = t.discord.mark();
@@ -426,11 +524,7 @@ describe("dispatcher", () => {
 		it("messages from bots are copied to transcripts but don't move the pinned message", async () => {
 			const s = await ticketSetup();
 			t.discord.allowPings();
-			await run(
-				s.ticket,
-				s.owner,
-				`ip!pinbottom <#${s.ticket.id}> pinned text`,
-			);
+			await keepAtBottom(s, "pinned text");
 			await new Promise((r) => setTimeout(r, 5500));
 
 			const start = t.discord.mark();
@@ -464,7 +558,7 @@ describe("dispatcher", () => {
 		}
 
 		it("a reaction on a message is handled without fetching the message", async () => {
-			const s = setup();
+			const s = await setup();
 			const start = await react(s.general, s.member, s.owner, "👍");
 			expect(messageFetches(start)).toBe(0);
 			expect(
@@ -473,7 +567,7 @@ describe("dispatcher", () => {
 		});
 
 		it("reactions by bots are ignored without a fetch", async () => {
-			const s = setup();
+			const s = await setup();
 			const otherBot = t.discord.makeUser("otherbot", { bot: true });
 			s.guild.addMember(otherBot);
 			const start = await react(s.general, s.member, otherBot, "👍");
@@ -481,15 +575,8 @@ describe("dispatcher", () => {
 		});
 
 		it("tickets come before quickrank: a rank emoji on the invitation opens a ticket", async () => {
-			const s = await ticketSetup();
-			const emoji = t.discord.addEmoji(s.guild, "sub10");
-			expect(
-				await run(
-					s.config,
-					s.owner,
-					`ip!quickrank add reaction <:sub10:${emoji.id}> <@&${s.sub10.id}>`,
-				),
-			).toEqual(["<@<user:owner>>, <:success:<id>> Done!"]);
+			const s = await ticketSetup({ rankEmoji: true });
+			const emoji = s.emoji!;
 			const start = t.discord.mark();
 			t.discord.userReacts(s.invitation, s.owner, emoji);
 			await t.discord.waitForCall(
@@ -512,7 +599,7 @@ describe("dispatcher", () => {
 		});
 
 		it("a reaction in a DM does nothing", async () => {
-			const s = setup();
+			const s = await setup();
 			const dm = t.discord.dmChannelFor(s.member);
 			const start = await react(dm, s.member, s.member, "👍");
 			expect(messageFetches(start)).toBe(0);

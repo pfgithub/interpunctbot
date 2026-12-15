@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { pressTicketButton, setUpTickets } from "../harness/tickets";
 
-// The ticket ping (`ticket ping`): sent once, when the ticket's creator sends their first
+// The ticket ping (the /ticket panel's Staff): sent once, when the ticket's creator sends their first
 // message, and it must actually notify whoever it mentions (allowed_mentions lists exactly
 // those roles/users). Configs are seeded the way the old bot stored them, in the shapes
 // guilds.ticket.main.ping can have: a role, a user, several roles and users with text,
-// and @everyone.
+// and @everyone. The panel then sets up the category and posts the button.
 const ROLE = "910000000000000011";
 const ROLE2 = "910000000000000012";
 const STAFF = "910000000000000013";
@@ -79,9 +80,8 @@ describe("tickets: the staff ping after the creator's first message", () => {
 			t.discord.allowPings(); // the ping is the point
 			const guild = t.discord.createGuild({ id: c.guild });
 			const config = guild.addChannel("config");
-			const requests = guild.addChannel("rank-requests");
 			const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
-			guild.addChannel("TICKETS", {
+			const category = guild.addChannel("TICKETS", {
 				type: 4,
 				overwrites: [
 					{ id: guild.id, type: 0, allow: 0n, deny: 1024n },
@@ -91,45 +91,17 @@ describe("tickets: the staff ping after the creator's first message", () => {
 			const member = t.discord.makeUser("member");
 			guild.addMember(member);
 			t.discord.deliverGuild(guild);
-			const invitation = t.discord.userSends(
-				requests,
+			const posted = await setUpTickets(
+				t.discord,
+				config,
 				guild.owner,
-				"React 📬 to open a ticket.",
+				category,
 			);
-
-			for (const cmd of [
-				"ip!ticket category TICKETS",
-				`ip!ticket invitation https://discord.com/channels/${guild.id}/${requests.id}/${invitation.id}`,
-			]) {
-				const start = t.discord.mark();
-				t.discord.userSends(config, guild.owner, cmd);
-				const reply = await t.discord.waitForBotMessage(config, {
-					after: start,
-				});
-				expect(reply.body.content, cmd).toMatch(/<:success:/);
-			}
 
 			// open the ticket; nothing pings yet
-			let start = t.discord.mark();
-			t.discord.userReacts(invitation, member, "📬");
-			await t.discord.waitForCall(
-				(c2) => c2.route === "POST /guilds/:guild_id/channels",
-				{ after: start },
-			);
-			const channel = t.discord.channelNamed(
-				guild,
-				"ticket-" + member.id,
-			)!;
-			await t.discord.waitForBotMessage(channel, { after: start });
-			await t.discord.waitForCall(
-				(c2) =>
-					c2.route.startsWith(
-						"PUT /channels/:channel_id/messages/:message_id/reactions",
-					) &&
-					c2.params.channel_id === channel.id &&
-					c2.params.emoji === "📬",
-				{ after: start },
-			);
+			const opened = await pressTicketButton(t.discord, posted, member);
+			const channel = opened.channel;
+			let start = opened.start;
 			// opening doesn't send the ping
 			expect(
 				t.discord.callsSince(
@@ -163,9 +135,8 @@ describe("tickets: the staff ping after the creator's first message", () => {
 		t.discord.allowPings();
 		const guild = t.discord.createGuild({ id: GUILD_HIDDEN_TRANSCRIPTS });
 		const config = guild.addChannel("config");
-		const requests = guild.addChannel("rank-requests");
 		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
-		guild.addChannel("TICKETS", {
+		const category = guild.addChannel("TICKETS", {
 			type: 4,
 			overwrites: [
 				{ id: guild.id, type: 0, allow: 0n, deny: 1024n },
@@ -179,40 +150,15 @@ describe("tickets: the staff ping after the creator's first message", () => {
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
-		const invitation = t.discord.userSends(
-			requests,
+		const posted = await setUpTickets(
+			t.discord,
+			config,
 			guild.owner,
-			"React 📬 to open a ticket.",
+			category,
 		);
-		for (const cmd of [
-			"ip!ticket category TICKETS",
-			`ip!ticket invitation https://discord.com/channels/${guild.id}/${requests.id}/${invitation.id}`,
-		]) {
-			const start = t.discord.mark();
-			t.discord.userSends(config, guild.owner, cmd);
-			const reply = await t.discord.waitForBotMessage(config, {
-				after: start,
-			});
-			expect(reply.body.content, cmd).toMatch(/<:success:/);
-		}
-		let start = t.discord.mark();
-		t.discord.userReacts(invitation, member, "📬");
-		await t.discord.waitForCall(
-			(c2) => c2.route === "POST /guilds/:guild_id/channels",
-			{ after: start },
-		);
-		const channel = t.discord.channelNamed(guild, "ticket-" + member.id)!;
-		await t.discord.waitForCall(
-			(c2) =>
-				c2.route.startsWith(
-					"PUT /channels/:channel_id/messages/:message_id/reactions",
-				) &&
-				c2.params.channel_id === channel.id &&
-				c2.params.emoji === "📬",
-			{ after: start },
-		);
+		const { channel } = await pressTicketButton(t.discord, posted, member);
 
-		start = t.discord.mark();
+		const start = t.discord.mark();
 		t.discord.userSends(channel, member, "hello, I need help");
 		const ping = await t.discord.waitForBotMessage(channel, {
 			after: start,
