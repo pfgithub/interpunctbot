@@ -54,7 +54,8 @@ export function ticketText(
 	};
 }
 
-const TRANSCRIPTS =
+/** under the welcome message when transcripts are on */
+const LOGGED_NOTICE =
 	"Messages sent in this channel will be logged and visible to moderators.";
 
 /**
@@ -82,7 +83,7 @@ export function welcomePost(
 					(welcome
 						? fillIn(welcome, creator)
 						: "No welcome message has been set. Admins can write one in `/ticket`.") +
-					(transcripts ? "\n\n" + TRANSCRIPTS : ""),
+					(transcripts ? "\n\n" + LOGGED_NOTICE : ""),
 				pings,
 			),
 			[parts.controls, ...(parts.rank ? [parts.rank] : [])],
@@ -102,7 +103,7 @@ export function welcomePost(
 				? []
 				: [textBlock(textWithMentions(`<@${creator.id}>`, pings))]),
 			...body,
-			...(transcripts ? [textBlock(`-# ${TRANSCRIPTS}`)] : []),
+			...(transcripts ? [textBlock(`-# ${LOGGED_NOTICE}`)] : []),
 		],
 	};
 }

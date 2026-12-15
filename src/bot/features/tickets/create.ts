@@ -40,13 +40,13 @@ export async function createTicket(
 	emoji: string,
 	/** the member's answer to the server's question (`question`) */
 	answer?: string,
-): Promise<Opened> {
+): Promise<OpenResult> {
 	// one request per member at a time: a second press waits for the first and finds its
 	// ticket (a guild's presses and reactions all come to the process that holds it)
 	const key = ctx.guild.id + ":" + creator.id;
 	const run = (opening.get(key) ?? Promise.resolve())
 		.catch(() => {})
-		.then(() => openTicket(ctx, creator, emoji, key, answer));
+		.then(() => openTicketNow(ctx, creator, emoji, key, answer));
 	opening.set(key, run);
 	try {
 		return await run;
@@ -55,14 +55,14 @@ export async function createTicket(
 	}
 }
 
-type Opened =
+type OpenResult =
 	{ channel: string; existing?: true } | { problem: "no category" | "full" };
 
 /** Discord allows this many channels in a category. */
 const CATEGORY_MAX = 50;
 
 /** Requests being handled, by guild and member. */
-const opening = new Map<string, Promise<Opened>>();
+const opening = new Map<string, Promise<OpenResult>>();
 /**
  * Tickets this process just created, by guild and member, until the gateway tells guild
  * state about them.
@@ -71,7 +71,7 @@ const created = new Map<string, string>();
 const CREATED_FOR_MS = 30_000;
 
 /** The member's open ticket: a channel named ticket-<their id>, or one just created. */
-function openTicketOf(
+function existingTicket(
 	ctx: TicketCtx,
 	name: string,
 	key: string,
@@ -86,13 +86,14 @@ function openTicketOf(
 		: undefined;
 }
 
-async function openTicket(
+/** createTicket, once no other request of the member is being handled. */
+async function openTicketNow(
 	ctx: TicketCtx,
 	creator: { id: string; name?: string },
 	emoji: string,
 	key: string,
 	answer: string | undefined,
-): Promise<Opened> {
+): Promise<OpenResult> {
 	const guildId = ctx.guild.id;
 	const config = await loadTicketConfig(guildId);
 	const categoryId = config.category;
@@ -105,7 +106,7 @@ async function openTicket(
 		return { problem: "no category" };
 
 	const name = ticketName(creator.id);
-	const open = openTicketOf(ctx, name, key);
+	const open = existingTicket(ctx, name, key);
 	if (open !== undefined) {
 		const { content, allowed } = ticketText(config, "alreadyOpen", creator);
 		const sent = await ctx.discord.send(
