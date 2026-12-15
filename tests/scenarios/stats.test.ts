@@ -28,14 +28,31 @@ describe("stats", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const auto = guild.addChannel("auto");
+		// a prefix and an autodelete rule, as /settings and the autodelete panel store them
+		await t.bot.query(
+			"insert into guilds (id, prefix, autodelete) values (?, '!', ?)",
+			[
+				guild.id,
+				JSON.stringify({
+					rules: [
+						{
+							type: "channel",
+							channel: auto.id,
+							duration: 3_600_000,
+							id: 1,
+						},
+					],
+					nextID: 2,
+				}),
+			],
+		);
 		t.discord.deliverGuild(guild);
 		const say = async (text: string) => {
 			const start = t.discord.mark();
 			t.discord.userSends(general, guild.owner, text);
 			await t.discord.waitForBotMessage(general, { after: start });
 		};
-		await say("ip!set prefix !");
-		await say(`!autodelete add 1h channel <#${auto.id}>`);
+		await say("!ping");
 		await say("!nosuchcommand");
 
 		let text = "";
@@ -75,7 +92,7 @@ describe("stats", () => {
 		expect(
 			value(
 				text,
-				`interpunct_usage_today{metric="command",key="prefix_custom|autodelete add"}`,
+				`interpunct_usage_today{metric="command",key="prefix_custom|ping"}`,
 			),
 		).toBeGreaterThanOrEqual(1);
 		expect(

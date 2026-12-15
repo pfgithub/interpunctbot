@@ -47,9 +47,11 @@ describe("error reports", () => {
 			const reply = await t.discord.waitForBotMessage(s.general, {
 				after: start,
 			});
-			expect(reply.body.content).toContain("An internal error occured");
+			expect(reply.body.content).toContain(
+				"Something went wrong on my side",
+			);
 			codes.push(
-				/Error Code\*\*: `([0-9a-z]+)`/.exec(reply.body.content)![1]!,
+				/this code: `([0-9a-z]+)`/.exec(reply.body.content)![1]!,
 			);
 		}
 		// the report is written after the reply
@@ -88,15 +90,30 @@ describe("error reports", () => {
 	});
 
 	it("message content never reaches the database or the log output", async () => {
-		const s = setup();
+		const guild = t.discord.createGuild();
+		const general = guild.addChannel("general");
+		const role = guild.addRole("some role");
+		// a role autodelete rule, as the autodelete panel stores it
+		await t.bot.query(
+			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
+			[
+				guild.id,
+				JSON.stringify({
+					rules: [
+						{ type: "role", role: role.id, duration: 1000, id: 1 },
+					],
+					nextID: 2,
+				}),
+			],
+		);
+		t.discord.deliverGuild(guild);
+		const s = { guild, general, owner: guild.owner };
 		const secret = "zebra-secret-" + Math.random().toString(36).slice(2);
 		// an unknown command, a known one, a crashing command, and a webhook message
-		// through a role autodelete rule (webhook messages have no member)
-		const role = s.guild.addRole("some role");
+		// through the role autodelete rule (webhook messages have no member)
 		for (const text of [
 			`ip!${secret}`,
 			`ip!help ${secret}`,
-			`ip!autodelete add 1s role <@&${role.id}>`,
 			`ip!crash ${secret}`,
 		]) {
 			const start = t.discord.mark();

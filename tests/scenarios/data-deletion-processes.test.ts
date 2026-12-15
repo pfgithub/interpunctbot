@@ -19,7 +19,7 @@ describe("data deletion with two bot processes", () => {
 			"m",
 		);
 
-	/** A guild on shard 1 with data: its settings row (made by a command) and a stored event. */
+	/** A guild on shard 1 with data: its settings row (prefix "!", as /settings stores it) and a stored event. */
 	async function seed() {
 		let id: string;
 		do id = snowflake();
@@ -28,11 +28,11 @@ describe("data deletion with two bot processes", () => {
 		const channel = guild.addChannel("general");
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
+		await t.bot.query("insert into guilds (id, prefix) values (?, '!')", [
+			id,
+		]);
 		t.discord.deliverGuild(guild);
 		await t.bot.waitForOutput(line("[guild] joined", id));
-		const start = t.discord.mark();
-		t.discord.userSends(channel, guild.owner, "ip!set prefix !");
-		await t.discord.waitForBotMessage(channel, { after: start });
 		await t.bot.query(
 			"insert into timed_events (for_guild, time, event, completed, status) values (?, ?, '{}', ?, 'NEW')",
 			[id, Date.now() + 24 * 60 * 60 * 1000, false],
@@ -159,10 +159,11 @@ describe("data deletion with two bot processes", () => {
 			from,
 		);
 		// process 1 dropped its cache: the deleted prefix "!" is gone, the default works.
-		// The shard's messages are handled in order, so a reply to "!help" would come first.
+		// The shard's messages are handled in order, so a reply to "!nosuchcommand" would
+		// come first.
 		start = t.discord.mark();
-		t.discord.userSends(channel, member, "!help");
-		t.discord.userSends(channel, member, "ip!help");
+		t.discord.userSends(channel, member, "!nosuchcommand");
+		t.discord.userSends(channel, member, "ip!nosuchcommand");
 		await t.discord.waitForBotMessage(channel, { after: start });
 		await new Promise((r) => setTimeout(r, 300));
 		const replies = t.discord.callsSince(
@@ -172,9 +173,11 @@ describe("data deletion with two bot processes", () => {
 				c.params.channel_id === channel.id,
 		);
 		expect(replies).toHaveLength(1);
-		// the answer to "ip!help": help names the prefix in use ("`!help start`" if the
-		// cached "!" had answered, and then "ip!help" wouldn't have been)
-		expect(replies[0]!.body.content).toContain("`ip!help start`");
+		// the answer to "ip!nosuchcommand": it names the prefix in use ("`!help`" if the
+		// cached "!" had answered, and then "ip!nosuchcommand" wouldn't have been)
+		expect(replies[0]!.body.content).toContain(
+			"I don't know the command `ip!nosuchcommand`. To see the commands, use `ip!help`.",
+		);
 	}, 90_000);
 
 	it("a re-invite while process 0 checks a pending deletion after a restart keeps the data", async () => {
