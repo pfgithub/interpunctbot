@@ -52,7 +52,7 @@ import { answerStatsRequests } from "../observability/stats-ipc";
 import { flushUsage, startUsage } from "../observability/command-usage";
 import { log, setLogShard } from "../observability/log";
 import * as metrics from "../observability/metrics";
-import { globalConfig } from "../config";
+import { globalConfig, loadConfig } from "../config";
 import { statePath } from "../paths";
 import { isFirstProcess, processId } from "../transport/edge-client";
 import { markServerStart, perr } from "../lib/errors";
@@ -75,6 +75,8 @@ export type Bot = Connection & {
 export function createBot(
 	opts: { extendFeatures?: (features: Feature[]) => Feature[] } = {},
 ): Bot {
+	// the settings file now: a broken one stops the bot before it connects
+	loadConfig();
 	const connection = createConnection();
 	const { core, guildState } = connection;
 	const collectors = createCollectors(guildState);

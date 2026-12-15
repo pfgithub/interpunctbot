@@ -85,3 +85,18 @@ test("listing tokens: the credential first, then the settings file; never in glo
 	expect(listingToken("top.gg")).toBe("from-file");
 	expect(JSON.stringify(globalConfig)).not.toContain("from-file");
 });
+
+test("importing reads nothing: the file is read when a setting is first used", async () => {
+	const { globalConfig } = await load(undefined);
+	fs.writeFileSync(
+		path.join(dir, "settings.json"),
+		JSON.stringify({ owners: ["5"] }),
+	);
+	expect(globalConfig.owners).toEqual(["5"]);
+});
+
+test("a settings file that isn't JSON throws", async () => {
+	fs.writeFileSync(path.join(dir, "settings.json"), "{");
+	const { globalConfig } = await load(undefined);
+	expect(() => globalConfig.owners).toThrow(SyntaxError);
+});
