@@ -51,6 +51,14 @@ import { designCode, readDesignCode, readEditorLink } from "../share.ts";
 import { control, parseEmoji, type Field } from "./controls.ts";
 import { createHistory } from "./history.ts";
 import { child, keys, valueAt, type Json } from "./paths.ts";
+import {
+	MAX_CONTENT,
+	MAX_LABEL,
+	MAX_LAYOUT_TEXT,
+	MAX_SELECT_OPTION_TEXT,
+	MAX_SELECT_PLACEHOLDER,
+	MODAL_LIMITS,
+} from "../../../src/bot/framework/limits.ts";
 
 const STORE = "components-editor";
 
@@ -674,7 +682,7 @@ const STYLES: [number, string][] = [
 
 function buttonFields(c: Component): Field[] {
 	return [
-		{ k: "label", label: "Label", kind: "text", max: 80 },
+		{ k: "label", label: "Label", kind: "text", max: MAX_LABEL },
 		{ k: "emoji", label: "Emoji", kind: "emoji" },
 		{
 			k: "style",
@@ -760,7 +768,7 @@ function selectFields(
 			k: pre + "placeholder",
 			label: "Placeholder",
 			kind: "text",
-			max: 150,
+			max: MAX_SELECT_PLACEHOLDER,
 		},
 		{ k: pre + "min_values", label: "At least", kind: "number" },
 		{ k: pre + "max_values", label: "At most", kind: "number" },
@@ -875,10 +883,17 @@ function flag(bit: number, label: string, hint?: string): Field {
 /** The fields a selection edits. */
 function fieldsFor(path: string): Field[] {
 	if (path === "content")
-		return [{ k: "content", label: "Content", kind: "area", max: 2000 }];
+		return [
+			{ k: "content", label: "Content", kind: "area", max: MAX_CONTENT },
+		];
 	if (path === "title" || (path === "" && isModal(ed.doc)))
 		return [
-			{ k: "title", label: "Title", kind: "text", max: 45 },
+			{
+				k: "title",
+				label: "Title",
+				kind: "text",
+				max: MODAL_LIMITS.title,
+			},
 			{ k: "custom_id", label: "Custom ID", kind: "text" },
 		];
 	if (path === "") return messageFields();
@@ -886,9 +901,24 @@ function fieldsFor(path: string): Field[] {
 	if (/\/items\/\d+$/.test(path)) return imageFields();
 	if (/\/options\/\d+$/.test(path))
 		return [
-			{ k: "label", label: "Label", kind: "text", max: 100 },
-			{ k: "value", label: "Value", kind: "text", max: 100 },
-			{ k: "description", label: "Description", kind: "text", max: 100 },
+			{
+				k: "label",
+				label: "Label",
+				kind: "text",
+				max: MAX_SELECT_OPTION_TEXT,
+			},
+			{
+				k: "value",
+				label: "Value",
+				kind: "text",
+				max: MAX_SELECT_OPTION_TEXT,
+			},
+			{
+				k: "description",
+				label: "Description",
+				kind: "text",
+				max: MAX_SELECT_OPTION_TEXT,
+			},
 			{ k: "emoji", label: "Emoji", kind: "emoji" },
 			{ k: "default", label: "Selected by default", kind: "check" },
 		];
@@ -906,7 +936,7 @@ function messageFields(): Field[] {
 						k: "content",
 						label: "Content",
 						kind: "area",
-						max: 2000,
+						max: MAX_CONTENT,
 					} satisfies Field,
 				]),
 		{
@@ -960,7 +990,7 @@ const COMPONENT_FIELDS = new Map<number, (c: Component) => Field[]>([
 				k: "content",
 				label: "Text",
 				kind: "area",
-				max: 4000,
+				max: MAX_LAYOUT_TEXT,
 				hint: "Markdown: **bold**, # heading, -# small, [link](https://…), <@id>, <#id>",
 			},
 		],
@@ -979,7 +1009,12 @@ const COMPONENT_FIELDS = new Map<number, (c: Component) => Field[]>([
 	[
 		C.TEXT_INPUT,
 		(c) => [
-			{ k: "label", label: "Label", kind: "text", max: 45 },
+			{
+				k: "label",
+				label: "Label",
+				kind: "text",
+				max: MODAL_LIMITS.label,
+			},
 			...inputFields(c, ""),
 		],
 	],
@@ -1047,8 +1082,18 @@ const COMPONENT_FIELDS = new Map<number, (c: Component) => Field[]>([
 	[
 		C.LABEL,
 		(c) => [
-			{ k: "label", label: "Label", kind: "text", max: 45 },
-			{ k: "description", label: "Description", kind: "text", max: 100 },
+			{
+				k: "label",
+				label: "Label",
+				kind: "text",
+				max: MODAL_LIMITS.label,
+			},
+			{
+				k: "description",
+				label: "Description",
+				kind: "text",
+				max: MODAL_LIMITS.description,
+			},
 			{
 				k: "component/type",
 				label: "Input",

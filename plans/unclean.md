@@ -295,8 +295,6 @@ and its path in one walk (pinned first); the demo server reads the fake's typed 
     - `page.ts` keeps about 30 casts on its JSON walks (a part read by its path as a
       `Component` or as `Json`, a part's flags); typed paths (`paths.ts`) would carry them.
       DOM event targets are still cast where one kind of element sends the event.
-- **The editor's gallery (10) and section-text (3) limits** have no constant in the framework's
-  `limits.ts` (D): `model.ts`, `checks.ts` and `framework/layout.ts` each write them.
 - **`wire.ts` `lines`** compares `c.body?.type === 4` (an interaction response's type) (D, with
   its split).
 
