@@ -133,13 +133,8 @@ export async function checkRequires(
 					: "do that"),
 		);
 	const guild = ctx.guild;
-	if (req.textOnly && ctx.surface !== "text") {
-		const name = opts.command?.textNames[0];
-		if (name === undefined)
-			return raw("This only works as a text command.");
-		const prefix = guild ? await guild.settings.loadPrefix() : "";
-		return md`This only works as a text command. Type ${code(beforeCommand(prefix) + name)} instead.`;
-	}
+	if (req.textOnly && ctx.surface !== "text")
+		return await textOnlyDenial(ctx, opts.command);
 	if (req.fun && guild && !(await guild.settings.loadFunEnabled()))
 		return md`Fun commands and games are turned off on this server. A server admin can turn them on in ${slashMention("settings")} → General.`;
 	const serverOnly = async () =>
@@ -157,10 +152,36 @@ export async function checkRequires(
 		if (denied) return denied;
 	}
 
-	const bot = req.bot ?? [];
+	return await botDenial(req.bot ?? [], ctx, opts.args, action, serverOnly);
+}
+
+/** What a text-only command says on another surface: the text form to type instead. */
+async function textOnlyDenial(
+	ctx: Ctx,
+	command: Command | undefined,
+): Promise<Text> {
+	const name = command?.textNames[0];
+	if (name === undefined) return raw("This only works as a text command.");
+	const prefix = ctx.guild ? await ctx.guild.settings.loadPrefix() : "";
+	return md`This only works as a text command. Type ${code(beforeCommand(prefix) + name)} instead.`;
+}
+
+/**
+ * The first of the bot's permissions it lacks (in the channel, the channel argument
+ * `bot.in`, or the server), and how to give it; undefined when it has them or Discord
+ * hasn't said.
+ */
+async function botDenial(
+	bot: NonNullable<Requires["bot"]>,
+	ctx: Ctx,
+	args: { [name: string]: unknown } | undefined,
+	action: () => Promise<Text>,
+	serverOnly: () => Promise<Text>,
+): Promise<Text | undefined> {
+	const guild = ctx.guild;
 	const [perms, channelId] =
 		"in" in bot
-			? [bot.perms, channelArg(opts.args, bot.in)]
+			? [bot.perms, channelArg(args, bot.in)]
 			: "perms" in bot
 				? [bot.perms]
 				: [bot];

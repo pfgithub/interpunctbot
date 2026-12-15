@@ -90,6 +90,19 @@ describe("commands", () => {
 		expect(() => command({ name: "a b c d", docs, args: {}, run })).toThrow(
 			/three words/,
 		);
+		expect(() =>
+			command({ name: "x", docs: { notice: true }, args: {}, run }),
+		).toThrow(/a notice has no slash form/);
+		expect(() =>
+			command({
+				name: "x",
+				docs,
+				args: {},
+				requires: { guild: true },
+				text: { requires: {} },
+				run,
+			}),
+		).toThrow(/text.requires must keep guild/);
 	});
 
 	it("the registry refuses duplicates and groups without a description", () => {
