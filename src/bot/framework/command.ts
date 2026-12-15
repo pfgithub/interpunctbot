@@ -2,6 +2,7 @@
 // the usage counter's names; `run` serves both forms.
 
 import type * as d from "discord-api-types/v10";
+import type { CommandText } from "../../docs/registry";
 import { ArgError, resolveArgs, type AnyArg, type Arg } from "./args";
 import type { Ctx, CtxFor } from "./context";
 import type { Text } from "./message";
@@ -28,7 +29,7 @@ type ArgDocs =
 	  };
 
 export type CommandDocs<A extends Args = Args> =
-	| {
+	| (CommandText & {
 			/** default: /help/ and the name with / for spaces */
 			path?: string;
 			/**
@@ -36,22 +37,12 @@ export type CommandDocs<A extends Args = Args> =
 			 * space), <required> or [optional] as the argument is. These change that.
 			 */
 			args?: { readonly [K in keyof A]?: ArgDocs };
-			description: string;
 			/**
 			 * The slash description, where `description` is over Discord's 100 characters
 			 * and would be cut off in the command list
 			 */
 			slashDescription?: string;
-			extendedDescription?: string;
-			examples: ({ in: string; out: string } | { custom: string })[];
-			/**
-			 * Not on the website, in its search or in its lists: owner or debug commands.
-			 * `help` still shows the page in Discord, without a link.
-			 */
-			hidden?: true;
-			/** why the command has no example: the website build requires one otherwise */
-			noExamples?: string;
-	  }
+	  })
 	/**
 	 * No help page, only the slash description: for a slash-only command whose help is
 	 * another page (its text form's). Needs `text: false`; its argument errors give only

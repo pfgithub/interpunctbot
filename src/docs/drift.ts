@@ -160,9 +160,9 @@ export function helpDrift(
 		...exampleProblems({
 			commands: withPages.map(({ name, page }) => ({
 				name,
-				hidden: page?.help.hidden,
-				examples: page?.help.examples.length ?? 0,
-				noExamples: page?.help.noExamples,
+				hidden: page?.docs.hidden,
+				examples: page?.docs.examples.length ?? 0,
+				noExamples: page?.docs.noExamples,
 			})),
 			pageless,
 			pages: [...docs.pages()]

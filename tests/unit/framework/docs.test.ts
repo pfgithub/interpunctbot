@@ -7,7 +7,7 @@ import { command } from "../../../src/bot/framework/command";
 import {
 	docsError,
 	docsUsage,
-	helpData,
+	commandPage,
 	usageErrorText,
 } from "../../../src/bot/framework/docs";
 import { reply } from "../../../src/bot/framework/response";
@@ -106,13 +106,13 @@ describe("hidden pages", () => {
 				: docs.page(path),
 	};
 
-	it("a hidden command's help data says so", () => {
-		expect(helpData(removed).hidden).toBe(true);
+	it("a hidden command's help page says so", () => {
+		expect(commandPage(removed)?.docs.hidden).toBe(true);
 		expect(
-			helpData({
+			commandPage({
 				...removed,
 				docs: { ...removed.docs, hidden: undefined },
-			}).hidden,
+			})?.docs.hidden,
 		).toBeUndefined();
 	});
 

@@ -7,18 +7,29 @@ import { env } from "../env";
 import { log } from "../observability/log";
 import { confirmMarkup } from "./markup/functions";
 
-/** A command's help page, from its docs (src/bot/framework/docs.ts helpData). */
-export type HelpData = {
-	usage: string;
+/** A command's hand-written example: what a member types and what the bot answers, or a whole example in docs markup. */
+type CommandExample = { in: string; out: string } | { custom: string };
+
+/** What a command's docs say, as written in the command (src/bot/framework/command.ts CommandDocs). */
+export type CommandText = {
 	description: string;
 	extendedDescription?: string;
-	examples: (
-		{ custom?: undefined; in: string; out: string } | { custom: string }
-	)[];
-	/** not on the website (src/bot/framework/command.ts CommandDocs.hidden) */
-	hidden?: boolean;
-	/** why it has no example (src/docs/example-check.ts) */
+	examples: CommandExample[];
+	/**
+	 * Not on the website, in its search or in its lists: owner or debug commands.
+	 * `help` still shows the page in Discord, without a link.
+	 */
+	hidden?: true;
+	/** why the command has no example: the website build requires one otherwise */
 	noExamples?: string;
+};
+
+/** A command's help page: its docs, and what the framework works out from the command. */
+export type CommandPage = {
+	path: string;
+	docs: CommandText;
+	/** the usage line in docs markup (src/bot/framework/docs.ts usageOf) */
+	usage: string;
 	perms: {
 		fun?: boolean;
 		/** text command only */
@@ -79,7 +90,7 @@ export type DocsCommand = {
 	/** in text order */
 	args: readonly DocsArg[];
 	/** its help page; undefined for a command documented on another page (`page: false`) */
-	page: { path: string; help: HelpData } | undefined;
+	page: CommandPage | undefined;
 };
 
 /** A docs page's full URL, for links the bot sends. */
@@ -176,21 +187,19 @@ export class DocsRegistry {
 }
 
 /** A command's help page. */
-export function helpPage(
-	docsPath: string,
-	help: HelpData & { title: string },
-): DocsPage {
+export function helpPage(page: CommandPage, title: string): DocsPage {
+	const { path: docsPath, docs } = page;
 	if (!docsPath.startsWith("/help/"))
 		throw new Error("Docs path must start with /help/: " + docsPath);
-	const permlist = help.perms.needs;
+	const permlist = page.perms.needs;
 	return {
 		path: docsPath,
 		body:
 			"{Heading|" +
-			help.title +
+			title +
 			"}\n" +
 			"Usage: {Command|" +
-			help.usage +
+			page.usage +
 			"|" +
 			docsPath +
 			"}\n" +
@@ -198,23 +207,23 @@ export function helpPage(
 				? "Permissions: " + permlist.join(" ") + "\n"
 				: "") +
 			"\n" +
-			help.description +
+			docs.description +
 			"\n\n" +
-			(help.extendedDescription || "") +
+			(docs.extendedDescription || "") +
 			"\n\n" +
-			help.examples
-				.map(
-					(ex) =>
-						ex.custom ??
-						`{ExampleUserMessage|${ex.in}}\n{ExampleBotMessage|${ex.out}}`,
+			docs.examples
+				.map((ex) =>
+					"custom" in ex
+						? ex.custom
+						: `{ExampleUserMessage|${ex.in}}\n{ExampleBotMessage|${ex.out}}`,
 				)
 				.join("\n{Nothing}\n"),
 		summaries: {
 			title: docsPath.slice(docsPath.lastIndexOf("/") + 1),
-			usage: "{Command|" + help.usage + "|" + docsPath + "}",
-			description: help.description,
+			usage: "{Command|" + page.usage + "|" + docsPath + "}",
+			description: docs.description,
 		},
-		...(help.hidden && { hidden: true }),
+		...(docs.hidden && { hidden: true }),
 	};
 }
 

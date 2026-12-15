@@ -2,7 +2,7 @@
 // becomes a Markdown file.
 
 import * as d from "discord-api-types/v10";
-import type { DocsCommand, HelpData } from "../registry";
+import type { CommandPage, DocsCommand } from "../registry";
 import { SETTINGS_AREAS } from "../../bot/features/settings/home";
 import { escapeHtml, exampleMessage, plainBrackets, slashFormOf } from "./html";
 import { markupToSiteText, type SiteMarkup } from "./markup";
@@ -80,29 +80,29 @@ export function frontmatter(p: {
 export function commandPage(
 	site: SiteMarkup,
 	cmd: DocsCommand,
-	help: HelpData,
+	page: CommandPage,
 	examples: HelpSite["examples"],
 ): string {
 	const slash = slashFormOf(site.docs, cmd.name);
 	const parts: string[] = [];
 	parts.push(
-		`<p class="ip-usage">${site.command(site.toSiteInline(help.usage))}${slash ? "" : ` <span class="ip-badge">text command only</span>`}</p>`,
+		`<p class="ip-usage">${site.command(site.toSiteInline(page.usage))}${slash ? "" : ` <span class="ip-badge">text command only</span>`}</p>`,
 	);
 	const perms = [
-		...help.perms.needs,
-		...(help.perms.fun
+		...page.perms.needs,
+		...(page.perms.fun
 			? [
 					"A fun command: server admins can turn these off with `/set fun`.",
 				]
 			: []),
-		...(help.perms.textOnly
+		...(page.perms.textOnly
 			? ["Text command only (it needs the message)."]
 			: []),
 	];
 	if (perms.length) parts.push("**Permissions:** " + perms.join(" "));
-	parts.push(site.toSite(help.description).trim());
-	if (help.extendedDescription)
-		parts.push(site.toSite(help.extendedDescription).trim());
+	parts.push(site.toSite(page.docs.description).trim());
+	if (page.docs.extendedDescription)
+		parts.push(site.toSite(page.docs.extendedDescription).trim());
 	const slashCmd = slash && site.docs.slashCommandNamed(cmd.name);
 	const options = slashCmd ? slashCmd.args.filter((a) => !a.textOnly) : [];
 	if (options.length) {
@@ -116,8 +116,8 @@ export function commandPage(
 					.join("\n"),
 		);
 	}
-	const handwritten = help.examples.map((ex) =>
-		ex.custom !== undefined
+	const handwritten = page.docs.examples.map((ex) =>
+		"custom" in ex
 			? site.toSite(ex.custom).trim()
 			: `<div class="ip-example">${exampleMessage("you", "ip!" + plainBrackets(markupToSiteText(ex.in)))}${exampleMessage("bot", plainBrackets(markupToSiteText(ex.out)))}</div>`,
 	);

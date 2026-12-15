@@ -76,7 +76,7 @@ export class SiteMarkup {
 			return "\n- " + docsPath + "\n";
 		}
 		const cmd = this.docs.commandAt(docsPath);
-		const usage = cmd?.page?.help.usage;
+		const usage = cmd?.page?.usage;
 		const head = cmd
 			? this.command(
 					usage?.length ? this.toSiteInline(usage) : cmd.name,

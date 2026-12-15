@@ -438,10 +438,7 @@ function createDocs(registry: Registry): DocsRegistry {
 		.filter((cmd) => !("notice" in cmd.docs))
 		.map(docsCommand);
 	for (const cmd of commands)
-		if (cmd.page)
-			pages.push(
-				helpPage(cmd.page.path, { ...cmd.page.help, title: cmd.name }),
-			);
+		if (cmd.page) pages.push(helpPage(cmd.page, cmd.name));
 	return new DocsRegistry(pages, commands);
 }
 

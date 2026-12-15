@@ -67,7 +67,7 @@ export async function generateSite(
 			? commandPage(
 					site,
 					cmd,
-					cmd.page.help,
+					cmd.page,
 					recordedSite.examples.filter((e) => e.command === cmd.name),
 				)
 			: // the panel /help sends, as recorded; the page's text without a recording

@@ -12,8 +12,8 @@ import { fail, type Response } from "./response";
 import {
 	docsURL,
 	type DocsArg,
+	type CommandPage,
 	type DocsCommand,
-	type HelpData,
 } from "../../docs/registry";
 import { requirementsInWords } from "./requires";
 
@@ -25,7 +25,6 @@ export function docsPath(cmd: Command): string | undefined {
 
 /** The command as the docs describe it: its names, arguments and help page. */
 export function docsCommand(cmd: Command): DocsCommand {
-	const path = docsPath(cmd);
 	return {
 		name: cmd.name,
 		textNames: cmd.textNames,
@@ -37,7 +36,7 @@ export function docsCommand(cmd: Command): DocsCommand {
 			textOnly: a.textOnly === true,
 			takesRest: a.kind === "words",
 		})),
-		page: path === undefined ? undefined : { path, help: helpData(cmd) },
+		page: commandPage(cmd),
 	};
 }
 
@@ -61,21 +60,16 @@ function usageOf(cmd: Command): string {
 	return parts.join(" ");
 }
 
-/** The HelpData for this command (its docs page lists the permissions). */
-export function helpData(cmd: Command): HelpData {
-	if (!("examples" in cmd.docs))
-		throw new Error(cmd.name + " has no help page");
+/** The command's help page: its docs as written, its usage line and what it needs; undefined if it has none. */
+export function commandPage(cmd: Command): CommandPage | undefined {
+	const path = docsPath(cmd);
+	if (path === undefined || !("examples" in cmd.docs)) return undefined;
 	// the docs page describes the text command, if there is one
 	const req = cmd.textNames.length ? cmd.textRequires : cmd.requires;
 	return {
+		path,
+		docs: cmd.docs,
 		usage: usageOf(cmd),
-		description: cmd.docs.description,
-		extendedDescription: cmd.docs.extendedDescription,
-		examples: cmd.docs.examples,
-		...(cmd.docs.hidden && { hidden: true }),
-		...(cmd.docs.noExamples !== undefined && {
-			noExamples: cmd.docs.noExamples,
-		}),
 		perms: {
 			fun: req.fun,
 			textOnly: req.textOnly,
