@@ -272,7 +272,7 @@ describe("quickrank / rank", () => {
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
 
-	it("KNOWN BUG: rank refuses a provided role the member has already and the ranker can't give", async () => {
+	it("rank gives a rank whose provided role the member has already, even if the ranker can't give that one", async () => {
 		const s = setup();
 		const mod = t.discord.makeUser("mod");
 		const modRole = s.guild.addRole("mod", Perm.ManageRoles);
@@ -284,17 +284,14 @@ describe("quickrank / rank", () => {
 			named: [["sub-10", s.sub10]],
 			provides: [[s.sub10, s.sub20]],
 		});
-		// reaction ranking, Give a rank and the ticket's rank menu skip a role the member
-		// has; rank checks it, and refuses
-		expect(await cmd(s, mod, `ip!rank <@${s.member.id}> sub-10`))
-			.toMatchInlineSnapshot(`
-				"<@<user:mod>>, <:error:0> You can\\'t give that role\\: it isn\\'t below your highest role.
-
-				More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
-
-				> More Info: <https://interpunct.info/errors/theirperms/manage-roles/not-high-enough>"
-			`);
-		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-20"]);
+		// like reaction ranking, Give a rank and the ticket's rank menu: a role the member
+		// has is skipped, so the ranker's rights over it don't matter
+		expect(
+			await cmd(s, mod, `ip!rank <@${s.member.id}> sub-10`),
+		).toMatchInlineSnapshot(
+			`"<@<user:mod>>, <@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:mod>>"`,
+		);
+		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10", "SUB-20"]);
 	});
 
 	it("an Administrator can't rank a role above their highest role", async () => {
