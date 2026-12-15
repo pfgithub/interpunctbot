@@ -18,12 +18,26 @@ import {
 	textBlock,
 	type Layout,
 } from "./layout";
-import { button, type Action } from "./message";
+import { button, type Action, type Button } from "./message";
 import { markup, raw, toText, type Text } from "./markup";
 import { reply, update, type Response } from "./response";
 
 /** How long a confirmation can be answered. */
 const CONFIRM_FOR_MS = 5 * 60 * 1000;
+
+/**
+ * A button that does `action`. The one cast: a spread Action<M> (a union over M) doesn't
+ * narrow to button's spec by itself.
+ */
+function actionButton<M>(
+	label: string,
+	style: "danger" | "secondary",
+	action: Action<M>,
+): Button<M> {
+	return button<M>({ label, style, ...action } as Parameters<
+		typeof button<M>
+	>[0]);
+}
 
 /**
  * A red container with the bold question, what is kept and "You can't undo this.", then
@@ -49,21 +63,9 @@ export function confirmation<M = never>(opts: {
 				markup`**${toText(opts.question)}**\n${detail}You can't undo this.\n-# **Don't ask again** does it now, and next time does it without asking.`,
 			),
 			row<M>(
-				button<M>({
-					label: opts.action,
-					style: "danger",
-					...opts.confirm,
-				} as Parameters<typeof button<M>>[0]),
-				button<M>({
-					label: "Don't ask again",
-					style: "secondary",
-					...opts.dontAsk,
-				} as Parameters<typeof button<M>>[0]),
-				button<M>({
-					label: "Cancel",
-					style: "secondary",
-					...opts.cancel,
-				} as Parameters<typeof button<M>>[0]),
+				actionButton(opts.action, "danger", opts.confirm),
+				actionButton("Don't ask again", "secondary", opts.dontAsk),
+				actionButton("Cancel", "secondary", opts.cancel),
 			),
 		]),
 	]);
