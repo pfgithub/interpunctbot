@@ -160,7 +160,10 @@ function ticketOverwrites(
 	staff: string[],
 ): Overwrite[] {
 	const guildId = ctx.guild.id;
-	const botId = ctx.guilds.botUserId!;
+	const botId = ctx.guilds.botUserId;
+	// known from READY on, before any press reaches the panel
+	if (!botId)
+		throw new Error("ticket overwrites: the bot's user id isn't known");
 	const out = overwrites.map((o) => ({ ...o }));
 	const get = (id: string, type: OverwriteType) => {
 		let o = out.find((x) => x.id === id);

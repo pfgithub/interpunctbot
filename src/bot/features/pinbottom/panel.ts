@@ -56,6 +56,9 @@ type PanelPress =
 	| { t: "stop"; i: number }
 	| { t: "settings" };
 
+/** Each press's tag in its custom_id; posted panels keep theirs, so they don't change. */
+const TAG = { add: "a", edit: "e", stop: "s", settings: "b" } as const;
+
 /** A message holds at most 40 components: four per channel, the rest listed by name. */
 const SHOWN = 8;
 
@@ -204,15 +207,17 @@ export const pinbottomPanel = element<State, PanelPress, InServer>({
 	requires: manageServer,
 	encode: (msg) =>
 		msg.t === "edit" || msg.t === "stop"
-			? [msg.t[0]!, String(msg.i)]
-			: [msg.t[0]!],
+			? [TAG[msg.t], String(msg.i)]
+			: [TAG[msg.t]],
 	decode([tag, i]) {
-		if (tag === "a") return { t: "add" };
-		if (tag === "s" && i === undefined) return { t: "settings" };
+		if (tag === TAG.add) return { t: "add" };
+		// a panel posted before settings had its own tag sent "s" alone
+		if (tag === TAG.settings || (tag === TAG.stop && i === undefined))
+			return { t: "settings" };
 		const n = Number(i);
 		if (!Number.isInteger(n) || n < 0) return undefined;
-		if (tag === "e") return { t: "edit", i: n };
-		if (tag === "s") return { t: "stop", i: n };
+		if (tag === TAG.edit) return { t: "edit", i: n };
+		if (tag === TAG.stop) return { t: "stop", i: n };
 		return undefined;
 	},
 	render,
