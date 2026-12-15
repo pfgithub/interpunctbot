@@ -356,7 +356,7 @@ two deploys can't overlap):
 
 The log streams into the job and its summary. The deployed commit is in
 `/var/lib/interpunct-deploy/current-rev`; every attempt is a line in `.../history`
-(time, commit, system, `ok` / `rolled-back` / `rolled-back-unhealthy` / `failed`). On the
+(time, commit, system, `ok` / `rolled-back` / `rolled-back-unhealthy` / `build-failed`). On the
 server: `journalctl -u interpunct-deploy-run`.
 
 _Migrations aren't rolled back._ A rollback restores the code, not the database. Migrations
@@ -400,11 +400,11 @@ menu).
 
 **Bumping nixpkgs in the repo:** monthly, the "Update nixpkgs" workflow
 (`.github/workflows/flake-update.yml`; also Actions → Update nixpkgs → Run workflow) runs
-`nix flake update nixpkgs`, builds the package and both host configurations, runs both VM
+`nix flake update nixpkgs`, builds the package and the host configuration, runs the VM
 tests and pushes the new `flake.lock` to a branch `flake-update/<date>` (never to main).
 Review the diff, merge it into main, deploy. By hand: `nix flake update nixpkgs`, then
-`nix build .#interpunct` and `nix flake check` before merging. When `package-lock.json` changes, update `npmDepsHash` in
-`nix/package.nix` (set it to `lib.fakeHash`, build, copy the hash from the error).
+`nix build .#interpunct` and `nix flake check` before merging. A `package-lock.json` change
+needs nothing in `nix/package.nix`: it reads the lockfile itself (`importNpmLock`).
 
 **Postgres major upgrades** are deliberate: `services.postgresql.package` is pinned to 17.
 To move to a newer major: dump (`pg_dump -Fc`), switch the package, restore as in
