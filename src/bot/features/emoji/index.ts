@@ -189,7 +189,7 @@ export const emoji: Feature = {
 			title: "Emoji",
 			summary:
 				"Limit one of your server's emojis to members with certain roles.",
-			body: `{Title|Emoji}
+			short: `{Title|Emoji}
 {Interpunct} can limit a custom emoji from your server so only members with certain roles can use it. Members without one of those roles can't use the emoji.
 
 {Heading|Set it up}

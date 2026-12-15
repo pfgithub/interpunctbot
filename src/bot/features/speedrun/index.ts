@@ -12,7 +12,7 @@ export const speedrun: Feature = {
 			title: "Speedrun",
 			summary:
 				"Show world records, runs and rules for one speedrun.com game.",
-			body: `{Title|Speedrun}
+			short: `{Title|Speedrun}
 {Interpunct} shows records and rules for one game on {Link|https://www.speedrun.com|speedrun.com}. An admin picks the game and a default category; then anyone can look up the world record, a place on the leaderboard, a runner's best time, or the rules.
 
 {Heading|Set it up}

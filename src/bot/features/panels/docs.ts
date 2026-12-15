@@ -6,7 +6,7 @@ export const buttonsPage: DocsPage = {
 	path: "/help/buttons",
 	title: "Buttons",
 	summary: "Buttons that give members a role, and panels of buttons",
-	body: `{Title|Buttons}
+	short: `{Title|Buttons}
 
 {Interpunct} posts messages with buttons that members press to get a role, or that open a link.
 

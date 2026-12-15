@@ -15,13 +15,20 @@ import type { AnyTimedEvent } from "./timers";
  * A docs page that isn't a command's (DG markup until Phase 5): a guide or topic page, or
  * an error page whose overview is what the bot replies with (src/docs/registry.ts addDocsWebPage,
  * addErrorDocsPage). Shown by help, on the website and in argument errors.
+ *
+ * A guide or topic page is a help entry, written once for both places: `short` is what
+ * /help shows in Discord and fits one panel; `more` is the rest, on the website only, and
+ * the panel links to it.
  */
 export type DocsPage =
 	| {
 			path: string;
 			title: string;
 			summary: string;
-			body: string;
+			/** what /help shows in Discord, and the start of the website's page */
+			short: string;
+			/** the rest: on the website only, where the panel's "More on the website" leads */
+			more?: string;
 			/** not on the website (CommandDocs.hidden) */
 			hidden?: true;
 	  }

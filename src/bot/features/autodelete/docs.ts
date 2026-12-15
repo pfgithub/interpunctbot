@@ -10,7 +10,7 @@ export const docsPages: DocsPages = [
 		title: "Autodelete",
 		summary:
 			"Delete messages automatically: by channel, by who sent them, or by what they say",
-		body: `{Title|Autodelete}
+		short: `{Title|Autodelete}
 Autodelete rules make {Interpunct} delete messages a set time after they're sent. Use them for a channel that clears itself, to tidy up another bot's replies, or to keep a media channel free of chatter.
 
 {Heading|Set it up}

@@ -8,7 +8,7 @@ export const pages: DocsPage[] = [
 		title: "Custom commands",
 		summary:
 			"Add your own commands that reply with a text or a random quote.",
-		body: `{Title|Custom commands}
+		short: `{Title|Custom commands}
 
 Saved replies are your own text commands, like {Code|rules} or {Code|faq}, that reply with a text you write. Quote lists are custom commands that reply with a random quote from a list on pastebin.com.
 
@@ -34,7 +34,7 @@ Saved replies are your own text commands, like {Code|rules} or {Code|faq}, that 
 		title: "Quote lists",
 		summary:
 			"Make a command that replies with a random quote from a pastebin list.",
-		body: `{Title|Quote lists}
+		short: `{Title|Quote lists}
 
 A quote list is a custom command that replies with a random quote from a paste on pastebin.com, for example a list of motivational quotes.
 

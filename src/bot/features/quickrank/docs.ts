@@ -10,7 +10,7 @@ export const docsPages: DocsPage[] = [
 		title: "Quickrank",
 		summary:
 			"Let moderators give ranks from a member's message, by name or by a reaction.",
-		body: `{Title|Quickrank}
+		short: `{Title|Quickrank}
 
 Quickrank lets your moderators give members one or more roles quickly:
 - by reacting to the member's message with a rank emoji, then ✅: the quickest way
@@ -52,7 +52,7 @@ In a ticket, the first message has a rank menu: the ranks you pick go to the mem
 		title: "Quickrank setup",
 		summary:
 			"Set up rank names, emojis, times and what each rank also gives.",
-		body: `{Title|Quickrank setup}
+		short: `{Title|Quickrank setup}
 
 This example sets up three speedrun ranks, {Role|SUB-10}, {Role|SUB-15} and {Role|SUB-20}, where SUB-10 also gives the other two. You need Manage Server to set them up, and Manage Roles with your highest role above each rank role.
 
@@ -73,7 +73,7 @@ React to a member's message with a rank's emoji, then ✅. Or right-click it, th
 		title: "Quickrank errors",
 		summary:
 			"Errors from rank and the quickrank panel, and how to fix them.",
-		body: `{Title|Quickrank errors}
+		short: `{Title|Quickrank errors}
 {LinkSummary|/errors/quickrank/invalid-role}
 {LinkSummary|/errors/quickrank/invalid-member}
 {LinkSummary|/errors/quickrank/invalid-sub-time}

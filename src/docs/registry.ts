@@ -81,7 +81,10 @@ export type PageData = {
 		usage: string;
 		description: string;
 	};
+	/** what help shows in Discord: a topic page's short part, or a command's whole page */
 	body: string;
+	/** a topic page's rest: on the website only, after `body` (src/bot/framework/feature.ts DocsPage) */
+	more?: string;
 	/**
 	 * Not generated on the website, so nothing links to it: help in Discord still shows
 	 * it (removed-command notices, owner and debug commands).
@@ -115,6 +118,7 @@ function addDocsPage(docsPath: string, page: PageData): void {
 	if (developmentMode) {
 		// process.stdout.write("  docs..."); // \r  Loaded docs: \u001b[0K\n
 		confirmDocs(page.body);
+		if (page.more !== undefined) confirmDocs(page.more);
 		confirmDocs(page.summaries.title);
 		confirmDocs(page.summaries.usage);
 		confirmDocs(page.summaries.description);
@@ -195,10 +199,11 @@ export function addDocsWebPage(
 	title: string,
 	summary: string,
 	body: string,
-	opts: { hidden?: boolean } = {},
+	opts: { hidden?: boolean; more?: string } = {},
 ): void {
 	addDocsPage(docsPath, {
 		body: body,
+		...(opts.more !== undefined && { more: opts.more }),
 		summaries: {
 			title,
 			usage: "no usage **error**?¿",

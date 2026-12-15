@@ -11,7 +11,7 @@ export const page = (
 	title: string,
 	summary: string,
 	body: string,
-): DocsPage => ({ path, title, summary, body });
+): DocsPage => ({ path, title, summary, short: body });
 export const errorPage = (path: string, error: ErrorPage): DocsPage => ({
 	path,
 	error,

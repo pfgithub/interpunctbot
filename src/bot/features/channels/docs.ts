@@ -7,7 +7,7 @@ export const channelsPage: DocsPage = {
 	title: "Channels",
 	summary:
 		"Purge messages, set any slowmode, send to several channels, keep a message at the bottom",
-	body: `{Title|Channels}
+	short: `{Title|Channels}
 Tools for keeping channels tidy: delete a batch of messages, set a slowmode Discord's menu doesn't offer, post one message in several channels, and keep a message at the bottom of a channel.
 
 {Heading|Commands}

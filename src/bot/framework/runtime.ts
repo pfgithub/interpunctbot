@@ -403,8 +403,9 @@ export function registerDocs(framework: Framework): void {
 	for (const page of framework.registry.docsPages.values()) {
 		if ("error" in page) addErrorDocsPage(page.path, page.error);
 		else
-			addDocsWebPage(page.path, page.title, page.summary, page.body, {
+			addDocsWebPage(page.path, page.title, page.summary, page.short, {
 				hidden: page.hidden,
+				more: page.more,
 			});
 	}
 	for (const cmd of new Set([

@@ -6,7 +6,7 @@ export const messagesPage: DocsPage = {
 	path: "/help/messages",
 	title: "Welcome and goodbye messages",
 	summary: "Post a message when someone joins or leaves the server",
-	body: `{Title|Welcome and goodbye messages}
+	short: `{Title|Welcome and goodbye messages}
 {Interpunct} can post a message in a channel when someone joins your server, and another when someone leaves (or is kicked or banned).
 
 {Heading|Set it up}

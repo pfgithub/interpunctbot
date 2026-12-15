@@ -110,7 +110,7 @@ describe("commands", () => {
 	});
 
 	it("indexes docs pages by path and refuses two at one path", () => {
-		const page = { path: "/help/x", title: "X", summary: "X.", body: "x" };
+		const page = { path: "/help/x", title: "X", summary: "X.", short: "x" };
 		const error = {
 			path: "/errors/x",
 			error: { overview: "No.", detail: "", mainPath: "/help/x" },

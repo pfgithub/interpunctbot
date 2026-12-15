@@ -8,7 +8,7 @@ export const docsPages: DocsPage[] = [
 		title: "Ticket setup",
 		summary:
 			"Set up tickets step by step, from the category to the first test ticket.",
-		body: `{Title|Ticket setup}
+		short: `{Title|Ticket setup}
 
 Everything is in one place: {Command|ticket}. You need Manage Server to open it. The top of it says whether tickets work and, if not, what's missing.
 
@@ -41,7 +41,7 @@ Not yet. If you want this, ask in the {Link|https://interpunct.info/support|supp
 		path: "/help/ticket",
 		title: "Tickets",
 		summary: "Let members open a private channel to talk to your staff.",
-		body: `{Title|Tickets}
+		short: `{Title|Tickets}
 
 Tickets give each member who asks for help their own private channel, which only they and your staff can see. A member clicks a button (or, on servers set up before the panel, reacts to an invitation message). {Interpunct} then creates a channel for them in a category you choose. When you're done, anyone in the ticket can close it.
 

@@ -8,7 +8,7 @@ const page = (
 	title: string,
 	summary: string,
 	body: string,
-): DocsPage => ({ path, title, summary, body });
+): DocsPage => ({ path, title, summary, short: body });
 
 export const funPages: DocsPage[] = [
 	page(

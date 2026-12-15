@@ -284,6 +284,12 @@ export function dgToSite(text: string): string {
 	return res.safe;
 }
 
+/** A topic page's website-only rest, where help's "More on the website" link leads (#more). */
+function moreSection(more: string | undefined): string {
+	if (more === undefined) return "";
+	return '\n\n<div id="more"></div>\n\n' + dgToSite(more);
+}
+
 function plainTitle(dg: string): string {
 	return plainBrackets(slashPlainText(dg));
 }
@@ -599,7 +605,7 @@ export async function generateSite(outDir: string): Promise<void> {
 					cmd.help,
 					examples.filter((e) => e.command === cmd.name),
 				)
-			: dgToSite(page.body);
+			: dgToSite(page.body) + moreSection(page.more);
 		// the page title is the frontmatter title; drop a leading duplicate heading
 		body = body.replace(/^\s*## [^\n]*\n/, "");
 		pages.push({
