@@ -61,6 +61,10 @@ export function refuse<S>(text: string): GameUpdate<S> {
 	return { response: fail(raw(text)) };
 }
 
+/** The answer to a button this state of the game doesn't have. */
+export const unsupported = <S>(): GameUpdate<S> =>
+	refuse("This button doesn't do anything in this game.");
+
 /** A message only the presser sees; the game stays as it is. */
 export function answerPrivately<S>(
 	content: string,

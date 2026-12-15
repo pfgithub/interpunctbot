@@ -10,6 +10,7 @@ import {
 	buttonNameCodec,
 	gameMessage,
 	type GameUpdate,
+	unsupported,
 } from "../shared/game";
 import { gameButton, giveUpButton } from "../shared/buttons";
 import {
@@ -20,7 +21,6 @@ import {
 	stagePress,
 	stageView,
 	turnOf,
-	unsupported,
 	type Joining,
 	type Lobby,
 	type Stage,
@@ -131,7 +131,7 @@ export const circleGame: Element<CircleGameState, string> = element<
 				state: {
 					...state,
 					over: {
-						winner: gaveUpBy === "X" ? "O" : "X",
+						winner: other(gaveUpBy),
 						reason: GAVE_UP_REASON,
 						gaveUp: true,
 					},

@@ -14,7 +14,7 @@ export const gamesPage = docsPage({
 {Heading|How to play}
 1. Use {SlashMention|play}. Pick a game, and who to play against if you want someone in particular, then press Start.
 2. {Interpunct} posts the game in the channel with Join and Cancel buttons (and Rules for most games). If you picked someone, only they can join, and they get a ping.
-3. Take turns pressing the buttons on the board. Only the player whose turn it is can move or give up.
+3. Take turns pressing the buttons on the board. Only the player whose turn it is can move, but either player can give up at any time.
 4. When the game is over, either player can press Rematch to challenge the other again.
 
 Before anyone joins, the member who started the game (or the member they picked) can press Cancel. To try a game alone, pick yourself as the opponent.

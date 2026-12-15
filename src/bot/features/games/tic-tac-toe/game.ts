@@ -11,6 +11,7 @@ import {
 	gameMessage,
 	refuse,
 	type GameUpdate,
+	unsupported,
 } from "../shared/game";
 import { gameButton, giveUpButton } from "../shared/buttons";
 import {
@@ -21,7 +22,6 @@ import {
 	stagePress,
 	stageView,
 	turnOf,
-	unsupported,
 	type Joining,
 	type Lobby,
 	type Stage,
@@ -135,7 +135,7 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 					...state,
 					mode: "won",
 					win: {
-						player: gaveUpBy === "X" ? "O" : "X",
+						player: other(gaveUpBy),
 						reason: GAVE_UP_REASON,
 						gaveUp: true,
 					},

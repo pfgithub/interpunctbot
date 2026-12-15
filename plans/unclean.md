@@ -189,6 +189,36 @@ soccer's steps as a table, the help panel and battleship's `move` split by kind.
   browser); pure parts can move to a tested module the way `captions.ts` and
   `editor/controls.ts` did.
 
+## Left after B's full pass (games)
+
+B read every file of `src/bot/features/games/` (index, commands, docs, old-buttons,
+play, game-metrics, `shared/*`, and each game's `game.ts`, `command.ts` and `rules.ts`,
+battleship's `old-boards.ts` included) and the games' tests (`tests/unit/games/*`,
+`button-games`, `games-*`, `battleship`, `reaction-games`, `random-word` scenarios).
+Fixed: the board games' unused `turn`, one "This button doesn't do anything" answer, the
+help page's Give Up line, rock paper scissors' Cancel refusal, infinite tic tac toe's
+answer to someone outside the game, trivia's letter emoji and random word's trophies, and
+a checkers test that couldn't fail. Left:
+
+- **Framework (D):** `MAX_ROW_BUTTONS` isn't exported, so `shared/lobby.ts` `withRematch`
+  writes 5 itself.
+- **Games (B):**
+    - `game-metrics.ts` `ENDS` keeps how each game ends apart from the game, typed
+      `(state: never)` and cast back in `counted`; each game could export its own ending
+      beside its state.
+    - `shared/game-command.ts` imports `GameId` from `play.ts` (shared code depending on
+      the picker); it could live in `shared/kinds.ts` beside `GameName`.
+    - `play.ts` `Entry.launch` returns the string `"posted"` for a posted game.
+    - The board games answer "You can't make that move." both out of turn and to someone
+      outside the game (`shared/board-game.ts` `playPress`), where the other games say
+      which (`turnOf`); tests pin today's text.
+    - Only rock paper scissors and the calculator read their stored state through a
+      `state:` check; the other games trust the row (battleship's boards cast it in
+      `startedOf`).
+    - The regional-indicator letter (`0x1f1e6 + i`) is written in trivia and battleship's
+      `drawPlayerGrid`; battleship's `Seen` has `won?`/`reason?` that are one result, and
+      `axisOf` reads any mode but "x" as "y".
+
 # Confirmation pass
 
 Surely once all of these are fixed there will be many more code uncleanliness issues to find. This could go on forever but eventually we will reach diminishing returns, at which point it is time to stop.

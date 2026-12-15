@@ -2,7 +2,10 @@
 // BoardRules), and tic tac toe's text names.
 
 import { describe, expect, it } from "vitest";
-import { checkersRules } from "../../../src/bot/features/games/checkers/rules";
+import {
+	checkersRules,
+	tileset as checkersTiles,
+} from "../../../src/bot/features/games/checkers/rules";
 import { ultimateTicTacToeRules } from "../../../src/bot/features/games/ultimate-tic-tac-toe/rules";
 import {
 	forEachTile,
@@ -74,8 +77,11 @@ describe("checkers", () => {
 		state = pick.apply(state);
 		expect(state.status.s).toBe("moveany");
 		const buttons = checkersRules.moves(state).map((m) => m.button);
-		expect(buttons).not.toContain("↩️");
-		expect(buttons.length).toBeGreaterThan(1);
+		const isPiece = (b: string) =>
+			checkersTiles.interaction.pieces.includes(b);
+		// the piece picked isn't offered again, but another piece is
+		expect(buttons).not.toContain(pick.button);
+		expect(buttons.some((b) => b !== pick.button && isPiece(b))).toBe(true);
 	});
 });
 
