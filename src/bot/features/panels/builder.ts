@@ -89,16 +89,16 @@ const saved = (s: State): SavedPanel => {
 	return { rows, ...(s.text && !s.design ? { content: s.text } : {}) };
 };
 
-/** The message to post, or why it can't be; `fancy`: it replaces a fancy message. */
+/** The message to post, or why it can't be; `replacesFancy`: it edits a fancy message. */
 function message(
 	ctx: GuildCtx,
 	s: State,
-	fancy = false,
+	{ replacesFancy = false }: { replacesFancy?: boolean } = {},
 ): { message: View } | { error: string } {
 	if (!s.buttons.length && !s.text)
 		return { error: "Add a button or write some text first." };
 	const shown = panelMessage(ctx, saved(s), "send");
-	if ("error" in shown || (!s.design && !fancy)) return shown;
+	if ("error" in shown || (!s.design && !replacesFancy)) return shown;
 	// the buttons where the design's Role buttons block is (else under it); a fancy message
 	// can't go back to plain: its text in a layout
 	const rows = (shown.message.rows ?? []).map((r) => row(...r));
@@ -257,12 +257,16 @@ async function openSaved(
 	};
 }
 
-/** Post (or post a copy of) the message in the chosen channel. */
+/**
+ * Post the message in the chosen channel: as the message the builder then edits, or
+ * (`as: "copy"`) as a copy, leaving the one it edits as it is.
+ */
 async function post(
 	ctx: GuildCtx,
 	s: State,
-	copy: boolean,
+	as: "message" | "copy",
 ): Promise<Update<State, Msg>> {
+	const copy = as === "copy";
 	const plain = { ...s, note: undefined };
 	const shown = message(ctx, s);
 	if ("error" in shown) return { response: warn(shown.error) };
@@ -289,7 +293,7 @@ async function saveInPlace(
 ): Promise<Update<State, Msg>> {
 	const plain = { ...s, note: undefined };
 	if (!s.posted) return {};
-	const shown = message(ctx, s, !!s.posted.fancy);
+	const shown = message(ctx, s, { replacesFancy: !!s.posted.fancy });
 	if ("error" in shown) return { response: warn(shown.error) };
 	await ctx.discord.edit(s.posted.channel, s.posted.message, shown.message);
 	return {
@@ -488,7 +492,11 @@ export const panelBuilder = element<State, Msg, InServer>({
 				return await openSaved(ctx, s, msg.values[0]);
 			case "post":
 			case "copy":
-				return await post(ctx, s, msg.t === "copy");
+				return await post(
+					ctx,
+					s,
+					msg.t === "copy" ? "copy" : "message",
+				);
 			case "save":
 				return await saveInPlace(ctx, s);
 		}
