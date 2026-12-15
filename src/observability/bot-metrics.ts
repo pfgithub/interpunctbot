@@ -241,7 +241,7 @@ export function commandFinished(
 const usageEvents = new Counter(
 	registry,
 	"interpunct_usage_events_total",
-	"Feature events counted by src/observability/command-usage.ts countEvent(): metric and its code-defined key (autodelete rule type, message-content feature, custom command type, ticket opened/closed, …).",
+	"Feature events counted by src/observability/command-usage.ts (a feature's ctx.count): metric and its code-defined key (autodelete rule type, message-content feature, custom command type, ticket opened/closed, …).",
 	["metric", "key"],
 );
 /** `metric` and `key` are code-defined names (src/observability/command-usage.ts EventMetric). */

@@ -8,7 +8,7 @@
 // Holds guild ids and member counts only, in memory; metrics carry shard ids and totals.
 
 import { GatewayDispatchEvents } from "discord-api-types/v10";
-import * as metrics from "./metrics";
+import * as metrics from "./edge-metrics";
 
 type Guild = { shard: number; available: boolean; members: number };
 

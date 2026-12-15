@@ -23,11 +23,9 @@ import { reportError } from "../observability/report-error";
 import { runInBackground } from "../observability/background";
 import { logCommand, logger } from "../observability/log";
 import { snowflakeTime } from "../lib/snowflake";
-import {
-	countEvent,
-	countInvocation,
-	countResult,
-	type InvocationKind,
+import type {
+	InvocationKind,
+	UsageCounts,
 } from "../observability/command-usage";
 import { testEvent } from "../observability/test-events";
 
@@ -85,15 +83,16 @@ function textMessageOf(
 }
 
 function countTextCommand(
+	usage: UsageCounts,
 	kind: InvocationKind,
 	name: string,
 	guildId: string | undefined,
 ): void {
-	countInvocation(kind, name, guildId);
+	usage.invocation(kind, name, guildId);
 	// a prefix command in a guild is only seen with the Message Content intent
 	// (mentions of the bot and DMs come with content anyway)
 	if (guildId && (kind === "prefix_default" || kind === "prefix_custom")) {
-		countEvent("message_content", "text_command", guildId);
+		usage.event("message_content", "text_command", guildId);
 	}
 }
 
@@ -109,7 +108,11 @@ export function listenForMessages({
 	guildState,
 	framework,
 	collectors,
-}: Pick<Bot, "core" | "guildState" | "framework" | "collectors">): void {
+	usage,
+}: Pick<
+	Bot,
+	"core" | "guildState" | "framework" | "collectors" | "usage"
+>): void {
 	/** Built on the first command. */
 	let registry: TextRegistry<Incoming> | undefined;
 	const newest: Newest = new Map();
@@ -137,7 +140,7 @@ export function listenForMessages({
 				[mentionReply],
 				false,
 			);
-			if (answered) countTextCommand(kind, answered.name, guildId);
+			if (answered) countTextCommand(usage, kind, answered.name, guildId);
 			return;
 		}
 
@@ -155,10 +158,10 @@ export function listenForMessages({
 			});
 			// counted under the command's own name, so aliases (rw → randomword) add up
 			const name = found.entry.name;
-			countTextCommand(kind, name, guildId);
+			countTextCommand(usage, kind, name, guildId);
 			try {
 				const result = await found.entry.run(found.args, incoming);
-				countResult(kind, name, result, guildId);
+				usage.result(kind, name, result, guildId);
 			} catch (e) {
 				log.error("handler failed", { err: e });
 			}
@@ -179,8 +182,8 @@ export function listenForMessages({
 			unknownCommandFallbacks,
 		);
 		if (!answered) return;
-		countTextCommand(kind, answered.name, guildId);
-		countResult(kind, answered.name, answered.result, guildId);
+		countTextCommand(usage, kind, answered.name, guildId);
+		usage.result(kind, answered.name, answered.result, guildId);
 	}
 
 	core.on(d.GatewayDispatchEvents.MessageCreate, ({ data }) => {

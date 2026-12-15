@@ -1,12 +1,12 @@
 // src/bot/features/games/metrics.ts: game endings and abandoned games in the metrics.
 
 import { describe, expect, it } from "vitest";
-import { renderMetrics } from "../../../src/observability/metrics";
+import { renderMetrics } from "../../../src/observability/bot-metrics";
 import {
 	countAbandoned,
 	counted,
 	registerGameMetrics,
-} from "../../../src/bot/features/games/metrics";
+} from "../../../src/bot/features/games/game-metrics";
 import {
 	ticTacToe,
 	ticTacToeLobby,

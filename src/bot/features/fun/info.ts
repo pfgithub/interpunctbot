@@ -3,9 +3,9 @@
 import { durationFormat, uptimeFormat } from "../../../lib/duration-format";
 import type { ReadyTime } from "../../ready-time";
 import { logger } from "../../../observability/log";
-import {
-	allProcessCounts,
-	type ProcessCounts,
+import type {
+	ProcessCounts,
+	ProcessStats,
 } from "../../../observability/stats-ipc";
 import {
 	arg,
@@ -122,11 +122,13 @@ Joined this server 3 years ago November 14, 2023 10:13 PM`,
 });
 
 /** Every bot process's numbers; undefined if the launcher doesn't answer. */
-async function totals(): Promise<
+async function totals(
+	processStats: ProcessStats,
+): Promise<
 	{ servers: number; users: number; processes: ProcessCounts[] } | undefined
 > {
 	try {
-		const stats = await allProcessCounts();
+		const stats = await processStats.all();
 		return {
 			servers: stats.reduce((t, s) => t + s.guilds, 0),
 			users: stats.reduce((t, s) => t + s.users, 0),
@@ -139,7 +141,10 @@ async function totals(): Promise<
 }
 
 /** `ip!stats`, which shows how long the bot has been up. */
-export function statsCommand(readyTime: ReadyTime): Command {
+export function statsCommand(
+	readyTime: ReadyTime,
+	processStats: ProcessStats,
+): Command {
 	return command({
 		name: "stats",
 		slash: false,
@@ -158,7 +163,7 @@ export function statsCommand(readyTime: ReadyTime): Command {
 		requires: fun,
 		async run(ctx: Ctx) {
 			const shard = ctx.guild && ctx.guilds.shardOf(ctx.guild.id);
-			const all = await totals();
+			const all = await totals(processStats);
 			const here = `${ctx.guilds.size.toLocaleString("en-US")} on this shard${shard === undefined ? "" : ` (id ${shard})`}`;
 			const servers = all
 				? `${all.servers.toLocaleString("en-US")} total, ${here}. Serving about ${all.users.toLocaleString("en-US")} users.`

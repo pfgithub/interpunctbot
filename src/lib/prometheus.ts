@@ -1,6 +1,6 @@
 // Prometheus metrics in the text exposition format, without a dependency: counters, gauges
 // and histograms with labels, in a registry that renders them. The bot processes
-// (src/observability/metrics.ts) and the edge (src/edge/metrics.ts) each have a registry.
+// (src/observability/bot-metrics.ts) and the edge (src/edge/edge-metrics.ts) each have a registry.
 //
 // A metric's label names are fixed in code; every label value goes through the registry's
 // series limit: past it, new label combinations are counted under "_other", so a bug that

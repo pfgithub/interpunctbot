@@ -18,7 +18,7 @@ import { Policy } from "./policy";
 import { createRestProxy } from "./rest-proxy";
 import { createGatewayRelay } from "./gateway";
 import { InteractionTracker } from "./interactions";
-import { startEdgeMetrics } from "./metrics";
+import { startEdgeMetrics } from "./edge-metrics";
 import { logger } from "../observability/log";
 import { edgeSocketPath } from "./socket-path";
 import type { EdgeSocketName } from "./protocol";

@@ -18,7 +18,7 @@ import {
 } from "../../../framework";
 import { repeatEdits } from "../../../../lib/repeat-edits";
 import { humanList } from "../../../../lib/text";
-import { gameEnded, gameStarted } from "../../../../observability/metrics";
+import { gameEnded, gameStarted } from "../../../../observability/bot-metrics";
 import { triviaCommand } from "./command";
 
 type Question = {

@@ -7,6 +7,7 @@ import type { DiscordRest } from "../../transport/discord-rest";
 import type { GuildState } from "../../transport/guilds";
 import type { TimedEvents } from "../../jobs/timed-events";
 import type { Collectors } from "./events";
+import type { UsageCounter } from "./usage";
 import { globalConfig } from "../../config";
 import { db } from "../../db/connection";
 import { reportError } from "../../observability/report-error";
@@ -22,11 +23,6 @@ import { markupToDiscord } from "../../docs/markup/discord";
 import { markupToPlain } from "../../docs/markup/plain";
 import { HelpIndex } from "../../docs/help-index";
 import { logger } from "../../observability/log";
-import {
-	countEvent,
-	countInvocation,
-	countResult,
-} from "../../observability/command-usage";
 import { FeatureRegistry, type Feature } from "./feature";
 import { guildSettings } from "../features/settings/storage";
 import type {
@@ -74,6 +70,8 @@ export type FrameworkDeps = {
 	guildState: GuildState;
 	collectors: Collectors;
 	timedEvents: TimedEvents;
+	/** the bot process's usage counters (src/observability/command-usage.ts) */
+	usage: UsageCounter;
 	features: readonly Feature[];
 };
 
@@ -83,6 +81,7 @@ export function createFramework({
 	guildState,
 	collectors,
 	timedEvents,
+	usage,
 	features,
 }: FrameworkDeps): {
 	framework: Framework;
@@ -471,11 +470,7 @@ export function createFramework({
 		},
 		reportError,
 		ownerIds: globalConfig.owners,
-		usage: {
-			invocation: countInvocation,
-			result: countResult,
-			event: countEvent,
-		},
+		usage,
 		collectors,
 		schedule: (guildId, kind, data, opts) =>
 			timedEvents.queue(

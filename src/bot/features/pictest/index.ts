@@ -562,7 +562,7 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 		args: {},
 		requires: OWNER,
 		run: (ctx) => {
-			watchedChannels.set(ctx.channelId, Date.now() + WATCH_MS);
+			watchedChannels.set(ctx.channelId, ctx.now() + WATCH_MS);
 			return reply(
 				"Watching this channel for 15 minutes: send a message with a picture.",
 			);
