@@ -1,0 +1,19 @@
+{
+	"name": "Example: small",
+	"command": "small",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!small Hello World"
+		}
+	]
+}

@@ -1,5 +1,47 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`help as the website shows it > example accept-all.json 1`] = `
+"you:
+  ip!accept all
+inter·punct:
+  @you, :success: You made the right choice!"
+`;
+
+exports[`help as the website shows it > example award.json 1`] = `
+"you:
+  ip!award @owner best owner
+inter·punct:
+  @you,
+  **=============== 🏅 =================**
+                           Congratulations @owner,
+                 You have been granted the award:
+                                   **best owner**
+              for all your dedication and hard work!
+  **===================================**"
+`;
+
+exports[`help as the website shows it > example botdev.json 1`] = `
+"you:
+  ip!botdev
+inter·punct:
+  @you, :error: Command \`botdev\` not found, type \`ip!notdev\` for a list of commands."
+`;
+
+exports[`help as the website shows it > example color.json 1`] = `
+"you:
+  ip!color #ff8800
+inter·punct:
+  @you, Color #ff8800: https://dummyimage.com/300x300/%23ff8800/fff&text=%23ff8800"
+`;
+
+exports[`help as the website shows it > example cube.json 1`] = `
+"you:
+  ip!cube
+inter·punct:
+  @you, https://i.imgur.com/HXoUOPN.png
+  > For more info on making cubes, ip!tutorial cube"
+`;
+
 exports[`help as the website shows it > example help.json 1`] = `
 "inter·punct (only you, you used /help):
   ### purge
@@ -24,6 +66,48 @@ inter·punct:
   > More Info: <https://interpunct.info/errors/help-path-not-found>"
 `;
 
+exports[`help as the website shows it > example invite.json 1`] = `
+"you:
+  ip!invite
+inter·punct:
+  @you, Invite: <https://interpunct.info/invite>"
+`;
+
+exports[`help as the website shows it > example members.json 1`] = `
+"you:
+  ip!members
+inter·punct:
+  @you, This server has 5 members
+you:
+  ip!members @cool
+inter·punct:
+  @you, This server has 1 member with the role @cool (20.0%)"
+`;
+
+exports[`help as the website shows it > example minesweeper.json 1`] = `
+"you:
+  ip!minesweeper 3x3 0%
+inter·punct:
+  > ⬜⬜⬜
+  > ⬜⬜⬜
+  > ⬜⬜⬜
+  **3**x**3** | theme: **emojis** | difficulty: **custom** (0%) | 0 mines"
+`;
+
+exports[`help as the website shows it > example notdev.json 1`] = `
+"you:
+  ip!notdev
+inter·punct:
+  @you, :error: Command \`notdev\` not found, type \`ip!botdev\` for a list of commands."
+`;
+
+exports[`help as the website shows it > example ping.json 1`] = `
+"you:
+  ip!ping
+inter·punct:
+  @you, Pong!"
+`;
+
 exports[`help as the website shows it > example play_game.json 1`] = `
 "inter·punct (edited):
   It's your turn @you, You are X
@@ -42,6 +126,13 @@ inter·punct (only you, edited, you used /purge):
   :success: Deleted 3 messages in this channel."
 `;
 
+exports[`help as the website shows it > example purge-too-many.json 1`] = `
+"you:
+  ip!purge 101
+inter·punct:
+  @you, :error: The count must be between 1 and 100."
+`;
+
 exports[`help as the website shows it > example randomword.json 1`] = `
 "you:
   ip!randomword banana
@@ -52,11 +143,39 @@ inter·punct:
   [Help: randomword](<https://interpunct.info/help/fun/randomword>)"
 `;
 
+exports[`help as the website shows it > example send.json 1`] = `
+"you:
+  ip!send #other #third hello @everyone
+inter·punct:
+  @you, :success: Your message was sent to #other and #third."
+`;
+
 exports[`help as the website shows it > example slowmode-set.json 1`] = `
 "you:
   ip!slowmode set #general 5s
 inter·punct:
   @you, :success: Slowmode for #general set to 5 seconds."
+`;
+
+exports[`help as the website shows it > example small.json 1`] = `
+"you:
+  ip!small Hello World
+inter·punct:
+  @you, Hᴇʟʟᴏ Wᴏʀʟᴅ"
+`;
+
+exports[`help as the website shows it > example snek.json 1`] = `
+"you:
+  ip!snek
+inter·punct:
+  @you, :snakehead: :donotridesnake:"
+`;
+
+exports[`help as the website shows it > example spoiler-no-image.json 1`] = `
+"you:
+  ip!spoiler secret
+inter·punct:
+  @you, :error: Attach an image."
 `;
 
 exports[`help as the website shows it > example test.json 1`] = `
@@ -66,6 +185,20 @@ you:
   ip!test
 inter·punct:
   @you, :success: I'm online and can reply."
+`;
+
+exports[`help as the website shows it > example time-zone.json 1`] = `
+"you:
+  ip!time ET
+inter·punct:
+  @you, :error: Time zones aren't supported yet: send it without one."
+`;
+
+exports[`help as the website shows it > example tiny.json 1`] = `
+"you:
+  ip!tiny Hello World
+inter·punct:
+  @you, ᴴᵉˡˡᵒ ᵂᵒʳˡᵈ"
 `;
 
 exports[`help as the website shows it > example vdb.json 1`] = `

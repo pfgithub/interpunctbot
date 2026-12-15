@@ -1,0 +1,19 @@
+{
+	"name": "Example: accept all",
+	"command": "accept all",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!accept all"
+		}
+	]
+}

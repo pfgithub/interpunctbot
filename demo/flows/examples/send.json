@@ -1,0 +1,32 @@
+{
+	"name": "Example: send",
+	"command": "send",
+	"description": "You own the server, so @everyone pings.",
+	"allowPings": true,
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			},
+			{
+				"name": "other"
+			},
+			{
+				"name": "third"
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!send {#other} {#third} hello @everyone"
+		}
+	]
+}

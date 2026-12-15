@@ -1,0 +1,19 @@
+{
+	"name": "Example: minesweeper",
+	"command": "minesweeper",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!minesweeper 3x3 0%"
+		}
+	]
+}
