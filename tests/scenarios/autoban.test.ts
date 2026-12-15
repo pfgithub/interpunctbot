@@ -176,16 +176,25 @@ describe("autoban", () => {
 		expect(listed()).toEqual(all.slice(25, 29));
 	});
 
-	it("KNOWN BUG: a list longer than a message can hold stops the panel opening", async () => {
-		// 900 words of six characters: the list alone is past 4000 characters
+	it("a list longer than a message can hold: the page's words, and how many more", async () => {
+		// 900 words of six characters: the whole list would be past 4000 characters
 		const all = Array.from(
 			{ length: 900 },
 			(_, i) => `w${String(i).padStart(5, "0")}`,
 		);
 		const s = await seeded({ autoban: JSON.stringify(all) });
-		t.bot.allowErrorLogs();
-		const reply = await cmd(s, s.owner, "ip!autoban");
-		expect(reply).toContain("Something went wrong on my side");
+		const panel = await Panel.open(
+			t.discord,
+			s.channel,
+			s.owner,
+			"ip!autoban",
+		);
+		expect(panel.text).toContain("**900 words:** `w00000` · `w00001` · ");
+		expect(panel.text).toContain("`w00024` · and 875 more");
+		expect(panel.text).not.toContain("w00025");
+		await panel.press("Next");
+		expect(panel.text).toContain("`w00025` · ");
+		expect(panel.text).toContain("`w00049` · and 875 more");
 	});
 
 	it("KNOWN BUG: a word added again in other letter case is stored twice", async () => {
