@@ -325,6 +325,32 @@ describe("ticket creation: the CREATETICKET button", () => {
 		});
 	});
 
+	it("KNOWN BUG: an old alreadyOpen text pings @everyone and a role nobody may mention", async () => {
+		const s = await setup({
+			ticket: (ids) => ({
+				category: ids.category,
+				welcome: "Hi.",
+				texts: {
+					alreadyOpen: "@everyone {Mention} <@&" + ids.staff + ">",
+				},
+			}),
+		});
+		t.discord.allowPings(); // the bug: these ping
+		await press(s);
+		const again = await press(s);
+		const msg = t.discord.callsSince(
+			again.start,
+			(c) =>
+				c.route === ROUTES.postMessage &&
+				c.params.channel === ticketOf(s).id,
+		)[0]!;
+		expect(shown(msg.body).allowed_mentions).toEqual({
+			parse: ["everyone"],
+			users: ["<user:member>"],
+			roles: ["<role:staff>"],
+		});
+	});
+
 	it("a channel named ticket-<user> anywhere in the server counts as their ticket; closing-ticket-<user> doesn't", async () => {
 		const s = await setup();
 		const elsewhere = s.guild.addChannel("ticket-" + s.member.id);
