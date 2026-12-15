@@ -132,7 +132,7 @@ export class TimedEvents {
 				completed: true,
 
 				status: "CANCELED",
-				completed_at: `${Date.now()}`,
+				completed_at: Date.now(),
 			});
 	}
 
@@ -190,7 +190,7 @@ export class TimedEvents {
 				.update({
 					completed: true,
 					status: "CANCELED",
-					completed_at: `${Date.now()}`,
+					completed_at: Date.now(),
 				});
 		}
 		return n;
@@ -207,11 +207,11 @@ export class TimedEvents {
 		const time = Date.now() + fromNowMs;
 		const row: Omit<StoredEvent, "id"> = {
 			guild_id: event.guildId,
-			due_at: `${time}`,
+			due_at: time,
 			event: JSON.stringify(event.content),
 			completed: false,
 
-			created_at: `${Date.now()}`,
+			created_at: Date.now(),
 			started_at: null,
 			completed_at: null,
 			status: "NEW",
@@ -329,12 +329,10 @@ export class TimedEvents {
 		);
 		if (done.length > 0) await eventsTable().whereIn("id", done).del();
 		if (failed.length > 0)
-			await eventsTable()
-				.whereIn("id", failed)
-				.update({
-					status: "ERROR",
-					completed_at: `${Date.now()}`,
-				});
+			await eventsTable().whereIn("id", failed).update({
+				status: "ERROR",
+				completed_at: Date.now(),
+			});
 	}
 
 	/**
@@ -440,7 +438,7 @@ async function claimDueEvents(): Promise<StoredEvent[]> {
 			eventsTable()
 				.select("id")
 				.whereRaw("completed = false")
-				.where("due_at", "<=", `${now}`)
+				.where("due_at", "<=", now)
 				.orderBy("due_at", "asc")
 				.limit(CLAIM_BATCH),
 		)
@@ -449,7 +447,7 @@ async function claimDueEvents(): Promise<StoredEvent[]> {
 			{
 				completed: true,
 				status: "LOAD",
-				started_at: `${now}`,
+				started_at: now,
 			},
 			"*",
 		);
@@ -473,7 +471,7 @@ function eventErrorContext(event: EventToRun): ErrorContext {
 // more than a week ago, in batches so a large backlog doesn't hold a long lock.
 const PURGE_COMPLETED_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 async function purgeCompletedEvents(): Promise<number> {
-	const cutoff = `${Date.now() - PURGE_COMPLETED_AFTER_MS}`;
+	const cutoff = Date.now() - PURGE_COMPLETED_AFTER_MS;
 	return deleteInBatches("timed_events", (q) =>
 		q.where({ completed: true }).where("due_at", "<", cutoff),
 	);
@@ -490,7 +488,7 @@ async function countPendingEvents(): Promise<{
 		.count({ n: "*" });
 	const [o] = await eventsTable()
 		.whereRaw("completed = false")
-		.where("due_at", "<", `${Date.now() - OVERDUE_MS}`)
+		.where("due_at", "<", Date.now() - OVERDUE_MS)
 		.count({ n: "*" });
 	return {
 		pending: Number((p as { n: unknown }).n),
