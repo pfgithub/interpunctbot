@@ -21,10 +21,16 @@ export const discordCdn = {
 
 /** The reply markers (src/bot/framework/errors.ts), as custom emojis. */
 export const markers = {
-	success: MARKERS.success[0],
-	warning: MARKERS.warning[0],
-	error: MARKERS.error[0],
+	get success() {
+		return MARKERS.success[0];
+	},
+	get warning() {
+		return MARKERS.warning[0];
+	},
+	get error() {
+		return MARKERS.error[0];
+	},
 };
 
 /** The bot's animated loading emoji, as debug and eval use it. */
-export const LOADING = emoji("loading");
+export const loadingEmoji = () => emoji("loading");

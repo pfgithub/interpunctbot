@@ -354,6 +354,41 @@ describe("channel management", () => {
 			).toEqual([[true, 2]]);
 		});
 
+		it("doesn't set slowmode in a channel where the runner can't manage channels", async () => {
+			const guild = t.discord.createGuild();
+			const general = guild.addChannel("general");
+			const mods = guild.addRole("channel mods", Perm.ManageChannels);
+			const mod = t.discord.createUser("mod");
+			guild.addMember(mod, [mods]);
+			const locked = guild.addChannel("locked", {
+				overwrites: [
+					{
+						id: mods.id,
+						type: 0,
+						allow: 0n,
+						deny: Perm.ManageChannels,
+					},
+				],
+			});
+			t.discord.deliverGuild(guild);
+			const start = t.discord.mark();
+			expect(
+				await run(general, mod, `ip!slowmode set <#${locked.id}> 5s`),
+			).toMatchInlineSnapshot(`
+				[
+				  "<@<user:mod>>, <:error:0> You need permission to Manage Channels in <#<channel:locked>> to set its slowmode.",
+				]
+			`);
+			expect(
+				t.discord.callsSince(
+					start,
+					(c) =>
+						c.route === "PATCH /channels/:channel" &&
+						c.params.channel === locked.id,
+				),
+			).toEqual([]);
+		});
+
 		it("can set values Discord's UI doesn't offer, like 45 minutes", async () => {
 			const s = setup();
 			const start = t.discord.mark();
@@ -461,6 +496,38 @@ describe("channel management", () => {
 			`);
 		});
 
+		it("doesn't send to a channel the runner can't see or write in", async () => {
+			const guild = t.discord.createGuild();
+			const general = guild.addChannel("general");
+			const mods = guild.addRole("channel mods", Perm.ManageChannels);
+			const mod = t.discord.createUser("mod");
+			guild.addMember(mod, [mods]);
+			// staff only: the mod can't see it
+			const staff = guild.addChannel("staff", {
+				overwrites: [
+					{
+						id: guild.id,
+						type: 0,
+						allow: 0n,
+						deny: Perm.ViewChannel,
+					},
+				],
+			});
+			t.discord.deliverGuild(guild);
+			const start = t.discord.mark();
+			expect(await run(general, mod, `ip!send <#${staff.id}> hi`))
+				.toMatchInlineSnapshot(`
+				[
+				  "<@<user:mod>>, <:error:0> Your message wasn't sent to <#<channel:staff>>: you can't send messages there.",
+				]
+			`);
+			expect(
+				t.discord
+					.callsSince(start)
+					.filter((c) => c.path === `/channels/${staff.id}/messages`),
+			).toEqual([]);
+		});
+
 		it("needs at least one channel", async () => {
 			const s = setup();
 			expect(await run(s.general, s.owner, "ip!send hi"))
@@ -527,7 +594,7 @@ describe("channel management", () => {
 			});
 		});
 
-		it("keeps the user's own spoiler marks, and works without text", async () => {
+		it("hides all of the text, its own || marks too, and works without text", async () => {
 			const s = setup();
 			await withCdn(PNG, async (url) => {
 				for (const cmd of ["ip!spoiler a ||b|| c", "ip!spoiler"]) {

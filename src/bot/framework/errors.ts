@@ -19,12 +19,21 @@ export class UserError extends Error {
 	}
 }
 
-/** Reply markers: [custom emoji, fallback without Use External Emojis]. */
+/**
+ * Reply markers: [custom emoji, fallback without Use External Emojis]. Read when used, as
+ * the emojis' ids are (src/bot/app-emojis.ts).
+ */
 export const MARKERS = {
-	success: [emoji("success"), "✅"],
-	warning: [emoji("warning"), "⚠"],
-	error: [emoji("error"), "❌"],
-} as const;
+	get success() {
+		return [emoji("success"), "✅"] as const;
+	},
+	get warning() {
+		return [emoji("warning"), "⚠"] as const;
+	},
+	get error() {
+		return [emoji("error"), "❌"] as const;
+	},
+};
 
 /** An error on an interaction: the error marker, then the text. */
 export function interactionErrorText(text: Text): Text {

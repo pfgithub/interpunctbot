@@ -1,6 +1,6 @@
 // send: one message to several channels, the channels mentioned anywhere in the command.
 
-import { ChannelType } from "discord-api-types/v10";
+import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import { humanList, stripMentions } from "../../../lib/text";
 import {
 	arg,
@@ -38,6 +38,19 @@ function mentionedChannels(ctx: Ctx, text: string) {
 		const c = ctx.guilds.channel(id);
 		return c && c.guildId === ctx.guild?.id ? [c] : [];
 	});
+}
+
+/** Whether the runner may see and send messages in the channel themselves. */
+function runnerCanSend(ctx: Ctx, channelId: ChannelId): boolean {
+	if (!ctx.guild) return false;
+	const need = P.ViewChannel | P.SendMessages;
+	const perms = ctx.guilds.permissionsFor(
+		ctx.guild.id,
+		channelId,
+		ctx.user.id,
+		ctx.user.roles,
+	);
+	return perms !== undefined && (perms & need) === need;
 }
 
 /** the command's name before it was renamed, which still works and says so */
@@ -78,10 +91,16 @@ ${(await callOf(ctx, send, { message: "This is my great message! #rules #general
 		const sent: string[] = [];
 		const failed: string[] = [];
 		const notText: string[] = [];
+		const notYours: string[] = [];
 		for (const c of channels) {
 			const at = `<#${c.id}>`;
 			if (c.type !== TEXT_CHANNEL) {
 				notText.push(at);
+				continue;
+			}
+			// the runner sends through the bot only where they could send themselves
+			if (!runnerCanSend(ctx, c.id)) {
+				notYours.push(at);
 				continue;
 			}
 			try {
@@ -94,7 +113,11 @@ ${(await callOf(ctx, send, { message: "This is my great message! #rules #general
 		}
 
 		const bot = `<@${ctx.guilds.botUserId ?? ""}>`;
-		if (failed.length === 0 && notText.length === 0) {
+		if (
+			failed.length === 0 &&
+			notText.length === 0 &&
+			notYours.length === 0
+		) {
 			if (ctx.textMessage?.typedName === OLD_NAME)
 				return reply(
 					raw(
@@ -115,6 +138,10 @@ ${(await callOf(ctx, send, { message: "This is my great message! #rules #general
 		if (notText.length)
 			lines.push(
 				`${lines.length ? "It" : "Your message"} wasn't sent to ${humanList(notText, "or")}: only text channels work.`,
+			);
+		if (notYours.length)
+			lines.push(
+				`${lines.length ? "It" : "Your message"} wasn't sent to ${humanList(notYours, "or")}: you can't send messages there.`,
 			);
 		if (failed.length)
 			lines.push(
