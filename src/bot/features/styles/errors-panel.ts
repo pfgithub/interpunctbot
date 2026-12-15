@@ -12,7 +12,7 @@ import {
 } from "../../framework";
 import { code, beforeCommand } from "../../framework/naming";
 import { funOn, label, type Topic } from "./topic";
-import { sampleRoute } from "./route";
+import { errorButton } from "./route";
 
 type State = { prefix: string };
 
@@ -29,8 +29,6 @@ The buttons answer as a press does, privately. To see each error as a text comma
 - ${typed(prefix, "styles errors oops")}: a usage error, because oops isn't one of these`;
 }
 
-const error = (name: string) => sampleRoute.id("e", name);
-
 export const errorsPanel = element<State, never, InServer>({
 	kind: "STYLESERRORS",
 	requires: funOn,
@@ -40,13 +38,18 @@ export const errorsPanel = element<State, never, InServer>({
 		text: intro(state.prefix),
 		rows: [
 			[
-				button({ label: "Error", customId: error("failure") }),
+				button({ label: "Error", customId: errorButton("failure") }),
 				button({
 					label: "Permission error",
-					customId: error("permission"),
+					customId: errorButton("permission"),
 				}),
 			],
-			[button({ label: "Internal error", customId: error("internal") })],
+			[
+				button({
+					label: "Internal error",
+					customId: errorButton("internal"),
+				}),
+			],
 		],
 	}),
 	update: () => ({}),

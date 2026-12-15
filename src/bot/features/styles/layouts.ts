@@ -18,8 +18,9 @@ import {
 	thumbnail,
 	type Media,
 } from "../../framework";
-import { cdn, label, LOADING, markers, send, type Topic } from "./topic";
-import { press, sampleRoute } from "./route";
+import { cdn, LOADING, markers } from "./images";
+import { label, postSample, type Topic } from "./topic";
+import { choice, press } from "./route";
 
 const BLURPLE = 0x5865f2;
 /** Discord's red: the destructive confirmation's accent (plans/ux-style.md M6) */
@@ -64,7 +65,7 @@ export const layoutsTopic: Topic = {
 	summary:
 		"components v2: containers with and without an accent color, text, separators, sections with a thumbnail or a button, galleries of 1 to 10, a file, rows, spoilers, a confirmation",
 	async post(ctx) {
-		await send(
+		await postSample(
 			ctx,
 			layout([
 				textBlock(
@@ -147,7 +148,7 @@ export const layoutsTopic: Topic = {
 				textBlock("A text display outside the container, after a row."),
 			]),
 		);
-		await send(
+		await postSample(
 			ctx,
 			layout([
 				textBlock(
@@ -168,7 +169,7 @@ export const layoutsTopic: Topic = {
 				gallery(IMAGES),
 			]),
 		);
-		await send(
+		await postSample(
 			ctx,
 			layout(
 				[
@@ -194,7 +195,7 @@ export const layoutsTopic: Topic = {
 						row(
 							select({
 								placeholder: "A select menu in a container",
-								customId: sampleRoute.id("s", "string"),
+								customId: choice("string"),
 								options: [
 									{ label: "One", value: "one" },
 									{ label: "Two", value: "two" },
@@ -210,7 +211,7 @@ export const layoutsTopic: Topic = {
 				{ files: FILES },
 			),
 		);
-		await send(
+		await postSample(
 			ctx,
 			layout([
 				textBlock(
@@ -225,7 +226,7 @@ export const layoutsTopic: Topic = {
 				row(button({ label: "Next", customId: press("Next") })),
 			]),
 		);
-		await send(
+		await postSample(
 			ctx,
 			layout([
 				textBlock(

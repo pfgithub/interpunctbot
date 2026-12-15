@@ -2,13 +2,14 @@
 // plain text and components v2 layouts.
 
 import { embed, md, none, raw } from "../../framework";
-import { cdn, label, markers, send, type Topic } from "./topic";
+import { cdn, markers } from "./images";
+import { label, postSample, type Topic } from "./topic";
 
 export const embedsTopic: Topic = {
 	summary:
 		"an embed with every field, a description-only embed, an embed without a color, two embeds in one message",
 	async post(ctx) {
-		await send(ctx, {
+		await postSample(ctx, {
 			text: label(
 				"embeds",
 				1,
@@ -49,7 +50,7 @@ export const embedsTopic: Topic = {
 				}),
 			],
 		});
-		await send(ctx, {
+		await postSample(ctx, {
 			text: label("embeds", 2, "a description-only embed"),
 			embeds: [
 				embed({
@@ -58,7 +59,7 @@ export const embedsTopic: Topic = {
 				}),
 			],
 		});
-		await send(ctx, {
+		await postSample(ctx, {
 			text: label("embeds", 3, "an embed without a color"),
 			embeds: [
 				embed({
@@ -68,7 +69,7 @@ export const embedsTopic: Topic = {
 				}),
 			],
 		});
-		await send(ctx, {
+		await postSample(ctx, {
 			text: label("embeds", 4, "two embeds in one message"),
 			embeds: [
 				embed({ description: "The first embed.", color: 0xda373c }),

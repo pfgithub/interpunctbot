@@ -3,7 +3,7 @@
 // the reply markers as text commands send them (plans/ux-style.md T11, DF9).
 
 import { md, raw, reply, withWarnings } from "../../framework";
-import { label, send, type Topic } from "./topic";
+import { label, postSample, type Topic } from "./topic";
 
 const LINKS =
 	"https://interpunct.info · https://discord.com/developers/docs/components/reference";
@@ -13,7 +13,7 @@ export const repliesTopic: Topic = {
 		"Discord replies with and without a ping, an edited message, a silent message, links with and without previews, a poll, the success and warning markers",
 	async post(ctx) {
 		const command = ctx.textMessage!.id; // a text command
-		await send(ctx, {
+		await postSample(ctx, {
 			text: label(
 				"replies",
 				1,
@@ -21,30 +21,30 @@ export const repliesTopic: Topic = {
 			),
 			replyTo: command,
 		});
-		await send(ctx, {
+		await postSample(ctx, {
 			text: label("replies", 2, "a reply to your message that pings you"),
 			replyTo: command,
 			replyPing: true,
 		});
 		const head = label("replies", 3, "an edited message");
-		const sent = await send(ctx, {
+		const sent = await postSample(ctx, {
 			text: md`${head}\nThis is the first version.`,
 		});
 		await ctx.discord.edit(ctx.channelId, sent.id, {
 			text: md`${head}\nThis is the second version: Discord shows that it was edited.`,
 		});
-		await send(ctx, {
+		await postSample(ctx, {
 			text: md`${label("replies", 4, "a silent message")}\nIt notifies nobody, and Discord marks it with a bell.`,
 			silent: true,
 		});
-		await send(ctx, {
+		await postSample(ctx, {
 			text: md`${label("replies", 5, "links with previews")}\n${raw(LINKS)}`,
 		});
-		await send(ctx, {
+		await postSample(ctx, {
 			text: md`${label("replies", 6, "the same links with their previews suppressed")}\n${raw(LINKS)}`,
 			suppressEmbeds: true,
 		});
-		await send(ctx, {
+		await postSample(ctx, {
 			text: label("replies", 7, "a poll"),
 			poll: {
 				question: "Which sample should the demo match first?",
@@ -57,7 +57,7 @@ export const repliesTopic: Topic = {
 				multiselect: true,
 			},
 		});
-		await send(ctx, {
+		await postSample(ctx, {
 			text: label(
 				"replies",
 				8,

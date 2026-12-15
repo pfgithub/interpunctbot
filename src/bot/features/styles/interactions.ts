@@ -28,7 +28,7 @@ import {
 	type Text,
 	type InServer,
 } from "../../framework";
-import { funOn, label, sleep, type Topic } from "./topic";
+import { funOn, label, type Topic } from "./topic";
 
 type Form = "text" | "pickers" | "choices";
 const FORMS: Form[] = ["text", "pickers", "choices"];
@@ -52,6 +52,8 @@ const TAGS = {
 } as const;
 
 const THINK_MS = 3000;
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const options = (...labels: string[]) =>
 	labels.map((l) => ({ label: l, value: l.toLowerCase() }));
