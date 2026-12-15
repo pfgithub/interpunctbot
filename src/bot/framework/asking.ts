@@ -18,7 +18,8 @@ import {
 	textBlock,
 	type Layout,
 } from "./layout";
-import { button, markup, raw, toText, type Action, type Text } from "./message";
+import { button, type Action } from "./message";
+import { markup, raw, toText, type Text } from "./markup";
 import { reply, update, type Response } from "./response";
 
 /** How long a confirmation can be answered. */

@@ -14,7 +14,7 @@ import type { Ctx } from "./context";
 import type { Command } from "./command";
 import { slashMention } from "./markup";
 import { roleDisplay } from "./role-display";
-import { Text, markup, raw, toText } from "./message";
+import { Text, markup, raw, toText } from "./markup";
 import { callOf, code, typedCommand } from "./naming";
 
 export type RunnerPerm =

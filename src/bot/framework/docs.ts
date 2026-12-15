@@ -5,7 +5,7 @@
 import type { Command } from "./command";
 import type { ArgError } from "./args";
 import type { Ctx, DocsLookup } from "./context";
-import { raw } from "./message";
+import { raw } from "./markup";
 import { loadCommandPrefix, typedCommand } from "./naming";
 import { ownGet } from "../../lib/safekeys";
 import { fail, type Response } from "./response";

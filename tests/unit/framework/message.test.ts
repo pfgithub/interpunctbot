@@ -3,16 +3,18 @@
 import { describe, expect, it } from "vitest";
 import {
 	button,
-	escapeMarkdown,
-	markup,
-	mention,
 	message,
-	raw,
 	resolveActions,
 	stripPosition,
 	wireMessage,
 	type LegacyMessage,
 } from "../../../src/bot/framework/message";
+import {
+	escapeMarkdown,
+	markup,
+	mention,
+	raw,
+} from "../../../src/bot/framework/markup";
 
 describe("text", () => {
 	it("escapes interpolated strings, not the template or raw()", () => {

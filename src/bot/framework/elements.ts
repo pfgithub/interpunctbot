@@ -26,14 +26,8 @@ import type { Knex } from "knex";
 import type { Ctx, CtxFor } from "./context";
 import { checkRequires, type Requires } from "./requires";
 import { FIELD, type Field } from "./input";
-import {
-	checkCustomId,
-	Modal,
-	Text,
-	markup,
-	mention,
-	resolveModalAction,
-} from "./message";
+import { checkCustomId, Modal, resolveModalAction } from "./message";
+import { Text, markup, mention } from "./markup";
 import { commandRef } from "./naming";
 import type { ModalInput, ModalItem } from "./modal";
 import { isLayout, resolveViewActions, wireView, type View } from "./view";

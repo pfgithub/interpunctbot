@@ -8,7 +8,8 @@
 import type { ChannelId, MessageId } from "../../lib/snowflake";
 import { UserError } from "./errors";
 import { raw } from "./markup";
-import { Modal, Text, message } from "./message";
+import { Modal, message } from "./message";
+import { Text } from "./markup";
 import type { View } from "./view";
 
 export type Visibility = "public" | "private";

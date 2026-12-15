@@ -10,7 +10,7 @@ import { discordErrorCode } from "../../lib/discord-errors";
 import { snowflakeTime } from "../../lib/snowflake";
 import { interactionErrorText } from "../framework/errors";
 import type { Responder } from "../framework/interactions";
-import { raw } from "../framework/message";
+import { raw } from "../framework/markup";
 
 const log = logger("interactions");
 

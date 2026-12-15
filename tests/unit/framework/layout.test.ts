@@ -21,12 +21,10 @@ import {
 } from "../../../src/bot/framework/layout";
 import {
 	button,
-	markup,
-	mention,
-	raw,
 	select,
 	type LegacyMessage,
 } from "../../../src/bot/framework/message";
+import { markup, mention, raw } from "../../../src/bot/framework/markup";
 import { reply } from "../../../src/bot/framework/response";
 import { wireView } from "../../../src/bot/framework/view";
 import { fwHarness, press, slash } from "./framework-harness";

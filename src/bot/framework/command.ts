@@ -5,7 +5,7 @@ import type * as d from "discord-api-types/v10";
 import type { CommandText } from "../../docs/registry";
 import { ArgError, resolveArgs, type AnyArg, type Arg } from "./args";
 import type { Ctx, CtxFor } from "./context";
-import type { Text } from "./message";
+import type { Text } from "./markup";
 import { checkRequires, type Requires } from "./requires";
 import { handlerResponse, type Response } from "./response";
 

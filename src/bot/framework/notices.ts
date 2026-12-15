@@ -4,7 +4,7 @@
 
 import { notice, type Command } from "./command";
 import type { Ctx } from "./context";
-import { raw } from "./message";
+import { raw } from "./markup";
 import {
 	callOf,
 	loadCommandPrefix,

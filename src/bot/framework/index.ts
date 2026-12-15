@@ -107,19 +107,22 @@ export {
 export {
 	button,
 	channelSelect,
-	escapeNoPings,
-	markup,
-	mention,
-	slashMention,
 	mentionableSelect,
 	message,
 	modal,
-	raw,
 	roleSelect,
 	select,
-	Text,
 	userSelect,
 } from "./message";
+export {
+	escapeMarkdown,
+	escapeNoPings,
+	markup,
+	mention,
+	raw,
+	slashMention,
+	Text,
+} from "./markup";
 export type {
 	Button,
 	Modal,
@@ -192,5 +195,4 @@ export type {
 export { timedEvent } from "./timers";
 export type { BackgroundCtx } from "./timers";
 export { durationFromText } from "./duration";
-export { escapeMarkdown } from "./markup";
 export type { FetchedButton, GuildSettings } from "./context";

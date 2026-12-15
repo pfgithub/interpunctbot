@@ -7,7 +7,7 @@
 
 import { RESTJSONErrorCodes } from "discord-api-types/v10";
 import { discordErrorCode } from "../../lib/discord-errors";
-import { Text, toText } from "./message";
+import { Text, toText } from "./markup";
 import { emoji } from "../app-emojis";
 
 export class UserError extends Error {

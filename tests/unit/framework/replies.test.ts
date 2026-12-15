@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { command } from "../../../src/bot/framework/command";
-import { raw } from "../../../src/bot/framework/message";
+import { raw } from "../../../src/bot/framework/markup";
 import { reply } from "../../../src/bot/framework/response";
 import { fwHarness, slash } from "./framework-harness";
 

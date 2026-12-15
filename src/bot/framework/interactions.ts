@@ -29,15 +29,8 @@ import {
 	type MessageAction,
 } from "./menu";
 import { slashMention } from "./markup";
-import {
-	Text,
-	markup,
-	message,
-	raw,
-	stripPosition,
-	wireMessage,
-	type WireFile,
-} from "./message";
+import { message, stripPosition, wireMessage, type WireFile } from "./message";
+import { Text, markup, raw } from "./markup";
 import {
 	isLayout,
 	prefixView,
