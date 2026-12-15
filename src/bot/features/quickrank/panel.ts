@@ -94,7 +94,7 @@ const emojiText = (id: string, emojis: readonly Emoji[] = []) =>
 const under = (ms: number) => `under ${durationFormat(ms)}`;
 
 /** What can't work about a rank: inter·punct can't give its role, or a role it gives. */
-function problem(ctx: GuildCtx, r: Rank): string | undefined {
+function rankProblem(ctx: GuildCtx, r: Rank): string | undefined {
 	const guildId = ctx.guild.id;
 	for (const id of [r.role, ...r.gives]) {
 		if (!ctx.guilds.role(guildId, id))
@@ -122,7 +122,7 @@ function card(ctx: GuildCtx, r: Rank, emojis: readonly Emoji[]) {
 			? [`-# Also gives ${andList(roleMentions(r.gives))}`]
 			: []),
 	];
-	const trouble = problem(ctx, r);
+	const trouble = rankProblem(ctx, r);
 	return [
 		section<Msg>(
 			[raw(lines.join("\n"))],
@@ -134,7 +134,7 @@ function card(ctx: GuildCtx, r: Rank, emojis: readonly Emoji[]) {
 
 function renderList(state: State, ctx: GuildCtx) {
 	const n = state.ranks.length;
-	const broken = state.ranks.some((r) => problem(ctx, r));
+	const broken = state.ranks.some((r) => rankProblem(ctx, r));
 	return layout<Msg>([
 		row<Msg>(button({ label: "‹ All settings", on: { t: "settings" } })),
 		container<Msg>({ accent: broken ? WARNING : n ? ON : undefined }, [
@@ -226,7 +226,7 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 		d.time === undefined || TIMES.includes(d.time)
 			? TIMES
 			: [...TIMES, d.time].sort((a, b) => a - b);
-	const trouble = d.role ? problem(ctx, d) : undefined;
+	const trouble = d.role ? rankProblem(ctx, d) : undefined;
 	return layout<Msg>([
 		row<Msg>(
 			button({ label: "‹ Cancel", on: { t: "cancel" } }),
@@ -410,7 +410,10 @@ function customForm(d: Draft) {
 const warn = (text: string) =>
 	reply(raw(text), { visibility: "private", tone: "warning" });
 
-async function emojisOf(ctx: GuildCtx, guildId: string): Promise<Emoji[]> {
+async function loadServerEmojis(
+	ctx: GuildCtx,
+	guildId: string,
+): Promise<Emoji[]> {
 	const ids = ctx.guilds.emojiIds(guildId).slice(0, MAX_EMOJIS);
 	const found = await Promise.all(
 		ids.map(async (id) => {
@@ -423,7 +426,7 @@ async function emojisOf(ctx: GuildCtx, guildId: string): Promise<Emoji[]> {
 	return found.flatMap((e) => (e ? [e] : []));
 }
 
-async function stateOf(
+async function loadPanelState(
 	ctx: GuildCtx,
 	more: Partial<State> = {},
 ): Promise<State> {
@@ -432,13 +435,13 @@ async function stateOf(
 	return {
 		ranks: ranksOf(ctx.guilds, guildId, config),
 		...(config.managerRole ? { managerRole: config.managerRole } : {}),
-		emojis: await emojisOf(ctx, guildId),
+		emojis: await loadServerEmojis(ctx, guildId),
 		...more,
 	};
 }
 
-/** Why the presser can't make `id` a rank, or one a rank gives. */
-function cantUse(ctx: GuildCtx, id: string): string | undefined {
+/** Why the presser can't make `id` a rank, or a role a rank gives; undefined if they can. */
+function whyNotRankable(ctx: GuildCtx, id: string): string | undefined {
 	const guildId = ctx.guild.id;
 	const role = ctx.guilds.role(guildId, id);
 	if (id === guildId) return "@everyone can't be a rank.";
@@ -462,7 +465,7 @@ const bare = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 async function addMany(ctx: GuildCtx, state: State, ids: string[]) {
 	const guildId = ctx.guild.id;
 	for (const id of ids) {
-		const no = cantUse(ctx, id);
+		const no = whyNotRankable(ctx, id);
 		if (no) return { response: warn(no) };
 	}
 	const emojis = state.emojis ?? [];
@@ -506,7 +509,7 @@ async function addMany(ctx: GuildCtx, state: State, ids: string[]) {
 			: []),
 	];
 	return {
-		state: await stateOf(ctx),
+		state: await loadPanelState(ctx),
 		...(notes.length
 			? {
 					response: reply(raw(notes.join("\n")), {
@@ -586,12 +589,12 @@ export const quickrankPanel = element<State, Msg, InServer>({
 				return await addMany(ctx, state, msg.values);
 			case "new":
 				return {
-					state: await stateOf(ctx, {
+					state: await loadPanelState(ctx, {
 						draft: { role: "", names: [], gives: [] },
 					}),
 				};
 			case "edit": {
-				const fresh = await stateOf(ctx);
+				const fresh = await loadPanelState(ctx);
 				const r = fresh.ranks.find((x) => x.role === msg.role);
 				if (!r)
 					return {
@@ -603,18 +606,18 @@ export const quickrankPanel = element<State, Msg, InServer>({
 				};
 			}
 			case "cancel":
-				return { state: await stateOf(ctx) };
+				return { state: await loadPanelState(ctx) };
 			case "delete":
 				await updateQuickrankConfig(guildId, (config) =>
 					removeRank(config, msg.role),
 				);
-				return { state: await stateOf(ctx) };
+				return { state: await loadPanelState(ctx) };
 			case "manager": {
 				const role = msg.values[0];
 				if (role) {
 					// whoever sets it must be able to give every rank it lets others give
 					for (const r of state.ranks) {
-						const no = cantUse(ctx, r.role);
+						const no = whyNotRankable(ctx, r.role);
 						if (no) return { response: warn(no) };
 					}
 				}
@@ -622,7 +625,7 @@ export const quickrankPanel = element<State, Msg, InServer>({
 					if (role) config.managerRole = role;
 					else delete config.managerRole;
 				});
-				return { state: await stateOf(ctx) };
+				return { state: await loadPanelState(ctx) };
 			}
 			case "set": {
 				if (!d) return {};
@@ -631,7 +634,7 @@ export const quickrankPanel = element<State, Msg, InServer>({
 					case "role": {
 						const role = v[0];
 						if (!role) return {};
-						const no = cantUse(ctx, role);
+						const no = whyNotRankable(ctx, role);
 						if (no) return { response: warn(no) };
 						if (
 							role !== d.editing &&
@@ -649,7 +652,7 @@ export const quickrankPanel = element<State, Msg, InServer>({
 					}
 					case "gives": {
 						for (const id of v) {
-							const no = cantUse(ctx, id);
+							const no = whyNotRankable(ctx, id);
 							if (no) return { response: warn(no) };
 						}
 						return withDraft({
@@ -746,13 +749,13 @@ export const quickrankPanel = element<State, Msg, InServer>({
 			case "save": {
 				if (!d?.role) return {};
 				for (const id of [d.role, ...d.gives]) {
-					const no = cantUse(ctx, id);
+					const no = whyNotRankable(ctx, id);
 					if (no) return { response: warn(no) };
 				}
 				await updateQuickrankConfig(guildId, (config) =>
 					saveRank(config, d, d.editing),
 				);
-				return { state: await stateOf(ctx) };
+				return { state: await loadPanelState(ctx) };
 			}
 		}
 	},
@@ -774,7 +777,7 @@ export const quickrankCommand: Command = command({
 	args: {},
 	requires: { guild: true, runner: ["manage_server"] },
 	async run(ctx) {
-		return quickrankPanel.create(ctx, await stateOf(ctx), {
+		return quickrankPanel.create(ctx, await loadPanelState(ctx), {
 			visibility: "private",
 		});
 	},
@@ -782,7 +785,7 @@ export const quickrankCommand: Command = command({
 
 /** /settings: the ranks page, in place of the pressed message. */
 export async function quickrankPage(ctx: GuildCtx): Promise<Response> {
-	return quickrankPanel.swapIn(ctx, await stateOf(ctx));
+	return quickrankPanel.swapIn(ctx, await loadPanelState(ctx));
 }
 
 export async function quickrankSummary(ctx: GuildCtx): Promise<string> {

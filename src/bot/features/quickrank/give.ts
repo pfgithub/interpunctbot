@@ -77,14 +77,14 @@ const roleName = (ctx: Ctx, guildId: string, id: string) =>
 	ctx.guilds.role(guildId, id)?.name ?? "deleted role";
 
 /** The first line of the message, short enough for the form. */
-function snippet(m: FetchedMessage): string {
+function firstLine(m: FetchedMessage): string {
 	const line = m.content.split("\n").find((l) => l.trim()) ?? "";
 	const short = line.length > 120 ? line.slice(0, 119) + "…" : line;
 	return short ? `> ${short}` : "> *(no text)*";
 }
 
 /** A time typed in the form: 9:41, 1:02:03, or 9m 41s. */
-function timeOf(text: string): number | undefined {
+function parseTypedTime(text: string): number | undefined {
 	const clock = /^(?:(\d+):)?(\d{1,2}):(\d{1,2}(?:\.\d+)?)$/.exec(
 		text.trim(),
 	);
@@ -233,14 +233,14 @@ function timeForm() {
 	});
 }
 
-/** Why this message gets no Give a rank: the bot's own, a member who left, … */
-async function memberOf(ctx: GuildCtx, m: FetchedMessage) {
+/** The member who sent the message; undefined for the bot's own, or one who left. */
+async function authorMember(ctx: GuildCtx, m: FetchedMessage) {
 	if (m.authorId === ctx.guilds.botUserId) return undefined;
 	return await ctx.discord.member(ctx.guild.id, m.authorId);
 }
 
 /** The panel's state for a member's message, before anything is given. */
-async function stateFor(
+async function initialState(
 	ctx: GuildCtx,
 	r: Ranking,
 	ranks: Rank[],
@@ -260,7 +260,7 @@ async function stateFor(
 		channel: m.channelId,
 		message: m.id,
 		member: m.authorId,
-		snippet: snippet(m),
+		snippet: firstLine(m),
 		ranks: ranks.map((x, i) => ({
 			role: x.role,
 			label: name(x.role).slice(0, 80),
@@ -300,9 +300,9 @@ export const giveAction = messageAction({
 		const r = await ranking(ctx);
 		const ranks = r ? ranksFor(ctx, r) : [];
 		if (!r || !ranks.length || !inMenu(ranks)) return [];
-		const member = await memberOf(ctx, m);
+		const member = await authorMember(ctx, m);
 		if (!member) return [];
-		return (await stateFor(ctx, r, ranks, m, member.roles)).ranks.map(
+		return (await initialState(ctx, r, ranks, m, member.roles)).ranks.map(
 			(x) => ({
 				label: `Give ${x.label}`.slice(0, 80),
 				value: x.role,
@@ -324,10 +324,10 @@ export const giveAction = messageAction({
 			return fail(
 				"There are no ranks you can give. To set them up, use `/quickrank`.",
 			);
-		const member = await memberOf(ctx, m);
+		const member = await authorMember(ctx, m);
 		if (!member)
 			return fail("The member who sent that message left the server.");
-		const state = await stateFor(ctx, r, ranks, m, member.roles);
+		const state = await initialState(ctx, r, ranks, m, member.roles);
 		if (choice === undefined)
 			return await givePanel.create(ctx, state, {
 				visibility: "private",
@@ -417,7 +417,7 @@ async function timedRank(
 	typed: string,
 ): Promise<{ role: string } | { response: Response }> {
 	const r = await ranking(ctx);
-	const ms = timeOf(typed);
+	const ms = parseTypedTime(typed);
 	if (ms === undefined)
 		return {
 			response: warn(
