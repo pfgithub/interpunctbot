@@ -6,9 +6,13 @@ export function snowflakeTime(id: string): number {
 	return Number(BigInt(id) >> 22n) + DISCORD_EPOCH;
 }
 
-/** Whether `id` looks like a Discord snowflake (a test's "0" or other ids don't). */
-export function isSnowflake(id: string): boolean {
-	return /^[1-9][0-9]{15,19}$/.test(id);
+/**
+ * Whether `v` is an id as Discord writes it: digits, no leading zero, at most 20 (so a
+ * test's "0" isn't one). The one check for ids from outside: the edge's routes and gateway
+ * payloads, the ids in the bot's own custom_ids, stored server ids.
+ */
+export function isSnowflake(v: unknown): v is string {
+	return typeof v === "string" && /^[1-9]\d{0,19}$/.test(v);
 }
 
 /** The gateway shard a guild is on, of `shardCount` shards (Discord's rule). */

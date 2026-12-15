@@ -10,6 +10,8 @@ import {
 	type GatewayPresenceUpdateData,
 	type GatewayRequestGuildMembersData,
 } from "discord-api-types/v10";
+import { isRecord } from "../lib/is-record";
+import { isSnowflake } from "../lib/snowflake";
 
 export type Checked<T> = { ok: true; value: T } | { ok: false; reason: string };
 
@@ -123,15 +125,9 @@ export function checkMemberRequest(
 	return { ok: true, value: { ...common, query: d.query, limit: d.limit } };
 }
 
-function isRecord(v: unknown): v is Record<string, unknown> {
-	return typeof v === "object" && v != null && !Array.isArray(v);
-}
 function isText(v: unknown, max: number): v is string {
 	return typeof v === "string" && v.length > 0 && v.length <= max;
 }
 function isNonNegativeInteger(v: unknown): v is number {
 	return typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
-}
-function isSnowflake(v: unknown): v is string {
-	return typeof v === "string" && /^\d{1,20}$/.test(v);
 }

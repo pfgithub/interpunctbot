@@ -238,6 +238,8 @@ class BotConnection {
 	private manager: WebSocketManager | undefined;
 	private shardIds: number[] = [];
 	private intents = 0;
+	/** set when a start begins, before it awaits anything, so a second one is refused */
+	private starting = false;
 	private closed = false;
 	// Backpressure: when the bot falls behind (a burst of GUILD_CREATEs at identify), stop
 	// reading the shards' sockets until it catches up, so the burst waits in the kernel's
@@ -274,6 +276,11 @@ class BotConnection {
 			});
 		}
 	};
+
+	/** Whether the process left, or its connection was closed for breaking the protocol. */
+	private gone(): boolean {
+		return this.closed || this.sock.destroyed;
+	}
 
 	/** Closes a connection that broke the protocol. */
 	private fail(why: string): void {
@@ -373,8 +380,9 @@ class BotConnection {
 	/** Connects the process's shards and relays their events. */
 	private async start(msg: BotMessage): Promise<void> {
 		const { relay, shardIds } = this;
-		if (!shardIds.length || this.manager)
+		if (!shardIds.length || this.starting)
 			throw new Error("start out of order");
+		this.starting = true;
 		let presence: GatewayPresenceUpdateData | null = null;
 		if (msg.presence != null) {
 			const checked = checkPresence(msg.presence);
@@ -382,6 +390,9 @@ class BotConnection {
 			presence = checked.value;
 		}
 		const count = await relay.loadShardCount();
+		// the process may have left (or broken the protocol) while Discord answered: its
+		// shards stay unconnected
+		if (this.gone()) return;
 		const m = new WebSocketManager({
 			token: relay.token,
 			intents: this.intents,
@@ -400,6 +411,12 @@ class BotConnection {
 		await m.connect();
 		// the identifies just used come off the budget
 		relay.refreshSessionBudget();
+		// it left while the shards connected: closing them then may not have stopped one
+		// still waiting to identify
+		if (this.gone()) {
+			await m.destroy({ code: 1000, reason: "bot process disconnected" });
+			return;
+		}
 		this.write({ t: "started" });
 	}
 

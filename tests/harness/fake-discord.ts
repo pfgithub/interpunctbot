@@ -670,6 +670,10 @@ export class FakeDiscord extends EventEmitter {
 
 	// ---------------------------------------------------------------- gateway (fake-discord/gateway.ts)
 
+	/** The shard id of each open, identified gateway socket. */
+	connectedShards(): number[] {
+		return this.gateway.connectedShards();
+	}
 	/** Sends a gateway event now, after any dispatchSoon events still waiting. */
 	dispatch(t: string, d: unknown): void {
 		this.gateway.dispatch(t, d);

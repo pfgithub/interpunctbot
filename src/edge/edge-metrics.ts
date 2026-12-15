@@ -7,6 +7,7 @@
 // no ids, no content. Each metric keeps at most 500 label combinations (src/lib/prometheus.ts).
 
 import http from "http";
+import { logger, type Logger } from "../observability/log";
 import { Counter, Gauge, Histogram, Registry } from "../lib/prometheus";
 import { REST_REFUSALS } from "./protocol";
 
@@ -146,7 +147,14 @@ export function render(): string {
 	return registry.render();
 }
 
-export function startEdgeMetrics(port: number): http.Server {
+/**
+ * Serves /metrics on localhost. A server that fails (its port taken) is logged, not
+ * thrown: the edge holds the shards and the token and runs on without its metrics.
+ */
+export function startEdgeMetrics(
+	port: number,
+	log: Logger = logger("edge metrics"),
+): http.Server {
 	const server = http.createServer((req, res) => {
 		if (req.method !== "GET" || req.url !== "/metrics") {
 			res.writeHead(404).end();
@@ -157,6 +165,7 @@ export function startEdgeMetrics(port: number): http.Server {
 			"content-type": "text/plain; version=0.0.4; charset=utf-8",
 		}).end(body);
 	});
+	server.on("error", (e) => log.error("server failed", { port, err: e }));
 	server.listen(port, "127.0.0.1");
 	return server;
 }

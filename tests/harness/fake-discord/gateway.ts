@@ -11,6 +11,11 @@ import type { MessageHandling } from "./waiting.ts";
 export class Gateway {
 	/** connected, identified gateway sockets and their [shard id, shard count] */
 	private readonly sockets = new Map<WebSocket, [number, number]>();
+
+	/** The shard id of each open, identified socket (a shard connected twice is listed twice). */
+	connectedShards(): number[] {
+		return [...this.sockets.values()].map(([shard]) => shard).sort();
+	}
 	private seq = 0;
 	/** dispatchSoon's events, not sent yet */
 	private pendingDispatches: [string, unknown][] = [];

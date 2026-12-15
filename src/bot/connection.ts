@@ -1,6 +1,7 @@
 import { logger } from "../observability/log";
 import * as metrics from "../observability/bot-metrics";
-import { createCore, type Core } from "../transport/core";
+import { Client as CoreClient } from "@discordjs/core";
+import type { Core } from "../transport/core";
 import { GuildState } from "../transport/guilds";
 import { EdgeGateway } from "../transport/edge-gateway";
 import { createRest } from "../transport/edge-rest";
@@ -50,7 +51,7 @@ export function createConnection(): Connection {
 			wait_ms: rl.timeToReset,
 		});
 	});
-	const core = createCore(rest, gateway);
+	const core: Core = new CoreClient({ rest, gateway });
 	return {
 		rest: new DiscordRest(rest),
 		gateway,
