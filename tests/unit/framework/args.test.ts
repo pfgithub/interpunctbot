@@ -12,7 +12,7 @@ import {
 	durationFromSlash,
 	durationFromText,
 } from "../../../src/bot/framework/duration";
-import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
+import { fakeGuildState, testCtx } from "../test-ctx";
 import { guildPayload, role } from "./helpers";
 
 const guilds = fakeGuildState("100", [

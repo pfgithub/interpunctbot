@@ -10,7 +10,7 @@ import type { Feature } from "../../../src/bot/framework/feature";
 import { Framework } from "../../../src/bot/framework/framework";
 import type { WireFile } from "../../../src/bot/framework/message";
 import { wireView, wireViewFiles } from "../../../src/bot/framework/view";
-import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
+import { fakeGuildState, testCtx } from "../test-ctx";
 import { memoryElements } from "./helpers";
 import { Collectors } from "../../../src/bot/framework/events";
 

@@ -9,12 +9,22 @@ const STACK =
 
 describe("errorFingerprint", () => {
 	it("separates two routes that share the message and the stack location", () => {
-		const close = errorFingerprint("background", "Missing Permissions", STACK, {
-			route: "close ticket",
-		});
-		const react = errorFingerprint("background", "Missing Permissions", STACK, {
-			route: "handle reactions",
-		});
+		const close = errorFingerprint(
+			"background",
+			"Missing Permissions",
+			STACK,
+			{
+				route: "close ticket",
+			},
+		);
+		const react = errorFingerprint(
+			"background",
+			"Missing Permissions",
+			STACK,
+			{
+				route: "handle reactions",
+			},
+		);
 		expect(close).not.toBe(react);
 		expect(
 			errorFingerprint("TEat2", "x", STACK, { kind: "send_pm" }),

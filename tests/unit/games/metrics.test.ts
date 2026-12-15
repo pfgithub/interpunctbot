@@ -7,7 +7,7 @@ import {
 	counted,
 } from "../../../src/bot/features/games/metrics";
 import { ticTacToe } from "../../../src/bot/features/games/ttt";
-import { testCtx } from "../../../src/bot/framework/testing";
+import { testCtx } from "../test-ctx";
 
 const sample = (line: string) =>
 	Number(

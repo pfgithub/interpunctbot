@@ -12,7 +12,7 @@ import {
 	place,
 } from "../../../src/bot/features/games/battleship/rules";
 import type { ElementStore } from "../../../src/bot/framework/elements";
-import { testCtx } from "../../../src/bot/framework/testing";
+import { testCtx } from "../test-ctx";
 import { memoryElements } from "../framework/helpers";
 
 const fleet = () => {

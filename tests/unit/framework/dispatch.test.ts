@@ -14,7 +14,7 @@ import {
 } from "../../../src/bot/framework/events";
 import type { BackgroundCtx } from "../../../src/bot/framework/timers";
 import type { Feature } from "../../../src/bot/framework/feature";
-import { testCtx } from "../../../src/bot/framework/testing";
+import { testCtx } from "../test-ctx";
 import {
 	parsePrefix,
 	TextRegistry,

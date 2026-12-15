@@ -1,8 +1,8 @@
 // A ctx for unit tests of handlers: guild state from gateway payloads (a real GuildState),
 // settings with the defaults of a fresh guild, and a Discord that records what was sent.
 
-import { GuildState } from "../../transport/guilds";
-import type { Core } from "../../transport/core";
+import { GuildState } from "../../src/transport/guilds";
+import type { Core } from "../../src/transport/core";
 import type {
 	Ctx,
 	DiscordUser,
@@ -14,12 +14,12 @@ import type {
 	NewChannel,
 	Surface,
 	TextCommandMessage,
-} from "./context";
-import { collectFor } from "./context";
-import type { ElementStore } from "./elements";
-import { Collectors } from "./events";
-import type { Text } from "./markup";
-import type { View } from "./view";
+} from "../../src/bot/framework/context";
+import { collectFor } from "../../src/bot/framework/context";
+import type { ElementStore } from "../../src/bot/framework/elements";
+import { Collectors } from "../../src/bot/framework/events";
+import type { Text } from "../../src/bot/framework/markup";
+import type { View } from "../../src/bot/framework/view";
 
 /** A GuildState fed with a READY for `botId` and one GUILD_CREATE per payload. */
 export function fakeGuildState(botId: string, guilds: unknown[]): GuildState {

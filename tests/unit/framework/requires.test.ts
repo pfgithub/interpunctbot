@@ -8,7 +8,7 @@ import {
 	denial,
 	type Requires,
 } from "../../../src/bot/framework/requires";
-import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
+import { fakeGuildState, testCtx } from "../test-ctx";
 import { guildPayload, role } from "./helpers";
 
 const ALL = Object.values(P).reduce((a, b) => a | b, 0n);

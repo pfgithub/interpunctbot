@@ -15,7 +15,7 @@ import {
 import type { Runtime } from "../../../src/bot/framework/context";
 import { internalErrorText } from "../../../src/bot/framework/errors";
 import { Framework } from "../../../src/bot/framework/framework";
-import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
+import { fakeGuildState, testCtx } from "../test-ctx";
 import { memoryElements } from "./helpers";
 import {
 	Collectors,

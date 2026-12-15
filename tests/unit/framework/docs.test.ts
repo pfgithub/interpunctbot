@@ -11,7 +11,7 @@ import {
 	usageErrorText,
 } from "../../../src/bot/framework/docs";
 import { reply } from "../../../src/bot/framework/response";
-import { testCtx } from "../../../src/bot/framework/testing";
+import { testCtx } from "../test-ctx";
 
 const docs = {
 	page: (path: string) =>
