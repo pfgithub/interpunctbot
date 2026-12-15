@@ -2,7 +2,6 @@
 // the elements table, the timed events, the docs registry (src/docs/registry.ts) and the usage
 // counters. The bot (src/bot/app.ts) builds it once; features never import this file.
 
-import * as d from "discord-api-types/v10";
 import type { DiscordRest } from "../../transport/discord-rest";
 import type { GuildState } from "../../transport/guilds";
 import type { TimedEvents } from "../../jobs/timed-events";
@@ -11,7 +10,6 @@ import type { UsageCounter } from "./usage";
 import { globalConfig } from "../../config";
 import { db } from "../../db/connection";
 import { reportError } from "../../observability/report-error";
-import { discordErrorCode } from "../../lib/discord-errors";
 import {
 	DocsRegistry,
 	errorDocsPage,
@@ -22,7 +20,6 @@ import {
 import { markupToDiscord } from "../../docs/markup/discord";
 import { markupToPlain } from "../../docs/markup/plain";
 import { HelpIndex } from "../../docs/help-index";
-import { logger } from "../../observability/log";
 import { FeatureRegistry, type Feature } from "./feature";
 import type { Runtime } from "./context";
 import { docsCommand } from "./docs";
@@ -32,8 +29,6 @@ import { Framework } from "./framework";
 import { createDiscordFacade } from "./discord-facade";
 import { env } from "../../env";
 import { seededRandom } from "../../lib/seeded-random";
-
-const log = logger("sensitive pictures");
 
 export type FrameworkDeps = {
 	rest: DiscordRest;
@@ -69,19 +64,9 @@ export function createFramework({
 	 * the bot (src/bot/app.ts) passes it the Message Update events.
 	 */
 	const sensitivePictures = new SensitivePictures(async (channelId, id) => {
-		log.warn("deleting a message Discord marked as sensitive", {
-			channel: channelId,
-			message: id,
+		await rest.call("DELETE /channels/:channel/messages/:message", {
+			params: { channel: channelId, message: id },
 		});
-		try {
-			await rest.call("DELETE /channels/:channel/messages/:message", {
-				params: { channel: channelId, message: id },
-			});
-		} catch (e) {
-			// already deleted
-			if (discordErrorCode(e) !== d.RESTJSONErrorCodes.UnknownMessage)
-				throw e;
-		}
 	});
 
 	const random = testRandom();
