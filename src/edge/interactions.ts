@@ -18,7 +18,7 @@ import * as metrics from "./edge-metrics";
 
 /** How long an interaction can still be answered; after that it counts as unanswered. */
 const MAX_AGE_MS = 15 * 60_000;
-/** Interactions followed at once; past this, new ones aren't measured. */
+/** Interactions followed at once: past this, new ones aren't measured, and the oldest token's channel is forgotten. */
 const MAX_PENDING = 20_000;
 
 /**
@@ -69,12 +69,15 @@ export class InteractionTracker {
 			channel?: { id?: unknown };
 		} | null;
 		const channel = i?.channel_id ?? i?.channel?.id;
-		if (
-			typeof i?.token === "string" &&
-			typeof channel === "string" &&
-			this.channels.size < MAX_PENDING
-		)
+		if (typeof i?.token === "string" && typeof channel === "string") {
+			// full: forget the oldest (a Map keeps insertion order), so a burst can't leave
+			// new interactions without a channel (their pings would count per token instead)
+			if (this.channels.size >= MAX_PENDING) {
+				const oldest = this.channels.keys().next();
+				if (!oldest.done) this.channels.delete(oldest.value);
+			}
 			this.channels.set(i.token, { at: this.now(), channel });
+		}
 		const id = i?.id;
 		if (typeof id !== "string" || this.pending.size >= MAX_PENDING) return;
 		this.pending.set(id, { at: this.now(), kind: interactionKind(d) });
