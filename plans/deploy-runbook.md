@@ -327,7 +327,7 @@ any path it doesn't have.
 ## Operating the server
 
 **Logs:** `journalctl -u interpunct` (bot), `-u postgresql`, `-u restic-backups-interpunct-db`,
-`-u interpunct-heartbeat`, `-u nixos-upgrade`. Journald keeps up to 2 GB / 1 month.
+`-u interpunct-heartbeat`, `-u interpunct-edge`. Journald keeps up to 2 GB / 1 month.
 
 **Restart:** `systemctl restart interpunct` restarts the bot processes (the edge keeps the
 gateway sessions; they resume). `systemctl restart interpunct-edge` reconnects the gateway
@@ -598,7 +598,8 @@ down; the edge down, and REST requests or mentions refused by its proxy; the gat
 budget below 25% (warning) or 5% (critical: a restart loop can lock the bot out for up to a
 day); no successful backup for 26 h; no heartbeat sent for 1 h. The backup alert also fires
 while backups aren't set up yet (no `restic-password`): that is on purpose. A critical
-alert silences the warnings for the same bot process. Alerts repeat every 6 h while firing and
+alert silences the warning about the same trouble: a shard whose gateway is down isn't also
+reported for reconnecting, and a used-up identify budget isn't also reported as low. Alerts repeat every 6 h while firing and
 post again when resolved. Check: `systemctl status alertmanager`; a test alert:
 `curl -XPOST -H 'Content-Type: application/json' localhost:9093/api/v2/alerts -d '[{"labels":{"alertname":"Test"}}]'`.
 
@@ -628,5 +629,5 @@ post again when resolved. Check: `systemctl status alertmanager`; a test alert:
   allowlist, mention rules and cap, rate caps), on the unix sockets of
   `interpunct-edge-gateway.socket` / `interpunct-edge-rest.socket`. Same sandbox, no
   writable state.
-- `interpunct-heartbeat.timer`, `restic-backups-interpunct-db.timer`, `nixos-upgrade.timer`,
+- `interpunct-heartbeat.timer`, `restic-backups-interpunct-db.timer`, and the host's
   `nix-gc.timer`.
