@@ -78,7 +78,8 @@ type Side = {
 };
 type State = { welcome: Side; goodbye: Side };
 
-type Msg = { t: "edit" | "save" | "preview"; w: Which } | { t: "settings" };
+type PanelPress =
+	{ t: "edit" | "save" | "preview"; w: Which } | { t: "settings" };
 
 const WHICH: Which[] = ["welcome", "goodbye"];
 
@@ -160,8 +161,8 @@ function card(ctx: GuildCtx, w: Which, s: Side) {
 	const status = s.message && s.channel ? `<#${s.channel}>` : "Off";
 	const warning = missing(ctx, s);
 	const accent = warning ? WARNING : s.message && s.channel ? ON : undefined;
-	return container<Msg>(accent === undefined ? {} : { accent }, [
-		section<Msg>(
+	return container<PanelPress>(accent === undefined ? {} : { accent }, [
+		section<PanelPress>(
 			[
 				raw(
 					`${words.icon} ${words.title} · ${status}\n-# ${
@@ -206,7 +207,7 @@ const warn = (text: string) => ({
 	response: reply(raw(text), { visibility: "private", tone: "warning" }),
 });
 
-export const messagesPanel = element<State, Msg, InServer>({
+export const messagesPanel = element<State, PanelPress, InServer>({
 	kind: "MEMBERMSGS",
 	home: (ctx) => sides(ctx),
 	openedBy: { slash: "msgs setup" },
@@ -222,14 +223,14 @@ export const messagesPanel = element<State, Msg, InServer>({
 		return which && t ? { t, w: which } : undefined;
 	},
 	render: (state, ctx) =>
-		layout<Msg>([
-			row<Msg>(
+		layout<PanelPress>([
+			row<PanelPress>(
 				button({ label: "‹ All settings", on: { t: "settings" } }),
 			),
 			...WHICH.map((w) => card(ctx, w, state[w])),
-			row<Msg>(
+			row<PanelPress>(
 				...WHICH.map((w) =>
-					button<Msg>({
+					button<PanelPress>({
 						label: `Preview ${w}`,
 						disabled: !state[w].message,
 						on: { t: "preview", w },
@@ -276,10 +277,14 @@ export const messagesPanel = element<State, Msg, InServer>({
 });
 
 /** The welcome or goodbye form; its submit goes to the panel or to Edit message's route. */
-function form(w: Which, s: Side, target: { on: Msg } | { customId: string }) {
+function form(
+	w: Which,
+	s: Side,
+	target: { on: PanelPress } | { customId: string },
+) {
 	const words = WORDS[w];
 	const code = s.design ? designCode(s.design) : undefined;
-	return modal<Msg>({
+	return modal<PanelPress>({
 		title: `${words.title} message`,
 		// whatever is submitted is saved: nothing to keep editing
 		keepDraft: false,

@@ -50,7 +50,7 @@ const log = logger("pinbottom");
 /** a channel's message as the page shows it: its text or design's texts, and the design */
 type Pin = { channel: ChannelId; message: string; design?: Design };
 type State = { pins: Pin[] };
-type Msg =
+type PanelPress =
 	| { t: "add" }
 	| { t: "edit"; i: number }
 	| { t: "stop"; i: number }
@@ -87,14 +87,16 @@ function preview(text: string): string {
 function render(state: State) {
 	const shown = state.pins.slice(0, SHOWN);
 	const hidden = state.pins.slice(SHOWN);
-	return layout<Msg>([
-		row<Msg>(button({ label: "‹ All settings", on: { t: "settings" } })),
+	return layout<PanelPress>([
+		row<PanelPress>(
+			button({ label: "‹ All settings", on: { t: "settings" } }),
+		),
 		textBlock(
 			raw(
 				"## 📌 Kept at the bottom\n-# A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).",
 			),
 		),
-		container<Msg>(
+		container<PanelPress>(
 			{},
 			shown.length
 				? shown.flatMap((p, i) => [
@@ -103,7 +105,7 @@ function render(state: State) {
 								`**<#${p.channel}>**${p.design ? " ✨" : ""}\n${preview(p.message)}`,
 							),
 						),
-						row<Msg>(
+						row<PanelPress>(
 							button({ label: "Edit", on: { t: "edit", i } }),
 							button({
 								label: "Stop",
@@ -129,7 +131,7 @@ function render(state: State) {
 					),
 				]
 			: []),
-		row<Msg>(
+		row<PanelPress>(
 			button({
 				label: "Keep a message at the bottom",
 				emoji: "📌",
@@ -140,9 +142,9 @@ function render(state: State) {
 	]);
 }
 
-function form(msg: Msg, pin?: Pin) {
+function form(msg: PanelPress, pin?: Pin) {
 	const value = pin ? boxValue(pin.message, pin.design) : "";
-	return modal<Msg>({
+	return modal<PanelPress>({
 		title: pin ? "Edit the message" : "Keep a message at the bottom",
 		keepDraft: false,
 		items: [
@@ -195,7 +197,7 @@ async function stop(ctx: GuildCtx, channelId: ChannelId) {
 			);
 }
 
-export const pinbottomPanel = element<State, Msg, InServer>({
+export const pinbottomPanel = element<State, PanelPress, InServer>({
 	kind: "PINBOTTOM",
 	home: (ctx) => load(ctx.guild.id),
 	openedBy: { slash: "msgs pinbottom", text: "pinbottom" },
