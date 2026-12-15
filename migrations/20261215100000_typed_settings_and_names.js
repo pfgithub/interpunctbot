@@ -27,9 +27,10 @@
 //   `{role}`), `providesAlias` → `alsoGives` (each a list of role ids, not of `{role}`).
 // timed_events
 // - `time` → `due_at`, `for_guild` → `guild_id`, `created_time` → `created_at`,
-//   `started_at_time` → `started_at`, `completed_at_time` → `completed_at`; its indexes are
-//   named after the table and their columns.
-// - Postgres: its key and id sequence lose the `_at2` of the table's old name, where a
+//   `started_at_time` → `started_at`, `completed_at_time` → `completed_at`, `search` → `key`
+//   (what finds an event to cancel it); its indexes are named after the table and their
+//   columns.
+// - Postgres: its primary key and id sequence lose the `_at2` of the table's old name, where a
 //   database has it (down leaves them).
 // error_reports
 // - `guild` → `guild_id`.
@@ -276,6 +277,7 @@ const RENAMED = [
 	["timed_events", "created_time", "created_at"],
 	["timed_events", "started_at_time", "started_at"],
 	["timed_events", "completed_at_time", "completed_at"],
+	["timed_events", "search", "key"],
 	["error_reports", "guild", "guild_id"],
 	["usage_daily", "shard", "process"],
 	["stats_daily", "shard", "process"],
@@ -283,7 +285,7 @@ const RENAMED = [
 
 /** timed_events' indexes: [old name, new name, columns, method] */
 const INDEXES = [
-	["idx_search", "idx_timed_events_search", ["search"], "hash"],
+	["idx_search", "idx_timed_events_key", ["key"], "hash"],
 	["idx_for_guild", "idx_timed_events_guild_id", ["guild_id"], "hash"],
 	["idx_time", "idx_timed_events_due_at", ["due_at"], "btree"],
 	[
@@ -386,12 +388,14 @@ async function renameIndexes(knex, back) {
 	for (const [oldName, newName, columns, method] of INDEXES) {
 		const from = String(back ? newName : oldName);
 		const to = String(back ? oldName : newName);
-		const cols = /** @type {string[]} */ (columns).map((c) =>
-			back && c === "guild_id"
-				? "for_guild"
-				: back && c === "due_at"
-					? "time"
-					: c,
+		// going back, the columns have their old names again
+		const cols = /** @type {string[]} */ (columns).map(
+			(c) =>
+				(back &&
+					RENAMED.find(
+						([t, , to]) => t === "timed_events" && to === c,
+					)?.[1]) ||
+				c,
 		);
 		if (isPostgres(knex))
 			await knex.raw("ALTER INDEX ?? RENAME TO ??", [from, to]);

@@ -476,11 +476,11 @@ describe("ticket commands", () => {
 			after: start,
 			match: /^🔒 Closed/,
 		});
-		const search = "TICKET_DELETE:" + channel.id;
+		const key = "TICKET_DELETE:" + channel.id;
 		await vi.waitFor(async () => {
 			const rows = await t.bot.query(
-				"select id from timed_events where search = ? and completed = ?",
-				[search, false],
+				"select id from timed_events where key = ? and completed = ?",
+				[key, false],
 			);
 			expect(rows).toHaveLength(1);
 		});
@@ -498,8 +498,8 @@ describe("ticket commands", () => {
 		start = t.discord.mark();
 		await t.bot.restart(async () => {
 			await t.bot.query(
-				"update timed_events set due_at = ? where search = ?",
-				[Date.now() - 1000, search],
+				"update timed_events set due_at = ? where key = ?",
+				[Date.now() - 1000, key],
 			);
 		});
 		await t.discord.waitForCall(

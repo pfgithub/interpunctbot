@@ -328,8 +328,8 @@ export interface Ctx {
 		payload: P,
 		opts: ScheduleOpts,
 	): Promise<void>;
-	/** Whether an event with this `search` is waiting to run (timers.ts). */
-	isScheduled(search: string): Promise<boolean>;
+	/** Whether an event with this `key` is waiting to run (timers.ts). */
+	isScheduled(key: string): Promise<boolean>;
 	/** The docs pages, for help and for answers that quote one (docsError) */
 	readonly docs: DocsLookup;
 	readonly collect: Collect;
@@ -413,10 +413,10 @@ export interface Runtime {
 		opts: ScheduleOpts,
 	): Promise<void>;
 	/**
-	 * Whether a stored event or one of this process's timers with this search is waiting
+	 * Whether a stored event or one of this process's timers with this key is waiting
 	 * (another process's timers aren't seen).
 	 */
-	isScheduled(search: string): Promise<boolean>;
+	isScheduled(key: string): Promise<boolean>;
 	now(): number;
 	/** ctx.random's source; Math.random when not given */
 	random?(): number;

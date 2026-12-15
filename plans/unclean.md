@@ -244,8 +244,6 @@ share or wants its own change:
   `dispatcher`): `tests/harness/quickrank.ts` has `quickrankSettings`.
 - **`ticket-logs.test.ts` makes an uploads channel** and checks nothing is posted there;
   nothing stores one any more.
-- **`timed_events.search`** names the column a timed event is found by (its kind and key);
-  a clearer name wants a migration.
 - **Games:** the retention metric's label is `games` though it counts elements; the random
   word trophies map and `pause.ts` are module-level maps (B).
 - **The demo's autodelete sample** points to removed commands (B).

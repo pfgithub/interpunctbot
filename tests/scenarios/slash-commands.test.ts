@@ -445,7 +445,7 @@ describe("slash commands", () => {
 				str("message", "later"),
 			]);
 			const rows = await t.bot.query(
-				"select id from timed_events where search = ?",
+				"select id from timed_events where key = ?",
 				["REMINDME:" + s.member.id],
 			);
 			expect(rows).toEqual([]);
@@ -459,7 +459,7 @@ describe("slash commands", () => {
 				str("message", "far future"),
 			]);
 			const rows = await t.bot.query<any>(
-				"select due_at, event, completed, status, search, created_at from timed_events where search = ?",
+				"select due_at, event, completed, status, key, created_at from timed_events where key = ?",
 				["REMINDME:" + s.member.id],
 			);
 			expect(rows).toHaveLength(1);

@@ -466,7 +466,7 @@ export function createFramework({
 			timedEvents.queue(
 				{
 					guildId,
-					search: opts.search,
+					key: opts.key,
 					content: {
 						kind: "feature",
 						event: kind,

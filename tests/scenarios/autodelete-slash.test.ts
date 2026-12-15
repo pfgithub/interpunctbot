@@ -428,11 +428,11 @@ describe("/autodelete", () => {
 		t.discord.userSends(s.auto, s.mod, "kept");
 		await new Promise((r) => setTimeout(r, 500));
 		expect(
-			await t.bot.query<{ search: string }>(
-				"select search from timed_events where guild_id = ?",
+			await t.bot.query<{ key: string }>(
+				"select key from timed_events where guild_id = ?",
 				[s.guild.id],
 			),
-		).toEqual([{ search: "AUTODELETE:" + muted.id }]);
+		).toEqual([{ key: "AUTODELETE:" + muted.id }]);
 	});
 
 	it("with three rules or more, a channel menu shows only the rules that delete in one channel", async () => {

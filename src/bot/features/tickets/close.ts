@@ -45,8 +45,8 @@ export const DEFAULT_DELETE_AFTER = 60 * 1000;
 // tickets this process is closing right now (two 🗑️ at once close once)
 const closing = new Set<string>();
 
-/** What finds a ticket's pending delete (timed_events.search). */
-function deleteSearch(channelId: string): string {
+/** What finds a ticket's pending delete (timed_events.key). */
+function deleteKey(channelId: string): string {
 	return "TICKET_DELETE:" + channelId;
 }
 
@@ -187,13 +187,13 @@ async function close(
 		ctx.schedule(
 			ticketDelete,
 			{ channel: channelId },
-			{ in: deleteAfter, search: deleteSearch(channelId) },
+			{ in: deleteAfter, key: deleteKey(channelId) },
 		);
 
 	if (topicMark(topic) === "closing" || isClosingName(channel.name ?? "")) {
 		// closing already: its delete is on the way, unless it was lost (a delete under a
 		// minute is a timer, gone after a restart), and then this closes it again
-		if (await ctx.isScheduled(deleteSearch(channelId))) return "closing";
+		if (await ctx.isScheduled(deleteKey(channelId))) return "closing";
 		await ctx.discord.send(channelId, notice);
 		await scheduleDelete();
 		return "closed";
