@@ -280,7 +280,7 @@ describe("timed events maintenance", () => {
 		const s = await setup();
 		const N = 1000;
 		const now = Date.now() - 1000;
-		const values: unknown[] = [];
+		const values: (string | number | boolean)[] = [];
 		const tuples: string[] = [];
 		for (let i = 0; i < N; i++) {
 			// messages that don't exist: Discord answers 10008, an expected result
