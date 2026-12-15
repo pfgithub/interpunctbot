@@ -19,13 +19,14 @@ import { createPlay } from "./play";
 import { createTrophies } from "./random-word/game";
 import { textCommand } from "./shared/game-command";
 import { expiredRockPaperScissors, oldGameIds } from "./old-buttons";
-import { counted } from "./metrics";
+import { counted, registerGameMetrics } from "./metrics";
 
 import { rockPaperScissors } from "./rock-paper-scissors/game";
 import { ticTacToe } from "./tic-tac-toe/game";
 
 /** The games feature, with its own state (random word's trophies) for this bot process. */
 export function games(): Feature {
+	registerGameMetrics();
 	const { play, gamePicker, startGame } = createPlay({
 		trophies: createTrophies(),
 	});
