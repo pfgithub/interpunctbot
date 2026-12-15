@@ -65,3 +65,12 @@ describe("env.testRandomSeed", () => {
 		expect(env.testRandomSeed).toBeUndefined();
 	});
 });
+
+describe("env.discordApiUrl", () => {
+	it("is discord.com's unless set", () => {
+		vi.stubEnv("DISCORD_API_URL", "");
+		expect(env.discordApiUrl).toBe("https://discord.com/api");
+		vi.stubEnv("DISCORD_API_URL", "http://127.0.0.1:1/api");
+		expect(env.discordApiUrl).toBe("http://127.0.0.1:1/api");
+	});
+});

@@ -128,9 +128,9 @@ export const env = {
 	get edgeMentionCap(): number | undefined {
 		return number("INTERPUNCT_EDGE_MENTION_CAP");
 	},
-	/** DISCORD_API_URL: Discord's API (the tests' fake Discord). Default: discord.com's. */
-	get discordApiUrl(): string | undefined {
-		return text("DISCORD_API_URL");
+	/** DISCORD_API_URL: Discord's API (the tests' fake Discord). Default: https://discord.com/api. */
+	get discordApiUrl(): string {
+		return text("DISCORD_API_URL") ?? "https://discord.com/api";
 	},
 	/** DISCORD_TOKEN: the bot token in development (production: a credential). Removed once read. */
 	takeDiscordToken(): string | undefined {
