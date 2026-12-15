@@ -11,7 +11,7 @@ import {
 	type Text,
 } from "../../framework";
 import { RULES_EMOJI } from "../games/shared/button-games";
-import { LOADING, label, markers, send, someRole, type Topic } from "./common";
+import { LOADING, label, markers, send, someRole, type Topic } from "./topic";
 
 /** A message of the label and then the sample's markdown (trusted: it's this file's). */
 const sample = (head: Text, markdown: string) =>

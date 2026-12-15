@@ -18,7 +18,7 @@ import {
 	thumbnail,
 	type Media,
 } from "../../framework";
-import { cdn, label, LOADING, markers, send, type Topic } from "./common";
+import { cdn, label, LOADING, markers, send, type Topic } from "./topic";
 import { press, sampleRoute } from "./route";
 
 const BLURPLE = 0x5865f2;

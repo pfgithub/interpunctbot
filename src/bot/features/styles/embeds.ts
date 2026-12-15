@@ -2,7 +2,7 @@
 // plain text and components v2 layouts.
 
 import { embed, md, none, raw } from "../../framework";
-import { cdn, label, markers, send, type Topic } from "./common";
+import { cdn, label, markers, send, type Topic } from "./topic";
 
 export const embedsTopic: Topic = {
 	summary:

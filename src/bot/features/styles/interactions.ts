@@ -28,7 +28,7 @@ import {
 	type Text,
 	type InServer,
 } from "../../framework";
-import { funOn, label, sleep, type Topic } from "./common";
+import { funOn, label, sleep, type Topic } from "./topic";
 
 type Form = "text" | "pickers" | "choices";
 const FORMS: Form[] = ["text", "pickers", "choices"];

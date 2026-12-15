@@ -11,7 +11,7 @@ import {
 	type InServer,
 } from "../../framework";
 import { code, beforeCommand } from "../../framework/naming";
-import { funOn, label, type Topic } from "./common";
+import { funOn, label, type Topic } from "./topic";
 import { sampleRoute } from "./route";
 
 type State = { prefix: string };

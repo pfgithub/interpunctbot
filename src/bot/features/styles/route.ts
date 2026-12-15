@@ -12,7 +12,7 @@ import {
 	type Ctx,
 	type Text,
 } from "../../framework";
-import { funOn } from "./common";
+import { funOn } from "./topic";
 import { ERRORS, errorSample } from "./errors";
 
 /** What was chosen in a select of this kind, as mentions (none ping) or as text. */

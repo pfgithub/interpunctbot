@@ -9,7 +9,7 @@ import {
 	rockPaperScissorsLobby,
 } from "../games/rock-paper-scissors/game";
 import { ticTacToe, ticTacToeLobby } from "../games/tic-tac-toe/game";
-import { label, send, type Topic } from "./common";
+import { label, send, type Topic } from "./topic";
 
 export const gamesTopic: Topic = {
 	summary:

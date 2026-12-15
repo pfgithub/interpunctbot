@@ -14,7 +14,7 @@ import {
 	type Button,
 } from "../../framework";
 import { RULES_EMOJI } from "../games/shared/button-games";
-import { label, send, someRole, type Topic } from "./common";
+import { label, send, someRole, type Topic } from "./topic";
 import { press, sampleRoute } from "./route";
 
 const chosen = (kind: string) => sampleRoute.id("s", kind);

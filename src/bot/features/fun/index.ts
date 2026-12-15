@@ -20,7 +20,7 @@ import { color, time } from "./tools";
 import { evalCommands } from "./eval";
 import { infoCommands } from "./info";
 import { minesweeperCommands } from "./minesweeper";
-import { funPages } from "./pages";
+import { funPages } from "./docs";
 import { reminder, remindmeCommands } from "./remindme";
 
 export const fun: Feature = {

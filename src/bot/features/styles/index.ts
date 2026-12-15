@@ -18,7 +18,7 @@ import {
 	type GuildCtx,
 } from "../../framework";
 import { nullProto } from "../../../lib/safekeys";
-import { funOn, type Topic } from "./common";
+import { funOn, type Topic } from "./topic";
 import { buttonsTopic } from "./components";
 import { embedsTopic } from "./embeds";
 import { ERRORS, errorSample } from "./errors";

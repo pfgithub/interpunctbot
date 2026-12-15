@@ -3,7 +3,7 @@
 // the reply markers as text commands send them (plans/ux-style.md T11, DF9).
 
 import { md, raw, reply, withWarnings } from "../../framework";
-import { label, send, type Topic } from "./common";
+import { label, send, type Topic } from "./topic";
 
 const LINKS =
 	"https://interpunct.info · https://discord.com/developers/docs/components/reference";
