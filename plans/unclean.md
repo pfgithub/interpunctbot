@@ -206,8 +206,6 @@ soccer's steps as a table, the help panel and battleship's `move` split by kind.
   browser test to pin them first (Playwright isn't a dependency and CI installs no
   browser); pure parts can move to a tested module the way `captions.ts` and
   `editor/controls.ts` did.
-- **Games:** `fun/inspirobot.ts` casts the response body to an async iterable because the
-  DOM `ReadableStream` type doesn't declare one.
 
 # Confirmation pass
 
