@@ -92,7 +92,6 @@ Found during the cleanup and not yet done. Small; any task touching the code can
 - The edge could drop `GUILD_CREATE` members other than the bot's before relaying (CPU and transient memory only).
 - Edge sockets use named pipes on native Windows (E2), not yet run on real Windows: on the first run, watch for "REST proxy listening on \\?\pipe\…". Check which npm Dependabot uses (the lockfile needs npm ≥ 11.11).
 - Data deletion: the schedule-insert retry is in memory, so a restart during a database outage loses that guild's deletion; a re-invite during process 0's deleting transaction plus a load in process 1 can re-cache deleted settings (a per-guild generation number would fix it). The reconciliation's `scheduled` metric counts ignored inserts; dry-run logs the full list on every start; no alert rule yet (E3).
-- `fake.heldResponses`: clearing the map doesn't release an already-held response.
 - The demo's WebSocket has no Origin check (any page in the browser can drive it); interaction payloads send `authorizing_integration_owners: {}` where Discord sends `{"0": guild_id}` (also in the tests' fake); `interaction_metadata` lacks target fields.
 - A failed reminder's error report lost `user_id`: needs a per-feature error-context hook in `timers.ts`.
 - Stored timed events run in process 0, often not the guild's owner; consider routing a feature's event to the owning process.
