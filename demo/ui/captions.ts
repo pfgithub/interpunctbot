@@ -21,13 +21,16 @@ type PaneSide = {
 	busy: boolean;
 };
 
+const BUSY = '<span class="busy">bot working…</span>';
+
 /** The line over a pane: which side it is (with more than one, or while it starts), and whether its bot is working. */
 export function paneHeadHtml(s: PaneSide, sides: number): string {
-	return sides > 1 || s.status !== "ready"
-		? `<b>${escapeHtml(s.label)}</b> ${escapeHtml(s.ref)}${s.busy ? ' <span class="busy">bot working…</span>' : ""}${s.error ? ` <span class="bad">${escapeHtml(s.error)}</span>` : ""}`
-		: s.busy
-			? '<span class="busy">bot working…</span>'
-			: "";
+	const busy = s.busy ? BUSY : "";
+	if (sides === 1 && s.status === "ready") return busy;
+	const error = s.error
+		? ` <span class="bad">${escapeHtml(s.error)}</span>`
+		: "";
+	return `<b>${escapeHtml(s.label)}</b> ${escapeHtml(s.ref)}${busy && ` ${busy}`}${error}`;
 }
 
 /** What the caption's right end says: the Next step hint once a step is done, or that the bot is answering. */
@@ -36,13 +39,9 @@ export function captionHint(
 	playing: boolean,
 	hasNext: boolean,
 ): string {
-	return c.past
-		? ""
-		: c.status === "done" && !playing && hasNext
-			? "Next step →"
-			: c.status === "running"
-				? "the bot is answering…"
-				: "";
+	if (c.past) return "";
+	if (c.status === "running") return "the bot is answering…";
+	return c.status === "done" && !playing && hasNext ? "Next step →" : "";
 }
 
 /** A move's caption text: the step's, with "2/3 · " when its side plays several steps in a row. */
@@ -50,14 +49,10 @@ export function moveText(
 	found: { text: string; count: number; nothing: boolean } | undefined,
 	index: number,
 ): string {
+	if (!found) return "";
 	// a side with nothing to do shows why on the page, so the caption stays short
-	const what =
-		found && found.nothing ? "nothing to do on this side" : found?.text;
-	return found
-		? found.count > 1
-			? `${index + 1}/${found.count} · ${what}`
-			: what!
-		: "";
+	const what = found.nothing ? "nothing to do on this side" : found.text;
+	return found.count > 1 ? `${index + 1}/${found.count} · ${what}` : what;
 }
 
 /** A finished move's note: the step's own once it passed, the error once it failed. */
@@ -66,7 +61,8 @@ export function resultNote(
 	stepNote: string | undefined,
 	error: string | undefined,
 ): { note?: string } {
-	return ok ? (stepNote ? { note: stepNote } : {}) : { note: error ?? "" };
+	if (!ok) return { note: error ?? "" };
+	return stepNote ? { note: stepNote } : {};
 }
 
 /** The Next step button's label. */
@@ -74,9 +70,6 @@ export function nextStepLabel(
 	phase: "idle" | "animating" | "running",
 	running: boolean,
 ): string {
-	return phase === "animating"
-		? "Skip animation ⏭"
-		: phase === "running" || running
-			? "Running…"
-			: "Next step ▶";
+	if (phase === "animating") return "Skip animation ⏭";
+	return phase === "running" || running ? "Running…" : "Next step ▶";
 }

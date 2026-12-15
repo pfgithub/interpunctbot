@@ -39,11 +39,9 @@ export const OPTION = {
 
 /** What a mention of an option of type `t` starts with: "#" for a channel, "@" for a user, role or mentionable. */
 export function mentionSigil(t: number | undefined): string {
-	return t === OPTION.CHANNEL
-		? "#"
-		: t === OPTION.USER || t === OPTION.ROLE || t === OPTION.MENTIONABLE
-			? "@"
-			: "";
+	if (t === OPTION.CHANNEL) return "#";
+	const mentions: number[] = [OPTION.USER, OPTION.ROLE, OPTION.MENTIONABLE];
+	return t !== undefined && mentions.includes(t) ? "@" : "";
 }
 
 const isSub = (o: OptionDef) =>
