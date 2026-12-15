@@ -9,10 +9,8 @@ import type { TimedEvents } from "../../jobs/timed-events";
 import type { Collectors } from "./events";
 import { globalConfig } from "../../config";
 import { db } from "../../db/knex";
-import {
-	discordErrorCode,
-	reportError,
-} from "../../observability/report-error";
+import { reportError } from "../../observability/report-error";
+import { discordErrorCode } from "../../lib/discord-errors";
 import {
 	addDocsWebPage,
 	commandDocsPath,

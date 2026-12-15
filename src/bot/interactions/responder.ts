@@ -6,7 +6,7 @@ import type { RawFile } from "@discordjs/rest";
 import type { Bot } from "../app";
 import { reportBackgroundFailure } from "../../observability/background";
 import { log } from "../../observability/log";
-import { discordErrorCode } from "../../observability/report-error";
+import { discordErrorCode } from "../../lib/discord-errors";
 import { snowflakeTime } from "../../lib/snowflake";
 import { interactionErrorText } from "../framework/errors";
 import type { Responder } from "../framework/interactions";

@@ -6,11 +6,8 @@ import {
 	eventKind,
 	readEventContent,
 } from "./run-timed-event";
-import {
-	ErrorContext,
-	isExpectedDiscordError,
-	reportError,
-} from "../observability/report-error";
+import { ErrorContext, reportError } from "../observability/report-error";
+import { isExpectedDiscordError } from "../lib/discord-errors";
 import { log } from "../observability/log";
 import * as metrics from "../observability/metrics";
 

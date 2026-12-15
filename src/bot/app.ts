@@ -40,10 +40,10 @@ import { runTimedEvent } from "../jobs/run-timed-event";
 import { startGameRetention } from "../jobs/retention";
 import { setRegisteredSlashCommands } from "../docs/slash-forms";
 import {
-	discordErrorCode,
 	reportError,
 	startErrorReportRetention,
 } from "../observability/report-error";
+import { discordErrorCode } from "../lib/discord-errors";
 import { startStats } from "../observability/db-stats";
 import { answerStatsRequests } from "../observability/stats-ipc";
 import { flushUsage, startUsage } from "../observability/command-usage";
