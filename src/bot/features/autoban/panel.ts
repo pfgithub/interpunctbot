@@ -4,9 +4,9 @@
 // it doesn't. The old `autoban add`, `autoban list` and `autoban clear` say where to go.
 
 import { backToSettings } from "../settings/back";
-import { callMarkdown, moved, type MovedTo } from "../channels/removed";
 import {
 	button,
+	callMarkdown,
 	command,
 	container,
 	element,
@@ -14,6 +14,7 @@ import {
 	labelled,
 	layout,
 	modal,
+	moved,
 	raw,
 	row,
 	select,
@@ -22,6 +23,7 @@ import {
 	type Command,
 	type GuildCtx,
 	type InServer,
+	type MovedTo,
 	type Response,
 } from "../../framework";
 import {

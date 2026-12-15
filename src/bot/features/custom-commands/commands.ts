@@ -5,19 +5,21 @@
 
 import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
 import {
-	inServer,
 	arg,
+	callMarkdown,
 	command,
-	type Command,
 	escapeNoPings,
 	fail,
+	inServer,
+	moved,
 	raw,
 	reply,
+	type Command,
 	type GuildCtx,
 	type InServer,
+	type MovedTo,
 } from "../../framework";
 import { code } from "../../framework/naming";
-import { callMarkdown, moved, type MovedTo } from "../channels/removed";
 import { panelCommand } from "./panel";
 import { loadCustomCommands, updateCustomCommands } from "./storage";
 import { listTexts, typedName } from "./texts";

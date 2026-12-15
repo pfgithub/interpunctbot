@@ -16,6 +16,14 @@ export {
 export type { ChannelArg, Choice, EmojiArg, RoleArg, UserArg } from "./args";
 export type { Ask } from "../../db/skipped-asks";
 export { command, notice, slashGroup } from "./command";
+export {
+	callMarkdown,
+	moved,
+	removed,
+	renamed,
+	retired,
+	type MovedTo,
+} from "./notices";
 export type { Command, CommandDocs } from "./command";
 export type { Install, Localizations } from "./command";
 export { inServer } from "./context";

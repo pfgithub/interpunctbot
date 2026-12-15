@@ -2,14 +2,15 @@
 // `autodelete` does; `add` and `remove` say where rules are set up; `restrict` and `bypass`,
 // never finished, say what to use instead. None has a slash form.
 
-import { command, type Command } from "../../framework";
-import { openPanel, panelCommand } from "./panel";
 import {
 	callMarkdown,
+	command,
 	moved,
 	removed,
+	type Command,
 	type MovedTo,
-} from "../channels/removed";
+} from "../../framework";
+import { openPanel, panelCommand } from "./panel";
 
 const IN_THE_PANEL: MovedTo = async (ctx) =>
 	`Autodelete rules are set up in one place now: ${await callMarkdown(ctx, panelCommand)}, then **Add a rule**, or **Edit** on a rule to change or remove it.`;

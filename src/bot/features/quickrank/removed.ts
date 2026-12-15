@@ -2,7 +2,7 @@
 // named|time|reaction|provides`, `quickrank set role`, `quickrank remove role`,
 // `quickrank list`): typing one says where it went. They have no slash forms.
 
-import { callMarkdown, moved, type MovedTo } from "../channels/removed";
+import { callMarkdown, moved, type MovedTo } from "../../framework";
 import { quickrankCommand } from "./panel";
 
 const IN_THE_PANEL: MovedTo = async (ctx) =>
