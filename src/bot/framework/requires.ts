@@ -23,8 +23,13 @@ export type RunnerPerm =
 	| "manage_messages_here" // Manage Messages in this channel
 	| "ban_members"
 	| "bot_owner";
-type BotPerm =
-	"manage_channels" | "manage_emoji" | "manage_messages" | "ban_members";
+export type BotPerm =
+	| "manage_channels"
+	| "manage_emoji"
+	| "manage_messages"
+	| "ban_members"
+	| "add_reactions"
+	| "use_external_emojis";
 
 export type Requires = {
 	/** not in DMs */
@@ -70,6 +75,11 @@ const PERMISSIONS: {
 		inChannel: true,
 	},
 	ban_members: { bit: P.BanMembers, name: "Ban Members" },
+	add_reactions: { bit: P.AddReactions, name: "Add Reactions" },
+	use_external_emojis: {
+		bit: P.UseExternalEmojis,
+		name: "Use External Emojis",
+	},
 };
 
 /** A runner or bot permission's bit (Discord's permission flag). */

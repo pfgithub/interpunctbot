@@ -1,30 +1,25 @@
-// The games' refusal when the bot lacks a permission in the channel, with the game's help
-// page.
+// The games' refusal when the bot lacks a permission in the channel: the framework's own
+// words for a missing bot permission (requires.ts), checked here because a game starts
+// from the game picker, not from a command with `requires`.
 
-import { hasPermissions } from "../../../../lib/permissions";
 import {
-	docsUrl,
+	denial,
 	fail,
-	raw,
+	type BotPerm,
 	type Ctx,
 	type Response,
 } from "../../../framework";
 
 /**
- * "I need permission to `<permission>` here to <toDo>", when the bot lacks `flag` in the
- * channel (only in a server, where the bot's permissions are known); undefined if it has it.
+ * The refusal when the bot lacks `perm` in this channel, saying it's needed to `action`
+ * ("play trivia"); undefined if it has it, or outside a server (nothing to check there).
  */
-export function missingPermission(
+export async function botNeeds(
 	ctx: Ctx,
-	need: { flag: bigint; permission: string; toDo: string; helpPath: string },
-): Response | undefined {
-	const perms = ctx.guild
-		? ctx.guilds.botPermissionsFor(ctx.channelId)
-		: undefined;
-	if (hasPermissions(perms, need.flag) !== false) return undefined;
-	return fail(
-		raw(
-			`I need permission to \`${need.permission}\` here to ${need.toDo}\n> ${docsUrl(need.helpPath)}`,
-		),
-	);
+	perm: BotPerm,
+	action: string,
+): Promise<Response | undefined> {
+	if (!ctx.guild) return undefined;
+	const refused = await denial(ctx, { bot: [perm] }, action);
+	return refused ? fail(refused) : undefined;
 }

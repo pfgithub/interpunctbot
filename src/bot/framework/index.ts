@@ -135,7 +135,7 @@ export type { ChoiceOption, ModalInput, ModalItem } from "./modal";
 export { cantPostIn, checkRequires, denial, roleDisplay } from "./requires";
 export { canManageRole, cantGiveRole, manageRoleError } from "./roles";
 export type { RoleRefusal } from "./roles";
-export type { InServer, Requires, RunnerPerm } from "./requires";
+export type { BotPerm, InServer, Requires, RunnerPerm } from "./requires";
 export type { TextFallback } from "./text";
 export {
 	answerFirst,
