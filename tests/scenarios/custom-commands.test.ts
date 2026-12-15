@@ -316,15 +316,6 @@ describe("custom commands and quote lists", () => {
 		});
 	});
 
-	describe("unknown command help fallback", () => {
-		it("`ip!customcommands` (a docs page, not a command) shows the help page", async () => {
-			const s = await setup();
-			expect(
-				await run(s.general, s.member, "ip!customcommands"),
-			).toMatchSnapshot();
-		});
-	});
-
 	describe("running a saved reply, and the commands in DMs", () => {
 		it("a name with a space runs; the text keeps its lines; mentions in it don't ping", async () => {
 			const s = await setup((member) => ({

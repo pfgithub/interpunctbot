@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`custom commands and quote lists > unknown command help fallback > \`ip!customcommands\` (a docs page, not a command) shows the help page 1`] = `
+exports[`dispatcher > a help page by its words > \`ip!customcommands\` (a docs page, not a command) shows the help page 1`] = `
 [
   "<@<user:member>>, ## Custom commands
 

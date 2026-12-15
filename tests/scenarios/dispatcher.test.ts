@@ -347,6 +347,15 @@ describe("dispatcher", () => {
 		});
 	});
 
+	describe("a help page by its words", () => {
+		it("`ip!customcommands` (a docs page, not a command) shows the help page", async () => {
+			const s = await setup();
+			expect(
+				await run(s.general, s.member, "ip!customcommands"),
+			).toMatchSnapshot();
+		});
+	});
+
 	describe("DMs", () => {
 		it("the unknown-command reply names help by its slash mention, and in DMs shows the default prefix", async () => {
 			const s = await setup();
