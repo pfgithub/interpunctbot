@@ -1,6 +1,7 @@
 // Infinite tic tac toe: three in a row on an endless board; you play in the 3×3 area around
 // the last move, and your move becomes the centre of the next one.
 
+import { gameOverLine } from "../shared/game-over";
 import { GAME_KINDS } from "../shared/kinds";
 import { element } from "../../../framework";
 import { drawGrid, inARow, createGrid, range } from "../shared/grid";
@@ -112,11 +113,16 @@ function heading(state: Playing): string {
 	const { X, O } = state.players;
 	if (!state.over)
 		return `<@${state.players[state.turn]}>'s turn (${state.turn})`;
-	const result =
+	return gameOverLine(
 		state.over.winner === "Tie"
-			? "Tie"
-			: `Winner: <@${state.players[state.over.winner]}>`;
-	return `${result} (${state.over.reason}). Players: X: <@${X}>, O: <@${O}>`;
+			? undefined
+			: state.players[state.over.winner],
+		state.over.reason,
+		[
+			{ mark: "X", id: X },
+			{ mark: "O", id: O },
+		],
+	);
 }
 
 /** A mark's button colour. */

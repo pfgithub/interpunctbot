@@ -4287,7 +4287,7 @@ exports[`games on the wire > checkers 1`] = `
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:0> You can't do that.",
+        "content": "<:error:0> You can't make that move.",
         "flags": 64,
       },
       "type": 4,
@@ -5063,7 +5063,7 @@ Try to be the last player to take a circle.",
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:0> It's not your turn",
+        "content": "<:error:0> It's not your turn.",
         "flags": 64,
       },
       "type": 4,
@@ -5236,7 +5236,7 @@ Try to be the last player to take a circle.",
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:0> It's not your turn",
+        "content": "<:error:0> It's not your turn.",
         "flags": 64,
       },
       "type": 4,
@@ -5925,7 +5925,7 @@ Try to get 4 in a row in any direction, including diagonal.",
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:0> You can't do that.",
+        "content": "<:error:0> You can't make that move.",
         "flags": 64,
       },
       "type": 4,
@@ -8023,7 +8023,7 @@ If you get the ball stuck, your opponent wins.",
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:0> You can't do that.",
+        "content": "<:error:0> You can't make that move.",
         "flags": 64,
       },
       "type": 4,
@@ -8659,7 +8659,7 @@ exports[`games on the wire > tic tac toe 1`] = `
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:0> It's not your turn",
+        "content": "<:error:0> It's not your turn.",
         "flags": 64,
       },
       "type": 4,
@@ -8775,7 +8775,7 @@ exports[`games on the wire > tic tac toe 1`] = `
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:0> It's not your turn",
+        "content": "<:error:0> It's not your turn.",
         "flags": 64,
       },
       "type": 4,
@@ -8792,7 +8792,7 @@ exports[`games on the wire > tic tac toe 1`] = `
           {
             "components": [
               {
-                "content": "<@<user:alice>> won! (Other player gave up). Players: X <@<user:alice>>, O: <@<user:bob>>",
+                "content": "<@<user:alice>> won! (Other player gave up). Players: X <@<user:alice>>, O <@<user:bob>>",
                 "type": 10,
               },
               {
@@ -8890,7 +8890,7 @@ exports[`games on the wire > tic tac toe 1`] = `
           {
             "components": [
               {
-                "content": "<@<user:alice>> won! (Other player gave up). Players: X <@<user:alice>>, O: <@<user:bob>>",
+                "content": "<@<user:alice>> won! (Other player gave up). Players: X <@<user:alice>>, O <@<user:bob>>",
                 "type": 10,
               },
               {
@@ -9413,7 +9413,7 @@ exports[`games on the wire > ultimate tic tac toe 1`] = `
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:0> You can't do that.",
+        "content": "<:error:0> You can't make that move.",
         "flags": 64,
       },
       "type": 4,

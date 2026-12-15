@@ -125,7 +125,7 @@ describe("battleship", () => {
 		`);
 
 		const outsider = await press(game, s.carol, "board");
-		expect(textOf(outsider.data)).toMatch(/You're not in this game$/);
+		expect(textOf(outsider.data)).toMatch(/You're not in this game\.$/);
 
 		const aliceBoard = await openBoard(s.general, game, s.alice);
 		expect(t.discord.redact(textOf(aliceBoard))).toMatchInlineSnapshot(`

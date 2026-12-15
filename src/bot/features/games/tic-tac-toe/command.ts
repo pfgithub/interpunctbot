@@ -14,7 +14,7 @@ export const ticTacToeCommand: GameCommand = {
 				out: "{Bold|Tic Tac Toe}\n{Atmention|alice} wants to play. Anyone can join. (with Join and Cancel buttons)",
 			},
 			{
-				custom: "After a win:\n{ExampleBotMessage|{Atmention|alice} won! (Three in a row). Players: X {Atmention|alice}, O: {Atmention|bob}}",
+				custom: "After a win:\n{ExampleBotMessage|{Atmention|alice} won! (Three in a row). Players: X {Atmention|alice}, O {Atmention|bob}}",
 			},
 		],
 	},

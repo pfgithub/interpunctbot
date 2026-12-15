@@ -46,7 +46,7 @@ function build(
 		...(disabled === undefined ? {} : { disabled }),
 		press: (ctx) =>
 			state.initiator !== ctx.user.id
-				? refuse("This isn't your game")
+				? refuse("This isn't your game.")
 				: press(),
 	});
 	const grid = createGrid(11, 11, (x, y) => {

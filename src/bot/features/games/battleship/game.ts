@@ -8,6 +8,7 @@
 // was at its last press; ↻ (or any button) brings it up to date. If editing the public
 // message fails, a press on it redraws it first.
 
+import { gameOverLine } from "../shared/game-over";
 import { GAME_KINDS, OTHER_KINDS } from "../shared/kinds";
 import { element, type Ctx, type Row } from "../../../framework";
 import { logger } from "../../../../observability/log";
@@ -195,7 +196,10 @@ function renderGame(state: BattleshipState) {
 	if (state.phase === "over") {
 		const w = state.winner!;
 		lines.push(
-			`<@${state.players[w.seat]}> won! (${w.reason}). Players: <@${a}>, <@${b}>`,
+			gameOverLine(state.players[w.seat], w.reason, [
+				{ id: a },
+				{ id: b },
+			]),
 		);
 	} else lines.push(`<@${a}> vs <@${b}>`);
 	if (state.last) lines.push(state.last);
@@ -247,7 +251,7 @@ export const battleship: Game<BattleshipState> = element<
 		if (state.phase === "joining" || state.phase === "canceled")
 			return over();
 		const seat = seatIn(state, by);
-		if (seat === undefined) return refuse("You're not in this game");
+		if (seat === undefined) return refuse("You're not in this game.");
 		if (name === "board")
 			return {
 				response: await battleshipPlayerBoard.create(
@@ -276,7 +280,7 @@ export const battleship: Game<BattleshipState> = element<
 				},
 			};
 		}
-		return unsupported(name);
+		return unsupported();
 	},
 });
 
