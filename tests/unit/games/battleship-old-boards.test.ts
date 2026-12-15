@@ -38,21 +38,21 @@ describe("old battleship boards", () => {
 		expect(state).toEqual(placingCarrier());
 	});
 
-	it("KNOWN BUG: Fire from an older render, with no crosshair now, throws", async () => {
+	it("Fire from an older render, with no crosshair now, changes nothing", async () => {
 		// the Fire button is disabled while nothing is aimed at, but an older render's
-		// Fire still runs, and reads the square at (undefined, undefined)
+		// Fire still runs
 		const state: BattleshipOldBoardState = {
 			...placingCarrier(),
 			crosshair: {},
 			who: "their_board",
 			placing_ship: undefined,
 		};
-		await expect(
-			battleshipOldBoard.update(
-				state,
-				"FIRE",
-				testCtx({ userId: PLAYER }),
-			),
-		).rejects.toThrow(TypeError);
+		const update = await battleshipOldBoard.update(
+			structuredClone(state),
+			"FIRE",
+			testCtx({ userId: PLAYER }),
+		);
+		if (!("state" in update) || !update.state) throw new Error("no state");
+		expect(update.state).toEqual(state);
 	});
 });
