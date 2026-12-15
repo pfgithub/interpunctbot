@@ -29,7 +29,7 @@
     - `sub`/`str` option builders, the `POST_MSG` route constant, `sleep` and the bot's role by name: `tests/harness/helpers.ts` has them now, and five files use it; the rest still have their own copies.
     - Role positions set by hand 30 times, with a workaround to tell the bot.
 - **The fake Discord is weakly typed**: about 36 `any`, untyped components, and an untyped `RecordedCall.body`.
-- **Ticket tests are spread over 7 files with overlapping cases** (`tickets.test.ts` and `ticket-commands.test.ts` set up the same way), and `openTicket` is defined 3 times (`tickets`, `ticket-commands`, `quickrank-ticket`). `buttons-panels.test.ts` duplicates `button-games`; `message-tools` also covers `info` and `randomword`.
+- **Overlapping test files:** `buttons-panels.test.ts` duplicates `button-games`; `message-tools` also covers `info` and `randomword`.
 - **Wire snapshots are too big to review**: 12k and 9k lines. Render the components compactly.
 - **The unit-test layout is inconsistent:**
     - The framework test harness is written 4 times.

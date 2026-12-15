@@ -1,22 +1,138 @@
-// Tickets from a test: the Open a ticket button, posted the way a server posts it (the
-// /ticket panel's Post the button), opening a ticket with it or with the invitation's
-// reaction, and the stored ticket settings.
+// Tickets from a test: a server set up for tickets, the Open a ticket button, posted the
+// way a server posts it (the /ticket panel's Post the button), opening a ticket with it or
+// with the invitation's reaction, and the stored ticket settings.
 
 import { findButton, type Component } from "../../demo/flow/view";
 import { dbJson, type BotProcess } from "./bot";
-import type {
-	FakeChannel,
-	FakeDiscord,
-	FakeGuild,
-	FakeMessage,
-	FakeUser,
-	RecordedCall,
+import {
+	Perm,
+	type FakeChannel,
+	type FakeDiscord,
+	type FakeGuild,
+	type FakeMessage,
+	type FakeUser,
+	type RecordedCall,
 } from "./fake-discord";
 import { Panel } from "./panels";
 
 const CREATE_CHANNEL = "POST /guilds/:guild_id/channels";
 const PUT_REACTION =
 	"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me";
+
+/** A server with a ticket category and an invitation to react on (setUpTicketServer). */
+export type TicketServer = {
+	guild: FakeGuild;
+	owner: FakeUser;
+	member: FakeUser;
+	config: FakeChannel;
+	requests: FakeChannel;
+	category: FakeChannel;
+	transcripts: FakeChannel;
+	invitation: FakeMessage;
+	botRole: { id: string };
+};
+
+export type TicketServerOptions = {
+	/**
+	 * Ticket settings stored before the bot sees the guild, over those of a server that set
+	 * tickets up before the /ticket panel (an invitation to react on, a welcome message, a
+	 * delete time of a second); without it, tickets aren't set up.
+	 */
+	stored?:
+		| Record<string, unknown>
+		| ((s: { transcripts: FakeChannel }) => Record<string, unknown>);
+	botPermissions?: bigint;
+	/**
+	 * Who sees the category: hidden from @everyone and shown to the bot (the default), shown
+	 * to everyone, hidden from both, or no overwrites at all.
+	 */
+	categoryAccess?: "hidden" | "visible" | "hidden-from-bot" | "none";
+	/** more overwrites on a channel, given the bot's role id */
+	configOverwrites?: (botRole: string) => object[];
+	categoryOverwrites?: (botRole: string) => object[];
+	requestsOverwrites?: (botRole: string) => object[];
+	transcriptsOverwrites?: (botRole: string) => object[];
+};
+
+/** A server set up for tickets: #config, #rank-requests with the invitation, the TICKETS category and #transcripts. */
+export async function setUpTicketServer(
+	discord: FakeDiscord,
+	bot: BotProcess,
+	opts: TicketServerOptions = {},
+): Promise<TicketServer> {
+	const guild = discord.createGuild({ botPermissions: opts.botPermissions });
+	const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+	const more = (f: ((botRole: string) => object[]) | undefined) =>
+		(f?.(botRole.id) ?? []) as never[];
+	const config = guild.addChannel("config", {
+		overwrites: more(opts.configOverwrites),
+	});
+	const requests = guild.addChannel("rank-requests", {
+		overwrites: more(opts.requestsOverwrites),
+	});
+	const access = opts.categoryAccess ?? "hidden";
+	const everyone = {
+		id: guild.id,
+		type: 0 as const,
+		allow: access === "visible" ? Perm.ViewChannel : 0n,
+		deny: access === "visible" ? 0n : Perm.ViewChannel,
+	};
+	const bots = {
+		id: botRole.id,
+		type: 0 as const,
+		allow: Perm.ViewChannel,
+		deny: 0n,
+	};
+	const category = guild.addChannel("TICKETS", {
+		type: 4,
+		overwrites: [
+			...(access === "none" ? [] : [everyone]),
+			...(access === "hidden" ? [bots] : []),
+			...more(opts.categoryOverwrites),
+		],
+	});
+	const transcripts = guild.addChannel("transcripts", {
+		overwrites: more(opts.transcriptsOverwrites),
+	});
+	const member = discord.makeUser("member");
+	guild.addMember(member);
+	const invitation = discord.existingMessage(
+		requests,
+		guild.owner,
+		"React 📬 to request a rank.",
+	);
+	const extra =
+		typeof opts.stored === "function"
+			? opts.stored({ transcripts })
+			: opts.stored;
+	if (extra) {
+		const settings = {
+			category: category.id,
+			invitation: { channel: requests.id, message: invitation.id },
+			welcome: "Please describe your request.",
+			welcomeMentions: { parse: [], users: [], roles: [] },
+			deleteAfter: 1000,
+			dmOnClose: true,
+			...extra,
+		};
+		await bot.query(
+			"insert into guilds (id, prefix, ticket) values (?, ?, ?)",
+			[guild.id, "ip!", JSON.stringify(settings)],
+		);
+	}
+	discord.deliverGuild(guild);
+	return {
+		guild,
+		owner: guild.owner,
+		member,
+		config,
+		requests,
+		category,
+		transcripts,
+		invitation,
+		botRole,
+	};
+}
 
 /** The ticket settings stored for the guild (src/bot/features/tickets/storage.ts), if any. */
 export async function storedTicketSettings(
