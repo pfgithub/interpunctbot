@@ -12,10 +12,20 @@ import { DiscordError, type SentJson } from "./protocol.ts";
  * never removed, and a v2 message gets no content or embeds. Throws Discord's 400.
  */
 export function checkMessageBody(body: SentJson, existing?: FakeMessage) {
-	const V2 = 1 << 15;
-	const invalid = (why: string): never => {
-		throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
-	};
+	const v2 = checkV2Flag(body, existing);
+	checkLimits(body);
+	checkRows(body?.components, v2);
+}
+
+const V2 = 1 << 15;
+
+/** Discord's 400 Invalid Form Body, saying why. */
+const invalid = (why: string): never => {
+	throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
+};
+
+/** The v2 flag rules of checkMessageBody; returns whether the message is v2 after it. */
+function checkV2Flag(body: SentJson, existing?: FakeMessage): boolean {
 	const hasContent = body?.content != null && body.content !== "";
 	const hasEmbeds = Array.isArray(body?.embeds) && body.embeds.length > 0;
 	const setsV2 = ((body?.flags ?? 0) & V2) !== 0;
@@ -24,18 +34,22 @@ export function checkMessageBody(body: SentJson, existing?: FakeMessage) {
 		invalid("IS_COMPONENTS_V2 can't be removed");
 	if (v2 && (hasContent || hasEmbeds || body?.poll != null))
 		invalid("a components v2 message has no content, embeds or poll");
-	if (existing && !(existing.flags & V2) && setsV2) {
-		// JSON has no undefined: the key must be there, as null
-		if (
-			existing.content !== "" &&
-			!("content" in body && body.content == null)
-		)
-			invalid("setting IS_COMPONENTS_V2 needs content: null");
-		if (existing.embeds.length > 0 && !Array.isArray(body.embeds))
-			invalid("setting IS_COMPONENTS_V2 needs embeds: []");
-	}
-	checkLimits(body, invalid);
-	const components: SentJson[] | undefined = body?.components;
+	if (existing && !(existing.flags & V2) && setsV2)
+		checkSwitchToV2(body, existing);
+	return v2;
+}
+
+/** An edit that sets the v2 flag clears the content and embeds the message has. */
+function checkSwitchToV2(body: SentJson, existing: FakeMessage) {
+	// JSON has no undefined: the key must be there, as null
+	if (existing.content !== "" && !("content" in body && body.content == null))
+		invalid("setting IS_COMPONENTS_V2 needs content: null");
+	if (existing.embeds.length > 0 && !Array.isArray(body.embeds))
+		invalid("setting IS_COMPONENTS_V2 needs embeds: []");
+}
+
+/** The top-level component rules: 5 action rows (legacy) or 40 components (v2). */
+function checkRows(components: SentJson[] | undefined, v2: boolean) {
 	if (!components) return;
 	if (!v2 && components.length > 5) invalid("more than 5 action rows");
 	const count = (list: SentJson[]): number =>
@@ -57,7 +71,7 @@ export function checkMessageBody(body: SentJson, existing?: FakeMessage) {
  * Limits", components/reference.mdx): content, embeds, and every button and select
  * however deep (action rows, sections, containers).
  */
-function checkLimits(body: SentJson, invalid: (why: string) => never) {
+function checkLimits(body: SentJson) {
 	const over = (what: string, value: unknown, max: number) => {
 		if (typeof value === "string" && value.length > max)
 			invalid(`${what}: Must be ${max} or fewer in length.`);
@@ -111,9 +125,6 @@ function checkLimits(body: SentJson, invalid: (why: string) => never) {
 
 /** Discord's limits on a modal (type 9 callback): title, custom_id, labels. */
 export function checkModal(data: SentJson) {
-	const invalid = (why: string): never => {
-		throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
-	};
 	const over = (what: string, value: unknown, max: number) => {
 		if (typeof value === "string" && value.length > max)
 			invalid(`${what}: Must be ${max} or fewer in length.`);
@@ -136,9 +147,6 @@ export function checkModal(data: SentJson) {
 /** Discord's limits on autocomplete choices (type 8 callback). */
 export function checkChoices(data: SentJson) {
 	const choices: SentJson[] = data?.choices ?? [];
-	const invalid = (why: string): never => {
-		throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
-	};
 	if (choices.length > 25) invalid("choices: more than 25");
 	for (const c of choices) {
 		if (

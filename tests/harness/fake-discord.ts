@@ -1451,71 +1451,9 @@ export class FakeDiscord extends EventEmitter {
 		res: http.ServerResponse,
 	): Promise<void> {
 		const url = new URL(req.url ?? "/", this.baseUrl);
-		const chunks: Buffer[] = [];
-		for await (const c of req) chunks.push(c as Buffer);
-		const rawBuf = Buffer.concat(chunks);
-		const raw = rawBuf.toString("utf8");
-		let body: SentJson = undefined;
-		if (raw) {
-			const ct = req.headers["content-type"] ?? "";
-			if (ct.includes("application/json")) {
-				body = JSON.parse(raw);
-			} else if (ct.includes("multipart/form-data")) {
-				// file uploads: payload_json + files[n]. Files are kept as text in body._files.
-				const form = await new Response(rawBuf, {
-					headers: { "content-type": ct },
-					// eslint-disable-next-line @typescript-eslint/no-deprecated -- enough for the fake's uploads
-				}).formData();
-				const payload = form.get("payload_json");
-				body = JSON.parse(typeof payload === "string" ? payload : "{}");
-				body._files = [];
-				for (const [field, value] of form.entries()) {
-					if (field === "payload_json" || typeof value === "string")
-						continue;
-					body._files.push({
-						field,
-						filename: value.name,
-						content: await value.text(),
-					});
-				}
-			} else {
-				body = { _raw: raw, _contentType: ct };
-			}
-		}
+		const { raw, body } = await readBody(req);
 		if (url.pathname.startsWith("/__external/")) {
-			// stubbed third-party HTTP (see no-network.cjs)
-			const key = url.pathname.slice("/__external/".length) + url.search;
-			this.externalCalls.push({
-				method: req.method ?? "GET",
-				url: "https://" + key,
-				body: raw,
-			});
-			// exact key, else the longest "prefix*" key that matches
-			const stub =
-				this.external.get(key) ??
-				[...this.external.entries()]
-					.filter(
-						([k]) =>
-							k.endsWith("*") && key.startsWith(k.slice(0, -1)),
-					)
-					.sort(([a], [b]) => b.length - a.length)[0]?.[1];
-			if (!stub)
-				this.unhandled.push({
-					method: req.method ?? "GET",
-					path: "https://" + key,
-					route: `EXTERNAL ${key}`,
-					params: {},
-					query: {},
-					body: raw,
-					status: 404,
-					at: Date.now(),
-					index: -1,
-				});
-			res.writeHead(stub?.status ?? 404, {
-				"content-type": stub?.contentType ?? "text/plain",
-				...stub?.headers,
-			});
-			res.end(stub?.body ?? "fake-discord: no stub for https://" + key);
+			this.answerExternal(req, url, raw, res);
 			return;
 		}
 		// @discordjs/rest 2 sends "@original"/"@me" percent-encoded; Discord accepts both
@@ -1524,25 +1462,7 @@ export class FakeDiscord extends EventEmitter {
 			.replace(/%40/gi, "@");
 		const query = Object.fromEntries(url.searchParams);
 		const method = req.method ?? "GET";
-
-		const call: RecordedCall = {
-			method,
-			path,
-			route: `UNROUTED ${method} ${path}`,
-			params: {},
-			query,
-			body,
-			status: 0,
-			at: Date.now(),
-			index: -1,
-			authorization: req.headers.authorization,
-			auditLogReason:
-				req.headers["x-audit-log-reason"] === undefined
-					? undefined
-					: decodeURIComponent(
-							String(req.headers["x-audit-log-reason"]),
-						),
-		};
+		const call = recordCall(req, method, path, query, body);
 
 		let result: RouteResult;
 		const auth = req.headers.authorization;
@@ -1566,57 +1486,7 @@ export class FakeDiscord extends EventEmitter {
 			};
 			this.unhandled.push(call);
 		} else {
-			const m = match.regex.exec(path)!;
-			match.keys.forEach(
-				(k, i) => (call.params[k] = decodeURIComponent(m[i + 1]!)),
-			);
-			const route = match.key;
-			call.route = route;
-			const delay =
-				(this.slowRoutes.get(route) ?? 0) + this.latency.rest(route);
-			if (delay) await new Promise((r) => setTimeout(r, delay));
-			try {
-				const refuse = this.refuseRoutes.get(route) ?? 0;
-				if (refuse > 0) {
-					this.refuseRoutes.set(route, refuse - 1);
-					throw new DiscordError(
-						400,
-						50035,
-						"Invalid Form Body: refused by the test",
-					);
-				}
-				if (MESSAGE_ROUTES.has(route)) {
-					// interaction callbacks carry the message in `data` (types 4 and 7)
-					const msgBody = route.endsWith("/callback")
-						? [4, 7].includes(body?.type)
-							? body.data
-							: undefined
-						: body;
-					this.checkPings(route, msgBody);
-				}
-				result = await match.handler({
-					params: call.params,
-					query,
-					body,
-				});
-			} catch (e) {
-				if (e instanceof DiscordError) {
-					result = {
-						status: e.status,
-						body: { message: e.message, code: e.code },
-					};
-				} else {
-					result = {
-						status: 500,
-						body: {
-							message:
-								"fake-discord: handler crashed: " + String(e),
-							code: 0,
-						},
-					};
-					this.unhandled.push(call);
-				}
-			}
+			result = await this.runRoute(match, path, call);
 		}
 
 		call.status = result.status;
@@ -1636,6 +1506,107 @@ export class FakeDiscord extends EventEmitter {
 			...(json ? { "content-type": "application/json" } : {}),
 		});
 		res.end(json);
+	}
+
+	/** Stubbed third-party HTTP (see no-network.cjs): answers from `external`, else 404. */
+	private answerExternal(
+		req: http.IncomingMessage,
+		url: URL,
+		raw: string,
+		res: http.ServerResponse,
+	): void {
+		const key = url.pathname.slice("/__external/".length) + url.search;
+		this.externalCalls.push({
+			method: req.method ?? "GET",
+			url: "https://" + key,
+			body: raw,
+		});
+		// exact key, else the longest "prefix*" key that matches
+		const stub =
+			this.external.get(key) ??
+			[...this.external.entries()]
+				.filter(
+					([k]) => k.endsWith("*") && key.startsWith(k.slice(0, -1)),
+				)
+				.sort(([a], [b]) => b.length - a.length)[0]?.[1];
+		if (!stub)
+			this.unhandled.push({
+				method: req.method ?? "GET",
+				path: "https://" + key,
+				route: `EXTERNAL ${key}`,
+				params: {},
+				query: {},
+				body: raw,
+				status: 404,
+				at: Date.now(),
+				index: -1,
+			});
+		res.writeHead(stub?.status ?? 404, {
+			"content-type": stub?.contentType ?? "text/plain",
+			...stub?.headers,
+		});
+		res.end(stub?.body ?? "fake-discord: no stub for https://" + key);
+	}
+
+	/**
+	 * Runs a matched route for an authorized call: fills its params, waits out any test
+	 * latency, applies a refusal the test asked for, checks pings, and turns a
+	 * DiscordError into Discord's error answer (any other throw is a 500 and unhandled).
+	 */
+	private async runRoute(
+		match: (typeof this.routes)[number],
+		path: string,
+		call: RecordedCall,
+	): Promise<RouteResult> {
+		const body = call.body;
+		const m = match.regex.exec(path)!;
+		match.keys.forEach(
+			(k, i) => (call.params[k] = decodeURIComponent(m[i + 1]!)),
+		);
+		const route = match.key;
+		call.route = route;
+		const delay =
+			(this.slowRoutes.get(route) ?? 0) + this.latency.rest(route);
+		if (delay) await new Promise((r) => setTimeout(r, delay));
+		try {
+			const refuse = this.refuseRoutes.get(route) ?? 0;
+			if (refuse > 0) {
+				this.refuseRoutes.set(route, refuse - 1);
+				throw new DiscordError(
+					400,
+					50035,
+					"Invalid Form Body: refused by the test",
+				);
+			}
+			if (MESSAGE_ROUTES.has(route)) {
+				// interaction callbacks carry the message in `data` (types 4 and 7)
+				const msgBody = route.endsWith("/callback")
+					? [4, 7].includes(body?.type)
+						? body.data
+						: undefined
+					: body;
+				this.checkPings(route, msgBody);
+			}
+			return await match.handler({
+				params: call.params,
+				query: call.query,
+				body,
+			});
+		} catch (e) {
+			if (e instanceof DiscordError)
+				return {
+					status: e.status,
+					body: { message: e.message, code: e.code },
+				};
+			this.unhandled.push(call);
+			return {
+				status: 500,
+				body: {
+					message: "fake-discord: handler crashed: " + String(e),
+					code: 0,
+				},
+			};
+		}
 	}
 
 	/** Edit a stored message (REST edit or interaction update) and send MESSAGE_UPDATE. */
@@ -1801,4 +1772,68 @@ export class FakeDiscord extends EventEmitter {
 		if (!g) throw new DiscordError(404, 10004, "Unknown Guild");
 		return g;
 	}
+}
+
+/**
+ * A request's body: JSON parsed; a multipart upload as its payload_json with the files
+ * kept as text in `_files`; anything else as `{ _raw, _contentType }`.
+ */
+async function readBody(
+	req: http.IncomingMessage,
+): Promise<{ raw: string; body: SentJson }> {
+	const chunks: Buffer[] = [];
+	for await (const c of req) chunks.push(c as Buffer);
+	const rawBuf = Buffer.concat(chunks);
+	const raw = rawBuf.toString("utf8");
+	if (!raw) return { raw, body: undefined };
+	const ct = req.headers["content-type"] ?? "";
+	if (ct.includes("application/json")) return { raw, body: JSON.parse(raw) };
+	if (!ct.includes("multipart/form-data"))
+		return { raw, body: { _raw: raw, _contentType: ct } };
+	// file uploads: payload_json + files[n]
+	const form = await new Response(rawBuf, {
+		headers: { "content-type": ct },
+		// eslint-disable-next-line @typescript-eslint/no-deprecated -- enough for the fake's uploads
+	}).formData();
+	const payload = form.get("payload_json");
+	const body: SentJson = JSON.parse(
+		typeof payload === "string" ? payload : "{}",
+	);
+	body._files = [];
+	for (const [field, value] of form.entries()) {
+		if (field === "payload_json" || typeof value === "string") continue;
+		body._files.push({
+			field,
+			filename: value.name,
+			content: await value.text(),
+		});
+	}
+	return { raw, body };
+}
+
+/** A call as recorded before routing: unrouted, with no status yet. */
+function recordCall(
+	req: http.IncomingMessage,
+	method: string,
+	path: string,
+	query: Record<string, string>,
+	body: SentJson,
+): RecordedCall {
+	const reason = req.headers["x-audit-log-reason"];
+	return {
+		method,
+		path,
+		route: `UNROUTED ${method} ${path}`,
+		params: {},
+		query,
+		body,
+		status: 0,
+		at: Date.now(),
+		index: -1,
+		authorization: req.headers.authorization,
+		auditLogReason:
+			reason === undefined
+				? undefined
+				: decodeURIComponent(String(reason)),
+	};
 }
