@@ -47,6 +47,7 @@ import {
 	DiscordError,
 	HeldResponses,
 	LOADING,
+	mentionRules,
 	type FakeRoute,
 	type InteractionReply,
 	type OutsideRoute,
@@ -364,27 +365,13 @@ export class FakeDiscord extends EventEmitter {
 			guild && !m.webhook_id ? guild.members.get(m.author.id) : undefined;
 		const { deleted: _d, reactions, ...rest } = m;
 		// like Discord: the users the content mentions (with their member, in a guild) and the
-		// roles
+		// roles, unless the message lists them itself
 		const mentions = m.mentions.length
 			? m.mentions
-			: [
-					...new Set(
-						[...m.content.matchAll(/<@!?(\d+)>/g)].map(
-							(x) => x[1]!,
-						),
-					),
-				]
-					.map((id) => guild?.members.get(id))
-					.filter((mm) => mm !== undefined)
-					.map((mm) => ({
-						...mm.user,
-						member: { ...memberToApi(mm), user: undefined },
-					}));
+			: mentionedMembers(m.content, guild);
 		const mentionRoles = m.mention_roles.length
 			? m.mention_roles
-			: [...m.content.matchAll(/<@&(\d+)>/g)]
-					.map((x) => x[1])
-					.filter((id) => guild?.roles.some((r) => r.id === id));
+			: mentionedRoles(m.content, guild);
 		return {
 			...rest,
 			components: this.withScan(rest.components),
@@ -488,16 +475,12 @@ export class FakeDiscord extends EventEmitter {
 	 */
 	pingsOf(m: FakeMessage): { users: string[]; everyone: boolean } {
 		const am = this.allowedMentions.get(m.id);
-		const parse: string[] =
-			am == null ? ["everyone", "roles", "users"] : (am.parse ?? []);
+		const allowed = mentionRules(am);
 		// a components v2 message mentions in its text displays
 		const text = [m.content, ...textDisplays(m.components)].join("\n");
 		const users = [...text.matchAll(/<@!?(\d+)>/g)]
 			.map((x) => x[1]!)
-			.filter(
-				(id) =>
-					parse.includes("users") || (am?.users ?? []).includes(id),
-			);
+			.filter(allowed.user);
 		const ref = m.message_reference as { message_id: string } | undefined;
 		if (m.type === MessageType.Reply && ref && am?.replied_user) {
 			const replied = this.messages.get(ref.message_id);
@@ -505,8 +488,7 @@ export class FakeDiscord extends EventEmitter {
 		}
 		return {
 			users: [...new Set(users)],
-			everyone:
-				parse.includes("everyone") && /@(everyone|here)/.test(text),
+			everyone: allowed.everyone && /@(everyone|here)/.test(text),
 		};
 	}
 
@@ -858,4 +840,23 @@ export class FakeDiscord extends EventEmitter {
 		if (!g) throw new DiscordError(404, Code.UnknownGuild, "Unknown Guild");
 		return g;
 	}
+}
+
+/** The guild's members the text mentions, once each, as a message's `mentions` lists them. */
+function mentionedMembers(text: string, guild: FakeGuild | undefined) {
+	const ids = new Set([...text.matchAll(/<@!?(\d+)>/g)].map((x) => x[1]!));
+	return [...ids]
+		.map((id) => guild?.members.get(id))
+		.filter((member) => member !== undefined)
+		.map((member) => ({
+			...member.user,
+			member: { ...memberToApi(member), user: undefined },
+		}));
+}
+
+/** The guild's roles the text mentions, as a message's `mention_roles` lists them. */
+function mentionedRoles(text: string, guild: FakeGuild | undefined): string[] {
+	return [...text.matchAll(/<@&(\d+)>/g)]
+		.map((x) => x[1]!)
+		.filter((id) => guild?.roles.some((r) => r.id === id));
 }
