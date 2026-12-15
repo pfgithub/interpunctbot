@@ -7,6 +7,7 @@
 		"migrations/*.js",
 		"demo/ui/app.ts",
 		"demo/ui/editor.ts",
+		"demo/features/*/index.ts",
 		"tests/**/*.test.ts",
 		"tests/harness/fake-discord-serve.ts",
 		"tests/harness/smoke.ts"

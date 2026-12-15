@@ -22,6 +22,7 @@ import { createCollectors } from "./framework/collectors";
 import type { Collectors } from "./framework/events";
 import type { Framework } from "./framework/framework";
 import type { SensitivePictures } from "./framework/sensitive";
+import type { Feature } from "./framework/feature";
 import { featureList } from "./features";
 import { reportRestart } from "./features/debug/restart";
 import {
@@ -67,8 +68,13 @@ export type Bot = Connection & {
 	slashCommands: SlashCommandList;
 };
 
-/** Build the bot: nothing connects or starts until startBot. */
-export function createBot(): Bot {
+/**
+ * Build the bot: nothing connects or starts until startBot. `extendFeatures` adds to or
+ * changes the feature list (the tests' and the demo's extra features, src/bot/main.ts).
+ */
+export function createBot(
+	opts: { extendFeatures?: (features: Feature[]) => Feature[] } = {},
+): Bot {
 	const connection = createConnection();
 	const { core, guildState } = connection;
 	const collectors = createCollectors(guildState);
@@ -84,7 +90,7 @@ export function createBot(): Bot {
 		guildState,
 		collectors,
 		timedEvents,
-		features: featureList({ core }),
+		features: (opts.extendFeatures ?? ((f) => f))(featureList({ core })),
 	});
 	// the help pages and slash forms first: the slash command descriptions use them
 	registerDocs(framework);

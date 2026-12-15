@@ -177,13 +177,12 @@ export const env = {
 
 	// ---- extra features (tests, the demo, a testing bot)
 
-	/** INTERPUNCT_TEST_FEATURE=1: the framework's test features (src/bot/features/fwtest). */
-	get testFeature(): boolean {
-		return on("INTERPUNCT_TEST_FEATURE");
-	},
-	/** INTERPUNCT_UX_SAMPLES=1: the UX samples (the demo). */
-	get uxSamples(): boolean {
-		return on("INTERPUNCT_UX_SAMPLES");
+	/**
+	 * INTERPUNCT_EXTRA_FEATURES (NODE_ENV=test only): built modules, separated like PATH, each
+	 * exporting `extendFeatures` (src/bot/main.ts).
+	 */
+	get extraFeatures(): string | undefined {
+		return text("INTERPUNCT_EXTRA_FEATURES");
 	},
 	/** INTERPUNCT_PICTURE_TESTS=1: the picture tests of a testing bot, and the edge route they need. */
 	get pictureTests(): boolean {

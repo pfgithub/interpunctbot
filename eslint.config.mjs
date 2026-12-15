@@ -13,7 +13,7 @@ export default tseslint.config(
 			"website/node_modules/**",
 			".claude/worktrees/**",
 			// deliberately breaks local/no-proto-key-lookup (tests/unit/eslint-proto-key.test.ts)
-			"tests/fixtures/**",
+			"tests/fixtures/proto-key-lookup.ts",
 		],
 	},
 	js.configs.recommended,

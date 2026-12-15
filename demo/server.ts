@@ -12,7 +12,11 @@ import {
 	Perm,
 	type RecordedCall,
 } from "../tests/harness/fake-discord.ts";
-import { startBot, type BotProcess } from "../tests/harness/start-bot.ts";
+import {
+	startBot,
+	type BotProcess,
+	type ExtraFeatures,
+} from "../tests/harness/start-bot.ts";
 import {
 	beats,
 	describeStep,
@@ -50,8 +54,8 @@ export type SideOptions = {
 	ref: string;
 	/** the checkout to run (built) */
 	root: string;
-	/** extra environment for this side's bot */
-	env?: Record<string, string>;
+	/** features this side's bot loads beside its own (tests/harness/start-bot.ts) */
+	extraFeatures?: ExtraFeatures[];
 };
 
 export type DemoOptions = {
@@ -59,7 +63,7 @@ export type DemoOptions = {
 	restMs: number;
 	gatewayMs: number;
 	timerScale?: number;
-	/** INTERPUNCT_TEST_FEATURE=1: the test-only commands (fwtest, fwnew) */
+	/** the test-only commands on every side (fwtest, fwnew: tests/fixtures/features) */
 	testFeatures?: boolean;
 };
 
@@ -290,12 +294,12 @@ export class Demo {
 						...(this.opts.timerScale
 							? { timerScale: this.opts.timerScale }
 							: {}),
-						env: {
+						extraFeatures: [
 							...(this.opts.testFeatures
-								? { INTERPUNCT_TEST_FEATURE: "1" }
-								: {}),
-							...o.env,
-						},
+								? ["test" as const]
+								: []),
+							...(o.extraFeatures ?? []),
+						],
 					});
 					side.status = "ready";
 				} catch (e) {

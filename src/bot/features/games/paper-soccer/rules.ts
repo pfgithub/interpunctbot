@@ -1,4 +1,4 @@
-import { newBoard, Player, newGame, MoveSet } from "../shared/board";
+import { makeBoard, Player, makeRules, MoveSet } from "../shared/board";
 import * as gl from "../shared/board";
 import { emoji, hasEmoji } from "../../../framework";
 
@@ -78,7 +78,7 @@ function displayBoard(
 	player: string,
 	bottom: boolean,
 ): string {
-	const glboard = newBoard<DisplayTile>(8, 12, (rvx, rvy) => {
+	const glboard = makeBoard<DisplayTile>(8, 12, (rvx, rvy) => {
 		const [x, y] = [rvx + 1, rvy + 1];
 		if (
 			!inBoard(x, y) ||
@@ -226,7 +226,8 @@ type GameState = {
 	players: Player[];
 	turn: number;
 	ball: [number, number];
-	over?: { reason: string };
+	/** `gaveUp`: the other player gave up */
+	over?: { reason: string; gaveUp?: true };
 };
 
 function availableConnections(
@@ -249,7 +250,7 @@ function availableConnections(
 	return "some";
 }
 
-export const papersoccer = newGame<GameState>({
+export const paperSoccerRules = makeRules<GameState>({
 	setup(players) {
 		return {
 			board: initBoard(),

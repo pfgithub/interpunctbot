@@ -1,6 +1,6 @@
 # The bot as a Nix package. Layout of the output:
 #   $out/lib/interpunct/            app root (package.json, built/, node_modules/, migrations/,
-#                                   src/bot/features/games/{goi,words}.json, config/emojis/)
+#                                   src/bot/features/games/goi.json and words.txt, config/emojis/)
 #   $out/bin/interpunct             the launcher (src/launcher.ts), with the hardening flags of
 #                                   nix/node-flags.json (the NixOS module runs node itself)
 # The app reads its files relative to its own location (src/paths.ts) and writes only to
@@ -75,7 +75,7 @@ buildNpmPackage {
     mkdir -p $app $out/bin
     cp -r package.json built node_modules migrations $app/
     mkdir -p $app/src/bot/features/games $app/config
-    cp src/bot/features/games/{goi,words}.json $app/src/bot/features/games/
+    cp src/bot/features/games/{goi.json,words.txt} $app/src/bot/features/games/
     cp -r config/emojis $app/config/
 
     # native build leftovers (object files, gyp config, node-gyp) would pull python,

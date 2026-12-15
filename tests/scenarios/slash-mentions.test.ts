@@ -1,13 +1,12 @@
 // Slash command mentions (src/bot/slash-mentions.ts): every bot process reads the
 // registered commands' ids at startup, so a reply can mention a command as
 // `</name sub:id>` with this application's id. Shown through the UX samples
-// (src/bot/features/uxsamples), the only replies that use mentions so far.
+// (demo/features/ux-samples), the only replies that use mentions so far.
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeDiscord } from "../harness/fake-discord";
 
-const UX = { INTERPUNCT_UX_SAMPLES: "1" };
 const sub = (name: string, options: unknown[] = []) => ({
 	type: 1,
 	name,
@@ -35,7 +34,7 @@ async function setPrefixReply(t: ReturnType<typeof useBot>) {
 }
 
 describe("slash command mentions", () => {
-	const t = useBot({ env: UX });
+	const t = useBot({ extraFeatures: ["uxSamples"] });
 
 	it("carry the id Discord gave the command", async () => {
 		await t.bot.waitForOutput(/slash commands: ids read/);
@@ -53,7 +52,11 @@ describe("slash command mentions", () => {
 });
 
 describe("slash command mentions, two bot processes", () => {
-	const t = useBot({ env: UX, shards: 2, botProcesses: 2 });
+	const t = useBot({
+		extraFeatures: ["uxSamples"],
+		shards: 2,
+		botProcesses: 2,
+	});
 
 	it("every process knows the ids, not only the one that registers", async () => {
 		await t.bot.waitForOutput(/(slash commands: ids read[\s\S]*){2}/);

@@ -1,4 +1,5 @@
-// Builds the bot once before the scenario tests run them against built/.
+// Builds the bot, with the features only tests give it (tsconfig.test-build.json), once
+// before the scenario tests run them against built/.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -15,7 +16,11 @@ export default function setup(): void {
 	if (process.env.SKIP_BUILD) return;
 	execFileSync(
 		process.execPath,
-		[path.join(root, "node_modules/typescript/bin/tsc"), "-p", root],
+		[
+			path.join(root, "node_modules/typescript/bin/tsc"),
+			"-p",
+			path.join(root, "tsconfig.test-build.json"),
+		],
 		{
 			cwd: root,
 			stdio: "inherit",

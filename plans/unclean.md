@@ -2,7 +2,6 @@
 
 ## 0. Fix before the cleanup
 
-- **Debug "test" commands are open to everyone in production.** `success`, `error`, `warn` and `crash` (`debug/commands.ts:39-97`) have no `requires`, so anyone can trigger an error report with `crash`. ← The correct fix here is to require 'fun' to be enabled for them, not to remove access to them. Allowing a user to trigger an error report with `ip!crash` is fine.
 - **Tests that guard against forged custom_ids,** which `CLAUDE.md`'s threat model says not to do. The fake Discord accepts a click on any custom_id (`clickButton`/`chooseInSelect`), so it should reject ids that aren't on the message, as Discord does. Then delete those tests: `quickrank-ticket:282,338`, `panels-wire:666,708,901,954`, `message-tools:511,1162`.
 
 ## 1. Data layer and schema
@@ -18,8 +17,6 @@
 ## 2. Layout and naming
 
 - **`src/lib/errors.ts`** is a grab-bag with cryptic names (`ilt`, `perr`).
-- **`games/commands.ts`** holds every game's docs text and start function (442 lines); each game now has its own directory, which could hold its own.
-- **Test-only and demo-only features ship in the bot**, switched on by env vars in `features/index.ts`: `fwtest` (about 480 lines) and `uxsamples` (about 580 lines, partly a copy of `channels/purge`). `fun/styles/` (about 1,250 lines) is an owner-only sample gallery. Let the harness and the demo inject extra features, and move these out of `src/bot/features`.
 - **`framework/testing.ts` is test-only code inside `src/`.** It also builds its own Ctx instead of using `makeCtx`.
 - **Module names overlap**: two `mentions.ts`, and `games/metrics.ts` beside `observability/metrics.ts`.
 
@@ -32,11 +29,6 @@
 ## 4. Duplication
 
 - **Five DG renderers**: `dgToDiscord`, `dgToMD`, `dgToPlain`, `dgToSite`, `dgToSiteRaw`. They already disagree (for example on how `Duration` renders), and 5 DG functions are used nowhere. Parse once into a tree and keep one table of renderers. The text-command-to-slash-form algorithm also exists twice (`slashforms.ts` and `sitegen.ts`).
-- **Games:**
-    - The join/cancel lobby is written 5 times, with 4 different state-field names.
-    - The N-in-a-row check is written 4 times.
-    - The old `battleship.ts` copies `battleship/rules.ts`.
-    - How a game ended is found by regex-matching its display text ("gave up").
 - **Answering unknown interactions** copies the framework's error strings and checks, including a hard-coded error emoji.
 - **Role-order maths twice; the permission-bit idiom about 8 times**; bot guild permissions in 3 places.
 - **`tickets/invitation.ts` reimplements `arg.message`**, error strings included.
@@ -85,9 +77,6 @@
 ## 1. Names that are history or version numbers
 
 - **The column `time_64b`** of `timed_events`: "64b" is a storage detail. `due_at` would say what it is. (The table, the class and the log prefix are renamed.)
-- **`help2`** (`games/debug.ts:123`): a debug menu of inert buttons.
-- **`expiredFancylib`**, the `fancylib|…` prefix, and `legacy.ts` / `legacyGame`. They name libraries that no longer exist. Use something like `oldIds.ts` with `expiredRps` / `oldGameIds`.
-- **`gamelibgames.ts`** (the games built on gamelib) next to `gamelib/` and `lib.ts`.
 - **`speedrunv2`, `channeloptions2`, `index-fields-2`** in migration names. Those filenames must stay, because knex records them, but no code identifier should carry them.
 
 ## 2. Cryptic abbreviations
@@ -96,20 +85,13 @@
 - **`DG`** (`dg.ts`, `parseDG.ts`, `dgToSite`, `dgToMD`…): nothing in the code says what DG stands for. It's the docs markup, so `docsMarkup` / `parseDocsMarkup` / `markupToSite`. There are also two `dg.ts` files, and `tickets/dg.ts` isn't about docs markup at all: it holds `botPermissionsIn`.
 - **`printrule`** (autodelete): it formats a rule, so `formatRule`.
 - **`getURL`**: it fetches JSON without checking `res.ok`. Suggest `fetchJson`.
-- **Game element kind codes**: `"BSG"`, `"BSB"`, `"BTTL"`, `"PS2"`, `"CG"`, `"CHK"`, `"C4"`, `"UTTT"`, `"ITTT"`, `"GOI"`, `"CALC"`, `"PANL"`, `"STYLESERRORS"`, `"FWFLIP"`…
-    - Battleship alone has three codes (BSG, BSB and BTTL), and "PS2" is paper soccer, version 2.
-    - These are stored in `elements.kind` and appear in custom_ids, so renaming needs a data migration plus an alias for buttons already posted.
-    - The metrics already map them to readable names (`GAME_NAMES`), so use those names as the kinds.
-- **`ittt.ts`, `goi.ts`, `GOIState`, `CalcState`, `RPSState`, `ITTTState`**: these are file and type names, so spell them out (`infiniteTicTacToe.ts`, …).
 - **`Msg`, `md`, `cdn`, `fits`, `none`, `place`, `split`, `square`, `fire`, `label`** are exported from framework or feature modules. Short generic exports read badly at the import site.
 
 ## 3. Names that say the wrong thing
 
 - **`SlashCommandManager`**: it is mainly the interaction responder plus the unknown-interaction fallback; slash sync is only a third of it. Split it and name the parts (see the god-file item).
 - **`lib/mentions.ts` vs `framework/mentions.ts`**: the first builds `allowed_mentions` (rename it `allowedMentions.ts`); the second decides who a stored text may ping.
-- **`testSafeMode`, `booButton`, `spooky`, `noneButton`** (`games/debug.ts`): debug routes inside the games feature with joke names. Move them, and name them for what they do.
-- **`fwtest`, `uxsamples`, `fun/styles`**: these are fixtures and sample galleries, but they sit next to real features.
-- **`simple.ts`, `common.ts` (×2), `lib.ts`, `names.ts`, `misc`**: grab-bag file names. `fun/names.ts` holds one function used by `award`.
+- **`common.ts` (×2: `styles/`, `msgtools/`)**: grab-bag file names.
 - **`Pinbottom` / `pinbottom`**: fine as a user-facing feature name, but `pinbottom/command.ts` is the only singular `command.ts`.
 - **`tickets/index.ts` exports `settings`** and is imported as `* as settings`, which reads like the settings feature.
 - **`ArgError.page`** sometimes holds user text, not a page.
@@ -146,15 +128,9 @@ Near-duplicates that should be one name:
 
 ## 5. Spelling and casing inconsistencies
 
-- **The same game under different spellings:**
-    - `connect4` vs `connectFour`
-    - `ultimatetictactoe` vs `ultimateTicTacToe`
-    - `papersoccer` vs `paperSoccer`
-    - `circlegame.ts` vs `circleGame`
-    - `checkersGame` / `battleshipGame` / `battleshipBoard` vs `ttt` / `rps`
 - **`ID` vs `Id`:** most code uses `Id`, but there are `AutodeleteRuleNoID`, `nextID`, `channelID`, `ErrorWithID`, `pinnedMessageID`, `guildID`.
 - **`get…` vs `…Of` vs bare nouns for getters:** `getPrefix`, `getUnknownCommandMessages`, `pinbottomOf`, `ticketConfig`, `quickrankConfig`, `listRules`.
-- **`new…` constructors** (`newTicTacToe`, `newGoi`, `newEditor` …) next to `make…` (`makeCtx`, `makeBackgroundCtx`) and `create…` (`createCore`, `createTicket`, `createRest`).
+- **`new…` vs `make…` vs `create…`:** `newErrorCode` next to `make…` (`makeCtx`, `makeBackgroundCtx`, and the games' `make…`) and `create…` (`createCore`, `createTicket`, `createRest`).
 - **`…Commands` vs `commands`:** some features export `commands`, others `speedrunCommands` / `infoCommands` / `remindmeCommands`.
 
 ## 6. Database naming (needs migrations)
@@ -164,13 +140,14 @@ Near-duplicates that should be one name:
     - all lowercase: `managebotrole`, `channeloptions`
 - **Other tables** use `guild_id` while the old ones use `guildID`.
 - **`managebotrole`** stores `{ role }` JSON; `manage_bot_role` with a plain role id would be clearer.
-- **The table `elements`** stores game and panel state, with a `kind` column whose codes are listed in group 2.
+- **The table `elements`** stores game and panel state, with a `kind` column of short codes (`BSG`, `PS2`, …). Decided: they stay as stored, opaque values; code names them through one table (`games/shared/kinds.ts`).
 - The dead tables, the old settings formats and the `…2` and camelCase column names went in one migration (`20261214000000_settings_cleanup.js`); the names above are what's left.
 
 ## On renaming stored data (eg database fields and game element codes)
 
 - These are obviously more dangerous to rename, and game element codes will require aliases for a while if renamed. Decide if it is worth it to actually rename these,
   or keep the old names as basically just an opaque identifier, using proper names in the codebase.
+- Game element codes and custom_id prefixes: kept as opaque stored values (`games/shared/kinds.ts` names them in code). Database fields are still open.
 
 # More issues
 
@@ -178,7 +155,7 @@ Near-duplicates that should be one name:
 
 1. **Global mutable state and setup on import.** Mostly done: the bot is built once at startup (`src/bot/app.ts`, `createBot` then `startBot`) and passed in, nothing connects or registers on import, and the `set…` injectors and the tests' `vi.mock` workarounds for them are gone. Still module-level: the log, the metrics and usage registries, the docs registry, the slash-mention ids, and the autodelete pause denials.
 
-2. **The injected clock is bypassed.** `ctx.now()` is used 40 times, but `Date.now()` still appears in features: `panels/editor.ts:681`, which shows a raw "N ms ago" to users, and `speedrun/api.ts`. Elsewhere in `src/`, `Date.now()` is common in code that isn't feature code, so timer tests depend on wall-clock time. There are also 11 `Math.random()` calls with no injectable random source, so randomness in games and fun commands can only be tested by mocking `Math`.
+2. **The injected clock is bypassed.** `ctx.now()` is used 40 times, but `Date.now()` still appears in features: `panels/editor.ts:681`, which shows a raw "N ms ago" to users, and `speedrun/api.ts`. Elsewhere in `src/`, `Date.now()` is common in code that isn't feature code, so timer tests depend on wall-clock time. Games, fun commands and custom command lists draw from `ctx.random()`; only the error codes (`framework/errors.ts`, `lib/errors.ts`) use `Math.random()`, as identifiers.
 
 3. **Database JSON is parsed without validation.** There are 19 `JSON.parse` calls, many on database columns, followed by `as SomeType`. Each one is a place where old or malformed data becomes a wrongly typed object with no error. Small parse-and-check helpers per stored shape would catch it at the boundary.
 
@@ -202,7 +179,7 @@ Near-duplicates that should be one name:
 
 11. **Duplicated CSS and front-end code.** `demo/ui/style.css` (1178 lines) and `website/src/styles/site.css` (827 lines) probably both reimplement Discord's look. `demo/ui/markdown.ts` and `sitegen.ts` both render Discord markdown to HTML.
 
-12. **Large data and generated files in git.** `words.json` (5.9 MB), 20k+ lines of snapshots, and the Grafana dashboard JSON (about 4,800 lines). Are any of them better generated, compressed, or stored as plain text?
+12. **Large data and generated files in git.** The Grafana dashboard JSON (`nix/monitoring/dashboards/`, about 4,800 lines, exported by hand from Grafana) could be generated from a short description of its panels; checking that needs the monitoring VM test. The snapshots are the wire-snapshot item in section 5. (The random word list is plain text now, `words.txt`.)
 
 13. **Accessibility and HTML hygiene** on the website and the demo page. (this is not important for the demo page, as that is an internal tool. it is important for the website.)
 

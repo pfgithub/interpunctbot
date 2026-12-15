@@ -31,6 +31,31 @@ import {
 /** Who opened the lobby, and whom they challenged (if anyone). */
 export type Seat = { host: string; invited?: string };
 
+/**
+ * A lobby as a game stores it: who opened it (`initiator`) and whom they challenged.
+ * Tic tac toe lobbies stored before every game used `initiator` name the host
+ * `first_player`; seatOf reads either.
+ */
+export type Joining =
+	| { initiator: string; invited?: string }
+	| { first_player: string; invited?: string };
+
+/** The lobby fields a game stores for this seat. */
+export const joining = (
+	seat: Seat,
+): { initiator: string; invited?: string } => ({
+	initiator: seat.host,
+	...(seat.invited !== undefined && { invited: seat.invited }),
+});
+
+/** The seat of a stored lobby. */
+export function seatOf(j: Joining): Seat {
+	return {
+		host: "initiator" in j ? j.initiator : j.first_player,
+		...(j.invited !== undefined && { invited: j.invited }),
+	};
+}
+
 /** What the lobby needs to know of a game. */
 export type Lobby<S> = {
 	/** the game's name, as /play lists it */

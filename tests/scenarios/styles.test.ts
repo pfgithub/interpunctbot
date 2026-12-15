@@ -1,4 +1,4 @@
-// `ip!styles` (src/bot/features/fun/styles): the hidden fun command that posts one sample
+// `ip!styles` (src/bot/features/styles): the hidden fun command that posts one sample
 // of every message feature for the owner to copy Discord's styling from. One test per
 // topic: the command posts every sample, Discord (the fake) accepts each message, and the
 // samples' buttons, selects and forms answer.

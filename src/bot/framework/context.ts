@@ -330,6 +330,8 @@ export interface Ctx {
 	readonly docs: DocsLookup;
 	readonly collect: Collect;
 	now(): number;
+	/** A number in [0, 1), like Math.random; the runtime's source, so tests can fix it. */
+	random(): number;
 }
 
 /** The ctx of a command, route or element that `requires.guild`: always in a server. */
@@ -406,6 +408,8 @@ export interface Runtime {
 	 */
 	isScheduled(search: string): Promise<boolean>;
 	now(): number;
+	/** ctx.random's source; Math.random when not given */
+	random?(): number;
 }
 
 export function makeCtx(
@@ -448,6 +452,7 @@ export function makeCtx(
 		docs: runtime.docs,
 		collect: collectFor(runtime, at.guildId, at.channelId),
 		now: () => runtime.now(),
+		random: () => (runtime.random ? runtime.random() : Math.random()),
 	};
 }
 

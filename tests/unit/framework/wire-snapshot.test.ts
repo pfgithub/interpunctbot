@@ -26,7 +26,7 @@ import {
 import type { TextMessage } from "../../../src/bot/framework/text";
 import { wireView } from "../../../src/bot/framework/view";
 import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
-import { frameworkTest } from "../../../src/bot/features/fwtest";
+import { frameworkTest } from "../../fixtures/features/fwtest";
 import { autodelete } from "../../../src/bot/features/autodelete";
 import { guildPayload, memoryElements, role } from "./helpers";
 import { Collectors } from "../../../src/bot/framework/events";

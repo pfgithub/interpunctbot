@@ -18,17 +18,17 @@ npm run demo -- --help
 
 Then open <http://127.0.0.1:4321/> (on WSL, in a browser on Windows: WSL forwards the port). Ctrl+C stops it.
 
-| option                      | what                                                                                                                                                             |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--flow <name>`             | the flow to start with (default: the playground, no steps)                                                                                                       |
-| `--before <ref>`            | compare: this git ref on the left …                                                                                                                              |
-| `--after <ref>`             | … and this one on the right (default `.`, the working tree as it is)                                                                                             |
-| `--rest-ms`, `--gateway-ms` | the latency (below)                                                                                                                                              |
-| `--timer-scale <n>`         | make the bot's timers of 1 s or more n times shorter (`tests/harness/fast-timers.cjs`), e.g. to see an autoclose without waiting                                 |
-| `--test-features`           | also load the test-only commands (`INTERPUNCT_TEST_FEATURE=1`): `fwnew flip` and `fwnew card` show components v2 layouts, selects and a modal of labelled inputs |
-| `--ux-samples`              | this checkout twice: as it is on the left, with the UX style guide's samples (`INTERPUNCT_UX_SAMPLES=1`, `plans/ux-style.md`) on the right                       |
-| `--port <port>`             | default 4321                                                                                                                                                     |
-| `--cache-dir <dir>`         | where the refs' worktrees go (default `~/.cache/interpunctbot-demo`)                                                                                             |
+| option                      | what                                                                                                                                                           |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--flow <name>`             | the flow to start with (default: the playground, no steps)                                                                                                     |
+| `--before <ref>`            | compare: this git ref on the left …                                                                                                                            |
+| `--after <ref>`             | … and this one on the right (default `.`, the working tree as it is)                                                                                           |
+| `--rest-ms`, `--gateway-ms` | the latency (below)                                                                                                                                            |
+| `--timer-scale <n>`         | make the bot's timers of 1 s or more n times shorter (`tests/harness/fast-timers.cjs`), e.g. to see an autoclose without waiting                               |
+| `--test-features`           | also load the test-only commands (`tests/fixtures/features`): `fwnew flip` and `fwnew card` show components v2 layouts, selects and a modal of labelled inputs |
+| `--ux-samples`              | this checkout twice: as it is on the left, with the UX style guide's samples (`demo/features/ux-samples`, `plans/ux-style.md`) on the right                    |
+| `--port <port>`             | default 4321                                                                                                                                                   |
+| `--cache-dir <dir>`         | where the refs' worktrees go (default `~/.cache/interpunctbot-demo`)                                                                                           |
 
 Each side is a fake Discord with the bot connected to it, exactly as in the scenario tests: the edge (`src/edge`) with the token, a bot process behind it, a fresh SQLite database. The working tree is built with `tsc` at start. A ref is checked out as a detached `git worktree` in the cache directory (one per commit, kept for next time), with `node_modules` linked from this checkout when its `package-lock.json` is the same (`npm ci` otherwise), and built once. A ref must be from after the edge was added. `git worktree prune` after deleting the cache directory forgets them.
 
@@ -193,7 +193,7 @@ After an action the runner waits for the bot: until it has made a REST call and 
 
 ## Matching Discord's styling (`ip!styles`)
 
-The demo's message styles (`demo/ui/style.css`) are the computed values of Discord's "midnight" dark theme, copied from a page of these samples saved from the Discord web client (2026-12-11; the saved page isn't in the repository). Menus, modals and the light theme aren't captured yet and are a best guess: `plans/demo-style-capture.md` lists what to copy and where it goes. To capture again (another theme, or after Discord changes), run the hidden fun command `ip!styles` in a real server with a test bot: it posts one labelled sample of every message feature the bot uses or plans to use (`plans/ux-style.md` section 1 and DF1–DF14), and its buttons, selects and forms work. The code is `src/bot/features/fun/styles/`; the same commands work in the demo, so the two can be compared side by side.
+The demo's message styles (`demo/ui/style.css`) are the computed values of Discord's "midnight" dark theme, copied from a page of these samples saved from the Discord web client (2026-12-11; the saved page isn't in the repository). Menus, modals and the light theme aren't captured yet and are a best guess: `plans/demo-style-capture.md` lists what to copy and where it goes. To capture again (another theme, or after Discord changes), run the hidden fun command `ip!styles` in a real server with a test bot: it posts one labelled sample of every message feature the bot uses or plans to use (`plans/ux-style.md` section 1 and DF1–DF14), and its buttons, selects and forms work. The code is `src/bot/features/styles/`; the same commands work in the demo, so the two can be compared side by side.
 
 ### Commands
 

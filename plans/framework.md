@@ -287,7 +287,7 @@ Each feature owns `features/<name>/storage.ts` over the shared DB handle; settin
 - **Scenario tests stay unchanged** for every port (they talk Discord protocol). A port that has to change one says why in its commit message.
 - **Every persistent element gets a restart test:** create, `t.bot.restart()`, click, assert the update (as `timed-events.test.ts:148` does for timers).
 - **Unit tests** under `tests/unit/framework/` for the codec (custom_id round trip, 100-char limit), text arg parsing (ported from today's behaviour, table-driven), `requires` decisions (permission matrices from `GuildState`), the click path (stage race with two concurrent updates), and per feature for pure `render`/`update` with `testing.ts`'s fake `Ctx`.
-- B1 adds a framework scenario test file (`tests/scenarios/framework.test.ts`) with a test-only feature (`src/bot/features/fwtest`, on with `INTERPUNCT_TEST_FEATURE=1`: a counter element with a modal, a route, text+slash commands, errors, a deferred answer) so the framework is covered before the first port.
+- B1 adds a framework scenario test file (`tests/scenarios/framework.test.ts`) with a test-only feature (`tests/fixtures/features/fwtest`, given to the bot by the tests: a counter element with a modal, a route, text+slash commands, errors, a deferred answer) so the framework is covered before the first port.
 
 ### 2.15 What the framework will NOT do
 

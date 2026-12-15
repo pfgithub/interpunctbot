@@ -104,6 +104,7 @@ Big boards can be too long for one message and fail.`,
 			flag,
 			customvalue,
 			group,
+			random: () => ctx.random(),
 		});
 
 		const lines = generatedBoard.boardStr.split("\n").map((l) => `> ${l}`);
@@ -202,6 +203,7 @@ const badMinesweeperGenerator = ({
 	flag,
 	customvalue,
 	group,
+	random,
 }: {
 	difficulty: keyof typeof dv;
 	mode: keyof typeof modes;
@@ -210,6 +212,8 @@ const badMinesweeperGenerator = ({
 	flag: boolean;
 	customvalue: number;
 	group: boolean;
+	/** ctx.random */
+	random: () => number;
 }): { boardStr: string; mineCount: number } => {
 	// eslint-disable-next-line local/no-proto-key-lookup -- mode was checked against modesl
 	const v = modes[mode]!;
@@ -225,7 +229,7 @@ const badMinesweeperGenerator = ({
 		arr[y] = [];
 		revealed[y] = [];
 		for (let x = 0; x < w; x++) {
-			arr[y]![x] = Math.random() > b ? 0 : 9;
+			arr[y]![x] = random() > b ? 0 : 9;
 			revealed[y]![x] = false;
 		}
 	}

@@ -108,13 +108,13 @@ for (const [label, ref] of refs) {
 	const { root, commit } = prepared;
 	const shown = ref === WORKING_TREE ? commit : `${ref} (${commit})`;
 	if (uxSamples) {
-		// one build, two bots: the samples are switched on by the environment
+		// one build, two bots: the right one is given the samples
 		sides.push({ label: "before", ref: shown, root });
 		sides.push({
 			label: "after",
 			ref: `${shown}, UX samples`,
 			root,
-			env: { INTERPUNCT_UX_SAMPLES: "1" },
+			extraFeatures: ["uxSamples"],
 		});
 		continue;
 	}
