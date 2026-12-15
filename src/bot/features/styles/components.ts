@@ -7,7 +7,7 @@ import {
 	button,
 	channelSelect,
 	mentionableSelect,
-	none,
+	noAnswer,
 	roleSelect,
 	select,
 	userSelect,
@@ -182,6 +182,6 @@ export const buttonsTopic: Topic = {
 		"every button style, emoji buttons, disabled buttons, a long label, a full row of 5, every select menu with defaults, limits and disabled",
 	async post(ctx) {
 		for (const sample of SAMPLES) await postSample(ctx, sample(ctx));
-		return none;
+		return noAnswer;
 	},
 };

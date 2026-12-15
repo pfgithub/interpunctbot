@@ -6,7 +6,7 @@ import {
 	denial,
 	fail,
 	internalErrorText,
-	md,
+	markup,
 	createErrorCode,
 	raw,
 	reply,
@@ -22,7 +22,7 @@ export type ErrorKind = (typeof ERRORS)[number];
 
 /** An error a command finds and reports itself (fail). */
 const failureText = (): Text =>
-	md`I can't find rule 7. To see the rules and their numbers, use ${slashMention("autodelete list")}.`;
+	markup`I can't find rule 7. To see the rules and their numbers, use ${slashMention("autodelete list")}.`;
 
 /**
  * The error, answered as the surface answers it: on a text command a reply with the

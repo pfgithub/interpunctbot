@@ -14,7 +14,7 @@ import {
 	escapeMarkdown,
 	escapeNoPings,
 	fail,
-	md,
+	markup,
 	raw,
 	reply,
 	usageFail,
@@ -53,7 +53,7 @@ async function gameAndCategory(
 			category: "Category Name",
 		});
 		throw new UserError(
-			md`Speedrun commands have not been set up on this server. Set them up with ${setUp}.${raw(MORE_INFO)}`,
+			markup`Speedrun commands have not been set up on this server. Set them up with ${setUp}.${raw(MORE_INFO)}`,
 		);
 	}
 	if (!categoryName)
@@ -220,7 +220,7 @@ const leaderboard: Command = command({
 					place: "26",
 				});
 				return fail(
-					md`A position is required, such as ${example}${raw(MORE_INFO)}`,
+					markup`A position is required, such as ${example}${raw(MORE_INFO)}`,
 				);
 			}
 			return await showRun(ctx, { place }, category);

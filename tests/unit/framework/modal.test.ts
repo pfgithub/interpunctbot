@@ -5,7 +5,7 @@ import * as d from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import { command } from "../../../src/bot/framework/command";
 import type { Input } from "../../../src/bot/framework/input";
-import { md, modal } from "../../../src/bot/framework/message";
+import { markup, modal } from "../../../src/bot/framework/message";
 import {
 	checkbox,
 	checkboxGroup,
@@ -30,7 +30,7 @@ const form = modal({
 	title: "Settings",
 	customId: "FORM|7",
 	items: [
-		modalText(md`Hello ${"*you*"}`),
+		modalText(markup`Hello ${"*you*"}`),
 		labelled({
 			label: "Name",
 			description: "what to call it",

@@ -8,7 +8,7 @@ import {
 	file,
 	gallery,
 	layout,
-	none,
+	noAnswer,
 	raw,
 	row,
 	section,
@@ -271,6 +271,6 @@ export const layoutsTopic: Topic = {
 		"components v2: containers with and without an accent color, text, separators, sections with a thumbnail or a button, galleries of 1 to 10, a file, rows, spoilers, a confirmation",
 	async post(ctx) {
 		for (const sample of SAMPLES) await postSample(ctx, sample(ctx));
-		return none;
+		return noAnswer;
 	},
 };

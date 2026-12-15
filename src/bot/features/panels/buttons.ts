@@ -6,7 +6,7 @@ import {
 	canManageRole,
 	emoji,
 	fail,
-	none,
+	noAnswer,
 	raw,
 	reply,
 	route,
@@ -148,7 +148,7 @@ export const roleError = route({
 export const inertButton = route({
 	prefix: "NONE",
 	parse: () => ({}),
-	handle: () => none,
+	handle: () => noAnswer,
 });
 
 /** `UNSUPPORTED`: a panel button whose action inter·punct can't do. */

@@ -3,7 +3,15 @@
 // posts only the file.
 
 import { logger } from "../../../observability/log";
-import { arg, command, defer, fail, none, raw, reply } from "../../framework";
+import {
+	arg,
+	command,
+	defer,
+	fail,
+	noAnswer,
+	raw,
+	reply,
+} from "../../framework";
 
 const log = logger("spoiler");
 
@@ -59,7 +67,7 @@ const spoilerText = command({
 			.catch((e: unknown) =>
 				log.warn("deleting the command failed", { err: e }),
 			);
-		return none;
+		return noAnswer;
 	},
 });
 

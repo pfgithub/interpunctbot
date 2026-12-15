@@ -1,7 +1,7 @@
 // Style samples of game boards: the games as they post themselves (their own elements and
 // renders, so every button plays).
 
-import { none } from "../../framework";
+import { noAnswer } from "../../framework";
 import { calculator, createCalculator } from "../games/calculator/game";
 import { connectFourLobby, connectFour } from "../games/connect-four/game";
 import {
@@ -44,6 +44,6 @@ export const gamesTopic: Topic = {
 			await postSample(ctx, { text: sampleLabel("games", ++n, what) });
 			await post();
 		}
-		return none;
+		return noAnswer;
 	},
 };
