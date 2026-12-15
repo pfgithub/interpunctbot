@@ -75,15 +75,15 @@ export type FeatureEvents = {
 	memberRemove?: MemberRemoveHook;
 };
 
-/**
- * Runs every feature's message hook but the background ones, in order. An error stops the
- * rest.
- */
 /** Whether a message hook runs for a message; an ignored one only reaches hooks that ask for it. */
 function wantsMessage(hook: { ignored?: boolean }, ignored: boolean): boolean {
 	return hook.ignored === true || !ignored;
 }
 
+/**
+ * Runs every feature's message hook but the background ones, in order. An error stops the
+ * rest.
+ */
 export async function runMessageHooks(
 	features: readonly Feature[],
 	msg: MessagePayload,
