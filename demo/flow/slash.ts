@@ -37,6 +37,15 @@ export const OPTION = {
 	ATTACHMENT: 11,
 } as const;
 
+/** What a mention of an option of type `t` starts with: "#" for a channel, "@" for a user, role or mentionable. */
+export function mentionSigil(t: number | undefined): string {
+	return t === OPTION.CHANNEL
+		? "#"
+		: t === OPTION.USER || t === OPTION.ROLE || t === OPTION.MENTIONABLE
+			? "@"
+			: "";
+}
+
 const isSub = (o: OptionDef) =>
 	o.type === OPTION.SUB_COMMAND || o.type === OPTION.SUB_COMMAND_GROUP;
 
