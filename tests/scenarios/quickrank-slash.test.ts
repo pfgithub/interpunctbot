@@ -10,7 +10,7 @@ import { FlowSession } from "../../demo/flow/runner";
 import { messageTranscript } from "../../demo/flow/view";
 import type { Step, World } from "../../demo/flow/format";
 
-const PUT_ROLE = "PUT /guilds/:guild_id/members/:user_id/roles/:role_id";
+const PUT_ROLE = "PUT /guilds/:guild/members/:user/roles/:role";
 
 const str = (name: string, value: string) => ({ type: 3, name, value });
 const userOpt = (name: string, value: string) => ({ type: 6, name, value });

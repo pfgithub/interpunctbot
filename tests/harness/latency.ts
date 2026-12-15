@@ -10,7 +10,7 @@ export type LatencyOptions = {
 	restMs?: number;
 	/** Milliseconds between dispatching a gateway event and the bot receiving it. */
 	gatewayMs?: number;
-	/** Per route template ("POST /channels/:channel_id/messages"): replaces restMs. */
+	/** Per route template ("POST /channels/:channel/messages"): replaces restMs. */
 	routes?: Record<string, number>;
 };
 

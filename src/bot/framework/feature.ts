@@ -1,6 +1,6 @@
 // A feature is everything one part of the bot adds: commands, persistent elements,
 // stateless routes, gateway event hooks (events.ts) and docs pages that aren't a command's.
-// The registry indexes the list of features (src/bot/features/index.ts) for dispatch and
+// The registry indexes the list of features (src/bot/features/list.ts) for dispatch and
 // refuses duplicates when the bot starts.
 
 import type { Command, SlashGroup } from "./command";
@@ -13,8 +13,8 @@ import type { AnyTimedEvent } from "./timers";
 
 /**
  * A docs page that isn't a command's (in docs markup, DG): a guide or topic page, or
- * an error page whose overview is what the bot replies with (src/docs/registry.ts webPage,
- * errorPage). Shown by help, on the website and in argument errors.
+ * an error page whose overview is what the bot replies with (src/docs/registry.ts topicPage,
+ * errorDocsPage). Shown by help, on the website and in argument errors.
  *
  * A guide or topic page is a help entry, written once for both places: `short` is what
  * /help shows in Discord and fits one panel; `more` is the rest, on the website only, and
@@ -65,7 +65,7 @@ function add<T>(map: Map<string, T>, key: string, value: T, what: string) {
 	map.set(key, value);
 }
 
-export class Registry {
+export class FeatureRegistry {
 	/** every text name (aliases too) → its command */
 	readonly text = new Map<string, Command>();
 	/** slash words joined by spaces → the command */

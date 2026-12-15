@@ -48,7 +48,7 @@ describe("member join/leave", () => {
 	const bans = (start: number) =>
 		t.discord.callsSince(
 			start,
-			(c) => c.route === "PUT /guilds/:guild_id/bans/:user_id",
+			(c) => c.route === "PUT /guilds/:guild/bans/:user",
 		);
 
 	it("autoban: a member whose name contains a screened word is banned, with the reason", async () => {
@@ -59,12 +59,12 @@ describe("member join/leave", () => {
 		const spammer = t.discord.makeUser("get FREE NITRO here");
 		s.guild.addMember(spammer);
 		const ban = await t.discord.waitForCall(
-			(c) => c.route === "PUT /guilds/:guild_id/bans/:user_id",
+			(c) => c.route === "PUT /guilds/:guild/bans/:user",
 			{ after: start },
 		);
 		expect(ban.params).toEqual({
-			guild_id: s.guild.id,
-			user_id: spammer.id,
+			guild: s.guild.id,
+			user: spammer.id,
 		});
 		expect(ban.auditLogReason).toBe(
 			"Name contains disallowed words: free nitro",
@@ -113,13 +113,13 @@ describe("member join/leave", () => {
 				.callsSince(
 					start,
 					(c) =>
-						c.route === "PUT /guilds/:guild_id/bans/:user_id" ||
-						c.route === "POST /channels/:channel_id/messages",
+						c.route === "PUT /guilds/:guild/bans/:user" ||
+						c.route === "POST /channels/:channel/messages",
 				)
 				.map((c) => c.route),
 		).toEqual([
-			"PUT /guilds/:guild_id/bans/:user_id",
-			"POST /channels/:channel_id/messages",
+			"PUT /guilds/:guild/bans/:user",
+			"POST /channels/:channel/messages",
 		]);
 	});
 

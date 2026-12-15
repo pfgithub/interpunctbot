@@ -2,17 +2,18 @@
 // name that matches), and running it (runTextCommand). src/bot/dispatcher.ts calls these
 // for every message.
 //
-// Answers look as they always have: a reply in the channel that starts with the
+// An answer is a reply in the channel that starts with the
 // author's mention, which pings them (and the bot reacts to their message) only when the
 // reply wouldn't be noticed otherwise; errors follow the guild's `commandErrors` setting.
 
+import { MAX_CONTENT } from "./limits";
 import { DEFAULT_PREFIX } from "../../db/guild-row";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { ArgError } from "./args";
 import { runCommand, type Command } from "./command";
-import { makeCtx, type Attachment, type Ctx, type Runtime } from "./context";
+import { createCtx, type Attachment, type Ctx, type Runtime } from "./context";
 import { usageErrorText } from "./docs";
-import { MARKERS, newErrorCode, thrownErrorText } from "./errors";
+import { MARKERS, createErrorCode, thrownErrorText } from "./errors";
 import { logger } from "../../observability/log";
 import { Text, raw } from "./markup";
 import { isLayout, prefixView, type View } from "./view";
@@ -137,7 +138,7 @@ export class TextRegistry<M> {
 
 /** The ctx of a text command's message. */
 function textCtx(runtime: Runtime, msg: TextMessage): Ctx {
-	return makeCtx(runtime, {
+	return createCtx(runtime, {
 		surface: "text",
 		guildId: msg.guildId,
 		channelId: msg.channelId,
@@ -254,7 +255,7 @@ async function internalError(
 	route: string,
 	e: unknown,
 ): Promise<void> {
-	const code = newErrorCode();
+	const code = createErrorCode();
 	runtime.reportError(msg.guildId, source, e, {
 		channel_id: msg.channelId,
 		user_id: msg.authorId,
@@ -265,8 +266,6 @@ async function internalError(
 	await out.error(raw(thrownErrorText(e, code)), { always: true });
 }
 
-const MAX_LENGTH = 2000;
-
 /** A marker and its space, or nothing: `<@author>, text` has one space without one. */
 const spaced = (marker: string) => (marker ? marker + " " : "");
 
@@ -275,17 +274,17 @@ const spaced = (marker: string) => (marker ? marker + " " : "");
  * line longer than that is cut into 2000-character pieces.
  */
 export function splitAtNewlines(text: string): string[] {
-	if (text.length <= MAX_LENGTH) return [text];
+	if (text.length <= MAX_CONTENT) return [text];
 	const lines = text.split("\n").flatMap((line) => {
 		const pieces: string[] = [];
-		for (let i = 0; i < line.length; i += MAX_LENGTH)
-			pieces.push(line.substring(i, i + MAX_LENGTH));
+		for (let i = 0; i < line.length; i += MAX_CONTENT)
+			pieces.push(line.substring(i, i + MAX_CONTENT));
 		return pieces.length ? pieces : [line];
 	});
 	const parts: string[] = [];
 	let part = "";
 	for (const line of lines) {
-		if (part && (part + "\n" + line).length > MAX_LENGTH) {
+		if (part && (part + "\n" + line).length > MAX_CONTENT) {
 			parts.push(part);
 			part = "";
 		}
@@ -354,7 +353,7 @@ class TextReplies {
 	/**
 	 * `<@author>, <marker> text`, split at newlines when it's too long. A layout
 	 * gets the same prefix in its first text block and isn't split (its text is limited).
-	 * Returns the (first) message's id.
+	 * Returns the ids of the messages sent.
 	 */
 	private async reply(marker: string, m: View): Promise<string[]> {
 		const alert = this.msg.shouldAlert();
@@ -400,13 +399,13 @@ class TextReplies {
 	/**
 	 * An error: honours the guild's `commandErrors` setting (`always`: an internal error,
 	 * shown anyway); ❌ on the message when alerting. A hidden error is counted, so the
-	 * owner can see how often the setting hides one (owner decision 4).
+	 * owner can see how often the setting hides one.
 	 */
 	async error(text: Text, opts: { always?: true } = {}): Promise<void> {
 		const guild = this.ctx.guild;
 		const setting =
 			guild && !opts.always
-				? await guild.settings.getCommandErrors()
+				? await guild.settings.loadCommandErrors()
 				: "always";
 		const hidden =
 			setting === "never" ||

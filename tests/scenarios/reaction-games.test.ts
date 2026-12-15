@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { ALL_PERMISSIONS, Perm } from "../harness/fake-discord";
 
-const PATCH_MSG = "PATCH /channels/:channel_id/messages/:message_id";
+const PATCH_MSG = "PATCH /channels/:channel/messages/:message";
 
 describe("reaction games", () => {
 	// bot timers 10× faster: trivia's 20 s answer window is 2 s
@@ -75,7 +75,7 @@ describe("reaction games", () => {
 
 			// answers sorted: Air Salt Water Wine; two start with W, so A/B/C/D letters are used
 			const firstEdit = await t.discord.waitForCall(
-				(c) => c.route === PATCH_MSG && c.params.message_id === game.id,
+				(c) => c.route === PATCH_MSG && c.params.message === game.id,
 				{ after: start },
 			);
 			expect(game.reactions.map((r) => r.emoji)).toEqual([
@@ -113,11 +113,11 @@ describe("reaction games", () => {
 			t.discord.userReacts(game, s.alice, "🇨");
 			t.discord.userReacts(game, s.dave, "🍕");
 			await t.discord.waitForCall(
-				(c) => c.method === "DELETE" && c.params.user_id === s.dave.id,
+				(c) => c.method === "DELETE" && c.params.user === s.dave.id,
 				{ after: mark },
 			);
 			await t.discord.waitForCall(
-				(c) => c.method === "DELETE" && c.params.user_id === s.bob.id,
+				(c) => c.method === "DELETE" && c.params.user === s.bob.id,
 				{ after: mark },
 			);
 			expect(
@@ -125,7 +125,7 @@ describe("reaction games", () => {
 					.callsSince(mark, (c) => c.method === "DELETE")
 					.map((c) =>
 						t.discord.redact(
-							`${decodeURIComponent(c.params.emoji!)} ${c.params.user_id}`,
+							`${decodeURIComponent(c.params.emoji!)} ${c.params.user}`,
 						),
 					)
 					.sort(),
@@ -135,7 +135,7 @@ describe("reaction games", () => {
 			const final = await t.discord.waitForCall(
 				(c) =>
 					c.route === PATCH_MSG &&
-					c.params.message_id === game.id &&
+					c.params.message === game.id &&
 					/Winners/.test(c.body.content),
 				{ after: mark, timeout: 5_000 },
 			);
@@ -159,7 +159,7 @@ describe("reaction games", () => {
 			stubQuestion();
 			// each of the four reactions takes 0.6 s: longer than the 2 s window together
 			t.discord.slowRoutes.set(
-				"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me",
+				"PUT /channels/:channel/messages/:message/reactions/:emoji/@me",
 				600,
 			);
 			const start = t.discord.mark();
@@ -168,7 +168,7 @@ describe("reaction games", () => {
 			const game = t.discord.botMessagesIn(s.general).at(-1)!;
 			// the first edit, once the reactions are there, shows the question
 			const firstEdit = await t.discord.waitForCall(
-				(c) => c.route === PATCH_MSG && c.params.message_id === game.id,
+				(c) => c.route === PATCH_MSG && c.params.message === game.id,
 				{ after: start, timeout: 5_000 },
 			);
 			// alice answers right away, and is right
@@ -176,7 +176,7 @@ describe("reaction games", () => {
 			const final = await t.discord.waitForCall(
 				(c) =>
 					c.route === PATCH_MSG &&
-					c.params.message_id === game.id &&
+					c.params.message === game.id &&
 					/Winners/.test(c.body.content),
 				{ after: start, timeout: 5_000 },
 			);
@@ -208,7 +208,7 @@ describe("reaction games", () => {
 			await t.discord.waitForBotMessage(s.general, { after: start });
 			const game = t.discord.botMessagesIn(s.general).at(-1)!;
 			const firstEdit = await t.discord.waitForCall(
-				(c) => c.route === PATCH_MSG && c.params.message_id === game.id,
+				(c) => c.route === PATCH_MSG && c.params.message === game.id,
 				{ after: start },
 			);
 			expect(

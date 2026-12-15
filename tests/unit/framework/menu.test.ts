@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { FetchedMessage } from "../../../src/bot/framework/context";
 import type { Feature } from "../../../src/bot/framework/feature";
-import { Registry } from "../../../src/bot/framework/feature";
+import { FeatureRegistry } from "../../../src/bot/framework/feature";
 import { messageAction } from "../../../src/bot/framework/menu";
 import { fail, reply } from "../../../src/bot/framework/response";
 import { route } from "../../../src/bot/framework/routes";
@@ -157,7 +157,7 @@ describe("the message context menu", () => {
 	});
 
 	it("refuses duplicate actions, bad ids and a route named MSGACT", () => {
-		expect(() => new Registry([feature, feature])).toThrow(
+		expect(() => new FeatureRegistry([feature, feature])).toThrow(
 			'two message actions named "edit"',
 		);
 		expect(() =>
@@ -170,7 +170,7 @@ describe("the message context menu", () => {
 		).toThrow("lowercase letters");
 		expect(
 			() =>
-				new Registry([
+				new FeatureRegistry([
 					{
 						name: "r",
 						routes: [

@@ -14,9 +14,9 @@ import type {
 } from "./fake-discord";
 import { Panel } from "./panels";
 
-const CREATE_CHANNEL = "POST /guilds/:guild_id/channels";
+const CREATE_CHANNEL = "POST /guilds/:guild/channels";
 const PUT_REACTION =
-	"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me";
+	"PUT /channels/:channel/messages/:message/reactions/:emoji/@me";
 
 /** The ticket settings stored for the guild (src/bot/features/tickets/storage.ts), if any. */
 export async function storedTicketSettings(
@@ -61,7 +61,7 @@ export async function reactForTicket(
 	await discord.waitForCall(
 		(c) =>
 			c.route === PUT_REACTION &&
-			c.params.channel_id === channel.id &&
+			c.params.channel === channel.id &&
 			c.params.emoji === "📬",
 		{ after: start },
 	);
@@ -135,7 +135,7 @@ export async function pressTicketButton(
 	const channel = discord.channelNamed(guild, "ticket-" + user.id);
 	if (!channel) throw new Error("no ticket was opened");
 	await discord.waitForCall(
-		(c) => c.route === PUT_REACTION && c.params.channel_id === channel.id,
+		(c) => c.route === PUT_REACTION && c.params.channel === channel.id,
 		{ after: start },
 	);
 	return { start, channel, header: discord.botMessagesIn(channel)[0]! };

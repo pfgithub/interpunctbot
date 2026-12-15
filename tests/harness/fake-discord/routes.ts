@@ -9,13 +9,12 @@ import {
 	Perm as P,
 	pickChannelExtras,
 	snowflake,
-	type FakeChannel,
 } from "./world.ts";
 import { DiscordError, LOADING, type RouteParams } from "./protocol.ts";
 import { checkChoices, checkMessageBody, checkModal } from "./checks.ts";
 
 export function installRoutes(fake: FakeDiscord): void {
-	fake.route("GET", "/gateway/bot", () => ({
+	fake.routeOutsideTable("GET /gateway/bot", () => ({
 		status: 200,
 		body: {
 			url: fake.baseUrl.replace("http", "ws") + "/gateway",
@@ -28,18 +27,14 @@ export function installRoutes(fake: FakeDiscord): void {
 			},
 		},
 	}));
-	fake.route("GET", "/users/@me", () => ({
-		status: 200,
-		body: fake.botUser,
-	}));
 
 	// application commands (global). Stored so a second boot sees them.
 	const commands = fake.registeredCommands;
-	fake.route("GET", "/applications/:app/commands", () => ({
+	fake.route("GET /applications/:app/commands", () => ({
 		status: 200,
 		body: [...commands.values()],
 	}));
-	fake.route("POST", "/applications/:app/commands", ({ body }) => {
+	fake.route("POST /applications/:app/commands", ({ body }) => {
 		const existing = [...commands.values()].find(
 			(c) => c.name === body.name,
 		);
@@ -52,14 +47,14 @@ export function installRoutes(fake: FakeDiscord): void {
 		commands.set(cmd.id, cmd);
 		return { status: existing ? 200 : 201, body: cmd };
 	});
-	fake.route("DELETE", "/applications/:app/commands/:id", ({ params }) => {
-		commands.delete(params.id);
+	fake.route("DELETE /applications/:app/commands/:command", ({ params }) => {
+		commands.delete(params.command);
 		return { status: 204 };
 	});
 
 	// messages
-	fake.route("POST", "/channels/:channel_id/messages", ({ params, body }) => {
-		const channel = fake.channelOr404(params.channel_id);
+	fake.route("POST /channels/:channel/messages", ({ params, body }) => {
+		const channel = fake.channelOr404(params.channel);
 		fake.requirePerm(channel, P.ViewChannel | P.SendMessages);
 		checkMessageBody(body);
 		const attachments = fake.uploads(channel.id, body?._files ?? []);
@@ -100,27 +95,22 @@ export function installRoutes(fake: FakeDiscord): void {
 		});
 		return { status: 200, body: api };
 	});
+	fake.route("GET /channels/:channel/messages/:message", ({ params }) => {
+		const channel = fake.channelOr404(params.channel);
+		fake.requirePerm(channel, P.ViewChannel | P.ReadMessageHistory);
+		return {
+			status: 200,
+			body: fake.messageToApi(
+				fake.messageOr404(channel.id, params.message),
+				false,
+			),
+		};
+	});
 	fake.route(
-		"GET",
-		"/channels/:channel_id/messages/:message_id",
-		({ params }) => {
-			const channel = fake.channelOr404(params.channel_id);
-			fake.requirePerm(channel, P.ViewChannel | P.ReadMessageHistory);
-			return {
-				status: 200,
-				body: fake.messageToApi(
-					fake.messageOr404(channel.id, params.message_id),
-					false,
-				),
-			};
-		},
-	);
-	fake.route(
-		"PATCH",
-		"/channels/:channel_id/messages/:message_id",
+		"PATCH /channels/:channel/messages/:message",
 		({ params, body }) => {
-			const channel = fake.channelOr404(params.channel_id);
-			const msg = fake.messageOr404(channel.id, params.message_id);
+			const channel = fake.channelOr404(params.channel);
+			const msg = fake.messageOr404(channel.id, params.message);
 			if (msg.author.id !== fake.botUser.id)
 				throw new DiscordError(
 					403,
@@ -130,29 +120,24 @@ export function installRoutes(fake: FakeDiscord): void {
 			return { status: 200, body: fake.applyEdit(msg, body ?? {}) };
 		},
 	);
+	fake.route("DELETE /channels/:channel/messages/:message", ({ params }) => {
+		const channel = fake.channelOr404(params.channel);
+		const msg = fake.messageOr404(channel.id, params.message);
+		if (msg.author.id !== fake.botUser.id)
+			fake.requirePerm(channel, P.ManageMessages);
+		msg.deleted = true;
+		fake.dispatchSoon("MESSAGE_DELETE", {
+			id: msg.id,
+			channel_id: channel.id,
+			guild_id: channel.guild_id,
+		});
+		return { status: 204 };
+	});
 	fake.route(
-		"DELETE",
-		"/channels/:channel_id/messages/:message_id",
+		"POST /channels/:channel/messages/:message/crosspost",
 		({ params }) => {
-			const channel = fake.channelOr404(params.channel_id);
-			const msg = fake.messageOr404(channel.id, params.message_id);
-			if (msg.author.id !== fake.botUser.id)
-				fake.requirePerm(channel, P.ManageMessages);
-			msg.deleted = true;
-			fake.dispatchSoon("MESSAGE_DELETE", {
-				id: msg.id,
-				channel_id: channel.id,
-				guild_id: channel.guild_id,
-			});
-			return { status: 204 };
-		},
-	);
-	fake.route(
-		"POST",
-		"/channels/:channel_id/messages/:message_id/crosspost",
-		({ params }) => {
-			const channel = fake.channelOr404(params.channel_id);
-			const msg = fake.messageOr404(channel.id, params.message_id);
+			const channel = fake.channelOr404(params.channel);
+			const msg = fake.messageOr404(channel.id, params.message);
 			if (channel.type !== 5)
 				throw new DiscordError(
 					400,
@@ -170,15 +155,14 @@ export function installRoutes(fake: FakeDiscord): void {
 		},
 	);
 	fake.route(
-		"PUT",
-		"/channels/:channel_id/messages/:message_id/reactions/:emoji/@me",
+		"PUT /channels/:channel/messages/:message/reactions/:emoji/@me",
 		({ params }) => {
-			const channel = fake.channelOr404(params.channel_id);
+			const channel = fake.channelOr404(params.channel);
 			fake.requirePerm(
 				channel,
 				P.ViewChannel | P.ReadMessageHistory | P.AddReactions,
 			);
-			const msg = fake.messageOr404(channel.id, params.message_id);
+			const msg = fake.messageOr404(channel.id, params.message);
 			let r = msg.reactions.find((x) => x.emoji === params.emoji);
 			if (!r)
 				msg.reactions.push((r = { emoji: params.emoji, user_ids: [] }));
@@ -187,50 +171,35 @@ export function installRoutes(fake: FakeDiscord): void {
 			return { status: 204 };
 		},
 	);
-	fake.route("POST", "/channels/:channel_id/typing", ({ params }) => {
-		fake.channelOr404(params.channel_id);
+	fake.route("POST /channels/:channel/typing", ({ params }) => {
+		fake.channelOr404(params.channel);
 		return { status: 204 };
 	});
 
 	fake.route(
-		"DELETE",
-		"/channels/:channel_id/messages/:message_id/reactions/:emoji/@me",
+		"DELETE /channels/:channel/messages/:message/reactions/:emoji/@me",
 		({ params }) => {
-			const channel = fake.channelOr404(params.channel_id);
-			const msg = fake.messageOr404(channel.id, params.message_id);
+			const channel = fake.channelOr404(params.channel);
+			const msg = fake.messageOr404(channel.id, params.message);
 			const r = msg.reactions.find((x) => x.emoji === params.emoji);
 			if (r) r.user_ids = r.user_ids.filter((u) => u !== fake.botUser.id);
 			return { status: 204 };
 		},
 	);
-	// remove every reaction with this emoji
+	// remove one user's reaction
 	fake.route(
-		"DELETE",
-		"/channels/:channel_id/messages/:message_id/reactions/:emoji",
+		"DELETE /channels/:channel/messages/:message/reactions/:emoji/:user",
 		({ params }) => {
-			const channel = fake.channelOr404(params.channel_id);
+			const channel = fake.channelOr404(params.channel);
 			fake.requirePerm(channel, P.ManageMessages);
-			const msg = fake.messageOr404(channel.id, params.message_id);
-			msg.reactions = msg.reactions.filter(
-				(x) => x.emoji !== params.emoji,
-			);
-			return { status: 204 };
-		},
-	);
-	fake.route(
-		"DELETE",
-		"/channels/:channel_id/messages/:message_id/reactions/:emoji/:user_id",
-		({ params }) => {
-			const channel = fake.channelOr404(params.channel_id);
-			fake.requirePerm(channel, P.ManageMessages);
-			const msg = fake.messageOr404(channel.id, params.message_id);
+			const msg = fake.messageOr404(channel.id, params.message);
 			const r = msg.reactions.find((x) => x.emoji === params.emoji);
-			if (r) r.user_ids = r.user_ids.filter((u) => u !== params.user_id);
+			if (r) r.user_ids = r.user_ids.filter((u) => u !== params.user);
 			return { status: 204 };
 		},
 	);
-	fake.route("GET", "/channels/:channel_id/messages", ({ params, query }) => {
-		const channel = fake.channelOr404(params.channel_id);
+	fake.route("GET /channels/:channel/messages", ({ params, query }) => {
+		const channel = fake.channelOr404(params.channel);
 		fake.requirePerm(channel, P.ViewChannel | P.ReadMessageHistory);
 		let list = [...fake.messages.values()]
 			.filter(
@@ -250,10 +219,9 @@ export function installRoutes(fake: FakeDiscord): void {
 		};
 	});
 	fake.route(
-		"POST",
-		"/channels/:channel_id/messages/bulk-delete",
+		"POST /channels/:channel/messages/bulk-delete",
 		({ params, body }) => {
-			const channel = fake.channelOr404(params.channel_id);
+			const channel = fake.channelOr404(params.channel);
 			fake.requirePerm(channel, P.ManageMessages);
 			const ids: string[] = body?.messages ?? [];
 			if (ids.length < 2 || ids.length > 100)
@@ -274,46 +242,14 @@ export function installRoutes(fake: FakeDiscord): void {
 			return { status: 204 };
 		},
 	);
-	fake.route("GET", "/channels/:channel_id/pins", ({ params }) => {
-		const channel = fake.channelOr404(params.channel_id);
-		const pins = [...fake.messages.values()].filter(
-			(m) => m.channel_id === channel.id && m.pinned && !m.deleted,
-		);
-		return {
-			status: 200,
-			body: pins.map((m) => fake.messageToApi(m, false)),
-		};
-	});
-	fake.route(
-		"PUT",
-		"/channels/:channel_id/pins/:message_id",
-		({ params }) => {
-			const channel = fake.channelOr404(params.channel_id);
-			fake.requirePerm(channel, P.ManageMessages);
-			const msg = fake.messageOr404(channel.id, params.message_id);
-			msg.pinned = true;
-			return { status: 204 };
-		},
-	);
-	fake.route(
-		"DELETE",
-		"/channels/:channel_id/pins/:message_id",
-		({ params }) => {
-			const channel = fake.channelOr404(params.channel_id);
-			fake.requirePerm(channel, P.ManageMessages);
-			const msg = fake.messageOr404(channel.id, params.message_id);
-			msg.pinned = false;
-			return { status: 204 };
-		},
-	);
 
 	// channels
-	fake.route("GET", "/channels/:channel_id", ({ params }) => {
-		const channel = fake.channelOr404(params.channel_id);
+	fake.route("GET /channels/:channel", ({ params }) => {
+		const channel = fake.channelOr404(params.channel);
 		return { status: 200, body: channelToApi(channel) };
 	});
-	fake.route("PATCH", "/channels/:channel_id", ({ params, body }) => {
-		const channel = fake.channelOr404(params.channel_id);
+	fake.route("PATCH /channels/:channel", ({ params, body }) => {
+		const channel = fake.channelOr404(params.channel);
 		fake.requirePerm(channel, P.ManageChannels);
 		if (body.name !== undefined) channel.name = body.name;
 		if (body.rate_limit_per_user !== undefined)
@@ -338,8 +274,8 @@ export function installRoutes(fake: FakeDiscord): void {
 		fake.dispatchSoon("CHANNEL_UPDATE", api);
 		return { status: 200, body: api };
 	});
-	fake.route("DELETE", "/channels/:channel_id", ({ params }) => {
-		const channel = fake.channelOr404(params.channel_id);
+	fake.route("DELETE /channels/:channel", ({ params }) => {
+		const channel = fake.channelOr404(params.channel);
 		fake.requirePerm(channel, P.ManageChannels);
 		fake.channels.delete(channel.id);
 		const guild = fake.guilds.get(channel.guild_id);
@@ -348,42 +284,8 @@ export function installRoutes(fake: FakeDiscord): void {
 		fake.dispatchSoon("CHANNEL_DELETE", api);
 		return { status: 200, body: api };
 	});
-	fake.route(
-		"PUT",
-		"/channels/:channel_id/permissions/:overwrite_id",
-		({ params, body }) => {
-			const channel = fake.channelOr404(params.channel_id);
-			fake.requirePerm(channel, P.ManageRoles);
-			channel.permission_overwrites =
-				channel.permission_overwrites.filter(
-					(o) => o.id !== params.overwrite_id,
-				);
-			channel.permission_overwrites.push({
-				id: params.overwrite_id,
-				type: Number(body.type) as 0 | 1,
-				allow: BigInt(body.allow ?? 0),
-				deny: BigInt(body.deny ?? 0),
-			});
-			fake.dispatchSoon("CHANNEL_UPDATE", channelToApi(channel));
-			return { status: 204 };
-		},
-	);
-	fake.route(
-		"DELETE",
-		"/channels/:channel_id/permissions/:overwrite_id",
-		({ params }) => {
-			const channel = fake.channelOr404(params.channel_id);
-			fake.requirePerm(channel, P.ManageRoles);
-			channel.permission_overwrites =
-				channel.permission_overwrites.filter(
-					(o) => o.id !== params.overwrite_id,
-				);
-			fake.dispatchSoon("CHANNEL_UPDATE", channelToApi(channel));
-			return { status: 204 };
-		},
-	);
-	fake.route("POST", "/guilds/:guild_id/channels", ({ params, body }) => {
-		const guild = fake.guildOr404(params.guild_id);
+	fake.route("POST /guilds/:guild/channels", ({ params, body }) => {
+		const guild = fake.guildOr404(params.guild);
 		const botPerms = guild.permissionsFor(fake.botUser.id);
 		if (!(botPerms & P.ManageChannels))
 			throw new DiscordError(403, 50013, "Missing Permissions");
@@ -420,7 +322,7 @@ export function installRoutes(fake: FakeDiscord): void {
 	});
 
 	// DMs
-	fake.route("POST", "/users/@me/channels", ({ body }) => {
+	fake.route("POST /users/@me/channels", ({ body }) => {
 		const user = [...fake.guilds.values()]
 			.map((g) => g.members.get(body.recipient_id)?.user)
 			.find(Boolean);
@@ -438,8 +340,8 @@ export function installRoutes(fake: FakeDiscord): void {
 	});
 
 	// a guild the bot isn't in: 403 Missing Access (10004 Unknown Guild once it's deleted)
-	fake.route("GET", "/guilds/:guild_id", ({ params }) => {
-		const guild = fake.guildOr404(params.guild_id);
+	fake.route("GET /guilds/:guild", ({ params }) => {
+		const guild = fake.guildOr404(params.guild);
 		if (!guild.members.has(fake.botUser.id))
 			throw new DiscordError(403, 50001, "Missing Access");
 		const {
@@ -460,8 +362,8 @@ export function installRoutes(fake: FakeDiscord): void {
 	});
 
 	// members & roles
-	fake.route("GET", "/guilds/:guild_id/roles/member-counts", ({ params }) => {
-		const guild = fake.guildOr404(params.guild_id);
+	fake.route("GET /guilds/:guild/roles/member-counts", ({ params }) => {
+		const guild = fake.guildOr404(params.guild);
 		const counts: Record<string, number> = {};
 		for (const r of guild.roles)
 			if (r.id !== guild.id)
@@ -470,9 +372,9 @@ export function installRoutes(fake: FakeDiscord): void {
 				).length;
 		return { status: 200, body: counts };
 	});
-	fake.route("GET", "/guilds/:guild_id/members/:user_id", ({ params }) => {
-		const guild = fake.guildOr404(params.guild_id);
-		const m = guild.members.get(params.user_id);
+	fake.route("GET /guilds/:guild/members/:user", ({ params }) => {
+		const guild = fake.guildOr404(params.guild);
+		const m = guild.members.get(params.user);
 		if (!m) throw new DiscordError(404, 10007, "Unknown Member");
 		return { status: 200, body: memberToApi(m) };
 	});
@@ -481,12 +383,12 @@ export function installRoutes(fake: FakeDiscord): void {
 		({
 			params,
 		}: {
-			params: RouteParams<"/guilds/:guild_id/members/:user_id/roles/:role_id">;
+			params: RouteParams<"/guilds/:guild/members/:user/roles/:role">;
 		}) => {
-			const guild = fake.guildOr404(params.guild_id);
-			const m = guild.members.get(params.user_id);
+			const guild = fake.guildOr404(params.guild);
+			const m = guild.members.get(params.user);
 			if (!m) throw new DiscordError(404, 10007, "Unknown Member");
-			const role = guild.roles.find((r) => r.id === params.role_id);
+			const role = guild.roles.find((r) => r.id === params.role);
 			if (!role) throw new DiscordError(404, 10011, "Unknown Role");
 			if (!(guild.permissionsFor(fake.botUser.id) & P.ManageRoles))
 				throw new DiscordError(403, 50013, "Missing Permissions");
@@ -501,22 +403,20 @@ export function installRoutes(fake: FakeDiscord): void {
 			return { status: 204 };
 		};
 	fake.route(
-		"PUT",
-		"/guilds/:guild_id/members/:user_id/roles/:role_id",
+		"PUT /guilds/:guild/members/:user/roles/:role",
 		roleChange(true),
 	);
 	fake.route(
-		"DELETE",
-		"/guilds/:guild_id/members/:user_id/roles/:role_id",
+		"DELETE /guilds/:guild/members/:user/roles/:role",
 		roleChange(false),
 	);
-	fake.route("PUT", "/guilds/:guild_id/bans/:user_id", ({ params }) => {
-		const guild = fake.guildOr404(params.guild_id);
+	fake.route("PUT /guilds/:guild/bans/:user", ({ params }) => {
+		const guild = fake.guildOr404(params.guild);
 		if (!(guild.permissionsFor(fake.botUser.id) & P.BanMembers))
 			throw new DiscordError(403, 50013, "Missing Permissions");
-		const m = guild.members.get(params.user_id);
+		const m = guild.members.get(params.user);
 		if (m) {
-			guild.members.delete(params.user_id);
+			guild.members.delete(params.user);
 			fake.dispatchSoon("GUILD_MEMBER_REMOVE", {
 				guild_id: guild.id,
 				user: m.user,
@@ -556,40 +456,38 @@ export function installRoutes(fake: FakeDiscord): void {
 			reject(route, id, 404, 10015, "Unknown Webhook");
 	};
 	fake.route(
-		"POST",
-		"/interactions/:interaction_id/:token/callback",
+		"POST /interactions/:interaction/:token/callback",
 		({ params, body }) => {
-			const route = "POST /interactions/:interaction_id/:token/callback";
-			const list = fake.interactionResponses.get(params.interaction_id);
+			const route = "POST /interactions/:interaction/:token/callback";
+			const list = fake.interactionResponses.get(params.interaction);
 			if (!list)
 				throw new DiscordError(404, 10062, "Unknown interaction");
 			if (list.some((r) => r.kind === "callback"))
 				reject(
 					route,
-					params.interaction_id,
+					params.interaction,
 					400,
 					40060,
 					"Interaction has already been acknowledged.",
 				);
 			const created =
-				fake.interactionCreatedAt.get(params.interaction_id) ??
-				Date.now();
+				fake.interactionCreatedAt.get(params.interaction) ?? Date.now();
 			if (Date.now() - created > fake.interactionDeadlineMs)
 				reject(
 					route,
-					params.interaction_id,
+					params.interaction,
 					404,
 					10062,
 					"Unknown interaction",
 				);
 			// type 7 (UPDATE_MESSAGE) edits the message the component is on
-			const source = fake.interactionMessages.get(params.interaction_id);
+			const source = fake.interactionMessages.get(params.interaction);
 			if (body?.type === 4) checkMessageBody(body.data);
 			if (body?.type === 8) checkChoices(body.data);
 			if (body?.type === 9) checkModal(body.data);
 			if (body?.type === 7 && source)
 				checkMessageBody(body.data ?? {}, source);
-			recordResponse(params.interaction_id, {
+			recordResponse(params.interaction, {
 				kind: "callback",
 				...body,
 			});
@@ -600,18 +498,17 @@ export function installRoutes(fake: FakeDiscord): void {
 				(body?.type === 4 || body?.type === 5)
 			) {
 				const reply = fake.storeReply(
-					params.interaction_id,
+					params.interaction,
 					body.data,
 					body.type === 5,
 				);
-				if (reply) fake.replyMessages.set(params.interaction_id, reply);
+				if (reply) fake.replyMessages.set(params.interaction, reply);
 			}
 			return { status: 204 };
 		},
 	);
-	fake.route(
-		"PATCH",
-		"/webhooks/:app/:token/messages/@original",
+	fake.routeOutsideTable(
+		"PATCH /webhooks/:app/:token/messages/@original",
 		({ params, body }) => {
 			const id = tokenToId(params.token);
 			requireAcked("PATCH /webhooks/:app/:token/messages/@original", id);
@@ -639,9 +536,8 @@ export function installRoutes(fake: FakeDiscord): void {
 			return { status: 200, body: { id: snowflake(), ...body } };
 		},
 	);
-	fake.route(
-		"DELETE",
-		"/webhooks/:app/:token/messages/@original",
+	fake.routeOutsideTable(
+		"DELETE /webhooks/:app/:token/messages/@original",
 		({ params }) => {
 			requireAcked(
 				"DELETE /webhooks/:app/:token/messages/@original",
@@ -655,7 +551,7 @@ export function installRoutes(fake: FakeDiscord): void {
 			return { status: 204 };
 		},
 	);
-	fake.route("POST", "/webhooks/:app/:token", ({ params, body }) => {
+	fake.route("POST /webhooks/:app/:token", ({ params, body }) => {
 		requireAcked("POST /webhooks/:app/:token", tokenToId(params.token));
 		checkMessageBody(body);
 		const id = tokenToId(params.token);
@@ -685,103 +581,52 @@ export function installRoutes(fake: FakeDiscord): void {
 		return m;
 	};
 	fake.route(
-		"PATCH",
-		"/webhooks/:app/:token/messages/:message_id",
+		"PATCH /webhooks/:app/:token/messages/:message",
 		({ params, body }) => {
-			const m = followupOr404(params.token, params.message_id);
+			const m = followupOr404(params.token, params.message);
 			return { status: 200, body: fake.applyEdit(m, body ?? {}) };
 		},
 	);
 	fake.route(
-		"DELETE",
-		"/webhooks/:app/:token/messages/:message_id",
+		"DELETE /webhooks/:app/:token/messages/:message",
 		({ params }) => {
-			fake.deleteStored(followupOr404(params.token, params.message_id));
+			fake.deleteStored(followupOr404(params.token, params.message));
 			return { status: 204 };
 		},
 	);
 
-	// feature routes
-
-	// test commands: start a thread without a message (public thread, type 11)
-	fake.route("POST", "/channels/:channel_id/threads", ({ params, body }) => {
-		const parent = fake.channelOr404(params.channel_id);
-		fake.requirePerm(parent, P.CreatePublicThreads);
-		const guild = fake.guildOr404(parent.guild_id);
-		const thread: FakeChannel = {
-			id: snowflake(),
-			guild_id: guild.id,
-			name: body.name,
-			type: body.type ?? 11,
-			position: 0,
-			permission_overwrites: [],
-			last_message_id: null,
-		};
-		(thread as any).parent_id = parent.id;
-		fake.channels.set(thread.id, thread);
-		fake.names.set(thread.id, `thread:${body.name}`);
-		const api = {
-			...channelToApi(thread),
-			parent_id: parent.id,
-			owner_id: fake.botUser.id,
-			thread_metadata: {
-				archived: false,
-				auto_archive_duration: body.auto_archive_duration ?? 1440,
-				locked: false,
-				archive_timestamp: new Date().toISOString(),
-			},
-			member_count: 1,
-			message_count: 0,
-		};
-		fake.dispatchSoon("THREAD_CREATE", {
-			...api,
-			newly_created: true,
-		});
-		return { status: 201, body: api };
-	});
-
 	// emoji commands: one custom emoji of a guild
-	fake.route("GET", "/guilds/:guild_id/emojis/:emoji_id", ({ params }) => {
-		const guild = fake.guildOr404(params.guild_id);
+	fake.route("GET /guilds/:guild/emojis/:emoji", ({ params }) => {
+		const guild = fake.guildOr404(params.guild);
 		const emoji = ((guild as any).emojis ?? []).find(
-			(e: any) => e.id === params.emoji_id,
+			(e: any) => e.id === params.emoji,
 		);
 		if (!emoji) throw new DiscordError(404, 10014, "Unknown Emoji");
 		return { status: 200, body: emojiToApi(emoji) };
 	});
 
 	// settings: emoji role restrictions (emoji restrict/unrestrict)
-	fake.route(
-		"PATCH",
-		"/guilds/:guild_id/emojis/:emoji_id",
-		({ params, body }) => {
-			const guild = fake.guildOr404(params.guild_id);
-			const emoji = ((guild as any).emojis ?? []).find(
-				(e: any) => e.id === params.emoji_id,
-			);
-			if (!emoji) throw new DiscordError(404, 10014, "Unknown Emoji");
-			if (
-				!(
-					guild.permissionsFor(fake.botUser.id) &
-					P.ManageGuildExpressions
-				)
-			)
-				throw new DiscordError(403, 50013, "Missing Permissions");
-			if (body.name !== undefined) emoji.name = body.name;
-			if (body.roles !== undefined) emoji.roles = [...body.roles];
-			setImmediate(() => fake.sendEmojis(guild));
-			return { status: 200, body: emojiToApi(emoji) };
-		},
-	);
+	fake.route("PATCH /guilds/:guild/emojis/:emoji", ({ params, body }) => {
+		const guild = fake.guildOr404(params.guild);
+		const emoji = ((guild as any).emojis ?? []).find(
+			(e: any) => e.id === params.emoji,
+		);
+		if (!emoji) throw new DiscordError(404, 10014, "Unknown Emoji");
+		if (!(guild.permissionsFor(fake.botUser.id) & P.ManageGuildExpressions))
+			throw new DiscordError(403, 50013, "Missing Permissions");
+		if (body.name !== undefined) emoji.name = body.name;
+		if (body.roles !== undefined) emoji.roles = [...body.roles];
+		setImmediate(() => fake.sendEmojis(guild));
+		return { status: 200, body: emojiToApi(emoji) };
+	});
 
 	// tickets: users who reacted with an emoji (newest-first order not modelled)
 	fake.route(
-		"GET",
-		"/channels/:channel_id/messages/:message_id/reactions/:emoji",
+		"GET /channels/:channel/messages/:message/reactions/:emoji",
 		({ params, query }) => {
-			const channel = fake.channelOr404(params.channel_id);
+			const channel = fake.channelOr404(params.channel);
 			fake.requirePerm(channel, P.ViewChannel | P.ReadMessageHistory);
-			const msg = fake.messageOr404(channel.id, params.message_id);
+			const msg = fake.messageOr404(channel.id, params.message);
 			const r = msg.reactions.find((x) => x.emoji === params.emoji);
 			if (!r) throw new DiscordError(404, 10014, "Unknown Emoji");
 			const limit = Math.min(Number(query.limit ?? 25), 100);
@@ -798,13 +643,56 @@ export function installRoutes(fake: FakeDiscord): void {
 		},
 	);
 	// a user by id
-	fake.route("GET", "/users/:user_id", ({ params }) => {
-		if (params.user_id === fake.botUser.id)
+	fake.route("GET /users/:user", ({ params }) => {
+		if (params.user === fake.botUser.id)
 			return { status: 200, body: fake.botUser };
 		const user = [...fake.guilds.values()]
-			.map((g) => g.members.get(params.user_id)?.user)
+			.map((g) => g.members.get(params.user)?.user)
 			.find(Boolean);
 		if (!user) throw new DiscordError(404, 10013, "Unknown User");
 		return { status: 200, body: user };
+	});
+
+	// the application and its own emojis (src/bot/app-emojis.ts; the tests' bots skip
+	// loading them, the demo doesn't)
+	fake.route("GET /applications/@me", () => ({
+		status: 200,
+		body: {
+			id: fake.applicationId,
+			name: fake.botUser.username,
+			bot: fake.botUser,
+		},
+	}));
+	const appEmojis = new Map<string, { id: string; name: string }>();
+	fake.route("GET /applications/:app/emojis", () => ({
+		status: 200,
+		body: { items: [...appEmojis.values()] },
+	}));
+	fake.route("POST /applications/:app/emojis", ({ body }) => {
+		if (typeof body?.name !== "string" || typeof body?.image !== "string")
+			throw new DiscordError(400, 50035, "Invalid Form Body");
+		const emoji = { id: snowflake(), name: body.name as string };
+		appEmojis.set(emoji.id, emoji);
+		return { status: 201, body: { ...emoji, animated: false } };
+	});
+	fake.route("DELETE /applications/:app/emojis/:emoji", ({ params }) => {
+		if (!appEmojis.delete(params.emoji))
+			throw new DiscordError(404, 10014, "Unknown Emoji");
+		return { status: 204 };
+	});
+	// signed attachment links: the fake's links don't expire, so a refresh gives them back
+	fake.route("POST /attachments/refresh-urls", ({ body }) => {
+		const urls: unknown = body?.attachment_urls;
+		if (!Array.isArray(urls))
+			throw new DiscordError(400, 50035, "Invalid Form Body");
+		return {
+			status: 200,
+			body: {
+				refreshed_urls: urls.map((u) => ({
+					original: u,
+					refreshed: u,
+				})),
+			},
+		};
 	});
 }

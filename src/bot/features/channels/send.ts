@@ -12,7 +12,7 @@ import {
 	type Command,
 	type Ctx,
 } from "../../framework";
-import { beforeCommand, code } from "../../framework/naming";
+import { beforeCommand, code, loadCommandPrefix } from "../../framework/naming";
 
 const TEXT_CHANNEL: number = ChannelType.GuildText;
 
@@ -34,8 +34,7 @@ function mentionedChannels(ctx: Ctx, text: string) {
 	});
 }
 
-const prefixOf = async (ctx: Ctx) =>
-	ctx.guild ? await ctx.guild.settings.getPrefix() : "";
+const prefixOf = async (ctx: Ctx) => await loadCommandPrefix(ctx);
 
 export const send: Command = command({
 	name: "send",

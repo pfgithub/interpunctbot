@@ -30,7 +30,7 @@ export function interactionErrorText(text: Text): Text {
 }
 
 /** A random code shown to the user and stored with the report, so one finds the other. */
-export function newErrorCode(): string {
+export function createErrorCode(): string {
 	return Math.floor(Math.random() * 1e15).toString(36);
 }
 

@@ -11,9 +11,9 @@ import {
 	usageErrorText,
 } from "../../../src/bot/framework/docs";
 import { reply } from "../../../src/bot/framework/response";
-import { testCtx } from "../test-ctx";
+import { fakeDocs, testCtx } from "../test-ctx";
 
-const docs = {
+const docs = fakeDocs({
 	page: (path: string) =>
 		path === "/errors/thing-broke"
 			? { title: "", usage: "", description: "Try {Command|thing}." }
@@ -24,17 +24,12 @@ const docs = {
 						description: "",
 					}
 				: undefined,
-	body: () => undefined,
-	commandPath: () => undefined,
-	search: () => [],
-	toPlain: (dg: string) => dg,
-	notice: () => undefined,
 	toDiscord: (dg: string, opts: { slash: boolean; prefix: string }) =>
 		dg.replace(
 			/\{Command\|(.*?)\}/g,
 			(_m, c: string) => (opts.slash ? "/" : opts.prefix) + c,
 		),
-};
+});
 
 describe("docsError", () => {
 	it("renders the page for the surface, with the server's prefix and a link", async () => {
@@ -42,7 +37,7 @@ describe("docsError", () => {
 			testCtx({
 				surface: "text",
 				docs,
-				settings: { getPrefix: async () => "$" },
+				settings: { loadPrefix: async () => "$" },
 			}),
 			"/errors/thing-broke",
 		);
@@ -71,7 +66,7 @@ describe("docsUsage", () => {
 			testCtx({
 				surface: "text",
 				docs,
-				settings: { getPrefix: async () => "$" },
+				settings: { loadPrefix: async () => "$" },
 			}),
 			"/help/thing",
 		);

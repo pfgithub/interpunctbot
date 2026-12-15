@@ -68,7 +68,7 @@ export async function schedule<P>(
 	await runtime.schedule(guildId, event.kind, payload, opts);
 }
 
-export function makeBackgroundCtx(
+export function createBackgroundCtx(
 	runtime: Runtime,
 	guildId: string,
 ): BackgroundCtx {
@@ -106,5 +106,5 @@ export async function runTimedEvent(
 	const payload: unknown = event.parse(data);
 	if (payload === undefined)
 		throw new Error(`timed event ${kind}: data doesn't parse`);
-	await event.run(makeBackgroundCtx(runtime, guildId), payload, { due });
+	await event.run(createBackgroundCtx(runtime, guildId), payload, { due });
 }

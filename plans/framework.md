@@ -76,7 +76,7 @@ export type Feature = {
 };
 ```
 
-`src/bot/features/index.ts` is a plain array of features (static imports; no `require()`, no HMR). The framework builds every surface from it. Event hooks (B3) run in feature-list order and return `handled: boolean`; the list's order is documented where it matters (today: tickets before quickrank for reactions; message hooks: ticket transcripts, then pinbottom, then command dispatch; member joins: autoban's ban, then the welcome message). The message actions are offered in feature-list order. `/msgs` is split over three features (welcome, pinbottom, msgtools); its subcommands keep their order because the features are listed in that order.
+`src/bot/features/list.ts` is a plain array of features (static imports; no `require()`, no HMR). The framework builds every surface from it. Event hooks (B3) run in feature-list order and return `handled: boolean`; the list's order is documented where it matters (today: tickets before quickrank for reactions; message hooks: ticket transcripts, then pinbottom, then command dispatch; member joins: autoban's ban, then the welcome message). The message actions are offered in feature-list order. `/msgs` is split over three features (welcome, pinbottom, msgtools); its subcommands keep their order because the features are listed in that order.
 
 **One owner per top-level name:** a top-level slash command with all its subcommands, a text command group and a custom_id prefix each belong to one feature. A name defined twice is an error at startup (`feature.ts`'s Registry).
 

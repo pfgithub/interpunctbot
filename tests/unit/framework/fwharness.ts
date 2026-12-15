@@ -10,7 +10,7 @@ import type { Feature } from "../../../src/bot/framework/feature";
 import { Framework } from "../../../src/bot/framework/framework";
 import type { WireFile } from "../../../src/bot/framework/message";
 import { wireView, wireViewFiles } from "../../../src/bot/framework/view";
-import { fakeGuildState, testCtx } from "../test-ctx";
+import { fakeDocs, fakeGuildState, testCtx } from "../test-ctx";
 import { memoryElements } from "./helpers";
 import { Collectors } from "../../../src/bot/framework/events";
 
@@ -65,15 +65,9 @@ export async function fwHarness(
 			},
 		},
 		elements: ctx.elements,
-		docs: {
+		docs: fakeDocs({
 			page: () => ({ title: "t", usage: "t", description: "T" }),
-			body: () => undefined,
-			commandPath: () => undefined,
-			search: () => [],
-			toPlain: (dg: string) => dg,
-			notice: () => undefined,
-			toDiscord: (dg) => dg,
-		},
+		}),
 		reportError: (...args) => reports.push(args),
 		ownerIds: [],
 		usage: {

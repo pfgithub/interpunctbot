@@ -18,7 +18,7 @@ import { confirmMarkup } from "../../src/docs/markup/functions";
 import { markupToPlain } from "../../src/docs/markup/plain";
 import { DocsRegistry } from "../../src/docs/registry";
 
-const opts = { slash: true, prefix: "ip!", atme: "@inter·punct" };
+const opts = { slash: true, prefix: "ip!", botMention: "@inter·punct" };
 const docs = new DocsRegistry([], []);
 
 describe("slash command mentions", () => {

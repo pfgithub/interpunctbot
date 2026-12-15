@@ -102,7 +102,7 @@ describe("text commands", () => {
 			t.discord
 				.callsSince(start, (c) => c.method !== "GET")
 				.map((c) => c.route),
-		).toEqual(["POST /channels/:channel_id/messages"]);
+		).toEqual(["POST /channels/:channel/messages"]);
 	});
 
 	/** A button on `msg` by its label, or by the end of its custom_id. */
@@ -195,7 +195,7 @@ describe("text commands", () => {
 		expect(
 			t.discord.callsSince(
 				start,
-				(c) => c.route === "POST /channels/:channel_id/messages",
+				(c) => c.route === "POST /channels/:channel/messages",
 			),
 		).toHaveLength(1);
 	});

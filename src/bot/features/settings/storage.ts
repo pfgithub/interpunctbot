@@ -17,21 +17,21 @@ const audience = (stored: string | null | undefined): Audience =>
 export function guildSettings(guildId: string): GuildSettings {
 	const row = new GuildRow(guildId);
 	return {
-		getPrefix: async () => (await row.load("prefix")) || DEFAULT_PREFIX,
-		getManageBotRole: async () =>
+		loadPrefix: async () => (await row.load("prefix")) || DEFAULT_PREFIX,
+		loadManageBotRole: async () =>
 			(await row.load("manage_bot_role")) || undefined,
 		// unset is on; SQLite returns 0 or 1
-		getFunEnabled: async () => {
+		loadFunEnabled: async () => {
 			const fun = await row.load("fun_enabled");
 			return fun == null || Boolean(fun);
 		},
-		getCommandErrors: async () =>
+		loadCommandErrors: async () =>
 			audience(await row.load("command_errors")),
 	};
 }
 
 export async function loadPrefix(guildId: string): Promise<string> {
-	return await guildSettings(guildId).getPrefix();
+	return await guildSettings(guildId).loadPrefix();
 }
 
 export async function savePrefix(

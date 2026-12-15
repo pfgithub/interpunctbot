@@ -403,5 +403,3 @@ export function channelToApi(
 		...pickChannelExtras(c),
 	};
 }
-
-/** Routes whose answers wait until released (FakeDiscord.heldResponses). */

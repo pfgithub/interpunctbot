@@ -71,6 +71,13 @@ const PERMISSIONS: {
 	ban_members: { bit: P.BanMembers, name: "Ban Members" },
 };
 
+/** A runner or bot permission's bit (Discord's permission flag). */
+export function permissionBit(
+	perm: Exclude<RunnerPerm, "bot_owner"> | BotPerm,
+): bigint {
+	return PERMISSIONS[perm].bit;
+}
+
 /** What a command's help page says it needs: the runner's permissions, then the bot's. */
 export function requirementsInWords(req: Requires): string[] {
 	const words: string[] = [];
@@ -119,10 +126,10 @@ export async function checkRequires(
 		const name = opts.command?.textNames[0];
 		if (name === undefined)
 			return raw("This only works as a text command.");
-		const prefix = guild ? await guild.settings.getPrefix() : "";
+		const prefix = guild ? await guild.settings.loadPrefix() : "";
 		return md`This only works as a text command. Type ${code(beforeCommand(prefix) + name)} instead.`;
 	}
-	if (req.fun && guild && !(await guild.settings.getFunEnabled()))
+	if (req.fun && guild && !(await guild.settings.loadFunEnabled()))
 		return md`Fun commands and games are turned off on this server. A server admin can turn them on in ${slashMention("settings")} → General.`;
 	const serverOnly = async () =>
 		md`You can only ${await action()} in a server, not in DMs.`;
@@ -223,8 +230,8 @@ async function runnerDenial(
 	const need = async () =>
 		md`You need the **${name}** permission${raw(inChannel ? " in this channel" : "")} to ${await action()}.`;
 	if (perm !== "manage_server") return await need();
-	// The bot manager role is gone: someone who had it is told why it stopped working.
-	const role = await guild.settings.getManageBotRole();
+	// a member with the stored bot manager role, which doesn't count, is told why
+	const role = await guild.settings.loadManageBotRole();
 	if (!role || !roles.includes(role)) return await need();
 	const named = roleDisplay(ctx.guilds, guild.id, role);
 	return md`You need the **Manage Server** permission to ${await action()}. The ${raw(named)} role doesn't count anymore, because I no longer have a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles.`;

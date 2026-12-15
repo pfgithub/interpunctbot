@@ -7,9 +7,9 @@ import { Perm, shardOf, snowflake } from "../harness/fake-discord";
 import { bodyText, untimed, waitForBotText } from "../harness/panels";
 import { postTicketButton } from "../harness/tickets";
 
-const CREATE_CHANNEL = "POST /guilds/:guild_id/channels";
-const DELETE_CHANNEL = "DELETE /channels/:channel_id";
-const POST_MSG = "POST /channels/:channel_id/messages";
+const CREATE_CHANNEL = "POST /guilds/:guild/channels";
+const DELETE_CHANNEL = "DELETE /channels/:channel";
+const POST_MSG = "POST /channels/:channel/messages";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -72,8 +72,7 @@ describe("tickets with two bot processes", () => {
 		);
 		await t.discord.waitForCall(
 			(c) =>
-				c.route === DELETE_CHANNEL &&
-				c.params.channel_id === channel.id,
+				c.route === DELETE_CHANNEL && c.params.channel === channel.id,
 			{ after: start },
 		);
 		// the old logs channel gets the close notice, as when the owner process closed it
@@ -168,8 +167,7 @@ describe("tickets with two bot processes", () => {
 				.callsSince(
 					start,
 					(c) =>
-						c.route === POST_MSG &&
-						c.params.channel_id === channel.id,
+						c.route === POST_MSG && c.params.channel === channel.id,
 				)
 				.map((c) => untimed(bodyText(c.body))),
 		).toEqual([

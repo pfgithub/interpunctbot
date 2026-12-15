@@ -10,7 +10,7 @@ import {
 import { testCtx } from "../test-ctx";
 import { commandPage, docsPath } from "../../../src/bot/framework/docs";
 import { element } from "../../../src/bot/framework/elements";
-import { Registry } from "../../../src/bot/framework/feature";
+import { FeatureRegistry } from "../../../src/bot/framework/feature";
 import { reply } from "../../../src/bot/framework/response";
 import { route } from "../../../src/bot/framework/routes";
 import { slashPayloads } from "../../../src/bot/framework/slash";
@@ -94,17 +94,17 @@ describe("commands", () => {
 
 	it("the registry refuses duplicates and groups without a description", () => {
 		expect(
-			() => new Registry([{ name: "f", commands: [addChannel] }]),
+			() => new FeatureRegistry([{ name: "f", commands: [addChannel] }]),
 		).toThrow(/needs a slashGroup/);
 		expect(
 			() =>
-				new Registry([
+				new FeatureRegistry([
 					{ name: "f", commands: [addChannel], slashGroups: groups },
 					{ name: "g", commands: [addChannel] },
 				]),
 		).toThrow(/two text commands named "autodelete add channel"/);
 		const r = route({ prefix: "E", parse: () => ({}), handle: run });
-		expect(() => new Registry([{ name: "f", routes: [r] }])).toThrow(
+		expect(() => new FeatureRegistry([{ name: "f", routes: [r] }])).toThrow(
 			/taken/,
 		);
 	});
@@ -115,7 +115,7 @@ describe("commands", () => {
 			path: "/errors/x",
 			error: { overview: "No.", detail: "", mainPath: "/help/x" },
 		};
-		const registry = new Registry([
+		const registry = new FeatureRegistry([
 			{ name: "f", docsPages: [page, error] },
 		]);
 		expect([...registry.docsPages.keys()]).toEqual([
@@ -124,7 +124,7 @@ describe("commands", () => {
 		]);
 		expect(
 			() =>
-				new Registry([
+				new FeatureRegistry([
 					{ name: "f", docsPages: [page] },
 					{ name: "g", docsPages: [{ ...page, title: "Y" }] },
 				]),
@@ -154,7 +154,7 @@ describe("requires per surface", () => {
 });
 
 describe("slash registrations", () => {
-	const registry = new Registry([
+	const registry = new FeatureRegistry([
 		{ name: "f", commands: [addChannel], slashGroups: groups },
 	]);
 
@@ -254,7 +254,7 @@ describe("docs", () => {
 		expect(docsPath(list)).toBeUndefined();
 		expect(commandPage(list)).toBeUndefined();
 		const payload = slashPayloads(
-			new Registry([
+			new FeatureRegistry([
 				{ name: "f", commands: [list], slashGroups: groups },
 			]),
 			(dg) => dg,

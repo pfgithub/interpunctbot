@@ -21,7 +21,7 @@ import type { Collectors } from "./framework/events";
 import type { Framework } from "./framework/framework";
 import type { SensitivePictures } from "./framework/sensitive";
 import type { Feature } from "./framework/feature";
-import { featureList } from "./features";
+import { featureList } from "./features/list";
 import { countAbandoned } from "./features/games";
 import { reportRestart, restartMarkerPath } from "./features/debug/restart";
 import {
@@ -55,7 +55,7 @@ import { globalConfig, loadConfig } from "../config";
 import { statePath } from "../paths";
 import { isFirstProcess, processIndex } from "../transport/bot-process";
 import { runInBackground } from "../observability/background";
-import { ReadyTime } from "./uptime";
+import { ReadyTime } from "./ready-time";
 import { env } from "../env";
 import { logUnhandledRejections, onShutdown } from "../lib/shutdown";
 
@@ -167,7 +167,7 @@ export function startBot(bot: Bot): void {
 
 		runInBackground(
 			syncSlashCommands(bot, bot.slashCommands),
-			"slash command manager",
+			"slash command sync",
 		);
 
 		if (isFirstProcess()) {

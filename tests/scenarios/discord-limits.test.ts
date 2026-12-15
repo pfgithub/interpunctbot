@@ -39,8 +39,7 @@ describe("Discord's limits on what users type", () => {
 		return t.discord
 			.callsSince(
 				start,
-				(c) =>
-					c.route === POST_MSG && c.params.channel_id === channel.id,
+				(c) => c.route === POST_MSG && c.params.channel === channel.id,
 			)
 			.map((c) => ({
 				status: c.status,

@@ -71,7 +71,7 @@ describe("requires", () => {
 		);
 		expect(await check(req, { roles: ["10"] })).toBe("allowed");
 		expect(await check(req, { roles: ["13"] })).toBe("allowed");
-		const settings = { getManageBotRole: async () => "16" };
+		const settings = { loadManageBotRole: async () => "16" };
 		// someone without the old role gets the plain denial
 		expect(await check(req, { settings })).toBe(
 			"You need the **Manage Server** permission to do that.",
@@ -189,7 +189,7 @@ describe("requires", () => {
 		expect(await check({ textOnly: true }, { surface: "text" })).toBe(
 			"allowed",
 		);
-		const noFun = { getFunEnabled: async () => false };
+		const noFun = { loadFunEnabled: async () => false };
 		expect(
 			await check(
 				{ fun: true, runner: ["manage_server"] },

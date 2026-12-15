@@ -9,12 +9,13 @@ import {
 	md,
 	none,
 	raw,
+	renderDocs,
 	reply,
 	slashMention,
 	type TextFallback,
 } from "../framework";
-import { beforeCommand, code } from "../framework/naming";
-import { docsURL } from "../../docs/registry";
+import { beforeCommand, code, loadCommandPrefix } from "../framework/naming";
+import { docsUrl } from "../framework";
 import { countEvent } from "../../observability/command-usage";
 
 /** `ip!help purge` without the `help`: the page at /help/<words> or /<words>. */
@@ -25,18 +26,16 @@ const docsPage: TextFallback = {
 		const path = [`/help${words}`, words].find(
 			(p) => ctx.docs.body(p) !== undefined,
 		);
-		if (path === undefined) return undefined;
-		const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
-		const body = ctx.docs.toDiscord(ctx.docs.body(path) ?? "", {
-			slash: false,
-			prefix,
-		});
+		const markup = path === undefined ? undefined : ctx.docs.body(path);
+		if (path === undefined || markup === undefined) return undefined;
+		// a text fallback: the page in text command syntax
+		const body = await renderDocs(ctx, markup);
 		return reply(
 			raw(
 				(
 					body +
 					"\n\n**Full Help**: <" +
-					docsURL(path) +
+					docsUrl(path) +
 					"?syntax=text>"
 				).replace(/\n\n+/g, "\n\n"),
 			),
@@ -65,7 +64,7 @@ const unknownCommand: TextFallback = {
 			return none;
 		}
 		countEvent("unknown_command", "replied", guildId);
-		const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
+		const prefix = await loadCommandPrefix(ctx);
 		const before = beforeCommand(prefix);
 		return reply(
 			md`I don't know the command ${code(before + (cmd.split(/\s/)[0] ?? cmd))}. To see the commands, use ${code(before + "help")}.`,
@@ -82,7 +81,7 @@ export const mentionReply: TextFallback = {
 	usageName: "mention",
 	async run(ctx) {
 		const prefix = ctx.guild
-			? await ctx.guild.settings.getPrefix()
+			? await ctx.guild.settings.loadPrefix()
 			: DEFAULT_PREFIX;
 		return reply(
 			md`My prefix for text commands here is ${code(prefix)}. To see what I can do, use ${slashMention("help")} or ${code(beforeCommand(prefix) + "help")}.`,

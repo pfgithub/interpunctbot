@@ -15,7 +15,8 @@ import path from "path";
 import { markupToDiscord } from "./markup/discord";
 import { exampleProblems } from "./example-check";
 import type { DocsRegistry } from "./registry";
-import type { SlashNodes } from "./site/pages";
+import type { SlashCommandList } from "../bot/slash-commands";
+import { slashLeaves } from "./slash-leaves";
 import { appPath } from "../paths";
 import { isArea } from "../bot/features/settings/home";
 import { HELP_CATEGORIES } from "../bot/features/help/catalog";
@@ -30,23 +31,9 @@ const SHORT_LIMIT = 3000;
 /** Where the example flows are: each names the command whose page shows it. */
 const EXAMPLE_FLOWS_DIR = "demo/flows/examples";
 
-type SlashNode = { name?: string; type?: number; options?: SlashNode[] };
-
-/** Every slash command a user can run, by its full name ("ticket panel"); menus aren't. */
-function slashCommandNames(registered: SlashNodes): string[] {
-	const names: string[] = [];
-	const walk = (name: string, node: SlashNode) => {
-		const subs = (node.options ?? []).filter(
-			(o) => o.type === 1 || o.type === 2,
-		);
-		if (!subs.length) names.push(name);
-		for (const s of subs) walk(name + " " + s.name, s);
-	};
-	for (const [name, node] of Object.entries(registered))
-		// 2 and 3 are the user and message menus (right-click), not commands
-		if (node.type === undefined || node.type === 1)
-			walk(name, node as SlashNode);
-	return names;
+/** Every slash command a user can run, by its full name ("ticket panel"). */
+function slashCommandNames(registered: SlashCommandList): string[] {
+	return slashLeaves(registered).map((leaf) => leaf.path.slice(1));
 }
 
 /** The command each example flow names. */
@@ -68,7 +55,7 @@ function exampleCommands(): string[] {
 /** What's out of step, one line per problem; empty when help matches the code. */
 export function helpDrift(
 	docs: DocsRegistry,
-	registered: SlashNodes,
+	registered: SlashCommandList,
 ): string[] {
 	const problems: string[] = [];
 	const withPages = docs.commands.filter((c) => c.page);
@@ -85,7 +72,7 @@ export function helpDrift(
 			problems.push(`/${name}: no help entry`);
 	}
 
-	const render = { slash: true, prefix: "ip!", atme: "@inter·punct" };
+	const render = { slash: true, prefix: "ip!", botMention: "@inter·punct" };
 	for (const page of docs.pages()) {
 		const docsPath = page.path;
 		const length = markupToDiscord(docs, page.body, render).length;

@@ -9,7 +9,7 @@ import { shardOf, snowflake } from "../harness/fake-discord";
 //
 // Timers run 120× faster: the 10-minute delay takes 5 s.
 const SCALE = 120;
-const CHECK = "GET /guilds/:guild_id";
+const CHECK = "GET /guilds/:guild";
 
 describe("data deletion with two bot processes", () => {
 	const t = useBot({ shards: 2, botProcesses: 2, timerScale: SCALE });
@@ -68,8 +68,7 @@ describe("data deletion with two bot processes", () => {
 					t.discord
 						.callsSince(0)
 						.some(
-							(c) =>
-								c.route === CHECK && c.params.guild_id === id,
+							(c) => c.route === CHECK && c.params.guild === id,
 						),
 				).toBe(true),
 			{ timeout: 15_000, interval: 20 },
@@ -169,8 +168,8 @@ describe("data deletion with two bot processes", () => {
 		const replies = t.discord.callsSince(
 			start,
 			(c) =>
-				c.route === "POST /channels/:channel_id/messages" &&
-				c.params.channel_id === channel.id,
+				c.route === "POST /channels/:channel/messages" &&
+				c.params.channel === channel.id,
 		);
 		expect(replies).toHaveLength(1);
 		// the answer to "ip!nosuchcommand": it names the prefix in use ("`!help`" if the

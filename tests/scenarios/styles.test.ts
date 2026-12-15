@@ -86,7 +86,7 @@ describe("styles: samples of every message feature", () => {
 				start,
 				(c) =>
 					c.route === ROUTES.postMessage &&
-					c.params.channel_id === s.general.id,
+					c.params.channel === s.general.id,
 			);
 		await until(() => posted().length >= count, `${count} messages`);
 		// nothing more comes
