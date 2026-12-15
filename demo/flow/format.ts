@@ -213,12 +213,17 @@ export type FlowItem = Step | Pair;
 /** Which path a side plays: a single side plays "after". */
 export type Role = "before" | "after";
 
+/** The path side `side` of `sides` plays: with two, the left one plays "before". */
+export function roleOf(side: number, sides: number): Role {
+	return sides === 2 && side === 0 ? "before" : "after";
+}
+
 function isPair(item: FlowItem): item is Pair {
 	return "before" in item && "after" in item;
 }
 
 /** One row of the flow: the steps each side plays in it (one each for a shared step). */
-export type Beat = {
+export type Row = {
 	shared: boolean;
 	before: Step[];
 	after: Step[];
@@ -234,8 +239,8 @@ export function setupFor(world: { setup?: FlowItem[] }, role: Role): Step[] {
 }
 
 /** The flow as rows: a shared step plays the same step on each side. */
-export function beats(flow: { steps: FlowItem[] }): Beat[] {
-	return flow.steps.map((item): Beat => {
+export function rows(flow: { steps: FlowItem[] }): Row[] {
+	return flow.steps.map((item): Row => {
 		if (!isPair(item))
 			return { shared: true, before: [item], after: [item] };
 		return {
@@ -249,7 +254,7 @@ export function beats(flow: { steps: FlowItem[] }): Beat[] {
 
 /** The steps one path takes, in order. */
 export function stepsFor(flow: { steps: FlowItem[] }, role: Role): Step[] {
-	return beats(flow).flatMap((b) => b[role]);
+	return rows(flow).flatMap((r) => r[role]);
 }
 
 export type Flow = {

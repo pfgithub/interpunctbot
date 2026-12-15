@@ -46,6 +46,7 @@ import {
 	findSelect,
 	messageTranscript,
 	type Component,
+	type NameKind,
 	type Names,
 	type ViewMessage,
 } from "./view.ts";
@@ -77,6 +78,16 @@ const OPTION_KINDS = new Map<number, EntityKind>([
 export function optionKind(type: number): EntityKind {
 	return OPTION_KINDS.get(type) ?? "user";
 }
+
+/** What the fake's names say an id is, as the view's names say it. */
+const NAME_KINDS = new Map<string, NameKind>([
+	["user", "user"],
+	["channel", "channel"],
+	["thread", "channel"],
+	["dm", "channel"],
+	["role", "role"],
+	["emoji", "emoji"],
+]);
 
 const SELECT_KINDS = new Map<number, EntityKind>([
 	[COMPONENT.CHANNEL_SELECT, "channel"],
@@ -382,11 +393,14 @@ export class FlowSession {
 	/** Names of everything with an id, for messageTranscript. */
 	names(): Names {
 		const names: Names = {};
+		// the fake names each id "<kind>:<name>"
 		for (const [id, n] of this.discord.names) {
-			const [kind = "", ...rest] = n.split(":");
+			const [fakeKind = "", ...rest] = n.split(":");
+			const kind = NAME_KINDS.get(fakeKind);
+			if (!kind) continue; // a guild: messages never name one
 			const name = rest.join(":");
 			names[id] = {
-				kind: kind === "thread" || kind === "dm" ? "channel" : kind,
+				kind,
 				name:
 					kind === "user" && name === "bot"
 						? this.discord.botUser.username

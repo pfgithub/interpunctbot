@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import {
-	beats,
+	rows,
 	describeStep,
 	parseFlow,
 	setupFor,
@@ -23,6 +23,7 @@ import {
 	messageTranscript,
 	plainText,
 	type Component,
+	type Names,
 	type ViewMessage,
 } from "../../../demo/flow/view";
 import { FakeDiscord } from "../../harness/fake-discord";
@@ -102,7 +103,7 @@ describe("flow format", () => {
 			"newbie joins the server",
 		]);
 		expect(
-			beats(flow).map((x) => [
+			rows(flow).map((x) => [
 				x.shared,
 				x.before.length,
 				x.after.length,
@@ -416,7 +417,7 @@ describe("modalAnswers", () => {
 	});
 });
 
-const names = {
+const names: Names = {
 	"100000000000000001": { kind: "user", name: "member" },
 	"100000000000000002": { kind: "channel", name: "general" },
 	"100000000000000003": { kind: "role", name: "Admin" },

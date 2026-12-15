@@ -3,7 +3,7 @@
 // actions. A user's action is a flow step (flow.ts), so it can be mirrored to both sides of
 // a before/after comparison and recorded as a flow.
 
-import type { Step, World } from "./flow/format.ts";
+import type { Step, StepKind, World } from "./flow/format.ts";
 import type { SlashCommandDef } from "./flow/slash.ts";
 import type { Component, Names, ViewMessage } from "./flow/view.ts";
 
@@ -81,6 +81,29 @@ export type SideState = {
 
 export type FlowInfo = { file: string; name: string; description?: string };
 
+/** A step as the step list shows it. */
+export type StepView = {
+	text: string;
+	note?: string;
+	kind: StepKind;
+	/** the step itself (the page animates it) */
+	step: Step;
+};
+
+/** A row of the step list: a shared step (both sides play it) or a story's pair. */
+export type RowView = {
+	shared: boolean;
+	/** a pair's note, above it */
+	note?: string;
+	/** the steps the left side (with two sides) plays in this row */
+	before: StepView[];
+	/** the steps the right side (or a single side) plays in this row */
+	after: StepView[];
+};
+
+/** One side's step of the flow: the `index`th of its steps in row `row`. */
+export type Move = { row: number; side: number; index: number };
+
 export type DemoState = {
 	sides: SideState[];
 	/** world users, in order */
@@ -90,39 +113,14 @@ export type DemoState = {
 		file?: string;
 		name: string;
 		description?: string;
-		/**
-		 * the flow's rows; a user story's pair (kind "pair") has each side's steps, the
-		 * left side's in `before`
-		 */
-		steps: {
-			text: string;
-			note?: string;
-			kind: string;
-			/** the step itself (the UI animates it) */
-			step?: Step;
-			pair?: {
-				before: {
-					text: string;
-					note?: string;
-					kind: string;
-					step: Step;
-				}[];
-				after: {
-					text: string;
-					note?: string;
-					kind: string;
-					step: Step;
-				}[];
-			};
-		}[];
+		rows: RowView[];
 		/**
 		 * the moves: one side's step each, a row's left side (before) first; `ran` of them
-		 * have run, `next` is the one to run next (none at the end), the `index`th of its
-		 * side's steps in row `beat`
+		 * have run, `next` is the one to run next (none at the end)
 		 */
 		moves: number;
 		ran: number;
-		next?: { beat: number; side: number; index: number };
+		next?: Move;
 		/** a move is running */
 		running: boolean;
 		/** seeking (moves run without animations until `ran` is this) */

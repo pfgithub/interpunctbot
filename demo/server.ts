@@ -19,13 +19,14 @@ import {
 	type ExtraFeatures,
 } from "../tests/harness/start-bot.ts";
 import {
-	beats,
 	describeStep,
 	parseFlow,
+	roleOf,
+	rows,
 	stepKind,
-	type Beat,
 	type Flow,
 	type Role,
+	type Row,
 	type Step,
 } from "./flow/format.ts";
 import {
@@ -41,6 +42,7 @@ import type {
 	DemoState,
 	FlowInfo,
 	LogEntry,
+	Move,
 	ServerMessage,
 	SideState,
 	StepOutcome,
@@ -261,11 +263,11 @@ export const PLAYGROUND: Flow = { name: "Playground (no steps)", steps: [] };
 export class Demo {
 	readonly sides: Side[] = [];
 	private flow: Flow = PLAYGROUND;
-	/** the flow's rows (flow.ts beats): a story's pair is played left side, then right */
-	private beats: Beat[] = [];
+	/** the flow's rows: a story's pair is played left side, then right */
+	private rows: Row[] = [];
 	private flowFile?: string;
 	/** one side's step each: a row's before steps (left side) first, then its after steps */
-	private moves: { beat: number; side: number; index: number }[] = [];
+	private moves: Move[] = [];
 	private position = 0;
 	private running = false;
 	private seeking?: number;
@@ -345,13 +347,13 @@ export class Demo {
 	load(flow: Flow, file?: string): Promise<void> {
 		return this.enqueue(async () => {
 			this.flow = flow;
-			this.beats = beats(flow);
+			this.rows = rows(flow);
 			this.flowFile = file;
 			// a row: the left side's steps, then the right side's
-			this.moves = this.beats.flatMap((b, beat) =>
+			this.moves = this.rows.flatMap((r, row) =>
 				this.sides.flatMap((_, side) =>
-					b[this.role(side)].map((_, index) => ({
-						beat,
+					r[this.role(side)].map((_, index) => ({
+						row,
 						side,
 						index,
 					})),
@@ -362,7 +364,7 @@ export class Demo {
 			this.recorded = [];
 			await Promise.all(
 				this.sides.map(async (side, i) => {
-					side.results = this.beats.map(() => null);
+					side.results = this.rows.map(() => null);
 					side.session = new FlowSession(
 						side.discord,
 						flow.world ?? DEFAULT_WORLD,
@@ -385,7 +387,7 @@ export class Demo {
 	 * a single side plays "after".
 	 */
 	private role(i: number): Role {
-		return this.sides.length === 2 && i === 0 ? "before" : "after";
+		return roleOf(i, this.sides.length);
 	}
 
 	/**
@@ -432,11 +434,11 @@ export class Demo {
 			this.dirty = true;
 			try {
 				const step =
-					this.beats[move.beat]![this.role(move.side)][move.index]!;
+					this.rows[move.row]![this.role(move.side)][move.index]!;
 				const [o] = (await this.runEverywhere(step, move.side)).filter(
 					(x) => x,
 				);
-				if (o) this.sides[move.side]!.results[move.beat] = o;
+				if (o) this.sides[move.side]!.results[move.row] = o;
 				return !o || o.ok;
 			} finally {
 				this.running = false;
@@ -522,9 +524,9 @@ export class Demo {
 	state(): DemoState {
 		return {
 			sides: this.sides.map((s) => s.state()),
-			users:
-				(this.flow.world ?? DEFAULT_WORLD).users?.map((u) => u.name) ??
-				DEFAULT_WORLD.users!.map((u) => u.name),
+			users: (this.flow.world?.users ?? DEFAULT_WORLD.users!).map(
+				(u) => u.name,
+			),
 			flows: listFlows().map(({ flow: _f, ...info }) => info),
 			flow: {
 				...(this.flowFile ? { file: this.flowFile } : {}),
@@ -532,22 +534,18 @@ export class Demo {
 				...(this.flow.description
 					? { description: this.flow.description }
 					: {}),
-				steps: this.beats.map((b) => {
-					const one = (step: Step) => ({
+				rows: this.rows.map((r) => {
+					const view = (step: Step) => ({
 						text: describeStep(step),
 						kind: stepKind(step),
 						step,
 						...(step.note ? { note: step.note } : {}),
 					});
-					if (b.shared) return one(b.after[0]!);
 					return {
-						text: "",
-						kind: "pair",
-						...(b.note ? { note: b.note } : {}),
-						pair: {
-							before: b.before.map(one),
-							after: b.after.map(one),
-						},
+						shared: r.shared,
+						...(r.note ? { note: r.note } : {}),
+						before: r.before.map(view),
+						after: r.after.map(view),
 					};
 				}),
 				moves: this.moves.length,
@@ -581,9 +579,10 @@ export class Demo {
 				break;
 			case "flow": {
 				this.seeking = undefined;
-				if (m.file === "") await this.load(PLAYGROUND);
+				// "" is the playground
 				const found = listFlows().find((f) => f.file === m.file);
 				if (found) await this.load(found.flow, found.file);
+				else if (m.file === "") await this.load(PLAYGROUND);
 				break;
 			}
 			case "reset":

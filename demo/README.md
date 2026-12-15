@@ -247,16 +247,16 @@ The modals hold, between them, every input in `discord-api-types` 0.38.62 (the l
 
 ## Code
 
-| file                             | what                                                                                                |
-| -------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `main.ts`                        | `npm run demo`: options, building the refs, starting the server                                     |
-| `worktree.ts`                    | a git ref as a built worktree                                                                       |
-| `server.ts`                      | the sides (a fake Discord and a bot each), the HTTP and WebSocket server, flows on every side       |
-| `protocol.ts`                    | what the server and the page send each other                                                        |
+| file                               | what                                                                                                |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `main.ts`                          | `npm run demo`: options, building the refs, starting the server                                     |
+| `worktree.ts`                      | a git ref as a built worktree                                                                       |
+| `server.ts`                        | the sides (a fake Discord and a bot each), the HTTP and WebSocket server, flows on every side       |
+| `protocol.ts`                      | what the server and the page send each other                                                        |
 | `flow/format.ts`, `flow/runner.ts` | the flow format, and running it against a fake Discord                                              |
-| `flow/slash.ts`, `flow/view.ts`  | slash command option trees; what a message shows and its text (shared with the page)                |
-| `static.ts`, `editor.ts`         | the page's files (types stripped); `npm run editor`, the editor without the demo                    |
-| `ui/`                            | the page: TypeScript without a build step (the server strips the types); the editor uses SortableJS |
-| `ui/editor.ts`, `ui/share.ts`    | the components editor; handing it a message or modal from the demo                                  |
+| `flow/slash.ts`, `flow/view.ts`    | slash command option trees; what a message shows and its text (shared with the page)                |
+| `static.ts`, `editor.ts`           | the page's files (types stripped); `npm run editor`, the editor without the demo                    |
+| `ui/`                              | the page: TypeScript without a build step (the server strips the types); the editor uses SortableJS |
+| `ui/editor.ts`, `ui/share.ts`      | the components editor; handing it a message or modal from the demo                                  |
 
 The page's drawing is plain functions returning HTML (`ui/markdown.ts`, `ui/render.ts`), tested in `tests/unit/demo/render.test.ts`; the runner's parts in `tests/unit/demo/flow.test.ts`; the latency in `tests/unit/harness/latency.test.ts`.

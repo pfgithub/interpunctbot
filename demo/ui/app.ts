@@ -10,13 +10,20 @@ import {
 	FLAG,
 	type ViewMessage,
 } from "../flow/view.ts";
-import type { MessageRef, Step, StepOf } from "../flow/format.ts";
+import {
+	roleOf,
+	type MessageRef,
+	type Step,
+	type StepOf,
+} from "../flow/format.ts";
 import { optionsAt, OPTION, type OptionDef } from "../flow/slash.ts";
 import type {
 	ClientMessage,
 	DemoState,
+	Move,
 	ServerMessage,
 	SideState,
+	StepView,
 } from "../protocol.ts";
 import { escapeHtml } from "./markdown.ts";
 import {
@@ -146,33 +153,13 @@ function channelOf(s: SideState) {
 }
 
 /** A side's steps in a row of the step list: one for a shared step, a pair's side's otherwise. */
-function rowSteps(
-	beat: number,
-	side: number,
-): { step: Step; text: string; note?: string }[] {
-	const row = state!.flow.steps[beat];
-	if (!row) return [];
-	if (!row.pair)
-		return row.step
-			? [
-					{
-						step: row.step,
-						text: row.text,
-						...(row.note ? { note: row.note } : {}),
-					},
-				]
-			: [];
-	const role = state!.sides.length === 2 && side === 0 ? "before" : "after";
-	return row.pair[role];
+function rowSteps(row: number, side: number): StepView[] {
+	return state!.flow.rows[row]?.[roleOf(side, state!.sides.length)] ?? [];
 }
 
 /** The step a move runs, with the text the step list shows for it, and how many its side has in the row. */
-function moveStep(move: {
-	beat: number;
-	side: number;
-	index: number;
-}): { step: Step; text: string; note?: string; count: number } | undefined {
-	const all = rowSteps(move.beat, move.side);
+function moveStep(move: Move): (StepView & { count: number }) | undefined {
+	const all = rowSteps(move.row, move.side);
 	const one = all[move.index];
 	return one && { ...one, count: all.length };
 }
@@ -470,7 +457,7 @@ function captionHtml(i: number, s: SideState): string {
 			: "";
 	const c = captions.get(i);
 	if (!c)
-		return state!.flow.steps.length
+		return state!.flow.rows.length
 			? `<div class="caption past"><span class="cap-icon">·</span><span class="cap-text"><span class="cap-main">${captions.size ? "waits" : "Next step plays the first step"}</span></span><span class="cap-hint"></span></div>${gaveUp}`
 			: gaveUp;
 	const hint = c.past
@@ -644,11 +631,7 @@ async function nextMove(): Promise<void> {
 }
 
 /** One step of a row's side: animated, then run. */
-async function playMove(move: {
-	beat: number;
-	side: number;
-	index: number;
-}): Promise<"ok" | "failed" | "stopped"> {
+async function playMove(move: Move): Promise<"ok" | "failed" | "stopped"> {
 	const f = state!.flow;
 	const found = moveStep(move);
 	// a side with nothing to do shows why on the page, so the caption stays short
@@ -730,7 +713,7 @@ async function playMove(move: {
 	document.body.classList.remove("animating");
 	cleanUp();
 	phase = "idle";
-	const r = sideAt(move.side).results[move.beat];
+	const r = sideAt(move.side).results[move.row];
 	const ok = !r || r.ok;
 	if (found) afterRun(found.step, move.side, ok);
 	captions.set(move.side, {
@@ -772,14 +755,14 @@ async function play(): Promise<void> {
 }
 
 /** Go to the start of a row of the step list (its first move), without the animations. */
-function seekTo(beat: number): void {
+function seekTo(row: number): void {
 	if (phase !== "idle") return;
 	const f = state!.flow;
 	// the moves before the row: one per side that has a step in each earlier row
 	let to = 0;
-	for (let b = 0; b < beat; b++)
+	for (let r = 0; r < row; r++)
 		state!.sides.forEach((_, side) => {
-			to += rowSteps(b, side).length;
+			to += rowSteps(r, side).length;
 		});
 	if (to === f.ran && !state!.recorded.length) return;
 	jumpTo(to);
@@ -861,7 +844,7 @@ function renderFlow(): void {
 			.map((s, j) => ({ s, j }))
 			.filter(({ j }) => only === undefined || j === only)
 			.map(({ s, j }) => {
-				const next = f.next?.beat === i && f.next.side === j;
+				const next = f.next?.row === i && f.next.side === j;
 				// a side partway through its steps isn't done yet
 				const r = next ? null : s.results[i];
 				const k = !r
@@ -881,7 +864,7 @@ function renderFlow(): void {
 	// a step done by hand puts the world somewhere the flow didn't plan for: only Restart
 	const handled = st.recorded.length > 0;
 	const stuck = done || handled;
-	const at = f.next?.beat ?? f.steps.length;
+	const at = f.next?.row ?? f.rows.length;
 	// a line marks where the flow is: the steps above it ran, the one below it runs next
 	const divider = `<li class="divider" aria-label="next step"><span>${done ? "end" : "next"}</span></li>`;
 	draw(
@@ -893,27 +876,27 @@ function renderFlow(): void {
 			)
 			.join("")}</select>
 		${f.description ? `<p class="flow-description">${escapeHtml(f.description)}</p>` : ""}
-		${f.steps.length ? "" : '<p class="hint">No scripted steps: use the server as any of the users.</p>'}`,
+		${f.rows.length ? "" : '<p class="hint">No scripted steps: use the server as any of the users.</p>'}`,
 	);
 	draw(
 		"#flow-steps",
-		f.steps.length
-			? f.steps
+		f.rows.length
+			? f.rows
 					.map((s, i) => {
 						const text = (t: { text: string; note?: string }) =>
 							`${escapeHtml(t.text)}${t.note ? `<small>${escapeHtml(t.note)}</small>` : ""}`;
 						const row = (body: string, cls = "") =>
-							`${i === at ? divider : ""}<li class="${i < at ? "ran" : ""}${cls}" data-act="seek" data-beat="${i}" title="Go here: the steps before it run, without the animations">${body}</li>`;
-						if (!s.pair)
+							`${i === at ? divider : ""}<li class="${i < at ? "ran" : ""}${cls}" data-act="seek" data-row="${i}" title="Go here: the steps before it run, without the animations">${body}</li>`;
+						if (s.shared)
 							return row(
-								`<span class="icons">${sideIcons(i)}</span><span>${text(s)}</span>`,
-								s.kind === "expect" ? " check" : "",
+								`<span class="icons">${sideIcons(i)}</span><span>${text(s.after[0]!)}</span>`,
+								s.after[0]!.kind === "expect" ? " check" : "",
 							);
 						// a user story's pair: the left side plays "before" (with two sides), then
 						// the right side its equivalent, "after"
 						const two = st.sides.length === 2;
 						const path = (role: "before" | "after") => {
-							const steps = s.pair![role];
+							const steps = s[role];
 							const side =
 								role === "before"
 									? two
@@ -922,7 +905,7 @@ function renderFlow(): void {
 									: st.sides.length - 1;
 							// a side with several steps plays one per press: which ran, which is next
 							const here =
-								f.next?.beat === i && f.next.side === side;
+								f.next?.row === i && f.next.side === side;
 							const sub = (k: number) =>
 								here && k === f.next!.index
 									? ' class="sub-next"'
@@ -1680,7 +1663,7 @@ document.addEventListener("click", (ev) => {
 			void nextMove();
 			break;
 		case "seek":
-			if (t.closest("#flow-steps")) seekTo(Number(d.beat));
+			if (t.closest("#flow-steps")) seekTo(Number(d.row));
 			break;
 		case "resume":
 			jumpTo(state.flow.ran);
