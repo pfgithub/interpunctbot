@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { useBot } from "../harness/bot";
+import { dbJson, useBot } from "../harness/bot";
 import { buttonsOf, textOf } from "../harness/layout";
 import { quickrankSettings, type Ranks } from "../harness/quickrank";
 import { Panel } from "../harness/panels";
@@ -396,6 +396,27 @@ describe("quickrank / rank", () => {
 			"ip!quickrank",
 		);
 		expect(panel.text).toContain(`<a:dance:${emoji.id}>`);
+	});
+
+	it("KNOWN BUG: Add many ranks: a role with no letters or digits takes an emoji whose name has none", async () => {
+		const s = setup();
+		const star = s.guild.addRole("⭐");
+		const emoji = t.discord.addEmoji(s.guild, "__");
+		await deliver(s);
+		const panel = await Panel.open(
+			t.discord,
+			s.channel,
+			s.owner,
+			"ip!quickrank",
+		);
+		await panel.choose("Choose roles", [star.id]);
+		const [row] = await t.bot.query<{ quickrank: string }>(
+			"select quickrank from guilds where id = ?",
+			[s.guild.id],
+		);
+		expect(dbJson(row!.quickrank)).toMatchObject({
+			byEmoji: { [emoji.id]: star.id },
+		});
 	});
 
 	it("Apps → interpunct, a rank whose emoji was deleted since: its button without it", async () => {
