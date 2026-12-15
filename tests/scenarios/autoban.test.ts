@@ -12,6 +12,7 @@ import {
 } from "../harness/fake-discord";
 import { parseFlow, type Step, type World } from "../../demo/flow/format";
 import { runFlow } from "../../demo/flow/runner";
+import { Panel } from "../harness/panels";
 
 describe("autoban", () => {
 	const t = useBot();
@@ -151,6 +152,22 @@ describe("autoban", () => {
 		expect(r.error).toBeUndefined();
 		expect(await words(s.guild.id)).toEqual(["*bold*"]);
 	}, 60_000);
+
+	it("KNOWN BUG: with more than 25 words, the Remove words menu lists only the first 25", async () => {
+		const all = Array.from({ length: 30 }, (_, i) => `word${i + 1}`);
+		const s = await seeded({ autoban: JSON.stringify(all) });
+		const panel = await Panel.open(
+			t.discord,
+			s.channel,
+			s.owner,
+			"ip!autoban",
+		);
+		const labels = (
+			panel.select("Remove words")?.options as { label: string }[]
+		).map((o) => o.label);
+		// word26 to word30 can't be removed from the panel
+		expect(labels).toEqual(all.slice(0, 25));
+	});
 
 	it("who may: Manage Server and Ban Members", async () => {
 		const s = await play([
