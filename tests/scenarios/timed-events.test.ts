@@ -334,4 +334,20 @@ describe("timed events maintenance", () => {
 			),
 		).toEqual([]);
 	}, 60_000);
+
+	it("a stored event's times are stored as integers (ms)", async () => {
+		const s = await setup(10 * 60_000);
+		const msg = t.discord.userSends(s.auto, s.member, "deleted later");
+		const row = await storedRow("AUTODELETE:" + msg.id);
+		const sqlite = !process.env.TEST_PG_URL;
+		const typeOf = (column: string) =>
+			sqlite ? `typeof(${column})` : `pg_typeof(${column})::text`;
+		const [types] = await t.bot.query<{ due: string; created: string }>(
+			`select ${typeOf("due_at")} as due, ${typeOf("created_at")} as created from timed_events where id = ?`,
+			[row.id],
+		);
+		const kind = sqlite ? "integer" : "bigint";
+		expect(types).toEqual({ due: kind, created: kind });
+		expect(Number(row.due_at)).toBeGreaterThan(Date.now());
+	});
 });
