@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { textOf } from "../harness/layout";
 import { Perm } from "../harness/fake-discord";
-import { addTicketCategory, setUpTickets } from "../harness/tickets";
+import {
+	addTicketCategory,
+	pressTicketButton,
+	setUpTickets,
+} from "../harness/tickets";
+import { ROUTES } from "../harness/route-names";
 
 // Ticket logs (an HTML log uploaded on close, opened through interpunct.info/viewticket) are
 // discontinued: Discord's attachment links expire, so the viewer couldn't load them. Servers
@@ -57,8 +62,9 @@ describe("tickets: servers with the old ticket logs", () => {
 			guild.owner,
 			category,
 		);
-		let start = t.discord.mark();
-		t.discord.clickButton(posted.button, member, posted.customId);
+		const opening = await pressTicketButton(t.discord, posted, member);
+		let start = opening.start;
+		const { channel } = opening;
 		const opened = await t.discord.waitForBotMessage(logs, {
 			after: start,
 		});
@@ -66,17 +72,6 @@ describe("tickets: servers with the old ticket logs", () => {
 		expect(t.discord.redact(opened.body.embeds)).toMatchObject([
 			{ description: "Created ticket", author: { name: "member" } },
 		]);
-		const channel = t.discord.channelNamed(guild, "ticket-" + member.id)!;
-		await t.discord.waitForBotMessage(channel, { after: start });
-		await t.discord.waitForCall(
-			(c) =>
-				c.route.startsWith(
-					"PUT /channels/:channel/messages/:message/reactions",
-				) &&
-				c.params.channel === channel.id &&
-				c.params.emoji === "📬",
-			{ after: start },
-		);
 		t.discord.userSends(channel, member, "hello");
 		await t.discord.barrier(channel);
 
@@ -95,7 +90,7 @@ describe("tickets: servers with the old ticket logs", () => {
 		]);
 		await t.discord.waitForCall(
 			(c) =>
-				c.route === "DELETE /channels/:channel" &&
+				c.route === ROUTES.deleteChannel &&
 				c.params.channel === channel.id,
 			{ after: start },
 		);
@@ -127,27 +122,12 @@ describe("tickets: servers with the old ticket logs", () => {
 			guild.owner,
 			category,
 		);
-		let start = t.discord.mark();
-		t.discord.clickButton(posted.button, member, posted.customId);
-		await t.discord.waitForCall(
-			(c) => c.route === "POST /guilds/:guild/channels",
-			{ after: start },
-		);
-		const channel = t.discord.channelNamed(guild, "ticket-" + member.id)!;
-		await t.discord.waitForCall(
-			(c) =>
-				c.route.startsWith(
-					"PUT /channels/:channel/messages/:message/reactions",
-				) &&
-				c.params.channel === channel.id &&
-				c.params.emoji === "📬",
-			{ after: start },
-		);
+		const { channel } = await pressTicketButton(t.discord, posted, member);
 		t.discord.userSends(channel, member, "hello");
 		await t.discord.barrier(channel);
 
 		// close: the channel is still deleted, and no error is shown in the ticket
-		start = t.discord.mark();
+		const start = t.discord.mark();
 		t.discord.userReacts(
 			t.discord.botMessagesIn(channel)[0]!,
 			guild.owner,
@@ -155,7 +135,7 @@ describe("tickets: servers with the old ticket logs", () => {
 		);
 		await t.discord.waitForCall(
 			(c) =>
-				c.route === "DELETE /channels/:channel" &&
+				c.route === ROUTES.deleteChannel &&
 				c.params.channel === channel.id,
 			{ after: start },
 		);
