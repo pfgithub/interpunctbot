@@ -656,7 +656,7 @@ const withDraft = (state: State, d: Draft, next: Partial<Draft>) => ({
 async function relisted(ctx: GuildCtx, state: State): Promise<State> {
 	return {
 		...state,
-		rules: await listRules(ctx.guild.id),
+		rules: await loadRules(ctx.guild.id),
 		draft: undefined,
 		other: undefined,
 	};
