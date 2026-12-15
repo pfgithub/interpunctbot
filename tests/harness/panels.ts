@@ -109,18 +109,31 @@ export class Panel {
 			.join("\n");
 	}
 
-	button(label: string): Component | undefined {
-		return findButton({ components: this.components }, label);
+	/** The button `label`; with `nth`, the nth one labelled so (from 0), for a panel with several. */
+	button(label: string, nth?: number): Component | undefined {
+		if (nth === undefined)
+			return findButton({ components: this.components }, label);
+		return allComponents(this.components).filter(
+			(c) => c.type === COMPONENT.BUTTON && c.label === label,
+		)[nth];
 	}
 
 	select(placeholder: string): Component | undefined {
 		return findSelect({ components: this.components }, placeholder);
 	}
 
-	/** Presses the button `label`; the interaction's responses once the bot is quiet. */
-	async press(label: string, user: FakeUser = this.user): Promise<any[]> {
-		const b = this.button(label);
-		if (!b?.custom_id) throw new Error(`no button "${label}"`);
+	/**
+	 * Presses the button `label` (`nth`: the nth one labelled so, from 0) as `user`; the
+	 * interaction's responses once the bot is quiet.
+	 */
+	async press(
+		label: string,
+		by: FakeUser | { user?: FakeUser; nth?: number } = {},
+	): Promise<any[]> {
+		const { user = this.user, nth } = "id" in by ? { user: by } : by;
+		const b = this.button(label, nth);
+		if (!b?.custom_id)
+			throw new Error(`no button "${label}"${nth ? ` #${nth}` : ""}`);
 		const start = this.discord.mark();
 		return this.settle(
 			start,
@@ -225,13 +238,7 @@ export class Panel {
 	}
 }
 
-/**
- * What a message body (a REST send or edit, or an interaction response's data) says: its
- * content, then the text displays of a components v2 layout, one per line (layout.ts textOf).
- */
-export const bodyText = (body: any): string => textOf(body);
-
-/** Like discord.waitForBotMessage, matching `match` against bodyText (layouts included). */
+/** Like discord.waitForBotMessage, matching `match` against textOf (layouts included). */
 export function waitForBotText(
 	discord: FakeDiscord,
 	channel: FakeChannel,
@@ -241,7 +248,7 @@ export function waitForBotText(
 		(c) =>
 			c.route === "POST /channels/:channel/messages" &&
 			c.params.channel === channel.id &&
-			(!opts.match || opts.match.test(bodyText(c.body))),
+			(!opts.match || opts.match.test(textOf(c.body))),
 		opts,
 	);
 }

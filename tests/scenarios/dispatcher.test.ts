@@ -14,6 +14,7 @@ import {
 } from "../harness/fake-discord";
 import { FlowSession } from "../../demo/flow/runner";
 import type { Step } from "../../demo/flow/format";
+import { allComponents, type Component } from "../../demo/flow/view";
 import { sleep } from "../harness/helpers";
 
 const POST_MSG = "POST /channels/:channel/messages";
@@ -22,7 +23,8 @@ const GET_MSG = "GET /channels/:channel/messages/:message";
 const TESTER_ID = snowflake();
 
 describe("dispatcher", () => {
-	const t = useBot({ testingUsers: [TESTER_ID] });
+	// timers 5× faster: pinbottom's 5 s window between copies is 1 s
+	const t = useBot({ testingUsers: [TESTER_ID], timerScale: 5 });
 
 	/**
 	 * Stores settings the server already has (columns of its `guilds` row) before it's
@@ -83,18 +85,9 @@ describe("dispatcher", () => {
 
 	/** A Components v2 message (a panel): its first line of text, marked as a panel. */
 	function panelText(body: { components?: unknown[] }): string {
-		const texts: string[] = [];
-		const walk = (cs: unknown[] = []) => {
-			for (const c of cs as {
-				type: number;
-				content?: string;
-				components?: unknown[];
-			}[]) {
-				if (c.type === 10 && c.content) texts.push(c.content);
-				walk(c.components);
-			}
-		};
-		walk(body.components);
+		const texts = allComponents((body.components ?? []) as Component[])
+			.filter((c) => c.type === 10 && c.content)
+			.map((c) => c.content!);
 		return texts.length ? `[panel] ${texts.join("\n").split("\n")[0]}` : "";
 	}
 
@@ -488,7 +481,7 @@ describe("dispatcher", () => {
 			const s = await ticketSetup();
 			t.discord.allowPings(); // the pinned text is the owner's to choose
 			await keepAtBottom(s, "pinned text");
-			await sleep(5500); // pinbottom waits 5 s between sends
+			await sleep(1200); // past pinbottom's 5 s window (1 s at this timerScale)
 
 			const start = t.discord.mark();
 			t.discord.userSends(s.ticket, s.member, "ip!test");
@@ -523,7 +516,7 @@ describe("dispatcher", () => {
 			const s = await ticketSetup();
 			t.discord.allowPings();
 			await keepAtBottom(s, "pinned text");
-			await sleep(5500);
+			await sleep(1200); // past pinbottom's window
 
 			const start = t.discord.mark();
 			t.discord.webhookSends(s.ticket, "hook", "from a webhook");
@@ -551,6 +544,8 @@ describe("dispatcher", () => {
 			await t.discord.barrier(channel);
 			const start = t.discord.mark();
 			t.discord.userReacts(target, reactor, emoji);
+			// a reaction has no barrier: give the bot time to do what it would (the tests
+			// assert it does nothing)
 			await sleep(300);
 			return start;
 		}
@@ -581,7 +576,7 @@ describe("dispatcher", () => {
 				(c) => c.route === "POST /guilds/:guild/channels",
 				{ after: start },
 			);
-			await sleep(500);
+			await sleep(500); // a window for quickrank's reaction, which must not come
 			// quickrank would have added ✅ to the invitation for the ranker to confirm
 			expect(
 				t.discord

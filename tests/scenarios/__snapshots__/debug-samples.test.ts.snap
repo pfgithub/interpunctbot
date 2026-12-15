@@ -1,285 +1,62 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`debug samples > in DMs 1`] = `
-{
-  "help2": "<board>",
-  "spooky": "<board>",
-}
-`;
+exports[`debug samples > in DMs 1`] = `spooky="<board>" help2="<board>"`;
 
 exports[`debug samples > spooky, help2 and their buttons 1`] = `
-[
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "components": [
-        {
-          "components": [
-            {
-              "custom_id": "boo_btn",
-              "label": "Boo!",
-              "style": 1,
-              "type": 2,
-            },
-          ],
-          "type": 1,
-        },
-      ],
-      "content": "spooky",
-      "embeds": [],
-    },
-    "route": "POST /channels/:channel/messages",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "components": [
-          {
-            "components": [
-              {
-                "custom_id": "dropdown",
-                "max_values": 3,
-                "min_values": 1,
-                "options": [
-                  {
-                    "label": "Hi!",
-                    "value": "one",
-                  },
-                  {
-                    "description": "desc",
-                    "label": "Bye",
-                    "value": "two",
-                  },
-                  {
-                    "description": "woah",
-                    "label": "Hmm",
-                    "value": "three",
-                  },
-                ],
-                "placeholder": "default",
-                "type": 3,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "content": "👻",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "components": [
-        {
-          "components": [
-            {
-              "custom_id": "NONE",
-              "label": "Configuration",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "NONE",
-              "label": "Games",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "NONE",
-              "label": "Tickets",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "NONE",
-              "label": "Emoji",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "NONE",
-              "label": "Messages",
-              "style": 2,
-              "type": 2,
-            },
-          ],
-          "type": 1,
-        },
-        {
-          "components": [
-            {
-              "custom_id": "NONE",
-              "label": "Channels",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "NONE",
-              "label": "Administration",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "NONE",
-              "label": "Custom Commands",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "NONE",
-              "label": "Log",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "NONE",
-              "label": "Fun",
-              "style": 2,
-              "type": 2,
-            },
-          ],
-          "type": 1,
-        },
-        {
-          "components": [
-            {
-              "custom_id": "NONE",
-              "label": "speedrun.com",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "NONE",
-              "label": "Quickrank",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "NONE",
-              "label": "Autodelete",
-              "style": 2,
-              "type": 2,
-            },
-          ],
-          "type": 1,
-        },
-        {
-          "components": [
-            {
-              "disabled": false,
-              "label": "Full Help",
-              "style": 5,
-              "type": 2,
-              "url": "https://interpunct.info/help",
-            },
-          ],
-          "type": 1,
-        },
-      ],
-      "content": "help2",
-      "embeds": [],
-    },
-    "route": "POST /channels/:channel/messages",
-  },
-  {
-    "body": {
-      "type": 6,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "components": [
-          {
-            "components": [
-              {
-                "custom_id": "TESTSAFEMODE|error",
-                "emoji": {
-                  "animated": false,
-                  "id": "cdjnklanl",
-                  "name": "dnjklancjkd",
-                },
-                "label": "× error :/",
-                "style": 4,
-                "type": 2,
-              },
-              {
-                "custom_id": "TESTSAFEMODE|success",
-                "label": "✓ succeed :)",
-                "style": 3,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "content": "fancy! a message! neat! <now>",
-      },
-      "type": 7,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "components": [
-          {
-            "components": [
-              {
-                "custom_id": "TESTSAFEMODE|error",
-                "label": "× error :/",
-                "style": 4,
-                "type": 2,
-              },
-              {
-                "custom_id": "TESTSAFEMODE|success",
-                "label": "✓ succeed :)",
-                "style": 3,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "content": "fancy! a message! neat! <now>",
-      },
-      "type": 7,
-    },
-    "route": "POST /interactions callback",
-  },
-]
+- route="POST /channels/:channel/messages"
+  body: content="spooky" allowed_mentions={"parse":[]} embeds=[]
+    ActionRow
+      Button style=Primary custom_id="boo_btn" label="Boo!"
+- route="POST /interactions callback"
+  body: type=4
+    data: content="👻" allowed_mentions={"parse":[]} flags=64
+      ActionRow
+        SelectMenu custom_id="dropdown" placeholder="default" min_values=1 max_values=3
+          options:
+            - label="Hi!" value="one"
+            - label="Bye" value="two" description="desc"
+            - label="Hmm" value="three" description="woah"
+- route="POST /channels/:channel/messages"
+  body: content="help2" allowed_mentions={"parse":[]} embeds=[]
+    ActionRow
+      Button style=Secondary custom_id="NONE" label="Configuration"
+      Button style=Secondary custom_id="NONE" label="Games"
+      Button style=Secondary custom_id="NONE" label="Tickets"
+      Button style=Secondary custom_id="NONE" label="Emoji"
+      Button style=Secondary custom_id="NONE" label="Messages"
+    ActionRow
+      Button style=Secondary custom_id="NONE" label="Channels"
+      Button style=Secondary custom_id="NONE" label="Administration"
+      Button style=Secondary custom_id="NONE" label="Custom Commands"
+      Button style=Secondary custom_id="NONE" label="Log"
+      Button style=Secondary custom_id="NONE" label="Fun"
+    ActionRow
+      Button style=Secondary custom_id="NONE" label="speedrun.com"
+      Button style=Secondary custom_id="NONE" label="Quickrank"
+      Button style=Secondary custom_id="NONE" label="Autodelete"
+    ActionRow
+      Button style=Link url="https://interpunct.info/help" label="Full Help" disabled=false
+- route="POST /interactions callback" body={"type":6}
+- route="POST /interactions callback"
+  body: type=7
+    data: content="fancy! a message! neat! <now>" allowed_mentions={"parse":[]}
+      ActionRow
+        Button style=Danger custom_id="TESTSAFEMODE|error" label="× error :/" emoji={"id":"cdjnklanl","name":"dnjklancjkd","animated":false}
+        Button style=Success custom_id="TESTSAFEMODE|success" label="✓ succeed :)"
+- route="POST /interactions callback"
+  body: type=7
+    data: content="fancy! a message! neat! <now>" allowed_mentions={"parse":[]}
+      ActionRow
+        Button style=Danger custom_id="TESTSAFEMODE|error" label="× error :/"
+        Button style=Success custom_id="TESTSAFEMODE|success" label="✓ succeed :)"
 `;
 
 exports[`debug samples > with fun turned off 1`] = `
-{
-  "ip!help2": "<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
-  "ip!spooky": "<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
-}
+ip!spooky="<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
+ip!help2="<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
 `;
 
 exports[`debug samples > with words after the name 1`] = `
-{
-  "ip!help2 extra words": "<@<user:alice>>, <:error:0> There's more after the last option than I can use.
-Usage: \`ip!help2\`",
-  "ip!spooky extra words": "<@<user:alice>>, <:error:0> There's more after the last option than I can use.
-Usage: \`ip!spooky\`",
-}
+ip!spooky extra words="<@<user:alice>>, <:error:0> There's more after the last option than I can use.\\nUsage: \`ip!spooky\`"
+ip!help2 extra words="<@<user:alice>>, <:error:0> There's more after the last option than I can use.\\nUsage: \`ip!help2\`"
 `;

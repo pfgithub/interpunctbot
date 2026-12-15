@@ -4,6 +4,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
+import { pressComponent } from "../harness/helpers";
 import { rowsOf, textOf } from "../harness/layout";
 import {
 	type FakeMessage,
@@ -40,11 +41,8 @@ describe("games after a restart", () => {
 			);
 		return b.custom_id!;
 	}
-	async function click(msg: FakeMessage, user: FakeUser, customId: string) {
-		return await t.discord.waitForInteractionResponse(
-			t.discord.clickButton(msg, user, customId),
-		);
-	}
+	const click = (msg: FakeMessage, user: FakeUser, customId: string) =>
+		pressComponent(t.discord, msg, user, customId);
 
 	it("every kind of game is pressed from its stored state", async () => {
 		const s = setup();

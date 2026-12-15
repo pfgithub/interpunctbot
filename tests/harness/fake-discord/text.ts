@@ -1,12 +1,14 @@
 // Reading a message body's text in the fake Discord.
 
+import { allComponents, type Component } from "../../../demo/flow/view.ts";
+
 /**
  * What a message body (a REST send or edit, an interaction response's data or a stored
  * message) says: its content, then the text of every text display of a components v2
- * layout, however deep, one per line. The one reading of a body's text the harness has
- * (layout.ts textOf and panels.ts bodyText are this).
+ * layout, however deep, one per line. The one reading of a body's text the harness has;
+ * tests import it from layout.ts.
  */
-export function messageText(
+export function textOf(
 	body: { content?: string | null; components?: unknown[] } | undefined,
 ): string {
 	return [
@@ -17,17 +19,7 @@ export function messageText(
 
 /** The text of every text display in a components v2 message's components. */
 export function textDisplays(components: unknown[]): string[] {
-	return components.flatMap((c) => {
-		const comp = c as {
-			type?: number;
-			content?: string;
-			components?: unknown[];
-		};
-		return [
-			...(comp.type === 10 && typeof comp.content === "string"
-				? [comp.content]
-				: []),
-			...textDisplays(comp.components ?? []),
-		];
-	});
+	return allComponents(components as Component[]).flatMap((c) =>
+		c.type === 10 && typeof c.content === "string" ? [c.content] : [],
+	);
 }

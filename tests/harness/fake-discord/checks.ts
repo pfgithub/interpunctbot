@@ -2,7 +2,8 @@
 // checked by the fake Discord's routes.
 
 import type { FakeMessage } from "./world.ts";
-import { DiscordError } from "./protocol.ts";
+import { DiscordError, type SentJson } from "./protocol.ts";
+import { allComponents } from "../../../demo/flow/view.ts";
 
 /**
  * Discord's rules for a message body (resources/message.mdx, components/reference.mdx):
@@ -11,11 +12,21 @@ import { DiscordError } from "./protocol.ts";
  * set, when the edit clears the content (null) and embeds ([]) the message has, but
  * never removed, and a v2 message gets no content or embeds. Throws Discord's 400.
  */
-export function checkMessageBody(body: any, existing?: FakeMessage) {
-	const V2 = 1 << 15;
-	const invalid = (why: string): never => {
-		throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
-	};
+export function checkMessageBody(body: SentJson, existing?: FakeMessage) {
+	const v2 = checkV2Flag(body, existing);
+	checkLimits(body);
+	checkRows(body?.components, v2);
+}
+
+const V2 = 1 << 15;
+
+/** Discord's 400 Invalid Form Body, saying why. */
+const invalid = (why: string): never => {
+	throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
+};
+
+/** The v2 flag rules of checkMessageBody; returns whether the message is v2 after it. */
+function checkV2Flag(body: SentJson, existing?: FakeMessage): boolean {
 	const hasContent = body?.content != null && body.content !== "";
 	const hasEmbeds = Array.isArray(body?.embeds) && body.embeds.length > 0;
 	const setsV2 = ((body?.flags ?? 0) & V2) !== 0;
@@ -24,21 +35,25 @@ export function checkMessageBody(body: any, existing?: FakeMessage) {
 		invalid("IS_COMPONENTS_V2 can't be removed");
 	if (v2 && (hasContent || hasEmbeds || body?.poll != null))
 		invalid("a components v2 message has no content, embeds or poll");
-	if (existing && !(existing.flags & V2) && setsV2) {
-		// JSON has no undefined: the key must be there, as null
-		if (
-			existing.content !== "" &&
-			!("content" in body && body.content == null)
-		)
-			invalid("setting IS_COMPONENTS_V2 needs content: null");
-		if (existing.embeds.length > 0 && !Array.isArray(body.embeds))
-			invalid("setting IS_COMPONENTS_V2 needs embeds: []");
-	}
-	checkLimits(body, invalid);
-	const components: any[] | undefined = body?.components;
+	if (existing && !(existing.flags & V2) && setsV2)
+		checkSwitchToV2(body, existing);
+	return v2;
+}
+
+/** An edit that sets the v2 flag clears the content and embeds the message has. */
+function checkSwitchToV2(body: SentJson, existing: FakeMessage) {
+	// JSON has no undefined: the key must be there, as null
+	if (existing.content !== "" && !("content" in body && body.content == null))
+		invalid("setting IS_COMPONENTS_V2 needs content: null");
+	if (existing.embeds.length > 0 && !Array.isArray(body.embeds))
+		invalid("setting IS_COMPONENTS_V2 needs embeds: []");
+}
+
+/** The top-level component rules: 5 action rows (legacy) or 40 components (v2). */
+function checkRows(components: SentJson[] | undefined, v2: boolean) {
 	if (!components) return;
 	if (!v2 && components.length > 5) invalid("more than 5 action rows");
-	const count = (list: any[]): number =>
+	const count = (list: SentJson[]): number =>
 		list.reduce(
 			(n, c) =>
 				n +
@@ -57,13 +72,13 @@ export function checkMessageBody(body: any, existing?: FakeMessage) {
  * Limits", components/reference.mdx): content, embeds, and every button and select
  * however deep (action rows, sections, containers).
  */
-function checkLimits(body: any, invalid: (why: string) => never) {
+function checkLimits(body: SentJson) {
 	const over = (what: string, value: unknown, max: number) => {
 		if (typeof value === "string" && value.length > max)
 			invalid(`${what}: Must be ${max} or fewer in length.`);
 	};
 	over("content", body?.content, 2000);
-	const embeds: any[] = Array.isArray(body?.embeds) ? body.embeds : [];
+	const embeds: SentJson[] = Array.isArray(body?.embeds) ? body.embeds : [];
 	if (embeds.length > 10) invalid("embeds: more than 10");
 	let total = 0;
 	const count = (what: string, value: unknown, max: number) => {
@@ -82,63 +97,47 @@ function checkLimits(body: any, invalid: (why: string) => never) {
 		}
 	}
 	if (total > 6000) invalid("embeds: more than 6000 characters in all");
-	const walk = (list: any[] | undefined) => {
-		for (const c of list ?? []) {
-			over("custom_id", c.custom_id, 100);
-			if (c.type === 1) {
-				const n = c.components?.length ?? 0;
-				if (n > 5) invalid("action row: more than 5 components");
-				if (n > 1 && c.components.some((x: any) => x.type !== 2))
-					invalid("action row: a select menu is alone in its row");
-			}
-			if (c.type === 2) over("button label", c.label, 80);
-			if (c.type >= 3 && c.type <= 8) {
-				over("select placeholder", c.placeholder, 150);
-				if ((c.options?.length ?? 0) > 25)
-					invalid("select: more than 25 options");
-				for (const o of c.options ?? []) {
-					over("select option label", o.label, 100);
-					over("select option value", o.value, 100);
-					over("select option description", o.description, 100);
-				}
-			}
-			walk(c.components);
-			if (c.accessory) walk([c.accessory]);
+	for (const c of allComponents(body?.components ?? []) as SentJson[]) {
+		over("custom_id", c.custom_id, 100);
+		if (c.type === 1) {
+			const n = c.components?.length ?? 0;
+			if (n > 5) invalid("action row: more than 5 components");
+			if (n > 1 && c.components.some((x: SentJson) => x.type !== 2))
+				invalid("action row: a select menu is alone in its row");
 		}
-	};
-	walk(body?.components);
+		if (c.type === 2) over("button label", c.label, 80);
+		if (c.type >= 3 && c.type <= 8) {
+			over("select placeholder", c.placeholder, 150);
+			if ((c.options?.length ?? 0) > 25)
+				invalid("select: more than 25 options");
+			for (const o of c.options ?? []) {
+				over("select option label", o.label, 100);
+				over("select option value", o.value, 100);
+				over("select option description", o.description, 100);
+			}
+		}
+	}
 }
 
 /** Discord's limits on a modal (type 9 callback): title, custom_id, labels. */
-export function checkModal(data: any) {
-	const invalid = (why: string): never => {
-		throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
-	};
+export function checkModal(data: SentJson) {
 	const over = (what: string, value: unknown, max: number) => {
 		if (typeof value === "string" && value.length > max)
 			invalid(`${what}: Must be ${max} or fewer in length.`);
 	};
 	over("modal title", data?.title, 45);
 	over("modal custom_id", data?.custom_id, 100);
-	const walk = (list: any[] | undefined) => {
-		for (const c of list ?? []) {
-			over("custom_id", c.custom_id, 100);
-			over("label", c.label, 45);
-			over("placeholder", c.placeholder, c.type === 4 ? 100 : 150);
-			if (c.type === 4) over("value", c.value, 4000);
-			walk(c.components);
-			if (c.component) walk([c.component]);
-		}
-	};
-	walk(data?.components);
+	for (const c of allComponents(data?.components ?? []) as SentJson[]) {
+		over("custom_id", c.custom_id, 100);
+		over("label", c.label, 45);
+		over("placeholder", c.placeholder, c.type === 4 ? 100 : 150);
+		if (c.type === 4) over("value", c.value, 4000);
+	}
 }
 
 /** Discord's limits on autocomplete choices (type 8 callback). */
-export function checkChoices(data: any) {
-	const choices: any[] = data?.choices ?? [];
-	const invalid = (why: string): never => {
-		throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
-	};
+export function checkChoices(data: SentJson) {
+	const choices: SentJson[] = data?.choices ?? [];
 	if (choices.length > 25) invalid("choices: more than 25");
 	for (const c of choices) {
 		if (

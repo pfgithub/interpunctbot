@@ -4,9 +4,8 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
-import { sleep } from "../harness/helpers";
+import { postsAnswering } from "../harness/helpers";
 
-const POST_MSG = "POST /channels/:channel/messages";
 const HOSTER_ID = "900000000000000001";
 
 function harness(t: ReturnType<typeof useBot>) {
@@ -29,18 +28,10 @@ function harness(t: ReturnType<typeof useBot>) {
 		channel: FakeChannel,
 		user: FakeUser,
 		cmd: string,
-		settle = 150,
 	): Promise<string[]> {
-		const start = t.discord.mark();
-		t.discord.userSends(channel, user, cmd);
-		await t.discord.waitForBotMessage(channel, { after: start });
-		await sleep(settle);
-		return t.discord
-			.callsSince(
-				start,
-				(c) => c.route === POST_MSG && c.params.channel === channel.id,
-			)
-			.map((c) => t.discord.redact(c.body.content ?? ""));
+		return (await postsAnswering(t.discord, channel, user, cmd)).map((c) =>
+			t.discord.redact(c.body.content ?? ""),
+		);
 	}
 
 	async function slash(channel: FakeChannel, user: FakeUser, name: string) {

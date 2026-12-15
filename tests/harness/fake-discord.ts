@@ -7,7 +7,7 @@
 //
 // Any REST route that isn't implemented is answered with an error AND recorded
 // in `unhandled`; `useBot` fails the test if any are left at its end.
-// Implement routes as the bot turns out to need them (fake-discord/routes.ts).
+// Implement routes as the bot turns out to need them (fake-discord/routes/, one file per kind of resource).
 //
 // The parts: fake-discord/world.ts (ids, permissions, the world's objects and how they look
 // on the wire), protocol.ts (recorded calls, Discord's errors, pings, held responses),
@@ -31,6 +31,7 @@ import {
 	shardOf,
 	snowflake,
 	type FakeChannel,
+	type FakeEmoji,
 	type FakeMessage,
 	type FakeUser,
 } from "./fake-discord/world.ts";
@@ -41,25 +42,40 @@ import {
 	LOADING,
 	MESSAGE_ROUTES,
 	effectivePings,
+	type FakeRoute,
+	type InteractionReply,
+	type OutsideRoute,
 	type RecordedCall,
 	type RecordedPing,
 	type RouteHandler,
 	type RouteParams,
 	type RouteResult,
+	type SentJson,
 } from "./fake-discord/protocol.ts";
 import { textDisplays } from "./fake-discord/text.ts";
+import { allComponents, type Component } from "../../demo/flow/view.ts";
 import { checkMessageBody } from "./fake-discord/checks.ts";
 import { installRoutes } from "./fake-discord/routes.ts";
+import type {
+	APIAllowedMentions,
+	GatewayIdentifyData,
+} from "discord-api-types/v10";
 import type { RouteKey } from "../../src/lib/discord-routes";
+
+/** A slash command the bot registered, as the fake stores it (the bot's JSON, read loosely). */
+type RegisteredCommand = SentJson;
 
 export * from "./fake-discord/world.ts";
 export {
 	effectivePings,
 	HeldResponses,
+	type CallRoute,
+	type FakeRoute,
+	type InteractionReply,
 	type RecordedCall,
 	type RecordedPing,
+	type SentJson,
 } from "./fake-discord/protocol.ts";
-export { messageText } from "./fake-discord/text.ts";
 
 export class FakeDiscord extends EventEmitter {
 	readonly applicationId = snowflake();
@@ -85,7 +101,7 @@ export class FakeDiscord extends EventEmitter {
 	 * useBot() fails the test if any are left at the end.
 	 */
 	readonly interactionErrors: {
-		route: string;
+		route: FakeRoute;
 		interaction: string;
 		code: number;
 		message: string;
@@ -96,18 +112,18 @@ export class FakeDiscord extends EventEmitter {
 	 * Slow Discord: route template (e.g. "PUT /guilds/:guild/members/:user/roles/:role")
 	 * -> milliseconds to wait before handling it. useBot() clears it after each test.
 	 */
-	readonly slowRoutes = new Map<string, number>();
+	readonly slowRoutes = new Map<FakeRoute, number>();
 	/**
 	 * Refused calls: route template -> how many of the next calls to it Discord refuses with
 	 * 400 Invalid Form Body (code 50035), as for a body it doesn't take. useBot() clears it.
 	 */
-	readonly refuseRoutes = new Map<string, number>();
+	readonly refuseRoutes = new Map<FakeRoute, number>();
 	/**
 	 * Slow answers: route template -> milliseconds between handling the request (it's recorded
 	 * and visible to the test) and sending the HTTP response to the bot. Lets a test act while
 	 * the bot is still waiting for Discord's answer. useBot() clears it after each test.
 	 */
-	readonly slowResponses = new Map<string, number>();
+	readonly slowResponses = new Map<FakeRoute, number>();
 	/**
 	 * Held answers, by route template: the HTTP response is sent once the route is released
 	 * (the request is handled and recorded first, as with slowResponses). useBot() clears
@@ -127,7 +143,7 @@ export class FakeDiscord extends EventEmitter {
 	readonly gatewaySent: { op: number; t?: string; d: unknown }[] = [];
 	presence: unknown = null;
 	/** The `d` of the last IDENTIFY the bot sent. */
-	lastIdentify: any = null;
+	lastIdentify: GatewayIdentifyData | null = null;
 
 	private server!: http.Server;
 	private wss!: WebSocketServer;
@@ -136,9 +152,9 @@ export class FakeDiscord extends EventEmitter {
 	/** what GET /gateway/bot recommends */
 	recommendedShards = 1;
 	/** every IDENTIFY so far (shard ids, intents, token) */
-	readonly identifies: any[] = [];
+	readonly identifies: GatewayIdentifyData[] = [];
 	private seq = 0;
-	readonly registeredCommands = new Map<string, any>();
+	readonly registeredCommands = new Map<string, RegisteredCommand>();
 	/**
 	 * Stubbed third-party HTTP, keyed by "host/path?query" without https://,
 	 * e.g. discord.external.set("pastebin.com/raw/AbCd1234", { body: "..." }).
@@ -157,6 +173,7 @@ export class FakeDiscord extends EventEmitter {
 	readonly externalCalls: { method: string; url: string; body: string }[] =
 		[];
 	private routes: {
+		key: FakeRoute;
 		method: string;
 		template: string;
 		regex: RegExp;
@@ -492,7 +509,7 @@ export class FakeDiscord extends EventEmitter {
 
 	readonly dmChannels = new Map<string, FakeChannel>();
 	/** Responses to interactions, keyed by interaction id, in order. */
-	readonly interactionResponses = new Map<string, any[]>();
+	readonly interactionResponses = new Map<string, InteractionReply[]>();
 	/** Component/modal interactions: the message they were triggered from. */
 	interactionMessages = new Map<string, FakeMessage>();
 	/** When each interaction was dispatched (for the 3 s initial-response limit). */
@@ -517,7 +534,7 @@ export class FakeDiscord extends EventEmitter {
 	/** Ephemeral message id -> the only user who sees it (storeInteractionReplies). */
 	readonly ephemeralFor = new Map<string, string>();
 	/** Message id -> the allowed_mentions it was sent or last edited with. */
-	allowedMentions = new Map<string, any>();
+	allowedMentions = new Map<string, APIAllowedMentions>();
 
 	/**
 	 * Who a stored message pings, by Discord's rules: the users its content mentions that
@@ -534,8 +551,7 @@ export class FakeDiscord extends EventEmitter {
 			.map((x) => x[1]!)
 			.filter(
 				(id) =>
-					parse.includes("users") ||
-					((am?.users ?? []) as string[]).includes(id),
+					parse.includes("users") || (am?.users ?? []).includes(id),
 			);
 		const ref = m.message_reference as { message_id: string } | undefined;
 		if (m.type === 19 && ref && am?.replied_user) {
@@ -561,8 +577,8 @@ export class FakeDiscord extends EventEmitter {
 				position: 0,
 				permission_overwrites: [],
 				last_message_id: null,
+				recipient: user,
 			};
-			(ch as any).recipient = user;
 			this.dmChannels.set(user.id, ch);
 			this.channels.set(ch.id, ch);
 			this.names.set(ch.id, `dm:${user.username}`);
@@ -729,19 +745,9 @@ export class FakeDiscord extends EventEmitter {
 	 * a test that aims at any other id is wrong: it throws.
 	 */
 	private requireComponent(message: FakeMessage, customId: string): void {
-		const ids: string[] = [];
-		const walk = (list: unknown): void => {
-			for (const c of (list ?? []) as {
-				custom_id?: string;
-				components?: unknown;
-				accessory?: unknown;
-			}[]) {
-				if (c.custom_id !== undefined) ids.push(c.custom_id);
-				walk(c.components);
-				if (c.accessory) walk([c.accessory]);
-			}
-		};
-		walk(message.components);
+		const ids = allComponents(message.components as Component[]).flatMap(
+			(c) => (c.custom_id !== undefined ? [c.custom_id] : []),
+		);
 		if (!ids.includes(customId))
 			throw new Error(
 				`fake-discord: no component with custom_id ${JSON.stringify(customId)} on message ${message.id} (it has ${JSON.stringify(ids)}); Discord wouldn't send this interaction`,
@@ -767,12 +773,12 @@ export class FakeDiscord extends EventEmitter {
 	async waitForInteractionResponse(
 		interaction: { id: string },
 		opts: { timeout?: number; nth?: number } = {},
-	): Promise<any> {
+	): Promise<SentJson> {
 		const nth = opts.nth ?? 0;
 		const deadline = Date.now() + (opts.timeout ?? 10_000);
 		while (Date.now() < deadline) {
 			const r = this.interactionResponses.get(interaction.id) ?? [];
-			if (r.length > nth) return r[nth];
+			if (r.length > nth) return r[nth]!;
 			await new Promise((res) => setTimeout(res, 20));
 		}
 		throw new Error(
@@ -844,19 +850,10 @@ export class FakeDiscord extends EventEmitter {
 	) {
 		const message = this.stored(shown);
 		const channel = this.channels.get(message.channel_id)!;
-		const find = (list: any[]): any =>
-			list
-				.map((c) =>
-					c.custom_id === customId
-						? c
-						: find([
-								...(c.components ?? []),
-								...(c.accessory ? [c.accessory] : []),
-							]),
-				)
-				.find((c) => c);
 		this.requireComponent(shown, customId);
-		const select = find(shown.components as any[]);
+		const select: any = allComponents(shown.components as Component[]).find(
+			(c) => c.custom_id === customId,
+		);
 		const interaction = {
 			...this.interactionBase(3, channel, user),
 			message: this.messageToApi(message, false),
@@ -954,14 +951,9 @@ export class FakeDiscord extends EventEmitter {
 
 	// quickrank/settings: custom guild emojis. Stored on the guild as `emojis`, which
 	// GUILD_CREATE carries; after delivery, changes are sent as GUILD_EMOJIS_UPDATE.
-	addEmoji(
-		guild: FakeGuild,
-		name: string,
-	): { id: string; name: string; roles: string[] } {
-		const g = guild as any;
-		g.emojis ??= [];
-		const emoji = { id: snowflake(), name, roles: [] as string[] };
-		g.emojis.push(emoji);
+	addEmoji(guild: FakeGuild, name: string): FakeEmoji {
+		const emoji: FakeEmoji = { id: snowflake(), name, roles: [] };
+		guild.emojis.push(emoji);
 		this.names.set(emoji.id, `emoji:${name}`);
 		this.sendEmojis(guild);
 		return emoji;
@@ -971,7 +963,7 @@ export class FakeDiscord extends EventEmitter {
 		if (!guild.delivered) return;
 		this.dispatch("GUILD_EMOJIS_UPDATE", {
 			guild_id: guild.id,
-			emojis: ((guild as any).emojis ?? []).map(emojiToApi),
+			emojis: guild.emojis.map(emojiToApi),
 		});
 	}
 	/**
@@ -1084,7 +1076,7 @@ export class FakeDiscord extends EventEmitter {
 	}
 
 	/** Record a message-creating/editing REST body that would ping @everyone/@here or a role. */
-	private checkPings(route: string, body: any): void {
+	private checkPings(route: FakeRoute, body: SentJson): void {
 		const mentions = effectivePings(body);
 		if (mentions.length)
 			this.pings.push({
@@ -1196,11 +1188,13 @@ export class FakeDiscord extends EventEmitter {
 		this.gatewaySent.push(payload);
 		const text = JSON.stringify(payload);
 		// like Discord: guild events go to the guild's shard, everything else (DMs) to shard 0
+		const fields = (d ?? {}) as { guild_id?: unknown; id?: unknown };
 		const guildId =
-			(d as any)?.guild_id ??
-			(t.startsWith("GUILD_") && typeof (d as any)?.id === "string"
-				? (d as any).id
-				: undefined);
+			typeof fields.guild_id === "string"
+				? fields.guild_id
+				: t.startsWith("GUILD_") && typeof fields.id === "string"
+					? fields.id
+					: undefined;
 		let delivered = false;
 		for (const [ws, [shard, count]] of this.sockets) {
 			if ((guildId ? shardOf(guildId, count) : 0) === shard) {
@@ -1362,7 +1356,7 @@ export class FakeDiscord extends EventEmitter {
 	/**
 	 * Answers a route of the bot's route table (src/lib/discord-routes.ts), so the fake
 	 * can't answer a route the bot may not call. A test checks it answers every one
-	 * (tests/unit/harness/fake-routes.test.ts).
+	 * (tests/unit/fake-discord/fake-routes.test.ts).
 	 */
 	route<K extends RouteKey>(
 		key: K,
@@ -1376,7 +1370,7 @@ export class FakeDiscord extends EventEmitter {
 	 * a table route's special case, registered first so it's matched first (a template
 	 * with a literal segment where the table has a parameter: `@original`).
 	 */
-	routeOutsideTable<T extends string>(
+	routeOutsideTable<T extends OutsideRoute>(
 		key: T,
 		handler: RouteHandler<RouteParams<T>>,
 	): void {
@@ -1384,11 +1378,11 @@ export class FakeDiscord extends EventEmitter {
 	}
 
 	/** The route keys answered, in the order they're matched. */
-	answeredRoutes(): string[] {
-		return this.routes.map((r) => `${r.method} ${r.template}`);
+	answeredRoutes(): FakeRoute[] {
+		return this.routes.map((r) => r.key);
 	}
 
-	private addRoute<T extends string>(
+	private addRoute<T extends FakeRoute>(
 		key: T,
 		handler: RouteHandler<RouteParams<T>>,
 	): void {
@@ -1406,6 +1400,7 @@ export class FakeDiscord extends EventEmitter {
 		);
 		// the regex captures exactly the template's keys, so params has them all
 		this.routes.push({
+			key,
 			method,
 			template,
 			regex,
@@ -1431,71 +1426,9 @@ export class FakeDiscord extends EventEmitter {
 		res: http.ServerResponse,
 	): Promise<void> {
 		const url = new URL(req.url ?? "/", this.baseUrl);
-		const chunks: Buffer[] = [];
-		for await (const c of req) chunks.push(c as Buffer);
-		const rawBuf = Buffer.concat(chunks);
-		const raw = rawBuf.toString("utf8");
-		let body: any = undefined;
-		if (raw) {
-			const ct = req.headers["content-type"] ?? "";
-			if (ct.includes("application/json")) {
-				body = JSON.parse(raw);
-			} else if (ct.includes("multipart/form-data")) {
-				// file uploads: payload_json + files[n]. Files are kept as text in body._files.
-				const form = await new Response(rawBuf, {
-					headers: { "content-type": ct },
-					// eslint-disable-next-line @typescript-eslint/no-deprecated -- enough for the fake's uploads
-				}).formData();
-				const payload = form.get("payload_json");
-				body = JSON.parse(typeof payload === "string" ? payload : "{}");
-				body._files = [];
-				for (const [field, value] of form.entries()) {
-					if (field === "payload_json" || typeof value === "string")
-						continue;
-					body._files.push({
-						field,
-						filename: value.name,
-						content: await value.text(),
-					});
-				}
-			} else {
-				body = { _raw: raw, _contentType: ct };
-			}
-		}
+		const { raw, body } = await readBody(req);
 		if (url.pathname.startsWith("/__external/")) {
-			// stubbed third-party HTTP (see no-network.cjs)
-			const key = url.pathname.slice("/__external/".length) + url.search;
-			this.externalCalls.push({
-				method: req.method ?? "GET",
-				url: "https://" + key,
-				body: raw,
-			});
-			// exact key, else the longest "prefix*" key that matches
-			const stub =
-				this.external.get(key) ??
-				[...this.external.entries()]
-					.filter(
-						([k]) =>
-							k.endsWith("*") && key.startsWith(k.slice(0, -1)),
-					)
-					.sort(([a], [b]) => b.length - a.length)[0]?.[1];
-			if (!stub)
-				this.unhandled.push({
-					method: req.method ?? "GET",
-					path: "https://" + key,
-					route: "EXTERNAL " + key,
-					params: {},
-					query: {},
-					body: raw,
-					status: 404,
-					at: Date.now(),
-					index: -1,
-				});
-			res.writeHead(stub?.status ?? 404, {
-				"content-type": stub?.contentType ?? "text/plain",
-				...stub?.headers,
-			});
-			res.end(stub?.body ?? "fake-discord: no stub for https://" + key);
+			this.answerExternal(req, url, raw, res);
 			return;
 		}
 		// @discordjs/rest 2 sends "@original"/"@me" percent-encoded; Discord accepts both
@@ -1504,25 +1437,7 @@ export class FakeDiscord extends EventEmitter {
 			.replace(/%40/gi, "@");
 		const query = Object.fromEntries(url.searchParams);
 		const method = req.method ?? "GET";
-
-		const call: RecordedCall = {
-			method,
-			path,
-			route: `${method} ${path}`,
-			params: {},
-			query,
-			body,
-			status: 0,
-			at: Date.now(),
-			index: -1,
-			authorization: req.headers.authorization,
-			auditLogReason:
-				req.headers["x-audit-log-reason"] === undefined
-					? undefined
-					: decodeURIComponent(
-							String(req.headers["x-audit-log-reason"]),
-						),
-		};
+		const call = recordCall(req, method, path, query, body);
 
 		let result: RouteResult;
 		const auth = req.headers.authorization;
@@ -1546,66 +1461,20 @@ export class FakeDiscord extends EventEmitter {
 			};
 			this.unhandled.push(call);
 		} else {
-			const m = match.regex.exec(path)!;
-			match.keys.forEach(
-				(k, i) => (call.params[k] = decodeURIComponent(m[i + 1]!)),
-			);
-			call.route = `${method} ${match.template}`;
-			const delay =
-				(this.slowRoutes.get(call.route) ?? 0) +
-				this.latency.rest(call.route);
-			if (delay) await new Promise((r) => setTimeout(r, delay));
-			try {
-				const refuse = this.refuseRoutes.get(call.route) ?? 0;
-				if (refuse > 0) {
-					this.refuseRoutes.set(call.route, refuse - 1);
-					throw new DiscordError(
-						400,
-						50035,
-						"Invalid Form Body: refused by the test",
-					);
-				}
-				if (MESSAGE_ROUTES.has(call.route)) {
-					// interaction callbacks carry the message in `data` (types 4 and 7)
-					const msgBody = call.route.endsWith("/callback")
-						? [4, 7].includes(body?.type)
-							? body.data
-							: undefined
-						: body;
-					this.checkPings(call.route, msgBody);
-				}
-				result = await match.handler({
-					params: call.params,
-					query,
-					body,
-				});
-			} catch (e) {
-				if (e instanceof DiscordError) {
-					result = {
-						status: e.status,
-						body: { message: e.message, code: e.code },
-					};
-				} else {
-					result = {
-						status: 500,
-						body: {
-							message:
-								"fake-discord: handler crashed: " + String(e),
-							code: 0,
-						},
-					};
-					this.unhandled.push(call);
-				}
-			}
+			result = await this.runRoute(match, path, call);
 		}
 
 		call.status = result.status;
 		call.index = this.calls.length;
 		this.calls.push(call);
 		this.emit("call", call);
-		const answerDelay = this.slowResponses.get(call.route);
-		if (answerDelay) await new Promise((r) => setTimeout(r, answerDelay));
-		await this.heldResponses.wait(call.route);
+		// a request no route matched has no slow or held answer
+		if (match) {
+			const answerDelay = this.slowResponses.get(match.key);
+			if (answerDelay)
+				await new Promise((r) => setTimeout(r, answerDelay));
+			await this.heldResponses.wait(match.key);
+		}
 		const json =
 			result.body === undefined ? "" : JSON.stringify(result.body);
 		res.writeHead(result.status, {
@@ -1614,8 +1483,109 @@ export class FakeDiscord extends EventEmitter {
 		res.end(json);
 	}
 
+	/** Stubbed third-party HTTP (see no-network.cjs): answers from `external`, else 404. */
+	private answerExternal(
+		req: http.IncomingMessage,
+		url: URL,
+		raw: string,
+		res: http.ServerResponse,
+	): void {
+		const key = url.pathname.slice("/__external/".length) + url.search;
+		this.externalCalls.push({
+			method: req.method ?? "GET",
+			url: "https://" + key,
+			body: raw,
+		});
+		// exact key, else the longest "prefix*" key that matches
+		const stub =
+			this.external.get(key) ??
+			[...this.external.entries()]
+				.filter(
+					([k]) => k.endsWith("*") && key.startsWith(k.slice(0, -1)),
+				)
+				.sort(([a], [b]) => b.length - a.length)[0]?.[1];
+		if (!stub)
+			this.unhandled.push({
+				method: req.method ?? "GET",
+				path: "https://" + key,
+				route: `EXTERNAL ${key}`,
+				params: {},
+				query: {},
+				body: raw,
+				status: 404,
+				at: Date.now(),
+				index: -1,
+			});
+		res.writeHead(stub?.status ?? 404, {
+			"content-type": stub?.contentType ?? "text/plain",
+			...stub?.headers,
+		});
+		res.end(stub?.body ?? "fake-discord: no stub for https://" + key);
+	}
+
+	/**
+	 * Runs a matched route for an authorized call: fills its params, waits out any test
+	 * latency, applies a refusal the test asked for, checks pings, and turns a
+	 * DiscordError into Discord's error answer (any other throw is a 500 and unhandled).
+	 */
+	private async runRoute(
+		match: (typeof this.routes)[number],
+		path: string,
+		call: RecordedCall,
+	): Promise<RouteResult> {
+		const body = call.body;
+		const m = match.regex.exec(path)!;
+		match.keys.forEach(
+			(k, i) => (call.params[k] = decodeURIComponent(m[i + 1]!)),
+		);
+		const route = match.key;
+		call.route = route;
+		const delay =
+			(this.slowRoutes.get(route) ?? 0) + this.latency.rest(route);
+		if (delay) await new Promise((r) => setTimeout(r, delay));
+		try {
+			const refuse = this.refuseRoutes.get(route) ?? 0;
+			if (refuse > 0) {
+				this.refuseRoutes.set(route, refuse - 1);
+				throw new DiscordError(
+					400,
+					50035,
+					"Invalid Form Body: refused by the test",
+				);
+			}
+			if (MESSAGE_ROUTES.has(route)) {
+				// interaction callbacks carry the message in `data` (types 4 and 7)
+				const msgBody = route.endsWith("/callback")
+					? [4, 7].includes(body?.type)
+						? body.data
+						: undefined
+					: body;
+				this.checkPings(route, msgBody);
+			}
+			return await match.handler({
+				params: call.params,
+				query: call.query,
+				body,
+			});
+		} catch (e) {
+			if (e instanceof DiscordError)
+				return {
+					status: e.status,
+					body: { message: e.message, code: e.code },
+				};
+			this.unhandled.push(call);
+			return {
+				status: 500,
+				body: {
+					message: "fake-discord: handler crashed: " + String(e),
+					code: 0,
+				},
+			};
+		}
+	}
+
 	/** Edit a stored message (REST edit or interaction update) and send MESSAGE_UPDATE. */
-	applyEdit(msg: FakeMessage, body: any) {
+	applyEdit(msg: FakeMessage, body: SentJson) {
 		checkMessageBody(body, msg);
 		if (body.content !== undefined) msg.content = body.content ?? "";
 		if (body.allowed_mentions)
@@ -1630,7 +1600,7 @@ export class FakeDiscord extends EventEmitter {
 			);
 			msg.attachments = [
 				...(keep
-					? msg.attachments.filter((a: any) => keep.includes(a.id))
+					? msg.attachments.filter((a) => keep.includes(a.id))
 					: msg.attachments),
 				...this.uploads(msg.channel_id, body._files ?? []),
 			];
@@ -1683,7 +1653,7 @@ export class FakeDiscord extends EventEmitter {
 
 	storeReply(
 		interactionId: string,
-		data: any,
+		data: SentJson,
 		loading = false,
 		announce = true,
 	) {
@@ -1777,4 +1747,68 @@ export class FakeDiscord extends EventEmitter {
 		if (!g) throw new DiscordError(404, 10004, "Unknown Guild");
 		return g;
 	}
+}
+
+/**
+ * A request's body: JSON parsed; a multipart upload as its payload_json with the files
+ * kept as text in `_files`; anything else as `{ _raw, _contentType }`.
+ */
+async function readBody(
+	req: http.IncomingMessage,
+): Promise<{ raw: string; body: SentJson }> {
+	const chunks: Buffer[] = [];
+	for await (const c of req) chunks.push(c as Buffer);
+	const rawBuf = Buffer.concat(chunks);
+	const raw = rawBuf.toString("utf8");
+	if (!raw) return { raw, body: undefined };
+	const ct = req.headers["content-type"] ?? "";
+	if (ct.includes("application/json")) return { raw, body: JSON.parse(raw) };
+	if (!ct.includes("multipart/form-data"))
+		return { raw, body: { _raw: raw, _contentType: ct } };
+	// file uploads: payload_json + files[n]
+	const form = await new Response(rawBuf, {
+		headers: { "content-type": ct },
+		// eslint-disable-next-line @typescript-eslint/no-deprecated -- enough for the fake's uploads
+	}).formData();
+	const payload = form.get("payload_json");
+	const body: SentJson = JSON.parse(
+		typeof payload === "string" ? payload : "{}",
+	);
+	body._files = [];
+	for (const [field, value] of form.entries()) {
+		if (field === "payload_json" || typeof value === "string") continue;
+		body._files.push({
+			field,
+			filename: value.name,
+			content: await value.text(),
+		});
+	}
+	return { raw, body };
+}
+
+/** A call as recorded before routing: unrouted, with no status yet. */
+function recordCall(
+	req: http.IncomingMessage,
+	method: string,
+	path: string,
+	query: Record<string, string>,
+	body: SentJson,
+): RecordedCall {
+	const reason = req.headers["x-audit-log-reason"];
+	return {
+		method,
+		path,
+		route: `UNROUTED ${method} ${path}`,
+		params: {},
+		query,
+		body,
+		status: 0,
+		at: Date.now(),
+		index: -1,
+		authorization: req.headers.authorization,
+		auditLogReason:
+			reason === undefined
+				? undefined
+				: decodeURIComponent(String(reason)),
+	};
 }

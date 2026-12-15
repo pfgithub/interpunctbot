@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { replyTo } from "../harness/helpers";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
 
 describe("role arguments by name", () => {
@@ -19,18 +20,8 @@ describe("role arguments by name", () => {
 		return { guild, channel, member, owner: guild.owner };
 	}
 
-	async function cmd(
-		s: { channel: FakeChannel },
-		user: FakeUser,
-		text: string,
-	): Promise<string> {
-		const start = t.discord.mark();
-		t.discord.userSends(s.channel, user, text);
-		const reply = await t.discord.waitForBotMessage(s.channel, {
-			after: start,
-		});
-		return t.discord.redact(reply.body.content);
-	}
+	const cmd = (s: { channel: FakeChannel }, user: FakeUser, text: string) =>
+		replyTo(t.discord, s.channel, user, text);
 
 	function roleSetup() {
 		const s = setup();

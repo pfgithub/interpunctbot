@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { textOf } from "../harness/layout";
+import { idOf, textOf } from "../harness/layout";
 import {
 	type FakeChannel,
 	type FakeMessage,
@@ -28,8 +28,6 @@ const all = (list: Component[]): Component[] =>
 	list.flatMap((c) => [c, ...all(c.components ?? [])]);
 const componentsOf = (m: { components?: unknown[] }) =>
 	all((m.components ?? []) as Component[]);
-const idOf = (m: { components?: unknown[] }, label: string) =>
-	componentsOf(m).find((c) => c.label === label)!.custom_id!;
 /** an element custom_id's row id */
 const rowOf = (id: string) =>
 	parseInt(id.replace(/^#.+?#/, "").split("|")[2]!, 36);

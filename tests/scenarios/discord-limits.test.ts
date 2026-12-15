@@ -4,11 +4,10 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { ROUTES, sleep } from "../harness/helpers";
+import { ROUTES, postsAnswering } from "../harness/helpers";
 import { rowsOf, textOf } from "../harness/layout";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
 
-const POST_MSG = ROUTES.postMessage;
 const CALLBACK = ROUTES.callback;
 
 describe("Discord's limits on what users type", () => {
@@ -30,21 +29,12 @@ describe("Discord's limits on what users type", () => {
 
 	/** The messages the bot tried to post after `cmd`: status, and what Discord got. */
 	async function run(channel: FakeChannel, user: FakeUser, cmd: string) {
-		const start = t.discord.mark();
-		t.discord.userSends(channel, user, cmd);
-		await t.discord.waitForCall((c) => c.route === POST_MSG, {
-			after: start,
-		});
-		await sleep(300);
-		return t.discord
-			.callsSince(
-				start,
-				(c) => c.route === POST_MSG && c.params.channel === channel.id,
-			)
-			.map((c) => ({
+		return (await postsAnswering(t.discord, channel, user, cmd)).map(
+			(c) => ({
 				status: c.status,
 				content: t.discord.redact(String(c.body.content ?? "")),
-			}));
+			}),
+		);
 	}
 
 	it("a custom command whose text is one line close to 2000 characters", async () => {

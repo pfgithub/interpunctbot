@@ -6,16 +6,24 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { pressComponent } from "../harness/helpers";
 import {
 	type FakeChannel,
 	type FakeMessage,
 	type FakeUser,
 } from "../harness/fake-discord";
 import { rowsOf as layoutRows } from "../harness/layout";
-import { elementButton as gameButton, wireSince } from "../harness/wire";
+import {
+	elementButton as gameButton,
+	wireSince,
+	compactSnapshots,
+} from "../harness/wire";
 
 type Button = { custom_id?: string; label?: string; disabled?: boolean };
 type Row = { components: Button[] };
+
+// one line per component: reviewable wire snapshots (harness/wire.ts compactJson)
+expect.addSnapshotSerializer(compactSnapshots);
 
 describe("games on the wire", () => {
 	const t = useBot();
@@ -41,10 +49,8 @@ describe("games on the wire", () => {
 		return t.discord.botMessagesIn(channel).at(-1)!;
 	}
 
-	async function click(msg: FakeMessage, user: FakeUser, customId: string) {
-		const ix = t.discord.clickButton(msg, user, customId);
-		return await t.discord.waitForInteractionResponse(ix);
-	}
+	const click = (msg: FakeMessage, user: FakeUser, customId: string) =>
+		pressComponent(t.discord, msg, user, customId);
 
 	/** The rows the message shows now (inside its box, for a layout). */
 	const rowsOf = (msg: { components?: unknown[] }) =>

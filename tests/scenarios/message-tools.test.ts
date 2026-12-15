@@ -10,7 +10,7 @@ import {
 	type FakeMessage,
 	type FakeUser,
 } from "../harness/fake-discord";
-import { sleep } from "../harness/helpers";
+import { postsAnswering } from "../harness/helpers";
 
 const POST_MSG = "POST /channels/:channel/messages";
 const EDIT_ROUTE = "PATCH /channels/:channel/messages/:message";
@@ -34,22 +34,10 @@ describe("message tools", () => {
 	}
 
 	/** Run a command; returns the redacted contents of everything the bot posted in the channel. */
-	async function run(
-		channel: FakeChannel,
-		user: FakeUser,
-		cmd: string,
-		settle = 150,
-	) {
-		const start = t.discord.mark();
-		t.discord.userSends(channel, user, cmd);
-		await t.discord.waitForBotMessage(channel, { after: start });
-		await sleep(settle);
-		return t.discord
-			.callsSince(
-				start,
-				(c) => c.route === POST_MSG && c.params.channel === channel.id,
-			)
-			.map((c) => t.discord.redact(c.body.content ?? ""));
+	async function run(channel: FakeChannel, user: FakeUser, cmd: string) {
+		return (await postsAnswering(t.discord, channel, user, cmd)).map((c) =>
+			t.discord.redact(c.body.content ?? ""),
+		);
 	}
 
 	const linkTo = (guild: FakeGuild, msg: FakeMessage) =>

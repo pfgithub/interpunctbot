@@ -33,10 +33,10 @@ await new Promise<void>((resolve) => {
 });
 console.log(
 	"smoke: bot identified, shard",
-	JSON.stringify(discord.lastIdentify.shard ?? null),
+	JSON.stringify(discord.lastIdentify!.shard ?? null),
 );
 // with several shards, wait for all of them (identifies are 5 s apart)
-const shardCount: number = discord.lastIdentify.shard?.[1] ?? 1;
+const shardCount: number = discord.lastIdentify!.shard?.[1] ?? 1;
 while (discord.identifies.length < shardCount)
 	await new Promise((r) => discord.once("identify", r));
 console.log(`smoke: all ${shardCount} shard(s) identified`);

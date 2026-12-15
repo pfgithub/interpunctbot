@@ -191,7 +191,7 @@ describe("security audit", () => {
 		await t.discord.waitForInteractionResponse(ix);
 		await sleep(300);
 		const last = t.discord.interactionResponses.get(ix.id)!.at(-1);
-		const text = t.discord.redact(textOf(last.data ?? {}));
+		const text = t.discord.redact(textOf(last!.data ?? {}));
 		// a page redrawn without a warning: the change was taken
 		return text.startsWith("## ") ? "(saved)" : text;
 	}

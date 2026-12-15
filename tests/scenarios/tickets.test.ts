@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
+import { textOf } from "../harness/layout";
 import { ALL_PERMISSIONS, Perm, type FakeUser } from "../harness/fake-discord";
-import { bodyText, Panel, untimed, waitForBotText } from "../harness/panels";
+import { Panel, untimed, waitForBotText } from "../harness/panels";
 import {
 	postTicketButton,
 	reactForTicket,
@@ -10,7 +11,7 @@ import {
 	type TicketServer,
 	type TicketServerOptions,
 } from "../harness/tickets";
-import { sleep } from "../harness/helpers";
+import { sleep, replyTo } from "../harness/helpers";
 
 const CREATE_CHANNEL = "POST /guilds/:guild/channels";
 const EDIT_CHANNEL = "PATCH /channels/:channel";
@@ -25,18 +26,8 @@ describe("tickets", () => {
 		setUpTicketServer(t.discord, t.bot, opts);
 
 	/** Run a text command in #config and return the bot's (redacted) reply. */
-	async function cmd(
-		s: Setup,
-		text: string,
-		user: FakeUser = s.owner,
-	): Promise<string> {
-		const start = t.discord.mark();
-		t.discord.userSends(s.config, user, text);
-		const reply = await t.discord.waitForBotMessage(s.config, {
-			after: start,
-		});
-		return t.discord.redact(bodyText(reply.body));
-	}
+	const cmd = (s: Setup, text: string, user: FakeUser = s.owner) =>
+		replyTo(t.discord, s.config, user, text);
 
 	const stored = (s: Setup) => storedTicketSettings(t.bot, s.guild.id);
 
@@ -44,7 +35,7 @@ describe("tickets", () => {
 	const warnings = (responses: any[]) =>
 		responses
 			.filter((r) => r.kind !== "callback" || r.type === 4)
-			.map((r) => t.discord.redact(bodyText(r.data)));
+			.map((r) => t.discord.redact(textOf(r.data)));
 
 	/** `user` reacts 📬 on the invitation: their ticket (tests/harness/tickets.ts). */
 	const openTicket = (s: Setup, user: FakeUser = s.member) =>
@@ -60,7 +51,7 @@ describe("tickets", () => {
 		const slash = t.discord.slashCommand(s.config, s.member, "ticket");
 		expect(
 			t.discord.redact(
-				bodyText(
+				textOf(
 					(await t.discord.waitForInteractionResponse(slash)).data,
 				),
 			),
@@ -280,22 +271,7 @@ describe("tickets", () => {
 		);
 		await panel.choose("Choose a category", [s.category.id]);
 		// the panel's second Edit: the welcome message's is first
-		const buttons = (c: any): any[] =>
-			c.type === 2
-				? [c]
-				: [...(c.components ?? []), c.accessory]
-						.filter(Boolean)
-						.flatMap(buttons);
-		const pressQuestion = () => {
-			const questionEdit = panel.components
-				.flatMap(buttons)
-				.filter((b) => b.label === "Edit")[1];
-			panel.button = (label) =>
-				label === "Edit"
-					? questionEdit
-					: Panel.prototype.button.call(panel, label);
-			return panel.press("Edit");
-		};
+		const pressQuestion = () => panel.press("Edit", { nth: 1 });
 		await pressQuestion();
 		await panel.submit({ Question: "  What's your account name?  " });
 		expect((await stored(s)).question).toBe("What's your account name?");
@@ -323,7 +299,7 @@ describe("tickets", () => {
 		const start = t.discord.mark();
 		const said = (await panel.press("Open a test ticket"))
 			.filter((r) => r.kind !== "callback" || r.type === 4)
-			.map((r) => bodyText(r.data));
+			.map((r) => textOf(r.data));
 		const made = t.discord
 			.callsSince(start)
 			.filter((c) => c.route === CREATE_CHANNEL);
@@ -662,7 +638,7 @@ describe("tickets", () => {
 		const closed = await t.discord.waitForBotMessage(channel, {
 			after: start,
 		});
-		expect(t.discord.redact(untimed(bodyText(closed.body)))).toBe(
+		expect(t.discord.redact(untimed(textOf(closed.body)))).toBe(
 			"🔒 Closed by <@<user:owner>>. This channel is deleted <t:…:R>.",
 		);
 		const del = await t.discord.waitForCall(
@@ -774,7 +750,7 @@ describe("tickets", () => {
 			after: start,
 			match: /^🔒 Closed/,
 		});
-		expect(untimed(bodyText(closed.body))).toBe(
+		expect(untimed(textOf(closed.body))).toBe(
 			"🔒 Closed because nothing was written in it for 1 second. This channel is deleted <t:…:R>.",
 		);
 		await t.discord.waitForCall(
