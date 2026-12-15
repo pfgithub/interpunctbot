@@ -11,7 +11,7 @@ describe("rank: members the bot hasn't cached", () => {
 	it("rank by id finds a member the bot hasn't cached", async () => {
 		const guild = t.discord.createGuild();
 		const channel = guild.addChannel("general");
-		const quiet = t.discord.makeUser("quiet");
+		const quiet = t.discord.createUser("quiet");
 		guild.addMember(quiet);
 		const sub10 = guild.addRole("SUB-10");
 		guild.roles.find((r) => r.name === "inter·punct")!.position = 100;

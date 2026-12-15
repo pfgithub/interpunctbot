@@ -1,6 +1,13 @@
 // /diagnose: the server's id and pointers to help with the features it has set up.
 
-import { callOf, command, raw, reply } from "../../framework";
+import {
+	callOf,
+	command,
+	layout,
+	raw,
+	reply,
+	textBlock,
+} from "../../framework";
 import { autodeleteCommand } from "../autodelete/panel";
 import { ticketCommand } from "../tickets/panel";
 import { hasAutodeleteRules, hasTicketSettings } from "./storage";
@@ -16,7 +23,7 @@ export const diagnose = command({
 			"Anyone can use it, and everyone in the channel sees the reply. If the server has autodelete rules or tickets, the reply also says where to get help with them. Give the server ID when you ask for help on the support server. There is no text form.",
 		examples: [
 			{
-				custom: "{ExampleUserMessageNoPfx|/diagnose}\n{ExampleBotMessage|Diagnostics:\nServer ID: `123456789012345678` (shard id 0)\n\nTickets:\n`/ticket` says whether tickets work and what's missing\n\nSupport server:\nIf you need help with the bot, you can ask on the support server: <https://interpunct.info/support>}",
+				custom: "{ExampleUserMessageNoPfx|/diagnose}\n{ExampleBotMessage|**Diagnostics**\nServer ID: `123456789012345678` (shard id 0)\n\n**Tickets**\n`/ticket` says whether tickets work and what's missing.\n\n**Support server**\nIf you need help with the bot, ask on the support server: <https://interpunct.info/support>}",
 			},
 		],
 	},
@@ -25,23 +32,23 @@ export const diagnose = command({
 	async run(ctx) {
 		const guildId = ctx.guild.id; // requires.guild
 		const shard = ctx.guilds.shardOf(guildId);
-		const modules = [
-			"Diagnostics:\nServer ID: `" +
+		const parts = [
+			"## Diagnostics\nServer ID: `" +
 				guildId +
 				"`" +
 				(shard === undefined ? "" : ` (shard id ${shard})`),
 		];
 		if (await hasAutodeleteRules(guildId))
-			modules.push(
-				`Autodelete:\n${(await callOf(ctx, autodeleteCommand)).markdown} shows each rule and says which ones can't delete, and why`,
+			parts.push(
+				`### Autodelete\n${(await callOf(ctx, autodeleteCommand)).markdown} shows each rule and says which ones can't delete, and why.`,
 			);
 		if (await hasTicketSettings(guildId))
-			modules.push(
-				`Tickets:\n${(await callOf(ctx, ticketCommand)).markdown} says whether tickets work and what's missing`,
+			parts.push(
+				`### Tickets\n${(await callOf(ctx, ticketCommand)).markdown} says whether tickets work and what's missing.`,
 			);
-		modules.push(
-			"Support server:\nIf you need help with the bot, you can ask on the support server: <https://interpunct.info/support>",
+		parts.push(
+			"### Support server\nIf you need help with the bot, ask on the support server: <https://interpunct.info/support>",
 		);
-		return reply(raw(modules.join("\n\n")));
+		return reply(layout([textBlock(raw(parts.join("\n\n")))]));
 	},
 });

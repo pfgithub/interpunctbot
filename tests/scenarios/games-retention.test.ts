@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { rowsOf } from "../harness/layout";
+import { idNamed } from "../harness/layout";
 
 // Game boards and the framework's other persistent components (`elements`) aren't tied to a
 // server: a row untouched for 90 days is deleted (src/jobs/retention.ts, at startup on shard 0
@@ -46,7 +46,7 @@ describe("games retention", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, general, member };
@@ -88,7 +88,7 @@ describe("games retention", () => {
 
 	it("a new game records last_used, and playing it refreshes it", async () => {
 		const s = setup();
-		const opponent = t.discord.makeUser("opponent");
+		const opponent = t.discord.createUser("opponent");
 		s.guild.addMember(opponent);
 		const before = Date.now();
 		const start = t.discord.mark();
@@ -109,9 +109,7 @@ describe("games retention", () => {
 			rows[0]!.id,
 		]);
 
-		const join = rowsOf(call.body)
-			.flatMap((r) => r.components as { custom_id?: string }[])
-			.find((c) => c.custom_id?.endsWith("|join"))!.custom_id!;
+		const join = idNamed(call.body, "join");
 		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 		const res = await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(msg, opponent, join),

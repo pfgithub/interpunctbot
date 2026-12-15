@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { freePort, useBot } from "../harness/bot";
 import { shardOf, snowflake } from "../harness/fake-discord";
 import { edgeSocketPath } from "../../src/edge/socket-path";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../../src/lib/sleep";
 
 describe("edge with two shards", () => {
 	const t = useBot({ shards: 2 });
@@ -20,7 +20,7 @@ describe("edge with two shards", () => {
 		while (shardOf(id, 2) !== shard);
 		const guild = t.discord.createGuild({ id });
 		const channel = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, channel, member };
@@ -260,7 +260,7 @@ describe("edge with two bot processes", () => {
 		do memberGuildId = snowflake();
 		while (shardOf(memberGuildId, 2) !== 1);
 		const memberGuild = t.discord.createGuild({ id: memberGuildId });
-		memberGuild.addMember(t.discord.makeUser("member"));
+		memberGuild.addMember(t.discord.createUser("member"));
 		t.discord.deliverGuild(memberGuild);
 		const chunks = () =>
 			lines.filter(
@@ -312,7 +312,7 @@ describe("edge with two bot processes", () => {
 		while (shardOf(id, 2) !== 0);
 		const guild = t.discord.createGuild({ id });
 		const channel = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		const start = t.discord.mark();
@@ -334,7 +334,7 @@ describe("edge with the launcher and two bot processes", () => {
 			while (shardOf(id, 2) !== shard);
 			const guild = t.discord.createGuild({ id });
 			const channel = guild.addChannel("general");
-			const member = t.discord.makeUser("member");
+			const member = t.discord.createUser("member");
 			guild.addMember(member);
 			t.discord.deliverGuild(guild);
 			members += guild.members.size;

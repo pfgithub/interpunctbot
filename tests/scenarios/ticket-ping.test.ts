@@ -84,7 +84,7 @@ describe("tickets: the staff ping after the creator's first message", () => {
 			const guild = t.discord.createGuild({ id: c.guild });
 			const config = guild.addChannel("config");
 			const category = addTicketCategory(guild);
-			const member = t.discord.makeUser("member");
+			const member = t.discord.createUser("member");
 			guild.addMember(member);
 			t.discord.deliverGuild(guild);
 			const posted = await setUpTickets(
@@ -139,7 +139,7 @@ describe("tickets: the staff ping after the creator's first message", () => {
 				{ id: botRole.id, type: 0, allow: 0n, deny: Perm.ViewChannel },
 			],
 		});
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		const posted = await setUpTickets(

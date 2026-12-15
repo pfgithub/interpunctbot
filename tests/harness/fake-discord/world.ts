@@ -153,6 +153,14 @@ export class FakeGuild {
 		this.addMember(owner);
 	}
 
+	/** The bot's own role, which createGuild gives it ("inter·punct"). */
+	get botRole(): FakeRole {
+		if (!this.ownBotRole) throw new Error("the guild has no bot role");
+		return this.ownBotRole;
+	}
+	/** set by createGuild */
+	ownBotRole: FakeRole | undefined;
+
 	/** The guild's system channel (where Discord posts joins); set before delivery. */
 	systemChannelId: string | null = null;
 

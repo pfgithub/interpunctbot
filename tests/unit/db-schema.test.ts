@@ -5,44 +5,32 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { knex as Knex, type Knex as KnexT } from "knex";
+import type { Knex as KnexT } from "knex";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { migrateLatest } from "../../src/db/migrations";
 import { TABLES } from "../../src/db/tables";
+import {
+	createTestDb,
+	dropTestDb,
+	openTestDb,
+	PG_URL,
+	testDb,
+} from "../harness/test-db";
 
-const PG_URL = process.env.TEST_PG_URL;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-schema-"));
-const dbName = "ipbot_schema_" + String(process.pid);
+const db = testDb(dir, "ipbot_schema_" + String(process.pid));
 let knex: KnexT;
 
 beforeAll(async () => {
-	if (PG_URL) {
-		const admin = Knex({ client: "pg", connection: PG_URL });
-		await admin.raw(`CREATE DATABASE "${dbName}"`);
-		await admin.destroy();
-		knex = Knex({
-			client: "pg",
-			connection: Object.assign(new URL(PG_URL), {
-				pathname: "/" + dbName,
-			}).toString(),
-		});
-	} else
-		knex = Knex({
-			client: "better-sqlite3",
-			connection: { filename: path.join(dir, "schema.db") },
-			useNullAsDefault: true,
-		});
+	await createTestDb(db);
+	knex = openTestDb(db);
 	await migrateLatest(knex, path.join(__dirname, "../../migrations"));
 });
 
 afterAll(async () => {
 	await knex.destroy();
+	await dropTestDb(db);
 	fs.rmSync(dir, { recursive: true, force: true });
-	if (PG_URL) {
-		const admin = Knex({ client: "pg", connection: PG_URL });
-		await admin.raw(`DROP DATABASE IF EXISTS "${dbName}"`);
-		await admin.destroy();
-	}
 });
 
 /**

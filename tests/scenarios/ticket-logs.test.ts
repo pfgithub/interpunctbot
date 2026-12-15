@@ -48,7 +48,7 @@ describe("tickets: servers with the old ticket logs", () => {
 		const config = guild.addChannel("config");
 		const category = addTicketCategory(guild);
 		const logs = guild.addChannel("ticket-logs", { id: LOGS });
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		const posted = await setUpTickets(
@@ -117,7 +117,7 @@ describe("tickets: servers with the old ticket logs", () => {
 				{ id: botRole.id, type: 0, allow: 0n, deny: Perm.ViewChannel },
 			],
 		});
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		const posted = await setUpTickets(

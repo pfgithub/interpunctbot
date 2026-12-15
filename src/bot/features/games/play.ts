@@ -45,7 +45,7 @@ import {
 	infiniteTicTacToe,
 	infiniteTicTacToeLobby,
 } from "./infinite-tic-tac-toe/game";
-import { nullProto } from "../../../lib/safekeys";
+import { nullProto, keysOf } from "../../../lib/safekeys";
 import { countStarted } from "./game-metrics";
 import { randomWord, type Trophies } from "./random-word/game";
 import {
@@ -319,7 +319,7 @@ function renderPicker(s: PickerState) {
 /** Each game's name, by its id: /play's game option. */
 function gameNames(): { [id in GameId]: string } {
 	const names = nullProto<{ [id in GameId]: string }>();
-	for (const id of Object.keys(GAMES) as GameId[]) names[id] = GAMES[id].name;
+	for (const id of keysOf(GAMES)) names[id] = GAMES[id].name;
 	return names;
 }
 

@@ -3,6 +3,7 @@
 // (~ nobody wrote yet, + the creator wrote, × closing) and mentions the creator. This file
 // is the one that spells those names and marks.
 
+import { keysOf } from "../../../lib/safekeys";
 import type { TicketConfig } from "./storage";
 
 const OPEN = "ticket-";
@@ -47,7 +48,7 @@ export const ticketTopic = (creatorId: string, mark: TopicMark): string =>
 /** The topic's mark; undefined for a topic without one (a channel made by hand). */
 export function topicMark(topic: string | undefined): TopicMark | undefined {
 	const first = topic?.[0];
-	return (Object.keys(MARKS) as TopicMark[]).find((k) => MARKS[k] === first);
+	return keysOf(MARKS).find((k) => MARKS[k] === first);
 }
 
 /** `topic` with its mark changed to `mark`; a topic without a mark stays as it is. */

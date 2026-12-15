@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { pressComponent } from "../harness/helpers";
+import { pressComponent } from "../harness/conversation";
 import {
 	type FakeChannel,
 	type FakeMessage,
@@ -24,8 +24,8 @@ describe("debug samples", () => {
 	async function setup({ funOff = false } = {}) {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const alice = t.discord.makeUser("alice");
-		const bob = t.discord.makeUser("bob");
+		const alice = t.discord.createUser("alice");
+		const bob = t.discord.createUser("bob");
 		for (const u of [alice, bob]) guild.addMember(u);
 		if (funOff)
 			await t.bot.query(

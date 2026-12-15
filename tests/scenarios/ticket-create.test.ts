@@ -16,7 +16,7 @@ import {
 } from "../harness/fake-discord";
 import { Panel, untimed, waitForBotText } from "../harness/panels";
 import { addTicketCategory, postTicketButton } from "../harness/tickets";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../../src/lib/sleep";
 
 const CREATE_CHANNEL = "POST /guilds/:guild/channels";
 const DELETE_CHANNEL = "DELETE /channels/:channel";
@@ -70,7 +70,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		]);
 		for (let i = 0; i < (opts.fill ?? 0); i++)
 			guild.addChannel("old-" + i, { parent_id: category.id });
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		const ticket = opts.ticket?.({
 			category: category.id,
@@ -250,7 +250,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 
 	it("anyone can press it; the presser's permissions aren't checked", async () => {
 		const s = await setup();
-		const nobody = t.discord.makeUser("nobody");
+		const nobody = t.discord.createUser("nobody");
 		s.guild.addMember(nobody);
 		const { answer } = await press(s, nobody);
 		expect(answer.data.content).toBe(
@@ -330,7 +330,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			`You have a ticket open already: <#${elsewhere.id}>.`,
 		);
 
-		const other = t.discord.makeUser("other");
+		const other = t.discord.createUser("other");
 		s.guild.addMember(other);
 		s.guild.addChannel("closing-ticket-" + other.id, {
 			parent_id: s.category.id,

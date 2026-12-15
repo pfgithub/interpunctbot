@@ -2,6 +2,7 @@
 // which bot messages would ping, and responses held back by a test.
 
 import type { RouteKey } from "../../../src/lib/discord-routes";
+import { textOf } from "./text.ts";
 
 /** Routes the fake answers that the bot's route table doesn't list (routeOutsideTable). */
 export type OutsideRoute =
@@ -72,18 +73,20 @@ export type RouteHandler<P = Record<string, string>> = (ctx: {
 export type RecordedPing = {
 	route: FakeRoute;
 	mentions: string[];
+	/** the message's text (text.ts textOf) */
 	content: string;
 	allowed_mentions: unknown;
 };
 
 /**
  * What a message would ping, by Discord's rules: no `allowed_mentions` means
- * parse everything in the content; otherwise only the `parse` types plus the
- * listed `roles` ids. (User pings are not tracked.)
+ * parse everything in its text (the content and every components v2 text display);
+ * otherwise only the `parse` types plus the listed `roles` ids. (User pings are not
+ * tracked.)
  */
 export function effectivePings(body: SentJson): string[] {
-	if (!body || typeof body.content !== "string") return [];
-	const content: string = body.content;
+	if (!body || typeof body !== "object") return [];
+	const content = textOf(body);
 	const am = body.allowed_mentions;
 	const parse: string[] =
 		am == null ? ["everyone", "roles", "users"] : (am.parse ?? []);

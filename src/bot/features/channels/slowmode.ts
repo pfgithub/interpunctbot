@@ -1,5 +1,6 @@
 // slowmode set: any slowmode, not only the values Discord's menu offers.
 
+import { auditReason } from "../../../lib/text";
 import { ChannelType } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/duration-format";
 import { arg, command, fail, raw, reply } from "../../framework";
@@ -49,7 +50,10 @@ export const slowmodeSet = command({
 		await ctx.discord.setSlowmode(
 			channel.id,
 			seconds,
-			`set by <@${ctx.user.id}>`,
+			auditReason("Set", {
+				id: ctx.user.id,
+				name: ctx.user.displayName ?? ctx.user.name,
+			}),
 		);
 		const result =
 			seconds === 0

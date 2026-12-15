@@ -4,7 +4,7 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import { canManageRole } from "../../../src/bot/framework/roles";
 import { fakeGuildState, testCtx } from "../test-ctx";
-import { guildPayload, role } from "./helpers";
+import { guildPayload, role } from "./guild-payload";
 
 function guilds(botRoles = ["15"]) {
 	return fakeGuildState("100", [

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { replyTo } from "../harness/helpers";
+import { replyTo } from "../harness/conversation";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
 
 describe("role arguments by name", () => {
@@ -14,7 +14,7 @@ describe("role arguments by name", () => {
 			botPermissions: opts.botPermissions,
 		});
 		const channel = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, channel, member, owner: guild.owner };
@@ -73,15 +73,18 @@ describe("role arguments by name", () => {
 				`ip!emoji restrict ${s.emoji} ${query}`,
 			);
 			const similar = /names similar to .*\n> (.*)/.exec(reply);
+			// the role restrict added, by name (the reply mentions it)
+			const added = /Role <@&<role:(.*)>> added/.exec(reply)?.[1];
 			results.push(
 				query +
 					" → " +
-					(/Role (@.*) added/.exec(reply)?.[1] ??
-						(similar
+					(added !== undefined
+						? "@" + added
+						: similar
 							? "several: " + similar[1]
 							: /I can\\?'t find that role/.test(reply)
 								? "not found"
-								: reply)),
+								: reply),
 			);
 		}
 		expect(results).toMatchInlineSnapshot(`

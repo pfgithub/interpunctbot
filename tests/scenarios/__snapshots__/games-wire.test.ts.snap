@@ -1035,15 +1035,17 @@ exports[`games on the wire > connect 4 1`] = `
           Button style=Primary custom_id="C4:3:rematch" label="Rematch"
 `;
 
-exports[`games on the wire > goi without Use External Emojis 1`] = `
+exports[`games on the wire > goi without Use External Emojis: ip!goi and /play goi refuse 1`] = `
 - route="POST /channels/:channel/messages"
-  body: allowed_mentions={"parse":[]} flags=32768
-    Container
-      TextDisplay content="**Getting Over It with Bennett Foddy**\\n<:sky:0><:sky:0><:sky:0><:sky:0>\\n<:sky:0>🌲<:normalcharacter:0><:tree:0>\\n<:ocean:0><:sand:0><:sand:0><:sand:0>\\n"
-      ActionRow
-        Button style=Secondary custom_id="GOI:0:GO_left" label="←" disabled=false
-        Button style=Secondary custom_id="GOI:0:GO_up" label="↑" disabled=false
-        Button style=Secondary custom_id="GOI:0:GO_right" label="→" disabled=false
+  body:
+    content="<@<user:alice>>, ❌ I need the **Use External Emojis** permission in this channel to play goi. Give it to my role in the channel's permissions, then try again."
+    allowed_mentions={"parse":[]}
+- route="POST /interactions callback"
+  body: type=4
+    data:
+      content="<:error:0> I need the **Use External Emojis** permission in this channel to play goi. Give it to my role in the channel's permissions, then try again."
+      allowed_mentions={"parse":[]}
+      flags=64
 `;
 
 exports[`games on the wire > goi: the start and someone else's press (moves are random) 1`] = `

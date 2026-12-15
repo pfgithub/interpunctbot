@@ -55,9 +55,9 @@ describe("quickrank: ranks from a ticket header", () => {
 		verified.position = 5;
 		const modRole = guild.addRole("mod", Perm.ManageRoles);
 		modRole.position = 15;
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
-		const mod = t.discord.makeUser("mod");
+		const mod = t.discord.createUser("mod");
 		guild.addMember(mod, [modRole]);
 		const quickrank =
 			opts.ranks === false
@@ -290,8 +290,8 @@ describe("quickrank: ranks from a ticket header", () => {
 			),
 		).toEqual([
 			// the rank's role, then the one it provides
-			"<user:member> <role:SUB-10> Given by <@<user:owner>> (owner)",
-			"<user:member> <role:SUB-15> Given by <@<user:owner>> (owner)",
+			"<user:member> <role:SUB-10> Given by owner (<user:owner>)",
+			"<user:member> <role:SUB-15> Given by owner (<user:owner>)",
 		]);
 	});
 

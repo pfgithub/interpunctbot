@@ -11,6 +11,7 @@
 // role and again to take it off. What the builder shows is builder-view.ts.
 
 import { humanList } from "../../../lib/text";
+import { keysOf } from "../../../lib/safekeys";
 import { logger } from "../../../observability/log";
 import { backToSettings } from "../settings/back";
 import {
@@ -237,14 +238,18 @@ function setText(ctx: GuildCtx, s: State): Update<State, Msg> {
 			text: designGist(design).trim() || "🖼️",
 			design,
 			buttons: buttons.slice(0, MAX_BUTTONS),
-			note:
-				buttons.length > MAX_BUTTONS
-					? `Only ${MAX_BUTTONS} buttons fit: the design's last links were left out.`
-					: links.length
-						? "The design's link buttons are with the other buttons now."
-						: undefined,
+			note: mergedLinksNote(buttons.length, links.length),
 		},
 	};
+}
+
+/** What the builder says after the design's link buttons joined the panel's buttons. */
+function mergedLinksNote(buttons: number, links: number): string | undefined {
+	if (buttons > MAX_BUTTONS)
+		return `Only ${MAX_BUTTONS} buttons fit: the design's last links were left out.`;
+	if (links)
+		return "The design's link buttons are with the other buttons now.";
+	return undefined;
 }
 
 /** A saved panel of the old editor (its select value, savedPanelValue), opened in the builder. */
@@ -514,9 +519,7 @@ export const panelBuilder = element<State, Msg, InServer>({
 			case "m":
 				return { t: "move", by: a === "1" ? 1 : -1 };
 		}
-		const t = (Object.keys(TAG) as (keyof typeof TAG)[]).find(
-			(k) => TAG[k] === tag,
-		);
+		const t = keysOf(TAG).find((k) => TAG[k] === tag);
 		if (!t) return undefined;
 		return WITH_VALUES.has(t) ? { t, values } : ({ t } as Msg);
 	},

@@ -12,6 +12,7 @@
 // transcripts channel in it. "Fix it" sets a category's permissions the way tickets need
 // them, and choosing staff lets them see the category.
 
+import { keysOf } from "../../../lib/safekeys";
 import { backToSettings } from "../settings/back";
 import {
 	ChannelType,
@@ -974,9 +975,7 @@ export const ticketPanel = element<State, Msg, InServer>({
 				? { t: "make", what: a }
 				: undefined;
 		if (tag === TAG.set) {
-			const p = (Object.keys(PART_TAG) as Part[]).find(
-				(k) => PART_TAG[k] === a,
-			);
+			const p = keysOf(PART_TAG).find((k) => PART_TAG[k] === a);
 			return p ? { t: "set", part: p, values: rest } : undefined;
 		}
 		const t = PLAIN.find((k) => TAG[k] === tag);

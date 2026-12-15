@@ -1,8 +1,7 @@
 // pinbottom: a message the bot keeps at the bottom of a channel by posting it again after
 // new messages. It's set in a panel (`/msgs pinbottom`, `ip!pinbottom`, or /settings): each
 // channel's message with Edit and Stop, and Keep a message at the bottom (a form: the channel
-// and the text). The basics of re-posting (delete the previous copy, the 5 s throttle) are in
-// channels.test.ts and security.test.ts; this file has the rest. Story:
+// and the text). Who may put pings in it is also in security.test.ts. Story:
 // demo/flows/proposal-pinbottom.json.
 
 import { describe, expect, it } from "vitest";
@@ -10,7 +9,7 @@ import { dbJson, useBot } from "../harness/bot";
 import { Perm, type FakeChannel } from "../harness/fake-discord";
 import { FlowSession } from "../../demo/flow/runner";
 import type { Step, World } from "../../demo/flow/format";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../../src/lib/sleep";
 
 const POST_MSG = "POST /channels/:channel/messages";
 const DELETE_MSG = "DELETE /channels/:channel/messages/:message";
@@ -94,6 +93,9 @@ describe("pinbottom", () => {
 		expect(await chat(s, other)).toEqual([]);
 		await sleep(1200);
 		expect(botActivity(chatted, other)).toEqual(["post: rules", "delete"]);
+		expect(t.discord.botMessagesIn(other).map((m) => m.content)).toEqual([
+			"rules",
+		]);
 	}, 30_000);
 
 	it("a channel the bot can't post in is refused; mentions the setter can't make are taken out, with a warning", async () => {
@@ -161,8 +163,7 @@ describe("pinbottom", () => {
 	it("Stop while a copy is being posted: that copy is deleted when it lands", async () => {
 		const s = await setup(...keep("other", "rules"));
 		const other = s.channel("other");
-		// past the 5 s throttle (1 s at this timerScale), so the next message posts a copy
-		// at once
+		// past the 5 s throttle (1 s at this timerScale), so the next message posts a copy at once
 		await sleep(1200);
 		// the copy's send takes 1.5 s: Stop comes while it's on its way
 		t.discord.latency.set({ routes: { [POST_MSG]: 1500 } });
@@ -223,7 +224,7 @@ describe("pinbottom", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const role = guild.addRole("readers");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		await t.bot.query(
 			"insert into guilds (id, prefix, pinbottom) values (?, 'ip!', ?)",
@@ -316,7 +317,32 @@ describe("pinbottom", () => {
 			  [‹ All settings]
 			  [📌 Keep a message at the bottom]"
 		`);
-		expect(t.discord.botMessagesIn(s.channel("other"))).toEqual([]);
+		const other = s.channel("other");
+		expect(t.discord.botMessagesIn(other)).toEqual([]);
+		expect(await chat(s, other)).toEqual([]);
+	}, 30_000);
+
+	it("nested mentions can't slip past the strip and ping", async () => {
+		const s = await setup();
+		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
+		const role = s.guild.addRole("staff");
+		const other = s.channel("other");
+		const start = t.discord.mark();
+		await play(
+			s,
+			...keep(
+				"other",
+				`@@everyoneeveryone <<@1>@&${role.id}> rules`,
+				"mod",
+			),
+		);
+		const posts = t.discord.callsSince(
+			start,
+			(c) => c.route === POST_MSG && c.params.channel === other.id,
+		);
+		expect(
+			posts.map((c) => [c.body.content, c.body.allowed_mentions]),
+		).toEqual([["rules", { parse: [], users: [], roles: [] }]]);
 	}, 30_000);
 
 	it("needs Manage Server", async () => {
@@ -327,6 +353,19 @@ describe("pinbottom", () => {
 		expect(seen(s, "member")).toMatchInlineSnapshot(`
 			"inter·punct (only member, member used /msgs):
 			  :error: You need the **Manage Server** permission to use /msgs pinbottom."
+		`);
+	}, 30_000);
+
+	it("needs Manage Server (text command)", async () => {
+		const s = await setup(
+			{ as: "member", in: "general", send: "ip!pinbottom #other hi" },
+			{ expect: { last: { contains: "Manage Server" } } },
+		);
+		expect(seen(s, "member")).toMatchInlineSnapshot(`
+			"member:
+			  ip!pinbottom #other hi
+			inter·punct:
+			  @member, :error: You need the **Manage Server** permission to use /msgs pinbottom."
 		`);
 	}, 30_000);
 });

@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
-import { postsAnswering } from "../harness/helpers";
+import { postsAnswering } from "../harness/conversation";
 
 const HOSTER_ID = "900000000000000001";
 
@@ -12,10 +12,10 @@ function harness(t: ReturnType<typeof useBot>) {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		const hoster: FakeUser = {
-			...t.discord.makeUser("hoster"),
+			...t.discord.createUser("hoster"),
 			id: HOSTER_ID,
 		};
 		guild.addMember(hoster);
@@ -114,10 +114,10 @@ describe("log aliases", () => {
 	it("downloadLog and resetLog are log download and log reset", async () => {
 		const s = setup();
 		expect(await run(s.general, s.owner, "ip!downloadLog")).toEqual([
-			"<@<user:owner>>, <:error:0> Logging has been removed from interpunctbot due to discord policy changes. Please disable logging on your server. If you need this functionality, please find a different bot that can provide it or ask me in the support server: <https://interpunct.info/support>",
+			"<@<user:owner>>, <:error:0> I don't keep message logs any more: Discord's rules for them changed. If you need logs, another bot can keep them. Questions: <https://interpunct.info/support>",
 		]);
 		expect(await run(s.general, s.owner, "ip!resetlog")).toEqual([
-			"<@<user:owner>>, <:error:0> Logging is not enabled on your server",
+			"<@<user:owner>>, <:error:0> Logging isn't on in this server, so there are no logs to reset.",
 		]);
 		expect(await run(s.general, s.member, "ip!log reset")).toEqual([
 			"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use `ip!log reset`.",
@@ -176,15 +176,6 @@ describe("/diagnose", () => {
 		// once the bot has read the commands' ids, /ticket is a mention
 		await t.bot.waitForEvent({ event: "slashIdsRead" });
 		const r = await slash(s.general, s.member, "diagnose");
-		expect(r.data.content).toMatchInlineSnapshot(`
-			"Diagnostics:
-			Server ID: \`<guild:test guild>\` (shard id 0)
-
-			Tickets:
-			</ticket:<id>> says whether tickets work and what's missing
-
-			Support server:
-			If you need help with the bot, you can ask on the support server: <https://interpunct.info/support>"
-		`);
+		expect(r.data.content).toMatchInlineSnapshot(`undefined`);
 	});
 });

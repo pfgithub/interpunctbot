@@ -13,7 +13,7 @@ import { describe, expect, it, vi } from "vitest";
 import { dashboards } from "../../nix/monitoring/dashboards.mts";
 import { storedDeleteRule } from "../harness/autodelete";
 import { freePort, useBot } from "../harness/bot";
-import { rowsOf } from "../harness/layout";
+import { idNamed } from "../harness/layout";
 
 const ROOT = path.resolve(__dirname, "../..");
 const MONITORING = path.join(ROOT, "nix/monitoring");
@@ -88,7 +88,7 @@ describe("monitoring", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const auto = guild.addChannel("auto");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		// an autodelete rule and a welcome message, as their panels store them
 		await t.bot.query(
@@ -126,9 +126,7 @@ describe("monitoring", () => {
 		await say("ip!tictactoe");
 		const press = (name: string, user: typeof member) => {
 			const game = t.discord.botMessagesIn(general).at(-1)!;
-			const id = rowsOf(game as any)
-				.flatMap((r) => r.components)
-				.find((c) => c.custom_id.endsWith("|" + name)).custom_id;
+			const id = idNamed(game, name);
 			return t.discord.waitForInteractionResponse(
 				t.discord.clickButton(game, user, id),
 				{ timeout: 8_000 },
@@ -137,14 +135,14 @@ describe("monitoring", () => {
 		await press("join", member);
 		await press("give_up", guild.owner);
 		const start = t.discord.mark();
-		guild.addMember(t.discord.makeUser("joiner"));
+		guild.addMember(t.discord.createUser("joiner"));
 		await t.discord.waitForBotMessage(general, { after: start });
 		const ix = t.discord.slashCommand(general, member, "test");
 		await t.discord.waitForInteractionResponse(ix, { timeout: 8_000 });
 		const other = t.discord.createGuild();
 		other.addChannel("general");
 		t.discord.deliverGuild(other);
-		other.addMember(t.discord.makeUser("newbie"));
+		other.addMember(t.discord.createUser("newbie"));
 		t.discord.botRemovedFromGuild(other);
 
 		let bot = "";

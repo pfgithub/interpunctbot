@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { textOf } from "../harness/layout";
+import { buttonsOf, textOf } from "../harness/layout";
 import { quickrankSettings, type Ranks } from "../harness/quickrank";
 import { Panel } from "../harness/panels";
 import {
@@ -10,7 +10,7 @@ import {
 	type FakeRole,
 	type FakeUser,
 } from "../harness/fake-discord";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../../src/lib/sleep";
 
 const PUT_ROLE = "PUT /guilds/:guild/members/:user/roles/:role";
 const GET_EMOJI = "GET /guilds/:guild/emojis/:emoji";
@@ -28,7 +28,7 @@ describe("quickrank / rank", () => {
 	function setup(opts: { botOnTop?: boolean } = {}) {
 		const guild = t.discord.createGuild();
 		const channel = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		const sub20 = guild.addRole("SUB-20");
 		const sub15 = guild.addRole("SUB-15");
@@ -143,7 +143,7 @@ describe("quickrank / rank", () => {
 				}),
 			),
 		).toMatchInlineSnapshot(
-			`"{"role":"<role:SUB-10>","reason":"Given by <@<user:owner>> (owner)"}"`,
+			`"{"role":"<role:SUB-10>","reason":"Given by owner (<user:owner>)"}"`,
 		);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 	});
@@ -237,7 +237,7 @@ describe("quickrank / rank", () => {
 
 	it("rank refused for someone without Manage Roles", async () => {
 		const s = setup();
-		const other = t.discord.makeUser("other");
+		const other = t.discord.createUser("other");
 		s.guild.addMember(other);
 		await deliver(s, { named: [["sub-10", s.sub10]] });
 		const start = t.discord.mark();
@@ -256,7 +256,7 @@ describe("quickrank / rank", () => {
 
 	it("rank refused when the ranker's highest role is below the role", async () => {
 		const s = setup();
-		const mod = t.discord.makeUser("mod");
+		const mod = t.discord.createUser("mod");
 		const modRole = s.guild.addRole("mod", Perm.ManageRoles);
 		modRole.position = 1; // below the SUB roles
 		s.guild.addMember(mod, [modRole]);
@@ -274,7 +274,7 @@ describe("quickrank / rank", () => {
 
 	it("rank gives a rank whose provided role the member has already, even if the ranker can't give that one", async () => {
 		const s = setup();
-		const mod = t.discord.makeUser("mod");
+		const mod = t.discord.createUser("mod");
 		const modRole = s.guild.addRole("mod", Perm.ManageRoles);
 		modRole.position = 50;
 		s.sub20.position = 60; // above the mod's highest role
@@ -296,7 +296,7 @@ describe("quickrank / rank", () => {
 
 	it("an Administrator can't rank a role above their highest role", async () => {
 		const s = setup();
-		const admin = t.discord.makeUser("admin");
+		const admin = t.discord.createUser("admin");
 		const admins = s.guild.addRole("admins", Perm.Administrator);
 		admins.position = 1; // below the SUB roles
 		s.guild.addMember(admin, [admins]);
@@ -314,7 +314,7 @@ describe("quickrank / rank", () => {
 
 	it("the quickrank manager role can rank without Manage Roles", async () => {
 		const s = setup();
-		const verifier = t.discord.makeUser("verifier");
+		const verifier = t.discord.createUser("verifier");
 		const verifiers = s.guild.addRole("verifiers");
 		s.guild.addMember(verifier, [verifiers]);
 		await deliver(s, {
@@ -367,9 +367,7 @@ describe("quickrank / rank", () => {
 	}
 	/** The menu's buttons: label and emoji name. */
 	const menuButtons = (menu: any) =>
-		(menu.data.components as any[])
-			.flatMap((r) => r.components)
-			.map((b) => [b.label, b.emoji?.name]);
+		buttonsOf(menu.data).map((b) => [b.label, b.emoji?.name]);
 
 	it("Apps → interpunct, when Discord fails to load a rank's emoji: an error on my side", async () => {
 		t.bot.allowErrorLogs(); // the failure is reported
@@ -579,14 +577,14 @@ describe("quickrank / rank", () => {
 				}),
 			),
 		).toMatchInlineSnapshot(
-			`"{"role":"<role:SUB-10>","reason":"Given by <@<user:owner>> (owner)"}"`,
+			`"{"role":"<role:SUB-10>","reason":"Given by owner (<user:owner>)"}"`,
 		);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 	});
 
 	it("reaction ranking ignores people who can't manage roles", async () => {
 		const s = setup();
-		const other = t.discord.makeUser("other");
+		const other = t.discord.createUser("other");
 		s.guild.addMember(other);
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
 		await deliver(s, { emojis: [[emoji, s.sub10]] });
@@ -683,7 +681,7 @@ describe("quickrank / rank", () => {
 		it("rank: a user of another server", async () => {
 			const s = setup();
 			const other = t.discord.createGuild();
-			const stranger = t.discord.makeUser("stranger");
+			const stranger = t.discord.createUser("stranger");
 			other.addMember(stranger);
 			t.discord.deliverGuild(other);
 			await deliver(s, { named: [["sub-10", s.sub10]] });
@@ -702,7 +700,7 @@ describe("quickrank / rank", () => {
 		});
 
 		it("rank in a DM", async () => {
-			const user = t.discord.makeUser("dmuser");
+			const user = t.discord.createUser("dmuser");
 			const dm = t.discord.dmChannelFor(user);
 			const start = t.discord.mark();
 			t.discord.userSends(dm, user, "ip!rank <@1> sub-10");
@@ -761,7 +759,7 @@ describe("quickrank / rank", () => {
 
 		it("a provided role the ranker can't manage", async () => {
 			const s = setup();
-			const mod = t.discord.makeUser("mod");
+			const mod = t.discord.createUser("mod");
 			const modRole = s.guild.addRole("mod", Perm.ManageRoles);
 			modRole.position = 50;
 			s.sub20.position = 60;
@@ -814,7 +812,7 @@ describe("quickrank / rank", () => {
 
 		it("the quickrank role may rank by reaction without Manage Roles", async () => {
 			const s = setup();
-			const verifier = t.discord.makeUser("verifier");
+			const verifier = t.discord.createUser("verifier");
 			const verifiers = s.guild.addRole("verifiers");
 			s.guild.addMember(verifier, [verifiers]);
 			const emoji = rankEmoji(s);
@@ -938,7 +936,7 @@ describe("quickrank / rank", () => {
 
 		it("forged: a ticket whose topic names someone of another server ranks nobody", async () => {
 			const s = setup();
-			const stranger = t.discord.makeUser("stranger");
+			const stranger = t.discord.createUser("stranger");
 			const category = s.guild.addChannel("TICKETS", { type: 4 });
 			const ticket = s.guild.addChannel("ticket-" + stranger.id, {
 				parent_id: category.id,

@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { replyTo } from "../harness/helpers";
+import { replyTo } from "../harness/conversation";
 import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
 
 describe("emoji", () => {
@@ -11,7 +11,7 @@ describe("emoji", () => {
 	function setup(opts: { botPermissions?: bigint } = {}) {
 		const guild = t.discord.createGuild(opts);
 		const channel = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		const emoji = t.discord.addEmoji(guild, "pog");
@@ -26,6 +26,7 @@ describe("emoji", () => {
 		expect(await cmd(s.channel, s.member, `ip!emoji inspect ${s.emoji.id}`))
 			.toMatchInlineSnapshot(`
 				"<@<user:member>>, **Emoji <:pog:<emoji:pog>>**:
+				Anyone can use this emoji.
 				**Image**: https://cdn.discordapp.com/emojis/<emoji:pog>.png"
 			`);
 	});
@@ -41,16 +42,16 @@ describe("emoji", () => {
 					start,
 					(c) => c.route === "PATCH /guilds/:guild/emojis/:emoji",
 				)
-				.map((c) => c.auditLogReason);
+				.map((c) => t.discord.redact(c.auditLogReason));
 		};
 		expect(await reasons(`ip!emoji restrict ${s.emoji.id} vip`)).toEqual([
-			"@owner",
+			"Changed by owner (<user:owner>)",
 		]);
 		expect(await reasons(`ip!emoji unrestrict ${s.emoji.id} vip`)).toEqual([
-			"@owner",
+			"Changed by owner (<user:owner>)",
 		]);
 		expect(await reasons(`ip!emoji unrestrict ${s.emoji.id}`)).toEqual([
-			"@owner",
+			"Changed by owner (<user:owner>)",
 		]);
 	});
 
@@ -176,7 +177,7 @@ describe("emoji", () => {
 				`ip!emoji restrict <:pog:${emoji.id}> <@&${vip.id}>`,
 			),
 		).toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:success:0> Role @vip added to restrictions for <:pog:<emoji:pog>>. This emoji can now only be used by members with any of these roles:
+			"<@<user:owner>>, <:success:0> Role <@&<role:vip>> added to restrictions for <:pog:<emoji:pog>>. This emoji can now only be used by members with any of these roles:
 			- <@&<role:vip>>
 
 			> If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict <emoji:pog>\`"

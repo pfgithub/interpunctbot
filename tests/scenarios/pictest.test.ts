@@ -23,7 +23,7 @@ describe("pictest", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const owner: FakeUser = {
-			...t.discord.makeUser("hoster"),
+			...t.discord.createUser("hoster"),
 			id: OWNER_ID,
 		};
 		guild.addMember(owner);
@@ -57,7 +57,7 @@ describe("pictest", () => {
 
 	it("only the bot's owners can use it", async () => {
 		const s = setup();
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		s.guild.addMember(member);
 		expect(
 			await botSays(

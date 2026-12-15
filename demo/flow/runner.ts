@@ -226,7 +226,7 @@ export class FlowSession {
 		const users = w.users ?? DEFAULT_WORLD.users;
 		const ownerSpec = users.find((u) => u.owner) ?? users[0];
 		if (!ownerSpec) throw new Error("world: no users");
-		const owner = d.makeUser(ownerSpec.name);
+		const owner = d.createUser(ownerSpec.name);
 		this.guild = d.createGuild({
 			name: w.guild ?? DEFAULT_WORLD.guild,
 			owner,
@@ -249,7 +249,7 @@ export class FlowSession {
 				Math.max(...g.roles.map((r) => r.position)) + 1;
 		}
 		for (const u of users) {
-			const user = u === ownerSpec ? owner : d.makeUser(u.name);
+			const user = u === ownerSpec ? owner : d.createUser(u.name);
 			this.users.set(u.name, user);
 			g.addMember(
 				user,
@@ -713,7 +713,7 @@ export class FlowSession {
 			case "join": {
 				if (this.users.has(s.join))
 					throw new Error(`there is already a user "${s.join}"`);
-				const joined = d.makeUser(s.join);
+				const joined = d.createUser(s.join);
 				this.users.set(s.join, joined);
 				this.guild.addMember(joined);
 				return {};

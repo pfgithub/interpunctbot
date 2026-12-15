@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../../src/lib/sleep";
 
 type Message =
 	| { message: string; channel: string }
@@ -54,7 +54,7 @@ describe("member join/leave", () => {
 		});
 		t.discord.deliverGuild(s.guild);
 		const start = t.discord.mark();
-		s.guild.addMember(t.discord.makeUser("free nitro"));
+		s.guild.addMember(t.discord.createUser("free nitro"));
 		await t.discord.waitForBotMessage(s.welcome, { after: start });
 		expect(
 			t.discord
@@ -86,7 +86,7 @@ describe("member join/leave", () => {
 		s.guild.systemChannelId = s.welcome.id;
 		t.discord.deliverGuild(s.guild);
 		const start = t.discord.mark();
-		const newbie = t.discord.makeUser("newbie");
+		const newbie = t.discord.createUser("newbie");
 		s.guild.addMember(newbie);
 		const hi = await t.discord.waitForBotMessage(s.welcome, {
 			after: start,
@@ -111,7 +111,7 @@ describe("member join/leave", () => {
 		});
 		t.discord.deliverGuild(s.guild);
 		const start = t.discord.mark();
-		s.guild.addMember(t.discord.makeUser("newbie"));
+		s.guild.addMember(t.discord.createUser("newbie"));
 		await sleep(400);
 		expect(t.discord.callsSince(start, (c) => c.method === "POST")).toEqual(
 			[],

@@ -19,12 +19,32 @@ the gateway protocol. Tests:
 2. make things happen: `discord.userSends(channel, user, "ip!test")`, `webhookSends`, `userPins`, `userDeletes`, …
 3. assert on what the bot did over REST: `discord.waitForBotMessage(channel, { after })`, `discord.waitForCall(pred)`, `discord.callsSince(mark)`
 
+The fake's parts are in `tests/harness/fake-discord/`; `FakeDiscord` in `fake-discord.ts`
+is what tests use, and hands each kind of work to one of them:
+
+| File                                  | Has                                                                                                    |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `world.ts`                            | ids, permissions, guilds, channels, members and messages, and how they look on the wire                |
+| `actions.ts`                          | what others than the bot do: `userSends`, `userPins`, `userReacts`, `memberLeaves`, `guildOutage`, …   |
+| `interactions.ts`                     | the interactions users make (`slashCommand`, `clickButton`, `submitModal`, …) and a reply as a message |
+| `gateway.ts`                          | the shards' WebSocket connections, identify and READY, dispatching events in order                     |
+| `rest.ts`                             | answering REST calls: the route table, recording, latency, refusals, held answers, third-party stubs   |
+| `routes.ts`, `routes/`                | the REST routes, one file per kind of resource                                                         |
+| `waiting.ts`                          | `waitForCall`, `waitForBotMessage` and `barrier`                                                       |
+| `protocol.ts`, `checks.ts`, `text.ts` | recorded calls, Discord's errors and pings; what Discord refuses in a body; a message's text           |
+
 Because the tests only see the Discord protocol, they don't depend on which
 Discord library the bot uses or how its code is arranged.
 
 `useBot()` (in `tests/harness/bot.ts`) gives each test **file** its own fake
 Discord, temp config dir (`INTERPUNCT_CONFIG_DIR`), fresh migrated database (SQLite, or
 Postgres with `TEST_PG_URL`) and bot process. Tests in a file share the bot, so **each test creates its own guild**.
+
+A test talks to the bot with `tests/harness/conversation.ts` (`replyTo`, `postsAnswering`,
+`pressComponent`), names the routes it looks for with `route-names.ts`, builds slash
+options with `slash-options.ts` and reads layouts with `layout.ts`; features with more to
+set up have their own file (`panels.ts`, `tickets.ts`, `autodelete.ts`, `quickrank.ts`,
+`games.ts`).
 
 ### Things to know
 
@@ -90,7 +110,8 @@ Postgres with `TEST_PG_URL`) and bot process. Tests in a file share the bot, so 
   the bot's reply (a button game's row: `savedGame()` in `tests/harness/games.ts`), so wait for
   the row rather than reading it right after the reply.
 - **Pings:** the fake works out what each bot message (REST send/edit or interaction response)
-  would ping, the way Discord does: no `allowed_mentions` means everything in the content.
+  would ping, the way Discord does: no `allowed_mentions` means everything in its text (the
+  content and every components v2 text display).
   A test fails if a bot message would ping `@everyone`/`@here` or a role, unless it calls
   `t.discord.allowPings()` because that ping is the point (pinbottom, the ticket staff ping, …).
   User pings aren't checked.
@@ -160,7 +181,8 @@ what to fix; the website build runs the same check.
 ## Running against Postgres
 
 Production uses Postgres; the suite defaults to SQLite. To run it against a
-Postgres server (each bot gets its own throwaway database, dropped afterwards):
+Postgres server (each bot, and each unit test of the database, gets its own throwaway
+database, dropped afterwards: `tests/harness/test-db.ts`):
 
 ```
 TEST_PG_URL=postgres://postgres@127.0.0.1:5432/postgres npm test

@@ -5,12 +5,14 @@
 // production), so rows appear on the flush timer. Tests share the bot and its table:
 // each one uses fresh guilds and checks how the totals changed.
 
+import { buttonsOf } from "../harness/layout";
 import { describe, expect, it } from "vitest";
 import { storedDeleteRule } from "../harness/autodelete";
 import { useBot } from "../harness/bot";
 import { type FakeChannel, type FakeUser } from "../harness/fake-discord";
 import { ownGet } from "../../src/lib/safekeys";
-import { sleep, replyTo } from "../harness/helpers";
+import { replyTo } from "../harness/conversation";
+import { sleep } from "../../src/lib/sleep";
 
 type Totals = Record<string, { count: number; guilds: number }>;
 
@@ -45,7 +47,7 @@ describe("usage counters", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const auto = guild.addChannel("auto");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		const set = settings({ auto, general });
 		const row = Object.entries({ prefix: "ip!", ...set });
@@ -314,7 +316,7 @@ describe("usage counters", () => {
 		const before = await settled();
 		await run(s.general, s.owner, "ip!ping");
 		await run(s.general, s.owner, "ip!ping");
-		const newbie = t.discord.makeUser("newbie");
+		const newbie = t.discord.createUser("newbie");
 		let start = t.discord.mark();
 		s.guild.addMember(newbie);
 		await t.discord.waitForBotMessage(s.general, { after: start });
@@ -335,10 +337,9 @@ describe("usage counters", () => {
 		const prompt = t.discord.botMessagesIn(s.general).at(-1)!;
 		const before = await settled();
 		const menu = t.discord.messageCommand(prompt, s.owner, "interpunct");
-		const buttons = (
-			(await t.discord.waitForInteractionResponse(menu)).data
-				.components as { components: { custom_id: string }[] }[]
-		).flatMap((r) => r.components);
+		const buttons = buttonsOf(
+			(await t.discord.waitForInteractionResponse(menu)).data,
+		);
 		await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(
 				t.discord.replyMessage(menu),

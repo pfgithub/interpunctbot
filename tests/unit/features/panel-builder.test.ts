@@ -8,10 +8,10 @@ import type {
 	Msg,
 	State,
 } from "../../../src/bot/features/panels/builder-state";
-import type { GuildCtx } from "../../../src/bot/framework";
+import { designCode, type GuildCtx } from "../../../src/bot/framework";
 import { Input } from "../../../src/bot/framework/input";
 import { fakeGuildState, testCtx } from "../test-ctx";
-import { guildPayload, role } from "../framework/helpers";
+import { guildPayload, role } from "../framework/guild-payload";
 
 const guilds = () =>
 	fakeGuildState("100", [
@@ -111,6 +111,35 @@ describe("panel builder: changing the picked button", () => {
 			input && { input },
 		) as GuildCtx;
 		const update = await panelBuilder.update(state(pick), msg, ctx);
+		expect(update).toMatchSnapshot();
+	});
+});
+
+/** A design: a line of text and `rows` rows of five link buttons. */
+const linkDesign = (rows: number) =>
+	designCode([
+		{ type: 10, content: "Pick a role" },
+		...Array.from({ length: rows }, (_, r) => ({
+			type: 1 as const,
+			components: Array.from({ length: 5 }, (_, b) => ({
+				type: 2 as const,
+				style: 5 as const,
+				label: `Link ${r * 5 + b + 1}`,
+				url: `https://${r * 5 + b + 1}.example`,
+			})),
+		})),
+	]);
+
+describe("panel builder: a design as the text", () => {
+	it.each([
+		["no links", 0],
+		["its links join the buttons", 1],
+		["more links than fit", 4],
+	])("%s", async (_name, rows) => {
+		const ctx = Object.assign(testCtx({ guilds: guilds(), userId: "9" }), {
+			input: modal({ text: linkDesign(rows) }),
+		}) as GuildCtx;
+		const update = await panelBuilder.update(state(), { t: "text" }, ctx);
 		expect(update).toMatchSnapshot();
 	});
 });

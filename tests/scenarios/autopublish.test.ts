@@ -12,18 +12,14 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 import { storedRules as storedAutodeleteRules } from "../harness/autodelete";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../../src/lib/sleep";
+import { sub } from "../harness/slash-options";
 
 const CROSSPOST_ROUTE = "POST /channels/:channel/messages/:message/crosspost";
 const EPHEMERAL = 1 << 6;
 /** a guild whose autodelete limit is 1 (seeded) */
 const LIMITED = "300000000000000003";
 
-const sub = (name: string, options: unknown[] = []) => ({
-	type: 1,
-	name,
-	options,
-});
 const chan = (name: string, value: string) => ({ type: 7, name, value });
 
 describe("/autopublish", () => {
@@ -67,13 +63,13 @@ describe("/autopublish", () => {
 		});
 		const admins = guild.addRole("admins", Perm.ManageGuild);
 		const mods = guild.addRole("mods", Perm.ManageMessages);
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
-		const admin = t.discord.makeUser("admin");
+		const admin = t.discord.createUser("admin");
 		guild.addMember(admin, [admins]);
-		const adminMod = t.discord.makeUser("admin-mod");
+		const adminMod = t.discord.createUser("admin-mod");
 		guild.addMember(adminMod, [admins, mods]);
-		const mod = t.discord.makeUser("mod");
+		const mod = t.discord.createUser("mod");
 		guild.addMember(mod, [mods]);
 		t.discord.deliverGuild(guild);
 		return {
