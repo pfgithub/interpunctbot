@@ -16,12 +16,11 @@ import {
 } from "../../framework";
 import { fun } from "./requires";
 import { emoji } from "../../framework";
+import { sleep } from "../../../lib/sleep";
 
 /** The server's prefix, or none in DMs (where commands work without one). */
 const prefixOf = async (ctx: Ctx) =>
 	ctx.guild ? await ctx.guild.settings.getPrefix() : "";
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** A joke: a fake "command not found" that points to the other one. */
 function notFound(name: string, other: string, otherCommand: () => Command) {

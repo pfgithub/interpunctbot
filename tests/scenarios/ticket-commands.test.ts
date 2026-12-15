@@ -19,13 +19,12 @@ import {
 	reactForTicket,
 	storedTicketSettings,
 } from "../harness/tickets";
+import { sleep } from "../harness/helpers";
 
 const CREATE_CHANNEL = "POST /guilds/:guild_id/channels";
 const EDIT_CHANNEL = "PATCH /channels/:channel_id";
 const DELETE_CHANNEL = "DELETE /channels/:channel_id";
 const POST_MSG = "POST /channels/:channel_id/messages";
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe("ticket commands", () => {
 	const t = useBot();

@@ -13,6 +13,7 @@ import * as d from "discord-api-types/v10";
 import type { DiscordRest } from "../transport/discord-rest";
 import { appPath } from "../paths";
 import { logger } from "../observability/log";
+import { sleep } from "../lib/sleep";
 
 const log = logger("app emojis");
 
@@ -76,8 +77,6 @@ async function list(
 	});
 	return res.items;
 }
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** How long a process that doesn't sync waits for the one that does to upload them all. */
 const WAIT_MS = 10 * 60_000;
