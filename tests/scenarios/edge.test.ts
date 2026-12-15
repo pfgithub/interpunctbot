@@ -243,6 +243,61 @@ describe("edge", () => {
 		]);
 	});
 
+	it("refuses message bodies it can't read, without reaching Discord", async () => {
+		const { channel } = setup();
+		t.bot.allowEdgeRefusals();
+		const start = t.discord.mark();
+		const route = `/channels/${channel.id}/messages`;
+		for (const [raw, contentType, reason] of [
+			[Buffer.from("{not json"), "application/json", "bad json"],
+			[
+				Buffer.from("no delimiter here"),
+				"multipart/form-data; boundary=b0undary",
+				"bad multipart",
+			],
+			[
+				Buffer.from("content=hi"),
+				"text/plain",
+				"unexpected content type",
+			],
+		] as const) {
+			const res = await edgeRequest("POST", route, undefined, {
+				raw,
+				contentType,
+			});
+			expect(res, reason).toEqual({
+				status: 403,
+				body: {
+					message: `interpunct-edge: refused (${reason})`,
+					code: 0,
+				},
+				refused: "body",
+			});
+		}
+		const big = await edgeRequest("POST", route, undefined, {
+			raw: Buffer.alloc(26 * 1024 * 1024 + 1, 0x20),
+		});
+		expect(big).toEqual({
+			status: 403,
+			body: {
+				message: "interpunct-edge: refused (body too large)",
+				code: 0,
+			},
+			refused: "body",
+		});
+		expect(t.discord.callsSince(start)).toEqual([]);
+		await vi.waitFor(() =>
+			expect(edgeEvents(t.bot.events())).toEqual(
+				expect.arrayContaining([
+					"refused bad json POST /channels/:channel/messages",
+					"refused bad multipart POST /channels/:channel/messages",
+					"refused unexpected content type POST /channels/:channel/messages",
+					"refused body too large POST /channels/:channel/messages",
+				]),
+			),
+		);
+	});
+
 	it("caps mass bans per guild", async () => {
 		const { guild } = setup();
 		t.bot.allowEdgeRefusals();
