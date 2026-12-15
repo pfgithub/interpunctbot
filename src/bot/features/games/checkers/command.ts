@@ -14,7 +14,7 @@ export const checkersCommand: Command = gameCommand({
 				custom: "After joining:\n{ExampleBotMessage|{Bold|Checkers}\n=== {Atmention|alice}'s turn === (the board, numbered piece buttons and arrow buttons)}",
 			},
 			{
-				custom: "Give Up:\n{ExampleBotMessage|=== {Atmention|alice} won! (Other p. gave up) ===}",
+				custom: "Give Up:\n{ExampleBotMessage|=== {Atmention|alice} won! (Other player gave up) ===}",
 			},
 		],
 	},

@@ -227,7 +227,7 @@ describe("battleship", () => {
 		);
 		await press(bobBoard, s.bob, "refresh");
 		expect(t.discord.redact(textOf(bobBoard)).split("\n")[1]).toBe(
-			"<@<user:alice>> won. (Sank every ship)",
+			"<@<user:alice>> won! (Sank every ship)",
 		);
 		// the board shows bob's own fleet, hit squares crossed out
 		await press(bobBoard, s.bob, "view");

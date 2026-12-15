@@ -95,7 +95,7 @@ export function walkGrid<T>(
 		if (result === "current") return { x, y, distance: i };
 		[cx, cy] = result;
 	}
-	throw new Error("Potentially infinite find!:(passed 1000)");
+	throw new Error("walkGrid: no end after 1000 steps");
 }
 
 export type Position = [number, number];

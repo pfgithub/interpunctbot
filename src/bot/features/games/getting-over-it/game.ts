@@ -75,7 +75,7 @@ function build(
 				if (hasEmoji(key)) return emoji(key);
 				return ownGet(data.emojis, key) ?? "{err`" + v + "`}";
 			})
-		: `404! Level \`${state.level}\` not found!`;
+		: `Level \`${state.level}\` doesn't exist.`;
 	return {
 		content:
 			"**Getting Over It with Bennett Foddy**\n" +
@@ -89,10 +89,11 @@ function build(
 				name: "GO_" + dir,
 				press(ctx) {
 					if (ctx.user.id !== state.player)
-						return refuse("This isn't your game - make your own.");
+						return refuse(
+							"Only the player who started this game can press its buttons.",
+						);
 					const outcomes = level?.[dir];
-					if (!outcomes)
-						return refuse("This level doesn't exist. Error.");
+					if (!outcomes) return refuse("This level doesn't exist.");
 					happen(state, outcomes, ctx.random());
 					return { state };
 				},

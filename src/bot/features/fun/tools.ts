@@ -17,7 +17,7 @@ export const time = command({
 			{ in: "time", out: "December 11, 2026 9:00 AM" },
 			{
 				in: "time ET",
-				out: "{Emoji|failure} timezones are not implemented yet :(",
+				out: "{Emoji|failure} Time zones aren't supported yet: send it without one.",
 			},
 		],
 	},
@@ -27,7 +27,7 @@ export const time = command({
 	requires: fun,
 	run: (ctx, { timezone }) =>
 		timezone.trim()
-			? fail("timezones are not implemented yet :(")
+			? fail("Time zones aren't supported yet: send it without one.")
 			: reply(raw(`<t:${Math.floor(ctx.now() / 1000)}>`)),
 });
 

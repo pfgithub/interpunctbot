@@ -44,6 +44,8 @@ export const tileset = {
 };
 
 const megatiles = {
+	// a tie: T I E in regional-indicator letters; the zero-width spaces between them stop
+	// Discord from joining the letters into a flag
 	"~": ["⬛⬛⬛", "🇹​🇮​🇪", "⬛⬛⬛"],
 	x: ["🟩⬛🟩", "⬛🟩⬛", "🟩⬛🟩"],
 	o: ["⬛🟥⬛", "🟥🟥🟥", "⬛🟥⬛"],
@@ -128,7 +130,7 @@ function getMoves(state: UltimateTicTacToe): Move<UltimateTicTacToe>[] {
 						state.status = {
 							s: "winner",
 							winner: state.players[turn],
-							reason: "good at the game",
+							reason: "Three boards in a row",
 						};
 					} else if (checkTie(state.board)) {
 						state.status = { s: "tie" };

@@ -1105,7 +1105,7 @@ describe("channel management", () => {
 			"ip!help administration",
 		);
 		for (const page of [channels, admin]) {
-			expect(page).not.toContain("Error :(");
+			expect(page).not.toContain("(no help page)");
 			expect(page).toContain("`ip!purge <message count>`");
 		}
 		expect(channels).toContain("`ip!send ");

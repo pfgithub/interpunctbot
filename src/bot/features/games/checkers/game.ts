@@ -1,5 +1,6 @@
 // Checkers as a button game (rules.ts has the rules and the board).
 
+import { GAVE_UP_REASON } from "../shared/game";
 import { GAME_KINDS } from "../shared/kinds";
 import { giveUpButton, rulesButton } from "../shared/buttons";
 import { boardGame, moreHelp, moveButton } from "../shared/board-game";
@@ -47,7 +48,7 @@ export const [checkers, checkersLobby] = boardGame({
 		if (s.status.s === "winner") return;
 		s.status = {
 			s: "winner",
-			reason: "Other p. gave up",
+			reason: GAVE_UP_REASON,
 			gaveUp: true,
 			winner: s.players[s.status.turn === "red" ? "black" : "red"],
 		};

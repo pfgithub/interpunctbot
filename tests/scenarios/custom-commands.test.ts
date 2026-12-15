@@ -832,7 +832,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.guild.owner, "ip!gone"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> Error displaying panel, it no longer exists. Named: [nope]. tell a server mod to do command /delete or something.",
+					  "<@<user:owner>>, <:error:0> There is no saved panel named nope any more. A moderator can delete the command that sends it.",
 					]
 				`);
 			expect(await run(s.general, s.member, "ip!roles"))
