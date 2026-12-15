@@ -431,13 +431,13 @@ describe("speedrun", () => {
 
 				[Any%](https://www.speedrun.com/celeste#Any)
 					gg
-					Took N ms",
+				Took N ms",
 				]
 			`);
 		});
 	});
 
-	it("KNOWN BUG: speedrun rules as plain text runs the footer into the rules", async () => {
+	it("speedrun rules as plain text: the footer on its own line", async () => {
 		const s = setup({
 			botPermissions:
 				Perm.ViewChannel | Perm.SendMessages | Perm.ReadMessageHistory,
@@ -453,7 +453,8 @@ describe("speedrun", () => {
 			  "<@<user:member>>, https://www.speedrun.com/celeste#Any
 			**Any%**
 
-			Timing starts on file select.Took N ms",
+			Timing starts on file select.
+			Took N ms",
 			]
 		`);
 	});
