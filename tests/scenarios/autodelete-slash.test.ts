@@ -353,6 +353,33 @@ describe("/autodelete", () => {
 		`);
 	});
 
+	it("KNOWN BUG: Change on a stored rule with more prefixes than the form holds opens it prefilled past its length", async () => {
+		const s = setup();
+		const prefixes = Array.from({ length: 300 }, (_, i) => `prefix${i}`);
+		await t.bot.query(
+			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
+			[
+				s.guild.id,
+				JSON.stringify({
+					rules: [
+						storedDeleteRule(1, 1000, {
+							messages: { type: "prefix", prefixes },
+						}),
+					],
+					nextId: 2,
+				}),
+			],
+		);
+		const session = s.deliver();
+		await play(session, [open(), { click: "Edit" }, { click: "Change" }]);
+		const input = JSON.stringify(session.modals.get("owner")?.data);
+		const value = /"value":"((?:[^"\\]|\\.)*)"/.exec(input)?.[1] ?? "";
+		const maxLength = Number(/"max_length":(\d+)/.exec(input)?.[1]);
+		expect(maxLength).toBe(1000);
+		// Discord refuses a text input whose value is longer than its max_length
+		expect(value.length).toBeGreaterThan(maxLength);
+	});
+
 	it("stored rules show as cards and open on the rule page; saving one unchanged keeps it", async () => {
 		const s = setup();
 		const rules = [
