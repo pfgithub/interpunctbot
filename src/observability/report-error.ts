@@ -1,10 +1,3 @@
-import crypto from "crypto";
-import { deleteInBatches } from "../db/batch-delete";
-import { db } from "../db/knex";
-import { log } from "./log";
-import { errorReported, retentionDeleted } from "./metrics";
-import { env } from "../env";
-
 // Error reports go to the `error_reports` table, deduplicated per guild by a
 // fingerprint of (source, route/kind from the context, error message, top stack
 // frame), with a count and first/last seen times. Rows not seen for RETENTION_MS
@@ -15,6 +8,14 @@ import { env } from "../env";
 // Privacy: never put message content, user-written text or config values in
 // here. `context` only takes ids and route-like strings (see ErrorContext), and
 // the error message is truncated.
+
+import crypto from "crypto";
+import { deleteInBatches } from "../db/batch-delete";
+import { db } from "../db/knex";
+import { log } from "./log";
+import { errorReported, retentionDeleted } from "./metrics";
+import { env } from "../env";
+import { truncate } from "../lib/text";
 
 /** Only ids and short code-defined strings. No message content, no config values. */
 export type ErrorContext = {
@@ -75,10 +76,6 @@ function topFrame(stack: string): string {
 	return line.trim().replace(/(?:file:\/\/)?[^\s()]*[/\\]/g, "");
 }
 
-function clip(s: string, n: number): string {
-	return s.length > n ? s.slice(0, n - 1) + "…" : s;
-}
-
 function cleanContext(context: ErrorContext): string {
 	const res: Record<string, string> = {};
 	for (const key of [
@@ -90,7 +87,7 @@ function cleanContext(context: ErrorContext): string {
 		"error_code",
 	] as const) {
 		const v = context[key];
-		if (v != null) res[key] = clip(String(v), 100);
+		if (v != null) res[key] = truncate(String(v), 100);
 	}
 	return JSON.stringify(res);
 }
@@ -159,8 +156,8 @@ export function reportError(
 ): void {
 	try {
 		const error = (thrown ?? {}) as Partial<Error>;
-		const message = clip(String(error.message ?? thrown), 300);
-		const stack = clip(String(error.stack ?? ""), 4000);
+		const message = truncate(String(error.message ?? thrown), 300);
+		const stack = truncate(String(error.stack ?? ""), 4000);
 		const code = discordErrorCode(thrown);
 		const fingerprint = errorFingerprint(source, message, stack, context);
 		// ilt() gives errors a random code that is shown to the user; keep it findable (the
@@ -171,16 +168,20 @@ export function reportError(
 		const ctx = cleanContext(context);
 
 		errorReported(source);
-		log.error(
-			`[error] source=${source} guild=${guild_id}${code !== undefined ? " code=" + code : ""} message=${JSON.stringify(clip(message, 120))} ctx=${ctx}`,
-		);
+		log.error("[error]", {
+			source,
+			guild: guild_id,
+			code,
+			message: truncate(message, 120),
+			ctx,
+		});
 		if (!env.production && stack) log.info(stack);
 
 		saveReport(
 			{
 				guild_id,
 				fingerprint,
-				source: clip(source, 100),
+				source: truncate(source, 100),
 				message,
 				stack,
 				context: ctx,

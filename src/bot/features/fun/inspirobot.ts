@@ -62,11 +62,11 @@ export const inspirobot = command({
 	args: {},
 	requires: fun,
 	async run() {
-		const url = await (
-			await fetch("https://inspirobot.me/api?generate=true", {
-				signal: AbortSignal.timeout(INSPIROBOT_TIMEOUT_MS),
-			})
-		).text();
+		const api = await fetch("https://inspirobot.me/api?generate=true", {
+			signal: AbortSignal.timeout(INSPIROBOT_TIMEOUT_MS),
+		});
+		if (!api.ok) throw new Error(`inspirobot: HTTP ${api.status}`);
+		const url = await api.text();
 		return reply({
 			text: raw("​"),
 			files: [

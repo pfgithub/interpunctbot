@@ -146,9 +146,7 @@ export function startBot(bot: Bot): void {
 
 		// one scheduler for the whole timed_events table (the events are REST calls, any process can run them)
 		timedEvents.start({ scheduler: isFirstProcess() });
-	});
 
-	gateway.on("ready", () => {
 		log.info("Ready");
 		markServerStart();
 		perr(updateActivity(bot), "activity update");
@@ -211,7 +209,7 @@ export function startBot(bot: Bot): void {
 	});
 
 	core.on(d.GatewayDispatchEvents.GuildMemberRemove, ({ data }) => {
-		perr(framework.memberRemoved(data), "member left.");
+		perr(framework.memberRemoved(data), "member left");
 	});
 
 	core.on(d.GatewayDispatchEvents.MessageCreate, ({ data: msg }) => {

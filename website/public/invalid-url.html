@@ -11,7 +11,9 @@
 			const params = new URLSearchParams(location.search);
 			document
 				.getElementById("reason")
-				.appendChild(document.createTextNode(params.get("reason")));
+				.appendChild(
+					document.createTextNode(params.get("reason") ?? ""),
+				);
 		</script>
 	</body>
 </html>

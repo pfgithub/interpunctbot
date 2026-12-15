@@ -39,7 +39,7 @@ function serveFont(url: string, res: http.ServerResponse): boolean {
 	if (!name) return false;
 	const file = path.join(DEMO, "fonts", name);
 	if (!fs.existsSync(file)) {
-		// no fonts: an empty stylesheet, and the page falls back to Noto Sans
+		// no fonts: an empty stylesheet, and the page falls back to Arial
 		res.writeHead(name.endsWith(".css") ? 200 : 404, {
 			"content-type": "text/css; charset=utf-8",
 		}).end("");

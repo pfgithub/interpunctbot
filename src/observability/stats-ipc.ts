@@ -6,10 +6,26 @@ import { log } from "./log";
 /** What one bot process reports for ip!stats. */
 export type ProcessCounts = { ids: number[]; guilds: number; users: number };
 
-// The launcher (src/launcher.ts) collects these over its IPC channel:
-//   bot → launcher  {t: "stats-request", id}
-//   launcher → every bot  {t: "stats-collect", id};  bot → launcher  {t: "stats-reply", id, data}
-//   launcher → asking bot  {t: "stats-result", id, data: ProcessCounts[]}
+/**
+ * What a bot process sends the launcher over its IPC channel: a request for everyone's
+ * counts (`id` is the asker's), and its own counts for a collection (`id` is the launcher's).
+ */
+export type BotToLauncher =
+	| { t: "stats-request"; id: number }
+	| { t: "stats-reply"; id: number; data: ProcessCounts };
+
+/** What the launcher sends: collect your counts; and to the asker, everyone's. */
+export type LauncherToBot =
+	| { t: "stats-collect"; id: number }
+	| { t: "stats-result"; id: number; data: ProcessCounts[] };
+
+/** Sends to the launcher; false without one (a bot process run on its own). */
+function toLauncher(msg: BotToLauncher): boolean {
+	if (!process.send) return false;
+	process.send(msg);
+	return true;
+}
+
 let localStats: (() => ProcessCounts) | undefined;
 let nextRequest = 0;
 const pending = new Map<number, (data: ProcessCounts[]) => void>();
@@ -18,24 +34,14 @@ const pending = new Map<number, (data: ProcessCounts[]) => void>();
 export function answerStatsRequests(stats: () => ProcessCounts): void {
 	localStats = stats;
 	if (!process.send) return;
-	process.on(
-		"message",
-		(msg: { t?: string; id?: number; data?: ProcessCounts[] }) => {
-			if (msg?.t === "stats-collect") {
-				process.send?.({
-					t: "stats-reply",
-					id: msg.id,
-					data: stats(),
-				});
-			} else if (
-				msg?.t === "stats-result" &&
-				typeof msg.id === "number"
-			) {
-				pending.get(msg.id)?.(msg.data ?? []);
-				pending.delete(msg.id);
-			}
-		},
-	);
+	process.on("message", (msg: LauncherToBot) => {
+		if (msg?.t === "stats-collect")
+			toLauncher({ t: "stats-reply", id: msg.id, data: stats() });
+		else if (msg?.t === "stats-result") {
+			pending.get(msg.id)?.(msg.data);
+			pending.delete(msg.id);
+		}
+	});
 }
 
 /** Every bot process's stats (this one only if there's no way to ask the others); after answerStatsRequests. */
@@ -53,7 +59,7 @@ export async function allProcessCounts(): Promise<ProcessCounts[]> {
 			clearTimeout(timer);
 			resolve(data);
 		});
-		process.send!({ t: "stats-request", id });
+		toLauncher({ t: "stats-request", id });
 	});
 }
 

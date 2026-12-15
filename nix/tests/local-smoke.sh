@@ -18,7 +18,7 @@ pkg=$(readlink -f "$repo/result")
 app=$pkg/lib/interpunct
 pg=$(nix build --no-link --print-out-paths --inputs-from "$repo" nixpkgs#postgresql_17.out)
 node=$(nix eval --raw "$repo#packages.x86_64-linux.interpunct.nodejs")/bin/node
-port=47${RANDOM:0:3}
+port=$((47000 + RANDOM % 1000))
 
 id "$user" >/dev/null 2>&1 || { echo "create a user '$user' first (useradd -r -m $user)"; exit 2; }
 work=$(mktemp -d)
