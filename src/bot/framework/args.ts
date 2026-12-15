@@ -7,7 +7,7 @@ import Fuse from "fuse.js";
 import type { Ctx, FetchedMessage, GuildLookup } from "./context";
 import { durationFromSlash, durationFromText } from "./duration";
 import { escapeNoPings } from "./message";
-import { roleDisplay } from "./requires";
+import { roleDisplay } from "./role-display";
 import { comparePositions } from "../../lib/role-order";
 import { ownGet, keysOf } from "../../lib/safekeys";
 import type {

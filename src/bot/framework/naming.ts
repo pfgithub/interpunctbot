@@ -2,6 +2,7 @@
 // surface, text commands included; the text form with the server's prefix only while the
 // mention can't be made (no slash form, or no id for it yet).
 
+import { ownGet } from "../../lib/safekeys";
 import type { Command } from "./command";
 import type { Ctx } from "./context";
 import { slashMention } from "./markup";
@@ -73,7 +74,7 @@ export type CommandForms =
 	| { readonly slash?: undefined; readonly text: string };
 
 /** The forms of a framework command (as nameCommand takes them). */
-export function formsOf(cmd: Command): CommandForms {
+function formsOf(cmd: Command): CommandForms {
 	return cmd.slashPath
 		? { slash: cmd.slashPath.join(" "), text: cmd.textNames[0] }
 		: { text: cmd.textNames[0] ?? cmd.name };
@@ -86,4 +87,38 @@ export async function commandRef(
 	text?: string,
 ): Promise<Text> {
 	return await nameCommand(ctx, { slash, text });
+}
+
+/** Argument values by the command's argument names; the text form takes them in order. */
+export type CallArgs = { readonly [name: string]: string | undefined };
+
+/** The values of `args`, in the order of the command's arguments. */
+function inOrder(cmd: Command, args: CallArgs): [string, string][] {
+	for (const name of Object.keys(args))
+		if (!Object.hasOwn(cmd.args, name))
+			throw new Error(`${cmd.name} has no argument ${name}`);
+	return Object.keys(cmd.args).flatMap((name) => {
+		const value = ownGet(args, name);
+		return value === undefined ? [] : [[name, value] as [string, string]];
+	});
+}
+
+/**
+ * A call to `cmd` with `args`, named as plans/ux-style.md rule 13 has it: the slash mention
+ * then its options as `name:value`, else the text form with the server's prefix. Messages
+ * that tell someone what to type next use this, so a renamed command or argument changes
+ * them too.
+ */
+export async function callOf(
+	ctx: Ctx,
+	cmd: Command,
+	args: CallArgs = {},
+): Promise<Text> {
+	const values = inOrder(cmd, args);
+	return await nameCommand(ctx, {
+		...formsOf(cmd),
+		values: values.map(([, v]) => v),
+		// an argument only the text form has isn't an option
+		options: values.filter(([n]) => !ownGet(cmd.args, n)?.textOnly),
+	});
 }

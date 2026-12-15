@@ -9,18 +9,13 @@
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import { hasPermissions } from "../../lib/permissions";
 import { ownGet } from "../../lib/safekeys";
-import {
-	everyoneRole,
-	type ChannelId,
-	type GuildId,
-	type RoleId,
-} from "../../lib/snowflake";
-import type { Ctx, GuildLookup } from "./context";
+import type { ChannelId } from "../../lib/snowflake";
+import type { Ctx } from "./context";
 import type { Command } from "./command";
 import { slashMention } from "./markup";
-import { Text, escapeNoPings, markup, raw, toText } from "./message";
-import { code, typedCommand } from "./naming";
-import { callOf } from "./calls";
+import { roleDisplay } from "./role-display";
+import { Text, markup, raw, toText } from "./message";
+import { callOf, code, typedCommand } from "./naming";
 
 export type RunnerPerm =
 	| "manage_server" // Manage Server (or Administrator)
@@ -272,26 +267,6 @@ async function runnerDenial(
 	if (!role || !roles.includes(role)) return await need();
 	const named = roleDisplay(ctx.guilds, guild.id, role);
 	return markup`You need the **Manage Server** permission to ${await action()}. The ${raw(named)} role doesn't count anymore, because I no longer have a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles.`;
-}
-
-/** A role in a message: `@name` if it's mentionable or the bot may mention everyone, else `<@&id>`. */
-export function roleDisplay(
-	guilds: GuildLookup,
-	guildId: GuildId,
-	roleId: RoleId,
-): string {
-	const role = guilds.role(guildId, roleId);
-	if (!role) return "";
-	const botPerms = guilds.botGuildPermissions(guildId);
-	const canMentionEveryone =
-		botPerms !== undefined &&
-		(botPerms & P.MentionEveryone) === P.MentionEveryone;
-	// @everyone's name has its @ already (its id is the server's)
-	const name =
-		role.id === everyoneRole(guildId) ? role.name : "@" + role.name;
-	return role.mentionable || canMentionEveryone
-		? escapeNoPings(name)
-		: `<@&${role.id}>`;
 }
 
 /**
