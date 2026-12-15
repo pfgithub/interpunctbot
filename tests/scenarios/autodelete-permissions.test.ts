@@ -5,11 +5,8 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
-import {
-	addRuleSteps,
-	type RuleParts,
-	DELETE_ROUTE,
-} from "../harness/autodelete";
+import { addRuleSteps, type RuleParts } from "../harness/autodelete";
+import { ROUTES } from "../harness/route-names";
 import {
 	ALL_PERMISSIONS,
 	Perm,
@@ -72,7 +69,9 @@ describe("autodelete without permission", () => {
 	const deletesIn = (channel: FakeChannel, after: number) =>
 		t.discord.callsSince(
 			after,
-			(c) => c.route === DELETE_ROUTE && c.params.channel === channel.id,
+			(c) =>
+				c.route === ROUTES.deleteMessage &&
+				c.params.channel === channel.id,
 		);
 	async function errors(guild: FakeGuild) {
 		return await t.bot.query(
@@ -105,7 +104,7 @@ describe("autodelete without permission", () => {
 		let start = t.discord.mark();
 		await sendMany(s.auto, s.member, 5, "denied");
 		await t.discord.waitForCall(
-			(c) => c.route === DELETE_ROUTE && c.status === 403,
+			(c) => c.route === ROUTES.deleteMessage && c.status === 403,
 			{ after: start },
 		);
 		await sleep(300);
@@ -146,7 +145,9 @@ describe("autodelete without permission", () => {
 		start = t.discord.mark();
 		const back = t.discord.userSends(s.auto, s.member, "back");
 		const del = await t.discord.waitForCall(
-			(c) => c.route === DELETE_ROUTE && c.params.message === back.id,
+			(c) =>
+				c.route === ROUTES.deleteMessage &&
+				c.params.message === back.id,
 			{ after: start, timeout: 5000 },
 		);
 		expect(del.status).toBe(204);

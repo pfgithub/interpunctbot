@@ -266,6 +266,16 @@ function asThumbnail(x: Keyed): Part {
 
 // ---------------------------------------------------------------- removing
 
+/** What a section whose last text went leaves: its button in a row, its thumbnail in a gallery. */
+function leftBy(key: string | undefined, acc: Part | undefined): Part[] {
+	if (!acc) return [];
+	if (acc.type === C.THUMBNAIL)
+		return [
+			{ _k: key, type: C.MEDIA_GALLERY, items: [asItem(acc)] } as Part,
+		];
+	return [{ _k: key, type: C.ROW, components: [acc] }];
+}
+
 /**
  * Takes a part out of the document (in place) and returns it. What held it stays valid: a row
  * or gallery left empty goes; a section whose button or thumbnail goes becomes its texts; a
@@ -294,19 +304,11 @@ export function remove(d: Doc, key: string): Keyed | undefined {
 			remove(d, owner._k!);
 		else if (owner.type === C.SECTION) {
 			const sp = find(d, owner._k!)!;
-			const acc = owner.accessory;
-			const replace: Part[] = !acc
-				? []
-				: acc.type === C.THUMBNAIL
-					? [
-							{
-								_k: owner._k,
-								type: C.MEDIA_GALLERY,
-								items: [asItem(acc)],
-							} as Part,
-						]
-					: [{ _k: owner._k, type: C.ROW, components: [acc] }];
-			listOf(d, sp.owner, sp.field).splice(sp.index, 1, ...replace);
+			listOf(d, sp.owner, sp.field).splice(
+				sp.index,
+				1,
+				...leftBy(owner._k, owner.accessory),
+			);
 		}
 	}
 	return part;

@@ -99,6 +99,14 @@ describe("remove", () => {
 		expect(d.components?.[0]?.type).toBe(C.MEDIA_GALLERY);
 		expect(shape(d)).toEqual([["s", "i"]]);
 	});
+	it("a section's only text and no accessory: the section goes", () => {
+		const d = v2(
+			{ _k: "s", type: C.SECTION, components: [text("t")] },
+			text("u"),
+		);
+		remove(d, "t");
+		expect(shape(d)).toEqual(["u"]);
+	});
 	it("a row's or gallery's last part: the row or gallery goes", () => {
 		const d = v2(
 			{ _k: "r", type: C.ROW, components: [button("b")] },

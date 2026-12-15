@@ -5,9 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { idOf, textOf } from "../harness/layout";
-
-const PATCH_MSG = "PATCH /channels/:channel/messages/:message";
-const POST_MSG = "POST /channels/:channel/messages";
+import { ROUTES } from "../harness/route-names";
 
 /**
  * A message as Discord reads it: empty allow-lists and a new message's empty component
@@ -82,13 +80,14 @@ describe("trivia, randomword and calculator from /play", () => {
 		expect(post.body.content).toMatch(/^Trivia questions from/);
 		const game = t.discord.botMessagesIn(s.general).at(-1)!;
 		await t.discord.waitForCall(
-			(c) => c.route === PATCH_MSG && c.params.message === game.id,
+			(c) =>
+				c.route === ROUTES.editMessage && c.params.message === game.id,
 			{ after: mark },
 		);
 		t.discord.userReacts(game, s.bob, "🇨");
 		const final = await t.discord.waitForCall(
 			(c) =>
-				c.route === PATCH_MSG &&
+				c.route === ROUTES.editMessage &&
 				c.params.message === game.id &&
 				/Winners/.test(c.body.content),
 			{ after: mark, timeout: 5_000 },
@@ -101,7 +100,7 @@ describe("trivia, randomword and calculator from /play", () => {
 			.callsSince(
 				mark,
 				(c) =>
-					c.route === PATCH_MSG &&
+					c.route === ROUTES.editMessage &&
 					c.params.message === game.id &&
 					!/Winners/.test(c.body.content),
 			)
@@ -139,7 +138,7 @@ describe("trivia, randomword and calculator from /play", () => {
 			timeout: 5_000,
 		});
 		const posted = t.discord
-			.callsSince(mark, (c) => c.route === POST_MSG)
+			.callsSince(mark, (c) => c.route === ROUTES.postMessage)
 			.map((c) => c.body);
 		// the word, then the bot's win; nothing pings
 		expect(posted[2].content).toMatch(

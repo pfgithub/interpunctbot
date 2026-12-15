@@ -8,8 +8,8 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeMessage } from "../harness/fake-discord";
 import { sleep } from "../../src/lib/sleep";
+import { ROUTES } from "../harness/route-names";
 
-const CALLBACK = "POST /interactions/:interaction/:token/callback";
 const EPHEMERAL = 1 << 6;
 
 describe("interaction responses", () => {
@@ -85,7 +85,9 @@ describe("interaction responses", () => {
 		try {
 			const ix = t.discord.slashCommand(s.general, s.alice, "test");
 			await t.discord.waitForCall(
-				(c) => c.route === CALLBACK && c.params.interaction === ix.id,
+				(c) =>
+					c.route === ROUTES.callback &&
+					c.params.interaction === ix.id,
 			);
 			await sleep(300);
 			expect(
@@ -101,7 +103,7 @@ describe("interaction responses", () => {
 		// before then but still waiting for Discord counts as the answer: a defer on top
 		// would be "Interaction has already been acknowledged".
 		const s = setup();
-		t.discord.slowRoutes.set(CALLBACK, 2500);
+		t.discord.slowRoutes.set(ROUTES.callback, 2500);
 		const ix = t.discord.slashCommand(s.general, s.alice, "test");
 		// the reply lands at ~2.5 s; a defer sent at ~2 s would land at ~4.5 s, so wait past that
 		const responses = await waitResponses(ix, 1, 3000);

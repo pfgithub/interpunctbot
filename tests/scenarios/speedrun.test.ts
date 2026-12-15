@@ -9,8 +9,8 @@ import {
 	type FakeChannel,
 	type FakeUser,
 } from "../harness/fake-discord";
+import { ROUTES } from "../harness/route-names";
 
-const POST_MSG = "POST /channels/:channel/messages";
 const API = "www.speedrun.com/api/v1";
 
 const anyPct = {
@@ -155,7 +155,9 @@ describe("speedrun", () => {
 		return t.discord
 			.callsSince(
 				start,
-				(c) => c.route === POST_MSG && c.params.channel === channel.id,
+				(c) =>
+					c.route === ROUTES.postMessage &&
+					c.params.channel === channel.id,
 			)
 			.map((c) => {
 				const b = t.discord.redact(c.body);

@@ -3,7 +3,11 @@
 // They return HTML strings, so they are checked without a browser.
 
 import { describe, expect, it } from "vitest";
-import type { Component, ViewMessage } from "../../../demo/flow/view";
+import {
+	FLAG,
+	type Component,
+	type ViewMessage,
+} from "../../../demo/flow/view";
 import {
 	escapeHtml,
 	inline,
@@ -160,6 +164,19 @@ describe("messages", () => {
 		expect(html).toContain('<span class="edited">(edited)</span>');
 	});
 
+	it("an edited message without content: (edited) alone, not while thinking", () => {
+		expect(renderMessage(message({ edited: true }), ctx)).toContain(
+			'<span class="edited">(edited)</span>',
+		);
+		const thinking = renderMessage(
+			message({ edited: true, flags: FLAG.LOADING }),
+			ctx,
+		);
+		expect(thinking).toContain("is thinking");
+		expect(thinking).not.toContain("(edited)");
+		expect(renderMessage(message(), ctx)).not.toContain("(edited)");
+	});
+
 	it("an ephemeral reply to a command, and a deferred one thinking", () => {
 		const html = renderMessage(
 			message({
@@ -180,7 +197,7 @@ describe("messages", () => {
 		expect(renderMessage(message({}), ctx)).toContain(
 			'data-act="add-reaction" data-msg="m1"',
 		);
-		expect(renderMessage(message({ flags: 1 << 7 }), ctx)).toContain(
+		expect(renderMessage(message({ flags: FLAG.LOADING }), ctx)).toContain(
 			"inter·punct is thinking",
 		);
 	});
