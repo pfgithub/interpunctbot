@@ -47,7 +47,7 @@ import { startStats } from "../observability/db-stats";
 import { ProcessStats } from "../observability/stats-ipc";
 import { UsageCounts } from "../observability/command-usage";
 import { logger } from "../observability/log";
-import * as metrics from "../observability/metrics";
+import * as metrics from "../observability/bot-metrics";
 import { globalConfig, loadConfig } from "../config";
 import { statePath } from "../paths";
 import { isFirstProcess, processIndex } from "../transport/bot-process";

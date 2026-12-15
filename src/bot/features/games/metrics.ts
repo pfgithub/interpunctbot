@@ -9,7 +9,7 @@ import {
 	gameMetrics,
 	gameStarted,
 	type GameEnd,
-} from "../../../observability/metrics";
+} from "../../../observability/bot-metrics";
 import type { BattleshipState } from "./battleship/game";
 import type { CircleGameState } from "./circle-game/game";
 import type { BoardGameState } from "./shared/board-game";

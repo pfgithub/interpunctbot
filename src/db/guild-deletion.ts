@@ -30,7 +30,7 @@ import {
 	guildDataDeletion,
 	guildReconciled,
 	retentionDeleted,
-} from "../observability/metrics";
+} from "../observability/bot-metrics";
 import { sleep } from "../lib/sleep";
 import { testEvent } from "../observability/test-events";
 

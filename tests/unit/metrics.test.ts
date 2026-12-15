@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { Counter, Gauge, Registry } from "../../src/lib/prometheus";
-import { routeTemplate } from "../../src/observability/metrics";
+import { routeTemplate } from "../../src/observability/bot-metrics";
 import { formatLine, journalText } from "../../src/observability/log";
 
 describe("routeTemplate", () => {

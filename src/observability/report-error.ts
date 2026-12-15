@@ -12,7 +12,7 @@
 import crypto from "crypto";
 import { db } from "../db/connection";
 import { logger } from "./log";
-import { errorReported } from "./metrics";
+import { errorReported } from "./bot-metrics";
 import { truncate } from "../lib/text";
 import { discordErrorCode } from "../lib/discord-errors";
 

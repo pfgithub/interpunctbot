@@ -30,7 +30,7 @@ import {
 import { ErrorContext, reportError } from "../observability/report-error";
 import { isExpectedDiscordError } from "../lib/discord-errors";
 import { logger } from "../observability/log";
-import * as metrics from "../observability/metrics";
+import * as metrics from "../observability/bot-metrics";
 import { testEvent } from "../observability/test-events";
 
 const log = logger("timed events");

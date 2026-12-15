@@ -13,7 +13,7 @@ import {
 	type Response,
 } from "../../../framework";
 import { appPath } from "../../../../paths";
-import { gameEnded, gameStarted } from "../../../../observability/metrics";
+import { gameEnded, gameStarted } from "../../../../observability/bot-metrics";
 
 const GUESS_MS = 10_000;
 const CUSTOM_WORD_COST = 5;

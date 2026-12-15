@@ -24,7 +24,7 @@
 
 import { db, isPostgres } from "../db/connection";
 import { logger } from "./log";
-import { commandFinished, usageEvent } from "./metrics";
+import { commandFinished, usageEvent } from "./bot-metrics";
 import { env } from "../env";
 import { utcDate, utcDay } from "../lib/utc-day";
 

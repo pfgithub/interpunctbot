@@ -19,7 +19,7 @@ import { db, isPostgres } from "../db/connection";
 import { TABLES, type TableName } from "../db/tables";
 import { logger } from "./log";
 import { Gauge } from "../lib/prometheus";
-import { registry } from "./metrics";
+import { registry } from "./bot-metrics";
 import { env } from "../env";
 import type { UsageMetric } from "./command-usage";
 import { DAY_MS, utcDate, utcDay } from "../lib/utc-day";

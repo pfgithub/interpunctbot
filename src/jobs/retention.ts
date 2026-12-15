@@ -15,7 +15,7 @@ import { deleteInBatches } from "../db/batch-delete";
 import { db } from "../db/connection";
 import { utcDate, utcDay } from "../lib/utc-day";
 import { logger } from "../observability/log";
-import { retentionDeleted } from "../observability/metrics";
+import { retentionDeleted } from "../observability/bot-metrics";
 import { testEvent } from "../observability/test-events";
 
 const HOUR_MS = 60 * 60 * 1000;

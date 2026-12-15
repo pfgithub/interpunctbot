@@ -1,5 +1,5 @@
 import { logger } from "../observability/log";
-import * as metrics from "../observability/metrics";
+import * as metrics from "../observability/bot-metrics";
 import { createCore, type Core } from "../transport/core";
 import { GuildState } from "../transport/guilds";
 import { EdgeGateway } from "../transport/edge-gateway";
