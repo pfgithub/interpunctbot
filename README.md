@@ -52,7 +52,7 @@ npm test                                          # builds, then runs every test
 npx vitest run tests/scenarios/autodelete.test.ts # one file (also builds first)
 TEST_PG_URL=postgres://… npm test                 # the same on Postgres (CI runs both)
 npm run lint                                      # eslint + type-check of the bot, tests, tools and demo
-npm run knip                                      # unused files and dependencies
+npm run knip                                      # unused files, dependencies and exports
 npm run format:check                              # prettier (npm run format fixes)
 ```
 
@@ -93,17 +93,17 @@ npm run format:check                              # prettier (npm run format fix
 
 ## npm scripts
 
-| script                    | what                                                                                                                                                                                   |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `build`                   | compile with tsc into `built/`                                                                                                                                                         |
-| `demo`                    | the bot against a fake Discord in a Discord-like page, flows, two builds side by side ([`demo/README.md`](demo/README.md))                                                             |
-| `test`                    | the whole test suite (it builds first)                                                                                                                                                 |
-| `coverage`                | the suite with coverage of the test code and the bot processes, merged into `coverage/` ([`tests/README.md`](tests/README.md#coverage))                                                |
-| `lint`                    | `lint:eslint` (eslint over everything, no warnings allowed) and `typecheck` (tsc over the bot, the tests, the tools, the demo, and the scripts and migrations with `tsconfig.js.json`) |
-| `knip`                    | unused files and dependencies                                                                                                                                                          |
-| `format`, `format:check`  | prettier: rewrite, or only check                                                                                                                                                       |
-| `docs:record`, `docs:gen` | the website's generated parts: record help's panels and the example flows on the bot, generate the pages from `built/` ([`website/README.md`](website/README.md))                      |
-| `website:build`           | both, then the whole site into `website/dist` and a link check                                                                                                                         |
+| script                    | what                                                                                                                                                                                                                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `build`                   | compile with tsc into `built/`                                                                                                                                                                                                                                                  |
+| `demo`                    | the bot against a fake Discord in a Discord-like page, flows, two builds side by side ([`demo/README.md`](demo/README.md))                                                                                                                                                      |
+| `test`                    | the whole test suite (it builds first)                                                                                                                                                                                                                                          |
+| `coverage`                | the suite with coverage of the test code and the bot processes, merged into `coverage/` ([`tests/README.md`](tests/README.md#coverage))                                                                                                                                         |
+| `lint`                    | `lint:eslint` (eslint over everything, no warnings allowed) `typecheck` (tsc over the bot, the tests, the tools, the demo, and the scripts and migrations with `tsconfig.js.json`) and `lint:imports` (no import cycles in `src/`, and its layers: `scripts/check-imports.mjs`) |
+| `knip`                    | unused files, dependencies and exports (the framework API in `src/bot/framework/index.ts` counts as used)                                                                                                                                                                       |
+| `format`, `format:check`  | prettier: rewrite, or only check                                                                                                                                                                                                                                                |
+| `docs:record`, `docs:gen` | the website's generated parts: record help's panels and the example flows on the bot, generate the pages from `built/` ([`website/README.md`](website/README.md))                                                                                                               |
+| `website:build`           | both, then the whole site into `website/dist` and a link check                                                                                                                                                                                                                  |
 
 Every script works on Windows (cmd or PowerShell) as well as Linux, macOS and WSL. Running the bot itself (`scripts/dev.sh`) needs Linux or WSL. `docs:record` and `coverage` set their environment variable through `scripts/vitest-with-env.mjs`, since cmd has no `VAR=value command`.
 

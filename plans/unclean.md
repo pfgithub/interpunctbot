@@ -64,7 +64,7 @@
 
 ## 6. Tooling, CI and infra
 
-- **knip's exports check is still advisory** (`continue-on-error` in `test.yml`): about 50 exports have no importer, all outside the infrastructure code (the framework's API in `framework/index.ts` and `design.ts`, `sitegen.ts`, the games, panels, `db/guild-deletion.ts`, the demo's editor, three test-harness helpers). Make it blocking once they are gone or marked as public API.
+- **knip skips the exports of the files being split** (`ignoreIssues` in `knip.json`): `sitegen.ts`, `slash-command-manager.ts`, `tests/harness/fake-discord.ts`, `lib/errors.ts` and `docs/dg.ts`. Take each out of the list once it is split, and remove what knip then reports.
 - **The test harness copies the hardening flags**: `tests/harness/start-bot.ts` passes `--disable-proto=delete` itself instead of reading `nix/node-flags.json`.
 - **Separately:** check the licence for the Whitney font served publicly from `website/public/font/`.
 
@@ -167,7 +167,7 @@ Near-duplicates that should be one name:
 
 7. **Function size and complexity.** The god-files were flagged, but not long functions inside otherwise reasonable files. Examples include the ~150-line `interactions.ts run()`, `installRoutes()` (845 lines), and `editor.ts` screens. Functions with many positional or boolean parameters fall in the same category. An eslint `max-lines-per-function` / `complexity` report would list them.
 
-8. **Import cycles and dependency direction.** Several cycles are known: tickets ↔ quickrank, and `lib` → `bot`. No tool checks this. A `madge --circular` run, or an eslint `import/no-cycle` rule plus layer rules (`lib` must not import `bot`, features must not import other features' internals), would find them all and keep them from coming back.
+8. **One import breaks the layer rules** (`npm run lint:imports`, `scripts/check-imports.mjs`, KNOWN): `lib/errors.ts` imports `observability/report-error.ts`. It goes when `lib/errors.ts` is split.
 
 9. **Type design.** The review looked at casts and `any`. It didn't look at:
     - optional (`?:`) used where `| null` is meant;
@@ -186,3 +186,49 @@ Near-duplicates that should be one name:
 # Confirmation pass
 
 Surely once all of these are fixed there will be many more code uncleanliness issues to find. This could go on forever but eventually we will reach diminishing returns, at which point it is time to stop.
+
+## Found in the confirmation pass (infrastructure, edge, observability, lib, games, fun, styles, website, nix)
+
+The infrastructure side was fixed where it was small. What is left:
+
+### Games, fun and styles (B's features; each bug wants a pinned test first)
+
+- **Wrong behaviour:**
+    - Rematches (`shared/lobby.ts` `rematch()`) and play-against-yourself copies (`button-games.ts`) post a game without `gameStarted`, so started and ended counts drift apart.
+    - Random word takes the 5 trophies (`random-word/game.ts`) before `picture()` fetches the image; if that fails, they are gone and no game happens.
+    - Checkers offers a "back" move (`checkers/rules.ts` `getMoves`, `tiles.interaction.back`) that `checkers/game.ts` never draws.
+    - Ultimate tic tac toe's move `apply` writes to the `minitile` captured from `getMoves`' state, not the state it is given.
+    - Tic tac toe has the alias `"tick tack toâ€™"` (`tic-tac-toe/command.ts`), a mangled `’`.
+    - Minesweeper's usage line names defaults (`customemojis`, `10x10`, `15%`) the code doesn't use (`emojis`, 13×15), and links `/minesweeper` through a redirect.
+    - `counted()` wraps four elements with no `ENDS` entry (calculator, getting over it, both battleship boards); battleship counts its end by hand with a literal name.
+    - Trivia's fetch to opentdb.com has no `res.ok` check and no timeout; its answering ends from a raw `setTimeout` in a `finally` (the collector has `time`).
+    - `fun/info.ts` (stats): `toLocaleString()` without the file's `"en-US"`, the `-1` "unknown" printed as "-1 total", and an empty "Shards:" line for a process without shards.
+- **Duplication:**
+    - The two-player flow (lobby, cancel, over and rematch, turn check, give up) is written five times (tic tac toe, circle game, infinite tic tac toe, battleship, `board-game.ts`); `"Error! Unsupported "` appears 9 times.
+    - Give Up in four board games, with three different "not your turn" texts.
+    - Three identical end-of-game lambdas in `games/metrics.ts`.
+    - Paper soccer's rules text twice, already different (`rules.ts` render's first part is unused); connect 4's rules text twice, and `checkTie` repeats `getMoves`.
+    - `range()`, the battleship arrow table, the empty-label rule and a hand-built Rematch button, each copied.
+    - `const fun: Requires = { fun: true }` declared in five fun files.
+    - In `styles/`, `someRole` and `aRole` are the same function (and `aRole`'s comment says "the bot's highest role" but it returns the server's), and `press` is defined twice; comments name `common.ts sampleRoute` and `errors.ts`, which are `route.ts` and `errors-panel.ts`.
+- **Dead code and odd names:**
+    - `shared/board.ts`: `makeRules` is the identity, `makeTileset` a wrapper, and `boardMegarender` has an unused width parameter.
+    - Checkers: `[A, B] = [10, 11, 12]`, three identical `status1` branches, a `tie` status nothing sets, a wrapper `getMoves` that calls `getMoves`, and a TODO.
+    - Circle game's "Tie" message (can't happen, and would print its reason twice) and tic tac toe's "Someone won but I'm not sure who".
+    - Random word's text-surface usage branch (`/play` is slash only).
+    - Old battleship boards: `aimed` is true when _not_ aimed, and `placeShip` repeats `rules.ts`' `place`.
+    - The calculator clones its whole state to compute one boolean; its `ops` means "operator buttons disabled".
+    - Getting over it stores a `start_time` it never reads.
+- **Types:** battleship's `row.state as BattleshipState` and `seat as Seat` (×3); `styles/index.ts` `names()` casts through `unknown`, and `route.ts` repeats `parse`'s lookup with a `!`.
+- **Names:** `play` is both `/play` (`games/play.ts`) and the fake music player (`fun/jokes.ts`): add it to the "same name" table.
+
+### Infrastructure (bigger, or another session's area)
+
+- **The NixOS VM tests run only in the monthly flake update** (`vm`, `vm-monitoring`, `deploy`): a change to `module.nix`, `deploy.nix` or `monitoring.nix` reaches production with `nix flake check --no-build` only. Run them in `test.yml` when `nix/**` changes, or in `deploy.yml` before deploying (GitHub's runners have KVM).
+- **`interpunct-deploy.sh` repeats the module's defaults** as `${…:-…}` fallbacks nix always overrides, and hard-codes the heartbeat directory (`/var/lib/interpunct/heartbeat`).
+- **`monitoring.nix` has five hand-written `InaccessiblePaths` lists** that have drifted (some include `/var/lib/private`, Grafana's has `/run/interpunct`, which nothing creates); the heartbeat unit repeats part of `commonHardening`.
+- **Option names that don't match:** `testingUsers` (nix) is `testing.users` (config); monitoring's `edgeMetricsPort` is the bot module's `edge.metricsPort`; the edge's `MemoryMax = "1G"` is fixed while the bot's is an option.
+- **Agent access's port (8091), path (`/ssh-tunnel/`) and key are written in about six places** (`scripts/agent/*.sh`, `tunnel-selftest.py`, the host config) next to `agent-access.nix`'s options.
+- **`local-smoke.sh` copies the module's permission-model flags** and hard-codes `x86_64-linux`; the launcher (`src/launcher.ts`) writes `--disable-proto=delete` itself. Both next to `nix/node-flags.json`.
+- **`src/config.ts` reads and parses the config file on import** (and logs), the last module that does work on import besides the registries listed in More #1.
+- **`usage_daily.shard` holds a bot process index**, not a shard (C: a column name).

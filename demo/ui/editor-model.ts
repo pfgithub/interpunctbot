@@ -48,7 +48,7 @@ export function isV2(d: Doc): boolean {
 	return !isModal(d) && ((d.flags ?? 0) & FLAG.V2) !== 0;
 }
 
-export const LIMITS = {
+const LIMITS = {
 	row: 5,
 	sectionTexts: 3,
 	gallery: 10,
@@ -61,7 +61,7 @@ export const LIMITS = {
 let counter = 0;
 
 /** A key no part has yet. */
-export function newKey(): string {
+function newKey(): string {
 	counter += 1;
 	return `k${counter}`;
 }
@@ -159,7 +159,7 @@ export function find(d: Doc, key: string): Place | undefined {
 	return look(null, d);
 }
 
-export function get(d: Doc, key: string): Keyed | undefined {
+function get(d: Doc, key: string): Keyed | undefined {
 	return find(d, key)?.part;
 }
 
@@ -500,7 +500,7 @@ export function dropSpots(base: Doc, x: Keyed, open?: string | null): Doc[] {
 }
 
 /** Every component of the document (not images or options). */
-export function allParts(d: Doc): Part[] {
+function allParts(d: Doc): Part[] {
 	const out: Part[] = [];
 	walk(d.components ?? [], (x) => {
 		if ("type" in x) out.push(x);

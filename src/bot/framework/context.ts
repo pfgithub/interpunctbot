@@ -73,7 +73,7 @@ export type NewChannel = {
 };
 
 /** A channel as Discord has it now (GET /channels/:channel). */
-export type FetchedChannel = {
+type FetchedChannel = {
 	id: string;
 	/** undefined for a DM */
 	guildId: string | undefined;
@@ -138,7 +138,7 @@ export type GuildMember = {
 };
 
 /** The Discord calls handlers may make. Every call goes through the edge's policy. */
-export interface DiscordFacade {
+interface DiscordFacade {
 	send(channelId: string, view: View): Promise<{ id: string }>;
 	/**
 	 * Edits a message the bot sent. A layout replaces a legacy message (its content and
@@ -249,7 +249,7 @@ export interface DiscordFacade {
 }
 
 /** What a collector calls with each reaction or message; an error it throws is reported. */
-export type CollectOpts<T> = {
+type CollectOpts<T> = {
 	/** ends after this many ms (at most 15 minutes, the default) */
 	time?: number;
 	/** instead of `time`: ends once nothing has arrived for this many ms */

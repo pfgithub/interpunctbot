@@ -11,7 +11,7 @@
 
 import type { FakeDiscord, RecordedCall } from "./fake-discord";
 
-export const WIRE_ROUTES = new Set([
+const WIRE_ROUTES = new Set([
 	"POST /channels/:channel_id/messages",
 	"PATCH /channels/:channel_id/messages/:message_id",
 	"POST /interactions/:interaction_id/:token/callback",
@@ -31,7 +31,7 @@ export function elementButton(customId: string): string {
 	return id;
 }
 
-export function normalise(value: unknown, isNew: boolean): unknown {
+function normalise(value: unknown, isNew: boolean): unknown {
 	if (Array.isArray(value)) return value.map((v) => normalise(v, false));
 	if (!value || typeof value !== "object") return value;
 	const out: Record<string, unknown> = {};

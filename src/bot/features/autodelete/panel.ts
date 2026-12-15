@@ -14,7 +14,7 @@
 // Rules made by the old commands open on the same page; saving one makes it a rule of
 // parts (`match`). Autopublish and counting rules can only be deleted here.
 
-import { openSettings } from "../settings/home";
+import { backToSettings } from "../settings/back";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import type {
 	AutodeleteRule,
@@ -796,7 +796,7 @@ export const autodeletePanel = element<State, Msg, InServer>({
 		const d = state.draft;
 		switch (msg.t) {
 			case "settings":
-				return { response: await openSettings(ctx) };
+				return { response: await backToSettings(ctx) };
 			case "filter":
 				return { state: await fresh({ filter: msg.channel, page: 0 }) };
 			case "page":

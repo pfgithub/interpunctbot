@@ -26,17 +26,6 @@ export async function recentPanels(ownerId: string): Promise<PanelListing[]> {
 	return rows.map((r) => ({ ...r, last_updated: Number(r.last_updated) }));
 }
 
-/** Who saved the panel last and when; undefined if there is none by that name. */
-export async function panelListing(
-	ownerId: string,
-	name: string,
-): Promise<PanelListing | undefined> {
-	const [row] = (await panels()
-		.select(["last_updated", "created_by"])
-		.where({ owner_id: ownerId, name })) as Omit<PanelListing, "name">[];
-	return row && { ...row, name, last_updated: Number(row.last_updated) };
-}
-
 export async function loadPanel(
 	ownerId: string,
 	name: string,
@@ -56,36 +45,4 @@ export async function loadPanel(
 				: row.data,
 		lastUpdated: Number(row.last_updated),
 	};
-}
-
-export async function insertPanel(
-	ownerId: string,
-	name: string,
-	createdBy: string,
-	now: number,
-	panel: SavedPanel,
-): Promise<void> {
-	await panels().insert({
-		owner_id: ownerId,
-		name,
-		last_updated: now,
-		created_by: createdBy,
-		data: JSON.stringify(panel),
-	});
-}
-
-export async function overwritePanel(
-	ownerId: string,
-	name: string,
-	createdBy: string,
-	now: number,
-	panel: SavedPanel,
-): Promise<void> {
-	await panels()
-		.where({ owner_id: ownerId, name })
-		.update({
-			last_updated: now,
-			created_by: createdBy,
-			data: JSON.stringify(panel),
-		});
 }
