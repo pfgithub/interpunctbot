@@ -76,7 +76,7 @@ describe("emoji", () => {
 		).toMatchInlineSnapshot(`
 			"<@<user:owner>>, <:error:0> I can\\'t find that role. Mention it, type its exact name, or use its ID.
 			Usage: \`ip!emoji restrict <emoji> <role>\`
-			For example: \`ip!emoji restrict :pog: {Atmention|vip}\`
+			For example: \`ip!emoji restrict :pog: @vip\`
 			[Help: emoji restrict](<https://interpunct.info/help/emoji/restrict>)"
 		`);
 		const noPerms = setup({

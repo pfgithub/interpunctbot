@@ -1,70 +1,11 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`ticket commands > argument errors in the text forms 1`] = `
-"ticket autoclose
-  → <@<user:owner>>, <:error:<id>> Usage: \`ip!ticket autoclose <time>\`
-I need a length of time here, like 10s, 5m or 1h.
-
-More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
-> Command Help: <https://interpunct.info/help/ticket/autoclose>
-> Error Details: <https://interpunct.info/arg/duration/not-found>
-ticket autoclose banana
-  → <@<user:owner>>, <:error:<id>> Usage: \`ip!ticket autoclose <time>\`
-I need a length of time here, like 10s, 5m or 1h.
-
-More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
-> Command Help: <https://interpunct.info/help/ticket/autoclose>
-> Error Details: <https://interpunct.info/arg/duration/not-found>
-ticket deletetime soon
-  → <@<user:owner>>, <:error:<id>> Usage: \`ip!ticket deletetime <time>\`
-I need a length of time here, like 10s, 5m or 1h.
-
-More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
-> Command Help: <https://interpunct.info/help/ticket/deletetime>
-> Error Details: <https://interpunct.info/arg/duration/not-found>
-ticket creatorcanclose maybe
-  → <@<user:owner>>, <:error:<id>> Expected yes | no, got maybe
-Usage: \`ip!ticket creatorcanclose <yes or no>\`
-Pick one of the options listed above.
-
-More info\\: - Choices: \`ip!help /arg/enum\` — Pick one of a command\\'s listed options.
-> Command Help: <https://interpunct.info/help/ticket/creatorcanclose>
-> Error Details: <https://interpunct.info/arg/enum/not-found>
-ticket dmonclose
-  → <@<user:owner>>, <:error:<id>> Expected yes | no
-Usage: \`ip!ticket dmonclose <yes or no>\`
-Pick one of the options listed above.
-
-More info\\: - Choices: \`ip!help /arg/enum\` — Pick one of a command\\'s listed options.
-> Command Help: <https://interpunct.info/help/ticket/dmonclose>
-> Error Details: <https://interpunct.info/arg/enum/not-found>
-ticket transcripts
-  → <@<user:owner>>, <:error:<id>> Usage: \`ip!ticket transcripts <channel>\`
-I need a channel here. Type # and pick the channel, or use its ID.
-
-More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
-> Command Help: <https://interpunct.info/help/ticket/transcripts>
-> Error Details: <https://interpunct.info/arg/channel/not-found>
-ticket transcripts nowhere
-  → <@<user:owner>>, <:error:<id>> Usage: \`ip!ticket transcripts <channel>\`
-I need a channel here. Type # and pick the channel, or use its ID.
-
-More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
-> Command Help: <https://interpunct.info/help/ticket/transcripts>
-> Error Details: <https://interpunct.info/arg/channel/not-found>
-ticket category
-  → <@<user:owner>>, <:error:<id>> I could not find a category with that name. Make sure you have made a category and its permissions look like this: https://i.imgur.com/IgmAku7.png
-ticket invitation
-  → <@<user:owner>>, <:error:<id>> Right click/tap and hold the message you want to use as an invitation message and select Copy Message Link. Then use it \`ip!ticket invitation PASTE\`
-ticket category <#<channel:TICKETS>>
-  → <@<user:owner>>, <:success:<id>> Success! Tickets will be created in the <#<channel:TICKETS>> channel.
-The next step is to create an invitation message.
-- \`ip!ticket invitation <message link>\` — Set the message that members react to to open a ticket.
-More info in \`ip!help ticket setup\`"
-`;
-
 exports[`ticket commands > registers /ticket with these options 1`] = `
 {
+  "contexts": [
+    0,
+  ],
+  "default_member_permissions": "32",
   "description": "Set up tickets: a panel of every ticket setting, with a button to post where members open them.",
   "name": "ticket",
   "type": 1,

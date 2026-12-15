@@ -1,8 +1,7 @@
-// The `ticket …` commands and /ticket: the slash registration, every subcommand's slash
-// answer, permissions, argument errors, the checks of `ticket transcripts` and
-// `ticket invitation`, `ticket disable`'s confirmation, and the ticket controls that
-// tickets.test.ts doesn't cover (🗑️ outside tickets, a closing ticket, the invitation's
-// reactions, transcripts of the bot's own messages).
+// /ticket: the slash registration, who may use it, the panel's checks of the transcripts
+// channel, the category and where it posts the button, Turn tickets off's confirmation, and
+// the ticket controls that tickets.test.ts doesn't cover (🗑️ outside tickets, a closing
+// ticket, Reopen, the invitation's reactions, transcripts of the bot's own messages).
 
 import { describe, expect, it, vi } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
@@ -16,6 +15,8 @@ import {
 	shardOf,
 	snowflake,
 } from "../harness/fake-discord";
+import { bodyText, Panel, untimed, waitForBotText } from "../harness/panels";
+import { postTicketButton } from "../harness/tickets";
 
 const CREATE_CHANNEL = "POST /guilds/:guild_id/channels";
 const EDIT_CHANNEL = "PATCH /channels/:channel_id";
@@ -41,8 +42,18 @@ describe("ticket commands", () => {
 		botRole: { id: string };
 	};
 
-	function setup(
+	/**
+	 * `stored`: ticket settings stored before the bot sees the guild, over those of a server
+	 * that set tickets up before the /ticket panel (an invitation to react on, a welcome
+	 * message, a delete time of a second); without it, tickets aren't set up.
+	 */
+	async function setup(
 		opts: {
+			stored?:
+				| Record<string, unknown>
+				| ((s: {
+						transcripts: FakeChannel;
+				  }) => Record<string, unknown>);
 			botPermissions?: bigint;
 			/** extra overwrites on #config */
 			configOverwrites?: (botRole: string) => object[];
@@ -51,7 +62,7 @@ describe("ticket commands", () => {
 			requestsOverwrites?: (botRole: string) => object[];
 			transcriptsOverwrites?: (botRole: string) => object[];
 		} = {},
-	): Setup {
+	): Promise<Setup> {
 		const guild = t.discord.createGuild({
 			botPermissions: opts.botPermissions,
 		});
@@ -76,12 +87,32 @@ describe("ticket commands", () => {
 		});
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
-		t.discord.deliverGuild(guild);
-		const invitation = t.discord.userSends(
+		const invitation = t.discord.existingMessage(
 			requests,
 			guild.owner,
 			"React 📬 to request a rank.",
 		);
+		const extra =
+			typeof opts.stored === "function"
+				? opts.stored({ transcripts })
+				: opts.stored;
+		if (extra) {
+			const main = {
+				category: category.id,
+				invitation: { channel: requests.id, message: invitation.id },
+				joinmsg: "Please describe your request.",
+				joinmsgMentions: { parse: [], users: [], roles: [] },
+				deletetime: 1000,
+				// the default of a server that never turned it off
+				dm_on_close: true,
+				...extra,
+			};
+			await t.bot.query(
+				"insert into guilds (id, prefix, ticket) values (?, ?, ?)",
+				[guild.id, "ip!", JSON.stringify({ main })],
+			);
+		}
+		t.discord.deliverGuild(guild);
 		return {
 			guild,
 			owner: guild.owner,
@@ -95,46 +126,20 @@ describe("ticket commands", () => {
 		};
 	}
 
-	function inviteLink(s: Setup) {
-		return `https://discord.com/channels/${s.guild.id}/${s.requests.id}/${s.invitation.id}`;
+	/** The ticket settings stored for the guild. */
+	async function stored(s: Setup): Promise<any> {
+		const [row] = await t.bot.query<{ ticket: unknown }>(
+			"select ticket from guilds where id = ?",
+			[s.guild.id],
+		);
+		return row?.ticket == null ? undefined : dbJson(row.ticket).main;
 	}
 
-	/** A text command in #config: every message the bot posts there in answer. */
-	async function say(
-		s: Setup,
-		text: string,
-		user: FakeUser = s.owner,
-		settle = 300,
-	): Promise<string[]> {
-		const start = t.discord.mark();
-		t.discord.userSends(s.config, user, text);
-		await t.discord.waitForBotMessage(s.config, { after: start });
-		await sleep(settle);
-		return t.discord
-			.callsSince(
-				start,
-				(c) =>
-					c.route === POST_MSG && c.params.channel_id === s.config.id,
-			)
-			.map((c) => t.discord.redact(c.body.content));
-	}
-
-	/** The one answer to a text command. */
-	async function cmd(s: Setup, text: string, user: FakeUser = s.owner) {
-		const out = await say(s, text, user, 0);
-		return out[0];
-	}
-
-	async function configure(s: Setup, ...extra: string[]) {
-		for (const c of [
-			"ip!ticket category TICKETS",
-			"ip!ticket invitation " + inviteLink(s),
-			"ip!ticket welcome Please describe your request.",
-			"ip!ticket deletetime 1s",
-			...extra,
-		])
-			expect(await cmd(s, c)).toMatch(/<:success:<id>>/);
-	}
+	/** The private replies among an interaction's `responses` (errors, warnings). */
+	const replies = (responses: any[]) =>
+		responses
+			.filter((r) => r.kind !== "callback" || r.type === 4)
+			.map((r) => t.discord.redact(bodyText(r.data)));
 
 	/** The custom_id of a button on a ticket's first message. */
 	function headerButton(channel: FakeChannel, n: number): string {
@@ -182,7 +187,7 @@ describe("ticket commands", () => {
 	// ---------------------------------------------------------------- the /ticket panel
 
 	/** `user` runs /ticket in the config channel: everything the answer says. */
-	async function panel(s: Setup, user: FakeUser) {
+	async function slashPanel(s: Setup, user: FakeUser) {
 		const i = t.discord.slashCommand(s.config, user, "ticket", []);
 		return JSON.stringify(
 			t.discord.redact(await t.discord.waitForInteractionResponse(i)),
@@ -190,317 +195,226 @@ describe("ticket commands", () => {
 	}
 
 	it("/ticket opens the settings panel, and says what's missing", async () => {
-		const s = setup();
-		const answer = await panel(s, s.owner);
+		const s = await setup();
+		const answer = await slashPanel(s, s.owner);
 		expect(answer).toContain("🎫 Tickets");
 		expect(answer).toContain("Choose a category");
 	});
 
-	it("/ticket needs Manage Server or the bot manager role", async () => {
-		const s = setup();
-		const answer = await panel(s, s.member);
+	it("/ticket needs Manage Server", async () => {
+		const s = await setup();
+		const answer = await slashPanel(s, s.member);
 		expect(answer).not.toContain("🎫 Tickets");
 		expect(answer).toContain("error");
 	});
 
-	// ---------------------------------------------------------------- text forms
+	// ---------------------------------------------------------------- the panel's checks
 
-	it("argument errors in the text forms", async () => {
-		const s = setup();
+	it("the transcripts channel: the panel says when the bot can't see or post in it", async () => {
 		const out: string[] = [];
-		for (const c of [
-			"ticket autoclose",
-			"ticket autoclose banana",
-			"ticket deletetime soon",
-			"ticket creatorcanclose maybe",
-			"ticket dmonclose",
-			"ticket transcripts",
-			"ticket transcripts nowhere",
-			"ticket category",
-			"ticket invitation",
-			`ticket category <#${s.category.id}>`,
-		])
-			out.push(
-				t.discord.redact(c) + "\n  → " + (await cmd(s, "ip!" + c)),
+		for (const deny of [Perm.ViewChannel, Perm.SendMessages, 0n]) {
+			const s = await setup({
+				transcriptsOverwrites: (bot) =>
+					deny ? [{ id: bot, type: 0, allow: 0n, deny }] : [],
+			});
+			const panel = await Panel.open(
+				t.discord,
+				s.config,
+				s.owner,
+				"ip!ticket",
 			);
-		expect(out.join("\n")).toMatchSnapshot();
+			await panel.choose("No transcripts", [s.transcripts.id]);
+			// stored all the same: the server can fix the permissions afterwards
+			expect((await stored(s)).transcripts).toBe(s.transcripts.id);
+			out.push(
+				t.discord.redact(
+					panel.text
+						.split("\n")
+						.filter((l) => l.startsWith("⚠️"))
+						.join("\n"),
+				),
+			);
+		}
+		expect(out).toMatchInlineSnapshot(`
+			[
+			  "⚠️ I can't send messages in <#<channel:transcripts>>, so transcripts won't be copied there.",
+			  "⚠️ I can't send messages in <#<channel:transcripts>>, so transcripts won't be copied there.",
+			  "",
+			]
+		`);
 	});
 
-	it("ticket category: by ID, and in any capitalization", async () => {
-		const s = setup();
-		expect(await cmd(s, `ip!ticket category ${s.category.id}`))
-			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:success:<id>> Success! Tickets will be created in the <#<channel:TICKETS>> channel.
-				The next step is to create an invitation message.
-				- \`ip!ticket invitation <message link>\` — Set the message that members react to to open a ticket.
-				More info in \`ip!help ticket setup\`"
-			`);
-		expect(await cmd(s, `ip!ticket category tickets`))
-			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:success:<id>> Success! Tickets will be created in the <#<channel:TICKETS>> channel.
-				The next step is to create an invitation message.
-				- \`ip!ticket invitation <message link>\` — Set the message that members react to to open a ticket.
-				More info in \`ip!help ticket setup\`"
-			`);
-	});
-
-	it("ticket transcripts: the bot must be able to see and post in the channel", async () => {
-		const noView = setup({
-			transcriptsOverwrites: (bot) => [
-				{ id: bot, type: 0, allow: 0n, deny: Perm.ViewChannel },
-			],
-		});
-		expect(
-			await cmd(
-				noView,
-				`ip!ticket transcripts <#${noView.transcripts.id}>`,
-			),
-		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:<id>> I need permission to read messages in <#<channel:transcripts>>"`,
-		);
-		const noSend = setup({
-			transcriptsOverwrites: (bot) => [
-				{ id: bot, type: 0, allow: 0n, deny: Perm.SendMessages },
-			],
-		});
-		expect(
-			await cmd(
-				noSend,
-				`ip!ticket transcripts <#${noSend.transcripts.id}>`,
-			),
-		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:<id>> I need permission to send messages in <#<channel:transcripts>>"`,
-		);
-	});
-
-	it("ticket invitation: the bot's permissions in the invitation's channel", async () => {
-		const noManage = setup({
-			requestsOverwrites: (bot) => [
-				{ id: bot, type: 0, allow: 0n, deny: Perm.ManageMessages },
-			],
-		});
-		expect(
-			await cmd(noManage, "ip!ticket invitation " + inviteLink(noManage)),
-		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:<id>> In order for me to remove reactions, I need permission to Manage Messages in <#<channel:rank-requests>>."`,
-		);
-		const noReact = setup({
-			requestsOverwrites: (bot) => [
-				{ id: bot, type: 0, allow: 0n, deny: Perm.AddReactions },
-			],
-		});
-		expect(
-			await cmd(noReact, "ip!ticket invitation " + inviteLink(noReact)),
-		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:<id>> In order for me to add reactions, I need permission to Add Reactions in <#<channel:rank-requests>>."`,
-		);
-		const s = setup();
-		expect(
-			await cmd(
-				s,
-				`ip!ticket invitation https://discord.com/channels/${s.guild.id}/123456789012345678/${s.invitation.id}`,
-			),
-		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:<id>> I could not find the channel <#<id>>. Maybe I don't have permission to view it?"`,
-		);
-	});
-
-	it("ticket invitation checks Manage Channels in the ticket category, not the channel it's used in", async () => {
-		// Manage Channels taken away in #config only: accepted, the category is fine
-		const inConfig = setup({
+	it("the category: Manage Channels counts in the category, not in the channel the panel is used in", async () => {
+		const problems = (panel: Panel) =>
+			t.discord.redact(
+				panel.text
+					.split("\n")
+					.filter((l) => l.startsWith("⚠️"))
+					.join("\n"),
+			);
+		// Manage Channels taken away in #config only: the category is fine
+		const inConfig = await setup({
 			botPermissions: ALL_PERMISSIONS & ~Perm.Administrator,
 			configOverwrites: (bot) => [
 				{ id: bot, type: 0, allow: 0n, deny: Perm.ManageChannels },
 			],
 		});
-		await cmd(inConfig, "ip!ticket category TICKETS");
-		expect(
-			await cmd(inConfig, "ip!ticket invitation " + inviteLink(inConfig)),
-		).toMatch(/The ticket invitation message is set!/);
-		// taken away in the category only: refused
-		const inCategory = setup({
+		let panel = await Panel.open(
+			t.discord,
+			inConfig.config,
+			inConfig.owner,
+			"ip!ticket",
+		);
+		await panel.choose("Choose a category", [inConfig.category.id]);
+		expect(problems(panel)).toBe("");
+		expect(panel.button("Open a test ticket")?.disabled).toBe(false);
+		// taken away in the category only: it says so
+		const inCategory = await setup({
 			botPermissions: ALL_PERMISSIONS & ~Perm.Administrator,
+			categoryOverwrites: (bot) => [
+				{ id: bot, type: 0, allow: 0n, deny: Perm.ManageChannels },
+			],
 		});
-		await cmd(inCategory, "ip!ticket category TICKETS");
-		inCategory.category.permission_overwrites.push({
-			id: inCategory.botRole.id,
-			type: 0,
-			allow: 0n,
-			deny: Perm.ManageChannels,
-		});
-		t.discord.dispatch("CHANNEL_UPDATE", {
-			id: inCategory.category.id,
-			guild_id: inCategory.guild.id,
-			type: 4,
-			name: inCategory.category.name,
-			permission_overwrites:
-				inCategory.category.permission_overwrites.map((o) => ({
-					...o,
-					allow: String(o.allow),
-					deny: String(o.deny),
-				})),
-		});
-		await sleep(200);
-		expect(
-			await cmd(
-				inCategory,
-				"ip!ticket invitation " + inviteLink(inCategory),
-			),
-		).toBe(
-			"<@<user:owner>>, <:error:<id>> In order for me to be able to open and close tickets, I need permission to Manage Channels in <#<channel:TICKETS>>.",
+		panel = await Panel.open(
+			t.discord,
+			inCategory.config,
+			inCategory.owner,
+			"ip!ticket",
 		);
-	});
-
-	it("ticket invitation: no reminder to react when the message has reactions", async () => {
-		const s = setup();
-		await cmd(s, "ip!ticket category TICKETS");
-		t.discord.userReacts(s.invitation, s.owner, "🎫");
-		await sleep(300);
-		expect(await cmd(s, "ip!ticket invitation " + inviteLink(s)))
-			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:success:<id>> The ticket invitation message is set!
-				The next step is to set a join message. <@<user:bot>> will send it when a new ticket is created.
-				- \`ip!ticket welcome [message]\` — Set the message sent at the top of every new ticket.
-				More info in \`ip!help ticket setup\`"
-			`);
-	});
-
-	it("createticketbtn needs Manage Server", async () => {
-		const s = setup();
-		expect(
-			await cmd(s, "ip!createticketbtn Ticket", s.member),
-		).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command"`,
+		await panel.choose("Choose a category", [inCategory.category.id]);
+		expect(problems(panel)).toBe(
+			"⚠️ I need **View Channel** and **Manage Channels** in <#<channel:TICKETS>> to make tickets. Turn them on for my role in the category's permissions.",
 		);
+		expect(panel.button("Open a test ticket")?.disabled).toBe(true);
 	});
 
-	it("createticketbtn: the label is the rest of the message, backticked or not", async () => {
-		const s = setup();
-		const labels: string[] = [];
-		for (const c of [
-			"ip!createticketbtn `Open a ticket`",
-			"ip!createticketbtn Open a ticket",
-		]) {
-			const start = t.discord.mark();
-			t.discord.userSends(s.config, s.owner, c);
-			const posted = await t.discord.waitForBotMessage(s.config, {
-				after: start,
-			});
-			labels.push(posted.body.components[0].components[0].label);
-		}
-		expect(labels).toEqual(["Open a ticket", "Open a ticket"]);
-	});
-
-	// ---------------------------------------------------------------- disable
-
-	it("ticket disable: Cancel leaves tickets on", async () => {
-		const s = setup();
-		await configure(s);
-		const start = t.discord.mark();
-		t.discord.userSends(s.config, s.owner, "ip!ticket disable");
-		const prompt = await t.discord.waitForBotMessage(s.config, {
-			after: start,
+	it("Post the button: the form's message and label, in the channel chosen; not where the bot can't post", async () => {
+		const s = await setup({
+			stored: {},
+			transcriptsOverwrites: (bot) => [
+				{ id: bot, type: 0, allow: 0n, deny: Perm.SendMessages },
+			],
 		});
-		const msg = t.discord.botMessagesIn(s.config).at(-1)!;
-		const click = t.discord.clickButton(
-			msg,
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
 			s.owner,
-			prompt.body.components[0].components[1].custom_id,
+			"ip!ticket",
 		);
-		expect(await t.discord.waitForInteractionResponse(click))
-			.toMatchInlineSnapshot(`
-				{
-				  "data": {
-				    "allowed_mentions": {
-				      "parse": [],
-				      "roles": [],
-				      "users": [],
-				    },
-				    "components": [],
-				    "content": "Canceled. Tickets are still on.",
-				  },
-				  "kind": "callback",
-				  "type": 7,
-				}
-			`);
-		await sleep(300);
-		expect(
-			t.discord
-				.callsSince(start, (c) => c.route === POST_MSG)
-				.map((c) => t.discord.redact(c.body.content)),
-		).toMatchInlineSnapshot(`
-			[
-			  "<@<user:owner>>,  Are you sure you want to disable tickets?",
-			]
-		`);
-		const [row] = await t.bot.query<{ ticket: string | null }>(
-			"select ticket from guilds where id = ?",
-			[s.guild.id],
-		);
-		expect(row?.ticket).toBeTruthy();
-	});
-
-	it("ticket disable: only who asked can press the buttons", async () => {
-		const s = setup();
-		await configure(s);
-		const start = t.discord.mark();
-		t.discord.userSends(s.config, s.owner, "ip!ticket disable");
-		const prompt = await t.discord.waitForBotMessage(s.config, {
-			after: start,
+		await panel.press("Post the button");
+		await panel.submit({
+			Channel: [s.requests.id],
+			Message: "Need a rank? Ask here.",
+			Button: "Ask for a rank",
 		});
-		const msg = t.discord.botMessagesIn(s.config).at(-1)!;
-		const disableId = prompt.body.components[0].components[0].custom_id;
-		const stored = async () =>
-			(
-				await t.bot.query<{ ticket: string | null }>(
-					"select ticket from guilds where id = ?",
-					[s.guild.id],
-				)
-			)[0]?.ticket;
-
-		// a member with Manage Server who didn't ask
-		const admin = t.discord.makeUser("admin");
-		s.guild.addMember(admin, [s.guild.addRole("admins", Perm.ManageGuild)]);
-		let click = t.discord.clickButton(msg, admin, disableId);
-		expect(
-			t.discord.redact(await t.discord.waitForInteractionResponse(click)),
-		).toMatchObject({
-			type: 4,
-			data: {
-				content: "<:error:<id>> Only <@<user:owner>> can answer this.",
-				flags: 64,
-			},
-		});
-		// a member without it
-		click = t.discord.clickButton(msg, s.member, disableId);
-		expect(
-			t.discord.redact(await t.discord.waitForInteractionResponse(click)),
-		).toMatchObject({
-			type: 4,
-			data: {
-				content:
-					"<:error:<id>> You need permisison to `Manage Server` to use this command",
-				flags: 64,
-			},
-		});
-		expect(await stored()).toBeTruthy();
-
-		click = t.discord.clickButton(msg, s.owner, disableId);
+		const posted = t.discord.botMessagesIn(s.requests).at(-1)!;
+		expect(posted.content).toBe("Need a rank? Ask here.");
 		expect(
 			t.discord.redact(
-				(await t.discord.waitForInteractionResponse(click)).data
-					.content,
+				(posted.components as any[])[0].components.map(
+					(b: { label: string; emoji: unknown; style: number }) => [
+						b.label,
+						b.emoji,
+						b.style,
+					],
+				),
 			),
-		).toBe("<:success:<id>> Success! Tickets have been disabled.");
-		expect(await stored()).toBeNull();
+		).toEqual([["Ask for a rank", { name: "🎫" }, 1]]);
+		expect((await stored(s)).button).toEqual({
+			channel: s.requests.id,
+			message: posted.id,
+		});
+
+		const start = t.discord.mark();
+		await panel.press("Post the button again");
+		expect(replies(await panel.submit({ Channel: [s.transcripts.id] })))
+			.toMatchInlineSnapshot(`
+			[
+			  "<:warning:0> I can't send messages in <#<channel:transcripts>>. Give my role **View Channel** and **Send Messages** there, then post it again.",
+			]
+		`);
+		expect(
+			t.discord.callsSince(
+				start,
+				(c) =>
+					c.route === POST_MSG &&
+					c.params.channel_id === s.transcripts.id,
+			),
+		).toEqual([]);
+		expect((await stored(s)).button.channel).toBe(s.requests.id);
+	});
+
+	// ---------------------------------------------------------------- Turn tickets off
+
+	/** The owner presses the panel's Turn tickets off: its private confirmation. */
+	async function turnOff(s: Setup): Promise<Panel> {
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		await panel.press("Turn tickets off");
+		return new Panel(
+			t.discord,
+			t.discord.botMessagesIn(s.config).at(-1)!,
+			s.owner,
+		);
+	}
+
+	it("Turn tickets off: Cancel leaves tickets on", async () => {
+		const s = await setup({ stored: {} });
+		t.discord.storeInteractionReplies = true;
+		try {
+			const confirm = await turnOff(s);
+			await confirm.press("Cancel");
+			expect(confirm.text).toBe("Canceled. Tickets are still on.");
+		} finally {
+			t.discord.storeInteractionReplies = false;
+		}
+		expect(await stored(s)).toBeTruthy();
+	});
+
+	it("Turn tickets off: only who asked can answer", async () => {
+		const s = await setup({ stored: {} });
+		t.discord.storeInteractionReplies = true;
+		try {
+			const confirm = await turnOff(s);
+			// a member with Manage Server who didn't ask
+			const admin = t.discord.makeUser("admin");
+			s.guild.addMember(admin, [
+				s.guild.addRole("admins", Perm.ManageGuild),
+			]);
+			expect(replies(await confirm.press("Turn tickets off", admin)))
+				.toMatchInlineSnapshot(`
+				[
+				  "Only <@<user:owner>> can answer this. To turn tickets off yourself, use </ticket:<id>>.",
+				]
+			`);
+			// a member without it
+			expect(replies(await confirm.press("Turn tickets off", s.member)))
+				.toMatchInlineSnapshot(`
+				[
+				  "<:error:0> You need the **Manage Server** permission to do that.",
+				]
+			`);
+			expect(await stored(s)).toBeTruthy();
+
+			await confirm.press("Turn tickets off");
+			expect(t.discord.redact(confirm.text)).toBe(
+				"Tickets are off. To set them up again, use </ticket:<id>>.",
+			);
+		} finally {
+			t.discord.storeInteractionReplies = false;
+		}
+		expect(await stored(s)).toBeUndefined();
 	});
 
 	// ---------------------------------------------------------------- the controls
 
 	it("🗑️ in a channel of the category that isn't a ticket does nothing", async () => {
-		const s = setup();
+		const s = await setup({ stored: {} });
 		const other = s.guild.addChannel("rules", { parent_id: s.category.id });
-		await configure(s);
 		const msg = t.discord.userSends(other, s.owner, "the rules");
 		const start = t.discord.mark();
 		t.discord.userReacts(msg, s.owner, "🗑️");
@@ -511,8 +425,7 @@ describe("ticket commands", () => {
 	});
 
 	it("🗑️ on a closing ticket does nothing; after a restart lost its delete, it schedules it again", async () => {
-		const s = setup();
-		await configure(s, "ip!ticket deletetime 3s");
+		const s = await setup({ stored: { deletetime: 3000 } });
 		const { channel, header } = await openTicket(s);
 		let start = t.discord.mark();
 		t.discord.userReacts(header, s.owner, "🗑️");
@@ -533,7 +446,8 @@ describe("ticket commands", () => {
 				.map((c) =>
 					t.discord.redact([
 						c.route,
-						c.body?.name ?? c.body?.content,
+						c.body?.name ??
+							(c.body ? untimed(bodyText(c.body)) : null),
 					]),
 				);
 		start = t.discord.mark();
@@ -555,21 +469,20 @@ describe("ticket commands", () => {
 		expect(calls()).toEqual([
 			[
 				"POST /channels/:channel_id/messages",
-				"Ticket closed by <@<user:member>>. This channel will be deleted in 3 seconds.",
+				"🔒 Closed by <@<user:member>>. This channel is deleted <t:…:R>.",
 			],
 			["DELETE /channels/:channel_id", null],
 		]);
 	});
 
 	it("a delete of a minute or more is stored and happens after a restart", async () => {
-		const s = setup();
-		await configure(s, "ip!ticket deletetime 10min");
+		const s = await setup({ stored: { deletetime: 10 * 60_000 } });
 		const { channel, header } = await openTicket(s);
 		let start = t.discord.mark();
 		t.discord.userReacts(header, s.owner, "🗑️");
-		await t.discord.waitForBotMessage(channel, {
+		await waitForBotText(t.discord, channel, {
 			after: start,
-			match: /^Ticket closed/,
+			match: /^🔒 Closed/,
 		});
 		const search = "TICKET_DELETE:" + channel.id;
 		await vi.waitFor(async () => {
@@ -606,12 +519,9 @@ describe("ticket commands", () => {
 	});
 
 	it("the header's Close button closes the ticket, with the 🗑️ checks", async () => {
-		const s = setup();
-		await configure(
-			s,
-			"ip!ticket creatorcanclose no",
-			"ip!ticket deletetime 5min",
-		);
+		const s = await setup({
+			stored: { creator_cannot_close: true, deletetime: 5 * 60_000 },
+		});
 		const { channel, header } = await openTicket(s);
 		const closeId = headerButton(channel, 0);
 		const press = async (user: FakeUser) => {
@@ -629,28 +539,63 @@ describe("ticket commands", () => {
 		await sleep(200);
 		expect((await press(s.member)).data).toMatchObject({
 			content:
-				"<:error:<id>> You cannot close your own ticket after sending messages in it.",
+				"<:error:0> You cannot close your own ticket after sending messages in it.",
 			flags: 64,
 		});
 		// staff
 		const start = t.discord.mark();
 		expect(await press(s.owner)).toMatchObject({ type: 6 });
-		const notice = await t.discord.waitForBotMessage(channel, {
+		const notice = await waitForBotText(t.discord, channel, {
 			after: start,
-			match: /^Ticket closed/,
+			match: /^🔒 Closed/,
 		});
-		expect(t.discord.redact(notice.body.content)).toBe(
-			"Ticket closed by <@<user:owner>>. This channel will be deleted in 5 minutes.",
+		expect(t.discord.redact(untimed(bodyText(notice.body)))).toBe(
+			"🔒 Closed by <@<user:owner>>. This channel is deleted <t:…:R>.",
 		);
 		await sleep(300);
 		expect((await press(s.owner)).data).toMatchObject({
-			content: "<:error:<id>> This ticket is already closing.",
+			content: "<:error:0> This ticket is already closing.",
 		});
 	});
 
+	it("Reopen on the closed notice brings the ticket back, and it isn't deleted", async () => {
+		const s = await setup({ stored: { deletetime: 3000 } });
+		const { channel, header } = await openTicket(s);
+		let start = t.discord.mark();
+		t.discord.clickButton(header, s.owner, headerButton(channel, 0));
+		await waitForBotText(t.discord, channel, {
+			after: start,
+			match: /^🔒 Closed/,
+		});
+		expect(channel.name).toBe("closing-ticket-" + s.member.id);
+		const notice = new Panel(
+			t.discord,
+			t.discord.botMessagesIn(channel).at(-1)!,
+			s.member,
+		);
+		start = t.discord.mark();
+		await notice.press("Reopen");
+		expect(t.discord.redact(notice.text)).toBe(
+			"🔓 Reopened by <@<user:member>>.",
+		);
+		expect(channel.name).toBe("ticket-" + s.member.id);
+		expect(t.discord.redact((channel as { topic?: string }).topic)).toBe(
+			"+ <@<user:member>>'s ticket",
+		);
+		// the delete was due 3 seconds after the close: it deletes nothing
+		await sleep(3500);
+		expect(
+			t.discord.callsSince(
+				start,
+				(c) =>
+					c.route === DELETE_CHANNEL &&
+					c.params.channel_id === channel.id,
+			),
+		).toEqual([]);
+	});
+
 	it("the header's Claim button (self-assign on): anyone but the creator", async () => {
-		const s = setup();
-		await configure(s);
+		const s = await setup({ stored: {} });
 		const row = (
 			await t.bot.query<{ ticket: string }>(
 				"select ticket from guilds where id = ?",
@@ -673,7 +618,7 @@ describe("ticket commands", () => {
 			t.discord.redact(await t.discord.waitForInteractionResponse(click))
 				.data,
 		).toMatchObject({
-			content: "<:error:<id>> You can't claim your own ticket.",
+			content: "<:error:0> You can't claim your own ticket.",
 			flags: 64,
 		});
 		const start = t.discord.mark();
@@ -691,8 +636,7 @@ describe("ticket commands", () => {
 	});
 
 	it("a header button posted before a restart still works after it", async () => {
-		const s = setup();
-		await configure(s);
+		const s = await setup({ stored: {} });
 		const { channel, header } = await openTicket(s);
 		const closeId = headerButton(channel, 0);
 		await t.bot.restart();
@@ -707,8 +651,7 @@ describe("ticket commands", () => {
 	});
 
 	it("the invitation: the first reaction is copied by the bot; with others there, it isn't", async () => {
-		const s = setup();
-		await configure(s);
+		const s = await setup({ stored: {} });
 		await openTicket(s);
 		const other = t.discord.makeUser("other");
 		s.guild.addMember(other);
@@ -735,8 +678,9 @@ describe("ticket commands", () => {
 	});
 
 	it("transcripts copy the bot's own messages and attachments", async () => {
-		const s = setup();
-		await configure(s, `ip!ticket transcripts <#${s.transcripts.id}>`);
+		const s = await setup({
+			stored: (c) => ({ transcripts: c.transcripts.id }),
+		});
 		const start = t.discord.mark();
 		await openTicket(s);
 		await sleep(500);
@@ -764,8 +708,9 @@ describe("ticket commands", () => {
 			body: "PNGDATA",
 			contentType: "image/png",
 		});
-		const s = setup();
-		await configure(s, `ip!ticket transcripts <#${s.transcripts.id}>`);
+		const s = await setup({
+			stored: (c) => ({ transcripts: c.transcripts.id }),
+		});
 		const { channel } = await openTicket(s);
 		await sleep(300);
 		const start = t.discord.mark();
@@ -836,8 +781,9 @@ describe("ticket commands", () => {
 	});
 
 	it("without an invitation set, transcripts, the first message and 🗑️ still work", async () => {
-		const s = setup();
-		await configure(s, `ip!ticket transcripts <#${s.transcripts.id}>`);
+		const s = await setup({
+			stored: (c) => ({ transcripts: c.transcripts.id }),
+		});
 		// a ticket from before; the server then dropped the invitation (only possible in
 		// the database: no command unsets it)
 		const { channel, header } = await openTicket(s);
@@ -870,17 +816,16 @@ describe("ticket commands", () => {
 				c.params.channel_id === channel.id,
 			{ after: start },
 		);
-		// the DM names the server: there's no invitation channel to link
+		// the DM names the server
 		const dm = t.discord.dmChannelFor(s.member);
 		const msg = await t.discord.waitForBotMessage(dm, { after: start });
 		expect(t.discord.redact(msg.body.content)).toBe(
-			"Your ticket in test guild was closed by <@<user:owner>>.",
+			"Your ticket on **test guild** was closed by <@<user:owner>>.",
 		);
 	});
 
 	it("a transcripts or old logs channel in another server gets nothing", async () => {
-		const s = setup();
-		await configure(s);
+		const s = await setup({ stored: {} });
 		const other = t.discord.createGuild();
 		const elsewhere = other.addChannel("elsewhere");
 		t.discord.deliverGuild(other);
@@ -919,8 +864,9 @@ describe("ticket commands", () => {
 	});
 
 	it("the welcome message fills in {Mention} and {Name}", async () => {
-		const s = setup();
-		await configure(s, "ip!ticket welcome Hi {Mention} ({Name})!");
+		const s = await setup({
+			stored: { joinmsg: "Hi {Mention} ({Name})!" },
+		});
 		const { header } = await openTicket(s);
 		expect(t.discord.redact(header.content)).toBe(
 			"<@<user:member>>, Hi <@<user:member>> (member)!",
@@ -928,16 +874,13 @@ describe("ticket commands", () => {
 	});
 
 	it("two quick presses of the ticket button create one channel", async () => {
-		const s = setup();
-		await configure(s);
-		let start = t.discord.mark();
-		t.discord.userSends(s.config, s.owner, "ip!createticketbtn Ticket");
-		const posted = await t.discord.waitForBotMessage(s.config, {
-			after: start,
-		});
-		const button = t.discord.botMessagesIn(s.config).at(-1)!;
-		const id = posted.body.components[0].components[0].custom_id;
-		start = t.discord.mark();
+		const s = await setup({ stored: {} });
+		const { button, customId: id } = await postTicketButton(
+			t.discord,
+			s.config,
+			s.owner,
+		);
+		const start = t.discord.mark();
 		const a = t.discord.clickButton(button, s.member, id);
 		const b = t.discord.clickButton(button, s.member, id);
 		const first = await t.discord.waitForInteractionResponse(a, { nth: 1 });
@@ -947,7 +890,14 @@ describe("ticket commands", () => {
 		expect(
 			t.discord.callsSince(start, (c) => c.route === CREATE_CHANNEL),
 		).toHaveLength(1);
-		expect(second.data.content).toBe(first.data.content);
+		const channel = t.discord.channelNamed(
+			s.guild,
+			"ticket-" + s.member.id,
+		)!;
+		expect([first.data.content, second.data.content]).toEqual([
+			`Your ticket is open: <#${channel.id}>.`,
+			`You have a ticket open already: <#${channel.id}>.`,
+		]);
 	});
 });
 
@@ -1008,22 +958,24 @@ describe("ticket close with two bot processes", () => {
 		const header = t.discord.botMessagesIn(channel)[0]!;
 
 		// the ten minutes pass: process 0 closes the ticket
+		// the autoclose, and its warning 2.5 minutes before
 		const search = "TICKET_AUTOCLOSE:" + channel.id;
+		let rows: { id: number }[] = [];
 		await vi.waitFor(async () => {
-			const rows = await t.bot.query(
-				"select id from timed_events where search = ?",
+			rows = await t.bot.query<{ id: number }>(
+				"select id from timed_events where search = ? order by time desc",
 				[search],
 			);
-			expect(rows).toHaveLength(1);
+			expect(rows).toHaveLength(2);
 		});
 		start = t.discord.mark();
-		await t.bot.query("update timed_events set time = ? where search = ?", [
+		await t.bot.query("update timed_events set time = ? where id = ?", [
 			Date.now() - 1000,
-			search,
+			rows[0]!.id,
 		]);
-		await t.discord.waitForBotMessage(channel, {
+		await waitForBotText(t.discord, channel, {
 			after: start,
-			match: /^Ticket closed/,
+			match: /^🔒 Closed/,
 		});
 		// staff press 🗑️ while it waits to be deleted (in process 1)
 		t.discord.userReacts(header, guild.owner, "🗑️");
@@ -1036,12 +988,9 @@ describe("ticket close with two bot processes", () => {
 						c.route === POST_MSG &&
 						c.params.channel_id === channel.id,
 				)
-				.map((c) => t.discord.redact(c.body.content)),
-		).toMatchInlineSnapshot(`
-			[
-			  "10 minutes inactivity",
-			  "Ticket closed by <@<user:member>> for inactivity. This channel will be deleted in 5 minutes.",
-			]
-		`);
+				.map((c) => untimed(bodyText(c.body))),
+		).toEqual([
+			"🔒 Closed because nothing was written in it for 10 minutes. This channel is deleted <t:…:R>.",
+		]);
 	});
 });
