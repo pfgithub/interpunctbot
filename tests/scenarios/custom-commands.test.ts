@@ -325,6 +325,16 @@ describe("custom commands and quote lists", () => {
 				`);
 		});
 
+		it("KNOWN BUG: a name that starts with another stored first never runs", async () => {
+			const s = await setup({ hello: "hi", "hello world": "hi world" });
+			expect(await run(s.general, s.member, "ip!hello world"))
+				.toMatchInlineSnapshot(`
+					[
+					  "<@<user:member>>, <:error:0> No args.",
+					]
+				`);
+		});
+
 		it("a saved reply with no text replies with nothing", async () => {
 			const s = await setup({ empty: "" });
 			expect(await run(s.general, s.member, "ip!empty"))
