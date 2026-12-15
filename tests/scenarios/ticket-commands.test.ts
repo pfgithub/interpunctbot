@@ -258,7 +258,7 @@ describe("ticket commands", () => {
 		expect(await stored(s)).toBeTruthy();
 	});
 
-	it("KNOWN BUG: Turn tickets off: a presser who lost Manage Roles since can still answer", async () => {
+	it("Turn tickets off: a presser who lost Manage Roles since can't answer", async () => {
 		const s = await setup({ stored: {} });
 		const modRole = s.guild.addRole(
 			"mod",
@@ -285,11 +285,15 @@ describe("ticket commands", () => {
 				Perm.ManageGuild | Perm.ManageChannels,
 			);
 			await sleep(100);
-			await confirm.press("Turn tickets off");
+			expect(
+				t.discord.redact(
+					replies(await confirm.press("Turn tickets off")).join("\n"),
+				),
+			).toContain("Manage Roles");
 		} finally {
 			t.discord.storeInteractionReplies = false;
 		}
-		expect(await stored(s)).toBeUndefined();
+		expect(await stored(s)).toBeTruthy();
 	});
 
 	it("Turn tickets off: only who asked can answer", async () => {
@@ -297,10 +301,13 @@ describe("ticket commands", () => {
 		t.discord.storeInteractionReplies = true;
 		try {
 			const confirm = await turnOff(s);
-			// a member with Manage Server who didn't ask
+			// a member who may turn tickets off but didn't ask
 			const admin = t.discord.createUser("admin");
 			s.guild.addMember(admin, [
-				s.guild.addRole("admins", Perm.ManageGuild),
+				s.guild.addRole(
+					"admins",
+					Perm.ManageGuild | Perm.ManageChannels | Perm.ManageRoles,
+				),
 			]);
 			expect(replies(await confirm.press("Turn tickets off", admin)))
 				.toMatchInlineSnapshot(`
