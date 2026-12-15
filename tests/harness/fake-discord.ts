@@ -3061,7 +3061,7 @@ export function messageText(body: {
 	content?: string;
 	components?: unknown[];
 }): string {
-	return body.content ?? textDisplays(body.components ?? []).join("\n");
+	return body.content || textDisplays(body.components ?? []).join("\n");
 }
 
 /** The text of every text display in a components v2 message's components. */
