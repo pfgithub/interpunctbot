@@ -386,7 +386,7 @@ describe("ticket commands", () => {
 				);
 		start = t.discord.mark();
 		t.discord.userReacts(header, s.member, "🗑️");
-		await sleep(500);
+		await t.discord.eventsHandled();
 		expect(calls()).toEqual([]);
 
 		// a delete under a minute is a timer, lost on a restart; 🗑️ schedules it again
@@ -429,7 +429,7 @@ describe("ticket commands", () => {
 		// a 🗑️ while it waits doesn't close it again
 		start = t.discord.mark();
 		t.discord.userReacts(header, s.member, "🗑️");
-		await sleep(500);
+		await t.discord.eventsHandled();
 		expect(
 			t.discord.callsSince(
 				start,
