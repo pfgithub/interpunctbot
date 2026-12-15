@@ -85,7 +85,7 @@ export function runQuoteList(
 		// quotes isn't empty and index is clamped into it; split returns at least one part
 		const [quote = "", author] = quotes[index]!.split(" - ");
 		const position = `${index + 1}/${quotes.length}`;
-		const deleteAfter = query.quickread ? QUICKREAD_MS : undefined;
+		const deleteAfterMs = query.quickread ? QUICKREAD_MS : undefined;
 
 		const perms = ctx.guilds.botPermissionsFor(ctx.channelId);
 		if (hasPermissions(perms, P.EmbedLinks) !== false)
@@ -101,7 +101,7 @@ export function runQuoteList(
 						}),
 					],
 				},
-				{ deleteAfter },
+				{ deleteAfterMs },
 			);
 		return reply(
 			raw(
@@ -110,7 +110,7 @@ export function runQuoteList(
 					.map((l) => `> *${l}*`)
 					.join("\n")}\n${position}`,
 			),
-			{ deleteAfter },
+			{ deleteAfterMs },
 		);
 	});
 }

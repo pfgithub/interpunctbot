@@ -108,11 +108,11 @@ describe("text fallbacks", () => {
 		expect(h.sent).toHaveLength(1);
 	});
 
-	it("a deferred answer shows typing first; deleteAfter deletes the reply after that long", async () => {
+	it("a deferred answer shows typing first; deleteAfterMs deletes the reply after that long", async () => {
 		const h = await fwHarness([
 			feature("quick", () =>
 				defer("public", async () =>
-					reply("a quote", { deleteAfter: 20 }),
+					reply("a quote", { deleteAfterMs: 20 }),
 				),
 			),
 		]);
@@ -128,12 +128,12 @@ describe("text fallbacks", () => {
 		expect(h.sent[2]).toEqual({ delete: ["20", ["999"]] });
 	});
 
-	it("deleteAfter deletes each part of a split reply on its own (a bulk delete needs Manage Messages)", async () => {
+	it("deleteAfterMs deletes each part of a split reply on its own (a bulk delete needs Manage Messages)", async () => {
 		const long = Array.from({ length: 3 }, () => "x".repeat(1500)).join(
 			"\n",
 		);
 		const h = await fwHarness([
-			feature("quick", () => reply(long, { deleteAfter: 1 })),
+			feature("quick", () => reply(long, { deleteAfterMs: 1 })),
 		]);
 		await h.fallback("x");
 		expect(h.sent.map((s) => Object.keys(s)[0])).toEqual([

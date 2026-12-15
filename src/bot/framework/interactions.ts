@@ -722,8 +722,8 @@ async function sendReply(
 	r: Extract<Response, { kind: "reply" }>,
 ): Promise<void> {
 	if (r.onSent) throw new Error("onSent: only text command replies have it");
-	if (r.deleteAfter !== undefined)
-		throw new Error("deleteAfter is for text command replies");
+	if (r.deleteAfterMs !== undefined)
+		throw new Error("deleteAfterMs is for text command replies");
 	// a tone puts its marker before the text
 	const shown = r.tone
 		? prefixView(r.message, raw(MARKERS[r.tone][0] + " "))
