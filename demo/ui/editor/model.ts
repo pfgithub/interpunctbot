@@ -11,6 +11,10 @@ import {
 	type Component,
 	type Embed,
 } from "../../flow/view.ts";
+import {
+	MAX_ROW_BUTTONS,
+	MAX_SELECT_OPTIONS,
+} from "../../../src/bot/framework/limits.ts";
 
 /** A gallery's image, or a select's option. */
 export type Item = {
@@ -48,11 +52,12 @@ export function isV2(d: Doc): boolean {
 	return !isModal(d) && ((d.flags ?? 0) & FLAG.V2) !== 0;
 }
 
+/** Discord's limits on how many parts a part holds. */
 const LIMITS = {
-	row: 5,
+	row: MAX_ROW_BUTTONS,
 	sectionTexts: 3,
 	gallery: 10,
-	options: 25,
+	options: MAX_SELECT_OPTIONS,
 };
 
 // ---------------------------------------------------------------- keys
@@ -132,30 +137,7 @@ export type Place = {
 };
 
 export function find(d: Doc, key: string): Place | undefined {
-	const look = (
-		owner: Part | null,
-		o: Record<string, unknown>,
-	): Place | undefined => {
-		for (const f of LISTS) {
-			const list = o[f];
-			if (!Array.isArray(list)) continue;
-			for (let i = 0; i < list.length; i++) {
-				const x = list[i] as Keyed;
-				if (x._k === key) return { owner, field: f, index: i, part: x };
-				const inner = look(x as Part, x);
-				if (inner) return inner;
-			}
-		}
-		for (const f of SINGLES) {
-			const x = o[f] as Keyed | undefined;
-			if (!x || typeof x !== "object") continue;
-			if (x._k === key) return { owner, field: f, index: -1, part: x };
-			const inner = look(x as Part, x);
-			if (inner) return inner;
-		}
-		return undefined;
-	};
-	return look(null, d);
+	return locate(d, key)?.place;
 }
 
 function get(d: Doc, key: string): Keyed | undefined {
@@ -164,29 +146,43 @@ function get(d: Doc, key: string): Keyed | undefined {
 
 /** A part's path in the JSON ("components/0/accessory"), as the inspector names parts. */
 export function pathOf(d: Doc, key: string): string | undefined {
-	const go = (o: Record<string, unknown>, at: string): string | undefined => {
-		for (const f of LISTS) {
-			const list = o[f];
+	return locate(d, key)?.path;
+}
+
+/** Where the part with `key` is, and its path in the JSON. */
+function locate(
+	d: Doc,
+	key: string,
+): { place: Place; path: string } | undefined {
+	const look = (
+		owner: Part | null,
+		o: Record<string, unknown>,
+		at: string,
+	): { place: Place; path: string } | undefined => {
+		for (const field of LISTS) {
+			const list = o[field];
 			if (!Array.isArray(list)) continue;
-			for (let i = 0; i < list.length; i++) {
-				const x = list[i] as Keyed;
-				const p = `${at}${f}/${i}`;
-				if (x._k === key) return p;
-				const inner = go(x, `${p}/`);
+			for (let index = 0; index < list.length; index++) {
+				const part = list[index] as Keyed;
+				const path = `${at}${field}/${index}`;
+				if (part._k === key)
+					return { place: { owner, field, index, part }, path };
+				const inner = look(part as Part, part, `${path}/`);
 				if (inner) return inner;
 			}
 		}
-		for (const f of SINGLES) {
-			const x = o[f] as Keyed | undefined;
-			if (!x || typeof x !== "object") continue;
-			const p = `${at}${f}`;
-			if (x._k === key) return p;
-			const inner = go(x, `${p}/`);
+		for (const field of SINGLES) {
+			const part = o[field] as Keyed | undefined;
+			if (!part || typeof part !== "object") continue;
+			const path = `${at}${field}`;
+			if (part._k === key)
+				return { place: { owner, field, index: -1, part }, path };
+			const inner = look(part as Part, part, `${path}/`);
 			if (inner) return inner;
 		}
 		return undefined;
 	};
-	return go(d, "");
+	return look(null, d, "");
 }
 
 /** The key of the part at a path, if there is one. */

@@ -4,6 +4,10 @@
 // fetches arrive here too (no-network.cjs) and are answered from `external`.
 
 import type http from "node:http";
+import {
+	InteractionResponseType,
+	RESTJSONErrorCodes,
+} from "discord-api-types/v10";
 import type { FakeDiscord } from "../fake-discord.ts";
 import {
 	DiscordError,
@@ -21,7 +25,6 @@ import { textOf } from "./text.ts";
 type Route = {
 	key: FakeRoute;
 	method: string;
-	template: string;
 	regex: RegExp;
 	keys: string[];
 	handler: RouteHandler;
@@ -59,7 +62,6 @@ export class Rest {
 		this.routes.push({
 			key,
 			method,
-			template,
 			regex,
 			keys,
 			handler: handler as RouteHandler,
@@ -209,19 +211,12 @@ export class Rest {
 				fake.refuseRoutes.set(route, refuse - 1);
 				throw new DiscordError(
 					400,
-					50035,
+					RESTJSONErrorCodes.InvalidFormBodyOrContentType,
 					"Invalid Form Body: refused by the test",
 				);
 			}
-			if (MESSAGE_ROUTES.has(route)) {
-				// interaction callbacks carry the message in `data` (types 4 and 7)
-				const msgBody = route.endsWith("/callback")
-					? [4, 7].includes(body?.type)
-						? body.data
-						: undefined
-					: body;
-				this.checkPings(route, msgBody);
-			}
+			if (MESSAGE_ROUTES.has(route))
+				this.checkPings(route, messageOf(route, body));
 			return await match.handler({
 				params: call.params,
 				query: call.query,
@@ -255,6 +250,18 @@ export class Rest {
 				allowed_mentions: body.allowed_mentions,
 			});
 	}
+}
+
+/** interaction callbacks that carry a message in `data` */
+const MESSAGE_CALLBACKS: readonly unknown[] = [
+	InteractionResponseType.ChannelMessageWithSource,
+	InteractionResponseType.UpdateMessage,
+];
+
+/** The message a message route's body sends: an interaction callback's `data`, if any. */
+function messageOf(route: FakeRoute, body: SentJson): SentJson {
+	if (!route.endsWith("/callback")) return body;
+	return MESSAGE_CALLBACKS.includes(body?.type) ? body.data : undefined;
 }
 
 /**

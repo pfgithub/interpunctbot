@@ -7,6 +7,7 @@ import {
 	assignKeys,
 	dropSpots,
 	find,
+	pathOf,
 	remove,
 	stripKeys,
 	without,
@@ -72,6 +73,24 @@ describe("keys", () => {
 			(d.components?.[1]?.items?.[0] as { _k?: string })._k,
 		).toBeDefined();
 		expect(JSON.stringify(stripKeys(d))).not.toContain("_k");
+	});
+});
+
+describe("finding parts", () => {
+	it("names where a part is, and its path in the JSON", () => {
+		const d = v2(text("a"), {
+			_k: "c",
+			type: C.CONTAINER,
+			components: [section("s", [text("t")], button("b"))],
+		});
+		expect(find(d, "t")).toMatchObject({ field: "components", index: 0 });
+		expect(find(d, "t")?.owner?._k).toBe("s");
+		expect(find(d, "b")).toMatchObject({ field: "accessory", index: -1 });
+		expect(find(d, "c")?.owner).toBeNull();
+		expect(pathOf(d, "a")).toBe("components/0");
+		expect(pathOf(d, "t")).toBe("components/1/components/0/components/0");
+		expect(pathOf(d, "b")).toBe("components/1/components/0/accessory");
+		expect(pathOf(d, "nothing")).toBeUndefined();
 	});
 });
 

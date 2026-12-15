@@ -8,6 +8,7 @@ import {
 	InteractionResponseType,
 	InteractionType,
 	MessageType,
+	OverwriteType,
 } from "discord-api-types/v10";
 import {
 	ALL_PERMISSIONS,
@@ -93,7 +94,6 @@ export function optionKind(type: number): EntityKind {
 	return OPTION_KINDS.get(type) ?? "user";
 }
 
-/** What the fake's names say an id is, as the view's names say it. */
 /** The fake's kinds of names (FakeName) as messages name them; a guild isn't one. */
 const NAME_KINDS = new Map<FakeName["kind"], NameKind>([
 	["user", "user"],
@@ -243,7 +243,7 @@ export class FlowSession {
 			this.roles.set(r.name, role);
 		}
 		if (w.botRoleOnTop) {
-			this.botRole().position =
+			g.botRole.position =
 				Math.max(...g.roles.map((r) => r.position)) + 1;
 		}
 		for (const u of users) {
@@ -300,14 +300,6 @@ export class FlowSession {
 		return r;
 	}
 
-	/** The bot's own role (the fake gives it the bot's name). */
-	private botRole(): FakeRole {
-		const name = this.discord.botUser.username;
-		const r = this.guild.roles.find((x) => x.name === name);
-		if (!r) throw new Error(`the bot has no role "${name}"`);
-		return r;
-	}
-
 	/** Adds a world channel (after delivery, a channel someone made: CHANNEL_CREATE). */
 	private addChannel(c: WorldChannel): FakeChannel {
 		return this.guild.addChannel(c.name, {
@@ -326,15 +318,12 @@ export class FlowSession {
 		}));
 	}
 
-	private overwriteTarget(name: string): { id: string; type: 0 | 1 } {
-		if (name === "@everyone") return { id: this.guild.id, type: 0 };
-		if (name === "@bot")
-			return {
-				id: this.botRole().id,
-				type: 0,
-			};
-		if (this.roles.has(name)) return { id: this.role(name).id, type: 0 };
-		return { id: this.user(name).id, type: 1 };
+	private overwriteTarget(name: string): { id: string; type: OverwriteType } {
+		const role = OverwriteType.Role;
+		if (name === "@everyone") return { id: this.guild.id, type: role };
+		if (name === "@bot") return { id: this.guild.botRole.id, type: role };
+		if (this.roles.has(name)) return { id: this.role(name).id, type: role };
+		return { id: this.user(name).id, type: OverwriteType.Member };
 	}
 
 	/** The channel called `name` (templates expanded; `*` matches anything), newest first. */
@@ -458,6 +447,15 @@ export class FlowSession {
 				: meta?.interacted_message_id;
 		const replied = refId ? d.messages.get(refId) : undefined;
 		const pings = d.pingsOf(m);
+		const replyView = (r: FakeMessage | undefined): ViewMessage["reply"] =>
+			r && !r.deleted
+				? {
+						author: nameOf(r.author.id, r.author.username),
+						bot: !!r.author.bot,
+						content: r.content,
+						ping: pings.users.includes(r.author.id),
+					}
+				: { deleted: true };
 		return {
 			id: m.id,
 			channelId: m.channel_id,
@@ -492,24 +490,7 @@ export class FlowSession {
 						},
 					}
 				: {}),
-			...(refId
-				? {
-						reply:
-							replied && !replied.deleted
-								? {
-										author: nameOf(
-											replied.author.id,
-											replied.author.username,
-										),
-										bot: !!replied.author.bot,
-										content: replied.content,
-										ping: pings.users.includes(
-											replied.author.id,
-										),
-									}
-								: { deleted: true as const },
-					}
-				: {}),
+			...(refId ? { reply: replyView(replied) } : {}),
 			pings,
 			timestamp: m.timestamp,
 			type: m.type,
