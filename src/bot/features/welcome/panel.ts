@@ -57,6 +57,7 @@ import {
 	cantPostIn,
 	presserCantPostIn,
 	manageServer,
+	designTexts,
 	fillMember,
 	tooLongToPost,
 } from "../../framework";
@@ -436,9 +437,9 @@ function postedText(m: FetchedMessage): string | undefined {
 type Posted = {
 	w: Which;
 	side: Side;
-	/** what {Mention} and {Name} were in it */
-	mention: string;
-	name: string;
+	/** what {Mention} and {Name} were in it (undefined: its text didn't have them) */
+	mention?: string;
+	name?: string;
 };
 
 /** If `m` is the welcome or goodbye message as it was posted: which one, and for whom. */
@@ -456,13 +457,7 @@ async function postedMemberMessage(
 			side.design ? designGist(side.design) : side.message,
 			text,
 		);
-		if (found)
-			return {
-				w,
-				side,
-				mention: found.mention ?? "",
-				name: found.name ?? "",
-			};
+		if (found) return { w, side, ...found };
 	}
 	return undefined;
 }
@@ -515,8 +510,23 @@ export const memberMessageEditRoute = route({
 		const words = WORDS[w];
 		const on = !!(s.channel && s.message);
 		let redone = false;
-		if (m && posted && on) {
-			const fill = (t: string) => fillMember(t, posted);
+		// the new text can be filled in for this message's member only with what the old
+		// one showed of them
+		const texts = s.design ? designTexts(s.design) : [s.message];
+		const fillable =
+			!!posted &&
+			texts.every(
+				(t: string) =>
+					(posted.mention !== undefined ||
+						!t.includes("{Mention}")) &&
+					(posted.name !== undefined || !t.includes("{Name}")),
+			);
+		if (m && posted && on && fillable) {
+			const fill = (t: string) =>
+				fillMember(t, {
+					mention: posted.mention ?? "",
+					name: posted.name ?? "",
+				});
 			const text = (t: string) => textWithMentions(fill(t), NO_PINGS);
 			const view: View = s.design
 				? designLayout(s.design, text)
@@ -528,7 +538,7 @@ export const memberMessageEditRoute = route({
 			redone = true;
 		}
 		const said = on
-			? `Saved: the ${w} message is posted in <#${s.channel}> when someone ${words.when}.${redone ? " I changed this one too." : ""}`
+			? `Saved: the ${w} message is posted in <#${s.channel}> when someone ${words.when}.${redone ? " I changed this one too." : posted ? " I left this one as it was: it doesn't show who it was for." : ""}`
 			: `Saved: the ${w} message is off (it has no ${s.channel ? "text" : "channel"}).`;
 		return reply(raw(read.note ? `${said}\n${read.note}` : said), {
 			visibility: "private",

@@ -334,7 +334,7 @@ describe("welcome / goodbye messages", () => {
 		);
 	});
 
-	it("KNOWN BUG: Edit on a welcome without {Mention}, saved with one: the posted message gets an empty mention", async () => {
+	it("Edit on a welcome without {Mention}, saved with one: the setting changes, the posted message stays", async () => {
 		const s = setup();
 		await save(s, "welcome", s.welcome, "Hello there!");
 		await join(s, s.welcome, "new one");
@@ -345,7 +345,7 @@ describe("welcome / goodbye messages", () => {
 		const form = await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(menu, s.owner, buttonIds(menu, "Edit")[0]!),
 		);
-		await t.discord.waitForInteractionResponse(
+		const answer = await t.discord.waitForInteractionResponse(
 			t.discord.submitLabelledModal(
 				s.welcome,
 				s.owner,
@@ -357,8 +357,11 @@ describe("welcome / goodbye messages", () => {
 				{ message: menu },
 			),
 		);
+		expect(t.discord.redact(textOf(answer.data))).toContain(
+			"I left this one as it was: it doesn't show who it was for.",
+		);
 		await sleep(200);
-		expect(greet.content).toBe("Hi !");
+		expect(greet.content).toBe("Hello there!");
 	});
 
 	it("welcome: a config stored by the old bot keeps pinging what it mentions", async () => {
