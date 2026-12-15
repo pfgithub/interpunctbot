@@ -1,7 +1,7 @@
 // minesweeper: a board of spoiler tags, the top-left corner uncovered. Options in any
 // order: a difficulty, a mine percentage, a size (at most 25x25), a theme, flag, group.
 
-import { arg, command, fail, none, raw } from "../../framework";
+import { arg, command, docsURL, fail, none, raw } from "../../framework";
 import { emoji } from "../../framework";
 
 const minesweeper = command({
@@ -91,8 +91,8 @@ Big boards can be too long for one message and fail.`,
 					"|",
 				)} = medium] [optional ${modesl.join(
 					"|",
-				)} = customemojis] [optional WIDTHxHEIGHT = 10x10] [optional difficulty% = 15%]\`
-> More Info: <https://interpunct.info/minesweeper>`),
+				)} = emojis] [optional WIDTHxHEIGHT = 13x15] [optional mines%]\`
+> More Info: <${docsURL("/help/fun/minesweeper")}>`),
 			);
 		}
 

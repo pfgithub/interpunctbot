@@ -42,8 +42,8 @@ For example: \`ip!members\`
 [Help: members](<https://interpunct.info/help/fun/members>)",
   ],
   "minesweeper huge": [
-    "<@<user:member>>, <:error:0> Usage: \`ip!minesweeper [optional easy|medium|hard|veryhard|epic|ultra = medium] [optional numbers|customemojis|emojis = customemojis] [optional WIDTHxHEIGHT = 10x10] [optional difficulty% = 15%]\`
-> More Info: <https://interpunct.info/minesweeper>",
+    "<@<user:member>>, <:error:0> Usage: \`ip!minesweeper [optional easy|medium|hard|veryhard|epic|ultra = medium] [optional numbers|customemojis|emojis = emojis] [optional WIDTHxHEIGHT = 13x15] [optional mines%]\`
+> More Info: <https://interpunct.info/help/fun/minesweeper>",
   ],
   "ping now": [
     "<@<user:member>>, <:error:0> There's more after the last option than I can use.
