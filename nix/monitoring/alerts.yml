@@ -149,6 +149,16 @@ groups:
                     "The edge refused {{ $value | humanize }} gateway messages
                     from the bot (bug or compromise)"
 
+          - alert: ProxyRefusedBody
+            # a message body the proxy couldn't read: bad JSON, a multipart body with parts
+            # other than payload_json and files, or over the size limit
+            expr: sum(increase(interpunct_edge_refused_total{reason="body"}[15m])) > 0
+            labels: { severity: warning }
+            annotations:
+                summary:
+                    "The REST proxy refused {{ $value | humanize }} requests
+                    with bodies it couldn't check (bug or compromise)"
+
           - alert: ProxyRateCap
             # mass bans, channel deletes or DMs beyond what any feature does
             expr: sum(increase(interpunct_edge_refused_total{reason="rate"}[15m])) > 0
@@ -202,8 +212,9 @@ groups:
                 summary: "Postgres is not answering the exporter"
 
           - alert: ScrapeTargetDown
-            # an exporter (node, postgres) or Prometheus itself isn't answering
-            expr: up{job!="interpunct"} == 0
+            # an exporter (node, postgres) or Prometheus itself isn't answering; the bot
+            # processes and the edge have their own (BotProcessDown, EdgeDown)
+            expr: up{job!~"interpunct|interpunct-edge"} == 0
             for: 10m
             labels: { severity: warning }
             annotations:
