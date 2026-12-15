@@ -5,7 +5,6 @@ import {
 	inARow,
 	setTile,
 	tileAt,
-	walkGrid,
 } from "../shared/grid";
 import { type BoardRules, type Move, type Player } from "../shared/board-rules";
 import { emoji } from "../../../framework";
@@ -55,14 +54,17 @@ function checkWin(gameState: Connect4, placed: [number, number]): boolean {
 	);
 }
 
-/** Where a piece dropped in each column that isn't full lands. */
+/** Where a piece dropped in each column that isn't full lands: above the top piece. */
 function landings(gameState: Connect4): [number, number][] {
 	const out: [number, number][] = [];
-	for (let tx = 0; tx < 7; tx++) {
-		const found = walkGrid(gameState.board, [tx, 0], (tile, x, y) => {
-			return tile.color ? "previous" : [x, y + 1];
-		});
-		if (found) out.push([found.x, found.y]);
+	for (let x = 0; x < gameState.board.w; x++) {
+		let y = -1;
+		while (
+			y + 1 < gameState.board.h &&
+			!tileAt(gameState.board, x, y + 1)!.color
+		)
+			y++;
+		if (y >= 0) out.push([x, y]);
 	}
 	return out;
 }
