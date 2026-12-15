@@ -5,6 +5,10 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+	pages as redirectPages,
+	prefixes as redirectPrefixes,
+} from "../redirects.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const site = path.resolve(process.argv[2] ?? path.join(here, "../dist"));
@@ -79,20 +83,17 @@ for (const file of files) {
 }
 
 // 2. redirects
-const redirects = JSON.parse(
-	readFileSync(path.join(here, "../redirects.json"), "utf-8"),
-);
-for (const [from, to] of Object.entries(redirects)) {
-	if (from.startsWith("//")) continue;
-	// "/path/*": done by the 404 page, nothing is generated for it
-	if (!from.endsWith("/*") && !exists(from + "/"))
+for (const [from, to] of Object.entries(redirectPages)) {
+	if (!exists(from + "/"))
 		problems.push(`redirect ${from} was not generated`);
 	check(to, "redirects.json " + from);
 }
+for (const [from, to] of Object.entries(redirectPrefixes))
+	check(to, "redirects.json " + from + "*");
 // every hidden page redirects to a public one: links to hidden pages are out there (in
 // bot replies already sent in Discord) and must land somewhere
 for (const p of hiddenPages)
-	if (!Object.hasOwn(redirects, p.replace(/\/$/, "")))
+	if (!Object.hasOwn(redirectPages, p.replace(/\/$/, "")))
 		problems.push(
 			`hidden page ${p} has no redirect in redirects.json (point it at the nearest public page)`,
 		);
