@@ -9,11 +9,14 @@
 // names users chose. Every label value goes through a per-metric series limit, so a bug that
 // passes something unbounded can't blow up memory or Prometheus.
 //
-// Exposition: startMetrics(i) listens on 127.0.0.1:(INTERPUNCT_METRICS_PORT + i) and serves
-// GET /metrics in the Prometheus text format. One port per bot process (each runs several
-// shards), scraped individually (nix/monitoring.nix generates the targets from the number of
-// bot processes). Not started without INTERPUNCT_METRICS_PORT (tests, development).
+// A label whose values are a fixed list is exported at 0 for each of them from the start, so
+// graphs, rate() and the alert rules have a series before the first event.
 //
+// Exposition: startMetrics listens on INTERPUNCT_METRICS_HOST (127.0.0.1 by default), port
+// INTERPUNCT_METRICS_PORT + the bot process's index, and serves GET /metrics in the
+// Prometheus text format. One port per bot process (each runs several shards), scraped
+// individually (nix/monitoring.nix generates the targets from the number of bot processes).
+// Not started without INTERPUNCT_METRICS_PORT (tests, development).
 
 import http from "node:http";
 import {
@@ -35,6 +38,15 @@ import {
 
 /** This process's metrics; startMetrics() serves them. */
 export const registry = new Registry(2000);
+
+/** Exports `counter` at 0 for each of a label's values. */
+function zeroed(
+	counter: Counter,
+	label: string,
+	values: readonly string[],
+): void {
+	for (const v of values) counter.inc({ [label]: v }, 0);
+}
 
 // ---- process ------------------------------------------------------------------------
 
@@ -197,9 +209,7 @@ export function restResponse(
 		status: String(status | 0),
 	});
 }
-// exported at 0 from the start, so graphs and rate() have a series before the first event
-restRateLimits.inc({ scope: "global" }, 0);
-restRateLimits.inc({ scope: "route" }, 0);
+zeroed(restRateLimits, "scope", ["global", "route"]);
 export function restRateLimited(global: boolean): void {
 	restRateLimits.inc({ scope: global ? "global" : "route" });
 }
@@ -316,29 +326,32 @@ const autodeletePerm = new Counter(
 	"Autodelete matches in a channel where the bot lacks Manage Messages (src/bot/features/autodelete/pause.ts): `denied` (queued anyway, the rule isn't paused yet), `skipped` (the rule is paused there), and the transitions `paused` / `resumed`.",
 	["state"],
 );
-for (const state of ["denied", "skipped", "paused", "resumed"])
-	autodeletePerm.inc({ state }, 0);
+const AUTODELETE_PERMISSION_STATES = [
+	"denied",
+	"skipped",
+	"paused",
+	"resumed",
+] as const;
+zeroed(autodeletePerm, "state", AUTODELETE_PERMISSION_STATES);
 export function autodeletePermission(
-	state: "denied" | "skipped" | "paused" | "resumed",
+	state: (typeof AUTODELETE_PERMISSION_STATES)[number],
 ): void {
 	autodeletePerm.inc({ state });
 }
-export function setTimedEventsDb(pending: number, overdue: number): void {
-	timedDb.set({ state: "pending" }, pending);
-	timedDb.set({ state: "overdue" }, overdue);
+/** The uncompleted timed events in the database, counted by the scheduling process. */
+export function timedEventsInDb(counts: {
+	pending: number;
+	overdue: number;
+}): void {
+	timedDb.set({ state: "pending" }, counts.pending);
+	timedDb.set({ state: "overdue" }, counts.overdue);
 }
 
 // ---- games ----------------------------------------------------------------------------
 
+const GAME_ENDS = ["won", "tie", "gave_up", "canceled", "nobody"] as const;
 /** How a game ended. */
-export type GameEnd = "won" | "tie" | "gave_up" | "canceled" | "nobody";
-const GAME_ENDS: readonly GameEnd[] = [
-	"won",
-	"tie",
-	"gave_up",
-	"canceled",
-	"nobody",
-];
+export type GameEnd = (typeof GAME_ENDS)[number];
 const gameLabel = (game: string) =>
 	/^[a-z0-9_]{1,24}$/.test(game) ? game : "_other";
 const gamesStarted = new Counter(
@@ -399,10 +412,15 @@ const retentionRows = new Counter(
 	"Rows deleted by the retention jobs, by what they delete (not `job`: Prometheus sets that label): games (unused 90 days), error_reports (unseen 30 days), usage_daily (older than 400 days), guild_data (servers whose data was deleted after the bot was removed).",
 	["data"],
 );
-for (const data of ["games", "error_reports", "usage_daily", "guild_data"])
-	retentionRows.inc({ data }, 0);
+const RETAINED_DATA = [
+	"games",
+	"error_reports",
+	"usage_daily",
+	"guild_data",
+] as const;
+zeroed(retentionRows, "data", RETAINED_DATA);
 export function retentionDeleted(
-	data: "games" | "error_reports" | "usage_daily" | "guild_data",
+	data: (typeof RETAINED_DATA)[number],
 	rows: number,
 ): void {
 	retentionRows.inc({ data }, rows);
@@ -413,10 +431,10 @@ const guildDeletions = new Counter(
 	"Delayed data deletions of servers the bot was removed from (src/db/guild-deletion.ts): `deleted`, `still_member` (canceled: the bot is in the server), `retry` (Discord couldn't tell).",
 	["result"],
 );
-for (const result of ["deleted", "still_member", "retry"])
-	guildDeletions.inc({ result }, 0);
+const GUILD_DELETION_RESULTS = ["deleted", "still_member", "retry"] as const;
+zeroed(guildDeletions, "result", GUILD_DELETION_RESULTS);
 export function guildDataDeletion(
-	result: "deleted" | "still_member" | "retry",
+	result: (typeof GUILD_DELETION_RESULTS)[number],
 ): void {
 	guildDeletions.inc({ result });
 }
@@ -427,13 +445,13 @@ const guildReconciliations = new Counter(
 	"Servers the startup reconciliation (src/db/guild-deletion.ts) found with stored data but not in READY: `scheduled` (a pending deletion added) or `dry_run` (only logged).",
 	["result"],
 );
-for (const result of ["scheduled", "dry_run"])
-	guildReconciliations.inc({ result }, 0);
+const RECONCILE_RESULTS = ["scheduled", "dry_run"] as const;
+zeroed(guildReconciliations, "result", RECONCILE_RESULTS);
 export function guildReconciled(
-	result: "scheduled" | "dry_run",
-	n: number,
+	result: (typeof RECONCILE_RESULTS)[number],
+	guilds: number,
 ): void {
-	guildReconciliations.inc({ result }, n);
+	guildReconciliations.inc({ result }, guilds);
 }
 
 // ---- edge / REST proxy --------------------------------------------------------------
@@ -444,11 +462,10 @@ const proxyRefusals = new Counter(
 	"Requests the edge's REST proxy refused: `route` (not on the allowlist), `mention` (a mention the bot may not send), `rate` (a rate cap: mass bans, channel deletes, DMs) or `body` (malformed or too large).",
 	["reason"],
 );
+zeroed(proxyRefusals, "reason", REST_REFUSALS);
 export function proxyRefused(reason: RestRefusal): void {
 	proxyRefusals.inc({ reason });
 }
-// Exported at 0 everywhere, so the alert rules have a series to watch from the start.
-for (const reason of REST_REFUSALS) proxyRefusals.inc({ reason }, 0);
 
 // ---- exposition ---------------------------------------------------------------------
 

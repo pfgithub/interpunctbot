@@ -423,7 +423,7 @@ export class TimedEvents {
 		if (metrics.metricsEnabled()) {
 			const count = (): void => {
 				countPendingEvents()
-					.then((c) => metrics.setTimedEventsDb(c.pending, c.overdue))
+					.then(metrics.timedEventsInDb)
 					.catch((e: unknown) => {
 						log.warn(
 							"[timed-events] could not count pending events",
