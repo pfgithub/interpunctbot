@@ -52,7 +52,7 @@ describe("/autodelete", () => {
 			botPermissions: opts.botPermissions,
 			id: opts.id,
 		});
-		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+		const botRole = guild.botRole;
 		const general = guild.addChannel("general");
 		const auto = guild.addChannel("auto", {
 			overwrites: opts.denyBotInAuto

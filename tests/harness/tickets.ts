@@ -59,7 +59,7 @@ export async function setUpTicketServer(
 	opts: TicketServerOptions = {},
 ): Promise<TicketServer> {
 	const guild = discord.createGuild({ botPermissions: opts.botPermissions });
-	const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+	const botRole = guild.botRole;
 	const more = (f: ((botRole: string) => object[]) | undefined) =>
 		(f?.(botRole.id) ?? []) as never[];
 	const config = guild.addChannel("config", {
@@ -140,7 +140,7 @@ export function addTicketCategory(
 	guild: FakeGuild,
 	more: FakeOverwrite[] = [],
 ): FakeChannel {
-	const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+	const botRole = guild.botRole;
 	return guild.addChannel("TICKETS", {
 		type: 4,
 		overwrites: [

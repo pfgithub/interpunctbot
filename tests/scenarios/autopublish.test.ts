@@ -48,7 +48,7 @@ describe("/autopublish", () => {
 			id: opts.id,
 			botPermissions: opts.botPermissions,
 		});
-		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+		const botRole = guild.botRole;
 		const general = guild.addChannel("general");
 		const news = guild.addChannel("news", {
 			type: 5,

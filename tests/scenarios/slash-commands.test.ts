@@ -239,9 +239,7 @@ describe("slash commands", () => {
 
 		it("refuses commands in channels the bot can't see", async () => {
 			const s = setup();
-			const botRole = s.guild.roles.find(
-				(r) => r.name === "inter·punct",
-			)!;
+			const botRole = s.guild.botRole;
 			const hidden = s.guild.addChannel("hidden", {
 				overwrites: [
 					{
@@ -306,9 +304,7 @@ describe("slash commands", () => {
 
 		it("an unknown command in a channel the bot can't see gets the visibility refusal", async () => {
 			const s = setup();
-			const botRole = s.guild.roles.find(
-				(r) => r.name === "inter·punct",
-			)!;
+			const botRole = s.guild.botRole;
 			const hidden = s.guild.addChannel("hidden", {
 				overwrites: [
 					{
