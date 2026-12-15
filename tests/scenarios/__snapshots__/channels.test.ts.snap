@@ -126,6 +126,15 @@ To see a role's ID, turn on Developer Mode in Discord's settings (Advanced), the
 ]
 `;
 
+exports[`channel management > removed and renamed commands > each notice > ip!settings autospacechannels 1`] = `
+[
+  "<@<user:member>>, <:error:0> The command \`ip!settings autospaceChannels\` has been removed as part of inter·punct bot version 3.0.
+
+Unfortunately, discord has removed the ability for bots to put spaces in channel names.	
+> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+]
+`;
+
 exports[`channel management > removed and renamed commands > each notice > ip!settings listroles 1`] = `
 [
   "<@<user:member>>, <:error:0> The command \`ip!settings listroles\` has been removed as part of inter·punct bot version 3.0.
@@ -149,7 +158,7 @@ exports[`channel management > removed and renamed commands > each notice > ip!se
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings speedrun 1`] = `
 [
-  "<@<user:member>>, <:error:0> \`settings speedrun\` has been renamed to \`speedrun <add/remove/default>\` as part of Interpunct Bot 3.0. See \`help\` for more information. Join the support server in \`about\` if you have any issues.",
+  "<@<user:member>>, <:error:0> \`settings speedrun\` has been renamed to \`speedrun set\` as part of Interpunct Bot 3.0. See \`help\` for more information. Join the support server in \`about\` if you have any issues.",
 ]
 `;
 

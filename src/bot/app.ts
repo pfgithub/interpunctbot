@@ -21,7 +21,7 @@ import type { Framework } from "./framework/framework";
 import type { SensitivePictures } from "./framework/sensitive";
 import type { Feature } from "./framework/feature";
 import { featureList } from "./features";
-import { reportRestart } from "./features/debug/restart";
+import { reportRestart, restartMarkerPath } from "./features/debug/restart";
 import {
 	applyAutodelete,
 	cancelAutodeleteOnPin,
@@ -138,7 +138,7 @@ export function startBot(bot: Bot): void {
 
 	gateway.on("ready", () => {
 		reportRestart(
-			statePath(".restarting"),
+			restartMarkerPath(),
 			async (channel, message, content) => {
 				await rest.call("PATCH /channels/:channel/messages/:message", {
 					params: { channel, message },

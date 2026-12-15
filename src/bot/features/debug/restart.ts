@@ -5,9 +5,14 @@
 
 import { promises as fs } from "fs";
 import { durationFormat } from "../../../lib/duration-format";
+import { statePath } from "../../../paths";
 import { emoji } from "../../framework";
 
-type Marker = { channel: string; message: string; at: number };
+/** Where the restarting process leaves the marker. */
+export const restartMarkerPath = (): string => statePath(".restarting");
+
+/** The "Restarting..." message, and when the restart began. */
+type Marker = { channelId: string; messageId: string; atMs: number };
 
 export async function writeRestartMarker(
 	file: string,
@@ -35,11 +40,11 @@ export async function reportRestart(
 	}
 	const marker = JSON.parse(text) as Marker;
 	await edit(
-		marker.channel,
-		marker.message,
+		marker.channelId,
+		marker.messageId,
 		emoji("success") +
 			" Bot restarted in " +
-			durationFormat(now - marker.at) +
+			durationFormat(now - marker.atMs) +
 			".",
 	);
 }

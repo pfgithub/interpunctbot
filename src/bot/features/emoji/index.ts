@@ -4,11 +4,11 @@
 import {
 	arg,
 	command,
+	commandRef,
 	raw,
 	reply,
 	roleDisplay,
 	type Ctx,
-	type GuildCtx,
 	type Feature,
 	type GuildEmoji,
 } from "../../framework";
@@ -26,10 +26,14 @@ const shown = (e: GuildEmoji) => `<${e.animated ? "a" : ""}:${e.name}:${e.id}>`;
 const roleList = (roles: readonly string[]) =>
 	roles.map((r) => `- <@&${r}>\n`).join("");
 
-/** The answer's last line: how to undo, with the server's prefix. */
-async function undoHint(ctx: GuildCtx, e: GuildEmoji): Promise<string> {
-	const prefix = await ctx.guild.settings.getPrefix(); // requires.guild
-	return `> If this was a mistake, reset the restrictions for this emoji with \`${prefix}emoji unrestrict ${e.id}\``;
+/** The answer's last line: how to undo. */
+async function undoHint(ctx: Ctx, e: GuildEmoji): Promise<string> {
+	const undo = await commandRef(
+		ctx,
+		"emoji unrestrict",
+		`emoji unrestrict ${e.id}`,
+	);
+	return `> If this was a mistake, reset the restrictions for this emoji with ${undo.markdown}`;
 }
 
 /** The audit log entry's reason: who ran the command, by the name the server shows. */

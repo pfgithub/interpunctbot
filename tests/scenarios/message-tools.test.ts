@@ -635,7 +635,7 @@ describe("message tools & info commands", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> You need permission to Read Messages + Read Message History in <#<channel:hidden>> in order to view the message source..",
+				  "<@<user:member>>, <:error:0> You need permission to Read Messages + Read Message History in <#<channel:hidden>> in order to view the message source.",
 				]
 			`);
 		});

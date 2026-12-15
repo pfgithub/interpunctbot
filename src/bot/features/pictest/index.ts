@@ -8,7 +8,13 @@
 // They talk to Discord directly (the bot's REST client and gateway events, which the bot
 // passes in: src/bot/app.ts) so that what they show is exactly what Discord sent back.
 
-import type * as d from "discord-api-types/v10";
+import {
+	ComponentType,
+	GatewayDispatchEvents,
+	MessageFlags,
+	type APIAttachment,
+} from "discord-api-types/v10";
+import { logger } from "../../../observability/log";
 import type { Bot } from "../../app";
 import {
 	arg,
@@ -27,13 +33,15 @@ import {
 	type Response,
 } from "../../framework";
 
+const log = logger("picture tests");
+
 const OWNER = { runner: ["bot_owner"] } as const;
 /** how long a message or channel is watched for updates */
 const WATCH_MS = 15 * 60_000;
-const IS_COMPONENTS_V2 = 1 << 15;
 
-const docs = (usage: string, description: string) => ({
-	path: "/help/owner/" + usage.split(" ").slice(0, 2).join("-"),
+/** Hidden help at /help/owner/pictest-<word>, for a command named "pictest <word>". */
+const docs = (name: string, usage: string, description: string) => ({
+	path: "/help/owner/" + name.replace(" ", "-"),
 	usage,
 	description,
 	examples: [],
@@ -157,7 +165,7 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 	}
 
 	function describe(m: {
-		attachments?: d.APIAttachment[];
+		attachments?: APIAttachment[];
 		components?: unknown;
 	}): string[] {
 		const lines: string[] = [];
@@ -194,58 +202,50 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 	};
 	const watchedMessages = new Map<string, Watch>();
 	const watchedChannels = new Map<string, number>();
-	let listening = false;
+	/** a report that couldn't be posted is only logged: the test goes on */
+	const report = (channelId: string, text: string) =>
+		void say(channelId, text).catch((e: unknown) =>
+			log.warn("report failed", { err: e }),
+		);
 
-	async function listen(): Promise<void> {
-		if (listening) return;
-		listening = true;
-		const { GatewayDispatchEvents } = await import("discord-api-types/v10");
-		core.on(GatewayDispatchEvents.MessageCreate, ({ data }) => {
-			const until = watchedChannels.get(data.channel_id);
-			if (!until || until < Date.now() || !data.attachments.length)
-				return;
-			const label = `message ${data.id} from <@${data.author.id}>`;
-			const now = describe(data).join("\n");
-			watchedMessages.set(data.id, {
-				reportTo: data.channel_id,
-				label,
-				until: Date.now() + WATCH_MS,
-				last: now,
-			});
-			void say(
-				data.channel_id,
-				`🔎 **${label}, when it was sent** (Message Create)\n${now}`,
-			).catch(() => {});
-		});
-		core.on(GatewayDispatchEvents.MessageUpdate, ({ data }) => {
-			const w = watchedMessages.get(data.id);
-			if (!w) return;
-			if (w.until < Date.now()) {
-				watchedMessages.delete(data.id);
-				return;
-			}
-			const m = data as {
-				attachments?: d.APIAttachment[];
-				components?: unknown;
-			};
-			const now = describe(m).join("\n");
-			const changed =
-				now === w.last ? "nothing I show changed" : "changed";
-			w.last = now;
-			void say(
-				w.reportTo,
-				`🔁 **${w.label}: Message Update** (${changed}, <t:${Math.floor(Date.now() / 1000)}:T>)\n${now}`,
-			).catch(() => {});
-		});
-	}
+	// Message Create and Update, for watched channels and messages
+	core.on(GatewayDispatchEvents.MessageCreate, ({ data }) => {
+		const until = watchedChannels.get(data.channel_id);
+		if (!until || until < Date.now() || !data.attachments.length) return;
+		const label = `message ${data.id} from <@${data.author.id}>`;
+		const now = describe(data).join("\n");
+		watchMessage(data.id, data.channel_id, label, now);
+		report(
+			data.channel_id,
+			`🔎 **${label}, when it was sent** (Message Create)\n${now}`,
+		);
+	});
+	core.on(GatewayDispatchEvents.MessageUpdate, ({ data }) => {
+		const w = watchedMessages.get(data.id);
+		if (!w) return;
+		if (w.until < Date.now()) {
+			watchedMessages.delete(data.id);
+			return;
+		}
+		const m = data as {
+			attachments?: APIAttachment[];
+			components?: unknown;
+		};
+		const now = describe(m).join("\n");
+		const changed = now === w.last ? "nothing I show changed" : "changed";
+		w.last = now;
+		report(
+			w.reportTo,
+			`🔁 **${w.label}: Message Update** (${changed}, <t:${Math.floor(Date.now() / 1000)}:T>)\n${now}`,
+		);
+	});
 
-	async function watchMessage(
+	function watchMessage(
 		messageId: string,
 		reportTo: string,
 		label: string,
 		now: string,
-	): Promise<void> {
-		await listen();
+	): void {
 		watchedMessages.set(messageId, {
 			reportTo,
 			label,
@@ -256,7 +256,8 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 
 	// --- sending a picture ---
 
-	type Sent = { id: string; label: string; error?: string };
+	/** a posted picture's message, or why Discord refused it */
+	type Sent = { label: string } & ({ id: string } | { error: string });
 
 	/** a components v2 message: a line of text and a gallery of one picture */
 	async function postPicture(
@@ -269,11 +270,17 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 			const sent = await rest.call("POST /channels/:channel/messages", {
 				params: { channel: channelId },
 				body: {
-					flags: IS_COMPONENTS_V2,
+					flags: MessageFlags.IsComponentsV2,
 					allowed_mentions: { parse: [] },
 					components: [
-						{ type: 10, content: `**${label}**` },
-						{ type: 12, items: [{ media: { url } }] },
+						{
+							type: ComponentType.TextDisplay,
+							content: `**${label}**`,
+						},
+						{
+							type: ComponentType.MediaGallery,
+							items: [{ media: { url } }],
+						},
 					],
 				},
 				files: file
@@ -282,11 +289,7 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 			});
 			return { id: sent.id, label };
 		} catch (e) {
-			return {
-				id: "",
-				label,
-				error: e instanceof Error ? e.message : String(e),
-			};
+			return { label, error: e instanceof Error ? e.message : String(e) };
 		}
 	}
 
@@ -300,7 +303,7 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 		await new Promise((r) => setTimeout(r, 4000));
 		const lines: string[] = [];
 		for (const s of sent) {
-			if (s.error) {
+			if ("error" in s) {
 				lines.push(`**${s.label}**: Discord refused it: ${s.error}`);
 				continue;
 			}
@@ -315,7 +318,7 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 				`**${s.label}** (message ${s.id}), 4 seconds later:`,
 				...now,
 			);
-			await watchMessage(s.id, channelId, s.label, now.join("\n"));
+			watchMessage(s.id, channelId, s.label, now.join("\n"));
 		}
 		return lines;
 	}
@@ -343,6 +346,7 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 	const link = command({
 		name: "pictest link",
 		docs: docs(
+			"pictest link",
 			"pictest link {Required|url}",
 			"Posts a picture by its web address, as given and without Discord's signature, and shows what Discord made of each.",
 		),
@@ -379,6 +383,7 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 	const refreshCommand = command({
 		name: "pictest refresh",
 		docs: docs(
+			"pictest refresh",
 			"pictest refresh {Required|url}",
 			"Asks Discord for fresh signed links (POST /attachments/refresh-urls), for the link as given and without its signature.",
 		),
@@ -487,6 +492,7 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 		name: "pictest upload",
 		docs: docs(
 			"pictest upload",
+			"pictest upload",
 			"A button that opens a form with a file upload; what the bot gets, and three ways of posting it.",
 		),
 		args: {},
@@ -507,6 +513,7 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 	const flags = command({
 		name: "pictest flags",
 		docs: docs(
+			"pictest flags",
 			"pictest flags {Required|message link}",
 			"Shows a message's attachment flags and pictures now, then any Message Update on it for 15 minutes.",
 		),
@@ -525,7 +532,7 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 					{ params: { channel: channelId, message: messageId } },
 				);
 				const now = describe(m);
-				await watchMessage(
+				watchMessage(
 					messageId,
 					ctx.channelId,
 					`message ${messageId}`,
@@ -548,12 +555,12 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 		name: "pictest watch",
 		docs: docs(
 			"pictest watch",
+			"pictest watch",
 			"For 15 minutes, shows the attachment flags of every message sent here with a file, when it's sent and at every Message Update.",
 		),
 		args: {},
 		requires: OWNER,
-		run: async (ctx) => {
-			await listen();
+		run: (ctx) => {
 			watchedChannels.set(ctx.channelId, Date.now() + WATCH_MS);
 			return reply(
 				"Watching this channel for 15 minutes: send a message with a picture.",

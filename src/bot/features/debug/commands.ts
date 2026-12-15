@@ -1,23 +1,22 @@
 // Commands for checking that the bot answers (the ones that only show a marker or crash are
 // fun), and the bot owner's commands.
 
-import { statePath } from "../../../paths";
-import { arg, command, defer, fail, none, raw, reply } from "../../framework";
-import { writeRestartMarker } from "./restart";
+import {
+	arg,
+	command,
+	defer,
+	emoji,
+	fail,
+	none,
+	raw,
+	reply,
+} from "../../framework";
+import { hiddenDocs } from "./hidden-docs";
+import { restartMarkerPath, writeRestartMarker } from "./restart";
 import { setAutodeleteLimit } from "./storage";
-import { emoji } from "../../framework";
 
 /** The test commands are fun: a server that turned fun off doesn't get them. */
 const funOn = { fun: true } as const;
-
-/** owner and debug commands: help in Discord only */
-const docs = (path: string, usage: string, description: string) => ({
-	path,
-	usage,
-	description,
-	examples: [],
-	hidden: true as const,
-});
 
 const test = command({
 	name: "test",
@@ -44,7 +43,7 @@ const test = command({
 const success = command({
 	name: "success",
 	slash: false,
-	docs: docs(
+	docs: hiddenDocs(
 		"/help/test/success",
 		"success",
 		"{Emoji|success} succeed. Note that success may return failure if it is passed any arguments.",
@@ -57,7 +56,7 @@ const success = command({
 const error = command({
 	name: "error",
 	slash: false,
-	docs: docs("/help/test/error", "error", "{Emoji|failure} Error :("),
+	docs: hiddenDocs("/help/test/error", "error", "{Emoji|failure} Error :("),
 	args: {},
 	requires: funOn,
 	run: () => fail("failure"),
@@ -66,7 +65,7 @@ const error = command({
 const warn = command({
 	name: "warn",
 	slash: false,
-	docs: docs("/help/test/warn", "warn", "{Emoji|warning} warn :("),
+	docs: hiddenDocs("/help/test/warn", "warn", "{Emoji|warning} warn :("),
 	args: {},
 	requires: funOn,
 	run: () => reply(raw("warning"), { tone: "warning" }),
@@ -75,7 +74,7 @@ const warn = command({
 const warnEventually = command({
 	name: "warn eventually",
 	slash: false,
-	docs: docs(
+	docs: hiddenDocs(
 		"/help/test/warn/eventually",
 		"warn eventually",
 		"{Emoji|warning} warn :(",
@@ -92,13 +91,7 @@ const warnEventually = command({
 const crash = command({
 	name: "crash",
 	slash: false,
-	docs: {
-		path: "/help/test/crash",
-		usage: "crash",
-		description: "Crash the bot",
-		examples: [],
-		hidden: true,
-	},
+	docs: hiddenDocs("/help/test/crash", "crash", "Crash the bot"),
 	args: {},
 	requires: funOn,
 	run: () => {
@@ -109,17 +102,21 @@ const crash = command({
 const restart = command({
 	name: "restart",
 	slash: false,
-	docs: docs("/help/owner/restart", "restart", "restart the shard"),
+	docs: hiddenDocs(
+		"/help/owner/restart",
+		"restart",
+		"Restart this bot process. The launcher starts it again.",
+	),
 	args: {},
 	requires: { runner: ["bot_owner"] },
 	async run(ctx) {
 		const msg = await ctx.discord.send(ctx.channelId, {
 			text: raw(emoji("loading") + " Restarting..."),
 		});
-		await writeRestartMarker(statePath(".restarting"), {
-			channel: ctx.channelId,
-			message: msg.id,
-			at: ctx.now(),
+		await writeRestartMarker(restartMarkerPath(), {
+			channelId: ctx.channelId,
+			messageId: msg.id,
+			atMs: ctx.now(),
 		});
 		// the shutdown systemd would do (src/bot/app.ts): stop claiming timed events and
 		// write the usage counters, then exit; the launcher starts the process again
@@ -131,7 +128,7 @@ const restart = command({
 const setautodeletelimit = command({
 	name: "setautodeletelimit",
 	slash: false,
-	docs: docs(
+	docs: hiddenDocs(
 		"/help/owner/setautodeletelimit",
 		"setautodeletelimit [guild_id] [new_limit]",
 		"setautodeletelimit",
