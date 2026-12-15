@@ -12,18 +12,13 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 import { storedRules as storedAutodeleteRules } from "../harness/autodelete";
-import { sleep } from "../harness/helpers";
+import { sleep, sub } from "../harness/helpers";
 
 const CROSSPOST_ROUTE = "POST /channels/:channel/messages/:message/crosspost";
 const EPHEMERAL = 1 << 6;
 /** a guild whose autodelete limit is 1 (seeded) */
 const LIMITED = "300000000000000003";
 
-const sub = (name: string, options: unknown[] = []) => ({
-	type: 1,
-	name,
-	options,
-});
 const chan = (name: string, value: string) => ({ type: 7, name, value });
 
 describe("/autopublish", () => {

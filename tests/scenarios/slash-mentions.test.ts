@@ -6,12 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeDiscord } from "../harness/fake-discord";
-
-const sub = (name: string, options: unknown[] = []) => ({
-	type: 1,
-	name,
-	options,
-});
+import { sub } from "../harness/helpers";
 
 function idOf(discord: FakeDiscord, name: string): string {
 	const cmd = [...discord.registeredCommands.values()].find(
