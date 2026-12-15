@@ -47,7 +47,7 @@ import {
 } from "../observability/report-error";
 import { discordErrorCode } from "../lib/discord-errors";
 import { startStats } from "../observability/db-stats";
-import { answerStatsRequests } from "../observability/stats-ipc";
+import { ProcessStats } from "../observability/stats-ipc";
 import { UsageCounts } from "../observability/command-usage";
 import { logger, setLogProcess } from "../observability/log";
 import * as metrics from "../observability/metrics";
@@ -76,6 +76,8 @@ export type Bot = Connection & {
 	slashCommands: SlashCommandList;
 	/** this process's feature-usage counters (src/observability/command-usage.ts) */
 	usage: UsageCounts;
+	/** ip!stats across the bot processes (src/observability/stats-ipc.ts) */
+	processStats: ProcessStats;
 };
 
 /**
@@ -92,6 +94,12 @@ export function createBot(
 	const collectors = createCollectors(guildState);
 	const readyTime = new ReadyTime();
 	const usage = new UsageCounts(processIndex());
+	const { gateway } = connection;
+	const processStats = new ProcessStats(() => ({
+		shardIds: [...gateway.shardIds],
+		guilds: guildState.size,
+		users: guildState.totalMemberCount(),
+	}));
 	const timedEvents = new TimedEvents((event, due) =>
 		runEventContent(event, due, {
 			rest,
@@ -106,7 +114,7 @@ export function createBot(
 		timedEvents,
 		usage,
 		features: (opts.extendFeatures ?? ((f) => f))(
-			featureList({ ...connection, readyTime }),
+			featureList({ ...connection, readyTime, processStats }),
 		),
 	});
 	const slashCommands = slashCommandList(framework, docs);
@@ -120,6 +128,7 @@ export function createBot(
 		sensitivePictures,
 		slashCommands,
 		usage,
+		processStats,
 	};
 }
 
@@ -196,11 +205,7 @@ export function startBot(bot: Bot): void {
 	).unref();
 
 	// ip!stats across bot processes behind the edge (the launcher asks every process)
-	answerStatsRequests(() => ({
-		shardIds: [...gateway.shardIds],
-		guilds: guildState.size,
-		users: guildState.totalMemberCount(),
-	}));
+	bot.processStats.listen();
 	// Feature-usage counters (src/observability/command-usage.ts): each bot process writes its own rows.
 	bot.usage.start();
 	// Product and growth numbers from the database (src/observability/db-stats.ts), exported with the metrics.
