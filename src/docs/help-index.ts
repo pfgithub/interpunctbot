@@ -3,7 +3,7 @@
 // and on the website (src/docs/sitegen.ts writes it as /help-index.json).
 
 import Fuse from "fuse.js";
-import { slashPlainText } from "./markup/discord";
+import { slashPlainText } from "./markup/plain";
 import {
 	frameworkCommandDocsPaths,
 	globalCommandHelp,

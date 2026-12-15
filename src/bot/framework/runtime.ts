@@ -24,7 +24,7 @@ import {
 	globalDocs,
 	pagelessCommands,
 } from "../../docs/registry";
-import { dgToDiscord } from "../../docs/markup/discord";
+import { markupToDiscord } from "../../docs/markup/discord";
 import { searchHelp } from "../../docs/help-index";
 import { ownGet } from "../../lib/safekeys";
 import { log } from "../../observability/log";
@@ -369,7 +369,7 @@ export function createFramework({
 			commandPath: commandDocsPath,
 			search: (typed) => searchHelp(typed),
 			toDiscord: (dg, { slash, prefix }) =>
-				dgToDiscord(dg, {
+				markupToDiscord(dg, {
 					slash,
 					prefix,
 					atme: `<@${guildState.botUserId ?? ""}>`,

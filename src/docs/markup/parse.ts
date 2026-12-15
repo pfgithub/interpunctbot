@@ -1,123 +1,131 @@
-type DgToken =
+// The docs markup: text with {Function|argument|…} calls (an argument may hold more calls),
+// and `\` to take the next character as text. parseMarkup reads it once into a tree, which
+// each renderer (discord.ts, plain.ts, ../site/markup.ts) evaluates with renderMarkup.
+
+type Token =
 	| { type: "text"; text: string }
 	| { type: "lbracket" }
 	| { type: "rbracket" }
 	| { type: "argseparator" };
 
-function tokenizeDG(dg: string): DgToken[] {
-	const restokens: DgToken[] = [];
-	let currentToken: DgToken | undefined;
+function tokenize(markup: string): Token[] {
+	const tokens: Token[] = [];
+	let current: Token | undefined;
 	let escape = false;
-	const pushtoken = () => currentToken && restokens.push(currentToken);
-	for (let i = 0; i < dg.length; i++) {
-		const char = dg.charAt(i);
+	const push = () => current && tokens.push(current);
+	const text = (char: string) => {
+		if (current?.type === "text") current.text += char;
+		else {
+			push();
+			current = { type: "text", text: char };
+		}
+	};
+	for (let i = 0; i < markup.length; i++) {
+		const char = markup.charAt(i);
 		if (escape) {
-			if (currentToken?.type === "text") currentToken.text += char;
-			else {
-				pushtoken();
-				currentToken = { type: "text", text: char };
-			}
+			text(char);
 			escape = false;
 		} else if (char === "{") {
-			pushtoken();
-			currentToken = { type: "lbracket" };
+			push();
+			current = { type: "lbracket" };
 		} else if (char === "}") {
-			pushtoken();
-			currentToken = { type: "rbracket" };
+			push();
+			current = { type: "rbracket" };
 		} else if (char === "|") {
-			pushtoken();
-			currentToken = { type: "argseparator" };
+			push();
+			current = { type: "argseparator" };
 		} else if (char === "\\") {
 			escape = true;
-		} else {
-			if (currentToken?.type === "text") currentToken.text += char;
-			else {
-				pushtoken();
-				currentToken = { type: "text", text: char };
-			}
-		}
+		} else text(char);
 	}
-	pushtoken();
-	return restokens;
+	push();
+	return tokens;
 }
 
-export function parseDG(
-	dgIn: string,
-	callFunction: (
-		fnName: string,
-		args: { raw: string; safe: string }[],
-	) => string,
-): { raw: string; safe: string } {
-	const tokens = tokenizeDG(dgIn);
-	const state: {
-		type: "callaction";
-		action: string;
-		args: { raw: string; safe: string }[];
-	}[] = [
-		{ type: "callaction", action: "__HOME", args: [{ raw: "", safe: "" }] },
-	];
-	// the innermost open call; __HOME is never popped
-	const top = () => state[state.length - 1]!;
-	// its last argument: __HOME starts with one, and a call takes text or a nested
-	// call only after an argseparator (its lbracket checks what follows the name)
-	const lastArg = () => {
-		const args = top().args;
-		return args[args.length - 1]!;
-	};
+/** Text, or a call of a markup function with its arguments (each a list of nodes). */
+export type MarkupNode = string | MarkupCall;
+export type MarkupCall = { fn: string; args: MarkupNode[][] };
 
-	while (tokens.length) {
-		const token = tokens.shift()!;
+const parsed = new Map<string, MarkupNode[]>();
+
+/** The markup as a tree (cached: docs texts are rendered many times). Throws if it's malformed. */
+export function parseMarkup(markup: string): MarkupNode[] {
+	const cached = parsed.get(markup);
+	if (cached) return cached;
+	const tokens = tokenize(markup);
+	const home: MarkupNode[] = [];
+	// the open calls, innermost last; each adds to its last argument
+	const open: MarkupCall[] = [];
+	const target = (): MarkupNode[] => {
+		const call = open[open.length - 1];
+		// a call takes text or a nested call only after an argseparator (its lbracket
+		// checks what follows the name), so it has an argument here
+		return call ? call.args[call.args.length - 1]! : home;
+	};
+	for (let i = 0; i < tokens.length; i++) {
+		const token = tokens[i]!;
 		if (token.type === "lbracket") {
-			const name = tokens.shift();
-			if (name?.type !== "text") {
+			const name = tokens[++i];
+			if (name?.type !== "text")
 				throw new Error("Expected [text], got [" + name?.type + "]");
-			}
-			const topToken = tokens[0];
+			const next = tokens[i + 1];
 			if (
-				!topToken ||
-				(topToken.type !== "rbracket" &&
-					topToken.type !== "argseparator")
-			) {
+				!next ||
+				(next.type !== "rbracket" && next.type !== "argseparator")
+			)
 				throw new Error(
 					"Expected [rbracket] or [argseparator] but got [" +
-						(topToken?.type || "EOF") +
+						(next?.type || "EOF") +
 						"]",
 				);
-			}
-			state.push({
-				type: "callaction",
-				action: name.text,
-				args: [],
-			});
+			open.push({ fn: name.text, args: [] });
 		} else if (token.type === "rbracket") {
-			if (state.length <= 1)
+			const call = open.pop();
+			if (!call)
 				throw new Error("Found [rbracket] in invalid position home");
-			// exit scope
-			const topState = state.pop()!;
-			const text = callFunction(topState.action, topState.args);
-			lastArg().raw += text;
-			lastArg().safe += text;
+			target().push(call);
 		} else if (token.type === "argseparator") {
-			const stateItem = top();
-			if (stateItem.action === "__HOME")
+			const call = open[open.length - 1];
+			if (!call)
 				throw new Error(
 					"Found [argseparator] in invalid position home",
 				);
-			stateItem.args.push({ raw: "", safe: "" });
-		} else if (token.type === "text") {
-			lastArg().safe += callFunction("", [
-				{
-					raw: token.text,
-					safe: "[[ERR: safe text used in text cleaning]]",
-				},
-			]);
-			lastArg().raw += token.text;
-		} else {
-			throw new Error("never");
-		}
+			call.args.push([]);
+		} else target().push(token.text);
 	}
-	if (state.length !== 1)
-		throw new Error("Not all brackets exited before eof.");
-	// __HOME's only argument (an argseparator there throws)
-	return lastArg();
+	if (open.length) throw new Error("Not all brackets exited before eof.");
+	parsed.set(markup, home);
+	return home;
+}
+
+/**
+ * A rendered argument: `raw` is its text as written (with the calls in it rendered), `safe`
+ * the same with the text escaped by the renderer's `text`.
+ */
+export type MarkupArg = { raw: string; safe: string };
+
+export type Renderer = {
+	/** a run of plain text, escaped for the target (it goes into `safe`) */
+	text(raw: string): string;
+	/** a call; its result goes into both `raw` and `safe` */
+	call(fn: string, args: MarkupArg[]): string;
+};
+
+/** Renders markup: the whole text as `raw` and as `safe` (see MarkupArg). */
+export function renderMarkup(markup: string, renderer: Renderer): MarkupArg {
+	const render = (nodes: MarkupNode[]): MarkupArg => {
+		const out: MarkupArg = { raw: "", safe: "" };
+		for (const node of nodes) {
+			if (typeof node === "string") {
+				out.raw += node;
+				out.safe += renderer.text(node);
+			} else {
+				const result = renderer.call(node.fn, node.args.map(render));
+				out.raw += result;
+				out.safe += result;
+			}
+		}
+		return out;
+	};
+	return render(parseMarkup(markup));
 }

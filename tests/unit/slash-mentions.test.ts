@@ -11,11 +11,11 @@ import {
 } from "../../src/bot/slash-mentions";
 import { slashMention } from "../../src/bot/framework/markup";
 import {
-	confirmDocs,
-	dgToDiscord,
-	dgToMD,
-	dgToPlain,
+	markupToDiscord,
+	markupToMarkdown,
 } from "../../src/docs/markup/discord";
+import { confirmMarkup } from "../../src/docs/markup/functions";
+import { markupToPlain } from "../../src/docs/markup/plain";
 
 const opts = { slash: true, prefix: "ip!", atme: "@inter·punct" };
 
@@ -76,32 +76,35 @@ describe("{SlashMention|…} in docs markup", () => {
 	afterEach(() => setCommandIds([]));
 
 	it("is a mention in Discord, code style without an id", () => {
-		expect(dgToDiscord("Use {SlashMention|purge}.", opts)).toBe(
+		expect(markupToDiscord("Use {SlashMention|purge}.", opts)).toBe(
 			"Use `/purge`.",
 		);
 		setCommandIds([{ name: "purge", id: "111" }]);
-		expect(dgToDiscord("Use {SlashMention|purge}.", opts)).toBe(
+		expect(markupToDiscord("Use {SlashMention|purge}.", opts)).toBe(
 			"Use </purge:111>.",
 		);
 		// the same in text-command help: a mention is clickable on any surface
 		expect(
-			dgToDiscord("Use {SlashMention|purge}.", { ...opts, slash: false }),
+			markupToDiscord("Use {SlashMention|purge}.", {
+				...opts,
+				slash: false,
+			}),
 		).toBe("Use </purge:111>.");
 	});
 
 	it("is code style on the website and in plain text", () => {
 		setCommandIds([{ name: "purge", id: "111" }]);
-		expect(dgToMD("Use {SlashMention|nosuchcommand}.")).toBe(
+		expect(markupToMarkdown("Use {SlashMention|nosuchcommand}.")).toBe(
 			"Use `/nosuchcommand`.",
 		);
-		expect(dgToPlain("Use {SlashMention|ticket welcome}.", (c) => c)).toBe(
-			"Use /ticket welcome.",
-		);
+		expect(
+			markupToPlain("Use {SlashMention|ticket welcome}.", (c) => c),
+		).toBe("Use /ticket welcome.");
 	});
 
 	it("is checked when docs are registered", () => {
-		expect(() => confirmDocs("{SlashMention|purge}")).not.toThrow();
-		expect(() => confirmDocs("{SlashMention|purge count:5}")).toThrow(
+		expect(() => confirmMarkup("{SlashMention|purge}")).not.toThrow();
+		expect(() => confirmMarkup("{SlashMention|purge count:5}")).toThrow(
 			/not a slash command/,
 		);
 	});

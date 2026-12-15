@@ -10,7 +10,8 @@ const path = require("node:path");
 const built = path.join(__dirname, "..", "..", "built", "src", "docs");
 process.on("exit", () => {
 	const { globalDocs } = require(path.join(built, "registry.js"));
-	const dg = require(path.join(built, "dg.js"));
+	const discord = require(path.join(built, "markup", "discord.js"));
+	const plain = require(path.join(built, "markup", "plain.js"));
 	const renders = {};
 	for (const [docsPath, page] of Object.entries(globalDocs)) {
 		const out = {};
@@ -30,22 +31,22 @@ process.on("exit", () => {
 			};
 			out[part] = {
 				text: render((t) =>
-					dg.dgToDiscord(t, {
+					discord.markupToDiscord(t, {
 						slash: false,
 						prefix: "ip!",
 						atme: "@me",
 					}),
 				),
 				slash: render((t) =>
-					dg.dgToDiscord(t, {
+					discord.markupToDiscord(t, {
 						slash: true,
 						prefix: "!",
 						atme: "@me",
 					}),
 				),
-				md: render((t) => dg.dgToMD(t)),
-				plain: render((t) => dg.dgToPlain(t, (c) => "ip!" + c)),
-				slashPlain: render((t) => dg.slashPlainText(t)),
+				md: render((t) => discord.markupToMarkdown(t)),
+				plain: render((t) => plain.markupToPlain(t, (c) => "ip!" + c)),
+				slashPlain: render((t) => plain.slashPlainText(t)),
 			};
 		}
 		renders[docsPath] = out;

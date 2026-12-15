@@ -4,7 +4,7 @@
 // src/bot/run.ts runs with --gen-docs) read them.
 
 import { nullProto } from "../lib/safekeys";
-import { confirmDocs } from "./markup/discord";
+import { confirmMarkup } from "./markup/functions";
 import { log } from "../observability/log";
 
 /** A command's help page, from its docs (src/bot/framework/docs.ts helpData). */
@@ -121,11 +121,11 @@ function addDocsPage(docsPath: string, page: PageData): void {
 
 	if (developmentMode) {
 		// process.stdout.write("  docs..."); // \r  Loaded docs: \u001b[0K\n
-		confirmDocs(page.body);
-		if (page.more !== undefined) confirmDocs(page.more);
-		confirmDocs(page.summaries.title);
-		confirmDocs(page.summaries.usage);
-		confirmDocs(page.summaries.description);
+		confirmMarkup(page.body);
+		if (page.more !== undefined) confirmMarkup(page.more);
+		confirmMarkup(page.summaries.title);
+		confirmMarkup(page.summaries.usage);
+		confirmMarkup(page.summaries.description);
 	}
 
 	globalDocs[docsPath] = { ...page, path: docsPath };
