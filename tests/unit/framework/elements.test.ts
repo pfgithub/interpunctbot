@@ -543,7 +543,7 @@ describe("an unfinished form", () => {
 		expect(saved.kind).toBe("update");
 	});
 
-	it("KNOWN BUG: a stored draft that doesn't fit throws (should be an old form)", async () => {
+	it("a stored draft that doesn't fit is an old form", async () => {
 		const { knex, elements } = await memoryDb();
 		const ctx = testCtx({ elements, now: 1000 });
 		const created = await named.create(ctx, { name: "ab" });
@@ -567,7 +567,8 @@ describe("an unfinished form", () => {
 		await knex("elements")
 			.where({ kind: "DRAFT" })
 			.update({ state: JSON.stringify({ ...stored, values: 5 }) });
-		await expect(press(keep)).rejects.toThrow(TypeError);
+		const again = await press(keep);
+		expect(again.kind).toBe("error");
 	});
 
 	it("keepDraft: false opts out", async () => {

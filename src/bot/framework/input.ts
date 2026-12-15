@@ -7,6 +7,15 @@
 
 import * as d from "discord-api-types/v10";
 import { ownGet } from "../../lib/safekeys";
+import {
+	arrayOf,
+	boolean,
+	literal,
+	object,
+	oneOf,
+	string,
+	type Check,
+} from "../../db/stored-json";
 
 /** A modal field's value, by the kind of its input. */
 export type Field =
@@ -18,6 +27,23 @@ export type Field =
 	| { kind: "radio"; value: string | null }
 	| { kind: "checkboxes"; values: string[] }
 	| { kind: "checkbox"; value: boolean };
+
+/** null, as a radio with nothing chosen stores it (a missing value reads the same) */
+const nothing: Check<null> = (v, path, problems) => {
+	if (v == null) return null;
+	problems.push(`${path}: not null`);
+	return undefined;
+};
+
+/** A Field as stored (a refused form's draft, elements.ts). */
+export const FIELD: Check<Field> = oneOf(
+	object({ kind: literal("text"), value: string }),
+	object({ kind: literal("select"), values: arrayOf(string) }),
+	object({ kind: literal("files"), values: arrayOf(string) }),
+	object({ kind: literal("radio"), value: oneOf(string, nothing) }),
+	object({ kind: literal("checkboxes"), values: arrayOf(string) }),
+	object({ kind: literal("checkbox"), value: boolean }),
+);
 
 type Resolved = d.APIInteractionDataResolved;
 

@@ -24,7 +24,7 @@ import { MAX_CUSTOM_ID } from "./limits";
 import type { Knex } from "knex";
 import type { Ctx, CtxFor } from "./context";
 import { checkRequires, type Requires } from "./requires";
-import type { Field } from "./input";
+import { FIELD, type Field } from "./input";
 import {
 	checkCustomId,
 	Modal,
@@ -38,7 +38,14 @@ import type { ModalInput, ModalItem } from "./modal";
 import { isLayout, resolveViewActions, wireView, type View } from "./view";
 import { fail, type Response, type Visibility } from "./response";
 import { logger } from "../../observability/log";
-import type { Check } from "../../db/stored-json";
+import {
+	arrayOf,
+	number,
+	object,
+	string,
+	type Check,
+	type Infer,
+} from "../../db/stored-json";
 
 const log = logger("elements");
 
@@ -242,14 +249,26 @@ const DRAFT = "~~d";
 /** The kind of the rows that hold unfinished forms. */
 const DRAFT_KIND = "DRAFT";
 
-type Draft = {
-	/** the element's row, and who typed it */
-	element: number;
-	user: string;
-	/** the parts of the message that opened the form */
-	opener: string[];
-	values: [string, Field][];
+/** A modal field as stored: [its key, its value]. */
+const DRAFT_VALUE: Check<[string, Field]> = (v, path, problems) => {
+	if (!Array.isArray(v) || v.length !== 2) {
+		problems.push(`${path}: not a [key, value] pair`);
+		return undefined;
+	}
+	const key = string(v[0], `${path}[0]`, problems);
+	const field = FIELD(v[1], `${path}[1]`, problems);
+	return key === undefined || field === undefined ? undefined : [key, field];
 };
+
+const DRAFT_STATE = object({
+	/** the element's row, and who typed it */
+	element: number,
+	user: string,
+	/** the parts of the message that opened the form */
+	opener: arrayOf(string),
+	values: arrayOf(DRAFT_VALUE),
+});
+type Draft = Infer<typeof DRAFT_STATE>;
 
 /** The modal for its element message, with the opener's parts when they fit. */
 function openModal<M>(
@@ -616,12 +635,12 @@ async function reopenDraft(p: Press, draftId: number): Promise<PressResult> {
 	const draft = Number.isSafeInteger(draftId)
 		? await ctx.elements.load(draftId)
 		: undefined;
-	const d = draft?.state as Draft | undefined;
-	if (
-		draft?.kind !== DRAFT_KIND ||
-		d?.element !== press.id ||
-		d.user !== ctx.user.id
-	)
+	// a row that doesn't fit is an old form like any other
+	const d =
+		draft?.kind === DRAFT_KIND
+			? DRAFT_STATE(draft.state, DRAFT_KIND, [])
+			: undefined;
+	if (d === undefined || d.element !== press.id || d.user !== ctx.user.id)
 		return answers(oldForm());
 	const openMsg: unknown = el.decode(d.opener);
 	if (openMsg === undefined) return refused();
