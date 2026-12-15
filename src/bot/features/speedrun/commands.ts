@@ -8,7 +8,7 @@ import { ordinal } from "../../../lib/text";
 import {
 	arg,
 	command,
-	commandRef,
+	callOf,
 	defer,
 	escapeNoPings,
 	fail,
@@ -44,11 +44,10 @@ async function gameAndCategory(
 ): Promise<{ gameId: string; category: api.Category }> {
 	const saved = await loadDefault(ctx.guild.id); // requires.guild
 	if (!saved) {
-		const setUp = await commandRef(
-			ctx,
-			"speedrun set",
-			"speedrun set https://speedrun.com/game Category Name",
-		);
+		const setUp = await callOf(ctx, set, {
+			page: "https://speedrun.com/game",
+			category: "Category Name",
+		});
 		throw new UserError(
 			md`Speedrun commands have not been set up on this server. Set them up with ${setUp}.${raw(MORE_INFO)}`,
 		);
@@ -200,11 +199,9 @@ const leaderboard = command({
 	run: (ctx, { place, category = "" }) =>
 		defer("public", async () => {
 			if (!isPlace(place)) {
-				const example = await commandRef(
-					ctx,
-					"leaderboard",
-					"leaderboard 26",
-				);
+				const example = await callOf(ctx, leaderboard, {
+					place: "26",
+				});
 				return fail(
 					md`A position is required, such as ${example}${raw(MORE_INFO)}`,
 				);

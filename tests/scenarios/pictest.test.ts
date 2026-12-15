@@ -62,7 +62,7 @@ describe("pictest", () => {
 				s.general,
 			),
 		).toBe(
-			"<@<user:member>>, <:error:0> Only the bot's owner can use `ip!pictest watch`.",
+			"<@<user:member>>, <:error:0> Only the bot's owner can use </pictest watch:<id>>.",
 		);
 	});
 

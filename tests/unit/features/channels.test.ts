@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { purge } from "../../../src/bot/features/channels/purge";
 import { send } from "../../../src/bot/features/channels/send";
+import { setCommandIds } from "../../../src/bot/slash-mentions";
 import { fakeGuildState, testCtx } from "../test-ctx";
 import { guildPayload, role } from "../framework/helpers";
 
@@ -77,10 +78,17 @@ describe("purge", () => {
 		expect(await error(0)).toBe(
 			"A message limit must be given, such as `?purge 25`",
 		);
-		// on slash, the example is the slash command with its option
-		expect(await error(0, testCtx({ surface: "slash" }))).toBe(
-			"A message limit must be given, such as `/purge` `count:25`",
-		);
+		// once the slash command's id is known, the example is its mention with the option,
+		// on text commands too (plans/ux-style.md rule 13)
+		setCommandIds([{ name: "purge", id: "1" }]);
+		try {
+			for (const on of [ctx, testCtx({ surface: "slash" })])
+				expect(await error(0, on)).toBe(
+					"A message limit must be given, such as </purge:1> `count:25`",
+				);
+		} finally {
+			setCommandIds([]);
+		}
 		expect(await error(-2)).toBe("Message limit must be positive.");
 		expect(await error(101)).toBe(
 			"Message limit must be between 1 and 100",

@@ -429,7 +429,7 @@ describe("welcome / goodbye messages", () => {
 		s.guild.addMember(member);
 		const reply = await openPanel(s, member);
 		expect(t.discord.redact(messageText(reply))).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use \`ip!messages\`."`,
+			`"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use </msgs setup:<id>>."`,
 		);
 	});
 
@@ -501,7 +501,7 @@ describe("welcome / goodbye messages", () => {
 		t.discord.userSends(dm, s.owner, "ip!messages");
 		const reply = await t.discord.waitForBotMessage(dm, { after: start });
 		expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:0> You can only use \`messages\` in a server, not in DMs."`,
+			`"<@<user:owner>>, <:error:0> You can only use </msgs setup:<id>> in a server, not in DMs."`,
 		);
 	});
 
@@ -556,9 +556,9 @@ describe("welcome / goodbye messages", () => {
 		}
 		expect(said).toMatchInlineSnapshot(`
 			[
-			  "<@<user:owner>>, \`ip!messages set welcome\` has a new home. The welcome and goodbye messages are set up in one place now: \`ip!messages\`, then **Edit** on the message.",
-			  "<@<user:owner>>, \`ip!messages remove goodbye\` has a new home. The welcome and goodbye messages are set up in one place now: \`ip!messages\`, then **Edit** on the message.",
-			  "<@<user:owner>>, \`ip!settings events welcome\` has a new home. The welcome and goodbye messages are set up in one place now: \`ip!messages\`, then **Edit** on the message.",
+			  "<@<user:owner>>, \`ip!messages set welcome\` has a new home. The welcome and goodbye messages are set up in one place now: </msgs setup:<id>>, then **Edit** on the message.",
+			  "<@<user:owner>>, \`ip!messages remove goodbye\` has a new home. The welcome and goodbye messages are set up in one place now: </msgs setup:<id>>, then **Edit** on the message.",
+			  "<@<user:owner>>, \`ip!settings events welcome\` has a new home. The welcome and goodbye messages are set up in one place now: </msgs setup:<id>>, then **Edit** on the message.",
 			]
 		`);
 		// and nothing was saved

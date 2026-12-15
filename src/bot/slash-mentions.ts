@@ -71,9 +71,18 @@ export function commandId(name: string, now = Date.now()): string | undefined {
  * `` `/ticket welcome` ``. Throws for a path that isn't a command's words.
  */
 export function slashMentionMarkdown(path: string): string {
+	return (
+		knownSlashMention(path) ?? "`/" + slashPathWords(path)!.join(" ") + "`"
+	);
+}
+
+/**
+ * Markdown for a slash command's mention, `</ticket welcome:123>`, or undefined while this
+ * process doesn't know its id. Throws for a path that isn't a command's words.
+ */
+export function knownSlashMention(path: string): string | undefined {
 	const words = slashPathWords(path);
 	if (!words) throw new Error(`not a slash command path: ${path}`);
 	const id = commandId(words[0]!);
-	const name = words.join(" ");
-	return id === undefined ? "`/" + name + "`" : `</${name}:${id}>`;
+	return id === undefined ? undefined : `</${words.join(" ")}:${id}>`;
 }

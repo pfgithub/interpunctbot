@@ -38,7 +38,7 @@
 				"components": [
 					{
 						"type": 10,
-						"content": "## inter·punct settings\n-# For Guild. Each one's own command opens it too, like `/quickrank`."
+						"content": "## inter·punct settings\n-# For Guild. Each one's own command opens it too, like `ip!quickrank`."
 					},
 					{
 						"type": 17,
@@ -198,7 +198,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:0> You need the **Manage Server** permission to use `/settings`.",
+				"content": "<:error:0> You need the **Manage Server** permission to use `ip!settings`.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -268,7 +268,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:0> You need the **Manage Server** permission to use `/autoban`.",
+				"content": "<:error:0> You need the **Manage Server** permission to use `ip!autoban`.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -562,7 +562,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:0> You need the **Manage Server** permission to use `/ticket`.",
+				"content": "<:error:0> You need the **Manage Server** permission to use `ip!ticket`.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
