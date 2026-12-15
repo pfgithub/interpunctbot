@@ -23,7 +23,7 @@ tests:
             values: "0.01x30"
       alert_rule_test:
           - eval_time: 14m
-            alertname: ShardDown
+            alertname: BotProcessDown
             exp_alerts:
                 - exp_labels:
                       { severity: critical, job: interpunct, process: "1" }

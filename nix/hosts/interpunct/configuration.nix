@@ -36,7 +36,7 @@ in
     edge.botProcesses = 2;
     # V8 heap cap per process (MiB). Each bot process holds the caches of its half of the
     # guilds; one that leaks past this dies and the launcher restarts it, instead of the whole
-    # box swapping. ShardMemoryHigh (nix/monitoring/alerts.yml) warns at 2.4 GB RSS.
+    # box swapping. BotProcessMemoryHigh (nix/monitoring/alerts.yml) warns at 2.4 GB RSS.
     maxOldSpaceSize = 2048;
 
     # bunny.net Storage over its S3 API (runbook, "Accounts"), in a region away from the

@@ -50,7 +50,7 @@
 		{
 			"id": 2,
 			"type": "stat",
-			"title": "Shards up",
+			"title": "Bot processes up",
 			"description": "",
 			"datasource": {
 				"type": "prometheus",
