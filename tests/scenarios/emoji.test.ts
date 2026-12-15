@@ -1,5 +1,4 @@
-// emoji restrict / unrestrict / inspect: what settings.test.ts doesn't cover (its
-// "emoji" block has the main flow).
+// emoji restrict / unrestrict / inspect.
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
@@ -171,5 +170,127 @@ describe("emoji", () => {
 		).toMatchInlineSnapshot(
 			`"<@<user:member>>, <:error:0> You can only use \`emoji inspect\` in a server, not in DMs."`,
 		);
+	});
+	it("restrict / inspect / unrestrict", async () => {
+		const s = setup();
+		const emoji = s.emoji;
+		const vip = s.guild.addRole("vip");
+		const mods = s.guild.addRole("mods");
+
+		const start = t.discord.mark();
+		expect(
+			await cmd(
+				s.channel,
+				s.owner,
+				`ip!emoji restrict <:pog:${emoji.id}> <@&${vip.id}>`,
+			),
+		).toMatchInlineSnapshot(`
+			"<@<user:owner>>, <:success:0> Role @vip added to restrictions for <:pog:<emoji:pog>>. This emoji can now only be used by members with any of these roles:
+			- <@&<role:vip>>
+
+			> If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict <emoji:pog>\`"
+		`);
+		const patch = t.discord.callsSince(
+			start,
+			(c) => c.route === "PATCH /guilds/:guild/emojis/:emoji",
+		);
+		expect(t.discord.redact(patch.map((c) => c.body)))
+			.toMatchInlineSnapshot(`
+			[
+			  {
+			    "roles": [
+			      "<role:vip>",
+			    ],
+			  },
+			]
+		`);
+
+		await cmd(
+			s.channel,
+			s.owner,
+			`ip!emoji restrict <:pog:${emoji.id}> <@&${mods.id}>`,
+		);
+		expect(emoji.roles.sort()).toEqual([vip.id, mods.id].sort());
+		expect(
+			await cmd(
+				s.channel,
+				s.member,
+				`ip!emoji inspect <:pog:${emoji.id}>`,
+			),
+		).toMatchInlineSnapshot(`
+			"<@<user:member>>, **Emoji <:pog:<emoji:pog>>**:
+			This emoji can only be used by members with at least one of these roles:
+			- <@&<role:vip>>
+			- <@&<role:mods>>
+			**Image**: https://cdn.discordapp.com/emojis/<emoji:pog>.png"
+		`);
+
+		expect(
+			await cmd(
+				s.channel,
+				s.owner,
+				`ip!emoji unrestrict <:pog:${emoji.id}> vip`,
+			),
+		).toMatchInlineSnapshot(`
+			"<@<user:owner>>, <:success:0> Role <@&<role:vip>> removed from restrictions for <:pog:<emoji:pog>>. This emoji can now only be used by members with any of these roles:
+			- <@&<role:mods>>
+
+			> If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict <emoji:pog>\`"
+		`);
+		expect(emoji.roles).toEqual([mods.id]);
+		expect(
+			await cmd(
+				s.channel,
+				s.owner,
+				`ip!emoji unrestrict <:pog:${emoji.id}>`,
+			),
+		).toMatchInlineSnapshot(
+			`"<@<user:owner>>, <:success:0> Removed all restrictions for <:pog:<emoji:pog>>. Anyone can now use this emoji."`,
+		);
+		expect(emoji.roles).toEqual([]);
+	});
+
+	it("restrict needs Manage Emojis", async () => {
+		const s = setup();
+		const emoji = s.emoji;
+		const vip = s.guild.addRole("vip");
+		expect(
+			await cmd(
+				s.channel,
+				s.member,
+				`ip!emoji restrict <:pog:${emoji.id}> <@&${vip.id}>`,
+			),
+		).toMatchInlineSnapshot(
+			`"<@<user:member>>, <:error:0> You need the **Manage Expressions** permission to use \`ip!emoji restrict\`."`,
+		);
+	});
+
+	it("unknown emoji / unknown role", async () => {
+		const s = setup();
+		const emoji = s.emoji;
+		expect(
+			await cmd(
+				s.channel,
+				s.owner,
+				"ip!emoji inspect <:nope:123456789012345678>",
+			),
+		).toMatchInlineSnapshot(`
+			"<@<user:owner>>, <:error:0> I need a custom emoji from this server here. Pick it from the emoji menu or use its ID.
+			Usage: \`ip!emoji inspect <emoji>\`
+			For example: \`ip!emoji inspect :pog:\`
+			[Help: emoji inspect](<https://interpunct.info/help/emoji/inspect>)"
+		`);
+		expect(
+			await cmd(
+				s.channel,
+				s.owner,
+				`ip!emoji unrestrict <:pog:${emoji.id}> no such role`,
+			),
+		).toMatchInlineSnapshot(`
+			"<@<user:owner>>, <:error:0> I can\\'t find that role. Mention it, type its exact name, or use its ID.
+			Usage: \`ip!emoji unrestrict <emoji> [role]\`
+			For example: \`ip!emoji unrestrict :pog:\`
+			[Help: emoji unrestrict](<https://interpunct.info/help/emoji/unrestrict>)"
+		`);
 	});
 });

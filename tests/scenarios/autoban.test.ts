@@ -1,0 +1,238 @@
+// Autoban: the /autoban panel (add and remove words, who may use it, the bot without Ban
+// Members), the old commands' notices, and the ban when a member joins. Its order with the
+// welcome message is in member-events.test.ts.
+
+import { describe, expect, it } from "vitest";
+import { dbJson, useBot } from "../harness/bot";
+import {
+	ALL_PERMISSIONS,
+	Perm,
+	type FakeChannel,
+	type FakeUser,
+} from "../harness/fake-discord";
+import { parseFlow, type Step, type World } from "../../demo/flow/format";
+import { runFlow } from "../../demo/flow/runner";
+
+describe("autoban", () => {
+	const t = useBot();
+
+	function setup(opts: { botPermissions?: bigint } = {}) {
+		const guild = t.discord.createGuild({
+			botPermissions: opts.botPermissions,
+		});
+		const channel = guild.addChannel("general");
+		const member = t.discord.makeUser("member");
+		guild.addMember(member);
+		t.discord.deliverGuild(guild);
+		return { guild, channel, member, owner: guild.owner };
+	}
+
+	const WORLD: World = {
+		roles: [
+			{ name: "Managers", permissions: ["ManageGuild"] },
+			{ name: "Banners", permissions: ["BanMembers"] },
+		],
+		channels: [{ name: "general" }],
+		users: [
+			{ name: "owner", owner: true },
+			{ name: "member" },
+			{ name: "manager", roles: ["Managers"] },
+			{ name: "banner", roles: ["Banners"] },
+		],
+	};
+
+	/**
+	 * A server built from `world` with the panel steps played in #general (every one must
+	 * succeed); text commands go to the same channel with cmd() and callsFor().
+	 */
+	async function play(steps: Step[], world: World = WORLD) {
+		const flow = parseFlow({ name: "test", world, steps }, "test");
+		const run = await runFlow(t.discord, flow);
+		expect(
+			run.failed && `${run.failed.text}: ${run.failed.error}`,
+		).toBeUndefined();
+		const session = run.session;
+		return {
+			session,
+			guild: session.guild,
+			channel: session.channel("general"),
+			owner: session.user("owner"),
+			member: session.user("member"),
+		};
+	}
+
+	async function column(guildId: string, name: string): Promise<unknown> {
+		const rows = await t.bot.query<Record<string, unknown>>(
+			`select "${name}" as v from guilds where id = ?`,
+			[guildId],
+		);
+		return rows[0]?.v;
+	}
+
+	async function cmd(
+		s: { channel: FakeChannel },
+		user: FakeUser,
+		text: string,
+	): Promise<string> {
+		const start = t.discord.mark();
+		t.discord.userSends(s.channel, user, text);
+		const reply = await t.discord.waitForBotMessage(s.channel, {
+			after: start,
+		});
+		return t.discord.redact(reply.body.content);
+	}
+
+	/** A server whose guilds row starts with these columns (set before the bot sees it). */
+	async function seeded(columns: Record<string, string>) {
+		const guild = t.discord.createGuild();
+		const channel = guild.addChannel("general");
+		const member = t.discord.makeUser("member");
+		guild.addMember(member);
+		const names = ["prefix", ...Object.keys(columns)];
+		await t.bot.query(
+			`insert into guilds (id, ${names.join(", ")}) values (?, ${names.map(() => "?").join(", ")})`,
+			[guild.id, "ip!", ...Object.values(columns)],
+		);
+		t.discord.deliverGuild(guild);
+		return { guild, channel, member, owner: guild.owner };
+	}
+
+	async function words(guildId: string): Promise<unknown> {
+		const v = await column(guildId, "autoban");
+		return v == null ? undefined : dbJson(v);
+	}
+
+	it("the old commands say the words are in /autoban, and change nothing", async () => {
+		const s = setup();
+		const replies: string[] = [];
+		for (const text of [
+			"ip!autoban add\ntwitch.tv",
+			"ip!autoban list",
+			"ip!autoban clear",
+		])
+			replies.push(await cmd(s, s.member, text));
+		expect(replies).toMatchInlineSnapshot(`
+			[
+			  "<@<user:member>>, \`ip!autoban add\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
+			  "<@<user:member>>, \`ip!autoban list\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
+			  "<@<user:member>>, \`ip!autoban clear\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
+			]
+		`);
+		expect(await words(s.guild.id)).toBeUndefined();
+	});
+
+	it("/autoban: add words (blank lines, spaces and repeats dropped), list them, remove some", async () => {
+		const s = await play([
+			{ as: "owner", in: "general", slash: "autoban" },
+			{ expect: { last: { contains: "No words yet" } } },
+			{ click: "Add words" },
+			{
+				submit: {
+					"Words, one per line":
+						"  twitch.tv \n\n  *bold*  \ntwitch.tv",
+				},
+			},
+			{ expect: { last: { contains: "**2 words:**" } } },
+		]);
+		expect(await words(s.guild.id)).toEqual(["twitch.tv", "*bold*"]);
+		await s.session.run({ click: "Add words" });
+		await s.session.run({
+			submit: { "Words, one per line": "free nitro\n*bold*" },
+		});
+		expect(await words(s.guild.id)).toEqual([
+			"twitch.tv",
+			"*bold*",
+			"free nitro",
+		]);
+		const r = await s.session.run({
+			select: ["twitch.tv", "free nitro"],
+			placeholder: "Remove words",
+		});
+		expect(r.error).toBeUndefined();
+		expect(await words(s.guild.id)).toEqual(["*bold*"]);
+	}, 60_000);
+
+	it("who may: Manage Server and Ban Members", async () => {
+		const s = await play([
+			{ as: "member", in: "general", slash: "autoban" },
+			{ expect: { last: { contains: "Manage Server" } } },
+			{ as: "banner", slash: "autoban" },
+			{ expect: { last: { contains: "Manage Server" } } },
+			{ as: "manager", slash: "autoban" },
+			{ expect: { last: { contains: "Ban Members" } } },
+			{ as: "owner", slash: "autoban" },
+			{ expect: { last: { contains: "No words yet" } } },
+		]);
+		expect(s.session.transcript("general")).toMatchInlineSnapshot(`
+			"inter·punct (only member, member used /autoban):
+			  :error: You need the **Manage Server** permission to use /autoban.
+			inter·punct (only banner, banner used /autoban):
+			  :error: You need the **Manage Server** permission to use /autoban.
+			inter·punct (only manager, manager used /autoban):
+			  :error: You need the **Ban Members** permission to use /autoban.
+			inter·punct (only owner, owner used /autoban):
+			  ## 🚫 Autoban
+			  -# I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.
+			  -# No words yet, so autoban is off. Words people put in spam accounts' names, like an invite link, go well here.
+			  [‹ All settings]
+			  [➕ Add words]"
+		`);
+	}, 60_000);
+
+	it("says when the bot can't ban", async () => {
+		await play(
+			[
+				{ as: "owner", in: "general", slash: "autoban" },
+				{ click: "Add words" },
+				{ submit: { "Words, one per line": "spam" } },
+				{
+					expect: {
+						last: {
+							contains:
+								"I don't have **Ban Members**, so I can't ban anyone yet.",
+						},
+					},
+				},
+			],
+			{ ...WORLD, botPermissions: ["SendMessages", "ViewChannel"] },
+		);
+	}, 60_000);
+
+	it("bans people who join with a listed word in their name (case-insensitive)", async () => {
+		const s = await seeded({ autoban: JSON.stringify(["twitch.tv"]) });
+		const start = t.discord.mark();
+		const spammer = t.discord.makeUser("Follow me on TWITCH.TV/xyz");
+		s.guild.addMember(spammer);
+		const ban = await t.discord.waitForCall(
+			(c) => c.route === "PUT /guilds/:guild/bans/:user",
+			{ after: start },
+		);
+		expect(ban.params.user).toBe(spammer.id);
+		expect(ban.status).toBe(204);
+	});
+
+	it("doesn't ban people without listed words", async () => {
+		const s = await seeded({ autoban: JSON.stringify(["twitch.tv"]) });
+		const start = t.discord.mark();
+		s.guild.addMember(t.discord.makeUser("normal person"));
+		await new Promise((r) => setTimeout(r, 500));
+		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
+			[],
+		);
+	});
+
+	it("without Ban Members at join time: no ban attempt", async () => {
+		const s = await seeded({ autoban: JSON.stringify(["twitch.tv"]) });
+		const botRole = s.guild.roles.find((r) => r.name === "inter·punct")!;
+		s.guild.setRolePermissions(
+			botRole,
+			ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.BanMembers,
+		);
+		const start = t.discord.mark();
+		s.guild.addMember(t.discord.makeUser("twitch.tv/spam"));
+		await new Promise((r) => setTimeout(r, 500));
+		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
+			[],
+		);
+	});
+});
