@@ -2,12 +2,17 @@
 
 import type { FakeDiscord } from "../../fake-discord";
 import { snowflake } from "../world.ts";
-import { DiscordError, LOADING, type FakeRoute } from "../protocol.ts";
+import {
+	DiscordError,
+	LOADING,
+	type FakeRoute,
+	type InteractionReply,
+} from "../protocol.ts";
 import { checkChoices, checkMessageBody, checkModal } from "../checks.ts";
 
 export function interactionRoutes(fake: FakeDiscord): void {
 	// interactions (no bot token on these routes)
-	const recordResponse = (id: string, r: unknown) => {
+	const recordResponse = (id: string, r: InteractionReply) => {
 		const list = fake.interactionResponses.get(id);
 		if (!list) throw new DiscordError(404, 10062, "Unknown interaction");
 		list.push(r);

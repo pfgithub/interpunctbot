@@ -94,9 +94,7 @@ export function guildRoutes(fake: FakeDiscord): void {
 	// emoji commands: one custom emoji of a guild
 	fake.route("GET /guilds/:guild/emojis/:emoji", ({ params }) => {
 		const guild = fake.guildOr404(params.guild);
-		const emoji = ((guild as any).emojis ?? []).find(
-			(e: any) => e.id === params.emoji,
-		);
+		const emoji = guild.emojis.find((e) => e.id === params.emoji);
 		if (!emoji) throw new DiscordError(404, 10014, "Unknown Emoji");
 		return { status: 200, body: emojiToApi(emoji) };
 	});
@@ -104,9 +102,7 @@ export function guildRoutes(fake: FakeDiscord): void {
 	// settings: emoji role restrictions (emoji restrict/unrestrict)
 	fake.route("PATCH /guilds/:guild/emojis/:emoji", ({ params, body }) => {
 		const guild = fake.guildOr404(params.guild);
-		const emoji = ((guild as any).emojis ?? []).find(
-			(e: any) => e.id === params.emoji,
-		);
+		const emoji = guild.emojis.find((e) => e.id === params.emoji);
 		if (!emoji) throw new DiscordError(404, 10014, "Unknown Emoji");
 		if (!(guild.permissionsFor(fake.botUser.id) & P.ManageGuildExpressions))
 			throw new DiscordError(403, 50013, "Missing Permissions");

@@ -166,8 +166,8 @@ export default tseslint.config(
 		},
 	},
 	{
-		// the fake Discord's REST bodies and the payloads tests read back are loosely typed
-		// JSON (`any`); typing them is a task of its own
+		// the bodies the bot sends the fake Discord, which tests read back, are loosely
+		// typed JSON on purpose (`SentJson`, tests/harness/fake-discord/protocol.ts)
 		files: ["tests/**"],
 		rules: {
 			"@typescript-eslint/no-explicit-any": "off",

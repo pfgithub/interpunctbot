@@ -19,6 +19,21 @@ export type FakeRoute = RouteKey | OutsideRoute;
  */
 export type CallRoute = FakeRoute | `EXTERNAL ${string}` | `UNROUTED ${string}`;
 
+/**
+ * JSON the bot sent: a REST body, or an interaction response's `data`. Loose on purpose:
+ * checks.ts validates it the way Discord does, and the fake and the tests read it field by
+ * field (some 230 test sites), so a strict type would move a cast into each of them.
+ */
+export type SentJson = any;
+
+/** One response to an interaction, in the order the bot sent them. */
+export type InteractionReply = {
+	kind: "callback" | "edit_original" | "delete_original" | "followup";
+	/** the callback's type (4 reply, 5 deferred, 6 deferred update, 7 update, 9 modal…) */
+	type?: number;
+	data?: SentJson;
+};
+
 export type RecordedCall = {
 	method: string;
 	/** e.g. "/channels/123/messages" (without the /api/v10 prefix) */
@@ -27,7 +42,7 @@ export type RecordedCall = {
 	route: CallRoute;
 	params: Record<string, string>;
 	query: Record<string, string>;
-	body: any;
+	body: SentJson;
 	/** the Authorization header the request came with */
 	authorization?: string;
 	/** X-Audit-Log-Reason, decoded */
@@ -50,7 +65,7 @@ export type RouteParams<T extends string> =
 export type RouteHandler<P = Record<string, string>> = (ctx: {
 	params: P;
 	query: Record<string, string>;
-	body: any;
+	body: SentJson;
 }) => RouteResult | Promise<RouteResult>;
 
 /** A bot message whose effective allowed_mentions would ping @everyone/@here or a role. */
@@ -66,7 +81,7 @@ export type RecordedPing = {
  * parse everything in the content; otherwise only the `parse` types plus the
  * listed `roles` ids. (User pings are not tracked.)
  */
-export function effectivePings(body: any): string[] {
+export function effectivePings(body: SentJson): string[] {
 	if (!body || typeof body.content !== "string") return [];
 	const content: string = body.content;
 	const am = body.allowed_mentions;

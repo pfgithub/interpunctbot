@@ -16,7 +16,6 @@
     - Component helpers (`rowsOf`/`buttons`/`idOf`) copied around.
     - `sub`/`str` option builders, the `POST_MSG` route constant, `sleep` and the bot's role by name: `tests/harness/helpers.ts` has them now, and six scenario files use it; the rest still have their own copies.
     - Role positions set by hand 30 times, with a workaround to tell the bot.
-- **The fake Discord is weakly typed**: about 36 `any`, untyped components, and an untyped `RecordedCall.body`.
 - **Wire snapshots are too big to review**: 12k and 9k lines. Render the components compactly.
 - **The unit-test layout is inconsistent:**
     - The framework test harness is written 4 times.
@@ -225,7 +224,6 @@ D's share (framework, docs, the bot's own files, tests/harness, tests/unit, test
     - The custom_id tree walk is written six times (fake-discord, its text.ts, layout.ts, panels.ts, the wire test).
     - `messageText`/`textOf`/`bodyText` are one function under three names.
     - `tests/harness/helpers.ts` and `tests/unit/framework/helpers.ts` are grab-bag names.
-    - The fake Discord's interaction responses, channels and guilds are untyped (`any`), which forces casts in the tests.
     - The fixture's `fwtest fancyfail` duplicates `fwtest fail`.
 
 # Confirmation pass

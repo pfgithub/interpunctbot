@@ -2,7 +2,7 @@
 // checked by the fake Discord's routes.
 
 import type { FakeMessage } from "./world.ts";
-import { DiscordError } from "./protocol.ts";
+import { DiscordError, type SentJson } from "./protocol.ts";
 
 /**
  * Discord's rules for a message body (resources/message.mdx, components/reference.mdx):
@@ -11,7 +11,7 @@ import { DiscordError } from "./protocol.ts";
  * set, when the edit clears the content (null) and embeds ([]) the message has, but
  * never removed, and a v2 message gets no content or embeds. Throws Discord's 400.
  */
-export function checkMessageBody(body: any, existing?: FakeMessage) {
+export function checkMessageBody(body: SentJson, existing?: FakeMessage) {
 	const V2 = 1 << 15;
 	const invalid = (why: string): never => {
 		throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
@@ -35,10 +35,10 @@ export function checkMessageBody(body: any, existing?: FakeMessage) {
 			invalid("setting IS_COMPONENTS_V2 needs embeds: []");
 	}
 	checkLimits(body, invalid);
-	const components: any[] | undefined = body?.components;
+	const components: SentJson[] | undefined = body?.components;
 	if (!components) return;
 	if (!v2 && components.length > 5) invalid("more than 5 action rows");
-	const count = (list: any[]): number =>
+	const count = (list: SentJson[]): number =>
 		list.reduce(
 			(n, c) =>
 				n +
@@ -57,13 +57,13 @@ export function checkMessageBody(body: any, existing?: FakeMessage) {
  * Limits", components/reference.mdx): content, embeds, and every button and select
  * however deep (action rows, sections, containers).
  */
-function checkLimits(body: any, invalid: (why: string) => never) {
+function checkLimits(body: SentJson, invalid: (why: string) => never) {
 	const over = (what: string, value: unknown, max: number) => {
 		if (typeof value === "string" && value.length > max)
 			invalid(`${what}: Must be ${max} or fewer in length.`);
 	};
 	over("content", body?.content, 2000);
-	const embeds: any[] = Array.isArray(body?.embeds) ? body.embeds : [];
+	const embeds: SentJson[] = Array.isArray(body?.embeds) ? body.embeds : [];
 	if (embeds.length > 10) invalid("embeds: more than 10");
 	let total = 0;
 	const count = (what: string, value: unknown, max: number) => {
@@ -82,13 +82,13 @@ function checkLimits(body: any, invalid: (why: string) => never) {
 		}
 	}
 	if (total > 6000) invalid("embeds: more than 6000 characters in all");
-	const walk = (list: any[] | undefined) => {
+	const walk = (list: SentJson[] | undefined) => {
 		for (const c of list ?? []) {
 			over("custom_id", c.custom_id, 100);
 			if (c.type === 1) {
 				const n = c.components?.length ?? 0;
 				if (n > 5) invalid("action row: more than 5 components");
-				if (n > 1 && c.components.some((x: any) => x.type !== 2))
+				if (n > 1 && c.components.some((x: SentJson) => x.type !== 2))
 					invalid("action row: a select menu is alone in its row");
 			}
 			if (c.type === 2) over("button label", c.label, 80);
@@ -110,7 +110,7 @@ function checkLimits(body: any, invalid: (why: string) => never) {
 }
 
 /** Discord's limits on a modal (type 9 callback): title, custom_id, labels. */
-export function checkModal(data: any) {
+export function checkModal(data: SentJson) {
 	const invalid = (why: string): never => {
 		throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
 	};
@@ -120,7 +120,7 @@ export function checkModal(data: any) {
 	};
 	over("modal title", data?.title, 45);
 	over("modal custom_id", data?.custom_id, 100);
-	const walk = (list: any[] | undefined) => {
+	const walk = (list: SentJson[] | undefined) => {
 		for (const c of list ?? []) {
 			over("custom_id", c.custom_id, 100);
 			over("label", c.label, 45);
@@ -134,8 +134,8 @@ export function checkModal(data: any) {
 }
 
 /** Discord's limits on autocomplete choices (type 8 callback). */
-export function checkChoices(data: any) {
-	const choices: any[] = data?.choices ?? [];
+export function checkChoices(data: SentJson) {
+	const choices: SentJson[] = data?.choices ?? [];
 	const invalid = (why: string): never => {
 		throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
 	};

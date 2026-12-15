@@ -2,7 +2,7 @@
 
 import type { FakeDiscord } from "../../fake-discord";
 import { channelToApi, Perm as P, pickChannelExtras } from "../world.ts";
-import { DiscordError } from "../protocol.ts";
+import { DiscordError, type SentJson } from "../protocol.ts";
 
 export function channelRoutes(fake: FakeDiscord): void {
 	// channels
@@ -15,13 +15,12 @@ export function channelRoutes(fake: FakeDiscord): void {
 		fake.requirePerm(channel, P.ManageChannels);
 		if (body.name !== undefined) channel.name = body.name;
 		if (body.rate_limit_per_user !== undefined)
-			(channel as any).rate_limit_per_user = body.rate_limit_per_user;
-		if (body.topic !== undefined) (channel as any).topic = body.topic;
-		if (body.parent_id !== undefined)
-			(channel as any).parent_id = body.parent_id;
+			channel.rate_limit_per_user = body.rate_limit_per_user;
+		if (body.topic !== undefined) channel.topic = body.topic;
+		if (body.parent_id !== undefined) channel.parent_id = body.parent_id;
 		if (body.permission_overwrites !== undefined) {
 			channel.permission_overwrites = body.permission_overwrites.map(
-				(o: any) => ({
+				(o: SentJson) => ({
 					id: o.id,
 					type: Number(o.type) as 0 | 1,
 					allow: BigInt(o.allow ?? 0),
@@ -58,19 +57,20 @@ export function channelRoutes(fake: FakeDiscord): void {
 					throw new DiscordError(403, 50013, "Missing Permissions");
 		if (
 			body.parent_id &&
-			guild.channels.filter(
-				(c) => (c as any).parent_id === body.parent_id,
-			).length >= 50
+			guild.channels.filter((c) => c.parent_id === body.parent_id)
+				.length >= 50
 		)
 			throw new DiscordError(400, 50035, "Invalid Form Body");
 		const channel = guild.addChannel(body.name, {
 			type: body.type ?? 0,
-			overwrites: (body.permission_overwrites ?? []).map((o: any) => ({
-				id: o.id,
-				type: Number(o.type) as 0 | 1,
-				allow: BigInt(o.allow ?? 0),
-				deny: BigInt(o.deny ?? 0),
-			})),
+			overwrites: (body.permission_overwrites ?? []).map(
+				(o: SentJson) => ({
+					id: o.id,
+					type: Number(o.type) as 0 | 1,
+					allow: BigInt(o.allow ?? 0),
+					deny: BigInt(o.deny ?? 0),
+				}),
+			),
 			parent_id: body.parent_id ?? undefined,
 			topic: body.topic ?? undefined,
 		});

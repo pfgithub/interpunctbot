@@ -31,6 +31,7 @@ import {
 	shardOf,
 	snowflake,
 	type FakeChannel,
+	type FakeEmoji,
 	type FakeMessage,
 	type FakeUser,
 } from "./fake-discord/world.ts";
@@ -42,17 +43,26 @@ import {
 	MESSAGE_ROUTES,
 	effectivePings,
 	type FakeRoute,
+	type InteractionReply,
 	type OutsideRoute,
 	type RecordedCall,
 	type RecordedPing,
 	type RouteHandler,
 	type RouteParams,
 	type RouteResult,
+	type SentJson,
 } from "./fake-discord/protocol.ts";
 import { textDisplays } from "./fake-discord/text.ts";
 import { checkMessageBody } from "./fake-discord/checks.ts";
 import { installRoutes } from "./fake-discord/routes.ts";
+import type {
+	APIAllowedMentions,
+	GatewayIdentifyData,
+} from "discord-api-types/v10";
 import type { RouteKey } from "../../src/lib/discord-routes";
+
+/** A slash command the bot registered, as the fake stores it (the bot's JSON, read loosely). */
+type RegisteredCommand = SentJson;
 
 export * from "./fake-discord/world.ts";
 export {
@@ -60,8 +70,10 @@ export {
 	HeldResponses,
 	type CallRoute,
 	type FakeRoute,
+	type InteractionReply,
 	type RecordedCall,
 	type RecordedPing,
+	type SentJson,
 } from "./fake-discord/protocol.ts";
 export { messageText } from "./fake-discord/text.ts";
 
@@ -131,7 +143,7 @@ export class FakeDiscord extends EventEmitter {
 	readonly gatewaySent: { op: number; t?: string; d: unknown }[] = [];
 	presence: unknown = null;
 	/** The `d` of the last IDENTIFY the bot sent. */
-	lastIdentify: any = null;
+	lastIdentify: GatewayIdentifyData | null = null;
 
 	private server!: http.Server;
 	private wss!: WebSocketServer;
@@ -140,9 +152,9 @@ export class FakeDiscord extends EventEmitter {
 	/** what GET /gateway/bot recommends */
 	recommendedShards = 1;
 	/** every IDENTIFY so far (shard ids, intents, token) */
-	readonly identifies: any[] = [];
+	readonly identifies: GatewayIdentifyData[] = [];
 	private seq = 0;
-	readonly registeredCommands = new Map<string, any>();
+	readonly registeredCommands = new Map<string, RegisteredCommand>();
 	/**
 	 * Stubbed third-party HTTP, keyed by "host/path?query" without https://,
 	 * e.g. discord.external.set("pastebin.com/raw/AbCd1234", { body: "..." }).
@@ -497,7 +509,7 @@ export class FakeDiscord extends EventEmitter {
 
 	readonly dmChannels = new Map<string, FakeChannel>();
 	/** Responses to interactions, keyed by interaction id, in order. */
-	readonly interactionResponses = new Map<string, any[]>();
+	readonly interactionResponses = new Map<string, InteractionReply[]>();
 	/** Component/modal interactions: the message they were triggered from. */
 	interactionMessages = new Map<string, FakeMessage>();
 	/** When each interaction was dispatched (for the 3 s initial-response limit). */
@@ -522,7 +534,7 @@ export class FakeDiscord extends EventEmitter {
 	/** Ephemeral message id -> the only user who sees it (storeInteractionReplies). */
 	readonly ephemeralFor = new Map<string, string>();
 	/** Message id -> the allowed_mentions it was sent or last edited with. */
-	allowedMentions = new Map<string, any>();
+	allowedMentions = new Map<string, APIAllowedMentions>();
 
 	/**
 	 * Who a stored message pings, by Discord's rules: the users its content mentions that
@@ -539,8 +551,7 @@ export class FakeDiscord extends EventEmitter {
 			.map((x) => x[1]!)
 			.filter(
 				(id) =>
-					parse.includes("users") ||
-					((am?.users ?? []) as string[]).includes(id),
+					parse.includes("users") || (am?.users ?? []).includes(id),
 			);
 		const ref = m.message_reference as { message_id: string } | undefined;
 		if (m.type === 19 && ref && am?.replied_user) {
@@ -566,8 +577,8 @@ export class FakeDiscord extends EventEmitter {
 				position: 0,
 				permission_overwrites: [],
 				last_message_id: null,
+				recipient: user,
 			};
-			(ch as any).recipient = user;
 			this.dmChannels.set(user.id, ch);
 			this.channels.set(ch.id, ch);
 			this.names.set(ch.id, `dm:${user.username}`);
@@ -772,12 +783,12 @@ export class FakeDiscord extends EventEmitter {
 	async waitForInteractionResponse(
 		interaction: { id: string },
 		opts: { timeout?: number; nth?: number } = {},
-	): Promise<any> {
+	): Promise<SentJson> {
 		const nth = opts.nth ?? 0;
 		const deadline = Date.now() + (opts.timeout ?? 10_000);
 		while (Date.now() < deadline) {
 			const r = this.interactionResponses.get(interaction.id) ?? [];
-			if (r.length > nth) return r[nth];
+			if (r.length > nth) return r[nth]!;
 			await new Promise((res) => setTimeout(res, 20));
 		}
 		throw new Error(
@@ -849,7 +860,13 @@ export class FakeDiscord extends EventEmitter {
 	) {
 		const message = this.stored(shown);
 		const channel = this.channels.get(message.channel_id)!;
-		const find = (list: any[]): any =>
+		type Node = {
+			custom_id?: string;
+			type?: number;
+			components?: Node[];
+			accessory?: Node;
+		};
+		const find = (list: Node[]): Node | undefined =>
 			list
 				.map((c) =>
 					c.custom_id === customId
@@ -861,7 +878,7 @@ export class FakeDiscord extends EventEmitter {
 				)
 				.find((c) => c);
 		this.requireComponent(shown, customId);
-		const select = find(shown.components as any[]);
+		const select = find(shown.components as Node[]);
 		const interaction = {
 			...this.interactionBase(3, channel, user),
 			message: this.messageToApi(message, false),
@@ -959,14 +976,9 @@ export class FakeDiscord extends EventEmitter {
 
 	// quickrank/settings: custom guild emojis. Stored on the guild as `emojis`, which
 	// GUILD_CREATE carries; after delivery, changes are sent as GUILD_EMOJIS_UPDATE.
-	addEmoji(
-		guild: FakeGuild,
-		name: string,
-	): { id: string; name: string; roles: string[] } {
-		const g = guild as any;
-		g.emojis ??= [];
-		const emoji = { id: snowflake(), name, roles: [] as string[] };
-		g.emojis.push(emoji);
+	addEmoji(guild: FakeGuild, name: string): FakeEmoji {
+		const emoji: FakeEmoji = { id: snowflake(), name, roles: [] };
+		guild.emojis.push(emoji);
 		this.names.set(emoji.id, `emoji:${name}`);
 		this.sendEmojis(guild);
 		return emoji;
@@ -976,7 +988,7 @@ export class FakeDiscord extends EventEmitter {
 		if (!guild.delivered) return;
 		this.dispatch("GUILD_EMOJIS_UPDATE", {
 			guild_id: guild.id,
-			emojis: ((guild as any).emojis ?? []).map(emojiToApi),
+			emojis: guild.emojis.map(emojiToApi),
 		});
 	}
 	/**
@@ -1089,7 +1101,7 @@ export class FakeDiscord extends EventEmitter {
 	}
 
 	/** Record a message-creating/editing REST body that would ping @everyone/@here or a role. */
-	private checkPings(route: FakeRoute, body: any): void {
+	private checkPings(route: FakeRoute, body: SentJson): void {
 		const mentions = effectivePings(body);
 		if (mentions.length)
 			this.pings.push({
@@ -1201,11 +1213,13 @@ export class FakeDiscord extends EventEmitter {
 		this.gatewaySent.push(payload);
 		const text = JSON.stringify(payload);
 		// like Discord: guild events go to the guild's shard, everything else (DMs) to shard 0
+		const fields = (d ?? {}) as { guild_id?: unknown; id?: unknown };
 		const guildId =
-			(d as any)?.guild_id ??
-			(t.startsWith("GUILD_") && typeof (d as any)?.id === "string"
-				? (d as any).id
-				: undefined);
+			typeof fields.guild_id === "string"
+				? fields.guild_id
+				: t.startsWith("GUILD_") && typeof fields.id === "string"
+					? fields.id
+					: undefined;
 		let delivered = false;
 		for (const [ws, [shard, count]] of this.sockets) {
 			if ((guildId ? shardOf(guildId, count) : 0) === shard) {
@@ -1441,7 +1455,7 @@ export class FakeDiscord extends EventEmitter {
 		for await (const c of req) chunks.push(c as Buffer);
 		const rawBuf = Buffer.concat(chunks);
 		const raw = rawBuf.toString("utf8");
-		let body: any = undefined;
+		let body: SentJson = undefined;
 		if (raw) {
 			const ct = req.headers["content-type"] ?? "";
 			if (ct.includes("application/json")) {
@@ -1625,7 +1639,7 @@ export class FakeDiscord extends EventEmitter {
 	}
 
 	/** Edit a stored message (REST edit or interaction update) and send MESSAGE_UPDATE. */
-	applyEdit(msg: FakeMessage, body: any) {
+	applyEdit(msg: FakeMessage, body: SentJson) {
 		checkMessageBody(body, msg);
 		if (body.content !== undefined) msg.content = body.content ?? "";
 		if (body.allowed_mentions)
@@ -1640,7 +1654,7 @@ export class FakeDiscord extends EventEmitter {
 			);
 			msg.attachments = [
 				...(keep
-					? msg.attachments.filter((a: any) => keep.includes(a.id))
+					? msg.attachments.filter((a) => keep.includes(a.id))
 					: msg.attachments),
 				...this.uploads(msg.channel_id, body._files ?? []),
 			];
@@ -1693,7 +1707,7 @@ export class FakeDiscord extends EventEmitter {
 
 	storeReply(
 		interactionId: string,
-		data: any,
+		data: SentJson,
 		loading = false,
 		announce = true,
 	) {
