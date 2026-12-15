@@ -1,7 +1,7 @@
 // Interaction latency, measured in the edge because it sees both ends: an
 // INTERACTION_CREATE arrives on a shard (./gateway.ts), and later the bot's initial
 // response, POST /interactions/:id/:token/callback, passes through the REST proxy
-// (./rest-proxy.ts). Nothing in the bot's command frameworks has to report it.
+// (./rest-proxy.ts). Nothing in the bot has to report it.
 //
 // Holds only interaction ids and arrival times, for at most 15 minutes (the interaction
 // token's lifetime); metrics carry the interaction type and response type, never ids.

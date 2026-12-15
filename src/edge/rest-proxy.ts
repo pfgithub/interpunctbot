@@ -2,7 +2,7 @@
 // Discord REST calls, adding the bot token, if they pass the policy (./policy.ts).
 //
 // It's transparent otherwise: status, body and the rate-limit headers go back unchanged,
-// so the bot's @discordjs/rest keeps doing the rate limiting (one bot service).
+// so each bot process's @discordjs/rest does its own rate limiting from them.
 //
 // Metrics: Discord's response time per route template, refusals per route, and the
 // interaction callbacks' outcome for the latency tracker (./interactions.ts).
