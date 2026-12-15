@@ -172,8 +172,8 @@ export default tseslint.config(
 	},
 	{
 		// plain JavaScript (the harness's node -r preloads, the migrations, the eslint rule,
-		// the scripts): eslint's rules without type information; tsconfig.js.json type-checks
-		// them, so names are TypeScript's job here too
+		// the scripts): eslint's rules without type information. tsconfig.js.json type-checks
+		// all but the preloads, and no-undef stays off for those as for the rest.
 		// (the website's TypeScript is astro's: `astro check` in its build)
 		files: ["**/*.cjs", "**/*.js", "**/*.mjs", "website/**/*.ts"],
 		...tseslint.configs.disableTypeChecked,
