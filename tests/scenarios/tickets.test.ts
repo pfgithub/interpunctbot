@@ -450,7 +450,7 @@ describe("tickets", () => {
 		expect(t.discord.channelNamed(s.guild, "Tickets")).toBeUndefined();
 	});
 
-	it("KNOWN BUG: Make one for transcripts copies a public category's permissions: everyone sees the transcripts", async () => {
+	it("Make one for transcripts hides it from everyone, even when the category is public", async () => {
 		const s = await setup({ categoryAccess: "visible", stored: {} });
 		const panel = await Panel.open(
 			t.discord,
@@ -463,7 +463,7 @@ describe("tickets", () => {
 		expect((await stored(s)).transcripts).toBe(made.id);
 		expect(
 			made.permission_overwrites.find((o) => o.id === s.guild.id),
-		).toMatchObject({ allow: Perm.ViewChannel, deny: 0n });
+		).toMatchObject({ allow: 0n, deny: Perm.ViewChannel });
 	});
 
 	it("Make one, when Discord fails for another reason: an error on my side, not a permission to fix", async () => {
