@@ -93,8 +93,11 @@ type Target =
 	 * doesn't parse (`usage`: its prefix)
 	 */
 	| { kind: "stale"; usage?: string }
-	/** nothing the bot has: a button, form or command that's gone (or never was) */
-	| { kind: "unknown" };
+	/**
+	 * nothing the bot has: a button, form or command that's gone (or never was);
+	 * `prefix`: a component's custom_id prefix, for the log
+	 */
+	| { kind: "unknown"; prefix?: string };
 
 /** A slash command's words and the options of the subcommand that was used. */
 function slashLeaf(data: d.APIChatInputApplicationCommandInteractionData): {
@@ -161,7 +164,7 @@ export function findTarget(registry: Registry, i: d.APIInteraction): Target {
 	if (prefix === MESSAGE_ACTION_PREFIX && registry.messageActions.size)
 		return { kind: "action", parts, actions: registry.messageActions };
 	const route = registry.routes.get(prefix);
-	if (!route) return { kind: "unknown" };
+	if (!route) return { kind: "unknown", prefix };
 	if (!isElementRoute(route)) return { kind: "route", route, parts };
 	const old = route.parse(parts);
 	if (!old) return { kind: "stale", usage: prefix };
@@ -382,7 +385,7 @@ async function run(
 		if (i.type !== d.InteractionType.ApplicationCommand) {
 			if (i.type === d.InteractionType.MessageComponent)
 				log.info("interaction: unknown button", {
-					kind: stripPosition(i.data.custom_id).split("|")[0],
+					kind: target.prefix,
 				});
 			await send(gone(GONE_BUTTON));
 			return "ok";
