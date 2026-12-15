@@ -126,8 +126,7 @@ export function createRestProxy(opts: RestProxyOptions): {
 		reason: string,
 		m: MatchedRoute,
 	) => {
-		metrics.refused.inc({ reason: cls });
-		metrics.refusedRoutes.inc({
+		metrics.refused.inc({
 			reason: cls,
 			method: m.method,
 			route: m.template,
@@ -145,8 +144,7 @@ export function createRestProxy(opts: RestProxyOptions): {
 		method: string,
 		shown: string,
 	) => {
-		metrics.refused.inc({ reason: "route" });
-		metrics.refusedRoutes.inc({
+		metrics.refused.inc({
 			reason: "route",
 			method: "_unmatched",
 			route: "_unmatched",
@@ -319,7 +317,7 @@ export function createRestProxy(opts: RestProxyOptions): {
 	return { server };
 }
 
-/** A 403 with the refusal's class in REFUSED_HEADER (the bot counts them, ./protocol.ts). */
+/** A 403 with the refusal's class in REFUSED_HEADER (./protocol.ts). */
 function answerRefused(
 	res: http.ServerResponse,
 	cls: RestRefusal,

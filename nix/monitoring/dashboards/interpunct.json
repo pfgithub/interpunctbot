@@ -1011,7 +1011,7 @@
 						"uid": "prometheus"
 					},
 					"refId": "A",
-					"expr": "sum by (reason) (increase(interpunct_proxy_refused_total[$__rate_interval]))",
+					"expr": "sum by (reason) (increase(interpunct_edge_refused_total[$__rate_interval]))",
 					"legendFormat": "{{reason}}"
 				}
 			]

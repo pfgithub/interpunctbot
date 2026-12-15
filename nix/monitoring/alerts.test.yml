@@ -9,9 +9,9 @@ tests:
             values: "1x30"
           - series: 'up{job="interpunct",process="1"}'
             values: "1x5 0x25"
-          - series: 'interpunct_proxy_refused_total{reason="route"}'
+          - series: 'interpunct_edge_refused_total{job="interpunct-edge",reason="route",method="_unmatched",route="_unmatched"}'
             values: "0x10 1x20"
-          - series: 'interpunct_proxy_refused_total{reason="mention"}'
+          - series: 'interpunct_edge_refused_total{job="interpunct-edge",reason="mention",method="_unmatched",route="_unmatched"}'
             values: "0x30"
           - series: 'interpunct_commands_total{kind="slash",command="help",result="ok"}'
             values: "0+10x30"
@@ -53,20 +53,18 @@ tests:
             exp_alerts:
                 - exp_labels: { severity: warning }
                   exp_annotations: { summary: "33.33% of commands are failing" }
-    # behind the edge: its refusal counter (the same refusal also counted by the bot), its shards
+    # the edge: its refusal counter (two routes refused for mentions), its shards
     - interval: 30s
       input_series:
           - series: 'up{job="interpunct-edge"}'
             values: "1x10 0x20"
-          - series: 'interpunct_proxy_refused_total{job="interpunct-edge",reason="route"}'
+          - series: 'interpunct_edge_refused_total{job="interpunct-edge",reason="route",method="_unmatched",route="_unmatched"}'
             values: "0x30"
-          - series: 'interpunct_proxy_refused_total{job="interpunct",process="0",reason="route"}'
-            values: "0x30"
-          - series: 'interpunct_proxy_refused_total{job="interpunct-edge",reason="mention"}'
-            values: "0x10 2x20"
-          - series: 'interpunct_proxy_refused_total{job="interpunct",process="0",reason="mention"}'
-            values: "0x10 2x20"
-          - series: 'interpunct_proxy_refused_total{job="interpunct-edge",reason="gateway"}'
+          - series: 'interpunct_edge_refused_total{job="interpunct-edge",reason="mention",method="POST",route="/channels/:channel/messages"}'
+            values: "0x10 1x20"
+          - series: 'interpunct_edge_refused_total{job="interpunct-edge",reason="mention",method="PATCH",route="/channels/:channel/messages/:message"}'
+            values: "0x10 1x20"
+          - series: 'interpunct_edge_refused_total{job="interpunct-edge",reason="gateway",method="_gateway",route="_gateway"}'
             values: "0x10 1x20"
           - series: 'interpunct_edge_shard_ready{job="interpunct-edge",shard="3"}'
             values: "1x5 0x25"

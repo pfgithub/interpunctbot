@@ -27,7 +27,6 @@ import {
 import { logger } from "./log";
 import { env } from "../env";
 import { matchRoute } from "../lib/discord-routes";
-import { REST_REFUSALS, type RestRefusal } from "../edge/protocol";
 import {
 	Counter,
 	formatValue,
@@ -454,19 +453,6 @@ export function guildReconciled(
 	guilds: number,
 ): void {
 	guildReconciliations.inc({ result }, guilds);
-}
-
-// ---- edge / REST proxy --------------------------------------------------------------
-
-const proxyRefusals = new Counter(
-	registry,
-	"interpunct_proxy_refused_total",
-	"Requests the edge's REST proxy refused: `route` (not on the allowlist), `mention` (a mention the bot may not send), `rate` (a rate cap: mass bans, channel deletes, DMs) or `body` (malformed or too large).",
-	["reason"],
-);
-zeroed(proxyRefusals, "reason", REST_REFUSALS);
-export function proxyRefused(reason: RestRefusal): void {
-	proxyRefusals.inc({ reason });
 }
 
 // ---- exposition ---------------------------------------------------------------------

@@ -182,7 +182,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 
 	const refuse = (reason: string) => {
 		log.warn("refused a bot message", { reason });
-		metrics.refused.inc({ reason: "gateway" });
+		metrics.refusedGateway();
 	};
 
 	const server = net.createServer((sock) => {
@@ -210,7 +210,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 		};
 		const fail = (why: string) => {
 			log.warn("closed a broken bot connection", { reason: why });
-			metrics.refused.inc({ reason: "gateway" });
+			metrics.refusedGateway();
 			sock.destroy();
 		};
 

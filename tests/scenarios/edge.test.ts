@@ -122,7 +122,7 @@ describe("edge", () => {
 			const res = await edgeRequest(method, route, body);
 			expect(res.status, `${method} ${route}`).toBe(403);
 			expect(res.body.message).toMatch(/^interpunct-edge: refused/);
-			// the bot counts refusals by this header (interpunct_proxy_refused_total)
+			// the refusal's class
 			expect(res.refused).toBe("route");
 		}
 		expect(t.discord.callsSince(start)).toEqual([]);
@@ -287,24 +287,24 @@ describe("edge", () => {
 		});
 		const after = await scrape();
 		const delta = (s: string) => value(after, s) - value(before, s);
-		expect(delta(`interpunct_proxy_refused_total{reason="route"}`)).toBe(1);
-		expect(delta(`interpunct_proxy_refused_total{reason="mention"}`)).toBe(
-			1,
-		);
-		expect(
-			value(after, `interpunct_proxy_refused_total{reason="gateway"}`),
-		).toBe(0);
 		// by route template; a route off the allowlist has none (its path isn't a label)
 		expect(
 			delta(
-				`interpunct_edge_refused_requests_total{reason="route",method="_unmatched",route="_unmatched"}`,
+				`interpunct_edge_refused_total{reason="route",method="_unmatched",route="_unmatched"}`,
 			),
 		).toBe(1);
 		expect(
 			delta(
-				`interpunct_edge_refused_requests_total{reason="mention",method="POST",route="/channels/:channel/messages"}`,
+				`interpunct_edge_refused_total{reason="mention",method="POST",route="/channels/:channel/messages"}`,
 			),
 		).toBe(1);
+		// every reason has a series from the start, so the alert rules have one
+		expect(
+			value(
+				after,
+				`interpunct_edge_refused_total{reason="gateway",method="_gateway",route="_gateway"}`,
+			),
+		).toBe(0);
 		expect(value(after, `interpunct_edge_shard_ready{shard="0"}`)).toBe(1);
 		expect(value(after, `interpunct_edge_bot_connections`)).toBe(1);
 		expect(

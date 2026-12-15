@@ -192,7 +192,7 @@ in
         assert 'interpunct_edge_shard_events_total{shard="0",event="ready"} 1' in edge_metrics, edge_metrics
         assert 'interpunct_edge_shard_events_total{shard="1",event="ready"} 1' in edge_metrics, edge_metrics
         assert 'interpunct_edge_bot_connections 2' in edge_metrics, edge_metrics
-        assert 'interpunct_proxy_refused_total{reason="route"} 0' in edge_metrics, edge_metrics
+        assert 'interpunct_edge_refused_total{reason="route",method="_unmatched",route="_unmatched"} 0' in edge_metrics, edge_metrics
         assert token not in edge_metrics
         machine.fail("ss -Htln | grep ':9399 ' | grep -v '127.0.0.1:9399'")
         for pid in procs[1:] + [edge_pid]:

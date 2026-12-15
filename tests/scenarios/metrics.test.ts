@@ -67,10 +67,8 @@ describe("metrics endpoint", () => {
 		expect(after).toMatch(
 			/^nodejs_eventloop_lag_seconds\{quantile="0.99"\} /m,
 		);
-		// the edge's refusal counters exist from the start, so their alert rules have a series
-		expect(after).toContain(
-			`interpunct_proxy_refused_total{reason="mention"} 0`,
-		);
+		// the edge counts refusals itself (interpunct_edge_refused_total); the bot doesn't
+		expect(after).not.toContain("refused");
 
 		// no snowflakes (ids are 17–20 digits), no content
 		expect(after).not.toMatch(/(?<![\d.])\d{17,20}(?![\d.])/);

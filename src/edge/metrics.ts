@@ -12,14 +12,20 @@ import { REST_REFUSALS } from "./protocol";
 
 const registry = new Registry(500);
 
-/** Same name and reasons as the bot's counter (src/observability/metrics.ts), so the alerts read either. */
+/** Every refusal, REST or gateway: the one counter the refusal alerts read. */
 export const refused = new Counter(
 	registry,
-	"interpunct_proxy_refused_total",
-	"Requests the edge refused: route, mention, rate, body (REST) or gateway (a gateway message from a bot process).",
-	["reason"],
+	"interpunct_edge_refused_total",
+	"Requests the edge refused, by reason (route, mention, rate, body: REST; gateway: a gateway message from a bot process), method and route template (`_unmatched`: not on the allowlist; `_gateway` for gateway messages).",
+	["reason", "method", "route"],
 );
-for (const reason of [...REST_REFUSALS, "gateway"]) refused.inc({ reason }, 0);
+for (const reason of REST_REFUSALS)
+	refused.inc({ reason, method: "_unmatched", route: "_unmatched" }, 0);
+refused.inc({ reason: "gateway", method: "_gateway", route: "_gateway" }, 0);
+/** A gateway message the relay refused. */
+export function refusedGateway(): void {
+	refused.inc({ reason: "gateway", method: "_gateway", route: "_gateway" });
+}
 export const restForwarded = new Counter(
 	registry,
 	"interpunct_edge_rest_requests_total",
@@ -62,16 +68,6 @@ export const botConnections = new Gauge(
 	"Bot processes connected to the gateway relay.",
 );
 botConnections.set({}, 0);
-export const refusedRoutes = new Counter(
-	registry,
-	"interpunct_edge_refused_requests_total",
-	"REST requests the proxy refused, by reason class, method and route template (`_unmatched`: not on the allowlist).",
-	["reason", "method", "route"],
-);
-refusedRoutes.inc(
-	{ reason: "route", method: "_unmatched", route: "_unmatched" },
-	0,
-);
 export const restDuration = new Histogram(
 	registry,
 	"interpunct_edge_rest_duration_seconds",

@@ -227,7 +227,7 @@ describe("edge with two bot processes", () => {
 			await fetch(`http://127.0.0.1:${metricsPort}/metrics`)
 		).text();
 		expect(metrics).toContain(
-			`interpunct_proxy_refused_total{reason="gateway"} 1`,
+			`interpunct_edge_refused_total{reason="gateway",method="_gateway",route="_gateway"} 1`,
 		);
 		expect(metrics).toContain(`interpunct_edge_shard_ready{shard="0"} 1`);
 		expect(metrics).toContain(`interpunct_edge_shard_ready{shard="1"} 1`);

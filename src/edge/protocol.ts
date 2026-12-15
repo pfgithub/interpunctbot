@@ -64,14 +64,10 @@ export type EdgeToBot =
 
 /**
  * The header on a REST response the edge's policy refused (403); its value is the refusal's
- * class, which the bot counts (interpunct_proxy_refused_total).
+ * class (the edge counts refusals itself: interpunct_edge_refused_total).
  */
 export const REFUSED_HEADER = "x-interpunct-edge-refused";
 
 /** The classes of REST refusals. */
 export const REST_REFUSALS = ["route", "mention", "rate", "body"] as const;
 export type RestRefusal = (typeof REST_REFUSALS)[number];
-
-export function isRestRefusal(v: unknown): v is RestRefusal {
-	return (REST_REFUSALS as readonly unknown[]).includes(v);
-}

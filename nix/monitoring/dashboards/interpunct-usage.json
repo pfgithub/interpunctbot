@@ -2770,7 +2770,7 @@
 			"id": 54,
 			"type": "timeseries",
 			"title": "Refusals by route",
-			"description": "Any refusal is a bug or a compromise (alerts: ProxyRefused*). `_unmatched`: a route not on the allowlist.",
+			"description": "Any refusal is a bug or a compromise (alerts: ProxyRefused*). `_unmatched`: a route not on the allowlist; `_gateway`: a gateway message from a bot process.",
 			"datasource": {
 				"type": "prometheus",
 				"uid": "prometheus"
@@ -2811,7 +2811,7 @@
 						"uid": "prometheus"
 					},
 					"refId": "A",
-					"expr": "sum by (reason, method, route) (increase(interpunct_edge_refused_requests_total[$__rate_interval]))",
+					"expr": "sum by (reason, method, route) (increase(interpunct_edge_refused_total[$__rate_interval]))",
 					"legendFormat": "{{reason}} {{method}} {{route}}"
 				}
 			]

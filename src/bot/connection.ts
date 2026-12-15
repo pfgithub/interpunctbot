@@ -5,7 +5,7 @@ import { GuildState } from "../transport/guilds";
 import { EdgeGateway } from "../transport/edge-gateway";
 import { createRest } from "../transport/edge-rest";
 import { DiscordRest } from "../transport/discord-rest";
-import { INTENTS, isRestRefusal, REFUSED_HEADER } from "../edge/protocol";
+import { INTENTS } from "../edge/protocol";
 
 const log = logger("gateway");
 const restLog = logger("rest");
@@ -41,9 +41,6 @@ export function createConnection(): Connection {
 	});
 	rest.on("response", (req, res) => {
 		metrics.restResponse(req.method, req.path, res.status);
-		// the edge (src/edge/rest-proxy.ts) marks the requests its policy refused
-		const refused = res.headers.get(REFUSED_HEADER);
-		if (isRestRefusal(refused)) metrics.proxyRefused(refused);
 	});
 	rest.on("rateLimited", (rl) => {
 		metrics.restRateLimited(rl.global);

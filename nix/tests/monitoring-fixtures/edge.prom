@@ -1,13 +1,10 @@
-# HELP interpunct_proxy_refused_total Requests the edge refused: route, mention, rate, body (REST) or gateway (a gateway message from a bot process).
-# TYPE interpunct_proxy_refused_total counter
-interpunct_proxy_refused_total{reason="route"} 0
-interpunct_proxy_refused_total{reason="mention"} 0
-interpunct_proxy_refused_total{reason="rate"} 0
-interpunct_proxy_refused_total{reason="body"} 0
-interpunct_proxy_refused_total{reason="gateway"} 0
-# HELP interpunct_edge_refused_requests_total REST requests the proxy refused, by reason class, method and route template (`_unmatched`: not on the allowlist).
-# TYPE interpunct_edge_refused_requests_total counter
-interpunct_edge_refused_requests_total{reason="route",method="_unmatched",route="_unmatched"} 0
+# HELP interpunct_edge_refused_total Requests the edge refused, by reason (route, mention, rate, body: REST; gateway: a gateway message from a bot process), method and route template (`_unmatched`: not on the allowlist; `_gateway` for gateway messages).
+# TYPE interpunct_edge_refused_total counter
+interpunct_edge_refused_total{reason="route",method="_unmatched",route="_unmatched"} 0
+interpunct_edge_refused_total{reason="mention",method="_unmatched",route="_unmatched"} 0
+interpunct_edge_refused_total{reason="rate",method="_unmatched",route="_unmatched"} 0
+interpunct_edge_refused_total{reason="body",method="_unmatched",route="_unmatched"} 0
+interpunct_edge_refused_total{reason="gateway",method="_gateway",route="_gateway"} 0
 # HELP interpunct_edge_rest_duration_seconds Time from forwarding a REST request until Discord's response headers, by method and route template.
 # TYPE interpunct_edge_rest_duration_seconds histogram
 interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/gateway/bot",le="0.025"} 1
