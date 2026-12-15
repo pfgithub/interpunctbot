@@ -15,7 +15,7 @@
 
 ## 2. Cryptic abbreviations
 
-- **`Msg`, `md`, `cdn`, `fits`, `none`, `place`, `split`, `square`, `fire`, `label`** are exported from framework or feature modules (none in A's share). Short generic exports read badly at the import site.
+- **`Msg`, `md`, `cdn`, `none`, `split`, `label`** are exported from framework or feature modules (none in A's share). Short generic exports read badly at the import site.
 
 # More issues
 
@@ -201,13 +201,13 @@ soccer's steps as a table, the help panel and battleship's `move` split by kind.
 - **Framework (D):** `FetchedButton.style` is a plain number, so `panels/posted-message.ts`
   names the link style `5` itself. In `src/lib` (A): `Object.keys(...) as K[]` is written in
   minesweeper, rock paper scissors and styles, where a typed `keysOf` would do.
-- **Demo:** `demo/ui/app.ts`, `editor/canvas.tsx`, `editor/page.ts`
-  and `render.ts` still hold about 25 nested ternaries, mostly HTML templates; the select
-  popover and other browser-only paths have no test, so split them with a browser test.
-- **Games:** battleship's `fits`/`place` take five positional parameters (a grid, x, y, a
-  direction and a ship); `play.ts` `createPlay` (109 lines), `shared/board-game.ts`
-  `boardGame` (100), trivia's `play` (100) and checkers' `movesOf` (94) are long but read
-  top-down; `fun/inspirobot.ts` casts the response body to an async iterable because the
+- **Demo:** nine nested ternaries are left where the code runs only in a browser and no
+  test reaches it: `app.ts` (a pane's empty text, a story row's side), `editor/canvas.tsx` (five: box layout, z-order, click handlers) and
+  `editor/page.ts` (the palette's groups, the part selected after a delete). There is no
+  browser test to pin them first (Playwright isn't a dependency and CI installs no
+  browser); pure parts can move to a tested module the way `captions.ts` and
+  `editor/controls.ts` did.
+- **Games:** `fun/inspirobot.ts` casts the response body to an async iterable because the
   DOM `ReadableStream` type doesn't declare one.
 
 # Confirmation pass
