@@ -88,12 +88,10 @@ describe("purge", () => {
 			const r = await purge.run(ctx, { count });
 			return r.kind === "error" ? r.error.text.markdown : r.kind;
 		};
-		expect(await error(0)).toBe("Message limit must be positive.");
-		expect(await error(-2)).toBe("Message limit must be positive.");
-		expect(await error(101)).toBe(
-			"Message limit must be between 1 and 100",
-		);
-		expect(await error(2.5)).toBe("Message limit must be an integer.");
+		expect(await error(0)).toBe("The count must be at least 1.");
+		expect(await error(-2)).toBe("The count must be at least 1.");
+		expect(await error(101)).toBe("The count must be between 1 and 100.");
+		expect(await error(2.5)).toBe("The count must be a whole number.");
 		expect(ctx.calls).toEqual([]);
 	});
 });

@@ -12,7 +12,7 @@ exports[`help as the website shows it > example help.json 1`] = `
   **you**: \`/purge count:4\`
   **inter·punct** [BOT]: **Delete the last 4 messages in this channel?** Pinned messages are kept. Your command message is one of them. You can\\'t undo this. Then **Delete 4 messages**\\: :success: Deleted 3 messages in this channel. Kept 1 pinned message.
   **you**: \`/purge count:101\`
-  **inter·punct** [BOT]: @you, :error: Message limit must be between 1 and 100
+  **inter·punct** [BOT]: @you, :error: The count must be between 1 and 100.
   [On the website]
   ⟨select: Jump to a topic⟩
   [‹ Back] [📣 Share]

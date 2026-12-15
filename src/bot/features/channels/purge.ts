@@ -59,9 +59,9 @@ function byAge<M extends { id: string }>(
 
 /** What's wrong with `count`, if anything. */
 function countError(count: number): string | undefined {
-	if (count < 1) return "Message limit must be positive.";
-	if (count > MAX_FETCH) return "Message limit must be between 1 and 100";
-	if (!Number.isInteger(count)) return "Message limit must be an integer.";
+	if (count < 1) return "The count must be at least 1.";
+	if (count > MAX_FETCH) return "The count must be between 1 and 100.";
+	if (!Number.isInteger(count)) return "The count must be a whole number.";
 	return undefined;
 }
 
@@ -254,7 +254,7 @@ export const purge: Command = command({
 			},
 			{
 				in: "purge 101",
-				out: "{Atmention|you}, {Emoji|failure} Message limit must be between 1 and 100",
+				out: "{Atmention|you}, {Emoji|failure} The count must be between 1 and 100.",
 			},
 		],
 	},

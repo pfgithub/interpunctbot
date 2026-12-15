@@ -129,13 +129,13 @@ describe("channel management", () => {
 			expect(await run(s.general, s.owner, "ip!purge 0"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> Message limit must be positive.",
+					  "<@<user:owner>>, <:error:0> The count must be at least 1.",
 					]
 				`);
 			expect(await run(s.general, s.owner, "ip!purge 101"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> Message limit must be between 1 and 100",
+					  "<@<user:owner>>, <:error:0> The count must be between 1 and 100.",
 					]
 				`);
 		});
@@ -919,7 +919,7 @@ describe("channel management", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:error:0> Message limit must be positive.",
+				    "content": "<:error:0> The count must be at least 1.",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
@@ -935,7 +935,7 @@ describe("channel management", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:error:0> Message limit must be positive.",
+				    "content": "<:error:0> The count must be at least 1.",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
@@ -951,7 +951,7 @@ describe("channel management", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:error:0> Message limit must be between 1 and 100",
+				    "content": "<:error:0> The count must be between 1 and 100.",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
