@@ -148,17 +148,6 @@ share or wants its own change:
 
 - **`framework/timers.ts`'s `timedEvent` takes a hand-written `parse` (D):** it could take a
   stored-json `Check` itself; the ticket timers and remindme pass one through `parse`.
-- **Reaction ranking words its refusals itself (`quickrank/reactions.ts` giveConfirmed), a UX
-  choice for the Lead:** it posts ":x: You do not have permission to manage @role" (or "I do
-  not have…") in the channel, where every other giving path answers privately with
-  `cantGiveRole`'s error page (its description and a More Info link), which also tells a
-  missing permission from a role that is too high. The options:
-    - **A. The error pages' text, in the channel:** a Text form of `docsError` the reaction path
-      can use (it has no interaction ctx), so the wording is the pages'. The public message gets
-      longer and carries a link.
-    - **B. Its own short sentences, by refusal:** keep one line in the channel, but say which
-      refusal it is from `canManageRole` ("You don't have **Manage Roles**" / "@role is above
-      your highest role", and the same for the bot), in the style of the other paths.
 
 ## Left after D's pass
 

@@ -4,6 +4,7 @@ import { buttonsOf, textOf } from "../harness/layout";
 import { quickrankSettings, type Ranks } from "../harness/quickrank";
 import { Panel } from "../harness/panels";
 import {
+	ALL_PERMISSIONS,
 	Perm,
 	type FakeGuild,
 	type FakeMessage,
@@ -869,7 +870,7 @@ describe("quickrank / rank", () => {
 			expect(
 				await rankByReaction(s, target, mod, emoji),
 			).toMatchInlineSnapshot(
-				`"<@<user:mod>>, :x: You do not have permission to manage @SUB-20. | pings {"parse":[],"users":["<user:mod>"],"roles":[]}"`,
+				`"<@<user:mod>>, :x: @SUB-20 is above your highest role, so you can't give it. | pings {"parse":[],"users":["<user:mod>"],"roles":[]}"`,
 			);
 			expect(rolesOf(s.guild, s.member)).toEqual([]);
 		});
@@ -883,7 +884,24 @@ describe("quickrank / rank", () => {
 			expect(
 				await rankByReaction(s, target, s.owner, emoji),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, :x: I do not have permission to manage @SUB-10. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
+				`"<@<user:owner>>, :x: @SUB-10 is above my highest role: move my role above it to let me give it. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
+			);
+			expect(rolesOf(s.guild, s.member)).toEqual([]);
+		});
+
+		it("the bot without Manage Roles", async () => {
+			const s = setup();
+			const emoji = rankEmoji(s);
+			await deliver(s, { emojis: [[emoji, s.sub10]] });
+			s.guild.setRolePermissions(
+				s.botRole,
+				ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.ManageRoles,
+			);
+			const target = t.discord.userSends(s.channel, s.member, "my run");
+			expect(
+				await rankByReaction(s, target, s.owner, emoji),
+			).toMatchInlineSnapshot(
+				`"<@<user:owner>>, :x: I need the **Manage Roles** permission to give @SUB-10. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
 			);
 			expect(rolesOf(s.guild, s.member)).toEqual([]);
 		});
