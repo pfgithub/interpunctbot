@@ -257,11 +257,11 @@ describe("EdgeGateway", () => {
 		]);
 	});
 
-	it("reports the average heartbeat latency, -1 before any", async () => {
+	it("KNOWN BUG: averages the heartbeat latency with -1 for a shard without one", async () => {
 		const { gateway, send } = await connect([0, 1]);
 		expect(gateway.ping).toBe(-1);
 		await send({ shard: 0, event: "heartbeat", latency: 41 });
-		// averaged over every shard, a shard without a heartbeat counting -1
+		// averaged over every shard, a shard without a heartbeat counting -1: (41 - 1) / 2
 		await vi.waitFor(() => expect(gateway.ping).toBe(20));
 		await send({ shard: 1, event: "heartbeat", latency: 59 });
 		await vi.waitFor(() => expect(gateway.ping).toBe(50));
