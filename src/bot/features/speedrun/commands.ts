@@ -9,6 +9,7 @@ import { ordinal } from "../../../lib/text";
 import {
 	arg,
 	callOf,
+	code,
 	command,
 	defer,
 	escapeMarkdown,
@@ -26,7 +27,7 @@ import {
 	manageServer,
 } from "../../framework";
 import * as api from "./api";
-import { cardMessage, type Card } from "./render";
+import { cardMessage, type Card, type CardForm } from "./render";
 import { clearDefault, loadDefault, saveDefault } from "./storage";
 
 const MORE_INFO = "\n> More Info: <https://interpunct.info/speedrun>";
@@ -63,24 +64,24 @@ async function gameAndCategory(
 		};
 	const categories = await api.gameCategories(saved.gameId);
 	const category = categories.find((c) => sameCategory(c.name, categoryName));
-	if (!category)
-		throw new UserError(
-			raw(
-				`The category ${escapeNoPings(categoryName)} is not on the selected game. Valid categories are: ${escapeNoPings(categories.map((c) => c.name).join(", "))}.` +
-					MORE_INFO,
-			),
-		);
+	if (!category) throw new UserError(notACategory(categoryName, categories));
 	return { gameId: saved.gameId, category };
 }
 
-/** The bot can embed links in the channel (unknown: it tries). */
-function canEmbed(ctx: Ctx): boolean {
+/** The error for a category name that isn't one of the game's `categories`. */
+function notACategory(name: string, categories: readonly api.Category[]) {
+	const valid = categories.map((c) => c.name).join(", ");
+	return markup`The category ${name} is not on the selected game. Valid categories are: ${valid}.${raw(MORE_INFO)}`;
+}
+
+/** An embed where the bot can embed links in the channel (unknown: it tries), else text. */
+function cardForm(ctx: Ctx): CardForm {
 	const perms = ctx.guilds.botPermissionsFor(ctx.channelId);
-	return hasPermissions(perms, P.EmbedLinks) !== false;
+	return hasPermissions(perms, P.EmbedLinks) === false ? "text" : "embed";
 }
 
 const card = (ctx: Ctx, c: Card): Response =>
-	reply(cardMessage(c, canEmbed(ctx)));
+	reply(cardMessage(c, cardForm(ctx)));
 
 /** Who ran a run, as its card shows them. */
 type Runner = NonNullable<Card["author"]>;
@@ -170,12 +171,6 @@ const wr = command({
 		defer("public", () => showRun(ctx, { place: 1 }, category)),
 });
 
-/** A whole number above 0, written as one ("2", not "2.0" or "+2"). */
-function isPlace(n: number): boolean {
-	const whole = Math.floor(n);
-	return whole !== Infinity && String(whole) === String(n) && whole > 0;
-}
-
 const leaderboard: Command = command({
 	name: "leaderboard",
 	docs: {
@@ -197,7 +192,8 @@ const leaderboard: Command = command({
 	requires: { guild: true },
 	run: (ctx, { place, category = "" }) =>
 		defer("public", async () => {
-			if (!isPlace(place)) {
+			// the text form reads any number: a place is a whole number above 0
+			if (!Number.isInteger(place) || place < 1) {
 				const example = await callOf(ctx, leaderboard, {
 					place: "26",
 				});
@@ -304,27 +300,18 @@ const set: Command = command({
 			const games = await api.gamesByAbbreviation(abbreviation);
 			if (games.length < 1)
 				return fail(
-					raw(
-						`No games found for the abbreviation \`${escapeMarkdown(abbreviation)}\`. Is the URL right?`,
-					),
+					markup`No games found for the abbreviation ${code(abbreviation)}. Is the URL right?`,
 				);
 			if (games.length > 1)
 				return fail(
-					raw(
-						`Too many games were found for the abbreviation \`${escapeMarkdown(abbreviation)}\`. This should never happen, submit a bug report on the support server (\`about\`).`,
-					),
+					markup`Too many games were found for the abbreviation ${code(abbreviation)}. This should never happen, submit a bug report on the support server (\`about\`).`,
 				);
 			const game = games[0]!; // exactly one, checked above
-			const categories = game.categories.data;
+			const categories = api.fullGame(game.categories.data);
 			const category = categories.find((c) =>
 				sameCategory(c.name, categoryName),
 			);
-			if (!category)
-				return fail(
-					raw(
-						`The category \`${escapeMarkdown(categoryName)}\` is not in the game.\n\tValid categories: ${escapeMarkdown(categories.map((c) => c.name).join(", "))}`,
-					),
-				);
+			if (!category) return fail(notACategory(categoryName, categories));
 			await saveDefault(ctx.guild.id, game.id, category.id); // requires.guild
 			return reply(
 				raw(

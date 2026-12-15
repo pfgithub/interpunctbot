@@ -35,22 +35,23 @@ import { plural } from "../../../lib/text";
 
 const log = logger("purge");
 
-const DAY = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 /** Discord's limit for bulk deletes is 14 days; 13 leaves a margin */
-const BULK_MAX_AGE = 13 * DAY;
-const PROGRESS_EVERY = 3000;
+const BULK_MAX_AGE_MS = 13 * DAY_MS;
+/** how often the progress message is updated while old messages are deleted */
+const PROGRESS_EVERY_MS = 3000;
 /** what Discord gives in one page of a channel's messages, and what purge deletes at most */
 const MAX_FETCH = 100;
 
 /**
  * `messages` split by what Discord allows: the `recent` ones can go in one bulk delete,
- * the `old` ones (past BULK_MAX_AGE at `now`) only one at a time.
+ * the `old` ones (past BULK_MAX_AGE_MS at `now`) only one at a time.
  */
 function byAge<M extends { id: MessageId }>(
 	messages: readonly M[],
 	now: number,
 ): { recent: M[]; old: M[] } {
-	const oldest = now - BULK_MAX_AGE;
+	const oldest = now - BULK_MAX_AGE_MS;
 	return {
 		recent: messages.filter((m) => snowflakeTime(m.id) > oldest),
 		old: messages.filter((m) => snowflakeTime(m.id) <= oldest),
@@ -125,9 +126,7 @@ export const answerRoute = route<Answer, InServer>({
 		if (
 			(answer !== "go" && answer !== "always" && answer !== "no") ||
 			!asked ||
-			!Number.isInteger(n) ||
-			n < 1 ||
-			n > MAX_FETCH
+			countError(n) !== undefined
 		)
 			return undefined;
 		return { answer, count: n, ...asked };
@@ -154,7 +153,7 @@ export const answerRoute = route<Answer, InServer>({
 async function lastMessages(
 	ctx: Ctx,
 	count: number,
-	except: string | undefined,
+	except: MessageId | undefined,
 ): Promise<{ id: MessageId; pinned: boolean }[]> {
 	const page = await ctx.discord.messages(
 		ctx.channelId,
@@ -180,7 +179,7 @@ async function lastMessages(
 async function deleteLast(
 	ctx: Ctx,
 	count: number,
-	except?: string,
+	except?: MessageId,
 ): Promise<string> {
 	const channel = ctx.channelId;
 	const latest = await lastMessages(ctx, count, except);
@@ -212,9 +211,9 @@ async function deleteLast(
 			return;
 		}
 		if (!done)
-			timer = setTimeout(() => void showProgress(), PROGRESS_EVERY);
+			timer = setTimeout(() => void showProgress(), PROGRESS_EVERY_MS);
 	};
-	timer = setTimeout(() => void showProgress(), PROGRESS_EVERY);
+	timer = setTimeout(() => void showProgress(), PROGRESS_EVERY_MS);
 	try {
 		for (const m of old) {
 			await ctx.discord.deleteMessages(channel, [m.id]);

@@ -15,6 +15,7 @@ import {
 	route,
 	textInput,
 	type Ctx,
+	type ModalItem,
 	type Response,
 	MAX_CONTENT,
 	MAX_MODAL_TEXT,
@@ -26,22 +27,28 @@ export function writer(): Response {
 		modal({
 			title: "Send a message",
 			customId: sendRoute.id(),
-			items: [
-				labelled({
-					label: "Message",
-					description: "Text, or a design code from the website.",
-					key: "value",
-					input: textInput({
-						style: "paragraph",
-						minLength: 1,
-						maxLength: MAX_MODAL_TEXT,
-						required: true,
-					}),
-				}),
-				modalText(raw(designHint("", undefined))),
-			],
+			items: [messageField(), modalText(raw(designHint("", undefined)))],
 		}),
 	);
+}
+
+/**
+ * The Write and Edit modals' field: text or a design code, holding `value` (the message
+ * being edited) when it fits.
+ */
+export function messageField(value?: string): ModalItem {
+	return labelled({
+		label: "Message",
+		description: "Text, or a design code from the website.",
+		key: "value",
+		input: textInput({
+			style: "paragraph",
+			minLength: 1,
+			maxLength: MAX_MODAL_TEXT,
+			required: true,
+			...(value && value.length <= MAX_MODAL_TEXT ? { value } : {}),
+		}),
+	});
 }
 
 /**
