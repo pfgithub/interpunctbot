@@ -18,6 +18,7 @@ import {
 	type Ctx,
 	type Layout,
 	type Row,
+	type Text,
 } from "../../../framework";
 import { gameButton, rulesButton } from "./buttons";
 import {
@@ -77,6 +78,13 @@ export type Lobby<S> = {
 
 const at = (id: string, ping = false) => mention({ user: id, ping });
 
+/** Who can cancel a lobby: the member who opened it, and the member they challenged. */
+export function whoCanCancel(seat: Seat): Text {
+	return seat.invited === undefined
+		? markup`Only ${at(seat.host)} can cancel.`
+		: markup`Only ${at(seat.host)} or ${at(seat.invited)} can cancel.`;
+}
+
 /** The lobby's message. The member challenged is pinged when it's posted. */
 function lobbyView<S>(l: Lobby<S>, seat: Seat): Layout<string> {
 	const who =
@@ -127,12 +135,7 @@ async function lobbyPress<S>(
 	const by = ctx.user.id;
 	if (name === "end") {
 		if (by !== seat.host && by !== seat.invited)
-			return refuse(
-				seat.invited === undefined
-					? markup`Only ${at(seat.host)} can cancel.`.markdown
-					: markup`Only ${at(seat.host)} or ${at(seat.invited)} can cancel.`
-							.markdown,
-			);
+			return refuse(whoCanCancel(seat).markdown);
 		return { state: l.canceled(seat, by) };
 	}
 	if (name !== "join" && name !== "join_anyway") return undefined;
