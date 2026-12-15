@@ -373,13 +373,7 @@ async function reconcileGuildDeletions(
 		if (!column || !reconcile) continue;
 		let after = "";
 		for (;;) {
-			const ids = (
-				(await db()(name)
-					.distinct({ id: column })
-					.where(column, ">", after)
-					.orderBy(column)
-					.limit(RECONCILE_PAGE)) as { id: string }[]
-			).map((r) => String(r.id));
+			const ids = await loadServerIdPage(name, column, after);
 			if (!ids.length) break;
 			after = ids[ids.length - 1]!;
 			const gone = ids.filter(
@@ -392,55 +386,14 @@ async function reconcileGuildDeletions(
 			);
 			for (const id of gone) seen.add(id);
 			if (gone.length) {
-				const pending = new Set(
-					(
-						await pendingDeletions()
-							.whereIn("guild_id", gone)
-							.select("guild_id")
-					).map((r) => r.guild_id),
+				const { due, deleteAfter } = await scheduleMissing(
+					opts,
+					deletions,
+					gone,
+					dry,
 				);
-				// checked again right before the insert: a join may have come meanwhile
-				const due = gone.filter(
-					(id) => !pending.has(id) && !opts.present(id),
-				);
-				if (due.length && !dry) {
-					const deleteAfter = Date.now() + GUILD_DELETE_DELAY_MS;
-					await pendingDeletions()
-						.insert(
-							due.map((id) => ({
-								guild_id: id,
-								delete_after: deleteAfter,
-							})),
-						)
-						.onConflict("guild_id")
-						.ignore();
-					if (toArm.length <= ARM_MAX)
-						for (const id of due) toArm.push([id, deleteAfter]);
-					// a join during the insert: its cancel may have run before the row existed
-					for (const id of due)
-						if (opts.present(id))
-							deletions
-								.cancel(id)
-								.catch((e: unknown) =>
-									log.error(
-										"canceling the data deletion failed",
-										{ guild: id, err: e },
-									),
-								);
-				}
-				for (const id of due) {
-					log.info(
-						dry
-							? "not in READY, data deletion not scheduled (dry run)"
-							: "not in READY, data deletion scheduled",
-						{ guild: id },
-					);
-					testEvent({
-						event: "guildDataScheduled",
-						guild: id,
-						why: dry ? "notInReadyDryRun" : "notInReady",
-					});
-				}
+				if (deleteAfter !== undefined && toArm.length <= ARM_MAX)
+					for (const id of due) toArm.push([id, deleteAfter]);
 				scheduled += due.length;
 				guildReconciled(dry ? "dry_run" : "scheduled", due.length);
 			}
@@ -451,6 +404,80 @@ async function reconcileGuildDeletions(
 	if (scheduled <= ARM_MAX)
 		for (const [id, at] of toArm) deletions.armIfIdle(id, at);
 	return scheduled;
+}
+
+/** Up to RECONCILE_PAGE distinct server ids from a table's server column, after `after`. */
+async function loadServerIdPage(
+	table: string,
+	column: string,
+	after: string,
+): Promise<string[]> {
+	return (
+		(await db()(table)
+			.distinct({ id: column })
+			.where(column, ">", after)
+			.orderBy(column)
+			.limit(RECONCILE_PAGE)) as { id: string }[]
+	).map((r) => String(r.id));
+}
+
+/**
+ * Records a pending deletion for each server of `gone` that has none and still isn't
+ * present, and logs each. Returns those servers (`due`), and their `deleteAfter` when rows
+ * were inserted (not in a dry run, which only logs).
+ */
+async function scheduleMissing(
+	opts: ReconcileOptions,
+	deletions: ReconcileDeps,
+	gone: string[],
+	dry: boolean,
+): Promise<{ due: string[]; deleteAfter?: number }> {
+	const pending = new Set(
+		(
+			await pendingDeletions()
+				.whereIn("guild_id", gone)
+				.select("guild_id")
+		).map((r) => r.guild_id),
+	);
+	// checked again right before the insert: a join may have come meanwhile
+	const due = gone.filter((id) => !pending.has(id) && !opts.present(id));
+	if (dry || !due.length) {
+		logScheduled(due, dry);
+		return { due };
+	}
+	const deleteAfter = Date.now() + GUILD_DELETE_DELAY_MS;
+	await pendingDeletions()
+		.insert(due.map((id) => ({ guild_id: id, delete_after: deleteAfter })))
+		.onConflict("guild_id")
+		.ignore();
+	// a join during the insert: its cancel may have run before the row existed
+	for (const id of due)
+		if (opts.present(id))
+			deletions.cancel(id).catch((e: unknown) =>
+				log.error("canceling the data deletion failed", {
+					guild: id,
+					err: e,
+				}),
+			);
+	logScheduled(due, dry);
+	return { due, deleteAfter };
+}
+
+/** Logs each server the reconciliation scheduled (or, in a dry run, would schedule). */
+function logScheduled(due: readonly string[], dry: boolean): void {
+	for (const id of due) {
+		log.info(
+			dry
+				? "not in READY, data deletion not scheduled (dry run)"
+				: "not in READY, data deletion scheduled",
+			{ guild: id },
+		);
+		testEvent({
+			event: "guildDataScheduled",
+			guild: id,
+			why: dry ? "notInReadyDryRun" : "notInReady",
+		});
+	}
 }
 
 /** What the reconciliation needs of the process's GuildDeletions. */

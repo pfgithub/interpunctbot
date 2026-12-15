@@ -223,12 +223,107 @@ function sentence(d: Draft, emojis: readonly Emoji[]): string {
 	return `This rank gives ${gives}.\nModerators give it ${humanList(ways, "and")}.`;
 }
 
-function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
-	const emojis = state.emojis ?? [];
+/** The rank's role, and the roles it also gives. */
+function roleParts(d: Draft) {
+	return [
+		textBlock(raw("**Role**\n-# The role this rank gives.")),
+		row<Msg>(
+			roleSelect<Msg>({
+				placeholder: "Choose a role",
+				defaults: d.role ? [d.role] : [],
+				on: { t: "set", part: "role", values: [] },
+			}),
+		),
+		textBlock(
+			raw(
+				"**Also gives**\n-# Lower ranks that come with it: SUB-10 also gives SUB-15 and SUB-20.",
+			),
+		),
+		row<Msg>(
+			roleSelect<Msg>({
+				placeholder: "Nothing else",
+				min: 0,
+				max: 10,
+				defaults: d.gives,
+				on: { t: "set", part: "gives", values: [] },
+			}),
+		),
+	];
+}
+
+/** The rank's emoji: a menu of the server's own emojis. */
+function emojiPart(d: Draft, emojis: readonly Emoji[]) {
+	return [
+		textBlock(
+			raw(
+				"**Emoji**\n-# React with it on a member's message, then click ✅.",
+			),
+		),
+		row<Msg>(
+			select<Msg>({
+				placeholder: emojis.length
+					? "No emoji"
+					: "This server has no custom emojis",
+				disabled: !emojis.length,
+				options: [
+					{
+						label: "No emoji",
+						value: NONE,
+						default: d.emoji === undefined,
+					},
+					...emojis.map((e) => ({
+						label: `:${e.name}:`,
+						value: e.id,
+						emoji: e.id,
+						default: e.id === d.emoji,
+					})),
+				],
+				on: { t: "set", part: "emoji", values: [] },
+			}),
+		),
+	];
+}
+
+/** The rank's time: a menu, or Custom… to type one. */
+function timePart(d: Draft) {
 	const times =
 		d.time === undefined || TIMES.includes(d.time)
 			? TIMES
 			: [...TIMES, d.time].sort((a, b) => a - b);
+	return [
+		textBlock(
+			raw(
+				"**Time**\n-# For timed ranks: a time under this gives the rank.",
+			),
+		),
+		row<Msg>(
+			select<Msg>({
+				placeholder: "No time",
+				options: [
+					{
+						label: "No time",
+						value: NONE,
+						default: d.time === undefined,
+					},
+					...times.map((t) => ({
+						label: `Under ${durationFormat(t)}`,
+						value: String(t),
+						default: t === d.time,
+					})),
+					{
+						label: "Custom…",
+						description: "Type a time, like 7m 30s",
+						value: CUSTOM,
+					},
+				],
+				on: { t: "set", part: "time", values: [] },
+			}),
+		),
+	];
+}
+
+function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
+	const emojis = state.emojis ?? [];
 	const trouble = d.role ? rankProblem(ctx, d) : undefined;
 	return layout<Msg>([
 		row<Msg>(
@@ -251,83 +346,9 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 			),
 		),
 		container<Msg>({}, [
-			textBlock(raw("**Role**\n-# The role this rank gives.")),
-			row<Msg>(
-				roleSelect<Msg>({
-					placeholder: "Choose a role",
-					defaults: d.role ? [d.role] : [],
-					on: { t: "set", part: "role", values: [] },
-				}),
-			),
-			textBlock(
-				raw(
-					"**Also gives**\n-# Lower ranks that come with it: SUB-10 also gives SUB-15 and SUB-20.",
-				),
-			),
-			row<Msg>(
-				roleSelect<Msg>({
-					placeholder: "Nothing else",
-					min: 0,
-					max: 10,
-					defaults: d.gives,
-					on: { t: "set", part: "gives", values: [] },
-				}),
-			),
-			textBlock(
-				raw(
-					"**Emoji**\n-# React with it on a member's message, then click ✅.",
-				),
-			),
-			row<Msg>(
-				select<Msg>({
-					placeholder: emojis.length
-						? "No emoji"
-						: "This server has no custom emojis",
-					disabled: !emojis.length,
-					options: [
-						{
-							label: "No emoji",
-							value: NONE,
-							default: d.emoji === undefined,
-						},
-						...emojis.map((e) => ({
-							label: `:${e.name}:`,
-							value: e.id,
-							emoji: e.id,
-							default: e.id === d.emoji,
-						})),
-					],
-					on: { t: "set", part: "emoji", values: [] },
-				}),
-			),
-			textBlock(
-				raw(
-					"**Time**\n-# For timed ranks: a time under this gives the rank.",
-				),
-			),
-			row<Msg>(
-				select<Msg>({
-					placeholder: "No time",
-					options: [
-						{
-							label: "No time",
-							value: NONE,
-							default: d.time === undefined,
-						},
-						...times.map((t) => ({
-							label: `Under ${durationFormat(t)}`,
-							value: String(t),
-							default: t === d.time,
-						})),
-						{
-							label: "Custom…",
-							description: "Type a time, like 7m 30s",
-							value: CUSTOM,
-						},
-					],
-					on: { t: "set", part: "time", values: [] },
-				}),
-			),
+			...roleParts(d),
+			...emojiPart(d, emojis),
+			...timePart(d),
 			section<Msg>(
 				[
 					raw(
@@ -648,6 +669,58 @@ function setNames(ctx: GuildCtx, state: State, d: Draft): Update<State, Msg> {
 	return withDraft(state, d, { names });
 }
 
+/** The Custom… form's answer: a time of at least a second. */
+function setCustomTime(
+	ctx: GuildCtx,
+	state: State,
+	d: Draft,
+): Update<State, Msg> {
+	const text = ctx.input?.text("time") ?? "";
+	const r = durationFromText(text);
+	if ("error" in r || r.rest || r.ms < 1000)
+		return {
+			response: warn(
+				`I can't read ${code(text)} as a time: try something like \`7m 30s\` or \`1h\`.`,
+			),
+		};
+	return withDraft(state, d, { time: r.ms });
+}
+
+/** Edit: the rank page for a rank, read again (it may be gone). */
+async function editRank(
+	ctx: GuildCtx,
+	role: string,
+): Promise<Update<State, Msg>> {
+	const fresh = await loadPanelState(ctx);
+	const r = fresh.ranks.find((x) => x.role === role);
+	if (!r)
+		return {
+			state: fresh,
+			response: warn("That rank was deleted already."),
+		};
+	return { state: { ...fresh, draft: { ...r, editing: r.role } } };
+}
+
+/** Who can give ranks: sets or clears the quickrank role. */
+async function setManagerRole(
+	ctx: GuildCtx,
+	state: State,
+	role: string | undefined,
+): Promise<Update<State, Msg>> {
+	if (role) {
+		// whoever sets it must be able to give every rank it lets others give
+		for (const r of state.ranks) {
+			const no = whyNotRankable(ctx, r.role);
+			if (no) return { response: warn(no) };
+		}
+	}
+	await updateQuickrankConfig(ctx.guild.id, (config) => {
+		if (role) config.managerRole = role;
+		else delete config.managerRole;
+	});
+	return { state: await loadPanelState(ctx) };
+}
+
 /** Saves the draft as a rank (replacing the one it edits). */
 async function saveDraft(ctx: GuildCtx, d: Draft): Promise<Update<State, Msg>> {
 	for (const id of [d.role, ...d.gives]) {
@@ -714,18 +787,8 @@ export const quickrankPanel = element<State, Msg, InServer>({
 						draft: { role: "", names: [], gives: [] },
 					}),
 				};
-			case "edit": {
-				const fresh = await loadPanelState(ctx);
-				const r = fresh.ranks.find((x) => x.role === msg.role);
-				if (!r)
-					return {
-						state: fresh,
-						response: warn("That rank was deleted already."),
-					};
-				return {
-					state: { ...fresh, draft: { ...r, editing: r.role } },
-				};
-			}
+			case "edit":
+				return await editRank(ctx, msg.role);
 			case "cancel":
 				return { state: await loadPanelState(ctx) };
 			case "delete":
@@ -733,37 +796,14 @@ export const quickrankPanel = element<State, Msg, InServer>({
 					removeRank(config, msg.role),
 				);
 				return { state: await loadPanelState(ctx) };
-			case "manager": {
-				const role = msg.values[0];
-				if (role) {
-					// whoever sets it must be able to give every rank it lets others give
-					for (const r of state.ranks) {
-						const no = whyNotRankable(ctx, r.role);
-						if (no) return { response: warn(no) };
-					}
-				}
-				await updateQuickrankConfig(guildId, (config) => {
-					if (role) config.managerRole = role;
-					else delete config.managerRole;
-				});
-				return { state: await loadPanelState(ctx) };
-			}
+			case "manager":
+				return await setManagerRole(ctx, state, msg.values[0]);
 			case "set":
 				return d ? setPart(ctx, state, d, msg.part, msg.values) : {};
 			case "names":
 				return d ? setNames(ctx, state, d) : {};
-			case "custom": {
-				if (!d) return {};
-				const text = ctx.input?.text("time") ?? "";
-				const r = durationFromText(text);
-				if ("error" in r || r.rest || r.ms < 1000)
-					return {
-						response: warn(
-							`I can't read ${code(text)} as a time: try something like \`7m 30s\` or \`1h\`.`,
-						),
-					};
-				return withDraft(state, d, { time: r.ms });
-			}
+			case "custom":
+				return d ? setCustomTime(ctx, state, d) : {};
 			case "save":
 				return d?.role ? await saveDraft(ctx, d) : {};
 		}
