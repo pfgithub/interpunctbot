@@ -122,11 +122,49 @@ describe("/quickrank and /rank", () => {
 		});
 		await step("owner", { click: "Change" });
 		await step("owner", { submit: { Names: "sub-10\nGold Pot" } });
-		expect(text("owner")).toMatchSnapshot("the rank page");
+		expect(text("owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /quickrank):
+			  ## New rank
+			  **Role**
+			  -# The role this rank gives.
+			  **Also gives**
+			  -# Lower ranks that come with it: SUB-10 also gives SUB-15 and SUB-20.
+			  **Emoji**
+			  -# React with it on a member's message, then click ✅.
+			  **Time**
+			  -# For timed ranks: a time under this gives the rank.
+			  **Names** · \`sub-10\`, \`Gold Pot\`
+			  -# Typed after \`/rank\`, like \`/rank @member sub-10\`.
+			  This rank gives @SUB-10, and with it @SUB-15 and @SUB-20.
+			  Moderators give it from the member's message (**Apps** → **interpunct**), by reacting with :sub10:, with \`/rank\` and \`sub-10\` and \`Gold Pot\`, and for a time under 10 minutes.
+			  [‹ Cancel]
+			  ⟨select: Choose a role⟩
+			  ⟨select: Nothing else⟩
+			  ⟨select: No emoji⟩
+			  ⟨select: No time⟩
+			  [Change]
+			  [Add the rank]"
+		`);
 		// nothing is stored before Add the rank
 		expect(await stored()).toBeUndefined();
 		await step("owner", { click: "Add the rank" });
-		expect(text("owner")).toMatchSnapshot("the panel with its card");
+		expect(text("owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /quickrank):
+			  ## 🏅 Quickrank
+			  -# 1 rank
+			  @SUB-10 · :sub10: · \`sub-10\` · \`Gold Pot\` · under 10 minutes
+			  -# Also gives @SUB-15 and @SUB-20
+			  **Who can give ranks**
+			  -# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:
+			  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
+			  **Add many ranks at once**
+			  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
+			  [‹ All settings]
+			  [Edit]
+			  ⟨select: Only members with Manage Roles⟩
+			  [➕ Add a rank]
+			  ⟨select: Choose roles⟩"
+		`);
 		expect(await stored()).toMatchInlineSnapshot(
 			`"{"byName":{"sub-10":{"name":"sub-10","role":"<role:SUB-10>"},"gold pot":{"name":"Gold Pot","role":"<role:SUB-10>"}},"byTime":[{"ms":600000,"when":"under","role":"<role:SUB-10>"}],"byEmoji":{"<emoji:sub10>":"<role:SUB-10>"},"alsoGives":{"<role:SUB-10>":["<role:SUB-15>","<role:SUB-20>"]}}"`,
 		);
@@ -331,7 +369,23 @@ describe("/quickrank and /rank", () => {
 		const { step, text } = await open({ ...WORLD, botRoleOnTop: false });
 		await step("owner", { slash: "quickrank" });
 		await addRank(step, "SUB-10", "sub-10");
-		expect(text("owner")).toMatchSnapshot();
+		expect(text("owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /quickrank):
+			  ## 🏅 Quickrank
+			  -# 1 rank
+			  @SUB-10 · \`sub-10\`
+			  ⚠️ I can't give @SUB-10: it isn't below my highest role. Drag my role above it in Server Settings → Roles.
+			  **Who can give ranks**
+			  -# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:
+			  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
+			  **Add many ranks at once**
+			  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
+			  [‹ All settings]
+			  [Edit]
+			  ⟨select: Only members with Manage Roles⟩
+			  [➕ Add a rank]
+			  ⟨select: Choose roles⟩"
+		`);
 	}, 60_000);
 
 	it("Who can give ranks: the quickrank role is set and cleared on the panel", async () => {
