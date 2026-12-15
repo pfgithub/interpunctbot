@@ -12,7 +12,7 @@ import {
 	raw,
 	roleDisplay,
 	type ReactionCtx,
-	type Text,
+	Text,
 } from "../../framework";
 import { ticketOwner } from "../tickets";
 import {
@@ -211,11 +211,15 @@ async function giveConfirmed(
 			username: ranker.member.user.username,
 		}),
 	});
-	return rankAnnouncement(ctx, {
+	const said = rankAnnouncement(ctx, {
 		guildId,
 		giverId: ranker.id,
 		member,
 		roles,
 		explicit: opts.roleIds,
 	});
+	// posted in the channel, not a reply: "No roles were given" names who it answers
+	return roles.give.length
+		? said
+		: new Text(`<@${ranker.id}>, ${said.markdown}`, said.pings);
 }

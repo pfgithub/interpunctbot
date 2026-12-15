@@ -466,6 +466,107 @@ describe("tickets", () => {
 		).toBeUndefined();
 	});
 
+	it("a role taken off the staff stops seeing the ticket category", async () => {
+		const s = await setup({ stored: {} });
+		const before = s.guild.addRole("old staff");
+		const after = s.guild.addRole("new staff");
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		await panel.choose("Nobody is pinged", [before.id]);
+		await panel.choose("Nobody is pinged", [after.id]);
+		const sees = (role: { id: string }) =>
+			s.category.permission_overwrites.some(
+				(o) => o.id === role.id && o.allow & Perm.ViewChannel,
+			);
+		expect([sees(before), sees(after)]).toEqual([false, true]);
+		// no staff at all: nobody keeps it
+		await panel.choose("Nobody is pinged", []);
+		expect([sees(before), sees(after)]).toEqual([false, false]);
+	});
+
+	it("Post the button refuses a channel the presser can't send in", async () => {
+		const s = await setup({ stored: {} });
+		const modRole = s.guild.addRole("mod", MANAGES_TICKETS);
+		const mod = t.discord.createUser("mod");
+		s.guild.addMember(mod, [modRole]);
+		const hidden = s.guild.addChannel("staff-only", {
+			overwrites: [
+				{
+					id: modRole.id,
+					type: 0,
+					allow: 0n,
+					deny: Perm.ViewChannel | Perm.SendMessages,
+				},
+			],
+		});
+		const panel = await Panel.open(t.discord, s.config, mod, "ip!ticket");
+		await panel.press("Post the button");
+		expect(warnings(await panel.submit({ Channel: [hidden.id] }))).toEqual([
+			"<:warning:0> You can't send messages in <#<channel:staff-only>>, so I won't post there for you: choose another channel.",
+		]);
+		expect(t.discord.botMessagesIn(hidden)).toEqual([]);
+	});
+
+	it("when marking the ticket written fails, the member's command in it still runs", async () => {
+		const s = await setup({
+			stored: {},
+			botPermissions: ALL_PERMISSIONS & ~Perm.Administrator,
+		});
+		const { channel } = await openTicket(s);
+		// the bot may no longer edit the ticket's topic
+		const botId = t.discord.botUser.id;
+		s.guild.setOverwrites(channel, [
+			...channel.permission_overwrites.filter((o) => o.id !== botId),
+			{
+				id: botId,
+				type: 1,
+				allow:
+					Perm.ViewChannel |
+					Perm.SendMessages |
+					Perm.ReadMessageHistory,
+				deny: Perm.ManageChannels,
+			},
+		]);
+		await sleep(100);
+		const start = t.discord.mark();
+		t.discord.userSends(channel, s.member, "ip!ping");
+		const answer = await t.discord.waitForBotMessage(channel, {
+			after: start,
+			match: /Pong|misses/,
+		});
+		expect(answer).toBeDefined();
+		// the ticket wasn't marked written: Discord refused the edit
+		expect(
+			t.discord.callsSince(
+				start,
+				(c) => c.route === ROUTES.editChannel && c.status === 403,
+			),
+		).toHaveLength(1);
+	});
+
+	it("a welcome longer than a message holds is refused", async () => {
+		const s = await setup({ stored: {} });
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		await panel.press("Edit");
+		expect(
+			warnings(
+				await panel.submit({ "Welcome message": "c".repeat(2500) }),
+			),
+		).toEqual([
+			"<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2598. Shorten it.",
+		]);
+		expect((await stored(s)).welcome).toBe("Please describe your request.");
+	});
+
 	it("Make one for transcripts hides it from everyone, even when the category is public", async () => {
 		const s = await setup({ categoryAccess: "visible", stored: {} });
 		const panel = await Panel.open(

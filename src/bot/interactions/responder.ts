@@ -52,6 +52,12 @@ type InitialResponse = {
 const AUTO_DEFER_AFTER_RECEIVED_MS = 2000;
 const AUTO_DEFER_AFTER_CREATED_MS = 2500;
 
+/**
+ * What a message the bot posted is checked by once Discord answers with it: SensitivePictures
+ * (src/bot/framework/sensitive.ts), which deletes one whose picture Discord marks.
+ */
+type CheckSent = (channelId: string, message: d.APIMessage) => Promise<void>;
+
 function isEphemeralResponse(value: InteractionResponse): boolean {
 	const data =
 		"data" in value
@@ -78,8 +84,20 @@ export class InteractionResponder implements Responder {
 	constructor(
 		private readonly rest: Bot["rest"],
 		rawInteraction: d.APIInteraction | d.APIModalSubmitInteraction,
+		/** what the public messages it sends are checked by, once Discord answers with them */
+		private readonly checkSent?: CheckSent,
 	) {
 		this.rawInteraction = rawInteraction;
+	}
+
+	/** Hands Discord's answer to checkSent; a failure there is logged, the reply stands. */
+	private async check(message: d.APIMessage | undefined): Promise<void> {
+		if (!message || !this.checkSent) return;
+		try {
+			await this.checkSent(message.channel_id, message);
+		} catch (e) {
+			log.warn("checking a reply's pictures failed", { err: e });
+		}
 	}
 
 	async sendRaw(
@@ -101,13 +119,21 @@ export class InteractionResponder implements Responder {
 	): Promise<void> {
 		value = responseWithNoPingsDefault(value);
 		let refused: Error | undefined;
+		// a public reply or update: Discord answers with its message, to be checked
+		const withResponse =
+			!!this.checkSent &&
+			(value.type ===
+				d.InteractionResponseType.ChannelMessageWithSource ||
+				value.type === d.InteractionResponseType.UpdateMessage) &&
+			!isEphemeralResponse(value);
+		let answered: d.APIMessage | undefined;
 		const initial: InitialResponse = {
 			type: value.type,
 			ephemeral: isEphemeralResponse(value),
 			auto,
 			done: (async () => {
 				try {
-					await this.rest.call(
+					const result = await this.rest.call(
 						"POST /interactions/:interaction/:token/callback",
 						{
 							params: {
@@ -115,9 +141,13 @@ export class InteractionResponder implements Responder {
 								token: this.rawInteraction.token,
 							},
 							body: value,
+							...(withResponse
+								? { query: { with_response: true } }
+								: {}),
 							files,
 						},
 					);
+					answered = result?.resource?.message;
 					return true;
 				} catch (e) {
 					if (
@@ -146,6 +176,7 @@ export class InteractionResponder implements Responder {
 			this.answered = false;
 			throw refused;
 		}
+		await this.check(answered);
 	}
 
 	/** Anything after the initial response: followups and edits. */
@@ -173,7 +204,7 @@ export class InteractionResponder implements Responder {
 					d.InteractionResponseType.DeferredChannelMessageWithSource
 				)
 					initial.originalFilled = true;
-				await this.rest.call(
+				const edited = await this.rest.call(
 					"PATCH /webhooks/:app/:token/messages/:message",
 					{
 						params: original,
@@ -181,6 +212,7 @@ export class InteractionResponder implements Responder {
 						files,
 					},
 				);
+				if (!initial.ephemeral) await this.check(edited);
 				return;
 			}
 			case d.InteractionResponseType.ChannelMessageWithSource: {
@@ -199,10 +231,11 @@ export class InteractionResponder implements Responder {
 						if ((rest.flags ?? 0) & d.MessageFlags.IsComponentsV2)
 							rest.flags = d.MessageFlags.IsComponentsV2;
 						else delete rest.flags;
-						await this.rest.call(
+						const edited = await this.rest.call(
 							"PATCH /webhooks/:app/:token/messages/:message",
 							{ params: original, body: rest, files },
 						);
+						if (!initial.ephemeral) await this.check(edited);
 						return;
 					}
 					// visibility can't change after deferring: replace it
@@ -211,11 +244,19 @@ export class InteractionResponder implements Responder {
 						{ params: original },
 					);
 				}
-				await this.rest.call("POST /webhooks/:app/:token", {
-					params: webhook,
-					body: data,
-					files,
-				});
+				const publicReply = !isEphemeralResponse(value);
+				const sent = await this.rest.call(
+					"POST /webhooks/:app/:token",
+					{
+						params: webhook,
+						body: data,
+						...(publicReply && this.checkSent
+							? { query: { wait: true } }
+							: {}),
+						files,
+					},
+				);
+				if (publicReply) await this.check(sent);
 				return;
 			}
 			case d.InteractionResponseType.Modal:

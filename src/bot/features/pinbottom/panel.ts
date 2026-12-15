@@ -37,6 +37,8 @@ import {
 	textInput,
 	warning,
 	withoutUnsendable,
+	presserCantPostIn,
+	tooLongToPost,
 } from "../../framework";
 import { forgetLastPost, repost } from "./repost";
 import { loadAllPinbottoms, updatePinbottom } from "./storage";
@@ -48,11 +50,14 @@ const log = logger("pinbottom");
 /** a channel's message as the page shows it: its text or design's texts, and the design */
 type Pin = { channel: ChannelId; message: string; design?: Design };
 type State = { pins: Pin[] };
-type Msg =
+type PanelPress =
 	| { t: "add" }
 	| { t: "edit"; i: number }
 	| { t: "stop"; i: number }
 	| { t: "settings" };
+
+/** Each press's tag in its custom_id; posted panels keep theirs, so they don't change. */
+const TAG = { add: "a", edit: "e", stop: "s", settings: "b" } as const;
 
 /** A message holds at most 40 components: four per channel, the rest listed by name. */
 const SHOWN = 8;
@@ -85,14 +90,16 @@ function preview(text: string): string {
 function render(state: State) {
 	const shown = state.pins.slice(0, SHOWN);
 	const hidden = state.pins.slice(SHOWN);
-	return layout<Msg>([
-		row<Msg>(button({ label: "‹ All settings", on: { t: "settings" } })),
+	return layout<PanelPress>([
+		row<PanelPress>(
+			button({ label: "‹ All settings", on: { t: "settings" } }),
+		),
 		textBlock(
 			raw(
 				"## 📌 Kept at the bottom\n-# A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).",
 			),
 		),
-		container<Msg>(
+		container<PanelPress>(
 			{},
 			shown.length
 				? shown.flatMap((p, i) => [
@@ -101,7 +108,7 @@ function render(state: State) {
 								`**<#${p.channel}>**${p.design ? " ✨" : ""}\n${preview(p.message)}`,
 							),
 						),
-						row<Msg>(
+						row<PanelPress>(
 							button({ label: "Edit", on: { t: "edit", i } }),
 							button({
 								label: "Stop",
@@ -127,7 +134,7 @@ function render(state: State) {
 					),
 				]
 			: []),
-		row<Msg>(
+		row<PanelPress>(
 			button({
 				label: "Keep a message at the bottom",
 				emoji: "📌",
@@ -138,9 +145,9 @@ function render(state: State) {
 	]);
 }
 
-function form(msg: Msg, pin?: Pin) {
+function form(msg: PanelPress, pin?: Pin) {
 	const value = pin ? boxValue(pin.message, pin.design) : "";
-	return modal<Msg>({
+	return modal<PanelPress>({
 		title: pin ? "Edit the message" : "Keep a message at the bottom",
 		keepDraft: false,
 		items: [
@@ -190,22 +197,24 @@ async function stop(ctx: GuildCtx, channelId: ChannelId) {
 			);
 }
 
-export const pinbottomPanel = element<State, Msg, InServer>({
+export const pinbottomPanel = element<State, PanelPress, InServer>({
 	kind: "PINBOTTOM",
 	home: (ctx) => load(ctx.guild.id),
 	openedBy: { slash: "msgs pinbottom", text: "pinbottom" },
 	requires: manageServer,
 	encode: (msg) =>
 		msg.t === "edit" || msg.t === "stop"
-			? [msg.t[0]!, String(msg.i)]
-			: [msg.t[0]!],
+			? [TAG[msg.t], String(msg.i)]
+			: [TAG[msg.t]],
 	decode([tag, i]) {
-		if (tag === "a") return { t: "add" };
-		if (tag === "s" && i === undefined) return { t: "settings" };
+		if (tag === TAG.add) return { t: "add" };
+		// a panel posted before settings had its own tag sent "s" alone
+		if (tag === TAG.settings || (tag === TAG.stop && i === undefined))
+			return { t: "settings" };
 		const n = Number(i);
 		if (!Number.isInteger(n) || n < 0) return undefined;
-		if (tag === "e") return { t: "edit", i: n };
-		if (tag === "s") return { t: "stop", i: n };
+		if (tag === TAG.edit) return { t: "edit", i: n };
+		if (tag === TAG.stop) return { t: "stop", i: n };
 		return undefined;
 	},
 	render,
@@ -224,7 +233,8 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 		// the channel menu's value
 		const channel = ctx.input.channels("channel")[0];
 		if (!channel) return { response: warning("Choose a channel.") };
-		const refused = cantPostIn(ctx, channel);
+		const refused =
+			presserCantPostIn(ctx, channel) ?? cantPostIn(ctx, channel);
 		if (refused) return { response: warning(refused + ".") };
 		let removed = false;
 		const box = readBox(ctx.input.text("message"), (t) => {
@@ -235,6 +245,8 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 		if ("problem" in box) return { response: warning(box.problem) };
 		if (!box.text)
 			return { response: warning("Write the message to keep.") };
+		const tooLong = box.design ? undefined : tooLongToPost(box.text);
+		if (tooLong) return { response: warning(tooLong) };
 		if (pin && pin.channel !== channel) await stop(ctx, pin.channel);
 		await updatePinbottom(guildId, channel, (p) => {
 			p.message = box.text;

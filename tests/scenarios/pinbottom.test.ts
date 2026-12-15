@@ -125,6 +125,42 @@ describe("pinbottom", () => {
 		]);
 	}, 30_000);
 
+	it("a channel the presser can't send in is refused", async () => {
+		const s = await setup();
+		const modRole = s.guild.roles.find((r) => r.name === "Mod")!;
+		const hidden = s.guild.addChannel("hidden", {
+			overwrites: [
+				{
+					id: modRole.id,
+					type: 0,
+					allow: 0n,
+					deny: Perm.ViewChannel | Perm.SendMessages,
+				},
+			],
+		});
+		await play(s, ...keep("hidden", "rules", "mod"), {
+			expect: {
+				last: {
+					contains: "You can't send messages in",
+				},
+			},
+		});
+		expect(t.discord.botMessagesIn(hidden)).toEqual([]);
+	}, 30_000);
+
+	it("a message longer than a message holds is refused", async () => {
+		const s = await setup();
+		await play(s, ...keep("other", "b".repeat(2500)), {
+			expect: {
+				last: {
+					contains:
+						"That's too long: a message holds 2000 characters, and this one comes to 2500. Shorten it.",
+				},
+			},
+		});
+		expect(t.discord.botMessagesIn(s.channel("other"))).toEqual([]);
+	}, 30_000);
+
 	it("a channel that isn't a text channel is refused", async () => {
 		const s = await setup();
 		const voice = s.guild.addChannel("voice", { type: 2 });

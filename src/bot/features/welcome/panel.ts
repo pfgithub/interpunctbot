@@ -12,7 +12,6 @@
 // Edit message (Apps → interpunct) on a posted welcome or goodbye message opens the same
 // form, and changes that message too.
 
-import { fillMember } from "./fill";
 import { backToSettings } from "../settings/back";
 import { ChannelType } from "discord-api-types/v10";
 import {
@@ -57,6 +56,10 @@ import {
 	textInput,
 	textWithMentions,
 	type View,
+	presserCantPostIn,
+	designTexts,
+	fillMember,
+	tooLongToPost,
 	warning,
 	withoutUnsendable,
 } from "../../framework";
@@ -77,7 +80,8 @@ type Side = {
 };
 type State = { welcome: Side; goodbye: Side };
 
-type Msg = { t: "edit" | "save" | "preview"; w: Which } | { t: "settings" };
+type PanelPress =
+	{ t: "edit" | "save" | "preview"; w: Which } | { t: "settings" };
 
 const WHICH: Which[] = ["welcome", "goodbye"];
 
@@ -161,8 +165,8 @@ function card(ctx: GuildCtx, w: Which, s: Side) {
 		: s.message && s.channel
 			? ACCENT.on
 			: undefined;
-	return container<Msg>(accent === undefined ? {} : { accent }, [
-		section<Msg>(
+	return container<PanelPress>(accent === undefined ? {} : { accent }, [
+		section<PanelPress>(
 			[
 				raw(
 					`${words.icon} ${words.title} · ${status}\n-# ${
@@ -205,7 +209,7 @@ async function save(guildId: GuildId, w: Which, s: Side): Promise<void> {
 
 const warn = (text: string) => ({ response: warning(text) });
 
-export const messagesPanel = element<State, Msg, InServer>({
+export const messagesPanel = element<State, PanelPress, InServer>({
 	kind: "MEMBERMSGS",
 	home: (ctx) => sides(ctx),
 	openedBy: { slash: "msgs setup" },
@@ -221,14 +225,14 @@ export const messagesPanel = element<State, Msg, InServer>({
 		return which && t ? { t, w: which } : undefined;
 	},
 	render: (state, ctx) =>
-		layout<Msg>([
-			row<Msg>(
+		layout<PanelPress>([
+			row<PanelPress>(
 				button({ label: "‹ All settings", on: { t: "settings" } }),
 			),
 			...WHICH.map((w) => card(ctx, w, state[w])),
-			row<Msg>(
+			row<PanelPress>(
 				...WHICH.map((w) =>
-					button<Msg>({
+					button<PanelPress>({
 						label: `Preview ${w}`,
 						disabled: !state[w].message,
 						on: { t: "preview", w },
@@ -275,10 +279,14 @@ export const messagesPanel = element<State, Msg, InServer>({
 });
 
 /** The welcome or goodbye form; its submit goes to the panel or to Edit message's route. */
-function form(w: Which, s: Side, target: { on: Msg } | { customId: string }) {
+function form(
+	w: Which,
+	s: Side,
+	target: { on: PanelPress } | { customId: string },
+) {
 	const words = WORDS[w];
 	const code = s.design ? designCode(s.design) : undefined;
-	return modal<Msg>({
+	return modal<PanelPress>({
 		title: `${words.title} message`,
 		// whatever is submitted is saved: nothing to keep editing
 		keepDraft: false,
@@ -323,6 +331,8 @@ function readForm(
 ): { side: Side; note?: string } | { problem: string } {
 	// the channel menu's value; none chosen: the message is off
 	const channel = ctx.input?.channels("channel")[0];
+	const notYours = channel && presserCantPostIn(ctx, channel);
+	if (notYours) return { problem: notYours + "." };
 	let note: string | undefined;
 	const strip = (t: string) => {
 		const vetted = withoutUnsendable(ctx, t, "all");
@@ -335,6 +345,9 @@ function readForm(
 	const box = readBox(ctx.input?.text("message") ?? "", strip);
 	if ("problem" in box) return { problem: box.problem };
 	const { text: message, design } = box;
+	// a plain message is a message's content (a design's texts have more room)
+	const tooLong = design ? undefined : tooLongToPost(message);
+	if (tooLong) return { problem: tooLong };
 	// saved as it is: what's missing shows in the panel
 	const side: Side = {
 		channel,
@@ -378,23 +391,47 @@ export const messagesCommand: Command = command({
 
 // ---------------------------------------------------------------- Edit message
 
-/** `template` as a pattern: {Mention} and {Name} are what it was filled with. */
-function templatePattern(template: string): RegExp {
-	const seen = new Set<string>();
-	const source = template
-		.split(/(\{Mention\}|\{Name\})/)
-		.map((part) => {
-			if (part !== "{Mention}" && part !== "{Name}")
-				return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-			const name = part === "{Mention}" ? "mention" : "name";
-			if (seen.has(name)) return `\\k<${name}>`;
-			seen.add(name);
-			return part === "{Mention}"
-				? "(?<mention><@!?\\d+>)"
-				: "(?<name>[^]*?)";
-		})
-		.join("");
-	return new RegExp(`^${source}$`);
+/**
+ * What {Mention} and {Name} were in `text`, if it is `template` filled in ({Mention} a user
+ * mention, {Name} any text, each the same wherever it repeats); undefined if it isn't.
+ * Matched part by part, not as a pattern made from the template (stored text): the first
+ * {Name} is the one free choice, tried shortest first.
+ */
+function matchTemplate(
+	template: string,
+	text: string,
+): { mention?: string; name?: string } | undefined {
+	// literals at even indexes, placeholders at odd ones
+	const parts = template.split(/(\{Mention\}|\{Name\})/);
+	const go = (
+		i: number,
+		at: number,
+		found: { mention?: string; name?: string },
+	): { mention?: string; name?: string } | undefined => {
+		const literal = parts[i]!;
+		if (!text.startsWith(literal, at)) return undefined;
+		at += literal.length;
+		if (i === parts.length - 1)
+			return at === text.length ? found : undefined;
+		const placeholder = parts[i + 1];
+		const known = placeholder === "{Mention}" ? found.mention : found.name;
+		if (known !== undefined)
+			return text.startsWith(known, at)
+				? go(i + 2, at + known.length, found)
+				: undefined;
+		if (placeholder === "{Mention}") {
+			const mention = /^<@!?\d+>/.exec(text.slice(at))?.[0];
+			return mention === undefined
+				? undefined
+				: go(i + 2, at + mention.length, { ...found, mention });
+		}
+		for (let end = at; end <= text.length; end++) {
+			const r = go(i + 2, end, { ...found, name: text.slice(at, end) });
+			if (r) return r;
+		}
+		return undefined;
+	};
+	return go(0, 0, {});
 }
 
 /** The text a posted message shows: a layout's texts one per line, else its content. */
@@ -407,9 +444,9 @@ function postedText(m: FetchedMessage): string | undefined {
 type Posted = {
 	w: Which;
 	side: Side;
-	/** what {Mention} and {Name} were in it */
-	mention: string;
-	name: string;
+	/** what {Mention} and {Name} were in it (undefined: its text didn't have them) */
+	mention?: string;
+	name?: string;
 };
 
 /** If `m` is the welcome or goodbye message as it was posted: which one, and for whom. */
@@ -423,16 +460,11 @@ async function postedMemberMessage(
 	for (const w of WHICH) {
 		const side = await loadSide(ctx, guildId, w);
 		if (!side.message || side.channel !== m.channelId) continue;
-		const found = templatePattern(
+		const found = matchTemplate(
 			side.design ? designGist(side.design) : side.message,
-		).exec(text);
-		if (found)
-			return {
-				w,
-				side,
-				mention: found.groups?.mention ?? "",
-				name: found.groups?.name ?? "",
-			};
+			text,
+		);
+		if (found) return { w, side, ...found };
 	}
 	return undefined;
 }
@@ -492,8 +524,23 @@ export const memberMessageEditRoute = route({
 		const words = WORDS[w];
 		const on = !!(s.channel && s.message);
 		let redone = false;
-		if (m && posted && on) {
-			const fill = (t: string) => fillMember(t, posted);
+		// the new text can be filled in for this message's member only with what the old
+		// one showed of them
+		const texts = s.design ? designTexts(s.design) : [s.message];
+		const fillable =
+			!!posted &&
+			texts.every(
+				(t: string) =>
+					(posted.mention !== undefined ||
+						!t.includes("{Mention}")) &&
+					(posted.name !== undefined || !t.includes("{Name}")),
+			);
+		if (m && posted && on && fillable) {
+			const fill = (t: string) =>
+				fillMember(t, {
+					mention: posted.mention ?? "",
+					name: posted.name ?? "",
+				});
 			const text = (t: string) => textWithMentions(fill(t), NO_PINGS);
 			const view: View = s.design
 				? designLayout(s.design, text)
@@ -505,7 +552,7 @@ export const memberMessageEditRoute = route({
 			redone = true;
 		}
 		const said = on
-			? `Saved: the ${w} message is posted in <#${s.channel}> when someone ${words.when}.${redone ? " I changed this one too." : ""}`
+			? `Saved: the ${w} message is posted in <#${s.channel}> when someone ${words.when}.${redone ? " I changed this one too." : posted ? " I left this one as it was: it doesn't show who it was for." : ""}`
 			: `Saved: the ${w} message is off (it has no ${s.channel ? "text" : "channel"}).`;
 		return reply(raw(read.note ? `${said}\n${read.note}` : said), {
 			visibility: "private",

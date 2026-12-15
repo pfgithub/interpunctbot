@@ -63,7 +63,7 @@ function followupOr404(fake: FakeDiscord, token: string, messageId: string) {
 function callbackRoute(fake: FakeDiscord): void {
 	fake.route(
 		"POST /interactions/:interaction/:token/callback",
-		({ params, body }) => {
+		({ params, body, query }) => {
 			const route = "POST /interactions/:interaction/:token/callback";
 			const list = fake.interactionResponses.get(params.interaction);
 			if (!list)
@@ -112,6 +112,34 @@ function callbackRoute(fake: FakeDiscord): void {
 				);
 				if (reply) fake.replyMessages.set(params.interaction, reply);
 			}
+			// with_response: the interaction and, for a reply or an update, its message
+			if (query.with_response === "true") {
+				const reply = fake.replyMessages.get(params.interaction);
+				const message =
+					body?.type === 7 && source
+						? fake.messageToApi(source)
+						: body?.type === 4
+							? reply
+								? fake.messageToApi(reply)
+								: fake.withScan({
+										id: snowflake(),
+										channel_id: fake.interactionChannelId(
+											params.interaction,
+										),
+										...body.data,
+									})
+							: undefined;
+				return {
+					status: 200,
+					body: {
+						interaction: { id: params.interaction, type: 2 },
+						resource: {
+							type: body?.type,
+							...(message ? { message } : {}),
+						},
+					},
+				};
+			}
 			return { status: 204 };
 		},
 	);
@@ -149,7 +177,14 @@ function originalRoutes(fake: FakeDiscord): void {
 					status: 200,
 					body: fake.applyEdit(reply, body ?? {}),
 				};
-			return { status: 200, body: { id: snowflake(), ...body } };
+			return {
+				status: 200,
+				body: fake.withScan({
+					id: snowflake(),
+					channel_id: fake.interactionChannelId(id),
+					...body,
+				}),
+			};
 		},
 	);
 	fake.routeOutsideTable(
@@ -172,7 +207,7 @@ function originalRoutes(fake: FakeDiscord): void {
 
 /** Followups: sending one, and the demo's editing or deleting one. */
 function followupRoutes(fake: FakeDiscord): void {
-	fake.route("POST /webhooks/:app/:token", ({ params, body }) => {
+	fake.route("POST /webhooks/:app/:token", ({ params, body, query }) => {
 		requireAcked(
 			fake,
 			"POST /webhooks/:app/:token",
@@ -187,15 +222,26 @@ function followupRoutes(fake: FakeDiscord): void {
 		if (fake.storeInteractionReplies) {
 			// the first followup after a defer fills in the "thinking…" message
 			const reply = fake.replyMessages.get(id);
-			if (reply && reply.flags & LOADING && !reply.deleted)
-				return {
-					status: 200,
-					body: fake.applyEdit(reply, body ?? {}),
-				};
+			if (reply && reply.flags & LOADING && !reply.deleted) {
+				const filled = fake.applyEdit(reply, body ?? {});
+				return query.wait === "true"
+					? { status: 200, body: filled }
+					: { status: 204 };
+			}
 			const msg = fake.storeReply(id, body);
-			if (msg) return { status: 200, body: fake.messageToApi(msg) };
+			if (msg && query.wait === "true")
+				return { status: 200, body: fake.messageToApi(msg) };
 		}
-		return { status: 200, body: { id: snowflake(), ...body } };
+		// like Discord: the message only with ?wait=true, else 204
+		if (query.wait !== "true") return { status: 204 };
+		return {
+			status: 200,
+			body: fake.withScan({
+				id: snowflake(),
+				channel_id: fake.interactionChannelId(id),
+				...body,
+			}),
+		};
 	});
 	fake.route(
 		"PATCH /webhooks/:app/:token/messages/:message",

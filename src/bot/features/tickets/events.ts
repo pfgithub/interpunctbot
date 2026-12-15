@@ -11,6 +11,7 @@ import type { MessagePayload, ReactionPayload } from "../../framework";
 import { ChannelType } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
 import {
+	code,
 	embed,
 	message,
 	raw,
@@ -31,7 +32,7 @@ import { CREATOR_CANT_CLOSE, closeTicket } from "./close";
 import { whoseTicket } from "./logs";
 import { claimTicket } from "./controls";
 import { createTicket } from "./create";
-import { staffPing } from "./messages";
+import { olderMentions, staffPing } from "./messages";
 import { loadTicketConfig } from "./storage";
 import type { ChannelId } from "../../../lib/snowflake";
 
@@ -65,12 +66,27 @@ function copyEmbed(e: d.APIEmbed): Embed {
 	});
 }
 
-async function download(a: d.APIAttachment): Promise<Upload> {
-	const res = await fetch(a.url);
+/**
+ * The largest attachment copied to the transcripts: Discord's upload limit for a bot in a
+ * server without boosts (a larger one couldn't be uploaded again anyway).
+ */
+const MAX_COPIED_BYTES = 10 * 1024 * 1024;
+/** how long one attachment's download may take */
+const DOWNLOAD_TIMEOUT_MS = 30_000;
+
+/** The attachment, downloaded to be uploaded again; undefined if it's too large to copy. */
+async function download(a: d.APIAttachment): Promise<Upload | undefined> {
+	if (a.size > MAX_COPIED_BYTES) return undefined;
+	const res = await fetch(a.url, {
+		signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
+	});
 	if (!res.ok) throw new Error(`attachment download: HTTP ${res.status}`);
+	const data = new Uint8Array(await res.arrayBuffer());
+	// Discord's size is the file's; a body larger than it isn't that file
+	if (data.byteLength > MAX_COPIED_BYTES) return undefined;
 	return {
 		name: a.filename,
-		data: new Uint8Array(await res.arrayBuffer()),
+		data,
 		contentType: a.content_type,
 		spoiler: a.filename.startsWith("SPOILER_") || undefined,
 	};
@@ -102,11 +118,19 @@ async function transcribe(
 			),
 			embeds: msg.embeds[0] ? [copyEmbed(msg.embeds[0])] : [],
 		});
-		for (const a of msg.attachments)
-			await ctx.discord.send(transcriptsId, {
-				...message(raw("Attachment:")),
-				files: [await download(a)],
-			});
+		for (const a of msg.attachments) {
+			const file = await download(a);
+			await ctx.discord.send(
+				transcriptsId,
+				file
+					? { ...message(raw("Attachment:")), files: [file] }
+					: message(
+							raw(
+								`Attachment ${code(a.filename).markdown} is too large to copy (over ${MAX_COPIED_BYTES / 1024 / 1024} MB).`,
+							),
+						),
+			);
+		}
 	} catch (e) {
 		// a transcripts channel the bot can't post in must not stop the staff ping
 		log.warn("copying a message to the transcript failed", {
@@ -154,13 +178,26 @@ export function createTicketMessageHook(): (
 				"active",
 			);
 		} catch (e) {
-			// not marked: the creator's next message tries again
+			// not marked: the creator's next message tries again. Logged, not thrown: the
+			// hooks run before the message's command, which must still run
 			marked.delete(msg.channel_id);
-			throw e;
+			log.warn("marking a ticket written failed", {
+				channel: msg.channel_id,
+				err: e,
+			});
+			return;
 		}
 		setTimeout(() => marked.delete(msg.channel_id), MARKED_FOR_MS).unref();
-		const ping = staffPing(config);
-		if (ping) await ctx.discord.send(msg.channel_id, ping);
+		const ping = staffPing(config, olderMentions(ctx));
+		if (!ping) return;
+		try {
+			await ctx.discord.send(msg.channel_id, ping);
+		} catch (e) {
+			log.warn("the staff ping failed", {
+				channel: msg.channel_id,
+				err: e,
+			});
+		}
 	};
 }
 

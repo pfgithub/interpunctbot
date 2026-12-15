@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { Perm } from "../harness/fake-discord";
+import { Perm, type FakeGuild } from "../harness/fake-discord";
 import {
 	addTicketCategory,
 	pressTicketButton,
@@ -8,12 +8,14 @@ import {
 } from "../harness/tickets";
 
 // The ticket ping (the /ticket panel's Staff): sent once, when the ticket's creator sends their first
-// message, and it must actually notify whoever it mentions (allowed_mentions lists exactly
-// those roles/users). Configs are seeded the way the old bot stored them, in the shapes
-// guilds.ticket.ping can have: a role, a user, several roles and users with text,
-// and @everyone. The panel then sets up the category and posts the button.
+// message. Configs are seeded the way the old bot stored them (no stored mentions), in the
+// shapes guilds.ticket.ping can have: a role, a user, several roles and users with text,
+// and @everyone. Such a text pings the users it mentions and the roles anyone may mention
+// (ROLE and ROLE2 here), never @everyone, @here or another role (SECRET). The panel then
+// sets up the category and posts the button.
 const ROLE = "910000000000000011";
 const ROLE2 = "910000000000000012";
+const SECRET = "910000000000000014";
 const STAFF = "910000000000000013";
 const GUILD_HIDDEN_TRANSCRIPTS = "910000000000000021";
 const TRANSCRIPTS_HIDDEN = "910000000000000022";
@@ -49,12 +51,34 @@ const cases: {
 		allowed: { parse: [], users: [], roles: [ROLE] },
 	},
 	{
-		name: "@everyone",
+		name: "nobody, for @everyone",
 		guild: "910000000000000005",
 		ping: "@everyone",
-		allowed: { parse: ["everyone"], users: [], roles: [] },
+		allowed: { parse: [], users: [], roles: [] },
+	},
+	{
+		name: "the mentionable role, not the other",
+		guild: "910000000000000006",
+		ping: `<@&${ROLE}> <@&${SECRET}>`,
+		allowed: { parse: [], users: [], roles: [ROLE] },
 	},
 ];
+
+/** The guild's roles the old pings mention: ROLE and ROLE2 mentionable, SECRET not. */
+function addPingedRoles(guild: FakeGuild): void {
+	for (const [id, mentionable] of [
+		[ROLE, true],
+		[ROLE2, true],
+		[SECRET, false],
+	] as const)
+		guild.roles.push({
+			id,
+			name: "role " + id.slice(-2),
+			permissions: 0n,
+			position: guild.roles.length,
+			mentionable,
+		});
+}
 
 describe("tickets: the staff ping after the creator's first message", () => {
 	const t = useBot({
@@ -83,6 +107,7 @@ describe("tickets: the staff ping after the creator's first message", () => {
 			t.discord.allowPings(); // the ping is the point
 			const guild = t.discord.createGuild({ id: c.guild });
 			const config = guild.addChannel("config");
+			addPingedRoles(guild);
 			const category = addTicketCategory(guild);
 			const member = t.discord.createUser("member");
 			guild.addMember(member);
@@ -132,6 +157,7 @@ describe("tickets: the staff ping after the creator's first message", () => {
 		const guild = t.discord.createGuild({ id: GUILD_HIDDEN_TRANSCRIPTS });
 		const config = guild.addChannel("config");
 		const botRole = guild.botRole;
+		addPingedRoles(guild);
 		const category = addTicketCategory(guild);
 		guild.addChannel("transcripts", {
 			id: TRANSCRIPTS_HIDDEN,

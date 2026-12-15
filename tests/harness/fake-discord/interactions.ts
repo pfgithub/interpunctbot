@@ -454,6 +454,11 @@ export class Interactions {
 		return msg;
 	}
 
+	/** The channel the interaction came from. */
+	channelIdOf(interactionId: string): string | undefined {
+		return this.interactionSources.get(interactionId)?.channel.id;
+	}
+
 	storeReply(
 		interactionId: string,
 		data: SentJson,
