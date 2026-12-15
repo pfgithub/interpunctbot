@@ -2,7 +2,7 @@
 
 Every user-facing command, menu action, button and message the bot sends, grouped so each group can be redesigned in one go (one group per UX proposal, with its demo story). Work down the list; tick a line when its proposal is built and has a story in `demo/flows/`. The order within the list is a suggestion: groups near the top are used most or shape the rest.
 
-How to use it: pick the next unticked group, list what its users want to get done (`plans/ux-style.md` section 12), redesign, build it on `ux-proposals`, add a before/after story, then tick its lines here and say which proposal did it.
+How to use it: pick the next unticked group, list what its users want to get done (`plans/ux-style.md` rule 1), redesign, build it on `ux-proposals`, add a before/after story, then tick its lines here and say which proposal did it.
 
 `[x]` is redone in a UX proposal on `ux-proposals`; `[ ]` is not yet. A line in _italics_ is a decision to make, not something to build.
 
