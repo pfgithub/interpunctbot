@@ -49,7 +49,11 @@ import {
 	type Emoji,
 	type State,
 	type Msg,
+	type SavedPanelRef,
 	COLORS,
+	MEMBER_PANEL,
+	SERVER_PANEL,
+	readSavedPanelValue,
 } from "./builder-state";
 import { render, textForm, linkForm, labelForm } from "./builder-view";
 
@@ -130,7 +134,7 @@ export async function stateOf(
 	more: Partial<State> = {},
 ): Promise<State> {
 	const guildId = ctx.guild.id;
-	const listed = async (owner: "g" | "u", id: string) =>
+	const listed = async (owner: SavedPanelRef["owner"], id: string) =>
 		(await recentPanels(id).catch(() => [])).map((p) => ({
 			owner,
 			name: p.name,
@@ -141,8 +145,8 @@ export async function stateOf(
 		channel: ctx.channelId,
 		emojis: await emojisOf(ctx, guildId),
 		saved: [
-			...(await listed("g", guildId)),
-			...(await listed("u", ctx.user.id)),
+			...(await listed(SERVER_PANEL, guildId)),
+			...(await listed(MEMBER_PANEL, ctx.user.id)),
 		],
 		...more,
 	};
@@ -232,19 +236,19 @@ function setText(ctx: GuildCtx, s: State): Update<State, Msg> {
 	};
 }
 
-/** A saved panel of the old editor (`g:` the server's, `u:` the user's), opened in the builder. */
+/** A saved panel of the old editor (its select value, savedPanelValue), opened in the builder. */
 async function openSaved(
 	ctx: GuildCtx,
 	s: State,
 	value: string | undefined,
 ): Promise<Update<State, Msg>> {
 	const plain = { ...s, note: undefined };
-	const [owner, ...rest] = (value ?? "").split(":");
-	const name = rest.join(":");
-	if (owner === "g" && !(await managesServer(ctx))) return {};
+	const picked = readSavedPanelValue(value ?? "");
+	if (!picked) return {};
+	if (picked.owner === SERVER_PANEL && !(await managesServer(ctx))) return {};
 	const found = await loadPanel(
-		owner === "g" ? ctx.guild.id : ctx.user.id,
-		name,
+		picked.owner === SERVER_PANEL ? ctx.guild.id : ctx.user.id,
+		picked.name,
 	);
 	if (!found) return { response: warn("That panel was deleted.") };
 	return {
