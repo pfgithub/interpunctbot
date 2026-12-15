@@ -7,6 +7,7 @@ import {
 	designTexts,
 	escapeNoPings,
 	message,
+	olderTextMentions,
 	row,
 	storedDesign,
 	textBlock,
@@ -14,12 +15,21 @@ import {
 	type Row,
 	type View,
 	type Text,
+	type BackgroundCtx,
 } from "../../framework";
-import {
-	mentionsIn,
-	withUsers,
-	type AllowedMentions,
-} from "../../../lib/allowed-mentions";
+import { withUsers, type AllowedMentions } from "../../../lib/allowed-mentions";
+
+/**
+ * What a ticket text stored without its mentions (alreadyOpen, claimed, and pings and
+ * welcomes from before they were stored) may ping: the framework's olderTextMentions.
+ */
+type OlderMentions = (text: string) => AllowedMentions;
+
+/** OlderMentions in the ctx's server. */
+export const olderMentions =
+	(ctx: Pick<BackgroundCtx, "guilds" | "guild">): OlderMentions =>
+	(text) =>
+		olderTextMentions(ctx, ctx.guild.id, text);
 
 const DEFAULT_TEXTS: { [key in TicketTextKind]: string } = {
 	alreadyOpen: "{Mention}, Your ticket is here.",
@@ -38,18 +48,19 @@ function fillIn(template: string, user: { id: string; name?: string }): string {
 
 /**
  * A ticket text (stored or the default) for `user`, with {Mention} and {Name} filled in.
- * It pings them if it has {Mention}, and whatever the stored template mentions.
+ * It pings them if it has {Mention}, and what `older` allows of what the template mentions.
  */
 export function ticketText(
 	config: TicketConfig,
 	kind: TicketTextKind,
 	user: { id: string; name?: string },
+	older: OlderMentions,
 ): { content: string; allowed: AllowedMentions } {
 	const template = config.texts?.[kind] || DEFAULT_TEXTS[kind];
 	return {
 		content: fillIn(template, user),
-		allowed: mentionsIn(
-			template,
+		allowed: withUsers(
+			older(template),
 			template.includes("{Mention}") ? [user.id] : [],
 		),
 	};
@@ -63,7 +74,7 @@ const LOGGED_NOTICE =
  * The first message in a new ticket: the creator, then the welcome message (or how to
  * set one) with {Mention} and {Name} filled in, then Close and Claim (`controls`) and the
  * rank menu. It pings the creator and what the welcome message's setter could ping (older
- * settings: whatever it mentions). A fancy welcome message puts Close and Claim and the
+ * settings: what `older` allows). A fancy welcome message puts Close and Claim and the
  * rank menu where its blocks for them are (else at the end), and the creator's mention on
  * top unless it has {Mention}.
  */
@@ -73,9 +84,10 @@ export function welcomePost(
 	parts: { controls: Row<never>; rank?: Row<never> },
 	/** the ticket command, as replies name it (where to write a welcome message) */
 	ticketCommand: Text,
+	older: OlderMentions,
 ): View {
 	const { welcome, welcomeMentions, welcomeDesign, transcripts } = config;
-	const pings = withUsers(welcomeMentions ?? mentionsIn(welcome ?? ""), [
+	const pings = withUsers(welcomeMentions ?? older(welcome ?? ""), [
 		creator.id,
 	]);
 	const design = storedDesign(welcomeDesign);
@@ -125,12 +137,13 @@ export const staffPingText = (roles: readonly string[]): string =>
 /**
  * The staff ping, sent when the creator first writes (or answers the question): the old
  * bot's ping text if it has one, else the staff roles' mentions; it pings what its setter
- * could ping, or whatever it mentions when that wasn't stored. undefined if unset.
+ * could ping, or what `older` allows when that wasn't stored. undefined if unset.
  */
-export function staffPing(config: TicketConfig): View | undefined {
+export function staffPing(
+	config: TicketConfig,
+	older: OlderMentions,
+): View | undefined {
 	const ping = config.ping || staffPingText(config.staff ?? []);
 	if (!ping) return undefined;
-	return message(
-		textWithMentions(ping, config.pingMentions ?? mentionsIn(ping)),
-	);
+	return message(textWithMentions(ping, config.pingMentions ?? older(ping)));
 }

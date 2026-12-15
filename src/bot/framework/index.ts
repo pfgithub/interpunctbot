@@ -158,6 +158,7 @@ export type { Response } from "./response";
 export type { View } from "./view";
 export {
 	hasMentionEveryone,
+	olderTextMentions,
 	withoutUnsendable,
 	setterMentions,
 	textWithMentions,

@@ -11,7 +11,7 @@ import {
 import type { Ctx } from "./context";
 import { Text } from "./markup";
 import { stripMentions } from "../../lib/text";
-import type { RoleId } from "../../lib/snowflake";
+import type { GuildId, RoleId } from "../../lib/snowflake";
 
 /** Whether the ctx's user has Mention Everyone in the server (outside servers: no). */
 export function hasMentionEveryone(ctx: Ctx): boolean {
@@ -36,6 +36,23 @@ export function setterMentions(ctx: Ctx, text: string): AllowedMentions {
 		isMentionable: (id) =>
 			guildId !== undefined &&
 			// an id from a role mention in the text
+			ctx.guilds.role(guildId, id as RoleId)?.mentionable === true,
+	});
+}
+
+/**
+ * What a stored text whose mentions weren't stored with it (set before they were) may ping:
+ * as if its setter had no Mention Everyone, the users it mentions and the roles anyone may
+ * mention now; never @everyone or @here.
+ */
+export function olderTextMentions(
+	ctx: Pick<Ctx, "guilds">,
+	guildId: GuildId,
+	text: string,
+): AllowedMentions {
+	return mentionsSetterCanSend(text, {
+		mentionEveryone: false,
+		isMentionable: (id) =>
 			ctx.guilds.role(guildId, id as RoleId)?.mentionable === true,
 	});
 }

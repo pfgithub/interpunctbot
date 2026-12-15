@@ -31,7 +31,7 @@ import { CREATOR_CANT_CLOSE, closeTicket } from "./close";
 import { whoseTicket } from "./logs";
 import { claimTicket } from "./controls";
 import { createTicket } from "./create";
-import { staffPing } from "./messages";
+import { olderMentions, staffPing } from "./messages";
 import { loadTicketConfig } from "./storage";
 import type { ChannelId } from "../../../lib/snowflake";
 
@@ -159,7 +159,7 @@ export function createTicketMessageHook(): (
 			throw e;
 		}
 		setTimeout(() => marked.delete(msg.channel_id), MARKED_FOR_MS).unref();
-		const ping = staffPing(config);
+		const ping = staffPing(config, olderMentions(ctx));
 		if (ping) await ctx.discord.send(msg.channel_id, ping);
 	};
 }

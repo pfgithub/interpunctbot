@@ -11,14 +11,14 @@ import {
 	message,
 	noAnswer,
 	route,
-	type Ctx,
+	type BackgroundCtx,
 	type Response,
 	type Row,
 	textWithMentions,
 } from "../../framework";
 import { isClosingName, isTicketChannel, ticketName } from "./channel";
 import { CREATOR_CANT_CLOSE, closeTicket } from "./close";
-import { ticketText } from "./messages";
+import { olderMentions, ticketText } from "./messages";
 import { loadTicketConfig, type TicketConfig } from "./storage";
 
 const NOT_A_TICKET = "This isn't a ticket any more.";
@@ -42,12 +42,17 @@ export const closeButton = route({
 
 /** Posts "This ticket has been assigned to …" (`texts.claimed`). */
 export async function claimTicket(
-	ctx: Pick<Ctx, "discord">,
+	ctx: Pick<BackgroundCtx, "discord" | "guilds" | "guild">,
 	channelId: string,
 	config: TicketConfig,
 	user: { id: string; name?: string },
 ): Promise<void> {
-	const { content, allowed } = ticketText(config, "claimed", user);
+	const { content, allowed } = ticketText(
+		config,
+		"claimed",
+		user,
+		olderMentions(ctx),
+	);
 	await ctx.discord.send(
 		channelId,
 		message(textWithMentions(content, allowed)),
