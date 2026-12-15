@@ -9,7 +9,7 @@ import {
 } from "../../../src/bot/features/games/battleship/game";
 import {
 	emptyGrid,
-	place,
+	placeShip,
 } from "../../../src/bot/features/games/battleship/rules";
 import type { ElementStore } from "../../../src/bot/framework/elements";
 import { testCtx } from "../test-ctx";
@@ -17,7 +17,8 @@ import { memoryElements } from "../framework/memory-db";
 
 const fleet = () => {
 	const g = emptyGrid();
-	for (const ship of [1, 2, 3, 4, 5]) place(g, 0, ship - 1, [1, 0], ship);
+	for (const ship of [1, 2, 3, 4, 5])
+		placeShip(g, { x: 0, y: ship - 1, direction: [1, 0], ship });
 	return g;
 };
 
