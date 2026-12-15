@@ -1,6 +1,4 @@
-// `/ticket` opens a private
-// panel of the ticket settings, instead of a dozen subcommands, a message link to paste and
-// a reaction to add.
+// `/ticket` opens a private panel of the ticket settings.
 //
 // The panel says whether tickets work and what's missing, then has every setting on one
 // card: the category (a menu of categories, with what's wrong with its permissions in
@@ -49,12 +47,12 @@ import {
 	type Row,
 	type InServer,
 } from "../../framework";
-import { vetText } from "./removed";
+import { vetStoredText } from "./stored-text";
 import { DEFAULT_DELETE_AFTER } from "./close";
 import { createTicket, createTicketButton } from "./create";
 import { disableConfirmation } from "./disable";
 import type { Overwrite } from "../../../transport/guilds";
-import { botPermissionsIn } from "./bot-permissions";
+import { botLacks } from "./bot-permissions";
 import {
 	loadTicketConfig,
 	updateTicketConfig,
@@ -75,6 +73,7 @@ const PART_TAG = {
 } as const;
 type Part = keyof typeof PART_TAG;
 
+/** the channels the panel makes when asked */
 type Made = "category" | "transcripts";
 
 type Msg =
@@ -112,23 +111,13 @@ function categoryProblem(ctx: GuildCtx, id: string): string | undefined {
 		return `⚠️ Everyone can see ${at}, so everyone would see every ticket. In the category's permissions, turn off **View Channel** for @everyone.`;
 	if (everyone.deny & P.SendMessages)
 		return `⚠️ @everyone can't send messages in ${at}, so members couldn't write in their ticket. In the category's permissions, set **Send Messages** for @everyone to neutral.`;
-	const perms = botPermissionsIn(ctx, id);
-	if (
-		perms !== undefined &&
-		(perms & (P.ViewChannel | P.ManageChannels)) !==
-			(P.ViewChannel | P.ManageChannels)
-	)
+	if (botLacks(ctx, id, P.ViewChannel | P.ManageChannels))
 		return `⚠️ I need **View Channel** and **Manage Channels** in ${at} to make tickets. Turn them on for my role in the category's permissions.`;
 	return undefined;
 }
 
 function transcriptsProblem(ctx: GuildCtx, id: string): string | undefined {
-	const perms = botPermissionsIn(ctx, id);
-	if (
-		perms !== undefined &&
-		(perms & (P.ViewChannel | P.SendMessages)) !==
-			(P.ViewChannel | P.SendMessages)
-	)
+	if (botLacks(ctx, id, P.ViewChannel | P.SendMessages))
 		return `⚠️ I can't send messages in <#${id}>, so transcripts won't be copied there.`;
 	return undefined;
 }
@@ -180,7 +169,7 @@ const CANT_MAKE =
 	"⚠️ I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.";
 
 /** Makes the ticket category or the transcripts channel; its id, or undefined if Discord said no. */
-async function make(
+async function createChannel(
 	ctx: GuildCtx,
 	config: TicketConfig,
 	what: Made,
@@ -191,7 +180,7 @@ async function make(
 			const made = await ctx.discord.createChannel(guildId, {
 				name: "Tickets",
 				type: ChannelType.GuildCategory,
-				overwrites: ticketOverwrites(ctx, [], staffOf(config)),
+				overwrites: ticketOverwrites(ctx, [], staffRoles(config)),
 			});
 			return made.id;
 		}
@@ -202,7 +191,7 @@ async function make(
 			topic: "A copy of every message sent in tickets.",
 			overwrites: config.category
 				? (ctx.guilds.overwrites(config.category) ?? [])
-				: ticketOverwrites(ctx, [], staffOf(config)),
+				: ticketOverwrites(ctx, [], staffRoles(config)),
 		});
 		return made.id;
 	} catch {
@@ -214,12 +203,12 @@ async function make(
  * Waits (a few seconds at most) until the gateway has told guild state about a change
  * the panel made, so the panel shows it.
  */
-async function settled(done: () => boolean): Promise<void> {
+async function waitForGuildState(done: () => boolean): Promise<void> {
 	for (let i = 0; i < 30 && !done(); i++)
 		await new Promise((r) => setTimeout(r, 100));
 }
 
-const sees = (ctx: Ctx, channel: string, role: string) =>
+const canSee = (ctx: Ctx, channel: string, role: string) =>
 	!!ctx.guilds
 		.overwrites(channel)
 		?.some((o) => o.id === role && o.allow & P.ViewChannel);
@@ -232,7 +221,7 @@ async function letStaffSee(
 ): Promise<boolean> {
 	if (!category || !ctx.guilds.channel(category)) return true;
 	const overwrites = ctx.guilds.overwrites(category) ?? [];
-	const missing = roles.filter((r) => !sees(ctx, category, r));
+	const missing = roles.filter((r) => !canSee(ctx, category, r));
 	if (!missing.length) return true;
 	try {
 		await ctx.discord.editChannel(
@@ -250,7 +239,9 @@ async function letStaffSee(
 			},
 			"Ticket staff, from /ticket",
 		);
-		await settled(() => missing.every((r) => sees(ctx, category, r)));
+		await waitForGuildState(() =>
+			missing.every((r) => canSee(ctx, category, r)),
+		);
 		return true;
 	} catch {
 		return false;
@@ -258,11 +249,11 @@ async function letStaffSee(
 }
 
 /** The staff roles the ping mentions (the panel only sets roles). */
-const staffOf = (config: TicketConfig) =>
+const staffRoles = (config: TicketConfig) =>
 	[...(config.ping ?? "").matchAll(/<@&(\d+)>/g)].map((m) => m[1]!);
 
 /** Tickets work once there's a category and a way to open one. */
-function status(
+function readiness(
 	ctx: GuildCtx,
 	config: TicketConfig,
 ): { ok: boolean; text: string } {
@@ -298,7 +289,7 @@ const quote = (text: string) =>
 		.join("\n");
 
 function render(config: State, ctx: GuildCtx) {
-	const s = status(ctx, config);
+	const s = readiness(ctx, config);
 	const category = config.category
 		? categoryProblem(ctx, config.category)
 		: undefined;
@@ -377,7 +368,7 @@ function render(config: State, ctx: GuildCtx) {
 						placeholder: "Nobody is pinged",
 						min: 0,
 						max: 5,
-						defaults: staffOf(config),
+						defaults: staffRoles(config),
 						on: { t: "set", part: "staff", values: [] },
 					}),
 				),
@@ -689,9 +680,9 @@ export const ticketPanel = element<State, Msg, InServer>({
 			case "settings":
 				return { response: await backToSettings(ctx) };
 			case "make": {
-				const id = await make(ctx, state, msg.what);
+				const id = await createChannel(ctx, state, msg.what);
 				if (!id) return { response: warn(CANT_MAKE) };
-				await settled(() => !!ctx.guilds.channel(id));
+				await waitForGuildState(() => !!ctx.guilds.channel(id));
 				return await save((m) => {
 					if (msg.what === "category") m.category = id;
 					else m.transcripts = id;
@@ -707,12 +698,12 @@ export const ticketPanel = element<State, Msg, InServer>({
 							overwrites: ticketOverwrites(
 								ctx,
 								ctx.guilds.overwrites(id) ?? [],
-								staffOf(state),
+								staffRoles(state),
 							),
 						},
 						"Ticket category permissions, from /ticket",
 					);
-					await settled(() => !categoryProblem(ctx, id));
+					await waitForGuildState(() => !categoryProblem(ctx, id));
 				} catch {
 					return { response: warn(CANT_MAKE) };
 				}
@@ -733,7 +724,11 @@ export const ticketPanel = element<State, Msg, InServer>({
 						});
 					case "staff": {
 						const text = v.map((id) => `<@&${id}>`).join(" ");
-						const vetted = vetText(ctx, text, "the staff ping");
+						const vetted = vetStoredText(
+							ctx,
+							text,
+							"the staff ping",
+						);
 						const result = await save((m) => {
 							if (vetted.text) {
 								m.ping = vetted.text;
@@ -789,7 +784,7 @@ export const ticketPanel = element<State, Msg, InServer>({
 				const box = readBox(
 					ctx.input.text("welcome"),
 					(t) => {
-						const v = vetText(ctx, t, "the welcome message");
+						const v = vetStoredText(ctx, t, "the welcome message");
 						v.warnings.forEach((w) => warnings.add(w));
 						return v.text;
 					},
@@ -797,7 +792,8 @@ export const ticketPanel = element<State, Msg, InServer>({
 				);
 				if ("problem" in box) return { response: warn(box.problem) };
 				const mentions = box.text
-					? vetText(ctx, box.text, "the welcome message").mentions
+					? vetStoredText(ctx, box.text, "the welcome message")
+							.mentions
 					: undefined;
 				const result = await save((m) => {
 					m.welcome = box.text;
@@ -827,12 +823,7 @@ export const ticketPanel = element<State, Msg, InServer>({
 				const box = readBox(ctx.input.text("text"), (t) => t, ["open"]);
 				if ("problem" in box) return { response: warn(box.problem) };
 				if (!channel) return {};
-				const perms = botPermissionsIn(ctx, channel);
-				if (
-					perms !== undefined &&
-					(perms & (P.ViewChannel | P.SendMessages)) !==
-						(P.ViewChannel | P.SendMessages)
-				)
+				if (botLacks(ctx, channel, P.ViewChannel | P.SendMessages))
 					return {
 						response: warn(
 							`I can't send messages in <#${channel}>. Give my role **View Channel** and **Send Messages** there, then post it again.`,
@@ -860,7 +851,7 @@ export const ticketPanel = element<State, Msg, InServer>({
 				});
 			}
 			case "off":
-				// the same confirmation `ticket disable` asked, privately
+				// Turn tickets off asks first, privately
 				return {
 					response: await disableConfirmation.create(
 						ctx,
@@ -891,7 +882,7 @@ export const ticketPanel = element<State, Msg, InServer>({
 	},
 });
 
-export const panelCommand: Command = command({
+export const ticketCommand: Command = command({
 	name: "ticket",
 	docs: {
 		// the guide is /help/ticket

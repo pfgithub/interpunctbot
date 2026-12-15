@@ -20,7 +20,7 @@ import { saveTicketConfig } from "./storage";
 type State = {
 	/** who asked */
 	by: string;
-	/** when (older rows have none: they don't expire) */
+	/** when it was asked (a row without it never expires) */
 	at?: number;
 	answer?: "disabled" | "canceled";
 	/** the result's text, once answered */
@@ -84,5 +84,3 @@ export const disableConfirmation = element<State, Answer, InServer>({
 		};
 	},
 });
-
-export const disableElements = [disableConfirmation];
