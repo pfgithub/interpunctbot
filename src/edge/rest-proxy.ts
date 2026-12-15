@@ -185,21 +185,13 @@ export function createRestProxy(opts: RestProxyOptions): {
 		);
 		const m =
 			path === undefined ? undefined : opts.policy.match(method, path);
-		if (!m || path === undefined) {
-			// ids and tokens out of the log: long or numeric segments become ":x"
-			const shown =
-				path === undefined
-					? "(bad path)"
-					: path
-							.split("/")
-							.map((seg) =>
-								/^\d+$/.test(seg) || seg.length > 20
-									? ":x"
-									: seg,
-							)
-							.join("/");
+		if (!m) {
 			req.resume();
-			return refuseUnmatched(res, method, shown);
+			return refuseUnmatched(
+				res,
+				method,
+				path === undefined ? "(bad path)" : pathForLog(path),
+			);
 		}
 
 		// body
@@ -336,6 +328,14 @@ function answerRefused(
 		[REFUSED_HEADER]: cls,
 	});
 	res.end(body);
+}
+
+/** A path with ids and tokens out of it, for the log: long or numeric segments become ":x". */
+function pathForLog(path: string): string {
+	return path
+		.split("/")
+		.map((seg) => (/^\d+$/.test(seg) || seg.length > 20 ? ":x" : seg))
+		.join("/");
 }
 
 /** The headers passed on, without DROP_HEADERS (own properties only: names come from the request). */
