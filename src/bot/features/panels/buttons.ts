@@ -5,6 +5,7 @@ import { discordErrorCode } from "../../../observability/report-error";
 import {
 	canManageRole,
 	fail,
+	none,
 	raw,
 	reply,
 	route,
@@ -136,6 +137,13 @@ export const roleError = route({
 });
 
 /** `UNSUPPORTED`: a panel button whose action inter·punct can't do. */
+/** `NONE`: a button that does nothing; the press is acknowledged and nothing changes */
+export const inertButton = route({
+	prefix: "NONE",
+	parse: () => ({}),
+	handle: () => none,
+});
+
 export const unsupported = route({
 	prefix: "UNSUPPORTED",
 	parse: () => ({}),

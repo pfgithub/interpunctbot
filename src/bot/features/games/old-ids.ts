@@ -7,10 +7,11 @@
 // - `fancylib|<version>|<hash>`: rock paper scissors under libfancy, which kept its
 //   state in memory; every such button had expired after a restart already.
 
+import { ROUTE_PREFIXES } from "./shared/kinds";
 import { elementRoute, fail, md, route, slashMention } from "../../framework";
 
-export const legacyGame = elementRoute({
-	prefix: "GAME",
+export const oldGameIds = elementRoute({
+	prefix: ROUTE_PREFIXES.oldGame,
 	parse([id, kind, stage, name]) {
 		if (kind === undefined) return undefined;
 		const n = parseInt(id!, 36); // the id comes before the kind, which is set
@@ -26,8 +27,8 @@ export const legacyGame = elementRoute({
 	},
 });
 
-export const expiredFancylib = route({
-	prefix: "fancylib",
+export const expiredRockPaperScissors = route({
+	prefix: ROUTE_PREFIXES.expiredRockPaperScissors,
 	parse: () => ({}),
 	// libfancy kept these games in memory: a restart ended every one
 	handle: () =>

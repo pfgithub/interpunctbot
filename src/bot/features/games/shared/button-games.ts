@@ -5,7 +5,7 @@
 // Every game is an element (src/bot/framework/elements.ts) whose message is a button's
 // name ("join", "T,1,2", "TILE,0,-1"): the name's comma-separated parts are the custom_id's
 // parts, so `E|TTT|<id>|<stage>|T,1,2` and the old `GAME|<id>|TTT|<stage>|T,1,2` press the
-// same thing (legacy.ts).
+// same thing (old-ids.ts).
 
 import {
 	button,

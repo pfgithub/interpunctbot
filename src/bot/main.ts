@@ -3,8 +3,15 @@
 //
 // --gen-docs [dir]: build the bot without connecting it, write the website's pages (default
 // dir: website) and exit.
+//
+// INTERPUNCT_EXTRA_FEATURES (tests and the demo only, NODE_ENV=test): built modules, separated
+// like PATH, each exporting `extendFeatures(features) → features`; the bot's feature list
+// goes through each in turn. The tests' features (tests/fixtures/features) and the UX
+// samples (demo/features/ux-samples) come in this way, so the bot itself has neither.
 
+import path from "node:path";
 import { loadAppEmojis } from "./app-emojis";
+import type { Feature } from "./framework/feature";
 import { createRest, isFirstProcess } from "../transport/edge-client";
 import { log } from "../observability/log";
 
@@ -15,7 +22,7 @@ async function main(): Promise<void> {
 	if (!skip) await loadAppEmojis(createRest(), isFirstProcess());
 	// the features read the emojis on import
 	const { createBot, startBot } = await import("./app");
-	const bot = createBot();
+	const bot = createBot({ extendFeatures: extraFeatures() });
 	if (!genDocs) return startBot(bot);
 	log.info("Generating docs now");
 	const arg = process.argv[process.argv.indexOf("--gen-docs") + 1];
@@ -23,6 +30,27 @@ async function main(): Promise<void> {
 	const { generateSite } = await import("../docs/sitegen");
 	await generateSite(out);
 	process.exit(0);
+}
+
+type Extend = (features: Feature[]) => Feature[];
+
+/** The extra features' `extendFeatures`, one after another; undefined without any. */
+function extraFeatures(): Extend | undefined {
+	const modules = process.env.INTERPUNCT_EXTRA_FEATURES;
+	if (!modules) return undefined;
+	if (process.env.NODE_ENV !== "test")
+		throw new Error(
+			"INTERPUNCT_EXTRA_FEATURES is only for tests and the demo",
+		);
+	const extends_ = modules.split(path.delimiter).map((file) => {
+		// eslint-disable-next-line @typescript-eslint/no-require-imports -- a module named at run time
+		const mod = require(file) as { extendFeatures?: Extend };
+		if (typeof mod.extendFeatures !== "function")
+			throw new Error(`${file} exports no extendFeatures`);
+		return mod.extendFeatures;
+	});
+	return (features) =>
+		extends_.reduce((all, extend) => extend(all), features);
 }
 
 main().catch((e: unknown) => {

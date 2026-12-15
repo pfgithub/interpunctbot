@@ -3,9 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import {
-	battleshipBoard,
-	type BattleshipBoardState,
-	type BattleshipGameState,
+	battleshipPlayerBoard,
+	type BattleshipPlayerBoardState,
+	type BattleshipState,
 } from "../../../src/bot/features/games/battleship/game";
 import {
 	emptyGrid,
@@ -24,7 +24,7 @@ const fleet = () => {
 describe("battleship boards", () => {
 	it("both players press Ready at once", async () => {
 		const elements = await memoryElements();
-		const game: BattleshipGameState = {
+		const game: BattleshipState = {
 			phase: "placing",
 			players: ["alice", "bob"],
 			grids: [fleet(), fleet()],
@@ -51,8 +51,8 @@ describe("battleship boards", () => {
 			seat: 0,
 			view: "mine",
 			crosshair: {},
-		} as unknown as BattleshipBoardState;
-		const r = await battleshipBoard.update(
+		} as unknown as BattleshipPlayerBoardState;
+		const r = await battleshipPlayerBoard.update(
 			board,
 			"ready",
 			testCtx({ elements: racing, userId: "alice" }),
@@ -72,7 +72,7 @@ describe("battleship boards", () => {
 
 	it("a game row that keeps changing: try again", async () => {
 		const elements = await memoryElements();
-		const game: BattleshipGameState = {
+		const game: BattleshipState = {
 			phase: "placing",
 			players: ["alice", "bob"],
 			grids: [fleet(), fleet()],
@@ -94,8 +94,8 @@ describe("battleship boards", () => {
 			seat: 0,
 			view: "mine",
 			crosshair: {},
-		} as unknown as BattleshipBoardState;
-		const r = await battleshipBoard.update(
+		} as unknown as BattleshipPlayerBoardState;
+		const r = await battleshipPlayerBoard.update(
 			board,
 			"ready",
 			testCtx({ elements: racing, userId: "alice" }),

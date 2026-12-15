@@ -1,28 +1,25 @@
 // The games: every button game and rock paper scissors as persistent elements, trivia and
-// randomword, /play and its picker, the games' text commands (`ip!<game>`), the debug
-// buttons, and the routes for buttons posted before the games moved here (legacy.ts).
+// randomword, /play and its picker, the games' text commands (`ip!<game>`), and the routes
+// for buttons posted before the games were elements (old-ids.ts).
 
 import type { Feature } from "../../framework";
-import { battleship } from "./battleship/old-boards";
-import { battleshipBoard, battleshipGame } from "./battleship/game";
-import { calculator } from "./calculator";
-import { circleGame } from "./circlegame";
+import { battleshipOldBoard } from "./battleship/old-boards";
+import { battleship, battleshipPlayerBoard } from "./battleship/game";
+import { calculator } from "./calculator/game";
+import { circleGame } from "./circle-game/game";
 import { commands } from "./commands";
-import { booButton, noneButton, testSafeMode } from "./debug";
 import { gamesPage } from "./docs";
-import {
-	checkersGame,
-	connectFour,
-	paperSoccer,
-	ultimateTicTacToe,
-} from "./board-games";
-import { goi } from "./goi";
-import { infiniteTicTacToe } from "./ittt";
+import { checkers } from "./checkers/game";
+import { connectFour } from "./connect4/game";
+import { paperSoccer } from "./paper-soccer/game";
+import { ultimateTicTacToe } from "./ultimate-tic-tac-toe/game";
+import { gettingOverIt } from "./getting-over-it/game";
+import { infiniteTicTacToe } from "./infinite-tic-tac-toe/game";
 import { gamePicker } from "./play";
-import { expiredFancylib, legacyGame } from "./old-ids";
+import { expiredRockPaperScissors, oldGameIds } from "./old-ids";
 import { counted } from "./metrics";
-import { rockPaperScissors } from "./rps";
-import { ticTacToe } from "./ttt";
+import { rockPaperScissors } from "./rock-paper-scissors/game";
+import { ticTacToe } from "./tic-tac-toe/game";
 
 export const games: Feature = {
 	name: "games",
@@ -35,15 +32,15 @@ export const games: Feature = {
 		counted(calculator),
 		counted(ultimateTicTacToe),
 		counted(connectFour),
-		counted(checkersGame),
+		counted(checkers),
 		counted(infiniteTicTacToe),
+		counted(battleshipOldBoard),
 		counted(battleship),
-		counted(battleshipGame),
-		counted(battleshipBoard),
-		counted(goi),
+		counted(battleshipPlayerBoard),
+		counted(gettingOverIt),
 		counted(rockPaperScissors),
 		gamePicker,
 	],
-	routes: [legacyGame, expiredFancylib, noneButton, booButton, testSafeMode],
+	routes: [oldGameIds, expiredRockPaperScissors],
 	docsPages: [gamesPage],
 };

@@ -66,6 +66,7 @@ import {
 	type SavedPanel,
 	type Style,
 } from "./panel";
+import { inertButton } from "./buttons";
 import { loadPanel, recentPanels } from "./storage";
 
 /** The builder holds its preview too: 4 rows of 5 keep it under Discord's 40 components. */
@@ -932,7 +933,7 @@ function fromPosted(ctx: GuildCtx, b: FetchedButton): PanelButton | undefined {
 			: {}),
 	};
 	if (b.url) return { ...common, action: { kind: "link", url: b.url } };
-	if (b.customId === "NONE")
+	if (b.customId === inertButton.id())
 		return { ...common, action: { kind: "nothing" } };
 	const role = /^GRANTROLE\|(\d+)(?:\|\d+)?$/.exec(b.customId ?? "")?.[1];
 	if (!role) return undefined;

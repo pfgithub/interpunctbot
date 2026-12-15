@@ -14,12 +14,14 @@ export type GameConfig<State> = {
 	checkGameOver: (state: Readonly<State>) => boolean;
 };
 
-export const newGame = <State>(conf: GameConfig<State>): GameConfig<State> => {
+export const makeRules = <State>(
+	conf: GameConfig<State>,
+): GameConfig<State> => {
 	return conf;
 };
 
 export type Tileset<T> = { tiles: T };
-export function newTileset<T>(tiles: T): Tileset<T> {
+export function makeTileset<T>(tiles: T): Tileset<T> {
 	return { tiles };
 }
 
@@ -47,7 +49,7 @@ export function boardMap<T>(
 	board: Board<T>,
 	tile: (tile: T, x: number, y: number) => T,
 ): Board<T> {
-	return newBoard(board.w, board.h, (x, y) =>
+	return makeBoard(board.w, board.h, (x, y) =>
 		tile(boardGet(board, x, y)!, x, y),
 	);
 }
@@ -126,7 +128,7 @@ export function boardSearch<T>(
 
 export type Pos = [number, number];
 
-export function newBoard<TileData>(
+export function makeBoard<TileData>(
 	w: number,
 	h: number,
 	fill: (x: number, y: number) => TileData,
@@ -139,4 +141,31 @@ export function newBoard<TileData>(
 		}
 	}
 	return { tiles, w, h };
+}
+
+/**
+ * Whether the tile at (x, y) is in a line of `n` or more tiles that `same` accepts: across,
+ * down or diagonally. `at` gives a tile, undefined off the board.
+ */
+export function inARow<T>(
+	at: (x: number, y: number) => T | undefined,
+	[x, y]: Pos,
+	n: number,
+	same: (tile: T) => boolean,
+): boolean {
+	const run = (dx: number, dy: number) => {
+		let count = 0;
+		for (;;) {
+			const tile = at(x + dx * (count + 1), y + dy * (count + 1));
+			if (tile === undefined || !same(tile)) return count;
+			count++;
+		}
+	};
+	const lines: Pos[] = [
+		[1, 0],
+		[0, 1],
+		[1, 1],
+		[1, -1],
+	];
+	return lines.some(([dx, dy]) => 1 + run(dx, dy) + run(-dx, -dy) >= n);
 }
