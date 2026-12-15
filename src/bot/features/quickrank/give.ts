@@ -42,6 +42,7 @@ import {
 	byPosition,
 	cantGive,
 	giveRoles,
+	giverOf,
 	rankerRights,
 	rolesToGive,
 	splitByHas,
@@ -387,10 +388,7 @@ async function give(
 				{ visibility: "private" },
 			),
 		};
-	await giveRoles(ctx, r.guildId, member, roles.give, {
-		id: ctx.user.id,
-		name: ctx.user.displayName ?? ctx.user.name ?? "",
-	});
+	await giveRoles(ctx, r.guildId, member, roles.give, giverOf(ctx));
 	// a reply to the run: it pings the member, not the roles or the verifier
 	const text = new Text(
 		`<@${s.member}> got ${humanList(roleMentions(byPosition(roles.give).map((x) => x.id)), "and")} for this, from <@${ctx.user.id}>.`,
@@ -441,13 +439,14 @@ async function takeBack(ctx: Ctx, s: GiveState): Promise<Response | undefined> {
 		const refused = await cantGive(ctx, id, r.isManager);
 		if (refused) return refused;
 	}
+	const taker = giverOf(ctx);
 	for (const id of roles)
 		if (ctx.guilds.role(r.guildId, id))
 			await ctx.discord.removeRole(
 				r.guildId,
 				s.member,
 				id,
-				`Taken back by <@${ctx.user.id}> (${ctx.user.displayName ?? ctx.user.name ?? ""})`,
+				`Taken back by <@${taker.id}> (${taker.name})`,
 			);
 	await ctx.discord
 		.editText(
