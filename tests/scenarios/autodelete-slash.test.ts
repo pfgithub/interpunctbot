@@ -279,6 +279,33 @@ describe("/autodelete", () => {
 		});
 	});
 
+	it("KNOWN BUG: a rule with many prefixes stops the panel from opening", async () => {
+		const s = setup();
+		// what one full "Starting with" form (1000 characters) can hold
+		const prefixes = Array.from({ length: 300 }, (_, i) => `p${i}`);
+		await t.bot.query(
+			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
+			[
+				s.guild.id,
+				JSON.stringify({
+					rules: [
+						storedDeleteRule(1, 1000, {
+							messages: { type: "prefix", prefixes },
+						}),
+						storedDeleteRule(2, 1000, {
+							messages: { type: "prefix", prefixes },
+						}),
+					],
+					nextId: 3,
+				}),
+			],
+		);
+		const session = s.deliver();
+		t.bot.allowErrorLogs();
+		await play(session, [open()]);
+		expect(shows(session)).toContain("Something went wrong on my side");
+	});
+
 	it("stored rules show as cards and open on the rule page; saving one unchanged keeps it", async () => {
 		const s = setup();
 		const rules = [
