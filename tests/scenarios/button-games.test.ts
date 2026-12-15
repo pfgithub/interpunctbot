@@ -691,6 +691,13 @@ describe("button games", () => {
 				idNamed(rows, "TILE,1,1"),
 			);
 			expect(textOf(notYourTurn.data)).toMatch(/It's not your turn\.$/);
+			// KNOWN BUG: someone outside the game is told it's not their turn
+			const outside = await click(
+				g.msg,
+				s.carol,
+				idNamed(rows, "TILE,1,1"),
+			);
+			expect(textOf(outside.data)).toMatch(/It's not your turn\.$/);
 			const taken = await click(g.msg, s.bob, idNamed(rows, "TILE,0,0"));
 			expect(textOf(taken.data)).toMatch(
 				/You can't play on that tile\.$/,
