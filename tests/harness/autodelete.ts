@@ -8,8 +8,7 @@ import type { Step } from "../../demo/flow/format";
 import { dbJson, type BotProcess } from "./bot";
 import type { FakeDiscord, FakeMessage } from "./fake-discord";
 import { sleep } from "../../src/lib/sleep";
-
-export const DELETE_ROUTE = "DELETE /channels/:channel/messages/:message";
+import { ROUTES } from "./route-names";
 
 /** The guild's stored autodelete rules ([] when it has none). */
 export async function storedRules(
@@ -32,7 +31,7 @@ export function waitForDelete(
 	timeout = 5000,
 ) {
 	return discord.waitForCall(
-		(c) => c.route === DELETE_ROUTE && c.params.message === msg.id,
+		(c) => c.route === ROUTES.deleteMessage && c.params.message === msg.id,
 		{ timeout },
 	);
 }
@@ -46,7 +45,8 @@ export async function expectNotDeleted(
 	await sleep(waitMs);
 	expect(
 		discord.calls.filter(
-			(c) => c.route === DELETE_ROUTE && c.params.message === msg.id,
+			(c) =>
+				c.route === ROUTES.deleteMessage && c.params.message === msg.id,
 		),
 	).toEqual([]);
 	expect(msg.deleted).toBe(false);

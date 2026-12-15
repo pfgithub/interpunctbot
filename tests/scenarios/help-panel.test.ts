@@ -8,7 +8,6 @@ import { useBot } from "../harness/bot";
 import { FlowSession } from "../../demo/flow/runner";
 import { messageTranscript, type ViewMessage } from "../../demo/flow/view";
 import type { Step } from "../../demo/flow/format";
-import { HELP_CATEGORIES } from "../../src/bot/features/help/catalog";
 
 describe("help panel", () => {
 	const t = useBot();
@@ -45,7 +44,16 @@ describe("help panel", () => {
 		const { step, text } = await open();
 		await step("owner", { slash: "help" });
 		expect(text("owner")).toMatchSnapshot("home");
-		for (const [i, c] of HELP_CATEGORIES.entries()) {
+		// the categories in the order the home page lists them, written out here so a
+		// category missing from the catalog fails the test
+		const categories = [
+			{ id: "setup", name: "Set up" },
+			{ id: "tickets", name: "Tickets" },
+			{ id: "messages", name: "Messages and roles" },
+			{ id: "moderation", name: "Moderation" },
+			{ id: "games", name: "Games and fun" },
+		];
+		for (const [i, c] of categories.entries()) {
 			await step("owner", { slash: "help" });
 			// 1 is the website link beside the title, then a Browse for each category
 			await step("owner", { click: i + 2 });

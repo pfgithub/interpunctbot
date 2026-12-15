@@ -32,12 +32,18 @@ async function inspirobotImage(url: string): Promise<Uint8Array> {
 		throw new Error("inspirobot image: too large");
 	const chunks: Uint8Array[] = [];
 	let size = 0;
-	for await (const chunk of (image.body ?? []) as AsyncIterable<Uint8Array>) {
-		size += chunk.byteLength;
-		// leaving the loop cancels the download
-		if (size > INSPIROBOT_MAX_BYTES)
+	// fetch's body yields Uint8Array chunks (Fetch standard); Node's types say `any`
+	const reader: ReadableStreamDefaultReader<Uint8Array> | undefined =
+		image.body?.getReader();
+	while (reader) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		size += value.byteLength;
+		if (size > INSPIROBOT_MAX_BYTES) {
+			await reader.cancel();
 			throw new Error("inspirobot image: too large");
-		chunks.push(chunk);
+		}
+		chunks.push(value);
 	}
 	return new Uint8Array(Buffer.concat(chunks));
 }

@@ -15,6 +15,8 @@ import { FlowSession } from "../../../demo/flow/runner";
 import { waitForBot } from "../../../demo/flow/wait";
 import {
 	buildSlashOptions,
+	mentionSigil,
+	OPTION,
 	type SlashCommandDef,
 } from "../../../demo/flow/slash";
 import {
@@ -718,5 +720,15 @@ describe("a button's text and a flow text as typed", () => {
 	});
 	it("typed writes an emoji template as :name:", () => {
 		expect(typed("{:wave:}")).toBe(":wave:");
+	});
+});
+
+describe("mentionSigil", () => {
+	it("# for a channel option, @ for a user, role or mentionable, else nothing", () => {
+		expect(mentionSigil(OPTION.CHANNEL)).toBe("#");
+		for (const t of [OPTION.USER, OPTION.ROLE, OPTION.MENTIONABLE])
+			expect(mentionSigil(t)).toBe("@");
+		expect(mentionSigil(OPTION.STRING)).toBe("");
+		expect(mentionSigil(undefined)).toBe("");
 	});
 });

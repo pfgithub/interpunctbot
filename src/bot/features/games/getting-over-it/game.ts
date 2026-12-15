@@ -17,6 +17,7 @@ import {
 	type BoardButton,
 	type DeclarativeBoard,
 } from "../shared/declarative-board";
+import { isRecord } from "../../../../lib/is-record";
 
 export type GettingOverItState = {
 	player: string;
@@ -38,12 +39,9 @@ type GoiData = {
 	start: string;
 };
 
-const isObject = (v: unknown): v is { [key: string]: unknown } =>
-	typeof v === "object" && v != null && !Array.isArray(v);
-
 /** `v` as a map of strings; throws naming `where` if it isn't one. */
 function stringMap(v: unknown, where: string): { [name: string]: string } {
-	if (!isObject(v)) throw new Error(`goi.json: ${where} is not an object`);
+	if (!isRecord(v)) throw new Error(`goi.json: ${where} is not an object`);
 	const out = nullProto<{ [name: string]: string }>();
 	for (const [k, x] of Object.entries(v)) {
 		if (typeof x !== "string")
@@ -55,7 +53,7 @@ function stringMap(v: unknown, where: string): { [name: string]: string } {
 
 function parseOutcome(v: unknown, where: string): Outcome {
 	if (typeof v === "string") return v;
-	if (!isObject(v)) throw new Error(`goi.json: ${where} is not an outcome`);
+	if (!isRecord(v)) throw new Error(`goi.json: ${where} is not an outcome`);
 	const { msg, goto, chance, ...rest } = v;
 	const extra = Object.keys(rest);
 	if (extra.length)
@@ -77,14 +75,14 @@ function parseOutcome(v: unknown, where: string): Outcome {
 
 /** The game's data, checked: the emojis, every level's text and outcomes, and the start. */
 export function parseGoiData(raw: unknown): GoiData {
-	if (!isObject(raw)) throw new Error("goi.json: not an object");
+	if (!isRecord(raw)) throw new Error("goi.json: not an object");
 	const emojis = stringMap(raw.emojis, "emojis");
-	if (!isObject(raw.levels))
+	if (!isRecord(raw.levels))
 		throw new Error("goi.json: levels is not an object");
 	const levels = nullProto<{ [name: string]: Level }>();
 	for (const [name, v] of Object.entries(raw.levels)) {
 		const where = `levels.${name}`;
-		if (!isObject(v) || typeof v.text !== "string")
+		if (!isRecord(v) || typeof v.text !== "string")
 			throw new Error(`goi.json: ${where}.text is not a string`);
 		const level: Level = { text: v.text };
 		for (const dir of ["left", "up", "right"] as const) {

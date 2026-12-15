@@ -7,11 +7,9 @@ import { useBot } from "../harness/bot";
 import { quickrankSettings } from "../harness/quickrank";
 import { type FakeGuild, type FakeUser } from "../harness/fake-discord";
 import { sleep } from "../../src/lib/sleep";
+import { ROUTES } from "../harness/route-names";
 
 const SCALE = 60;
-const POST_MSG = "POST /channels/:channel/messages";
-const PUT_MY_REACTION =
-	"PUT /channels/:channel/messages/:message/reactions/:emoji/@me";
 
 describe("long timers (60× faster)", () => {
 	const t = useBot({ timerScale: SCALE });
@@ -77,7 +75,7 @@ describe("long timers (60× faster)", () => {
 			t.discord.userReacts(target, s.owner, e10);
 			const check = await t.discord.waitForCall(
 				(c) =>
-					c.route === PUT_MY_REACTION &&
+					c.route === ROUTES.putMyReaction &&
 					c.params.message === target.id,
 				{ after: start },
 			);
@@ -99,7 +97,10 @@ describe("long timers (60× faster)", () => {
 			).not.toContain(t.discord.botUser.id);
 			expect(rolesOf(s.guild, s.member)).toEqual([]);
 			expect(
-				t.discord.callsSince(start, (c) => c.route === POST_MSG),
+				t.discord.callsSince(
+					start,
+					(c) => c.route === ROUTES.postMessage,
+				),
 			).toEqual([]);
 		});
 
@@ -111,7 +112,7 @@ describe("long timers (60× faster)", () => {
 			t.discord.userReacts(target, s.owner, e10);
 			await t.discord.waitForCall(
 				(c) =>
-					c.route === PUT_MY_REACTION &&
+					c.route === ROUTES.putMyReaction &&
 					c.params.message === target.id,
 				{ after: start },
 			);

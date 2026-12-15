@@ -17,6 +17,7 @@ import path from "path";
 import { logger } from "./observability/log";
 import { env } from "./env";
 import { ownGet } from "./lib/safekeys";
+import { isRecord } from "./lib/is-record";
 
 const log = logger("config");
 
@@ -106,15 +107,12 @@ class ConfigError extends Error {
 	}
 }
 
-const isObject = (x: unknown): x is { [key: string]: unknown } =>
-	typeof x === "object" && x != null && !Array.isArray(x);
-
 /** The settings file's JSON, checked key by key (keys it doesn't know are ignored). */
 function parseConfig(json: unknown, file: string): RawConfig {
 	const wrong = (key: string, wanted: string): never => {
 		throw new ConfigError(file, key, wanted);
 	};
-	if (!isObject(json)) return wrong("(the file)", "a JSON object");
+	if (!isRecord(json)) return wrong("(the file)", "a JSON object");
 	const v = json;
 	// null is as good as leaving the key out
 	const has = (key: string) => ownGet(v, key) != null;
@@ -129,7 +127,7 @@ function parseConfig(json: unknown, file: string): RawConfig {
 	if (has("owners")) raw.owners = strings("owners", v.owners);
 	if (has("testing")) {
 		const t = v.testing;
-		if (!isObject(t)) return wrong("testing", "an object");
+		if (!isRecord(t)) return wrong("testing", "an object");
 		const users = ownGet(t, "users");
 		raw.testing =
 			users === undefined
@@ -138,7 +136,7 @@ function parseConfig(json: unknown, file: string): RawConfig {
 	}
 	if (has("listings")) {
 		const l = v.listings;
-		if (!isObject(l)) return wrong("listings", "an object");
+		if (!isRecord(l)) return wrong("listings", "an object");
 		raw.listings = {};
 		for (const site of LISTING_SITES) {
 			const token = ownGet(l, site);

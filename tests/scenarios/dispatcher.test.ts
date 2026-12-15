@@ -16,9 +16,8 @@ import { FlowSession } from "../../demo/flow/runner";
 import type { Step } from "../../demo/flow/format";
 import { allComponents, type Component } from "../../demo/flow/view";
 import { sleep } from "../../src/lib/sleep";
+import { ROUTES } from "../harness/route-names";
 
-const POST_MSG = "POST /channels/:channel/messages";
-const GET_MSG = "GET /channels/:channel/messages/:message";
 /** a bot account the config's `testing.users` lists: answered like a person */
 const TESTER_ID = snowflake();
 
@@ -78,7 +77,9 @@ describe("dispatcher", () => {
 		return t.discord
 			.callsSince(
 				start,
-				(c) => c.route === POST_MSG && c.params.channel === channel.id,
+				(c) =>
+					c.route === ROUTES.postMessage &&
+					c.params.channel === channel.id,
 			)
 			.map((c) => t.discord.redact(c.body.content ?? panelText(c.body)));
 	}
@@ -453,7 +454,7 @@ describe("dispatcher", () => {
 			s: { ticket: FakeChannel; transcripts: FakeChannel },
 		): string[] {
 			return t.discord
-				.callsSince(start, (c) => c.route === POST_MSG)
+				.callsSince(start, (c) => c.route === ROUTES.postMessage)
 				.map((c) =>
 					c.params.channel === s.ticket.id
 						? "ticket"
@@ -499,7 +500,7 @@ describe("dispatcher", () => {
 					.callsSince(
 						start,
 						(c) =>
-							c.route === POST_MSG &&
+							c.route === ROUTES.postMessage &&
 							c.params.channel === s.ticket.id,
 					)
 					.map((c) =>
@@ -529,8 +530,10 @@ describe("dispatcher", () => {
 	describe("reactions", () => {
 		/** The message GETs the bot made after `start`. */
 		function messageFetches(start: number): number {
-			return t.discord.callsSince(start, (c) => c.route === GET_MSG)
-				.length;
+			return t.discord.callsSince(
+				start,
+				(c) => c.route === ROUTES.getMessage,
+			).length;
 		}
 
 		/** Reacts, then gives the bot 300 ms to act on it. */
