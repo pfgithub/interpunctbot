@@ -6,13 +6,15 @@ import * as d from "discord-api-types/v10";
 import type { Bot } from "./app";
 import { globalConfig } from "../config";
 import { env } from "../env";
-import { log } from "../observability/log";
-import { isFirstProcess } from "../transport/edge-client";
+import { logger } from "../observability/log";
+import { isFirstProcess } from "../transport/bot-process";
 import { setCommandIdRefresh, setCommandIds } from "./slash-mentions";
 import type {
 	SlashCommandList,
 	UnsubmittedAPIApplicationCommand,
 } from "./slash-commands";
+
+const log = logger("slash commands");
 
 type Deps = Pick<Bot, "rest" | "guildState">;
 
@@ -71,9 +73,9 @@ async function loadCommandIds(bot: Deps): Promise<void> {
 			params: { app: appId(bot) },
 		});
 		setCommandIds(res);
-		log.info("slash commands: ids read", { count: res.length });
+		log.info("ids read", { count: res.length });
 	} catch (e) {
-		log.warn("slash commands: reading the command ids failed", { err: e });
+		log.warn("reading the ids failed", { err: e });
 	}
 	setCommandIdRefresh(() => loadCommandIds(bot), Date.now());
 }
@@ -150,7 +152,7 @@ export async function syncSlashCommands(
 	commands: SlashCommandList,
 ): Promise<void> {
 	if (!shouldUpdateCommandsHere()) {
-		log.info("Not updating slash commands in this process/config");
+		log.info("not syncing in this process");
 		await loadCommandIds(bot);
 		return;
 	}
@@ -163,7 +165,7 @@ export async function syncSlashCommands(
 		// eslint-disable-next-line local/no-proto-key-lookup -- names come from Discord: the commands we registered
 		const localUser = commands[remote.name];
 		if (!localUser) {
-			log.info("slash commands: removing", {
+			log.info("removing", {
 				command: remote.name,
 				id: remote.id,
 			});
@@ -172,7 +174,7 @@ export async function syncSlashCommands(
 		}
 		const local = { ...localUser, name: remote.name };
 		if (remote.type !== local.type) {
-			log.info("slash commands: re-adding", {
+			log.info("re-adding", {
 				command: remote.name,
 				id: remote.id,
 			});
@@ -181,7 +183,7 @@ export async function syncSlashCommands(
 			continue;
 		}
 		if (compareCommands(remote, local) === "different") {
-			log.info("slash commands: updating", {
+			log.info("updating", {
 				command: remote.name,
 				id: remote.id,
 			});
@@ -195,10 +197,10 @@ export async function syncSlashCommands(
 			name: cmdName,
 		};
 		if (!currentSlashCommands.find((csc) => csc.name === cmdName)) {
-			log.info("slash commands: adding", { command: cmdName });
+			log.info("adding", { command: cmdName });
 			await addCommand(bot, cmdFull);
 		}
 	}
-	log.info("Slash commands up to date!");
+	log.info("up to date");
 	await loadCommandIds(bot);
 }

@@ -9,13 +9,15 @@
 // goes through each in turn. The tests' features (tests/fixtures/features) and the UX
 // samples (demo/features/ux-samples) come in this way, so the bot itself has neither.
 
-import path from "node:path";
 import { loadAppEmojis } from "./app-emojis";
 import type { Feature } from "./framework/feature";
-import { createRest, isFirstProcess } from "../transport/edge-client";
+import { createRest } from "../transport/edge-rest";
+import { isFirstProcess } from "../transport/bot-process";
 import { DiscordRest } from "../transport/discord-rest";
-import { log } from "../observability/log";
+import { logger } from "../observability/log";
 import { env } from "../env";
+
+const log = logger("bot");
 
 const genDocs = process.argv.includes("--gen-docs");
 const skip = env.test || genDocs;
@@ -27,7 +29,7 @@ async function main(): Promise<void> {
 	const { createBot, startBot } = await import("./app");
 	const bot = createBot({ extendFeatures: extraFeatures() });
 	if (!genDocs) return startBot(bot);
-	log.info("Generating docs now");
+	log.info("generating docs");
 	const arg = process.argv[process.argv.indexOf("--gen-docs") + 1];
 	const out = arg && !arg.startsWith("-") ? arg : "website";
 	const { generateSite } = await import("../docs/sitegen");
@@ -40,12 +42,12 @@ type Extend = (features: Feature[]) => Feature[];
 /** The extra features' `extendFeatures`, one after another; undefined without any. */
 function extraFeatures(): Extend | undefined {
 	const modules = env.extraFeatures;
-	if (!modules) return undefined;
+	if (!modules.length) return undefined;
 	if (!env.test)
 		throw new Error(
 			"INTERPUNCT_EXTRA_FEATURES is only for tests and the demo",
 		);
-	const extends_ = modules.split(path.delimiter).map((file) => {
+	const extends_ = modules.map((file) => {
 		// eslint-disable-next-line @typescript-eslint/no-require-imports -- a module named at run time
 		const mod = require(file) as { extendFeatures?: Extend };
 		if (typeof mod.extendFeatures !== "function")
@@ -57,6 +59,6 @@ function extraFeatures(): Extend | undefined {
 }
 
 main().catch((e: unknown) => {
-	log.error("the bot could not start", { err: e });
+	log.error("could not start", { err: e });
 	process.exit(1);
 });

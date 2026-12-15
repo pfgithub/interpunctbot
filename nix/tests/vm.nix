@@ -127,8 +127,8 @@ in
         print(machine.succeed("journalctl -u interpunct.service --no-pager | head -40"))
         print(machine.succeed("journalctl -u interpunct-edge.service --no-pager | head -20"))
         # the edge's shard count and the split over the two bot processes
-        machine.succeed("journalctl -u interpunct-edge.service | grep -q 'starting shard(s) 0 of 2'")
-        machine.succeed("journalctl -u interpunct-edge.service | grep -q 'starting shard(s) 1 of 2'")
+        machine.succeed("journalctl -u interpunct-edge.service | grep -q 'edge gateway: starting shards shards=0 of=2'")
+        machine.succeed("journalctl -u interpunct-edge.service | grep -q 'edge gateway: starting shards shards=1 of=2'")
         n = int(machine.succeed("sudo -u postgres psql -tA interpunct -c 'select count(*) from knex_migrations'").strip())
         assert n > 30, f"only {n} migrations ran"
         # tables belong to the bot's role (it created them over peer auth)
@@ -144,9 +144,11 @@ in
         machine.fail("ss -Htln | grep ':9400 ' | grep -v '127.0.0.1:9400'")
         # the second bot process
         machine.wait_until_succeeds("curl -sf http://127.0.0.1:9401/metrics | grep -qx 'interpunct_gateway_ready 1'", timeout=120)
-        # log lines carry a syslog priority and the shard: errors/warnings filter with -p
+        # log lines carry a syslog priority: errors and warnings filter with -p
         machine.succeed("journalctl -u interpunct.service -o verbose | grep -q 'PRIORITY=6'")
-        machine.succeed("journalctl -u interpunct.service | grep -q 'Ready process=0'")
+        # the log lines' priority prefixes, which journald filters by, and the process tag
+        machine.succeed("journalctl -u interpunct.service -p info | grep -q 'bot: ready process=0'")
+        machine.fail("journalctl -u interpunct.service -p warning | grep -q 'bot: ready process=0'")
 
     with subtest("state is written only to the state directory"):
         machine.wait_until_succeeds("test -f /var/lib/private/interpunct/heartbeat/shard-0", timeout=120)
@@ -190,7 +192,7 @@ in
         assert 'interpunct_edge_shard_events_total{shard="0",event="ready"} 1' in edge_metrics, edge_metrics
         assert 'interpunct_edge_shard_events_total{shard="1",event="ready"} 1' in edge_metrics, edge_metrics
         assert 'interpunct_edge_bot_connections 2' in edge_metrics, edge_metrics
-        assert 'interpunct_proxy_refused_total{reason="route"} 0' in edge_metrics, edge_metrics
+        assert 'interpunct_edge_refused_total{reason="route",method="_unmatched",route="_unmatched"} 0' in edge_metrics, edge_metrics
         assert token not in edge_metrics
         machine.fail("ss -Htln | grep ':9399 ' | grep -v '127.0.0.1:9399'")
         for pid in procs[1:] + [edge_pid]:

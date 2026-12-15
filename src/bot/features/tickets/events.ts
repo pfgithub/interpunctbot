@@ -8,7 +8,7 @@
 
 import type * as d from "discord-api-types/v10";
 import { ChannelType } from "discord-api-types/v10";
-import { log } from "../../../observability/log";
+import { logger } from "../../../observability/log";
 import { countEvent } from "../../../observability/command-usage";
 import {
 	embed,
@@ -33,6 +33,8 @@ import { claimTicket } from "./controls";
 import { createTicket } from "./create";
 import { staffPing } from "./messages";
 import { loadTicketConfig } from "./storage";
+
+const log = logger("tickets");
 
 /** A received embed as the framework sends one: its text as it was (no escaping). */
 function copyEmbed(e: d.APIEmbed): Embed {
@@ -103,7 +105,7 @@ async function transcribe(
 			});
 	} catch (e) {
 		// a transcripts channel the bot can't post in must not stop the staff ping
-		log.warn("ticket: could not copy a message to the transcripts", {
+		log.warn("copying a message to the transcript failed", {
 			err: e,
 		});
 	}

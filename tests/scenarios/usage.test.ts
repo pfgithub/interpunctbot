@@ -384,7 +384,7 @@ describe("usage counters", () => {
 			new Date(Date.now() - 390 * 86_400_000).toISOString().slice(0, 10),
 		]);
 		expect(t.bot.output()).toContain(
-			"usage: deleted 1 rows older than 400 days",
+			"usage: deleted old rows rows=1 older_than_days=400",
 		);
 	});
 

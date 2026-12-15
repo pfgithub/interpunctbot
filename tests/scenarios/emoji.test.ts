@@ -144,6 +144,25 @@ describe("emoji", () => {
 		);
 	});
 
+	it("the undo hint puts a space after a prefix that ends in a letter", async () => {
+		const guild = t.discord.createGuild();
+		const channel = guild.addChannel("general");
+		await t.bot.query("insert into guilds (id, prefix) values (?, ?)", [
+			guild.id,
+			"em",
+		]);
+		t.discord.deliverGuild(guild);
+		const emoji = t.discord.addEmoji(guild, "pog");
+		guild.addRole("vip");
+		expect(
+			await cmd(
+				channel,
+				guild.owner,
+				`em emoji restrict ${emoji.id} vip`,
+			),
+		).toContain("`em emoji unrestrict <emoji:pog>`");
+	});
+
 	it("in DMs", async () => {
 		const s = setup();
 		const dm = t.discord.dmChannelFor(s.member);

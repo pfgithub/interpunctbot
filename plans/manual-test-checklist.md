@@ -7,16 +7,16 @@ enforcement, real latency, real uploads, the real third-party APIs, and behaviou
 cold caches. That's what this list is for. Roughly in priority order.
 
 Setup: the test application invited to a test server (two if you can: one where you're owner, one where
-you're a plain member), a second Discord account, `services.interpunct.totalShards = 2` on the test
-deploy (so cross-shard commands like `ip!stats` are exercised), and a copy of real data restored from a backup
+you're a plain member), a second Discord account, `services.interpunct.edge.totalShards = 2` on the test
+deploy (so each of the two bot processes has a shard, and `ip!stats` counts across them), and a copy of real data restored from a backup
 (runbook, "Restoring") if you want existing configurations exercised.
 
 ## 1. Boot and registration
 
-- [ ] All shards reach ready (`journalctl -u interpunct`), heartbeat turns green.
+- [ ] All shards reach ready (`journalctl -u interpunct-edge -u interpunct`), heartbeat turns green.
 - [ ] Slash commands register without errors (Discord validates names, descriptions and option limits;
       the fake doesn't). Check `/` in the test server lists them.
-- [ ] `ip!stats` (cross-shard), `ip!help`, `/help`.
+- [ ] `ip!stats` (both bot processes), `ip!help`, `/help`.
 
 ## 2. Pings (mentions are now off by default; intended pings opt in)
 
@@ -26,7 +26,7 @@ Have the second account watch for actual notifications, not just the text.
 - [ ] `ip!pinbottom #channel @everyone hi` set by someone **with** Mention Everyone: the reposted
       message **does** ping. Set by someone without it: mentions stripped, with the warning.
 - [ ] Welcome message with `{Mention}`: the joining account **is** pinged. Goodbye message: no pings.
-- [ ] Tickets: the header pings the ticket creator; the staff ping (`ticket ping @role`) pings the role;
+- [ ] Tickets: the header pings the ticket creator; the staff ping (set in `/ticket`) pings the role;
       self-assign (📝) pings as before.
 - [ ] Ordinary command replies still mention the person who ran the command where they used to.
 - [ ] Trivia / 2-player game joins ping the players.
@@ -37,26 +37,25 @@ Have the second account watch for actual notifications, not just the text.
 
 - [ ] React 📬 on a ticket invitation posted **before** the restart (invitations can be years old).
 - [ ] Quickrank: react with a rank emoji on an old message.
-- [ ] Click buttons on old messages: a tic-tac-toe game, a panel / grantrolebtn button.
-- [ ] Wait > 1 hour (message cache sweep), repeat one of the above.
+- [ ] Click buttons on old messages: a tic-tac-toe game, a role button from `/panel`.
 
 ## 4. Permissions and role hierarchy (real Discord enforces them)
 
-- [ ] Quickrank / `ip!rank` / grantrolebtn: give a role below the bot's top role (works) and one above it
+- [ ] Quickrank / `ip!rank` / a `/panel` role button: give a role below the bot's top role (works) and one above it
       (clean error, no crash).
 - [ ] Ticket open: the channel is created in the category with the right overwrites (the creator and
-      staff can see it, `@everyone` can't). Close → the channel is deleted; with `ticket transcripts` set, messages and attachments were copied there.
+      staff can see it, `@everyone` can't). Close → the channel is deleted; with a transcripts channel chosen in `/ticket`, messages and attachments were copied there.
 - [ ] `ip!purge 50`; autodelete rules (prefix, user, role, channel) delete what they should.
-- [ ] Autodelete with a role rule, then post through a **webhook** in that channel (the crash fixed in
-      Phase 2).
+- [ ] Autodelete with a role rule, then post through a **webhook** in that channel (a webhook message
+      has no member).
 - [ ] Autopublish in an announcement channel (crosspost).
 - [ ] Remove Manage Messages from the bot, trigger an autodelete: no crash; one deduped error report.
 
 ## 5. Uploads, components, modals
 
-- [ ] `/spoiler` with an image, a video and an unusual file type (the upload library changed).
+- [ ] `/spoiler` with an image, a video and an unusual file type.
 - [ ] Ticket transcripts with an attachment.
-- [ ] Panel editor end to end (create, add a role button, save, send, click).
+- [ ] `/panel` end to end (create, add a role button, post, click).
 
 ## 6. Third-party services (stubbed in tests)
 
@@ -82,7 +81,7 @@ Have the second account watch for actual notifications, not just the text.
 ## 9. Owner/ops paths
 
 - [ ] `ip!restart` (owner): the bot comes back and edits the "Restarting…" message (state dir path).
-- [ ] Kick the test bot from a server: its rows disappear (`select count(*) from guilds where id = …`).
+- [ ] Kick the test bot from a server: ten minutes later its rows are gone (`select count(*) from guilds where id = …`).
 - [ ] `select * from error_reports` and `select * from usage_daily` after the session: no message
       content anywhere; usage counts look right.
-- [ ] Memory after an hour of use (`systemctl status interpunct`), per shard ≤ ~500 MB.
+- [ ] Memory after an hour of use (`systemctl status interpunct`), per bot process ≤ ~500 MB.

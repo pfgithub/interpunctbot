@@ -113,7 +113,6 @@ const rows = map
 		file: rel(file),
 		lines: map.fileCoverageFor(file).toSummary().lines,
 	}))
-	.filter((r) => r.file.startsWith("src/"))
 	.map((r) => ({
 		...r,
 		pct: r.lines.total ? (100 * r.lines.covered) / r.lines.total : 100,

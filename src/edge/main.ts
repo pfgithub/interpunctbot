@@ -19,11 +19,13 @@ import { createRestProxy } from "./rest-proxy";
 import { createGatewayRelay } from "./gateway";
 import { InteractionTracker } from "./interactions";
 import { startEdgeMetrics } from "./metrics";
-import { log } from "../observability/log";
+import { logger } from "../observability/log";
 import { edgeSocketPath } from "./socket-path";
 import type { EdgeSocketName } from "./protocol";
 import { env } from "../env";
 import { logUnhandledRejections, onShutdown } from "../lib/shutdown";
+
+const log = logger("edge");
 
 function readToken(): string {
 	const dir = env.credentialsDirectory;
@@ -84,18 +86,27 @@ async function main(): Promise<void> {
 		/\/$/,
 		"",
 	);
-	const policy = new Policy({ mentionCap: env.edgeMentionCap });
+	const policy = new Policy({
+		mentionCap: env.edgeMentionCap,
+		pictureTests: env.pictureTests,
+	});
 	setInterval(() => policy.sweep(), 5 * 60_000).unref();
 	const fds = inheritedSockets();
 	const metricsPort = env.edgeMetricsPort;
 	if (metricsPort) {
 		startEdgeMetrics(metricsPort);
-		log.info(`edge: metrics on 127.0.0.1:${metricsPort}`);
+		log.info("metrics listening", { port: metricsPort });
 	}
 
 	// the relay sees interactions arrive, the proxy sees their responses leave
 	const interactions = new InteractionTracker();
-	const rest = createRestProxy({ upstream, token, policy, interactions });
+	const rest = createRestProxy({
+		upstream,
+		token,
+		policy,
+		interactions,
+		debug: env.edgeDebug,
+	});
 	const restAt = await listen(rest.server, "rest", fds);
 	const gateway = createGatewayRelay({
 		token,
@@ -104,8 +115,8 @@ async function main(): Promise<void> {
 		interactions,
 	});
 	const gatewayAt = await listen(gateway.server, "gateway", fds);
-	log.info(`edge: gateway relay listening on ${gatewayAt}`);
-	log.info(`edge: REST proxy listening on ${restAt}`);
+	log.info("gateway relay listening", { at: gatewayAt });
+	log.info("REST proxy listening", { at: restAt });
 
 	onShutdown(
 		"edge",
@@ -118,6 +129,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((e: unknown) => {
-	log.error("edge: could not start", { err: e });
+	log.error("could not start", { err: e });
 	process.exit(1);
 });

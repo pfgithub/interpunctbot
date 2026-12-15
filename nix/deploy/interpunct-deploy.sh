@@ -16,13 +16,16 @@ BUILD=${INTERPUNCT_DEPLOY_BUILD:?}             # BUILD <src dir> prints the syst
 # deploy.nix sets every one, from its options (their defaults are there)
 SWITCH_ACTION=${INTERPUNCT_DEPLOY_SWITCH_ACTION:?}
 HEALTH_TIMEOUT=${INTERPUNCT_DEPLOY_HEALTH_TIMEOUT:?}
-HEALTH_CHECK=${INTERPUNCT_DEPLOY_HEALTH_CHECK:?}
+# SHARDS_FRESH SINCE: are all shards' gateways ready since then (services.interpunct's
+# shardsFreshCommand); empty without services.interpunct, which turns the health check off
+SHARDS_FRESH=${INTERPUNCT_DEPLOY_SHARDS_FRESH?}
 MAX_BYTES=${INTERPUNCT_DEPLOY_MAX_BYTES:?}
 KEEP=${INTERPUNCT_DEPLOY_KEEP:?}
-HEARTBEAT_DIR=${INTERPUNCT_DEPLOY_HEARTBEAT_DIR:?}  # the bot's (services.interpunct.stateDir)
 UNIT=interpunct-deploy-run
 
 log() { echo "[$(date -u +%H:%M:%S)] $*"; }
+# record REV SYSTEM RESULT: a line in the history of every attempt
+record() { echo "$(date -u +%FT%TZ) $*" >> "$STATE/history"; }
 
 receive() {
   mkdir -p "$STATE/src"
@@ -71,25 +74,17 @@ receive() {
   [ "$status" = ok ]
 }
 
-# All shards' heartbeat files written since $1 (epoch s) while interpunct.service is active.
-# Each shard writes its file when its gateway is ready and every 30 s after (src/bot/connection.ts).
+# Healthy since $1 (epoch s): both services active and every shard's gateway ready since then.
 healthy_since() {
-  local since=$1 shards i f
   systemctl is-active -q interpunct.service || return 1
   # the edge (token, shards, REST proxy); socket-activated, so active once the bot connected
   systemctl is-active -q interpunct-edge.service || return 1
-  # the bot writes the shard count it got from the edge next to the heartbeats
-  shards=$(cat "$HEARTBEAT_DIR/shard-count" 2>/dev/null || true)
-  [[ $shards =~ ^[0-9]+$ ]] || return 1
-  for ((i = 0; i < shards; i++)); do
-    f=$HEARTBEAT_DIR/shard-$i
-    [ -f "$f" ] && [ "$(stat -c %Y "$f")" -ge "$since" ] || return 1
-  done
+  "$SHARDS_FRESH" "$1" > /dev/null
 }
 
 wait_healthy() {
   local since=$1 deadline=$(($(date +%s) + HEALTH_TIMEOUT))
-  if [ "$HEALTH_CHECK" != 1 ]; then log "health check off (services.interpunct not enabled)"; return 0; fi
+  if [ -z "$SHARDS_FRESH" ]; then log "health check off (services.interpunct not enabled)"; return 0; fi
   while [ "$(date +%s)" -lt "$deadline" ]; do
     if healthy_since "$since"; then return 0; fi
     sleep 5
@@ -112,32 +107,33 @@ run() {
   log "building"
   if ! new=$("$BUILD" "$dir"); then
     log "build FAILED: nothing was changed"
-    echo "$(date -u +%FT%TZ) $rev - build-failed" >> "$STATE/history"
+    record "$rev" - build-failed
     return 1
   fi
   new=$(echo "$new" | tail -n 1)
   if [ ! -x "$new/bin/switch-to-configuration" ]; then
     log "the build gave no NixOS system ($new)"
-    echo "$(date -u +%FT%TZ) $rev $new build-failed" >> "$STATE/history"
+    record "$rev" "$new" build-failed
     return 1
   fi
   log "built $new"
 
   since=$(date +%s)
   log "switching ($SWITCH_ACTION)"
-  local switched=1
-  activate "$new" || switched=0
-  if [ "$switched" = 1 ] && wait_healthy "$since"; then
+  if ! activate "$new"; then
+    log "switch FAILED"
+  elif ! wait_healthy "$since"; then
+    log "health check FAILED within ${HEALTH_TIMEOUT}s"
+  else
     log "healthy: interpunct.service active and every shard connected"
     echo "$rev" > "$STATE/current-rev"
-    echo "$(date -u +%FT%TZ) $rev $new ok" >> "$STATE/history"
+    record "$rev" "$new" ok
     journalctl -u interpunct.service --since "@$since" -n 20 -o cat --no-pager || true
     RESULT=ok
     log "deployed $rev"
     return 0
   fi
 
-  if [ "$switched" = 1 ]; then log "health check FAILED within ${HEALTH_TIMEOUT}s"; else log "switch FAILED"; fi
   journalctl -u interpunct.service --since "@$since" -n 40 -o cat --no-pager || true
   log "rolling back to $prev"
   since=$(date +%s)
@@ -148,7 +144,7 @@ run() {
     log "rolled back, but the bot is STILL UNHEALTHY: check the server"
     RESULT=rolled-back-unhealthy
   fi
-  echo "$(date -u +%FT%TZ) $rev $new $RESULT" >> "$STATE/history"
+  record "$rev" "$new" "$RESULT"
   return 1
 }
 

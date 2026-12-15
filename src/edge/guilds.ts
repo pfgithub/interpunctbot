@@ -7,6 +7,7 @@
 //
 // Holds guild ids and member counts only, in memory; metrics carry shard ids and totals.
 
+import { GatewayDispatchEvents } from "discord-api-types/v10";
 import * as metrics from "./metrics";
 
 type Guild = { shard: number; available: boolean; members: number };
@@ -31,7 +32,7 @@ export class GuildCounter {
 		} | null;
 		if (!data) return;
 		switch (t) {
-			case "READY": {
+			case GatewayDispatchEvents.Ready: {
 				// a fresh session: the shard's guilds are exactly READY's
 				this.forgetShard(shard);
 				if (!Array.isArray(data.guilds)) return;
@@ -44,7 +45,7 @@ export class GuildCounter {
 						});
 				return;
 			}
-			case "GUILD_CREATE": {
+			case GatewayDispatchEvents.GuildCreate: {
 				if (typeof data.id !== "string" || data.unavailable) return;
 				const members =
 					typeof data.member_count === "number"
@@ -55,7 +56,7 @@ export class GuildCounter {
 				this.guilds.set(data.id, { shard, available: true, members });
 				return;
 			}
-			case "GUILD_DELETE": {
+			case GatewayDispatchEvents.GuildDelete: {
 				if (typeof data.id !== "string") return;
 				const g = this.guilds.get(data.id);
 				if (data.unavailable) {
@@ -67,14 +68,17 @@ export class GuildCounter {
 				}
 				return;
 			}
-			case "GUILD_MEMBER_ADD":
-			case "GUILD_MEMBER_REMOVE": {
+			case GatewayDispatchEvents.GuildMemberAdd:
+			case GatewayDispatchEvents.GuildMemberRemove: {
 				if (typeof data.guild_id !== "string") return;
 				const g = this.guilds.get(data.guild_id);
 				if (g)
 					g.members = Math.max(
 						0,
-						g.members + (t === "GUILD_MEMBER_ADD" ? 1 : -1),
+						g.members +
+							(t === GatewayDispatchEvents.GuildMemberAdd
+								? 1
+								: -1),
 					);
 				return;
 			}

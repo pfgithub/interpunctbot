@@ -407,7 +407,7 @@
 			"id": 9,
 			"type": "timeseries",
 			"title": "Joins, removals and data deletions",
-			"description": "Per hour. Data deletions run 10 minutes after a removal, once Discord confirms the bot is gone (src/guildDeletion.ts).",
+			"description": "Per hour. Data deletions run 10 minutes after a removal, once Discord confirms the bot is gone (src/db/guild-deletion.ts).",
 			"datasource": {
 				"type": "prometheus",
 				"uid": "prometheus"
@@ -477,7 +477,7 @@
 			"id": 10,
 			"type": "timeseries",
 			"title": "Guilds and active guilds (1 year)",
-			"description": "Long-term Prometheus (daily aggregates, two years).",
+			"description": "Long-term Prometheus (5-minute aggregates, kept two years).",
 			"datasource": {
 				"type": "prometheus",
 				"uid": "prometheus-longterm"
@@ -2770,7 +2770,7 @@
 			"id": 54,
 			"type": "timeseries",
 			"title": "Refusals by route",
-			"description": "Any refusal is a bug or a compromise (alerts: ProxyRefused*). `_unmatched`: a route not on the allowlist.",
+			"description": "Any refusal is a bug or a compromise (alerts: ProxyRefused*). `_unmatched`: a route not on the allowlist; `_gateway`: a gateway message from a bot process.",
 			"datasource": {
 				"type": "prometheus",
 				"uid": "prometheus"
@@ -2811,7 +2811,7 @@
 						"uid": "prometheus"
 					},
 					"refId": "A",
-					"expr": "sum by (reason, method, route) (increase(interpunct_edge_refused_requests_total[$__rate_interval]))",
+					"expr": "sum by (reason, method, route) (increase(interpunct_edge_refused_total[$__rate_interval]))",
 					"legendFormat": "{{reason}} {{method}} {{route}}"
 				}
 			]

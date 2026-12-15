@@ -7,8 +7,10 @@
 
 import { deleteInBatches } from "../db/batch-delete";
 import { db } from "../db/connection";
-import { log } from "../observability/log";
+import { logger } from "../observability/log";
 import { retentionDeleted } from "../observability/metrics";
+
+const log = logger("elements");
 
 const UNUSED_FOR_MS = 90 * 24 * 60 * 60 * 1000;
 const PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -44,12 +46,13 @@ export function startElementRetention(onPurged: OnPurged): void {
 		purgeUnusedElements(onPurged)
 			.then((n) => {
 				if (n > 0)
-					log.info(
-						`[elements] purged ${n} elements unused for 90 days`,
-					);
+					log.info("deleted unused elements", {
+						elements: n,
+						unused_days: 90,
+					});
 			})
 			.catch((e: unknown) =>
-				log.error("[elements] failed to purge old elements", {
+				log.error("deleting unused elements failed", {
 					err: e,
 				}),
 			);

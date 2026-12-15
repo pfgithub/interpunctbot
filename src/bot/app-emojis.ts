@@ -12,7 +12,9 @@ import path from "path";
 import * as d from "discord-api-types/v10";
 import type { DiscordRest } from "../transport/discord-rest";
 import { appPath } from "../paths";
-import { log } from "../observability/log";
+import { logger } from "../observability/log";
+
+const log = logger("app emojis");
 
 const DIR = "config/emojis/images";
 
@@ -107,13 +109,13 @@ export async function loadAppEmojis(
 					await rest.call("DELETE /applications/:app/emojis/:emoji", {
 						params: { app, emoji: e.id },
 					});
-					log.info("application emojis: removed", { name: e.name });
+					log.info("removed", { name: e.name });
 				}
 			const names = new Set(have.map((e) => e.name));
 			for (const name of pictures().keys())
 				if (!names.has(name)) {
 					await upload(rest, app, name);
-					log.info("application emojis: uploaded", { name });
+					log.info("uploaded", { name });
 				}
 			have = await list(rest, app);
 		} else {
@@ -126,18 +128,18 @@ export async function loadAppEmojis(
 		for (const e of have) if (e.id && e.name) ids.set(e.name, e.id);
 		const missing = [...pictures().keys()].filter((n) => !ids.has(n));
 		if (missing.length)
-			log.warn("application emojis: missing", {
+			log.warn("missing", {
 				missing: missing.join(","),
 			});
-		log.info("application emojis: loaded", { count: ids.size });
+		log.info("loaded", { count: ids.size });
 	} catch (err) {
 		if (tries > 1) {
-			log.warn("application emojis: loading failed, trying again", {
+			log.warn("loading failed, trying again", {
 				err,
 			});
 			await sleep(5_000);
 			return loadAppEmojis(rest, sync, tries - 1);
 		}
-		log.error("application emojis: loading failed", { err });
+		log.error("loading failed", { err });
 	}
 }

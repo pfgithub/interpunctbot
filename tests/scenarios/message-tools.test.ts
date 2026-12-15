@@ -633,7 +633,7 @@ describe("message tools & info commands", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> You need permission to Read Messages + Read Message History in <#<channel:hidden>> in order to view the message source..",
+				  "<@<user:member>>, <:error:0> You need permission to Read Messages + Read Message History in <#<channel:hidden>> in order to view the message source.",
 				]
 			`);
 		});
@@ -779,7 +779,7 @@ describe("message tools & info commands", () => {
 		});
 
 		it("registers /msgs with these options", async () => {
-			await t.bot.waitForOutput(/Slash commands up to date!/);
+			await t.bot.waitForOutput(/slash commands: up to date/);
 			const posted = t.discord.calls.find(
 				(c) =>
 					c.route === "POST /applications/:app/commands" &&
@@ -965,7 +965,7 @@ describe("message tools & info commands", () => {
 		});
 
 		it("registers the message command", async () => {
-			await t.bot.waitForOutput(/Slash commands up to date!/);
+			await t.bot.waitForOutput(/slash commands: up to date/);
 			const posted = t.discord.calls.find(
 				(c) =>
 					c.route === "POST /applications/:app/commands" &&

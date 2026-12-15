@@ -2,7 +2,7 @@
 
 import { durationFormat, uptimeFormat } from "../../../lib/duration-format";
 import type { ReadyTime } from "../../ready-time";
-import { log } from "../../../observability/log";
+import { logger } from "../../../observability/log";
 import {
 	allProcessCounts,
 	type ProcessCounts,
@@ -18,6 +18,8 @@ import {
 } from "../../framework";
 import { snowflakeTime } from "../../../lib/snowflake";
 import { fun } from "./requires";
+
+const log = logger("stats");
 
 /** `<t:…:R> <t:…>`: a time as Discord shows it to each reader, relative and absolute. */
 const when = (ms: number) => {
@@ -128,7 +130,7 @@ async function totals(): Promise<
 			processes: stats,
 		};
 	} catch (e) {
-		log.warn("stats: could not collect process stats", { err: e });
+		log.warn("collecting the process stats failed", { err: e });
 		return undefined;
 	}
 }
@@ -163,7 +165,7 @@ export function statsCommand(readyTime: ReadyTime): Command {
 				all && all.processes.length > 1
 					? "\n> **Shards**: " +
 						all.processes
-							.map((p) => p.ids.join(":") + ": " + p.guilds)
+							.map((p) => p.shardIds.join(":") + ": " + p.guilds)
 							.join(", ")
 					: "";
 			const asked = ctx.textMessage

@@ -1,11 +1,11 @@
 // Speedrun: records and rules from speedrun.com for the server's game.
 
 import type { Feature } from "../../framework";
-import { speedrunCommands } from "./commands";
+import { commands } from "./commands";
 
 export const speedrun: Feature = {
 	name: "speedrun",
-	commands: speedrunCommands,
+	commands: commands,
 	docsPages: [
 		{
 			path: "/help/speedrun",

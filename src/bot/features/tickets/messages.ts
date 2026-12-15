@@ -18,7 +18,7 @@ import {
 	mentionsIn,
 	withUsers,
 	type AllowedMentions,
-} from "../../../lib/mentions";
+} from "../../../lib/allowed-mentions";
 
 const DEFAULT_TEXTS: { [key in TicketTextKind]: string } = {
 	alreadyOpen: "{Mention}, Your ticket is here.",

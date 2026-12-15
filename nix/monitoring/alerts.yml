@@ -6,7 +6,7 @@
 groups:
     - name: interpunct-bot
       rules:
-          - alert: ShardDown
+          - alert: BotProcessDown
             # a bot process (several shards) doesn't answer the scrape (crashed, stuck, or being
             # restarted by the launcher)
             expr: up{job="interpunct"} == 0
@@ -100,7 +100,7 @@ groups:
                     "Bot process {{ $labels.process }}: event loop p99 lag {{
                     $value | humanizeDuration }}"
 
-          - alert: ShardMemoryHigh
+          - alert: BotProcessMemoryHigh
             # the V8 heap is capped at 2 GiB per bot process (maxOldSpaceSize in the host config);
             # RSS above 2.4 GB for a while means it's about to be killed and restarted
             expr: process_resident_memory_bytes{job="interpunct"} > 2.4e9
@@ -119,16 +119,12 @@ groups:
                     "{{ $value }} timed events (reminders, autodeletes) are more
                     than 5 minutes overdue"
 
-    # interpunct_proxy_refused_total comes from the edge (job interpunct-edge, the source to trust:
-    # a compromised bot could stop counting) and from the bot, which counts the refusals it gets
-    # back. Both see the same refusal, so take the larger per-job count instead of the sum.
-    # Without the edge the bot exports the counter at 0.
+    # interpunct_edge_refused_total: the edge counts every refusal itself (a compromised bot
+    # can't hide them), by reason, method and route.
     - name: interpunct-edge
       rules:
           - alert: ProxyRefusedRoute
-            expr: max(sum by (job)
-                (increase(interpunct_proxy_refused_total{reason="route"}[15m])))
-                > 0
+            expr: sum(increase(interpunct_edge_refused_total{reason="route"}[15m])) > 0
             labels: { severity: critical }
             annotations:
                 summary:
@@ -136,9 +132,7 @@ groups:
                     routes not on its allowlist (bug or compromise)"
 
           - alert: ProxyRefusedMention
-            expr: max(sum by (job)
-                (increase(interpunct_proxy_refused_total{reason="mention"}[15m])))
-                > 0
+            expr: sum(increase(interpunct_edge_refused_total{reason="mention"}[15m])) > 0
             labels: { severity: warning }
             annotations:
                 summary:
@@ -148,9 +142,7 @@ groups:
           - alert: ProxyRefusedGateway
             # a bot process sent the edge a gateway message it doesn't forward (an opcode other than
             # presence/member requests, too many member requests, intents or shards it may not have)
-            expr:
-                sum(increase(interpunct_proxy_refused_total{job="interpunct-edge",reason="gateway"}[15m]))
-                > 0
+            expr: sum(increase(interpunct_edge_refused_total{reason="gateway"}[15m])) > 0
             labels: { severity: warning }
             annotations:
                 summary:
@@ -159,9 +151,7 @@ groups:
 
           - alert: ProxyRateCap
             # mass bans, channel deletes or DMs beyond what any feature does
-            expr: max(sum by (job)
-                (increase(interpunct_proxy_refused_total{reason="rate"}[15m])))
-                > 0
+            expr: sum(increase(interpunct_edge_refused_total{reason="rate"}[15m])) > 0
             labels: { severity: warning }
             annotations:
                 summary:

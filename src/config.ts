@@ -14,8 +14,10 @@
 
 import fs from "fs";
 import path from "path";
-import { log } from "./observability/log";
+import { logger } from "./observability/log";
 import { env } from "./env";
+
+const log = logger("config");
 
 type Config = {
 	owners: string[];
@@ -61,18 +63,20 @@ export function loadConfig(): void {
 /** Reads and parses the settings file, the first time a setting is used. */
 function load(): Loaded {
 	if (loaded) return loaded;
+	const file =
+		env.configFile ??
+		path.join(
+			env.configDir ?? path.join(process.cwd(), "config"),
+			"config.json",
+		);
 	let text = "";
 	try {
-		text = fs.readFileSync(
-			env.configFile ??
-				path.join(
-					env.configDir ?? path.join(process.cwd(), "config"),
-					"config.json",
-				),
-			"utf-8",
-		);
-	} catch {
-		log.warn("No config file found. The bot will not be able to run.");
+		text = fs.readFileSync(file, "utf-8");
+	} catch (e) {
+		log.warn("no settings file, using the defaults", {
+			file,
+			err: e,
+		});
 	}
 	// a file that isn't JSON throws: the bot doesn't start on a broken config
 	const raw = (text ? JSON.parse(text) : {}) as RawConfig;
@@ -131,8 +135,8 @@ function reconcileMode(
 	if (v === undefined || v === "on") return "on";
 	if (v === "dry-run" || v === "off") return v;
 	// a typo must not switch a privacy job on or off silently: the safe middle
-	log.warn(
-		`config reconcileRemovedGuilds: unknown value ${JSON.stringify(v)}, using "dry-run"`,
-	);
+	log.warn('unknown reconcileRemovedGuilds, using "dry-run"', {
+		value: v,
+	});
 	return "dry-run";
 }

@@ -8,7 +8,7 @@ import { NOT_FOUND_PAGE, type DocsRegistry } from "./registry";
 import type { SlashCommandList } from "../bot/slash-commands";
 import { helpDrift } from "./drift";
 import { markupToMarkdown } from "./markup/discord";
-import { log } from "../observability/log";
+import { logger } from "../observability/log";
 import { appPath } from "../paths";
 import { ownGet } from "../lib/safekeys";
 import { HelpIndex } from "./help-index";
@@ -27,6 +27,8 @@ import {
 	type HelpSite,
 	type Page,
 } from "./site/pages";
+
+const log = logger("docs");
 
 /** Writes the website's pages and data into `outDir` from the docs and what the bot registers. */
 export async function generateSite(
@@ -257,5 +259,5 @@ export async function generateSite(
 			"sitegen: links to missing docs pages: " +
 				[...site.missingPages].join(", "),
 		);
-	log.info("Generated " + pages.length + " pages into " + contentDir);
+	log.info("pages generated", { pages: pages.length, dir: contentDir });
 }

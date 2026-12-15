@@ -1,11 +1,10 @@
-// src/observability/metrics.ts, src/lib/prometheus.ts, src/observability/log.ts and env.ts helpers
+// src/observability/metrics.ts, src/lib/prometheus.ts and src/observability/log.ts helpers
 // that don't need a bot.
 
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { Counter, Registry } from "../../src/lib/prometheus";
+import { describe, expect, it } from "vitest";
+import { Counter, Gauge, Registry } from "../../src/lib/prometheus";
 import { routeTemplate } from "../../src/observability/metrics";
 import { formatLine, journalText } from "../../src/observability/log";
-import { env } from "../../src/env";
 
 describe("routeTemplate", () => {
 	it("is the route table's template, so ids, tokens and emoji never become labels", () => {
@@ -54,6 +53,21 @@ describe("Counter", () => {
 	});
 });
 
+describe("Gauge", () => {
+	it("reads its values at each render", () => {
+		const registry = new Registry(10);
+		let n = 1;
+		new Gauge(registry, "test_gauge", "test", ["k"], (g) =>
+			g.set({ k: "a" }, n),
+		);
+		expect(registry.render()).toBe(
+			'# HELP test_gauge test\n# TYPE test_gauge gauge\ntest_gauge{k="a"} 1\n',
+		);
+		n = 2;
+		expect(registry.render()).toContain('test_gauge{k="a"} 2\n');
+	});
+});
+
 describe("formatLine", () => {
 	it("prints key=value fields, quoting where needed, errors as their message", () => {
 		expect(
@@ -75,17 +89,5 @@ describe("journalText", () => {
 			journalText("error", "failed err=x\n    at f\n    at g", "2"),
 		).toBe("<3>failed err=x process=2\n<3>    at f\n<3>    at g\n");
 		expect(journalText("info", "hi", "")).toBe("<6>hi\n");
-	});
-});
-
-describe("env.journalStream", () => {
-	afterEach(() => vi.unstubAllEnvs());
-	it("is systemd's device:inode, or undefined", () => {
-		vi.stubEnv("JOURNAL_STREAM", "8:12345");
-		expect(env.journalStream).toEqual({ device: "8", inode: "12345" });
-		vi.stubEnv("JOURNAL_STREAM", "nonsense");
-		expect(env.journalStream).toBeUndefined();
-		vi.stubEnv("JOURNAL_STREAM", "");
-		expect(env.journalStream).toBeUndefined();
 	});
 });

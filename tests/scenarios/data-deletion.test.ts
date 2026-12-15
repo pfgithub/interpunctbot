@@ -117,7 +117,7 @@ describe("data deletion when the bot leaves a server", () => {
 		t.discord.botRemovedFromGuild(a.guild);
 		await t.bot.waitForOutput(
 			new RegExp(
-				`\\[guild\\] left, data deletion scheduled guild=${a.guild.id}`,
+				`guilds: left, data deletion scheduled guild=${a.guild.id}`,
 			),
 		);
 		// nothing is deleted yet; the deletion is pending
@@ -125,7 +125,7 @@ describe("data deletion when the bot leaves a server", () => {
 		expect(await pending(a.guild.id)).toBe(1);
 
 		await t.bot.waitForOutput(
-			new RegExp(`\\[guild\\] deleted data guild=${a.guild.id}`),
+			new RegExp(`guilds: data deleted guild=${a.guild.id}`),
 			15_000,
 		);
 		expect(Date.now() - removedAt).toBeGreaterThanOrEqual(DELAY_MS * 0.9);
@@ -156,7 +156,7 @@ describe("data deletion when the bot leaves a server", () => {
 		t.discord.botRemovedFromGuild(a.guild);
 		await t.bot.waitForOutput(
 			new RegExp(
-				`\\[guild\\] left, data deletion scheduled guild=${a.guild.id}`,
+				`guilds: left, data deletion scheduled guild=${a.guild.id}`,
 			),
 		);
 		// Under load the bot may handle the rejoin only after the 5 s delay. Its check then
@@ -165,7 +165,7 @@ describe("data deletion when the bot leaves a server", () => {
 		t.discord.botRejoinsGuild(a.guild);
 		await t.bot.waitForOutput(
 			new RegExp(
-				`\\[guild\\] rejoined, data deletion canceled guild=${a.guild.id}`,
+				`guilds: rejoined, data deletion canceled guild=${a.guild.id}`,
 			),
 		);
 		answer();
@@ -173,7 +173,7 @@ describe("data deletion when the bot leaves a server", () => {
 		await sleep(DELAY_MS * 1.5);
 		expect(await counts(a.guild.id, a.member.id)).toEqual(ALL);
 		expect(t.bot.output()).not.toContain(
-			`deleted data guild=${a.guild.id}`,
+			`data deleted guild=${a.guild.id}`,
 		);
 	}, 30_000);
 
@@ -212,7 +212,7 @@ describe("data deletion when the bot leaves a server", () => {
 			}
 			await t.bot.waitForOutput(
 				new RegExp(
-					`\\[guild\\] rejoined, data deletion canceled guild=${a.guild.id}`,
+					`guilds: rejoined, data deletion canceled guild=${a.guild.id}`,
 				),
 			);
 			expect(await pending(a.guild.id)).toBe(0);
@@ -230,7 +230,7 @@ describe("data deletion when the bot leaves a server", () => {
 		t.discord.spuriousGuildDelete(a.guild);
 		await t.bot.waitForOutput(
 			new RegExp(
-				`\\[guild\\] still a member, data deletion canceled guild=${a.guild.id}`,
+				`guilds: still a member, data deletion canceled guild=${a.guild.id}`,
 			),
 			15_000,
 		);
@@ -240,11 +240,11 @@ describe("data deletion when the bot leaves a server", () => {
 
 	it("pending deletions survive a restart", async () => {
 		await t.bot.waitForOutput(
-			new RegExp(`\\[guild\\] deleted data guild=${GONE_DUE}`),
+			new RegExp(`guilds: data deleted guild=${GONE_DUE}`),
 			15_000,
 		);
 		await t.bot.waitForOutput(
-			new RegExp(`\\[guild\\] deleted data guild=${GONE_SOON}`),
+			new RegExp(`guilds: data deleted guild=${GONE_SOON}`),
 			15_000,
 		);
 		for (const id of [GONE_DUE, GONE_SOON]) {
@@ -265,7 +265,7 @@ describe("data deletion when the bot leaves a server", () => {
 		});
 		await t.bot.waitForOutput(
 			new RegExp(
-				`\\[guild\\] not in READY, data deletion scheduled guild=${a.guild.id}`,
+				`guilds: not in READY, data deletion scheduled guild=${a.guild.id}`,
 			),
 			15_000,
 			from,
@@ -273,7 +273,7 @@ describe("data deletion when the bot leaves a server", () => {
 		expect(await pending(a.guild.id)).toBe(1);
 		// after the usual delay and check
 		await t.bot.waitForOutput(
-			new RegExp(`\\[guild\\] deleted data guild=${a.guild.id}`),
+			new RegExp(`guilds: data deleted guild=${a.guild.id}`),
 			15_000,
 			from,
 		);
@@ -294,13 +294,13 @@ describe("data deletion when the bot leaves a server", () => {
 		t.discord.botRemovedDuringGap(a.guild);
 		await t.bot.waitForOutput(
 			new RegExp(
-				`\\[guild\\] left, data deletion scheduled guild=${a.guild.id}`,
+				`guilds: left, data deletion scheduled guild=${a.guild.id}`,
 			),
 			15_000,
 			from,
 		);
 		await t.bot.waitForOutput(
-			new RegExp(`\\[guild\\] deleted data guild=${a.guild.id}`),
+			new RegExp(`guilds: data deleted guild=${a.guild.id}`),
 			15_000,
 			from,
 		);

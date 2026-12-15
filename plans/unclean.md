@@ -6,7 +6,7 @@
 
 ## 3. God-files to split
 
-- **`tests/harness/fake-discord/routes.ts`**: the REST routes are split out of the fake, but `installRoutes` is still one ~880-line function.
+- **`tests/harness/fake-discord/routes.ts`**: the REST routes are split out of the fake, but `installRoutes` is still one function of about 790 lines.
 
 ## 4. Duplication
 
@@ -15,7 +15,7 @@
     - Marker emoji ids instead of `MARKERS`.
     - Three different support-server links.
     - Hand-built `interpunct.info` URLs instead of `docsUrl`.
-- **The same tiny helpers in many places:** `sleep` in 11 places, `plural` with 4 different signatures, markdown escaping in 3 or 4 variants, `manageBot` requires declared 8 times and written inline 21 times, `prefix + command` built 17 different ways.
+- **The same tiny helpers in many places:** `sleep` in 13 places, `plural` with 4 different signatures, markdown escaping in 3 or 4 variants, `manageBot` requires declared 8 times and written inline 21 times, `prefix + command` built 17 different ways.
 - **The duration tokenizer is written twice.**
 - **Raw numbers where `discord-api-types` has names**: Discord error codes, plus channel, interaction and component type numbers.
 
@@ -26,7 +26,7 @@
     - About 25 variants of the run-a-text-command helper.
     - About 8 copies of click-a-button-and-wait.
     - Component helpers (`rowsOf`/`buttons`/`idOf`) copied around.
-    - `sub`/`str` option builders, the `POST_MSG` route constant, `sleep` and the bot's role by name: `tests/harness/helpers.ts` has them now, and five files use it; the rest still have their own copies.
+    - `sub`/`str` option builders, the `POST_MSG` route constant, `sleep` and the bot's role by name: `tests/harness/helpers.ts` has them now, and six scenario files use it; the rest still have their own copies.
     - Role positions set by hand 30 times, with a workaround to tell the bot.
 - **The fake Discord is weakly typed**: about 36 `any`, untyped components, and an untyped `RecordedCall.body`.
 - **Ticket tests are spread over 7 files with overlapping cases** (`tickets.test.ts` and `ticket-commands.test.ts` set up the same way), and `openTicket` is defined 3 times (`tickets`, `ticket-commands`, `quickrank-ticket`). `buttons-panels.test.ts` duplicates `button-games`; `message-tools` also covers `info` and `randomword`.
@@ -39,10 +39,6 @@
 
 - **The test harness copies the hardening flags**: `tests/harness/start-bot.ts` (edge, bot and launcher), `tests/harness/docs-dump.ts` and `tests/scenarios/registration-order.test.ts` pass `--disable-proto=delete` themselves instead of reading `nix/node-flags.json`. The launcher passes its own flags on to the bot processes, so the harness's are what they get.
 
-## 7. Comment hygiene
-
-- fake-discord's route labels are named after the feature that first needed each route (`tests/harness/fake-discord.ts`).
-
 # Naming issues
 
 ## 2. Cryptic abbreviations
@@ -51,9 +47,7 @@
 
 ## 3. Names that say the wrong thing
 
-- **`lib/mentions.ts` vs `framework/mentions.ts`**: the first builds `allowed_mentions` (rename it `allowedMentions.ts`); the second decides who a stored text may ping.
 - **`common.ts` (×2: `styles/`, `msgtools/`)**: grab-bag file names.
-- **`Pinbottom` / `pinbottom`**: fine as a user-facing feature name, but `pinbottom/command.ts` is the only singular `command.ts`.
 - **`kind: "words"` on `channelByName`**: used as a behaviour flag, not a docs kind.
 
 ## 4. The same name for different things
@@ -76,7 +70,7 @@ These exported names are defined more than once with different meanings:
 | `docsPages`       | 3×      |                                              |
 | `removedCommands` | 2×      |                                              |
 | `plural`          | 4×      | 4 different signatures                       |
-| `sleep`           | 11×     |                                              |
+| `sleep`           | 13×     |                                              |
 
 ## 5. Spelling and casing inconsistencies
 
@@ -89,11 +83,11 @@ These exported names are defined more than once with different meanings:
 
 1. **Global mutable state and setup on import.** Mostly done: the bot is built once at startup (`src/bot/app.ts`, `createBot` then `startBot`) and passed in, nothing connects or registers on import, and the `set…` injectors and the tests' `vi.mock` workarounds for them are gone. Still module-level: the log, the metrics and usage registries, the docs registry, the slash-mention ids, and the autodelete pause denials.
 
-2. **The injected clock is bypassed.** `ctx.now()` is used 40 times, but `Date.now()` still appears in features: `panels/editor.ts:681`, which shows a raw "N ms ago" to users, and `speedrun/api.ts`. Elsewhere in `src/`, `Date.now()` is common in code that isn't feature code, so timer tests depend on wall-clock time. Games, fun commands and custom command lists draw from `ctx.random()`; only the error codes (`framework/errors.ts`) use `Math.random()`, as identifiers.
+2. **The injected clock is bypassed.** `ctx.now()` is used 40 times, but `Date.now()` still appears in features: `speedrun/api.ts` (timings for the log) and `pictest/index.ts` (link expiry and the 15-minute watch). Elsewhere in `src/`, `Date.now()` is common in code that isn't feature code, so timer tests depend on wall-clock time. Games, fun commands and custom command lists draw from `ctx.random()`; only the error codes (`framework/errors.ts`) use `Math.random()`, as identifiers.
 
 ## Not checked yet, but worth a pass
 
-3. **Function size and complexity.** The god-files were flagged, but not long functions inside otherwise reasonable files. Examples include the ~150-line `interactions.ts run()`, `installRoutes()` (~880 lines, `tests/harness/fake-discord/routes.ts`), and `editor.ts` screens. Functions with many positional or boolean parameters fall in the same category. An eslint `max-lines-per-function` / `complexity` report would list them.
+3. **Function size and complexity.** The god-files were flagged, but not long functions inside otherwise reasonable files. Examples include the ~150-line `interactions.ts run()`, `installRoutes()` (about 790 lines, `tests/harness/fake-discord/routes.ts`), and `editor.ts` screens. Functions with many positional or boolean parameters fall in the same category. An eslint `max-lines-per-function` / `complexity` report would list them.
 
 4. **Type design.** The review looked at casts and `any`. It didn't look at:
     - optional (`?:`) used where `| null` is meant;
@@ -102,7 +96,7 @@ These exported names are defined more than once with different meanings:
     - `Record<string, …>` that should be a `Map`.
 
 5. **Performance and resource hygiene.** Checked: the settings cache, collectors and in-memory timed events are bounded or expire, hot paths read cached settings, the startup reconciliation and timed-event cancels are batched, and the retention deletes use indexes. Left:
-    - `games/randomword/` keeps every trophy winner's count in a map until a restart (by design, but unbounded).
+    - `games/random-word/` keeps every trophy winner's count in a map until a restart (by design, but unbounded).
     - db-stats reads every configured server's settings JSON (custom commands, autodelete rules) every 15 minutes to count features; a SQL count per feature would read less.
 
 6. **Discord markdown to HTML twice.** The website draws Discord with the demo's `discord.css` now, but `demo/ui/markdown.ts` and `src/docs/site/html.ts`'s `discordMarkdownToHtml` still both parse Discord markdown (the website's reads DG markers and plain `@names`, the demo's Discord ids). Replacing the help pages' hand-written examples (`{ExampleUserMessage}`, `{ExampleBotMessage}`) with recorded example flows would leave one.
@@ -122,7 +116,8 @@ knows. Each one wants a single source that the others read, not a check that the
 - **Help paths are written per command** (`/help/customcommands/quotes/remove` for `command remove`, `/help/channels/slowmode/set`). Each feature picks its own hierarchy, and a feature's panel page sits elsewhere (`/help/autoban`, but `/help/administration/autoban` for its panel). Paths that come from the command or the feature would leave the redirects table as the only list of old URLs.
     - Proposal (B): a command's page is `/help/<feature>/<its words>` (`/help/custom-commands/command/remove`, `/help/emoji/restrict`), the feature's own command (its panel: `autodelete`, `ticket`, `quickrank`, `panel`, `autoban`, `messages`) is `/help/<feature>`, and a feature's other pages are `/help/<feature>/<topic>`. `<feature>` is the feature's name in kebab case (one place, on the `Feature`). Commands lose `docs.path`; the registry gives each its path when the feature registers it, and docs markup, `help/catalog.ts` and the examples name a command by its name or object, not by its path. Removed-command notices get no page (a command that only answers needs none). Every path that moves gets a `redirects.json` entry, written once by a script from today's registry; from then on that table is the only list of old URLs, and a test checks each target exists. About 40 of the 160 commands move (games from `/help/fun/…` to `/help/games/…`, the `customcommands/quotes` and `test`/`owner` pages, `/help/time`, `/help/sendmsg`, …). It changes the docs registry and how DG names pages, so it waits for D's docs restructuring (§3 sitegen, §4 DG renderers).
 - **The fake Discord's route labels are written as strings in tests** (`helpers.ts` `ROUTES`, `wire.ts` `WIRE_ROUTES`, `protocol.ts` `MESSAGE_ROUTES`, inline literals). The fake's handlers are keyed by the route table's `RouteKey` now; the tests' labels could be typed as `RouteKey` too.
-- **Setters that hand data to modules:** `setCommandIds` and `setCommandIdRefresh` (`slash-mentions.ts`: the slash-mention ids, read when any text is rendered), `setGatewayInfo` (metrics) and `setLogProcess`. Each is a value the bot could pass in where it builds the module (More #1). (`setTimedEventsDb` is a gauge update and `setEditInterval` a timer, not hand-offs.)
+- **Setters that hand data to modules:** `setCommandIds` and `setCommandIdRefresh` (`slash-mentions.ts`: the slash-mention ids, read when any text is rendered) and `setLogProcess` (`observability/log.ts`). Each is a value the bot could pass in where it builds the module (More #1).
+- **Observability state set up by a call at startup:** `startUsage` (`command-usage.ts`: the process index, counted only once started), `answerStatsRequests` (`stats-ipc.ts`: `allProcessCounts` throws before it), and the metrics registry. The features call their module functions (`countEvent`, `allProcessCounts`, `gameEnded`) directly; an object built in `createBot` and reached through the ctx would make the order explicit.
 
 # Full pass: every file
 

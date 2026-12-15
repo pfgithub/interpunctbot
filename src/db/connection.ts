@@ -9,9 +9,11 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { knex as Knex, type Knex as KnexT } from "knex";
-import { log } from "../observability/log";
+import { logger } from "../observability/log";
 import { ownGet } from "../lib/safekeys";
 import { env } from "../env";
+
+const log = logger("database");
 
 function knexConfig(): KnexT.Config | undefined {
 	const socketDir = env.pgSocketDir;
@@ -37,7 +39,7 @@ function knexConfig(): KnexT.Config | undefined {
 			"utf-8",
 		);
 	} catch {
-		log.warn("No knexfile found: the bot can't use its database.");
+		log.warn("no knexfile, no database");
 		return undefined;
 	}
 	const configs = JSON.parse(configText) as Record<string, KnexT.Config>;
