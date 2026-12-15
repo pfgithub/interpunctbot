@@ -1038,12 +1038,12 @@ exports[`games on the wire > connect 4 1`] = `
 exports[`games on the wire > goi without Use External Emojis: ip!goi and /play goi refuse 1`] = `
 - route="POST /channels/:channel/messages"
   body:
-    content="<@<user:alice>>, ❌ I need permission to \`use external emojis\` here to play goi\\n> https://interpunct.info/help/fun/goi"
+    content="<@<user:alice>>, ❌ I need the **Use External Emojis** permission in this channel to play goi. Give it to my role in the channel's permissions, then try again."
     allowed_mentions={"parse":[]}
 - route="POST /interactions callback"
   body: type=4
     data:
-      content="<:error:0> I need permission to \`use external emojis\` here to play goi\\n> https://interpunct.info/help/fun/goi"
+      content="<:error:0> I need the **Use External Emojis** permission in this channel to play goi. Give it to my role in the channel's permissions, then try again."
       allowed_mentions={"parse":[]}
       flags=64
 `;
