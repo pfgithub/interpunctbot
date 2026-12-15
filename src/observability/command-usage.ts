@@ -46,23 +46,31 @@ export type UsageResult =
 	| "usage"; // the arguments didn't parse (the user was shown usage help)
 
 /** Metrics other than the command ones (`event`, a feature's `ctx.count`); the key is always a code-defined name. */
-export type EventMetric =
-	| "custom_command" // key: list | command | sendpanel (the type, never the name)
-	| "unknown_command" // key: replied | not_replied
-	| "autodelete" // key: what the matching rule deletes (all, chat, prefix), or publish
-	| "message_content" // key: a feature that only works with the Message Content intent
-	| "ticket" // key: opened | closed
-	| "member_message" // key: welcome | goodbye (a message sent for a member joining or leaving)
-	| "element_stale" // key: redrawn | refused (a press on a stored element that couldn't act)
-	| "error_hidden"; // key: never | admins (a text command's error the commandErrors setting hid)
+const EVENT_METRICS = [
+	"custom_command", // key: list | command | sendpanel (the type, never the name)
+	"unknown_command", // key: replied | not_replied
+	"autodelete", // key: what the matching rule deletes (all, chat, prefix), or publish
+	"message_content", // key: a feature that only works with the Message Content intent
+	"ticket", // key: opened | closed
+	"member_message", // key: welcome | goodbye (a message sent for a member joining or leaving)
+	"element_stale", // key: redrawn | refused (a press on a stored element that couldn't act)
+	"error_hidden", // key: never | admins (a text command's error the commandErrors setting hid)
+] as const;
+export type EventMetric = (typeof EVENT_METRICS)[number];
 
 /**
- * A usage_daily metric: the command ones (`kind`: the invocation kind; `command`:
+ * The usage_daily metrics: the command ones (`kind`: the invocation kind; `command`:
  * "kind|command"; `result`: "kind|command|result"; `active`: "any", a guild that used any
  * command) and the events.
  */
-export type UsageMetric =
-	"kind" | "command" | "result" | "active" | EventMetric;
+export const USAGE_METRICS = [
+	"kind",
+	"command",
+	"result",
+	"active",
+	...EVENT_METRICS,
+] as const;
+export type UsageMetric = (typeof USAGE_METRICS)[number];
 
 const DEFAULT_FLUSH_MS = 5 * 60 * 1000;
 const TABLE = "usage_daily";
@@ -71,7 +79,7 @@ const ROLLING_DAYS = 30;
 // map entry per guild). Written as `<metric>_30d` rows: `guilds` = distinct guilds over
 // the 30 days ending on `day`, `count` = how many of those days this process saw (only
 // rows with count = 30 cover a full window; a restart starts the window over).
-const ROLLING_METRICS: ReadonlySet<UsageMetric> = new Set<UsageMetric>([
+export const ROLLING_METRICS: ReadonlySet<UsageMetric> = new Set<UsageMetric>([
 	"kind",
 	"active",
 	"message_content",

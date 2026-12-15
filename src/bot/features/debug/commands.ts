@@ -124,7 +124,13 @@ const setautodeletelimit = command({
 	},
 	args: {
 		guild: arg.word({ description: "The server's id" }),
-		limit: arg.number({ description: "The new limit" }),
+		limit: arg.refine(
+			arg.number({ description: "The new limit", integer: true }),
+			{
+				parse: (n) => (Number.isInteger(n) && n >= 0 ? n : undefined),
+				error: "The limit must be a whole number, 0 or more.",
+			},
+		),
 	},
 	requires: { runner: ["bot_owner"] },
 	async run(_ctx, { guild, limit }) {

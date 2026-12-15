@@ -38,6 +38,11 @@ export type PolicyOptions = {
 	mentionCap?: number;
 	/** allow the picture tests' routes (INTERPUNCT_PICTURE_TESTS); never in production */
 	pictureTests?: boolean;
+	/**
+	 * The channel an interaction token was used in (./interactions.ts), so answers to
+	 * interactions count against their channel's cap; unknown ones count per token.
+	 */
+	interactionChannel?: (token: string) => string | undefined;
 };
 
 /** What the policy says about a message body: send it (maybe without its pings), or refuse it. */
@@ -47,10 +52,12 @@ export type MessageVerdict =
 export class Policy {
 	private readonly routes: CompiledRoute[];
 	private readonly mentionCap: number;
+	private readonly interactionChannel: PolicyOptions["interactionChannel"];
 	private readonly windows = new RateWindows();
 
 	constructor(opts: PolicyOptions = {}) {
 		this.mentionCap = opts.mentionCap ?? 60;
+		this.interactionChannel = opts.interactionChannel;
 		// a route that's missing fails at runtime with "interpunct-edge: route not allowed";
 		// the bot's REST client (src/transport/discord-rest.ts) only takes routes from the table
 		this.routes = compileRoutes(
@@ -120,7 +127,7 @@ export class Policy {
 		);
 		if (!pingsEveryone && !pingsRole)
 			return { ok: true, pingsDropped: false };
-		const where = m.params.channel ?? m.params.token ?? "";
+		const where = this.capKey(m);
 		if (
 			this.windows.take(`mention ${where}`, this.mentionCap, HOUR_MS, now)
 		)
@@ -129,6 +136,14 @@ export class Policy {
 		am.parse = parse.filter((p) => p !== "everyone");
 		am.roles = [];
 		return { ok: true, pingsDropped: true };
+	}
+
+	/** Whose mention cap a message counts against: its channel's, as far as it's known. */
+	private capKey(m: MatchedRoute): string {
+		if (m.params.channel !== undefined) return m.params.channel;
+		const token = m.params.token;
+		if (token === undefined) return "";
+		return this.interactionChannel?.(token) ?? "token " + token;
 	}
 
 	/** Forgets old counters (call every few minutes). */

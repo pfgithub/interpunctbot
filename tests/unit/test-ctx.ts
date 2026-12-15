@@ -187,9 +187,18 @@ export function testCtx(
 			e.roles = [...roles];
 			return { ...e };
 		},
-		async messages(channelId, limit) {
-			calls.push(["messages", channelId, limit]);
-			return (opts.messages ?? []).slice(0, limit);
+		async messages(channelId, limit, before) {
+			calls.push(
+				before === undefined
+					? ["messages", channelId, limit]
+					: ["messages", channelId, limit, before],
+			);
+			const all = opts.messages ?? [];
+			const from =
+				before === undefined
+					? 0
+					: all.findIndex((m) => m.id === before) + 1;
+			return all.slice(from, from + limit);
 		},
 		async deleteMessages(channelId, messageIds) {
 			calls.push(["deleteMessages", channelId, [...messageIds]]);

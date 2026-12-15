@@ -230,12 +230,15 @@ export function createFramework({
 						reason,
 					}),
 				),
-			async messages(channelId, limit) {
+			async messages(channelId, limit, before) {
 				const list = await rest.call(
 					"GET /channels/:channel/messages",
 					{
 						params: { channel: channelId },
-						query: { limit },
+						query:
+							before === undefined
+								? { limit }
+								: { limit, before },
 					},
 				);
 				return list.map((m) => ({ id: m.id, pinned: m.pinned }));

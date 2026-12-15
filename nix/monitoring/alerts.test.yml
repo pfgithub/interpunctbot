@@ -57,7 +57,7 @@ tests:
     - interval: 30s
       input_series:
           - series: 'up{job="interpunct-edge"}'
-            values: "1x10 0x20"
+            values: "1x10 0x24"
           - series: 'interpunct_edge_refused_total{job="interpunct-edge",reason="route",method="_unmatched",route="_unmatched"}'
             values: "0x30"
           - series: 'interpunct_edge_refused_total{job="interpunct-edge",reason="mention",method="POST",route="/channels/:channel/messages"}'
@@ -66,6 +66,8 @@ tests:
             values: "0x10 1x20"
           - series: 'interpunct_edge_refused_total{job="interpunct-edge",reason="gateway",method="_gateway",route="_gateway"}'
             values: "0x10 1x20"
+          - series: 'interpunct_edge_refused_total{job="interpunct-edge",reason="body",method="POST",route="/channels/:channel/messages"}'
+            values: "0x10 1x20"
           - series: 'interpunct_edge_shard_ready{job="interpunct-edge",shard="3"}'
             values: "1x5 0x25"
           - series: 'interpunct_edge_shard_ready{job="interpunct-edge",shard="4"}'
@@ -73,6 +75,10 @@ tests:
           - series: 'interpunct_edge_shard_events_total{job="interpunct-edge",shard="4",event="closed"}'
             values: "0+1x30"
       alert_rule_test:
+          # the edge's outage is EdgeDown's, not also the generic one's
+          - eval_time: 16m
+            alertname: ScrapeTargetDown
+            exp_alerts: []
           - eval_time: 10m
             alertname: EdgeDown
             exp_alerts:
@@ -117,6 +123,16 @@ tests:
           - eval_time: 6m
             alertname: ProxyRefusedRoute
             exp_alerts: []
+          - eval_time: 6m
+            alertname: ProxyRefusedBody
+            exp_alerts:
+                - exp_labels: { severity: warning }
+                  exp_annotations:
+                      {
+                          summary:
+                              "The REST proxy refused 1 requests with bodies it
+                              couldn't check (bug or compromise)",
+                      }
           - eval_time: 6m
             alertname: ProxyRefusedGateway
             exp_alerts:
