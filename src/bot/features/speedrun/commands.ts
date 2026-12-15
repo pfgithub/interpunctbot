@@ -26,7 +26,7 @@ import {
 	manageServer,
 } from "../../framework";
 import * as api from "./api";
-import { cardMessage, type Card } from "./render";
+import { cardMessage, type Card, type CardForm } from "./render";
 import { clearDefault, loadDefault, saveDefault } from "./storage";
 
 const MORE_INFO = "\n> More Info: <https://interpunct.info/speedrun>";
@@ -73,14 +73,14 @@ async function gameAndCategory(
 	return { gameId: saved.gameId, category };
 }
 
-/** The bot can embed links in the channel (unknown: it tries). */
-function canEmbed(ctx: Ctx): boolean {
+/** An embed where the bot can embed links in the channel (unknown: it tries), else text. */
+function cardForm(ctx: Ctx): CardForm {
 	const perms = ctx.guilds.botPermissionsFor(ctx.channelId);
-	return hasPermissions(perms, P.EmbedLinks) !== false;
+	return hasPermissions(perms, P.EmbedLinks) === false ? "text" : "embed";
 }
 
 const card = (ctx: Ctx, c: Card): Response =>
-	reply(cardMessage(c, canEmbed(ctx)));
+	reply(cardMessage(c, cardForm(ctx)));
 
 /** Who ran a run, as its card shows them. */
 type Runner = NonNullable<Card["author"]>;

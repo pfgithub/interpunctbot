@@ -20,10 +20,13 @@ export type Card = {
 /** The embeds' side colour: the background of Discord's dark theme. */
 const EMBED_COLOR = 0x2f3136;
 
-export function cardMessage(card: Card, asEmbed: boolean): LegacyMessage {
+/** How a card is posted: as an embed, or as plain text where the bot can't embed links. */
+export type CardForm = "embed" | "text";
+
+export function cardMessage(card: Card, form: CardForm): LegacyMessage {
 	// the framework cuts an embed's fields and a message's text to Discord's limits
 	const { title, description, footer, url } = card;
-	if (asEmbed)
+	if (form === "embed")
 		return {
 			text: raw("\u200b"),
 			embeds: [
