@@ -50,7 +50,7 @@ export type TicketCtx = Pick<
 >;
 
 /** Who closes a ticket: their roles are for the creator check (`creatorCannotClose`). */
-type Closer = { id: UserId; roles: readonly RoleId[] };
+type Closer = { id: UserId; name?: string; roles: readonly RoleId[] };
 
 /** How long a closed ticket's channel stays when the server hasn't said. */
 export const DEFAULT_DELETE_AFTER_MS = 60 * 1000;

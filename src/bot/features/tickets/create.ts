@@ -10,6 +10,7 @@ import {
 	PermissionFlagsBits,
 } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
+import { auditReason } from "../../../lib/text";
 import {
 	defer,
 	fail,
@@ -239,7 +240,7 @@ async function postAnswer(
 	await ctx.discord.editChannel(
 		channelId,
 		{ topic: ticketTopic(creator.id, "written") },
-		"answered",
+		auditReason("Ticket question answered", creator),
 	);
 	const ping = staffPing(config, olderMentions(ctx));
 	if (ping) await ctx.discord.send(channelId, ping);
