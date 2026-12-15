@@ -389,4 +389,6 @@ export const ACCENT = {
 	on: 0x23a55a,
 	/** turned off */
 	off: 0x80848e,
+	/** what can't be undone: a confirmation's question (Discord's red; the words say it too, rule 5) */
+	danger: 0xda373c,
 } as const;

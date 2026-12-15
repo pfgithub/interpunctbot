@@ -157,7 +157,7 @@ D's share (framework, docs, the bot's own files, tests/harness, tests/unit, test
     - `design.ts` is a feature-level format (welcome, tickets, panels), not framework; it uses raw component and button style numbers throughout.
     - `duration.ts`'s slash errors are sentences while its text errors are codes.
     - `text.ts`' `TextRegistry` re-indexes `FeatureRegistry.text` for the dispatcher alone; `deleteAfter` keeps `runTextCommand` waiting until the delete.
-    - `asking.ts` holds pagination too; `collectors.ts` holds only a factory for `events.ts`' `Collectors`.
+    - `collectors.ts` holds only a factory for `events.ts`' `Collectors`.
     - `Arg.kind` is a free string compared to literals (`"words"` also stands for "takes the rest"); the snowflake pattern is written four ways in `args.ts`.
     - `layout.ts` and `message.ts` copy the row check and the reply reference; "This form is out of date" is worded twice (`interactions.ts`, `elements.ts`).
 - **Docs:**

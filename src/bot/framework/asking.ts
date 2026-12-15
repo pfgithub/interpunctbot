@@ -1,5 +1,5 @@
-// Confirmations of destructive actions and paged lists, as plans/ux-style.md describes
-// them (rules 10 and 14), so each feature draws them the same way.
+// Confirmations of destructive actions, as plans/ux-style.md rule 10 describes them, so
+// each feature draws them the same way.
 //
 // A confirmation: the command checks everything that can fail, then answers with
 // `confirmation(…)`; its buttons carry who asked and when (`askedBy`), and the press handler
@@ -10,15 +10,19 @@ import { durationFormat } from "../../lib/duration-format";
 import type { Ctx } from "./context";
 import type { Ask } from "../../db/skipped-asks";
 import { onlyFor } from "./elements";
-import { container, layout, row, textBlock, type Layout } from "./layout";
+import {
+	ACCENT,
+	container,
+	layout,
+	row,
+	textBlock,
+	type Layout,
+} from "./layout";
 import { button, markup, raw, toText, type Action, type Text } from "./message";
 import { reply, update, type Response } from "./response";
 
 /** How long a confirmation can be answered. */
 const CONFIRM_FOR_MS = 5 * 60 * 1000;
-
-/** Discord's red, for a destructive confirmation; the words say it too (rule 5). */
-const DESTRUCTIVE = 0xda373c;
 
 /** A button's target: a custom_id, or an element message. */
 /**
@@ -40,7 +44,7 @@ export function confirmation<M = never>(opts: {
 }): Layout<M> {
 	const detail = opts.detail ? markup`${toText(opts.detail)} ` : raw("");
 	return layout([
-		container<M>({ accent: DESTRUCTIVE }, [
+		container<M>({ accent: ACCENT.danger }, [
 			textBlock(
 				markup`**${toText(opts.question)}**\n${detail}You can't undo this.\n-# **Don't ask again** does it now, and next time does it without asking.`,
 			),
@@ -127,57 +131,4 @@ export function expiredText(o: { use: Text; nothing: string }): Text {
 /** The confirmation becomes its result, with no buttons. */
 export function finished(text: string | Text): Response {
 	return update(layout([container({}, [textBlock(toText(text))])]));
-}
-
-/** Items per page of a text list. */
-const PAGE_SIZE = 10;
-
-/** One page of `items`: a page past the end shows the last one. */
-export function pageOf<T>(
-	items: readonly T[],
-	wanted: number,
-): { items: T[]; page: number; pages: number } {
-	const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
-	const page = Math.min(Math.max(Math.floor(wanted), 1), pages);
-	return {
-		items: items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
-		page,
-		pages,
-	};
-}
-
-/**
- * Previous, "Page 2 of 5" (disabled, a label) and Next, or nothing with one page.
- * `id(n)` is the custom_id of a press that shows page n (0: the label, never pressed).
- */
-export function pageButtons(
-	page: number,
-	pages: number,
-	id: (n: number) => string,
-): ReturnType<typeof row<never>>[] {
-	if (pages <= 1) return [];
-	return [
-		row(
-			button({
-				label: "Previous",
-				emoji: "◀️",
-				style: "secondary",
-				disabled: page === 1,
-				customId: id(page - 1),
-			}),
-			button({
-				label: `Page ${page} of ${pages}`,
-				style: "secondary",
-				disabled: true,
-				customId: id(0),
-			}),
-			button({
-				label: "Next",
-				emoji: "▶️",
-				style: "secondary",
-				disabled: page === pages,
-				customId: id(page + 1),
-			}),
-		),
-	];
 }

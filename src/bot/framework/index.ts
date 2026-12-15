@@ -10,10 +10,9 @@ export {
 	confirmation,
 	skipAsks,
 	finished,
-	pageButtons,
-	pageOf,
 	readAsked,
 } from "./asking";
+export { pageButtons, pageOf } from "./paging";
 export type { ChannelArg, Choice, EmojiArg, RoleArg, UserArg } from "./args";
 export type { Ask } from "../../db/skipped-asks";
 export { command, notice, slashGroup } from "./command";
