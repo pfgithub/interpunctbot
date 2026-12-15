@@ -235,6 +235,38 @@ describe("edge with two bot processes", () => {
 		expect(metrics).toContain(`interpunct_edge_shard_ready{shard="1"} 1`);
 		expect(metrics).toContain(`interpunct_edge_bot_connections 2`);
 
+		// member requests: at most 5 per guild per minute
+		let memberGuildId: string;
+		do memberGuildId = snowflake();
+		while (shardOf(memberGuildId, 2) !== 1);
+		const memberGuild = t.discord.createGuild({ id: memberGuildId });
+		memberGuild.addMember(t.discord.makeUser("member"));
+		t.discord.deliverGuild(memberGuild);
+		const chunks = () =>
+			lines.filter(
+				(l) =>
+					l.event === "dispatch" &&
+					l.data.t === "GUILD_MEMBERS_CHUNK" &&
+					l.data.d.guild_id === memberGuildId,
+			).length;
+		for (let i = 0; i < 6; i++)
+			send({
+				t: "send",
+				shard: 1,
+				d: {
+					op: 8,
+					d: { guild_id: memberGuildId, query: "", limit: 0 },
+				},
+			});
+		await vi.waitFor(() =>
+			expect(t.bot.edgeOutput()).toMatch(
+				/edge: refused gateway member request cap/,
+			),
+		);
+		await vi.waitFor(() => expect(chunks()).toBe(5));
+		await new Promise((r) => setTimeout(r, 200));
+		expect(chunks()).toBe(5);
+
 		// leaving closes that shard only
 		sock.destroy();
 		await vi.waitFor(() =>
