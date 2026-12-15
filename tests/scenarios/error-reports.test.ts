@@ -5,6 +5,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { storedDeleteRule } from "../harness/autodelete";
 import { useBot } from "../harness/bot";
+import { Perm } from "../harness/fake-discord";
 import { sleep } from "../../src/lib/sleep";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -91,6 +92,37 @@ describe("error reports", () => {
 		await vi.waitFor(() => {
 			for (const code of codes) expect(t.bot.output()).toContain(code);
 		});
+	});
+
+	it("KNOWN BUG: a text command whose error answer can't be sent is only logged by the dispatcher", async () => {
+		t.bot.allowErrorLogs();
+		const s = setup();
+		const locked = s.guild.addChannel("locked", {
+			overwrites: [
+				{
+					id: t.discord.botUser.id,
+					type: 1,
+					allow: 0n,
+					deny: Perm.SendMessages,
+				},
+			],
+		});
+		t.discord.userSends(locked, s.owner, "ip!crash");
+		await t.discord.barrier(locked);
+		// the command's own report; the failed answer is in the log only
+		await vi.waitFor(async () =>
+			expect(
+				(
+					await t.bot.query<{ source: string }>(
+						"select source from error_reports where guild_id = ? order by source",
+						[s.guild.id],
+					)
+				).map((r) => r.source),
+			).toEqual(["cmd:crash"]),
+		);
+		await vi.waitFor(() =>
+			expect(t.bot.output()).toContain("handler failed"),
+		);
 	});
 
 	it("message content never reaches the database or the log output", async () => {
