@@ -5,8 +5,8 @@
 // Every DEFAULT_INTERVAL_MS (15 minutes) one bot process reads them and exports them as
 // gauges on its /metrics (src/observability/bot-metrics.ts), so Grafana gets them through
 // Prometheus: Grafana has no database access, and nothing here depends on which database
-// runs (Postgres or SQLite). Prometheus
-// keeps them for the long-term charts (nix/monitoring.nix). They are also written to
+// runs (Postgres or SQLite). Prometheus keeps them for the long-term charts
+// (nix/monitoring.nix). They are also written to
 // `stats_daily` (one row per day and key, overwritten during the day), so the history is in
 // the database and its backups too; every process writes its own guild count there.
 //
