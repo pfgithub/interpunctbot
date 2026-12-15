@@ -6,30 +6,13 @@
 //   route          its custom_id prefix ("GRANTROLE")
 //   modal submit   "modal", whoever handles it
 
-import type {
-	EventMetric,
-	InvocationKind,
-	UsageResult,
-} from "../../observability/command-usage";
+import type { UsageCounts } from "../../observability/command-usage";
 import type { Command } from "./command";
 import type { AnyElement } from "./elements";
 import type { AnyRoute } from "./routes";
 
-export type UsageCounter = {
-	invocation(
-		kind: InvocationKind,
-		name: string,
-		guildId: string | undefined,
-	): void;
-	result(
-		kind: InvocationKind,
-		name: string,
-		result: UsageResult,
-		guildId: string | undefined,
-	): void;
-	/** a feature event (ctx.count; src/observability/command-usage.ts) */
-	event(metric: EventMetric, key: string, guildId: string | undefined): void;
-};
+/** What handlers count with: invocations, results and feature events (ctx.count). */
+export type UsageCounter = Pick<UsageCounts, "invocation" | "result" | "event">;
 
 export const usageName = {
 	text: (cmd: Command): string => cmd.name,

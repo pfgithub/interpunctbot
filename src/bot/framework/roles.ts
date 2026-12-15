@@ -14,6 +14,8 @@ import type { Response } from "./response";
 
 /** Why a role can't be given: no Manage Roles, or the role isn't below the highest role. */
 export type RoleRefusal = "permission" | "position";
+/** Who changes the role: the member running the command, or the bot. */
+export type RoleManager = "runner" | "bot";
 
 /**
  * Whether `who` (the ctx's user, or the bot) may give or take `roleId` in the ctx's guild.
@@ -23,7 +25,7 @@ export type RoleRefusal = "permission" | "position";
 export function canManageRole(
 	ctx: Pick<Ctx, "guild" | "guilds" | "user">,
 	roleId: RoleId,
-	who: "runner" | "bot",
+	who: RoleManager,
 ): true | RoleRefusal {
 	const guildId = ctx.guild?.id;
 	if (guildId === undefined) return "permission";
@@ -61,7 +63,7 @@ const REFUSAL_PAGES = {
 export async function cantGiveRole(
 	ctx: Ctx,
 	roleId: RoleId,
-	who: readonly ("runner" | "bot")[] = ["runner", "bot"],
+	who: readonly RoleManager[] = ["runner", "bot"],
 ): Promise<Response | undefined> {
 	for (const w of who) {
 		const can = canManageRole(ctx, roleId, w);
@@ -73,7 +75,7 @@ export async function cantGiveRole(
 /** The answer to a refusal: the error page's summary, with a link. */
 export function manageRoleError(
 	ctx: Ctx,
-	who: "runner" | "bot",
+	who: RoleManager,
 	refusal: RoleRefusal,
 ): Promise<Response> {
 	return docsError(ctx, REFUSAL_PAGES[who][refusal]);

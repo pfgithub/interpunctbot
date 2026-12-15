@@ -1,7 +1,7 @@
 // Paged lists, as plans/ux-style.md rule 14 describes them: a page of the items and the
 // Previous / "Page 2 of 5" / Next row, so each feature pages the same way.
 
-import { row } from "./layout";
+import { row, type InnerBlock } from "./layout";
 import { button } from "./message";
 
 /** Items per page of a text list. */
@@ -29,7 +29,7 @@ export function pageButtons(
 	page: number,
 	pages: number,
 	id: (n: number) => string,
-): ReturnType<typeof row<never>>[] {
+): InnerBlock<never>[] {
 	if (pages <= 1) return [];
 	return [
 		row(

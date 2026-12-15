@@ -24,7 +24,6 @@ import { reply, update, type Response } from "./response";
 /** How long a confirmation can be answered. */
 const CONFIRM_FOR_MS = 5 * 60 * 1000;
 
-/** A button's target: a custom_id, or an element message. */
 /**
  * A red container with the bold question, what is kept and "You can't undo this.", then
  * the action as the danger button, "Don't ask again" (the action, and from then on the
