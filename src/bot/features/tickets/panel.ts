@@ -69,7 +69,7 @@ import { CATEGORY_MAX, createTicket, createTicketButton } from "./create";
 import { DISABLE_ASK, disableConfirmation, turnTicketsOff } from "./disable";
 import { MANAGES_TICKETS } from "./manages-tickets";
 import type { Overwrite } from "../../../transport/guilds";
-import { botLacks } from "./bot-permissions";
+import { hasPermissions } from "../../../lib/permissions";
 import {
 	loadTicketConfig,
 	TICKET_CONFIG,
@@ -112,6 +112,23 @@ const DAY = 24 * HOUR;
 const CLOSE_AFTER = [HOUR, 6 * HOUR, DAY, 3 * DAY, 7 * DAY];
 /** how long a closed ticket's channel stays: the first is the default */
 const DELETE_AFTER = [DEFAULT_DELETE_AFTER_MS, 5 * MINUTE, HOUR, DAY];
+
+/**
+ * Whether guild state says the bot lacks one of `needed` in a channel: always for another
+ * server's channel; not when guild state doesn't know (Discord decides then).
+ */
+function botLacks(
+	ctx: GuildCtx,
+	channelId: ChannelId,
+	needed: bigint,
+): boolean {
+	const guild = ctx.guilds.channel(channelId)?.guildId;
+	if (guild !== undefined && guild !== ctx.guild.id) return true;
+	return (
+		hasPermissions(ctx.guilds.botPermissionsFor(channelId), needed) ===
+		false
+	);
+}
 const NEVER = "never";
 const CREATOR_CLOSES = "creator";
 const DM_ON_CLOSE = "dm";
