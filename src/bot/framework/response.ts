@@ -7,7 +7,7 @@
 
 import type { ChannelId, MessageId } from "../../lib/snowflake";
 import { UserError } from "./errors";
-import { raw } from "./markup";
+import { raw, toText } from "./markup";
 import { Modal, Text, message } from "./message";
 import type { View } from "./view";
 
@@ -126,9 +126,7 @@ export function withWarnings(
 	if (!warnings.length) return response;
 	return {
 		kind: "warned",
-		warnings: warnings.map((w) =>
-			w instanceof Text ? w : message(w).text!,
-		),
+		warnings: warnings.map(toText),
 		response,
 	};
 }

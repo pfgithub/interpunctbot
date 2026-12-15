@@ -188,33 +188,54 @@ async function botDenial(
 	action: () => Promise<Text>,
 	serverOnly: () => Promise<Text>,
 ): Promise<Text | undefined> {
+	const { perms, where } = botNeeds(bot, args);
+	if (!perms.length) return undefined;
 	const guild = ctx.guild;
-	const [perms, channelId] =
-		"in" in bot
-			? [bot.perms, channelArg(args, bot.in)]
-			: "perms" in bot
-				? [bot.perms]
-				: [bot];
-	for (const perm of perms) {
-		if (!guild) return await serverOnly();
-		const guildWide = "guildWide" in bot;
-		const have = guildWide
+	if (!guild) return await serverOnly();
+	const have =
+		where === "server"
 			? ctx.guilds.botGuildPermissions(guild.id)
-			: ctx.guilds.botPermissionsFor(channelId ?? ctx.channelId);
-		const { bit, name } = PERMISSIONS[perm];
-		// unknown: let Discord decide
-		if (have === undefined || (have & bit) === bit) continue;
-		const where = guildWide
-			? raw("in this server")
-			: channelId === undefined
-				? raw("in this channel")
-				: markup`in ${raw(`<#${channelId}>`)}`;
-		const fix = guildWide
-			? "Give it to my role in Server Settings → Roles, then try again."
-			: "Give it to my role in the channel's permissions, then try again.";
-		return markup`I need the **${name}** permission ${where} to ${await action()}. ${fix}`;
+			: ctx.guilds.botPermissionsFor(
+					where === "here" ? ctx.channelId : where,
+				);
+	// unknown: let Discord decide
+	if (have === undefined) return undefined;
+	const missing = perms.find((perm) => {
+		const { bit } = PERMISSIONS[perm];
+		return (have & bit) !== bit;
+	});
+	if (missing === undefined) return undefined;
+	const { name } = PERMISSIONS[missing];
+	let place: Text;
+	let fix: string;
+	switch (where) {
+		case "server":
+			place = raw("in this server");
+			fix =
+				"Give it to my role in Server Settings → Roles, then try again.";
+			break;
+		case "here":
+			place = raw("in this channel");
+			fix =
+				"Give it to my role in the channel's permissions, then try again.";
+			break;
+		default:
+			place = markup`in ${raw(`<#${where}>`)}`;
+			fix =
+				"Give it to my role in the channel's permissions, then try again.";
 	}
-	return undefined;
+	return markup`I need the **${name}** permission ${place} to ${await action()}. ${fix}`;
+}
+
+/** The permissions `bot` asks for and where: the server, this channel, or a channel argument's. */
+function botNeeds(
+	bot: NonNullable<Requires["bot"]>,
+	args: { [name: string]: unknown } | undefined,
+): { perms: readonly BotPerm[]; where: "server" | "here" | ChannelId } {
+	if ("in" in bot)
+		return { perms: bot.perms, where: channelArg(args, bot.in) };
+	if ("guildWide" in bot) return { perms: bot.perms, where: "server" };
+	return { perms: bot, where: "here" };
 }
 
 /**

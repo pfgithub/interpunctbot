@@ -14,6 +14,7 @@ import type {
 	UnsubmittedAPIApplicationCommand,
 } from "./slash-commands";
 import { testEvent } from "../observability/test-events";
+import { ownGet } from "../lib/safekeys";
 
 const log = logger("slash commands");
 
@@ -95,50 +96,44 @@ function normalizeOptions(
 	}) as d.APIApplicationCommandOption[];
 }
 
-function compareOptions(
+function sameOptions(
 	remote: d.APIApplicationCommandOption[],
 	local: d.APIApplicationCommandOption[],
-): "same" | "different" {
-	if (isDeepStrictEqual(normalizeOptions(local), normalizeOptions(remote)))
-		return "same";
-	return "different";
+): boolean {
+	return isDeepStrictEqual(normalizeOptions(local), normalizeOptions(remote));
 }
 
-function compareCommands(
+/** Whether the registered command `remote` is `local` as Discord would store it. */
+function sameCommand(
 	remote: d.APIApplicationCommand,
 	local: UnsubmittedAPIApplicationCommand,
-): "same" | "different" {
+): boolean {
 	if (
 		remote.description !== local.description &&
 		local.type === d.ApplicationCommandType.ChatInput
 	)
-		return "different";
+		return false;
 	if (
 		// eslint-disable-next-line @typescript-eslint/no-deprecated -- registered commands still carry it
 		(remote.default_permission ?? true) !==
 		// eslint-disable-next-line @typescript-eslint/no-deprecated -- registered commands still carry it
 		(local.default_permission ?? true)
 	)
-		return "different";
+		return false;
 	// who sees it and where: a command that sets none keeps
 	// Discord's defaults, whatever the registered one says
 	if (
 		(remote.default_member_permissions ?? null) !==
 		(local.default_member_permissions ?? null)
 	)
-		return "different";
+		return false;
 	for (const field of ["contexts", "integration_types"] as const)
 		if (
 			local[field] !== undefined &&
 			!isDeepStrictEqual(remote[field] ?? null, local[field])
 		)
-			return "different";
-	if (
-		compareOptions(remote.options ?? [], local.options ?? []) ===
-		"different"
-	)
-		return "different";
-	return "same";
+			return false;
+	return sameOptions(remote.options ?? [], local.options ?? []);
 }
 
 /**
@@ -161,8 +156,7 @@ export async function syncSlashCommands(
 	const registered = await loadCommands(bot);
 
 	for (const remote of registered) {
-		// eslint-disable-next-line local/no-proto-key-lookup -- names come from Discord: the commands we registered
-		const ours = commands[remote.name];
+		const ours = ownGet(commands, remote.name);
 		if (!ours) {
 			log.info("removing", {
 				command: remote.name,
@@ -181,17 +175,17 @@ export async function syncSlashCommands(
 			await addCommand(bot, local);
 			continue;
 		}
-		if (compareCommands(remote, local) === "different") {
+		if (!sameCommand(remote, local)) {
 			log.info("updating", {
 				command: remote.name,
 				id: remote.id,
 			});
 			await addCommand(bot, local);
-			continue;
 		}
 	}
+	const registeredNames = new Set(registered.map((c) => c.name));
 	for (const [name, command] of Object.entries(commands))
-		if (!registered.some((r) => r.name === name)) {
+		if (!registeredNames.has(name)) {
 			log.info("adding", { command: name });
 			await addCommand(bot, { ...command, name });
 		}

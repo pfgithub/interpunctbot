@@ -33,9 +33,6 @@ function responseWithNoPingsDefault<
 	return { ...value, data: withNoPingsDefault(value.data) };
 }
 
-type InteractionResponse =
-	d.APIInteractionResponse | d.APIModalInteractionResponse;
-
 /** The initial response to an interaction: Discord accepts exactly one, within 3 s. */
 type InitialResponse = {
 	type: d.InteractionResponseType;
@@ -58,7 +55,7 @@ const AUTO_DEFER_AFTER_CREATED_MS = 2500;
  */
 type CheckSent = (channelId: string, message: d.APIMessage) => Promise<void>;
 
-function isEphemeralResponse(value: InteractionResponse): boolean {
+function isEphemeralResponse(value: d.APIInteractionResponse): boolean {
 	const data =
 		"data" in value
 			? (value.data as { flags?: number } | undefined)
@@ -75,7 +72,6 @@ function isEphemeralResponse(value: InteractionResponse): boolean {
  * deferred/original message. So no handler, error path or timer can ack twice.
  */
 export class InteractionResponder implements Responder {
-	rawInteraction: d.APIInteraction | d.APIModalSubmitInteraction;
 	private initial: InitialResponse | null = null;
 	/** A handler has responded (the safeguard's defer doesn't count). */
 	private answered = false;
@@ -83,12 +79,10 @@ export class InteractionResponder implements Responder {
 
 	constructor(
 		private readonly rest: Bot["rest"],
-		rawInteraction: d.APIInteraction | d.APIModalSubmitInteraction,
+		private readonly interaction: d.APIInteraction,
 		/** what the public messages it sends are checked by, once Discord answers with them */
 		private readonly checkSent?: CheckSent,
-	) {
-		this.rawInteraction = rawInteraction;
-	}
+	) {}
 
 	/** Hands Discord's answer to checkSent; a failure there is logged, the reply stands. */
 	private async check(message: d.APIMessage | undefined): Promise<void> {
@@ -101,7 +95,7 @@ export class InteractionResponder implements Responder {
 	}
 
 	async sendRaw(
-		value: InteractionResponse,
+		value: d.APIInteractionResponse,
 		files?: RawFile[],
 	): Promise<void> {
 		this.answered = true;
@@ -113,7 +107,7 @@ export class InteractionResponder implements Responder {
 	}
 
 	private async sendInitial(
-		value: InteractionResponse,
+		value: d.APIInteractionResponse,
 		files: RawFile[] | undefined,
 		auto: boolean,
 	): Promise<void> {
@@ -137,8 +131,8 @@ export class InteractionResponder implements Responder {
 						"POST /interactions/:interaction/:token/callback",
 						{
 							params: {
-								interaction: this.rawInteraction.id,
-								token: this.rawInteraction.token,
+								interaction: this.interaction.id,
+								token: this.interaction.token,
 							},
 							body: value,
 							...(withResponse
@@ -181,7 +175,7 @@ export class InteractionResponder implements Responder {
 
 	/** Anything after the initial response: followups and edits. */
 	private async sendAfterInitial(
-		value: InteractionResponse,
+		value: d.APIInteractionResponse,
 		files: RawFile[] | undefined,
 	): Promise<void> {
 		const initial = this.initial!;
@@ -190,8 +184,8 @@ export class InteractionResponder implements Responder {
 				"This interaction's initial response failed; can't respond to it any more.",
 			);
 		const webhook = {
-			app: this.rawInteraction.application_id,
-			token: this.rawInteraction.token,
+			app: this.interaction.application_id,
+			token: this.interaction.token,
 		};
 		const original = { ...webhook, message: "@original" };
 		switch (value.type) {
@@ -295,7 +289,7 @@ export class InteractionResponder implements Responder {
 		const received = Date.now();
 		const deadline = Math.min(
 			received + AUTO_DEFER_AFTER_RECEIVED_MS,
-			snowflakeTime(this.rawInteraction.id) + AUTO_DEFER_AFTER_CREATED_MS,
+			snowflakeTime(this.interaction.id) + AUTO_DEFER_AFTER_CREATED_MS,
 		);
 		const tick = () => {
 			this.autoDeferTimer = undefined;
@@ -306,7 +300,7 @@ export class InteractionResponder implements Responder {
 				this.autoDeferTimer = setTimeout(tick, Math.min(left, 500));
 				return;
 			}
-			const i = this.rawInteraction;
+			const i = this.interaction;
 			const updatesMessage =
 				i.type === d.InteractionType.MessageComponent ||
 				(i.type === d.InteractionType.ModalSubmit && i.message != null);
@@ -353,8 +347,8 @@ export class InteractionResponder implements Responder {
 			initial.originalFilled = true;
 		await this.rest.call("DELETE /webhooks/:app/:token/messages/:message", {
 			params: {
-				app: this.rawInteraction.application_id,
-				token: this.rawInteraction.token,
+				app: this.interaction.application_id,
+				token: this.interaction.token,
 				message: "@original",
 			},
 		});

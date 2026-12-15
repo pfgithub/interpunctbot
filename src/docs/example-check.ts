@@ -17,7 +17,7 @@ export type ExampleCheckInput = {
 	 */
 	pageless: string[];
 	/** guide and topic pages */
-	pages: { title: string; body: string; hidden?: boolean }[];
+	pages: { title: string; hasExample: boolean; hidden?: boolean }[];
 	/** the command of each example flow (demo/flows/examples/) */
 	recorded: string[];
 };
@@ -39,7 +39,7 @@ export function exampleProblems(input: ExampleCheckInput): string[] {
 	for (const name of input.pageless) {
 		if (recorded.has(name) || withExamples.has(name)) continue;
 		const page = input.pages.find((p) => !p.hidden && p.title === name);
-		if (page?.body.includes("{ExampleUserMessage")) continue;
+		if (page?.hasExample) continue;
 		problems.push(
 			`${name}: no example (record one, or document it on a page titled "${name}" with an example)`,
 		);

@@ -54,8 +54,16 @@ type MessageActionChoice = {
 	disabled?: boolean;
 };
 
-/** Choice buttons in the menu: 3 rows of 5, under the actions' row. */
-export const MAX_CHOICES = 15;
+/** `buttons` in rows, as many to a row as fit. */
+function inRows(buttons: Button<never>[]): Button<never>[][] {
+	const rows: Button<never>[][] = [];
+	for (let i = 0; i < buttons.length; i += MAX_ROW_BUTTONS)
+		rows.push(buttons.slice(i, i + MAX_ROW_BUTTONS));
+	return rows;
+}
+
+/** Choice buttons in the menu: 3 full rows, under the actions' row. */
+export const MAX_CHOICES = 3 * MAX_ROW_BUTTONS;
 
 export function messageAction(def: MessageAction): MessageAction {
 	if (!/^[a-z]+$/.test(def.id))
@@ -119,12 +127,7 @@ export async function showMessageMenu(
 		return reply("There's nothing I can do with this message.", {
 			visibility: "private",
 		});
-	const rows: Button<never>[][] = [];
-	for (let i = 0; i < buttons.length; i += MAX_ROW_BUTTONS)
-		rows.push(buttons.slice(i, i + MAX_ROW_BUTTONS));
-	const shown = choices.slice(0, MAX_CHOICES);
-	for (let i = 0; i < shown.length; i += MAX_ROW_BUTTONS)
-		rows.push(shown.slice(i, i + MAX_ROW_BUTTONS));
+	const rows = [...inRows(buttons), ...inRows(choices.slice(0, MAX_CHOICES))];
 	return reply(
 		message(
 			raw("What do you want to do with " + messageUrl(ctx, target) + "?"),

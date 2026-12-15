@@ -151,7 +151,7 @@ describe("layouts", () => {
 	it("clear a legacy message's content and embeds when they upgrade it", () => {
 		const l = layout([textBlock("x")]);
 		expect("content" in wireLayout(l)).toBe(false);
-		expect(wireLayout(l, { upgrade: true })).toMatchObject({
+		expect(wireLayout(l, { edit: true })).toMatchObject({
 			content: null,
 			embeds: [],
 		});

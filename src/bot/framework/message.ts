@@ -1,6 +1,6 @@
 // Message values: what commands, routes and elements return instead of sending.
 //
-// A legacy message (Msg) is text (markup.ts), embeds (embed.ts), uploads, a poll and rows
+// A legacy message (LegacyMessage) is text (markup.ts), embeds (embed.ts), uploads, a poll and rows
 // of buttons. Buttons carry either a custom_id (routes, see routes.ts) or `on`: an
 // element's message, encoded by the element when it renders (elements.ts).
 //
@@ -150,7 +150,7 @@ export type LegacyMessage<M = never> = {
 	replyTo?: string;
 	/** with `replyTo`: the reply notifies the replied message's author (replied_user) */
 	replyPing?: boolean;
-	/** a Layout (layout.ts) is not a Msg, though every Msg field is optional */
+	/** a Layout (layout.ts) is not a LegacyMessage, though every LegacyMessage field is optional */
 	layout?: never;
 };
 

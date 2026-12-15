@@ -1,5 +1,5 @@
 // The framework as the rest of the bot sees it: built once from the feature list and the
-// runtime (runtime.ts), asked by dispatcher.ts for text commands and hooks, by main.ts for
+// runtime (runtime.ts), asked by dispatcher.ts for text commands and hooks, by app.ts for
 // member hooks and by src/bot/interactions/listen.ts for interactions and src/bot/slash-commands.ts for slash registrations.
 
 import type { GuildId } from "../../lib/snowflake";

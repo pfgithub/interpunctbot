@@ -7,6 +7,7 @@
 
 import * as d from "discord-api-types/v10";
 import type { Bot } from "./app";
+import type { Framework } from "./framework/framework";
 import {
 	parsePrefix,
 	TextRegistry,
@@ -39,7 +40,7 @@ function shouldIgnore(author: d.APIUser): boolean {
 type Incoming = { text: TextMessage; prefix: string };
 
 function* textEntries(
-	framework: Bot["framework"],
+	framework: Framework,
 ): Generator<[string, TextEntry<Incoming>]> {
 	for (const [name, cmd] of framework.registry.text)
 		yield [
@@ -57,12 +58,15 @@ function* textEntries(
 		];
 }
 
+/** A reply this long after the command, or after a newer message, pings and reacts (TextMessage.shouldAlert). */
+const LATE_REPLY_MS = 3000;
+
 function textMessageOf(
-	gateway: d.GatewayMessageCreateDispatchData,
+	payload: d.GatewayMessageCreateDispatchData,
 	newest: Newest,
 ): TextMessage {
 	// its ids branded where they enter
-	const raw = branded.message(gateway);
+	const raw = branded.message(payload);
 	return {
 		id: raw.id,
 		channelId: raw.channel_id,
@@ -84,7 +88,7 @@ function textMessageOf(
 		shouldAlert: () => {
 			const latest = newest.get(raw.channel_id);
 			return (
-				Date.now() - snowflakeTime(raw.id) > 3000 ||
+				Date.now() - snowflakeTime(raw.id) > LATE_REPLY_MS ||
 				(latest !== undefined && latest.id !== raw.id)
 			);
 		},
@@ -113,7 +117,7 @@ type Newest = Map<string, { id: string; dispatching: number }>;
 
 /** What a message's handling needs from the bot: the framework, guild state and counters. */
 type MessageDeps = {
-	framework: Bot["framework"];
+	framework: Framework;
 	guildState: Bot["guildState"];
 	usage: UsageCounts;
 	newest: Newest;

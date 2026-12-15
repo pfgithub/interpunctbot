@@ -1,8 +1,8 @@
-// What a reply, an update or a sent message shows: a legacy message (Msg: content,
+// What a reply, an update or a sent message shows: a legacy message (LegacyMessage: content,
 // embeds, action rows) or a components v2 layout (Layout). Both carry the same Text,
 // buttons and selects; this file sends either.
 
-import { mergePings, Text } from "./markup";
+import { concatText, Text } from "./markup";
 import {
 	prefixLayout,
 	resolveLayoutActions,
@@ -40,7 +40,7 @@ export function wireView(
 	v: View,
 	opts: { edit?: boolean } = {},
 ): WireMessage | WireLayout | WireLayoutEdit {
-	return isLayout(v) ? wireLayout(v, { upgrade: opts.edit }) : wireMessage(v);
+	return isLayout(v) ? wireLayout(v, opts) : wireMessage(v);
 }
 
 export function wireViewFiles(v: View): WireFile[] {
@@ -60,11 +60,5 @@ export function resolveViewActions<M>(
 export function prefixView(v: View, prefix: Text): View {
 	if (isLayout(v)) return prefixLayout(v, prefix);
 	const text = v.text ?? new Text("");
-	return {
-		...v,
-		text: new Text(
-			prefix.markdown + text.markdown,
-			mergePings(prefix.pings, text.pings),
-		),
-	};
+	return { ...v, text: concatText(prefix, text) };
 }
