@@ -61,7 +61,7 @@ export type TimedEventRunners = {
 };
 
 /** Run one event's content; `due`: when it was due (ms). */
-export async function runTimedEvent(
+export async function runEventContent(
 	event: EventToRun,
 	due: number,
 	run: TimedEventRunners,

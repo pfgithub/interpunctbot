@@ -46,7 +46,7 @@ const RUN_CONCURRENCY = 10;
 const eventsTable = (): Knex.QueryBuilder<StoredEvent, StoredEvent[]> =>
 	db()<StoredEvent, StoredEvent[]>("timed_events");
 
-export interface TimedEvent extends EventToRun {
+export interface QueuedEvent extends EventToRun {
 	/**
 	 * What finds it again, to cancel it (cancelByKey) or see that it waits (isScheduled):
 	 * e.g. a user's pending reminders, or the pending autodelete of one message.
@@ -74,7 +74,7 @@ export class TimedEvents {
 	/** Pending in-memory timers by key; an entry is removed when it fires or is canceled. */
 	private readonly memoryEvents = new Map<
 		string,
-		Map<NodeJS.Timeout, TimedEvent>
+		Map<NodeJS.Timeout, QueuedEvent>
 	>();
 	private schedulerEnabled = false;
 	private stopping = false;
@@ -88,7 +88,7 @@ export class TimedEvents {
 
 	// ---- in-memory events (< MEMORY_THRESHOLD_MS) ------------------------------------
 
-	private queueMemoryEvent(event: TimedEvent, fromNowMs: number): void {
+	private queueMemoryEvent(event: QueuedEvent, fromNowMs: number): void {
 		const at = Date.now() + fromNowMs;
 		metrics.timedEventQueued("memory", eventKind(event.content));
 		const timer = setTimeout(() => {
@@ -102,7 +102,7 @@ export class TimedEvents {
 		if (!timers)
 			this.memoryEvents.set(
 				event.key,
-				(timers = new Map<NodeJS.Timeout, TimedEvent>()),
+				(timers = new Map<NodeJS.Timeout, QueuedEvent>()),
 			);
 		timers.set(timer, event);
 	}
@@ -193,7 +193,7 @@ export class TimedEvents {
 		return n;
 	}
 
-	async queue(event: TimedEvent, fromNowMs: number): Promise<void> {
+	async queue(event: QueuedEvent, fromNowMs: number): Promise<void> {
 		if (fromNowMs < MEMORY_THRESHOLD_MS) {
 			this.queueMemoryEvent(event, fromNowMs);
 			return;
@@ -342,7 +342,7 @@ export class TimedEvents {
 	 * Run one event (due at `due`, ms); never throws. True if it worked or failed in an
 	 * expected way (target already gone).
 	 */
-	private async runEvent(event: TimedEvent, due: number): Promise<boolean> {
+	private async runEvent(event: QueuedEvent, due: number): Promise<boolean> {
 		try {
 			await this.run(event, due);
 			metrics.timedEventFinished(eventKind(event.content), "ok");
@@ -459,7 +459,7 @@ async function claimDueEvents(
 	return rows.sort((a, b) => Number(a.due_at) - Number(b.due_at));
 }
 
-function eventErrorContext(event: TimedEvent): ErrorContext {
+function eventErrorContext(event: QueuedEvent): ErrorContext {
 	const c = event.content;
 	// ids only: never a feature event's data (a reminder's text)
 	if (c.kind === "delete_message")

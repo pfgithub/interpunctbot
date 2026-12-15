@@ -50,11 +50,9 @@
 
 These exported names are defined more than once with different meanings:
 
-| Name             | Defined | Notes                                                        |
-| ---------------- | ------- | ------------------------------------------------------------ |
-| `TimedEvent`     | 2×      | a stored row (`jobs/timed-events.ts`), a feature's timer (D) |
-| `runTimedEvent`  | 2×      | the same two layers                                          |
-| `escapeMarkdown` | 2×      | different rules; one shadows the framework's                 |
+| Name             | Defined | Notes                                        |
+| ---------------- | ------- | -------------------------------------------- |
+| `escapeMarkdown` | 2×      | different rules; one shadows the framework's |
 
 ## 5. Spelling and casing inconsistencies
 
