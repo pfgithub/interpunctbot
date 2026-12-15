@@ -6,6 +6,7 @@
 // real one is wired in runtime.ts.
 
 import type * as d from "discord-api-types/v10";
+import type { Ask } from "../../db/skipped-asks";
 import type { GuildState, Overwrite } from "../../transport/guilds";
 import type { ElementStore } from "./elements";
 import type { Collector, Collectors } from "./events";
@@ -63,9 +64,9 @@ export interface GuildSettings {
 	loadFunEnabled(): Promise<boolean>;
 	loadCommandErrors(): Promise<"always" | "admins" | "never">;
 	/** whether the member turned off the `ask` question with "Don't ask again" (asking.ts) */
-	loadAskSkipped(userId: string, ask: string): Promise<boolean>;
+	loadAskSkipped(userId: string, ask: Ask): Promise<boolean>;
 	/** the member pressed "Don't ask again" on the `ask` question: a forever setting */
-	saveAskSkipped(userId: string, ask: string, now: number): Promise<void>;
+	saveAskSkipped(userId: string, ask: Ask, now: number): Promise<void>;
 }
 
 /** A channel to create (POST /guilds/:guild/channels). */

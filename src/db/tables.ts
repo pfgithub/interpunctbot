@@ -117,7 +117,10 @@ export const TABLES = {
 			value: "bigint",
 		},
 	},
-	/** the questions a member turned off with "Don't ask again" (skipped-asks.ts) */
+	/**
+	 * the questions a member turned off with "Don't ask again" (skipped-asks.ts); not
+	 * reconciled: saving one makes sure the server has a settings row, which is
+	 */
 	skipped_asks: {
 		serverColumn: "guild_id",
 		columns: {
