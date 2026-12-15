@@ -83,11 +83,14 @@ describe(
 
 		async function guildWithData(shard: number) {
 			const guild = t.discord.createGuild({ id: idOn(shard) });
-			const channel = guild.addChannel("general");
+			guild.addChannel("general");
+			// its settings row: the data the reconcile looks for
+			await t.bot.query(
+				"insert into guilds (id, prefix) values (?, '!')",
+				[guild.id],
+			);
 			t.discord.deliverGuild(guild);
-			const start = t.discord.mark();
-			t.discord.userSends(channel, guild.owner, "ip!set prefix !");
-			await t.discord.waitForBotMessage(channel, { after: start });
+			await t.bot.waitForEvent({ event: "guildJoined", guild: guild.id });
 			return guild;
 		}
 

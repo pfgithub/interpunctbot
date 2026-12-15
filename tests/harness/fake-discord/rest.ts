@@ -177,6 +177,10 @@ export class Rest {
 				at: Date.now(),
 				index: -1,
 			});
+		if (stub?.unreachable) {
+			req.socket.destroy();
+			return;
+		}
 		res.writeHead(stub ? (stub.status ?? 200) : 404, {
 			"content-type": stub?.contentType ?? "text/plain",
 			...stub?.headers,

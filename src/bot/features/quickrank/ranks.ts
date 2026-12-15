@@ -43,6 +43,13 @@ export function withAlsoGiven(
 	return [...all];
 }
 
+/** The custom emoji (its id) that gives `role` by reaction, if one does. */
+export const rankEmoji = (
+	config: QuickrankConfig,
+	role: RoleId,
+): string | undefined =>
+	Object.entries(config.byEmoji).find(([, r]) => r === role)?.[0];
+
 /** The ranks in the settings, highest role first. */
 export function ranksOf(
 	guilds: Pick<GuildLookup, "role">,
@@ -57,9 +64,7 @@ export function ranksOf(
 			const time = config.byTime.find(
 				(t) => t.role === role && t.when === "under",
 			)?.ms;
-			const emoji = Object.entries(config.byEmoji).find(
-				([, r]) => r === role,
-			)?.[0];
+			const emoji = rankEmoji(config, role);
 			return {
 				role,
 				names: Object.values(config.byName)

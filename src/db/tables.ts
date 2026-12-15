@@ -1,6 +1,6 @@
 // Every table the migrations make, its columns, and where it keeps a server's id: the code's
 // one description of the schema. Deleting a server's data clears the server's rows
-// (GuildRow.deleteAllData), the startup check for servers the bot left reads their ids
+// (guild-deletion.ts deleteGuildData), the startup check for servers the bot left reads their ids
 // (guild-deletion.ts), db-stats exports the tables' sizes, and GuildRow's column types come
 // from `guilds`. tests/unit/db-schema.test.ts checks the migrated database against it.
 

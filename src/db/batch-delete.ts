@@ -24,10 +24,10 @@ export async function deleteInBatches(
 	let total = 0;
 	for (;;) {
 		const ids = (
-			(await where(db()(table).select({ k: "id" }))
+			(await where(db()(table).select("id"))
 				.orderBy("id")
-				.limit(batch)) as { k: string | number }[]
-		).map((r) => r.k);
+				.limit(batch)) as { id: string | number }[]
+		).map((r) => r.id);
 		if (!ids.length) return total;
 		if (opts.before) await opts.before(ids);
 		total += await db()(table).whereIn("id", ids).delete();

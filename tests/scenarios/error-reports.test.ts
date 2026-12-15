@@ -62,9 +62,12 @@ describe("error reports", () => {
 		// the report is written after the reply
 		const report = async () =>
 			(
-				await t.bot.query<any>(
-					"select * from error_reports where source = 'cmd:crash'",
-				)
+				await t.bot.query<{
+					guild_id: string;
+					message: string;
+					count: number;
+					context: string;
+				}>("select * from error_reports where source = 'cmd:crash'")
 			).map((r) => ({
 				guild: r.guild_id,
 				message: r.message,
@@ -156,7 +159,7 @@ describe("error reports", () => {
 
 		// nothing crashed (ip!crash with an argument is a usage error)
 		expect(
-			await t.bot.query<any>(
+			await t.bot.query(
 				"select * from error_reports where guild_id = ?",
 				[s.guild.id],
 			),

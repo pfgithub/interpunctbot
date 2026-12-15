@@ -2,10 +2,9 @@
 // of the columns read most. Only the row: what a column holds, its default and its old
 // shapes are the owning feature's (its storage.ts).
 
-import type { Knex } from "knex";
 import { db } from "./connection";
 import { keysOf } from "../lib/safekeys";
-import { TABLES, tableList, type RowOf } from "./tables";
+import { TABLES, type RowOf } from "./tables";
 
 /** The columns of `guilds` (db/tables.ts). */
 export type GuildColumns = RowOf<"guilds">;
@@ -43,17 +42,6 @@ const shouldCache: { [column in GuildColumn]?: true } = {
 /** R, unless it's a promise (then never: the callback must not be async). */
 export type NotPromise<R> = R extends PromiseLike<unknown> ? never : R;
 
-/**
- * One guild's row in `guilds`, with a process-wide cache of the `shouldCache` columns. An
- * instance lives for one handler; it loads the row once.
- *
- * A handler still running when the guild's data is deleted (at least 10 minutes after the
- * bot was removed, src/db/guild-deletion.ts) can write into a row that is gone. On an instance
- * that hadn't loaded the row, `save` and `updateJson` create it again with that one column
- * (until the next removal deletes it). On one that had, `save` changes nothing, and
- * `updateJson` throws: its caller's error report is an `error_reports` row (ids only, purged
- * after 30 days).
- */
 /** The JSON columns of `guilds` (tables.ts). */
 const JSON_COLUMNS = keysOf(TABLES.guilds.columns).filter((c) =>
 	TABLES.guilds.columns[c].startsWith("json"),
@@ -73,6 +61,17 @@ function storedShape(row: GuildColumns): GuildColumns {
 	return row;
 }
 
+/**
+ * One guild's row in `guilds`, with a process-wide cache of the `shouldCache` columns. An
+ * instance lives for one handler; it loads the row once.
+ *
+ * A handler still running when the guild's data is deleted (at least 10 minutes after the
+ * bot was removed, src/db/guild-deletion.ts) can write into a row that is gone. On an instance
+ * that hadn't loaded the row, `save` and `updateJson` create it again with that one column
+ * (until the next removal deletes it). On one that had, `save` changes nothing, and
+ * `updateJson` throws: its caller's error report is an `error_reports` row (ids only, purged
+ * after 30 days).
+ */
 export default class GuildRow {
 	readonly guild: string;
 	private data?: GuildColumns;
@@ -95,29 +94,6 @@ export default class GuildRow {
 		let entry = cache.get(guildId);
 		if (!entry) cache.set(guildId, (entry = {}));
 		this.cached = entry;
-	}
-	/**
-	 * The bot was removed from the guild: delete everything stored for it (see the privacy
-	 * policy). `onlyIf` runs first in the same transaction; if it returns false nothing is
-	 * deleted and this returns false.
-	 */
-	async deleteAllData(
-		onlyIf?: (trx: Knex.Transaction) => Promise<boolean>,
-	): Promise<boolean> {
-		dropCache(this.guild);
-		const guild = this.guild;
-		const deleted = await db().transaction(async (trx) => {
-			if (onlyIf && !(await onlyIf(trx))) return false;
-			for (const { name, serverColumn } of tableList())
-				if (serverColumn)
-					await trx(name)
-						.where({ [serverColumn]: guild })
-						.del();
-			return true;
-		});
-		// a load that ran during the transaction may have cached the old row
-		dropCache(this.guild);
-		return deleted;
 	}
 	/** The guild's row, loaded once per instance (and created if it doesn't exist yet). */
 	async loadRow(): Promise<GuildColumns> {
@@ -218,8 +194,8 @@ export default class GuildRow {
 	/**
 	 * Change a JSON column: read, `change` and write in one transaction that holds the row
 	 * (Postgres) or the database (SQLite), so changes made at the same time all land, unlike a
-	 * read then `saveJson`. `read` makes the value from the stored one (SQLite's text,
-	 * Postgres' parsed JSON, null if unset): its default, and anything older ones lack.
+	 * read then `saveJson`. `read` makes the value from the stored text (null if unset): its
+	 * default, and anything older ones lack.
 	 * `change` edits it in place and returns what the caller gets; it runs inside the
 	 * transaction, so it can't be async. A change that leaves the value as it was writes
 	 * nothing (a refused command stores nothing). Throws if the guild's row is gone (its data
