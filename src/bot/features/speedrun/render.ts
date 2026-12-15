@@ -1,13 +1,7 @@
 // A run or a category's rules as an embed, or as plain text where the bot can't embed links.
 
 import { embed, raw, type Msg } from "../../framework";
-
-/** Escapes markdown and @everyone/@here in text from speedrun.com or the user. */
-export function escape(text: string): string {
-	return text
-		.replace(/(\*|_|`|~|\\|<|>|\[|\]"|'|\(|\))/g, "\\$1")
-		.replace(/(@)(everyone|here)/g, "\\$1\u200b\\$2");
-}
+import { escapeMarkdown } from "../../framework/markup";
 
 /** Embed fields keep at most 2000 characters. */
 const cut = (text: string) =>
@@ -48,7 +42,7 @@ export function cardMessage(card: Card, asEmbed: boolean): Msg {
 		};
 	let text = "";
 	if (card.author)
-		text += `By ${escape(card.author.name)} <${escape(card.author.url)}>\n\n`;
+		text += `By ${escapeMarkdown(card.author.name)} <${escapeMarkdown(card.author.url)}>\n\n`;
 	if (url) text += url + "\n";
 	text += `**${title}**\n\n` + description + footer;
 	return { text: raw(text) };

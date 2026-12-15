@@ -463,27 +463,26 @@ describe("speedrun", () => {
 		expect((out as any).embed.description).toBe("Collect every berry.");
 	});
 
-	// KNOWN BUG: the hint names `speedrun leaderboard`, but the command is `leaderboard`
 	it("leaderboard places that aren't whole numbers above 0", async () => {
 		const s = setup();
 		await setGame(s);
 		expect(await run_(s.general, s.member, "ip!leaderboard 0"))
 			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:member>>, <:error:0> A position is required, such as \`ip!speedrun leaderboard 26\`
-			> More Info: <https://interpunct.info/speedrun>",
-			]
-		`);
+				[
+				  "<@<user:member>>, <:error:0> A position is required, such as \`ip!leaderboard 26\`
+				> More Info: <https://interpunct.info/speedrun>",
+				]
+			`);
 		expect(await run_(s.general, s.member, "ip!leaderboard 1.5"))
 			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:member>>, <:error:0> A position is required, such as \`ip!speedrun leaderboard 26\`
-			> More Info: <https://interpunct.info/speedrun>",
-			]
-		`);
+				[
+				  "<@<user:member>>, <:error:0> A position is required, such as \`ip!leaderboard 26\`
+				> More Info: <https://interpunct.info/speedrun>",
+				]
+			`);
 	});
 
-	it("KNOWN BUG: a prefix that ends in a letter is joined to the command in hints", async () => {
+	it("hints put a space after a prefix that ends in a letter", async () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		await t.bot.query("insert into guilds (id, prefix) values (?, ?)", [
@@ -493,20 +492,20 @@ describe("speedrun", () => {
 		t.discord.deliverGuild(guild);
 		expect(await run_(general, guild.owner, "sr wr"))
 			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:owner>>, <:error:0> Speedrun commands have not been set up on this server. Set them up with \`srspeedrun set https://speedrun.com/game Category Name\`.
-			> More Info: <https://interpunct.info/speedrun>",
-			]
-		`);
+				[
+				  "<@<user:owner>>, <:error:0> Speedrun commands have not been set up on this server. Set them up with \`sr speedrun set https://speedrun.com/game Category Name\`.
+				> More Info: <https://interpunct.info/speedrun>",
+				]
+			`);
 	});
 
-	it("KNOWN BUG: a ] in a category name isn't escaped, so its link breaks", async () => {
+	it("a category name with brackets keeps its link", async () => {
 		const s = setup();
 		await setGame(s);
 		stubLeaderboard({ ...anyPct, name: "Any% [glitchless]" });
 		const [out] = await run_(s.general, s.member, "ip!wr");
 		expect((out as any).embed.description).toMatchInlineSnapshot(`
-			"[Any% \\[glitchless]](https://www.speedrun.com/celeste#Any)
+			"[Any% \\[glitchless\\]](https://www.speedrun.com/celeste#Any)
 				gg
 				"
 		`);

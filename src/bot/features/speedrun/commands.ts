@@ -8,9 +8,11 @@ import { ordinal } from "../../../lib/text";
 import {
 	arg,
 	command,
+	commandRef,
 	defer,
 	escapeNoPings,
 	fail,
+	md,
 	raw,
 	reply,
 	UserError,
@@ -18,8 +20,9 @@ import {
 	type GuildCtx,
 	type Response,
 } from "../../framework";
+import { escapeMarkdown } from "../../framework/markup";
 import * as api from "./api";
-import { cardMessage, escape, type Card } from "./render";
+import { cardMessage, type Card } from "./render";
 import { clearDefault, loadDefault, saveDefault } from "./storage";
 
 const MORE_INFO = "\n> More Info: <https://interpunct.info/speedrun>";
@@ -34,21 +37,22 @@ function sameCategory(a: string, b: string): boolean {
 	return norm(a) === norm(b);
 }
 
-const prefix = (ctx: GuildCtx) => ctx.guild.settings.getPrefix(); // requires.guild
-
 /** The server's game and the category asked for (its default category if none). */
 async function gameAndCategory(
 	ctx: GuildCtx,
 	categoryName: string,
 ): Promise<{ gameId: string; category: api.Category }> {
 	const saved = await loadDefault(ctx.guild.id); // requires.guild
-	if (!saved)
-		throw new UserError(
-			raw(
-				`Speedrun commands have not been set up on this server. Set them up with \`${await prefix(ctx)}speedrun set https://speedrun.com/game Category Name\`.` +
-					MORE_INFO,
-			),
+	if (!saved) {
+		const setUp = await commandRef(
+			ctx,
+			"speedrun set",
+			"speedrun set https://speedrun.com/game Category Name",
 		);
+		throw new UserError(
+			md`Speedrun commands have not been set up on this server. Set them up with ${setUp}.${raw(MORE_INFO)}`,
+		);
+	}
 	if (!categoryName)
 		return {
 			gameId: saved.gameId,
@@ -121,7 +125,7 @@ async function showRun(
 	);
 	return card(ctx, {
 		url: run.weblink,
-		title: escape(speedrunTimeFormat(run.times.primary_t)),
+		title: escapeMarkdown(speedrunTimeFormat(run.times.primary_t)),
 		author: {
 			name: runner.names.international,
 			iconUrl: runner.location
@@ -129,7 +133,7 @@ async function showRun(
 				: undefined,
 			url: runner.weblink,
 		},
-		description: `[${escape(boardCategory.name)}](${boardCategory.weblink})\n\t${escape(run.comment || "No comment")}\n\t`,
+		description: `[${escapeMarkdown(boardCategory.name)}](${boardCategory.weblink})\n\t${escapeMarkdown(run.comment || "No comment")}\n\t`,
 		footer: `Took ${ctx.now() - start} ms`,
 		thumbnail: trophy?.uri,
 	});
@@ -197,13 +201,16 @@ const leaderboard = command({
 	requires: { guild: true },
 	run: (ctx, { place, category = "" }) =>
 		defer("public", async () => {
-			if (!isPlace(place))
-				return fail(
-					raw(
-						`A position is required, such as \`${await prefix(ctx)}speedrun leaderboard 26\`` +
-							MORE_INFO,
-					),
+			if (!isPlace(place)) {
+				const example = await commandRef(
+					ctx,
+					"leaderboard",
+					"leaderboard 26",
 				);
+				return fail(
+					md`A position is required, such as ${example}${raw(MORE_INFO)}`,
+				);
+			}
 			return await showRun(ctx, { place }, category);
 		}),
 });
@@ -258,8 +265,8 @@ const rules = command({
 			const { category } = await gameAndCategory(ctx, name);
 			return card(ctx, {
 				url: category.weblink,
-				title: escape(category.name),
-				description: escape(category.rules),
+				title: escapeMarkdown(category.name),
+				description: escapeMarkdown(category.rules),
 				footer: `Took ${ctx.now() - start} ms`,
 			});
 		}),
@@ -328,13 +335,13 @@ const set = command({
 			if (games.length < 1)
 				return fail(
 					raw(
-						`No games found for the abbreviation \`${escape(abbreviation)}\`. Is the URL right?`,
+						`No games found for the abbreviation \`${escapeMarkdown(abbreviation)}\`. Is the URL right?`,
 					),
 				);
 			if (games.length > 1)
 				return fail(
 					raw(
-						`Too many games were found for the abbreviation \`${escape(abbreviation)}\`. This should never happen, submit a bug report on the support server (\`about\`).`,
+						`Too many games were found for the abbreviation \`${escapeMarkdown(abbreviation)}\`. This should never happen, submit a bug report on the support server (\`about\`).`,
 					),
 				);
 			const game = games[0]!; // exactly one, checked above
@@ -345,7 +352,7 @@ const set = command({
 			if (!category)
 				return fail(
 					raw(
-						`The category \`${escape(categoryName)}\` is not in the game.\n\tValid categories: ${escape(categories.map((c) => c.name).join(", "))}`,
+						`The category \`${escapeMarkdown(categoryName)}\` is not in the game.\n\tValid categories: ${escapeMarkdown(categories.map((c) => c.name).join(", "))}`,
 					),
 				);
 			await saveDefault(ctx.guild.id, game.id, category.id); // requires.guild
