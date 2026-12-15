@@ -339,6 +339,8 @@ export interface Ctx {
 	): Promise<void>;
 	/** Whether an event with this `key` is waiting to run (timers.ts). */
 	isScheduled(key: string): Promise<boolean>;
+	/** Cancels every event with this `key` that is waiting to run (timers.ts). */
+	cancelScheduled(key: string): Promise<void>;
 	/** The docs pages, for help and for answers that quote one (docsError) */
 	readonly docs: DocsLookup;
 	readonly collect: Collect;
@@ -429,6 +431,8 @@ export interface Runtime {
 	 * (another process's timers aren't seen).
 	 */
 	isScheduled(key: string): Promise<boolean>;
+	/** Cancels the stored events and this process's timers with this key. */
+	cancelScheduled(key: string): Promise<void>;
 	now(): number;
 	/** ctx.random's source; Math.random when not given */
 	random?(): number;
@@ -470,7 +474,8 @@ export function createCtx(
 		...(at.messageId !== undefined && { message: { id: at.messageId } }),
 		schedule: (event, payload, opts) =>
 			schedule(runtime, at.guildId, event, payload, opts),
-		isScheduled: (search) => runtime.isScheduled(search),
+		isScheduled: (key) => runtime.isScheduled(key),
+		cancelScheduled: (key) => runtime.cancelScheduled(key),
 		docs: runtime.docs,
 		collect: collectFor(runtime, at.guildId, at.channelId),
 		count: (metric, key) => runtime.usage.event(metric, key, at.guildId),
