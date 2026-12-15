@@ -126,7 +126,7 @@ async function setup() {
 	});
 	const interact = async (label: string, i: object) => {
 		log.push(label);
-		await fw.handleInteraction(i as d.APIInteraction, responder);
+		await fw.handleInteraction(i as d.APIInteraction, responder());
 	};
 	const text = async (
 		label: string,

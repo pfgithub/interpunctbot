@@ -145,7 +145,7 @@ async function setup() {
 		finish: async () => {},
 	});
 	const handle = async (i: object) => {
-		await fw.handleInteraction(i as d.APIInteraction, responder);
+		await fw.handleInteraction(i as d.APIInteraction, responder());
 	};
 	return {
 		fw,
