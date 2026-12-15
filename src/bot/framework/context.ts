@@ -296,6 +296,8 @@ export type TextCommandMessage = {
 	/** the whole message, prefix and command name included */
 	readonly content: string;
 	readonly attachments: readonly Attachment[];
+	/** the command's name as it was typed: one of its aliases, if one was (lowercase) */
+	readonly typedName?: string;
 };
 
 export interface Ctx {

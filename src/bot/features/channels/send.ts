@@ -35,6 +35,9 @@ function mentionedChannels(ctx: Ctx, text: string) {
 	});
 }
 
+/** the command's name before it was renamed, which still works and says so */
+const OLD_NAME = "channels sendmany";
+
 export const send: Command = command({
 	name: "send",
 	docs: {
@@ -58,7 +61,7 @@ export const send: Command = command({
 		}),
 	},
 	requires: { textOnly: true, runner: ["manage_channels"] },
-	text: { aliases: ["channels sendmany"] },
+	text: { aliases: [OLD_NAME] },
 	slash: false,
 	async run(ctx, { message }) {
 		const channels = mentionedChannels(ctx, message);
@@ -91,7 +94,7 @@ ${(await callOf(ctx, send, { message: "This is my great message! #rules #general
 
 		const bot = `<@${ctx.guilds.botUserId ?? ""}>`;
 		if (failed.length === 0) {
-			if (ctx.textMessage?.content.includes("channels sendMany"))
+			if (ctx.textMessage?.typedName === OLD_NAME)
 				return reply(
 					raw(
 						`Message sent. ${code(beforeCommand(await loadCommandPrefix(ctx)) + "channels sendMany").markdown} has been renamed, next time you can use ${(await callOf(ctx, send, { message: "#channels …message" })).markdown}`,
