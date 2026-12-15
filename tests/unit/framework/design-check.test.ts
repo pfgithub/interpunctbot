@@ -235,7 +235,7 @@ describe("checkDesign", () => {
 });
 
 describe("takeLinkRows", () => {
-	it("KNOWN BUG: a link button's custom emoji keeps only its id, dropping its name and animation", () => {
+	it("a link button's custom emoji keeps its name and animation", () => {
 		const { design, links } = takeLinkRows([
 			{ type: 10, content: "hi" },
 			{
@@ -260,7 +260,11 @@ describe("takeLinkRows", () => {
 		]);
 		expect(design).toEqual([{ type: 10, content: "hi" }]);
 		expect(links).toEqual([
-			{ label: "Site", emoji: "123", url: "https://example.com" },
+			{
+				label: "Site",
+				emoji: "<a:wave:123>",
+				url: "https://example.com",
+			},
 			{ label: "Docs", emoji: "📘", url: "https://example.org" },
 		]);
 	});
