@@ -123,31 +123,34 @@ type PageState = {
 	scrolledUp: Set<string>;
 };
 
-const ui: PageState = {
-	state: undefined,
-	me: "",
-	channelKey: "",
-	mirror: true,
-	docked: -1,
-	anim: undefined,
-	playing: false,
-	phase: "idle",
-	justDone: false,
-	captions: new Map(),
-	adopted: "",
-	jump: undefined,
-	formDraftShown: new Map(),
-	waiters: [],
-	logSide: 0,
-	hidden: new Set(),
-	modalShown: new Map(),
-	slash: undefined,
-	drawn: new Map(),
-	pendingAutocomplete: new Map(),
-	nextId: 1,
-	autocompleteTimer: undefined,
-	scrolledUp: new Set(),
-};
+/** The page's state as it starts. */
+function createPageState(): PageState {
+	return {
+		state: undefined,
+		me: "",
+		channelKey: "",
+		mirror: true,
+		docked: -1,
+		anim: undefined,
+		playing: false,
+		phase: "idle",
+		justDone: false,
+		captions: new Map(),
+		adopted: "",
+		jump: undefined,
+		formDraftShown: new Map(),
+		waiters: [],
+		logSide: 0,
+		hidden: new Set(),
+		modalShown: new Map(),
+		slash: undefined,
+		drawn: new Map(),
+		pendingAutocomplete: new Map(),
+		nextId: 1,
+		autocompleteTimer: undefined,
+		scrolledUp: new Set(),
+	};
+}
 
 const logKinds = new Set(["step", "error", "rest", "gateway", "bot"]);
 
@@ -161,30 +164,13 @@ const ws = new WebSocket(`ws://${location.host}/ws`);
 function send(m: ClientMessage): void {
 	ws.send(JSON.stringify(m));
 }
-
-ws.addEventListener("message", (e) => {
-	const m = JSON.parse(e.data as string) as ServerMessage;
-	if (m.type === "state") {
-		ui.state = m.state;
-		if (!ui.state.users.includes(ui.me))
-			ui.me = ui.state.users.includes("member")
-				? "member"
-				: ui.state.users[0]!;
-		render();
-		for (let i = ui.waiters.length - 1; i >= 0; i--)
-			if (ui.waiters[i]!()) ui.waiters.splice(i, 1);
-	} else if (m.type === "autocomplete") {
-		ui.pendingAutocomplete.get(m.id)?.(m.choices);
-		ui.pendingAutocomplete.delete(m.id);
-	}
-});
 ws.addEventListener("close", () => {
 	$("#status").textContent = "disconnected: is npm run demo still running?";
 	$("#status").classList.add("bad");
 });
 
 /** Run a user action as a flow step (on both sides, or the one acted on). */
-function act(step: Step, side?: number): void {
+function act(ui: PageState, step: Step, side?: number): void {
 	send({
 		type: "step",
 		step: { as: ui.me, in: ui.channelKey, ...step },
@@ -194,37 +180,40 @@ function act(step: Step, side?: number): void {
 
 // ---------------------------------------------------------------- reading the state
 
-function sideAt(i: number): SideState {
+function sideAt(ui: PageState, i: number): SideState {
 	return ui.state!.sides[i]!;
 }
 
-function memberId(s: SideState, name = ui.me): string {
+function memberId(ui: PageState, s: SideState, name = ui.me): string {
 	return s.members.find((m) => m.name === name)?.id ?? "";
 }
 
-function channelOf(s: SideState) {
+function channelOf(ui: PageState, s: SideState) {
 	return s.channels.find((c) => c.key === ui.channelKey);
 }
 
 /** A side's steps in a row of the step list: one for a shared step, a pair's side's otherwise. */
-function rowSteps(row: number, side: number): StepView[] {
+function rowSteps(ui: PageState, row: number, side: number): StepView[] {
 	return (
 		ui.state!.flow.rows[row]?.[roleOf(side, ui.state!.sides.length)] ?? []
 	);
 }
 
 /** The step a move runs, with the text the step list shows for it, and how many its side has in the row. */
-function moveStep(move: Move): (StepView & { count: number }) | undefined {
-	const all = rowSteps(move.row, move.side);
+function moveStep(
+	ui: PageState,
+	move: Move,
+): (StepView & { count: number }) | undefined {
+	const all = rowSteps(ui, move.row, move.side);
 	const one = all[move.index];
 	return one && { ...one, count: all.length };
 }
 
 /** The channel's messages `me` sees on side `i`, oldest first. */
-function visible(i: number): ViewMessage[] {
-	const s = sideAt(i);
-	const ch = channelOf(s);
-	const id = memberId(s);
+function visible(ui: PageState, i: number): ViewMessage[] {
+	const s = sideAt(ui, i);
+	const ch = channelOf(ui, s);
+	const id = memberId(ui, s);
 	if (!ch) return [];
 	return s.messages.filter(
 		(m) =>
@@ -243,7 +232,7 @@ type ChannelRow = {
 };
 
 /** Every side's channels, by key: a channel only one side made is listed too. */
-function allChannels(): ChannelRow[] {
+function allChannels(ui: PageState): ChannelRow[] {
 	const rows = new Map<string, ChannelRow>();
 	ui.state!.sides.forEach((s, i) => {
 		for (const c of s.channels) {
@@ -268,11 +257,12 @@ function allChannels(): ChannelRow[] {
 
 /** The channel a step names (a name, a key with templates, `*` for any text); a category only if asked. */
 function channelNamed(
+	ui: PageState,
 	where: string,
 	categories = false,
 ): ChannelRow | undefined {
 	const re = namePattern(where);
-	const rows = allChannels().filter(
+	const rows = allChannels(ui).filter(
 		(c) => categories || c.type !== CHANNEL.CATEGORY,
 	);
 	return (
@@ -281,12 +271,16 @@ function channelNamed(
 	);
 }
 
-function ctxFor(s: SideState): RenderContext {
-	return { names: s.names, me: memberId(s) };
+function ctxFor(ui: PageState, s: SideState): RenderContext {
+	return { names: s.names, me: memberId(ui, s) };
 }
 
-function message(i: number, id: string): ViewMessage | undefined {
-	return sideAt(i).messages.find((m) => m.id === id);
+function message(
+	ui: PageState,
+	i: number,
+	id: string,
+): ViewMessage | undefined {
+	return sideAt(ui, i).messages.find((m) => m.id === id);
 }
 
 /**
@@ -294,11 +288,12 @@ function message(i: number, id: string): ViewMessage | undefined {
  * the newest one that has what the step needs (the runner's default), else its position.
  */
 function refFor(
+	ui: PageState,
 	i: number,
 	id: string,
 	has: (m: ViewMessage) => boolean,
 ): { on?: MessageRef } {
-	const list = visible(i).reverse();
+	const list = visible(ui, i).reverse();
 	if (list.find(has)?.id === id) return {};
 	return { on: { last: list.findIndex((m) => m.id === id) + 1 } };
 }
@@ -340,36 +335,21 @@ function toTemplates(text: string, sides: readonly SideState[]): string {
 	}
 	return out;
 }
-
-// ---------------------------------------------------------------- drawing
-
-/** Scroll boxes the user hasn't scrolled up in stay at the bottom as content arrives. */
-document.addEventListener(
-	"scroll",
-	(ev) => {
-		const box = ev.target as HTMLElement;
-		if (!box.id) return;
-		if (box.scrollHeight - box.scrollTop - box.clientHeight < 40)
-			ui.scrolledUp.delete(box.id);
-		else ui.scrolledUp.add(box.id);
-	},
-	true,
-);
-function stickToBottom(box: HTMLElement): void {
+function stickToBottom(ui: PageState, box: HTMLElement): void {
 	if (!ui.scrolledUp.has(box.id)) box.scrollTop = box.scrollHeight;
 }
 
-function draw(sel: string, html: string): void {
+function draw(ui: PageState, sel: string, html: string): void {
 	if (ui.drawn.get(sel) === html) return;
 	ui.drawn.set(sel, html);
 	$(sel).innerHTML = html;
 }
 
-function render(): void {
+function render(ui: PageState): void {
 	if (!ui.state) return;
-	settleJump();
-	const s0 = sideAt(0);
-	const rows = allChannels();
+	settleJump(ui);
+	const s0 = sideAt(ui, 0);
+	const rows = allChannels(ui);
 	if (!rows.some((c) => c.key === ui.channelKey && c.viewers.has(ui.me)))
 		ui.channelKey =
 			rows.find(
@@ -378,27 +358,28 @@ function render(): void {
 	$("#status").textContent = ui.state.sides
 		.map((s) => `${s.label}: ${s.status === "ready" ? s.ref : s.status}`)
 		.join(" · ");
-	draw("#guild-name", escapeHtml(s0.guild?.name ?? "…"));
-	renderChannels(rows);
-	renderUsers();
+	draw(ui, "#guild-name", escapeHtml(s0.guild?.name ?? "…"));
+	renderChannels(ui, rows);
+	renderUsers(ui);
 	const ch = rows.find((c) => c.key === ui.channelKey);
 	draw(
+		ui,
 		"#channel-header",
 		ch
 			? `<span class="hash">#</span>${escapeHtml(ch.name)}<span class="viewing">viewing as <b>${escapeHtml(ui.me)}</b></span>`
 			: "",
 	);
-	renderPanes();
-	renderFlow();
-	renderLog();
-	renderModalIfAny();
+	renderPanes(ui);
+	renderFlow(ui);
+	renderLog(ui);
+	renderModalIfAny(ui);
 	$("#composer-input").setAttribute(
 		"placeholder",
 		ch ? `Message #${ch.name}  (/ for commands)` : "",
 	);
 }
 
-function renderChannels(rows: ChannelRow[]): void {
+function renderChannels(ui: PageState, rows: ChannelRow[]): void {
 	const sides = ui.state!.sides;
 	const visibleChannels = rows.filter(
 		(c) => c.type !== CHANNEL.CATEGORY && c.viewers.has(ui.me),
@@ -412,6 +393,7 @@ function renderChannels(rows: ChannelRow[]): void {
 		`<div class="channel${c.key === ui.channelKey ? " active" : ""}" data-act="channel" data-key="${escapeHtml(c.key)}" data-name="${escapeHtml(c.name)}"><span class="hash">#</span>${escapeHtml(c.name)}${only(c)}</div>`;
 	const categories = rows.filter((c) => c.type === CHANNEL.CATEGORY);
 	draw(
+		ui,
 		"#channels",
 		visibleChannels
 			.filter((c) => !c.category)
@@ -430,7 +412,7 @@ function renderChannels(rows: ChannelRow[]): void {
 	);
 }
 
-function renderUsers(): void {
+function renderUsers(ui: PageState): void {
 	// every side's members (one may have joined on one side only)
 	const seen = new Map<string, SideState["members"][number]>();
 	for (const s of ui.state!.sides)
@@ -439,6 +421,7 @@ function renderUsers(): void {
 			if (!had || (had.left && !m.left)) seen.set(m.name, m);
 		}
 	draw(
+		ui,
 		"#users",
 		[...seen.values()]
 			.map(
@@ -457,18 +440,19 @@ function renderUsers(): void {
 
 /** A pane's messages, or why it has none. */
 function paneHtml(
+	ui: PageState,
 	s: SideState,
 	row: ChannelRow | undefined,
 	msgs: Parameters<typeof renderMessages>[0],
 ): string {
-	if (!channelOf(s) && row)
+	if (!channelOf(ui, s) && row)
 		return `<div class="empty">There's no #${escapeHtml(row.name)} on this side.</div>`;
 	if (!msgs.length)
 		return `<div class="empty">No messages in this channel yet.</div>`;
-	return renderMessages(msgs, ctxFor(s), ui.hidden);
+	return renderMessages(msgs, ctxFor(ui, s), ui.hidden);
 }
 
-function renderPanes(): void {
+function renderPanes(ui: PageState): void {
 	const sides = ui.state!.sides;
 	const panes = $("#panes");
 	panes.classList.toggle("compare", sides.length > 1);
@@ -481,23 +465,24 @@ function renderPanes(): void {
 			)
 			.join("");
 		dock(
+			ui,
 			ui.docked < 0 || ui.docked >= sides.length
 				? sides.length - 1
 				: ui.docked,
 		);
 	}
-	const row = allChannels().find((c) => c.key === ui.channelKey);
+	const row = allChannels(ui).find((c) => c.key === ui.channelKey);
 	for (const box of document.querySelectorAll<HTMLElement>(".fake-input"))
 		box.dataset.placeholder = row ? `Message #${row.name}` : "";
 	sides.forEach((s, i) => {
-		draw(`#pane-head-${i}`, paneHeadHtml(s, sides.length));
-		draw(`#pane-caption-${i}`, captionHtml(i, s));
-		const msgs = visible(i);
+		draw(ui, `#pane-head-${i}`, paneHeadHtml(s, sides.length));
+		draw(ui, `#pane-caption-${i}`, captionHtml(ui, i, s));
+		const msgs = visible(ui, i);
 		const before = ui.drawn.get(`#pane-${i}`);
-		draw(`#pane-${i}`, paneHtml(s, row, msgs));
+		draw(ui, `#pane-${i}`, paneHtml(ui, s, row, msgs));
 		if (before !== ui.drawn.get(`#pane-${i}`))
-			stickToBottom($(`#pane-${i}`));
-		renderDraft(i, s);
+			stickToBottom(ui, $(`#pane-${i}`));
+		renderDraft(ui, i, s);
 	});
 }
 
@@ -510,7 +495,7 @@ const CAPTION_ICON = {
 };
 
 /** The line over a pane: the step it plays (or played) and whether it's done. */
-function captionHtml(i: number, s: SideState): string {
+function captionHtml(ui: PageState, i: number, s: SideState): string {
 	const gaveUp =
 		s.gaveUp !== undefined
 			? `<div class="gave-up">This way can't do it: ${escapeHtml(s.gaveUp)}</div>`
@@ -528,7 +513,7 @@ function captionHtml(i: number, s: SideState): string {
 }
 
 /** What a draft step typed in the side's chat box, shown there until it's sent. */
-function renderDraft(i: number, s: SideState): void {
+function renderDraft(ui: PageState, i: number, s: SideState): void {
 	const box = document.getElementById(`pane-fake-${i}`);
 	const slot = document.getElementById(`pane-composer-${i}`);
 	if (!box || !slot) return;
@@ -541,7 +526,7 @@ function renderDraft(i: number, s: SideState): void {
 	// a draft is a send or slash step
 	const step = d?.chat as StepOf<"send"> | StepOf<"slash"> | undefined;
 	const here =
-		d?.in !== undefined && channelNamed(d.in)?.key === ui.channelKey;
+		d?.in !== undefined && channelNamed(ui, d.in)?.key === ui.channelKey;
 	const key = JSON.stringify([i, ui.me, d?.chat]);
 	const show = step && here && ui.adopted !== key;
 	slot.classList.toggle("has-draft", !!show);
@@ -556,14 +541,14 @@ function renderDraft(i: number, s: SideState): void {
 			: slashHtml(
 					`/${String(step.slash)}`,
 					slashOptions(step, s.names, (name, option) =>
-						optionPrefix(name, option, i),
+						optionPrefix(ui, name, option, i),
 					),
 				);
 	if (box.innerHTML !== html) box.innerHTML = html;
 }
 
 /** Puts the chat box you type in into pane `i`. */
-function dock(i: number): void {
+function dock(ui: PageState, i: number): void {
 	ui.docked = i;
 	const slot = document.getElementById(`pane-composer-${i}`);
 	if (!slot) return;
@@ -573,7 +558,7 @@ function dock(i: number): void {
 }
 
 /** Resolves once `cond` holds for the state (checked on each state the server sends). */
-function until(cond: () => boolean): Promise<void> {
+function until(ui: PageState, cond: () => boolean): Promise<void> {
 	if (cond()) return Promise.resolve();
 	return new Promise((resolve) =>
 		ui.waiters.push(() => {
@@ -585,7 +570,10 @@ function until(cond: () => boolean): Promise<void> {
 }
 
 /** Side `side`'s slash commands as Discord's command list shows them: "ticket", "command add", … */
-function commandList(side: number): { name: string; description: string }[] {
+function commandList(
+	ui: PageState,
+	side: number,
+): { name: string; description: string }[] {
 	const out: { name: string; description: string }[] = [];
 	const walk = (path: string, defs: OptionDef[], description: string) => {
 		const subs = defs.filter(
@@ -597,7 +585,7 @@ function commandList(side: number): { name: string; description: string }[] {
 		for (const o of subs)
 			walk(`${path} ${o.name}`, o.options ?? [], o.description ?? "");
 	};
-	for (const c of slashCommands(side))
+	for (const c of slashCommands(ui, side))
 		walk(c.name, c.options ?? [], c.description ?? "");
 	return out;
 }
@@ -616,6 +604,7 @@ const NO_PLACE = new Set<StepKind>([
  * clicks them in Act as; if its channel isn't the one shown, the cursor clicks it.
  */
 async function goToPlace(
+	ui: PageState,
 	step: Step,
 	side: SideState,
 	signal: AbortSignal,
@@ -630,12 +619,12 @@ async function goToPlace(
 		if (el) await clickAt(el, signal);
 		ui.me = as;
 		ui.modalShown.clear();
-		render();
+		render(ui);
 	}
 	// settings steps happen outside a channel
 	if (kind === "createChannel" || kind === "editPermissions") return;
 	const where = step.in ?? side.current?.in;
-	const row = where ? channelNamed(where) : undefined;
+	const row = where ? channelNamed(ui, where) : undefined;
 	if (row && row.key !== ui.channelKey) {
 		const el = document.querySelector(
 			`#channels .channel[data-key="${CSS.escape(row.key)}"]`,
@@ -643,7 +632,7 @@ async function goToPlace(
 		if (el) await clickAt(el, signal);
 		ui.channelKey = row.key;
 		ui.scrolledUp.clear();
-		render();
+		render(ui);
 	}
 }
 
@@ -653,7 +642,7 @@ async function goToPlace(
  * animation at once instead (the step then runs). Acting by hand during the animation
  * takes over: the step doesn't run.
  */
-async function nextMove(): Promise<void> {
+async function nextMove(ui: PageState): Promise<void> {
 	if (ui.anim) {
 		ui.anim.abort("skip");
 		return;
@@ -664,23 +653,26 @@ async function nextMove(): Promise<void> {
 	if (ui.state!.recorded.length) return;
 	ui.justDone = false;
 	// one action per press: a row's side with several plays them over several presses
-	if ((await playMove(f.next)) === "stopped") {
-		render();
+	if ((await playMove(ui, f.next)) === "stopped") {
+		render(ui);
 		return;
 	}
 	ui.justDone = true;
-	render();
+	render(ui);
 }
 
 /** One step of a row's side: animated, then run. */
-async function playMove(move: Move): Promise<"ok" | "failed" | "stopped"> {
+async function playMove(
+	ui: PageState,
+	move: Move,
+): Promise<"ok" | "failed" | "stopped"> {
 	const f = ui.state!.flow;
-	const found = moveStep(move);
+	const found = moveStep(ui, move);
 	const text = moveText(
 		found && { ...found, nothing: "nothing" in found.step },
 		move.index,
 	);
-	const side = sideAt(move.side);
+	const side = sideAt(ui, move.side);
 	const ctrl = new AbortController();
 	ui.anim = ctrl;
 	ui.phase = "animating";
@@ -693,26 +685,26 @@ async function playMove(move: Move): Promise<"ok" | "failed" | "stopped"> {
 		...(found?.note ? { note: found.note } : {}),
 	});
 	document.body.classList.add("animating");
-	render();
+	render(ui);
 	try {
 		if (found) {
-			await goToPlace(found.step, side, ctrl.signal);
+			await goToPlace(ui, found.step, side, ctrl.signal);
 			await animate(found.step, {
 				side: move.side,
-				messages: visible(move.side),
+				messages: visible(ui, move.side),
 				names: side.names,
 				signal: ctrl.signal,
 				optionPrefix: (name, option) =>
-					optionPrefix(name, option, move.side),
-				commands: commandList(move.side),
+					optionPrefix(ui, name, option, move.side),
+				commands: commandList(ui, move.side),
 				ui: {
-					selectMenu: selectPopover,
-					reactionPicker: (el) => reactionPopover(el),
-					messageMenu,
+					selectMenu: selectPopover.bind(null, ui),
+					reactionPicker: (el) => reactionPopover(ui, el),
+					messageMenu: messageMenu.bind(null, ui),
 					close: closePopover,
 				},
 				channelEl: (name) => {
-					const row = channelNamed(name, true);
+					const row = channelNamed(ui, name, true);
 					return row
 						? document.querySelector<HTMLElement>(
 								`#channels [data-key="${CSS.escape(row.key)}"]`,
@@ -734,7 +726,7 @@ async function playMove(move: Move): Promise<"ok" | "failed" | "stopped"> {
 			status: "stopped",
 			note: "You took over: this step didn't run.",
 		});
-		render();
+		render(ui);
 		return "stopped";
 	}
 	ui.phase = "running";
@@ -742,16 +734,16 @@ async function playMove(move: Move): Promise<"ok" | "failed" | "stopped"> {
 		...ui.captions.get(move.side)!,
 		status: "running",
 	});
-	render();
+	render(ui);
 	const stopFx = found ? whileRunning(found.step, move.side) : () => {};
 	const ran = f.ran;
 	send({ type: "next" });
-	await until(() => ui.state!.flow.ran > ran && !ui.state!.flow.running);
+	await until(ui, () => ui.state!.flow.ran > ran && !ui.state!.flow.running);
 	stopFx();
 	document.body.classList.remove("animating");
 	cleanUp();
 	ui.phase = "idle";
-	const r = sideAt(move.side).results[move.row];
+	const r = sideAt(ui, move.side).results[move.row];
 	const ok = !r || r.ok;
 	if (found) afterRun(found.step, move.side, ok);
 	ui.captions.set(move.side, {
@@ -761,49 +753,49 @@ async function playMove(move: Move): Promise<"ok" | "failed" | "stopped"> {
 	});
 	ui.adopted = "";
 	ui.drawn.clear();
-	render();
+	render(ui);
 	return ok ? "ok" : "failed";
 }
 
 /** The user acts on the page during an animation or Play: the flow stops for them. */
-function takeOver(): void {
+function takeOver(ui: PageState): void {
 	if (!ui.anim && !ui.playing) return;
 	ui.playing = false;
 	ui.anim?.abort("takeover");
-	render();
+	render(ui);
 }
 
-async function play(): Promise<void> {
+async function play(ui: PageState): Promise<void> {
 	if (ui.playing) return;
 	ui.playing = true;
-	render();
+	render(ui);
 	while (ui.playing && ui.state?.flow.next && !ui.state.recorded.length) {
-		await nextMove();
+		await nextMove(ui);
 		const f = ui.state.flow;
-		if (f.next && sideAt(f.next.side).results.some((r) => r && !r.ok))
+		if (f.next && sideAt(ui, f.next.side).results.some((r) => r && !r.ok))
 			break;
 		if (ui.playing) await new Promise((r) => setTimeout(r, 900));
 	}
 	ui.playing = false;
-	render();
+	render(ui);
 }
 
 /** Go to the start of a row of the step list (its first move), without the animations. */
-function seekTo(row: number): void {
+function seekTo(ui: PageState, row: number): void {
 	if (ui.phase !== "idle") return;
 	const f = ui.state!.flow;
 	// the moves before the row: one per side that has a step in each earlier row
 	let to = 0;
 	for (let r = 0; r < row; r++)
 		ui.state!.sides.forEach((_, side) => {
-			to += rowSteps(r, side).length;
+			to += rowSteps(ui, r, side).length;
 		});
 	if (to === f.ran && !ui.state!.recorded.length) return;
-	jumpTo(to);
+	jumpTo(ui, to);
 }
 
 /** Rebuild the world and play `to` moves without their animations. */
-function jumpTo(to: number): void {
+function jumpTo(ui: PageState, to: number): void {
 	ui.playing = false;
 	ui.captions.clear();
 	cleanUp();
@@ -821,6 +813,7 @@ function jumpTo(to: number): void {
 
 /** The one line under the flow's buttons: always there, so the step list doesn't jump. */
 function flowHint(
+	ui: PageState,
 	seeking: boolean,
 	handled: boolean,
 	busy: boolean,
@@ -839,7 +832,7 @@ function flowHint(
 }
 
 /** Once a jump ends, the captions say where it landed (and Next lights up). */
-function settleJump(): void {
+function settleJump(ui: PageState): void {
 	const f = ui.state!.flow;
 	if (!ui.jump) return;
 	if (f.seeking !== undefined) {
@@ -877,7 +870,7 @@ function resultKind(r: StepOutcome | null | undefined): keyof typeof ICON {
 	return r.timedOut ? "slow" : "ok";
 }
 
-function renderFlow(): void {
+function renderFlow(ui: PageState): void {
 	const st = ui.state!;
 	const f = st.flow;
 	const done = !f.next;
@@ -888,6 +881,7 @@ function renderFlow(): void {
 	// a line marks where the flow is: the steps above it ran, the one below it runs next
 	const divider = `<li class="divider" aria-label="next step"><span>${done ? "end" : "next"}</span></li>`;
 	draw(
+		ui,
 		"#flow-head",
 		`<select id="flow-select"><option value=""${f.file ? "" : " selected"}>Playground (no steps)</option>${st.flows
 			.map(
@@ -898,18 +892,19 @@ function renderFlow(): void {
 		${f.description ? `<p class="flow-description">${escapeHtml(f.description)}</p>` : ""}
 		${f.rows.length ? "" : '<p class="hint">No scripted steps: use the server as any of the users.</p>'}`,
 	);
-	draw("#flow-steps", flowStepsHtml(at, divider));
+	draw(ui, "#flow-steps", flowStepsHtml(ui, at, divider));
 	const seeking = f.seeking !== undefined;
 	const busy = ui.phase !== "idle" || seeking || f.running;
 	const nextLabel = nextStepLabel(ui.phase, f.running);
 	draw(
+		ui,
 		"#flow-buttons",
 		`<button data-act="reset" title="A new world, back at the first step">⟲ Restart</button>
 		<button data-act="next" class="${ui.justDone && !stuck && !ui.playing ? "ready" : ""}${ui.phase === "animating" ? " skip" : ""}" title="Plays the next step (→ or Space); during its animation, finishes it"${(stuck && ui.phase === "idle") || seeking || ui.phase === "running" ? " disabled" : ""}>${nextLabel}</button>
 		${ui.playing ? '<button data-act="pause">Pause</button>' : `<button data-act="play"${stuck || busy ? " disabled" : ""}>Play</button>`}
-		${flowHint(seeking, handled, busy, done)}`,
+		${flowHint(ui, seeking, handled, busy, done)}`,
 	);
-	draw("#flow-extra", flowExtraHtml());
+	draw(ui, "#flow-extra", flowExtraHtml(ui));
 	keepDividerInView();
 }
 
@@ -924,7 +919,7 @@ function storySide(role: "before" | "after", sides: number): number {
 	return sides === 2 ? 0 : -1;
 }
 
-function flowStepsHtml(at: number, divider: string): string {
+function flowStepsHtml(ui: PageState, at: number, divider: string): string {
 	const st = ui.state!;
 	const f = st.flow;
 	const done = !f.next;
@@ -987,7 +982,7 @@ function flowStepsHtml(at: number, divider: string): string {
 }
 
 /** The latency, both-sides switch and recording under the step list. */
-function flowExtraHtml(): string {
+function flowExtraHtml(ui: PageState): string {
 	const st = ui.state!;
 	return `<h3>Latency</h3>
 		<div class="latency"><label>REST <input id="rest-ms" type="number" min="0" value="${st.latency.restMs}"> ms</label><label>gateway <input id="gateway-ms" type="number" min="0" value="${st.latency.gatewayMs}"> ms</label><button data-act="latency">Set</button></div>
@@ -1014,7 +1009,7 @@ function keepDividerInView(): void {
 	}
 }
 
-function renderLog(): void {
+function renderLog(ui: PageState): void {
 	const st = ui.state!;
 	const s = st.sides[ui.logSide] ?? st.sides[0]!;
 	const tabs =
@@ -1032,8 +1027,9 @@ function renderLog(): void {
 				`<label><input type="checkbox" data-act="log-kind" value="${k}"${logKinds.has(k) ? " checked" : ""}>${k}</label>`,
 		)
 		.join("");
-	draw("#log-head", `${tabs}<span class="filters">${filters}</span>`);
+	draw(ui, "#log-head", `${tabs}<span class="filters">${filters}</span>`);
 	draw(
+		ui,
 		"#log-list",
 		s.log
 			.filter((e) => logKinds.has(e.kind))
@@ -1044,7 +1040,7 @@ function renderLog(): void {
 			)
 			.join(""),
 	);
-	stickToBottom($("#log-list"));
+	stickToBottom(ui, $("#log-list"));
 }
 
 function entities(s: SideState) {
@@ -1065,7 +1061,7 @@ function entities(s: SideState) {
 
 /** Each pane shows its own side's modal over its messages, so both sides' modals can be
  * compared and the flow controls stay usable. */
-function renderModalIfAny(): void {
+function renderModalIfAny(ui: PageState): void {
 	ui.state!.sides.forEach((s, i) => {
 		const overlay = document.getElementById(`pane-modal-${i}`);
 		if (!overlay) return;
@@ -1080,7 +1076,7 @@ function renderModalIfAny(): void {
 		const key = `${ui.me}:${modal.custom_id}`;
 		if (ui.modalShown.get(i) === key) return;
 		ui.modalShown.set(i, key);
-		overlay.innerHTML = renderModal(modal, entities(s), ctxFor(s));
+		overlay.innerHTML = renderModal(modal, entities(s), ctxFor(ui, s));
 		overlay
 			.querySelector(".modal-close")
 			?.insertAdjacentHTML(
@@ -1094,11 +1090,11 @@ function renderModalIfAny(): void {
 				.querySelector<HTMLElement>("input,textarea,select")
 				?.focus();
 	});
-	applyFormDrafts();
+	applyFormDrafts(ui);
 }
 
 /** What a draft step filled in a form, put in the form on the page. */
-function applyFormDrafts(): void {
+function applyFormDrafts(ui: PageState): void {
 	ui.state!.sides.forEach((s, i) => {
 		const form = document.querySelector<HTMLElement>(
 			`#pane-modal-${i} form.modal`,
@@ -1182,16 +1178,16 @@ function selectChoices(
 	}
 }
 
-function selectPopover(el: HTMLElement): HTMLElement | null {
+function selectPopover(ui: PageState, el: HTMLElement): HTMLElement | null {
 	const i = sideOf(el);
-	const m = message(i, el.dataset.msg!);
+	const m = message(ui, i, el.dataset.msg!);
 	const sel = m
 		? allComponents(m.components).find(
 				(c) => c.custom_id === el.dataset.customId,
 			)
 		: undefined;
 	if (!m || !sel) return null;
-	const s = sideAt(i);
+	const s = sideAt(ui, i);
 	const e = entities(s);
 	// what the select has chosen now shows ticked
 	const chosen = new Set([
@@ -1214,10 +1210,11 @@ function selectPopover(el: HTMLElement): HTMLElement | null {
 	const done = (values: string[]) => {
 		closePopover();
 		act(
+			ui,
 			{
 				select: values,
 				...(sel.placeholder ? { placeholder: sel.placeholder } : {}),
-				...refFor(i, m.id, (v) =>
+				...refFor(ui, i, m.id, (v) =>
 					allComponents(v.components).some(
 						(c) =>
 							c.type === sel.type &&
@@ -1243,9 +1240,13 @@ function selectPopover(el: HTMLElement): HTMLElement | null {
 	return p;
 }
 
-function reactionPopover(el: HTMLElement, id = el.dataset.msg!): HTMLElement {
+function reactionPopover(
+	ui: PageState,
+	el: HTMLElement,
+	id = el.dataset.msg!,
+): HTMLElement {
 	const i = sideOf(el);
-	const custom = sideAt(i).emojis.map((e) => `:${e.name}:`);
+	const custom = sideAt(ui, i).emojis.map((e) => `:${e.name}:`);
 	const p = openPopover(
 		el,
 		`<div class="popover-title">Add a reaction</div><div class="emoji-grid">${[
@@ -1264,16 +1265,16 @@ function reactionPopover(el: HTMLElement, id = el.dataset.msg!): HTMLElement {
 		);
 		if (!b) return;
 		closePopover();
-		react(i, id, b.dataset.emoji!);
+		react(ui, i, id, b.dataset.emoji!);
 	};
 	return p;
 }
 
-function react(i: number, id: string, emoji: string): void {
-	const k = visible(i)
+function react(ui: PageState, i: number, id: string, emoji: string): void {
+	const k = visible(ui, i)
 		.reverse()
 		.findIndex((m) => m.id === id);
-	act({ react: emoji, on: { last: k + 1 } }, i);
+	act(ui, { react: emoji, on: { last: k + 1 } }, i);
 }
 
 /**
@@ -1282,15 +1283,18 @@ function react(i: number, id: string, emoji: string): void {
  * reactions nor Apps, as on Discord.
  */
 function messageMenu(
+	ui: PageState,
 	el: HTMLElement,
 	x: number,
 	y: number,
 ): HTMLElement | null {
 	const i = sideOf(el);
 	const id = el.dataset.id ?? el.dataset.msg!;
-	const msg = message(i, id);
+	const msg = message(ui, i, id);
 	if (!msg) return null;
-	const cmds = sideAt(i).commands.filter((c) => c.type === COMMAND.MESSAGE);
+	const cmds = sideAt(ui, i).commands.filter(
+		(c) => c.type === COMMAND.MESSAGE,
+	);
 	const p = $("#popover");
 	p.classList.add("bare");
 	p.innerHTML = `<div class="context-menu">${
@@ -1315,21 +1319,21 @@ function messageMenu(
 		const j = t.closest<HTMLElement>("[data-json]");
 		if (j) {
 			closePopover();
-			share(i, messagePayload(msg), j.dataset.json!);
+			share(ui, i, messagePayload(msg), j.dataset.json!);
 			return;
 		}
 		if (t.closest("[data-menu=react]")) {
 			closePopover();
-			reactionPopover(el, id);
+			reactionPopover(ui, el, id);
 			return;
 		}
 		const b = t.closest<HTMLElement>("[data-cmd]");
 		if (!b) return;
 		closePopover();
-		const k = visible(i)
+		const k = visible(ui, i)
 			.reverse()
 			.findIndex((m) => m.id === id);
-		act({ menu: b.dataset.cmd!, on: { last: k + 1 } }, i);
+		act(ui, { menu: b.dataset.cmd!, on: { last: k + 1 } }, i);
 	};
 	return p.querySelector<HTMLElement>(".context-menu");
 }
@@ -1350,9 +1354,9 @@ function messagePayload(m: ViewMessage): object {
 }
 
 /** A message's Copy JSON and Open in editor. */
-function jsonPopover(el: HTMLElement): void {
+function jsonPopover(ui: PageState, el: HTMLElement): void {
 	const i = sideOf(el);
-	const m = message(i, el.dataset.msg!);
+	const m = message(ui, i, el.dataset.msg!);
 	if (!m) return;
 	const p = openPopover(
 		el,
@@ -1364,16 +1368,16 @@ function jsonPopover(el: HTMLElement): void {
 		);
 		if (!b) return;
 		closePopover();
-		share(i, messagePayload(m), b.dataset.json!);
+		share(ui, i, messagePayload(m), b.dataset.json!);
 	};
 }
 
 /** Copies a message or modal's JSON ("copy"), or opens it in the editor ("edit"). */
-function share(i: number, doc: object, how: string): void {
+function share(ui: PageState, i: number, doc: object, how: string): void {
 	const json = JSON.stringify(doc, null, 2);
 	if (how === "edit") {
 		window.open(
-			editorLink({ doc, names: namesIn(json, sideAt(i).names) }),
+			editorLink({ doc, names: namesIn(json, sideAt(ui, i).names) }),
 			"_blank",
 		);
 		return;
@@ -1395,9 +1399,14 @@ function toast(text: string): void {
 // ---------------------------------------------------------------- slash commands
 
 /** "#" for side `side`'s slash command's channel option, "@" for a user, role or mentionable one. */
-function optionPrefix(slashName: string, option: string, side: number): string {
+function optionPrefix(
+	ui: PageState,
+	slashName: string,
+	option: string,
+	side: number,
+): string {
 	const [name, ...path] = slashName.split(" ");
-	const cmd = slashCommands(side).find((c) => c.name === name);
+	const cmd = slashCommands(ui, side).find((c) => c.name === name);
 	if (!cmd) return "";
 	try {
 		const t = optionsAt(cmd, path).find((o) => o.name === option)?.type;
@@ -1408,18 +1417,18 @@ function optionPrefix(slashName: string, option: string, side: number): string {
 }
 
 /** The side the chat box is in: the slash commands it offers are that side's bot's. */
-function composerSide(): number {
+function composerSide(ui: PageState): number {
 	return Math.max(ui.docked, 0);
 }
 
 /** Side `side`'s bot's slash commands (the chat box's side by default). */
-function slashCommands(side = composerSide()) {
-	return sideAt(side).commands.filter(
+function slashCommands(ui: PageState, side = composerSide(ui)) {
+	return sideAt(ui, side).commands.filter(
 		(c) => (c.type ?? COMMAND.SLASH) === COMMAND.SLASH,
 	);
 }
 
-function renderSuggestions(): void {
+function renderSuggestions(ui: PageState): void {
 	const text = $<HTMLInputElement>("#composer-input").value;
 	const box = $("#suggestions");
 	if (!text.startsWith("/") || ui.slash) {
@@ -1427,7 +1436,7 @@ function renderSuggestions(): void {
 		return;
 	}
 	const word = text.slice(1).split(/\s/)[0]!.toLowerCase();
-	const list = slashCommands()
+	const list = slashCommands(ui)
 		.filter((c) => c.name.startsWith(word))
 		.slice(0, 12);
 	box.hidden = list.length === 0;
@@ -1439,7 +1448,12 @@ function renderSuggestions(): void {
 		.join("");
 }
 
-function optionInput(o: OptionDef, value: string, s: SideState): string {
+function optionInput(
+	ui: PageState,
+	o: OptionDef,
+	value: string,
+	s: SideState,
+): string {
 	const name = `data-option="${escapeHtml(o.name)}"`;
 	const pick = (list: string[], prefix: string) =>
 		`<select ${name}><option value=""></option>${list
@@ -1477,16 +1491,16 @@ function optionInput(o: OptionDef, value: string, s: SideState): string {
 	}
 }
 
-function renderSlashForm(): void {
+function renderSlashForm(ui: PageState): void {
 	const box = $("#slash-form");
 	if (!ui.slash) {
 		box.hidden = true;
 		box.innerHTML = "";
 		return;
 	}
-	const cmd = slashCommands().find((c) => c.name === ui.slash!.name);
+	const cmd = slashCommands(ui).find((c) => c.name === ui.slash!.name);
 	if (!cmd) return;
-	const s = sideAt(composerSide());
+	const s = sideAt(ui, composerSide(ui));
 	let defs: OptionDef[];
 	try {
 		defs = optionsAt(cmd, ui.slash.path);
@@ -1513,7 +1527,7 @@ function renderSlashForm(): void {
 		box.innerHTML = `${head}<div class="options">${defs
 			.map(
 				(o) =>
-					`<label class="option-field"><span class="option-name">${escapeHtml(o.name)}${o.required ? '<span class="req">*</span>' : ""}</span><span class="option-description">${escapeHtml(o.description ?? "")}</span>${optionInput(o, ui.slash!.values.get(o.name) ?? "", s)}</label>`,
+					`<label class="option-field"><span class="option-name">${escapeHtml(o.name)}${o.required ? '<span class="req">*</span>' : ""}</span><span class="option-description">${escapeHtml(o.description ?? "")}</span>${optionInput(ui, o, ui.slash!.values.get(o.name) ?? "", s)}</label>`,
 			)
 			.join(
 				"",
@@ -1523,7 +1537,7 @@ function renderSlashForm(): void {
 	box.querySelector<HTMLElement>("input,select")?.focus();
 }
 
-function autocomplete(input: HTMLInputElement): void {
+function autocomplete(ui: PageState, input: HTMLInputElement): void {
 	clearTimeout(ui.autocompleteTimer);
 	ui.autocompleteTimer = setTimeout(() => {
 		if (!ui.slash) return;
@@ -1547,7 +1561,7 @@ function autocomplete(input: HTMLInputElement): void {
 		send({
 			type: "autocomplete",
 			id,
-			side: composerSide(),
+			side: composerSide(ui),
 			as: ui.me,
 			in: ui.channelKey,
 			command: ui.slash.name,
@@ -1560,7 +1574,7 @@ function autocomplete(input: HTMLInputElement): void {
 
 // ---------------------------------------------------------------- events
 
-function readSlashValues(): void {
+function readSlashValues(ui: PageState): void {
 	if (!ui.slash) return;
 	for (const el of document.querySelectorAll<
 		HTMLInputElement | HTMLSelectElement
@@ -1568,26 +1582,26 @@ function readSlashValues(): void {
 		ui.slash.values.set(el.dataset.option!, el.value);
 }
 
-function sendComposer(): void {
+function sendComposer(ui: PageState): void {
 	const input = $<HTMLInputElement>("#composer-input");
 	const text = input.value;
 	if (!text.trim() || !ui.state) return;
 	if (text.startsWith("/")) {
 		const name = text.slice(1).split(/\s/)[0]!;
-		if (slashCommands().some((c) => c.name === name)) {
+		if (slashCommands(ui).some((c) => c.name === name)) {
 			ui.slash = { name, path: [], values: new Map() };
 			input.value = "";
-			renderSuggestions();
-			renderSlashForm();
+			renderSuggestions(ui);
+			renderSlashForm(ui);
 			return;
 		}
 	}
-	act({ send: toTemplates(text, ui.state.sides) });
+	act(ui, { send: toTemplates(text, ui.state.sides) });
 	input.value = "";
-	renderSuggestions();
+	renderSuggestions(ui);
 }
 
-function submitModal(form: HTMLFormElement): void {
+function submitModal(ui: PageState, form: HTMLFormElement): void {
 	// field labels come from the bot's modal: a null-prototype object
 	const answers = Object.create(null) as Record<
 		string,
@@ -1625,12 +1639,12 @@ function submitModal(form: HTMLFormElement): void {
 		} else answers[key] = el.value;
 	}
 	hideModals();
-	act({ submit: answers }, sideOf(form));
+	act(ui, { submit: answers }, sideOf(form));
 }
 
-function clickButton(el: HTMLElement): void {
+function clickButton(ui: PageState, el: HTMLElement): void {
 	const i = sideOf(el);
-	const m = message(i, el.dataset.msg!);
+	const m = message(ui, i, el.dataset.msg!);
 	if (!m) return;
 	const index = Number(el.dataset.index);
 	const labels = buttonLabels(m);
@@ -1643,7 +1657,7 @@ function clickButton(el: HTMLElement): void {
 		unique
 			? findButton(v, text) !== undefined
 			: buttonLabels(v).length >= index;
-	act({ click: unique ? text : index, ...refFor(i, m.id, has) }, i);
+	act(ui, { click: unique ? text : index, ...refFor(ui, i, m.id, has) }, i);
 }
 
 /**
@@ -1652,58 +1666,63 @@ function clickButton(el: HTMLElement): void {
  */
 const CLICKS: Record<
 	string,
-	(click: { el: HTMLElement; d: DOMStringMap; ev: MouseEvent }) => void
+	(click: {
+		ui: PageState;
+		el: HTMLElement;
+		d: DOMStringMap;
+		ev: MouseEvent;
+	}) => void
 > = {
-	channel: ({ d }) => {
+	channel: ({ ui, d }) => {
 		ui.channelKey = d.key!;
 		ui.scrolledUp.clear();
-		render();
+		render(ui);
 	},
-	user: ({ d }) => {
+	user: ({ ui, d }) => {
 		ui.me = d.name!;
 		ui.modalShown.clear();
-		render();
+		render(ui);
 	},
-	click: ({ el }) => {
-		clickButton(el);
+	click: ({ ui, el }) => {
+		clickButton(ui, el);
 	},
-	"open-select": ({ el }) => {
-		selectPopover(el);
+	"open-select": ({ ui, el }) => {
+		selectPopover(ui, el);
 	},
-	react: ({ el, d }) => {
-		react(sideOf(el), d.msg!, d.emoji!);
+	react: ({ ui, el, d }) => {
+		react(ui, sideOf(el), d.msg!, d.emoji!);
 	},
-	"add-reaction": ({ el }) => {
-		reactionPopover(el);
+	"add-reaction": ({ ui, el }) => {
+		reactionPopover(ui, el);
 	},
-	more: ({ el }) => {
+	more: ({ ui, el }) => {
 		const msg = el.closest<HTMLElement>(".msg");
 		const r = el.getBoundingClientRect();
-		if (msg) messageMenu(msg, r.left, r.bottom + 4);
+		if (msg) messageMenu(ui, msg, r.left, r.bottom + 4);
 	},
-	"msg-json": ({ el }) => {
-		jsonPopover(el);
+	"msg-json": ({ ui, el }) => {
+		jsonPopover(ui, el);
 	},
-	hide: ({ d, ev }) => {
+	hide: ({ ui, d, ev }) => {
 		ev.preventDefault();
 		ui.hidden.add(d.msg!);
 		ui.drawn.clear();
-		render();
+		render(ui);
 	},
-	spoiler: ({ el }) => {
+	spoiler: ({ ui, el }) => {
 		el.classList.add("revealed");
 	},
-	"modal-json": ({ el, d }) => {
-		const s = sideAt(sideOf(el));
+	"modal-json": ({ ui, el, d }) => {
+		const s = sideAt(ui, sideOf(el));
 		if (Object.hasOwn(s.modals, ui.me))
 			// eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn above)
-			share(sideOf(el), s.modals[ui.me]!, d.op!);
+			share(ui, sideOf(el), s.modals[ui.me]!, d.op!);
 	},
-	"close-modal": () => {
+	"close-modal": ({ ui }) => {
 		hideModals();
 		send({ type: "dismiss", as: ui.me });
 	},
-	reset: () => {
+	reset: ({ ui }) => {
 		ui.playing = false;
 		ui.anim?.abort("takeover");
 		ui.captions.clear();
@@ -1712,45 +1731,45 @@ const CLICKS: Record<
 		clearMarks();
 		send({ type: "reset" });
 	},
-	next: () => {
-		void nextMove();
+	next: ({ ui }) => {
+		void nextMove(ui);
 	},
-	seek: ({ d, ev }) => {
+	seek: ({ ui, d, ev }) => {
 		if ((ev.target as HTMLElement).closest("#flow-steps"))
-			seekTo(Number(d.row));
+			seekTo(ui, Number(d.row));
 	},
-	resume: () => {
-		jumpTo(ui.state!.flow.ran);
+	resume: ({ ui }) => {
+		jumpTo(ui, ui.state!.flow.ran);
 	},
-	play: () => {
-		void play();
+	play: ({ ui }) => {
+		void play(ui);
 	},
-	pause: () => {
+	pause: ({ ui }) => {
 		ui.playing = false;
-		render();
+		render(ui);
 	},
-	dock: ({ d }) => {
-		dock(Number(d.side));
-		adoptDraft(Number(d.side));
+	dock: ({ ui, d }) => {
+		dock(ui, Number(d.side));
+		adoptDraft(ui, Number(d.side));
 		$<HTMLInputElement>("#composer-input").focus();
 	},
-	latency: () => {
+	latency: ({ ui }) => {
 		send({
 			type: "latency",
 			restMs: Number($<HTMLInputElement>("#rest-ms").value),
 			gatewayMs: Number($<HTMLInputElement>("#gateway-ms").value),
 		});
 	},
-	"copy-flow": ({ el }) => {
-		navigator.clipboard.writeText(recordedFlow()).then(
+	"copy-flow": ({ ui, el }) => {
+		navigator.clipboard.writeText(recordedFlow(ui)).then(
 			() => (el.textContent = "Copied"),
 			() => (el.textContent = "Copy failed"),
 		);
 	},
-	"download-flow": () => {
+	"download-flow": ({ ui }) => {
 		const a = document.createElement("a");
 		a.href = URL.createObjectURL(
-			new Blob([recordedFlow()], { type: "application/json" }),
+			new Blob([recordedFlow(ui)], { type: "application/json" }),
 		);
 		a.download = "recorded.json";
 		a.click();
@@ -1758,32 +1777,32 @@ const CLICKS: Record<
 		const href = a.href;
 		setTimeout(() => URL.revokeObjectURL(href), 10_000);
 	},
-	"log-side": ({ d }) => {
+	"log-side": ({ ui, d }) => {
 		ui.logSide = Number(d.side);
-		render();
+		render(ui);
 	},
-	"log-kind": ({ el }) => {
+	"log-kind": ({ ui, el }) => {
 		const input = el as HTMLInputElement;
 		if (input.checked) logKinds.add(input.value);
 		else logKinds.delete(input.value);
-		render();
+		render(ui);
 	},
-	"pick-command": ({ d }) => {
+	"pick-command": ({ ui, d }) => {
 		ui.slash = { name: d.name!, path: [], values: new Map() };
 		$<HTMLInputElement>("#composer-input").value = "";
-		renderSuggestions();
-		renderSlashForm();
+		renderSuggestions(ui);
+		renderSlashForm(ui);
 	},
-	"pick-sub": ({ d }) => {
+	"pick-sub": ({ ui, d }) => {
 		ui.slash!.path.push(d.name!);
-		renderSlashForm();
+		renderSlashForm(ui);
 	},
-	"slash-cancel": () => {
+	"slash-cancel": ({ ui }) => {
 		ui.slash = undefined;
-		renderSlashForm();
+		renderSlashForm(ui);
 	},
-	"slash-send": () => {
-		readSlashValues();
+	"slash-send": ({ ui }) => {
+		readSlashValues(ui);
 		const s = ui.slash!;
 		const options = Object.fromEntries(
 			[...s.values]
@@ -1791,13 +1810,13 @@ const CLICKS: Record<
 				.map(([k, v]) => [k, toTemplates(v, ui.state!.sides)]),
 		);
 		ui.slash = undefined;
-		renderSlashForm();
-		act({
+		renderSlashForm(ui);
+		act(ui, {
 			slash: [s.name, ...s.path].join(" "),
 			...(Object.keys(options).length ? { options } : {}),
 		});
 	},
-	"ac-pick": ({ el, d }) => {
+	"ac-pick": ({ ui, el, d }) => {
 		const input = document.querySelector<HTMLInputElement>(
 			`#slash-form input[data-option="${CSS.escape(d.option!)}"]`,
 		);
@@ -1806,61 +1825,10 @@ const CLICKS: Record<
 	},
 };
 
-document.addEventListener("click", (ev) => {
-	const t = ev.target as HTMLElement;
-	if (!t.closest("#popover") && !t.closest("[data-act=open-select]"))
-		closePopover();
-	const el = t.closest<HTMLElement>("[data-act]");
-	if (!el || !ui.state) return;
-	const handler = Object.hasOwn(CLICKS, el.dataset.act!)
-		? // eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn)
-			CLICKS[el.dataset.act!]
-		: undefined;
-	handler?.({ el, d: el.dataset, ev });
-});
-
-document.addEventListener("change", (ev) => {
-	const t = ev.target as HTMLElement;
-	if (t.id === "flow-select")
-		send({ type: "flow", file: (t as HTMLSelectElement).value });
-	if (t.id === "mirror") ui.mirror = (t as HTMLInputElement).checked;
-});
-
-document.addEventListener("input", (ev) => {
-	const t = ev.target as HTMLInputElement;
-	if (t.id === "composer-input") renderSuggestions();
-	if (t.dataset.autocomplete) autocomplete(t);
-});
-
-document.addEventListener("submit", (ev) => {
-	const form = ev.target as HTMLFormElement;
-	ev.preventDefault();
-	if (form.dataset.act === "submit-modal") submitModal(form);
-	if (form.id === "composer") sendComposer();
-});
-
-// acting on the page during an animation or Play takes over from the flow
-document.addEventListener(
-	"pointerdown",
-	(ev) => {
-		const t = ev.target as HTMLElement;
-		if (ev.isTrusted && t.closest("#main, #sidebar, #popover")) takeOver();
-	},
-	true,
-);
-
-// right-click on a message: its context menu
-document.addEventListener("contextmenu", (ev) => {
-	const msg = (ev.target as HTMLElement).closest<HTMLElement>(".msg");
-	if (!msg || !ui.state) return;
-	ev.preventDefault();
-	messageMenu(msg, ev.clientX, ev.clientY);
-});
-
 /** A draft in the side's chat box (a draft step typed it) goes into the composer to edit. */
-function adoptDraft(i: number): void {
+function adoptDraft(ui: PageState, i: number): void {
 	const box = document.getElementById(`pane-fake-${i}`);
-	const s = sideAt(i);
+	const s = sideAt(ui, i);
 	if (!box?.dataset.draft || !Object.hasOwn(s.drafts, ui.me)) return;
 	// eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn above)
 	const step = s.drafts[ui.me]!.chat as
@@ -1884,40 +1852,16 @@ function adoptDraft(i: number): void {
 						options?: Record<string, unknown>;
 					},
 					s.names,
-					(command, option) => optionPrefix(command, option, i),
+					(command, option) => optionPrefix(ui, command, option, i),
 				).map(([k, v]) => [k, v.replace(/^[#@]/, "")]),
 			),
 		};
-		renderSlashForm();
+		renderSlashForm(ui);
 	}
-	render();
+	render(ui);
 }
 
-document.addEventListener("keydown", (ev) => {
-	const t = ev.target as HTMLElement;
-	const typing = t.closest("input, textarea, select, [contenteditable]");
-	// → or Space: Next step, as a video player's controls
-	if (
-		!typing &&
-		!ev.ctrlKey &&
-		!ev.metaKey &&
-		!ev.altKey &&
-		(ev.key === "ArrowRight" || ev.key === " ")
-	) {
-		ev.preventDefault();
-		void nextMove();
-		return;
-	}
-	if (ev.key === "Escape") {
-		closePopover();
-		if (ui.slash) {
-			ui.slash = undefined;
-			renderSlashForm();
-		}
-	}
-});
-
-function recordedFlow(): string {
+function recordedFlow(ui: PageState): string {
 	return JSON.stringify(
 		{
 			name: "Recorded",
@@ -1929,3 +1873,116 @@ function recordedFlow(): string {
 		"\t",
 	);
 }
+
+/** Runs the page on `ui`, its state. */
+function startPage(ui: PageState): void {
+	ws.addEventListener("message", (e) => {
+		const m = JSON.parse(e.data as string) as ServerMessage;
+		if (m.type === "state") {
+			ui.state = m.state;
+			if (!ui.state.users.includes(ui.me))
+				ui.me = ui.state.users.includes("member")
+					? "member"
+					: ui.state.users[0]!;
+			render(ui);
+			for (let i = ui.waiters.length - 1; i >= 0; i--)
+				if (ui.waiters[i]!()) ui.waiters.splice(i, 1);
+		} else if (m.type === "autocomplete") {
+			ui.pendingAutocomplete.get(m.id)?.(m.choices);
+			ui.pendingAutocomplete.delete(m.id);
+		}
+	});
+
+	// ---------------------------------------------------------------- drawing
+
+	/** Scroll boxes the user hasn't scrolled up in stay at the bottom as content arrives. */
+	document.addEventListener(
+		"scroll",
+		(ev) => {
+			const box = ev.target as HTMLElement;
+			if (!box.id) return;
+			if (box.scrollHeight - box.scrollTop - box.clientHeight < 40)
+				ui.scrolledUp.delete(box.id);
+			else ui.scrolledUp.add(box.id);
+		},
+		true,
+	);
+
+	document.addEventListener("click", (ev) => {
+		const t = ev.target as HTMLElement;
+		if (!t.closest("#popover") && !t.closest("[data-act=open-select]"))
+			closePopover();
+		const el = t.closest<HTMLElement>("[data-act]");
+		if (!el || !ui.state) return;
+		const handler = Object.hasOwn(CLICKS, el.dataset.act!)
+			? // eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn)
+				CLICKS[el.dataset.act!]
+			: undefined;
+		handler?.({ ui, el, d: el.dataset, ev });
+	});
+
+	document.addEventListener("change", (ev) => {
+		const t = ev.target as HTMLElement;
+		if (t.id === "flow-select")
+			send({ type: "flow", file: (t as HTMLSelectElement).value });
+		if (t.id === "mirror") ui.mirror = (t as HTMLInputElement).checked;
+	});
+
+	document.addEventListener("input", (ev) => {
+		const t = ev.target as HTMLInputElement;
+		if (t.id === "composer-input") renderSuggestions(ui);
+		if (t.dataset.autocomplete) autocomplete(ui, t);
+	});
+
+	document.addEventListener("submit", (ev) => {
+		const form = ev.target as HTMLFormElement;
+		ev.preventDefault();
+		if (form.dataset.act === "submit-modal") submitModal(ui, form);
+		if (form.id === "composer") sendComposer(ui);
+	});
+
+	// acting on the page during an animation or Play takes over from the flow
+	document.addEventListener(
+		"pointerdown",
+		(ev) => {
+			const t = ev.target as HTMLElement;
+			if (ev.isTrusted && t.closest("#main, #sidebar, #popover"))
+				takeOver(ui);
+		},
+		true,
+	);
+
+	// right-click on a message: its context menu
+	document.addEventListener("contextmenu", (ev) => {
+		const msg = (ev.target as HTMLElement).closest<HTMLElement>(".msg");
+		if (!msg || !ui.state) return;
+		ev.preventDefault();
+		messageMenu(ui, msg, ev.clientX, ev.clientY);
+	});
+
+	document.addEventListener("keydown", (ev) => {
+		const t = ev.target as HTMLElement;
+		const typing = t.closest("input, textarea, select, [contenteditable]");
+		// → or Space: Next step, as a video player's controls
+		if (
+			!typing &&
+			!ev.ctrlKey &&
+			!ev.metaKey &&
+			!ev.altKey &&
+			(ev.key === "ArrowRight" || ev.key === " ")
+		) {
+			ev.preventDefault();
+			void nextMove(ui);
+			return;
+		}
+		if (ev.key === "Escape") {
+			closePopover();
+			if (ui.slash) {
+				ui.slash = undefined;
+				renderSlashForm(ui);
+			}
+		}
+	});
+}
+
+startPage(createPageState());
