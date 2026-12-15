@@ -10,7 +10,7 @@
 ## 5. Tests
 
 - **About 100 fixed sleeps (about 70 s) are left in the scenario tests.** Waits for the bot to finish a text command use `discord.barrier(channel)` (helpers.ts `postsAnswering`) now. Most of the rest are windows in which a test asserts that nothing happens (no barrier exists for reactions, restarts or timers); the long ones that aren't: `usage`/`games-usage`' waits for the usage flush (no event says it ran), and the ticket autoclose/delete timers (`ticket-create`, `ticket-commands`, `tickets`: real-time 1–3.5 s, their files don't run at a `timerScale`).
-- **Helpers still copied across files:** a few files still have their own `sub`/`str`, `POST_MSG` or `sleep` instead of `tests/harness/helpers.ts`'.
+- **Helpers still copied across files:** 19 scenario files declare their own route constants (`POST_MSG = "POST /channels/:channel/messages"` …) beside `helpers.ts`' `ROUTES`. `help-panel.test.ts` walks `HELP_CATEGORIES` from the code under test to know which categories to open, so a category dropped from the catalog only leaves an obsolete snapshot; it should list them itself.
 
 # Naming issues
 
