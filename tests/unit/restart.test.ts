@@ -52,13 +52,13 @@ describe("the restart report", () => {
 		expect(edits).toEqual([]);
 	});
 
-	it("KNOWN BUG: a marker without its message edits with undefined ids", async () => {
+	it("a marker without its message is refused, with no edit", async () => {
 		const file = markerFile();
 		writeFileSync(file, JSON.stringify({ atMs: 0 }));
 		const edits: unknown[][] = [];
-		await reportRestart(file, async (...a) => void edits.push(a), 0);
-		expect(edits.map((e) => e.slice(0, 2))).toEqual([
-			[undefined, undefined],
-		]);
+		await expect(
+			reportRestart(file, async (...a) => void edits.push(a), 0),
+		).rejects.toThrow("isn't one");
+		expect(edits).toEqual([]);
 	});
 });

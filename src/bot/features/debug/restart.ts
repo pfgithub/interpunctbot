@@ -14,6 +14,23 @@ export const restartMarkerPath = (): string => statePath(".restarting");
 /** The "Restarting..." message, and when the restart began. */
 type Marker = { channelId: string; messageId: string; atMs: number };
 
+/** The marker's contents; throws when they aren't one. */
+function parseMarker(text: string): Marker {
+	const v: unknown = JSON.parse(text);
+	if (
+		v &&
+		typeof v === "object" &&
+		"channelId" in v &&
+		typeof v.channelId === "string" &&
+		"messageId" in v &&
+		typeof v.messageId === "string" &&
+		"atMs" in v &&
+		typeof v.atMs === "number"
+	)
+		return { channelId: v.channelId, messageId: v.messageId, atMs: v.atMs };
+	throw new Error("the restart marker isn't one: " + text);
+}
+
 export async function writeRestartMarker(
 	file: string,
 	marker: Marker,
@@ -38,7 +55,7 @@ export async function reportRestart(
 		if ((e as NodeJS.ErrnoException).code === "ENOENT") return;
 		throw e;
 	}
-	const marker = JSON.parse(text) as Marker;
+	const marker = parseMarker(text);
 	await edit(
 		marker.channelId,
 		marker.messageId,
