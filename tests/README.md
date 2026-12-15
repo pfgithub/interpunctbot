@@ -127,12 +127,14 @@ take in it, [`demo/README.md`](../demo/README.md)) against the real bot, the sam
 plays them, and snapshots what each channel shows. A flow is a scenario written as data: one that
 needs no assertions beyond `expect` steps and a transcript can be a flow instead of a test.
 
-## Website examples
+## Help on the website
 
-`tests/scenarios/docs-examples.test.ts` runs the website's examples (`src/docs/examples.ts`)
-against the real bot like any other scenario, and fails if one errors. The website build runs it
-with `DOCS_EXAMPLES_OUT=…` (`npm run docs:examples`) to record the replies shown on the command
-pages; that output is a build product and is never committed.
+`tests/scenarios/help-site.test.ts` runs /help for every topic page and plays the example flows
+(`demo/flows/examples/*.json`, each naming the command whose page shows it) against the real bot
+like any other scenario: it fails if /help doesn't answer with a panel or an example's step
+fails, and snapshots each example's channel. The website build runs it with `HELP_SITE_OUT=…`
+(`npm run docs:record`) to record them, drawn by the demo's renderer, for the pages; that output
+is a build product and is never committed.
 
 ## Running against Postgres
 

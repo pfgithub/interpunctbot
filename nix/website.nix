@@ -1,8 +1,8 @@
 # The interpunct.info website (website/): a static folder.
 #   nix build .#website   → result/ is the site (index.html, CNAME, …)
 # Two steps, like `npm run website:build`:
-#   docs: build the bot, run the docs examples against it through the test harness
-#         (tests/scenarios/docs-examples.test.ts) and generate the pages from its code
+#   docs: build the bot, record help's panels and the example flows on it through the test
+#         harness (tests/scenarios/help-site.test.ts) and generate the pages from its code
 #   site: Astro + Pagefind over website/ with those generated files
 # Generated files are never committed; they only exist in builds.
 {
@@ -47,8 +47,9 @@ let
       node ${nodejs_24}/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js \
         rebuild --release --force_build=1 --nodedir=${nodejs_24}
       popd
-      # the examples, run against the real bot (tsc happens in the harness's global setup)
-      DOCS_EXAMPLES_OUT=website/src/generated/examples.json npx vitest run tests/scenarios/docs-examples.test.ts
+      # help's panels and the example flows, played on the real bot (tsc happens in the
+      # harness's global setup)
+      HELP_SITE_OUT=website/src/generated/discord.json npx vitest run tests/scenarios/help-site.test.ts
       # the pages, from the bot's code
       node built/src/bot/main.js --gen-docs website
       runHook postBuild

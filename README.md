@@ -93,20 +93,20 @@ npm run format:check                              # prettier (npm run format fix
 
 ## npm scripts
 
-| script                      | what                                                                                                                                        |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `build`                     | compile with tsc into `built/`                                                                                                              |
-| `dev`                       | build, then run the edge and one bot process (`scripts/dev.sh`; needs `DISCORD_TOKEN`)                                                      |
-| `demo`                      | the bot against a fake Discord in a Discord-like page, flows, two builds side by side ([`demo/README.md`](demo/README.md))                  |
-| `test`                      | the whole test suite (it builds first)                                                                                                      |
-| `coverage`                  | the suite with coverage of the test code and the bot processes, merged into `coverage/` ([`tests/README.md`](tests/README.md#coverage))     |
-| `lint`                      | `lint:eslint` (eslint, no warnings allowed) and `typecheck` (tsc over the bot, the tests, the tools and the demo)                           |
-| `knip`                      | unused files and dependencies                                                                                                               |
-| `format`, `format:check`    | prettier: rewrite, or only check                                                                                                            |
-| `docs:examples`, `docs:gen` | the website's generated parts: run the docs examples against the bot, generate the command pages ([`website/README.md`](website/README.md)) |
-| `website:build`             | both, then the whole site into `website/dist` and a link check                                                                              |
+| script                    | what                                                                                                                                                |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `build`                   | compile with tsc into `built/`                                                                                                                      |
+| `dev`                     | build, then run the edge and one bot process (`scripts/dev.sh`; needs `DISCORD_TOKEN`)                                                              |
+| `demo`                    | the bot against a fake Discord in a Discord-like page, flows, two builds side by side ([`demo/README.md`](demo/README.md))                          |
+| `test`                    | the whole test suite (it builds first)                                                                                                              |
+| `coverage`                | the suite with coverage of the test code and the bot processes, merged into `coverage/` ([`tests/README.md`](tests/README.md#coverage))             |
+| `lint`                    | `lint:eslint` (eslint, no warnings allowed) and `typecheck` (tsc over the bot, the tests, the tools and the demo)                                   |
+| `knip`                    | unused files and dependencies                                                                                                                       |
+| `format`, `format:check`  | prettier: rewrite, or only check                                                                                                                    |
+| `docs:record`, `docs:gen` | the website's generated parts: record help's panels and the example flows on the bot, generate the pages ([`website/README.md`](website/README.md)) |
+| `website:build`           | both, then the whole site into `website/dist` and a link check                                                                                      |
 
-Every script works on Windows (cmd or PowerShell) as well as Linux, macOS and WSL, except `dev`: it runs `scripts/dev.sh`, so running the bot itself needs Linux or WSL. `docs:examples` and `coverage` set their environment variable through `scripts/vitest-with-env.mjs`, since cmd has no `VAR=value command`.
+Every script works on Windows (cmd or PowerShell) as well as Linux, macOS and WSL, except `dev`: it runs `scripts/dev.sh`, so running the bot itself needs Linux or WSL. `docs:record` and `coverage` set their environment variable through `scripts/vitest-with-env.mjs`, since cmd has no `VAR=value command`.
 
 ## Other scripts
 
@@ -124,11 +124,11 @@ These commands work the same on Windows (cmd or PowerShell) and on Linux or WSL,
 ```bash
 npm run website:build        # the full build → website/dist (also installs the website's packages)
 npm run docs:gen             # after changing a command or docs page: regenerate the pages
-npm run docs:examples        # after changing what a docs example's command replies
+npm run docs:record          # after changing what help or an example flow's command shows
 npm --prefix website run dev # live preview at http://localhost:4321 (search needs a build)
 ```
 
-`docs:examples` runs the examples against the real bot and a fake Discord, like the tests; it needs no Discord account.
+`docs:record` runs /help for every topic page and the example flows (`demo/flows/examples/`) against the real bot and a fake Discord, like the tests, and draws them as the demo does; it needs no Discord account.
 
 ## Deploying
 

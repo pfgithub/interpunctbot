@@ -18,7 +18,7 @@ export type ExampleCheckInput = {
 	pageless: string[];
 	/** guide and topic pages */
 	pages: { title: string; body: string; hidden?: boolean }[];
-	/** the command of each recorded example (src/docs/examples.ts) */
+	/** the command of each example flow (demo/flows/examples/) */
 	recorded: string[];
 };
 

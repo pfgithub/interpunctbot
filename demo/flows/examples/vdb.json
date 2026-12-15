@@ -1,0 +1,6 @@
+{
+	"name": "Example: vdb",
+	"command": "vdb",
+	"world": { "users": [{ "name": "you", "owner": true }] },
+	"steps": [{ "as": "you", "in": "general", "send": "ip!vdb apropos word" }]
+}

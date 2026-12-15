@@ -1,0 +1,7 @@
+{
+	"name": "Example: randomword",
+	"command": "randomword",
+	"description": "The text form takes no word.",
+	"world": { "users": [{ "name": "you", "owner": true }] },
+	"steps": [{ "as": "you", "in": "general", "send": "ip!randomword banana" }]
+}

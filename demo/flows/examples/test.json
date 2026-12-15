@@ -1,0 +1,9 @@
+{
+	"name": "Example: test",
+	"command": "test",
+	"world": { "users": [{ "name": "you", "owner": true }] },
+	"steps": [
+		{ "as": "you", "in": "general", "slash": "test" },
+		{ "send": "ip!test" }
+	]
+}

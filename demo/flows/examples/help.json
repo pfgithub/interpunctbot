@@ -1,0 +1,14 @@
+{
+	"name": "Example: help",
+	"command": "help",
+	"world": { "users": [{ "name": "you", "owner": true }] },
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"slash": "help",
+			"options": { "command": "purge" }
+		},
+		{ "send": "ip!help nonsense" }
+	]
+}

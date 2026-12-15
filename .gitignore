@@ -20,7 +20,9 @@ node_modules
 result
 result-*
 
-# website: generated at build time (npm run docs:gen / docs:examples), never committed
+# website: generated at build time (npm run docs:gen / docs:record), never committed
 website/src/content/generated/
 website/src/generated/
 website/public/help-index.json
+website/public/discord.css
+website/public/emojis/

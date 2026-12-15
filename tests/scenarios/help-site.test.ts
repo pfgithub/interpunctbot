@@ -1,0 +1,110 @@
+// Help as the website shows it, played on the real bot: the panel /help sends for every topic
+// page, and the example flows (demo/flows/examples/, each a command's examples). Every /help
+// must answer with a panel and every example step must succeed, so a broken example fails
+// here and not in the website build; the examples' channels are snapshotted.
+//
+// With HELP_SITE_OUT=<file> it also writes them drawn as Discord draws them (the demo's
+// renderer, demo/ui/render.ts) for the website (src/docs/sitegen.ts): the website build does
+// that (npm run docs:record); the output is a build product, never committed.
+
+import fs from "node:fs";
+import path from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import { useBot } from "../harness/bot";
+import { dumpDocs } from "../harness/docs-dump";
+import { parseFlow, type Flow } from "../../demo/flow/flow";
+import { FLAG } from "../../demo/flow/view";
+import { FlowSession, runFlow } from "../../demo/flow/runner";
+import { renderMessages } from "../../demo/ui/render";
+
+const OUT = process.env.HELP_SITE_OUT;
+const DIR = path.join(__dirname, "../../demo/flows/examples");
+
+/** What sitegen reads (src/docs/sitegen.ts HelpSite). */
+type HelpSite = {
+	/** each topic page's panel, by docs path */
+	panels: Record<string, string>;
+	examples: { command: string; description?: string; html: string }[];
+};
+const site: HelpSite = { panels: {}, examples: [] };
+
+/** A channel's messages as `user` sees them, drawn as the demo draws them. */
+function draw(session: FlowSession, channel: string, user: string): string {
+	const me = session.user(user);
+	const html = renderMessages(
+		session
+			.messagesFor(session.channel(channel), me)
+			.map((m) => session.view(m)),
+		{ names: session.names(), me: me.id },
+	);
+	return `<div class="ip-discord">${html}</div>`;
+}
+
+describe("help as the website shows it", () => {
+	const t = useBot();
+
+	afterAll(() => {
+		if (!OUT) return;
+		fs.mkdirSync(path.dirname(OUT), { recursive: true });
+		fs.writeFileSync(OUT, JSON.stringify(site, null, "\t") + "\n");
+	});
+
+	it("/help answers every topic page with its panel", async () => {
+		const topics = dumpDocs()
+			.pages.filter((p) => !p.hidden && !p.error && !p.command)
+			.map((p) => p.path)
+			.sort();
+		expect(topics.length).toBeGreaterThan(10);
+		const session = new FlowSession(t.discord, {
+			users: [{ name: "you", owner: true }],
+			channels: [{ name: "general" }],
+		});
+		expect((await session.start()).every((r) => r.ok)).toBe(true);
+		const failed: string[] = [];
+		for (const topic of topics) {
+			for (const m of session.messagesFor(session.channel("general")))
+				t.discord.messages.delete(m.id);
+			const r = await session.run({
+				as: "you",
+				in: "general",
+				slash: "help",
+				options: { command: topic },
+			});
+			const reply = session
+				.messagesFor(session.channel("general"))
+				.map((m) => session.view(m))
+				.at(-1);
+			if (!r.ok || !reply || (reply.flags & FLAG.V2) === 0)
+				failed.push(`${topic}: ${r.error ?? "no panel"}`);
+			else site.panels[topic] = draw(session, "general", "you");
+		}
+		expect(failed).toEqual([]);
+	}, 120_000);
+
+	const files = fs
+		.readdirSync(DIR)
+		.filter((f) => f.endsWith(".json"))
+		.sort();
+	for (const file of files)
+		it(`example ${file}`, async () => {
+			const flow: Flow = parseFlow(
+				JSON.parse(fs.readFileSync(path.join(DIR, file), "utf8")),
+				file,
+			);
+			expect(flow.command, "an example names its command").toBeTruthy();
+			const { session, failed } = await runFlow(t.discord, flow);
+			expect(
+				failed && `${failed.text}: ${failed.error}`,
+				"a step failed",
+			).toBeUndefined();
+			const { as, in: channel } = session.current;
+			expect(
+				t.discord.redact(session.transcript(channel, as)),
+			).toMatchSnapshot();
+			site.examples.push({
+				command: flow.command!,
+				...(flow.description && { description: flow.description }),
+				html: draw(session, channel, as),
+			});
+		}, 60_000);
+});

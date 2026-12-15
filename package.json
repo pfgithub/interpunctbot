@@ -25,9 +25,9 @@
 		"knip": "knip --include files,dependencies,unlisted,unresolved,binaries",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
-		"docs:examples": "node scripts/vitest-with-env.mjs DOCS_EXAMPLES_OUT=website/src/generated/examples.json run tests/scenarios/docs-examples.test.ts",
+		"docs:record": "node scripts/vitest-with-env.mjs HELP_SITE_OUT=website/src/generated/discord.json run tests/scenarios/help-site.test.ts",
 		"docs:gen": "tsc && node built/src/bot/main.js --gen-docs website",
-		"website:build": "npm run docs:examples && npm run docs:gen && npm --prefix website ci && npm --prefix website run build && npm --prefix website run check-links"
+		"website:build": "npm run docs:record && npm run docs:gen && npm --prefix website ci && npm --prefix website run build && npm --prefix website run check-links"
 	},
 	"dependencies": {
 		"@discordjs/core": "^2.7.0",

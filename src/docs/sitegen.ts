@@ -13,7 +13,6 @@ import {
 	pagelessCommands,
 	type HelpData,
 } from "./registry";
-import { docsExamples } from "./examples";
 import { exampleProblems } from "./example-check";
 import { parseDG } from "./parse-dg";
 import { dgToMD, slashPlainText } from "./dg";
@@ -24,6 +23,8 @@ import {
 	slashFormOfTextCommand,
 } from "./slashforms";
 import { log } from "../observability/log";
+import { appPath } from "../paths";
+import { ownGet } from "../lib/safekeys";
 import { helpIndex } from "./help-index";
 import { SETTINGS_AREAS } from "../bot/features/settings/home";
 
@@ -336,56 +337,33 @@ function dgToSiteInline(dg: string): string {
 		.trim();
 }
 
-// ------------------------------------------------------------------ recorded examples
+// ------------------------------------------------------------------ help as Discord shows it
 
-/** Recorded by tests/scenarios/docs-examples.test.ts (website/src/generated/examples.json). */
-export type RecordedExample = {
-	command: string;
-	setup: string[];
-	form: "slash" | "text";
-	input: string;
-	reply: {
-		content: string;
-		embeds: {
-			title?: string;
-			description?: string;
-			fields?: { name: string; value: string }[];
-		}[];
-		buttons: string[];
-		ephemeral: boolean;
-	};
+/**
+ * Recorded by tests/scenarios/help-site.test.ts (website/src/generated/discord.json): the
+ * panel /help sends for each topic page, and the example flows (demo/flows/examples/), as
+ * HTML drawn by the demo's renderer, which public/discord.css styles.
+ */
+export type HelpSite = {
+	panels: Record<string, string>;
+	examples: { command: string; description?: string; html: string }[];
 };
 
-/** "/set prefix to:!" → the command with Discord-style option chips; text commands as typed. */
-function exampleInputHTML(ex: RecordedExample): string {
-	if (ex.form === "text") return mentionChips(escapeHTML(ex.input));
-	return `<span class="ip-slash-input">${ex.input
-		.split(" ")
-		.map((w) => {
-			const m = /^(\w+):(.*)$/.exec(w);
-			// both groups are non-optional
-			return m
-				? `<span class="ip-opt"><span class="ip-opt-name">${escapeHTML(m[1]!)}</span><span class="ip-opt-value">${escapeHTML(m[2]!)}</span></span>`
-				: escapeHTML(w);
-		})
-		.join(" ")}</span>`;
+/** demo/ui/discord.css scoped to .ip-discord, so it styles nothing else on the website. */
+function scopedDiscordCSS(css: string): string {
+	return (
+		".ip-discord {\n" +
+		css.replace(/^:root \{/m, "& {") +
+		"\n\tpadding: 12px 0;\n\tborder-radius: 8px;\n\tmargin: 1em 0;\n" +
+		"\t.msg-tools {\n\t\tdisplay: none;\n\t}\n}\n"
+	);
 }
 
-function recordedExampleHTML(ex: RecordedExample, bothForms: boolean): string {
-	const setup = ex.setup.length
-		? `<p class="ip-setup">${ex.setup.map((s) => escapeHTML(s)).join("<br>")}</p>`
+function exampleHTML(ex: HelpSite["examples"][number]): string {
+	const setup = ex.description
+		? `<p class="ip-setup">${escapeHTML(ex.description)}</p>`
 		: "";
-	const embeds = ex.reply.embeds
-		.map(
-			(e) =>
-				`<div class="ip-embed">${e.title ? `<div class="ip-embed-title">${discordMarkdownToHTML(e.title)}</div>` : ""}${e.description ? `<div>${discordMarkdownToHTML(e.description)}</div>` : ""}${(e.fields ?? []).map((f) => `<div class="ip-embed-field"><strong>${discordMarkdownToHTML(f.name)}</strong><br>${discordMarkdownToHTML(f.value)}</div>`).join("")}</div>`,
-		)
-		.join("");
-	const buttons = ex.reply.buttons.length
-		? `<div class="ip-buttons">${ex.reply.buttons.map((b) => `<span class="ip-button">${escapeHTML(b)}</span>`).join("")}</div>`
-		: "";
-	const bot = `<div class="ip-msg ip-msg-bot"><div class="ip-avatar"></div><div><span class="ip-author ip-bot">inter·punct <span class="ip-bottag">BOT</span></span>${ex.reply.ephemeral ? ` <span class="ip-ephemeral">only you can see this</span>` : ""}<div class="ip-content">${discordMarkdownToHTML(ex.reply.content)}</div>${embeds}${buttons}</div></div>`;
-	return `<div class="ip-example" data-form="${bothForms ? ex.form : "any"}">${setup}<div class="ip-msg ip-msg-you"><div class="ip-avatar"></div><div><span class="ip-author">you</span><div class="ip-content">${exampleInputHTML(ex)}</div></div></div>${bot}</div>`;
+	return `<div class="ip-example">${setup}${ex.html}</div>`;
 }
 
 // ------------------------------------------------------------------ pages
@@ -410,7 +388,7 @@ function frontmatter(p: {
 function commandPage(
 	name: string,
 	help: HelpData,
-	examples: RecordedExample[],
+	examples: HelpSite["examples"],
 ): string {
 	const slash = slashFormOf(name);
 	const parts: string[] = [];
@@ -452,10 +430,7 @@ function commandPage(
 			? dgToSite(ex.custom).trim()
 			: `<div class="ip-example">${exampleMessage("you", "ip!" + plainBrackets(dgToSiteRaw(ex.in)))}${exampleMessage("bot", plainBrackets(dgToSiteRaw(ex.out)))}</div>`,
 	);
-	const bothForms =
-		examples.some((e) => e.form === "slash") &&
-		examples.some((e) => e.form === "text");
-	const recorded = examples.map((e) => recordedExampleHTML(e, bothForms));
+	const recorded = examples.map(exampleHTML);
 	if (recorded.length || handwritten.length) {
 		parts.push(
 			"## Examples\n\n" +
@@ -581,14 +556,11 @@ function tightLists(md: string): string {
 export async function generateSite(outDir: string): Promise<void> {
 	const contentDir = path.join(outDir, "src/content/generated");
 	const generatedDir = path.join(outDir, "src/generated");
-	let examples: RecordedExample[] = [];
+	let recordedSite: HelpSite = { panels: {}, examples: [] };
 	try {
-		examples = JSON.parse(
-			await fs.readFile(
-				path.join(generatedDir, "examples.json"),
-				"utf-8",
-			),
-		) as RecordedExample[];
+		recordedSite = JSON.parse(
+			await fs.readFile(path.join(generatedDir, "discord.json"), "utf-8"),
+		) as HelpSite;
 	} catch (e) {
 		if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
 	}
@@ -613,9 +585,10 @@ export async function generateSite(outDir: string): Promise<void> {
 			? commandPage(
 					cmd.name,
 					cmd.help,
-					examples.filter((e) => e.command === cmd.name),
+					recordedSite.examples.filter((e) => e.command === cmd.name),
 				)
-			: dgToSite(page.body) +
+			: // the panel /help sends, as recorded; the page's text without a recording
+				(ownGet(recordedSite.panels, docsPath) ?? dgToSite(page.body)) +
 				inDiscord(page.panel) +
 				moreSection(page.more);
 		// the page title is the frontmatter title; drop a leading duplicate heading
@@ -713,8 +686,22 @@ export async function generateSite(outDir: string): Promise<void> {
 		{ title: "more", collapsed: true, items: rest.map((k) => item([k])) },
 	];
 	await fs.mkdir(generatedDir, { recursive: true });
-	// the same index /help suggests from (src/docs/help-index.ts), for the website's search
 	await fs.mkdir(path.join(outDir, "public"), { recursive: true });
+	// the recorded panels' and examples' styles and the bot's emojis they show
+	await fs.writeFile(
+		path.join(outDir, "public", "discord.css"),
+		scopedDiscordCSS(
+			await fs.readFile(appPath("demo/ui/discord.css"), "utf-8"),
+		),
+	);
+	await fs.cp(
+		appPath("config/emojis/images"),
+		path.join(outDir, "public", "emojis"),
+		{
+			recursive: true,
+		},
+	);
+	// the same index /help suggests from (src/docs/help-index.ts), for the website's search
 	await fs.writeFile(
 		path.join(outDir, "public", "help-index.json"),
 		JSON.stringify(
@@ -775,7 +762,7 @@ export async function generateSite(outDir: string): Promise<void> {
 			"sitegen: slash descriptions with docs markup:\n" +
 				markup.join("\n"),
 		);
-	// every command has an example (hand-written, or recorded from src/docs/examples.ts)
+	// every command has an example (hand-written, or an example flow in demo/flows/examples/)
 	const noExample = exampleProblems({
 		commands: Object.values(globalCommandHelp).map(({ name, help }) => ({
 			name,
@@ -791,7 +778,7 @@ export async function generateSite(outDir: string): Promise<void> {
 				body: page.body,
 				hidden: page.hidden,
 			})),
-		recorded: docsExamples.map((e) => e.command),
+		recorded: recordedSite.examples.map((e) => e.command),
 	});
 	if (noExample.length)
 		throw new Error(

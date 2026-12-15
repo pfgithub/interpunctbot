@@ -278,7 +278,7 @@ interpunct.info → Run workflow → `ref`). Pushes to `main` only build and lin
 
 ```
 npm run website:build   # the whole build → website/dist:
-                        #   docs:examples  run the examples against the real bot (test harness)
+                        #   docs:record    record help's panels and examples on the bot (test harness)
                         #   docs:gen       generate the pages from the bot's code
                         #   then npm ci, astro build + Pagefind, link checker
 nix build .#website     # the same with Nix → result/

@@ -241,6 +241,11 @@ export type Flow = {
 	name: string;
 	description?: string;
 	world?: World;
+	/**
+	 * an example (demo/flows/examples/): the command whose website page shows how the
+	 * channel ends up (tests/scenarios/help-site.test.ts)
+	 */
+	command?: string;
 	/** the flow pings @everyone/@here or a role on purpose (tests fail on these otherwise) */
 	allowPings?: boolean;
 	/** steps, and pairs of a user story's before and after steps */

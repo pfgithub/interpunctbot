@@ -1,0 +1,13 @@
+{
+	"name": "Example: slowmode set",
+	"command": "slowmode set",
+	"description": "You have Manage Channels.",
+	"world": { "users": [{ "name": "you", "owner": true }] },
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!slowmode set {#general} 5s"
+		}
+	]
+}
