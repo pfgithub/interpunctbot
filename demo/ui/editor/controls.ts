@@ -78,14 +78,23 @@ function hex(n: unknown): string {
 		: "#5865f2";
 }
 
+/** A value as a text box shows it: a string as it is, anything else as JSON. */
+function shown(x: unknown): string {
+	if (x == null) return "";
+	return typeof x === "string" ? x : JSON.stringify(x);
+}
+
+/** Whether a check field is ticked: its flag's bit, else on unless false (`on`), else true. */
+function isChecked(f: Extract<Field, { kind: "check" }>, v: unknown): boolean {
+	if (f.bit) return (((v as number | undefined) ?? 0) & f.bit) !== 0;
+	return f.on ? v !== false : v === true;
+}
+
 /** Field `f`'s control (the `i`th in the popover) for `node`'s value. */
 export function control(f: Field, i: number, node: unknown): string {
 	const v = valueAt(f.k, node);
 	const attr = `data-f="${i}"`;
-	const str = (x: unknown) =>
-		escapeHtml(
-			x == null ? "" : typeof x === "string" ? x : JSON.stringify(x),
-		);
+	const str = (x: unknown) => escapeHtml(shown(x));
 	switch (f.kind) {
 		case "text":
 			return `<input type="text" ${attr} value="${str(v)}"${f.max ? ` maxlength="${f.max}"` : ""} placeholder="${str(f.placeholder)}">`;
@@ -96,12 +105,7 @@ export function control(f: Field, i: number, node: unknown): string {
 		case "emoji":
 			return `<input type="text" ${attr} value="${str(emojiText(v))}" placeholder="👋 or <:name:id>">`;
 		case "check": {
-			const on = f.bit
-				? ((v as number | undefined) ?? 0) & f.bit
-				: f.on
-					? v !== false
-					: v === true;
-			return `<input type="checkbox" ${attr}${on ? " checked" : ""}>`;
+			return `<input type="checkbox" ${attr}${isChecked(f, v) ? " checked" : ""}>`;
 		}
 		case "choice": {
 			const cur =
@@ -112,9 +116,10 @@ export function control(f: Field, i: number, node: unknown): string {
 			const cur = typeof v === "number" ? v : undefined;
 			const custom =
 				cur !== undefined && !ACCENTS.some(([c]) => c === cur);
-			const swatch = (c: number | "none", name: string) =>
-				`<button type="button" class="swatch${c === "none" ? " none" : ""}${(c === "none" ? cur === undefined : c === cur) ? " on" : ""}" ${attr} data-color="${c}" title="${name}"${c === "none" ? "" : ` style="--c:${hex(c)}"`}></button>`;
-			return `<div class="swatches">${swatch("none", "None")}${ACCENTS.map(([c, name]) => swatch(c, name)).join("")}<label class="swatch custom${custom ? " on" : ""}" title="Custom colour"${custom ? ` style="--c:${hex(cur)}"` : ""}><input type="color" ${attr} value="${hex(cur)}"></label></div>`;
+			const swatch = (c: number, name: string) =>
+				`<button type="button" class="swatch${c === cur ? " on" : ""}" ${attr} data-color="${c}" title="${name}" style="--c:${hex(c)}"></button>`;
+			const none = `<button type="button" class="swatch none${cur === undefined ? " on" : ""}" ${attr} data-color="none" title="None"></button>`;
+			return `<div class="swatches">${none}${ACCENTS.map(([c, name]) => swatch(c, name)).join("")}<label class="swatch custom${custom ? " on" : ""}" title="Custom colour"${custom ? ` style="--c:${hex(cur)}"` : ""}><input type="color" ${attr} value="${hex(cur)}"></label></div>`;
 		}
 		case "list": {
 			const list = (v as Json[] | undefined) ?? [];
