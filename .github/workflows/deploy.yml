@@ -3,7 +3,7 @@
 #
 # Runs on demand (Actions → Deploy → Run workflow: pick the branch, optionally a commit on it)
 # and on pushes to the `production` branch. Never on pushes to main. The commit must be on
-# main or production. The test suite runs on it first; then the `deploy` job, in the
+# main or production. The test suite (with the NixOS VM tests) runs on it first; then the `deploy` job, in the
 # `production` environment (where the owner can require an approval), sends `git archive` of
 # the commit over SSH to the server's forced-command deploy script (nix/deploy.nix): it
 # builds `.#interpunct`, switches, waits for every shard to be connected, and rolls back

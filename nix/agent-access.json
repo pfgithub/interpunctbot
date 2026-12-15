@@ -1,0 +1,5 @@
+{
+	"port": 8091,
+	"pathPrefix": "ssh-tunnel",
+	"sessionKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFFLz7tHkkHJZbIk4YTgsSLqYcpNVk7afP/o1n8VqMzi claude-cloud-session-interpunct-test"
+}
