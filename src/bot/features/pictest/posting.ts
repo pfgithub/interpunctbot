@@ -1,6 +1,7 @@
 // Posting a picture to see what Discord makes of it, and asking Discord to refresh signed
 // links: on the bot's own REST client, so the reports show what Discord sent back.
 
+import { sleep } from "../../../lib/sleep";
 import { ComponentType, MessageFlags } from "discord-api-types/v10";
 import type { Bot } from "../../app";
 import { signature } from "./links";
@@ -58,7 +59,7 @@ export async function postAndReport(
 ): Promise<string[]> {
 	const sent: Sent[] = [];
 	for (const p of posts) sent.push(await p());
-	await new Promise((r) => setTimeout(r, LOAD_WAIT_MS));
+	await sleep(LOAD_WAIT_MS);
 	const lines: string[] = [];
 	for (const s of sent) {
 		if ("error" in s) {
