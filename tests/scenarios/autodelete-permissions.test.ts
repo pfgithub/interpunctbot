@@ -5,7 +5,12 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
-import { addRuleSteps, type RuleParts } from "../harness/autodelete";
+import {
+	addRuleSteps,
+	storedDeleteRule,
+	storedRules,
+	type RuleParts,
+} from "../harness/autodelete";
 import { ROUTES } from "../harness/route-names";
 import {
 	ALL_PERMISSIONS,
@@ -216,4 +221,44 @@ describe("autodelete without permission", () => {
 			"CANCELED",
 		]);
 	}, 30_000);
+
+	it("the bot's own message in a paused channel is deleted and leaves the rule paused", async () => {
+		const s = setup();
+		s.revoke();
+		await t.bot.query(
+			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?) on conflict (id) do update set autodelete = excluded.autodelete",
+			[
+				s.guild.id,
+				JSON.stringify({
+					rules: [
+						storedDeleteRule(1, 1000, {
+							channels: [s.auto.id],
+							pausedIn: [s.auto.id],
+						}),
+					],
+					nextId: 2,
+				}),
+			],
+		);
+		await sleep(100);
+		const start = t.discord.mark();
+		// the bot answers in #auto: its own message matches the rule
+		t.discord.userSends(s.auto, s.member, "ip!invite");
+		await t.discord.waitForBotMessage(s.auto, { after: start });
+		// its own message needs no permission: deleted after the rule's second
+		const del = await t.discord.waitForCall(
+			(c) =>
+				c.route === ROUTES.deleteMessage &&
+				c.params.channel === s.auto.id,
+			{ after: start, timeout: 5000 },
+		);
+		expect(del.status).toBe(204);
+		// the bot still can't delete the member's messages there: still paused
+		expect(await storedRules(t.bot, s.guild.id)).toEqual([
+			storedDeleteRule(1, 1000, {
+				channels: [s.auto.id],
+				pausedIn: [s.auto.id],
+			}),
+		]);
+	});
 });

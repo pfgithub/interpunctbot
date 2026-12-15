@@ -2,12 +2,12 @@
 // banned, if the bot can.
 
 import { hasPermissions } from "../../../lib/permissions";
-import type * as d from "discord-api-types/v10";
+import type { MemberAddPayload } from "../../framework";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import type { BackgroundCtx, GuildLookup } from "../../framework";
 import { loadAutobanWords } from "./storage";
 import { shownName } from "../../../lib/shown-name";
-import type { GuildId, RoleId, UserId } from "../../../lib/snowflake";
+import type { GuildId } from "../../../lib/snowflake";
 
 /** Whether the bot has Ban Members on the server (undefined: it can't tell). */
 export function botCanBan(
@@ -23,13 +23,12 @@ export function botCanBan(
  * Members).
  */
 export async function autobanOnJoin(
-	member: d.GatewayGuildMemberAddDispatchData,
+	member: MemberAddPayload,
 	ctx: BackgroundCtx,
 ): Promise<void> {
 	const guildId = ctx.guild.id;
-	// the gateway's payload: its ids enter here
-	const userId = member.user.id as UserId;
-	const roles = member.roles as RoleId[];
+	const userId = member.user.id;
+	const roles = member.roles;
 	// Discord's display name: nickname, else global name, else username
 	const name = shownName({
 		nick: member.nick,

@@ -5,8 +5,13 @@
 // menu privately. This file imports nothing of the tickets feature, which imports it.
 
 import type { RoleView } from "../../../transport/guilds";
-import { select, type GuildLookup, type Select } from "../../framework";
-import { MAX_SELECT_OPTIONS, rankRoleIds } from "./ranks";
+import {
+	MAX_SELECT_OPTIONS,
+	select,
+	type GuildLookup,
+	type Select,
+} from "../../framework";
+import { rankRoleIds } from "./ranks";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import type { GuildId, RoleId } from "../../../lib/snowflake";
 

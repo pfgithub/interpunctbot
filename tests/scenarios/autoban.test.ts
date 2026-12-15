@@ -176,6 +176,36 @@ describe("autoban", () => {
 		expect(listed()).toEqual(all.slice(25, 29));
 	});
 
+	it("a list longer than a message can hold: the page's words, and how many more", async () => {
+		// 900 words of six characters: the whole list would be past 4000 characters
+		const all = Array.from(
+			{ length: 900 },
+			(_, i) => `w${String(i).padStart(5, "0")}`,
+		);
+		const s = await seeded({ autoban: JSON.stringify(all) });
+		const panel = await Panel.open(
+			t.discord,
+			s.channel,
+			s.owner,
+			"ip!autoban",
+		);
+		expect(panel.text).toContain("**900 words:** `w00000` · `w00001` · ");
+		expect(panel.text).toContain("`w00024` · and 875 more");
+		expect(panel.text).not.toContain("w00025");
+		await panel.press("Next");
+		expect(panel.text).toContain("`w00025` · ");
+		expect(panel.text).toContain("`w00049` · and 875 more");
+	});
+
+	it("a word added again in other letter case is kept once, as first written", async () => {
+		const s = await play([
+			{ as: "owner", in: "general", slash: "autoban" },
+			{ click: "Add words" },
+			{ submit: { "Words, one per line": "Free Nitro\nfree nitro" } },
+		]);
+		expect(await words(s.guild.id)).toEqual(["Free Nitro"]);
+	}, 60_000);
+
 	it("who may: Manage Server and Ban Members", async () => {
 		const s = await play([
 			{ as: "member", in: "general", slash: "autoban" },

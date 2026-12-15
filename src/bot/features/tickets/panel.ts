@@ -731,20 +731,22 @@ async function setPart(
 	part: Part,
 	v: string[],
 ): Promise<Update<State, Msg>> {
-	// the channel and role menus' values are ids of those kinds
-	const channel = v[0] as ChannelId | undefined;
-	const roles = v as RoleId[];
 	switch (part) {
-		case "category":
+		case "category": {
+			const channel = ctx.input?.channels()[0];
 			return channel
 				? await saveConfig(ctx, (m) => void (m.category = channel))
 				: {};
-		case "transcripts":
+		}
+		case "transcripts": {
+			const channel = ctx.input?.channels()[0];
 			return await saveConfig(ctx, (m) => {
 				if (channel) m.transcripts = channel;
 				else delete m.transcripts;
 			});
+		}
 		case "staff": {
+			const roles = ctx.input?.roles() ?? [];
 			const vetted = vetStoredText(
 				ctx,
 				staffPingText(roles),
@@ -930,7 +932,7 @@ async function postButton(
 ): Promise<Update<State, Msg>> {
 	if (!ctx.input?.fields.has("label")) return { modal: postForm(state) };
 	// the channel menu's value
-	const channel = ctx.input.chosen("channel")[0] as ChannelId | undefined;
+	const channel = ctx.input.channels("channel")[0];
 	const label = ctx.input.text("label").trim() || "Open a ticket";
 	const box = readBox(ctx.input.text("text"), (t) => t, ["open"]);
 	if ("problem" in box) return { response: warn(box.problem) };

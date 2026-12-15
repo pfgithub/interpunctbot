@@ -113,9 +113,26 @@ const listCommands: Command = command({
 	},
 });
 
-/** The paste's id: the last eight letters or digits in a row (in a link or on their own). */
-function pasteIdOf(url: string): string | undefined {
-	return /^.*([A-Za-z0-9]{8})/.exec(url)?.[1];
+/** A paste's id on pastebin.com: eight letters or digits. */
+const PASTE_ID = /^[A-Za-z0-9]{8}$/;
+
+/**
+ * The paste's id from a pastebin.com link (`pastebin.com/<id>` or `/raw/<id>`, with or
+ * without https:// and Discord's <>), or a bare id; undefined for anything else.
+ */
+function pasteIdOf(typed: string): string | undefined {
+	const text = typed.trim().replace(/^<(.*)>$/, "$1");
+	if (PASTE_ID.test(text)) return text;
+	const url = URL.parse(
+		/^https?:\/\//i.test(text) ? text : "https://" + text,
+	);
+	if (
+		url?.hostname !== "pastebin.com" &&
+		url?.hostname !== "www.pastebin.com"
+	)
+		return undefined;
+	const id = /^\/(?:raw\/)?([^/]+)\/?$/.exec(url.pathname)?.[1];
+	return id !== undefined && PASTE_ID.test(id) ? id : undefined;
 }
 
 /** lists add / lists edit: `<name> <pastebin link>`, both read from the rest of the message. */

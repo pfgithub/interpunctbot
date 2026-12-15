@@ -68,9 +68,14 @@ export class Policy {
 		);
 	}
 
-	/** The allowed route a request is for; `path` as normalizePath gives it. */
+	/**
+	 * The allowed route a request is for; `path` as normalizePath gives it. Its id params
+	 * must be ids as Discord writes them (idParamsFit), so one id has one spelling and one
+	 * rate-cap key.
+	 */
 	match(method: string, path: string): MatchedRoute | undefined {
-		return matchRoute(method, path, this.routes);
+		const m = matchRoute(method, path, this.routes);
+		return m && idParamsFit(m) ? m : undefined;
 	}
 
 	/** Counts the call against its route's rate cap; false if it is over the cap. */
@@ -96,7 +101,16 @@ export class Policy {
 		body: unknown,
 		now = Date.now(),
 	): MessageVerdict {
-		const msg = m.info.message === "interaction" ? messageOf(body) : body;
+		let msg = body;
+		if (m.info.message === "interaction") {
+			const answer = messageOf(body);
+			if (answer === "unknown")
+				return {
+					ok: false,
+					reason: "unknown interaction response type",
+				};
+			msg = answer;
+		}
 		if (!isObject(msg)) return { ok: true, pingsDropped: false };
 		const am = msg.allowed_mentions;
 		if (am == null) {
@@ -116,15 +130,13 @@ export class Policy {
 		if (parse.includes("roles"))
 			return { ok: false, reason: "allowed_mentions.parse roles" };
 		const roles = am.roles ?? [];
-		if (!Array.isArray(roles))
+		if (!Array.isArray(roles) || !roles.every((r) => typeof r === "string"))
 			return { ok: false, reason: "bad allowed_mentions.roles" };
 
 		const text = pingableText(msg);
 		const pingsEveryone =
 			parse.includes("everyone") && /@(everyone|here)/.test(text);
-		const pingsRole = roles.some(
-			(r) => typeof r === "string" && text.includes(`<@&${r}>`),
-		);
+		const pingsRole = roles.some((r) => text.includes(`<@&${r}>`));
 		if (!pingsEveryone && !pingsRole)
 			return { ok: true, pingsDropped: false };
 		const where = this.capKey(m);
@@ -153,13 +165,41 @@ export class Policy {
 }
 
 /**
+ * A path of RFC 3986's path characters only (unreserved, percent-encoded, sub-delims, ":"
+ * and "@"). Anything else ("#", "?", spaces, "\\", non-ASCII) an HTTP client may cut at
+ * or rewrite, so Discord could see another route than the one checked.
+ */
+const PATH_CHARS = /^(?:[A-Za-z0-9\-._~!$&'()*+,;=:@/]|%[0-9A-Fa-f]{2})*$/;
+
+/** A snowflake as Discord writes it: no leading zero, no escapes, at most 20 digits. */
+const ID = /^[1-9]\d{0,19}$/;
+
+/**
+ * Whether a matched route's params are ids where they name one. Not ids: an interaction or
+ * webhook token, a reaction's emoji (its name, or name:id) and a webhook message's
+ * "@original" (the interaction's first answer).
+ */
+function idParamsFit(m: MatchedRoute): boolean {
+	return Object.entries(m.params).every(([name, value]) => {
+		if (name === "token") return true;
+		if (name === "emoji" && m.template.includes("/reactions/")) return true;
+		if (
+			name === "message" &&
+			value === "@original" &&
+			m.template.startsWith("/webhooks/")
+		)
+			return true;
+		return ID.test(value);
+	});
+}
+
+/**
  * The path without the API prefix and version ("/api/v10/channels/1/messages" →
  * "/channels/1/messages"), with "@" unescaped, or undefined for a malformed path.
  */
 export function normalizePath(rawPath: string): string | undefined {
-	// split always returns at least one part
+	if (!PATH_CHARS.test(rawPath)) return undefined;
 	const p = rawPath
-		.split("?")[0]!
 		.replace(/^\/api(?=\/)/, "")
 		.replace(/^\/v\d+(?=\/)/, "")
 		.replace(/%40/gi, "@");
@@ -198,15 +238,28 @@ function pingableText(msg: Record<string, unknown>): string {
 		: content + "\n" + JSON.stringify(msg.components);
 }
 
-/** The message in an interaction response; only these two response types carry one. */
+/** The interaction response types the bot sends; it has no use for the others. */
+const T = InteractionResponseType;
+const ANSWER_TYPES = new Set<unknown>([
+	T.ChannelMessageWithSource,
+	T.DeferredChannelMessageWithSource,
+	T.DeferredMessageUpdate,
+	T.UpdateMessage,
+	T.ApplicationCommandAutocompleteResult,
+	T.Modal,
+]);
+
+/**
+ * The message in an interaction response (only ChannelMessageWithSource and UpdateMessage
+ * carry one), undefined for the other types the bot sends, or "unknown" for a body that
+ * isn't one of those (another type, or a type that isn't a number).
+ */
 function messageOf(body: unknown): unknown {
-	if (
-		!isObject(body) ||
-		(body.type !== InteractionResponseType.ChannelMessageWithSource &&
-			body.type !== InteractionResponseType.UpdateMessage)
-	)
-		return undefined;
-	return body.data;
+	if (!isObject(body) || !ANSWER_TYPES.has(body.type)) return "unknown";
+	return body.type === T.ChannelMessageWithSource ||
+		body.type === T.UpdateMessage
+		? body.data
+		: undefined;
 }
 
 function isObject(v: unknown): v is Record<string, unknown> {

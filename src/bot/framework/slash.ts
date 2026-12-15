@@ -6,6 +6,7 @@ import type { Command } from "./command";
 import { permissionBit } from "./requires";
 import type { FeatureRegistry } from "./feature";
 import { truncate } from "../../lib/text";
+import { MAX_SLASH_DESCRIPTION } from "./limits";
 
 export type SlashPayload = {
 	type: d.ApplicationCommandType.ChatInput;
@@ -95,9 +96,9 @@ function localizationFields(
 	};
 }
 
-/** A slash description: plain text, at most 100 characters (Discord's limit). */
+/** A slash description: plain text, cut to Discord's limit. */
 function clamp(text: string): string {
-	return truncate(text, 100);
+	return truncate(text, MAX_SLASH_DESCRIPTION);
 }
 
 function argOptions(cmd: Command): d.APIApplicationCommandBasicOption[] {

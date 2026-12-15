@@ -67,19 +67,22 @@ describe("ctx.collect", () => {
 		s.end();
 	});
 
-	it("ends by itself after `time`", async () => {
+	it("ends by itself after `afterMs`", async () => {
 		const ctx = testCtx();
-		const c = ctx.collect.messages({ time: 5, on: () => {} });
+		const c = ctx.collect.messages({ ends: { afterMs: 5 }, on: () => {} });
 		await c.done;
 		expect(ctx.collectors.size).toBe(0);
 	});
 
-	it("`endIn` ends it that long from now, instead of at `time` or after `idle`", async () => {
+	it("`endIn` ends it that long from now, instead of after `afterMs` or `idleMs`", async () => {
 		vi.useFakeTimers();
 		try {
 			const ctx = testCtx({ channelId: "2" });
 			let ended = false;
-			const timed = ctx.collect.messages({ time: 1000, on: () => {} });
+			const timed = ctx.collect.messages({
+				ends: { afterMs: 1000 },
+				on: () => {},
+			});
 			void timed.done.then(() => (ended = true));
 			await vi.advanceTimersByTimeAsync(800);
 			// the window starts now: 500 ms from here, past the 1000 it had
@@ -90,7 +93,10 @@ describe("ctx.collect", () => {
 			expect(ended).toBe(true);
 
 			// an idle collector: arrivals no longer push the end back
-			const idle = ctx.collect.messages({ idle: 300, on: () => {} });
+			const idle = ctx.collect.messages({
+				ends: { idleMs: 300 },
+				on: () => {},
+			});
 			let idleEnded = false;
 			void idle.done.then(() => (idleEnded = true));
 			idle.endIn(500);

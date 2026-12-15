@@ -112,7 +112,7 @@ async function play(
 	ctx.count("message_content", "word_game");
 	let guessed = false;
 	const collector = ctx.collect.messages({
-		time: GUESS_MS,
+		ends: { afterMs: GUESS_MS },
 		async on(msg) {
 			if (guessed || msg.content.toLowerCase() !== word.toLowerCase())
 				return;

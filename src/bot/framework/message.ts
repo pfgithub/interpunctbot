@@ -9,7 +9,16 @@
 // position in the message, `#<index>#…`; dispatch strips that prefix (stripPosition)
 // before looking anything up.
 
-import { MAX_CONTENT, MAX_CUSTOM_ID, MAX_LABEL } from "./limits";
+import {
+	MAX_CONTENT,
+	MAX_CUSTOM_ID,
+	MAX_LABEL,
+	MAX_ROW_BUTTONS,
+	MAX_ROWS,
+	MAX_SELECT_OPTION_TEXT,
+	MAX_SELECT_OPTIONS,
+	MAX_SELECT_PLACEHOLDER,
+} from "./limits";
 import * as d from "discord-api-types/v10";
 
 export {
@@ -26,6 +35,7 @@ import { wireEmbeds, type Embed } from "./embed";
 import type { ModalItem } from "./modal";
 import { Text, toText } from "./markup";
 import { truncate } from "../../lib/text";
+import { optional } from "../../lib/optional";
 
 type ButtonStyle = "primary" | "secondary" | "success" | "danger";
 /** A plain message's components have custom_ids; an element's may carry its messages. */
@@ -322,55 +332,49 @@ export function wireComponent(
 	};
 }
 
-const SELECT_LIMITS = { options: 25, placeholder: 150, option: 100 };
-
 /** A select menu's JSON, with the custom_id it's sent with (in a message: positioned). */
 export function wireSelect(
 	c: Select<never>,
 	customId: string,
 ): d.APISelectMenuComponent {
-	if ((c.placeholder?.length ?? 0) > SELECT_LIMITS.placeholder)
+	if ((c.placeholder?.length ?? 0) > MAX_SELECT_PLACEHOLDER)
 		throw new Error(
-			`select placeholder longer than ${SELECT_LIMITS.placeholder}`,
+			`select placeholder longer than ${MAX_SELECT_PLACEHOLDER}`,
 		);
 	const common = {
 		custom_id: checkCustomId(customId),
-		...(c.placeholder === undefined ? {} : { placeholder: c.placeholder }),
-		...(c.min === undefined ? {} : { min_values: c.min }),
-		...(c.max === undefined ? {} : { max_values: c.max }),
-		...(c.disabled === undefined ? {} : { disabled: c.disabled }),
-		...(c.required === undefined ? {} : { required: c.required }),
+		...optional("placeholder", c.placeholder),
+		...optional("min_values", c.min),
+		...optional("max_values", c.max),
+		...optional("disabled", c.disabled),
+		...optional("required", c.required),
 	};
 	const ids = (type: d.SelectMenuDefaultValueType, list?: string[]) =>
 		list && { default_values: list.map((id) => ({ id, type })) };
 	const T = d.SelectMenuDefaultValueType;
 	switch (c.type) {
 		case "select":
-			if (c.options.length > SELECT_LIMITS.options)
+			if (c.options.length > MAX_SELECT_OPTIONS)
 				throw new Error(
-					`more than ${SELECT_LIMITS.options} select options`,
+					`more than ${MAX_SELECT_OPTIONS} select options`,
 				);
 			return {
 				type: d.ComponentType.StringSelect,
 				...common,
 				options: c.options.map((o) => {
 					for (const v of [o.label, o.value, o.description ?? ""])
-						if (v.length > SELECT_LIMITS.option)
+						if (v.length > MAX_SELECT_OPTION_TEXT)
 							throw new Error(
-								`select option longer than ${SELECT_LIMITS.option}: ${v}`,
+								`select option longer than ${MAX_SELECT_OPTION_TEXT}: ${v}`,
 							);
 					return {
 						label: o.label,
 						value: o.value,
-						...(o.description === undefined
-							? {}
-							: { description: o.description }),
+						...optional("description", o.description),
 						...(o.emoji === undefined
 							? {}
 							: { emoji: wireEmoji(o.emoji) }),
-						...(o.default === undefined
-							? {}
-							: { default: o.default }),
+						...optional("default", o.default),
 					};
 				}),
 			};
@@ -403,9 +407,7 @@ export function wireSelect(
 				type: d.ComponentType.ChannelSelect,
 				...common,
 				...ids(T.Channel, c.defaults),
-				...(c.channelTypes === undefined
-					? {}
-					: { channel_types: c.channelTypes }),
+				...optional("channel_types", c.channelTypes),
 			} as d.APIChannelSelectComponent;
 	}
 }
@@ -435,10 +437,11 @@ function uploadName(f: Upload): string {
 export function wireMessage(msg: LegacyMessage): WireMessage {
 	const text = msg.text ?? new Text("");
 	const rows = msg.rows ?? [];
-	if (rows.length > 5) throw new Error("more than 5 component rows");
+	if (rows.length > MAX_ROWS)
+		throw new Error(`more than ${MAX_ROWS} component rows`);
 	for (const row of rows)
 		if (
-			row.length > 5 ||
+			row.length > MAX_ROW_BUTTONS ||
 			(row.length > 1 && row.some((c) => c.type !== "button"))
 		)
 			throw new Error("a row has up to 5 buttons, or one select menu");
@@ -477,7 +480,7 @@ export function wireAttachments(
 	return files.map((f, id) => ({
 		id,
 		filename: uploadName(f),
-		...(f.description === undefined ? {} : { description: f.description }),
+		...optional("description", f.description),
 	}));
 }
 
@@ -509,10 +512,8 @@ function wirePoll(p: Poll): d.RESTAPIPoll {
 				},
 			};
 		}),
-		...(p.hours === undefined ? {} : { duration: p.hours }),
-		...(p.multiselect === undefined
-			? {}
-			: { allow_multiselect: p.multiselect }),
+		...optional("duration", p.hours),
+		...optional("allow_multiselect", p.multiselect),
 	};
 }
 
@@ -524,6 +525,6 @@ export function wireFiles(msg: { files?: readonly Upload[] }): WireFile[] {
 	return (msg.files ?? []).map((f) => ({
 		name: uploadName(f),
 		data: f.data,
-		...(f.contentType === undefined ? {} : { contentType: f.contentType }),
+		...optional("contentType", f.contentType),
 	}));
 }

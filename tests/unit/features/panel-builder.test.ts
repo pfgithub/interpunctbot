@@ -1,7 +1,7 @@
 // src/bot/features/panels/builder.ts: what each change to the picked button does to the
 // builder's state (label, link, emoji, color, role, its place, removing it).
 
-import { PermissionFlagsBits as P } from "discord-api-types/v10";
+import { ComponentType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import { panelBuilder } from "../../../src/bot/features/panels/builder";
 import type {
@@ -77,6 +77,10 @@ const modal = (fields: Record<string, string>) =>
 		),
 	);
 
+/** A role select's press: what Discord sends with the message's values. */
+const roleSelect = (values: string[]) =>
+	new Input(values, new Map(), {}, ComponentType.RoleSelect);
+
 describe("panel builder: changing the picked button", () => {
 	const cases: [string, number | undefined, BuilderMsg, Input?][] = [
 		["label, nothing picked", undefined, { t: "label" }],
@@ -101,11 +105,21 @@ describe("panel builder: changing the picked button", () => {
 		["color: set", 1, { t: "color", values: ["deny"] }],
 		["color: unknown", 1, { t: "color", values: ["pink"] }],
 		["color, nothing picked", undefined, { t: "color", values: ["deny"] }],
-		["role: set", 2, { t: "role", values: ["10"] }],
-		["role: a link button", 1, { t: "role", values: ["10"] }],
-		["role: none chosen", 0, { t: "role", values: [] }],
-		["role: can't be given", 0, { t: "role", values: ["16"] }],
-		["role: @everyone", 0, { t: "role", values: ["1"] }],
+		["role: set", 2, { t: "role", values: ["10"] }, roleSelect(["10"])],
+		[
+			"role: a link button",
+			1,
+			{ t: "role", values: ["10"] },
+			roleSelect(["10"]),
+		],
+		["role: none chosen", 0, { t: "role", values: [] }, roleSelect([])],
+		[
+			"role: can't be given",
+			0,
+			{ t: "role", values: ["16"] },
+			roleSelect(["16"]),
+		],
+		["role: @everyone", 0, { t: "role", values: ["1"] }, roleSelect(["1"])],
 		["move, nothing picked", undefined, { t: "move", by: 1 }],
 		["move: right", 0, { t: "move", by: 1 }],
 		["move: left", 2, { t: "move", by: -1 }],

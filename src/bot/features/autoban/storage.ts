@@ -8,14 +8,21 @@ const setting = jsonSetting("autoban", arrayOf(string), () => []);
 export const loadAutobanWords = (guildId: string): Promise<string[]> =>
 	setting.load(guildId);
 
-/** Adds the words it doesn't have yet, in one locked change; returns the whole list. */
+/**
+ * Adds the words it doesn't have yet in any letter case (matching ignores case), in one
+ * locked change; returns the whole list.
+ */
 export function addAutobanWords(
 	guildId: string,
 	added: string[],
 ): Promise<string[]> {
 	return setting.update(guildId, (all) => {
-		for (const word of new Set(added))
-			if (!all.includes(word)) all.push(word);
+		const have = new Set(all.map((w) => w.toLowerCase()));
+		for (const word of added) {
+			if (have.has(word.toLowerCase())) continue;
+			have.add(word.toLowerCase());
+			all.push(word);
+		}
 		return [...all];
 	});
 }

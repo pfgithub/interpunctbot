@@ -247,6 +247,22 @@ describe("/autodelete", () => {
 			]);
 		});
 
+		it("a custom time over a year is refused", async () => {
+			const s = setup();
+			const session = s.deliver();
+			await play(session, [
+				open(),
+				{ click: "Add a rule" },
+				{ select: ["auto"], placeholder: "Every channel" },
+				{ select: ["Custom…"], placeholder: "Delete after" },
+				{ submit: { "Delete after": "300000000 years" } },
+			]);
+			expect(shows(session)).toMatchInlineSnapshot(`
+				"inter·punct (only owner, owner used a component):
+				  :warning: A rule can wait at most a year: try a shorter time."
+			`);
+		});
+
 		it("refuses past the server's autodelete limit", async () => {
 			const s = setup({ id: LIMITED });
 			const session = s.deliver();
@@ -261,6 +277,80 @@ describe("/autodelete", () => {
 			`);
 			expect(await storedRules(s.guild.id)).toHaveLength(1);
 		});
+	});
+
+	it("rules with many prefixes show a few of them, and the form takes at most 25", async () => {
+		const s = setup();
+		// an older rule with more prefixes than the form takes, one of them long
+		const prefixes = [
+			"x".repeat(100),
+			...Array.from({ length: 299 }, (_, i) => `p${i}`),
+		];
+		await t.bot.query(
+			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
+			[
+				s.guild.id,
+				JSON.stringify({
+					rules: [
+						storedDeleteRule(1, 1000, {
+							messages: { type: "prefix", prefixes },
+						}),
+						storedDeleteRule(2, 1000, {
+							messages: { type: "prefix", prefixes },
+						}),
+					],
+					nextId: 3,
+				}),
+			],
+		);
+		const session = s.deliver();
+		await play(session, [open()]);
+		expect(shows(session)).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used /autodelete):
+			  ## 🧹 Autodelete
+			  -# 2 rules
+			  Every channel · after 1 second
+			  -# Messages starting with \`xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\` or \`p0\` or \`p1\` and 297 more
+			  Every channel · after 1 second
+			  -# Messages starting with \`xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\` or \`p0\` or \`p1\` and 297 more
+			  [‹ All settings]
+			  [Edit]
+			  [Edit]
+			  [➕ Add a rule]"
+		`);
+		await play(session, [{ click: 2 }]);
+		expect(shows(session)).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /autodelete):
+			  ## Change the rule
+			  **Delete messages in**
+			  -# Channels or categories. None chosen: every channel.
+			  **From**
+			  -# Users, bots or roles. None chosen: anyone.
+			  **Which messages**
+			  -# Starting with \`xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\` or \`p0\` or \`p1\` or \`p2\` or \`p3\` or \`p4\` or \`p5\` or \`p6\` or \`p7\` or \`p8\` or \`p9\` or \`p10\` or \`p11\` or \`p12\` or \`p13\` or \`p14\` or \`p15\` or \`p16\` or \`p17\` or \`p18\` or \`p19\` or \`p20\` or \`p21\` or \`p22\` or \`p23\` and 275 more
+			  **Delete after**
+			  -# How long a message stays.
+			  **Keep the messages of**
+			  -# Members with these roles, like your moderators. None chosen: no one's are kept.
+			  Deletes messages starting with \`xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\` or \`p0\` or \`p1\` and 297 more in every channel after 1 second.
+			  [‹ Cancel] [⏸️ Turn this rule off] [Delete this rule]
+			  ⟨select: Every channel⟩
+			  ⟨select: Anyone⟩
+			  ⟨select: Which messages⟩
+			  [Change]
+			  ⟨select: Delete after⟩
+			  ⟨select: No one⟩
+			  [Save changes]"
+		`);
+		const tooMany = Array.from({ length: 26 }, (_, i) => `!${i}`);
+		await play(session, [
+			{ click: "Change" },
+			{ submit: { "Starting with": tooMany.join("\n") } },
+		]);
+		expect(shows(session)).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: A rule can have at most 25 texts to start with, and you typed 26: put the others in another rule."
+		`);
 	});
 
 	it("stored rules show as cards and open on the rule page; saving one unchanged keeps it", async () => {
