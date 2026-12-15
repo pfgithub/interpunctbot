@@ -1,5 +1,5 @@
 ---
-// The page shell, in the old interpunct.info outline: a Discord-style server sidebar
+// The page shell: a Discord-style server sidebar
 // (banner, # channels, a HELP category whose channels hold their pages like threads),
 // a channel top bar, and the page as the channel's content.
 import { getCollection } from "astro:content";
@@ -42,7 +42,7 @@ const channelName = path === "/" ? "home" : title.toLowerCase();
 	<link rel="stylesheet" href="/discord.css" />
 	<link rel="preload" href="/font/Whitney400.woff" as="font" type="font/woff" crossorigin />
 	<script is:inline>
-		// theme before first paint: dark like Discord (and the old site) unless light was chosen
+		// theme before first paint: dark like Discord unless light was chosen
 		try {
 			if (localStorage.getItem("ip-theme") === "light") document.documentElement.dataset.theme = "light";
 		} catch (e) { /* storage blocked: stay dark */ }

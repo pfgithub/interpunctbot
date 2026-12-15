@@ -1,4 +1,4 @@
-/* interpunct.info: the old site's Discord-like look (docgen/doc/public/style.css), with a
+/* interpunct.info: a Discord-like look (a server's sidebar of channels, messages), with a
    light theme, readable line lengths and a page that scrolls normally. */
 
 @font-face {
@@ -483,7 +483,7 @@ a:hover {
 	font-weight: 600;
 }
 
-/* command references: the old site's black command pill */
+/* command references: a black command pill */
 code.ip-cmd,
 .prose code.ip-cmd {
 	font-family: var(--font);
@@ -590,10 +590,6 @@ a:hover > code.ip-cmd {
 	vertical-align: 2px;
 	text-transform: uppercase;
 }
-.ip-ephemeral {
-	color: var(--text-muted);
-	font-size: 12px;
-}
 .ip-content {
 	overflow-wrap: anywhere;
 }
@@ -603,32 +599,6 @@ a:hover > code.ip-cmd {
 .ip-content pre {
 	margin: 4px 0;
 	white-space: pre-wrap;
-}
-.ip-embed {
-	margin-top: 4px;
-	max-width: 32rem;
-	padding: 8px 12px;
-	border-left: 4px solid var(--background-tertiary);
-	border-radius: 4px;
-	background: var(--background-secondary);
-}
-.ip-embed-title {
-	font-weight: 600;
-	color: var(--header-primary);
-}
-.ip-buttons {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	margin-top: 6px;
-}
-.ip-button {
-	padding: 2px 14px;
-	border-radius: 3px;
-	background: #4e5058;
-	color: #fff;
-	font-size: 14px;
-	font-weight: 500;
 }
 
 /* ------------------------------------------------------------------ search */
@@ -735,8 +705,7 @@ code.ip-cmd {
 	line-height: 1.9;
 }
 .ip-arg,
-.ip-opt-name,
-.ip-opt-value {
+.ip-opt-name {
 	display: inline-block;
 	vertical-align: baseline;
 	line-height: 1.4;
@@ -792,25 +761,15 @@ code.ip-cmd {
 	font-weight: 500;
 	font-style: normal;
 }
-.ip-opt > .ip-arg,
-.ip-opt-value {
+.ip-opt > .ip-arg {
 	margin: 0;
 	border-radius: 0 4px 4px 0;
-}
-.ip-opt-value {
-	background: var(--arg-bg);
 }
 .ip-opt > .ip-arg.ip-optional {
 	box-shadow: inset 0 0 0 1px var(--arg-border);
 }
-.ip-slash-input {
-	line-height: 1.9;
-}
-.ip-example .ip-opt-value {
-	color: var(--text-normal);
-}
 
-/* mentions (@user, @role, #channel): the old site's chip, like Discord's */
+/* mentions (@user, @role, #channel): a chip, like Discord's */
 .mention {
 	padding: 0 2px;
 	border-radius: 3px;

@@ -1,6 +1,6 @@
 # interpunct.info
 
-Astro site in the old interpunct.info outline (Discord-like server sidebar and channel top bar,
+Astro site with a Discord-like outline (server sidebar and channel top bar,
 `src/layouts/Shell.astro`, `src/styles/site.css`), with Pagefind search, deployed to GitHub Pages by `.github/workflows/pages.yml`.
 
 - `src/content/generated/`, `src/generated/`: **generated at build time** from the bot's code
