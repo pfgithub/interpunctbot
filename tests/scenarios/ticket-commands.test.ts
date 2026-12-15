@@ -258,6 +258,40 @@ describe("ticket commands", () => {
 		expect(await stored(s)).toBeTruthy();
 	});
 
+	it("KNOWN BUG: Turn tickets off: a presser who lost Manage Roles since can still answer", async () => {
+		const s = await setup({ stored: {} });
+		const modRole = s.guild.addRole(
+			"mod",
+			Perm.ManageGuild | Perm.ManageChannels | Perm.ManageRoles,
+		);
+		const mod = t.discord.createUser("mod");
+		s.guild.addMember(mod, [modRole]);
+		t.discord.storeInteractionReplies = true;
+		try {
+			const panel = await Panel.open(
+				t.discord,
+				s.config,
+				mod,
+				"ip!ticket",
+			);
+			await panel.press("Turn tickets off");
+			const confirm = new Panel(
+				t.discord,
+				t.discord.botMessagesIn(s.config).at(-1)!,
+				mod,
+			);
+			s.guild.setRolePermissions(
+				modRole,
+				Perm.ManageGuild | Perm.ManageChannels,
+			);
+			await sleep(100);
+			await confirm.press("Turn tickets off");
+		} finally {
+			t.discord.storeInteractionReplies = false;
+		}
+		expect(await stored(s)).toBeUndefined();
+	});
+
 	it("Turn tickets off: only who asked can answer", async () => {
 		const s = await setup({ stored: {} });
 		t.discord.storeInteractionReplies = true;
