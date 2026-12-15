@@ -448,7 +448,9 @@ export class Interactions {
 			throw new Error(
 				`fake-discord: interaction ${interaction.id} has no reply message yet`,
 			);
-		const msg = this.storeReply(interaction.id, reply.data, false, false);
+		const msg = this.storeReply(interaction.id, reply.data, {
+			announce: false,
+		});
 		if (!msg) throw new Error("fake-discord: unknown interaction");
 		this.fake.replyMessages.set(interaction.id, msg);
 		return msg;
@@ -459,11 +461,18 @@ export class Interactions {
 		return this.interactionSources.get(interactionId)?.channel.id;
 	}
 
+	/**
+	 * Stores an interaction's reply as a message in its channel, as Discord does.
+	 * `loading`: the "thinking…" message of a deferral. `announce: false`: no MESSAGE_CREATE
+	 * (a reply the test reads, not one the bot sees arrive).
+	 */
 	storeReply(
 		interactionId: string,
 		data: SentJson,
-		loading = false,
-		announce = true,
+		{
+			loading = false,
+			announce = true,
+		}: { loading?: boolean; announce?: boolean } = {},
 	) {
 		const source = this.interactionSources.get(interactionId);
 		if (!source) return undefined;
