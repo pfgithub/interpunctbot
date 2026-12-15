@@ -650,6 +650,14 @@ const PLAIN = [
 	"prefixes",
 	"custom",
 ] as const;
+/** the presses on one rule: a rule's id after the tag */
+const WITH_ID = ["edit", "delete", "toggle"] as const;
+
+/** A page number or a rule's id from a custom_id part; undefined if it isn't one. */
+function indexOf(text: string | undefined): number | undefined {
+	const n = Number(text);
+	return Number.isInteger(n) && n >= 0 ? n : undefined;
+}
 
 /** The panel with the rules read again, and `more` changed. */
 async function reloaded(
@@ -870,24 +878,16 @@ export const autodeletePanel = element<State, Msg, InServer>({
 				const p = PARTS.find((x) => x === a);
 				return p ? { t: "set", part: p, values: rest } : undefined;
 			}
-			case TAG.page:
-			case TAG.edit:
-			case TAG.delete:
-			case TAG.toggle: {
-				const n = Number(a);
-				if (!Number.isInteger(n) || n < 0) return undefined;
-				if (tag === TAG.page) return { t: "page", to: n };
-				return {
-					t:
-						tag === TAG.edit
-							? "edit"
-							: tag === TAG.delete
-								? "delete"
-								: "toggle",
-					id: n,
-				};
+			case TAG.page: {
+				const n = indexOf(a);
+				return n === undefined ? undefined : { t: "page", to: n };
 			}
 			default: {
+				const withId = WITH_ID.find((k) => TAG[k] === tag);
+				if (withId) {
+					const n = indexOf(a);
+					return n === undefined ? undefined : { t: withId, id: n };
+				}
 				const t = PLAIN.find((k) => TAG[k] === tag);
 				return t ? { t } : undefined;
 			}
