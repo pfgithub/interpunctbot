@@ -28,6 +28,7 @@ import {
 	type Text,
 	type InServer,
 } from "../../framework";
+import { number, object, type Infer } from "../../../db/stored-json";
 import { funOn, sampleLabel, type Topic } from "./topic";
 import { sleep } from "../../../lib/sleep";
 import { plural } from "../../../lib/text";
@@ -35,7 +36,9 @@ import { plural } from "../../../lib/text";
 type Form = "text" | "pickers" | "choices";
 const FORMS: Form[] = ["text", "pickers", "choices"];
 
-type State = { updates: number; followUps: number; forms: number };
+/** As stored (the elements table): how many times each kind of press counted. */
+const STATE = object({ updates: number, followUps: number, forms: number });
+type State = Infer<typeof STATE>;
 /** The presses that carry nothing but what they are. */
 const PLAIN = [
 	"private",
@@ -61,7 +64,9 @@ const TAGS = {
 	submit: "m",
 } as const;
 
+/** How long the thinking presses think before they answer. */
 const THINK_MS = 3000;
+const THINK_SECONDS = THINK_MS / 1000;
 
 const options = (...labels: string[]) =>
 	labels.map((l) => ({ label: l, value: l.toLowerCase() }));
@@ -238,6 +243,7 @@ const after = (ms: number, text: string, visibility: "public" | "private") =>
 
 export const interactionsPanel = element<State, Msg, InServer>({
 	kind: "STYLESPANEL",
+	state: STATE,
 	requires: funOn,
 	encode(msg) {
 		return "form" in msg ? [TAGS[msg.t], msg.form] : [TAGS[msg.t]];
@@ -303,7 +309,7 @@ Updated in place ${String(state.updates)} ${plural(state.updates, "time")} · fo
 				return {
 					response: after(
 						THINK_MS,
-						"This answer came after 3 seconds of thinking.",
+						`This answer came after ${THINK_SECONDS} seconds of thinking.`,
 						"public",
 					),
 				};
@@ -311,7 +317,7 @@ Updated in place ${String(state.updates)} ${plural(state.updates, "time")} · fo
 				return {
 					response: after(
 						THINK_MS,
-						"This private answer came after 3 seconds of thinking.",
+						`This private answer came after ${THINK_SECONDS} seconds of thinking.`,
 						"private",
 					),
 				};
