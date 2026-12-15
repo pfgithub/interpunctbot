@@ -47,7 +47,7 @@ import {
 	startErrorReportRetention,
 } from "../observability/report-error";
 import { startStats } from "../observability/db-stats";
-import { initProcessStats } from "../observability/stats-ipc";
+import { answerStatsRequests } from "../observability/stats-ipc";
 import { flushUsage, startUsage } from "../observability/command-usage";
 import { log, setLogShard } from "../observability/log";
 import * as metrics from "../observability/metrics";
@@ -166,7 +166,7 @@ export function startBot(bot: Bot): void {
 	).unref();
 
 	// ip!stats across bot processes behind the edge (the launcher asks every process)
-	initProcessStats(() => ({
+	answerStatsRequests(() => ({
 		ids: [...gateway.shardIds],
 		guilds: guildState.size,
 		users: guildState.totalMemberCount(),
