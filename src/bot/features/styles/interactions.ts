@@ -28,7 +28,7 @@ import {
 	type Text,
 	type InServer,
 } from "../../framework";
-import { funOn, label, type Topic } from "./topic";
+import { funOn, sampleLabel, type Topic } from "./topic";
 import { sleep } from "../../../lib/sleep";
 import { plural } from "../../../lib/text";
 
@@ -252,7 +252,7 @@ export const interactionsPanel = element<State, Msg, InServer>({
 		return undefined;
 	},
 	render: (state) => ({
-		text: md`${label("interactions", 1, "press the buttons: each answers as a button can")}
+		text: md`${sampleLabel("interactions", 1, "press the buttons: each answers as a button can")}
 **What a button press can answer**
 Updated in place ${String(state.updates)} ${plural(state.updates, "time")} · follow-ups: ${String(state.followUps)} · forms sent: ${String(state.forms)}
 -# The message menu: right-click this message (or tap and hold it), then Apps → interpunct.`,

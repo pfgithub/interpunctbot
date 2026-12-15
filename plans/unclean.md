@@ -3,7 +3,7 @@
 ## 4. Duplication
 
 - **The framework's permission checks** (`roles.ts`, `mentions.ts`, `text.ts`, `requires.ts`) still write the bit test by hand; the features use `lib/permissions.ts` `hasPermissions` and the role order of `lib/role-order.ts` (D).
-- **The same tiny helpers in many places:** markdown escaping in 3 or 4 variants, `manageBot` requires declared 8 times and written inline 21 times, `prefix + command` built 17 different ways. (`sleep` and `plural` have one copy each.)
+- **The same tiny helpers:** features use one of each now: the framework's `escapeMarkdown` (its `escapeDocsText`/`escapeNoPings` and quote lists' `escapeEmphasisOnce` escape on purpose for other things), `manageServer` for the common requirement, `typedCommand` for text a member types, `sleep` and `plural`. Left: the framework's own `beforeCommand(prefix) + …` in `requires.ts`, `notices.ts` and `docs.ts` (D).
 - **Raw numbers where `discord-api-types` has names**: `framework/design.ts` types its design JSON with Discord's component numbers as literal types (the design code's format), and `panels/posted-message.ts` compares them (D, B).
 
 ## 5. Tests
@@ -14,7 +14,7 @@
 
 ## 2. Cryptic abbreviations
 
-- **`Msg`, `md`, `cdn`, `none`, `split`, `label`** are exported from framework or feature modules (none in A's share). Short generic exports read badly at the import site.
+- **`Msg`, `md`, `none`** are exported from the framework (D): short generic exports read badly at the import site. The feature modules' (`cdn`, `fits`, `place`, `square`, `fire`, `label`, panels' `Msg`) are renamed.
 
 # More issues
 

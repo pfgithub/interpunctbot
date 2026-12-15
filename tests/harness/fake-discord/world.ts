@@ -85,7 +85,12 @@ type FakeAttachment = {
 	proxy_url: string;
 };
 /** A custom emoji of a guild (addEmoji). */
-export type FakeEmoji = { id: string; name: string; roles: string[] };
+export type FakeEmoji = {
+	id: string;
+	name: string;
+	roles: string[];
+	animated?: boolean;
+};
 export type FakeMember = {
 	user: FakeUser;
 	roles: string[];
@@ -382,7 +387,7 @@ export function emojiToApi(e: FakeEmoji) {
 		roles: e.roles,
 		require_colons: true,
 		managed: false,
-		animated: false,
+		animated: e.animated ?? false,
 		available: true,
 	};
 }

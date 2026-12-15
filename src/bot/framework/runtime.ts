@@ -133,6 +133,7 @@ export function createFramework({
 				opts.in,
 			),
 		isScheduled: (key) => timedEvents.isScheduled(key),
+		cancelScheduled: (key) => timedEvents.cancelByKey(key),
 		now: () => Date.now(),
 	};
 

@@ -36,6 +36,10 @@ import { plural } from "../../../lib/text";
 
 /** `page`: which 25 words the Remove words menu lists (unset: the first). */
 type State = { words: string[]; page?: number };
+
+const loadState = async (guildId: string): Promise<State> => ({
+	words: await loadAutobanWords(guildId),
+});
 type Msg =
 	| { t: "add" }
 	| { t: "remove"; values: string[] }
@@ -155,7 +159,7 @@ const form = modal<Msg>({
 
 export const autobanPanel = element<State, Msg, InServer>({
 	kind: "AUTOBAN",
-	home: async (ctx) => ({ words: await loadAutobanWords(ctx.guild.id) }),
+	home: (ctx) => loadState(ctx.guild.id),
 	openedBy: { slash: "autoban", text: "autoban" },
 	requires,
 	encode: (msg) => (msg.t === "page" ? ["p", String(msg.page)] : [msg.t[0]!]),
@@ -223,11 +227,9 @@ export const autobanCommand: Command = command({
 	args: {},
 	requires,
 	async run(ctx) {
-		return autobanPanel.create(
-			ctx,
-			{ words: await loadAutobanWords(ctx.guild.id) },
-			{ visibility: "private" },
-		);
+		return autobanPanel.create(ctx, await loadState(ctx.guild.id), {
+			visibility: "private",
+		});
 	},
 });
 
@@ -242,9 +244,7 @@ export const movedCommands: Command[] = [
 
 /** /settings: the page, in place of the pressed message. */
 export async function autobanPage(ctx: GuildCtx): Promise<Response> {
-	return autobanPanel.swapIn(ctx, {
-		words: await loadAutobanWords(ctx.guild.id),
-	});
+	return autobanPanel.swapIn(ctx, await loadState(ctx.guild.id));
 }
 
 export async function autobanSummary(ctx: GuildCtx): Promise<string> {

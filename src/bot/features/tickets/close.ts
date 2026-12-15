@@ -47,6 +47,9 @@ export type TicketCtx = Pick<
 	| "now"
 >;
 
+/** Who closes a ticket: their roles are for the creator check (`creatorCannotClose`). */
+type Closer = { id: string; roles: readonly string[] };
+
 /** How long a closed ticket's channel stays when the server hasn't said. */
 export const DEFAULT_DELETE_AFTER_MS = 60 * 1000;
 
@@ -54,7 +57,7 @@ export const DEFAULT_DELETE_AFTER_MS = 60 * 1000;
 const closing = new Set<string>();
 
 /** What finds a ticket's pending delete (timed_events.key). */
-function deleteKey(channelId: string): string {
+export function deleteKey(channelId: string): string {
 	return "TICKET_DELETE:" + channelId;
 }
 
@@ -118,7 +121,7 @@ function mayClose(
 	ctx: Pick<TicketCtx, "guild" | "guilds">,
 	config: TicketConfig,
 	topic: string,
-	closer: { id: string; roles: readonly string[] },
+	closer: Closer,
 ): boolean {
 	if (
 		!config.creatorCannotClose ||
@@ -144,13 +147,13 @@ export const CREATOR_CANT_CLOSE =
 	"You cannot close your own ticket after sending messages in it.";
 
 /**
- * Closes the ticket in `channelId` as `closer` (`roles`: theirs, for the creator check).
+ * Closes the ticket in `channelId` as `closer`.
  * `inactiveMs`: closed by the autoclose, in the creator's name, after this long unwritten in.
  */
 export async function closeTicket(
 	ctx: TicketCtx,
 	channelId: string,
-	closer: { id: string; roles: readonly string[] },
+	closer: Closer,
 	inactiveMs?: number,
 ): Promise<CloseResult> {
 	if (closing.has(channelId)) return "closing";
@@ -173,7 +176,7 @@ export async function closeTicket(
 async function close(
 	ctx: TicketCtx,
 	channelId: string,
-	closer: { id: string; roles: readonly string[] },
+	closer: Closer,
 	inactiveMs: number | undefined,
 ): Promise<CloseResult> {
 	const config = await loadTicketConfig(ctx.guild.id);

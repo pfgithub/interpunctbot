@@ -37,6 +37,8 @@ import {
 	type Requires,
 	type Response,
 	code,
+	manageServer,
+	typedCommand,
 } from "../../framework";
 import { globalConfig } from "../../../config";
 import { autobanPage, autobanSummary } from "../autoban/panel";
@@ -59,8 +61,6 @@ import {
 	saveUnknownCommandsAudience,
 	type Audience,
 } from "./storage";
-
-const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
 type AreaDef = {
 	id: string;
@@ -389,7 +389,7 @@ export const generalPanel = element<GeneralState, GeneralMsg, InServer>({
 				section<GeneralMsg>(
 					[
 						raw(
-							`**Prefix:** ${inline(s.prefix)}\n-# Typed before text commands, like ${inline(s.prefix + "help")}. Mentioning inter·punct always works too.`,
+							`**Prefix:** ${inline(s.prefix)}\n-# Typed before text commands, like ${inline(typedCommand(s.prefix, "help"))}. Mentioning inter·punct always works too.`,
 						),
 					],
 					button({ label: "Change", on: { t: "prefix" } }),

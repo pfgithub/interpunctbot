@@ -267,6 +267,10 @@ export function testCtx(
 			scheduled.push({ kind, payload, ...o });
 		},
 		isScheduled: async (key) => scheduled.some((e) => e.key === key),
+		cancelScheduled: async (key) => {
+			for (let i = scheduled.length - 1; i >= 0; i--)
+				if (scheduled[i]!.key === key) scheduled.splice(i, 1);
+		},
 		now: () => opts.now ?? 0,
 		random: () => randoms.shift() ?? Math.random(),
 	};

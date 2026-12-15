@@ -29,7 +29,7 @@ In a ticket, the first message has a rank menu: the ranks you pick go to the mem
 
 {Heading|Who can rank}
 - Members with Manage Roles: the roles below their highest role.
-- Members with the roles chosen under "Who can give ranks" in {Command|quickrank}: every rank.
+- Members with the role chosen under "Who can give ranks" in {Command|quickrank}: every rank.
 
 {Interpunct} needs Manage Roles, and its highest role must be above the roles it gives.
 

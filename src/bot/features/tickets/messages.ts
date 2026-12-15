@@ -1,5 +1,5 @@
 // Ticket messages built from the stored settings: what each text may ping is decided when
-// it's set (src/lib/mentions.ts), so these build a Text with exactly those pings.
+// it's set (src/lib/allowed-mentions.ts), so these build a Text with exactly those pings.
 
 import type { TicketConfig, TicketTextKind } from "./storage";
 import {
@@ -110,6 +110,13 @@ export function welcomePost(
 		],
 	};
 }
+
+/** `text` as a Discord quote: "> " before each line. */
+export const quoted = (text: string): string =>
+	text
+		.split("\n")
+		.map((l) => "> " + l)
+		.join("\n");
 
 /** The staff roles' mentions, the staff ping's text. */
 export const staffPingText = (roles: readonly string[]): string =>

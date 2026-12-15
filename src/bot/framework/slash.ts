@@ -120,12 +120,6 @@ export function slashPayloads(
 	const top = new Map<string, SlashPayload>();
 	/** each top-level command's commands (itself, or its subcommands) */
 	const under = new Map<string, Command[]>();
-	const groupPayload = (name: string): SlashPayload => ({
-		type: d.ApplicationCommandType.ChatInput,
-		description: clamp(registry.slashGroups.get(name) ?? ""),
-		default_member_permissions: null,
-		options: [],
-	});
 	for (const [path, cmd] of registry.slash) {
 		const words = path.split(" ");
 		// split always returns at least one part
@@ -150,45 +144,8 @@ export function slashPayloads(
 			});
 			continue;
 		}
-		let parent = top.get(first);
-		if (!parent)
-			top.set(
-				first,
-				(parent = { ...groupPayload(first), ...installFields(cmd) }),
-			);
-		// where a command is offered is the top-level command's: its subcommands agree
-		const install = installFields(cmd);
-		if (
-			JSON.stringify(install.integration_types) !==
-				JSON.stringify(parent.integration_types) ||
-			JSON.stringify(install.contexts) !== JSON.stringify(parent.contexts)
-		)
-			throw new Error(
-				`/${path}: every subcommand of /${first} needs the same install`,
-			);
-		let options: d.APIApplicationCommandOption[] = parent.options;
-		if (words.length === 3) {
-			const second = words[1]!;
-			const groupName = first + " " + second;
-			let group = options.find(
-				(o): o is d.APIApplicationCommandSubcommandGroupOption =>
-					o.type === d.ApplicationCommandOptionType.SubcommandGroup &&
-					o.name === second,
-			);
-			if (!group) {
-				group = {
-					type: d.ApplicationCommandOptionType.SubcommandGroup,
-					name: second,
-					description: clamp(
-						registry.slashGroups.get(groupName) ?? "",
-					),
-					options: [],
-				};
-				options.push(group);
-			}
-			options = group.options ?? [];
-		}
-		options.push({
+		const parent = parentOf(registry, top, path, cmd);
+		subcommandsIn(registry, parent, words).push({
 			type: d.ApplicationCommandOptionType.Subcommand,
 			// the last word: words isn't empty
 			name: words[words.length - 1]!,
@@ -197,16 +154,85 @@ export function slashPayloads(
 			...localizationFields(cmd, describe),
 		});
 	}
-	// a top-level command shows to whoever may use any of its subcommands: their shared
-	// permissions, or everyone when they differ; servers only when every one needs a server
-	for (const [name, payload] of top) {
-		const cmds = under.get(name) ?? [];
-		const seen = new Set(cmds.map(seenBy));
-		const [only] = seen;
-		payload.default_member_permissions =
-			seen.size === 1 && only !== undefined ? only : null;
-		if (cmds.length && cmds.every(serverOnly))
-			payload.contexts = [d.InteractionContextType.Guild];
-	}
+	for (const [name, payload] of top) showTo(payload, under.get(name) ?? []);
 	return top;
+}
+
+/**
+ * The top-level command a subcommand at `path` goes under, made (as a group) if it isn't
+ * yet. Where a command is offered is the top-level command's: its subcommands agree.
+ */
+function parentOf(
+	registry: FeatureRegistry,
+	top: Map<string, SlashPayload>,
+	path: string,
+	cmd: Command,
+): SlashPayload {
+	// split always returns at least one part
+	const first = path.split(" ")[0]!;
+	let parent = top.get(first);
+	if (!parent)
+		top.set(
+			first,
+			(parent = {
+				type: d.ApplicationCommandType.ChatInput,
+				description: clamp(registry.slashGroups.get(first) ?? ""),
+				default_member_permissions: null,
+				options: [],
+				...installFields(cmd),
+			}),
+		);
+	const install = installFields(cmd);
+	if (
+		JSON.stringify(install.integration_types) !==
+			JSON.stringify(parent.integration_types) ||
+		JSON.stringify(install.contexts) !== JSON.stringify(parent.contexts)
+	)
+		throw new Error(
+			`/${path}: every subcommand of /${first} needs the same install`,
+		);
+	return parent;
+}
+
+/**
+ * The options list a subcommand named by `words` goes in: its top-level command's, or
+ * for three words, its subcommand group's (made if it isn't yet).
+ */
+function subcommandsIn(
+	registry: FeatureRegistry,
+	parent: SlashPayload,
+	words: string[],
+): d.APIApplicationCommandOption[] {
+	if (words.length !== 3) return parent.options;
+	const second = words[1]!;
+	let group = parent.options.find(
+		(o): o is d.APIApplicationCommandSubcommandGroupOption =>
+			o.type === d.ApplicationCommandOptionType.SubcommandGroup &&
+			o.name === second,
+	);
+	if (!group) {
+		group = {
+			type: d.ApplicationCommandOptionType.SubcommandGroup,
+			name: second,
+			description: clamp(
+				registry.slashGroups.get(words[0] + " " + second) ?? "",
+			),
+			options: [],
+		};
+		parent.options.push(group);
+	}
+	return group.options ?? [];
+}
+
+/**
+ * A top-level command shows to whoever may use any of its commands: their shared
+ * permissions, or everyone when they differ; servers only when every one needs a server.
+ */
+function showTo(payload: SlashPayload, cmds: Command[]): void {
+	const seen = new Set(cmds.map(seenBy));
+	const [only] = seen;
+	payload.default_member_permissions =
+		seen.size === 1 && only !== undefined ? only : null;
+	if (cmds.length && cmds.every(serverOnly))
+		payload.contexts = [d.InteractionContextType.Guild];
 }

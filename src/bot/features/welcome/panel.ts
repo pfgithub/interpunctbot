@@ -29,6 +29,7 @@ import {
 	escapeNoPings,
 	labelled,
 	layout,
+	MAX_MODAL_TEXT,
 	modal,
 	modalText,
 	openModal,
@@ -40,6 +41,7 @@ import {
 	section,
 	selectInput,
 	setterMentions,
+	storedDesign,
 	textBlock,
 	textInput,
 	textWithMentions,
@@ -54,6 +56,7 @@ import {
 	type Response,
 	type View,
 	cantPostIn,
+	manageServer,
 } from "../../framework";
 import { globalConfig } from "../../../config";
 import { loadMemberMessage, saveMemberMessage, type Which } from "./storage";
@@ -74,6 +77,9 @@ type State = { welcome: Side; goodbye: Side };
 type Msg = { t: "edit" | "save" | "preview"; w: Which } | { t: "settings" };
 
 const WHICH: Which[] = ["welcome", "goodbye"];
+
+/** The preview and Edit message's redone copy ping no one. */
+const NO_PINGS = { parse: [], users: [], roles: [] };
 const TAG = { edit: "e", save: "s", preview: "p", settings: "a" } as const;
 
 const WORDS = {
@@ -102,6 +108,11 @@ function filled(ctx: GuildCtx, message: string): string {
 	});
 }
 
+/** About how many characters of a message's first line a card shows. */
+const GIST_LENGTH = 48;
+/** What a mention counts for in GIST_LENGTH: about as wide as Discord shows one. */
+const MENTION_LENGTH = 12;
+
 /** The start of the message's first line as it would be posted, with inter·punct as the member. */
 function gist(ctx: GuildCtx, message: string): string {
 	const bot = ctx.guilds.botUserId;
@@ -112,19 +123,19 @@ function gist(ctx: GuildCtx, message: string): string {
 			.replace(/^\s*(#{1,3}|-#|[-*]|\d+\.)\s+/, ""),
 		{ mention: bot ? `<@${bot}>` : "@inter·punct", name: "inter·punct" },
 	).trim();
-	// about 48 characters, never cutting a mention in two
+	// about GIST_LENGTH characters, never cutting a mention in two
 	let out = "";
 	let length = 0;
 	for (const piece of line.split(/(<[@#][!&]?\d+>)/)) {
 		const mention = /^<[@#]/.test(piece);
 		// markdown marks are dropped: it's one line of a summary
 		const part = mention ? piece : piece.replace(/[*_~`|>#]/g, "");
-		const size = mention ? 12 : [...part].length;
-		if (length + size > 48) {
+		const size = mention ? MENTION_LENGTH : [...part].length;
+		if (length + size > GIST_LENGTH) {
 			out += mention
 				? ""
 				: [...part]
-						.slice(0, 48 - length)
+						.slice(0, GIST_LENGTH - length)
 						.join("")
 						.trimEnd();
 			return out + " …";
@@ -142,15 +153,8 @@ const ON = 0x23a55a;
 /** One message: a card with its status, the start of its text, Edit, and what's missing. */
 function card(ctx: GuildCtx, w: Which, s: Side) {
 	const words = WORDS[w];
-	const problem = s.channel ? cantPostIn(ctx, s.channel) : undefined;
 	const status = s.message && s.channel ? `<#${s.channel}>` : "Off";
-	const warning = problem
-		? `⚠️ ${problem}`
-		: s.message && !s.channel
-			? "⚠️ No channel: choose one to turn it on"
-			: s.channel && !s.message
-				? "⚠️ No message: write one to turn it on"
-				: undefined;
+	const warning = missing(ctx, s);
 	const accent = warning ? WARNING : s.message && s.channel ? ON : undefined;
 	return container<Msg>(accent === undefined ? {} : { accent }, [
 		section<Msg>(
@@ -165,8 +169,18 @@ function card(ctx: GuildCtx, w: Which, s: Side) {
 			],
 			button({ label: "Edit", on: { t: "edit", w } }),
 		),
-		...(warning ? [textBlock(raw(warning))] : []),
+		...(warning ? [textBlock(raw(`⚠️ ${warning}`))] : []),
 	]);
+}
+
+/** Why the message isn't posted although it has a channel or a text, if it isn't. */
+function missing(ctx: GuildCtx, s: Side): string | undefined {
+	if (s.channel) {
+		const problem = cantPostIn(ctx, s.channel);
+		if (problem) return problem;
+		return s.message ? undefined : "No message: write one to turn it on";
+	}
+	return s.message ? "No channel: choose one to turn it on" : undefined;
 }
 
 async function save(guildId: string, w: Which, s: Side): Promise<void> {
@@ -192,7 +206,7 @@ export const messagesPanel = element<State, Msg, InServer>({
 	kind: "MEMBERMSGS",
 	home: (ctx) => sides(ctx),
 	openedBy: { slash: "msgs setup" },
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	encode: (msg) =>
 		msg.t === "settings" ? [TAG.settings] : [TAG[msg.t], msg.w],
 	decode([tag, w]) {
@@ -257,8 +271,6 @@ export const messagesPanel = element<State, Msg, InServer>({
 	},
 });
 
-const NO_PINGS = { parse: [], users: [], roles: [] };
-
 /** The welcome or goodbye form; its submit goes to the panel or to Edit message's route. */
 function form(w: Which, s: Side, target: { on: Msg } | { customId: string }) {
 	const words = WORDS[w];
@@ -288,7 +300,7 @@ function form(w: Which, s: Side, target: { on: Msg } | { customId: string }) {
 					style: "paragraph",
 					value: code ?? (s.message || words.start),
 					required: false,
-					maxLength: 4000,
+					maxLength: MAX_MODAL_TEXT,
 				}),
 			}),
 			modalText(
@@ -333,12 +345,12 @@ function readForm(
 async function loadSide(ctx: Ctx, guildId: string, w: Which): Promise<Side> {
 	const m = await loadMemberMessage(guildId, w);
 	if (!m) return { channel: undefined, message: "" };
-	const design = m.design ? checkDesign(m.design) : undefined;
+	const design = storedDesign(m.design);
 	return {
 		channel: channelOf(m, ctx.guilds, guildId),
 		message: m.message,
 		...(m.mentions ? { mentions: m.mentions } : {}),
-		...(design && typeof design !== "string" ? { design } : {}),
+		...(design ? { design } : {}),
 	};
 }
 
@@ -353,7 +365,7 @@ export const messagesCommand: Command = command({
 		noExamples: "The panel is interactive: see the guide above.",
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	async run(ctx) {
 		return messagesPanel.create(ctx, await sides(ctx), {
 			visibility: "private",
@@ -432,11 +444,9 @@ export async function memberMessageEditor(
 	m: FetchedMessage,
 ): Promise<Response | undefined> {
 	if (!ctx.guild || m.authorId !== ctx.guilds.botUserId) return undefined;
-	const denied = await checkRequires(
-		{ guild: true, runner: ["manage_server"] },
-		ctx,
-		{ ownerIds: globalConfig.owners },
-	);
+	const denied = await checkRequires(manageServer, ctx, {
+		ownerIds: globalConfig.owners,
+	});
 	if (denied) return undefined;
 	const posted = await postedMemberMessage(ctx, ctx.guild.id, m);
 	if (!posted) return undefined;
@@ -451,7 +461,7 @@ export async function memberMessageEditor(
 /** The form from Edit message: saves the setting, then shows the opened message anew. */
 export const memberMessageEditRoute = route({
 	prefix: "MEMBERMSGEDIT",
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	parse: ([w = "", channelId = "", messageId = ""]) => {
 		const which = WHICH.find((x) => x === w);
 		return which ? { w: which, channelId, messageId } : undefined;

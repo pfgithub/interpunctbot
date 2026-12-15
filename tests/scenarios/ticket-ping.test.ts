@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { pressTicketButton, setUpTickets } from "../harness/tickets";
+import { Perm } from "../harness/fake-discord";
+import {
+	addTicketCategory,
+	pressTicketButton,
+	setUpTickets,
+} from "../harness/tickets";
 
 // The ticket ping (the /ticket panel's Staff): sent once, when the ticket's creator sends their first
 // message, and it must actually notify whoever it mentions (allowed_mentions lists exactly
@@ -78,14 +83,7 @@ describe("tickets: the staff ping after the creator's first message", () => {
 			t.discord.allowPings(); // the ping is the point
 			const guild = t.discord.createGuild({ id: c.guild });
 			const config = guild.addChannel("config");
-			const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
-			const category = guild.addChannel("TICKETS", {
-				type: 4,
-				overwrites: [
-					{ id: guild.id, type: 0, allow: 0n, deny: 1024n },
-					{ id: botRole.id, type: 0, allow: 1024n, deny: 0n },
-				],
-			});
+			const category = addTicketCategory(guild);
 			const member = t.discord.createUser("member");
 			guild.addMember(member);
 			t.discord.deliverGuild(guild);
@@ -134,16 +132,12 @@ describe("tickets: the staff ping after the creator's first message", () => {
 		const guild = t.discord.createGuild({ id: GUILD_HIDDEN_TRANSCRIPTS });
 		const config = guild.addChannel("config");
 		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
-		const category = guild.addChannel("TICKETS", {
-			type: 4,
-			overwrites: [
-				{ id: guild.id, type: 0, allow: 0n, deny: 1024n },
-				{ id: botRole.id, type: 0, allow: 1024n, deny: 0n },
-			],
-		});
+		const category = addTicketCategory(guild);
 		guild.addChannel("transcripts", {
 			id: TRANSCRIPTS_HIDDEN,
-			overwrites: [{ id: botRole.id, type: 0, allow: 0n, deny: 1024n }],
+			overwrites: [
+				{ id: botRole.id, type: 0, allow: 0n, deny: Perm.ViewChannel },
+			],
 		});
 		const member = t.discord.createUser("member");
 		guild.addMember(member);

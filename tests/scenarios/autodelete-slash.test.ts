@@ -257,7 +257,7 @@ describe("/autodelete", () => {
 			]);
 			expect(shows(session)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, owner used a component):
-				  :warning: A server can have 1 rules: delete the ones you don't use, or ask on the support server: <https://interpunct.info/support>"
+				  :warning: A server can have 1 rule: delete the ones you don't use, or ask on the support server: <https://interpunct.info/support>"
 			`);
 			expect(await storedRules(s.guild.id)).toHaveLength(1);
 		});

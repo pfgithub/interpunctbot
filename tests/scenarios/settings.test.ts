@@ -8,10 +8,8 @@ import { runFlow } from "../../demo/flow/runner";
 describe("settings", () => {
 	const t = useBot();
 
-	function setup(opts: { botPermissions?: bigint } = {}) {
-		const guild = t.discord.createGuild({
-			botPermissions: opts.botPermissions,
-		});
+	function setup() {
+		const guild = t.discord.createGuild();
 		const channel = guild.addChannel("general");
 		const member = t.discord.createUser("member");
 		guild.addMember(member);
@@ -20,25 +18,16 @@ describe("settings", () => {
 	}
 
 	const WORLD: World = {
-		roles: [
-			{ name: "Managers", permissions: ["ManageGuild"] },
-			{ name: "Banners", permissions: ["BanMembers"] },
-		],
 		channels: [{ name: "general" }],
-		users: [
-			{ name: "owner", owner: true },
-			{ name: "member" },
-			{ name: "manager", roles: ["Managers"] },
-			{ name: "banner", roles: ["Banners"] },
-		],
+		users: [{ name: "owner", owner: true }, { name: "member" }],
 	};
 
 	/**
-	 * A server built from `world` with the panel steps played in #general (every one must
+	 * A server built from WORLD with the panel steps played in #general (every one must
 	 * succeed); text commands go to the same channel with cmd() and callsFor().
 	 */
-	async function play(steps: Step[], world: World = WORLD) {
-		const flow = parseFlow({ name: "test", world, steps }, "test");
+	async function play(steps: Step[]) {
+		const flow = parseFlow({ name: "test", world: WORLD, steps }, "test");
 		const run = await runFlow(t.discord, flow);
 		expect(
 			run.failed && `${run.failed.text}: ${run.failed.error}`,

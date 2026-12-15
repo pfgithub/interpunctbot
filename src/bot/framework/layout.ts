@@ -222,108 +222,11 @@ export function wireLayout(
 	l: Layout,
 	opts: { upgrade?: boolean } = {},
 ): WireLayout {
-	let index = 0;
-	let count = 0;
-	let textLength = 0;
-	const pings = { users: new Set<string>(), roles: new Set<string>() };
-	let everyone = false;
-	const text = (t: Text): d.APITextDisplayComponent => {
-		count++;
-		textLength += t.markdown.length;
-		t.pings.users.forEach((u) => pings.users.add(u));
-		t.pings.roles.forEach((r) => pings.roles.add(r));
-		everyone ||= t.pings.everyone;
-		return { type: d.ComponentType.TextDisplay, content: t.markdown };
-	};
-	const media = (m: Media): d.APIMediaGalleryItem => ({
-		media: { url: m.url },
-		...(m.description === undefined ? {} : { description: m.description }),
-		...(m.spoiler === undefined ? {} : { spoiler: m.spoiler }),
-	});
-	const inner = (b: InnerBlock<never>): d.APIComponentInContainer => {
-		switch (b.type) {
-			case "text":
-				return text(b.text);
-			case "section": {
-				if (b.texts.length < 1 || b.texts.length > 3)
-					throw new Error("a section has 1 to 3 texts");
-				count += 2; // the section and its accessory
-				const components = b.texts.map(text);
-				const accessory: d.APISectionAccessoryComponent =
-					b.accessory.type === "thumbnail"
-						? {
-								type: d.ComponentType.Thumbnail,
-								...media(b.accessory),
-							}
-						: (wireComponent(
-								b.accessory,
-								index++,
-							) as d.APIButtonComponent);
-				return { type: d.ComponentType.Section, components, accessory };
-			}
-			case "gallery":
-				if (b.items.length < 1 || b.items.length > 10)
-					throw new Error("a gallery has 1 to 10 items");
-				count++;
-				return {
-					type: d.ComponentType.MediaGallery,
-					items: b.items.map(media),
-				};
-			case "file":
-				count++;
-				return {
-					type: d.ComponentType.File,
-					file: { url: "attachment://" + b.name },
-					...(b.spoiler === undefined ? {} : { spoiler: b.spoiler }),
-				};
-			case "separator":
-				count++;
-				return {
-					type: d.ComponentType.Separator,
-					...(b.divider === undefined ? {} : { divider: b.divider }),
-					...(b.spacing === undefined
-						? {}
-						: {
-								spacing:
-									b.spacing === "large"
-										? d.SeparatorSpacingSize.Large
-										: d.SeparatorSpacingSize.Small,
-							}),
-				};
-			case "row":
-				if (
-					b.row.length > 5 ||
-					(b.row.length > 1 && b.row.some((c) => c.type !== "button"))
-				)
-					throw new Error(
-						"a row has up to 5 buttons, or one select menu",
-					);
-				count += 1 + b.row.length;
-				return {
-					type: d.ComponentType.ActionRow,
-					components: b.row.map((c) => wireComponent(c, index++)),
-				};
-			case "kept": {
-				const json =
-					b.json as d.APIActionRowComponent<d.APIComponentInMessageActionRow>;
-				count += 1 + (json.components?.length ?? 0);
-				return json;
-			}
-		}
-	};
-	const components = l.layout.map((b): d.APIMessageTopLevelComponent => {
-		if (b.type !== "container") return inner(b);
-		count++;
-		return {
-			type: d.ComponentType.Container,
-			components: b.blocks.map(inner),
-			...(b.accent === undefined ? {} : { accent_color: b.accent }),
-			...(b.spoiler === undefined ? {} : { spoiler: b.spoiler }),
-		};
-	});
-	if (count > MAX_COMPONENTS)
+	const w = new LayoutWriter();
+	const components = l.layout.map((b) => w.top(b));
+	if (w.count > MAX_COMPONENTS)
 		throw new Error(`more than ${MAX_COMPONENTS} components in a layout`);
-	if (textLength > MAX_LAYOUT_TEXT)
+	if (w.textLength > MAX_LAYOUT_TEXT)
 		throw new Error(
 			`layout text longer than ${MAX_LAYOUT_TEXT} characters`,
 		);
@@ -331,9 +234,9 @@ export function wireLayout(
 		...(opts.upgrade ? { content: null, embeds: [] as [] } : {}),
 		components,
 		allowed_mentions: wireMentions({
-			users: [...pings.users],
-			roles: [...pings.roles],
-			everyone,
+			users: [...w.pings.users],
+			roles: [...w.pings.roles],
+			everyone: w.everyone,
 		}),
 		flags:
 			d.MessageFlags.IsComponentsV2 |
@@ -348,4 +251,129 @@ export function wireLayout(
 		if (l.replyPing) json.allowed_mentions.replied_user = true;
 	}
 	return json;
+}
+
+/**
+ * Writes a layout's blocks as Discord's components, numbering the interactive ones (for
+ * their custom_ids' positions) and counting the components, the text and its pings.
+ */
+class LayoutWriter {
+	private index = 0;
+	count = 0;
+	textLength = 0;
+	readonly pings = { users: new Set<string>(), roles: new Set<string>() };
+	everyone = false;
+
+	private text(t: Text): d.APITextDisplayComponent {
+		this.count++;
+		this.textLength += t.markdown.length;
+		t.pings.users.forEach((u) => this.pings.users.add(u));
+		t.pings.roles.forEach((r) => this.pings.roles.add(r));
+		this.everyone ||= t.pings.everyone;
+		return { type: d.ComponentType.TextDisplay, content: t.markdown };
+	}
+
+	private media(m: Media): d.APIMediaGalleryItem {
+		return {
+			media: { url: m.url },
+			...(m.description === undefined
+				? {}
+				: { description: m.description }),
+			...(m.spoiler === undefined ? {} : { spoiler: m.spoiler }),
+		};
+	}
+
+	private section(
+		b: Extract<InnerBlock<never>, { type: "section" }>,
+	): d.APISectionComponent {
+		if (b.texts.length < 1 || b.texts.length > 3)
+			throw new Error("a section has 1 to 3 texts");
+		this.count += 2; // the section and its accessory
+		const components = b.texts.map((t) => this.text(t));
+		const accessory: d.APISectionAccessoryComponent =
+			b.accessory.type === "thumbnail"
+				? {
+						type: d.ComponentType.Thumbnail,
+						...this.media(b.accessory),
+					}
+				: (wireComponent(
+						b.accessory,
+						this.index++,
+					) as d.APIButtonComponent);
+		return { type: d.ComponentType.Section, components, accessory };
+	}
+
+	private row(
+		b: Extract<InnerBlock<never>, { type: "row" }>,
+	): d.APIComponentInContainer {
+		if (
+			b.row.length > 5 ||
+			(b.row.length > 1 && b.row.some((c) => c.type !== "button"))
+		)
+			throw new Error("a row has up to 5 buttons, or one select menu");
+		this.count += 1 + b.row.length;
+		return {
+			type: d.ComponentType.ActionRow,
+			components: b.row.map((c) => wireComponent(c, this.index++)),
+		};
+	}
+
+	/** A block that can be in a container. */
+	private inner(b: InnerBlock<never>): d.APIComponentInContainer {
+		switch (b.type) {
+			case "text":
+				return this.text(b.text);
+			case "section":
+				return this.section(b);
+			case "gallery":
+				if (b.items.length < 1 || b.items.length > 10)
+					throw new Error("a gallery has 1 to 10 items");
+				this.count++;
+				return {
+					type: d.ComponentType.MediaGallery,
+					items: b.items.map((m) => this.media(m)),
+				};
+			case "file":
+				this.count++;
+				return {
+					type: d.ComponentType.File,
+					file: { url: "attachment://" + b.name },
+					...(b.spoiler === undefined ? {} : { spoiler: b.spoiler }),
+				};
+			case "separator":
+				this.count++;
+				return {
+					type: d.ComponentType.Separator,
+					...(b.divider === undefined ? {} : { divider: b.divider }),
+					...(b.spacing === undefined
+						? {}
+						: {
+								spacing:
+									b.spacing === "large"
+										? d.SeparatorSpacingSize.Large
+										: d.SeparatorSpacingSize.Small,
+							}),
+				};
+			case "row":
+				return this.row(b);
+			case "kept": {
+				const json =
+					b.json as d.APIActionRowComponent<d.APIComponentInMessageActionRow>;
+				this.count += 1 + (json.components?.length ?? 0);
+				return json;
+			}
+		}
+	}
+
+	/** A top-level block: a container of blocks, or a block. */
+	top(b: Block<never>): d.APIMessageTopLevelComponent {
+		if (b.type !== "container") return this.inner(b);
+		this.count++;
+		return {
+			type: d.ComponentType.Container,
+			components: b.blocks.map((x) => this.inner(x)),
+			...(b.accent === undefined ? {} : { accent_color: b.accent }),
+			...(b.spoiler === undefined ? {} : { spoiler: b.spoiler }),
+		};
+	}
 }

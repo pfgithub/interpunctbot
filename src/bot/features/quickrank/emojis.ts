@@ -1,4 +1,5 @@
-// Loading a rank's custom emoji from Discord: guild state knows only the server's emoji ids.
+// Loading a rank's custom emoji from Discord (guild state knows only the server's emoji
+// ids), and writing one in text.
 
 import { RESTJSONErrorCodes } from "discord-api-types/v10";
 import { discordErrorCode } from "../../../lib/discord-errors";
@@ -23,4 +24,13 @@ export async function loadEmoji(
 		log.debug("emoji gone", { guild: guildId, emoji: id });
 		return undefined;
 	}
+}
+
+/** A custom emoji as Discord writes it in text: `<:name:id>`, or `<a:name:id>` if animated. */
+export function emojiMarkdown(e: {
+	id: string;
+	name: string;
+	animated?: boolean;
+}): string {
+	return `<${e.animated ? "a" : ""}:${e.name}:${e.id}>`;
 }

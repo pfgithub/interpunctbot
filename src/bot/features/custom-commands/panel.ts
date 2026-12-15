@@ -14,6 +14,7 @@ import {
 	element,
 	labelled,
 	layout,
+	MAX_MODAL_TEXT,
 	modal,
 	modalText,
 	raw,
@@ -29,11 +30,11 @@ import {
 	type Response,
 	type InServer,
 	code,
-	beforeCommand,
+	manageServer,
+	typedCommand,
 } from "../../framework";
 import { saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
-import { typedName } from "./texts";
 import { plural } from "../../../lib/text";
 
 type Reply = { name: string; type: "reply"; text: string; design?: Design };
@@ -92,7 +93,7 @@ function render(state: State) {
 		row<Msg>(button({ label: "‹ All settings", on: { t: "settings" } })),
 		textBlock(
 			raw(
-				`## 💬 Saved replies\n-# Anyone can type one after the prefix, like ${inline(typedName(state.prefix, replies[0]?.e.name ?? "rules"))}. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.`,
+				`## 💬 Saved replies\n-# Anyone can type one after the prefix, like ${inline(typedCommand(state.prefix, replies[0]?.e.name ?? "rules"))}. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.`,
 			),
 		),
 		container<Msg>({}, [
@@ -101,7 +102,7 @@ function render(state: State) {
 						section<Msg>(
 							[
 								raw(
-									`**${inline(typedName(state.prefix, e.name))}**${e.design ? " ✨" : ""}\n${preview(e.text)}`,
+									`**${inline(typedCommand(state.prefix, e.name))}**${e.design ? " ✨" : ""}\n${preview(e.text)}`,
 								),
 							],
 							button({ label: "Edit", on: { t: "edit", i } }),
@@ -118,7 +119,7 @@ function render(state: State) {
 				? [
 						textBlock(
 							raw(
-								`-# And ${hidden.map(({ e }) => inline(typedName(state.prefix, e.name))).join(", ")}.`,
+								`-# And ${hidden.map(({ e }) => inline(typedCommand(state.prefix, e.name))).join(", ")}.`,
 							),
 						),
 					]
@@ -127,7 +128,7 @@ function render(state: State) {
 				? [
 						textBlock(
 							raw(
-								`-# Quote lists and panels: ${others.map((e) => inline(typedName(state.prefix, e.name))).join(", ")}. Change them with ${inline(beforeCommand(state.prefix) + "lists edit")} and the panel editor.`,
+								`-# Quote lists and panels: ${others.map((e) => inline(typedCommand(state.prefix, e.name))).join(", ")}. Change them with ${inline(typedCommand(state.prefix, "lists edit"))} and the panel editor.`,
 							),
 						),
 					]
@@ -144,11 +145,11 @@ function render(state: State) {
 	]);
 }
 
-function form(title: string, msg: Msg, name = "", text = "", design?: Design) {
-	const editing = msg.t === "edit";
-	const value = boxValue(text, design);
+/** The form that adds a reply, or edits `editing` (its name and text are filled in). */
+function form(msg: Msg, editing?: Reply) {
+	const value = editing ? boxValue(editing.text, editing.design) : "";
 	return modal<Msg>({
-		title,
+		title: editing ? "Edit the reply" : "Add a reply",
 		keepDraft: false,
 		items: [
 			labelled({
@@ -158,7 +159,7 @@ function form(title: string, msg: Msg, name = "", text = "", design?: Design) {
 				input: textInput({
 					maxLength: 32,
 					placeholder: "rules",
-					...(name ? { value: name } : {}),
+					...(editing ? { value: editing.name } : {}),
 				}),
 			}),
 			labelled({
@@ -170,11 +171,11 @@ function form(title: string, msg: Msg, name = "", text = "", design?: Design) {
 				input: textInput({
 					style: "paragraph",
 					required: !editing,
-					maxLength: 4000,
+					maxLength: MAX_MODAL_TEXT,
 					...(value ? { value } : {}),
 				}),
 			}),
-			modalText(raw(designHint(text, design))),
+			modalText(raw(designHint(editing?.text ?? "", editing?.design))),
 		],
 		on: msg,
 	});
@@ -187,7 +188,7 @@ export const repliesPanel = element<State, Msg, InServer>({
 	kind: "CUSTOMCMDS",
 	home: (ctx) => load(ctx),
 	openedBy: { slash: "command" },
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	encode: (msg) =>
 		msg.t === "edit" ? ["e", String(msg.i)] : [msg.t === "add" ? "a" : "s"],
 	decode([tag, i]) {
@@ -208,16 +209,7 @@ export const repliesPanel = element<State, Msg, InServer>({
 			return { state: await load(ctx) };
 		if (!ctx.input?.fields.has("name"))
 			return {
-				modal:
-					entry?.type === "reply"
-						? form(
-								"Edit the reply",
-								msg,
-								entry.name,
-								entry.text,
-								entry.design,
-							)
-						: form("Add a reply", msg),
+				modal: form(msg, entry?.type === "reply" ? entry : undefined),
 			};
 		const name = ctx.input.text("name");
 		const outcome = await saveReply(ctx, guildId, {
@@ -245,7 +237,7 @@ export const savedRepliesCommand: Command = command({
 		noExamples: "The panel is interactive.",
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	async run(ctx) {
 		return repliesPanel.create(ctx, await load(ctx), {
 			visibility: "private",

@@ -1,4 +1,4 @@
-// Running a custom command: `ip!<name>` when no command has that name. The first stored
+// Running a custom command: `ip!<name>` when no command has that name. The longest stored
 // name the text starts with (as a whole word, in any case) runs: a saved reply replies
 // with its text, a quote list with a quote, a panel command posts its panel. Custom
 // commands run in servers only.
@@ -30,17 +30,16 @@ export const runCustomCommand: TextFallback = {
 	usageName: "custom_command",
 	async run(ctx, commandText) {
 		if (!ctx.guild) return undefined;
-		const lists = await loadCustomCommands(ctx.guild.id);
-		for (const [name, c] of Object.entries(lists)) {
-			const rest = commandText.slice(name.length);
-			if (
-				!commandText.toLowerCase().startsWith(name.toLowerCase()) ||
-				(rest && rest.trim() === rest)
-			)
-				continue;
+		const all = await loadCustomCommands(ctx.guild.id);
+		// "hello world" before "hello", as text commands are matched
+		const byLength = Object.entries(all).sort(
+			([a], [b]) => b.length - a.length,
+		);
+		for (const [name, c] of byLength) {
+			const args = argsAfter(commandText, name);
+			if (args === undefined) continue;
 			// the type only: the name is user content
 			ctx.count("custom_command", USAGE_KEY[c.type]);
-			const args = rest.trim();
 			switch (c.type) {
 				case "quotes":
 					return runQuoteList(ctx, name, c.pasteId, args);
@@ -63,3 +62,15 @@ export const runCustomCommand: TextFallback = {
 		return undefined;
 	},
 };
+
+/**
+ * The words after `name` if `commandText` is that name (in any case), alone or followed by
+ * a space; undefined if it isn't.
+ */
+function argsAfter(commandText: string, name: string): string | undefined {
+	if (!commandText.toLowerCase().startsWith(name.toLowerCase()))
+		return undefined;
+	const rest = commandText.slice(name.length);
+	if (rest !== "" && !/^\s/.test(rest)) return undefined;
+	return rest.trim();
+}

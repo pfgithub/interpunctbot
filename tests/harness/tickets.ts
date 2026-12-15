@@ -10,6 +10,7 @@ import {
 	type FakeDiscord,
 	type FakeGuild,
 	type FakeMessage,
+	type FakeOverwrite,
 	type FakeUser,
 	type RecordedCall,
 } from "./fake-discord";
@@ -131,6 +132,25 @@ export async function setUpTicketServer(
 	};
 }
 
+/**
+ * A ticket category as tickets need one: hidden from @everyone, shown to the bot's role;
+ * `more` overwrites after those.
+ */
+export function addTicketCategory(
+	guild: FakeGuild,
+	more: FakeOverwrite[] = [],
+): FakeChannel {
+	const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+	return guild.addChannel("TICKETS", {
+		type: 4,
+		overwrites: [
+			{ id: guild.id, type: 0, allow: 0n, deny: Perm.ViewChannel },
+			{ id: botRole.id, type: 0, allow: Perm.ViewChannel, deny: 0n },
+			...more,
+		],
+	});
+}
+
 /** The ticket settings stored for the guild (src/bot/features/tickets/storage.ts), if any. */
 export async function storedTicketSettings(
 	bot: BotProcess,
@@ -200,13 +220,7 @@ export async function postTicketButton(
 	const panel = await Panel.open(discord, channel, user, "ip!ticket");
 	await panel.press("Post the button");
 	await panel.submit({ Channel: [channel.id], Button: label });
-	const button = discord.botMessagesIn(channel).at(-1)!;
-	const b = findButton(
-		{ components: button.components as Component[] },
-		label,
-	);
-	if (!b?.custom_id) throw new Error("the panel posted no button");
-	return { panel, button, customId: b.custom_id };
+	return { panel, ...postedButton(discord, channel, label) };
 }
 
 /**
@@ -223,13 +237,22 @@ export async function setUpTickets(
 	await panel.choose("Choose a category", [category.id]);
 	await panel.press("Post the button");
 	await panel.submit({ Channel: [channel.id] });
+	return { panel, ...postedButton(discord, channel, "Open a ticket") };
+}
+
+/** The message the panel just posted in `channel`, and its button's custom_id. */
+function postedButton(
+	discord: FakeDiscord,
+	channel: FakeChannel,
+	label: string,
+): { button: FakeMessage; customId: string } {
 	const button = discord.botMessagesIn(channel).at(-1)!;
 	const b = findButton(
 		{ components: button.components as Component[] },
-		"Open a ticket",
+		label,
 	);
 	if (!b?.custom_id) throw new Error("the panel posted no button");
-	return { panel, button, customId: b.custom_id };
+	return { button, customId: b.custom_id };
 }
 
 /**

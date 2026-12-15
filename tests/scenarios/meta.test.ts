@@ -86,10 +86,10 @@ describe("debug commands", () => {
 		expect(row.autodelete_limit).toBe(5);
 	});
 
-	it("setautodeletelimit takes a whole number, 0 or more", async () => {
+	it("setautodeletelimit takes a whole number, 1 or more", async () => {
 		const s = setup();
 		const other = setup();
-		for (const limit of ["-1", "2.5"]) {
+		for (const limit of ["-1", "2.5", "0"]) {
 			const [answer] = await run(
 				s.general,
 				s.hoster,
@@ -103,6 +103,7 @@ describe("debug commands", () => {
 		);
 		expect(rows.map((r) => r.autodelete_limit)).not.toContain(-1);
 		expect(rows.map((r) => r.autodelete_limit)).not.toContain(2.5);
+		expect(rows.map((r) => r.autodelete_limit)).not.toContain(0);
 	});
 });
 

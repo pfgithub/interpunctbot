@@ -127,8 +127,10 @@ const setautodeletelimit = command({
 		limit: arg.refine(
 			arg.number({ description: "The new limit", integer: true }),
 			{
-				parse: (n) => (Number.isInteger(n) && n >= 0 ? n : undefined),
-				error: "The limit must be a whole number, 0 or more.",
+				// 1 or more: a stored 0 reads as unset (the default), as it has since 2020, and
+				// rows may hold one set that way
+				parse: (n) => (Number.isInteger(n) && n >= 1 ? n : undefined),
+				error: "The limit must be a whole number, 1 or more.",
 			},
 		),
 	},

@@ -24,6 +24,7 @@ const ping = timedEvent<{ n: number }>({
 
 function setup() {
 	const queued: unknown[][] = [];
+	const canceled: string[] = [];
 	const settings = testCtx().guild!.settings;
 	const runtime = {
 		guilds: fakeGuildState("100", []),
@@ -33,10 +34,13 @@ function setup() {
 			queued.push(args);
 		},
 		isScheduled: async (key: string) => key === "PING:1",
+		cancelScheduled: async (key: string) => {
+			canceled.push(key);
+		},
 		now: () => 7,
 	} as unknown as Runtime;
 	const fw = new Framework([{ name: "t", timedEvents: [ping] }], runtime);
-	return { runtime, fw, queued };
+	return { runtime, fw, queued, canceled };
 }
 
 const at = (guildId: string | undefined) => ({
@@ -95,6 +99,13 @@ describe("timed events", () => {
 		expect(await ctx.isScheduled("PING:1")).toBe(true);
 		expect(await ctx.isScheduled("PING:2")).toBe(false);
 		expect(await fw.backgroundCtx("9").isScheduled("PING:1")).toBe(true);
+	});
+
+	it("ctx.cancelScheduled cancels by key, from a handler and in the background", async () => {
+		const { runtime, fw, canceled } = setup();
+		await createCtx(runtime, at("1")).cancelScheduled("PING:1");
+		await fw.backgroundCtx("9").cancelScheduled("PING:2");
+		expect(canceled).toEqual(["PING:1", "PING:2"]);
 	});
 
 	it("refuses unknown kinds and data that doesn't parse", async () => {

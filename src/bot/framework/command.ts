@@ -116,6 +116,33 @@ export function command<A extends Args, const R extends Requires = Requires>(
 	def: CommandDef<A, R>,
 ): Command {
 	if (!NAME.test(def.name)) throw new Error("bad command name: " + def.name);
+	checkDocs(def);
+	const requires: Requires = def.requires ?? {};
+	const textRequires = (def.text && def.text.requires) || requires;
+	if (requires.guild && !textRequires.guild)
+		throw new Error(`${def.name}: text.requires must keep guild`);
+	checkArgs(def, requires, textRequires);
+	if (def.install) checkInstall(def, requires, textRequires);
+	const slashPath = checkSurfaces(def);
+	return {
+		name: def.name,
+		docs: def.docs,
+		args: def.args,
+		requires,
+		textRequires,
+		textNames:
+			def.text === false ? [] : [def.name, ...(def.text?.aliases ?? [])],
+		textIgnoresRest: (def.text && def.text.ignoreRest) ?? false,
+		slashPath,
+		...(def.install && { install: def.install }),
+		...(def.localizations && { localizations: def.localizations }),
+		// checkRequires has refused a ctx without a guild if `requires.guild`
+		run: (ctx, args) => def.run(ctx as CtxFor<R>, args as ArgValues<A>),
+	};
+}
+
+/** A help page means no text form; a notice means no slash form and no arguments. */
+function checkDocs(def: CommandDef<Args>): void {
 	if ("page" in def.docs && def.text !== false)
 		throw new Error(
 			`${def.name}: a command without a help page needs text: false`,
@@ -125,10 +152,17 @@ export function command<A extends Args, const R extends Requires = Requires>(
 		(def.slash !== false || Object.keys(def.args).length)
 	)
 		throw new Error(`${def.name}: a notice has no slash form or arguments`);
-	const requires: Requires = def.requires ?? {};
-	const textRequires = (def.text && def.text.requires) || requires;
-	if (requires.guild && !textRequires.guild)
-		throw new Error(`${def.name}: text.requires must keep guild`);
+}
+
+/**
+ * Arguments that read the guild need a guild on both surfaces; text takes arguments in
+ * order, so one that takes the rest is last, and required ones come before optional ones.
+ */
+function checkArgs(
+	def: CommandDef<Args>,
+	requires: Requires,
+	textRequires: Requires,
+): void {
 	const argList = Object.entries(def.args);
 	if (
 		(!requires.guild || !textRequires.guild) &&
@@ -149,12 +183,19 @@ export function command<A extends Args, const R extends Requires = Requires>(
 				`${def.name}: ${name} comes after an optional argument`,
 			);
 	});
-	if (def.install) checkInstall(def, requires, textRequires);
-	if (def.text !== false && argList.some(([, a]) => a.kind === "attachment"))
+}
+
+/**
+ * The arguments each surface can't take (attachments in text, tagged words in slash), and
+ * the slash command's words: undefined without a slash form, at most three.
+ */
+function checkSurfaces(def: CommandDef<Args>): string[] | undefined {
+	const argList = Object.values(def.args);
+	if (def.text !== false && argList.some((a) => a.kind === "attachment"))
 		throw new Error(
 			`${def.name}: an attachment argument needs text: false`,
 		);
-	if (def.slash !== false && argList.some(([, a]) => a.kind === "tagged"))
+	if (def.slash !== false && argList.some((a) => a.kind === "tagged"))
 		throw new Error(`${def.name}: a tagged argument needs slash: false`);
 	const slashPath =
 		def.slash === false
@@ -162,21 +203,7 @@ export function command<A extends Args, const R extends Requires = Requires>(
 			: (def.slash?.name ?? def.name).split(" ");
 	if (slashPath && slashPath.length > 3)
 		throw new Error(`${def.name}: a slash command has at most three words`);
-	return {
-		name: def.name,
-		docs: def.docs,
-		args: def.args,
-		requires,
-		textRequires,
-		textNames:
-			def.text === false ? [] : [def.name, ...(def.text?.aliases ?? [])],
-		textIgnoresRest: (def.text && def.text.ignoreRest) ?? false,
-		slashPath,
-		...(def.install && { install: def.install }),
-		...(def.localizations && { localizations: def.localizations }),
-		// checkRequires has refused a ctx without a guild if `requires.guild`
-		run: (ctx, args) => def.run(ctx as CtxFor<R>, args as ArgValues<A>),
-	};
+	return slashPath;
 }
 
 /**

@@ -1,17 +1,15 @@
 // The custom commands' replies (markdown, sent as they are).
 
-import { beforeCommand } from "../../framework";
 import type { CustomCommands } from "./storage";
-
-/** A custom command as members type it: the prefix (with a space after a word), then its name. */
-export const typedName = (prefix: string, name: string): string =>
-	beforeCommand(prefix) + name;
 
 const moreInfo = "\n> More Info: <https://interpunct.info/lists>";
 
 export const listTexts = {
 	noPaste: (listName: string): string =>
 		`The list ${listName} does not exist.` + moreInfo,
+	pasteGone: (listName: string, pasteId: string): string =>
+		`I couldn't get the list ${listName} from pastebin: <https://pastebin.com/${pasteId}> was deleted or isn't public.` +
+		moreInfo,
 	noQuoteFound: (search: string[]): string =>
 		`No results for ${search.join(" ")}.`,
 	/** `addCommand`: a call to lists add, as the reader types it (callOf) */

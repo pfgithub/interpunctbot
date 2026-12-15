@@ -106,6 +106,15 @@ describe("/settings → General", () => {
 		expect(await column(s.guild.id, "prefix")).toBe("hey bot");
 	}, 60_000);
 
+	it("a word prefix's example has a space before the command", async () => {
+		await play([
+			...openGeneral,
+			{ click: "Change" },
+			{ submit: { "Prefix for text commands": "pls" } },
+			{ expect: { last: { contains: "like `pls help`" } } },
+		]);
+	}, 60_000);
+
 	it("the prefix: spaces only is refused, privately, and the prefix stays", async () => {
 		const s = await play([
 			...openGeneral,
