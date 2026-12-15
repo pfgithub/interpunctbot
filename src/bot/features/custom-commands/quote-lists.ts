@@ -14,8 +14,11 @@ import {
 } from "../../framework";
 import { listTexts } from "./texts";
 
-/** Escapes the markdown characters of the paste (after undoing any escapes already in it). */
-function escapeMarkdown(text: string) {
+/**
+ * `*`, `_`, `` ` ``, `~` and `\` escaped once, whatever the paste already escaped, so a
+ * quote shows as typed. Other markdown (links, headings, lists) is left as written.
+ */
+function escapeEmphasisOnce(text: string) {
 	const unescaped = text.replace(/\\(\*|_|`|~|\\)/g, "$1");
 	return unescaped.replace(/(\*|_|`|~|\\)/g, "\\$1");
 }
@@ -54,7 +57,7 @@ export function runQuoteList(
 				"https://pastebin.com/raw/" + encodeURIComponent(pasteId),
 			)
 		).text();
-		let quotes = escapeMarkdown(paste)
+		let quotes = escapeEmphasisOnce(paste)
 			.split("\r")
 			.join("")
 			.split(query.single ? "\n" : /\n{2,}/)
