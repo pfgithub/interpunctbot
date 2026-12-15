@@ -344,8 +344,7 @@ describe("styles: samples of every message feature", () => {
 
 		const updated = await press(s, panel, "Update this message");
 		expect(updated.r.type).toBe(7);
-		// KNOWN BUG: one update reads "1 times"
-		expect(panel.content).toContain("Updated in place 1 times");
+		expect(panel.content).toContain("Updated in place 1 time ·");
 
 		const slow = await press(s, panel, "Update slowly");
 		expect(slow.r.type).toBe(6); // the framework's acknowledgement after 2 s
