@@ -127,7 +127,8 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 				.join("\n"),
 		CmdSummary: (args) => {
 			const page = commandDocs(docs, arg(args, 0).raw);
-			if (!page) return "- " + renderers.Command(args) + " — (no help page)";
+			if (!page)
+				return "- " + renderers.Command(args) + " — (no help page)";
 			return usageLineMarkdown(docs, page, depth);
 		},
 		LinkSummary: (args) => {

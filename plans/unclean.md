@@ -233,32 +233,10 @@ Surely once all of these are fixed there will be many more code uncleanliness is
 
 The infrastructure side was fixed where it was small. What is left:
 
-### Games, fun and styles (B's features; each bug wants a pinned test first)
+### Games, fun and styles
 
-- **Wrong behaviour:**
-    - Rematches (`shared/lobby.ts` `rematch()`) and play-against-yourself copies (`button-games.ts`) post a game without `gameStarted`, so started and ended counts drift apart.
-    - Random word takes the 5 trophies (`random-word/game.ts`) before `picture()` fetches the image; if that fails, they are gone and no game happens.
-    - Checkers offers a "back" move (`checkers/rules.ts` `getMoves`, `tiles.interaction.back`) that `checkers/game.ts` never draws.
-    - Ultimate tic tac toe's move `apply` writes to the `minitile` captured from `getMoves`' state, not the state it is given.
-    - Minesweeper's usage line names defaults (`customemojis`, `10x10`, `15%`) the code doesn't use (`emojis`, 13×15), and links `/minesweeper` through a redirect.
-    - `counted()` wraps four elements with no `ENDS` entry (calculator, getting over it, both battleship boards); battleship counts its end by hand with a literal name.
-    - Trivia's fetch to opentdb.com has no `res.ok` check and no timeout; its answering ends from a raw `setTimeout` in a `finally` (the collector has `time`).
-    - `fun/info.ts` (stats): `toLocaleString()` without the file's `"en-US"`, the `-1` "unknown" printed as "-1 total", and an empty "Shards:" line for a process without shards.
-- **Duplication:**
-    - The two-player flow (lobby, cancel, over and rematch, turn check, give up) is written five times (tic tac toe, circle game, infinite tic tac toe, battleship, `board-game.ts`); `"Error! Unsupported "` appears 9 times.
-    - Give Up in four board games, with three different "not your turn" texts.
-    - Three identical end-of-game lambdas in `games/metrics.ts`.
-    - Paper soccer's rules text twice, already different (`rules.ts` render's first part is unused); connect 4's rules text twice, and `checkTie` repeats `getMoves`.
-    - `range()`, the battleship arrow table, the empty-label rule and a hand-built Rematch button, each copied.
-    - `const fun: Requires = { fun: true }` declared in five fun files.
-    - In `styles/`, `someRole` and `aRole` are the same function (and `aRole`'s comment says "the bot's highest role" but it returns the server's), and `press` is defined twice; comments name `common.ts sampleRoute` and `errors.ts`, which are `route.ts` and `errors-panel.ts`.
-- **Dead code and odd names:**
-    - `shared/board.ts`: `makeRules` is the identity, `makeTileset` a wrapper, and `boardMegarender` has an unused width parameter.
-    - Checkers: `[A, B] = [10, 11, 12]`, three identical `status1` branches, a `tie` status nothing sets, a wrapper `getMoves` that calls `getMoves`, and a TODO.
-    - Circle game's "Tie" message (can't happen, and would print its reason twice) and tic tac toe's "Someone won but I'm not sure who".
-    - Random word's text-surface usage branch (`/play` is slash only).
-    - Old battleship boards: `aimed` is true when _not_ aimed, and `placeShip` repeats `rules.ts`' `place`.
-    - The calculator clones its whole state to compute one boolean; its `ops` means "operator buttons disabled".
-    - Getting over it stores a `start_time` it never reads.
-- **Types:** battleship's `row.state as BattleshipState` and `seat as Seat` (×3); `styles/index.ts` `names()` casts through `unknown`, and `route.ts` repeats `parse`'s lookup with a `!`.
-- **Names:** `play` is both `/play` (`games/play.ts`) and the fake music player (`fun/jokes.ts`): add it to the "same name" table.
+Fixed (each bug pinned first). Left on purpose:
+
+- Trivia ends its answer window with its own timer: the collector's `time` would start before the answer reactions are posted and shorten the window.
+- The old battleship boards keep their own `placeShip`: it places a ship square by square and leaves one that doesn't fit half placed, unlike `rules.ts`' `place`, and stored boards depend on it.
+- Game button names (`"T,x,y"`, `"C,take,line"`, …) are still comma strings split by hand; typing them needs a codec per game that keeps the custom_id format of posted buttons.
