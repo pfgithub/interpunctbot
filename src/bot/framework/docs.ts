@@ -12,7 +12,7 @@ import { fail, type Response } from "./response";
 import {
 	docsURL,
 	type HelpData,
-	type RunnerPermission,
+	type DocsRunnerPermission,
 } from "../../docs/registry";
 
 /** The command's help page; undefined if it has none. */
@@ -26,7 +26,7 @@ export function helpData(cmd: Command): HelpData {
 	if ("page" in cmd.docs) throw new Error(cmd.name + " has no help page");
 	// the docs page describes the text command, if there is one
 	const req = cmd.textNames.length ? cmd.textRequires : cmd.requires;
-	const runner: RunnerPermission[] = [];
+	const runner: DocsRunnerPermission[] = [];
 	for (const p of req.runner ?? []) {
 		// HelpData has no guild-wide Manage Messages; nothing shows these permissions
 		if (p === "manage_messages") continue;

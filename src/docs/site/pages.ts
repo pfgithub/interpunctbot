@@ -11,7 +11,7 @@ import {
 import { SETTINGS_AREAS } from "../../bot/features/settings/home";
 import {
 	commandHTML,
-	escapeHTML,
+	escapeHtml,
 	exampleMessage,
 	plainBrackets,
 	slashFormOf,
@@ -59,7 +59,7 @@ export function scopedDiscordCSS(css: string): string {
 
 function exampleHTML(ex: HelpSite["examples"][number]): string {
 	const setup = ex.description
-		? `<p class="ip-setup">${escapeHTML(ex.description)}</p>`
+		? `<p class="ip-setup">${escapeHtml(ex.description)}</p>`
 		: "";
 	return `<div class="ip-example">${setup}${ex.html}</div>`;
 }
@@ -117,7 +117,7 @@ export function commandPage(
 					info.options
 						.map(
 							(o) =>
-								`| \`${o.name}\` | ${o.required ? "required" : "optional"} | ${escapeHTML(o.description).replace(/\|/g, "\\|")} |`,
+								`| \`${o.name}\` | ${o.required ? "required" : "optional"} | ${escapeHtml(o.description).replace(/\|/g, "\\|")} |`,
 						)
 						.join("\n"),
 			);
@@ -165,7 +165,7 @@ export function slashReferencePage(): string {
 			.map((o) => (o.required ? `${o.name}:` : `[${o.name}]`))
 			.join(" ");
 		lines.push(
-			`| \`${here}${opts ? " " + opts : ""}\` | ${escapeHTML(node.description ?? "").replace(/\|/g, "\\|")} |`,
+			`| \`${here}${opts ? " " + opts : ""}\` | ${escapeHtml(node.description ?? "").replace(/\|/g, "\\|")} |`,
 		);
 	};
 	for (const [name, cmd] of Object.entries(registeredSlashCommands()).sort(

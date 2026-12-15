@@ -15,7 +15,7 @@ export const LT = "\uE000",
 export const MENTION = "\uE006",
 	MENTION_END = "\uE007"; // @user, @role, #channel chips
 
-export function escapeHTML(s: string): string {
+export function escapeHtml(s: string): string {
 	return s
 		.replace(/&/g, "&amp;")
 		.replace(/</g, "&lt;")
@@ -43,7 +43,7 @@ export const plainBrackets = (s: string) =>
 		.replace(/\uE005/g, "]")
 		.replace(/[\uE006\uE007]/g, "");
 /** Text with markers → HTML. */
-export const argHTML = (s: string) => finishText(escapeHTML(s));
+export const argHTML = (s: string) => finishText(escapeHtml(s));
 
 /** Docs path ("/help/fun/eval") → site URL ("/help/fun/eval/"). */
 export function siteURL(docsPath: string): string {
@@ -61,7 +61,7 @@ function mentionChips(html: string): string {
 
 /** Discord-flavoured Markdown (as written in examples) → HTML, for the Discord-style example messages. */
 export function discordMarkdownToHTML(text: string): string {
-	return escapeHTML(text.replace(/\\([^\w\s])/g, "$1"))
+	return escapeHtml(text.replace(/\\([^\w\s])/g, "$1"))
 		.replace(/\uE000/g, "&lt;")
 		.replace(/\uE001/g, "&gt;")
 		.replace(
@@ -115,18 +115,18 @@ export function commandHTML(textCommand: string, href?: string): string {
 	const text = "ip!" + argHTML(textCommand.trim());
 	const slash = siteSlashParts(textCommand);
 	const inner = slash
-		? `<span class="ip-form-slash">${escapeHTML(slash.command)}${slash.args
+		? `<span class="ip-form-slash">${escapeHtml(slash.command)}${slash.args
 				.map(
 					(a) =>
 						" " +
 						(a.name
-							? `<span class="ip-opt"><span class="ip-opt-name">${escapeHTML(a.name)}</span>${argHTML(a.value)}</span>`
+							? `<span class="ip-opt"><span class="ip-opt-name">${escapeHtml(a.name)}</span>${argHTML(a.value)}</span>`
 							: argHTML(a.value)),
 				)
 				.join("")}</span><span class="ip-form-text">${text}</span>`
 		: text;
 	const code = `<code class="ip-cmd">${inner}</code>`;
-	return href ? `<a href="${escapeHTML(siteURL(href))}">${code}</a>` : code;
+	return href ? `<a href="${escapeHtml(siteURL(href))}">${code}</a>` : code;
 }
 
 /** What {Emoji|name} shows on the website. */
