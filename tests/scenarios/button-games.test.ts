@@ -79,6 +79,28 @@ describe("button games", () => {
 		return { stage: Number(row.stage), state: dbJson(row.state) };
 	}
 
+	// ---------------------------------------------------------------- giving up
+
+	describe("giving up", () => {
+		it.each([
+			"ip!tictactoe",
+			"ip!connect4",
+			"ip!checkers",
+			"ip!ultimatetictactoe",
+			"ip!papersoccer",
+			"ip!circlegame",
+		])(
+			"KNOWN BUG: %s: the player not to move can't give up",
+			async (cmd) => {
+				const s = setup();
+				const g = await startAndJoin(s, cmd);
+				// alice, who started the game, moves first
+				const r = await click(g.msg, s.bob, idNamed(g.rows, "give_up"));
+				expect(textOf(r.data)).toMatch(/It's not your turn\.$/);
+			},
+		);
+	});
+
 	// ---------------------------------------------------------------- shared joining flow
 
 	describe("joining (the lobby every two-player game shares)", () => {
