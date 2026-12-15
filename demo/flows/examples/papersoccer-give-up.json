@@ -1,0 +1,31 @@
+{
+	"name": "Example: papersoccer",
+	"command": "papersoccer",
+	"description": "Alice gives up.",
+	"world": {
+		"users": [
+			{
+				"name": "alice",
+				"owner": true
+			},
+			{
+				"name": "bob"
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "alice",
+			"in": "general",
+			"send": "ip!papersoccer"
+		},
+		{
+			"as": "bob",
+			"click": "Join"
+		},
+		{
+			"as": "alice",
+			"click": "Give Up"
+		}
+	]
+}

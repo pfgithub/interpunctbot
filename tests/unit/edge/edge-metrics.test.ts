@@ -2,14 +2,20 @@
 // (src/edge/interactions.ts) and guild counts (src/edge/guilds.ts, src/edge/gateway.ts). The end-to-end check
 // against the fake Discord is in tests/scenarios/edge.test.ts.
 
-import { describe, expect, it } from "vitest";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import { describe, expect, it, vi } from "vitest";
 import { createGatewayRelay } from "../../../src/edge/gateway.ts";
 import { GuildCounter } from "../../../src/edge/guilds.ts";
 import {
 	InteractionTracker,
 	interactionKind,
 } from "../../../src/edge/interactions.ts";
-import { guilds, render } from "../../../src/edge/edge-metrics";
+import {
+	guilds,
+	render,
+	startEdgeMetrics,
+} from "../../../src/edge/edge-metrics";
 
 function value(series: string): number {
 	const line = render()
@@ -108,6 +114,16 @@ describe("interaction tracker", () => {
 		expect(tracker.channelOf("t1")).toBeUndefined();
 	});
 
+	it("forgets the oldest token's channel when 20,000 are known", () => {
+		const tracker = new InteractionTracker(() => 0);
+		for (let i = 0; i < 20_000; i++)
+			tracker.received({ token: `t${i}`, channel_id: "50" });
+		tracker.received({ token: "new", channel_id: "60" });
+		expect(tracker.channelOf("new")).toBe("60");
+		expect(tracker.channelOf("t0")).toBeUndefined();
+		expect(tracker.channelOf("t1")).toBe("50");
+	});
+
 	it("counts a callback the policy refused as refused, not unanswered", () => {
 		let now = 0;
 		const tracker = new InteractionTracker(() => now);
@@ -181,5 +197,24 @@ describe("guild counter", () => {
 		guilds.set({ shard: "99" }, 4);
 		expect(value(`interpunct_edge_guilds{shard="99"}`)).toBe(4);
 		guilds.clear();
+	});
+});
+
+describe("startEdgeMetrics", () => {
+	it("logs a server that can't listen instead of throwing (the edge runs on without metrics)", async () => {
+		const taken = http.createServer();
+		await new Promise<void>((r) => taken.listen(0, "127.0.0.1", r));
+		const port = (taken.address() as AddressInfo).port;
+		const errors: string[] = [];
+		const log = {
+			error: (event: string) => void errors.push(event),
+			warn() {},
+			info() {},
+			debug() {},
+		};
+		const server = startEdgeMetrics(port, log);
+		await vi.waitFor(() => expect(errors).toEqual(["server failed"]));
+		server.close();
+		await new Promise((r) => taken.close(r));
 	});
 });

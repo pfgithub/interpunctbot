@@ -112,19 +112,17 @@ export function usageErrorText(
 	const example =
 		opts.slash || !("examples" in cmd.docs)
 			? undefined
-			: cmd.docs.examples.find((e) => "in" in e);
+			: cmd.docs.examples[0];
 	return (
 		what +
 		"\nUsage: " +
 		docs.toDiscord(cmdPage.usage, opts) +
-		(example && "in" in example
+		(example !== undefined
 			? // an example is DG markup ({Atmention|member}); in a code span, as plain text
 				"\nFor example: `" +
 				typedCommand(
 					opts.prefix,
-					docs.toPlain(example.in, (c) =>
-						typedCommand(opts.prefix, c),
-					),
+					docs.toPlain(example, (c) => typedCommand(opts.prefix, c)),
 				) +
 				"`"
 			: "") +

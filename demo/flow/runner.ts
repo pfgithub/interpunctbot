@@ -367,8 +367,9 @@ export class FlowSession {
 	 */
 	expand(text: string): string {
 		return text.replace(
-			/\{([#@]?)([^{}]+?)(\.id)?\}|\{:(\w+):\}/g,
-			(all, sigil: string, name: string, id: string, emoji: string) => {
+			// the emoji form first: the general form would take {:pog:} for a member's name
+			/\{:(\w+):\}|\{([#@]?)([^{}]+?)(\.id)?\}/g,
+			(all, emoji: string, sigil: string, name: string, id: string) => {
 				if (emoji) {
 					const e = this.emojis.get(emoji);
 					return e ? `<:${e.name}:${e.id}>` : all;

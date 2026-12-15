@@ -38,7 +38,7 @@ import { logger } from "../observability/log";
 import * as metrics from "../observability/bot-metrics";
 import { globalConfig, loadConfig } from "../config";
 import { statePath } from "../paths";
-import { isFirstProcess, processIndex } from "../transport/bot-process";
+import { botProcess, isFirstProcess } from "../transport/bot-process";
 import { runInBackground } from "../observability/background";
 import { ReadyTime } from "./ready-time";
 import { env } from "../env";
@@ -78,7 +78,7 @@ export function createBot(
 	const { rest, guildState } = connection;
 	const collectors = createCollectors(guildState);
 	const readyTime = new ReadyTime();
-	const usage = new UsageCounts(processIndex());
+	const usage = new UsageCounts(botProcess().index);
 	const { gateway } = connection;
 	const processStats = new ProcessStats(() => ({
 		shardIds: [...gateway.shardIds],
@@ -131,8 +131,13 @@ export function startBot(bot: Bot): void {
 	listenForInteractions(bot);
 	const guildDeletions = botGuildDeletions(bot);
 	const jobs = onReady(bot, guildDeletions);
-	startObservability(bot);
-	stopOnShutdown(bot, jobs);
+	const stats = startObservability(bot);
+	stopOnShutdown(bot, {
+		stop() {
+			jobs.stop();
+			stats.stop();
+		},
+	});
 	listenForMembersAndEdits(bot);
 	followGuilds(bot, guildDeletions);
 	logUnhandledRejections(() => metrics.unhandledRejection());
@@ -217,8 +222,8 @@ function onReady(bot: Bot, guildDeletions: GuildDeletions): { stop(): void } {
 	};
 }
 
-/** The activity, the counters, the stats, the metrics and the heartbeat. */
-function startObservability(bot: Bot): void {
+/** The activity, the counters, the stats, the metrics and the heartbeat; stops the stats. */
+function startObservability(bot: Bot): { stop(): void } {
 	const { gateway, guildState, framework } = bot;
 	// update every 30 min
 	setInterval(
@@ -231,16 +236,17 @@ function startObservability(bot: Bot): void {
 	// Feature-usage counters (src/observability/command-usage.ts): each bot process writes its own rows.
 	bot.usage.start();
 	// Product and growth numbers from the database (src/observability/db-stats.ts), exported with the metrics.
-	startStats({
-		processIndex: processIndex(),
+	const stats = startStats({
+		processIndex: botProcess().index,
 		readsDatabase: isFirstProcess(),
 		guildCount: () => guildState.size,
 		setupCounts: framework.registry.setupCounts,
 	});
 	// Prometheus metrics (src/observability/bot-metrics.ts): with INTERPUNCT_METRICS_PORT set, bot process N
 	// serves /metrics on 127.0.0.1:(port + N).
-	metrics.startMetrics({ processIndex: processIndex(), gateway });
+	metrics.startMetrics({ processIndex: botProcess().index, gateway });
 	if (env.heartbeat) startHeartbeat(bot);
+	return stats;
 }
 
 // systemd stops the service with SIGTERM to every process in it (KillMode=control-group),

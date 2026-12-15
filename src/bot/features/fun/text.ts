@@ -27,7 +27,7 @@ export const tiny = command({
 	docs: {
 		path: "/help/fun/tiny",
 		description: "Rewrite your text in tiny superscript letters.",
-		examples: [{ in: "tiny Hello World", out: "ᴴᵉˡˡᵒ ᵂᵒʳˡᵈ" }],
+		examples: ["tiny Hello World"],
 	},
 	args: { text: arg.words({ description: "The text to shrink" }) },
 	requires: fun,
@@ -40,7 +40,7 @@ export const small = command({
 	docs: {
 		path: "/help/fun/small",
 		description: "Rewrite your text in small capital letters.",
-		examples: [{ in: "small Hello World", out: "Hᴇʟʟᴏ Wᴏʀʟᴅ" }],
+		examples: ["small Hello World"],
 	},
 	args: { text: arg.words({ description: "The text to rewrite" }) },
 	requires: fun,

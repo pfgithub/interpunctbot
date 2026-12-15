@@ -8,6 +8,8 @@
 // interaction callbacks' outcome for the latency tracker (./interactions.ts).
 
 import http from "http";
+import { randomBytes } from "node:crypto";
+import { MIMEType, type MIMEParams } from "node:util";
 import { performance } from "node:perf_hooks";
 import { Agent, request, type Dispatcher } from "undici";
 import { Policy, normalizePath } from "./policy";
@@ -68,36 +70,61 @@ const FILE_PART =
 	/^content-disposition: form-data; name="files\[\d+\]"; filename="[^"]*"$/i;
 
 /**
- * Replaces the `payload_json` part of a multipart/form-data body, leaving the file
- * parts byte for byte. Returns undefined if the body can't be parsed or has a part
- * that is neither (PAYLOAD_PART, FILE_PART).
+ * A request's media type, with its parameters; undefined if it doesn't parse or names a
+ * parameter twice (which one a server reads isn't ours to guess).
  */
-export function rewriteMultipart(
-	body: Buffer,
+export function mediaType(
 	contentType: string,
-	edit: (payload: unknown) => unknown,
-): Buffer | undefined {
-	const bm = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(contentType);
-	if (!bm) return undefined;
-	// one of the two alternatives matched
-	const delim = Buffer.from("--" + (bm[1] ?? bm[2])!.trim());
-	const parts: { start: number; end: number }[] = [];
+): { essence: string; params: MIMEParams } | undefined {
+	let mime: MIMEType;
+	try {
+		mime = new MIMEType(contentType);
+	} catch {
+		return undefined;
+	}
+	const names = [...contentType.matchAll(/;\s*([^=;\s]+)\s*=/g)].map((m) =>
+		m[1]!.toLowerCase(),
+	);
+	if (new Set(names).size !== names.length) return undefined;
+	return { essence: mime.essence, params: mime.params };
+}
+
+/** A multipart body's parts, read (readMultipart): the files byte for byte, and its message. */
+type Multipart = {
+	/** each part's header lines (with the blank line after them) and content */
+	parts: { headers: Buffer; content: Buffer; isPayload: boolean }[];
+	/** the `payload_json` part's JSON; undefined if there is none (files only) */
+	payload: unknown;
+};
+
+/**
+ * Reads a multipart/form-data body with `boundary`: its file parts and its one
+ * `payload_json` part. Undefined if the body can't be parsed, or has a part that is
+ * neither (PAYLOAD_PART, FILE_PART), or two payloads.
+ */
+export function readMultipart(
+	body: Buffer,
+	boundary: string,
+): Multipart | undefined {
+	const delim = Buffer.from("--" + boundary);
+	const spans: { start: number; end: number }[] = [];
 	let pos = body.indexOf(delim);
 	if (pos !== 0) return undefined;
 	for (;;) {
 		const after = pos + delim.length;
 		if (body.subarray(after, after + 2).toString() === "--") break; // closing delimiter
+		if (body.subarray(after, after + 2).toString() !== "\r\n")
+			return undefined;
 		const next = body.indexOf(
 			Buffer.concat([Buffer.from("\r\n"), delim]),
 			after,
 		);
 		if (next < 0) return undefined;
-		parts.push({ start: after + 2, end: next }); // after the CRLF following the delimiter
+		spans.push({ start: after + 2, end: next }); // after the CRLF following the delimiter
 		pos = next + 2;
 	}
-	const out: Buffer[] = [];
-	let last = 0;
-	for (const p of parts) {
+	const read: Multipart = { parts: [], payload: undefined };
+	for (const p of spans) {
 		const headerEnd = body.indexOf("\r\n\r\n", p.start);
 		if (headerEnd < 0 || headerEnd > p.end) return undefined;
 		const dispositions = body
@@ -108,26 +135,52 @@ export function rewriteMultipart(
 		if (dispositions.length !== 1) return undefined;
 		// one disposition, checked above
 		const disposition = dispositions[0]!;
-		if (FILE_PART.test(disposition)) continue;
-		if (!PAYLOAD_PART.test(disposition)) return undefined;
-		let payload: unknown;
-		try {
-			payload = JSON.parse(
-				body.subarray(headerEnd + 4, p.end).toString("utf8"),
-			);
-		} catch {
-			return undefined;
+		const part = {
+			headers: body.subarray(p.start, headerEnd + 4),
+			content: body.subarray(headerEnd + 4, p.end),
+			isPayload: !FILE_PART.test(disposition),
+		};
+		if (part.isPayload) {
+			if (!PAYLOAD_PART.test(disposition)) return undefined;
+			if (read.parts.some((x) => x.isPayload)) return undefined;
+			try {
+				read.payload = JSON.parse(part.content.toString("utf8"));
+			} catch {
+				return undefined;
+			}
 		}
-		out.push(
-			body.subarray(last, headerEnd + 4),
-			Buffer.from(JSON.stringify(edit(payload)), "utf8"),
-		);
-		last = p.end;
+		read.parts.push(part);
 	}
-	// only files: no message text to check
-	if (!out.length) return body;
-	out.push(body.subarray(last));
-	return Buffer.concat(out);
+	return read;
+}
+
+/**
+ * Writes a read multipart body out again under a boundary of the edge's own, with
+ * `payload` as its `payload_json`. What the edge checked is then all Discord can read,
+ * whatever else the bot's Content-Type or body said (another boundary, a preamble or an
+ * epilogue). Undefined if the boundary happens to be in the content.
+ */
+export function writeMultipart(
+	read: Multipart,
+	payload: unknown,
+	boundary = "interpunct-edge-" + randomBytes(16).toString("hex"),
+): { body: Buffer; contentType: string } | undefined {
+	const delim = Buffer.from("--" + boundary);
+	const out: Buffer[] = [];
+	for (const part of read.parts) {
+		const content = part.isPayload
+			? Buffer.from(JSON.stringify(payload), "utf8")
+			: part.content;
+		if (part.headers.includes(delim) || content.includes(delim))
+			return undefined;
+		out.push(delim, Buffer.from("\r\n"), part.headers, content);
+		out.push(Buffer.from("\r\n"));
+	}
+	out.push(delim, Buffer.from("--\r\n"));
+	return {
+		body: Buffer.concat(out),
+		contentType: `multipart/form-data; boundary=${boundary}`,
+	};
 }
 
 /** What the proxy's steps share: its options and its logger. */
@@ -192,6 +245,29 @@ function splitUrl(rawUrl: string): { rawPath: string; query: string } {
 		: { rawPath: rawUrl, query: "" };
 }
 
+/** A query string of RFC 3986's query characters only: no "#" or anything a client rewrites. */
+const QUERY_CHARS =
+	/^(?:\?(?:[A-Za-z0-9\-._~!$&'()*+,;=:@/?]|%[0-9A-Fa-f]{2})*)?$/;
+
+/**
+ * The URL a checked request goes to: the upstream, the API version the bot asked for, the
+ * path the policy checked and the query. Undefined if a URL parser would read another
+ * path from it (then Discord could see another route than the one checked).
+ */
+function upstreamUrl(
+	upstream: string,
+	rawPath: string,
+	path: string,
+	query: string,
+): string | undefined {
+	if (!QUERY_CHARS.test(query)) return undefined;
+	const version = /^(?:\/api)?(\/v\d+)(?=\/)/.exec(rawPath)?.[1] ?? "";
+	const url = upstream + version + path + query;
+	return new URL(url).pathname === new URL(upstream).pathname + version + path
+		? url
+		: undefined;
+}
+
 /** One request from the bot: refused, or forwarded to Discord and its answer passed back. */
 async function handle(
 	p: Proxy,
@@ -201,11 +277,20 @@ async function handle(
 	const method = (req.method ?? "GET").toUpperCase();
 	const { rawPath, query } = splitUrl(req.url ?? "/");
 	const path = normalizePath(rawPath);
+	const url =
+		path === undefined
+			? undefined
+			: upstreamUrl(p.opts.upstream, rawPath, path, query);
 	const m =
-		path === undefined ? undefined : p.opts.policy.match(method, path);
-	if (!m) {
+		path === undefined || url === undefined
+			? undefined
+			: p.opts.policy.match(method, path);
+	if (!m || url === undefined) {
 		req.resume();
-		const shown = path === undefined ? "(bad path)" : pathForLog(path);
+		const shown =
+			path === undefined || url === undefined
+				? "(bad path)"
+				: pathForLog(path);
 		return refuse(p, res, "route", "route not allowed", { method, shown });
 	}
 	const read = await readBody(req);
@@ -221,7 +306,7 @@ async function handle(
 					read,
 					String(req.headers["content-type"] ?? ""),
 				)
-			: { body: read, callbackType: undefined };
+			: { body: read, contentType: undefined, callbackType: undefined };
 	if ("refused" in checked)
 		return refuse(p, res, checked.refused, checked.reason, m);
 
@@ -232,10 +317,8 @@ async function handle(
 		headers.authorization = "Bot " + p.opts.token;
 	const { body } = checked;
 	if (body) headers["content-length"] = String(body.length);
-	// the path as the bot sent it (normalizePath only checked it), under the upstream's /api
-	const upstreamUrl =
-		p.opts.upstream + rawPath.replace(/^\/api(?=\/)/, "") + query;
-	const up = await forward(p, m, upstreamUrl, headers, body);
+	if (checked.contentType) headers["content-type"] = checked.contentType;
+	const up = await forward(p, m, url, headers, body);
 	if (m.key === CALLBACK_ROUTE)
 		// the callback route has an :interaction param
 		p.opts.interactions?.responded(m.params.interaction!, {
@@ -252,7 +335,8 @@ async function handle(
 
 /**
  * A message body (JSON or multipart) through the policy's mention rules: the body as it
- * goes on, with the interaction callback's type, or why it's refused.
+ * goes on, with its Content-Type (the edge's, not the bot's) and the interaction
+ * callback's type, or why it's refused.
  */
 function checkMessageBody(
 	p: Proxy,
@@ -260,34 +344,46 @@ function checkMessageBody(
 	body: Buffer,
 	contentType: string,
 ):
-	| { body: Buffer; callbackType: unknown }
+	| { body: Buffer; contentType: string; callbackType: unknown }
 	| { refused: RestRefusal; reason: string } {
-	let callbackType: unknown;
-	let refusal: string | undefined;
-	const edit = (payload: unknown) => {
-		if (m.key === CALLBACK_ROUTE)
-			callbackType = (payload as { type?: unknown } | null)?.type;
-		const verdict = p.opts.policy.checkMessage(m, payload);
-		if (!verdict.ok) refusal = verdict.reason;
-		else if (verdict.pingsDropped) pingsCapped(p, m);
-		return payload;
-	};
-	let out: Buffer | undefined;
-	if (contentType.includes("application/json")) {
-		let payload: unknown;
+	const type = mediaType(contentType);
+	let payload: unknown;
+	let multipart: Multipart | undefined;
+	if (type?.essence === "application/json") {
 		try {
 			payload = JSON.parse(body.toString("utf8"));
 		} catch {
 			return { refused: "body", reason: "bad json" };
 		}
-		out = Buffer.from(JSON.stringify(edit(payload)), "utf8");
-	} else if (contentType.includes("multipart/form-data")) {
-		out = rewriteMultipart(body, contentType, edit);
-		if (!out) return { refused: "body", reason: "bad multipart" };
+	} else if (type?.essence === "multipart/form-data") {
+		const boundary = type.params.get("boundary");
+		multipart = boundary ? readMultipart(body, boundary) : undefined;
+		if (!multipart) return { refused: "body", reason: "bad multipart" };
+		payload = multipart.payload;
 	} else return { refused: "body", reason: "unexpected content type" };
-	// the mention rules (policy.checkMessage)
-	if (refusal) return { refused: "mention", reason: refusal };
-	return { body: out, callbackType };
+
+	const callbackType =
+		m.key === CALLBACK_ROUTE
+			? (payload as { type?: unknown } | null)?.type
+			: undefined;
+	// files only: no message to check
+	if (multipart && !multipart.parts.some((x) => x.isPayload)) {
+		const out = writeMultipart(multipart, undefined);
+		return out
+			? { ...out, callbackType }
+			: { refused: "body", reason: "bad multipart" };
+	}
+	const verdict = p.opts.policy.checkMessage(m, payload);
+	if (!verdict.ok) return { refused: "mention", reason: verdict.reason };
+	if (verdict.pingsDropped) pingsCapped(p, m);
+	const out = multipart
+		? writeMultipart(multipart, verdict.body)
+		: {
+				body: Buffer.from(JSON.stringify(verdict.body), "utf8"),
+				contentType: "application/json",
+			};
+	if (!out) return { refused: "body", reason: "bad multipart" };
+	return { ...out, callbackType };
 }
 
 /** The policy dropped a message's pings at the mention cap. */

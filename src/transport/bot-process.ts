@@ -9,11 +9,6 @@ export function botProcess(): { index: number; count: number } {
 	return env.botProcess ?? { index: 0, count: 1 };
 }
 
-/** This process's index among the bot processes. */
-export function processIndex(): number {
-	return botProcess().index;
-}
-
 /** Whether this process runs once-per-bot jobs (it has shard 0). */
 export function isFirstProcess(): boolean {
 	return botProcess().index === 0;

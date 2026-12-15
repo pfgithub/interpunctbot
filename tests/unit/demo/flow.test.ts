@@ -691,6 +691,30 @@ describe("matching a message's text", () => {
 	});
 });
 
+describe("templates in a step's text", () => {
+	let discord: FakeDiscord | undefined;
+	afterEach(async () => {
+		await discord?.stop();
+		discord = undefined;
+	});
+
+	it("{:emoji:} is the world's custom emoji, not a member's name", async () => {
+		discord = await FakeDiscord.start();
+		const s = new FlowSession(
+			discord,
+			{ users: [{ name: "owner", owner: true }], emojis: ["pog"] },
+			{ firstMs: 50 },
+		);
+		await s.start();
+		const pog = s.emojis.get("pog")!;
+		expect(s.expand("{:pog:} {owner}")).toBe(
+			`<:pog:${pog.id}> <@${s.user("owner").id}>`,
+		);
+		// an emoji the world doesn't have stays as it is
+		expect(s.expand("{:nope:}")).toBe("{:nope:}");
+	});
+});
+
 describe("a button's text and a flow text as typed", () => {
 	it("buttonText: emoji then label", () => {
 		const b = (emoji?: Component["emoji"], label?: string): Component => ({

@@ -41,8 +41,6 @@ const FUNCTIONS = {
 	Required: one,
 	/** what a member types (after the prefix) */
 	ExampleUserMessage: one,
-	ExampleUserMessageNoPfx: one,
-	ExampleBotMessage: one,
 	Role: one,
 	Channel: one,
 	Atmention: one,

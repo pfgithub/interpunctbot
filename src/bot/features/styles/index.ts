@@ -76,7 +76,7 @@ const stylesCommand: Command = command({
 		extendedDescription:
 			"Without a topic, {Interpunct} lists the topics. With one, it posts that topic's samples in the channel, each labelled with what it shows. The buttons on the samples work. With the errors topic, an error kind shows that error as the reply to the command.",
 		hidden: true,
-		examples: [{ in: "styles", out: "the list of topics" }],
+		examples: ["styles"],
 	},
 	args: {
 		topic: arg.optional(

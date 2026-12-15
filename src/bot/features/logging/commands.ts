@@ -24,12 +24,7 @@ const download = command({
 		path: "/help/log/download",
 		description: "Say that message logging was removed.",
 		hidden: true,
-		examples: [
-			{
-				in: "log download",
-				out: "{Emoji|failure} I don't keep message logs any more: Discord's rules for them changed. If you need logs, another bot can keep them. Questions: {Link|https://interpunct.info/support}",
-			},
-		],
+		examples: ["log download"],
 	},
 	args: {},
 	requires: { runner: ["manage_server"], textOnly: true },
@@ -45,12 +40,7 @@ const reset: Command = command({
 		description:
 			"Say that there are no logs to reset: message logging was removed. {Command|log disable} turns the old setting off.",
 		hidden: true,
-		examples: [
-			{
-				in: "log reset",
-				out: "{Emoji|failure} Logging isn't on in this server, so there are no logs to reset.",
-			},
-		],
+		examples: ["log reset"],
 	},
 	args: {},
 	requires: manageServer,
@@ -75,12 +65,7 @@ const disable: Command = command({
 		path: "/help/log/disable",
 		description: "Turn off the old message log setting.",
 		hidden: true,
-		examples: [
-			{
-				in: "log disable",
-				out: "{Emoji|failure} Logs are already disabled.",
-			},
-		],
+		examples: ["log disable"],
 	},
 	args: {},
 	requires: manageServer,
@@ -102,12 +87,7 @@ const enable = command({
 		path: "/help/log/enable",
 		description: "Say that message logging was removed.",
 		hidden: true,
-		examples: [
-			{
-				in: "log enable",
-				out: "{Emoji|failure} I don't keep message logs any more: Discord's rules for them changed. If you need logs, another bot can keep them. Questions: {Link|https://interpunct.info/support}",
-			},
-		],
+		examples: ["log enable"],
 	},
 	args: {},
 	requires: { runner: ["manage_server"] },

@@ -47,8 +47,6 @@ export function markupToPlain(
 		Blockquote: joined,
 		Screenshot: joined,
 		ExampleUserMessage: joined,
-		ExampleUserMessageNoPfx: joined,
-		ExampleBotMessage: joined,
 	};
 	const res = renderMarkup(markup, {
 		text: (raw) => raw,

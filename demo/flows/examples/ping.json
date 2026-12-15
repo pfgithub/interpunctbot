@@ -1,0 +1,19 @@
+{
+	"name": "Example: ping",
+	"command": "ping",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!ping"
+		}
+	]
+}

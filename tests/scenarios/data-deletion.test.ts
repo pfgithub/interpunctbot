@@ -382,3 +382,48 @@ describe("data deletion when the bot leaves a server", () => {
 		).toEqual([]);
 	}, 30_000);
 });
+
+describe("the deletion sweep, when one server's deletion fails", () => {
+	// two servers removed while the bot was down, both due at startup; the database refuses
+	// to delete the first one's settings row
+	const BROKEN = "700000000000000011";
+	const NEXT = "700000000000000012";
+	const t = useBot({
+		timerScale: SCALE,
+		beforeStart: async (query) => {
+			for (const [id, at] of [
+				[BROKEN, Date.now() - 2000],
+				[NEXT, Date.now() - 1000],
+			] as const) {
+				await query("insert into guilds (id, prefix) values (?, '!')", [
+					id,
+				]);
+				await query(
+					"insert into guild_deletions (guild_id, delete_after) values (?, ?)",
+					[id, at],
+				);
+			}
+			if (process.env.TEST_PG_URL) {
+				await query(
+					`create function refuse_broken() returns trigger language plpgsql as $$ begin if old.id = '${BROKEN}' then raise exception 'refused'; end if; return old; end $$`,
+				);
+				await query(
+					"create trigger refuse_broken before delete on guilds for each row execute function refuse_broken()",
+				);
+			} else
+				await query(
+					`create trigger refuse_broken before delete on guilds when old.id = '${BROKEN}' begin select raise(abort, 'refused'); end`,
+				);
+		},
+	});
+
+	it("goes on: the next due server's data is deleted, the failed one's kept", async () => {
+		t.bot.allowErrorLogs(); // the refused delete
+		await t.bot.waitForEvent({ event: "guildDataDeleted", guild: NEXT });
+		const kept = await t.bot.query<{ id: string }>(
+			"select id from guilds where id in (?, ?) order by id",
+			[BROKEN, NEXT],
+		);
+		expect(kept.map((r) => r.id)).toEqual([BROKEN]);
+	});
+});

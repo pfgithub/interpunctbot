@@ -1,0 +1,19 @@
+{
+	"name": "Example: cube",
+	"command": "cube",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!cube"
+		}
+	]
+}

@@ -2,6 +2,7 @@
 // world (markupToMarkdown: top.gg and the website's summaries).
 
 import { escapeDocsText as safe } from "../../bot/framework/markup";
+import { typedCommand } from "../../bot/framework/naming";
 import { slashFormOfPlain } from "../slash-forms";
 import { nullProto } from "../../lib/safekeys";
 import { docsUrl, type RegisteredPage, type DocsRegistry } from "../registry";
@@ -108,10 +109,6 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 		Required: (args) => "<" + arg(args, 0).safe + ">",
 		ExampleUserMessage: (args) =>
 			`**you**: ${inlineOrBlockQuote("ip!" + arg(args, 0).safe)}`,
-		ExampleUserMessageNoPfx: (args) =>
-			`**you**: ${inlineOrBlockQuote(arg(args, 0).safe)}`,
-		ExampleBotMessage: (args) =>
-			`**inter·punct** [BOT]: ${inlineOrBlockQuote(arg(args, 0).safe)}`,
 		Role: (args) => "@" + arg(args, 0).safe,
 		Channel: (args) => "#" + arg(args, 0).safe,
 		Duration: () => "duration eg. 10h 5min",
@@ -208,8 +205,7 @@ function discord(docs: DocsRegistry, o: DiscordOpts): Renderers {
 			? slashFormOfPlain(docs, arg(args, 0).raw)
 			: undefined;
 		if (slash) return "`" + slash.replace(/`/g, "'") + "`";
-		const space = /[a-zA-Z]$/.exec(o.prefix) ? " " : "";
-		return "`" + safe(o.prefix) + space + arg(args, 0).safe + "`";
+		return "`" + typedCommand(safe(o.prefix), arg(args, 0).safe) + "`";
 	};
 	const toDiscord = (markup: string) => markupToDiscord(docs, markup, o);
 	return {
@@ -224,7 +220,7 @@ function discord(docs: DocsRegistry, o: DiscordOpts): Renderers {
 				? slashFormOfPlain(docs, arg(args, 0).raw)
 				: undefined;
 			if (slash) return `**you**: \`${slash.replace(/`/g, "'")}\``;
-			return `**you**: ${inlineOrBlockQuote(safe(o.prefix) + arg(args, 0).safe)}`;
+			return `**you**: ${inlineOrBlockQuote(typedCommand(safe(o.prefix), arg(args, 0).safe))}`;
 		},
 		Screenshot: (args) => `screenshot: <${encodeURI(arg(args, 0).raw)}>`,
 		Emoji: (args) => emojiNamed(arg(args, 0).raw),

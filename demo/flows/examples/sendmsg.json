@@ -1,0 +1,27 @@
+{
+	"name": "Example: sendmsg",
+	"command": "sendmsg",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!sendmsg"
+		},
+		{
+			"click": "Write"
+		},
+		{
+			"submit": {
+				"Message": "Welcome! Read the rules first."
+			}
+		}
+	]
+}

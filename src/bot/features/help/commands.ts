@@ -10,12 +10,7 @@ const about = command({
 	docs: {
 		description:
 			"Show who runs inter·punct, the invite link and the support server.",
-		examples: [
-			{
-				in: "about",
-				out: "The about page, ending with a link to {Link|https://interpunct.info/about}",
-			},
-		],
+		examples: ["about"],
 	},
 	args: {},
 	run: (ctx) => openHelp(ctx, "/about"),
@@ -26,12 +21,7 @@ const invite = command({
 	slash: false,
 	docs: {
 		description: "Get the link to add inter·punct to a server.",
-		examples: [
-			{
-				in: "invite",
-				out: "Invite: {Link|https://interpunct.info/invite}",
-			},
-		],
+		examples: ["invite"],
 	},
 	args: {},
 	run: () => reply(raw("Invite: <https://interpunct.info/invite>")),

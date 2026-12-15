@@ -1,0 +1,20 @@
+{
+	"name": "Example: spoiler",
+	"command": "spoiler",
+	"description": "Without an image.",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!spoiler secret"
+		}
+	]
+}

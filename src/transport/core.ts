@@ -7,13 +7,10 @@
 //
 // Handlers read raw payloads and our own state (./guilds.ts).
 
-import { Client as CoreClient } from "@discordjs/core";
-import type { REST } from "@discordjs/rest";
-import type { EdgeGateway } from "./edge-gateway";
+import type { Client as CoreClient } from "@discordjs/core";
 
-/** Without `rest` and `api`: REST calls go through src/transport/discord-rest.ts, by route. */
+/**
+ * The client (made in src/bot/connection.ts), without `rest` and `api`: REST calls go
+ * through src/transport/discord-rest.ts, by route.
+ */
 export type Core = Omit<CoreClient, "rest" | "api">;
-
-export function createCore(rest: REST, gateway: EdgeGateway): Core {
-	return new CoreClient({ rest, gateway });
-}
