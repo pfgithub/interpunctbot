@@ -371,7 +371,9 @@ describe("edge, a bot process that sends start twice", () => {
 			);
 			// the refusal came before the first start went on: shard 1 was never started
 			// (the edge logs "starting shards" before the refusal if it was)
-			expect(t.bot.edgeOutput()).not.toMatch(/starting shards shards=1\b/);
+			expect(t.bot.edgeOutput()).not.toMatch(
+				/starting shards shards=1\b/,
+			);
 			expect(t.discord.connectedShards()).toEqual([0]);
 		},
 	);
