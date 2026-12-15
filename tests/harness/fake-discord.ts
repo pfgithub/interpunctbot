@@ -873,6 +873,50 @@ export class FakeDiscord extends EventEmitter {
 		return this.createMessage(channel, author, content);
 	}
 
+	/**
+	 * A message the bot posted earlier (before a restart, or by an older version of the bot)
+	 * with a button for each custom_id, five to a row: stored, no gateway event. For
+	 * pressing buttons the bot's code no longer makes.
+	 */
+	botMessageWith(
+		channel: FakeChannel,
+		customIds: string[],
+		content = "",
+	): FakeMessage {
+		const rows: unknown[] = [];
+		for (let i = 0; i < customIds.length; i += 5)
+			rows.push({
+				type: 1,
+				components: customIds.slice(i, i + 5).map((custom_id) => ({
+					type: 2,
+					style: 2,
+					label: "button",
+					custom_id,
+				})),
+			});
+		return this.createMessage(channel, this.botUser, content, {
+			components: rows,
+		});
+	}
+
+	/**
+	 * The message as a user's client shows it now: press its buttons later (clickButton,
+	 * chooseInSelect) to press them as they were, after the bot has changed the message, the
+	 * way someone does whose client hadn't caught up.
+	 */
+	olderRender(message: FakeMessage): FakeMessage {
+		const copy = structuredClone(message);
+		this.renders.set(copy, message.id);
+		return copy;
+	}
+	/** olderRender copies → the id of the message they show */
+	private readonly renders = new WeakMap<FakeMessage, string>();
+	/** The stored message a message (or an older render of it) is. */
+	private stored(message: FakeMessage): FakeMessage {
+		const id = this.renders.get(message);
+		return id === undefined ? message : (this.messages.get(id) ?? message);
+	}
+
 	/** A webhook (PluralKit, crossposts, integrations…) sends a message: no member object. */
 	webhookSends(
 		channel: FakeChannel,
@@ -1129,8 +1173,34 @@ export class FakeDiscord extends EventEmitter {
 		return interaction;
 	}
 
+	/**
+	 * Discord only sends a component interaction for a custom_id that is on the message, so
+	 * a test that aims at any other id is wrong: it throws.
+	 */
+	private requireComponent(message: FakeMessage, customId: string): void {
+		const ids: string[] = [];
+		const walk = (list: unknown): void => {
+			for (const c of (list ?? []) as {
+				custom_id?: string;
+				components?: unknown;
+				accessory?: unknown;
+			}[]) {
+				if (c.custom_id !== undefined) ids.push(c.custom_id);
+				walk(c.components);
+				if (c.accessory) walk([c.accessory]);
+			}
+		};
+		walk(message.components);
+		if (!ids.includes(customId))
+			throw new Error(
+				`fake-discord: no component with custom_id ${JSON.stringify(customId)} on message ${message.id} (it has ${JSON.stringify(ids)}); Discord wouldn't send this interaction`,
+			);
+	}
+
 	/** A user clicks a button on `message`. */
-	clickButton(message: FakeMessage, user: FakeUser, customId: string) {
+	clickButton(shown: FakeMessage, user: FakeUser, customId: string) {
+		this.requireComponent(shown, customId);
+		const message = this.stored(shown);
 		const channel = this.channels.get(message.channel_id)!;
 		const interaction = {
 			...this.interactionBase(3, channel, user),
@@ -1215,12 +1285,13 @@ export class FakeDiscord extends EventEmitter {
 	// framework: a user chooses `values` in a select menu on `message` (component_type: the
 	// select's type, found on the message; resolved: what Discord sends with entity selects)
 	chooseInSelect(
-		message: FakeMessage,
+		shown: FakeMessage,
 		user: FakeUser,
 		customId: string,
 		values: string[],
 		resolved?: unknown,
 	) {
+		const message = this.stored(shown);
 		const channel = this.channels.get(message.channel_id)!;
 		const find = (list: any[]): any =>
 			list
@@ -1233,7 +1304,8 @@ export class FakeDiscord extends EventEmitter {
 							]),
 				)
 				.find((c) => c);
-		const select = find(message.components as any[]);
+		this.requireComponent(shown, customId);
+		const select = find(shown.components as any[]);
 		const interaction = {
 			...this.interactionBase(3, channel, user),
 			message: this.messageToApi(message, false),
@@ -2096,7 +2168,35 @@ export class FakeDiscord extends EventEmitter {
 	}
 
 	/** storeInteractionReplies: an interaction reply or followup becomes a message. */
-	private storeReply(interactionId: string, data: any, loading = false) {
+	/**
+	 * The reply to an interaction as the message its user sees, ephemeral or not, to press
+	 * its buttons. Stored already with storeInteractionReplies; otherwise made from the
+	 * reply (the first response with a message, or the @original edit after a deferral),
+	 * without a gateway event.
+	 */
+	replyMessage(interaction: { id: string }): FakeMessage {
+		const stored = this.replyMessages.get(interaction.id);
+		if (stored) return stored;
+		const responses = this.interactionResponses.get(interaction.id) ?? [];
+		const reply =
+			responses.find((r) => r.kind === "edit_original") ??
+			responses.find((r) => r.kind === "callback" && r.type === 4);
+		if (!reply)
+			throw new Error(
+				`fake-discord: interaction ${interaction.id} has no reply message yet`,
+			);
+		const msg = this.storeReply(interaction.id, reply.data, false, false);
+		if (!msg) throw new Error("fake-discord: unknown interaction");
+		this.replyMessages.set(interaction.id, msg);
+		return msg;
+	}
+
+	private storeReply(
+		interactionId: string,
+		data: any,
+		loading = false,
+		announce = true,
+	) {
 		const source = this.interactionSources.get(interactionId);
 		if (!source) return undefined;
 		const interacted = this.interactionMessages.get(interactionId);
@@ -2139,7 +2239,8 @@ export class FakeDiscord extends EventEmitter {
 		if (data?.allowed_mentions)
 			this.allowedMentions.set(msg.id, data.allowed_mentions);
 		if (flags & EPHEMERAL) this.ephemeralFor.set(msg.id, source.user.id);
-		else this.dispatchSoon("MESSAGE_CREATE", this.messageCreateEvent(msg));
+		else if (announce)
+			this.dispatchSoon("MESSAGE_CREATE", this.messageCreateEvent(msg));
 		return msg;
 	}
 

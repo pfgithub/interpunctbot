@@ -99,8 +99,10 @@ describe("buttons & panels", () => {
 		it("unknown custom_id kinds get an ephemeral error", async () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
-			const msg = t.discord.userSends(s.general, s.alice, "some message");
-			const { r } = await click(msg, s.alice, "#0#BOGUS|whatever");
+			// a button of a kind this version doesn't have
+			const id = "#0#BOGUS|whatever";
+			const msg = t.discord.botMessageWith(s.general, [id]);
+			const { r } = await click(msg, s.alice, id);
 			expect(t.discord.redact(r)).toMatchInlineSnapshot(`
 				{
 				  "data": {
@@ -119,7 +121,11 @@ describe("buttons & panels", () => {
 		it('inert panel buttons (action "nothing", id NONE) acknowledge the click and do nothing', async () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
-			const msg = t.discord.userSends(s.general, s.alice, "panel");
+			const msg = t.discord.botMessageWith(
+				s.general,
+				["#5#NONE"],
+				"panel",
+			);
 			const { r } = await click(msg, s.alice, "#5#NONE");
 			expect(r).toEqual({ kind: "callback", type: 6 });
 		});
@@ -216,10 +222,12 @@ describe("buttons & panels", () => {
 		it("clicking an old (stale) button", async () => {
 			const s = setup();
 			const g = await start(s);
+			// carol's client still shows the lobby
+			const lobby = t.discord.olderRender(g.msg);
 			await click(g.msg, s.bob, idFor(g.rows, "join"));
 			// g.rows are stage-0 buttons; the game is at stage 1 now: the press only
 			// redraws the game as it is
-			const { r } = await click(g.msg, s.carol, idFor(g.rows, "join"));
+			const { r } = await click(lobby, s.carol, idFor(g.rows, "join"));
 			expect(r.type).toBe(7);
 			expect(t.discord.redact(textOf(r.data))).toBe(
 				"It's your turn <@<user:alice>>, You are X",
@@ -331,8 +339,8 @@ describe("buttons & panels", () => {
 			botRole.position = 10;
 			t.discord.deliverGuild(s.guild);
 			// a role button the owner posted (with /panel, or grantrolebtn before it)
-			const msg = t.discord.userSends(s.general, s.owner, "panel");
 			const id = `#0#GRANTROLE|${cool.id}|${s.owner.id}`;
+			const msg = t.discord.botMessageWith(s.general, [id], "panel");
 			return { ...s, cool, botRole, msg, id };
 		}
 

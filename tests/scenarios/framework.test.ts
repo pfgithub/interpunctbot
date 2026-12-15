@@ -307,16 +307,18 @@ describe("command framework", () => {
 			inert[1]!.replace(/^#.+?#/, ""),
 		);
 
-		const click = async (user: FakeUser, id: string) =>
+		const click = async (user: FakeUser, id: string, shown = msg) =>
 			await t.discord.waitForInteractionResponse(
-				t.discord.clickButton(msg, user, id),
+				t.discord.clickButton(shown, user, id),
 			);
+		// the owner's client still shows this render after the member's press
+		const ownersView = t.discord.olderRender(msg);
 		expect(await click(s.member, first)).toMatchObject({
 			type: 7,
 			data: { content: "**Count**: 1" },
 		});
 		// the old render's buttons redraw the current state, and change nothing
-		expect(await click(s.owner, first)).toMatchObject({
+		expect(await click(s.owner, first, ownersView)).toMatchObject({
 			type: 7,
 			data: { content: "**Count**: 1" },
 		});

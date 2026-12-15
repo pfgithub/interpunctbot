@@ -124,8 +124,8 @@ describe("panels on the wire", () => {
 		it("a role button stops giving the role once its sender may no longer", async () => {
 			const s = setup();
 			// a role button mod posted with /panel
-			const msg = t.discord.userSends(s.general, s.alice, "hi");
 			const id = `#0#GRANTROLE|${s.cool.id}|${s.mod.id}`;
+			const msg = t.discord.botMessageWith(s.general, [id]);
 			const given = await click(msg, s.alice, id);
 			expect(t.discord.redact(given.data.content)).toBe(
 				"You have <@&<role:cool>> now. Press the button again to take it off.",
@@ -143,8 +143,8 @@ describe("panels on the wire", () => {
 		it("a role button whose sender left, or that the bot can't give, says why", async () => {
 			const s = setup();
 			// a role button mod posted with /panel
-			const msg = t.discord.userSends(s.general, s.alice, "hi");
 			const id = `#0#GRANTROLE|${s.cool.id}|${s.mod.id}`;
+			const msg = t.discord.botMessageWith(s.general, [id]);
 			const mark = t.discord.mark();
 			s.guild.setRolePermissions(s.botRole, 0n);
 			await settle();
@@ -152,25 +152,14 @@ describe("panels on the wire", () => {
 			t.discord.memberLeaves(s.guild, s.mod);
 			await settle();
 			await click(msg, s.alice, id);
-			// a forged sender: someone who isn't a member here
-			const stranger = t.discord.makeUser("stranger");
-			await click(
-				msg,
-				s.alice,
-				`#0#GRANTROLE|${s.cool.id}|${stranger.id}`,
-			);
-			await click(msg, s.alice, `#0#GRANTROLE|${s.cool.id}|x`);
 			expect(wire(mark)).toMatchSnapshot();
 			expect(
 				t.discord.callsSince(mark, (c) => c.route.includes("/roles/")),
 			).toEqual([]);
 		});
 
-		it("a role button's sender: Administrator, the owner, role order, forged ids", async () => {
+		it("a role button's sender: Administrator, the owner, role order", async () => {
 			const s = setup();
-			const other = t.discord.createGuild();
-			const theirs = other.addRole("theirs");
-			t.discord.deliverGuild(other);
 			// admins and peer share a position: the older role (admins) is the higher
 			const admins = s.guild.addRole("admins", Perm.Administrator);
 			admins.position = 7;
@@ -184,7 +173,6 @@ describe("panels on the wire", () => {
 			for (const r of [admins, peer, low])
 				s.guild.setRolePermissions(r, r.permissions);
 			await settle();
-			const msg = t.discord.userSends(s.general, s.alice, "hi");
 			const mark = t.discord.mark();
 			const answers: string[] = [];
 			for (const [role, sender] of [
@@ -196,23 +184,16 @@ describe("panels on the wire", () => {
 				[s.mods, s.mod], // the sender's own highest role
 				[s.cool, s.alice], // no Manage Roles
 			] as const) {
+				// a button the sender posted
+				const id = `#0#GRANTROLE|${role.id}|${sender.id}`;
 				const r = await click(
-					msg,
+					t.discord.botMessageWith(s.general, [id]),
 					s.alice,
-					`#0#GRANTROLE|${role.id}|${sender.id}`,
+					id,
 				);
 				answers.push(
 					`${role.name} by ${sender.username}: ${t.discord.redact(r.data.content)}`,
 				);
-			}
-			// forged: another server's role, @everyone, a role id with no sender part
-			for (const id of [
-				`#0#GRANTROLE|${theirs.id}|${s.owner.id}`,
-				`#0#GRANTROLE|${s.guild.id}|${s.owner.id}`,
-				`#0#GRANTROLE|${s.cool.id}|${s.owner.id}|x`,
-			]) {
-				const r = await click(msg, s.alice, id);
-				answers.push(t.discord.redact(r.data.content));
 			}
 			expect(answers).toMatchInlineSnapshot(`
 				[
@@ -223,9 +204,6 @@ describe("panels on the wire", () => {
 				  "high by owner: <:error:0> I can't give <@&<role:high>>: I need Manage Roles, and my highest role must be above it.",
 				  "mods by mod: <:error:0> This button can't give <@&<role:mods>> any more: the member who posted it can no longer give that role.",
 				  "cool by alice: <:error:0> This button can't give <@&<role:cool>> any more: the member who posted it can no longer give that role.",
-				  "<:error:0> There was an error giving you the role <@&<role:theirs>>",
-				  "<:error:0> There was an error giving you the role <@&<guild:test guild>>",
-				  "<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
 				]
 			`);
 			// one PUT per role given, no reason, nothing else
@@ -253,30 +231,26 @@ describe("panels on the wire", () => {
 
 		it("role buttons posted before senders were stored keep working", async () => {
 			const s = setup();
-			const msg = t.discord.userSends(s.general, s.alice, "hi");
-			const r = await click(msg, s.alice, `#0#GRANTROLE|${s.cool.id}`);
+			const id = `#0#GRANTROLE|${s.cool.id}`;
+			const r = await click(
+				t.discord.botMessageWith(s.general, [id]),
+				s.alice,
+				id,
+			);
 			expect(t.discord.redact(r.data.content)).toBe(
 				"You have <@&<role:cool>> now. Press the button again to take it off.",
 			);
 		});
 
-		it("forged role ids, and taking a role away when the bot can't", async () => {
+		it("giving and taking away a role the bot can't give", async () => {
 			const s = setup();
-			const other = t.discord.createGuild();
-			const theirs = other.addRole("theirs");
-			t.discord.deliverGuild(other);
-			const msg = t.discord.userSends(s.general, s.alice, "hi");
+			// a role button posted before senders were stored, for a role above the bot's
+			const id = `#0#GRANTROLE|${s.high.id}`;
+			const msg = t.discord.botMessageWith(s.general, [id]);
 			const mark = t.discord.mark();
-			for (const id of [
-				`#0#GRANTROLE|${theirs.id}`,
-				`#0#GRANTROLE|${s.guild.id}`,
-				`#0#GRANTROLE|${s.high.id}`,
-				"#0#GRANTROLE|nope",
-				"#0#GRANTROLE",
-			])
-				await click(msg, s.alice, id);
+			await click(msg, s.alice, id);
 			s.guild.members.get(s.bob.id)!.roles.push(s.high.id);
-			await click(msg, s.bob, `#0#GRANTROLE|${s.high.id}`);
+			await click(msg, s.bob, id);
 			expect(wire(mark)).toMatchSnapshot();
 			expect(
 				t.discord
@@ -287,31 +261,30 @@ describe("panels on the wire", () => {
 
 		it("old confirmation buttons have expired", async () => {
 			const s = setup();
-			const msg = t.discord.userSends(s.general, s.alice, "hi");
-			const mark = t.discord.mark();
-			for (const id of [
+			const ids = [
 				"#0#CONFIRM|0.123|destructive",
 				"#1#CONFIRM|0.123|cancel",
-			])
-				await click(msg, s.alice, id);
+			];
+			// as the user sees it: the first press changes the message
+			const msg = t.discord.olderRender(
+				t.discord.botMessageWith(s.general, ids),
+			);
+			const mark = t.discord.mark();
+			for (const id of ids) await click(msg, s.alice, id);
 			expect(wire(mark)).toMatchSnapshot();
 		});
 
 		it("a preview's role buttons say why their role can't be given; UNSUPPORTED says so", async () => {
 			const s = setup();
-			const msg = t.discord.userSends(s.general, s.alice, "hi");
-			const mark = t.discord.mark();
-			for (const id of [
-				"#2#ERROR_PERMS",
-				`#2#ERROR_PERMS|runner|${s.high.id}`,
-				`#2#ERROR_PERMS|bot|${s.high.id}`,
+			const ids = [
+				`#0#ERROR_PERMS|runner|${s.high.id}`,
+				`#1#ERROR_PERMS|bot|${s.high.id}`,
 				`#2#ERROR_PERMS|missing|1234567890123456`,
-				// forged
-				`#2#ERROR_PERMS|admin|${s.high.id}`,
-				"#2#ERROR_PERMS|bot|<@&1>",
 				"#3#UNSUPPORTED",
-			])
-				await click(msg, s.alice, id);
+			];
+			const msg = t.discord.botMessageWith(s.general, ids);
+			const mark = t.discord.mark();
+			for (const id of ids) await click(msg, s.alice, id);
 			expect(wire(mark)).toMatchSnapshot();
 		});
 	});

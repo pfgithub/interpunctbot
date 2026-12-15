@@ -172,23 +172,12 @@ describe("security audit", () => {
 		}
 	});
 
-	it("button custom_ids naming prototype keys are unsupported buttons", async () => {
-		const s = setup();
-		const msg = t.discord.userSends(s.general, s.member, "x");
-		for (const id of ["#0#constructor", "#0#__proto__", "#0#toString"]) {
-			const ix = t.discord.clickButton(msg, s.member, id);
-			const res = await t.discord.waitForInteractionResponse(ix);
-			expect(res.data.content).toBe(
-				"<:error:0> I don't have this button anymore, so it does nothing. Use the command again to get new buttons.",
-			);
-			expect(res.data.flags).toBe(64);
-		}
-	});
-
 	it("a button for a nonexistent game says the game no longer exists", async () => {
 		const s = setup();
-		const msg = t.discord.userSends(s.general, s.member, "x");
-		const ix = t.discord.clickButton(msg, s.member, "#0#GAME|zz|TTT|0|x");
+		// a game's button from before games were stored as elements; its row is gone
+		const id = "#0#GAME|zz|TTT|0|x";
+		const msg = t.discord.botMessageWith(s.general, [id]);
+		const ix = t.discord.clickButton(msg, s.member, id);
 		const res = await t.discord.waitForInteractionResponse(ix);
 		expect(res.data.content).toBe(
 			"<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
@@ -346,24 +335,6 @@ describe("security audit", () => {
 				.split("\n")[0]!
 				.trim();
 		};
-		const click = async (id: string) => {
-			const msg = t.discord.userSends(s.general, s.member, "x");
-			const res = await t.discord.waitForInteractionResponse(
-				t.discord.clickButton(msg, s.member, id),
-			);
-			return res.data.content as string;
-		};
-		// a real game, to aim buttons with a bad kind at
-		const start = t.discord.mark();
-		t.discord.userSends(s.general, s.member, "ip!tictactoe");
-		const game = await t.discord.waitForBotMessage(s.general, {
-			after: start,
-		});
-		// the game's id (base 36), from its first button: E|<kind>|<id>|<stage>|<name>
-		const gameId = /^#[^#]*#E\|\w+\|([^|]+)\|/.exec(
-			rowsOf(game.body)[0]!.components[0].custom_id,
-		)![1];
-
 		for (const key of keys) {
 			const r: Record<string, string> = {};
 			r.command = await say(`ip!${key}`);
@@ -375,9 +346,6 @@ describe("security audit", () => {
 			r.quickrankName = await ranks.add(roles.get(key)!, key);
 			r.rankName = await say(`ip!rank <@${s.member.id}> ${key}`);
 			r.duration = await say(`ip!remindme 5 ${key} hi`);
-			r.button = await click(`#0#${key}`);
-			r.gameId = await click(`#0#GAME|${key}|TTT|0|x`);
-			r.gameKind = await click(`#0#GAME|${gameId}|${key}|0|x`);
 			const slash = await t.discord.waitForInteractionResponse(
 				t.discord.slashCommand(s.general, s.member, key),
 			);
@@ -391,12 +359,9 @@ describe("security audit", () => {
 		expect(Object.fromEntries(entries)).toMatchInlineSnapshot(`
 			{
 			  "__proto__": {
-			    "button": "<:error:0> I don't have this button anymore, so it does nothing. Use the command again to get new buttons.",
 			    "command": "(no reply)",
 			    "customCommand": "<:warning:0> \`__proto__\` can't be a command's name. Choose another.",
 			    "duration": "<:error:0> I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.",
-			    "gameId": "<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
-			    "gameKind": "<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
 			    "list": "<:error:0> List name must be safe",
 			    "quickrankName": "<:warning:0> \`__proto__\` can't be a name. Choose another.",
@@ -404,12 +369,9 @@ describe("security audit", () => {
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
 			  "constructor": {
-			    "button": "<:error:0> I don't have this button anymore, so it does nothing. Use the command again to get new buttons.",
 			    "command": "<:error:0> I don't know the command \`ip!constructor\`. To see the commands, use \`ip!help\`.",
 			    "customCommand": "<:warning:0> \`constructor\` can't be a command's name. Choose another.",
 			    "duration": "<:error:0> I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.",
-			    "gameId": "<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
-			    "gameKind": "<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
 			    "list": "<:error:0> That name is reserved. Pick a different name.",
 			    "quickrankName": "<:warning:0> \`constructor\` can't be a name. Choose another.",
@@ -417,12 +379,9 @@ describe("security audit", () => {
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
 			  "hasOwnProperty": {
-			    "button": "<:error:0> I don't have this button anymore, so it does nothing. Use the command again to get new buttons.",
 			    "command": "<:error:0> I don't know the command \`ip!hasOwnProperty\`. To see the commands, use \`ip!help\`.",
 			    "customCommand": "(saved)",
 			    "duration": "<:error:0> I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.",
-			    "gameId": "<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
-			    "gameKind": "<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
 			    "list": "<:error:0> Command hasownproperty already exists, edit it with \`ip!lists edit hasownproperty https://pastebin.com/AbCd1234\` or delete it with \`ip!command remove hasownproperty\`",
 			    "quickrankName": "(saved)",
@@ -430,12 +389,9 @@ describe("security audit", () => {
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
 			  "prototype": {
-			    "button": "<:error:0> I don't have this button anymore, so it does nothing. Use the command again to get new buttons.",
 			    "command": "<:error:0> I don't know the command \`ip!prototype\`. To see the commands, use \`ip!help\`.",
 			    "customCommand": "<:warning:0> \`prototype\` can't be a command's name. Choose another.",
 			    "duration": "<:error:0> I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.",
-			    "gameId": "<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
-			    "gameKind": "<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
 			    "list": "<:error:0> That name is reserved. Pick a different name.",
 			    "quickrankName": "<:warning:0> \`prototype\` can't be a name. Choose another.",
@@ -443,12 +399,9 @@ describe("security audit", () => {
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
 			  "toString": {
-			    "button": "<:error:0> I don't have this button anymore, so it does nothing. Use the command again to get new buttons.",
 			    "command": "<:error:0> I don't know the command \`ip!toString\`. To see the commands, use \`ip!help\`.",
 			    "customCommand": "(saved)",
 			    "duration": "<:error:0> I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.",
-			    "gameId": "<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
-			    "gameKind": "<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
 			    "list": "<:error:0> Command tostring already exists, edit it with \`ip!lists edit tostring https://pastebin.com/AbCd1234\` or delete it with \`ip!command remove tostring\`",
 			    "quickrankName": "(saved)",

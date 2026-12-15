@@ -220,12 +220,16 @@ describe("usage counters", () => {
 		expect(
 			(await t.discord.waitForInteractionResponse(settings)).data.content,
 		).toContain("You need the **Manage Server** permission");
-		const msg = t.discord.userSends(s.general, s.member, "some message");
+		// an inert panel button, and one of a kind this version doesn't know
+		const old = t.discord.botMessageWith(s.general, [
+			"#5#NONE",
+			"#0#BOGUS|whatever",
+		]);
 		await t.discord.waitForInteractionResponse(
-			t.discord.clickButton(msg, s.member, "#5#NONE"),
+			t.discord.clickButton(old, s.member, "#5#NONE"),
 		);
 		await t.discord.waitForInteractionResponse(
-			t.discord.clickButton(msg, s.member, "#0#BOGUS|whatever"),
+			t.discord.clickButton(old, s.member, "#0#BOGUS|whatever"),
 		);
 
 		await expectGrowth(before, {
@@ -348,10 +352,14 @@ describe("usage counters", () => {
 				.components as { components: { custom_id: string }[] }[]
 		).flatMap((r) => r.components);
 		await t.discord.waitForInteractionResponse(
-			t.discord.clickButton(prompt, s.owner, buttons[0]!.custom_id),
+			t.discord.clickButton(
+				t.discord.replyMessage(menu),
+				s.owner,
+				buttons[0]!.custom_id,
+			),
 		);
 		await t.discord.waitForInteractionResponse(
-			t.discord.clickButton(prompt, s.owner, "SENDMSG"),
+			t.discord.clickButton(prompt, s.owner, "#0#SENDMSG"),
 		);
 		await t.discord.waitForInteractionResponse(
 			t.discord.submitModal(s.general, s.owner, "SENDMSG", "hi", prompt),

@@ -113,7 +113,7 @@ describe("message tools & info commands", () => {
 				custom_id: "#0#SENDMSG",
 			});
 
-			const ix = t.discord.clickButton(msg, s.owner, "SENDMSG");
+			const ix = t.discord.clickButton(msg, s.owner, button.custom_id);
 			const modal = await t.discord.waitForInteractionResponse(ix);
 			expect(modal.type).toBe(9);
 			expect(modal.data.custom_id).toBe("SENDMSG");
@@ -175,8 +175,8 @@ describe("message tools & info commands", () => {
 					  "<@<user:member>>, <:error:0> You need the **Manage Messages** permission in this channel to use \`ip!sendmsg\`.",
 					]
 				`);
-			const { msg } = await prompt(s);
-			const ix = t.discord.clickButton(msg, s.member, "SENDMSG");
+			const { msg, button } = await prompt(s);
+			const ix = t.discord.clickButton(msg, s.member, button.custom_id);
 			const r = await t.discord.waitForInteractionResponse(ix);
 			expect(r.type).toBe(4);
 			expect(t.discord.redact(r.data.content)).toBe(
@@ -512,21 +512,6 @@ describe("message tools & info commands", () => {
 				max_length: 4000,
 				required: true,
 			});
-		});
-
-		it("a malformed Edit button or modal: the message can't be found", async () => {
-			const s = setup();
-			const { prompt } = await editPrompt(s);
-			for (const id of ["EDITMSG", "EDITMSG|1|", "EDITMSG|123|456"]) {
-				const r = await pressEdit(prompt, s.owner, id);
-				expect(t.discord.redact(r.data.content)).toBe(
-					"<:error:0> I can't find that message any more.",
-				);
-				const r2 = await submit(s, prompt, s.owner, id, "x");
-				expect(t.discord.redact(r2.data.content)).toBe(
-					"<:error:0> I can't find that message any more.",
-				);
-			}
 		});
 
 		it("message links that don't lead to a message", async () => {
@@ -879,11 +864,25 @@ describe("message tools & info commands", () => {
 			const buttons = (r.data.components ?? []).flatMap(
 				(row: any) => row.components,
 			);
-			return { r, buttons, labels: buttons.map((b: any) => b.label) };
+			return {
+				r,
+				buttons,
+				labels: buttons.map((b: any) => b.label),
+				// the menu as the message its user sees
+				message: t.discord.replyMessage(ix),
+			};
 		}
-		/** Press a menu button (the menu is ephemeral, so the click carries the target message instead). */
-		async function press(msg: FakeMessage, user: FakeUser, button: any) {
-			const ix = t.discord.clickButton(msg, user, button.custom_id);
+		/** Press a button of the menu. */
+		async function press(
+			opened: { message: FakeMessage },
+			user: FakeUser,
+			button: any,
+		) {
+			const ix = t.discord.clickButton(
+				opened.message,
+				user,
+				button.custom_id,
+			);
 			return await t.discord.waitForInteractionResponse(ix);
 		}
 
@@ -899,7 +898,8 @@ describe("message tools & info commands", () => {
 			t.discord.deliverGuild(s.guild);
 			await run(s.general, s.owner, "ip!cube");
 			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
-			const { r, labels, buttons } = await menu(s, msg, s.owner);
+			const opened = await menu(s, msg, s.owner);
+			const { r, labels, buttons } = opened;
 			// Manage Server: saving it as a saved reply too
 			expect(labels).toEqual([
 				"Save as a saved reply",
@@ -913,7 +913,7 @@ describe("message tools & info commands", () => {
 			);
 
 			const modal = await press(
-				msg,
+				opened,
 				s.owner,
 				buttons.find((b: any) => b.label === "Edit"),
 			);
@@ -953,9 +953,9 @@ describe("message tools & info commands", () => {
 				"View source",
 			]);
 
-			const { buttons } = await menu(s, theirs, s.member);
+			const opened = await menu(s, theirs, s.member);
 			const start = t.discord.mark();
-			const r = await press(theirs, s.member, buttons[0]);
+			const r = await press(opened, s.member, opened.buttons[0]);
 			expect(r.data.content).toBe("Message source:");
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 			const call = t.discord.callsSince(start, (c) =>
@@ -1041,20 +1041,22 @@ describe("message tools & info commands", () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
 			const theirs = t.discord.userSends(s.general, s.member, "hi");
-			const replies: string[] = [];
-			for (const id of [
+			// a menu from a version with an action this one doesn't have, and one whose
+			// message was deleted since
+			const ids = [
 				`MSGACT|nope|${s.general.id}|${theirs.id}`,
 				`MSGACT|source|${s.general.id}|123456789012345678`,
-				"MSGACT|source",
-			]) {
-				const ix = t.discord.clickButton(theirs, s.owner, id);
+			];
+			const menuMessage = t.discord.botMessageWith(s.general, ids);
+			const replies: string[] = [];
+			for (const id of ids) {
+				const ix = t.discord.clickButton(menuMessage, s.owner, id);
 				const r = await t.discord.waitForInteractionResponse(ix);
 				replies.push(t.discord.redact(r.data.content));
 			}
 			expect(replies).toMatchInlineSnapshot(`
 				[
 				  "<:error:0> That action is no longer available.",
-				  "<:error:0> I can't find that message any more.",
 				  "<:error:0> I can't find that message any more.",
 				]
 			`);
@@ -1068,11 +1070,12 @@ describe("message tools & info commands", () => {
 			t.discord.deliverGuild(s.guild);
 			await run(s.general, s.owner, "ip!cube");
 			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
-			const { labels, buttons } = await menu(s, msg, mod);
+			const opened = await menu(s, msg, mod);
+			const { labels, buttons } = opened;
 			expect(labels).toEqual(["Edit", "View source"]);
 			s.guild.setRolePermissions(modRole, 0n);
 			s.guild.everyone.permissions &= ~Perm.ManageMessages;
-			const r = await press(msg, mod, buttons[0]);
+			const r = await press(opened, mod, buttons[0]);
 			expect(r.type).toBe(4);
 			expect(t.discord.redact(r.data.content)).toBe(
 				"<:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
@@ -1093,11 +1096,19 @@ describe("message tools & info commands", () => {
 		it("main's custom_ids (no #n# position) still work: SENDMSG, EDITMSG|…, MSGACT|…", async () => {
 			const s = setup();
 			const msg = await botMessage(s);
+			const edit = `EDITMSG|${s.general.id}|${msg.id}`;
+			// messages an older version posted with these buttons
+			const old = t.discord.botMessageWith(s.general, [
+				"SENDMSG",
+				edit,
+				`MSGACT|edit|${s.general.id}|${msg.id}`,
+				`MSGACT|source|${s.general.id}|${msg.id}`,
+			]);
 			const answers: unknown[] = [];
 
 			// the Write button and its modal
 			let r = await t.discord.waitForInteractionResponse(
-				t.discord.clickButton(msg, s.owner, "SENDMSG"),
+				t.discord.clickButton(old, s.owner, "SENDMSG"),
 			);
 			answers.push([r.type, r.data.custom_id]);
 			let start = t.discord.mark();
@@ -1112,9 +1123,8 @@ describe("message tools & info commands", () => {
 			);
 
 			// the Edit button and its modal
-			const edit = `EDITMSG|${s.general.id}|${msg.id}`;
 			r = await t.discord.waitForInteractionResponse(
-				t.discord.clickButton(msg, s.owner, edit),
+				t.discord.clickButton(old, s.owner, edit),
 			);
 			answers.push([r.type, r.data.custom_id === edit]);
 			start = t.discord.mark();
@@ -1131,7 +1141,7 @@ describe("message tools & info commands", () => {
 			// the menu's buttons
 			r = await t.discord.waitForInteractionResponse(
 				t.discord.clickButton(
-					msg,
+					old,
 					s.owner,
 					`MSGACT|edit|${s.general.id}|${msg.id}`,
 				),
@@ -1139,7 +1149,7 @@ describe("message tools & info commands", () => {
 			answers.push([r.type, r.data.custom_id === edit]);
 			r = await t.discord.waitForInteractionResponse(
 				t.discord.clickButton(
-					msg,
+					old,
 					s.owner,
 					`MSGACT|source|${s.general.id}|${msg.id}`,
 				),
@@ -1159,52 +1169,6 @@ describe("message tools & info commands", () => {
 				[9, true],
 				[4, EPHEMERAL, "Message source:"],
 			]);
-		});
-
-		it("EDITMSG and MSGACT ids naming another server's message are refused", async () => {
-			// the user's server
-			const s = setup();
-			const msg = await botMessage(s);
-			// a server the user isn't in, whose @everyone has Manage Messages
-			const other = t.discord.createGuild({ name: "other" });
-			other.everyone.permissions |= Perm.ManageMessages;
-			const otherChannel = other.addChannel("general");
-			t.discord.deliverGuild(other);
-			await run(otherChannel, other.owner, "ip!cube");
-			const target = t.discord.botMessagesIn(otherChannel).at(-1)!;
-			const ids = `${otherChannel.id}|${target.id}`;
-
-			const start = t.discord.mark();
-			const replies: string[] = [];
-			for (const ix of [
-				t.discord.clickButton(msg, s.member, `EDITMSG|${ids}`),
-				t.discord.submitModal(
-					s.general,
-					s.member,
-					`EDITMSG|${ids}`,
-					"changed",
-				),
-				t.discord.clickButton(msg, s.member, `MSGACT|edit|${ids}`),
-				t.discord.clickButton(msg, s.member, `MSGACT|source|${ids}`),
-			]) {
-				const r = await t.discord.waitForInteractionResponse(ix);
-				// a modal (type 9) has no content
-				replies.push(
-					t.discord.redact(r.data.content ?? `type ${r.type}`),
-				);
-			}
-			expect(replies).toEqual([
-				"<:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
-				"<:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
-				"<:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
-				"<:error:0> You need permission to Read Messages + Read Message History in <#<channel:general>> in order to view the message source..",
-			]);
-			expect(
-				t.discord.callsSince(start, (c) => c.route === EDIT_ROUTE),
-			).toEqual([]);
-			expect(t.discord.messages.get(target.id)?.content).toBe(
-				target.content,
-			);
 		});
 	});
 

@@ -45,6 +45,13 @@ Postgres with `TEST_PG_URL`) and bot process. Tests in a file share the bot, so 
   `discord.external.set("host/path?query", { status, body, contentType, headers })`; a key ending
   in `*` matches by prefix. `discord.externalCalls` records every request. A request without a
   stub fails the test.
+- **Components:** like Discord, the fake only sends a click or a select for a custom_id that
+  is on the message (`clickButton` and `chooseInSelect` throw otherwise), so no test aims at
+  a forged id (`CLAUDE.md`'s threat model). To press what a user's client still shows after
+  the bot changed the message, press it on `discord.olderRender(msg)`, taken before the
+  change. Buttons the bot's code no longer makes (older versions' ids) go on
+  `discord.botMessageWith(channel, customIds)`. An ephemeral reply's buttons are on
+  `discord.replyMessage(interaction)`.
 - **Interactions:** an UPDATE_MESSAGE (type 7) response, or an `@original` edit after a type 6/7
   response, edits the stored message the component is on, like real Discord.
   Like Discord, the fake rejects a second initial response (40060 "Interaction has already been

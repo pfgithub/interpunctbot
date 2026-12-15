@@ -64,8 +64,10 @@ describe("a press on an element that can't act", () => {
 		const s = setup();
 		const msg = await post(s.general, s.alice, "ip!fwtest counter");
 		const add = idOf(msg, "+1");
+		// bob's client still shows this render after alice's press
+		const bobsView = t.discord.olderRender(msg);
 		expect(shown(await click(msg, s.alice, add))).toBe("7 **Count**: 1");
-		expect(shown(await click(msg, s.bob, add))).toBe("7 **Count**: 1");
+		expect(shown(await click(bobsView, s.bob, add))).toBe("7 **Count**: 1");
 		const row = (
 			await t.bot.query<{ stage: number }>(
 				"select stage from elements where id = ?",
@@ -82,8 +84,10 @@ describe("a press on an element that can't act", () => {
 	it("a custom_id whose message the element doesn't know", async () => {
 		const s = setup();
 		const msg = await post(s.general, s.alice, "ip!fwtest counter");
+		// a button an older version put on the element's message
 		const unknown = idOf(msg, "+1").replace(/\|a$/, "|zz");
-		expect(shown(await click(msg, s.alice, unknown))).toBe(
+		const old = t.discord.botMessageWith(s.general, [unknown]);
+		expect(shown(await click(old, s.alice, unknown))).toBe(
 			"7 **Count**: 0",
 		);
 	});
@@ -96,8 +100,10 @@ describe("a press on an element that can't act", () => {
 		expect(shown(await click(msg, s.alice, add))).toBe(
 			"4 <:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
 		);
+		// a button of a kind this version doesn't have
 		const nokind = add.replace("|FWCOUNT|", "|NOSUCHKIND|");
-		expect(shown(await click(msg, s.alice, nokind))).toBe(
+		const old = t.discord.botMessageWith(s.general, [nokind]);
+		expect(shown(await click(old, s.alice, nokind))).toBe(
 			"4 <:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
 		);
 	});
@@ -143,9 +149,11 @@ describe("a press on an element that can't act", () => {
 		const s = setup();
 		const msg = await post(s.general, s.alice, "ip!fwnew flip");
 		const roles = componentsOf(msg).find((c) => c.type === 6)!.custom_id!;
+		// alice's second choice is from this render, after the first changed the message
+		const firstView = t.discord.olderRender(msg);
 		const choose = async (values: string[]) =>
 			await t.discord.waitForInteractionResponse(
-				t.discord.chooseInSelect(msg, s.alice, roles, values, {
+				t.discord.chooseInSelect(firstView, s.alice, roles, values, {
 					roles: Object.fromEntries(
 						values.map((v) => [v, { id: v, name: v }]),
 					),
@@ -189,9 +197,10 @@ describe("a press on an element that can't act", () => {
 		const s = setup();
 		const msg = await post(s.general, s.alice, "ip!tictactoe");
 		const join = idOf(msg, "Join");
+		const lobby = t.discord.olderRender(msg);
 		expect((await click(msg, s.bob, join)).type).toBe(7);
 		await t.bot.restart();
-		const r = await click(msg, s.bob, join);
+		const r = await click(lobby, s.bob, join);
 		expect(shown(r).split("\n")[0]).toBe(
 			"7 It's your turn <@<user:alice>>, You are X",
 		);
@@ -207,12 +216,16 @@ describe("a press on an element that can't act", () => {
 		const row = rowOf(join);
 		expect((await click(msg, s.bob, join)).type).toBe(7);
 		const legacy = `#0#GAME|${row.toString(36).padStart(7, "0")}|TTT|0|join`;
-		expect(shown(await click(msg, s.bob, legacy)).split("\n")[0]).toBe(
+		// a stage that isn't a number redraws too
+		const odd = `#1#GAME|${row.toString(36).padStart(7, "0")}|TTT|x`;
+		// the game's buttons in the ids an older version made
+		const old = t.discord.olderRender(
+			t.discord.botMessageWith(s.general, [legacy, odd]),
+		);
+		expect(shown(await click(old, s.bob, legacy)).split("\n")[0]).toBe(
 			"7 It's your turn <@<user:alice>>, You are X",
 		);
-		// a stage that isn't a number redraws too
-		const odd = `#0#GAME|${row.toString(36).padStart(7, "0")}|TTT|x`;
-		expect((await click(msg, s.bob, odd)).type).toBe(7);
+		expect((await click(old, s.bob, odd)).type).toBe(7);
 	});
 });
 
@@ -241,6 +254,7 @@ describe("a press that can't act, with two bot processes", () => {
 			await t.discord.waitForBotMessage(general, { after: mark });
 			const msg = t.discord.botMessagesIn(general).at(-1)!;
 			const add = idOf(msg, "+1");
+			const firstRender = t.discord.olderRender(msg);
 			const [a, b] = await Promise.all(
 				[alice, bob].map((u) =>
 					t.discord.waitForInteractionResponse(
@@ -254,7 +268,7 @@ describe("a press that can't act, with two bot processes", () => {
 			]);
 			// an older render, then the redrawn button acts
 			const stale = await t.discord.waitForInteractionResponse(
-				t.discord.clickButton(msg, bob, add),
+				t.discord.clickButton(firstRender, bob, add),
 			);
 			expect(`${stale.type} ${stale.data.content}`).toBe(
 				"7 **Count**: 1",

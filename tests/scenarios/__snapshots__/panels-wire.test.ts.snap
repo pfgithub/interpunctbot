@@ -8,19 +8,6 @@ exports[`panels on the wire > role buttons > a preview's role buttons say why th
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:0> This button can't give its role here: the role doesn't exist, or you or I can't give it.",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
         "content": "<:error:0> You do not have permission to give people <@&<role:high>>. You must have permission to Manage Roles and your highest role must be higher than the role you are trying to give.",
         "flags": 64,
       },
@@ -48,32 +35,6 @@ exports[`panels on the wire > role buttons > a preview's role buttons say why th
           "parse": [],
         },
         "content": "<:error:0> Role <@&1234567890123456> does not exist on this server.",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "content": "<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "content": "<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
         "flags": 64,
       },
       "type": 4,
@@ -124,36 +85,10 @@ exports[`panels on the wire > role buttons > a role button whose sender left, or
     },
     "route": "POST /interactions callback",
   },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "content": "<:error:0> This button can't give <@&<role:cool>> any more: the member who posted it has left the server.",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "content": "<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
 ]
 `;
 
-exports[`panels on the wire > role buttons > forged role ids, and taking a role away when the bot can't 1`] = `
+exports[`panels on the wire > role buttons > giving and taking away a role the bot can't give 1`] = `
 [
   {
     "body": {
@@ -161,59 +96,7 @@ exports[`panels on the wire > role buttons > forged role ids, and taking a role 
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:0> There was an error giving you the role <@&<role:theirs>>",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "content": "<:error:0> There was an error giving you the role <@&<guild:test guild>>",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
         "content": "<:error:0> There was an error giving you the role <@&<role:high>>",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "content": "<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "content": "<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
         "flags": 64,
       },
       "type": 4,
@@ -236,7 +119,7 @@ exports[`panels on the wire > role buttons > forged role ids, and taking a role 
 ]
 `;
 
-exports[`panels on the wire > role buttons > forged role ids, and taking a role away when the bot can't 2`] = `
+exports[`panels on the wire > role buttons > giving and taking away a role the bot can't give 2`] = `
 [
   "/guilds/<guild:test guild>/members/<user:alice>/roles/<role:high>",
   "/guilds/<guild:test guild>/members/<user:bob>/roles/<role:high>",
