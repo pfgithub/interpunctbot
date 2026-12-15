@@ -1,6 +1,6 @@
 // Style samples of replies and message flags: Discord replies to a message (with and
 // without a ping), an edited message, a silent one, links with and without previews, and
-// the reply markers as text commands send them (plans/ux-style.md T11, DF9).
+// the reply markers as text commands send them.
 
 import { md, raw, reply, withWarnings } from "../../framework";
 import { label, postSample, type Topic } from "./topic";

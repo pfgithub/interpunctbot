@@ -1,5 +1,4 @@
-// Style samples of text: Discord's markdown, and mentions, timestamps and emoji
-// (plans/ux-style.md section 1, DF8, DF10).
+// Style samples of text: Discord's markdown, and mentions, timestamps and emoji.
 
 import {
 	emoji,
