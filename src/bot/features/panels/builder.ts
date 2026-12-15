@@ -11,6 +11,7 @@
 // role and again to take it off. What the builder shows is builder-view.ts.
 
 import { humanList } from "../../../lib/text";
+import { logger } from "../../../observability/log";
 import { backToSettings } from "../settings/back";
 import {
 	canManageRole,
@@ -54,6 +55,8 @@ import {
 	COLORS,
 } from "./builder-state";
 import { render, textForm, linkForm, labelForm } from "./builder-view";
+
+const log = logger("panel builder");
 
 /** "Minecraft" and "minecraft" match: lower case, letters and digits only. */
 const bare = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -132,11 +135,17 @@ export async function stateOf(
 	more: Partial<State> = {},
 ): Promise<State> {
 	const guildId = ctx.guild.id;
+	// the builder opens without the saved panels' menu if they can't be read
 	const listed = async (owner: "g" | "u", id: string) =>
-		(await recentPanels(id).catch(() => [])).map((p) => ({
-			owner,
-			name: p.name,
-		}));
+		(
+			await recentPanels(id).catch((e: unknown) => {
+				log.warn("loading saved panels failed", {
+					guild: guildId,
+					err: e,
+				});
+				return [];
+			})
+		).map((p) => ({ owner, name: p.name }));
 	return {
 		text: "",
 		buttons: [],
