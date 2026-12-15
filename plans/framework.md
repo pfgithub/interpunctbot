@@ -38,12 +38,15 @@ input.ts         ctx.input: a select's values, a modal's fields, typed
 response.ts      Response values and their constructors
 asking.ts        confirmations of destructive actions, paged lists
 naming.ts        how a reply names a command for the surface it answers
+calls.ts         a call to a command with arguments (callOf), as a reply names it
+notices.ts       what a command typed by an old name answers (renamed, removed, moved)
+limits.ts        Discord's limits on what a message holds
 errors.ts        UserError, the two interaction error styles, internal-error texts
 context.ts       Ctx (what handlers get) and Runtime (what the framework needs)
 elements.ts      persistent elements: ElementStore, custom_id codec, lock, stage compare-and-set
 routes.ts        stateless component routes (prefix → handler)
 timers.ts        timed event kinds, ctx.schedule
-feature.ts       Feature and the Registry (duplicates refused at startup)
+feature.ts       Feature and the FeatureRegistry (duplicates refused at startup)
 interactions.ts  slash commands, autocomplete, component and modal presses; sending responses
 text.ts          text commands: prefixes, the one TextRegistry (longest match), argument parsing, the reply style
 events.ts        feature message/reaction/member hooks (feature-list order), transient collectors
@@ -73,12 +76,13 @@ export type Feature = {
 	messageActions?: MessageAction[]; // G9 (menu.ts)
 	docsPages?: DocsPage[]; // pages that aren't a command's (G11)
 	textFallback?: TextFallback; // text no command name matched: custom commands (G4)
+	setupCounts?: SetupCount[]; // what counts as set up in a server, for the product stats
 };
 ```
 
 `src/bot/features/list.ts` is a plain array of features (static imports; no `require()`, no HMR). The framework builds every surface from it. Event hooks (B3) run in feature-list order and return `handled: boolean`; the list's order is documented where it matters (today: tickets before quickrank for reactions; message hooks: ticket transcripts, then pinbottom, then command dispatch; member joins: autoban's ban, then the welcome message). The message actions are offered in feature-list order. `/msgs` is split over three features (welcome, pinbottom, msgtools); its subcommands keep their order because the features are listed in that order.
 
-**One owner per top-level name:** a top-level slash command with all its subcommands, a text command group and a custom_id prefix each belong to one feature. A name defined twice is an error at startup (`feature.ts`'s Registry).
+**One owner per top-level name:** a top-level slash command with all its subcommands, a text command group and a custom_id prefix each belong to one feature. A name defined twice is an error at startup (`feature.ts`'s `FeatureRegistry`).
 
 ### 2.3 Declaring a command
 
@@ -211,7 +215,7 @@ interface Ctx {
 
 `docsError(ctx, path)` does what the old `Info.docs(path, "error")` did: an error answer that is an `/errors/…` page's summary, rendered for the surface with the server's prefix, and a link to the page (G7's `autoban add` with no words). `docsUsage(ctx, path)` does what the old `Info.docs(path, "usage")` did: `Usage: <the page's usage> (<link>)` (B2.3, randomword's text form given a word).
 
-`DiscordFacade` is a small, typed wrapper over `core.api`; B1 has `send` and `react`, B2.2 added `createChannel` and `fetchChannel`, G8 `messages` (a channel's latest), `deleteMessages` (one alone, several in bulk), `edit` and `setSlowmode`, G11 `typing`, `emoji` and `setEmojiRoles` (each with an audit log reason), G5 `editChannel` (name, topic, audit log reason), `deleteChannel`, `reactionUsers`, `removeReaction`, the reactions on `fetchMessage` and the user's discriminator and avatar URL on `user` (for the old ticket logs notice), G10 `dm` (opens the DM, then sends), `member` and `user` (undefined when Discord has none) and `roleMemberCounts` (one request for every role's member count), G9 `fetchMessage` (undefined when it's gone or the bot can't read it) and `editText` (only a message's content and pings: its embeds and buttons stay), G3 the member's `roles` on `member` and `addRole`/`removeRole` (one role, with an audit log reason; the caller checks the role first; D1 moved quickrank onto them and removed G6's `setMemberRoles`), G6 `unreact` (the bot's own reaction, no Manage Messages needed), and it grows with each port (create/edit channel, roles, ban: whatever the port needs, no more). It is the one place that talks to Discord, so the edge refusal metric and the fake Discord see every call. `GuildSettings` has what the framework reads (prefix, manage-bot role, fun, command errors); a feature reads and writes its own settings through its `storage.ts`. No feature imports `client`, `core`, `globalKnex` or `Database` directly. `ctx.schedule` (B2.2) queues a timed event; `ctx.collect` (B2.3) starts a transient collector (2.11); `ctx.user.name` is the username on interactions; `ctx.user.displayName` is the name the server shows (nickname, else display name, else username) on text commands and (since G6) in guilds' interactions, for audit log reasons. `GuildLookup` has the system messages channel (G9: old welcome configs post there). `ctx.isScheduled(key)` (G5) says whether a stored event, or a timer of this process, with that key is waiting. `followUp`, cancelling timed events and a logger come with their first users.
+`DiscordFacade` is a small, typed wrapper over `core.api`; B1 has `send` and `react`, B2.2 added `createChannel` and `fetchChannel`, G8 `messages` (a channel's latest), `deleteMessages` (one alone, several in bulk), `edit` and `setSlowmode`, G11 `typing`, `emoji` and `setEmojiRoles` (each with an audit log reason), G5 `editChannel` (name, topic, audit log reason), `deleteChannel`, `reactionUsers`, `removeReaction`, the reactions on `fetchMessage` and the user's discriminator and avatar URL on `user` (for the old ticket logs notice), G10 `dm` (opens the DM, then sends), `member` and `user` (undefined when Discord has none) and `roleMemberCounts` (one request for every role's member count), G9 `fetchMessage` (undefined when it's gone or the bot can't read it) and `editText` (only a message's content and pings: its embeds and buttons stay), G3 the member's `roles` on `member` and `addRole`/`removeRole` (one role, with an audit log reason; the caller checks the role first; D1 moved quickrank onto them and removed G6's `setMemberRoles`), G6 `unreact` (the bot's own reaction, no Manage Messages needed), and it grows with each port (create/edit channel, roles, ban: whatever the port needs, no more). It is the one place that talks to Discord, so the edge refusal metric and the fake Discord see every call. `GuildSettings` has what the framework reads (prefix, manage-bot role, fun, command errors); a feature reads and writes its own settings through its `storage.ts`. No feature imports `core`; a feature's database access is in its `storage.ts` (2.12). `ctx.schedule` (B2.2) queues a timed event; `ctx.collect` (B2.3) starts a transient collector (2.11); `ctx.user.name` is the username on interactions; `ctx.user.displayName` is the name the server shows (nickname, else display name, else username) on text commands and (since G6) in guilds' interactions, for audit log reasons. `GuildLookup` has the system messages channel (G9: old welcome configs post there). `ctx.isScheduled(key)` (G5) says whether a stored event, or a timer of this process, with that key is waiting. `followUp`, cancelling timed events and a logger come with their first users.
 
 **Stored texts' pings** (G9, `mentions.ts`): a text a member stores for the bot to send later (welcome and goodbye messages, pinbottom; the ticket texts when G5 moves them) may ping only what its setter could: `setterMentions(ctx, text)` decides it when the text is set (everything with Mention Everyone; otherwise the users and the mentionable roles), `hasMentionEveryone(ctx)` is the setter's permission, and `textWithMentions(markdown, stored)` sends the text with what was stored.
 
@@ -252,7 +256,7 @@ route({ prefix: "GRANTROLE", parse: (parts) => ({ role: parts[0], sender: parts[
 
 Existing prefixes stay byte-for-byte (`GRANTROLE`, `CREATETICKET`, `EDITMSG`, `SENDMSG`, `MSGACT`, `NONE`, `CONFIRM`). Prefix lookup through a `Map` (`safekeys` rule). Parts that don't parse answer the "out of date" text (`inactive`).
 
-**Modals:** `{ modal }` from an element's `update` (its custom_id is the element's, so the submit goes to `update(state, decode([...parts, ...values]))`), or a `Response` `modal` from a command or route, whose submit goes to the route by prefix. The panel editor's text inputs are stored, not in `textinput_handlers` (which goes away). Route modals keep their prefixes (`SENDMSG`, `EDITMSG`).
+**Modals:** `{ modal }` from an element's `update` (its custom_id is the element's, so the submit goes to `update(state, decode([...parts, ...values]))`), or a `Response` `modal` from a command or route, whose submit goes to the route by prefix. Route modals keep their prefixes (`SENDMSG`, `EDITMSG`).
 
 **Selects** (B4): `select()` and the user, role, channel and mentionable menus go alone in a row and carry a custom_id or an element message like buttons; the chosen values are appended to the message parts like a modal's, and `ctx.input` has them typed with what Discord resolved (2.16).
 
@@ -283,11 +287,11 @@ A modal field's `key` sets its text input's custom_id (G9: the message tools kee
 
 ### 2.12 Storage
 
-Each feature owns `features/<name>/storage.ts` over the shared DB handle; settings are read through the cached guild row (`GuildRow.loadRow`) and written per field. `Database.ts` methods move into the features that use them as each port lands; Phase 7 replaces the handle. Element state goes through `elements.ts` only.
+Each feature owns `features/<name>/storage.ts` over the shared DB handle; settings are read through the cached guild row (`GuildRow.loadRow`) and written per field. Phase 7 replaces the handle. Element state goes through `elements.ts` only.
 
 ### 2.13 Docs
 
-`command.docs` produces the command's help page (`helpPage` body and summaries, as the old `NewRouter.ts:151-195` built it), its `DocsCommand` in the docs registry (`src/docs/registry.ts`, built once by `runtime.ts` and passed to what reads it) and slash description (`slashPlainText`), so help, the website (`src/docs/sitegen.ts`), `docs-examples.test.ts` and `slash-forms.ts` don't change. Docs text is DG markup (Phase 5 may replace it); the framework doesn't add a new markup. `Feature.docsPages` covers pages that aren't commands (G11): `{ path, title, summary, body }` for a guide or topic page, `{ path, error: { overview, detail, mainPath } }` for an error page; the runtime makes them `webPage`/`errorPage` pages of the registry (two pages at one path are refused when the registry is built). Help, the website, argument errors and the text docs fallback find them there. `ctx.docs` is the docs lookup (G7's `docsError` uses it too): a page's summaries (`page`) and whole text (`body`), the help page of a text command by any of its names (`commandPath`; every text command has one, as `command()` refuses `page: false` without `text: false`), and the DG renderer for a surface (`toDiscord`). The help command (`features/help`) is built on it.
+`command.docs` produces the command's help page (`helpPage` body and summaries, as the old `NewRouter.ts:151-195` built it), its `DocsCommand` in the docs registry (`src/docs/registry.ts`, built once by `runtime.ts` and passed to what reads it) and slash description (`slashPlainText`), so help, the website (`src/docs/sitegen.ts`), `docs-output.test.ts` and `slash-forms.ts` don't change. Docs text is DG markup (Phase 5 may replace it); the framework doesn't add a new markup. `Feature.docsPages` covers pages that aren't commands (G11): `{ path, title, summary, body }` for a guide or topic page, `{ path, error: { overview, detail, mainPath } }` for an error page; the runtime makes them `webPage`/`errorPage` pages of the registry (two pages at one path are refused when the registry is built). Help, the website, argument errors and the text docs fallback find them there. `ctx.docs` is the docs lookup (G7's `docsError` uses it too): a page's summaries (`page`) and whole text (`body`), the help page of a text command by any of its names (`commandPath`; every text command has one, as `command()` refuses `page: false` without `text: false`), and the DG renderer for a surface (`toDiscord`). The help command (`features/help`) is built on it.
 
 ### 2.14 Testing
 
