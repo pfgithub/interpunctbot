@@ -58,18 +58,21 @@ describe("debug commands", () => {
 	it("success and error answer with their marker", async () => {
 		const s = setup();
 		expect(await run(s.general, s.member, "ip!success")).toEqual([
-			"<@<user:member>>, <:success:<id>> success",
+			"<@<user:member>>, <:success:0> success",
 		]);
 		expect(await run(s.general, s.member, "ip!error")).toEqual([
-			"<@<user:member>>, <:error:<id>> failure",
+			"<@<user:member>>, <:error:0> failure",
 		]);
 	});
 
 	it("the bot owner's commands refuse everyone else", async () => {
 		const s = setup();
-		for (const cmd of ["ip!restart", "ip!setautodeletelimit 1 5"])
-			expect(await run(s.general, s.owner, cmd)).toEqual([
-				"<@<user:owner>>, <:error:<id>> This command can only be used by the hoster of interpunct bot (@pfg#4865)",
+		for (const [cmd, name] of [
+			["ip!restart", "restart"],
+			["ip!setautodeletelimit 1 5", "setautodeletelimit"],
+		])
+			expect(await run(s.general, s.owner, cmd!)).toEqual([
+				`<@<user:owner>>, <:error:0> Only the bot's owner can use \`ip!${name}\`.`,
 			]);
 	});
 
@@ -83,7 +86,7 @@ describe("debug commands", () => {
 				`ip!setautodeletelimit ${other.guild.id} 5`,
 			),
 		).toEqual([
-			"<@<id>>, <:success:<id>> Autodelete limit for [<guild:test guild>] updated from [30] to [5]",
+			"<@<id>>, <:success:0> Autodelete limit for [<guild:test guild>] updated from [30] to [5]",
 		]);
 		const [row] = await t.bot.query(
 			"select autodelete_limit from guilds where id = ?",
@@ -100,13 +103,13 @@ describe("log aliases", () => {
 	it("downloadLog and resetLog are log download and log reset", async () => {
 		const s = setup();
 		expect(await run(s.general, s.owner, "ip!downloadLog")).toEqual([
-			"<@<user:owner>>, <:error:<id>> Logging has been removed from interpunctbot due to discord policy changes. Please disable logging on your server. If you need this functionality, please find a different bot that can provide it or ask me in the support server: <https://interpunct.info/support>",
+			"<@<user:owner>>, <:error:0> Logging has been removed from interpunctbot due to discord policy changes. Please disable logging on your server. If you need this functionality, please find a different bot that can provide it or ask me in the support server: <https://interpunct.info/support>",
 		]);
 		expect(await run(s.general, s.owner, "ip!resetlog")).toEqual([
-			"<@<user:owner>>, <:error:<id>> Logging is not enabled on your server",
+			"<@<user:owner>>, <:error:0> Logging is not enabled on your server",
 		]);
 		expect(await run(s.general, s.member, "ip!log reset")).toEqual([
-			"<@<user:member>>, <:error:<id>> You need permisison to `Manage Server` to use this command",
+			"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use `ip!log reset`.",
 		]);
 	});
 });
@@ -119,7 +122,7 @@ describe("warn eventually", () => {
 		const s = setup();
 		const start = t.discord.mark();
 		expect(await run(s.general, s.member, "ip!warn eventually")).toEqual([
-			"<@<user:member>>, <:warning:<id>> warning",
+			"<@<user:member>>, <:warning:0> warning",
 		]);
 		expect(
 			t.discord
@@ -136,16 +139,20 @@ describe("/diagnose", () => {
 	const t = useBot();
 	const { setup, run, slash } = harness(t);
 
-	it("points to /ticket diagnose when tickets are set up", async () => {
+	it("points to /ticket when tickets are set up", async () => {
 		const s = setup();
-		await run(s.general, s.owner, "ip!ticket welcome Hi there");
+		// a welcome message set in the /ticket panel: the ticket setting exists
+		await t.bot.query(
+			"insert into guilds (id, prefix, ticket) values (?, 'ip!', ?)",
+			[s.guild.id, JSON.stringify({ main: { joinmsg: "Hi there" } })],
+		);
 		const r = await slash(s.general, s.member, "diagnose");
 		expect(r.data.content).toMatchInlineSnapshot(`
 			"Diagnostics:
 			Server ID: \`<guild:test guild>\` (shard id 0)
 
 			Tickets:
-			Use \`/ticket diagnose\` for diagnostics
+			\`/ticket\` says whether tickets work and what's missing
 
 			Support server:
 			If you need help with the bot, you can ask on the support server: <https://interpunct.info/support>"
