@@ -53,6 +53,7 @@ import {
 	type Update,
 } from "../../framework";
 import { vetStoredText } from "./stored-text";
+import { staffPingText } from "./messages";
 import { DEFAULT_DELETE_AFTER } from "./close";
 import { createTicket, createTicketButton } from "./create";
 import { disableConfirmation } from "./disable";
@@ -253,9 +254,7 @@ async function letStaffSee(
 	}
 }
 
-/** The staff roles the ping mentions (the panel only sets roles). */
-const staffRoles = (config: TicketConfig) =>
-	[...(config.ping ?? "").matchAll(/<@&(\d+)>/g)].map((m) => m[1]!);
+const staffRoles = (config: TicketConfig) => config.staff ?? [];
 
 /** Tickets work once there's a category and a way to open one. */
 function readiness(
@@ -677,14 +676,19 @@ async function setPart(
 				else delete m.transcripts;
 			});
 		case "staff": {
-			const text = v.map((id) => `<@&${id}>`).join(" ");
-			const vetted = vetStoredText(ctx, text, "the staff ping");
+			const vetted = vetStoredText(
+				ctx,
+				staffPingText(v),
+				"the staff ping",
+			);
 			const result = await saveConfig(ctx, (m) => {
-				if (vetted.text) {
-					m.ping = vetted.text;
+				// the staff's mentions take the place of an old ping text
+				delete m.ping;
+				if (v.length) {
+					m.staff = v;
 					m.pingMentions = vetted.mentions;
 				} else {
-					delete m.ping;
+					delete m.staff;
 					delete m.pingMentions;
 				}
 			});

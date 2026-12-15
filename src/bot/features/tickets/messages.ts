@@ -108,12 +108,19 @@ export function welcomePost(
 	};
 }
 
+/** The staff roles' mentions, the staff ping's text. */
+export const staffPingText = (roles: readonly string[]): string =>
+	roles.map((id) => `<@&${id}>`).join(" ");
+
 /**
- * The staff ping, sent when the creator first writes (or answers the question): what its
- * setter could ping; whatever it mentions when that wasn't stored. undefined if unset.
+ * The staff ping, sent when the creator first writes (or answers the question): the old
+ * bot's ping text if it has one, else the staff roles' mentions; it pings what its setter
+ * could ping, or whatever it mentions when that wasn't stored. undefined if unset.
  */
 export function staffPing(config: TicketConfig): View | undefined {
-	const { ping, pingMentions } = config;
+	const ping = config.ping || staffPingText(config.staff ?? []);
 	if (!ping) return undefined;
-	return message(textWithMentions(ping, pingMentions ?? mentionsIn(ping)));
+	return message(
+		textWithMentions(ping, config.pingMentions ?? mentionsIn(ping)),
+	);
 }

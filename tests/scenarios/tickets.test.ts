@@ -209,6 +209,14 @@ describe("tickets", () => {
 		);
 		await panel.choose("Choose a category", [s.category.id]);
 		await panel.choose("Nobody is pinged", [staff.id]);
+		// the menu shows the staff roles it stored
+		expect(
+			(
+				panel.select("Nobody is pinged") as {
+					default_values?: unknown[];
+				}
+			).default_values,
+		).toEqual([{ id: staff.id, type: "role" }]);
 		await panel.choose("No transcripts", [s.transcripts.id]);
 		await panel.choose("Never", ["After 1 hour"]);
 		await panel.choose("Delete it after a minute", [
@@ -219,7 +227,7 @@ describe("tickets", () => {
 		await panel.submit({ "Welcome message": "Hi {Mention}!" });
 		expect(await stored(s)).toEqual({
 			category: s.category.id,
-			ping: `<@&${staff.id}>`,
+			staff: [staff.id],
 			pingMentions: { parse: [], users: [], roles: [staff.id] },
 			transcripts: s.transcripts.id,
 			autoclose: 60 * 60_000,
@@ -763,11 +771,11 @@ describe("tickets", () => {
 		`);
 		const settings = await stored(s);
 		expect([
-			settings.ping,
+			settings.staff,
 			settings.pingMentions,
 			settings.welcome,
 		]).toEqual([
-			`<@&${staff.id}>`,
+			[staff.id],
 			{ parse: [], users: [], roles: [] },
 			"Hi everyone",
 		]);

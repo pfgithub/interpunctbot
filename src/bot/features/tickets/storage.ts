@@ -48,9 +48,11 @@ const CONFIG = object(
 		autoclose: number,
 		/** ms a closed ticket's channel stays before it's deleted */
 		deleteAfter: number,
-		/** the staff ping when the member first writes */
+		/** the staff roles: they see the category, and are pinged when the member first writes */
+		staff: arrayOf(string),
+		/** a staff ping text the old bot's `ticket ping` set: sent in place of the staff's mentions */
 		ping: string,
-		/** what `ping` may ping, decided when it was set; unset: whatever it mentions */
+		/** what the staff ping may ping, decided when it was set; unset: whatever it mentions */
 		pingMentions: allowedMentions,
 		/** staff can claim a ticket (Claim, 📝) */
 		claiming: boolean,
