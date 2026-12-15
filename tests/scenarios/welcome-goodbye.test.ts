@@ -230,11 +230,11 @@ describe("welcome / goodbye messages", () => {
 		const welcome = guild.addChannel("welcome");
 		const role = guild.addRole("newcomers");
 		await t.bot.query(
-			"insert into guilds (id, prefix, events) values (?, 'ip!', ?)",
+			"insert into guilds (id, prefix, member_messages) values (?, 'ip!', ?)",
 			[
 				guild.id,
 				JSON.stringify({
-					userJoin: {
+					welcome: {
 						action: "message",
 						message: `Welcome {Mention}! <@&${role.id}> say hi`,
 						channel: welcome.id,
@@ -268,12 +268,12 @@ describe("welcome / goodbye messages", () => {
 			channel: "{SystemMessagesChannel}",
 		});
 		await t.bot.query(
-			"insert into guilds (id, prefix, events) values (?, 'ip!', ?)",
+			"insert into guilds (id, prefix, member_messages) values (?, 'ip!', ?)",
 			[
 				guild.id,
 				JSON.stringify({
-					userJoin: old("Hi {Name} ({Mention})!"),
-					userLeave: old("Bye {Name}"),
+					welcome: old("Hi {Name} ({Mention})!"),
+					goodbye: old("Bye {Name}"),
 				}),
 			],
 		);

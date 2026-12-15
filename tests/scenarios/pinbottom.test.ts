@@ -160,13 +160,13 @@ describe("pinbottom", () => {
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
 		await t.bot.query(
-			"insert into guilds (id, prefix, channel_options) values (?, 'ip!', ?)",
+			"insert into guilds (id, prefix, pinbottom) values (?, 'ip!', ?)",
 			[
 				guild.id,
 				JSON.stringify({
 					[general.id]: {
-						pinBottom: `Read the rules, <@&${role.id}>`,
-						lastestPinBottom: "123456789012345678",
+						message: `Read the rules, <@&${role.id}>`,
+						lastCopy: "123456789012345678",
 					},
 				}),
 			],
@@ -193,16 +193,16 @@ describe("pinbottom", () => {
 		]);
 		// the new copy is the one remembered
 		const row = (
-			await t.bot.query<{ channel_options: unknown }>(
-				"select channel_options from guilds where id = ?",
+			await t.bot.query<{ pinbottom: unknown }>(
+				"select pinbottom from guilds where id = ?",
 				[guild.id],
 			)
 		)[0]!;
 		const posted = t.discord.botMessagesIn(general).at(-1)!;
-		const options = dbJson<Record<string, { lastestPinBottom?: string }>>(
-			row.channel_options,
+		const options = dbJson<Record<string, { lastCopy?: string }>>(
+			row.pinbottom,
 		);
-		expect(options[general.id]!.lastestPinBottom).toBe(posted.id);
+		expect(options[general.id]!.lastCopy).toBe(posted.id);
 	});
 
 	it("messages from bots and webhooks don't move it", async () => {

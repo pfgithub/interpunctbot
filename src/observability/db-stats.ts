@@ -12,8 +12,9 @@
 // What leaves the database here: counts per code-defined name (feature, table, rule type,
 // usage metric and key). Never ids, names or content.
 
+import { DEFAULT_PREFIX } from "../db/guild-row";
 import { db, isPostgres } from "../db/knex";
-import { TABLES } from "../db/tables";
+import { TABLES, type TableName } from "../db/tables";
 import { log } from "./log";
 import { Gauge } from "../lib/prometheus";
 import { registry } from "./metrics";
@@ -120,16 +121,16 @@ async function configured(): Promise<{
 			"prefix",
 			"autodelete",
 			"ticket",
-			"events",
+			"member_messages",
 			"custom_commands",
 			"autoban",
 		)
 		.where((q) => {
 			void q
-				.whereNotIn("prefix", ["", "ip!"])
+				.whereNotIn("prefix", ["", DEFAULT_PREFIX])
 				.orWhereNotNull("autodelete")
 				.orWhereNotNull("ticket")
-				.orWhereNotNull("events")
+				.orWhereNotNull("member_messages")
 				.orWhereNotNull("custom_commands")
 				.orWhereNotNull("autoban");
 		})) as Record<string, unknown>[];
@@ -148,7 +149,11 @@ async function configured(): Promise<{
 	const has = (feature: string) =>
 		features.set(feature, (features.get(feature) ?? 0) + 1);
 	for (const r of rows) {
-		if (typeof r.prefix === "string" && r.prefix && r.prefix !== "ip!")
+		if (
+			typeof r.prefix === "string" &&
+			r.prefix &&
+			r.prefix !== DEFAULT_PREFIX
+		)
 			has("prefix");
 		const rules = (parse(r.autodelete) as { rules?: unknown } | undefined)
 			?.rules;
@@ -164,14 +169,14 @@ async function configured(): Promise<{
 			}
 		}
 		if (r.ticket != null) has("ticket");
-		const events = parse(r.events) as
+		const events = parse(r.member_messages) as
 			| {
-					userJoin?: { action?: unknown };
-					userLeave?: { action?: unknown };
+					welcome?: { action?: unknown };
+					goodbye?: { action?: unknown };
 			  }
 			| undefined;
-		if (events?.userJoin?.action === "message") has("welcome");
-		if (events?.userLeave?.action === "message") has("goodbye");
+		if (events?.welcome?.action === "message") has("welcome");
+		if (events?.goodbye?.action === "message") has("goodbye");
 		const lists = parse(r.custom_commands);
 		if (lists && typeof lists === "object" && Object.keys(lists).length)
 			has("custom_commands");
@@ -201,10 +206,7 @@ async function tableSizes(): Promise<{
 				.join("pg_namespace as n", "n.oid", "c.relnamespace")
 				.whereRaw("n.nspname = current_schema()")
 				.where("c.relkind", "r")
-				.whereIn(
-					"c.relname",
-					TABLES.map((t) => t.name),
-				)
+				.whereIn("c.relname", Object.keys(TABLES))
 				.select(
 					"c.relname as table",
 					knex.raw("c.reltuples::bigint as rows"),
@@ -218,7 +220,7 @@ async function tableSizes(): Promise<{
 			bytes.set(r.table, Number(r.bytes));
 		}
 	} else {
-		for (const { name: table } of TABLES) {
+		for (const table of Object.keys(TABLES) as TableName[]) {
 			if (!(await knex.schema.hasTable(table))) continue;
 			rows.set(table, await count(knex(table).count({ n: "*" })));
 		}

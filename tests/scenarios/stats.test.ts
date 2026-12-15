@@ -180,7 +180,7 @@ describe("stats", () => {
 			["910000000000000001", { prefix: "ip!" }],
 			[
 				"910000000000000002",
-				{ prefix: "ip!", events: "{}", custom_commands: "{}" },
+				{ prefix: "ip!", member_messages: "{}", custom_commands: "{}" },
 			],
 			["910000000000000003", { prefix: "!" }],
 			[
@@ -202,20 +202,26 @@ describe("stats", () => {
 					prefix: "ip!",
 					autodelete: JSON.stringify({ rules: [], nextID: 2 }),
 					autoban: "[]",
-					events: JSON.stringify({
-						userJoin: { action: "none" },
-						userLeave: { action: "none" },
+					member_messages: JSON.stringify({
+						welcome: { action: "none" },
+						goodbye: { action: "none" },
 					}),
 				},
 			],
 			["910000000000000006", { prefix: "ip!", ticket: "{}" }],
 			[
 				"910000000000000007",
-				{ prefix: "ip!", events: JSON.stringify({ userJoin: hi }) },
+				{
+					prefix: "ip!",
+					member_messages: JSON.stringify({ welcome: hi }),
+				},
 			],
 			[
 				"910000000000000008",
-				{ prefix: "ip!", events: JSON.stringify({ userLeave: hi }) },
+				{
+					prefix: "ip!",
+					member_messages: JSON.stringify({ goodbye: hi }),
+				},
 			],
 			[
 				"910000000000000009",

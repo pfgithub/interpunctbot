@@ -9,6 +9,7 @@
 
 import { ownGet } from "../lib/safekeys";
 import { reportError } from "../observability/report-error";
+import GuildRow, { type GuildColumn, type NotPromise } from "./guild-row";
 
 /** The value as T, or undefined if it doesn't fit; `problems` gets what was left out. */
 export type Check<T> = (
@@ -16,6 +17,12 @@ export type Check<T> = (
 	path: string,
 	problems: string[],
 ) => T | undefined;
+
+/** The type a check reads: a stored shape's TypeScript type comes from its check. */
+export type Infer<C> = C extends Check<infer T> ? T : never;
+
+/** an intersection shown as one object type */
+type Flat<T> = { [K in keyof T]: T[K] } & {};
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
 	typeof v === "object" && v != null && !Array.isArray(v);
@@ -98,7 +105,7 @@ type OptionalOut<F extends Fields> = [keyof F] extends [never]
 export function object<R extends Fields, O extends Fields = NoFields>(
 	required: R,
 	optional?: O,
-): Check<Out<R> & OptionalOut<O>> {
+): Check<Flat<Out<R> & OptionalOut<O>>> {
 	return (v, path, problems) => {
 		if (!isObject(v)) {
 			problems.push(`${path}: not an object`);
@@ -120,8 +127,14 @@ export function object<R extends Fields, O extends Fields = NoFields>(
 			if (ok === undefined) delete out[key];
 			else out[key] = ok;
 		}
-		return out as Out<R> & OptionalOut<O>;
+		return out as Flat<Out<R> & OptionalOut<O>>;
 	};
+}
+
+/** `check`, or `fallback()` where the value is unset (a field older data doesn't have). */
+export function orElse<T>(check: Check<T>, fallback: () => T): Check<T> {
+	return (v, path, problems) =>
+		v == null ? fallback() : check(v, path, problems);
 }
 
 /** The first of `checks` that fits (its problems only if none does). */
@@ -197,3 +210,36 @@ export const allowedMentions = object({
 
 /** A message's channel and id. */
 export const messageRef = object({ channel: string, message: string });
+
+/**
+ * A JSON setting in the guild's row (GuildRow): its column, its shape and its default, the
+ * one place each is written. `load` reads it, `update` changes it in one locked change
+ * (GuildRow.updateJson), `save` replaces it (undefined unsets it).
+ */
+export function jsonSetting<T>(
+	column: GuildColumn,
+	check: Check<T>,
+	fallback: () => NoInfer<T>,
+) {
+	const read = (stored: unknown, guildId: string): T =>
+		readStored(stored, check, fallback(), `guilds.${column}`, guildId);
+	return {
+		read,
+		async load(guildId: string): Promise<T> {
+			return read(await new GuildRow(guildId).get(column), guildId);
+		},
+		update<R>(
+			guildId: string,
+			change: (value: T) => NotPromise<R>,
+		): Promise<R> {
+			return new GuildRow(guildId).updateJson(
+				column,
+				(stored) => read(stored, guildId),
+				change,
+			);
+		},
+		save(guildId: string, value: T | undefined): Promise<void> {
+			return new GuildRow(guildId).setJson(column, value);
+		},
+	};
+}

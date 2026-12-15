@@ -28,7 +28,7 @@ import {
 } from "../../framework";
 import { logNotice } from "./logs";
 
-import { ticketConfig, type TicketConfig } from "./storage";
+import { loadTicketConfig, type TicketConfig } from "./storage";
 
 export type TicketCtx = Pick<
 	BackgroundCtx,
@@ -170,7 +170,7 @@ async function close(
 	closer: { id: string; roles: readonly string[] },
 	inactivity: number | undefined,
 ): Promise<Closed> {
-	const config = await ticketConfig(ctx.guild.id);
+	const config = await loadTicketConfig(ctx.guild.id);
 	const channel = await ctx.discord.fetchChannel(channelId);
 	if (!channel) return "gone";
 	const topic = channel.topic ?? "";

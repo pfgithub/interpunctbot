@@ -3,7 +3,7 @@
 
 import type { Ctx } from "../../framework";
 import { topicOwner } from "./close";
-import { ticketConfig } from "./storage";
+import { loadTicketConfig } from "./storage";
 
 /**
  * The creator of the ticket in `channelId`: a channel of the ticket category whose topic
@@ -14,7 +14,7 @@ export async function ticketOwner(
 	channelId: string,
 ): Promise<string | undefined> {
 	if (!ctx.guild) return undefined;
-	const { category } = (await ticketConfig(ctx.guild.id)).main;
+	const { category } = (await loadTicketConfig(ctx.guild.id)).main;
 	const channel = ctx.guilds.channel(channelId);
 	if (!category || channel?.categoryId !== category) return undefined;
 	return topicOwner(channel.topic);

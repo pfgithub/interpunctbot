@@ -4,7 +4,7 @@
 
 import { ChannelType } from "discord-api-types/v10";
 import type * as d from "discord-api-types/v10";
-import type { Event } from "./storage";
+import type { MemberMessage } from "./storage";
 import { mentionsIn, withUsers } from "../../../lib/mentions";
 import { countEvent } from "../../../observability/command-usage";
 import {
@@ -15,7 +15,7 @@ import {
 	type BackgroundCtx,
 } from "../../framework";
 import { fillMember } from "./fill";
-import { memberMessage, type Which } from "./storage";
+import { loadMemberMessage, type Which } from "./storage";
 
 async function post(
 	ctx: BackgroundCtx,
@@ -23,7 +23,10 @@ async function post(
 	userId: string,
 	name: string,
 ): Promise<void> {
-	const event: Event | undefined = await memberMessage(ctx.guild.id, which);
+	const event: MemberMessage | undefined = await loadMemberMessage(
+		ctx.guild.id,
+		which,
+	);
 	if (!event || event.action === "none") return;
 	const channelId =
 		event.channel === "{SystemMessagesChannel}"

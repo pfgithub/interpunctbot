@@ -4,33 +4,14 @@
 
 import type { Knex } from "knex";
 import { db } from "./knex";
-import { TABLES } from "./tables";
+import { tableList, type RowOf } from "./tables";
 
-/**
- * The columns of `guilds` and how they're stored. JSON columns are read by their feature
- * through db/stored-json.ts (SQLite returns the text, Postgres the parsed value).
- */
-export type GuildColumns = {
-	id: string;
-	prefix: string;
-	logging?: string;
-	custom_commands?: string;
-	autoban?: string;
-	unknown_commands?: string;
-	command_errors?: string;
-	speedrun_game?: string;
-	speedrun_category?: string;
-	/** SQLite returns 0 or 1 */
-	fun_enabled?: boolean | number;
-	autodelete?: string;
-	autodelete_limit?: number;
-	quickrank?: string;
-	events?: string;
-	manage_bot_role?: string;
-	channel_options?: string;
-	ticket?: string;
-};
+/** The columns of `guilds` (db/tables.ts). */
+export type GuildColumns = RowOf<"guilds">;
 export type GuildColumn = Exclude<keyof GuildColumns, "id">;
+
+/** The prefix of a server that hasn't set one (and of text commands in DMs). */
+export const DEFAULT_PREFIX = "ip!";
 type Cached = { [key in keyof GuildColumns]?: GuildColumns[key] };
 
 const cache: Map<string, Cached> = new Map();
@@ -52,10 +33,10 @@ const shouldCache: { [column in GuildColumn]?: true } = {
 	autodelete: true,
 	quickrank: true,
 	manage_bot_role: true,
-	channel_options: true,
+	pinbottom: true,
 	ticket: true,
 	// the welcome and goodbye messages, read on every member join and leave
-	events: true,
+	member_messages: true,
 };
 
 /** R, unless it's a promise (then never: the callback must not be async). */
@@ -111,7 +92,7 @@ export default class GuildRow {
 		const guild = this.guild;
 		const deleted = await db().transaction(async (trx) => {
 			if (onlyIf && !(await onlyIf(trx))) return false;
-			for (const { name, serverColumn } of TABLES)
+			for (const { name, serverColumn } of tableList())
 				if (serverColumn)
 					await trx(name)
 						.where({ [serverColumn]: guild })
@@ -150,7 +131,7 @@ export default class GuildRow {
 			// failed with a duplicate key). The insert is idempotent; then read the row back,
 			// whoever created it.
 			const [inserted] = (await db()("guilds")
-				.insert({ id: this.guild, prefix: "ip!" })
+				.insert({ id: this.guild, prefix: DEFAULT_PREFIX })
 				.onConflict("id")
 				.ignore()
 				.returning("*")) as GuildColumns[];

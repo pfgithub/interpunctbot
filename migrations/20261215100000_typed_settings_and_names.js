@@ -6,7 +6,10 @@
 // - `speedrun` "gameID, categoryID" → `speedrun_game` and `speedrun_category` (a value
 //   without both is unset, as the code read it).
 // - `managebotrole` {"role": id} → `manage_bot_role`, the role id (an empty one is unset).
-// - `channeloptions` → `channel_options`.
+// - `channeloptions` → `pinbottom`: it holds only the messages kept at the bottom of channels,
+//   per channel, whose keys become `message`, `mentions`, `design` and `lastCopy` (from
+//   `pinBottom`, `pinBottomMentions`, `pinBottomDesign` and the misspelt `lastestPinBottom`).
+// - `events` → `member_messages`, its `userJoin` and `userLeave` → `welcome` and `goodbye`.
 // timed_events
 // - `time` → `due_at`, `for_guild` → `guild_id`, `created_time` → `created_at`,
 //   `started_at_time` → `started_at`, `completed_at_time` → `completed_at`; its indexes are
@@ -74,9 +77,59 @@ async function eachGuild(knex, columns, change) {
 	}
 }
 
+/** pinbottom's keys in each channel's entry: old → new */
+const PIN_KEYS = {
+	pinBottom: "message",
+	pinBottomMentions: "mentions",
+	pinBottomDesign: "design",
+	lastestPinBottom: "lastCopy",
+};
+/** the welcome and goodbye messages' keys: old → new */
+const EVENT_KEYS = { userJoin: "welcome", userLeave: "goodbye" };
+/** @param {Record<string, string>} o */
+const invert = (o) =>
+	Object.fromEntries(Object.entries(o).map(([k, v]) => [v, k]));
+
+/**
+ * A JSON object with its keys renamed by `keys` (others kept), or with each of its entries'
+ * keys renamed (`perEntry`, for a map by channel), as text; undefined if it's unset or
+ * unreadable (left as it is).
+ * @param {unknown} stored
+ * @param {Record<string, string>} keys
+ * @param {boolean} perEntry
+ */
+function renamedKeys(stored, keys, perEntry) {
+	const all = json(stored);
+	if (!isObject(all)) return undefined;
+	/** @param {Record<string, unknown>} o */
+	const rename = (o) =>
+		Object.fromEntries(
+			Object.entries(o).map(([k, v]) => [
+				Object.hasOwn(keys, k) ? keys[k] : k,
+				v,
+			]),
+		);
+	if (!perEntry) return JSON.stringify(rename(all));
+	return JSON.stringify(
+		Object.fromEntries(
+			Object.entries(all).map(([channel, entry]) => [
+				channel,
+				isObject(entry) ? rename(entry) : entry,
+			]),
+		),
+	);
+}
+
+/**
+ * @param {unknown} v
+ * @returns {v is Record<string, unknown>}
+ */
+const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+
 /** [table, old name, new name] */
 const RENAMED = [
-	["guilds", "channeloptions", "channel_options"],
+	["guilds", "channeloptions", "pinbottom"],
+	["guilds", "events", "member_messages"],
 	["timed_events", "time", "due_at"],
 	["timed_events", "for_guild", "guild_id"],
 	["timed_events", "created_time", "created_at"],
@@ -110,10 +163,20 @@ exports.up = async (knex) => {
 	});
 	await eachGuild(
 		knex,
-		["fun_enabled", "speedrun", "managebotrole"],
+		[
+			"fun_enabled",
+			"speedrun",
+			"managebotrole",
+			"channeloptions",
+			"events",
+		],
 		(row) => {
 			/** @type {Record<string, unknown>} */
 			const update = {};
+			const pins = renamedKeys(row.channeloptions, PIN_KEYS, true);
+			if (pins !== undefined) update.channeloptions = pins;
+			const events = renamedKeys(row.events, EVENT_KEYS, false);
+			if (events !== undefined) update.events = events;
 			if (row.fun_enabled === "false") update.fun_enabled_bool = false;
 			if (typeof row.speedrun === "string") {
 				const [game, category] = row.speedrun.split(", ");
@@ -216,10 +279,20 @@ exports.down = async (knex) => {
 			"speedrun_game",
 			"speedrun_category",
 			"manage_bot_role",
+			"channeloptions",
+			"events",
 		],
 		(row) => {
 			/** @type {Record<string, unknown>} */
 			const update = {};
+			const pins = renamedKeys(
+				row.channeloptions,
+				invert(PIN_KEYS),
+				true,
+			);
+			if (pins !== undefined) update.channeloptions = pins;
+			const events = renamedKeys(row.events, invert(EVENT_KEYS), false);
+			if (events !== undefined) update.events = events;
 			// SQLite: 0 or 1
 			const fun = row.fun_enabled_bool;
 			if (fun != null)

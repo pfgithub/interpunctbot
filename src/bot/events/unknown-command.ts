@@ -2,6 +2,7 @@
 // feature answers those first): a help page by its words, or the unknown-command reply.
 // src/bot/dispatcher.ts asks these after every feature's text fallback.
 
+import { DEFAULT_PREFIX } from "../../db/guild-row";
 import { getUnknownCommandMessages } from "../features/settings/storage";
 import {
 	denial,
@@ -80,7 +81,9 @@ const unknownCommand: TextFallback = {
 export const mentionReply: TextFallback = {
 	usageName: "mention",
 	async run(ctx) {
-		const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "ip!";
+		const prefix = ctx.guild
+			? await ctx.guild.settings.getPrefix()
+			: DEFAULT_PREFIX;
 		return reply(
 			md`My prefix for text commands here is ${code(prefix)}. To see what I can do, use ${slashMention("help")} or ${code(beforeCommand(prefix) + "help")}.`,
 		);

@@ -173,6 +173,7 @@ knows. Each one wants a single source that the others read, not a check that the
 - **The unknown-interaction answer parses custom_ids itself** (`slash-command-manager.ts`: `split("|")` and a `#…#` regex). That is a third parser beside `framework/interactions.ts` and `framework/elements.ts`.
 - **Setters that hand data to modules:** `setCommandIds` and `setCommandIdRefresh` (`slash-mentions.ts`), `setGatewayInfo` and `setTimedEventsDb` (metrics), `setLogShard`, `setEditInterval`, and `onElementsPurged` (`jobs/retention.ts`). Also the exported mutable `serverStartTime` (`lib/errors.ts`). Each is a value the bot could pass in where it builds the module (More #1).
 - **Removed-command notices** (`channels/removed.ts`) build fake help paths (`/help/deprecated/…`, `/help/removed/…`) and a "renamed as part of Interpunct Bot 3.0" text. A notice is a command that only answers, but it needs a docs path because every command must have one.
+- **db-stats reads the servers' settings JSON itself** (`observability/db-stats.ts` `configured()`): it knows that a welcome message is `member_messages.welcome.action === "message"` and how autodelete rules store their type, beside the features' checks (`stored-json.ts` in each feature's `storage.ts`). Each feature could say what it counts as configured, and db-stats ask them.
 
 # Full pass: every file
 

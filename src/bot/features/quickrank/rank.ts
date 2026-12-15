@@ -19,7 +19,7 @@ import {
 	rankedRoles,
 	split,
 } from "./grant";
-import { quickrankConfig, type QuickrankConfig } from "./storage";
+import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 
 /**
  * The roles a comma-separated list of rank names gives: each name's role, and for sub-N
@@ -90,7 +90,7 @@ export const rank = command({
 		const member = await ctx.discord.member(guildId, who.id);
 		if (!member)
 			return await docsError(ctx, "/errors/quickrank/invalid-member");
-		const config = await quickrankConfig(guildId);
+		const config = await loadQuickrankConfig(guildId);
 		const explicit = rolesNamed(config, ranks);
 		if ("error" in explicit) return await docsError(ctx, explicit.error);
 		if (!explicit.length)

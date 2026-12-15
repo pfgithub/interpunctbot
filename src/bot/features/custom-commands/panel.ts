@@ -30,7 +30,7 @@ import {
 	type InServer,
 } from "../../framework";
 import { saveReply, whyNot } from "./replies";
-import { customCommands } from "./storage";
+import { loadCustomCommands } from "./storage";
 
 type Entry =
 	| { name: string; kind: "reply"; text: string; design?: Design }
@@ -45,7 +45,7 @@ const SHOWN = 15;
 
 async function load(ctx: GuildCtx): Promise<State> {
 	const guild = ctx.guild;
-	const all = await customCommands(guild.id);
+	const all = await loadCustomCommands(guild.id);
 	const entries = Object.entries(all)
 		.map(([name, c]): Entry => {
 			switch (c.type) {
@@ -258,7 +258,7 @@ export async function repliesPage(ctx: GuildCtx): Promise<Response> {
 }
 
 export async function repliesSummary(ctx: GuildCtx): Promise<string> {
-	const n = Object.values(await customCommands(ctx.guild.id)).filter(
+	const n = Object.values(await loadCustomCommands(ctx.guild.id)).filter(
 		(c) => c.type === "command",
 	).length;
 	return n ? `${n} repl${n === 1 ? "y" : "ies"}` : "None yet.";

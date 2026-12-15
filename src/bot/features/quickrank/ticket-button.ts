@@ -5,7 +5,7 @@
 // privately. This file imports nothing of the tickets feature, which imports it.
 
 import { select, type GuildLookup, type Select } from "../../framework";
-import { quickrankConfig, rankRoles } from "./storage";
+import { loadQuickrankConfig, rankRoles } from "./storage";
 
 export const RANK_BUTTON = "QUICKRANK_TICKET";
 export const RANK_PICK = "QUICKRANK_PICK";
@@ -18,7 +18,7 @@ export async function ticketRankMenu(
 	guilds: Pick<GuildLookup, "role">,
 	guildId: string,
 ): Promise<Select<never> | undefined> {
-	const config = await quickrankConfig(guildId);
+	const config = await loadQuickrankConfig(guildId);
 	const ranks = [...rankRoles(config)]
 		.flatMap((id) => {
 			const role = guilds.role(guildId, id);

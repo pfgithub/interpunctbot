@@ -56,7 +56,7 @@ import {
 } from "../../framework";
 import { checkRequires } from "../../framework/requires";
 import { globalConfig } from "../../../config";
-import { memberMessage, setMemberMessage, type Which } from "./storage";
+import { loadMemberMessage, saveMemberMessage, type Which } from "./storage";
 
 type Side = {
 	channel: string | undefined;
@@ -184,7 +184,7 @@ function card(ctx: GuildCtx, w: Which, s: Side) {
 }
 
 async function save(guildId: string, w: Which, s: Side): Promise<void> {
-	await setMemberMessage(
+	await saveMemberMessage(
 		guildId,
 		w,
 		s.channel && s.message
@@ -355,7 +355,7 @@ function readForm(
 }
 
 async function loadSide(guildId: string, w: Which): Promise<Side> {
-	const e = await memberMessage(guildId, w);
+	const e = await loadMemberMessage(guildId, w);
 	if (!e) return { channel: undefined, message: "" };
 	const designOf = (json: unknown[] | undefined) => {
 		const d = json ? checkDesign(json) : undefined;

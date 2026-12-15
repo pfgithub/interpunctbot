@@ -2,7 +2,7 @@
 // commands, fun. Columns of the guild's row (src/db/guild-row.ts), which the framework and
 // the dispatcher read too (guildSettings).
 
-import GuildRow from "../../../db/guild-row";
+import GuildRow, { DEFAULT_PREFIX } from "../../../db/guild-row";
 import type { GuildSettings } from "../../framework/context";
 
 /** always, admins (Manage Server), never */
@@ -19,7 +19,7 @@ const audience = (stored: string | undefined): Audience =>
 export function guildSettings(guildId: string): GuildSettings {
 	const row = new GuildRow(guildId);
 	return {
-		getPrefix: async () => (await row.get("prefix")) || "ip!",
+		getPrefix: async () => (await row.get("prefix")) || DEFAULT_PREFIX,
 		getManageBotRole: async () =>
 			(await row.get("manage_bot_role")) || undefined,
 		// unset is on; SQLite returns 0 or 1

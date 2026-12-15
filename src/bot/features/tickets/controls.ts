@@ -19,7 +19,7 @@ import {
 } from "../../framework";
 import { CREATOR_CANT_CLOSE, closeTicket, mayClose } from "./close";
 import { ticketMessage } from "./messages";
-import { ticketConfig, type TicketConfig } from "./storage";
+import { loadTicketConfig, type TicketConfig } from "./storage";
 
 /** The ticket in this channel: in the ticket category, named ticket-… or closing-…. */
 function isTicket(ctx: Ctx, config: TicketConfig): boolean {
@@ -39,7 +39,7 @@ export const closeButton = route({
 	requires: { guild: true },
 	parse: () => ({}),
 	async handle(ctx): Promise<Response> {
-		const config = await ticketConfig(ctx.guild.id);
+		const config = await loadTicketConfig(ctx.guild.id);
 		if (!isTicket(ctx, config)) return fail(NOT_A_TICKET);
 		const channel = ctx.guilds.channel(ctx.channelId);
 		if ((channel?.name ?? "").startsWith("closing-"))
@@ -74,7 +74,7 @@ export const claimButton = route({
 	requires: { guild: true },
 	parse: () => ({}),
 	async handle(ctx) {
-		const config = await ticketConfig(ctx.guild.id);
+		const config = await loadTicketConfig(ctx.guild.id);
 		if (!isTicket(ctx, config)) return fail(NOT_A_TICKET);
 		if (!config.main.enable_assignment)
 			return fail("Claiming tickets is off on this server.");

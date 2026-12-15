@@ -40,7 +40,7 @@ import {
 	type InServer,
 } from "../../framework";
 import {
-	quickrankConfig,
+	loadQuickrankConfig,
 	quickrankRoles,
 	updateQuickrankConfig,
 	type QuickrankConfig,
@@ -489,7 +489,7 @@ async function stateOf(
 	more: Partial<State> = {},
 ): Promise<State> {
 	const guildId = ctx.guild.id;
-	const config = await quickrankConfig(guildId);
+	const config = await loadQuickrankConfig(guildId);
 	return {
 		ranks: ranksOf(ctx, guildId, config),
 		...(config.managerRole ? { managerRole: config.managerRole } : {}),
@@ -865,6 +865,10 @@ export async function quickrankPage(ctx: GuildCtx): Promise<Response> {
 
 export async function quickrankSummary(ctx: GuildCtx): Promise<string> {
 	const guildId = ctx.guild.id;
-	const count = ranksOf(ctx, guildId, await quickrankConfig(guildId)).length;
+	const count = ranksOf(
+		ctx,
+		guildId,
+		await loadQuickrankConfig(guildId),
+	).length;
 	return count ? `${count} rank${count === 1 ? "" : "s"}` : "No ranks yet.";
 }

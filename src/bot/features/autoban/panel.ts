@@ -25,7 +25,7 @@ import {
 	type InServer,
 	type Response,
 } from "../../framework";
-import { addAutobanWords, autobanWords, setAutobanWords } from "./storage";
+import { addAutobanWords, loadAutobanWords, saveAutobanWords } from "./storage";
 
 type State = { words: string[] };
 type Msg = { t: "add" } | { t: "remove"; values: string[] } | { t: "settings" };
@@ -152,10 +152,10 @@ export const autobanPanel = element<State, Msg, InServer>({
 						return w === undefined ? [] : [w];
 					}),
 				);
-				const words = (await autobanWords(guildId)).filter(
+				const words = (await loadAutobanWords(guildId)).filter(
 					(w) => !gone.has(w),
 				);
-				await setAutobanWords(guildId, words);
+				await saveAutobanWords(guildId, words);
 				return { state: { words } };
 			}
 			case "add": {
@@ -165,7 +165,7 @@ export const autobanPanel = element<State, Msg, InServer>({
 					.split("\n")
 					.map((w) => w.trim())
 					.filter((w) => w);
-				const all = await autobanWords(guildId);
+				const all = await loadAutobanWords(guildId);
 				const added = [...new Set(typed)].filter(
 					(w) => !all.includes(w),
 				);
@@ -194,7 +194,7 @@ export const autobanCommand: Command = command({
 	async run(ctx) {
 		return autobanPanel.create(
 			ctx,
-			{ words: await autobanWords(ctx.guild.id) },
+			{ words: await loadAutobanWords(ctx.guild.id) },
 			{ visibility: "private" },
 		);
 	},
@@ -212,11 +212,11 @@ export const movedCommands: Command[] = [
 /** /settings: the page, in place of the pressed message. */
 export async function autobanPage(ctx: GuildCtx): Promise<Response> {
 	return autobanPanel.swapIn(ctx, {
-		words: await autobanWords(ctx.guild.id),
+		words: await loadAutobanWords(ctx.guild.id),
 	});
 }
 
 export async function autobanSummary(ctx: GuildCtx): Promise<string> {
-	const n = (await autobanWords(ctx.guild.id)).length;
+	const n = (await loadAutobanWords(ctx.guild.id)).length;
 	return n ? `${n} word${n === 1 ? "" : "s"}` : "Off";
 }

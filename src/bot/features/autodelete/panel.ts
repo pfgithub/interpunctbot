@@ -50,7 +50,7 @@ import {
 } from "../../framework";
 import {
 	addRules,
-	listRules,
+	loadRules,
 	removeRule,
 	replaceRule,
 	setRuleDisabled,
@@ -703,7 +703,7 @@ export const autodeletePanel = element<State, Msg, InServer>({
 		const guildId = ctx.guild.id;
 		const fresh = async (more: Partial<State> = {}): Promise<State> => ({
 			...state,
-			rules: await listRules(guildId),
+			rules: await loadRules(guildId),
 			...more,
 		});
 		const back = async (more: Partial<State> = {}) =>
@@ -723,7 +723,7 @@ export const autodeletePanel = element<State, Msg, InServer>({
 			case "cancel":
 				return { state: await back() };
 			case "edit": {
-				const rules = await listRules(guildId);
+				const rules = await loadRules(guildId);
 				const r = rules.find((x) => x.id === msg.id);
 				if (!r)
 					return {
@@ -876,7 +876,7 @@ export const panelCommand: Command = command({
 	async run(ctx) {
 		return autodeletePanel.create(
 			ctx,
-			{ rules: await listRules(ctx.guild.id), page: 0 },
+			{ rules: await loadRules(ctx.guild.id), page: 0 },
 			{ visibility: "private" },
 		);
 	},
@@ -885,12 +885,12 @@ export const panelCommand: Command = command({
 /** /settings: the autodelete page, in place of the pressed message. */
 export async function autodeletePage(ctx: GuildCtx): Promise<Response> {
 	return autodeletePanel.swapIn(ctx, {
-		rules: await listRules(ctx.guild.id),
+		rules: await loadRules(ctx.guild.id),
 		page: 0,
 	});
 }
 
 export async function autodeleteSummary(ctx: GuildCtx): Promise<string> {
-	const n = (await listRules(ctx.guild.id)).length;
+	const n = (await loadRules(ctx.guild.id)).length;
 	return n ? `${n} rule${n === 1 ? "" : "s"}` : "No rules yet.";
 }

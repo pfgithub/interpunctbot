@@ -1,78 +1,69 @@
 // The quickrank settings: one JSON value in the guild's settings row (the `quickrank`
 // column). Its maps are null-prototype: names are looked up by user text.
 
-import GuildRow, { type NotPromise } from "../../../db/guild-row";
+import type { NotPromise } from "../../../db/guild-row";
 import {
 	arrayOf,
+	jsonSetting,
 	literal,
 	number,
 	object,
 	oneOf,
-	readStored,
+	orElse,
 	recordOf,
 	string,
+	type Check,
+	type Infer,
 } from "../../../db/stored-json";
 
-export type QuickrankConfig = {
-	nameAlias: { [safeLCName: string]: { name: string; role: string } };
-	timeAlias: { ms: number; ltgt: "<" | ">"; role: string }[];
-	emojiAlias: { [key: string]: { role: string } };
-	providesAlias: { [roleID: string]: { role: string }[] };
-	managerRole?: string;
-};
-
 const role = object({ role: string });
-// the maps are null-prototype (recordOf): nameAlias is looked up by user text (`ip!rank name`)
-const CHECK = object(
-	{},
+/** an empty map, null-prototype like the ones recordOf reads */
+const empty = <T>() => Object.create(null) as Record<string, T>;
+/** a map, or an empty one where older settings don't have it */
+const map = <T>(entry: Check<T>) => orElse(recordOf(entry), empty<T>);
+
+const CONFIG = object(
 	{
-		nameAlias: recordOf(object({ name: string, role: string })),
-		timeAlias: arrayOf(
-			object({
-				ms: number,
-				ltgt: oneOf(literal("<"), literal(">")),
-				role: string,
-			}),
+		/** by the name typed (lower case): `ip!rank name` looks it up */
+		nameAlias: map(object({ name: string, role: string })),
+		/** roles given for time in the server: less (<) or more (>) than `ms` */
+		timeAlias: orElse(
+			arrayOf(
+				object({
+					ms: number,
+					ltgt: oneOf(literal("<"), literal(">")),
+					role: string,
+				}),
+			),
+			() => [],
 		),
-		emojiAlias: recordOf(role),
-		providesAlias: recordOf(arrayOf(role)),
+		/** by the emoji's id */
+		emojiAlias: map(role),
+		/** by role id: the roles giving it also gives */
+		providesAlias: map(arrayOf(role)),
+	},
+	{
+		/** who may give ranks without Manage Roles */
 		managerRole: string,
 	},
 );
+export type QuickrankConfig = Infer<typeof CONFIG>;
 
-/** The stored settings, or a server's that hasn't set any, with what older ones lack filled in. */
-function configFrom(stored: unknown, guildId: string): QuickrankConfig {
-	const res = readStored(stored, CHECK, {}, "guilds.quickrank", guildId);
-	const empty = <T>() => Object.create(null) as Record<string, T>;
-	return {
-		...res,
-		nameAlias: res.nameAlias ?? empty(),
-		timeAlias: res.timeAlias ?? [],
-		emojiAlias: res.emojiAlias ?? empty(),
-		providesAlias: res.providesAlias ?? empty(),
-	};
-}
+// a server that hasn't set any: what the check fills in for older settings
+const setting = jsonSetting("quickrank", CONFIG, () => CONFIG({}, "", [])!);
 
-export async function quickrankConfig(
+export const loadQuickrankConfig = (
 	guildId: string,
-): Promise<QuickrankConfig> {
-	return configFrom(await new GuildRow(guildId).get("quickrank"), guildId);
-}
+): Promise<QuickrankConfig> => setting.load(guildId);
 
 /**
- * Changes the settings in one locked change (GuildRow.updateJson): `change` edits them in
- * place and returns what the caller gets. A change that changes nothing stores nothing.
+ * Changes the settings in one locked change: `change` edits them in place and returns what
+ * the caller gets. A change that changes nothing stores nothing.
  */
-export async function updateQuickrankConfig<R>(
+export const updateQuickrankConfig = <R>(
 	guildId: string,
-	change: (config: QuickrankConfig) => NotPromise<R>,
-): Promise<R> {
-	return await new GuildRow(guildId).updateJson(
-		"quickrank",
-		(stored) => configFrom(stored, guildId),
-		change,
-	);
-}
+	change: (value: QuickrankConfig) => NotPromise<R>,
+): Promise<R> => setting.update(guildId, change);
 
 /** Every role quickrank gives: by emoji, name, time or as a provided role's source. */
 export function quickrankRoles(config: QuickrankConfig): Set<string> {

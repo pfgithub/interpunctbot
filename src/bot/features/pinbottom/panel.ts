@@ -37,7 +37,7 @@ import {
 	type Response,
 } from "../../framework";
 import { forgetLastPost, repost } from "./repost";
-import { allPinbottoms, updatePinbottom } from "./storage";
+import { loadAllPinbottoms, updatePinbottom } from "./storage";
 
 type Pin = { channel: string; text: string; design?: Design };
 type State = { pins: Pin[] };
@@ -54,11 +54,11 @@ const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
 async function load(guildId: string): Promise<State> {
 	return {
-		pins: (await allPinbottoms(guildId)).map(({ channel, pin }) => ({
+		pins: (await loadAllPinbottoms(guildId)).map(({ channel, pin }) => ({
 			channel,
-			text: pin.pinBottom ?? "",
-			...(storedDesign(pin.pinBottomDesign)
-				? { design: storedDesign(pin.pinBottomDesign) }
+			text: pin.message ?? "",
+			...(storedDesign(pin.design)
+				? { design: storedDesign(pin.design) }
 				: {}),
 		})),
 	};
@@ -182,8 +182,8 @@ function cannotPost(ctx: Ctx, channelId: string): string | undefined {
 async function deleteLastCopy(ctx: GuildCtx, channelId: string) {
 	let last: string | undefined;
 	await updatePinbottom(ctx.guild.id, channelId, (p) => {
-		last = p.lastestPinBottom;
-		delete p.lastestPinBottom;
+		last = p.lastCopy;
+		delete p.lastCopy;
 	});
 	if (last)
 		await ctx.discord
@@ -195,9 +195,9 @@ async function deleteLastCopy(ctx: GuildCtx, channelId: string) {
 
 async function stop(ctx: GuildCtx, channelId: string) {
 	await updatePinbottom(ctx.guild.id, channelId, (p) => {
-		delete p.pinBottom;
-		delete p.pinBottomMentions;
-		delete p.pinBottomDesign;
+		delete p.message;
+		delete p.mentions;
+		delete p.design;
 	});
 	forgetLastPost(channelId);
 	await deleteLastCopy(ctx, channelId);
@@ -246,10 +246,10 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 		if (!box.text) return { response: warn("Write the message to keep.") };
 		if (pin && pin.channel !== channel) await stop(ctx, pin.channel);
 		await updatePinbottom(guildId, channel, (p) => {
-			p.pinBottom = box.text;
-			p.pinBottomMentions = setterMentions(ctx, box.text);
-			if (box.design) p.pinBottomDesign = box.design;
-			else delete p.pinBottomDesign;
+			p.message = box.text;
+			p.mentions = setterMentions(ctx, box.text);
+			if (box.design) p.design = box.design;
+			else delete p.design;
 		});
 		forgetLastPost(channel);
 		await repost(ctx, channel).catch((e: unknown) =>
@@ -318,6 +318,6 @@ export async function pinbottomPage(ctx: GuildCtx): Promise<Response> {
 }
 
 export async function pinbottomSummary(ctx: GuildCtx): Promise<string> {
-	const n = (await allPinbottoms(ctx.guild.id)).length;
+	const n = (await loadAllPinbottoms(ctx.guild.id)).length;
 	return n ? `In ${n} channel${n === 1 ? "" : "s"}` : "None yet.";
 }

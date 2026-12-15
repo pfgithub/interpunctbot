@@ -22,7 +22,7 @@
 // 10 minutes, and each check of a server the bot left is a 403).
 // Transport-agnostic: the caller passes how to ask Discord (`GuildDeletionDeps`).
 import { db } from "./knex";
-import { TABLES } from "./tables";
+import { tableList } from "./tables";
 import GuildRow from "./guild-row";
 import { log } from "../observability/log";
 import {
@@ -323,7 +323,7 @@ async function reconcileGuildDeletions(
 	const seen = new Set<string>();
 	let scheduled = 0;
 	const toArm: [string, number][] = [];
-	for (const { name, serverColumn: column, reconcile } of TABLES) {
+	for (const { name, serverColumn: column, reconcile } of tableList()) {
 		if (!column || !reconcile) continue;
 		let after = "";
 		for (;;) {

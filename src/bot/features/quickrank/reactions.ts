@@ -23,7 +23,7 @@ import {
 	rankedRoles,
 	split,
 } from "./grant";
-import { quickrankConfig, type QuickrankConfig } from "./storage";
+import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 
 const CONFIRM = "✅";
 const CONFIRM_WITHIN_MS = 60 * 1000;
@@ -68,7 +68,7 @@ async function startRanking(
 	}: { emojiId: string; ranker: d.APIGuildMember; key: string },
 ): Promise<boolean> {
 	const guildId = ctx.guild.id;
-	const config = await quickrankConfig(guildId);
+	const config = await loadQuickrankConfig(guildId);
 	const isManager = isQuickrankManager(config, ranker.roles);
 	const perms = ctx.guilds.guildPermissions(
 		guildId,

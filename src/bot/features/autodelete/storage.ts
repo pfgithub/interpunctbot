@@ -6,104 +6,61 @@ import GuildRow, { type NotPromise } from "../../../db/guild-row";
 import {
 	arrayOf,
 	boolean,
+	jsonSetting,
 	literal,
 	number,
 	object,
 	oneOf,
-	readStored,
 	string,
 	type Check,
+	type Infer,
 } from "../../../db/stored-json";
 
-type AutodeleteInfo = {
-	prefix: { prefix: string };
-	user: { user: string };
-	channel: { channel: string };
-	role: { role: string };
-	counting: { channel: string };
-	textonly: { channel: string };
-	/**
-	 * A rule from the autodelete panel's parts: where, whose and which messages. The other
-	 * kinds are the old commands' (the panel changes one into this when it's edited).
-	 */
-	match: {
-		/** channels and categories; empty: every channel */
-		channels: string[];
-		/** whose messages: these users and members with these roles; both empty: anyone's */
-		users: string[];
-		roles: string[];
-		messages: MatchMessages;
-	};
-};
-/** Which messages a match rule deletes: every one, chat (no link, file or embed), or
- * the ones starting with one of the prefixes. */
-export type MatchMessages =
-	| { type: "all" }
-	| { type: "textonly" }
-	| { type: "prefix"; prefixes: string[] };
-export type AutodeleteDuration =
-	| number
-	| {
-			type: "autoreact";
-			reactions: string[];
-	  }
-	| {
-			type: "autopublish";
-	  };
-type OneAutodeleteRule<key extends keyof AutodeleteInfo> = {
-	type: key;
-	duration: AutodeleteDuration;
-	apply_roles?: {
-		exclude: string[];
-		include_only: string[];
-	};
+const ids = arrayOf(string);
+
+const DURATION = oneOf(
+	// ms after the message
+	number,
+	// reacting instead of deleting
+	object({ type: literal("autoreact"), reactions: ids }),
+	// publishing (an announcement channel) instead of deleting
+	object({ type: literal("autopublish") }),
+);
+export type AutodeleteDuration = Infer<typeof DURATION>;
+
+/**
+ * Which messages a match rule deletes: every one, chat (no link, file or embed), or the
+ * ones starting with one of the prefixes.
+ */
+const MATCH_MESSAGES = oneOf(
+	object({ type: literal("all") }),
+	object({ type: literal("textonly") }),
+	object({ type: literal("prefix"), prefixes: ids }),
+);
+export type MatchMessages = Infer<typeof MATCH_MESSAGES>;
+
+/** what every kind of rule has besides its kind's fields */
+const OPTIONAL = {
+	apply_roles: object({ exclude: ids, include_only: ids }),
 	/**
 	 * user, role and prefix rules: the channels the rule deletes in (none or empty: every
 	 * channel). Channel rules have their one channel.
 	 */
-	only_channels?: string[];
-	/**
-	 * Channels where the rule is paused because the bot lacks Manage Messages there
-	 * (src/bot/features/autodelete/pause.ts). It resumes by itself on a match once the bot has it again.
-	 */
-	paused_channels?: string[];
-	/** turned off in the autodelete panel: the rule is kept, and deletes nothing */
-	disabled?: boolean;
-};
-export type AutodeleteRule = {
-	[key in keyof AutodeleteInfo]: AutodeleteInfo[key] &
-		OneAutodeleteRule<key> & { id: number };
-}[keyof AutodeleteInfo];
-export type AutodeleteRuleNoID = {
-	[key in keyof AutodeleteInfo]: AutodeleteInfo[key] &
-		OneAutodeleteRule<key> & { id?: number };
-}[keyof AutodeleteInfo];
-
-type AutodeleteField = {
-	rules: AutodeleteRule[];
-	nextID: number;
-};
-
-const ids = arrayOf(string);
-/** what every kind of rule has */
-const COMMON = {
-	duration: oneOf(
-		number,
-		object({ type: literal("autoreact"), reactions: arrayOf(string) }),
-		object({ type: literal("autopublish") }),
-	),
-	id: number,
-};
-const OPTIONAL = {
-	apply_roles: object({ exclude: ids, include_only: ids }),
 	only_channels: ids,
+	/**
+	 * channels where the rule is paused because the bot lacks Manage Messages there
+	 * (pause.ts); it resumes by itself on a match once the bot has it again
+	 */
 	paused_channels: ids,
+	/** turned off in the autodelete panel: the rule is kept, and deletes nothing */
 	disabled: boolean,
+	/** stored rules have one; a rule about to be added doesn't yet */
+	id: number,
 };
 const ruleOf = <K extends string, F extends Record<string, Check<unknown>>>(
 	type: K,
 	fields: F,
-) => object({ type: literal(type), ...COMMON, ...fields }, OPTIONAL);
+) => object({ type: literal(type), duration: DURATION, ...fields }, OPTIONAL);
 const RULE = oneOf(
 	ruleOf("prefix", { prefix: string }),
 	ruleOf("user", { user: string }),
@@ -111,58 +68,66 @@ const RULE = oneOf(
 	ruleOf("role", { role: string }),
 	ruleOf("counting", { channel: string }),
 	ruleOf("textonly", { channel: string }),
+	// a rule from the autodelete panel's parts: where (channels and categories; empty:
+	// every channel), whose (these users and members with these roles; both empty:
+	// anyone's) and which messages. The other kinds are the old commands' (the panel
+	// changes one into this when it's edited).
 	ruleOf("match", {
 		channels: ids,
 		users: ids,
 		roles: ids,
-		messages: oneOf(
-			object({ type: literal("all") }),
-			object({ type: literal("textonly") }),
-			object({ type: literal("prefix"), prefixes: ids }),
-		),
+		messages: MATCH_MESSAGES,
 	}),
-) as Check<AutodeleteRule>;
-const CHECK: Check<AutodeleteField> = object({
-	rules: arrayOf(RULE),
+);
+/** a rule as made, before it's stored with an id */
+export type AutodeleteRuleNoID = Infer<typeof RULE>;
+/** a stored rule */
+export type AutodeleteRule = AutodeleteRuleNoID & { id: number };
+
+const STORED = object({
+	rules: arrayOf(
+		// stored rules all have an id
+		((v, path, problems) => {
+			const rule = RULE(v, path, problems);
+			if (rule?.id !== undefined) return rule as AutodeleteRule;
+			if (rule) problems.push(`${path}.id: missing`);
+			return undefined;
+		}) satisfies Check<AutodeleteRule>,
+	),
 	nextID: number,
 });
 
-const fieldFrom = (stored: unknown, guildId: string): AutodeleteField =>
-	readStored(
-		stored,
-		CHECK,
-		{ rules: [], nextID: 1 },
-		"guilds.autodelete",
-		guildId,
-	);
+const setting = jsonSetting("autodelete", STORED, () => ({
+	rules: [],
+	nextID: 1,
+}));
 
 /** updateJson for the rules. */
-function updateRules<R>(
-	row: GuildRow,
-	change: (field: AutodeleteField) => NotPromise<R>,
-): Promise<R> {
-	return row.updateJson(
-		"autodelete",
-		(stored) => fieldFrom(stored, row.guild),
-		change,
+const updateRules = <R>(
+	guildId: string,
+	change: (field: Infer<typeof STORED>) => NotPromise<R>,
+): Promise<R> => setting.update(guildId, change);
+
+/** How many rules a server can have, unless an owner changed its limit. */
+export const DEFAULT_RULE_LIMIT = 30;
+
+/** The guild's limit on rules. */
+export async function loadRuleLimit(guildId: string): Promise<number> {
+	return (
+		(await new GuildRow(guildId).get("autodelete_limit")) ||
+		DEFAULT_RULE_LIMIT
 	);
 }
 
-/** The guild's limit on rules (30 unless an owner changed it). */
-export async function ruleLimit(guildId: string): Promise<number> {
-	return (await new GuildRow(guildId).get("autodelete_limit")) || 30;
-}
-
-export async function setRuleLimit(
+export async function saveRuleLimit(
 	guildId: string,
 	limit: number,
 ): Promise<void> {
 	await new GuildRow(guildId).set("autodelete_limit", limit);
 }
 
-export async function listRules(guildId: string): Promise<AutodeleteRule[]> {
-	return fieldFrom(await new GuildRow(guildId).get("autodelete"), guildId)
-		.rules;
+export async function loadRules(guildId: string): Promise<AutodeleteRule[]> {
+	return (await setting.load(guildId)).rules;
 }
 
 /** The new rule's id, or the guild's limit if it has that many rules already. */
@@ -170,10 +135,9 @@ export async function addRule(
 	guildId: string,
 	rule: AutodeleteRuleNoID,
 ): Promise<{ id: number } | { limit: number }> {
-	const row = new GuildRow(guildId);
-	const limit = (await row.get("autodelete_limit")) || 30;
+	const limit = await loadRuleLimit(guildId);
 	// checked in the same transaction as the write, so two adds at once can't pass the limit
-	return await updateRules(row, (field) => {
+	return await updateRules(guildId, (field) => {
 		if (field.rules.length >= limit) return { limit };
 		const id = field.nextID++;
 		field.rules.push({ ...rule, id });
@@ -186,7 +150,7 @@ export async function removeRule(
 	guildId: string,
 	id: number,
 ): Promise<boolean> {
-	return await updateRules(new GuildRow(guildId), (field) => {
+	return await updateRules(guildId, (field) => {
 		const had = field.rules.some((rule) => rule.id === id);
 		field.rules = field.rules.filter((rule) => rule.id !== id);
 		return had;
@@ -198,9 +162,8 @@ export async function addRules(
 	guildId: string,
 	rules: AutodeleteRuleNoID[],
 ): Promise<{ added: number; limit: number }> {
-	const row = new GuildRow(guildId);
-	const limit = (await row.get("autodelete_limit")) || 30;
-	return await updateRules(row, (field) => {
+	const limit = await loadRuleLimit(guildId);
+	return await updateRules(guildId, (field) => {
 		let added = 0;
 		for (const rule of rules) {
 			if (field.rules.length >= limit) break;
@@ -216,7 +179,7 @@ export async function replaceRule(
 	guildId: string,
 	rule: AutodeleteRule,
 ): Promise<boolean> {
-	return await updateRules(new GuildRow(guildId), (field) => {
+	return await updateRules(guildId, (field) => {
 		const i = field.rules.findIndex((r) => r.id === rule.id);
 		if (i < 0) return false;
 		field.rules[i] = rule;
@@ -230,7 +193,7 @@ export async function setRuleDisabled(
 	id: number,
 	disabled: boolean,
 ): Promise<boolean> {
-	return await updateRules(new GuildRow(guildId), (field) => {
+	return await updateRules(guildId, (field) => {
 		const rule = field.rules.find((r) => r.id === id);
 		if (!rule) return false;
 		if (disabled) rule.disabled = true;
@@ -246,7 +209,7 @@ export async function setRulePaused(
 	channel: string,
 	paused: boolean,
 ): Promise<boolean> {
-	return await updateRules(new GuildRow(guildId), (field) => {
+	return await updateRules(guildId, (field) => {
 		const rule = field.rules.find((r) => r.id === id);
 		if (!rule) return false;
 		const current = rule.paused_channels ?? [];

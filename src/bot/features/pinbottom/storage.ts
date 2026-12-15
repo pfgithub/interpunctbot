@@ -1,80 +1,67 @@
-// pinbottom's settings: per channel in the guild's `channel_options` JSON (its text or design,
-// what it may ping, the copy last posted).
+// pinbottom's settings: per channel, in the guild's `pinbottom` JSON column. A channel's
+// entry has the message kept at its bottom (text, or a design's texts with the design), what
+// it may ping, and the copy posted last.
 
-import GuildRow from "../../../db/guild-row";
+import type { NotPromise } from "../../../db/guild-row";
 import {
 	allowedMentions,
 	arrayOf,
+	jsonSetting,
 	object,
-	readStored,
 	recordOf,
 	string,
 	unknown,
+	type Infer,
 } from "../../../db/stored-json";
-import type { AllowedMentions } from "../../../lib/mentions";
-import { ownGet } from "../../../lib/safekeys";
+import { nullProto, ownGet } from "../../../lib/safekeys";
 
-export type Pinbottom = {
-	pinBottom?: string;
-	/** what `pinBottom` may ping, decided when it was set; unset for older configs */
-	pinBottomMentions?: AllowedMentions;
-	/** a fancy message (design.ts); `pinBottom` then holds its texts, one per line */
-	pinBottomDesign?: unknown[];
-	/** the copy last posted (the misspelling is the stored JSON key) */
-	lastestPinBottom?: string;
-};
+const PIN = object(
+	{},
+	{
+		/** the text, or a design's texts one per line */
+		message: string,
+		/** what `message` may ping, decided when it was set; unset for older configs */
+		mentions: allowedMentions,
+		/** a fancy message (design.ts) */
+		design: arrayOf(unknown),
+		/** the id of the copy posted last */
+		lastCopy: string,
+	},
+);
+export type Pinbottom = Infer<typeof PIN>;
 
-type Channels = { [channel: string]: Pinbottom };
-
-const CHECK = recordOf<Pinbottom>(
-	object(
-		{},
-		{
-			pinBottom: string,
-			pinBottomMentions: allowedMentions,
-			pinBottomDesign: arrayOf(unknown),
-			lastestPinBottom: string,
-		},
-	),
+const setting = jsonSetting("pinbottom", recordOf(PIN), () =>
+	nullProto<Record<string, Pinbottom>>({}),
 );
 
-const read = (stored: unknown, guildId: string): Channels =>
-	readStored(stored, CHECK, {}, "guilds.channel_options", guildId);
-
-const channels = async (guildId: string): Promise<Channels> =>
-	read(await new GuildRow(guildId).get("channel_options"), guildId);
-
-export async function pinbottomOf(
+export async function loadPinbottom(
 	guildId: string,
 	channelId: string,
 ): Promise<Pinbottom | undefined> {
-	return ownGet(await channels(guildId), channelId);
+	return ownGet(await setting.load(guildId), channelId);
 }
 
 /** Every channel with a message kept at its bottom. */
-export async function allPinbottoms(
+export async function loadAllPinbottoms(
 	guildId: string,
 ): Promise<{ channel: string; pin: Pinbottom }[]> {
-	const all = await channels(guildId);
+	const all = await setting.load(guildId);
 	return Object.keys(all).flatMap((channel) => {
 		const pin = ownGet(all, channel);
-		return pin?.pinBottom ? [{ channel, pin }] : [];
+		return pin?.message ? [{ channel, pin }] : [];
 	});
 }
 
-/** Changes the channel's settings, in one locked change (GuildRow.updateJson). */
-export async function updatePinbottom(
+/** Changes the channel's settings, in one locked change. */
+export function updatePinbottom<R>(
 	guildId: string,
 	channelId: string,
-	change: (p: Pinbottom) => void,
-): Promise<void> {
-	await new GuildRow(guildId).updateJson(
-		"channel_options",
-		(stored) => read(stored, guildId),
-		(all) => {
-			const p = ownGet(all, channelId) ?? {};
-			change(p);
-			all[channelId] = p;
-		},
-	);
+	change: (p: Pinbottom) => NotPromise<R>,
+): Promise<R> {
+	return setting.update(guildId, (all) => {
+		const p = ownGet(all, channelId) ?? {};
+		const result = change(p);
+		all[channelId] = p;
+		return result;
+	});
 }

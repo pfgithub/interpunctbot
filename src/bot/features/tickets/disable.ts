@@ -15,7 +15,7 @@ import {
 	type InServer,
 	type Text,
 } from "../../framework";
-import { setTicketConfig } from "./storage";
+import { saveTicketConfig } from "./storage";
 
 type State = {
 	/** who asked */
@@ -74,7 +74,7 @@ export const disableConfirmation = element<State, Answer, InServer>({
 		}
 		if (msg === "cancel")
 			return { state: { ...state, answer: "canceled" } };
-		await setTicketConfig(ctx.guild.id, undefined);
+		await saveTicketConfig(ctx.guild.id, undefined);
 		return {
 			state: {
 				...state,

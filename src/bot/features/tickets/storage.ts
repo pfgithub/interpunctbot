@@ -5,121 +5,95 @@ import {
 	allowedMentions,
 	arrayOf,
 	boolean,
+	jsonSetting,
 	messageRef,
 	number,
 	object,
-	readStored,
-	recordOf,
 	string,
 	unknown,
-	type Check,
+	type Infer,
 } from "../../../db/stored-json";
-import type { AllowedMentions } from "../../../lib/mentions";
 
-export type TicketMessageType =
-	// clicking the join button when you already have a ticket
-	| "doublejoin"
-	// assigning the ticket to yourself
-	| "selfassign";
-export type TicketConfig = {
-	main: {
-		/// category id
-		category?: string;
-		/// message id (globally unique but channel is included for resolution if necessary)
-		invitation?: { channel: string; message: string };
-		joinmsg?: string;
-		/** What `joinmsg` may ping, decided when it was set (mentionsSetterCanSend). Unset for older configs. */
-		joinmsgMentions?: AllowedMentions;
-		/** a fancy welcome message (design.ts); `joinmsg` then holds its texts, one per line */
-		joinmsgDesign?: unknown[];
-		logs?: { uploads_2?: string; pretty: string };
-		transcripts?: string;
-		/// autodelete ms
-		autoclose?: number;
-		/// time to delete ms
-		deletetime?: number;
-		ping?: string;
-		/** What `ping` may ping, decided when it was set (mentionsSetterCanSend). Unset for older configs. */
-		pingMentions?: AllowedMentions;
-		enable_assignment?: boolean;
-		// {Mention} is mention, {Name} is name
-		messages?: { [key in TicketMessageType]?: string };
-
-		creator_cannot_close?: boolean; // double negative, enjoyable
-		dm_on_close?: boolean;
-		/** asked in a form when a member opens a ticket; the answer starts the ticket */
-		question?: string;
-		/** the Open a ticket button the ticket panel posted last */
-		button?: { channel: string; message: string };
-	};
-};
-
-/** The ticket settings of a server that hasn't set any. */
-const ticketDefault = (): TicketConfig => ({
-	main: {
-		dm_on_close: true, // defaults to true if tickets haven't been configured
+/** The texts a server can change, by kind (`messages.ts` has their defaults). */
+const MESSAGES = object(
+	{},
+	{
+		/** opening a ticket when you already have one */
+		doublejoin: string,
+		/** assigning the ticket to yourself */
+		selfassign: string,
 	},
-});
+);
+export type TicketMessageType = keyof Infer<typeof MESSAGES>;
 
-const CHECK: Check<TicketConfig> = object({
+const CONFIG = object({
 	main: object(
 		{},
 		{
+			/** the category the ticket channels are made in */
 			category: string,
+			/** the message whose reactions open a ticket */
 			invitation: messageRef,
+			/** the welcome message the ticket starts with */
 			joinmsg: string,
+			/** what `joinmsg` may ping, decided when it was set; unset for older configs */
 			joinmsgMentions: allowedMentions,
+			/** a fancy welcome message (design.ts); `joinmsg` then holds its texts, one per line */
 			joinmsgDesign: arrayOf(unknown),
+			/** the channel each closed ticket's log goes to */
 			logs: object({ pretty: string }, { uploads_2: string }),
+			/** the channel every ticket message is copied to */
 			transcripts: string,
+			/** ms after which a ticket nobody wrote in closes */
 			autoclose: number,
+			/** ms a closed ticket's channel stays before it's deleted */
 			deletetime: number,
+			/** the staff ping when the member first writes */
 			ping: string,
+			/** what `ping` may ping, decided when it was set; unset for older configs */
 			pingMentions: allowedMentions,
 			enable_assignment: boolean,
-			messages: recordOf(string),
+			/** {Mention} is the member's mention, {Name} their name */
+			messages: MESSAGES,
+			/** members can't close their own ticket */
 			creator_cannot_close: boolean,
+			/** the member gets a direct message when their ticket closes */
 			dm_on_close: boolean,
+			/** asked in a form when a member opens a ticket; the answer starts the ticket */
 			question: string,
+			/** the Open a ticket button the ticket panel posted last */
 			button: messageRef,
 		},
 	),
 });
+export type TicketConfig = Infer<typeof CONFIG>;
 
-const read = (stored: unknown, guildId: string): TicketConfig =>
-	readStored(stored, CHECK, ticketDefault(), "guilds.ticket", guildId);
+/** The ticket settings of a server that hasn't set any. */
+const setting = jsonSetting("ticket", CONFIG, () => ({
+	main: { dm_on_close: true },
+}));
 
-export async function ticketConfig(guildId: string): Promise<TicketConfig> {
-	return read(await new GuildRow(guildId).get("ticket"), guildId);
-}
+export const loadTicketConfig = (guildId: string): Promise<TicketConfig> =>
+	setting.load(guildId);
 
 /** Whether the server has ever set a ticket setting. */
-export async function ticketsConfigured(guildId: string): Promise<boolean> {
+export async function hasTicketSettings(guildId: string): Promise<boolean> {
 	return (await new GuildRow(guildId).get("ticket")) != null;
 }
 
-/** undefined removes every ticket setting (`ticket disable`). */
-export async function setTicketConfig(
+/** undefined removes every ticket setting (Turn tickets off). */
+export const saveTicketConfig = (
 	guildId: string,
-	config: TicketConfig | undefined,
-): Promise<void> {
-	await new GuildRow(guildId).setJson("ticket", config);
-}
+	value: TicketConfig | undefined,
+): Promise<void> => setting.save(guildId, value);
 
-/**
- * Changes the main settings, keeping the rest, in one locked change (GuildRow.updateJson);
- * returns every setting after it.
- */
-export async function updateTicketConfig(
+/** Changes the main settings, keeping the rest, in one locked change; returns them all. */
+export function updateTicketConfig(
 	guildId: string,
 	change: (main: TicketConfig["main"]) => void,
 ): Promise<TicketConfig> {
-	return await new GuildRow(guildId).updateJson(
-		"ticket",
-		(stored) => read(stored, guildId),
-		(config) => {
-			change(config.main);
-			return config;
-		},
-	);
+	return setting.update(guildId, (all) => {
+		change(all.main);
+		return all;
+	});
 }

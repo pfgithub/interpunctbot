@@ -55,7 +55,11 @@ import { createTicket, createTicketButton } from "./create";
 import { disableConfirmation } from "./disable";
 import type { Overwrite } from "../../../transport/guilds";
 import { botPermissionsIn } from "./dg";
-import { ticketConfig, updateTicketConfig, type TicketConfig } from "./storage";
+import {
+	loadTicketConfig,
+	updateTicketConfig,
+	type TicketConfig,
+} from "./storage";
 
 type Main = TicketConfig["main"];
 type State = { main: Main };
@@ -874,7 +878,7 @@ export const ticketPanel = element<State, Msg, InServer>({
 					"🧪",
 				);
 				return {
-					state: { main: (await ticketConfig(guildId)).main },
+					state: { main: (await loadTicketConfig(guildId)).main },
 					response: reply(
 						raw(
 							"problem" in opened
@@ -905,7 +909,7 @@ export const panelCommand: Command = command({
 	async run(ctx) {
 		return ticketPanel.create(
 			ctx,
-			{ main: (await ticketConfig(ctx.guild.id)).main },
+			{ main: (await loadTicketConfig(ctx.guild.id)).main },
 			{ visibility: "private" },
 		);
 	},
@@ -914,11 +918,11 @@ export const panelCommand: Command = command({
 /** /settings: the tickets page, in place of the pressed message. */
 export async function ticketsPage(ctx: GuildCtx): Promise<Response> {
 	return ticketPanel.swapIn(ctx, {
-		main: (await ticketConfig(ctx.guild.id)).main,
+		main: (await loadTicketConfig(ctx.guild.id)).main,
 	});
 }
 
 export async function ticketsSummary(ctx: GuildCtx): Promise<string> {
-	const { main } = await ticketConfig(ctx.guild.id);
+	const { main } = await loadTicketConfig(ctx.guild.id);
 	return main.category ? `On, in <#${main.category}>` : "Off";
 }

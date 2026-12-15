@@ -15,13 +15,13 @@ import {
 } from "../../framework";
 import { sendPanel } from "../panels/send";
 import { runQuoteList } from "./lists";
-import { customCommands } from "./storage";
+import { loadCustomCommands } from "./storage";
 
 export const runCustomCommand: TextFallback = {
 	usageName: "custom_command",
 	async run(ctx, commandText) {
 		if (!ctx.guild) return undefined;
-		const lists = await customCommands(ctx.guild.id);
+		const lists = await loadCustomCommands(ctx.guild.id);
 		for (const [name, c] of Object.entries(lists)) {
 			const rest = commandText.slice(name.length);
 			if (

@@ -46,7 +46,7 @@ import {
 	type RoleOf,
 } from "./grant";
 import { ranksOf, type Rank } from "./panel";
-import { quickrankConfig, type QuickrankConfig } from "./storage";
+import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 
 /** Discord's limit for a select's options. */
 const MAX_OPTIONS = 25;
@@ -57,7 +57,7 @@ type Ranking = { guildId: string; config: QuickrankConfig; isManager: boolean };
 async function ranking(ctx: Ctx): Promise<Ranking | undefined> {
 	const guildId = ctx.guild?.id;
 	if (!guildId) return undefined;
-	const config = await quickrankConfig(guildId);
+	const config = await loadQuickrankConfig(guildId);
 	const isManager = isQuickrankManager(config, ctx.user.roles);
 	const perms = ctx.guilds.guildPermissions(
 		guildId,

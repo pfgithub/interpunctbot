@@ -26,7 +26,11 @@ import {
 	rankedRoles,
 	split,
 } from "./grant";
-import { quickrankConfig, rankRoles, type QuickrankConfig } from "./storage";
+import {
+	loadQuickrankConfig,
+	rankRoles,
+	type QuickrankConfig,
+} from "./storage";
 import { RANK_BUTTON, RANK_PICK } from "./ticket-button";
 
 /** At most this many ranks in the menu (Discord's limit for a select). */
@@ -47,7 +51,7 @@ async function ranking(ctx: GuildCtx): Promise<Ranking | Response> {
 	const guildId = ctx.guild.id;
 	const member = await ticketOwner(ctx, ctx.channelId);
 	if (!member) return fail("This isn't a ticket any more.");
-	const config = await quickrankConfig(guildId);
+	const config = await loadQuickrankConfig(guildId);
 	const isManager = isQuickrankManager(config, ctx.user.roles);
 	const perms = ctx.guilds.guildPermissions(
 		guildId,

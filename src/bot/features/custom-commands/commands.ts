@@ -17,7 +17,7 @@ import {
 	type InServer,
 } from "../../framework";
 import { moved } from "../channels/removed";
-import { customCommands, updateCustomCommands } from "./storage";
+import { loadCustomCommands, updateCustomCommands } from "./storage";
 import { listTexts } from "./texts";
 
 const manageServer: InServer = { guild: true, runner: ["manage_server"] };
@@ -137,7 +137,7 @@ const listCommands = command({
 		return reply(
 			raw(
 				listTexts.listLists(
-					await customCommands(ctx.guild.id),
+					await loadCustomCommands(ctx.guild.id),
 					await tagged(ctx)`{Command|lists add}`,
 				),
 			),

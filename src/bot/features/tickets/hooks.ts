@@ -26,7 +26,7 @@ import { whoseTicket } from "./logs";
 import { claimTicket } from "./controls";
 import { createTicket } from "./create";
 
-import { ticketConfig } from "./storage";
+import { loadTicketConfig } from "./storage";
 
 /** A received embed as the framework sends one: its text as it was (no escaping). */
 function copyEmbed(e: d.APIEmbed): Embed {
@@ -108,7 +108,7 @@ export async function onTicketMessage(
 	ctx: BackgroundCtx | undefined,
 ): Promise<void> {
 	if (!ctx) return; // a DM
-	const config = await ticketConfig(ctx.guild.id);
+	const config = await loadTicketConfig(ctx.guild.id);
 	const { category, transcripts, ping } = config.main;
 	if (!category) return;
 	const channel = ctx.guilds.channel(msg.channel_id);
@@ -150,7 +150,7 @@ export async function onTicketReaction(
 	ctx: BackgroundCtx,
 ): Promise<boolean> {
 	if (r.member?.user.bot) return false;
-	const config = await ticketConfig(ctx.guild.id);
+	const config = await loadTicketConfig(ctx.guild.id);
 	const { category, invitation } = config.main;
 	if (!category) return false;
 	const channel = ctx.guilds.channel(r.channel_id);

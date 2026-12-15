@@ -26,15 +26,15 @@ describe("member join/leave", () => {
 		s: ReturnType<typeof setup>,
 		settings: {
 			autoban?: string[];
-			events?: { userJoin?: Message; userLeave?: Message };
+			messages?: { welcome?: Message; goodbye?: Message };
 		},
 	) {
 		await t.bot.query(
-			"insert into guilds (id, prefix, autoban, events) values (?, 'ip!', ?, ?)",
+			"insert into guilds (id, prefix, autoban, member_messages) values (?, 'ip!', ?, ?)",
 			[
 				s.guild.id,
 				settings.autoban ? JSON.stringify(settings.autoban) : null,
-				settings.events ? JSON.stringify(settings.events) : null,
+				settings.messages ? JSON.stringify(settings.messages) : null,
 			],
 		);
 	}
@@ -101,7 +101,7 @@ describe("member join/leave", () => {
 		const s = setup();
 		await store(s, {
 			autoban: ["free nitro"],
-			events: { userJoin: welcomeIn(s.welcome.id, "hi {Name}") },
+			messages: { welcome: welcomeIn(s.welcome.id, "hi {Name}") },
 		});
 		t.discord.deliverGuild(s.guild);
 		const start = t.discord.mark();
@@ -126,12 +126,12 @@ describe("member join/leave", () => {
 		// what the settings cleanup migration made of the old welcome/goodbye columns
 		const s = setup();
 		await store(s, {
-			events: {
-				userJoin: welcomeIn(
+			messages: {
+				welcome: welcomeIn(
 					"{SystemMessagesChannel}",
 					"hi {Mention} ({Name})",
 				),
-				userLeave: welcomeIn("{SystemMessagesChannel}", "bye {Name}"),
+				goodbye: welcomeIn("{SystemMessagesChannel}", "bye {Name}"),
 			},
 		});
 		s.guild.systemChannelId = s.welcome.id;
@@ -158,7 +158,7 @@ describe("member join/leave", () => {
 		const s = setup();
 		const voice = s.guild.addChannel("voice", { type: 2 });
 		await store(s, {
-			events: { userJoin: welcomeIn(voice.id, "hi {Mention}") },
+			messages: { welcome: welcomeIn(voice.id, "hi {Mention}") },
 		});
 		t.discord.deliverGuild(s.guild);
 		const start = t.discord.mark();

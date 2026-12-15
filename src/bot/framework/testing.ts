@@ -1,6 +1,7 @@
 // A ctx for unit tests of handlers: guild state from gateway payloads (a real GuildState),
 // settings with the defaults of a fresh guild, and a Discord that records what was sent.
 
+import { DEFAULT_PREFIX } from "../../db/guild-row";
 import { GuildState } from "../../transport/guilds";
 import type { Core } from "../../transport/core";
 import type {
@@ -106,7 +107,7 @@ export function testCtx(
 	} = {},
 ): TestCtx {
 	const settings: GuildSettings = {
-		getPrefix: async () => "ip!",
+		getPrefix: async () => DEFAULT_PREFIX,
 		getManageBotRole: async () => undefined,
 		getFunEnabled: async () => true,
 		getCommandErrors: async () => "always",

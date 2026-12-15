@@ -5,7 +5,7 @@
 import { command, type Command } from "../../framework";
 import { autodeletePanel, panelCommand } from "./panel";
 import { moved } from "../channels/removed";
-import { listRules } from "./storage";
+import { loadRules } from "./storage";
 
 const NOW =
 	"Autodelete rules are set up in one place now: `/autodelete` (or `autodelete`), then **Add a rule**, or **Edit** on a rule to change or remove it.";
@@ -26,7 +26,7 @@ const listAlias = command({
 	async run(ctx) {
 		return autodeletePanel.create(
 			ctx,
-			{ rules: await listRules(ctx.guild.id), page: 0 },
+			{ rules: await loadRules(ctx.guild.id), page: 0 },
 			{ visibility: "private" },
 		);
 	},

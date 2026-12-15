@@ -27,13 +27,13 @@ import {
 } from "../../../src/bot/framework";
 import { pausedNote } from "../../../src/bot/features/autodelete/pause";
 import { printrule } from "../../../src/bot/features/autodelete/rules";
-import { listRules } from "../../../src/bot/features/autodelete/storage";
+import { loadRules } from "../../../src/bot/features/autodelete/storage";
 import { commandRef, denied } from "./style";
 
 const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
 async function page(ctx: GuildCtx, wanted: number): Promise<Layout> {
-	const rules = await listRules(ctx.guild.id);
+	const rules = await loadRules(ctx.guild.id);
 	const remove = await commandRef(
 		ctx,
 		"autodelete remove",

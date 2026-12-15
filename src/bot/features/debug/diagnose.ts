@@ -1,7 +1,7 @@
 // /diagnose: the server's id and pointers to help with the features it has set up.
 
 import { command, raw, reply } from "../../framework";
-import { hasAutodeleteRules, ticketsConfigured } from "./storage";
+import { hasAutodeleteRules, hasTicketSettings } from "./storage";
 
 export const diagnose = command({
 	name: "diagnose",
@@ -34,7 +34,7 @@ export const diagnose = command({
 			modules.push(
 				"Autodelete:\nDiagnostics for autodelete are not implemented yet. If you are having trouble with autodelete, you can ask for help on the support server",
 			);
-		if (await ticketsConfigured(guildId))
+		if (await hasTicketSettings(guildId))
 			modules.push(
 				"Tickets:\n`/ticket` says whether tickets work and what's missing",
 			);

@@ -76,7 +76,7 @@ describe("autodelete rules", () => {
 		const guild = "400000000000000001";
 		await ad.addRule(guild, { type: "channel", channel: "1", duration: 1 });
 		await ad.addRule(guild, { type: "channel", channel: "2", duration: 1 });
-		await ad.listRules(guild); // cached, as the handler finds it
+		await ad.loadRules(guild); // cached, as the handler finds it
 		const results = await Promise.all([
 			ad.setRulePaused(guild, 1, "1", true),
 			ad.addRule(guild, { type: "prefix", prefix: "!", duration: 1 }),
@@ -98,7 +98,7 @@ describe("autodelete rules", () => {
 		};
 		expect(await stored(guild)).toEqual(expected);
 		// and what the process reads next (its cache)
-		expect(await ad.listRules(guild)).toEqual(expected.rules);
+		expect(await ad.loadRules(guild)).toEqual(expected.rules);
 	});
 
 	it("two rules added at once can't pass the server's limit", async () => {
@@ -173,23 +173,19 @@ describe("updateJson", () => {
 	// SQLite returns the text, Postgres the parsed value
 	const options = (value: unknown) =>
 		(typeof value === "string" ? JSON.parse(value) : (value ?? {})) as {
-			[channel: string]: { pinBottom?: string };
+			[channel: string]: { message?: string };
 		};
 	const channels = async (guild: string) =>
-		Object.keys(options(await new GuildRow(guild).get("channel_options")));
+		Object.keys(options(await new GuildRow(guild).get("pinbottom")));
 
 	it("changes made at the same time to another JSON setting all land", async () => {
 		const guild = "400000000000000002";
 		await new GuildRow(guild).getOrLoadData();
 		await Promise.all(
 			["1", "2", "3", "4", "5"].map((channel) =>
-				new GuildRow(guild).updateJson(
-					"channel_options",
-					options,
-					(all) => {
-						all[channel] = { pinBottom: "hi " + channel };
-					},
-				),
+				new GuildRow(guild).updateJson("pinbottom", options, (all) => {
+					all[channel] = { message: "hi " + channel };
+				}),
 			),
 		);
 		expect((await channels(guild)).sort()).toEqual([
@@ -204,24 +200,20 @@ describe("updateJson", () => {
 	it("a change that leaves the value as it was writes nothing", async () => {
 		const guild = "400000000000000005";
 		const result = await new GuildRow(guild).updateJson(
-			"channel_options",
+			"pinbottom",
 			options,
 			(all) => Object.keys(all).length,
 		);
 		expect(result).toBe(0);
 		const [row] = await knex("guilds").where({ id: guild });
-		expect(row.channel_options).toBeNull();
+		expect(row.pinbottom).toBeNull();
 	});
 
 	it("a change to an unset setting stores it", async () => {
 		const guild = "400000000000000004";
-		await new GuildRow(guild).updateJson(
-			"channel_options",
-			options,
-			(all) => {
-				all["1"] = { pinBottom: "hi" };
-			},
-		);
+		await new GuildRow(guild).updateJson("pinbottom", options, (all) => {
+			all["1"] = { message: "hi" };
+		});
 		expect(await channels(guild)).toEqual(["1"]);
 	});
 });
@@ -245,7 +237,7 @@ describe("feature settings changed at the same time", () => {
 				}),
 			),
 		);
-		expect(Object.keys(await cc.customCommands(g)).sort()).toEqual([
+		expect(Object.keys(await cc.loadCustomCommands(g)).sort()).toEqual([
 			"a",
 			"b",
 		]);
@@ -262,7 +254,9 @@ describe("feature settings changed at the same time", () => {
 			),
 		);
 		expect(
-			(await qr.quickrankConfig(g)).timeAlias.map((t) => t.role).sort(),
+			(await qr.loadQuickrankConfig(g)).timeAlias
+				.map((t) => t.role)
+				.sort(),
 		).toEqual(["1", "2"]);
 	});
 
@@ -277,7 +271,7 @@ describe("feature settings changed at the same time", () => {
 				main.autoclose = 60000;
 			}),
 		]);
-		const { main } = await tk.ticketConfig(g);
+		const { main } = await tk.loadTicketConfig(g);
 		expect([main.category, main.autoclose]).toEqual(["1", 60000]);
 	});
 
@@ -287,13 +281,13 @@ describe("feature settings changed at the same time", () => {
 		await Promise.all(
 			["1", "2"].map((channel) =>
 				pb.updatePinbottom(g, channel, (p) => {
-					p.pinBottom = "hi";
+					p.message = "hi";
 				}),
 			),
 		);
 		const set = await Promise.all(
 			["1", "2"].map(
-				async (c) => (await pb.pinbottomOf(g, c))?.pinBottom,
+				async (c) => (await pb.loadPinbottom(g, c))?.message,
 			),
 		);
 		expect(set).toEqual(["hi", "hi"]);
@@ -306,7 +300,7 @@ describe("feature settings changed at the same time", () => {
 			ab.addAutobanWords(g, ["a"]),
 			ab.addAutobanWords(g, ["b"]),
 		]);
-		expect((await ab.autobanWords(g)).sort()).toEqual(["a", "b"]);
+		expect((await ab.loadAutobanWords(g)).sort()).toEqual(["a", "b"]);
 	});
 
 	it("welcome: welcome and goodbye set together, both land", async () => {
@@ -318,12 +312,12 @@ describe("feature settings changed at the same time", () => {
 			channel: "1",
 		} as const;
 		await Promise.all([
-			wl.setMemberMessage(g, "welcome", message),
-			wl.setMemberMessage(g, "goodbye", message),
+			wl.saveMemberMessage(g, "welcome", message),
+			wl.saveMemberMessage(g, "goodbye", message),
 		]);
 		const set = await Promise.all([
-			wl.memberMessage(g, "welcome"),
-			wl.memberMessage(g, "goodbye"),
+			wl.loadMemberMessage(g, "welcome"),
+			wl.loadMemberMessage(g, "goodbye"),
 		]);
 		expect(set).toEqual([message, message]);
 	});

@@ -4,7 +4,7 @@
 
 import * as d from "discord-api-types/v10";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
-import { type AutodeleteRule, listRules } from "./storage";
+import { type AutodeleteRule, loadRules } from "./storage";
 import { autodeleteAllowed } from "./pause";
 import type { TimedEvents } from "../../../jobs/timed-events";
 import {
@@ -99,7 +99,7 @@ async function applyAutodelete(
 ): Promise<void> {
 	const guildId = msg.guild_id;
 	if (!guildId) return;
-	const rules = await listRules(guildId);
+	const rules = await loadRules(guildId);
 	if (rules.length === 0) return;
 	const memberRoles = msg.member?.roles; // undefined for webhook messages: they have no roles
 

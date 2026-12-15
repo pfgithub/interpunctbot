@@ -25,7 +25,7 @@ import { ticketRankMenu } from "../quickrank/ticket-button";
 import { controlsRow } from "./controls";
 import { logNotice } from "./logs";
 import { ticketMessage, welcomePost } from "./messages";
-import { ticketConfig, type TicketConfig } from "./storage";
+import { loadTicketConfig, type TicketConfig } from "./storage";
 import { mentionsIn } from "../../../lib/mentions";
 import type { Modal } from "../../framework/message";
 
@@ -94,7 +94,7 @@ async function openTicket(
 	answer: string | undefined,
 ): Promise<Opened> {
 	const guildId = ctx.guild.id;
-	const config = await ticketConfig(guildId);
+	const config = await loadTicketConfig(guildId);
 	const categoryId = config.main.category;
 	const category =
 		categoryId === undefined ? undefined : ctx.guilds.channel(categoryId);
@@ -240,7 +240,7 @@ export const createTicketButton = route({
 	parse: ([form]) => ({ answered: form === "q" }),
 	async handle(ctx, { answered }) {
 		const guild = ctx.guild;
-		const config = await ticketConfig(guild.id);
+		const config = await loadTicketConfig(guild.id);
 		const question = config.main.question;
 		if (question && !answered && config.main.category)
 			return { kind: "modal", modal: questionForm(question) };
