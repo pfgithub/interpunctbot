@@ -21,8 +21,8 @@ import type {
 } from "./context";
 import type { SensitivePictures } from "./sensitive";
 import type { Overwrite } from "../../transport/guilds";
-import { stripPosition, wireMentions } from "./message";
-import { wireView, wireViewFiles } from "./view";
+import { stripPosition, wireFiles, wireMentions } from "./message";
+import { wireView } from "./view";
 
 function userOf(cdn: DiscordRest["cdn"], u: d.APIUser): DiscordUser {
 	return {
@@ -109,7 +109,7 @@ export function createDiscordFacade(
 			const sent = await rest.call("POST /channels/:channel/messages", {
 				params: { channel: channelId },
 				body: wireView(msg),
-				files: wireViewFiles(msg),
+				files: wireFiles(msg),
 			});
 			await sensitivePictures.sent(channelId, sent);
 			return { id: sent.id as MessageId };
@@ -120,7 +120,7 @@ export function createDiscordFacade(
 				{
 					params: { channel: channelId, message: messageId },
 					body: wireView(view, { edit: true }),
-					files: wireViewFiles(view),
+					files: wireFiles(view),
 				},
 			);
 			await sensitivePictures.sent(channelId, edited);

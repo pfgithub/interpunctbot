@@ -13,10 +13,8 @@ import {
 } from "./layout";
 import {
 	resolveActions,
-	wireFiles,
 	wireMessage,
 	type LegacyMessage,
-	type WireFile,
 	type WireMessage,
 } from "./message";
 
@@ -41,10 +39,6 @@ export function wireView(
 	opts: { edit?: boolean } = {},
 ): WireMessage | WireLayout | WireLayoutEdit {
 	return isLayout(v) ? wireLayout(v, opts) : wireMessage(v);
-}
-
-export function wireViewFiles(v: View): WireFile[] {
-	return wireFiles(v);
 }
 
 export function resolveViewActions<M>(

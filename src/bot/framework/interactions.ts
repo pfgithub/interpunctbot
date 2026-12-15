@@ -29,15 +29,15 @@ import {
 	type MessageAction,
 } from "./menu";
 import { slashMention } from "./markup";
-import { message, stripPosition, wireMessage, type WireFile } from "./message";
-import { Text, markup, raw } from "./markup";
 import {
-	isLayout,
-	prefixView,
-	wireView,
-	wireViewFiles,
-	type View,
-} from "./view";
+	message,
+	stripPosition,
+	wireFiles,
+	wireMessage,
+	type WireFile,
+} from "./message";
+import { Text, markup, raw } from "./markup";
+import { isLayout, prefixView, wireView, type View } from "./view";
 import { readInput } from "./input";
 import { wireModal } from "./modal";
 import { checkRequires } from "./requires";
@@ -685,7 +685,7 @@ function messageData(v: View, extraFlags?: number, edit = false) {
 }
 
 function filesOf(v: View): WireFile[] | undefined {
-	const files = wireViewFiles(v);
+	const files = wireFiles(v);
 	return files.length ? files : undefined;
 }
 
