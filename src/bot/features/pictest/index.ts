@@ -26,12 +26,14 @@ import { createWatches } from "./watch";
 /** The picture tests, on the bot's own REST client and gateway events. */
 export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 	const watches = createWatches(core, rest);
-	const upload = uploadTest(rest, watches);
+	const link = linkCommand(rest, watches);
+	const refresh = refreshCommand(rest);
+	const upload = uploadTest(rest, watches, { link, refresh });
 	return {
 		name: "pictest",
 		commands: [
-			linkCommand(rest, watches),
-			refreshCommand(rest),
+			link,
+			refresh,
 			...upload.commands,
 			flagsCommand(rest, watches),
 			watchCommand(watches),
