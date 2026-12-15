@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { botFlags } from "./node-flags";
 
 const ROOT = path.join(__dirname, "..", "..");
 
@@ -46,7 +47,7 @@ export function dumpDocs(): DocsDump {
 		const res = spawnSync(
 			process.execPath,
 			[
-				"--disable-proto=delete",
+				...botFlags(false),
 				"-r",
 				path.join(ROOT, "tests", "harness", "no-network.cjs"),
 				"-r",

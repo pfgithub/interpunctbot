@@ -14,7 +14,7 @@ const scale = Number(process.env.TEST_TIMER_SCALE);
 if (scale > 1) {
 	/** The frame that called setTimeout / setInterval. */
 	const caller = () =>
-		new Error().stack
+		(new Error().stack ?? "")
 			.split("\n")
 			.slice(1)
 			.find((l) => !l.includes(__filename) && !l.includes("(node:")) ??
@@ -25,17 +25,25 @@ if (scale > 1) {
 		const ours = !/[\\/]node_modules[\\/]/.test(at);
 		return ours ? Math.max(1, Math.round(ms / scale)) : ms;
 	};
+	// replaced with functions of the same calls; their types (overloads, __promisify__)
+	// aren't restated here
+	/** @type {any} */
+	const g = global;
+	/** @type {Function} */
 	const origTimeout = global.setTimeout;
+	/** @type {Function} */
 	const origInterval = global.setInterval;
-	global.setTimeout = function (fn, ms, ...args) {
-		return origTimeout.call(this, fn, fix(ms), ...args);
+	g.setTimeout = function (/** @type {unknown[]} */ ...args) {
+		const [fn, ms, ...rest] = args;
+		return origTimeout.call(this, fn, fix(ms), ...rest);
 	};
-	global.setInterval = function (fn, ms, ...args) {
-		return origInterval.call(this, fn, fix(ms), ...args);
+	g.setInterval = function (/** @type {unknown[]} */ ...args) {
+		const [fn, ms, ...rest] = args;
+		return origInterval.call(this, fn, fix(ms), ...rest);
 	};
 	// keep util.promisify(setTimeout) etc. working
 	for (const k of Object.getOwnPropertySymbols(origTimeout))
-		global.setTimeout[k] = origTimeout[k];
+		g.setTimeout[k] = /** @type {any} */ (origTimeout)[k];
 	// for code that takes them from node:timers
 	const timers = require("node:timers");
 	timers.setTimeout = global.setTimeout;

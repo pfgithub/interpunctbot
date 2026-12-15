@@ -6,9 +6,20 @@
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
-const Module = require("node:module");
+/** Node's module loader, with the internals these hooks replace (not in its types). */
+const Module =
+	/** @type {{ _load: Function, _resolveFilename: (...args: unknown[]) => string }} */ (
+		/** @type {unknown} */ (require("node:module"))
+	);
 
 const built = path.join(__dirname, "..", "..", "built");
+
+/** @param {string} name the variable with the output file's path */
+function outFile(name) {
+	const file = process.env[name];
+	if (!file) throw new Error(name + " is not set");
+	return file;
+}
 const sitegen = path.join(built, "src", "docs", "sitegen.js");
 
 function dump(docs, slashCommands) {
@@ -22,7 +33,7 @@ function dump(docs, slashCommands) {
 	}));
 	const { helpDrift } = require(path.join(built, "src", "docs", "drift.js"));
 	fs.writeFileSync(
-		process.env.DOCS_OUT,
+		outFile("DOCS_OUT"),
 		JSON.stringify({ pages, drift: helpDrift(docs, slashCommands) }),
 	);
 	process.exit(0);

@@ -6,6 +6,7 @@
 const net = require("node:net");
 
 const LOCAL = new Set(["localhost", "127.0.0.1", "::1", "::ffff:127.0.0.1"]);
+/** @type {Function} */
 const origConnect = net.Socket.prototype.connect;
 
 net.Socket.prototype.connect = function (...args) {
@@ -19,6 +20,7 @@ net.Socket.prototype.connect = function (...args) {
 		host = typeof args[1] === "string" ? args[1] : "localhost";
 	}
 	if (host !== undefined && !LOCAL.has(host)) {
+		/** @type {NodeJS.ErrnoException} */
 		const err = new Error(
 			`[no-network] blocked outgoing connection to ${host} during tests`,
 		);
