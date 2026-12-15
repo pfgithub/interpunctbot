@@ -131,7 +131,7 @@ export const circleGame: Element<CircleGameState, string> = element<
 				state: {
 					...state,
 					over: {
-						winner: gaveUpBy === "X" ? "O" : "X",
+						winner: other(gaveUpBy),
 						reason: GAVE_UP_REASON,
 						gaveUp: true,
 					},

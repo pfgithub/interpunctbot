@@ -64,8 +64,6 @@ type BoardGameDef<T> = {
 		rendered: string,
 		state: Playing<T>,
 	) => [content: string, rows: Row<string>[]];
-	/** the player to move */
-	turn: (state: T) => string;
 	/** Give Up by either player: `winner`, the other one, wins (changes `state`) */
 	giveUp: (state: T, winner: string) => void;
 };

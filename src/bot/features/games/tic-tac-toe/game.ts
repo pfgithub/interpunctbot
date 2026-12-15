@@ -135,7 +135,7 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 					...state,
 					mode: "won",
 					win: {
-						player: gaveUpBy === "X" ? "O" : "X",
+						player: other(gaveUpBy),
 						reason: GAVE_UP_REASON,
 						gaveUp: true,
 					},

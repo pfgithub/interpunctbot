@@ -43,7 +43,6 @@ export const [checkers, checkersLobby] = boardGame({
 			],
 		];
 	},
-	turn: (s) => (s.status.s === "winner" ? "" : s.players[s.status.turn].id),
 	giveUp(s, winner) {
 		if (s.status.s === "winner") return;
 		s.status = {
