@@ -247,7 +247,7 @@ describe("settings", () => {
 			expect(
 				await cmd(s, s.owner, "ip!nosuchcommand"),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:0> I don't know the command \`ip!nosuchcommand\`. To see the commands, use \`ip!help\`."`,
+				`"<@<user:owner>>, <:error:0> I don't know the command \`ip!nosuchcommand\`. To see the commands, use </help:<id>>."`,
 			);
 		}, 60_000);
 

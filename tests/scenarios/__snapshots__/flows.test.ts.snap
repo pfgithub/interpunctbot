@@ -80,7 +80,7 @@ inter·punct:
 admin:
   ip!purj 5
 inter·punct:
-  @admin, :error: I don't know the command \`ip!purj\`. To see the commands, use \`ip!help\`.
+  @admin, :error: I don't know the command \`ip!purj\`. To see the commands, use /help.
 member:
   @inter·punct
 inter·punct:

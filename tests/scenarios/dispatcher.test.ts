@@ -286,7 +286,7 @@ describe("dispatcher", () => {
 			expect(await run(s.general, s.member, "$notacommand"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> I don't know the command \`$notacommand\`. To see the commands, use \`$help\`.",
+					  "<@<user:member>>, <:error:0> I don't know the command \`$notacommand\`. To see the commands, use </help:<id>>.",
 					]
 				`);
 		});
@@ -307,7 +307,7 @@ describe("dispatcher", () => {
 				return { general, member, manager, owner: guild.owner };
 			}
 			const notFound = (who: string) => [
-				`<@<user:${who}>>, <:error:0> I don't know the command \`ip!notacommand\`. To see the commands, use \`ip!help\`.`,
+				`<@<user:${who}>>, <:error:0> I don't know the command \`ip!notacommand\`. To see the commands, use </help:<id>>.`,
 			];
 
 			// errors hidden: the unknown-command reply still shows, to everyone
@@ -348,14 +348,14 @@ describe("dispatcher", () => {
 	});
 
 	describe("DMs", () => {
-		it("KNOWN BUG: the unknown-command reply names help as a text command only, and in DMs with no prefix", async () => {
+		it("the unknown-command reply names help by its slash mention, and in DMs shows the default prefix", async () => {
 			const s = await setup();
 			const dm = t.discord.dmChannelFor(s.member);
 			expect(await run(dm, s.member, "hello there")).toEqual([
-				"<@<user:member>>, <:error:0> I don't know the command `hello`. To see the commands, use `help`.",
+				"<@<user:member>>, <:error:0> I don't know the command `ip!hello`. To see the commands, use </help:<id>>.",
 			]);
 			expect(await run(s.general, s.member, "ip!hello")).toEqual([
-				"<@<user:member>>, <:error:0> I don't know the command `ip!hello`. To see the commands, use `ip!help`.",
+				"<@<user:member>>, <:error:0> I don't know the command `ip!hello`. To see the commands, use </help:<id>>.",
 			]);
 		});
 
@@ -373,7 +373,7 @@ describe("dispatcher", () => {
 			expect(await run(dm, s.member, "hello there"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> I don't know the command \`hello\`. To see the commands, use \`help\`.",
+					  "<@<user:member>>, <:error:0> I don't know the command \`ip!hello\`. To see the commands, use </help:<id>>.",
 					]
 				`);
 		});
@@ -408,7 +408,7 @@ describe("dispatcher", () => {
 			expect(await run(s.general, s.member, "ip!testing"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> I don't know the command \`ip!testing\`. To see the commands, use \`ip!help\`.",
+					  "<@<user:member>>, <:error:0> I don't know the command \`ip!testing\`. To see the commands, use </help:<id>>.",
 					]
 				`);
 		});

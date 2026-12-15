@@ -119,7 +119,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!rules"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> I don't know the command \`ip!rules\`. To see the commands, use \`ip!help\`.",
+					  "<@<user:member>>, <:error:0> I don't know the command \`ip!rules\`. To see the commands, use </help:<id>>.",
 					]
 				`);
 		});
@@ -446,7 +446,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!a"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> I don't know the command \`ip!a\`. To see the commands, use \`ip!help\`.",
+					  "<@<user:member>>, <:error:0> I don't know the command \`ip!a\`. To see the commands, use </help:<id>>.",
 					]
 				`);
 		});
@@ -677,7 +677,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!mathsx"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> I don't know the command \`ip!mathsx\`. To see the commands, use \`ip!help\`.",
+					  "<@<user:member>>, <:error:0> I don't know the command \`ip!mathsx\`. To see the commands, use </help:<id>>.",
 					]
 				`);
 			expect(await run(s.general, s.member, "ip!maths 99"))
@@ -773,7 +773,7 @@ describe("custom commands and quote lists", () => {
 			const dm = t.discord.dmChannelFor(s.member);
 			expect(await run(dm, s.member, "quote")).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> I don't know the command \`quote\`. To see the commands, use \`help\`.",
+				  "<@<user:member>>, <:error:0> I don't know the command \`ip!quote\`. To see the commands, use </help:<id>>.",
 				]
 			`);
 		});
