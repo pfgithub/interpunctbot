@@ -45,7 +45,6 @@ import {
 	textInput,
 	warning,
 } from "../../framework";
-import { loadEmoji } from "./emojis";
 import { customEmojiMarkup } from "../../../lib/emoji-markup";
 import {
 	cantGive,
@@ -279,13 +278,11 @@ async function initialState(
 ): Promise<GiveState> {
 	const name = (id: RoleId) => roleName(ctx, r.guildId, id);
 	// a button shows a custom emoji by its id; the name is for everywhere else
-	const emojiOf = async (id: string) => {
-		const e = await loadEmoji(ctx, r.guildId, id);
+	const emojiOf = (id: string) => {
+		const e = ctx.guilds.emoji(r.guildId, id);
 		return e ? customEmojiMarkup(e) : id;
 	};
-	const emojis = await Promise.all(
-		ranks.map(async (x) => (x.emoji ? await emojiOf(x.emoji) : undefined)),
-	);
+	const emojis = ranks.map((x) => (x.emoji ? emojiOf(x.emoji) : undefined));
 	return {
 		channel: m.channelId,
 		message: m.id,

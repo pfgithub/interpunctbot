@@ -51,7 +51,6 @@ import {
 	withAlsoGiven,
 	type Rank,
 } from "./ranks";
-import { loadEmoji } from "./emojis";
 import { customEmojiMarkup } from "../../../lib/emoji-markup";
 import { loadQuickrankConfig, updateQuickrankConfig } from "./storage";
 import {
@@ -490,22 +489,15 @@ function customForm(d: Draft) {
 // ---------------------------------------------------------------- answering
 
 /** The server's custom emojis, as many as the emoji menu lists. */
-async function loadServerEmojis(ctx: GuildCtx): Promise<Emoji[]> {
-	const guildId = ctx.guild.id;
-	const ids = ctx.guilds.emojiIds(guildId).slice(0, MAX_EMOJIS);
-	const found = await Promise.all(
-		ids.map(async (id) => {
-			const e = await loadEmoji(ctx, guildId, id);
-			return e
-				? {
-						id: e.id,
-						name: e.name,
-						...(e.animated ? { animated: true } : {}),
-					}
-				: undefined;
-		}),
-	);
-	return found.flatMap((e) => (e ? [e] : []));
+function serverEmojis(ctx: GuildCtx): Emoji[] {
+	return ctx.guilds
+		.emojis(ctx.guild.id)
+		.slice(0, MAX_EMOJIS)
+		.map((e) => ({
+			id: e.id,
+			name: e.name,
+			...(e.animated ? { animated: true } : {}),
+		}));
 }
 
 async function loadPanelState(
@@ -517,7 +509,7 @@ async function loadPanelState(
 	return {
 		ranks: ranksOf(ctx.guilds, guildId, config),
 		...(config.managerRole ? { managerRole: config.managerRole } : {}),
-		emojis: await loadServerEmojis(ctx),
+		emojis: serverEmojis(ctx),
 		...more,
 	};
 }
