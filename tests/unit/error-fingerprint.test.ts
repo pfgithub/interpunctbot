@@ -9,10 +9,10 @@ const STACK =
 
 describe("errorFingerprint", () => {
 	it("separates two routes that share the message and the stack location", () => {
-		const close = errorFingerprint("ilt", "Missing Permissions", STACK, {
+		const close = errorFingerprint("background", "Missing Permissions", STACK, {
 			route: "close ticket",
 		});
-		const react = errorFingerprint("ilt", "Missing Permissions", STACK, {
+		const react = errorFingerprint("background", "Missing Permissions", STACK, {
 			route: "handle reactions",
 		});
 		expect(close).not.toBe(react);
@@ -24,13 +24,13 @@ describe("errorFingerprint", () => {
 	});
 
 	it("is the same for the same route whatever the ids, error code and install path", () => {
-		const a = errorFingerprint("ilt", "Missing Permissions", STACK, {
+		const a = errorFingerprint("background", "Missing Permissions", STACK, {
 			route: "close ticket",
 			channel_id: "1",
 			error_code: "abc",
 		});
 		const b = errorFingerprint(
-			"ilt",
+			"background",
 			"Missing Permissions",
 			STACK.replace("/nix/store/abc", "/home/x"),
 			{

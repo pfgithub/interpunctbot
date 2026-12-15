@@ -1,7 +1,7 @@
 // members, userinfo and stats: counts and dates about the server, someone, and the bot.
 
 import { durationFormat, uptimeFormat } from "../../../lib/duration-format";
-import { serverStartTime } from "../../../lib/errors";
+import { readySince } from "../../uptime";
 import { log } from "../../../observability/log";
 import {
 	processStats,
@@ -166,7 +166,7 @@ const stats = command({
 			: ctx.now();
 		const text = `**Statistics**:
 > **Servers**: ${servers.toLocaleString()} total, ${ctx.guilds.size} on this shard${shard === undefined ? "" : ` (id ${shard})`}. Serving about ${users.toLocaleString()} users.
-> **Uptime**: ${uptimeFormat(ctx.now() - serverStartTime)}
+> **Uptime**: ${uptimeFormat(ctx.now() - readySince())}
 > **Shards**: ${shards}
 > **Handled in**: ${ctx.now() - asked}ms.`;
 		return reply(raw(text), {

@@ -163,11 +163,6 @@ export function reportError(
 		const stack = clip(String(error.stack ?? ""), 4000);
 		const code = discordErrorCode(thrown);
 		const fingerprint = errorFingerprint(source, message, stack, context);
-		// ilt() gives errors a random code that is shown to the user; keep it findable (the
-		// journal has every one, the report row the latest).
-		const shown = (thrown as { errorCode?: unknown } | null)?.errorCode;
-		if (typeof shown === "string" && context.error_code == null)
-			context = { ...context, error_code: shown };
 		const ctx = cleanContext(context);
 
 		errorReported(source);

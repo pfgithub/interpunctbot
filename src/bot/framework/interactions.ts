@@ -51,7 +51,7 @@ import { isElementRoute, type Route } from "./routes";
 import { usageName } from "./usage";
 import type { UsageResult } from "../../observability/usage";
 import { log } from "../../observability/log";
-import { logCommand } from "../../lib/errors";
+import { logCommand } from "../../observability/log";
 import { ownGet } from "../../lib/safekeys";
 import { truncate } from "../../lib/text";
 import { splitAtNewlines } from "./text";

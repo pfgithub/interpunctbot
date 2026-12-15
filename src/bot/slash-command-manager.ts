@@ -4,7 +4,9 @@
 // commands registered with Discord in sync with the framework's.
 
 import type { Bot } from "./app";
-import { ilt, logCommand, production } from "../lib/errors";
+import { production } from "../config";
+import { reportBackgroundFailure, settle } from "../observability/background";
+import { logCommand } from "../observability/log";
 import { discordErrorCode } from "../observability/report-error";
 import { snowflakeTime } from "../lib/snowflake";
 import { globalConfig } from "../config";
@@ -138,10 +140,7 @@ class InteractionHelper {
 					return true;
 				} catch (e) {
 					if (discordErrorCode(e) === 40060) return true; // someone (a REST retry) already did
-					await ilt(
-						Promise.reject(e as Error),
-						"interaction sendraw",
-					);
+					reportBackgroundFailure(e, "interaction sendraw");
 					// Discord refused the body (Invalid Form Body): the interaction is still
 					// unanswered, so the handler's error path can answer it
 					if (discordErrorCode(e) === 50035)
@@ -383,7 +382,7 @@ function onInteraction(bot: Deps, interaction: d.APIInteraction) {
 	if (usage) countInvocation(usage.kind, usage.name, interaction.guild_id);
 	const helper = new InteractionHelper(bot.core.rest, interaction);
 	helper.startAutoDefer();
-	ilt(answerUnknown(bot.guildState, interaction, helper), false)
+	settle(answerUnknown(bot.guildState, interaction, helper))
 		.then(async (res) => {
 			if (usage)
 				countResult(

@@ -7,7 +7,7 @@ import type { Bot } from "../app";
 import { listingToken } from "../../config";
 import { getGuilds } from "../../observability/process-stats";
 import { log } from "../../observability/log";
-import { production } from "../../lib/errors";
+import { production } from "../../config";
 
 /** Set the bot's status (the server count) and post the count to the bot listings. */
 export async function updateActivity({

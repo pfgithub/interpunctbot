@@ -16,6 +16,8 @@ import fs from "fs";
 import path from "path";
 import { log } from "./observability/log";
 
+export const production = process.env.NODE_ENV === "production";
+
 type Config = {
 	owners: string[];
 	testing: {

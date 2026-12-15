@@ -257,7 +257,7 @@ A modal field's `key` sets its text input's custom_id (G9: the message tools kee
 
 - `fail(text)` / `throw new UserError(text)`: shown to the user, result `ok` (today's convention for errors the command reports itself). Rendered per surface as today: text → `info.error` style, which honours the guild's `commandErrors` setting (`Info.ts:482-497`); interaction → ephemeral `<:error:…> text` for old-router commands and `× Error: text` for ex-libfancy commands. The UX pass unified the two styles: every interaction error is `<:error:…> text`.
 - Anything else thrown: `reportError(guild, "cmd:<name>" | "el:<kind>" | "route:<prefix>", err, ctx)` and today's internal-error reply (`messages.failure.generic_internal_error` with the error code on text; "Uh oh! Something went wrong…" on interactions). Result `error`. Expected Discord errors (`isExpectedDiscordError`) in effects are logged, not reported.
-- No `ilt`/`perr` in features; no empty catches.
+- No `settle`/`runInBackground` in features; no empty catches.
 
 ### 2.10 Text commands and the dispatcher (B1 lookup, B3 dispatcher)
 
