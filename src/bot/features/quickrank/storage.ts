@@ -38,7 +38,7 @@ const CONFIG = object(
 		),
 		/** by a custom emoji's id: the role */
 		byEmoji: map(string),
-		/** by role id: the roles giving it also gives */
+		/** by role id: the roles giving it also gives (none: a rank with no other way to give it) */
 		alsoGives: map(arrayOf(string)),
 	},
 	{

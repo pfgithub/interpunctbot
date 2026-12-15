@@ -105,7 +105,10 @@ export function saveRank(
 	if (rank.emoji) config.byEmoji[rank.emoji] = rank.role;
 	if (rank.time !== undefined)
 		config.byTime.push({ ms: rank.time, when: "under", role: rank.role });
-	if (rank.gives.length) config.alsoGives[rank.role] = [...rank.gives];
+	// a rank with no other way (given from the member's message only) is kept by its entry
+	const otherWay = rank.names.length || rank.emoji || rank.time !== undefined;
+	if (rank.gives.length || !otherWay)
+		config.alsoGives[rank.role] = [...rank.gives];
 }
 
 /** "a, b and c" */
