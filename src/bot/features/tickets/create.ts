@@ -14,13 +14,14 @@ import {
 	defer,
 	fail,
 	labelled,
-	modal,
-	textInput,
 	message,
+	modal,
 	raw,
 	reply,
 	route,
+	textInput,
 	textWithMentions,
+	type Modal,
 } from "../../framework";
 import { scheduleAutoclose } from "./autoclose";
 import type { TicketCtx } from "./close";
@@ -30,7 +31,6 @@ import { controlsRow } from "./controls";
 import { logNotice } from "./logs";
 import { staffPing, ticketText, welcomePost } from "./messages";
 import { loadTicketConfig, type TicketConfig } from "./storage";
-import type { Modal } from "../../framework/message";
 
 const log = logger("tickets");
 

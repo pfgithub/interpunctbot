@@ -13,12 +13,12 @@ import { humanList } from "../../../lib/text";
 import { backToSettings } from "../settings/back";
 import { durationFormat } from "../../../lib/duration-format";
 import { isPrototypeKey } from "../../../lib/safekeys";
-import { durationFromText } from "../../framework/duration";
 import {
 	button,
 	canManageRole,
 	command,
 	container,
+	durationFromText,
 	element,
 	labelled,
 	layout,
@@ -34,9 +34,10 @@ import {
 	textInput,
 	type Command,
 	type GuildCtx,
-	type Response,
 	type InServer,
+	type Response,
 	type Update,
+	code,
 } from "../../framework";
 import {
 	rankRoleIds,
@@ -89,7 +90,8 @@ const CUSTOM = "custom";
 /** the emoji menu: 24 emojis and "No emoji" (Discord's limit is 25 options) */
 const MAX_EMOJIS = 24;
 
-const code = (s: string) => "`" + s.replaceAll("`", "ˋ") + "`";
+/** User text in code style (the framework's code), as markdown. */
+const inline = (s: string) => code(s).markdown;
 
 /** A custom emoji by its id, with its name where the panel has it. */
 const emojiText = (id: string, emojis: readonly Emoji[] = []) =>
@@ -116,7 +118,7 @@ function rankProblem(ctx: GuildCtx, r: Rank): string | undefined {
 function card(ctx: GuildCtx, r: Rank, emojis: readonly Emoji[]) {
 	const ways = [
 		...(r.emoji ? [emojiText(r.emoji, emojis)] : []),
-		...r.names.map(code),
+		...r.names.map(inline),
 		...(r.time !== undefined ? [under(r.time)] : []),
 	];
 	const lines = [
@@ -216,7 +218,7 @@ function sentence(d: Draft, emojis: readonly Emoji[]): string {
 		"from the member's message (**Apps** → **interpunct**)",
 		...(d.emoji ? [`by reacting with ${emojiText(d.emoji, emojis)}`] : []),
 		...(d.names.length
-			? [`with \`/rank\` and ${humanList(d.names.map(code), "and")}`]
+			? [`with \`/rank\` and ${humanList(d.names.map(inline), "and")}`]
 			: []),
 		...(d.time !== undefined ? [`for a time ${under(d.time)}`] : []),
 	];
@@ -331,7 +333,7 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 			section<Msg>(
 				[
 					raw(
-						`**Names** · ${d.names.length ? d.names.map(code).join(", ") : "none"}\n-# Typed after \`/rank\`, like \`/rank @member sub-10\`.`,
+						`**Names** · ${d.names.length ? d.names.map(inline).join(", ") : "none"}\n-# Typed after \`/rank\`, like \`/rank @member sub-10\`.`,
 					),
 				],
 				button({ label: "Change", on: { t: "names" } }),
@@ -621,7 +623,7 @@ function setNames(ctx: GuildCtx, state: State, d: Draft): Update<State, Msg> {
 	if (bad)
 		return {
 			response: warn(
-				`${code(bad)} can't be a name: names can't have commas.`,
+				`${inline(bad)} can't be a name: names can't have commas.`,
 			),
 		};
 	// names are stored as object keys (QuickrankConfig.byName)
@@ -629,7 +631,7 @@ function setNames(ctx: GuildCtx, state: State, d: Draft): Update<State, Msg> {
 	if (reserved)
 		return {
 			response: warn(
-				`${code(reserved)} can't be a name. Choose another.`,
+				`${inline(reserved)} can't be a name. Choose another.`,
 			),
 		};
 	const taken = names.find((n) =>
@@ -642,7 +644,7 @@ function setNames(ctx: GuildCtx, state: State, d: Draft): Update<State, Msg> {
 	if (taken)
 		return {
 			response: warn(
-				`${code(taken)} is another rank's name already: choose another.`,
+				`${inline(taken)} is another rank's name already: choose another.`,
 			),
 		};
 	return withDraft(state, d, { names });
@@ -759,7 +761,7 @@ export const quickrankPanel = element<State, Msg, InServer>({
 				if ("error" in r || r.rest || r.ms < 1000)
 					return {
 						response: warn(
-							`I can't read ${code(text)} as a time: try something like \`7m 30s\` or \`1h\`.`,
+							`I can't read ${inline(text)} as a time: try something like \`7m 30s\` or \`1h\`.`,
 						),
 					};
 				return withDraft(state, d, { time: r.ms });

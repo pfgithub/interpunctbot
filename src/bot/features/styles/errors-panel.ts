@@ -2,15 +2,16 @@
 // and the text commands that show each error as a text command's reply.
 
 import {
+	beforeCommand,
 	button,
+	code,
 	element,
 	md,
 	none,
 	type GuildCtx,
-	type Text,
 	type InServer,
+	type Text,
 } from "../../framework";
-import { code, beforeCommand } from "../../framework/naming";
 import { funOn, label, type Topic } from "./topic";
 import { errorButton } from "./route";
 

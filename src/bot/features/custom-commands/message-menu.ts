@@ -8,21 +8,21 @@
 //   posts it as a reply to the question, so the member who asked is notified and the
 //   channel sees what it answers. Typing `ip!name` answers the moderator instead.
 
-import type { Modal } from "../../framework/message";
 import {
 	callOf,
-	refusedForPermission,
+	code,
 	denial,
 	designCode,
-	dropBlocks,
 	designHint,
 	designLayout,
+	dropBlocks,
 	fail,
 	labelled,
 	messageAction,
 	modalText,
 	postedDesign,
 	raw,
+	refusedForPermission,
 	reply,
 	route,
 	storedDesign,
@@ -32,13 +32,14 @@ import {
 	type Ctx,
 	type Design,
 	type FetchedMessage,
+	type Modal,
 	type Response,
 } from "../../framework";
-import { code } from "../../framework/naming";
 import { savedRepliesCommand } from "./panel";
 import { saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
 import { typedName } from "./texts";
+import { firstLine } from "../../../lib/text";
 
 /** Discord's limit for a select's options. */
 const MAX_OPTIONS = 25;
@@ -46,12 +47,6 @@ const MAX_OPTIONS = 25;
 const manages = async (ctx: Ctx) =>
 	!!ctx.guild &&
 	!(await denial(ctx, { guild: true, runner: ["manage_server"] }));
-
-/** The first line of a message, short enough for a form. */
-function snippet(text: string, max = 120): string {
-	const line = text.split("\n").find((l) => l.trim()) ?? "";
-	return line.length > max ? line.slice(0, max - 1) + "…" : line;
-}
 
 const warn = (text: string) =>
 	reply(raw(text), { visibility: "private", tone: "warning" });
@@ -181,7 +176,7 @@ export const answerAction = messageAction({
 				`This server has no saved replies. Add them with ${(await callOf(ctx, savedRepliesCommand)).markdown}.`,
 			);
 		const prefix = await ctx.guild.settings.loadPrefix();
-		const quoted = snippet(m.content);
+		const quoted = firstLine(m.content);
 		const modal: Modal = {
 			title: "Answer with a saved reply",
 			keepDraft: false,
@@ -202,7 +197,7 @@ export const answerAction = messageAction({
 						options: replies.slice(0, MAX_OPTIONS).map((r) => ({
 							label: typedName(prefix, r.name).slice(0, 100),
 							value: r.name.slice(0, 100),
-							description: snippet(r.text, 100) || undefined,
+							description: firstLine(r.text, 100) || undefined,
 						})),
 					},
 				}),

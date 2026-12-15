@@ -7,22 +7,22 @@ import { ownGet } from "../../../lib/safekeys";
 import { ordinal } from "../../../lib/text";
 import {
 	arg,
-	command,
 	callOf,
+	command,
 	defer,
+	escapeMarkdown,
 	escapeNoPings,
 	fail,
 	md,
 	raw,
 	reply,
-	UserError,
 	usageFail,
+	UserError,
 	type Command,
 	type Ctx,
 	type GuildCtx,
 	type Response,
 } from "../../framework";
-import { escapeMarkdown } from "../../framework/markup";
 import * as api from "./api";
 import { cardMessage, type Card } from "./render";
 import { clearDefault, loadDefault, saveDefault } from "./storage";

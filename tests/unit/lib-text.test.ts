@@ -1,7 +1,13 @@
 // src/lib/text.ts: small text helpers shared by features.
 
 import { describe, expect, it } from "vitest";
-import { humanList, ordinal, plural } from "../../src/lib/text";
+import {
+	customEmojiId,
+	firstLine,
+	humanList,
+	ordinal,
+	plural,
+} from "../../src/lib/text";
 
 describe("humanList", () => {
 	it("gives the empty text for no items", () => {
@@ -57,5 +63,23 @@ describe("plural", () => {
 		expect(plural(0, "rule")).toBe("rules");
 		expect(plural(2, "reply", "replies")).toBe("replies");
 		expect(plural(1, "reply", "replies")).toBe("reply");
+	});
+});
+
+describe("firstLine", () => {
+	it("is the first line with text, cut with … past max", () => {
+		expect(firstLine("\n  \nhello\nworld")).toBe("hello");
+		expect(firstLine("abcdef", 4)).toBe("abc…");
+		expect(firstLine("abcd", 4)).toBe("abcd");
+		expect(firstLine(" \n ")).toBe("");
+	});
+});
+
+describe("customEmojiId", () => {
+	it("reads a custom emoji's id, animated too; nothing else", () => {
+		expect(customEmojiId("<:wave:123>")).toBe("123");
+		expect(customEmojiId("<a:spin:45>")).toBe("45");
+		expect(customEmojiId("👋")).toBeUndefined();
+		expect(customEmojiId("<:wave:123> hi")).toBeUndefined();
 	});
 });

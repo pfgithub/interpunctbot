@@ -39,7 +39,7 @@ export type {
 export { embed } from "./embed";
 export type { Embed } from "./embed";
 export { docsError, docsUrl, docsUsage, renderDocs } from "./docs";
-export { commandRef, loadCommandPrefix } from "./naming";
+export { beforeCommand, code, commandRef, loadCommandPrefix } from "./naming";
 export { callOf, usageFail, type CallArgs } from "./calls";
 export { element, onlyFor } from "./elements";
 export type { Element, Update } from "./elements";
@@ -132,7 +132,7 @@ export {
 	textInput,
 } from "./modal";
 export type { ChoiceOption, ModalInput, ModalItem } from "./modal";
-export { denial, roleDisplay } from "./requires";
+export { cantPostIn, checkRequires, denial, roleDisplay } from "./requires";
 export { canManageRole, cantGiveRole, manageRoleError } from "./roles";
 export type { RoleRefusal } from "./roles";
 export type { InServer, Requires, RunnerPerm } from "./requires";
@@ -155,7 +155,7 @@ export {
 	setterMentions,
 	textWithMentions,
 } from "./mentions";
-export { messageAction, messageUrl } from "./menu";
+export { MAX_CHOICES, messageAction, messageUrl } from "./menu";
 export type { MessageAction } from "./menu";
 export { elementRoute, route } from "./routes";
 export type { ElementPress, Route } from "./routes";
@@ -163,3 +163,6 @@ export { MAX_CONTENT, MAX_MODAL_TEXT } from "./limits";
 export type { ReactionCtx } from "./events";
 export { timedEvent } from "./timers";
 export type { BackgroundCtx } from "./timers";
+export { durationFromText } from "./duration";
+export { escapeMarkdown } from "./markup";
+export type { FetchedButton, GuildSettings } from "./context";

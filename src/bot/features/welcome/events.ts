@@ -16,6 +16,7 @@ import {
 } from "../../framework";
 import { fillMember } from "./fill";
 import { loadMemberMessage, type MemberMessage, type Which } from "./storage";
+import { shownName } from "../../../lib/shown-name";
 
 /** The channel a message goes to, if it has one. */
 export function channelOf(
@@ -68,7 +69,11 @@ async function post(
 
 /** The name {Name} shows on join: their nickname, else global name, else username. */
 function displayName(m: d.GatewayGuildMemberAddDispatchData): string {
-	return m.nick ?? m.user.global_name ?? m.user.username;
+	return shownName({
+		nick: m.nick,
+		globalName: m.user.global_name,
+		username: m.user.username,
+	});
 }
 
 export async function welcomeOnJoin(
@@ -89,6 +94,9 @@ export async function goodbyeOnLeave(
 		ctx,
 		"goodbye",
 		data.user.id,
-		data.user.global_name ?? data.user.username,
+		shownName({
+			globalName: data.user.global_name,
+			username: data.user.username,
+		}),
 	);
 }

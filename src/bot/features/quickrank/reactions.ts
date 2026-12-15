@@ -23,6 +23,7 @@ import {
 	splitByHas,
 } from "./grant";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
+import { shownName } from "../../../lib/shown-name";
 
 const CONFIRM = "✅";
 const CONFIRM_WITHIN_MS = 60 * 1000;
@@ -195,10 +196,11 @@ async function giveConfirmed(
 	await giveRoles(ctx, guildId, member, roles.give, {
 		id: ranker.id,
 		// the name the server shows
-		name:
-			ranker.member.nick ??
-			ranker.member.user.global_name ??
-			ranker.member.user.username,
+		name: shownName({
+			nick: ranker.member.nick,
+			globalName: ranker.member.user.global_name,
+			username: ranker.member.user.username,
+		}),
 	});
 	return rankAnnouncement(ctx, {
 		guildId,

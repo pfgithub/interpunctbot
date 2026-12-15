@@ -7,18 +7,28 @@
 // answers, and watched for a while after: a message with a marked picture is deleted. The
 // watch is in memory (lost on restart).
 
+import {
+	AttachmentFlags,
+	MessageFlags,
+	UnfurledMediaItemContentScanMetadataFlags as Scan,
+} from "discord-api-types/v10";
+
 /** how long a sent message is watched for Message Updates */
 export const WATCH_MS = 15 * 60_000;
-const IS_COMPONENTS_V2 = 1 << 15;
+const IS_COMPONENTS_V2 = MessageFlags.IsComponentsV2;
 
 type J = Record<string, unknown>;
 const obj = (x: unknown): J | undefined =>
 	x && typeof x === "object" && !Array.isArray(x) ? (x as J) : undefined;
 
 /** an uploaded file's attachment flags: explicit, gore, self-harm */
-const SENSITIVE = 16 | 64 | 128;
+const SENSITIVE =
+	AttachmentFlags.ContainsExplicitContent |
+	AttachmentFlags.ContainsGoreContent |
+	AttachmentFlags.ContainsSelfHarmContent;
 /** content_scan_metadata.flags: explicit, gore, self-harm */
-const SCANNED = 1 | 2 | 4;
+const SCANNED =
+	Scan.IsExplicitContent | Scan.IsGoreContent | Scan.IsSelfHarmContent;
 
 /** whether each picture in the components (galleries, thumbnails, files) is marked */
 function mediaMarks(components: unknown): boolean[] {

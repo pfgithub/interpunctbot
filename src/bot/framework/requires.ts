@@ -6,7 +6,7 @@
 // guild-wide, except `manage_messages_here`, checked in the channel; the bot's are its permissions in the channel (or the channel argument, or
 // guild-wide).
 
-import { PermissionFlagsBits as P } from "discord-api-types/v10";
+import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import { ownGet } from "../../lib/safekeys";
 import type { Ctx, GuildLookup } from "./context";
 import type { Command } from "./command";
@@ -254,4 +254,24 @@ export function roleDisplay(
 	return role.mentionable || canMentionEveryone
 		? escapeNoPings(name)
 		: `<@&${role.id}>`;
+}
+
+/**
+ * Why the bot can't post a feature's messages in `channelId` (a server's text channel it can
+ * send in), as a sentence without its full stop for a card or a warning; undefined if it
+ * can. The bot's permissions come from guild state; unknown ones count as allowed.
+ */
+export function cantPostIn(
+	ctx: Pick<Ctx, "guilds" | "guild">,
+	channelId: string,
+): string | undefined {
+	const c = ctx.guilds.channel(channelId);
+	if (!c || c.guildId !== ctx.guild?.id)
+		return "That channel is gone: choose another channel";
+	if (c.type !== (ChannelType.GuildText as number))
+		return `<#${channelId}> isn't a text channel: choose another channel`;
+	const perms = ctx.guilds.botPermissionsFor(channelId);
+	if (perms !== undefined && (perms & P.SendMessages) === 0n)
+		return `I can't send messages in <#${channelId}>: give me **Send Messages** there, or choose another channel`;
+	return undefined;
 }
