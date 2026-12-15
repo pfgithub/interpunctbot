@@ -35,6 +35,7 @@ import {
 import {
 	labelProblem,
 	managesServer,
+	MAX_LABEL,
 	panelMessage,
 	urlProblem,
 	type PanelButton,
@@ -46,6 +47,7 @@ import {
 	MAX_TEXT,
 	MAX_EMOJIS,
 	NONE,
+	ROW_WIDTH,
 	type Emoji,
 	type State,
 	type Msg,
@@ -84,8 +86,8 @@ function cantUse(ctx: GuildCtx, id: string): string | undefined {
 
 const saved = (s: State): SavedPanel => {
 	const rows: PanelButton[][] = [];
-	for (let i = 0; i < s.buttons.length; i += 5)
-		rows.push(s.buttons.slice(i, i + 5));
+	for (let i = 0; i < s.buttons.length; i += ROW_WIDTH)
+		rows.push(s.buttons.slice(i, i + ROW_WIDTH));
 	return { rows, ...(s.text && !s.design ? { content: s.text } : {}) };
 };
 
@@ -168,7 +170,7 @@ function addRoles(ctx: GuildCtx, s: State, ids: string[]) {
 		const emoji = s.emojis.find((e) => bare(e.name) === bare(name));
 		return {
 			color: "secondary",
-			label: name.slice(0, 80),
+			label: name.slice(0, MAX_LABEL),
 			...(emoji ? { emoji: emoji.id } : {}),
 			action: { kind: "role", role_id: id, role_name: name },
 		};
