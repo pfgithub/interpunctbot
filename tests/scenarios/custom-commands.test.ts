@@ -703,6 +703,22 @@ describe("custom commands and quote lists", () => {
 				`);
 		});
 
+		it("KNOWN BUG: quotes without a Latin letter are left out", async () => {
+			const s = await setup({
+				words: { type: "quotes", pasteId: "WoRd1234" },
+			});
+			t.discord.external.set("pastebin.com/raw/WoRd1234", {
+				status: 200,
+				body: "Привет, мир. - Аноним\n\n42",
+			});
+			expect(await run(s.general, s.member, "ip!words"))
+				.toMatchInlineSnapshot(`
+					[
+					  "<@<user:member>>, ​ [embed] [{"color":3092790,"description":"*No results for .*","footer":{"text":"1/1"},"title":"Quote"}]",
+					]
+				`);
+		});
+
 		it("a list without a pastebin id", async () => {
 			const guild = t.discord.createGuild();
 			const general = guild.addChannel("general");
