@@ -14,7 +14,7 @@ The process that parses untrusted input never has the token. A bot compromise th
     - refused requests go to metrics and alerts, never message content.
 - Interaction responses use interaction tokens (`/interactions/:id/:token/callback`, `/webhooks/:app/:token`), which work without the bot token; the edge forwards them.
 - Keep the edge small, with few dependencies, pinned and audited: if it is compromised, the attacker has the token.
-- systemd hardening for every unit: `DynamicUser`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `NoNewPrivileges`, an empty capability set. Bot-listing tokens and the error-reporting config are separate credentials, loaded only by the code that uses them.
+- systemd hardening for every unit: `DynamicUser`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `NoNewPrivileges`, an empty capability set. The bot-listing tokens, the heartbeat URL and the backup's keys are separate credentials, each loaded only by the unit that uses it (`nix/module.nix`).
 
 ## Rules in the code
 
