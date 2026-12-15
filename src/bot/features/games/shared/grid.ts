@@ -17,14 +17,6 @@ export function setTile<T>(
 ): void {
 	board.tiles[y]![x] = tile; // callers set a square of the board
 }
-export function mapGrid<T>(
-	board: Grid<T>,
-	tile: (tile: T, x: number, y: number) => T,
-): Grid<T> {
-	return createGrid(board.w, board.h, (x, y) =>
-		tile(tileAt(board, x, y)!, x, y),
-	);
-}
 export function drawGrid<T>(
 	board: Grid<T>,
 	draw: (tile: T, x: number, y: number) => string,

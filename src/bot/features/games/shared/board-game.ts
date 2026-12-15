@@ -25,6 +25,10 @@ import {
 	type Lobby,
 	type Stage,
 } from "./lobby";
+import { buttonName, valueOf } from "./button-names";
+
+/** A move's button: "E,<the move's key>" (board-rules.ts Move). */
+const MOVE = "E";
 
 export type BoardGameState<T> =
 	| ({ mode: "joining" } & Joining)
@@ -135,8 +139,8 @@ export function boardGame<T>(def: {
 				def.giveUp(state.state);
 				return { state };
 			}
-			if (name.startsWith("E,")) {
-				const pressed = name.replace("E,", "");
+			const pressed = valueOf(name, MOVE);
+			if (pressed !== undefined) {
 				const move = def.game
 					.moves(state.state)
 					.find((m) => m.button === pressed);
@@ -158,4 +162,7 @@ export const moveButton = (
 	tile: string,
 	label: string,
 	style: "primary" | "secondary" = "secondary",
-) => gameButton("E," + tile, label, style, { disabled: !moves.has(tile) });
+) =>
+	gameButton(buttonName(MOVE, tile), label, style, {
+		disabled: !moves.has(tile),
+	});
