@@ -17,15 +17,16 @@ const audience = (stored: string | null | undefined): Audience =>
 export function guildSettings(guildId: string): GuildSettings {
 	const row = new GuildRow(guildId);
 	return {
-		getPrefix: async () => (await row.get("prefix")) || DEFAULT_PREFIX,
+		getPrefix: async () => (await row.load("prefix")) || DEFAULT_PREFIX,
 		getManageBotRole: async () =>
-			(await row.get("manage_bot_role")) || undefined,
+			(await row.load("manage_bot_role")) || undefined,
 		// unset is on; SQLite returns 0 or 1
 		getFunEnabled: async () => {
-			const fun = await row.get("fun_enabled");
+			const fun = await row.load("fun_enabled");
 			return fun == null || Boolean(fun);
 		},
-		getCommandErrors: async () => audience(await row.get("command_errors")),
+		getCommandErrors: async () =>
+			audience(await row.load("command_errors")),
 	};
 }
 
@@ -37,32 +38,32 @@ export async function savePrefix(
 	guildId: string,
 	prefix: string,
 ): Promise<void> {
-	await new GuildRow(guildId).set("prefix", prefix);
+	await new GuildRow(guildId).save("prefix", prefix);
 }
 
 export async function saveCommandErrorsAudience(
 	guildId: string,
 	to: Audience,
 ): Promise<void> {
-	await new GuildRow(guildId).set("command_errors", to);
+	await new GuildRow(guildId).save("command_errors", to);
 }
 
 export async function loadUnknownCommandsAudience(
 	guildId: string,
 ): Promise<Audience> {
-	return audience(await new GuildRow(guildId).get("unknown_commands"));
+	return audience(await new GuildRow(guildId).load("unknown_commands"));
 }
 
 export async function saveUnknownCommandsAudience(
 	guildId: string,
 	to: Audience,
 ): Promise<void> {
-	await new GuildRow(guildId).set("unknown_commands", to);
+	await new GuildRow(guildId).save("unknown_commands", to);
 }
 
 export async function saveFunEnabled(
 	guildId: string,
 	enabled: boolean,
 ): Promise<void> {
-	await new GuildRow(guildId).set("fun_enabled", enabled);
+	await new GuildRow(guildId).save("fun_enabled", enabled);
 }

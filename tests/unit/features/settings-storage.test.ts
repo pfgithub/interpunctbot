@@ -137,7 +137,7 @@ describe("autodelete rules", () => {
 	it("an update after the guild's row was deleted fails and stores nothing", async () => {
 		const guild = "400000000000000003";
 		const row = new GuildRow(guild);
-		await row.getOrLoadData(); // the row exists, and this instance has loaded it
+		await row.loadRow(); // the row exists, and this instance has loaded it
 		// the bot leaves: its data deletion runs before the update's transaction
 		await new GuildRow(guild).deleteAllData();
 		await expect(
@@ -154,7 +154,7 @@ describe("autodelete rules", () => {
 
 	it("an update on an instance made after the deletion makes the row again, as set does", async () => {
 		const guild = "400000000000000004";
-		await new GuildRow(guild).getOrLoadData();
+		await new GuildRow(guild).loadRow();
 		await new GuildRow(guild).deleteAllData();
 		// a handler that starts after the deletion: its instance loads (so creates) the row
 		await ad.addRule(guild, rule({ channel: "1" }));
@@ -185,11 +185,11 @@ describe("updateJson", () => {
 			[channel: string]: { message?: string };
 		};
 	const channels = async (guild: string) =>
-		Object.keys(options(await new GuildRow(guild).get("pinbottom")));
+		Object.keys(options(await new GuildRow(guild).load("pinbottom")));
 
 	it("changes made at the same time to another JSON setting all land", async () => {
 		const guild = "400000000000000002";
-		await new GuildRow(guild).getOrLoadData();
+		await new GuildRow(guild).loadRow();
 		await Promise.all(
 			["1", "2", "3", "4", "5"].map((channel) =>
 				new GuildRow(guild).updateJson("pinbottom", options, (all) => {
@@ -231,7 +231,7 @@ describe("updateJson", () => {
 // command and a pinbottom repost) must both land.
 describe("feature settings changed at the same time", () => {
 	async function newGuild(id: string) {
-		await new GuildRow(id).getOrLoadData();
+		await new GuildRow(id).loadRow();
 		return id;
 	}
 
@@ -332,12 +332,12 @@ describe("the settings cache", () => {
 		await knex("guilds").insert({ id: guild, prefix: "old!" });
 		// a handler loaded the row; meanwhile the data is deleted and the guild forgotten
 		const before = new GuildRow(guild);
-		await before.getOrLoadData();
+		await before.loadRow();
 		await knex("guilds").where({ id: guild }).del();
 		GuildRow.forget(guild);
 		// the handler goes on reading
-		expect(await before.get("prefix")).toBe("old!");
+		expect(await before.load("prefix")).toBe("old!");
 		// a later handler reads the database again (and makes a new row)
-		expect(await new GuildRow(guild).get("prefix")).toBe("ip!");
+		expect(await new GuildRow(guild).load("prefix")).toBe("ip!");
 	});
 });

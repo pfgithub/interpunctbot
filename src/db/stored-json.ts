@@ -226,7 +226,7 @@ export function jsonSetting<T>(
 	return {
 		read,
 		async load(guildId: string): Promise<T> {
-			return read(await new GuildRow(guildId).get(column), guildId);
+			return read(await new GuildRow(guildId).load(column), guildId);
 		},
 		update<R>(
 			guildId: string,
@@ -239,7 +239,7 @@ export function jsonSetting<T>(
 			);
 		},
 		save(guildId: string, value: T | undefined): Promise<void> {
-			return new GuildRow(guildId).setJson(column, value);
+			return new GuildRow(guildId).saveJson(column, value);
 		},
 	};
 }

@@ -16,7 +16,7 @@ import { settings } from "../../../src/bot/features/settings";
 import { autoban } from "../../../src/bot/features/autoban";
 import { tickets } from "../../../src/bot/features/tickets";
 
-// the guild's row, in memory: what the three features read and write through Database
+// the guild's row, in memory: what the three features read and write through GuildRow
 const rows = new Map<string, Map<string, unknown>>();
 const row = (g: string) => {
 	let r = rows.get(g);
@@ -30,21 +30,17 @@ vi.mock("../../../src/db/guild-row", async (actual) => ({
 	...(await actual<object>()),
 	default: class {
 		constructor(private readonly g: string) {}
-		async get(name: string) {
+		async load(name: string) {
 			if (name === "ticket") return JSON.stringify(ticketGuild.config);
 			return row(this.g).get(name);
 		}
-		async set(name: string, value: unknown) {
+		async save(name: string, value: unknown) {
 			if (name === "ticket")
 				ticketGuild.config = JSON.parse(value as string);
 			else row(this.g).set(name, value);
 		}
-		async getJson(name: string, defaultValue: unknown) {
-			const value = await this.get(name);
-			return value == null ? defaultValue : JSON.parse(value as string);
-		}
-		async setJson(name: string, value: unknown) {
-			await this.set(
+		async saveJson(name: string, value: unknown) {
+			await this.save(
 				name,
 				value == null ? undefined : JSON.stringify(value),
 			);
@@ -54,16 +50,12 @@ vi.mock("../../../src/db/guild-row", async (actual) => ({
 			read: (stored: unknown) => unknown,
 			change: (value: unknown) => unknown,
 		) {
-			const value = read(await this.get(name));
+			const value = read(await this.load(name));
 			const result = change(value);
-			await this.set(name, JSON.stringify(value));
+			await this.save(name, JSON.stringify(value));
 			return result;
 		}
 	},
-}));
-vi.mock("../../../src/bot/features/tickets/legacy", () => ({
-	closeForInactivity: async () => {},
-	logTicketEvent: async () => {},
 }));
 
 const GUILD = "10";

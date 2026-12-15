@@ -94,7 +94,7 @@ export const DEFAULT_RULE_LIMIT = 30;
 /** The guild's limit on rules. */
 export async function loadRuleLimit(guildId: string): Promise<number> {
 	return (
-		(await new GuildRow(guildId).get("autodelete_limit")) ||
+		(await new GuildRow(guildId).load("autodelete_limit")) ||
 		DEFAULT_RULE_LIMIT
 	);
 }
@@ -103,7 +103,7 @@ export async function saveRuleLimit(
 	guildId: string,
 	limit: number,
 ): Promise<void> {
-	await new GuildRow(guildId).set("autodelete_limit", limit);
+	await new GuildRow(guildId).save("autodelete_limit", limit);
 }
 
 /** What a server is told when it has as many rules as its limit. */

@@ -75,7 +75,7 @@ export const loadTicketConfig = (guildId: string): Promise<TicketConfig> =>
 
 /** Whether the server has ever set a ticket setting. */
 export async function hasTicketSettings(guildId: string): Promise<boolean> {
-	return (await new GuildRow(guildId).get("ticket")) != null;
+	return (await new GuildRow(guildId).load("ticket")) != null;
 }
 
 /** undefined removes every ticket setting (Turn tickets off). */
