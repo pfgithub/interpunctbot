@@ -67,7 +67,7 @@ inter·punct (only admin, edited, admin used /ticket):
 member:
   ip!purge 5
 inter·punct:
-  @member, :error: You need the **Manage Messages** permission in this channel to use \`ip!purge\`.
+  @member, :error: You need the **Manage Messages** permission in this channel to use /purge.
 inter·punct (only member, member used /purge):
   :error: You need the **Manage Messages** permission in this channel to use /purge.
 admin:
@@ -121,7 +121,7 @@ inter·punct (only admin, edited, admin used a component):
 admin:
   ip!purge 5
 inter·punct:
-  @admin, :error: I need the **Manage Messages** permission in this channel to use \`ip!purge\`. Give it to my role in the channel's permissions, then try again."
+  @admin, :error: I need the **Manage Messages** permission in this channel to use /purge. Give it to my role in the channel's permissions, then try again."
 `;
 
 exports[`demo flows > proposal-fancyeverywhere.json (after) 1`] = `
@@ -669,7 +669,7 @@ inter·punct (only admin, edited, admin used /settings):
 admin:
   !set prefix ?
 inter·punct:
-  @admin, \`!set prefix\` has a new home. Open \`!settings\`, then **General**."
+  @admin, \`!set prefix\` has a new home. Open /settings, then **General**."
 `;
 
 exports[`demo flows > proposal-tickets.json (after) 1`] = `

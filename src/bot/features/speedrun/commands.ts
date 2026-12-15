@@ -201,7 +201,9 @@ const leaderboard: Command = command({
 	run: (ctx, { place, category = "" }) =>
 		defer("public", async () => {
 			if (!isPlace(place)) {
-				const example = await callOf(ctx, leaderboard, { place: "26" });
+				const example = await callOf(ctx, leaderboard, {
+					place: "26",
+				});
 				return fail(
 					md`A position is required, such as ${example}${raw(MORE_INFO)}`,
 				);

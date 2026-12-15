@@ -198,7 +198,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:0> You need the **Manage Server** permission to use `/autodelete`.",
+				"content": "<:error:0> You need the **Manage Server** permission to use `ip!autodelete`.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -339,7 +339,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:0> You need the **Manage Server** permission to use `/fwtest perms channel`.",
+				"content": "<:error:0> You need the **Manage Server** permission to use `ip!fwtest channel`.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],

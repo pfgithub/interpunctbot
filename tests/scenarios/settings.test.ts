@@ -136,10 +136,10 @@ describe("settings", () => {
 				replies.push(await cmd(s, s.owner, text));
 			expect(replies).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!set prefix\` has a new home. Open \`ip!settings\`, then **General**.",
-				  "<@<user:owner>>, \`ip!set prefix\` has a new home. Open \`ip!settings\`, then **General**.",
-				  "<@<user:owner>>, \`ip!prefix\` has a new home. Open \`ip!settings\`, then **General**.",
-				  "<@<user:owner>>, \`ip!prefix\` has a new home. Open \`ip!settings\`, then **General**.",
+				  "<@<user:owner>>, \`ip!set prefix\` has a new home. Open </settings:<id>>, then **General**.",
+				  "<@<user:owner>>, \`ip!set prefix\` has a new home. Open </settings:<id>>, then **General**.",
+				  "<@<user:owner>>, \`ip!prefix\` has a new home. Open </settings:<id>>, then **General**.",
+				  "<@<user:owner>>, \`ip!prefix\` has a new home. Open </settings:<id>>, then **General**.",
 				]
 			`);
 			expect(await cmd(s, s.member, "ip!test")).toMatch(
@@ -159,7 +159,7 @@ describe("settings", () => {
 			expect(
 				await cmd(s, s.owner, "hey bot set prefix"),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, \`hey bot set prefix\` has a new home. Open \`hey bot settings\`, then **General**."`,
+				`"<@<user:owner>>, \`hey bot set prefix\` has a new home. Open </settings:<id>>, then **General**."`,
 			);
 		}, 60_000);
 
@@ -206,7 +206,7 @@ describe("settings", () => {
 			t.discord.deliverGuild(guild);
 			const s = { channel };
 			expect(await cmd(s, manager, "ip!settings")).toMatchInlineSnapshot(
-				`"<@<user:manager>>, <:error:0> You need the **Manage Server** permission to use \`ip!settings\`. The @bot managers role doesn't count anymore, because I no longer have a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles."`,
+				`"<@<user:manager>>, <:error:0> You need the **Manage Server** permission to use </settings:<id>>. The @bot managers role doesn't count anymore, because I no longer have a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles."`,
 			);
 		});
 	});
@@ -326,12 +326,12 @@ describe("settings", () => {
 				replies.push(await cmd(s, s.owner, text));
 			expect(replies).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!set showerrors\` has a new home. Open \`ip!settings\`, then **General**.",
-				  "<@<user:owner>>, \`ip!set show errors\` has a new home. Open \`ip!settings\`, then **General**.",
-				  "<@<user:owner>>, \`ip!set showunknowncommand\` has a new home. Open \`ip!settings\`, then **General**.",
-				  "<@<user:owner>>, \`ip!set show unknown command\` has a new home. Open \`ip!settings\`, then **General**.",
-				  "<@<user:owner>>, \`ip!settings unknownCommandMessages\` has a new home. Open \`ip!settings\`, then **General**.",
-				  "<@<user:owner>>, \`ip!settings commandFailureMessages\` has a new home. Open \`ip!settings\`, then **General**.",
+				  "<@<user:owner>>, \`ip!set showerrors\` has a new home. Open </settings:<id>>, then **General**.",
+				  "<@<user:owner>>, \`ip!set show errors\` has a new home. Open </settings:<id>>, then **General**.",
+				  "<@<user:owner>>, \`ip!set showunknowncommand\` has a new home. Open </settings:<id>>, then **General**.",
+				  "<@<user:owner>>, \`ip!set show unknown command\` has a new home. Open </settings:<id>>, then **General**.",
+				  "<@<user:owner>>, \`ip!settings unknownCommandMessages\` has a new home. Open </settings:<id>>, then **General**.",
+				  "<@<user:owner>>, \`ip!settings commandFailureMessages\` has a new home. Open </settings:<id>>, then **General**.",
 				]
 			`);
 			expect(await column(s.guild.id, "command_errors")).toBeFalsy();
@@ -414,9 +414,9 @@ describe("settings", () => {
 				replies.push(await cmd(s, s.member, text));
 			expect(replies).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, \`ip!autoban add\` has a new home. Autoban words are in one place now: \`ip!autoban\` lists them, adds some and removes some.",
-				  "<@<user:member>>, \`ip!autoban list\` has a new home. Autoban words are in one place now: \`ip!autoban\` lists them, adds some and removes some.",
-				  "<@<user:member>>, \`ip!autoban clear\` has a new home. Autoban words are in one place now: \`ip!autoban\` lists them, adds some and removes some.",
+				  "<@<user:member>>, \`ip!autoban add\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
+				  "<@<user:member>>, \`ip!autoban list\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
+				  "<@<user:member>>, \`ip!autoban clear\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
 				]
 			`);
 			expect(await words(s.guild.id)).toBeUndefined();
@@ -592,17 +592,17 @@ describe("settings", () => {
 				replies.push(await cmd({ channel: dm }, s.member, text));
 			expect(replies).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, \`set prefix\` has a new home. Open \`settings\`, then **General**.",
-				  "<@<user:member>>, \`prefix\` has a new home. Open \`settings\`, then **General**.",
+				  "<@<user:member>>, \`set prefix\` has a new home. Open </settings:<id>>, then **General**.",
+				  "<@<user:member>>, \`prefix\` has a new home. Open </settings:<id>>, then **General**.",
 				  "<@<user:member>>, I don't have a bot manager role anymore. Changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.",
-				  "<@<user:member>>, \`set showerrors\` has a new home. Open \`settings\`, then **General**.",
-				  "<@<user:member>>, \`set showunknowncommand\` has a new home. Open \`settings\`, then **General**.",
-				  "<@<user:member>>, \`fun\` has a new home. Open \`settings\`, then **General**.",
-				  "<@<user:member>>, \`autoban add\` has a new home. Autoban words are in one place now: \`autoban\` lists them, adds some and removes some.",
-				  "<@<user:member>>, \`autoban list\` has a new home. Autoban words are in one place now: \`autoban\` lists them, adds some and removes some.",
-				  "<@<user:member>>, \`autoban clear\` has a new home. Autoban words are in one place now: \`autoban\` lists them, adds some and removes some.",
-				  "<@<user:member>>, <:error:0> You can only use \`settings\` in a server, not in DMs.",
-				  "<@<user:member>>, <:error:0> You can only use \`autoban\` in a server, not in DMs.",
+				  "<@<user:member>>, \`set showerrors\` has a new home. Open </settings:<id>>, then **General**.",
+				  "<@<user:member>>, \`set showunknowncommand\` has a new home. Open </settings:<id>>, then **General**.",
+				  "<@<user:member>>, \`fun\` has a new home. Open </settings:<id>>, then **General**.",
+				  "<@<user:member>>, \`autoban add\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
+				  "<@<user:member>>, \`autoban list\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
+				  "<@<user:member>>, \`autoban clear\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
+				  "<@<user:member>>, <:error:0> You can only use </settings:<id>> in a server, not in DMs.",
+				  "<@<user:member>>, <:error:0> You can only use </autoban:<id>> in a server, not in DMs.",
 				]
 			`);
 		});
@@ -614,7 +614,7 @@ describe("settings", () => {
 			expect(
 				await cmd(s, s.owner, "ip!fun disable"),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, \`ip!fun\` has a new home. Open \`ip!settings\`, then **General**."`,
+				`"<@<user:owner>>, \`ip!fun\` has a new home. Open </settings:<id>>, then **General**."`,
 			);
 			expect(await column(s.guild.id, "fun_enabled")).toBeFalsy();
 		});

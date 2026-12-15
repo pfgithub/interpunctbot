@@ -1,11 +1,12 @@
-// How a reply names a command for the surface it answers (plans/ux-style.md S1-S3): a
-// slash command mention on slash commands and presses, the text form with the server's
-// prefix on text commands, because that member types commands.
+// How a reply names a command (plans/ux-style.md rule 13): the slash mention on every
+// surface, text commands included; the text form with the server's prefix only while the
+// mention can't be made (no slash form, or no id for it yet).
 
 import type { Command } from "./command";
 import type { Ctx } from "./context";
 import { slashMention } from "./markup";
-import { raw, Text } from "./message";
+import { md, raw, Text } from "./message";
+import { knownSlashMention } from "../slash-mentions";
 
 /** User text in code style: backticks inside it can't end the code span. */
 export function code(text: string): Text {
@@ -25,27 +26,46 @@ export function beforeCommand(prefix: string): string {
 }
 
 /**
- * Another command, as the reply's reader can use it. `slash` is the slash command's words;
- * `text` is the text form's words (with arguments), undefined for a command with no text
- * form, which gets the mention everywhere.
+ * A command named as plans/ux-style.md rule 13 has it, on every surface: its slash
+ * mention, then `options` as `name:value`; while this process doesn't know the slash
+ * command's id, the text form with the server's prefix and `values` in order (`text` is
+ * its words; undefined for a command with no text form, which gets its slash form in code
+ * style instead).
  */
+export async function nameCommand(
+	ctx: Ctx,
+	forms: {
+		readonly slash?: string;
+		readonly text?: string;
+		readonly values?: readonly string[];
+		readonly options?: readonly (readonly [string, string])[];
+	},
+): Promise<Text> {
+	const { slash, text, values = [], options = [] } = forms;
+	const mention = slash === undefined ? undefined : knownSlashMention(slash);
+	if (mention === undefined && text !== undefined) {
+		const prefix = await loadCommandPrefix(ctx);
+		return code([beforeCommand(prefix) + text, ...values].join(" "));
+	}
+	const name =
+		mention === undefined ? slashMention(slash!) : new Text(mention);
+	if (!options.length) return name;
+	return md`${name} ${code(options.map(([n, v]) => `${n}:${v}`).join(" "))}`;
+}
+
+/** Another command by its forms' words, named as `nameCommand` does. */
 export async function commandRef(
 	ctx: Ctx,
 	slash: string,
 	text?: string,
 ): Promise<Text> {
-	if (ctx.surface !== "text" || text === undefined)
-		return slashMention(slash);
-	const prefix = await loadCommandPrefix(ctx);
-	return code(beforeCommand(prefix) + text);
+	return await nameCommand(ctx, { slash, text });
 }
 
-/** A framework command named as `commandRef` does: its slash form, else its text form. */
+/** A framework command named as `nameCommand` does. */
 export async function refOf(ctx: Ctx, cmd: Command): Promise<Text> {
-	const text = cmd.textNames[0];
-	if (cmd.slashPath === undefined) {
-		const prefix = await loadCommandPrefix(ctx);
-		return code(beforeCommand(prefix) + (text ?? cmd.name));
-	}
-	return await commandRef(ctx, cmd.slashPath.join(" "), text);
+	return await nameCommand(ctx, {
+		slash: cmd.slashPath?.join(" "),
+		text: cmd.textNames[0] ?? (cmd.slashPath ? undefined : cmd.name),
+	});
 }

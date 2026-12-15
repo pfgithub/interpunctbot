@@ -392,7 +392,7 @@ describe("/quickrank and /rank", () => {
 		await step("member", { send: "ip!quickrank" });
 		expect(text("member")).toMatchInlineSnapshot(`
 			"inter·punct:
-			  @member, :error: You need the **Manage Server** permission to use \`ip!quickrank\`."
+			  @member, :error: You need the **Manage Server** permission to use /quickrank."
 		`);
 	}, 60_000);
 

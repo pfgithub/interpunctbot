@@ -133,7 +133,7 @@ describe("text commands", () => {
 			after: start,
 		});
 		expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use \`ip!settings\`."`,
+			`"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use </settings:<id>>."`,
 		);
 		// nor through someone else's panel: General's → (the "g" button) checks the presser
 		const panel = await openSettings(channel, owner);

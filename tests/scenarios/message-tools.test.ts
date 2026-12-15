@@ -170,7 +170,7 @@ describe("message tools & info commands", () => {
 			expect((await prompt(s, "ip!sendmsg", s.member)).out)
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> You need the **Manage Messages** permission in this channel to use \`ip!sendmsg\`.",
+					  "<@<user:member>>, <:error:0> You need the **Manage Messages** permission in this channel to use </msgs send:<id>>.",
 					]
 				`);
 			const { msg, button } = await prompt(s);
@@ -654,7 +654,7 @@ describe("message tools & info commands", () => {
 			replies.push(...(await run(dm, s.owner, cmd)));
 		expect(replies).toMatchInlineSnapshot(`
 			[
-			  "<@<user:owner>>, <:error:0> You can only use \`sendmsg\` in a server, not in DMs.",
+			  "<@<user:owner>>, <:error:0> You can only use </msgs send:<id>> in a server, not in DMs.",
 			  "<@<user:owner>>, <:error:0> That message is on another server. Link a message from this server.
 			Usage: \`editmsg <message link>\`
 			For example: \`editmsg https://discord.com/channels/…\`

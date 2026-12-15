@@ -458,9 +458,14 @@ export async function startBot(
 			{ event: "ready" },
 			{ from, count: opts.botProcesses ?? 1 },
 		);
-		// slash command registration runs after ready; let it finish so its REST calls
-		// don't land in the first test's window
+		// slash command registration runs after ready, then every process reads the commands'
+		// ids: let them finish, so their REST calls don't land in the first test's window and
+		// replies name commands by their mentions (plans/ux-style.md rule 13)
 		await bot.waitForEvent({ event: "slashCommandsSynced" }, { from });
+		await bot.waitForEvent(
+			{ event: "slashIdsRead" },
+			{ from, count: opts.botProcesses ?? 1 },
+		);
 	};
 
 	const stopEdge = async () => {
