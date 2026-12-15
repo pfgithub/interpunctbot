@@ -14,7 +14,8 @@ type Section = { title?: string, collapsed?: boolean, items: Item[] };
 const sections = sidebar as Section[];
 
 const isActive = (link: string) => link === path;
-const isOpen = (item: Item) => isActive(item.link) || (item.children ?? []).some(c => path.startsWith(c.link) || isActive(c.link));
+// a channel shows its threads when it or a page under one of them is open
+const isOpen = (item: Item) => isActive(item.link) || (item.children ?? []).some(c => path.startsWith(c.link));
 const sectionOpen = (s: Section) => !s.collapsed || s.items.some(i => isActive(i.link));
 
 const existing = new Set((await getCollection("docs")).map(p => p.data.path));
