@@ -12,16 +12,6 @@
 - **Buttons that answer users with "TODO":**
 - **Tests that guard against forged custom_ids,** which `CLAUDE.md`'s threat model says not to do. The fake Discord accepts a click on any custom_id (`clickButton`/`chooseInSelect`), so it should reject ids that aren't on the message, as Discord does. Then delete those tests: `quickrank-ticket:282,338`, `panels-wire:666,708,901,954`, `message-tools:511,1162`.
 
-## 1. Data layer and schema
-
-- **Setting values are strings.** `fun_enabled` is stored as `"true"`/`"false"`, and speedrun as a `"game, category"` string. (Who sees errors and unknown commands is now `always`/`admins`/`never`.)
-- **`globalKnex` is nullable**: 11 `globalKnex!` assertions (the guild row has its own `db()` accessor now), and guards that sometimes return quietly and sometimes throw. A `db()` accessor that throws once would replace them.
-- **Migrations:**
-    - 51 of them, 39 being 2018–22 one-column `ALTER`s. Squash them into a baseline, which also speeds up every test bot start. (The dead tables and columns are gone: `20261214000000_settings_cleanup.js`.)
-    - They are untyped JS and never linted, yet recent ones contain real logic.
-    - Two share the timestamp `20261211120000`.
-- **The same table list is kept by hand in four places** (`deleteAllData`, `STORED_IDS`, `stats` `TABLES`, the retention metric labels). Retention jobs are spread over four modules, with the same batch-delete loop copied in two of them.
-
 ## 2. Layout and naming
 
 - **`src/lib/errors.ts`** is a grab-bag with cryptic names (`ilt`, `perr`).
@@ -79,7 +69,7 @@
     - The exports check is advisory (`continue-on-error`).
     - `tests/**/*.ts` are all entry points, so unused helpers in the harness can never be reported.
     - About 10 value exports have no importer, for example `deleteSearch`, `shardOfGuild`, `purgeOldErrorReports`, and five in `sitegen.ts`.
-- **Never linted or type-checked:** `migrations/`, `eslint-rules/`, `scripts/*.mjs`, `website/scripts/check-links.mjs`, and the website's TypeScript (no `astro check`). The eslint ignores for these paths do nothing.
+- **Never linted or type-checked:** `eslint-rules/`, `scripts/*.mjs`, `website/scripts/check-links.mjs`, and the website's TypeScript (no `astro check`). The eslint ignores for these paths do nothing.
 - **The eslint `any` override for `demo/**` covers six rules** to excuse two `any`s.
 - **The tsconfigs disagree on `useDefineForClassFields`**: `false` in the root, `true` in the tests. So unit tests run class fields differently from the built bot.
 - **Node hardening flags are copied by hand in 4 places**, and the copies have drifted: `local-smoke.sh` and `dev.sh` are missing flags. `nix/package.nix` also builds unused `interpunct-shard`/`interpunct-migrate` wrappers that run without `--disable-proto=delete`.
@@ -101,11 +91,6 @@
 Comments that narrate history or point at plan phases, against the `CLAUDE.md` rule. Examples: "until Phase 5" (`docs.ts`, `context.ts`, `feature.ts`, `channels/docs.ts`), "removed during the cleanup", "no longer written", "old Netlify", the history comment in `tests/tsconfig.json`, and fake-discord's route labels named after the feature that first needed each route. There are also user-facing typos that tests may pin: "permisison", "occured", "milisecond", "depricated".
 
 # Naming issues
-
-## 1. Names that are history or version numbers
-
-- **The column `time_64b`** of `timed_events`: "64b" is a storage detail. `due_at` would say what it is. (The table, the class and the log prefix are renamed.)
-- **`speedrunv2`, `channeloptions2`, `index-fields-2`** in migration names. Those filenames must stay, because knex records them, but no code identifier should carry them.
 
 ## 2. Cryptic abbreviations
 
@@ -165,22 +150,6 @@ Near-duplicates that should be one name:
 - **`new…` vs `make…` vs `create…`:** `newErrorCode` next to `make…` (`makeCtx`, `makeBackgroundCtx`, and the games' `make…`) and `create…` (`createCore`, `createTicket`, `createRest`).
 - **`…Commands` vs `commands`:** some features export `commands`, others `speedrunCommands` / `infoCommands` / `remindmeCommands`.
 
-## 6. Database naming (needs migrations)
-
-- **Columns on `guilds` mix every style:**
-    - snake_case: `custom_commands`, `autoban`, `command_errors`, `unknown_commands`, `fun_enabled`, `autodelete_limit`
-    - all lowercase: `managebotrole`, `channeloptions`
-- **Other tables** use `guild_id` while the old ones use `guildID`.
-- **`managebotrole`** stores `{ role }` JSON; `manage_bot_role` with a plain role id would be clearer.
-- **The table `elements`** stores game and panel state, with a `kind` column of short codes (`BSG`, `PS2`, …). Decided: they stay as stored, opaque values; code names them through one table (`games/shared/kinds.ts`).
-- The dead tables, the old settings formats and the `…2` and camelCase column names went in one migration (`20261214000000_settings_cleanup.js`); the names above are what's left.
-
-## On renaming stored data (eg database fields and game element codes)
-
-- These are obviously more dangerous to rename, and game element codes will require aliases for a while if renamed. Decide if it is worth it to actually rename these,
-  or keep the old names as basically just an opaque identifier, using proper names in the codebase.
-- Game element codes and custom_id prefixes: kept as opaque stored values (`games/shared/kinds.ts` names them in code). Database fields are still open.
-
 # More issues
 
 ## Checked with grep
@@ -190,10 +159,6 @@ Near-duplicates that should be one name:
 2. **Environment variables are read everywhere.** There are 53 `process.env` reads in 17 files, for about 30 variables. `config.ts` exists but only owns the JSON file, so env handling is split across `db.ts`, `metrics.ts`, `usage.ts`, `stats.ts`, `log.ts`, `paths.ts`, `edge-client.ts`, `collectors.ts` and others. `NODE_ENV` is read in 5 places, beside an exported `production` constant. No single place lists every variable, its type and its default.
 
 3. **The injected clock is bypassed.** `ctx.now()` is used 40 times, but `Date.now()` still appears in features: `panels/editor.ts:681`, which shows a raw "N ms ago" to users, and `speedrun/api.ts`. Elsewhere in `src/`, `Date.now()` is common in code that isn't feature code, so timer tests depend on wall-clock time. Games and fun commands draw from `ctx.random()`; `Math.random()` is left in `custom-commands/lists.ts` and the error-code helpers (`framework/errors.ts`, `lib/errors.ts`).
-
-4. **Database JSON is parsed without validation.** There are 19 `JSON.parse` calls, many on database columns, followed by `as SomeType`. Each one is a place where old or malformed data becomes a wrongly typed object with no error. Small parse-and-check helpers per stored shape would catch it at the boundary.
-
-5. withdrawn
 
 ## Not checked yet, but worth a pass
 
@@ -211,7 +176,9 @@ Near-duplicates that should be one name:
     - `string` where a branded type such as `Snowflake`, `GuildId` or `DocsPath` would stop mix-ups;
     - `Record<string, …>` that should be a `Map`.
 
-11. **Performance and resource hygiene.** Unbounded in-memory caches and maps (the guild settings cache, `memory_events`, collectors), per-message database reads on hot paths, N+1 queries in loops, and whole-table scans in stats and retention.
+11. **Performance and resource hygiene.** Checked: the settings cache, collectors and in-memory timed events are bounded or expire, hot paths read cached settings, the startup reconciliation and timed-event cancels are batched, and the retention deletes use indexes. Left:
+    - `games/randomword/` keeps every trophy winner's count in a map until a restart (by design, but unbounded).
+    - db-stats reads every configured server's settings JSON (custom commands, autodelete rules) every 15 minutes to count features; a SQL count per feature would read less.
 
 12. **Duplicated CSS and front-end code.** `demo/ui/style.css` (1178 lines) and `website/src/styles/site.css` (827 lines) probably both reimplement Discord's look. `demo/ui/markdown.ts` and `sitegen.ts` both render Discord markdown to HTML.
 
