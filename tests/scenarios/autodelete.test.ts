@@ -7,6 +7,8 @@ import {
 	addRuleSteps,
 	storedDeleteRule,
 	type RuleParts,
+	waitForDelete as waitForDeleteOf,
+	expectNotDeleted as expectNotDeletedOf,
 } from "../harness/autodelete";
 import {
 	ALL_PERMISSIONS,
@@ -15,10 +17,12 @@ import {
 } from "../harness/fake-discord";
 import { lastMessage, panelSession, play } from "../harness/panels";
 
-const DELETE_ROUTE = "DELETE /channels/:channel/messages/:message";
-
 describe("autodelete", () => {
 	const t = useBot();
+	const waitForDelete = (msg: FakeMessage, timeout?: number) =>
+		waitForDeleteOf(t.discord, msg, timeout);
+	const expectNotDeleted = (msg: FakeMessage, waitMs: number) =>
+		expectNotDeletedOf(t.discord, msg, waitMs);
 
 	/** Fresh guild: owner opens the panel in #config; rules target #auto. */
 	function setup() {
@@ -42,23 +46,6 @@ describe("autodelete", () => {
 			...addRuleSteps(rule),
 		]);
 		return lastMessage(s.session, "config", "owner");
-	}
-
-	function waitForDelete(msg: FakeMessage, timeout = 5000) {
-		return t.discord.waitForCall(
-			(c) => c.route === DELETE_ROUTE && c.params.message === msg.id,
-			{ timeout },
-		);
-	}
-
-	async function expectNotDeleted(msg: FakeMessage, waitMs: number) {
-		await new Promise((r) => setTimeout(r, waitMs));
-		expect(
-			t.discord.calls.filter(
-				(c) => c.route === DELETE_ROUTE && c.params.message === msg.id,
-			),
-		).toEqual([]);
-		expect(msg.deleted).toBe(false);
 	}
 
 	async function errorsFor(
