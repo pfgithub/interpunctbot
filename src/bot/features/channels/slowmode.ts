@@ -5,6 +5,8 @@ import { durationFormat } from "../../../lib/duration-format";
 import { arg, command, fail, raw, reply } from "../../framework";
 
 const TEXT_CHANNEL: number = ChannelType.GuildText;
+/** Discord's longest slowmode, in seconds (6 hours). */
+const MAX_SLOWMODE_SECONDS = 6 * 60 * 60;
 
 export const slowmodeSet = command({
 	name: "slowmode set",
@@ -41,16 +43,19 @@ export const slowmodeSet = command({
 		if (channel.type !== TEXT_CHANNEL)
 			return fail("Slowmode can only be set on text channels.");
 		const seconds = Math.ceil(duration / 1000);
+		if (seconds > MAX_SLOWMODE_SECONDS)
+			return fail("Slowmode can be at most 6 hours.");
 		await ctx.discord.setSlowmode(
 			channel.id,
 			seconds,
 			`set by <@${ctx.user.id}>`,
 		);
-		return reply(
-			raw(
-				`Slowmode for <#${channel.id}> set to ${durationFormat(seconds * 1000)}.`,
-			),
-			{ tone: "success" },
-		);
+		const result =
+			seconds === 0
+				? "turned off"
+				: `set to ${durationFormat(seconds * 1000)}`;
+		return reply(raw(`Slowmode for <#${channel.id}> ${result}.`), {
+			tone: "success",
+		});
 	},
 });
