@@ -9,9 +9,20 @@ export const configurationPage: DocsPage = {
 		"One panel for everything inter·punct is set up with on your server.",
 	panel: "general",
 	short: `{Title|Configuration}
-{Command|settings} opens a private panel with everything {Interpunct} is set up with on your server: welcome and goodbye messages, tickets, ranks, autodelete, saved replies and role buttons, each with where it stands and a → button that opens it. Changing them needs Manage Server.
+{Command|settings} opens a private panel with everything {Interpunct} is set up with on your server. Each part shows where it stands, and its → button opens it:
+- Welcome and goodbye messages
+- Tickets
+- Ranks
+- Autodelete
+- Messages kept at the bottom
+- Autoban
+- Saved replies
+- Role buttons
+- General
 
-Each part's own command opens its page directly too: {Command|ticket}, {Command|quickrank}, {Command|autodelete}, {Command|command}, {Command|panel}.
+Changing them needs Manage Server.
+
+Each part's own command opens its page directly too: {Command|messages}, {Command|ticket}, {Command|quickrank}, {Command|autodelete}, {Command|pinbottom}, {Command|autoban}, {Command|command}, {Command|panel}.
 
 {Heading|General}
 The General page has the settings for the whole bot:
