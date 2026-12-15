@@ -7,6 +7,7 @@ import {
 	gameAbandoned,
 	gameEnded,
 	gameMetrics,
+	gameStarted,
 	type GameEnd,
 } from "../../../observability/metrics";
 import { whenElementsPurged } from "../../../jobs/retention";
@@ -133,6 +134,9 @@ gameMetrics({
 /** The game's name in the metrics. */
 export const gameName = (kind: string) => GAME_NAMES.get(kind) ?? "_other";
 
+/** Counts a game of this element kind as started (a game posted in a channel or offered privately). */
+export const countStarted = (kind: string) => gameStarted(gameName(kind));
+
 /**
  * The game with its endings counted: a press whose new state has ended a game that
  * hadn't, with the moves it took (the element's stage after the press).
@@ -140,7 +144,7 @@ export const gameName = (kind: string) => GAME_NAMES.get(kind) ?? "_other";
 export function counted<S>(game: Game<S>): Game<S> {
 	const end = ENDS.get(game.kind) as
 		((s: S) => GameEnd | undefined) | undefined;
-	if (!end) return game;
+	if (!end) throw new Error(`counted: ${game.kind} has no ending in ENDS`);
 	return {
 		...game,
 		async update(state, msg, ctx): Promise<GameUpdate<S>> {

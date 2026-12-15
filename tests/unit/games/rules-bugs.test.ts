@@ -8,18 +8,19 @@ import { ticTacToeCommand } from "../../../src/bot/features/games/tic-tac-toe/co
 const players = [{ id: "1" }, { id: "2" }];
 
 describe("checkers", () => {
-	it("KNOWN BUG: a selected piece offers a back move the board has no button for", () => {
+	it("a selected piece offers no back move (picking another piece is the way back)", () => {
 		let state = checkersRules.setup(players);
 		const pick = checkersRules.getMoves(state)[0]!;
 		state = pick.apply(state);
 		expect(state.status.s).toBe("moveany");
 		const buttons = checkersRules.getMoves(state).map((m) => m.button);
-		expect(buttons).toContain("↩️");
+		expect(buttons).not.toContain("↩️");
+		expect(buttons.length).toBeGreaterThan(1);
 	});
 });
 
 describe("ultimate tic tac toe", () => {
-	it("KNOWN BUG: a move changes the board it was listed on, not the state it is applied to", () => {
+	it("a move changes the state it is applied to, not the one it was listed on", () => {
 		let state = ultimateTicTacToeRules.setup(players);
 		// pick the first small board, then play its first square
 		state = ultimateTicTacToeRules.getMoves(state)[0]!.apply(state);
@@ -30,13 +31,14 @@ describe("ultimate tic tac toe", () => {
 		const firstSquare = (s: typeof state) =>
 			(s.board.tiles[0]![0] as { tiles: unknown[][] }).tiles[0]![0];
 		expect(after).toBe(given);
-		expect(firstSquare(after)).toBe(null);
-		expect(firstSquare(listed)).toBe("x");
+		expect(firstSquare(after)).toBe("x");
+		expect(firstSquare(listed)).toBe(null);
 	});
 });
 
 describe("text names", () => {
-	it("KNOWN BUG: one of tic tac toe's names is mojibake", () => {
-		expect(ticTacToeCommand.textNames).toContain("tick tack toâ€™");
+	it("tic tac toe's names are spelled right", () => {
+		expect(ticTacToeCommand.textNames).toContain("tick tack to’");
+		expect(ticTacToeCommand.textNames.join()).not.toMatch(/â€/);
 	});
 });

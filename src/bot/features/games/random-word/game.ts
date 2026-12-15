@@ -81,15 +81,21 @@ async function play(
 		await say(`<@${ctx.user.id}> used /randomword with a custom word`);
 
 	const word = custom ?? pickWord(ctx.random());
+	let image: Uint8Array;
+	try {
+		image = await picture(word);
+	} catch (e) {
+		// no game: a custom word's trophies go back
+		if (custom !== undefined)
+			trophies.set(
+				ctx.user.id,
+				(trophies.get(ctx.user.id) ?? 0) + CUSTOM_WORD_COST,
+			);
+		throw e;
+	}
 	await ctx.discord.send(ctx.channelId, {
 		text: raw("Quick, type the word!"),
-		files: [
-			{
-				name: "type.png",
-				data: await picture(word),
-				contentType: "image/png",
-			},
-		],
+		files: [{ name: "type.png", data: image, contentType: "image/png" }],
 	});
 	gameStarted("randomword");
 	const start = ctx.now();

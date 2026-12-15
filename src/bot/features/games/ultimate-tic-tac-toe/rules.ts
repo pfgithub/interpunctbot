@@ -107,14 +107,17 @@ function getMoves(state: UltimateTicTacToe): MoveSet<UltimateTicTacToe> {
 	const resmoves: MoveSet<UltimateTicTacToe> = [];
 
 	const [tx, ty] = toXY(onboard);
-	const minitile = gl.boardGet(state.board, tx, ty) as Board<OneTile>;
+	/** the small board being played on, in `of` */
+	const smallBoard = (of: UltimateTicTacToe) =>
+		gl.boardGet(of.board, tx, ty) as Board<OneTile>;
 
-	gl.boardForEach(minitile, (tile, x, y) => {
+	gl.boardForEach(smallBoard(state), (tile, x, y) => {
 		if (tile === "x" || tile === "o") return; // invalid move
 		resmoves.push({
 			button: tileset.tiles.buttons[y * 3 + x]!, // a square of the 3 by 3 board
 			player: state.players[turn],
 			apply: (state) => {
+				const minitile = smallBoard(state);
 				gl.boardSet(minitile, x, y, turn);
 				if (checkWin(minitile, [x, y])) {
 					gl.boardSet(state.board, tx, ty, turn);

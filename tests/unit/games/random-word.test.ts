@@ -47,7 +47,7 @@ async function winTrophies(n: number) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("random word", () => {
-	it("KNOWN BUG: a custom word whose picture fails still costs the 5 trophies", async () => {
+	it("a custom word whose picture fails costs no trophies", async () => {
 		await winTrophies(5);
 		picturesAnswer(500);
 		const ctx = testCtx({
@@ -57,11 +57,12 @@ describe("random word", () => {
 		});
 		const first = await randomWord(ctx, "secret");
 		await expect(rest(first)).rejects.toThrow("HTTP 500");
-		// the trophies are gone although no game was played
+		// no game was played: the trophies are back
+		picturesAnswer(200);
 		const again = await randomWord(
 			testCtx({ channelId: "2", surface: "slash", userId: PLAYER }),
 			"secret",
 		);
-		expect(text(again)).toBe("You need 5 trophies to set the word.");
+		expect(text(await rest(again))).toBe("Sending your custom word");
 	});
 });

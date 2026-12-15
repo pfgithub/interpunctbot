@@ -30,9 +30,9 @@ export type Checkers = {
 	status:
 		/// Pick which piece to move with
 		| { s: "selectpiece"; turn: Color }
-		/// Move or jump with the selected piece. Allows back button.
+		/// Move or jump with the selected piece, or pick another piece
 		| { s: "moveany"; turn: Color; piece: number }
-		/// Move or jump with the selected piece. Back button not allowed.
+		/// Jump again with the piece that just jumped
 		| { s: "jump"; turn: Color; piece: number }
 		| { s: "winner"; winner: g.Player; reason: string; gaveUp?: true }
 		| { s: "tie"; reason: string };
@@ -110,7 +110,6 @@ export const tileset = g.makeTileset({
 			dl: "↙️",
 			dr: "↘️",
 		},
-		back: "↩️",
 	},
 });
 
@@ -377,21 +376,8 @@ function getMoves(state: Checkers): g.MoveSet<Checkers> {
 		});
 	}
 
-	// allow going back to selectpiece on moveany
+	// before moving, another piece can be picked instead
 	if (state.status.s === "moveany") {
-		resMoves.push({
-			button: tileset.tiles.interaction.back,
-			player: state.players[st.turn],
-			apply: (state) => {
-				state.status = {
-					s: "selectpiece",
-					turn: st.turn,
-				};
-				updateOverlay(state);
-				return state;
-			},
-		});
-
 		const movablePieces = getMovablePieces(state);
 		const curpiece = state.status.piece;
 		resMoves.push(

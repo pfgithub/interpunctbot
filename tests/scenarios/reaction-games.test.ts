@@ -286,7 +286,7 @@ describe("reaction games", () => {
 			).toEqual([]);
 		});
 
-		it("KNOWN BUG: an HTTP error from opentdb is an internal error, reported", async () => {
+		it("an HTTP error from opentdb is the user-facing error, not reported", async () => {
 			const s = setup();
 			t.discord.external.set(
 				"opentdb.com/api.php?amount=1&encode=url3986",
@@ -301,13 +301,15 @@ describe("reaction games", () => {
 			const call = await t.discord.waitForBotMessage(s.general, {
 				after: start,
 			});
-			expect(call.body.content).toContain("Something went wrong on my side");
+			expect(call.body.content).toContain(
+				"Couldn't get a trivia question right now.",
+			);
 			expect(
 				await t.bot.query(
 					"select id from error_reports where guild = ?",
 					[s.guild.id],
 				),
-			).toHaveLength(1);
+			).toEqual([]);
 		});
 	});
 });

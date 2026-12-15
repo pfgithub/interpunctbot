@@ -27,6 +27,7 @@ import {
 	type Game,
 	type GameUpdate,
 } from "./button-games";
+import { countStarted } from "../metrics";
 
 /** Who opened the lobby, and whom they challenged (if anyone). */
 export type Seat = { host: string; invited?: string };
@@ -190,5 +191,6 @@ export async function rematch<S>(
 			? l.begin(by, by, ctx)
 			: l.open({ host: by, invited: other }),
 	);
+	countStarted(game.kind);
 	return { state: pressed };
 }

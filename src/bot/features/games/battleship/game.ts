@@ -12,6 +12,7 @@ import { GAME_KINDS, OTHER_KINDS } from "../shared/kinds";
 import { element, type Ctx, type Row } from "../../../framework";
 import { log } from "../../../../observability/log";
 import { gameEnded } from "../../../../observability/metrics";
+import { gameName } from "../metrics";
 import { boardRender, makeBoard, type Board } from "../shared/board";
 import {
 	GAME_USAGE,
@@ -563,7 +564,7 @@ export const battleshipPlayerBoard: Game<BattleshipPlayerBoardState> = element<
 			// a game that ends from a board (the last ship sunk); Give Up is counted with
 			// the game's own presses (metrics.ts)
 			if (changed.phase === "over" && game.phase !== "over")
-				gameEnded("battleship", "won", row.stage + 1);
+				gameEnded(gameName(battleship.kind), "won", row.stage + 1);
 			await editGameMessage(ctx, {
 				id: s.game,
 				stage: row.stage + 1,

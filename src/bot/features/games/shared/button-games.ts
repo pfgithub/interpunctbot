@@ -24,6 +24,7 @@ import {
 	type Update,
 } from "../../../framework";
 import { emoji } from "../../../framework";
+import { countStarted } from "../metrics";
 
 export type GameUpdate<S> = Update<S, string>;
 export type Game<S> = Element<S, string>;
@@ -111,15 +112,16 @@ export async function playAgainstYourself<S>(
 	state: S,
 	ctx: Ctx,
 ): Promise<GameUpdate<S>> {
-	return {
-		response: await game.create(ctx, state, {
-			visibility: "private",
-			first: () =>
-				board("You are already in the game.", [
-					[btn("join_anyway", "Play against yourself", "secondary")],
-				]),
-		}),
-	};
+	const response = await game.create(ctx, state, {
+		visibility: "private",
+		first: () =>
+			board("You are already in the game.", [
+				[btn("join_anyway", "Play against yourself", "secondary")],
+			]),
+	});
+	// the copy is a game of its own, ended (or abandoned) apart from the lobby
+	countStarted(game.kind);
+	return { response };
 }
 
 // Declarative boards: the render lists each button with what pressing it does; a press

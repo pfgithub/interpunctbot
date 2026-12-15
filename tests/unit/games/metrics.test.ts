@@ -165,7 +165,7 @@ describe("games started", () => {
 		win: { player: "X" as const, reason: "Three in a row" },
 	};
 
-	it("KNOWN BUG: Rematch posts a new game without counting it as started", async () => {
+	it("Rematch counts the new game as started", async () => {
 		const ctx = testCtx({ userId: "2", elements: await memoryElements() });
 		const before = started();
 		const r = await counted(ticTacToe).update(
@@ -175,10 +175,10 @@ describe("games started", () => {
 		);
 		expect("state" in r && r.state).toMatchObject({ rematch: true });
 		expect(ctx.sent).toHaveLength(1);
-		expect(started()).toBe(before);
+		expect(started()).toBe(before + 1);
 	});
 
-	it("KNOWN BUG: a play-against-yourself copy isn't counted as started", async () => {
+	it("a play-against-yourself copy counts as started", async () => {
 		const ctx = testCtx({ userId: "1", elements: await memoryElements() });
 		const before = started();
 		const r = await ticTacToe.update(
@@ -187,6 +187,6 @@ describe("games started", () => {
 			ctx,
 		);
 		expect("response" in r && r.response).toBeTruthy();
-		expect(started()).toBe(before);
+		expect(started()).toBe(before + 1);
 	});
 });
