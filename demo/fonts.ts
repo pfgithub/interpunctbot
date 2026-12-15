@@ -1,7 +1,7 @@
 // `npm run demo:fonts -- <saved page.html>`: copies Discord's fonts (gg sans, gg mono) out
 // of a Discord page you saved yourself (e.g. with the SingleFile browser extension, which
 // embeds them) into demo/fonts/, which git ignores. The demo uses them when they are there
-// and falls back to Noto Sans otherwise. The fonts aren't openly licensed, so they are never
+// and falls back to Arial otherwise. The fonts aren't openly licensed, so they are never
 // committed or downloaded by the demo.
 
 import fs from "node:fs";

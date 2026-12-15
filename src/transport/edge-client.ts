@@ -19,10 +19,6 @@ import { edgeSocketPath } from "../edge/socket-path";
 import type { BotToEdge, EdgeToBot, ShardEvent } from "../edge/protocol";
 import { env } from "../env";
 
-function edgeSocketDir(): string | undefined {
-	return env.edgeSocketDir;
-}
-
 /**
  * An undici 8 dispatcher for an undici 6 caller (@discordjs/rest). The wrapper translates
  * undici 6's handler API; this also drops the `dispatcher` option that undici 6's request()
@@ -50,7 +46,7 @@ class Undici6Dispatcher extends Dispatcher1Wrapper {
  * which makes no calls) it has no edge to go to; EdgeGateway.connect() refuses to start then.
  */
 export function createRest(): REST {
-	const dir = edgeSocketDir();
+	const dir = env.edgeSocketDir;
 	const rest = new REST({
 		version: "10",
 		...(dir
@@ -174,7 +170,7 @@ export class EdgeGateway extends EventEmitter<EdgeGatewayEvents> {
 	 * the shards of a bot that left, so the next one identifies afresh).
 	 */
 	connect(intents: number): Promise<void> {
-		const dir = edgeSocketDir();
+		const dir = env.edgeSocketDir;
 		if (!dir)
 			throw new Error(
 				"INTERPUNCT_EDGE_SOCKET_DIR is not set: the bot only connects through the edge (src/edge)",

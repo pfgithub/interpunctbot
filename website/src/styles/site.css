@@ -1,43 +1,10 @@
-/* interpunct.info: the old site's Discord-like look (docgen/doc/public/style.css), with a
+/* interpunct.info: a Discord-like look (a server's sidebar of channels, messages), with a
    light theme, readable line lengths and a page that scrolls normally. */
-
-@font-face {
-	font-family: Whitney;
-	font-weight: 300;
-	font-display: swap;
-	src: url(/font/Whitney300.woff) format("woff");
-}
-@font-face {
-	font-family: Whitney;
-	font-weight: 400;
-	font-display: swap;
-	src: url(/font/Whitney400.woff) format("woff");
-}
-@font-face {
-	font-family: Whitney;
-	font-weight: 500;
-	font-display: swap;
-	src: url(/font/Whitney500.woff) format("woff");
-}
-@font-face {
-	font-family: Whitney;
-	font-weight: 600;
-	font-display: swap;
-	src: url(/font/Whitney600.woff) format("woff");
-}
-@font-face {
-	font-family: Whitney;
-	font-weight: 700;
-	font-display: swap;
-	src: url(/font/Whitney700.woff) format("woff");
-}
 
 :root {
 	--brand: #f04747;
 	--sidebar-width: 240px;
-	--font:
-		Whitney, "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial,
-		sans-serif;
+	--font: Arial, system-ui, sans-serif;
 	--mono: "SourceCodePro", Consolas, "Liberation Mono", Menlo, monospace;
 }
 :root,
@@ -491,7 +458,7 @@ a:hover {
 	font-weight: 600;
 }
 
-/* command references: the old site's black command pill */
+/* command references: a black command pill */
 code.ip-cmd,
 .prose code.ip-cmd {
 	font-family: var(--font);
@@ -687,8 +654,7 @@ code.ip-cmd {
 	line-height: 1.9;
 }
 .ip-arg,
-.ip-opt-name,
-.ip-opt-value {
+.ip-opt-name {
 	display: inline-block;
 	vertical-align: baseline;
 	line-height: 1.4;
@@ -700,8 +666,7 @@ code.ip-cmd {
 	background: var(--arg-bg);
 	color: var(--arg-fg);
 	font-style: italic;
-	/* the same weight (font file) as the option names: Whitney's 400 and 500 have different
-	   ascent/descent, which put their text baselines 1px apart in equal-height boxes */
+	/* the same weight as the option names, so the two sit on one baseline */
 	font-weight: 500;
 }
 .ip-arg.ip-optional {
@@ -744,25 +709,15 @@ code.ip-cmd {
 	font-weight: 500;
 	font-style: normal;
 }
-.ip-opt > .ip-arg,
-.ip-opt-value {
+.ip-opt > .ip-arg {
 	margin: 0;
 	border-radius: 0 4px 4px 0;
-}
-.ip-opt-value {
-	background: var(--arg-bg);
 }
 .ip-opt > .ip-arg.ip-optional {
 	box-shadow: inset 0 0 0 1px var(--arg-border);
 }
-.ip-slash-input {
-	line-height: 1.9;
-}
-.ip-example .ip-opt-value {
-	color: var(--text-normal);
-}
 
-/* mentions (@user, @role, #channel): the old site's chip, like Discord's */
+/* mentions (@user, @role, #channel): a chip, like Discord's */
 .mention {
 	padding: 0 2px;
 	border-radius: 3px;

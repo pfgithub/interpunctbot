@@ -1,50 +1,30 @@
 import { log } from "../observability/log";
 
 /**
- * Runs `cb` now and then every `ms` after it finishes (with `manual`, only when `trigger`
- * is called), never two at once: a trigger while it runs queues one more run. After
- * `end` (also from inside `cb`) nothing runs again. Used for
- * messages that are edited as something changes, within Discord's edit rate limits.
+ * Runs `cb` now and then `ms` after each run finishes, so two runs never overlap: for
+ * messages edited as something changes, within Discord's edit rate limits. After `end()`
+ * (also from inside `cb`) nothing runs again; a run that throws is logged and ends it too.
  */
 export function setEditInterval(
 	cb: () => Promise<void>,
 	ms = 3000,
-	manual = false,
-): { end: () => void; trigger: () => void } {
-	let running = false;
-	let shouldQueue = false;
+): { end: () => void } {
 	let ended = false;
-	const makeTimeout = () => () => (
-		(async () => {
-			nextTimeout = undefined;
-			running = true;
+	let timer: NodeJS.Timeout | undefined;
+	const run = async () => {
+		try {
 			await cb();
-			running = false;
-			if (ended) return;
-			if (shouldQueue || (!nextTimeout && !manual)) {
-				shouldQueue = false;
-				nextTimeout = setTimeout(makeTimeout(), ms);
-			}
-		})().catch((e: unknown) => {
-			log.warn(
-				"edit message failed (this stops message editing, even manually triggered)",
-				{ err: e },
-			);
-			nextTimeout = undefined;
-		}),
-		undefined
-	);
-	let nextTimeout: NodeJS.Timeout | undefined = setTimeout(makeTimeout(), 0);
+		} catch (e) {
+			log.warn("edit message failed (this stops the edits)", { err: e });
+			ended = true;
+		}
+		if (!ended) timer = setTimeout(() => void run(), ms);
+	};
+	timer = setTimeout(() => void run(), 0);
 	return {
 		end: () => {
 			ended = true;
-			if (nextTimeout) clearTimeout(nextTimeout);
-			nextTimeout = undefined;
-		},
-		trigger: () => {
-			if (ended) return;
-			if (running) shouldQueue = true;
-			else nextTimeout = setTimeout(makeTimeout(), 0);
+			clearTimeout(timer);
 		},
 	};
 }
