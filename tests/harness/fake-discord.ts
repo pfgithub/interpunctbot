@@ -187,6 +187,32 @@ export class FakeDiscord extends EventEmitter {
 	 * a message's media item with that URL comes back with, as content_scan_metadata.
 	 */
 	readonly contentScan = new Map<string, number>();
+	/** Shards whose identify gets no READY (the session never starts); for tests that need it. */
+	withholdReady = new Set<number>();
+	/** The bot's DM channel with each user, by user id. */
+	readonly dmChannels = new Map<string, FakeChannel>();
+	/** Responses to interactions, keyed by interaction id, in order. */
+	readonly interactionResponses = new Map<string, InteractionReply[]>();
+	/** Component/modal interactions: the message they were triggered from. */
+	interactionMessages = new Map<string, FakeMessage>();
+	/** When each interaction was dispatched (for the 3 s initial-response limit). */
+	interactionCreatedAt = new Map<string, number>();
+
+	/**
+	 * Store interaction replies as messages, as Discord does: the reply (type 4, or the
+	 * "thinking…" message of a type 5 that `@original` edits fill in) and each followup
+	 * become messages in the channel, with `interaction_metadata`. Ephemeral ones (flag 64)
+	 * are seen only by the user who interacted (`ephemeralFor`), get no gateway events and
+	 * aren't readable over the channel routes. Off by default: the tests read responses
+	 * from `interactionResponses`. The demo and flows (demo/) turn it on.
+	 */
+	storeInteractionReplies = false;
+	/** Interaction id -> its reply message (storeInteractionReplies). */
+	readonly replyMessages = new Map<string, FakeMessage>();
+	/** Ephemeral message id -> the only user who sees it (storeInteractionReplies). */
+	readonly ephemeralFor = new Map<string, string>();
+	/** Message id -> the allowed_mentions it was sent or last edited with. */
+	allowedMentions = new Map<string, APIAllowedMentions>();
 	/** Messages delivered to the bot and not yet handled, for barrier(). */
 	private readonly handling: MessageHandling = new MessageHandling(
 		(channelId) => this.gateway.messageCreatePending(channelId),
@@ -252,9 +278,6 @@ export class FakeDiscord extends EventEmitter {
 		this.wss.close();
 		await new Promise<void>((r) => this.server.close(() => r()));
 	}
-
-	/** Shards whose identify gets no READY (the session never starts); for tests that need it. */
-	withholdReady = new Set<number>();
 
 	/** Drops every gateway connection, as a network failure would; the shards reconnect. */
 	dropGateway(): void {
@@ -443,30 +466,6 @@ export class FakeDiscord extends EventEmitter {
 		channel.last_message_id = id;
 		return msg;
 	}
-
-	readonly dmChannels = new Map<string, FakeChannel>();
-	/** Responses to interactions, keyed by interaction id, in order. */
-	readonly interactionResponses = new Map<string, InteractionReply[]>();
-	/** Component/modal interactions: the message they were triggered from. */
-	interactionMessages = new Map<string, FakeMessage>();
-	/** When each interaction was dispatched (for the 3 s initial-response limit). */
-	interactionCreatedAt = new Map<string, number>();
-
-	/**
-	 * Store interaction replies as messages, as Discord does: the reply (type 4, or the
-	 * "thinking…" message of a type 5 that `@original` edits fill in) and each followup
-	 * become messages in the channel, with `interaction_metadata`. Ephemeral ones (flag 64)
-	 * are seen only by the user who interacted (`ephemeralFor`), get no gateway events and
-	 * aren't readable over the channel routes. Off by default: the tests read responses
-	 * from `interactionResponses`. The demo and flows (demo/) turn it on.
-	 */
-	storeInteractionReplies = false;
-	/** Interaction id -> its reply message (storeInteractionReplies). */
-	readonly replyMessages = new Map<string, FakeMessage>();
-	/** Ephemeral message id -> the only user who sees it (storeInteractionReplies). */
-	readonly ephemeralFor = new Map<string, string>();
-	/** Message id -> the allowed_mentions it was sent or last edited with. */
-	allowedMentions = new Map<string, APIAllowedMentions>();
 
 	/**
 	 * Who a stored message pings, by Discord's rules: the users its content mentions that
