@@ -11,14 +11,14 @@
 // rank's emoji (reactions.ts) is the quickest way: hold, the emoji, ✅ (3).
 
 import { highestFirst } from "../../../lib/role-order";
+import { optional } from "../../../lib/optional";
 import { RESTJSONErrorCodes } from "discord-api-types/v10";
 import { discordErrorCode } from "../../../lib/discord-errors";
-import { firstLine, humanList } from "../../../lib/text";
+import { auditReason, firstLine, humanList } from "../../../lib/text";
 import { logger } from "../../../observability/log";
 import {
 	button,
 	callOf,
-	canManageRole,
 	container,
 	type Ctx,
 	durationFromText,
@@ -50,13 +50,14 @@ import {
 	cantGive,
 	giveRoles,
 	giverOf,
-	rankerRights,
+	loadRanker,
+	mayGive,
+	type Ranker,
 	rolesToGive,
 	splitByHas,
 } from "./grant";
 import { quickrankCommand } from "./panel";
 import { ranksOf, roleMentions, type Rank } from "./ranks";
-import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import type {
 	ChannelId,
 	GuildId,
@@ -67,30 +68,19 @@ import type {
 
 const log = logger("quickrank");
 
-type Ranking = {
-	guildId: GuildId;
-	config: QuickrankConfig;
-	isManager: boolean;
-};
-
 const CANT_RANK =
 	"You need the **Manage Roles** permission or the quickrank role to give ranks.";
 
 /** Whether the ctx's user may give ranks at all (Manage Roles or the quickrank role). */
-async function ranking(ctx: Ctx): Promise<Ranking | undefined> {
-	const guildId = ctx.guild?.id;
-	if (!guildId) return undefined;
-	const config = await loadQuickrankConfig(guildId);
-	const rights = rankerRights(ctx.guilds, guildId, config, ctx.user);
-	return rights && { guildId, config, isManager: rights.isManager };
-}
+const ranking = (ctx: Ctx): Promise<Ranker | undefined> =>
+	ctx.guild ? loadRanker(ctx, ctx.guild.id) : Promise.resolve(undefined);
 
 /** The ranks the ctx's user may give, highest first. */
-function ranksFor(ctx: Ctx, r: Ranking): Rank[] {
+function ranksFor(ctx: Ctx, r: Ranker): Rank[] {
 	return ranksOf(ctx.guilds, r.guildId, r.config).filter(
 		(rank) =>
 			!!ctx.guilds.role(r.guildId, rank.role) &&
-			(r.isManager || canManageRole(ctx, rank.role, "runner") === true),
+			mayGive(ctx, r, rank.role),
 	);
 }
 
@@ -135,8 +125,8 @@ type GiveState = {
 	/** "SUB-10 also gives SUB-15 and SUB-20", one per rank that gives more */
 	also: string[];
 	timed: boolean;
-	/** given: the roles and the announcement */
-	given?: { roles: RoleId[]; announcement: MessageId };
+	/** given: the roles, and the announcement unless Discord refused it */
+	given?: { roles: RoleId[]; announcement?: MessageId };
 	undone?: boolean;
 };
 
@@ -157,7 +147,7 @@ function renderGive(s: GiveState) {
 					raw(
 						s.undone
 							? `Took ${given} back from <@${s.member}>.`
-							: `Gave <@${s.member}> ${given}.\n-# I posted it under their message.`,
+							: `Gave <@${s.member}> ${given}.\n-# ${s.given.announcement ? "I posted it under their message." : "Discord didn't let me post it in that channel."}`,
 					),
 				),
 			]),
@@ -262,7 +252,7 @@ async function authorMember(ctx: GuildCtx, m: FetchedMessage) {
 /** The panel's state for a member's message, before anything is given. */
 async function initialState(
 	ctx: GuildCtx,
-	r: Ranking,
+	r: Ranker,
 	ranks: Rank[],
 	m: FetchedMessage,
 	memberRoles: readonly RoleId[],
@@ -409,16 +399,51 @@ async function give(
 		`<@${s.member}> got ${humanList(roleMentions(highestFirst(roles.give).map((x) => x.id)), "and")} for this, from <@${ctx.user.id}>.`,
 		{ users: [s.member], roles: [], everyone: false },
 	);
-	// under the member's message; on its own if it was deleted meanwhile
-	const posted = await ctx.discord
-		.send(s.channel, { text, replyTo: s.message, replyPing: false })
-		.catch(() => ctx.discord.send(s.channel, { text }));
+	const announcement = await announce(ctx, s, text);
 	return {
 		given: {
 			roles: highestFirst(roles.give).map((x) => x.id),
-			announcement: posted.id,
+			...optional("announcement", announcement),
 		},
 	};
+}
+
+/**
+ * Posts the announcement under the member's message, or on its own if that message was
+ * deleted meanwhile. When Discord refuses the post the roles stay given: the panel says
+ * it couldn't post, and Undo still takes them back.
+ */
+async function announce(
+	ctx: Ctx,
+	s: GiveState,
+	text: Text,
+): Promise<MessageId | undefined> {
+	const refused = (e: unknown) => {
+		if (!refusedForPermission(e)) throw e;
+		log.warn("discord refused the announcement", {
+			guild: ctx.guild?.id,
+			channel: s.channel,
+		});
+		return undefined;
+	};
+	try {
+		return (
+			await ctx.discord.send(s.channel, {
+				text,
+				replyTo: s.message,
+				replyPing: false,
+			})
+		).id;
+	} catch (e) {
+		const code = discordErrorCode(e);
+		// a reply to a deleted message is an invalid form body
+		if (
+			code !== RESTJSONErrorCodes.InvalidFormBodyOrContentType &&
+			code !== RESTJSONErrorCodes.UnknownMessage
+		)
+			return refused(e);
+	}
+	return ctx.discord.send(s.channel, { text }).then((m) => m.id, refused);
 }
 
 /** The timed rank a typed time is under (the ranks under it come with it). */
@@ -463,12 +488,14 @@ async function takeBack(ctx: Ctx, s: GiveState): Promise<Response | undefined> {
 				r.guildId,
 				s.member,
 				id,
-				`Taken back by <@${taker.id}> (${taker.name})`,
+				auditReason("Taken back", taker),
 			);
+	const announcement = s.given?.announcement;
+	if (!announcement) return undefined;
 	try {
 		await ctx.discord.editText(
 			s.channel,
-			s.given!.announcement,
+			announcement,
 			new Text(
 				`~~<@${s.member}> got ${humanList(roleMentions(roles), "and")} for this.~~ Taken back by <@${ctx.user.id}>.`,
 				{ users: [], roles: [], everyone: false },

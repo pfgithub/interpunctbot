@@ -216,7 +216,7 @@ describe("quickrank / rank", () => {
 		expect(
 			await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <@<user:owner>>, No roles were given. member already has @SUB-10"`,
+			`"<@<user:owner>>, No roles were given. member already has @SUB-10"`,
 		);
 	});
 
@@ -540,6 +540,49 @@ describe("quickrank / rank", () => {
 			"Gave <@<user:member>> <@&<role:SUB-15>>.\n-# I posted it under their message.",
 		]);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-15"]);
+	});
+
+	it("Give a rank where I can't post: the role is given, the panel says so and Undo works", async () => {
+		const s = setup();
+		await deliver(s, { times: [[15, s.sub15]] });
+		const { ix } = await messageMenu(s);
+		const menuPanel = new Panel(
+			t.discord,
+			t.discord.replyMessage(ix),
+			s.owner,
+		);
+		const press = t.discord.clickButton(
+			menuPanel.message,
+			s.owner,
+			menuPanel.button("Give a rank")!.custom_id!,
+		);
+		await t.discord.waitForInteractionResponse(press);
+		const give = new Panel(
+			t.discord,
+			t.discord.replyMessage(press),
+			s.owner,
+		);
+		// Discord refuses the bot's messages in the channel before the bot hears of the
+		// change (no CHANNEL_UPDATE yet)
+		s.channel.permission_overwrites = [
+			{
+				id: t.discord.botUser.id,
+				type: 1,
+				allow: 0n,
+				deny: Perm.SendMessages,
+			},
+		];
+		await give.press("Type their time");
+		const answer = (await give.submit({ Time: "12:30" })).map((r) =>
+			t.discord.redact(textOf(r.data)),
+		);
+		expect(answer).toEqual([
+			"Gave <@<user:member>> <@&<role:SUB-15>>.\n-# Discord didn't let me post it in that channel.",
+		]);
+		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-15"]);
+		// Undo still takes the role back
+		await give.press("Undo");
+		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
 
 	it("reaction ranking: react with the rank emoji, then ✅, gives the role", async () => {

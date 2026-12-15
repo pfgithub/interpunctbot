@@ -48,12 +48,15 @@ describe("ticket creation: the CREATETICKET button", () => {
 			staffAllow?: bigint;
 			/** channels already in the category */
 			fill?: number;
+			/** anyone may mention the staff role (old texts ping only such roles) */
+			staffMentionable?: boolean;
 		} = {},
 	): Promise<Setup> {
 		const guild = t.discord.createGuild({
 			botPermissions: opts.botPermissions,
 		});
 		const staff = guild.addRole("staff");
+		if (opts.staffMentionable) guild.setRoleMentionable(staff, true);
 		const config = guild.addChannel("config");
 		const category = addTicketCategory(guild, [
 			{
@@ -297,6 +300,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 
 	it("an open ticket: the stored alreadyOpen text, with {Mention} and {Name}", async () => {
 		const s = await setup({
+			staffMentionable: true,
 			ticket: (ids) => ({
 				category: ids.category,
 				welcome: "Hi.",
@@ -322,6 +326,31 @@ describe("ticket creation: the CREATETICKET button", () => {
 				users: ["<user:member>"],
 				roles: ["<role:staff>"],
 			},
+		});
+	});
+
+	it("an old alreadyOpen text pings neither @everyone nor a role nobody may mention", async () => {
+		const s = await setup({
+			ticket: (ids) => ({
+				category: ids.category,
+				welcome: "Hi.",
+				texts: {
+					alreadyOpen: "@everyone {Mention} <@&" + ids.staff + ">",
+				},
+			}),
+		});
+		await press(s);
+		const again = await press(s);
+		const msg = t.discord.callsSince(
+			again.start,
+			(c) =>
+				c.route === ROUTES.postMessage &&
+				c.params.channel === ticketOf(s).id,
+		)[0]!;
+		expect(shown(msg.body).allowed_mentions).toEqual({
+			parse: [],
+			users: ["<user:member>"],
+			roles: [],
 		});
 	});
 
@@ -565,8 +594,9 @@ describe("ticket creation: the CREATETICKET button", () => {
 		});
 	});
 
-	it("a welcome stored by the old bot (no welcomeMentions) pings every role it mentions", async () => {
+	it("a welcome stored by the old bot (no welcomeMentions) pings the roles anyone may mention", async () => {
 		const s = await setup({
+			staffMentionable: true,
 			ticket: (ids) => ({
 				category: ids.category,
 				welcome: `Hi <@&${ids.staff}>`,
@@ -608,6 +638,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 
 	it("a question: the form's answer is quoted under the welcome, the ticket counts as written in, and the staff are pinged", async () => {
 		const s = await setup({
+			staffMentionable: true,
 			ticket: (ids) => ({
 				category: ids.category,
 				welcome: "Hi.",

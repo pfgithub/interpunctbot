@@ -14,6 +14,7 @@ import {
 } from "../../framework";
 import { isClosingName, reopenedName, withMark } from "./channel";
 import { deleteKey, REOPEN_ID } from "./close";
+import { auditReason } from "../../../lib/text";
 
 export const reopenButton = route({
 	prefix: REOPEN_ID,
@@ -30,7 +31,10 @@ export const reopenButton = route({
 				name: reopenedName(name),
 				topic: withMark(channel.topic ?? "", "written"),
 			},
-			"Ticket reopened by <@" + ctx.user.id + ">",
+			auditReason("Ticket reopened", {
+				id: ctx.user.id,
+				name: ctx.user.displayName ?? ctx.user.name,
+			}),
 		);
 		await ctx.cancelScheduled(deleteKey(ctx.channelId));
 		return update(

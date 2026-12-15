@@ -6,6 +6,7 @@ import { highestFirst } from "../../../lib/role-order";
 import { hasPermissions } from "../../../lib/permissions";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
+	canManageRole,
 	cantGiveRole,
 	escapeNoPings,
 	roleDisplay,
@@ -17,7 +18,7 @@ import {
 } from "../../framework";
 import { humanList, plural, auditReason } from "../../../lib/text";
 import { withAlsoGiven } from "./ranks";
-import type { QuickrankConfig } from "./storage";
+import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import { shownName } from "../../../lib/shown-name";
 import type { GuildId, RoleId, UserId } from "../../../lib/snowflake";
 
@@ -49,6 +50,27 @@ export function rankerRights(
 	const perms = guilds.guildPermissions(guildId, user.id, user.roles);
 	return hasPermissions(perms, P.ManageRoles) ? { isManager } : undefined;
 }
+
+/** Someone who may give ranks in a server (rankerRights), with its settings. */
+export type Ranker = {
+	guildId: GuildId;
+	config: QuickrankConfig;
+	isManager: boolean;
+};
+
+/** The ctx's user as a ranker in `guildId`; undefined if they may not give ranks. */
+export async function loadRanker(
+	ctx: Pick<Ctx, "guilds" | "user">,
+	guildId: GuildId,
+): Promise<Ranker | undefined> {
+	const config = await loadQuickrankConfig(guildId);
+	const rights = rankerRights(ctx.guilds, guildId, config, ctx.user);
+	return rights && { guildId, config, isManager: rights.isManager };
+}
+
+/** Whether the ranker may give `roleId`: every rank with the quickrank role, else the ones they can manage. */
+export const mayGive = (ctx: Ctx, r: Ranker, roleId: RoleId): boolean =>
+	r.isManager || canManageRole(ctx, roleId, "runner") === true;
 
 /**
  * Why the ctx's user can't give `roleId`, or undefined: the bot must be able to, and so
@@ -121,9 +143,9 @@ export async function giveRoles(
 }
 
 /**
- * "@member, You were given the roles … by @giver", or, when they had every role, "@giver,
- * No roles were given. member already has …". It pings the giver and the member, never
- * the roles.
+ * "@member, You were given the roles … by @giver", or, when they had every role, "No roles
+ * were given. member already has …" (an answer to the giver: a reply names them already).
+ * It pings the giver and the member, never the roles.
  */
 export function rankAnnouncement(
 	ctx: Pick<Ctx, "guilds">,
@@ -150,7 +172,7 @@ export function rankAnnouncement(
 			explicit.flatMap((id) => roles.has.filter((r) => r.id === id)),
 		).map((r) => roleDisplay(ctx.guilds, guildId, r.id));
 		return new Text(
-			`<@${giverId}>, No roles were given. ${escapeNoPings(displayName(member))} already has ${humanList(had, "and")}`,
+			`No roles were given. ${escapeNoPings(displayName(member))} already has ${humanList(had, "and")}`,
 			pings,
 		);
 	}

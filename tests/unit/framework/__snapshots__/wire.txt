@@ -40,6 +40,7 @@
         - type=1 name="ping" description="Pings a user."
           options:
             - type=6 description="who" required=true name="user"
+        - type=1 name="picture" description="Replies with a picture." options=[]
 - "/autodelete"
 -
   respond: type=4
@@ -219,6 +220,20 @@
 -
   respond: type=4
     data: content="Hello <@31>" allowed_mentions={"parse":[],"users":["31"],"roles":[]} components=[] flags=undefined
+- "/fwtest picture"
+-
+  respond: type=4
+    data: allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32768
+      MediaGallery
+        items:
+          - media={"url":"https://cdn.example.test/picture.png"}
+- "/fwtest picture (as a member)"
+-
+  respond: type=4
+    data: allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32768
+      MediaGallery
+        items:
+          - media={"url":"https://cdn.example.test/picture.png"}
 - "ip!autodelete "
 - send="20"
   body: allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32768
@@ -530,6 +545,27 @@
     content="<@31>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/ping (text, ip!)\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+- "ip!fwtest picture "
+- send="20"
+  body: allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32768
+    TextDisplay content="<@30>, "
+    MediaGallery
+      items:
+        - media={"url":"https://cdn.example.test/picture.png"}
+- "ip!fwtest picture (alerting)"
+- send="20"
+  body: allowed_mentions={"parse":[],"users":["30"],"roles":[]} flags=32768
+    TextDisplay content="<@30>, "
+    MediaGallery
+      items:
+        - media={"url":"https://cdn.example.test/picture.png"}
+- "ip!fwtest picture (as a member)"
+- send="20"
+  body: allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32768
+    TextDisplay content="<@31>, "
+    MediaGallery
+      items:
+        - media={"url":"https://cdn.example.test/picture.png"}
 - "counter"
 -
   respond: type=4

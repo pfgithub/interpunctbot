@@ -9,12 +9,12 @@ import { mentionsIn, withUsers } from "../../../lib/allowed-mentions";
 import {
 	designLayout,
 	escapeNoPings,
+	fillMember,
 	storedDesign,
 	textWithMentions,
 	type BackgroundCtx,
 	type GuildLookup,
 } from "../../framework";
-import { fillMember } from "./fill";
 import { loadMemberMessage, type MemberMessage, type Which } from "./storage";
 import { shownName } from "../../../lib/shown-name";
 import type { ChannelId, GuildId } from "../../../lib/snowflake";
