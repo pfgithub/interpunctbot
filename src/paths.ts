@@ -27,7 +27,7 @@ let appRoot: string | undefined;
 
 function findAppRoot(): string {
 	if (env.appRoot) return path.resolve(env.appRoot);
-	// built/src/paths.js (tsc) or src/paths.ts (ts-node): walk up to package.json
+	// built/src/paths.js (tsc) or src/paths.ts (vitest): walk up to package.json
 	let dir = __dirname;
 	for (;;) {
 		if (fs.existsSync(path.join(dir, "package.json"))) return dir;

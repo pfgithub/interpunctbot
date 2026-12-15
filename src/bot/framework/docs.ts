@@ -34,7 +34,7 @@ export function docsCommand(cmd: Command): DocsCommand {
 			description: a.description,
 			required: a.option().required !== false,
 			textOnly: a.textOnly === true,
-			takesRest: a.kind === "words",
+			takesRest: a.takesRest === true,
 		})),
 		page: commandPage(cmd),
 	};

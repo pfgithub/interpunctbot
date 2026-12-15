@@ -4,7 +4,6 @@
 
 - **The framework's permission checks** (`roles.ts`, `mentions.ts`, `text.ts`, `requires.ts`) still write the bit test by hand; the features use `lib/permissions.ts` `hasPermissions` and the role order of `lib/role-order.ts` (D).
 - **The same tiny helpers in many places:** markdown escaping in 3 or 4 variants, `manageBot` requires declared 8 times and written inline 21 times, `prefix + command` built 17 different ways. (`sleep` and `plural` have one copy each.)
-- **The duration tokenizer is written twice.**
 - **Raw numbers where `discord-api-types` has names**: `framework/design.ts` types its design JSON with Discord's component numbers as literal types (the design code's format), and `panels/posted-message.ts` compares them (D, B).
 
 ## 5. Tests
@@ -16,20 +15,7 @@
 
 ## 2. Cryptic abbreviations
 
-- **`Msg`, `md`, `cdn`, `fits`, `none`, `place`, `split`, `square`, `fire`, `label`** are exported from framework or feature modules. Short generic exports read badly at the import site.
-
-## 3. Names that say the wrong thing
-
-- **`msgtools/common.ts`**: a grab-bag file name.
-- **`kind: "words"` on `channelByName`**: used as a behaviour flag, not a docs kind.
-
-## 4. The same name for different things
-
-These exported names are defined more than once with different meanings:
-
-| Name             | Defined | Notes                                        |
-| ---------------- | ------- | -------------------------------------------- |
-| `escapeMarkdown` | 2×      | different rules; one shadows the framework's |
+- **`Msg`, `md`, `cdn`, `fits`, `none`, `place`, `split`, `square`, `fire`, `label`** are exported from framework or feature modules (none in A's share). Short generic exports read badly at the import site.
 
 # More issues
 
@@ -47,11 +33,11 @@ These exported names are defined more than once with different meanings:
     - **Branded ids (D):** a `Snowflake<K>` in `src/lib` (`GuildId`, `ChannelId`, `UserId`, `RoleId`, `MessageId`), branded where ids enter (gateway parsing, the ctx's ids, argument parsers) and by the stored-json checks when stored JSON is read, rolled out from the framework's `Ctx` to each feature, with `as GuildId` only in those parsers. Nothing outside the framework can start it on its own: every id a feature handles comes from the ctx.
     - **Element states:** an element can give the framework a stored-json check (`ElementDef.state`), which reads every loaded state before `render` and `update` see it; a row that doesn't fit is a `TypeError`, redrawn from the element's home page where it has one. Rock paper scissors, the calculator, the autodelete panel and the quickrank panel use it; rock paper scissors and the autodelete panel turn the checked state into a union (its stage, the open page) with a pure function. What they store is unchanged. Left: the tickets panel's drafts (C); a version for stored states (D).
     - **`HelpData.examples` (D)** is still a bag of optional fields.
-    - **`transport/guilds.ts` `Guild` (A):** its name, owner and member count are optional because an unavailable guild may not have them; one object is updated in place as a guild comes and goes, so a union means replacing it on each change.
+    - **`transport/guilds.ts` `Guild` stays as it is (A, decided):** its name, owner and member count are optional because READY lists unavailable guilds without them; one object is updated in place as a guild comes and goes (so a union would mean replacing it on each change), and the accessors already answer undefined for an unknown value.
 
 5. **Performance and resource hygiene.** Checked: the settings cache, collectors and in-memory timed events are bounded or expire, hot paths read cached settings, the startup reconciliation and timed-event cancels are batched, and the retention deletes use indexes. Left:
     - `games/random-word/` keeps every trophy winner's count in a map until a restart (by design, but unbounded).
-    - db-stats reads the stored settings of every server that set something every 15 minutes to count features (each feature says how, `Feature.setupCounts`). A SQL count per feature would need the JSON functions of both SQLite and Postgres.
+    - db-stats reads the stored settings of every server that set something every 15 minutes to count features (each feature says how, `Feature.setupCounts`). Kept (A, decided): it is one query in one process, over the servers that changed a setting only, and a SQL count per feature would need each feature's stored shape written twice, in SQLite's and Postgres's JSON functions.
 
 6. **Discord markdown to HTML twice.** The website draws Discord with the demo's `discord.css` now, but `demo/ui/markdown.ts` and `src/docs/site/html.ts`'s `discordMarkdownToHtml` still both parse Discord markdown (the website's reads DG markers and plain `@names`, the demo's Discord ids). Replacing the help pages' hand-written examples (`{ExampleUserMessage}`, `{ExampleBotMessage}`) with recorded example flows would leave one.
 
@@ -192,7 +178,7 @@ D's share (framework, docs, the bot's own files, tests/harness, tests/unit, test
 - **Framework:**
     - `design.ts` is a feature-level format (welcome, tickets, panels), not framework; it uses raw component and button style numbers throughout.
     - `runtime.ts` imports `guildSettings` from the settings feature (pass it in through `FrameworkDeps`), and `createFramework` is about 400 lines (the `DiscordFacade` could be its own file).
-    - `duration.ts` tokenizes text and slash durations with two loops, and its slash errors are sentences while its text errors are codes.
+    - `duration.ts`'s slash errors are sentences while its text errors are codes.
     - `text.ts`' `TextRegistry` re-indexes `FeatureRegistry.text` for the dispatcher alone; `deleteAfter` keeps `runTextCommand` waiting until the delete.
     - `asking.ts` holds pagination too; `collectors.ts` holds only a factory for `events.ts`' `Collectors`.
     - `Arg.kind` is a free string compared to literals (`"words"` also stands for "takes the rest"); the snowflake pattern is written four ways in `args.ts`.
@@ -238,3 +224,37 @@ Fixed where small (bugs pinned first). Left:
 - **Module-level state and timers:** `tickets/close.ts` `closing` and `tickets/create.ts` `opening`/`created` (each entry goes when its close or open ends, or after 30 s). Making them per-process means building the ticket panel, routes and hooks in a `tickets()` factory, but `settings/home.ts` and `debug/diagnose.ts` import the panel and its command statically: they would need to reach a feature's settings page and command through the feature list (D). `pinbottom/repost.ts` keeps its 5 s windows in a module map for the same reason: the panel's "post it at once" opens the window the message hook then honours (each entry goes when its window ends).
 - **Performance:** the quickrank panel and Give a rank fetch each emoji over REST on every press: guild state (`transport/guilds.ts`) keeps only emoji ids, so it needs their name and animated flag, through `GuildLookup` (A, D).
 - **Docs:** `/arg/role/multiple-found-fuzzy` repeats `multiple-found` (D's `args.ts` links it); `help/catalog.ts` `categoryAnchor` rebuilds the website's heading ids.
+
+## Found in A's second full pass (A's share, round 2)
+
+Fixed where small: the edge's mention cap now counts components v2 text, the proxy refuses
+multipart parts other than `payload_json` and files, the gateway ping ignores shards with no
+heartbeat yet, `botOutranks` uses `lib/role-order`, purge's and emoji unrestrict's wording
+bugs, speedrun's plain-text footer and its crash on a guest's run, a VM test that counted
+migrations from before the squash, and plans that no longer matched the code. Left:
+
+- **Edge (A):**
+    - The mention cap is keyed by the interaction token for interaction responses and follow-ups (`policy.ts` `m.params.channel ?? m.params.token`), so many interactions in one channel are never capped together. The fix needs each interaction's channel from INTERACTION_CREATE (the `InteractionTracker` sees it) handed to the policy.
+    - Join and removal rules are decided twice, in `edge/guilds.ts` (`GuildCounter`) and `transport/guilds.ts` (`GuildState`).
+    - `gateway.ts` `hello`: a process index with no shards (more processes than shards) says hello with none and fails later at `start`; it should be refused at hello.
+    - With several bot processes, each one's @discordjs/rest limits only its own calls, so Discord's global limit isn't shared.
+- **Transport (A):** `edge-gateway.ts` has `shardCount` and `getShardCount()` (@discordjs/core's interface) for one value, and `connect()` throws synchronously without a socket dir but returns a promise otherwise; channel `type` is a plain number, so `ChannelType.GuildText as number` is written in 5 features.
+- **Routes:** `MatchedRoute.params` is a `Record`, which forces an eslint-disable in `policy.ts`; a `Map` would not.
+- **Observability (A):**
+    - `log.ts` `logCommand` is a command helper in the generic log module (its callers are the dispatcher and `framework/interactions.ts`).
+    - `db-stats.ts` `USAGE_METRICS` leaves out `element_stale` and `error_hidden`, though `error_hidden`'s `_30d` rows are written; nothing ties it to `command-usage.ts`' lists. `interpunct_games_active` counts every element, not only games (renaming it breaks dashboards and rules). The configured-features counts have no quickrank or pinbottom (no `setupCounts`).
+    - `report-error.ts` writes `first_seen`/`last_seen` as strings to bigint columns (its row type says string), and increments the count with a cast `knex.raw`; both want a Postgres run to change.
+    - `lib/prometheus.ts`: `inc` is written in both Counter and Gauge, and a counter accepts a negative `by`.
+- **Alerts (A, E3):** `ScrapeTargetDown` (`up{job!="interpunct"}`) also fires with `EdgeDown`; no alert reads the edge's `body` refusals.
+- **Nix:** `dashboards.mts`' run-as-main check compares `import.meta.url` with a hand-built `file://` URL (`pathToFileURL` would escape it); `local-smoke.sh` doesn't set the module's bot-process count or the edge's mention cap.
+- **Features (A):**
+    - purge's Delete fetches 100 messages including its own question, so a count of 100 deletes 99; "Message limit must be between 1 and 100" has no period and says limit where the argument says count.
+    - send reports a non-text channel with the permissions help; its old-name note writes `channels sendMany` by hand (rule 13).
+    - emoji: restrict names the role as `@vip`, unrestrict as a mention; inspect with no roles doesn't say anyone can use it; the emoji CDN URL is built here and in `styles/images.ts`.
+    - Audit log reasons differ: emoji writes `@name`, slowmode `set by <@id>` (a mention doesn't render there).
+    - msgtools imports welcome's `memberMessageEditor` (one feature reaching into another); `write.ts` and `edit.ts` build the same "Message" input; `source.ts` says Read Messages for View Channel.
+    - speedrun: `cut`'s comment says embed fields keep 2000 characters (a title keeps 256); `cardMessage` takes a boolean; two wordings of "not a category of this game"; `isPlace` re-checks what `arg.number({ integer })` and a range would.
+    - logging's removed-command text says "interpunctbot" and "discord policy"; `renamed("settings logging", "log <enable/disable>")` points at commands that only say logging is gone.
+    - `debug setautodeletelimit` accepts fractions and negatives (owner-only).
+    - `diagnose` is plain text with headings where rule 6 wants a layout.
+- **Tests:** channels.test.ts holds pinbottom's tests (C's); `tests/unit/edge/edge-metrics.test.ts` tests `interactions.ts` and `guilds.ts`; `security.test.ts` has a harness test and its own `POST_MSG`; the fake Discord's `effectivePings` reads `content` only, so it can't see a ping in a v2 Text Display (B).

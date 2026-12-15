@@ -27,9 +27,11 @@ describe("errorFingerprint", () => {
 		);
 		expect(close).not.toBe(react);
 		expect(
-			errorFingerprint("TEat2", "x", STACK, { kind: "send_pm" }),
+			errorFingerprint("timed-events", "x", STACK, { kind: "send_pm" }),
 		).not.toBe(
-			errorFingerprint("TEat2", "x", STACK, { kind: "delete_message" }),
+			errorFingerprint("timed-events", "x", STACK, {
+				kind: "delete_message",
+			}),
 		);
 	});
 

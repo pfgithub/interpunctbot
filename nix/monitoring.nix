@@ -24,8 +24,9 @@
 #   - the key is read from a root-only file (gateKeyFile, `INTERPUNCT_GRAFANA_KEY=<key>`,
 #     at least 32 characters) through systemd's EnvironmentFile; without the file, or with a
 #     shorter key, every request is refused. It is never in the repository or the Nix store.
-# Grafana's own login stays on behind it (admin password generated on first start into
-# the secrets directory), with sign-up, anonymous access and basic auth off.
+# Behind it, anyone is an anonymous Grafana Viewer (read-only); Grafana's own login is only
+# for editing (admin password generated on first start into the secrets directory), with
+# sign-up and basic auth off.
 #
 # Secrets (root-only files in services.interpunct.secretsDir, /var/lib/interpunct-secrets):
 #   grafana-gate.env         INTERPUNCT_GRAFANA_KEY=<key>   (owner creates; site closed without it)

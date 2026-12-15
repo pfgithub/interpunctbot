@@ -112,11 +112,11 @@ export class Policy {
 		if (!Array.isArray(roles))
 			return { ok: false, reason: "bad allowed_mentions.roles" };
 
-		const content = typeof msg.content === "string" ? msg.content : "";
+		const text = pingableText(msg);
 		const pingsEveryone =
-			parse.includes("everyone") && /@(everyone|here)/.test(content);
+			parse.includes("everyone") && /@(everyone|here)/.test(text);
 		const pingsRole = roles.some(
-			(r) => typeof r === "string" && content.includes(`<@&${r}>`),
+			(r) => typeof r === "string" && text.includes(`<@&${r}>`),
 		);
 		if (!pingsEveryone && !pingsRole)
 			return { ok: true, pingsDropped: false };
@@ -168,6 +168,19 @@ export function normalizePath(rawPath: string): string | undefined {
 			return undefined;
 	}
 	return p;
+}
+
+/**
+ * The text of a message whose mentions Discord pings: its content and its components
+ * (a components v2 message's Text Displays ping like content). The components go in
+ * whole, as JSON: a mention in a label or a custom_id is counted too, which only errs
+ * towards the cap.
+ */
+function pingableText(msg: Record<string, unknown>): string {
+	const content = typeof msg.content === "string" ? msg.content : "";
+	return msg.components === undefined
+		? content
+		: content + "\n" + JSON.stringify(msg.components);
 }
 
 /** The message in an interaction response; only these two response types carry one. */

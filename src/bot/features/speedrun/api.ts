@@ -15,25 +15,32 @@ type Game = {
 	assets: { [key: string]: { uri: string } | undefined };
 };
 
-type Run = {
+/** A run's place on the leaderboard, and the run. */
+export type Placed = {
 	place: number;
 	run: {
 		weblink: string;
 		comment: string | null;
-		players: { id: string }[];
+		players: ({ rel: "user"; id: string } | Guest)[];
 		times: { primary_t: number };
 	};
 };
 
-type Player = {
-	id: string;
-	names: { international: string };
-	weblink: string;
-	location?: { country: { code: string } };
-};
+/** A runner without a speedrun.com account: a name, and no id or page. */
+type Guest = { rel: "guest"; name: string };
+
+type Player =
+	| {
+			rel: "user";
+			id: string;
+			names: { international: string };
+			weblink: string;
+			location?: { country: { code: string } };
+	  }
+	| Guest;
 
 export type Leaderboard = {
-	runs: Run[];
+	runs: Placed[];
 	category: { data: Category };
 	game: { data: Game };
 	players: { data: Player[] };
