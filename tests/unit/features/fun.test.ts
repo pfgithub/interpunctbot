@@ -1,7 +1,7 @@
-// src/bot/features/fun/names.ts: the name award pads by, when Discord can't give it.
+// src/bot/features/fun/award.ts: the name award pads by, when Discord can't give it.
 
 import { describe, expect, it } from "vitest";
-import { displayName } from "../../../src/bot/features/fun/names";
+import { displayName } from "../../../src/bot/features/fun/award";
 import { testCtx } from "../../../src/bot/framework/testing";
 
 describe("displayName", () => {

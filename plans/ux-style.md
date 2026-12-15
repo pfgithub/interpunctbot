@@ -297,7 +297,7 @@ Product changes (new commands, user install, threads, application emojis) are no
 ### DF8. Timestamps
 
 - **What:** `<t:unix:R>` ("in 5 minutes") and `<t:unix:F>` (date and time), which each reader sees in their own time zone and which count down.
-- **Today:** `fun/info.ts`, `fun/remindme.ts` and `fun/simple.ts`. Ticket autoclose and delete notices, the panel editor ("N ms ago"), autodelete and speedrun write lengths or dates as text.
+- **Today:** `fun/info.ts`, `fun/remindme.ts` and `fun/tools.ts` (time). Ticket autoclose and delete notices, the panel editor ("N ms ago"), autodelete and speedrun write lengths or dates as text.
 - **Rule:**
     - Every moment (when a reminder fires, when a ticket closes or is deleted, when something was last edited, a speedrun's date) is a timestamp: `R` when it is soon or recent, `F` (or `D` for a day) otherwise.
     - A length that is a setting stays as words ("after 1 hour", T9).
