@@ -305,11 +305,33 @@ describe("welcome / goodbye messages", () => {
 		);
 	});
 
-	it("KNOWN BUG: welcome: a message longer than a message holds is saved, and posted cut", async () => {
+	it("welcome: a message longer than a message holds once filled in is refused", async () => {
 		const s = setup();
-		await save(s, "welcome", s.welcome, "a".repeat(2500) + " {Mention}");
-		const { greet } = await join(s, s.welcome);
-		expect(greet.body.content.length).toBeLessThan(2500);
+		const panel = await openPanel(s);
+		const form = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(panel, s.owner, buttonIds(panel, "Edit")[0]!),
+		);
+		const answer = await t.discord.waitForInteractionResponse(
+			t.discord.submitLabelledModal(
+				s.config,
+				s.owner,
+				form.data.custom_id,
+				{
+					channel: { type: 8, values: [s.welcome.id] },
+					message: {
+						type: 4,
+						value: "a".repeat(1990) + " {Mention}",
+					},
+				},
+				{ message: panel },
+			),
+		);
+		expect(t.discord.redact(textOf(answer.data))).toContain(
+			"That's too long: a message holds 2000 characters, and this one comes to 2014 with {Mention} and {Name} filled in. Shorten it.",
+		);
+		await nothingSent(() =>
+			s.guild.addMember(t.discord.createUser("newbie")),
+		);
 	});
 
 	it("welcome: a config stored by the old bot keeps pinging what it mentions", async () => {

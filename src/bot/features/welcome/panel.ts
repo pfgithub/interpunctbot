@@ -58,6 +58,7 @@ import {
 	presserCantPostIn,
 	manageServer,
 	fillMember,
+	tooLongToPost,
 } from "../../framework";
 import { globalConfig } from "../../../config";
 import { loadMemberMessage, saveMemberMessage, type Which } from "./storage";
@@ -336,6 +337,9 @@ function readForm(
 	const box = readBox(ctx.input?.text("message") ?? "", strip);
 	if ("problem" in box) return { problem: box.problem };
 	const { text: message, design } = box;
+	// a plain message is a message's content (a design's texts have more room)
+	const tooLong = design ? undefined : tooLongToPost(message);
+	if (tooLong) return { problem: tooLong };
 	// saved as it is: what's missing shows in the panel
 	const side: Side = {
 		channel,

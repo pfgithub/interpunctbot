@@ -65,6 +65,10 @@ export function ticketText(
 const LOGGED_NOTICE =
 	"Messages sent in this channel will be logged and visible to moderators.";
 
+/** What the first message adds around a plain welcome message, at most: the creator, the notice. */
+export const WELCOME_ADDED =
+	`<@${"0".repeat(20)}>, `.length + 2 + LOGGED_NOTICE.length;
+
 /**
  * The first message in a new ticket: the creator, then the welcome message (or how to
  * set one) with {Mention} and {Name} filled in, then Close and Claim (`controls`) and the

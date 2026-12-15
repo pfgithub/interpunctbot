@@ -1,6 +1,7 @@
 // {Mention} and {Name} in a text members store for the bot to post about a member (a
 // welcome or goodbye message, a ticket's texts), filled in.
 
+import { MAX_CONTENT } from "./limits";
 import { escapeNoPings } from "./markup";
 
 /** Each `key` in `str` replaced by its value; a value can't contain another key's result. */
@@ -33,4 +34,20 @@ export function memberValues(user: { id: string; name?: string }): {
 } {
 	const mention = `<@${user.id}>`;
 	return { mention, name: escapeNoPings(user.name || "") || mention };
+}
+
+/** The longest {Mention} and {Name} can be: a mention, and a 32-character name escaped. */
+const LONGEST_MEMBER = {
+	mention: `<@${"0".repeat(20)}>`,
+	name: "x".repeat(64),
+};
+
+/**
+ * Why `text` won't fit when it's posted as a message's content, with {Mention} and {Name}
+ * filled in and `added` characters the bot puts around it; undefined if it fits.
+ */
+export function tooLongToPost(text: string, added = 0): string | undefined {
+	const length = fillMember(text, LONGEST_MEMBER).length + added;
+	if (length <= MAX_CONTENT) return undefined;
+	return `That's too long: a message holds ${MAX_CONTENT} characters, and this one comes to ${length}${text.includes("{") ? " with {Mention} and {Name} filled in" : ""}. Shorten it.`;
 }

@@ -548,7 +548,7 @@ describe("tickets", () => {
 		).toHaveLength(1);
 	});
 
-	it("KNOWN BUG: a welcome longer than a message holds is saved, and posted cut", async () => {
+	it("a welcome longer than a message holds is refused", async () => {
 		const s = await setup({ stored: {} });
 		const panel = await Panel.open(
 			t.discord,
@@ -557,9 +557,14 @@ describe("tickets", () => {
 			"ip!ticket",
 		);
 		await panel.press("Edit");
-		await panel.submit({ "Welcome message": "c".repeat(2500) });
-		const { header } = await openTicket(s);
-		expect(header.content.length).toBeLessThan(2500);
+		expect(
+			warnings(
+				await panel.submit({ "Welcome message": "c".repeat(2500) }),
+			),
+		).toEqual([
+			"<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2598. Shorten it.",
+		]);
+		expect((await stored(s)).welcome).toBe("Please describe your request.");
 	});
 
 	it("Make one for transcripts hides it from everyone, even when the category is public", async () => {

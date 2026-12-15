@@ -57,9 +57,10 @@ import {
 	type InServer,
 	type Update,
 	presserCantPostIn,
+	tooLongToPost,
 } from "../../framework";
 import { vetStoredText } from "./stored-text";
-import { quoted, staffPingText } from "./messages";
+import { quoted, staffPingText, WELCOME_ADDED } from "./messages";
 import { DEFAULT_DELETE_AFTER_MS } from "./close";
 import { CATEGORY_MAX, createTicket, createTicketButton } from "./create";
 import { DISABLE_ASK, disableConfirmation, turnTicketsOff } from "./disable";
@@ -841,6 +842,10 @@ async function setWelcome(
 		WELCOME_BLOCKS,
 	);
 	if ("problem" in box) return { response: warn(box.problem) };
+	const tooLong = box.design
+		? undefined
+		: tooLongToPost(box.text, WELCOME_ADDED);
+	if (tooLong) return { response: warn(tooLong) };
 	const mentions = box.text
 		? vetStoredText(ctx, box.text, "the welcome message").mentions
 		: undefined;
@@ -959,6 +964,8 @@ async function postButton(
 	const label = ctx.input.text("label").trim() || "Open a ticket";
 	const box = readBox(ctx.input.text("text"), (t) => t, ["open"]);
 	if ("problem" in box) return { response: warn(box.problem) };
+	const tooLong = box.design ? undefined : tooLongToPost(box.text);
+	if (tooLong) return { response: warn(tooLong) };
 	if (!channel) return {};
 	const notYours = presserCantPostIn(ctx, channel);
 	if (notYours) return { response: warn(notYours + ".") };

@@ -37,6 +37,7 @@ import {
 	type Response,
 	cantPostIn,
 	presserCantPostIn,
+	tooLongToPost,
 	manageServer,
 } from "../../framework";
 import { forgetLastPost, repost } from "./repost";
@@ -239,6 +240,8 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 		});
 		if ("problem" in box) return { response: warn(box.problem) };
 		if (!box.text) return { response: warn("Write the message to keep.") };
+		const tooLong = box.design ? undefined : tooLongToPost(box.text);
+		if (tooLong) return { response: warn(tooLong) };
 		if (pin && pin.channel !== channel) await stop(ctx, pin.channel);
 		await updatePinbottom(guildId, channel, (p) => {
 			p.message = box.text;
