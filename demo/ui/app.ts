@@ -518,7 +518,7 @@ function renderDraft(i: number, s: SideState): void {
 							options?: Record<string, unknown>;
 						},
 						s.names,
-						optionPrefix,
+						(name, option) => optionPrefix(name, option, i),
 					),
 				);
 	if (box.innerHTML !== html) box.innerHTML = html;
@@ -546,8 +546,8 @@ function until(cond: () => boolean): Promise<void> {
 	);
 }
 
-/** The slash commands as Discord's command list shows them: "ticket", "command add", … */
-function commandList(): { name: string; description: string }[] {
+/** Side `side`'s slash commands as Discord's command list shows them: "ticket", "command add", … */
+function commandList(side: number): { name: string; description: string }[] {
 	const out: { name: string; description: string }[] = [];
 	const walk = (path: string, defs: OptionDef[], description: string) => {
 		const subs = defs.filter(
@@ -559,7 +559,7 @@ function commandList(): { name: string; description: string }[] {
 		for (const o of subs)
 			walk(`${path} ${o.name}`, o.options ?? [], o.description ?? "");
 	};
-	for (const c of slashCommands())
+	for (const c of slashCommands(side))
 		walk(c.name, c.options ?? [], c.description ?? "");
 	return out;
 }
@@ -688,8 +688,9 @@ async function playMove(move: {
 				messages: visible(move.side),
 				names: side.names,
 				signal: ctrl.signal,
-				optionPrefix,
-				commands: commandList(),
+				optionPrefix: (name, option) =>
+					optionPrefix(name, option, move.side),
+				commands: commandList(move.side),
 				ui: {
 					selectMenu: selectPopover,
 					reactionPicker: (el) => reactionPopover(el),
@@ -1252,7 +1253,7 @@ function messageMenu(
 	const id = el.dataset.id ?? el.dataset.msg!;
 	const msg = message(i, id);
 	if (!msg) return null;
-	const cmds = state!.commands.filter((c) => c.type === 3);
+	const cmds = sideAt(i).commands.filter((c) => c.type === 3);
 	const p = $("#popover");
 	p.classList.add("bare");
 	p.innerHTML = `<div class="context-menu">${
@@ -1356,10 +1357,10 @@ function toast(text: string): void {
 
 // ---------------------------------------------------------------- slash commands
 
-/** "#" for a slash command's channel option, "@" for a user, role or mentionable one. */
-function optionPrefix(slashName: string, option: string): string {
+/** "#" for side `side`'s slash command's channel option, "@" for a user, role or mentionable one. */
+function optionPrefix(slashName: string, option: string, side: number): string {
 	const [name, ...path] = slashName.split(" ");
-	const cmd = slashCommands().find((c) => c.name === name);
+	const cmd = slashCommands(side).find((c) => c.name === name);
 	if (!cmd) return "";
 	try {
 		const t = optionsAt(cmd, path).find((o) => o.name === option)?.type;
@@ -1373,8 +1374,14 @@ function optionPrefix(slashName: string, option: string): string {
 	}
 }
 
-function slashCommands() {
-	return state!.commands.filter((c) => (c.type ?? 1) === 1);
+/** The side the chat box is in: the slash commands it offers are that side's bot's. */
+function composerSide(): number {
+	return Math.max(docked, 0);
+}
+
+/** Side `side`'s bot's slash commands (the chat box's side by default). */
+function slashCommands(side = composerSide()) {
+	return sideAt(side).commands.filter((c) => (c.type ?? 1) === 1);
 }
 
 function renderSuggestions(): void {
@@ -1444,7 +1451,7 @@ function renderSlashForm(): void {
 	}
 	const cmd = slashCommands().find((c) => c.name === slash!.name);
 	if (!cmd) return;
-	const s = sideAt(0);
+	const s = sideAt(composerSide());
 	let defs: OptionDef[];
 	try {
 		defs = optionsAt(cmd, slash.path);
@@ -1506,6 +1513,7 @@ function autocomplete(input: HTMLInputElement): void {
 		send({
 			type: "autocomplete",
 			id,
+			side: composerSide(),
 			as: me,
 			in: channelKey,
 			command: slash.name,
@@ -1834,7 +1842,7 @@ function adoptDraft(i: number): void {
 						options?: Record<string, unknown>;
 					},
 					s.names,
-					optionPrefix,
+					(command, option) => optionPrefix(command, option, i),
 				).map(([k, v]) => [k, v.replace(/^[#@]/, "")]),
 			),
 		};

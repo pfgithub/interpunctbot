@@ -75,6 +75,8 @@ export type SideState = {
 	busy: boolean;
 	/** the user and channel a flow step without `as` or `in` uses */
 	current?: { as: string; in: string };
+	/** application commands this side's bot registered (slash: type 1, message: type 3) */
+	commands: SlashCommandDef[];
 };
 
 export type FlowInfo = { file: string; name: string; description?: string };
@@ -126,8 +128,6 @@ export type DemoState = {
 		/** seeking (moves run without animations until `ran` is this) */
 		seeking?: number;
 	};
-	/** application commands the bot registered (slash: type 1, message: type 3) */
-	commands: SlashCommandDef[];
 	latency: { restMs: number; gatewayMs: number };
 	/** what was done in the UI since the world was built, as flow steps */
 	recorded: Step[];
@@ -147,6 +147,8 @@ export type ClientMessage =
 	| {
 			type: "autocomplete";
 			id: number;
+			/** the side whose bot answers */
+			side: number;
 			as: string;
 			in: string;
 			command: string;

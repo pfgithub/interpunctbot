@@ -125,6 +125,7 @@ class Side {
 			log: this.log,
 			results: this.results,
 			busy: this.busy,
+			commands: [...this.discord.registeredCommands.values()],
 			...(this.session?.current.as
 				? { current: { ...this.session.current } }
 				: {}),
@@ -475,7 +476,7 @@ export class Demo {
 	private async autocomplete(
 		m: Extract<ClientMessage, { type: "autocomplete" }>,
 	): Promise<ServerMessage> {
-		const side = this.sides.find((s) => s.session);
+		const side = this.sides[m.side];
 		const s = side?.session;
 		if (!side || !s) return { type: "autocomplete", id: m.id, choices: [] };
 		try {
@@ -512,7 +513,6 @@ export class Demo {
 	}
 
 	state(): DemoState {
-		const first = this.sides.find((s) => s.session);
 		return {
 			sides: this.sides.map((s) => s.state()),
 			users:
@@ -553,9 +553,6 @@ export class Demo {
 					? { seeking: this.seeking }
 					: {}),
 			},
-			commands: first
-				? [...first.discord.registeredCommands.values()]
-				: [],
 			latency: this.latency,
 			recorded: this.recorded,
 			world: this.flow.world ?? DEFAULT_WORLD,
