@@ -213,6 +213,9 @@ export function dgToSite(text: string): string {
 				return "\n" + args.map((a) => "- " + a.safe).join("\n") + "\n";
 			case "Command":
 				return commandHTML(raw(0), args[1]?.raw);
+			case "SlashMention":
+				// the command in code style, linked to its page (as in dg.ts)
+				return dgToMD("{SlashMention|" + raw(0) + "}");
 			case "Interpunct":
 				return MENTION + "@inter·punct" + MENTION_END;
 			case "Perm":
