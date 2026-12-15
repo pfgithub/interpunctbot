@@ -119,6 +119,28 @@ export function sharedIdentifyThrottler(): (
 	};
 }
 
+/** What every bot connection of one relay shares (createGatewayRelay builds it). */
+type Relay = {
+	log: Logger;
+	token: string;
+	rest: REST;
+	interactions: InteractionTracker;
+	guilds: GuildCounter;
+	/** shard ids that a connected bot owns */
+	owned: Set<number>;
+	/** member requests (op 8) per guild */
+	memberRequests: RateWindows;
+	/** The shard count, asked once per edge process (or INTERPUNCT_TOTAL_SHARDS). */
+	loadShardCount: () => Promise<number>;
+	refreshSessionBudget: () => void;
+	/** one identify queue for every bot process (max_concurrency is per bot, not per connection) */
+	identifyThrottler: ReturnType<typeof sharedIdentifyThrottler>;
+	/** A bot message the relay won't pass on: logged and counted, the connection stays. */
+	refuse: (reason: string) => void;
+	/** A bot process connected (1) or left (-1). */
+	connections: (change: 1 | -1) => void;
+};
+
 export function createGatewayRelay(opts: GatewayRelayOptions): {
 	server: net.Server;
 } {
@@ -176,286 +198,326 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 		});
 		return (shardCount = asked);
 	};
-	// one identify queue for every bot process (max_concurrency is per bot, not per connection)
-	const identifyThrottler = sharedIdentifyThrottler();
-	/** shard ids that a connected bot owns */
-	const owned = new Set<number>();
-
-	const refuse = (reason: string) => {
-		log.warn("refused a bot message", { reason });
-		testEvent({ event: "edgeRefused", where: "gateway", reason });
-		metrics.refusedGateway();
-	};
-
-	const server = net.createServer((sock) => {
-		connections++;
-		metrics.botConnections.set({}, connections);
-		let manager: WebSocketManager | undefined;
-		let shardIds: number[] = [];
-		let intents = 0;
-		let closed = false;
-		// Backpressure: when the bot falls behind (a burst of GUILD_CREATEs at identify), stop
-		// reading the shards' sockets until it catches up, so the burst waits in the kernel's
-		// TCP buffers (as it did when the bot ran the shards) instead of this process's memory.
-		let paused = false;
-		const write = (msg: EdgeToBot) => {
-			if (closed) return;
-			if (!sock.write(JSON.stringify(msg) + "\n") && !paused && manager) {
-				paused = true;
-				metrics.backpressurePauses.inc();
-				setShardsPaused(manager, true);
-				sock.once("drain", () => {
-					paused = false;
-					if (manager) setShardsPaused(manager, false);
-				});
-			}
-		};
-		const fail = (why: string) => {
-			log.warn("closed a broken bot connection", { reason: why });
-			testEvent({ event: "edgeClosedBotConnection", reason: why });
+	const relay: Relay = {
+		log,
+		token: opts.token,
+		rest,
+		interactions,
+		guilds,
+		owned: new Set<number>(),
+		memberRequests,
+		loadShardCount,
+		refreshSessionBudget,
+		identifyThrottler: sharedIdentifyThrottler(),
+		refuse: (reason) => {
+			log.warn("refused a bot message", { reason });
+			testEvent({ event: "edgeRefused", where: "gateway", reason });
 			metrics.refusedGateway();
-			sock.destroy();
-		};
-
-		let buf = "";
-		sock.setEncoding("utf8");
-		sock.on("data", (chunk: string) => {
-			buf += chunk;
-			if (buf.length > MAX_LINE && !buf.includes("\n"))
-				return fail("line too long");
-			let nl: number;
-			while ((nl = buf.indexOf("\n")) >= 0) {
-				const line = buf.slice(0, nl);
-				buf = buf.slice(nl + 1);
-				let msg: unknown;
-				try {
-					msg = JSON.parse(line);
-				} catch {
-					return fail("bad json");
-				}
-				handle(msg).catch((e: unknown) =>
-					fail(e instanceof Error ? e.message : String(e)),
-				);
-			}
-		});
-		sock.on("error", () => sock.destroy());
-		sock.on("close", () => {
-			closed = true;
-			connections--;
+		},
+		connections: (change) => {
+			connections += change;
 			metrics.botConnections.set({}, connections);
-			for (const id of shardIds) {
-				metrics.shardReady.set({ shard: String(id) }, 0);
-				guilds.forgetShard(id);
-				owned.delete(id);
-			}
-			if (manager) {
-				log.info("bot process left, closing its shards", {
-					shards: shardIds.join(","),
-				});
-				testEvent({ event: "edgeBotLeft", shards: shardIds });
-				Promise.resolve(
-					manager.destroy({
-						code: 1000,
-						reason: "bot process disconnected",
-					}),
-				).catch((e: unknown) =>
-					log.warn("closing the shards failed", { err: e }),
-				);
-				manager = undefined;
-			}
-		});
-
-		async function handle(raw: unknown): Promise<void> {
-			if (typeof raw !== "object" || raw == null)
-				throw new Error("bad message");
-			const msg = raw as BotMessage;
-			if (msg.t === "hello") return hello(msg);
-			if (msg.t === "start") return start(msg);
-			if (msg.t === "send") return send(msg);
-			throw new Error("unknown message");
-		}
-
-		/** Gives the process its shards: those with id % processes == its index. */
-		async function hello(msg: BotMessage): Promise<void> {
-			if (shardIds.length) throw new Error("hello twice");
-			const { process: index, processes } = msg;
-			if (
-				!isInteger(processes) ||
-				!isInteger(index) ||
-				processes < 1 ||
-				index < 0 ||
-				index >= processes
-			)
-				throw new Error("bad process index");
-			if (!isInteger(msg.intents) || (msg.intents & ~INTENTS) !== 0)
-				throw new Error("intents not allowed");
-			intents = msg.intents;
-			const count = await loadShardCount();
-			// the process may have left while Discord answered; it must not claim shards then
-			if (closed) return;
-			const ids = [...Array(count).keys()].filter(
-				(id) => id % processes === index,
-			);
-			const taken = ids.filter((id) => owned.has(id));
-			if (taken.length)
-				throw new Error(
-					`shard(s) ${taken.join(",")} already have a bot process`,
-				);
-			for (const id of ids) owned.add(id);
-			shardIds = ids;
-			write({ t: "hello", shardCount: count, shardIds: ids });
-		}
-
-		/** Connects the process's shards and relays their events. */
-		async function start(msg: BotMessage): Promise<void> {
-			if (!shardIds.length || manager)
-				throw new Error("start out of order");
-			let presence: GatewayPresenceUpdateData | null = null;
-			if (msg.presence != null) {
-				const checked = checkPresence(msg.presence);
-				if (!checked.ok) throw new Error(checked.reason);
-				presence = checked.value;
-			}
-			const count = await loadShardCount();
-			const m = new WebSocketManager({
-				token: opts.token,
-				intents,
-				rest,
-				shardCount: count,
-				shardIds,
-				initialPresence: presence,
-				buildIdentifyThrottler: identifyThrottler,
-			});
-			manager = m;
-			m.on(WebSocketShardEvents.Dispatch, (data, shardId) => {
-				guilds.dispatch(shardId, data.t, data.d);
-				if (data.t === GatewayDispatchEvents.InteractionCreate)
-					interactions.received(data.d);
-				write({
-					t: "event",
-					event: "dispatch",
-					shard: shardId,
-					data,
-				});
-			});
-			m.on(WebSocketShardEvents.Ready, (data, shardId) => {
-				metrics.shardReady.set({ shard: String(shardId) }, 1);
-				metrics.shardEvents.inc({
-					shard: String(shardId),
-					event: "ready",
-				});
-				write({ t: "event", event: "ready", shard: shardId, data });
-			});
-			m.on(WebSocketShardEvents.Hello, (shardId) =>
-				write({ t: "event", event: "hello", shard: shardId }),
-			);
-			m.on(WebSocketShardEvents.Resumed, (shardId) => {
-				metrics.shardReady.set({ shard: String(shardId) }, 1);
-				metrics.shardEvents.inc({
-					shard: String(shardId),
-					event: "resumed",
-				});
-				write({ t: "event", event: "resumed", shard: shardId });
-			});
-			m.on(WebSocketShardEvents.Closed, (code, shardId) => {
-				metrics.shardReady.set({ shard: String(shardId) }, 0);
-				metrics.shardEvents.inc({
-					shard: String(shardId),
-					event: "closed",
-				});
-				log.info("shard closed", { shard: shardId, code });
-				write({
-					t: "event",
-					event: "closed",
-					shard: shardId,
-					code,
-				});
-			});
-			m.on(
-				WebSocketShardEvents.HeartbeatComplete,
-				({ latency, heartbeatAt, ackAt }, shardId) => {
-					metrics.shardPing.set(
-						{ shard: String(shardId) },
-						latency / 1000,
-					);
-					write({
-						t: "event",
-						event: "heartbeat",
-						shard: shardId,
-						latency,
-						heartbeatAt,
-						ackAt,
-					});
-				},
-			);
-			const relayError = (error: Error, shardId: number) => {
-				log.warn("shard error", { shard: shardId, err: error });
-				write({
-					t: "event",
-					event: "error",
-					shard: shardId,
-					message: error.message,
-				});
-			};
-			m.on(WebSocketShardEvents.Error, relayError);
-			// websocket errors: a network error only makes the shard reconnect (it isn't
-			// relayed); any other is relayed like the shard's own errors
-			m.on(WebSocketShardEvents.SocketError, (error, shardId) => {
-				const code = (error as { code?: unknown }).code;
-				if (typeof code === "string" && NETWORK_ERROR_CODES.has(code))
-					return;
-				relayError(error, shardId);
-			});
-			log.info("starting shards", {
-				shards: shardIds.join(","),
-				of: count,
-			});
-			await m.connect();
-			// the identifies just used come off the budget
-			refreshSessionBudget();
-			write({ t: "started" });
-		}
-
-		/** Passes a presence update or a member request on to one of the process's shards. */
-		async function send(msg: BotMessage): Promise<void> {
-			const shard = msg.shard;
-			if (!manager || !isInteger(shard) || !shardIds.includes(shard))
-				throw new Error("send to a shard this bot doesn't have");
-			if (typeof msg.d !== "object" || msg.d == null)
-				throw new Error("bad payload");
-			// every field of d is checked (./payload-checks.ts); only the checked copy is sent
-			const payload = msg.d as { op?: unknown; d?: unknown };
-			if (payload.op === GatewayOpcodes.PresenceUpdate) {
-				const presence = checkPresence(payload.d);
-				if (!presence.ok) return refuse(presence.reason);
-				await manager.send(shard, {
-					op: GatewayOpcodes.PresenceUpdate,
-					d: presence.value,
-				});
-			} else if (payload.op === GatewayOpcodes.RequestGuildMembers) {
-				const request = checkMemberRequest(payload.d);
-				if (!request.ok) return refuse(request.reason);
-				if (
-					!memberRequests.take(
-						request.value.guild_id,
-						MEMBER_REQUESTS_PER_MINUTE,
-						60_000,
-						Date.now(),
-					)
-				)
-					return refuse("member request cap");
-				await manager.send(shard, {
-					op: GatewayOpcodes.RequestGuildMembers,
-					d: request.value,
-				});
-			} else {
-				refuse("opcode " + Number(payload.op));
-			}
-		}
+		},
+	};
+	const server = net.createServer((sock) => {
+		new BotConnection(sock, relay);
 	});
 	server.on("close", () => {
 		for (const t of timers) clearInterval(t);
 		guilds.close();
 	});
 	return { server };
+}
+
+/**
+ * One bot process's connection to the relay: its hello, its shards and their events, and
+ * what it sends them, until it disconnects (which closes its shards).
+ */
+class BotConnection {
+	private manager: WebSocketManager | undefined;
+	private shardIds: number[] = [];
+	private intents = 0;
+	private closed = false;
+	// Backpressure: when the bot falls behind (a burst of GUILD_CREATEs at identify), stop
+	// reading the shards' sockets until it catches up, so the burst waits in the kernel's
+	// TCP buffers (as it did when the bot ran the shards) instead of this process's memory.
+	private paused = false;
+	private buf = "";
+
+	constructor(
+		private readonly sock: net.Socket,
+		private readonly relay: Relay,
+	) {
+		relay.connections(1);
+		sock.setEncoding("utf8");
+		sock.on("data", (chunk: string) => this.received(chunk));
+		sock.on("error", () => sock.destroy());
+		sock.on("close", () => this.closedByBot());
+	}
+
+	/** Sends the bot process a message, pausing the shards while its socket is full. */
+	private readonly write = (msg: EdgeToBot): void => {
+		if (this.closed) return;
+		const { sock, manager } = this;
+		if (
+			!sock.write(JSON.stringify(msg) + "\n") &&
+			!this.paused &&
+			manager
+		) {
+			this.paused = true;
+			metrics.backpressurePauses.inc();
+			setShardsPaused(manager, true);
+			sock.once("drain", () => {
+				this.paused = false;
+				if (this.manager) setShardsPaused(this.manager, false);
+			});
+		}
+	};
+
+	/** Closes a connection that broke the protocol. */
+	private fail(why: string): void {
+		this.relay.log.warn("closed a broken bot connection", { reason: why });
+		testEvent({ event: "edgeClosedBotConnection", reason: why });
+		metrics.refusedGateway();
+		this.sock.destroy();
+	}
+
+	/** Newline-delimited JSON: each whole line is a message. */
+	private received(chunk: string): void {
+		this.buf += chunk;
+		if (this.buf.length > MAX_LINE && !this.buf.includes("\n"))
+			return this.fail("line too long");
+		let nl: number;
+		while ((nl = this.buf.indexOf("\n")) >= 0) {
+			const line = this.buf.slice(0, nl);
+			this.buf = this.buf.slice(nl + 1);
+			let msg: unknown;
+			try {
+				msg = JSON.parse(line);
+			} catch {
+				return this.fail("bad json");
+			}
+			this.handle(msg).catch((e: unknown) =>
+				this.fail(e instanceof Error ? e.message : String(e)),
+			);
+		}
+	}
+
+	/** The bot process left: its shards are freed and closed. */
+	private closedByBot(): void {
+		const { relay, shardIds } = this;
+		this.closed = true;
+		relay.connections(-1);
+		for (const id of shardIds) {
+			metrics.shardReady.set({ shard: String(id) }, 0);
+			relay.guilds.forgetShard(id);
+			relay.owned.delete(id);
+		}
+		const manager = this.manager;
+		if (!manager) return;
+		relay.log.info("bot process left, closing its shards", {
+			shards: shardIds.join(","),
+		});
+		testEvent({ event: "edgeBotLeft", shards: shardIds });
+		Promise.resolve(
+			manager.destroy({ code: 1000, reason: "bot process disconnected" }),
+		).catch((e: unknown) =>
+			relay.log.warn("closing the shards failed", { err: e }),
+		);
+		this.manager = undefined;
+	}
+
+	private async handle(raw: unknown): Promise<void> {
+		if (typeof raw !== "object" || raw == null)
+			throw new Error("bad message");
+		const msg = raw as BotMessage;
+		if (msg.t === "hello") return this.hello(msg);
+		if (msg.t === "start") return this.start(msg);
+		if (msg.t === "send") return this.send(msg);
+		throw new Error("unknown message");
+	}
+
+	/** Gives the process its shards: those with id % processes == its index. */
+	private async hello(msg: BotMessage): Promise<void> {
+		if (this.shardIds.length) throw new Error("hello twice");
+		const { process: index, processes } = msg;
+		if (
+			!isInteger(processes) ||
+			!isInteger(index) ||
+			processes < 1 ||
+			index < 0 ||
+			index >= processes
+		)
+			throw new Error("bad process index");
+		if (!isInteger(msg.intents) || (msg.intents & ~INTENTS) !== 0)
+			throw new Error("intents not allowed");
+		this.intents = msg.intents;
+		const count = await this.relay.loadShardCount();
+		// the process may have left while Discord answered; it must not claim shards then
+		if (this.closed) return;
+		const ids = [...Array(count).keys()].filter(
+			(id) => id % processes === index,
+		);
+		const { owned } = this.relay;
+		const taken = ids.filter((id) => owned.has(id));
+		if (taken.length)
+			throw new Error(
+				`shard(s) ${taken.join(",")} already have a bot process`,
+			);
+		for (const id of ids) owned.add(id);
+		this.shardIds = ids;
+		this.write({ t: "hello", shardCount: count, shardIds: ids });
+	}
+
+	/** Connects the process's shards and relays their events. */
+	private async start(msg: BotMessage): Promise<void> {
+		const { relay, shardIds } = this;
+		if (!shardIds.length || this.manager)
+			throw new Error("start out of order");
+		let presence: GatewayPresenceUpdateData | null = null;
+		if (msg.presence != null) {
+			const checked = checkPresence(msg.presence);
+			if (!checked.ok) throw new Error(checked.reason);
+			presence = checked.value;
+		}
+		const count = await relay.loadShardCount();
+		const m = new WebSocketManager({
+			token: relay.token,
+			intents: this.intents,
+			rest: relay.rest,
+			shardCount: count,
+			shardIds,
+			initialPresence: presence,
+			buildIdentifyThrottler: relay.identifyThrottler,
+		});
+		this.manager = m;
+		relayShardEvents(m, relay, this.write);
+		relay.log.info("starting shards", {
+			shards: shardIds.join(","),
+			of: count,
+		});
+		await m.connect();
+		// the identifies just used come off the budget
+		relay.refreshSessionBudget();
+		this.write({ t: "started" });
+	}
+
+	/** Passes a presence update or a member request on to one of the process's shards. */
+	private async send(msg: BotMessage): Promise<void> {
+		const { relay, manager } = this;
+		const shard = msg.shard;
+		if (!manager || !isInteger(shard) || !this.shardIds.includes(shard))
+			throw new Error("send to a shard this bot doesn't have");
+		if (typeof msg.d !== "object" || msg.d == null)
+			throw new Error("bad payload");
+		// every field of d is checked (./payload-checks.ts); only the checked copy is sent
+		const payload = msg.d as { op?: unknown; d?: unknown };
+		if (payload.op === GatewayOpcodes.PresenceUpdate) {
+			const presence = checkPresence(payload.d);
+			if (!presence.ok) return relay.refuse(presence.reason);
+			await manager.send(shard, {
+				op: GatewayOpcodes.PresenceUpdate,
+				d: presence.value,
+			});
+		} else if (payload.op === GatewayOpcodes.RequestGuildMembers) {
+			const request = checkMemberRequest(payload.d);
+			if (!request.ok) return relay.refuse(request.reason);
+			const allowed = relay.memberRequests.take(
+				request.value.guild_id,
+				MEMBER_REQUESTS_PER_MINUTE,
+				60_000,
+				Date.now(),
+			);
+			if (!allowed) return relay.refuse("member request cap");
+			await manager.send(shard, {
+				op: GatewayOpcodes.RequestGuildMembers,
+				d: request.value,
+			});
+		} else {
+			relay.refuse("opcode " + Number(payload.op));
+		}
+	}
+}
+
+/** Relays the shards' events to the bot process, and counts them in the metrics. */
+function relayShardEvents(
+	m: WebSocketManager,
+	relay: Relay,
+	write: (msg: EdgeToBot) => void,
+): void {
+	m.on(WebSocketShardEvents.Dispatch, (data, shardId) => {
+		relay.guilds.dispatch(shardId, data.t, data.d);
+		if (data.t === GatewayDispatchEvents.InteractionCreate)
+			relay.interactions.received(data.d);
+		write({
+			t: "event",
+			event: "dispatch",
+			shard: shardId,
+			data,
+		});
+	});
+	m.on(WebSocketShardEvents.Ready, (data, shardId) => {
+		metrics.shardReady.set({ shard: String(shardId) }, 1);
+		metrics.shardEvents.inc({
+			shard: String(shardId),
+			event: "ready",
+		});
+		write({ t: "event", event: "ready", shard: shardId, data });
+	});
+	m.on(WebSocketShardEvents.Hello, (shardId) =>
+		write({ t: "event", event: "hello", shard: shardId }),
+	);
+	m.on(WebSocketShardEvents.Resumed, (shardId) => {
+		metrics.shardReady.set({ shard: String(shardId) }, 1);
+		metrics.shardEvents.inc({
+			shard: String(shardId),
+			event: "resumed",
+		});
+		write({ t: "event", event: "resumed", shard: shardId });
+	});
+	m.on(WebSocketShardEvents.Closed, (code, shardId) => {
+		metrics.shardReady.set({ shard: String(shardId) }, 0);
+		metrics.shardEvents.inc({
+			shard: String(shardId),
+			event: "closed",
+		});
+		relay.log.info("shard closed", { shard: shardId, code });
+		write({
+			t: "event",
+			event: "closed",
+			shard: shardId,
+			code,
+		});
+	});
+	m.on(
+		WebSocketShardEvents.HeartbeatComplete,
+		({ latency, heartbeatAt, ackAt }, shardId) => {
+			metrics.shardPing.set({ shard: String(shardId) }, latency / 1000);
+			write({
+				t: "event",
+				event: "heartbeat",
+				shard: shardId,
+				latency,
+				heartbeatAt,
+				ackAt,
+			});
+		},
+	);
+	const relayError = (error: Error, shardId: number) => {
+		relay.log.warn("shard error", { shard: shardId, err: error });
+		write({
+			t: "event",
+			event: "error",
+			shard: shardId,
+			message: error.message,
+		});
+	};
+	m.on(WebSocketShardEvents.Error, relayError);
+	// websocket errors: a network error only makes the shard reconnect (it isn't
+	// relayed); any other is relayed like the shard's own errors
+	m.on(WebSocketShardEvents.SocketError, (error, shardId) => {
+		const code = (error as { code?: unknown }).code;
+		if (typeof code === "string" && NETWORK_ERROR_CODES.has(code)) return;
+		relayError(error, shardId);
+	});
 }

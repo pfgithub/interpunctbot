@@ -6,7 +6,7 @@ import { hasTicketSettings } from "../tickets/storage";
 export { hasTicketSettings };
 
 /** Sets the guild's autodelete rule limit; returns the limit it had before. */
-export async function setAutodeleteLimit(
+export async function saveAutodeleteLimit(
 	guildId: string,
 	limit: number,
 ): Promise<{ old: number }> {

@@ -224,7 +224,10 @@ describe("speedrun", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> Usage: \`speedrun set https://speedrun.com/mygame My Category\`",
+				  "<@<user:owner>>, <:error:0> Give the game's speedrun.com page, then a category.
+				Usage: \`ip!speedrun set <game link> <category>\`
+				For example: \`ip!speedrun set https://www.speedrun.com/celeste any%\`
+				[Help: speedrun set](<https://interpunct.info/help/speedrun/set>)",
 				]
 			`);
 			expect(

@@ -105,7 +105,7 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!settings prefix"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!settings prefix\` has a new home. Open \`ip!settings\`, then **General**.",
+				  "<@<user:owner>>, \`ip!settings prefix\` has a new home. Open </settings:<id>>, then **General**.",
 				]
 			`);
 		expect(await run(s.general, s.owner, "ip!spacechannels"))
@@ -123,7 +123,7 @@ describe("misc commands", () => {
 				[
 				  "<@<user:owner>>, <:error:0> The command \`ip!channels spacing\` has been removed as part of inter·punct bot version 3.0.
 
-				Unfortunately, discord has removed the ability for bots to put spaces in channel names.	
+				Unfortunately, discord has removed the ability for bots to put spaces in channel names.
 				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 				]
 			`);
@@ -132,7 +132,7 @@ describe("misc commands", () => {
 				[
 				  "<@<user:owner>>, <:error:0> The command \`ip!settings permreplacements\` has been removed as part of inter·punct bot version 3.0.
 
-				Permreplacements were never tested and probably didn't work.	
+				Permreplacements were never tested and probably didn't work.
 				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 				]
 			`);
@@ -141,7 +141,7 @@ describe("misc commands", () => {
 				[
 				  "<@<user:owner>>, <:error:0> The command \`ip!vote\` has been removed.
 
-				Discord has built-in polls now: use the + button next to the message box, then Create Poll.	
+				Discord has built-in polls now: use the + button next to the message box, then Create Poll.
 				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 				]
 			`);
@@ -150,7 +150,7 @@ describe("misc commands", () => {
 				[
 				  "<@<user:owner>>, <:error:0> The command \`ip!vote2\` has been removed.
 
-				Discord has built-in polls now: use the + button next to the message box, then Create Poll.	
+				Discord has built-in polls now: use the + button next to the message box, then Create Poll.
 				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 				]
 			`);
@@ -159,7 +159,7 @@ describe("misc commands", () => {
 				[
 				  "<@<user:owner>>, <:error:0> The command \`ip!spyfall\` has been removed.
 
-				It hadn't worked for a long time.	
+				It hadn't worked for a long time.
 				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 				]
 			`);
@@ -193,7 +193,7 @@ describe("misc commands", () => {
 		`);
 		expect(await run(dm, s.member, "ip!purge 5")).toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>, <:error:0> You can only use \`purge\` in a server, not in DMs.",
+			  "<@<user:member>>, <:error:0> You can only use </purge:<id>> in a server, not in DMs.",
 			]
 		`);
 	});
@@ -337,7 +337,7 @@ describe("misc commands", () => {
 			const s = setup();
 			for (const cmd of ["givetext hello", "giveemoji nope"])
 				expect(await run(s.general, s.member, "ip!" + cmd)).toEqual([
-					`<@<user:member>>, \`ip!${cmd.split(" ")[0]}\` has a new home. Messages with buttons are made in one place now: \`ip!panel\`, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**.`,
+					`<@<user:member>>, \`ip!${cmd.split(" ")[0]}\` has a new home. Messages with buttons are made in one place now: </panel:<id>>, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**.`,
 				]);
 			// postmsg (a message-creator code for a long-text prompt) was removed with the codes
 			const [postmsg] = await run(s.general, s.member, "ip!postmsg");

@@ -239,7 +239,7 @@ describe("pinbottom", () => {
 		);
 		const reply = await t.discord.waitForBotMessage(dm, { after: start });
 		expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:0> You can only use \`pinbottom\` in a server, not in DMs."`,
+			`"<@<user:owner>>, <:error:0> You can only use </msgs pinbottom:<id>> in a server, not in DMs."`,
 		);
 	}, 30_000);
 

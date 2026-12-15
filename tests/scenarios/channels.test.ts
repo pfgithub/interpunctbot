@@ -124,7 +124,7 @@ describe("channel management", () => {
 			expect(await run(s.general, s.owner, "ip!purge 0"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> A message limit must be given, such as \`ip!purge 25\`",
+					  "<@<user:owner>>, <:error:0> A message limit must be given, such as </purge:<id>> \`count:25\`",
 					]
 				`);
 			expect(await run(s.general, s.owner, "ip!purge 101"))
@@ -140,7 +140,7 @@ describe("channel management", () => {
 			expect(await run(s.general, s.member, "ip!purge 2"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> You need the **Manage Messages** permission in this channel to use \`ip!purge\`.",
+					  "<@<user:member>>, <:error:0> You need the **Manage Messages** permission in this channel to use </purge:<id>>.",
 					]
 				`);
 		});
@@ -205,7 +205,7 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> You need the **Manage Channels** permission to use \`ip!slowmode set\`.",
+				  "<@<user:member>>, <:error:0> You need the **Manage Channels** permission to use </slowmode set:<id>>.",
 				]
 			`);
 		});
@@ -417,7 +417,7 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> You need the **Manage Server** permission to use \`ip!pinbottom\`.",
+				  "<@<user:member>>, <:error:0> You need the **Manage Server** permission to use </msgs pinbottom:<id>>.",
 				]
 			`);
 		});
@@ -650,7 +650,7 @@ describe("channel management", () => {
 				match: /permissions/,
 			});
 			expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:0> I need the **Manage Messages** permission in this channel to use \`ip!purge\`. Give it to my role in the channel's permissions, then try again."`,
+				`"<@<user:owner>>, <:error:0> I need the **Manage Messages** permission in this channel to use </purge:<id>>. Give it to my role in the channel's permissions, then try again."`,
 			);
 			expect(
 				t.discord

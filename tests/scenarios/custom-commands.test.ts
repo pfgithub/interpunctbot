@@ -122,7 +122,7 @@ describe("custom commands and quote lists", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!command add\` has a new home. Saved replies are added and changed in one place now: \`ip!command\`, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).",
+				  "<@<user:owner>>, \`ip!command add\` has a new home. Saved replies are added and changed in one place now: </command:<id>>, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).",
 				]
 			`);
 			expect(
@@ -154,7 +154,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.owner, "ip!command remove faq"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, \`ip!faq\` is a saved reply: Saved replies are added and changed in one place now: \`ip!command\`, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).",
+					  "<@<user:owner>>, \`ip!faq\` is a saved reply: Saved replies are added and changed in one place now: </command:<id>>, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).",
 					]
 				`);
 			expect(await stored(s.guild.id)).toEqual({
@@ -357,7 +357,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(dm, s.member, "command add x y"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, \`command add\` has a new home. Saved replies are added and changed in one place now: \`command\`, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).",
+					  "<@<user:member>>, \`command add\` has a new home. Saved replies are added and changed in one place now: </command:<id>>, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).",
 					]
 				`);
 			expect(await run(dm, s.member, "lists list"))

@@ -235,24 +235,9 @@ async function doFlush(): Promise<void> {
 		entry.delta = 0;
 	}
 
-	const rollingRows: Row[] = [];
-	const windowDays = Math.min(ROLLING_DAYS, today - processStartDay + 1);
-	for (const { metric, key, lastSeen } of rolling.values()) {
-		for (const [guildId, day] of lastSeen)
-			if (day <= today - ROLLING_DAYS) lastSeen.delete(guildId);
-		rollingRows.push({
-			day: todayStr,
-			process: processIndex,
-			metric: metric + "_30d",
-			key,
-			count: windowDays,
-			guilds: lastSeen.size,
-		});
-	}
-
 	try {
 		await upsert(rows, "add");
-		await upsert(rollingRows, "max");
+		await upsert(rollingRows(today), "max");
 	} catch (e) {
 		// keep the counts for the next attempt
 		for (const t of taken) t.entry.delta += t.delta;
@@ -267,6 +252,26 @@ async function doFlush(): Promise<void> {
 	for (const [id, entry] of entries) {
 		if (entry.day !== todayStr && entry.delta === 0) entries.delete(id);
 	}
+}
+
+/**
+ * The rolling 30-day rows for `today`: per counter, the servers seen in the last 30 days
+ * (fewer while the process is younger), forgetting the servers seen before that.
+ */
+function rollingRows(today: number): Row[] {
+	const windowDays = Math.min(ROLLING_DAYS, today - processStartDay + 1);
+	return [...rolling.values()].map(({ metric, key, lastSeen }) => {
+		for (const [guildId, day] of lastSeen)
+			if (day <= today - ROLLING_DAYS) lastSeen.delete(guildId);
+		return {
+			day: utcDate(today),
+			process: processIndex,
+			metric: metric + "_30d",
+			key,
+			count: windowDays,
+			guilds: lastSeen.size,
+		};
+	});
 }
 
 /** Write the counters now. Flushes run one after another, never concurrently. */

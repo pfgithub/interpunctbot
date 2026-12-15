@@ -150,7 +150,7 @@ describe("autodelete (text)", () => {
 			expect(
 				await say(s.config, s.admin, "ip!autodelete"),
 			).toMatchInlineSnapshot(
-				`"<@<user:admin>>, <:error:0> You need the **Manage Messages** permission to use \`ip!autodelete\`."`,
+				`"<@<user:admin>>, <:error:0> You need the **Manage Messages** permission to use </autodelete:<id>>."`,
 			);
 			expect(
 				await say(s.config, s.channelMod, "ip!autodelete list"),
@@ -197,12 +197,12 @@ describe("autodelete (text)", () => {
 				`!autodelete add 1s channel <#${s.auto.id}>`,
 			),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, \`!autodelete add\` has a new home. Autodelete rules are set up in one place now: \`!autodelete\`, then **Add a rule**, or **Edit** on a rule to change or remove it."`,
+			`"<@<user:owner>>, \`!autodelete add\` has a new home. Autodelete rules are set up in one place now: </autodelete:<id>>, then **Add a rule**, or **Edit** on a rule to change or remove it."`,
 		);
 		expect(
 			await say(s.config, s.owner, "!autodelete remove 1"),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, \`!autodelete remove\` has a new home. Autodelete rules are set up in one place now: \`!autodelete\`, then **Add a rule**, or **Edit** on a rule to change or remove it."`,
+			`"<@<user:owner>>, \`!autodelete remove\` has a new home. Autodelete rules are set up in one place now: </autodelete:<id>>, then **Add a rule**, or **Edit** on a rule to change or remove it."`,
 		);
 		expect(await storedRules(s.guild.id)).toEqual([]);
 	});
@@ -212,17 +212,17 @@ describe("autodelete (text)", () => {
 		await s.deliver();
 		expect(await say(s.config, s.owner, "ip!autodelete restrict 1 @muted"))
 			.toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:0> The command \`ip!autodelete restrict\` has been removed.
+				"<@<user:owner>>, <:error:0> The command \`ip!autodelete restrict\` has been removed.
 
-			It was never finished. To delete the messages of members with a role, add a role rule in the \`autodelete\` panel.	
-			> Join the support server to complain if this removal affects you: <https://interpunct.info/support>"
-		`);
+				It was never finished. To delete the messages of members with a role, add a role rule in the \`autodelete\` panel.
+				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>"
+			`);
 		expect(await say(s.config, s.owner, "ip!autodelete bypass 1 @muted"))
 			.toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:0> The command \`ip!autodelete bypass\` has been removed.
+				"<@<user:owner>>, <:error:0> The command \`ip!autodelete bypass\` has been removed.
 
-			It was never finished. Members with Manage Messages in a channel can keep a message by putting \`{{DoNotDelete}}\` in it.	
-			> Join the support server to complain if this removal affects you: <https://interpunct.info/support>"
-		`);
+				It was never finished. Members with Manage Messages in a channel can keep a message by putting \`{{DoNotDelete}}\` in it.
+				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>"
+			`);
 	});
 });
