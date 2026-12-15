@@ -20,6 +20,7 @@
 // draft, so a refused submit doesn't lose what the user typed. `keepDraft: false` on the
 // modal turns this off.
 
+import { MAX_CUSTOM_ID } from "./limits";
 import type { Knex } from "knex";
 import type { Ctx, CtxFor } from "./context";
 import { checkRequires, type Requires } from "./requires";
@@ -218,7 +219,7 @@ function openModal<M>(
 	const id = resolved.customId;
 	const withOpener =
 		id + (id.endsWith("|") ? "" : ",") + [OPENER, ...opener].join(",");
-	return withOpener.length <= 100
+	return withOpener.length <= MAX_CUSTOM_ID
 		? { ...resolved, customId: withOpener }
 		: resolved;
 }

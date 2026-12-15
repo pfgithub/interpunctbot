@@ -6,6 +6,7 @@
 // link button beside it, a picture gallery, a separator, and rows of link buttons. Within
 // Discord's limits: 40 parts and 4000 characters of text.
 
+import { MAX_COMPONENTS, MAX_LABEL, MAX_LAYOUT_TEXT } from "./limits";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import type { Text } from "./markup";
 import type { Block, InnerBlock, Layout, Media } from "./layout";
@@ -15,8 +16,6 @@ const DESIGN_PREFIX = "ipd1.";
 /** where the editor is (the demo opens its own) */
 const EDITOR_URL = "https://interpunct.info/editor";
 
-const MAX_PARTS = 40;
-const MAX_TEXT = 4000;
 /** a code inflates to at most this much JSON */
 const MAX_JSON = 64 * 1024;
 
@@ -150,8 +149,8 @@ export function checkDesign(raw: unknown): Design | string {
 		let text = 0;
 		const count = () => {
 			parts += 1;
-			if (parts > MAX_PARTS)
-				bad(`That design has more than ${MAX_PARTS} parts.`);
+			if (parts > MAX_COMPONENTS)
+				bad(`That design has more than ${MAX_COMPONENTS} parts.`);
 		};
 		const url = (x: unknown, what: string): string => {
 			const u = str(x);
@@ -171,9 +170,9 @@ export function checkDesign(raw: unknown): Design | string {
 				bad("A section in that design has something that isn't text.");
 			count();
 			text += content!.length;
-			if (text > MAX_TEXT)
+			if (text > MAX_LAYOUT_TEXT)
 				bad(
-					`That design has more than ${MAX_TEXT} characters of text.`,
+					`That design has more than ${MAX_LAYOUT_TEXT} characters of text.`,
 				);
 			return { type: 10, content: content! };
 		};
@@ -202,7 +201,7 @@ export function checkDesign(raw: unknown): Design | string {
 				url: url(o!.url, "button"),
 			};
 			const label = str(o!.label);
-			if (label) b.label = label.slice(0, 80);
+			if (label) b.label = label.slice(0, MAX_LABEL);
 			const e = obj(o!.emoji);
 			if (e) {
 				const emoji: Emoji = {};

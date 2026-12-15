@@ -6,6 +6,7 @@
 // author's mention, which pings them (and the bot reacts to their message) only when the
 // reply wouldn't be noticed otherwise; errors follow the guild's `commandErrors` setting.
 
+import { MAX_CONTENT } from "./limits";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { ArgError } from "./args";
 import { runCommand, type Command } from "./command";
@@ -262,8 +263,6 @@ async function internalError(
 	await out.error(raw(thrownErrorText(e, code)), { always: true });
 }
 
-const MAX_LENGTH = 2000;
-
 /** A marker and its space, or nothing: `<@author>, text` has one space without one. */
 const spaced = (marker: string) => (marker ? marker + " " : "");
 
@@ -272,17 +271,17 @@ const spaced = (marker: string) => (marker ? marker + " " : "");
  * line longer than that is cut into 2000-character pieces.
  */
 export function splitAtNewlines(text: string): string[] {
-	if (text.length <= MAX_LENGTH) return [text];
+	if (text.length <= MAX_CONTENT) return [text];
 	const lines = text.split("\n").flatMap((line) => {
 		const pieces: string[] = [];
-		for (let i = 0; i < line.length; i += MAX_LENGTH)
-			pieces.push(line.substring(i, i + MAX_LENGTH));
+		for (let i = 0; i < line.length; i += MAX_CONTENT)
+			pieces.push(line.substring(i, i + MAX_CONTENT));
 		return pieces.length ? pieces : [line];
 	});
 	const parts: string[] = [];
 	let part = "";
 	for (const line of lines) {
-		if (part && (part + "\n" + line).length > MAX_LENGTH) {
+		if (part && (part + "\n" + line).length > MAX_CONTENT) {
 			parts.push(part);
 			part = "";
 		}
