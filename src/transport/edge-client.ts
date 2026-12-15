@@ -105,10 +105,7 @@ type Shard = {
 
 /** This bot process's index and the number of bot processes: INTERPUNCT_BOT_PROCESS="i/n". */
 function botProcess(): { index: number; count: number } {
-	const m = /^(\d+)\/(\d+)$/.exec(env.botProcess ?? "");
-	if (!m) return { index: 0, count: 1 };
-	// both groups are non-optional
-	return { index: +m[1]!, count: +m[2]! };
+	return env.botProcess ?? { index: 0, count: 1 };
 }
 
 export type EdgeGatewayEvents = {
