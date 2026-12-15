@@ -250,18 +250,20 @@ Read in full: in `tests/harness`, `autodelete`, `conversation`, `docs-dump`, `du
 `text`, `routes/applications`, `routes/channels`, `routes/users`. In `demo/`: `editor-server`,
 `fonts`, `main`, `static`, `worktree`, `features/ux-samples/*`, `flow/modal-answers`,
 `flow/slash`, `flow/view`, `flow/wait`, `ui/captions`, `ui/share`, `ui/editor/checks`,
-`ui/editor/compact`, `ui/editor/paths`. Read in part (the parts with Discord's type
-numbers): `fake-discord.ts`, `fake-discord/{actions,interactions,world}`. Searched only
-(bare catches, `any`, nested ternaries, history comments), not read line by line:
-`fake-discord/{gateway,rest,protocol}`, `demo/server.ts`, `flow/{runner,format}`, and the UI
-(`ui/{app,render,playback,markdown}`, `ui/editor/{page,canvas,model,controls}`). Not read:
-the files D is splitting and `fake-discord/waiting.ts`/`start-bot.ts` (another change).
+`ui/editor/compact`, `ui/editor/paths`; and in a second pass `fake-discord.ts`,
+`fake-discord/{gateway,rest,protocol,actions,interactions,world}`, `demo/server.ts`,
+`flow/{runner,format}`, `ui/{render,markdown}` and `ui/editor/{model,controls}`. Read for the
+checklist but not line by line, being browser-only with no test: `ui/{app,playback}` and
+`ui/editor/{page,canvas}`. Not read: the files D is splitting and `fake-discord/waiting.ts`/`start-bot.ts` (another change).
 
 Fixed: Discord's types named from `discord-api-types` across the fake, the panels and ticket
 harness and `slash-options` (renamed `subcommand`, `stringOption`, …); `guild.botRole` in place
 of 18 searches by name; one overwrite parser in the channel routes; `layout.ts` without its
 nested ternaries; the demo samples use the framework's exports; the editor's checks use
-`limits.ts`; `--editor`'s port is checked. Left:
+`limits.ts`; `--editor`'s port is checked. The second pass: the fake's gateway and REST name
+Discord's opcodes, flags and error codes; the role setters go through `updateRole`; the flow
+runner uses `guild.botRole`; `render.ts` draws each part once; the editor model finds a part
+and its path in one walk (pinned first); the demo server reads the fake's typed fields. Left:
 
 - **`games.ts` `savedGame`** parses an element's custom_id with its own regex
   (`#E|<kind>|<id>|<stage>|`); a parser from the framework would keep one copy of the format (D).
@@ -279,6 +281,27 @@ nested ternaries; the demo samples use the framework's exports; the editor's che
 - **`demo/ui/editor/compact.ts`** calls `JSON.stringify` `q` and indexes button styles by number.
 - **`tests/harness/smoke.ts`** waits a fixed second after GUILD_CREATE: it runs against a
   deployed bot, which sends no test events.
+- **The fake's facade and interactions (kept small while C changes them on fix-tests-c):**
+    - `FakeDiscord.messageToApi` builds `mentions` and `mention_roles` with nested ternaries
+      over regexes, and `pingsOf` repeats protocol.ts `effectivePings`' reading of
+      `allowed_mentions.parse`.
+    - Its fields are declared in three places (the top, mid-file `withholdReady`, and the
+      interaction maps above `storeInteractionReplies`).
+    - `Interactions.storeReply(id, data, loading, announce)` takes two positional booleans.
+    - `waitForInteractionResponse` polls every 20 ms where an event would do.
+    - `clickButton`, `chooseInSelect`, `submitModal` and `submitLabelledModal` each repeat
+      "build the interaction, note its message, dispatch".
+- **The demo UI (browser-only, no test):**
+    - `ui/app.ts` keeps about twenty page settings as module `let`s (`me`, `channelKey`,
+      `docked`, `phase`, …) and `ui/editor/page.ts` the document, selection and undo
+      history (`past`, `pos`); one state object each would show what a render reads.
+    - `page.ts` has about 40 casts, mostly `doc as MessageDoc` after an `isModal` check a
+      type guard could carry.
+    - Positional booleans: `copy(true)`, `changed("", true)`, `selectFields(c, pre, true)`.
+    - `ui/editor/model.ts` numbers keys from a module counter.
+    - `markdown.ts` `emojiUrl(id, animated, name)` takes them positionally.
+- **The editor's gallery (10) and section-text (3) limits** have no constant in the framework's
+  `limits.ts` (D): `model.ts`, `checks.ts` and `framework/layout.ts` each write them.
 - **`wire.ts` `lines`** compares `c.body?.type === 4` (an interaction response's type) (D, with
   its split).
 
