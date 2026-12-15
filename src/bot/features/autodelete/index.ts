@@ -3,7 +3,7 @@
 // MESSAGE_CREATE listener (src/bot/app.ts).
 
 import { slashGroup, type Feature } from "../../framework";
-import { autodeletePanel, panelCommand } from "./panel";
+import { autodeletePanel, autodeleteCommand } from "./panel";
 import { autopublishAdd } from "./autopublish";
 import { oldCommands } from "./commands";
 import { docsPages } from "./docs";
@@ -11,7 +11,7 @@ import { autodeleteSetup } from "./storage";
 
 export const autodelete: Feature = {
 	name: "autodelete",
-	commands: [panelCommand, autopublishAdd, ...oldCommands],
+	commands: [autodeleteCommand, autopublishAdd, ...oldCommands],
 	slashGroups: [
 		slashGroup(
 			"autopublish",

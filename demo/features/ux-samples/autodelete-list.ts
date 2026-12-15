@@ -29,7 +29,7 @@ import {
 import { pausedNote } from "../../../src/bot/features/autodelete/pause";
 import { formatRule } from "../../../src/bot/features/autodelete/format-rule";
 import { loadRules } from "../../../src/bot/features/autodelete/storage";
-import { panelCommand } from "../../../src/bot/features/autodelete/panel";
+import { autodeleteCommand } from "../../../src/bot/features/autodelete/panel";
 import { callOf } from "../../../src/bot/framework/calls";
 
 const manageServer: InServer = { guild: true, runner: ["manage_server"] };
@@ -37,7 +37,7 @@ const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 async function page(ctx: GuildCtx, wanted: number): Promise<Layout> {
 	const rules = await loadRules(ctx.guild.id);
 	// rules are added, changed and removed in the /autodelete panel
-	const panel = await callOf(ctx, panelCommand);
+	const panel = await callOf(ctx, autodeleteCommand);
 	if (!rules.length)
 		return layout([
 			container({}, [

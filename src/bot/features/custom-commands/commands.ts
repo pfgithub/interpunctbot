@@ -19,7 +19,7 @@ import {
 } from "../../framework";
 import { beforeCommand, code } from "../../framework/naming";
 import { callMarkdown, moved, type MovedTo } from "../channels/removed";
-import { panelCommand } from "./panel";
+import { savedRepliesCommand } from "./panel";
 import { loadCustomCommands, updateCustomCommands } from "./storage";
 import { listTexts } from "./texts";
 
@@ -40,7 +40,7 @@ async function call(
 }
 
 const REPLIES_IN_THE_PANEL: MovedTo = async (ctx) =>
-	`Saved replies are added and changed in one place now: ${await callMarkdown(ctx, panelCommand)}, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).`;
+	`Saved replies are added and changed in one place now: ${await callMarkdown(ctx, savedRepliesCommand)}, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).`;
 
 // saved replies are added in /command (panel.ts)
 const add = moved("command add", REPLIES_IN_THE_PANEL);
