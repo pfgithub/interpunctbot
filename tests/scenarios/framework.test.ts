@@ -500,7 +500,7 @@ describe("command framework", () => {
 		});
 	});
 
-	it("KNOWN BUG: a thrown object that isn't an Error is reported as [object Object]", async () => {
+	it("a thrown object that isn't an Error is reported with its JSON", async () => {
 		t.bot.allowErrorLogs();
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
@@ -516,7 +516,7 @@ describe("command framework", () => {
 				guild.id,
 			]);
 			expect(reports).toEqual([
-				{ message: "[object Object]", stack: "" },
+				{ message: 'non-Error object: {"code":5}', stack: "" },
 			]);
 		});
 	});
