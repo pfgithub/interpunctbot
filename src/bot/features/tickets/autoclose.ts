@@ -3,7 +3,7 @@
 // into `+` (hooks.ts). When a quarter of the time is left (at most an hour), the creator is
 // told when it closes and that a message keeps it open.
 
-import { pingUsers } from "../../../lib/mentions";
+import { pingUsers } from "../../../lib/allowed-mentions";
 import { message, textWithMentions, timedEvent } from "../../framework";
 import { closeTicket, countdown, type TicketCtx } from "./close";
 

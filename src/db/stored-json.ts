@@ -188,7 +188,7 @@ export function readStored<T>(
 	return ok ?? fallback;
 }
 
-/** What a stored text may ping (lib/mentions.ts AllowedMentions). */
+/** What a stored text may ping (lib/allowed-mentions.ts AllowedMentions). */
 export const allowedMentions = object({
 	parse: arrayOf(literal("everyone")),
 	users: arrayOf(string),

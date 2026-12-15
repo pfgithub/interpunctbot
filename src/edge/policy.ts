@@ -15,7 +15,7 @@ import {
 //   - routes: only those in the route table (src/lib/discord-routes.ts). Anything else (PATCH /users/@me, DELETE
 //     /guilds/:id, role edits, webhook creation, application edits, …) is refused.
 //   - mentions: a message without `allowed_mentions` gets `{ parse: [] }` (pings off unless
-//     the call says whom, src/lib/mentions.ts). `parse: ["roles"]` is refused (no feature
+//     the call says whom, src/lib/allowed-mentions.ts). `parse: ["roles"]` is refused (no feature
 //     uses it). `@everyone`/`@here` and explicit role pings are allowed when the bot asks
 //     for them (pinbottom, welcome messages, the ticket staff ping), but at most
 //     `mentionCap` such messages per channel per hour; past that, they are sent without

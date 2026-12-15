@@ -54,7 +54,6 @@
 
 ## 3. Names that say the wrong thing
 
-- **`lib/mentions.ts` vs `framework/mentions.ts`**: the first builds `allowed_mentions` (rename it `allowedMentions.ts`); the second decides who a stored text may ping.
 - **`common.ts` (×2: `styles/`, `msgtools/`)**: grab-bag file names.
 - **`Pinbottom` / `pinbottom`**: fine as a user-facing feature name, but `pinbottom/command.ts` is the only singular `command.ts`.
 - **`tickets/index.ts` exports `settings`** and is imported as `* as settings`, which reads like the settings feature.

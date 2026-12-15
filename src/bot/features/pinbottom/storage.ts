@@ -11,7 +11,7 @@ import {
 	string,
 	unknown,
 } from "../../../db/stored-json";
-import type { AllowedMentions } from "../../../lib/mentions";
+import type { AllowedMentions } from "../../../lib/allowed-mentions";
 import { ownGet } from "../../../lib/safekeys";
 
 export type Pinbottom = {

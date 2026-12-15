@@ -26,7 +26,7 @@ import { controlsRow } from "./controls";
 import { logNotice } from "./logs";
 import { ticketMessage, welcomePost } from "./messages";
 import { ticketConfig, type TicketConfig } from "./storage";
-import { mentionsIn } from "../../../lib/mentions";
+import { mentionsIn } from "../../../lib/allowed-mentions";
 import type { Modal } from "../../framework/message";
 
 /**

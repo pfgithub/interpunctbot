@@ -1,5 +1,5 @@
 // Ticket texts the bot sends from stored settings: what each may ping is decided when it
-// was set (src/lib/mentions.ts), so these build a Text with exactly those pings.
+// was set (src/lib/allowed-mentions.ts), so these build a Text with exactly those pings.
 
 import type { TicketConfig, TicketMessageType } from "./storage";
 import {
@@ -18,7 +18,7 @@ import {
 	mentionsIn,
 	withUsers,
 	type AllowedMentions,
-} from "../../../lib/mentions";
+} from "../../../lib/allowed-mentions";
 
 const DEFAULT_MESSAGES: { [key in TicketMessageType]: string } = {
 	doublejoin: "{Mention}, Your ticket is here.",
