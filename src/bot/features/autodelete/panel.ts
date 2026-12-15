@@ -18,7 +18,6 @@ import type { AutodeleteRule } from "./storage";
 import { botCanDeleteIn } from "./apply-rules";
 import { durationFormat } from "../../../lib/duration-format";
 import {
-	inlineCode,
 	mentionList,
 	messagesText,
 	prefixList,
@@ -28,6 +27,7 @@ import {
 import {
 	button,
 	channelSelect,
+	code,
 	command,
 	container,
 	durationFromText,
@@ -77,7 +77,6 @@ import {
 	type Infer,
 } from "../../../db/stored-json";
 
-/** A delete rule being added (no id) or changed: the page's parts. */
 /** A rule on the rule page: a delete rule's parts, and its id once it is stored. */
 const DRAFT = object(DELETE_PARTS, { id: number });
 type Draft = Infer<typeof DRAFT>;
@@ -802,7 +801,7 @@ function setCustomTime(
 	if ("error" in r || r.rest || r.ms < SECOND)
 		return {
 			response: warn(
-				`I can't read ${inlineCode(text)} as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,
+				`I can't read ${code(text).markdown} as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,
 			),
 		};
 	if (r.ms > MAX_AFTER_MS)

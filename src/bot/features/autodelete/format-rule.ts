@@ -9,10 +9,6 @@ import { code } from "../../framework";
 export const mentionList = (ids: string[], prefix: "#" | "@" | "@&") =>
 	ids.map((id) => `<${prefix}${id}>`).join(", ");
 
-/** Text in inline code (a backtick in it can't end the code). */
-/** User text in code style (the framework's code), as markdown. */
-export const inlineCode = (s: string) => code(s).markdown;
-
 /** Whose messages a rule deletes, or "" for anyone's. */
 export const whoText = (r: Pick<DeleteRule, "users" | "roles">) =>
 	[mentionList(r.users, "@"), mentionList(r.roles, "@&")]
@@ -37,7 +33,7 @@ export function prefixList(prefixes: string[], max: number): string {
 	};
 	const shown = prefixes
 		.slice(0, max)
-		.map((p) => inlineCode(cut(p)))
+		.map((p) => code(cut(p)).markdown)
 		.join(" or ");
 	const more = prefixes.length - max;
 	return more > 0 ? `${shown} and ${more} more` : shown;
