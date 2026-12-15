@@ -10,7 +10,7 @@ import { truncate } from "../../lib/text";
 export type SlashPayload = {
 	type: d.ApplicationCommandType.ChatInput;
 	description: string;
-	/** the permissions a member needs to see it, as a bit string; null: everyone (DF1) */
+	/** the permissions a member needs to see it, as a bit string; null: everyone */
 	default_member_permissions: string | null;
 	options: d.APIApplicationCommandOption[];
 	name_localizations?: d.LocalizationMap;
@@ -42,7 +42,7 @@ function installFields(cmd: Command) {
 }
 
 /**
- * DF1: the permissions the slash command's `requires.runner` asks for, so members who
+ * The permissions the slash command's `requires.runner` asks for, so members who
  * can't use it don't see it; null for everyone.
  * The owner-only commands stay null too (owners aren't a permission).
  */
@@ -57,7 +57,7 @@ function seenBy(cmd: Command): string | null {
 	return bits.toString();
 }
 
-/** DF2: a command that requires a server is offered only in servers. */
+/** A command that requires a server is offered only in servers. */
 function serverOnly(cmd: Command): boolean {
 	return !cmd.install && !!cmd.requires.guild;
 }
