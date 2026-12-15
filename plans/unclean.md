@@ -252,7 +252,6 @@ The infrastructure side was fixed where it was small. What is left:
     - Random word takes the 5 trophies (`random-word/game.ts`) before `picture()` fetches the image; if that fails, they are gone and no game happens.
     - Checkers offers a "back" move (`checkers/rules.ts` `getMoves`, `tiles.interaction.back`) that `checkers/game.ts` never draws.
     - Ultimate tic tac toe's move `apply` writes to the `minitile` captured from `getMoves`' state, not the state it is given.
-    - Tic tac toe has the alias `"tick tack toâ€™"` (`tic-tac-toe/command.ts`), a mangled `’`.
     - Minesweeper's usage line names defaults (`customemojis`, `10x10`, `15%`) the code doesn't use (`emojis`, 13×15), and links `/minesweeper` through a redirect.
     - `counted()` wraps four elements with no `ENDS` entry (calculator, getting over it, both battleship boards); battleship counts its end by hand with a literal name.
     - Trivia's fetch to opentdb.com has no `res.ok` check and no timeout; its answering ends from a raw `setTimeout` in a `finally` (the collector has `time`).
