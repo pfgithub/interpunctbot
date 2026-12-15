@@ -256,6 +256,5 @@ The infrastructure side was fixed where it was small. What is left:
 
 Fixed (each bug pinned first). Left on purpose:
 
-- Trivia ends its answer window with its own timer: the collector's `time` would start before the answer reactions are posted and shorten the window.
-- The old battleship boards keep their own `placeShip`: it places a ship square by square and leaves one that doesn't fit half placed, unlike `rules.ts`' `place`, and stored boards depend on it.
-- Game button names (`"T,x,y"`, `"C,take,line"`, …) are still comma strings split by hand; typing them needs a codec per game that keeps the custom_id format of posted buttons.
+- Trivia ends its answer window with its own `setTimeout`: the collector is started before the bot adds the answer reactions (so no early answer is missed), and the window starts once they're there. The collector's `time` counts from its start; a collector whose time starts later (`Collector.endIn(ms)`, `framework/events.ts`) is a framework change (D).
+- The styles errors panel writes `ip!styles errors …` from the prefix stored in its state: `ip!styles` is text-only, so `callOf` would give the same text, and naming the command object would need an import cycle (`styles/index.ts` ↔ `errors-panel.ts`) and a second stored shape for an owner-only sample that never redraws.
