@@ -100,3 +100,38 @@ test("a settings file that isn't JSON throws", async () => {
 	const { globalConfig } = await load(undefined);
 	expect(() => globalConfig.owners).toThrow(SyntaxError);
 });
+
+test("keys it doesn't know are ignored", async () => {
+	const { globalConfig } = await load({ owners: ["1"], colour: "blue" });
+	expect(globalConfig.owners).toEqual(["1"]);
+});
+
+test("a key of the wrong type stops the bot, naming the key", async () => {
+	const owners = (await load({ owners: "123" })).globalConfig;
+	expect(() => owners.owners).toThrow(/"owners" must be a list of strings/);
+	for (const [settings, message] of [
+		[{ owner: 1 }, /"owner" must be a string/],
+		[
+			{ testing: { users: [1] } },
+			/"testing.users" must be a list of strings/,
+		],
+		[{ testing: [] }, /"testing" must be an object/],
+		[
+			{ syncSlashCommands: "yes" },
+			/"syncSlashCommands" must be true or false/,
+		],
+		[{ listings: { "top.gg": 5 } }, /"listings.top.gg" must be a string/],
+		[["owners"], /must be a JSON object/],
+	] as const) {
+		vi.resetModules();
+		fs.rmSync(path.join(dir, "settings.json"));
+		const { globalConfig } = await load(settings);
+		expect(() => globalConfig.owners).toThrow(message);
+	}
+});
+
+test("a key set to null is as good as left out", async () => {
+	const { globalConfig } = await load({ owners: null, testing: null });
+	expect(globalConfig.owners).toEqual([]);
+	expect(globalConfig.testing).toEqual({ users: [] });
+});
