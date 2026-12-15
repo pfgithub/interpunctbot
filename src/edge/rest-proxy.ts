@@ -7,8 +7,6 @@
 // Metrics: Discord's response time per route template, refusals per route, and the
 // interaction callbacks' outcome for the latency tracker (./interactions.ts).
 
-const CALLBACK_ROUTE = "/interactions/:interaction/:token/callback";
-
 import http from "http";
 import { performance } from "node:perf_hooks";
 import { Agent, request } from "undici";
@@ -24,6 +22,9 @@ import { env } from "../env";
  * speaks it; undici would otherwise negotiate HTTP/2 with discord.com.
  */
 const upstreamAgent = new Agent({ allowH2: false });
+
+/** The interaction callback: the latency tracker follows its outcome (./interactions.ts). */
+const CALLBACK_ROUTE = "/interactions/:interaction/:token/callback";
 
 const MAX_BODY = 26 * 1024 * 1024; // Discord's upload limit is 25 MiB (non-boosted: less)
 
@@ -157,7 +158,10 @@ export function createRestProxy(opts: RestProxyOptions): {
 
 	const server = http.createServer((req, res) => {
 		handle(req, res).catch((e: unknown) => {
-			log("edge: proxy error " + String(e && (e as Error).message));
+			log(
+				"edge: proxy error " +
+					(e instanceof Error ? e.message : String(e)),
+			);
 			if (!res.headersSent) {
 				const body = JSON.stringify({
 					message: "interpunct-edge: upstream error",

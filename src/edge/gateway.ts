@@ -146,7 +146,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 		fetchGatewayBot().catch((e: unknown) =>
 			log(
 				"edge: could not read the identify budget: " +
-					String(e && (e as Error).message),
+					(e instanceof Error ? e.message : String(e)),
 			),
 		);
 	};
@@ -230,7 +230,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 					return fail("bad json");
 				}
 				handle(msg).catch((e: unknown) =>
-					fail(String(e && (e as Error).message)),
+					fail(e instanceof Error ? e.message : String(e)),
 				);
 			}
 		});
@@ -256,7 +256,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 				).catch((e: unknown) =>
 					log(
 						"edge: closing the shards failed: " +
-							String(e && (e as Error).message),
+							(e instanceof Error ? e.message : String(e)),
 					),
 				);
 				manager = undefined;
