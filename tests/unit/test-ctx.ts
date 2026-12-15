@@ -130,6 +130,7 @@ export function testCtx(
 		loadManageBotRole: async () => undefined,
 		loadFunEnabled: async () => true,
 		loadCommandErrors: async () => "always",
+		loadUnknownCommands: async () => "always",
 		loadAskSkipped: async () => false,
 		saveAskSkipped: async () => {},
 		...opts.settings,

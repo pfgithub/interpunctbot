@@ -92,6 +92,8 @@ export interface GuildSettings {
 	loadManageBotRole(): Promise<RoleId | undefined>;
 	loadFunEnabled(): Promise<boolean>;
 	loadCommandErrors(): Promise<"always" | "admins" | "never">;
+	/** who is told "I don't know the command" */
+	loadUnknownCommands(): Promise<"always" | "admins" | "never">;
 	/** whether the member turned off the `ask` question with "Don't ask again" (asking.ts) */
 	loadAskSkipped(userId: UserId, ask: Ask): Promise<boolean>;
 	/** the member pressed "Don't ask again" on the `ask` question: a forever setting */

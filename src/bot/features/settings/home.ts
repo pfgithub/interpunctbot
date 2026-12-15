@@ -55,7 +55,6 @@ import { MANAGES_TICKETS } from "../tickets/manages-tickets";
 import { ticketsPage, ticketsSummary } from "../tickets/panel";
 import { welcomePage, welcomeSummary } from "../welcome/panel";
 import {
-	loadUnknownCommandsAudience,
 	saveCommandErrorsAudience,
 	saveFunEnabled,
 	savePrefix,
@@ -338,7 +337,7 @@ async function generalState(ctx: GuildCtx): Promise<GeneralState> {
 	return {
 		prefix: await s.loadPrefix(),
 		errors: await s.loadCommandErrors(),
-		unknown: await loadUnknownCommandsAudience(ctx.guild.id),
+		unknown: await s.loadUnknownCommands(),
 		fun: await s.loadFunEnabled(),
 	};
 }
