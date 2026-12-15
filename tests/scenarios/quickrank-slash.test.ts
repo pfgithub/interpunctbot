@@ -260,23 +260,7 @@ describe("/quickrank and /rank", () => {
 		const { session, step, text, stored } = await open();
 		// an integration's role (the fake's world has none): Discord says so in a role update
 		const booster = session.role("Booster");
-		booster.managed = true;
-		t.discord.dispatch("GUILD_ROLE_UPDATE", {
-			guild_id: session.guild.id,
-			role: {
-				id: booster.id,
-				name: booster.name,
-				color: 0,
-				hoist: false,
-				icon: null,
-				unicode_emoji: null,
-				position: booster.position,
-				permissions: "0",
-				managed: true,
-				mentionable: false,
-				flags: 0,
-			},
-		});
+		session.guild.updateRole(booster, { managed: true });
 		await step("owner", { slash: "quickrank" });
 		await step("owner", { click: "Add a rank" });
 		await step("owner", {

@@ -152,6 +152,23 @@ export class FakeGuild {
 		return role;
 	}
 
+	/**
+	 * Changes a role as Discord would (moved, made an integration's): the bot hears of it by
+	 * GUILD_ROLE_UPDATE once the guild is delivered. Before that, setting the fields is
+	 * enough: the guild arrives with them.
+	 */
+	updateRole(
+		role: FakeRole,
+		changes: Partial<Pick<FakeRole, "position" | "managed" | "name">>,
+	): void {
+		Object.assign(role, changes);
+		if (this.delivered)
+			this.discord.dispatch("GUILD_ROLE_UPDATE", {
+				guild_id: this.id,
+				role: roleToApi(role),
+			});
+	}
+
 	/** Allow anyone to @mention the role (or not); GUILD_ROLE_UPDATE once delivered. */
 	setRoleMentionable(role: FakeRole, mentionable: boolean): void {
 		role.mentionable = mentionable;

@@ -324,23 +324,7 @@ describe("quickrank / rank", () => {
 	it("rank refused if the bot's role was moved below the ranked role later", async () => {
 		const s = setup();
 		await deliver(s, { named: [["sub-10", s.sub10]] });
-		s.botRole.position = 1;
-		t.discord.dispatch("GUILD_ROLE_UPDATE", {
-			guild_id: s.guild.id,
-			role: {
-				id: s.botRole.id,
-				name: s.botRole.name,
-				color: 0,
-				hoist: false,
-				icon: null,
-				unicode_emoji: null,
-				position: 1,
-				permissions: s.botRole.permissions.toString(),
-				managed: false,
-				mentionable: false,
-				flags: 0,
-			},
-		});
+		s.guild.updateRole(s.botRole, { position: 1 });
 		expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`))
 			.toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:0> I can\\'t give that role\\: it isn\\'t below my highest role.
@@ -713,23 +697,7 @@ describe("quickrank / rank", () => {
 			const s = setup();
 			const emoji = rankEmoji(s);
 			await deliver(s, { emojis: [[emoji, s.sub10]] });
-			s.botRole.position = 1;
-			t.discord.dispatch("GUILD_ROLE_UPDATE", {
-				guild_id: s.guild.id,
-				role: {
-					id: s.botRole.id,
-					name: s.botRole.name,
-					color: 0,
-					hoist: false,
-					icon: null,
-					unicode_emoji: null,
-					position: 1,
-					permissions: s.botRole.permissions.toString(),
-					managed: false,
-					mentionable: false,
-					flags: 0,
-				},
-			});
+			s.guild.updateRole(s.botRole, { position: 1 });
 			const target = t.discord.userSends(s.channel, s.member, "my run");
 			expect(
 				await rankByReaction(s, target, s.owner, emoji),
