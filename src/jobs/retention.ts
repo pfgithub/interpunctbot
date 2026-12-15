@@ -1,6 +1,6 @@
 // Retention for the command framework's persistent components (`elements`,
-// src/bot/framework/elements.ts: game boards and other buttons), counted as "games" in the
-// retention metric. They aren't tied to a server, so nothing else ever deletes them: a row nobody has touched for 90 days is
+// src/bot/framework/elements.ts: game boards and other buttons), counted as "elements" in
+// the retention metric. They aren't tied to a server, so nothing else ever deletes them: a row nobody has touched for 90 days is
 // deleted. `last_used` is set on create and on every button press; a button on a purged
 // game answers that its buttons stopped working (elements.ts goneText).
 import { deleteInBatches } from "../db/batch-delete";
@@ -32,7 +32,7 @@ async function purgeOld(
 				),
 		},
 	);
-	retentionDeleted("games", deleted);
+	retentionDeleted("elements", deleted);
 	return deleted;
 }
 

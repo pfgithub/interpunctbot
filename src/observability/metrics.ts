@@ -405,13 +405,13 @@ export function gameAbandoned(game: string): void {
 const retentionRows = new Counter(
 	registry,
 	"interpunct_retention_deleted_total",
-	"Rows deleted by the retention jobs, by what they delete (not `job`: Prometheus sets that label): games (unused 90 days), error_reports (unseen 30 days), usage_daily (older than 400 days), guild_data (servers whose data was deleted after the bot was removed).",
+	"Rows deleted by the retention jobs, by what they delete (not `job`: Prometheus sets that label): elements (game boards and other buttons unused 90 days), error_reports (unseen 30 days), usage_daily (older than 400 days), guild_data (servers whose data was deleted after the bot was removed).",
 	["data"],
 );
-for (const data of ["games", "error_reports", "usage_daily", "guild_data"])
+for (const data of ["elements", "error_reports", "usage_daily", "guild_data"])
 	retentionRows.inc({ data }, 0);
 export function retentionDeleted(
-	data: "games" | "error_reports" | "usage_daily" | "guild_data",
+	data: "elements" | "error_reports" | "usage_daily" | "guild_data",
 	rows: number,
 ): void {
 	retentionRows.inc({ data }, rows);
