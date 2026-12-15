@@ -233,12 +233,11 @@ Product changes (new commands, user install, threads, application emojis) are no
 
 - **What:** suggestions while an option is typed. The handler still checks the value, because the user can type anything.
 - **Today:**
-    - `autodelete remove` suggests the server's rules ("1 - #auto after 1 second").
-    - Duration options suggest completions (`slowmode`, `ticket autoclose`, `autodelete add`).
+    - `help` suggests pages as you type, from the help index.
+    - Duration options suggest completions (`remindme`).
 - **Rule:** every option that names something the server already has in the bot suggests the existing ones, as "name · what it is", at most 25, and none to a member the command would refuse (the framework already does that). Candidates:
     - custom command names (`command remove`, list commands)
     - quickrank names
-    - autodelete rule numbers (done)
     - ticket categories (prefer a channel option, DF4)
     - panel names (`/panel edit`, `/panel send`)
     - quote lists
@@ -263,20 +262,16 @@ Product changes (new commands, user install, threads, application emojis) are no
 ### DF5. Auto-populated selects
 
 - **What:** user, role, channel and mentionable selects, with `default_values` showing what is chosen now.
-- **Today:**
-    - The panel editor has a role select inside a modal (`panels/editor.ts`).
-    - String selects are in `quickrank/ticket.ts` and `games/debug.ts`.
-    - `default_values` is used only by the test feature.
+- **Today:** the settings panels use them, with `default_values` for the current choice: `/panel`'s role menu (`panels/builder.ts`), the autodelete, quickrank, tickets, welcome and pinbottom panels, and `/play`'s opponent.
 - **Rule:**
     - Any message UI that picks roles, channels or members uses the matching select, never "type the name".
     - A select that edits a setting shows the current value with `default_values`, and the message updates in place when a choice is made (I7).
-    - Candidates: the panel editor (roles of a role button), role-button setup, the welcome and goodbye channels, the ticket category and log channel, quickrank roles.
 - **Owner-visible:** no.
 
 ### DF6. Modals
 
 - **What:** labels (with a description), text displays, string and entity selects, radio groups, checkbox groups, checkboxes and file uploads in modals. Discord supports all of these now. `discord-api-types` 0.38.62 has their types (component types 18 to 23), and the framework builds them (`modal({ items })`, `ctx.input`; B4). `@discordjs/core` only passes the payload through, so it needs no support of its own.
-- **Today:** the panel editor uses labels and a role select (`labelled()`, `selectInput()`). The welcome, ticket and msgs editors use text inputs. Everything else is only in the test feature.
+- **Today:** the settings panels' forms use labels (`labelled()`), text inputs and selects: `/panel`, saved replies, welcome, pinbottom, autoban, `/settings`, and msgtools' Write and Edit.
 - **Rule:**
     - An edit of several fields of one thing is one modal, not several commands or several messages: a ticket's welcome text and options, a panel's text and buttons, a welcome message and its channel.
     - A field with a fixed set of values is a select or a radio group, not text.
@@ -288,7 +283,7 @@ Product changes (new commands, user install, threads, application emojis) are no
 ### DF7. Context-menu commands
 
 - **What:** right-click (or long-press) → Apps on a message or a member. Discord allows 5 message commands and 5 user commands per application.
-- **Today:** one message command, "interpunct", which opens a menu of actions (msgtools' Edit and View source). There are no user commands.
+- **Today:** one message command, "interpunct", which opens a menu of actions: Edit and View source (msgtools), Edit buttons (panels), Save as a saved reply and Answer with a saved reply (custom commands), Give a rank (quickrank). There are no user commands.
 - **Rule:**
     - A new action on a message is an action in the "interpunct" menu (`messageAction()`), not a new message command. Candidates: "Spoiler" (repost with spoilers), "Create ticket from this message", "Add to a quote list".
     - New top-level commands, message or user, are owner question 10. My recommendation there: one user command, "inter·punct", with info and quickrank.
@@ -297,17 +292,17 @@ Product changes (new commands, user install, threads, application emojis) are no
 ### DF8. Timestamps
 
 - **What:** `<t:unix:R>` ("in 5 minutes") and `<t:unix:F>` (date and time), which each reader sees in their own time zone and which count down.
-- **Today:** `fun/info.ts`, `fun/remindme.ts` and `fun/tools.ts` (time). Ticket autoclose and delete notices, the panel editor ("N ms ago"), autodelete and speedrun write lengths or dates as text.
+- **Today:** `fun/info.ts`, `fun/remindme.ts` and `fun/tools.ts` (time). Autodelete and speedrun write lengths or dates as text.
 - **Rule:**
     - Every moment (when a reminder fires, when a ticket closes or is deleted, when something was last edited, a speedrun's date) is a timestamp: `R` when it is soon or recent, `F` (or `D` for a day) otherwise.
     - A length that is a setting stays as words ("after 1 hour", T9).
-    - In docs markup, a `{Timestamp|…}` command (F0) lets help text use them too.
+    - In docs markup, a `Timestamp` function (F0 in `plans/roadmap.md`) would let help text use them too.
 - **Owner-visible:** no.
 
 ### DF9. Silent messages and suppressed embeds
 
 - **What:** `SUPPRESS_NOTIFICATIONS` sends without a notification (pings still show); `SUPPRESS_EMBEDS` sends without link previews.
-- **Today:** `silent` exists on `Msg` and layouts but no feature uses it. Suppress-embeds isn't in the framework yet, so links are wrapped in `<…>` by hand.
+- **Today:** `silent` exists on `Msg` and layouts, `suppressEmbeds` on `Msg`; features hardly use them, and links are still wrapped in `<…>` by hand.
 - **Rule:**
     - A message that the bot sends on its own and that nobody needs to read now is `silent`: pinbottom reposts, autodelete and autopublish notices, ticket log entries, game board posts after a move.
     - Replies to a member's command are not silent.
@@ -317,11 +312,9 @@ Product changes (new commands, user install, threads, application emojis) are no
 ### DF10. Application emojis
 
 - **What:** emojis uploaded to the application in the Developer Portal. They work in every server and in every interaction reply, whatever @everyone's Use External Emojis permission is. Like command ids, they are per application, so the development and production bots have different ids.
-- **Today:**
-    - The markers (`MARKERS` in `src/bot/framework/errors.ts`, `{Emoji|…}` in `src/docs/markup/functions.ts`) and the paper soccer pieces (`config/emojis/papersoccer.json`) are emojis on helper servers.
-    - Interaction replies use them without a fallback.
-- **Rule:** none yet; this is a product change (owner question 5). If approved, the framework reads the application's emojis at startup, as it reads command ids, and looks them up by name, with today's unicode fallbacks. Phase 0 doesn't migrate them.
-- **Owner-visible:** yes, the owner uploads the emojis to both applications.
+- **Today:** every emoji the bot uses is an application emoji (owner question 5): the pictures are in `config/emojis/images`, the bot uploads and removes them at startup to match (`src/bot/app-emojis.ts`), and the code names them (`emoji("success")`).
+- **Rule:** a new emoji is a picture in `config/emojis/images`, named by the code; never an emoji on a helper server.
+- **Owner-visible:** no.
 
 ### DF11. Components v2 media
 
@@ -414,4 +407,4 @@ npm ci
 npm run demo -- --ux-samples
 ```
 
-Then open <http://127.0.0.1:4321/>: the left side is the bot as it is, the right side the samples; use the commands in the playground. (Their scripted flows were removed on 2026-12-12, when flows became before/after user stories; a sample's story can be written again when it is worked on.)
+Then open <http://127.0.0.1:4321/>: the left side is the bot as it is, the right side the samples; use the commands in the playground. The samples have no flow of their own; a sample's before/after story is written when its feature is worked on.

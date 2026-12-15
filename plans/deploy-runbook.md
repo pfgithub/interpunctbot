@@ -92,7 +92,7 @@ In `nix/hosts/interpunct/configuration.nix` (grep for `PLACEHOLDER`):
   you lock yourself out**, because password login is off.
 - `backup.repository`: `s3:https://<region>-s3.storage.bunnycdn.com/<zone name>/interpunct-db`.
 - `system.autoUpgrade`: off; see "Updates".
-- `src/commands/help.ts`: `HOSTING` is the provider and region quoted in the privacy policy;
+- `src/bot/features/help/pages.ts`: `HOSTING` is the provider and region quoted in the privacy policy;
   change it if the server moves.
 
 No secrets go in here (see the next step). Check that it evaluates:
@@ -317,9 +317,10 @@ link (not in CI: slow and flaky).
 7. Check: `https://interpunct.info/support/`, `/invite/`, `/privacy/`, `/tos/`,
    `/.well-known/security.txt`, `/help/ticket/setup/`. Then delete the Netlify site.
 
-Old Netlify-style rules (`docgen/doc/public/_redirects`) are now `website/redirects.json`
-(Astro generates a redirect page for each; `/support/*` and `/invite/*` sub-paths are
-redirected by `website/public/syntax.js` on the 404 page).
+Redirects (short URLs and old pages' URLs) are `website/redirects.json`: Astro generates a
+redirect page for each, and the `/path/*` rules (`/support/*`, `/invite/*`) are followed by
+the 404 page's script (`website/src/pages/404.astro`), since GitHub Pages serves 404.html for
+any path it doesn't have.
 
 ---
 
@@ -613,7 +614,7 @@ post again when resolved. Check: `systemctl status alertmanager`; a test alert:
 ## Reference: what the module runs
 
 - `interpunct.service`: `DynamicUser` `interpunct`, state in `/var/lib/interpunct` (→
-  `/var/lib/private/interpunct`: `heartbeat/`, `.restarting*`; the bot no longer writes `logs/`), settings in a
+  `/var/lib/private/interpunct`: `heartbeat/`, `.restarting*`), settings in a
   generated JSON file in the store (no secrets), listing tokens via `LoadCredential`, no
   Discord token, Postgres via `/run/postgresql` with peer auth. `ExecStartPre` runs the
   migrations; `ExecStart` runs the launcher (`src/launcher.ts`), which forks
