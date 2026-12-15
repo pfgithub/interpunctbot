@@ -3,7 +3,12 @@ import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { storedDeleteRule } from "../harness/autodelete";
 import { useBot, dbJson } from "../harness/bot";
-import { chan, group, str, sub } from "../harness/slash-options";
+import {
+	channelOption,
+	subcommandGroup,
+	stringOption,
+	subcommand,
+} from "../harness/slash-options";
 import { sleep } from "../../src/lib/sleep";
 import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
 import { idByLabelOrName, textOf } from "../harness/layout";
@@ -104,7 +109,7 @@ describe("slash commands", () => {
 		it("/help <command> shows that command's page in one panel", async () => {
 			const s = setup();
 			const ix = t.discord.slashCommand(s.general, s.member, "help", [
-				str("command", "autodelete"),
+				stringOption("command", "autodelete"),
 			]);
 			const r = await t.discord.waitForInteractionResponse(ix);
 			expect(r.type).toBe(4);
@@ -384,15 +389,15 @@ describe("slash commands", () => {
 			const s = setup();
 			for (const options of [
 				[
-					group("add", [
-						sub("channel", [
-							chan("channel", s.auto.id),
-							str("time", "1s"),
+					subcommandGroup("add", [
+						subcommand("channel", [
+							channelOption("channel", s.auto.id),
+							stringOption("time", "1s"),
 						]),
 					]),
 				],
-				[sub("list")],
-				[sub("remove", [str("rule", "1")])],
+				[subcommand("list")],
+				[subcommand("remove", [stringOption("rule", "1")])],
 			]) {
 				const r = await run(s.general, s.owner, "autodelete", options);
 				expect(t.discord.redact(r.data.content)).toBe(
@@ -407,8 +412,8 @@ describe("slash commands", () => {
 			const s = setup();
 			const start = t.discord.mark();
 			const r = await run(s.general, s.member, "remindme", [
-				str("when", "1s"),
-				str("message", "drink water\nand stretch"),
+				stringOption("when", "1s"),
+				stringOption("message", "drink water\nand stretch"),
 			]);
 			expect(
 				stableTimes(t.discord.redact(r.data.content)),
@@ -436,8 +441,8 @@ describe("slash commands", () => {
 		it("reminders under 60 s are kept in memory only (nothing in timed_events)", async () => {
 			const s = setup();
 			await run(s.general, s.member, "remindme", [
-				str("when", "50s"),
-				str("message", "later"),
+				stringOption("when", "50s"),
+				stringOption("message", "later"),
 			]);
 			const rows = await t.bot.query(
 				"select id from timed_events where key = ?",
@@ -450,8 +455,8 @@ describe("slash commands", () => {
 			const s = setup();
 			const before = Date.now();
 			await run(s.general, s.member, "remindme", [
-				str("when", "11 days"),
-				str("message", "far future"),
+				stringOption("when", "11 days"),
+				stringOption("message", "far future"),
 			]);
 			const rows = await t.bot.query<any>(
 				"select due_at, event, completed, status, key, created_at from timed_events where key = ?",
@@ -490,8 +495,8 @@ describe("slash commands", () => {
 		it("invalid duration", async () => {
 			const s = setup();
 			const r = await run(s.general, s.member, "remindme", [
-				str("when", "tomorrow"),
-				str("message", "x"),
+				stringOption("when", "tomorrow"),
+				stringOption("message", "x"),
 			]);
 			expect(r.data.content).toMatchInlineSnapshot(
 				`

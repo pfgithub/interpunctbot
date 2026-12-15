@@ -11,7 +11,7 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 import { postsAnswering } from "../harness/conversation";
-import { str, sub } from "../harness/slash-options";
+import { stringOption, subcommand } from "../harness/slash-options";
 import { ROUTES } from "../harness/route-names";
 
 const EPHEMERAL = 1 << 6;
@@ -668,7 +668,7 @@ describe("message tools", () => {
 			options: unknown[] = [],
 		) {
 			const ix = t.discord.slashCommand(s.general, user, "msgs", [
-				sub(name, options),
+				subcommand(name, options),
 			]);
 			return await t.discord.waitForInteractionResponse(ix);
 		}
@@ -715,7 +715,7 @@ describe("message tools", () => {
 			await run(s.general, s.owner, "ip!cube");
 			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 			const r = await slash(s, s.owner, "edit", [
-				str("message_link", linkTo(s.guild, msg)),
+				stringOption("message_link", linkTo(s.guild, msg)),
 			]);
 			expect(r.type).toBe(9);
 			expect(r.data.custom_id).toBe(`EDITMSG|${s.general.id}|${msg.id}`);
@@ -739,7 +739,7 @@ describe("message tools", () => {
 				[s.member, linkTo(s.guild, mine)],
 			] as const) {
 				const r = await slash(s, user, "edit", [
-					str("message_link", value),
+					stringOption("message_link", value),
 				]);
 				expect(r.type).toBe(4);
 				expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
@@ -792,7 +792,7 @@ describe("message tools", () => {
 			t.discord.deliverGuild(s.guild);
 			const secret = t.discord.userSends(hidden, s.owner, "secret");
 			const r = await slash(s, s.member, "source", [
-				str("message_link", linkTo(s.guild, secret)),
+				stringOption("message_link", linkTo(s.guild, secret)),
 			]);
 			expect(r.type).toBe(4);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
@@ -813,7 +813,7 @@ describe("message tools", () => {
 			);
 			const start = t.discord.mark();
 			const r = await slash(s, s.member, "source", [
-				str("message_link", linkTo(s.guild, theirs)),
+				stringOption("message_link", linkTo(s.guild, theirs)),
 			]);
 			expect(r.type).toBe(4);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);

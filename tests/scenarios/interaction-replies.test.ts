@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { sub } from "../harness/slash-options";
+import { subcommand } from "../harness/slash-options";
 
 const EPHEMERAL = 1 << 6;
 const LOADING = 1 << 7;
@@ -26,7 +26,7 @@ describe("interaction replies stored as messages", () => {
 	it("a reply is a message with interaction_metadata, echoed over the gateway", async () => {
 		const s = setup();
 		const ix = t.discord.slashCommand(s.general, s.owner, "fwnew", [
-			sub("card"),
+			subcommand("card"),
 		]);
 		await t.discord.waitForInteractionResponse(ix);
 		const msg = t.discord.replyMessages.get(ix.id)!;
@@ -53,7 +53,7 @@ describe("interaction replies stored as messages", () => {
 	it("a deferred reply is 'thinking' until the @original edit fills it in", async () => {
 		const s = setup();
 		const ix = t.discord.slashCommand(s.general, s.owner, "fwnew", [
-			sub("slowcard"),
+			subcommand("slowcard"),
 		]);
 		await t.discord.waitForInteractionResponse(ix);
 		const msg = t.discord.replyMessages.get(ix.id)!;
@@ -101,7 +101,7 @@ describe("interaction replies stored as messages", () => {
 	it("the bot reads the echoed replies without errors", async () => {
 		const s = setup();
 		const ix = t.discord.slashCommand(s.general, s.owner, "fwnew", [
-			sub("card"),
+			subcommand("card"),
 		]);
 		await t.discord.waitForInteractionResponse(ix);
 		const msg = t.discord.replyMessages.get(ix.id)!;
@@ -120,7 +120,7 @@ describe("interaction replies stored as messages", () => {
 		t.discord.storeInteractionReplies = false;
 		const before = t.discord.botMessagesIn(s.general).length;
 		const ix = t.discord.slashCommand(s.general, s.owner, "fwnew", [
-			sub("card"),
+			subcommand("card"),
 		]);
 		await t.discord.waitForInteractionResponse(ix);
 		expect(t.discord.replyMessages.has(ix.id)).toBe(false);
