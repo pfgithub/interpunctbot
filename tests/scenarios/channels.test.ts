@@ -4,9 +4,11 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import {
 	ALL_PERMISSIONS,
+	messageText,
 	Perm,
 	snowflake,
 	type FakeChannel,
+	type FakeMessage,
 	type FakeUser,
 } from "../harness/fake-discord";
 
@@ -73,7 +75,7 @@ describe("channel management", () => {
 				(c) =>
 					c.route === POST_MSG && c.params.channel_id === channel.id,
 			)
-			.map((c) => t.discord.redact(c.body.content));
+			.map((c) => t.discord.redact(messageText(c.body)));
 	}
 
 	describe("purge", () => {
@@ -94,7 +96,7 @@ describe("channel management", () => {
 				match: /deleted/i,
 			});
 			expect(t.discord.redact(done.body.content)).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:success:<id>> Succesfully deleted 3 messages. (Skipped 1 pinned messages)"`,
+				`"<@<user:owner>>, <:success:0> Deleted 3 messages in this channel. Kept 1 pinned message."`,
 			);
 
 			const bulk = t.discord.callsSince(
@@ -124,26 +126,26 @@ describe("channel management", () => {
 			const s = setup();
 			expect(await run(s.general, s.owner, "ip!purge 0"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:<id>> A message limit must be given, such as \`ip!purge 25\`",
-				]
-			`);
+					[
+					  "<@<user:owner>>, <:error:0> A message limit must be given, such as \`ip!purge 25\`",
+					]
+				`);
 			expect(await run(s.general, s.owner, "ip!purge 101"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:<id>> Message limit must be between 1 and 100",
-				]
-			`);
+					[
+					  "<@<user:owner>>, <:error:0> Message limit must be between 1 and 100",
+					]
+				`);
 		});
 
 		it("requires Manage Messages in the channel", async () => {
 			const s = setup();
 			expect(await run(s.general, s.member, "ip!purge 2"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:<id>> You need permisison to \`Manage Messages\` to use this command",
-				]
-			`);
+					[
+					  "<@<user:member>>, <:error:0> You need the **Manage Messages** permission in this channel to use \`ip!purge\`.",
+					]
+				`);
 		});
 	});
 
@@ -159,7 +161,7 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:<id>> Slowmode for <#<channel:other>> set to 2 seconds.",
+				  "<@<user:owner>>, <:success:0> Slowmode for <#<channel:other>> set to 2 seconds.",
 				]
 			`);
 			const patch = t.discord.callsSince(
@@ -185,7 +187,7 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:<id>> Slowmode for <#<channel:other>> set to 45 minutes.",
+				  "<@<user:owner>>, <:success:0> Slowmode for <#<channel:other>> set to 45 minutes.",
 				]
 			`);
 			expect(
@@ -206,7 +208,7 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:<id>> You need permisison to \`Manage Channels\` to use this command",
+				  "<@<user:member>>, <:error:0> You need the **Manage Channels** permission to use \`ip!slowmode set\`.",
 				]
 			`);
 		});
@@ -224,7 +226,7 @@ describe("channel management", () => {
 			);
 			expect(out).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:<id>> Your message was sent to <#<channel:other>> and <#<channel:third>>.",
+				  "<@<user:owner>>, <:success:0> Your message was sent to <#<channel:other>> and <#<channel:third>>.",
 				]
 			`);
 			const sent = t.discord.callsSince(
@@ -272,7 +274,7 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:<id>> Your message was sent to <#<channel:other>>.
+				  "<@<user:owner>>, <:error:0> Your message was sent to <#<channel:other>>.
 				It could not be sent to <#<channel:locked>>. Maybe <@<user:bot>> does not have permission to Read and Send Messages there?
 				Check the channel settings to see if <@<user:bot>> has permission to read and send messages.
 				> Discord Support: <https://support.discordapp.com/hc/en-us/articles/206029707-How-do-I-set-up-Permissions->
@@ -285,23 +287,68 @@ describe("channel management", () => {
 			const s = setup();
 			expect(await run(s.general, s.owner, "ip!send hi"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:<id>> **No channels were tagged!**
-				To send a message to multiple channels, tag every channel you want to send the message to, like this:
-				\`\`\`
-				ip!send This is my great message! #rules #general
-				\`\`\`
-				> More Info: <https://interpunct.info/sending-messages-to-multiple-channels>",
-				]
-			`);
+					[
+					  "<@<user:owner>>, <:error:0> **No channels were tagged!**
+					To send a message to multiple channels, tag every channel you want to send the message to, like this:
+					\`\`\`
+					ip!send This is my great message! #rules #general
+					\`\`\`
+					> More Info: <https://interpunct.info/sending-messages-to-multiple-channels>",
+					]
+				`);
 		});
 	});
 
 	describe("pinbottom", () => {
-		it("keeps a message at the bottom: re-sends after each message and deletes the previous copy", async () => {
+		/** The custom_id of the button labelled `label` on `message`. */
+		function buttonId(message: FakeMessage, label: string): string {
+			const find = (list: any[]): any =>
+				list
+					.map((c) =>
+						c.label === label && c.custom_id
+							? c
+							: find([
+									...(c.components ?? []),
+									...(c.accessory ? [c.accessory] : []),
+								]),
+					)
+					.find((c) => c);
+			const button = find(message.components as any[]);
+			if (!button) throw new Error("no button " + label);
+			return button.custom_id;
+		}
+
+		/** `user` opens `ip!pinbottom` in #general and keeps `text` at the bottom of `channel`. */
+		async function keep(
+			s: ReturnType<typeof setup>,
+			user: FakeUser,
+			channel: FakeChannel,
+			text: string,
+		) {
+			await run(s.general, user, "ip!pinbottom");
+			const panel = t.discord.botMessagesIn(s.general).at(-1)!;
+			const click = t.discord.clickButton(
+				panel,
+				user,
+				buttonId(panel, "Keep a message at the bottom"),
+			);
+			const form = await t.discord.waitForInteractionResponse(click);
+			expect(form.type).toBe(9);
+			const ix = t.discord.submitLabelledModal(
+				s.general,
+				user,
+				form.data.custom_id,
+				{
+					channel: { type: 8, values: [channel.id] },
+					message: { type: 4, value: text },
+				},
+				{ message: panel },
+			);
+			return { ix, panel };
+		}
+
+		it("typing the old form (a channel and a message) saves nothing and opens the list", async () => {
 			const s = setup();
-			// NOTE current behaviour: setting it doesn't post the message right away;
-			// the first copy appears after the next message in that channel.
 			expect(
 				await run(
 					s.general,
@@ -310,13 +357,22 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:<id>> Success!",
+				  "<@<user:owner>>, <:warning:0> I didn't save what you typed after \`pinbottom\`: messages kept at the bottom are set here now.",
+				  "<@<user:owner>>, 
+				## 📌 Kept at the bottom
+				-# A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
+				-# None yet. Rules or a how-to that should never scroll away go well here.",
 				]
 			`);
+			t.discord.userSends(s.other, s.member, "chat");
+			await new Promise((r) => setTimeout(r, 300));
 			expect(t.discord.botMessagesIn(s.other)).toEqual([]);
+		});
 
+		it("keeps a message at the bottom: posts it at once, re-sends after each message and deletes the previous copy", async () => {
+			const s = setup();
 			let start = t.discord.mark();
-			t.discord.userSends(s.other, s.member, "chat 1");
+			await keep(s, s.owner, s.other, "Read the rules!");
 			const first = await t.discord.waitForBotMessage(s.other, {
 				after: start,
 			});
@@ -343,13 +399,13 @@ describe("channel management", () => {
 			const mod = t.discord.makeUser("mod");
 			s.guild.everyone.permissions &= ~Perm.MentionEveryone;
 			s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
-			await run(
-				s.general,
-				mod,
-				`ip!pinbottom <#${s.other.id}> @@everyoneeveryone <<@1>@&${role.id}> rules`,
-			);
 			const start = t.discord.mark();
-			t.discord.userSends(s.other, s.member, "chat");
+			await keep(
+				s,
+				mod,
+				s.other,
+				`@@everyoneeveryone <<@1>@&${role.id}> rules`,
+			);
 			const pinned = await t.discord.waitForBotMessage(s.other, {
 				after: start,
 			});
@@ -368,7 +424,7 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command",
+				  "<@<user:member>>, <:error:0> You need the **Manage Server** permission to use \`ip!pinbottom\`.",
 				]
 			`);
 		});
@@ -379,10 +435,10 @@ describe("channel management", () => {
 			const s = setup();
 			expect(await run(s.general, s.member, "ip!spoiler secret"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:<id>> Attach an image.",
-				]
-			`);
+					[
+					  "<@<user:member>>, <:error:0> Attach an image.",
+					]
+				`);
 		});
 
 		it("posts the file as a spoiler with the text hidden, and deletes the command", async () => {
@@ -458,7 +514,7 @@ describe("channel management", () => {
 				after: start,
 			});
 			expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-				`"<@<user:member>>, <:error:<id>> Attach only one image."`,
+				`"<@<user:member>>, <:error:0> Attach only one image."`,
 			);
 		});
 
@@ -475,10 +531,10 @@ describe("channel management", () => {
 			t.discord.deliverGuild(guild);
 			expect(await run(general, member, "ip!spoiler secret"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:<id>> <@<user:bot>> needs permisison to \`Manage Messages\` to use this command.",
-				]
-			`);
+					[
+					  "<@<user:member>>, <:error:0> I need the **Manage Messages** permission in this channel to use \`ip!spoiler\`. Give it to my role in the channel's permissions, then try again.",
+					]
+				`);
 		});
 	});
 
@@ -492,7 +548,7 @@ describe("channel management", () => {
 				match: /deleted/i,
 			});
 			expect(t.discord.redact(done.body.content)).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:success:<id>> Succesfully deleted 1 messages."`,
+				`"<@<user:owner>>, <:success:0> Deleted 1 message in this channel."`,
 			);
 			const deletes = t.discord.callsSince(
 				start,
@@ -586,7 +642,7 @@ describe("channel management", () => {
 			).toEqual(["Deleting messages... [`XXXXXXXX  `] (4 / 5)"]);
 		}, 20_000);
 
-		it("without Manage Messages for the bot: Discord's refusal, and the progress message stays", async () => {
+		it("without Manage Messages for the bot: says which permission to give, before deleting anything", async () => {
 			const guild = t.discord.createGuild({
 				botPermissions:
 					ALL_PERMISSIONS &
@@ -602,22 +658,18 @@ describe("channel management", () => {
 				after: start,
 				match: /permissions/,
 			});
-			expect(
-				t.discord
-					.redact(reply.body.content)
-					.replace(/`[0-9a-z]+`/g, "`<code>`"),
-			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> <@<user:bot>> does not have some of the permissions it needs to run this command.
-				For help, ask on the support server with your error code \`<code>\`
-				> **Support Server**: <https://interpunct.info/support>
-				> **Error Code**: \`<code>\`"
-			`);
+			expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
+				`"<@<user:owner>>, <:error:0> I need the **Manage Messages** permission in this channel to use \`ip!purge\`. Give it to my role in the channel's permissions, then try again."`,
+			);
 			expect(
 				t.discord
 					.botMessagesIn(general)
 					.map((m) => m.content)
 					.filter((c) => c.startsWith("Deleting")),
-			).toEqual(["Deleting 2 messages..."]);
+			).toEqual([]);
+			expect(
+				t.discord.callsSince(start, (c) => c.route === BULK_DELETE),
+			).toEqual([]);
 		});
 	});
 
@@ -651,7 +703,7 @@ describe("channel management", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:success:<id>> Succesfully deleted 2 messages.",
+				    "content": "<:success:0> Deleted 2 messages in this channel.",
 				  },
 				  "kind": "callback",
 				  "type": 4,
@@ -690,7 +742,7 @@ describe("channel management", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:error:<id>> A message limit must be given, such as \`ip!purge 25\`",
+				    "content": "<:error:0> A message limit must be given, such as \`ip!purge 25\`",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
@@ -706,7 +758,7 @@ describe("channel management", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:error:<id>> Message limit must be positive.",
+				    "content": "<:error:0> Message limit must be positive.",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
@@ -722,7 +774,7 @@ describe("channel management", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:error:<id>> Message limit must be between 1 and 100",
+				    "content": "<:error:0> Message limit must be between 1 and 100",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
@@ -738,7 +790,7 @@ describe("channel management", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:error:<id>> You need permisison to \`Manage Messages\` to use this command",
+				    "content": "<:error:0> You need the **Manage Messages** permission in this channel to use </purge:<id>>.",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
@@ -760,7 +812,7 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:<id>> Slowmode can only be set on text channels.",
+				  "<@<user:owner>>, <:error:0> Slowmode can only be set on text channels.",
 				]
 			`);
 		});
@@ -776,7 +828,7 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:<id>> Slowmode for <#<channel:other>> set to 0ms.",
+				  "<@<user:owner>>, <:success:0> Slowmode for <#<channel:other>> set to 0ms.",
 				]
 			`);
 			const patch = t.discord.callsSince(
@@ -835,7 +887,7 @@ describe("channel management", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:success:<id>> Slowmode for <#<channel:other>> set to 45 minutes.",
+				    "content": "<:success:0> Slowmode for <#<channel:other>> set to 45 minutes.",
 				  },
 				  "kind": "callback",
 				  "type": 4,
@@ -877,12 +929,9 @@ describe("channel management", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:error:<id>> Usage: \`/slowmode set channel:<channel> duration:<duration>\`
-				I need a length of time here, like 10s, 5m or 1h.
-
-				More info\\: - Times: \`/help command:/arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
-				> Command Help: <https://interpunct.info/help/channels/slowmode/set>
-				> Error Details: <https://interpunct.info/arg/duration/not-found>",
+				    "content": "<:error:0> I need a length of time here, like 10s, 5m or 1h.
+				Usage: \`/slowmode set channel:<channel> duration:<duration>\`
+				[Help: slowmode set](<https://interpunct.info/help/channels/slowmode/set>)",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
@@ -903,7 +952,7 @@ describe("channel management", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:error:<id>> You need permisison to \`Manage Channels\` to use this command",
+				    "content": "<:error:0> You need the **Manage Channels** permission to use </slowmode set:<id>>.",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
@@ -935,7 +984,7 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:<id>> Your message could not be sent to <#<channel:voice>> or <#<channel:locked>>. Maybe <@<user:bot>> does not have permission to Read and Send Messages there?
+				  "<@<user:owner>>, <:error:0> Your message could not be sent to <#<channel:voice>> or <#<channel:locked>>. Maybe <@<user:bot>> does not have permission to Read and Send Messages there?
 				Check the channel settings to see if <@<user:bot>> has permission to read and send messages.
 				> Discord Support: <https://support.discordapp.com/hc/en-us/articles/206029707-How-do-I-set-up-Permissions->
 				> Command Help: <https://interpunct.info/sending-messages-to-multiple-channels>",
@@ -957,10 +1006,10 @@ describe("channel management", () => {
 			});
 			expect([t.discord.redact(warned.body.content)])
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:warning:<id>> Message sent. \`ip!channels sendMany\` has been renamed, next time you can use \`ip!send #channels …message\`",
-				]
-			`);
+					[
+					  "<@<user:owner>>, <:warning:0> Message sent. \`ip!channels sendMany\` has been renamed, next time you can use \`ip!send #channels …message\`",
+					]
+				`);
 			// the note only when typed with that capital M
 			expect(
 				await run(
@@ -970,7 +1019,7 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:<id>> Your message was sent to <#<channel:other>>.",
+				  "<@<user:owner>>, <:success:0> Your message was sent to <#<channel:other>>.",
 				]
 			`);
 		});
@@ -981,16 +1030,16 @@ describe("channel management", () => {
 				await run(s.general, s.member, `ip!send <#${s.other.id}> hi`),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:<id>> You need permisison to \`Manage Channels\` to use this command",
+				  "<@<user:member>>, <:error:0> You need the **Manage Channels** permission to use \`ip!send\`.",
 				]
 			`);
 			const dm = t.discord.dmChannelFor(s.member);
 			expect(await run(dm, s.member, `ip!send <#${s.other.id}> hi`))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:<id>> This command cannot be used in a PM",
-				]
-			`);
+					[
+					  "<@<user:member>>, <:error:0> You can only use \`send\` in a server, not in DMs.",
+					]
+				`);
 		});
 
 		it("only to channels of this server", async () => {
@@ -1001,15 +1050,15 @@ describe("channel management", () => {
 			const start = t.discord.mark();
 			expect(await run(s.general, s.owner, `ip!send <#${theirs.id}> hi`))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:<id>> **No channels were tagged!**
-				To send a message to multiple channels, tag every channel you want to send the message to, like this:
-				\`\`\`
-				ip!send This is my great message! #rules #general
-				\`\`\`
-				> More Info: <https://interpunct.info/sending-messages-to-multiple-channels>",
-				]
-			`);
+					[
+					  "<@<user:owner>>, <:error:0> **No channels were tagged!**
+					To send a message to multiple channels, tag every channel you want to send the message to, like this:
+					\`\`\`
+					ip!send This is my great message! #rules #general
+					\`\`\`
+					> More Info: <https://interpunct.info/sending-messages-to-multiple-channels>",
+					]
+				`);
 			expect(
 				t.discord.callsSince(
 					start,
@@ -1024,8 +1073,8 @@ describe("channel management", () => {
 	describe("removed and renamed commands", () => {
 		it("each notice", async () => {
 			const s = setup();
+			// (`ip!settings` itself is the settings panel now, settings.test.ts)
 			for (const cmd of [
-				"ip!settings",
 				"ip!settings lists",
 				"ip!settings speedrun",
 				"ip!listroles",
@@ -1075,7 +1124,7 @@ describe("channel management", () => {
 			s.member,
 			"ip!help channels sendmany",
 		);
-		expect(byName).toContain("== **send** ==");
+		expect(byName).toContain("### send\n");
 		expect(byAlias).toBe(byName);
 	});
 

@@ -6,6 +6,8 @@ import {
 	type FakeChannel,
 	type FakeUser,
 } from "../harness/fake-discord";
+import { parseFlow, type Step, type World } from "../../demo/flow/flow";
+import { runFlow } from "../../demo/flow/runner";
 
 describe("settings", () => {
 	const t = useBot();
@@ -20,7 +22,54 @@ describe("settings", () => {
 		t.discord.deliverGuild(guild);
 		return { guild, channel, member, owner: guild.owner };
 	}
-	type S = ReturnType<typeof setup>;
+
+	const WORLD: World = {
+		roles: [
+			{ name: "Managers", permissions: ["ManageGuild"] },
+			{ name: "Banners", permissions: ["BanMembers"] },
+		],
+		channels: [{ name: "general" }],
+		users: [
+			{ name: "owner", owner: true },
+			{ name: "member" },
+			{ name: "manager", roles: ["Managers"] },
+			{ name: "banner", roles: ["Banners"] },
+		],
+	};
+
+	/**
+	 * A server built from `world` with the panel steps played in #general (every one must
+	 * succeed); text commands go to the same channel with cmd() and callsFor().
+	 */
+	async function play(steps: Step[], world: World = WORLD) {
+		const flow = parseFlow({ name: "test", world, steps }, "test");
+		const run = await runFlow(t.discord, flow);
+		expect(
+			run.failed && `${run.failed.text}: ${run.failed.error}`,
+		).toBeUndefined();
+		const session = run.session;
+		return {
+			session,
+			guild: session.guild,
+			channel: session.channel("general"),
+			owner: session.user("owner"),
+			member: session.user("member"),
+		};
+	}
+
+	/** /settings, then General's → (the last of the first page's buttons). */
+	const openGeneral: Step[] = [
+		{ as: "owner", in: "general", slash: "settings" },
+		{ click: 9, on: { contains: "inter·punct settings" } },
+	];
+
+	async function column(guildId: string, name: string): Promise<unknown> {
+		const rows = await t.bot.query<Record<string, unknown>>(
+			`select "${name}" as v from guilds where id = ?`,
+			[guildId],
+		);
+		return rows[0]?.v;
+	}
 
 	async function cmd(
 		s: { channel: FakeChannel },
@@ -39,7 +88,11 @@ describe("settings", () => {
 	 * Send `text`, then an `ip!test` marker. Returns the non-GET calls the bot
 	 * made for `text` (everything before the marker's reply).
 	 */
-	async function callsFor(s: S, user: FakeUser, text: string) {
+	async function callsFor(
+		s: { channel: FakeChannel; owner: FakeUser },
+		user: FakeUser,
+		text: string,
+	) {
 		const start = t.discord.mark();
 		t.discord.userSends(s.channel, user, text);
 		await new Promise((r) => setTimeout(r, 300));
@@ -55,167 +108,100 @@ describe("settings", () => {
 			.filter((c) => c.method !== "GET");
 	}
 
+	/** A server whose guilds row starts with these columns (set before the bot sees it). */
+	async function seeded(columns: Record<string, string>) {
+		const guild = t.discord.createGuild();
+		const channel = guild.addChannel("general");
+		const member = t.discord.makeUser("member");
+		guild.addMember(member);
+		const names = ["prefix", ...Object.keys(columns)];
+		await t.bot.query(
+			`insert into guilds (id, ${names.join(", ")}) values (?, ${names.map(() => "?").join(", ")})`,
+			[guild.id, "ip!", ...Object.values(columns)],
+		);
+		t.discord.deliverGuild(guild);
+		return { guild, channel, member, owner: guild.owner };
+	}
+
 	describe("prefix", () => {
-		it("empty prefix is refused", async () => {
+		it("the old prefix commands say it's in /settings → General, and change nothing", async () => {
 			const s = setup();
-			expect(
-				await cmd(s, s.owner, "ip!set prefix"),
-			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:<id>> The current prefix for this server is ip!. To change it, use \`ip!set prefix new_prefix\`"`,
-			);
+			const replies: string[] = [];
+			for (const text of [
+				"ip!set prefix",
+				"ip!set prefix !",
+				"ip!prefix $",
+				"ip!prefix",
+			])
+				replies.push(await cmd(s, s.owner, text));
+			expect(replies).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, \`ip!set prefix\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**.",
+				  "<@<user:owner>>, \`ip!set prefix\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**.",
+				  "<@<user:owner>>, \`ip!prefix\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**.",
+				  "<@<user:owner>>, \`ip!prefix\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**.",
+				]
+			`);
+			expect(await cmd(s, s.member, "ip!test")).toMatch(/it works!/);
 		});
 
-		it("prefix can contain spaces and is trimmed; the hint keeps the space", async () => {
-			const s = setup();
-			expect(await cmd(s, s.owner, "ip!set prefix   hey bot  "))
-				.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:success:<id>> Prefix changed to hey bot.
-				> Try it out with \`hey bot test\`."
-			`);
+		it("a prefix set in General can contain spaces and is trimmed; old commands name it", async () => {
+			const s = await play([
+				...openGeneral,
+				{ click: "Change" },
+				{ submit: { "Prefix for text commands": "   hey bot  " } },
+			]);
 			expect(await cmd(s, s.member, "hey bot test")).toMatch(/it works!/);
-		});
-
-		it("`ip!prefix` alias", async () => {
-			const s = setup();
-			expect(await cmd(s, s.owner, "ip!prefix $")).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:success:<id>> Prefix changed to $.
-				> Try it out with \`$test\`."
-			`);
-		});
-
-		it("`ip!prefix` with nothing after it shows the current prefix", async () => {
-			const s = setup();
-			await cmd(s, s.owner, "ip!set prefix $");
-			expect(await cmd(s, s.owner, "$prefix")).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:<id>> The current prefix for this server is $. To change it, use \`$set prefix new_prefix\`"`,
-			);
-		});
-
-		it("a member without Manage Server is refused", async () => {
-			const s = setup();
 			expect(
-				await cmd(s, s.member, "ip!set prefix !"),
+				await cmd(s, s.owner, "hey bot set prefix"),
 			).toMatchInlineSnapshot(
-				`"<@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command"`,
+				`"<@<user:owner>>, \`hey bot set prefix\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**."`,
 			);
-		});
+		}, 60_000);
 
 		it("the mention prefix still works after changing it", async () => {
-			const s = setup();
-			await cmd(s, s.owner, "ip!set prefix $");
+			const s = await play([
+				...openGeneral,
+				{ click: "Change" },
+				{ submit: { "Prefix for text commands": "$" } },
+			]);
 			expect(
 				await cmd(s, s.member, `<@!${t.discord.botUser.id}> test`),
 			).toMatch(/it works!/);
-		});
+			expect(await cmd(s, s.member, "$test")).toMatch(/it works!/);
+		}, 60_000);
 	});
 
-	describe("manage bot role", () => {
-		it("lets members with the role run manage_bot commands", async () => {
-			const s = setup();
-			const botManagers = s.guild.addRole("bot managers");
-			const manager = t.discord.makeUser("manager");
-			s.guild.addMember(manager, [botManagers]);
-
-			expect(
-				await cmd(s, manager, "ip!set prefix !!"),
-			).toMatchInlineSnapshot(
-				`"<@<user:manager>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command"`,
-			);
-			expect(
-				await cmd(
-					s,
-					s.owner,
-					`ip!set managebotrole <@&${botManagers.id}>`,
-				),
-			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:success:<id>> set @bot managers"`,
-			);
-			expect(await cmd(s, manager, "ip!set prefix !!"))
-				.toMatchInlineSnapshot(`
-				"<@<user:manager>>, <:success:<id>> Prefix changed to !!.
-				> Try it out with \`!!test\`."
-			`);
-			// people without the role are told about it
-			expect(
-				await cmd(s, s.member, "!!set prefix ip!"),
-			).toMatchInlineSnapshot(
-				`"<@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` or the role @bot managers to use this command"`,
-			);
-		});
-	});
-
-	describe("manage bot role: refusals and stored value", () => {
-		it("a member without Manage Server is refused", async () => {
+	describe("manage bot role (gone)", () => {
+		it("`set managebotrole` says there is no bot manager role, whatever follows", async () => {
 			const s = setup();
 			const role = s.guild.addRole("bot managers");
+			expect(await cmd(s, s.owner, "ip!set managebotrole")).toBe(
+				await cmd(s, s.owner, `ip!set managebotrole <@&${role.id}>`),
+			);
 			expect(
 				await cmd(s, s.member, `ip!set managebotrole <@&${role.id}>`),
 			).toMatchInlineSnapshot(
-				`"<@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command"`,
+				`"<@<user:member>>, I don't have a bot manager role anymore. Changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."`,
 			);
+			expect(await column(s.guild.id, "managebotrole")).toBeFalsy();
 		});
 
-		it("no role given: usage", async () => {
-			const s = setup();
-			expect(await cmd(s, s.owner, "ip!set managebotrole"))
-				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:<id>> Usage: \`ip!set managebotrole <role>\`
-					I can\\'t find that role. Mention it, type its exact name, or use its ID.
-
-					More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
-					> Command Help: <https://interpunct.info/help/settings/managebotrole>
-					> Error Details: <https://interpunct.info/arg/role/not-found>"
-				`);
-		});
-
-		it("an unknown role id: not found", async () => {
-			const s = setup();
-			expect(
-				await cmd(
-					s,
-					s.owner,
-					"ip!set managebotrole 123456789012345678",
-				),
-			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!set managebotrole <role>\`
-				I can\\'t find that role. Mention it, type its exact name, or use its ID.
-
-				More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
-				> Command Help: <https://interpunct.info/help/settings/managebotrole>
-				> Error Details: <https://interpunct.info/arg/role/not-found>"
-			`);
-		});
-
-		it("two roles with the same name", async () => {
-			const s = setup();
-			s.guild.addRole("twins");
-			s.guild.addRole("twins");
-			expect(await cmd(s, s.owner, "ip!set managebotrole twins"))
-				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:<id>> There are 2 roles named twins. Either rename the others or use a Role ID.
-					> @twins (\`<role:twins>\`), @twins (\`<role:twins>\`)
-					Usage: \`ip!set managebotrole <role>\`
-					More than one role matches that. Mention the role or use its ID.
-
-					More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
-					> Command Help: <https://interpunct.info/help/settings/managebotrole>
-					> Error Details: <https://interpunct.info/arg/role/multiple-found>"
-				`);
-		});
-
-		it("stores the role id as JSON; setting another replaces it", async () => {
-			const s = setup();
-			const a = s.guild.addRole("first");
-			const b = s.guild.addRole("second");
-			await cmd(s, s.owner, `ip!set managebotrole <@&${a.id}>`);
-			await cmd(s, s.owner, "ip!set managebotrole second");
-			const row = (
-				await t.bot.query<{ managebotrole: string }>(
-					`select "managebotrole" from guilds where id = ?`,
-					[s.guild.id],
-				)
-			)[0]!;
-			expect(dbJson(row.managebotrole)).toEqual({ role: b.id });
+		it("a member with a stored bot manager role is refused, and told why", async () => {
+			const guild = t.discord.createGuild();
+			const channel = guild.addChannel("general");
+			const managers = guild.addRole("bot managers");
+			const manager = t.discord.makeUser("manager");
+			guild.addMember(manager, [managers]);
+			await t.bot.query(
+				"insert into guilds (id, prefix, managebotrole) values (?, ?, ?)",
+				[guild.id, "ip!", JSON.stringify({ role: managers.id })],
+			);
+			t.discord.deliverGuild(guild);
+			const s = { channel };
+			expect(await cmd(s, manager, "ip!settings")).toMatchInlineSnapshot(
+				`"<@<user:manager>>, <:error:0> You need the **Manage Server** permission to use \`ip!settings\`. The @bot managers role doesn't count anymore, because I no longer have a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles."`,
+			);
 		});
 	});
 
@@ -236,7 +222,8 @@ describe("settings", () => {
 				"Supporters of the Very Long Role Name Club",
 			])
 				s.guild.addRole(name);
-			return s;
+			const emoji = t.discord.addEmoji(s.guild, "pog");
+			return { ...s, emoji: `<:pog:${emoji.id}>` };
 		}
 
 		it("an exact name (any case, optional @) wins; otherwise a fuzzy match, nearest the start of the name", async () => {
@@ -266,16 +253,16 @@ describe("settings", () => {
 				const reply = await cmd(
 					s,
 					s.owner,
-					`ip!set managebotrole ${query}`,
+					`ip!emoji restrict ${s.emoji} ${query}`,
 				);
 				const similar = /names similar to .*\n> (.*)/.exec(reply);
 				results.push(
 					query +
 						" → " +
-						(/set (@.*)/.exec(reply)?.[1] ??
+						(/Role (@.*) added/.exec(reply)?.[1] ??
 							(similar
 								? "several: " + similar[1]
-								: /arg\/role\/not-found/.test(reply)
+								: /I can\\?'t find that role/.test(reply)
 									? "not found"
 									: reply)),
 				);
@@ -306,7 +293,11 @@ describe("settings", () => {
 
 		it("several fuzzy matches say that more than one role matches", async () => {
 			const s = roleSetup();
-			const reply = await cmd(s, s.owner, "ip!set managebotrole gold");
+			const reply = await cmd(
+				s,
+				s.owner,
+				`ip!emoji restrict ${s.emoji} gold`,
+			);
 			expect(reply).toMatch(
 				/similar to gold[\s\S]*More than one role matches that/,
 			);
@@ -314,193 +305,85 @@ describe("settings", () => {
 		});
 	});
 
-	describe("show errors", () => {
-		it("set showerrors confirms with a hint; bad value shows usage", async () => {
-			const s = setup();
-			expect(await cmd(s, s.owner, "ip!set showerrors admins"))
-				.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:success:<id>> Bot errors will only be shown to members with the \`Manage Server\` permission.
-				> Unknown command errors will still be shown to all users. To show them for admins or disable them entirely, use \`ip!set showunknowncommand admins\` or \`ip!set showunknowncommand never\`"
-			`);
-			expect(await cmd(s, s.owner, "ip!set show errors sometimes"))
-				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:<id>> Expected always | admins | never, got sometimes
-					Usage: \`ip!set showerrors <always, admins or never>\`
-					Pick one of the options listed above.
-
-					More info\\: - Choices: \`ip!help /arg/enum\` — Pick one of a command\\'s listed options.
-					> Command Help: <https://interpunct.info/help/settings/show-errors>
-					> Error Details: <https://interpunct.info/arg/enum/not-found>"
-				`);
-		});
-
-		it("every value's confirmation, and the stored value", async () => {
+	describe("who sees errors and unknown commands", () => {
+		it("the old commands say it's in /settings → General, and change nothing", async () => {
 			const s = setup();
 			const replies: string[] = [];
-			const stored: unknown[] = [];
-			for (const v of ["never", "always", "admins", "always"]) {
-				replies.push(await cmd(s, s.owner, `ip!set showerrors ${v}`));
-				const row = (
-					await t.bot.query<{
-						command_errors: string;
-					}>(`select command_errors from guilds where id = ?`, [
-						s.guild.id,
-					])
-				)[0]!;
-				stored.push(row.command_errors);
-			}
-			await cmd(s, s.owner, "ip!set showunknowncommand never");
-			replies.push(await cmd(s, s.owner, "ip!set showerrors always"));
-			replies.push(await cmd(s, s.owner, "ip!set showerrors admins"));
-			replies.push(await cmd(s, s.owner, "ip!set showerrors never"));
-			expect({ replies, stored }).toMatchInlineSnapshot(`
-				{
-				  "replies": [
-				    "<@<user:owner>>, <:success:<id>> Bot errors will never be shown. If a command is not working and not giving any output, try re-enabling command errors with \`ip!set show errors always\`.
-				> Unknown command errors will still be shown to all users. To show them for admins only or disable them entirely, use \`ip!set show unknown command admins\` or \`ip!set show unknown command never\`",
-				    "<@<user:owner>>, <:success:<id>> Errors will be shown to all users.",
-				    "<@<user:owner>>, <:success:<id>> Bot errors will only be shown to members with the \`Manage Server\` permission.
-				> Unknown command errors will still be shown to all users. To show them for admins or disable them entirely, use \`ip!set showunknowncommand admins\` or \`ip!set showunknowncommand never\`",
-				    "<@<user:owner>>, <:success:<id>> Errors will be shown to all users.",
-				    "<@<user:owner>>, <:success:<id>> Errors will be shown to all users.
-				> Unknown command errors are currently hidden. To show them for admins or all users, use \`ip!set showunknowncommand always\` or \`ip!set showunknowncommand admins\`",
-				    "<@<user:owner>>, <:success:<id>> Bot errors will only be shown to members with the \`Manage Server\` permission.",
-				    "<@<user:owner>>, <:success:<id>> Bot errors will never be shown. If a command is not working and not giving any output, try re-enabling command errors with \`ip!set show errors always\`.",
-				  ],
-				  "stored": [
-				    "never",
-				    "always",
-				    "admins",
-				    "always",
-				  ],
-				}
+			for (const text of [
+				"ip!set showerrors never",
+				"ip!set show errors sometimes",
+				"ip!set showunknowncommand never",
+				"ip!set show unknown command admins",
+				"ip!settings unknownCommandMessages",
+				"ip!settings commandFailureMessages",
+			])
+				replies.push(await cmd(s, s.owner, text));
+			expect(replies).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, \`ip!set showerrors\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**.",
+				  "<@<user:owner>>, \`ip!set show errors\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**.",
+				  "<@<user:owner>>, \`ip!set showunknowncommand\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**.",
+				  "<@<user:owner>>, \`ip!set show unknown command\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**.",
+				  "<@<user:owner>>, \`ip!settings unknownCommandMessages\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**.",
+				  "<@<user:owner>>, \`ip!settings commandFailureMessages\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**.",
+				]
 			`);
+			expect(await column(s.guild.id, "command_errors")).toBeFalsy();
+			expect(await column(s.guild.id, "unknown_commands")).toBeFalsy();
 		});
 
-		it("values in any case; extra words and no value are usage errors", async () => {
-			const s = setup();
-			expect(await cmd(s, s.owner, "ip!set showerrors ADMINS"))
-				.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:success:<id>> Bot errors will only be shown to members with the \`Manage Server\` permission.
-				> Unknown command errors will still be shown to all users. To show them for admins or disable them entirely, use \`ip!set showunknowncommand admins\` or \`ip!set showunknowncommand never\`"
-			`);
-			expect(await cmd(s, s.owner, "ip!set showerrors never please"))
-				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:<id>> Usage: \`ip!set showerrors <always, admins or never>\`
-					Choose who sees error messages from text commands.
-					> Command Help: <https://interpunct.info/help/settings/show-errors>
-					> Error Details: <https://interpunct.info/help/settings/show-errors>"
-				`);
-			expect(await cmd(s, s.owner, "ip!set showerrors"))
-				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:<id>> Expected always | admins | never
-					Usage: \`ip!set showerrors <always, admins or never>\`
-					Pick one of the options listed above.
+		// a member's missing permission and the owner's missing argument
+		const memberError = "ip!emoji restrict";
+		const ownerError = "ip!emoji inspect";
 
-					More info\\: - Choices: \`ip!help /arg/enum\` — Pick one of a command\\'s listed options.
-					> Command Help: <https://interpunct.info/help/settings/show-errors>
-					> Error Details: <https://interpunct.info/arg/enum/not-found>"
-				`);
+		it("errors to everyone (the default)", async () => {
+			const s = setup();
+			expect(await cmd(s, s.member, memberError)).toMatch(/error/);
+			expect(await cmd(s, s.owner, ownerError)).toMatch(/error/);
 		});
 
-		it("a member without Manage Server is refused", async () => {
-			const s = setup();
-			expect(
-				await cmd(s, s.member, "ip!set showerrors never"),
-			).toMatchInlineSnapshot(
-				`"<@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command"`,
-			);
-		});
+		it("errors to nobody: command errors are not shown to anyone", async () => {
+			const s = await play([
+				...openGeneral,
+				{ select: ["never"], placeholder: "Errors" },
+			]);
+			expect(await column(s.guild.id, "command_errors")).toBe("never");
+			expect(await callsFor(s, s.member, memberError)).toEqual([]);
+			expect(await callsFor(s, s.owner, ownerError)).toEqual([]);
+		}, 60_000);
 
-		it("never: command errors are not shown to anyone", async () => {
-			const s = setup();
-			await cmd(s, s.owner, "ip!set showerrors never");
-			expect(await callsFor(s, s.member, "ip!set prefix !!")).toEqual([]);
-			expect(await callsFor(s, s.owner, "ip!set prefix")).toEqual([]);
-		});
+		it("errors to admins: shown to people with Manage Server only", async () => {
+			const s = await play([
+				...openGeneral,
+				{ select: ["admins"], placeholder: "Errors" },
+			]);
+			expect(await column(s.guild.id, "command_errors")).toBe("admins");
+			expect(await callsFor(s, s.member, memberError)).toEqual([]);
+			expect(await cmd(s, s.owner, ownerError)).toMatch(/error/);
+		}, 60_000);
 
-		it("admins: shown to people who can manage the bot only", async () => {
-			const s = setup();
-			await cmd(s, s.owner, "ip!set showerrors admins");
-			expect(await callsFor(s, s.member, "ip!set prefix !!")).toEqual([]);
-			expect(await cmd(s, s.owner, "ip!set prefix")).toMatch(/error/);
-		});
-	});
-
-	describe("show unknown command", () => {
-		it("set showunknowncommand confirms", async () => {
-			const s = setup();
-			expect(
-				await cmd(s, s.owner, "ip!set showunknowncommand never"),
-			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:success:<id>> Unknown command messages will be hidden. If a command is not working and not giving any output, try re-enabling unknown command messages with \`ip!set show unknown command always\`"`,
-			);
-		});
-
-		it("every value's confirmation, the stored value, a bad value", async () => {
-			const s = setup();
-			const replies: string[] = [];
-			const stored: unknown[] = [];
-			for (const v of ["admins", "always", "never"]) {
-				replies.push(
-					await cmd(s, s.owner, `ip!set showunknowncommand ${v}`),
-				);
-				const row = (
-					await t.bot.query<{
-						unknown_commands: string;
-					}>(`select unknown_commands from guilds where id = ?`, [
-						s.guild.id,
-					])
-				)[0]!;
-				stored.push(row.unknown_commands);
-			}
-			replies.push(
-				await cmd(s, s.owner, "ip!set show unknown command sometimes"),
-			);
-			replies.push(
-				await cmd(s, s.member, "ip!set showunknowncommand always"),
-			);
-			expect({ replies, stored }).toMatchInlineSnapshot(`
-				{
-				  "replies": [
-				    "<@<user:owner>>, <:success:<id>> Unknown command messages will only be shown to members with the \`Manage Server\` permission.",
-				    "<@<user:owner>>, <:success:<id>> Unknown command messages will be shown to all users.",
-				    "<@<user:owner>>, <:success:<id>> Unknown command messages will be hidden. If a command is not working and not giving any output, try re-enabling unknown command messages with \`ip!set show unknown command always\`",
-				    "<@<user:owner>>, <:error:<id>> Expected always | admins | never, got sometimes
-				Usage: \`ip!set showunknowncommand <always, admins or never>\`
-				Pick one of the options listed above.
-
-				More info\\: - Choices: \`ip!help /arg/enum\` — Pick one of a command\\'s listed options.
-				> Command Help: <https://interpunct.info/help/settings/show-unknown-command>
-				> Error Details: <https://interpunct.info/arg/enum/not-found>",
-				    "<@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command",
-				  ],
-				  "stored": [
-				    "admins",
-				    "always",
-				    "never",
-				  ],
-				}
-			`);
-		});
-
-		it("never: unknown commands are ignored", async () => {
-			const s = setup();
-			await cmd(s, s.owner, "ip!set showunknowncommand never");
+		it("unknown commands to nobody: they are ignored", async () => {
+			const s = await play([
+				...openGeneral,
+				{ select: ["never"], placeholder: "Unknown commands" },
+			]);
+			expect(await column(s.guild.id, "unknown_commands")).toBe("never");
 			expect(await callsFor(s, s.member, "ip!nosuchcommand")).toEqual([]);
 			expect(await callsFor(s, s.owner, "ip!nosuchcommand")).toEqual([]);
-		});
+		}, 60_000);
 
-		it("admins: only people who can manage the bot see the error", async () => {
-			const s = setup();
-			await cmd(s, s.owner, "ip!set show unknown command admins");
+		it("unknown commands to admins: only people with Manage Server are told", async () => {
+			const s = await play([
+				...openGeneral,
+				{ select: ["admins"], placeholder: "Unknown commands" },
+			]);
 			expect(await callsFor(s, s.member, "ip!nosuchcommand")).toEqual([]);
 			expect(
 				await cmd(s, s.owner, "ip!nosuchcommand"),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:<id>> Command \`ip!nosuchcommand\` not found. Type \`ip!help\` for a list of commands."`,
+				`"<@<user:owner>>, <:error:0> I don't know the command \`ip!nosuchcommand\`. To see the commands, use \`ip!help\`."`,
 			);
-		});
+		}, 60_000);
 
 		it("unknown commands starting with a non-letter are always ignored ($10)", async () => {
 			const s = setup();
@@ -509,145 +392,109 @@ describe("settings", () => {
 	});
 
 	describe("autoban", () => {
-		it("add / list / clear", async () => {
+		async function words(guildId: string): Promise<unknown> {
+			const v = await column(guildId, "autoban");
+			return v == null ? undefined : dbJson(v);
+		}
+
+		it("the old commands say the words are in /autoban, and change nothing", async () => {
 			const s = setup();
-			expect(await cmd(s, s.owner, "ip!autoban list"))
-				.toMatchInlineSnapshot(`
-				"<@<user:owner>>,  Users with these words in their name (not case-sensitive) will be banned when they join the server:
-				*Autoban is not enabled on this server*"
-			`);
-			expect(
-				await cmd(s, s.owner, "ip!autoban add\ntwitch.tv\ndiscord.gg"),
-			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:success:<id>> Users with these words in their name (not case-sensitive) will be banned when they join the server:
-				(new) - twitch.tv
-				(new) - discord.gg"
-			`);
-			expect(await cmd(s, s.owner, "ip!autoban add\nfree nitro"))
-				.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:success:<id>> Users with these words in their name (not case-sensitive) will be banned when they join the server:
-				- twitch.tv
-				- discord.gg
-				(new) - free nitro"
-			`);
-			expect(await cmd(s, s.owner, "ip!autoban list"))
-				.toMatchInlineSnapshot(`
-				"<@<user:owner>>,  Users with these words in their name (not case-sensitive) will be banned when they join the server:
-				- twitch.tv
-				- discord.gg
-				- free nitro"
-			`);
-			expect(
-				await cmd(s, s.owner, "ip!autoban clear"),
-			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:success:<id>> Autoban is now disabled on this server"`,
-			);
-			expect(await cmd(s, s.owner, "ip!autoban list"))
-				.toMatchInlineSnapshot(`
-				"<@<user:owner>>,  Users with these words in their name (not case-sensitive) will be banned when they join the server:
-				*Autoban is not enabled on this server*"
-			`);
-		});
-
-		it("add with no words explains the format", async () => {
-			const s = setup();
-			expect(await cmd(s, s.owner, "ip!autoban add"))
-				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:<id>> Put the words on the lines after \`ip!autoban add\`, one word per line.
-
-					More info\\: - Autoban: \`ip!help autoban\` — Ban members whose names contain certain words, when they join
-
-					> More Info: <https://interpunct.info/errors/autoban/no-words>"
-				`);
-		});
-
-		it("needs Ban Members", async () => {
-			const s = setup();
-			expect(
-				await cmd(s, s.member, "ip!autoban add\nspam"),
-			).toMatchInlineSnapshot(
-				`"<@<user:member>>, <:error:<id>> You need permisison to \`Ban Members\` to use this command"`,
-			);
-		});
-
-		it("who may: add needs Ban Members then Manage Server, list Manage Server, clear Manage Server then Ban Members", async () => {
-			const s = setup();
-			const managers = s.guild.addRole("bot managers");
-			const banners = s.guild.addRole("banners", Perm.BanMembers);
-			const manager = t.discord.makeUser("manager");
-			s.guild.addMember(manager, [managers]);
-			const banner = t.discord.makeUser("banner");
-			s.guild.addMember(banner, [banners]);
-			await cmd(s, s.owner, `ip!set managebotrole <@&${managers.id}>`);
 			const replies: string[] = [];
-			for (const [user, text] of [
-				[manager, "ip!autoban add\nspam"],
-				[banner, "ip!autoban add\nspam"],
-				[s.member, "ip!autoban list"],
-				[banner, "ip!autoban list"],
-				[manager, "ip!autoban list"],
-				[s.member, "ip!autoban clear"],
-				[banner, "ip!autoban clear"],
-				[manager, "ip!autoban clear"],
-			] as const)
-				replies.push(await cmd(s, user, text));
+			for (const text of [
+				"ip!autoban add\ntwitch.tv",
+				"ip!autoban list",
+				"ip!autoban clear",
+			])
+				replies.push(await cmd(s, s.member, text));
 			expect(replies).toMatchInlineSnapshot(`
 				[
-				  "<@<user:manager>>, <:error:<id>> You need permisison to \`Ban Members\` to use this command",
-				  "<@<user:banner>>, <:error:<id>> You need permisison to \`Manage Server\` or the role @bot managers to use this command",
-				  "<@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` or the role @bot managers to use this command",
-				  "<@<user:banner>>, <:error:<id>> You need permisison to \`Manage Server\` or the role @bot managers to use this command",
-				  "<@<user:manager>>,  Users with these words in their name (not case-sensitive) will be banned when they join the server:
-				*Autoban is not enabled on this server*",
-				  "<@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` or the role @bot managers to use this command",
-				  "<@<user:banner>>, <:error:<id>> You need permisison to \`Manage Server\` or the role @bot managers to use this command",
-				  "<@<user:manager>>, <:error:<id>> You need permisison to \`Ban Members\` to use this command",
+				  "<@<user:member>>, \`ip!autoban add\` has a new home. Autoban words are in one place now: \`/autoban\` (or \`autoban\`) lists them, adds some and removes some.",
+				  "<@<user:member>>, \`ip!autoban list\` has a new home. Autoban words are in one place now: \`/autoban\` (or \`autoban\`) lists them, adds some and removes some.",
+				  "<@<user:member>>, \`ip!autoban clear\` has a new home. Autoban words are in one place now: \`/autoban\` (or \`autoban\`) lists them, adds some and removes some.",
 				]
 			`);
+			expect(await words(s.guild.id)).toBeUndefined();
 		});
 
-		it("add needs the bot to have Ban Members", async () => {
-			const s = setup({
-				botPermissions:
-					ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.BanMembers,
+		it("/autoban: add words (blank lines, spaces and repeats dropped), list them, remove some", async () => {
+			const s = await play([
+				{ as: "owner", in: "general", slash: "autoban" },
+				{ expect: { last: { contains: "No words yet" } } },
+				{ click: "Add words" },
+				{
+					submit: {
+						"Words, one per line":
+							"  twitch.tv \n\n  *bold*  \ntwitch.tv",
+					},
+				},
+				{ expect: { last: { contains: "**2 words:**" } } },
+			]);
+			expect(await words(s.guild.id)).toEqual(["twitch.tv", "*bold*"]);
+			await s.session.run({ click: "Add words" });
+			await s.session.run({
+				submit: { "Words, one per line": "free nitro\n*bold*" },
 			});
-			expect(
-				await cmd(s, s.owner, "ip!autoban add\nspam"),
-			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:<id>> <@<user:bot>> needs permisison to \`Ban Members\` to use this command."`,
-			);
-		});
-
-		it("words on the first line count; blank lines and spaces are dropped; duplicates are kept; stored as JSON", async () => {
-			const s = setup();
-			expect(
-				await cmd(
-					s,
-					s.owner,
-					"ip!autoban add  twitch.tv \n\n  *bold*  \ntwitch.tv",
-				),
-			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:success:<id>> Users with these words in their name (not case-sensitive) will be banned when they join the server:
-				(new) - twitch.tv
-				(new) - \\*bold\\*
-				(new) - twitch.tv"
-			`);
-			const row = (
-				await t.bot.query<{ autoban: string }>(
-					`select autoban from guilds where id = ?`,
-					[s.guild.id],
-				)
-			)[0]!;
-			expect(dbJson(row.autoban)).toEqual([
+			expect(await words(s.guild.id)).toEqual([
 				"twitch.tv",
 				"*bold*",
-				"twitch.tv",
+				"free nitro",
 			]);
-		});
+			const r = await s.session.run({
+				select: ["twitch.tv", "free nitro"],
+				placeholder: "Remove words",
+			});
+			expect(r.error).toBeUndefined();
+			expect(await words(s.guild.id)).toEqual(["*bold*"]);
+		}, 60_000);
+
+		it("who may: Manage Server and Ban Members", async () => {
+			const s = await play([
+				{ as: "member", in: "general", slash: "autoban" },
+				{ expect: { last: { contains: "Manage Server" } } },
+				{ as: "banner", slash: "autoban" },
+				{ expect: { last: { contains: "Manage Server" } } },
+				{ as: "manager", slash: "autoban" },
+				{ expect: { last: { contains: "Ban Members" } } },
+				{ as: "owner", slash: "autoban" },
+				{ expect: { last: { contains: "No words yet" } } },
+			]);
+			expect(s.session.transcript("general")).toMatchInlineSnapshot(`
+				"inter·punct (only member, member used /autoban):
+				  :error: You need the **Manage Server** permission to use /autoban.
+				inter·punct (only banner, banner used /autoban):
+				  :error: You need the **Manage Server** permission to use /autoban.
+				inter·punct (only manager, manager used /autoban):
+				  :error: You need the **Ban Members** permission to use /autoban.
+				inter·punct (only owner, owner used /autoban):
+				  ## 🚫 Autoban
+				  -# I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.
+				  -# No words yet, so autoban is off. Words people put in spam accounts' names, like an invite link, go well here.
+				  [‹ All settings]
+				  [➕ Add words]"
+			`);
+		}, 60_000);
+
+		it("says when the bot can't ban", async () => {
+			await play(
+				[
+					{ as: "owner", in: "general", slash: "autoban" },
+					{ click: "Add words" },
+					{ submit: { "Words, one per line": "spam" } },
+					{
+						expect: {
+							last: {
+								contains:
+									"I don't have **Ban Members**, so I can't ban anyone yet.",
+							},
+						},
+					},
+				],
+				{ ...WORLD, botPermissions: ["SendMessages", "ViewChannel"] },
+			);
+		}, 60_000);
 
 		it("bans people who join with a listed word in their name (case-insensitive)", async () => {
-			const s = setup();
-			await cmd(s, s.owner, "ip!autoban add\ntwitch.tv");
+			const s = await seeded({ autoban: JSON.stringify(["twitch.tv"]) });
 			const start = t.discord.mark();
 			const spammer = t.discord.makeUser("Follow me on TWITCH.TV/xyz");
 			s.guild.addMember(spammer);
@@ -660,16 +507,27 @@ describe("settings", () => {
 		});
 
 		it("autoban runs before the welcome message, which a banned member still gets", async () => {
-			const s = setup();
-			await cmd(s, s.owner, "ip!autoban add\ntwitch.tv");
-			await cmd(
-				s,
-				s.owner,
-				`ip!messages set welcome <#${s.channel.id}> hi {Name}`,
+			const guild = t.discord.createGuild();
+			const channel = guild.addChannel("general");
+			await t.bot.query(
+				"insert into guilds (id, prefix, autoban, events) values (?, ?, ?, ?)",
+				[
+					guild.id,
+					"ip!",
+					JSON.stringify(["twitch.tv"]),
+					JSON.stringify({
+						userJoin: {
+							action: "message",
+							message: "hi {Name}",
+							channel: channel.id,
+						},
+					}),
+				],
 			);
+			t.discord.deliverGuild(guild);
 			const start = t.discord.mark();
-			s.guild.addMember(t.discord.makeUser("twitch.tv/spam"));
-			await t.discord.waitForBotMessage(s.channel, { after: start });
+			guild.addMember(t.discord.makeUser("twitch.tv/spam"));
+			await t.discord.waitForBotMessage(channel, { after: start });
 			expect(
 				t.discord
 					.callsSince(start, (c) => c.method !== "GET")
@@ -681,8 +539,7 @@ describe("settings", () => {
 		});
 
 		it("doesn't ban people without listed words", async () => {
-			const s = setup();
-			await cmd(s, s.owner, "ip!autoban add\ntwitch.tv");
+			const s = await seeded({ autoban: JSON.stringify(["twitch.tv"]) });
 			const start = t.discord.mark();
 			s.guild.addMember(t.discord.makeUser("normal person"));
 			await new Promise((r) => setTimeout(r, 500));
@@ -692,8 +549,7 @@ describe("settings", () => {
 		});
 
 		it("without Ban Members at join time: no ban attempt", async () => {
-			const s = setup();
-			await cmd(s, s.owner, "ip!autoban add\ntwitch.tv");
+			const s = await seeded({ autoban: JSON.stringify(["twitch.tv"]) });
 			const botRole = s.guild.roles.find(
 				(r) => r.name === "inter·punct",
 			)!;
@@ -711,7 +567,7 @@ describe("settings", () => {
 	});
 
 	describe("in DMs", () => {
-		it("every settings command says it can't be used in a DM", async () => {
+		it("the old settings commands say where they went; /settings and /autoban need a server", async () => {
 			const s = setup();
 			const dm = t.discord.dmChannelFor(s.member);
 			const replies: string[] = [];
@@ -725,63 +581,37 @@ describe("settings", () => {
 				"ip!autoban add\nspam",
 				"ip!autoban list",
 				"ip!autoban clear",
+				"ip!settings",
+				"ip!autoban",
 			])
 				replies.push(await cmd({ channel: dm }, s.member, text));
 			expect(replies).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:<id>> This command cannot be used in a PM",
-				  "<@<user:member>>, <:error:<id>> This command cannot be used in a PM",
-				  "<@<user:member>>, <:error:<id>> This command cannot be used in a PM",
-				  "<@<user:member>>, <:error:<id>> This command cannot be used in a PM",
-				  "<@<user:member>>, <:error:<id>> This command cannot be used in a PM",
-				  "<@<user:member>>, <:error:<id>> This command cannot be used in a PM",
-				  "<@<user:member>>, <:error:<id>> This command cannot be used in a PM",
-				  "<@<user:member>>, <:error:<id>> This command cannot be used in a PM",
-				  "<@<user:member>>, <:error:<id>> This command cannot be used in a PM",
+				  "<@<user:member>>, \`set prefix\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**.",
+				  "<@<user:member>>, \`prefix\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**.",
+				  "<@<user:member>>, I don't have a bot manager role anymore. Changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.",
+				  "<@<user:member>>, \`set showerrors\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**.",
+				  "<@<user:member>>, \`set showunknowncommand\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**.",
+				  "<@<user:member>>, \`fun\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**.",
+				  "<@<user:member>>, \`autoban add\` has a new home. Autoban words are in one place now: \`/autoban\` (or \`autoban\`) lists them, adds some and removes some.",
+				  "<@<user:member>>, \`autoban list\` has a new home. Autoban words are in one place now: \`/autoban\` (or \`autoban\`) lists them, adds some and removes some.",
+				  "<@<user:member>>, \`autoban clear\` has a new home. Autoban words are in one place now: \`/autoban\` (or \`autoban\`) lists them, adds some and removes some.",
+				  "<@<user:member>>, <:error:0> You can only use \`settings\` in a server, not in DMs.",
+				  "<@<user:member>>, <:error:0> You can only use \`autoban\` in a server, not in DMs.",
 				]
 			`);
 		});
 	});
 
-	describe("fun enable/disable", () => {
-		it("bad or missing value: usage; a member is refused", async () => {
+	describe("fun on and off", () => {
+		it("`fun` says it's in /settings → General, and changes nothing", async () => {
 			const s = setup();
-			expect(await cmd(s, s.owner, "ip!fun maybe"))
-				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:<id>> Expected enable | disable, got maybe
-					Usage: \`ip!fun <enable or disable>\`
-					Pick one of the options listed above.
-
-					More info\\: - Choices: \`ip!help /arg/enum\` — Pick one of a command\\'s listed options.
-					> Command Help: <https://interpunct.info/help/fun/config>
-					> Error Details: <https://interpunct.info/arg/enum/not-found>"
-				`);
-			expect(await cmd(s, s.owner, "ip!fun")).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Expected enable | disable
-				Usage: \`ip!fun <enable or disable>\`
-				Pick one of the options listed above.
-
-				More info\\: - Choices: \`ip!help /arg/enum\` — Pick one of a command\\'s listed options.
-				> Command Help: <https://interpunct.info/help/fun/config>
-				> Error Details: <https://interpunct.info/arg/enum/not-found>"
-			`);
 			expect(
-				await cmd(s, s.member, "ip!fun disable"),
+				await cmd(s, s.owner, "ip!fun disable"),
 			).toMatchInlineSnapshot(
-				`"<@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command"`,
+				`"<@<user:owner>>, \`ip!fun\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**."`,
 			);
-		});
-
-		it("stores the setting", async () => {
-			const s = setup();
-			await cmd(s, s.owner, "ip!fun disable");
-			const row = (
-				await t.bot.query<{ fun_enabled: string }>(
-					`select fun_enabled from guilds where id = ?`,
-					[s.guild.id],
-				)
-			)[0]!;
-			expect(row.fun_enabled).toBe("false");
+			expect(await column(s.guild.id, "fun_enabled")).toBeFalsy();
 		});
 	});
 
@@ -800,7 +630,7 @@ describe("settings", () => {
 					`ip!emoji restrict <:pog:${emoji.id}> <@&${vip.id}>`,
 				),
 			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:success:<id>> Role @vip added to restrictions for <:pog:<emoji:pog>>. This emoji can now only be used by members with any of these roles:
+				"<@<user:owner>>, <:success:0> Role @vip added to restrictions for <:pog:<emoji:pog>>. This emoji can now only be used by members with any of these roles:
 				- <@&<role:vip>>
 
 				> If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict <emoji:pog>\`"
@@ -829,7 +659,7 @@ describe("settings", () => {
 			expect(
 				await cmd(s, s.member, `ip!emoji inspect <:pog:${emoji.id}>`),
 			).toMatchInlineSnapshot(`
-				"<@<user:member>>,  **Emoji <:pog:<emoji:pog>>**:
+				"<@<user:member>>, **Emoji <:pog:<emoji:pog>>**:
 				This emoji can only be used by members with at least one of these roles:
 				- <@&<role:vip>>
 				- <@&<role:mods>>
@@ -843,7 +673,7 @@ describe("settings", () => {
 					`ip!emoji unrestrict <:pog:${emoji.id}> vip`,
 				),
 			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:success:<id>> Role <@&<role:vip>> removed from restrictions for <:pog:<emoji:pog>>. This emoji can now only be used by members with any of these roles:
+				"<@<user:owner>>, <:success:0> Role <@&<role:vip>> removed from restrictions for <:pog:<emoji:pog>>. This emoji can now only be used by members with any of these roles:
 				- <@&<role:mods>>
 
 				> If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict <emoji:pog>\`"
@@ -852,7 +682,7 @@ describe("settings", () => {
 			expect(
 				await cmd(s, s.owner, `ip!emoji unrestrict <:pog:${emoji.id}>`),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:success:<id>> Removed all restrictions for <:pog:<emoji:pog>>. Anyone can now use this emoji."`,
+				`"<@<user:owner>>, <:success:0> Removed all restrictions for <:pog:<emoji:pog>>. Anyone can now use this emoji."`,
 			);
 			expect(emoji.roles).toEqual([]);
 		});
@@ -868,7 +698,7 @@ describe("settings", () => {
 					`ip!emoji restrict <:pog:${emoji.id}> <@&${vip.id}>`,
 				),
 			).toMatchInlineSnapshot(
-				`"<@<user:member>>, <:error:<id>> You need permisison to \`Manage Emojis\` to use this command"`,
+				`"<@<user:member>>, <:error:0> You need the **Manage Expressions** permission to use \`ip!emoji restrict\`."`,
 			);
 		});
 
@@ -882,12 +712,10 @@ describe("settings", () => {
 					"ip!emoji inspect <:nope:123456789012345678>",
 				),
 			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji inspect <emoji>\`
-				I need a custom emoji from this server here. Pick it from the emoji menu or use its ID.
-
-				More info\\: - Emojis: \`ip!help /arg/emoji\` — Give one of this server\\'s custom emojis.
-				> Command Help: <https://interpunct.info/help/emoji/inspect>
-				> Error Details: <https://interpunct.info/arg/emoji/not-found>"
+				"<@<user:owner>>, <:error:0> I need a custom emoji from this server here. Pick it from the emoji menu or use its ID.
+				Usage: \`ip!emoji inspect <emoji>\`
+				For example: \`ip!emoji inspect :pog:\`
+				[Help: emoji inspect](<https://interpunct.info/help/emoji/inspect>)"
 			`);
 			expect(
 				await cmd(
@@ -896,12 +724,10 @@ describe("settings", () => {
 					`ip!emoji unrestrict <:pog:${emoji.id}> no such role`,
 				),
 			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji unrestrict <emoji> [role]\`
-				I can\\'t find that role. Mention it, type its exact name, or use its ID.
-
-				More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
-				> Command Help: <https://interpunct.info/help/emoji/unrestrict>
-				> Error Details: <https://interpunct.info/arg/role/not-found>"
+				"<@<user:owner>>, <:error:0> I can\\'t find that role. Mention it, type its exact name, or use its ID.
+				Usage: \`ip!emoji unrestrict <emoji> [role]\`
+				For example: \`ip!emoji unrestrict :pog:\`
+				[Help: emoji unrestrict](<https://interpunct.info/help/emoji/unrestrict>)"
 			`);
 		});
 	});

@@ -3,6 +3,7 @@
 // `settings events welcome`, …).
 
 import { arg, command, fail, raw, reply, type Command } from "../../framework";
+import { beforeCommand } from "../../framework/naming";
 
 function renamed(oldName: string, newName: string, version = "3.0"): Command {
 	const name = oldName.toLowerCase();
@@ -46,7 +47,7 @@ export function removed(
 		slash: false,
 		async run(ctx) {
 			const prefix = ctx.guild
-				? await ctx.guild.settings.getPrefix()
+				? beforeCommand(await ctx.guild.settings.getPrefix())
 				: "";
 			return fail(
 				raw(
@@ -77,7 +78,7 @@ export function moved(oldName: string, now: string): Command {
 		slash: false,
 		async run(ctx) {
 			const prefix = ctx.guild
-				? await ctx.guild.settings.getPrefix()
+				? beforeCommand(await ctx.guild.settings.getPrefix())
 				: "";
 			return reply(raw(`\`${prefix}${oldName}\` has a new home. ${now}`));
 		},

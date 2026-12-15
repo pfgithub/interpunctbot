@@ -91,15 +91,19 @@ const WORDS = {
 	},
 } as const;
 
-/** Why the bot can't post in `channelId`, or undefined. */
+/** Why the bot can't post in `channelId` and what to do, or undefined. */
 function cantPost(ctx: GuildCtx, channelId: string): string | undefined {
 	const c = ctx.guilds.channel(channelId);
-	if (!c || c.guildId !== ctx.guild?.id) return "that channel is gone";
+	if (!c || c.guildId !== ctx.guild?.id)
+		return "That channel is gone: choose another channel";
 	if (c.type !== (ChannelType.GuildText as number))
-		return `<#${channelId}> isn't a text channel`;
+		return `<#${channelId}> isn't a text channel: choose another channel`;
 	const perms = ctx.guilds.botPermissionsFor(channelId);
+	const bot = ctx.guilds.botUserId
+		? `<@${ctx.guilds.botUserId}>`
+		: "inter·punct";
 	if (perms !== undefined && (perms & P.SendMessages) === 0n)
-		return `I can't send messages in <#${channelId}>`;
+		return `I can't send messages in <#${channelId}>: give ${bot} **Send Messages** there, or choose another channel`;
 	return undefined;
 }
 
@@ -154,11 +158,8 @@ function card(ctx: GuildCtx, w: Which, s: Side) {
 	const words = WORDS[w];
 	const problem = s.channel ? cantPost(ctx, s.channel) : undefined;
 	const status = s.message && s.channel ? `<#${s.channel}>` : "Off";
-	const bot = ctx.guilds.botUserId
-		? `<@${ctx.guilds.botUserId}>`
-		: "inter·punct";
 	const warning = problem
-		? `⚠️ ${problem}: give ${bot} **Send Messages** there, or choose another channel`
+		? `⚠️ ${problem}`
 		: s.message && !s.channel
 			? "⚠️ No channel: choose one to turn it on"
 			: s.channel && !s.message
