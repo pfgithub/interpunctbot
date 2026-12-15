@@ -110,13 +110,11 @@ export function createGuildDeletions(deps: GuildDeletionDeps): GuildDeletions {
 	}
 
 	function arm(guildId: string, deleteAfter: number, ms: number): void {
-		setGuildTimer(guildId, ms, () => {
-			processGuildDeletion(deps, guildId, deleteAfter, (at, inMs) =>
-				arm(guildId, at, inMs),
-			).catch((e: unknown) =>
-				log.error("deletion check failed", { guild: guildId, err: e }),
-			);
-		});
+		setGuildTimer(
+			guildId,
+			ms,
+			() => void checkAndDelete(deps, guildId, deleteAfter, arm),
+		);
 	}
 
 	function inOrder(guildId: string, fn: () => Promise<void>): Promise<void> {
@@ -212,9 +210,8 @@ export function createGuildDeletions(deps: GuildDeletionDeps): GuildDeletions {
 			if (at <= now) {
 				if (due) await sleep(SWEEP_GAP_MS, { unref: true });
 				due++;
-				await processGuildDeletion(deps, row.guild_id, at, (a, ms) =>
-					arm(row.guild_id, a, ms),
-				);
+				// a failure is logged: the others are still due
+				await checkAndDelete(deps, row.guild_id, at, arm);
 			} else if (
 				armFuture &&
 				armed < ARM_MAX &&
@@ -266,6 +263,25 @@ export function createGuildDeletions(deps: GuildDeletionDeps): GuildDeletions {
  * processes or a newer GUILD_DELETE don't process it twice), check with Discord, then
  * delete. `retry` arms the next check when Discord can't be asked.
  */
+/**
+ * processGuildDeletion for one guild, its failure logged (its row stays claimed, so a later
+ * sweep retries it); `arm` sets the guild's retry timer.
+ */
+async function checkAndDelete(
+	deps: GuildDeletionDeps,
+	guildId: string,
+	deleteAfter: number,
+	arm: (guildId: string, deleteAfter: number, ms: number) => void,
+): Promise<void> {
+	try {
+		await processGuildDeletion(deps, guildId, deleteAfter, (at, ms) =>
+			arm(guildId, at, ms),
+		);
+	} catch (e) {
+		log.error("deletion check failed", { guild: guildId, err: e });
+	}
+}
+
 async function processGuildDeletion(
 	deps: GuildDeletionDeps,
 	guildId: string,
@@ -379,7 +395,8 @@ async function reconcileGuildDeletions(
 			const gone = ids.filter(
 				(id) =>
 					!seen.has(id) &&
-					// other ids, like a test's "0", are never checked with Discord
+					// other ids are never checked with Discord: error reports from no
+					// server are stored under "0" (report-error.ts NO_GUILD)
 					isSnowflake(id) &&
 					shards.has(shardOfGuild(id, shardCount)) &&
 					!opts.present(id),
@@ -392,7 +409,11 @@ async function reconcileGuildDeletions(
 					gone,
 					dry,
 				);
-				if (deleteAfter !== undefined && toArm.length <= ARM_MAX)
+				// timers only for a small run (see above): once it's larger, none are set
+				if (
+					deleteAfter !== undefined &&
+					scheduled + due.length <= ARM_MAX
+				)
 					for (const id of due) toArm.push([id, deleteAfter]);
 				scheduled += due.length;
 				guildReconciled(dry ? "dry_run" : "scheduled", due.length);

@@ -27,10 +27,7 @@ export async function updateActivity({
 					activities: [
 						{
 							type: ActivityType.Watching,
-							name:
-								count === undefined
-									? "ip!help on a bunch of servers"
-									: `ip!help on ${count} servers`,
+							name: `ip!help on ${count} servers`,
 							url: "https://interpunct.info/",
 						},
 					],

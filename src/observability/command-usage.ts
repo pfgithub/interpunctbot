@@ -23,6 +23,7 @@
 // Queries: plans/usage-queries.md.
 
 import { db, isPostgres } from "../db/connection";
+import type { Knex } from "knex";
 import { logger } from "./log";
 import { commandFinished, usageEvent } from "./bot-metrics";
 import { env } from "../env";
@@ -124,9 +125,12 @@ type Row = {
 
 const UPSERT_BATCH = 100;
 
-async function upsert(rows: Row[], mode: "add" | "max"): Promise<void> {
+async function upsert(
+	knex: Knex,
+	rows: Row[],
+	mode: "add" | "max",
+): Promise<void> {
 	if (rows.length === 0) return;
-	const knex = db();
 	const max = isPostgres(knex) ? "greatest" : "max"; // SQLite's 2-arg max()
 	const merged = (col: string) =>
 		knex.raw(`${max}(??, ??)`, [TABLE + "." + col, "excluded." + col]);
@@ -282,8 +286,13 @@ export class UsageCounts {
 		}
 
 		try {
-			await upsert(rows, "add");
-			await upsert(this.rollingRows(today), "max");
+			// one transaction: a failure leaves nothing written, so putting the counts back
+			// can't count them twice
+			const rolling = this.rollingRows(today);
+			await db().transaction(async (trx) => {
+				await upsert(trx, rows, "add");
+				await upsert(trx, rolling, "max");
+			});
 		} catch (e) {
 			// keep the counts for the next attempt
 			for (const t of taken) t.entry.delta += t.delta;
