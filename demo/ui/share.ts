@@ -1,6 +1,7 @@
 // Handing a message or a modal to the editor (demo/ui/editor/page.ts): the demo's "Open in
 // editor" puts its JSON, and the names of the ids it mentions, in the editor's URL hash.
 
+import { DESIGN_PREFIX } from "../../src/bot/framework/design-code.ts";
 import type { Names } from "../flow/view.ts";
 
 export type Shared = { doc: unknown; names?: Names };
@@ -32,11 +33,9 @@ export function namesIn(json: string, names: Names): Names {
 	);
 }
 
-// A design code (src/bot/framework/design.ts): how a fancy message goes from the editor to
-// Discord and back without a server. "ipd1." then the components' JSON, deflated, in
-// base64url. The bot links to the editor with a code in the hash.
-
-import { DESIGN_PREFIX } from "../../src/bot/framework/design-code.ts";
+// A design code (src/bot/framework/design-code.ts): how a fancy message goes from the editor
+// to Discord and back without a server. DESIGN_PREFIX, then the components' JSON, deflated,
+// in base64url. The bot links to the editor with a code in the hash.
 
 /** Bytes as base64url (no padding). */
 function toBase64url(bytes: Uint8Array): string {
