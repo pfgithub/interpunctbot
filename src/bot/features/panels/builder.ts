@@ -53,7 +53,7 @@ import {
 	ROW_WIDTH,
 	type Emoji,
 	type State,
-	type Msg,
+	type BuilderMsg,
 	type SavedPanelRef,
 	COLORS,
 	MEMBER_PANEL,
@@ -206,7 +206,7 @@ function addRoles(ctx: GuildCtx, s: State, ids: string[]) {
 }
 
 /** Write the text: the form, then plain text or a design (its link buttons join the buttons). */
-function setText(ctx: GuildCtx, s: State): Update<State, Msg> {
+function setText(ctx: GuildCtx, s: State): Update<State, BuilderMsg> {
 	const plain = { ...s, note: undefined };
 	if (!ctx.input?.fields.has("text")) return { modal: textForm(s) };
 	const box = readBox(ctx.input.text("text"), (t) => t, ["buttons"]);
@@ -254,7 +254,7 @@ async function openSaved(
 	ctx: GuildCtx,
 	s: State,
 	value: string | undefined,
-): Promise<Update<State, Msg>> {
+): Promise<Update<State, BuilderMsg>> {
 	const plain = { ...s, note: undefined };
 	const picked = readSavedPanelValue(value ?? "");
 	if (!picked) return {};
@@ -282,7 +282,7 @@ async function post(
 	ctx: GuildCtx,
 	s: State,
 	as: "message" | "copy",
-): Promise<Update<State, Msg>> {
+): Promise<Update<State, BuilderMsg>> {
 	const copy = as === "copy";
 	const plain = { ...s, note: undefined };
 	const shown = message(ctx, s);
@@ -307,7 +307,7 @@ async function post(
 async function saveInPlace(
 	ctx: GuildCtx,
 	s: State,
-): Promise<Update<State, Msg>> {
+): Promise<Update<State, BuilderMsg>> {
 	const plain = { ...s, note: undefined };
 	if (!s.posted) return {};
 	const shown = message(ctx, s, { replacesFancy: !!s.posted.fancy });
@@ -326,7 +326,7 @@ async function saveInPlace(
 }
 
 /** Add a link button: the form first, then the button from its answers. */
-function addLink(ctx: GuildCtx, s: State): Update<State, Msg> {
+function addLink(ctx: GuildCtx, s: State): Update<State, BuilderMsg> {
 	const fields = ctx.input?.fields;
 	if (!fields?.has("url")) return { modal: linkForm() };
 	const label = ctx.input!.text("label").trim();
@@ -349,7 +349,7 @@ function addLink(ctx: GuildCtx, s: State): Update<State, Msg> {
 }
 
 type PickedMsg = Extract<
-	Msg,
+	BuilderMsg,
 	{ t: "label" | "url" | "emoji" | "color" | "role" | "move" | "remove" }
 >;
 
@@ -360,7 +360,7 @@ type Picked = {
 	/** the picked button, if one is picked */
 	b: PanelButton | undefined;
 	/** the picked button with `next` merged into it (nothing when none is picked) */
-	at: (next: Partial<PanelButton>) => Update<State, Msg>;
+	at: (next: Partial<PanelButton>) => Update<State, BuilderMsg>;
 };
 
 const needsTextOrEmoji = () => ({
@@ -368,7 +368,7 @@ const needsTextOrEmoji = () => ({
 });
 
 /** Its text: the form first, then the text from its answer. */
-function editLabel({ ctx, b, at }: Picked): Update<State, Msg> {
+function editLabel({ ctx, b, at }: Picked): Update<State, BuilderMsg> {
 	if (!b) return {};
 	if (!ctx.input?.fields?.has("label")) return { modal: labelForm(b) };
 	const label = ctx.input.text("label").trim();
@@ -377,7 +377,7 @@ function editLabel({ ctx, b, at }: Picked): Update<State, Msg> {
 }
 
 /** A link button's URL: the form first, then the URL from its answer. */
-function editUrl({ ctx, b, at }: Picked): Update<State, Msg> {
+function editUrl({ ctx, b, at }: Picked): Update<State, BuilderMsg> {
 	if (b?.action.kind !== "link") return {};
 	if (!ctx.input?.fields?.has("url")) return { modal: linkForm(b) };
 	const url = ctx.input.text("url").trim();
@@ -389,8 +389,8 @@ function editUrl({ ctx, b, at }: Picked): Update<State, Msg> {
 /** Its emoji, or none (when it has text). */
 function editEmoji(
 	{ s, b, at }: Picked,
-	msg: Extract<Msg, { t: "emoji" }>,
-): Update<State, Msg> {
+	msg: Extract<BuilderMsg, { t: "emoji" }>,
+): Update<State, BuilderMsg> {
 	if (!b) return {};
 	const id = msg.values[0];
 	if (id && id !== NONE) return at({ emoji: id });
@@ -406,8 +406,8 @@ function editEmoji(
 
 function editColor(
 	{ at }: Picked,
-	msg: Extract<Msg, { t: "color" }>,
-): Update<State, Msg> {
+	msg: Extract<BuilderMsg, { t: "color" }>,
+): Update<State, BuilderMsg> {
 	const c = COLORS.find((x) => x.value === msg.values[0]);
 	return c ? at({ color: c.value }) : {};
 }
@@ -415,8 +415,8 @@ function editColor(
 /** A role button's role, if the presser may put it on a button. */
 function editRole(
 	{ ctx, b, at }: Picked,
-	msg: Extract<Msg, { t: "role" }>,
-): Update<State, Msg> {
+	msg: Extract<BuilderMsg, { t: "role" }>,
+): Update<State, BuilderMsg> {
 	const id = msg.values[0];
 	if (!id || b?.action.kind !== "role") return {};
 	const no = cantUse(ctx, id);
@@ -428,8 +428,8 @@ function editRole(
 /** Swaps it with the button before or after it. */
 function move(
 	{ s }: Picked,
-	msg: Extract<Msg, { t: "move" }>,
-): Update<State, Msg> {
+	msg: Extract<BuilderMsg, { t: "move" }>,
+): Update<State, BuilderMsg> {
 	if (s.pick === undefined) return {};
 	const to = s.pick + msg.by;
 	if (to < 0 || to >= s.buttons.length) return {};
@@ -438,7 +438,7 @@ function move(
 	return { state: { ...s, buttons, pick: to } };
 }
 
-function remove({ s }: Picked): Update<State, Msg> {
+function remove({ s }: Picked): Update<State, BuilderMsg> {
 	if (s.pick === undefined) return {};
 	return {
 		state: {
@@ -454,7 +454,7 @@ const PICKED_EDITS: {
 	[K in PickedMsg["t"]]: (
 		p: Picked,
 		msg: Extract<PickedMsg, { t: K }>,
-	) => Update<State, Msg>;
+	) => Update<State, BuilderMsg>;
 } = {
 	label: editLabel,
 	url: editUrl,
@@ -470,9 +470,9 @@ function editPicked(
 	ctx: GuildCtx,
 	s: State,
 	msg: PickedMsg,
-): Update<State, Msg> {
+): Update<State, BuilderMsg> {
 	const b = s.pick === undefined ? undefined : s.buttons[s.pick];
-	const at = (next: Partial<PanelButton>): Update<State, Msg> =>
+	const at = (next: Partial<PanelButton>): Update<State, BuilderMsg> =>
 		b && s.pick !== undefined
 			? {
 					state: {
@@ -487,11 +487,11 @@ function editPicked(
 	const edit = PICKED_EDITS[msg.t] as (
 		p: Picked,
 		msg: PickedMsg,
-	) => Update<State, Msg>;
+	) => Update<State, BuilderMsg>;
 	return edit({ ctx, s, b, at }, msg);
 }
 
-export const panelBuilder = element<State, Msg, InServer>({
+export const panelBuilder = element<State, BuilderMsg, InServer>({
 	kind: "PANEL_BUILD",
 	home: (ctx) => stateOf(ctx),
 	openedBy: { slash: "panel" },
@@ -518,7 +518,7 @@ export const panelBuilder = element<State, Msg, InServer>({
 		}
 		const t = keysOf(TAG).find((k) => TAG[k] === tag);
 		if (!t) return undefined;
-		return WITH_VALUES.has(t) ? { t, values } : ({ t } as Msg);
+		return WITH_VALUES.has(t) ? { t, values } : ({ t } as BuilderMsg);
 	},
 	render,
 	async update(s, msg, ctx) {

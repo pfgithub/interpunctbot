@@ -12,7 +12,7 @@ import {
 	type Text,
 	typedCommand,
 } from "../../framework";
-import { funOn, label, type Topic } from "./topic";
+import { funOn, sampleLabel, type Topic } from "./topic";
 import { errorButton } from "./route";
 
 type State = { prefix: string };
@@ -21,7 +21,7 @@ const typed = (prefix: string, words: string) =>
 	code(typedCommand(prefix, words));
 
 function intro(prefix: string): Text {
-	return md`${label("errors", 1, "errors and status messages: press a button, or send a command below")}
+	return md`${sampleLabel("errors", 1, "errors and status messages: press a button, or send a command below")}
 **Errors as the bot sends them today**
 The buttons answer as a press does, privately. To see each error as a text command's reply, send:
 - ${typed(prefix, "styles errors failure")}: an error a command reports

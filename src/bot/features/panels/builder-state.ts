@@ -59,7 +59,7 @@ export function readSavedPanelValue(value: string): SavedPanelRef | undefined {
 	return { owner, name: rest.join(":") };
 }
 
-export type Msg =
+export type BuilderMsg =
 	| { t: "text" }
 	| { t: "link" }
 	| { t: "roles"; values: string[] }

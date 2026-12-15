@@ -12,7 +12,7 @@ function emojiId(markup: string): string {
 }
 
 /** Images on Discord's CDN: the default avatars and the bot's emojis. */
-export const cdn = {
+export const discordCdn = {
 	/** one of Discord's six default avatars (0–5), 256 pixels */
 	avatar: (n: number) => `https://cdn.discordapp.com/embed/avatars/${n}.png`,
 	emoji: (markup: string, size = 128) =>
