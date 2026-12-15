@@ -30,7 +30,6 @@ Each part's own command opens its page directly too: {Command|ticket}, {Command|
 {Heading|General}
 The General page has the settings for the whole bot:
 - The prefix for text commands. The default is {Code|ip!}, and mentioning {Interpunct} always works too.
-- A role whose members can change {Interpunct}'s settings, besides members with Manage Server.
 - Who sees error messages from text commands, and who is told about commands that don't exist.
 - Fun commands and games, on or off.
 
