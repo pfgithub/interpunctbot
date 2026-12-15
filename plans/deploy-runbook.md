@@ -257,7 +257,8 @@ own sshd. Logins still need the session's SSH key, listed in `authorizedKeys`.
   it the server's host key (`cat /etc/ssh/ssh_host_ed25519_key.pub`), which pins the server.
 - The session connects with `scripts/agent/ssh.sh` and deploys the working tree with
   `scripts/agent/deploy-test-vm.sh HOST interpunct` (builds on the server, then checks the
-  tunnel and starts a temporary websockify if the new config broke it).
+  tunnel and starts a temporary websockify if the new config broke it). HOST is required, and
+  the script refuses the production host: production is deployed by the Deploy workflow.
 - For an install, `scripts/agent/rescue-access.sh HOST` (run as root in the provider's
   rescue system) gives the session the same tunnel before NixOS exists.
 - Root on the server can read the bot token, so the session can too. Keep access on only
