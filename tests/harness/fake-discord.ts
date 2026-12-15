@@ -32,6 +32,7 @@ import {
 	snowflake,
 	type FakeChannel,
 	type FakeMessage,
+	type FakeName,
 	type FakeUser,
 } from "./fake-discord/world.ts";
 import {
@@ -70,8 +71,8 @@ export class FakeDiscord extends EventEmitter {
 	readonly channels = new Map<string, FakeChannel>();
 	readonly messages = new Map<string, FakeMessage>();
 
-	/** id -> readable name, used by redact() to make snapshots stable */
-	readonly names = new Map<string, string>();
+	/** id -> what it is and its readable name, for redact() (`<kind:name>`) and the demo */
+	readonly names = new Map<string, FakeName>();
 
 	readonly calls: RecordedCall[] = [];
 	readonly unhandled: RecordedCall[] = [];
@@ -175,7 +176,7 @@ export class FakeDiscord extends EventEmitter {
 			avatar: null,
 			bot: true,
 		};
-		this.names.set(this.applicationId, "user:bot");
+		this.names.set(this.applicationId, { kind: "user", name: "bot" });
 		installRoutes(this);
 	}
 
@@ -250,7 +251,7 @@ export class FakeDiscord extends EventEmitter {
 			avatar: null,
 			...(opts.bot ? { bot: true } : {}),
 		};
-		this.names.set(user.id, `user:${username}`);
+		this.names.set(user.id, { kind: "user", name: username });
 		return user;
 	}
 
@@ -263,9 +264,11 @@ export class FakeDiscord extends EventEmitter {
 			s
 				.replace(/\d{17,20}/g, (id) => {
 					const n = this.names.get(id);
+					const label = (x: FakeName | undefined) =>
+						x ? `${x.kind}:${x.name}` : "id";
 					// a name can hold an id too (a ticket's channel is named after its member)
 					return n
-						? `<${n.replace(/\d{17,20}/g, (inner) => this.names.get(inner) ?? "id")}>`
+						? `<${label(n).replace(/\d{17,20}/g, (inner) => label(this.names.get(inner)))}>`
 						: "<id>";
 					// default avatars of new-style (#0) users depend on the user id
 				})
@@ -565,7 +568,7 @@ export class FakeDiscord extends EventEmitter {
 			(ch as any).recipient = user;
 			this.dmChannels.set(user.id, ch);
 			this.channels.set(ch.id, ch);
-			this.names.set(ch.id, `dm:${user.username}`);
+			this.names.set(ch.id, { kind: "dm", name: user.username });
 		}
 		return ch;
 	}
@@ -962,7 +965,7 @@ export class FakeDiscord extends EventEmitter {
 		g.emojis ??= [];
 		const emoji = { id: snowflake(), name, roles: [] as string[] };
 		g.emojis.push(emoji);
-		this.names.set(emoji.id, `emoji:${name}`);
+		this.names.set(emoji.id, { kind: "emoji", name });
 		this.sendEmojis(guild);
 		return emoji;
 	}
