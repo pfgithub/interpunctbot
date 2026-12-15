@@ -17,7 +17,7 @@ const B = "200";
 const C = "300";
 
 /** Stored rows of every stage, as the game writes them (JSON: no undefined keys). */
-const RPS_ROWS: { [name: string]: RockPaperScissorsState } = {
+const RPS_ROWS = {
 	open: { p1: { id: A, choice: null }, p2: null },
 	challenge: { p1: { id: A, choice: null }, p2: null, invited: B },
 	"player 1 picked": { p1: { id: A, choice: "rock" }, p2: null },
@@ -35,7 +35,7 @@ const RPS_ROWS: { [name: string]: RockPaperScissorsState } = {
 		rematch: true,
 	},
 	canceled: { p1: { id: A, choice: null }, p2: null, canceled: B },
-};
+} satisfies { [name: string]: RockPaperScissorsState };
 
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
@@ -51,9 +51,13 @@ describe("rock paper scissors' stored rows", () => {
 	});
 
 	it("answer presses as they always have", async () => {
-		const press = async (row: string, name: string, by: string) => {
+		const press = async (
+			row: keyof typeof RPS_ROWS,
+			name: string,
+			by: string,
+		) => {
 			const r = await rockPaperScissors.update(
-				copy(RPS_ROWS[row]!),
+				copy<RockPaperScissorsState>(RPS_ROWS[row]),
 				name,
 				testCtx({ userId: by }),
 			);
