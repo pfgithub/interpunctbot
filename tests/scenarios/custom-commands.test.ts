@@ -682,6 +682,22 @@ describe("custom commands and quote lists", () => {
 			expect(del.at - reply.at).toBeGreaterThanOrEqual(900);
 		});
 
+		it("KNOWN BUG: a paste pastebin doesn't have is shown as a quote", async () => {
+			const s = await setup({
+				gone: { type: "quotes", pasteId: "GoNe1234" },
+			});
+			t.discord.external.set("pastebin.com/raw/GoNe1234", {
+				status: 404,
+				body: "Not Found (#404)",
+			});
+			expect(await run(s.general, s.member, "ip!gone"))
+				.toMatchInlineSnapshot(`
+					[
+					  "<@<user:member>>, ​ [embed] [{"color":3092790,"description":"*Not Found (#404)*","footer":{"text":"1/1"},"title":"Quote"}]",
+					]
+				`);
+		});
+
 		it("a list without a pastebin id", async () => {
 			const guild = t.discord.createGuild();
 			const general = guild.addChannel("general");
