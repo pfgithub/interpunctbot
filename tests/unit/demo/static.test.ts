@@ -35,7 +35,7 @@ function importsOf(url: string, body: string): string[] {
 }
 
 describe("the demo page's files", () => {
-	it("KNOWN BUG: serves /ui/app.ts and every module it imports, directly or not, except two", () => {
+	it("serves /ui/app.ts and every module it imports, directly or not", () => {
 		const seen = new Map<string, number>();
 		const queue = ["/ui/app.ts"];
 		while (queue.length) {
@@ -46,11 +46,7 @@ describe("the demo page's files", () => {
 			if (status === 200) queue.push(...importsOf(url, body));
 		}
 		const missing = [...seen].filter(([, s]) => s !== 200).map(([u]) => u);
-		// the page stops at the first: it never starts
-		expect(missing).toEqual([
-			"/ui/captions.ts",
-			"/src/bot/framework/design-code.ts",
-		]);
+		expect(missing).toEqual([]);
 		expect(seen.size).toBeGreaterThan(5);
 	});
 });
