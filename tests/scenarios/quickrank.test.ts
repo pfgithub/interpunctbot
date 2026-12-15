@@ -957,6 +957,35 @@ describe("quickrank / rank", () => {
 			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 		});
 
+		it("KNOWN BUG: on the bot's message in a non-ticket channel of the ticket category, its topic's mention is ranked", async () => {
+			const s = setup();
+			const category = s.guild.addChannel("TICKETS", { type: 4 });
+			const rules = s.guild.addChannel("rules", {
+				parent_id: category.id,
+				topic: `Ask <@${s.member.id}> about tickets`,
+			});
+			const emoji = rankEmoji(s);
+			await deliver(
+				s,
+				{ emojis: [[emoji, s.sub10]] },
+				{ category: category.id },
+			);
+			const own = t.discord.existingMessage(
+				rules,
+				t.discord.botUser,
+				"hello",
+			);
+			const start = t.discord.mark();
+			t.discord.userReacts(own, s.owner, emoji);
+			// the bot asks for the ✅ to rank the topic's member
+			await t.discord.waitForCall(
+				(c) =>
+					c.route === ROUTES.putMyReaction &&
+					c.params.message === own.id,
+				{ after: start },
+			);
+		});
+
 		it("the bot's own message outside a ticket is ignored", async () => {
 			const s = setup();
 			const emoji = rankEmoji(s);
