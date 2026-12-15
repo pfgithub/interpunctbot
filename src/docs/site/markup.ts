@@ -4,7 +4,7 @@
 import type { DocsRegistry } from "../registry";
 import { slashPathWords } from "../../bot/slash-mentions";
 import { slashCommandLink } from "../slash-forms";
-import { slashPlainText } from "../markup/plain";
+import { plainText } from "../markup/plain";
 import { renderMarkup, type MarkupArg } from "../markup/parse";
 import { callRenderer, isDocsEmoji, type Renderers } from "../markup/functions";
 import {
@@ -35,7 +35,7 @@ export class SiteMarkup {
 
 	/** A docs page's title as plain text, with <required> [optional] placeholders. */
 	plainTitle(markup: string): string {
-		return plainBrackets(slashPlainText(this.docs, markup));
+		return plainBrackets(plainText(this.docs, markup));
 	}
 
 	/** Docs markup → the page's Markdown, with the website's markers (html.ts). */

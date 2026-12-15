@@ -12,6 +12,7 @@ import {
 	markupToMarkdown,
 } from "../../src/docs/markup/discord";
 import { renderMarkup } from "../../src/docs/markup/parse";
+import { slashPlainText } from "../../src/docs/markup/plain";
 import { SiteMarkup } from "../../src/docs/site/markup";
 import { escapeDocsText } from "../../src/bot/framework/markup";
 
@@ -21,8 +22,9 @@ const LONG =
 	"A first sentence. Then a second one, long enough that the whole text is well over a hundred characters.";
 
 describe("docs rendering", () => {
-	it("KNOWN BUG: the website's plain descriptions are cut to their first sentence past 100 characters", () => {
-		expect(new SiteMarkup(docs).plainTitle(LONG)).toBe("A first sentence.");
+	it("the website's plain descriptions are whole; only slash descriptions are cut to a sentence", () => {
+		expect(new SiteMarkup(docs).plainTitle(LONG)).toBe(LONG);
+		expect(slashPlainText(docs, LONG)).toBe("A first sentence.");
 	});
 
 	it("KNOWN BUG: Markdown's {Link} encodes the escaped URL", () => {

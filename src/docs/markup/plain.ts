@@ -1,6 +1,7 @@
 // Docs markup → plain text, for places that show no Markdown: slash command and option
 // descriptions, and examples in a code span.
 
+import { MAX_SLASH_DESCRIPTION } from "../../bot/framework/limits";
 import type { DocsRegistry } from "../registry";
 import { slashFormText } from "../slash-forms";
 import { slashPathWords } from "../../bot/slash-mentions";
@@ -55,16 +56,27 @@ export function markupToPlain(
 	return res.raw.replace(/\s+/g, " ").trim();
 }
 
-/** A docs description as plain text for Discord's slash UI, which shows no Markdown. */
-export function slashPlainText(docs: DocsRegistry, markup: string): string {
-	const text = markupToPlain(
+/** Docs markup as plain text, commands in their slash form where they have one. */
+export function plainText(docs: DocsRegistry, markup: string): string {
+	return markupToPlain(
 		docs,
 		markup,
 		(cmd) => slashFormText(docs, cmd) ?? "ip!" + cmd,
 	);
-	// too long for Discord's 100 characters: the first sentence is the summary
+}
+
+/**
+ * A docs description as plain text for Discord's slash UI, which shows no Markdown: cut to
+ * its first sentence when it's longer than a description may be.
+ */
+export function slashPlainText(docs: DocsRegistry, markup: string): string {
+	const text = plainText(docs, markup);
 	const sentence = /^.+?[.!?](?=\s)/.exec(text)?.[0];
-	if (text.length > 100 && sentence && sentence.length <= 100)
+	if (
+		text.length > MAX_SLASH_DESCRIPTION &&
+		sentence &&
+		sentence.length <= MAX_SLASH_DESCRIPTION
+	)
 		return sentence;
 	return text;
 }
