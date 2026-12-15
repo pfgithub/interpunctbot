@@ -184,6 +184,21 @@ describe("custom commands and quote lists", () => {
 			);
 		});
 
+		it("KNOWN BUG: lists add takes any eight letters or digits in a row as the paste's id", async () => {
+			const s = await setup();
+			for (const [name, link] of [
+				["a", "https://pastebin.com/"],
+				["b", "https://pastebin.com/AbCd12345"],
+				["c", "https://example.com/AbCd1234"],
+			])
+				await run(s.general, s.owner, `ip!lists add ${name} ${link}`);
+			expect(await stored(s.guild.id)).toEqual({
+				a: { type: "quotes", pasteId: "pastebin" },
+				b: { type: "quotes", pasteId: "bCd12345" },
+				c: { type: "quotes", pasteId: "AbCd1234" },
+			});
+		});
+
 		it("search narrows the quotes", async () => {
 			const s = await setup();
 			t.discord.external.set("pastebin.com/raw/AbCd1234", {
