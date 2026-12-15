@@ -6,7 +6,7 @@
 
 import { type Feature } from "../../framework";
 import { autoclose, autocloseWarning } from "./autoclose";
-import { logsNotice, movedCommands } from "./commands";
+import { logsNotice, movedCommands } from "./moved";
 import { ticketDelete } from "./close";
 import { claimButton, closeButton } from "./controls";
 import { createTicketButton } from "./create";
