@@ -250,6 +250,24 @@ describe("emoji", () => {
 		expect(emoji.roles).toEqual([]);
 	});
 
+	it("KNOWN BUG: unrestrict of the last role lists no roles instead of saying anyone can use it", async () => {
+		const s = setup();
+		s.guild.addRole("vip");
+		await cmd(s.channel, s.owner, `ip!emoji restrict ${s.emoji.id} vip`);
+		expect(
+			await cmd(
+				s.channel,
+				s.owner,
+				`ip!emoji unrestrict ${s.emoji.id} vip`,
+			),
+		).toMatchInlineSnapshot(`
+			"<@<user:owner>>, <:success:0> Role <@&<role:vip>> removed from restrictions for <:pog:<emoji:pog>>. This emoji can now only be used by members with any of these roles:
+
+			> If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict <emoji:pog>\`"
+		`);
+		expect(s.emoji.roles).toEqual([]);
+	});
+
 	it("restrict needs Manage Emojis", async () => {
 		const s = setup();
 		const emoji = s.emoji;
