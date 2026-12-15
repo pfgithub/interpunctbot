@@ -1171,7 +1171,7 @@ describe("channel management", () => {
 	});
 
 	describe("send: more", () => {
-		it("KNOWN BUG: no channel takes it: a voice channel is blamed on permissions", async () => {
+		it("no channel takes it: a voice channel isn't a text channel, the locked one is a permission", async () => {
 			const s = setup();
 			const voice = s.guild.addChannel("voice", { type: 2 });
 			const locked = s.guild.addChannel("locked", {
@@ -1192,7 +1192,8 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> Your message could not be sent to <#<channel:voice>> or <#<channel:locked>>. Maybe <@<user:bot>> does not have permission to Read and Send Messages there?
+				  "<@<user:owner>>, <:error:0> Your message wasn't sent to <#<channel:voice>>: only text channels work.
+				It could not be sent to <#<channel:locked>>. Maybe <@<user:bot>> does not have permission to Read and Send Messages there?
 				Check the channel settings to see if <@<user:bot>> has permission to read and send messages.
 				> Discord Support: <https://support.discord.com/hc/en-us/articles/206029707-Setting-Up-Permissions-FAQ>
 				> Command Help: <https://interpunct.info/sending-messages-to-multiple-channels>",

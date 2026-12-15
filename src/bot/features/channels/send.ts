@@ -77,10 +77,11 @@ ${(await callOf(ctx, send, { message: "This is my great message! #rules #general
 		const safeMessage = raw(stripMentions(message));
 		const sent: string[] = [];
 		const failed: string[] = [];
+		const notText: string[] = [];
 		for (const c of channels) {
 			const at = `<#${c.id}>`;
 			if (c.type !== TEXT_CHANNEL) {
-				failed.push(at);
+				notText.push(at);
 				continue;
 			}
 			try {
@@ -93,7 +94,7 @@ ${(await callOf(ctx, send, { message: "This is my great message! #rules #general
 		}
 
 		const bot = `<@${ctx.guilds.botUserId ?? ""}>`;
-		if (failed.length === 0) {
+		if (failed.length === 0 && notText.length === 0) {
 			if (ctx.textMessage?.typedName === OLD_NAME)
 				return reply(
 					raw(
@@ -108,17 +109,17 @@ ${(await callOf(ctx, send, { message: "This is my great message! #rules #general
 				},
 			);
 		}
-		if (sent.length === 0)
-			return fail(
-				raw(
-					`Your message could not be sent to ${humanList(failed, "or")}. ${permissionsHelp(bot)}`,
-				),
+		const lines = sent.length
+			? [`Your message was sent to ${humanList(sent, "and")}.`]
+			: [];
+		if (notText.length)
+			lines.push(
+				`${lines.length ? "It" : "Your message"} wasn't sent to ${humanList(notText, "or")}: only text channels work.`,
 			);
-		return fail(
-			raw(
-				`Your message was sent to ${humanList(sent, "and")}.
-It could not be sent to ${humanList(failed, "or")}. ${permissionsHelp(bot)}`,
-			),
-		);
+		if (failed.length)
+			lines.push(
+				`${lines.length ? "It" : "Your message"} could not be sent to ${humanList(failed, "or")}. ${permissionsHelp(bot)}`,
+			);
+		return fail(raw(lines.join("\n")));
 	},
 });
