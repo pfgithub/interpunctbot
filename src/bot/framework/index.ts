@@ -52,6 +52,7 @@ export {
 	refusedForPermission,
 } from "./errors";
 export { emoji, hasEmoji } from "../app-emojis";
+export { docsPage, errorPage } from "./feature";
 export type { DocsPage, Feature } from "./feature";
 export type { Field, Input } from "./input";
 export {

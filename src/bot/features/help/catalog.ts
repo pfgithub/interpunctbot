@@ -4,7 +4,7 @@
 // website can't list different topics. The drift check (src/docs/drift.ts) checks every
 // path and command here exists.
 
-import type { DocsPage, RunnerPerm } from "../../framework";
+import { docsPage, type RunnerPerm } from "../../framework";
 
 export type HelpTopic = {
 	/** its docs page */
@@ -151,7 +151,7 @@ export function categoryAnchor(c: HelpCategory): string {
 }
 
 /** The website's help page: the same categories and topics as /help in Discord. */
-export const helpHomePage: DocsPage = {
+export const helpHomePage = docsPage({
 	path: "/help",
 	title: "Help",
 	summary: "Every inter·punct command, by topic",
@@ -165,4 +165,4 @@ export const helpHomePage: DocsPage = {
 			...c.topics.map((t) => `{LinkSummary|${t.path}}`),
 		]),
 	].join("\n"),
-};
+});

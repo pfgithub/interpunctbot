@@ -1,8 +1,8 @@
 // The /arg pages: how to give each kind of value to a command, and the error pages that
 // argument errors link to, in docs markup (DG).
 
-import type { DocsPage } from "../../framework";
-import { errorPage, page } from "./pages";
+import { errorPage, type DocsPage } from "../../framework";
+import { page } from "./pages";
 
 export const argPages: DocsPage[] = [
 	page(
