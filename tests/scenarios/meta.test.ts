@@ -137,7 +137,7 @@ describe("warn eventually", () => {
 
 describe("/diagnose", () => {
 	const t = useBot();
-	const { setup, run, slash } = harness(t);
+	const { setup, slash } = harness(t);
 
 	it("points to /ticket when tickets are set up", async () => {
 		const s = setup();
