@@ -1,6 +1,6 @@
 // The games: every button game and rock paper scissors as persistent elements, trivia and
 // randomword, /play and its picker, the games' text commands (`ip!<game>`), and the routes
-// for buttons posted before the games were elements (old-ids.ts).
+// for buttons posted before the games were elements (old-buttons.ts).
 
 import type { Feature } from "../../framework";
 import { battleshipOldBoard } from "./battleship/old-boards";
