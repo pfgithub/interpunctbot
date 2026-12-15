@@ -36,12 +36,12 @@ const data = JSON.parse(
 	fs.readFileSync(appPath("src/bot/features/games/goi.json"), "utf-8"),
 ) as GoiData;
 
-/** Picks an outcome by its chance (default 1) and adds it to the state. */
-function happen(state: GOIState, outcomes: Outcomes): void {
+/** Picks an outcome by its chance (default 1) with `random` in [0, 1) and adds it to the state. */
+function happen(state: GOIState, outcomes: Outcomes, random: number): void {
 	const weights = outcomes.map((o) =>
 		typeof o === "string" || o.chance === undefined ? 1 : +o.chance,
 	);
-	let pick = Math.random() * weights.reduce((a, b) => a + b, 0);
+	let pick = random * weights.reduce((a, b) => a + b, 0);
 	let index = weights.findIndex((w) => (pick -= w) < 0);
 	if (index === -1) index = outcomes.length - 1;
 	const outcome = outcomes[index]!; // goi.json has no empty list of outcomes
@@ -85,7 +85,7 @@ function build(state: GOIState): DeclarativeBoard<GOIState> {
 					const outcomes = level?.[dir];
 					if (!outcomes)
 						return err("This level doesn't exist. Error.");
-					happen(state, outcomes);
+					happen(state, outcomes, ctx.random());
 					return { state };
 				},
 			})),
