@@ -138,6 +138,7 @@ describe("channel management", () => {
 
 		it("rejects counts outside 1..100", async () => {
 			const s = setup();
+			// KNOWN BUG: 0 is a count that was given, not a missing one
 			expect(await run(s.general, s.owner, "ip!purge 0"))
 				.toMatchInlineSnapshot(`
 					[
@@ -909,6 +910,7 @@ describe("channel management", () => {
 
 		it("errors and permissions", async () => {
 			const s = setup();
+			// KNOWN BUG: 0 is a count that was given, not a missing one
 			expect(await slash(s.general, s.owner, 0)).toMatchInlineSnapshot(`
 				{
 				  "data": {

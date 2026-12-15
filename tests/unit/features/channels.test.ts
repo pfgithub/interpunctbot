@@ -92,6 +92,7 @@ describe("purge", () => {
 			const r = await purge.run(on, { count });
 			return r.kind === "error" ? r.error.text.markdown : r.kind;
 		};
+		// KNOWN BUG: 0 is a count that was given, not a missing one
 		expect(await error(0)).toBe(
 			"A message limit must be given, such as `?purge 25`",
 		);
