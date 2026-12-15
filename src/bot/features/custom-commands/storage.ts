@@ -14,7 +14,7 @@ import {
 } from "../../../db/stored-json";
 import { nullProto } from "../../../lib/safekeys";
 
-export type CustomCommand =
+type CustomCommand =
 	| { type: "list"; pastebin: string }
 	/** `text`: the reply, or a design's texts one per line (lists show it); `design`: a fancy one (design.ts) */
 	| { type: "command"; text: string; design?: unknown[] }

@@ -14,7 +14,7 @@
 // transcripts channel in it. "Fix it" sets a category's permissions the way tickets need
 // them, and choosing staff lets them see the category.
 
-import { openSettings } from "../settings/home";
+import { backToSettings } from "../settings/back";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/duration-format";
 import {
@@ -680,7 +680,7 @@ export const ticketPanel = element<State, Msg, InServer>({
 		});
 		switch (msg.t) {
 			case "settings":
-				return { response: await openSettings(ctx) };
+				return { response: await backToSettings(ctx) };
 			case "make": {
 				const id = await make(ctx, state.main, msg.what);
 				if (!id) return { response: warn(CANT_MAKE) };

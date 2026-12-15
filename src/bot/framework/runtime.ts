@@ -24,7 +24,7 @@ import {
 	globalDocs,
 	pagelessCommands,
 } from "../../docs/registry";
-import { dgToDiscord } from "../../docs/dg";
+import { confirmAllDocs, dgToDiscord } from "../../docs/dg";
 import { searchHelp } from "../../docs/help-index";
 import { ownGet } from "../../lib/safekeys";
 import { log } from "../../observability/log";
@@ -433,6 +433,7 @@ export function registerDocs(framework: Framework): void {
 		if (cmd.slashPath && !slashFormOfTextCommand.has(cmd.name))
 			slashFormOfTextCommand.set(cmd.name, "/" + cmd.slashPath.join(" "));
 	}
+	confirmAllDocs();
 	closeDocsRegistration();
 }
 

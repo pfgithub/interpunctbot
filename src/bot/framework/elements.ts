@@ -196,7 +196,7 @@ function renderAt<S, M>(
 const OPENER = "~~o";
 const DRAFT = "~~d";
 /** The kind of the rows that hold unfinished forms. */
-export const DRAFT_KIND = "DRAFT";
+const DRAFT_KIND = "DRAFT";
 
 type Draft = {
 	/** the element's row, and who typed it */
@@ -461,7 +461,7 @@ export const inactive = (): Response =>
 	);
 
 /** What a press that couldn't act did: redrew the message, or answered without it. */
-export type Stale = "redrawn" | "refused";
+type Stale = "redrawn" | "refused";
 
 export type PressResult = {
 	responses: Response[];

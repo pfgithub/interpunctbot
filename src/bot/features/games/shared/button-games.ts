@@ -126,7 +126,7 @@ export async function playAgainstYourself<S>(
 // renders the board again from the stored state and runs the pressed button's handler,
 // which may change that state.
 
-export type Handler<S> = (ctx: Ctx) => GameUpdate<S> | Promise<GameUpdate<S>>;
+type Handler<S> = (ctx: Ctx) => GameUpdate<S> | Promise<GameUpdate<S>>;
 
 export type BoardButton<S> = {
 	label: string;

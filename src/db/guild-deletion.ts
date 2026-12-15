@@ -281,13 +281,13 @@ export function startGuildDeletionSweep(deps: GuildDeletionDeps): void {
 // ---- startup reconciliation -----------------------------------------------------------
 
 /** `reconcileRemovedGuilds` in the config: "dry-run" only logs what it would schedule. */
-export type ReconcileMode = "on" | "dry-run" | "off";
+type ReconcileMode = "on" | "dry-run" | "off";
 
 /** A Discord snowflake (other ids, like a test's "0", are never checked with Discord). */
 const SNOWFLAKE = /^[1-9][0-9]{15,19}$/;
 
 /** The gateway shard of a server, of `shardCount` (Discord's rule). */
-export function shardOfGuild(guildId: string, shardCount: number): number {
+function shardOfGuild(guildId: string, shardCount: number): number {
 	return Number((BigInt(guildId) >> 22n) % BigInt(shardCount));
 }
 
@@ -313,7 +313,7 @@ export type ReconcileOptions = {
  * Idempotent; safe with several processes (their shards are disjoint, and the inserts
  * ignore a row that exists).
  */
-export async function reconcileGuildDeletions(
+async function reconcileGuildDeletions(
 	opts: ReconcileOptions,
 	shards: ReadonlySet<number>,
 ): Promise<number> {

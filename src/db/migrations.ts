@@ -71,7 +71,7 @@ export const SQUASHED: readonly string[] = [
  * A database that ran every squashed migration: record the baseline in their place, in one
  * transaction. Does nothing to a new database or one that has the baseline already.
  */
-export async function adoptBaseline(knex: Knex): Promise<void> {
+async function adoptBaseline(knex: Knex): Promise<void> {
 	if (!(await knex.schema.hasTable("knex_migrations"))) return;
 	const recorded = await knex<{ name: string }>("knex_migrations").select(
 		"name",

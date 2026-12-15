@@ -4,7 +4,7 @@
 // doesn't. The old `autoban add`, `autoban list` and `autoban clear` say where they went.
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
-import { openSettings } from "../settings/home";
+import { backToSettings } from "../settings/back";
 import { moved } from "../channels/removed";
 import {
 	button,
@@ -143,7 +143,7 @@ export const autobanPanel = element<State, Msg, InServer>({
 		const guildId = ctx.guild.id;
 		switch (msg.t) {
 			case "settings":
-				return { response: await openSettings(ctx) };
+				return { response: await backToSettings(ctx) };
 			case "remove": {
 				// the words as this message listed them, removed by what they say
 				const gone = new Set(

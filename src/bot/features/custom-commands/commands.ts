@@ -33,7 +33,7 @@ const success = (text: string) => reply(raw(text), { tone: "success" });
  * Docs markup (`{Command|…}` shown as the slash or the text form) with the values
  * escaped for it.
  */
-export function tagged(ctx: GuildCtx) {
+function tagged(ctx: GuildCtx) {
 	return async (
 		strings: TemplateStringsArray,
 		...values: string[]

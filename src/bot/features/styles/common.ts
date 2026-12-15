@@ -36,7 +36,7 @@ export function send(ctx: Ctx, view: View): Promise<{ id: string }> {
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** The id of a custom emoji written as `<:name:id>`. */
-export function emojiId(markup: string): string {
+function emojiId(markup: string): string {
 	const id = /^<a?:\w+:(\d+)>$/.exec(markup)?.[1];
 	if (!id) throw new Error("not a custom emoji: " + markup);
 	return id;
