@@ -280,6 +280,11 @@ describe("/autopublish", () => {
 				c.route === ROUTES.crosspost && c.params.message === refused.id,
 		);
 		await waitForDelete(t.discord, refused);
+		await t.bot.waitForEvent({
+			event: "errorReportSaved",
+			guild: s.guild.id,
+			source: "MessageCreate",
+		});
 		expect((await errorsFor(s.guild.id)).map((e) => e.source)).toEqual([
 			"MessageCreate",
 		]);
