@@ -39,20 +39,25 @@ export const emptyGrid = (): ShipGrid =>
 	createGrid(SIZE, SIZE, (): Tile => ({ ship: WATER, attacked: false }));
 
 /** "B4": the square's letter and number */
-export const square = (x: number, y: number) =>
+export const squareName = (x: number, y: number) =>
 	String.fromCharCode(0x41 + x) + (y + 1);
 
+/** Where a ship goes: its first square (x, y) and the step (dx, dy) to each next one. */
+export type Placement = {
+	ship: number;
+	x: number;
+	y: number;
+	direction: readonly [number, number];
+};
+
 /**
- * Whether ship `ship` fits from (x, y) in direction (dx, dy), apart from where it is now.
- * The direction and the ship come from a press's custom_id, so anything but one step
- * across or down and a ship of the fleet doesn't fit.
+ * Whether the ship fits there, apart from where it is now. The direction and the ship
+ * come from a press's custom_id, so anything but one step across or down and a ship of
+ * the fleet doesn't fit.
  */
-export function fits(
+export function shipFits(
 	grid: ShipGrid,
-	x: number,
-	y: number,
-	[dx, dy]: readonly [number, number],
-	ship: number,
+	{ ship, x, y, direction: [dx, dy] }: Placement,
 ): boolean {
 	if (Math.abs(dx) + Math.abs(dy) !== 1 || !Number.isInteger(dx + dy))
 		return false;
@@ -64,15 +69,10 @@ export function fits(
 	return true;
 }
 
-/** Moves ship `ship` to start at (x, y) in direction (dx, dy); false if it doesn't fit. */
-export function place(
-	grid: ShipGrid,
-	x: number,
-	y: number,
-	direction: readonly [number, number],
-	ship: number,
-): boolean {
-	if (!isShip(ship) || !fits(grid, x, y, direction, ship)) return false;
+/** Moves the ship there; false if it doesn't fit. */
+export function placeShip(grid: ShipGrid, placement: Placement): boolean {
+	const { ship, x, y, direction } = placement;
+	if (!isShip(ship) || !shipFits(grid, placement)) return false;
 	forEachTile(grid, (tile) => {
 		if (tile.ship === ship) tile.ship = WATER;
 	});
@@ -108,7 +108,7 @@ export type Shot =
 	| { result: "won"; ship: ShipNumber };
 
 /** Fires at (x, y), which hasn't been fired at yet. */
-export function fire(grid: ShipGrid, x: number, y: number): Shot {
+export function fireShot(grid: ShipGrid, x: number, y: number): Shot {
 	const tile = tileAt(grid, x, y)!;
 	tile.attacked = true;
 	if (tile.ship === WATER) return { result: "miss" };

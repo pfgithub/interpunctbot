@@ -51,12 +51,12 @@ import {
 	WATER,
 	emptyGrid,
 	isShip,
-	fire,
-	fits,
-	place,
+	fireShot,
+	placeShip,
 	placed,
+	shipFits,
 	shipsLeft,
-	square,
+	squareName,
 	type ShipGrid,
 	type ShipNumber,
 } from "./rules";
@@ -397,13 +397,12 @@ function renderBoard(s: BattleshipPlayerBoardState) {
 						disabled:
 							!ship ||
 							!aimed ||
-							!fits(
-								s.seen.mine,
-								crosshair.x!,
-								crosshair.y!,
-								[dx, dy],
+							!shipFits(s.seen.mine, {
+								x: crosshair.x!,
+								y: crosshair.y!,
+								direction: [dx, dy],
 								ship,
-							),
+							}),
 					},
 				),
 			),
@@ -481,7 +480,12 @@ function putShip(
 		x === undefined ||
 		y === undefined ||
 		// place checks the direction
-		!place(game.grids[s.seat], x, y, direction, s.placing.ship)
+		!placeShip(game.grids[s.seat], {
+			x,
+			y,
+			direction,
+			ship: s.placing.ship,
+		})
 	)
 		return { error: "That ship doesn't fit there." };
 	return game;
@@ -513,8 +517,8 @@ function fireAt(game: Started, s: BattleshipPlayerBoardState): Move {
 	// the crosshair is set by the 0 to 9 buttons, inside the grid
 	if (target.tiles[y]![x]!.attacked)
 		return { error: "You already fired there." };
-	const shot = fire(target, x, y);
-	const at = `<@${game.players[seat]}> fired at ${square(x, y)}: `;
+	const shot = fireShot(target, x, y);
+	const at = `<@${game.players[seat]}> fired at ${squareName(x, y)}: `;
 	if (shot.result === "miss") game.last = at + "miss.";
 	else if (shot.result === "hit") game.last = at + "hit!";
 	else if (shot.result === "sunk")

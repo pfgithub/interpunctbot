@@ -21,8 +21,8 @@ import {
 	FLEET,
 	SHIPS,
 	WATER,
-	fits,
-	place,
+	placeShip,
+	shipFits,
 	type Tile,
 } from "./rules";
 
@@ -154,26 +154,24 @@ function placingRows(
 					name: "PUT" + dx + "," + dy,
 					disabled:
 						!placing.ship ||
-						!fits(
-							state.your_board,
-							crosshair.x!,
-							crosshair.y!,
-							[dx, dy],
-							placing.ship,
-						),
+						!shipFits(state.your_board, {
+							x: crosshair.x!,
+							y: crosshair.y!,
+							direction: [dx, dy],
+							ship: placing.ship,
+						}),
 				},
 				() => {
 					const ship = placing.ship;
 					// a press from an older render, where it doesn't fit now: the
 					// board as it is
 					if (
-						!place(
-							state.your_board,
-							crosshair.x!,
-							crosshair.y!,
-							[dx, dy],
+						!placeShip(state.your_board, {
+							x: crosshair.x!,
+							y: crosshair.y!,
+							direction: [dx, dy],
 							ship,
-						)
+						})
 					)
 						return { state };
 					state.placing_ship = undefined;
