@@ -40,7 +40,7 @@ import {
 } from "../db/guild-deletion";
 import { TimedEvents } from "../jobs/timed-events";
 import { runEventContent } from "../jobs/run-timed-event";
-import { startElementRetention } from "../jobs/retention";
+import { startElementRetention, startUsageRetention } from "../jobs/retention";
 import {
 	reportError,
 	startErrorReportRetention,
@@ -179,6 +179,7 @@ export function startBot(bot: Bot): void {
 		if (isFirstProcess()) {
 			startErrorReportRetention();
 			startElementRetention(countAbandoned);
+			startUsageRetention();
 			startGuildDeletionSweep(guildDeletionDeps);
 		}
 	});
