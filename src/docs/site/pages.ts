@@ -93,7 +93,7 @@ export function commandSitePage(
 		...page.perms.needs,
 		...(page.perms.fun
 			? [
-					"A fun command: server admins can turn these off with `/set fun`.",
+					"A fun command: server admins can turn these off in `/settings` → General.",
 				]
 			: []),
 		...(page.perms.textOnly
