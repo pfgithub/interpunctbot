@@ -2,11 +2,7 @@
 // uses. The old setup commands' notices are in moved.ts.
 
 import { unpingedRoles, type AllowedMentions } from "../../../lib/mentions";
-import {
-	setterMentions,
-	withoutUnsendable,
-	type Ctx,
-} from "../../framework";
+import { setterMentions, withoutUnsendable, type Ctx } from "../../framework";
 
 /**
  * A stored ticket text and what it may ping: @everyone and @here only if its setter has
