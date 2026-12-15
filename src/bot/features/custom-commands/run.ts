@@ -14,7 +14,7 @@ import {
 	type TextFallback,
 } from "../../framework";
 import { sendPanel } from "../panels/send";
-import { runQuoteList } from "./lists";
+import { runQuoteList } from "./quote-lists";
 import { loadCustomCommands } from "./storage";
 
 export const runCustomCommand: TextFallback = {

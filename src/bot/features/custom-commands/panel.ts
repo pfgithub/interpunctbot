@@ -29,7 +29,7 @@ import {
 	type Response,
 	type InServer,
 } from "../../framework";
-import { saveReply, whyNot } from "./replies";
+import { saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
 
 type Entry =

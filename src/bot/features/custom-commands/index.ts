@@ -3,9 +3,14 @@
 // help pages.
 
 import { type Feature } from "../../framework";
-import { answerAction, answerRoute, saveAction, saveRoute } from "./actions";
+import {
+	answerAction,
+	answerRoute,
+	saveAction,
+	saveRoute,
+} from "./message-menu";
 import { commands } from "./commands";
-import { pages } from "./pages";
+import { pages } from "./docs";
 import { panelCommand, repliesPanel } from "./panel";
 import { runCustomCommand } from "./run";
 

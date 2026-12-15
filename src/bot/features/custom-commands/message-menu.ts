@@ -32,7 +32,7 @@ import {
 	type FetchedMessage,
 	type Response,
 } from "../../framework";
-import { saveReply, whyNot } from "./replies";
+import { saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
 
 /** Discord's limit for a select's options. */

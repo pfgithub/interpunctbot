@@ -1,5 +1,5 @@
 // Autodelete rules: one JSON list in the guild's settings row (the `autodelete` column), the
-// one the handler that deletes messages (handler.ts) reads too, and the guild's rule limit
+// one the handler that deletes messages (apply-rules.ts) reads too, and the guild's rule limit
 // (`autodelete_limit`).
 
 import GuildRow, { type NotPromise } from "../../../db/guild-row";

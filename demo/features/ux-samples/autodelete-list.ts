@@ -26,7 +26,7 @@ import {
 	type Text,
 } from "../../../src/bot/framework";
 import { pausedNote } from "../../../src/bot/features/autodelete/pause";
-import { printrule } from "../../../src/bot/features/autodelete/rules";
+import { printrule } from "../../../src/bot/features/autodelete/format-rule";
 import { loadRules } from "../../../src/bot/features/autodelete/storage";
 import { commandRef, denied } from "./style";
 

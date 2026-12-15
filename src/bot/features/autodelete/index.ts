@@ -1,5 +1,5 @@
 // Autodelete: rules that delete matching messages after a while, and autopublish rules,
-// stored with them. The commands are here; the handler that applies them (handler.ts) runs on
+// stored with them. The commands are here; the handler that applies them (apply-rules.ts) runs on
 // its own MESSAGE_CREATE listener, wired in src/bot/app.ts.
 
 import { slashGroup, type Feature } from "../../framework";
