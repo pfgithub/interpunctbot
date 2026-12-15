@@ -1,16 +1,12 @@
-// The old `ticket …` setup commands (`ticket category`, `ticket welcome`, `createticketbtn`
-// and the rest), replaced by the /ticket panel (panel.ts): typing one says where it went.
-// Their slash forms are gone; /ticket is the panel. Also the check of a stored ticket text
-// (the welcome message, the staff ping) that the panel uses.
+// The check of a stored ticket text (the welcome message, the staff ping) that the panel
+// uses. The old setup commands' notices are in moved.ts.
 
 import { unpingedRoles, type AllowedMentions } from "../../../lib/mentions";
 import {
 	setterMentions,
 	withoutUnsendable,
-	type Command,
 	type Ctx,
 } from "../../framework";
-import { moved } from "../channels/removed";
 
 /**
  * A stored ticket text and what it may ping: @everyone and @here only if its setter has
@@ -45,28 +41,3 @@ export function vetText(
 		);
 	return { text, mentions, warnings };
 }
-
-const NOW =
-	"Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.";
-
-export const movedCommands: Command[] = [
-	"ticket category",
-	"ticket invitation",
-	"ticket welcome",
-	"ticket transcripts",
-	"ticket ping",
-	"ticket autoclose",
-	"ticket deletetime",
-	"ticket creatorcanclose",
-	"ticket dmonclose",
-	"ticket disable",
-	"ticket diagnose",
-	"ticket info",
-	"createticketbtn",
-].map((name) => moved(name, NOW));
-
-/** `ticket logs`: the old logs were discontinued before the panel; transcripts replace them. */
-export const logsNotice: Command = moved(
-	"ticket logs",
-	"Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in `/ticket` instead: it copies every message and attachment sent in a ticket.",
-);

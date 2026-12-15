@@ -559,7 +559,7 @@ inter·punct (only mod, mod used /interpunct):
   What do you want to do with https://discord.com/channels/<guild:Demo server>/<channel:help>/<id>?
   [Save as a saved reply] [View source]
 inter·punct (only mod, mod used a component):
-  :success: Saved \`ip!builder\`. Anyone can type it; to answer someone with it, open the menu on their message: Apps → interpunct → **Answer with a saved reply**. Change it with \`/command\`.
+  :success: Saved \`ip!builder\`. Anyone can type it; to answer someone with it, open the menu on their message: Apps → interpunct → **Answer with a saved reply**. Change it with /command.
 newbie:
   hey how do I get the builder role?
 inter·punct (only mod, mod used /interpunct):
@@ -638,7 +638,7 @@ exports[`demo flows > proposal-settings.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /settings):
   ## inter·punct settings
-  -# For Gaming. Each one's own command opens it too, like \`/quickrank\`.
+  -# For Gaming. Each one's own command opens it too, like /quickrank.
   👋 **Welcome and goodbye**
   -# Welcome: off · Goodbye: off
   🎫 **Tickets**
@@ -669,7 +669,7 @@ inter·punct (only admin, edited, admin used /settings):
 admin:
   !set prefix ?
 inter·punct:
-  @admin, \`!set prefix\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**."
+  @admin, \`!set prefix\` has a new home. Open \`!settings\`, then **General**."
 `;
 
 exports[`demo flows > proposal-tickets.json (after) 1`] = `

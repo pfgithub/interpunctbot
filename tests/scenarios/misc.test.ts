@@ -109,7 +109,7 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!settings prefix"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!settings prefix\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**.",
+				  "<@<user:owner>>, \`ip!settings prefix\` has a new home. Open \`ip!settings\`, then **General**.",
 				]
 			`);
 		expect(await run(s.general, s.owner, "ip!spacechannels"))
@@ -340,7 +340,7 @@ describe("misc commands", () => {
 			const s = setup();
 			for (const cmd of ["givetext hello", "giveemoji nope"])
 				expect(await run(s.general, s.member, "ip!" + cmd)).toEqual([
-					`<@<user:member>>, \`ip!${cmd.split(" ")[0]}\` has a new home. Messages with buttons are made in one place now: \`/panel\` (or \`panel\`), then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**.`,
+					`<@<user:member>>, \`ip!${cmd.split(" ")[0]}\` has a new home. Messages with buttons are made in one place now: \`ip!panel\`, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**.`,
 				]);
 			// postmsg (a message-creator code for a long-text prompt) was removed with the codes
 			const [postmsg] = await run(s.general, s.member, "ip!postmsg");

@@ -14,6 +14,7 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { durationFromText } from "../../framework/duration";
 import {
 	inServer,
+	callOf,
 	button,
 	canManageRole,
 	cantGiveRole,
@@ -45,7 +46,7 @@ import {
 	split,
 	type RoleOf,
 } from "./grant";
-import { ranksOf, type Rank } from "./panel";
+import { panelCommand, ranksOf, type Rank } from "./panel";
 import { quickrankConfig, type QuickrankConfig } from "./storage";
 
 /** Discord's limit for a select's options. */
@@ -335,7 +336,7 @@ export const giveAction = messageAction({
 		const ranks = ranksFor(ctx, r);
 		if (!ranks.length)
 			return fail(
-				"There are no ranks you can give. To set them up, use `/quickrank`.",
+				`There are no ranks you can give. To set them up, use ${(await callOf(ctx, panelCommand)).markdown}.`,
 			);
 		const member = await memberOf(ctx, m);
 		if (!member)

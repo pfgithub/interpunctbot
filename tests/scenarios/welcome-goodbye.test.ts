@@ -531,9 +531,9 @@ describe("welcome / goodbye messages", () => {
 		}
 		expect(said).toMatchInlineSnapshot(`
 			[
-			  "<@<user:owner>>, \`ip!messages set welcome\` has a new home. The welcome and goodbye messages are set up in one place now: \`/msgs setup\` (or \`messages\`), then **Edit** on the message.",
-			  "<@<user:owner>>, \`ip!messages remove goodbye\` has a new home. The welcome and goodbye messages are set up in one place now: \`/msgs setup\` (or \`messages\`), then **Edit** on the message.",
-			  "<@<user:owner>>, \`ip!settings events welcome\` has a new home. The welcome and goodbye messages are set up in one place now: \`/msgs setup\` (or \`messages\`), then **Edit** on the message.",
+			  "<@<user:owner>>, \`ip!messages set welcome\` has a new home. The welcome and goodbye messages are set up in one place now: \`ip!messages\`, then **Edit** on the message.",
+			  "<@<user:owner>>, \`ip!messages remove goodbye\` has a new home. The welcome and goodbye messages are set up in one place now: \`ip!messages\`, then **Edit** on the message.",
+			  "<@<user:owner>>, \`ip!settings events welcome\` has a new home. The welcome and goodbye messages are set up in one place now: \`ip!messages\`, then **Edit** on the message.",
 			]
 		`);
 		// and nothing was saved

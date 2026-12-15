@@ -616,7 +616,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!set prefix` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@30>, `ip!set prefix` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -629,7 +629,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!set prefix` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@30>, `ip!set prefix` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -644,7 +644,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!set prefix` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@30>, `ip!set prefix` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -657,7 +657,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!set prefix` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@31>, `ip!set prefix` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -670,7 +670,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!prefix` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@30>, `ip!prefix` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -683,7 +683,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!prefix` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@30>, `ip!prefix` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -698,7 +698,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!prefix` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@30>, `ip!prefix` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -711,7 +711,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!prefix` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@31>, `ip!prefix` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -724,7 +724,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!fun` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@30>, `ip!fun` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -737,7 +737,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!fun` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@30>, `ip!fun` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -752,7 +752,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!fun` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@30>, `ip!fun` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -765,7 +765,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!fun` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@31>, `ip!fun` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -778,7 +778,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!set showerrors` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@30>, `ip!set showerrors` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -791,7 +791,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!set showerrors` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@30>, `ip!set showerrors` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -806,7 +806,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!set showerrors` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@30>, `ip!set showerrors` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -819,7 +819,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!set showerrors` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@31>, `ip!set showerrors` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -832,7 +832,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!set show errors` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@30>, `ip!set show errors` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -845,7 +845,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!set show errors` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@30>, `ip!set show errors` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -860,7 +860,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!set show errors` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@30>, `ip!set show errors` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -873,7 +873,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!set show errors` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@31>, `ip!set show errors` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -886,7 +886,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!set showunknowncommand` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@30>, `ip!set showunknowncommand` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -899,7 +899,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!set showunknowncommand` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@30>, `ip!set showunknowncommand` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -914,7 +914,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!set showunknowncommand` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@30>, `ip!set showunknowncommand` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -927,7 +927,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!set showunknowncommand` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@31>, `ip!set showunknowncommand` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -940,7 +940,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!set show unknown command` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@30>, `ip!set show unknown command` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -953,7 +953,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!set show unknown command` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@30>, `ip!set show unknown command` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -968,7 +968,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!set show unknown command` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@30>, `ip!set show unknown command` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -981,7 +981,169 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!set show unknown command` has a new home. Open `/settings` (or mention inter·punct and type settings), then **General**.",
+			"content": "<@31>, `ip!set show unknown command` has a new home. Open `ip!settings`, then **General**.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!settings prefix 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!settings prefix` has a new home. Open `ip!settings`, then **General**.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!settings prefix (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!settings prefix` has a new home. Open `ip!settings`, then **General**.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!settings prefix (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!settings prefix` has a new home. Open `ip!settings`, then **General**.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!settings prefix (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, `ip!settings prefix` has a new home. Open `ip!settings`, then **General**.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!settings unknowncommandmessages 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!settings unknownCommandMessages` has a new home. Open `ip!settings`, then **General**.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!settings unknowncommandmessages (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!settings unknownCommandMessages` has a new home. Open `ip!settings`, then **General**.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!settings unknowncommandmessages (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!settings unknownCommandMessages` has a new home. Open `ip!settings`, then **General**.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!settings unknowncommandmessages (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, `ip!settings unknownCommandMessages` has a new home. Open `ip!settings`, then **General**.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!settings commandfailuremessages 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!settings commandFailureMessages` has a new home. Open `ip!settings`, then **General**.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!settings commandfailuremessages (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!settings commandFailureMessages` has a new home. Open `ip!settings`, then **General**.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!settings commandfailuremessages (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!settings commandFailureMessages` has a new home. Open `ip!settings`, then **General**.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!settings commandfailuremessages (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, `ip!settings commandFailureMessages` has a new home. Open `ip!settings`, then **General**.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1087,7 +1249,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!autoban add` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
+			"content": "<@30>, `ip!autoban add` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1100,7 +1262,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!autoban add` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
+			"content": "<@30>, `ip!autoban add` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1115,7 +1277,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!autoban add` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
+			"content": "<@30>, `ip!autoban add` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1128,7 +1290,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!autoban add` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
+			"content": "<@31>, `ip!autoban add` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1141,7 +1303,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!autoban list` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
+			"content": "<@30>, `ip!autoban list` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1154,7 +1316,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!autoban list` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
+			"content": "<@30>, `ip!autoban list` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1169,7 +1331,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!autoban list` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
+			"content": "<@30>, `ip!autoban list` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1182,7 +1344,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!autoban list` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
+			"content": "<@31>, `ip!autoban list` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1195,7 +1357,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!autoban clear` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
+			"content": "<@30>, `ip!autoban clear` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1208,7 +1370,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!autoban clear` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
+			"content": "<@30>, `ip!autoban clear` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1223,7 +1385,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!autoban clear` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
+			"content": "<@30>, `ip!autoban clear` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1236,7 +1398,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!autoban clear` has a new home. Autoban words are in one place now: `/autoban` (or `autoban`) lists them, adds some and removes some.",
+			"content": "<@31>, `ip!autoban clear` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1288,7 +1450,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket category` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket category` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1301,7 +1463,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket category` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket category` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1316,7 +1478,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket category` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket category` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1329,7 +1491,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!ticket category` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@31>, `ip!ticket category` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1342,7 +1504,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket invitation` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket invitation` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1355,7 +1517,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket invitation` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket invitation` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1370,7 +1532,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket invitation` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket invitation` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1383,7 +1545,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!ticket invitation` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@31>, `ip!ticket invitation` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1396,7 +1558,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket welcome` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket welcome` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1409,7 +1571,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket welcome` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket welcome` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1424,7 +1586,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket welcome` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket welcome` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1437,7 +1599,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!ticket welcome` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@31>, `ip!ticket welcome` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1450,7 +1612,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket transcripts` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket transcripts` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1463,7 +1625,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket transcripts` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket transcripts` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1478,7 +1640,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket transcripts` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket transcripts` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1491,7 +1653,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!ticket transcripts` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@31>, `ip!ticket transcripts` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1504,7 +1666,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket ping` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket ping` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1517,7 +1679,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket ping` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket ping` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1532,7 +1694,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket ping` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket ping` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1545,7 +1707,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!ticket ping` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@31>, `ip!ticket ping` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1558,7 +1720,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket autoclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket autoclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1571,7 +1733,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket autoclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket autoclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1586,7 +1748,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket autoclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket autoclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1599,7 +1761,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!ticket autoclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@31>, `ip!ticket autoclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1612,7 +1774,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket deletetime` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket deletetime` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1625,7 +1787,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket deletetime` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket deletetime` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1640,7 +1802,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket deletetime` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket deletetime` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1653,7 +1815,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!ticket deletetime` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@31>, `ip!ticket deletetime` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1666,7 +1828,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1679,7 +1841,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1694,7 +1856,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1707,7 +1869,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@31>, `ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1720,7 +1882,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1733,7 +1895,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1748,7 +1910,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1761,7 +1923,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@31>, `ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1774,7 +1936,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket disable` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket disable` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1787,7 +1949,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket disable` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket disable` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1802,7 +1964,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket disable` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket disable` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1815,7 +1977,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!ticket disable` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@31>, `ip!ticket disable` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1828,7 +1990,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket diagnose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket diagnose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1841,7 +2003,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket diagnose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket diagnose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1856,7 +2018,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket diagnose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket diagnose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1869,7 +2031,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!ticket diagnose` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@31>, `ip!ticket diagnose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1882,7 +2044,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket info` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket info` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1895,7 +2057,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket info` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket info` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1910,7 +2072,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket info` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!ticket info` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1923,7 +2085,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!ticket info` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@31>, `ip!ticket info` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1936,7 +2098,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!createticketbtn` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!createticketbtn` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1949,7 +2111,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!createticketbtn` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!createticketbtn` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1964,7 +2126,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!createticketbtn` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@30>, `ip!createticketbtn` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1977,7 +2139,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!createticketbtn` has a new home. Tickets are set up in one place now: `/ticket` (or `ticket`) has every setting, posts the button members press, and opens a test ticket.",
+			"content": "<@31>, `ip!createticketbtn` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1990,7 +2152,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket logs` has a new home. Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in `/ticket` instead: it copies every message and attachment sent in a ticket.",
+			"content": "<@30>, `ip!ticket logs` has a new home. Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in `ip!ticket` instead: it copies every message and attachment sent in a ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2003,7 +2165,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket logs` has a new home. Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in `/ticket` instead: it copies every message and attachment sent in a ticket.",
+			"content": "<@30>, `ip!ticket logs` has a new home. Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in `ip!ticket` instead: it copies every message and attachment sent in a ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -2018,7 +2180,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, `ip!ticket logs` has a new home. Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in `/ticket` instead: it copies every message and attachment sent in a ticket.",
+			"content": "<@30>, `ip!ticket logs` has a new home. Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in `ip!ticket` instead: it copies every message and attachment sent in a ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2031,7 +2193,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, `ip!ticket logs` has a new home. Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in `/ticket` instead: it copies every message and attachment sent in a ticket.",
+			"content": "<@31>, `ip!ticket logs` has a new home. Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in `ip!ticket` instead: it copies every message and attachment sent in a ticket.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
