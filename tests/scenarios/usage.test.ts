@@ -466,7 +466,7 @@ describe("usage counters", () => {
 			);
 	}
 
-	it("KNOWN BUG: counts written by a flush that then failed are written again by the next", async () => {
+	it("a flush that fails writes nothing: its counts are written once, by the next", async () => {
 		t.bot.allowErrorLogs(); // the failed flushes
 		const s = await setup();
 		const before = await settled();
@@ -480,10 +480,8 @@ describe("usage counters", () => {
 		} finally {
 			await refuseRollingRows(false);
 		}
-		const after = await settled();
-		const count = (x: Totals) =>
-			ownGet(x, "command prefix_default|ping")?.count ?? 0;
-		// one ping, counted once per failed flush and once more by the one that worked
-		expect(count(after) - count(before)).toBeGreaterThan(1);
+		await expectGrowth(before, {
+			"command prefix_default|ping": { count: 1, guilds: 1 },
+		});
 	});
 });
