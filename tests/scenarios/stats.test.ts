@@ -38,14 +38,14 @@ describe("stats", () => {
 			);
 		// the next stats run (one a second) after the rows were stored
 		const text = await vi.waitFor(async () => {
-			const text = await scrape();
+			const scraped = await scrape();
 			expect(
 				value(
-					text,
+					scraped,
 					`interpunct_usage_today{metric="element_stale",key="redrawn"}`,
 				),
 			).toBe(1);
-			return text;
+			return scraped;
 		});
 		expect(
 			value(
