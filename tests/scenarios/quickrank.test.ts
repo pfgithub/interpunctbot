@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { quickrankSettings, type Ranks } from "../harness/quickrank";
+import { bodyText, Panel } from "../harness/panels";
 import {
 	Perm,
 	type FakeGuild,
@@ -10,6 +11,8 @@ import {
 } from "../harness/fake-discord";
 
 const PUT_ROLE = "PUT /guilds/:guild/members/:user/roles/:role";
+const GET_EMOJI = "GET /guilds/:guild/emojis/:emoji";
+const EDIT_MESSAGE = "PATCH /channels/:channel/messages/:message";
 const PUT_MY_REACTION =
 	"PUT /channels/:channel/messages/:message/reactions/:emoji/@me";
 
@@ -49,7 +52,7 @@ describe("quickrank / rank", () => {
 	 */
 	async function deliver(
 		s: S,
-		ranks?: Ranks | object,
+		ranks?: Ranks,
 		ticket?: object,
 	): Promise<void> {
 		if (ranks || ticket)
@@ -58,13 +61,7 @@ describe("quickrank / rank", () => {
 				[
 					s.guild.id,
 					"ip!",
-					ranks
-						? JSON.stringify(
-								"byName" in ranks
-									? ranks
-									: quickrankSettings(ranks),
-							)
-						: null,
+					ranks ? JSON.stringify(quickrankSettings(ranks)) : null,
 					ticket ? JSON.stringify(ticket) : null,
 				],
 			);
@@ -353,6 +350,129 @@ describe("quickrank / rank", () => {
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
 
+	/** The owner opens Apps → interpunct on the member's message: the menu. */
+	async function messageMenu(s: S) {
+		const target = t.discord.userSends(s.channel, s.member, "run 9:41");
+		const ix = t.discord.messageCommand(target, s.owner, "interpunct");
+		const menu = await t.discord.waitForInteractionResponse(ix);
+		return { ix, menu };
+	}
+	/** The menu's buttons: label and emoji name. */
+	const menuButtons = (menu: any) =>
+		(menu.data.components as any[])
+			.flatMap((r) => r.components)
+			.map((b) => [b.label, b.emoji?.name]);
+
+	it("Apps → interpunct, when Discord fails to load a rank's emoji: an error on my side", async () => {
+		t.bot.allowErrorLogs(); // the failure is reported
+		const s = setup();
+		const emoji = t.discord.addEmoji(s.guild, "sub10");
+		await deliver(s, { emojis: [[emoji, s.sub10]] });
+		t.discord.refuseRoutes.set(GET_EMOJI, 1);
+		const { menu } = await messageMenu(s);
+		expect(bodyText(menu.data)).toMatch(
+			/^<:error:0> Something went wrong on my side/,
+		);
+	});
+
+	it("Apps → interpunct, a rank whose emoji was deleted since: its button without it", async () => {
+		const s = setup();
+		const emoji = t.discord.addEmoji(s.guild, "sub10");
+		await deliver(s, { emojis: [[emoji, s.sub10]] });
+		// deleted, and the gateway hasn't said so yet
+		(s.guild as any).emojis = [];
+		const { menu } = await messageMenu(s);
+		expect(menuButtons(menu)).toContainEqual(["Give SUB-10", undefined]);
+	});
+
+	it("the /quickrank panel, when Discord fails to load an emoji: an error on my side", async () => {
+		t.bot.allowErrorLogs(); // the failure is reported
+		const s = setup();
+		const emoji = t.discord.addEmoji(s.guild, "sub10");
+		await deliver(s, { emojis: [[emoji, s.sub10]] });
+		t.discord.refuseRoutes.set(GET_EMOJI, 1);
+		const panel = await Panel.open(
+			t.discord,
+			s.channel,
+			s.owner,
+			"ip!quickrank",
+		);
+		expect(panel.message.content).toMatch(
+			/^<@\d+>, <:error:0> Something went wrong on my side/,
+		);
+	});
+
+	it("Undo, when Discord fails to edit the announcement: the roles are taken back, and an error on my side", async () => {
+		t.bot.allowErrorLogs(); // the failure is reported
+		const s = setup();
+		await deliver(s, { bare: [s.sub10] });
+		const { ix } = await messageMenu(s);
+		const menu = new Panel(t.discord, t.discord.replyMessage(ix), s.owner);
+		const press = t.discord.clickButton(
+			menu.message,
+			s.owner,
+			menu.button("Give SUB-10")!.custom_id!,
+		);
+		await t.discord.waitForInteractionResponse(press);
+		const given = new Panel(
+			t.discord,
+			t.discord.replyMessage(press),
+			s.owner,
+		);
+		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
+		t.discord.refuseRoutes.set(EDIT_MESSAGE, 1);
+		const start = t.discord.mark();
+		const undone = await given.press("Undo");
+		expect(rolesOf(s.guild, s.member)).toEqual([]);
+		// the announcement's edit was refused
+		expect(
+			t.discord
+				.callsSince(start, (c) => c.route === EDIT_MESSAGE)
+				.map((c) => c.status),
+		).toEqual([400]);
+		expect(undone.map((r) => [r.type, bodyText(r.data)])).toEqual([
+			[
+				4,
+				expect.stringMatching(
+					/^<:error:0> Something went wrong on my side/,
+				),
+			],
+		]);
+	});
+
+	it("Undo, after the announcement was deleted: the roles are taken back", async () => {
+		const s = setup();
+		await deliver(s, { bare: [s.sub10] });
+		const { ix } = await messageMenu(s);
+		const menu = new Panel(t.discord, t.discord.replyMessage(ix), s.owner);
+		const press = t.discord.clickButton(
+			menu.message,
+			s.owner,
+			menu.button("Give SUB-10")!.custom_id!,
+		);
+		await t.discord.waitForInteractionResponse(press);
+		const given = new Panel(
+			t.discord,
+			t.discord.replyMessage(press),
+			s.owner,
+		);
+		const announcement = t.discord
+			.botMessagesIn(s.channel)
+			.find((m) => m.content.includes("for this"))!;
+		t.discord.userDeletes(announcement);
+		const start = t.discord.mark();
+		const undone = await given.press("Undo");
+		expect(rolesOf(s.guild, s.member)).toEqual([]);
+		expect(
+			t.discord
+				.callsSince(start, (c) => c.route === EDIT_MESSAGE)
+				.map((c) => [c.params.message, c.status]),
+		).toEqual([[announcement.id, 404]]);
+		expect(
+			undone.map((r) => [r.type, t.discord.redact(bodyText(r.data))]),
+		).toEqual([[7, "Took <@&<role:SUB-10>> back from <@<user:member>>."]]);
+	});
+
 	it("reaction ranking: react with the rank emoji, then ✅, gives the role", async () => {
 		const s = setup();
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
@@ -442,15 +562,24 @@ describe("quickrank / rank", () => {
 				`);
 		});
 
+		it("rank sub--5: not a number of minutes, so a usage error", async () => {
+			const s = setup();
+			await deliver(s, {
+				times: [
+					[10, s.sub10],
+					[15, s.sub15],
+				],
+			});
+			expect(
+				await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub--5`),
+			).toContain("I need a number of minutes after sub, like sub-10.");
+			expect(rolesOf(s.guild, s.member)).toEqual([]);
+		});
+
 		it("rank: a time rule stored with > gives nothing", async () => {
 			const s = setup();
 			// the old `quickrank add time` refused >, but rules stored before it did stay
-			await deliver(s, {
-				byName: {},
-				byTime: [{ ms: 1200000, when: "over", role: s.sub20.id }],
-				byEmoji: {},
-				alsoGives: {},
-			});
+			await deliver(s, { timesOver: [[20, s.sub20]] });
 			expect(
 				await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-30`),
 			).toMatchInlineSnapshot(

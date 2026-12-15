@@ -78,10 +78,7 @@ React to a member's message with a rank's emoji, then ✅. Or right-click it, th
 {LinkSummary|/errors/quickrank/invalid-role}
 {LinkSummary|/errors/quickrank/invalid-member}
 {LinkSummary|/errors/quickrank/invalid-sub-time}
-{LinkSummary|/errors/quickrank/deleted-role}
-{LinkSummary|/errors/quickrank/name/comma-not-allowed}
-{LinkSummary|/errors/quickrank/name-already-used}
-{LinkSummary|/errors/quickrank/emoji-already-used}`,
+{LinkSummary|/errors/quickrank/deleted-role}`,
 	},
 	{
 		path: "/errors/quickrank/invalid-role",
@@ -113,33 +110,6 @@ React to a member's message with a rank's emoji, then ✅. Or right-click it, th
 		error: {
 			overview:
 				"One of the roles that rank gives was deleted. Delete the rank in {Command|quickrank} (Edit, then Delete this rank) and add it again with the new role.",
-			detail: "",
-			mainPath,
-		},
-	},
-	{
-		path: "/errors/quickrank/name/comma-not-allowed",
-		error: {
-			overview:
-				"Rank names can't contain commas: {Command|rank} uses commas to separate names.",
-			detail: "",
-			mainPath,
-		},
-	},
-	{
-		path: "/errors/quickrank/name-already-used",
-		error: {
-			overview:
-				"That name is already used by another rank. Pick a different name, or see the existing names in {Command|quickrank}.",
-			detail: "",
-			mainPath,
-		},
-	},
-	{
-		path: "/errors/quickrank/emoji-already-used",
-		error: {
-			overview:
-				"That emoji is already used by another rank. Pick a different emoji, or see the existing emojis in {Command|quickrank}.",
 			detail: "",
 			mainPath,
 		},

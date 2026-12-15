@@ -10,6 +10,8 @@ export type Ranks = {
 	named?: [string, Id][];
 	/** "under N minutes" → its role */
 	times?: [number, Id][];
+	/** "over N minutes" → its role: stored by the old bot only, and gives nothing */
+	timesOver?: [number, Id][];
 	/** a custom emoji → its role */
 	emojis?: [Id, Id][];
 	/** a role → a role it also gives */
@@ -33,11 +35,18 @@ export function quickrankSettings(ranks: Ranks): object {
 				{ name, role: role.id },
 			]),
 		),
-		byTime: (ranks.times ?? []).map(([minutes, role]) => ({
-			ms: minutes * 60_000,
-			when: "under",
-			role: role.id,
-		})),
+		byTime: [
+			...(ranks.times ?? []).map(([minutes, role]) => ({
+				ms: minutes * 60_000,
+				when: "under",
+				role: role.id,
+			})),
+			...(ranks.timesOver ?? []).map(([minutes, role]) => ({
+				ms: minutes * 60_000,
+				when: "over",
+				role: role.id,
+			})),
+		],
 		byEmoji: Object.fromEntries(
 			(ranks.emojis ?? []).map(([e, role]) => [e.id, role.id]),
 		),

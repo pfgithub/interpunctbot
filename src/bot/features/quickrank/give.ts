@@ -10,7 +10,10 @@
 // Taps on a phone: hold the message, Apps, interpunct, the rank (4). Reacting with a
 // rank's emoji (reactions.ts) is the quickest way: hold, the emoji, ✅ (3).
 
+import { RESTJSONErrorCodes } from "discord-api-types/v10";
+import { discordErrorCode } from "../../../lib/discord-errors";
 import { humanList } from "../../../lib/text";
+import { logger } from "../../../observability/log";
 import { durationFromText } from "../../framework/duration";
 import {
 	inServer,
@@ -25,6 +28,7 @@ import {
 	messageAction,
 	modal,
 	raw,
+	refusedForPermission,
 	reply,
 	row,
 	select,
@@ -38,6 +42,7 @@ import {
 	type InServer,
 } from "../../framework";
 import { MAX_CHOICES } from "../../framework/menu";
+import { loadEmoji } from "./emojis";
 import {
 	byPosition,
 	cantGive,
@@ -49,6 +54,8 @@ import {
 import { quickrankCommand } from "./panel";
 import { MAX_SELECT_OPTIONS, ranksOf, roleMentions, type Rank } from "./ranks";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
+
+const log = logger("quickrank");
 
 type Ranking = { guildId: string; config: QuickrankConfig; isManager: boolean };
 
@@ -247,7 +254,7 @@ async function initialState(
 	const name = (id: string) => roleName(ctx, r.guildId, id);
 	// a button shows a custom emoji by its id; the name is for everywhere else
 	const emojiOf = async (id: string) => {
-		const e = await ctx.discord.emoji(r.guildId, id).catch(() => undefined);
+		const e = await loadEmoji(ctx, r.guildId, id);
 		return e ? `<:${e.name}:${id}>` : id;
 	};
 	const emojis = await Promise.all(
@@ -449,16 +456,32 @@ async function takeBack(ctx: Ctx, s: GiveState): Promise<Response | undefined> {
 				id,
 				`Taken back by <@${ctx.user.id}> (${ctx.user.displayName ?? ctx.user.name ?? ""})`,
 			);
-	await ctx.discord
-		.editText(
+	try {
+		await ctx.discord.editText(
 			s.channel,
 			s.given!.announcement,
 			new Text(
 				`~~<@${s.member}> got ${humanList(roleMentions(roles), "and")} for this.~~ Taken back by <@${ctx.user.id}>.`,
 				{ users: [], roles: [], everyone: false },
 			),
+		);
+	} catch (e) {
+		// the announcement was deleted, or the bot can't edit it there any more: the roles
+		// are taken back all the same, and the panel says so
+		const code = discordErrorCode(e);
+		if (
+			code === RESTJSONErrorCodes.UnknownMessage ||
+			code === RESTJSONErrorCodes.UnknownChannel
 		)
-		.catch(() => undefined);
+			log.debug("announcement gone", { channel: s.channel });
+		else if (refusedForPermission(e))
+			log.warn("discord refused the announcement edit", {
+				guild: r.guildId,
+				channel: s.channel,
+				err: e,
+			});
+		else throw e;
+	}
 	return undefined;
 }
 
