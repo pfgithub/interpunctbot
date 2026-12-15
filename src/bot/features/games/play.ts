@@ -48,7 +48,7 @@ import {
 } from "./infinite-tic-tac-toe/game";
 import { nullProto } from "../../../lib/safekeys";
 import { countStarted } from "./metrics";
-import { randomWord } from "./random-word/game";
+import { randomWord, type Trophies } from "./random-word/game";
 import {
 	rockPaperScissors,
 	rockPaperScissorsLobby,
@@ -60,6 +60,9 @@ import { ticTacToe, ticTacToeLobby } from "./tic-tac-toe/game";
 
 type Start = { opponent?: string; word?: string };
 
+/** What the games keep while the bot runs: random word's trophies. */
+export type GameState = { trophies: Trophies };
+
 /** A game as /play offers it. */
 type Entry = {
 	name: string;
@@ -70,7 +73,11 @@ type Entry = {
 	/** the server's fun setting turns it off (all but rock paper scissors) */
 	fun: boolean;
 	/** Starts it: "posted" when the game is in the channel, else the answer. */
-	launch(ctx: Ctx, start: Start): Promise<"posted" | Response>;
+	launch(
+		ctx: Ctx,
+		start: Start,
+		state: GameState,
+	): Promise<"posted" | Response>;
 };
 
 async function posted<S>(ctx: Ctx, game: Game<S>, state: S) {
@@ -191,7 +198,8 @@ const GAMES = {
 		about: "The first to type the word wins a trophy.",
 		players: "channel",
 		fun: true,
-		launch: async (ctx, { word }) => await randomWord(ctx, word),
+		launch: async (ctx, { word }, { trophies }) =>
+			await randomWord(ctx, word, trophies),
 	},
 	goi: {
 		name: "Getting Over It",
@@ -227,13 +235,14 @@ const entryOf = (id: string): Entry | undefined =>
 	Object.hasOwn(GAMES, id) ? GAMES[id as GameId] : undefined;
 
 /** Starts a game, as the commands answer it: a ✓ only you see on slash (the game is in the channel). */
-export async function startGame(
+async function startGame(
 	ctx: Ctx,
 	id: GameId,
-	start: Start = {},
+	start: Start,
+	state: GameState,
 ): Promise<Response> {
 	const entry: Entry = GAMES[id];
-	const r = await launchChecked(ctx, entry, start);
+	const r = await launchChecked(ctx, entry, start, state);
 	if (r !== "posted") return r;
 	return ctx.surface === "text"
 		? none
@@ -244,6 +253,7 @@ async function launchChecked(
 	ctx: Ctx,
 	entry: Entry,
 	start: Start,
+	state: GameState,
 ): Promise<"posted" | Response> {
 	if (entry.fun) {
 		const no = await denial(ctx, { fun: true });
@@ -255,7 +265,7 @@ async function launchChecked(
 				? `${entry.name} is for one player, so leave opponent out.`
 				: `${entry.name} is for everyone in the channel, so leave opponent out.`,
 		);
-	return await entry.launch(ctx, start);
+	return await entry.launch(ctx, start, state);
 }
 
 // ---------------------------------------------------------------- the picker
@@ -331,47 +341,6 @@ function renderPicker(s: PickerState) {
 	]);
 }
 
-export const gamePicker: Element<PickerState, PickerMsg> = element<
-	PickerState,
-	PickerMsg
->({
-	kind: OTHER_KINDS.picker,
-	openedBy: { slash: "play" },
-	encode: (msg) => [TAG[msg.t]],
-	decode([tag, ...values]) {
-		if (tag === TAG.game) return { t: "game", values };
-		if (tag === TAG.opponent) return { t: "opponent", values };
-		if (tag === TAG.start) return { t: "start" };
-		return undefined;
-	},
-	render: renderPicker,
-	async update(state, msg, ctx) {
-		if (msg.t === "game") {
-			const game = msg.values[0];
-			return game !== undefined && entryOf(game)
-				? { state: { ...state, game } }
-				: {};
-		}
-		if (msg.t === "opponent") {
-			const { opponent: _, ...rest } = state;
-			const opponent = msg.values[0];
-			return {
-				state: opponent === undefined ? rest : { ...rest, opponent },
-			};
-		}
-		const entry =
-			state.game === undefined ? undefined : entryOf(state.game);
-		if (!entry) return {};
-		const r = await launchChecked(ctx, entry, {
-			...(entry.players === "two" &&
-				state.opponent !== undefined && { opponent: state.opponent }),
-		});
-		return r === "posted"
-			? { state: { ...state, started: state.game } }
-			: { response: r };
-	},
-});
-
 /** Each game's name, by its id: /play's game option. */
 function gameNames(): { [id in GameId]: string } {
 	const names = nullProto<{ [id in GameId]: string }>();
@@ -379,45 +348,119 @@ function gameNames(): { [id in GameId]: string } {
 	return names;
 }
 
-export const play: Command = command({
-	name: "play_game",
-	docs: {
-		page: false,
-		description:
-			"Start a game in this channel: pick the game and who to play against.",
-	},
-	args: {
-		game: arg.optional(
-			arg.oneOf({
-				description: "The game to play",
-				values: gameNames(),
-			}),
-		),
-		opponent: arg.optional(
-			arg.user({
-				description:
-					"Who to play against; leave it out so anyone can join",
-			}),
-		),
-		word: arg.optional(
-			arg.words({
-				description:
-					"Random word only: your own word instead of a random one, for 5 trophies",
-			}),
-		),
-	},
-	// the opponent is a member of the server
-	requires: { guild: true },
-	text: false,
-	slash: { name: "play" },
-	run: async (ctx, { game, opponent, word }) => {
-		if (game === undefined)
-			return await gamePicker.create(ctx, {}, { visibility: "private" });
-		if (word !== undefined && game !== "randomword")
-			return fail("Only the random word game takes a word.");
-		return await startGame(ctx, game, {
-			...(opponent !== undefined && { opponent: opponent.id }),
-			...(word !== undefined && { word }),
-		});
-	},
-});
+/**
+ * /play, its picker and the way the games' text commands start a game, around the games'
+ * state (`games`), which the games feature creates once per bot process.
+ */
+export function createPlay(games: GameState): {
+	play: Command;
+	gamePicker: Element<PickerState, PickerMsg>;
+	startGame: (ctx: Ctx, id: GameId) => Promise<Response>;
+} {
+	const gamePicker: Element<PickerState, PickerMsg> = element<
+		PickerState,
+		PickerMsg
+	>({
+		kind: OTHER_KINDS.picker,
+		openedBy: { slash: "play" },
+		encode: (msg) => [TAG[msg.t]],
+		decode([tag, ...values]) {
+			if (tag === TAG.game) return { t: "game", values };
+			if (tag === TAG.opponent) return { t: "opponent", values };
+			if (tag === TAG.start) return { t: "start" };
+			return undefined;
+		},
+		render: renderPicker,
+		async update(state, msg, ctx) {
+			if (msg.t === "game") {
+				const game = msg.values[0];
+				return game !== undefined && entryOf(game)
+					? { state: { ...state, game } }
+					: {};
+			}
+			if (msg.t === "opponent") {
+				const { opponent: _, ...rest } = state;
+				const opponent = msg.values[0];
+				return {
+					state:
+						opponent === undefined ? rest : { ...rest, opponent },
+				};
+			}
+			const entry =
+				state.game === undefined ? undefined : entryOf(state.game);
+			if (!entry) return {};
+			const r = await launchChecked(
+				ctx,
+				entry,
+				{
+					...(entry.players === "two" &&
+						state.opponent !== undefined && {
+							opponent: state.opponent,
+						}),
+				},
+				games,
+			);
+			return r === "posted"
+				? { state: { ...state, started: state.game } }
+				: { response: r };
+		},
+	});
+
+	const play: Command = command({
+		name: "play_game",
+		docs: {
+			page: false,
+			description:
+				"Start a game in this channel: pick the game and who to play against.",
+		},
+		args: {
+			game: arg.optional(
+				arg.oneOf({
+					description: "The game to play",
+					values: gameNames(),
+				}),
+			),
+			opponent: arg.optional(
+				arg.user({
+					description:
+						"Who to play against; leave it out so anyone can join",
+				}),
+			),
+			word: arg.optional(
+				arg.words({
+					description:
+						"Random word only: your own word instead of a random one, for 5 trophies",
+				}),
+			),
+		},
+		// the opponent is a member of the server
+		requires: { guild: true },
+		text: false,
+		slash: { name: "play" },
+		run: async (ctx, { game, opponent, word }) => {
+			if (game === undefined)
+				return await gamePicker.create(
+					ctx,
+					{},
+					{ visibility: "private" },
+				);
+			if (word !== undefined && game !== "randomword")
+				return fail("Only the random word game takes a word.");
+			return await startGame(
+				ctx,
+				game,
+				{
+					...(opponent !== undefined && { opponent: opponent.id }),
+					...(word !== undefined && { word }),
+				},
+				games,
+			);
+		},
+	});
+
+	return {
+		play,
+		gamePicker,
+		startGame: (ctx, id) => startGame(ctx, id, {}, games),
+	};
+}

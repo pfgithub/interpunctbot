@@ -1,9 +1,8 @@
 // Rock paper scissors's text command (`ip!rock_paper_scissors`) and its help page; /play starts it too.
 
-import type { Command } from "../../../framework";
-import { gameCommand } from "../shared/game-command";
+import type { GameCommand } from "../shared/game-command";
 
-export const rockPaperScissorsCommand: Command = gameCommand({
+export const rockPaperScissorsCommand: GameCommand = {
 	name: "rock_paper_scissors",
 	docs: {
 		path: "/help/fun/rock_paper_scissors",
@@ -20,4 +19,4 @@ export const rockPaperScissorsCommand: Command = gameCommand({
 	},
 	aliases: ["rps", "rock paper scissors"],
 	always: true,
-});
+};

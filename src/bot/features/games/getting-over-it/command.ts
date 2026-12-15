@@ -1,9 +1,8 @@
 // Getting over it (goi)'s text command (`ip!goi`) and its help page; /play starts it too.
 
-import type { Command } from "../../../framework";
-import { gameCommand } from "../shared/game-command";
+import type { GameCommand } from "../shared/game-command";
 
-export const gettingOverItCommand: Command = gameCommand({
+export const gettingOverItCommand: GameCommand = {
 	name: "goi",
 	docs: {
 		path: "/help/fun/goi",
@@ -21,4 +20,4 @@ export const gettingOverItCommand: Command = gameCommand({
 			},
 		],
 	},
-});
+};

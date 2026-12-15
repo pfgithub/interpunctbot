@@ -1,9 +1,8 @@
 // Tic tac toe's text command (`ip!tictactoe`) and its help page; /play starts it too.
 
-import type { Command } from "../../../framework";
-import { gameCommand } from "../shared/game-command";
+import type { GameCommand } from "../shared/game-command";
 
-export const ticTacToeCommand: Command = gameCommand({
+export const ticTacToeCommand: GameCommand = {
 	name: "tictactoe",
 	docs: {
 		path: "/help/fun/tictactoe",
@@ -29,4 +28,4 @@ export const ticTacToeCommand: Command = gameCommand({
 		"tick tack toâ€™",
 		"ttt",
 	],
-});
+};

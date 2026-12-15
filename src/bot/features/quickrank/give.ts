@@ -10,6 +10,7 @@
 // Taps on a phone: hold the message, Apps, interpunct, the rank (4). Reacting with a
 // rank's emoji (reactions.ts) is the quickest way: hold, the emoji, ✅ (3).
 
+import { humanList } from "../../../lib/text";
 import { durationFromText } from "../../framework/duration";
 import {
 	inServer,
@@ -46,13 +47,7 @@ import {
 	splitByHas,
 } from "./grant";
 import { quickrankCommand } from "./panel";
-import {
-	andList,
-	MAX_SELECT_OPTIONS,
-	ranksOf,
-	roleMentions,
-	type Rank,
-} from "./ranks";
+import { MAX_SELECT_OPTIONS, ranksOf, roleMentions, type Rank } from "./ranks";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 
 type Ranking = { guildId: string; config: QuickrankConfig; isManager: boolean };
@@ -132,7 +127,7 @@ const GIVE_TAG = { give: "g", pick: "p", time: "t", undo: "u" } as const;
 
 function renderGive(s: GiveState) {
 	if (s.given) {
-		const given = andList(roleMentions(s.given.roles));
+		const given = humanList(roleMentions(s.given.roles), "and");
 		return layout<GiveMsg>([
 			container<GiveMsg>({}, [
 				textBlock(
@@ -274,7 +269,7 @@ async function initialState(
 			.slice(0, 5)
 			.map(
 				(x) =>
-					`${name(x.role)} also gives ${andList(x.gives.map(name))}`,
+					`${name(x.role)} also gives ${humanList(x.gives.map(name), "and")}`,
 			),
 		timed: ranks.some((x) => x.time !== undefined),
 	};
@@ -387,7 +382,7 @@ async function give(
 		return {
 			response: reply(
 				raw(
-					`<@${s.member}> has ${andList(roleMentions(roles.has.map((x) => x.id)))} already.`,
+					`<@${s.member}> has ${humanList(roleMentions(roles.has.map((x) => x.id)), "and")} already.`,
 				),
 				{ visibility: "private" },
 			),
@@ -398,7 +393,7 @@ async function give(
 	});
 	// a reply to the run: it pings the member, not the roles or the verifier
 	const text = new Text(
-		`<@${s.member}> got ${andList(roleMentions(byPosition(roles.give).map((x) => x.id)))} for this, from <@${ctx.user.id}>.`,
+		`<@${s.member}> got ${humanList(roleMentions(byPosition(roles.give).map((x) => x.id)), "and")} for this, from <@${ctx.user.id}>.`,
 		{ users: [s.member], roles: [], everyone: false },
 	);
 	// under the member's message; on its own if it was deleted meanwhile
@@ -459,7 +454,7 @@ async function takeBack(ctx: Ctx, s: GiveState): Promise<Response | undefined> {
 			s.channel,
 			s.given!.announcement,
 			new Text(
-				`~~<@${s.member}> got ${andList(roleMentions(roles))} for this.~~ Taken back by <@${ctx.user.id}>.`,
+				`~~<@${s.member}> got ${humanList(roleMentions(roles), "and")} for this.~~ Taken back by <@${ctx.user.id}>.`,
 				{ users: [], roles: [], everyone: false },
 			),
 		)

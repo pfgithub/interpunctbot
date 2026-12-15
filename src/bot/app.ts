@@ -28,6 +28,7 @@ import {
 	applyAutodelete,
 	cancelAutodeleteOnPin,
 } from "./features/autodelete/apply-rules";
+import { createPauseTracker } from "./features/autodelete/pause";
 import { updateActivity } from "./events/activity";
 import GuildRow from "../db/guild-row";
 import {
@@ -229,11 +230,13 @@ export function startBot(bot: Bot): void {
 		runInBackground(framework.memberRemoved(data), "member left");
 	});
 
+	const autodeletePauses = createPauseTracker();
 	core.on(d.GatewayDispatchEvents.MessageCreate, ({ data: msg }) => {
 		if (!msg.guild_id) return;
 		applyAutodelete(msg, {
 			guilds: guildState,
 			timedEvents,
+			pauses: autodeletePauses,
 			crosspost: async (channelId, messageId) => {
 				await rest.call(
 					"POST /channels/:channel/messages/:message/crosspost",
