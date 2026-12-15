@@ -11,13 +11,13 @@ afterEach(async () => {
 });
 
 describe("external stubs", () => {
-	it("KNOWN BUG: a stub registered without a status answers 404", async () => {
+	it("a stub registered without a status answers 200", async () => {
 		discord = await FakeDiscord.start();
 		discord.external.set("example.com/raw/abc", { body: "hello" });
 		const res = await fetch(
 			`${discord.baseUrl}/__external/example.com/raw/abc`,
 		);
-		expect(res.status).toBe(404);
+		expect(res.status).toBe(200);
 		expect(await res.text()).toBe("hello");
 		expect(discord.unhandled).toEqual([]);
 	});

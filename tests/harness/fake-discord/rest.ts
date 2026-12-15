@@ -175,7 +175,7 @@ export class Rest {
 				at: Date.now(),
 				index: -1,
 			});
-		res.writeHead(stub?.status ?? 404, {
+		res.writeHead(stub ? (stub.status ?? 200) : 404, {
 			"content-type": stub?.contentType ?? "text/plain",
 			...stub?.headers,
 		});
