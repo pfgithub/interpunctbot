@@ -226,6 +226,21 @@ describe("rewriteMultipart", () => {
 		const start = out.indexOf("\r\n\r\n") + 4;
 		expect(out.subarray(start, start + file.length)).toEqual(file);
 	});
+	it("KNOWN BUG: passes message fields sent as form fields unchecked", () => {
+		// Discord also reads a message's JSON params from form fields: this one pings
+		// @everyone, as a message without allowed_mentions does
+		const body = Buffer.from(
+			'--XyZ\r\nContent-Disposition: form-data; name="content"\r\n\r\n@everyone\r\n--XyZ--\r\n',
+		);
+		const edited: unknown[] = [];
+		expect(
+			rewriteMultipart(body, "multipart/form-data; boundary=XyZ", (p) => {
+				edited.push(p);
+				return p;
+			}),
+		).toBe(body);
+		expect(edited).toEqual([]);
+	});
 	it("gives up on bodies it can't parse", () => {
 		expect(
 			rewriteMultipart(
