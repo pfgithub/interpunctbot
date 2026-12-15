@@ -1049,7 +1049,7 @@ describe("quickrank / rank", () => {
 		expect(panel.text).toContain("<@&");
 	});
 
-	it("KNOWN BUG: a panel row whose draft doesn't fit passes the state check as the list, draft and all", async () => {
+	it("a panel row whose draft doesn't fit is rejected by the state check and drawn again from the list", async () => {
 		const s = setup();
 		await deliver(s, { bare: [s.sub10] });
 		const panel = await Panel.open(
@@ -1068,8 +1068,9 @@ describe("quickrank / rank", () => {
 			],
 		);
 		await panel.press("Add a rank");
-		// drawn again from the list, but only because render choked on the unread draft
+		// the check refuses the row before render sees it
 		expect(panel.button("Add a rank")).toBeDefined();
-		expect(t.bot.output()).toContain("r.gives is not iterable");
+		expect(t.bot.output()).toContain("the stored state doesn't fit");
+		expect(t.bot.output()).not.toContain("r.gives is not iterable");
 	});
 });

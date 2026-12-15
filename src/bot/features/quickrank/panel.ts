@@ -50,6 +50,7 @@ import { loadEmoji } from "./emojis";
 import { loadQuickrankConfig, updateQuickrankConfig } from "./storage";
 import { plural } from "../../../lib/text";
 import {
+	absent,
 	arrayOf,
 	number,
 	object,
@@ -88,8 +89,8 @@ const LIST_OPTIONAL = {
 };
 /** a rank's page */
 const RANK_PAGE = object({ ...LIST_FIELDS, draft: DRAFT }, LIST_OPTIONAL);
-/** the list */
-const LIST = object(LIST_FIELDS, LIST_OPTIONAL);
+/** the list: a draft that doesn't fit isn't read as the list */
+const LIST = object(LIST_FIELDS, { ...LIST_OPTIONAL, draft: absent });
 const STATE = oneOf(RANK_PAGE, LIST);
 type State = Infer<typeof STATE>;
 const isRankPage = (s: State): s is Infer<typeof RANK_PAGE> => "draft" in s;

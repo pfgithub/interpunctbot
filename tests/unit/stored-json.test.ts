@@ -12,6 +12,7 @@ vi.mock("../../src/observability/report-error", () => ({
 }));
 
 const {
+	absent,
 	arrayOf,
 	literal,
 	number,
@@ -111,5 +112,20 @@ describe("readStored", () => {
 		expect(reports.splice(0)).toEqual([
 			"t.e doesn't fit: t.e[…].message: not a string; t.e[…]: not an object",
 		]);
+	});
+
+	it("absent tells apart a union's forms by a field the other has", () => {
+		const page = object({ draft: object({ role: string }) });
+		const list = object({}, { draft: absent });
+		const state = oneOf(page, list);
+		const problems: string[] = [];
+		expect(state({ draft: { role: "1" } }, "s", problems)).toEqual({
+			draft: { role: "1" },
+		});
+		expect(state({}, "s", problems)).toEqual({});
+		expect(problems).toEqual([]);
+		// a draft that doesn't fit: read as the list, without it, and reported
+		expect(state({ draft: { role: 5 } }, "s", problems)).toEqual({});
+		expect(problems).toEqual(["s.draft: not expected here"]);
 	});
 });
