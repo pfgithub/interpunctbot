@@ -3,23 +3,22 @@
 //   node built/src/migrate.js
 // Uses the migrations bundled with the app, so it works from any cwd.
 
-import { globalKnex } from "./db/knex";
+import { db } from "./db/knex";
+import { migrateLatest } from "./db/migrations";
 import { appPath } from "./paths";
 import { log } from "./observability/log";
 
 async function main(): Promise<void> {
-	if (!globalKnex) throw new Error("No database configured");
+	const knex = db();
 	try {
-		const [batch, done] = (await globalKnex.migrate.latest({
-			directory: appPath("migrations"),
-		})) as [number, string[]];
+		const [batch, done] = await migrateLatest(knex, appPath("migrations"));
 		log.info(
 			done.length
 				? `Migrations batch ${batch}: ${done.join(", ")}`
 				: "Database is up to date",
 		);
 	} finally {
-		await globalKnex.destroy();
+		await knex.destroy();
 	}
 }
 

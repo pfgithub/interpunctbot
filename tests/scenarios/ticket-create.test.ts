@@ -748,20 +748,20 @@ describe("ticket creation: the CREATETICKET button", () => {
 		await press(s);
 		const channel = ticketOf(s);
 		const row = (
-			await t.bot.query<{ id: number; time: string }>(
-				"select id, time from timed_events where search = ? and completed = ? order by time desc",
+			await t.bot.query<{ id: number; due_at: string }>(
+				"select id, due_at from timed_events where search = ? and completed = ? order by due_at desc",
 				["TICKET_AUTOCLOSE:" + channel.id, false],
 			)
 		)[0]!;
-		expect(Number(row.time) - before).toBeGreaterThanOrEqual(MIN10);
+		expect(Number(row.due_at) - before).toBeGreaterThanOrEqual(MIN10);
 
 		// the bot restarts; while it is down, the ticket's ten minutes pass
 		const start = t.discord.mark();
 		await t.bot.restart(async () => {
-			await t.bot.query("update timed_events set time = ? where id = ?", [
-				Date.now() - 1000,
-				row.id,
-			]);
+			await t.bot.query(
+				"update timed_events set due_at = ? where id = ?",
+				[Date.now() - 1000, row.id],
+			);
 		});
 		const closed = await waitForBotText(t.discord, channel, {
 			after: start,
@@ -854,10 +854,10 @@ describe("ticket autoclose with two bot processes", () => {
 
 		// the ten minutes pass
 		start = t.discord.mark();
-		await t.bot.query("update timed_events set time = ? where search = ?", [
-			Date.now() - 1000,
-			"TICKET_AUTOCLOSE:" + channel.id,
-		]);
+		await t.bot.query(
+			"update timed_events set due_at = ? where search = ?",
+			[Date.now() - 1000, "TICKET_AUTOCLOSE:" + channel.id],
+		);
 		await t.discord.waitForCall(
 			(c) =>
 				c.route === DELETE_CHANNEL &&

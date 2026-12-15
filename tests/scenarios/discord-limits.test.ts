@@ -4,13 +4,12 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { ROUTES, sleep } from "../harness/helpers";
 import { rowsOf, textOf } from "../harness/layout";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
 
-const POST_MSG = "POST /channels/:channel_id/messages";
-const CALLBACK = "POST /interactions/:interaction_id/:token/callback";
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const POST_MSG = ROUTES.postMessage;
+const CALLBACK = ROUTES.callback;
 
 describe("Discord's limits on what users type", () => {
 	const t = useBot();

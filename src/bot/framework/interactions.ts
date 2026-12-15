@@ -28,8 +28,10 @@ import {
 	showMessageMenu,
 	type MessageAction,
 } from "./menu";
+import { slashMention } from "./markup";
 import {
 	Text,
+	md,
 	message,
 	raw,
 	stripPosition,
@@ -51,13 +53,13 @@ import { isElementRoute, type Route } from "./routes";
 import { usageName } from "./usage";
 import type { UsageResult } from "../../observability/command-usage";
 import { log } from "../../observability/log";
-import { logCommand } from "../../lib/errors";
+import { logCommand } from "../../observability/log";
 import { ownGet } from "../../lib/safekeys";
 import { truncate } from "../../lib/text";
 import { splitAtNewlines } from "./text";
 
 /**
- * Answers one interaction (SlashCommandManager.ts InteractionHelper): the first sendRaw is
+ * Answers one interaction (src/bot/interactions/responder.ts): the first sendRaw is
  * the initial response, later ones become followups or edits of it, and it defers by
  * itself if nothing answered within ~2 s.
  */
@@ -90,7 +92,9 @@ type Target =
 	 * an element custom_id of a kind that no longer exists, or an element route's that
 	 * doesn't parse (`usage`: its prefix)
 	 */
-	| { kind: "stale"; usage?: string };
+	| { kind: "stale"; usage?: string }
+	/** nothing the bot has: a button, form or command that's gone (or never was) */
+	| { kind: "unknown" };
 
 /** A slash command's words and the options of the subcommand that was used. */
 function slashLeaf(data: d.APIChatInputApplicationCommandInteractionData): {
@@ -113,11 +117,8 @@ function slashLeaf(data: d.APIChatInputApplicationCommandInteractionData): {
 	}
 }
 
-/** The framework handler for this interaction, if it has one. */
-export function findTarget(
-	registry: Registry,
-	i: d.APIInteraction,
-): Target | undefined {
+/** The framework handler for this interaction ("unknown" if it has none). */
+export function findTarget(registry: Registry, i: d.APIInteraction): Target {
 	if (
 		(i.type === d.InteractionType.ApplicationCommand ||
 			i.type === d.InteractionType.ApplicationCommandAutocomplete) &&
@@ -127,7 +128,9 @@ export function findTarget(
 			i.data as d.APIChatInputApplicationCommandInteractionData,
 		);
 		const command = registry.slash.get(path.join(" "));
-		return command && { kind: "slash", command, path, options };
+		return command
+			? { kind: "slash", command, path, options }
+			: { kind: "unknown" };
 	}
 	if (
 		i.type === d.InteractionType.ApplicationCommand &&
@@ -139,12 +142,12 @@ export function findTarget(
 					messageId: i.data.target_id,
 					actions: registry.messageActions,
 				}
-			: undefined;
+			: { kind: "unknown" };
 	if (
 		i.type !== d.InteractionType.MessageComponent &&
 		i.type !== d.InteractionType.ModalSubmit
 	)
-		return undefined;
+		return { kind: "unknown" };
 	const customId = stripPosition(i.data.custom_id);
 	const press = parseCustomId(customId);
 	if (press) {
@@ -158,7 +161,7 @@ export function findTarget(
 	if (prefix === MESSAGE_ACTION_PREFIX && registry.messageActions.size)
 		return { kind: "action", parts, actions: registry.messageActions };
 	const route = registry.routes.get(prefix);
-	if (!route) return undefined;
+	if (!route) return { kind: "unknown" };
 	if (!isElementRoute(route)) return { kind: "route", route, parts };
 	const old = route.parse(parts);
 	if (!old) return { kind: "stale", usage: prefix };
@@ -212,18 +215,23 @@ export async function handleInteraction(
 		return;
 	}
 	const surface: Surface =
-		target.kind === "slash" || target.kind === "menu"
+		i.type === d.InteractionType.ApplicationCommand
 			? "slash"
 			: i.type === d.InteractionType.ModalSubmit
 				? "modal"
 				: "component";
-	const [kind, name] = usageOf(target, surface);
+	const [kind, name] = usageOf(target, surface, i);
 	runtime.usage.invocation(kind, name, guildId);
 	logCommand(
 		guildId,
 		channelId,
 		userId || undefined,
-		target.kind === "slash" ? "/" + target.path.join(" ") : "@" + i.type,
+		target.kind === "slash"
+			? "/" + target.path.join(" ")
+			: target.kind === "unknown" &&
+				  i.type === d.InteractionType.ApplicationCommand
+				? "/" + i.data.name
+				: "@" + i.type,
 	);
 	responder.startAutoDefer();
 	const send = (r: Response) => sendResponse(responder, r, surface, i);
@@ -317,8 +325,17 @@ function handlerGuildId(
 function usageOf(
 	target: Target,
 	surface: Surface,
+	i: d.APIInteraction,
 ): ["slash" | "component" | "context_menu", string] {
 	if (target.kind === "slash") return ["slash", usageName.slash(target.path)];
+	// a command that's gone: counted under "unknown" names, never its own
+	if (
+		target.kind === "unknown" &&
+		i.type === d.InteractionType.ApplicationCommand
+	)
+		return i.data.type === d.ApplicationCommandType.ChatInput
+			? ["slash", "/unknown"]
+			: ["context_menu", "unknown"];
 	if (target.kind === "menu") return ["context_menu", MESSAGE_MENU_NAME];
 	if (surface === "modal") return ["component", usageName.modal];
 	if (target.kind === "action") return ["component", MESSAGE_ACTION_PREFIX];
@@ -326,7 +343,10 @@ function usageOf(
 		return ["component", target.usage ?? usageName.element(target.element)];
 	if (target.kind === "route")
 		return ["component", usageName.route(target.route)];
-	return ["component", target.usage ?? "unknown"];
+	return [
+		"component",
+		(target.kind === "stale" && target.usage) || "unknown",
+	];
 }
 
 function sourceOf(target: Target): string {
@@ -335,6 +355,7 @@ function sourceOf(target: Target): string {
 	if (target.kind === "route") return "route:" + target.route.prefix;
 	if (target.kind === "menu") return "menu:" + MESSAGE_MENU_NAME;
 	if (target.kind === "action") return "route:" + MESSAGE_ACTION_PREFIX;
+	if (target.kind === "unknown") return "unknown";
 	return "el:unknown";
 }
 
@@ -352,6 +373,21 @@ async function run(
 		runtime.usage.event("element_stale", "refused", i.guild_id);
 		await send(inactive());
 		return "ok";
+	}
+	if (target.kind === "unknown") {
+		if (i.type === d.InteractionType.ModalSubmit) {
+			await send(gone(EXPIRED_FORM));
+			return "ok";
+		}
+		if (i.type !== d.InteractionType.ApplicationCommand) {
+			if (i.type === d.InteractionType.MessageComponent)
+				log.info("interaction: unknown button", {
+					kind: stripPosition(i.data.custom_id).split("|")[0],
+				});
+			await send(gone(GONE_BUTTON));
+			return "ok";
+		}
+		// a command: answered after the visibility check below
 	}
 	if (target.kind === "element") {
 		const pressed = "message" in i ? i.message : undefined;
@@ -380,7 +416,7 @@ async function run(
 			runtime.reportError(i.guild_id ?? "0", sourceOf(target), error, {
 				channel_id: ctx.channelId,
 				user_id: ctx.user.id,
-				route: usageOf(target, ctx.surface)[1],
+				route: usageOf(target, ctx.surface, i)[1],
 			});
 		for (const r of responses) await send(r);
 		return denied ? "denied" : "ok";
@@ -425,6 +461,15 @@ async function run(
 			visibility: "private",
 		});
 		return "ok"; // answered: not a failure of the command
+	}
+	if (target.kind === "unknown") {
+		// a command that was removed: Discord can show it for a while after
+		await send(
+			gone(
+				md`This command no longer exists. To see the commands, use ${slashMention("help")}.`,
+			),
+		);
+		return "ok";
 	}
 	if (target.kind === "menu") {
 		await send(
@@ -479,6 +524,17 @@ async function run(
 			return "ok";
 	}
 }
+
+/** A press of a button the bot no longer has. */
+const GONE_BUTTON =
+	"I don't have this button anymore, so it does nothing. Use the command again to get new buttons.";
+/** A form no handler takes. */
+const EXPIRED_FORM =
+	"This form is out of date. Open it again from its button or command.";
+const gone = (text: string | Text): Response => ({
+	kind: "error",
+	error: new UserError(text),
+});
 
 /** The answer to a command or press in DMs that only works in a server. */
 const SERVER_ONLY =
@@ -683,7 +739,7 @@ async function autocomplete(
 }
 
 /** The interaction's channel: `channel.id`, else the older `channel_id` (the same id). */
-export function interactionChannelId(i: d.APIInteraction): string | undefined {
+function interactionChannelId(i: d.APIInteraction): string | undefined {
 	// eslint-disable-next-line @typescript-eslint/no-deprecated -- the fallback for a payload without `channel`
 	return i.channel?.id ?? i.channel_id;
 }

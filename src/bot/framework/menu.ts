@@ -60,7 +60,7 @@ export function messageAction(def: MessageAction): MessageAction {
 	return def;
 }
 
-/** The menu's registration (SlashCommandManager.ts syncs it with the slash commands). */
+/** The menu's registration (src/bot/slash-sync.ts syncs it with the slash commands). */
 export type MessageCommandPayload = {
 	type: 3; // discord-api-types ApplicationCommandType.Message
 	description: "";

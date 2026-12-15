@@ -1,7 +1,18 @@
 // The welcome and goodbye messages: one JSON object in the guild's row (`events`, its
 // `userJoin` and `userLeave`).
 
-import GuildRow, { tryParse } from "../../../db/guild-row";
+import GuildRow from "../../../db/guild-row";
+import {
+	allowedMentions,
+	arrayOf,
+	literal,
+	object,
+	oneOf,
+	readStored,
+	string,
+	unknown,
+	type Check,
+} from "../../../db/stored-json";
 import type { AllowedMentions } from "../../../lib/mentions";
 
 export type Event =
@@ -39,11 +50,35 @@ export type Which = "welcome" | "goodbye";
 
 const FIELD = { welcome: "userJoin", goodbye: "userLeave" } as const;
 
+const EVENT: Check<Event> = oneOf(
+	object(
+		{ action: literal("none") },
+		{
+			kept: object(
+				{ message: string },
+				{
+					channel: string,
+					mentions: allowedMentions,
+					design: arrayOf(unknown),
+				},
+			),
+		},
+	),
+	object(
+		{ action: literal("message"), message: string, channel: string },
+		{ mentions: allowedMentions, design: arrayOf(unknown) },
+	),
+);
+const CHECK = object({}, { userJoin: EVENT, userLeave: EVENT });
+
+const read = (stored: unknown, guildId: string): Events =>
+	readStored(stored, CHECK, {}, "guilds.events", guildId);
+
 export async function memberMessage(
 	guildId: string,
 	which: Which,
 ): Promise<Event | undefined> {
-	return (await new GuildRow(guildId).getJson<Events>("events", {}))[
+	return read(await new GuildRow(guildId).get("events"), guildId)[
 		FIELD[which]
 	];
 }
@@ -56,7 +91,7 @@ export async function setMemberMessage(
 ): Promise<void> {
 	await new GuildRow(guildId).updateJson(
 		"events",
-		(stored) => tryParse<Events>(stored, {}),
+		(stored) => read(stored, guildId),
 		(events) => {
 			events[FIELD[which]] = event;
 		},

@@ -1,7 +1,7 @@
 // members, userinfo and stats: counts and dates about the server, someone, and the bot.
 
 import { durationFormat, uptimeFormat } from "../../../lib/duration-format";
-import { serverStartTime } from "../../../lib/errors";
+import { readySince } from "../../uptime";
 import { log } from "../../../observability/log";
 import {
 	allProcessCounts,
@@ -169,7 +169,7 @@ const stats = command({
 			: ctx.now();
 		const text = `**Statistics**:
 > **Servers**: ${servers}
-> **Uptime**: ${uptimeFormat(ctx.now() - serverStartTime)}${shards}
+> **Uptime**: ${uptimeFormat(ctx.now() - readySince())}${shards}
 > **Handled in**: ${ctx.now() - asked}ms.`;
 		return reply(raw(text), {
 			// then how long Discord took to show it

@@ -1,16 +1,15 @@
-// The server's speedrun.com game and default category: the `speedrun` column of its row,
-// "gameID, categoryID".
+// The server's speedrun.com game and default category: the `speedrun_game` and
+// `speedrun_category` columns of its row.
 
 import GuildRow from "../../../db/guild-row";
 
 export async function getDefault(
 	guildId: string,
 ): Promise<{ gameID: string; categoryID: string } | undefined> {
-	const [gameID, categoryID] = (
-		(await new GuildRow(guildId).get("speedrun")) || ""
-	).split(", ");
-	// unset or malformed: no ", " to split on
-	if (gameID === undefined || !categoryID) return undefined;
+	const row = new GuildRow(guildId);
+	const gameID = await row.get("speedrun_game");
+	const categoryID = await row.get("speedrun_category");
+	if (!gameID || !categoryID) return undefined;
 	return { gameID, categoryID };
 }
 
@@ -19,9 +18,15 @@ export async function setDefault(
 	gameId: string,
 	categoryId: string,
 ): Promise<void> {
-	await new GuildRow(guildId).set("speedrun", `${gameId}, ${categoryId}`);
+	await new GuildRow(guildId).setColumns({
+		speedrun_game: gameId,
+		speedrun_category: categoryId,
+	});
 }
 
 export async function clearDefault(guildId: string): Promise<void> {
-	await new GuildRow(guildId).set("speedrun", undefined);
+	await new GuildRow(guildId).setColumns({
+		speedrun_game: undefined,
+		speedrun_category: undefined,
+	});
 }

@@ -51,12 +51,12 @@ let
 
   app = "${cfg.package}/lib/interpunct";
   node = "${cfg.package.nodejs}/bin/node";
-  stateDir = "/var/lib/interpunct";
+  inherit (cfg) stateDir;
 
   settingsFile = pkgs.writeText "interpunct-settings.json" (
     builtins.toJSON ({
       owners = cfg.owners;
-      testing.users = cfg.testingUsers;
+      testing.users = cfg.testing.users;
       reconcileRemovedGuilds = cfg.reconcileRemovedGuilds;
       syncSlashCommands = cfg.syncSlashCommands;
     })
@@ -64,42 +64,50 @@ let
 
   # Node's hardening flags per process (nix/node-flags.json, shared with the scripts)
   hardening = builtins.fromJSON (builtins.readFile ./node-flags.json);
+  # node-flags.json's permission flags with their {placeholder}s filled in from `paths`
+  # (name -> list of paths; a flag is repeated for each)
+  permissionFlags =
+    paths:
+    lib.concatMap (
+      flag:
+      let
+        m = builtins.match "(.*)[{]([a-z]+)[}](.*)" flag;
+      in
+      if m == null then
+        [ flag ]
+      else
+        map (p: builtins.elemAt m 0 + p + builtins.elemAt m 2) paths.${builtins.elemAt m 1}
+    );
+  permissionPaths = {
+    app = [ app ];
+    settings = [ settingsFile ];
+    credentials = [ "%d" ]; # $CREDENTIALS_DIRECTORY (systemd expands %d)
+    # with DynamicUser, stateDir is a symlink to /var/lib/private/interpunct
+    state = [
+      stateDir
+      "/var/lib/private/interpunct"
+    ];
+  };
 
   # Node flags for the bot's processes (launcher, bot processes, migrations).
   nodeFlags =
     hardening.bot
     ++ optional (cfg.maxOldSpaceSize != null) "--max-old-space-size=${toString cfg.maxOldSpaceSize}"
-    ++ optionals cfg.nodePermission [
-      # Node's permission model: no fs access outside these paths, no child processes,
-      # workers, addons, WASI or inspector. Network isn't covered by it in Node 24.
-      "--permission"
-      "--allow-fs-read=${app}"
-      "--allow-fs-read=${settingsFile}"
-      "--allow-fs-read=%d" # $CREDENTIALS_DIRECTORY (systemd expands %d)
-      # with DynamicUser, ${stateDir} is a symlink to /var/lib/private/interpunct
-      "--allow-fs-read=${stateDir}"
-      "--allow-fs-write=${stateDir}"
-      "--allow-fs-read=/var/lib/private/interpunct"
-      "--allow-fs-write=/var/lib/private/interpunct"
-    ]
+    ++ optionals cfg.nodePermission (permissionFlags permissionPaths hardening.permission.bot)
     ++ cfg.extraNodeFlags;
   # --allow-child-process: the launcher forks the bot processes (src/launcher.ts doesn't pass
   # it on to them). No eval()/new Function() for any of them (Postgres; better-sqlite3 would
   # need it).
-  launcherFlags = optional cfg.nodePermission "--allow-child-process" ++ hardening.launcher;
+  launcherFlags = optionals cfg.nodePermission hardening.permission.launcher ++ hardening.launcher;
 
   # listing/<site> files become credentials `listing_<site>` (systemd loads every file in
   # the directory, so missing ones are simply absent)
   credentials = [ "listing:${cfg.listingTokensDir}" ];
-  edgeSocketDir = "/run/interpunct-edge";
+  edgeSocketDir = cfg.edge.socketDir;
   # the edge's node flags: no fs access beyond the app and its credentials
   edgeNodeFlags =
     hardening.edge
-    ++ optionals cfg.nodePermission [
-      "--permission"
-      "--allow-fs-read=${app}"
-      "--allow-fs-read=%d"
-    ];
+    ++ optionals cfg.nodePermission (permissionFlags permissionPaths hardening.permission.edge);
   # interpunct-edge-<name>.socket listens on ${edgeSocketDir}/<name>.sock; the edge finds
   # each by its FileDescriptorName
   edgeSocketNames = [
@@ -176,6 +184,13 @@ let
   };
 in
 {
+  imports = [
+    (lib.mkRenamedOptionModule
+      [ "services" "interpunct" "testingUsers" ]
+      [ "services" "interpunct" "testing" "users" ]
+    )
+  ];
+
   options.services.interpunct = {
     enable = mkEnableOption "the inter·punct Discord bot";
 
@@ -184,13 +199,20 @@ in
       description = "The bot package (the flake's packages.<system>.interpunct).";
     };
 
+    stateDir = mkOption {
+      type = types.str;
+      default = "/var/lib/interpunct";
+      readOnly = true;
+      description = "Where the bot writes (its systemd StateDirectory): heartbeat/, .restarting. Read by the deploy script's health check.";
+    };
+
     owners = mkOption {
       type = types.listOf types.str;
       default = [ ];
       description = "Discord user ids of the bot owners (owner-only commands).";
     };
 
-    testingUsers = mkOption {
+    testing.users = mkOption {
       type = types.listOf types.str;
       default = [ ];
       description = "Bot user ids whose messages are handled like a human's (testing only).";
@@ -260,6 +282,17 @@ in
         type = types.nullOr types.ints.positive;
         default = null;
         description = "Shard count for the edge; null: Discord's recommendation (GET /gateway/bot) at the edge's start.";
+      };
+      socketDir = mkOption {
+        type = types.str;
+        default = "/run/interpunct-edge";
+        readOnly = true;
+        description = "Where systemd listens for the bot processes on the edge's sockets (<name>.sock).";
+      };
+      memoryMax = mkOption {
+        type = types.nullOr types.str;
+        default = "1G";
+        description = "systemd MemoryMax for the edge. null = no limit.";
       };
       metricsPort = mkOption {
         type = types.nullOr types.port;
@@ -533,19 +566,21 @@ in
           // lib.optionalAttrs (cfg.environment ? DISCORD_API_URL) {
             inherit (cfg.environment) DISCORD_API_URL;
           };
-          serviceConfig = commonHardening // {
-            Type = "exec";
-            DynamicUser = true;
-            User = "interpunct-edge";
-            Group = "interpunct-edge";
-            WorkingDirectory = "/";
-            LoadCredential = [ "token:${cfg.tokenFile}" ];
-            ExecStart = "${node} ${lib.escapeShellArgs edgeNodeFlags} ${app}/built/src/edge/main.js";
-            Restart = "always";
-            RestartSec = 5;
-            TimeoutStopSec = 15;
-            MemoryMax = "1G";
-          };
+          serviceConfig =
+            commonHardening
+            // {
+              Type = "exec";
+              DynamicUser = true;
+              User = "interpunct-edge";
+              Group = "interpunct-edge";
+              WorkingDirectory = "/";
+              LoadCredential = [ "token:${cfg.tokenFile}" ];
+              ExecStart = "${node} ${lib.escapeShellArgs edgeNodeFlags} ${app}/built/src/edge/main.js";
+              Restart = "always";
+              RestartSec = 5;
+              TimeoutStopSec = 15;
+            }
+            // lib.optionalAttrs (cfg.edge.memoryMax != null) { MemoryMax = cfg.edge.memoryMax; };
         };
       }
 
@@ -600,29 +635,10 @@ in
               curl -fsS -m 10 --retry 3 -o /dev/null --data-raw "$bad" "$url/fail"
             fi
           '';
-          serviceConfig = {
+          # the bot's user, state directory and hardening (it only reads the state)
+          serviceConfig = botHardening // {
             Type = "oneshot";
-            # same dynamic user and state directory as the bot, read-only use
-            DynamicUser = true;
-            User = "interpunct";
-            Group = "interpunct";
-            StateDirectory = "interpunct";
             LoadCredential = [ "url:${cfg.heartbeat.urlFile}" ];
-            NoNewPrivileges = true;
-            CapabilityBoundingSet = "";
-            ProtectSystem = "strict";
-            ProtectHome = true;
-            PrivateTmp = true;
-            PrivateDevices = true;
-            RestrictAddressFamilies = [
-              "AF_UNIX"
-              "AF_INET"
-              "AF_INET6"
-            ];
-            SystemCallFilter = [
-              "@system-service"
-              "~@privileged"
-            ];
           };
         };
         systemd.timers.interpunct-heartbeat = {

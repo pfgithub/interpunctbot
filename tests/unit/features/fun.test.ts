@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { displayName } from "../../../src/bot/features/fun/award";
 import { ping } from "../../../src/bot/features/fun/ping";
 import { needle } from "../../../src/bot/features/fun/spoilers";
-import { testCtx } from "../../../src/bot/framework/testing";
+import { testCtx } from "../test-ctx";
 
 describe("displayName", () => {
 	it("nickname, display name or username; empty when the lookup fails", async () => {

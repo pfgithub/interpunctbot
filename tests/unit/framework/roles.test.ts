@@ -3,7 +3,7 @@
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import { canManageRole } from "../../../src/bot/framework/roles";
-import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
+import { fakeGuildState, testCtx } from "../test-ctx";
 import { guildPayload, role } from "./helpers";
 
 function guilds(botRoles = ["15"]) {

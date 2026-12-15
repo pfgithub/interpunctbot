@@ -62,8 +62,9 @@ describe("games' usage counters", () => {
 		await t.discord.waitForBotMessage(general, { after: mark });
 		const ttt = t.discord.botMessagesIn(general).at(-1)!;
 		const join = rowsOf(ttt)[0]!.components[0].custom_id;
+		const lobby = t.discord.olderRender(ttt);
 		await click(ttt, bob, join);
-		await click(ttt, bob, join); // stale
+		await click(lobby, bob, join); // stale
 
 		mark = t.discord.mark();
 		const slash = t.discord.slashCommand(general, alice, "play", [

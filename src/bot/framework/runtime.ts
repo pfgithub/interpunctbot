@@ -8,7 +8,7 @@ import type { GuildState } from "../../transport/guilds";
 import type { TimedEvents } from "../../jobs/timed-events";
 import type { Collectors } from "./events";
 import { globalConfig } from "../../config";
-import { globalKnex } from "../../db/knex";
+import { db } from "../../db/knex";
 import {
 	discordErrorCode,
 	reportError,
@@ -24,11 +24,12 @@ import {
 	globalDocs,
 	pagelessCommands,
 } from "../../docs/registry";
-import { confirmAllDocs, dgToDiscord } from "../../docs/dg";
+import { markupToDiscord } from "../../docs/markup/discord";
+import { confirmAllDocs } from "../../docs/confirm";
 import { searchHelp } from "../../docs/help-index";
 import { ownGet } from "../../lib/safekeys";
 import { log } from "../../observability/log";
-import { slashFormOfTextCommand } from "../../docs/slashforms";
+import { slashFormOfTextCommand } from "../../docs/slash-forms";
 import {
 	countEvent,
 	countInvocation,
@@ -349,10 +350,7 @@ export function createFramework({
 				await core.api.guilds.banUser(guildId, userId, {}, { reason });
 			},
 		},
-		elements: new ElementStore(() => {
-			if (!globalKnex) throw new Error("no database configured");
-			return globalKnex;
-		}),
+		elements: new ElementStore(db),
 		docs: {
 			page(path) {
 				const page = ownGet(globalDocs, path);
@@ -369,7 +367,7 @@ export function createFramework({
 			commandPath: commandDocsPath,
 			search: (typed) => searchHelp(typed),
 			toDiscord: (dg, { slash, prefix }) =>
-				dgToDiscord(dg, {
+				markupToDiscord(dg, {
 					slash,
 					prefix,
 					atme: `<@${guildState.botUserId ?? ""}>`,
@@ -386,7 +384,7 @@ export function createFramework({
 		schedule: (guildId, kind, data, opts) =>
 			timedEvents.queue(
 				{
-					for_guild: guildId,
+					guildId,
 					search: opts.search,
 					content: {
 						kind: "feature",

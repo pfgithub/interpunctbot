@@ -26,11 +26,7 @@ describe("fun commands: pins", () => {
 		if (opts.prefix !== undefined || opts.fun === false)
 			await t.bot.query(
 				"insert into guilds (id, prefix, fun_enabled) values (?, ?, ?)",
-				[
-					guild.id,
-					opts.prefix ?? "ip!",
-					opts.fun === false ? "false" : "true",
-				],
+				[guild.id, opts.prefix ?? "ip!", opts.fun !== false],
 			);
 		t.discord.deliverGuild(guild);
 		return { guild, general, member, owner: guild.owner };

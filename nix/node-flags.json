@@ -1,10 +1,26 @@
 {
-	"//": "Node's hardening flags for each process, in one place: nix/module.nix and nix/package.nix (production), nix/tests/local-smoke.sh and scripts/dev.sh read them. The module adds its permission-model flags. bot: the bot processes and migrations. launcher: added for the launcher, which passes its flags on to the bot processes it forks (better-sqlite3 needs code generation, so development and the tests run the bot processes without it). edge: the process that holds the token.",
+	"//": "Node's flags for each process, in one place: nix/module.nix and nix/package.nix (production), nix/tests/local-smoke.sh and scripts/dev.sh read them. bot: the bot processes and migrations. launcher: added for the launcher, which passes its flags on to the bot processes it forks (better-sqlite3 needs code generation, so development and the tests run the bot processes without it). edge: the process that holds the token. permission: Node's permission model (no fs access outside the listed paths, no child processes, workers, addons, WASI or inspector; network isn't covered by it in Node 24), with {app}, {settings}, {credentials} and {state} for paths; a flag with a placeholder is repeated for each of its paths.",
 	"bot": ["--disable-proto=delete", "--enable-source-maps"],
 	"launcher": ["--disallow-code-generation-from-strings"],
 	"edge": [
 		"--disable-proto=delete",
 		"--disallow-code-generation-from-strings",
 		"--enable-source-maps"
-	]
+	],
+	"permission": {
+		"bot": [
+			"--permission",
+			"--allow-fs-read={app}",
+			"--allow-fs-read={settings}",
+			"--allow-fs-read={credentials}",
+			"--allow-fs-read={state}",
+			"--allow-fs-write={state}"
+		],
+		"launcher": ["--allow-child-process"],
+		"edge": [
+			"--permission",
+			"--allow-fs-read={app}",
+			"--allow-fs-read={credentials}"
+		]
+	}
 }

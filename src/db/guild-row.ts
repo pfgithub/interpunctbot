@@ -3,10 +3,13 @@
 // shapes are the owning feature's (its storage.ts).
 
 import type { Knex } from "knex";
-import { globalKnex } from "./knex";
-import { reportError } from "../observability/report-error";
+import { db } from "./knex";
+import { TABLES } from "./tables";
 
-/** The columns of `guilds` and how they're stored (JSON columns as text: `getJson`). */
+/**
+ * The columns of `guilds` and how they're stored. JSON columns are read by their feature
+ * through db/stored-json.ts (SQLite returns the text, Postgres the parsed value).
+ */
 export type GuildColumns = {
 	id: string;
 	prefix: string;
@@ -15,14 +18,16 @@ export type GuildColumns = {
 	autoban?: string;
 	unknown_commands?: string;
 	command_errors?: string;
-	speedrun?: string; // "gameID, categoryID"
-	fun_enabled?: string;
+	speedrun_game?: string;
+	speedrun_category?: string;
+	/** SQLite returns 0 or 1 */
+	fun_enabled?: boolean | number;
 	autodelete?: string;
 	autodelete_limit?: number;
 	quickrank?: string;
 	events?: string;
-	managebotrole?: string;
-	channeloptions?: string;
+	manage_bot_role?: string;
+	channel_options?: string;
 	ticket?: string;
 };
 export type GuildColumn = Exclude<keyof GuildColumns, "id">;
@@ -32,14 +37,12 @@ const cache: Map<string, Cached> = new Map();
 /** guild id → its row being loaded (getOrLoadData) */
 const loading = new Map<string, Promise<GuildColumns>>();
 /**
- * guild id → how often its cache was dropped. An instance made before a drop may hold the
- * old row, so it doesn't write the cache any more (see `cached`).
+ * Drops the guild's entry. An instance made before may hold the old row: it keeps the old
+ * entry, which isn't the cache any more, so what it writes there is never read (`cached`).
  */
-const generations = new Map<string, number>();
 function dropCache(guildId: string): void {
 	cache.delete(guildId);
 	loading.delete(guildId);
-	generations.set(guildId, (generations.get(guildId) ?? 0) + 1);
 }
 
 /** Columns kept in the process-wide cache once read; the others come from the row each instance loads. */
@@ -48,36 +51,12 @@ const shouldCache: { [column in GuildColumn]?: true } = {
 	logging: true,
 	autodelete: true,
 	quickrank: true,
-	managebotrole: true,
-	channeloptions: true,
+	manage_bot_role: true,
+	channel_options: true,
 	ticket: true,
 	// the welcome and goodbye messages, read on every member join and leave
 	events: true,
 };
-
-function db(): Knex {
-	if (!globalKnex) throw new Error("no database configured");
-	return globalKnex;
-}
-
-export function tryParse<T>(json: string | undefined, defaultValue: T): T {
-	if (!json) {
-		return defaultValue;
-	}
-	// knex's SQLite driver returns json columns as strings, its Postgres driver already decoded
-	if (typeof json !== "string") return json;
-	try {
-		return JSON.parse(json) as T;
-	} catch {
-		// not the value, nor the parser's message (which quotes it): it's server configuration
-		reportError(
-			"0",
-			"tryParse",
-			new Error(`Malformed JSON (${json.length} chars)`),
-		);
-		return defaultValue;
-	}
-}
 
 /** R, unless it's a promise (then never: the callback must not be async). */
 export type NotPromise<R> = R extends PromiseLike<unknown> ? never : R;
@@ -96,8 +75,8 @@ export type NotPromise<R> = R extends PromiseLike<unknown> ? never : R;
 export default class GuildRow {
 	readonly guild: string;
 	private data?: GuildColumns;
-	/** the guild's cache generation when this instance was made */
-	private readonly generation: number;
+	/** the guild's cache entry when this instance was made */
+	private readonly entry: Cached;
 	/**
 	 * Drop what this process cached for a guild. Called when the bot leaves or joins it: its
 	 * data may be deleted meanwhile by another process (the pending-deletion sweep runs in
@@ -108,18 +87,17 @@ export default class GuildRow {
 		dropCache(guildId);
 	}
 	/**
-	 * The guild's entry in the process cache, made again if it was forgotten meanwhile; for an
-	 * instance made before the guild was forgotten, a scratch object that isn't the cache.
+	 * The guild's entry in the process cache; for an instance made before the guild was
+	 * forgotten, the old entry, which nothing reads any more.
 	 */
 	private get cached(): Cached {
-		if ((generations.get(this.guild) ?? 0) !== this.generation) return {};
-		let entry = cache.get(this.guild);
-		if (!entry) cache.set(this.guild, (entry = {}));
-		return entry;
+		return this.entry;
 	}
 	constructor(guildId: string) {
 		this.guild = guildId;
-		this.generation = generations.get(guildId) ?? 0;
+		let entry = cache.get(guildId);
+		if (!entry) cache.set(guildId, (entry = {}));
+		this.entry = entry;
 	}
 	/**
 	 * The bot was removed from the guild: delete everything stored for it (see the privacy
@@ -133,11 +111,11 @@ export default class GuildRow {
 		const guild = this.guild;
 		const deleted = await db().transaction(async (trx) => {
 			if (onlyIf && !(await onlyIf(trx))) return false;
-			await trx("guilds").where({ id: guild }).del();
-			// server panels (personal panels are owned by a user id and stay)
-			await trx("panels").where({ owner_id: guild }).del();
-			await trx("timed_events").where({ for_guild: guild }).del();
-			await trx("error_reports").where({ guild }).del();
+			for (const { name, serverColumn } of TABLES)
+				if (serverColumn)
+					await trx(name)
+						.where({ [serverColumn]: guild })
+						.del();
 			return true;
 		});
 		// a load that ran during the transaction may have cached the old row
@@ -201,29 +179,29 @@ export default class GuildRow {
 		name: Name,
 		value: GuildColumns[Name],
 	): Promise<void> {
+		await this.setColumns({ [name]: value });
+	}
+	/** Several columns in one update; undefined stores NULL. */
+	async setColumns(values: Partial<Omit<GuildColumns, "id">>): Promise<void> {
+		const names = Object.keys(values) as GuildColumn[];
 		const update = () =>
 			db()("guilds")
 				.where({ id: this.guild })
-				.update({ [name]: value ?? null });
+				.update(
+					Object.fromEntries(
+						names.map((n) => [n, values[n] ?? null]),
+					),
+				);
 		if (!(await update())) {
 			// no settings row yet: create it (getOrLoadData inserts one), then update it
 			await this.getOrLoadData();
 			await update();
 		}
-		if (shouldCache[name]) {
-			this.cached[name] = value;
-		}
-		if (this.data) {
+		for (const name of names) {
+			if (shouldCache[name]) this.cached[name] = values[name] as never;
 			// so a get on this instance after a set returns the new value
-			this.data[name] = value;
+			if (this.data) this.data[name] = values[name] as never;
 		}
-	}
-	/** A JSON column's value, or `defaultValue` if it is unset (or unreadable). */
-	async getJson<T>(name: GuildColumn, defaultValue: T): Promise<T> {
-		return tryParse(
-			(await this.get(name)) as string | undefined,
-			defaultValue,
-		);
 	}
 	/** null or undefined unsets it. */
 	async setJson(name: GuildColumn, value: unknown): Promise<void> {

@@ -1,5 +1,5 @@
 import * as g from "../shared/board";
-import { assertNever } from "../../../../lib/errors";
+import { assertNever } from "../../../../lib/assert-never";
 import { emoji } from "../../../framework";
 
 // A player with pieces left but no legal move gets no buttons: the game has no tie or

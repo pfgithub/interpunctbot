@@ -1,7 +1,7 @@
 // Feature-usage counters, for product decisions. They answer: do text/prefix commands
 // need to stay, and which Message Content features are used, and by how many guilds.
 //
-// Counters only. What is stored: a UTC day, this bot process's index (the `shard` column),
+// Counters only. What is stored: a UTC day, this bot process's index (the `process` column),
 // a metric name, a key made
 // of code-defined names (command names, invocation kinds, rule types, results) and two
 // numbers. Never message content, user ids, guild ids, channel ids or names users chose
@@ -13,8 +13,8 @@
 // metric, key); only the Set's size is written, and the Sets of a day are dropped once
 // that day is over and flushed.
 //
-// Table `usage_daily` (migrations/20261210140000_usage_daily.js), one row per
-// (day, shard, metric, key):
+// Table `usage_daily` (migrations/), one row per
+// (day, process, metric, key):
 //   count  += the number of events since the last flush
 //   guilds  = greatest(stored, size of this process's Set): exact per process while the
 //             process runs; after a restart mid-day it is a lower bound (max of the
@@ -23,7 +23,8 @@
 //
 // Queries: plans/usage-queries.md.
 
-import { globalKnex, isPostgres } from "../db/knex";
+import { deleteInBatches } from "../db/batch-delete";
+import { db, isPostgres } from "../db/knex";
 import { log } from "./log";
 import { commandFinished, retentionDeleted, usageEvent } from "./metrics";
 import { env } from "../env";
@@ -167,7 +168,7 @@ export function countEvent(
 
 type Row = {
 	day: string;
-	shard: number;
+	process: number;
 	metric: string;
 	key: string;
 	count: number;
@@ -175,15 +176,15 @@ type Row = {
 };
 
 async function upsert(rows: Row[], mode: "add" | "max"): Promise<void> {
-	const knex = globalKnex;
-	if (!knex || rows.length === 0) return;
+	if (rows.length === 0) return;
+	const knex = db();
 	const max = isPostgres(knex) ? "greatest" : "max"; // SQLite's 2-arg max()
 	const merged = (col: string) =>
 		knex.raw(`${max}(??, ??)`, [TABLE + "." + col, "excluded." + col]);
 	for (let i = 0; i < rows.length; i += 100) {
 		await knex(TABLE)
 			.insert(rows.slice(i, i + 100))
-			.onConflict(["day", "shard", "metric", "key"])
+			.onConflict(["day", "process", "metric", "key"])
 			.merge({
 				count:
 					mode === "add"
@@ -209,7 +210,7 @@ async function doFlush(): Promise<void> {
 		taken.push({ entry, delta: entry.delta });
 		rows.push({
 			day: entry.day,
-			shard: processIndex,
+			process: processIndex,
 			metric: entry.metric,
 			key: entry.key,
 			count: entry.delta,
@@ -226,7 +227,7 @@ async function doFlush(): Promise<void> {
 		const [metric, key] = rid.split("\0");
 		rollingRows.push({
 			day: todayStr,
-			shard: processIndex,
+			process: processIndex,
 			metric: metric + "_30d",
 			// rid is always metric + "\0" + key
 			key: key!,
@@ -253,11 +254,14 @@ async function doFlush(): Promise<void> {
 		if (entry.day !== todayStr && entry.delta === 0) entries.delete(id);
 	}
 
-	if (processIndex === 0 && lastPurgeDay !== today && globalKnex) {
+	if (processIndex === 0 && lastPurgeDay !== today) {
 		lastPurgeDay = today;
-		const deleted = await globalKnex(TABLE)
-			.where("day", "<", dayString(today - RETENTION_DAYS))
-			.delete();
+		// whole days at a time (the key is day, process, metric and key)
+		const deleted = await deleteInBatches(
+			TABLE,
+			(q) => q.where("day", "<", dayString(today - RETENTION_DAYS)),
+			{ key: "day" },
+		);
 		retentionDeleted("usage_daily", deleted);
 		if (deleted)
 			log.info(
@@ -276,7 +280,7 @@ export function flushUsage(): Promise<void> {
 }
 
 /**
- * Start counting. `index` is this bot process's index, stored as `shard` (each process
+ * Start counting. `index` is this bot process's index, stored as `process` (each process
  * owns its rows).
  * INTERPUNCT_USAGE_FLUSH_SECONDS overrides the 5-minute flush interval (tests).
  */

@@ -128,8 +128,8 @@ Good: `{Emoji|success} The prefix is now \`!\`. Try it: \`!help\``Bad:`✓ Set.`
 Discord shows `</name sub:id>` as the command, clickable; a click puts it in the message box. The framework has them (opt-in):
 
 - `slashMention("autodelete remove")` (`src/bot/framework/markup.ts`) gives a `Text`;
-- `{SlashMention|autodelete remove}` in docs markup (`src/docs/dg.ts`): a mention in Discord; on the website the command in code style, linked to its page;
-- every bot process reads the command ids at startup from the registered commands (`src/bot/slash-mentions.ts`, `src/bot/slash-command-manager.ts`); the development and production bots have their own ids;
+- `{SlashMention|autodelete remove}` in docs markup (`src/docs/markup/functions.ts`): a mention in Discord; on the website the command in code style, linked to its page;
+- every bot process reads the command ids at startup from the registered commands (`src/bot/slash-mentions.ts`, `src/bot/slash-sync.ts`); the development and production bots have their own ids;
 - without a known id it is `` `/autodelete remove` `` in code style, so a reply never breaks.
 
 - **S5.** Use a mention where the reader's next step is another command:
@@ -318,7 +318,7 @@ Product changes (new commands, user install, threads, application emojis) are no
 
 - **What:** emojis uploaded to the application in the Developer Portal. They work in every server and in every interaction reply, whatever @everyone's Use External Emojis permission is. Like command ids, they are per application, so the development and production bots have different ids.
 - **Today:**
-    - The markers (`MARKERS` in `src/bot/framework/errors.ts`, `{Emoji|…}` in `src/docs/dg.ts`) and the paper soccer pieces (`config/emojis/papersoccer.json`) are emojis on helper servers.
+    - The markers (`MARKERS` in `src/bot/framework/errors.ts`, `{Emoji|…}` in `src/docs/markup/functions.ts`) and the paper soccer pieces (`config/emojis/papersoccer.json`) are emojis on helper servers.
     - Interaction replies use them without a fallback.
 - **Rule:** none yet; this is a product change (owner question 5). If approved, the framework reads the application's emojis at startup, as it reads command ids, and looks them up by name, with today's unicode fallbacks. Phase 0 doesn't migrate them.
 - **Owner-visible:** yes, the owner uploads the emojis to both applications.

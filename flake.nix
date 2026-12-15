@@ -70,6 +70,8 @@
         # The GitHub Actions deploy's server side (nix/deploy.nix): a deploy over SSH with the
         # forced command, a failing one rolled back, overlapping ones refused. Same KVM note.
         deploy = pkgs.testers.runNixOSTest (import ./nix/tests/deploy.nix { inherit self; });
+        # Options set by an older name still work (nix/tests/option-names.nix).
+        option-names = import ./nix/tests/option-names.nix { inherit self pkgs; };
       };
 
       devShells.${system}.default = pkgs.mkShell {

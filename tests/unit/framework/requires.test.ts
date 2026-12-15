@@ -8,7 +8,7 @@ import {
 	denial,
 	type Requires,
 } from "../../../src/bot/framework/requires";
-import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
+import { fakeGuildState, testCtx } from "../test-ctx";
 import { guildPayload, role } from "./helpers";
 
 const ALL = Object.values(P).reduce((a, b) => a | b, 0n);
@@ -71,7 +71,7 @@ describe("requires", () => {
 		);
 		expect(await check(req, { roles: ["10"] })).toBe("allowed");
 		expect(await check(req, { roles: ["13"] })).toBe("allowed");
-		const settings = { getManageBotRole: async () => ({ role: "16" }) };
+		const settings = { getManageBotRole: async () => "16" };
 		// someone without the old role gets the plain denial
 		expect(await check(req, { settings })).toBe(
 			"You need the **Manage Server** permission to do that.",

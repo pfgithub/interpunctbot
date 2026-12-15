@@ -19,6 +19,8 @@
 
 let
   cfg = config.interpunct.agentAccess;
+  # the defaults, shared with scripts/agent (ssh.sh, rescue-access.sh)
+  shared = lib.importJSON ./agent-access.json;
   inherit (lib)
     mkOption
     mkEnableOption
@@ -40,7 +42,7 @@ in
     };
     pathPrefix = mkOption {
       type = types.str;
-      default = "ssh-tunnel";
+      default = shared.pathPrefix;
       description = "Only requests under /<pathPrefix>/ reach websockify; everything else gets 404.";
     };
     authorizedKeys = mkOption {
@@ -50,7 +52,7 @@ in
     };
     port = mkOption {
       type = types.port;
-      default = 8091;
+      default = shared.port;
       description = "Loopback port for websockify behind Caddy.";
     };
   };

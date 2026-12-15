@@ -6,11 +6,14 @@
 
 import * as d from "discord-api-types/v10";
 import { toText, type Text } from "./markup";
-import { checkCustomId, wireSelect, type Modal, type Select } from "./message";
-
-type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
-	? Omit<T, K>
-	: never;
+import {
+	checkCustomId,
+	wireSelect,
+	type DistributiveOmit,
+	type Modal,
+	type Select,
+	type WithoutType,
+} from "./message";
 
 /** A select menu in a modal: its key is its custom_id, and it can't be disabled. */
 export type ModalSelect = DistributiveOmit<
@@ -87,7 +90,6 @@ export function modalText(text: string | Text): ModalItem {
 	return { type: "text", text: toText(text) };
 }
 
-type WithoutType<T> = T extends unknown ? Omit<T, "type"> : never;
 type InputOf<T extends ModalInput["type"]> = WithoutType<
 	Extract<ModalInput, { type: T }>
 >;

@@ -7,7 +7,7 @@ import {
 	runCommand,
 	slashGroup,
 } from "../../../src/bot/framework/command";
-import { testCtx } from "../../../src/bot/framework/testing";
+import { testCtx } from "../test-ctx";
 import { docsPath, helpData } from "../../../src/bot/framework/docs";
 import { element } from "../../../src/bot/framework/elements";
 import { Registry } from "../../../src/bot/framework/feature";

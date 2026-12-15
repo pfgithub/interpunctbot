@@ -160,7 +160,7 @@ describe("pinbottom", () => {
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
 		await t.bot.query(
-			"insert into guilds (id, prefix, channeloptions) values (?, 'ip!', ?)",
+			"insert into guilds (id, prefix, channel_options) values (?, 'ip!', ?)",
 			[
 				guild.id,
 				JSON.stringify({
@@ -193,14 +193,14 @@ describe("pinbottom", () => {
 		]);
 		// the new copy is the one remembered
 		const row = (
-			await t.bot.query<{ channeloptions: unknown }>(
-				"select channeloptions from guilds where id = ?",
+			await t.bot.query<{ channel_options: unknown }>(
+				"select channel_options from guilds where id = ?",
 				[guild.id],
 			)
 		)[0]!;
 		const posted = t.discord.botMessagesIn(general).at(-1)!;
 		const options = dbJson<Record<string, { lastestPinBottom?: string }>>(
-			row.channeloptions,
+			row.channel_options,
 		);
 		expect(options[general.id]!.lastestPinBottom).toBe(posted.id);
 	});
