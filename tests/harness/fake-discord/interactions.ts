@@ -235,19 +235,13 @@ export class Interactions {
 	clickButton(shown: FakeMessage, user: FakeUser, customId: string) {
 		this.requireComponent(shown, customId);
 		const message = this.stored(shown);
-		const channel = this.fake.channels.get(message.channel_id)!;
-		const interaction = {
-			...this.interactionBase(
-				InteractionType.MessageComponent,
-				channel,
-				user,
-			),
-			message: this.fake.messageToApi(message, false),
-			data: { custom_id: customId, component_type: ComponentType.Button },
-		};
-		this.fake.interactionMessages.set(interaction.id, message);
-		this.fake.dispatch("INTERACTION_CREATE", interaction);
-		return interaction;
+		return this.interact(
+			InteractionType.MessageComponent,
+			this.fake.channels.get(message.channel_id)!,
+			user,
+			{ custom_id: customId, component_type: ComponentType.Button },
+			{ message },
+		);
 	}
 
 	/**
@@ -287,7 +281,8 @@ export class Interactions {
 
 	/**
 	 * Any interaction, with `data` as Discord sends it (a modal of any components, a
-	 * user command, …). `message`: the message a component or modal was used on.
+	 * user command, …): built, its message noted, dispatched. `message`: the message a
+	 * component or modal was used on. The button, select and modal makers go through it.
 	 */
 	interact(
 		type: InteractionType,
@@ -328,23 +323,18 @@ export class Interactions {
 		const select = allComponents(shown.components as Component[]).find(
 			(c) => c.custom_id === customId,
 		);
-		const interaction = {
-			...this.interactionBase(
-				InteractionType.MessageComponent,
-				channel,
-				user,
-			),
-			message: this.fake.messageToApi(message, false),
-			data: {
+		return this.interact(
+			InteractionType.MessageComponent,
+			channel,
+			user,
+			{
 				custom_id: customId,
 				component_type: select?.type ?? ComponentType.StringSelect,
 				values,
 				...(resolved ? { resolved } : {}),
 			},
-		};
-		this.fake.interactionMessages.set(interaction.id, message);
-		this.fake.dispatch("INTERACTION_CREATE", interaction);
-		return interaction;
+			{ message },
+		);
 	}
 
 	/**
@@ -360,12 +350,11 @@ export class Interactions {
 		},
 		opts: { message?: FakeMessage; resolved?: unknown } = {},
 	) {
-		const interaction = {
-			...this.interactionBase(InteractionType.ModalSubmit, channel, user),
-			...(opts.message
-				? { message: this.fake.messageToApi(opts.message, false) }
-				: {}),
-			data: {
+		return this.interact(
+			InteractionType.ModalSubmit,
+			channel,
+			user,
+			{
 				custom_id: customId,
 				components: Object.entries(fields).map(([key, c], i) => ({
 					type: ComponentType.Label,
@@ -374,11 +363,8 @@ export class Interactions {
 				})),
 				...(opts.resolved ? { resolved: opts.resolved } : {}),
 			},
-		};
-		if (opts.message)
-			this.fake.interactionMessages.set(interaction.id, opts.message);
-		this.fake.dispatch("INTERACTION_CREATE", interaction);
-		return interaction;
+			{ message: opts.message },
+		);
 	}
 
 	/**
@@ -393,12 +379,11 @@ export class Interactions {
 		message?: FakeMessage,
 	) {
 		const values = typeof value === "string" ? [value] : value;
-		const interaction = {
-			...this.interactionBase(InteractionType.ModalSubmit, channel, user),
-			...(message
-				? { message: this.fake.messageToApi(message, false) }
-				: {}),
-			data: {
+		return this.interact(
+			InteractionType.ModalSubmit,
+			channel,
+			user,
+			{
 				custom_id: customId,
 				components: values.map((v, i) => ({
 					type: ComponentType.ActionRow,
@@ -411,10 +396,8 @@ export class Interactions {
 					],
 				})),
 			},
-		};
-		if (message) this.fake.interactionMessages.set(interaction.id, message);
-		this.fake.dispatch("INTERACTION_CREATE", interaction);
-		return interaction;
+			{ message },
+		);
 	}
 
 	/**
