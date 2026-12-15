@@ -26,12 +26,3 @@ export async function loadEmoji(
 		return undefined;
 	}
 }
-
-/** A custom emoji as Discord writes it in text: `<:name:id>`, or `<a:name:id>` if animated. */
-export function emojiMarkdown(e: {
-	id: string;
-	name: string;
-	animated?: boolean;
-}): string {
-	return `<${e.animated ? "a" : ""}:${e.name}:${e.id}>`;
-}

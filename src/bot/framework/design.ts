@@ -6,6 +6,7 @@
 // link button beside it, a picture gallery, a separator, and rows of link buttons. Within
 // Discord's limits: 40 parts and 4000 characters of text.
 
+import { customEmojiMarkup } from "../../lib/emoji-markup";
 import { keysOf } from "../../lib/safekeys";
 import { MAX_COMPONENTS, MAX_LABEL, MAX_LAYOUT_TEXT } from "./limits";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
@@ -433,7 +434,7 @@ export function mapDesignTexts(
 
 function emojiString(e: Emoji | undefined): string | undefined {
 	if (!e) return undefined;
-	if (e.id) return `<${e.animated ? "a" : ""}:${e.name ?? "_"}:${e.id}>`;
+	if (e.id) return customEmojiMarkup({ ...e, id: e.id, name: e.name ?? "_" });
 	return e.name;
 }
 
