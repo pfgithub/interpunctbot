@@ -165,9 +165,13 @@ const AREAS = [
 
 export type Area = (typeof AREAS)[number]["id"];
 
-const areaDef = (id: Area): AreaDef => AREAS.find((a) => a.id === id)!;
+/** The areas as AreaDefs with their ids: one type to iterate, with no casts. */
+const AREA_LIST: readonly (AreaDef & { id: Area })[] = AREAS;
+
+// an Area is one of AREAS' ids
+const areaDef = (id: Area) => AREA_LIST.find((a) => a.id === id)!;
 const areaOfTag = (tag: string | undefined): Area | undefined =>
-	AREAS.find((a) => a.tag === tag)?.id;
+	AREA_LIST.find((a) => a.tag === tag)?.id;
 
 /** Why the presser can't open the area (besides Manage Server), if they can't. */
 async function areaDenial(d: AreaDef, ctx: GuildCtx) {
@@ -193,8 +197,8 @@ type HomeMsg = { t: "open"; a: Area };
 async function homeState(ctx: GuildCtx): Promise<HomeState> {
 	const lines: HomeState["lines"] = {};
 	await Promise.all(
-		AREAS.map(async (d: AreaDef) => {
-			if (d.summary) lines[d.id as Area] = await d.summary(ctx);
+		AREA_LIST.map(async (d) => {
+			if (d.summary) lines[d.id] = await d.summary(ctx);
 		}),
 	);
 	return {
@@ -222,8 +226,8 @@ export const settingsHome = element<HomeState, HomeMsg, InServer>({
 			),
 			container<HomeMsg>(
 				{},
-				AREAS.flatMap((d: AreaDef) => {
-					const a = d.id as Area;
+				AREA_LIST.flatMap((d) => {
+					const a = d.id;
 					const line = state.lines[a];
 					return [
 						...(a === "general" ? [separator()] : []),
