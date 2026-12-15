@@ -13,7 +13,7 @@ export type Card = {
 	title: string;
 	description: string;
 	footer: string;
-	author?: { name: string; iconUrl?: string; url: string };
+	author?: { name: string; iconUrl?: string; url?: string };
 	thumbnail?: string;
 };
 
@@ -41,8 +41,12 @@ export function cardMessage(card: Card, asEmbed: boolean): Msg {
 			],
 		};
 	let text = "";
-	if (card.author)
-		text += `By ${escapeMarkdown(card.author.name)} <${escapeMarkdown(card.author.url)}>\n\n`;
+	if (card.author) {
+		const link = card.author.url
+			? ` <${escapeMarkdown(card.author.url)}>`
+			: "";
+		text += `By ${escapeMarkdown(card.author.name)}${link}\n\n`;
+	}
 	if (url) text += url + "\n";
 	// the footer on a line of its own after the description, whatever it ends in
 	text += `**${title}**\n\n${description.trimEnd()}\n${footer}`;

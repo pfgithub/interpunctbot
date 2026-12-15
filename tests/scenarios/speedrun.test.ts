@@ -535,8 +535,7 @@ describe("speedrun", () => {
 		`);
 	});
 
-	it("KNOWN BUG: a run by a guest (a runner without an account) fails", async () => {
-		t.bot.allowErrorLogs();
+	it("a run by a guest (a runner without an account): their name, with no link", async () => {
 		const s = setup();
 		await setGame(s);
 		// speedrun.com's guests have a name and no id
@@ -562,7 +561,7 @@ describe("speedrun", () => {
 			},
 		);
 		const [out] = await run_(s.general, s.member, "ip!wr");
-		expect(out).toMatch(/Something went wrong on my side/);
+		expect((out as any).embed.author).toEqual({ name: "Visitor" });
 	});
 
 	it("in DMs", async () => {
