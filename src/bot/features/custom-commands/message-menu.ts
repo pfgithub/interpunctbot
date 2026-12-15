@@ -2,8 +2,8 @@
 // long-press a message, Apps → interpunct).
 //
 // - Save as a saved reply: a moderator who wrote a good answer keeps it, line breaks and
-//   all, instead of copying it into `command add`. A form asks its name; its text is the
-//   message's, to change if they like.
+//   all, instead of copying it into the panel's Add a reply. A form asks its name; its
+//   text is the message's, to change if they like.
 // - Answer with a saved reply: on a member's question, pick a reply in a form; the bot
 //   posts it as a reply to the question, so the member who asked is notified and the
 //   channel sees what it answers. Typing `ip!name` answers the moderator instead.

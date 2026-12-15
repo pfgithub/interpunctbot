@@ -40,7 +40,7 @@ import {
 	presserCantPostIn,
 	tooLongToPost,
 } from "../../framework";
-import { forgetLastPost, repost } from "./repost";
+import { deleteCopy, forgetLastPost, repost } from "./repost";
 import { loadAllPinbottoms, updatePinbottom } from "./storage";
 import { plural } from "../../../lib/text";
 import type { ChannelId } from "../../../lib/snowflake";
@@ -68,7 +68,7 @@ async function load(guildId: string): Promise<State> {
 			const design = storedDesign(pin.design);
 			return {
 				channel,
-				message: pin.message ?? "",
+				message: pin.message,
 				...(design ? { design } : {}),
 			};
 		}),
@@ -188,13 +188,8 @@ async function stop(ctx: GuildCtx, channelId: ChannelId) {
 		return last;
 	});
 	forgetLastPost(channelId);
-	if (lastCopy)
-		await ctx.discord
-			.deleteMessages(channelId, [lastCopy])
-			// deleted already, or no permission: it's stopped all the same
-			.catch((e: unknown) =>
-				log.warn("deleting the last copy failed", { err: e }),
-			);
+	// it's stopped all the same
+	if (lastCopy) await deleteCopy(ctx, channelId, lastCopy, "the last copy");
 }
 
 export const pinbottomPanel = element<State, PanelPress, InServer>({

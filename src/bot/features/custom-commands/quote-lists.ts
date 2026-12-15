@@ -14,6 +14,9 @@ import {
 	type Response,
 } from "../../framework";
 import { listTexts } from "./texts";
+import { logger } from "../../../observability/log";
+
+const log = logger("custom commands");
 
 /** How long a `quickread` reply stays. */
 const QUICKREAD_MS = 1000;
@@ -48,6 +51,9 @@ function parseQuery(argText: string) {
 	return { single, quickread, number, search };
 }
 
+/** How long a paste may take to download before the list says pastebin is down. */
+const PASTEBIN_TIMEOUT_MS = 10_000;
+
 export function runQuoteList(
 	ctx: Ctx,
 	listName: string,
@@ -58,9 +64,17 @@ export function runQuoteList(
 	const query = parseQuery(argText);
 	// typing while the paste downloads
 	return defer("public", async () => {
-		const res = await fetch(
-			"https://pastebin.com/raw/" + encodeURIComponent(pasteId),
-		);
+		let res: globalThis.Response;
+		try {
+			res = await fetch(
+				"https://pastebin.com/raw/" + encodeURIComponent(pasteId),
+				{ signal: AbortSignal.timeout(PASTEBIN_TIMEOUT_MS) },
+			);
+		} catch (e) {
+			// pastebin is down, slow or unreachable: theirs to fix, not ours
+			log.warn("pastebin unreachable", { err: e });
+			return fail(raw(listTexts.pastebinDown(listName)));
+		}
 		// a paste that was deleted or made private: pastebin's error page isn't a quote
 		if (!res.ok) return fail(raw(listTexts.pasteGone(listName, pasteId)));
 		let quotes = escapeEmphasisOnce(await res.text())

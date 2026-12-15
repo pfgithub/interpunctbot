@@ -188,7 +188,7 @@ function onReady(bot: Bot, guildDeletions: GuildDeletions): { stop(): void } {
 		runInBackground(bot.framework.ready(), "ready hooks");
 
 		// one scheduler for the whole timed_events table (the events are REST calls, any process can run them)
-		timedEvents.start({ scheduler: isFirstProcess() });
+		if (isFirstProcess()) timedEvents.startScheduler();
 
 		log.info("ready");
 		testEvent({ event: "ready" });

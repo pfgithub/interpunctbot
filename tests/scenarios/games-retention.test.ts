@@ -3,9 +3,9 @@ import { useBot } from "../harness/bot";
 import { idNamed } from "../harness/layout";
 
 // Game boards and the framework's other persistent components (`elements`) aren't tied to a
-// server: a row untouched for 90 days is deleted (src/jobs/retention.ts, at startup on shard 0
-// and then daily). Every interaction refreshes `last_used`; a button on a purged game says
-// it stopped working.
+// server: a row untouched for 90 days is deleted (src/jobs/retention.ts, at startup in the
+// first bot process and then daily). Every interaction refreshes `last_used`; a button on a
+// purged game says it stopped working.
 const DAY = 24 * 60 * 60 * 1000;
 const OLD = 900001; // untouched for 91 days: purged at startup
 const RECENT = 900002; // untouched for 89 days: kept

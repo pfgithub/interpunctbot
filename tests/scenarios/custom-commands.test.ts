@@ -184,6 +184,22 @@ describe("custom commands and quote lists", () => {
 			);
 		});
 
+		it("a list whose pastebin can't be reached says so", async () => {
+			const s = await setup();
+			t.discord.external.set("pastebin.com/raw/AbCd1234", {
+				unreachable: true,
+				body: "",
+			});
+			await run(
+				s.general,
+				s.owner,
+				"ip!lists add maths https://pastebin.com/AbCd1234",
+			);
+			expect(await run(s.general, s.member, "ip!maths")).toEqual([
+				"<@<user:member>>, <:error:0> I couldn't get the list maths: pastebin didn't answer. Try again in a bit.",
+			]);
+		});
+
 		it("lists add takes a pastebin.com link (or a bare id), and refuses other text", async () => {
 			const s = await setup();
 			const refused: string[] = [];
@@ -278,7 +294,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!lists list"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, **Lists**:
+					  "<@<user:member>>, **Custom commands**:
 					> maths: <https://pastebin.com/AbCd1234>",
 					]
 				`);
@@ -364,12 +380,12 @@ describe("custom commands and quote lists", () => {
 				`);
 		});
 
-		it("a saved reply with no text replies with nothing", async () => {
+		it("a saved reply with no text (stored before the panel) says where to give it one", async () => {
 			const s = await setup({ empty: "" });
 			expect(await run(s.general, s.member, "ip!empty"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, ",
+					  "<@<user:member>>, <:error:0> This saved reply has no text. Give it one with **Edit** in </command:<id>>.",
 					]
 				`);
 		});
@@ -489,7 +505,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!list lists"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, **Lists**:
+					  "<@<user:member>>, **Custom commands**:
 					> short: hi
 					> long: a text that islonger tha...
 					> maths: <https://pastebin.com/AbCd1234>",
@@ -505,8 +521,8 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!lists list"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, **Lists**:
-					> *No lists yet. Create some with \`ip!lists add\`*",
+					  "<@<user:member>>, **Custom commands**:
+					> *None yet. Add a quote list with \`ip!lists add\`*",
 					]
 				`);
 		});
@@ -570,7 +586,7 @@ describe("custom commands and quote lists", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> That command is already built into interpunct bot. Pick a different name.",
+				  "<@<user:owner>>, <:error:0> \`about\` is one of my own commands. Choose another name.",
 				]
 			`);
 		});
@@ -875,7 +891,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.guild.owner, "ip!lists list"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, **Lists**:
+					  "<@<user:owner>>, **Custom commands**:
 					> roles: sendpanel rp
 					> gone: sendpanel nope",
 					]

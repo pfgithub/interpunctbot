@@ -13,7 +13,9 @@ import {
 	type BackgroundCtx,
 } from "../../framework";
 import { loadPinbottom, updatePinbottom, type Pinbottom } from "./storage";
-import type { ChannelId } from "../../../lib/snowflake";
+import type { ChannelId, MessageId } from "../../../lib/snowflake";
+import { RESTJSONErrorCodes } from "discord-api-types/v10";
+import { discordErrorCode } from "../../../lib/discord-errors";
 
 const log = logger("pinbottom");
 
@@ -104,15 +106,9 @@ async function postCopy(
 			? designLayout(design, (t) => textWithMentions(t, pings))
 			: { text: textWithMentions(text, pings) },
 	);
+	// the new copy is remembered all the same
 	if (p.lastCopy)
-		await ctx.discord
-			.deleteMessages(channelId, [p.lastCopy])
-			// deleted already, or no permission: the new copy is remembered all the same
-			.catch((e: unknown) =>
-				log.warn("deleting the previous copy failed", {
-					err: e,
-				}),
-			);
+		await deleteCopy(ctx, channelId, p.lastCopy, "the previous copy");
 	// a copy that lands after the message was stopped (Stop came while it was on its way)
 	// is deleted again
 	const stillOn = await updatePinbottom(ctx.guild.id, channelId, (q) => {
@@ -121,13 +117,30 @@ async function postCopy(
 		return true;
 	});
 	if (!stillOn)
-		await ctx.discord
-			.deleteMessages(channelId, [sent.id])
-			.catch((e: unknown) =>
-				log.warn("deleting a copy posted after Stop failed", {
-					err: e,
-				}),
-			);
+		await deleteCopy(ctx, channelId, sent.id, "a copy posted after Stop");
+}
+
+/**
+ * Deletes a copy, whatever comes of it: one deleted already (by hand, or the channel with
+ * it) is logged for debugging, a refusal as a warning.
+ */
+export async function deleteCopy(
+	ctx: Pick<BackgroundCtx, "discord">,
+	channelId: ChannelId,
+	messageId: MessageId,
+	what: string,
+): Promise<void> {
+	try {
+		await ctx.discord.deleteMessages(channelId, [messageId]);
+	} catch (e) {
+		const error = discordErrorCode(e);
+		if (
+			error === RESTJSONErrorCodes.UnknownMessage ||
+			error === RESTJSONErrorCodes.UnknownChannel
+		)
+			log.debug("copy gone already", { what });
+		else log.warn("deleting a copy failed", { what, err: e });
+	}
 }
 
 /** The message hook: someone (not a bot) sent a message in a server channel. */
@@ -140,7 +153,7 @@ export async function repostAfterMessage(
 		// the gateway's message: its channel id enters here
 		await repost(ctx, msg.channel_id);
 	} catch (e) {
-		// a channel it can't post in any more must not stop the command
+		// a hook's failure must not stop the message's command, which runs after the hooks
 		log.warn("reposting failed", { err: e });
 	}
 }

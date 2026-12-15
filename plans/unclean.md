@@ -148,6 +148,17 @@ share or wants its own change:
 
 - **`framework/timers.ts`'s `timedEvent` takes a hand-written `parse` (D):** it could take a
   stored-json `Check` itself; the ticket timers and remindme pass one through `parse`.
+- **Reaction ranking words its refusals itself (`quickrank/reactions.ts` giveConfirmed), a UX
+  choice for the Lead:** it posts ":x: You do not have permission to manage @role" (or "I do
+  not have…") in the channel, where every other giving path answers privately with
+  `cantGiveRole`'s error page (its description and a More Info link), which also tells a
+  missing permission from a role that is too high. The options:
+    - **A. The error pages' text, in the channel:** a Text form of `docsError` the reaction path
+      can use (it has no interaction ctx), so the wording is the pages'. The public message gets
+      longer and carries a link.
+    - **B. Its own short sentences, by refusal:** keep one line in the channel, but say which
+      refusal it is from `canManageRole` ("You don't have **Manage Roles**" / "@role is above
+      your highest role", and the same for the bot), in the style of the other paths.
 
 ## Left after D's pass
 
@@ -298,9 +309,6 @@ dashboards.mts' script check, `speedrun set` taking level categories and escapin
 code span, plans that no longer matched the code, and casts, sentinels and names along the
 way. Left:
 
-- **Repeated by hand:** the runner's permissions in a channel (`channels/send.ts`,
-  `channels/slowmode.ts`, `msgtools/permissions.ts`) use the framework's `runnerPermissionsIn` / `runnerHasIn`
-  now (A switches the three).
 - **Command names written by hand:** send's old-name note (an alias, which `callOf` can't
   name), speedrun set's `about`.
 - **`plans/framework.md`** keeps task tags (B1, G9, …) on purpose; only its facts were fixed.

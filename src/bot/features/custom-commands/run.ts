@@ -5,6 +5,7 @@
 
 import { assertNever } from "../../../lib/assert-never";
 import {
+	nameCommand,
 	designLayout,
 	fail,
 	raw,
@@ -47,6 +48,14 @@ export const runCustomCommand: TextFallback = {
 					if (args) return fail(raw("No args."));
 					// a broken design falls back to its texts
 					const design = storedDesign(c.design);
+					// only a reply stored before the panel can be empty (an empty text
+					// deletes one there)
+					if (!design && !c.text.trim())
+						return fail(
+							raw(
+								`This saved reply has no text. Give it one with **Edit** in ${(await nameCommand(ctx, { slash: "command" })).markdown}.`,
+							),
+						);
 					return reply(
 						design
 							? designLayout(design, (t) => raw(t))

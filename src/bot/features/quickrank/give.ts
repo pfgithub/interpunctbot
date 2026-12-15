@@ -19,6 +19,7 @@ import { logger } from "../../../observability/log";
 import {
 	button,
 	callOf,
+	code,
 	container,
 	type Ctx,
 	durationFromText,
@@ -129,9 +130,18 @@ type GiveState = {
 	also: string[];
 	timed: boolean;
 	/** given: the roles, and the announcement unless Discord refused it */
-	given?: { roles: RoleId[]; announcement?: MessageId };
+	given?: Given;
+	/** with `given`: Undo took them back (stageOf reads the two) */
 	undone?: boolean;
 };
+type Given = { roles: RoleId[]; announcement?: MessageId };
+
+/** Where the panel is: picking a rank, given (with Undo), or taken back. */
+type Stage = { t: "picking" } | { t: "given" | "undone"; given: Given };
+const stageOf = (s: GiveState): Stage =>
+	s.given
+		? { t: s.undone ? "undone" : "given", given: s.given }
+		: { t: "picking" };
 
 type GiveMsg =
 	| { t: "give"; role: RoleId }
@@ -143,19 +153,20 @@ type GiveMsg =
 const GIVE_TAG = { give: "g", pick: "p", time: "t", undo: "u" } as const;
 
 function renderGive(s: GiveState) {
-	if (s.given) {
-		const given = humanList(roleMentions(s.given.roles), "and");
+	const stage = stageOf(s);
+	if (stage.t !== "picking") {
+		const given = humanList(roleMentions(stage.given.roles), "and");
 		return layout<GiveMsg>([
 			container<GiveMsg>({}, [
 				textBlock(
 					raw(
-						s.undone
+						stage.t === "undone"
 							? `Took ${given} back from <@${s.member}>.`
-							: `Gave <@${s.member}> ${given}.\n-# ${s.given.announcement ? "I posted it under their message." : "Discord didn't let me post it in that channel."}`,
+							: `Gave <@${s.member}> ${given}.\n-# ${stage.given.announcement ? "I posted it under their message." : "Discord didn't let me post it in that channel."}`,
 					),
 				),
 			]),
-			...(s.undone
+			...(stage.t === "undone"
 				? []
 				: [
 						row<GiveMsg>(
@@ -452,11 +463,11 @@ async function announce(
 			})
 		).id;
 	} catch (e) {
-		const code = discordErrorCode(e);
+		const error = discordErrorCode(e);
 		// a reply to a deleted message is an invalid form body
 		if (
-			code !== RESTJSONErrorCodes.InvalidFormBodyOrContentType &&
-			code !== RESTJSONErrorCodes.UnknownMessage
+			error !== RESTJSONErrorCodes.InvalidFormBodyOrContentType &&
+			error !== RESTJSONErrorCodes.UnknownMessage
 		)
 			return refused(e);
 	}
@@ -473,7 +484,7 @@ async function timedRank(
 	if (ms === undefined)
 		return {
 			response: warning(
-				`I can't read \`${typed}\` as a time: try something like \`9:41\` or \`12m 5s\`.`,
+				`I can't read ${code(typed).markdown} as a time: try something like \`9:41\` or \`12m 5s\`.`,
 			),
 		};
 	const fits = (r ? ranksFor(ctx, r) : [])
@@ -483,16 +494,24 @@ async function timedRank(
 		.sort((a, b) => a.time - b.time)[0];
 	return fits
 		? { role: fits.role }
-		: { response: warning(`No timed rank is for a time of \`${typed}\`.`) };
+		: {
+				response: warning(
+					`No timed rank is for a time of ${code(typed).markdown}.`,
+				),
+			};
 }
 
-async function takeBack(ctx: Ctx, s: GiveState): Promise<Response | undefined> {
+async function takeBack(
+	ctx: Ctx,
+	s: GiveState,
+	given: Given,
+): Promise<Response | undefined> {
 	const r = await ranking(ctx);
 	if (!r)
 		return fail(
 			"You need the **Manage Roles** permission or the quickrank role to take ranks back.",
 		);
-	const roles = s.given?.roles ?? [];
+	const roles = given.roles;
 	for (const id of roles) {
 		if (!ctx.guilds.role(r.guildId, id)) continue;
 		const refused = await cantGive(ctx, id, r.isManager);
@@ -507,7 +526,7 @@ async function takeBack(ctx: Ctx, s: GiveState): Promise<Response | undefined> {
 				id,
 				auditReason("Taken back", taker),
 			);
-	const announcement = s.given?.announcement;
+	const announcement = given.announcement;
 	if (!announcement) return undefined;
 	try {
 		await ctx.discord.editText(
@@ -521,10 +540,10 @@ async function takeBack(ctx: Ctx, s: GiveState): Promise<Response | undefined> {
 	} catch (e) {
 		// the announcement was deleted, or the bot can't edit it there any more: the roles
 		// are taken back all the same, and the panel says so
-		const code = discordErrorCode(e);
+		const error = discordErrorCode(e);
 		if (
-			code === RESTJSONErrorCodes.UnknownMessage ||
-			code === RESTJSONErrorCodes.UnknownChannel
+			error === RESTJSONErrorCodes.UnknownMessage ||
+			error === RESTJSONErrorCodes.UnknownChannel
 		)
 			log.debug("announcement gone", { channel: s.channel });
 		else if (refusedForPermission(e))
@@ -576,14 +595,15 @@ export const givePanel = element<GiveState, GiveMsg, InServer>({
 	},
 	render: renderGive,
 	async update(s, msg, ctx) {
+		const stage = stageOf(s);
 		if (msg.t === "undo") {
-			if (!s.given || s.undone) return {};
-			const refused = await takeBack(ctx, s);
+			if (stage.t !== "given") return {};
+			const refused = await takeBack(ctx, s, stage.given);
 			return refused
 				? { response: refused }
 				: { state: { ...s, undone: true } };
 		}
-		if (s.given) return {};
+		if (stage.t !== "picking") return {};
 		let role: RoleId | undefined;
 		if (msg.t === "time") {
 			// the button opens the form; the form's answer comes back here
