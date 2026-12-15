@@ -1,7 +1,7 @@
 // src/lib/edit-interval.ts: a callback rerun on an interval, never two at once.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { setEditInterval } from "../../src/lib/edit-interval";
+import { repeatEdits } from "../../src/lib/edit-interval";
 
 beforeEach(() => {
 	vi.useFakeTimers();
@@ -10,10 +10,10 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
-describe("setEditInterval", () => {
+describe("repeatEdits", () => {
 	it("runs now, then every interval after the run finishes", async () => {
 		let runs = 0;
-		const interval = setEditInterval(async () => {
+		const interval = repeatEdits(async () => {
 			runs++;
 		}, 1000);
 		await vi.advanceTimersByTimeAsync(0);
@@ -27,7 +27,7 @@ describe("setEditInterval", () => {
 
 	it("stops when end() is called during a run", async () => {
 		let runs = 0;
-		const interval = setEditInterval(async () => {
+		const interval = repeatEdits(async () => {
 			runs++;
 			if (runs === 2) interval.end();
 		}, 1000);
@@ -40,7 +40,7 @@ describe("setEditInterval", () => {
 
 	it("a run that throws stops the edits", async () => {
 		let runs = 0;
-		setEditInterval(async () => {
+		repeatEdits(async () => {
 			runs++;
 			throw new Error("Unknown Message");
 		}, 1000);
