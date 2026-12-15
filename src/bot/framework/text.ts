@@ -308,7 +308,7 @@ class TextReplies {
 			case "reply": {
 				const sent = r.tone
 					? await this.marked(r.tone, r.message)
-					: await this.reply("", r.message);
+					: await this.reply("", r.message, this.msg.shouldAlert());
 				await r.onSent?.({
 					channelId: this.msg.channelId,
 					// reply always sends at least the `<@author>,` part
@@ -356,10 +356,13 @@ class TextReplies {
 	/**
 	 * `<@author>, <marker> text`, split at newlines when it's too long. A layout
 	 * gets the same prefix in its first text block and isn't split (its text is limited).
-	 * Returns the ids of the messages sent.
+	 * `alert`: whether it pings the author. Returns the ids of the messages sent.
 	 */
-	private async reply(marker: string, m: View): Promise<string[]> {
-		const alert = this.msg.shouldAlert();
+	private async reply(
+		marker: string,
+		m: View,
+		alert: boolean,
+	): Promise<string[]> {
 		if (isLayout(m)) {
 			const prefix = new Text(
 				`<@${this.msg.authorId}>, ${spaced(marker)}`,
@@ -432,7 +435,10 @@ class TextReplies {
 		m: View,
 	): Promise<string[]> {
 		const [emoji, fallback] = MARKERS[marker];
-		if (this.msg.shouldAlert())
+		// decided once: the reaction and the reply's ping go together, though the 3 s can
+		// pass between them
+		const alert = this.msg.shouldAlert();
+		if (alert)
 			await this.runtime.discord
 				.react(this.msg.channelId, this.msg.id, fallback)
 				// a failed reaction doesn't stop the reply
@@ -443,6 +449,6 @@ class TextReplies {
 		const externalEmoji =
 			perms === undefined ||
 			(perms & P.UseExternalEmojis) === P.UseExternalEmojis;
-		return await this.reply(externalEmoji ? emoji : fallback, m);
+		return await this.reply(externalEmoji ? emoji : fallback, m, alert);
 	}
 }
