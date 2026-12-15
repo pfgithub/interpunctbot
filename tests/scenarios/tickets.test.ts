@@ -450,6 +450,18 @@ describe("tickets", () => {
 		expect(t.discord.channelNamed(s.guild, "Tickets")).toBeUndefined();
 	});
 
+	it("KNOWN BUG: Manage Server alone opens the ticket panel, which makes channels and gives roles access", async () => {
+		const s = await setup({ stored: {} });
+		// a member who manages the server but not its channels or roles
+		const admin = t.discord.createUser("admin");
+		s.guild.addMember(admin, [s.guild.addRole("admins", Perm.ManageGuild)]);
+		const panel = await Panel.open(t.discord, s.config, admin, "ip!ticket");
+		await panel.press("Make one");
+		expect(
+			t.discord.channelNamed(s.guild, "ticket-transcripts"),
+		).toBeDefined();
+	});
+
 	it("Make one for transcripts hides it from everyone, even when the category is public", async () => {
 		const s = await setup({ categoryAccess: "visible", stored: {} });
 		const panel = await Panel.open(
