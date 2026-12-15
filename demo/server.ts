@@ -221,39 +221,62 @@ function outcome(r: StepResult, calls: number): StepOutcome {
 	};
 }
 
-/** The flows in demo/flows/. */
-export function listFlows(): (FlowInfo & { flow: Flow })[] {
-	return fs
-		.readdirSync(FLOWS_DIR)
-		.filter((f) => f.endsWith(".json"))
-		.sort()
-		.flatMap((file) => {
-			let flow: Flow;
-			try {
-				flow = parseFlow(
-					JSON.parse(
-						fs.readFileSync(path.join(FLOWS_DIR, file), "utf8"),
-					),
-					file,
-				);
-			} catch (e) {
-				// a file saved half-edited while the demo runs: leave it out of the list
-				console.error(
-					`demo: skipping ${file}: ${(e as Error).message}`,
-				);
-				return [];
+type FlowFile = FlowInfo & { flow: Flow };
+
+/** One flow file, parsed; undefined (and said on the console) if it doesn't parse. */
+function readFlow(file: string): FlowFile | undefined {
+	let flow: Flow;
+	try {
+		flow = parseFlow(
+			JSON.parse(fs.readFileSync(path.join(FLOWS_DIR, file), "utf8")),
+			file,
+		);
+	} catch (e) {
+		// a file saved half-edited while the demo runs: leave it out of the list
+		console.error(`demo: skipping ${file}: ${(e as Error).message}`);
+		return undefined;
+	}
+	return {
+		file,
+		name: flow.name,
+		...(flow.description ? { description: flow.description } : {}),
+		flow,
+	};
+}
+
+/**
+ * The flows in demo/flows/, as the demo lists them on every state it sends: a file is
+ * read again only when it changed (its modification time), so a flow edited while the
+ * demo runs shows up without reading every file each time.
+ */
+class FlowFiles {
+	private readonly read = new Map<
+		string,
+		{ mtimeMs: number; flow: FlowFile | undefined }
+	>();
+
+	list(): FlowFile[] {
+		const files = fs
+			.readdirSync(FLOWS_DIR)
+			.filter((f) => f.endsWith(".json"))
+			.sort();
+		for (const known of this.read.keys())
+			if (!files.includes(known)) this.read.delete(known);
+		return files.flatMap((file) => {
+			const { mtimeMs } = fs.statSync(path.join(FLOWS_DIR, file));
+			let seen = this.read.get(file);
+			if (seen?.mtimeMs !== mtimeMs) {
+				seen = { mtimeMs, flow: readFlow(file) };
+				this.read.set(file, seen);
 			}
-			return [
-				{
-					file,
-					name: flow.name,
-					...(flow.description
-						? { description: flow.description }
-						: {}),
-					flow,
-				},
-			];
+			return seen.flow ? [seen.flow] : [];
 		});
+	}
+}
+
+/** The flows in demo/flows/, read now. */
+export function listFlows(): FlowFile[] {
+	return new FlowFiles().list();
 }
 
 /** No steps: the default world, to use the server as any of its users. */
@@ -262,6 +285,7 @@ export const PLAYGROUND: Flow = { name: "Playground (no steps)", steps: [] };
 export class Demo {
 	readonly sides: Side[] = [];
 	private flow: Flow = PLAYGROUND;
+	private readonly flowFiles = new FlowFiles();
 	/** the flow's rows: a story's pair is played left side, then right */
 	private rows: Row[] = [];
 	private flowFile?: string;
@@ -526,7 +550,7 @@ export class Demo {
 			users: (this.flow.world?.users ?? DEFAULT_WORLD.users!).map(
 				(u) => u.name,
 			),
-			flows: listFlows().map(({ flow: _f, ...info }) => info),
+			flows: this.flowFiles.list().map(({ flow: _f, ...info }) => info),
 			flow: {
 				...(this.flowFile ? { file: this.flowFile } : {}),
 				name: this.flow.name,
@@ -579,7 +603,9 @@ export class Demo {
 			case "flow": {
 				this.seeking = undefined;
 				// "" is the playground
-				const found = listFlows().find((f) => f.file === m.file);
+				const found = this.flowFiles
+					.list()
+					.find((f) => f.file === m.file);
 				if (found) await this.load(found.flow, found.file);
 				else if (m.file === "") await this.load(PLAYGROUND);
 				break;
