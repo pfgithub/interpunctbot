@@ -410,7 +410,7 @@ Review the diff, merge it into main, deploy. By hand: `nix flake update nixpkgs`
 To move to a newer major: dump (`pg_dump -Fc`), switch the package, restore as in
 "Restoring".
 
-**Backups:** nightly at ~03:17 UTC, `pg_dump` (without `errors` rows) streamed into restic
+**Backups:** nightly at ~03:17 UTC, `pg_dump` streamed into restic
 (encrypted, deduplicated) in the bunny storage zone; daily snapshots are kept for 60 days
 (`backup.pruneOpts`). Check: `restic-interpunct-db snapshots`. The timer silently skips
 while `/var/lib/interpunct-secrets/restic-password` (or `restic-s3-env`) is missing, so check
