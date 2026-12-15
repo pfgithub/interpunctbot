@@ -2,7 +2,14 @@
 // get an answer; log disable and log reset still read the stored setting.
 
 import { loadLoggingEnabled, saveLoggingOff } from "./storage";
-import { command, fail, raw, reply, type Feature } from "../../framework";
+import {
+	callOf,
+	command,
+	fail,
+	raw,
+	reply,
+	type Command,
+} from "../../framework";
 
 const REMOVED = raw(
 	"Logging has been removed from interpunctbot due to discord policy changes. Please disable logging on your server. If you need this functionality, please find a different bot that can provide it or ask me in the support server: <https://interpunct.info/support>",
@@ -28,7 +35,7 @@ const download = command({
 	run: () => fail(REMOVED),
 });
 
-const reset = command({
+const reset: Command = command({
 	name: "log reset",
 	slash: false,
 	text: { aliases: ["resetlog"] },
@@ -49,15 +56,16 @@ const reset = command({
 	async run(ctx) {
 		if (!(await loadLoggingEnabled(ctx.guild.id)))
 			return fail("Logging is not enabled on your server");
+		const off = await callOf(ctx, disable);
 		return fail(
 			raw(
-				"There are no logs to reset: message logging was removed. To turn the old setting off, use `log disable`.",
+				`There are no logs to reset: message logging was removed. To turn the old setting off, use ${off.markdown}.`,
 			),
 		);
 	},
 });
 
-const disable = command({
+const disable: Command = command({
 	name: "log disable",
 	slash: false,
 	docs: {
@@ -103,18 +111,4 @@ const enable = command({
 	run: () => fail(REMOVED),
 });
 
-export const logging: Feature = {
-	name: "logging",
-	commands: [download, reset, disable, enable],
-	docsPages: [
-		{
-			path: "/help/log",
-			title: "Logging (removed)",
-			summary: "Message logging was removed from inter·punct.",
-			short: `{Title|Logging (removed)}
-{Interpunct} no longer keeps a log of your server's messages. Logging was removed because of changes to Discord's policies. If you need a message log, use another bot.
-
-Questions? Ask on the support server: {Link|https://interpunct.info/support}`,
-		},
-	],
-};
+export const commands: Command[] = [download, reset, disable, enable];
