@@ -129,7 +129,7 @@ describe("send", () => {
 			error: {
 				text: {
 					markdown: expect.stringMatching(
-						/^Your message was sent to <#20000000000000001>\.\nIt could not be sent to <#20000000000000002>\./,
+						/^Your message was sent to <#20000000000000001>\.\nIt wasn't sent to <#20000000000000002>: only text channels work\.$/,
 					),
 				},
 			},
