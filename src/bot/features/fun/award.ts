@@ -12,22 +12,26 @@ import {
 	type Ctx,
 } from "../../framework";
 import { fun } from "./requires";
-import { shownName as memberName } from "../../../lib/shown-name";
+import { shownName } from "../../../lib/shown-name";
 
 const log = logger("award");
+
+/** The award's lines are padded so that the name and the award end near these columns. */
+const NAME_COLUMN = 30;
+const AWARD_COLUMN = 43;
 
 /**
  * The name the server shows for someone: their nickname, display name or username; ""
  * if Discord can't say (the award is then padded as for an empty name).
  */
-export async function shownName(
+export async function awardeeName(
 	ctx: Ctx,
 	guildId: GuildId,
 	userId: UserId,
 ): Promise<string> {
 	try {
 		const member = await ctx.discord.member(guildId, userId);
-		if (member) return memberName({ nick: member.nick, ...member.user });
+		if (member) return shownName({ nick: member.nick, ...member.user });
 		return (await ctx.discord.user(userId))?.username ?? "";
 	} catch (e) {
 		// only the padding depends on it: a Discord outage doesn't stop the award
@@ -52,14 +56,14 @@ export const award = command({
 	requires: { ...fun, guild: true },
 	async run(ctx, { user, award: text }) {
 		if (!text) return await docsUsage(ctx, "/help/fun/award");
-		const name = await shownName(ctx, ctx.guild.id, user.id); // requires.guild
+		const name = await awardeeName(ctx, ctx.guild.id, user.id); // requires.guild
 		return reply(
 			raw(
 				`
 **=============== 🏅 =================**
-${" ".repeat(Math.max(30 - name.length, 0))}Congratulations <@${user.id}>,
+${" ".repeat(Math.max(NAME_COLUMN - name.length, 0))}Congratulations <@${user.id}>,
                You have been granted the award:
-${" ".repeat(Math.max(43 - text.length, 0))}**${escapeNoPings(text)}**
+${" ".repeat(Math.max(AWARD_COLUMN - text.length, 0))}**${escapeNoPings(text)}**
             for all your dedication and hard work!
 **===================================**`,
 			),

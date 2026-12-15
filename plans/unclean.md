@@ -219,6 +219,40 @@ a checkers test that couldn't fail. Left:
       `drawPlayerGrid`; battleship's `Seen` has `won?`/`reason?` that are one result, and
       `axisOf` reads any mode but "x" as "y".
 
+## Left after B's full pass (fun, styles, panels, help)
+
+B read every file of `src/bot/features/{fun,styles,panels,help}` and their tests:
+`fun.test.ts`, `styles.test.ts`, `help-panel.test.ts`, `panel-buttons.test.ts`,
+`panels-wire.test.ts` and the unit tests in `tests/unit/features` (`fun`, `panels`,
+`panel-builder`, `styles-samples`). Fixed: award's two `shownName`s, the unused
+parameter of the joke `notFound`, minesweeper's group check, the limits written as 25,
+2000 and 4000, the styles selects' kind as any string, the styles panel's stored counts
+without a check, a preview's role button with no role (KNOWN BUG, then fixed), and two
+fixed sleeps in the tests (styles, panels-wire). Left:
+
+- **Framework (D):**
+    - `MAX_LABEL` (80) is in `framework/limits.ts` but not exported, so
+      `panels/panel.ts` defines its own.
+    - Discord's 100-character limit on a select option's label and value and on an
+      autocomplete suggestion's name has no constant: `help/panel.ts` and
+      `panels/builder-view.ts` write `100`.
+    - The help panel's Share casts its container to `Block<never>`
+      (`sharedLayout`): the share leaves out every button, but the type still carries
+      the panel's messages.
+- **No stored-state check:** the `/panel` builder (its state holds a design) and the help
+  panel (`Page` is a union) are elements without `state:`. The help panel looks up a
+  stored category id with `HELP_CATEGORIES.find(...)!`, so a help message stored before a
+  category's id changed fails to render, and it has no `home` to redraw from.
+- **Smaller:**
+    - `fun/tools.ts` `color` takes any word as a hex code and builds the image URL by hand.
+    - `fun/jokes.ts` `load` ignores every error deleting the command message, not only a
+      missing permission.
+    - `panels/panel.ts` `urlProblem` shows the URL parser's exception text to the member.
+    - `styles/errors.ts` makes a user `"0" as UserId` to stand for "someone without
+      Manage Server".
+    - `panels/builder.ts`' `decode` and `editPicked` cast to `BuilderMsg` and to a
+      per-message handler type: a correlated union TypeScript can't follow.
+
 # Confirmation pass
 
 Surely once all of these are fixed there will be many more code uncleanliness issues to find. This could go on forever but eventually we will reach diminishing returns, at which point it is time to stop.

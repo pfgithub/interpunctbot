@@ -8,6 +8,7 @@ import {
 	urlProblem,
 	type SavedPanel,
 } from "../../../src/bot/features/panels/panel";
+import { roleError } from "../../../src/bot/features/panels/buttons";
 import { fakeGuildState, testCtx } from "../test-ctx";
 import { guildPayload, role } from "../framework/guild-payload";
 import { asRoleId } from "../ids";
@@ -112,6 +113,28 @@ describe("panelMessage", () => {
 		expect(ids(panelMessage(owner, panel, "preview"))).toContain(
 			"ERROR_PERMS|bot|16",
 		);
+	});
+});
+
+describe("a preview's role button with no role (a saved panel of the old editor)", () => {
+	it("gets the bare ERROR_PERMS id, which says the role can't be given", () => {
+		const panel: SavedPanel = {
+			rows: [
+				[
+					{
+						color: "accept",
+						label: "Get",
+						action: { kind: "role" },
+					},
+				],
+			],
+		};
+		const ctx = testCtx({ guilds: guilds(), userId: "5", roles: ["11"] });
+		expect(ids(panelMessage(ctx, panel, "preview"))).toEqual([
+			"ERROR_PERMS",
+		]);
+		// pressing it answers with the reason that names no role
+		expect(roleError.parse([])).toEqual({});
 	});
 });
 

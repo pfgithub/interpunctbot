@@ -3,6 +3,7 @@
 import {
 	emoji,
 	markup,
+	MAX_CONTENT,
 	mention,
 	noAnswer,
 	raw,
@@ -31,14 +32,16 @@ a code block without a language
 + an added line
 \`\`\``;
 
-/** Filler paragraphs, cut at a word so the whole message stays under 2000 characters. */
+/** Filler paragraphs, cut at a word to fit in `room` characters with " The end." after. */
 function longText(room: number): string {
 	const sentence =
 		"This paragraph is filler that shows how a long message wraps, how far apart its lines are, and where Discord puts the edges of the text. ";
 	const paragraph = sentence.repeat(4).trim();
 	let text = [paragraph, paragraph, paragraph, paragraph].join("\n\n");
-	if (text.length > room) text = text.slice(0, text.lastIndexOf(" ", room));
-	return text + " The end.";
+	const end = " The end.";
+	if (text.length + end.length > room)
+		text = text.slice(0, text.lastIndexOf(" ", room - end.length));
+	return text + end;
 }
 
 const markdownSamples: [string, string][] = [
@@ -76,11 +79,12 @@ export const markdownTopic: Topic = {
 		const head = sampleLabel(
 			"markdown",
 			n + 1,
-			"a long message, near 2000 characters",
+			`a long message, near ${MAX_CONTENT} characters`,
 		);
 		await postSample(
 			ctx,
-			sample(head, longText(2000 - head.markdown.length - 20)),
+			// the label, a newline and the filler
+			sample(head, longText(MAX_CONTENT - head.markdown.length - 1)),
 		);
 		return noAnswer;
 	},

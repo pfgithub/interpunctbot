@@ -19,7 +19,7 @@ import { fun } from "./requires";
 import { sleep } from "../../../lib/sleep";
 
 /** A joke: a fake "command not found" that points to the other one. */
-function notFound(name: string, other: string, otherCommand: () => Command) {
+function notFound(name: string, otherCommand: () => Command) {
 	return command({
 		name,
 		slash: false,
@@ -39,8 +39,8 @@ function notFound(name: string, other: string, otherCommand: () => Command) {
 	});
 }
 
-export const botdev: Command = notFound("botdev", "notdev", () => notdev);
-export const notdev: Command = notFound("notdev", "botdev", () => botdev);
+export const botdev: Command = notFound("botdev", () => notdev);
+export const notdev: Command = notFound("notdev", () => botdev);
 
 export const load = command({
 	name: "load",

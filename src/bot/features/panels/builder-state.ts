@@ -1,6 +1,6 @@
 // The /panel builder's state and messages, and the limits it keeps to.
 
-import type { Design } from "../../framework";
+import { MAX_CONTENT, type Design } from "../../framework";
 import type { ChannelId, MessageId } from "../../../lib/snowflake";
 import type { ButtonColor, PanelButton } from "./panel";
 
@@ -8,7 +8,8 @@ import type { ButtonColor, PanelButton } from "./panel";
 export const ROW_WIDTH = 5;
 /** The builder holds its preview too: 4 rows of 5 keep it under Discord's 40 components. */
 export const MAX_BUTTONS = 20;
-export const MAX_TEXT = 2000;
+/** The plain text above the buttons: a message's content. */
+export const MAX_TEXT = MAX_CONTENT;
 /** the emoji menu: 24 emojis and "No emoji" */
 export const MAX_EMOJIS = 24;
 export const NONE = "none";
