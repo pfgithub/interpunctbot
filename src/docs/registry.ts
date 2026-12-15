@@ -6,6 +6,7 @@
 import { env } from "../env";
 import { log } from "../observability/log";
 import { confirmMarkup } from "./markup/functions";
+import { renderMarkup } from "./markup/parse";
 
 /** A command's hand-written example: what a member types and what the bot answers, or a whole example in docs markup. */
 type CommandExample = { in: string; out: string } | { custom: string };
@@ -138,17 +139,65 @@ export class DocsRegistry {
 				this.bySlashPath.set(cmd.slashPath.join(" "), cmd);
 			}
 		}
-		// outside production a page with an unknown function or wrong arguments stops the
-		// bot at startup
-		if (!env.production)
-			for (const page of pages) {
-				confirmMarkup(page.body);
-				if (page.more !== undefined) confirmMarkup(page.more);
-				confirmMarkup(page.summaries.title);
-				confirmMarkup(page.summaries.usage);
-				confirmMarkup(page.summaries.description);
-			}
+		// outside production a page with an unknown function or wrong arguments, or one that
+		// refers to a page or command that doesn't exist, stops the bot at startup
+		if (!env.production) {
+			const problems: string[] = [];
+			for (const page of pages)
+				for (const markup of [
+					page.body,
+					page.more ?? "",
+					page.summaries.title,
+					page.summaries.usage,
+					page.summaries.description,
+				]) {
+					confirmMarkup(markup);
+					for (const problem of this.missingReferences(markup))
+						problems.push(`${page.path}: ${problem}`);
+				}
+			if (problems.length)
+				throw new Error(
+					"docs refer to what doesn't exist:\n" + problems.join("\n"),
+				);
+		}
 		log.info("All docs pages loaded", { docs: this.pageMap.size });
+	}
+
+	/** The pages and commands `markup` refers to that don't exist, one line each. */
+	private missingReferences(markup: string): string[] {
+		const missing: string[] = [];
+		renderMarkup(markup, {
+			text: () => "",
+			call: (fn, args) => {
+				const first = args[0]?.raw ?? "";
+				if (
+					(fn === "LinkDocs" || fn === "LinkSummary") &&
+					!this.page(first)
+				)
+					missing.push(`links to a missing page ${first}`);
+				if (
+					fn === "CmdSummary" &&
+					this.commandPath(first) === undefined
+				)
+					missing.push(
+						`summarises a command with no page "${first}"`,
+					);
+				if (fn === "Command" && !this.namesCommand(first))
+					missing.push(
+						`refers to a command that doesn't exist "${first}"`,
+					);
+				return "";
+			},
+		});
+		return missing;
+	}
+
+	/** Whether `text`'s leading words (`purge 5`) are a command's name. */
+	private namesCommand(text: string): boolean {
+		const words = text.trim().split(/\s+/);
+		for (let n = words.length; n > 0; n--)
+			if (this.command(words.slice(0, n).join(" "))) return true;
+		return false;
 	}
 
 	page(path: string): DocsPage | undefined {

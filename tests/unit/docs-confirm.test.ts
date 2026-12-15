@@ -1,6 +1,6 @@
 // Outside production the docs registry checks every page's markup when it is built
-// (src/docs/registry.ts DocsRegistry): a page with an unknown docs function stops the bot
-// at startup.
+// (src/docs/registry.ts DocsRegistry): a page with an unknown docs function, or one that
+// links to a page or names a command that doesn't exist, stops the bot at startup.
 
 import { describe, expect, it } from "vitest";
 import { DocsRegistry, webPage } from "../../src/docs/registry";
@@ -22,6 +22,21 @@ describe("the docs registry", () => {
 		);
 		expect(() => new DocsRegistry([good, bad], [])).toThrow(
 			"dg function {NoSuchFunction} not found",
+		);
+	});
+
+	it("throws on a link to a missing page or a reference to a missing command", () => {
+		const linking = webPage(
+			"/test/links",
+			"Links",
+			"A page.",
+			"{LinkDocs|/test/nowhere}\n{CmdSummary|nosuch}\nUse {Command|nosuch thing}.",
+		);
+		expect(() => new DocsRegistry([linking], [])).toThrow(
+			"docs refer to what doesn't exist:\n" +
+				"/test/links: links to a missing page /test/nowhere\n" +
+				'/test/links: summarises a command with no page "nosuch"\n' +
+				'/test/links: refers to a command that doesn\'t exist "nosuch thing"',
 		);
 	});
 

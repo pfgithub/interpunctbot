@@ -2,18 +2,18 @@
 // (tests/scenarios/help-drift.test.ts, through tests/harness/dump-docs.cjs) and the website
 // build (src/docs/sitegen.ts) both fail on any of these, so help can't fall behind the code:
 // - every command, text or slash, has a help entry (a page, or a pageless one documented on one)
-// - every link between help pages leads to a page that exists
 // - every page's short part fits one help panel in Discord (SHORT_LIMIT)
 // - every settings area a page names exists
 // - every command has an example, and every example flow names a command that exists
 // - /help's categories (src/bot/features/help/catalog.ts) list pages and commands that
 //   exist, fit help's jump menu (25 choices), and each fits a row of Open buttons
+// Links between pages and references to commands are checked when the docs are built
+// (src/docs/registry.ts DocsRegistry).
 
 import fs from "fs";
 import path from "path";
 import { markupToDiscord } from "./markup/discord";
 import { exampleProblems } from "./example-check";
-import { renderMarkup } from "./markup/parse";
 import type { DocsRegistry } from "./registry";
 import type { SlashNodes } from "./site/pages";
 import { appPath } from "../paths";
@@ -47,22 +47,6 @@ function slashCommandNames(registered: SlashNodes): string[] {
 		if (node.type === undefined || node.type === 1)
 			walk(name, node as SlashNode);
 	return names;
-}
-
-/** The docs pages a page's text links to, and the commands it summarises. */
-function links(dg: string): { pages: string[]; commands: string[] } {
-	const pages: string[] = [];
-	const commands: string[] = [];
-	renderMarkup(dg, {
-		text: () => "",
-		call(fn, args) {
-			const first = args[0]?.raw ?? "";
-			if (fn === "LinkDocs" || fn === "LinkSummary") pages.push(first);
-			else if (fn === "CmdSummary") commands.push(first.toLowerCase());
-			return "";
-		},
-	});
-	return { pages, commands };
 }
 
 /** The command each example flow names. */
@@ -104,17 +88,6 @@ export function helpDrift(
 	const render = { slash: true, prefix: "ip!", atme: "@inter·punct" };
 	for (const page of docs.pages()) {
 		const docsPath = page.path;
-		for (const text of [page.body, page.more ?? ""]) {
-			const { pages, commands } = links(text);
-			for (const p of pages)
-				if (!docs.page(p))
-					problems.push(`${docsPath}: links to a missing page ${p}`);
-			for (const c of commands)
-				if (docs.commandPath(c) === undefined)
-					problems.push(
-						`${docsPath}: summarises a command with no page "${c}"`,
-					);
-		}
 		const length = markupToDiscord(docs, page.body, render).length;
 		if (length > SHORT_LIMIT)
 			problems.push(
