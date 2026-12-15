@@ -126,17 +126,11 @@ function message(
 	return { message: view };
 }
 
-async function emojisOf(ctx: GuildCtx, guildId: GuildId): Promise<Emoji[]> {
-	const ids = ctx.guilds.emojiIds(guildId).slice(0, MAX_EMOJIS);
-	const found = await Promise.all(
-		ids.map(async (id) => {
-			const e = await ctx.discord
-				.emoji(guildId, id)
-				.catch(() => undefined);
-			return e ? { id: e.id, name: e.name } : undefined;
-		}),
-	);
-	return found.flatMap((e) => (e ? [e] : []));
+function emojisOf(ctx: GuildCtx, guildId: GuildId): Emoji[] {
+	return ctx.guilds
+		.emojis(guildId)
+		.slice(0, MAX_EMOJIS)
+		.map((e) => ({ id: e.id, name: e.name }));
 }
 
 export async function stateOf(
@@ -159,7 +153,7 @@ export async function stateOf(
 		text: "",
 		buttons: [],
 		channel: ctx.channelId,
-		emojis: await emojisOf(ctx, guildId),
+		emojis: emojisOf(ctx, guildId),
 		saved: [
 			...(await listed(SERVER_PANEL, guildId)),
 			...(await listed(MEMBER_PANEL, ctx.user.id)),

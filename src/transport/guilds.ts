@@ -430,11 +430,6 @@ export class GuildState {
 		return g ? [...g.roles].map(([id, r]) => ({ id, ...r })) : [];
 	}
 
-	/** The guild's custom emoji ids (none if the guild isn't known). */
-	emojiIds(guildId: GuildId): string[] {
-		return [...(this.guilds.get(guildId)?.emojis.keys() ?? [])];
-	}
-
 	/** The guild's custom emojis (none if the guild isn't known). */
 	emojis(guildId: GuildId): EmojiView[] {
 		return [...(this.guilds.get(guildId)?.emojis ?? [])].map(([id, e]) => ({
