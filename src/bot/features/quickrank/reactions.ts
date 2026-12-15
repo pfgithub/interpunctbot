@@ -23,6 +23,8 @@ import {
 	splitByHas,
 } from "./grant";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
+import { shownName } from "../../../lib/shown-name";
+import type { RoleId, UserId } from "../../../lib/snowflake";
 
 const CONFIRM = "✅";
 const CONFIRM_WITHIN_MS = 60 * 1000;
@@ -173,7 +175,11 @@ async function giveConfirmed(
 	);
 	const asRanker = {
 		...ctx,
-		user: { id: ranker.id, roles: ranker.member.roles },
+		// the reaction's member, from Discord's payload: branded here
+		user: {
+			id: ranker.id as UserId,
+			roles: ranker.member.roles as RoleId[],
+		},
 	};
 	for (const role of ranked) {
 		if (role.deleted) return fail(raw(":x: Role not found."));
@@ -195,10 +201,11 @@ async function giveConfirmed(
 	await giveRoles(ctx, guildId, member, roles.give, {
 		id: ranker.id,
 		// the name the server shows
-		name:
-			ranker.member.nick ??
-			ranker.member.user.global_name ??
-			ranker.member.user.username,
+		name: shownName({
+			nick: ranker.member.nick,
+			globalName: ranker.member.user.global_name,
+			username: ranker.member.user.username,
+		}),
 	});
 	return rankAnnouncement(ctx, {
 		guildId,

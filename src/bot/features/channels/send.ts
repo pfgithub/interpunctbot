@@ -4,15 +4,17 @@ import { ChannelType } from "discord-api-types/v10";
 import { humanList, stripMentions } from "../../../lib/text";
 import {
 	arg,
+	beforeCommand,
 	callOf,
+	code,
 	command,
 	fail,
+	loadCommandPrefix,
 	raw,
 	reply,
 	type Command,
 	type Ctx,
 } from "../../framework";
-import { beforeCommand, code, loadCommandPrefix } from "../../framework/naming";
 
 // a channel's type as a number: what the guild state holds
 const TEXT_CHANNEL: number = ChannelType.GuildText;

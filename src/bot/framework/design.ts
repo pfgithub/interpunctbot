@@ -11,29 +11,15 @@ import { deflateRawSync, inflateRawSync } from "node:zlib";
 import type { Text } from "./markup";
 import type { Block, InnerBlock, Layout, Media } from "./layout";
 import type { Button } from "./message";
+import { DESIGN_PREFIX, SLOT_ID, SLOTS, type SlotName } from "./design-code";
 
-const DESIGN_PREFIX = "ipd1.";
+export { SLOTS, type SlotName };
+
 /** where the editor is (the demo opens its own) */
 const EDITOR_URL = "https://interpunct.info/editor";
 
 /** a code inflates to at most this much JSON */
 const MAX_JSON = 64 * 1024;
-
-/**
- * The bot's own parts that a design can place, as blocks in the editor: a row holding one
- * button whose custom_id names the block. The bot puts its part there; a part the design
- * doesn't place goes at the end. `row` is one of a posted message's own rows, as Edit
- * message gives it (role buttons, a ticket's Close and rank menu), in order.
- */
-export const SLOTS = {
-	ticket: "Close and Claim",
-	rank: "Rank menu",
-	open: "Open a ticket",
-	buttons: "Role buttons",
-	row: "inter·punct's buttons",
-} as const;
-export type SlotName = keyof typeof SLOTS;
-const SLOT_ID = "ipslot:";
 
 type SlotButton = { type: 2; style: 2; label: string; custom_id: string };
 

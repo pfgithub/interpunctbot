@@ -2,20 +2,15 @@
 // the privacy policy and terms, the update notes, and the permission and help error pages.
 // In docs markup (DG).
 
-import type { DocsPage } from "../../framework";
+import { docsPage, errorPage, type DocsPage } from "../../framework";
 
-type ErrorPage = Extract<DocsPage, { error: unknown }>["error"];
-
+/** A guide page: its path, title, summary and text. */
 export const page = (
 	path: string,
 	title: string,
 	summary: string,
 	body: string,
-): DocsPage => ({ path, title, summary, short: body });
-export const errorPage = (path: string, error: ErrorPage): DocsPage => ({
-	path,
-	error,
-});
+): DocsPage => docsPage({ path, title, summary, short: body });
 
 // Quoted in the privacy policy: where the bot and its data are hosted.
 const HOSTING = "Hetzner in Helsinki, Finland (EU)";

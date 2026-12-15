@@ -119,7 +119,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/arg/number/not-found",
     "/arg/role",
     "/arg/role/multiple-found",
-    "/arg/role/multiple-found-fuzzy",
     "/arg/role/not-found",
     "/arg/user",
     "/arg/user/not-found",

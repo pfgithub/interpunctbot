@@ -1,8 +1,8 @@
 // The logging topic page (in docs markup, DG).
 
-import type { DocsPage } from "../../framework";
+import { docsPage } from "../../framework";
 
-export const loggingPage: DocsPage = {
+export const loggingPage = docsPage({
 	path: "/help/log",
 	title: "Logging (removed)",
 	summary: "Message logging was removed from inter·punct.",
@@ -10,4 +10,4 @@ export const loggingPage: DocsPage = {
 {Interpunct} no longer keeps a log of your server's messages. Logging was removed because of changes to Discord's policies. If you need a message log, use another bot.
 
 Questions? Ask on the support server: {Link|https://interpunct.info/support}`,
-};
+});

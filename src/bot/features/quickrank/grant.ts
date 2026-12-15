@@ -18,10 +18,11 @@ import {
 import { humanList, plural } from "../../../lib/text";
 import { withAlsoGiven } from "./ranks";
 import type { QuickrankConfig } from "./storage";
+import { shownName } from "../../../lib/shown-name";
 
 /** The name the server shows for a member: nickname, else global name, else username. */
 function displayName(member: GuildMember): string {
-	return member.nick ?? member.user.globalName ?? member.user.username;
+	return shownName({ nick: member.nick, ...member.user });
 }
 
 /** Whether the member has the quickrank role (`managerRole`). */

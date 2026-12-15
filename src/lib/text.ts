@@ -44,7 +44,17 @@ export function truncate(text: string, max: number): string {
 	return text.length > max ? text.substring(0, max - 1) + "…" : text;
 }
 
+/** The first line that has text, cut to `max` characters ("…" at the end if cut); "" if none. */
+export function firstLine(text: string, max = 120): string {
+	return truncate(text.split("\n").find((l) => l.trim()) ?? "", max);
+}
+
 /** `word` for 1, its plural (`word` + "s" unless given) for any other count. */
 export function plural(n: number, word: string, many = word + "s"): string {
 	return n === 1 ? word : many;
+}
+
+/** The id of a custom emoji written as Discord's markup, `<:name:id>` or `<a:name:id>`. */
+export function customEmojiId(markup: string): string | undefined {
+	return /^<a?:\w*:(\d+)>$/.exec(markup)?.[1];
 }

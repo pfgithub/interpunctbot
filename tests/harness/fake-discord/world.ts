@@ -32,6 +32,12 @@ export const DEFAULT_EVERYONE =
 	P.CreateInstantInvite |
 	P.ChangeNickname;
 
+/** What an id names, for redact() and the demo: its kind and readable name. */
+export type FakeName = {
+	kind: "user" | "role" | "channel" | "dm" | "emoji" | "guild";
+	name: string;
+};
+
 export type FakeUser = {
 	id: string;
 	username: string;
@@ -132,7 +138,7 @@ export class FakeGuild {
 		id?: string,
 	) {
 		this.id = id ?? snowflake();
-		discord.names.set(this.id, `guild:${name}`);
+		discord.names.set(this.id, { kind: "guild", name });
 		this.roles.push({
 			id: this.id,
 			name: "@everyone",
@@ -162,7 +168,7 @@ export class FakeGuild {
 			position: this.roles.length,
 		};
 		this.roles.push(role);
-		this.discord.names.set(role.id, `role:${name}`);
+		this.discord.names.set(role.id, { kind: "role", name });
 		if (this.delivered)
 			this.discord.dispatch("GUILD_ROLE_CREATE", {
 				guild_id: this.id,
@@ -232,7 +238,7 @@ export class FakeGuild {
 		};
 		this.channels.push(channel);
 		this.discord.channels.set(channel.id, channel);
-		this.discord.names.set(channel.id, `channel:${name}`);
+		this.discord.names.set(channel.id, { kind: "channel", name });
 		if (this.delivered)
 			this.discord.dispatch("CHANNEL_CREATE", channelToApi(channel));
 		return channel;
