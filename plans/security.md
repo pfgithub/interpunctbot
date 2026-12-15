@@ -10,7 +10,7 @@ The process that parses untrusted input never has the token. A bot compromise th
 - **bot** (user `interpunct`, no access to the token file or the edge's `/proc`): all command and parsing code. It can't talk to Discord except through the edge.
 - **The REST proxy is a policy layer** (`src/edge/policy.ts`), so a compromised bot still can't do everything the token allows:
     - a route allowlist: the route table (`src/lib/discord-routes.ts`), which is also the only way the bot calls Discord (`src/transport/discord-rest.ts`), so it lists exactly the routes features use (messages, reactions, the channel, role and member edits features need, interactions, application commands for the startup sync). Everything else is refused (e.g. `PATCH /users/@me`, `DELETE /guilds/:id`, application edits);
-    - mentions: `parse: ["roles"]` is refused (role pings name their roles), and pings of `@everyone` or a role are capped per channel per hour: over the cap the message goes out without the ping;
+    - mentions: `parse: ["roles"]` is refused (role pings name their roles), and pings of `@everyone` or a role (in the content or a components v2 message's text) are capped per channel per hour: over the cap the message goes out without the ping. A file upload's message is checked in its `payload_json`; any other form field is refused, since Discord would read it unchecked;
     - refused requests go to metrics and alerts, never message content.
 - Interaction responses use interaction tokens (`/interactions/:id/:token/callback`, `/webhooks/:app/:token`), which work without the bot token; the edge forwards them.
 - Keep the edge small, with few dependencies, pinned and audited: if it is compromised, the attacker has the token.
