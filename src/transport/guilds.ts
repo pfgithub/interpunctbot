@@ -165,8 +165,13 @@ export class GuildState {
 	private botId?: string;
 	private appId?: string;
 
-	/** What joins and removals trigger (set by src/bot/app.ts; nothing until then). */
-	events: GuildEvents = { joined: () => {}, left: () => {} };
+	/** What joins and removals trigger (listen): src/bot/app.ts's, once the bot starts. */
+	private readonly listeners: GuildEvents[] = [];
+
+	/** Calls `events` on every join and removal from now on. */
+	listen(events: GuildEvents): void {
+		this.listeners.push(events);
+	}
 
 	constructor(core: Core) {
 		this.listenToGuilds(core);
@@ -198,7 +203,7 @@ export class GuildState {
 			}
 			if (!this.guilds.has(data.id)) return;
 			this.forget(data.id);
-			this.events.left(data.id);
+			for (const l of this.listeners) l.left(data.id);
 		});
 	}
 
@@ -219,7 +224,7 @@ export class GuildState {
 			}
 		for (const g of data.guilds)
 			this.guilds.set(g.id, emptyGuild(shardId, false));
-		for (const id of gone) this.events.left(id);
+		for (const id of gone) for (const l of this.listeners) l.left(id);
 	}
 
 	/** A guild's full state; a join if its shard didn't have it. */
@@ -238,7 +243,9 @@ export class GuildState {
 		this.guilds.set(data.id, g);
 		for (const c of data.channels ?? []) this.setChannel(data.id, c);
 		for (const t of data.threads ?? []) this.setChannel(data.id, t);
-		if (!known) this.events.joined(data.id, data.member_count);
+		if (!known)
+			for (const l of this.listeners)
+				l.joined(data.id, data.member_count);
 	}
 
 	/** Roles, the member count, and the bot's own roles. */
