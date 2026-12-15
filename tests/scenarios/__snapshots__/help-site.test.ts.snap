@@ -383,7 +383,7 @@ inter·punct:
 you:
   ip!lists list
 inter·punct:
-  @you, **Lists**:
+  @you, **Custom commands**:
   > maths: <https://pastebin.com/AbCd1234>"
 `;
 
