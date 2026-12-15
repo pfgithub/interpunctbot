@@ -32,6 +32,7 @@ import {
 	type Response,
 } from "../../framework";
 import { plural } from "../../../lib/text";
+import { repeatEdits } from "../../../lib/repeat-edits";
 
 const log = logger("purge");
 
@@ -196,32 +197,24 @@ async function deleteLast(
 	);
 	let deleted = recent.length;
 
-	let done = false;
-	let timer: NodeJS.Timeout | undefined;
-	const showProgress = async () => {
-		try {
-			await ctx.discord.edit(
+	// a progress message that can't be edited (gone) stops the edits
+	const edits = repeatEdits(
+		() =>
+			ctx.discord.edit(
 				channel,
 				progress.id,
 				message(raw(progressText(deleted, toDelete.length))),
-			);
-		} catch (e) {
-			// the message is gone or can't be edited: stop updating it
-			log.warn("updating the progress failed", { err: e });
-			return;
-		}
-		if (!done)
-			timer = setTimeout(() => void showProgress(), PROGRESS_EVERY_MS);
-	};
-	timer = setTimeout(() => void showProgress(), PROGRESS_EVERY_MS);
+			),
+		PROGRESS_EVERY_MS,
+		PROGRESS_EVERY_MS,
+	);
 	try {
 		for (const m of old) {
 			await ctx.discord.deleteMessages(channel, [m.id]);
 			deleted++;
 		}
 	} finally {
-		done = true;
-		clearTimeout(timer);
+		edits.end();
 	}
 	// the messages are gone either way: a progress message that can't be deleted is left
 	await ctx.discord

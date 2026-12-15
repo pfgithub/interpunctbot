@@ -121,8 +121,10 @@ export class EdgeGateway extends EventEmitter<EdgeGatewayEvents> {
 	connect(intents: number): Promise<void> {
 		const dir = env.edgeSocketDir;
 		if (!dir)
-			throw new Error(
-				"INTERPUNCT_EDGE_SOCKET_DIR is not set: the bot only connects through the edge (src/edge)",
+			return Promise.reject(
+				new Error(
+					"INTERPUNCT_EDGE_SOCKET_DIR is not set: the bot only connects through the edge (src/edge)",
+				),
 			);
 		const sock = net.connect(edgeSocketPath(dir, "gateway"));
 		sock.setEncoding("utf8");

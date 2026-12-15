@@ -46,15 +46,18 @@ const general = guild.addChannel("general");
 const member = discord.createUser("member");
 guild.addMember(member);
 discord.deliverGuild(guild);
-// give the bot a moment to process GUILD_CREATE
-await new Promise((r) => setTimeout(r, 1000));
 
-const start = discord.mark();
-discord.userSends(general, member, "ip!help");
-const reply = await discord.waitForBotMessage(general, {
-	after: start,
-	timeout: +timeoutS * 1000,
-});
+// a deployed bot sends no test events, so nothing says when it has read GUILD_CREATE: ask
+// again until it answers (the overall timer above ends the wait)
+const ASK_AGAIN_MS = 2000;
+let reply: Awaited<ReturnType<typeof discord.waitForBotMessage>> | undefined;
+while (!reply) {
+	const start = discord.mark();
+	discord.userSends(general, member, "ip!help");
+	reply = await discord
+		.waitForBotMessage(general, { after: start, timeout: ASK_AGAIN_MS })
+		.catch(() => undefined);
+}
 console.log(
 	"smoke: bot answered ip!help:",
 	JSON.stringify(discord.redact(reply.body?.content ?? "")).slice(0, 200),

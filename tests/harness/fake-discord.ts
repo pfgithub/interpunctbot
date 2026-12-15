@@ -47,6 +47,7 @@ import {
 	DiscordError,
 	HeldResponses,
 	LOADING,
+	mentionRules,
 	type FakeRoute,
 	type InteractionReply,
 	type OutsideRoute,
@@ -186,6 +187,32 @@ export class FakeDiscord extends EventEmitter {
 	 * a message's media item with that URL comes back with, as content_scan_metadata.
 	 */
 	readonly contentScan = new Map<string, number>();
+	/** Shards whose identify gets no READY (the session never starts); for tests that need it. */
+	withholdReady = new Set<number>();
+	/** The bot's DM channel with each user, by user id. */
+	readonly dmChannels = new Map<string, FakeChannel>();
+	/** Responses to interactions, keyed by interaction id, in order. */
+	readonly interactionResponses = new Map<string, InteractionReply[]>();
+	/** Component/modal interactions: the message they were triggered from. */
+	interactionMessages = new Map<string, FakeMessage>();
+	/** When each interaction was dispatched (for the 3 s initial-response limit). */
+	interactionCreatedAt = new Map<string, number>();
+
+	/**
+	 * Store interaction replies as messages, as Discord does: the reply (type 4, or the
+	 * "thinking…" message of a type 5 that `@original` edits fill in) and each followup
+	 * become messages in the channel, with `interaction_metadata`. Ephemeral ones (flag 64)
+	 * are seen only by the user who interacted (`ephemeralFor`), get no gateway events and
+	 * aren't readable over the channel routes. Off by default: the tests read responses
+	 * from `interactionResponses`. The demo and flows (demo/) turn it on.
+	 */
+	storeInteractionReplies = false;
+	/** Interaction id -> its reply message (storeInteractionReplies). */
+	readonly replyMessages = new Map<string, FakeMessage>();
+	/** Ephemeral message id -> the only user who sees it (storeInteractionReplies). */
+	readonly ephemeralFor = new Map<string, string>();
+	/** Message id -> the allowed_mentions it was sent or last edited with. */
+	allowedMentions = new Map<string, APIAllowedMentions>();
 	/** Messages delivered to the bot and not yet handled, for barrier(). */
 	private readonly handling: MessageHandling = new MessageHandling(
 		(channelId) => this.gateway.messageCreatePending(channelId),
@@ -251,9 +278,6 @@ export class FakeDiscord extends EventEmitter {
 		this.wss.close();
 		await new Promise<void>((r) => this.server.close(() => r()));
 	}
-
-	/** Shards whose identify gets no READY (the session never starts); for tests that need it. */
-	withholdReady = new Set<number>();
 
 	/** Drops every gateway connection, as a network failure would; the shards reconnect. */
 	dropGateway(): void {
@@ -364,27 +388,13 @@ export class FakeDiscord extends EventEmitter {
 			guild && !m.webhook_id ? guild.members.get(m.author.id) : undefined;
 		const { deleted: _d, reactions, ...rest } = m;
 		// like Discord: the users the content mentions (with their member, in a guild) and the
-		// roles
+		// roles, unless the message lists them itself
 		const mentions = m.mentions.length
 			? m.mentions
-			: [
-					...new Set(
-						[...m.content.matchAll(/<@!?(\d+)>/g)].map(
-							(x) => x[1]!,
-						),
-					),
-				]
-					.map((id) => guild?.members.get(id))
-					.filter((mm) => mm !== undefined)
-					.map((mm) => ({
-						...mm.user,
-						member: { ...memberToApi(mm), user: undefined },
-					}));
+			: mentionedMembers(m.content, guild);
 		const mentionRoles = m.mention_roles.length
 			? m.mention_roles
-			: [...m.content.matchAll(/<@&(\d+)>/g)]
-					.map((x) => x[1])
-					.filter((id) => guild?.roles.some((r) => r.id === id));
+			: mentionedRoles(m.content, guild);
 		return {
 			...rest,
 			components: this.withScan(rest.components),
@@ -457,30 +467,6 @@ export class FakeDiscord extends EventEmitter {
 		return msg;
 	}
 
-	readonly dmChannels = new Map<string, FakeChannel>();
-	/** Responses to interactions, keyed by interaction id, in order. */
-	readonly interactionResponses = new Map<string, InteractionReply[]>();
-	/** Component/modal interactions: the message they were triggered from. */
-	interactionMessages = new Map<string, FakeMessage>();
-	/** When each interaction was dispatched (for the 3 s initial-response limit). */
-	interactionCreatedAt = new Map<string, number>();
-
-	/**
-	 * Store interaction replies as messages, as Discord does: the reply (type 4, or the
-	 * "thinking…" message of a type 5 that `@original` edits fill in) and each followup
-	 * become messages in the channel, with `interaction_metadata`. Ephemeral ones (flag 64)
-	 * are seen only by the user who interacted (`ephemeralFor`), get no gateway events and
-	 * aren't readable over the channel routes. Off by default: the tests read responses
-	 * from `interactionResponses`. The demo and flows (demo/) turn it on.
-	 */
-	storeInteractionReplies = false;
-	/** Interaction id -> its reply message (storeInteractionReplies). */
-	readonly replyMessages = new Map<string, FakeMessage>();
-	/** Ephemeral message id -> the only user who sees it (storeInteractionReplies). */
-	readonly ephemeralFor = new Map<string, string>();
-	/** Message id -> the allowed_mentions it was sent or last edited with. */
-	allowedMentions = new Map<string, APIAllowedMentions>();
-
 	/**
 	 * Who a stored message pings, by Discord's rules: the users its content mentions that
 	 * allowed_mentions lets through (all of them without allowed_mentions), the replied
@@ -488,16 +474,12 @@ export class FakeDiscord extends EventEmitter {
 	 */
 	pingsOf(m: FakeMessage): { users: string[]; everyone: boolean } {
 		const am = this.allowedMentions.get(m.id);
-		const parse: string[] =
-			am == null ? ["everyone", "roles", "users"] : (am.parse ?? []);
+		const allowed = mentionRules(am);
 		// a components v2 message mentions in its text displays
 		const text = [m.content, ...textDisplays(m.components)].join("\n");
 		const users = [...text.matchAll(/<@!?(\d+)>/g)]
 			.map((x) => x[1]!)
-			.filter(
-				(id) =>
-					parse.includes("users") || (am?.users ?? []).includes(id),
-			);
+			.filter(allowed.user);
 		const ref = m.message_reference as { message_id: string } | undefined;
 		if (m.type === MessageType.Reply && ref && am?.replied_user) {
 			const replied = this.messages.get(ref.message_id);
@@ -505,8 +487,7 @@ export class FakeDiscord extends EventEmitter {
 		}
 		return {
 			users: [...new Set(users)],
-			everyone:
-				parse.includes("everyone") && /@(everyone|here)/.test(text),
+			everyone: allowed.everyone && /@(everyone|here)/.test(text),
 		};
 	}
 
@@ -858,4 +839,23 @@ export class FakeDiscord extends EventEmitter {
 		if (!g) throw new DiscordError(404, Code.UnknownGuild, "Unknown Guild");
 		return g;
 	}
+}
+
+/** The guild's members the text mentions, once each, as a message's `mentions` lists them. */
+function mentionedMembers(text: string, guild: FakeGuild | undefined) {
+	const ids = new Set([...text.matchAll(/<@!?(\d+)>/g)].map((x) => x[1]!));
+	return [...ids]
+		.map((id) => guild?.members.get(id))
+		.filter((member) => member !== undefined)
+		.map((member) => ({
+			...member.user,
+			member: { ...memberToApi(member), user: undefined },
+		}));
+}
+
+/** The guild's roles the text mentions, as a message's `mention_roles` lists them. */
+function mentionedRoles(text: string, guild: FakeGuild | undefined): string[] {
+	return [...text.matchAll(/<@&(\d+)>/g)]
+		.map((x) => x[1]!)
+		.filter((id) => guild?.roles.some((r) => r.id === id));
 }

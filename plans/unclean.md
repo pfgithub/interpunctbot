@@ -281,30 +281,9 @@ Discord's opcodes, flags and error codes; the role setters go through `updateRol
 runner uses `guild.botRole`; `render.ts` draws each part once; the editor model finds a part
 and its path in one walk (pinned first); the demo server reads the fake's typed fields. Left:
 
-- **`autodelete.ts` `expectNotDeleted`** sleeps `waitMs` and then checks: a fixed-window negative
-  check, as the flakiness list has.
-- **The fake looks a user up across its guilds' members twice** (`routes/users.ts` GET
-  /users/:user, `routes/channels.ts` POST /users/@me/channels): a `fake.userById`.
-- **Two text forms of a message's controls:** `demo/flow/view.ts` `controlsText` and
-  `tests/harness/layout.ts` `layoutText` each write buttons and selects as text, with different
-  rules (link URLs and "(off)" on a section's button only in the harness's).
-- **`demo/flow/slash.ts` `buildSlashOptions`** wraps the options back up with
-  `path.indexOf(word)`, which finds the wrong level when a group and its subcommand share a name.
 - **`demo/flow/modal-answers.ts` `modalAnswers`** is 120 lines of closures; the field values and
   the required check could be functions of their own.
 - **`demo/ui/editor/compact.ts`** calls `JSON.stringify` `q` and indexes button styles by number.
-- **`tests/harness/smoke.ts`** waits a fixed second after GUILD_CREATE: it runs against a
-  deployed bot, which sends no test events.
-- **The fake's facade and interactions (kept small while C changes them on fix-tests-c):**
-    - `FakeDiscord.messageToApi` builds `mentions` and `mention_roles` with nested ternaries
-      over regexes, and `pingsOf` repeats protocol.ts `effectivePings`' reading of
-      `allowed_mentions.parse`.
-    - Its fields are declared in three places (the top, mid-file `withholdReady`, and the
-      interaction maps above `storeInteractionReplies`).
-    - `Interactions.storeReply(id, data, loading, announce)` takes two positional booleans.
-    - `waitForInteractionResponse` polls every 20 ms where an event would do.
-    - `clickButton`, `chooseInSelect`, `submitModal` and `submitLabelledModal` each repeat
-      "build the interaction, note its message, dispatch".
 - **The demo UI (browser-only, no test in CI):**
     - `ui/app.ts`' `ui: PageState` and `ui/editor/page.ts`' `ed: EditorState` are one
       module-level object each, not passed to the functions that read them (the page has
@@ -332,16 +311,10 @@ code span, plans that no longer matched the code, and casts, sentinels and names
 way. Left:
 
 - **Repeated by hand:** the runner's permissions in a channel (`channels/send.ts`,
-  `channels/slowmode.ts`, `msgtools/permissions.ts`): the framework has `runnerPermissionsIn`
-  and `runnerHasIn` now, for A to switch the three to; pictest's `ownerDocs` builds what the
-  framework's `hiddenDocs` does; purge's progress timer is `lib/repeat-edits.ts` with a first delay it
-  doesn't have.
+  `channels/slowmode.ts`, `msgtools/permissions.ts`) use the framework's `runnerPermissionsIn` / `runnerHasIn`
+  now (A switches the three).
 - **Command names written by hand:** send's old-name note (an alias, which `callOf` can't
-  name), speedrun set's `about`, pictest's `pictest refresh`/`link` (owner-only).
-- **pictest's upload** fetches without a size limit or timeout (owner-only; `fetchBytes`
-  would change its report).
-- **`edge/gateway.ts`:** two hellos at once fail the second with "already have a bot process"
-  instead of "hello twice" (the connection closes either way).
+  name), speedrun set's `about`.
 - **`plans/framework.md`** keeps task tags (B1, G9, …) on purpose; only its facts were fixed.
 
 # Confirmation pass
@@ -363,7 +336,6 @@ Fixed (each bug pinned first). Left on purpose (B):
 Fixed where small (bugs pinned first). Left:
 
 - **Module-level state and timers (C, kept until D's change):** `tickets/close.ts` `closing` and `tickets/create.ts` `opening`/`created` (each entry goes when its close or open ends, or after 30 s). Making them per-process means building the ticket panel, routes and hooks in a `tickets()` factory, but `settings/home.ts` and `debug/diagnose.ts` import the panel and its command statically: they would need to reach a feature's settings page and command through the feature list (D). `pinbottom/repost.ts` keeps its 5 s windows in a module map for the same reason: the panel's "post it at once" opens the window the message hook then honours (each entry goes when its window ends).
-- **Performance (A, D):** the quickrank panel and Give a rank fetch each emoji over REST on every press: guild state (`transport/guilds.ts`) keeps only emoji ids, so it needs their name and animated flag, through `GuildLookup`.
 
 ## Found in A's second full pass (A's share, round 2)
 
@@ -375,19 +347,8 @@ migrations from before the squash, and plans that no longer matched the code. Th
 cap counts an interaction's answers in its channel, each bot process takes its share of the
 global REST limit, db-stats exports every usage metric, ScrapeTargetDown leaves the edge to
 EdgeDown and ProxyRefusedBody alerts, purge deletes 100 at 100, send says when a channel isn't
-a text channel, and setautodeletelimit takes whole numbers. Left (A):
+a text channel, and setautodeletelimit takes whole numbers. Left:
 
-- **Edge:**
-    - Join and removal rules are decided twice, in `edge/guilds.ts` (`GuildCounter`) and `transport/guilds.ts` (`GuildState`).
-    - `gateway.ts` `hello`: a process index with no shards (more processes than shards) says hello with none and fails later at `start`; it should be refused at hello.
-- **Transport:** `edge-gateway.ts` has `shardCount` and `getShardCount()` (@discordjs/core's interface) for one value, and `connect()` throws synchronously without a socket dir but returns a promise otherwise; channel `type` is a plain number, so `ChannelType.GuildText as number` is written in welcome, tickets and the framework.
-- **Routes:** `MatchedRoute.params` is a `Record`, which forces an eslint-disable in `policy.ts`; a `Map` would not.
-- **Observability:**
-    - `log.ts` `logCommand` is a command helper in the generic log module (its callers are the dispatcher and `framework/interactions.ts`).
-    - `interpunct_games_active` counts every element, not only games (kept: renaming it breaks dashboards and rules).
-    - `lib/prometheus.ts`: `inc` is written in both Counter and Gauge, and a counter accepts a negative `by`.
-- **Features:**
-    - send's old-name note writes `channels sendMany` by hand (rule 13); its bot mention falls back to `<@>`.
-    - msgtools imports welcome's `memberMessageEditor` (one feature reaching into another); `write.ts` and `edit.ts` build the same "Message" input.
-    - speedrun: `cardMessage` takes a boolean; two wordings of "not a category of this game"; `isPlace` re-checks what `arg.number({ integer })` and a range would.
-- **Tests:** `tests/unit/edge/edge-metrics.test.ts` tests `interactions.ts` and `guilds.ts`; `security.test.ts` has a harness test (D's).
+- `interpunct_games_active` counts every element, not only games (kept: renaming it breaks dashboards and rules).
+- msgtools imports welcome's `memberMessageEditor` (one feature reaching into another; D).
+- `security.test.ts` has a harness test (D's).

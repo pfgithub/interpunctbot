@@ -150,6 +150,66 @@ describe("gateway relay, Discord failing once", () => {
 	});
 });
 
+describe("gateway relay, hellos it refuses", () => {
+	/** A relay over a Discord that answers at once; the reasons it closed connections for. */
+	async function relay() {
+		const discord = await slowDiscord();
+		discord.release();
+		const closed: unknown[] = [];
+		const log = {
+			...quiet,
+			warn: (_event: string, fields?: { reason?: unknown }) =>
+				void closed.push(fields?.reason),
+		};
+		const { server } = createGatewayRelay({
+			token: "unused",
+			upstream: discord.upstream,
+			log,
+		});
+		await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+		const port = (server.address() as AddressInfo).port;
+		const close = async () => {
+			await new Promise((r) => server.close(r));
+			discord.server.closeAllConnections();
+			await new Promise((r) => discord.server.close(r));
+		};
+		return { port, closed, close };
+	}
+	const helloLine = (process: number, processes: number) =>
+		JSON.stringify({ t: "hello", processes, process, intents: 1 }) + "\n";
+
+	it("refuses a process index with no shards", async () => {
+		const r = await relay();
+		// one shard, two processes: process 1 has none
+		const sock = net.connect(r.port, "127.0.0.1");
+		sock.write(helloLine(1, 2));
+		const reply = await new Promise<unknown>((resolve) => {
+			let buf = "";
+			sock.setEncoding("utf8");
+			sock.on("data", (c: string) => {
+				buf += c;
+				const nl = buf.indexOf("\n");
+				if (nl >= 0) resolve(JSON.parse(buf.slice(0, nl)));
+			});
+			sock.on("close", () => resolve("closed"));
+		});
+		expect(reply).toBe("closed");
+		expect(r.closed).toEqual(["no shards for process 1 of 2 (1 shard(s))"]);
+		await r.close();
+	});
+
+	it("refuses a second hello in the same read as a second hello", async () => {
+		const r = await relay();
+		const sock = net.connect(r.port, "127.0.0.1");
+		sock.write(helloLine(0, 1) + helloLine(0, 1));
+		// read what comes (the first hello's answer) so the close arrives
+		sock.resume();
+		await new Promise((resolve) => sock.on("close", resolve));
+		expect(r.closed).toEqual(["hello twice"]);
+		await r.close();
+	});
+});
+
 describe("the shared identify throttler", () => {
 	/** A manager whose first GET /gateway/bot fails, then answers. */
 	function flakyManager() {

@@ -313,7 +313,7 @@ describe("security audit", () => {
 		const botRole = s.guild.botRole;
 		botRole.position = 100; // above the ranks' roles, so quickrank gets to the name
 		s.guild.setRolePermissions(botRole, botRole.permissions);
-		await sleep(300);
+		await t.discord.eventsHandled();
 		const replies = await savedReplies(s);
 		const ranks = await quickrank(s);
 		const entries: [string, Record<string, string>][] = [];

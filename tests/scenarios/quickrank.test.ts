@@ -367,16 +367,13 @@ describe("quickrank / rank", () => {
 	const menuButtons = (menu: any) =>
 		buttonsOf(menu.data).map((b) => [b.label, b.emoji?.name]);
 
-	it("Apps → interpunct, when Discord fails to load a rank's emoji: an error on my side", async () => {
-		t.bot.allowErrorLogs(); // the failure is reported
+	it("Apps → interpunct shows a rank's emoji from guild state, without asking Discord", async () => {
 		const s = setup();
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
 		await deliver(s, { emojis: [[emoji, s.sub10]] });
 		t.discord.refuseRoutes.set(ROUTES.getEmoji, 1);
 		const { menu } = await messageMenu(s);
-		expect(textOf(menu.data)).toMatch(
-			/^<:error:0> Something went wrong on my side/,
-		);
+		expect(menuButtons(menu)).toContainEqual(["Give SUB-10", "sub10"]);
 	});
 
 	it("an animated rank emoji stays animated (Apps → interpunct, the panel)", async () => {
@@ -402,14 +399,14 @@ describe("quickrank / rank", () => {
 		const s = setup();
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
 		await deliver(s, { emojis: [[emoji, s.sub10]] });
-		// deleted, and the gateway hasn't said so yet
 		s.guild.emojis = [];
+		t.discord.sendEmojis(s.guild);
+		await t.discord.eventsHandled();
 		const { menu } = await messageMenu(s);
 		expect(menuButtons(menu)).toContainEqual(["Give SUB-10", undefined]);
 	});
 
-	it("the /quickrank panel, when Discord fails to load an emoji: an error on my side", async () => {
-		t.bot.allowErrorLogs(); // the failure is reported
+	it("the /quickrank panel shows the emojis from guild state, without asking Discord", async () => {
 		const s = setup();
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
 		await deliver(s, { emojis: [[emoji, s.sub10]] });
@@ -420,9 +417,7 @@ describe("quickrank / rank", () => {
 			s.owner,
 			"ip!quickrank",
 		);
-		expect(panel.message.content).toMatch(
-			/^<@\d+>, <:error:0> Something went wrong on my side/,
-		);
+		expect(panel.text).toContain(`<:sub10:${emoji.id}>`);
 	});
 
 	it("Undo, when Discord fails to edit the announcement: the roles are taken back, and an error on my side", async () => {
