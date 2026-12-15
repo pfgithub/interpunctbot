@@ -11,11 +11,13 @@
 // layout edit does (wireLayout's `upgrade`), so an element may start rendering a layout on
 // a message it posted as a legacy one.
 
-import { MAX_COMPONENTS, MAX_LAYOUT_TEXT, MAX_ROW_BUTTONS } from "./limits";
+import { MAX_COMPONENTS, MAX_LAYOUT_TEXT } from "./limits";
 import * as d from "discord-api-types/v10";
 import { mergePings, Text, toText } from "./markup";
 import {
+	checkRow,
 	resolveAction,
+	setReply,
 	wireAttachments,
 	wireComponent,
 	wireMentions,
@@ -196,13 +198,15 @@ export function prefixLayout(l: Layout, prefix: Text): Layout {
 
 // Discord's limits (components/reference.mdx)
 
-export type WireLayout = Omit<WireMessage, "content" | "components"> & {
+export type WireLayout = Omit<
+	WireMessage,
+	"content" | "components" | "embeds"
+> & {
 	components: d.APIMessageTopLevelComponent[];
 	flags: number;
-	/** set by an edit, so a legacy message becomes a layout */
-	content?: null;
-	embeds?: [];
 };
+/** A layout for an edit: also clears the content and embeds, so a legacy message becomes a layout. */
+export type WireLayoutEdit = WireLayout & { content: null; embeds: [] };
 
 /**
  * Whether the layout is within Discord's limits (wireLayout would send it). An element's
@@ -223,10 +227,15 @@ export function fitsLimits<M>(l: Layout<M>): boolean {
  * that may be a legacy one: also clears its content and embeds, which Discord requires
  * when the flag is set on an existing message. Throws past Discord's limits.
  */
+export function wireLayout(l: Layout): WireLayout;
+export function wireLayout(
+	l: Layout,
+	opts: { upgrade?: boolean },
+): WireLayout | WireLayoutEdit;
 export function wireLayout(
 	l: Layout,
 	opts: { upgrade?: boolean } = {},
-): WireLayout {
+): WireLayout | WireLayoutEdit {
 	const w = new LayoutWriter();
 	const components = l.layout.map((b) => w.top(b));
 	if (w.count > MAX_COMPONENTS)
@@ -236,7 +245,6 @@ export function wireLayout(
 			`layout text longer than ${MAX_LAYOUT_TEXT} characters`,
 		);
 	const json: WireLayout = {
-		...(opts.upgrade ? { content: null, embeds: [] as [] } : {}),
 		components,
 		allowed_mentions: wireMentions({
 			users: [...w.pings.users],
@@ -248,14 +256,8 @@ export function wireLayout(
 			(l.silent ? d.MessageFlags.SuppressNotifications : 0),
 	};
 	if (l.files) json.attachments = wireAttachments(l.files);
-	if (l.replyTo) {
-		json.message_reference = {
-			message_id: l.replyTo,
-			fail_if_not_exists: true,
-		};
-		if (l.replyPing) json.allowed_mentions.replied_user = true;
-	}
-	return json;
+	setReply(json, l);
+	return opts.upgrade ? { content: null, embeds: [], ...json } : json;
 }
 
 /**
@@ -309,11 +311,7 @@ class LayoutWriter {
 	private row(
 		b: Extract<InnerBlock<never>, { type: "row" }>,
 	): d.APIComponentInContainer {
-		if (
-			b.row.length > MAX_ROW_BUTTONS ||
-			(b.row.length > 1 && b.row.some((c) => c.type !== "button"))
-		)
-			throw new Error("a row has up to 5 buttons, or one select menu");
+		checkRow(b.row);
 		this.count += 1 + b.row.length;
 		return {
 			type: d.ComponentType.ActionRow,
@@ -380,3 +378,15 @@ class LayoutWriter {
 		};
 	}
 }
+
+/** A panel's accent colour by its state (layout containers' `accent`). */
+export const ACCENT = {
+	/** something needs fixing before it works */
+	warning: 0xc46800,
+	/** turned on and working */
+	on: 0x23a55a,
+	/** turned off */
+	off: 0x80848e,
+	/** what can't be undone: a confirmation's question (Discord's red; the words say it too, rule 5) */
+	danger: 0xda373c,
+} as const;

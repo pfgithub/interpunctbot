@@ -10,10 +10,9 @@ export {
 	confirmation,
 	skipAsks,
 	finished,
-	pageButtons,
-	pageOf,
 	readAsked,
 } from "./asking";
+export { pageButtons, pageOf } from "./paging";
 export type { ChannelArg, Choice, EmojiArg, RoleArg, UserArg } from "./args";
 export type { Ask } from "../../db/skipped-asks";
 export { command, notice, slashGroup } from "./command";
@@ -40,7 +39,8 @@ export { embed } from "./embed";
 export type { Embed } from "./embed";
 export { docsError, docsUrl, docsUsage, renderDocs } from "./docs";
 export { code, commandRef, loadCommandPrefix, typedCommand } from "./naming";
-export { callOf, usageFail, type CallArgs } from "./calls";
+export { usageFail } from "./calls";
+export { callOf, type CallArgs } from "./naming";
 export { element, onlyFor } from "./elements";
 export type { Element, Update } from "./elements";
 export { UserError } from "./errors";
@@ -56,6 +56,7 @@ export { docsPage, errorPage } from "./feature";
 export type { DocsPage, Feature } from "./feature";
 export type { Field, Input } from "./input";
 export {
+	ACCENT,
 	container,
 	file,
 	fitsLimits,
@@ -133,13 +134,8 @@ export {
 	textInput,
 } from "./modal";
 export type { ChoiceOption, ModalInput, ModalItem } from "./modal";
-export {
-	cantPostIn,
-	checkRequires,
-	denial,
-	manageServer,
-	roleDisplay,
-} from "./requires";
+export { cantPostIn, checkRequires, denial, manageServer } from "./requires";
+export { roleDisplay } from "./role-display";
 export { canManageRole, cantGiveRole, manageRoleError } from "./roles";
 export type { RoleRefusal } from "./roles";
 export type { BotPerm, InServer, Requires, RunnerPerm } from "./requires";
@@ -152,6 +148,7 @@ export {
 	openModal,
 	reply,
 	update,
+	warning,
 	withWarnings,
 } from "./response";
 export type { Response } from "./response";

@@ -10,8 +10,8 @@ import {
 	slashMention,
 	type Text,
 } from "../../framework";
-import { RULES_EMOJI } from "../games/shared/buttons";
-import { LOADING, markers } from "./images";
+import { rulesEmoji } from "../games/shared/buttons";
+import { loadingEmoji, markers } from "./images";
 import { sampleLabel, postSample, someRole, type Topic } from "./topic";
 
 /** A message of the label and then the sample's markdown (trusted: it's this file's). */
@@ -150,7 +150,7 @@ A command without a known id shows as code: ${slashMention("styles")}`,
 					"custom emoji: the bot's markers and game emojis",
 				).markdown +
 					`\nMarkers: ${markers.success} success · ${markers.warning} warning · ${markers.error} error` +
-					`\nAnimated: ${LOADING} loading · Rules button: ${RULES_EMOJI}` +
+					`\nAnimated: ${loadingEmoji()} loading · Rules button: ${rulesEmoji()}` +
 					`\nPaper soccer: ${["ps_00000001", "ps_01111114", "ps_00111110"].map(emoji).join(" ")}` +
 					`\nIn a sentence: ${markers.success} The prefix is now \`!\`.`,
 			),

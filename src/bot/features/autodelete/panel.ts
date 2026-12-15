@@ -25,32 +25,33 @@ import {
 	whoText,
 } from "./format-rule";
 import {
+	ACCENT,
 	button,
 	channelSelect,
 	code,
 	command,
+	type Command,
 	container,
+	type Ctx,
 	durationFromText,
 	element,
+	type GuildCtx,
+	type InServer,
 	labelled,
 	layout,
 	mentionableSelect,
 	modal,
 	raw,
-	reply,
+	type Response,
 	roleSelect,
 	row,
 	section,
 	select,
+	type Select,
 	textBlock,
 	textInput,
-	type Command,
-	type Ctx,
-	type GuildCtx,
-	type InServer,
-	type Response,
-	type Select,
 	type Update,
+	warning,
 } from "../../framework";
 import {
 	DELETE_PARTS,
@@ -140,9 +141,6 @@ type Msg =
 	| { t: "custom" };
 
 const PAGE = 5;
-const WARNING = 0xc46800;
-const ON = 0x23a55a;
-const OFF = 0x80848e;
 
 const SECOND = 1000;
 const TIMES = [
@@ -260,7 +258,7 @@ function card(ctx: GuildCtx, r: AutodeleteRule, edit = true) {
 					: "");
 	}
 	const disabled = r.type !== "inert" && r.disabled;
-	const warning =
+	const problem =
 		disabled || r.type === "inert"
 			? undefined
 			: cantDeleteWarning(
@@ -269,15 +267,24 @@ function card(ctx: GuildCtx, r: AutodeleteRule, edit = true) {
 					r.type === "delete" ? r.pausedIn : [],
 				);
 	const text = raw(`${disabled ? "⏸️ **Off** · " : ""}${head}\n-# ${sub}`);
-	return container<Msg>({ accent: disabled ? OFF : warning ? WARNING : ON }, [
-		edit
-			? section<Msg>(
-					[text],
-					button({ label: "Edit", on: { t: "edit", id: r.id } }),
-				)
-			: textBlock(text),
-		...(warning ? [textBlock(raw(warning))] : []),
-	]);
+	return container<Msg>(
+		{
+			accent: disabled
+				? ACCENT.off
+				: problem
+					? ACCENT.warning
+					: ACCENT.on,
+		},
+		[
+			edit
+				? section<Msg>(
+						[text],
+						button({ label: "Edit", on: { t: "edit", id: r.id } }),
+					)
+				: textBlock(text),
+			...(problem ? [textBlock(raw(problem))] : []),
+		],
+	);
 }
 
 // ---------------------------------------------------------------- the list
@@ -509,9 +516,15 @@ function afterAndKeepParts(d: Draft) {
 }
 
 /** The rule as a sentence, and what can't work about it. */
-function draftSummary(d: Draft, warning: string | undefined) {
+function draftSummary(d: Draft, problem: string | undefined) {
 	return container<Msg>(
-		{ accent: d.disabled ? OFF : warning ? WARNING : ON },
+		{
+			accent: d.disabled
+				? ACCENT.off
+				: problem
+					? ACCENT.warning
+					: ACCENT.on,
+		},
 		[
 			textBlock(
 				raw(
@@ -520,13 +533,13 @@ function draftSummary(d: Draft, warning: string | undefined) {
 						: ruleSentence(d),
 				),
 			),
-			...(warning ? [textBlock(raw(warning))] : []),
+			...(problem ? [textBlock(raw(problem))] : []),
 		],
 	);
 }
 
 function renderDraft(d: Draft, ctx: GuildCtx) {
-	const warning = everything(d)
+	const problem = everything(d)
 		? "⚠️ This would delete every message in the server: choose channels, people or which messages."
 		: cantDeleteWarning(ctx, d.channels.length ? d.channels : undefined);
 	const id = d.id;
@@ -538,7 +551,7 @@ function renderDraft(d: Draft, ctx: GuildCtx) {
 			...whichMessagesPart(d),
 			...afterAndKeepParts(d),
 		]),
-		draftSummary(d, warning),
+		draftSummary(d, problem),
 		row<Msg>(
 			button({
 				label: id === undefined ? "Add the rule" : "Save changes",
@@ -627,9 +640,6 @@ function customForm(d: Draft) {
 
 // ---------------------------------------------------------------- answering
 
-const warn = (text: string) =>
-	reply(raw(text), { visibility: "private", tone: "warning" });
-
 const TAG = {
 	settings: "a",
 	filter: "f",
@@ -682,7 +692,7 @@ async function ruleGone(
 ): Promise<Update<State, Msg>> {
 	return {
 		state: await backToList(guildId, state),
-		response: warn("That rule was deleted already."),
+		response: warning("That rule was deleted already."),
 	};
 }
 
@@ -785,7 +795,7 @@ function setPrefixes(
 				d.messages.prefixes.join("\n").length > PREFIX_FORM_LENGTH)
 		)
 			return {
-				response: warn(
+				response: warning(
 					`This rule has ${d.messages.prefixes.length} texts to start with, more than the form holds. To change them, add a new rule and delete this one.`,
 				),
 			};
@@ -802,7 +812,7 @@ function setPrefixes(
 	];
 	if (prefixes.length > MAX_PREFIXES)
 		return {
-			response: warn(
+			response: warning(
 				`A rule can have at most ${MAX_PREFIXES} texts to start with, and you typed ${prefixes.length}: put the others in another rule.`,
 			),
 		};
@@ -823,13 +833,13 @@ function setCustomTime(
 	const r = durationFromText(text);
 	if ("error" in r || r.rest || r.ms < SECOND)
 		return {
-			response: warn(
+			response: warning(
 				`I can't read ${code(text).markdown} as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,
 			),
 		};
 	if (r.ms > MAX_AFTER_MS)
 		return {
-			response: warn(
+			response: warning(
 				"A rule can wait at most a year: try a shorter time.",
 			),
 		};
@@ -847,7 +857,7 @@ async function saveDraft(
 	if (id === undefined) {
 		const added = await addRule(guildId, ruleOf(parts));
 		if ("limit" in added)
-			return { response: warn(ruleLimitText(added.limit)) };
+			return { response: warning(ruleLimitText(added.limit)) };
 	} else if (!(await replaceRule(guildId, { ...ruleOf(parts), id })))
 		return await ruleGone(guildId, state);
 	const next = await backToList(guildId, state);

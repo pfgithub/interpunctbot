@@ -126,7 +126,7 @@ export async function fwHarness(
 		finish: async () => {},
 	});
 	const handle = async (i: object) => {
-		await fw.handleInteraction(i as d.APIInteraction, responder);
+		await fw.handleInteraction(i as d.APIInteraction, responder());
 	};
 	const message = {
 		id: asMessageId("50"),

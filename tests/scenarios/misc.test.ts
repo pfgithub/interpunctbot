@@ -266,7 +266,7 @@ describe("misc commands", () => {
 				      {
 				        "components": [
 				          {
-				            "custom_id": "#0#dropdown",
+				            "custom_id": "#0#boo_pick",
 				            "max_values": 3,
 				            "min_values": 1,
 				            "options": [
@@ -299,6 +299,31 @@ describe("misc commands", () => {
 				  "type": 4,
 				}
 			`);
+		});
+
+		it("spooky's sample select says the choices back", async () => {
+			const s = setup();
+			const start = t.discord.mark();
+			t.discord.userSends(s.general, s.member, "ip!spooky");
+			const call = await t.discord.waitForBotMessage(s.general, {
+				after: start,
+			});
+			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
+			const boo = t.discord.clickButton(
+				msg,
+				s.member,
+				call.body.components[0].components[0].custom_id,
+			);
+			const menu = await t.discord.waitForInteractionResponse(boo);
+			const reply = t.discord.replyMessage(boo);
+			const pick = t.discord.chooseInSelect(
+				reply,
+				s.member,
+				menu.data.components[0].components[0].custom_id,
+				["one", "three"],
+			);
+			const r = await t.discord.waitForInteractionResponse(pick);
+			expect(r.data.content).toBe("You chose: one, three");
 		});
 
 		it("log enable / disable / reset", async () => {

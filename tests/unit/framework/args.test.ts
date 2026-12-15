@@ -290,6 +290,29 @@ describe("text arguments", () => {
 		).toBe("/arg/tagged/not-found");
 	});
 
+	it("user and channel: the id must be in the first word", () => {
+		// a word before it isn't skipped: the argument is missing
+		expect(
+			page(
+				text(
+					arg.user({ description: "" }),
+					"oops <@12345678901234567> x",
+				),
+			),
+		).toBe("/arg/user/not-found");
+		expect(
+			page(
+				text(
+					arg.channel({ description: "" }),
+					"oops <#20000000000000001> x",
+				),
+			),
+		).toBe("/arg/channel/not-found");
+		expect(
+			text(arg.user({ description: "" }), "  12345678901234567  x"),
+		).toEqual({ value: { id: "12345678901234567" }, rest: "x" });
+	});
+
 	it("user: the first id; word; words; optional", () => {
 		expect(
 			text(arg.user({ description: "" }), "<@!12345678901234567> x"),
@@ -465,9 +488,8 @@ describe("durations", () => {
 
 	it('slash suggestions for "1h 2" keep the "1h"', () => {
 		expect(durationFromSlash("1h 2")).toEqual({
-			ms: undefined,
 			suggestions: ["1h ", "1h 2sec", "1h 2min", "1h 2hr"],
-			error: "missing unit",
+			error: "bad-unit",
 		});
 		expect(durationFromSlash("1h 2 parsecs").suggestions).toEqual([
 			"1h ",
@@ -479,23 +501,20 @@ describe("durations", () => {
 
 	it("slash: the whole value, with suggestions while typing", () => {
 		expect(durationFromSlash("")).toEqual({
-			ms: undefined,
 			suggestions: ["10sec", "3min", "2hr"],
-			error: "missing duration",
+			error: "not-found",
 		});
 		expect(durationFromSlash("5")).toEqual({
-			ms: undefined,
 			suggestions: ["", "5sec", "5min", "5hr"],
-			error: "missing unit",
+			error: "bad-unit",
 		});
-		expect(durationFromSlash("3 parsecs").error).toBe(
-			"unsupported unit: parsecs",
-		);
+		expect(durationFromSlash("3 parsecs")).toMatchObject({
+			error: "bad-unit",
+		});
 		expect(durationFromSlash("1h x")).toEqual({
-			ms: undefined,
 			// suggestions keep the space typed after "1h"
 			suggestions: ["1h ", "1h  10sec", "1h  3min", "1h  2hr"],
-			error: "missing number",
+			error: "not-found",
 		});
 		expect(durationFromSlash("1h 30min")).toEqual({
 			ms: 5400000,
@@ -505,11 +524,31 @@ describe("durations", () => {
 				"1h 30min 3min",
 				"1h 30min 2hr",
 			],
-			error: undefined,
 		});
-		expect(durationFromSlash("-1h").error).toBe(
-			"the time cannot be in the past.",
-		);
+		expect(durationFromSlash("-1h")).toMatchObject({
+			error: "in-the-past",
+		});
+	});
+
+	it("an argument error's page: what the member reads", () => {
+		const duration = arg.duration({ description: "" });
+		const slashPage = (value: string) =>
+			(
+				duration.fromSlash(
+					{ name: "d", type: 3, value },
+					undefined,
+					scope,
+				) as ArgError
+			).page;
+		const textPage = (typed: string) =>
+			(duration.fromText(typed, scope) as ArgError).page;
+		expect(textPage("soon")).toBe("/arg/duration/not-found");
+		expect(textPage("5 parsecs")).toBe("/arg/duration/bad-unit");
+		expect(textPage("-5min")).toBe("/arg/duration/in-the-past");
+		expect(slashPage("")).toBe("/arg/duration/not-found");
+		expect(slashPage("5 parsecs")).toBe("/arg/duration/bad-unit");
+		expect(slashPage("5")).toBe("/arg/duration/bad-unit");
+		expect(slashPage("-1h")).toBe("/arg/duration/in-the-past");
 	});
 });
 

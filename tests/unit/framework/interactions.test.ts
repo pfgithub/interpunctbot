@@ -2,7 +2,7 @@
 // framework takes, and what it answers and counts when things go wrong.
 
 import { asChannelId, asGuildId, asMessageId, asUserId } from "../ids";
-import { fakeRuntime } from "./fwharness";
+import { fakeRuntime } from "./framework-harness";
 import * as d from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import {
@@ -145,7 +145,7 @@ async function setup() {
 		finish: async () => {},
 	});
 	const handle = async (i: object) => {
-		await fw.handleInteraction(i as d.APIInteraction, responder);
+		await fw.handleInteraction(i as d.APIInteraction, responder());
 	};
 	return {
 		fw,
@@ -225,6 +225,15 @@ describe("interaction dispatch", () => {
 			"component|modal",
 			"component|modal|ok",
 		]);
+	});
+
+	it("refuses an interaction with no user, rather than answer it as nobody", async () => {
+		const { handle, sent } = await setup();
+		const { member: _m, ...noUser } = click("TR|1");
+		await expect(handle(noUser)).rejects.toThrow(
+			"an interaction without a user",
+		);
+		expect(sent).toEqual([]);
 	});
 
 	it("answers, and counts each invocation and its result", async () => {

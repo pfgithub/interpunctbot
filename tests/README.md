@@ -135,7 +135,7 @@ variable is listed in `src/env.ts`): `DISCORD_API_URL` (the edge's upstream), `I
 (config.json and knexfile.json), `INTERPUNCT_EXTRA_FEATURES` (features the bot loads beside its
 own, set by `useBot({ extraFeatures })`), `INTERPUNCT_STATS_SECONDS` and
 `INTERPUNCT_USAGE_FLUSH_SECONDS` (shorter stats and usage intervals), and `NODE_ENV=test`
-(test-only assertions, e.g. `src/bot/framework/collectors.ts`, which `useBot` fails a test on).
+(test-only assertions, e.g. `createCollectors` in `src/bot/framework/events.ts`, which `useBot` fails a test on).
 
 `tests/scenarios/deploy.test.ts` runs the bot with the production layout used by the NixOS
 module (`useBot({ cwd, credentials: true, env })`): another cwd, `INTERPUNCT_STATE_DIR`,

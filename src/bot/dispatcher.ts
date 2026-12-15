@@ -15,10 +15,7 @@ import {
 } from "./framework/text";
 import { globalConfig } from "../config";
 import { loadPrefix } from "./features/settings/storage";
-import {
-	mentionReply,
-	unknownCommandFallbacks,
-} from "./events/unknown-command";
+import { mentionReply, unknownCommandFallbacks } from "./unknown-command";
 import { reportError } from "../observability/report-error";
 import { runInBackground } from "../observability/background";
 import { logCommand, logger } from "../observability/log";
@@ -148,12 +145,10 @@ async function handleMessage(
 	if (!commandText) {
 		// only the bot's mention: say the prefix and where to start
 		if (kind !== "mention") return;
-		const answered = await framework.runTextFallback(
-			"",
-			text,
-			[mentionReply],
-			false,
-		);
+		const answered = await framework.runTextFallback("", text, {
+			after: [mentionReply],
+			withoutFeatures: true,
+		});
 		if (answered) countTextCommand(usage, kind, answered.name, guildId);
 		return;
 	}
@@ -188,11 +183,9 @@ async function handleMessage(
 	});
 	// custom commands (a feature's text fallback), then help pages and the unknown reply,
 	// counted once it is known which of these it was (never the name typed)
-	const answered = await framework.runTextFallback(
-		commandText,
-		text,
-		unknownCommandFallbacks,
-	);
+	const answered = await framework.runTextFallback(commandText, text, {
+		after: unknownCommandFallbacks,
+	});
 	if (!answered) return;
 	countTextCommand(usage, kind, answered.name, guildId);
 	usage.result(kind, answered.name, answered.result, guildId);

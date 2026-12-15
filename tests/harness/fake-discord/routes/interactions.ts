@@ -11,36 +11,56 @@ import {
 import { checkChoices, checkMessageBody, checkModal } from "../checks.ts";
 
 export function interactionRoutes(fake: FakeDiscord): void {
-	// interactions (no bot token on these routes)
-	const recordResponse = (id: string, r: InteractionReply) => {
-		const list = fake.interactionResponses.get(id);
-		if (!list) throw new DiscordError(404, 10062, "Unknown interaction");
-		list.push(r);
-	};
-	const tokenToId = (token: string) => token.replace(/^itoken-/, "");
-	/** Record a response real Discord would reject, then reject it the same way. */
-	const reject = (
-		route: FakeRoute,
-		id: string,
-		status: number,
-		code: number,
-		message: string,
-	): never => {
-		fake.interactionErrors.push({
-			route,
-			interaction: id,
-			code,
-			message,
-		});
-		throw new DiscordError(status, code, message);
-	};
-	/** Followups and @original need the initial response first (Discord: 10015 Unknown Webhook). */
-	const requireAcked = (route: FakeRoute, id: string) => {
-		const list = fake.interactionResponses.get(id);
-		if (!list) reject(route, id, 404, 10062, "Unknown interaction");
-		if (!list!.some((r) => r.kind === "callback"))
-			reject(route, id, 404, 10015, "Unknown Webhook");
-	};
+	callbackRoute(fake);
+	originalRoutes(fake);
+	followupRoutes(fake);
+}
+
+/** Records a response to the interaction; an unknown one is Discord's 10062. */
+function recordResponse(
+	fake: FakeDiscord,
+	id: string,
+	r: InteractionReply,
+): void {
+	const list = fake.interactionResponses.get(id);
+	if (!list) throw new DiscordError(404, 10062, "Unknown interaction");
+	list.push(r);
+}
+
+const tokenToId = (token: string) => token.replace(/^itoken-/, "");
+
+/** Record a response real Discord would reject, then reject it the same way. */
+function reject(
+	fake: FakeDiscord,
+	route: FakeRoute,
+	id: string,
+	status: number,
+	code: number,
+	message: string,
+): never {
+	fake.interactionErrors.push({ route, interaction: id, code, message });
+	throw new DiscordError(status, code, message);
+}
+
+/** Followups and @original need the initial response first (Discord: 10015 Unknown Webhook). */
+function requireAcked(fake: FakeDiscord, route: FakeRoute, id: string): void {
+	const list = fake.interactionResponses.get(id);
+	if (!list) reject(fake, route, id, 404, 10062, "Unknown interaction");
+	if (!list.some((r) => r.kind === "callback"))
+		reject(fake, route, id, 404, 10015, "Unknown Webhook");
+}
+
+/** A followup the demo stores (storeInteractionReplies), by its interaction's token. */
+function followupOr404(fake: FakeDiscord, token: string, messageId: string) {
+	const m = fake.messages.get(messageId);
+	const meta = m?.interaction_metadata as { id?: string } | undefined;
+	if (!m || m.deleted || meta?.id !== tokenToId(token))
+		throw new DiscordError(404, 10008, "Unknown Message");
+	return m;
+}
+
+/** The interaction's first response (POST …/callback). */
+function callbackRoute(fake: FakeDiscord): void {
 	fake.route(
 		"POST /interactions/:interaction/:token/callback",
 		({ params, body }) => {
@@ -50,6 +70,7 @@ export function interactionRoutes(fake: FakeDiscord): void {
 				throw new DiscordError(404, 10062, "Unknown interaction");
 			if (list.some((r) => r.kind === "callback"))
 				reject(
+					fake,
 					route,
 					params.interaction,
 					400,
@@ -60,6 +81,7 @@ export function interactionRoutes(fake: FakeDiscord): void {
 				fake.interactionCreatedAt.get(params.interaction) ?? Date.now();
 			if (Date.now() - created > fake.interactionDeadlineMs)
 				reject(
+					fake,
 					route,
 					params.interaction,
 					404,
@@ -73,7 +95,7 @@ export function interactionRoutes(fake: FakeDiscord): void {
 			if (body?.type === 9) checkModal(body.data);
 			if (body?.type === 7 && source)
 				checkMessageBody(body.data ?? {}, source);
-			recordResponse(params.interaction, {
+			recordResponse(fake, params.interaction, {
 				kind: "callback",
 				...body,
 			});
@@ -93,11 +115,19 @@ export function interactionRoutes(fake: FakeDiscord): void {
 			return { status: 204 };
 		},
 	);
+}
+
+/** Editing and deleting the original response (@original, matched before …/:message). */
+function originalRoutes(fake: FakeDiscord): void {
 	fake.routeOutsideTable(
 		"PATCH /webhooks/:app/:token/messages/@original",
 		({ params, body }) => {
 			const id = tokenToId(params.token);
-			requireAcked("PATCH /webhooks/:app/:token/messages/@original", id);
+			requireAcked(
+				fake,
+				"PATCH /webhooks/:app/:token/messages/@original",
+				id,
+			);
 			// after a type 6/7 callback, "@original" is the message the component is on
 			const source = fake.interactionMessages.get(id);
 			const cb = fake.interactionResponses
@@ -106,7 +136,7 @@ export function interactionRoutes(fake: FakeDiscord): void {
 			const onSource = source && (cb?.type === 6 || cb?.type === 7);
 			// otherwise it's the deferred reply ("thinking…"), a message without content
 			checkMessageBody(body ?? {}, onSource ? source : undefined);
-			recordResponse(id, { kind: "edit_original", data: body });
+			recordResponse(fake, id, { kind: "edit_original", data: body });
 			if (source && (cb?.type === 6 || cb?.type === 7)) {
 				return {
 					status: 200,
@@ -126,10 +156,11 @@ export function interactionRoutes(fake: FakeDiscord): void {
 		"DELETE /webhooks/:app/:token/messages/@original",
 		({ params }) => {
 			requireAcked(
+				fake,
 				"DELETE /webhooks/:app/:token/messages/@original",
 				tokenToId(params.token),
 			);
-			recordResponse(tokenToId(params.token), {
+			recordResponse(fake, tokenToId(params.token), {
 				kind: "delete_original",
 			});
 			const reply = fake.replyMessages.get(tokenToId(params.token));
@@ -137,11 +168,19 @@ export function interactionRoutes(fake: FakeDiscord): void {
 			return { status: 204 };
 		},
 	);
+}
+
+/** Followups: sending one, and the demo's editing or deleting one. */
+function followupRoutes(fake: FakeDiscord): void {
 	fake.route("POST /webhooks/:app/:token", ({ params, body }) => {
-		requireAcked("POST /webhooks/:app/:token", tokenToId(params.token));
+		requireAcked(
+			fake,
+			"POST /webhooks/:app/:token",
+			tokenToId(params.token),
+		);
 		checkMessageBody(body);
 		const id = tokenToId(params.token);
-		recordResponse(id, {
+		recordResponse(fake, id, {
 			kind: "followup",
 			data: body,
 		});
@@ -158,25 +197,19 @@ export function interactionRoutes(fake: FakeDiscord): void {
 		}
 		return { status: 200, body: { id: snowflake(), ...body } };
 	});
-	// demo: a followup (storeInteractionReplies) edited or deleted
-	const followupOr404 = (token: string, messageId: string) => {
-		const m = fake.messages.get(messageId);
-		const meta = m?.interaction_metadata as { id?: string } | undefined;
-		if (!m || m.deleted || meta?.id !== tokenToId(token))
-			throw new DiscordError(404, 10008, "Unknown Message");
-		return m;
-	};
 	fake.route(
 		"PATCH /webhooks/:app/:token/messages/:message",
 		({ params, body }) => {
-			const m = followupOr404(params.token, params.message);
+			const m = followupOr404(fake, params.token, params.message);
 			return { status: 200, body: fake.applyEdit(m, body ?? {}) };
 		},
 	);
 	fake.route(
 		"DELETE /webhooks/:app/:token/messages/:message",
 		({ params }) => {
-			fake.deleteStored(followupOr404(params.token, params.message));
+			fake.deleteStored(
+				followupOr404(fake, params.token, params.message),
+			);
 			return { status: 204 };
 		},
 	);

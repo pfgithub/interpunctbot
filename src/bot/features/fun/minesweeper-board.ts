@@ -31,18 +31,21 @@ export const THEMES = {
 		" `8` ",
 		" `X` ",
 	],
-	customemojis: [
-		emoji("e_0"),
-		emoji("e_1"),
-		emoji("e_2"),
-		emoji("e_3"),
-		emoji("e_4"),
-		emoji("e_5"),
-		emoji("e_6"),
-		emoji("e_7"),
-		emoji("8_"),
-		emoji("b_"),
-	],
+	// read when used, as the emojis' ids are (src/bot/app-emojis.ts)
+	get customemojis(): Tiles {
+		return [
+			emoji("e_0"),
+			emoji("e_1"),
+			emoji("e_2"),
+			emoji("e_3"),
+			emoji("e_4"),
+			emoji("e_5"),
+			emoji("e_6"),
+			emoji("e_7"),
+			emoji("8_"),
+			emoji("b_"),
+		];
+	},
 	emojis: [
 		"⬜",
 		":one:",

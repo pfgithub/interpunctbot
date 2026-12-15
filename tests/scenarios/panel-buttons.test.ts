@@ -103,10 +103,10 @@ describe("panel buttons", () => {
 			expect(r).toEqual({ kind: "callback", type: 6 });
 		});
 
-		it("the help2 menu's placeholder buttons are NONE too", async () => {
+		it("the inertmenu menu's placeholder buttons are NONE too", async () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
-			const { rows } = await command(s.general, s.alice, "ip!help2");
+			const { rows } = await command(s.general, s.alice, "ip!inertmenu");
 			expect(labelRows(rows)).toMatchInlineSnapshot(`
 				[
 				  "Configuration | Games | Tickets | Emoji | Messages",

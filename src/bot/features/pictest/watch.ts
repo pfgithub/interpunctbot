@@ -64,6 +64,14 @@ function chunks(text: string, size: number): string[] {
 export function createWatches(core: Bot["core"], rest: Bot["rest"]): Watches {
 	const watchedMessages = new Map<string, Watch>();
 	const watchedChannels = new Map<string, number>();
+	/** Forgets the watches that have ended (on each new one, so the maps stay small). */
+	const prune = () => {
+		const now = Date.now();
+		for (const [id, w] of watchedMessages)
+			if (w.until < now) watchedMessages.delete(id);
+		for (const [id, until] of watchedChannels)
+			if (until < now) watchedChannels.delete(id);
+	};
 	/** a report that couldn't be posted is only logged: the test goes on */
 	const report = (channelId: string, text: string) =>
 		void say(rest, channelId, text).catch((e: unknown) =>
@@ -76,6 +84,7 @@ export function createWatches(core: Bot["core"], rest: Bot["rest"]): Watches {
 		label,
 		now,
 	) => {
+		prune();
 		watchedMessages.set(messageId, {
 			reportTo,
 			label,
@@ -114,6 +123,7 @@ export function createWatches(core: Bot["core"], rest: Bot["rest"]): Watches {
 	return {
 		watchMessage,
 		watchChannel: (channelId, until) => {
+			prune();
 			watchedChannels.set(channelId, until);
 		},
 	};

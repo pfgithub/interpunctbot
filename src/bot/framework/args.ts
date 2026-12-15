@@ -7,7 +7,7 @@ import Fuse from "fuse.js";
 import type { Ctx, FetchedMessage, GuildLookup } from "./context";
 import { durationFromSlash, durationFromText } from "./duration";
 import { escapeNoPings } from "./message";
-import { roleDisplay } from "./requires";
+import { roleDisplay } from "./role-display";
 import { comparePositions } from "../../lib/role-order";
 import { ownGet, keysOf } from "../../lib/safekeys";
 import type {
@@ -21,19 +21,32 @@ import type {
 /** Why an argument didn't parse: a docs page (text) and a short message (slash). */
 export class ArgError {
 	constructor(
-		/** The docs page that explains the error (`/arg/…`): its summary is shown with the usage. */
-		readonly page: string | undefined,
-		/** the short reason, shown when there is no page or reason */
+		/** the short reason, shown when nothing explains it */
 		readonly message: string,
-		/** shown before the usage */
-		readonly details?: string,
-		/** the reason in words for the user, shown instead of a page (because()) */
-		readonly reason?: string,
+		/**
+		 * What explains it to the user: the docs page about the error (`/arg/…`, its
+		 * summary shown with the usage, `details` before it), or the reason in words
+		 * (because()).
+		 */
+		readonly why?: { page: string; details?: string } | { reason: string },
 	) {}
+
+	/** the docs page about the error, if it has one */
+	get page(): string | undefined {
+		return this.why && "page" in this.why ? this.why.page : undefined;
+	}
+	/** shown before the usage, with the page */
+	get details(): string | undefined {
+		return this.why && "page" in this.why ? this.why.details : undefined;
+	}
+	/** the reason in words, shown instead of a page */
+	get reason(): string | undefined {
+		return this.why && "reason" in this.why ? this.why.reason : undefined;
+	}
 
 	/** An error with no docs page: `reason` says what went wrong, written for the user. */
 	static because(reason: string, message: string): ArgError {
-		return new ArgError(undefined, message, undefined, reason);
+		return new ArgError(message, { reason });
 	}
 }
 
@@ -102,9 +115,10 @@ export async function resolveArgs(
 }
 
 const notFound = (kind: string) =>
-	new ArgError(`/arg/${kind}/not-found`, `no ${kind} given`);
+	new ArgError(`no ${kind} given`, { page: `/arg/${kind}/not-found` });
 
-const ID_FIRST = /^[\S\s]*?([0-9]{14,})[^\s]*\s*([\S\s]*)$/;
+/** An id in the text's first word (a mention like <@!1…> or <#1…>, or the bare id), then the rest. */
+const ID_FIRST = /^\s*[^\s0-9]*([0-9]{14,})\S*\s*([\S\s]*)$/;
 const WORD = /^([\S]+)\s*([\S\s]*)/m;
 /** A two-group pattern's match (ID_FIRST, WORD and others) as [first, rest]. */
 function firstAndRest(
@@ -138,10 +152,9 @@ function channel(opts: {
 }): Arg<ChannelArg> {
 	const allowed = (type: number) =>
 		opts.types ? opts.types.includes(type) : !THREAD_TYPES.includes(type);
-	const wrongType = new ArgError(
-		"/arg/channel/not-found",
-		"this kind of channel can't be used here",
-	);
+	const wrongType = new ArgError("this kind of channel can't be used here", {
+		page: "/arg/channel/not-found",
+	});
 	return {
 		kind: "channel",
 		description: opts.description,
@@ -169,10 +182,9 @@ function channel(opts: {
 			const c = match && scope.guilds.channel(match[0] as ChannelId);
 			if (!c || c.guildId !== scope.guildId) return notFound("channel");
 			if (THREAD_TYPES.includes(c.type))
-				return new ArgError(
-					"/arg/channel/thread-not-allowed",
-					"threads can't be used here",
-				);
+				return new ArgError("threads can't be used here", {
+					page: "/arg/channel/thread-not-allowed",
+				});
 			if (!allowed(c.type)) return wrongType;
 			return {
 				value: { id: c.id, type: c.type, name: c.name },
@@ -224,6 +236,7 @@ function rolesNamed(
 function role(opts: { description: string; fuzzy?: true }): Arg<RoleArg> {
 	return {
 		kind: "role",
+		takesRest: true,
 		description: opts.description,
 		inGuild: true,
 		option: roleOption(opts.description),
@@ -255,14 +268,17 @@ function role(opts: { description: string; fuzzy?: true }): Arg<RoleArg> {
 					)
 					.join(", ");
 			return new ArgError(
-				"/arg/role/multiple-found",
 				similar
 					? "several roles have similar names"
 					: "several roles have this name",
-				(similar
-					? `There are ${found.length} roles with names similar to ${escapeNoPings(name)}. Either be more specific or use a Role ID.`
-					: `There are ${found.length} roles named ${escapeNoPings(name)}. Either rename the others or use a Role ID.`) +
-					listed,
+				{
+					page: "/arg/role/multiple-found",
+					details:
+						(similar
+							? `There are ${found.length} roles with names similar to ${escapeNoPings(name)}. Either be more specific or use a Role ID.`
+							: `There are ${found.length} roles named ${escapeNoPings(name)}. Either rename the others or use a Role ID.`) +
+						listed,
+				},
 			);
 		},
 	};
@@ -275,6 +291,7 @@ function role(opts: { description: string; fuzzy?: true }): Arg<RoleArg> {
 function roles(opts: { description: string; fuzzy?: true }): Arg<RoleArg[]> {
 	return {
 		kind: "role",
+		takesRest: true,
 		description: opts.description,
 		inGuild: true,
 		option: roleOption(opts.description),
@@ -406,10 +423,9 @@ function backtick(opts: { description: string }): Arg<string> {
 			}
 			const [inside, rest] = quoted;
 			if (escapeNoPings(inside) !== inside)
-				return new ArgError(
-					"/arg/backtick/unsafe",
-					"markdown in the backticks",
-				);
+				return new ArgError("markdown in the backticks", {
+					page: "/arg/backtick/unsafe",
+				});
 			return { value: inside.trim(), rest: rest.trim() };
 		},
 	};
@@ -450,13 +466,13 @@ function oneOf<T extends string>(opts: {
 	const find = (typed: string) =>
 		values.find((v) => v.toLowerCase() === typed.toLowerCase());
 	const expected = (got?: string) =>
-		new ArgError(
-			"/arg/enum/not-found",
-			"expected " + values.join(" | "),
-			"Expected " +
+		new ArgError("expected " + values.join(" | "), {
+			page: "/arg/enum/not-found",
+			details:
+				"Expected " +
 				values.map(escapeNoPings).join(" | ") +
 				(got === undefined ? "" : ", got " + escapeNoPings(got)),
-		);
+		});
 	return {
 		kind: "enum",
 		description: opts.description,
@@ -505,11 +521,16 @@ function before<T, P>(
 		...inner,
 		fromText(text, scope) {
 			const at = text.indexOf(separator);
-			if (at < 0) return new ArgError(opts.page, `expected ${separator}`);
+			if (at < 0)
+				return new ArgError(`expected ${separator}`, {
+					page: opts.page,
+				});
 			const r = inner.fromText(text.slice(0, at).trim(), scope);
 			if (r instanceof ArgError) return r;
 			if (r.rest.trim())
-				return new ArgError(opts.page, `expected ${separator}`);
+				return new ArgError(`expected ${separator}`, {
+					page: opts.page,
+				});
 			return {
 				value: r.value,
 				rest: text.slice(at + separator.length).trim(),
@@ -646,18 +667,16 @@ function duration(opts: {
 		}),
 		fromSlash(value) {
 			const r = durationFromSlash(slashString(value) ?? "");
-			return (
-				r.ms ??
-				new ArgError(
-					"/arg/duration/not-found",
-					r.error ?? "no duration",
-				)
-			);
+			return "ms" in r
+				? r.ms
+				: new ArgError(r.error, { page: "/arg/duration/" + r.error });
 		},
 		fromText(text) {
 			const r = durationFromText(text);
 			if ("error" in r)
-				return new ArgError("/arg/duration/" + r.error, r.error);
+				return new ArgError(r.error, {
+					page: "/arg/duration/" + r.error,
+				});
 			return { value: r.ms, rest: r.rest };
 		},
 		autocomplete: suggest
@@ -715,10 +734,9 @@ function refine<T, U>(
 ): Arg<U> {
 	if (inner.resolve)
 		throw new Error(`refine: ${inner.kind} resolves after parsing`);
-	const invalid = new ArgError(
-		opts.page ?? `/arg/${inner.kind}/not-found`,
-		opts.error,
-	);
+	const invalid = new ArgError(opts.error, {
+		page: opts.page ?? `/arg/${inner.kind}/not-found`,
+	});
 	const parse = (value: T) => opts.parse(value) ?? invalid;
 	return {
 		...inner,
@@ -790,10 +808,9 @@ function messageLink(opts: {
 		)
 			return notFound("message");
 		if (scope.guildId === undefined || scope.guildId !== guildId)
-			return new ArgError(
-				"/arg/message/different-server",
-				"that message is on a different server",
-			);
+			return new ArgError("that message is on a different server", {
+				page: "/arg/message/different-server",
+			});
 		if (scope.guilds.channel(channelId)?.guildId !== guildId)
 			return ArgError.because(
 				`I could not find the channel <#${channelId}>. Maybe I don't have permission to view it?`,

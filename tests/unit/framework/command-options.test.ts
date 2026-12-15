@@ -9,7 +9,7 @@ import { FeatureRegistry } from "../../../src/bot/framework/feature";
 import { markup, raw } from "../../../src/bot/framework/message";
 import { reply } from "../../../src/bot/framework/response";
 import { slashPayloads } from "../../../src/bot/framework/slash";
-import { base, fwHarness } from "./fwharness";
+import { base, fwHarness } from "./framework-harness";
 
 const docs = { usage: "x", description: "X", examples: [] };
 const everywhere = {
@@ -159,6 +159,27 @@ describe("opting into user install or DMs", () => {
 				run: () => reply("x"),
 			}),
 		).not.toThrow();
+	});
+
+	it("a role argument takes the rest of the text, so it must be last", () => {
+		// a role's name can have spaces: in text it reads the rest of the message
+		const withAfter = (r: "role" | "roles") =>
+			command({
+				name: "x",
+				docs,
+				args: {
+					r: arg[r]({ description: "r" }),
+					n: arg.words({ description: "n" }),
+				},
+				requires: { guild: true },
+				run: () => reply("x"),
+			});
+		expect(() => withAfter("role")).toThrow(
+			"x: r takes the rest, so it must be last",
+		);
+		expect(() => withAfter("roles")).toThrow(
+			"x: r takes the rest, so it must be last",
+		);
 	});
 
 	it("an attachment argument needs text: false", () => {

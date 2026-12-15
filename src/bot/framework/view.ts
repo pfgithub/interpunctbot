@@ -9,6 +9,7 @@ import {
 	wireLayout,
 	type Layout,
 	type WireLayout,
+	type WireLayoutEdit,
 } from "./layout";
 import {
 	resolveActions,
@@ -30,10 +31,15 @@ export function isLayout<M>(v: View<M>): v is Layout<M> {
  * clears a legacy message's content and embeds (a legacy message becomes a layout; the
  * other way round is refused by Discord, and by the framework where it knows the message).
  */
+export function wireView(v: View): WireMessage | WireLayout;
+export function wireView(
+	v: View,
+	opts: { edit?: boolean },
+): WireMessage | WireLayout | WireLayoutEdit;
 export function wireView(
 	v: View,
 	opts: { edit?: boolean } = {},
-): WireMessage | WireLayout {
+): WireMessage | WireLayout | WireLayoutEdit {
 	return isLayout(v) ? wireLayout(v, { upgrade: opts.edit }) : wireMessage(v);
 }
 
