@@ -22,7 +22,7 @@ export type RunnerPerm =
 	| "manage_messages_here" // Manage Messages in this channel
 	| "ban_members"
 	| "bot_owner";
-export type BotPerm =
+type BotPerm =
 	"manage_channels" | "manage_emoji" | "manage_messages" | "ban_members";
 
 export type Requires = {

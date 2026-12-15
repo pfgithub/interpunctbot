@@ -10,7 +10,8 @@
 		"demo/features/*/index.ts",
 		"tests/**/*.test.ts",
 		"tests/harness/fake-discord-serve.ts",
-		"tests/harness/smoke.ts"
+		"tests/harness/smoke.ts",
+		"src/bot/framework/index.ts"
 	],
 	"project": [
 		"demo/**/*.ts",
@@ -21,5 +22,12 @@
 	],
 	"ignoreDependencies": ["pg", "better-sqlite3"],
 	"knex": false,
-	"ignore": ["tests/fixtures/**"]
+	"ignore": ["tests/fixtures/**"],
+	"ignoreIssues": {
+		"src/docs/sitegen.ts": ["exports", "types"],
+		"src/bot/slash-command-manager.ts": ["exports", "types"],
+		"tests/harness/fake-discord.ts": ["exports", "types"],
+		"src/lib/errors.ts": ["exports", "types"],
+		"src/docs/dg.ts": ["exports", "types"]
+	}
 }

@@ -12,7 +12,7 @@ import { humanList } from "../../../lib/text";
 import { withProvidedRoles, type QuickrankConfig } from "./storage";
 
 /** The name the server shows for a member: nickname, else global name, else username. */
-export function displayName(member: GuildMember): string {
+function displayName(member: GuildMember): string {
 	return member.nick ?? member.user.globalName ?? member.user.username;
 }
 

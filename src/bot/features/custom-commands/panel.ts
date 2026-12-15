@@ -4,7 +4,7 @@
 // be edited (remove it, then add it again) and the slash form's text is one line.
 // Quote lists and panel commands are listed too; their own commands still manage them.
 
-import { openSettings } from "../settings/home";
+import { backToSettings } from "../settings/back";
 import {
 	boxValue,
 	button,
@@ -202,7 +202,8 @@ export const repliesPanel = element<State, Msg, InServer>({
 	},
 	render,
 	async update(state, msg, ctx) {
-		if (msg.t === "settings") return { response: await openSettings(ctx) };
+		if (msg.t === "settings")
+			return { response: await backToSettings(ctx) };
 		const guildId = ctx.guild.id;
 		const entry = msg.t === "edit" ? state.entries[msg.i] : undefined;
 		if (msg.t === "edit" && entry?.kind !== "reply")

@@ -21,7 +21,7 @@ import type { Ctx } from "./context";
 import type { Feature } from "./feature";
 import type { BackgroundCtx } from "./timers";
 
-export type MessageHook = {
+type MessageHook = {
 	/** `ctx`: the message's guild; undefined in DMs */
 	run(
 		msg: d.GatewayMessageCreateDispatchData,
@@ -38,18 +38,18 @@ export type MessageHook = {
 export type ReactionCtx = BackgroundCtx & Pick<Ctx, "channelId" | "collect">;
 
 /** Reactions in guilds only: the ctx always has the guild. */
-export type ReactionHook = (
+type ReactionHook = (
 	reaction: d.GatewayMessageReactionAddDispatchData,
 	ctx: ReactionCtx,
 ) => Promise<boolean>;
 
-export type MemberAddHook = (
+type MemberAddHook = (
 	member: d.GatewayGuildMemberAddDispatchData,
 	ctx: BackgroundCtx,
 ) => Promise<void>;
 
 /** `data.user`: the user, not the member (they're gone) */
-export type MemberRemoveHook = (
+type MemberRemoveHook = (
 	data: d.GatewayGuildMemberRemoveDispatchData,
 	ctx: BackgroundCtx,
 ) => Promise<void>;

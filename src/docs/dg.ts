@@ -7,6 +7,7 @@ import {
 	slashFormOfTextCommand,
 } from "./slashforms";
 import { nullProto } from "../lib/safekeys";
+import { env } from "../env";
 import { commandDocsPath, docsURL, globalDocs } from "./registry";
 import { slashMentionMarkdown, slashPathWords } from "../bot/slash-mentions";
 import { emoji as botEmoji } from "../bot/app-emojis";
@@ -430,6 +431,23 @@ export function confirmDocs(text: string): void {
 		cmd.confirm(args);
 		return "[[Confirm{" + fn + "}]]";
 	});
+}
+
+/**
+ * Outside production: checks every registered page's markup (confirmDocs), so a page with
+ * an unknown function or wrong arguments stops the bot at startup. Run before docs
+ * registration closes.
+ */
+export function confirmAllDocs(): void {
+	if (env.production) return;
+	for (const page of Object.values(globalDocs)) {
+		if (!page) continue;
+		confirmDocs(page.body);
+		if (page.more !== undefined) confirmDocs(page.more);
+		confirmDocs(page.summaries.title);
+		confirmDocs(page.summaries.usage);
+		confirmDocs(page.summaries.description);
+	}
 }
 
 export function dgToDiscord(text: string, o: DiscordOpts): string {

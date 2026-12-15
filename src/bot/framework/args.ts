@@ -27,7 +27,7 @@ export class ArgError {
 }
 
 /** Where arguments resolve: the guild the command runs in. */
-export type ArgScope = { guildId: string | undefined; guilds: GuildLookup };
+type ArgScope = { guildId: string | undefined; guilds: GuildLookup };
 
 type SlashValue = d.APIApplicationCommandInteractionDataBasicOption;
 type Resolved = d.APIInteractionDataResolved | undefined;
@@ -546,7 +546,7 @@ function before<T, P>(
 }
 
 /** A tagged argument's value: which keyword was given, and its argument's value. */
-export type Tagged<K extends { [tag: string]: Arg<unknown> }> = {
+type Tagged<K extends { [tag: string]: Arg<unknown> }> = {
 	[T in keyof K]: {
 		tag: T;
 		value: K[T] extends Arg<infer V> ? V : never;

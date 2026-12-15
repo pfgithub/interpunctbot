@@ -15,7 +15,7 @@
 // The posted buttons are GRANTROLE buttons (buttons.ts), so a member
 // presses once to get a role and again to take it off.
 
-import { openSettings } from "../settings/home";
+import { backToSettings } from "../settings/back";
 import { ChannelType } from "discord-api-types/v10";
 import {
 	inServer,
@@ -792,7 +792,7 @@ export const panelBuilder = element<State, Msg, InServer>({
 			case "done":
 				return { state: { ...plain, pick: undefined } };
 			case "settings":
-				return { response: await openSettings(ctx) };
+				return { response: await backToSettings(ctx) };
 			case "channel":
 				return msg.values[0]
 					? { state: { ...plain, channel: msg.values[0] } }

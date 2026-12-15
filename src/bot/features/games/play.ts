@@ -123,7 +123,7 @@ function needs(ctx: Ctx, perm: bigint, what: string, game: string) {
 }
 
 /** In the picker's order. */
-export const GAMES = new Map<string, Entry>([
+const GAMES = new Map<string, Entry>([
 	[
 		"tictactoe",
 		twoPlayer(ticTacToe, ticTacToeLobby, "Three in a row on a 3×3 board."),
