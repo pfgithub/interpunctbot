@@ -1,5 +1,26 @@
+// Timed events: autodeletes, and framework features' timed events (reminders, ticket autoclose).
+//
+// - Due in less than MEMORY_THRESHOLD_MS: a setTimeout in the process that queued it. Lost on a
+//   restart (a few seconds of autodeletes, acceptable).
+// - Otherwise a row in `timed_events`, which survives restarts. Queueing is one INSERT.
+//
+// One scheduler (start({ scheduler: true }), in the first bot process) owns the
+// whole table: the events only make REST calls, which work from any process. It sleeps until
+// the next known due time (at most POLL_MS, so rows other processes insert are seen in time),
+// then claims everything due in batches with one statement per batch
+//     UPDATE … SET completed = true, status = 'LOAD' WHERE id IN (SELECT id … due LIMIT n) RETURNING *
+// and runs each batch with bounded concurrency before claiming the next. Claim-then-run is
+// at-most-once: an event claimed by a process that dies before running it is not retried
+// (its row stays at status LOAD until the purge).
+//
+// Finished rows: successes (and "already gone" Discord errors) are deleted right away, one
+// statement per batch; other errors keep their row (status ERROR) for the 7-day purge.
+// Cancellation (cancelSearch) marks pending rows CANCELED, so the claim skips them,
+// and clears matching in-memory timers.
+
 import { deleteInBatches } from "../db/batch-delete";
 import { db } from "../db/connection";
+import type { RowOf } from "../db/tables";
 import type { Knex } from "knex";
 import {
 	type EventContent,
@@ -14,28 +35,6 @@ import {
 import { log } from "../observability/log";
 import * as metrics from "../observability/metrics";
 
-/*
-Timed events: autodeletes, and framework features' timed events (reminders, ticket autoclose).
-
-- Due in less than MEMORY_THRESHOLD_MS: a setTimeout in the process that queued it. Lost on a
-  restart (a few seconds of autodeletes, acceptable).
-- Otherwise a row in `timed_events`, which survives restarts. Queueing is one INSERT.
-
-One scheduler (start({ scheduler: true }), in the first bot process) owns the
-whole table: the events only make REST calls, which work from any process. It sleeps until
-the next known due time (at most POLL_MS, so rows other processes insert are seen in time),
-then claims everything due in batches with one statement per batch
-    UPDATE … SET completed = true, status = 'LOAD' WHERE id IN (SELECT id … due LIMIT n) RETURNING *
-and runs each batch with bounded concurrency before claiming the next. Claim-then-run is
-at-most-once: an event claimed by a process that dies before running it is not retried
-(its row stays at status LOAD until the purge).
-
-Finished rows: successes (and "already gone" Discord errors) are deleted right away, one
-statement per batch; other errors keep their row (status ERROR) for the 7-day purge.
-Cancellation (cancelSearch) marks pending rows CANCELED, so the claim skips them,
-and clears matching in-memory timers.
-*/
-
 /** Events due sooner than this stay in memory only. */
 const MEMORY_THRESHOLD_MS = 60 * 1000;
 /** The scheduler checks the table at least this often (for rows other processes inserted). */
@@ -44,46 +43,29 @@ const CLAIM_BATCH = 500;
 /** Events of a batch run at once; @discordjs/rest queues requests per rate-limit bucket on top. */
 const RUN_CONCURRENCY = 10;
 
-const eventsTable = (): Knex.QueryBuilder<DBEvent, DBEvent[]> =>
-	db()<DBEvent, DBEvent[]>("timed_events");
+const eventsTable = (): Knex.QueryBuilder<StoredEvent, StoredEvent[]> =>
+	db()<StoredEvent, StoredEvent[]>("timed_events");
 
-export interface TimedEvent extends TimedEventExclSearch {
+export interface TimedEvent extends EventToRun {
 	// for cancelSearch, e.g. a user's pending reminders, or the pending
 	// autodelete of one message
 	search: string;
 }
-export type TimedEventExclSearch = {
+export type EventToRun = {
 	guildId: string;
 	content: EventContent;
 };
 
-type DBEvent = {
-	id: number;
-	guild_id: string;
-	due_at: `${number}`;
-	event: string; // EventContent
-	completed: boolean;
-
-	created_at: null | `${string}`;
-	started_at: null | `${string}`;
-	completed_at: null | `${string}`;
-	status:
-		| null
-		| "NEW"
-		| "LOAD"
-		| "SUCCESS"
-		| "ERROR"
-		| "CANCELED"
-		| "unsupported"; // MAX LEN 10
-	error_id: null | number;
-	search: null | string; // MAX LEN 100
+/** NEW until claimed (LOAD), then deleted (success) or kept for the purge (ERROR) */
+type EventStatus =
+	"NEW" | "LOAD" | "SUCCESS" | "ERROR" | "CANCELED" | "unsupported";
+/** A `timed_events` row (db/tables.ts); `event` is its EventContent as JSON. */
+type StoredEvent = Omit<RowOf<"timed_events">, "status"> & {
+	status?: EventStatus | null;
 };
 
 /** Runs one event's content (src/jobs/run-timed-event.ts); `due`: when it was due (ms). */
-export type RunEvent = (
-	event: TimedEventExclSearch,
-	due: number,
-) => Promise<void>;
+export type RunEvent = (event: EventToRun, due: number) => Promise<void>;
 
 /** The timed events of one bot process: its in-memory timers, and the scheduler if it runs one. */
 export class TimedEvents {
@@ -219,7 +201,7 @@ export class TimedEvents {
 			throw new Error("search string too long"); // postgres counts codepoints
 
 		const time = Date.now() + fromNowMs;
-		const row: Omit<DBEvent, "id"> = {
+		const row: Omit<StoredEvent, "id"> = {
 			guild_id: event.guildId,
 			due_at: `${time}`,
 			event: JSON.stringify(event.content),
@@ -316,7 +298,7 @@ export class TimedEvents {
 		return total;
 	}
 
-	private async runBatch(batch: DBEvent[]): Promise<void> {
+	private async runBatch(batch: StoredEvent[]): Promise<void> {
 		const done: number[] = [];
 		const failed: number[] = [];
 		let i = 0;
@@ -458,7 +440,7 @@ async function nextPendingTime(): Promise<number | null> {
 async function claimDueEvents(
 	now = Date.now(),
 	limit = CLAIM_BATCH,
-): Promise<DBEvent[]> {
+): Promise<StoredEvent[]> {
 	const rows = await eventsTable()
 		.whereIn(
 			"id",

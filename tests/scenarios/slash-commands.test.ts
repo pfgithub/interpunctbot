@@ -141,7 +141,7 @@ describe("slash commands", () => {
 		 * /settings → General → Change, then the Prefix form, on the private panel (stored
 		 * as a message, so its buttons can be pressed).
 		 */
-		async function setPrefix(s: ReturnType<typeof setup>, prefix: string) {
+		async function savePrefix(s: ReturnType<typeof setup>, prefix: string) {
 			t.discord.storeInteractionReplies = true;
 			try {
 				const ix = t.discord.slashCommand(
@@ -190,7 +190,7 @@ describe("slash commands", () => {
 			t.discord.userSends(s.general, s.member, "ip!test");
 			await t.discord.waitForBotMessage(s.general, { after: start });
 
-			expect(await setPrefix(s, "!!")).toContain("**Prefix:** `!!`");
+			expect(await savePrefix(s, "!!")).toContain("**Prefix:** `!!`");
 			start = t.discord.mark();
 			t.discord.userSends(s.general, s.member, "!!test");
 			await t.discord.waitForBotMessage(s.general, {
@@ -201,7 +201,7 @@ describe("slash commands", () => {
 
 		it("/settings sets the prefix on a guild with no settings row yet: it creates the row", async () => {
 			const s = setup();
-			expect(await setPrefix(s, "!!")).toContain("**Prefix:** `!!`");
+			expect(await savePrefix(s, "!!")).toContain("**Prefix:** `!!`");
 			const rows = await t.bot.query<{ prefix: string }>(
 				"select prefix from guilds where id = ?",
 				[s.guild.id],

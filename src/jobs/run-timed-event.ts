@@ -7,34 +7,19 @@ import {
 	readStored,
 	string,
 	unknown,
-	type Check,
+	type Infer,
 } from "../db/stored-json";
-import type { TimedEventExclSearch } from "./timed-events";
+import type { EventToRun } from "./timed-events";
 
-export type EventContent =
-	| {
-			kind: "delete_message";
-			channel_id: string;
-			message_id: string;
-	  }
-	| {
-			// a framework feature's timed event (src/bot/framework/timers.ts)
-			kind: "feature";
-			event: string;
-			/** the guild, also in the row's guild_id (rows from before guild_id was text need this one) */
-			guild: string;
-			data: unknown;
-	  }
-	| {
-			kind: "corrupted";
-	  };
-
-const CONTENT: Check<EventContent> = oneOf(
+const CONTENT = oneOf(
+	// an autodelete
 	object({
 		kind: literal("delete_message"),
 		channel_id: string,
 		message_id: string,
 	}),
+	// a framework feature's timed event (src/bot/framework/timers.ts): its kind and data, and
+	// the guild (the row's guild_id has it too)
 	object({
 		kind: literal("feature"),
 		event: string,
@@ -42,13 +27,15 @@ const CONTENT: Check<EventContent> = oneOf(
 		data: unknown,
 	}),
 );
+/** What a timed event does; "corrupted" if its stored content can't be read. */
+export type EventContent = Infer<typeof CONTENT> | { kind: "corrupted" };
 
 /** A stored event's content; "corrupted" if it can't be read. */
 export function readEventContent(
 	stored: unknown,
 	guildId: string,
 ): EventContent {
-	return readStored(
+	return readStored<EventContent>(
 		stored,
 		CONTENT,
 		{ kind: "corrupted" },
@@ -76,7 +63,7 @@ export type TimedEventRunners = {
 
 /** Run one event's content; `due`: when it was due (ms). */
 export async function runTimedEvent(
-	event: TimedEventExclSearch,
+	event: EventToRun,
 	due: number,
 	run: TimedEventRunners,
 ): Promise<void> {

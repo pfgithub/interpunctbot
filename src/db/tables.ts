@@ -149,7 +149,7 @@ type Row<C extends Record<string, ColumnSpec>> = {
 } & {
 	-readonly [
 		N in keyof C as C[N] extends `${string}?` ? N : never
-	]?: C[N] extends `${infer K extends Kind}?` ? ValueOf<K> : never;
+	]?: C[N] extends `${infer K extends Kind}?` ? ValueOf<K> | null : never;
 };
 /** A table's row, from its columns. */
 export type RowOf<T extends TableName> = Row<(typeof TABLES)[T]["columns"]>;

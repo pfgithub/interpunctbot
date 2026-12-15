@@ -11,7 +11,7 @@ import {
 	type GuildCtx,
 	type InServer,
 } from "../../../src/bot/framework";
-import { setPrefix } from "../../../src/bot/features/settings/storage";
+import { savePrefix } from "../../../src/bot/features/settings/storage";
 import { beforeCommand, code, denied } from "./style";
 
 const manageServer: InServer = { guild: true, runner: ["manage_server"] };
@@ -31,7 +31,7 @@ async function run(ctx: GuildCtx, args: { [name: string]: unknown }) {
 			{ visibility },
 		);
 	}
-	await setPrefix(guild.id, newPrefix);
+	await savePrefix(guild.id, newPrefix);
 	const tryIt = code(beforeCommand(newPrefix) + "help");
 	return reply(
 		ctx.surface === "text"

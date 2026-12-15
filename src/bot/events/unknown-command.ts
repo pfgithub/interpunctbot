@@ -3,7 +3,7 @@
 // src/bot/dispatcher.ts asks these after every feature's text fallback.
 
 import { DEFAULT_PREFIX } from "../../db/guild-row";
-import { getUnknownCommandMessages } from "../features/settings/storage";
+import { loadUnknownCommandsAudience } from "../features/settings/storage";
 import {
 	denial,
 	md,
@@ -54,7 +54,7 @@ const unknownCommand: TextFallback = {
 	async run(ctx, cmd) {
 		const guildId = ctx.guild?.id;
 		const setting = guildId
-			? await getUnknownCommandMessages(guildId)
+			? await loadUnknownCommandsAudience(guildId)
 			: "always";
 		const shown =
 			setting === "always" ||

@@ -40,7 +40,8 @@ import {
 } from "../db/guild-deletion";
 import { TimedEvents } from "../jobs/timed-events";
 import { runTimedEvent } from "../jobs/run-timed-event";
-import { startGameRetention } from "../jobs/retention";
+import { startElementRetention } from "../jobs/retention";
+import { countAbandoned } from "./features/games";
 import { setRegisteredSlashCommands } from "../docs/slashforms";
 import {
 	discordErrorCode,
@@ -158,7 +159,7 @@ export function startBot(bot: Bot): void {
 
 		if (isFirstProcess()) {
 			startErrorReportRetention();
-			startGameRetention();
+			startElementRetention(countAbandoned);
 			startGuildDeletionSweep(guildDeletionDeps);
 		}
 	});

@@ -45,28 +45,20 @@ import { quickrankPage, quickrankSummary } from "../quickrank/panel";
 import { ticketsPage, ticketsSummary } from "../tickets/panel";
 import { welcomePage, welcomeSummary } from "../welcome/panel";
 import {
-	getUnknownCommandMessages,
-	setCommandErrors,
-	setFunEnabled,
-	setPrefix,
-	setUnknownCommandMessages,
+	loadUnknownCommandsAudience,
+	saveCommandErrorsAudience,
+	saveFunEnabled,
+	savePrefix,
+	saveUnknownCommandsAudience,
 	type Audience,
 } from "./storage";
 
 const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
-export type Area =
-	| "welcome"
-	| "tickets"
-	| "quickrank"
-	| "autodelete"
-	| "pinbottom"
-	| "autoban"
-	| "replies"
-	| "rolebuttons"
-	| "general";
-
 type AreaDef = {
+	id: string;
+	/** the area in custom_ids */
+	tag: string;
 	icon: string;
 	name: string;
 	/** what it's for, when the summary doesn't say */
@@ -77,29 +69,38 @@ type AreaDef = {
 	requires?: Requires;
 };
 
-const AREAS: Record<Area, AreaDef> = {
-	welcome: {
+/** The areas, in the order the first page lists them. */
+const AREAS = [
+	{
+		id: "welcome",
+		tag: "w",
 		icon: "👋",
 		name: "Welcome and goodbye",
 		about: "Messages when someone joins or leaves.",
 		open: welcomePage,
 		summary: welcomeSummary,
 	},
-	tickets: {
+	{
+		id: "tickets",
+		tag: "t",
 		icon: "🎫",
 		name: "Tickets",
 		about: "Private channels for members to talk to staff.",
 		open: ticketsPage,
 		summary: ticketsSummary,
 	},
-	quickrank: {
+	{
+		id: "quickrank",
+		tag: "q",
 		icon: "⭐",
 		name: "Ranks",
 		about: "Roles moderators give with a reaction or from the menu.",
 		open: quickrankPage,
 		summary: quickrankSummary,
 	},
-	autodelete: {
+	{
+		id: "autodelete",
+		tag: "d",
 		icon: "🗑️",
 		name: "Autodelete",
 		about: "Delete messages a set time after they're sent.",
@@ -107,14 +108,18 @@ const AREAS: Record<Area, AreaDef> = {
 		summary: autodeleteSummary,
 		requires: { guild: true, runner: ["manage_messages"] },
 	},
-	pinbottom: {
+	{
+		id: "pinbottom",
+		tag: "p",
 		icon: "📌",
 		name: "Kept at the bottom",
 		about: "A message posted again after each new message, so it's always the last.",
 		open: pinbottomPage,
 		summary: pinbottomSummary,
 	},
-	autoban: {
+	{
+		id: "autoban",
+		tag: "x",
 		icon: "🚫",
 		name: "Autoban",
 		about: "Ban anyone who joins with certain words in their name.",
@@ -122,62 +127,62 @@ const AREAS: Record<Area, AreaDef> = {
 		summary: autobanSummary,
 		requires: { guild: true, runner: ["ban_members"] },
 	},
-	replies: {
+	{
+		id: "replies",
+		tag: "r",
 		icon: "💬",
 		name: "Saved replies",
 		about: "Answers anyone can type after the prefix.",
 		open: repliesPage,
 		summary: repliesSummary,
 	},
-	rolebuttons: {
+	{
+		id: "rolebuttons",
+		tag: "b",
 		icon: "🔘",
 		name: "Role buttons",
 		about: "Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it.",
 		open: roleButtonsPage,
 	},
-	general: {
+	{
+		id: "general",
+		tag: "g",
 		icon: "⚙️",
 		name: "General",
 		about: "The prefix, who can change settings, error messages, fun.",
 		open: (ctx) => generalPage(ctx),
 		summary: generalSummary,
 	},
-};
-const ORDER: Area[] = [
-	"welcome",
-	"tickets",
-	"quickrank",
-	"autodelete",
-	"pinbottom",
-	"autoban",
-	"replies",
-	"rolebuttons",
-	"general",
-];
+] as const satisfies readonly AreaDef[];
+
+export type Area = (typeof AREAS)[number]["id"];
+
+const areaDef = (id: Area): AreaDef => AREAS.find((a) => a.id === id)!;
+const areaOfTag = (tag: string | undefined): Area | undefined =>
+	AREAS.find((a) => a.tag === tag)?.id;
+
+/** Why the presser can't open the area (besides Manage Server), if they can't. */
+async function areaDenial(d: AreaDef, ctx: GuildCtx) {
+	if (!d.requires) return undefined;
+	const denied = await checkRequires(d.requires, ctx, {
+		ownerIds: globalConfig.owners,
+		action: `open ${d.name}`,
+	});
+	return denied
+		? reply(denied, { visibility: "private", tone: "warning" })
+		: undefined;
+}
 
 // ---------------------------------------------------------------- the first page
 
 type HomeState = { lines: Partial<Record<Area, string>> };
 type HomeMsg = { t: "open"; a: Area };
 
-const AREA_TAG: Record<Area, string> = {
-	welcome: "w",
-	tickets: "t",
-	quickrank: "q",
-	autodelete: "d",
-	pinbottom: "p",
-	autoban: "x",
-	replies: "r",
-	rolebuttons: "b",
-	general: "g",
-};
-
 async function homeState(ctx: GuildCtx): Promise<HomeState> {
 	const lines: HomeState["lines"] = {};
 	await Promise.all(
-		ORDER.map(async (a) => {
-			const s = AREAS[a].summary;
-			if (s) lines[a] = await s(ctx);
+		AREAS.map(async (d: AreaDef) => {
+			if (d.summary) lines[d.id as Area] = await d.summary(ctx);
 		}),
 	);
 	return { lines };
@@ -187,9 +192,9 @@ export const settingsHome = element<HomeState, HomeMsg, InServer>({
 	kind: "SETTINGS",
 	openedBy: { slash: "settings" },
 	requires: manageServer,
-	encode: (msg) => [AREA_TAG[msg.a]],
+	encode: (msg) => [areaDef(msg.a).tag],
 	decode([tag]) {
-		const a = ORDER.find((x) => AREA_TAG[x] === tag);
+		const a = areaOfTag(tag);
 		return a ? { t: "open", a } : undefined;
 	},
 	render: (state, ctx) =>
@@ -201,8 +206,8 @@ export const settingsHome = element<HomeState, HomeMsg, InServer>({
 			),
 			container<HomeMsg>(
 				{},
-				ORDER.flatMap((a) => {
-					const d = AREAS[a];
+				AREAS.flatMap((d: AreaDef) => {
+					const a = d.id as Area;
 					const line = state.lines[a];
 					return [
 						...(a === "general" ? [separator()] : []),
@@ -222,32 +227,19 @@ export const settingsHome = element<HomeState, HomeMsg, InServer>({
 			),
 		]),
 	async update(_state, msg, ctx) {
-		const d = AREAS[msg.a];
-		if (d.requires) {
-			const denied = await checkRequires(d.requires, ctx, {
-				ownerIds: globalConfig.owners,
-				action: `open ${d.name}`,
-			});
-			if (denied)
-				return {
-					response: reply(denied, {
-						visibility: "private",
-						tone: "warning",
-					}),
-				};
-		}
-		return { response: await d.open(ctx) };
+		const d = areaDef(msg.a);
+		return { response: (await areaDenial(d, ctx)) ?? (await d.open(ctx)) };
 	},
 });
 
 /** Each area's id and name, for the website's "In Discord: /settings → Tickets" lines. */
-export const SETTINGS_AREAS: readonly { id: Area; name: string }[] = ORDER.map(
-	(id) => ({ id, name: AREAS[id].name }),
+export const SETTINGS_AREAS: readonly { id: Area; name: string }[] = AREAS.map(
+	({ id, name }) => ({ id, name }),
 );
 
 /** Whether `id` names a settings area (a help entry's `panel`). */
 export function isArea(id: string): id is Area {
-	return (ORDER as string[]).includes(id);
+	return AREAS.some((a) => a.id === id);
 }
 
 /**
@@ -258,22 +250,13 @@ export const openAreaButton = route({
 	prefix: "SETTINGS_AREA",
 	requires: manageServer,
 	parse([tag]) {
-		const a = ORDER.find((x) => AREA_TAG[x] === tag);
+		const a = areaOfTag(tag);
 		return a ? { a } : undefined;
 	},
 	async handle(ctx, { a }): Promise<Response> {
-		const d = AREAS[a];
-		if (d.requires) {
-			const denied = await checkRequires(d.requires, ctx, {
-				ownerIds: globalConfig.owners,
-				action: `open ${d.name}`,
-			});
-			if (denied)
-				return reply(denied, {
-					visibility: "private",
-					tone: "warning",
-				});
-		}
+		const d = areaDef(a);
+		const denied = await areaDenial(d, ctx);
+		if (denied) return denied;
 		const page = await d.open(ctx);
 		// a page opens in place of the pressed message; here it's a new one
 		return page.kind === "update"
@@ -287,17 +270,17 @@ export async function areaSummary(
 	ctx: GuildCtx,
 	area: Area,
 ): Promise<string | undefined> {
-	return await AREAS[area].summary?.(ctx);
+	return await areaDef(area).summary?.(ctx);
 }
 
 /** The button that opens an area's page: "Open Tickets". */
 export function areaButton(area: Area): Button<never> {
-	const d = AREAS[area];
+	const d = areaDef(area);
 	return button({
 		label: "Open " + d.name,
 		emoji: d.icon,
 		style: "secondary",
-		customId: openAreaButton.id(AREA_TAG[area]),
+		customId: openAreaButton.id(d.tag),
 	});
 }
 
@@ -337,7 +320,7 @@ async function generalState(ctx: GuildCtx): Promise<GeneralState> {
 	return {
 		prefix: await s.getPrefix(),
 		errors: await s.getCommandErrors(),
-		unknown: await getUnknownCommandMessages(ctx.guild.id),
+		unknown: await loadUnknownCommandsAudience(ctx.guild.id),
 		fun: await s.getFunEnabled(),
 	};
 }
@@ -474,7 +457,7 @@ export const generalPanel = element<GeneralState, GeneralMsg, InServer>({
 							tone: "warning",
 						}),
 					};
-				await setPrefix(guildId, prefix);
+				await savePrefix(guildId, prefix);
 				return { state: { ...state, prefix } };
 			}
 			case "errors":
@@ -483,8 +466,9 @@ export const generalPanel = element<GeneralState, GeneralMsg, InServer>({
 					(o) => o.value === msg.values[0],
 				)?.value;
 				if (!to) return {};
-				if (msg.t === "errors") await setCommandErrors(guildId, to);
-				else await setUnknownCommandMessages(guildId, to);
+				if (msg.t === "errors")
+					await saveCommandErrorsAudience(guildId, to);
+				else await saveUnknownCommandsAudience(guildId, to);
 				return {
 					state: {
 						...state,
@@ -493,7 +477,7 @@ export const generalPanel = element<GeneralState, GeneralMsg, InServer>({
 				};
 			}
 			case "fun":
-				await setFunEnabled(guildId, !state.fun);
+				await saveFunEnabled(guildId, !state.fun);
 				return { state: { ...state, fun: !state.fun } };
 		}
 	},

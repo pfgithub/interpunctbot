@@ -5,15 +5,13 @@
 import GuildRow, { DEFAULT_PREFIX } from "../../../db/guild-row";
 import type { GuildSettings } from "../../framework/context";
 
-/** always, admins (Manage Server), never */
-export type Audience = "always" | "admins" | "never";
+/** Who sees errors or unknown-command answers: everyone, admins (Manage Server), nobody. */
+const AUDIENCES = ["always", "admins", "never"] as const;
+export type Audience = (typeof AUDIENCES)[number];
 
-const AUDIENCES: readonly string[] = ["always", "admins", "never"];
-/** A stored audience (default: always). */
-const audience = (stored: string | undefined): Audience =>
-	stored !== undefined && AUDIENCES.includes(stored)
-		? (stored as Audience)
-		: "always";
+/** A stored audience (unset: always). */
+const audience = (stored: string | null | undefined): Audience =>
+	AUDIENCES.find((a) => a === stored) ?? "always";
 
 /** What the framework reads of a guild's settings, from one load of its row. */
 export function guildSettings(guildId: string): GuildSettings {
@@ -31,38 +29,38 @@ export function guildSettings(guildId: string): GuildSettings {
 	};
 }
 
-export async function getPrefix(guildId: string): Promise<string> {
+export async function loadPrefix(guildId: string): Promise<string> {
 	return await guildSettings(guildId).getPrefix();
 }
 
-export async function setPrefix(
+export async function savePrefix(
 	guildId: string,
 	prefix: string,
 ): Promise<void> {
 	await new GuildRow(guildId).set("prefix", prefix);
 }
 
-export async function setCommandErrors(
+export async function saveCommandErrorsAudience(
 	guildId: string,
 	to: Audience,
 ): Promise<void> {
 	await new GuildRow(guildId).set("command_errors", to);
 }
 
-export async function getUnknownCommandMessages(
+export async function loadUnknownCommandsAudience(
 	guildId: string,
 ): Promise<Audience> {
 	return audience(await new GuildRow(guildId).get("unknown_commands"));
 }
 
-export async function setUnknownCommandMessages(
+export async function saveUnknownCommandsAudience(
 	guildId: string,
 	to: Audience,
 ): Promise<void> {
 	await new GuildRow(guildId).set("unknown_commands", to);
 }
 
-export async function setFunEnabled(
+export async function saveFunEnabled(
 	guildId: string,
 	enabled: boolean,
 ): Promise<void> {

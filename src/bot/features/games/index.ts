@@ -18,6 +18,9 @@ import { infiniteTicTacToe } from "./infinite-tic-tac-toe/game";
 import { gamePicker } from "./play";
 import { expiredRockPaperScissors, oldGameIds } from "./old-ids";
 import { counted } from "./metrics";
+
+// for the element retention job (src/jobs/retention.ts), which app.ts starts
+export { countAbandoned } from "./metrics";
 import { rockPaperScissors } from "./rock-paper-scissors/game";
 import { ticTacToe } from "./tic-tac-toe/game";
 
