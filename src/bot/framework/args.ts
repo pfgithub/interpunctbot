@@ -646,13 +646,9 @@ function duration(opts: {
 		}),
 		fromSlash(value) {
 			const r = durationFromSlash(slashString(value) ?? "");
-			return (
-				r.ms ??
-				new ArgError(
-					"/arg/duration/not-found",
-					r.error ?? "no duration",
-				)
-			);
+			if (r.ms !== undefined) return r.ms;
+			const error = r.error ?? "not-found";
+			return new ArgError("/arg/duration/" + error, error);
 		},
 		fromText(text) {
 			const r = durationFromText(text);

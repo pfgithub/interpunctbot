@@ -93,12 +93,13 @@ function nextPair(text: string): Pair {
 	};
 }
 
-type TextDurationError = "not-found" | "bad-unit" | "in-the-past";
+/** What's wrong with a duration: each is an error page, /arg/duration/<error>, on both surfaces. */
+export type DurationError = "not-found" | "bad-unit" | "in-the-past";
 
 /** A duration at the start of `text`; `rest` is what follows it. */
 export function durationFromText(
 	text: string,
-): { ms: number; rest: string } | { error: TextDurationError } {
+): { ms: number; rest: string } | { error: DurationError } {
 	if (!text.trim()) return { error: "not-found" };
 	let rest = text;
 	let total = 0;
@@ -128,14 +129,14 @@ const EXAMPLES = ["10sec", "3min", "2hr"];
 export function durationFromSlash(value: string): {
 	ms: number | undefined;
 	suggestions: string[];
-	error: string | undefined;
+	error: DurationError | undefined;
 } {
-	const fail = (error: string, suggestions = EXAMPLES) => ({
+	const fail = (error: DurationError, suggestions = EXAMPLES) => ({
 		ms: undefined,
 		suggestions,
 		error,
 	});
-	if (!value.trim()) return fail("missing duration");
+	if (!value.trim()) return fail("not-found");
 	let rest = value.trim();
 	let typed = ""; // the complete number+unit pairs so far
 	let total = 0;
@@ -143,7 +144,7 @@ export function durationFromSlash(value: string): {
 		const start = rest;
 		const p = nextPair(rest);
 		if (p.kind === "no-number")
-			return fail("missing number", [
+			return fail("not-found", [
 				typed,
 				...EXAMPLES.map((e) => typed + " " + e),
 			]);
@@ -154,15 +155,14 @@ export function durationFromSlash(value: string): {
 			typed,
 			...["sec", "min", "hr"].map((u) => withNumber + u),
 		];
-		if (p.kind === "no-unit") return fail("missing unit", unitSuggestions);
-		if (p.kind === "unknown-unit")
-			return fail("unsupported unit: " + p.unit, unitSuggestions);
+		if (p.kind === "no-unit" || p.kind === "unknown-unit")
+			return fail("bad-unit", unitSuggestions);
 		rest = p.rest;
 		total += p.ms;
 		typed += start.substring(0, start.length - rest.length);
 	}
 	const ms = Math.round(total);
-	if (ms < 0) return fail("the time cannot be in the past.");
+	if (ms < 0) return fail("in-the-past");
 	return {
 		ms,
 		suggestions: [typed, ...EXAMPLES.map((e) => typed + " " + e)],

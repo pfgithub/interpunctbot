@@ -467,7 +467,7 @@ describe("durations", () => {
 		expect(durationFromSlash("1h 2")).toEqual({
 			ms: undefined,
 			suggestions: ["1h ", "1h 2sec", "1h 2min", "1h 2hr"],
-			error: "missing unit",
+			error: "bad-unit",
 		});
 		expect(durationFromSlash("1h 2 parsecs").suggestions).toEqual([
 			"1h ",
@@ -481,21 +481,19 @@ describe("durations", () => {
 		expect(durationFromSlash("")).toEqual({
 			ms: undefined,
 			suggestions: ["10sec", "3min", "2hr"],
-			error: "missing duration",
+			error: "not-found",
 		});
 		expect(durationFromSlash("5")).toEqual({
 			ms: undefined,
 			suggestions: ["", "5sec", "5min", "5hr"],
-			error: "missing unit",
+			error: "bad-unit",
 		});
-		expect(durationFromSlash("3 parsecs").error).toBe(
-			"unsupported unit: parsecs",
-		);
+		expect(durationFromSlash("3 parsecs").error).toBe("bad-unit");
 		expect(durationFromSlash("1h x")).toEqual({
 			ms: undefined,
 			// suggestions keep the space typed after "1h"
 			suggestions: ["1h ", "1h  10sec", "1h  3min", "1h  2hr"],
-			error: "missing number",
+			error: "not-found",
 		});
 		expect(durationFromSlash("1h 30min")).toEqual({
 			ms: 5400000,
@@ -507,9 +505,7 @@ describe("durations", () => {
 			],
 			error: undefined,
 		});
-		expect(durationFromSlash("-1h").error).toBe(
-			"the time cannot be in the past.",
-		);
+		expect(durationFromSlash("-1h").error).toBe("in-the-past");
 	});
 
 	it("an argument error's page: what the member reads", () => {
@@ -528,11 +524,9 @@ describe("durations", () => {
 		expect(textPage("5 parsecs")).toBe("/arg/duration/bad-unit");
 		expect(textPage("-5min")).toBe("/arg/duration/in-the-past");
 		expect(slashPage("")).toBe("/arg/duration/not-found");
-		// KNOWN BUG: slash shows the not-found page ("I need a length of time here") for a
-		// unit it doesn't know and for a time in the past
-		expect(slashPage("5 parsecs")).toBe("/arg/duration/not-found");
-		expect(slashPage("5")).toBe("/arg/duration/not-found");
-		expect(slashPage("-1h")).toBe("/arg/duration/not-found");
+		expect(slashPage("5 parsecs")).toBe("/arg/duration/bad-unit");
+		expect(slashPage("5")).toBe("/arg/duration/bad-unit");
+		expect(slashPage("-1h")).toBe("/arg/duration/in-the-past");
 	});
 });
 
