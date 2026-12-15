@@ -395,7 +395,8 @@ async function reconcileGuildDeletions(
 			const gone = ids.filter(
 				(id) =>
 					!seen.has(id) &&
-					// other ids, like a test's "0", are never checked with Discord
+					// other ids are never checked with Discord: error reports from no
+					// server are stored under "0" (report-error.ts NO_GUILD)
 					isSnowflake(id) &&
 					shards.has(shardOfGuild(id, shardCount)) &&
 					!opts.present(id),
