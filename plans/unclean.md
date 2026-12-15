@@ -146,11 +146,6 @@ A session says in its report which files it read, so none is skipped.
 C read every file of its share. What it found and didn't fix, because the fix is in another
 share or wants its own change:
 
-- **Panels repeat the framework's job (D):** the accent colours (`WARNING`, `ON`) are
-  written in 5 panels (tickets, quickrank, welcome, autodelete, panels/builder), and a
-  `warn` reply helper in about 10 files. Discord's 25-option select limit is a constant in
-  several features (`custom-commands/message-menu.ts`, `autoban/panel.ts`,
-  `quickrank/ranks.ts`). Both belong in the framework.
 - **`framework/timers.ts`'s `timedEvent` takes a hand-written `parse` (D):** it could take a
   stored-json `Check` itself; the ticket timers and remindme pass one through `parse`.
 
@@ -160,10 +155,8 @@ D's share (framework, docs, the bot's own files, tests/harness, tests/unit, test
 
 - **Framework:**
     - `design.ts` is a feature-level format (welcome, tickets, panels), not framework; it uses raw component and button style numbers throughout.
-    - `runtime.ts` imports `guildSettings` from the settings feature (pass it in through `FrameworkDeps`).
     - `duration.ts`'s slash errors are sentences while its text errors are codes.
     - `text.ts`' `TextRegistry` re-indexes `FeatureRegistry.text` for the dispatcher alone; `deleteAfter` keeps `runTextCommand` waiting until the delete.
-    - `asking.ts` holds pagination too; `collectors.ts` holds only a factory for `events.ts`' `Collectors`.
     - `Arg.kind` is a free string compared to literals (`"words"` also stands for "takes the rest"); the snowflake pattern is written four ways in `args.ts`.
     - `layout.ts` and `message.ts` copy the row check and the reply reference; "This form is out of date" is worded twice (`interactions.ts`, `elements.ts`).
 - **Docs:**
@@ -171,8 +164,7 @@ D's share (framework, docs, the bot's own files, tests/harness, tests/unit, test
     - `DocsPage`/`RegisteredPage` could be a union of command, topic and error pages (a command page's `summaries.usage` is the only optional part that says which).
 - **Bot files:** `src/bot/events/` holds a periodic job (`activity.ts`) and a text fallback, not gateway events.
 - **Tests:**
-    - `tests/unit/framework/fwharness.ts` is an abbreviated name; `memory-db.ts` runs only the baseline migration, so its "real schema" is the baseline's.
-    - The fixture's `fwtest fancyfail` duplicates `fwtest fail`.
+    - `tests/unit/framework/memory-db.ts` runs only the baseline migration, so its "real schema" is the baseline's.
 
 ## Left after B's second pass
 
@@ -180,8 +172,6 @@ B read its share again in full (games, fun, styles, panels, help, demo). Fixed: 
 Edit buttons read without casts, nested ternaries in the games and builder notes, paper
 soccer's steps as a table, the help panel and battleship's `move` split by kind. Left:
 
-- **Framework (D):** `FetchedButton.style` is a plain number, so `panels/posted-message.ts`
-  names the link style `5` itself.
 - **Demo (B):** nine nested ternaries are left where the code runs only in a browser and no
   test reaches it: `app.ts` (a pane's empty text, a story row's side), `editor/canvas.tsx` (five: box layout, z-order, click handlers) and
   `editor/page.ts` (the palette's groups, the part selected after a delete). There is no

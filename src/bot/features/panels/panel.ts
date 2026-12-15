@@ -2,6 +2,7 @@
 // saved. Its role buttons are checked when it is sent (or previewed): the role must exist
 // here, and both the sender and the bot must be able to give it.
 
+import { ButtonStyle } from "discord-api-types/v10";
 import {
 	grantRole,
 	inertButton,
@@ -23,10 +24,10 @@ import { everyoneRole, type RoleId } from "../../../lib/snowflake";
 
 /** A panel button's stored color, the button style it is, and Discord's number for that. */
 const COLORS = [
-	{ color: "primary", style: "primary", discord: 1 },
-	{ color: "secondary", style: "secondary", discord: 2 },
-	{ color: "accept", style: "success", discord: 3 },
-	{ color: "deny", style: "danger", discord: 4 },
+	{ color: "primary", style: "primary", discord: ButtonStyle.Primary },
+	{ color: "secondary", style: "secondary", discord: ButtonStyle.Secondary },
+	{ color: "accept", style: "success", discord: ButtonStyle.Success },
+	{ color: "deny", style: "danger", discord: ButtonStyle.Danger },
 ] as const;
 export type ButtonColor = (typeof COLORS)[number]["color"];
 
@@ -36,7 +37,7 @@ export function buttonStyle(color: ButtonColor) {
 }
 
 /** The stored color of a posted button's style (Discord's number); undefined for a link. */
-export function colorOfStyle(style: number): ButtonColor | undefined {
+export function colorOfStyle(style: ButtonStyle): ButtonColor | undefined {
 	return COLORS.find((c) => c.discord === style)?.color;
 }
 

@@ -12,7 +12,6 @@ export const MAX_TEXT = 2000;
 /** the emoji menu: 24 emojis and "No emoji" */
 export const MAX_EMOJIS = 24;
 export const NONE = "none";
-export const ON = 0x23a55a;
 
 export type Emoji = { id: string; name: string };
 

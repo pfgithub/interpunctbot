@@ -9,7 +9,7 @@ import { FeatureRegistry } from "../../../src/bot/framework/feature";
 import { markup, raw } from "../../../src/bot/framework/message";
 import { reply } from "../../../src/bot/framework/response";
 import { slashPayloads } from "../../../src/bot/framework/slash";
-import { base, fwHarness } from "./fwharness";
+import { base, fwHarness } from "./framework-harness";
 
 const docs = { usage: "x", description: "X", examples: [] };
 const everywhere = {

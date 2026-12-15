@@ -2,7 +2,7 @@
 // framework takes, and what it answers and counts when things go wrong.
 
 import { asChannelId, asGuildId, asMessageId, asUserId } from "../ids";
-import { fakeRuntime } from "./fwharness";
+import { fakeRuntime } from "./framework-harness";
 import * as d from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import {

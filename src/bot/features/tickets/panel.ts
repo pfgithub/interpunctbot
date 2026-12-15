@@ -23,15 +23,20 @@ import { durationFormat } from "../../../lib/duration-format";
 import { logger } from "../../../observability/log";
 import { sleep } from "../../../lib/sleep";
 import {
+	ACCENT,
 	asksSkipped,
 	boxValue,
 	button,
 	channelSelect,
 	command,
+	type Command,
 	container,
+	type Ctx,
 	designHint,
 	designLayout,
 	element,
+	type GuildCtx,
+	type InServer,
 	labelled,
 	layout,
 	message,
@@ -41,21 +46,18 @@ import {
 	readBox,
 	refusedForPermission,
 	reply,
+	type Response,
 	roleSelect,
 	row,
+	type Row,
 	section,
 	select,
 	separator,
 	storedDesign,
 	textBlock,
 	textInput,
-	type Command,
-	type Ctx,
-	type GuildCtx,
-	type Response,
-	type Row,
-	type InServer,
 	type Update,
+	warning,
 } from "../../framework";
 import { vetStoredText } from "./stored-text";
 import { quoted, staffPingText } from "./messages";
@@ -100,8 +102,6 @@ type Msg =
 	| { t: "test" }
 	| { t: "off" };
 
-const WARNING = 0xc46800;
-const ON = 0x23a55a;
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -557,9 +557,9 @@ function render(config: State, ctx: GuildCtx) {
 			{
 				accent:
 					categoryTrouble || transcriptsTrouble
-						? WARNING
+						? ACCENT.warning
 						: s.ok
-							? ON
+							? ACCENT.on
 							: undefined,
 			},
 			[
@@ -698,9 +698,6 @@ function postForm(config: TicketConfig) {
 
 // ---------------------------------------------------------------- answering
 
-const warn = (text: string) =>
-	reply(raw(text), { visibility: "private", tone: "warning" });
-
 const TAG = {
 	settings: "a",
 	make: "m",
@@ -780,7 +777,7 @@ async function setPart(
 				...(seen ? [] : [CANT_MAKE]),
 			];
 			return warnings.length
-				? { ...result, response: warn(warnings.join("\n")) }
+				? { ...result, response: warning(warnings.join("\n")) }
 				: result;
 		}
 		case "deleteAfter": {
@@ -823,7 +820,7 @@ async function setWelcome(
 		},
 		WELCOME_BLOCKS,
 	);
-	if ("problem" in box) return { response: warn(box.problem) };
+	if ("problem" in box) return { response: warning(box.problem) };
 	const mentions = box.text
 		? vetStoredText(ctx, box.text, "the welcome message").mentions
 		: undefined;
@@ -834,7 +831,7 @@ async function setWelcome(
 		else delete m.welcomeDesign;
 	});
 	return warnings.size
-		? { ...result, response: warn([...warnings].join("\n")) }
+		? { ...result, response: warning([...warnings].join("\n")) }
 		: result;
 }
 
@@ -845,7 +842,7 @@ async function makeChannel(
 	what: Made,
 ): Promise<Update<State, Msg>> {
 	const id = await createChannel(ctx, state, what);
-	if (!id) return { response: warn(CANT_MAKE) };
+	if (!id) return { response: warning(CANT_MAKE) };
 	await waitForGuildState(() => !!ctx.guilds.channel(id));
 	return await saveConfig(ctx, (m) => {
 		if (what === "category") m.category = id;
@@ -875,7 +872,7 @@ async function fixCategory(
 		await waitForGuildState(() => !categoryProblem(ctx, id));
 	} catch (e) {
 		if (isRefusal(e, ctx, "fix category"))
-			return { response: warn(CANT_MAKE) };
+			return { response: warning(CANT_MAKE) };
 		throw e;
 	}
 	// the same state: shown again, with what guild state knows now
@@ -941,11 +938,11 @@ async function postButton(
 	const channel = ctx.input.channels("channel")[0];
 	const label = ctx.input.text("label").trim() || "Open a ticket";
 	const box = readBox(ctx.input.text("text"), (t) => t, ["open"]);
-	if ("problem" in box) return { response: warn(box.problem) };
+	if ("problem" in box) return { response: warning(box.problem) };
 	if (!channel) return {};
 	if (botLacks(ctx, channel, P.ViewChannel | P.SendMessages))
 		return {
-			response: warn(
+			response: warning(
 				`I can't send messages in <#${channel}>. Give my role **View Channel** and **Send Messages** there, then post it again.`,
 			),
 		};
