@@ -53,6 +53,9 @@ import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 
 type Ranking = { guildId: string; config: QuickrankConfig; isManager: boolean };
 
+const CANT_RANK =
+	"You need the **Manage Roles** permission or the quickrank role to give ranks.";
+
 /** Whether the ctx's user may give ranks at all (Manage Roles or the quickrank role). */
 async function ranking(ctx: Ctx): Promise<Ranking | undefined> {
 	const guildId = ctx.guild?.id;
@@ -313,10 +316,7 @@ export const giveAction = messageAction({
 		// offered only in servers (offer and choices above)
 		if (!inServer(ctx)) return fail("This only works in a server.");
 		const r = await ranking(ctx);
-		if (!r)
-			return fail(
-				"You need the **Manage Roles** permission or the quickrank role to give ranks.",
-			);
+		if (!r) return fail(CANT_RANK);
 		const ranks = ranksFor(ctx, r);
 		if (!ranks.length)
 			return fail(
@@ -355,9 +355,7 @@ async function give(
 	const r = await ranking(ctx);
 	if (!r)
 		return {
-			response: fail(
-				"You need the **Manage Roles** permission or the quickrank role to give ranks.",
-			),
+			response: fail(CANT_RANK),
 		};
 	const allowed = new Set(ranksFor(ctx, r).map((x) => x.role));
 	if (![...picked].every((id) => allowed.has(id)))
