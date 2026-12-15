@@ -103,6 +103,39 @@ let
   ];
   edgeSockets = map (name: "interpunct-edge-${name}.socket") edgeSocketNames;
 
+  # `interpunct-shards-fresh SINCE`: exits 0 if every shard's heartbeat file was written at or
+  # after SINCE (epoch seconds), and otherwise prints the shards that weren't and exits 1.
+  # The bot touches heartbeat/shard-<id> for each shard whose gateway is ready and writes
+  # heartbeat/shard-count (src/bot/app.ts, startHeartbeat); no count means no shard was ever
+  # ready. The uptime ping and the deploy's health check (nix/deploy.nix) both use it.
+  shardsFresh = pkgs.writeShellApplication {
+    name = "interpunct-shards-fresh";
+    runtimeInputs = [ pkgs.coreutils ];
+    text = ''
+      since=''${1:?usage: interpunct-shards-fresh SINCE}
+      dir=${stateDir}/heartbeat
+      shards=$(cat "$dir/shard-count" 2>/dev/null || true)
+      if ! [[ $shards =~ ^[0-9]+$ ]]; then
+        echo "no shard count (no shard was ready yet)"
+        exit 1
+      fi
+      now=$(date +%s)
+      stale=""
+      for ((i = 0; i < shards; i++)); do
+        f=$dir/shard-$i
+        if [ ! -f "$f" ]; then
+          stale="$stale shard $i: no heartbeat;"
+        elif [ "$(stat -c %Y "$f")" -lt "$since" ]; then
+          stale="$stale shard $i: $((now - $(stat -c %Y "$f")))s old;"
+        fi
+      done
+      if [ -n "$stale" ]; then
+        echo "$stale"
+        exit 1
+      fi
+    '';
+  };
+
   backupSecrets = [
     cfg.backup.passwordFile
   ]
@@ -190,7 +223,20 @@ in
       type = types.str;
       default = "/var/lib/interpunct";
       readOnly = true;
-      description = "Where the bot writes (its systemd StateDirectory): heartbeat/, .restarting. Read by the deploy script's health check.";
+      description = "Where the bot writes (its systemd StateDirectory): heartbeat/, .restarting.";
+    };
+
+    shardsFreshCommand = mkOption {
+      type = types.str;
+      default = lib.getExe shardsFresh;
+      defaultText = lib.literalMD "`interpunct-shards-fresh`, built by this module";
+      readOnly = true;
+      internal = true;
+      description = ''
+        `shardsFreshCommand SINCE` exits 0 if every shard's gateway was ready at or after SINCE
+        (epoch seconds), and otherwise prints the shards that weren't and exits 1. The deploy's
+        health check (nix/deploy.nix) runs it.
+      '';
     };
 
     owners = mkOption {
@@ -605,21 +651,11 @@ in
           ];
           script = ''
             url=$(cat "$CREDENTIALS_DIRECTORY/url")
-            now=$(date +%s)
-            bad=""
-            # the bot writes the shard count it got from the edge
-            n=$(cat ${stateDir}/heartbeat/shard-count 2>/dev/null || echo 1)
-            for i in $(seq 0 $(( n - 1 ))); do
-              f=${stateDir}/heartbeat/shard-$i
-              if [ ! -f "$f" ]; then bad="$bad shard $i: no heartbeat;"; continue; fi
-              age=$(( now - $(stat -c %Y "$f") ))
-              if [ "$age" -gt ${toString cfg.heartbeat.maxAge} ]; then bad="$bad shard $i: ''${age}s old;"; fi
-            done
-            if [ -z "$bad" ]; then
+            if stale=$(${lib.getExe shardsFresh} $(( $(date +%s) - ${toString cfg.heartbeat.maxAge} ))); then
               curl -fsS -m 10 --retry 3 -o /dev/null "$url"
             else
-              echo "unhealthy: $bad"
-              curl -fsS -m 10 --retry 3 -o /dev/null --data-raw "$bad" "$url/fail"
+              echo "unhealthy: $stale"
+              curl -fsS -m 10 --retry 3 -o /dev/null --data-raw "$stale" "$url/fail"
             fi
           '';
           # the bot's user, state directory and hardening (it only reads the state)
