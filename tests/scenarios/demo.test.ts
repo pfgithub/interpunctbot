@@ -51,8 +51,8 @@ describe("the demo", () => {
 					type: string;
 					state: { sides: { status: string; commands: unknown[] }[] };
 				}>((resolve, reject) => {
-					ws.once("message", (raw) =>
-						resolve(JSON.parse(String(raw)) as never),
+					ws.once("message", (raw: Buffer) =>
+						resolve(JSON.parse(raw.toString()) as never),
 					);
 					ws.once("error", reject);
 				});
