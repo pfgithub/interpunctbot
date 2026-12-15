@@ -117,6 +117,16 @@ export const TABLES = {
 			value: "bigint",
 		},
 	},
+	/** the questions a member turned off with "Don't ask again" (skipped-asks.ts) */
+	skipped_asks: {
+		serverColumn: "guild_id",
+		columns: {
+			guild_id: "string",
+			user_id: "string",
+			ask: "string",
+			created_at: "bigint",
+		},
+	},
 	/** the deletions themselves (guild-deletion.ts) */
 	guild_deletions: {
 		columns: { guild_id: "string", delete_after: "bigint" },

@@ -5,6 +5,8 @@ import {
 	checkAnswer,
 	commandRef,
 	confirmation,
+	skipAsks,
+	type GuildCtx,
 	container,
 	element,
 	layout,
@@ -26,7 +28,10 @@ type State = {
 	/** the result's text, once answered */
 	said?: string;
 };
-type Answer = "disable" | "cancel";
+type Answer = "disable" | "always" | "cancel";
+
+/** The kind of ask, for "Don't ask again" (asking.ts asksSkipped). */
+export const DISABLE_ASK = "ticket-disable";
 
 const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
@@ -40,7 +45,9 @@ export const disableConfirmation = element<State, Answer, InServer>({
 	requires: manageServer,
 	encode: (msg) => [msg],
 	decode: ([msg]) =>
-		msg === "disable" || msg === "cancel" ? msg : undefined,
+		msg === "disable" || msg === "always" || msg === "cancel"
+			? msg
+			: undefined,
 	render(state) {
 		if (state.said !== undefined) return done(raw(state.said));
 		if (state.answer === "disabled") return done(raw("Tickets are off."));
@@ -51,6 +58,7 @@ export const disableConfirmation = element<State, Answer, InServer>({
 			detail: "Every ticket setting is removed. Ticket channels that are open now stay.",
 			action: "Turn tickets off",
 			confirm: { on: "disable" },
+			dontAsk: { on: "always" },
 			cancel: { on: "cancel" },
 		});
 	},
@@ -74,13 +82,19 @@ export const disableConfirmation = element<State, Answer, InServer>({
 		}
 		if (msg === "cancel")
 			return { state: { ...state, answer: "canceled" } };
-		await saveTicketConfig(ctx.guild.id, undefined);
+		if (msg === "always") await skipAsks(ctx, DISABLE_ASK);
 		return {
 			state: {
 				...state,
 				answer: "disabled",
-				said: `Tickets are off. To set them up again, ${use.markdown}.`,
+				said: await turnTicketsOff(ctx),
 			},
 		};
 	},
 });
+
+/** Removes every ticket setting; what to say about it. */
+export async function turnTicketsOff(ctx: GuildCtx): Promise<string> {
+	await saveTicketConfig(ctx.guild.id, undefined);
+	return `Tickets are off. To set them up again, use ${(await commandRef(ctx, "ticket")).markdown}.`;
+}

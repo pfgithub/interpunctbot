@@ -49,11 +49,11 @@ describe("help", () => {
 			Usage\\: \`ip!purge <message count>\`
 			Permissions\\: You need Manage Messages in the channel. inter·punct needs Manage Messages.
 			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
-			In the text form, your command message is one of them. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
+			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can\\'t come back\\: only you can answer, and **Don\\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
 			### Common problems
 			- "I need the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
 			**you**: ip!purge 4
-			**inter·punct** [BOT]: @you, <:success:0> Deleted 3 messages in this channel. Kept 1 pinned message.
+			**inter·punct** [BOT]: **Delete the last 4 messages in this channel?** Pinned messages are kept. Your command message is one of them. You can\\'t undo this. Then **Delete 4 messages**\\: <:success:0> Deleted 3 messages in this channel. Kept 1 pinned message.
 			**you**: ip!purge 101
 			**inter·punct** [BOT]: @you, <:error:0> Message limit must be between 1 and 100
 			[On the website](<https://interpunct.info/help/channels/purge?syntax=text>)
@@ -80,11 +80,11 @@ describe("help", () => {
 			Usage\\: \`?purge <message count>\`
 			Permissions\\: You need Manage Messages in the channel. inter·punct needs Manage Messages.
 			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
-			In the text form, your command message is one of them. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
+			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can\\'t come back\\: only you can answer, and **Don\\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
 			### Common problems
 			- "I need the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
 			**you**: ?purge 4
-			**inter·punct** [BOT]: @you, <:success:0> Deleted 3 messages in this channel. Kept 1 pinned message.
+			**inter·punct** [BOT]: **Delete the last 4 messages in this channel?** Pinned messages are kept. Your command message is one of them. You can\\'t undo this. Then **Delete 4 messages**\\: <:success:0> Deleted 3 messages in this channel. Kept 1 pinned message.
 			**you**: ?purge 101
 			**inter·punct** [BOT]: @you, <:error:0> Message limit must be between 1 and 100
 			[On the website](<https://interpunct.info/help/channels/purge?syntax=text>)
@@ -99,11 +99,11 @@ describe("help", () => {
 			Usage\\: \`/purge count:<message count>\`
 			Permissions\\: You need Manage Messages in the channel. inter·punct needs Manage Messages.
 			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
-			In the text form, your command message is one of them. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
+			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can\\'t come back\\: only you can answer, and **Don\\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
 			### Common problems
 			- "I need the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
 			**you**: \`/purge count:4\`
-			**inter·punct** [BOT]: @you, <:success:0> Deleted 3 messages in this channel. Kept 1 pinned message.
+			**inter·punct** [BOT]: **Delete the last 4 messages in this channel?** Pinned messages are kept. Your command message is one of them. You can\\'t undo this. Then **Delete 4 messages**\\: <:success:0> Deleted 3 messages in this channel. Kept 1 pinned message.
 			**you**: \`/purge count:101\`
 			**inter·punct** [BOT]: @you, <:error:0> Message limit must be between 1 and 100
 			[On the website](<https://interpunct.info/help/channels/purge>)
