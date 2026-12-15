@@ -7,10 +7,8 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { type DeleteRule, loadRules } from "./storage";
 import type { PauseTracker } from "./pause";
 import type { TimedEvents } from "../../../jobs/timed-events";
-import {
-	discordErrorCode,
-	reportError,
-} from "../../../observability/report-error";
+import { reportError } from "../../../observability/report-error";
+import { discordErrorCode } from "../../../lib/discord-errors";
 import { countEvent } from "../../../observability/command-usage";
 import type { GuildLookup } from "../../framework";
 

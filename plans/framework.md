@@ -17,7 +17,7 @@ One framework under `src/bot/framework/`, replacing the old router (`NewRouter.t
 
 ### 2.2 Files
 
-Built in B1 (`src/bot/framework/`):
+`src/bot/framework/`:
 
 ```
 index.ts         what features import (importing it starts no bot)
@@ -25,33 +25,39 @@ command.ts       command(), slashGroup(), runCommand: requires → arguments →
 args.ts          argument kinds: slash option + text parser + autocomplete
 duration.ts      text and slash durations
 requires.ts      permission requirements and their texts
+roles.ts         whether someone may give or take a role
 markup.ts        Text (md`…` escaped, raw(), mention())
 message.ts       Msg (legacy: text, embeds, files, poll, rows), button(), select menus, modal(), Discord JSON, the custom_id position prefix
-embed.ts         embed() and its limits (B4)
-layout.ts        components v2 layouts and their blocks; the legacy → layout upgrade (B4)
-view.ts          View = Msg | Layout: what replies, updates and sends take (B4)
-modal.ts         modals of labelled inputs and text (B4)
-input.ts         ctx.input: a select's values, a modal's fields, typed (B4)
+embed.ts         embed() and its limits
+layout.ts        components v2 layouts and their blocks; the legacy → layout upgrade
+view.ts          View = Msg | Layout: what replies, updates and sends take
+design.ts        designs: a components v2 message as a code, made on the website's editor
+sensitive.ts     pictures Discord marks as sensitive in the bot's own messages
+modal.ts         modals of labelled inputs and text
+input.ts         ctx.input: a select's values, a modal's fields, typed
 response.ts      Response values and their constructors
+asking.ts        confirmations of destructive actions, paged lists
+naming.ts        how a reply names a command for the surface it answers
 errors.ts        UserError, the two interaction error styles, internal-error texts
 context.ts       Ctx (what handlers get) and Runtime (what the framework needs)
 elements.ts      persistent elements: ElementStore, custom_id codec, lock, stage compare-and-set
 routes.ts        stateless component routes (prefix → handler)
+timers.ts        timed event kinds, ctx.schedule
 feature.ts       Feature and the Registry (duplicates refused at startup)
 interactions.ts  slash commands, autocomplete, component and modal presses; sending responses
-text.ts          text commands: prefixes, the one TextRegistry (longest match), argument parsing, the reply style (the old Info's)
+text.ts          text commands: prefixes, the one TextRegistry (longest match), argument parsing, the reply style
 events.ts        feature message/reaction/member hooks (feature-list order), transient collectors
+collectors.ts    this process's collectors
 menu.ts          the message context menu ("interpunct") and its MSGACT buttons
 mentions.ts      what a stored text may ping, decided from its setter
 slash.ts         slash payloads from the registry
 docs.ts          docs pages and usage-error texts from command definitions
 usage.ts         the usage counters' names
 framework.ts     the Framework object that src/bot/app.ts and src/bot/interactions/listen.ts call
-runtime.ts       the real runtime (core, GuildState, Database, knex, the docs registry, reportError); features never import it
-testing.ts       testCtx() and fakeGuildState() for unit tests
+runtime.ts       the real runtime (core, GuildState, the guild rows, knex, the docs registry, reportError); features never import it
 ```
 
-Added by B2.2: `timers.ts` (timed event kinds, `ctx.schedule`). Added by B3: `events.ts` (message/reaction hooks, transient collectors). Added by G9: member hooks in `events.ts`, `menu.ts` (the message context menu), `mentions.ts`. Added by B2.3: `ctx.collect` (`context.ts`, over `events.ts`'s collectors), element routes (`routes.ts`), `element.post`, `create`'s `first` message. Added later, by the task that needs them: select menus (B4).
+Unit tests build a fake `Ctx` with `testCtx()` (`tests/unit/test-ctx.ts`).
 
 A feature is a folder `src/bot/features/<name>/` that exports a `Feature`:
 
@@ -72,31 +78,33 @@ export type Feature = {
 
 `src/bot/features/index.ts` is a plain array of features (static imports; no `require()`, no HMR). The framework builds every surface from it. Event hooks (B3) run in feature-list order and return `handled: boolean`; the list's order is documented where it matters (today: tickets before quickrank for reactions; message hooks: ticket transcripts, then pinbottom, then command dispatch; member joins: autoban's ban, then the welcome message). The message actions are offered in feature-list order. `/msgs` is split over three features (welcome, pinbottom, msgtools); its subcommands keep their order because the features are listed in that order.
 
-**One owner per top-level name** (owner decision 2026-12-11: no partial ports). A top-level slash command with all its subcommands, a text command group and a custom_id prefix each move to the framework in one task. Until D1 the framework and the old code coexist across different names: the framework is asked first, then the old code (`SlashCommandManager.ts` dispatch and sync, `index.ts` text lookup: one call site each). A slash name defined by both is an error at startup.
+**One owner per top-level name:** a top-level slash command with all its subcommands, a text command group and a custom_id prefix each belong to one feature. A name defined twice is an error at startup (`feature.ts`'s Registry).
 
 ### 2.3 Declaring a command
 
-All of `/autodelete` moved in B2.1 (`src/bot/features/autodelete/`). Its text command is a different command (`autodelete add <duration> <mode> <target>`, other permissions), so the port has the slash commands only (`text: false`) and the old text command stays until G1 ports the text group. `autodelete add channel`, as built:
+`slowmode set`, as built:
 
 ```ts
-// src/bot/features/autodelete/commands.ts
-const addChannel = command({
-	name: "autodelete add channel", // slash: /autodelete add channel
-	text: false, // `ip!autodelete add …` stays the old router's until G1
-	// the help pages at these paths are the text commands': only a slash description
+// src/bot/features/channels/slowmode.ts
+export const slowmodeSet = command({
+	name: "slowmode set", // text: ip!slowmode set; slash: /slowmode set
 	docs: {
-		page: false,
-		description:
-			"Delete every message in a channel a set time after it's sent.",
+		path: "/help/channels/slowmode/set",
+		usage: "slowmode set {Required|channel} {Required|duration}",
+		description: "Set a channel's slowmode to any time up to 6 hours, like 5s or 45m. …",
+		examples: [ … ],
 	},
-	args: { channel: ruleChannel(), time: timeArg() },
-	requires: {
-		guild: true,
-		runner: ["manage_server", "manage_messages"], // Manage Messages server-wide
-		bot: { in: "channel", perms: ["manage_messages"] }, // in the `channel` argument
+	args: {
+		channel: arg.channel({ description: "The text channel to set slowmode in" }),
+		duration: arg.duration({ description: "How long members wait between messages, …", autocomplete: false }),
 	},
-	run: (ctx, { channel, time }) =>
-		add(ctx, { type: "channel", channel: channel.id, duration: time }),
+	requires: { guild: true, runner: ["manage_channels"] },
+	async run(ctx, { channel, duration }) {
+		if (channel.type !== TEXT_CHANNEL) return fail("Slowmode can only be set on text channels.");
+		const seconds = Math.ceil(duration / 1000);
+		await ctx.discord.setSlowmode(channel.id, seconds, `set by <@${ctx.user.id}>`);
+		return reply(raw(`Slowmode for <#${channel.id}> set to ${durationFormat(seconds * 1000)}.`), { tone: "success" });
+	},
 });
 ```
 
@@ -105,7 +113,7 @@ const addChannel = command({
 - `text: { ignoreRest: true }` (B2.3): words after the arguments are ignored instead of being a usage error, as the old router's `passthroughArgs` commands did (`ip!connect4 anything` starts a game).
 - `run(ctx, args)` returns a `Response` (2.6). `fail(text)` is a `UserError` response (2.9).
 - The text path parses args positionally from the message; the slash path reads options by name. The same `run` serves both, through `runCommand`.
-- `requires` replaces both `perms` and every hand-copied check. The five add variants share their requirement and their answer (`add(ctx, rule)`); each is a short `command()`.
+- `requires` is the one place a command's permissions are declared; nothing checks them by hand.
 - `docs: { page: false, description }`: a slash-only command whose help is another page (needs `text: false`; its argument errors give only the reason, with no page to link).
 
 ### 2.4 Arguments
@@ -119,7 +127,7 @@ Each kind in `args.ts` has: the slash option it produces (type, `channel_types`,
 Ports add what they need: `member` (user + roles: interaction data or a REST fetch), `integer`.
 
 - Per-command validation (`purge` 1-100, `slowmode` range) is `fail()` in `run`, or a `postprocess` option on the kind when a second command needs the same.
-- Text parse errors keep today's message: usage line, the arg error page's summary, "Command Help" and "Error Details" links (`argumentparser.ts:670-700`; a B1 scenario test pins an old-router error next to a framework one); result `usage`. Slash errors: the same text. Since the UX pass (plans/ux-style.md E4, E7) the text is what went wrong, the usage, an example on text, and one "Help" link.
+- Text parse errors keep today's message: usage line, the arg error page's summary, "Command Help" and "Error Details" links (`argumentparser.ts:670-700`; a B1 scenario test pins an old-router error next to a framework one); result `usage`. Slash errors: the same text. Since the UX pass (plans/ux-style.md rule 11) the text is what went wrong, the usage, an example on text, and one "Help" link.
 - **`GuildState` (B1):** guild names, role names and `mentionable`, channel names, topics and categories (the category since G5), the bot's user id. Members are never cached: `member` args fetch over REST. Custom emoji ids per guild (G11, `hasEmoji`) for `arg.emoji`; the emoji's name and roles are fetched with `ctx.discord.emoji`. `shardOf(guild)` for /diagnose and stats; `memberCount(guild)` (GUILD_CREATE's count, followed on joins and leaves) and `size` (the guilds of this process) for members, stats and the eval joke (G10).
 - Commands that parse passthrough text by hand today (`members`, `remindme`, `minesweeper`, `quickrank add provides`, `autoban add`) declare real args when ported, keeping their text syntax (pinned by tests first).
 
@@ -146,7 +154,7 @@ type Requires = {
 - **A requirement checked by hand:** `denial(ctx, requires)` (G6) is what `requires` would answer, in its words, for a handler that checks a requirement only sometimes (`quickrank list`: the quickrank role also allows it). Not for `bot_owner` or `bot.in`.
 - **Checking a stored user:** `checkRequires` reads only the ctx's user, guild and channel, so a route checks someone other than the presser by passing a ctx with that user (and their roles, fetched over REST). G3 uses this for role buttons.
 - **Role buttons** (owner decision 2026-12-11): buttons posted from now on (`grantrolebtn`, sent panels) carry the sender: `GRANTROLE|<role>|<sender>`. On press the route checks that the sender is still in the server and may still grant the role (Manage Roles and the role below their highest role, as at creation), and that the bot can; otherwise it answers with the reason and changes nothing. Buttons already posted (`GRANTROLE|<role>`, no sender) keep today's behaviour.
-- Slash registrations keep `default_member_permissions: null` (no behaviour change; the manage-bot role can't be expressed in Discord's permission UI). See 4.
+- Slash registrations hide a command from members who lack its permissions: a top-level command's `default_member_permissions` is its subcommands' `runner` permissions when they all share them (none for `bot_owner`, or when they differ), and its `contexts` is guilds only when every subcommand `requires.guild` (`slash.ts`).
 
 ### 2.6 Responses are values
 
@@ -224,14 +232,13 @@ const ticTacToe = element<TttState, TttMsg>({
 ```
 
 - **Storage:** table `elements` (`id` bigint, starting at 2^31; `kind` varchar(20); `state` JSON as **text** (the same on SQLite and Postgres); `stage` int; `last_used`, indexed). `guild_id` is added by the first feature that must delete its elements when the bot leaves a guild. `panels` (saved panels) stays a feature table.
-- **Games move in one migration:** all `GAME` kinds are ported in one task (B2.3), so the old code stops writing `games` in the same deploy. That task's migration copies every `games` row into `elements` with the **same id** (`kind`/`stage` lifted out of `data`), so existing `GAME|…` buttons find their rows through the legacy route. Same ids are safe because `elements` ids start at 2^31, above anything `games` (an int4 serial) holds, so explicit ids never meet the sequence (on Postgres, explicit ids don't advance it). `games` is dropped in D1.
-- **custom_id:** `E|<kind>|<id base36>|<stage>|<msg>`, `msg` the element's comma-separated parts (no `|` or `,` in a part), at most 100 characters with the position prefix; render throws if longer. **Uniqueness:** Discord refuses duplicate custom_ids in one message, and boards repeat buttons (inert cells, two buttons for one role), so every custom_id is sent as `#<index>#…`, its position in the message (deterministic; the old code's `fixID` uses a global counter). Dispatch strips `^#.+?#` before looking anything up, which old buttons need too: every live `GRANTROLE`/`NONE`/`GAME` custom_id carries it (`SlashCommandManager.ts:756`).
-- **Press path:** decode → lock (per element, in process) → load row → missing: the "stopped working" text (`goneText`, naming the element's `openedBy` command) → kind mismatch: the "out of date" text (`inactive`) → stage mismatch or a message that doesn't decode: **redraw** (below) → `requires` → `update` → if a new state: **`UPDATE … SET state, stage = stage + 1, last_used WHERE id = ? AND stage = ?`**, 0 rows (another process stored first): reload and redraw → respond (type 7 render at the new stage, then the update's response as a followup); no new state: touch `last_used`, send the response (default: ack). The lock is the real guarantee (each guild's presses come to one process, as for `withGameLock` today); the stored stage check is the backstop across processes. `update` runs before the write can still fail, so effects that can't be undone belong after it (in the response, or a later step).
+- **custom_id:** `E|<kind>|<id base36>|<stage>|<msg>`, `msg` the element's comma-separated parts (no `|` or `,` in a part), at most 100 characters with the position prefix; render throws if longer. **Uniqueness:** Discord refuses duplicate custom_ids in one message, and boards repeat buttons (inert cells, two buttons for one role), so every custom_id is sent as `#<index>#…`, its position in the message (deterministic). Dispatch strips `^#.+?#` before looking anything up, which old buttons need too: every posted `GRANTROLE`/`NONE`/`GAME` custom_id carries it.
+- **Press path:** decode → lock (per element, in process) → load row → missing: the "stopped working" text (`goneText`, naming the element's `openedBy` command) → kind mismatch: the "out of date" text (`inactive`) → stage mismatch or a message that doesn't decode: **redraw** (below) → `requires` → `update` → if a new state: **`UPDATE … SET state, stage = stage + 1, last_used WHERE id = ? AND stage = ?`**, 0 rows (another process stored first): reload and redraw → respond (type 7 render at the new stage, then the update's response as a followup); no new state: touch `last_used`, send the response (default: ack). The lock is the real guarantee (each guild's presses come to one process: the edge shards by guild); the stored stage check is the backstop across processes. `update` runs before the write can still fail, so effects that can't be undone belong after it (in the response, or a later step).
 - **Retention:** `last_used` set on every press that finds the row, a press on an older render included (as the games did); `src/jobs/retention.ts` purges `elements` after 90 days, as `games`.
 - **Element routes** (`elementRoute({ prefix, parse })`, B2.3): an old custom_id format whose buttons press elements. `parse(parts)` gives the element kind, the row id, the stage and the element message's parts; the press then goes the element's way (lock, stage check, `requires`, `update`) and the message is rendered again with `E|…` ids. An id whose row and kind parse but whose stage doesn't gives `stage: undefined` and redraws; parts `parse` rejects are "no longer active"; so is a kind that isn't a registered element (since G3 no old code has such kinds; the panel editor's `PANL` was the last). The games' `GAME|<id>|<KIND>|<stage>|<name>` is one: their element messages are the old button names (`name.split(",")`), so an old button and an element button with the same name do the same thing. Usage is counted under the route's prefix. `fancylib` custom_ids say the game ended when the bot restarted, with the command for a new one.
 - **Plain messages:** `element.post(ctx, state, channelId?)` stores a new element and posts its first render as a plain channel message (the old game commands post the board without a reply); the command then answers `none` on text (no reply) or whatever it answers on slash.
 - **Ephemeral copies** (play against yourself): `create(ctx, state, { visibility: "private", first })`, same table; `first(state)` is another first message whose buttons are already the new element's ("You are already in the game." with a Play against yourself button).
-- **Errors:** an element's errors look as every interaction error does: the error marker, privately (the `× Error:` style is gone, plans/ux-style.md T12).
+- **Errors:** an element's errors look as every interaction error does: the error marker, privately (plans/ux-style.md rule 9; the `× Error:` style is gone).
 - **Redraw on stale** (owner, E1): a press that can't act (an older render's button or select, a modal opened from one, a custom_id whose message the current code can't decode, the loser of two presses at once) updates the pressed message to the element's current state (type 7) and does nothing else: `update` doesn't run, a select's values and a modal's fields are dropped. Pressing again then acts, so buttons keep working across deploys that change an element's messages, a refused or failed edit (battleship's public message, a 10062), and restarts. Discord allows type 7 for every component interaction and for a modal submit that carries the message it was opened from; a modal without one is refused. The redraw checks `requires` against the presser (a denial answers as a press would); who sees it is whoever sees the message (an ephemeral board only its player), as custom_ids can't be forged (CLAUDE.md). It is refused with "This message is out of date, and I couldn't update it." when there is nothing to redraw into: a kind mismatch, no message, a layout message whose current render is a legacy message, or a stored state whose render throws (that error is reported, source `el:<kind>`). Counted as the usage event `element_stale` (`redrawn` / `refused`).
 - **One game, several messages** (B2.3, battleship): a press knows the message it was on (`ctx.message.id`) and the pressed element's row (`ctx.element`: id and stage), so an element can store its public message and hand its id to the elements it opens; another element (a player's private board) changes that row with `ctx.elements.load`/`advance` and edits the public message with `element.viewAt(ctx, row)`, the render of a stored row with its custom_ids.
 - **DMs:** components and commands in DMs answer "This only works in a server." (and a slash command that requires a server isn't offered in DMs at all, `slash.ts`), except a command whose `install` offers it in DMs (2.16); user install will be used deliberately.
@@ -270,8 +277,8 @@ A modal field's `key` sets its text input's custom_id (G9: the message tools kee
 
 - **Reaction hooks** (`events.reactionAdd(raw)`, returns handled): `src/bot/dispatcher.ts` listens to `core` `MESSAGE_REACTION_ADD` and, for people's reactions in guilds, runs the hooks in feature-list order until one returns true: tickets (invitation, 🗑️, 📝), then quickrank. No REST fetch per reaction: hooks get the raw payload (with `message_author_id`, and the reacting `member` with their roles). Since G5 a reaction hook gets a `BackgroundCtx` for the reaction's guild (`framework.reactionHooks`); since G6 a `ReactionCtx`, which adds the reaction's `channelId` and `collect` there, so a hook can wait for more reactions (quickrank's ✅). Every hook is a framework feature's since G6 (tickets: 🗑️, 📝 and the invitation; quickrank: rank emojis).
 - **Message and member hooks get a `BackgroundCtx`** (G9): a message hook gets one for the message's guild (none in a DM), so pinbottom posts through `ctx.discord`; `framework.messageHooks` runs them for the dispatcher. **Member hooks** (`events.memberAdd(raw, ctx)`, `events.memberRemove(raw, ctx)`, raw GUILD_MEMBER_ADD / GUILD_MEMBER_REMOVE) all run in feature-list order from index.ts (`framework.memberAdded`, `framework.memberRemoved`), after autoban on a join; the welcome feature posts the welcome and goodbye messages there.
-- **Transient collectors** (`Collectors` in `events.ts`, the process's instance in `src/bot/framework/collectors.ts`): one message's reactions or one channel's messages, in memory, per process, ended by hand, by time (at most 15 minutes) or, with `idle`, once nothing has arrived for that long, lost on restart. Trivia and randomword use `ctx.collect` since B2.3 (`Info.handleMessages` went with them), quickrank's 60 s window since G6 (`Info.handleReactions` went with it). They rely on the edge sharding by guild (same assumption as `withGameLock`); in tests a collector for a guild this process doesn't get events for is an assertion failure, which fails the test (`tests/scenarios/collectors.test.ts` runs two processes). Framework features use `ctx.collect.reactions(messageId, { time, idle, on, end })` and `ctx.collect.messages({ … })` on the ctx's channel (B2.3): the callbacks get the raw gateway payloads (people's and bots' events alike), `end` runs once when the collector has ended (a game's last edit), and what they throw or reject with is reported (`reportError`, source `collect`), not lost; the collector goes on. A handler can return its answer while its collector runs (trivia answers `/play trivia` at once and plays on in the channel). `testCtx()` exposes its `collectors` so unit tests can feed events. `requestInput2` isn't a collector (it waits for a command) and stays until G3.
-- **Durable timers** (`timers.ts`, B2.2): a feature declares `timedEvent({ kind, parse, run })` and lists it in `timedEvents`; `ctx.schedule(event, payload, { in, search })` queues it on the existing scheduler (`TimedEventsAt2`) as content `{ kind: "feature", event, guild, data }` (the guild is in the content too; G5 made `for_guild` text, so SQLite no longer reads it back as a lossy number). An event a minute or more ahead is a row and survives restarts; a sooner one is an in-memory timer, as for autodeletes. `run(ctx, payload, { due })` gets a `BackgroundCtx` (guild, guilds, discord, schedule, isScheduled, now: no user or channel) and when the event was due (the row's time, so a reminder can say it's late: G10); a stored event runs in the scheduler's process (the first bot process), which may not hold the guild, so `run` must not rely on `ctx.guilds` or the discord.js cache knowing it; `parse` validates the stored JSON, since rows outlive code. `framework.backgroundCtx(guildId)` lets old code call a ported feature. `ticket_autoclose` is the first kind and reminders (`send_pm`, G10; a migration moved the rows of the old `{ kind: "send_pm" }` shape) the second; `ticket_delete` (G5) the third. Events are not routed to the process that holds the guild: G5's runs read Discord over REST and the database only, and the one thing that needed cross-process agreement (a 🗑️ in the owner process while process 0's autoclose waits to delete) asks the scheduler with `ctx.isScheduled` instead of an in-memory flag. Routing by shard stays open for the first event whose run needs the guild's gateway state.
+- **Transient collectors** (`Collectors` in `events.ts`, the process's instance in `src/bot/framework/collectors.ts`): one message's reactions or one channel's messages, in memory, per process, ended by hand, by time (at most 15 minutes) or, with `idle`, once nothing has arrived for that long, lost on restart. Trivia and randomword use `ctx.collect` since B2.3 (`Info.handleMessages` went with them), quickrank's 60 s window since G6 (`Info.handleReactions` went with it). They rely on the edge sharding by guild; in tests a collector for a guild this process doesn't get events for is an assertion failure, which fails the test (`tests/scenarios/collectors.test.ts` runs two processes). Framework features use `ctx.collect.reactions(messageId, { time, idle, on, end })` and `ctx.collect.messages({ … })` on the ctx's channel (B2.3): the callbacks get the raw gateway payloads (people's and bots' events alike), `end` runs once when the collector has ended (a game's last edit), and what they throw or reject with is reported (`reportError`, source `collect`), not lost; the collector goes on. A handler can return its answer while its collector runs (trivia answers `/play trivia` at once and plays on in the channel). `testCtx()` exposes its `collectors` so unit tests can feed events.
+- **Durable timers** (`timers.ts`, B2.2): a feature declares `timedEvent({ kind, parse, run })` and lists it in `timedEvents`; `ctx.schedule(event, payload, { in, search })` queues it on the timed events scheduler (`src/jobs/timed-events.ts`) as content `{ kind: "feature", event, guild, data }` (the guild is in the content too; G5 made `for_guild` text, so SQLite no longer reads it back as a lossy number). An event a minute or more ahead is a row and survives restarts; a sooner one is an in-memory timer, as for autodeletes. `run(ctx, payload, { due })` gets a `BackgroundCtx` (guild, guilds, discord, schedule, isScheduled, now: no user or channel) and when the event was due (the row's time, so a reminder can say it's late: G10); a stored event runs in the scheduler's process (the first bot process), which may not hold the guild, so `run` must not rely on `ctx.guilds` or the discord.js cache knowing it; `parse` validates the stored JSON, since rows outlive code. `ticket_autoclose` is the first kind and reminders (`send_pm`, G10; a migration moved the rows of the old `{ kind: "send_pm" }` shape) the second; `ticket_delete` (G5) the third. Events are not routed to the process that holds the guild: G5's runs read Discord over REST and the database only, and the one thing that needed cross-process agreement (a 🗑️ in the owner process while process 0's autoclose waits to delete) asks the scheduler with `ctx.isScheduled` instead of an in-memory flag. Routing by shard stays open for the first event whose run needs the guild's gateway state.
 - Quickrank's emojis are the server's own (`arg.emoji`, since G11's port of the emoji argument); `quickrank list` fetches an emoji's name with `ctx.discord.emoji` (G6).
 
 ### 2.12 Storage
@@ -286,7 +293,7 @@ Each feature owns `features/<name>/storage.ts` over the shared DB handle; settin
 
 - **Scenario tests stay unchanged** for every port (they talk Discord protocol). A port that has to change one says why in its commit message.
 - **Every persistent element gets a restart test:** create, `t.bot.restart()`, click, assert the update (as `timed-events.test.ts:148` does for timers).
-- **Unit tests** under `tests/unit/framework/` for the codec (custom_id round trip, 100-char limit), text arg parsing (ported from today's behaviour, table-driven), `requires` decisions (permission matrices from `GuildState`), the click path (stage race with two concurrent updates), and per feature for pure `render`/`update` with `testing.ts`'s fake `Ctx`.
+- **Unit tests** under `tests/unit/framework/` for the codec (custom_id round trip, 100-char limit), text arg parsing (ported from today's behaviour, table-driven), `requires` decisions (permission matrices from `GuildState`), the click path (stage race with two concurrent updates), and per feature for pure `render`/`update` with `testCtx()` (`tests/unit/test-ctx.ts`).
 - B1 adds a framework scenario test file (`tests/scenarios/framework.test.ts`) with a test-only feature (`tests/fixtures/features/fwtest`, given to the bot by the tests: a counter element with a modal, a route, text+slash commands, errors, a deferred answer) so the framework is covered before the first port.
 
 ### 2.15 What the framework will NOT do
@@ -295,7 +302,7 @@ Each feature owns `features/<name>/storage.ts` over the shared DB handle; settin
 - No hot reloading and no `require()`-based registration.
 - No buttons found by position, and no in-memory component state (except the bounded transient collectors).
 - No JSX, no `u()`/localization layer, no new docs markup.
-- No guild-specific slash commands (`guildSlashCommands`, `updateGuildSlashCommands`: unused) and no `default_member_permissions` changes in this phase.
+- No guild-specific slash commands.
 - No generic "effects as data" interpreter: effects are awaited calls on `ctx`.
 - No user-install support in features yet: `command()` has the `install` option (2.16), and no feature sets it until that work starts.
 - No behaviour changes inside a port beyond what a task names (buttons over reactions, durable ticket timers), each pinned first.
@@ -320,7 +327,7 @@ What Discord offers in December 2026 that the bot was written without, and what 
 | Forwarding, message snapshots                                    | little: autodelete/pinbottom see forwards (`HAS_SNAPSHOT`) as messages without content              | notes                                                   |
 | Interaction callback `with_response`                             | useful later: an element learning its message id without a second request                           | notes                                                   |
 | Entry point commands, activities                                 | no                                                                                                  | notes                                                   |
-| Voice messages, soundboard, onboarding, app emojis               | no / maybe (app emojis could replace the support-server emoji ids in `MARKERS`)                     | notes                                                   |
+| Voice messages, soundboard, onboarding                           | no                                                                                                  | notes                                                   |
 
 **Components v2** (`components/reference.mdx`, `resources/message.mdx`)
 
@@ -350,7 +357,7 @@ What Discord offers in December 2026 that the bot was written without, and what 
 
 **User-installable apps and contexts** (`resources/application.mdx`, `interactions/application-commands.mdx`)
 
-- A command's `integration_types` (0 guild install, 1 user install) and `contexts` (0 guild, 1 the bot's DM, 2 other DMs and group DMs) decide where it shows. Left out (all of today's commands), Discord uses the app's defaults: guild install, every context; the bot then answers DMs "× DMs not supported." itself. `dm_permission` is deprecated in favour of `contexts`.
+- A command's `integration_types` (0 guild install, 1 user install) and `contexts` (0 guild, 1 the bot's DM, 2 other DMs and group DMs) decide where it shows. Left out, Discord uses the app's defaults: guild install, and every context unless the framework limits it to guilds (2.5). `dm_permission` is deprecated in favour of `contexts`.
 - Interactions carry `context`, `app_permissions` (the bot's permissions in the channel, always present) and `authorizing_integration_owners` (`"0"`: the guild id, or "0" in the bot's DM, present when the guild installed the app; `"1"`: the user who installed it).
 - **A user-installed command can run in a guild the bot isn't in.** Then `authorizing_integration_owners` has no `"0"`, there is no bot member, `GuildState` knows nothing about the guild, channel REST calls fail, and at most 5 followups are allowed. `USE_EXTERNAL_APPS` denied makes the response ephemeral. The bot's permissions there are `app_permissions`, never computed ones.
 - **Rule (built as a definition-time check):** a command that opts into user install (`install.integrationTypes` includes `"user"`) or into DM contexts can't declare guild requirements: `requires.guild`, `fun`, `runner` permissions (they need the guild's roles), `bot` permissions (`bot.in`, `guildWide`, or here), and guild-reading arguments (`channel`, `role`) are refused by `command()` with an error at startup, so opting in can't silently skip a check. Such a command gets `ctx.guild` undefined outside guilds that installed the bot. When a feature needs guild checks in a user-installed command, the framework grows per-context requirements that read `app_permissions` (the bot) and the interaction member's `permissions` (the runner) instead of `GuildState`.

@@ -52,11 +52,13 @@ import { handlerResponse, reply, type Response } from "./response";
 import { isElementRoute, type Route } from "./routes";
 import { usageName } from "./usage";
 import type { UsageResult } from "../../observability/command-usage";
-import { log } from "../../observability/log";
+import { logger } from "../../observability/log";
 import { logCommand } from "../../observability/log";
 import { ownGet } from "../../lib/safekeys";
 import { truncate } from "../../lib/text";
 import { splitAtNewlines } from "./text";
+
+const log = logger("interactions");
 
 /**
  * Answers one interaction (src/bot/interactions/responder.ts): the first sendRaw is
@@ -209,7 +211,7 @@ export async function handleInteraction(
 			);
 		} catch (e) {
 			// no answer: Discord shows no suggestions
-			runtime.reportError(guildId ?? "0", sourceOf(target), e, {
+			runtime.reportError(guildId, sourceOf(target), e, {
 				channel_id: channelId,
 				user_id: userId,
 				route: "autocomplete " + usageName.slash(target.path),
@@ -273,7 +275,7 @@ export async function handleInteraction(
 		}
 	} catch (e) {
 		const code = newErrorCode();
-		runtime.reportError(guildId ?? "0", sourceOf(target), e, {
+		runtime.reportError(guildId, sourceOf(target), e, {
 			channel_id: channelId,
 			user_id: userId,
 			route: name,
@@ -289,7 +291,7 @@ export async function handleInteraction(
 				),
 			)
 			.catch((e2: unknown) =>
-				log.warn("interaction: the error reply failed", { err: e2 }),
+				log.warn("error reply failed", { err: e2 }),
 			);
 	}
 	runtime.usage.result(kind, name, result, guildId);
@@ -385,7 +387,7 @@ async function run(
 		}
 		if (i.type !== d.InteractionType.ApplicationCommand) {
 			if (i.type === d.InteractionType.MessageComponent)
-				log.info("interaction: unknown button", {
+				log.info("unknown button", {
 					kind: target.prefix,
 				});
 			await send(gone(GONE_BUTTON));
@@ -417,7 +419,7 @@ async function run(
 		// a stored state the element can't render: the presser was told it's no longer
 		// active, and the error goes to the reports
 		if (error !== undefined)
-			runtime.reportError(i.guild_id ?? "0", sourceOf(target), error, {
+			runtime.reportError(i.guild_id, sourceOf(target), error, {
 				channel_id: ctx.channelId,
 				user_id: ctx.user.id,
 				route: usageOf(target, ctx.surface, i)[1],

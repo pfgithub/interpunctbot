@@ -8,6 +8,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { freePort, useBot } from "../harness/bot";
 import { edgeSocketPath } from "../../src/edge/socket-path";
+import { REFUSED_HEADER } from "../../src/edge/protocol";
 
 type Res = { status: number; body: any; refused?: string };
 
@@ -73,9 +74,8 @@ describe("edge", () => {
 						resolve({
 							status: res.statusCode!,
 							body: text ? JSON.parse(text) : undefined,
-							refused: res.headers[
-								"x-interpunct-edge-refused"
-							] as string | undefined,
+							refused: res.headers[REFUSED_HEADER] as
+								string | undefined,
 						});
 					});
 				},
@@ -122,18 +122,18 @@ describe("edge", () => {
 			const res = await edgeRequest(method, route, body);
 			expect(res.status, `${method} ${route}`).toBe(403);
 			expect(res.body.message).toMatch(/^interpunct-edge: refused/);
-			// the bot counts refusals by this header (interpunct_proxy_refused_total)
+			// the refusal's class
 			expect(res.refused).toBe("route");
 		}
 		expect(t.discord.callsSince(start)).toEqual([]);
 		// (the edge's log lines arrive on their own schedule: wait for them, so they count for this test)
 		await vi.waitFor(() =>
 			expect(t.bot.edgeOutput()).toMatch(
-				/edge: refused route not allowed: GET \(bad path\)/,
+				/edge proxy: refused reason="route not allowed" method=GET route="\(bad path\)"/,
 			),
 		);
 		expect(t.bot.edgeOutput()).toMatch(
-			/edge: refused route not allowed: PATCH \/users\/@me/,
+			/edge proxy: refused reason="route not allowed" method=PATCH route=\/users\/@me/,
 		);
 		// ids and tokens aren't logged
 		expect(t.bot.edgeOutput()).not.toContain(guild.id);
@@ -165,7 +165,7 @@ describe("edge", () => {
 		expect(t.discord.callsSince(start)).toHaveLength(1);
 		await vi.waitFor(() =>
 			expect(t.bot.edgeOutput()).toMatch(
-				/edge: refused allowed_mentions.parse roles: POST \/channels\/:channel\/messages/,
+				/edge proxy: refused reason="allowed_mentions.parse roles" method=POST route=\/channels\/:channel\/messages/,
 			),
 		);
 	});
@@ -202,7 +202,7 @@ describe("edge", () => {
 		]);
 		await vi.waitFor(() =>
 			expect(t.bot.edgeOutput()).toMatch(
-				/edge: mention cap reached, pings dropped: POST \/channels\/:channel\/messages/,
+				/edge proxy: mention cap reached, pings dropped method=POST route=\/channels\/:channel\/messages/,
 			),
 		);
 	});
@@ -250,7 +250,7 @@ describe("edge", () => {
 				t.bot
 					.edgeOutput()
 					.match(
-						/edge: refused rate cap: PUT \/guilds\/:guild\/bans\/:user/g,
+						/edge proxy: refused reason="rate cap" method=PUT route=\/guilds\/:guild\/bans\/:user/g,
 					),
 			).toHaveLength(2),
 		);
@@ -287,24 +287,24 @@ describe("edge", () => {
 		});
 		const after = await scrape();
 		const delta = (s: string) => value(after, s) - value(before, s);
-		expect(delta(`interpunct_proxy_refused_total{reason="route"}`)).toBe(1);
-		expect(delta(`interpunct_proxy_refused_total{reason="mention"}`)).toBe(
-			1,
-		);
-		expect(
-			value(after, `interpunct_proxy_refused_total{reason="gateway"}`),
-		).toBe(0);
 		// by route template; a route off the allowlist has none (its path isn't a label)
 		expect(
 			delta(
-				`interpunct_edge_refused_requests_total{reason="route",method="_unmatched",route="_unmatched"}`,
+				`interpunct_edge_refused_total{reason="route",method="_unmatched",route="_unmatched"}`,
 			),
 		).toBe(1);
 		expect(
 			delta(
-				`interpunct_edge_refused_requests_total{reason="mention",method="POST",route="/channels/:channel/messages"}`,
+				`interpunct_edge_refused_total{reason="mention",method="POST",route="/channels/:channel/messages"}`,
 			),
 		).toBe(1);
+		// every reason has a series from the start, so the alert rules have one
+		expect(
+			value(
+				after,
+				`interpunct_edge_refused_total{reason="gateway",method="_gateway",route="_gateway"}`,
+			),
+		).toBe(0);
 		expect(value(after, `interpunct_edge_shard_ready{shard="0"}`)).toBe(1);
 		expect(value(after, `interpunct_edge_bot_connections`)).toBe(1);
 		expect(
@@ -323,7 +323,7 @@ describe("edge", () => {
 		);
 		await vi.waitFor(() =>
 			expect(t.bot.edgeOutput()).toMatch(
-				/refused allowed_mentions.parse roles/,
+				/refused reason="allowed_mentions.parse roles"/,
 			),
 		);
 	});

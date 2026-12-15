@@ -11,6 +11,7 @@
 # refused: production is deployed by the Deploy workflow only. CONFIG is the flake's
 # nixosConfigurations name (default interpunct).
 set -euo pipefail
+# the production host's domain (nix/hosts/interpunct/configuration.nix)
 PRODUCTION=bot.interpunct.pfg.pw
 [[ $# -ge 1 ]] || { echo "usage: deploy-test-vm.sh DOMAIN [CONFIG] (a test machine, not production)"; exit 1; }
 DOMAIN=$1

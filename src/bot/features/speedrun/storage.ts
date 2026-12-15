@@ -3,17 +3,17 @@
 
 import GuildRow from "../../../db/guild-row";
 
-export async function getDefault(
+export async function loadDefault(
 	guildId: string,
-): Promise<{ gameID: string; categoryID: string } | undefined> {
+): Promise<{ gameId: string; categoryId: string } | undefined> {
 	const row = new GuildRow(guildId);
-	const gameID = await row.load("speedrun_game");
-	const categoryID = await row.load("speedrun_category");
-	if (!gameID || !categoryID) return undefined;
-	return { gameID, categoryID };
+	const gameId = await row.load("speedrun_game");
+	const categoryId = await row.load("speedrun_category");
+	if (!gameId || !categoryId) return undefined;
+	return { gameId, categoryId };
 }
 
-export async function setDefault(
+export async function saveDefault(
 	guildId: string,
 	gameId: string,
 	categoryId: string,

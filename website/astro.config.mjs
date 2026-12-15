@@ -5,16 +5,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
-
-const redirectTable = JSON.parse(
-	readFileSync(new URL("./redirects.json", import.meta.url), "utf-8"),
-);
-const redirects = Object.fromEntries(
-	Object.entries(redirectTable).filter(
-		// "/path/*" rules are the 404 page's (src/pages/404.astro)
-		([k]) => k.startsWith("/") && !k.startsWith("//") && !k.endsWith("/*"),
-	),
-);
+import { pages as redirects } from "./redirects.mjs";
 
 /** Every .html file under `dir`. */
 function htmlFiles(dir) {

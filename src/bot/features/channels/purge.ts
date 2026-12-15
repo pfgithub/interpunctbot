@@ -2,7 +2,7 @@
 // refuses those older than two weeks there, so they are deleted one at a time while a
 // progress message counts them.
 
-import { log } from "../../../observability/log";
+import { logger } from "../../../observability/log";
 import { snowflakeTime } from "../../../lib/snowflake";
 import {
 	callOf,
@@ -16,6 +16,8 @@ import {
 	type Ctx,
 	type Response,
 } from "../../framework";
+
+const log = logger("purge");
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Discord's limit for bulk deletes is 14 days; 13 leaves a margin */
@@ -73,7 +75,7 @@ async function run(ctx: Ctx, { count }: { count: number }): Promise<Response> {
 			);
 		} catch (e) {
 			// the message is gone or can't be edited: stop updating it
-			log.warn("purge: progress update failed", { err: e });
+			log.warn("updating the progress failed", { err: e });
 			return;
 		}
 		if (!done)
@@ -93,7 +95,7 @@ async function run(ctx: Ctx, { count }: { count: number }): Promise<Response> {
 	await ctx.discord
 		.deleteMessages(channel, [progress.id])
 		.catch((e: unknown) =>
-			log.warn("purge: deleting the progress message failed", { err: e }),
+			log.warn("deleting the progress message failed", { err: e }),
 		);
 	return reply(
 		raw(
@@ -104,7 +106,7 @@ async function run(ctx: Ctx, { count }: { count: number }): Promise<Response> {
 	);
 }
 
-/** "1 message", "2 messages" (T9) */
+/** "1 message", "2 messages" */
 const plural = (n: number, thing: string) =>
 	`${n} ${thing}${n === 1 ? "" : "s"}`;
 

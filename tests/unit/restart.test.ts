@@ -24,9 +24,9 @@ describe("the restart report", () => {
 	it("edits the Restarting... message once, from the first process to read the marker", async () => {
 		const file = markerFile();
 		await writeRestartMarker(file, {
-			channel: "123",
-			message: "456",
-			at: 1_000,
+			channelId: "123",
+			messageId: "456",
+			atMs: 1_000,
 		});
 		const edits: string[][] = [];
 		const edit = async (c: string, m: string, content: string) => {

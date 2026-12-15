@@ -3,7 +3,7 @@
 // tests/scenarios/edge.test.ts.
 
 import { describe, expect, it } from "vitest";
-import { Policy, normalizePath, ROUTES } from "../../../src/edge/policy.ts";
+import { Policy, normalizePath } from "../../../src/edge/policy.ts";
 import { rewriteMultipart } from "../../../src/edge/rest-proxy.ts";
 
 describe("normalizePath", () => {
@@ -36,14 +36,14 @@ describe("normalizePath", () => {
 describe("routes", () => {
 	const p = new Policy();
 	it("allows what the bot uses", () => {
-		expect(p.match("POST", "/channels/1/messages")?.route.message).toBe(
+		expect(p.match("POST", "/channels/1/messages")?.info.message).toBe(
 			"body",
 		);
 		expect(
 			p.match("PUT", "/channels/1/messages/2/reactions/%E2%9C%85/@me"),
 		).toBeDefined();
 		expect(
-			p.match("POST", "/interactions/1/tok/callback")?.route.noAuth,
+			p.match("POST", "/interactions/1/tok/callback")?.info.noAuth,
 		).toBe(true);
 		expect(p.match("GET", "/guilds/1/roles/member-counts")).toBeDefined();
 	});
@@ -78,9 +78,16 @@ describe("routes", () => {
 		] as [string, string][])
 			expect(p.match(method, path), `${method} ${path}`).toBeUndefined();
 	});
-	it("has no duplicate routes", () => {
-		const keys = ROUTES.map((r) => r.method + " " + r.template);
-		expect(new Set(keys).size).toBe(keys.length);
+	it("allows the picture tests' route only when they are on", () => {
+		expect(new Policy().match("POST", "/attachments/refresh-urls")).toBe(
+			undefined,
+		);
+		expect(
+			new Policy({ pictureTests: true }).match(
+				"POST",
+				"/attachments/refresh-urls",
+			),
+		).toBeDefined();
 	});
 });
 
@@ -91,7 +98,7 @@ describe("mentions", () => {
 	};
 	it("turns pings off when the bot didn't say", () => {
 		const { r, body } = msg({ content: "@everyone hi" });
-		expect(r).toEqual({ changed: true });
+		expect(r).toEqual({ ok: true, pingsDropped: false });
 		expect(body).toEqual({
 			content: "@everyone hi",
 			allowed_mentions: { parse: [] },
@@ -103,24 +110,20 @@ describe("mentions", () => {
 			content: "@everyone <@&7>",
 			allowed_mentions: am,
 		});
-		expect(r).toEqual({ changed: false });
+		expect(r).toEqual({ ok: true, pingsDropped: false });
 		expect((body as any).allowed_mentions).toEqual(am);
 	});
 	it("refuses parse: roles and malformed allowed_mentions", () => {
-		expect(
-			msg({ content: "x", allowed_mentions: { parse: ["roles"] } }).r
-				.refuse,
-		).toBeTruthy();
-		expect(
-			msg({ content: "x", allowed_mentions: { parse: ["all"] } }).r
-				.refuse,
-		).toBeTruthy();
-		expect(
-			msg({ content: "x", allowed_mentions: "everyone" }).r.refuse,
-		).toBeTruthy();
-		expect(
-			msg({ content: "x", allowed_mentions: { roles: "7" } }).r.refuse,
-		).toBeTruthy();
+		for (const allowed_mentions of [
+			{ parse: ["roles"] },
+			{ parse: ["all"] },
+			"everyone",
+			{ roles: "7" },
+		])
+			expect(
+				msg({ content: "x", allowed_mentions }).r.ok,
+				JSON.stringify(allowed_mentions),
+			).toBe(false);
 	});
 	it("drops the ping past the per-channel cap, but sends the message", () => {
 		const p = new Policy({ mentionCap: 2 });
@@ -129,10 +132,10 @@ describe("mentions", () => {
 				{ content: "@here", allowed_mentions: { parse: ["everyone"] } },
 				p,
 			);
-		expect(send().r.capped).toBeUndefined();
-		expect(send().r.capped).toBeUndefined();
+		expect(send().r).toEqual({ ok: true, pingsDropped: false });
+		expect(send().r).toEqual({ ok: true, pingsDropped: false });
 		const third = send();
-		expect(third.r).toEqual({ changed: true, capped: true });
+		expect(third.r).toEqual({ ok: true, pingsDropped: true });
 		expect((third.body as any).allowed_mentions).toEqual({
 			parse: [],
 			roles: [],
@@ -146,34 +149,40 @@ describe("mentions", () => {
 				},
 				p,
 			).r,
-		).toEqual({ changed: false });
+		).toEqual({ ok: true, pingsDropped: false });
 	});
 	it("checks the message inside interaction responses", () => {
 		const p = new Policy();
 		const m = p.match("POST", "/interactions/1/tok/callback")!;
 		const body = { type: 4, data: { content: "@everyone" } };
-		expect(p.checkMessage(m, body)).toEqual({ changed: true });
+		expect(p.checkMessage(m, body)).toEqual({
+			ok: true,
+			pingsDropped: false,
+		});
 		expect(body.data).toEqual({
 			content: "@everyone",
 			allowed_mentions: { parse: [] },
 		});
 		// deferred / modal responses carry no message
-		expect(p.checkMessage(m, { type: 5 })).toEqual({ changed: false });
+		const deferred = { type: 5 };
+		expect(p.checkMessage(m, deferred)).toEqual({
+			ok: true,
+			pingsDropped: false,
+		});
+		expect(deferred).toEqual({ type: 5 });
 	});
 });
 
 describe("rate caps", () => {
 	it("refuses bans past the per-guild cap", () => {
 		const p = new Policy();
-		const ban = (guild: string) =>
-			p.checkCap(p.match("PUT", `/guilds/${guild}/bans/9`)!, 1000);
-		for (let i = 0; i < 30; i++) expect(ban("1")).toBeUndefined();
-		expect(ban("1")).toBe("rate cap");
-		expect(ban("2")).toBeUndefined();
+		const ban = (guild: string, now = 1000) =>
+			p.countAgainstCap(p.match("PUT", `/guilds/${guild}/bans/9`)!, now);
+		for (let i = 0; i < 30; i++) expect(ban("1")).toBe(true);
+		expect(ban("1")).toBe(false);
+		expect(ban("2")).toBe(true);
 		// a minute later it's allowed again
-		expect(
-			p.checkCap(p.match("PUT", "/guilds/1/bans/9")!, 1000 + 60_001),
-		).toBeUndefined();
+		expect(ban("1", 1000 + 60_001)).toBe(true);
 	});
 });
 

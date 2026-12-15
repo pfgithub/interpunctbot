@@ -1,6 +1,6 @@
 // award: a certificate-style award for someone, padded by the name the server shows.
 
-import { log } from "../../../observability/log";
+import { logger } from "../../../observability/log";
 import {
 	arg,
 	command,
@@ -11,6 +11,8 @@ import {
 	type Ctx,
 } from "../../framework";
 import { fun } from "./requires";
+
+const log = logger("award");
 
 /**
  * The name the server shows for someone: their nickname, display name or username; ""
@@ -30,7 +32,7 @@ export async function shownName(
 		return (await ctx.discord.user(userId))?.username ?? "";
 	} catch (e) {
 		// only the padding depends on it: a Discord outage doesn't stop the award
-		log.warn("award: could not fetch the name", { err: e });
+		log.warn("loading the name failed", { err: e });
 		return "";
 	}
 }

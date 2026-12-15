@@ -75,6 +75,7 @@
 	"/help/removed/giverole": "/help/buttons/",
 	"/help/removed/givetext": "/help/buttons/",
 	"/help/removed/listroles": "/arg/role/",
+	"/help/removed/settings-autospacechannels": "/help/channels/",
 	"/help/removed/settings-listroles": "/arg/role/",
 	"/help/removed/settings-permreplacements": "/help/configuration/",
 	"/help/removed/spyfall": "/help/games/",

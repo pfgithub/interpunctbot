@@ -5,7 +5,7 @@
 
 import { ChannelType } from "discord-api-types/v10";
 import type * as d from "discord-api-types/v10";
-import { mentionsIn, withUsers } from "../../../lib/mentions";
+import { mentionsIn, withUsers } from "../../../lib/allowed-mentions";
 import { countEvent } from "../../../observability/command-usage";
 import {
 	checkDesign,

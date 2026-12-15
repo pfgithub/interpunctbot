@@ -1,10 +1,10 @@
 # UX redo checklist
 
-Every user-facing command, menu action, button and message the bot sends, grouped so each group can be redesigned in one go (one group per UX proposal, with its demo story). Work down the list; tick a line when its proposal is built and has a story in `demo/flows/`. The order within the list is a suggestion: groups near the top are used most or shape the rest.
+Every user-facing command, menu action, button and message the bot sends, grouped so each group can be redesigned in one go, with its demo story. Work down the list; tick a line when its group is built and has a story in `demo/flows/`. The order within the list is a suggestion: groups near the top are used most or shape the rest.
 
-How to use it: pick the next unticked group, list what its users want to get done (`plans/ux-style.md` section 12), redesign, build it on `ux-proposals`, add a before/after story, then tick its lines here and say which proposal did it.
+How to use it: pick the next unticked group, list what its users want to get done (`plans/ux-style.md` rule 1), redesign, build it in full on `ux-proposals`, add a before/after story, then tick its lines here and say which group did it. The owner reviews the built group in the demo; nothing merges to main before the owner approves it there (`plans/roadmap.md`, UX pass scope).
 
-`[x]` is redone in a UX proposal on `ux-proposals`; `[ ]` is not yet. A line in _italics_ is a decision to make, not something to build.
+`[x]` is redone on `ux-proposals`; `[ ]` is not yet. A line in _italics_ is a decision to make, not something to build.
 
 ## The rule: one way to do each thing
 
@@ -89,7 +89,7 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [x] `/quickrank`: the panel of ranks (cards, Add a rank / Edit page, who may give ranks)
 - [x] Apps → interpunct on the member's message: a button per rank, one tap gives it; Give a rank there (more ranks than fit, or a time to type) opens a panel with every rank and "Type their time"; the announcement as a reply, the private Undo
 - [x] Add many ranks at once: a role menu on the panel; each role becomes a rank named after it, with the server emoji of the same name
-- [x] The rank menu on a ticket's first message (changed with the tickets proposal)
+- [x] The rank menu on a ticket's first message (changed with the tickets group)
 - [ ] `rank` (`ip!rank @member name`): giving a rank by command
 - [ ] Ranking by reaction (a moderator reacts with a rank's emoji) and its answers
 - [x] `quickrank list`, `quickrank add named/time/reaction/provides`, `quickrank remove role`, `quickrank set role`: say where they moved

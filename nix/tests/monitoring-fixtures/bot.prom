@@ -229,12 +229,6 @@ interpunct_retention_deleted_total{data="guild_data"} 0
 interpunct_guild_data_deletions_total{result="deleted"} 0
 interpunct_guild_data_deletions_total{result="still_member"} 0
 interpunct_guild_data_deletions_total{result="retry"} 0
-# HELP interpunct_proxy_refused_total Requests the edge's REST proxy refused: `route` (not on the allowlist), `mention` (a mention the bot may not send), `rate` (a rate cap: mass bans, channel deletes, DMs) or `body` (malformed or too large).
-# TYPE interpunct_proxy_refused_total counter
-interpunct_proxy_refused_total{reason="route"} 0
-interpunct_proxy_refused_total{reason="mention"} 0
-interpunct_proxy_refused_total{reason="rate"} 0
-interpunct_proxy_refused_total{reason="body"} 0
 # HELP interpunct_usage_today Today's (UTC) count so far per usage_daily metric and key, all bot processes (written every 5 minutes, read every 15).
 # TYPE interpunct_usage_today gauge
 interpunct_usage_today{metric="active",key="any"} 12

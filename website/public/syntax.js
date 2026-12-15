@@ -3,19 +3,20 @@
 // the choice is remembered in this browser.
 (function () {
 	var KEY = "ip-syntax";
-	function get() {
+	/** what ?syntax= asks for, if it names a mode */
+	function linked() {
 		var q = new URLSearchParams(location.search).get("syntax");
-		if (q === "text" || q === "slash") {
-			set(q);
-			return q;
-		}
+		return q === "text" || q === "slash" ? q : undefined;
+	}
+	/** what this browser chose last */
+	function remembered() {
 		try {
 			return localStorage.getItem(KEY) === "text" ? "text" : "slash";
 		} catch (e) {
 			return "slash";
 		}
 	}
-	function set(v) {
+	function remember(v) {
 		try {
 			localStorage.setItem(KEY, v);
 		} catch (e) {
@@ -49,7 +50,7 @@
 					var m =
 						e.target && e.target.dataset && e.target.dataset.mode;
 					if (m) {
-						set(m);
+						remember(m);
 						apply(m);
 					}
 				});
@@ -60,7 +61,9 @@
 				);
 			}
 		}
-		apply(get());
+		var mode = linked();
+		if (mode) remember(mode);
+		apply(mode || remembered());
 	}
 	if (document.readyState === "loading")
 		document.addEventListener("DOMContentLoaded", init);

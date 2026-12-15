@@ -1,6 +1,6 @@
-# Hetzner Cloud gives the IPv4 address by DHCP and the IPv6 one only in its console. Same as
-# be3's servers (blockeditor-org/be3, servers/api), which install and boot reliably.
-# (nixos-infect's static /32 + scripted networking booted without an IPv4 default route.)
+# Hetzner Cloud gives the IPv4 address by DHCP and the IPv6 one only in its console, so
+# IPv4 comes from DHCP (systemd-networkd sets the default route from it) and the IPv6
+# address and its gateway are written here.
 {
   networking.useDHCP = false;
   networking.useNetworkd = true;

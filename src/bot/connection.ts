@@ -1,10 +1,14 @@
-import { log } from "../observability/log";
+import { logger } from "../observability/log";
 import * as metrics from "../observability/metrics";
 import { createCore, type Core } from "../transport/core";
 import { GuildState } from "../transport/guilds";
-import { EdgeGateway, createRest } from "../transport/edge-client";
+import { EdgeGateway } from "../transport/edge-gateway";
+import { createRest } from "../transport/edge-rest";
 import { DiscordRest } from "../transport/discord-rest";
-import { INTENTS, isRestRefusal, REFUSED_HEADER } from "../edge/protocol";
+import { INTENTS } from "../edge/protocol";
+
+const log = logger("gateway");
+const restLog = logger("rest");
 
 // REST goes through the edge (src/edge, INTERPUNCT_EDGE_SOCKET_DIR), which holds the token;
 // the gateway events come from it too. The bot never talks to Discord directly. REST calls
@@ -33,27 +37,19 @@ export function createConnection(): Connection {
 	gateway.on("reconnecting", () => metrics.gatewayConnection("reconnecting"));
 	gateway.on("disconnected", (id, code) => {
 		metrics.gatewayConnection("disconnected");
-		log.warn("gateway disconnected", { shard_id: id, code });
+		log.warn("disconnected", { shard: id, code });
 	});
 	rest.on("response", (req, res) => {
 		metrics.restResponse(req.method, req.path, res.status);
-		// the edge (src/edge/rest-proxy.ts) marks the requests its policy refused
-		const refused = res.headers.get(REFUSED_HEADER);
-		if (isRestRefusal(refused)) metrics.proxyRefused(refused);
 	});
 	rest.on("rateLimited", (rl) => {
 		metrics.restRateLimited(rl.global);
-		log.info("REST rate limited", {
+		restLog.info("rate limited", {
 			global: rl.global,
 			route: metrics.routeTemplate(rl.route),
 			wait_ms: rl.timeToReset,
 		});
 	});
-	metrics.setGatewayInfo(() => ({
-		ping: gateway.ping,
-		ready: gateway.ready,
-	}));
-
 	const core = createCore(rest, gateway);
 	return {
 		rest: new DiscordRest(rest),
@@ -68,15 +64,13 @@ export function connectGateway(gateway: EdgeGateway): void {
 	gateway
 		.connect(INTENTS)
 		.then(() =>
-			log.info("Gateway through the edge", {
+			log.info("connected through the edge", {
 				shards: gateway.shardIds.join(","),
 				shard_count: gateway.shardCount,
 			}),
 		)
 		.catch((e: unknown) => {
-			log.error("Could not connect through the edge", {
-				error: String(e),
-			});
+			log.error("connecting through the edge failed", { err: e });
 			process.exit(1);
 		});
 }

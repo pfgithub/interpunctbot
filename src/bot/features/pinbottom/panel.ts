@@ -5,7 +5,7 @@
 // copy posted last.
 
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
-import { log } from "../../../observability/log";
+import { logger } from "../../../observability/log";
 import { backToSettings } from "../settings/back";
 import {
 	arg,
@@ -38,6 +38,8 @@ import {
 } from "../../framework";
 import { forgetLastPost, repost } from "./repost";
 import { loadAllPinbottoms, updatePinbottom } from "./storage";
+
+const log = logger("pinbottom");
 
 /** a channel's message as the page shows it: its text or design's texts, and the design */
 type Pin = { channel: string; message: string; design?: Design };
@@ -190,7 +192,7 @@ async function deleteLastCopy(ctx: GuildCtx, channelId: string) {
 		await ctx.discord
 			.deleteMessages(channelId, [last])
 			.catch((e: unknown) =>
-				log.warn("pinbottom: the last copy wasn't deleted", { err: e }),
+				log.warn("deleting the last copy failed", { err: e }),
 			);
 }
 
@@ -254,7 +256,7 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 		});
 		forgetLastPost(channel);
 		await repost(ctx, channel).catch((e: unknown) =>
-			log.warn("pinbottom: posting it at once failed", { err: e }),
+			log.warn("posting it at once failed", { err: e }),
 		);
 		return {
 			state: await load(guildId),

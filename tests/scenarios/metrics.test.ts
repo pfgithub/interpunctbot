@@ -1,6 +1,6 @@
-// Prometheus metrics (src/observability/metrics.ts): with INTERPUNCT_METRICS_PORT set the bot serves
-// /metrics on 127.0.0.1 (port + shard id; 0 here). Checks the counters move and that the
-// output carries no ids and no content.
+// Prometheus metrics (src/observability/metrics.ts): with INTERPUNCT_METRICS_PORT set the bot
+// serves /metrics on 127.0.0.1 (the port + the bot process's index; 0 here). Checks the
+// counters move and that the output carries no ids and no content.
 
 import { describe, expect, it, vi } from "vitest";
 import { freePort, useBot } from "../harness/bot";
@@ -67,10 +67,8 @@ describe("metrics endpoint", () => {
 		expect(after).toMatch(
 			/^nodejs_eventloop_lag_seconds\{quantile="0.99"\} /m,
 		);
-		// the edge's refusal counters exist from the start, so their alert rules have a series
-		expect(after).toContain(
-			`interpunct_proxy_refused_total{reason="mention"} 0`,
-		);
+		// the edge counts refusals itself (interpunct_edge_refused_total); the bot doesn't
+		expect(after).not.toContain("refused");
 
 		// no snowflakes (ids are 17–20 digits), no content
 		expect(after).not.toMatch(/(?<![\d.])\d{17,20}(?![\d.])/);
@@ -95,7 +93,7 @@ describe("metrics endpoint", () => {
 		expect(value(after, series("reconnecting"))).toBeGreaterThanOrEqual(1);
 		expect(value(after, series("disconnected"))).toBe(0);
 		expect(value(after, "interpunct_gateway_ready")).toBe(1);
-		expect(t.bot.output().slice(from)).not.toMatch(/^Ready$/m);
+		expect(t.bot.output().slice(from)).not.toMatch(/^<6>bot: ready( |$)/m);
 	});
 
 	it("serves nothing but GET /metrics", async () => {

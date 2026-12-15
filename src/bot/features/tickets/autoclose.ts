@@ -4,7 +4,7 @@
 // the creator is told when it closes and that a message keeps it open.
 
 import { number, object, string, type Infer } from "../../../db/stored-json";
-import { pingUsers } from "../../../lib/mentions";
+import { pingUsers } from "../../../lib/allowed-mentions";
 import { message, textWithMentions, timedEvent } from "../../framework";
 import { topicMark } from "./channel";
 import { closeTicket, countdown, type TicketCtx } from "./close";

@@ -5,93 +5,16 @@ import {
 	arg,
 	button,
 	command,
-	designHint,
-	designLayout,
-	fail,
-	labelled,
 	message,
-	modal,
-	modalText,
-	openModal,
 	raw,
-	readBox,
 	reply,
-	route,
-	textInput,
 	type Command,
-	type Ctx,
-	type Response,
 } from "../../framework";
-import {
-	MESSAGE_CONTENT_MAX,
-	MODAL_TEXT_MAX,
-	cannotEdit,
-	cannotReadSource,
-	editor,
-	offerEditor,
-	source,
-} from "./common";
+import { editRefusal, editor, offerEditor } from "./edit";
+import { source, sourceRefusal } from "./source";
+import { sendRoute, writer } from "./write";
 
 const CODES_GONE = "Message-creator codes are no longer supported. ";
-
-/** The Write modal: one message, or a design code from the website. */
-function writer(): Response {
-	return openModal(
-		modal({
-			title: "Send a message",
-			customId: sendRoute.id(),
-			items: [
-				labelled({
-					label: "Message",
-					description: "Text, or a design code from the website.",
-					key: "value",
-					input: textInput({
-						style: "paragraph",
-						minLength: 1,
-						maxLength: MODAL_TEXT_MAX,
-						required: true,
-					}),
-				}),
-				modalText(raw(designHint("", undefined))),
-			],
-		}),
-	);
-}
-
-/**
- * The Write button and modal (`SENDMSG`); the modal's text comes after. Both need Manage
- * Messages in the channel, checked again on the modal: permissions may have changed.
- */
-export const sendRoute = route({
-	prefix: "SENDMSG",
-	requires: { guild: true, runner: ["manage_messages_here"] },
-	parse: ([value]) => ({ value }),
-	async handle(ctx: Ctx, { value }) {
-		if (ctx.surface !== "modal") return writer();
-		const text = ctx.input?.text("value") ?? value ?? "";
-		if (!text.trim()) return fail("The message is empty.");
-		const box = readBox(text);
-		if ("problem" in box) return fail(raw(box.problem));
-		if (box.design) {
-			// never pings
-			await ctx.discord.send(
-				ctx.channelId,
-				designLayout(box.design, (t) => raw(t)),
-			);
-			return reply(raw("Sent!"), {
-				visibility: "private",
-				tone: "success",
-			});
-		}
-		if (text.length > MESSAGE_CONTENT_MAX)
-			return fail(
-				`A message can have at most ${MESSAGE_CONTENT_MAX} characters (that's ${text.length}).`,
-			);
-		// never pings
-		await ctx.discord.send(ctx.channelId, { text: raw(text) });
-		return reply(raw("Sent!"), { visibility: "private", tone: "success" });
-	},
-});
 
 const sendmsg = command({
 	name: "sendmsg",
@@ -167,7 +90,7 @@ const editmsg = command({
 		),
 	},
 	run(ctx, { message_link: m }) {
-		const refused = cannotEdit(ctx, m);
+		const refused = editRefusal(ctx, m);
 		if (refused) return refused;
 		// /msgs edit: straight to the editor
 		if (ctx.surface !== "text") return editor(m);
@@ -202,7 +125,7 @@ const updatemsg = command({
 	},
 	run(ctx, { message_link: m, code }) {
 		return (
-			cannotEdit(ctx, m) ?? offerEditor(ctx, m, code ? CODES_GONE : "")
+			editRefusal(ctx, m) ?? offerEditor(ctx, m, code ? CODES_GONE : "")
 		);
 	},
 });
@@ -214,7 +137,7 @@ const viewmsgsource = command({
 		path: "/help/viewmsgsource",
 		description: "Get a message's text with its formatting, as a file.",
 		extendedDescription:
-			'Works on any message in this server; you need View Channel and Read Message History in its channel. Only the text is included, not embeds or attachments. The slash form and the right-click menu (Apps → interpunct → View source) reply so only you see it; the text form posts the file in the channel for everyone.\n\n{Heading|Common problems}\n- "You need permission to Read Messages + Read Message History in #channel in order to view the message source.." → Get View Channel and Read Message History in the channel of the message.',
+			'Works on any message in this server; you need View Channel and Read Message History in its channel. Only the text is included, not embeds or attachments. The slash form and the right-click menu (Apps → interpunct → View source) reply so only you see it; the text form posts the file in the channel for everyone.\n\n{Heading|Common problems}\n- "You need permission to Read Messages + Read Message History in #channel in order to view the message source." → Get View Channel and Read Message History in the channel of the message.',
 		examples: [
 			{
 				in: "viewmsgsource https://discord.com/channels/…",
@@ -229,7 +152,7 @@ const viewmsgsource = command({
 		message_link: messageLink("A link to the message (Copy Message Link)"),
 	},
 	run(ctx, { message_link: m }) {
-		return cannotReadSource(ctx, m) ?? source(ctx, m);
+		return sourceRefusal(ctx, m) ?? source(ctx, m);
 	},
 });
 

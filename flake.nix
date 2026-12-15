@@ -60,7 +60,7 @@
         # The alert rules parse and fire when they should (nix/monitoring/alerts.test.yml), and
         # the long-term recording rules give the right aggregates (recording.test.yml).
         monitoring-rules =
-          pkgs.runCommand "interpunct-alert-rules" { nativeBuildInputs = [ pkgs.prometheus.cli ]; }
+          pkgs.runCommand "interpunct-monitoring-rules" { nativeBuildInputs = [ pkgs.prometheus.cli ]; }
             ''
               cp ${./nix/monitoring}/*.yml .
               promtool check rules alerts.yml recording.yml
