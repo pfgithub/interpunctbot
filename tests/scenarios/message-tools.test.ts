@@ -17,6 +17,12 @@ const POST_MSG = "POST /channels/:channel_id/messages";
 const EDIT_ROUTE = "PATCH /channels/:channel_id/messages/:message_id";
 const EPHEMERAL = 1 << 6;
 
+/** A modal's text inputs: in labels (type 18), or in legacy action rows. */
+const inputsOf = (modal: { data: { components: any[] } }): any[] =>
+	modal.data.components.flatMap((c) =>
+		c.component ? [c.component] : (c.components ?? []),
+	);
+
 describe("message tools & info commands", () => {
 	// bot timers 5× faster: randomword's 10 s window is 2 s
 	const t = useBot({ timerScale: 5 });
@@ -98,7 +104,7 @@ describe("message tools & info commands", () => {
 			t.discord.deliverGuild(s.guild);
 			const { out, msg, button } = await prompt(s);
 			expect(out).toEqual([
-				"<@<user:owner>>,  Press **Write** to write your message; I'll send it in this channel.",
+				"<@<user:owner>>, Press **Write** to write your message; I'll send it in this channel.",
 			]);
 			expect(button).toEqual({
 				type: 2,
@@ -112,19 +118,18 @@ describe("message tools & info commands", () => {
 			expect(modal.type).toBe(9);
 			expect(modal.data.custom_id).toBe("SENDMSG");
 			expect(
-				modal.data.components.map((row: any) => [
-					row.components[0].custom_id,
-					row.components[0].max_length,
-					row.components[0].required,
+				inputsOf(modal).map((input) => [
+					input.custom_id,
+					input.max_length,
+					input.required,
 				]),
-			).toEqual([["value", 2000, true]]);
+				// a design code from the website can be longer than a message's 2000
+			).toEqual([["value", 4000, true]]);
 
 			const { r, sent } = await submit(s, msg, s.owner, [
 				"hello **world**\nsecond line @everyone",
 			]);
-			expect(t.discord.redact(r.data.content)).toBe(
-				"<:success:<id>> Sent!",
-			);
+			expect(t.discord.redact(r.data.content)).toBe("<:success:0> Sent!");
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 			expect(sent.map((c) => c.body.content)).toEqual([
 				"hello **world**\nsecond line @everyone",
@@ -144,7 +149,7 @@ describe("message tools & info commands", () => {
 				"y".repeat(2001),
 			]);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:<id>> A message can have at most 2000 characters (that's 2001).",
+				"<:error:0> A message can have at most 2000 characters (that's 2001).",
 			);
 			expect(sent).toEqual([]);
 		});
@@ -155,7 +160,7 @@ describe("message tools & info commands", () => {
 			const { msg } = await prompt(s);
 			const { r, sent } = await submit(s, msg, s.owner, ["  \n "]);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:<id>> The message is empty.",
+				"<:error:0> The message is empty.",
 			);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 			expect(sent).toEqual([]);
@@ -166,20 +171,20 @@ describe("message tools & info commands", () => {
 			t.discord.deliverGuild(s.guild);
 			expect((await prompt(s, "ip!sendmsg", s.member)).out)
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:<id>> You need permisison to \`Manage Messages\` to use this command",
-				]
-			`);
+					[
+					  "<@<user:member>>, <:error:0> You need the **Manage Messages** permission in this channel to use \`ip!sendmsg\`.",
+					]
+				`);
 			const { msg } = await prompt(s);
 			const ix = t.discord.clickButton(msg, s.member, "SENDMSG");
 			const r = await t.discord.waitForInteractionResponse(ix);
 			expect(r.type).toBe(4);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:<id>> You need permisison to `Manage Messages` to use this command",
+				"<:error:0> You need the **Manage Messages** permission in this channel to do that.",
 			);
 			const { r: r2, sent } = await submit(s, msg, s.member, ["sneaky"]);
 			expect(t.discord.redact(r2.data.content)).toBe(
-				"<:error:<id>> You need permisison to `Manage Messages` to use this command",
+				"<:error:0> You need the **Manage Messages** permission in this channel to do that.",
 			);
 			expect(sent).toEqual([]);
 		});
@@ -190,7 +195,7 @@ describe("message tools & info commands", () => {
 			const before = t.discord.externalCalls.length;
 			const { out, button } = await prompt(s, "ip!sendmsg cAb12R");
 			expect(out).toEqual([
-				"<@<user:owner>>,  Message-creator codes are no longer supported. Press **Write** to write your message; I'll send it in this channel.",
+				"<@<user:owner>>, Message-creator codes are no longer supported. Press **Write** to write your message; I'll send it in this channel.",
 			]);
 			expect(button.custom_id).toBe("#0#SENDMSG");
 			expect(t.discord.externalCalls.slice(before)).toEqual([]);
@@ -217,7 +222,7 @@ describe("message tools & info commands", () => {
 					`ip!updatemsg ${linkTo(s.guild, msg)} MEd1y`,
 				),
 			).toEqual([
-				"<@<user:owner>>,  Message-creator codes are no longer supported. Press **Edit** to edit " +
+				"<@<user:owner>>, Message-creator codes are no longer supported. Press **Edit** to edit " +
 					t.discord.redact(linkTo(s.guild, msg)),
 			]);
 			const button = (
@@ -245,7 +250,7 @@ describe("message tools & info commands", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:<id>> The message you linked was sent by <@<user:member>>, but I can only edit my own messages.",
+				  "<@<user:owner>>, <:error:0> The message you linked was sent by <@<user:member>>, but I can only edit my own messages.",
 				]
 			`);
 		});
@@ -261,7 +266,7 @@ describe("message tools & info commands", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:<id>> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
+				  "<@<user:member>>, <:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
 				]
 			`);
 		});
@@ -319,7 +324,7 @@ describe("message tools & info commands", () => {
 			const before = t.discord.externalCalls.length;
 			const { msg, out, prompt, button } = await editPrompt(s);
 			expect(out).toEqual([
-				"<@<user:owner>>,  Press **Edit** to edit " +
+				"<@<user:owner>>, Press **Edit** to edit " +
 					t.discord.redact(linkTo(s.guild, msg)),
 			]);
 			expect(button).toEqual({
@@ -336,7 +341,7 @@ describe("message tools & info commands", () => {
 				`EDITMSG|${s.general.id}|${msg.id}`,
 			);
 			expect(modal.data.title).toBe("Edit message");
-			const input = modal.data.components[0].components[0];
+			const input = inputsOf(modal)[0];
 			expect(input).toMatchObject({
 				type: 4,
 				custom_id: "value",
@@ -355,7 +360,7 @@ describe("message tools & info commands", () => {
 				"edited @everyone",
 			);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:success:<id>> Edited!",
+				"<:success:0> Edited!",
 			);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 			expect(msg.content).toBe("edited @everyone");
@@ -398,7 +403,7 @@ describe("message tools & info commands", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:<id>> The message you linked was sent by <@<user:member>>, but I can only edit my own messages.",
+				  "<@<user:owner>>, <:error:0> The message you linked was sent by <@<user:member>>, but I can only edit my own messages.",
 				]
 			`);
 			await run(s.general, s.owner, "ip!cube");
@@ -411,7 +416,7 @@ describe("message tools & info commands", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:<id>> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
+				  "<@<user:member>>, <:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
 				]
 			`);
 		});
@@ -424,7 +429,7 @@ describe("message tools & info commands", () => {
 			expect(r.type).toBe(4);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:<id>> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
+				"<:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
 			);
 			// a hand-made submit is refused too
 			const r2 = await submit(
@@ -435,7 +440,7 @@ describe("message tools & info commands", () => {
 				"hijacked",
 			);
 			expect(t.discord.redact(r2.data.content)).toBe(
-				"<:error:<id>> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
+				"<:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
 			);
 			expect(msg.content).toBe(original);
 		});
@@ -452,7 +457,7 @@ describe("message tools & info commands", () => {
 				"x".repeat(2001),
 			);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:<id>> I can't edit in more than 2000 characters (that's 2001).",
+				"<:error:0> I can't edit in more than 2000 characters (that's 2001).",
 			);
 			expect(msg.content).toBe(original);
 		});
@@ -468,7 +473,7 @@ describe("message tools & info commands", () => {
 			const r = await pressEdit(prompt, s.owner, button.custom_id);
 			expect(r.type).toBe(4);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:<id>> That message has 4001 characters, more than the editor holds (4000).",
+				"<:error:0> That message has 4001 characters, more than the editor holds (4000).",
 			);
 		});
 
@@ -478,7 +483,7 @@ describe("message tools & info commands", () => {
 			t.discord.userDeletes(msg);
 			const r = await pressEdit(prompt, s.owner, button.custom_id);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:<id>> I can't find that message any more.",
+				"<:error:0> I can't find that message any more.",
 			);
 		});
 
@@ -497,11 +502,12 @@ describe("message tools & info commands", () => {
 			);
 			const modal = await pressEdit(prompt, s.owner, button.custom_id);
 			expect(modal.type).toBe(9);
-			expect(modal.data.components[0].components[0]).toEqual({
+			// the label is the Label component's
+			expect(modal.data.components[0].label).toBe("Message");
+			expect(inputsOf(modal)[0]).toEqual({
 				type: 4,
 				custom_id: "value",
 				style: 2,
-				label: "Message",
 				min_length: 1,
 				max_length: 4000,
 				required: true,
@@ -514,11 +520,11 @@ describe("message tools & info commands", () => {
 			for (const id of ["EDITMSG", "EDITMSG|1|", "EDITMSG|123|456"]) {
 				const r = await pressEdit(prompt, s.owner, id);
 				expect(t.discord.redact(r.data.content)).toBe(
-					"<:error:<id>> I can't find that message any more.",
+					"<:error:0> I can't find that message any more.",
 				);
 				const r2 = await submit(s, prompt, s.owner, id, "x");
 				expect(t.discord.redact(r2.data.content)).toBe(
-					"<:error:<id>> I can't find that message any more.",
+					"<:error:0> I can't find that message any more.",
 				);
 			}
 		});
@@ -551,39 +557,34 @@ describe("message tools & info commands", () => {
 			);
 			expect(replies).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!editmsg <message link>\`
-				I need a link to a message here. Right-click the message, pick Copy Message Link, and paste it.
-
-				More info\\: - Message links: \`ip!help /arg/message\` — Give a message by its link.
-				> Command Help: <https://interpunct.info/help/editmsg>
-				> Error Details: <https://interpunct.info/arg/message/not-found>",
-				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!editmsg <message link>\`
-				I need a link to a message here. Right-click the message, pick Copy Message Link, and paste it.
-
-				More info\\: - Message links: \`ip!help /arg/message\` — Give a message by its link.
-				> Command Help: <https://interpunct.info/help/editmsg>
-				> Error Details: <https://interpunct.info/arg/message/not-found>",
-				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!editmsg <message link>\`
-				I need a link to a message here. Right-click the message, pick Copy Message Link, and paste it.
-
-				More info\\: - Message links: \`ip!help /arg/message\` — Give a message by its link.
-				> Command Help: <https://interpunct.info/help/editmsg>
-				> Error Details: <https://interpunct.info/arg/message/not-found>",
-				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!editmsg <message link>\`
-				That message is on another server. Link a message from this server.
-
-				More info\\: - Message links: \`ip!help /arg/message\` — Give a message by its link.
-				> Command Help: <https://interpunct.info/help/editmsg>
-				> Error Details: <https://interpunct.info/arg/message/different-server>",
-				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!editmsg <message link>\`
-				I could not find the channel <#<id>>. Maybe I don't have permission to view it?
-				> Command Help: <https://interpunct.info/help/editmsg>",
-				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!editmsg <message link>\`
-				I could not find the message you linked in <#<channel:general>>. Maybe I don't have permission to view it? Make sure I have permission to Read Messages and View Message History.
-				> Command Help: <https://interpunct.info/help/editmsg>",
-				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!viewmsgsource <message link>\`
-				I could not find the message you linked in <#<channel:general>>. Maybe I don't have permission to view it? Make sure I have permission to Read Messages and View Message History.
-				> Command Help: <https://interpunct.info/help/viewmsgsource>",
+				  "<@<user:owner>>, <:error:0> I need a link to a message here. Right-click the message, pick Copy Message Link, and paste it.
+				Usage: \`ip!editmsg <message link>\`
+				For example: \`ip!editmsg https://discord.com/channels/…\`
+				[Help: editmsg](<https://interpunct.info/help/editmsg>)",
+				  "<@<user:owner>>, <:error:0> I need a link to a message here. Right-click the message, pick Copy Message Link, and paste it.
+				Usage: \`ip!editmsg <message link>\`
+				For example: \`ip!editmsg https://discord.com/channels/…\`
+				[Help: editmsg](<https://interpunct.info/help/editmsg>)",
+				  "<@<user:owner>>, <:error:0> I need a link to a message here. Right-click the message, pick Copy Message Link, and paste it.
+				Usage: \`ip!editmsg <message link>\`
+				For example: \`ip!editmsg https://discord.com/channels/…\`
+				[Help: editmsg](<https://interpunct.info/help/editmsg>)",
+				  "<@<user:owner>>, <:error:0> That message is on another server. Link a message from this server.
+				Usage: \`ip!editmsg <message link>\`
+				For example: \`ip!editmsg https://discord.com/channels/…\`
+				[Help: editmsg](<https://interpunct.info/help/editmsg>)",
+				  "<@<user:owner>>, <:error:0> I could not find the channel <#<id>>. Maybe I don't have permission to view it?
+				Usage: \`ip!editmsg <message link>\`
+				For example: \`ip!editmsg https://discord.com/channels/…\`
+				[Help: editmsg](<https://interpunct.info/help/editmsg>)",
+				  "<@<user:owner>>, <:error:0> I could not find the message you linked in <#<channel:general>>. Maybe I don't have permission to view it? Make sure I have permission to Read Messages and View Message History.
+				Usage: \`ip!editmsg <message link>\`
+				For example: \`ip!editmsg https://discord.com/channels/…\`
+				[Help: editmsg](<https://interpunct.info/help/editmsg>)",
+				  "<@<user:owner>>, <:error:0> I could not find the message you linked in <#<channel:general>>. Maybe I don't have permission to view it? Make sure I have permission to Read Messages and View Message History.
+				Usage: \`ip!viewmsgsource <message link>\`
+				For example: \`ip!viewmsgsource https://discord.com/channels/…\`
+				[Help: viewmsgsource](<https://interpunct.info/help/viewmsgsource>)",
 				]
 			`);
 		});
@@ -606,7 +607,7 @@ describe("message tools & info commands", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>,  Message source:",
+				  "<@<user:member>>, Message source:",
 				]
 			`);
 			const call = t.discord.callsSince(
@@ -649,7 +650,7 @@ describe("message tools & info commands", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:<id>> You need permission to Read Messages + Read Message History in <#<channel:hidden>> in order to view the message source..",
+				  "<@<user:member>>, <:error:0> You need permission to Read Messages + Read Message History in <#<channel:hidden>> in order to view the message source..",
 				]
 			`);
 		});
@@ -670,25 +671,19 @@ describe("message tools & info commands", () => {
 			replies.push(...(await run(dm, s.owner, cmd)));
 		expect(replies).toMatchInlineSnapshot(`
 			[
-			  "<@<user:owner>>, <:error:<id>> This command cannot be used in a PM",
-			  "<@<user:owner>>, <:error:<id>> Usage: \`editmsg <message link>\`
-			That message is on another server. Link a message from this server.
-
-			More info\\: - Message links: \`help /arg/message\` — Give a message by its link.
-			> Command Help: <https://interpunct.info/help/editmsg>
-			> Error Details: <https://interpunct.info/arg/message/different-server>",
-			  "<@<user:owner>>, <:error:<id>> Usage: \`updatemsg <message link>\`
-			That message is on another server. Link a message from this server.
-
-			More info\\: - Message links: \`help /arg/message\` — Give a message by its link.
-			> Command Help: <https://interpunct.info/help/updatemsg>
-			> Error Details: <https://interpunct.info/arg/message/different-server>",
-			  "<@<user:owner>>, <:error:<id>> Usage: \`viewmsgsource <message link>\`
-			That message is on another server. Link a message from this server.
-
-			More info\\: - Message links: \`help /arg/message\` — Give a message by its link.
-			> Command Help: <https://interpunct.info/help/viewmsgsource>
-			> Error Details: <https://interpunct.info/arg/message/different-server>",
+			  "<@<user:owner>>, <:error:0> You can only use \`sendmsg\` in a server, not in DMs.",
+			  "<@<user:owner>>, <:error:0> That message is on another server. Link a message from this server.
+			Usage: \`editmsg <message link>\`
+			For example: \`editmsg https://discord.com/channels/…\`
+			[Help: editmsg](<https://interpunct.info/help/editmsg>)",
+			  "<@<user:owner>>, <:error:0> That message is on another server. Link a message from this server.
+			Usage: \`updatemsg <message link>\`
+			For example: \`updatemsg https://discord.com/channels/… {code}\`
+			[Help: updatemsg](<https://interpunct.info/help/updatemsg>)",
+			  "<@<user:owner>>, <:error:0> That message is on another server. Link a message from this server.
+			Usage: \`viewmsgsource <message link>\`
+			For example: \`viewmsgsource https://discord.com/channels/…\`
+			[Help: viewmsgsource](<https://interpunct.info/help/viewmsgsource>)",
 			]
 		`);
 	});
@@ -723,7 +718,9 @@ describe("message tools & info commands", () => {
 			const r = await slash(s, s.owner, "send");
 			expect(r.type).toBe(9);
 			expect(r.data.custom_id).toBe("SENDMSG");
-			expect(r.data.components).toHaveLength(1);
+			// the Message input, and the hint about designs from the website
+			expect(inputsOf(r)).toHaveLength(1);
+			expect(r.data.components.map((c: any) => c.type)).toEqual([18, 10]);
 			// and the submit sends it
 			const start = t.discord.mark();
 			const ix = t.discord.submitModal(s.general, s.owner, "SENDMSG", [
@@ -731,7 +728,7 @@ describe("message tools & info commands", () => {
 			]);
 			const done = await t.discord.waitForInteractionResponse(ix);
 			expect(t.discord.redact(done.data.content)).toBe(
-				"<:success:<id>> Sent!",
+				"<:success:0> Sent!",
 			);
 			expect(
 				t.discord
@@ -761,7 +758,7 @@ describe("message tools & info commands", () => {
 			]);
 			expect(r.type).toBe(9);
 			expect(r.data.custom_id).toBe(`EDITMSG|${s.general.id}|${msg.id}`);
-			expect(r.data.components[0].components[0].value).toBe(msg.content);
+			expect(inputsOf(r)[0].value).toBe(msg.content);
 		});
 
 		it("edit checks the link and the permission", async () => {
@@ -789,14 +786,11 @@ describe("message tools & info commands", () => {
 			}
 			expect(replies).toMatchInlineSnapshot(`
 				[
-				  "<:error:<id>> Usage: \`/msgs edit message_link:<message link>\`
-				I need a link to a message here. Right-click the message, pick Copy Message Link, and paste it.
-
-				More info\\: - Message links: \`/help command:/arg/message\` — Give a message by its link.
-				> Command Help: <https://interpunct.info/help/editmsg>
-				> Error Details: <https://interpunct.info/arg/message/not-found>",
-				  "<:error:<id>> The message you linked was sent by <@<user:member>>, but I can only edit my own messages.",
-				  "<:error:<id>> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
+				  "<:error:0> I need a link to a message here. Right-click the message, pick Copy Message Link, and paste it.
+				Usage: \`/msgs edit message_link:<message link>\`
+				[Help: editmsg](<https://interpunct.info/help/editmsg>)",
+				  "<:error:0> The message you linked was sent by <@<user:member>>, but I can only edit my own messages.",
+				  "<:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
 				]
 			`);
 		});
@@ -842,9 +836,9 @@ describe("message tools & info commands", () => {
 			expect(r.type).toBe(4);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(`
-				"<:error:<id>> Usage: \`/msgs source message_link:<message link>\`
-				I could not find the message you linked in <#<channel:hidden>>. Maybe I don't have permission to view it? Make sure I have permission to Read Messages and View Message History.
-				> Command Help: <https://interpunct.info/help/viewmsgsource>"
+				"<:error:0> I could not find the message you linked in <#<channel:hidden>>. Maybe I don't have permission to view it? Make sure I have permission to Read Messages and View Message History.
+				Usage: \`/msgs source message_link:<message link>\`
+				[Help: viewmsgsource](<https://interpunct.info/help/viewmsgsource>)"
 			`);
 		});
 
@@ -906,21 +900,28 @@ describe("message tools & info commands", () => {
 			await run(s.general, s.owner, "ip!cube");
 			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 			const { r, labels, buttons } = await menu(s, msg, s.owner);
-			expect(labels).toEqual(["Edit", "View source"]);
+			// Manage Server: saving it as a saved reply too
+			expect(labels).toEqual([
+				"Save as a saved reply",
+				"Edit",
+				"View source",
+			]);
 			expect(t.discord.redact(r.data.content)).toBe(
 				"What do you want to do with " +
 					t.discord.redact(linkTo(s.guild, msg)) +
 					"?",
 			);
 
-			const modal = await press(msg, s.owner, buttons[0]);
+			const modal = await press(
+				msg,
+				s.owner,
+				buttons.find((b: any) => b.label === "Edit"),
+			);
 			expect(modal.type).toBe(9);
 			expect(modal.data.custom_id).toBe(
 				`EDITMSG|${s.general.id}|${msg.id}`,
 			);
-			expect(modal.data.components[0].components[0].value).toBe(
-				msg.content,
-			);
+			expect(inputsOf(modal)[0].value).toBe(msg.content);
 			const ix = t.discord.submitModal(
 				s.general,
 				s.owner,
@@ -929,7 +930,7 @@ describe("message tools & info commands", () => {
 			);
 			const done = await t.discord.waitForInteractionResponse(ix);
 			expect(t.discord.redact(done.data.content)).toBe(
-				"<:success:<id>> Edited!",
+				"<:success:0> Edited!",
 			);
 			expect(msg.content).toBe("edited from the menu");
 		});
@@ -943,6 +944,7 @@ describe("message tools & info commands", () => {
 				"some **markdown**",
 			);
 			expect((await menu(s, theirs, s.owner)).labels).toEqual([
+				"Save as a saved reply",
 				"View source",
 			]);
 			await run(s.general, s.owner, "ip!cube");
@@ -1030,7 +1032,7 @@ describe("message tools & info commands", () => {
 				[
 				  4,
 				  64,
-				  "<:error:<id>> I can't find that message.",
+				  "<:error:0> I can't find that message.",
 				]
 			`);
 		});
@@ -1051,9 +1053,9 @@ describe("message tools & info commands", () => {
 			}
 			expect(replies).toMatchInlineSnapshot(`
 				[
-				  "<:error:<id>> That action is no longer available.",
-				  "<:error:<id>> I can't find that message any more.",
-				  "<:error:<id>> I can't find that message any more.",
+				  "<:error:0> That action is no longer available.",
+				  "<:error:0> I can't find that message any more.",
+				  "<:error:0> I can't find that message any more.",
 				]
 			`);
 		});
@@ -1073,7 +1075,7 @@ describe("message tools & info commands", () => {
 			const r = await press(msg, mod, buttons[0]);
 			expect(r.type).toBe(4);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:<id>> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
+				"<:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
 			);
 		});
 	});
@@ -1149,10 +1151,10 @@ describe("message tools & info commands", () => {
 			]);
 			expect(answers).toEqual([
 				[9, "SENDMSG"],
-				[4, "<:success:<id>> Sent!"],
+				[4, "<:success:0> Sent!"],
 				["hi"],
 				[9, true],
-				[4, "<:success:<id>> Edited!"],
+				[4, "<:success:0> Edited!"],
 				["edited"],
 				[9, true],
 				[4, EPHEMERAL, "Message source:"],
@@ -1192,10 +1194,10 @@ describe("message tools & info commands", () => {
 				);
 			}
 			expect(replies).toEqual([
-				"<:error:<id>> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
-				"<:error:<id>> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
-				"<:error:<id>> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
-				"<:error:<id>> You need permission to Read Messages + Read Message History in <#<channel:general>> in order to view the message source..",
+				"<:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
+				"<:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
+				"<:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
+				"<:error:0> You need permission to Read Messages + Read Message History in <#<channel:general>> in order to view the message source..",
 			]);
 			expect(
 				t.discord.callsSince(start, (c) => c.route === EDIT_ROUTE),
@@ -1217,13 +1219,13 @@ describe("message tools & info commands", () => {
 			expect(await run(s.general, s.member, "ip!members"))
 				.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>,  This server has 4 members",
+				  "<@<user:member>>, This server has 4 members",
 				]
 			`);
 			expect(await run(s.general, s.member, "ip!members cool"))
 				.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>,  This server has 1 members with the role @cool (25.0%)",
+				  "<@<user:member>>, This server has 1 members with the role @cool (25.0%)",
 				]
 			`);
 			// a member joining after delivery is counted
@@ -1231,7 +1233,7 @@ describe("message tools & info commands", () => {
 			expect(await run(s.general, s.member, `ip!members <@&${cool.id}>`))
 				.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>,  This server has 2 members with the role @cool (40.0%)",
+				  "<@<user:member>>, This server has 2 members with the role @cool (40.0%)",
 				]
 			`);
 		});
@@ -1246,7 +1248,7 @@ describe("message tools & info commands", () => {
 			);
 			expect(out.replace(/<t:\d+(:R)?>/g, "<t:…$1>"))
 				.toMatchInlineSnapshot(`
-				"<@<user:member>>,  Info about <@<user:owner>>
+				"<@<user:member>>, Info about <@<user:owner>>
 				Joined discord <t:…:R> <t:…>
 				Joined this server <t:…:R> <t:…>"
 			`);
@@ -1263,7 +1265,7 @@ describe("message tools & info commands", () => {
 					.map((l: string) => l.replace(/\d[\d,.:hms]*/g, "N")),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>,  **Statistics**:",
+				  "<@<user:member>>, **Statistics**:",
 				  "> **Servers**: N total, N on this shard (id N). Serving about N users.",
 				  "> **Uptime**: N",
 				  "> **Shards**: ",
@@ -1284,11 +1286,11 @@ describe("message tools & info commands", () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
 			const [out] = await run(s.general, s.member, "ip!time");
-			expect(out).toMatch(/^<@<user:member>>, {2}<t:\d+>$/);
+			expect(out).toMatch(/^<@<user:member>>, <t:\d+>$/);
 			expect(await run(s.general, s.member, "ip!time ET"))
 				.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:<id>> timezones are not implemented yet :(",
+				  "<@<user:member>>, <:error:0> timezones are not implemented yet :(",
 				]
 			`);
 		});
@@ -1326,7 +1328,7 @@ describe("message tools & info commands", () => {
 			expect(await run(s.general, s.member, "ip!notdev"))
 				.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:<id>> Command \`notdev\` not found, type \`ip!botdev\` for a list of commands.",
+				  "<@<user:member>>, <:error:0> Command \`notdev\` not found, type \`ip!botdev\` for a list of commands.",
 				]
 			`);
 		});
@@ -1414,10 +1416,13 @@ describe("message tools & info commands", () => {
 			t.discord.deliverGuild(s.guild);
 			expect(await run(s.general, s.member, "ip!randomword banana"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:<id>> Usage: \`ip!randomword\` (<https://interpunct.info/help/fun/randomword>)",
-				]
-			`);
+					[
+					  "<@<user:member>>, <:error:0> There's more after the last option than I can use.
+					Usage: \`ip!randomword\`
+					For example: \`ip!randomword\`
+					[Help: randomword](<https://interpunct.info/help/fun/randomword>)",
+					]
+				`);
 		});
 	});
 
@@ -1439,7 +1444,7 @@ describe("message tools & info commands", () => {
 			after: start,
 		});
 		expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(
-			`"<@<user:member>>,  ​"`,
+			`"<@<user:member>>, ​"`,
 		);
 		expect(
 			call.body._files.map((f: any) => [f.filename, f.content]),
@@ -1490,7 +1495,7 @@ describe("message tools & info commands", () => {
 		const call = await t.discord.waitForBotMessage(s.general, {
 			after: start,
 		});
-		expect(call.body.content).toContain("An internal error occured");
+		expect(call.body.content).toContain("Something went wrong on my side");
 		expect(call.body._files ?? []).toEqual([]);
 		expect(
 			t.discord.externalCalls
