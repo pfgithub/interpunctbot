@@ -2,7 +2,7 @@
 // the menu's Save as a saved reply share these checks with `command add`.
 
 import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
-import { MAX_CONTENT, readBox, type Ctx } from "../../framework";
+import { code, MAX_CONTENT, readBox, type Ctx } from "../../framework";
 import { updateCustomCommands } from "./storage";
 
 export type Saved =
@@ -65,7 +65,7 @@ export function whyNot(
 	name: string,
 	editWith: string,
 ): string | undefined {
-	const n = "`" + replyName(name).replace(/`/g, "") + "`";
+	const n = code(replyName(name)).markdown;
 	if (typeof outcome === "object") return outcome.problem;
 	switch (outcome) {
 		case "saved":

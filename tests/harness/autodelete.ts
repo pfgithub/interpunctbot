@@ -112,6 +112,7 @@ export function storedDeleteRule(
 			{ type: "all" | "chat" } | { type: "prefix"; prefixes: string[] };
 		keepRoles?: string[];
 		onlyRoles?: string[];
+		pausedIn?: string[];
 	} = {},
 ) {
 	return {

@@ -7,10 +7,10 @@ import { backToSettings } from "../settings/back";
 import {
 	button,
 	callMarkdown,
+	code,
 	command,
 	container,
 	element,
-	escapeNoPings,
 	labelled,
 	layout,
 	modal,
@@ -52,7 +52,23 @@ const requires: InServer = {
 	runner: ["manage_server", "ban_members"],
 };
 
-const code = (s: string) => "`" + escapeNoPings(s).replace(/`/g, "ˋ") + "`";
+/** How much of each word the list shows, as a select option's label does. */
+const SHOWN_MAX = 100;
+
+/**
+ * The words on this page, in code style, then how many the other pages hold: the whole
+ * list could be longer than a message can hold.
+ */
+function listText(words: string[], listed: string[]): string {
+	const shown = listed.map(
+		(w) =>
+			code(w.length > SHOWN_MAX ? w.slice(0, SHOWN_MAX - 1) + "…" : w)
+				.markdown,
+	);
+	const others = words.length - listed.length;
+	if (others > 0) shown.push(`and ${others} more`);
+	return `**${words.length} ${plural(words.length, "word")}:** ${shown.join(" · ")}`;
+}
 
 function render(state: State, ctx: GuildCtx) {
 	const { words } = state;
@@ -82,7 +98,7 @@ function render(state: State, ctx: GuildCtx) {
 			textBlock(
 				raw(
 					words.length
-						? `**${words.length} ${plural(words.length, "word")}:** ${words.map(code).join(" · ")}`
+						? listText(words, listed)
 						: "-# No words yet, so autoban is off. Words people put in spam accounts' names, like an invite link, go well here.",
 				),
 			),
