@@ -307,15 +307,15 @@ and its path in one walk (pinned first); the demo server reads the fake's typed 
     - `waitForInteractionResponse` polls every 20 ms where an event would do.
     - `clickButton`, `chooseInSelect`, `submitModal` and `submitLabelledModal` each repeat
       "build the interaction, note its message, dispatch".
-- **The demo UI (browser-only, no test):**
-    - `ui/app.ts` keeps about twenty page settings as module `let`s (`me`, `channelKey`,
-      `docked`, `phase`, …) and `ui/editor/page.ts` the document, selection and undo
-      history (`past`, `pos`); one state object each would show what a render reads.
-    - `page.ts` has about 40 casts, mostly `doc as MessageDoc` after an `isModal` check a
-      type guard could carry.
-    - Positional booleans: `copy(true)`, `changed("", true)`, `selectFields(c, pre, true)`.
-    - `ui/editor/model.ts` numbers keys from a module counter.
-    - `markdown.ts` `emojiUrl(id, animated, name)` takes them positionally.
+- **The demo UI (browser-only, no test in CI):**
+    - `ui/app.ts`' `ui: PageState` and `ui/editor/page.ts`' `ed: EditorState` are one
+      module-level object each, not passed to the functions that read them (the page has
+      one of each).
+    - `editor/canvas.tsx` still keeps module state: the measure cache and measurer, image
+      sizes, `redraw`, the pending `press`, `hooks`, `dragging` and `overlay`.
+    - `page.ts` keeps about 30 casts on its JSON walks (a part read by its path as a
+      `Component` or as `Json`, a part's flags); typed paths (`paths.ts`) would carry them.
+      DOM event targets are still cast where one kind of element sends the event.
 - **The editor's gallery (10) and section-text (3) limits** have no constant in the framework's
   `limits.ts` (D): `model.ts`, `checks.ts` and `framework/layout.ts` each write them.
 - **`wire.ts` `lines`** compares `c.body?.type === 4` (an interaction response's type) (D, with

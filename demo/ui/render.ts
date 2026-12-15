@@ -56,7 +56,7 @@ export function avatarColor(name: string): string {
 function emoji(e: Component["emoji"]): string {
 	if (!e) return "";
 	if (e.id)
-		return `<img class="emoji" src="${emojiUrl(e.id, e.animated, e.name ?? "")}" alt=":${escapeHtml(e.name ?? "")}:">`;
+		return `<img class="emoji" src="${emojiUrl(e.id, { animated: e.animated, name: e.name ?? "" })}" alt=":${escapeHtml(e.name ?? "")}:">`;
 	return escapeHtml(e.name ?? "");
 }
 

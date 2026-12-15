@@ -67,43 +67,89 @@ import {
 } from "./render.ts";
 import { editorLink, namesIn } from "./share.ts";
 
-let state: DemoState | undefined;
-let me = "";
-let channelKey = "";
-let mirror = true;
-/** the pane the chat box you type in is in (the others show one to animate) */
-let docked = -1;
-/** the animation of the move about to run; Next step during it finishes it */
-let anim: AbortController | undefined;
-/** playing the flow (here: the server runs one move at a time) */
-let playing = false;
-/**
- * Where the move is: its animation plays, then the server runs it, then it's done (the
- * pane says so and Next step is ready).
- */
-let phase: "idle" | "animating" | "running" = "idle";
-/** a move just finished: Next step pulses until it's pressed */
-let justDone = false;
-/** each side's caption over its pane: the step it plays and how far it got */
-const captions = new Map<number, Caption>();
-/** a chat box draft the user took into the composer (so its box no longer shows it) */
-let adopted = "";
-/** A jump to a step in flight: where to, and whether the server has started it. */
-let jump: { to: number; started: boolean } | undefined;
-/** the form draft each pane last put in its form: side → JSON */
-const formDraftShown = new Map<number, string>();
-/** waiting for the state to show something */
-const waiters: (() => boolean)[] = [];
-let logSide = 0;
+/** The page's state: what the server last sent, and what the player and the panes are doing. */
+type PageState = {
+	/** what the server last sent */
+	state: DemoState | undefined;
+	/** the user the page acts as */
+	me: string;
+	channelKey: string;
+	/** actions go to both sides */
+	mirror: boolean;
+	/** the pane the chat box you type in is in (the others show one to animate); -1 none yet */
+	docked: number;
+	/** the animation of the move about to run; Next step during it finishes it */
+	anim: AbortController | undefined;
+	/** playing the flow (here: the server runs one move at a time) */
+	playing: boolean;
+	/**
+	 * Where the move is: its animation plays, then the server runs it, then it's done (the
+	 * pane says so and Next step is ready).
+	 */
+	phase: "idle" | "animating" | "running";
+	/** a move just finished: Next step pulses until it's pressed */
+	justDone: boolean;
+	/** each side's caption over its pane: the step it plays and how far it got */
+	captions: Map<number, Caption>;
+	/** a chat box draft the user took into the composer (so its box no longer shows it) */
+	adopted: string;
+	/** A jump to a step in flight: where to, and whether the server has started it. */
+	jump: { to: number; started: boolean } | undefined;
+	/** the form draft each pane last put in its form: side → JSON */
+	formDraftShown: Map<number, string>;
+	/** waiting for the state to show something */
+	waiters: (() => boolean)[];
+	/** the side whose log shows */
+	logSide: number;
+	/** dismissed ephemeral messages */
+	hidden: Set<string>;
+	/** the modal on screen in each pane: side → "user:custom_id" */
+	modalShown: Map<number, string>;
+	/** slash command being filled in */
+	slash:
+		| { name: string; path: string[]; values: Map<string, string> }
+		| undefined;
+	/** what each pane last drew, to skip drawing it again */
+	drawn: Map<string, string>;
+	/** autocomplete requests the server hasn't answered: id → what takes the choices */
+	pendingAutocomplete: Map<
+		number,
+		(choices: { name: string; value: string | number }[]) => void
+	>;
+	/** the next autocomplete request's id */
+	nextId: number;
+	autocompleteTimer: ReturnType<typeof setTimeout> | undefined;
+	/** the scroll boxes the user scrolled up in (the others follow new content) */
+	scrolledUp: Set<string>;
+};
+
+const ui: PageState = {
+	state: undefined,
+	me: "",
+	channelKey: "",
+	mirror: true,
+	docked: -1,
+	anim: undefined,
+	playing: false,
+	phase: "idle",
+	justDone: false,
+	captions: new Map(),
+	adopted: "",
+	jump: undefined,
+	formDraftShown: new Map(),
+	waiters: [],
+	logSide: 0,
+	hidden: new Set(),
+	modalShown: new Map(),
+	slash: undefined,
+	drawn: new Map(),
+	pendingAutocomplete: new Map(),
+	nextId: 1,
+	autocompleteTimer: undefined,
+	scrolledUp: new Set(),
+};
+
 const logKinds = new Set(["step", "error", "rest", "gateway", "bot"]);
-/** dismissed ephemeral messages */
-const hidden = new Set<string>();
-/** the modal on screen in each pane: side → "user:custom_id" */
-const modalShown = new Map<number, string>();
-/** slash command being filled in */
-let slash:
-	{ name: string; path: string[]; values: Map<string, string> } | undefined;
-const drawn = new Map<string, string>();
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) =>
 	document.querySelector<T>(sel)!;
@@ -111,11 +157,6 @@ const $ = <T extends HTMLElement = HTMLElement>(sel: string) =>
 // ---------------------------------------------------------------- server
 
 const ws = new WebSocket(`ws://${location.host}/ws`);
-const pendingAutocomplete = new Map<
-	number,
-	(choices: { name: string; value: string | number }[]) => void
->();
-let nextId = 1;
 
 function send(m: ClientMessage): void {
 	ws.send(JSON.stringify(m));
@@ -124,15 +165,17 @@ function send(m: ClientMessage): void {
 ws.addEventListener("message", (e) => {
 	const m = JSON.parse(e.data as string) as ServerMessage;
 	if (m.type === "state") {
-		state = m.state;
-		if (!state.users.includes(me))
-			me = state.users.includes("member") ? "member" : state.users[0]!;
+		ui.state = m.state;
+		if (!ui.state.users.includes(ui.me))
+			ui.me = ui.state.users.includes("member")
+				? "member"
+				: ui.state.users[0]!;
 		render();
-		for (let i = waiters.length - 1; i >= 0; i--)
-			if (waiters[i]!()) waiters.splice(i, 1);
+		for (let i = ui.waiters.length - 1; i >= 0; i--)
+			if (ui.waiters[i]!()) ui.waiters.splice(i, 1);
 	} else if (m.type === "autocomplete") {
-		pendingAutocomplete.get(m.id)?.(m.choices);
-		pendingAutocomplete.delete(m.id);
+		ui.pendingAutocomplete.get(m.id)?.(m.choices);
+		ui.pendingAutocomplete.delete(m.id);
 	}
 });
 ws.addEventListener("close", () => {
@@ -144,28 +187,30 @@ ws.addEventListener("close", () => {
 function act(step: Step, side?: number): void {
 	send({
 		type: "step",
-		step: { as: me, in: channelKey, ...step },
-		...(!mirror ? { side: side ?? Math.max(docked, 0) } : {}),
+		step: { as: ui.me, in: ui.channelKey, ...step },
+		...(!ui.mirror ? { side: side ?? Math.max(ui.docked, 0) } : {}),
 	});
 }
 
 // ---------------------------------------------------------------- reading the state
 
 function sideAt(i: number): SideState {
-	return state!.sides[i]!;
+	return ui.state!.sides[i]!;
 }
 
-function memberId(s: SideState, name = me): string {
+function memberId(s: SideState, name = ui.me): string {
 	return s.members.find((m) => m.name === name)?.id ?? "";
 }
 
 function channelOf(s: SideState) {
-	return s.channels.find((c) => c.key === channelKey);
+	return s.channels.find((c) => c.key === ui.channelKey);
 }
 
 /** A side's steps in a row of the step list: one for a shared step, a pair's side's otherwise. */
 function rowSteps(row: number, side: number): StepView[] {
-	return state!.flow.rows[row]?.[roleOf(side, state!.sides.length)] ?? [];
+	return (
+		ui.state!.flow.rows[row]?.[roleOf(side, ui.state!.sides.length)] ?? []
+	);
 }
 
 /** The step a move runs, with the text the step list shows for it, and how many its side has in the row. */
@@ -200,7 +245,7 @@ type ChannelRow = {
 /** Every side's channels, by key: a channel only one side made is listed too. */
 function allChannels(): ChannelRow[] {
 	const rows = new Map<string, ChannelRow>();
-	state!.sides.forEach((s, i) => {
+	ui.state!.sides.forEach((s, i) => {
 		for (const c of s.channels) {
 			const category = c.parentId
 				? s.channels.find((x) => x.id === c.parentId)?.name
@@ -299,48 +344,48 @@ function toTemplates(text: string, sides: readonly SideState[]): string {
 // ---------------------------------------------------------------- drawing
 
 /** Scroll boxes the user hasn't scrolled up in stay at the bottom as content arrives. */
-const scrolledUp = new Set<string>();
 document.addEventListener(
 	"scroll",
 	(ev) => {
 		const box = ev.target as HTMLElement;
 		if (!box.id) return;
 		if (box.scrollHeight - box.scrollTop - box.clientHeight < 40)
-			scrolledUp.delete(box.id);
-		else scrolledUp.add(box.id);
+			ui.scrolledUp.delete(box.id);
+		else ui.scrolledUp.add(box.id);
 	},
 	true,
 );
 function stickToBottom(box: HTMLElement): void {
-	if (!scrolledUp.has(box.id)) box.scrollTop = box.scrollHeight;
+	if (!ui.scrolledUp.has(box.id)) box.scrollTop = box.scrollHeight;
 }
 
 function draw(sel: string, html: string): void {
-	if (drawn.get(sel) === html) return;
-	drawn.set(sel, html);
+	if (ui.drawn.get(sel) === html) return;
+	ui.drawn.set(sel, html);
 	$(sel).innerHTML = html;
 }
 
 function render(): void {
-	if (!state) return;
+	if (!ui.state) return;
 	settleJump();
 	const s0 = sideAt(0);
 	const rows = allChannels();
-	if (!rows.some((c) => c.key === channelKey && c.viewers.has(me)))
-		channelKey =
-			rows.find((c) => c.type !== CHANNEL.CATEGORY && c.viewers.has(me))
-				?.key ?? "";
-	$("#status").textContent = state.sides
+	if (!rows.some((c) => c.key === ui.channelKey && c.viewers.has(ui.me)))
+		ui.channelKey =
+			rows.find(
+				(c) => c.type !== CHANNEL.CATEGORY && c.viewers.has(ui.me),
+			)?.key ?? "";
+	$("#status").textContent = ui.state.sides
 		.map((s) => `${s.label}: ${s.status === "ready" ? s.ref : s.status}`)
 		.join(" · ");
 	draw("#guild-name", escapeHtml(s0.guild?.name ?? "…"));
 	renderChannels(rows);
 	renderUsers();
-	const ch = rows.find((c) => c.key === channelKey);
+	const ch = rows.find((c) => c.key === ui.channelKey);
 	draw(
 		"#channel-header",
 		ch
-			? `<span class="hash">#</span>${escapeHtml(ch.name)}<span class="viewing">viewing as <b>${escapeHtml(me)}</b></span>`
+			? `<span class="hash">#</span>${escapeHtml(ch.name)}<span class="viewing">viewing as <b>${escapeHtml(ui.me)}</b></span>`
 			: "",
 	);
 	renderPanes();
@@ -354,9 +399,9 @@ function render(): void {
 }
 
 function renderChannels(rows: ChannelRow[]): void {
-	const sides = state!.sides;
+	const sides = ui.state!.sides;
 	const visibleChannels = rows.filter(
-		(c) => c.type !== CHANNEL.CATEGORY && c.viewers.has(me),
+		(c) => c.type !== CHANNEL.CATEGORY && c.viewers.has(ui.me),
 	);
 	// a channel only some sides have (one side made it): which
 	const only = (c: ChannelRow) =>
@@ -364,7 +409,7 @@ function renderChannels(rows: ChannelRow[]): void {
 			? `<span class="only">${escapeHtml(c.sides.map((i) => sides[i]!.label).join(", "))} only</span>`
 			: "";
 	const item = (c: ChannelRow) =>
-		`<div class="channel${c.key === channelKey ? " active" : ""}" data-act="channel" data-key="${escapeHtml(c.key)}" data-name="${escapeHtml(c.name)}"><span class="hash">#</span>${escapeHtml(c.name)}${only(c)}</div>`;
+		`<div class="channel${c.key === ui.channelKey ? " active" : ""}" data-act="channel" data-key="${escapeHtml(c.key)}" data-name="${escapeHtml(c.name)}"><span class="hash">#</span>${escapeHtml(c.name)}${only(c)}</div>`;
 	const categories = rows.filter((c) => c.type === CHANNEL.CATEGORY);
 	draw(
 		"#channels",
@@ -378,7 +423,7 @@ function renderChannels(rows: ChannelRow[]): void {
 						(c) => c.category === cat.name,
 					);
 					// an empty category still shows, as on Discord, to whoever can see it
-					if (!inside.length && !cat.viewers.has(me)) return "";
+					if (!inside.length && !cat.viewers.has(ui.me)) return "";
 					return `<div class="category" data-key="${escapeHtml(cat.key)}" data-name="${escapeHtml(cat.name)}">${escapeHtml(cat.name)}${only(cat)}</div>${inside.map(item).join("")}`;
 				})
 				.join(""),
@@ -388,7 +433,7 @@ function renderChannels(rows: ChannelRow[]): void {
 function renderUsers(): void {
 	// every side's members (one may have joined on one side only)
 	const seen = new Map<string, SideState["members"][number]>();
-	for (const s of state!.sides)
+	for (const s of ui.state!.sides)
 		for (const m of s.members) {
 			const had = seen.get(m.name);
 			if (!had || (had.left && !m.left)) seen.set(m.name, m);
@@ -398,7 +443,7 @@ function renderUsers(): void {
 		[...seen.values()]
 			.map(
 				(m) =>
-					`<button class="user${m.name === me ? " active" : ""}${m.left ? " left" : ""}" data-act="user" data-name="${escapeHtml(m.name)}"><span class="avatar small" style="background:${avatarColor(m.name)}">${escapeHtml(m.name.slice(0, 1).toUpperCase())}</span><span class="user-name">${escapeHtml(m.name)}</span><span class="user-roles">${escapeHtml(
+					`<button class="user${m.name === ui.me ? " active" : ""}${m.left ? " left" : ""}" data-act="user" data-name="${escapeHtml(m.name)}"><span class="avatar small" style="background:${avatarColor(m.name)}">${escapeHtml(m.name.slice(0, 1).toUpperCase())}</span><span class="user-name">${escapeHtml(m.name)}</span><span class="user-roles">${escapeHtml(
 						m.left
 							? "left the server"
 							: [m.owner ? "owner" : "", ...m.roles]
@@ -411,36 +456,41 @@ function renderUsers(): void {
 }
 
 function renderPanes(): void {
-	const sides = state!.sides;
+	const sides = ui.state!.sides;
 	const panes = $("#panes");
 	panes.classList.toggle("compare", sides.length > 1);
 	if (panes.children.length !== sides.length) {
-		drawn.forEach((_, k) => k.startsWith("#pane") && drawn.delete(k));
+		ui.drawn.forEach((_, k) => k.startsWith("#pane") && ui.drawn.delete(k));
 		panes.innerHTML = sides
 			.map(
 				(_, i) =>
 					`<section class="pane" data-side="${i}"><div class="pane-head" id="pane-head-${i}"></div><div class="pane-caption" id="pane-caption-${i}"></div><div class="messages" id="pane-${i}"></div><div class="pane-composer" id="pane-composer-${i}"><div class="fake-input" id="pane-fake-${i}" data-act="dock" data-side="${i}"></div></div><div class="pane-modal" id="pane-modal-${i}" hidden></div><div class="pane-fx" id="pane-fx-${i}" hidden></div></section>`,
 			)
 			.join("");
-		dock(docked < 0 || docked >= sides.length ? sides.length - 1 : docked);
+		dock(
+			ui.docked < 0 || ui.docked >= sides.length
+				? sides.length - 1
+				: ui.docked,
+		);
 	}
-	const row = allChannels().find((c) => c.key === channelKey);
+	const row = allChannels().find((c) => c.key === ui.channelKey);
 	for (const box of document.querySelectorAll<HTMLElement>(".fake-input"))
 		box.dataset.placeholder = row ? `Message #${row.name}` : "";
 	sides.forEach((s, i) => {
 		draw(`#pane-head-${i}`, paneHeadHtml(s, sides.length));
 		draw(`#pane-caption-${i}`, captionHtml(i, s));
 		const msgs = visible(i);
-		const before = drawn.get(`#pane-${i}`);
+		const before = ui.drawn.get(`#pane-${i}`);
 		draw(
 			`#pane-${i}`,
 			!channelOf(s) && row
 				? `<div class="empty">There's no #${escapeHtml(row.name)} on this side.</div>`
 				: msgs.length
-					? renderMessages(msgs, ctxFor(s), hidden)
+					? renderMessages(msgs, ctxFor(s), ui.hidden)
 					: `<div class="empty">No messages in this channel yet.</div>`,
 		);
-		if (before !== drawn.get(`#pane-${i}`)) stickToBottom($(`#pane-${i}`));
+		if (before !== ui.drawn.get(`#pane-${i}`))
+			stickToBottom($(`#pane-${i}`));
 		renderDraft(i, s);
 	});
 }
@@ -459,12 +509,12 @@ function captionHtml(i: number, s: SideState): string {
 		s.gaveUp !== undefined
 			? `<div class="gave-up">This way can't do it: ${escapeHtml(s.gaveUp)}</div>`
 			: "";
-	const c = captions.get(i);
+	const c = ui.captions.get(i);
 	if (!c)
-		return state!.flow.rows.length
-			? `<div class="caption past"><span class="cap-icon">·</span><span class="cap-text"><span class="cap-main">${captions.size ? "waits" : "Next step plays the first step"}</span></span><span class="cap-hint"></span></div>${gaveUp}`
+		return ui.state!.flow.rows.length
+			? `<div class="caption past"><span class="cap-icon">·</span><span class="cap-text"><span class="cap-main">${ui.captions.size ? "waits" : "Next step plays the first step"}</span></span><span class="cap-hint"></span></div>${gaveUp}`
 			: gaveUp;
-	const hint = captionHint(c, playing, !!state!.flow.next);
+	const hint = captionHint(c, ui.playing, !!ui.state!.flow.next);
 	// the caption keeps its size whatever it says (the step list has the whole text), so
 	// the chat under it doesn't move; the hint keeps its place even when empty
 	const full = c.note ? `${c.text}\n${c.note}` : c.text;
@@ -477,16 +527,17 @@ function renderDraft(i: number, s: SideState): void {
 	const slot = document.getElementById(`pane-composer-${i}`);
 	if (!box || !slot) return;
 	// the animation types in the box itself
-	if (anim && box.classList.contains("typing")) return;
-	const d = Object.hasOwn(s.drafts, me)
+	if (ui.anim && box.classList.contains("typing")) return;
+	const d = Object.hasOwn(s.drafts, ui.me)
 		? // eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn above)
-			s.drafts[me]!
+			s.drafts[ui.me]!
 		: undefined;
 	// a draft is a send or slash step
 	const step = d?.chat as StepOf<"send"> | StepOf<"slash"> | undefined;
-	const here = d?.in !== undefined && channelNamed(d.in)?.key === channelKey;
-	const key = JSON.stringify([i, me, d?.chat]);
-	const show = step && here && adopted !== key;
+	const here =
+		d?.in !== undefined && channelNamed(d.in)?.key === ui.channelKey;
+	const key = JSON.stringify([i, ui.me, d?.chat]);
+	const show = step && here && ui.adopted !== key;
 	slot.classList.toggle("has-draft", !!show);
 	if (!show) {
 		if (!box.classList.contains("sending")) box.textContent = "";
@@ -507,7 +558,7 @@ function renderDraft(i: number, s: SideState): void {
 
 /** Puts the chat box you type in into pane `i`. */
 function dock(i: number): void {
-	docked = i;
+	ui.docked = i;
 	const slot = document.getElementById(`pane-composer-${i}`);
 	if (!slot) return;
 	for (const s of document.querySelectorAll(".pane-composer"))
@@ -519,7 +570,7 @@ function dock(i: number): void {
 function until(cond: () => boolean): Promise<void> {
 	if (cond()) return Promise.resolve();
 	return new Promise((resolve) =>
-		waiters.push(() => {
+		ui.waiters.push(() => {
 			if (!cond()) return false;
 			resolve();
 			return true;
@@ -566,26 +617,26 @@ async function goToPlace(
 	const kind = stepKind(step);
 	if (NO_PLACE.has(kind)) return;
 	const as = step.as ?? side.current?.as;
-	if (as && as !== me && state!.users.includes(as)) {
+	if (as && as !== ui.me && ui.state!.users.includes(as)) {
 		const el = document.querySelector(
 			`#users .user[data-name="${CSS.escape(as)}"]`,
 		);
 		if (el) await clickAt(el, signal);
-		me = as;
-		modalShown.clear();
+		ui.me = as;
+		ui.modalShown.clear();
 		render();
 	}
 	// settings steps happen outside a channel
 	if (kind === "createChannel" || kind === "editPermissions") return;
 	const where = step.in ?? side.current?.in;
 	const row = where ? channelNamed(where) : undefined;
-	if (row && row.key !== channelKey) {
+	if (row && row.key !== ui.channelKey) {
 		const el = document.querySelector(
 			`#channels .channel[data-key="${CSS.escape(row.key)}"]`,
 		);
 		if (el) await clickAt(el, signal);
-		channelKey = row.key;
-		scrolledUp.clear();
+		ui.channelKey = row.key;
+		ui.scrolledUp.clear();
 		render();
 	}
 }
@@ -597,27 +648,27 @@ async function goToPlace(
  * takes over: the step doesn't run.
  */
 async function nextMove(): Promise<void> {
-	if (anim) {
-		anim.abort("skip");
+	if (ui.anim) {
+		ui.anim.abort("skip");
 		return;
 	}
-	const f = state?.flow;
-	if (!f?.next || f.running || f.seeking !== undefined || phase !== "idle")
+	const f = ui.state?.flow;
+	if (!f?.next || f.running || f.seeking !== undefined || ui.phase !== "idle")
 		return;
-	if (state!.recorded.length) return;
-	justDone = false;
+	if (ui.state!.recorded.length) return;
+	ui.justDone = false;
 	// one action per press: a row's side with several plays them over several presses
 	if ((await playMove(f.next)) === "stopped") {
 		render();
 		return;
 	}
-	justDone = true;
+	ui.justDone = true;
 	render();
 }
 
 /** One step of a row's side: animated, then run. */
 async function playMove(move: Move): Promise<"ok" | "failed" | "stopped"> {
-	const f = state!.flow;
+	const f = ui.state!.flow;
 	const found = moveStep(move);
 	const text = moveText(
 		found && { ...found, nothing: "nothing" in found.step },
@@ -625,12 +676,12 @@ async function playMove(move: Move): Promise<"ok" | "failed" | "stopped"> {
 	);
 	const side = sideAt(move.side);
 	const ctrl = new AbortController();
-	anim = ctrl;
-	phase = "animating";
+	ui.anim = ctrl;
+	ui.phase = "animating";
 	cleanUp();
 	clearMarks();
-	for (const [k, c] of captions) captions.set(k, { ...c, past: true });
-	captions.set(move.side, {
+	for (const [k, c] of ui.captions) ui.captions.set(k, { ...c, past: true });
+	ui.captions.set(move.side, {
 		text,
 		status: "playing",
 		...(found?.note ? { note: found.note } : {}),
@@ -665,14 +716,14 @@ async function playMove(move: Move): Promise<"ok" | "failed" | "stopped"> {
 			});
 		}
 	} finally {
-		anim = undefined;
+		ui.anim = undefined;
 	}
 	if (ctrl.signal.reason === "takeover") {
 		// the user acts by hand instead: the move doesn't run
 		cleanUp();
 		document.body.classList.remove("animating");
-		phase = "idle";
-		captions.set(move.side, {
+		ui.phase = "idle";
+		ui.captions.set(move.side, {
 			text,
 			status: "stopped",
 			note: "You took over: this step didn't run.",
@@ -680,77 +731,80 @@ async function playMove(move: Move): Promise<"ok" | "failed" | "stopped"> {
 		render();
 		return "stopped";
 	}
-	phase = "running";
-	captions.set(move.side, { ...captions.get(move.side)!, status: "running" });
+	ui.phase = "running";
+	ui.captions.set(move.side, {
+		...ui.captions.get(move.side)!,
+		status: "running",
+	});
 	render();
 	const stopFx = found ? whileRunning(found.step, move.side) : () => {};
 	const ran = f.ran;
 	send({ type: "next" });
-	await until(() => state!.flow.ran > ran && !state!.flow.running);
+	await until(() => ui.state!.flow.ran > ran && !ui.state!.flow.running);
 	stopFx();
 	document.body.classList.remove("animating");
 	cleanUp();
-	phase = "idle";
+	ui.phase = "idle";
 	const r = sideAt(move.side).results[move.row];
 	const ok = !r || r.ok;
 	if (found) afterRun(found.step, move.side, ok);
-	captions.set(move.side, {
+	ui.captions.set(move.side, {
 		text,
 		status: ok ? "done" : "failed",
 		...resultNote(ok, found?.note, r?.error),
 	});
-	adopted = "";
-	drawn.clear();
+	ui.adopted = "";
+	ui.drawn.clear();
 	render();
 	return ok ? "ok" : "failed";
 }
 
 /** The user acts on the page during an animation or Play: the flow stops for them. */
 function takeOver(): void {
-	if (!anim && !playing) return;
-	playing = false;
-	anim?.abort("takeover");
+	if (!ui.anim && !ui.playing) return;
+	ui.playing = false;
+	ui.anim?.abort("takeover");
 	render();
 }
 
 async function play(): Promise<void> {
-	if (playing) return;
-	playing = true;
+	if (ui.playing) return;
+	ui.playing = true;
 	render();
-	while (playing && state?.flow.next && !state.recorded.length) {
+	while (ui.playing && ui.state?.flow.next && !ui.state.recorded.length) {
 		await nextMove();
-		const f = state.flow;
+		const f = ui.state.flow;
 		if (f.next && sideAt(f.next.side).results.some((r) => r && !r.ok))
 			break;
-		if (playing) await new Promise((r) => setTimeout(r, 900));
+		if (ui.playing) await new Promise((r) => setTimeout(r, 900));
 	}
-	playing = false;
+	ui.playing = false;
 	render();
 }
 
 /** Go to the start of a row of the step list (its first move), without the animations. */
 function seekTo(row: number): void {
-	if (phase !== "idle") return;
-	const f = state!.flow;
+	if (ui.phase !== "idle") return;
+	const f = ui.state!.flow;
 	// the moves before the row: one per side that has a step in each earlier row
 	let to = 0;
 	for (let r = 0; r < row; r++)
-		state!.sides.forEach((_, side) => {
+		ui.state!.sides.forEach((_, side) => {
 			to += rowSteps(r, side).length;
 		});
-	if (to === f.ran && !state!.recorded.length) return;
+	if (to === f.ran && !ui.state!.recorded.length) return;
 	jumpTo(to);
 }
 
 /** Rebuild the world and play `to` moves without their animations. */
 function jumpTo(to: number): void {
-	playing = false;
-	captions.clear();
+	ui.playing = false;
+	ui.captions.clear();
 	cleanUp();
 	clearMarks();
-	jump = { to, started: false };
-	state!.sides.forEach((_, i) =>
-		captions.set(i, {
+	ui.jump = { to, started: false };
+	ui.state!.sides.forEach((_, i) =>
+		ui.captions.set(i, {
 			text: "Skipping ahead",
 			note: "The steps before it run without their animations.",
 			status: "running",
@@ -766,7 +820,7 @@ function flowHint(
 	busy: boolean,
 	done: boolean,
 ): string {
-	const f = state!.flow;
+	const f = ui.state!.flow;
 	if (seeking)
 		return `<p class="hint">Going to step ${f.seeking! + 1} of ${f.moves}…</p>`;
 	if (handled)
@@ -780,16 +834,16 @@ function flowHint(
 
 /** Once a jump ends, the captions say where it landed (and Next lights up). */
 function settleJump(): void {
-	const f = state!.flow;
-	if (!jump) return;
+	const f = ui.state!.flow;
+	if (!ui.jump) return;
 	if (f.seeking !== undefined) {
-		jump.started = true;
+		ui.jump.started = true;
 		return;
 	}
-	if (!jump.started && f.ran !== jump.to) return;
-	const landed = f.ran === jump.to;
-	state!.sides.forEach((_, i) =>
-		captions.set(i, {
+	if (!ui.jump.started && f.ran !== ui.jump.to) return;
+	const landed = f.ran === ui.jump.to;
+	ui.state!.sides.forEach((_, i) =>
+		ui.captions.set(i, {
 			text: landed ? "Jumped here" : `Stopped at step ${f.ran + 1}`,
 			note: landed
 				? "The steps before it ran without their animations."
@@ -799,8 +853,8 @@ function settleJump(): void {
 			past: i !== f.next?.side,
 		}),
 	);
-	jump = undefined;
-	justDone = landed;
+	ui.jump = undefined;
+	ui.justDone = landed;
 }
 
 const ICON = {
@@ -818,7 +872,7 @@ function resultKind(r: StepOutcome | null | undefined): keyof typeof ICON {
 }
 
 function renderFlow(): void {
-	const st = state!;
+	const st = ui.state!;
 	const f = st.flow;
 	const done = !f.next;
 	// a step done by hand puts the world somewhere the flow didn't plan for: only Restart
@@ -840,13 +894,13 @@ function renderFlow(): void {
 	);
 	draw("#flow-steps", flowStepsHtml(at, divider));
 	const seeking = f.seeking !== undefined;
-	const busy = phase !== "idle" || seeking || f.running;
-	const nextLabel = nextStepLabel(phase, f.running);
+	const busy = ui.phase !== "idle" || seeking || f.running;
+	const nextLabel = nextStepLabel(ui.phase, f.running);
 	draw(
 		"#flow-buttons",
 		`<button data-act="reset" title="A new world, back at the first step">⟲ Restart</button>
-		<button data-act="next" class="${justDone && !stuck && !playing ? "ready" : ""}${phase === "animating" ? " skip" : ""}" title="Plays the next step (→ or Space); during its animation, finishes it"${(stuck && phase === "idle") || seeking || phase === "running" ? " disabled" : ""}>${nextLabel}</button>
-		${playing ? '<button data-act="pause">Pause</button>' : `<button data-act="play"${stuck || busy ? " disabled" : ""}>Play</button>`}
+		<button data-act="next" class="${ui.justDone && !stuck && !ui.playing ? "ready" : ""}${ui.phase === "animating" ? " skip" : ""}" title="Plays the next step (→ or Space); during its animation, finishes it"${(stuck && ui.phase === "idle") || seeking || ui.phase === "running" ? " disabled" : ""}>${nextLabel}</button>
+		${ui.playing ? '<button data-act="pause">Pause</button>' : `<button data-act="play"${stuck || busy ? " disabled" : ""}>Play</button>`}
 		${flowHint(seeking, handled, busy, done)}`,
 	);
 	draw("#flow-extra", flowExtraHtml());
@@ -855,7 +909,7 @@ function renderFlow(): void {
 
 /** The step list: each row, with the line where the flow is (`at`). */
 function flowStepsHtml(at: number, divider: string): string {
-	const st = state!;
+	const st = ui.state!;
 	const f = st.flow;
 	const done = !f.next;
 	const sideIcons = (i: number, only?: number) =>
@@ -925,10 +979,10 @@ function flowStepsHtml(at: number, divider: string): string {
 
 /** The latency, both-sides switch and recording under the step list. */
 function flowExtraHtml(): string {
-	const st = state!;
+	const st = ui.state!;
 	return `<h3>Latency</h3>
 		<div class="latency"><label>REST <input id="rest-ms" type="number" min="0" value="${st.latency.restMs}"> ms</label><label>gateway <input id="gateway-ms" type="number" min="0" value="${st.latency.gatewayMs}"> ms</label><button data-act="latency">Set</button></div>
-		${st.sides.length > 1 ? `<label class="mirror"><input type="checkbox" id="mirror"${mirror ? " checked" : ""}> actions go to both sides</label>` : ""}
+		${st.sides.length > 1 ? `<label class="mirror"><input type="checkbox" id="mirror"${ui.mirror ? " checked" : ""}> actions go to both sides</label>` : ""}
 		<h3>Recorded</h3>
 		<p class="hint">${st.recorded.length} step${st.recorded.length === 1 ? "" : "s"} since the world was built.</p>
 		<div class="buttons"><button data-act="copy-flow"${st.recorded.length ? "" : " disabled"}>Copy as a flow</button><button data-act="download-flow"${st.recorded.length ? "" : " disabled"}>Download</button></div>`;
@@ -952,14 +1006,14 @@ function keepDividerInView(): void {
 }
 
 function renderLog(): void {
-	const st = state!;
-	const s = st.sides[logSide] ?? st.sides[0]!;
+	const st = ui.state!;
+	const s = st.sides[ui.logSide] ?? st.sides[0]!;
 	const tabs =
 		st.sides.length > 1
 			? st.sides
 					.map(
 						(x, i) =>
-							`<button class="${i === logSide ? "active" : ""}" data-act="log-side" data-side="${i}">${escapeHtml(x.label)}</button>`,
+							`<button class="${i === ui.logSide ? "active" : ""}" data-act="log-side" data-side="${i}">${escapeHtml(x.label)}</button>`,
 					)
 					.join("")
 			: "";
@@ -1003,20 +1057,20 @@ function entities(s: SideState) {
 /** Each pane shows its own side's modal over its messages, so both sides' modals can be
  * compared and the flow controls stay usable. */
 function renderModalIfAny(): void {
-	state!.sides.forEach((s, i) => {
+	ui.state!.sides.forEach((s, i) => {
 		const overlay = document.getElementById(`pane-modal-${i}`);
 		if (!overlay) return;
-		if (!Object.hasOwn(s.modals, me)) {
+		if (!Object.hasOwn(s.modals, ui.me)) {
 			overlay.hidden = true;
 			overlay.innerHTML = "";
-			modalShown.delete(i);
+			ui.modalShown.delete(i);
 			return;
 		}
 		// eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn above)
-		const modal = s.modals[me]!;
-		const key = `${me}:${modal.custom_id}`;
-		if (modalShown.get(i) === key) return;
-		modalShown.set(i, key);
+		const modal = s.modals[ui.me]!;
+		const key = `${ui.me}:${modal.custom_id}`;
+		if (ui.modalShown.get(i) === key) return;
+		ui.modalShown.set(i, key);
 		overlay.innerHTML = renderModal(modal, entities(s), ctxFor(s));
 		overlay
 			.querySelector(".modal-close")
@@ -1025,8 +1079,8 @@ function renderModalIfAny(): void {
 				'<span class="modal-tools"><button type="button" data-act="modal-json" data-op="copy">Copy JSON</button><button type="button" data-act="modal-json" data-op="edit">Open in editor</button></span>',
 			);
 		overlay.hidden = false;
-		formDraftShown.delete(i);
-		if (!anim)
+		ui.formDraftShown.delete(i);
+		if (!ui.anim)
 			overlay
 				.querySelector<HTMLElement>("input,textarea,select")
 				?.focus();
@@ -1036,18 +1090,18 @@ function renderModalIfAny(): void {
 
 /** What a draft step filled in a form, put in the form on the page. */
 function applyFormDrafts(): void {
-	state!.sides.forEach((s, i) => {
+	ui.state!.sides.forEach((s, i) => {
 		const form = document.querySelector<HTMLElement>(
 			`#pane-modal-${i} form.modal`,
 		);
-		const d = Object.hasOwn(s.drafts, me)
+		const d = Object.hasOwn(s.drafts, ui.me)
 			? // eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn above)
-				s.drafts[me]!.form
+				s.drafts[ui.me]!.form
 			: undefined;
 		if (!form || !d) return;
-		const json = JSON.stringify([modalShown.get(i), d]);
-		if (formDraftShown.get(i) === json) return;
-		formDraftShown.set(i, json);
+		const json = JSON.stringify([ui.modalShown.get(i), d]);
+		if (ui.formDraftShown.get(i) === json) return;
+		ui.formDraftShown.set(i, json);
 		for (const [k, v] of Object.entries(d))
 			setField(form, k, typeof v === "string" ? typed(v, s.names) : v);
 	});
@@ -1346,7 +1400,7 @@ function optionPrefix(slashName: string, option: string, side: number): string {
 
 /** The side the chat box is in: the slash commands it offers are that side's bot's. */
 function composerSide(): number {
-	return Math.max(docked, 0);
+	return Math.max(ui.docked, 0);
 }
 
 /** Side `side`'s bot's slash commands (the chat box's side by default). */
@@ -1359,7 +1413,7 @@ function slashCommands(side = composerSide()) {
 function renderSuggestions(): void {
 	const text = $<HTMLInputElement>("#composer-input").value;
 	const box = $("#suggestions");
-	if (!text.startsWith("/") || slash) {
+	if (!text.startsWith("/") || ui.slash) {
 		box.hidden = true;
 		return;
 	}
@@ -1416,19 +1470,19 @@ function optionInput(o: OptionDef, value: string, s: SideState): string {
 
 function renderSlashForm(): void {
 	const box = $("#slash-form");
-	if (!slash) {
+	if (!ui.slash) {
 		box.hidden = true;
 		box.innerHTML = "";
 		return;
 	}
-	const cmd = slashCommands().find((c) => c.name === slash!.name);
+	const cmd = slashCommands().find((c) => c.name === ui.slash!.name);
 	if (!cmd) return;
 	const s = sideAt(composerSide());
 	let defs: OptionDef[];
 	try {
-		defs = optionsAt(cmd, slash.path);
+		defs = optionsAt(cmd, ui.slash.path);
 	} catch {
-		slash.path = [];
+		ui.slash.path = [];
 		defs = cmd.options ?? [];
 	}
 	const subs = defs.filter(
@@ -1436,7 +1490,7 @@ function renderSlashForm(): void {
 			o.type === OPTION.SUB_COMMAND ||
 			o.type === OPTION.SUB_COMMAND_GROUP,
 	);
-	const head = `<div class="slash-title">/${escapeHtml([cmd.name, ...slash.path].join(" "))}<span>${escapeHtml(cmd.description ?? "")}</span></div>`;
+	const head = `<div class="slash-title">/${escapeHtml([cmd.name, ...ui.slash.path].join(" "))}<span>${escapeHtml(cmd.description ?? "")}</span></div>`;
 	if (subs.length) {
 		box.innerHTML = `${head}<div class="subs">${subs
 			.map(
@@ -1450,7 +1504,7 @@ function renderSlashForm(): void {
 		box.innerHTML = `${head}<div class="options">${defs
 			.map(
 				(o) =>
-					`<label class="option-field"><span class="option-name">${escapeHtml(o.name)}${o.required ? '<span class="req">*</span>' : ""}</span><span class="option-description">${escapeHtml(o.description ?? "")}</span>${optionInput(o, slash!.values.get(o.name) ?? "", s)}</label>`,
+					`<label class="option-field"><span class="option-name">${escapeHtml(o.name)}${o.required ? '<span class="req">*</span>' : ""}</span><span class="option-description">${escapeHtml(o.description ?? "")}</span>${optionInput(o, ui.slash!.values.get(o.name) ?? "", s)}</label>`,
 			)
 			.join(
 				"",
@@ -1460,17 +1514,16 @@ function renderSlashForm(): void {
 	box.querySelector<HTMLElement>("input,select")?.focus();
 }
 
-let autocompleteTimer: ReturnType<typeof setTimeout> | undefined;
 function autocomplete(input: HTMLInputElement): void {
-	clearTimeout(autocompleteTimer);
-	autocompleteTimer = setTimeout(() => {
-		if (!slash) return;
-		const id = nextId++;
+	clearTimeout(ui.autocompleteTimer);
+	ui.autocompleteTimer = setTimeout(() => {
+		if (!ui.slash) return;
+		const id = ui.nextId++;
 		const values = Object.fromEntries([
-			...slash.values,
+			...ui.slash.values,
 			[input.dataset.option!, input.value],
 		]);
-		pendingAutocomplete.set(id, (choices) => {
+		ui.pendingAutocomplete.set(id, (choices) => {
 			const list = document.querySelector<HTMLElement>(
 				`.ac-list[data-for="${CSS.escape(input.dataset.option!)}"]`,
 			);
@@ -1486,10 +1539,10 @@ function autocomplete(input: HTMLInputElement): void {
 			type: "autocomplete",
 			id,
 			side: composerSide(),
-			as: me,
-			in: channelKey,
-			command: slash.name,
-			path: slash.path,
+			as: ui.me,
+			in: ui.channelKey,
+			command: ui.slash.name,
+			path: ui.slash.path,
 			options: values,
 			focused: input.dataset.option!,
 		});
@@ -1499,28 +1552,28 @@ function autocomplete(input: HTMLInputElement): void {
 // ---------------------------------------------------------------- events
 
 function readSlashValues(): void {
-	if (!slash) return;
+	if (!ui.slash) return;
 	for (const el of document.querySelectorAll<
 		HTMLInputElement | HTMLSelectElement
 	>("#slash-form [data-option]"))
-		slash.values.set(el.dataset.option!, el.value);
+		ui.slash.values.set(el.dataset.option!, el.value);
 }
 
 function sendComposer(): void {
 	const input = $<HTMLInputElement>("#composer-input");
 	const text = input.value;
-	if (!text.trim() || !state) return;
+	if (!text.trim() || !ui.state) return;
 	if (text.startsWith("/")) {
 		const name = text.slice(1).split(/\s/)[0]!;
 		if (slashCommands().some((c) => c.name === name)) {
-			slash = { name, path: [], values: new Map() };
+			ui.slash = { name, path: [], values: new Map() };
 			input.value = "";
 			renderSuggestions();
 			renderSlashForm();
 			return;
 		}
 	}
-	act({ send: toTemplates(text, state.sides) });
+	act({ send: toTemplates(text, ui.state.sides) });
 	input.value = "";
 	renderSuggestions();
 }
@@ -1593,13 +1646,13 @@ const CLICKS: Record<
 	(click: { el: HTMLElement; d: DOMStringMap; ev: MouseEvent }) => void
 > = {
 	channel: ({ d }) => {
-		channelKey = d.key!;
-		scrolledUp.clear();
+		ui.channelKey = d.key!;
+		ui.scrolledUp.clear();
 		render();
 	},
 	user: ({ d }) => {
-		me = d.name!;
-		modalShown.clear();
+		ui.me = d.name!;
+		ui.modalShown.clear();
 		render();
 	},
 	click: ({ el }) => {
@@ -1624,8 +1677,8 @@ const CLICKS: Record<
 	},
 	hide: ({ d, ev }) => {
 		ev.preventDefault();
-		hidden.add(d.msg!);
-		drawn.clear();
+		ui.hidden.add(d.msg!);
+		ui.drawn.clear();
 		render();
 	},
 	spoiler: ({ el }) => {
@@ -1633,19 +1686,19 @@ const CLICKS: Record<
 	},
 	"modal-json": ({ el, d }) => {
 		const s = sideAt(sideOf(el));
-		if (Object.hasOwn(s.modals, me))
+		if (Object.hasOwn(s.modals, ui.me))
 			// eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn above)
-			share(sideOf(el), s.modals[me]!, d.op!);
+			share(sideOf(el), s.modals[ui.me]!, d.op!);
 	},
 	"close-modal": () => {
 		hideModals();
-		send({ type: "dismiss", as: me });
+		send({ type: "dismiss", as: ui.me });
 	},
 	reset: () => {
-		playing = false;
-		anim?.abort("takeover");
-		captions.clear();
-		justDone = false;
+		ui.playing = false;
+		ui.anim?.abort("takeover");
+		ui.captions.clear();
+		ui.justDone = false;
 		cleanUp();
 		clearMarks();
 		send({ type: "reset" });
@@ -1658,13 +1711,13 @@ const CLICKS: Record<
 			seekTo(Number(d.row));
 	},
 	resume: () => {
-		jumpTo(state!.flow.ran);
+		jumpTo(ui.state!.flow.ran);
 	},
 	play: () => {
 		void play();
 	},
 	pause: () => {
-		playing = false;
+		ui.playing = false;
 		render();
 	},
 	dock: ({ d }) => {
@@ -1697,7 +1750,7 @@ const CLICKS: Record<
 		setTimeout(() => URL.revokeObjectURL(href), 10_000);
 	},
 	"log-side": ({ d }) => {
-		logSide = Number(d.side);
+		ui.logSide = Number(d.side);
 		render();
 	},
 	"log-kind": ({ el }) => {
@@ -1707,28 +1760,28 @@ const CLICKS: Record<
 		render();
 	},
 	"pick-command": ({ d }) => {
-		slash = { name: d.name!, path: [], values: new Map() };
+		ui.slash = { name: d.name!, path: [], values: new Map() };
 		$<HTMLInputElement>("#composer-input").value = "";
 		renderSuggestions();
 		renderSlashForm();
 	},
 	"pick-sub": ({ d }) => {
-		slash!.path.push(d.name!);
+		ui.slash!.path.push(d.name!);
 		renderSlashForm();
 	},
 	"slash-cancel": () => {
-		slash = undefined;
+		ui.slash = undefined;
 		renderSlashForm();
 	},
 	"slash-send": () => {
 		readSlashValues();
-		const s = slash!;
+		const s = ui.slash!;
 		const options = Object.fromEntries(
 			[...s.values]
 				.filter(([, v]) => v !== "")
-				.map(([k, v]) => [k, toTemplates(v, state!.sides)]),
+				.map(([k, v]) => [k, toTemplates(v, ui.state!.sides)]),
 		);
-		slash = undefined;
+		ui.slash = undefined;
 		renderSlashForm();
 		act({
 			slash: [s.name, ...s.path].join(" "),
@@ -1749,7 +1802,7 @@ document.addEventListener("click", (ev) => {
 	if (!t.closest("#popover") && !t.closest("[data-act=open-select]"))
 		closePopover();
 	const el = t.closest<HTMLElement>("[data-act]");
-	if (!el || !state) return;
+	if (!el || !ui.state) return;
 	const handler = Object.hasOwn(CLICKS, el.dataset.act!)
 		? // eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn)
 			CLICKS[el.dataset.act!]
@@ -1761,7 +1814,7 @@ document.addEventListener("change", (ev) => {
 	const t = ev.target as HTMLElement;
 	if (t.id === "flow-select")
 		send({ type: "flow", file: (t as HTMLSelectElement).value });
-	if (t.id === "mirror") mirror = (t as HTMLInputElement).checked;
+	if (t.id === "mirror") ui.mirror = (t as HTMLInputElement).checked;
 });
 
 document.addEventListener("input", (ev) => {
@@ -1790,7 +1843,7 @@ document.addEventListener(
 // right-click on a message: its context menu
 document.addEventListener("contextmenu", (ev) => {
 	const msg = (ev.target as HTMLElement).closest<HTMLElement>(".msg");
-	if (!msg || !state) return;
+	if (!msg || !ui.state) return;
 	ev.preventDefault();
 	messageMenu(msg, ev.clientX, ev.clientY);
 });
@@ -1799,12 +1852,12 @@ document.addEventListener("contextmenu", (ev) => {
 function adoptDraft(i: number): void {
 	const box = document.getElementById(`pane-fake-${i}`);
 	const s = sideAt(i);
-	if (!box?.dataset.draft || !Object.hasOwn(s.drafts, me)) return;
+	if (!box?.dataset.draft || !Object.hasOwn(s.drafts, ui.me)) return;
 	// eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn above)
-	const step = s.drafts[me]!.chat as
+	const step = s.drafts[ui.me]!.chat as
 		StepOf<"send"> | StepOf<"slash"> | undefined;
 	if (!step) return;
-	adopted = box.dataset.draft;
+	ui.adopted = box.dataset.draft;
 	if ("send" in step)
 		$<HTMLInputElement>("#composer-input").value = typed(
 			String(step.send),
@@ -1812,7 +1865,7 @@ function adoptDraft(i: number): void {
 		);
 	else {
 		const [name = "", ...path] = String(step.slash).split(/\s+/);
-		slash = {
+		ui.slash = {
 			name,
 			path,
 			values: new Map(
@@ -1848,8 +1901,8 @@ document.addEventListener("keydown", (ev) => {
 	}
 	if (ev.key === "Escape") {
 		closePopover();
-		if (slash) {
-			slash = undefined;
+		if (ui.slash) {
+			ui.slash = undefined;
 			renderSlashForm();
 		}
 	}
@@ -1860,8 +1913,8 @@ function recordedFlow(): string {
 		{
 			name: "Recorded",
 			description: `Recorded in the demo on ${new Date().toISOString().slice(0, 10)}.`,
-			world: state!.world,
-			steps: state!.recorded,
+			world: ui.state!.world,
+			steps: ui.state!.recorded,
 		},
 		null,
 		"\t",

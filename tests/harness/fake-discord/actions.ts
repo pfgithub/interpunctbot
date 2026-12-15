@@ -9,7 +9,7 @@ import {
 	MessageType,
 	ReactionType,
 } from "discord-api-types/v10";
-import { MAX_ROW_BUTTONS } from "../../../src/bot/framework/limits";
+import { MAX_ROW_BUTTONS } from "../../../src/bot/framework/limits.ts";
 import type { FakeDiscord } from "../fake-discord.ts";
 import {
 	channelToApi,
