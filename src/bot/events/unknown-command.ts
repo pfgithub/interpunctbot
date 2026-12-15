@@ -8,12 +8,13 @@ import {
 	md,
 	none,
 	raw,
+	renderDocs,
 	reply,
 	slashMention,
 	type TextFallback,
 } from "../framework";
 import { beforeCommand, code, loadCommandPrefix } from "../framework/naming";
-import { docsUrl } from "../../docs/registry";
+import { docsUrl } from "../framework";
 import { countEvent } from "../../observability/command-usage";
 
 /** `ip!help purge` without the `help`: the page at /help/<words> or /<words>. */
@@ -24,12 +25,10 @@ const docsPage: TextFallback = {
 		const path = [`/help${words}`, words].find(
 			(p) => ctx.docs.body(p) !== undefined,
 		);
-		if (path === undefined) return undefined;
-		const prefix = await loadCommandPrefix(ctx);
-		const body = ctx.docs.toDiscord(ctx.docs.body(path) ?? "", {
-			slash: false,
-			prefix,
-		});
+		const markup = path === undefined ? undefined : ctx.docs.body(path);
+		if (path === undefined || markup === undefined) return undefined;
+		// a text fallback: the page in text command syntax
+		const body = await renderDocs(ctx, markup);
 		return reply(
 			raw(
 				(
