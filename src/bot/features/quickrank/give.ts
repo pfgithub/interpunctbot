@@ -10,6 +10,7 @@
 // Taps on a phone: hold the message, Apps, interpunct, the rank (4). Reacting with a
 // rank's emoji (reactions.ts) stays the quickest way: hold, the emoji, ✅ (3).
 
+import { humanList } from "../../../lib/text";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { durationFromText } from "../../framework/duration";
 import {
@@ -87,12 +88,6 @@ const roleName = (ctx: Ctx, guildId: string, id: string) =>
 const byPosition = (roles: readonly RoleOf[]) =>
 	[...roles].sort((a, b) => b.position - a.position);
 
-/** "a, b and c" */
-function and(items: readonly string[]): string {
-	if (items.length < 2) return items.join("");
-	return `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
-}
-
 /** The first line of the message, short enough for the form. */
 function snippet(m: FetchedMessage): string {
 	const line = m.content.split("\n").find((l) => l.trim()) ?? "";
@@ -147,7 +142,10 @@ const GIVE_TAG = { give: "g", pick: "p", time: "t", undo: "u" } as const;
 
 function renderGive(s: GiveState) {
 	if (s.given) {
-		const given = and(s.given.roles.map((id) => `<@&${id}>`));
+		const given = humanList(
+			s.given.roles.map((id) => `<@&${id}>`),
+			"and",
+		);
 		return layout<GiveMsg>([
 			container<GiveMsg>({}, [
 				textBlock(
@@ -287,7 +285,10 @@ async function stateFor(
 		also: ranks
 			.filter((x) => x.gives.length)
 			.slice(0, 5)
-			.map((x) => `${name(x.role)} also gives ${and(x.gives.map(name))}`),
+			.map(
+				(x) =>
+					`${name(x.role)} also gives ${humanList(x.gives.map(name), "and")}`,
+			),
 		timed: ranks.some((x) => x.time !== undefined),
 	};
 }
@@ -403,7 +404,10 @@ async function give(
 		return {
 			response: reply(
 				raw(
-					`<@${s.member}> has ${and(roles.has.map((x) => `<@&${x.id}>`))} already.`,
+					`<@${s.member}> has ${humanList(
+						roles.has.map((x) => `<@&${x.id}>`),
+						"and",
+					)} already.`,
 				),
 				{ visibility: "private" },
 			),
@@ -414,7 +418,10 @@ async function give(
 	});
 	// a reply to the run: it pings the member, not the roles or the verifier
 	const text = new Text(
-		`<@${s.member}> got ${and(byPosition(roles.give).map((x) => `<@&${x.id}>`))} for this, from <@${ctx.user.id}>.`,
+		`<@${s.member}> got ${humanList(
+			byPosition(roles.give).map((x) => `<@&${x.id}>`),
+			"and",
+		)} for this, from <@${ctx.user.id}>.`,
 		{ users: [s.member], roles: [], everyone: false },
 	);
 	// under the member's message; on its own if it was deleted meanwhile
@@ -479,7 +486,10 @@ async function takeBack(ctx: Ctx, s: GiveState): Promise<Response | undefined> {
 			s.channel,
 			s.given!.announcement,
 			new Text(
-				`~~<@${s.member}> got ${and(roles.map((id) => `<@&${id}>`))} for this.~~ Taken back by <@${ctx.user.id}>.`,
+				`~~<@${s.member}> got ${humanList(
+					roles.map((id) => `<@&${id}>`),
+					"and",
+				)} for this.~~ Taken back by <@${ctx.user.id}>.`,
 				{ users: [], roles: [], everyone: false },
 			),
 		)

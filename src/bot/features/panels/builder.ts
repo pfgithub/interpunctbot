@@ -10,6 +10,7 @@
 // The role buttons are GRANTROLE buttons (buttons.ts): a member presses once to get the
 // role and again to take it off. What the builder shows is builder-view.ts.
 
+import { humanList } from "../../../lib/text";
 import { backToSettings } from "../settings/back";
 import {
 	canManageRole,
@@ -51,11 +52,6 @@ import {
 	COLORS,
 } from "./builder-state";
 import { render, textForm, linkForm, labelForm } from "./builder-view";
-
-const and = (items: readonly string[]) =>
-	items.length < 2
-		? items.join("")
-		: `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 
 /** "Minecraft" and "minecraft" match: lower case, letters and digits only. */
 const bare = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -183,7 +179,10 @@ function addRoles(ctx: GuildCtx, s: State, ids: string[]) {
 			...s,
 			buttons: [...s.buttons, ...added].slice(0, MAX_BUTTONS),
 			note: skipped.length
-				? `${and(skipped.map((id) => `<@&${id}>`))} ${skipped.length === 1 ? "has a button" : "have buttons"} already.`
+				? `${humanList(
+						skipped.map((id) => `<@&${id}>`),
+						"and",
+					)} ${skipped.length === 1 ? "has a button" : "have buttons"} already.`
 				: undefined,
 		},
 	};

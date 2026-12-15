@@ -11,6 +11,7 @@
 //
 // Giving a rank is in give.ts (Apps → interpunct on the member's message) and reactions.ts.
 
+import { humanList } from "../../../lib/text";
 import { backToSettings } from "../settings/back";
 import { durationFormat } from "../../../lib/duration-format";
 import { isPrototypeKey } from "../../../lib/safekeys";
@@ -146,12 +147,6 @@ function clearRank(config: QuickrankConfig, role: string) {
 const roles = (ids: readonly string[]) => ids.map((id) => `<@&${id}>`);
 const code = (s: string) => "`" + s.replaceAll("`", "ˋ") + "`";
 
-/** "a, b and c" */
-function and(items: readonly string[]): string {
-	if (items.length < 2) return items.join("");
-	return `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
-}
-
 /** A custom emoji by its id, with its name where the panel has it. */
 const emojiText = (id: string, emojis: readonly Emoji[] = []) =>
 	`<:${emojis.find((e) => e.id === id)?.name ?? "emoji"}:${id}>`;
@@ -182,7 +177,9 @@ function card(ctx: GuildCtx, r: Rank, emojis: readonly Emoji[]) {
 	];
 	const lines = [
 		`<@&${r.role}>${ways.length ? " · " + ways.join(" · ") : ""}`,
-		...(r.gives.length ? [`-# Also gives ${and(roles(r.gives))}`] : []),
+		...(r.gives.length
+			? [`-# Also gives ${humanList(roles(r.gives), "and")}`]
+			: []),
 	];
 	const trouble = problem(ctx, r);
 	return [
@@ -269,17 +266,17 @@ function renderList(state: State, ctx: GuildCtx) {
 function sentence(d: Draft, emojis: readonly Emoji[]): string {
 	if (!d.role) return "Choose the role this rank gives.";
 	const gives = d.gives.length
-		? `<@&${d.role}>, and with it ${and(roles(d.gives))}`
+		? `<@&${d.role}>, and with it ${humanList(roles(d.gives), "and")}`
 		: `<@&${d.role}>`;
 	const ways = [
 		"from the member's message (**Apps** → **interpunct**)",
 		...(d.emoji ? [`by reacting with ${emojiText(d.emoji, emojis)}`] : []),
 		...(d.names.length
-			? [`with \`/rank\` and ${and(d.names.map(code))}`]
+			? [`with \`/rank\` and ${humanList(d.names.map(code), "and")}`]
 			: []),
 		...(d.time !== undefined ? [`for a time ${under(d.time)}`] : []),
 	];
-	return `This rank gives ${gives}.\nModerators give it ${and(ways)}.`;
+	return `This rank gives ${gives}.\nModerators give it ${humanList(ways, "and")}.`;
 }
 
 function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
@@ -558,12 +555,12 @@ async function addMany(ctx: GuildCtx, state: State, ids: string[]) {
 	const notes = [
 		...(skipped.length
 			? [
-					`${and(roles(skipped))} ${skipped.length === 1 ? "is a rank" : "are ranks"} already.`,
+					`${humanList(roles(skipped), "and")} ${skipped.length === 1 ? "is a rank" : "are ranks"} already.`,
 				]
 			: []),
 		...(unnamed.length
 			? [
-					`${and(roles(unnamed))}: another rank has that name, so add ${unnamed.length === 1 ? "it" : "them"} with **Add a rank**.`,
+					`${humanList(roles(unnamed), "and")}: another rank has that name, so add ${unnamed.length === 1 ? "it" : "them"} with **Add a rank**.`,
 				]
 			: []),
 	];
