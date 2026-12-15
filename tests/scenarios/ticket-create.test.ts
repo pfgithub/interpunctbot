@@ -777,7 +777,12 @@ describe("ticket creation: the CREATETICKET button", () => {
 		const { start } = await press(s);
 		const channel = ticketOf(s);
 		t.discord.userSends(channel, s.member, "here's my request");
-		await sleep(2000);
+		// the autoclose runs, finds the ticket written in, and does nothing
+		await t.bot.waitForEvent({
+			event: "memoryTimedEventRan",
+			guild: s.guild.id,
+			kind: "ticket_autoclose",
+		});
 		// the header, then the topic marked active (+), and nothing more
 		expect(
 			t.discord
@@ -803,7 +808,12 @@ describe("ticket creation: the CREATETICKET button", () => {
 		const { start } = await press(s);
 		const channel = ticketOf(s);
 		t.discord.userSends(channel, s.member, "here's my request");
-		await sleep(2000);
+		// the autoclose runs, finds the ticket written in, and does nothing
+		await t.bot.waitForEvent({
+			event: "memoryTimedEventRan",
+			guild: s.guild.id,
+			kind: "ticket_autoclose",
+		});
 		expect(
 			t.discord.callsSince(
 				start,

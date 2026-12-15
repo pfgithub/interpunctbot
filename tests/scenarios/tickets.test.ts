@@ -850,7 +850,12 @@ describe("tickets", () => {
 		const s = await setup({ stored: { autoclose: 1000 } });
 		const { channel } = await openTicket(s);
 		t.discord.userSends(channel, s.member, "here's my request");
-		await sleep(2000);
+		// the autoclose runs, finds the ticket written in, and does nothing
+		await t.bot.waitForEvent({
+			event: "memoryTimedEventRan",
+			guild: s.guild.id,
+			kind: "ticket_autoclose",
+		});
 		expect(
 			t.discord.calls.filter(
 				(c) =>
