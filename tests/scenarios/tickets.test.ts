@@ -352,6 +352,60 @@ describe("tickets", () => {
 		);
 	});
 
+	it("Make one, Fix it and Staff, when Discord refuses for a permission: the warning says what my role needs", async () => {
+		const s = await setup({
+			categoryAccess: "visible",
+			botPermissions:
+				ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.ManageChannels,
+		});
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		const said = [warnings(await panel.press("Make one"))];
+		await panel.choose("Choose a category", [s.category.id]);
+		said.push(warnings(await panel.press("Fix it")));
+		said.push(
+			warnings(
+				await panel.choose("Nobody is pinged", [
+					s.guild.addRole("staff").id,
+				]),
+			),
+		);
+		expect(said).toMatchInlineSnapshot(`
+			[
+			  [
+			    "<:warning:0> ⚠️ I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.",
+			  ],
+			  [
+			    "<:warning:0> ⚠️ I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.",
+			  ],
+			  [
+			    "<:warning:0> ⚠️ I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.",
+			  ],
+			]
+		`);
+		expect(t.discord.channelNamed(s.guild, "Tickets")).toBeUndefined();
+	});
+
+	it("KNOWN BUG: Make one, when Discord fails for another reason, says my role lacks permissions", async () => {
+		const s = await setup();
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		t.discord.refuseRoutes.set(CREATE_CHANNEL, 1);
+		expect(warnings(await panel.press("Make one"))).toMatchInlineSnapshot(`
+			[
+			  "<:warning:0> ⚠️ I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.",
+			]
+		`);
+	});
+
 	it("Turn tickets off: asks first, then removes every setting; the old invitation does nothing", async () => {
 		const s = await setup({ stored: {} });
 		t.discord.storeInteractionReplies = true;
