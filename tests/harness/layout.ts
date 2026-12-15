@@ -1,6 +1,13 @@
 // Reading a message body that may be a components v2 layout (containers, sections, text
 // displays) the way tests read a legacy one: its text and its rows of buttons and selects.
 
+import {
+	allComponents,
+	buttonText,
+	COMPONENT,
+	type Component as ViewComponent,
+} from "../../demo/flow/view";
+
 type Component = {
 	type?: number;
 	content?: string;
@@ -54,4 +61,39 @@ export function rowsOf(body: Body): FlatRow[] {
 /** A body as `{ content, rows }`, legacy or layout alike. */
 export function flat(body: Body): { content: string; rows: FlatRow[] } {
 	return { content: textOf(body), rows: rowsOf(body) };
+}
+
+/** A button or select as text. */
+function control(c: ViewComponent): string {
+	if (c.type !== COMPONENT.BUTTON)
+		return `⟨select: ${c.placeholder ?? c.custom_id ?? ""}⟩`;
+	const label = `[${buttonText(c)}]`;
+	return (
+		(c.url ? `${label}(<${c.url}>)` : label) + (c.disabled ? "(off)" : "")
+	);
+}
+
+/**
+ * Text of a message for snapshots: its content, the text of each Text Display, then its
+ * buttons ("[Label]", a link button with its URL: "[Label](<url>)") and selects, one row per
+ * line. Pass the result through discord.redact().
+ */
+export function layoutText(body: {
+	content?: string;
+	components?: ViewComponent[];
+}): string {
+	const all = allComponents(body.components ?? []);
+	const texts = all
+		.filter((c) => c.type === COMPONENT.TEXT_DISPLAY)
+		.map((c) => c.content ?? "");
+	const controls = all.flatMap((c) =>
+		c.type === COMPONENT.ROW
+			? [(c.components ?? []).map(control).join(" ")]
+			: c.accessory?.type === COMPONENT.BUTTON
+				? [control(c.accessory)]
+				: [],
+	);
+	return [...(body.content ? [body.content] : []), ...texts, ...controls]
+		.join("\n")
+		.replace(/\s+$/gm, "");
 }
