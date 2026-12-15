@@ -845,21 +845,6 @@ function resultKind(r: StepOutcome | null | undefined): keyof typeof ICON {
 function renderFlow(): void {
 	const st = state!;
 	const f = st.flow;
-	const sideIcons = (i: number, only?: number) =>
-		st.sides
-			.map((s, j) => ({ s, j }))
-			.filter(({ j }) => only === undefined || j === only)
-			.map(({ s, j }) => {
-				const next = f.next?.row === i && f.next.side === j;
-				// a side partway through its steps isn't done yet
-				const r = next ? null : s.results[i];
-				const k = resultKind(r);
-				const title = r
-					? `${s.label}: ${r.ok ? "ok" : r.error} (${r.ms} ms, ${r.calls} REST calls)`
-					: s.label;
-				return `<span class="st ${k}${next ? " next" : ""}" title="${escapeHtml(title)}">${ICON[k]}</span>`;
-			})
-			.join("");
 	const done = !f.next;
 	// a step done by hand puts the world somewhere the flow didn't plan for: only Restart
 	const handled = st.recorded.length > 0;
@@ -878,58 +863,7 @@ function renderFlow(): void {
 		${f.description ? `<p class="flow-description">${escapeHtml(f.description)}</p>` : ""}
 		${f.rows.length ? "" : '<p class="hint">No scripted steps: use the server as any of the users.</p>'}`,
 	);
-	draw(
-		"#flow-steps",
-		f.rows.length
-			? f.rows
-					.map((s, i) => {
-						const text = (t: { text: string; note?: string }) =>
-							`${escapeHtml(t.text)}${t.note ? `<small>${escapeHtml(t.note)}</small>` : ""}`;
-						const row = (body: string, cls = "") =>
-							`${i === at ? divider : ""}<li class="${i < at ? "ran" : ""}${cls}" data-act="seek" data-row="${i}" title="Go here: the steps before it run, without the animations">${body}</li>`;
-						if (s.shared)
-							return row(
-								`<span class="icons">${sideIcons(i)}</span><span>${text(s.after[0]!)}</span>`,
-								s.after[0]!.kind === "expect" ? " check" : "",
-							);
-						// a user story's pair: the left side plays "before" (with two sides), then
-						// the right side its equivalent, "after"
-						const two = st.sides.length === 2;
-						const path = (role: "before" | "after") => {
-							const steps = s[role];
-							const side =
-								role === "before"
-									? two
-										? 0
-										: -1
-									: st.sides.length - 1;
-							// a side with several steps plays one per press: which ran, which is next
-							const here =
-								f.next?.row === i && f.next.side === side;
-							const sub = (k: number) =>
-								here && k === f.next!.index
-									? ' class="sub-next"'
-									: here && k < f.next!.index
-										? ' class="sub-ran"'
-										: "";
-							const lines =
-								steps.length > 1
-									? `<ol class="path-steps">${steps.map((p, k) => `<li${sub(k)}>${text(p)}</li>`).join("")}</ol>`
-									: text(steps[0]!);
-							return `<div class="path ${role}"><span class="icons">${side < 0 ? '<span class="st todo">–</span>' : sideIcons(i, side)}</span><span><b>${role}</b> ${lines}</span></div>`;
-						};
-						return row(
-							(s.note
-								? `<div class="split-note">${escapeHtml(s.note)}</div>`
-								: "") +
-								path("before") +
-								path("after"),
-							" split",
-						);
-					})
-					.join("") + (done ? divider : "")
-			: "",
-	);
+	draw("#flow-steps", flowStepsHtml(at, divider));
 	const seeking = f.seeking !== undefined;
 	const busy = phase !== "idle" || seeking || f.running;
 	const nextLabel =
@@ -945,16 +879,93 @@ function renderFlow(): void {
 		${playing ? '<button data-act="pause">Pause</button>' : `<button data-act="play"${stuck || busy ? " disabled" : ""}>Play</button>`}
 		${flowHint(seeking, handled, busy, done)}`,
 	);
-	draw(
-		"#flow-extra",
-		`<h3>Latency</h3>
+	draw("#flow-extra", flowExtraHtml());
+	keepDividerInView();
+}
+
+/** The step list: each row, with the line where the flow is (`at`). */
+function flowStepsHtml(at: number, divider: string): string {
+	const st = state!;
+	const f = st.flow;
+	const done = !f.next;
+	const sideIcons = (i: number, only?: number) =>
+		st.sides
+			.map((s, j) => ({ s, j }))
+			.filter(({ j }) => only === undefined || j === only)
+			.map(({ s, j }) => {
+				const next = f.next?.row === i && f.next.side === j;
+				// a side partway through its steps isn't done yet
+				const r = next ? null : s.results[i];
+				const k = resultKind(r);
+				const title = r
+					? `${s.label}: ${r.ok ? "ok" : r.error} (${r.ms} ms, ${r.calls} REST calls)`
+					: s.label;
+				return `<span class="st ${k}${next ? " next" : ""}" title="${escapeHtml(title)}">${ICON[k]}</span>`;
+			})
+			.join("");
+	return f.rows.length
+		? f.rows
+				.map((s, i) => {
+					const text = (t: { text: string; note?: string }) =>
+						`${escapeHtml(t.text)}${t.note ? `<small>${escapeHtml(t.note)}</small>` : ""}`;
+					const row = (body: string, cls = "") =>
+						`${i === at ? divider : ""}<li class="${i < at ? "ran" : ""}${cls}" data-act="seek" data-row="${i}" title="Go here: the steps before it run, without the animations">${body}</li>`;
+					if (s.shared)
+						return row(
+							`<span class="icons">${sideIcons(i)}</span><span>${text(s.after[0]!)}</span>`,
+							s.after[0]!.kind === "expect" ? " check" : "",
+						);
+					// a user story's pair: the left side plays "before" (with two sides), then
+					// the right side its equivalent, "after"
+					const two = st.sides.length === 2;
+					const path = (role: "before" | "after") => {
+						const steps = s[role];
+						// with one side, nobody plays "before" (-1)
+						const side =
+							role === "after"
+								? st.sides.length - 1
+								: two
+									? 0
+									: -1;
+						// a side with several steps plays one per press: which ran, which is next
+						const here = f.next?.row === i && f.next.side === side;
+						const sub = (k: number) => {
+							if (!here) return "";
+							if (k === f.next!.index) return ' class="sub-next"';
+							return k < f.next!.index ? ' class="sub-ran"' : "";
+						};
+						const lines =
+							steps.length > 1
+								? `<ol class="path-steps">${steps.map((p, k) => `<li${sub(k)}>${text(p)}</li>`).join("")}</ol>`
+								: text(steps[0]!);
+						return `<div class="path ${role}"><span class="icons">${side < 0 ? '<span class="st todo">–</span>' : sideIcons(i, side)}</span><span><b>${role}</b> ${lines}</span></div>`;
+					};
+					return row(
+						(s.note
+							? `<div class="split-note">${escapeHtml(s.note)}</div>`
+							: "") +
+							path("before") +
+							path("after"),
+						" split",
+					);
+				})
+				.join("") + (done ? divider : "")
+		: "";
+}
+
+/** The latency, both-sides switch and recording under the step list. */
+function flowExtraHtml(): string {
+	const st = state!;
+	return `<h3>Latency</h3>
 		<div class="latency"><label>REST <input id="rest-ms" type="number" min="0" value="${st.latency.restMs}"> ms</label><label>gateway <input id="gateway-ms" type="number" min="0" value="${st.latency.gatewayMs}"> ms</label><button data-act="latency">Set</button></div>
 		${st.sides.length > 1 ? `<label class="mirror"><input type="checkbox" id="mirror"${mirror ? " checked" : ""}> actions go to both sides</label>` : ""}
 		<h3>Recorded</h3>
 		<p class="hint">${st.recorded.length} step${st.recorded.length === 1 ? "" : "s"} since the world was built.</p>
-		<div class="buttons"><button data-act="copy-flow"${st.recorded.length ? "" : " disabled"}>Copy as a flow</button><button data-act="download-flow"${st.recorded.length ? "" : " disabled"}>Download</button></div>`,
-	);
-	// keep the line in view inside the step list (only the list scrolls, not the panel)
+		<div class="buttons"><button data-act="copy-flow"${st.recorded.length ? "" : " disabled"}>Copy as a flow</button><button data-act="download-flow"${st.recorded.length ? "" : " disabled"}>Download</button></div>`;
+}
+
+/** Keeps the line in view inside the step list (only the list scrolls, not the panel). */
+function keepDividerInView(): void {
 	const list = $("#flow-steps");
 	const line = list.querySelector<HTMLElement>("li.divider");
 	if (line) {

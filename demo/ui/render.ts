@@ -217,16 +217,33 @@ export function renderGalleryImage(
 	return `<div class="gallery-item">${media(i.media.url, "gallery-img", i.description)}</div>`;
 }
 
-/** A message's components: action rows (legacy) or a components v2 layout. */
+/** Where a nested list of components is drawn: inside another component. */
+type Nested = {
+	/** each button's position in the whole message */
+	index: Map<Component, number>;
+	/** the list's path in the JSON */
+	at: string;
+	/** in a section: (editing) its texts get no slot to drop a button beside them */
+	inSection: boolean;
+};
+
+/** A message's components: action rows or a components v2 layout. */
 export function renderComponents(
 	list: Component[],
 	m: ViewMessage,
 	ctx: RenderContext,
-	index = buttonIndexes(m),
-	base = "components",
-	/** editing: a text gets a slot to drop a button beside it (not in a section) */
-	slots = true,
+	nested?: Nested,
 ): string {
+	const index = nested?.index ?? buttonIndexes(m);
+	const base = nested?.at ?? "components";
+	const slots = !nested?.inSection;
+	/** the components of the part at `at`, drawn inside it */
+	const inner = (list: Component[], at: string, inSection = false) =>
+		renderComponents(list, m, ctx, {
+			index,
+			at: `${at}/components`,
+			inSection,
+		});
 	return list
 		.map((c, i) => part(component(c, `${base}/${i}`), `${base}/${i}`, ctx))
 		.join("");
@@ -274,9 +291,9 @@ export function renderComponents(
 						);
 				// the accessory first: a thumbnail floats, and the texts wrap around it
 				return acc?.type === COMPONENT.THUMBNAIL
-					? `<div class="section with-thumbnail"><div class="accessory">${side}</div><div class="section-texts"${dropList(`${at}/components`, ctx)}>${renderComponents(c.components ?? [], m, ctx, index, `${at}/components`, false)}</div></div>`
+					? `<div class="section with-thumbnail"><div class="accessory">${side}</div><div class="section-texts"${dropList(`${at}/components`, ctx)}>${inner(c.components ?? [], at, true)}</div></div>`
 					: // editing: the button can be dragged out (the section becomes its texts)
-						`<div class="section"><div class="section-texts"${dropList(`${at}/components`, ctx)}>${renderComponents(c.components ?? [], m, ctx, index, `${at}/components`, false)}</div><div class="accessory"${acc ? dropList(`${at}/+section`, ctx) : ""}>${side}</div></div>`;
+						`<div class="section"><div class="section-texts"${dropList(`${at}/components`, ctx)}>${inner(c.components ?? [], at, true)}</div><div class="accessory"${acc ? dropList(`${at}/+section`, ctx) : ""}>${side}</div></div>`;
 			}
 			case COMPONENT.THUMBNAIL:
 				return spoiler(
@@ -303,14 +320,8 @@ export function renderComponents(
 						// editing: the list is inside the padding, so a drop on the padding goes
 						// before or after the container
 						ctx.edit
-							? `<div class="ed-inner"${dropList(`${at}/components`, ctx)}>${renderComponents(c.components ?? [], m, ctx, index, `${at}/components`)}</div>`
-							: renderComponents(
-									c.components ?? [],
-									m,
-									ctx,
-									index,
-									`${at}/components`,
-								)
+							? `<div class="ed-inner"${dropList(`${at}/components`, ctx)}>${inner(c.components ?? [], at)}</div>`
+							: inner(c.components ?? [], at)
 					}</div>`,
 					c.spoiler,
 				);
