@@ -1,7 +1,13 @@
 // src/lib/text.ts: small text helpers shared by features.
 
 import { describe, expect, it } from "vitest";
-import { humanList, ordinal, plural } from "../../src/lib/text";
+import {
+	humanList,
+	ordinal,
+	plural,
+	stripMentions,
+	truncate,
+} from "../../src/lib/text";
 
 describe("humanList", () => {
 	it("gives the empty text for no items", () => {
@@ -57,5 +63,24 @@ describe("plural", () => {
 		expect(plural(0, "rule")).toBe("rules");
 		expect(plural(2, "reply", "replies")).toBe("replies");
 		expect(plural(1, "reply", "replies")).toBe("reply");
+	});
+});
+
+describe("stripMentions", () => {
+	it("removes @everyone, @here and user, role and channel mentions", () => {
+		expect(
+			stripMentions("hi @everyone and @here, <@1> <@!2> <@&3> in <#4>!"),
+		).toBe("hi  and ,    in !");
+	});
+	it("removes a mention that removing another one forms", () => {
+		expect(stripMentions("@@everyoneeveryone")).toBe("");
+		expect(stripMentions("<<@1>@&2>")).toBe("");
+	});
+});
+
+describe("truncate", () => {
+	it("keeps text that fits, and cuts the rest to the length with an ellipsis", () => {
+		expect(truncate("abc", 3)).toBe("abc");
+		expect(truncate("abcd", 3)).toBe("ab…");
 	});
 });
