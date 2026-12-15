@@ -596,7 +596,8 @@ describe("quickrank / rank", () => {
 		// marker: something the bot does answer, then check nothing else happened
 		t.discord.userSends(s.channel, s.member, "ip!test");
 		await t.discord.waitForBotMessage(s.channel, { after: start });
-		await sleep(300);
+		// the reactions are handled too
+		await t.discord.eventsHandled();
 		expect(
 			t.discord
 				.callsSince(start, (c) => c.method !== "GET")
@@ -893,7 +894,8 @@ describe("quickrank / rank", () => {
 			t.discord.userReacts(own, s.owner, emoji);
 			t.discord.userSends(s.channel, s.member, "ip!test");
 			await t.discord.waitForBotMessage(s.channel, { after: start });
-			await sleep(300);
+			// the reactions are handled too
+			await t.discord.eventsHandled();
 			expect(
 				t.discord
 					.callsSince(start, (c) => c.method !== "GET")
@@ -928,7 +930,8 @@ describe("quickrank / rank", () => {
 			t.discord.userReacts(target, s.owner, theirs);
 			t.discord.userSends(s.channel, s.member, "ip!test");
 			await t.discord.waitForBotMessage(s.channel, { after: start });
-			await sleep(300);
+			// the reactions are handled too
+			await t.discord.eventsHandled();
 			expect(
 				t.discord
 					.callsSince(start, (c) => c.method !== "GET")
@@ -989,7 +992,8 @@ describe("quickrank / rank", () => {
 			t.discord.userReacts(target, s.owner, other);
 			t.discord.userSends(s.channel, s.member, "ip!test");
 			await t.discord.waitForBotMessage(s.channel, { after: start });
-			await sleep(300);
+			// the reactions are handled too
+			await t.discord.eventsHandled();
 			expect(
 				t.discord
 					.callsSince(start, (c) => c.method !== "GET")
@@ -1053,7 +1057,8 @@ describe("quickrank / rank", () => {
 			const answer = await t.discord.waitForBotMessage(s.channel, {
 				after: start,
 			});
-			await sleep(500);
+			// every reaction's hook has finished
+			await t.discord.eventsHandled();
 			// one ranking: one ✅ and one announcement. The second emoji may or may not
 			// have joined it (whether it came before the collector started), so it gives
 			// SUB-10, perhaps SUB-15, each once.

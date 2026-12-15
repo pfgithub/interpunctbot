@@ -58,6 +58,7 @@ import { Rest } from "./fake-discord/rest.ts";
 import { Interactions } from "./fake-discord/interactions.ts";
 import { Actions } from "./fake-discord/actions.ts";
 import {
+	EventHandling,
 	MessageHandling,
 	waitForBotMessage,
 	waitForCall,
@@ -178,7 +179,13 @@ export class FakeDiscord extends EventEmitter {
 	private readonly handling: MessageHandling = new MessageHandling(
 		(channelId) => this.gateway.messageCreatePending(channelId),
 	);
-	private readonly gateway: Gateway = new Gateway(this, this.handling);
+	/** Other gateway events delivered to the bot and not yet handled, for eventsHandled(). */
+	private readonly events = new EventHandling();
+	private readonly gateway: Gateway = new Gateway(
+		this,
+		this.handling,
+		this.events,
+	);
 	private readonly rest = new Rest(this);
 	private readonly interactions = new Interactions(this);
 	private readonly actions = new Actions(this);
@@ -666,6 +673,21 @@ export class FakeDiscord extends EventEmitter {
 	 */
 	barrier(channel: { id: string }, timeout = 10_000): Promise<void> {
 		return this.handling.barrier(channel, timeout);
+	}
+
+	/** The bot finished handling a gateway event (its gatewayEventHandled event). */
+	gatewayEventHandled(seq: number): void {
+		this.events.handled(seq);
+	}
+	/**
+	 * Waits until the bot has handled every gateway event other than MESSAGE_CREATE
+	 * dispatched so far (a role, channel, member or reaction change): their handlers have run
+	 * and the work they started in the background has finished. Instead of a sleep after
+	 * such a change. Messages have barrier().
+	 */
+	eventsHandled(timeout = 10_000): Promise<void> {
+		this.gateway.flush();
+		return this.events.settled(timeout);
 	}
 
 	// ---------------------------------------------------------------- gateway (fake-discord/gateway.ts)
