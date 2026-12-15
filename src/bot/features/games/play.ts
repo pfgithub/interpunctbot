@@ -6,6 +6,7 @@
 //
 // The games' own text commands (`ip!tictactoe`, commands.ts) start them the same way.
 
+import { missingPermission } from "./shared/permissions";
 import { OTHER_KINDS } from "./shared/kinds";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
@@ -15,7 +16,6 @@ import {
 	container,
 	denial,
 	element,
-	docsUrl,
 	fail,
 	layout,
 	md,
@@ -118,27 +118,6 @@ function twoPlayer<S>(
 	};
 }
 
-/**
- * The refusal when the bot lacks `perm` in the channel (only in a server, where the bot's
- * permissions are known); `what` names it, `page` is the game's help page.
- */
-function missingPermission(
-	ctx: Ctx,
-	perm: bigint,
-	what: string,
-	page: { game: string; path: string },
-): Response | undefined {
-	const perms = ctx.guild
-		? ctx.guilds.botPermissionsFor(ctx.channelId)
-		: undefined;
-	if (perms === undefined || (perms & perm) !== 0n) return undefined;
-	return fail(
-		raw(
-			`I need permission to \`${what}\` here to play ${page.game}\n> ${docsUrl(page.path)}`,
-		),
-	);
-}
-
 /** Every game /play offers, by its id (its text command's name), in the picker's order. */
 const GAMES = {
 	tictactoe: twoPlayer(
@@ -208,9 +187,11 @@ const GAMES = {
 		players: "one",
 		fun: true,
 		launch: async (ctx) =>
-			missingPermission(ctx, P.UseExternalEmojis, "use external emojis", {
-				game: "goi",
-				path: gettingOverItCommand.docs.path,
+			missingPermission(ctx, {
+				flag: P.UseExternalEmojis,
+				permission: "use external emojis",
+				toDo: "play goi",
+				helpPath: gettingOverItCommand.docs.path,
 			}) ??
 			(await posted(
 				ctx,

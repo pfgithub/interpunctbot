@@ -243,8 +243,8 @@ export type Stage<S> =
 export const over = <S>(): GameUpdate<S> => refuse("This game is over.");
 
 /** The answer to a button this state of the game doesn't have. */
-export const unsupported = <S>(name: string): GameUpdate<S> =>
-	refuse("Error! Unsupported " + name);
+export const unsupported = <S>(): GameUpdate<S> =>
+	refuse("That button doesn't do anything in this game.");
 
 /** The lobby's and a canceled game's message; undefined once the game has started. */
 export function stageView<S>(
@@ -280,7 +280,7 @@ export async function stagePress<S>(
 				state,
 				seat: stage.seat,
 				name,
-			})) ?? unsupported(name)
+			})) ?? unsupported()
 		);
 	if (stage.is === "canceled") return refuse("This game was not started.");
 	if (stage.is === "over" && name === REMATCH.name)
@@ -313,6 +313,8 @@ export function turnOf<S>(
 ): GameUpdate<S> | undefined {
 	if (by === turn) return undefined;
 	return refuse(
-		players.includes(by) ? "It's not your turn" : "You're not in this game",
+		players.includes(by)
+			? "It's not your turn."
+			: "You're not in this game.",
 	);
 }

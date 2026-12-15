@@ -34,7 +34,7 @@ import {
 	type Response,
 } from "../../framework";
 import { code } from "../../framework/naming";
-import { panelCommand } from "./panel";
+import { savedRepliesCommand } from "./panel";
 import { saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
 import { typedName } from "./texts";
@@ -133,7 +133,7 @@ export const saveRoute = route({
 			name,
 			typed: ctx.input?.text("text") ?? "",
 		});
-		const editWith = (await callOf(ctx, panelCommand)).markdown;
+		const editWith = (await callOf(ctx, savedRepliesCommand)).markdown;
 		const why = whyNot(outcome, name, editWith);
 		if (why) return warn(why);
 		const prefix = await ctx.guild.settings.loadPrefix();
@@ -177,7 +177,7 @@ export const answerAction = messageAction({
 		const replies = await repliesOf(ctx.guild.id);
 		if (!replies.length)
 			return fail(
-				`This server has no saved replies. Add them with ${(await callOf(ctx, panelCommand)).markdown}.`,
+				`This server has no saved replies. Add them with ${(await callOf(ctx, savedRepliesCommand)).markdown}.`,
 			);
 		const prefix = await ctx.guild.settings.loadPrefix();
 		const quoted = snippet(m.content);

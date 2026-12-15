@@ -11,6 +11,7 @@ import {
 	type Command,
 	type Feature,
 	defer,
+	fail,
 	md,
 	raw,
 	reply,
@@ -97,7 +98,7 @@ const stylesCommand: Command = command({
 		if (!topic) return list(ctx);
 		if (error) {
 			if (topic !== "errors")
-				return reply(raw("Only the errors topic takes an error kind."));
+				return fail("Only the errors topic takes an error kind.");
 			return errorSample(ctx, error);
 		}
 		// typing while the samples are posted; the topic's own answer comes last

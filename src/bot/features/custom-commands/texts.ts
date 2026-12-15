@@ -53,6 +53,4 @@ export const listTexts = {
 		`There is no list named ${listName}. See a list of lists using ${list}.` +
 		moreInfo,
 	removed: (listName: string): string => `List ${listName} removed.`,
-	notInDms:
-		"This command cannot be used in PMs!\n> **Support Server**: <https://interpunct.info/support>\n> **About this Error**: <https://interpunct.info/command-cannot-be-used-in-pms>",
 };

@@ -1,5 +1,6 @@
 // Paper soccer as a button game (rules.ts has the rules and the board).
 
+import { resultLine } from "../shared/game-over";
 import { GAVE_UP_REASON } from "../shared/game";
 import { GAME_KINDS } from "../shared/kinds";
 import { gameButton, rulesButton, giveUpButton } from "../shared/buttons";
@@ -22,7 +23,7 @@ function rulesText(state: rules.PaperSoccer | undefined): string {
 	);
 	const text = lines.join("\n");
 	if (!state?.over) return text;
-	return `${text}\n\nThis game is over. <@${state.players[state.turn]!.id}> won! (${state.over.reason})`;
+	return `${text}\n\n${resultLine(state.players[state.turn]!.id, state.over.reason)}`;
 }
 
 export const [paperSoccer, paperSoccerLobby] = boardGame({

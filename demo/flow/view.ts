@@ -3,6 +3,9 @@
 // The browser loads this file as it is (types stripped, no bundling), so Discord's numbers
 // are written here rather than imported from discord-api-types.
 
+/** The bot's name as the demo draws it where no bot user is at hand (the editor, dialogs). */
+export const BOT_NAME = "inter·punct";
+
 /** A component as Discord sends it (only the fields the demo reads). */
 export type Component = {
 	type: number;
@@ -308,4 +311,56 @@ export function messageTranscript(m: ViewMessage, names: Names): string {
 	return [head, ...body.flatMap((b) => b.split("\n").map((l) => "  " + l))]
 		.join("\n")
 		.replace(/\s+$/gm, "");
+}
+
+/**
+ * A flow text's templates as the user would type them and the transcript shows them:
+ * `{#welcome}` is #welcome, `{member}` @member, `{member.id}` their id.
+ */
+export function typed(text: string, names: Names = {}): string {
+	const idOf = (kind: string, name: string) =>
+		Object.entries(names).find(
+			([, n]) => n.kind === kind && n.name === name,
+		)?.[0];
+	return text.replace(
+		/\{([#@]?)([^{}]+?)(\.id)?\}|\{:(\w+):\}/g,
+		(all, sigil: string, name: string, id: string, emoji: string) => {
+			if (emoji) return `:${emoji}:`;
+			const kind =
+				sigil === "#" ? "channel" : sigil === "@" ? "role" : "user";
+			if (id) return idOf(kind, name) ?? all;
+			if (sigil) return sigil + name;
+			return idOf("user", name) ? `@${name}` : all;
+		},
+	);
+}
+
+/**
+ * The message a step acts on: from `list` (newest first), the ones `ref` names (who sent
+ * it, text it shows, its place from the newest), then the newest that `has` what the step
+ * needs, or the one at `ref.last` if it has it. The runner and the demo's animation both
+ * pick with this.
+ */
+export function pickMessage<M>(
+	list: readonly M[],
+	viewOf: (m: M) => ViewMessage,
+	ref: { from?: string; contains?: string; last?: number } | undefined,
+	has: (m: ViewMessage) => boolean,
+	names: Names,
+): M | undefined {
+	const matching = list.filter((m) => {
+		const v = viewOf(m);
+		if (ref?.from === "bot" && !v.author.bot) return false;
+		if (ref?.from && ref.from !== "bot" && v.author.name !== ref.from)
+			return false;
+		return (
+			!ref?.contains ||
+			messageTranscript(v, names).includes(typed(ref.contains, names))
+		);
+	});
+	const m =
+		ref?.last !== undefined
+			? matching[ref.last - 1]
+			: matching.find((x) => has(viewOf(x)));
+	return m !== undefined && has(viewOf(m)) ? m : undefined;
 }

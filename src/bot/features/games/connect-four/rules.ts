@@ -8,6 +8,7 @@ import {
 	setTile,
 	tileAt,
 } from "../shared/grid";
+import { resultLine } from "../shared/game-over";
 import { type BoardRules, type Move, type Player } from "../shared/board-rules";
 import { emoji } from "../../../framework";
 
@@ -75,8 +76,8 @@ const isFull = (state: Connect4) => landings(state).length === 0;
 function statusLine(state: Connect4): string {
 	const status = state.status;
 	if (status.s === "winner")
-		return `<@${status.winner.id}> won! (${status.reason})`;
-	if (status.s === "tie") return "Tie";
+		return resultLine(status.winner.id, status.reason);
+	if (status.s === "tie") return resultLine(undefined);
 	return `<@${state.players[state.turn].id}>'s turn (${tileset[state.turn]})`;
 }
 

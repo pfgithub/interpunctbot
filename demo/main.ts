@@ -124,11 +124,12 @@ async function runDemo(): Promise<void> {
 		const { root, commit } = prepared;
 		const shown = ref === WORKING_TREE ? commit : `${ref} (${commit})`;
 		if (uxSamples) {
-			// one build, two bots: the right one is given the samples
-			sides.push({ label: "before", ref: shown, root });
+			// one build, two bots: the right one is given the samples. Neither is "before"
+			// or "after" (both are this checkout), so each is named for what it runs.
+			sides.push({ label: "as it is", ref: shown, root });
 			sides.push({
-				label: "after",
-				ref: `${shown}, UX samples`,
+				label: "UX samples",
+				ref: shown,
 				root,
 				extraFeatures: ["uxSamples"],
 			});

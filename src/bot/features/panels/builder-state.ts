@@ -30,11 +30,34 @@ export type State = {
 	/** what the last press did, under the preview */
 	note?: string;
 	emojis: Emoji[];
-	/** saved panels of the old editor: "g" the server's, "u" the member's own */
-	saved: { owner: "g" | "u"; name: string }[];
+	/** saved panels of the old editor */
+	saved: SavedPanelRef[];
 	/** opened from /settings: a way back to it */
 	settings?: true;
 };
+
+/**
+ * Whose a saved panel of the old editor is: the server's or the member's own. Stored as
+ * "g" and "u" in the builder's state and in its select's values, so posted builders keep
+ * working.
+ */
+export const SERVER_PANEL = "g";
+export const MEMBER_PANEL = "u";
+export type SavedPanelRef = {
+	owner: typeof SERVER_PANEL | typeof MEMBER_PANEL;
+	name: string;
+};
+
+/** A saved panel as the builder's select carries it: "<owner>:<name>". */
+export const savedPanelValue = (p: SavedPanelRef): string =>
+	`${p.owner}:${p.name}`;
+
+/** The saved panel a select value names; undefined for anything else. */
+export function readSavedPanelValue(value: string): SavedPanelRef | undefined {
+	const [owner, ...rest] = value.split(":");
+	if (owner !== SERVER_PANEL && owner !== MEMBER_PANEL) return undefined;
+	return { owner, name: rest.join(":") };
+}
 
 export type Msg =
 	| { t: "text" }
