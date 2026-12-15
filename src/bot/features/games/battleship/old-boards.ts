@@ -4,13 +4,7 @@
 
 import { OTHER_KINDS } from "../shared/kinds";
 import { element } from "../../../framework";
-import {
-	tileAt,
-	drawGrid,
-	createGrid,
-	range,
-	type Grid,
-} from "../shared/grid";
+import { tileAt, drawGrid, createGrid, range, type Grid } from "../shared/grid";
 import {
 	GAME_USAGE_KEY,
 	buttonNameCodec,
