@@ -11,6 +11,7 @@ import {
 	raw,
 	reply,
 } from "../../framework";
+import { sleep } from "../../../lib/sleep";
 import { hiddenDocs } from "./hidden-docs";
 import { restartMarkerPath, writeRestartMarker } from "./restart";
 import { saveAutodeleteLimit } from "./storage";
@@ -73,7 +74,7 @@ const warnEventually = command({
 	requires: funOn,
 	run: () =>
 		defer("public", async () => {
-			await new Promise((r) => setTimeout(r, 5000));
+			await sleep(5000);
 			return reply(raw("warning"), { tone: "warning" });
 		}),
 });

@@ -16,6 +16,7 @@ import {
 	UnfurledMediaItemContentScanMetadataFlags as ScanFlags,
 	type APIAttachment,
 } from "discord-api-types/v10";
+import { sleep } from "../../../lib/sleep";
 import { logger } from "../../../observability/log";
 import type { Bot } from "../../app";
 import {
@@ -303,7 +304,7 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 	): Promise<string[]> {
 		const sent: Sent[] = [];
 		for (const p of posts) sent.push(await p());
-		await new Promise((r) => setTimeout(r, 4000));
+		await sleep(4000);
 		const lines: string[] = [];
 		for (const s of sent) {
 			if ("error" in s) {
