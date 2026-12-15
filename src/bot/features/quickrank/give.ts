@@ -18,7 +18,6 @@ import { logger } from "../../../observability/log";
 import {
 	button,
 	callOf,
-	canManageRole,
 	container,
 	durationFromText,
 	element,
@@ -49,41 +48,31 @@ import {
 	cantGive,
 	giveRoles,
 	giverOf,
-	rankerRights,
+	loadRanker,
+	mayGive,
+	type Ranker,
 	rolesToGive,
 	splitByHas,
 } from "./grant";
 import { quickrankCommand } from "./panel";
 import { ranksOf, roleMentions, type Rank } from "./ranks";
-import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import type { GuildId, RoleId } from "../../../lib/snowflake";
 
 const log = logger("quickrank");
-
-type Ranking = {
-	guildId: GuildId;
-	config: QuickrankConfig;
-	isManager: boolean;
-};
 
 const CANT_RANK =
 	"You need the **Manage Roles** permission or the quickrank role to give ranks.";
 
 /** Whether the ctx's user may give ranks at all (Manage Roles or the quickrank role). */
-async function ranking(ctx: Ctx): Promise<Ranking | undefined> {
-	const guildId = ctx.guild?.id;
-	if (!guildId) return undefined;
-	const config = await loadQuickrankConfig(guildId);
-	const rights = rankerRights(ctx.guilds, guildId, config, ctx.user);
-	return rights && { guildId, config, isManager: rights.isManager };
-}
+const ranking = (ctx: Ctx): Promise<Ranker | undefined> =>
+	ctx.guild ? loadRanker(ctx, ctx.guild.id) : Promise.resolve(undefined);
 
 /** The ranks the ctx's user may give, highest first. */
-function ranksFor(ctx: Ctx, r: Ranking): Rank[] {
+function ranksFor(ctx: Ctx, r: Ranker): Rank[] {
 	return ranksOf(ctx.guilds, r.guildId, r.config).filter(
 		(rank) =>
 			!!ctx.guilds.role(r.guildId, rank.role) &&
-			(r.isManager || canManageRole(ctx, rank.role, "runner") === true),
+			mayGive(ctx, r, rank.role),
 	);
 }
 
@@ -255,7 +244,7 @@ async function authorMember(ctx: GuildCtx, m: FetchedMessage) {
 /** The panel's state for a member's message, before anything is given. */
 async function initialState(
 	ctx: GuildCtx,
-	r: Ranking,
+	r: Ranker,
 	ranks: Rank[],
 	m: FetchedMessage,
 	memberRoles: readonly RoleId[],
