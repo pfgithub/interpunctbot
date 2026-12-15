@@ -53,15 +53,12 @@ export type RestProxyOptions = {
 	interactions?: InteractionTracker;
 };
 
-/** The class of a refusal (the REFUSED_HEADER the bot counts, ./protocol.ts). */
-function refusalClass(reason: string): RestRefusal {
-	if (reason === "route not allowed") return "route";
-	if (reason === "rate cap") return "rate";
-	if (reason.includes("allowed_mentions")) return "mention";
-	return "body";
-}
-
-function refuse(res: http.ServerResponse, reason: string): void {
+/** A 403 with the refusal's class in REFUSED_HEADER (the bot counts them, ./protocol.ts). */
+function refuse(
+	res: http.ServerResponse,
+	cls: RestRefusal,
+	reason: string,
+): void {
 	const body = JSON.stringify({
 		message: `interpunct-edge: refused (${reason})`,
 		code: 0,
@@ -69,7 +66,7 @@ function refuse(res: http.ServerResponse, reason: string): void {
 	res.writeHead(403, {
 		"content-type": "application/json",
 		"content-length": Buffer.byteLength(body),
-		[REFUSED_HEADER]: refusalClass(reason),
+		[REFUSED_HEADER]: cls,
 	});
 	res.end(body);
 }
@@ -137,15 +134,18 @@ export function createRestProxy(opts: RestProxyOptions): {
 	server: http.Server;
 } {
 	const log = opts.log ?? ((line) => logger.info(line));
-	const count = (
+	/** Refuses the request: counts it, logs it and answers 403. `m`: the route, or the path shown when none matched. */
+	const reject = (
+		res: http.ServerResponse,
+		cls: RestRefusal,
 		reason: string,
 		m: MatchedRoute | string,
 		method: string,
 	) => {
 		const key = `${reason}: ${method} ${typeof m === "string" ? m : m.route.template}`;
-		metrics.refused.inc({ reason: refusalClass(reason) });
+		metrics.refused.inc({ reason: cls });
 		metrics.refusedRoutes.inc({
-			reason: refusalClass(reason),
+			reason: cls,
 			method: typeof m === "string" ? "_unmatched" : method,
 			route: typeof m === "string" ? "_unmatched" : m.route.template,
 		});
@@ -154,6 +154,7 @@ export function createRestProxy(opts: RestProxyOptions): {
 		if (typeof m !== "string" && m.route.template === CALLBACK_ROUTE)
 			// the callback route has an :interaction param
 			opts.interactions?.refused(m.params.interaction!);
+		refuse(res, cls, reason);
 	};
 
 	const server = http.createServer((req, res) => {
@@ -199,9 +200,8 @@ export function createRestProxy(opts: RestProxyOptions): {
 									: seg,
 							)
 							.join("/");
-			count("route not allowed", shown, method);
 			req.resume();
-			return refuse(res, "route not allowed");
+			return reject(res, "route", "route not allowed", shown, method);
 		}
 
 		// body
@@ -210,8 +210,7 @@ export function createRestProxy(opts: RestProxyOptions): {
 		for await (const c of req) {
 			size += (c as Buffer).length;
 			if (size > MAX_BODY) {
-				count("body too large", m, method);
-				return refuse(res, "body too large");
+				return reject(res, "body", "body too large", m, method);
 			}
 			chunks.push(c as Buffer);
 		}
@@ -222,8 +221,7 @@ export function createRestProxy(opts: RestProxyOptions): {
 
 		const capReason = opts.policy.checkCap(m);
 		if (capReason) {
-			count(capReason, m, method);
-			return refuse(res, capReason);
+			return reject(res, "rate", capReason, m, method);
 		}
 
 		const isCallback = m.route.template === CALLBACK_ROUTE;
@@ -248,24 +246,27 @@ export function createRestProxy(opts: RestProxyOptions): {
 				try {
 					payload = JSON.parse(body.toString("utf8"));
 				} catch {
-					count("bad json", m, method);
-					return refuse(res, "bad json");
+					return reject(res, "body", "bad json", m, method);
 				}
 				body = Buffer.from(JSON.stringify(edit(payload)), "utf8");
 			} else if (contentType.includes("multipart/form-data")) {
 				const rewritten = rewriteMultipart(body, contentType, edit);
 				if (!rewritten) {
-					count("bad multipart", m, method);
-					return refuse(res, "bad multipart");
+					return reject(res, "body", "bad multipart", m, method);
 				}
 				body = rewritten;
 			} else {
-				count("unexpected content type", m, method);
-				return refuse(res, "unexpected content type");
+				return reject(
+					res,
+					"body",
+					"unexpected content type",
+					m,
+					method,
+				);
 			}
 			if (refusal) {
-				count(refusal, m, method);
-				return refuse(res, refusal);
+				// the mention rules (policy.checkMessage)
+				return reject(res, "mention", refusal, m, method);
 			}
 		}
 
