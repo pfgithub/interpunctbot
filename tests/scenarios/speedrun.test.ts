@@ -437,6 +437,27 @@ describe("speedrun", () => {
 		});
 	});
 
+	it("KNOWN BUG: speedrun rules as plain text runs the footer into the rules", async () => {
+		const s = setup({
+			botPermissions:
+				Perm.ViewChannel | Perm.SendMessages | Perm.ReadMessageHistory,
+		});
+		s.guild.setRolePermissions(
+			s.guild.everyone,
+			DEFAULT_EVERYONE & ~Perm.EmbedLinks,
+		);
+		await setGame(s);
+		expect(await run_(s.general, s.member, "ip!speedrun rules"))
+			.toMatchInlineSnapshot(`
+			[
+			  "<@<user:member>>, https://www.speedrun.com/celeste#Any
+			**Any%**
+
+			Timing starts on file select.Took N ms",
+			]
+		`);
+	});
+
 	it("speedrun rules", async () => {
 		const s = setup();
 		await setGame(s);
