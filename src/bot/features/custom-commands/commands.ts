@@ -7,9 +7,7 @@ import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
 import {
 	inServer,
 	arg,
-	callOf,
 	command,
-	type CallArgs,
 	type Command,
 	escapeNoPings,
 	fail,
@@ -30,15 +28,6 @@ const builtIn =
 	"That command is already built into interpunct bot. Pick a different name.";
 
 const success = (text: string) => reply(raw(text), { tone: "success" });
-
-/** A call to one of these commands as the reader types it (callOf), as markdown. */
-async function call(
-	ctx: GuildCtx,
-	cmd: Command,
-	args?: CallArgs,
-): Promise<string> {
-	return (await callOf(ctx, cmd, args)).markdown;
-}
 
 const REPLIES_IN_THE_PANEL: MovedTo = async (ctx) =>
 	`Saved replies are added and changed in one place now: ${await callMarkdown(ctx, panelCommand)}, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).`;
@@ -96,7 +85,7 @@ const remove: Command = command({
 				raw(
 					listTexts.noCommandToRemove(
 						typed,
-						await call(ctx, listCommands),
+						await callMarkdown(ctx, listCommands),
 					),
 				),
 			);
@@ -127,7 +116,7 @@ const listCommands: Command = command({
 			raw(
 				listTexts.allCommands(
 					await loadCustomCommands(ctx.guild.id),
-					await call(ctx, listsAdd),
+					await callMarkdown(ctx, listsAdd),
 				),
 			),
 		);
@@ -149,7 +138,7 @@ async function addOrEditList(
 	const prefix = await guild.settings.loadPrefix();
 	const [first, ...rest] = argText.split(" ");
 	const pastebinUrl = rest.join(" ").trim();
-	const addCall = (list: string) => call(ctx, listsAdd, { list });
+	const addCall = (list: string) => callMarkdown(ctx, listsAdd, { list });
 	if (!first)
 		return fail(
 			raw(
@@ -181,10 +170,10 @@ async function addOrEditList(
 		return fail(
 			raw(
 				listTexts.nameTaken(listName, {
-					edit: await call(ctx, listsEdit, {
+					edit: await callMarkdown(ctx, listsEdit, {
 						list: `${listName} ${pastebinUrl}`,
 					}),
-					remove: await call(ctx, remove, { name: listName }),
+					remove: await callMarkdown(ctx, remove, { name: listName }),
 				}),
 			),
 		);
