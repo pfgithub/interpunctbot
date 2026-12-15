@@ -14,10 +14,10 @@ export const pages: DocsPage[] = [
 Saved replies are your own text commands, like {Code|rules} or {Code|faq}, that reply with a text you write. Quote lists are custom commands that reply with a random quote from a list on pastebin.com.
 
 {Heading|Set it up}
-1. Open {Command|command} and press **Add a reply**: give it a name, like rules, and its text, several lines if you like. Or save a good answer you already wrote: right-click it, then Apps → interpunct → Save as a saved reply.
+1. Open {Command|command} and press {Bold|Add a reply}: give it a name, like rules, and its text, several lines if you like. Or save a good answer you already wrote: right-click it, then Apps → interpunct → Save as a saved reply.
 2. Anyone can now use it as a text command: your server's prefix, then {Code|rules}. Saved replies have no slash form.
 3. To answer someone with it, right-click their message, then Apps → interpunct → Answer with a saved reply: the answer is a reply to their message, so they're notified.
-4. To change or delete one, press **Edit** on it in {Command|command}.
+4. To change or delete one, press {Bold|Edit} on it in {Command|command}.
 
 {Heading|Commands}
 {CmdSummary|command}
