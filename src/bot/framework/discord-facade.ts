@@ -20,6 +20,7 @@ import type {
 	GuildEmoji,
 } from "./context";
 import type { SensitivePictures } from "./sensitive";
+import type { Overwrite } from "../../transport/guilds";
 import { stripPosition, wireMentions } from "./message";
 import { wireView, wireViewFiles } from "./view";
 
@@ -38,6 +39,23 @@ function userOf(cdn: DiscordRest["cdn"], u: d.APIUser): DiscordUser {
 				),
 	};
 }
+
+/** A permission overwrite as Discord's JSON: its bits as decimal strings. */
+function wireOverwrite(o: Overwrite): d.RESTAPIChannelPatchOverwrite {
+	return {
+		id: o.id,
+		type: o.type,
+		allow: String(o.allow),
+		deny: String(o.deny),
+	};
+}
+
+/** What fetching a message the bot can't see (any more) answers. */
+const GONE_MESSAGE: ReadonlySet<unknown> = new Set([
+	d.RESTJSONErrorCodes.UnknownChannel,
+	d.RESTJSONErrorCodes.UnknownMessage,
+	d.RESTJSONErrorCodes.MissingAccess,
+]);
 
 function guildEmoji(e: d.APIEmoji): GuildEmoji {
 	return {
@@ -140,16 +158,7 @@ export function createDiscordFacade(
 				};
 			} catch (e) {
 				// Unknown Channel, Unknown Message, Missing Access
-				if (
-					(
-						[
-							d.RESTJSONErrorCodes.UnknownChannel,
-							d.RESTJSONErrorCodes.UnknownMessage,
-							d.RESTJSONErrorCodes.MissingAccess,
-						] as number[]
-					).includes(discordErrorCode(e) ?? 0)
-				)
-					return undefined;
+				if (GONE_MESSAGE.has(discordErrorCode(e))) return undefined;
 				throw e;
 			}
 		},
@@ -236,12 +245,7 @@ export function createDiscordFacade(
 					type: c.type,
 					parent_id: c.parentId,
 					topic: c.topic,
-					permission_overwrites: c.overwrites?.map((o) => ({
-						id: o.id,
-						type: o.type,
-						allow: String(o.allow),
-						deny: String(o.deny),
-					})),
+					permission_overwrites: c.overwrites?.map(wireOverwrite),
 				},
 			});
 			return { id: created.id as ChannelId };
@@ -273,12 +277,8 @@ export function createDiscordFacade(
 					...edit,
 					...(overwrites
 						? {
-								permission_overwrites: overwrites.map((o) => ({
-									id: o.id,
-									type: o.type,
-									allow: String(o.allow),
-									deny: String(o.deny),
-								})),
+								permission_overwrites:
+									overwrites.map(wireOverwrite),
 							}
 						: {}),
 				},
