@@ -46,7 +46,7 @@ import { discordErrorCode } from "../lib/discord-errors";
 import { startStats } from "../observability/db-stats";
 import { ProcessStats } from "../observability/stats-ipc";
 import { UsageCounts } from "../observability/command-usage";
-import { logger, setLogProcess } from "../observability/log";
+import { logger } from "../observability/log";
 import * as metrics from "../observability/metrics";
 import { globalConfig, loadConfig } from "../config";
 import { statePath } from "../paths";
@@ -215,7 +215,6 @@ export function startBot(bot: Bot): void {
 	});
 	// Prometheus metrics (src/observability/metrics.ts): with INTERPUNCT_METRICS_PORT set, bot process N
 	// serves /metrics on 127.0.0.1:(port + N).
-	setLogProcess(String(processIndex()));
 	metrics.startMetrics({ processIndex: processIndex(), gateway });
 	if (env.heartbeat) startHeartbeat(bot);
 
