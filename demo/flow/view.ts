@@ -176,11 +176,8 @@ export function allComponents(list: Component[]): Component[] {
 
 /** A button's text: its label, or its emoji. */
 export function buttonText(b: Component): string {
-	const emoji = b.emoji
-		? b.emoji.id
-			? `:${b.emoji.name}:`
-			: (b.emoji.name ?? "")
-		: "";
+	// a custom emoji shows as :name:, a unicode one as itself
+	const emoji = b.emoji?.id ? `:${b.emoji.name}:` : (b.emoji?.name ?? "");
 	return [emoji, b.label ?? ""].filter((x) => x).join(" ");
 }
 
@@ -313,6 +310,12 @@ export function messageTranscript(m: ViewMessage, names: Names): string {
 		.replace(/\s+$/gm, "");
 }
 
+/** What a template's sigil names: `{#x}` a channel, `{@x}` a role, `{x}` a user. */
+const SIGIL_KINDS = new Map([
+	["#", "channel"],
+	["@", "role"],
+]);
+
 /**
  * A flow text's templates as the user would type them and the transcript shows them:
  * `{#welcome}` is #welcome, `{member}` @member, `{member.id}` their id.
@@ -326,8 +329,7 @@ export function typed(text: string, names: Names = {}): string {
 		/\{([#@]?)([^{}]+?)(\.id)?\}|\{:(\w+):\}/g,
 		(all, sigil: string, name: string, id: string, emoji: string) => {
 			if (emoji) return `:${emoji}:`;
-			const kind =
-				sigil === "#" ? "channel" : sigil === "@" ? "role" : "user";
+			const kind = SIGIL_KINDS.get(sigil) ?? "user";
 			if (id) return idOf(kind, name) ?? all;
 			if (sigil) return sigil + name;
 			return idOf("user", name) ? `@${name}` : all;

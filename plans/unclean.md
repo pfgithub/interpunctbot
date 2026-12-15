@@ -194,6 +194,25 @@ D's share (framework, docs, the bot's own files, tests/harness, tests/unit, test
     - `tests/harness/helpers.ts` and `tests/unit/framework/helpers.ts` are grab-bag names.
     - The fixture's `fwtest fancyfail` duplicates `fwtest fail`.
 
+## Left after B's second pass
+
+B read its share again in full (games, fun, styles, panels, help, demo). Fixed: trivia and
+Edit buttons read without casts, nested ternaries in the games and builder notes, paper
+soccer's steps as a table, the help panel and battleship's `move` split by kind. Left:
+
+- **Framework (D):** `FetchedButton.style` is a plain number, so `panels/posted-message.ts`
+  names the link style `5` itself. In `src/lib` (A): `Object.keys(...) as K[]` is written in
+  minesweeper, rock paper scissors and styles, where a typed `keysOf` would do.
+- **Demo:** `typed()` never turns `{:emoji:}` into `:emoji:` (pinned as a KNOWN BUG in
+  `tests/unit/demo/flow.test.ts`). `demo/ui/app.ts`, `editor/canvas.tsx`, `editor/page.ts`
+  and `render.ts` still hold about 25 nested ternaries, mostly HTML templates; the select
+  popover and other browser-only paths have no test, so split them with a browser test.
+- **Games:** battleship's `fits`/`place` take five positional parameters (a grid, x, y, a
+  direction and a ship); `play.ts` `createPlay` (109 lines), `shared/board-game.ts`
+  `boardGame` (100), trivia's `play` (100) and checkers' `movesOf` (94) are long but read
+  top-down; `fun/inspirobot.ts` casts the response body to an async iterable because the
+  DOM `ReadableStream` type doesn't declare one.
+
 # Confirmation pass
 
 Surely once all of these are fixed there will be many more code uncleanliness issues to find. This could go on forever but eventually we will reach diminishing returns, at which point it is time to stop.

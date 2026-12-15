@@ -25,7 +25,12 @@ import {
 	type Game,
 	type GameUpdate,
 } from "../shared/game";
-import { gameButton, rulesButton, giveUpButton } from "../shared/buttons";
+import {
+	gameButton,
+	rulesButton,
+	giveUpButton,
+	type ButtonStyle,
+} from "../shared/buttons";
 import {
 	finishedRows,
 	joining,
@@ -346,6 +351,21 @@ function status(s: BattleshipPlayerBoardState): string {
 		: "Your turn: go to their board to fire.";
 }
 
+/** A ship's button: green while it's being placed, grey once placed, blue until then. */
+function shipButtonStyle(
+	ship: ShipNumber,
+	{
+		picked,
+		placedShips,
+	}: {
+		picked: ShipNumber | typeof NO_SHIP;
+		placedShips: ReadonlySet<ShipNumber>;
+	},
+): ButtonStyle {
+	if (ship === picked) return "accept";
+	return placedShips.has(ship) ? "secondary" : "primary";
+}
+
 function renderBoard(s: BattleshipPlayerBoardState) {
 	const title = s.view === "mine" ? "**Your board**" : "**Their board**";
 	const content = [title, status(s), ...(s.seen.last ? [s.seen.last] : [])]
@@ -361,11 +381,10 @@ function renderBoard(s: BattleshipPlayerBoardState) {
 				gameButton(
 					buttonName(SHIP, n),
 					SHIPS[n].color.repeat(SHIPS[n].length),
-					ship === n
-						? "accept"
-						: placed(s.seen.mine).has(n)
-							? "secondary"
-							: "primary",
+					shipButtonStyle(n, {
+						picked: ship,
+						placedShips: placed(s.seen.mine),
+					}),
 					{ disabled: ship === n },
 				),
 			),
@@ -442,61 +461,73 @@ function move(
 	s: BattleshipPlayerBoardState,
 	name: string,
 ): Move {
-	const seat = s.seat;
-	const mine = game.grids[seat];
-	const { x, y } = s.crosshair;
 	const direction = pairOf(name, PUT);
-	if (direction) {
-		if (game.phase !== "placing" || game.ready[seat] || !s.placing?.ship)
-			return { error: "You can't move your ships now." };
-		if (
-			x === undefined ||
-			y === undefined ||
-			// place checks the direction
-			!place(mine, x, y, direction, s.placing.ship)
-		)
-			return { error: "That ship doesn't fit there." };
-		return game;
-	}
-	if (name === "ready") {
-		if (game.phase !== "placing" || game.ready[seat]) return undefined;
-		if (placed(mine).size !== FLEET.length)
-			return { error: "Place all five ships first." };
-		game.ready[seat] = true;
-		if (game.ready[other(seat)]) {
-			game.phase = "playing";
-			game.turn = 0;
-			game.last = "Both players are ready.";
-		}
-		return game;
-	}
-	if (name === "fire") {
-		if (game.phase !== "playing") return { error: "You can't fire now." };
-		if (game.turn !== seat) return { error: "It's not your turn." };
-		if (x === undefined || y === undefined)
-			return { error: "Pick a letter and a number first." };
-		const target = game.grids[other(seat)];
-		// the crosshair is set by the 0 to 9 buttons, inside the grid
-		if (target.tiles[y]![x]!.attacked)
-			return { error: "You already fired there." };
-		const shot = fire(target, x, y);
-		const at = `<@${game.players[seat]}> fired at ${square(x, y)}: `;
-		if (shot.result === "miss") game.last = at + "miss.";
-		else if (shot.result === "hit") game.last = at + "hit!";
-		else if (shot.result === "sunk")
-			game.last = at + `hit and sank the ${SHIPS[shot.ship].name}!`;
-		else {
-			game.last =
-				at +
-				`hit and sank the ${SHIPS[shot.ship].name}, the last ship!`;
-			game.phase = "over";
-			game.winner = { seat, reason: "Sank every ship" };
-			return game;
-		}
-		game.turn = other(seat);
-		return game;
-	}
+	if (direction) return putShip(game, s, direction);
+	if (name === "ready") return ready(game, s.seat);
+	if (name === "fire") return fireAt(game, s);
 	return undefined;
+}
+
+/** Puts the ship being placed at the crosshair, facing `direction`. */
+function putShip(
+	game: Started,
+	s: BattleshipPlayerBoardState,
+	direction: readonly [number, number],
+): Move {
+	const { x, y } = s.crosshair;
+	if (game.phase !== "placing" || game.ready[s.seat] || !s.placing?.ship)
+		return { error: "You can't move your ships now." };
+	if (
+		x === undefined ||
+		y === undefined ||
+		// place checks the direction
+		!place(game.grids[s.seat], x, y, direction, s.placing.ship)
+	)
+		return { error: "That ship doesn't fit there." };
+	return game;
+}
+
+/** The player is done placing; the game starts when both are. */
+function ready(game: Started, seat: Seat): Move {
+	if (game.phase !== "placing" || game.ready[seat]) return undefined;
+	if (placed(game.grids[seat]).size !== FLEET.length)
+		return { error: "Place all five ships first." };
+	game.ready[seat] = true;
+	if (game.ready[other(seat)]) {
+		game.phase = "playing";
+		game.turn = 0;
+		game.last = "Both players are ready.";
+	}
+	return game;
+}
+
+/** Fires at the crosshair on the other player's grid. */
+function fireAt(game: Started, s: BattleshipPlayerBoardState): Move {
+	const { seat } = s;
+	const { x, y } = s.crosshair;
+	if (game.phase !== "playing") return { error: "You can't fire now." };
+	if (game.turn !== seat) return { error: "It's not your turn." };
+	if (x === undefined || y === undefined)
+		return { error: "Pick a letter and a number first." };
+	const target = game.grids[other(seat)];
+	// the crosshair is set by the 0 to 9 buttons, inside the grid
+	if (target.tiles[y]![x]!.attacked)
+		return { error: "You already fired there." };
+	const shot = fire(target, x, y);
+	const at = `<@${game.players[seat]}> fired at ${square(x, y)}: `;
+	if (shot.result === "miss") game.last = at + "miss.";
+	else if (shot.result === "hit") game.last = at + "hit!";
+	else if (shot.result === "sunk")
+		game.last = at + `hit and sank the ${SHIPS[shot.ship].name}!`;
+	else {
+		game.last =
+			at + `hit and sank the ${SHIPS[shot.ship].name}, the last ship!`;
+		game.phase = "over";
+		game.winner = { seat, reason: "Sank every ship" };
+		return game;
+	}
+	game.turn = other(seat);
+	return game;
 }
 
 /** The board's own changes: the view, the crosshair, which ship is being placed. */

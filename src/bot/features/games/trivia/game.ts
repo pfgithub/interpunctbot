@@ -16,19 +16,33 @@ import {
 	type Ctx,
 	type Response,
 } from "../../../framework";
+import {
+	arrayOf,
+	number,
+	object,
+	string,
+	type Infer,
+} from "../../../../db/stored-json";
 import { repeatEdits } from "../../../../lib/repeat-edits";
 import { humanList } from "../../../../lib/text";
 import { gameEnded, gameStarted } from "../../../../observability/bot-metrics";
 import { triviaCommand } from "./command";
 
-type Question = {
-	category: string;
-	type: string;
-	difficulty: string;
-	question: string;
-	correct_answer: string;
-	incorrect_answers: string[];
-};
+/** A question as opentdb.com sends it (the fields this game shows). */
+const QUESTION = object({
+	category: string,
+	difficulty: string,
+	question: string,
+	correct_answer: string,
+	incorrect_answers: arrayOf(string),
+});
+type Question = Infer<typeof QUESTION>;
+
+/** opentdb.com's answer: `response_code` 0 and one question, or another code and none. */
+const RESPONSE = object(
+	{ response_code: number },
+	{ results: arrayOf(QUESTION) },
+);
 
 /** the trivia help page, linked from the permission errors */
 const HELP_PATH = triviaCommand.docs.path;
@@ -64,18 +78,15 @@ async function fetchQuestion(): Promise<Question | undefined> {
 	});
 	// busy or down (it answers 429 when asked too often): not a bot error
 	if (!http?.ok) return undefined;
-	const res = (await http.json()) as {
-		response_code: number;
-		results?: Question[];
-	};
-	const q = res.results?.[0];
-	// out of questions, or rate limited (code 5): not a bot error
-	if (res.response_code !== 0 || !q) return undefined;
+	// an answer that isn't a question (out of questions, rate limited (code 5), or not
+	// opentdb's shape): not a bot error
+	const res = RESPONSE(await http.json(), "opentdb", []);
+	const q = res?.results?.[0];
+	if (res?.response_code !== 0 || !q) return undefined;
 	// encode=url3986: every string is percent-encoded
 	const decode = decodeURIComponent;
 	return {
 		category: decode(q.category),
-		type: decode(q.type),
 		difficulty: decode(q.difficulty),
 		question: decode(q.question),
 		correct_answer: decode(q.correct_answer),
