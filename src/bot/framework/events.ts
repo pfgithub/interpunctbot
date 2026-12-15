@@ -128,6 +128,11 @@ export type CollectorSpec = {
 
 export type Collector = {
 	end(): void;
+	/**
+	 * Ends it `ms` from now instead of when `time` or `idle` would: for a window that starts
+	 * later than the collector, e.g. once a message's reactions have been added.
+	 */
+	endIn(ms: number): void;
 	/** resolves when the collector ends */
 	readonly done: Promise<void>;
 };
@@ -165,7 +170,7 @@ export class Collectors {
 		const entry: Entry = {
 			...o,
 			seen: () => {
-				if (o.idle === undefined) return;
+				if (o.idle === undefined || fixed) return;
 				clearTimeout(timer);
 				timer = setTimeout(entry.stop, lifetime);
 			},
@@ -185,7 +190,17 @@ export class Collectors {
 			set.add(entry);
 		}
 		let timer = setTimeout(entry.stop, lifetime);
-		return { end: entry.stop, done };
+		/** endIn set the end: arrivals no longer push it back */
+		let fixed = false;
+		return {
+			end: entry.stop,
+			endIn: (ms) => {
+				fixed = true;
+				clearTimeout(timer);
+				timer = setTimeout(entry.stop, Math.min(ms, MAX_COLLECTOR_MS));
+			},
+			done,
+		};
 	}
 
 	reactionAdded(reaction: d.GatewayMessageReactionAddDispatchData): void {
