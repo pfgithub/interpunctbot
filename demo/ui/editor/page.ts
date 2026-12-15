@@ -26,7 +26,7 @@ import {
 } from "./canvas.tsx";
 import {
 	allKeys,
-	assignKeys,
+	createKeys,
 	dropSpots,
 	find,
 	isModal,
@@ -53,7 +53,8 @@ import { child, keys, valueAt, type Json } from "./paths.ts";
 
 const STORE = "components-editor";
 
-let doc: Doc = assignKeys(sampleMessage());
+const partKeys = createKeys();
+let doc: Doc = partKeys.assign(sampleMessage());
 let names: Names = {};
 /** the selected part's path ("" the message or modal itself), or null */
 let selected: string | null = null;
@@ -134,7 +135,7 @@ function sampleModal(): ModalDoc {
  * components list, or Discohook's export. A string says why it isn't one. */
 function normalise(raw: unknown): Doc | string {
 	const d = parse(raw);
-	return typeof d === "string" ? d : assignKeys(d);
+	return typeof d === "string" ? d : partKeys.assign(d);
 }
 
 function parse(raw: unknown): Doc | string {
@@ -400,7 +401,7 @@ const FIELDS: Item[] = [
 function made(item: Item, key?: string): Keyed {
 	const x = item.make();
 	if (key) x._k = key;
-	assignKeys({ components: [x as Part] });
+	partKeys.assign({ components: [x as Part] });
 	return x;
 }
 
@@ -459,7 +460,7 @@ let lastAt = 0;
 /** Records the document after a change: typing in one field within a second is one step. */
 function commit(key = ""): void {
 	// parts from the popover's fields or JSON get keys
-	assignKeys(doc);
+	partKeys.assign(doc);
 	const state = JSON.stringify(doc);
 	if (state === past[pos]) return;
 	const now = Date.now();
