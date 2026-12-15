@@ -59,15 +59,17 @@ import {
 } from "../../framework";
 import type { FetchedButton } from "../../framework/context";
 import {
-	invalidLabel,
-	invalidURL,
+	buttonStyle,
+	colorOfStyle,
+	labelProblem,
 	managesServer,
 	panelMessage,
+	urlProblem,
+	type ButtonColor,
 	type PanelButton,
 	type SavedPanel,
-	type Style,
 } from "./panel";
-import { inertButton } from "./buttons";
+import { grantedRole, inertButton } from "./buttons";
 import { loadPanel, recentPanels } from "./storage";
 
 /** The builder holds its preview too: 4 rows of 5 keep it under Discord's 40 components. */
@@ -121,11 +123,12 @@ type Msg =
 	| { t: "open"; values: string[] }
 	| { t: "settings" };
 
-const COLORS: { value: Style; label: string; style: number }[] = [
-	{ value: "secondary", label: "Grey", style: 2 },
-	{ value: "primary", label: "Blurple", style: 1 },
-	{ value: "accept", label: "Green", style: 3 },
-	{ value: "deny", label: "Red", style: 4 },
+/** The colors the menu offers, in its order. */
+const COLORS: { value: ButtonColor; label: string }[] = [
+	{ value: "secondary", label: "Grey" },
+	{ value: "primary", label: "Blurple" },
+	{ value: "accept", label: "Green" },
+	{ value: "deny", label: "Red" },
 ];
 
 const and = (items: readonly string[]) =>
@@ -150,14 +153,7 @@ function previewButton(b: PanelButton, i: number, s: State) {
 	return button<Msg>({
 		label: b.action.kind === "link" ? `🔗 ${b.label}` : b.label || "​",
 		...(emoji ? { emoji } : {}),
-		style:
-			b.action.kind === "link"
-				? "secondary"
-				: b.color === "accept"
-					? "success"
-					: b.color === "deny"
-						? "danger"
-						: b.color,
+		style: b.action.kind === "link" ? "secondary" : buttonStyle(b.color),
 		on: { t: "pick", i },
 	});
 }
@@ -770,7 +766,7 @@ export const panelBuilder = element<State, Msg, InServer>({
 				if (!fields?.has("url")) return { modal: linkForm() };
 				const label = ctx.input!.text("label").trim();
 				const url = ctx.input!.text("url").trim();
-				const bad = invalidLabel(label) ?? invalidURL(url);
+				const bad = labelProblem(label) ?? urlProblem(url);
 				if (bad) return { response: warn(bad) };
 				return {
 					state: {
@@ -804,7 +800,7 @@ export const panelBuilder = element<State, Msg, InServer>({
 				if (b?.action.kind !== "link") return {};
 				if (!fields?.has("url")) return { modal: linkForm(b) };
 				const url = ctx.input!.text("url").trim();
-				const bad = invalidURL(url);
+				const bad = urlProblem(url);
 				if (bad) return { response: warn(bad) };
 				return at({ action: { kind: "link", url } });
 			}
@@ -932,17 +928,10 @@ export const panelCommand: Command = command({
 
 // ---------------------------------------------------------------- a posted message
 
-const STYLE_COLOR: Record<number, Style> = {
-	1: "primary",
-	2: "secondary",
-	3: "accept",
-	4: "deny",
-};
-
 /** A posted button as the builder has it; undefined if it isn't a panel's. */
 function fromPosted(ctx: GuildCtx, b: FetchedButton): PanelButton | undefined {
 	const common = {
-		color: STYLE_COLOR[b.style] ?? "secondary",
+		color: colorOfStyle(b.style) ?? "secondary",
 		label: b.label ?? "",
 		// a custom emoji by its id, as the builder keeps them
 		...(b.emoji
@@ -952,7 +941,7 @@ function fromPosted(ctx: GuildCtx, b: FetchedButton): PanelButton | undefined {
 	if (b.url) return { ...common, action: { kind: "link", url: b.url } };
 	if (b.customId === inertButton.id())
 		return { ...common, action: { kind: "nothing" } };
-	const role = /^GRANTROLE\|(\d+)(?:\|\d+)?$/.exec(b.customId ?? "")?.[1];
+	const role = b.customId === undefined ? undefined : grantedRole(b.customId);
 	if (!role) return undefined;
 	return {
 		...common,
