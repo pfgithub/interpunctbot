@@ -7,6 +7,7 @@ import { backToSettings } from "../settings/back";
 import {
 	boxValue,
 	button,
+	callOf,
 	command,
 	container,
 	designHint,
@@ -219,7 +220,11 @@ export const repliesPanel = element<State, Msg, InServer>({
 			name,
 			typed: ctx.input.text("text"),
 		});
-		const why = whyNot(outcome, name);
+		const why = whyNot(
+			outcome,
+			name,
+			(await callOf(ctx, panelCommand)).markdown,
+		);
 		const next = { state: await load(ctx) };
 		return why ? { ...next, response: warn(why) } : next;
 	},

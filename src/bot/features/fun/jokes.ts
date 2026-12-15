@@ -3,6 +3,7 @@
 
 import {
 	arg,
+	callOf,
 	command,
 	docsUsage,
 	escapeNoPings,
@@ -10,6 +11,7 @@ import {
 	none,
 	raw,
 	reply,
+	type Command,
 	type Ctx,
 } from "../../framework";
 import { fun } from "./requires";
@@ -21,8 +23,8 @@ const prefixOf = async (ctx: Ctx) =>
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** A joke: a fake "command not found" that points to the other name. */
-function notFound(name: string, other: string) {
+/** A joke: a fake "command not found" that points to the other one. */
+function notFound(name: string, other: string, otherCommand: () => Command) {
 	return command({
 		name,
 		slash: false,
@@ -42,14 +44,14 @@ function notFound(name: string, other: string) {
 		run: async (ctx) =>
 			fail(
 				raw(
-					`Command \`${name}\` not found, type \`${await prefixOf(ctx)}${other}\` for a list of commands.`,
+					`Command \`${name}\` not found, type ${(await callOf(ctx, otherCommand())).markdown} for a list of commands.`,
 				),
 			),
 	});
 }
 
-export const botdev = notFound("botdev", "notdev");
-export const notdev = notFound("notdev", "botdev");
+export const botdev: Command = notFound("botdev", "notdev", () => notdev);
+export const notdev: Command = notFound("notdev", "botdev", () => botdev);
 
 export const load = command({
 	name: "load",

@@ -3,11 +3,16 @@
 // never finished, say what to use instead. None has a slash form.
 
 import { command, type Command } from "../../framework";
-import { openPanel } from "./panel";
-import { moved, removed } from "../channels/removed";
+import { openPanel, panelCommand } from "./panel";
+import {
+	callMarkdown,
+	moved,
+	removed,
+	type MovedTo,
+} from "../channels/removed";
 
-const IN_THE_PANEL =
-	"Autodelete rules are set up in one place now: `/autodelete` (or `autodelete`), then **Add a rule**, or **Edit** on a rule to change or remove it.";
+const IN_THE_PANEL: MovedTo = async (ctx) =>
+	`Autodelete rules are set up in one place now: ${await callMarkdown(ctx, panelCommand)}, then **Add a rule**, or **Edit** on a rule to change or remove it.`;
 
 const listAlias = command({
 	name: "autodelete list",

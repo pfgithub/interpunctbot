@@ -197,12 +197,12 @@ describe("autodelete (text)", () => {
 				`!autodelete add 1s channel <#${s.auto.id}>`,
 			),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, \`!autodelete add\` has a new home. Autodelete rules are set up in one place now: \`/autodelete\` (or \`autodelete\`), then **Add a rule**, or **Edit** on a rule to change or remove it."`,
+			`"<@<user:owner>>, \`!autodelete add\` has a new home. Autodelete rules are set up in one place now: \`!autodelete\`, then **Add a rule**, or **Edit** on a rule to change or remove it."`,
 		);
 		expect(
 			await say(s.config, s.owner, "!autodelete remove 1"),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, \`!autodelete remove\` has a new home. Autodelete rules are set up in one place now: \`/autodelete\` (or \`autodelete\`), then **Add a rule**, or **Edit** on a rule to change or remove it."`,
+			`"<@<user:owner>>, \`!autodelete remove\` has a new home. Autodelete rules are set up in one place now: \`!autodelete\`, then **Add a rule**, or **Edit** on a rule to change or remove it."`,
 		);
 		expect(await storedRules(s.guild.id)).toEqual([]);
 	});

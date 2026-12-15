@@ -226,20 +226,20 @@ describe("tickets", () => {
 				);
 		expect([...said]).toMatchInlineSnapshot(`
 			[
-			  "\`ip!ticket category\` has a new home. Tickets are set up in one place now: \`/ticket\` (or \`ticket\`) has every setting, posts the button members press, and opens a test ticket.",
-			  "\`ip!ticket invitation\` has a new home. Tickets are set up in one place now: \`/ticket\` (or \`ticket\`) has every setting, posts the button members press, and opens a test ticket.",
-			  "\`ip!ticket welcome\` has a new home. Tickets are set up in one place now: \`/ticket\` (or \`ticket\`) has every setting, posts the button members press, and opens a test ticket.",
-			  "\`ip!ticket ping\` has a new home. Tickets are set up in one place now: \`/ticket\` (or \`ticket\`) has every setting, posts the button members press, and opens a test ticket.",
-			  "\`ip!ticket transcripts\` has a new home. Tickets are set up in one place now: \`/ticket\` (or \`ticket\`) has every setting, posts the button members press, and opens a test ticket.",
-			  "\`ip!ticket autoclose\` has a new home. Tickets are set up in one place now: \`/ticket\` (or \`ticket\`) has every setting, posts the button members press, and opens a test ticket.",
-			  "\`ip!ticket deletetime\` has a new home. Tickets are set up in one place now: \`/ticket\` (or \`ticket\`) has every setting, posts the button members press, and opens a test ticket.",
-			  "\`ip!ticket creatorcanclose\` has a new home. Tickets are set up in one place now: \`/ticket\` (or \`ticket\`) has every setting, posts the button members press, and opens a test ticket.",
-			  "\`ip!ticket dmonclose\` has a new home. Tickets are set up in one place now: \`/ticket\` (or \`ticket\`) has every setting, posts the button members press, and opens a test ticket.",
-			  "\`ip!ticket info\` has a new home. Tickets are set up in one place now: \`/ticket\` (or \`ticket\`) has every setting, posts the button members press, and opens a test ticket.",
-			  "\`ip!ticket diagnose\` has a new home. Tickets are set up in one place now: \`/ticket\` (or \`ticket\`) has every setting, posts the button members press, and opens a test ticket.",
-			  "\`ip!ticket disable\` has a new home. Tickets are set up in one place now: \`/ticket\` (or \`ticket\`) has every setting, posts the button members press, and opens a test ticket.",
-			  "\`ip!createticketbtn\` has a new home. Tickets are set up in one place now: \`/ticket\` (or \`ticket\`) has every setting, posts the button members press, and opens a test ticket.",
-			  "\`ip!ticket logs\` has a new home. Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in \`/ticket\` instead: it copies every message and attachment sent in a ticket.",
+			  "\`ip!ticket category\` has a new home. Tickets are set up in one place now: \`ip!ticket\` has every setting, posts the button members press, and opens a test ticket.",
+			  "\`ip!ticket invitation\` has a new home. Tickets are set up in one place now: \`ip!ticket\` has every setting, posts the button members press, and opens a test ticket.",
+			  "\`ip!ticket welcome\` has a new home. Tickets are set up in one place now: \`ip!ticket\` has every setting, posts the button members press, and opens a test ticket.",
+			  "\`ip!ticket ping\` has a new home. Tickets are set up in one place now: \`ip!ticket\` has every setting, posts the button members press, and opens a test ticket.",
+			  "\`ip!ticket transcripts\` has a new home. Tickets are set up in one place now: \`ip!ticket\` has every setting, posts the button members press, and opens a test ticket.",
+			  "\`ip!ticket autoclose\` has a new home. Tickets are set up in one place now: \`ip!ticket\` has every setting, posts the button members press, and opens a test ticket.",
+			  "\`ip!ticket deletetime\` has a new home. Tickets are set up in one place now: \`ip!ticket\` has every setting, posts the button members press, and opens a test ticket.",
+			  "\`ip!ticket creatorcanclose\` has a new home. Tickets are set up in one place now: \`ip!ticket\` has every setting, posts the button members press, and opens a test ticket.",
+			  "\`ip!ticket dmonclose\` has a new home. Tickets are set up in one place now: \`ip!ticket\` has every setting, posts the button members press, and opens a test ticket.",
+			  "\`ip!ticket info\` has a new home. Tickets are set up in one place now: \`ip!ticket\` has every setting, posts the button members press, and opens a test ticket.",
+			  "\`ip!ticket diagnose\` has a new home. Tickets are set up in one place now: \`ip!ticket\` has every setting, posts the button members press, and opens a test ticket.",
+			  "\`ip!ticket disable\` has a new home. Tickets are set up in one place now: \`ip!ticket\` has every setting, posts the button members press, and opens a test ticket.",
+			  "\`ip!createticketbtn\` has a new home. Tickets are set up in one place now: \`ip!ticket\` has every setting, posts the button members press, and opens a test ticket.",
+			  "\`ip!ticket logs\` has a new home. Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in \`ip!ticket\` instead: it copies every message and attachment sent in a ticket.",
 			]
 		`);
 		expect(await stored(s)).toBeUndefined();

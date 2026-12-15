@@ -19,7 +19,8 @@ import {
 	type InServer,
 } from "../../framework";
 import { beforeCommand, code } from "../../framework/naming";
-import { moved } from "../channels/removed";
+import { callMarkdown, moved, type MovedTo } from "../channels/removed";
+import { panelCommand } from "./panel";
 import { loadCustomCommands, updateCustomCommands } from "./storage";
 import { listTexts } from "./texts";
 
@@ -39,8 +40,8 @@ async function call(
 	return (await callOf(ctx, cmd, args)).markdown;
 }
 
-const REPLIES_IN_THE_PANEL =
-	"Saved replies are added and changed in one place now: `/command` (or `command`), then **Add a reply**, or **Edit** on a reply (an empty text deletes it).";
+const REPLIES_IN_THE_PANEL: MovedTo = async (ctx) =>
+	`Saved replies are added and changed in one place now: ${await callMarkdown(ctx, panelCommand)}, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).`;
 
 // saved replies are added in /command (panel.ts)
 const add = moved("command add", REPLIES_IN_THE_PANEL);
@@ -86,7 +87,7 @@ const remove: Command = command({
 		if (typeof removed === "object")
 			return reply(
 				raw(
-					`\`${await guild.settings.getPrefix()}${removed.reply}\` is a saved reply: ${REPLIES_IN_THE_PANEL}`,
+					`${code(beforeCommand(await guild.settings.getPrefix()) + removed.reply).markdown} is a saved reply: ${await REPLIES_IN_THE_PANEL(ctx)}`,
 				),
 			);
 		if (removed === undefined)

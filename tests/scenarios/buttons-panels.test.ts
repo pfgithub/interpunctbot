@@ -411,7 +411,7 @@ describe("buttons & panels", () => {
 		]) {
 			const { call } = await command(s.general, s.owner, cmd);
 			expect(textOf(call.body), cmd).toContain(
-				"Messages with buttons are made in one place now: `/panel`",
+				"Messages with buttons are made in one place now: `ip!panel`",
 			);
 		}
 	});

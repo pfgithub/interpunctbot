@@ -393,7 +393,7 @@ describe("dispatcher", () => {
 			expect(await run(s.general, s.owner, "ip!settings events welcome"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, \`ip!settings events welcome\` has a new home. The welcome and goodbye messages are set up in one place now: \`/msgs setup\` (or \`messages\`), then **Edit** on the message.",
+					  "<@<user:owner>>, \`ip!settings events welcome\` has a new home. The welcome and goodbye messages are set up in one place now: \`ip!messages\`, then **Edit** on the message.",
 					]
 				`);
 		});

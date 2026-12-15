@@ -13,6 +13,7 @@
 import { durationFromText } from "../../framework/duration";
 import {
 	inServer,
+	callOf,
 	button,
 	canManageRole,
 	container,
@@ -44,6 +45,7 @@ import {
 	rolesToGive,
 	splitByHas,
 } from "./grant";
+import { quickrankCommand } from "./panel";
 import {
 	andList,
 	MAX_SELECT_OPTIONS,
@@ -322,7 +324,7 @@ export const giveAction = messageAction({
 		const ranks = ranksFor(ctx, r);
 		if (!ranks.length)
 			return fail(
-				"There are no ranks you can give. To set them up, use `/quickrank`.",
+				`There are no ranks you can give. To set them up, use ${(await callOf(ctx, quickrankCommand)).markdown}.`,
 			);
 		const member = await authorMember(ctx, m);
 		if (!member)

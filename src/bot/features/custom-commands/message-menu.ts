@@ -10,6 +10,7 @@
 
 import type { Modal } from "../../framework/message";
 import {
+	callOf,
 	denial,
 	designCode,
 	dropBlocks,
@@ -32,6 +33,8 @@ import {
 	type FetchedMessage,
 	type Response,
 } from "../../framework";
+import { beforeCommand, code } from "../../framework/naming";
+import { panelCommand } from "./panel";
 import { saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
 
@@ -129,13 +132,16 @@ export const saveRoute = route({
 			name,
 			typed: ctx.input?.text("text") ?? "",
 		});
-		const why = whyNot(outcome, name);
+		const editWith = (await callOf(ctx, panelCommand)).markdown;
+		const why = whyNot(outcome, name, editWith);
 		if (why) return warn(why);
 		const prefix = await ctx.guild.settings.getPrefix();
-		const typed = "`" + prefix + name.trim().toLowerCase() + "`";
+		const typed = code(
+			beforeCommand(prefix) + name.trim().toLowerCase(),
+		).markdown;
 		return reply(
 			raw(
-				`Saved ${typed}. Anyone can type it; to answer someone with it, open the menu on their message: Apps → interpunct → **Answer with a saved reply**. Change it with \`/command\`.`,
+				`Saved ${typed}. Anyone can type it; to answer someone with it, open the menu on their message: Apps → interpunct → **Answer with a saved reply**. Change it with ${editWith}.`,
 			),
 			{ visibility: "private", tone: "success" },
 		);
@@ -170,7 +176,7 @@ export const answerAction = messageAction({
 		const replies = await repliesOf(ctx.guild.id);
 		if (!replies.length)
 			return fail(
-				"This server has no saved replies. Add them with `/command`.",
+				`This server has no saved replies. Add them with ${(await callOf(ctx, panelCommand)).markdown}.`,
 			);
 		const prefix = await ctx.guild.settings.getPrefix();
 		const quoted = snippet(m.content);

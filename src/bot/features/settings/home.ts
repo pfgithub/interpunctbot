@@ -10,6 +10,7 @@
 
 import {
 	button,
+	callOf,
 	command,
 	container,
 	element,
@@ -41,7 +42,11 @@ import { autodeletePage, autodeleteSummary } from "../autodelete/panel";
 import { repliesPage, repliesSummary } from "../custom-commands/panel";
 import { roleButtonsPage } from "../panels/builder";
 import { pinbottomPage, pinbottomSummary } from "../pinbottom/panel";
-import { quickrankPage, quickrankSummary } from "../quickrank/panel";
+import {
+	quickrankCommand,
+	quickrankPage,
+	quickrankSummary,
+} from "../quickrank/panel";
 import { ticketsPage, ticketsSummary } from "../tickets/panel";
 import { welcomePage, welcomeSummary } from "../welcome/panel";
 import {
@@ -175,7 +180,11 @@ async function areaDenial(d: AreaDef, ctx: GuildCtx) {
 
 // ---------------------------------------------------------------- the first page
 
-type HomeState = { lines: Partial<Record<Area, string>> };
+type HomeState = {
+	lines: Partial<Record<Area, string>>;
+	/** /quickrank as the reader types it (callOf); older stored panels have none */
+	example?: string;
+};
 type HomeMsg = { t: "open"; a: Area };
 
 async function homeState(ctx: GuildCtx): Promise<HomeState> {
@@ -185,7 +194,10 @@ async function homeState(ctx: GuildCtx): Promise<HomeState> {
 			if (d.summary) lines[d.id as Area] = await d.summary(ctx);
 		}),
 	);
-	return { lines };
+	return {
+		lines,
+		example: (await callOf(ctx, quickrankCommand)).markdown,
+	};
 }
 
 export const settingsHome = element<HomeState, HomeMsg, InServer>({
@@ -201,7 +213,7 @@ export const settingsHome = element<HomeState, HomeMsg, InServer>({
 		layout<HomeMsg>([
 			textBlock(
 				raw(
-					`## inter·punct settings\n-# For ${escapeNoPings((ctx.guild && ctx.guilds.guildName(ctx.guild.id)) ?? "this server")}. Each one's own command opens it too, like \`/quickrank\`.`,
+					`## inter·punct settings\n-# For ${escapeNoPings((ctx.guild && ctx.guilds.guildName(ctx.guild.id)) ?? "this server")}. Each one's own command opens it too, like ${state.example ?? "`/quickrank`"}.`,
 				),
 			),
 			container<HomeMsg>(

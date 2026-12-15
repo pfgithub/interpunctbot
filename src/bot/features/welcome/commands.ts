@@ -3,10 +3,11 @@
 // where it went. Their slash forms (/msgs user_join|user_leave set|off) are gone.
 
 import type { Command } from "../../framework";
-import { moved } from "../channels/removed";
+import { callMarkdown, moved, type MovedTo } from "../channels/removed";
+import { panelCommand } from "./panel";
 
-const IN_THE_PANEL =
-	"The welcome and goodbye messages are set up in one place now: `/msgs setup` (or `messages`), then **Edit** on the message.";
+const IN_THE_PANEL: MovedTo = async (ctx) =>
+	`The welcome and goodbye messages are set up in one place now: ${await callMarkdown(ctx, panelCommand)}, then **Edit** on the message.`;
 
 export const commands: Command[] = [
 	"messages set welcome",
