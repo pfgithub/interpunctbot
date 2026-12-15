@@ -1,7 +1,7 @@
 // The bot process's Prometheus metrics, on the counters, gauges and histograms of
 // src/lib/prometheus.ts: one section per part of the bot (the process, the gateway, REST,
-// commands and errors, timed events, games, retention and data deletion, the edge's
-// refusals), each with the functions the code calls to count. src/observability/db-stats.ts
+// commands and errors, timed events, autodelete, games, retention and data deletion), each
+// with the functions the code calls to count. src/observability/db-stats.ts
 // adds gauges read from the database (guilds per feature, table sizes, usage).
 //
 // What a metric may carry: code-defined names only (event types, command names, results,
@@ -321,6 +321,17 @@ export function timedEventFinished(
 		result,
 	});
 }
+/** The uncompleted timed events in the database, counted by the scheduling process. */
+export function timedEventsInDb(counts: {
+	pending: number;
+	overdue: number;
+}): void {
+	timedDb.set({ state: "pending" }, counts.pending);
+	timedDb.set({ state: "overdue" }, counts.overdue);
+}
+
+// ---- autodelete -----------------------------------------------------------------------
+
 const autodeletePerm = new Counter(
 	registry,
 	"interpunct_autodelete_permission_total",
@@ -338,14 +349,6 @@ export function autodeletePermission(
 	state: (typeof AUTODELETE_PERMISSION_STATES)[number],
 ): void {
 	autodeletePerm.inc({ state });
-}
-/** The uncompleted timed events in the database, counted by the scheduling process. */
-export function timedEventsInDb(counts: {
-	pending: number;
-	overdue: number;
-}): void {
-	timedDb.set({ state: "pending" }, counts.pending);
-	timedDb.set({ state: "overdue" }, counts.overdue);
 }
 
 // ---- games ----------------------------------------------------------------------------
