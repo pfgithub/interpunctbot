@@ -18,7 +18,7 @@ Saved replies are your own text commands, like \`rules\` or \`faq\`, that reply 
 - Quote lists: \`ip!help customcommands quotes\` — Make a command that replies with a random quote from a pastebin list.
 
 ### Common problems
-- "That command is already built into interpunct bot" → Pick a name that isn\\'t one of <@<user:bot>>\\'s commands.
+- "… is one of my own commands" → Pick a name that isn\\'t one of <@<user:bot>>\\'s commands.
 - "No args." → Use the custom command on its own, with nothing after its name.
 - Mentions in the text are shown but don\\'t ping anyone.
 

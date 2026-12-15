@@ -18,6 +18,7 @@ import {
 	element,
 	labelled,
 	layout,
+	MAX_MODAL_TEXT,
 	modal,
 	modalText,
 	raw,
@@ -160,7 +161,7 @@ function form(msg: Msg, pin?: Pin) {
 				key: "message",
 				input: textInput({
 					style: "paragraph",
-					maxLength: 4000,
+					maxLength: MAX_MODAL_TEXT,
 					...(value ? { value } : {}),
 				}),
 			}),
@@ -184,29 +185,24 @@ function cannotPost(ctx: Ctx, channelId: string): string | undefined {
 	return undefined;
 }
 
-/** Deletes the copy posted last in the channel, if there is one (best effort). */
-async function deleteLastCopy(ctx: GuildCtx, channelId: string) {
-	let last: string | undefined;
-	await updatePinbottom(ctx.guild.id, channelId, (p) => {
-		last = p.lastCopy;
-		delete p.lastCopy;
-	});
-	if (last)
-		await ctx.discord
-			.deleteMessages(channelId, [last])
-			.catch((e: unknown) =>
-				log.warn("deleting the last copy failed", { err: e }),
-			);
-}
-
+/** Stops the channel's message and deletes the copy posted last, if there is one. */
 async function stop(ctx: GuildCtx, channelId: string) {
-	await updatePinbottom(ctx.guild.id, channelId, (p) => {
+	const lastCopy = await updatePinbottom(ctx.guild.id, channelId, (p) => {
+		const last = p.lastCopy;
 		delete p.message;
 		delete p.mentions;
 		delete p.design;
+		delete p.lastCopy;
+		return last;
 	});
 	forgetLastPost(channelId);
-	await deleteLastCopy(ctx, channelId);
+	if (lastCopy)
+		await ctx.discord
+			.deleteMessages(channelId, [lastCopy])
+			// deleted already, or no permission: it's stopped all the same
+			.catch((e: unknown) =>
+				log.warn("deleting the last copy failed", { err: e }),
+			);
 }
 
 export const pinbottomPanel = element<State, Msg, InServer>({
@@ -233,9 +229,10 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 			return { response: await backToSettings(ctx) };
 		const guildId = ctx.guild.id;
 		const pin = msg.t === "add" ? undefined : state.pins[msg.i];
+		// an index this message doesn't list: the page as it is now
 		if (msg.t !== "add" && !pin) return { state: await load(guildId) };
 		if (msg.t === "stop") {
-			await stop(ctx, pin!.channel);
+			if (pin) await stop(ctx, pin.channel);
 			return { state: await load(guildId) };
 		}
 		if (!ctx.input?.fields.has("message")) return { modal: form(msg, pin) };
@@ -284,7 +281,7 @@ export const pinbottomCommand: Command = command({
 		description:
 			"Keep a message at the bottom of a channel: I post it again after each new message there. Opens the list of them, to add, edit or stop one.",
 		extendedDescription:
-			"After someone sends a message in the channel, {Interpunct} posts the message again and deletes its previous copy, at most once every 5 seconds. Each channel can have one. The message can be text or a design from the website. It's also in {Command|settings}. Who can use it: Manage Server.",
+			"After someone sends a message in the channel, {Interpunct} posts the message again and deletes its previous copy, at most once every 5 seconds. Each channel can have one. The message can be text or a design from the website. It's also in {Command|settings}.",
 		examples: [],
 		noExamples: "The list is interactive.",
 	},

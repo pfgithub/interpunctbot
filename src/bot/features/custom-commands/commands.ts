@@ -15,15 +15,12 @@ import {
 	reply,
 	type Command,
 	type GuildCtx,
-	type InServer,
 	type MovedTo,
 } from "../../framework";
 import { code } from "../../framework/naming";
-import { savedRepliesCommand } from "./panel";
+import { manageServer, savedRepliesCommand } from "./panel";
 import { loadCustomCommands, updateCustomCommands } from "./storage";
 import { listTexts, typedName } from "./texts";
-
-const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
 const builtIn =
 	"That command is already built into interpunct bot. Pick a different name.";
@@ -159,8 +156,8 @@ async function addOrEditList(
 	const id = pasteIdOf(pastebinUrl);
 	const outcome = await updateCustomCommands(guild.id, (lists) => {
 		const found = ownGet(lists, listName);
-		if ((found !== undefined) === (mode === "add"))
-			return mode === "add" ? "exists" : "missing";
+		if (mode === "add" && found) return "exists";
+		if (mode === "edit" && !found) return "missing";
 		// a saved reply is changed in the panel, as command remove says
 		if (found?.type === "reply") return "saved reply";
 		if (!id) return "invalid url";

@@ -157,8 +157,9 @@ describe("pinbottom", () => {
 	it("Stop while a copy is being posted: that copy is deleted when it lands", async () => {
 		const s = await setup(...keep("other", "rules"));
 		const other = s.channel("other");
-		// past the 5 s throttle, so the next message posts a copy at once
-		await new Promise((r) => setTimeout(r, 5200));
+		// past the 5 s throttle (1 s at this timerScale), so the next message posts a copy
+		// at once
+		await sleep(1200);
 		// the copy's send takes 1.5 s: Stop comes while it's on its way
 		t.discord.latency.set({ routes: { [POST_MSG]: 1500 } });
 		t.discord.userSends(other, s.user("member"), "chat");
@@ -166,7 +167,7 @@ describe("pinbottom", () => {
 			(c) => c.route === POST_MSG && c.params.channel === other.id,
 		);
 		await play(s, { click: "Stop" });
-		await new Promise((r) => setTimeout(r, 2000));
+		await sleep(2000);
 		t.discord.latency.set({ routes: {} });
 		expect(seen(s, "owner")).toContain("None yet.");
 		// the copy that landed after Stop is deleted again

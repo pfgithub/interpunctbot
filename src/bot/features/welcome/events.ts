@@ -7,9 +7,9 @@ import { ChannelType } from "discord-api-types/v10";
 import type * as d from "discord-api-types/v10";
 import { mentionsIn, withUsers } from "../../../lib/allowed-mentions";
 import {
-	checkDesign,
 	designLayout,
 	escapeNoPings,
+	storedDesign,
 	textWithMentions,
 	type BackgroundCtx,
 	type GuildLookup,
@@ -56,10 +56,10 @@ async function post(
 		saved.message.includes("{Mention}") ? [userId] : [],
 	);
 	// a fancy message from the website, if it still reads; else the plain text
-	const design = saved.design ? checkDesign(saved.design) : undefined;
+	const design = storedDesign(saved.design);
 	await ctx.discord.send(
 		channelId,
-		design && typeof design !== "string"
+		design
 			? designLayout(design, (t) => textWithMentions(fill(t), pings))
 			: { text: textWithMentions(fill(saved.message), pings) },
 	);

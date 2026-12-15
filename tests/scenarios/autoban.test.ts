@@ -18,10 +18,8 @@ import { sleep, replyTo } from "../harness/helpers";
 describe("autoban", () => {
 	const t = useBot();
 
-	function setup(opts: { botPermissions?: bigint } = {}) {
-		const guild = t.discord.createGuild({
-			botPermissions: opts.botPermissions,
-		});
+	function setup() {
+		const guild = t.discord.createGuild();
 		const channel = guild.addChannel("general");
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
@@ -223,8 +221,10 @@ describe("autoban", () => {
 		);
 	}, 60_000);
 
-	it("bans people who join with a listed word in their name (case-insensitive)", async () => {
-		const s = await seeded({ autoban: JSON.stringify(["twitch.tv"]) });
+	it("bans people who join with a listed word in their name (case-insensitive), with the reason", async () => {
+		const s = await seeded({
+			autoban: JSON.stringify(["twitch.tv", "free nitro"]),
+		});
 		const start = t.discord.mark();
 		const spammer = t.discord.makeUser("Follow me on TWITCH.TV/xyz");
 		s.guild.addMember(spammer);
@@ -232,14 +232,28 @@ describe("autoban", () => {
 			(c) => c.route === "PUT /guilds/:guild/bans/:user",
 			{ after: start },
 		);
-		expect(ban.params.user).toBe(spammer.id);
+		expect(ban.params).toEqual({ guild: s.guild.id, user: spammer.id });
 		expect(ban.status).toBe(204);
+		expect(ban.auditLogReason).toBe(
+			"Name contains disallowed words: twitch.tv",
+		);
 	});
 
 	it("doesn't ban people without listed words", async () => {
 		const s = await seeded({ autoban: JSON.stringify(["twitch.tv"]) });
 		const start = t.discord.mark();
 		s.guild.addMember(t.discord.makeUser("normal person"));
+		await sleep(500);
+		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
+			[],
+		);
+	});
+
+	it("a member whose role is above the bot's: no ban attempt", async () => {
+		const s = await seeded({ autoban: JSON.stringify(["twitch.tv"]) });
+		const high = s.guild.addRole("above the bot"); // created after the bot's role: higher
+		const start = t.discord.mark();
+		s.guild.addMember(t.discord.makeUser("twitch.tv mod"), [high]);
 		await sleep(500);
 		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
 			[],
