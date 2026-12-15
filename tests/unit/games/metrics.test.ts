@@ -6,7 +6,7 @@ import {
 	countAbandoned,
 	counted,
 	registerGameMetrics,
-} from "../../../src/bot/features/games/metrics";
+} from "../../../src/bot/features/games/game-metrics";
 import {
 	ticTacToe,
 	ticTacToeLobby,

@@ -21,7 +21,7 @@ import {
 } from "../../../framework";
 import { gameButton, rulesButton } from "./buttons";
 import { gameMessage, refuse, type Game, type GameUpdate } from "./game";
-import { countStarted } from "../metrics";
+import { countStarted } from "../game-metrics";
 
 /** Who opened the lobby, and whom they challenged (if anyone). */
 export type Seat = { host: string; invited?: string };

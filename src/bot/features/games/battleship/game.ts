@@ -12,7 +12,7 @@ import { GAME_KINDS, OTHER_KINDS } from "../shared/kinds";
 import { element, type Ctx, type Row } from "../../../framework";
 import { logger } from "../../../../observability/log";
 import { gameEnded } from "../../../../observability/bot-metrics";
-import { gameName } from "../metrics";
+import { gameName } from "../game-metrics";
 import { drawGrid, createGrid, type Grid } from "../shared/grid";
 import {
 	GAVE_UP_REASON,

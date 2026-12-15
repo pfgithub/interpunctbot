@@ -48,7 +48,7 @@ import {
 	infiniteTicTacToeLobby,
 } from "./infinite-tic-tac-toe/game";
 import { nullProto } from "../../../lib/safekeys";
-import { countStarted } from "./metrics";
+import { countStarted } from "./game-metrics";
 import { randomWord, type Trophies } from "./random-word/game";
 import {
 	rockPaperScissors,
