@@ -182,6 +182,7 @@ const warn = (text: string) =>
 
 export const repliesPanel = element<State, Msg, InServer>({
 	kind: "CUSTOMCMDS",
+	home: (ctx) => load(ctx),
 	openedBy: { slash: "command" },
 	requires: { guild: true, runner: ["manage_server"] },
 	encode: (msg) =>

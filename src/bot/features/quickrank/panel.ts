@@ -663,6 +663,7 @@ async function saveDraft(ctx: GuildCtx, d: Draft): Promise<Update<State, Msg>> {
 
 export const quickrankPanel = element<State, Msg, InServer>({
 	kind: "QUICKRANK",
+	home: (ctx) => loadPanelState(ctx),
 	openedBy: { slash: "quickrank" },
 	requires: { guild: true, runner: ["manage_server"] },
 	encode(msg) {

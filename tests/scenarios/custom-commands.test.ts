@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
 import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
+import { sleep } from "../harness/helpers";
 
 const POST_MSG = "POST /channels/:channel/messages";
 
@@ -74,7 +75,7 @@ describe("custom commands and quote lists", () => {
 		const start = t.discord.mark();
 		t.discord.userSends(channel, user, cmd);
 		await t.discord.waitForBotMessage(channel, { after: start });
-		await new Promise((r) => setTimeout(r, settle));
+		await sleep(settle);
 		return t.discord
 			.callsSince(
 				start,

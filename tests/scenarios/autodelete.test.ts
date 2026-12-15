@@ -14,6 +14,7 @@ import {
 	type FakeMessage,
 } from "../harness/fake-discord";
 import { lastMessage, panelSession, play } from "../harness/panels";
+import { sleep } from "../harness/helpers";
 
 const DELETE_ROUTE = "DELETE /channels/:channel/messages/:message";
 
@@ -52,7 +53,7 @@ describe("autodelete", () => {
 	}
 
 	async function expectNotDeleted(msg: FakeMessage, waitMs: number) {
-		await new Promise((r) => setTimeout(r, waitMs));
+		await sleep(waitMs);
 		expect(
 			t.discord.calls.filter(
 				(c) => c.route === DELETE_ROUTE && c.params.message === msg.id,
@@ -197,7 +198,7 @@ describe("autodelete", () => {
 		const s = setup();
 		await addRule(s, { in: ["auto"], after: "2s" });
 		const msg = t.discord.userSends(s.auto, s.member, "important");
-		await new Promise((r) => setTimeout(r, 300));
+		await sleep(300);
 		t.discord.userPins(msg, s.owner);
 		await expectNotDeleted(msg, 2500);
 	});
@@ -342,11 +343,11 @@ describe("autodelete", () => {
 			s.member,
 			"oops, deleting this myself",
 		);
-		await new Promise((r) => setTimeout(r, 200));
+		await sleep(200);
 		t.discord.userDeletes(msg);
 		const del = await waitForDelete(msg);
 		expect(del.status).toBe(404);
-		await new Promise((r) => setTimeout(r, 200));
+		await sleep(200);
 		expect(await errorsFor(s.guild.id)).toEqual([]);
 	});
 
@@ -364,7 +365,7 @@ describe("autodelete", () => {
 		const msg2 = t.discord.userSends(s.auto, s.member, "or this");
 		expect((await waitForDelete(msg)).status).toBe(403);
 		expect((await waitForDelete(msg2)).status).toBe(403);
-		await new Promise((r) => setTimeout(r, 300));
+		await sleep(300);
 		expect(await errorsFor(s.guild.id)).toEqual([]);
 	});
 });

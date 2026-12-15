@@ -12,6 +12,7 @@ import {
 	type FakeMessage,
 	type FakeUser,
 } from "../harness/fake-discord";
+import { sleep } from "../harness/helpers";
 
 const POST_MSG = "POST /channels/:channel/messages";
 const DELETE_MSG = "DELETE /channels/:channel/messages/:message";
@@ -83,7 +84,7 @@ describe("channel management", () => {
 			match: /^(?!<@\d+>, <:warning:)/,
 		});
 		// and nothing after it
-		await new Promise((r) => setTimeout(r, 150));
+		await sleep(150);
 		return t.discord
 			.callsSince(
 				start,
@@ -553,7 +554,7 @@ describe("channel management", () => {
 			expect(first.body.content).toBe("Read the rules!");
 
 			// throttled to once per 5s per channel; the follow-up is scheduled for later
-			await new Promise((r) => setTimeout(r, 5200));
+			await sleep(5200);
 			start = t.discord.mark();
 			t.discord.userSends(s.other, s.member, "chat 2");
 			await t.discord.waitForBotMessage(s.other, { after: start });

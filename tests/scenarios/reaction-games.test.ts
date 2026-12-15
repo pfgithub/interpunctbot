@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { ALL_PERMISSIONS, Perm } from "../harness/fake-discord";
+import { sleep } from "../harness/helpers";
 
 const PATCH_MSG = "PATCH /channels/:channel/messages/:message";
 
@@ -107,9 +108,9 @@ describe("reaction games", () => {
 			const mark = t.discord.mark();
 			t.discord.userReacts(game, s.carol, "🇧");
 			t.discord.userReacts(game, s.bob, "🇦");
-			await new Promise((r) => setTimeout(r, 50));
+			await sleep(50);
 			t.discord.userReacts(game, s.bob, "🇨");
-			await new Promise((r) => setTimeout(r, 50));
+			await sleep(50);
 			t.discord.userReacts(game, s.alice, "🇨");
 			t.discord.userReacts(game, s.dave, "🍕");
 			await t.discord.waitForCall(

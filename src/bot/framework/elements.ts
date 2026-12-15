@@ -37,6 +37,9 @@ import { commandRef } from "./naming";
 import type { ModalInput, ModalItem } from "./modal";
 import { isLayout, resolveViewActions, wireView, type View } from "./view";
 import { fail, type Response, type Visibility } from "./response";
+import { logger } from "../../observability/log";
+
+const log = logger("elements");
 
 export type Update<S, M> =
 	/** no new state: the answer (default: acknowledge) */
@@ -64,6 +67,13 @@ export type ElementDef<S, M, R extends Requires = Requires> = {
 	 * text form), so a press on one that is gone says what to use instead (rule 4: no dead end).
 	 */
 	openedBy?: { slash: string; text?: string };
+	/**
+	 * The state the element starts at (a panel's home page), read fresh. A stored state
+	 * that no longer fits the code (render or update fails on its shape, after a deploy
+	 * changed it) redraws the message from here in place, instead of a dead end (rule 4).
+	 * Without it, such a press fails as an internal error.
+	 */
+	home?(ctx: CtxFor<R>): S | Promise<S>;
 	/** A message as custom_id parts (no `|` or `,` in them). */
 	encode(msg: M): string[];
 	/**
@@ -491,6 +501,45 @@ export async function pressElement(
 		stale: "refused",
 		error,
 	});
+	/**
+	 * A stored state that doesn't fit (`e`, a TypeError from render or update): the
+	 * element's home state in its place, drawn in place of the message; undefined if the
+	 * element has no home or it can't be drawn there.
+	 */
+	const fromHome = async (
+		row: Row,
+		e: unknown,
+	): Promise<PressResult | undefined> => {
+		if (!(e instanceof TypeError) || !el.home || !opts.message)
+			return undefined;
+		const denied = await checkRequires(el.requires ?? {}, ctx, opts);
+		if (denied)
+			return {
+				responses: [fail(denied)],
+				denied: true,
+				stale: "refused",
+			};
+		const state: unknown = await el.home(ctx);
+		const view = renderAt(
+			el,
+			{ id: press.id, stage: row.stage + 1, state },
+			ctx,
+		);
+		wireView(view);
+		if (opts.message.layout && !isLayout(view)) return undefined;
+		if (
+			!(await ctx.elements.advance(press.id, row.stage, state, ctx.now()))
+		)
+			return undefined;
+		log.warn("stored state didn't fit, redrawn from home", {
+			kind: el.kind,
+			err: e,
+		});
+		return {
+			...answers({ kind: "update", message: view }),
+			stale: "redrawn",
+		};
+	};
 	/** the current state, instead of acting: never runs `update` */
 	const redraw = async (row: Row): Promise<PressResult> => {
 		if (!opts.message) return refused();
@@ -510,7 +559,7 @@ export async function pressElement(
 			);
 			wireView(view);
 		} catch (e) {
-			return refused(e);
+			return (await fromHome(row, e)) ?? refused(e);
 		}
 		// a layout can't become a legacy message again (interactions.ts)
 		if (opts.message.layout && !isLayout(view)) return refused();
@@ -575,7 +624,14 @@ export async function pressElement(
 		}
 		const denied = await checkRequires(el.requires ?? {}, ctx, opts);
 		if (denied) return { responses: [fail(denied)], denied: true };
-		const result = await el.update(row.state, msg, ctx);
+		let result: Update<unknown, unknown>;
+		try {
+			result = await el.update(row.state, msg, ctx);
+		} catch (e) {
+			const home = await fromHome(row, e);
+			if (home) return home;
+			throw e;
+		}
 		if ("modal" in result) {
 			await ctx.elements.touch(press.id, ctx.now());
 			return answers({
@@ -616,15 +672,26 @@ export async function pressElement(
 		}
 		// rendered and checked before the write: a render that fails after it would leave
 		// the row a stage ahead of the buttons on screen
-		const rendered: Response = {
-			kind: "update",
-			message: renderAt(
-				el,
-				{ id: press.id, stage: press.stage + 1, state: result.state },
-				ctx,
-			),
-		};
-		wireView(rendered.message);
+		let rendered: Response & { kind: "update" };
+		try {
+			rendered = {
+				kind: "update",
+				message: renderAt(
+					el,
+					{
+						id: press.id,
+						stage: press.stage + 1,
+						state: result.state,
+					},
+					ctx,
+				),
+			};
+			wireView(rendered.message);
+		} catch (e) {
+			const home = await fromHome(row, e);
+			if (home) return home;
+			throw e;
+		}
 		const ok = await ctx.elements.advance(
 			press.id,
 			press.stage,

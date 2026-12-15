@@ -10,6 +10,7 @@ import {
 	type TicketServer,
 	type TicketServerOptions,
 } from "../harness/tickets";
+import { sleep } from "../harness/helpers";
 
 const CREATE_CHANNEL = "POST /guilds/:guild/channels";
 const EDIT_CHANNEL = "PATCH /channels/:channel";
@@ -322,7 +323,7 @@ describe("tickets", () => {
 
 		// the category is deleted: the panel says so, and can make one
 		t.discord.userDeletesChannel(s.category);
-		await new Promise((r) => setTimeout(r, 200));
+		await sleep(200);
 		const again = await Panel.open(
 			t.discord,
 			s.config,
@@ -381,7 +382,7 @@ describe("tickets", () => {
 		// reacting on the old invitation does nothing now
 		const after = t.discord.mark();
 		t.discord.userReacts(s.invitation, s.member, "📬");
-		await new Promise((r) => setTimeout(r, 800));
+		await sleep(800);
 		expect(t.discord.callsSince(after, (c) => c.method !== "GET")).toEqual(
 			[],
 		);
@@ -468,7 +469,7 @@ describe("tickets", () => {
 		expect(t.discord.redact(again.body.content)).toBe(
 			"<@<user:member>>, Your ticket is here.",
 		);
-		await new Promise((r) => setTimeout(r, 300));
+		await sleep(300);
 		expect(
 			t.discord.callsSince(start, (c) => c.route === CREATE_CHANNEL),
 		).toEqual([]);
@@ -588,7 +589,7 @@ describe("tickets", () => {
 		expect(refusal.body.content).toBe(
 			"You cannot close your own ticket after sending messages in it.",
 		);
-		await new Promise((r) => setTimeout(r, 1500));
+		await sleep(1500);
 		expect(
 			t.discord.callsSince(
 				start,
@@ -655,7 +656,7 @@ describe("tickets", () => {
 		const s = await setup({ stored: { autoclose: 1000 } });
 		const { channel } = await openTicket(s);
 		t.discord.userSends(channel, s.member, "here's my request");
-		await new Promise((r) => setTimeout(r, 2000));
+		await sleep(2000);
 		expect(
 			t.discord.calls.filter(
 				(c) =>
@@ -718,7 +719,7 @@ describe("tickets", () => {
 		// the creator can't assign their own ticket
 		let mark = t.discord.mark();
 		t.discord.userReacts(header, member, "📝");
-		await new Promise((r) => setTimeout(r, 300));
+		await sleep(300);
 		expect(
 			t.discord.callsSince(
 				mark,

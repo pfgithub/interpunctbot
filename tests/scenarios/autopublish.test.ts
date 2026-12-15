@@ -11,6 +11,7 @@ import {
 	type FakeChannel,
 	type FakeUser,
 } from "../harness/fake-discord";
+import { sleep } from "../harness/helpers";
 
 const CROSSPOST_ROUTE = "POST /channels/:channel/messages/:message/crosspost";
 const EPHEMERAL = 1 << 6;
@@ -227,7 +228,7 @@ describe("/autopublish", () => {
 			(c) => c.route === CROSSPOST_ROUTE && c.params.message === msg.id,
 		);
 		expect(cp.status).toBe(400);
-		await new Promise((r) => setTimeout(r, 200));
+		await sleep(200);
 		expect(await errorsFor(s.guild.id)).toEqual([]);
 	});
 
@@ -262,7 +263,7 @@ describe("/autopublish", () => {
 		);
 		expect(await storedRules(s.guild.id)).toEqual([]);
 		const msg = t.discord.userSends(s.news, s.member, "not published");
-		await new Promise((r) => setTimeout(r, 500));
+		await sleep(500);
 		expect(
 			t.discord.calls.filter(
 				(c) =>

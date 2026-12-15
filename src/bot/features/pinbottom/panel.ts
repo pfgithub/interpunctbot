@@ -210,6 +210,7 @@ async function stop(ctx: GuildCtx, channelId: string) {
 
 export const pinbottomPanel = element<State, Msg, InServer>({
 	kind: "PINBOTTOM",
+	home: (ctx) => load(ctx.guild.id),
 	openedBy: { slash: "msgs pinbottom", text: "pinbottom" },
 	requires: manageServer,
 	encode: (msg) =>

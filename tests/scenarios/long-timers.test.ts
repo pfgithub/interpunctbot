@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { quickrankSettings } from "../harness/quickrank";
 import { type FakeGuild, type FakeUser } from "../harness/fake-discord";
+import { sleep } from "../harness/helpers";
 
 const SCALE = 60;
 const POST_MSG = "POST /channels/:channel/messages";
@@ -115,7 +116,7 @@ describe("long timers (60× faster)", () => {
 				{ after: start },
 			);
 			t.discord.userReacts(target, s.owner, e15);
-			await new Promise((r) => setTimeout(r, 100));
+			await sleep(100);
 			t.discord.userReacts(target, s.owner, "✅");
 			const announce = await t.discord.waitForBotMessage(s.channel, {
 				after: start,
@@ -141,7 +142,7 @@ describe("long timers (60× faster)", () => {
 					.length < 4 &&
 				Date.now() < deadline
 			)
-				await new Promise((r) => setTimeout(r, 50));
+				await sleep(50);
 			return {
 				msg,
 				calls: t.discord

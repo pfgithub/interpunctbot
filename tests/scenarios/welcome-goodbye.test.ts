@@ -12,6 +12,7 @@ import {
 	type FakeMessage,
 	type FakeUser,
 } from "../harness/fake-discord";
+import { sleep } from "../harness/helpers";
 
 describe("welcome / goodbye messages", () => {
 	const t = useBot();
@@ -77,7 +78,7 @@ describe("welcome / goodbye messages", () => {
 		);
 		const updated = await t.discord.waitForInteractionResponse(ix);
 		expect(updated.type).toBe(7);
-		await new Promise((r) => setTimeout(r, 200));
+		await sleep(200);
 		return {
 			panel: t.discord.redact(messageText(panel)),
 			notes: t.discord.interactionResponses
@@ -102,7 +103,7 @@ describe("welcome / goodbye messages", () => {
 	async function nothingSent(act: () => void) {
 		const start = t.discord.mark();
 		act();
-		await new Promise((r) => setTimeout(r, 400));
+		await sleep(400);
 		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
 			[],
 		);
@@ -419,7 +420,7 @@ describe("welcome / goodbye messages", () => {
 		await save(s, "goodbye", s.welcome, "");
 		const leaver = t.discord.makeUser("leaver");
 		s.guild.addMember(leaver);
-		await new Promise((r) => setTimeout(r, 200));
+		await sleep(200);
 		await nothingSent(() => t.discord.memberLeaves(s.guild, leaver));
 	});
 
