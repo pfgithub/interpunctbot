@@ -18,7 +18,7 @@
 import { EventEmitter } from "node:events";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { WebSocketServer, WebSocket } from "ws";
+import { WebSocketServer } from "ws";
 import { Latency } from "./latency.ts";
 import {
 	ALL_PERMISSIONS,
@@ -28,7 +28,6 @@ import {
 	emojiToApi,
 	memberToApi,
 	roleToApi,
-	shardOf,
 	snowflake,
 	type FakeChannel,
 	type FakeEmoji,
@@ -57,6 +56,12 @@ import { textDisplays, textOf } from "./fake-discord/text.ts";
 import { allComponents, type Component } from "../../demo/flow/view.ts";
 import { checkMessageBody } from "./fake-discord/checks.ts";
 import { installRoutes } from "./fake-discord/routes.ts";
+import { Gateway } from "./fake-discord/gateway.ts";
+import {
+	MessageHandling,
+	waitForBotMessage,
+	waitForCall,
+} from "./fake-discord/waiting.ts";
 import type {
 	APIAllowedMentions,
 	GatewayIdentifyData,
@@ -148,13 +153,10 @@ export class FakeDiscord extends EventEmitter {
 
 	private server!: http.Server;
 	private wss!: WebSocketServer;
-	/** connected, identified gateway sockets and their [shard id, shard count] */
-	private sockets = new Map<WebSocket, [number, number]>();
 	/** what GET /gateway/bot recommends */
 	recommendedShards = 1;
 	/** every IDENTIFY so far (shard ids, intents, token) */
 	readonly identifies: GatewayIdentifyData[] = [];
-	private seq = 0;
 	readonly registeredCommands = new Map<string, RegisteredCommand>();
 	/**
 	 * Stubbed third-party HTTP, keyed by "host/path?query" without https://,
@@ -173,6 +175,11 @@ export class FakeDiscord extends EventEmitter {
 	>();
 	readonly externalCalls: { method: string; url: string; body: string }[] =
 		[];
+	/** Messages delivered to the bot and not yet handled, for barrier(). */
+	private readonly handling: MessageHandling = new MessageHandling(
+		(channelId) => this.gateway.messageCreatePending(channelId),
+	);
+	private readonly gateway: Gateway = new Gateway(this, this.handling);
 	private routes: {
 		key: FakeRoute;
 		method: string;
@@ -219,7 +226,7 @@ export class FakeDiscord extends EventEmitter {
 			server: this.server,
 			path: "/gateway",
 		});
-		this.wss.on("connection", (ws) => this.onGateway(ws));
+		this.wss.on("connection", (ws) => this.gateway.onConnection(ws));
 		await new Promise<void>((r) =>
 			this.server.listen(port, "127.0.0.1", r),
 		);
@@ -238,7 +245,7 @@ export class FakeDiscord extends EventEmitter {
 
 	/** Drops every gateway connection, as a network failure would; the shards reconnect. */
 	dropGateway(): void {
-		for (const ws of this.sockets.keys()) ws.terminate();
+		this.gateway.drop();
 	}
 
 	/**
@@ -1091,63 +1098,26 @@ export class FakeDiscord extends EventEmitter {
 			});
 	}
 
-	// ---------------------------------------------------------------- waiting
+	// ---------------------------------------------------------------- waiting (fake-discord/waiting.ts)
 
 	/** A position in the call log. Pass it as `after` to only see calls made from now on. */
 	mark(): number {
 		return this.calls.length;
 	}
-
 	/** Wait for a REST call matching `pred` (including ones already made since `after`, a mark()). */
 	waitForCall(
 		pred: (c: RecordedCall) => boolean,
 		opts: { timeout?: number; after?: number } = {},
 	): Promise<RecordedCall> {
-		const after = opts.after ?? 0;
-		const ok = (c: RecordedCall) => c.index >= after && pred(c);
-		const existing = this.calls.find(ok);
-		if (existing) return Promise.resolve(existing);
-		const timeout = opts.timeout ?? 10_000;
-		return new Promise((resolve, reject) => {
-			const timer = setTimeout(() => {
-				this.off("call", onCall);
-				reject(
-					new Error(
-						`fake-discord: timed out after ${timeout}ms waiting for a REST call.\nCalls seen:\n` +
-							this.calls
-								.filter((c) => c.index >= after)
-								.map(
-									(c) =>
-										`  ${c.method} ${c.path} -> ${c.status}`,
-								)
-								.join("\n"),
-					),
-				);
-			}, timeout);
-			const onCall = (c: RecordedCall) => {
-				if (!ok(c)) return;
-				clearTimeout(timer);
-				this.off("call", onCall);
-				resolve(c);
-			};
-			this.on("call", onCall);
-		});
+		return waitForCall(this, pred, opts);
 	}
-
 	/** Bot posts a message in `channel` (optionally whose content matches). */
 	waitForBotMessage(
 		channel: FakeChannel,
 		opts: { after?: number; timeout?: number; match?: RegExp } = {},
 	): Promise<RecordedCall> {
-		return this.waitForCall(
-			(c) =>
-				c.route === "POST /channels/:channel/messages" &&
-				c.params.channel === channel.id &&
-				(!opts.match || opts.match.test(c.body?.content ?? "")),
-			opts,
-		);
+		return waitForBotMessage(this, channel, opts);
 	}
-
 	/** Calls made since `after` (a mark()). */
 	callsSince(
 		after: number,
@@ -1156,77 +1126,10 @@ export class FakeDiscord extends EventEmitter {
 		return this.calls.slice(after).filter(filter);
 	}
 
-	// ---------------------------------------------------------------- gateway
-
-	/**
-	 * Gateway echoes of REST actions go out on the next tick (after the REST
-	 * response), but never after an event dispatched later: like real Discord,
-	 * the gateway stream stays in the order things happened.
-	 */
-	private pendingDispatches: [string, unknown][] = [];
-	dispatchSoon(t: string, d: unknown): void {
-		this.pendingDispatches.push([t, d]);
-		setImmediate(() => this.flushDispatches());
-	}
-	private flushDispatches(): void {
-		const pending = this.pendingDispatches;
-		this.pendingDispatches = [];
-		for (const [t, d] of pending) this.dispatchNow(t, d);
-	}
-
-	dispatch(t: string, d: unknown): void {
-		this.flushDispatches();
-		this.dispatchNow(t, d);
-	}
-
-	/** One socket only (READY). */
-	private dispatchTo(ws: WebSocket, t: string, d: unknown): void {
-		const payload = { op: 0, t, s: ++this.seq, d };
-		this.gatewaySent.push(payload);
-		const text = JSON.stringify(payload);
-		this.latency.gateway(() => ws.send(text));
-	}
-
-	private dispatchNow(t: string, d: unknown): void {
-		const payload = { op: 0, t, s: ++this.seq, d };
-		this.gatewaySent.push(payload);
-		const text = JSON.stringify(payload);
-		// like Discord: guild events go to the guild's shard, everything else (DMs) to shard 0
-		const fields = (d ?? {}) as { guild_id?: unknown; id?: unknown };
-		const guildId =
-			typeof fields.guild_id === "string"
-				? fields.guild_id
-				: t.startsWith("GUILD_") && typeof fields.id === "string"
-					? fields.id
-					: undefined;
-		let delivered = false;
-		for (const [ws, [shard, count]] of this.sockets) {
-			if ((guildId ? shardOf(guildId, count) : 0) === shard) {
-				this.latency.gateway(() => ws.send(text));
-				delivered = true;
-			}
-		}
-		if (delivered && t === "MESSAGE_CREATE") {
-			const { channel_id, id } = d as { channel_id: string; id: string };
-			const unhandled =
-				this.unhandledMessages.get(channel_id) ?? new Set();
-			unhandled.add(id);
-			this.unhandledMessages.set(channel_id, unhandled);
-		}
-	}
-
-	/** Each channel's delivered messages the bot hasn't finished handling yet (barrier). */
-	private readonly unhandledMessages = new Map<string, Set<string>>();
-	private readonly handledListeners = new Set<() => void>();
-
 	/** The bot finished handling a message (its messageHandled event, tests/harness/start-bot.ts). */
 	messageHandled(channelId: string, messageId: string): void {
-		const unhandled = this.unhandledMessages.get(channelId);
-		if (!unhandled?.delete(messageId)) return;
-		if (!unhandled.size) this.unhandledMessages.delete(channelId);
-		for (const l of this.handledListeners) l();
+		this.handling.handled(channelId, messageId);
 	}
-
 	/**
 	 * Waits until the bot has handled every message delivered to `channel`, including the
 	 * ones it sent there while handling them: their hooks and commands have finished, with
@@ -1235,124 +1138,18 @@ export class FakeDiscord extends EventEmitter {
 	 * and the command (src/bot/dispatcher.ts).
 	 */
 	barrier(channel: { id: string }, timeout = 10_000): Promise<void> {
-		return new Promise((resolve, reject) => {
-			const check = () => {
-				if (this.unhandledMessages.has(channel.id)) return;
-				// the echo of a message the bot just sent there, going out next tick
-				if (
-					this.pendingDispatches.some(
-						([t, d]) =>
-							t === "MESSAGE_CREATE" &&
-							(d as { channel_id?: string }).channel_id ===
-								channel.id,
-					)
-				)
-					return;
-				done();
-				resolve();
-			};
-			const timer = setTimeout(() => {
-				done();
-				reject(
-					new Error(
-						`fake-discord: the bot didn't finish handling the messages in ${channel.id} within ${timeout}ms`,
-					),
-				);
-			}, timeout);
-			const done = () => {
-				clearTimeout(timer);
-				this.handledListeners.delete(check);
-			};
-			this.handledListeners.add(check);
-			check();
-		});
+		return this.handling.barrier(channel, timeout);
 	}
 
-	private onGateway(ws: WebSocket): void {
-		const send = (p: {
-			op: number;
-			d: unknown;
-			t?: string | null;
-			s?: number | null;
-		}) => ws.send(JSON.stringify({ t: null, s: null, ...p }));
-		send({ op: 10, d: { heartbeat_interval: 41250 } });
-		ws.on("message", (raw) => {
-			// text frames arrive as one Buffer
-			const msg = JSON.parse((raw as Buffer).toString());
-			switch (msg.op) {
-				case 1: // heartbeat
-					send({ op: 11, d: null });
-					break;
-				case 2: {
-					// identify
-					if (msg.d.token !== this.token) {
-						ws.close(4004, "Authentication failed.");
-						return;
-					}
-					const [shard, count]: [number, number] = msg.d.shard ?? [
-						0, 1,
-					];
-					this.sockets.set(ws, [shard, count]);
-					this.lastIdentify = msg.d;
-					this.identifies.push(msg.d);
-					const mine = [...this.guilds.values()].filter(
-						(g) => shardOf(g.id, count) === shard,
-					);
-					this.emit("identify", msg.d);
-					this.flushDispatches();
-					if (this.withholdReady.has(shard)) break;
-					this.dispatchTo(ws, "READY", {
-						v: 10,
-						user: this.botUser,
-						guilds: mine.map((g) => ({
-							id: g.id,
-							unavailable: true,
-						})),
-						session_id: "fake-session",
-						resume_gateway_url:
-							this.baseUrl.replace("http", "ws") + "/gateway",
-						shard: msg.d.shard ?? [0, 1],
-						application: { id: this.applicationId, flags: 0 },
-					});
-					for (const g of mine) {
-						if (g.unavailable) continue;
-						g.delivered = true;
-						this.dispatch("GUILD_CREATE", g.toGatewayPayload());
-					}
-					break;
-				}
-				case 3: // presence update
-					this.presence = msg.d;
-					this.emit("presence", msg.d);
-					break;
-				case 8: {
-					// request guild members (op 8): everything in one chunk
-					const guild = this.guilds.get(msg.d.guild_id);
-					if (!guild) break;
-					const ids: string[] | undefined =
-						msg.d.user_ids === undefined
-							? undefined
-							: [msg.d.user_ids].flat();
-					const members = [...guild.members.values()].filter(
-						(m) => !ids || ids.includes(m.user.id),
-					);
-					this.dispatchTo(ws, "GUILD_MEMBERS_CHUNK", {
-						guild_id: guild.id,
-						members: members.map(memberToApi),
-						chunk_index: 0,
-						chunk_count: 1,
-						...(msg.d.nonce ? { nonce: msg.d.nonce } : {}),
-					});
-					break;
-				}
-				case 6: // resume: not supported, force a fresh identify
-					send({ op: 9, d: false });
-					break;
-				default:
-					break;
-			}
-		});
-		ws.on("close", () => this.sockets.delete(ws));
+	// ---------------------------------------------------------------- gateway (fake-discord/gateway.ts)
+
+	/** Sends a gateway event now, after any dispatchSoon events still waiting. */
+	dispatch(t: string, d: unknown): void {
+		this.gateway.dispatch(t, d);
+	}
+	/** Sends a gateway event on the next tick: the echo of a REST action (Gateway.dispatchSoon). */
+	dispatchSoon(t: string, d: unknown): void {
+		this.gateway.dispatchSoon(t, d);
 	}
 
 	// ---------------------------------------------------------------- REST
