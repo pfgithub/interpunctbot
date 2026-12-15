@@ -1,7 +1,10 @@
 // src/bot/features/games/goi.ts: a move's outcome comes from ctx.random.
 
 import { describe, expect, it } from "vitest";
-import { goi, newGoi } from "../../../src/bot/features/games/goi";
+import {
+	goi,
+	newGoi,
+} from "../../../src/bot/features/games/getting-over-it/game";
 import { testCtx } from "../../../src/bot/framework/testing";
 
 describe("goi", () => {

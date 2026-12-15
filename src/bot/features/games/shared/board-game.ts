@@ -2,13 +2,13 @@
 // paper soccer, ultimate tic tac toe, connect 4 and checkers. They share the joining flow,
 // the rules button and how a move button is pressed; each draws its own buttons.
 
-import { GAME_KINDS } from "./shared/kinds";
-import { button, element, type Row } from "../../framework";
-import * as checkers from "./checkers/rules";
-import * as connect4 from "./connect4/rules";
-import type { GameConfig } from "./shared/board";
-import * as papersoccer from "./paper-soccer/rules";
-import * as uttt from "./ultimate-tic-tac-toe/rules";
+import { GAME_KINDS } from "./kinds";
+import { button, element, type Row } from "../../../framework";
+import * as checkers from "../checkers/rules";
+import * as connect4 from "../connect4/rules";
+import type { GameConfig } from "./board";
+import * as papersoccer from "../paper-soccer/rules";
+import * as uttt from "../ultimate-tic-tac-toe/rules";
 import {
 	GAME_USAGE,
 	rulesButton,
@@ -19,7 +19,7 @@ import {
 	names,
 	type Game,
 	type GameUpdate,
-} from "./shared/button-games";
+} from "./button-games";
 import {
 	canceledView,
 	lobbyPress,
@@ -30,7 +30,7 @@ import {
 	joining,
 	seatOf,
 	type Joining,
-} from "./shared/lobby";
+} from "./lobby";
 
 export type GamelibState<T> =
 	| ({ mode: "joining" } & Joining)

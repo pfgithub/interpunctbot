@@ -1,10 +1,10 @@
 // Infinite tic tac toe: three in a row on an endless board; you play in the 3×3 area around
 // the last move, and your move becomes the centre of the next one.
 
-import { GAME_KINDS } from "./shared/kinds";
-import { element } from "../../framework";
-import { boardRender, inARow, newBoard } from "./shared/board";
-import { ownGet } from "../../../lib/safekeys";
+import { GAME_KINDS } from "../shared/kinds";
+import { element } from "../../../framework";
+import { boardRender, inARow, newBoard } from "../shared/board";
+import { ownGet } from "../../../../lib/safekeys";
 import {
 	GAME_USAGE,
 	declarative,
@@ -15,7 +15,7 @@ import {
 	type DeclarativeBoard,
 	type Game,
 	type GameUpdate,
-} from "./shared/button-games";
+} from "../shared/button-games";
 import {
 	canceledView,
 	lobbyPress,
@@ -25,7 +25,7 @@ import {
 	joining,
 	seatOf,
 	type Joining,
-} from "./shared/lobby";
+} from "../shared/lobby";
 
 type Mark = "X" | "O";
 /** "x|y" → the mark there */

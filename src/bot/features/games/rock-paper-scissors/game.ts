@@ -4,7 +4,7 @@
 // starter (or the member challenged) can cancel; at the end, Rematch posts a new game. It
 // ignores the server's fun setting (as it always has).
 
-import { GAME_KINDS } from "./shared/kinds";
+import { GAME_KINDS } from "../shared/kinds";
 import {
 	button,
 	container,
@@ -19,14 +19,14 @@ import {
 	type Ctx,
 	type Element,
 	type Text,
-} from "../../framework";
-import type { GameUpdate } from "./shared/button-games";
+} from "../../../framework";
+import type { GameUpdate } from "../shared/button-games";
 import {
 	canceledView,
 	rematch,
 	rematchButton,
 	type Lobby,
-} from "./shared/lobby";
+} from "../shared/lobby";
 
 type Choice = "rock" | "paper" | "scissors";
 type Player = { id: string; choice: Choice | null };

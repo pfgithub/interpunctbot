@@ -41,18 +41,24 @@ import {
 	paperSoccerLobby,
 	ultimateTicTacToe,
 	ultimateTicTacToeLobby,
-} from "./board-games";
-import { calculator, newCalculator } from "./calculator";
-import { circleGame, circleGameLobby } from "./circlegame";
-import { goi, newGoi } from "./goi";
-import { infiniteTicTacToe, infiniteTicTacToeLobby } from "./ittt";
+} from "./shared/board-game";
+import { calculator, newCalculator } from "./calculator/game";
+import { circleGame, circleGameLobby } from "./circle-game/game";
+import { goi, newGoi } from "./getting-over-it/game";
+import {
+	infiniteTicTacToe,
+	infiniteTicTacToeLobby,
+} from "./infinite-tic-tac-toe/game";
 import { gameName } from "./metrics";
-import { randomword } from "./randomword";
-import { rockPaperScissors, rockPaperScissorsLobby } from "./rps";
+import { randomword } from "./random-word/game";
+import {
+	rockPaperScissors,
+	rockPaperScissorsLobby,
+} from "./rock-paper-scissors/game";
 import type { Game } from "./shared/button-games";
 import type { Lobby } from "./shared/lobby";
-import { trivia } from "./trivia";
-import { ticTacToe, ticTacToeLobby } from "./ttt";
+import { trivia } from "./trivia/game";
+import { ticTacToe, ticTacToeLobby } from "./tic-tac-toe/game";
 
 type Start = { opponent?: string; word?: string };
 

@@ -11,17 +11,17 @@ import {
 } from "../../../observability/metrics";
 import { whenElementsPurged } from "../../../jobs/retention";
 import type { BattleshipGameState } from "./battleship/game";
-import type { CirclegameState } from "./circlegame";
-import type { GamelibState } from "./board-games";
+import type { CirclegameState } from "./circle-game/game";
+import type { GamelibState } from "./shared/board-game";
 import * as checkers from "./checkers/rules";
 import * as connect4 from "./connect4/rules";
 import * as papersoccer from "./paper-soccer/rules";
 import * as uttt from "./ultimate-tic-tac-toe/rules";
-import type { ITTTState } from "./ittt";
+import type { ITTTState } from "./infinite-tic-tac-toe/game";
 import { GAME_KINDS, type GameName } from "./shared/kinds";
 import type { Game, GameUpdate } from "./shared/button-games";
-import type { RPSState } from "./rps";
-import type { TicTacToeState } from "./ttt";
+import type { RPSState } from "./rock-paper-scissors/game";
+import type { TicTacToeState } from "./tic-tac-toe/game";
 
 /** Each game element kind's name in the metrics */
 export const GAME_NAMES = new Map<string, GameName>(

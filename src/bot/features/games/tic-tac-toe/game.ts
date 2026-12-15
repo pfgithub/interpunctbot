@@ -1,8 +1,8 @@
 // Tic tac toe: two players, three in a row wins.
 
-import { GAME_KINDS } from "./shared/kinds";
-import { element, type Element } from "../../framework";
-import { inARow } from "./shared/board";
+import { GAME_KINDS } from "../shared/kinds";
+import { element, type Element } from "../../../framework";
+import { inARow } from "../shared/board";
 import {
 	GAME_USAGE,
 	board,
@@ -10,7 +10,7 @@ import {
 	err,
 	names,
 	type GameUpdate,
-} from "./shared/button-games";
+} from "../shared/button-games";
 import {
 	canceledView,
 	lobbyPress,
@@ -21,7 +21,7 @@ import {
 	joining,
 	seatOf,
 	type Joining,
-} from "./shared/lobby";
+} from "../shared/lobby";
 
 type Tile = " " | "O" | "X";
 type Grid = Tile[][];

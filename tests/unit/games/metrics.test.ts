@@ -6,11 +6,14 @@ import {
 	countAbandoned,
 	counted,
 } from "../../../src/bot/features/games/metrics";
-import { ticTacToe, ticTacToeLobby } from "../../../src/bot/features/games/ttt";
+import {
+	ticTacToe,
+	ticTacToeLobby,
+} from "../../../src/bot/features/games/tic-tac-toe/game";
 import {
 	circleGame,
 	circleGameLobby,
-} from "../../../src/bot/features/games/circlegame";
+} from "../../../src/bot/features/games/circle-game/game";
 import {
 	checkersGame,
 	checkersLobby,
@@ -20,7 +23,7 @@ import {
 	paperSoccerLobby,
 	ultimateTicTacToe,
 	ultimateTicTacToeLobby,
-} from "../../../src/bot/features/games/board-games";
+} from "../../../src/bot/features/games/shared/board-game";
 import {
 	battleshipGame,
 	battleshipLobby,

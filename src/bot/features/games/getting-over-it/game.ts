@@ -1,11 +1,11 @@
 // A text version of Getting Over It with Bennett Foddy, for one player: each arrow has
 // random outcomes (goi.json), and the last five things that happened show on the board.
 
-import { GAME_KINDS } from "./shared/kinds";
+import { GAME_KINDS } from "../shared/kinds";
 import fs from "node:fs";
-import { element, emoji, hasEmoji } from "../../framework";
-import { appPath } from "../../../paths";
-import { ownGet } from "../../../lib/safekeys";
+import { element, emoji, hasEmoji } from "../../../framework";
+import { appPath } from "../../../../paths";
+import { ownGet } from "../../../../lib/safekeys";
 import {
 	GAME_USAGE,
 	declarative,
@@ -14,7 +14,7 @@ import {
 	type BoardButton,
 	type DeclarativeBoard,
 	type Game,
-} from "./shared/button-games";
+} from "../shared/button-games";
 
 export type GOIState = {
 	player: string;

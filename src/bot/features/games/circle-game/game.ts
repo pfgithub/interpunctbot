@@ -1,8 +1,8 @@
 // The circle game: rows of 1 to 5 circles; players take circles from one row in turn, and
 // whoever takes the last one wins.
 
-import { GAME_KINDS } from "./shared/kinds";
-import { element, type Element } from "../../framework";
+import { GAME_KINDS } from "../shared/kinds";
+import { element, type Element } from "../../../framework";
 import {
 	GAME_USAGE,
 	board,
@@ -10,7 +10,7 @@ import {
 	err,
 	names,
 	type GameUpdate,
-} from "./shared/button-games";
+} from "../shared/button-games";
 import {
 	canceledView,
 	lobbyPress,
@@ -21,7 +21,7 @@ import {
 	joining,
 	seatOf,
 	type Joining,
-} from "./shared/lobby";
+} from "../shared/lobby";
 
 type Circle = "O" | "X" | " ";
 export type CirclegameState =

@@ -5,8 +5,8 @@
 import type { Feature } from "../../framework";
 import { battleship } from "./battleship/old-boards";
 import { battleshipBoard, battleshipGame } from "./battleship/game";
-import { calculator } from "./calculator";
-import { circleGame } from "./circlegame";
+import { calculator } from "./calculator/game";
+import { circleGame } from "./circle-game/game";
 import { commands } from "./commands";
 import { gamesPage } from "./docs";
 import {
@@ -14,14 +14,14 @@ import {
 	connectFour,
 	paperSoccer,
 	ultimateTicTacToe,
-} from "./board-games";
-import { goi } from "./goi";
-import { infiniteTicTacToe } from "./ittt";
+} from "./shared/board-game";
+import { goi } from "./getting-over-it/game";
+import { infiniteTicTacToe } from "./infinite-tic-tac-toe/game";
 import { gamePicker } from "./play";
 import { expiredRockPaperScissors, oldGameIds } from "./old-ids";
 import { counted } from "./metrics";
-import { rockPaperScissors } from "./rps";
-import { ticTacToe } from "./ttt";
+import { rockPaperScissors } from "./rock-paper-scissors/game";
+import { ticTacToe } from "./tic-tac-toe/game";
 
 export const games: Feature = {
 	name: "games",
