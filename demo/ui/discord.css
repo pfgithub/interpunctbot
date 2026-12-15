@@ -192,6 +192,14 @@ ol {
 li {
 	margin-bottom: 4px;
 }
+/* links in messages */
+a {
+	color: var(--link);
+	text-decoration: none;
+}
+a:hover {
+	text-decoration: underline;
+}
 code {
 	background: var(--code-bg);
 	border: 1px solid var(--border-strong);

@@ -177,11 +177,11 @@ Near-duplicates that should be one name:
 
 10. **Performance and resource hygiene.** Unbounded in-memory caches and maps (the guild settings cache, `memory_events`, collectors), per-message database reads on hot paths, N+1 queries in loops, and whole-table scans in stats and retention.
 
-11. **Duplicated CSS and front-end code.** `demo/ui/style.css` (1178 lines) and `website/src/styles/site.css` (827 lines) probably both reimplement Discord's look. `demo/ui/markdown.ts` and `sitegen.ts` both render Discord markdown to HTML.
+11. **Discord markdown to HTML twice.** The website draws Discord with the demo's `discord.css` now, but `demo/ui/markdown.ts` and `sitegen.ts`'s `discordMarkdownToHTML` still both parse Discord markdown (the website's reads DG markers and plain `@names`, the demo's Discord ids). Replacing the help pages' hand-written examples (`{ExampleUserMessage}`, `{ExampleBotMessage}`) with recorded example flows would leave one.
 
 12. **Large data and generated files in git.** The Grafana dashboard JSON (`nix/monitoring/dashboards/`, about 4,800 lines, exported by hand from Grafana) could be generated from a short description of its panels; checking that needs the monitoring VM test. The snapshots are the wire-snapshot item in section 5. (The random word list is plain text now, `words.txt`.)
 
-13. **Accessibility and HTML hygiene** on the website and the demo page. (this is not important for the demo page, as that is an internal tool. it is important for the website.)
+13. **Website links and redirects.** `framework/design.ts` links `https://interpunct.info/editor`, which the website doesn't build. Astro's redirect pages have no `lang` or `<title>` (they redirect at once and are noindex). The website passes axe-core on every page in both themes.
 
 14. **Determinism and isolation in tests.** Tests that depend on run order, shared state in the fake that is never reset (`external` stubs and `latency` were found), random inputs without seeds, and temporary directories that aren't cleaned up.
 
