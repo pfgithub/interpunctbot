@@ -1,4 +1,4 @@
-// Sample: `autodelete list` in the new style (plans/ux-style.md rule 15). One container:
+// Sample: `autodelete list` in the new style (plans/ux-style.md rule 14). One container:
 // a heading with the count, one line per rule, how to remove and add rules, and Previous /
 // Next buttons when there is more than one page. A page press reads the rules again and
 // updates the message in place. With no rules it says so and how to add one. Private on
