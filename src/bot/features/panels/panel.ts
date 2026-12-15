@@ -19,6 +19,7 @@ import {
 	type Ctx,
 	type Msg,
 } from "../../framework";
+import { everyoneRole, type RoleId } from "../../../lib/snowflake";
 
 /** A panel button's stored color, the button style it is, and Discord's number for that. */
 const COLORS = [
@@ -42,7 +43,7 @@ export function colorOfStyle(style: number): ButtonColor | undefined {
 /** What a panel button does. The editor keeps the fields of an action it switched away from. */
 export type ButtonAction =
 	| { kind: "nothing" }
-	| { kind: "role"; role_id?: string; role_name?: string }
+	| { kind: "role"; role_id?: RoleId; role_name?: string }
 	| { kind: "link"; url?: string }
 	// planned, never offered by the editor: shown, and say they aren't supported
 	| { kind: "show_panel"; panel?: { owner: string; name: string } }
@@ -100,13 +101,13 @@ export function labelProblem(label: string): string | undefined {
 /** Why the ctx's user (the sender) can't send a button giving this role here. */
 function roleProblem(
 	ctx: Ctx,
-	id: string | undefined,
+	id: RoleId | undefined,
 ): RoleProblem | undefined {
 	const guildId = ctx.guild?.id;
 	if (
 		guildId === undefined ||
 		id === undefined ||
-		id === guildId ||
+		id === everyoneRole(guildId) ||
 		!ctx.guilds.role(guildId, id)
 	)
 		return "missing";

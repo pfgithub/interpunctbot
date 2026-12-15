@@ -6,7 +6,13 @@
 import * as d from "discord-api-types/v10";
 import type { DiscordRest } from "../../transport/discord-rest";
 import { discordErrorCode } from "../../lib/discord-errors";
-import type { RoleId } from "../../lib/snowflake";
+import type {
+	RoleId,
+	ChannelId,
+	MessageId,
+	GuildId,
+	UserId,
+} from "../../lib/snowflake";
 import type {
 	DiscordFacade,
 	DiscordUser,
@@ -19,7 +25,7 @@ import { wireView, wireViewFiles } from "./view";
 
 function userOf(cdn: DiscordRest["cdn"], u: d.APIUser): DiscordUser {
 	return {
-		id: u.id,
+		id: u.id as UserId,
 		username: u.username,
 		globalName: u.global_name ?? undefined,
 		discriminator: u.discriminator,
@@ -72,7 +78,10 @@ function fetchedButtons(
 	return out;
 }
 
-/** The facade over `rest`; messages it sends or edits are checked by `sensitivePictures`. */
+/**
+ * The facade over `rest`; messages it sends or edits are checked by `sensitivePictures`.
+ * The ids in Discord's responses are branded here (src/lib/snowflake.ts).
+ */
 export function createDiscordFacade(
 	rest: DiscordRest,
 	sensitivePictures: SensitivePictures,
@@ -85,7 +94,7 @@ export function createDiscordFacade(
 				files: wireViewFiles(msg),
 			});
 			await sensitivePictures.sent(channelId, sent);
-			return { id: sent.id };
+			return { id: sent.id as MessageId };
 		},
 		async edit(channelId, messageId, view) {
 			const edited = await rest.call(
@@ -114,9 +123,9 @@ export function createDiscordFacade(
 					{ params: { channel: channelId, message: messageId } },
 				);
 				return {
-					id: m.id,
-					channelId: m.channel_id,
-					authorId: m.author.id,
+					id: m.id as MessageId,
+					channelId: m.channel_id as ChannelId,
+					authorId: m.author.id as UserId,
 					content: m.content,
 					reactions: (m.reactions ?? []).map((r) => ({
 						emoji: r.emoji.id
@@ -192,7 +201,10 @@ export function createDiscordFacade(
 				params: { channel: channelId },
 				query: before === undefined ? { limit } : { limit, before },
 			});
-			return list.map((m) => ({ id: m.id, pinned: m.pinned }));
+			return list.map((m) => ({
+				id: m.id as MessageId,
+				pinned: m.pinned,
+			}));
 		},
 		async deleteMessages(channelId, messageIds) {
 			const [only] = messageIds;
@@ -232,7 +244,7 @@ export function createDiscordFacade(
 					})),
 				},
 			});
-			return { id: created.id };
+			return { id: created.id as ChannelId };
 		},
 		async fetchChannel(channelId) {
 			try {
@@ -240,8 +252,10 @@ export function createDiscordFacade(
 					params: { channel: channelId },
 				});
 				return {
-					id: c.id,
-					guildId: ("guild_id" in c && c.guild_id) || undefined,
+					id: c.id as ChannelId,
+					guildId:
+						(("guild_id" in c && c.guild_id) as
+							GuildId | undefined) || undefined,
 					type: c.type,
 					name: c.name ?? undefined,
 					topic: ("topic" in c && c.topic) || undefined,

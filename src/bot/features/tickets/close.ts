@@ -33,6 +33,7 @@ import {
 } from "./channel";
 import { logNotice } from "./logs";
 import { loadTicketConfig, type TicketConfig } from "./storage";
+import type { RoleId, UserId } from "../../../lib/snowflake";
 
 const log = logger("tickets");
 
@@ -118,7 +119,7 @@ function mayClose(
 	ctx: Pick<TicketCtx, "guild" | "guilds">,
 	config: TicketConfig,
 	topic: string,
-	closer: { id: string; roles: readonly string[] },
+	closer: { id: UserId; roles: readonly RoleId[] },
 ): boolean {
 	if (
 		!config.creatorCannotClose ||
@@ -150,7 +151,7 @@ export const CREATOR_CANT_CLOSE =
 export async function closeTicket(
 	ctx: TicketCtx,
 	channelId: string,
-	closer: { id: string; roles: readonly string[] },
+	closer: { id: UserId; roles: readonly RoleId[] },
 	inactiveMs?: number,
 ): Promise<CloseResult> {
 	if (closing.has(channelId)) return "closing";
@@ -173,7 +174,7 @@ export async function closeTicket(
 async function close(
 	ctx: TicketCtx,
 	channelId: string,
-	closer: { id: string; roles: readonly string[] },
+	closer: { id: UserId; roles: readonly RoleId[] },
 	inactiveMs: number | undefined,
 ): Promise<CloseResult> {
 	const config = await loadTicketConfig(ctx.guild.id);

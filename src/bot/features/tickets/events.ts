@@ -32,6 +32,7 @@ import { claimTicket } from "./controls";
 import { createTicket } from "./create";
 import { staffPing } from "./messages";
 import { loadTicketConfig } from "./storage";
+import type { ChannelId, RoleId, UserId } from "../../../lib/snowflake";
 
 const log = logger("tickets");
 
@@ -75,7 +76,7 @@ async function download(a: d.APIAttachment): Promise<Upload> {
 async function transcribe(
 	ctx: BackgroundCtx,
 	msg: d.GatewayMessageCreateDispatchData,
-	transcriptsId: string,
+	transcriptsId: ChannelId,
 	topic: string | undefined,
 ): Promise<void> {
 	const target = ctx.guilds.channel(transcriptsId);
@@ -118,7 +119,8 @@ export async function onTicketMessage(
 	const config = await loadTicketConfig(ctx.guild.id);
 	const { category, transcripts } = config;
 	if (!category) return;
-	const channel = ctx.guilds.channel(msg.channel_id);
+	// the gateway's message: its ids enter here
+	const channel = ctx.guilds.channel(msg.channel_id as ChannelId);
 	if (!channel || channel.categoryId !== category) return;
 	// a transcripts channel in the ticket category would copy its own copies, forever
 	if (msg.channel_id === transcripts) return;
@@ -152,10 +154,11 @@ export async function onTicketReaction(
 	if (r.member?.user.bot) return false;
 	const config = await loadTicketConfig(ctx.guild.id);
 	if (!config.category) return false;
-	const channel = ctx.guilds.channel(r.channel_id);
+	// the gateway's reaction: its ids enter here
+	const channel = ctx.guilds.channel(r.channel_id as ChannelId);
 	if (channel?.type !== ChannelType.GuildText) return false;
 	const name = channel.name ?? "";
-	const user = { id: r.user_id, name: r.member?.user.username };
+	const user = { id: r.user_id as UserId, name: r.member?.user.username };
 
 	if (isTicketChannel(config, channel)) {
 		if (
@@ -169,8 +172,8 @@ export async function onTicketReaction(
 		}
 		if (r.emoji.name === "🗑️") {
 			const closed = await closeTicket(ctx, r.channel_id, {
-				id: r.user_id,
-				roles: r.member?.roles ?? [],
+				id: user.id,
+				roles: (r.member?.roles ?? []) as RoleId[],
 			});
 			if (closed === "refused")
 				await ctx.discord.send(

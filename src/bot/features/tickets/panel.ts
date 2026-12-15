@@ -69,6 +69,7 @@ import {
 	updateTicketConfig,
 	type TicketConfig,
 } from "./storage";
+import type { ChannelId, RoleId } from "../../../lib/snowflake";
 
 type State = TicketConfig;
 
@@ -112,7 +113,7 @@ const DM_ON_CLOSE = "dm";
 // ---------------------------------------------------------------- what's wrong
 
 /** What stops tickets being made in the category, in the words of its settings page. */
-function categoryProblem(ctx: GuildCtx, id: string): string | undefined {
+function categoryProblem(ctx: GuildCtx, id: ChannelId): string | undefined {
 	const guildId = ctx.guild.id;
 	const at = `<#${id}>`;
 	if (!ctx.guilds.channel(id))
@@ -127,7 +128,7 @@ function categoryProblem(ctx: GuildCtx, id: string): string | undefined {
 	return undefined;
 }
 
-function transcriptsProblem(ctx: GuildCtx, id: string): string | undefined {
+function transcriptsProblem(ctx: GuildCtx, id: ChannelId): string | undefined {
 	if (botLacks(ctx, id, P.ViewChannel | P.SendMessages))
 		return `⚠️ I can't send messages in <#${id}>, so transcripts won't be copied there.`;
 	return undefined;
@@ -205,7 +206,7 @@ async function createChannel(
 	ctx: GuildCtx,
 	config: TicketConfig,
 	what: Made,
-): Promise<string | undefined> {
+): Promise<ChannelId | undefined> {
 	const guildId = ctx.guild.id;
 	try {
 		if (what === "category") {
@@ -240,7 +241,7 @@ async function waitForGuildState(done: () => boolean): Promise<void> {
 	for (let i = 0; i < 30 && !done(); i++) await sleep(100);
 }
 
-const canSee = (ctx: Ctx, channel: string, role: string) =>
+const canSee = (ctx: Ctx, channel: ChannelId, role: RoleId) =>
 	!!ctx.guilds
 		.overwrites(channel)
 		?.some((o) => o.id === role && o.allow & P.ViewChannel);
@@ -248,19 +249,20 @@ const canSee = (ctx: Ctx, channel: string, role: string) =>
 /** Lets `roles` see the ticket category; false if Discord refused a permission. */
 async function letStaffSee(
 	ctx: GuildCtx,
-	category: string | undefined,
-	roles: string[],
+	category: ChannelId | undefined,
+	roles: RoleId[],
 ): Promise<boolean> {
 	if (!category || !ctx.guilds.channel(category)) return true;
 	const overwrites = ctx.guilds.overwrites(category) ?? [];
 	const missing = roles.filter((r) => !canSee(ctx, category, r));
 	if (!missing.length) return true;
+	const replaced = new Set<string>(missing);
 	try {
 		await ctx.discord.editChannel(
 			category,
 			{
 				overwrites: [
-					...overwrites.filter((o) => !missing.includes(o.id)),
+					...overwrites.filter((o) => !replaced.has(o.id)),
 					...missing.map((id) => ({
 						id,
 						type: OverwriteType.Role,
@@ -722,34 +724,37 @@ async function setPart(
 	part: Part,
 	v: string[],
 ): Promise<Update<State, Msg>> {
+	// the channel and role menus' values are ids of those kinds
+	const channel = v[0] as ChannelId | undefined;
+	const roles = v as RoleId[];
 	switch (part) {
 		case "category":
-			return v[0]
-				? await saveConfig(ctx, (m) => void (m.category = v[0]))
+			return channel
+				? await saveConfig(ctx, (m) => void (m.category = channel))
 				: {};
 		case "transcripts":
 			return await saveConfig(ctx, (m) => {
-				if (v[0]) m.transcripts = v[0];
+				if (channel) m.transcripts = channel;
 				else delete m.transcripts;
 			});
 		case "staff": {
 			const vetted = vetStoredText(
 				ctx,
-				staffPingText(v),
+				staffPingText(roles),
 				"the staff ping",
 			);
 			const result = await saveConfig(ctx, (m) => {
 				// the staff's mentions take the place of an old ping text
 				delete m.ping;
 				if (v.length) {
-					m.staff = v;
+					m.staff = roles;
 					m.pingMentions = vetted.mentions;
 				} else {
 					delete m.staff;
 					delete m.pingMentions;
 				}
 			});
-			const seen = await letStaffSee(ctx, state.category, v);
+			const seen = await letStaffSee(ctx, state.category, roles);
 			const warnings = [
 				...(vetted.warnings.length
 					? [
@@ -916,7 +921,8 @@ async function postButton(
 	state: State,
 ): Promise<Update<State, Msg>> {
 	if (!ctx.input?.fields.has("label")) return { modal: postForm(ctx, state) };
-	const channel = ctx.input.chosen("channel")[0];
+	// the channel menu's value
+	const channel = ctx.input.chosen("channel")[0] as ChannelId | undefined;
 	const label = ctx.input.text("label").trim() || "Open a ticket";
 	const box = readBox(ctx.input.text("text"), (t) => t, ["open"]);
 	if ("problem" in box) return { response: warn(box.problem) };

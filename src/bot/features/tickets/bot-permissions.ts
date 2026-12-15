@@ -2,6 +2,7 @@
 
 import { hasPermissions } from "../../../lib/permissions";
 import type { GuildCtx } from "../../framework";
+import type { ChannelId } from "../../../lib/snowflake";
 
 /**
  * The bot's permissions in a channel of the ctx's guild: none in another guild's channel,
@@ -9,7 +10,7 @@ import type { GuildCtx } from "../../framework";
  */
 function botPermissionsIn(
 	ctx: GuildCtx,
-	channelId: string,
+	channelId: ChannelId,
 ): bigint | undefined {
 	const guildId = ctx.guild.id;
 	const botId = ctx.guilds.botUserId;
@@ -21,7 +22,7 @@ function botPermissionsIn(
 /** Whether guild state says the bot lacks one of `needed` in the channel. */
 export function botLacks(
 	ctx: GuildCtx,
-	channelId: string,
+	channelId: ChannelId,
 	needed: bigint,
 ): boolean {
 	const perms = botPermissionsIn(ctx, channelId);

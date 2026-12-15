@@ -7,11 +7,12 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import type { BackgroundCtx, GuildLookup } from "../../framework";
 import { loadAutobanWords } from "./storage";
 import { shownName } from "../../../lib/shown-name";
+import type { GuildId, RoleId, UserId } from "../../../lib/snowflake";
 
 /** Whether the bot has Ban Members on the server (undefined: it can't tell). */
 export function botCanBan(
 	guilds: GuildLookup,
-	guildId: string,
+	guildId: GuildId,
 ): boolean | undefined {
 	return hasPermissions(guilds.botGuildPermissions(guildId), P.BanMembers);
 }
@@ -26,7 +27,9 @@ export async function autobanOnJoin(
 	ctx: BackgroundCtx,
 ): Promise<void> {
 	const guildId = ctx.guild.id;
-	const userId = member.user.id;
+	// the gateway's payload: its ids enter here
+	const userId = member.user.id as UserId;
+	const roles = member.roles as RoleId[];
 	// Discord's display name: nickname, else global name, else username
 	const name = shownName({
 		nick: member.nick,
@@ -38,7 +41,7 @@ export async function autobanOnJoin(
 	);
 	if (found.length === 0) return;
 	const bannable =
-		ctx.guilds.botOutranks(guildId, userId, member.roles) === true &&
+		ctx.guilds.botOutranks(guildId, userId, roles) === true &&
 		botCanBan(ctx.guilds, guildId) === true;
 	if (!bannable) return;
 	await ctx.discord.ban(

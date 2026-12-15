@@ -4,12 +4,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DeleteRule } from "../../../src/bot/features/autodelete/storage";
 
 import { createPauseTracker } from "../../../src/bot/features/autodelete/pause";
+import { asChannelId } from "../ids";
 
 const WINDOW_MS = 5 * 60 * 1000;
 const rule: DeleteRule = {
 	id: 1,
 	type: "delete",
-	channels: ["100"],
+	channels: [asChannelId("100")],
 	users: [],
 	roles: [],
 	messages: { type: "all" },
@@ -38,7 +39,7 @@ describe("canQueueDelete", () => {
 		const { canQueueDelete } = createPauseTracker();
 		const { savePaused, writes } = slowStore();
 		const allowed = (canDelete: boolean) =>
-			canQueueDelete("g1", rule, "100", canDelete, {
+			canQueueDelete("g1", rule, asChannelId("100"), canDelete, {
 				timedEvents: { cancelDeletesInChannel: async () => 0 },
 				savePaused,
 			});

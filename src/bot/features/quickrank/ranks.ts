@@ -5,10 +5,11 @@
 import { comparePositions } from "../../../lib/role-order";
 import type { GuildLookup } from "../../framework";
 import type { QuickrankConfig } from "./storage";
+import type { GuildId, RoleId } from "../../../lib/snowflake";
 
 /** A rank: a role and the ways to give it. */
 export type Rank = {
-	role: string;
+	role: RoleId;
 	/** typed after /rank; as they were set (the lookup is lower case) */
 	names: string[];
 	/** a custom emoji's id */
@@ -16,27 +17,28 @@ export type Rank = {
 	/** "under this long": /rank sub-N and Give a rank's time give it */
 	time?: number;
 	/** the roles it also gives */
-	gives: string[];
+	gives: RoleId[];
 };
 
 /** Discord's limit for a select's options. */
 export const MAX_SELECT_OPTIONS = 25;
 
 /** Every role that is a rank: given by a name, an emoji or a time, or giving others. */
-export function rankRoleIds(config: QuickrankConfig): Set<string> {
+export function rankRoleIds(config: QuickrankConfig): Set<RoleId> {
 	return new Set([
 		...Object.values(config.byEmoji),
 		...Object.values(config.byName).map((r) => r.role),
 		...config.byTime.map((r) => r.role),
-		...Object.keys(config.alsoGives),
+		// alsoGives is keyed by role id
+		...(Object.keys(config.alsoGives) as RoleId[]),
 	]);
 }
 
 /** `roleIds` and every role they also give, following chains. */
 export function withAlsoGiven(
-	roleIds: readonly string[],
+	roleIds: readonly RoleId[],
 	config: QuickrankConfig,
-): string[] {
+): RoleId[] {
 	const all = new Set(roleIds);
 	for (const id of all)
 		for (const also of config.alsoGives[id] ?? []) all.add(also);
@@ -46,11 +48,11 @@ export function withAlsoGiven(
 /** The ranks in the settings, highest role first. */
 export function ranksOf(
 	guilds: Pick<GuildLookup, "role">,
-	guildId: string,
+	guildId: GuildId,
 	config: QuickrankConfig,
 ): Rank[] {
 	// a role the server doesn't have goes last
-	const ordered = (id: string) =>
+	const ordered = (id: RoleId) =>
 		guilds.role(guildId, id) ?? { id, position: -1 };
 	return [...rankRoleIds(config)]
 		.map((role) => {
@@ -67,7 +69,6 @@ export function ranksOf(
 					.map((n) => n.name),
 				...(emoji === undefined ? {} : { emoji }),
 				...(time === undefined ? {} : { time }),
-				// eslint-disable-next-line local/no-proto-key-lookup -- alsoGives is null-prototype (quickrank storage)
 				gives: config.alsoGives[role] ?? [],
 			};
 		})
@@ -75,7 +76,7 @@ export function ranksOf(
 }
 
 /** Takes a role's names, emoji, "under" time and what it also gives out of the settings. */
-export function removeRank(config: QuickrankConfig, role: string): void {
+export function removeRank(config: QuickrankConfig, role: RoleId): void {
 	for (const [key, r] of Object.entries(config.byName))
 		if (r.role === role) delete config.byName[key];
 	for (const [key, r] of Object.entries(config.byEmoji))
@@ -90,7 +91,7 @@ export function removeRank(config: QuickrankConfig, role: string): void {
 export function saveRank(
 	config: QuickrankConfig,
 	rank: Rank,
-	replacing?: string,
+	replacing?: RoleId,
 ): void {
 	if (replacing) removeRank(config, replacing);
 	removeRank(config, rank.role);

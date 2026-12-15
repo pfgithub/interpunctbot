@@ -4,6 +4,7 @@ import { RESTJSONErrorCodes } from "discord-api-types/v10";
 import { discordErrorCode } from "../../../lib/discord-errors";
 import { logger } from "../../../observability/log";
 import type { Ctx, GuildEmoji } from "../../framework";
+import type { GuildId } from "../../../lib/snowflake";
 
 const log = logger("quickrank");
 
@@ -13,7 +14,7 @@ const log = logger("quickrank");
  */
 export async function loadEmoji(
 	ctx: Pick<Ctx, "discord">,
-	guildId: string,
+	guildId: GuildId,
 	id: string,
 ): Promise<GuildEmoji | undefined> {
 	try {

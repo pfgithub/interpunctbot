@@ -26,9 +26,10 @@ import {
 } from "./grant";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import { RANK_BUTTON_ID, RANK_PICK_ID, ticketRanks } from "./ticket-menu";
+import type { GuildId, RoleId } from "../../../lib/snowflake";
 
 type Ranking = {
-	guildId: string;
+	guildId: GuildId;
 	member: string;
 	config: QuickrankConfig;
 	isManager: boolean;
@@ -64,7 +65,7 @@ export const rankPicker = route({
 	prefix: RANK_PICK_ID,
 	requires: { guild: true },
 	// the chosen roles, appended by the select
-	parse: (roles) => (roles.length ? { roles } : undefined),
+	parse: (roles) => (roles.length ? { roles: roles as RoleId[] } : undefined),
 	async handle(ctx, { roles: picked }) {
 		const r = await ranking(ctx);
 		if (!("member" in r)) return r;

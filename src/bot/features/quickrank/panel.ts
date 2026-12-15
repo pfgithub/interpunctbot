@@ -56,27 +56,39 @@ import {
 	number,
 	object,
 	oneOf,
+	snowflake,
 	string,
 	type Infer,
 } from "../../../db/stored-json";
+import {
+	everyoneRole,
+	type GuildId,
+	type RoleId,
+} from "../../../lib/snowflake";
 
 // The panel's stored state (its elements row), read through STATE: the list of ranks, or
 // a rank's page, whose draft is a new rank or a change to one (`editing`, the rank it
 // changes). Rows stored before have the same form.
 const RANK_FIELDS = {
-	role: string,
+	role: snowflake.role,
 	names: arrayOf(string),
-	gives: arrayOf(string),
+	gives: arrayOf(snowflake.role),
 };
 const RANK_OPTIONAL = { emoji: string, time: number };
-const CHANGED_RANK = object({ ...RANK_FIELDS, editing: string }, RANK_OPTIONAL);
+const CHANGED_RANK = object(
+	{ ...RANK_FIELDS, editing: snowflake.role },
+	RANK_OPTIONAL,
+);
 /** a new rank: its role is still to pick */
 const NEW_RANK = object(RANK_FIELDS, RANK_OPTIONAL);
 const DRAFT = oneOf(CHANGED_RANK, NEW_RANK);
 type Draft = Infer<typeof DRAFT>;
 const isChange = (d: Draft): d is Infer<typeof CHANGED_RANK> => "editing" in d;
 /** The rank a draft changes; undefined for a new rank. */
-const editing = (d: Draft): string | undefined =>
+/** a new rank's draft before its role is chosen */
+const NO_ROLE = "" as RoleId;
+
+const editing = (d: Draft): RoleId | undefined =>
 	isChange(d) ? d.editing : undefined;
 
 const EMOJI = object({ id: string, name: string });
@@ -104,15 +116,15 @@ type Part = "role" | "emoji" | "time" | "gives";
 type Msg =
 	| { t: "settings" }
 	| { t: "new" }
-	| { t: "edit"; role: string }
+	| { t: "edit"; role: RoleId }
 	| { t: "cancel" }
 	| { t: "save" }
-	| { t: "delete"; role: string }
-	| { t: "manager"; values: string[] }
+	| { t: "delete"; role: RoleId }
+	| { t: "manager"; values: RoleId[] }
 	| { t: "set"; part: Part; values: string[] }
 	| { t: "names" }
 	| { t: "custom" }
-	| { t: "many"; values: string[] };
+	| { t: "many"; values: RoleId[] };
 
 const WARNING = 0xc46800;
 const ON = 0x23a55a;
@@ -471,7 +483,7 @@ const warn = (text: string) =>
 
 async function loadServerEmojis(
 	ctx: GuildCtx,
-	guildId: string,
+	guildId: GuildId,
 ): Promise<Emoji[]> {
 	const ids = ctx.guilds.emojiIds(guildId).slice(0, MAX_EMOJIS);
 	const found = await Promise.all(
@@ -498,10 +510,10 @@ async function loadPanelState(
 }
 
 /** Why the presser can't make `id` a rank, or a role a rank gives; undefined if they can. */
-function whyNotRankable(ctx: GuildCtx, id: string): string | undefined {
+function whyNotRankable(ctx: GuildCtx, id: RoleId): string | undefined {
 	const guildId = ctx.guild.id;
 	const role = ctx.guilds.role(guildId, id);
-	if (id === guildId) return "@everyone can't be a rank.";
+	if (id === everyoneRole(guildId)) return "@everyone can't be a rank.";
 	if (role?.managed)
 		return `<@&${id}> belongs to an integration (like a bot's own role or the Server Booster role), so nobody can give it.`;
 	const can = canManageRole(ctx, id, "runner");
@@ -519,7 +531,7 @@ const bare = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
  * Makes each role a rank named after it (lower case), with the server emoji of the same
  * name when it's free. Roles that are ranks already are left as they are.
  */
-async function addMany(ctx: GuildCtx, state: State, ids: string[]) {
+async function addMany(ctx: GuildCtx, state: State, ids: RoleId[]) {
 	const guildId = ctx.guild.id;
 	for (const id of ids) {
 		const no = whyNotRankable(ctx, id);
@@ -608,7 +620,8 @@ function setPart(
 ): Update<State, Msg> {
 	switch (part) {
 		case "role": {
-			const role = v[0];
+			// the role menu's value
+			const role = v[0] as RoleId | undefined;
 			if (!role) return {};
 			const no = whyNotRankable(ctx, role);
 			if (no) return { response: warn(no) };
@@ -624,12 +637,14 @@ function setPart(
 			});
 		}
 		case "gives": {
-			for (const id of v) {
+			// the role menu's values
+			const gives = v as RoleId[];
+			for (const id of gives) {
 				const no = whyNotRankable(ctx, id);
 				if (no) return { response: warn(no) };
 			}
 			return withDraft(state, d, {
-				gives: v.filter((g) => g !== d.role),
+				gives: gives.filter((g) => g !== d.role),
 			});
 		}
 		case "emoji": {
@@ -724,7 +739,7 @@ function setCustomTime(
 /** Edit: the rank page for a rank, read again (it may be gone). */
 async function editRank(
 	ctx: GuildCtx,
-	role: string,
+	role: RoleId,
 ): Promise<Update<State, Msg>> {
 	const fresh = await loadPanelState(ctx);
 	const r = fresh.ranks.find((x) => x.role === role);
@@ -741,7 +756,7 @@ async function editRank(
 async function setManagerRole(
 	ctx: GuildCtx,
 	state: State,
-	role: string | undefined,
+	role: RoleId | undefined,
 ): Promise<Update<State, Msg>> {
 	if (role) {
 		// whoever sets it must be able to give every rank it lets others give
@@ -790,10 +805,17 @@ export const quickrankPanel = element<State, Msg, InServer>({
 	decode([tag, a, ...rest]) {
 		switch (tag) {
 			// a select's choices come after its parts
+			// the role menus' values, and below the ids the bot put in its own custom_id
 			case TAG.manager:
-				return { t: "manager", values: a ? [a, ...rest] : [] };
+				return {
+					t: "manager",
+					values: (a ? [a, ...rest] : []) as RoleId[],
+				};
 			case TAG.many:
-				return { t: "many", values: a ? [a, ...rest] : [] };
+				return {
+					t: "many",
+					values: (a ? [a, ...rest] : []) as RoleId[],
+				};
 			case TAG.set: {
 				const p = PARTS.find((x) => x === a);
 				return p ? { t: "set", part: p, values: rest } : undefined;
@@ -801,7 +823,10 @@ export const quickrankPanel = element<State, Msg, InServer>({
 			case TAG.edit:
 			case TAG.delete:
 				return a && /^\d+$/.test(a)
-					? { t: tag === TAG.edit ? "edit" : "delete", role: a }
+					? {
+							t: tag === TAG.edit ? "edit" : "delete",
+							role: a as RoleId,
+						}
 					: undefined;
 			default: {
 				const t = PLAIN.find((k) => TAG[k] === tag);
@@ -821,7 +846,7 @@ export const quickrankPanel = element<State, Msg, InServer>({
 			case "new":
 				return {
 					state: await loadPanelState(ctx, {
-						draft: { role: "", names: [], gives: [] },
+						draft: { role: NO_ROLE, names: [], gives: [] },
 					}),
 				};
 			case "edit":

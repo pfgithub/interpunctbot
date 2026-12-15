@@ -76,8 +76,9 @@ async function startRanking(
 	const guildId = ctx.guild.id;
 	const config = await loadQuickrankConfig(guildId);
 	const rights = rankerRights(ctx.guilds, guildId, config, {
-		id: reaction.user_id,
-		roles: ranker.roles,
+		// the gateway's reaction and member: their ids enter here
+		id: reaction.user_id as UserId,
+		roles: ranker.roles as RoleId[],
 	});
 	const first = config.byEmoji[emojiId];
 	if (!rights || !first) return false;
@@ -151,7 +152,7 @@ async function giveConfirmed(
 			isManager: boolean;
 		};
 		target: string;
-		roleIds: string[];
+		roleIds: RoleId[];
 		config: QuickrankConfig;
 	},
 ): Promise<Text> {

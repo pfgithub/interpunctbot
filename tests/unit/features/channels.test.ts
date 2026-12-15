@@ -6,12 +6,13 @@ import { purge } from "../../../src/bot/features/channels/purge";
 import { send } from "../../../src/bot/features/channels/send";
 import { fakeGuildState, testCtx } from "../test-ctx";
 import { guildPayload, role } from "../framework/guild-payload";
+import { asMessageId } from "../ids";
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 11);
 /** A message id sent at `ms` (a snowflake's time is in its top bits). */
 const idAt = (ms: number, n: number) =>
-	((BigInt(ms - 1420070400000) << 22n) | BigInt(n)).toString();
+	asMessageId(((BigInt(ms - 1420070400000) << 22n) | BigInt(n)).toString());
 
 describe("purge", () => {
 	/** the member turned off purge's question ("Don't ask again"): it deletes at once */

@@ -58,10 +58,11 @@ import {
 import { globalConfig } from "../../../config";
 import { loadMemberMessage, saveMemberMessage, type Which } from "./storage";
 import { channelOf } from "./events";
+import type { ChannelId, GuildId } from "../../../lib/snowflake";
 
 /** One message as the panel shows it; on when it has a channel and a message. */
 type Side = {
-	channel: string | undefined;
+	channel: ChannelId | undefined;
 	/** empty: off; with a design, its texts (for the summary and the pings) */
 	message: string;
 	/** a fancy message from the website */
@@ -169,7 +170,7 @@ function card(ctx: GuildCtx, w: Which, s: Side) {
 	]);
 }
 
-async function save(guildId: string, w: Which, s: Side): Promise<void> {
+async function save(guildId: GuildId, w: Which, s: Side): Promise<void> {
 	await saveMemberMessage(
 		guildId,
 		w,
@@ -306,8 +307,8 @@ function form(w: Which, s: Side, target: { on: Msg } | { customId: string }) {
 function readForm(
 	ctx: Ctx,
 ): { side: Side; note?: string } | { problem: string } {
-	// no channel chosen: the message is off
-	const channel = ctx.input?.chosen("channel")[0];
+	// the channel menu's value; none chosen: the message is off
+	const channel = ctx.input?.chosen("channel")[0] as ChannelId | undefined;
 	let note: string | undefined;
 	const strip = (t: string) => {
 		const vetted = withoutUnsendable(ctx, t, "all");
@@ -330,7 +331,7 @@ function readForm(
 	return note ? { side, note } : { side };
 }
 
-async function loadSide(ctx: Ctx, guildId: string, w: Which): Promise<Side> {
+async function loadSide(ctx: Ctx, guildId: GuildId, w: Which): Promise<Side> {
 	const m = await loadMemberMessage(guildId, w);
 	if (!m) return { channel: undefined, message: "" };
 	const design = m.design ? checkDesign(m.design) : undefined;
@@ -400,7 +401,7 @@ type Posted = {
 /** If `m` is the welcome or goodbye message as it was posted: which one, and for whom. */
 async function postedMemberMessage(
 	ctx: Ctx,
-	guildId: string,
+	guildId: GuildId,
 	m: FetchedMessage,
 ): Promise<Posted | undefined> {
 	const text = postedText(m);

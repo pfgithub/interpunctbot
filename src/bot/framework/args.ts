@@ -10,6 +10,13 @@ import { escapeNoPings } from "./message";
 import { roleDisplay } from "./requires";
 import { comparePositions } from "../../lib/role-order";
 import { ownGet } from "../../lib/safekeys";
+import type {
+	ChannelId,
+	GuildId,
+	MessageId,
+	RoleId,
+	UserId,
+} from "../../lib/snowflake";
 
 /** Why an argument didn't parse: a docs page (text) and a short message (slash). */
 export class ArgError {
@@ -31,7 +38,7 @@ export class ArgError {
 }
 
 /** Where arguments resolve: the guild the command runs in. */
-type ArgScope = { guildId: string | undefined; guilds: GuildLookup };
+type ArgScope = { guildId: GuildId | undefined; guilds: GuildLookup };
 
 type SlashValue = d.APIApplicationCommandInteractionDataBasicOption;
 type Resolved = d.APIInteractionDataResolved | undefined;
@@ -114,10 +121,15 @@ const THREAD_TYPES: readonly number[] = [
 	d.ChannelType.PrivateThread,
 ];
 
-export type ChannelArg = { id: string; type: number; name: string | undefined };
+// the ids are of their kind (src/lib/snowflake.ts): a parsed argument is where they enter
+export type ChannelArg = {
+	id: ChannelId;
+	type: number;
+	name: string | undefined;
+};
 export type EmojiArg = { id: string };
-export type RoleArg = { id: string; name: string };
-export type UserArg = { id: string };
+export type RoleArg = { id: RoleId; name: string };
+export type UserArg = { id: UserId };
 
 function channel(opts: {
 	description: string;
@@ -146,11 +158,15 @@ function channel(opts: {
 				typeof id === "string" ? resolved?.channels?.[id] : undefined;
 			if (!c) return notFound("channel");
 			if (!allowed(c.type)) return wrongType;
-			return { id: c.id, type: c.type, name: c.name ?? undefined };
+			return {
+				id: c.id as ChannelId,
+				type: c.type,
+				name: c.name ?? undefined,
+			};
 		},
 		fromText(text, scope) {
 			const match = firstAndRest(ID_FIRST, text);
-			const c = match && scope.guilds.channel(match[0]);
+			const c = match && scope.guilds.channel(match[0] as ChannelId);
 			if (!c || c.guildId !== scope.guildId) return notFound("channel");
 			if (THREAD_TYPES.includes(c.type))
 				return new ArgError(
@@ -181,7 +197,7 @@ function rolesNamed(
 	if (!name || guildId === undefined) return { roles: [], similar: false };
 	const id = /^[\S\s]*?([0-9]{16,})[\S\s]*$/.exec(name)?.[1];
 	if (id) {
-		const r = scope.guilds.role(guildId, id);
+		const r = scope.guilds.role(guildId, id as RoleId);
 		return { roles: r ? [{ id: r.id, name: r.name }] : [], similar: false };
 	}
 	const lower = name.toLowerCase();
@@ -215,7 +231,7 @@ function role(opts: { description: string; fuzzy?: true }): Arg<RoleArg> {
 			const id = value?.value;
 			const r =
 				typeof id === "string" ? resolved?.roles?.[id] : undefined;
-			return r ? { id: r.id, name: r.name } : notFound("role");
+			return r ? { id: r.id as RoleId, name: r.name } : notFound("role");
 		},
 		fromText(text, scope) {
 			const name = text.trim();
@@ -266,7 +282,9 @@ function roles(opts: { description: string; fuzzy?: true }): Arg<RoleArg[]> {
 			const id = value?.value;
 			const r =
 				typeof id === "string" ? resolved?.roles?.[id] : undefined;
-			return r ? [{ id: r.id, name: r.name }] : notFound("role");
+			return r
+				? [{ id: r.id as RoleId, name: r.name }]
+				: notFound("role");
 		},
 		fromText(text, scope) {
 			const found = rolesNamed(text, scope, !!opts.fuzzy).roles;
@@ -313,12 +331,14 @@ function user(opts: { description: string }): Arg<UserArg> {
 		}),
 		fromSlash(value) {
 			const id = value?.value;
-			return typeof id === "string" ? { id } : notFound("user");
+			return typeof id === "string"
+				? { id: id as UserId }
+				: notFound("user");
 		},
 		fromText(text) {
 			const match = firstAndRest(ID_FIRST, text);
 			return match
-				? { value: { id: match[0] }, rest: match[1] }
+				? { value: { id: match[0] as UserId }, rest: match[1] }
 				: notFound("user");
 		},
 	};
@@ -757,10 +777,11 @@ const MESSAGE_LINK_IDS = /[0-9]{5,}/g;
  */
 function messageLink(opts: {
 	description: string;
-}): Arg<FetchedMessage, { channelId: string; messageId: string }> {
+}): Arg<FetchedMessage, { channelId: ChannelId; messageId: MessageId }> {
 	const parse = (link: string, scope: ArgScope) => {
-		const [guildId, channelId, messageId, extra] =
-			link.match(MESSAGE_LINK_IDS) ?? [];
+		const [guildId, channelId, messageId, extra] = (link.match(
+			MESSAGE_LINK_IDS,
+		) ?? []) as [GuildId?, ChannelId?, MessageId?, string?];
 		if (
 			guildId === undefined ||
 			channelId === undefined ||

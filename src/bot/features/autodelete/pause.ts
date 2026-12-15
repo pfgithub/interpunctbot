@@ -25,6 +25,7 @@ import type { TimedEvents } from "../../../jobs/timed-events";
 import { logger } from "../../../observability/log";
 import * as metrics from "../../../observability/bot-metrics";
 import { testEvent } from "../../../observability/test-events";
+import type { ChannelId } from "../../../lib/snowflake";
 
 const log = logger("autodelete");
 
@@ -47,7 +48,7 @@ export type PauseTracker = {
 	canQueueDelete: (
 		guildId: string,
 		rule: DeleteRule,
-		channelId: string,
+		channelId: ChannelId,
 		canDelete: boolean,
 		deps: {
 			timedEvents: Pick<TimedEvents, "cancelDeletesInChannel">;
@@ -76,7 +77,7 @@ export function createPauseTracker(): PauseTracker {
 	async function canQueueDelete(
 		guildId: string,
 		rule: DeleteRule,
-		channelId: string,
+		channelId: ChannelId,
 		canDelete: boolean,
 		{
 			timedEvents,

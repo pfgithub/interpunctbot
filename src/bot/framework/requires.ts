@@ -9,6 +9,12 @@
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import { hasPermissions } from "../../lib/permissions";
 import { ownGet } from "../../lib/safekeys";
+import {
+	everyoneRole,
+	type ChannelId,
+	type GuildId,
+	type RoleId,
+} from "../../lib/snowflake";
 import type { Ctx, GuildLookup } from "./context";
 import type { Command } from "./command";
 import { slashMention } from "./markup";
@@ -226,7 +232,7 @@ export function denial(
 
 function botGuildPermissions(
 	guilds: GuildLookup,
-	guildId: string,
+	guildId: GuildId,
 ): bigint | undefined {
 	const botId = guilds.botUserId;
 	const roles = guilds.botRoles(guildId);
@@ -238,11 +244,12 @@ function botGuildPermissions(
 function channelArg(
 	args: { [name: string]: unknown } | undefined,
 	name: string,
-): string {
+): ChannelId {
 	const value = args && (ownGet(args, name) as { id?: unknown } | undefined);
 	if (typeof value?.id !== "string")
 		throw new Error(`requires.bot.in: no channel argument "${name}"`);
-	return value.id;
+	// a channel argument's id (args.ts ChannelArg)
+	return value.id as ChannelId;
 }
 
 async function runnerDenial(
@@ -264,8 +271,7 @@ async function runnerDenial(
 	if (perm !== "manage_server") return await need();
 	// a member with the stored bot manager role, which doesn't count, is told why
 	const role = await guild.settings.loadManageBotRole();
-	if (!role || !(roles as readonly string[]).includes(role))
-		return await need();
+	if (!role || !roles.includes(role)) return await need();
 	const named = roleDisplay(ctx.guilds, guild.id, role);
 	return md`You need the **Manage Server** permission to ${await action()}. The ${raw(named)} role doesn't count anymore, because I no longer have a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles.`;
 }
@@ -273,8 +279,8 @@ async function runnerDenial(
 /** A role in a message: `@name` if it's mentionable or the bot may mention everyone, else `<@&id>`. */
 export function roleDisplay(
 	guilds: GuildLookup,
-	guildId: string,
-	roleId: string,
+	guildId: GuildId,
+	roleId: RoleId,
 ): string {
 	const role = guilds.role(guildId, roleId);
 	if (!role) return "";
@@ -283,7 +289,8 @@ export function roleDisplay(
 		botPerms !== undefined &&
 		(botPerms & P.MentionEveryone) === P.MentionEveryone;
 	// @everyone's name has its @ already (its id is the server's)
-	const name = role.id === guildId ? role.name : "@" + role.name;
+	const name =
+		role.id === everyoneRole(guildId) ? role.name : "@" + role.name;
 	return role.mentionable || canMentionEveryone
 		? escapeNoPings(name)
 		: `<@&${role.id}>`;
@@ -296,7 +303,7 @@ export function roleDisplay(
  */
 export function cantPostIn(
 	ctx: Pick<Ctx, "guilds" | "guild">,
-	channelId: string,
+	channelId: ChannelId,
 ): string | undefined {
 	const c = ctx.guilds.channel(channelId);
 	if (!c || c.guildId !== ctx.guild?.id)

@@ -12,6 +12,7 @@ import { designCode, type GuildCtx } from "../../../src/bot/framework";
 import { Input } from "../../../src/bot/framework/input";
 import { fakeGuildState, testCtx } from "../test-ctx";
 import { guildPayload, role } from "../framework/guild-payload";
+import { asRoleId } from "../ids";
 
 const guilds = () =>
 	fakeGuildState("100", [
@@ -35,7 +36,11 @@ const state = (pick?: number): State => ({
 			color: "accept",
 			label: "Cool",
 			emoji: "🙂",
-			action: { kind: "role", role_id: "10", role_name: "cool" },
+			action: {
+				kind: "role",
+				role_id: asRoleId("10"),
+				role_name: "cool",
+			},
 		},
 		{
 			color: "secondary",
@@ -46,7 +51,11 @@ const state = (pick?: number): State => ({
 			color: "primary",
 			label: "",
 			emoji: "🎲",
-			action: { kind: "role", role_id: "10", role_name: "cool" },
+			action: {
+				kind: "role",
+				role_id: asRoleId("10"),
+				role_name: "cool",
+			},
 		},
 	],
 	channel: "2",

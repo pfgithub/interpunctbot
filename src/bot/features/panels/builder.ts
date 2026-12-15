@@ -59,6 +59,11 @@ import {
 	readSavedPanelValue,
 } from "./builder-state";
 import { render, textForm, linkForm, labelForm } from "./builder-view";
+import {
+	everyoneRole,
+	type GuildId,
+	type RoleId,
+} from "../../../lib/snowflake";
 
 const log = logger("panel builder");
 
@@ -71,10 +76,11 @@ export const warn = (text: string) =>
 	reply(raw(text), { visibility: "private", tone: "warning" });
 
 /** Why the presser can't put a button giving `id` on a message. */
-function cantUse(ctx: GuildCtx, id: string): string | undefined {
+function cantUse(ctx: GuildCtx, id: RoleId): string | undefined {
 	const guildId = ctx.guild.id;
 	const role = ctx.guilds.role(guildId, id);
-	if (id === guildId) return "@everyone can't be given with a button.";
+	if (id === everyoneRole(guildId))
+		return "@everyone can't be given with a button.";
 	if (!role) return "That role was deleted.";
 	if (role.managed)
 		return `<@&${id}> belongs to an integration (like a bot's own role or the Server Booster role), so nobody can give it.`;
@@ -121,7 +127,7 @@ function message(
 	return { message: view };
 }
 
-async function emojisOf(ctx: GuildCtx, guildId: string): Promise<Emoji[]> {
+async function emojisOf(ctx: GuildCtx, guildId: GuildId): Promise<Emoji[]> {
 	const ids = ctx.guilds.emojiIds(guildId).slice(0, MAX_EMOJIS);
 	const found = await Promise.all(
 		ids.map(async (id) => {
@@ -164,7 +170,7 @@ export async function stateOf(
 }
 
 /** Each role becomes a button named after it, with the server emoji of the same name. */
-function addRoles(ctx: GuildCtx, s: State, ids: string[]) {
+function addRoles(ctx: GuildCtx, s: State, ids: RoleId[]) {
 	const guildId = ctx.guild.id;
 	for (const id of ids) {
 		const no = cantUse(ctx, id);
@@ -419,7 +425,8 @@ function editRole(
 	{ ctx, b, at }: Picked,
 	msg: Extract<Msg, { t: "role" }>,
 ): Update<State, Msg> {
-	const id = msg.values[0];
+	// the role menu's value
+	const id = msg.values[0] as RoleId | undefined;
 	if (!id || b?.action.kind !== "role") return {};
 	const no = cantUse(ctx, id);
 	if (no) return { response: warn(no) };
@@ -531,7 +538,8 @@ export const panelBuilder = element<State, Msg, InServer>({
 			case "text":
 				return setText(ctx, s);
 			case "roles":
-				return addRoles(ctx, plain, msg.values);
+				// the role menu's values
+				return addRoles(ctx, plain, msg.values as RoleId[]);
 			case "link":
 				return addLink(ctx, plain);
 			case "pick":

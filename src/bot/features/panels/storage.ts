@@ -8,6 +8,7 @@ import {
 	object,
 	oneOf,
 	readStored,
+	snowflake,
 	string,
 	type Check,
 } from "../../../db/stored-json";
@@ -15,7 +16,10 @@ import type { ButtonAction, SavedPanel } from "./panel";
 
 const ACTION: Check<ButtonAction> = oneOf(
 	object({ kind: literal("nothing") }),
-	object({ kind: literal("role") }, { role_id: string, role_name: string }),
+	object(
+		{ kind: literal("role") },
+		{ role_id: snowflake.role, role_name: string },
+	),
 	object({ kind: literal("link") }, { url: string }),
 	object(
 		{ kind: literal("show_panel") },

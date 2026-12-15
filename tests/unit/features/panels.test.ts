@@ -10,6 +10,7 @@ import {
 } from "../../../src/bot/features/panels/panel";
 import { fakeGuildState, testCtx } from "../test-ctx";
 import { guildPayload, role } from "../framework/guild-payload";
+import { asRoleId } from "../ids";
 
 const guilds = () =>
 	fakeGuildState("100", [
@@ -27,10 +28,14 @@ const guilds = () =>
 		}),
 	]);
 
-const roleButton = (role_id: string) => ({
+const roleButton = (roleText: string) => ({
 	color: "accept" as const,
 	label: "Get",
-	action: { kind: "role" as const, role_id, role_name: "x" },
+	action: {
+		kind: "role" as const,
+		role_id: asRoleId(roleText),
+		role_name: "x",
+	},
 });
 
 const ids = (m: ReturnType<typeof panelMessage>) =>

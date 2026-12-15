@@ -24,6 +24,8 @@ import type { ElementStore } from "../../src/bot/framework/elements";
 import { Collectors } from "../../src/bot/framework/events";
 import type { Text } from "../../src/bot/framework/markup";
 import type { View } from "../../src/bot/framework/view";
+import { asChannelId, asMessageId } from "./ids";
+import type { MessageId } from "../../src/lib/snowflake";
 
 /** Docs with no pages: markup is shown as written. `overrides` replaces any part. */
 export function fakeDocs(overrides: Partial<DocsLookup> = {}): DocsLookup {
@@ -118,7 +120,7 @@ export function testCtx(
 		roleMemberCounts?: { [roleId: string]: number };
 		textMessage?: TextCommandMessage;
 		/** what `discord.messages` answers, newest first */
-		messages?: { id: string; pinned: boolean }[];
+		messages?: { id: MessageId; pinned: boolean }[];
 		/** what discord.fetchMessage finds */
 		fetchable?: FetchedMessage[];
 	} = {},
@@ -159,7 +161,7 @@ export function testCtx(
 	const discord: DiscordFacade = {
 		async send(channelId, msg) {
 			sent.push({ channelId, msg });
-			return { id: String(sent.length) };
+			return { id: asMessageId(String(sent.length)) };
 		},
 		async edit(channelId, messageId, msg) {
 			edited.push({ channelId, messageId, msg });
@@ -208,7 +210,7 @@ export function testCtx(
 		},
 		async createChannel(inGuild, channel) {
 			createdChannels.push({ guildId: inGuild, channel });
-			return { id: "c" + createdChannels.length };
+			return { id: asChannelId("c" + createdChannels.length) };
 		},
 		fetchChannel: notFaked("fetchChannel"),
 		async editChannel(channelId, edit, reason) {
@@ -223,7 +225,7 @@ export function testCtx(
 		},
 		async dm(userId, msg) {
 			dms.push({ userId, msg });
-			return { id: "dm" + dms.length };
+			return { id: asMessageId("dm" + dms.length) };
 		},
 		async member(inGuild, userId) {
 			return new Map(Object.entries(opts.members ?? {})).get(

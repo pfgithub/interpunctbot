@@ -55,10 +55,15 @@ import {
 import { quickrankCommand } from "./panel";
 import { MAX_SELECT_OPTIONS, ranksOf, roleMentions, type Rank } from "./ranks";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
+import type { GuildId, RoleId } from "../../../lib/snowflake";
 
 const log = logger("quickrank");
 
-type Ranking = { guildId: string; config: QuickrankConfig; isManager: boolean };
+type Ranking = {
+	guildId: GuildId;
+	config: QuickrankConfig;
+	isManager: boolean;
+};
 
 const CANT_RANK =
 	"You need the **Manage Roles** permission or the quickrank role to give ranks.";
@@ -81,7 +86,7 @@ function ranksFor(ctx: Ctx, r: Ranking): Rank[] {
 	);
 }
 
-const roleName = (ctx: Ctx, guildId: string, id: string) =>
+const roleName = (ctx: Ctx, guildId: GuildId, id: RoleId) =>
 	ctx.guilds.role(guildId, id)?.name ?? "deleted role";
 
 /** The first line of the message, short enough for the form. */
@@ -111,7 +116,7 @@ function parseTypedTime(text: string): number | undefined {
 /** Discord allows 40 components in a message: 4 rows of 5 rank buttons, then a select. */
 const MAX_BUTTONS = 20;
 
-type Choice = { role: string; label: string; emoji?: string; has: boolean };
+type Choice = { role: RoleId; label: string; emoji?: string; has: boolean };
 
 type GiveState = {
 	channel: string;
@@ -123,13 +128,13 @@ type GiveState = {
 	also: string[];
 	timed: boolean;
 	/** given: the roles and the announcement */
-	given?: { roles: string[]; announcement: string };
+	given?: { roles: RoleId[]; announcement: string };
 	undone?: boolean;
 };
 
 type GiveMsg =
-	| { t: "give"; role: string }
-	| { t: "pick"; values: string[] }
+	| { t: "give"; role: RoleId }
+	| { t: "pick"; values: RoleId[] }
 	| { t: "time" }
 	| { t: "undo" };
 
@@ -252,9 +257,9 @@ async function initialState(
 	r: Ranking,
 	ranks: Rank[],
 	m: FetchedMessage,
-	memberRoles: readonly string[],
+	memberRoles: readonly RoleId[],
 ): Promise<GiveState> {
-	const name = (id: string) => roleName(ctx, r.guildId, id);
+	const name = (id: RoleId) => roleName(ctx, r.guildId, id);
 	// a button shows a custom emoji by its id; the name is for everywhere else
 	const emojiOf = async (id: string) => {
 		const e = await loadEmoji(ctx, r.guildId, id);
@@ -337,7 +342,8 @@ export const giveAction = messageAction({
 				visibility: "private",
 			});
 		// a rank's button in the menu: give it, then the same panel with its Undo
-		const result = await give(ctx, state, new Set([choice]));
+		// the choice is a rank's role (choices above)
+		const result = await give(ctx, state, new Set([choice as RoleId]));
 		if ("response" in result) return result.response;
 		return await givePanel.create(
 			ctx,
@@ -356,7 +362,7 @@ const warn = (text: string) =>
 async function give(
 	ctx: Ctx,
 	s: GiveState,
-	picked: Set<string>,
+	picked: Set<RoleId>,
 ): Promise<{ given: GiveState["given"] } | { response: Response }> {
 	const r = await ranking(ctx);
 	if (!r)
@@ -414,7 +420,7 @@ async function give(
 async function timedRank(
 	ctx: Ctx,
 	typed: string,
-): Promise<{ role: string } | { response: Response }> {
+): Promise<{ role: RoleId } | { response: Response }> {
 	const r = await ranking(ctx);
 	const ms = parseTypedTime(typed);
 	if (ms === undefined)
@@ -489,12 +495,16 @@ export const givePanel = element<GiveState, GiveMsg, InServer>({
 	decode([tag, a, ...rest]) {
 		switch (tag) {
 			case GIVE_TAG.give:
+				// the ids are the ones the bot put in its own custom_id
 				return a && /^\d+$/.test(a)
-					? { t: "give", role: a }
+					? { t: "give", role: a as RoleId }
 					: undefined;
 			// a select's choice comes after its parts
 			case GIVE_TAG.pick:
-				return { t: "pick", values: a ? [a, ...rest] : [] };
+				return {
+					t: "pick",
+					values: (a ? [a, ...rest] : []) as RoleId[],
+				};
 			case GIVE_TAG.time:
 				return { t: "time" };
 			case GIVE_TAG.undo:
@@ -513,7 +523,7 @@ export const givePanel = element<GiveState, GiveMsg, InServer>({
 				: { state: { ...s, undone: true } };
 		}
 		if (s.given) return {};
-		let role: string | undefined;
+		let role: RoleId | undefined;
 		if (msg.t === "time") {
 			// the button opens the form; the form's answer comes back here
 			if (!ctx.input?.fields.has("time")) return { modal: timeForm() };
