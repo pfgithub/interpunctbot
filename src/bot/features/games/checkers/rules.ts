@@ -280,112 +280,87 @@ export function updateOverlay(state: Checkers): void {
 }
 
 function movesOf(state: Checkers): Move<Checkers>[] {
-	if (state.status.s === "winner") {
-		return []; // the game is over
-	}
-
-	if (state.status.s === "selectpiece") {
-		const st = state.status;
-
-		return movablePieces(state).map((movable) => ({
-			button: tileset.interaction.pieces[movable.number]!, // pieces are numbered 0 to 11
-			player: state.players[st.turn],
-			apply: (state) => {
-				state.status = {
-					s: "moveany",
-					turn: st.turn,
-					piece: movable.number,
-				};
-				updateOverlay(state);
-				return state;
-			},
-		}));
-	}
-
-	const moves: Move<Checkers>[] = [];
 	const st = state.status;
-
-	for (const move of selectedPieceSteps(state)) {
-		moves.push({
-			button: tileset.interaction.arrows[directionName(move.direction)],
-			player: state.players[st.turn],
-			apply: (state) => {
-				const from = tileAt(state.board, ...move.from)!;
-				const to = tileAt(state.board, ...move.to)!;
-				to.piece = from.piece;
-				from.piece = undefined;
-
-				if (move.take) {
-					tileAt(state.board, ...move.take)!.piece = undefined;
-					const left = findTiles(
-						state.board,
-						(t) =>
-							t.piece !== undefined && t.piece.color !== st.turn,
-					);
-					if (left.length === 0) {
-						state.status = {
-							s: "winner",
-							winner: state.players[st.turn],
-							reason: "Captured every piece",
-						};
-						updateOverlay(state);
-						return state;
-					}
-				}
-
-				const kingSide = { red: 7, black: 0 };
-				const makeKing =
-					!to.piece!.king && move.to[0] === kingSide[to.piece!.color];
-
-				if (makeKing) to.piece!.king = true;
-
-				// a jump goes on with the same piece while it can jump again; a step, a
-				// new king or a jump with no jump after it ends the turn
-				state.status = {
-					s: "jump",
-					turn: st.turn,
-					piece: st.piece,
-				};
-				if (
-					!move.take ||
-					makeKing ||
-					selectedPieceSteps(state).length === 0
-				) {
-					state.status = {
-						s: "selectpiece",
-						turn: st.turn === "red" ? "black" : "red",
-					};
-				}
-
-				updateOverlay(state);
-				return state;
-			},
-		});
-	}
-
+	if (st.s === "winner") return []; // the game is over
+	const player = state.players[st.turn];
+	const pick = (movable: { number: number }) =>
+		pickMove(movable.number, st.turn, player);
+	if (st.s === "selectpiece") return movablePieces(state).map(pick);
+	const moves = selectedPieceSteps(state).map((step): Move<Checkers> => ({
+		button: tileset.interaction.arrows[directionName(step.direction)],
+		player,
+		apply: (state) => takeStep(state, step, st.turn, st.piece),
+	}));
 	// before moving, another piece can be picked instead
-	if (state.status.s === "moveany") {
-		const selected = state.status.piece;
+	if (st.s === "moveany")
 		moves.push(
 			...movablePieces(state)
-				.filter((movable) => movable.number !== selected)
-				.map((movable): Move<Checkers> => ({
-					button: tileset.interaction.pieces[movable.number]!, // numbered 0 to 11
-					player: state.players[st.turn],
-					apply: (state) => {
-						state.status = {
-							s: "moveany",
-							turn: st.turn,
-							piece: movable.number,
-						};
-						updateOverlay(state);
-						return state;
-					},
-				})),
+				.filter((movable) => movable.number !== st.piece)
+				.map(pick),
 		);
+	return moves;
+}
+
+/** Picking piece `number` to move with. */
+function pickMove(number: number, turn: Color, player: Player): Move<Checkers> {
+	return {
+		button: tileset.interaction.pieces[number]!, // pieces are numbered 0 to 11
+		player,
+		apply: (state) => {
+			state.status = { s: "moveany", turn, piece: number };
+			updateOverlay(state);
+			return state;
+		},
+	};
+}
+
+/** Piece `piece` of `turn` takes `move`: it steps or jumps, may become a king, and the turn goes on or passes. */
+function takeStep(
+	state: Checkers,
+	move: Step & { take?: [number, number] },
+	turn: Color,
+	piece: number,
+): Checkers {
+	const from = tileAt(state.board, ...move.from)!;
+	const to = tileAt(state.board, ...move.to)!;
+	to.piece = from.piece;
+	from.piece = undefined;
+
+	if (move.take) {
+		tileAt(state.board, ...move.take)!.piece = undefined;
+		const left = findTiles(
+			state.board,
+			(t) => t.piece !== undefined && t.piece.color !== turn,
+		);
+		if (left.length === 0) {
+			state.status = {
+				s: "winner",
+				winner: state.players[turn],
+				reason: "Captured every piece",
+			};
+			updateOverlay(state);
+			return state;
+		}
 	}
 
-	return moves;
+	const kingSide = { red: 7, black: 0 };
+	const makeKing =
+		!to.piece!.king && move.to[0] === kingSide[to.piece!.color];
+
+	if (makeKing) to.piece!.king = true;
+
+	// a jump goes on with the same piece while it can jump again; a step, a
+	// new king or a jump with no jump after it ends the turn
+	state.status = { s: "jump", turn, piece };
+	if (!move.take || makeKing || selectedPieceSteps(state).length === 0) {
+		state.status = {
+			s: "selectpiece",
+			turn: turn === "red" ? "black" : "red",
+		};
+	}
+
+	updateOverlay(state);
+	return state;
 }
 
 function directionName(direction: [number, number]): "ul" | "ur" | "dl" | "dr" {
