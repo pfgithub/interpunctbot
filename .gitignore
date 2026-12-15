@@ -13,7 +13,7 @@ node_modules
 /.restarting
 /heartbeat/
 
-# Discord's fonts, copied locally by npm run demo:fonts (not openly licensed)
+# Discord's fonts, copied locally by npm run demo -- --fonts (not openly licensed)
 /demo/fonts/
 
 # nix build

@@ -1,4 +1,4 @@
-// The components editor (/editor, or `npm run editor`): a message or a modal drawn on a canvas
+// The components editor (/editor, or `npm run demo -- --editor`): a message or a modal drawn on a canvas
 // (canvas.tsx: the demo's HTML for each part, laid out on an SVG and dragged with
 // dragology). Click a part to edit it in a popover beside it; drag parts to move them, and
 // drag them in from the palette on the left. Parts make what holds them: a button beside a
