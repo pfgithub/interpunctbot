@@ -5,6 +5,7 @@
 
 import {
 	allComponents,
+	type Component,
 	CHANNEL,
 	COMPONENT,
 	findButton,
@@ -1118,6 +1119,30 @@ function sideOf(el: HTMLElement): number {
 	return Number(el.closest<HTMLElement>(".pane")?.dataset.side ?? 0);
 }
 
+/** The choices a select menu offers: its own options, or this side's users, roles or channels. */
+function selectChoices(
+	sel: Component,
+	e: ReturnType<typeof entities>,
+): { label: string; description?: string }[] {
+	const labels = (names: string[]) => names.map((label) => ({ label }));
+	switch (sel.type) {
+		case COMPONENT.STRING_SELECT:
+			return (sel.options ?? []).map((o) => ({
+				label: o.label,
+				...(o.description ? { description: o.description } : {}),
+			}));
+		case COMPONENT.USER_SELECT:
+			return labels(e.users);
+		case COMPONENT.ROLE_SELECT:
+			return labels(e.roles);
+		case COMPONENT.CHANNEL_SELECT:
+			return labels(e.channels);
+		default:
+			// a mentionable select
+			return labels([...e.users, ...e.roles]);
+	}
+}
+
 function selectPopover(el: HTMLElement): HTMLElement | null {
 	const i = sideOf(el);
 	const m = message(i, el.dataset.msg!);
@@ -1134,19 +1159,7 @@ function selectPopover(el: HTMLElement): HTMLElement | null {
 		...(sel.options ?? []).filter((o) => o.default).map((o) => o.label),
 		...(sel.default_values ?? []).map((v) => e.names[v.id] ?? v.id),
 	]);
-	const choices: { label: string; description?: string }[] =
-		sel.type === COMPONENT.STRING_SELECT
-			? (sel.options ?? []).map((o) => ({
-					label: o.label,
-					...(o.description ? { description: o.description } : {}),
-				}))
-			: sel.type === COMPONENT.USER_SELECT
-				? e.users.map((label) => ({ label }))
-				: sel.type === COMPONENT.ROLE_SELECT
-					? e.roles.map((label) => ({ label }))
-					: sel.type === COMPONENT.CHANNEL_SELECT
-						? e.channels.map((label) => ({ label }))
-						: [...e.users, ...e.roles].map((label) => ({ label }));
+	const choices = selectChoices(sel, e);
 	const many = (sel.max_values ?? 1) > 1;
 	const p = openPopover(
 		el,

@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
-import { postsAnswering } from "../harness/helpers";
+import { postsAnswering } from "../harness/conversation";
 
 const HOSTER_ID = "900000000000000001";
 
@@ -12,10 +12,10 @@ function harness(t: ReturnType<typeof useBot>) {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		const hoster: FakeUser = {
-			...t.discord.makeUser("hoster"),
+			...t.discord.createUser("hoster"),
 			id: HOSTER_ID,
 		};
 		guild.addMember(hoster);

@@ -3,7 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { ROUTES, sleep } from "../harness/helpers";
+import { ROUTES } from "../harness/route-names";
+import { sleep } from "../../src/lib/sleep";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
 
 describe("random word", () => {
@@ -13,7 +14,7 @@ describe("random word", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, general, member, owner: guild.owner };

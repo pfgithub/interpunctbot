@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { quickrankSettings } from "../harness/quickrank";
 import { type FakeGuild, type FakeUser } from "../harness/fake-discord";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../../src/lib/sleep";
 
 const SCALE = 60;
 const POST_MSG = "POST /channels/:channel/messages";
@@ -19,7 +19,7 @@ describe("long timers (60× faster)", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const channel = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, channel, member, owner: guild.owner };
@@ -58,7 +58,7 @@ describe("long timers (60× faster)", () => {
 				],
 			);
 			const channel = guild.addChannel("general");
-			const member = t.discord.makeUser("member");
+			const member = t.discord.createUser("member");
 			guild.addMember(member);
 			guild.roles.find((r) => r.name === "inter·punct")!.position = 100;
 			t.discord.deliverGuild(guild);

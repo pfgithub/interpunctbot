@@ -9,7 +9,7 @@ import {
 	type Requires,
 } from "../../../src/bot/framework/requires";
 import { fakeGuildState, testCtx } from "../test-ctx";
-import { guildPayload, role } from "./helpers";
+import { guildPayload, role } from "./guild-payload";
 
 const ALL = Object.values(P).reduce((a, b) => a | b, 0n);
 const ow = (id: string, allow: bigint, deny: bigint) => ({

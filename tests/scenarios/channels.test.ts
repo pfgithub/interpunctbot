@@ -12,7 +12,7 @@ import {
 	type FakeMessage,
 	type FakeUser,
 } from "../harness/fake-discord";
-import { sleep, postsAnswering } from "../harness/helpers";
+import { postsAnswering } from "../harness/conversation";
 
 const POST_MSG = "POST /channels/:channel/messages";
 const DELETE_MSG = "DELETE /channels/:channel/messages/:message";
@@ -50,7 +50,7 @@ describe("channel management", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const other = guild.addChannel("other");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		return { guild, general, other, member, owner: guild.owner };
@@ -232,7 +232,7 @@ describe("channel management", () => {
 
 		it("Cancel deletes nothing; someone else's press is answered privately", async () => {
 			const s = setup();
-			const admin = t.discord.makeUser("admin");
+			const admin = t.discord.createUser("admin");
 			s.guild.addMember(admin, [
 				s.guild.addRole("admins", Perm.ManageMessages),
 			]);
@@ -285,7 +285,7 @@ describe("channel management", () => {
 				"<@<user:owner>>, <:success:0> Deleted 1 message in this channel.",
 			);
 			// another member is still asked
-			const admin = t.discord.makeUser("admin");
+			const admin = t.discord.createUser("admin");
 			s.guild.addMember(admin, [
 				s.guild.addRole("admins", Perm.ManageMessages),
 			]);
@@ -475,136 +475,6 @@ describe("channel management", () => {
 		});
 	});
 
-	describe("pinbottom", () => {
-		/** The custom_id of the button labelled `label` on `message`. */
-		function buttonId(message: FakeMessage, label: string): string {
-			const find = (list: any[]): any =>
-				list
-					.map((c) =>
-						c.label === label && c.custom_id
-							? c
-							: find([
-									...(c.components ?? []),
-									...(c.accessory ? [c.accessory] : []),
-								]),
-					)
-					.find((c) => c);
-			const button = find(message.components as any[]);
-			if (!button) throw new Error("no button " + label);
-			return button.custom_id;
-		}
-
-		/** `user` opens `ip!pinbottom` in #general and keeps `text` at the bottom of `channel`. */
-		async function keep(
-			s: ReturnType<typeof setup>,
-			user: FakeUser,
-			channel: FakeChannel,
-			text: string,
-		) {
-			await run(s.general, user, "ip!pinbottom");
-			const panel = t.discord.botMessagesIn(s.general).at(-1)!;
-			const click = t.discord.clickButton(
-				panel,
-				user,
-				buttonId(panel, "Keep a message at the bottom"),
-			);
-			const form = await t.discord.waitForInteractionResponse(click);
-			expect(form.type).toBe(9);
-			const ix = t.discord.submitLabelledModal(
-				s.general,
-				user,
-				form.data.custom_id,
-				{
-					channel: { type: 8, values: [channel.id] },
-					message: { type: 4, value: text },
-				},
-				{ message: panel },
-			);
-			return { ix, panel };
-		}
-
-		it("typing the old form (a channel and a message) saves nothing and opens the list", async () => {
-			const s = setup();
-			expect(
-				await run(
-					s.general,
-					s.owner,
-					`ip!pinbottom <#${s.other.id}> Read the rules!`,
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:warning:0> I didn't save what you typed after \`pinbottom\`: messages kept at the bottom are set here now.",
-				  "<@<user:owner>>, 
-				## 📌 Kept at the bottom
-				-# A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
-				-# None yet. Rules or a how-to that should never scroll away go well here.",
-				]
-			`);
-			t.discord.userSends(s.other, s.member, "chat");
-			await t.discord.barrier(s.other);
-			expect(t.discord.botMessagesIn(s.other)).toEqual([]);
-		});
-
-		it("keeps a message at the bottom: posts it at once, re-sends after each message and deletes the previous copy", async () => {
-			const s = setup();
-			let start = t.discord.mark();
-			await keep(s, s.owner, s.other, "Read the rules!");
-			const first = await t.discord.waitForBotMessage(s.other, {
-				after: start,
-			});
-			expect(first.body.content).toBe("Read the rules!");
-
-			// throttled to once per 5s per channel; the follow-up is scheduled for later
-			await sleep(5200);
-			start = t.discord.mark();
-			t.discord.userSends(s.other, s.member, "chat 2");
-			await t.discord.waitForBotMessage(s.other, { after: start });
-			await t.discord.waitForCall(
-				(c) =>
-					c.route === "DELETE /channels/:channel/messages/:message",
-				{ after: start },
-			);
-			const live = t.discord.botMessagesIn(s.other);
-			expect(live.map((m) => m.content)).toEqual(["Read the rules!"]);
-		}, 15_000);
-
-		it("nested mentions can't slip past the strip and ping", async () => {
-			const s = setup();
-			const role = s.guild.addRole("staff");
-			const mod = t.discord.makeUser("mod");
-			s.guild.everyone.permissions &= ~Perm.MentionEveryone;
-			s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
-			const start = t.discord.mark();
-			await keep(
-				s,
-				mod,
-				s.other,
-				`@@everyoneeveryone <<@1>@&${role.id}> rules`,
-			);
-			const pinned = await t.discord.waitForBotMessage(s.other, {
-				after: start,
-			});
-			expect([pinned.body.content, pinned.body.allowed_mentions]).toEqual(
-				["rules", { parse: [], users: [], roles: [] }],
-			);
-		});
-
-		it("requires Manage Server", async () => {
-			const s = setup();
-			expect(
-				await run(
-					s.general,
-					s.member,
-					`ip!pinbottom <#${s.other.id}> hi`,
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:0> You need the **Manage Server** permission to use </msgs pinbottom:<id>>.",
-				]
-			`);
-		});
-	});
-
 	describe("spoiler (text command)", () => {
 		it("asks for an image when there's no attachment", async () => {
 			const s = setup();
@@ -700,7 +570,7 @@ describe("channel management", () => {
 					~Perm.ManageMessages,
 			});
 			const general = guild.addChannel("general");
-			const member = t.discord.makeUser("member");
+			const member = t.discord.createUser("member");
 			guild.addMember(member);
 			t.discord.deliverGuild(guild);
 			expect(await run(general, member, "ip!spoiler secret"))

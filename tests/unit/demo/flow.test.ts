@@ -24,6 +24,8 @@ import {
 	messageTranscript,
 	namePattern,
 	plainText,
+	typed,
+	buttonText,
 	type Component,
 	type Names,
 	type ViewMessage,
@@ -684,5 +686,37 @@ describe("matching a message's text", () => {
 		});
 		expect(r.ok).toBe(true);
 		expect(s.transcript("general")).toContain("👍 1");
+	});
+});
+
+describe("a button's text and a flow text as typed", () => {
+	it("buttonText: emoji then label", () => {
+		const b = (emoji?: Component["emoji"], label?: string): Component => ({
+			type: 2,
+			...(emoji && { emoji }),
+			...(label !== undefined && { label }),
+		});
+		expect([
+			buttonText(b(undefined, "Go")),
+			buttonText(b({ name: "🎲" }, "Roll")),
+			buttonText(b({ id: "5", name: "party" }, "")),
+			buttonText(b({ id: "5" })),
+		]).toEqual(["Go", "🎲 Roll", ":party:", ":undefined:"]);
+	});
+	it("typed: channels, roles, users and their ids", () => {
+		const known: Names = {
+			"1": { kind: "channel", name: "welcome" },
+			"2": { kind: "role", name: "mods" },
+			"3": { kind: "user", name: "member" },
+		};
+		expect(
+			typed(
+				"{#welcome} {@mods} {member} {stranger} {#welcome.id} {@mods.id} {member.id}",
+				known,
+			),
+		).toBe("#welcome @mods @member {stranger} 1 2 3");
+	});
+	it("typed writes an emoji template as :name:", () => {
+		expect(typed("{:wave:}")).toBe(":wave:");
 	});
 });

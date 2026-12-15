@@ -22,7 +22,7 @@ describe("edge memory", () => {
 			for (let c = 0; c < 15; c++) guild.addChannel("channel-" + c);
 			for (let r = 0; r < 15; r++) guild.addRole("role-" + r);
 			for (let m = 0; m < 25; m++)
-				guild.addMember(discord.makeUser("user" + m));
+				guild.addMember(discord.createUser("user" + m));
 		}
 		const bot = await startBot(discord, {});
 		try {

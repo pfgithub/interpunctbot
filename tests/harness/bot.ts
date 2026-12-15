@@ -1,7 +1,7 @@
 // Boots the real bot (built/src/bot/main.js) as a child process against a FakeDiscord.
 //
 // Each test file gets its own fake Discord, temp config dir and fresh migrated
-// SQLite database. Tests inside a file share one bot process, so give each test
+// database (test-db.ts: SQLite, or Postgres with TEST_PG_URL). Tests inside a file share one bot process, so give each test
 // its own guild (discord.createGuild) instead of resetting state.
 
 import { afterAll, afterEach, beforeAll, beforeEach, expect } from "vitest";

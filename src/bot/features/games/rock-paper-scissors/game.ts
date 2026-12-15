@@ -5,6 +5,7 @@
 // ignores the server's fun setting (as it always has).
 
 import {
+	absent,
 	literal,
 	object,
 	oneOf,
@@ -52,15 +53,17 @@ export type RockPaperScissorsState = {
 
 const CHOICE = oneOf(literal("rock"), literal("paper"), literal("scissors"));
 const PLAYER = object({ id: string }, { choice: CHOICE });
-const STORED = object(
-	{ p1: PLAYER },
-	{
-		p2: PLAYER,
-		invited: string,
-		canceled: string,
-		rematch: literal(true),
-	},
+/** Player 2 has come: not canceled (only a game player 2 never came to is). */
+const SEATED = object(
+	{ p1: PLAYER, p2: PLAYER },
+	{ invited: string, rematch: literal(true), canceled: absent },
 );
+/** Waiting for player 2, or canceled before they came: no rematch (only a finished game has one). */
+const LOBBY = object(
+	{ p1: PLAYER },
+	{ invited: string, canceled: string, p2: absent, rematch: absent },
+);
+const STORED = oneOf(SEATED, LOBBY);
 /** A stored player, as the game writes them: `choice` null until they pick. */
 const storedPlayer = (p: Infer<typeof PLAYER>): Player => ({
 	id: p.id,
@@ -164,12 +167,12 @@ function render(state: RockPaperScissorsState) {
 	if (game.stage === "over") {
 		const { p1, p2 } = game;
 		const picks = md`${who(p1.id)} picked ${p1.choice}. ${who(p2.id)} picked ${p2.choice}.`;
+		const [winner, loser] =
+			CHOICES[p1.choice].beats === p2.choice ? [p1, p2] : [p2, p1];
 		const result =
 			p1.choice === p2.choice
 				? raw("It's a tie.")
-				: CHOICES[p1.choice].beats === p2.choice
-					? md`${who(p1.id)} wins: ${p1.choice} beats ${p2.choice}.`
-					: md`${who(p2.id)} wins: ${p2.choice} beats ${p1.choice}.`;
+				: md`${who(winner.id)} wins: ${winner.choice} beats ${loser.choice}.`;
 		return layout<string>([
 			container({}, [
 				title,

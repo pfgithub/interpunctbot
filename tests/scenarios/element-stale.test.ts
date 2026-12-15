@@ -10,6 +10,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { idOf, textOf } from "../harness/layout";
+import { allComponents, type Component } from "../../demo/flow/view";
 import {
 	type FakeChannel,
 	type FakeMessage,
@@ -18,16 +19,9 @@ import {
 	snowflake,
 } from "../harness/fake-discord";
 
-type Component = {
-	type: number;
-	custom_id?: string;
-	label?: string;
-	components?: Component[];
-};
-const all = (list: Component[]): Component[] =>
-	list.flatMap((c) => [c, ...all(c.components ?? [])]);
+/** Every component of a message, however deep. */
 const componentsOf = (m: { components?: unknown[] }) =>
-	all((m.components ?? []) as Component[]);
+	allComponents((m.components ?? []) as Component[]);
 /** an element custom_id's row id */
 const rowOf = (id: string) =>
 	parseInt(id.replace(/^#.+?#/, "").split("|")[2]!, 36);
@@ -38,8 +32,8 @@ describe("a press on an element that can't act", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const alice = t.discord.makeUser("alice");
-		const bob = t.discord.makeUser("bob");
+		const alice = t.discord.createUser("alice");
+		const bob = t.discord.createUser("bob");
 		guild.addMember(alice);
 		guild.addMember(bob);
 		t.discord.deliverGuild(guild);
@@ -270,8 +264,8 @@ describe("a press that can't act, with two bot processes", () => {
 			while (shardOf(id, 2) !== shard);
 			const guild = t.discord.createGuild({ id });
 			const general = guild.addChannel("general");
-			const alice = t.discord.makeUser("alice");
-			const bob = t.discord.makeUser("bob");
+			const alice = t.discord.createUser("alice");
+			const bob = t.discord.createUser("bob");
 			guild.addMember(alice);
 			guild.addMember(bob);
 			t.discord.deliverGuild(guild);

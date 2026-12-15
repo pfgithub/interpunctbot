@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { rowsOf, textOf } from "../harness/layout";
+import { labelRows, rowsOf, textOf } from "../harness/layout";
 import {
 	Perm,
 	type FakeChannel,
@@ -24,28 +24,15 @@ type Row = {
 	}[];
 };
 
-/** Labels per row, for readable snapshots. */
-function layout(rows: Row[]): string[] {
-	return rows.map((r) =>
-		r.components
-			.map(
-				(c) =>
-					(c.label ?? "?").replace("​", "·") +
-					(c.disabled ? "(off)" : ""),
-			)
-			.join(" | "),
-	);
-}
-
 describe("panel buttons", () => {
 	const t = useBot();
 
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const alice = t.discord.makeUser("alice");
-		const bob = t.discord.makeUser("bob");
-		const carol = t.discord.makeUser("carol");
+		const alice = t.discord.createUser("alice");
+		const bob = t.discord.createUser("bob");
+		const carol = t.discord.createUser("carol");
 		guild.addMember(alice);
 		guild.addMember(bob);
 		guild.addMember(carol);
@@ -120,7 +107,7 @@ describe("panel buttons", () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
 			const { rows } = await command(s.general, s.alice, "ip!help2");
-			expect(layout(rows)).toMatchInlineSnapshot(`
+			expect(labelRows(rows)).toMatchInlineSnapshot(`
 				[
 				  "Configuration | Games | Tickets | Emoji | Messages",
 				  "Channels | Administration | Custom Commands | Log | Fun",

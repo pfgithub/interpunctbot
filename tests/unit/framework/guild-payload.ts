@@ -1,29 +1,4 @@
-// Shared by the framework's unit tests: an in-memory `elements` table and a guild.
-
-import { createRequire } from "node:module";
-import path from "node:path";
-import knexFactory from "knex";
-import { ElementStore } from "../../../src/bot/framework/elements";
-
-const require_ = createRequire(import.meta.url);
-const migration = require_(
-	path.resolve(__dirname, "../../../migrations/20261215000000_baseline.js"),
-) as { up(knex: unknown): Promise<void> };
-
-/** A fresh SQLite database with the `elements` table (the real schema). */
-export async function memoryDb() {
-	const knex = knexFactory({
-		client: "better-sqlite3",
-		connection: { filename: ":memory:" },
-		useNullAsDefault: true,
-	});
-	await migration.up(knex);
-	return { knex, elements: new ElementStore(() => knex) };
-}
-
-export async function memoryElements(): Promise<ElementStore> {
-	return (await memoryDb()).elements;
-}
+// A guild as a GUILD_CREATE payload, for the framework's unit tests.
 
 export const role = (
 	id: string,

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { rowsOf, textOf } from "../harness/layout";
+import { idOf, textOf } from "../harness/layout";
 
 const PATCH_MSG = "PATCH /channels/:channel/messages/:message";
 const POST_MSG = "POST /channels/:channel/messages";
@@ -36,8 +36,8 @@ describe("trivia, randomword and calculator from /play", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const alice = t.discord.makeUser("alice");
-		const bob = t.discord.makeUser("bob");
+		const alice = t.discord.createUser("alice");
+		const bob = t.discord.createUser("bob");
 		guild.addMember(alice);
 		guild.addMember(bob);
 		t.discord.deliverGuild(guild);
@@ -167,9 +167,7 @@ describe("trivia, randomword and calculator from /play", () => {
 		// a board: one box, the display then the buttons
 		expect(textOf(post.body)).toBe("```\n0\n```");
 		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
-		const seven = rowsOf(post.body)
-			.flatMap((r) => r.components)
-			.find((b) => b.label === "7").custom_id;
+		const seven = idOf(post.body, "7");
 		const bob = await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(msg, s.bob, seven),
 		);

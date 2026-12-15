@@ -6,7 +6,8 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { botRoleOf, sleep, pressComponent } from "../harness/helpers";
+import { pressComponent } from "../harness/conversation";
+import { sleep } from "../../src/lib/sleep";
 import { Perm, type FakeMessage, type FakeUser } from "../harness/fake-discord";
 import { compactSnapshots, wireSince } from "../harness/wire";
 
@@ -19,7 +20,7 @@ describe("panels on the wire", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const botRole = botRoleOf(guild);
+		const botRole = guild.botRole;
 		botRole.position = 10;
 		const cool = guild.addRole("cool");
 		const high = guild.addRole("high");
@@ -27,10 +28,10 @@ describe("panels on the wire", () => {
 		const mods = guild.addRole("mods", Perm.ManageGuild | Perm.ManageRoles);
 		mods.position = 5;
 		const managers = guild.addRole("managers", Perm.ManageGuild);
-		const alice = t.discord.makeUser("alice");
-		const bob = t.discord.makeUser("bob");
-		const mod = t.discord.makeUser("mod");
-		const manager = t.discord.makeUser("manager");
+		const alice = t.discord.createUser("alice");
+		const bob = t.discord.createUser("bob");
+		const mod = t.discord.createUser("mod");
+		const manager = t.discord.createUser("manager");
 		guild.addMember(alice);
 		guild.addMember(bob);
 		guild.addMember(mod, [mods]);
@@ -169,7 +170,7 @@ describe("panels on the wire", () => {
 			peer.position = 7;
 			const low = s.guild.addRole("low");
 			low.position = 6;
-			const admin = t.discord.makeUser("admin");
+			const admin = t.discord.createUser("admin");
 			s.guild.addMember(admin, [admins]);
 			// tell the bot the new positions
 			for (const r of [admins, peer, low])

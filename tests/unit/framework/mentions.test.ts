@@ -8,7 +8,7 @@ import {
 	textWithMentions,
 } from "../../../src/bot/framework/mentions";
 import { fakeGuildState, testCtx } from "../test-ctx";
-import { guildPayload, role } from "./helpers";
+import { guildPayload, role } from "./guild-payload";
 
 const guilds = fakeGuildState("100", [
 	guildPayload({

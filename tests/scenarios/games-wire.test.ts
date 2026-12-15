@@ -4,23 +4,23 @@
 //
 // Normalised as tests/harness/wire.ts says: only what Discord would show differently counts.
 
+import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { pressComponent } from "../harness/helpers";
+import { pressComponent } from "../harness/conversation";
 import {
 	type FakeChannel,
 	type FakeMessage,
 	type FakeUser,
 } from "../harness/fake-discord";
-import { rowsOf as layoutRows } from "../harness/layout";
 import {
-	elementButton as gameButton,
-	wireSince,
-	compactSnapshots,
-} from "../harness/wire";
-
-type Button = { custom_id?: string; label?: string; disabled?: boolean };
-type Row = { components: Button[] };
+	buttonsOf,
+	idNamed,
+	idOf,
+	rowsOf,
+	type FlatRow,
+} from "../harness/layout";
+import { wireSince, compactSnapshots } from "../harness/wire";
 
 // one line per component: reviewable wire snapshots (harness/wire.ts compactJson)
 expect.addSnapshotSerializer(compactSnapshots);
@@ -31,9 +31,9 @@ describe("games on the wire", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const alice = t.discord.makeUser("alice");
-		const bob = t.discord.makeUser("bob");
-		const carol = t.discord.makeUser("carol");
+		const alice = t.discord.createUser("alice");
+		const bob = t.discord.createUser("bob");
+		const carol = t.discord.createUser("carol");
 		for (const u of [alice, bob, carol]) guild.addMember(u);
 		t.discord.deliverGuild(guild);
 		return { guild, general, alice, bob, carol };
@@ -52,21 +52,8 @@ describe("games on the wire", () => {
 	const click = (msg: FakeMessage, user: FakeUser, customId: string) =>
 		pressComponent(t.discord, msg, user, customId);
 
-	/** The rows the message shows now (inside its box, for a layout). */
-	const rowsOf = (msg: { components?: unknown[] }) =>
-		layoutRows(msg) as unknown as Row[];
-	const buttons = (rows: Row[]) => rows.flatMap((r) => r.components);
-	function named(rows: Row[], name: string): string {
-		const b = buttons(rows).find(
-			(c) => c.custom_id && gameButton(c.custom_id).endsWith(":" + name),
-		);
-		if (!b) throw new Error(`no button ${name}`);
-		return b.custom_id!;
-	}
-	const has = (rows: Row[], name: string) =>
-		buttons(rows).some(
-			(c) => c.custom_id && gameButton(c.custom_id).endsWith(":" + name),
-		);
+	const has = (rows: FlatRow[], name: string) =>
+		buttonsOf(rows).some((c) => c.custom_id?.endsWith("|" + name));
 
 	/**
 	 * A two-player game, start to finish as far as a scripted run goes: rules, a cancel
@@ -75,7 +62,7 @@ describe("games on the wire", () => {
 	 */
 	async function twoPlayerRun(
 		cmd: string,
-		firstMove: (rows: Row[]) => Button,
+		firstMove: (rows: FlatRow[]) => { custom_id?: string },
 	) {
 		const s = setup();
 		const mark = t.discord.mark();
@@ -86,13 +73,13 @@ describe("games on the wire", () => {
 			await click(
 				msg,
 				s.carol,
-				named(start, startName("rules", "RULES")),
+				idNamed(start, startName("rules", "RULES")),
 			);
-		await click(msg, s.bob, named(start, startName("end", "CANCEL")));
+		await click(msg, s.bob, idNamed(start, startName("end", "CANCEL")));
 		const ownJoin = t.discord.clickButton(
 			msg,
 			s.alice,
-			named(start, startName("join", "JOIN")),
+			idNamed(start, startName("join", "JOIN")),
 		);
 		const own = await t.discord.waitForInteractionResponse(ownJoin);
 		// joining your own game: a copy in a message only you see, to play alone
@@ -100,9 +87,9 @@ describe("games on the wire", () => {
 			await click(
 				t.discord.replyMessage(ownJoin),
 				s.alice,
-				rowsOf(own.data)[0]!.components[0]!.custom_id!,
+				rowsOf(own.data)[0]!.components[0]!.custom_id,
 			);
-		await click(msg, s.bob, named(start, startName("join", "JOIN")));
+		await click(msg, s.bob, idNamed(start, startName("join", "JOIN")));
 		const playing = rowsOf(msg);
 		const move = firstMove(playing);
 		// alice and carol press the board as it was before bob's move
@@ -112,22 +99,22 @@ describe("games on the wire", () => {
 		const after = rowsOf(msg);
 		if (has(after, "give_up")) {
 			const beforeGiveUp = t.discord.olderRender(msg);
-			await click(msg, s.alice, named(after, "give_up"));
-			await click(beforeGiveUp, s.bob, named(after, "give_up"));
+			await click(msg, s.alice, idNamed(after, "give_up"));
+			await click(beforeGiveUp, s.bob, idNamed(after, "give_up"));
 		}
 		await click(beforeMove, s.carol, move.custom_id!);
 		return wire(mark);
 	}
 
-	const firstEnabled = (pattern: RegExp) => (rows: Row[]) =>
-		buttons(rows).find(
+	const firstEnabled = (pattern: RegExp) => (rows: FlatRow[]) =>
+		buttonsOf(rows).find(
 			(b) => !b.disabled && b.label && pattern.test(b.label),
 		)!;
 
 	it("tic tac toe", async () => {
 		expect(
 			await twoPlayerRun("ip!tictactoe", (rows) =>
-				buttons(rows).find((b) => b.custom_id?.endsWith("|T,1,1"))!,
+				buttonsOf(rows).find((b) => b.custom_id?.endsWith("|T,1,1"))!,
 			),
 		).toMatchSnapshot();
 	});
@@ -153,7 +140,9 @@ describe("games on the wire", () => {
 	it("infinite tic tac toe", async () => {
 		expect(
 			await twoPlayerRun("ip!infinitetictactoe", (rows) =>
-				buttons(rows).find((b) => b.custom_id?.endsWith("|TILE,0,0"))!,
+				buttonsOf(rows).find((b) =>
+					b.custom_id?.endsWith("|TILE,0,0"),
+				)!,
 			),
 		).toMatchSnapshot();
 	});
@@ -167,7 +156,7 @@ describe("games on the wire", () => {
 	it("circle game", async () => {
 		expect(
 			await twoPlayerRun("ip!circlegame", (rows) =>
-				buttons(rows).find((b) => b.custom_id?.endsWith("|C,1,4"))!,
+				buttonsOf(rows).find((b) => b.custom_id?.endsWith("|C,1,4"))!,
 			),
 		).toMatchSnapshot();
 	});
@@ -177,8 +166,7 @@ describe("games on the wire", () => {
 		const mark = t.discord.mark();
 		const msg = await text(s.general, s.alice, "ip!calculator");
 		for (const label of ["=", "1", "÷", "0", "=", "±", "⌫", "xʸ", "AC"]) {
-			const b = buttons(rowsOf(msg)).find((c) => c.label === label)!;
-			await click(msg, s.alice, b.custom_id!);
+			await click(msg, s.alice, idOf(msg, label));
 		}
 		expect(wire(mark)).toMatchSnapshot();
 	});
@@ -188,7 +176,7 @@ describe("games on the wire", () => {
 		const mark = t.discord.mark();
 		const msg = await text(s.general, s.alice, "ip!battleship");
 		const press = (on: FakeMessage, who: FakeUser, name: string) =>
-			click(on, who, named(rowsOf(on), name));
+			click(on, who, idNamed(rowsOf(on), name));
 		await press(msg, s.carol, "rules");
 		await press(msg, s.bob, "join");
 		const opened = await press(msg, s.alice, "board");
@@ -209,21 +197,30 @@ describe("games on the wire", () => {
 		const s = setup();
 		const mark = t.discord.mark();
 		const msg = await text(s.general, s.alice, "ip!goi");
-		await click(msg, s.bob, named(rowsOf(msg), "GO_up"));
+		await click(msg, s.bob, idNamed(rowsOf(msg), "GO_up"));
 		expect(wire(mark)).toMatchSnapshot();
 	});
 
-	it("goi without Use External Emojis", async () => {
+	it("goi without Use External Emojis: ip!goi and /play goi refuse", async () => {
 		const guild = t.discord.createGuild({
 			botPermissions:
-				(1n << 10n) | (1n << 11n) | (1n << 14n) | (1n << 16n),
+				P.ViewChannel |
+				P.SendMessages |
+				P.EmbedLinks |
+				P.ReadMessageHistory,
 		});
+		// the bot has what @everyone has too, as on Discord
+		guild.everyone.permissions &= ~P.UseExternalEmojis;
 		const general = guild.addChannel("general");
-		const alice = t.discord.makeUser("alice");
+		const alice = t.discord.createUser("alice");
 		guild.addMember(alice);
 		t.discord.deliverGuild(guild);
 		const mark = t.discord.mark();
 		await text(general, alice, "ip!goi");
+		const ix = t.discord.slashCommand(general, alice, "play", [
+			{ type: 3, name: "game", value: "goi" },
+		]);
+		await t.discord.waitForInteractionResponse(ix);
 		expect(wire(mark)).toMatchSnapshot();
 	});
 
@@ -273,8 +270,7 @@ describe("games on the wire", () => {
 		await t.discord.waitForBotMessage(s.general, { after: mark });
 		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 		const pick = async (who: FakeUser, label: string) => {
-			const b = buttons(rowsOf(msg)).find((c) => c.label === label)!;
-			return await click(msg, who, b.custom_id!);
+			return await click(msg, who, idOf(msg, label));
 		};
 		await pick(s.bob, "Scissors");
 		await pick(s.carol, "Rock");
@@ -300,8 +296,7 @@ describe("games on the wire", () => {
 		await t.discord.waitForBotMessage(s.general, { after: mark });
 		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 		const pick = async (who: FakeUser, label: string) => {
-			const b = buttons(rowsOf(msg)).find((c) => c.label === label)!;
-			return await click(msg, who, b.custom_id!);
+			return await click(msg, who, idOf(msg, label));
 		};
 		await pick(s.alice, "Scissors");
 		const r = await pick(s.bob, "Scissors");
@@ -323,7 +318,7 @@ describe("games on the wire", () => {
 		await t.discord.waitForBotMessage(s.general, { after: mark });
 		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 		await t.bot.restart();
-		const r = await click(msg, s.bob, buttons(rowsOf(msg))[0]!.custom_id!);
+		const r = await click(msg, s.bob, buttonsOf(msg)[0].custom_id);
 		expect(r.type).toBe(7);
 		// rock paper scissors under libfancy kept its state in memory
 		const fancyId =
@@ -343,7 +338,7 @@ describe("the game commands' text forms", () => {
 	async function setup({ funOff = false } = {}) {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const alice = t.discord.makeUser("alice");
+		const alice = t.discord.createUser("alice");
 		guild.addMember(alice);
 		// fun is turned off in /settings → General now (`ip!fun disable` only says so)
 		if (funOff)

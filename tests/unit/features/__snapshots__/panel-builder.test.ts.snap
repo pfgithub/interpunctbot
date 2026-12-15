@@ -1,5 +1,325 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`panel builder: a design as the text > its links join the buttons 1`] = `
+{
+  "state": {
+    "buttons": [
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "accept",
+        "emoji": "🙂",
+        "label": "Cool",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://interpunct.info",
+        },
+        "color": "secondary",
+        "label": "Site",
+      },
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "primary",
+        "emoji": "🎲",
+        "label": "",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://1.example",
+        },
+        "color": "secondary",
+        "label": "Link 1",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://2.example",
+        },
+        "color": "secondary",
+        "label": "Link 2",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://3.example",
+        },
+        "color": "secondary",
+        "label": "Link 3",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://4.example",
+        },
+        "color": "secondary",
+        "label": "Link 4",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://5.example",
+        },
+        "color": "secondary",
+        "label": "Link 5",
+      },
+    ],
+    "channel": "2",
+    "design": [
+      {
+        "content": "Pick a role",
+        "type": 10,
+      },
+    ],
+    "emojis": [],
+    "note": "The design's link buttons are with the other buttons now.",
+    "saved": [],
+    "text": "Pick a role",
+  },
+}
+`;
+
+exports[`panel builder: a design as the text > more links than fit 1`] = `
+{
+  "state": {
+    "buttons": [
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "accept",
+        "emoji": "🙂",
+        "label": "Cool",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://interpunct.info",
+        },
+        "color": "secondary",
+        "label": "Site",
+      },
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "primary",
+        "emoji": "🎲",
+        "label": "",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://1.example",
+        },
+        "color": "secondary",
+        "label": "Link 1",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://2.example",
+        },
+        "color": "secondary",
+        "label": "Link 2",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://3.example",
+        },
+        "color": "secondary",
+        "label": "Link 3",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://4.example",
+        },
+        "color": "secondary",
+        "label": "Link 4",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://5.example",
+        },
+        "color": "secondary",
+        "label": "Link 5",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://6.example",
+        },
+        "color": "secondary",
+        "label": "Link 6",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://7.example",
+        },
+        "color": "secondary",
+        "label": "Link 7",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://8.example",
+        },
+        "color": "secondary",
+        "label": "Link 8",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://9.example",
+        },
+        "color": "secondary",
+        "label": "Link 9",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://10.example",
+        },
+        "color": "secondary",
+        "label": "Link 10",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://11.example",
+        },
+        "color": "secondary",
+        "label": "Link 11",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://12.example",
+        },
+        "color": "secondary",
+        "label": "Link 12",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://13.example",
+        },
+        "color": "secondary",
+        "label": "Link 13",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://14.example",
+        },
+        "color": "secondary",
+        "label": "Link 14",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://15.example",
+        },
+        "color": "secondary",
+        "label": "Link 15",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://16.example",
+        },
+        "color": "secondary",
+        "label": "Link 16",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://17.example",
+        },
+        "color": "secondary",
+        "label": "Link 17",
+      },
+    ],
+    "channel": "2",
+    "design": [
+      {
+        "content": "Pick a role",
+        "type": 10,
+      },
+    ],
+    "emojis": [],
+    "note": "Only 20 buttons fit: the design's last links were left out.",
+    "saved": [],
+    "text": "Pick a role",
+  },
+}
+`;
+
+exports[`panel builder: a design as the text > no links 1`] = `
+{
+  "state": {
+    "buttons": [
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "accept",
+        "emoji": "🙂",
+        "label": "Cool",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "https://interpunct.info",
+        },
+        "color": "secondary",
+        "label": "Site",
+      },
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "primary",
+        "emoji": "🎲",
+        "label": "",
+      },
+    ],
+    "channel": "2",
+    "design": [
+      {
+        "content": "Pick a role",
+        "type": 10,
+      },
+    ],
+    "emojis": [],
+    "note": undefined,
+    "saved": [],
+    "text": "Pick a role",
+  },
+}
+`;
+
 exports[`panel builder: changing the picked button > color, nothing picked 1`] = `{}`;
 
 exports[`panel builder: changing the picked button > color: set 1`] = `

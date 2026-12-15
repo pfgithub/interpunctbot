@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { storedDeleteRule } from "../harness/autodelete";
 import { useBot } from "../harness/bot";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../../src/lib/sleep";
 
 const DAY = 24 * 60 * 60 * 1000;
 

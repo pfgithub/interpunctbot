@@ -14,6 +14,14 @@ import type { FakeDiscord } from "./fake-discord.ts";
 import { ownGet } from "../../src/lib/safekeys.ts";
 import type { TestEvent } from "../../src/observability/test-events.ts";
 import { botFlags, edgeFlags } from "./node-flags.ts";
+import {
+	createTestDb,
+	dropTestDb,
+	openTestDb,
+	PG_URL,
+	testDb,
+	type TestDb,
+} from "./test-db.ts";
 
 /** An event from the bot or the edge (src/observability/test-events.ts), with the sending process. */
 export type ReceivedEvent = TestEvent & { pid: number };
@@ -70,7 +78,8 @@ export type BotProcess = {
 	allowErrorLogs(): void;
 	errorLogsAllowed: boolean;
 	configDir: string;
-	dbPath: string;
+	/** the bot's database (test-db.ts) */
+	db: TestDb;
 	/** Everything the bot printed so far (stdout + stderr): for diagnostics and privacy checks. */
 	output(): string;
 	/** Every event the bot's processes and the edge sent so far, in arrival order. */
@@ -84,7 +93,10 @@ export type BotProcess = {
 		opts?: { timeout?: number; from?: number; count?: number },
 	): Promise<ReceivedEvent>;
 	/** Run a query against the bot's database (read-only use, please). */
-	query<T = any>(sql: string, bindings?: unknown[]): Promise<T[]>;
+	query<T = any>(
+		sql: string,
+		bindings?: readonly Knex.RawBinding[],
+	): Promise<T[]>;
 	/**
 	 * Send the bot a signal and wait for it to exit; returns the exit code. Unlike stop(),
 	 * the database is kept, so tests can read what the bot wrote while shutting down.
@@ -104,39 +116,9 @@ export type BotProcess = {
 	stop(): Promise<void>;
 };
 
-/**
- * TEST_PG_URL=postgres://user@127.0.0.1:5432/postgres runs the suite against
- * Postgres (the production dialect) instead of SQLite: each bot gets its own
- * fresh database on that server, dropped again in stop().
- */
-const PG_URL = process.env.TEST_PG_URL;
-
-function knexConfig(dbPath: string): object {
-	if (PG_URL) {
-		const url = new URL(PG_URL);
-		url.pathname = "/" + path.basename(dbPath);
-		return { client: "pg", connection: url.toString() };
-	}
-	return {
-		client: "better-sqlite3",
-		connection: { filename: dbPath },
-		useNullAsDefault: true,
-	};
-}
-
-async function pgAdmin(sql: string): Promise<void> {
-	const knex = require_("knex")({ client: "pg", connection: PG_URL });
-	try {
-		await knex.raw(sql);
-	} finally {
-		await knex.destroy();
-	}
-}
-
-async function migrate(dbPath: string, root: string): Promise<void> {
-	if (PG_URL) await pgAdmin(`CREATE DATABASE "${path.basename(dbPath)}"`);
-	const Knex = require_("knex");
-	const knex = Knex(knexConfig(dbPath));
+async function migrate(db: TestDb, root: string): Promise<void> {
+	await createTestDb(db);
+	const knex = openTestDb(db);
 	try {
 		// the build's runner: it knows the migrations squashed into the baseline
 		const { migrateLatest } = require_(
@@ -198,12 +180,11 @@ export type BotOptions = {
 };
 
 async function queryDb(
-	dbPath: string,
+	db: TestDb,
 	sql: string,
-	bindings: unknown[] = [],
+	bindings: readonly Knex.RawBinding[] = [],
 ): Promise<any[]> {
-	const Knex = require_("knex");
-	const knex = Knex(knexConfig(dbPath));
+	const knex = openTestDb(db);
 	try {
 		const res = await knex.raw(sql, bindings);
 		return PG_URL ? res.rows : res;
@@ -222,18 +203,16 @@ export async function startBot(
 ): Promise<BotProcess> {
 	const root = opts.root ?? ROOT;
 	const configDir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-test-"));
-	const dbPath = dbPathIn(configDir);
+	const db = testDb(configDir, "ipbot_test_" + path.basename(configDir));
 	// what has started so far, undone in reverse when a later step fails: a failed start
 	// leaves no config dir (with its database), events socket or edge behind
 	const undo: (() => Promise<void> | void)[] = [
-		() => removeConfigDir(configDir, dbPath),
+		() => removeConfigDir(configDir, db),
 	];
 	try {
-		writeConfig(configDir, dbPath, opts);
-		await migrate(dbPath, root);
-		await opts.beforeStart?.((sql, bindings) =>
-			queryDb(dbPath, sql, bindings),
-		);
+		writeConfig(configDir, db, opts);
+		await migrate(db, root);
+		await opts.beforeStart?.((sql, bindings) => queryDb(db, sql, bindings));
 		const entry = botEntry(root);
 		const events = await listenForEvents(configDir, discord);
 		undo.push(() => events.close());
@@ -249,7 +228,7 @@ export async function startBot(
 			root,
 			entry,
 			configDir,
-			dbPath,
+			db,
 			discord,
 			events,
 			edge,
@@ -266,20 +245,8 @@ export async function startBot(
 	}
 }
 
-/** The bot's database: a file in its config dir, or its own database on TEST_PG_URL. */
-function dbPathIn(configDir: string): string {
-	return PG_URL
-		? "ipbot_test_" +
-				path.basename(configDir).replace(/\W/g, "_").toLowerCase()
-		: path.join(configDir, "test.db");
-}
-
 /** The config dir's files: the bot's settings (config.json, or settings.json and credentials/) and knexfile.json. */
-function writeConfig(
-	configDir: string,
-	dbPath: string,
-	opts: BotOptions,
-): void {
+function writeConfig(configDir: string, db: TestDb, opts: BotOptions): void {
 	// the bot gets no token: only the edge (started below) has it
 	fs.writeFileSync(
 		path.join(configDir, "config.json"),
@@ -306,23 +273,19 @@ function writeConfig(
 	fs.writeFileSync(
 		path.join(configDir, "knexfile.json"),
 		JSON.stringify({
-			test: knexConfig(dbPath),
+			test: db.config,
 		}),
 	);
 }
 
 /** The config dir (after keeping its coverage) and, on Postgres, the bot's database. */
-async function removeConfigDir(
-	configDir: string,
-	dbPath: string,
-): Promise<void> {
+async function removeConfigDir(configDir: string, db: TestDb): Promise<void> {
 	keepBuiltCoverage(
 		path.join(configDir, "coverage"),
 		path.basename(configDir),
 	);
 	fs.rmSync(configDir, { recursive: true, force: true });
-	if (PG_URL)
-		await pgAdmin(`DROP DATABASE IF EXISTS "${dbPath}" WITH (FORCE)`);
+	await dropTestDb(db);
 }
 
 /** The bot's entry point in `root`'s build. */
@@ -546,7 +509,7 @@ function runBot(o: {
 	root: string;
 	entry: string;
 	configDir: string;
-	dbPath: string;
+	db: TestDb;
 	discord: FakeDiscord;
 	events: Events;
 	edge: Edge;
@@ -594,7 +557,7 @@ function runBot(o: {
 		},
 		edge: o.edge.proc,
 		configDir: o.configDir,
-		dbPath: o.dbPath,
+		db: o.db,
 		output: () => out,
 		edgeOutput: () => o.edge.output(),
 		edgeRefusalsAllowed: false,
@@ -653,7 +616,7 @@ function runBot(o: {
 				check();
 			});
 		},
-		query: (sql, bindings) => queryDb(o.dbPath, sql, bindings),
+		query: (sql, bindings) => queryDb(o.db, sql, bindings),
 		async kill(signal) {
 			if (exited === undefined) {
 				const gone = new Promise((r) => proc.once("exit", r));
@@ -675,7 +638,7 @@ function runBot(o: {
 			await stopBot("SIGTERM");
 			await o.edge.stop();
 			await events.close();
-			await removeConfigDir(o.configDir, o.dbPath);
+			await removeConfigDir(o.configDir, o.db);
 		},
 	};
 	const waitUntilReady = async (from: number) => {
@@ -757,7 +720,7 @@ function canListen(port: number): Promise<boolean> {
  * transaction held open while the bot works). The caller destroys it.
  */
 export function openDb(bot: BotProcess): Knex {
-	return require_("knex")(knexConfig(bot.dbPath));
+	return openTestDb(bot.db);
 }
 
 /** A JSON column's value: SQLite returns the text, Postgres the parsed value. */

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import type { ReceivedEvent } from "../harness/start-bot";
 import { shardOf, snowflake } from "../harness/fake-discord";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../../src/lib/sleep";
 
 // The startup reconciliation (src/db/guild-deletion.ts reconcileGuildDeletions): a server the bot
 // was removed from while it was down gets no GUILD_DELETE, it is just missing from READY. Each

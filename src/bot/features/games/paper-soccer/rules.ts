@@ -23,23 +23,37 @@ type Pitch = {
 	connections: boolean[];
 };
 
-const STEPS = { a: -1, b: 0, c: 1 } as const;
-const LETTERS = ["a", "b", "c"] as const;
+/** Each direction's step, x then y. */
+const STEPS: { readonly [D in Direction]: readonly [number, number] } = {
+	aa: [-1, -1],
+	ab: [-1, 0],
+	ac: [-1, 1],
+	ba: [0, -1],
+	bc: [0, 1],
+	ca: [1, -1],
+	cb: [1, 0],
+	cc: [1, 1],
+};
+const DIRECTIONS: readonly Direction[] = [
+	"aa",
+	"ab",
+	"ac",
+	"ba",
+	"bc",
+	"ca",
+	"cb",
+	"cc",
+];
 
 function directionToDiff(direction: Direction): [number, number] {
-	const [x, y] = direction.split("") as [
-		keyof typeof STEPS,
-		keyof typeof STEPS,
-	];
-	return [STEPS[x], STEPS[y]];
+	const [dx, dy] = STEPS[direction];
+	return [dx, dy];
 }
-function diffToDirection(diff: [number, number]): Direction {
-	const letter = (v: number) => {
-		const l = LETTERS[v + 1];
-		if (l === undefined) throw new Error("not a step: " + v);
-		return l;
-	};
-	return (letter(diff[0]) + letter(diff[1])) as Direction;
+/** The direction of a step to a neighbouring point. */
+function diffToDirection([dx, dy]: [number, number]): Direction {
+	const d = DIRECTIONS.find((k) => STEPS[k][0] === dx && STEPS[k][1] === dy);
+	if (d === undefined) throw new Error(`not a step: ${dx}, ${dy}`);
+	return d;
 }
 /** The pitch is 11 points wide and 14 high. */
 const pointIndex = (x: number, y: number): number => y * 11 + x;
@@ -52,8 +66,20 @@ const isEdge = (x: number, y: number) =>
 	!inBoard(x - 1, y - 1) ||
 	!inBoard(x - 1, y + 1);
 
+/** Which corner of a square the ball is on: upper or bottom, then left or right; "" if none. In the order of the tiles' emoji names. */
 const ballPositions = ["", "bl", "br", "ul", "ur"] as const;
 type BallPosition = (typeof ballPositions)[number];
+
+/** The corner of the square at (x, y) the ball at `ball` is on. */
+function ballCorner(
+	[bx, by]: readonly [number, number],
+	x: number,
+	y: number,
+): BallPosition {
+	if (by !== y && by !== y + 1) return "";
+	if (bx !== x && bx !== x + 1) return "";
+	return `${by === y ? "u" : "b"}${bx === x ? "l" : "r"}`;
+}
 /** A square between four points: the lines drawn on its sides and diagonals, and the ball. */
 type DisplayTile =
 	| {
@@ -87,8 +113,7 @@ function displayBoard(state: PaperSoccer): string {
 		const ul = board.points[pointIndex(x, y)]!;
 		const bl = board.points[pointIndex(x, y + 1)]!;
 		const br = board.points[pointIndex(x + 1, y + 1)]!;
-		const ballX = ball[0] === x ? "l" : ball[0] === x + 1 ? "r" : "";
-		const ballY = ball[1] === y ? "u" : ball[1] === y + 1 ? "b" : "";
+
 		return {
 			up: ul.connections.cb
 				? board.connections[ul.connections.cb.active]!
@@ -108,7 +133,7 @@ function displayBoard(state: PaperSoccer): string {
 			right: br.connections.ba
 				? board.connections[br.connections.ba.active]!
 				: false,
-			ball: (ballX && ballY ? ballY + ballX : "") as BallPosition,
+			ball: ballCorner(ball, x, y),
 		};
 	});
 	const lines = drawGrid(tiles, (tile) => {

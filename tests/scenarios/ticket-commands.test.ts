@@ -5,7 +5,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
-import { textOf } from "../harness/layout";
+import { rowsOf, textOf } from "../harness/layout";
 import {
 	ALL_PERMISSIONS,
 	Perm,
@@ -21,7 +21,7 @@ import {
 	type TicketServer,
 	type TicketServerOptions,
 } from "../harness/tickets";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../../src/lib/sleep";
 
 const CREATE_CHANNEL = "POST /guilds/:guild/channels";
 const EDIT_CHANNEL = "PATCH /channels/:channel";
@@ -45,10 +45,8 @@ describe("ticket commands", () => {
 
 	/** The custom_id of a button on a ticket's first message. */
 	function headerButton(channel: FakeChannel, n: number): string {
-		const rows = t.discord.botMessagesIn(channel)[0]!.components as {
-			components: { custom_id: string }[];
-		}[];
-		return rows[0]!.components[n]!.custom_id;
+		const [first] = rowsOf(t.discord.botMessagesIn(channel)[0]);
+		return first!.components[n]!.custom_id;
 	}
 
 	/** `user` reacts 📬 on the invitation: their ticket (tests/harness/tickets.ts). */
@@ -270,7 +268,7 @@ describe("ticket commands", () => {
 		try {
 			const confirm = await turnOff(s);
 			// a member with Manage Server who didn't ask
-			const admin = t.discord.makeUser("admin");
+			const admin = t.discord.createUser("admin");
 			s.guild.addMember(admin, [
 				s.guild.addRole("admins", Perm.ManageGuild),
 			]);
@@ -531,7 +529,7 @@ describe("ticket commands", () => {
 
 	it("the header's Claim button (claiming on): anyone but the creator", async () => {
 		const s = await setup({ stored: { claiming: true } });
-		const helper = t.discord.makeUser("helper");
+		const helper = t.discord.createUser("helper");
 		s.guild.addMember(helper);
 		const { channel, header } = await openTicket(s);
 		const claimId = headerButton(channel, 1);
@@ -574,7 +572,7 @@ describe("ticket commands", () => {
 	it("the invitation: the first reaction is copied by the bot; with others there, it isn't", async () => {
 		const s = await setup({ stored: {} });
 		await openTicket(s);
-		const other = t.discord.makeUser("other");
+		const other = t.discord.createUser("other");
 		s.guild.addMember(other);
 		const start = t.discord.mark();
 		t.discord.userReacts(s.invitation, other, "📬");

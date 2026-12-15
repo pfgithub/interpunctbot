@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../../src/lib/sleep";
 
 describe("usage counters on shutdown", () => {
 	const t = useBot();

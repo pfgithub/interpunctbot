@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { openDb, useBot } from "../harness/bot";
-import { sleep } from "../harness/helpers";
+import { sleep } from "../../src/lib/sleep";
 
 // Privacy policy promise: when the bot is removed from a server, that server's data is
 // deleted (Database.deleteAllData). Not right away (src/db/guild-deletion.ts): after 10
@@ -37,7 +37,7 @@ describe("data deletion when the bot leaves a server", () => {
 	async function seed() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.makeUser("member");
+		const member = t.discord.createUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		// a settings row, created through the bot (any command makes one)
