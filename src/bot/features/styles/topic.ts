@@ -2,6 +2,7 @@
 // above each sample, posting in the command's channel, and a role to show.
 
 import { highestFirst } from "../../../lib/role-order";
+import { everyoneRole } from "../../../lib/snowflake";
 import {
 	md,
 	type Ctx,
@@ -36,6 +37,6 @@ export function postSample(ctx: Ctx, view: View): Promise<{ id: string }> {
 export function someRole(ctx: GuildCtx): string | undefined {
 	const guild = ctx.guild.id; // the command requires a server
 	return highestFirst(
-		ctx.guilds.roles(guild).filter((r) => r.id !== guild),
+		ctx.guilds.roles(guild).filter((r) => r.id !== everyoneRole(guild)),
 	)[0]?.id;
 }

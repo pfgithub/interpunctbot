@@ -13,6 +13,12 @@ import { reportError } from "../../../observability/report-error";
 import { discordErrorCode } from "../../../lib/discord-errors";
 import type { UsageCounts } from "../../../observability/command-usage";
 import type { GuildLookup } from "../../framework";
+import type {
+	ChannelId,
+	GuildId,
+	RoleId,
+	UserId,
+} from "../../../lib/snowflake";
 
 /** What applying the rules needs from the running bot. */
 type AutodeleteDeps = {
@@ -31,7 +37,7 @@ type AutodeleteDeps = {
  */
 export function botCanDeleteIn(
 	guilds: GuildLookup,
-	channelId: string,
+	channelId: ChannelId,
 ): boolean {
 	return (
 		hasPermissions(
@@ -56,15 +62,13 @@ function isChat(msg: d.GatewayMessageCreateDispatchData): boolean {
 function placesOf(
 	msg: d.GatewayMessageCreateDispatchData,
 	guilds: GuildLookup,
-): string[] {
-	const c = guilds.channel(msg.channel_id);
+): ChannelId[] {
+	const channelId = msg.channel_id as ChannelId;
+	const c = guilds.channel(channelId);
 	const parent = c?.parentId ? guilds.channel(c.parentId) : undefined;
-	return [
-		msg.channel_id,
-		c?.parentId,
-		c?.categoryId,
-		parent?.categoryId,
-	].filter((id) => id !== undefined);
+	return [channelId, c?.parentId, c?.categoryId, parent?.categoryId].filter(
+		(id) => id !== undefined,
+	);
 }
 
 /** Whether a delete rule covers a message: where, whose, which. */
@@ -79,11 +83,11 @@ function deletes(
 	)
 		return false;
 	// undefined for webhook messages: they have no roles
-	const roles = msg.member?.roles ?? [];
-	const hasRole = (ids: string[]) => ids.some((r) => roles.includes(r));
+	const roles = (msg.member?.roles ?? []) as RoleId[];
+	const hasRole = (ids: RoleId[]) => ids.some((r) => roles.includes(r));
 	if (
 		(rule.users.length || rule.roles.length) &&
-		!rule.users.includes(msg.author.id) &&
+		!rule.users.includes(msg.author.id as UserId) &&
 		!hasRole(rule.roles)
 	)
 		return false;
@@ -120,7 +124,9 @@ export async function applyAutodelete(
 	msg: d.GatewayMessageCreateDispatchData,
 	deps: AutodeleteDeps,
 ): Promise<void> {
-	const guildId = msg.guild_id;
+	// the gateway's message: its ids enter here
+	const guildId = msg.guild_id as GuildId | undefined;
+	const channelId = msg.channel_id as ChannelId;
 	if (!guildId) return;
 	const rules = await loadRules(guildId);
 	for (const rule of rules) {
@@ -163,10 +169,10 @@ export async function applyAutodelete(
 		const allowed = await deps.pauses.canQueueDelete(
 			guildId,
 			rule,
-			msg.channel_id,
+			channelId,
 			// its own messages need no permission
 			msg.author.id === deps.guilds.botUserId ||
-				botCanDeleteIn(deps.guilds, msg.channel_id),
+				botCanDeleteIn(deps.guilds, channelId),
 			deps,
 		);
 		if (allowed)
@@ -188,15 +194,15 @@ export async function applyAutodelete(
 /** Whether the message's author has Manage Messages in its channel (webhooks: yes). */
 function managesMessages(
 	msg: d.GatewayMessageCreateDispatchData,
-	guildId: string,
+	guildId: GuildId,
 	guilds: GuildLookup,
 ): boolean {
-	const roles = msg.member?.roles;
+	const roles = msg.member?.roles as RoleId[] | undefined;
 	if (!roles) return true;
 	const perms = guilds.permissionsFor(
 		guildId,
-		msg.channel_id,
-		msg.author.id,
+		msg.channel_id as ChannelId,
+		msg.author.id as UserId,
 		roles,
 	);
 	return hasPermissions(perms, P.ManageMessages) !== false;

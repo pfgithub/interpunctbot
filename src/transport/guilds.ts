@@ -28,6 +28,7 @@ import {
 	highestFirst,
 	type Positioned,
 } from "../lib/role-order";
+import type { ChannelId, GuildId, RoleId, UserId } from "../lib/snowflake";
 
 export type GuildEvents = {
 	/** The bot was added to a guild (a GUILD_CREATE for a guild its shard didn't have). */
@@ -91,21 +92,24 @@ type Channel =
 	| (ChannelInfo & { overwrites: Overwrite[]; categoryId?: string })
 	| (ChannelInfo & { parentId: string });
 
-/** What GuildState knows about a channel (or thread). */
+/**
+ * What GuildState knows about a channel (or thread). The views and getters give ids of
+ * their kind (src/lib/snowflake.ts): the gateway's ids enter the bot here.
+ */
 export type ChannelView = {
-	id: string;
-	guildId: string;
+	id: ChannelId;
+	guildId: GuildId;
 	type: number;
 	name: string | undefined;
 	topic: string | undefined;
 	/** a thread's parent channel */
-	parentId: string | undefined;
+	parentId: ChannelId | undefined;
 	/** the category a channel (not a thread) is in */
-	categoryId: string | undefined;
+	categoryId: ChannelId | undefined;
 };
 /** What GuildState knows about a role. */
 export type RoleView = {
-	id: string;
+	id: RoleId;
 	name: string;
 	position: number;
 	permissions: bigint;
@@ -347,8 +351,8 @@ export class GuildState {
 	}
 
 	/** The bot's own user id, once a shard is ready. */
-	get botUserId(): string | undefined {
-		return this.botId;
+	get botUserId(): UserId | undefined {
+		return this.botId as UserId | undefined;
 	}
 
 	/** The bot's application id (READY's), once a shard is ready. */
@@ -362,9 +366,9 @@ export class GuildState {
 	}
 
 	/** The server's owner; undefined if the guild isn't known. */
-	ownerId(guildId: string): string | undefined {
+	ownerId(guildId: string): UserId | undefined {
 		const g = this.guilds.get(guildId);
-		return g && g.available ? g.ownerId : undefined;
+		return g && g.available ? (g.ownerId as UserId | undefined) : undefined;
 	}
 
 	/** How many members the guild has, as the gateway counts them; undefined if not known. */
@@ -386,13 +390,15 @@ export class GuildState {
 	/** A role of a guild, or undefined if either isn't known. */
 	role(guildId: string, roleId: string): RoleView | undefined {
 		const r = this.guilds.get(guildId)?.roles.get(roleId);
-		return r && { id: roleId, ...r };
+		return r && { id: roleId as RoleId, ...r };
 	}
 
 	/** The roles of a guild (@everyone included); empty if the guild isn't known. */
 	roles(guildId: string): RoleView[] {
 		const g = this.guilds.get(guildId);
-		return g ? [...g.roles].map(([id, r]) => ({ id, ...r })) : [];
+		return g
+			? [...g.roles].map(([id, r]) => ({ id: id as RoleId, ...r }))
+			: [];
 	}
 
 	/** The guild's custom emoji ids (none if the guild isn't known). */
@@ -415,13 +421,16 @@ export class GuildState {
 		const c = this.channels.get(channelId);
 		if (!c) return undefined;
 		return {
-			id: channelId,
-			guildId: c.guildId,
+			id: channelId as ChannelId,
+			guildId: c.guildId as GuildId,
 			type: c.type,
 			name: c.name,
 			topic: c.topic,
-			parentId: "parentId" in c ? c.parentId : undefined,
-			categoryId: "categoryId" in c ? c.categoryId : undefined,
+			parentId: "parentId" in c ? (c.parentId as ChannelId) : undefined,
+			categoryId:
+				"categoryId" in c
+					? (c.categoryId as ChannelId | undefined)
+					: undefined,
 		};
 	}
 
@@ -438,8 +447,9 @@ export class GuildState {
 	}
 
 	/** The guild's system channel (welcome messages' {SystemMessagesChannel}), if any. */
-	systemChannel(guildId: string): string | null | undefined {
-		return this.guilds.get(guildId)?.systemChannelId;
+	systemChannel(guildId: string): ChannelId | null | undefined {
+		return this.guilds.get(guildId)?.systemChannelId as
+			ChannelId | null | undefined;
 	}
 
 	/** The channel's type, or undefined if it isn't a channel of a guild the bot is in. */
@@ -448,14 +458,14 @@ export class GuildState {
 	}
 
 	/** The guild a channel belongs to. */
-	channelGuild(channelId: string): string | undefined {
-		return this.channels.get(channelId)?.guildId;
+	channelGuild(channelId: string): GuildId | undefined {
+		return this.channels.get(channelId)?.guildId as GuildId | undefined;
 	}
 
 	/** The bot's own roles in a guild, or undefined if it doesn't know them. */
-	botRoles(guildId: string): string[] | undefined {
+	botRoles(guildId: string): RoleId[] | undefined {
 		const g = this.guilds.get(guildId);
-		return g && g.available ? g.botRoles : undefined;
+		return g && g.available ? (g.botRoles as RoleId[]) : undefined;
 	}
 
 	/** Guild-wide permissions (no channel overwrites). undefined: guild unknown. */

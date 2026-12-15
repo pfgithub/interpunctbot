@@ -13,6 +13,7 @@ import {
 	durationFromText,
 } from "../../../src/bot/framework/duration";
 import { fakeGuildState, testCtx } from "../test-ctx";
+import { asChannelId, asGuildId, asMessageId, asUserId } from "../ids";
 import { guildPayload, role } from "./guild-payload";
 
 const guilds = fakeGuildState("100", [
@@ -45,7 +46,7 @@ const guilds = fakeGuildState("100", [
 		emojis: ["55555555555555555"],
 	}),
 ]);
-const scope = { guildId: "1", guilds };
+const scope = { guildId: asGuildId("1"), guilds };
 const text = <T>(a: Arg<T>, input: string) => a.fromText(input, scope);
 
 /** An argument error's docs page, or the reason it gives in words when it names no page. */
@@ -108,7 +109,7 @@ describe("text arguments", () => {
 		]);
 		const r = arg.role({ description: "", fuzzy: true });
 		const at = (input: string) =>
-			r.fromText(input, { guildId: "3", guilds: fuzzyGuilds });
+			r.fromText(input, { guildId: asGuildId("3"), guilds: fuzzyGuilds });
 		// an exact name still wins
 		expect(at("mod")).toEqual({
 			value: { id: "44444444444444444", name: "Mod" },
@@ -128,7 +129,7 @@ describe("text arguments", () => {
 		expect(
 			page(
 				arg.role({ description: "" }).fromText("moderater", {
-					guildId: "3",
+					guildId: asGuildId("3"),
 					guilds: fuzzyGuilds,
 				}),
 			),
@@ -515,7 +516,7 @@ describe("durations", () => {
 describe("message links", () => {
 	const message = arg.message({ description: "" });
 	// ids in links have at least 5 digits
-	const G = "10000000000000001";
+	const G = asGuildId("10000000000000001");
 	const linkGuilds = fakeGuildState("100", [
 		guildPayload({
 			id: G,
@@ -597,9 +598,9 @@ describe("message links", () => {
 
 	it("resolve to the message, fetched; a message the bot can't fetch is an argument error", async () => {
 		const found = {
-			id: "30000000000000001",
-			channelId: "20000000000000001",
-			authorId: "9",
+			id: asMessageId("30000000000000001"),
+			channelId: asChannelId("20000000000000001"),
+			authorId: asUserId("9"),
 			content: "hi",
 		};
 		const ctx = testCtx({ fetchable: [found] });

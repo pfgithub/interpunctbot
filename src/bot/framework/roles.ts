@@ -7,6 +7,7 @@
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { comparePositions, type Positioned } from "../../lib/role-order";
+import { everyoneRole, type GuildId, type RoleId } from "../../lib/snowflake";
 import type { Ctx, GuildLookup } from "./context";
 import { docsError } from "./docs";
 import type { Response } from "./response";
@@ -21,7 +22,7 @@ export type RoleRefusal = "permission" | "position";
  */
 export function canManageRole(
 	ctx: Pick<Ctx, "guild" | "guilds" | "user">,
-	roleId: string,
+	roleId: RoleId,
 	who: "runner" | "bot",
 ): true | RoleRefusal {
 	const guildId = ctx.guild?.id;
@@ -59,7 +60,7 @@ const REFUSAL_PAGES = {
  */
 export async function cantGiveRole(
 	ctx: Ctx,
-	roleId: string,
+	roleId: RoleId,
 	who: readonly ("runner" | "bot")[] = ["runner", "bot"],
 ): Promise<Response | undefined> {
 	for (const w of who) {
@@ -81,10 +82,10 @@ export function manageRoleError(
 /** The highest of these roles, or @everyone (the role with the guild's id) without any. */
 function highestRole(
 	guilds: GuildLookup,
-	guildId: string,
-	roleIds: readonly string[],
+	guildId: GuildId,
+	roleIds: readonly RoleId[],
 ): Positioned {
-	let best: Positioned = guilds.role(guildId, guildId) ?? {
+	let best: Positioned = guilds.role(guildId, everyoneRole(guildId)) ?? {
 		id: guildId,
 		position: 0,
 	};

@@ -41,11 +41,12 @@ import {
 import { forgetLastPost, repost } from "./repost";
 import { loadAllPinbottoms, updatePinbottom } from "./storage";
 import { plural } from "../../../lib/text";
+import type { ChannelId } from "../../../lib/snowflake";
 
 const log = logger("pinbottom");
 
 /** a channel's message as the page shows it: its text or design's texts, and the design */
-type Pin = { channel: string; message: string; design?: Design };
+type Pin = { channel: ChannelId; message: string; design?: Design };
 type State = { pins: Pin[] };
 type Msg =
 	| { t: "add" }
@@ -173,7 +174,7 @@ const warn = (text: string) =>
 	reply(raw(text), { visibility: "private", tone: "warning" });
 
 /** Stops the channel's message and deletes the copy posted last, if there is one. */
-async function stop(ctx: GuildCtx, channelId: string) {
+async function stop(ctx: GuildCtx, channelId: ChannelId) {
 	const lastCopy = await updatePinbottom(ctx.guild.id, channelId, (p) => {
 		const last = p.lastCopy;
 		delete p.message;
@@ -223,7 +224,8 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 			return { state: await load(guildId) };
 		}
 		if (!ctx.input?.fields.has("message")) return { modal: form(msg, pin) };
-		const channel = ctx.input.chosen("channel")[0];
+		// the channel menu's value
+		const channel = ctx.input.chosen("channel")[0] as ChannelId | undefined;
 		if (!channel) return { response: warn("Choose a channel.") };
 		const refused = cantPostIn(ctx, channel);
 		if (refused) return { response: warn(refused + ".") };

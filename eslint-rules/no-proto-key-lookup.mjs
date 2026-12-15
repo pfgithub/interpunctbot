@@ -17,6 +17,10 @@ import ts from "typescript";
 /** @param {ts.Type} type */
 function isStringKey(type) {
 	if (type.isUnion()) return type.types.some(isStringKey);
+	// a branded id (src/lib/snowflake.ts) is a Discord snowflake, digits only, as
+	// isSnowflakeKey below; any other string & {…} is a string
+	if (type.isIntersection())
+		return !type.getProperty("__snowflake") && type.types.some(isStringKey);
 	// `string` and template literal types like `${string}|${string}`;
 	// string literal unions are a closed set of keys and fine
 	return (

@@ -8,6 +8,7 @@ import type { RoleView } from "../../../transport/guilds";
 import { select, type GuildLookup, type Select } from "../../framework";
 import { MAX_SELECT_OPTIONS, rankRoleIds } from "./ranks";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
+import type { GuildId, RoleId } from "../../../lib/snowflake";
 
 /** The custom_id of the Rank button on older tickets' first messages. */
 export const RANK_BUTTON_ID = "QUICKRANK_TICKET";
@@ -20,9 +21,9 @@ export const RANK_PICK_ID = "QUICKRANK_PICK";
  */
 export function ticketRanks(
 	guilds: Pick<GuildLookup, "role">,
-	guildId: string,
+	guildId: GuildId,
 	config: QuickrankConfig,
-	keep: (roleId: string) => boolean = () => true,
+	keep: (roleId: RoleId) => boolean = () => true,
 ): RoleView[] {
 	return [...rankRoleIds(config)]
 		.flatMap((id) => {
@@ -36,7 +37,7 @@ export function ticketRanks(
 /** The menu, if the server has any ranks to give. */
 export async function ticketRankMenu(
 	guilds: Pick<GuildLookup, "role">,
-	guildId: string,
+	guildId: GuildId,
 ): Promise<Select<never> | undefined> {
 	const config = await loadQuickrankConfig(guildId);
 	const ranks = ticketRanks(guilds, guildId, config);

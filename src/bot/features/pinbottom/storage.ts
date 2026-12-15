@@ -14,6 +14,7 @@ import {
 	type Infer,
 } from "../../../db/stored-json";
 import { nullProto, ownGet } from "../../../lib/safekeys";
+import type { ChannelId } from "../../../lib/snowflake";
 
 const PIN = object(
 	{},
@@ -44,9 +45,10 @@ export async function loadPinbottom(
 /** Every channel with a message kept at its bottom. */
 export async function loadAllPinbottoms(
 	guildId: string,
-): Promise<{ channel: string; pin: Pinbottom }[]> {
+): Promise<{ channel: ChannelId; pin: Pinbottom }[]> {
 	const all = await setting.load(guildId);
-	return Object.keys(all).flatMap((channel) => {
+	// the setting is keyed by channel id
+	return (Object.keys(all) as ChannelId[]).flatMap((channel) => {
 		const pin = ownGet(all, channel);
 		return pin?.message ? [{ channel, pin }] : [];
 	});

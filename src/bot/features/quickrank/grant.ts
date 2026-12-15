@@ -19,6 +19,7 @@ import { humanList, plural, auditReason } from "../../../lib/text";
 import { withAlsoGiven } from "./ranks";
 import type { QuickrankConfig } from "./storage";
 import { shownName } from "../../../lib/shown-name";
+import type { GuildId, RoleId, UserId } from "../../../lib/snowflake";
 
 /** The name the server shows for a member: nickname, else global name, else username. */
 function displayName(member: GuildMember): string {
@@ -28,7 +29,7 @@ function displayName(member: GuildMember): string {
 /** Whether the member has the quickrank role (`managerRole`). */
 export function hasQuickrankRole(
 	config: QuickrankConfig,
-	roles: readonly string[],
+	roles: readonly RoleId[],
 ): boolean {
 	return !!config.managerRole && roles.includes(config.managerRole);
 }
@@ -39,9 +40,9 @@ export function hasQuickrankRole(
  */
 export function rankerRights(
 	guilds: Pick<GuildLookup, "guildPermissions">,
-	guildId: string,
+	guildId: GuildId,
 	config: QuickrankConfig,
-	user: { id: string; roles: readonly string[] },
+	user: { id: UserId; roles: readonly RoleId[] },
 ): { isManager: boolean } | undefined {
 	const isManager = hasQuickrankRole(config, user.roles);
 	if (isManager) return { isManager };
@@ -55,25 +56,25 @@ export function rankerRights(
  */
 export const cantGive = (
 	ctx: Ctx,
-	roleId: string,
+	roleId: RoleId,
 	isManager: boolean,
 ): Promise<Response | undefined> =>
 	cantGiveRole(ctx, roleId, isManager ? ["bot"] : ["runner", "bot"]);
 
-export type PositionedRole = { id: string; position: number };
+export type PositionedRole = { id: RoleId; position: number };
 
 /** A role the rank gives: one the member has, one to give, or one that was deleted. */
 export type RankedRole =
-	| { id: string; deleted: true }
-	| { id: string; deleted: false; role: PositionedRole; has: boolean };
+	| { id: RoleId; deleted: true }
+	| { id: RoleId; deleted: false; role: PositionedRole; has: boolean };
 
 /** The roles `explicit` gives with what they also give, in the guild as it is now. */
 export function rolesToGive(
 	ctx: Pick<Ctx, "guilds">,
-	guildId: string,
+	guildId: GuildId,
 	config: QuickrankConfig,
-	explicit: readonly string[],
-	memberRoles: readonly string[],
+	explicit: readonly RoleId[],
+	memberRoles: readonly RoleId[],
 ): RankedRole[] {
 	return withAlsoGiven(explicit, config).map((id) => {
 		const role = ctx.guilds.role(guildId, id);
@@ -109,7 +110,7 @@ export function giverOf(ctx: Pick<Ctx, "user">): { id: string; name: string } {
  */
 export async function giveRoles(
 	ctx: Pick<Ctx, "discord">,
-	guildId: string,
+	guildId: GuildId,
 	member: GuildMember,
 	give: readonly PositionedRole[],
 	giver: { id: string; name: string },
@@ -127,7 +128,7 @@ export async function giveRoles(
 export function rankAnnouncement(
 	ctx: Pick<Ctx, "guilds">,
 	ranked: {
-		guildId: string;
+		guildId: GuildId;
 		giverId: string;
 		member: GuildMember;
 		roles: {

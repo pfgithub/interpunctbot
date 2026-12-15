@@ -28,30 +28,49 @@ import type { UsageCounter } from "./usage";
 /** How the handler was reached. */
 export type Surface = "text" | "slash" | "component" | "modal";
 
-/** The guild state the framework and handlers read (src/transport/guilds.ts). */
-export type GuildLookup = Pick<
-	GuildState,
-	| "botUserId"
-	| "botRoles"
-	| "guildName"
-	| "memberCount"
-	| "ownerId"
-	| "role"
-	| "roles"
-	| "channel"
-	| "guildChannels"
-	| "overwrites"
-	| "guildPermissions"
-	| "permissionsFor"
-	| "botGuildPermissions"
-	| "botPermissionsFor"
-	| "botOutranks"
-	| "systemChannel"
-	| "hasEmoji"
-	| "emojiIds"
-	| "shardOf"
-	| "size"
->;
+/**
+ * The guild state the framework and handlers read (src/transport/guilds.ts), taking ids
+ * of their kind (src/lib/snowflake.ts).
+ */
+export type GuildLookup = {
+	readonly size: GuildState["size"];
+	readonly botUserId: GuildState["botUserId"];
+	botRoles(guildId: GuildId): ReturnType<GuildState["botRoles"]>;
+	guildName(guildId: GuildId): ReturnType<GuildState["guildName"]>;
+	memberCount(guildId: GuildId): ReturnType<GuildState["memberCount"]>;
+	ownerId(guildId: GuildId): ReturnType<GuildState["ownerId"]>;
+	role(guildId: GuildId, roleId: RoleId): ReturnType<GuildState["role"]>;
+	roles(guildId: GuildId): ReturnType<GuildState["roles"]>;
+	channel(channelId: ChannelId): ReturnType<GuildState["channel"]>;
+	guildChannels(guildId: GuildId): ReturnType<GuildState["guildChannels"]>;
+	overwrites(channelId: ChannelId): ReturnType<GuildState["overwrites"]>;
+	guildPermissions(
+		guildId: GuildId,
+		userId: UserId,
+		roles: readonly RoleId[],
+	): ReturnType<GuildState["guildPermissions"]>;
+	permissionsFor(
+		guildId: GuildId,
+		channelId: ChannelId,
+		userId: UserId,
+		roles: readonly RoleId[],
+	): ReturnType<GuildState["permissionsFor"]>;
+	botGuildPermissions(
+		guildId: GuildId,
+	): ReturnType<GuildState["botGuildPermissions"]>;
+	botPermissionsFor(
+		channelId: ChannelId,
+	): ReturnType<GuildState["botPermissionsFor"]>;
+	botOutranks(
+		guildId: GuildId,
+		userId: UserId,
+		roles: readonly RoleId[],
+	): ReturnType<GuildState["botOutranks"]>;
+	systemChannel(guildId: GuildId): ReturnType<GuildState["systemChannel"]>;
+	hasEmoji(guildId: GuildId, emojiId: string): boolean;
+	emojiIds(guildId: GuildId): string[];
+	shardOf(guildId: GuildId): ReturnType<GuildState["shardOf"]>;
+};
 
 /** A custom emoji of a guild, as Discord has it now. */
 export type GuildEmoji = {
@@ -69,13 +88,13 @@ export type GuildEmoji = {
 export interface GuildSettings {
 	loadPrefix(): Promise<string>;
 	/** the bot manager role a server had set, which no longer counts (requires.ts says so) */
-	loadManageBotRole(): Promise<string | undefined>;
+	loadManageBotRole(): Promise<RoleId | undefined>;
 	loadFunEnabled(): Promise<boolean>;
 	loadCommandErrors(): Promise<"always" | "admins" | "never">;
 	/** whether the member turned off the `ask` question with "Don't ask again" (asking.ts) */
-	loadAskSkipped(userId: string, ask: Ask): Promise<boolean>;
+	loadAskSkipped(userId: UserId, ask: Ask): Promise<boolean>;
 	/** the member pressed "Don't ask again" on the `ask` question: a forever setting */
-	saveAskSkipped(userId: string, ask: Ask, now: number): Promise<void>;
+	saveAskSkipped(userId: UserId, ask: Ask, now: number): Promise<void>;
 }
 
 /** A channel to create (POST /guilds/:guild/channels). */
@@ -90,9 +109,9 @@ export type NewChannel = {
 
 /** A channel as Discord has it now (GET /channels/:channel). */
 type FetchedChannel = {
-	id: string;
+	id: ChannelId;
 	/** undefined for a DM */
-	guildId: string | undefined;
+	guildId: GuildId | undefined;
 	type: number;
 	name: string | undefined;
 	topic: string | undefined;
@@ -100,9 +119,9 @@ type FetchedChannel = {
 
 /** A message as Discord has it now (GET /channels/:channel/messages/:message). */
 export type FetchedMessage = {
-	id: string;
-	channelId: string;
-	authorId: string;
+	id: MessageId;
+	channelId: ChannelId;
+	authorId: UserId;
 	content: string;
 	/**
 	 * each reaction's emoji (unicode, or `name:id`) and how many reacted with it (set by
@@ -132,7 +151,7 @@ export type FetchedButton = {
 
 /** A Discord user as Discord has them now (GET /users/:user). */
 export type DiscordUser = {
-	id: string;
+	id: UserId;
 	username: string;
 	/** the display name they chose; undefined if they have none */
 	globalName: string | undefined;
@@ -155,7 +174,7 @@ export type GuildMember = {
 
 /** The Discord calls handlers may make. Every call goes through the edge's policy. */
 export interface DiscordFacade {
-	send(channelId: string, view: View): Promise<{ id: string }>;
+	send(channelId: string, view: View): Promise<{ id: MessageId }>;
 	/**
 	 * Edits a message the bot sent. A layout replaces a legacy message (its content and
 	 * embeds are cleared); a legacy message can't replace a layout (Discord refuses it).
@@ -190,7 +209,7 @@ export interface DiscordFacade {
 		channelId: string,
 		limit: number,
 		before?: string,
-	): Promise<{ id: string; pinned: boolean }[]>;
+	): Promise<{ id: MessageId; pinned: boolean }[]>;
 	/**
 	 * Several in one bulk delete (Discord refuses messages older than two weeks there),
 	 * one on its own, none without a call.
@@ -208,7 +227,7 @@ export interface DiscordFacade {
 	createChannel(
 		guildId: string,
 		channel: NewChannel,
-	): Promise<{ id: string }>;
+	): Promise<{ id: ChannelId }>;
 	/** undefined if the channel doesn't exist (any more) */
 	fetchChannel(channelId: string): Promise<FetchedChannel | undefined>;
 	/** `reason` goes to the server's audit log */
@@ -241,7 +260,7 @@ export interface DiscordFacade {
 		userId: string,
 	): Promise<void>;
 	/** Sends a DM (opening the DM channel first). */
-	dm(userId: string, view: View): Promise<{ id: string }>;
+	dm(userId: string, view: View): Promise<{ id: MessageId }>;
 	/** undefined if the user isn't a member of the guild */
 	member(guildId: string, userId: string): Promise<GuildMember | undefined>;
 	/** undefined if Discord has no such user */

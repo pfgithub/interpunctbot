@@ -26,7 +26,7 @@ function parseGrantRole([role, sender, ...rest]: string[]):
 }
 
 /** The role a posted GRANTROLE button gives; undefined for any other custom_id. */
-export function grantedRole(customId: string): string | undefined {
+export function grantedRole(customId: string): RoleId | undefined {
 	const [prefix, ...parts] = customId.split("|");
 	return prefix === grantRole.prefix
 		? parseGrantRole(parts)?.role

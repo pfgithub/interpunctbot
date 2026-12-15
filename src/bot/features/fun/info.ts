@@ -16,7 +16,7 @@ import {
 	type Command,
 	type Ctx,
 } from "../../framework";
-import { snowflakeTime } from "../../../lib/snowflake";
+import { everyoneRole, snowflakeTime } from "../../../lib/snowflake";
 import { plural } from "../../../lib/text";
 import { fun } from "./requires";
 
@@ -73,7 +73,7 @@ export const members = command({
 					.map((role) => {
 						// Discord's counts leave out @everyone (its id is the guild's): everyone has it
 						const n =
-							role.id === guildId
+							role.id === everyoneRole(guildId)
 								? total
 								: (counts.get(role.id) ?? 0);
 						const share = (n / total).toLocaleString("en-US", {

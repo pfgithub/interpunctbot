@@ -7,6 +7,7 @@ import {
 	jsonSetting,
 	literal,
 	object,
+	snowflake,
 	string,
 	unknown,
 	type Infer,
@@ -23,7 +24,7 @@ const MESSAGE = object(
 		message: string,
 	},
 	{
-		channel: string,
+		channel: snowflake.channel,
 		/** posted in the server's system channel, wherever that is (an older bot's setting) */
 		inSystemChannel: literal(true),
 		/** what `message` may ping, decided when it was set; unset for older settings */

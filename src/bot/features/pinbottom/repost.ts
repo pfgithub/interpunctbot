@@ -13,6 +13,7 @@ import {
 	type BackgroundCtx,
 } from "../../framework";
 import { loadPinbottom, updatePinbottom, type Pinbottom } from "./storage";
+import type { ChannelId } from "../../../lib/snowflake";
 
 const log = logger("pinbottom");
 
@@ -30,10 +31,10 @@ type Window = {
 	again?: RepostCtx;
 };
 /** channel id → its window */
-const windows = new Map<string, Window>();
+const windows = new Map<ChannelId, Window>();
 
 /** Ends `window` once its time is up and its copy has landed; posts again if asked. */
-function endWhenDone(channelId: string, window: Window): void {
+function endWhenDone(channelId: ChannelId, window: Window): void {
 	if (!window.timeUp || window.posting) return;
 	if (windows.get(channelId) !== window) return; // forgotten meanwhile
 	windows.delete(channelId);
@@ -44,7 +45,7 @@ function endWhenDone(channelId: string, window: Window): void {
 }
 
 /** A setting changed: the next message posts a copy at once. */
-export function forgetLastPost(channelId: string): void {
+export function forgetLastPost(channelId: ChannelId): void {
 	const w = windows.get(channelId);
 	if (w) clearTimeout(w.timer);
 	windows.delete(channelId);
@@ -56,7 +57,10 @@ type RepostCtx = Pick<BackgroundCtx, "guild" | "guilds" | "discord">;
  * Posts the channel's pinbottom message again, if it has one, and deletes the previous copy;
  * throws if it can't post.
  */
-export async function repost(ctx: RepostCtx, channelId: string): Promise<void> {
+export async function repost(
+	ctx: RepostCtx,
+	channelId: ChannelId,
+): Promise<void> {
 	const p = await loadPinbottom(ctx.guild.id, channelId);
 	if (!p?.message) return;
 	const open = windows.get(channelId);
@@ -84,7 +88,7 @@ export async function repost(ctx: RepostCtx, channelId: string): Promise<void> {
 /** Posts a copy of `p`, deletes the previous one and remembers the new one. */
 async function postCopy(
 	ctx: RepostCtx,
-	channelId: string,
+	channelId: ChannelId,
 	p: Pinbottom & { message: string },
 ): Promise<void> {
 	if (!ctx.guilds.channel(channelId)) return;
@@ -133,7 +137,8 @@ export async function repostAfterMessage(
 ): Promise<void> {
 	if (!ctx) return;
 	try {
-		await repost(ctx, msg.channel_id);
+		// the gateway's message: its channel id enters here
+		await repost(ctx, msg.channel_id as ChannelId);
 	} catch (e) {
 		// a channel it can't post in any more must not stop the command
 		log.warn("reposting failed", { err: e });

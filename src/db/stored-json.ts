@@ -8,6 +8,7 @@
 // default is used. Either way the problem is reported (paths only, never the values).
 
 import { ownGet } from "../lib/safekeys";
+import type { ChannelId, MessageId, RoleId, UserId } from "../lib/snowflake";
 import { reportError } from "../observability/report-error";
 import GuildRow, { type GuildColumn, type NotPromise } from "./guild-row";
 
@@ -47,6 +48,18 @@ export const boolean = simple(
 	(v): v is boolean => typeof v === "boolean",
 	"a boolean",
 );
+/**
+ * A stored Discord id of one kind (src/lib/snowflake.ts): a string, as `string` checks it;
+ * where stored ids enter the code, they're branded.
+ */
+const id = <I extends string>() =>
+	simple((v): v is I => typeof v === "string", "a string");
+export const snowflake = {
+	channel: id<ChannelId>(),
+	user: id<UserId>(),
+	role: id<RoleId>(),
+	message: id<MessageId>(),
+};
 /** Anything (checked where it's used, like a design). */
 export const unknown: Check<unknown> = (v) => v;
 
@@ -231,7 +244,10 @@ export const allowedMentions = object({
 });
 
 /** A message's channel and id. */
-export const messageRef = object({ channel: string, message: string });
+export const messageRef = object({
+	channel: snowflake.channel,
+	message: snowflake.message,
+});
 
 /**
  * A JSON setting in the guild's row (GuildRow): its column, its shape and its default, the

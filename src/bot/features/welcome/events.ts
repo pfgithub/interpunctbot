@@ -17,13 +17,14 @@ import {
 import { fillMember } from "./fill";
 import { loadMemberMessage, type MemberMessage, type Which } from "./storage";
 import { shownName } from "../../../lib/shown-name";
+import type { ChannelId, GuildId } from "../../../lib/snowflake";
 
 /** The channel a message goes to, if it has one. */
 export function channelOf(
 	m: MemberMessage,
 	guilds: Pick<GuildLookup, "systemChannel">,
-	guildId: string,
-): string | undefined {
+	guildId: GuildId,
+): ChannelId | undefined {
 	return m.inSystemChannel
 		? (guilds.systemChannel(guildId) ?? undefined)
 		: m.channel;

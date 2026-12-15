@@ -16,6 +16,7 @@ import { memoryElements } from "./memory-db";
 import { settings } from "../../../src/bot/features/settings";
 import { autoban } from "../../../src/bot/features/autoban";
 import { tickets } from "../../../src/bot/features/tickets";
+import { asChannelId, asMessageId } from "../ids";
 
 // the guild's row, in memory: what the three features read and write through GuildRow
 const rows = new Map<string, Map<string, unknown>>();
@@ -92,14 +93,14 @@ async function setup() {
 		discord: {
 			async send(channelId, msg) {
 				log.push({ send: channelId, body: wireMessage(msg as never) });
-				return { id: "999" };
+				return { id: asMessageId("999") };
 			},
 			async react(channelId, messageId, emoji) {
 				log.push({ react: [channelId, messageId, emoji] });
 			},
 			async createChannel(guildId, channel) {
 				log.push({ createChannel: [guildId, channel] });
-				return { id: "998" };
+				return { id: asChannelId("998") };
 			},
 		},
 		docs: fakeDocs({

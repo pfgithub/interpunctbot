@@ -15,6 +15,12 @@ import {
 	openTestDb,
 	testDb,
 } from "../../harness/test-db";
+import { asChannelId, asRoleId } from "../ids";
+import {
+	type ChannelId,
+	type RoleId,
+	type UserId,
+} from "../../../src/lib/snowflake";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-unit-"));
 const db = testDb(dir, "ipbot_unit_" + path.basename(dir));
@@ -58,18 +64,18 @@ async function stored(guild: string) {
 /** A rule that deletes every message in `channel`, or starting with `prefix` anywhere. */
 const rule = (where: { channel: string } | { prefix: string }) => ({
 	type: "delete" as const,
-	channels: "channel" in where ? [where.channel] : [],
-	users: [],
-	roles: [],
+	channels: "channel" in where ? [asChannelId(where.channel)] : [],
+	users: [] as UserId[],
+	roles: [] as RoleId[],
 	messages:
 		"prefix" in where
 			? { type: "prefix" as const, prefixes: [where.prefix] }
 			: { type: "all" as const },
 	afterMs: 1,
-	keepRoles: [],
-	onlyRoles: [],
+	keepRoles: [] as RoleId[],
+	onlyRoles: [] as RoleId[],
 	disabled: false,
-	pausedIn: [],
+	pausedIn: [] as ChannelId[],
 });
 
 describe("autodelete rules", () => {
@@ -79,7 +85,7 @@ describe("autodelete rules", () => {
 		await ad.addRule(guild, rule({ channel: "2" }));
 		await ad.loadRules(guild); // cached, as the handler finds it
 		const results = await Promise.all([
-			ad.saveRulePaused(guild, 1, "1", true),
+			ad.saveRulePaused(guild, 1, asChannelId("1"), true),
 			ad.addRule(guild, rule({ prefix: "!" })),
 			ad.removeRule(guild, 2),
 		]);
@@ -242,7 +248,11 @@ describe("feature settings changed at the same time", () => {
 		await Promise.all(
 			["1", "2"].map((role) =>
 				qr.updateQuickrankConfig(g, (qrc) => {
-					qrc.byTime.push({ ms: 1, when: "under", role });
+					qrc.byTime.push({
+						ms: 1,
+						when: "under",
+						role: asRoleId(role),
+					});
 				}),
 			),
 		);
@@ -256,7 +266,7 @@ describe("feature settings changed at the same time", () => {
 		const tk = await import("../../../src/bot/features/tickets/storage");
 		await Promise.all([
 			tk.updateTicketConfig(g, (settings) => {
-				settings.category = "1";
+				settings.category = asChannelId("1");
 			}),
 			tk.updateTicketConfig(g, (settings) => {
 				settings.autoclose = 60000;
@@ -308,7 +318,7 @@ describe("feature settings changed at the same time", () => {
 	it("welcome: welcome and goodbye set together, both land", async () => {
 		const g = await newGuild("500000000000000006");
 		const wl = await import("../../../src/bot/features/welcome/storage");
-		const message = { message: "hi", channel: "1" };
+		const message = { message: "hi", channel: asChannelId("1") };
 		await Promise.all([
 			wl.saveMemberMessage(g, "welcome", message),
 			wl.saveMemberMessage(g, "goodbye", message),

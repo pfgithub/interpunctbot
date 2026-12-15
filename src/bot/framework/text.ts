@@ -167,7 +167,7 @@ export async function runTextCommand(
 	const out = new TextReplies(runtime, ctx, msg);
 	try {
 		const outcome = await runCommand(cmd, ctx, runtime.ownerIds, () => {
-			const scope = { guildId: msg.guildId, guilds: runtime.guilds };
+			const scope = { guildId: ctx.guild?.id, guilds: runtime.guilds };
 			const args: { [name: string]: unknown } = {};
 			let rest = argText;
 			for (const [name, a] of Object.entries(cmd.args)) {
@@ -438,7 +438,7 @@ class TextReplies {
 				// a failed reaction doesn't stop the reply
 				.catch((e: unknown) => log.warn("reacting failed", { err: e }));
 		const perms = this.ctx.guild
-			? this.runtime.guilds.botPermissionsFor(this.msg.channelId)
+			? this.runtime.guilds.botPermissionsFor(this.ctx.channelId)
 			: undefined;
 		const externalEmoji =
 			perms === undefined ||

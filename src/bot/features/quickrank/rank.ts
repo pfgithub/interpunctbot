@@ -21,6 +21,7 @@ import {
 	splitByHas,
 } from "./grant";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
+import type { RoleId } from "../../../lib/snowflake";
 
 /**
  * The roles a comma-separated list of rank names gives: each name's role, and for sub-N
@@ -29,8 +30,8 @@ import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 function rolesNamed(
 	config: QuickrankConfig,
 	names: string,
-): string[] | { error: string } {
-	const roles: string[] = [];
+): RoleId[] | { error: string } {
+	const roles: RoleId[] = [];
 	for (const name of names
 		.split(",")
 		.map((w) => w.trim())
