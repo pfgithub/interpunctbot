@@ -51,7 +51,7 @@ import { log, setLogProcess } from "../observability/log";
 import * as metrics from "../observability/metrics";
 import { globalConfig, loadConfig } from "../config";
 import { statePath } from "../paths";
-import { isFirstProcess, processId } from "../transport/edge-client";
+import { isFirstProcess, processId } from "../transport/edge-gateway";
 import { runInBackground } from "../observability/background";
 import { markReady } from "./uptime";
 import { env } from "../env";

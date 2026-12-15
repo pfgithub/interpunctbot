@@ -1,5 +1,5 @@
 // @discordjs/core's Client over the edge: the gateway events of this process's shards
-// (./edge-client.ts, EdgeGateway) and REST through the edge.
+// (./edge-gateway.ts, EdgeGateway) and REST through the edge.
 //
 //   core.on(GatewayDispatchEvents.MessageCreate, ({ data, shardId }) => …)
 //
@@ -9,7 +9,7 @@
 
 import { Client as CoreClient } from "@discordjs/core";
 import type { REST } from "@discordjs/rest";
-import type { EdgeGateway } from "./edge-client";
+import type { EdgeGateway } from "./edge-gateway";
 
 /** Without `rest` and `api`: REST calls go through src/transport/discord-rest.ts, by route. */
 export type Core = Omit<CoreClient, "rest" | "api">;
