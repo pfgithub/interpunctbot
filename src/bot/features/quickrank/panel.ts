@@ -568,11 +568,14 @@ async function addMany(ctx: GuildCtx, state: State, ids: RoleId[]) {
 				!isPrototypeKey(key) &&
 				!Object.hasOwn(config.byName, key);
 			if (named) config.byName[key] = { name, role: id };
-			const emoji = emojis.find(
-				(e) =>
-					bare(e.name) === bare(name) &&
-					!Object.hasOwn(config.byEmoji, e.id),
-			);
+			// a name with no letters or digits matches no emoji
+			const emoji = bare(name)
+				? emojis.find(
+						(e) =>
+							bare(e.name) === bare(name) &&
+							!Object.hasOwn(config.byEmoji, e.id),
+					)
+				: undefined;
 			if (emoji) config.byEmoji[emoji.id] = id;
 			if (!named && !emoji) unnamed.push(id);
 		}

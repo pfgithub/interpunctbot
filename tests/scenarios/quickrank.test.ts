@@ -398,10 +398,10 @@ describe("quickrank / rank", () => {
 		expect(panel.text).toContain(`<a:dance:${emoji.id}>`);
 	});
 
-	it("KNOWN BUG: Add many ranks: a role with no letters or digits takes an emoji whose name has none", async () => {
+	it("Add many ranks: a role with no letters or digits takes no emoji", async () => {
 		const s = setup();
 		const star = s.guild.addRole("⭐");
-		const emoji = t.discord.addEmoji(s.guild, "__");
+		t.discord.addEmoji(s.guild, "__");
 		await deliver(s);
 		const panel = await Panel.open(
 			t.discord,
@@ -414,9 +414,10 @@ describe("quickrank / rank", () => {
 			"select quickrank from guilds where id = ?",
 			[s.guild.id],
 		);
-		expect(dbJson(row!.quickrank)).toMatchObject({
-			byEmoji: { [emoji.id]: star.id },
-		});
+		// it's a rank by its name alone
+		expect(
+			dbJson<{ byEmoji: Record<string, string> }>(row!.quickrank).byEmoji,
+		).toEqual({});
 	});
 
 	it("Apps → interpunct, a rank whose emoji was deleted since: its button without it", async () => {
