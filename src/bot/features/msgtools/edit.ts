@@ -1,6 +1,7 @@
 // Edit: the editor for a message the bot sent (a modal with its text or design code), who
 // may use it, and the Edit button that opens it from a text command.
 
+import { hasPermissions } from "../../../lib/permissions";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	button,
@@ -51,7 +52,7 @@ export function editRefusal(ctx: Ctx, m: FetchedMessage): Response | undefined {
 				`The message you linked was sent by <@${m.authorId}>, but I can only edit my own messages.`,
 			),
 		);
-	if ((permissionsIn(ctx, m) & P.ManageMessages) === 0n)
+	if (!hasPermissions(permissionsIn(ctx, m), P.ManageMessages))
 		return fail(
 			raw(
 				`You need permission to Manage Messages in <#${m.channelId}> in order to edit my message.`,
