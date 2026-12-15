@@ -224,9 +224,6 @@ fixed sleeps in the tests (styles, panels-wire). Left:
     - Discord's 100-character limit on a select option's label and value and on an
       autocomplete suggestion's name has no constant: `help/panel.ts` and
       `panels/builder-view.ts` write `100`.
-    - The help panel's Share casts its container to `Block<never>`
-      (`sharedLayout`): the share leaves out every button, but the type still carries
-      the panel's messages.
 - **No stored-state check:** the `/panel` builder (its state holds a design) and the help
   panel (`Page` is a union) are elements without `state:`. The help panel looks up a
   stored category id with `HELP_CATEGORIES.find(...)!`, so a help message stored before a
@@ -265,8 +262,6 @@ Discord's opcodes, flags and error codes; the role setters go through `updateRol
 runner uses `guild.botRole`; `render.ts` draws each part once; the editor model finds a part
 and its path in one walk (pinned first); the demo server reads the fake's typed fields. Left:
 
-- **`games.ts` `savedGame`** parses an element's custom_id with its own regex
-  (`#E|<kind>|<id>|<stage>|`); a parser from the framework would keep one copy of the format (D).
 - **`autodelete.ts` `expectNotDeleted`** sleeps `waitMs` and then checks: a fixed-window negative
   check, as the flakiness list has.
 - **The fake looks a user up across its guilds' members twice** (`routes/users.ts` GET
