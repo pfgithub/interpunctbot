@@ -5,6 +5,7 @@
 // production), so rows appear on the flush timer. Tests share the bot and its table:
 // each one uses fresh guilds and checks how the totals changed.
 
+import { buttonsOf } from "../harness/layout";
 import { describe, expect, it } from "vitest";
 import { storedDeleteRule } from "../harness/autodelete";
 import { useBot } from "../harness/bot";
@@ -335,10 +336,9 @@ describe("usage counters", () => {
 		const prompt = t.discord.botMessagesIn(s.general).at(-1)!;
 		const before = await settled();
 		const menu = t.discord.messageCommand(prompt, s.owner, "interpunct");
-		const buttons = (
-			(await t.discord.waitForInteractionResponse(menu)).data
-				.components as { components: { custom_id: string }[] }[]
-		).flatMap((r) => r.components);
+		const buttons = buttonsOf(
+			(await t.discord.waitForInteractionResponse(menu)).data,
+		);
 		await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(
 				t.discord.replyMessage(menu),

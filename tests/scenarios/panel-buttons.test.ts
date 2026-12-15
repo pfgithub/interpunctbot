@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { rowsOf, textOf } from "../harness/layout";
+import { labelRows, rowsOf, textOf } from "../harness/layout";
 import {
 	Perm,
 	type FakeChannel,
@@ -23,19 +23,6 @@ type Row = {
 		disabled?: boolean;
 	}[];
 };
-
-/** Labels per row, for readable snapshots. */
-function layout(rows: Row[]): string[] {
-	return rows.map((r) =>
-		r.components
-			.map(
-				(c) =>
-					(c.label ?? "?").replace("​", "·") +
-					(c.disabled ? "(off)" : ""),
-			)
-			.join(" | "),
-	);
-}
 
 describe("panel buttons", () => {
 	const t = useBot();
@@ -120,7 +107,7 @@ describe("panel buttons", () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
 			const { rows } = await command(s.general, s.alice, "ip!help2");
-			expect(layout(rows)).toMatchInlineSnapshot(`
+			expect(labelRows(rows)).toMatchInlineSnapshot(`
 				[
 				  "Configuration | Games | Tickets | Emoji | Messages",
 				  "Channels | Administration | Custom Commands | Log | Fun",

@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { pressComponent } from "../harness/helpers";
-import { rowsOf, textOf } from "../harness/layout";
+import { buttonsOf, idNamed, rowsOf, textOf } from "../harness/layout";
 import {
 	type FakeMessage,
 	type FakeUser,
@@ -29,18 +29,6 @@ describe("games after a restart", () => {
 		return { guild, general, alice, bob };
 	}
 
-	const buttons = (msg: FakeMessage): Button[] =>
-		rowsOf(msg).flatMap((r) => r.components);
-	function named(msg: FakeMessage, name: string): string {
-		const b = buttons(msg).find((x) => x.custom_id?.endsWith("|" + name));
-		if (!b)
-			throw new Error(
-				`no ${name} in ${buttons(msg)
-					.map((x) => x.custom_id)
-					.join(" ")}`,
-			);
-		return b.custom_id!;
-	}
 	const click = (msg: FakeMessage, user: FakeUser, customId: string) =>
 		pressComponent(t.discord, msg, user, customId);
 
@@ -83,8 +71,8 @@ describe("games after a restart", () => {
 		t.discord.userSends(s.general, s.alice, "ip!battleship");
 		await t.discord.waitForBotMessage(s.general, { after: bsMark });
 		const bs = t.discord.botMessagesIn(s.general).at(-1)!;
-		await click(bs, s.bob, named(bs, "join"));
-		const opened = await click(bs, s.alice, named(bs, "board"));
+		await click(bs, s.bob, idNamed(bs, "join"));
+		const opened = await click(bs, s.alice, idNamed(bs, "board"));
 		const bsBoard = t.discord.existingMessage(
 			s.general,
 			t.discord.botUser,
@@ -97,16 +85,16 @@ describe("games after a restart", () => {
 
 		const after: Record<string, string> = {};
 		for (const [msg, who, name] of posted) {
-			const id = named(msg, name);
+			const id = idNamed(msg, name);
 			const r = await click(msg, who, id);
 			const kind = /E\|(\w+)\|/.exec(id)?.[1] ?? "?";
 			after[kind] =
 				r.type + " " + t.discord.redact(textOf(r.data)).split("\n")[0];
 		}
-		const b = await click(bsBoard, s.alice, named(bsBoard, "num,x,0"));
+		const b = await click(bsBoard, s.alice, idNamed(bsBoard, "num,x,0"));
 		after.BSB =
 			b.type + " " + t.discord.redact(textOf(b.data)).split("\n")[0];
-		const r = await click(rpsMsg, s.bob, named(rpsMsg, "paper"));
+		const r = await click(rpsMsg, s.bob, idNamed(rpsMsg, "paper"));
 		after.RPS =
 			r.type + " " + t.discord.redact(textOf(r.data)).split("\n")[1];
 		expect(after).toMatchInlineSnapshot(`
@@ -134,7 +122,7 @@ describe("games after a restart", () => {
 		t.discord.userSends(s.general, s.alice, "ip!tictactoe");
 		await t.discord.waitForBotMessage(s.general, { after: mark });
 		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
-		const join = named(msg, "join");
+		const join = idNamed(msg, "join");
 		// Discord takes no answer: the interaction is "unknown" by the time it arrives
 		t.discord.interactionDeadlineMs = -1;
 		try {
@@ -160,7 +148,7 @@ describe("games after a restart", () => {
 			"It's your turn <@<user:alice>>, You are X",
 		);
 		// and its buttons act
-		const moved = await click(msg, s.alice, buttons(msg)[0]!.custom_id!);
+		const moved = await click(msg, s.alice, buttonsOf(msg)[0]!.custom_id);
 		expect(moved.type).toBe(7);
 		expect(t.discord.redact(textOf(moved.data))).toBe(
 			"It's your turn <@<user:bob>>, You are O",

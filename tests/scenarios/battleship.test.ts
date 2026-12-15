@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { rowsOf, textOf } from "../harness/layout";
+import { buttonsOf, idNamed, textOf } from "../harness/layout";
 import {
 	type FakeChannel,
 	type FakeMessage,
@@ -12,7 +12,6 @@ import {
 } from "../harness/fake-discord";
 
 const EPHEMERAL = 1 << 6;
-type Button = { custom_id?: string; label?: string; disabled?: boolean };
 const SHIP_COLORS = /[🟫🟩🟪]/u;
 /** the lobby (shared/lobby.ts) alice opens */
 const LOBBY =
@@ -32,21 +31,9 @@ describe("battleship", () => {
 		return { guild, general, alice, bob, carol };
 	}
 
-	const buttons = (msg: FakeMessage): Button[] =>
-		rowsOf(msg).flatMap((r) => r.components);
-	function named(msg: FakeMessage, name: string): string {
-		const b = buttons(msg).find((x) => x.custom_id?.endsWith("|" + name));
-		if (!b)
-			throw new Error(
-				`no ${name} in ${buttons(msg)
-					.map((x) => x.custom_id)
-					.join(" ")}`,
-			);
-		return b.custom_id!;
-	}
 	async function press(msg: FakeMessage, user: FakeUser, name: string) {
 		return await t.discord.waitForInteractionResponse(
-			t.discord.clickButton(msg, user, named(msg, name)),
+			t.discord.clickButton(msg, user, idNamed(msg, name)),
 		);
 	}
 
@@ -108,7 +95,7 @@ describe("battleship", () => {
 		const s = setup();
 		const game = await start(s.general, s.alice);
 		expect(t.discord.redact(textOf(game))).toBe(LOBBY);
-		expect(buttons(game).map((b) => b.label)).toEqual([
+		expect(buttonsOf(game).map((b) => b.label)).toEqual([
 			"Join",
 			"Cancel",
 			"Rules",
@@ -217,7 +204,7 @@ describe("battleship", () => {
 			<@<user:alice>> fired at B5: hit and sank the Destroyer, the last ship!"
 		`);
 		// a finished game offers a rematch
-		expect(buttons(game).map((b) => b.label)).toEqual([
+		expect(buttonsOf(game).map((b) => b.label)).toEqual([
 			"Your board",
 			"Rules",
 			"Rematch",
@@ -299,14 +286,14 @@ describe("battleship", () => {
 				t.discord.clickButton(
 					aliceBoard,
 					s.alice,
-					named(aliceBoard, "ready"),
+					idNamed(aliceBoard, "ready"),
 				),
 			),
 			t.discord.waitForInteractionResponse(
 				t.discord.clickButton(
 					bobBoard,
 					s.bob,
-					named(bobBoard, "ready"),
+					idNamed(bobBoard, "ready"),
 				),
 			),
 		]);

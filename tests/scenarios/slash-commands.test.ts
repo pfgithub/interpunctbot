@@ -5,7 +5,7 @@ import { storedDeleteRule } from "../harness/autodelete";
 import { useBot, dbJson } from "../harness/bot";
 import { chan, group, sleep, str, sub } from "../harness/helpers";
 import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
-import { rowsOf, textOf } from "../harness/layout";
+import { idByLabelOrName, textOf } from "../harness/layout";
 
 const EPHEMERAL = 1 << 6;
 
@@ -142,13 +142,7 @@ describe("slash commands", () => {
 						t.discord.clickButton(
 							panel,
 							s.owner,
-							rowsOf(panel as any)
-								.flatMap((r) => r.components)
-								.find(
-									(c) =>
-										c.label === name ||
-										c.custom_id?.endsWith("|" + name),
-								).custom_id,
+							idByLabelOrName(panel, name),
 						),
 					);
 				await press("g"); // General's →

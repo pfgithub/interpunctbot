@@ -8,7 +8,7 @@ import {
 	type FakeRole,
 	type FakeUser,
 } from "../harness/fake-discord";
-import { rowsOf, textOf } from "../harness/layout";
+import { idNamed, textOf } from "../harness/layout";
 
 const POST_MSG = ROUTES.postMessage;
 
@@ -38,9 +38,7 @@ describe("security audit", () => {
 		t.discord.userSends(s.general, user, "ip!pinbottom");
 		await t.discord.waitForBotMessage(s.general, { after: start });
 		const page = t.discord.botMessagesIn(s.general).at(-1)!;
-		const add = rowsOf(page as any)
-			.flatMap((r) => r.components)
-			.find((c) => c.custom_id?.endsWith("|a")).custom_id;
+		const add = idNamed(page, "a");
 		const form = await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(page, user, add),
 		);
@@ -196,9 +194,7 @@ describe("security audit", () => {
 		return text.startsWith("## ") ? "(saved)" : text;
 	}
 	const buttonOf = (msg: FakeMessage, name: string): string =>
-		rowsOf(msg as any)
-			.flatMap((r) => r.components)
-			.find((c) => c.custom_id?.endsWith("|" + name)).custom_id;
+		idNamed(msg, name);
 	async function openPage(s: ReturnType<typeof setup>, cmd: string) {
 		const start = t.discord.mark();
 		t.discord.userSends(s.general, s.owner, cmd);

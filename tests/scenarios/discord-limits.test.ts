@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { ROUTES, postsAnswering } from "../harness/helpers";
-import { rowsOf, textOf } from "../harness/layout";
+import { buttonsOf, idNamed, textOf } from "../harness/layout";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
 
 const CALLBACK = ROUTES.callback;
@@ -79,12 +79,6 @@ describe("Discord's limits on what users type", () => {
 describe("an answer Discord refuses (Invalid Form Body)", () => {
 	const t = useBot();
 
-	type Button = { custom_id?: string; label?: string };
-	const buttons = (msg: { components?: any[] }): Button[] =>
-		rowsOf(msg).flatMap((r) => r.components);
-	const named = (msg: { components?: any[] }, name: string) =>
-		buttons(msg).find((b) => b.custom_id?.endsWith("|" + name))!.custom_id!;
-
 	/** A tic tac toe game alice started; bob is yet to join. */
 	async function game() {
 		const guild = t.discord.createGuild();
@@ -106,7 +100,7 @@ describe("an answer Discord refuses (Invalid Form Body)", () => {
 		const s = await game();
 		t.discord.refuseRoutes.set(CALLBACK, 1);
 		const start = t.discord.mark();
-		const ix = t.discord.clickButton(s.msg, s.bob, named(s.msg, "join"));
+		const ix = t.discord.clickButton(s.msg, s.bob, idNamed(s.msg, "join"));
 		const r = await t.discord.waitForInteractionResponse(ix);
 		const calls = t.discord.callsSince(start, (c) => c.route === CALLBACK);
 		// the update once (refused), then the error answer to the same interaction
@@ -119,7 +113,7 @@ describe("an answer Discord refuses (Invalid Form Body)", () => {
 		// the join was stored before the answer: the message still shows the old render, so
 		// the next press redraws the game as stored (E1), and its buttons act
 		const redraw = await t.discord.waitForInteractionResponse(
-			t.discord.clickButton(s.msg, s.bob, named(s.msg, "join")),
+			t.discord.clickButton(s.msg, s.bob, idNamed(s.msg, "join")),
 		);
 		expect(redraw.type).toBe(7);
 		expect(t.discord.redact(textOf(redraw.data))).toBe(
@@ -129,7 +123,7 @@ describe("an answer Discord refuses (Invalid Form Body)", () => {
 			t.discord.clickButton(
 				s.msg,
 				s.alice,
-				buttons(s.msg)[0]!.custom_id!,
+				buttonsOf(s.msg)[0].custom_id,
 			),
 		);
 		expect(moved.type).toBe(7);

@@ -13,7 +13,7 @@ import { describe, expect, it, vi } from "vitest";
 import { dashboards } from "../../nix/monitoring/dashboards.mts";
 import { storedDeleteRule } from "../harness/autodelete";
 import { freePort, useBot } from "../harness/bot";
-import { rowsOf } from "../harness/layout";
+import { idNamed } from "../harness/layout";
 
 const ROOT = path.resolve(__dirname, "../..");
 const MONITORING = path.join(ROOT, "nix/monitoring");
@@ -126,9 +126,7 @@ describe("monitoring", () => {
 		await say("ip!tictactoe");
 		const press = (name: string, user: typeof member) => {
 			const game = t.discord.botMessagesIn(general).at(-1)!;
-			const id = rowsOf(game as any)
-				.flatMap((r) => r.components)
-				.find((c) => c.custom_id.endsWith("|" + name)).custom_id;
+			const id = idNamed(game, name);
 			return t.discord.waitForInteractionResponse(
 				t.discord.clickButton(game, user, id),
 				{ timeout: 8_000 },

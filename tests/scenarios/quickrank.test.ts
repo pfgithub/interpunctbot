@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { textOf } from "../harness/layout";
+import { buttonsOf, textOf } from "../harness/layout";
 import { quickrankSettings, type Ranks } from "../harness/quickrank";
 import { Panel } from "../harness/panels";
 import {
@@ -345,9 +345,7 @@ describe("quickrank / rank", () => {
 	}
 	/** The menu's buttons: label and emoji name. */
 	const menuButtons = (menu: any) =>
-		(menu.data.components as any[])
-			.flatMap((r) => r.components)
-			.map((b) => [b.label, b.emoji?.name]);
+		buttonsOf(menu.data).map((b) => [b.label, b.emoji?.name]);
 
 	it("Apps → interpunct, when Discord fails to load a rank's emoji: an error on my side", async () => {
 		t.bot.allowErrorLogs(); // the failure is reported

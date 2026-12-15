@@ -10,6 +10,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { idOf, textOf } from "../harness/layout";
+import { allComponents, type Component } from "../../demo/flow/view";
 import {
 	type FakeChannel,
 	type FakeMessage,
@@ -18,16 +19,9 @@ import {
 	snowflake,
 } from "../harness/fake-discord";
 
-type Component = {
-	type: number;
-	custom_id?: string;
-	label?: string;
-	components?: Component[];
-};
-const all = (list: Component[]): Component[] =>
-	list.flatMap((c) => [c, ...all(c.components ?? [])]);
+/** Every component of a message, however deep. */
 const componentsOf = (m: { components?: unknown[] }) =>
-	all((m.components ?? []) as Component[]);
+	allComponents((m.components ?? []) as Component[]);
 /** an element custom_id's row id */
 const rowOf = (id: string) =>
 	parseInt(id.replace(/^#.+?#/, "").split("|")[2]!, 36);

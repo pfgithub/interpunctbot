@@ -5,7 +5,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
-import { textOf } from "../harness/layout";
+import { rowsOf, textOf } from "../harness/layout";
 import {
 	ALL_PERMISSIONS,
 	Perm,
@@ -45,10 +45,8 @@ describe("ticket commands", () => {
 
 	/** The custom_id of a button on a ticket's first message. */
 	function headerButton(channel: FakeChannel, n: number): string {
-		const rows = t.discord.botMessagesIn(channel)[0]!.components as {
-			components: { custom_id: string }[];
-		}[];
-		return rows[0]!.components[n]!.custom_id;
+		const [first] = rowsOf(t.discord.botMessagesIn(channel)[0]);
+		return first!.components[n]!.custom_id;
 	}
 
 	/** `user` reacts 📬 on the invitation: their ticket (tests/harness/tickets.ts). */
