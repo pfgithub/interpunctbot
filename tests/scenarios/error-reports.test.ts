@@ -94,7 +94,7 @@ describe("error reports", () => {
 		});
 	});
 
-	it("KNOWN BUG: a text command whose error answer can't be sent is only logged by the dispatcher", async () => {
+	it("a text command whose error answer can't be sent is reported by the dispatcher too", async () => {
 		t.bot.allowErrorLogs();
 		const s = setup();
 		const locked = s.guild.addChannel("locked", {
@@ -109,7 +109,7 @@ describe("error reports", () => {
 		});
 		t.discord.userSends(locked, s.owner, "ip!crash");
 		await t.discord.barrier(locked);
-		// the command's own report; the failed answer is in the log only
+		// the command's own report, and the dispatcher's for the answer that failed
 		await vi.waitFor(async () =>
 			expect(
 				(
@@ -118,10 +118,7 @@ describe("error reports", () => {
 						[s.guild.id],
 					)
 				).map((r) => r.source),
-			).toEqual(["cmd:crash"]),
-		);
-		await vi.waitFor(() =>
-			expect(t.bot.output()).toContain("handler failed"),
+			).toEqual(["cmd:crash", "text command"]),
 		);
 	});
 

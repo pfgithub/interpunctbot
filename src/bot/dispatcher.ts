@@ -19,7 +19,7 @@ import { loadPrefix } from "./features/settings/storage";
 import { mentionReply, unknownCommandFallbacks } from "./unknown-command";
 import { reportError } from "../observability/report-error";
 import { runInBackground } from "../observability/background";
-import { logCommand, logger } from "../observability/log";
+import { logCommand } from "../observability/log";
 import { snowflakeTime } from "../lib/snowflake";
 import { branded } from "./framework/payloads";
 import type {
@@ -28,8 +28,6 @@ import type {
 } from "../observability/command-usage";
 import { testEvent } from "../observability/test-events";
 import { shownName } from "../lib/shown-name";
-
-const log = logger("commands");
 
 /** Bots and webhooks aren't answered, unless the config lists them as testers. */
 function shouldIgnore(author: d.APIUser): boolean {
@@ -174,7 +172,15 @@ async function handleMessage(
 			const result = await found.entry.run(found.args, incoming);
 			usage.result(kind, name, result, guildId);
 		} catch (e) {
-			log.error("handler failed", { err: e });
+			// the command's own errors are answered and reported by the framework; this is
+			// one that escaped it (its error answer couldn't be sent)
+			usage.result(kind, name, "error", guildId);
+			reportError(guildId, "text command", e, {
+				channel_id: raw.channel_id,
+				message_id: raw.id,
+				user_id: raw.author.id,
+				route: name,
+			});
 		}
 		return;
 	}
