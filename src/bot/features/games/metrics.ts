@@ -24,7 +24,7 @@ import type { RockPaperScissorsState } from "./rock-paper-scissors/game";
 import type { TicTacToeState } from "./tic-tac-toe/game";
 
 /** Each game element kind's name in the metrics */
-export const GAME_NAMES = new Map<string, GameName>(
+const GAME_NAMES = new Map<string, GameName>(
 	Object.entries(GAME_KINDS).map(([name, kind]) => [kind, name as GameName]),
 );
 

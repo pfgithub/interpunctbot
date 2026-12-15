@@ -37,13 +37,10 @@ jobs:
               run: npm run format:check
             - name: Audit dependencies
               run: npm audit --audit-level=high
-            - name: Unused files and dependencies (knip)
+            # unused files, dependencies and exports; the framework's API
+            # (src/bot/framework/index.ts) counts as used
+            - name: Unused files, dependencies and exports (knip)
               run: npm run knip
-            # lists every export nothing imports, including the parts of the framework's
-            # API (src/bot/framework/index.ts) no feature uses yet: advisory
-            - name: Unused exports (knip, advisory)
-              run: npx knip --include exports,types
-              continue-on-error: true
     nix:
         # the package a deploy builds (nix/package.nix), and the flake's evaluation (host, checks)
         runs-on: ubuntu-latest

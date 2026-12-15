@@ -48,7 +48,7 @@ const CLICK_MS = 160;
 const TYPE_MS = 1400;
 const CHAR_MS = 32;
 
-export function wait(ms: number, signal: AbortSignal): Promise<void> {
+function wait(ms: number, signal: AbortSignal): Promise<void> {
 	if (signal.aborted) return Promise.resolve();
 	return new Promise((resolve) => {
 		const t = setTimeout(resolve, ms);
@@ -84,7 +84,7 @@ function spot(el: Element): { x: number; y: number } {
 }
 
 /** Moves the cursor onto `el` (scrolled into view first), or to a point. */
-export async function moveTo(
+async function moveTo(
 	el: Element | { x: number; y: number },
 	signal: AbortSignal,
 ): Promise<{ x: number; y: number }> {

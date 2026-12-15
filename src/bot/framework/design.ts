@@ -12,9 +12,9 @@ import type { Text } from "./markup";
 import type { Block, InnerBlock, Layout, Media } from "./layout";
 import type { Button } from "./message";
 
-export const DESIGN_PREFIX = "ipd1.";
+const DESIGN_PREFIX = "ipd1.";
 /** where the editor is (the demo opens its own) */
-export const EDITOR_URL = "https://interpunct.info/editor";
+const EDITOR_URL = "https://interpunct.info/editor";
 
 const MAX_PARTS = 40;
 const MAX_TEXT = 4000;

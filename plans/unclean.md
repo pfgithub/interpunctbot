@@ -64,7 +64,7 @@
 
 ## 6. Tooling, CI and infra
 
-- **knip's exports check is still advisory** (`continue-on-error` in `test.yml`): about 50 exports have no importer, all outside the infrastructure code (the framework's API in `framework/index.ts` and `design.ts`, `sitegen.ts`, the games, panels, `db/guild-deletion.ts`, the demo's editor, three test-harness helpers). Make it blocking once they are gone or marked as public API.
+- **knip skips the exports of the files being split** (`ignoreIssues` in `knip.json`): `sitegen.ts`, `slash-command-manager.ts`, `tests/harness/fake-discord.ts`, `lib/errors.ts` and `docs/dg.ts`. Take each out of the list once it is split, and remove what knip then reports.
 - **The test harness copies the hardening flags**: `tests/harness/start-bot.ts` passes `--disable-proto=delete` itself instead of reading `nix/node-flags.json`.
 - **Separately:** check the licence for the Whitney font served publicly from `website/public/font/`.
 
@@ -167,7 +167,7 @@ Near-duplicates that should be one name:
 
 7. **Function size and complexity.** The god-files were flagged, but not long functions inside otherwise reasonable files. Examples include the ~150-line `interactions.ts run()`, `installRoutes()` (845 lines), and `editor.ts` screens. Functions with many positional or boolean parameters fall in the same category. An eslint `max-lines-per-function` / `complexity` report would list them.
 
-8. **Import cycles and dependency direction.** Several cycles are known: tickets ↔ quickrank, and `lib` → `bot`. No tool checks this. A `madge --circular` run, or an eslint `import/no-cycle` rule plus layer rules (`lib` must not import `bot`, features must not import other features' internals), would find them all and keep them from coming back.
+8. **One import breaks the layer rules** (`npm run lint:imports`, `scripts/check-imports.mjs`, KNOWN): `lib/errors.ts` imports `observability/report-error.ts`. It goes when `lib/errors.ts` is split.
 
 9. **Type design.** The review looked at casts and `any`. It didn't look at:
     - optional (`?:`) used where `| null` is meant;

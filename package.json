@@ -22,7 +22,7 @@
 		"lint:eslint": "eslint --max-warnings 0 .",
 		"lint:imports": "node scripts/check-imports.mjs",
 		"typecheck": "tsc --noEmit -p . && tsc -p tests && tsc -p tools/coverage-report && tsc -p demo && tsc -p tsconfig.js.json",
-		"knip": "knip --include files,dependencies,unlisted,unresolved,binaries",
+		"knip": "knip --include files,dependencies,unlisted,unresolved,binaries,exports,types",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
 		"docs:record": "node scripts/vitest-with-env.mjs HELP_SITE_OUT=website/src/generated/discord.json run tests/scenarios/help-site.test.ts",

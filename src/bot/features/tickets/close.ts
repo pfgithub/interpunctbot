@@ -46,7 +46,7 @@ export function topicOwner(topic: string | undefined): string | undefined {
 const closing = new Set<string>();
 
 /** What cancels or finds a ticket's pending delete. */
-export function deleteSearch(channelId: string): string {
+function deleteSearch(channelId: string): string {
 	return "TICKET_DELETE:" + channelId;
 }
 

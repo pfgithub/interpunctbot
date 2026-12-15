@@ -5,9 +5,9 @@
 // the bot. demo/README.md describes the format.
 
 /** Permission names as in discord-api-types' PermissionFlagsBits ("ManageGuild", …). */
-export type PermissionName = string;
+type PermissionName = string;
 
-export type WorldRole = {
+type WorldRole = {
 	name: string;
 	permissions?: PermissionName[];
 	mentionable?: boolean;
@@ -30,7 +30,7 @@ export type WorldChannel = {
 	overwrites?: WorldOverwrite[];
 };
 
-export type WorldUser = {
+type WorldUser = {
 	name: string;
 	/** the server's owner (one user; default the first) */
 	owner?: boolean;
@@ -38,7 +38,7 @@ export type WorldUser = {
 };
 
 /** A message that was there before the bot joined (no gateway event). */
-export type WorldMessage = {
+type WorldMessage = {
 	in: string;
 	/** a user's name */
 	from: string;
@@ -102,7 +102,7 @@ export type Expectation = {
 	channel?: string;
 };
 
-export type MessageMatch = {
+type MessageMatch = {
 	from?: string;
 	/** substrings of the message's text (as the transcript shows it) */
 	contains?: string | string[];
@@ -201,7 +201,7 @@ export type StepOf<K extends StepKind> = Extract<Step, Record<K, unknown>>;
  * stay in step: the left side plays its row, then the right side plays its row, then the
  * next row. The steps around a pair are shared, and both sides meet there.
  */
-export type Pair = {
+type Pair = {
 	before: Step | Step[];
 	after: Step | Step[];
 	/** shown above the row */
@@ -213,7 +213,7 @@ export type FlowItem = Step | Pair;
 /** Which path a side plays: a single side plays "after". */
 export type Role = "before" | "after";
 
-export function isPair(item: FlowItem): item is Pair {
+function isPair(item: FlowItem): item is Pair {
 	return "before" in item && "after" in item;
 }
 
