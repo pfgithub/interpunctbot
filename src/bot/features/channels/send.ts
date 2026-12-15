@@ -18,7 +18,6 @@ import {
 import type { ChannelId } from "../../../lib/snowflake";
 
 // a channel's type as a number: what the guild state holds
-const TEXT_CHANNEL: number = ChannelType.GuildText;
 
 const MORE_INFO =
 	"<https://interpunct.info/sending-messages-to-multiple-channels>";
@@ -92,7 +91,7 @@ ${(await callOf(ctx, send, { message: "This is my great message! #rules #general
 		const notYours: string[] = [];
 		for (const c of channels) {
 			const at = `<#${c.id}>`;
-			if (c.type !== TEXT_CHANNEL) {
+			if (c.type !== ChannelType.GuildText) {
 				notText.push(at);
 				continue;
 			}

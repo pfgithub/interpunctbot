@@ -116,7 +116,7 @@ async function openTicketNow(
 		categoryId === undefined ? undefined : ctx.guilds.channel(categoryId);
 	if (
 		category?.guildId !== guildId ||
-		category.type !== (ChannelType.GuildCategory as number)
+		category.type !== ChannelType.GuildCategory
 	)
 		return { problem: "no category" };
 

@@ -52,7 +52,7 @@ const ALL_PERMISSIONS = Object.values(PermissionFlagsBits).reduce(
 );
 
 /** Threads have no overwrites of their own: their parent's apply. */
-const THREAD_TYPES: ReadonlySet<number> = new Set([
+const THREAD_TYPES: ReadonlySet<ChannelType> = new Set([
 	ChannelType.AnnouncementThread,
 	ChannelType.PublicThread,
 	ChannelType.PrivateThread,
@@ -89,7 +89,7 @@ type Guild = {
 };
 type ChannelInfo = {
 	guildId: GuildId;
-	type: number;
+	type: ChannelType;
 	name?: string;
 	/** only stored when set */
 	topic?: string;
@@ -105,7 +105,7 @@ type Channel =
 export type ChannelView = {
 	id: ChannelId;
 	guildId: GuildId;
-	type: number;
+	type: ChannelType;
 	name: string | undefined;
 	topic: string | undefined;
 	/** a thread's parent channel */
@@ -126,7 +126,7 @@ export type RoleView = {
 
 type ChannelPayload = {
 	id: string;
-	type: number;
+	type: ChannelType;
 	name?: string | null;
 	topic?: string | null;
 	parent_id?: string | null;
@@ -464,7 +464,7 @@ export class GuildState {
 	}
 
 	/** The channel's type, or undefined if it isn't a channel of a guild the bot is in. */
-	channelType(channelId: ChannelId): number | undefined {
+	channelType(channelId: ChannelId): ChannelType | undefined {
 		return this.channels.get(channelId)?.type;
 	}
 

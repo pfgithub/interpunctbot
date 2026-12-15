@@ -42,7 +42,7 @@ async function post(
 	const channel = ctx.guilds.channel(channelId);
 	if (
 		channel?.guildId !== ctx.guild.id ||
-		channel.type !== (ChannelType.GuildText as number)
+		channel.type !== ChannelType.GuildText
 	)
 		return;
 	const fill = (text: string) =>
