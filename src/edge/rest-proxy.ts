@@ -95,7 +95,6 @@ export function rewriteMultipart(
 		parts.push({ start: after + 2, end: next }); // after the CRLF following the delimiter
 		pos = next + 2;
 	}
-	let found = false;
 	const out: Buffer[] = [];
 	let last = 0;
 	for (const p of parts) {
@@ -124,12 +123,9 @@ export function rewriteMultipart(
 			Buffer.from(JSON.stringify(edit(payload)), "utf8"),
 		);
 		last = p.end;
-		found = true;
 	}
-	if (!found) {
-		// only files: no message text to check
-		return body;
-	}
+	// only files: no message text to check
+	if (!out.length) return body;
 	out.push(body.subarray(last));
 	return Buffer.concat(out);
 }
