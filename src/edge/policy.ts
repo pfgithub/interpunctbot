@@ -89,8 +89,7 @@ export class Policy {
 	countAgainstCap(m: MatchedRoute, now = Date.now()): boolean {
 		const cap = m.info.cap;
 		if (!cap) return true;
-		// eslint-disable-next-line local/no-proto-key-lookup -- cap.per is a parameter name from the route table
-		const per = cap.per ? m.params[cap.per] : "";
+		const per = cap.per ? m.params.get(cap.per) : "";
 		return this.windows.take(
 			`cap ${m.key} ${per}`,
 			cap.limit,
@@ -180,8 +179,9 @@ export class Policy {
 
 	/** Whose mention cap a message counts against: its channel's, as far as it's known. */
 	private capKey(m: MatchedRoute): string {
-		if (m.params.channel !== undefined) return m.params.channel;
-		const token = m.params.token;
+		const channel = m.params.get("channel");
+		if (channel !== undefined) return channel;
+		const token = m.params.get("token");
 		if (token === undefined) return "";
 		return this.interactionChannel?.(token) ?? "token " + token;
 	}
@@ -205,7 +205,7 @@ const PATH_CHARS = /^(?:[A-Za-z0-9\-._~!$&'()*+,;=:@/]|%[0-9A-Fa-f]{2})*$/;
  * "@original" (the interaction's first answer).
  */
 function idParamsFit(m: MatchedRoute): boolean {
-	return Object.entries(m.params).every(([name, value]) => {
+	return [...m.params].every(([name, value]) => {
 		if (name === "token") return true;
 		if (name === "emoji" && m.template.includes("/reactions/")) return true;
 		if (
