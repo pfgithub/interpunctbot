@@ -50,8 +50,30 @@ import {
 	type HelpTopic,
 } from "./catalog";
 
+/**
+ * Where the panel is. Stored in the panel's state and carried by its buttons as one string
+ * (`at`): "home", "c:<category id>" or a docs path; placeOf and atOf read and write it.
+ */
+type Place =
+	| { kind: "home" }
+	| { kind: "category"; id: string }
+	| { kind: "page"; path: string };
+
 const HOME = "home";
 const CATEGORY = "c:";
+
+function placeOf(at: string): Place {
+	if (at === HOME) return { kind: "home" };
+	if (at.startsWith(CATEGORY))
+		return { kind: "category", id: at.slice(CATEGORY.length) };
+	return { kind: "page", path: at };
+}
+
+function atOf(place: Place): string {
+	if (place.kind === "home") return HOME;
+	if (place.kind === "category") return CATEGORY + place.id;
+	return place.path;
+}
 
 /** A topic as a category lists it. */
 type Line = {
@@ -64,7 +86,10 @@ type Line = {
 	state?: string;
 };
 
-/** What a page shows, worked out when it's opened (rendering can't wait on the database). */
+/**
+ * What a page shows, worked out when it's opened (rendering can't wait on the database).
+ * Stored in the panel's state, so its tag keeps the short stored name `k`.
+ */
 type Page =
 	| {
 			k: "home";
@@ -162,7 +187,8 @@ async function titleOf(ctx: Ctx, path: string): Promise<string> {
 
 /** Works out what the page at `at` shows for this member. */
 async function pageAt(ctx: Ctx, at: string): Promise<Page | undefined> {
-	if (at === HOME) {
+	const place = placeOf(at);
+	if (place.kind === "home") {
 		let hidden = 0;
 		const categories: string[] = [];
 		for (const c of HELP_CATEGORIES) {
@@ -173,8 +199,8 @@ async function pageAt(ctx: Ctx, at: string): Promise<Page | undefined> {
 		const help = (await callOf(ctx, helpCommand)).markdown;
 		return { k: "home", categories, hidden, help };
 	}
-	if (at.startsWith(CATEGORY)) {
-		const c = HELP_CATEGORIES.find((x) => CATEGORY + x.id === at);
+	if (place.kind === "category") {
+		const c = HELP_CATEGORIES.find((x) => x.id === place.id);
 		if (!c) return undefined;
 		const { shown, hidden } = await visibleTopics(ctx, c);
 		const manage = await canManage(ctx);
@@ -243,10 +269,11 @@ async function stateAt(ctx: Ctx, at: string): Promise<HelpState | undefined> {
 
 /** One level up: a topic's category, a category's home. */
 function parentOf(at: string): string | undefined {
-	if (at === HOME) return undefined;
-	if (at.startsWith(CATEGORY)) return HOME;
-	const c = categoryOf(at);
-	return c ? CATEGORY + c.id : HOME;
+	const place = placeOf(at);
+	if (place.kind === "home") return undefined;
+	if (place.kind === "category") return HOME;
+	const c = categoryOf(place.path);
+	return atOf(c ? { kind: "category", id: c.id } : { kind: "home" });
 }
 
 const link = (label: string, url: string): Button<never> =>
@@ -276,7 +303,13 @@ function content(s: HelpState, shared: boolean): Block<HelpMsg> {
 				blocks.push(
 					shared
 						? textBlock(text)
-						: section<HelpMsg>(text, go("Browse", CATEGORY + c.id)),
+						: section<HelpMsg>(
+								text,
+								go(
+									"Browse",
+									atOf({ kind: "category", id: c.id }),
+								),
+							),
 				);
 			}
 			if (p.hidden) blocks.push(textBlock(raw(HIDDEN_NOTE)));

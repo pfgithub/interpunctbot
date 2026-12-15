@@ -10,6 +10,12 @@ import {
 	type GameUpdate,
 } from "../shared/game";
 import { gameButton } from "../shared/buttons";
+import { buttonName, valueOf } from "../shared/button-names";
+
+/** A digit's or the point's button: "I,<what it types>". */
+const INPUT = "I";
+/** An operator's button: "O,<operator>". */
+const OPERATOR = "O";
 
 type Op = "+" | "-" | "×" | "÷" | "^";
 export type CalculatorState = {
@@ -99,10 +105,11 @@ export const calculator = element<CalculatorState, string>({
 		const operatorsOff = !state.current;
 		const canEq = pending(state) !== undefined;
 		const op = (o: Op, label: string) =>
-			gameButton("O," + o, label, "secondary", {
+			gameButton(buttonName(OPERATOR, o), label, "secondary", {
 				disabled: operatorsOff,
 			});
-		const digit = (n: string) => gameButton("I," + n, n, "secondary");
+		const digit = (n: string) =>
+			gameButton(buttonName(INPUT, n), n, "secondary");
 		return gameMessage("```\n" + display(state) + "\n```", [
 			[
 				op("^", "xʸ"),
@@ -115,7 +122,7 @@ export const calculator = element<CalculatorState, string>({
 			[digit("1"), digit("2"), digit("3"), op("-", "-")],
 			[
 				digit("0"),
-				gameButton("I,.", ".", "secondary", {
+				gameButton(buttonName(INPUT, "."), ".", "secondary", {
 					disabled: state.current.includes("."),
 				}),
 				gameButton("eq", "=", canEq ? "primary" : "secondary", {
@@ -130,15 +137,17 @@ export const calculator = element<CalculatorState, string>({
 			return refuse(
 				"Only the member who posted this calculator can press its buttons.",
 			);
-		if (name.startsWith("I,")) {
-			state.current += name.slice(2);
+		const input = valueOf(name, INPUT);
+		if (input !== undefined) {
+			state.current += input;
 			return { state };
 		}
-		if (name.startsWith("O,")) {
+		const operator = valueOf(name, OPERATOR);
+		if (operator !== undefined) {
 			if (state.previous && !calculate(state))
 				return refuse("That can't be calculated.");
 			state.previous = {
-				operation: name.slice(2) as Op,
+				operation: operator as Op,
 				number: state.current,
 			};
 			state.current = "";

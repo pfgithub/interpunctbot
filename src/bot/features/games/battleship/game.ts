@@ -51,6 +51,23 @@ import {
 	square,
 	type ShipGrid,
 } from "./rules";
+import { buttonName, numberOf, pairOf, valueOf } from "../shared/button-names";
+
+// the buttons with values in their names (shared/button-names.ts)
+/** a ship to place: "ship,<1 to 5>" */
+const SHIP = "ship";
+/** place it from the crosshair in a direction: "put,<dx>,<dy>" */
+const PUT = "put";
+/** a column or a row for the crosshair: "num,<x or y>,<0 to 9>" */
+const AXIS = "num";
+
+/** The column or row an AXIS button aims at. */
+function axisOf(name: string): { axis: "x" | "y"; n: number } | undefined {
+	const [mode, n] = valueOf(name, AXIS)?.split(",") ?? [];
+	const at = Number(n);
+	if (n === undefined || !Number.isInteger(at)) return undefined;
+	return { axis: mode === "x" ? "x" : "y", n: at };
+}
 
 const log = logger("battleship");
 
@@ -330,7 +347,7 @@ function renderBoard(s: BattleshipPlayerBoardState) {
 			[gameButton("back", "< Back", "secondary")],
 			FLEET.map((n) =>
 				gameButton(
-					"ship," + n,
+					buttonName(SHIP, n),
 					SHIPS[n]!.color.repeat(SHIPS[n]!.length), // FLEET is 1 to 5
 					ship === n
 						? "accept"
@@ -342,7 +359,7 @@ function renderBoard(s: BattleshipPlayerBoardState) {
 			),
 			DIRECTIONS.map(([dx, dy, label]) =>
 				gameButton(
-					"put," + dx + "," + dy,
+					buttonName(PUT, dx, dy),
 					label,
 					ship ? "primary" : "secondary",
 					{
@@ -389,7 +406,7 @@ function renderBoard(s: BattleshipPlayerBoardState) {
 	actions.push(gameButton("refresh", "↻", "secondary"));
 	const axis = (mode: "x" | "y", n: number) =>
 		gameButton(
-			"num," + mode + "," + n,
+			buttonName(AXIS, mode, n),
 			mode === "x" ? String.fromCharCode(0x41 + n) : String((n + 1) % 10),
 			crosshair[mode] === n ? "primary" : "secondary",
 		);
@@ -416,15 +433,15 @@ function move(
 	const seat = s.seat;
 	const mine = game.grids[seat];
 	const { x, y } = s.crosshair;
-	if (name.startsWith("put,")) {
+	const direction = pairOf(name, PUT);
+	if (direction) {
 		if (game.phase !== "placing" || game.ready[seat] || !s.placing?.ship)
 			return { error: "You can't move your ships now." };
-		const [, dx, dy] = name.split(",").map(Number);
 		if (
 			x === undefined ||
 			y === undefined ||
-			// the put buttons' custom_ids carry both, and place checks them
-			!place(mine, x, y, [dx!, dy!], s.placing.ship)
+			// place checks the direction
+			!place(mine, x, y, direction, s.placing.ship)
 		)
 			return { error: "That ship doesn't fit there." };
 		return game;
@@ -482,24 +499,22 @@ function look(
 			crosshair: {},
 			placing: undefined,
 		};
-	if (name.startsWith("num,")) {
-		// the num buttons' custom_ids are "num,<x or y>,<n>"
-		const [, mode, n] = name.split(",");
-		const axis = mode === "x" ? "x" : "y";
+	const aimedAt = axisOf(name);
+	if (aimedAt) {
+		const { axis, n } = aimedAt;
 		return {
 			...s,
 			crosshair: {
 				...s.crosshair,
-				[axis]: s.crosshair[axis] === +n! ? undefined : +n!,
+				[axis]: s.crosshair[axis] === n ? undefined : n,
 			},
 		};
 	}
 	if (name === "ships") return { ...s, placing: { ship: 0 } };
-	if (name.startsWith("ship,"))
-		return { ...s, placing: { ship: +name.split(",")[1]! } }; // starts with "ship,"
+	const ship = numberOf(name, SHIP);
+	if (ship !== undefined) return { ...s, placing: { ship } };
 	if (name === "back") return { ...s, placing: undefined };
-	if (name.startsWith("put,"))
-		return { ...s, placing: undefined, crosshair: {} };
+	if (pairOf(name, PUT)) return { ...s, placing: undefined, crosshair: {} };
 	if (name === "fire") return { ...s, crosshair: {} };
 	return s;
 }

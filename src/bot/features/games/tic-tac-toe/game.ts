@@ -25,6 +25,10 @@ import {
 	type Lobby,
 	type Stage,
 } from "../shared/lobby";
+import { buttonName, pairOf } from "../shared/button-names";
+
+/** A tile's button: "T,<x>,<y>" on the 3 by 3 grid. */
+const TILE = "T";
 
 type Tile = " " | "O" | "X";
 type Grid = Tile[][];
@@ -102,7 +106,7 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 		const rows = [
 			...state.board.grid.map((row, y) =>
 				row.map((tile, x) =>
-					gameButton("T," + x + "," + y, tile, TILE_STYLE[tile]),
+					gameButton(buttonName(TILE, x, y), tile, TILE_STYLE[tile]),
 				),
 			),
 			...(state.mode === "playing" ? [[giveUpButton()]] : []),
@@ -125,13 +129,14 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 			ctx.user.id,
 		);
 		if (notYours) return notYours;
-		if (name.startsWith("T,")) {
-			// the T buttons' custom_ids are "T,<x>,<y>", a tile of the 3 by 3 grid
-			const [, tx, ty] = name.split(",").map(Number);
-			if (state.board.grid[ty!]![tx!] !== " ")
+		const tile = pairOf(name, TILE);
+		if (tile) {
+			const [tx, ty] = tile;
+			const row = state.board.grid[ty];
+			if (row?.[tx] !== " ")
 				return refuse("You must click an empty tile");
-			state.board.grid[ty!]![tx!] = state.player;
-			if (threeInARow(state.board.grid, tx!, ty!))
+			row[tx] = state.player;
+			if (threeInARow(state.board.grid, tx, ty))
 				return {
 					state: {
 						...state,

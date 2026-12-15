@@ -24,6 +24,10 @@ import {
 	type Lobby,
 	type Stage,
 } from "../shared/lobby";
+import { buttonName, pairOf } from "../shared/button-names";
+
+/** A circle's button: "C,<how many it takes>,<line>". */
+const TAKE = "C";
 
 type Circle = "O" | "X" | " ";
 export type CircleGameState =
@@ -91,7 +95,7 @@ export const circleGame: Element<CircleGameState, string> = element<
 			return [
 				...line.map((circle, x) =>
 					gameButton(
-						"C," + (left - x) + "," + y,
+						buttonName(TAKE, left - x, y),
 						circle === " " ? "​" + (left - x) : " ",
 						STYLE[circle],
 						{ disabled: circle !== " " },
@@ -118,12 +122,12 @@ export const circleGame: Element<CircleGameState, string> = element<
 			ctx.user.id,
 		);
 		if (notYours) return notYours;
-		if (name.startsWith("C,")) {
-			// the C buttons' custom_ids are "C,<take>,<line>", for a line of the game
-			const [, take, y] = name.split(",").map(Number);
-			const line = state.lines[y!]!;
+		const pressed = pairOf(name, TAKE);
+		const line = pressed && state.lines[pressed[1]];
+		if (pressed && line) {
+			const [take] = pressed;
 			const end = line.lastIndexOf(" ") + 1;
-			for (let i = Math.max(0, end - take!); i < end; i++)
+			for (let i = Math.max(0, end - take); i < end; i++)
 				line[i] = state.player;
 			if (state.lines.every((l) => l.lastIndexOf(" ") === -1))
 				return {

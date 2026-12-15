@@ -29,6 +29,7 @@ import {
 	type Lobby,
 	type Stage,
 } from "../shared/lobby";
+import { buttonName } from "../shared/button-names";
 
 type Mark = "X" | "O";
 /** "x|y" → the mark there */
@@ -139,7 +140,7 @@ function build(state: Playing): DeclarativeBoard<InfiniteTicTacToeState> {
 						label: tile ?? "​",
 						style: tile ? MARK_STYLE[tile] : "secondary",
 						disabled: Math.abs(x) === 2 || Math.abs(y) === 2,
-						name: "TILE," + x + "," + y,
+						name: buttonName("TILE", x, y),
 						press(ctx) {
 							if (state.over) return over();
 							if (ctx.user.id !== state.players[state.turn])
