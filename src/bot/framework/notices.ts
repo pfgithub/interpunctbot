@@ -6,7 +6,7 @@ import { callOf, type CallArgs } from "./calls";
 import { notice, type Command } from "./command";
 import type { Ctx } from "./context";
 import { raw } from "./message";
-import { beforeCommand, nameCommand } from "./naming";
+import { loadCommandPrefix, nameCommand, typedCommand } from "./naming";
 import { fail, reply } from "./response";
 
 export function renamed(
@@ -32,12 +32,10 @@ export function removed(
 	version?: string,
 ): Command {
 	return notice(oldName.toLowerCase(), async (ctx) => {
-		const prefix = ctx.guild
-			? beforeCommand(await ctx.guild.settings.loadPrefix())
-			: "";
+		const typed = typedCommand(await loadCommandPrefix(ctx), oldName);
 		return fail(
 			raw(
-				`The command \`${prefix}${oldName}\` has been removed${version ? ` as part of inter·punct bot version ${version}` : ""}.\n\n${reason}\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>`,
+				`The command \`${typed}\` has been removed${version ? ` as part of inter·punct bot version ${version}` : ""}.\n\n${reason}\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>`,
 			),
 		);
 	});
@@ -62,12 +60,8 @@ export async function callMarkdown(
  */
 export function moved(oldName: string, now: MovedTo): Command {
 	return notice(oldName.toLowerCase(), async (ctx) => {
-		const prefix = ctx.guild
-			? beforeCommand(await ctx.guild.settings.loadPrefix())
-			: "";
-		return reply(
-			raw(`\`${prefix}${oldName}\` has a new home. ${await now(ctx)}`),
-		);
+		const typed = typedCommand(await loadCommandPrefix(ctx), oldName);
+		return reply(raw(`\`${typed}\` has a new home. ${await now(ctx)}`));
 	});
 }
 

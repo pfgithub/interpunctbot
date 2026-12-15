@@ -23,7 +23,7 @@ export async function loadCommandPrefix(
 }
 
 /** The prefix as it goes before a command: one ending in a letter or digit needs a space. */
-export function beforeCommand(prefix: string): string {
+function beforeCommand(prefix: string): string {
 	return /[\p{L}\p{N}]$/u.test(prefix) ? prefix + " " : prefix;
 }
 
