@@ -389,7 +389,7 @@ describe("custom commands and quote lists", () => {
 				`);
 		});
 
-		it("a saved reply with no text replies with nothing", async () => {
+		it("KNOWN BUG: a saved reply with no text (stored before the panel) answers with only the mention", async () => {
 			const s = await setup({ empty: "" });
 			expect(await run(s.general, s.member, "ip!empty"))
 				.toMatchInlineSnapshot(`
