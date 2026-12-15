@@ -25,7 +25,12 @@ import {
 } from "dragology";
 import type { JSX, PointerEvent } from "react";
 import { createRoot } from "react-dom/client";
-import { COMPONENT as C, FLAG, type ViewMessage } from "../../flow/view.ts";
+import {
+	BOT_NAME,
+	COMPONENT as C,
+	FLAG,
+	type ViewMessage,
+} from "../../flow/view.ts";
 import {
 	dropSpots,
 	find,
@@ -523,7 +528,7 @@ function blockList(
 }
 
 function messageBoxes(d: MessageDoc, cx: Ctx): { boxes: Box[]; h: number } {
-	const name = "inter·punct";
+	const name = BOT_NAME;
 	const ephemeral = ((d.flags ?? 0) & FLAG.EPHEMERAL) !== 0;
 	const boxes: Box[] = [];
 	let y = 24;

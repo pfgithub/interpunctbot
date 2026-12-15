@@ -3,6 +3,9 @@
 // The browser loads this file as it is (types stripped, no bundling), so Discord's numbers
 // are written here rather than imported from discord-api-types.
 
+/** The bot's name as the demo draws it where no bot user is at hand (the editor, dialogs). */
+export const BOT_NAME = "inter·punct";
+
 /** A component as Discord sends it (only the fields the demo reads). */
 export type Component = {
 	type: number;

@@ -13,6 +13,7 @@ import type {
 } from "../flow/format.ts";
 import {
 	allComponents,
+	BOT_NAME,
 	COMPONENT,
 	findButton,
 	findSelect,
@@ -626,7 +627,7 @@ function overwriteRows(list: WorldOverwrite[]): string {
 	return list
 		.map(
 			(o) =>
-				`<div class="perm-target"><div class="perm-who">${escapeHtml(o.for === "@bot" ? "inter·punct" : o.for)}</div>${[
+				`<div class="perm-target"><div class="perm-who">${escapeHtml(o.for === "@bot" ? BOT_NAME : o.for)}</div>${[
 					...(o.allow ?? []).map((p) => [p, "allow"] as const),
 					...(o.deny ?? []).map((p) => [p, "deny"] as const),
 				]
