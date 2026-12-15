@@ -7,6 +7,11 @@ import { appPath } from "./paths";
 import { log, setLogShard } from "./observability/log";
 import { env } from "./env";
 import { logUnhandledRejections, onShutdown } from "./lib/shutdown";
+import type {
+	BotToLauncher,
+	LauncherToBot,
+	ProcessCounts,
+} from "./observability/stats-ipc";
 
 // Bot processes get no __proto__ accessor and no code generation from strings (defence in
 // depth; the bot must keep working under both). They also get this process's other node flags
@@ -37,19 +42,22 @@ const children = new Set<ChildProcess>();
 const live = new Map<number, ChildProcess>();
 // ip!stats (src/observability/stats-ipc.ts): a bot process asks for every process's numbers
 type Collect = {
+	/** the asking process, and its request's id */
 	from: number;
 	id: number;
-	replies: Map<number, unknown>;
+	replies: Map<number, ProcessCounts>;
 	timer: NodeJS.Timeout;
 };
-const collecting = new Map<string, Collect>();
+const collecting = new Map<number, Collect>();
 let nextCollect = 0;
-const finish = (key: string) => {
+const send = (child: ChildProcess | undefined, msg: LauncherToBot) =>
+	child?.send(msg);
+const finish = (key: number) => {
 	const c = collecting.get(key);
 	if (!c) return;
 	collecting.delete(key);
 	clearTimeout(c.timer);
-	live.get(c.from)?.send({
+	send(live.get(c.from), {
 		t: "stats-result",
 		id: c.id,
 		data: [...c.replies.entries()]
@@ -57,12 +65,9 @@ const finish = (key: string) => {
 			.map(([, d]) => d),
 	});
 };
-const onChildMessage = (
-	index: number,
-	msg: { t?: string; id?: number; data?: unknown },
-) => {
-	if (msg?.t === "stats-request" && typeof msg.id === "number") {
-		const key = String(nextCollect++);
+const onChildMessage = (index: number, msg: BotToLauncher) => {
+	if (msg?.t === "stats-request") {
+		const key = nextCollect++;
 		collecting.set(key, {
 			from: index,
 			id: msg.id,
@@ -70,12 +75,12 @@ const onChildMessage = (
 			timer: setTimeout(() => finish(key), 3000),
 		});
 		for (const child of live.values())
-			child.send({ t: "stats-collect", id: key });
+			send(child, { t: "stats-collect", id: key });
 	} else if (msg?.t === "stats-reply") {
-		const c = collecting.get(String(msg.id));
+		const c = collecting.get(msg.id);
 		if (!c) return;
 		c.replies.set(index, msg.data);
-		if (c.replies.size >= live.size) finish(String(msg.id));
+		if (c.replies.size >= live.size) finish(msg.id);
 	}
 };
 let stopping = false;
@@ -89,9 +94,7 @@ const start = (index: number) => {
 	children.add(child);
 	live.set(index, child);
 	log.info(`Launched bot process ${index}/${count}`);
-	child.on("message", (msg: { t?: string; id?: number; data?: unknown }) =>
-		onChildMessage(index, msg),
-	);
+	child.on("message", (msg: BotToLauncher) => onChildMessage(index, msg));
 	child.on("exit", (code) => {
 		children.delete(child);
 		if (live.get(index) === child) live.delete(index);
