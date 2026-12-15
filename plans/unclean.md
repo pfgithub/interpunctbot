@@ -174,8 +174,6 @@ B read its share again in full (games, fun, styles, panels, help, demo). Fixed: 
 Edit buttons read without casts, nested ternaries in the games and builder notes, paper
 soccer's steps as a table, the help panel and battleship's `move` split by kind. Left:
 
-- **Framework (D):** `FetchedButton.style` is a plain number, so `panels/posted-message.ts`
-  names the link style `5` itself.
 - **Demo (B):** nine nested ternaries are left where the code runs only in a browser and no
   test reaches it: `app.ts` (a pane's empty text, a story row's side), `editor/canvas.tsx` (five: box layout, z-order, click handlers) and
   `editor/page.ts` (the palette's groups, the part selected after a delete). There is no

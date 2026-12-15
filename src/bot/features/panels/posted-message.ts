@@ -1,6 +1,7 @@
 // Apps → interpunct → Edit buttons: a message the builder posted (or grantrolebtn did),
 // read back into the builder.
 
+import { ButtonStyle } from "discord-api-types/v10";
 import {
 	denial,
 	type Design,
@@ -68,9 +69,6 @@ function postedText(m: FetchedMessage): { text: string; design?: Design } {
 		: { text: designGist(d).trim() || "🖼️", design: d };
 }
 
-/** Discord's link button style (FetchedButton.style is a plain number) */
-const LINK_STYLE = 5;
-
 function postedButtons(ctx: GuildCtx, m: FetchedMessage) {
 	const all = (m.buttons ?? []).flat();
 	const parsed = all
@@ -78,7 +76,7 @@ function postedButtons(ctx: GuildCtx, m: FetchedMessage) {
 		.filter((b) => b !== undefined);
 	// links alone (a design's own) don't make it a message with role buttons, and one
 	// button that isn't ours makes it someone else's
-	return all.some((b) => b.style !== LINK_STYLE) &&
+	return all.some((b) => b.style !== ButtonStyle.Link) &&
 		parsed.length === all.length
 		? parsed
 		: undefined;
