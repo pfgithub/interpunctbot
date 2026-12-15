@@ -8,7 +8,6 @@ export default tseslint.config(
 		ignores: [
 			"built/**",
 			"node_modules/**",
-			"migrations/**",
 			// deliberately breaks local/no-proto-key-lookup (tests/unit/eslint-proto-key.test.ts)
 			"tests/fixtures/**",
 		],
@@ -22,6 +21,7 @@ export default tseslint.config(
 				// the bot, the tests, the tools and the demo each have their own tsconfig
 				project: [
 					"./tsconfig.json",
+					"./migrations/tsconfig.json",
 					"./tests/tsconfig.json",
 					"./tools/coverage-report/tsconfig.json",
 					"./demo/tsconfig.json",
@@ -150,6 +150,18 @@ export default tseslint.config(
 				{ skipTemplates: true, skipRegExps: true },
 			],
 		},
+	},
+	{
+		// migrations: CommonJS, type-checked from their JSDoc (migrations/tsconfig.json)
+		files: ["migrations/**/*.js"],
+		languageOptions: {
+			sourceType: "commonjs",
+			parserOptions: {
+				project: ["./migrations/tsconfig.json"],
+				tsconfigRootDir: import.meta.dirname,
+			},
+		},
+		rules: { "no-undef": "off" },
 	},
 	{
 		// plain CommonJS (the test harness's node -r preloads): no type information

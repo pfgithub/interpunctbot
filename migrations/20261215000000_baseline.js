@@ -5,10 +5,19 @@
 /** Game and panel ids start past the ids of the old `games` table, which buttons still hold. */
 const FIRST_ELEMENT_ID = 2 ** 31;
 
+/** @param {import("knex").Knex} knex */
+function isPostgres(knex) {
+	/** @type {import("knex").Knex.Client} */
+	// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- knex types it any
+	const client = knex.client;
+	return client.config.client === "pg";
+}
+
+/** @param {import("knex").Knex} knex */
 exports.up = async (knex) => {
 	await knex.schema.createTable("guilds", (t) => {
-		t.string("id").notNull().primary();
-		t.string("prefix").notNull();
+		t.string("id").notNullable().primary();
+		t.string("prefix").notNullable();
 		t.string("logging");
 		t.json("custom_commands");
 		t.string("speedrun");
@@ -26,20 +35,20 @@ exports.up = async (knex) => {
 	});
 
 	await knex.schema.createTable("panels", (t) => {
-		t.string("owner_id", 60).notNull(); // a guild's or a user's id
-		t.string("name", 60).notNull();
+		t.string("owner_id", 60).notNullable(); // a guild's or a user's id
+		t.string("name", 60).notNullable();
 		t.primary(["owner_id", "name"]);
-		t.string("created_by", 60).notNull();
-		t.double("last_updated").notNull(); // ms since the epoch
-		t.json("data").notNull();
+		t.string("created_by", 60).notNullable();
+		t.double("last_updated").notNullable(); // ms since the epoch
+		t.json("data").notNullable();
 	});
 
 	await knex.schema.createTable("timed_events", (t) => {
-		t.increments("id").notNull().primary();
-		t.string("for_guild", 32).notNull();
-		t.bigInteger("time").notNull();
-		t.json("event").notNull();
-		t.boolean("completed").notNull();
+		t.increments("id").notNullable().primary();
+		t.string("for_guild", 32).notNullable();
+		t.bigInteger("time").notNullable();
+		t.json("event").notNullable();
+		t.boolean("completed").notNullable();
 		t.bigInteger("created_time");
 		t.bigInteger("started_at_time");
 		t.bigInteger("completed_at_time");
@@ -56,55 +65,57 @@ exports.up = async (knex) => {
 	);
 
 	await knex.schema.createTable("error_reports", (t) => {
-		t.increments("id").notNull().primary();
-		t.string("guild", 32).notNull();
-		t.string("fingerprint", 64).notNull();
-		t.string("source", 100).notNull();
-		t.string("message", 300).notNull();
-		t.text("stack").notNull();
-		t.text("context").notNull();
-		t.integer("count").notNull();
-		t.bigInteger("first_seen").notNull();
-		t.bigInteger("last_seen").notNull();
-		t.unique(["guild", "fingerprint"], "error_reports_guild_fingerprint");
+		t.increments("id").notNullable().primary();
+		t.string("guild", 32).notNullable();
+		t.string("fingerprint", 64).notNullable();
+		t.string("source", 100).notNullable();
+		t.string("message", 300).notNullable();
+		t.text("stack").notNullable();
+		t.text("context").notNullable();
+		t.integer("count").notNullable();
+		t.bigInteger("first_seen").notNullable();
+		t.bigInteger("last_seen").notNullable();
+		t.unique(["guild", "fingerprint"], {
+			indexName: "error_reports_guild_fingerprint",
+		});
 		t.index(["last_seen"], "error_reports_last_seen");
 	});
 
 	await knex.schema.createTable("usage_daily", (t) => {
-		t.string("day", 10).notNull(); // YYYY-MM-DD, UTC
-		t.integer("shard").notNull();
-		t.string("metric", 64).notNull();
-		t.string("key", 200).notNull();
-		t.integer("count").notNull();
-		t.integer("guilds").notNull();
+		t.string("day", 10).notNullable(); // YYYY-MM-DD, UTC
+		t.integer("shard").notNullable();
+		t.string("metric", 64).notNullable();
+		t.string("key", 200).notNullable();
+		t.integer("count").notNullable();
+		t.integer("guilds").notNullable();
 		t.primary(["day", "shard", "metric", "key"]);
 	});
 
 	await knex.schema.createTable("stats_daily", (t) => {
-		t.string("day", 10).notNull(); // YYYY-MM-DD, UTC
-		t.integer("shard").notNull();
-		t.string("metric", 64).notNull();
-		t.string("key", 100).notNull();
-		t.bigInteger("value").notNull();
+		t.string("day", 10).notNullable(); // YYYY-MM-DD, UTC
+		t.integer("shard").notNullable();
+		t.string("metric", 64).notNullable();
+		t.string("key", 100).notNullable();
+		t.bigInteger("value").notNullable();
 		t.primary(["day", "shard", "metric", "key"]);
 	});
 
 	await knex.schema.createTable("guild_deletions", (t) => {
 		t.string("guild_id", 30).primary();
-		t.bigInteger("delete_after").notNull();
+		t.bigInteger("delete_after").notNullable();
 	});
 
 	await knex.schema.createTable("elements", (t) => {
 		t.bigIncrements("id");
-		t.string("kind", 20).notNull();
-		t.integer("stage").notNull();
-		t.text("state").notNull();
-		t.bigInteger("last_used").notNull();
+		t.string("kind", 20).notNullable();
+		t.integer("stage").notNullable();
+		t.text("state").notNullable();
+		t.bigInteger("last_used").notNullable();
 		t.index(["last_used"], "idx_elements_last_used");
 	});
-	if (knex.client.config.client === "pg")
+	if (isPostgres(knex))
 		await knex.raw(
-			`alter sequence elements_id_seq restart with ${FIRST_ELEMENT_ID}`,
+			`alter sequence elements_id_seq restart with ${String(FIRST_ELEMENT_ID)}`,
 		);
 	else
 		await knex("sqlite_sequence").insert({
@@ -113,6 +124,6 @@ exports.up = async (knex) => {
 		});
 };
 
-exports.down = async () => {
+exports.down = () => {
 	throw new Error("The baseline can't be undone: it is the whole schema.");
 };
