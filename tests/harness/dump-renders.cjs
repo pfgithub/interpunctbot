@@ -6,7 +6,11 @@
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
-const Module = require("node:module");
+/** Node's module loader, with the internals these hooks replace (not in its types). */
+const Module =
+	/** @type {{ _load: Function, _resolveFilename: (...args: unknown[]) => string }} */ (
+		/** @type {unknown} */ (require("node:module"))
+	);
 
 const built = path.join(__dirname, "..", "..", "built", "src", "docs");
 const sitegen = path.join(built, "sitegen.js");
@@ -45,7 +49,10 @@ process.on("exit", () => {
 				try {
 					return fn(text);
 				} catch (e) {
-					return "throws: " + e.message;
+					return (
+						"throws: " +
+						(e instanceof Error ? e.message : String(e))
+					);
 				}
 			};
 			out[part] = {
@@ -72,5 +79,7 @@ process.on("exit", () => {
 		}
 		renders[docsPath] = out;
 	}
-	fs.writeFileSync(process.env.RENDERS_OUT, JSON.stringify(renders));
+	const file = process.env.RENDERS_OUT;
+	if (!file) throw new Error("RENDERS_OUT is not set");
+	fs.writeFileSync(file, JSON.stringify(renders));
 });

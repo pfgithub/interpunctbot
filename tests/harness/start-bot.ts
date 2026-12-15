@@ -13,6 +13,7 @@ import type { Knex } from "knex";
 import type { FakeDiscord } from "./fake-discord.ts";
 import { ownGet } from "../../src/lib/safekeys.ts";
 import type { TestEvent } from "../../src/observability/test-events.ts";
+import { botFlags, edgeFlags } from "./node-flags.ts";
 
 /** An event from the bot or the edge (src/observability/test-events.ts), with the sending process. */
 export type ReceivedEvent = TestEvent & { pid: number };
@@ -303,10 +304,7 @@ export async function startBot(
 		const edgeProc = spawn(
 			process.execPath,
 			[
-				"--enable-source-maps",
-				"--disable-proto=delete",
-				// as in production (nix/module.nix): no eval in the process with the token
-				"--disallow-code-generation-from-strings",
+				...edgeFlags,
 				"-r",
 				path.join(HARNESS, "no-network.cjs"),
 				path.join(root, "built", "src", "edge", "main.js"),
@@ -353,13 +351,8 @@ export async function startBot(
 		const child = spawn(
 			process.execPath,
 			[
-				"--enable-source-maps",
-				// defence in depth (plans/security.md): no __proto__ accessor,
-				// and on Postgres (production's database) no eval()/new Function(), like the
-				// bot processes (src/launcher.ts). better-sqlite3, the default test database,
-				// builds its row objects with Function(), so the SQLite runs can't use the flag.
-				"--disable-proto=delete",
-				...(PG_URL ? ["--disallow-code-generation-from-strings"] : []),
+				// defence in depth (plans/security.md), as in production; no eval() on Postgres only
+				...botFlags(Boolean(PG_URL)),
 				"-r",
 				path.join(HARNESS, "no-network.cjs"),
 				...(opts.timerScale

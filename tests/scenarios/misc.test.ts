@@ -112,7 +112,7 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!spacechannels"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> \`spaceChannels\` has been renamed to \`channels spacing\` as part of Interpunct Bot 2.0. See \`help\` for more information. Join the support server in \`about\` if you have any issues.",
+				  "<@<user:owner>>, <:error:0> \`spaceChannels\` has been renamed to \`channels spacing\` as part of Interpunct Bot 2.0. See </help:<id>> for more information. Join the support server in \`ip!about\` if you have any issues.",
 				]
 			`);
 	});

@@ -269,10 +269,10 @@ describe("GuildState joins and removals", () => {
 		const { core, emit } = fakeCore();
 		const state = new GuildState(core);
 		const events: string[] = [];
-		state.events = {
+		state.listen({
 			joined: (id) => events.push("joined " + id),
 			left: (id) => events.push("left " + id),
-		};
+		});
 		const ready = (ids: string[]) =>
 			emit("READY", {
 				user: { id: "100" },
@@ -325,7 +325,7 @@ describe("GuildState joins and removals", () => {
 		const { core, emit } = fakeCore();
 		const state = new GuildState(core);
 		const left: string[] = [];
-		state.events = { joined: () => {}, left: (id) => left.push(id) };
+		state.listen({ joined: () => {}, left: (id) => left.push(id) });
 		const ready = (shard: number, ids: string[]) =>
 			emit(
 				"READY",

@@ -2,8 +2,12 @@
 // `ticket welcome`, `createticketbtn` and the rest): typing one says where it went. They
 // have no slash forms; /ticket is the panel.
 
-import type { Command } from "../../framework";
-import { callMarkdown, moved, type MovedTo } from "../channels/removed";
+import {
+	callMarkdown,
+	moved,
+	type Command,
+	type MovedTo,
+} from "../../framework";
 import { ticketCommand } from "./panel";
 
 const IN_THE_PANEL: MovedTo = async (ctx) =>

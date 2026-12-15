@@ -14,6 +14,7 @@ import {
 	type Select,
 	type WithoutType,
 } from "./message";
+import { MAX_MODAL_TEXT } from "./limits";
 
 /** A select menu in a modal: its key is its custom_id, and it can't be disabled. */
 export type ModalSelect = DistributiveOmit<
@@ -121,7 +122,7 @@ const LIMITS = {
 	label: 45,
 	description: 100,
 	options: 10,
-	text: 4000,
+	text: MAX_MODAL_TEXT,
 };
 
 function check(what: string, length: number, max: number) {
