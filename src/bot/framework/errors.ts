@@ -5,6 +5,8 @@
 // the usage result is "ok". Anything else thrown is reported (reportError, with a code the
 // user can quote) and answered with the internal-error text, the same on every surface (plans/ux-style.md rule 11).
 
+import { RESTJSONErrorCodes } from "discord-api-types/v10";
+import { discordErrorCode } from "../../lib/discord-errors";
 import { Text, toText } from "./message";
 import { emoji } from "../app-emojis";
 
@@ -42,12 +44,15 @@ export function internalErrorText(code: string): string {
 }
 
 // Discord's codes for a refused call: Missing Access and Missing Permissions
-const PERMISSION_CODES: ReadonlySet<number> = new Set([50001, 50013]);
+const PERMISSION_CODES: ReadonlySet<number> = new Set([
+	RESTJSONErrorCodes.MissingAccess,
+	RESTJSONErrorCodes.MissingPermissions,
+]);
 
 /** Whether Discord refused a call because the bot lacks access or a permission. */
 export function refusedForPermission(e: unknown): boolean {
-	const discordCode = (e as { code?: unknown } | null)?.code;
-	return typeof discordCode === "number" && PERMISSION_CODES.has(discordCode);
+	const code = discordErrorCode(e);
+	return code !== undefined && PERMISSION_CODES.has(code);
 }
 
 /**
