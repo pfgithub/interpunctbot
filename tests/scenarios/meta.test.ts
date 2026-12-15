@@ -87,19 +87,19 @@ describe("debug commands", () => {
 		expect(row.autodelete_limit).toBe(5);
 	});
 
-	it("KNOWN BUG: setautodeletelimit stores a limit for any word as a server id", async () => {
+	it("setautodeletelimit takes only a server id", async () => {
 		const s = setup();
 		const [answer] = await run(
 			s.general,
 			s.hoster,
 			"ip!setautodeletelimit notaserver 5",
 		);
-		expect(answer).toContain("<:success:0>");
+		expect(answer).toContain("<:error:0>");
 		const rows = await t.bot.query(
 			"select autodelete_limit from guilds where id = ?",
 			["notaserver"],
 		);
-		expect(rows.map((r) => r.autodelete_limit)).toEqual([5]);
+		expect(rows).toEqual([]);
 	});
 
 	it("setautodeletelimit takes a whole number, 1 or more", async () => {
