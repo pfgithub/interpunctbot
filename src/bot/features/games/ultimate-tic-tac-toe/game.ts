@@ -1,7 +1,7 @@
 // Ultimate tic tac toe as a button game (rules.ts has the rules and the board).
 
 import { GAME_KINDS } from "../shared/kinds";
-import { btn, err, rulesButton } from "../shared/button-games";
+import { btn, rulesButton } from "../shared/button-games";
 import { boardGame, moreHelp, moveButton } from "../shared/board-game";
 import * as rules from "./rules";
 
@@ -20,8 +20,8 @@ export const [ultimateTicTacToe, ultimateTicTacToeLobby] = boardGame({
 	],
 	board(moves, rendered, playing) {
 		// render returns the board
-		if (!moves) return [rendered[0]!, [[rulesButton()]]];
-		const ts = rules.tileset.tiles;
+		if (!moves) return [rendered, [[rulesButton()]]];
+		const ts = rules.tileset;
 		const status = playing.state.status;
 		const picking = status.s === "playing" && status.board === "pick";
 		const style = picking ? "primary" : "secondary";
@@ -29,7 +29,7 @@ export const [ultimateTicTacToe, ultimateTicTacToeLobby] = boardGame({
 		const n = (i: number) =>
 			moveButton(moves, ts.buttons[i]!, String(i + 1), style);
 		return [
-			rendered[0]!,
+			rendered,
 			[
 				[n(0), n(1), n(2)],
 				[n(3), n(4), n(5)],
@@ -42,16 +42,14 @@ export const [ultimateTicTacToe, ultimateTicTacToeLobby] = boardGame({
 			],
 		];
 	},
-	giveUp(by, playing) {
-		const s = playing.state;
-		if (s.status.s !== "playing" || s.players[s.status.turn].id !== by)
-			return err("You can't do that.");
+	turn: (s) => (s.status.s === "playing" ? s.players[s.status.turn].id : ""),
+	giveUp(s) {
+		if (s.status.s !== "playing") return;
 		s.status = {
 			s: "winner",
 			winner: s.players[s.status.turn === "x" ? "o" : "x"],
 			reason: "Other player gave up",
 			gaveUp: true,
 		};
-		return { state: playing };
 	},
 });

@@ -10,6 +10,7 @@ import {
 	boardMap,
 	boardRender,
 	makeBoard,
+	range,
 	type Board,
 } from "../shared/board";
 import {
@@ -21,7 +22,7 @@ import {
 	type DeclarativeBoard,
 	type Game,
 } from "../shared/button-games";
-import { SHIPS, type Tile } from "./rules";
+import { DIRECTIONS, SHIPS, type Tile } from "./rules";
 
 export type BattleshipOldBoardState = {
 	your_board: Board<Tile>;
@@ -34,12 +35,6 @@ export type BattleshipOldBoardState = {
 	/** choosing ship `ship` (0: none yet) and where it goes from the crosshair */
 	placing_ship?: { ship: number };
 };
-
-function range<T>(from: number, to: number, map: (v: number) => T): T[] {
-	const out: T[] = [];
-	for (let i = from; i <= to; i++) out.push(map(i));
-	return out;
-}
 
 /** Puts ship `ship` on the board from (x, y) in direction (dx, dy); false if it doesn't fit. */
 function placeShip(
@@ -141,14 +136,7 @@ function build(
 						placing.ship === ship,
 					),
 				),
-				(
-					[
-						[-1, 0, "←"],
-						[0, 1, "↓"],
-						[0, -1, "↑"],
-						[1, 0, "→"],
-					] as const
-				).map(([dx, dy, label]) =>
+				DIRECTIONS.map(([dx, dy, label]) =>
 					mine(
 						label,
 						placing.ship ? "primary" : "secondary",
@@ -199,7 +187,7 @@ function build(
 				return { state };
 			},
 		);
-	const aimed = crosshair.x == null || crosshair.y == null;
+	const notAimed = crosshair.x == null || crosshair.y == null;
 	return {
 		content,
 		rows: [
@@ -231,7 +219,7 @@ function build(
 									state.placing_ship = { ship: 0 };
 									return { state };
 								},
-								aimed,
+								notAimed,
 							),
 							mine(
 								"Ready",
@@ -255,7 +243,7 @@ function build(
 									state.crosshair = {};
 									return { state };
 								},
-								aimed,
+								notAimed,
 							),
 						]),
 			],

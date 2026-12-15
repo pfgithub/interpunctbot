@@ -26,7 +26,8 @@ export const ticTacToeCommand: Command = gameCommand({
 		"tic tac toe",
 		"ticktactoe",
 		"tick tac toe",
-		"tick tack toâ€™",
+		"tick tack to’",
+		"tick tack to'",
 		"ttt",
 	],
 });

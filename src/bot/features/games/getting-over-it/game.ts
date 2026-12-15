@@ -19,7 +19,6 @@ import {
 export type GettingOverItState = {
 	player: string;
 	level: string;
-	start_time: number;
 	event_index: number;
 	events: string[];
 };
@@ -110,13 +109,10 @@ export const gettingOverIt: Game<GettingOverItState> = element<
 	...declarative(build),
 });
 
-export const makeGettingOverIt = (
-	author: string,
-	now: number,
-): GettingOverItState => ({
+// games stored before this also have a start_time, which nothing reads
+export const makeGettingOverIt = (author: string): GettingOverItState => ({
 	player: author,
 	level: data.start,
-	start_time: now,
 	event_index: 1,
 	events: [],
 });

@@ -1,4 +1,4 @@
-import { makeBoard, Player, makeRules, MoveSet } from "../shared/board";
+import { makeBoard, Player, MoveSet, type GameConfig } from "../shared/board";
 import * as gl from "../shared/board";
 import { emoji, hasEmoji } from "../../../framework";
 
@@ -13,7 +13,7 @@ type Point = {
 	};
 };
 
-export type Board = {
+type Board = {
 	points: Point[];
 	connections: boolean[];
 };
@@ -250,7 +250,7 @@ function availableConnections(
 	return "some";
 }
 
-export const paperSoccerRules = makeRules<GameState>({
+export const paperSoccerRules: GameConfig<GameState> = {
 	setup(players) {
 		return {
 			board: initBoard(),
@@ -310,25 +310,12 @@ export const paperSoccerRules = makeRules<GameState>({
 		return !!state.over;
 	},
 	render(state) {
-		return [
-			"== **Paper Soccer** ==\n" +
-				"⬆️ <@" +
-				// setup is given the two players
-				state.players[0]!.id +
-				">, you win by getting the ball to the **top** of the screen.\n" +
-				"⬇️ <@" +
-				state.players[1]!.id +
-				">, you win by getting the ball to the **bottom** of the screen.\n" +
-				"You cannot move across a line that has already been drawn.\n" +
-				"If the location you move to already has a line, you get another turn.\n" +
-				"If you get the ball stuck, your opponent wins.",
-			displayBoard(
-				state.board,
-				state.ball,
-				!!state.over,
-				state.players[state.turn]!.id,
-				state.turn === 1,
-			),
-		];
+		return displayBoard(
+			state.board,
+			state.ball,
+			!!state.over,
+			state.players[state.turn]!.id,
+			state.turn === 1,
+		);
 	},
-});
+};
