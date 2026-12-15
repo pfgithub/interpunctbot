@@ -735,7 +735,7 @@ describe("ticket commands", () => {
 		`);
 	});
 
-	it("KNOWN BUG: transcripts download an attachment however large it is", async () => {
+	it("transcripts: an attachment too large to upload again is named, not downloaded", async () => {
 		t.discord.external.set("dummyimage.com/big.png", {
 			status: 200,
 			body: "PNGDATA",
@@ -762,10 +762,12 @@ describe("ticket commands", () => {
 			after: start,
 			match: /^Attachment/,
 		});
-		expect(copy.body.content).toBe("Attachment:");
+		expect(copy.body.content).toBe(
+			"Attachment `big.png` is too large to copy (over 10 MB).",
+		);
 		expect(
 			t.discord.externalCalls.some((c) => c.url.includes("big.png")),
-		).toBe(true);
+		).toBe(false);
 	});
 
 	it("without an invitation set, transcripts, the first message and 🗑️ still work", async () => {
