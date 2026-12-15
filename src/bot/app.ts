@@ -2,6 +2,7 @@
 // connection, guild state, timed events, collectors, the framework) and wires them to each
 // other; startBot() connects it and starts its jobs. Nothing here runs on import.
 
+import type { GuildId } from "../lib/snowflake";
 import * as d from "discord-api-types/v10";
 import { promises as fs } from "fs";
 
@@ -38,7 +39,7 @@ import { logger } from "../observability/log";
 import * as metrics from "../observability/bot-metrics";
 import { globalConfig, loadConfig } from "../config";
 import { statePath } from "../paths";
-import { isFirstProcess, processIndex } from "../transport/bot-process";
+import { botProcess, isFirstProcess } from "../transport/bot-process";
 import { runInBackground } from "../observability/background";
 import { ReadyTime } from "./ready-time";
 import { env } from "../env";
@@ -78,7 +79,7 @@ export function createBot(
 	const { rest, guildState } = connection;
 	const collectors = createCollectors(guildState);
 	const readyTime = new ReadyTime();
-	const usage = new UsageCounts(processIndex());
+	const usage = new UsageCounts(botProcess().index);
 	const { gateway } = connection;
 	const processStats = new ProcessStats(() => ({
 		shardIds: [...gateway.shardIds],
@@ -151,7 +152,8 @@ type GuildDeletions = ReturnType<typeof createGuildDeletions>;
  */
 function botGuildDeletions({ rest, guildState }: Bot): GuildDeletions {
 	return createGuildDeletions({
-		inCache: (id) => guildState.has(id),
+		// a server id stored in the database (src/db takes them as strings)
+		inCache: (id) => guildState.has(id as GuildId),
 		isBotInGuild: async (id) => {
 			try {
 				await rest.call("GET /guilds/:guild", {
@@ -237,14 +239,14 @@ function startObservability(bot: Bot): { stop(): void } {
 	bot.usage.start();
 	// Product and growth numbers from the database (src/observability/db-stats.ts), exported with the metrics.
 	const stats = startStats({
-		processIndex: processIndex(),
+		processIndex: botProcess().index,
 		readsDatabase: isFirstProcess(),
 		guildCount: () => guildState.size,
 		setupCounts: framework.registry.setupCounts,
 	});
 	// Prometheus metrics (src/observability/bot-metrics.ts): with INTERPUNCT_METRICS_PORT set, bot process N
 	// serves /metrics on 127.0.0.1:(port + N).
-	metrics.startMetrics({ processIndex: processIndex(), gateway });
+	metrics.startMetrics({ processIndex: botProcess().index, gateway });
 	if (env.heartbeat) startHeartbeat(bot);
 	return stats;
 }
@@ -336,7 +338,8 @@ function followGuilds(
 	const reconcile = guildDeletions.reconciler({
 		mode: globalConfig.reconcileRemovedGuilds,
 		shardCount: () => gateway.shardCount,
-		present: (id) => guildState.has(id),
+		// a server id stored in the database (src/db takes them as strings)
+		present: (id) => guildState.has(id as GuildId),
 	});
 	gateway.on("shardReady", reconcile);
 }

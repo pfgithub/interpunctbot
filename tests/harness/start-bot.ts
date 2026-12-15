@@ -336,6 +336,8 @@ async function listenForEvents(
 				received.push(e);
 				if (e.event === "messageHandled")
 					discord.messageHandled(e.channel, e.message);
+				else if (e.event === "gatewayEventHandled")
+					discord.gatewayEventHandled(e.seq);
 			}
 			for (const l of listeners) l();
 		});

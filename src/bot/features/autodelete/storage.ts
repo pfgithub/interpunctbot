@@ -14,6 +14,7 @@ import {
 	snowflake,
 	string,
 	unknown,
+	type Check,
 	type Infer,
 } from "../../../db/stored-json";
 import type { SetupCount } from "../../../observability/db-stats";
@@ -23,6 +24,9 @@ import { plural } from "../../../lib/text";
 const channels = arrayOf(snowflake.channel);
 const roles = arrayOf(snowflake.role);
 const none = () => [];
+
+/** The most prefixes a rule takes from the panel's form (a stored rule may have more). */
+export const MAX_PREFIXES = 25;
 
 /**
  * Which messages a delete rule deletes: every one, chat (a person's message without a link,
@@ -35,6 +39,19 @@ const MESSAGES = oneOf(
 );
 export type MatchMessages = Infer<typeof MESSAGES>;
 
+/**
+ * The longest a delete rule waits: a year, as the duration argument reads "1 year" (365.2425
+ * days). Longer has no use for clearing a channel, and a delete queued too far ahead
+ * overflows the timed events' due time on Postgres.
+ */
+export const MAX_AFTER_MS = 31_556_952_000;
+
+/** A stored wait, at most MAX_AFTER_MS (an older or hand-edited rule may say more). */
+const afterMs: Check<number> = (v, path, problems) => {
+	const ms = number(v, path, problems);
+	return ms === undefined ? undefined : Math.min(ms, MAX_AFTER_MS);
+};
+
 /** What a delete rule deletes and when; the autodelete panel's parts. */
 export const DELETE_PARTS = {
 	/** channels or categories; a thread is in its channel. Empty: every channel. */
@@ -43,7 +60,7 @@ export const DELETE_PARTS = {
 	users: arrayOf(snowflake.user),
 	roles,
 	messages: MESSAGES,
-	afterMs: number,
+	afterMs,
 	/** members with one of these roles keep their messages */
 	keepRoles: orElse(roles, none),
 	/** if any, only the messages of members with one of these roles (the panel can't set it) */

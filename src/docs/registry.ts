@@ -10,14 +10,15 @@ import { renderMarkup } from "./markup/parse";
 
 const log = logger("docs");
 
-/** A command's hand-written example: what a member types and what the bot answers, or a whole example in docs markup. */
-type CommandExample = { in: string; out: string } | { custom: string };
-
 /** What a command's docs say, as written in the command (src/bot/framework/command.ts CommandDocs). */
 export type CommandText = {
 	description: string;
 	extendedDescription?: string;
-	examples: CommandExample[];
+	/**
+	 * what a member types to use it, without the prefix, in docs markup ("purge 4"); what
+	 * the bot answers is shown by the example flows (demo/flows/examples/), recorded on the bot
+	 */
+	examples: string[];
 	/**
 	 * Not on the website, in its search or in its lists: owner or debug commands.
 	 * `help` still shows the page in Discord, without a link.
@@ -51,17 +52,20 @@ export type RegisteredPage = {
 	path: string;
 	summaries: {
 		title: string;
-		usage: string;
+		/** a command page's usage line; other pages have none */
+		usage?: string;
 		description: string;
 	};
 	/** what help shows in Discord: a topic page's short part, or a command's whole page */
 	body: string;
-	/** a topic page's rest: on the website only, after `body` (src/bot/framework/feature.ts RegisteredPage) */
+	/** a topic page's rest: on the website only, after `body` (src/bot/framework/feature.ts DocsPage) */
 	more?: string;
-	/** the settings area a topic page is about (src/bot/framework/feature.ts RegisteredPage) */
+	/** the settings area a topic page is about (src/bot/framework/feature.ts DocsPage) */
 	panel?: string;
 	/** an error page (errorDocsPage): what argument errors link to, not a topic to look for */
 	error?: true;
+	/** an error page's overview: its description without the "More info" link */
+	overview?: string;
 	/**
 	 * Not generated on the website, so nothing links to it: help in Discord still shows
 	 * it (owner and debug commands).
@@ -156,7 +160,7 @@ export class DocsRegistry {
 					page.body,
 					page.more ?? "",
 					page.summaries.title,
-					page.summaries.usage,
+					page.summaries.usage ?? "",
 					page.summaries.description,
 				]) {
 					confirmMarkup(markup);
@@ -268,13 +272,7 @@ export function helpPage(page: CommandPage, title: string): RegisteredPage {
 			"\n\n" +
 			(docs.extendedDescription || "") +
 			"\n\n" +
-			docs.examples
-				.map((ex) =>
-					"custom" in ex
-						? ex.custom
-						: `{ExampleUserMessage|${ex.in}}\n{ExampleBotMessage|${ex.out}}`,
-				)
-				.join("\n{Nothing}\n"),
+			docs.examples.map((ex) => `{ExampleUserMessage|${ex}}`).join("\n"),
 		summaries: {
 			title,
 			usage: "{Command|" + page.usage + "|" + docsPath + "}",
@@ -298,7 +296,6 @@ export function errorDocsPage(
 			"}",
 		summaries: {
 			title: docsPath.slice(docsPath.lastIndexOf("/") + 1),
-			usage: "no usage **error**?¿",
 			description:
 				error.overview.trim() +
 				"\n\nMore info: {LinkSummary|" +
@@ -306,6 +303,7 @@ export function errorDocsPage(
 				"}",
 		},
 		error: true,
+		overview: error.overview.trim(),
 	};
 }
 
@@ -324,7 +322,6 @@ export function topicPage(
 		...(opts.panel !== undefined && { panel: opts.panel }),
 		summaries: {
 			title,
-			usage: "no usage **error**?¿",
 			description: summary,
 		},
 		...(opts.hidden && { hidden: true }),

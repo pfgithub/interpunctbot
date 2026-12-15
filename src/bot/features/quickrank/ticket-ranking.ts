@@ -26,10 +26,10 @@ import {
 	splitByHas,
 } from "./grant";
 import { RANK_BUTTON_ID, RANK_PICK_ID, ticketRanks } from "./ticket-menu";
-import type { RoleId } from "../../../lib/snowflake";
+import type { RoleId, UserId } from "../../../lib/snowflake";
 
 /** The presser as a ranker, and the member whose ticket it is. */
-type Ranking = Ranker & { member: string };
+type Ranking = Ranker & { member: UserId };
 
 /**
  * Who this press would rank, if the presser may rank at all: the member whose ticket this

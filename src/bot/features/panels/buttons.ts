@@ -13,15 +13,17 @@ import {
 	update,
 	type GuildCtx,
 } from "../../framework";
-import { everyoneRole, type RoleId, type UserId } from "../../../lib/snowflake";
-
-const SNOWFLAKE = /^\d{1,20}$/;
+import {
+	everyoneRole,
+	isSnowflake,
+	type RoleId,
+	type UserId,
+} from "../../../lib/snowflake";
 
 function parseGrantRole([role, sender, ...rest]: string[]):
 	{ role: RoleId; sender: UserId | undefined } | undefined {
-	if (rest.length || role === undefined || !SNOWFLAKE.test(role))
-		return undefined;
-	if (sender !== undefined && !SNOWFLAKE.test(sender)) return undefined;
+	if (rest.length || !isSnowflake(role)) return undefined;
+	if (sender !== undefined && !isSnowflake(sender)) return undefined;
 	return { role: role as RoleId, sender: sender as UserId | undefined };
 }
 
@@ -130,8 +132,7 @@ export const roleError = route({
 		| undefined {
 		if (tag === undefined) return {};
 		const problem = ROLE_PROBLEMS.find((p) => p === tag);
-		if (rest.length || !problem || !role || !SNOWFLAKE.test(role))
-			return undefined;
+		if (rest.length || !problem || !isSnowflake(role)) return undefined;
 		return { problem, role };
 	},
 	handle: (_ctx, known) =>

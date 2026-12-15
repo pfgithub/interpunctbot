@@ -5,6 +5,7 @@
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
+	everyonePings,
 	mentionsSetterCanSend,
 	type AllowedMentions,
 } from "../../lib/allowed-mentions";
@@ -71,7 +72,7 @@ export function withoutUnsendable(
 	const out =
 		which === "all"
 			? stripMentions(text)
-			: text.replace(/@(everyone|here)/g, "$1");
+			: text.replace(everyonePings(), "$1");
 	return { text: out, removed: out !== text };
 }
 

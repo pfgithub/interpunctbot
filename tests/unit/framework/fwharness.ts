@@ -19,7 +19,7 @@ import { wireView, wireViewFiles } from "../../../src/bot/framework/view";
 import { fakeDocs, fakeGuildState, testCtx, type TestCtx } from "../test-ctx";
 import { memoryElements } from "./memory-db";
 import { Collectors } from "../../../src/bot/framework/events";
-import { asMessageId } from "../ids";
+import { asChannelId, asGuildId, asMessageId, asUserId } from "../ids";
 
 type Sent =
 	| { respond: d.APIInteractionResponse; files?: WireFile[] }
@@ -126,13 +126,13 @@ export async function fwHarness(
 		finish: async () => {},
 	});
 	const handle = async (i: object) => {
-		await fw.handleInteraction(i as d.APIInteraction, responder);
+		await fw.handleInteraction(i as d.APIInteraction, responder());
 	};
 	const message = {
-		id: "50",
-		channelId: "20",
-		guildId: "10",
-		authorId: "30",
+		id: asMessageId("50"),
+		channelId: asChannelId("20"),
+		guildId: asGuildId("10"),
+		authorId: asUserId("30"),
 		roles: [],
 		shouldAlert: () => false,
 	};

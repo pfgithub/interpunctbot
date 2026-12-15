@@ -23,6 +23,7 @@ import { reportError } from "../observability/report-error";
 import { runInBackground } from "../observability/background";
 import { logCommand, logger } from "../observability/log";
 import { snowflakeTime } from "../lib/snowflake";
+import { branded } from "./framework/payloads";
 import type {
 	InvocationKind,
 	UsageCounts,
@@ -60,9 +61,11 @@ function* textEntries(
 }
 
 function textMessageOf(
-	raw: d.GatewayMessageCreateDispatchData,
+	gateway: d.GatewayMessageCreateDispatchData,
 	newest: Newest,
 ): TextMessage {
+	// its ids branded where they enter
+	const raw = branded.message(gateway);
 	return {
 		id: raw.id,
 		channelId: raw.channel_id,
@@ -145,12 +148,10 @@ async function handleMessage(
 	if (!commandText) {
 		// only the bot's mention: say the prefix and where to start
 		if (kind !== "mention") return;
-		const answered = await framework.runTextFallback(
-			"",
-			text,
-			[mentionReply],
-			false,
-		);
+		const answered = await framework.runTextFallback("", text, {
+			after: [mentionReply],
+			withoutFeatures: true,
+		});
 		if (answered) countTextCommand(usage, kind, answered.name, guildId);
 		return;
 	}
@@ -185,11 +186,9 @@ async function handleMessage(
 	});
 	// custom commands (a feature's text fallback), then help pages and the unknown reply,
 	// counted once it is known which of these it was (never the name typed)
-	const answered = await framework.runTextFallback(
-		commandText,
-		text,
-		unknownCommandFallbacks,
-	);
+	const answered = await framework.runTextFallback(commandText, text, {
+		after: unknownCommandFallbacks,
+	});
 	if (!answered) return;
 	countTextCommand(usage, kind, answered.name, guildId);
 	usage.result(kind, answered.name, answered.result, guildId);

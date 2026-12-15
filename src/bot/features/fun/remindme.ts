@@ -6,7 +6,7 @@
 // A reminder is a timed event (kind send_pm, as reminders were always counted): one a
 // minute or more ahead is a row in timed_events and survives restarts.
 
-import { object, string, type Infer } from "../../../db/stored-json";
+import { object, snowflake, string, type Infer } from "../../../db/stored-json";
 import {
 	arg,
 	command,
@@ -21,7 +21,7 @@ import { fun } from "./requires";
 const LATE_NOTE_AFTER_MS = 5 * 60 * 1000;
 
 const REMINDER = object({
-	user_id: string,
+	user_id: snowflake.user,
 	/** the whole DM */
 	message: string,
 });
@@ -65,15 +65,7 @@ Reminders a minute or more ahead survive restarts. A reminder that comes due whi
 {Heading|Common problems}
 - "Usage: …remindme <time> [message]" (text form) or "error in argument [missing number]" (slash) → Give the time as a number and a unit, like 1h 10m.
 - No DM arrived → Allow DMs from server members in a server you share with {Interpunct}.`,
-		examples: [
-			{
-				in: "remindme 1d stretch",
-				out: "{Emoji|success} Reminder set for December 12, 2026 9:00 AM (in a day)",
-			},
-			{
-				custom: "A day later, in your DMs:\n{ExampleBotMessage|Reminder: (a link to your message)\n> stretch}",
-			},
-		],
+		examples: ["remindme 1d stretch"],
 	},
 	args: {
 		when: arg.duration({

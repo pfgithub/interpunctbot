@@ -10,7 +10,7 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/duration-format";
 import { logger } from "../../../observability/log";
 import { pingUsers } from "../../../lib/allowed-mentions";
-import { object, string, type Infer } from "../../../db/stored-json";
+import { object, snowflake, type Infer } from "../../../db/stored-json";
 import {
 	button,
 	container,
@@ -33,7 +33,7 @@ import {
 } from "./channel";
 import { logNotice } from "./logs";
 import { loadTicketConfig, type TicketConfig } from "./storage";
-import type { RoleId, UserId } from "../../../lib/snowflake";
+import type { ChannelId, RoleId, UserId } from "../../../lib/snowflake";
 import { auditReason } from "../../../lib/text";
 
 const log = logger("tickets");
@@ -63,7 +63,7 @@ export function deleteKey(channelId: string): string {
 	return "TICKET_DELETE:" + channelId;
 }
 
-const DELETE_PAYLOAD = object({ channel: string });
+const DELETE_PAYLOAD = object({ channel: snowflake.channel });
 
 export const ticketDelete = timedEvent<Infer<typeof DELETE_PAYLOAD>>({
 	kind: "ticket_delete",
@@ -154,7 +154,7 @@ export const CREATOR_CANT_CLOSE =
  */
 export async function closeTicket(
 	ctx: TicketCtx,
-	channelId: string,
+	channelId: ChannelId,
 	closer: Closer,
 	inactiveMs?: number,
 ): Promise<CloseResult> {
@@ -177,7 +177,7 @@ export async function closeTicket(
 
 async function close(
 	ctx: TicketCtx,
-	channelId: string,
+	channelId: ChannelId,
 	closer: Closer,
 	inactiveMs: number | undefined,
 ): Promise<CloseResult> {

@@ -3,8 +3,16 @@
 // tests/scenarios/edge.test.ts.
 
 import { describe, expect, it } from "vitest";
-import { Policy, normalizePath } from "../../../src/edge/policy.ts";
-import { rewriteMultipart } from "../../../src/edge/rest-proxy.ts";
+import {
+	Policy,
+	normalizePath,
+	type MessageVerdict,
+} from "../../../src/edge/policy.ts";
+import {
+	mediaType,
+	readMultipart,
+	writeMultipart,
+} from "../../../src/edge/rest-proxy.ts";
 
 describe("normalizePath", () => {
 	it("strips the API prefix and version and unescapes @", () => {
@@ -30,6 +38,16 @@ describe("normalizePath", () => {
 		).toBeUndefined();
 		expect(normalizePath("/api/v10/channels//messages")).toBeUndefined();
 		expect(normalizePath("/api/v10/channels/%zz/messages")).toBeUndefined();
+		// characters outside RFC 3986's path: an HTTP client may cut the path there
+		// ("#": DELETE …/members/2#/roles/3 would reach Discord as a kick) or rewrite it
+		for (const bad of [
+			"/api/v10/guilds/1/members/2#/roles/3",
+			"/api/v10/channels/1/messages /x",
+			"/api/v10/channels/1\\messages",
+			"/api/v10/channels/1/messages/é",
+			"/api/v10/channels/1/[messages]",
+		])
+			expect(normalizePath(bad), bad).toBeUndefined();
 	});
 });
 
@@ -46,6 +64,18 @@ describe("routes", () => {
 			p.match("POST", "/interactions/1/tok/callback")?.info.noAuth,
 		).toBe(true);
 		expect(p.match("GET", "/guilds/1/roles/member-counts")).toBeDefined();
+		// tokens, reaction emojis and @original aren't ids
+		expect(
+			p.match("PATCH", "/webhooks/1/a-token/messages/@original"),
+		).toBeDefined();
+		expect(
+			p.match("DELETE", "/channels/1/messages/2/reactions/name:3/4"),
+		).toBeDefined();
+		expect(
+			p.match("PATCH", "/webhooks/1/tok/messages/@other"),
+		).toBeUndefined();
+		expect(p.match("PATCH", "/guilds/1/emojis/name")).toBeUndefined();
+		expect(p.match("PATCH", "/guilds/1/emojis/2")).toBeDefined();
 	});
 	it("refuses everything else", () => {
 		for (const [method, path] of [
@@ -91,10 +121,19 @@ describe("routes", () => {
 	});
 });
 
+/** A verdict without the body it gives (checked apart, as `body`). */
+const verdictOf = (v: MessageVerdict) =>
+	v.ok ? { ok: v.ok, pingsDropped: v.pingsDropped } : v;
+
 describe("mentions", () => {
+	/** A message's verdict, and the body it sends (the one given, unchanged, if refused) */
 	const msg = (body: unknown, p = new Policy()) => {
 		const m = p.match("POST", "/channels/1/messages")!;
-		return { r: p.checkMessage(m, body), body };
+		const before = structuredClone(body);
+		const v = p.checkMessage(m, body);
+		// the body given isn't changed
+		expect(body).toEqual(before);
+		return { r: verdictOf(v), body: v.ok ? v.body : body };
 	};
 	it("turns pings off when the bot didn't say", () => {
 		const { r, body } = msg({ content: "@everyone hi" });
@@ -112,6 +151,18 @@ describe("mentions", () => {
 		});
 		expect(r).toEqual({ ok: true, pingsDropped: false });
 		expect((body as any).allowed_mentions).toEqual(am);
+	});
+	it("refuses role ids that aren't strings, which the cap wouldn't see", () => {
+		const p = new Policy();
+		const send = p.match("POST", "/channels/1/messages")!;
+		expect(
+			verdictOf(
+				p.checkMessage(send, {
+					content: "<@&2>",
+					allowed_mentions: { roles: [2] },
+				}),
+			),
+		).toEqual({ ok: false, reason: "bad allowed_mentions.roles" });
 	});
 	it("refuses parse: roles and malformed allowed_mentions", () => {
 		for (const allowed_mentions of [
@@ -179,20 +230,24 @@ describe("mentions", () => {
 		});
 		const answer = (token: string) => {
 			const m = p.match("POST", `/webhooks/1/${token}`)!;
-			return p.checkMessage(m, {
-				content: "@everyone",
-				allowed_mentions: { parse: ["everyone"] },
-			});
+			return verdictOf(
+				p.checkMessage(m, {
+					content: "@everyone",
+					allowed_mentions: { parse: ["everyone"] },
+				}),
+			);
 		};
 		expect(answer("tok-a")).toEqual({ ok: true, pingsDropped: false });
 		expect(answer("tok-b")).toEqual({ ok: true, pingsDropped: true });
 		// and with the channel's own messages
 		const inChannel = p.match("POST", "/channels/5/messages")!;
 		expect(
-			p.checkMessage(inChannel, {
-				content: "@everyone",
-				allowed_mentions: { parse: ["everyone"] },
-			}),
+			verdictOf(
+				p.checkMessage(inChannel, {
+					content: "@everyone",
+					allowed_mentions: { parse: ["everyone"] },
+				}),
+			),
 		).toEqual({ ok: true, pingsDropped: true });
 		// an interaction the edge didn't see counts per token
 		expect(answer("tok-unknown")).toEqual({
@@ -204,21 +259,32 @@ describe("mentions", () => {
 		const p = new Policy();
 		const m = p.match("POST", "/interactions/1/tok/callback")!;
 		const body = { type: 4, data: { content: "@everyone" } };
-		expect(p.checkMessage(m, body)).toEqual({
-			ok: true,
-			pingsDropped: false,
+		const v = p.checkMessage(m, body);
+		expect(verdictOf(v)).toEqual({ ok: true, pingsDropped: false });
+		expect(v.ok && v.body).toEqual({
+			type: 4,
+			data: { content: "@everyone", allowed_mentions: { parse: [] } },
 		});
-		expect(body.data).toEqual({
-			content: "@everyone",
-			allowed_mentions: { parse: [] },
-		});
+		// the body given isn't changed
+		expect(body).toEqual({ type: 4, data: { content: "@everyone" } });
 		// deferred / modal responses carry no message
 		const deferred = { type: 5 };
 		expect(p.checkMessage(m, deferred)).toEqual({
 			ok: true,
+			body: { type: 5 },
 			pingsDropped: false,
 		});
-		expect(deferred).toEqual({ type: 5 });
+		// types the bot doesn't send, or a type that isn't a number, would pass unchecked
+		for (const other of [
+			{ type: "4", data: { content: "@everyone" } },
+			{ type: 12, data: { content: "@everyone" } },
+			{ data: { content: "@everyone" } },
+			"not an object",
+		])
+			expect(p.checkMessage(m, other), JSON.stringify(other)).toEqual({
+				ok: false,
+				reason: "unknown interaction response type",
+			});
 	});
 });
 
@@ -230,12 +296,49 @@ describe("rate caps", () => {
 		for (let i = 0; i < 30; i++) expect(ban("1")).toBe(true);
 		expect(ban("1")).toBe(false);
 		expect(ban("2")).toBe(true);
+		// an id has one spelling, so one cap key: other spellings aren't routes
+		for (const other of ["01", "%31", "1 ", "1.0", "-1", "1".repeat(21)])
+			expect(
+				p.match("PUT", `/guilds/${other}/bans/9`),
+				other,
+			).toBeUndefined();
 		// a minute later it's allowed again
 		expect(ban("1", 1000 + 60_001)).toBe(true);
 	});
 });
 
-describe("rewriteMultipart", () => {
+describe("mediaType", () => {
+	it("reads the boundary parameter, not one inside another parameter's name", () => {
+		expect(
+			mediaType(
+				"multipart/form-data; xboundary=a; boundary=b",
+			)?.params.get("boundary"),
+		).toBe("b");
+		expect(mediaType('Multipart/Form-Data; boundary="x;y"')).toMatchObject({
+			essence: "multipart/form-data",
+		});
+	});
+	it("refuses a parameter named twice, and what doesn't parse", () => {
+		expect(
+			mediaType("multipart/form-data; boundary=a; BOUNDARY=b"),
+		).toBeUndefined();
+		expect(mediaType("not a type")).toBeUndefined();
+		expect(mediaType("")).toBeUndefined();
+	});
+});
+
+/** Reads a multipart body and writes it out again with `edit`'s payload (as the proxy does). */
+const rewrite = (
+	body: Buffer,
+	boundary: string,
+	edit: (payload: unknown) => unknown,
+	outBoundary?: string,
+) => {
+	const read = readMultipart(body, boundary);
+	return read && writeMultipart(read, edit(read.payload), outBoundary);
+};
+
+describe("readMultipart and writeMultipart", () => {
 	it("replaces payload_json and leaves the files byte for byte", () => {
 		const file = Buffer.from([0, 1, 2, 255, 13, 10, 45, 45]);
 		const body = Buffer.concat([
@@ -247,17 +350,22 @@ describe("rewriteMultipart", () => {
 				'\r\n--XyZ\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n{"content":"@everyone"}\r\n--XyZ--\r\n',
 			),
 		]);
-		const out = rewriteMultipart(
+		const out = rewrite(
 			body,
-			"multipart/form-data; boundary=XyZ",
+			"XyZ",
 			(p) => ({ ...(p as object), allowed_mentions: { parse: [] } }),
+			"OUT",
 		)!;
-		const text = out.toString("latin1");
+		// written again under the edge's own boundary
+		expect(out.contentType).toBe("multipart/form-data; boundary=OUT");
+		const text = out.body.toString("latin1");
+		expect(text.startsWith("--OUT\r\n")).toBe(true);
 		expect(text).toContain(
-			'{"content":"@everyone","allowed_mentions":{"parse":[]}}\r\n--XyZ--',
+			'{"content":"@everyone","allowed_mentions":{"parse":[]}}\r\n--OUT--\r\n',
 		);
-		const start = out.indexOf("\r\n\r\n") + 4;
-		expect(out.subarray(start, start + file.length)).toEqual(file);
+		expect(text).not.toContain("XyZ");
+		const start = out.body.indexOf("\r\n\r\n") + 4;
+		expect(out.body.subarray(start, start + file.length)).toEqual(file);
 	});
 	it("refuses parts other than payload_json and files", () => {
 		// Discord also reads a message's JSON params from form fields, which would pass
@@ -274,44 +382,39 @@ describe("rewriteMultipart", () => {
 			part('form-data; name=content; name="files[0]"; filename="a"', "x"),
 			// two dispositions: which one Discord reads isn't ours to guess
 			'--XyZ\r\nContent-Disposition: form-data; name="files[0]"; filename="a"\r\nContent-Disposition: form-data; name="content"\r\n\r\n@everyone\r\n',
+			// a second payload: the same
+			part('form-data; name="payload_json"', '{"content":"@everyone"}'),
 		]) {
 			const body = Buffer.from(payload + extra + "--XyZ--\r\n");
 			expect(
-				rewriteMultipart(
-					body,
-					"multipart/form-data; boundary=XyZ",
-					(p) => p,
-				),
+				rewrite(body, "XyZ", (p) => p),
 				extra,
 			).toBeUndefined();
 		}
-		// files alone have no text to check: they pass as they are
-		const files = Buffer.from(
-			part('form-data; name="files[0]"; filename="a.txt"', "@everyone") +
-				"--XyZ--\r\n",
+		// files alone have no text to check: they pass as they are, under the edge's boundary
+		const file = part(
+			'form-data; name="files[0]"; filename="a.txt"',
+			"@everyone",
 		);
 		expect(
-			rewriteMultipart(
-				files,
-				"multipart/form-data; boundary=XyZ",
+			rewrite(
+				Buffer.from(file + "--XyZ--\r\n"),
+				"XyZ",
 				(p) => p,
-			),
-		).toBe(files);
+				"OUT",
+			)?.body.toString(),
+		).toBe(file.replace("--XyZ", "--OUT") + "--OUT--\r\n");
 	});
 	it("gives up on bodies it can't parse", () => {
 		expect(
-			rewriteMultipart(
-				Buffer.from("garbage"),
-				"multipart/form-data; boundary=XyZ",
-				(p) => p,
-			),
+			rewrite(Buffer.from("garbage"), "XyZ", (p) => p),
 		).toBeUndefined();
 		expect(
-			rewriteMultipart(
+			rewrite(
 				Buffer.from(
 					'--XyZ\r\nContent-Disposition: form-data; name="payload_json"\r\n\r\n{bad\r\n--XyZ--',
 				),
-				"multipart/form-data; boundary=XyZ",
+				"XyZ",
 				(p) => p,
 			),
 		).toBeUndefined();

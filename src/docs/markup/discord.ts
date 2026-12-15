@@ -57,22 +57,42 @@ function arg(args: MarkupArg[], i: number): MarkupArg {
 	if (!a) throw new Error(`docs markup: missing argument ${i}`);
 	return a;
 }
+/** A command's page and its usage line. */
+type CommandPageSummary = RegisteredPage & {
+	summaries: { usage: string };
+};
+
 /** A command's docs page (every framework command's path has one). */
 const commandDocs = (
 	docs: DocsRegistry,
 	name: string,
-): RegisteredPage | undefined => {
+): CommandPageSummary | undefined => {
 	const path = docs.commandPath(name);
-	return path === undefined ? undefined : docs.page(path);
+	const page = path === undefined ? undefined : docs.page(path);
+	return page?.summaries.usage === undefined
+		? undefined
+		: (page as CommandPageSummary);
 };
 
 /** The docs page of the command whose slash words are `words`, if there is one. */
-export function slashDocsPath(
-	docs: DocsRegistry,
-	words: string,
-): string | undefined {
+function slashDocsPath(docs: DocsRegistry, words: string): string | undefined {
 	const cmd = docs.commandWithSlashPath(words);
 	return cmd && docs.commandPath(cmd.name);
+}
+
+/**
+ * A slash command in code style (`shown`: its words as the renderer writes them), linked
+ * with `url` to the help page of the command whose words are `words`, if it has one.
+ */
+export function slashCommandLink(
+	docs: DocsRegistry,
+	words: string,
+	shown: string,
+	url: (docsPath: string) => string,
+): string {
+	const page = slashDocsPath(docs, words);
+	const code = "`/" + shown + "`";
+	return page === undefined ? code : `[${code}](${url(page)})`;
 }
 
 /** `help <page>` for a docs page: `/help/ticket/welcome` is `help ticket welcome`. */
@@ -99,20 +119,14 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 		Command: (args) => "`ip!" + arg(args, 0).safe + "`",
 		// the website: the command in code style, linked to its page
 		SlashMention: (args) => {
-			const path = slashPathWords(arg(args, 0).raw)?.join(" ") ?? "";
-			const page = slashDocsPath(docs, path);
-			const code = "`/" + safe(path) + "`";
-			return page === undefined ? code : `[${code}](${docsUrl(page)})`;
+			const words = slashPathWords(arg(args, 0).raw)?.join(" ") ?? "";
+			return slashCommandLink(docs, words, safe(words), docsUrl);
 		},
 		Interpunct: () => `@inter·punct`,
 		Optional: (args) => "[" + arg(args, 0).safe + "]",
 		Required: (args) => "<" + arg(args, 0).safe + ">",
 		ExampleUserMessage: (args) =>
 			`**you**: ${inlineOrBlockQuote("ip!" + arg(args, 0).safe)}`,
-		ExampleUserMessageNoPfx: (args) =>
-			`**you**: ${inlineOrBlockQuote(arg(args, 0).safe)}`,
-		ExampleBotMessage: (args) =>
-			`**inter·punct** [BOT]: ${inlineOrBlockQuote(arg(args, 0).safe)}`,
 		Role: (args) => "@" + arg(args, 0).safe,
 		Channel: (args) => "#" + arg(args, 0).safe,
 		Duration: () => "duration eg. 10h 5min",
@@ -173,7 +187,7 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 /** A docs page's usage and description, as a list item. */
 function usageLineMarkdown(
 	docs: DocsRegistry,
-	page: RegisteredPage,
+	page: CommandPageSummary,
 	depth: number,
 ): string {
 	const md = (markup: string) => render(markup, markdown(docs, depth));
@@ -190,7 +204,7 @@ function usageLineMarkdown(
 }
 function usageLineDiscord(
 	docs: DocsRegistry,
-	page: RegisteredPage,
+	page: CommandPageSummary,
 	o: DiscordOpts,
 ): string {
 	return (

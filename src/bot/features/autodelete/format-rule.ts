@@ -9,16 +9,37 @@ import { code } from "../../framework";
 export const mentionList = (ids: string[], prefix: "#" | "@" | "@&") =>
 	ids.map((id) => `<${prefix}${id}>`).join(", ");
 
-/** Text in inline code (a backtick in it can't end the code). */
-/** User text in code style (the framework's code), as markdown. */
-export const inlineCode = (s: string) => code(s).markdown;
-
 /** Whose messages a rule deletes, or "" for anyone's. */
 export const whoText = (r: Pick<DeleteRule, "users" | "roles">) =>
 	[mentionList(r.users, "@"), mentionList(r.roles, "@&")]
 		.filter((x) => x)
 		.join(", ");
 
+/** The longest a prefix is shown; a longer one is cut, with "…". */
+const PREFIX_SHOWN = 40;
+
+/**
+ * Prefixes in code style joined with " or ": the first `max` of them, each cut to
+ * PREFIX_SHOWN characters, then "and N more", so a long list can't take a page past
+ * Discord's text limit.
+ */
+export function prefixList(prefixes: string[], max: number): string {
+	// by code point, so an emoji isn't cut in half
+	const cut = (p: string) => {
+		const chars = [...p];
+		return chars.length > PREFIX_SHOWN
+			? chars.slice(0, PREFIX_SHOWN).join("") + "…"
+			: p;
+	};
+	const shown = prefixes
+		.slice(0, max)
+		.map((p) => code(cut(p)).markdown)
+		.join(" or ");
+	const more = prefixes.length - max;
+	return more > 0 ? `${shown} and ${more} more` : shown;
+}
+
+/** Which messages a rule deletes, in words (at most three of its prefixes). */
 export function messagesText(m: MatchMessages): string {
 	switch (m.type) {
 		case "all":
@@ -26,7 +47,7 @@ export function messagesText(m: MatchMessages): string {
 		case "chat":
 			return "chat (messages without a link, a file or an embed)";
 		case "prefix":
-			return `messages starting with ${m.prefixes.map(inlineCode).join(" or ")}`;
+			return `messages starting with ${prefixList(m.prefixes, 3)}`;
 	}
 }
 

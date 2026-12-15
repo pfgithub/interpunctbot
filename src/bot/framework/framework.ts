@@ -2,6 +2,7 @@
 // runtime (runtime.ts), asked by dispatcher.ts for text commands and hooks, by main.ts for
 // member hooks and by src/bot/interactions/listen.ts for interactions and src/bot/slash-commands.ts for slash registrations.
 
+import type { GuildId } from "../../lib/snowflake";
 import type * as d from "discord-api-types/v10";
 import { branded } from "./payloads";
 import type { UsageResult } from "../../observability/command-usage";
@@ -89,7 +90,8 @@ export class Framework {
 		return runReactionHooks(this.features, r, {
 			...this.backgroundCtx(guildId),
 			channelId: r.channel_id,
-			collect: collectFor(this.runtime, guildId, r.channel_id),
+			// the reaction's guild_id, as the dispatcher passes it
+			collect: collectFor(this.runtime, guildId as GuildId, r.channel_id),
 		});
 	}
 
@@ -128,17 +130,20 @@ export class Framework {
 	/**
 	 * Asks the features' text fallbacks (custom commands), then `after`, about text no
 	 * command matched; undefined if none answered. `name` is what usage counts it under.
-	 * `features: false` asks only `after` (a message that is only the bot's mention).
+	 * `withoutFeatures` asks only `after` (a message that is only the bot's mention).
 	 */
 	runTextFallback(
 		commandText: string,
 		msg: TextMessage,
-		after: readonly TextFallback[] = [],
-		features = true,
+		opts: {
+			after?: readonly TextFallback[];
+			withoutFeatures?: true;
+		} = {},
 	): Promise<{ name: string; result: UsageResult } | undefined> {
+		const { after = [], withoutFeatures } = opts;
 		return runTextFallbacks(
 			this.runtime,
-			[...(features ? this.registry.textFallbacks : []), ...after],
+			[...(withoutFeatures ? [] : this.registry.textFallbacks), ...after],
 			commandText,
 			msg,
 		);
@@ -147,10 +152,10 @@ export class Framework {
 	/** Answers an interaction: its handler's answer, or that what was used is gone. */
 	handleInteraction(
 		i: d.APIInteraction,
-		responder: () => Responder,
+		responder: Responder,
 	): Promise<void> {
 		const target = findTarget(this.registry, i);
-		return handleInteraction(this.runtime, i, target, responder());
+		return handleInteraction(this.runtime, i, target, responder);
 	}
 
 	slashCommands(describe: (dg: string) => string): Map<string, SlashPayload> {

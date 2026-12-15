@@ -20,6 +20,7 @@ import type {
 	GuildEmoji,
 } from "./context";
 import type { SensitivePictures } from "./sensitive";
+import type { Overwrite } from "../../transport/guilds";
 import { stripPosition, wireMentions } from "./message";
 import { wireView, wireViewFiles } from "./view";
 
@@ -39,12 +40,29 @@ function userOf(cdn: DiscordRest["cdn"], u: d.APIUser): DiscordUser {
 	};
 }
 
+/** A permission overwrite as Discord's JSON: its bits as decimal strings. */
+function wireOverwrite(o: Overwrite): d.RESTAPIChannelPatchOverwrite {
+	return {
+		id: o.id,
+		type: o.type,
+		allow: String(o.allow),
+		deny: String(o.deny),
+	};
+}
+
+/** What fetching a message the bot can't see (any more) answers. */
+const GONE_MESSAGE: ReadonlySet<unknown> = new Set([
+	d.RESTJSONErrorCodes.UnknownChannel,
+	d.RESTJSONErrorCodes.UnknownMessage,
+	d.RESTJSONErrorCodes.MissingAccess,
+]);
+
 function guildEmoji(e: d.APIEmoji): GuildEmoji {
 	return {
 		id: e.id ?? "",
 		name: e.name ?? "",
 		animated: e.animated ?? false,
-		roles: e.roles ?? [],
+		roles: (e.roles ?? []) as RoleId[],
 	};
 }
 
@@ -90,7 +108,7 @@ export function createDiscordFacade(
 		async send(channelId, msg) {
 			const sent = await rest.call("POST /channels/:channel/messages", {
 				params: { channel: channelId },
-				body: wireView(msg) as d.RESTPostAPIChannelMessageJSONBody,
+				body: wireView(msg),
 				files: wireViewFiles(msg),
 			});
 			await sensitivePictures.sent(channelId, sent);
@@ -140,16 +158,7 @@ export function createDiscordFacade(
 				};
 			} catch (e) {
 				// Unknown Channel, Unknown Message, Missing Access
-				if (
-					(
-						[
-							d.RESTJSONErrorCodes.UnknownChannel,
-							d.RESTJSONErrorCodes.UnknownMessage,
-							d.RESTJSONErrorCodes.MissingAccess,
-						] as number[]
-					).includes(discordErrorCode(e) ?? 0)
-				)
-					return undefined;
+				if (GONE_MESSAGE.has(discordErrorCode(e))) return undefined;
 				throw e;
 			}
 		},
@@ -236,12 +245,7 @@ export function createDiscordFacade(
 					type: c.type,
 					parent_id: c.parentId,
 					topic: c.topic,
-					permission_overwrites: c.overwrites?.map((o) => ({
-						id: o.id,
-						type: o.type,
-						allow: String(o.allow),
-						deny: String(o.deny),
-					})),
+					permission_overwrites: c.overwrites?.map(wireOverwrite),
 				},
 			});
 			return { id: created.id as ChannelId };
@@ -273,12 +277,8 @@ export function createDiscordFacade(
 					...edit,
 					...(overwrites
 						? {
-								permission_overwrites: overwrites.map((o) => ({
-									id: o.id,
-									type: o.type,
-									allow: String(o.allow),
-									deny: String(o.deny),
-								})),
+								permission_overwrites:
+									overwrites.map(wireOverwrite),
 							}
 						: {}),
 				},
@@ -303,7 +303,7 @@ export function createDiscordFacade(
 					query: { limit },
 				},
 			);
-			return users.map((u) => u.id);
+			return users.map((u) => u.id as UserId);
 		},
 		async removeReaction(channelId, messageId, emoji, userId) {
 			await rest.call(
@@ -322,7 +322,7 @@ export function createDiscordFacade(
 			const channel = await rest.call("POST /users/@me/channels", {
 				body: { recipient_id: userId },
 			});
-			return await facade.send(channel.id, view);
+			return await facade.send(channel.id as ChannelId, view);
 		},
 		async member(guildId, userId) {
 			try {
@@ -372,7 +372,9 @@ export function createDiscordFacade(
 				"GET /guilds/:guild/roles/member-counts",
 				{ params: { guild: guildId } },
 			);
-			return new Map(Object.entries(counts));
+			return new Map(
+				Object.entries(counts).map(([id, n]) => [id as RoleId, n]),
+			);
 		},
 		async ban(guildId, userId, reason) {
 			await rest.call("PUT /guilds/:guild/bans/:user", {

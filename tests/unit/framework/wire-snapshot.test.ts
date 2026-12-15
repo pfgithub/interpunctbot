@@ -32,7 +32,7 @@ import { frameworkTest } from "../../fixtures/features/fwtest";
 import { autodelete } from "../../../src/bot/features/autodelete";
 import { guildPayload, role } from "./guild-payload";
 import { memoryElements } from "./memory-db";
-import { asMessageId } from "../ids";
+import { asChannelId, asGuildId, asMessageId, asUserId } from "../ids";
 
 const rules: AutodeleteRule[] = [];
 vi.mock("../../../src/bot/features/autodelete/storage", async (original) => ({
@@ -115,7 +115,7 @@ async function setup() {
 	});
 	const interact = async (label: string, i: object) => {
 		log.push(label);
-		await fw.handleInteraction(i as d.APIInteraction, responder);
+		await fw.handleInteraction(i as d.APIInteraction, responder());
 	};
 	const text = async (
 		label: string,
@@ -125,10 +125,10 @@ async function setup() {
 	) => {
 		log.push(label);
 		const msg: TextMessage = {
-			id: "50",
-			channelId: CHANNEL,
-			guildId: GUILD,
-			authorId: opts.user ?? OWNER,
+			id: asMessageId("50"),
+			channelId: asChannelId(CHANNEL),
+			guildId: asGuildId(GUILD),
+			authorId: asUserId(opts.user ?? OWNER),
 			roles: [],
 			shouldAlert: () => opts.alert ?? false,
 		};

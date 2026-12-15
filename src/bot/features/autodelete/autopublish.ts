@@ -15,11 +15,7 @@ export const autopublishAdd = command({
 			"Publish every new message in an announcement channel automatically. {Interpunct} publishes each new message in the channel to the servers that follow it; messages someone already published are skipped. The rule shows in the {Command|autodelete} panel; stop it there with **Edit**.",
 		extendedDescription: `{Heading|Who can use it}
 Manage Server and Manage Messages. {Interpunct} needs Manage Messages in that channel.`,
-		examples: [
-			{
-				custom: "{ExampleUserMessageNoPfx|/autopublish add channel:#news}\n{ExampleBotMessage|These types of messages will be automatically published.\n> To remove it, use /autodelete}",
-			},
-		],
+		examples: [],
 	},
 	args: {
 		channel: arg.channel({

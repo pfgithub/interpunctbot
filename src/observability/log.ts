@@ -139,7 +139,8 @@ function errorText(e: unknown): { text: string; stack?: string } {
 			stack: e.stack?.split("\n").slice(1).join("\n"),
 		};
 	}
-	return { text: String(e) };
+	// a thrown object or value that isn't an Error: its JSON, as other fields
+	return { text: valueText(e) };
 }
 
 /** A field's value: as it is, or JSON-quoted when empty or holding spaces, quotes, `=` or `\`. */
@@ -149,7 +150,14 @@ function value(v: unknown): string {
 }
 function valueText(v: unknown): string {
 	if (typeof v === "string") return v;
-	if (typeof v === "object" && v != null) return JSON.stringify(v) ?? "?";
+	if (typeof v === "object" && v != null) {
+		try {
+			return JSON.stringify(v) ?? "?";
+		} catch {
+			// a cycle, a bigint inside, or a toJSON that throws: a log line never throws
+			return Object.prototype.toString.call(v);
+		}
+	}
 	if (typeof v === "function" || typeof v === "symbol") return typeof v;
 	return String(v);
 }

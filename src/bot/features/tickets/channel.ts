@@ -3,6 +3,7 @@
 // (~ nobody wrote yet, + the creator wrote, × closing) and mentions the creator. This file
 // is the one that spells those names and marks.
 
+import type { UserId } from "../../../lib/snowflake";
 import { keysOf } from "../../../lib/safekeys";
 import type { TicketConfig } from "./storage";
 
@@ -59,6 +60,7 @@ export function withMark(topic: string, mark: TopicMark): string {
 }
 
 /** The ticket's creator, from its topic; undefined if the topic names no one. */
-export function topicOwner(topic: string | undefined): string | undefined {
-	return /<@!?([0-9]+?)>/.exec(topic ?? "")?.[1];
+export function topicOwner(topic: string | undefined): UserId | undefined {
+	// digits from the mention the bot wrote there
+	return /<@!?([0-9]+?)>/.exec(topic ?? "")?.[1] as UserId | undefined;
 }

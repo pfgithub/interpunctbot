@@ -10,7 +10,7 @@ export const ping = command({
 		path: "/help/fun/ping",
 		description:
 			"Check that inter·punct is answering; it replies with Pong.",
-		examples: [{ in: "ping", out: "Pong!" }],
+		examples: ["ping"],
 	},
 	args: {},
 	requires: fun,
@@ -24,7 +24,7 @@ export const pong = command({
 		path: "/help/fun/pong",
 		description: "Reply Ping!, the other way around from ping.",
 		extendedDescription: "One time in ten it misses instead.",
-		examples: [{ in: "pong", out: "Ping!" }],
+		examples: ["pong"],
 	},
 	args: {},
 	requires: fun,

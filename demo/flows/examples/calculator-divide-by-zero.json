@@ -1,0 +1,32 @@
+{
+	"name": "Example: calculator",
+	"command": "calculator",
+	"description": "1 ÷ 0 =",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!calculator"
+		},
+		{
+			"click": "1"
+		},
+		{
+			"click": "÷"
+		},
+		{
+			"click": "0"
+		},
+		{
+			"click": "="
+		}
+	]
+}

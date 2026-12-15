@@ -5,7 +5,12 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
-import { addRuleSteps, type RuleParts } from "../harness/autodelete";
+import {
+	addRuleSteps,
+	storedDeleteRule,
+	storedRules,
+	type RuleParts,
+} from "../harness/autodelete";
 import { ROUTES } from "../harness/route-names";
 import {
 	ALL_PERMISSIONS,
@@ -98,7 +103,7 @@ describe("autodelete without permission", () => {
 		const s = setup();
 		await addRule(s, { in: ["auto"], after: "1s" });
 		s.revoke();
-		await sleep(100);
+		await t.discord.eventsHandled();
 
 		// before the threshold: still tried (the permission might come back), expected failures
 		let start = t.discord.mark();
@@ -107,10 +112,11 @@ describe("autodelete without permission", () => {
 			(c) => c.route === ROUTES.deleteMessage && c.status === 403,
 			{ after: start },
 		);
-		await sleep(300);
-		expect(deletesIn(s.auto, start).map((c) => c.status)).toEqual([
-			403, 403, 403, 403, 403,
-		]);
+		await vi.waitFor(() =>
+			expect(deletesIn(s.auto, start).map((c) => c.status)).toEqual([
+				403, 403, 403, 403, 403,
+			]),
+		);
 
 		// the window has passed: the next denial pauses the rule
 		await sleep(WINDOW_MS + 500);
@@ -121,7 +127,14 @@ describe("autodelete without permission", () => {
 			{ event: "autodeletePaused" },
 			{ timeout: 5000, from: mark },
 		);
-		await sleep(1000); // well past the 1 s rule
+		// every message is handled, and no delete was queued for them
+		await t.discord.barrier(s.auto);
+		expect(
+			await t.bot.query(
+				"select id from timed_events where guild_id = ? and status = 'NEW'",
+				[s.guild.id],
+			),
+		).toEqual([]);
 		expect(deletesIn(s.auto, start)).toEqual([]);
 		expect(await errors(s.guild)).toEqual([]);
 
@@ -140,7 +153,7 @@ describe("autodelete without permission", () => {
 		// permission back: the card still warns while the rule is paused in #auto, until
 		// the next match resumes it
 		s.restore();
-		await sleep(100);
+		await t.discord.eventsHandled();
 		expect(await panel(s)).toContain("I can't delete messages in #auto");
 		start = t.discord.mark();
 		const back = t.discord.userSends(s.auto, s.member, "back");
@@ -158,23 +171,24 @@ describe("autodelete without permission", () => {
 		const s = setup();
 		await addRule(s, { in: ["auto"], after: "1s" });
 		s.revoke();
-		await sleep(100);
+		await t.discord.eventsHandled();
 		await sendMany(s.auto, s.member, 6, "blip");
 		s.restore();
-		await sleep(100);
+		await t.discord.eventsHandled();
 		t.discord.userSends(s.auto, s.member, "allowed again");
 		await sleep(WINDOW_MS + 500);
 		s.revoke();
-		await sleep(100);
+		await t.discord.eventsHandled();
 		const start = t.discord.mark();
 		await sendMany(s.auto, s.member, 2, "after");
-		await sleep(500);
 		// the count started over: still tried, not paused
-		expect(deletesIn(s.auto, start).map((c) => c.status)).toEqual([
-			403, 403,
-		]);
+		await vi.waitFor(() =>
+			expect(deletesIn(s.auto, start).map((c) => c.status)).toEqual([
+				403, 403,
+			]),
+		);
 		s.restore();
-		await sleep(100);
+		await t.discord.eventsHandled();
 		expect(await panel(s)).not.toContain("I can't delete");
 	}, 30_000);
 
@@ -182,7 +196,7 @@ describe("autodelete without permission", () => {
 		const s = setup();
 		await addRule(s, { in: ["auto"], after: "10m" });
 		s.revoke();
-		await sleep(100);
+		await t.discord.eventsHandled();
 		await sendMany(s.auto, s.member, 5, "pending");
 		const pending = async () =>
 			(
@@ -216,4 +230,45 @@ describe("autodelete without permission", () => {
 			"CANCELED",
 		]);
 	}, 30_000);
+
+	it("the bot's own message in a paused channel is deleted and leaves the rule paused", async () => {
+		const s = setup();
+		s.revoke();
+		await t.bot.query(
+			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?) on conflict (id) do update set autodelete = excluded.autodelete",
+			[
+				s.guild.id,
+				JSON.stringify({
+					rules: [
+						storedDeleteRule(1, 1000, {
+							channels: [s.auto.id],
+							pausedIn: [s.auto.id],
+						}),
+					],
+					nextId: 2,
+				}),
+			],
+		);
+		// the role update: the bot can't delete others' messages in #auto
+		await t.discord.eventsHandled();
+		const start = t.discord.mark();
+		// the bot answers in #auto: its own message matches the rule
+		t.discord.userSends(s.auto, s.member, "ip!invite");
+		await t.discord.waitForBotMessage(s.auto, { after: start });
+		// its own message needs no permission: deleted after the rule's second
+		const del = await t.discord.waitForCall(
+			(c) =>
+				c.route === ROUTES.deleteMessage &&
+				c.params.channel === s.auto.id,
+			{ after: start, timeout: 5000 },
+		);
+		expect(del.status).toBe(204);
+		// the bot still can't delete the member's messages there: still paused
+		expect(await storedRules(t.bot, s.guild.id)).toEqual([
+			storedDeleteRule(1, 1000, {
+				channels: [s.auto.id],
+				pausedIn: [s.auto.id],
+			}),
+		]);
+	});
 });

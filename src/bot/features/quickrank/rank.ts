@@ -67,17 +67,8 @@ export const rankCommand = command({
 		extendedDescription:
 			"Each name gives its role plus every role it provides. sub-N (or subN) gives every time rank of N minutes or more. Roles the member already has are skipped. You need Manage Roles with your highest role above each role given, or the quickrank role. {Interpunct} needs Manage Roles and a role above them.\n\n{Heading|Common problems}\n- A usage error after sub-N → no time rank matches N. The times are in {Command|quickrank}.",
 		examples: [
-			{
-				in: "rank {Atmention|member} gold pot",
-				out: "{Atmention|member}, You were given the role {Role|SUB-10} by {Atmention|you}",
-			},
-			{
-				in: "rank {Atmention|member} sub-10",
-				out: "{Atmention|member}, You were given the roles {Role|SUB-10}, {Role|SUB-15}, and {Role|SUB-20} by {Atmention|you}",
-			},
-			{
-				custom: "When the member already has the role:\n{ExampleUserMessage|rank {Atmention|member} sub-10}\n{ExampleBotMessage|{Atmention|you}, No roles were given. member already has {Role|SUB-10}}",
-			},
+			"rank {Atmention|member} gold pot",
+			"rank {Atmention|member} sub-10",
 		],
 	},
 	args: {

@@ -56,12 +56,7 @@ export const inspirobot = command({
 		path: "/help/inspirobot",
 		description: "Post a random inspirational poster from inspirobot.me.",
 		extendedDescription: "The text form also answers to inspireme.",
-		examples: [
-			{
-				in: "inspireme",
-				out: "(an image, inspiration.png)",
-			},
-		],
+		examples: ["inspireme"],
 	},
 	args: {},
 	requires: fun,

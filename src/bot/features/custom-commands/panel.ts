@@ -12,6 +12,7 @@ import {
 	container,
 	designHint,
 	element,
+	fitsLimits,
 	labelled,
 	layout,
 	MAX_MODAL_TEXT,
@@ -46,6 +47,8 @@ type Msg = { t: "add" } | { t: "edit"; i: number } | { t: "settings" };
 
 /** A message holds at most 40 components: the replies past these are listed by name. */
 const SHOWN = 15;
+/** How many names a line of other replies (or of quote lists and panels) lists. */
+const NAMES_MAX = 20;
 
 async function load(ctx: GuildCtx): Promise<State> {
 	const guild = ctx.guild;
@@ -68,6 +71,16 @@ async function load(ctx: GuildCtx): Promise<State> {
 /** User text in code style (the framework's code), as markdown. */
 const inline = (s: string) => code(s).markdown;
 
+/** The commands as members type them, the first NAMES_MAX of them, then how many more. */
+function namesText(prefix: string, entries: Entry[]): string {
+	const names = entries
+		.slice(0, NAMES_MAX)
+		.map((e) => inline(typedCommand(prefix, e.name)));
+	const more = entries.length - names.length;
+	if (more > 0) names.push(`${more} more`);
+	return names.join(", ");
+}
+
 /** The start of a reply, as a quote. */
 function preview(text: string): string {
 	const lines = text.split("\n").slice(0, 4);
@@ -87,62 +100,61 @@ function render(state: State) {
 		e.type === "reply" ? [{ e, i }] : [],
 	);
 	const others = state.entries.filter((e) => e.type !== "reply");
-	const shown = replies.slice(0, SHOWN);
-	const hidden = replies.slice(SHOWN);
-	return layout<Msg>([
-		row<Msg>(button({ label: "‹ All settings", on: { t: "settings" } })),
-		textBlock(
-			raw(
-				`## 💬 Saved replies\n-# Anyone can type one after the prefix, like ${inline(typedCommand(state.prefix, replies[0]?.e.name ?? "rules"))}. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.`,
+	const name = (e: Entry) => inline(typedCommand(state.prefix, e.name));
+	const header = `## 💬 Saved replies\n-# Anyone can type one after the prefix, like ${inline(typedCommand(state.prefix, replies[0]?.e.name ?? "rules"))}. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.`;
+	const othersText = others.length
+		? `-# Quote lists and panels: ${namesText(state.prefix, others)}. Change them with ${inline(typedCommand(state.prefix, "lists edit"))} and the panel editor.`
+		: undefined;
+	const entryText = (e: Reply) =>
+		`**${name(e)}**${e.design ? " ✨" : ""}\n${preview(e.text)}`;
+	const hiddenText = (hidden: { e: Reply }[]) =>
+		hidden.length
+			? `-# And ${namesText(
+					state.prefix,
+					hidden.map(({ e }) => e),
+				)}.`
+			: undefined;
+	const panel = (count: number) => {
+		const shown = replies.slice(0, count);
+		const hidden = hiddenText(replies.slice(count));
+		return layout<Msg>([
+			row<Msg>(
+				button({ label: "‹ All settings", on: { t: "settings" } }),
 			),
-		),
-		container<Msg>({}, [
-			...(shown.length
-				? shown.map(({ e, i }) =>
-						section<Msg>(
-							[
+			textBlock(raw(header)),
+			container<Msg>({}, [
+				...(replies.length
+					? shown.map(({ e, i }) =>
+							section<Msg>(
+								[raw(entryText(e))],
+								button({ label: "Edit", on: { t: "edit", i } }),
+							),
+						)
+					: [
+							textBlock(
 								raw(
-									`**${inline(typedCommand(state.prefix, e.name))}**${e.design ? " ✨" : ""}\n${preview(e.text)}`,
+									"-# None yet. Add one here, or save a good answer from its message: Apps → interpunct → Save as a saved reply.",
 								),
-							],
-							button({ label: "Edit", on: { t: "edit", i } }),
-						),
-					)
-				: [
-						textBlock(
-							raw(
-								"-# None yet. Add one here, or save a good answer from its message: Apps → interpunct → Save as a saved reply.",
 							),
-						),
-					]),
-			...(hidden.length
-				? [
-						textBlock(
-							raw(
-								`-# And ${hidden.map(({ e }) => inline(typedCommand(state.prefix, e.name))).join(", ")}.`,
-							),
-						),
-					]
-				: []),
-			...(others.length
-				? [
-						textBlock(
-							raw(
-								`-# Quote lists and panels: ${others.map((e) => inline(typedCommand(state.prefix, e.name))).join(", ")}. Change them with ${inline(typedCommand(state.prefix, "lists edit"))} and the panel editor.`,
-							),
-						),
-					]
-				: []),
-		]),
-		row<Msg>(
-			button({
-				label: "Add a reply",
-				emoji: "➕",
-				style: "primary",
-				on: { t: "add" },
-			}),
-		),
-	]);
+						]),
+				...(hidden ? [textBlock(raw(hidden))] : []),
+				...(othersText ? [textBlock(raw(othersText))] : []),
+			]),
+			row<Msg>(
+				button({
+					label: "Add a reply",
+					emoji: "➕",
+					style: "primary",
+					on: { t: "add" },
+				}),
+			),
+		]);
+	};
+	// as many of the first SHOWN replies as fit in a message with the rest (a reply's start
+	// can be long); the others are listed by name
+	let count = Math.min(SHOWN, replies.length);
+	while (count > 0 && !fitsLimits(panel(count))) count--;
+	return panel(count);
 }
 
 /** The form that adds a reply, or edits `editing` (its name and text are filled in). */

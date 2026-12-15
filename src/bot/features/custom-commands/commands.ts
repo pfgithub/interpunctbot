@@ -51,12 +51,7 @@ const remove: Command = command({
 			"Remove a quote list or a panel's command (saved replies are deleted in {Command|command}).",
 		extendedDescription:
 			"The text form also works as {Command|lists remove} and {Command|list remove}.",
-		examples: [
-			{
-				in: "command remove faq",
-				out: "{Emoji|success} List faq removed.",
-			},
-		],
+		examples: ["command remove faq"],
 	},
 	args: {
 		name: arg.words({ description: "The command or list to remove" }),
@@ -102,12 +97,7 @@ const listCommands: Command = command({
 		description: "Show the server's custom commands and quote lists.",
 		extendedDescription:
 			"Commands show the start of their text; lists show their pastebin link. Anyone can use it.",
-		examples: [
-			{
-				in: "lists list",
-				out: "{Bold|Lists}:\n{Blockquote|maths: {Link|https://pastebin.com/AbCd1234}}",
-			},
-		],
+		examples: ["lists list"],
 	},
 	args: {},
 	requires: { guild: true },
@@ -123,9 +113,26 @@ const listCommands: Command = command({
 	},
 });
 
-/** The paste's id: the last eight letters or digits in a row (in a link or on their own). */
-function pasteIdOf(url: string): string | undefined {
-	return /^.*([A-Za-z0-9]{8})/.exec(url)?.[1];
+/** A paste's id on pastebin.com: eight letters or digits. */
+const PASTE_ID = /^[A-Za-z0-9]{8}$/;
+
+/**
+ * The paste's id from a pastebin.com link (`pastebin.com/<id>` or `/raw/<id>`, with or
+ * without https:// and Discord's <>), or a bare id; undefined for anything else.
+ */
+function pasteIdOf(typed: string): string | undefined {
+	const text = typed.trim().replace(/^<(.*)>$/, "$1");
+	if (PASTE_ID.test(text)) return text;
+	const url = URL.parse(
+		/^https?:\/\//i.test(text) ? text : "https://" + text,
+	);
+	if (
+		url?.hostname !== "pastebin.com" &&
+		url?.hostname !== "www.pastebin.com"
+	)
+		return undefined;
+	const id = /^\/(?:raw\/)?([^/]+)\/?$/.exec(url.pathname)?.[1];
+	return id !== undefined && PASTE_ID.test(id) ? id : undefined;
 }
 
 /** lists add / lists edit: `<name> <pastebin link>`, both read from the rest of the message. */
@@ -223,14 +230,8 @@ const listsAdd: Command = command({
 		extendedDescription:
 			"Separate quotes with a blank line; end a quote with \" - \" and a name to credit it. The list name can't contain markdown characters or be one of {Interpunct}'s commands. See {LinkDocs|/help/customcommands/quotes} for how members use the list.",
 		examples: [
-			{
-				in: "lists add maths https://pastebin.com/AbCd1234",
-				out: "{Emoji|success} Added list maths with pastebin URL {Link|https://pastebin.com/AbCd1234}\nTry it out with {Code|ip!maths}",
-			},
-			{
-				in: "lists add other notaurl",
-				out: "{Emoji|failure} A valid pastebin URL is required as the second argument to this command. For example: {Code|ip!lists add other https://pastebin.com/NFuKYjUN}.",
-			},
+			"lists add maths https://pastebin.com/AbCd1234",
+			"lists add other notaurl",
 		],
 	},
 	args: { list: listArg() },
@@ -248,12 +249,7 @@ const listsEdit: Command = command({
 			"Point an existing quote list at a different pastebin link.",
 		extendedDescription:
 			"Edits to the paste itself need no command: {Interpunct} downloads it each time.",
-		examples: [
-			{
-				in: "lists edit maths https://pastebin.com/ZzZz9999",
-				out: "{Emoji|success} Updated list maths with new pastebin URL {Link|https://pastebin.com/ZzZz9999}\nTry it out with {Code|ip!maths}",
-			},
-		],
+		examples: ["lists edit maths https://pastebin.com/ZzZz9999"],
 	},
 	args: { list: listArg() },
 	requires: manageServer,

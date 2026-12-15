@@ -82,7 +82,7 @@ The overview is what the bot replies with, so it reads as a reply: one or two se
 
 ## Markup
 
-Docs are DG markup (`src/docs/`: rendered for Discord by `markup/discord.ts`, for the website by `site/markup.ts`): `{Command|…}`, `{CmdSummary|…}`, `{LinkDocs|…}`, `{LinkSummary|…}`, `{Interpunct}`, `{Required|…}`/`{Optional|…}`, `{Channel|…}`/`{Role|…}`/`{Atmention|…}`, `{Heading|…}`, `{Bold|…}`, `{Code|…}`, `{Link|url|text}`, `{ExampleUserMessage|…}`/`{ExampleBotMessage|…}`. Lists are plain `- ` lines. Don't use `{Screenshot|…}` for something an example can show.
+Docs are DG markup (`src/docs/`: rendered for Discord by `markup/discord.ts`, for the website by `site/markup.ts`): `{Command|…}`, `{CmdSummary|…}`, `{LinkDocs|…}`, `{LinkSummary|…}`, `{Interpunct}`, `{Required|…}`/`{Optional|…}`, `{Channel|…}`/`{Role|…}`/`{Atmention|…}`, `{Heading|…}`, `{Bold|…}`, `{Code|…}`, `{Link|url|text}`, `{ExampleUserMessage|…}` (what a member types). Lists are plain `- ` lines. A command's `examples` are what a member types; what the bot answers is shown by an example flow (`demo/flows/examples/`, recorded on the bot), never written by hand. Don't use `{Screenshot|…}` for something an example can show.
 
 ## Before and after
 

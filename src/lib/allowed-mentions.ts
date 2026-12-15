@@ -1,6 +1,15 @@
 // A send only pings who it explicitly lists (the edge adds `allowed_mentions: { parse: [] }`
 // to a message without one, src/edge/policy.ts). These helpers build that list.
 
+/**
+ * "@everyone" or "@here" anywhere in a text: what Discord pings everyone for when the
+ * message allows `parse: ["everyone"]`. A new global regex each call (a shared one would
+ * keep its lastIndex between tests).
+ */
+export function everyonePings(): RegExp {
+	return /@(everyone|here)/g;
+}
+
 export type AllowedMentions = {
 	parse: "everyone"[];
 	users: string[];
@@ -32,7 +41,7 @@ export function mentionsIn(
 	extraUsers: string[] = [],
 ): AllowedMentions {
 	return {
-		parse: /@(everyone|here)/.test(template) ? ["everyone"] : [],
+		parse: everyonePings().test(template) ? ["everyone"] : [],
 		users: uniq([
 			...extraUsers,
 			...[...template.matchAll(/<@!?(\d+)>/g)].map((m) => m[1]!),

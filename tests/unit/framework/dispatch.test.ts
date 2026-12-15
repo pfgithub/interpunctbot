@@ -1,6 +1,7 @@
 // src/bot/framework/{text,events}.ts: reading prefixes, matching text commands, feature
 // event hooks and transient collectors.
 
+import { asGuildId } from "../ids";
 import type * as d from "discord-api-types/v10";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -326,13 +327,13 @@ describe("Collectors", () => {
 		const collectors = new Collectors();
 		const got: string[] = [];
 		const r = collectors.collect({
-			guildId: "g",
+			guildId: asGuildId("g"),
 			channelId: "c",
 			messageId: "m",
 			onReaction: (x) => got.push("reaction " + x.user_id),
 		});
 		const m = collectors.collect({
-			guildId: "g",
+			guildId: asGuildId("g"),
 			channelId: "c",
 			onMessage: (x) => got.push("message " + x.id),
 		});
@@ -384,7 +385,7 @@ describe("Collectors", () => {
 		try {
 			const collectors = new Collectors();
 			collectors.collect({
-				guildId: "g",
+				guildId: asGuildId("g"),
 				channelId: "c",
 				messageId: "m",
 				onReaction: () => {},
@@ -406,7 +407,12 @@ describe("Collectors", () => {
 		const collectors = new Collectors({ ownsGuild: (id) => id === "mine" });
 		const watch = (guildId: string | undefined) =>
 			collectors
-				.collect({ guildId, channelId: "c", onMessage: () => {} })
+				.collect({
+					guildId:
+						guildId === undefined ? undefined : asGuildId(guildId),
+					channelId: "c",
+					onMessage: () => {},
+				})
 				.end();
 		expect(() => watch("mine")).not.toThrow();
 		expect(() => watch(undefined)).not.toThrow(); // DMs

@@ -30,6 +30,9 @@ import {
 	type RouteInfo,
 } from "../lib/discord-routes";
 import { RateWindows } from "./rate-windows";
+import { everyonePings } from "../lib/allowed-mentions";
+import { isRecord as isObject } from "../lib/is-record";
+import { isSnowflake } from "../lib/snowflake";
 
 const HOUR_MS = 60 * 60_000;
 
@@ -45,9 +48,13 @@ export type PolicyOptions = {
 	interactionChannel?: (token: string) => string | undefined;
 };
 
-/** What the policy says about a message body: send it (maybe without its pings), or refuse it. */
+/**
+ * What the policy says about a message body: send `body` (the one checked, maybe with
+ * pings turned off or dropped), or refuse it.
+ */
 export type MessageVerdict =
-	{ ok: true; pingsDropped: boolean } | { ok: false; reason: string };
+	| { ok: true; body: unknown; pingsDropped: boolean }
+	| { ok: false; reason: string };
 
 export class Policy {
 	private readonly routes: CompiledRoute[];
@@ -68,9 +75,14 @@ export class Policy {
 		);
 	}
 
-	/** The allowed route a request is for; `path` as normalizePath gives it. */
+	/**
+	 * The allowed route a request is for; `path` as normalizePath gives it. Its id params
+	 * must be ids as Discord writes them (idParamsFit), so one id has one spelling and one
+	 * rate-cap key.
+	 */
 	match(method: string, path: string): MatchedRoute | undefined {
-		return matchRoute(method, path, this.routes);
+		const m = matchRoute(method, path, this.routes);
+		return m && idParamsFit(m) ? m : undefined;
 	}
 
 	/** Counts the call against its route's rate cap; false if it is over the cap. */
@@ -88,21 +100,44 @@ export class Policy {
 	}
 
 	/**
-	 * Applies the mention rules to a message body, editing it in place: pings off when it
-	 * doesn't say, and dropped past the channel's mention cap.
+	 * Applies the mention rules to a message body (an interaction response's message, for
+	 * the interaction routes): the body to send, with pings off when it doesn't say and
+	 * dropped past the channel's mention cap, or why it's refused. `body` isn't changed.
 	 */
 	checkMessage(
 		m: MatchedRoute,
 		body: unknown,
 		now = Date.now(),
 	): MessageVerdict {
-		const msg = m.info.message === "interaction" ? messageOf(body) : body;
-		if (!isObject(msg)) return { ok: true, pingsDropped: false };
+		if (m.info.message !== "interaction")
+			return this.checkMentions(m, body, now);
+		if (!isObject(body) || !ANSWER_TYPES.has(body.type))
+			return { ok: false, reason: "unknown interaction response type" };
+		// only these two response types carry a message
+		if (
+			body.type !== T.ChannelMessageWithSource &&
+			body.type !== T.UpdateMessage
+		)
+			return { ok: true, body, pingsDropped: false };
+		const v = this.checkMentions(m, body.data, now);
+		return v.ok ? { ...v, body: { ...body, data: v.body } } : v;
+	}
+
+	/** The mention rules for one message (checkMessage). */
+	private checkMentions(
+		m: MatchedRoute,
+		msg: unknown,
+		now: number,
+	): MessageVerdict {
+		const send = (body: unknown, pingsDropped = false): MessageVerdict => ({
+			ok: true,
+			body,
+			pingsDropped,
+		});
+		if (!isObject(msg)) return send(msg);
 		const am = msg.allowed_mentions;
-		if (am == null) {
-			msg.allowed_mentions = { parse: [] };
-			return { ok: true, pingsDropped: false };
-		}
+		if (am == null)
+			return send({ ...msg, allowed_mentions: { parse: [] } });
 		if (!isObject(am))
 			return { ok: false, reason: "allowed_mentions is not an object" };
 		const parse = am.parse ?? [];
@@ -116,26 +151,31 @@ export class Policy {
 		if (parse.includes("roles"))
 			return { ok: false, reason: "allowed_mentions.parse roles" };
 		const roles = am.roles ?? [];
-		if (!Array.isArray(roles))
+		if (!Array.isArray(roles) || !roles.every((r) => typeof r === "string"))
 			return { ok: false, reason: "bad allowed_mentions.roles" };
 
 		const text = pingableText(msg);
 		const pingsEveryone =
-			parse.includes("everyone") && /@(everyone|here)/.test(text);
-		const pingsRole = roles.some(
-			(r) => typeof r === "string" && text.includes(`<@&${r}>`),
-		);
-		if (!pingsEveryone && !pingsRole)
-			return { ok: true, pingsDropped: false };
+			parse.includes("everyone") && everyonePings().test(text);
+		const pingsRole = roles.some((r) => text.includes(`<@&${r}>`));
+		if (!pingsEveryone && !pingsRole) return send(msg);
 		const where = this.capKey(m);
 		if (
 			this.windows.take(`mention ${where}`, this.mentionCap, HOUR_MS, now)
 		)
-			return { ok: true, pingsDropped: false };
+			return send(msg);
 		// over the cap: send it, without the ping
-		am.parse = parse.filter((p) => p !== "everyone");
-		am.roles = [];
-		return { ok: true, pingsDropped: true };
+		return send(
+			{
+				...msg,
+				allowed_mentions: {
+					...am,
+					parse: parse.filter((p) => p !== "everyone"),
+					roles: [],
+				},
+			},
+			true,
+		);
 	}
 
 	/** Whose mention cap a message counts against: its channel's, as far as it's known. */
@@ -153,13 +193,38 @@ export class Policy {
 }
 
 /**
+ * A path of RFC 3986's path characters only (unreserved, percent-encoded, sub-delims, ":"
+ * and "@"). Anything else ("#", "?", spaces, "\\", non-ASCII) an HTTP client may cut at
+ * or rewrite, so Discord could see another route than the one checked.
+ */
+const PATH_CHARS = /^(?:[A-Za-z0-9\-._~!$&'()*+,;=:@/]|%[0-9A-Fa-f]{2})*$/;
+
+/**
+ * Whether a matched route's params are ids where they name one. Not ids: an interaction or
+ * webhook token, a reaction's emoji (its name, or name:id) and a webhook message's
+ * "@original" (the interaction's first answer).
+ */
+function idParamsFit(m: MatchedRoute): boolean {
+	return Object.entries(m.params).every(([name, value]) => {
+		if (name === "token") return true;
+		if (name === "emoji" && m.template.includes("/reactions/")) return true;
+		if (
+			name === "message" &&
+			value === "@original" &&
+			m.template.startsWith("/webhooks/")
+		)
+			return true;
+		return isSnowflake(value);
+	});
+}
+
+/**
  * The path without the API prefix and version ("/api/v10/channels/1/messages" →
  * "/channels/1/messages"), with "@" unescaped, or undefined for a malformed path.
  */
 export function normalizePath(rawPath: string): string | undefined {
-	// split always returns at least one part
+	if (!PATH_CHARS.test(rawPath)) return undefined;
 	const p = rawPath
-		.split("?")[0]!
 		.replace(/^\/api(?=\/)/, "")
 		.replace(/^\/v\d+(?=\/)/, "")
 		.replace(/%40/gi, "@");
@@ -198,17 +263,13 @@ function pingableText(msg: Record<string, unknown>): string {
 		: content + "\n" + JSON.stringify(msg.components);
 }
 
-/** The message in an interaction response; only these two response types carry one. */
-function messageOf(body: unknown): unknown {
-	if (
-		!isObject(body) ||
-		(body.type !== InteractionResponseType.ChannelMessageWithSource &&
-			body.type !== InteractionResponseType.UpdateMessage)
-	)
-		return undefined;
-	return body.data;
-}
-
-function isObject(v: unknown): v is Record<string, unknown> {
-	return typeof v === "object" && v != null && !Array.isArray(v);
-}
+/** The interaction response types the bot sends; it has no use for the others (checkMessage). */
+const T = InteractionResponseType;
+const ANSWER_TYPES = new Set<unknown>([
+	T.ChannelMessageWithSource,
+	T.DeferredChannelMessageWithSource,
+	T.DeferredMessageUpdate,
+	T.UpdateMessage,
+	T.ApplicationCommandAutocompleteResult,
+	T.Modal,
+]);

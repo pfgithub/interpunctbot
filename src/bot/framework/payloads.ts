@@ -34,9 +34,15 @@ export type MessagePayload = Omit<
 /** MESSAGE_REACTION_ADD */
 export type ReactionPayload = Omit<
 	d.GatewayMessageReactionAddDispatchData,
-	"user_id" | "channel_id" | "message_id" | "guild_id" | "member"
+	| "user_id"
+	| "channel_id"
+	| "message_id"
+	| "guild_id"
+	| "member"
+	| "message_author_id"
 > & {
 	user_id: UserId;
+	message_author_id?: UserId;
 	channel_id: ChannelId;
 	message_id: MessageId;
 	guild_id?: GuildId;

@@ -5,6 +5,7 @@
 // Close closes at once, with no question: the closed notice's Reopen button undoes it until
 // the channel is deleted (close.ts, reopen.ts).
 
+import type { ChannelId } from "../../../lib/snowflake";
 import {
 	button,
 	fail,
@@ -43,7 +44,7 @@ export const closeButton = route({
 /** Posts "This ticket has been assigned to …" (`texts.claimed`). */
 export async function claimTicket(
 	ctx: Pick<BackgroundCtx, "discord" | "guilds" | "guild">,
-	channelId: string,
+	channelId: ChannelId,
 	config: TicketConfig,
 	user: { id: string; name?: string },
 ): Promise<void> {

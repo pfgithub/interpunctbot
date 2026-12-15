@@ -6,7 +6,7 @@
 // them.
 
 import { logger } from "../../../observability/log";
-import { snowflakeTime } from "../../../lib/snowflake";
+import { snowflakeTime, type MessageId } from "../../../lib/snowflake";
 import {
 	arg,
 	askedBy,
@@ -46,7 +46,7 @@ const MAX_FETCH = 100;
  * `messages` split by what Discord allows: the `recent` ones can go in one bulk delete,
  * the `old` ones (past BULK_MAX_AGE at `now`) only one at a time.
  */
-function byAge<M extends { id: string }>(
+function byAge<M extends { id: MessageId }>(
 	messages: readonly M[],
 	now: number,
 ): { recent: M[]; old: M[] } {
@@ -155,7 +155,7 @@ async function lastMessages(
 	ctx: Ctx,
 	count: number,
 	except: string | undefined,
-): Promise<{ id: string; pinned: boolean }[]> {
+): Promise<{ id: MessageId; pinned: boolean }[]> {
 	const page = await ctx.discord.messages(
 		ctx.channelId,
 		except === undefined ? count : Math.min(count + 1, MAX_FETCH),
@@ -247,16 +247,7 @@ export const purge: Command = command({
 			"Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.",
 		extendedDescription:
 			"In the text form, your command message is one of them. {Interpunct} asks first, since deleted messages can't come back: only you can answer, and {Bold|Don't ask again} deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; {Interpunct} shows a progress message meanwhile. {Interpunct} needs Manage Messages in the channel.\n\n{Heading|Common problems}\n- \"I need the Manage Messages permission in this channel to use purge.\" → Give {Interpunct} Manage Messages in the channel.",
-		examples: [
-			{
-				in: "purge 4",
-				out: "{Bold|Delete the last 4 messages in this channel?} Pinned messages are kept. Your command message is one of them. You can't undo this. Then {Bold|Delete 4 messages}: {Emoji|success} Deleted 3 messages in this channel. Kept 1 pinned message.",
-			},
-			{
-				in: "purge 101",
-				out: "{Atmention|you}, {Emoji|failure} The count must be between 1 and 100.",
-			},
-		],
+		examples: ["purge 4", "purge 101"],
 	},
 	args: {
 		count: arg.number({

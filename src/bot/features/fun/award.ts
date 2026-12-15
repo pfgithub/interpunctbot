@@ -1,5 +1,6 @@
 // award: a certificate-style award for someone, padded by the name the server shows.
 
+import type { GuildId, UserId } from "../../../lib/snowflake";
 import { logger } from "../../../observability/log";
 import {
 	arg,
@@ -21,8 +22,8 @@ const log = logger("award");
  */
 export async function shownName(
 	ctx: Ctx,
-	guildId: string,
-	userId: string,
+	guildId: GuildId,
+	userId: UserId,
 ): Promise<string> {
 	try {
 		const member = await ctx.discord.member(guildId, userId);
@@ -42,12 +43,7 @@ export const award = command({
 		path: "/help/fun/award",
 		description:
 			"Give someone a certificate-style award with your own text.",
-		examples: [
-			{
-				in: "award {Atmention|owner} best owner",
-				out: "Congratulations {Atmention|owner}, You have been granted the award: {Bold|best owner} for all your dedication and hard work!",
-			},
-		],
+		examples: ["award {Atmention|owner} best owner"],
 	},
 	args: {
 		user: arg.user({ description: "Who gets the award" }),

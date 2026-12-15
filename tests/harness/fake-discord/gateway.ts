@@ -6,11 +6,16 @@
 import type { WebSocket } from "ws";
 import type { FakeDiscord } from "../fake-discord.ts";
 import { memberToApi, shardOf } from "./world.ts";
-import type { MessageHandling } from "./waiting.ts";
+import type { EventHandling, MessageHandling } from "./waiting.ts";
 
 export class Gateway {
 	/** connected, identified gateway sockets and their [shard id, shard count] */
 	private readonly sockets = new Map<WebSocket, [number, number]>();
+
+	/** The shard id of each open, identified socket (a shard connected twice is listed twice). */
+	connectedShards(): number[] {
+		return [...this.sockets.values()].map(([shard]) => shard).sort();
+	}
 	private seq = 0;
 	/** dispatchSoon's events, not sent yet */
 	private pendingDispatches: [string, unknown][] = [];
@@ -18,6 +23,7 @@ export class Gateway {
 	constructor(
 		private readonly fake: FakeDiscord,
 		private readonly handling: MessageHandling,
+		private readonly events: EventHandling,
 	) {}
 
 	/** Drops every gateway connection, as a network failure would; the shards reconnect. */
@@ -43,6 +49,11 @@ export class Gateway {
 	dispatch(t: string, d: unknown): void {
 		this.flushDispatches();
 		this.dispatchNow(t, d);
+	}
+
+	/** Sends the events dispatchSoon holds now. */
+	flush(): void {
+		this.flushDispatches();
 	}
 
 	/** Whether a MESSAGE_CREATE in the channel is waiting to go out (dispatchSoon). */
@@ -84,7 +95,7 @@ export class Gateway {
 		if (delivered && t === "MESSAGE_CREATE") {
 			const { channel_id, id } = d as { channel_id: string; id: string };
 			this.handling.delivered(channel_id, id);
-		}
+		} else if (delivered) this.events.delivered(payload.s);
 	}
 
 	/** A shard connected. */

@@ -8,15 +8,7 @@ export const ticTacToeCommand: GameCommand = {
 		path: "/help/fun/tictactoe",
 		description:
 			"Start a game of tic tac toe against another member. Get three in a row (across, down or diagonally) to win; a full board with no three in a row is a tie. The text command also answers to ttt and tic tac toe.",
-		examples: [
-			{
-				in: "tictactoe",
-				out: "{Bold|Tic Tac Toe}\n{Atmention|alice} wants to play. Anyone can join. (with Join and Cancel buttons)",
-			},
-			{
-				custom: "After a win:\n{ExampleBotMessage|{Atmention|alice} won! (Three in a row). Players: X {Atmention|alice}, O {Atmention|bob}}",
-			},
-		],
+		examples: ["tictactoe"],
 	},
 	aliases: [
 		"knots and crosses",

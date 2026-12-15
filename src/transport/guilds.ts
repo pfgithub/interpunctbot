@@ -28,16 +28,22 @@ import {
 	highestFirst,
 	type Positioned,
 } from "../lib/role-order";
-import type { ChannelId, GuildId, RoleId, UserId } from "../lib/snowflake";
+import {
+	everyoneRole,
+	type ChannelId,
+	type GuildId,
+	type RoleId,
+	type UserId,
+} from "../lib/snowflake";
 
 export type GuildEvents = {
 	/** The bot was added to a guild (a GUILD_CREATE for a guild its shard didn't have). */
-	joined(guildId: string, memberCount: number | undefined): void;
+	joined(guildId: GuildId, memberCount: number | undefined): void;
 	/**
 	 * The bot was removed from a guild: GUILD_DELETE without `unavailable`, or a guild its
 	 * shard had that a fresh READY lacks.
 	 */
-	left(guildId: string): void;
+	left(guildId: GuildId): void;
 };
 
 const ALL_PERMISSIONS = Object.values(PermissionFlagsBits).reduce(
@@ -71,26 +77,26 @@ type Guild = {
 	shard: number;
 	available: boolean;
 	name?: string;
-	ownerId?: string;
-	systemChannelId?: string | null;
+	ownerId?: UserId;
+	systemChannelId?: ChannelId | null;
 	memberCount?: number;
-	roles: Map<string, Role>;
+	roles: Map<RoleId, Role>;
 	/** the bot's own roles (without @everyone) */
-	botRoles: string[];
-	channels: Set<string>;
+	botRoles: RoleId[];
+	channels: Set<ChannelId>;
 	/** custom emoji ids (only ids: commands fetch the rest when they need it) */
 	emojis: Set<string>;
 };
 type ChannelInfo = {
-	guildId: string;
+	guildId: GuildId;
 	type: number;
 	name?: string;
 	/** only stored when set */
 	topic?: string;
 };
 type Channel =
-	| (ChannelInfo & { overwrites: Overwrite[]; categoryId?: string })
-	| (ChannelInfo & { parentId: string });
+	| (ChannelInfo & { overwrites: Overwrite[]; categoryId?: ChannelId })
+	| (ChannelInfo & { parentId: ChannelId });
 
 /**
  * What GuildState knows about a channel (or thread). The views and getters give ids of
@@ -143,9 +149,9 @@ function setGuildFields(
 	data: Pick<APIGuild, "name" | "owner_id" | "system_channel_id" | "roles">,
 ): void {
 	g.name = data.name;
-	g.ownerId = data.owner_id;
-	g.systemChannelId = data.system_channel_id;
-	g.roles = new Map(data.roles.map((r) => [r.id, roleOf(r)]));
+	g.ownerId = data.owner_id as UserId;
+	g.systemChannelId = data.system_channel_id as ChannelId | null;
+	g.roles = new Map(data.roles.map((r) => [r.id as RoleId, roleOf(r)]));
 }
 function roleOf(r: APIRole): Role {
 	return {
@@ -169,9 +175,10 @@ function overwritesOf(list: APIOverwrite[] | undefined): Overwrite[] {
 }
 
 export class GuildState {
-	private guilds = new Map<string, Guild>();
-	private channels = new Map<string, Channel>();
-	private botId?: string;
+	// the gateway's ids enter the bot here: the handlers brand them (src/lib/snowflake.ts)
+	private guilds = new Map<GuildId, Guild>();
+	private channels = new Map<ChannelId, Channel>();
+	private botId?: UserId;
 	private appId?: string;
 
 	/** What joins and removals trigger (listen): src/bot/app.ts's, once the bot starts. */
@@ -197,22 +204,23 @@ export class GuildState {
 			this.guildCreated(shardId, data);
 		});
 		core.on(E.GuildUpdate, ({ data }) => {
-			const g = this.guilds.get(data.id);
+			const g = this.guilds.get(data.id as GuildId);
 			if (g) setGuildFields(g, data);
 		});
 		core.on(E.GuildEmojisUpdate, ({ data }) => {
-			const g = this.guilds.get(data.guild_id);
+			const g = this.guilds.get(data.guild_id as GuildId);
 			if (g) g.emojis = emojiIds(data.emojis);
 		});
 		core.on(E.GuildDelete, ({ data }) => {
+			const id = data.id as GuildId;
 			if (data.unavailable) {
-				const g = this.guilds.get(data.id);
+				const g = this.guilds.get(id);
 				if (g) g.available = false;
 				return;
 			}
-			if (!this.guilds.has(data.id)) return;
-			this.forget(data.id);
-			for (const l of this.listeners) l.left(data.id);
+			if (!this.guilds.has(id)) return;
+			this.forget(id);
+			for (const l of this.listeners) l.left(id);
 		});
 	}
 
@@ -222,17 +230,17 @@ export class GuildState {
 	 * GUILD_DELETE for that): a removal. READY lists unavailable guilds too.
 	 */
 	private ready(shardId: number, data: GatewayReadyDispatchData): void {
-		this.botId = data.user.id;
+		this.botId = data.user.id as UserId;
 		this.appId = data.application.id;
-		const listed = new Set(data.guilds.map((g) => g.id));
-		const gone: string[] = [];
+		const listed = new Set(data.guilds.map((g) => g.id as GuildId));
+		const gone: GuildId[] = [];
 		for (const [id, g] of this.guilds)
 			if (g.shard === shardId) {
 				this.forget(id);
 				if (!listed.has(id)) gone.push(id);
 			}
-		for (const g of data.guilds)
-			this.guilds.set(g.id, emptyGuild(shardId, false));
+		for (const id of listed)
+			this.guilds.set(id, emptyGuild(shardId, false));
 		for (const id of gone) for (const l of this.listeners) l.left(id);
 	}
 
@@ -241,20 +249,20 @@ export class GuildState {
 		shardId: number,
 		data: GatewayGuildCreateDispatchData,
 	): void {
-		const known = this.guilds.has(data.id);
-		if (known) this.forget(data.id);
+		const id = data.id as GuildId;
+		const known = this.guilds.has(id);
+		if (known) this.forget(id);
 		const g = emptyGuild(shardId, true);
 		setGuildFields(g, data);
 		g.memberCount = data.member_count;
 		g.emojis = emojiIds(data.emojis);
 		const me = data.members?.find((m) => m.user?.id === this.botId);
-		if (me) g.botRoles = me.roles;
-		this.guilds.set(data.id, g);
-		for (const c of data.channels ?? []) this.setChannel(data.id, c);
-		for (const t of data.threads ?? []) this.setChannel(data.id, t);
+		if (me) g.botRoles = me.roles as RoleId[];
+		this.guilds.set(id, g);
+		for (const c of data.channels ?? []) this.setChannel(id, c);
+		for (const t of data.threads ?? []) this.setChannel(id, t);
 		if (!known)
-			for (const l of this.listeners)
-				l.joined(data.id, data.member_count);
+			for (const l of this.listeners) l.joined(id, data.member_count);
 	}
 
 	/** Roles, the member count, and the bot's own roles. */
@@ -266,25 +274,27 @@ export class GuildState {
 			data: { guild_id: string; role: APIRole };
 		}) =>
 			this.guilds
-				.get(data.guild_id)
-				?.roles.set(data.role.id, roleOf(data.role));
+				.get(data.guild_id as GuildId)
+				?.roles.set(data.role.id as RoleId, roleOf(data.role));
 		core.on(E.GuildRoleCreate, setRole);
 		core.on(E.GuildRoleUpdate, setRole);
 		core.on(E.GuildRoleDelete, ({ data }) => {
-			this.guilds.get(data.guild_id)?.roles.delete(data.role_id);
+			this.guilds
+				.get(data.guild_id as GuildId)
+				?.roles.delete(data.role_id as RoleId);
 		});
 		core.on(E.GuildMemberAdd, ({ data }) => {
-			const g = this.guilds.get(data.guild_id);
+			const g = this.guilds.get(data.guild_id as GuildId);
 			if (g?.memberCount !== undefined) g.memberCount++;
 		});
 		core.on(E.GuildMemberRemove, ({ data }) => {
-			const g = this.guilds.get(data.guild_id);
+			const g = this.guilds.get(data.guild_id as GuildId);
 			if (g?.memberCount !== undefined) g.memberCount--;
 		});
 		core.on(E.GuildMemberUpdate, ({ data }) => {
 			if (data.user.id !== this.botId) return;
-			const g = this.guilds.get(data.guild_id);
-			if (g) g.botRoles = data.roles;
+			const g = this.guilds.get(data.guild_id as GuildId);
+			if (g) g.botRoles = data.roles as RoleId[];
 		});
 	}
 
@@ -296,46 +306,53 @@ export class GuildState {
 		}: {
 			data: ChannelPayload & { guild_id?: string };
 		}) => {
-			if (data.guild_id) this.setChannel(data.guild_id, data);
+			if (data.guild_id) this.setChannel(data.guild_id as GuildId, data);
 		};
 		core.on(E.ChannelCreate, setFromEvent);
 		core.on(E.ChannelUpdate, setFromEvent);
 		core.on(E.ThreadCreate, setFromEvent);
 		core.on(E.ThreadUpdate, setFromEvent);
-		core.on(E.ChannelDelete, ({ data }) => this.deleteChannel(data.id));
-		core.on(E.ThreadDelete, ({ data }) => this.deleteChannel(data.id));
+		core.on(E.ChannelDelete, ({ data }) =>
+			this.deleteChannel(data.id as ChannelId),
+		);
+		core.on(E.ThreadDelete, ({ data }) =>
+			this.deleteChannel(data.id as ChannelId),
+		);
 		core.on(E.ThreadListSync, ({ data }) => {
-			for (const t of data.threads) this.setChannel(data.guild_id, t);
+			for (const t of data.threads)
+				this.setChannel(data.guild_id as GuildId, t);
 		});
 	}
 
-	private forget(guildId: string): void {
+	private forget(guildId: GuildId): void {
 		const g = this.guilds.get(guildId);
 		if (!g) return;
 		for (const c of g.channels) this.channels.delete(c);
 		this.guilds.delete(guildId);
 	}
 
-	private setChannel(guildId: string, c: ChannelPayload): void {
+	private setChannel(guildId: GuildId, c: ChannelPayload): void {
 		const g = this.guilds.get(guildId);
 		if (!g) return;
+		const id = c.id as ChannelId;
+		const parent = (c.parent_id ?? undefined) as ChannelId | undefined;
 		const info: ChannelInfo = { guildId, type: c.type };
 		if (c.name != null) info.name = c.name;
 		if (c.topic) info.topic = c.topic;
 		this.channels.set(
-			c.id,
-			THREAD_TYPES.has(c.type) && c.parent_id
-				? { ...info, parentId: c.parent_id }
+			id,
+			THREAD_TYPES.has(c.type) && parent
+				? { ...info, parentId: parent }
 				: {
 						...info,
 						overwrites: overwritesOf(c.permission_overwrites),
-						...(c.parent_id ? { categoryId: c.parent_id } : {}),
+						...(parent ? { categoryId: parent } : {}),
 					},
 		);
-		g.channels.add(c.id);
+		g.channels.add(id);
 	}
 
-	private deleteChannel(id: string): void {
+	private deleteChannel(id: ChannelId): void {
 		const c = this.channels.get(id);
 		if (!c) return;
 		this.channels.delete(id);
@@ -346,13 +363,13 @@ export class GuildState {
 		return this.guilds.size;
 	}
 
-	has(guildId: string): boolean {
+	has(guildId: GuildId): boolean {
 		return this.guilds.has(guildId);
 	}
 
 	/** The bot's own user id, once a shard is ready. */
 	get botUserId(): UserId | undefined {
-		return this.botId as UserId | undefined;
+		return this.botId;
 	}
 
 	/** The bot's application id (READY's), once a shard is ready. */
@@ -361,18 +378,18 @@ export class GuildState {
 	}
 
 	/** The guild's name, if the guild is known. */
-	guildName(guildId: string): string | undefined {
+	guildName(guildId: GuildId): string | undefined {
 		return this.guilds.get(guildId)?.name;
 	}
 
 	/** The server's owner; undefined if the guild isn't known. */
-	ownerId(guildId: string): UserId | undefined {
+	ownerId(guildId: GuildId): UserId | undefined {
 		const g = this.guilds.get(guildId);
-		return g && g.available ? (g.ownerId as UserId | undefined) : undefined;
+		return g && g.available ? g.ownerId : undefined;
 	}
 
 	/** How many members the guild has, as the gateway counts them; undefined if not known. */
-	memberCount(guildId: string): number | undefined {
+	memberCount(guildId: GuildId): number | undefined {
 		return this.guilds.get(guildId)?.memberCount;
 	}
 
@@ -388,96 +405,90 @@ export class GuildState {
 	}
 
 	/** A role of a guild, or undefined if either isn't known. */
-	role(guildId: string, roleId: string): RoleView | undefined {
+	role(guildId: GuildId, roleId: RoleId): RoleView | undefined {
 		const r = this.guilds.get(guildId)?.roles.get(roleId);
-		return r && { id: roleId as RoleId, ...r };
+		return r && { id: roleId, ...r };
 	}
 
 	/** The roles of a guild (@everyone included); empty if the guild isn't known. */
-	roles(guildId: string): RoleView[] {
+	roles(guildId: GuildId): RoleView[] {
 		const g = this.guilds.get(guildId);
-		return g
-			? [...g.roles].map(([id, r]) => ({ id: id as RoleId, ...r }))
-			: [];
+		return g ? [...g.roles].map(([id, r]) => ({ id, ...r })) : [];
 	}
 
 	/** The guild's custom emoji ids (none if the guild isn't known). */
-	emojiIds(guildId: string): string[] {
+	emojiIds(guildId: GuildId): string[] {
 		return [...(this.guilds.get(guildId)?.emojis ?? [])];
 	}
 
 	/** Whether the guild has this custom emoji (false if the guild isn't known). */
-	hasEmoji(guildId: string, emojiId: string): boolean {
+	hasEmoji(guildId: GuildId, emojiId: string): boolean {
 		return this.guilds.get(guildId)?.emojis.has(emojiId) ?? false;
 	}
 
 	/** The gateway shard the guild is on. */
-	shardOf(guildId: string): number | undefined {
+	shardOf(guildId: GuildId): number | undefined {
 		return this.guilds.get(guildId)?.shard;
 	}
 
 	/** A channel or thread of a guild the bot is in. */
-	channel(channelId: string): ChannelView | undefined {
+	channel(channelId: ChannelId): ChannelView | undefined {
 		const c = this.channels.get(channelId);
 		if (!c) return undefined;
 		return {
-			id: channelId as ChannelId,
-			guildId: c.guildId as GuildId,
+			id: channelId,
+			guildId: c.guildId,
 			type: c.type,
 			name: c.name,
 			topic: c.topic,
-			parentId: "parentId" in c ? (c.parentId as ChannelId) : undefined,
-			categoryId:
-				"categoryId" in c
-					? (c.categoryId as ChannelId | undefined)
-					: undefined,
+			parentId: "parentId" in c ? c.parentId : undefined,
+			categoryId: "categoryId" in c ? c.categoryId : undefined,
 		};
 	}
 
 	/** A guild's channels and threads; empty if the guild isn't known. */
-	guildChannels(guildId: string): ChannelView[] {
+	guildChannels(guildId: GuildId): ChannelView[] {
 		const g = this.guilds.get(guildId);
 		return g ? [...g.channels].flatMap((id) => this.channel(id) ?? []) : [];
 	}
 
 	/** A channel's permission overwrites in Discord's order; undefined for a thread or an unknown channel. */
-	overwrites(channelId: string): readonly Overwrite[] | undefined {
+	overwrites(channelId: ChannelId): readonly Overwrite[] | undefined {
 		const c = this.channels.get(channelId);
 		return c && "overwrites" in c ? c.overwrites : undefined;
 	}
 
 	/** The guild's system channel (welcome messages' {SystemMessagesChannel}), if any. */
-	systemChannel(guildId: string): ChannelId | null | undefined {
-		return this.guilds.get(guildId)?.systemChannelId as
-			ChannelId | null | undefined;
+	systemChannel(guildId: GuildId): ChannelId | null | undefined {
+		return this.guilds.get(guildId)?.systemChannelId;
 	}
 
 	/** The channel's type, or undefined if it isn't a channel of a guild the bot is in. */
-	channelType(channelId: string): number | undefined {
+	channelType(channelId: ChannelId): number | undefined {
 		return this.channels.get(channelId)?.type;
 	}
 
 	/** The guild a channel belongs to. */
-	channelGuild(channelId: string): GuildId | undefined {
-		return this.channels.get(channelId)?.guildId as GuildId | undefined;
+	channelGuild(channelId: ChannelId): GuildId | undefined {
+		return this.channels.get(channelId)?.guildId;
 	}
 
 	/** The bot's own roles in a guild, or undefined if it doesn't know them. */
-	botRoles(guildId: string): RoleId[] | undefined {
+	botRoles(guildId: GuildId): RoleId[] | undefined {
 		const g = this.guilds.get(guildId);
-		return g && g.available ? (g.botRoles as RoleId[]) : undefined;
+		return g && g.available ? g.botRoles : undefined;
 	}
 
 	/** Guild-wide permissions (no channel overwrites). undefined: guild unknown. */
 	guildPermissions(
-		guildId: string,
-		userId: string,
-		roles: readonly string[],
+		guildId: GuildId,
+		userId: UserId,
+		roles: readonly RoleId[],
 	): bigint | undefined {
 		const g = this.guilds.get(guildId);
 		if (!g || !g.available) return undefined;
 		if (userId === g.ownerId) return ALL_PERMISSIONS;
-		let perms = g.roles.get(guildId)?.permissions ?? 0n; // @everyone
+		let perms = g.roles.get(everyoneRole(guildId))?.permissions ?? 0n;
 		for (const r of roles) perms |= g.roles.get(r)?.permissions ?? 0n;
 		if (perms & PermissionFlagsBits.Administrator) return ALL_PERMISSIONS;
 		return perms;
@@ -491,10 +502,10 @@ export class GuildState {
 	 * or guild isn't known.
 	 */
 	permissionsFor(
-		guildId: string,
-		channelId: string,
-		userId: string,
-		roles: readonly string[],
+		guildId: GuildId,
+		channelId: ChannelId,
+		userId: UserId,
+		roles: readonly RoleId[],
 	): bigint | undefined {
 		let c = this.channels.get(channelId);
 		if (c && "parentId" in c) c = this.channels.get(c.parentId);
@@ -510,7 +521,8 @@ export class GuildState {
 			if (
 				o.type === OverwriteType.Role &&
 				o.id !== c.guildId &&
-				roles.includes(o.id)
+				// a role overwrite's id is a role's
+				roles.includes(o.id as RoleId)
 			) {
 				allow |= o.allow;
 				deny |= o.deny;
@@ -525,14 +537,14 @@ export class GuildState {
 	}
 
 	/** The bot's own guild-wide permissions (no channel overwrites); undefined: unknown. */
-	botGuildPermissions(guildId: string): bigint | undefined {
+	botGuildPermissions(guildId: GuildId): bigint | undefined {
 		const roles = this.botRoles(guildId);
 		if (!roles || !this.botId) return undefined;
 		return this.guildPermissions(guildId, this.botId, roles);
 	}
 
 	/** The bot's own permissions in a channel. */
-	botPermissionsFor(channelId: string): bigint | undefined {
+	botPermissionsFor(channelId: ChannelId): bigint | undefined {
 		const guildId = this.channelGuild(channelId);
 		if (!guildId || !this.botId) return undefined;
 		const roles = this.botRoles(guildId);
@@ -546,9 +558,9 @@ export class GuildState {
 	 * (ties go to the lower id, as Discord sorts them).
 	 */
 	botOutranks(
-		guildId: string,
-		userId: string,
-		roles: readonly string[],
+		guildId: GuildId,
+		userId: UserId,
+		roles: readonly RoleId[],
 	): boolean | undefined {
 		const g = this.guilds.get(guildId);
 		if (!g || !g.available || !this.botId) return undefined;
@@ -557,9 +569,9 @@ export class GuildState {
 		// @everyone is everyone's lowest role; roles the guild doesn't have don't count
 		const everyone = {
 			id: guildId,
-			position: g.roles.get(guildId)?.position ?? 0,
+			position: g.roles.get(everyoneRole(guildId))?.position ?? 0,
 		};
-		const highest = (ids: readonly string[]): Positioned =>
+		const highest = (ids: readonly RoleId[]): Positioned =>
 			// the list starts with @everyone
 			highestFirst([
 				everyone,

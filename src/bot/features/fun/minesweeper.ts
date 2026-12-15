@@ -104,15 +104,7 @@ export const minesweeper: Command = command({
 - flag or group
 
 Big boards can be too long for one message and fail.`,
-		examples: [
-			{
-				in: "minesweeper 3x3 0%",
-				out: `{Blockquote|⬜⬜⬜
-⬜⬜⬜
-⬜⬜⬜}
-{Bold|3}x{Bold|3} \\| theme: {Bold|emojis} \\| difficulty: {Bold|custom} (0%) \\| 0 mines`,
-			},
-		],
+		examples: ["minesweeper 3x3 0%"],
 	},
 	args: {
 		options: arg.words({

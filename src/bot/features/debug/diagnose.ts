@@ -21,11 +21,7 @@ export const diagnose = command({
 			"Show this server's ID and where to get help with inter·punct's setup.",
 		extendedDescription:
 			"Anyone can use it, and everyone in the channel sees the reply. If the server has autodelete rules or tickets, the reply also says where to get help with them. Give the server ID when you ask for help on the support server. There is no text form.",
-		examples: [
-			{
-				custom: "{ExampleUserMessageNoPfx|/diagnose}\n{ExampleBotMessage|**Diagnostics**\nServer ID: `123456789012345678` (shard id 0)\n\n**Tickets**\n`/ticket` says whether tickets work and what's missing.\n\n**Support server**\nIf you need help with the bot, ask on the support server: <https://interpunct.info/support>}",
-			},
-		],
+		examples: [],
 	},
 	args: {},
 	requires: { guild: true },

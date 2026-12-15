@@ -39,7 +39,7 @@ import { optional } from "../../lib/optional";
 
 type ButtonStyle = "primary" | "secondary" | "success" | "danger";
 /** A plain message's components have custom_ids; an element's may carry its messages. */
-type Action<M> = [M] extends [never]
+export type Action<M> = [M] extends [never]
 	? { customId: string }
 	: { on: M } | { customId: string };
 
@@ -413,16 +413,14 @@ export function wireSelect(
 }
 
 /** A message's JSON as Discord takes it. */
-export type WireMessage = {
-	content: string;
-	allowed_mentions: d.APIAllowedMentions;
+export type WireMessage = Required<
+	Pick<d.RESTPostAPIChannelMessageJSONBody, "content" | "allowed_mentions">
+> & {
 	components: d.APIActionRowComponent<d.APIComponentInMessageActionRow>[];
-	embeds?: d.APIEmbed[];
-	attachments?: { id: number; filename: string; description?: string }[];
-	poll?: d.RESTAPIPoll;
-	flags?: number;
-	message_reference?: { message_id: string; fail_if_not_exists: boolean };
-};
+} & Pick<
+		d.RESTPostAPIChannelMessageJSONBody,
+		"embeds" | "attachments" | "poll" | "flags" | "message_reference"
+	>;
 
 /** The file name an upload is sent with (Discord's convention for spoilers). */
 function uploadName(f: Upload): string {

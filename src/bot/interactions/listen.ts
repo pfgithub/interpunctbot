@@ -15,10 +15,9 @@ export function listenForInteractions(bot: Deps): void {
 		bot.framework
 			.handleInteraction(
 				data,
-				() =>
-					new InteractionResponder(bot.rest, data, (channelId, m) =>
-						bot.sensitivePictures.sent(channelId, m),
-					),
+				new InteractionResponder(bot.rest, data, (channelId, m) =>
+					bot.sensitivePictures.sent(channelId, m),
+				),
 			)
 			.catch((e: unknown) => log.error("handler failed", { err: e }));
 	});

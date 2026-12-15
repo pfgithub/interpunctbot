@@ -17,12 +17,7 @@ export const needle = command({
 			"Find the one needle hidden among the spoiler-tagged haystacks.",
 		extendedDescription:
 			"Open the spoilers until you find the one that shows \\|\\|\\|\\|\\|.",
-		examples: [
-			{
-				in: "needle",
-				out: "Find the needle (\\|): (then 190 spoilers, one of them the needle)",
-			},
-		],
+		examples: ["needle"],
 	},
 	args: {},
 	requires: fun,
@@ -46,12 +41,7 @@ export const bubblewrap = command({
 		path: "/help/fun/bubblewrap",
 		description: "Post a sheet of bubble wrap to pop by opening spoilers.",
 		extendedDescription: "One of the 80 bubbles says Pöp.",
-		examples: [
-			{
-				in: "bubblewrap",
-				out: "10 rows of Pop spoilers to open",
-			},
-		],
+		examples: ["bubblewrap"],
 	},
 	args: {},
 	requires: fun,
