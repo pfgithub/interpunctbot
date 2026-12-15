@@ -192,7 +192,8 @@ export function startErrorReportRetention(): void {
 	const purge = () => {
 		purgeOldErrorReports()
 			.then((n) => {
-				if (n > 0) log.info(`[error] purged ${n} old error reports`);
+				if (n > 0)
+					log.info("[error] purged old reports", { reports: n });
 			})
 			.catch((e: unknown) =>
 				log.error("[error] failed to purge old error reports", {
@@ -202,5 +203,5 @@ export function startErrorReportRetention(): void {
 	};
 	purge();
 	purgeTimer = setInterval(purge, PURGE_INTERVAL_MS);
-	purgeTimer.unref?.();
+	purgeTimer.unref();
 }

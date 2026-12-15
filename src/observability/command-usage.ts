@@ -264,9 +264,10 @@ async function doFlush(): Promise<void> {
 		);
 		retentionDeleted("usage_daily", deleted);
 		if (deleted)
-			log.info(
-				`usage: deleted ${deleted} rows older than ${RETENTION_DAYS} days`,
-			);
+			log.info("usage: deleted old rows", {
+				rows: deleted,
+				older_than_days: RETENTION_DAYS,
+			});
 	}
 }
 

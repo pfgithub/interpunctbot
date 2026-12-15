@@ -80,13 +80,13 @@ const start = (index: number) => {
 	});
 	children.add(child);
 	live.set(index, child);
-	log.info(`Launched bot process ${index}/${count}`);
+	log.info("launched bot process", { bot_process: index, of: count });
 	child.on("message", (msg: BotToLauncher) => onChildMessage(index, msg));
 	child.on("exit", (code) => {
 		children.delete(child);
 		if (live.get(index) === child) live.delete(index);
 		if (stopping) return;
-		log.error("bot process exited", { process: index, code });
+		log.error("bot process exited", { bot_process: index, code });
 		setTimeout(() => {
 			if (!stopping) start(index);
 		}, 5000);

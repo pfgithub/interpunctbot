@@ -31,7 +31,7 @@ describe("error reports", () => {
 	}
 
 	it("reports not seen for 30 days are purged at startup", async () => {
-		await t.bot.waitForOutput(/purged 1 old error reports/);
+		await t.bot.waitForOutput(/\[error\] purged old reports reports=1/);
 		const rows = await t.bot.query<{ fingerprint: string }>(
 			"select fingerprint from error_reports where guild_id = '111'",
 		);

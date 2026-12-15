@@ -18,9 +18,11 @@ export function onShutdown(
 	const handler = (signal: NodeJS.Signals) => {
 		if (stopping) return;
 		stopping = true;
-		log.info(`${name}: ${signal}, stopping`);
+		log.info(`${name}: stopping`, { signal });
 		setTimeout(() => {
-			log.warn(`${name}: still stopping after ${timeoutMs} ms, exiting`);
+			log.warn(`${name}: still stopping at the deadline, exiting`, {
+				timeout_ms: timeoutMs,
+			});
 			process.exit(0);
 		}, timeoutMs).unref();
 		Promise.resolve()
