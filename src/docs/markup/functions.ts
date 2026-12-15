@@ -76,6 +76,21 @@ export type Renderers = {
 	[F in MarkupFunction]: (args: MarkupArg[]) => string;
 };
 
+/**
+ * `renderers`' answer to a call of `fn`; `unknown`'s for a function the table doesn't have
+ * (text that confirmMarkup didn't check).
+ */
+export function callRenderer(
+	renderers: Renderers,
+	fn: string,
+	args: MarkupArg[],
+	unknown: (args: MarkupArg[]) => string,
+): string {
+	return Object.hasOwn(renderers, fn)
+		? renderers[fn as MarkupFunction](args)
+		: unknown(args);
+}
+
 /** Throws if the markup is malformed, calls a function that doesn't exist, or calls one wrongly. */
 export function confirmMarkup(markup: string): void {
 	renderMarkup(markup, {

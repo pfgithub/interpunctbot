@@ -8,7 +8,7 @@ import { docsUrl, type RegisteredPage, type DocsRegistry } from "../registry";
 import { slashMentionMarkdown, slashPathWords } from "../../bot/slash-mentions";
 import { emoji as botEmoji } from "../../bot/app-emojis";
 import { renderMarkup, type MarkupArg } from "./parse";
-import { DOCS_EMOJIS, type Renderers } from "./functions";
+import { DOCS_EMOJIS, callRenderer, type Renderers } from "./functions";
 
 // Docs text has no zero-width space in "everyone" and "here": every message the bot sends
 // lists who it may ping in allowed_mentions (src/bot/framework/message.ts wireMentions),
@@ -137,8 +137,8 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 				return (
 					"- [" +
 					md(page.summaries.title) +
-					"](https://interpunct.info" +
-					page.path +
+					"](" +
+					docsUrl(page.path) +
 					"): " +
 					md(page.summaries.description) +
 					"\n"
@@ -155,7 +155,7 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 		LinkDocs: (args) => {
 			const page = docs.page(arg(args, 0).raw);
 			if (!page) return "Error :(";
-			return `[${md(page.summaries.title)}](https://interpunct.info${page.path})`;
+			return `[${md(page.summaries.title)}](${docsUrl(page.path)})`;
 		},
 		Link: (args) =>
 			"[" +
@@ -182,8 +182,7 @@ function usageLineMarkdown(
 		"[" +
 		md(page.summaries.description) +
 		"](" +
-		"https://interpunct.info" +
-		page.path +
+		docsUrl(page.path) +
 		")"
 	);
 }
@@ -257,10 +256,7 @@ function discord(docs: DocsRegistry, o: DiscordOpts): Renderers {
 function render(markup: string, renderers: Renderers): string {
 	const res = renderMarkup(markup, {
 		text: (raw) => safe(raw),
-		call: (fn, args) =>
-			Object.hasOwn(renderers, fn)
-				? renderers[fn as keyof Renderers](args)
-				: unknownFunction(),
+		call: (fn, args) => callRenderer(renderers, fn, args, unknownFunction),
 	});
 	return res.safe.replace(/\n\n+/g, "\n\n");
 }

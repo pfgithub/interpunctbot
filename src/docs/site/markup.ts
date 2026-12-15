@@ -7,7 +7,7 @@ import { slashPathWords } from "../../bot/slash-mentions";
 import { slashDocsPath } from "../markup/discord";
 import { slashPlainText } from "../markup/plain";
 import { renderMarkup, type MarkupArg } from "../markup/parse";
-import type { Renderers } from "../markup/functions";
+import { callRenderer, type Renderers } from "../markup/functions";
 import {
 	EMOJI,
 	GT,
@@ -47,13 +47,12 @@ export class SiteMarkup {
 		return renderMarkup(markup, {
 			// a literal < or > stays text: a marker that becomes &lt; / &gt;
 			text: (text) => text.replace(/</g, LT).replace(/>/g, GT),
-			call: (fn, args) => {
-				if (!Object.hasOwn(this.renderers, fn))
+			call: (fn, args) =>
+				callRenderer(this.renderers, fn, args, () => {
 					throw new Error(
 						"sitegen: unknown docs function {" + fn + "}",
 					);
-				return this.renderers[fn as keyof Renderers](args);
-			},
+				}),
 		}).safe;
 	}
 
@@ -194,9 +193,6 @@ const siteText: Renderers = {
 export function markupToSiteText(markup: string): string {
 	return renderMarkup(markup, {
 		text: (text) => text,
-		call: (fn, args) =>
-			Object.hasOwn(siteText, fn)
-				? siteText[fn as keyof Renderers](args)
-				: joined(args),
+		call: (fn, args) => callRenderer(siteText, fn, args, joined),
 	}).raw;
 }

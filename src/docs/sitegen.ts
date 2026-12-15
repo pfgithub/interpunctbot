@@ -4,7 +4,7 @@
 
 import { promises as fs } from "fs";
 import path from "path";
-import type { DocsRegistry } from "./registry";
+import { NOT_FOUND_PAGE, type DocsRegistry } from "./registry";
 import type { SlashCommandList } from "../bot/slash-commands";
 import { helpDrift } from "./drift";
 import { markupToMarkdown } from "./markup/discord";
@@ -15,7 +15,6 @@ import { HelpIndex } from "./help-index";
 import { finishText, siteUrl } from "./site/html";
 import { SiteMarkup } from "./site/markup";
 import {
-	SKIP,
 	slashReferencePage,
 	commandSitePage,
 	fileFor,
@@ -53,7 +52,7 @@ export async function generateSite(
 	// hidden pages (owner and debug commands) are only for help
 	// in Discord: a link to one from a page that is generated is a broken link
 	const paths = [...docs.pages()]
-		.filter((page) => !SKIP.has(page.path) && !page.hidden)
+		.filter((page) => page.path !== NOT_FOUND_PAGE && !page.hidden)
 		.map((page) => page.path)
 		.sort();
 	const pages: Page[] = [];

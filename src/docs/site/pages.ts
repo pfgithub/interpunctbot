@@ -151,8 +151,6 @@ export function slashReferencePage(slashCommands: SlashCommandList): string {
 	);
 }
 
-export const SKIP = new Set(["/404"]);
-
 export function fileFor(docsPath: string, all: string[]): string {
 	if (docsPath === "/index") return "index.md";
 	const isParent = all.some((p) => p.startsWith(docsPath + "/"));

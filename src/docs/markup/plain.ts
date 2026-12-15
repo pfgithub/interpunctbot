@@ -5,7 +5,7 @@ import type { DocsRegistry } from "../registry";
 import { slashFormOfPlain } from "../slash-forms";
 import { slashPathWords } from "../../bot/slash-mentions";
 import { renderMarkup, type MarkupArg } from "./parse";
-import type { Renderers } from "./functions";
+import { callRenderer, type Renderers } from "./functions";
 
 /** Every argument's text, one after the other. */
 const joined = (args: MarkupArg[]) => args.map((x) => x.raw).join(" ");
@@ -52,10 +52,7 @@ export function markupToPlain(
 	};
 	const res = renderMarkup(markup, {
 		text: (raw) => raw,
-		call: (fn, args) =>
-			Object.hasOwn(plain, fn)
-				? plain[fn as keyof Renderers](args)
-				: joined(args),
+		call: (fn, args) => callRenderer(plain, fn, args, joined),
 	});
 	return res.raw.replace(/\s+/g, " ").trim();
 }

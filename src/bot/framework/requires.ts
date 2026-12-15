@@ -71,6 +71,13 @@ const PERMISSIONS: {
 	ban_members: { bit: P.BanMembers, name: "Ban Members" },
 };
 
+/** A runner or bot permission's bit (Discord's permission flag). */
+export function permissionBit(
+	perm: Exclude<RunnerPerm, "bot_owner"> | BotPerm,
+): bigint {
+	return PERMISSIONS[perm].bit;
+}
+
 /** What a command's help page says it needs: the runner's permissions, then the bot's. */
 export function requirementsInWords(req: Requires): string[] {
 	const words: string[] = [];

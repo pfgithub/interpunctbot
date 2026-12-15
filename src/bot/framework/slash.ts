@@ -3,7 +3,7 @@
 
 import * as d from "discord-api-types/v10";
 import type { Command } from "./command";
-import type { RunnerPerm } from "./requires";
+import { permissionBit } from "./requires";
 import type { FeatureRegistry } from "./feature";
 import { truncate } from "../../lib/text";
 
@@ -41,17 +41,6 @@ function installFields(cmd: Command) {
 		: {};
 }
 
-const SEE: {
-	[key in Exclude<RunnerPerm, "bot_owner">]: bigint;
-} = {
-	manage_server: d.PermissionFlagsBits.ManageGuild,
-	manage_channels: d.PermissionFlagsBits.ManageChannels,
-	manage_emoji: d.PermissionFlagsBits.ManageGuildExpressions,
-	manage_messages: d.PermissionFlagsBits.ManageMessages,
-	manage_messages_here: d.PermissionFlagsBits.ManageMessages,
-	ban_members: d.PermissionFlagsBits.BanMembers,
-};
-
 /**
  * DF1: the permissions the slash command's `requires.runner` asks for, so members who
  * can't use it don't see it; null for everyone.
@@ -63,7 +52,7 @@ function seenBy(cmd: Command): string | null {
 	let bits = 0n;
 	for (const perm of runner) {
 		if (perm === "bot_owner") return null;
-		bits |= SEE[perm];
+		bits |= permissionBit(perm);
 	}
 	return bits.toString();
 }
