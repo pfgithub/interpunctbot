@@ -33,7 +33,12 @@ export { element, onlyFor } from "./elements";
 export type { Element, Update } from "./elements";
 export { UserError } from "./errors";
 // the markers and the internal-error texts, for the style samples (features/styles)
-export { internalErrorText, MARKERS, createErrorCode } from "./errors";
+export {
+	internalErrorText,
+	MARKERS,
+	createErrorCode,
+	refusedForPermission,
+} from "./errors";
 export { emoji, hasEmoji } from "../app-emojis";
 export type { DocsPage, Feature } from "./feature";
 export type { Field, Input } from "./input";

@@ -28,8 +28,13 @@ import { addAutobanWords, loadAutobanWords, saveAutobanWords } from "./storage";
 import { botCanBan } from "./join";
 import { plural } from "../../../lib/text";
 
-type State = { words: string[] };
-type Msg = { t: "add" } | { t: "remove"; values: string[] } | { t: "settings" };
+/** `page`: which 25 words the Remove words menu lists (unset: the first). */
+type State = { words: string[]; page?: number };
+type Msg =
+	| { t: "add" }
+	| { t: "remove"; values: string[] }
+	| { t: "page"; page: number }
+	| { t: "settings" };
 
 const requires: InServer = {
 	guild: true,
@@ -43,6 +48,10 @@ const code = (s: string) => "`" + escapeNoPings(s).replace(/`/g, "ˋ") + "`";
 
 function render(state: State, ctx: GuildCtx) {
 	const { words } = state;
+	const pages = Math.max(1, Math.ceil(words.length / MENU_MAX));
+	const page = Math.min(state.page ?? 0, pages - 1);
+	const first = page * MENU_MAX;
+	const listed = words.slice(first, first + MENU_MAX);
 	const cantBan =
 		words.length > 0 && botCanBan(ctx.guilds, ctx.guild.id) === false;
 	return layout<Msg>([
@@ -74,16 +83,37 @@ function render(state: State, ctx: GuildCtx) {
 						row<Msg>(
 							select({
 								placeholder: "Remove words",
-								max: Math.min(words.length, MENU_MAX),
-								options: words
-									.slice(0, MENU_MAX)
-									.map((w, i) => ({
-										label: w.slice(0, 100),
-										value: String(i),
-									})),
+								max: listed.length,
+								options: listed.map((w, i) => ({
+									label: w.slice(0, 100),
+									value: String(first + i),
+								})),
 								on: { t: "remove", values: [] },
 							}),
 						),
+						...(pages > 1
+							? [
+									row<Msg>(
+										button({
+											label: "Previous",
+											emoji: "◀️",
+											disabled: page === 0,
+											on: { t: "page", page: page - 1 },
+										}),
+										button({
+											label: `Words ${first + 1}–${first + listed.length} of ${words.length}`,
+											disabled: true,
+											on: { t: "page", page },
+										}),
+										button({
+											label: "Next",
+											emoji: "▶️",
+											disabled: page === pages - 1,
+											on: { t: "page", page: page + 1 },
+										}),
+									),
+								]
+							: []),
 					]
 				: []),
 		]),
@@ -121,9 +151,15 @@ export const autobanPanel = element<State, Msg, InServer>({
 	kind: "AUTOBAN",
 	openedBy: { slash: "autoban", text: "autoban" },
 	requires,
-	encode: (msg) => [msg.t[0]!],
+	encode: (msg) => (msg.t === "page" ? ["p", String(msg.page)] : [msg.t[0]!]),
 	decode([tag, ...values]) {
 		if (tag === "a") return { t: "add" };
+		if (tag === "p") {
+			const page = Number(values[0]);
+			return Number.isInteger(page) && page >= 0
+				? { t: "page", page }
+				: undefined;
+		}
 		if (tag === "r") return { t: "remove", values };
 		if (tag === "s") return { t: "settings" };
 		return undefined;
@@ -134,6 +170,8 @@ export const autobanPanel = element<State, Msg, InServer>({
 		switch (msg.t) {
 			case "settings":
 				return { response: await backToSettings(ctx) };
+			case "page":
+				return { state: { ...state, page: msg.page } };
 			case "remove": {
 				// the words as this message listed them, removed by what they say
 				const gone = new Set(
@@ -146,7 +184,7 @@ export const autobanPanel = element<State, Msg, InServer>({
 					(w) => !gone.has(w),
 				);
 				await saveAutobanWords(guildId, words);
-				return { state: { words } };
+				return { state: { words, page: state.page } };
 			}
 			case "add": {
 				if (!ctx.input?.fields.has("words")) return { modal: form };
