@@ -40,6 +40,10 @@ const MEMORY_THRESHOLD_MS = 60 * 1000;
 /** The scheduler checks the table at least this often (for rows other processes inserted). */
 const POLL_MS = 30 * 1000;
 const CLAIM_BATCH = 500;
+/** Rows canceled per statement (cancelDeletesInChannel). */
+const CANCEL_BATCH = 500;
+/** The overdue gauge counts events later than this. */
+const OVERDUE_MS = 5 * 60 * 1000;
 /** Events of a batch run at once; @discordjs/rest queues requests per rate-limit bucket on top. */
 const RUN_CONCURRENCY = 10;
 
@@ -179,9 +183,9 @@ export class TimedEvents {
 				);
 			})
 			.map((r) => r.id);
-		for (let i = 0; i < ids.length; i += 500) {
+		for (let i = 0; i < ids.length; i += CANCEL_BATCH) {
 			n += await eventsTable()
-				.whereIn("id", ids.slice(i, i + 500))
+				.whereIn("id", ids.slice(i, i + CANCEL_BATCH))
 				.whereRaw("completed = false")
 				.update({
 					completed: true,
@@ -475,7 +479,7 @@ async function purgeCompletedEvents(): Promise<number> {
 	);
 }
 
-/** Uncompleted events in the table (every process's), and those more than 5 minutes overdue. */
+/** Uncompleted events in the table (every process's), and those more than OVERDUE_MS late. */
 async function countPendingEvents(): Promise<{
 	pending: number;
 	overdue: number;
@@ -486,7 +490,7 @@ async function countPendingEvents(): Promise<{
 		.count({ n: "*" });
 	const [o] = await eventsTable()
 		.whereRaw("completed = false")
-		.where("due_at", "<", `${Date.now() - 5 * 60 * 1000}`)
+		.where("due_at", "<", `${Date.now() - OVERDUE_MS}`)
 		.count({ n: "*" });
 	return {
 		pending: Number((p as { n: unknown }).n),
