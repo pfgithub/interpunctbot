@@ -16,6 +16,7 @@ import fs from "fs";
 import path from "path";
 import { logger } from "./observability/log";
 import { env } from "./env";
+import { ownGet } from "./lib/safekeys";
 
 const log = logger("config");
 
@@ -33,7 +34,8 @@ type Config = {
 	reconcileRemovedGuilds: "on" | "dry-run" | "off";
 };
 
-export type ListingSite = "discord.bots.gg" | "top.gg";
+const LISTING_SITES = ["discord.bots.gg", "top.gg"] as const;
+export type ListingSite = (typeof LISTING_SITES)[number];
 
 type RawConfig = {
 	owner?: string;
@@ -78,8 +80,9 @@ function load(): Loaded {
 			err: e,
 		});
 	}
-	// a file that isn't JSON throws: the bot doesn't start on a broken config
-	const raw = (text ? JSON.parse(text) : {}) as RawConfig;
+	// a file that isn't JSON, or a key of the wrong type, throws: the bot doesn't start on a
+	// broken config
+	const raw = parseConfig(text ? (JSON.parse(text) as unknown) : {}, file);
 	loaded = {
 		config: {
 			owners: [...(raw.owner ? [raw.owner] : []), ...(raw.owners || [])],
@@ -93,6 +96,72 @@ function load(): Loaded {
 		listings: raw.listings ?? {},
 	};
 	return loaded;
+}
+
+/** What `check` found wrong: the key and what it should be. */
+class ConfigError extends Error {
+	constructor(file: string, key: string, wanted: string) {
+		super(`${file}: "${key}" must be ${wanted}`);
+		this.name = "ConfigError";
+	}
+}
+
+const isObject = (x: unknown): x is { [key: string]: unknown } =>
+	typeof x === "object" && x != null && !Array.isArray(x);
+
+/** The settings file's JSON, checked key by key (keys it doesn't know are ignored). */
+function parseConfig(json: unknown, file: string): RawConfig {
+	const wrong = (key: string, wanted: string): never => {
+		throw new ConfigError(file, key, wanted);
+	};
+	if (!isObject(json)) return wrong("(the file)", "a JSON object");
+	const v = json;
+	// null is as good as leaving the key out
+	const has = (key: string) => ownGet(v, key) != null;
+	const string = (key: string, value: unknown) =>
+		typeof value === "string" ? value : wrong(key, "a string");
+	const strings = (key: string, value: unknown) =>
+		Array.isArray(value) && value.every((x) => typeof x === "string")
+			? value
+			: wrong(key, "a list of strings");
+	const raw: RawConfig = {};
+	if (has("owner")) raw.owner = string("owner", v.owner);
+	if (has("owners")) raw.owners = strings("owners", v.owners);
+	if (has("testing")) {
+		const t = v.testing;
+		if (!isObject(t)) return wrong("testing", "an object");
+		const users = ownGet(t, "users");
+		raw.testing =
+			users === undefined
+				? {}
+				: { users: strings("testing.users", users) };
+	}
+	if (has("listings")) {
+		const l = v.listings;
+		if (!isObject(l)) return wrong("listings", "an object");
+		raw.listings = {};
+		for (const site of LISTING_SITES) {
+			const token = ownGet(l, site);
+			if (token !== undefined)
+				raw.listings[site] = string(`listings.${site}`, token);
+		}
+	}
+	if (has("syncSlashCommands")) {
+		if (typeof v.syncSlashCommands !== "boolean")
+			return wrong("syncSlashCommands", "true or false");
+		raw.syncSlashCommands = v.syncSlashCommands;
+	}
+	if (has("slashCommandServer"))
+		raw.slashCommandServer = string(
+			"slashCommandServer",
+			v.slashCommandServer,
+		);
+	if (has("reconcileRemovedGuilds"))
+		raw.reconcileRemovedGuilds = string(
+			"reconcileRemovedGuilds",
+			v.reconcileRemovedGuilds,
+		);
+	return raw;
 }
 
 function readCredential(name: string): string | undefined {

@@ -123,7 +123,7 @@ describe("misc commands", () => {
 				[
 				  "<@<user:owner>>, <:error:0> The command \`ip!channels spacing\` has been removed as part of inter·punct bot version 3.0.
 
-				Unfortunately, discord has removed the ability for bots to put spaces in channel names.	
+				Unfortunately, discord has removed the ability for bots to put spaces in channel names.
 				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 				]
 			`);
@@ -132,7 +132,7 @@ describe("misc commands", () => {
 				[
 				  "<@<user:owner>>, <:error:0> The command \`ip!settings permreplacements\` has been removed as part of inter·punct bot version 3.0.
 
-				Permreplacements were never tested and probably didn't work.	
+				Permreplacements were never tested and probably didn't work.
 				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 				]
 			`);
@@ -141,7 +141,7 @@ describe("misc commands", () => {
 				[
 				  "<@<user:owner>>, <:error:0> The command \`ip!vote\` has been removed.
 
-				Discord has built-in polls now: use the + button next to the message box, then Create Poll.	
+				Discord has built-in polls now: use the + button next to the message box, then Create Poll.
 				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 				]
 			`);
@@ -150,7 +150,7 @@ describe("misc commands", () => {
 				[
 				  "<@<user:owner>>, <:error:0> The command \`ip!vote2\` has been removed.
 
-				Discord has built-in polls now: use the + button next to the message box, then Create Poll.	
+				Discord has built-in polls now: use the + button next to the message box, then Create Poll.
 				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 				]
 			`);
@@ -159,7 +159,7 @@ describe("misc commands", () => {
 				[
 				  "<@<user:owner>>, <:error:0> The command \`ip!spyfall\` has been removed.
 
-				It hadn't worked for a long time.	
+				It hadn't worked for a long time.
 				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 				]
 			`);
@@ -188,7 +188,7 @@ describe("misc commands", () => {
 		const dm = t.discord.dmChannelFor(s.member);
 		expect(await run(dm, s.member, "ip!test")).toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>, <:success:0> it works! This is the default webpage for this web server.",
+			  "<@<user:member>>, <:success:0> I'm online and can reply.",
 			]
 		`);
 		expect(await run(dm, s.member, "ip!purge 5")).toMatchInlineSnapshot(`

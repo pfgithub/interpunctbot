@@ -16,6 +16,8 @@ import {
 	raw,
 	reply,
 	UserError,
+	usageFail,
+	type Command,
 	type Ctx,
 	type GuildCtx,
 	type Response,
@@ -168,7 +170,7 @@ function isPlace(n: number): boolean {
 	return whole !== Infinity && String(whole) === String(n) && whole > 0;
 }
 
-const leaderboard = command({
+const leaderboard: Command = command({
 	name: "leaderboard",
 	docs: {
 		path: "/help/speedrun/leaderboard",
@@ -287,7 +289,7 @@ const disable = command({
 	},
 });
 
-const set = command({
+const set: Command = command({
 	name: "speedrun set",
 	docs: {
 		args: { page: "game link", category: { optional: false } },
@@ -295,7 +297,7 @@ const set = command({
 		description:
 			"Choose the speedrun.com game and default category for the speedrun commands. Replaces the game set before. Category names don't depend on case and the % is optional.",
 		extendedDescription:
-			'{Heading|Common problems}\n- "Usage: …speedrun set https://speedrun.com/mygame My Category" → Give the game\'s page address, then a category. Remove a / at the end of the address.\n- "No games found for the abbreviation …" → Remove anything after the game\'s name in the address (like ?…), or give only the short name from the address, like {Code|celeste}.',
+			'{Heading|Common problems}\n- "Give the game\'s speedrun.com page, then a category." → Give the game\'s page address, then a category. Remove a / at the end of the address.\n- "No games found for the abbreviation …" → Remove anything after the game\'s name in the address (like ?…), or give only the short name from the address, like {Code|celeste}.',
 		examples: [
 			{
 				in: "speedrun set https://www.speedrun.com/celeste any%",
@@ -317,10 +319,10 @@ const set = command({
 		// the game's abbreviation is the end of its page's address
 		const abbreviation = /[A-Za-z0-9_]+$/.exec(page)?.[0];
 		if (!abbreviation || !categoryName)
-			return fail(
-				raw(
-					"Usage: `speedrun set https://speedrun.com/mygame My Category`",
-				),
+			return await usageFail(
+				ctx,
+				set,
+				"Give the game's speedrun.com page, then a category.",
 			);
 		return defer("public", async () => {
 			const games = await api.gamesByAbbreviation(abbreviation);
@@ -360,4 +362,4 @@ const set = command({
 	},
 });
 
-export const commands = [wr, leaderboard, pb, rules, disable, set];
+export const commands: Command[] = [wr, leaderboard, pb, rules, disable, set];

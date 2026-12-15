@@ -108,7 +108,7 @@ describe("interaction responses", () => {
 			["callback", 4],
 		]);
 		expect(t.discord.redact(responses[0].data.content)).toBe(
-			"<:success:0> it works! This is the default webpage for this web server.",
+			"<:success:0> I'm online and can reply.",
 		);
 	});
 

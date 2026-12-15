@@ -1,21 +1,22 @@
 // Commands for checking that the bot answers (the ones that only show a marker or crash are
 // fun), and the bot owner's commands.
 
-import { arg, command, defer, fail, none, raw, reply } from "../../framework";
+import {
+	arg,
+	command,
+	defer,
+	emoji,
+	fail,
+	none,
+	raw,
+	reply,
+} from "../../framework";
+import { hiddenDocs } from "./hidden-docs";
 import { restartMarkerPath, writeRestartMarker } from "./restart";
-import { setAutodeleteLimit } from "./storage";
-import { emoji } from "../../framework";
+import { saveAutodeleteLimit } from "./storage";
 
 /** The test commands are fun: a server that turned fun off doesn't get them. */
 const funOn = { fun: true } as const;
-
-/** owner and debug commands: help in Discord only */
-const docs = (path: string, description: string) => ({
-	path,
-	description,
-	examples: [],
-	hidden: true as const,
-});
 
 const test = command({
 	name: "test",
@@ -26,22 +27,18 @@ const test = command({
 		examples: [
 			{
 				in: "test",
-				out: "{Emoji|success} it works! This is the default webpage for this web server.",
+				out: "{Emoji|success} I'm online and can reply.",
 			},
 		],
 	},
 	args: {},
-	run: () =>
-		reply(
-			raw("it works! This is the default webpage for this web server."),
-			{ tone: "success" },
-		),
+	run: () => reply(raw("I'm online and can reply."), { tone: "success" }),
 });
 
 const success = command({
 	name: "success",
 	slash: false,
-	docs: docs(
+	docs: hiddenDocs(
 		"/help/test/success",
 		"{Emoji|success} succeed. Note that success may return failure if it is passed any arguments.",
 	),
@@ -53,7 +50,7 @@ const success = command({
 const error = command({
 	name: "error",
 	slash: false,
-	docs: docs("/help/test/error", "{Emoji|failure} Error :("),
+	docs: hiddenDocs("/help/test/error", "{Emoji|failure} Error :("),
 	args: {},
 	requires: funOn,
 	run: () => fail("failure"),
@@ -62,7 +59,7 @@ const error = command({
 const warn = command({
 	name: "warn",
 	slash: false,
-	docs: docs("/help/test/warn", "{Emoji|warning} warn :("),
+	docs: hiddenDocs("/help/test/warn", "{Emoji|warning} warn :("),
 	args: {},
 	requires: funOn,
 	run: () => reply(raw("warning"), { tone: "warning" }),
@@ -71,7 +68,7 @@ const warn = command({
 const warnEventually = command({
 	name: "warn eventually",
 	slash: false,
-	docs: docs("/help/test/warn/eventually", "{Emoji|warning} warn :("),
+	docs: hiddenDocs("/help/test/warn/eventually", "{Emoji|warning} warn :("),
 	args: {},
 	requires: funOn,
 	run: () =>
@@ -84,12 +81,7 @@ const warnEventually = command({
 const crash = command({
 	name: "crash",
 	slash: false,
-	docs: {
-		path: "/help/test/crash",
-		description: "Crash the bot",
-		examples: [],
-		hidden: true,
-	},
+	docs: hiddenDocs("/help/test/crash", "Crash the bot"),
 	args: {},
 	requires: funOn,
 	run: () => {
@@ -100,7 +92,7 @@ const crash = command({
 const restart = command({
 	name: "restart",
 	slash: false,
-	docs: docs("/help/owner/restart", "restart the shard"),
+	docs: hiddenDocs("/help/owner/restart", "restart the shard"),
 	args: {},
 	requires: { runner: ["bot_owner"] },
 	async run(ctx) {
@@ -123,7 +115,7 @@ const setautodeletelimit = command({
 	name: "setautodeletelimit",
 	slash: false,
 	docs: {
-		...docs("/help/owner/setautodeletelimit", "setautodeletelimit"),
+		...hiddenDocs("/help/owner/setautodeletelimit", "setautodeletelimit"),
 		args: { guild: "server id", limit: "new limit" },
 	},
 	args: {
@@ -132,7 +124,7 @@ const setautodeletelimit = command({
 	},
 	requires: { runner: ["bot_owner"] },
 	async run(_ctx, { guild, limit }) {
-		const { old } = await setAutodeleteLimit(guild, limit);
+		const { old } = await saveAutodeleteLimit(guild, limit);
 		return reply(
 			raw(
 				`Autodelete limit for [${guild}] updated from [${old}] to [${limit}]`,

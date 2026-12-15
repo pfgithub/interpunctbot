@@ -93,4 +93,4 @@ const spoilerSlash = command({
 		),
 });
 
-export const spoiler = [spoilerText, spoilerSlash];
+export const spoilerCommands = [spoilerText, spoilerSlash];

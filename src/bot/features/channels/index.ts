@@ -7,11 +7,17 @@ import { answerRoute, purge } from "./purge";
 import { removedCommands } from "./removed";
 import { send } from "./send";
 import { slowmodeSet } from "./slowmode";
-import { spoiler } from "./spoiler";
+import { spoilerCommands } from "./spoiler";
 
 export const channels: Feature = {
 	name: "channels",
-	commands: [purge, slowmodeSet, send, ...spoiler, ...removedCommands],
+	commands: [
+		purge,
+		slowmodeSet,
+		send,
+		...spoilerCommands,
+		...removedCommands,
+	],
 	slashGroups: [slashGroup("slowmode", "Change a channel's slowmode.")],
 	routes: [answerRoute],
 	docsPages: [channelsPage],

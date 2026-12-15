@@ -100,7 +100,7 @@ describe("settings", () => {
 		t.discord.userSends(s.channel, s.owner, "ip!test");
 		await t.discord.waitForBotMessage(s.channel, {
 			after: marker,
-			match: /it works!/,
+			match: /online and can reply/,
 		});
 		return t.discord
 			.callsSince(start)
@@ -142,7 +142,9 @@ describe("settings", () => {
 				  "<@<user:owner>>, \`ip!prefix\` has a new home. Open </settings:<id>>, then **General**.",
 				]
 			`);
-			expect(await cmd(s, s.member, "ip!test")).toMatch(/it works!/);
+			expect(await cmd(s, s.member, "ip!test")).toMatch(
+				/online and can reply/,
+			);
 		});
 
 		it("a prefix set in General can contain spaces and is trimmed; old commands name it", async () => {
@@ -151,7 +153,9 @@ describe("settings", () => {
 				{ click: "Change" },
 				{ submit: { "Prefix for text commands": "   hey bot  " } },
 			]);
-			expect(await cmd(s, s.member, "hey bot test")).toMatch(/it works!/);
+			expect(await cmd(s, s.member, "hey bot test")).toMatch(
+				/online and can reply/,
+			);
 			expect(
 				await cmd(s, s.owner, "hey bot set prefix"),
 			).toMatchInlineSnapshot(
@@ -167,8 +171,10 @@ describe("settings", () => {
 			]);
 			expect(
 				await cmd(s, s.member, `<@!${t.discord.botUser.id}> test`),
-			).toMatch(/it works!/);
-			expect(await cmd(s, s.member, "$test")).toMatch(/it works!/);
+			).toMatch(/online and can reply/);
+			expect(await cmd(s, s.member, "$test")).toMatch(
+				/online and can reply/,
+			);
 		}, 60_000);
 	});
 

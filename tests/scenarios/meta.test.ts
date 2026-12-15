@@ -119,7 +119,7 @@ describe("log aliases", () => {
 			[s.guild.id],
 		);
 		expect(await run(s.general, s.owner, "ip!log reset")).toEqual([
-			"<@<user:owner>>, <:error:0> There are no logs to reset: message logging was removed. To turn the old setting off, use `log disable`.",
+			"<@<user:owner>>, <:error:0> There are no logs to reset: message logging was removed. To turn the old setting off, use `ip!log disable`.",
 		]);
 		const [row] = await t.bot.query<{ logging: string }>(
 			"select logging from guilds where id = ?",

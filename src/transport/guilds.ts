@@ -16,8 +16,11 @@ import {
 	GatewayDispatchEvents,
 	OverwriteType,
 	PermissionFlagsBits,
+	type APIGuild,
 	type APIOverwrite,
 	type APIRole,
+	type GatewayGuildCreateDispatchData,
+	type GatewayReadyDispatchData,
 } from "discord-api-types/v10";
 import type { Core } from "./core";
 
@@ -125,6 +128,16 @@ function emptyGuild(shard: number, available: boolean): Guild {
 		emojis: new Set(),
 	};
 }
+/** What GUILD_CREATE and GUILD_UPDATE both carry: the name, owner, system channel, roles. */
+function setGuildFields(
+	g: Guild,
+	data: Pick<APIGuild, "name" | "owner_id" | "system_channel_id" | "roles">,
+): void {
+	g.name = data.name;
+	g.ownerId = data.owner_id;
+	g.systemChannelId = data.system_channel_id;
+	g.roles = new Map(data.roles.map((r) => [r.id, roleOf(r)]));
+}
 function roleOf(r: APIRole): Role {
 	return {
 		name: r.name,
@@ -156,49 +169,22 @@ export class GuildState {
 	events: GuildEvents = { joined: () => {}, left: () => {} };
 
 	constructor(core: Core) {
+		this.listenToGuilds(core);
+		this.listenToRolesAndMembers(core);
+		this.listenToChannels(core);
+	}
+
+	/** READY, GUILD_CREATE/UPDATE/DELETE and emoji updates: which guilds there are. */
+	private listenToGuilds(core: Core): void {
 		const E = GatewayDispatchEvents;
-		core.on(E.Ready, ({ data, shardId }) => {
-			this.botId = data.user.id;
-			this.appId = data.application.id;
-			// a fresh session: this shard's guilds are exactly READY's. One the shard had that
-			// READY lacks removed the bot while the old session couldn't see it (Discord sends no
-			// GUILD_DELETE for that): a removal. READY lists unavailable guilds too.
-			const listed = new Set(data.guilds.map((g) => g.id));
-			const gone: string[] = [];
-			for (const [id, g] of this.guilds)
-				if (g.shard === shardId) {
-					this.forget(id);
-					if (!listed.has(id)) gone.push(id);
-				}
-			for (const g of data.guilds)
-				this.guilds.set(g.id, emptyGuild(shardId, false));
-			for (const id of gone) this.events.left(id);
-		});
+		core.on(E.Ready, ({ data, shardId }) => this.ready(shardId, data));
 		core.on(E.GuildCreate, ({ data, shardId }) => {
 			if ((data as { unavailable?: boolean }).unavailable) return;
-			const known = this.guilds.has(data.id);
-			if (known) this.forget(data.id);
-			const g = emptyGuild(shardId, true);
-			g.name = data.name;
-			g.ownerId = data.owner_id;
-			g.systemChannelId = data.system_channel_id;
-			g.memberCount = data.member_count;
-			for (const r of data.roles) g.roles.set(r.id, roleOf(r));
-			g.emojis = emojiIds(data.emojis);
-			const me = data.members?.find((m) => m.user?.id === this.botId);
-			if (me) g.botRoles = me.roles;
-			this.guilds.set(data.id, g);
-			for (const c of data.channels ?? []) this.setChannel(data.id, c);
-			for (const t of data.threads ?? []) this.setChannel(data.id, t);
-			if (!known) this.events.joined(data.id, data.member_count);
+			this.guildCreated(shardId, data);
 		});
 		core.on(E.GuildUpdate, ({ data }) => {
 			const g = this.guilds.get(data.id);
-			if (!g) return;
-			g.name = data.name;
-			g.ownerId = data.owner_id;
-			g.systemChannelId = data.system_channel_id;
-			g.roles = new Map(data.roles.map((r) => [r.id, roleOf(r)]));
+			if (g) setGuildFields(g, data);
 		});
 		core.on(E.GuildEmojisUpdate, ({ data }) => {
 			const g = this.guilds.get(data.guild_id);
@@ -214,16 +200,60 @@ export class GuildState {
 			this.forget(data.id);
 			this.events.left(data.id);
 		});
-		core.on(E.GuildRoleCreate, ({ data }) =>
+	}
+
+	/**
+	 * A fresh session: this shard's guilds are exactly READY's. One the shard had that
+	 * READY lacks removed the bot while the old session couldn't see it (Discord sends no
+	 * GUILD_DELETE for that): a removal. READY lists unavailable guilds too.
+	 */
+	private ready(shardId: number, data: GatewayReadyDispatchData): void {
+		this.botId = data.user.id;
+		this.appId = data.application.id;
+		const listed = new Set(data.guilds.map((g) => g.id));
+		const gone: string[] = [];
+		for (const [id, g] of this.guilds)
+			if (g.shard === shardId) {
+				this.forget(id);
+				if (!listed.has(id)) gone.push(id);
+			}
+		for (const g of data.guilds)
+			this.guilds.set(g.id, emptyGuild(shardId, false));
+		for (const id of gone) this.events.left(id);
+	}
+
+	/** A guild's full state; a join if its shard didn't have it. */
+	private guildCreated(
+		shardId: number,
+		data: GatewayGuildCreateDispatchData,
+	): void {
+		const known = this.guilds.has(data.id);
+		if (known) this.forget(data.id);
+		const g = emptyGuild(shardId, true);
+		setGuildFields(g, data);
+		g.memberCount = data.member_count;
+		g.emojis = emojiIds(data.emojis);
+		const me = data.members?.find((m) => m.user?.id === this.botId);
+		if (me) g.botRoles = me.roles;
+		this.guilds.set(data.id, g);
+		for (const c of data.channels ?? []) this.setChannel(data.id, c);
+		for (const t of data.threads ?? []) this.setChannel(data.id, t);
+		if (!known) this.events.joined(data.id, data.member_count);
+	}
+
+	/** Roles, the member count, and the bot's own roles. */
+	private listenToRolesAndMembers(core: Core): void {
+		const E = GatewayDispatchEvents;
+		const setRole = ({
+			data,
+		}: {
+			data: { guild_id: string; role: APIRole };
+		}) =>
 			this.guilds
 				.get(data.guild_id)
-				?.roles.set(data.role.id, roleOf(data.role)),
-		);
-		core.on(E.GuildRoleUpdate, ({ data }) =>
-			this.guilds
-				.get(data.guild_id)
-				?.roles.set(data.role.id, roleOf(data.role)),
-		);
+				?.roles.set(data.role.id, roleOf(data.role));
+		core.on(E.GuildRoleCreate, setRole);
+		core.on(E.GuildRoleUpdate, setRole);
 		core.on(E.GuildRoleDelete, ({ data }) => {
 			this.guilds.get(data.guild_id)?.roles.delete(data.role_id);
 		});
@@ -240,6 +270,11 @@ export class GuildState {
 			const g = this.guilds.get(data.guild_id);
 			if (g) g.botRoles = data.roles;
 		});
+	}
+
+	/** Channels and threads. */
+	private listenToChannels(core: Core): void {
+		const E = GatewayDispatchEvents;
 		const setFromEvent = ({
 			data,
 		}: {
