@@ -9,6 +9,8 @@ export default tseslint.config(
 			"built/**",
 			"node_modules/**",
 			"website/dist/**",
+			// the website's copy of the editor, built by scripts/build-editor.mjs
+			"website/public/editor/**",
 			"website/.astro/**",
 			"website/node_modules/**",
 			".claude/worktrees/**",

@@ -181,9 +181,7 @@ Near-duplicates that should be one name:
 
 12. **Large data and generated files in git.** The Grafana dashboard JSON (`nix/monitoring/dashboards/`, about 4,800 lines, exported by hand from Grafana) could be generated from a short description of its panels; checking that needs the monitoring VM test. The snapshots are the wire-snapshot item in section 5. (The random word list is plain text now, `words.txt`.)
 
-13. **Website links and redirects.** `npm run check-links` (website) reports about 60 broken links: help text naming pages that are gone (`/help/buttons/newpanel/`, `/help/settings/prefix/`, …) and `https://interpunct.info/editor`. Astro's redirect pages have no `lang` or `<title>` (they redirect at once and are noindex). The website passes axe-core on every page in both themes.
-
-14. **Determinism and isolation in tests.** Tests that depend on run order, shared state in the fake that is never reset (`external` stubs and `latency` were found), random inputs without seeds, and temporary directories that aren't cleaned up.
+13. **Determinism and isolation in tests.** Tests that depend on run order, shared state in the fake that is never reset (`external` stubs and `latency` were found), random inputs without seeds, and temporary directories that aren't cleaned up.
 
 # Confirmation pass
 
