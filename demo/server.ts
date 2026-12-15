@@ -2,7 +2,6 @@
 // some commit) connected to it and the same world built in it, and a web UI that shows
 // what each fake holds and turns what the user does into flow steps, run on every side.
 
-import { ApplicationCommandType } from "discord-api-types/v10";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -35,7 +34,7 @@ import {
 	optionKind,
 	type StepResult,
 } from "./flow/runner.ts";
-import { buildSlashOptions } from "./flow/slash.ts";
+import { buildSlashOptions, COMMAND } from "./flow/slash.ts";
 import { serveStatic } from "./static.ts";
 import type {
 	ClientMessage,
@@ -487,7 +486,7 @@ export class Demo {
 		const s = side?.session;
 		if (!side || !s) return { type: "autocomplete", id: m.id, choices: [] };
 		try {
-			const cmd = s.command(m.command, ApplicationCommandType.ChatInput);
+			const cmd = s.command(m.command, COMMAND.SLASH);
 			const options = buildSlashOptions(
 				cmd,
 				m.path,

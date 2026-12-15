@@ -1,4 +1,4 @@
-// The components editor's document model (demo/ui/editor.ts draws and edits it): every part
+// The components editor's document model (demo/ui/editor/page.ts draws and edits it): every part
 // of a message or modal carries a key (`_k`), so a part keeps its identity as it moves and the
 // canvas can animate it. Removing a part keeps the document valid (a section without its
 // button is plain text again; a row or a gallery left empty goes), and `dropSpots` lists every

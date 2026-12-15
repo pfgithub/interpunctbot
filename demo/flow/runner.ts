@@ -1,10 +1,9 @@
-// Runs flows (flow.ts) against a fake Discord with a real bot connected to it: builds the
+// Runs flows (format.ts) against a fake Discord with a real bot connected to it: builds the
 // world, then turns each step into what Discord would send (a MESSAGE_CREATE, an
 // INTERACTION_CREATE, a MESSAGE_REACTION_ADD) and waits for the bot to answer. Used by the
 // demo server and by tests/scenarios/flows.test.ts.
 
 import {
-	ApplicationCommandType,
 	ChannelType,
 	InteractionResponseType,
 	InteractionType,
@@ -51,7 +50,12 @@ import {
 	type ViewMessage,
 } from "./view.ts";
 import { modalAnswers } from "./modal-answers.ts";
-import { buildSlashOptions, OPTION, type SlashCommandDef } from "./slash.ts";
+import {
+	buildSlashOptions,
+	COMMAND,
+	OPTION,
+	type SlashCommandDef,
+} from "./slash.ts";
 import { sleep, waitForBot, type WaitOptions } from "./wait.ts";
 
 /** The world when a flow doesn't set one: an owner, an admin and a member in #general. */
@@ -149,6 +153,8 @@ type OpenModal = {
 	channel: FakeChannel;
 	message?: FakeMessage;
 };
+
+const REPLY: number = MessageType.Reply;
 
 const CHANNEL_TYPES = {
 	text: ChannelType.GuildText,
@@ -427,7 +433,7 @@ export class FlowSession {
 			| undefined;
 		// a reply, or (as Discord shows it) the answer to a component on a message
 		const refId =
-			m.type === MessageType.Reply
+			m.type === REPLY
 				? (m.message_reference as { message_id: string } | undefined)
 						?.message_id
 				: meta?.interacted_message_id;
@@ -691,7 +697,7 @@ export class FlowSession {
 			case "menu": {
 				// Discord has no message commands on ephemeral messages
 				const msg = this.pickShared(at, s.on);
-				this.command(s.menu, ApplicationCommandType.Message);
+				this.command(s.menu, COMMAND.MESSAGE);
 				return { interaction: d.messageCommand(msg, at.user, s.menu) };
 			}
 			case "join": {
@@ -872,7 +878,7 @@ export class FlowSession {
 		options: Record<string, string | number | boolean> = {},
 	) {
 		const [name = "", ...path] = slash.replace(/^\//, "").split(/\s+/);
-		const cmd = this.command(name, ApplicationCommandType.ChatInput);
+		const cmd = this.command(name, COMMAND.SLASH);
 		return {
 			name,
 			options: buildSlashOptions(cmd, path, options, (type, value) =>
@@ -903,18 +909,16 @@ export class FlowSession {
 	}
 
 	/** A registered application command: a slash command, or a message command (Apps). */
-	command(name: string, type: ApplicationCommandType): SlashCommandDef {
+	command(name: string, type: number): SlashCommandDef {
 		const commands = [
 			...this.discord.registeredCommands.values(),
 		] as SlashCommandDef[];
 		const cmd = commands.find(
-			(c) =>
-				c.name === name &&
-				(c.type ?? ApplicationCommandType.ChatInput) === type,
+			(c) => c.name === name && (c.type ?? COMMAND.SLASH) === type,
 		);
 		if (!cmd)
 			throw new Error(
-				`the bot registered no ${type === ApplicationCommandType.Message ? "message command" : "slash command"} "${name}"`,
+				`the bot registered no ${type === COMMAND.MESSAGE ? "message command" : "slash command"} "${name}"`,
 			);
 		return cmd;
 	}

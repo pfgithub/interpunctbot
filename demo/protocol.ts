@@ -1,6 +1,6 @@
 // What the demo server (server.ts) and the browser UI (ui/) send each other over the
 // WebSocket: the server sends the whole state whenever something changed, the UI sends
-// actions. A user's action is a flow step (flow.ts), so it can be mirrored to both sides of
+// actions. A user's action is a flow step (format.ts), so it can be mirrored to both sides of
 // a before/after comparison and recorded as a flow.
 
 import type { Step, StepKind, World } from "./flow/format.ts";

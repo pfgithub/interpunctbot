@@ -4,7 +4,12 @@
 // animation is over (or skipped). Every wait ends at once when the animation is aborted
 // (Next step during an animation finishes it; acting by hand takes over and drops it).
 
-import type { Step, StepOf, WorldOverwrite } from "../flow/format.ts";
+import type {
+	Step,
+	StepOf,
+	WorldChannel,
+	WorldOverwrite,
+} from "../flow/format.ts";
 import {
 	allComponents,
 	COMPONENT,
@@ -670,15 +675,7 @@ async function setToggles(dlg: HTMLElement, signal: AbortSignal) {
 	}
 }
 
-async function createChannel(
-	c: {
-		name: string;
-		type?: string;
-		parent?: string;
-		overwrites?: WorldOverwrite[];
-	},
-	stage: Stage,
-) {
+async function createChannel(c: WorldChannel, stage: Stage) {
 	const { signal } = stage;
 	const category = c.type === "category";
 	const what = category ? "Create Category" : "Create Channel";

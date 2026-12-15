@@ -26,7 +26,7 @@ import {
 export type RenderContext = MdContext & {
 	/** the viewing user's id */
 	me: string;
-	/** for the editor (demo/ui/editor.ts): each part carries its path in the JSON */
+	/** for the editor (demo/ui/editor/page.ts): each part carries its path in the JSON */
 	edit?: boolean;
 };
 
@@ -178,7 +178,7 @@ function spoiler(html: string, hide: boolean | undefined): string {
 		: html;
 }
 
-/** One part on its own, as the editor's canvas draws it (demo/ui/editor-canvas.tsx lays the
+/** One part on its own, as the editor's canvas draws it (demo/ui/editor/canvas.tsx lays the
  * parts out itself): a button, a select, a text, a separator, a file or a thumbnail. */
 export function renderLeaf(
 	c: Component,

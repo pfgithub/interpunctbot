@@ -1,7 +1,7 @@
-// The components editor's canvas (demo/ui/editor.ts owns the document, the inspector and the
+// The components editor's canvas (demo/ui/editor/page.ts owns the document, the inspector and the
 // history): the message or modal drawn as an SVG with dragology (npm:dragology), each part a
 // piece of the demo's HTML (render.ts) in a foreignObject, laid out here from measured sizes.
-// A drag offers every document the dragged part could be dropped into (editor-model.ts,
+// A drag offers every document the dragged part could be dropped into (model.ts,
 // `dropSpots`); the part moves to the nearest, so it's always shown where it would land.
 // The layout is a function of the document alone, so a drag that starts or hovers over the
 // same spot always draws the same thing: nothing shifts when a drag starts, and nothing

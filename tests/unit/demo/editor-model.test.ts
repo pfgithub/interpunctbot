@@ -1,4 +1,4 @@
-// The components editor's document model (demo/ui/editor-model.ts): what removing a part
+// The components editor's document model (demo/ui/editor/model.ts): what removing a part
 // leaves, and where a dragged part may be dropped.
 
 import { describe, expect, it } from "vitest";

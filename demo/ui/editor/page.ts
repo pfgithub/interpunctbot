@@ -1,8 +1,8 @@
 // The components editor (/editor, or `npm run editor`): a message or a modal drawn on a canvas
-// (editor-canvas.tsx: the demo's HTML for each part, laid out on an SVG and dragged with
+// (canvas.tsx: the demo's HTML for each part, laid out on an SVG and dragged with
 // dragology). Click a part to edit it in a popover beside it; drag parts to move them, and
 // drag them in from the palette on the left. Parts make what holds them: a button beside a
-// text makes a section, a button elsewhere a row, an image a gallery (editor-model.ts).
+// text makes a section, a button elsewhere a row, an image a gallery (model.ts).
 // The JSON goes in and out by paste and copy (the buttons, or Ctrl+V / Ctrl+C anywhere),
 // and by the URL's hash (the demo's "Open in editor"). The last document is kept in
 // localStorage.
@@ -1430,7 +1430,7 @@ function duplicate(): void {
 	changed("", true);
 }
 
-/** Deletes the selection: what held it stays valid (editor-model.ts, `remove`). */
+/** Deletes the selection: what held it stays valid (model.ts, `remove`). */
 function remove(): void {
 	if (selected == null) return;
 	const path = selected;

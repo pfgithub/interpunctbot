@@ -22,7 +22,7 @@ import {
 	type Response,
 	type Text,
 } from "../../../src/bot/framework";
-import { commandRef, denied } from "./style";
+import { commandRef } from "../../../src/bot/framework/naming";
 import { emoji } from "../../../src/bot/framework";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -37,7 +37,7 @@ const plural = (n: number, one: string, many: string) =>
 /** Why the member or the bot can't delete messages here; undefined if both can. */
 async function refused(ctx: Ctx): Promise<Text | undefined> {
 	return (
-		(await denied(ctx, runner, "delete messages")) ??
+		(await denial(ctx, runner, "delete messages")) ??
 		(await denial(ctx, { bot: ["manage_messages"] }, "delete messages"))
 	);
 }

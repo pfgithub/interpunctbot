@@ -311,7 +311,7 @@ export function parseFlow(value: unknown, source = "flow"): Flow {
 	const f = value as Flow;
 	if (typeof f.name !== "string") fail("no name");
 	if (!Array.isArray(f.steps)) fail("no steps");
-	const rows = (items: FlowItem[], where: string) =>
+	const stepsOf = (items: FlowItem[], where: string) =>
 		items.flatMap((item, row) => {
 			if (typeof item !== "object" || item == null)
 				return fail(`${where}${row + 1}: not a step`);
@@ -329,8 +329,8 @@ export function parseFlow(value: unknown, source = "flow"): Flow {
 			return [...side("before"), ...side("after")];
 		});
 	const steps = [
-		...rows(f.world?.setup ?? [], "setup row "),
-		...rows(f.steps, "row "),
+		...stepsOf(f.world?.setup ?? [], "setup row "),
+		...stepsOf(f.steps, "row "),
 	];
 	steps.forEach((s, i) => {
 		let kind: StepKind | undefined;

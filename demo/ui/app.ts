@@ -1,5 +1,5 @@
 // The demo UI: a Discord-like client for the fake Discord(s) the demo server runs. It
-// shows the server's state and turns what the user does into flow steps (flow.ts) that the
+// shows the server's state and turns what the user does into flow steps (format.ts) that the
 // server runs as the gateway events and interactions Discord would send. With two sides
 // (before/after) both are shown next to each other and actions go to both.
 
@@ -16,13 +16,14 @@ import {
 	type Step,
 	type StepOf,
 } from "../flow/format.ts";
-import { optionsAt, OPTION, type OptionDef } from "../flow/slash.ts";
+import { COMMAND, optionsAt, OPTION, type OptionDef } from "../flow/slash.ts";
 import type {
 	ClientMessage,
 	DemoState,
 	Move,
 	ServerMessage,
 	SideState,
+	StepOutcome,
 	StepView,
 } from "../protocol.ts";
 import { escapeHtml } from "./markdown.ts";
@@ -829,12 +830,19 @@ function settleJump(): void {
 	justDone = landed;
 }
 
-const ICON: Record<string, string> = {
+const ICON = {
 	ok: "✓",
 	fail: "✗",
 	slow: "⌛",
 	todo: "·",
-};
+} as const;
+
+/** How a step's result shows in the step list. */
+function resultKind(r: StepOutcome | null | undefined): keyof typeof ICON {
+	if (!r) return "todo";
+	if (!r.ok) return "fail";
+	return r.timedOut ? "slow" : "ok";
+}
 
 function renderFlow(): void {
 	const st = state!;
@@ -847,13 +855,7 @@ function renderFlow(): void {
 				const next = f.next?.row === i && f.next.side === j;
 				// a side partway through its steps isn't done yet
 				const r = next ? null : s.results[i];
-				const k = !r
-					? "todo"
-					: !r.ok
-						? "fail"
-						: r.timedOut
-							? "slow"
-							: "ok";
+				const k = resultKind(r);
 				const title = r
 					? `${s.label}: ${r.ok ? "ok" : r.error} (${r.ms} ms, ${r.calls} REST calls)`
 					: s.label;
@@ -1232,7 +1234,7 @@ function messageMenu(
 	const id = el.dataset.id ?? el.dataset.msg!;
 	const msg = message(i, id);
 	if (!msg) return null;
-	const cmds = sideAt(i).commands.filter((c) => c.type === 3);
+	const cmds = sideAt(i).commands.filter((c) => c.type === COMMAND.MESSAGE);
 	const p = $("#popover");
 	p.classList.add("bare");
 	p.innerHTML = `<div class="context-menu">${
@@ -1280,7 +1282,7 @@ const APPS_GLYPH = '<span class="apps-glyph">⌘</span>';
 
 // ---------------------------------------------------------------- the editor
 
-/** A message as the JSON a bot sends (what the editor, demo/ui/editor.ts, takes). */
+/** A message as the JSON a bot sends (what the editor, demo/ui/editor/page.ts, takes). */
 function messagePayload(m: ViewMessage): object {
 	return {
 		...(m.content ? { content: m.content } : {}),
@@ -1360,7 +1362,9 @@ function composerSide(): number {
 
 /** Side `side`'s bot's slash commands (the chat box's side by default). */
 function slashCommands(side = composerSide()) {
-	return sideAt(side).commands.filter((c) => (c.type ?? 1) === 1);
+	return sideAt(side).commands.filter(
+		(c) => (c.type ?? COMMAND.SLASH) === COMMAND.SLASH,
+	);
 }
 
 function renderSuggestions(): void {

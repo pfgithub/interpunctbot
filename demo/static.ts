@@ -1,4 +1,4 @@
-// The demo UI's files (demo/server.ts, and the standalone editor: demo/editor.ts): the
+// The demo UI's files (demo/server.ts, and the standalone editor: demo/editor-server.ts): the
 // browser gets the TypeScript with its types stripped. The editor uses React and dragology,
 // so it is bundled (esbuild) on each request.
 
@@ -71,7 +71,7 @@ function serveEmoji(url: string, res: http.ServerResponse): boolean {
 	return true;
 }
 
-/** The editor's script: demo/ui/editor.ts and what it imports, in one file. */
+/** The editor's script: demo/ui/editor/page.ts and what it imports, in one file. */
 async function editorBundle(res: http.ServerResponse): Promise<void> {
 	try {
 		const out = await build({
