@@ -1,7 +1,10 @@
 // The check of a stored ticket text (the welcome message, the staff ping) that the panel
 // uses. The old setup commands' notices are in moved.ts.
 
-import { unpingedRoles, type AllowedMentions } from "../../../lib/allowed-mentions";
+import {
+	unpingedRoles,
+	type AllowedMentions,
+} from "../../../lib/allowed-mentions";
 import { setterMentions, withoutUnsendable, type Ctx } from "../../framework";
 
 /**

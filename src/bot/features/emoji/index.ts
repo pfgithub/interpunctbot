@@ -5,7 +5,6 @@ import {
 	arg,
 	callOf,
 	command,
-	commandRef,
 	raw,
 	reply,
 	roleDisplay,
