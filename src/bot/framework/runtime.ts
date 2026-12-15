@@ -98,6 +98,7 @@ export function createFramework({
 						hidden: page.hidden,
 						more: page.more !== undefined,
 						panel: page.panel,
+						overview: page.overview,
 					}
 				);
 			},

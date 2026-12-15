@@ -404,6 +404,8 @@ export interface DocsLookup {
 				hidden?: boolean;
 				more?: boolean;
 				panel?: string;
+				/** an error page's overview, without its "More info" link */
+				overview?: string;
 		  }
 		| undefined;
 	/** what help shows of a page: a topic page's short part, or a command's whole page */

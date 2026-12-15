@@ -63,6 +63,8 @@ export type RegisteredPage = {
 	panel?: string;
 	/** an error page (errorDocsPage): what argument errors link to, not a topic to look for */
 	error?: true;
+	/** an error page's overview: its description without the "More info" link */
+	overview?: string;
 	/**
 	 * Not generated on the website, so nothing links to it: help in Discord still shows
 	 * it (owner and debug commands).
@@ -301,6 +303,7 @@ export function errorDocsPage(
 				"}",
 		},
 		error: true,
+		overview: error.overview.trim(),
 	};
 }
 
