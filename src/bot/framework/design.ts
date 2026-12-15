@@ -6,8 +6,17 @@
 // link button beside it, a picture gallery, a separator, and rows of link buttons. Within
 // Discord's limits: 40 parts and 4000 characters of text.
 
+import { isRecord } from "../../lib/is-record";
 import { keysOf } from "../../lib/safekeys";
-import { MAX_COMPONENTS, MAX_LABEL, MAX_LAYOUT_TEXT } from "./limits";
+import {
+	MAX_COMPONENTS,
+	MAX_GALLERY_ITEMS,
+	MAX_LABEL,
+	MAX_LAYOUT_TEXT,
+	MAX_MEDIA_DESCRIPTION,
+	MAX_ROW_BUTTONS,
+	MAX_SECTION_TEXTS,
+} from "./limits";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import type { Text } from "./markup";
 import type { Block, InnerBlock, Layout, Media } from "./layout";
@@ -19,8 +28,10 @@ export { SLOTS, type SlotName };
 /** where the editor is (the demo opens its own) */
 const EDITOR_URL = "https://interpunct.info/editor";
 
-/** a code inflates to at most this much JSON */
-const MAX_JSON = 64 * 1024;
+/** a code inflates to at most this many bytes of JSON */
+const MAX_JSON_BYTES = 64 * 1024;
+/** the longest editor link put in a message or a form's text; a longer one links the bare editor */
+const MAX_EDITOR_LINK = 3000;
 
 type SlotButton = { type: 2; style: 2; label: string; custom_id: string };
 
@@ -114,9 +125,7 @@ function isLinkRow(p: Inner): p is { type: 1; components: LinkButton[] } {
 	return p.type === 1 && !slotOf(p);
 }
 
-type J = Record<string, unknown>;
-const obj = (x: unknown): J | undefined =>
-	x && typeof x === "object" && !Array.isArray(x) ? (x as J) : undefined;
+const obj = (x: unknown) => (isRecord(x) ? x : undefined);
 const str = (x: unknown): string | undefined =>
 	typeof x === "string" ? x : undefined;
 
@@ -218,7 +227,8 @@ class DesignReader {
 			media: { url: this.picture(obj(o.media)?.url) },
 		};
 		const description = str(o.description);
-		if (description) m.description = description.slice(0, 1024);
+		if (description)
+			m.description = description.slice(0, MAX_MEDIA_DESCRIPTION);
 		if (o.spoiler === true) m.spoiler = true;
 		return m;
 	}
@@ -256,8 +266,10 @@ class DesignReader {
 	private section(o: Record<string, unknown>): Inner {
 		this.count();
 		const texts = Array.isArray(o.components) ? o.components : [];
-		if (texts.length < 1 || texts.length > 3)
-			bad("A section in that design needs 1 to 3 texts.");
+		if (texts.length < 1 || texts.length > MAX_SECTION_TEXTS)
+			bad(
+				`A section in that design needs 1 to ${MAX_SECTION_TEXTS} texts.`,
+			);
 		const a = obj(o.accessory);
 		let accessory: (Inner & { type: 9 })["accessory"];
 		if (a?.type === 11) {
@@ -288,8 +300,8 @@ class DesignReader {
 			);
 		this.count();
 		const buttons = Array.isArray(o.components) ? o.components : [];
-		if (buttons.length < 1 || buttons.length > 5)
-			bad("A row in that design needs 1 to 5 buttons.");
+		if (buttons.length < 1 || buttons.length > MAX_ROW_BUTTONS)
+			bad(`A row in that design needs 1 to ${MAX_ROW_BUTTONS} buttons.`);
 		return {
 			type: 1,
 			components: buttons.map((b) => this.linkButton(b)),
@@ -307,8 +319,10 @@ class DesignReader {
 			case 12: {
 				this.count();
 				const items = Array.isArray(o.items) ? o.items : [];
-				if (items.length < 1 || items.length > 10)
-					bad("A gallery in that design needs 1 to 10 pictures.");
+				if (items.length < 1 || items.length > MAX_GALLERY_ITEMS)
+					bad(
+						`A gallery in that design needs 1 to ${MAX_GALLERY_ITEMS} pictures.`,
+					);
 				return { type: 12, items: items.map((m) => this.media(m)) };
 			}
 			case 14: {
@@ -357,16 +371,11 @@ export function isDesignCode(text: string): boolean {
 /** The design in a code from the editor, or why it can't be read. */
 export function readDesignCode(code: string): Design | string {
 	const body = code.trim().slice(DESIGN_PREFIX.length).replace(/\s+/g, "");
-	let json: string;
-	try {
-		json = inflateRawSync(Buffer.from(body, "base64url"), {
-			maxOutputLength: MAX_JSON,
-		}).toString("utf-8");
-	} catch {
-		return "That design code is cut short or changed: copy it from the website again.";
-	}
 	let raw: unknown;
 	try {
+		const json = inflateRawSync(Buffer.from(body, "base64url"), {
+			maxOutputLength: MAX_JSON_BYTES,
+		}).toString("utf-8");
 		raw = JSON.parse(json);
 	} catch {
 		return "That design code is cut short or changed: copy it from the website again.";
@@ -394,7 +403,7 @@ export function editorLink(design: Design): string {
  */
 export function editorMarkdown(label: string, design: Design): string {
 	const link = editorLink(design);
-	return `[${label}](${link.length <= 3000 ? link : EDITOR_URL})`;
+	return `[${label}](${link.length <= MAX_EDITOR_LINK ? link : EDITOR_URL})`;
 }
 
 /** A plain message as a design: its text in a box. */
@@ -418,12 +427,16 @@ export function mapDesignTexts(
 	f: (text: string) => string,
 ): Design {
 	const t = (x: TextJson): TextJson => ({ type: 10, content: f(x.content) });
-	const inner = (p: Inner): Inner =>
-		p.type === 10
-			? t(p)
-			: p.type === 9
-				? { ...p, components: p.components.map(t) }
-				: p;
+	const inner = (p: Inner): Inner => {
+		switch (p.type) {
+			case 10:
+				return t(p);
+			case 9:
+				return { ...p, components: p.components.map(t) };
+			default:
+				return p;
+		}
+	};
 	return design.map((p) =>
 		p.type === 17
 			? { ...p, components: p.components.map(inner) }
@@ -437,7 +450,8 @@ function emojiString(e: Emoji | undefined): string | undefined {
 	return e.name;
 }
 
-function wireMedia(m: MediaJson): Media {
+/** A design's media as the framework's Media. */
+function mediaOf(m: MediaJson): Media {
 	return {
 		url: m.media.url,
 		...(m.description ? { description: m.description } : {}),
@@ -484,13 +498,13 @@ export function designLayout(
 							p.accessory.type === 11
 								? {
 										type: "thumbnail",
-										...wireMedia(p.accessory),
+										...mediaOf(p.accessory),
 									}
 								: linkButtonOf(p.accessory),
 					},
 				];
 			case 12:
-				return [{ type: "gallery", items: p.items.map(wireMedia) }];
+				return [{ type: "gallery", items: p.items.map(mediaOf) }];
 			case 14:
 				return [
 					{
