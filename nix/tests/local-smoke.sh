@@ -49,12 +49,16 @@ env=(
   INTERPUNCT_PG_DATABASE=interpunct
   INTERPUNCT_HEARTBEAT=1
   INTERPUNCT_EDGE_SOCKET_DIR="$work/edge"
+  # the module's default: two bot processes, one shard each
+  INTERPUNCT_BOT_PROCESSES=2
 )
 # the edge: the token (its credentials directory), the shards, the REST proxy
 edge_env=(
   CREDENTIALS_DIRECTORY="$work/creds"
   DISCORD_API_URL="http://127.0.0.1:$port/api"
   INTERPUNCT_EDGE_SOCKET_DIR="$work/edge"
+  # a shard for each bot process (the fake Discord recommends one)
+  INTERPUNCT_TOTAL_SHARDS=2
 )
 # the module's flags (nix/node-flags.nix): `flags_of EXPR` prints the list EXPR, written with
 # that file's attributes in scope, one flag per line
@@ -104,7 +108,9 @@ echo "== bot"
 (cd "$work" && as "${env[@]}" "$node" "${flags[@]}" "${launcher_flags[@]}" "$app/built/src/launcher.js" > "$work/bot.log" 2>&1) &
 if wait $smoke; then
   sleep 2
-  ls "$work/state/heartbeat" | grep -q shard-0 || { echo "no heartbeat file"; exit 1; }
+  for shard in 0 1; do
+    [ -e "$work/state/heartbeat/shard-$shard" ] || { echo "no heartbeat file for shard $shard"; exit 1; }
+  done
   echo "== OK: bot ran from the Nix store against Postgres and answered"
 else
   echo "== FAILED; edge and bot output:"; tail -20 "$work/edge.log"; tail -50 "$work/bot.log"; exit 1
