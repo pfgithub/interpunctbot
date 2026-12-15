@@ -325,12 +325,18 @@ describe("custom commands and quote lists", () => {
 				`);
 		});
 
-		it("KNOWN BUG: a name that starts with another stored first never runs", async () => {
+		it("a name that starts with another stored first runs; the shorter one runs too", async () => {
 			const s = await setup({ hello: "hi", "hello world": "hi world" });
 			expect(await run(s.general, s.member, "ip!hello world"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> No args.",
+					  "<@<user:member>>, hi world",
+					]
+				`);
+			expect(await run(s.general, s.member, "ip!hello"))
+				.toMatchInlineSnapshot(`
+					[
+					  "<@<user:member>>, hi",
 					]
 				`);
 		});
