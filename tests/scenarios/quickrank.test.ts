@@ -272,6 +272,31 @@ describe("quickrank / rank", () => {
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
 
+	it("KNOWN BUG: rank refuses a provided role the member has already and the ranker can't give", async () => {
+		const s = setup();
+		const mod = t.discord.makeUser("mod");
+		const modRole = s.guild.addRole("mod", Perm.ManageRoles);
+		modRole.position = 50;
+		s.sub20.position = 60; // above the mod's highest role
+		s.guild.addMember(mod, [modRole]);
+		s.guild.members.get(s.member.id)!.roles.push(s.sub20.id);
+		await deliver(s, {
+			named: [["sub-10", s.sub10]],
+			provides: [[s.sub10, s.sub20]],
+		});
+		// reaction ranking, Give a rank and the ticket's rank menu skip a role the member
+		// has; rank checks it, and refuses
+		expect(await cmd(s, mod, `ip!rank <@${s.member.id}> sub-10`))
+			.toMatchInlineSnapshot(`
+				"<@<user:mod>>, <:error:0> You can\\'t give that role\\: it isn\\'t below your highest role.
+
+				More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
+
+				> More Info: <https://interpunct.info/errors/theirperms/manage-roles/not-high-enough>"
+			`);
+		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-20"]);
+	});
+
 	it("an Administrator can't rank a role above their highest role", async () => {
 		const s = setup();
 		const admin = t.discord.makeUser("admin");
