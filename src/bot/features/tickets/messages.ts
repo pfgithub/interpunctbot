@@ -5,7 +5,8 @@ import type { TicketConfig, TicketTextKind } from "./storage";
 import {
 	designLayout,
 	designTexts,
-	escapeNoPings,
+	fillMember,
+	memberValues,
 	message,
 	olderTextMentions,
 	row,
@@ -37,14 +38,8 @@ const DEFAULT_TEXTS: { [key in TicketTextKind]: string } = {
 };
 
 /** {Mention} mentions `user` and {Name} is their username (escaped; the mention without one). */
-function fillIn(template: string, user: { id: string; name?: string }): string {
-	const mention = `<@${user.id}>`;
-	return template
-		.split("{Mention}")
-		.join(mention)
-		.split("{Name}")
-		.join(escapeNoPings(user.name || "") || mention);
-}
+const fillIn = (template: string, user: { id: string; name?: string }) =>
+	fillMember(template, memberValues(user));
 
 /**
  * A ticket text (stored or the default) for `user`, with {Mention} and {Name} filled in.
