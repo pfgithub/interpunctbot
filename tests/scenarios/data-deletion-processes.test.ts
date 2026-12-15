@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { shardOf, snowflake } from "../harness/fake-discord";
+import { sleep } from "../harness/helpers";
 
 // Data deletion (src/db/guild-deletion.ts) with the production layout: two bot processes behind
 // the launcher. The guilds here are on shard 1 (process 1), which records the removal and
@@ -181,7 +182,7 @@ describe("data deletion with two bot processes", () => {
 		t.discord.userSends(channel, member, "!nosuchcommand");
 		t.discord.userSends(channel, member, "ip!nosuchcommand");
 		await t.discord.waitForBotMessage(channel, { after: start });
-		await new Promise((r) => setTimeout(r, 300));
+		await sleep(300);
 		const replies = t.discord.callsSince(
 			start,
 			(c) =>

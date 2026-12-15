@@ -153,6 +153,7 @@ const form = modal<Msg>({
 
 export const autobanPanel = element<State, Msg, InServer>({
 	kind: "AUTOBAN",
+	home: async (ctx) => ({ words: await loadAutobanWords(ctx.guild.id) }),
 	openedBy: { slash: "autoban", text: "autoban" },
 	requires,
 	encode: (msg) => (msg.t === "page" ? ["p", String(msg.page)] : [msg.t[0]!]),

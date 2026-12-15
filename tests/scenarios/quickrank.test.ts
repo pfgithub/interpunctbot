@@ -9,6 +9,7 @@ import {
 	type FakeRole,
 	type FakeUser,
 } from "../harness/fake-discord";
+import { sleep } from "../harness/helpers";
 
 const PUT_ROLE = "PUT /guilds/:guild/members/:user/roles/:role";
 const GET_EMOJI = "GET /guilds/:guild/emojis/:emoji";
@@ -523,7 +524,7 @@ describe("quickrank / rank", () => {
 		// marker: something the bot does answer, then check nothing else happened
 		t.discord.userSends(s.channel, s.member, "ip!test");
 		await t.discord.waitForBotMessage(s.channel, { after: start });
-		await new Promise((r) => setTimeout(r, 300));
+		await sleep(300);
 		expect(
 			t.discord
 				.callsSince(start, (c) => c.method !== "GET")
@@ -836,7 +837,7 @@ describe("quickrank / rank", () => {
 			t.discord.userReacts(own, s.owner, emoji);
 			t.discord.userSends(s.channel, s.member, "ip!test");
 			await t.discord.waitForBotMessage(s.channel, { after: start });
-			await new Promise((r) => setTimeout(r, 300));
+			await sleep(300);
 			expect(
 				t.discord
 					.callsSince(start, (c) => c.method !== "GET")
@@ -871,7 +872,7 @@ describe("quickrank / rank", () => {
 			t.discord.userReacts(target, s.owner, theirs);
 			t.discord.userSends(s.channel, s.member, "ip!test");
 			await t.discord.waitForBotMessage(s.channel, { after: start });
-			await new Promise((r) => setTimeout(r, 300));
+			await sleep(300);
 			expect(
 				t.discord
 					.callsSince(start, (c) => c.method !== "GET")
@@ -932,7 +933,7 @@ describe("quickrank / rank", () => {
 			t.discord.userReacts(target, s.owner, other);
 			t.discord.userSends(s.channel, s.member, "ip!test");
 			await t.discord.waitForBotMessage(s.channel, { after: start });
-			await new Promise((r) => setTimeout(r, 300));
+			await sleep(300);
 			expect(
 				t.discord
 					.callsSince(start, (c) => c.method !== "GET")
@@ -985,12 +986,12 @@ describe("quickrank / rank", () => {
 			await t.discord.waitForCall((c) => c.route === PUT_MY_REACTION, {
 				after: start,
 			});
-			await new Promise((r) => setTimeout(r, 200));
+			await sleep(200);
 			t.discord.userReacts(target, s.owner, "✅");
 			const answer = await t.discord.waitForBotMessage(s.channel, {
 				after: start,
 			});
-			await new Promise((r) => setTimeout(r, 500));
+			await sleep(500);
 			// one ranking: one ✅ and one announcement. The second emoji may or may not
 			// have joined it (whether it came before the collector started), so it gives
 			// SUB-10, perhaps SUB-15, each once.

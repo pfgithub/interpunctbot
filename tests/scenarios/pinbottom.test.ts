@@ -10,6 +10,7 @@ import { dbJson, useBot } from "../harness/bot";
 import { Perm, type FakeChannel } from "../harness/fake-discord";
 import { FlowSession } from "../../demo/flow/runner";
 import type { Step, World } from "../../demo/flow/format";
+import { sleep } from "../harness/helpers";
 
 const POST_MSG = "POST /channels/:channel/messages";
 const DELETE_MSG = "DELETE /channels/:channel/messages/:message";
@@ -25,7 +26,8 @@ const WORLD: World = {
 };
 
 describe("pinbottom", () => {
-	const t = useBot();
+	// timers 5× faster: pinbottom's 5 s between copies takes 1 s
+	const t = useBot({ timerScale: 5 });
 
 	/** A guild of WORLD; `steps` (each must succeed) are played in it. */
 	async function setup(...steps: Step[]) {
@@ -90,7 +92,7 @@ describe("pinbottom", () => {
 		// within 5 s of that post, a message posts it again once the 5 s are over
 		const chatted = t.discord.mark();
 		expect(await chat(s, other)).toEqual([]);
-		await new Promise((r) => setTimeout(r, 5200));
+		await sleep(1200);
 		expect(botActivity(chatted, other)).toEqual(["post: rules", "delete"]);
 	}, 30_000);
 
@@ -147,7 +149,7 @@ describe("pinbottom", () => {
 		await play(s, { click: "Stop" });
 		expect(botActivity(start, other)).toEqual(["delete"]);
 		expect(seen(s, "owner")).toContain("None yet.");
-		await new Promise((r) => setTimeout(r, 5200));
+		await sleep(1200);
 		expect(await chat(s, other)).toEqual([]);
 		expect(t.discord.botMessagesIn(other)).toEqual([]);
 	}, 30_000);
@@ -171,11 +173,13 @@ describe("pinbottom", () => {
 		expect(t.discord.botMessagesIn(other)).toEqual([]);
 	}, 30_000);
 
-	it("a message while a copy is being posted: it's posted again once the 5 s are over", async () => {
+	it("a message while a copy is being posted: it's posted again once the 5 s window is over", async () => {
 		const s = await setup(...keep("other", "rules"));
 		const other = s.channel("other");
-		await new Promise((r) => setTimeout(r, 5200));
-		t.discord.latency.set({ routes: { [POST_MSG]: 1000 } });
+		// past the 5 s window (1 s at this timerScale)
+		await sleep(1200);
+		// the copy's send takes 0.3 s, well within the window
+		t.discord.latency.set({ routes: { [POST_MSG]: 300 } });
 		const start = t.discord.mark();
 		t.discord.userSends(other, s.user("member"), "first");
 		await t.discord.waitForCall(
@@ -183,7 +187,7 @@ describe("pinbottom", () => {
 			{ after: start },
 		);
 		t.discord.userSends(other, s.user("member"), "second");
-		await new Promise((r) => setTimeout(r, 7000));
+		await sleep(3000);
 		t.discord.latency.set({ routes: {} });
 		// one copy after "first", and one more after "second" (it went below that copy)
 		expect(botActivity(start, other)).toEqual([
@@ -265,7 +269,7 @@ describe("pinbottom", () => {
 	it("messages from bots and webhooks don't move it", async () => {
 		const s = await setup(...keep("other", "rules"));
 		const other = s.channel("other");
-		await new Promise((r) => setTimeout(r, 5200));
+		await sleep(1200);
 		const start = t.discord.mark();
 		t.discord.webhookSends(other, "hook", "from a webhook");
 		await t.discord.barrier(other);

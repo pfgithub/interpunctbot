@@ -10,7 +10,6 @@ import {
 	PermissionFlagsBits,
 } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
-import { countEvent } from "../../../observability/command-usage";
 import {
 	defer,
 	fail,
@@ -160,7 +159,7 @@ async function openTicketNow(
 	setTimeout(() => {
 		if (created.get(key) === channel.id) created.delete(key);
 	}, CREATED_FOR_MS).unref();
-	countEvent("ticket", "opened", guildId);
+	ctx.count("ticket", "opened");
 	const rank = await ticketRankMenu(ctx.guilds, guildId);
 	const header = await ctx.discord.send(
 		channel.id,

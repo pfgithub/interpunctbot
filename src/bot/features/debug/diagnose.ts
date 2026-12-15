@@ -1,7 +1,7 @@
 // /diagnose: the server's id and pointers to help with the features it has set up.
 
 import { callOf, command, raw, reply } from "../../framework";
-import { panelCommand as autodeleteCommand } from "../autodelete/panel";
+import { autodeleteCommand } from "../autodelete/panel";
 import { ticketCommand } from "../tickets/panel";
 import { hasAutodeleteRules, hasTicketSettings } from "./storage";
 

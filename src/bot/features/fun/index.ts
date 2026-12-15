@@ -2,6 +2,7 @@
 
 import type { Feature } from "../../framework";
 import type { ReadyTime } from "../../ready-time";
+import type { ProcessStats } from "../../../observability/stats-ipc";
 import { award } from "./award";
 import { inspirobot } from "./inspirobot";
 import {
@@ -24,8 +25,17 @@ import { minesweeper } from "./minesweeper";
 import { funPages } from "./docs";
 import { reminder, remindme } from "./remindme";
 
-/** `readyTime`: when the bot became ready, for the uptime `ip!stats` shows. */
-export const fun = ({ readyTime }: { readyTime: ReadyTime }): Feature => ({
+/**
+ * `readyTime`: when the bot became ready, for the uptime `ip!stats` shows; `processStats`:
+ * the bot processes' counts it shows.
+ */
+export const fun = ({
+	readyTime,
+	processStats,
+}: {
+	readyTime: ReadyTime;
+	processStats: ProcessStats;
+}): Feature => ({
 	name: "fun",
 	commands: [
 		ping,
@@ -49,7 +59,7 @@ export const fun = ({ readyTime }: { readyTime: ReadyTime }): Feature => ({
 		remindme,
 		members,
 		userinfo,
-		statsCommand(readyTime),
+		statsCommand(readyTime, processStats),
 		minesweeper,
 		evalCommand,
 	],

@@ -19,7 +19,7 @@ import type { Ctx, Runtime } from "./context";
  */
 export type BackgroundCtx = Pick<
 	Ctx,
-	"guilds" | "discord" | "schedule" | "isScheduled" | "now"
+	"guilds" | "discord" | "schedule" | "isScheduled" | "count" | "now"
 > & {
 	readonly guild: NonNullable<Ctx["guild"]>;
 };
@@ -88,6 +88,7 @@ function withoutGuild(
 		schedule: (event, payload, opts) =>
 			schedule(runtime, guildId, event, payload, opts),
 		isScheduled: (key) => runtime.isScheduled(key),
+		count: (metric, key) => runtime.usage.event(metric, key, guildId),
 		now: () => runtime.now(),
 	};
 }

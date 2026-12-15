@@ -2,11 +2,11 @@
 // for 20 seconds, and the message then shows the correct answer and who got it, fastest
 // first.
 
+import { missingPermission } from "../shared/permissions";
 import type * as d from "discord-api-types/v10";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	answerFirst,
-	docsUrl,
 	escapeNoPings as safe,
 	fail,
 	none,
@@ -18,7 +18,7 @@ import {
 } from "../../../framework";
 import { repeatEdits } from "../../../../lib/repeat-edits";
 import { humanList } from "../../../../lib/text";
-import { gameEnded, gameStarted } from "../../../../observability/metrics";
+import { gameEnded, gameStarted } from "../../../../observability/bot-metrics";
 import { triviaCommand } from "./command";
 
 type Question = {
@@ -87,23 +87,20 @@ const emojiOf = (e: d.APIPartialEmoji) =>
 	e.id ? `${e.name}:${e.id}` : e.name!;
 
 export async function trivia(ctx: Ctx): Promise<Response> {
-	const perms = ctx.guild
-		? ctx.guilds.botPermissionsFor(ctx.channelId)
-		: undefined;
-	if (perms !== undefined && !(perms & P.AddReactions))
-		return fail(
-			raw(
-				"I need permission to `add reactions` here to play trivia\n> " +
-					docsUrl(HELP_PATH),
-			),
-		);
-	if (perms !== undefined && !(perms & P.ManageMessages))
-		return fail(
-			raw(
-				"I need permission to `manage messages` here to remove people's reactions in trivia\n> " +
-					docsUrl(HELP_PATH),
-			),
-		);
+	const refused =
+		missingPermission(ctx, {
+			flag: P.AddReactions,
+			permission: "add reactions",
+			toDo: "play trivia",
+			helpPath: HELP_PATH,
+		}) ??
+		missingPermission(ctx, {
+			flag: P.ManageMessages,
+			permission: "manage messages",
+			toDo: "remove people's reactions in trivia",
+			helpPath: HELP_PATH,
+		});
+	if (refused) return refused;
 	await ctx.discord.typing(ctx.channelId);
 	const question = await fetchQuestion();
 	if (!question)

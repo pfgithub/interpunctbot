@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
+import { sleep } from "../harness/helpers";
 
 const POST_MSG = "POST /channels/:channel/messages";
 const HOSTER_ID = "900000000000000001";
@@ -33,7 +34,7 @@ function harness(t: ReturnType<typeof useBot>) {
 		const start = t.discord.mark();
 		t.discord.userSends(channel, user, cmd);
 		await t.discord.waitForBotMessage(channel, { after: start });
-		await new Promise((r) => setTimeout(r, settle));
+		await sleep(settle);
 		return t.discord
 			.callsSince(
 				start,

@@ -59,6 +59,10 @@ describe("data deletion when the bot leaves a server", () => {
 			"insert into error_reports (guild_id, fingerprint, source, message, stack, context, count, first_seen, last_seen) values (?, 'f', 's', 'm', '', '{}', 1, ?, ?)",
 			[guild.id, Date.now(), Date.now()],
 		);
+		await t.bot.query(
+			"insert into skipped_asks (guild_id, user_id, ask, created_at) values (?, ?, 'purge', 0)",
+			[guild.id, member.id],
+		);
 		return { guild, member, channel: general };
 	}
 
@@ -88,6 +92,10 @@ describe("data deletion when the bot leaves a server", () => {
 				"select count(*) as n from error_reports where guild_id = ?",
 				guildId,
 			),
+			skippedAsks: await n(
+				"select count(*) as n from skipped_asks where guild_id = ?",
+				guildId,
+			),
 		};
 	}
 
@@ -106,6 +114,7 @@ describe("data deletion when the bot leaves a server", () => {
 		personalPanels: 1,
 		timedEvents: 1,
 		errorReports: 1,
+		skippedAsks: 1,
 	};
 
 	it("removing the bot deletes the server's data after the delay, not members' own panels or other servers", async () => {
@@ -135,6 +144,7 @@ describe("data deletion when the bot leaves a server", () => {
 			personalPanels: 1,
 			timedEvents: 0,
 			errorReports: 0,
+			skippedAsks: 0,
 		});
 		expect(await pending(a.guild.id)).toBe(0);
 		// it asked Discord first
@@ -297,6 +307,7 @@ describe("data deletion when the bot leaves a server", () => {
 			personalPanels: 1,
 			timedEvents: 0,
 			errorReports: 0,
+			skippedAsks: 0,
 		});
 		expect(await pending(a.guild.id)).toBe(0);
 	}, 90_000);
@@ -320,6 +331,7 @@ describe("data deletion when the bot leaves a server", () => {
 			personalPanels: 1,
 			timedEvents: 0,
 			errorReports: 0,
+			skippedAsks: 0,
 		});
 		expect(await pending(a.guild.id)).toBe(0);
 	}, 30_000);

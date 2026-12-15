@@ -145,7 +145,7 @@ export function boardGame<T>(def: {
 					.moves(state.state)
 					.find((m) => m.button === pressed);
 				if (!move || move.player.id !== by)
-					return refuse("You can't do that.");
+					return refuse("You can't make that move.");
 				return {
 					state: { mode: "playing", state: move.apply(state.state) },
 				};

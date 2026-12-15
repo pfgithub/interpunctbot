@@ -492,16 +492,16 @@ select count(*) from (
 `nix/monitoring.nix`, on in `nix/hosts/interpunct/configuration.nix`
 (`interpunct.monitoring`). What runs, all on 127.0.0.1 only:
 
-| service                        | port           | what                                                                                                    |
-| ------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------- |
-| the bot processes              | 9400 + process | `/metrics` per bot process (`src/observability/metrics.ts`)                                             |
-| `interpunct-edge`              | 9399           | `/metrics` of the edge: shards' gateway state, proxied and refused requests (`src/edge/metrics.ts`)     |
-| `prometheus`                   | 9090           | scrapes every 30 s, keeps 30 days (max 2 GB), evaluates `nix/monitoring/alerts.yml` and `recording.yml` |
-| `prometheus-longterm`          | 9091           | copies only the `interpunct:*` aggregates from 9090 every 5 min, keeps them 2 years (max 1 GB)          |
-| `prometheus-node-exporter`     | 9100           | host CPU, memory, disk, network, systemd unit states, and the textfile metrics below                    |
-| `prometheus-postgres-exporter` | 9187           | Postgres (as the `postgres` user over the socket)                                                       |
-| `alertmanager`                 | 9093           | sends alerts to Discord (only runs with the webhook secret)                                             |
-| `grafana`                      | 3000           | dashboards, behind Caddy                                                                                |
+| service                        | port           | what                                                                                                     |
+| ------------------------------ | -------------- | -------------------------------------------------------------------------------------------------------- |
+| the bot processes              | 9400 + process | `/metrics` per bot process (`src/observability/bot-metrics.ts`)                                          |
+| `interpunct-edge`              | 9399           | `/metrics` of the edge: shards' gateway state, proxied and refused requests (`src/edge/edge-metrics.ts`) |
+| `prometheus`                   | 9090           | scrapes every 30 s, keeps 30 days (max 2 GB), evaluates `nix/monitoring/alerts.yml` and `recording.yml`  |
+| `prometheus-longterm`          | 9091           | copies only the `interpunct:*` aggregates from 9090 every 5 min, keeps them 2 years (max 1 GB)           |
+| `prometheus-node-exporter`     | 9100           | host CPU, memory, disk, network, systemd unit states, and the textfile metrics below                     |
+| `prometheus-postgres-exporter` | 9187           | Postgres (as the `postgres` user over the socket)                                                        |
+| `alertmanager`                 | 9093           | sends alerts to Discord (only runs with the webhook secret)                                              |
+| `grafana`                      | 3000           | dashboards, behind Caddy                                                                                 |
 
 **RAM:** about 0.5 GB for all of it (Prometheus 150–300 MB, Grafana 100–150 MB, the
 long-term Prometheus ~50 MB, the rest 20–40 MB each), with `MemoryMax` caps (Prometheus

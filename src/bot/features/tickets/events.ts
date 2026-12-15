@@ -9,7 +9,6 @@
 import type * as d from "discord-api-types/v10";
 import { ChannelType } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
-import { countEvent } from "../../../observability/command-usage";
 import {
 	embed,
 	message,
@@ -88,7 +87,7 @@ async function transcribe(
 	)
 		return;
 	// each message is copied with its text (Message Content intent)
-	countEvent("message_content", "ticket_transcript", msg.guild_id);
+	ctx.count("message_content", "ticket_transcript");
 	try {
 		await ctx.discord.send(transcriptsId, {
 			...message(

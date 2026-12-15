@@ -9,7 +9,6 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/duration-format";
 import { logger } from "../../../observability/log";
 import { pingUsers } from "../../../lib/allowed-mentions";
-import { countEvent } from "../../../observability/command-usage";
 import { object, string, type Infer } from "../../../db/stored-json";
 import {
 	button,
@@ -38,7 +37,13 @@ const log = logger("tickets");
 
 export type TicketCtx = Pick<
 	BackgroundCtx,
-	"guild" | "guilds" | "discord" | "schedule" | "isScheduled" | "now"
+	| "guild"
+	| "guilds"
+	| "discord"
+	| "schedule"
+	| "isScheduled"
+	| "count"
+	| "now"
 >;
 
 /** How long a closed ticket's channel stays when the server hasn't said. */
@@ -75,7 +80,7 @@ export const ticketDelete = timedEvent<Infer<typeof DELETE_PAYLOAD>>({
 			);
 			return;
 		}
-		countEvent("ticket", "closed", ctx.guild.id);
+		ctx.count("ticket", "closed");
 	},
 });
 

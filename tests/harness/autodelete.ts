@@ -7,6 +7,7 @@ import { expect } from "vitest";
 import type { Step } from "../../demo/flow/format";
 import { dbJson, type BotProcess } from "./bot";
 import type { FakeDiscord, FakeMessage } from "./fake-discord";
+import { sleep } from "./helpers";
 
 export const DELETE_ROUTE = "DELETE /channels/:channel/messages/:message";
 
@@ -42,12 +43,13 @@ export async function expectNotDeleted(
 	msg: FakeMessage,
 	waitMs: number,
 ): Promise<void> {
-	await new Promise((r) => setTimeout(r, waitMs));
+	await sleep(waitMs);
 	expect(
 		discord.calls.filter(
 			(c) => c.route === DELETE_ROUTE && c.params.message === msg.id,
 		),
 	).toEqual([]);
+	expect(msg.deleted).toBe(false);
 }
 
 export type RuleParts = {

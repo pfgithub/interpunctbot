@@ -13,6 +13,7 @@ import {
 import { parseFlow, type Step, type World } from "../../demo/flow/format";
 import { runFlow } from "../../demo/flow/runner";
 import { Panel } from "../harness/panels";
+import { sleep } from "../harness/helpers";
 
 describe("autoban", () => {
 	const t = useBot();
@@ -249,7 +250,7 @@ describe("autoban", () => {
 		const s = await seeded({ autoban: JSON.stringify(["twitch.tv"]) });
 		const start = t.discord.mark();
 		s.guild.addMember(t.discord.makeUser("normal person"));
-		await new Promise((r) => setTimeout(r, 500));
+		await sleep(500);
 		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
 			[],
 		);
@@ -264,7 +265,7 @@ describe("autoban", () => {
 		);
 		const start = t.discord.mark();
 		s.guild.addMember(t.discord.makeUser("twitch.tv/spam"));
-		await new Promise((r) => setTimeout(r, 500));
+		await sleep(500);
 		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
 			[],
 		);

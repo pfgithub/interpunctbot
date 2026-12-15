@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { ALL_PERMISSIONS, Perm } from "../harness/fake-discord";
+import { sleep } from "../harness/helpers";
 
 type Message =
 	| { message: string; channel: string }
@@ -72,7 +73,7 @@ describe("member join/leave", () => {
 		// someone else joins: nothing
 		const mark = t.discord.mark();
 		s.guild.addMember(t.discord.makeUser("regular person"));
-		await new Promise((r) => setTimeout(r, 300));
+		await sleep(300);
 		expect(bans(mark)).toEqual([]);
 	});
 
@@ -83,7 +84,7 @@ describe("member join/leave", () => {
 		t.discord.deliverGuild(s.guild);
 		const start = t.discord.mark();
 		s.guild.addMember(t.discord.makeUser("free nitro mod"), [high]);
-		await new Promise((r) => setTimeout(r, 400));
+		await sleep(400);
 		expect(bans(start)).toEqual([]);
 
 		const s2 = setup({
@@ -94,7 +95,7 @@ describe("member join/leave", () => {
 		t.discord.deliverGuild(s2.guild);
 		const start2 = t.discord.mark();
 		s2.guild.addMember(t.discord.makeUser("free nitro"));
-		await new Promise((r) => setTimeout(r, 400));
+		await sleep(400);
 		expect(bans(start2)).toEqual([]);
 	});
 
@@ -164,7 +165,7 @@ describe("member join/leave", () => {
 		t.discord.deliverGuild(s.guild);
 		const start = t.discord.mark();
 		s.guild.addMember(t.discord.makeUser("newbie"));
-		await new Promise((r) => setTimeout(r, 400));
+		await sleep(400);
 		expect(t.discord.callsSince(start, (c) => c.method === "POST")).toEqual(
 			[],
 		);

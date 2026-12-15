@@ -13,26 +13,22 @@ import {
 	type Response,
 } from "../../../framework";
 import { appPath } from "../../../../paths";
-import { gameEnded, gameStarted } from "../../../../observability/metrics";
-import { countEvent } from "../../../../observability/command-usage";
+import { gameEnded, gameStarted } from "../../../../observability/bot-metrics";
 
 const GUESS_MS = 10_000;
 const CUSTOM_WORD_COST = 5;
-/** the bot's own trophies are counted under this key */
-const BOT = "MEMEME";
-
 /**
- * Each member's trophies, kept in memory by the bot process until it restarts (the games
- * feature creates it).
+ * Each member's trophies, and the bot's own (for the words nobody typed in time), kept in
+ * memory by the bot process until it restarts (the games feature creates it).
  */
-export type Trophies = Map<string, number>;
+export type Trophies = { members: Map<string, number>; bot: number };
 
-export const createTrophies = (): Trophies => new Map();
+export const createTrophies = (): Trophies => ({ members: new Map(), bot: 0 });
 
-/** One more trophy for `id`; their count now. */
+/** One more trophy for member `id`; their count now. */
 function addTrophy(trophies: Trophies, id: string): number {
-	const n = (trophies.get(id) ?? 0) + 1;
-	trophies.set(id, n);
+	const n = (trophies.members.get(id) ?? 0) + 1;
+	trophies.members.set(id, n);
 	return n;
 }
 const shown = (n: number) => (n === 0 ? "0" : "🏆".repeat(n));
@@ -67,7 +63,7 @@ export async function randomWord(
 		ctx.discord.send(ctx.channelId, { text: raw(text) });
 	let answer: Response = none;
 	if (custom !== undefined) {
-		const have = trophies.get(ctx.user.id) ?? 0;
+		const have = trophies.members.get(ctx.user.id) ?? 0;
 		if (have < CUSTOM_WORD_COST)
 			return reply(
 				`You need ${CUSTOM_WORD_COST} trophies to set the word.`,
@@ -75,7 +71,7 @@ export async function randomWord(
 					visibility: "private",
 				},
 			);
-		trophies.set(ctx.user.id, have - CUSTOM_WORD_COST);
+		trophies.members.set(ctx.user.id, have - CUSTOM_WORD_COST);
 		answer = reply("Sending your custom word", { visibility: "private" });
 	} else if (ctx.surface !== "text")
 		answer = reply("✓", { visibility: "private" });
@@ -100,9 +96,9 @@ async function play(
 	} catch (e) {
 		// no game: a custom word's trophies go back
 		if (custom !== undefined)
-			trophies.set(
+			trophies.members.set(
 				ctx.user.id,
-				(trophies.get(ctx.user.id) ?? 0) + CUSTOM_WORD_COST,
+				(trophies.members.get(ctx.user.id) ?? 0) + CUSTOM_WORD_COST,
 			);
 		throw e;
 	}
@@ -113,7 +109,7 @@ async function play(
 	gameStarted("randomword");
 	const start = ctx.now();
 	// guesses are matched on the messages' text (Message Content intent)
-	countEvent("message_content", "word_game", ctx.guild?.id);
+	ctx.count("message_content", "word_game");
 	let guessed = false;
 	const collector = ctx.collect.messages({
 		time: GUESS_MS,
@@ -123,7 +119,7 @@ async function play(
 			guessed = true;
 			collector.end();
 			gameEnded("randomword", "won");
-			countEvent("message_content", "word_game_guess", ctx.guild?.id);
+			ctx.count("message_content", "word_game_guess");
 			const time = ctx.now() - start;
 			const n = addTrophy(trophies, msg.author.id);
 			await say(
@@ -137,7 +133,7 @@ async function play(
 		async end() {
 			if (guessed) return;
 			gameEnded("randomword", "nobody");
-			const n = addTrophy(trophies, BOT);
+			const n = ++trophies.bot;
 			await say(word);
 			await say(
 				"Nobody typed it in time, so I get the trophy.\nMy trophies since I restarted: " +

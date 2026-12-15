@@ -202,6 +202,7 @@ async function homeState(ctx: GuildCtx): Promise<HomeState> {
 
 export const settingsHome = element<HomeState, HomeMsg, InServer>({
 	kind: "SETTINGS",
+	home: (ctx) => homeState(ctx),
 	openedBy: { slash: "settings" },
 	requires: manageServer,
 	encode: (msg) => [areaDef(msg.a).tag],
@@ -365,6 +366,7 @@ const GTAG = {
 
 export const generalPanel = element<GeneralState, GeneralMsg, InServer>({
 	kind: "SETTINGSGEN",
+	home: (ctx) => generalState(ctx),
 	openedBy: { slash: "settings" },
 	requires: manageServer,
 	encode: (msg) => [GTAG[msg.t]],

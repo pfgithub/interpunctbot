@@ -829,6 +829,7 @@ async function postButton(
 
 export const ticketPanel = element<State, Msg, InServer>({
 	kind: "TICKETS",
+	home: (ctx) => loadTicketConfig(ctx.guild.id),
 	openedBy: { slash: "ticket" },
 	requires: { guild: true, runner: ["manage_server"] },
 	encode: (msg) =>

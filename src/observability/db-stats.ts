@@ -3,7 +3,7 @@
 // totals from usage_daily.
 //
 // Every DEFAULT_INTERVAL_MS (15 minutes) one bot process reads them and exports them as
-// gauges on its /metrics (src/observability/metrics.ts), so Grafana gets them through
+// gauges on its /metrics (src/observability/bot-metrics.ts), so Grafana gets them through
 // Prometheus: Grafana has no database access, and nothing here depends on which database
 // runs (Postgres or SQLite). Prometheus
 // keeps them for the long-term charts (nix/monitoring.nix). They are also written to
@@ -19,7 +19,7 @@ import { db, isPostgres } from "../db/connection";
 import { TABLES, type TableName } from "../db/tables";
 import { logger } from "./log";
 import { Gauge } from "../lib/prometheus";
-import { registry } from "./metrics";
+import { registry } from "./bot-metrics";
 import { env } from "../env";
 import type { UsageMetric } from "./command-usage";
 import { DAY_MS, utcDate, utcDay } from "../lib/utc-day";

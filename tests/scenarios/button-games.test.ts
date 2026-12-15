@@ -265,7 +265,7 @@ describe("button games", () => {
 			const g = await startAndJoin(s, "ip!connect4");
 			const r = await click(g.msg, s.bob, byLabel(g.rows, "4"));
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-				`"<:error:0> You can't do that."`,
+				`"<:error:0> You can't make that move."`,
 			);
 			expect(r.data.flags).toBe(EPHEMERAL);
 		});
@@ -610,7 +610,7 @@ describe("button games", () => {
 				content = t.discord.redact(textOf(r.data));
 			}
 			expect(content.split("\n")[0]).toMatchInlineSnapshot(
-				`"Winner: <@<user:alice>> (Three in a row). Players: X: <@<user:alice>>, O: <@<user:bob>>"`,
+				`"<@<user:alice>> won! (Three in a row). Players: X <@<user:alice>>, O <@<user:bob>>"`,
 			);
 		});
 	});
@@ -807,7 +807,7 @@ describe("button games", () => {
 			const g = await startAndJoin(s, "ip!circlegame");
 			const r = await click(g.msg, s.bob, idFor(g.rows, "C,1,4"));
 			expect(t.discord.redact(textOf(r.data))).toMatch(
-				/It's not your turn$/,
+				/It's not your turn\.$/,
 			);
 		});
 	});
@@ -1067,7 +1067,7 @@ describe("button games", () => {
 			const g = await legacyBoard(s);
 			const r = await click(g.msg, s.bob, idFor(g.rows, "NUM,x,0"));
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-				`"<:error:0> This isn't your game"`,
+				`"<:error:0> This isn't your game."`,
 			);
 			expect(r.data.flags).toBe(EPHEMERAL);
 		});

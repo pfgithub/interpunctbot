@@ -6,6 +6,7 @@ import { layoutText } from "../harness/layout";
 import { FlowSession } from "../../demo/flow/runner";
 import { messageTranscript } from "../../demo/flow/view";
 import type { Step } from "../../demo/flow/format";
+import { sleep } from "../harness/helpers";
 
 const POST_MSG = "POST /channels/:channel/messages";
 
@@ -30,7 +31,7 @@ describe("misc commands", () => {
 		const start = t.discord.mark();
 		t.discord.userSends(channel, user, cmd);
 		await t.discord.waitForBotMessage(channel, { after: start });
-		await new Promise((r) => setTimeout(r, settle));
+		await sleep(settle);
 		return t.discord
 			.callsSince(
 				start,
@@ -212,7 +213,7 @@ describe("misc commands", () => {
 			author: msg.author,
 			edited_timestamp: new Date().toISOString(),
 		});
-		await new Promise((r) => setTimeout(r, 500));
+		await sleep(500);
 		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
 			[],
 		);

@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeMessage } from "../harness/fake-discord";
+import { sleep } from "../harness/helpers";
 
 const CALLBACK = "POST /interactions/:interaction/:token/callback";
 const EPHEMERAL = 1 << 6;
@@ -31,7 +32,7 @@ describe("interaction responses", () => {
 			nth: n - 1,
 			timeout: 8_000,
 		});
-		await new Promise((r) => setTimeout(r, settle));
+		await sleep(settle);
 		return t.discord.interactionResponses.get(ix.id)!;
 	}
 
@@ -86,7 +87,7 @@ describe("interaction responses", () => {
 			await t.discord.waitForCall(
 				(c) => c.route === CALLBACK && c.params.interaction === ix.id,
 			);
-			await new Promise((r) => setTimeout(r, 300));
+			await sleep(300);
 			expect(
 				t.discord.interactionErrors.splice(0).map((e) => e.code),
 			).toContain(10062);

@@ -52,7 +52,11 @@ import {
 	type Emoji,
 	type State,
 	type Msg,
+	type SavedPanelRef,
 	COLORS,
+	MEMBER_PANEL,
+	SERVER_PANEL,
+	readSavedPanelValue,
 } from "./builder-state";
 import { render, textForm, linkForm, labelForm } from "./builder-view";
 
@@ -94,16 +98,16 @@ const saved = (s: State): SavedPanel => {
 	return { rows, ...(s.text && !s.design ? { content: s.text } : {}) };
 };
 
-/** The message to post, or why it can't be; `fancy`: it replaces a fancy message. */
+/** The message to post, or why it can't be; `replacesFancy`: it edits a fancy message. */
 function message(
 	ctx: GuildCtx,
 	s: State,
-	fancy = false,
+	{ replacesFancy = false }: { replacesFancy?: boolean } = {},
 ): { message: View } | { error: string } {
 	if (!s.buttons.length && !s.text)
 		return { error: "Add a button or write some text first." };
 	const shown = panelMessage(ctx, saved(s), "send");
-	if ("error" in shown || (!s.design && !fancy)) return shown;
+	if ("error" in shown || (!s.design && !replacesFancy)) return shown;
 	// the buttons where the design's Role buttons block is (else under it); a fancy message
 	// can't go back to plain: its text in a layout
 	const rows = (shown.message.rows ?? []).map((r) => row(...r));
@@ -136,7 +140,7 @@ export async function stateOf(
 ): Promise<State> {
 	const guildId = ctx.guild.id;
 	// the builder opens without the saved panels' menu if they can't be read
-	const listed = async (owner: "g" | "u", id: string) =>
+	const listed = async (owner: SavedPanelRef["owner"], id: string) =>
 		(
 			await recentPanels(id).catch((e: unknown) => {
 				log.warn("loading saved panels failed", {
@@ -152,8 +156,8 @@ export async function stateOf(
 		channel: ctx.channelId,
 		emojis: await emojisOf(ctx, guildId),
 		saved: [
-			...(await listed("g", guildId)),
-			...(await listed("u", ctx.user.id)),
+			...(await listed(SERVER_PANEL, guildId)),
+			...(await listed(MEMBER_PANEL, ctx.user.id)),
 		],
 		...more,
 	};
@@ -243,19 +247,19 @@ function setText(ctx: GuildCtx, s: State): Update<State, Msg> {
 	};
 }
 
-/** A saved panel of the old editor (`g:` the server's, `u:` the user's), opened in the builder. */
+/** A saved panel of the old editor (its select value, savedPanelValue), opened in the builder. */
 async function openSaved(
 	ctx: GuildCtx,
 	s: State,
 	value: string | undefined,
 ): Promise<Update<State, Msg>> {
 	const plain = { ...s, note: undefined };
-	const [owner, ...rest] = (value ?? "").split(":");
-	const name = rest.join(":");
-	if (owner === "g" && !(await managesServer(ctx))) return {};
+	const picked = readSavedPanelValue(value ?? "");
+	if (!picked) return {};
+	if (picked.owner === SERVER_PANEL && !(await managesServer(ctx))) return {};
 	const found = await loadPanel(
-		owner === "g" ? ctx.guild.id : ctx.user.id,
-		name,
+		picked.owner === SERVER_PANEL ? ctx.guild.id : ctx.user.id,
+		picked.name,
 	);
 	if (!found) return { response: warn("That panel was deleted.") };
 	return {
@@ -268,12 +272,16 @@ async function openSaved(
 	};
 }
 
-/** Post (or post a copy of) the message in the chosen channel. */
+/**
+ * Post the message in the chosen channel: as the message the builder then edits, or
+ * (`as: "copy"`) as a copy, leaving the one it edits as it is.
+ */
 async function post(
 	ctx: GuildCtx,
 	s: State,
-	copy: boolean,
+	as: "message" | "copy",
 ): Promise<Update<State, Msg>> {
+	const copy = as === "copy";
 	const plain = { ...s, note: undefined };
 	const shown = message(ctx, s);
 	if ("error" in shown) return { response: warn(shown.error) };
@@ -300,7 +308,7 @@ async function saveInPlace(
 ): Promise<Update<State, Msg>> {
 	const plain = { ...s, note: undefined };
 	if (!s.posted) return {};
-	const shown = message(ctx, s, !!s.posted.fancy);
+	const shown = message(ctx, s, { replacesFancy: !!s.posted.fancy });
 	if ("error" in shown) return { response: warn(shown.error) };
 	await ctx.discord.edit(s.posted.channel, s.posted.message, shown.message);
 	return {
@@ -437,6 +445,7 @@ function editPicked(
 
 export const panelBuilder = element<State, Msg, InServer>({
 	kind: "PANEL_BUILD",
+	home: (ctx) => stateOf(ctx),
 	openedBy: { slash: "panel" },
 	requires: { guild: true, runner: ["manage_server"] },
 	encode(msg) {
@@ -499,7 +508,11 @@ export const panelBuilder = element<State, Msg, InServer>({
 				return await openSaved(ctx, s, msg.values[0]);
 			case "post":
 			case "copy":
-				return await post(ctx, s, msg.t === "copy");
+				return await post(
+					ctx,
+					s,
+					msg.t === "copy" ? "copy" : "message",
+				);
 			case "save":
 				return await saveInPlace(ctx, s);
 		}

@@ -10,6 +10,7 @@ import { freePort, useBot } from "../harness/bot";
 import type { ReceivedEvent } from "../harness/start-bot";
 import { edgeSocketPath } from "../../src/edge/socket-path";
 import { REFUSED_HEADER } from "../../src/edge/protocol";
+import { sleep } from "../harness/helpers";
 
 type Res = { status: number; body: any; refused?: string };
 
@@ -407,7 +408,7 @@ describe("edge", () => {
 		other.addMember(t.discord.makeUser("bob"));
 		t.discord.guildOutage(guild);
 		t.discord.botRemovedFromGuild(other);
-		await new Promise((r) => setTimeout(r, 300));
+		await sleep(300);
 		const after = await scrape();
 		const delta = (s: string) => value(after, s) - value(before, s);
 

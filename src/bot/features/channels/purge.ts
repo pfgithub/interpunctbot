@@ -25,6 +25,7 @@ import {
 	reply,
 	route,
 	skipAsks,
+	type Ask,
 	type Command,
 	type Ctx,
 	type InServer,
@@ -38,6 +39,21 @@ const DAY = 24 * 60 * 60 * 1000;
 /** Discord's limit for bulk deletes is 14 days; 13 leaves a margin */
 const BULK_MAX_AGE = 13 * DAY;
 const PROGRESS_EVERY = 3000;
+
+/**
+ * `messages` split by what Discord allows: the `recent` ones can go in one bulk delete,
+ * the `old` ones (past BULK_MAX_AGE at `now`) only one at a time.
+ */
+function byAge<M extends { id: string }>(
+	messages: readonly M[],
+	now: number,
+): { recent: M[]; old: M[] } {
+	const oldest = now - BULK_MAX_AGE;
+	return {
+		recent: messages.filter((m) => snowflakeTime(m.id) > oldest),
+		old: messages.filter((m) => snowflakeTime(m.id) <= oldest),
+	};
+}
 
 async function countError(
 	ctx: Ctx,
@@ -59,7 +75,7 @@ function progressText(deleted: number, total: number): string {
 }
 
 /** The kind of ask, for "Don't ask again" (asking.ts asksSkipped). */
-const ASK = "purge";
+const ASK = "purge" satisfies Ask;
 
 const deleting: InServer = {
 	guild: true,
@@ -156,9 +172,7 @@ async function deleteLast(
 		channel,
 		message(`Deleting ${toDelete.length} messages...`),
 	);
-	const oldest = ctx.now() - BULK_MAX_AGE;
-	const recent = toDelete.filter((m) => snowflakeTime(m.id) > oldest);
-	const old = toDelete.filter((m) => snowflakeTime(m.id) <= oldest);
+	const { recent, old } = byAge(toDelete, ctx.now());
 	await ctx.discord.deleteMessages(
 		channel,
 		recent.map((m) => m.id),

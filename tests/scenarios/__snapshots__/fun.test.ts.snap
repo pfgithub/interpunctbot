@@ -370,7 +370,7 @@ Fun commands and games are on by default. To turn them off for the whole server\
 - \`ip!members [role]\` — Count the members of this server, or the members who have a role.
 - \`ip!userinfo <user>\` — Show when someone joined Discord and when they joined this server.
 - \`ip!time\` — Show the current date and time, in each reader\\'s own time zone.
-- \`ip!calculator\` — Post a calculator you use with buttons. It does + − × ÷ and powers \\(xʸ\\); ± changes the sign, ⌫ deletes a digit and AC clears. Only you can press its buttons.
+- \`ip!calculator\` — Post a calculator you use with buttons. It does + - × ÷ and powers \\(xʸ\\); ± changes the sign, ⌫ deletes a digit and AC clears. Only you can press its buttons.
 - \`ip!stats\` — Show how many servers inter·punct is in, how long it has been running and how fast it answered.
 
 ### Messages
@@ -498,13 +498,10 @@ exports[`fun commands > in DMs 1`] = `
     "<@<user:member>>, (the answer or a miss)",
   ],
   "remindme": [
-    "<@<user:member>>, <:error:0> I need a length of time here, like 10s, 5m or 1h.
-Usage: \`remindme <time> [message]\`
-For example: \`remindme 1d stretch\`
-[Help: remindme](<https://interpunct.info/help/fun/remindme>)",
+    "<@<user:member>>, <:error:0> You can only use </remindme:<id>> in a server, not in DMs.",
   ],
   "remindme 1h x": [
-    "<@<user:member>>, <:error:0> remindme is not supported in PMs",
+    "<@<user:member>>, <:error:0> You can only use </remindme:<id>> in a server, not in DMs.",
   ],
   "time": [
     "<@<user:member>>, <t:TIME>",

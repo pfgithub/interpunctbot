@@ -34,17 +34,14 @@ import GuildRow from "../db/guild-row";
 import { createGuildDeletions } from "../db/guild-deletion";
 import { TimedEvents } from "../jobs/timed-events";
 import { runEventContent } from "../jobs/run-timed-event";
-import { createRetention } from "../jobs/retention";
-import {
-	reportError,
-	startErrorReportRetention,
-} from "../observability/report-error";
+import { startRetention } from "../jobs/retention";
+import { reportError } from "../observability/report-error";
 import { discordErrorCode } from "../lib/discord-errors";
 import { startStats } from "../observability/db-stats";
-import { answerStatsRequests } from "../observability/stats-ipc";
-import { flushUsage, startUsage } from "../observability/command-usage";
-import { logger, setLogProcess } from "../observability/log";
-import * as metrics from "../observability/metrics";
+import { ProcessStats } from "../observability/stats-ipc";
+import { UsageCounts } from "../observability/command-usage";
+import { logger } from "../observability/log";
+import * as metrics from "../observability/bot-metrics";
 import { globalConfig, loadConfig } from "../config";
 import { statePath } from "../paths";
 import { isFirstProcess, processIndex } from "../transport/bot-process";
@@ -68,6 +65,10 @@ export type Bot = Connection & {
 	sensitivePictures: SensitivePictures;
 	/** What the bot registers with Discord. */
 	slashCommands: SlashCommandList;
+	/** this process's feature-usage counters (src/observability/command-usage.ts) */
+	usage: UsageCounts;
+	/** ip!stats across the bot processes (src/observability/stats-ipc.ts) */
+	processStats: ProcessStats;
 };
 
 /**
@@ -83,6 +84,13 @@ export function createBot(
 	const { rest, guildState } = connection;
 	const collectors = createCollectors(guildState);
 	const readyTime = new ReadyTime();
+	const usage = new UsageCounts(processIndex());
+	const { gateway } = connection;
+	const processStats = new ProcessStats(() => ({
+		shardIds: [...gateway.shardIds],
+		guilds: guildState.size,
+		users: guildState.totalMemberCount(),
+	}));
 	const timedEvents = new TimedEvents((event, due) =>
 		runEventContent(event, due, {
 			rest,
@@ -95,8 +103,9 @@ export function createBot(
 		guildState,
 		collectors,
 		timedEvents,
+		usage,
 		features: (opts.extendFeatures ?? ((f) => f))(
-			featureList({ ...connection, readyTime }),
+			featureList({ ...connection, readyTime, processStats }),
 		),
 	});
 	const slashCommands = slashCommandList(framework, docs);
@@ -109,6 +118,8 @@ export function createBot(
 		readyTime,
 		sensitivePictures,
 		slashCommands,
+		usage,
+		processStats,
 	};
 }
 
@@ -122,9 +133,6 @@ export function startBot(bot: Bot): void {
 
 	// Data of a server the bot was removed from is deleted after a delay and a check with
 	// Discord (src/db/guild-deletion.ts), given how to ask Discord.
-	// Rows no server owns: elements nobody used for 90 days (the games count the unfinished
-	// ones) and old usage counters (src/jobs/retention.ts).
-	const retention = createRetention(countAbandoned);
 	const guildDeletions = createGuildDeletions({
 		inCache: (id) => guildState.has(id),
 		isBotInGuild: async (id) => {
@@ -146,6 +154,8 @@ export function startBot(bot: Bot): void {
 		},
 	});
 
+	/** The retention jobs, in the first process once it is ready (src/jobs/retention.ts). */
+	let retention: { stop(): void } | undefined;
 	gateway.on("ready", () => {
 		reportRestart(
 			restartMarkerPath(),
@@ -173,9 +183,9 @@ export function startBot(bot: Bot): void {
 			"slash command sync",
 		);
 
-		if (isFirstProcess()) {
-			startErrorReportRetention();
-			retention.start();
+		// on the first ready only: the gateway is ready again after each reconnect
+		if (isFirstProcess() && !retention) {
+			retention = startRetention(countAbandoned);
 			guildDeletions.startSweep();
 		}
 	});
@@ -187,13 +197,9 @@ export function startBot(bot: Bot): void {
 	).unref();
 
 	// ip!stats across bot processes behind the edge (the launcher asks every process)
-	answerStatsRequests(() => ({
-		shardIds: [...gateway.shardIds],
-		guilds: guildState.size,
-		users: guildState.totalMemberCount(),
-	}));
+	bot.processStats.listen();
 	// Feature-usage counters (src/observability/command-usage.ts): each bot process writes its own rows.
-	startUsage(processIndex());
+	bot.usage.start();
 	// Product and growth numbers from the database (src/observability/db-stats.ts), exported with the metrics.
 	startStats({
 		processIndex: processIndex(),
@@ -201,9 +207,8 @@ export function startBot(bot: Bot): void {
 		guildCount: () => guildState.size,
 		setupCounts: framework.registry.setupCounts,
 	});
-	// Prometheus metrics (src/observability/metrics.ts): with INTERPUNCT_METRICS_PORT set, bot process N
+	// Prometheus metrics (src/observability/bot-metrics.ts): with INTERPUNCT_METRICS_PORT set, bot process N
 	// serves /metrics on 127.0.0.1:(port + N).
-	setLogProcess(String(processIndex()));
 	metrics.startMetrics({ processIndex: processIndex(), gateway });
 	if (env.heartbeat) startHeartbeat(bot);
 
@@ -215,8 +220,10 @@ export function startBot(bot: Bot): void {
 		"bot",
 		async (signal) => {
 			timedEvents.stop();
+			retention?.stop();
 			log.info("saving the usage counters before exiting", { signal });
-			await flushUsage();
+			bot.usage.stop();
+			await bot.usage.flush();
 		},
 		10_000,
 	);
@@ -237,6 +244,7 @@ export function startBot(bot: Bot): void {
 			guilds: guildState,
 			timedEvents,
 			pauses: autodeletePauses,
+			usage: bot.usage,
 			crosspost: async (channelId, messageId) => {
 				await rest.call(
 					"POST /channels/:channel/messages/:message/crosspost",

@@ -6,7 +6,9 @@
 // real one is wired in runtime.ts.
 
 import type * as d from "discord-api-types/v10";
+import type { Ask } from "../../db/skipped-asks";
 import type { GuildState, Overwrite } from "../../transport/guilds";
+import type { EventMetric } from "../../observability/command-usage";
 import type { ElementStore } from "./elements";
 import type { Collector, Collectors } from "./events";
 import type { Input } from "./input";
@@ -63,9 +65,9 @@ export interface GuildSettings {
 	loadFunEnabled(): Promise<boolean>;
 	loadCommandErrors(): Promise<"always" | "admins" | "never">;
 	/** whether the member turned off the `ask` question with "Don't ask again" (asking.ts) */
-	loadAskSkipped(userId: string, ask: string): Promise<boolean>;
+	loadAskSkipped(userId: string, ask: Ask): Promise<boolean>;
 	/** the member pressed "Don't ask again" on the `ask` question: a forever setting */
-	saveAskSkipped(userId: string, ask: string, now: number): Promise<void>;
+	saveAskSkipped(userId: string, ask: Ask, now: number): Promise<void>;
 }
 
 /** A channel to create (POST /guilds/:guild/channels). */
@@ -337,6 +339,8 @@ export interface Ctx {
 	/** The docs pages, for help and for answers that quote one (docsError) */
 	readonly docs: DocsLookup;
 	readonly collect: Collect;
+	/** Counts a feature event in this guild (src/observability/command-usage.ts). */
+	count(metric: EventMetric, key: string): void;
 	now(): number;
 	/** A number in [0, 1), like Math.random; the runtime's source, so tests can fix it. */
 	random(): number;
@@ -465,6 +469,7 @@ export function createCtx(
 		isScheduled: (search) => runtime.isScheduled(search),
 		docs: runtime.docs,
 		collect: collectFor(runtime, at.guildId, at.channelId),
+		count: (metric, key) => runtime.usage.event(metric, key, at.guildId),
 		now: () => runtime.now(),
 		random: () => (runtime.random ? runtime.random() : Math.random()),
 	};

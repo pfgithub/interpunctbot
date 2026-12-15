@@ -3,7 +3,7 @@
 //
 // `fail(text)` (or `throw new UserError(text)`) is a normal outcome: the user sees the text,
 // the usage result is "ok". Anything else thrown is reported (reportError, with a code the
-// user can quote) and answered with the internal-error text, the same on every surface (E5).
+// user can quote) and answered with the internal-error text, the same on every surface (plans/ux-style.md rule 11).
 
 import { Text, toText } from "./message";
 import { emoji } from "../app-emojis";
@@ -36,7 +36,7 @@ export function createErrorCode(): string {
 
 const SUPPORT = "[Support server](<https://interpunct.info/support>)";
 
-/** E5: an error the bot didn't expect, on every surface, with the report's code. */
+/** An error the bot didn't expect, on every surface, with the report's code. */
 export function internalErrorText(code: string): string {
 	return `Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: \`${code}\`. ${SUPPORT}`;
 }

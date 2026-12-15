@@ -11,7 +11,7 @@ import http from "http";
 import { performance } from "node:perf_hooks";
 import { Agent, request, type Dispatcher } from "undici";
 import { Policy, normalizePath } from "./policy";
-import * as metrics from "./metrics";
+import * as metrics from "./edge-metrics";
 import { REFUSED_HEADER, type RestRefusal } from "./protocol";
 import type { InteractionTracker } from "./interactions";
 import { logger, type Logger } from "../observability/log";

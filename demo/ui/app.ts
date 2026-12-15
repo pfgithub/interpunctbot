@@ -10,6 +10,7 @@ import {
 	findButton,
 	FLAG,
 	namePattern,
+	typed,
 	type ViewMessage,
 } from "../flow/view.ts";
 import {
@@ -40,7 +41,6 @@ import {
 	setField,
 	slashHtml,
 	slashOptions,
-	typed,
 	whileRunning,
 } from "./playback.ts";
 import {
@@ -252,9 +252,12 @@ function refFor(
 	return { on: { last: list.findIndex((m) => m.id === id) + 1 } };
 }
 
-/** "@member", "#general", "@Admin" and ":emoji:" as the flow's templates. */
-function toTemplates(text: string, s: SideState): string {
-	const swaps: [string, string][] = [
+/**
+ * "@member", "#general", "@Admin" and ":emoji:" as the flow's templates. Templates name
+ * things, so every side's names count: a channel the bot made on one side only is one too.
+ */
+function toTemplates(text: string, sides: readonly SideState[]): string {
+	const swaps: [string, string][] = sides.flatMap((s) => [
 		...s.members.map((m): [string, string] => [
 			`@${m.name}`,
 			`{${m.name}}`,
@@ -270,7 +273,8 @@ function toTemplates(text: string, s: SideState): string {
 			`:${e.name}:`,
 			`{:${e.name}:}`,
 		]),
-	].sort((a, b) => b[0].length - a[0].length);
+	]);
+	swaps.sort((a, b) => b[0].length - a[0].length);
 	let out = "";
 	let rest = text;
 	outer: while (rest) {
@@ -1531,7 +1535,7 @@ function sendComposer(): void {
 			return;
 		}
 	}
-	act({ send: toTemplates(text, sideAt(0)) });
+	act({ send: toTemplates(text, state.sides) });
 	input.value = "";
 	renderSuggestions();
 }
@@ -1737,7 +1741,7 @@ const CLICKS: Record<
 		const options = Object.fromEntries(
 			[...s.values]
 				.filter(([, v]) => v !== "")
-				.map(([k, v]) => [k, toTemplates(v, sideAt(0))]),
+				.map(([k, v]) => [k, toTemplates(v, state!.sides)]),
 		);
 		slash = undefined;
 		renderSlashForm();

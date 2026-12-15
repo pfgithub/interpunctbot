@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
 import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
+import { sleep } from "../harness/helpers";
 
 const POST_MSG = "POST /channels/:channel/messages";
 
@@ -74,7 +75,7 @@ describe("custom commands and quote lists", () => {
 		const start = t.discord.mark();
 		t.discord.userSends(channel, user, cmd);
 		await t.discord.waitForBotMessage(channel, { after: start });
-		await new Promise((r) => setTimeout(r, settle));
+		await sleep(settle);
 		return t.discord
 			.callsSince(
 				start,
@@ -363,9 +364,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(dm, s.member, "lists list"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> This command cannot be used in PMs!
-					> **Support Server**: <https://interpunct.info/support>
-					> **About this Error**: <https://interpunct.info/command-cannot-be-used-in-pms>",
+					  "<@<user:member>>, <:error:0> You can only use \`lists list\` in a server, not in DMs.",
 					]
 				`);
 			expect(

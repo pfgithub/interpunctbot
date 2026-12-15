@@ -1,4 +1,4 @@
-// Game metrics (src/observability/metrics.ts): games started and ended per game, how they
+// Game metrics (src/observability/bot-metrics.ts): games started and ended per game, how they
 // ended, how many moves they took, and the games that never ended (counted when retention
 // deletes them after 90 days without a press). The `game` label is the game's command
 // name, from the fixed list below.
@@ -9,7 +9,7 @@ import {
 	gameMetrics,
 	gameStarted,
 	type GameEnd,
-} from "../../../observability/metrics";
+} from "../../../observability/bot-metrics";
 import type { BattleshipState } from "./battleship/game";
 import type { CircleGameState } from "./circle-game/game";
 import type { BoardGameState } from "./shared/board-game";

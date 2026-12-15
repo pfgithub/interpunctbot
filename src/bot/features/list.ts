@@ -34,7 +34,8 @@ export function featureList({
 	core,
 	rest,
 	readyTime,
-}: Pick<Bot, "core" | "rest" | "readyTime">): Feature[] {
+	processStats,
+}: Pick<Bot, "core" | "rest" | "readyTime" | "processStats">): Feature[] {
 	return [
 		autodelete,
 		debug,
@@ -48,7 +49,7 @@ export function featureList({
 		autoban,
 		tickets,
 		customCommands,
-		fun({ readyTime }),
+		fun({ readyTime, processStats }),
 		// hidden: samples of every message style, for the owner (styles/index.ts)
 		styles,
 		games(),
@@ -57,7 +58,7 @@ export function featureList({
 		welcome,
 		// message hooks run in this order: tickets (transcripts), then pinbottom; reaction
 		// hooks: tickets, then quickrank
-		pinbottom(),
+		pinbottom,
 		msgtools,
 		quickrank(),
 		// picture tests for a testing bot (owners only), never for users

@@ -1,9 +1,10 @@
-// Prometheus metrics (src/observability/metrics.ts): with INTERPUNCT_METRICS_PORT set the bot
+// Prometheus metrics (src/observability/bot-metrics.ts): with INTERPUNCT_METRICS_PORT set the bot
 // serves /metrics on 127.0.0.1 (the port + the bot process's index; 0 here). Checks the
 // counters move and that the output carries no ids and no content.
 
 import { describe, expect, it, vi } from "vitest";
 import { freePort, useBot } from "../harness/bot";
+import { sleep } from "../harness/helpers";
 
 const port = await freePort();
 
@@ -38,7 +39,7 @@ describe("metrics endpoint", () => {
 		t.discord.userSends(general, guild.owner, "ip!nosuchcommand " + secret);
 		await t.discord.waitForBotMessage(general, { after: start });
 		// the counters are bumped right after the reply is sent
-		await new Promise((r) => setTimeout(r, 200));
+		await sleep(200);
 		const after = await scrape();
 
 		const delta = (s: string) => value(after, s) - value(before, s);

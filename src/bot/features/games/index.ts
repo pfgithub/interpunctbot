@@ -19,7 +19,7 @@ import { createPlay } from "./play";
 import { createTrophies } from "./random-word/game";
 import { textCommand } from "./shared/game-command";
 import { expiredRockPaperScissors, oldGameIds } from "./old-buttons";
-import { counted, registerGameMetrics } from "./metrics";
+import { counted, registerGameMetrics } from "./game-metrics";
 
 import { rockPaperScissors } from "./rock-paper-scissors/game";
 import { ticTacToe } from "./tic-tac-toe/game";
@@ -33,7 +33,7 @@ export function games(): Feature {
 	return {
 		name: "games",
 		commands: [play, ...gameCommands.map((c) => textCommand(c, startGame))],
-		// counted: each game that ends has its endings in the game metrics (metrics.ts); the
+		// counted: each game that ends has its endings in the game metrics (game-metrics.ts); the
 		// calculator and getting over it don't end, and a battleship board's ending is counted
 		// on its game (battleship/game.ts)
 		elements: [
@@ -58,4 +58,4 @@ export function games(): Feature {
 }
 
 /** The purged games that never ended, for the retention job (src/bot/app.ts). */
-export { countAbandoned } from "./metrics";
+export { countAbandoned } from "./game-metrics";

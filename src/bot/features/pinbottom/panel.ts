@@ -36,7 +36,7 @@ import {
 	type InServer,
 	type Response,
 } from "../../framework";
-import { deleteCopy, postCopy } from "./repost";
+import { forgetLastPost, repost } from "./repost";
 import { loadAllPinbottoms, updatePinbottom } from "./storage";
 import { plural } from "../../../lib/text";
 
@@ -190,7 +190,12 @@ async function deleteLastCopy(ctx: GuildCtx, channelId: string) {
 		last = p.lastCopy;
 		delete p.lastCopy;
 	});
-	if (last) await deleteCopy(ctx, channelId, last);
+	if (last)
+		await ctx.discord
+			.deleteMessages(channelId, [last])
+			.catch((e: unknown) =>
+				log.warn("deleting the last copy failed", { err: e }),
+			);
 }
 
 async function stop(ctx: GuildCtx, channelId: string) {
@@ -199,11 +204,13 @@ async function stop(ctx: GuildCtx, channelId: string) {
 		delete p.mentions;
 		delete p.design;
 	});
+	forgetLastPost(channelId);
 	await deleteLastCopy(ctx, channelId);
 }
 
 export const pinbottomPanel = element<State, Msg, InServer>({
 	kind: "PINBOTTOM",
+	home: (ctx) => load(ctx.guild.id),
 	openedBy: { slash: "msgs pinbottom", text: "pinbottom" },
 	requires: manageServer,
 	encode: (msg) =>
@@ -250,7 +257,8 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 			if (box.design) p.design = box.design;
 			else delete p.design;
 		});
-		await postCopy(ctx, channel).catch((e: unknown) =>
+		forgetLastPost(channel);
+		await repost(ctx, channel).catch((e: unknown) =>
 			log.warn("posting it at once failed", { err: e }),
 		);
 		return {

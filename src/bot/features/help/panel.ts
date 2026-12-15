@@ -282,8 +282,15 @@ const link = (label: string, url: string): Button<never> =>
 const helpUrl = (anchor?: string) =>
 	docsUrl("/help") + (anchor ? "#" + anchor : "");
 
-/** The page's content, in one container: what Share posts too (`shared`: no buttons that move). */
-function content(s: HelpState, shared: boolean): Block<HelpMsg> {
+/**
+ * The page's content, in one container. `for: "share"` is what Share posts: without the
+ * buttons that move around the help and without the settings' state.
+ */
+function content(
+	s: HelpState,
+	{ for: shownAs }: { for: "panel" | "share" },
+): Block<HelpMsg> {
+	const shared = shownAs === "share";
 	const blocks: InnerBlock<HelpMsg>[] = [];
 	const go = (label: string, at: string): Button<HelpMsg> =>
 		button({ label, on: { t: "go", at } });
@@ -376,7 +383,7 @@ function content(s: HelpState, shared: boolean): Block<HelpMsg> {
 function render(s: HelpState): Layout<HelpMsg> {
 	const up = parentOf(s.at);
 	return layout<HelpMsg>([
-		content(s, false),
+		content(s, { for: "panel" }),
 		row<HelpMsg>(
 			select<HelpMsg>({
 				placeholder: "Jump to a topic",
@@ -412,7 +419,7 @@ function render(s: HelpState): Layout<HelpMsg> {
 /** The page as Share posts it: no buttons that move, and who shared it. */
 function sharedLayout(s: HelpState, by: Text): Layout {
 	return layout([
-		content(s, true) as Block<never>,
+		content(s, { for: "share" }) as Block<never>,
 		textBlock(raw(`-# Shared by ${by.markdown} from /help`)),
 	]);
 }

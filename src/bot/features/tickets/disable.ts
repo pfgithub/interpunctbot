@@ -7,6 +7,7 @@ import {
 	commandRef,
 	confirmation,
 	skipAsks,
+	type Ask,
 	type GuildCtx,
 	container,
 	element,
@@ -32,7 +33,7 @@ type State = {
 type Answer = "disable" | "always" | "cancel";
 
 /** The kind of ask, for "Don't ask again" (asking.ts asksSkipped). */
-export const DISABLE_ASK = "ticket-disable";
+export const DISABLE_ASK = "ticket-disable" satisfies Ask;
 
 const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
