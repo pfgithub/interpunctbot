@@ -211,7 +211,7 @@ describe("gateway relay, hellos it refuses", () => {
 		await r.close();
 	});
 
-	it("KNOWN BUG: starts the shards of a connection it closes for a second start in the same read", async () => {
+	it("refuses a second start in the same read before starting any shard", async () => {
 		const r = await relay();
 		const sock = net.connect(r.port, "127.0.0.1");
 		sock.setEncoding("utf8");
@@ -222,7 +222,7 @@ describe("gateway relay, hellos it refuses", () => {
 		sock.write(start + start);
 		await new Promise((resolve) => sock.on("close", resolve));
 		expect(r.closed).toEqual(["start out of order"]);
-		expect(r.info).toContain("starting shards");
+		expect(r.info).not.toContain("starting shards");
 		await r.close();
 	});
 });
