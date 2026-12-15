@@ -106,6 +106,16 @@ describe("misc commands", () => {
 			`);
 	});
 
+	it("KNOWN BUG: a renamed command's notice names both names without the prefix, unlike the moved and removed ones", async () => {
+		const s = setup();
+		const [renamed] = await run(s.general, s.owner, "ip!spacechannels");
+		expect(renamed).toContain(
+			"`spaceChannels` has been renamed to `channels spacing`",
+		);
+		const [moved] = await run(s.general, s.owner, "ip!settings prefix");
+		expect(moved).toContain("`ip!settings prefix` has a new home");
+	});
+
 	it("removed commands explain why", async () => {
 		const s = setup();
 		expect(await run(s.general, s.owner, "ip!channels spacing"))
