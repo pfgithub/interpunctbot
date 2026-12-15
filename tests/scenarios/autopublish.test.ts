@@ -11,7 +11,11 @@ import {
 	type FakeChannel,
 	type FakeUser,
 } from "../harness/fake-discord";
-import { storedRules as storedAutodeleteRules } from "../harness/autodelete";
+import {
+	storedDeleteRule,
+	storedRules as storedAutodeleteRules,
+	waitForDelete,
+} from "../harness/autodelete";
 import { sleep } from "../../src/lib/sleep";
 import { sub } from "../harness/slash-options";
 import { ROUTES } from "../harness/route-names";
@@ -220,6 +224,59 @@ describe("/autopublish", () => {
 		expect(cp.status).toBe(400);
 		await sleep(200);
 		expect(await errorsFor(s.guild.id)).toEqual([]);
+	});
+
+	it("KNOWN BUG: a pin's system message is crossposted too", async () => {
+		const s = setup();
+		await run(s.general, s.owner, s.news);
+		const msg = t.discord.userSends(s.news, s.member, "big news");
+		await t.discord.waitForCall(
+			(c) => c.route === ROUTES.crosspost && c.params.message === msg.id,
+		);
+		const start = t.discord.mark();
+		const notice = t.discord.userPins(msg, s.owner);
+		await t.discord.waitForCall(
+			(c) =>
+				c.route === ROUTES.crosspost && c.params.message === notice.id,
+			{ after: start },
+		);
+	});
+
+	it("KNOWN BUG: a refused crosspost skips the channel's delete rules and is reported", async () => {
+		const s = setup();
+		await t.bot.query(
+			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?) on conflict (id) do update set autodelete = excluded.autodelete",
+			[
+				s.guild.id,
+				JSON.stringify({
+					rules: [
+						{
+							type: "publish",
+							id: 1,
+							channel: s.news.id,
+							disabled: false,
+						},
+						storedDeleteRule(2, 500, { channels: [s.news.id] }),
+					],
+					nextId: 3,
+				}),
+			],
+		);
+		t.bot.allowErrorLogs();
+		t.discord.refuseRoutes.set(ROUTES.crosspost, 1);
+		const refused = t.discord.userSends(s.news, s.member, "refused");
+		await t.discord.waitForCall(
+			(c) =>
+				c.route === ROUTES.crosspost && c.params.message === refused.id,
+		);
+		await sleep(1000);
+		expect(refused.deleted).toBe(false);
+		expect((await errorsFor(s.guild.id)).map((e) => e.source).length).toBe(
+			1,
+		);
+		// the next message goes through both rules
+		const next = t.discord.userSends(s.news, s.member, "next");
+		await waitForDelete(t.discord, next);
 	});
 
 	it("shows on the autodelete panel, and is deleted there", async () => {
