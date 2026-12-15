@@ -1,7 +1,6 @@
 // Docs markup → plain text, for places that show no Markdown: slash command and option
 // descriptions, and examples in a code span.
 
-import { permissionText } from "../slash-forms";
 import type { DocsRegistry } from "../registry";
 import { slashPathWords } from "../../bot/slash-mentions";
 import { renderMarkup, type MarkupArg } from "./parse";
@@ -34,7 +33,6 @@ export function markupToPlain(
 		LinkSummary: (args) =>
 			docs.page(a(args, 0))?.summaries.title ?? a(args, 0),
 		List: (args) => args.map((x) => x.raw).join("; "),
-		Perm: (args) => permissionText(a(args, 0), a(args, 1)),
 		Emoji: () => "",
 		Nothing: () => "",
 		Duration: () => "duration, e.g. 10h 5min",

@@ -3,7 +3,6 @@
 // slash syntax) and the website (src/docs/site/). The reference's arguments are read with
 // the command's own argument list and given to its slash options by name.
 
-import { ownGet } from "../lib/safekeys";
 import type { DocsCommand, DocsRegistry } from "./registry";
 
 /** A text command's slash form, its arguments given to the slash command's options. */
@@ -117,29 +116,4 @@ export function slashFormOfPlain(
 			...f.args.map((a) => (a.name ? a.name + ":" : "") + a.value),
 		].join(" ")
 	);
-}
-
-const RUNNER_PERMS: { [key: string]: string } = {
-	manage_channels: "You need Manage Channels.",
-	manage_server: "You need Manage Server.",
-	manage_emoji: "You need Manage Emojis.",
-	manage_messages_thischannel: "You need Manage Messages in the channel.",
-	ban_members: "You need Ban Members.",
-	dm_only: "Only works in DMs.",
-	bot_owner: "Bot owner only.",
-};
-const BOT_PERMS: { [key: string]: string } = {
-	manage_channels: "inter·punct needs Manage Channels.",
-	manage_emoji: "inter·punct needs Manage Emojis.",
-	manage_messages: "inter·punct needs Manage Messages.",
-	ban_members: "inter·punct needs Ban Members.",
-};
-/** A command permission ({Perm|runner|manage_server}) in words. */
-export function permissionText(kind: string, name: string): string {
-	const t = ownGet(
-		kind === "runner" ? RUNNER_PERMS : kind === "bot" ? BOT_PERMS : {},
-		name,
-	);
-	if (!t) throw new Error("unknown permission " + kind + " " + name);
-	return t;
 }

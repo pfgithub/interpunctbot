@@ -4,7 +4,6 @@
 
 import type { DocsRegistry } from "../registry";
 import { slashPathWords } from "../../bot/slash-mentions";
-import { permissionText } from "../slash-forms";
 import { slashDocsPath } from "../markup/discord";
 import { slashPlainText } from "../markup/plain";
 import { renderMarkup, type MarkupArg } from "../markup/parse";
@@ -112,7 +111,6 @@ export class SiteMarkup {
 					: `[${code}](${siteURL(page)})`;
 			},
 			Interpunct: () => MENTION + "@inter·punct" + MENTION_END,
-			Perm: (args) => permissionText(raw(args, 0), raw(args, 1)),
 			Optional: (args) => OPT + md(args, 0) + OPT_END,
 			Required: (args) => RQ + md(args, 0) + RQ_END,
 			ExampleUserMessage: (args) =>
@@ -182,7 +180,6 @@ const siteText: Renderers = {
 	Title: joined,
 	Heading: joined,
 	List: joined,
-	Perm: joined,
 	ExampleUserMessage: joined,
 	ExampleUserMessageNoPfx: joined,
 	ExampleBotMessage: joined,

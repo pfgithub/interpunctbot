@@ -3,7 +3,6 @@
 
 import * as d from "discord-api-types/v10";
 import { docsURLPath, type DocsCommand, type HelpData } from "../registry";
-import { permissionText } from "../slash-forms";
 import { SETTINGS_AREAS } from "../../bot/features/settings/home";
 import { escapeHtml, exampleMessage, plainBrackets, slashFormOf } from "./html";
 import { markupToSiteText, type SiteMarkup } from "./markup";
@@ -90,14 +89,13 @@ export function commandPage(
 		`<p class="ip-usage">${site.command(site.toSiteInline(help.usage))}${slash ? "" : ` <span class="ip-badge">text command only</span>`}</p>`,
 	);
 	const perms = [
-		...(help.perms.runner ?? []).map((p) => permissionText("runner", p)),
-		...(help.perms.bot ?? []).map((p) => permissionText("bot", p)),
+		...help.perms.needs,
 		...(help.perms.fun
 			? [
 					"A fun command: server admins can turn these off with `/set fun`.",
 				]
 			: []),
-		...(help.perms.raw_message
+		...(help.perms.textOnly
 			? ["Text command only (it needs the message)."]
 			: []),
 	];

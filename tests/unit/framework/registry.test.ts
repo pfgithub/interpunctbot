@@ -233,9 +233,12 @@ describe("docs", () => {
 		expect(docsPath(addChannel)).toBe("/help/autodelete/add/channel");
 		expect(helpData(addChannel).perms).toEqual({
 			fun: undefined,
-			raw_message: undefined,
-			runner: ["manage_server", "manage_messages_thischannel"],
-			bot: ["manage_messages"],
+			textOnly: undefined,
+			needs: [
+				"You need Manage Server.",
+				"You need Manage Messages in the channel.",
+				"inter·punct needs Manage Messages.",
+			],
 		});
 	});
 

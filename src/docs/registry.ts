@@ -21,23 +21,12 @@ export type HelpData = {
 	noExamples?: string;
 	perms: {
 		fun?: boolean;
-		raw_message?: boolean;
-		runner?: readonly DocsRunnerPermission[];
-		bot?: readonly DocsBotPermission[];
+		/** text command only */
+		textOnly?: boolean;
+		/** the permissions it needs, in words (src/bot/framework/requires.ts requirementsInWords) */
+		needs: readonly string[];
 	};
 };
-/** {Perm|runner|…}: what the person using the command needs (src/docs/slash-forms.ts words them) */
-export type DocsRunnerPermission =
-	| "manage_channels"
-	| "manage_server"
-	| "manage_emoji"
-	| "manage_messages_thischannel"
-	| "ban_members"
-	| "dm_only"
-	| "bot_owner";
-/** {Perm|bot|…}: what the bot needs */
-type DocsBotPermission =
-	"manage_channels" | "manage_emoji" | "manage_messages" | "ban_members";
 type ErrorData = {
 	overview: string;
 	detail: string;
@@ -193,13 +182,7 @@ export function helpPage(
 ): DocsPage {
 	if (!docsPath.startsWith("/help/"))
 		throw new Error("Docs path must start with /help/: " + docsPath);
-	const permlist: string[] = [];
-	(help.perms.runner || []).forEach((runnerperm) =>
-		permlist.push("{Perm|runner|" + runnerperm + "}"),
-	);
-	(help.perms.bot || []).forEach((botperm) =>
-		permlist.push("{Perm|bot|" + botperm + "}"),
-	);
+	const permlist = help.perms.needs;
 	return {
 		path: docsPath,
 		body:

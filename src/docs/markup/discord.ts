@@ -7,7 +7,6 @@ import { nullProto } from "../../lib/safekeys";
 import { docsURL, type DocsPage, type DocsRegistry } from "../registry";
 import { slashMentionMarkdown, slashPathWords } from "../../bot/slash-mentions";
 import { emoji as botEmoji } from "../../bot/app-emojis";
-import { permissionText } from "../slash-forms";
 import { renderMarkup, type MarkupArg } from "./parse";
 import { DOCS_EMOJIS, type Renderers } from "./functions";
 
@@ -105,7 +104,6 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 			return page === undefined ? code : `[${code}](${docsURL(page)})`;
 		},
 		Interpunct: () => `@inter·punct`,
-		Perm: (args) => permissionText(arg(args, 0).raw, arg(args, 1).raw),
 		Optional: (args) => "[" + arg(args, 0).safe + "]",
 		Required: (args) => "<" + arg(args, 0).safe + ">",
 		ExampleUserMessage: (args) =>

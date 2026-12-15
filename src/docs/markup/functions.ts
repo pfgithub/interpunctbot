@@ -5,7 +5,6 @@
 import assert from "assert";
 import { slashPathWords } from "../../bot/slash-mentions";
 import { ownGet } from "../../lib/safekeys";
-import { permissionText } from "../slash-forms";
 import { renderMarkup, type MarkupArg } from "./parse";
 
 /** {Emoji|name}: the bot's own emojis, and sub10, a server's emoji in examples. */
@@ -37,12 +36,6 @@ const FUNCTIONS = {
 	},
 	/** the bot's mention */
 	Interpunct: count(0),
-	/** {Perm|runner or bot|permission}: who needs which permission, in words */
-	Perm: (args: MarkupArg[]) => {
-		count(2)(args);
-		// throws for a kind or name it has no words for
-		permissionText(args[0]!.raw, args[1]!.raw);
-	},
 	Optional: one,
 	Required: one,
 	/** what a member types (after the prefix) */

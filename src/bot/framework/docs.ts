@@ -14,8 +14,8 @@ import {
 	type DocsArg,
 	type DocsCommand,
 	type HelpData,
-	type DocsRunnerPermission,
 } from "../../docs/registry";
+import { requirementsInWords } from "./requires";
 
 /** The command's help page; undefined if it has none. */
 export function docsPath(cmd: Command): string | undefined {
@@ -66,15 +66,6 @@ export function helpData(cmd: Command): HelpData {
 	if ("page" in cmd.docs) throw new Error(cmd.name + " has no help page");
 	// the docs page describes the text command, if there is one
 	const req = cmd.textNames.length ? cmd.textRequires : cmd.requires;
-	const runner: DocsRunnerPermission[] = [];
-	for (const p of req.runner ?? []) {
-		// HelpData has no guild-wide Manage Messages; nothing shows these permissions
-		if (p === "manage_messages") continue;
-		runner.push(
-			p === "manage_messages_here" ? "manage_messages_thischannel" : p,
-		);
-	}
-	const bot = req.bot ?? [];
 	return {
 		usage: usageOf(cmd),
 		description: cmd.docs.description,
@@ -86,9 +77,8 @@ export function helpData(cmd: Command): HelpData {
 		}),
 		perms: {
 			fun: req.fun,
-			raw_message: req.textOnly,
-			runner,
-			bot: "perms" in bot ? bot.perms : bot,
+			textOnly: req.textOnly,
+			needs: requirementsInWords(req),
 		},
 	};
 }
