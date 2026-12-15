@@ -62,6 +62,10 @@ export interface GuildSettings {
 	loadManageBotRole(): Promise<string | undefined>;
 	loadFunEnabled(): Promise<boolean>;
 	loadCommandErrors(): Promise<"always" | "admins" | "never">;
+	/** whether the member turned off the `ask` question with "Don't ask again" (asking.ts) */
+	loadAskSkipped(userId: string, ask: string): Promise<boolean>;
+	/** the member pressed "Don't ask again" on the `ask` question: a forever setting */
+	saveAskSkipped(userId: string, ask: string, now: number): Promise<void>;
 }
 
 /** A channel to create (POST /guilds/:guild/channels). */
