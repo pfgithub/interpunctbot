@@ -107,7 +107,7 @@ const feature = {
 			ctx: ReactionCtx,
 		) {
 			hooked.push(`hook in ${ctx.channelId}`);
-			ctx.collect.reactions(r.message_id, {
+			ctx.collect.reactions(asMessageId(r.message_id), {
 				on: (e) => void hooked.push(`then ${e.emoji.name ?? ""}`),
 			});
 			return true;

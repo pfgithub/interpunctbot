@@ -109,7 +109,7 @@ export interface GuildSettings {
 export type NewChannel = {
 	name: string;
 	type: NonNullable<RESTPostAPIGuildChannelJSONBody["type"]>;
-	parentId?: string;
+	parentId?: ChannelId;
 	topic?: string;
 	overwrites?: readonly Overwrite[];
 };
@@ -323,7 +323,7 @@ type CollectOptions<T> = {
 export interface Collect {
 	/** the reactions added to one message (people's and bots') */
 	reactions(
-		messageId: string,
+		messageId: MessageId,
 		opts: CollectOptions<ReactionPayload>,
 	): Collector;
 	/** the messages sent in the channel (people's and bots') */
