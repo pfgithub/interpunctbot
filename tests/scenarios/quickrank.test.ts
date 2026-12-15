@@ -585,7 +585,7 @@ describe("quickrank / rank", () => {
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
 
-	it("KNOWN BUG: Give a rank with more than 25 ranks offers only 25 of them", async () => {
+	it("Give a rank with more than 25 ranks: a select per 25, every rank offered", async () => {
 		const s = setup();
 		const many = Array.from({ length: 30 }, (_, i) =>
 			s.guild.addRole(`R${i + 1}`),
@@ -603,10 +603,19 @@ describe("quickrank / rank", () => {
 			menuPanel.button("Give a rank")!.custom_id!,
 		);
 		const panel = await t.discord.waitForInteractionResponse(press);
-		const offered = buttonsOf(panel.data)
-			.filter((c) => c.options)
-			.flatMap((c) => c.options.map((o: any) => o.label));
-		expect(offered).toHaveLength(25);
+		const selects = buttonsOf(panel.data).filter((c) => c.options);
+		expect(selects.map((c) => [c.placeholder, c.options.length])).toEqual([
+			["Choose a rank (1 to 25)", 25],
+			["Choose a rank (26 to 30)", 5],
+		]);
+		const give = new Panel(
+			t.discord,
+			t.discord.replyMessage(press),
+			s.owner,
+		);
+		const last = selects[1].options[4].label;
+		await give.choose("Choose a rank (26 to 30)", [last]);
+		expect(rolesOf(s.guild, s.member)).toEqual([last]);
 	});
 
 	it("reaction ranking: react with the rank emoji, then ✅, gives the role", async () => {
