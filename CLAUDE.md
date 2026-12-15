@@ -35,6 +35,7 @@ A Discord bot (TypeScript, Node 24). Read `plans/roadmap.md` for open work; `pla
 npm ci
 npm test                 # builds, then runs every test (~2 min on 4 cores)
 npx vitest run tests/scenarios/autodelete.test.ts
+npx vitest run --project unit   # the unit tests alone: no build (~10 s)
 npm run lint             # eslint (0 warnings allowed) + type-check of bot, tests, tools and demo
 npm run knip
 npm run format:check

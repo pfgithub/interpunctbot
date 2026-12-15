@@ -3,6 +3,7 @@
 ```
 npm test           # build (tsc) + run everything
 npx vitest run tests/scenarios/autodelete.test.ts
+npx vitest run --project unit   # unit tests only (tests/unit): they import the code, no build
 ```
 
 Needs Node 24 or newer.
