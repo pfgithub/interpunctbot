@@ -15,6 +15,7 @@
 // (tests, development) the line is printed as it is, to stdout (errors to stderr).
 
 import { fstatSync } from "node:fs";
+import { env } from "../env";
 
 type Level = "error" | "warn" | "info" | "debug";
 const PRIORITY: Record<Level, number> = {
@@ -27,7 +28,7 @@ const PRIORITY: Record<Level, number> = {
 export type LogFields = Record<string, unknown>;
 
 function stdoutIsJournal(): boolean {
-	const js = process.env.JOURNAL_STREAM;
+	const js = env.journalStream;
 	if (!js) return false;
 	const [dev, ino] = js.split(":");
 	try {
@@ -122,6 +123,6 @@ export const log = {
 	warn: (msg: string, fields?: LogFields): void => write("warn", msg, fields),
 	info: (msg: string, fields?: LogFields): void => write("info", msg, fields),
 	debug: (msg: string, fields?: LogFields): void => {
-		if (process.env.INTERPUNCT_DEBUG) write("debug", msg, fields);
+		if (env.debug) write("debug", msg, fields);
 	},
 };

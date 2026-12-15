@@ -1,8 +1,8 @@
-// UX PROPOSAL (branch only): /settings, the one place for everything inter·punct is set up
+// /settings, the one place for everything inter·punct is set up
 // with on a server. The first page lists each area with where it stands (the welcome
 // message's channel, how many ranks, …) and a → button; → turns the same private
 // message into that area's panel, and its "‹ All settings" turns it back. The General page
-// holds what /set used to (the prefix, who sees errors, fun).
+// holds the prefix, who sees errors and unknown commands, and fun.
 //
 // Each area's own command stays as a shortcut to its page (/ticket, /quickrank,
 // /autodelete, /msgs pinbottom, /autoban, /command, /msgs setup, /panel): typing the name

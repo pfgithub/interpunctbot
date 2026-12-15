@@ -12,6 +12,9 @@ const SEC = 1000,
 	DAY = 24 * HR;
 const UNITS: { [name: string]: number } = nullProto({
 	ms: 1,
+	millisecond: 1,
+	milliseconds: 1,
+	// common misspellings, accepted too
 	milisecond: 1,
 	miliseconds: 1,
 	s: SEC,

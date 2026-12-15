@@ -49,7 +49,7 @@ import { checkRequires } from "./requires";
 import { handlerResponse, reply, type Response } from "./response";
 import { isElementRoute, type Route } from "./routes";
 import { usageName } from "./usage";
-import type { UsageResult } from "../../observability/usage";
+import type { UsageResult } from "../../observability/command-usage";
 import { log } from "../../observability/log";
 import { logCommand } from "../../lib/errors";
 import { ownGet } from "../../lib/safekeys";

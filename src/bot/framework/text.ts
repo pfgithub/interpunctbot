@@ -17,7 +17,10 @@ import { Text, raw } from "./markup";
 import { isLayout, prefixView, type View } from "./view";
 import { checkRequires } from "./requires";
 import { handlerResponse, none, type Response } from "./response";
-import type { InvocationKind, UsageResult } from "../../observability/usage";
+import type {
+	InvocationKind,
+	UsageResult,
+} from "../../observability/command-usage";
 
 export type TextMessage = {
 	id: string;
@@ -200,7 +203,7 @@ export async function runTextCommand(
  * pages and the unknown-command reply (src/bot/dispatcher.ts).
  */
 export type TextFallback = {
-	/** what usage counts it under, never the text typed (src/observability/usage.ts) */
+	/** what usage counts it under, never the text typed (src/observability/command-usage.ts) */
 	usageName: string;
 	/** undefined: not this feature's; the next is asked */
 	run(

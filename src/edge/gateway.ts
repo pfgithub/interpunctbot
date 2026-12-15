@@ -1,15 +1,7 @@
 // The edge's gateway relay: the edge runs the Discord gateway shards (@discordjs/ws, with
 // the token) and relays them to bot processes over a unix socket (gateway.sock).
 //
-// Protocol: newline-delimited JSON, one connection per bot process.
-//   bot → edge  {"t":"hello","process":i,"processes":n,"intents":bits}
-//   edge → bot  {"t":"hello","shardCount":N,"shardIds":[…]}   shards with id % n == i
-//   bot → edge  {"t":"start","presence":{…}|null}             connect those shards
-//   edge → bot  {"t":"started"}
-//   edge → bot  {"t":"event","event":"dispatch"|"ready"|"hello"|"resumed"|"closed"|
-//                "heartbeat"|"error","shard":id,…}             @discordjs/ws's shard events
-//   bot → edge  {"t":"send","shard":id,"d":{op,d}}             only presence updates (op 3)
-//                                                              and member requests (op 8)
+// The protocol is in ./protocol.ts.
 // When the bot disconnects, its shards are closed (the next bot identifies afresh, like a
 // restart today). The shard count comes from GET /gateway/bot once per edge process
 // (INTERPUNCT_TOTAL_SHARDS overrides), so every bot process gets the same one; the same call,
@@ -26,28 +18,16 @@ import {
 	type IIdentifyThrottler,
 } from "@discordjs/ws";
 import * as metrics from "./metrics";
+import { INTENTS, type EdgeToBot } from "./protocol";
 import { GuildCounter } from "./guilds";
 import { InteractionTracker } from "./interactions";
 import { log as logger } from "../observability/log";
 import {
 	GatewayDispatchEvents,
-	GatewayIntentBits,
 	GatewayOpcodes,
 	type GatewayPresenceUpdateData,
 	type GatewayRequestGuildMembersData,
 } from "discord-api-types/v10";
-
-/** The intents a bot may ask for: what src/bot/connection.ts uses. */
-export const ALLOWED_INTENTS =
-	GatewayIntentBits.Guilds |
-	GatewayIntentBits.GuildMembers |
-	GatewayIntentBits.GuildModeration |
-	GatewayIntentBits.GuildExpressions |
-	GatewayIntentBits.GuildMessages |
-	GatewayIntentBits.GuildMessageReactions |
-	GatewayIntentBits.DirectMessages |
-	GatewayIntentBits.DirectMessageReactions |
-	GatewayIntentBits.MessageContent;
 
 const MAX_LINE = 1024 * 1024;
 
@@ -59,7 +39,7 @@ const NETWORK_ERROR_CODES = new Set([
 	"EAI_AGAIN",
 ]);
 
-/** A message from a bot process (the protocol above). Another process wrote it: `handle` checks each field. */
+/** A message from a bot process (BotToEdge in ./protocol.ts). Another process wrote it: `handle` checks each field. */
 type BotMessage = {
 	t?: unknown;
 	process?: unknown;
@@ -215,7 +195,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 		// reading the shards' sockets until it catches up, so the burst waits in the kernel's
 		// TCP buffers (as it did when the bot ran the shards) instead of this process's memory.
 		let paused = false;
-		const write = (msg: unknown) => {
+		const write = (msg: EdgeToBot) => {
 			if (closed) return;
 			if (!sock.write(JSON.stringify(msg) + "\n") && !paused && manager) {
 				paused = true;
@@ -293,10 +273,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 					i = msg.process;
 				if (!isInteger(n) || !isInteger(i) || n < 1 || i < 0 || i >= n)
 					throw new Error("bad process index");
-				if (
-					!isInteger(msg.intents) ||
-					(msg.intents & ~ALLOWED_INTENTS) !== 0
-				)
+				if (!isInteger(msg.intents) || (msg.intents & ~INTENTS) !== 0)
 					throw new Error("intents not allowed");
 				intents = msg.intents;
 				const count = await getShardCount();

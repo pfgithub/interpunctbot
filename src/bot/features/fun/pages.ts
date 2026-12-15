@@ -1,5 +1,5 @@
 // The fun feature's docs pages that aren't a command's: the fun overview and the cube
-// tutorial behind the cube command. DG markup until Phase 5.
+// tutorial behind the cube command, in docs markup (DG).
 
 import type { DocsPage } from "../../framework";
 

@@ -4,7 +4,7 @@
 // commands run in servers only.
 
 import { assertNever } from "../../../lib/errors";
-import { countEvent } from "../../../observability/usage";
+import { countEvent } from "../../../observability/command-usage";
 import {
 	designLayout,
 	fail,

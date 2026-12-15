@@ -4,9 +4,9 @@ import { durationFormat, uptimeFormat } from "../../../lib/duration-format";
 import { serverStartTime } from "../../../lib/errors";
 import { log } from "../../../observability/log";
 import {
-	processStats,
-	type ProcessStats,
-} from "../../../observability/process-stats";
+	allProcessCounts,
+	type ProcessCounts,
+} from "../../../observability/stats-ipc";
 import {
 	arg,
 	command,
@@ -119,10 +119,10 @@ Joined this server 3 years ago November 14, 2023 10:13 PM`,
 async function totals(): Promise<{
 	servers: number;
 	users: number;
-	processes: ProcessStats[];
+	processes: ProcessCounts[];
 }> {
 	try {
-		const stats = await processStats();
+		const stats = await allProcessCounts();
 		return {
 			servers: stats.reduce((t, s) => t + s.guilds, 0),
 			users: stats.reduce((t, s) => t + s.users, 0),

@@ -8,8 +8,8 @@ also allows `POST /attachments/refresh-urls`, which nothing else uses.
 
 ## Running
 
-    # config/config.json: your user id in "owners"; "slashCommandServer": "x" syncs the slash commands
-    INTERPUNCT_PICTURE_TESTS=1 DISCORD_TOKEN=<testing bot token> npm run dev
+    # config/config.json: your user id in "owners"; "syncSlashCommands": true syncs the slash commands
+    npm run build && INTERPUNCT_PICTURE_TESTS=1 DISCORD_TOKEN=<testing bot token> scripts/dev.sh
 
 Then in a server with the testing bot (`ip!` or the slash commands):
 

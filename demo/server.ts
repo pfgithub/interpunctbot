@@ -498,9 +498,11 @@ export class Demo {
 				m.command,
 				options,
 			);
-			const r = await side.discord.waitForInteractionResponse(ix, {
+			const r = (await side.discord.waitForInteractionResponse(ix, {
 				timeout: 3000,
-			});
+			})) as {
+				data?: { choices?: { name: string; value: string | number }[] };
+			};
 			return {
 				type: "autocomplete",
 				id: m.id,

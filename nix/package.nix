@@ -1,9 +1,8 @@
 # The bot as a Nix package. Layout of the output:
 #   $out/lib/interpunct/            app root (package.json, built/, node_modules/, migrations/,
 #                                   src/bot/features/games/{goi,words}.json, config/emojis/)
-#   $out/bin/interpunct             the launcher (src/launcher.ts)
-#   $out/bin/interpunct-shard       one bot process without the launcher (development)
-#   $out/bin/interpunct-migrate     run knex migrations and exit
+#   $out/bin/interpunct             the launcher (src/launcher.ts), with the hardening flags of
+#                                   nix/node-flags.json (the NixOS module runs node itself)
 # The app reads its files relative to its own location (src/paths.ts) and writes only to
 # INTERPUNCT_STATE_DIR, so it runs from the read-only store.
 {
@@ -17,6 +16,7 @@
 }:
 
 let
+  hardening = builtins.fromJSON (builtins.readFile ./node-flags.json);
   fs = lib.fileset;
   root = ../.;
   packageJson = lib.importJSON ../package.json;
@@ -93,11 +93,8 @@ buildNpmPackage {
       | xargs -0 -r sed -i '1s|^#!${nodejs_24}/bin/|#!/usr/bin/env |'
 
     makeWrapper ${nodejs-slim_24}/bin/node $out/bin/interpunct \
+      --add-flags ${lib.escapeShellArg (lib.escapeShellArgs (hardening.bot ++ hardening.launcher))} \
       --add-flags "$app/built/src/launcher.js"
-    makeWrapper ${nodejs-slim_24}/bin/node $out/bin/interpunct-shard \
-      --add-flags "$app/built/src/bot/main.js"
-    makeWrapper ${nodejs-slim_24}/bin/node $out/bin/interpunct-migrate \
-      --add-flags "$app/built/src/migrate.js"
 
     runHook postInstall
   '';

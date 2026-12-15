@@ -14,9 +14,10 @@ import { loadAppEmojis } from "./app-emojis";
 import type { Feature } from "./framework/feature";
 import { createRest, isFirstProcess } from "../transport/edge-client";
 import { log } from "../observability/log";
+import { env } from "../env";
 
 const genDocs = process.argv.includes("--gen-docs");
-const skip = process.env.NODE_ENV === "test" || genDocs;
+const skip = env.test || genDocs;
 
 async function main(): Promise<void> {
 	if (!skip) await loadAppEmojis(createRest(), isFirstProcess());
@@ -36,9 +37,9 @@ type Extend = (features: Feature[]) => Feature[];
 
 /** The extra features' `extendFeatures`, one after another; undefined without any. */
 function extraFeatures(): Extend | undefined {
-	const modules = process.env.INTERPUNCT_EXTRA_FEATURES;
+	const modules = env.extraFeatures;
 	if (!modules) return undefined;
-	if (process.env.NODE_ENV !== "test")
+	if (!env.test)
 		throw new Error(
 			"INTERPUNCT_EXTRA_FEATURES is only for tests and the demo",
 		);

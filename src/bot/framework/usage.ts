@@ -10,7 +10,7 @@ import type {
 	EventMetric,
 	InvocationKind,
 	UsageResult,
-} from "../../observability/usage";
+} from "../../observability/command-usage";
 import type { Command } from "./command";
 import type { AnyElement } from "./elements";
 import type { AnyRoute } from "./routes";

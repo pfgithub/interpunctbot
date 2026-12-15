@@ -1,4 +1,4 @@
-// UX PROPOSAL (branch only, for the owner's review in the demo): `/ticket` opens a private
+// `/ticket` opens a private
 // panel of the ticket settings, instead of a dozen subcommands, a message link to paste and
 // a reaction to add.
 //

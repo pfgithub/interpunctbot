@@ -10,7 +10,7 @@ import {
 	FLAG,
 	type ViewMessage,
 } from "../flow/view.ts";
-import type { MessageRef, Step } from "../flow/flow.ts";
+import type { MessageRef, Step, StepOf } from "../flow/flow.ts";
 import { optionsAt, OPTION, type OptionDef } from "../flow/slash.ts";
 import type {
 	ClientMessage,
@@ -497,7 +497,8 @@ function renderDraft(i: number, s: SideState): void {
 		? // eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn above)
 			s.drafts[me]!
 		: undefined;
-	const step = d?.chat as Record<string, any> | undefined;
+	// a draft is a send or slash step
+	const step = d?.chat as StepOf<"send"> | StepOf<"slash"> | undefined;
 	const here = d?.in !== undefined && channelNamed(d.in)?.key === channelKey;
 	const key = JSON.stringify([i, me, d?.chat]);
 	const show = step && here && adopted !== key;
@@ -512,13 +513,8 @@ function renderDraft(i: number, s: SideState): void {
 			? escapeHtml(typed(String(step.send), s.names))
 			: slashHtml(
 					`/${String(step.slash)}`,
-					slashOptions(
-						step as {
-							slash: string;
-							options?: Record<string, unknown>;
-						},
-						s.names,
-						(name, option) => optionPrefix(name, option, i),
+					slashOptions(step, s.names, (name, option) =>
+						optionPrefix(name, option, i),
 					),
 				);
 	if (box.innerHTML !== html) box.innerHTML = html;
@@ -1822,7 +1818,8 @@ function adoptDraft(i: number): void {
 	const s = sideAt(i);
 	if (!box?.dataset.draft || !Object.hasOwn(s.drafts, me)) return;
 	// eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn above)
-	const step = s.drafts[me]!.chat as Record<string, any> | undefined;
+	const step = s.drafts[me]!.chat as
+		StepOf<"send"> | StepOf<"slash"> | undefined;
 	if (!step) return;
 	adopted = box.dataset.draft;
 	if ("send" in step)
