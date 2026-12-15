@@ -115,6 +115,15 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [ ] Running a saved reply (`ip!name`): what the member sees
 - [ ] Quote lists: `lists add`, `lists edit`, `lists list`, `command remove` (for lists and panels' commands), and running a list (pastebin quotes, `single`, `quickread`)
 
+### Games (games)
+
+- [x] `/play`: one command for every game, with a menu (game, opponent, Start) when no game is named; the text commands (`ip!tictactoe` and the rest) stay
+- [x] One lobby for every two-player game: Join, Cancel and Rules; a challenge pings the member picked and only they can join; picking yourself plays alone
+- [x] Rematch when a game ends, which challenges the other player again
+- [x] `rock_paper_scissors` in the new style (the sample it was drawn from is gone)
+- [ ] Turns and the boards themselves: the boards are in a box now, but their buttons and text are as before
+- [ ] `trivia`, `randomword`, `goi`, `calculator` once started
+
 ## To do
 
 ### Everywhere (framework): do first, since every group builds on it
@@ -173,11 +182,6 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [ ] `/button role` is gone and typing "button" doesn't find `/panel`: is that fine for a command people rarely type?
 - [ ] The "names with spaces" (`/arg/backtick`) help page has no command left that uses it
 
-### Games (games)
-
-- [ ] Board games: `tictactoe`, `ultimatetictactoe`, `infinitetictactoe`, `connect4`, `checkers`, `circlegame`, `papersoccer`, `goi`, `battleship` (joining, turns, giving up, the end)
-- [ ] Quick games: `rock_paper_scissors`, `trivia`, `randomword`, `calculator`
-
 ### Speedrun (speedrun)
 
 - [ ] `wr`, `pb`, `leaderboard`, `speedrun rules`
@@ -206,4 +210,5 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 
 - [ ] The scenario tests of the commands that moved (tickets, quickrank, custom commands, pinbottom, autoban) test the notices and the panels instead
 - [ ] The ticket scenario tests expect the new close and autoclose notices (with the autoclose warning); a test of Reopen and of the warning
+- [ ] The game tests (games-slash, button-games, games-wire, battleship and the rest, and the registration-order snapshot) expect `/play` without subcommands, boards in a box and the new lobby text
 - [ ] The website's help pages and examples match the new replies (the DOC pass in `plans/roadmap.md`)
