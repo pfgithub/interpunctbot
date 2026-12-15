@@ -22,7 +22,7 @@ import type { Input } from "./input";
 import type { Response } from "./response";
 import type { Text } from "./markup";
 import type { View } from "./view";
-import { schedule, type ScheduleOpts, type TimedEvent } from "./timers";
+import { ctxWithoutGuild, type ScheduleOpts, type TimedEvent } from "./timers";
 import type { UsageCounter } from "./usage";
 
 /** How the handler was reached. */
@@ -500,22 +500,15 @@ export function createCtx(
 						id: at.guildId as GuildId,
 						settings: runtime.settings(at.guildId),
 					},
-		guilds: runtime.guilds,
-		discord: runtime.discord,
+		...ctxWithoutGuild(runtime, at.guildId),
 		elements: runtime.elements,
 		textMessage: at.textMessage,
 		...(at.input && { input: at.input }),
 		...(at.messageId !== undefined && {
 			message: { id: at.messageId as MessageId },
 		}),
-		schedule: (event, payload, opts) =>
-			schedule(runtime, at.guildId, event, payload, opts),
-		isScheduled: (key) => runtime.isScheduled(key),
-		cancelScheduled: (key) => runtime.cancelScheduled(key),
 		docs: runtime.docs,
 		collect: collectFor(runtime, at.guildId, at.channelId),
-		count: (metric, key) => runtime.usage.event(metric, key, at.guildId),
-		now: () => runtime.now(),
 		random: () => (runtime.random ? runtime.random() : Math.random()),
 	};
 }

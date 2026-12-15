@@ -81,11 +81,16 @@ export function createBackgroundCtx(
 ): BackgroundCtx {
 	return {
 		guild: { id: guildId as GuildId, settings: runtime.settings(guildId) },
-		...withoutGuild(runtime, guildId),
+		...ctxWithoutGuild(runtime, guildId),
 	};
 }
 
-function withoutGuild(
+/**
+ * The parts of a ctx that need no user or channel, for work in `guildId` (if any): what a
+ * timed event's ctx has besides its guild, and what every command's ctx shares with it
+ * (context.ts createCtx).
+ */
+export function ctxWithoutGuild(
 	runtime: Runtime,
 	guildId: string | undefined,
 ): Omit<BackgroundCtx, "guild"> {
