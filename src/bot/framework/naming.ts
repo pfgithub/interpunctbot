@@ -46,23 +46,37 @@ export function typedCommand(prefix: string, words: string): string {
  */
 export async function nameCommand(
 	ctx: Pick<Ctx, "guild">,
-	forms: {
-		readonly slash?: string;
-		readonly text?: string;
+	forms: CommandForms & {
 		readonly values?: readonly string[];
 		readonly options?: readonly (readonly [string, string])[];
 	},
 ): Promise<Text> {
-	const { slash, text, values = [], options = [] } = forms;
-	const mention = slash === undefined ? undefined : knownSlashMention(slash);
-	if (mention === undefined && text !== undefined) {
+	const { values = [], options = [] } = forms;
+	const mention =
+		forms.slash === undefined ? undefined : knownSlashMention(forms.slash);
+	if (
+		forms.slash === undefined ||
+		(mention === undefined && forms.text !== undefined)
+	) {
 		const prefix = await loadCommandPrefix(ctx);
-		return code([beforeCommand(prefix) + text, ...values].join(" "));
+		return code([beforeCommand(prefix) + forms.text, ...values].join(" "));
 	}
 	const name =
-		mention === undefined ? slashMention(slash!) : new Text(mention);
+		mention === undefined ? slashMention(forms.slash) : new Text(mention);
 	if (!options.length) return name;
 	return markup`${name} ${code(options.map(([n, v]) => `${n}:${v}`).join(" "))}`;
+}
+
+/** A command's forms by their words: a slash form, a text form, or both. */
+export type CommandForms =
+	| { readonly slash: string; readonly text?: string }
+	| { readonly slash?: undefined; readonly text: string };
+
+/** The forms of a framework command (as nameCommand takes them). */
+export function formsOf(cmd: Command): CommandForms {
+	return cmd.slashPath
+		? { slash: cmd.slashPath.join(" "), text: cmd.textNames[0] }
+		: { text: cmd.textNames[0] ?? cmd.name };
 }
 
 /** Another command by its forms' words, named as `nameCommand` does. */
@@ -72,12 +86,4 @@ export async function commandRef(
 	text?: string,
 ): Promise<Text> {
 	return await nameCommand(ctx, { slash, text });
-}
-
-/** A framework command named as `nameCommand` does. */
-export async function refOf(ctx: Ctx, cmd: Command): Promise<Text> {
-	return await nameCommand(ctx, {
-		slash: cmd.slashPath?.join(" "),
-		text: cmd.textNames[0] ?? (cmd.slashPath ? undefined : cmd.name),
-	});
 }

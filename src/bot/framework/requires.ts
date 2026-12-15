@@ -19,7 +19,8 @@ import type { Ctx, GuildLookup } from "./context";
 import type { Command } from "./command";
 import { slashMention } from "./markup";
 import { Text, escapeNoPings, markup, raw, toText } from "./message";
-import { code, refOf, typedCommand } from "./naming";
+import { code, typedCommand } from "./naming";
+import { callOf } from "./calls";
 
 export type RunnerPerm =
 	| "manage_server" // Manage Server (or Administrator)
@@ -141,7 +142,7 @@ export async function checkRequires(
 		toText(
 			opts.action ??
 				(opts.command
-					? markup`use ${await refOf(ctx, opts.command)}`
+					? markup`use ${await callOf(ctx, opts.command)}`
 					: "do that"),
 		);
 	const guild = ctx.guild;

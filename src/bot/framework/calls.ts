@@ -10,7 +10,7 @@ import { ArgError } from "./args";
 import { usageErrorText } from "./docs";
 import { raw, type Text } from "./message";
 import { fail, type Response } from "./response";
-import { loadCommandPrefix, nameCommand } from "./naming";
+import { formsOf, loadCommandPrefix, nameCommand } from "./naming";
 
 /** Argument values by the command's argument names; the text form takes them in order. */
 export type CallArgs = { readonly [name: string]: string | undefined };
@@ -34,8 +34,7 @@ export async function callOf(
 ): Promise<Text> {
 	const values = inOrder(cmd, args);
 	return await nameCommand(ctx, {
-		slash: cmd.slashPath?.join(" "),
-		text: cmd.textNames[0] ?? (cmd.slashPath ? undefined : cmd.name),
+		...formsOf(cmd),
 		values: values.map(([, v]) => v),
 		// an argument only the text form has isn't an option
 		options: values.filter(([n]) => !ownGet(cmd.args, n)?.textOnly),
