@@ -329,7 +329,7 @@ describe("edge, a bot process that sends start twice", () => {
 	});
 
 	it(
-		"KNOWN BUG: two start lines in one read connect the shard twice, and one stays after the process leaves",
+		"a second start in the same read closes the connection, and leaves no shard connected",
 		{ timeout: 30_000 },
 		async () => {
 			const sock = net.connect(
@@ -356,27 +356,23 @@ describe("edge, a bot process that sends start twice", () => {
 			);
 			await vi.waitFor(() => expect(lines[0]?.t).toBe("hello"));
 			const start = JSON.stringify({ t: "start", presence: null }) + "\n";
+			t.bot.allowEdgeRefusals();
+			const closed = new Promise((r) => sock.once("close", r));
 			sock.write(start + start);
-			await vi.waitFor(
-				() =>
-					expect(lines.filter((l) => l.t === "started")).toHaveLength(
-						2,
-					),
-				{ timeout: 20_000 },
-			);
-			expect(t.discord.connectedShards()).toEqual([0, 1, 1]);
-			sock.destroy();
+			// the second start breaks the protocol: the edge closes the connection
+			await closed;
 			await vi.waitFor(() =>
 				expect(t.bot.events()).toContainEqual(
 					expect.objectContaining({
-						event: "edgeBotLeft",
-						shards: [1],
+						event: "edgeClosedBotConnection",
+						reason: "start out of order",
 					}),
 				),
 			);
-			await sleep(500);
-			// the first start's shard manager was replaced, not closed
-			expect(t.discord.connectedShards()).toEqual([0, 1]);
+			// whatever the first start connected closed with the connection (after the
+			// identify queue's 5 s, a shard left behind would have connected)
+			await sleep(6_000);
+			expect(t.discord.connectedShards()).toEqual([0]);
 		},
 	);
 });
