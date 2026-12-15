@@ -28,7 +28,7 @@ const WIRE_ROUTES: ReadonlySet<CallRoute> = new Set<FakeRoute>([
 ]);
 
 /** `#n#GAME|<id>|<kind>|<stage>|<name>` or `#n#E|<kind>|<id>|<stage>|<name>` → kind:stage:name */
-export function elementButton(customId: string): string {
+function elementButton(customId: string): string {
 	const id = customId.replace(/^#.+?#/, "");
 	const old = /^GAME\|\w+\|(\w+)\|(\d+)\|(.*)$/.exec(id);
 	if (old) return `${old[1]}:${old[2]}:${old[3]}`;
