@@ -56,12 +56,7 @@ const restrict = command({
 		extendedDescription: `{Heading|Common problems}
 - Only the first role was added: the command adds one role each time.
 - "You need the Manage Expressions permission" → Get Manage Expressions, and give it to {Interpunct} too.`,
-		examples: [
-			{
-				in: "emoji restrict :pog: {Atmention|vip}",
-				out: "{Emoji|success} Role {Atmention|vip} added to restrictions for :pog:. This emoji can now only be used by members with any of these roles:\n- {Atmention|vip}\n\n> If this was a mistake, reset the restrictions for this emoji with {Code|ip!emoji unrestrict 123456789012345678}",
-			},
-		],
+		examples: ["emoji restrict :pog: {Atmention|vip}"],
 	},
 	args: {
 		emoji: emojiArg(),
@@ -101,12 +96,7 @@ const unrestrict = command({
 			"Remove a role from an emoji's limit, or let everyone use the emoji again. With a role, removes only that role. Without one, removes every limit and anyone can use the emoji.",
 		extendedDescription:
 			"Give the role's exact name, a mention or its ID: similar names don't work here.",
-		examples: [
-			{
-				in: "emoji unrestrict :pog:",
-				out: "{Emoji|success} Removed all restrictions for :pog:. Anyone can now use this emoji.",
-			},
-		],
+		examples: ["emoji unrestrict :pog:"],
 	},
 	args: {
 		emoji: emojiArg(),
@@ -159,12 +149,7 @@ const inspect = command({
 		path: "/help/emoji/inspect",
 		description:
 			"Show which roles can use an emoji, and its image link. Anyone can use it.",
-		examples: [
-			{
-				in: "emoji inspect :pog:",
-				out: "{Bold|Emoji :pog:}:\nThis emoji can only be used by members with at least one of these roles:\n- {Atmention|vip}\n{Bold|Image}: https://cdn.discordapp.com/emojis/….png",
-			},
-		],
+		examples: ["emoji inspect :pog:"],
 	},
 	args: { emoji: emojiArg() },
 	requires: { guild: true },

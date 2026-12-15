@@ -277,9 +277,7 @@ exports[`help as the website shows it > example help.json 1`] = `
   ### Common problems
   - "I need the Manage Messages permission in this channel to use purge." → Give @inter·punct Manage Messages in the channel.
   **you**: \`/purge count:4\`
-  **inter·punct** [BOT]: **Delete the last 4 messages in this channel?** Pinned messages are kept. Your command message is one of them. You can\\'t undo this. Then **Delete 4 messages**\\: :success: Deleted 3 messages in this channel. Kept 1 pinned message.
   **you**: \`/purge count:101\`
-  **inter·punct** [BOT]: @you, :error: The count must be between 1 and 100.
   [On the website]
   ⟨select: Jump to a topic⟩
   [‹ Back] [📣 Share]
@@ -498,6 +496,16 @@ you:
   ip!rank @member sub-10
 inter·punct:
   @you, @you, No roles were given. member already has @SUB-10"
+`;
+
+exports[`help as the website shows it > example rock-paper-scissors.json 1`] = `
+"alice:
+  ip!rps
+inter·punct (edited):
+  ### Rock Paper Scissors
+  @alice wins: rock beats scissors.
+  @alice picked rock. @bob picked scissors.
+  [Rematch]"
 `;
 
 exports[`help as the website shows it > example send.json 1`] = `

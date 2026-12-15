@@ -351,8 +351,7 @@ Pretend to run JavaScript; it only knows a few inputs.
 
 It doesn\\'t run code. It answers 1 + 1, client.guilds.cache.size and a few others, and gives a syntax error for anything else.
 
-**you**: ip!eval 1 + 1
-**inter·punct** [BOT]: 2",
+**you**: ip!eval 1 + 1",
   ],
   "fun": [
     "<@<user:member>>, 
@@ -404,10 +403,7 @@ Count the members of this server, or the members who have a role.
 With a role, it also shows what share of the server has it. If several roles have that name, you get one line for each.
 
 **you**: ip!members
-**inter·punct** [BOT]: This server has 4 members
-
-**you**: ip!members @cool
-**inter·punct** [BOT]: This server has 1 member with the role @cool \\(25.0%\\)",
+**you**: ip!members @cool",
   ],
   "minesweeper": [
     "<@<user:member>>, 
@@ -425,12 +421,7 @@ Open spoilers to uncover squares; the top-left corner is uncovered for you. By d
 
 Big boards can be too long for one message and fail.
 
-**you**: ip!minesweeper 3x3 0%
-**inter·punct** [BOT]: 
-> > ⬜⬜⬜
-> > ⬜⬜⬜
-> > ⬜⬜⬜
-> **3**x**3** | theme\\: **emojis** | difficulty\\: **custom** \\(0%\\) | 0 mines",
+**you**: ip!minesweeper 3x3 0%",
   ],
   "ping": [
     "<@<user:member>>, 
@@ -439,8 +430,7 @@ Usage\\: \`ip!ping\`
 
 Check that inter·punct is answering; it replies with Pong.
 
-**you**: ip!ping
-**inter·punct** [BOT]: Pong!",
+**you**: ip!ping",
   ],
   "remindme": [
     "<@<user:member>>, 
@@ -459,13 +449,7 @@ Reminders a minute or more ahead survive restarts. A reminder that comes due whi
 - "Usage\\: …remindme \\<time\\> \\[message\\]" \\(text form\\) or "error in argument \\[missing number\\]" \\(slash\\) → Give the time as a number and a unit, like 1h 10m.
 - No DM arrived → Allow DMs from server members in a server you share with <@<user:bot>>.
 
-**you**: ip!remindme 1d stretch
-**inter·punct** [BOT]: <:success:0> Reminder set for December 12, 2026 9\\:00 AM \\(in a day\\)
-
-A day later, in your DMs\\:
-**inter·punct** [BOT]: 
-> Reminder\\: \\(a link to your message\\)
-> \\> stretch",
+**you**: ip!remindme 1d stretch",
   ],
 }
 `;

@@ -22,8 +22,7 @@ A rank can also give other roles with it, so ranking someone SUB-10 can give SUB
 
 {Heading|What it looks like}
 Apps → interpunct on a member's message has a button for each rank you may give: one tap gives it. When there are more ranks than fit, or timed ranks, **Give a rank** there opens every rank and a box for the member's time. The announcement is a reply to the member's message, and you get a private Undo.
-{ExampleUserMessage|rank {Atmention|member} sub-10}
-{ExampleBotMessage|{Atmention|member}, You were given the roles {Role|SUB-10}, {Role|SUB-15}, and {Role|SUB-20} by {Atmention|moderator}}
+With {Command|rank}, a rank's name gives the member its role and the roles it gives with it: {LinkDocs|/help/quickrank/rank} shows it happen.
 
 In a ticket, the first message has a rank menu: the ranks you pick go to the member who opened the ticket.
 
