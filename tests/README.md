@@ -93,9 +93,9 @@ modernization doesn't change behaviour by accident. Behaviour we know is wrong i
 - `KNOWN BUG: …`: wrong behaviour. Fixing the bug means flipping the assertion.
 - `NOISY: …`: correct for users, but it logs errors that shouldn't be logged.
 
-The bot's code has a few hooks for the tests, each a no-op when its env var is unset:
-`DISCORD_API_URL` (the edge's upstream, `src/edge/main.ts`), `INTERPUNCT_CONFIG_DIR`
-(`src/config.ts`, `src/db/knex.ts`), `INTERPUNCT_TEST_FEATURE=1` (registers the framework's test
+The bot's code has a few hooks for the tests, each a no-op when its env var is unset (every
+variable is listed in `src/env.ts`): `DISCORD_API_URL` (the edge's upstream), `INTERPUNCT_CONFIG_DIR`
+(config.json and knexfile.json), `INTERPUNCT_TEST_FEATURE=1` (registers the framework's test
 features, `src/bot/features/fwtest/`), `INTERPUNCT_STATS_SECONDS` and
 `INTERPUNCT_USAGE_FLUSH_SECONDS` (shorter stats and usage intervals), and `NODE_ENV=test`
 (test-only assertions, e.g. `src/bot/framework/collectors.ts`, which `useBot` fails a test on).
