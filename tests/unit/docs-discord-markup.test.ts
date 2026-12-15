@@ -12,16 +12,15 @@ const asText = (prefix: string) => ({
 });
 
 describe("a text command in docs markup, with the server's prefix", () => {
-	it("{Command|…}: a prefix ending in a letter gets a space", () => {
+	it("{Command|…}: a prefix ending in a letter or digit gets a space", () => {
 		expect(markupToDiscord(docs, "{Command|purge 5}", asText("ip!"))).toBe(
 			"`ip!purge 5`",
 		);
 		expect(markupToDiscord(docs, "{Command|purge 5}", asText("pls"))).toBe(
 			"`pls purge 5`",
 		);
-		// KNOWN BUG: a prefix ending in a digit gets no space (typedCommand gives one)
 		expect(markupToDiscord(docs, "{Command|purge 5}", asText("bot2"))).toBe(
-			"`bot2purge 5`",
+			"`bot2 purge 5`",
 		);
 	});
 
@@ -33,13 +32,12 @@ describe("a text command in docs markup, with the server's prefix", () => {
 				asText("ip!"),
 			),
 		).toBe("**you**: ip!purge 5");
-		// KNOWN BUG: no space after a word prefix
 		expect(
 			markupToDiscord(
 				docs,
 				"{ExampleUserMessage|purge 5}",
 				asText("pls"),
 			),
-		).toBe("**you**: plspurge 5");
+		).toBe("**you**: pls purge 5");
 	});
 });
