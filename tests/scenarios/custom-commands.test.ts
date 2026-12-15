@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
 import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
 
-const POST_MSG = "POST /channels/:channel_id/messages";
+const POST_MSG = "POST /channels/:channel/messages";
 
 const QUOTES = [
 	"Mathematics is written for mathematicians. - Nicolaus Copernicus",
@@ -78,8 +78,7 @@ describe("custom commands and quote lists", () => {
 		return t.discord
 			.callsSince(
 				start,
-				(c) =>
-					c.route === POST_MSG && c.params.channel_id === channel.id,
+				(c) => c.route === POST_MSG && c.params.channel === channel.id,
 			)
 			.map(
 				(c) =>
@@ -628,8 +627,8 @@ describe("custom commands and quote lists", () => {
 					.filter((r) => r.startsWith("POST")),
 			).toMatchInlineSnapshot(`
 				[
-				  "POST /channels/:channel_id/typing",
-				  "POST /channels/:channel_id/messages",
+				  "POST /channels/:channel/typing",
+				  "POST /channels/:channel/messages",
 				]
 			`);
 		});
@@ -671,15 +670,14 @@ describe("custom commands and quote lists", () => {
 			});
 			const del = await t.discord.waitForCall(
 				(c) =>
-					c.route ===
-						"DELETE /channels/:channel_id/messages/:message_id" &&
-					c.params.channel_id === s.general.id,
+					c.route === "DELETE /channels/:channel/messages/:message" &&
+					c.params.channel === s.general.id,
 				{ after: start },
 			);
 			// the reply (with the quote's embed) goes, the user's message stays
-			expect(
-				t.discord.messages.get(del.params.message_id!)?.author.id,
-			).toBe(t.discord.botUser.id);
+			expect(t.discord.messages.get(del.params.message!)?.author.id).toBe(
+				t.discord.botUser.id,
+			);
 			expect(reply.body.embeds).toHaveLength(1);
 			expect(del.at - reply.at).toBeGreaterThanOrEqual(900);
 		});

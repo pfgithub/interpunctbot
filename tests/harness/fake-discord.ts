@@ -50,6 +50,7 @@ import {
 import { textDisplays } from "./fake-discord/text";
 import { checkMessageBody } from "./fake-discord/checks";
 import { installRoutes } from "./fake-discord/routes";
+import type { RouteKey } from "../../src/lib/discord-routes";
 
 export * from "./fake-discord/world";
 export {
@@ -92,7 +93,7 @@ export class FakeDiscord extends EventEmitter {
 	/** Discord's limit for the initial interaction response. */
 	interactionDeadlineMs = 3000;
 	/**
-	 * Slow Discord: route template (e.g. "PUT /guilds/:guild_id/members/:user_id/roles/:role_id")
+	 * Slow Discord: route template (e.g. "PUT /guilds/:guild/members/:user/roles/:role")
 	 * -> milliseconds to wait before handling it. useBot() clears it after each test.
 	 */
 	readonly slowRoutes = new Map<string, number>();
@@ -1144,8 +1145,8 @@ export class FakeDiscord extends EventEmitter {
 	): Promise<RecordedCall> {
 		return this.waitForCall(
 			(c) =>
-				c.route === "POST /channels/:channel_id/messages" &&
-				c.params.channel_id === channel.id &&
+				c.route === "POST /channels/:channel/messages" &&
+				c.params.channel === channel.id &&
 				(!opts.match || opts.match.test(c.body?.content ?? "")),
 			opts,
 		);
@@ -1295,11 +1296,42 @@ export class FakeDiscord extends EventEmitter {
 
 	// ---------------------------------------------------------------- REST
 
-	route<T extends string>(
-		method: string,
-		template: T,
+	/**
+	 * Answers a route of the bot's route table (src/lib/discord-routes.ts), so the fake
+	 * can't answer a route the bot may not call. A test checks it answers every one
+	 * (tests/unit/harness/fake-routes.test.ts).
+	 */
+	route<K extends RouteKey>(
+		key: K,
+		handler: RouteHandler<RouteParams<K>>,
+	): void {
+		this.addRoute(key, handler);
+	}
+
+	/**
+	 * Answers a route the table doesn't list: the edge's own call (GET /gateway/bot), or
+	 * a table route's special case, registered first so it's matched first (a template
+	 * with a literal segment where the table has a parameter: `@original`).
+	 */
+	routeOutsideTable<T extends string>(
+		key: T,
 		handler: RouteHandler<RouteParams<T>>,
 	): void {
+		this.addRoute(key, handler);
+	}
+
+	/** The route keys answered, in the order they're matched. */
+	answeredRoutes(): string[] {
+		return this.routes.map((r) => `${r.method} ${r.template}`);
+	}
+
+	private addRoute<T extends string>(
+		key: T,
+		handler: RouteHandler<RouteParams<T>>,
+	): void {
+		const i = key.indexOf(" ");
+		const method = key.slice(0, i);
+		const template = key.slice(i + 1);
 		const keys: string[] = [];
 		const regex = new RegExp(
 			"^" +

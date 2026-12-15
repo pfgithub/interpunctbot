@@ -13,8 +13,8 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 
-const POST_MSG = "POST /channels/:channel_id/messages";
-const EDIT_ROUTE = "PATCH /channels/:channel_id/messages/:message_id";
+const POST_MSG = "POST /channels/:channel/messages";
+const EDIT_ROUTE = "PATCH /channels/:channel/messages/:message";
 const EPHEMERAL = 1 << 6;
 
 /** A modal's text inputs: in labels (type 18), or in legacy action rows. */
@@ -49,8 +49,7 @@ describe("message tools & info commands", () => {
 		return t.discord
 			.callsSince(
 				start,
-				(c) =>
-					c.route === POST_MSG && c.params.channel_id === channel.id,
+				(c) => c.route === POST_MSG && c.params.channel === channel.id,
 			)
 			.map((c) => t.discord.redact(c.body.content ?? ""));
 	}
@@ -93,8 +92,7 @@ describe("message tools & info commands", () => {
 			const sent = t.discord.callsSince(
 				start,
 				(c) =>
-					c.route === POST_MSG &&
-					c.params.channel_id === s.general.id,
+					c.route === POST_MSG && c.params.channel === s.general.id,
 			);
 			return { r, sent };
 		}
@@ -366,7 +364,7 @@ describe("message tools & info commands", () => {
 			expect(msg.content).toBe("edited @everyone");
 			const edit = t.discord.callsSince(
 				start,
-				(c) => c.route === EDIT_ROUTE && c.params.message_id === msg.id,
+				(c) => c.route === EDIT_ROUTE && c.params.message === msg.id,
 			);
 			expect(edit).toHaveLength(1);
 			expect(edit[0]!.body.allowed_mentions).toEqual({
@@ -1315,7 +1313,7 @@ describe("message tools & info commands", () => {
 			});
 			// the collector is listening once the bot starts "typing"
 			await t.discord.waitForCall(
-				(c) => c.route === "POST /channels/:channel_id/typing",
+				(c) => c.route === "POST /channels/:channel/typing",
 				{ after: start },
 			);
 			const img = t.discord.externalCalls
@@ -1352,7 +1350,7 @@ describe("message tools & info commands", () => {
 			await t.discord.waitForCall(
 				(c) =>
 					c.route.endsWith("/reactions/:emoji/@me") &&
-					c.params.message_id === guess.id,
+					c.params.message === guess.id,
 				{ after: mark },
 			);
 			expect(guess.reactions.map((r) => r.emoji)).toEqual(["🏆"]);

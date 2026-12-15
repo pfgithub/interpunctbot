@@ -499,10 +499,10 @@ describe("settings", () => {
 			const spammer = t.discord.makeUser("Follow me on TWITCH.TV/xyz");
 			s.guild.addMember(spammer);
 			const ban = await t.discord.waitForCall(
-				(c) => c.route === "PUT /guilds/:guild_id/bans/:user_id",
+				(c) => c.route === "PUT /guilds/:guild/bans/:user",
 				{ after: start },
 			);
-			expect(ban.params.user_id).toBe(spammer.id);
+			expect(ban.params.user).toBe(spammer.id);
 			expect(ban.status).toBe(204);
 		});
 
@@ -533,8 +533,8 @@ describe("settings", () => {
 					.callsSince(start, (c) => c.method !== "GET")
 					.map((c) => c.route),
 			).toEqual([
-				"PUT /guilds/:guild_id/bans/:user_id",
-				"POST /channels/:channel_id/messages",
+				"PUT /guilds/:guild/bans/:user",
+				"POST /channels/:channel/messages",
 			]);
 		});
 
@@ -637,7 +637,7 @@ describe("settings", () => {
 			`);
 			const patch = t.discord.callsSince(
 				start,
-				(c) => c.route === "PATCH /guilds/:guild_id/emojis/:emoji_id",
+				(c) => c.route === "PATCH /guilds/:guild/emojis/:emoji",
 			);
 			expect(t.discord.redact(patch.map((c) => c.body)))
 				.toMatchInlineSnapshot(`

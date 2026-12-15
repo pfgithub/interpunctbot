@@ -73,8 +73,8 @@ export async function pressTicketButton(
 	await discord.waitForCall(
 		(c) =>
 			c.route ===
-				"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me" &&
-			c.params.channel_id === channel.id,
+				"PUT /channels/:channel/messages/:message/reactions/:emoji/@me" &&
+			c.params.channel === channel.id,
 		{ after: start },
 	);
 	return { start, channel, header: discord.botMessagesIn(channel)[0]! };

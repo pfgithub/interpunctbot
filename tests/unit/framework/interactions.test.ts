@@ -15,7 +15,7 @@ import {
 import type { Runtime } from "../../../src/bot/framework/context";
 import { internalErrorText } from "../../../src/bot/framework/errors";
 import { Framework } from "../../../src/bot/framework/framework";
-import { fakeGuildState, testCtx } from "../test-ctx";
+import { fakeDocs, fakeGuildState, testCtx } from "../test-ctx";
 import { memoryElements } from "./helpers";
 import {
 	Collectors,
@@ -133,15 +133,9 @@ async function setup() {
 		settings: () => ctx.guild!.settings,
 		discord: ctx.discord,
 		elements: ctx.elements,
-		docs: {
+		docs: fakeDocs({
 			page: () => ({ title: "t", usage: "t", description: "T" }),
-			body: () => undefined,
-			commandPath: () => undefined,
-			search: () => [],
-			toPlain: (dg: string) => dg,
-			notice: () => undefined,
-			toDiscord: (dg) => dg,
-		},
+		}),
 		reportError: (...args) => reports.push(args),
 		ownerIds: [],
 		usage: {

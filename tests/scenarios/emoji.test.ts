@@ -49,8 +49,7 @@ describe("emoji", () => {
 			return t.discord
 				.callsSince(
 					start,
-					(c) =>
-						c.route === "PATCH /guilds/:guild_id/emojis/:emoji_id",
+					(c) => c.route === "PATCH /guilds/:guild/emojis/:emoji",
 				)
 				.map((c) => c.auditLogReason);
 		};

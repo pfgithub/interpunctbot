@@ -5,7 +5,7 @@ import { useBot } from "../harness/bot";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
 import { textOf } from "../harness/layout";
 
-const POST_MSG = "POST /channels/:channel_id/messages";
+const POST_MSG = "POST /channels/:channel/messages";
 const EPHEMERAL = 1 << 6;
 const str = (name: string, value: string) => ({ type: 3, name, value });
 const stableTimes = (s: string) =>
@@ -46,8 +46,7 @@ describe("fun commands: pins", () => {
 		return t.discord
 			.callsSince(
 				start,
-				(c) =>
-					c.route === POST_MSG && c.params.channel_id === channel.id,
+				(c) => c.route === POST_MSG && c.params.channel === channel.id,
 			)
 			.map((c) => t.discord.redact(c.body));
 	}

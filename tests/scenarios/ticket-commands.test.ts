@@ -18,12 +18,12 @@ import {
 import { bodyText, Panel, untimed, waitForBotText } from "../harness/panels";
 import { postTicketButton } from "../harness/tickets";
 
-const CREATE_CHANNEL = "POST /guilds/:guild_id/channels";
-const EDIT_CHANNEL = "PATCH /channels/:channel_id";
-const DELETE_CHANNEL = "DELETE /channels/:channel_id";
-const POST_MSG = "POST /channels/:channel_id/messages";
+const CREATE_CHANNEL = "POST /guilds/:guild/channels";
+const EDIT_CHANNEL = "PATCH /channels/:channel";
+const DELETE_CHANNEL = "DELETE /channels/:channel";
+const POST_MSG = "POST /channels/:channel/messages";
 const PUT_REACTION =
-	"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me";
+	"PUT /channels/:channel/messages/:message/reactions/:emoji/@me";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -159,7 +159,7 @@ describe("ticket commands", () => {
 		await t.discord.waitForCall(
 			(c) =>
 				c.route === PUT_REACTION &&
-				c.params.channel_id === channel.id &&
+				c.params.channel === channel.id &&
 				c.params.emoji === "📬",
 			{ after: start },
 		);
@@ -338,7 +338,7 @@ describe("ticket commands", () => {
 				start,
 				(c) =>
 					c.route === POST_MSG &&
-					c.params.channel_id === s.transcripts.id,
+					c.params.channel === s.transcripts.id,
 			),
 		).toEqual([]);
 		expect((await stored(s)).button.channel).toBe(s.requests.id);
@@ -430,8 +430,7 @@ describe("ticket commands", () => {
 		let start = t.discord.mark();
 		t.discord.userReacts(header, s.owner, "🗑️");
 		await t.discord.waitForCall(
-			(c) =>
-				c.route === EDIT_CHANNEL && c.params.channel_id === channel.id,
+			(c) => c.route === EDIT_CHANNEL && c.params.channel === channel.id,
 			{ after: start },
 		);
 		await sleep(300);
@@ -440,8 +439,7 @@ describe("ticket commands", () => {
 				.callsSince(
 					start,
 					(c) =>
-						c.params.channel_id === channel.id &&
-						c.method !== "GET",
+						c.params.channel === channel.id && c.method !== "GET",
 				)
 				.map((c) =>
 					t.discord.redact([
@@ -462,16 +460,15 @@ describe("ticket commands", () => {
 		t.discord.userReacts(header, s.member, "🗑️");
 		await t.discord.waitForCall(
 			(c) =>
-				c.route === DELETE_CHANNEL &&
-				c.params.channel_id === channel.id,
+				c.route === DELETE_CHANNEL && c.params.channel === channel.id,
 			{ after: start },
 		);
 		expect(calls()).toEqual([
 			[
-				"POST /channels/:channel_id/messages",
+				"POST /channels/:channel/messages",
 				"🔒 Closed by <@<user:member>>. This channel is deleted <t:…:R>.",
 			],
-			["DELETE /channels/:channel_id", null],
+			["DELETE /channels/:channel", null],
 		]);
 	});
 
@@ -499,7 +496,7 @@ describe("ticket commands", () => {
 		expect(
 			t.discord.callsSince(
 				start,
-				(c) => c.method !== "GET" && c.params.channel_id === channel.id,
+				(c) => c.method !== "GET" && c.params.channel === channel.id,
 			),
 		).toEqual([]);
 		// the bot restarts; while it is down, the ten minutes pass
@@ -512,8 +509,7 @@ describe("ticket commands", () => {
 		});
 		await t.discord.waitForCall(
 			(c) =>
-				c.route === DELETE_CHANNEL &&
-				c.params.channel_id === channel.id,
+				c.route === DELETE_CHANNEL && c.params.channel === channel.id,
 			{ after: start },
 		);
 	});
@@ -533,8 +529,7 @@ describe("ticket commands", () => {
 		// the creator, after writing in it
 		t.discord.userSends(channel, s.member, "hello");
 		await t.discord.waitForCall(
-			(c) =>
-				c.route === EDIT_CHANNEL && c.params.channel_id === channel.id,
+			(c) => c.route === EDIT_CHANNEL && c.params.channel === channel.id,
 		);
 		await sleep(200);
 		expect((await press(s.member)).data).toMatchObject({
@@ -589,7 +584,7 @@ describe("ticket commands", () => {
 				start,
 				(c) =>
 					c.route === DELETE_CHANNEL &&
-					c.params.channel_id === channel.id,
+					c.params.channel === channel.id,
 			),
 		).toEqual([]);
 	});
@@ -644,8 +639,7 @@ describe("ticket commands", () => {
 		t.discord.clickButton(header, s.owner, closeId);
 		await t.discord.waitForCall(
 			(c) =>
-				c.route === DELETE_CHANNEL &&
-				c.params.channel_id === channel.id,
+				c.route === DELETE_CHANNEL && c.params.channel === channel.id,
 			{ after: start },
 		);
 	});
@@ -666,7 +660,7 @@ describe("ticket commands", () => {
 				.callsSince(
 					start,
 					(c) =>
-						c.params.message_id === s.invitation.id &&
+						c.params.message === s.invitation.id &&
 						c.method !== "GET",
 				)
 				.map((c) => t.discord.redact(`${c.method} ${c.path}`)),
@@ -690,7 +684,7 @@ describe("ticket commands", () => {
 					start,
 					(c) =>
 						c.route === POST_MSG &&
-						c.params.channel_id === s.transcripts.id,
+						c.params.channel === s.transcripts.id,
 				)
 				.map((c) => t.discord.redact(c.body.content)),
 		).toMatchInlineSnapshot(`
@@ -736,7 +730,7 @@ describe("ticket commands", () => {
 					start,
 					(c) =>
 						c.route === POST_MSG &&
-						c.params.channel_id === s.transcripts.id,
+						c.params.channel === s.transcripts.id,
 				)
 				.map((c) =>
 					t.discord.redact({
@@ -804,16 +798,14 @@ describe("ticket commands", () => {
 		t.discord.userSends(channel, s.member, "hello");
 		await t.discord.waitForBotMessage(s.transcripts, { after: start });
 		await t.discord.waitForCall(
-			(c) =>
-				c.route === EDIT_CHANNEL && c.params.channel_id === channel.id,
+			(c) => c.route === EDIT_CHANNEL && c.params.channel === channel.id,
 			{ after: start },
 		);
 		start = t.discord.mark();
 		t.discord.userReacts(header, s.owner, "🗑️");
 		await t.discord.waitForCall(
 			(c) =>
-				c.route === DELETE_CHANNEL &&
-				c.params.channel_id === channel.id,
+				c.route === DELETE_CHANNEL && c.params.channel === channel.id,
 			{ after: start },
 		);
 		// the DM names the server
@@ -848,8 +840,7 @@ describe("ticket commands", () => {
 		const { channel } = await openTicket(s);
 		t.discord.userSends(channel, s.member, "hello");
 		await t.discord.waitForCall(
-			(c) =>
-				c.route === EDIT_CHANNEL && c.params.channel_id === channel.id,
+			(c) => c.route === EDIT_CHANNEL && c.params.channel === channel.id,
 			{ after: start },
 		);
 		await sleep(300);
@@ -857,8 +848,7 @@ describe("ticket commands", () => {
 			t.discord.callsSince(
 				start,
 				(c) =>
-					c.route === POST_MSG &&
-					c.params.channel_id === elsewhere.id,
+					c.route === POST_MSG && c.params.channel === elsewhere.id,
 			),
 		).toEqual([]);
 	});
@@ -985,8 +975,7 @@ describe("ticket close with two bot processes", () => {
 				.callsSince(
 					start,
 					(c) =>
-						c.route === POST_MSG &&
-						c.params.channel_id === channel.id,
+						c.route === POST_MSG && c.params.channel === channel.id,
 				)
 				.map((c) => untimed(bodyText(c.body))),
 		).toEqual([

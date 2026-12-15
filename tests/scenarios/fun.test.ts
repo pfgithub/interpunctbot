@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 
-const POST_MSG = "POST /channels/:channel_id/messages";
+const POST_MSG = "POST /channels/:channel/messages";
 
 describe("fun commands", () => {
 	const t = useBot();
@@ -30,8 +30,7 @@ describe("fun commands", () => {
 		return t.discord
 			.callsSince(
 				start,
-				(c) =>
-					c.route === POST_MSG && c.params.channel_id === channel.id,
+				(c) => c.route === POST_MSG && c.params.channel === channel.id,
 			)
 			.map(
 				(c) =>

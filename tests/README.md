@@ -59,7 +59,7 @@ Postgres with `TEST_PG_URL`) and bot process. Tests in a file share the bot, so 
   acknowledged"), an initial response more than 3 s after the interaction (10062 "Unknown
   interaction", `discord.interactionDeadlineMs`), and a followup or `@original` edit/delete
   before the initial response (10015). A test fails if the bot sent any of these.
-- **Slow Discord:** `discord.slowRoutes.set("PUT /guilds/:guild_id/members/:user_id/roles/:role_id", 3200)`
+- **Slow Discord:** `discord.slowRoutes.set("PUT /guilds/:guild/members/:user/roles/:role", 3200)`
   delays that route's responses (cleared after each test), e.g. to make a handler miss the 3 s limit.
 - **Per-test settings:** what a test sets on the fake (slow, refused and held routes,
   `allowPings`, `storeInteractionReplies`, `interactionDeadlineMs`, `latency`, `external` stubs)

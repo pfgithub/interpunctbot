@@ -9,12 +9,12 @@ exports[`long timers (60× faster) > load > deletes the command, then edits its 
       "users": [],
     },
     "content": "<@<user:member>>, <a:loading:0>",
-    "route": "POST /channels/:channel_id/messages",
+    "route": "POST /channels/:channel/messages",
   },
   {
     "allowed_mentions": undefined,
     "content": null,
-    "route": "DELETE /channels/:channel_id/messages/:message_id",
+    "route": "DELETE /channels/:channel/messages/:message",
   },
   {
     "allowed_mentions": {
@@ -23,7 +23,7 @@ exports[`long timers (60× faster) > load > deletes the command, then edits its 
       "users": [],
     },
     "content": "<@<user:member>>, <a:loading:0> Just one moment...",
-    "route": "PATCH /channels/:channel_id/messages/:message_id",
+    "route": "PATCH /channels/:channel/messages/:message",
   },
   {
     "allowed_mentions": {
@@ -32,7 +32,7 @@ exports[`long timers (60× faster) > load > deletes the command, then edits its 
       "users": [],
     },
     "content": "<@<user:member>>, <a:loading:0> This is taking a bit longer than expected...",
-    "route": "PATCH /channels/:channel_id/messages/:message_id",
+    "route": "PATCH /channels/:channel/messages/:message",
   },
   {
     "allowed_mentions": {
@@ -41,7 +41,7 @@ exports[`long timers (60× faster) > load > deletes the command, then edits its 
       "users": [],
     },
     "content": "<@<user:member>>, <a:loading:0> Please wait, fetching results...",
-    "route": "PATCH /channels/:channel_id/messages/:message_id",
+    "route": "PATCH /channels/:channel/messages/:message",
   },
   {
     "allowed_mentions": {
@@ -50,7 +50,7 @@ exports[`long timers (60× faster) > load > deletes the command, then edits its 
       "users": [],
     },
     "content": "<@<user:member>>, <:success:0> all done *now*",
-    "route": "PATCH /channels/:channel_id/messages/:message_id",
+    "route": "PATCH /channels/:channel/messages/:message",
   },
 ]
 `;

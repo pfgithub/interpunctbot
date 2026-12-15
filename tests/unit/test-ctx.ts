@@ -24,6 +24,20 @@ import { Collectors } from "../../src/bot/framework/events";
 import type { Text } from "../../src/bot/framework/markup";
 import type { View } from "../../src/bot/framework/view";
 
+/** Docs with no pages: markup is shown as written. `overrides` replaces any part. */
+export function fakeDocs(overrides: Partial<DocsLookup> = {}): DocsLookup {
+	return {
+		page: () => undefined,
+		body: () => undefined,
+		commandPath: () => undefined,
+		search: () => [],
+		toPlain: (dg) => dg,
+		notice: () => undefined,
+		toDiscord: (dg) => dg,
+		...overrides,
+	};
+}
+
 /** A GuildState fed with a READY for `botId` and one GUILD_CREATE per payload. */
 export function fakeGuildState(botId: string, guilds: unknown[]): GuildState {
 	const handlers = new Map<string, ((ev: unknown) => void)[]>();
@@ -232,15 +246,7 @@ export function testCtx(
 					throw new Error("testCtx: pass `elements` to use elements");
 				},
 			}),
-		docs: opts.docs ?? {
-			page: () => undefined,
-			body: () => undefined,
-			commandPath: () => undefined,
-			search: () => [],
-			toPlain: (dg: string) => dg,
-			notice: () => undefined,
-			toDiscord: (dg) => dg,
-		},
+		docs: opts.docs ?? fakeDocs(),
 		reportError: (_guild, _source, e) => collectErrors.push(e),
 		ownerIds: [],
 		usage: { invocation() {}, result() {}, event() {} },

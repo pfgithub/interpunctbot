@@ -32,8 +32,8 @@ describe("collectors with two bot processes", () => {
 			// the collector is listening once the bot starts "typing"
 			await t.discord.waitForCall(
 				(c) =>
-					c.route === "POST /channels/:channel_id/typing" &&
-					c.params.channel_id === channel.id,
+					c.route === "POST /channels/:channel/typing" &&
+					c.params.channel === channel.id,
 				{ after: start },
 			);
 			const img = t.discord.externalCalls

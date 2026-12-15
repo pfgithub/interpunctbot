@@ -9,7 +9,7 @@ import type { Runtime } from "../../../src/bot/framework/context";
 import { Framework } from "../../../src/bot/framework/framework";
 import { wireMessage } from "../../../src/bot/framework/message";
 import type { TextMessage } from "../../../src/bot/framework/text";
-import { fakeGuildState, testCtx } from "../test-ctx";
+import { fakeDocs, fakeGuildState, testCtx } from "../test-ctx";
 import { guildPayload, memoryElements, role } from "./helpers";
 import { Collectors } from "../../../src/bot/framework/events";
 import { settings } from "../../../src/bot/features/settings";
@@ -112,20 +112,15 @@ async function setup() {
 			},
 		},
 		elements: ctx.elements,
-		docs: {
+		docs: fakeDocs({
 			page: (path) => ({
 				title: path,
 				usage: "usage of " + path,
 				description: "D",
 			}),
-			body: () => undefined,
-			commandPath: () => undefined,
-			search: () => [],
-			toPlain: (dg: string) => dg,
-			notice: () => undefined,
 			toDiscord: (dg, { slash, prefix }) =>
 				`${dg} (${slash ? "slash" : "text"}, ${prefix})`,
-		},
+		}),
 		reportError: () => {},
 		ownerIds: [],
 		usage: { invocation: () => {}, result: () => {}, event: () => {} },

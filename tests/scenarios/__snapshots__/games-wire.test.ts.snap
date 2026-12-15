@@ -85,7 +85,7 @@ Player 2: nobody yet. Pick to join.",
       ],
       "flags": 32768,
     },
-    "route": "POST /channels/:channel_id/messages",
+    "route": "POST /channels/:channel/messages",
   },
   {
     "body": {
@@ -286,7 +286,7 @@ exports[`games on the wire > /play: every game's slash form posts the game in th
         ],
         "flags": 32768,
       },
-      "route": "POST /channels/:channel_id/messages",
+      "route": "POST /channels/:channel/messages",
     },
     {
       "body": {
@@ -340,7 +340,7 @@ exports[`games on the wire > /play: every game's slash form posts the game in th
         ],
         "flags": 32768,
       },
-      "route": "POST /channels/:channel_id/messages",
+      "route": "POST /channels/:channel/messages",
     },
     {
       "body": {
@@ -405,7 +405,7 @@ exports[`games on the wire > /play: every game's slash form posts the game in th
         ],
         "flags": 32768,
       },
-      "route": "POST /channels/:channel_id/messages",
+      "route": "POST /channels/:channel/messages",
     },
     {
       "body": {
@@ -470,7 +470,7 @@ exports[`games on the wire > /play: every game's slash form posts the game in th
         ],
         "flags": 32768,
       },
-      "route": "POST /channels/:channel_id/messages",
+      "route": "POST /channels/:channel/messages",
     },
     {
       "body": {
@@ -535,7 +535,7 @@ exports[`games on the wire > /play: every game's slash form posts the game in th
         ],
         "flags": 32768,
       },
-      "route": "POST /channels/:channel_id/messages",
+      "route": "POST /channels/:channel/messages",
     },
     {
       "body": {
@@ -600,7 +600,7 @@ exports[`games on the wire > /play: every game's slash form posts the game in th
         ],
         "flags": 32768,
       },
-      "route": "POST /channels/:channel_id/messages",
+      "route": "POST /channels/:channel/messages",
     },
     {
       "body": {
@@ -654,7 +654,7 @@ exports[`games on the wire > /play: every game's slash form posts the game in th
         ],
         "flags": 32768,
       },
-      "route": "POST /channels/:channel_id/messages",
+      "route": "POST /channels/:channel/messages",
     },
     {
       "body": {
@@ -719,7 +719,7 @@ exports[`games on the wire > /play: every game's slash form posts the game in th
         ],
         "flags": 32768,
       },
-      "route": "POST /channels/:channel_id/messages",
+      "route": "POST /channels/:channel/messages",
     },
     {
       "body": {
@@ -788,7 +788,7 @@ exports[`games on the wire > battleship: join, a board, placing a ship 1`] = `
       ],
       "flags": 32768,
     },
-    "route": "POST /channels/:channel_id/messages",
+    "route": "POST /channels/:channel/messages",
   },
   {
     "body": {
@@ -1769,7 +1769,7 @@ Press Your board to place your ships. Only you see your board.",
       "embeds": [],
       "flags": 32768,
     },
-    "route": "PATCH /channels/:channel_id/messages/:message_id",
+    "route": "PATCH /channels/:channel/messages/:message",
   },
   {
     "body": {
@@ -2346,7 +2346,7 @@ exports[`games on the wire > calculator 1`] = `
       ],
       "flags": 32768,
     },
-    "route": "POST /channels/:channel_id/messages",
+    "route": "POST /channels/:channel/messages",
   },
   {
     "body": {
@@ -3830,7 +3830,7 @@ exports[`games on the wire > checkers 1`] = `
       ],
       "flags": 32768,
     },
-    "route": "POST /channels/:channel_id/messages",
+    "route": "POST /channels/:channel/messages",
   },
   {
     "body": {
@@ -4688,7 +4688,7 @@ exports[`games on the wire > circle game 1`] = `
       ],
       "flags": 32768,
     },
-    "route": "POST /channels/:channel_id/messages",
+    "route": "POST /channels/:channel/messages",
   },
   {
     "body": {
@@ -5624,7 +5624,7 @@ exports[`games on the wire > connect 4 1`] = `
       ],
       "flags": 32768,
     },
-    "route": "POST /channels/:channel_id/messages",
+    "route": "POST /channels/:channel/messages",
   },
   {
     "body": {
@@ -6201,7 +6201,7 @@ exports[`games on the wire > debug commands: spooky, help2 and their buttons 1`]
       "content": "spooky",
       "embeds": [],
     },
-    "route": "POST /channels/:channel_id/messages",
+    "route": "POST /channels/:channel/messages",
   },
   {
     "body": {
@@ -6361,7 +6361,7 @@ exports[`games on the wire > debug commands: spooky, help2 and their buttons 1`]
       "content": "help2",
       "embeds": [],
     },
-    "route": "POST /channels/:channel_id/messages",
+    "route": "POST /channels/:channel/messages",
   },
   {
     "body": {
@@ -6489,7 +6489,7 @@ exports[`games on the wire > goi without Use External Emojis 1`] = `
       ],
       "flags": 32768,
     },
-    "route": "POST /channels/:channel_id/messages",
+    "route": "POST /channels/:channel/messages",
   },
 ]
 `;
@@ -6544,7 +6544,7 @@ exports[`games on the wire > goi: the start and someone else's press (moves are 
       ],
       "flags": 32768,
     },
-    "route": "POST /channels/:channel_id/messages",
+    "route": "POST /channels/:channel/messages",
   },
   {
     "body": {
@@ -6612,7 +6612,7 @@ exports[`games on the wire > infinite tic tac toe 1`] = `
       ],
       "flags": 32768,
     },
-    "route": "POST /channels/:channel_id/messages",
+    "route": "POST /channels/:channel/messages",
   },
   {
     "body": {
@@ -7677,7 +7677,7 @@ exports[`games on the wire > paper soccer 1`] = `
       ],
       "flags": 32768,
     },
-    "route": "POST /channels/:channel_id/messages",
+    "route": "POST /channels/:channel/messages",
   },
   {
     "body": {
@@ -8398,7 +8398,7 @@ exports[`games on the wire > tic tac toe 1`] = `
       ],
       "flags": 32768,
     },
-    "route": "POST /channels/:channel_id/messages",
+    "route": "POST /channels/:channel/messages",
   },
   {
     "body": {
@@ -9031,7 +9031,7 @@ exports[`games on the wire > ultimate tic tac toe 1`] = `
       ],
       "flags": 32768,
     },
-    "route": "POST /channels/:channel_id/messages",
+    "route": "POST /channels/:channel/messages",
   },
   {
     "body": {

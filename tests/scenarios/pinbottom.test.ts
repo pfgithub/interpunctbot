@@ -11,8 +11,8 @@ import { Perm, type FakeChannel } from "../harness/fake-discord";
 import { FlowSession } from "../../demo/flow/runner";
 import type { Step, World } from "../../demo/flow/flow";
 
-const POST_MSG = "POST /channels/:channel_id/messages";
-const DELETE_MSG = "DELETE /channels/:channel_id/messages/:message_id";
+const POST_MSG = "POST /channels/:channel/messages";
+const DELETE_MSG = "DELETE /channels/:channel/messages/:message";
 
 const WORLD: World = {
 	roles: [{ name: "Mod", permissions: ["ManageGuild"] }],
@@ -61,7 +61,7 @@ describe("pinbottom", () => {
 				start,
 				(c) =>
 					(c.route === POST_MSG || c.route === DELETE_MSG) &&
-					c.params.channel_id === channel.id,
+					c.params.channel === channel.id,
 			)
 			.map((c) =>
 				c.route === POST_MSG ? "post: " + c.body.content : "delete",
@@ -178,7 +178,7 @@ describe("pinbottom", () => {
 		// (deleting the gone copy fails quietly)
 		const posts = t.discord.callsSince(
 			start,
-			(c) => c.route === POST_MSG && c.params.channel_id === general.id,
+			(c) => c.route === POST_MSG && c.params.channel === general.id,
 		);
 		expect(
 			posts.map((c) => [

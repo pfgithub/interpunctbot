@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeMessage } from "../harness/fake-discord";
 
-const POST = "POST /channels/:channel_id/messages";
+const POST = "POST /channels/:channel/messages";
 const V2 = 1 << 15;
 const EPHEMERAL = 1 << 6;
 
@@ -84,7 +84,7 @@ describe("styles: samples of every message feature", () => {
 		const posted = () =>
 			t.discord.callsSince(
 				start,
-				(c) => c.route === POST && c.params.channel_id === s.general.id,
+				(c) => c.route === POST && c.params.channel === s.general.id,
 			);
 		await until(() => posted().length >= count, `${count} messages`);
 		// nothing more comes

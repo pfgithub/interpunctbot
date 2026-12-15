@@ -237,8 +237,8 @@ export function waitForBotText(
 ) {
 	return discord.waitForCall(
 		(c) =>
-			c.route === "POST /channels/:channel_id/messages" &&
-			c.params.channel_id === channel.id &&
+			c.route === "POST /channels/:channel/messages" &&
+			c.params.channel === channel.id &&
 			(!opts.match || opts.match.test(bodyText(c.body))),
 		opts,
 	);

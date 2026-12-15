@@ -44,9 +44,7 @@ describe("startup reconciliation with two bot processes", () => {
 		botProcesses: 2,
 		timerScale: SCALE,
 		beforeStart: async (query) => {
-			releaseCheck = t.discord.heldResponses.hold(
-				"GET /guilds/:guild_id",
-			);
+			releaseCheck = t.discord.heldResponses.hold("GET /guilds/:guild");
 			for (const id of [...GONE, PENDING, "0", "not-an-id"])
 				await query("insert into guilds (id, prefix) values (?, '!')", [
 					id,
@@ -118,8 +116,8 @@ describe("startup reconciliation with two bot processes", () => {
 				.callsSince(0)
 				.filter(
 					(c) =>
-						c.route === "GET /guilds/:guild_id" &&
-						GONE.includes(c.params.guild_id!),
+						c.route === "GET /guilds/:guild" &&
+						GONE.includes(c.params.guild!),
 				),
 		).toHaveLength(3);
 	}, 90_000);
@@ -151,7 +149,7 @@ describe("startup reconciliation with two bot processes", () => {
 		// the delay is 5 s here: on a busy machine the check could come before the rejoin.
 		// Holding Discord's answer keeps the data either way (the cancel also wins a running
 		// check: data-deletion-processes.test.ts).
-		const release = t.discord.heldResponses.hold("GET /guilds/:guild_id");
+		const release = t.discord.heldResponses.hold("GET /guilds/:guild");
 		const restarted = t.bot.restart(async () => {
 			t.discord.botRemovedFromGuild(guild);
 		});

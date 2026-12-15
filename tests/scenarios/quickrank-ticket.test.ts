@@ -13,7 +13,7 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 
-const PUT_ROLE = "PUT /guilds/:guild_id/members/:user_id/roles/:role_id";
+const PUT_ROLE = "PUT /guilds/:guild/members/:user/roles/:role";
 
 describe("quickrank: ranks from a ticket header", () => {
 	const t = useBot();
@@ -286,7 +286,7 @@ describe("quickrank: ranks from a ticket header", () => {
 		expect(
 			puts.map((put) =>
 				t.discord.redact(
-					`${put.params.user_id} ${put.params.role_id} ${put.auditLogReason}`,
+					`${put.params.user} ${put.params.role} ${put.auditLogReason}`,
 				),
 			),
 		).toEqual([

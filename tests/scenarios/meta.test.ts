@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
 
-const POST_MSG = "POST /channels/:channel_id/messages";
+const POST_MSG = "POST /channels/:channel/messages";
 const HOSTER_ID = "900000000000000001";
 
 function harness(t: ReturnType<typeof useBot>) {
@@ -37,8 +37,7 @@ function harness(t: ReturnType<typeof useBot>) {
 		return t.discord
 			.callsSince(
 				start,
-				(c) =>
-					c.route === POST_MSG && c.params.channel_id === channel.id,
+				(c) => c.route === POST_MSG && c.params.channel === channel.id,
 			)
 			.map((c) => t.discord.redact(c.body.content ?? ""));
 	}
@@ -145,8 +144,8 @@ describe("warn eventually", () => {
 				.callsSince(start, (c) => c.method !== "GET")
 				.map((c) => c.route),
 		).toEqual([
-			"POST /channels/:channel_id/typing",
-			"POST /channels/:channel_id/messages",
+			"POST /channels/:channel/typing",
+			"POST /channels/:channel/messages",
 		]);
 	});
 });

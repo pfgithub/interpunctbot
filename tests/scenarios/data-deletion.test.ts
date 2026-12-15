@@ -143,8 +143,8 @@ describe("data deletion when the bot leaves a server", () => {
 				.callsSince(0)
 				.some(
 					(c) =>
-						c.route === "GET /guilds/:guild_id" &&
-						c.params.guild_id === a.guild.id,
+						c.route === "GET /guilds/:guild" &&
+						c.params.guild === a.guild.id,
 				),
 		).toBe(true);
 		// the other server is untouched
@@ -161,7 +161,7 @@ describe("data deletion when the bot leaves a server", () => {
 		);
 		// Under load the bot may handle the rejoin only after the 5 s delay. Its check then
 		// waits for this answer, so the rejoin still finds the pending row and cancels it.
-		const answer = t.discord.heldResponses.hold("GET /guilds/:guild_id");
+		const answer = t.discord.heldResponses.hold("GET /guilds/:guild");
 		t.discord.botRejoinsGuild(a.guild);
 		await t.bot.waitForOutput(
 			new RegExp(
