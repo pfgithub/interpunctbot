@@ -1187,7 +1187,7 @@ describe("message tools & info commands", () => {
 			expect(await run(s.general, s.member, "ip!members cool"))
 				.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, This server has 1 members with the role @cool (25.0%)",
+				  "<@<user:member>>, This server has 1 member with the role @cool (25.0%)",
 				]
 			`);
 			// a member joining after delivery is counted

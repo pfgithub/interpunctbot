@@ -31,6 +31,10 @@ const DIFFICULTY_NAMES = Object.keys(DIFFICULTIES) as Difficulty[];
 const THEME_NAMES = Object.keys(THEMES) as Theme[];
 /** The largest board side. */
 const MAX_SIDE = 25;
+/** The board without a size (or with a side of 0): 13 wide, 15 high, medium. */
+const DEFAULT_WIDTH = 13;
+const DEFAULT_HEIGHT = 15;
+const DEFAULT_DIFFICULTY: Difficulty = "medium";
 
 /** The board's options, and the difficulty shown: a name, or "custom" for a percentage. */
 type Options = BoardOptions & { difficulty: Difficulty | "custom" };
@@ -71,15 +75,14 @@ function parseOptions(words: string): Options | { unknown: string } {
 		difficulty === undefined && percent !== undefined
 			? { difficulty: "custom" as const, mineShare: percent / 100 }
 			: {
-					difficulty: difficulty ?? "medium",
-					mineShare: DIFFICULTIES[difficulty ?? "medium"],
+					difficulty: difficulty ?? DEFAULT_DIFFICULTY,
+					mineShare: DIFFICULTIES[difficulty ?? DEFAULT_DIFFICULTY],
 				};
 	return {
 		...mines,
 		theme,
-		// a side of 0 is the default too
-		width: width || 13,
-		height: height || 15,
+		width: width || DEFAULT_WIDTH,
+		height: height || DEFAULT_HEIGHT,
 		flag,
 		group,
 	};

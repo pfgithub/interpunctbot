@@ -1,3 +1,7 @@
+// Buttons on posted messages (src/bot/features/panels/buttons.ts and the games' elements):
+// unknown and inert custom_ids, a tic tac toe game played through, GRANTROLE role buttons,
+// and the old panel commands' notices.
+
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { savedGame } from "../harness/games";

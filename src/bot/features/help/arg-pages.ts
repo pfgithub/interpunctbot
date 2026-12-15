@@ -237,9 +237,6 @@ Write the number with digits, like {Code|25}. Each command says which numbers it
 		`{Title|Choices}
 Some values are one of a few words, like {Code|enable} or {Code|disable}. The command's usage lists them. Case doesn't matter.
 
-{Heading|Examples}
-{ExampleUserMessage|fun disable}
-
 {Heading|Errors}
 {LinkSummary|/arg/enum/not-found}`,
 	),

@@ -3,7 +3,9 @@
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import {
+	labelProblem,
 	panelMessage,
+	urlProblem,
 	type SavedPanel,
 } from "../../../src/bot/features/panels/panel";
 import { fakeGuildState, testCtx } from "../test-ctx";
@@ -104,6 +106,27 @@ describe("panelMessage", () => {
 		const owner = testCtx({ guilds: guilds(), userId: "9" });
 		expect(ids(panelMessage(owner, panel, "preview"))).toContain(
 			"ERROR_PERMS|bot|16",
+		);
+	});
+});
+
+describe("labelProblem and urlProblem", () => {
+	it("a label of up to 80 characters", () => {
+		expect(labelProblem("x".repeat(80))).toBeUndefined();
+		expect(labelProblem("x".repeat(81))).toBe(
+			"Label must be at most 80 characters long",
+		);
+	});
+
+	it("an http or https URL of up to 512 characters", () => {
+		const url = "https://example.com/";
+		expect(urlProblem(url + "x".repeat(512 - url.length))).toBeUndefined();
+		expect(urlProblem(url + "x".repeat(513 - url.length))).toBe(
+			"URL must be less than 512 characters",
+		);
+		expect(urlProblem("")).toBe("No URL");
+		expect(urlProblem("ftp://example.com")).toBe(
+			"URL must start with `http://` or `https://`",
 		);
 	});
 });
