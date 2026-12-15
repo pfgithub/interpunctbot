@@ -153,7 +153,7 @@ describe("autoban", () => {
 		expect(await words(s.guild.id)).toEqual(["*bold*"]);
 	}, 60_000);
 
-	it("KNOWN BUG: with more than 25 words, the Remove words menu lists only the first 25", async () => {
+	it("with more than 25 words, the Remove words menu pages through them", async () => {
 		const all = Array.from({ length: 30 }, (_, i) => `word${i + 1}`);
 		const s = await seeded({ autoban: JSON.stringify(all) });
 		const panel = await Panel.open(
@@ -162,11 +162,28 @@ describe("autoban", () => {
 			s.owner,
 			"ip!autoban",
 		);
-		const labels = (
-			panel.select("Remove words")?.options as { label: string }[]
-		).map((o) => o.label);
-		// word26 to word30 can't be removed from the panel
-		expect(labels).toEqual(all.slice(0, 25));
+		const listed = () =>
+			(panel.select("Remove words")?.options as { label: string }[]).map(
+				(o) => o.label,
+			);
+		expect(listed()).toEqual(all.slice(0, 25));
+		expect(panel.button("Words 1–25 of 30")?.disabled).toBe(true);
+		expect(panel.button("Previous")?.disabled).toBe(true);
+		await panel.press("Next");
+		expect(listed()).toEqual(all.slice(25));
+		expect(panel.button("Next")?.disabled).toBe(true);
+		// a word on the second page is removed by what it says
+		const word30 = (
+			panel.select("Remove words")?.options as {
+				label: string;
+				value: string;
+			}[]
+		).find((o) => o.label === "word30")!;
+		await panel.choose("Remove words", [word30.value]);
+		expect(dbJson(await column(s.guild.id, "autoban"))).toEqual(
+			all.slice(0, 29),
+		);
+		expect(listed()).toEqual(all.slice(25, 29));
 	});
 
 	it("who may: Manage Server and Ban Members", async () => {
