@@ -1,10 +1,11 @@
-// src/observability/metrics.ts, src/lib/prometheus.ts and src/observability/log.ts helpers
+// src/observability/metrics.ts, src/lib/prometheus.ts, src/observability/log.ts and env.ts helpers
 // that don't need a bot.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Counter, Registry } from "../../src/lib/prometheus";
 import { routeTemplate } from "../../src/observability/metrics";
-import { formatLine } from "../../src/observability/log";
+import { formatLine, journalText } from "../../src/observability/log";
+import { env } from "../../src/env";
 
 describe("routeTemplate", () => {
 	it("is the route table's template, so ids, tokens and emoji never become labels", () => {
@@ -65,5 +66,26 @@ describe("formatLine", () => {
 		const r = formatLine("failed", { err: new TypeError("bad thing") });
 		expect(r.line).toBe(`failed err="TypeError: bad thing"`);
 		expect(r.stack).toMatch(/^\s+at /);
+	});
+});
+
+describe("journalText", () => {
+	it("prefixes every line with the priority and tags the first with the process", () => {
+		expect(
+			journalText("error", "failed err=x\n    at f\n    at g", "2"),
+		).toBe("<3>failed err=x process=2\n<3>    at f\n<3>    at g\n");
+		expect(journalText("info", "hi", "")).toBe("<6>hi\n");
+	});
+});
+
+describe("env.journalStream", () => {
+	afterEach(() => vi.unstubAllEnvs());
+	it("is systemd's device:inode, or undefined", () => {
+		vi.stubEnv("JOURNAL_STREAM", "8:12345");
+		expect(env.journalStream).toEqual({ device: "8", inode: "12345" });
+		vi.stubEnv("JOURNAL_STREAM", "nonsense");
+		expect(env.journalStream).toBeUndefined();
+		vi.stubEnv("JOURNAL_STREAM", "");
+		expect(env.journalStream).toBeUndefined();
 	});
 });

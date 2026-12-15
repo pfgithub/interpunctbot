@@ -145,7 +145,12 @@ export function listenForMessages({
 			textEntries(framework),
 		)).match(commandText);
 		if (found) {
-			logCommand(guildId, raw.channel_id, raw.author.id, found.name);
+			logCommand({
+				guild: guildId,
+				channel: raw.channel_id,
+				user: raw.author.id,
+				command: found.name,
+			});
 			// counted under the command's own name, so aliases (rw → randomword) add up
 			const name = found.entry.name;
 			countTextCommand(kind, name, guildId);
@@ -158,7 +163,12 @@ export function listenForMessages({
 			return;
 		}
 
-		logCommand(guildId, raw.channel_id, raw.author.id, "unknown");
+		logCommand({
+			guild: guildId,
+			channel: raw.channel_id,
+			user: raw.author.id,
+			command: "unknown",
+		});
 		// custom commands (a feature's text fallback), then help pages and the unknown reply,
 		// counted once it is known which of these it was (never the name typed)
 		const answered = await framework.runTextFallback(

@@ -47,7 +47,7 @@ import {
 import { startStats } from "../observability/db-stats";
 import { answerStatsRequests } from "../observability/stats-ipc";
 import { flushUsage, startUsage } from "../observability/command-usage";
-import { log, setLogShard } from "../observability/log";
+import { log, setLogProcess } from "../observability/log";
 import * as metrics from "../observability/metrics";
 import { globalConfig, loadConfig } from "../config";
 import { statePath } from "../paths";
@@ -188,7 +188,7 @@ export function startBot(bot: Bot): void {
 	});
 	// Prometheus metrics (src/observability/metrics.ts): with INTERPUNCT_METRICS_PORT set, bot process N
 	// serves /metrics on 127.0.0.1:(port + N).
-	setLogShard(processId());
+	setLogProcess(String(processId()));
 	metrics.startMetrics(processId());
 	if (env.heartbeat) startHeartbeat(bot);
 
