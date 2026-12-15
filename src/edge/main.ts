@@ -83,10 +83,7 @@ function listen(
 async function main(): Promise<void> {
 	logUnhandledRejections();
 	const token = readToken();
-	const upstream = (env.discordApiUrl ?? "https://discord.com/api").replace(
-		/\/$/,
-		"",
-	);
+	const upstream = env.discordApiUrl.replace(/\/$/, "");
 	// the relay sees interactions arrive, the proxy sees their responses leave; the policy
 	// caps an interaction's pings in the channel it was used in
 	const interactions = new InteractionTracker();

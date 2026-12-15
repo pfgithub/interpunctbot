@@ -298,7 +298,7 @@ describe("edge", () => {
 		);
 	});
 
-	it("refuses a path with characters a client could cut it at ('#'), without reaching Discord", async () => {
+	it("refuses a path or query with characters a client could cut it at ('#') or rewrite, without reaching Discord", async () => {
 		const { guild, member } = setup();
 		const role = guild.addRole("cool");
 		t.bot.allowEdgeRefusals();
@@ -311,10 +311,20 @@ describe("edge", () => {
 		);
 		expect(res.status).toBe(403);
 		expect(res.refused).toBe("route");
+		// the same for a query string with a character outside RFC 3986's query
+		const badQuery = await edgeRequest(
+			"GET",
+			`/channels/${guild.id}/messages?limit=1<2`,
+		);
+		expect(badQuery.status).toBe(403);
+		expect(badQuery.refused).toBe("route");
 		expect(t.discord.callsSince(start)).toEqual([]);
 		await vi.waitFor(() =>
-			expect(edgeEvents(t.bot.events())).toContain(
-				"refused route not allowed DELETE (bad path)",
+			expect(edgeEvents(t.bot.events())).toEqual(
+				expect.arrayContaining([
+					"refused route not allowed DELETE (bad path)",
+					"refused route not allowed GET (bad path)",
+				]),
 			),
 		);
 	});
