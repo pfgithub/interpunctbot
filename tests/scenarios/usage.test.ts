@@ -441,4 +441,49 @@ describe("usage counters", () => {
 			expect(r.day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 		}
 	});
+
+	/** Makes the database refuse (or accept again) the 30-day rows: a flush fails after its counts. */
+	async function refuseRollingRows(refuse: boolean): Promise<void> {
+		const pg = !!process.env.TEST_PG_URL;
+		if (!refuse) {
+			await t.bot.query(
+				pg
+					? "drop trigger refuse_rolling on usage_daily"
+					: "drop trigger refuse_rolling",
+			);
+			return;
+		}
+		if (pg) {
+			await t.bot.query(
+				"create or replace function refuse_rolling() returns trigger language plpgsql as $$ begin if new.metric like '%\\_30d' then raise exception 'rolling rows refused'; end if; return new; end $$",
+			);
+			await t.bot.query(
+				"create trigger refuse_rolling before insert on usage_daily for each row execute function refuse_rolling()",
+			);
+		} else
+			await t.bot.query(
+				"create trigger refuse_rolling before insert on usage_daily when new.metric like '%_30d' begin select raise(abort, 'rolling rows refused'); end",
+			);
+	}
+
+	it("KNOWN BUG: counts written by a flush that then failed are written again by the next", async () => {
+		t.bot.allowErrorLogs(); // the failed flushes
+		const s = await setup();
+		const before = await settled();
+		await refuseRollingRows(true);
+		try {
+			expect(await run(s.general, s.owner, "ip!ping")).toMatch(
+				/Pong|misses/,
+			);
+			// at least two flushes (one a second) write the counts, then fail on the 30-day rows
+			await sleep(2500);
+		} finally {
+			await refuseRollingRows(false);
+		}
+		const after = await settled();
+		const count = (x: Totals) =>
+			ownGet(x, "command prefix_default|ping")?.count ?? 0;
+		// one ping, counted once per failed flush and once more by the one that worked
+		expect(count(after) - count(before)).toBeGreaterThan(1);
+	});
 });
