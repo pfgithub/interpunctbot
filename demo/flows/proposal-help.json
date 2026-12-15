@@ -1,0 +1,76 @@
+{
+	"name": "Story: help",
+	"description": "The server owner looks up how tickets and games work. Before, /help sends the page's whole text, as long as it is, and the website keeps its own copy. After, /help sends one panel: the page's short part, an Open button for the settings it's about, and a link to the rest on the website, which shows this same panel above it. /help also suggests pages as you type.",
+	"world": {
+		"guild": "Gaming",
+		"botRoleOnTop": true,
+		"channels": [
+			{
+				"name": "general"
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			}
+		]
+	},
+	"steps": [
+		{
+			"note": "Look up how tickets work.",
+			"before": {
+				"as": "owner",
+				"in": "general",
+				"slash": "help",
+				"options": {
+					"command": "ticket"
+				},
+				"note": "The whole page, with commands to type next."
+			},
+			"after": {
+				"as": "owner",
+				"in": "general",
+				"slash": "help",
+				"options": {
+					"command": "ticket"
+				},
+				"note": "One panel: how tickets work, an Open button for their settings, and a link to the website."
+			}
+		},
+		{
+			"note": "Set them up from there.",
+			"before": {
+				"as": "owner",
+				"in": "general",
+				"send": "ip!help ticket setup",
+				"note": "Another page to read, then a command to type."
+			},
+			"after": {
+				"click": "Open Tickets",
+				"note": "The tickets settings open right away, only for you."
+			}
+		},
+		{
+			"note": "Look up the games.",
+			"before": {
+				"as": "owner",
+				"in": "general",
+				"slash": "help",
+				"options": {
+					"command": "games"
+				},
+				"note": "Every game's usage in one long page."
+			},
+			"after": {
+				"as": "owner",
+				"in": "general",
+				"slash": "help",
+				"options": {
+					"command": "games"
+				},
+				"note": "The games in one line; each game's usage is on the website, under More."
+			}
+		}
+	]
+}
