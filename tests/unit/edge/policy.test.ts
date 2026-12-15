@@ -151,6 +151,22 @@ describe("mentions", () => {
 			).r,
 		).toEqual({ ok: true, pingsDropped: false });
 	});
+	it("counts the pings in a components v2 message against the cap", () => {
+		// Discord pings the mentions in a Text Display as it does in content
+		const p = new Policy({ mentionCap: 1 });
+		const v2 = () => ({
+			flags: 1 << 15,
+			components: [{ type: 10, content: "@everyone hi" }],
+			allowed_mentions: { parse: ["everyone"] },
+		});
+		expect(msg(v2(), p).r).toEqual({ ok: true, pingsDropped: false });
+		const second = msg(v2(), p);
+		expect(second.r).toEqual({ ok: true, pingsDropped: true });
+		expect((second.body as any).allowed_mentions).toEqual({
+			parse: [],
+			roles: [],
+		});
+	});
 	it("checks the message inside interaction responses", () => {
 		const p = new Policy();
 		const m = p.match("POST", "/interactions/1/tok/callback")!;
@@ -209,6 +225,45 @@ describe("rewriteMultipart", () => {
 		);
 		const start = out.indexOf("\r\n\r\n") + 4;
 		expect(out.subarray(start, start + file.length)).toEqual(file);
+	});
+	it("refuses parts other than payload_json and files", () => {
+		// Discord also reads a message's JSON params from form fields, which would pass
+		// unchecked: this one pings @everyone, as a message without allowed_mentions does
+		const part = (disposition: string, value: string) =>
+			`--XyZ\r\nContent-Disposition: ${disposition}\r\n\r\n${value}\r\n`;
+		const payload = part('form-data; name="payload_json"', "{}");
+		for (const extra of [
+			part('form-data; name="content"', "@everyone"),
+			part(
+				'form-data; name="allowed_mentions"',
+				'{"parse":["everyone"]}',
+			),
+			part('form-data; name=content; name="files[0]"; filename="a"', "x"),
+			// two dispositions: which one Discord reads isn't ours to guess
+			'--XyZ\r\nContent-Disposition: form-data; name="files[0]"; filename="a"\r\nContent-Disposition: form-data; name="content"\r\n\r\n@everyone\r\n',
+		]) {
+			const body = Buffer.from(payload + extra + "--XyZ--\r\n");
+			expect(
+				rewriteMultipart(
+					body,
+					"multipart/form-data; boundary=XyZ",
+					(p) => p,
+				),
+				extra,
+			).toBeUndefined();
+		}
+		// files alone have no text to check: they pass as they are
+		const files = Buffer.from(
+			part('form-data; name="files[0]"; filename="a.txt"', "@everyone") +
+				"--XyZ--\r\n",
+		);
+		expect(
+			rewriteMultipart(
+				files,
+				"multipart/form-data; boundary=XyZ",
+				(p) => p,
+			),
+		).toBe(files);
 	});
 	it("gives up on bodies it can't parse", () => {
 		expect(

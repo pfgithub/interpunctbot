@@ -4,7 +4,6 @@
 
 - **The framework's permission checks** (`roles.ts`, `mentions.ts`, `text.ts`, `requires.ts`) still write the bit test by hand; the features use `lib/permissions.ts` `hasPermissions` and the role order of `lib/role-order.ts` (D).
 - **The same tiny helpers in many places:** markdown escaping in 3 or 4 variants, `manageBot` requires declared 8 times and written inline 21 times, `prefix + command` built 17 different ways. (`sleep` and `plural` have one copy each.)
-- **The duration tokenizer is written twice.**
 - **Raw numbers where `discord-api-types` has names**: `framework/design.ts` types its design JSON with Discord's component numbers as literal types (the design code's format), and `panels/posted-message.ts` compares them (D, B).
 
 ## 5. Tests
@@ -16,20 +15,7 @@
 
 ## 2. Cryptic abbreviations
 
-- **`Msg`, `md`, `cdn`, `fits`, `none`, `place`, `split`, `square`, `fire`, `label`** are exported from framework or feature modules. Short generic exports read badly at the import site.
-
-## 3. Names that say the wrong thing
-
-- **`msgtools/common.ts`**: a grab-bag file name.
-- **`kind: "words"` on `channelByName`**: used as a behaviour flag, not a docs kind.
-
-## 4. The same name for different things
-
-These exported names are defined more than once with different meanings:
-
-| Name             | Defined | Notes                                        |
-| ---------------- | ------- | -------------------------------------------- |
-| `escapeMarkdown` | 2×      | different rules; one shadows the framework's |
+- **`Msg`, `md`, `cdn`, `fits`, `none`, `place`, `split`, `square`, `fire`, `label`** are exported from framework or feature modules (none in A's share). Short generic exports read badly at the import site.
 
 # More issues
 
@@ -47,11 +33,11 @@ These exported names are defined more than once with different meanings:
     - **Branded ids (D):** a `Snowflake<K>` in `src/lib` (`GuildId`, `ChannelId`, `UserId`, `RoleId`, `MessageId`), branded where ids enter (gateway parsing, the ctx's ids, argument parsers) and by the stored-json checks when stored JSON is read, rolled out from the framework's `Ctx` to each feature, with `as GuildId` only in those parsers. Nothing outside the framework can start it on its own: every id a feature handles comes from the ctx.
     - **Element states:** an element can give the framework a stored-json check (`ElementDef.state`), which reads every loaded state before `render` and `update` see it; a row that doesn't fit is a `TypeError`, redrawn from the element's home page where it has one. Rock paper scissors, the calculator, the autodelete panel and the quickrank panel use it; rock paper scissors and the autodelete panel turn the checked state into a union (its stage, the open page) with a pure function. What they store is unchanged. Left: the tickets panel's drafts (C); a version for stored states (D).
     - **`HelpData.examples` (D)** is still a bag of optional fields.
-    - **`transport/guilds.ts` `Guild` (A):** its name, owner and member count are optional because an unavailable guild may not have them; one object is updated in place as a guild comes and goes, so a union means replacing it on each change.
+    - **`transport/guilds.ts` `Guild` stays as it is (A, decided):** its name, owner and member count are optional because READY lists unavailable guilds without them; one object is updated in place as a guild comes and goes (so a union would mean replacing it on each change), and the accessors already answer undefined for an unknown value.
 
 5. **Performance and resource hygiene.** Checked: the settings cache, collectors and in-memory timed events are bounded or expire, hot paths read cached settings, the startup reconciliation and timed-event cancels are batched, and the retention deletes use indexes. Left:
     - `games/random-word/` keeps every trophy winner's count in a map until a restart (by design, but unbounded).
-    - db-stats reads the stored settings of every server that set something every 15 minutes to count features (each feature says how, `Feature.setupCounts`). A SQL count per feature would need the JSON functions of both SQLite and Postgres.
+    - db-stats reads the stored settings of every server that set something every 15 minutes to count features (each feature says how, `Feature.setupCounts`). Kept (A, decided): it is one query in one process, over the servers that changed a setting only, and a SQL count per feature would need each feature's stored shape written twice, in SQLite's and Postgres's JSON functions.
 
 6. **Discord markdown to HTML twice.** The website draws Discord with the demo's `discord.css` now, but `demo/ui/markdown.ts` and `src/docs/site/html.ts`'s `discordMarkdownToHtml` still both parse Discord markdown (the website's reads DG markers and plain `@names`, the demo's Discord ids). Replacing the help pages' hand-written examples (`{ExampleUserMessage}`, `{ExampleBotMessage}`) with recorded example flows would leave one.
 
@@ -192,7 +178,7 @@ D's share (framework, docs, the bot's own files, tests/harness, tests/unit, test
 - **Framework:**
     - `design.ts` is a feature-level format (welcome, tickets, panels), not framework; it uses raw component and button style numbers throughout.
     - `runtime.ts` imports `guildSettings` from the settings feature (pass it in through `FrameworkDeps`), and `createFramework` is about 400 lines (the `DiscordFacade` could be its own file).
-    - `duration.ts` tokenizes text and slash durations with two loops, and its slash errors are sentences while its text errors are codes.
+    - `duration.ts`'s slash errors are sentences while its text errors are codes.
     - `text.ts`' `TextRegistry` re-indexes `FeatureRegistry.text` for the dispatcher alone; `deleteAfter` keeps `runTextCommand` waiting until the delete.
     - `asking.ts` holds pagination too; `collectors.ts` holds only a factory for `events.ts`' `Collectors`.
     - `Arg.kind` is a free string compared to literals (`"words"` also stands for "takes the rest"); the snowflake pattern is written four ways in `args.ts`.

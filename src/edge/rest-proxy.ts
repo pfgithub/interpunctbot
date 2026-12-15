@@ -2,7 +2,7 @@
 // Discord REST calls, adding the bot token, if they pass the policy (./policy.ts).
 //
 // It's transparent otherwise: status, body and the rate-limit headers go back unchanged,
-// so the bot's @discordjs/rest keeps doing the rate limiting (one bot service).
+// so each bot process's @discordjs/rest does its own rate limiting from them.
 //
 // Metrics: Discord's response time per route template, refusals per route, and the
 // interaction callbacks' outcome for the latency tracker (./interactions.ts).
@@ -58,8 +58,19 @@ export type RestProxyOptions = {
 };
 
 /**
+ * The parts of a message's multipart body, as @discordjs/rest writes them (undici's
+ * FormData): the message as JSON, and its files. Discord also reads a message's fields
+ * from plain form fields (`content`, `allowed_mentions`), which would pass the policy
+ * unchecked, so any other part is refused.
+ */
+const PAYLOAD_PART = /^content-disposition: form-data; name="payload_json"$/i;
+const FILE_PART =
+	/^content-disposition: form-data; name="files\[\d+\]"; filename="[^"]*"$/i;
+
+/**
  * Replaces the `payload_json` part of a multipart/form-data body, leaving the file
- * parts byte for byte. Returns undefined if the body can't be parsed.
+ * parts byte for byte. Returns undefined if the body can't be parsed or has a part
+ * that is neither (PAYLOAD_PART, FILE_PART).
  */
 export function rewriteMultipart(
 	body: Buffer,
@@ -84,15 +95,21 @@ export function rewriteMultipart(
 		parts.push({ start: after + 2, end: next }); // after the CRLF following the delimiter
 		pos = next + 2;
 	}
-	let found = false;
 	const out: Buffer[] = [];
 	let last = 0;
 	for (const p of parts) {
 		const headerEnd = body.indexOf("\r\n\r\n", p.start);
 		if (headerEnd < 0 || headerEnd > p.end) return undefined;
-		const headers = body.subarray(p.start, headerEnd).toString("utf8");
-		if (!/content-disposition:[^\r\n]*\bname="payload_json"/i.test(headers))
-			continue;
+		const dispositions = body
+			.subarray(p.start, headerEnd)
+			.toString("utf8")
+			.split("\r\n")
+			.filter((line) => /^content-disposition:/i.test(line));
+		if (dispositions.length !== 1) return undefined;
+		// one disposition, checked above
+		const disposition = dispositions[0]!;
+		if (FILE_PART.test(disposition)) continue;
+		if (!PAYLOAD_PART.test(disposition)) return undefined;
 		let payload: unknown;
 		try {
 			payload = JSON.parse(
@@ -106,12 +123,9 @@ export function rewriteMultipart(
 			Buffer.from(JSON.stringify(edit(payload)), "utf8"),
 		);
 		last = p.end;
-		found = true;
 	}
-	if (!found) {
-		// no payload_json: treat as an empty message body
-		return body;
-	}
+	// only files: no message text to check
+	if (!out.length) return body;
 	out.push(body.subarray(last));
 	return Buffer.concat(out);
 }
@@ -140,19 +154,20 @@ export function createRestProxy(opts: RestProxyOptions): {
 }
 
 /**
- * Refuses a request for `reason` (counted and logged under the route's template, or
- * `_unmatched` for a route the policy doesn't allow; `shown` is then its path without ids).
+ * Refuses a request: `refusal` is its class (the metric's label and REFUSED_HEADER),
+ * `reason` what is logged. Counted and logged under the route's template, or `_unmatched`
+ * for a route the policy doesn't allow (`shown` is then its path without ids).
  */
 function refuse(
 	p: Proxy,
 	res: http.ServerResponse,
-	cls: RestRefusal,
+	refusal: RestRefusal,
 	reason: string,
 	route: MatchedRoute | { method: string; shown: string },
 ): void {
 	const matched = "template" in route;
 	metrics.refused.inc({
-		reason: cls,
+		reason: refusal,
 		method: matched ? route.method : "_unmatched",
 		route: matched ? route.template : "_unmatched",
 	});
@@ -166,7 +181,7 @@ function refuse(
 	if (matched && route.key === CALLBACK_ROUTE)
 		// the callback route has an :interaction param
 		p.opts.interactions?.refused(route.params.interaction!);
-	answerRefused(res, cls, reason);
+	answerRefused(res, refusal, reason);
 }
 
 /** A request's path (with its /api prefix and version) and its query string, split. */
@@ -361,7 +376,7 @@ function errorCode(body: Buffer): unknown {
 /** A 403 with the refusal's class in REFUSED_HEADER (./protocol.ts). */
 function answerRefused(
 	res: http.ServerResponse,
-	cls: RestRefusal,
+	refusal: RestRefusal,
 	reason: string,
 ): void {
 	const body = JSON.stringify({
@@ -371,7 +386,7 @@ function answerRefused(
 	res.writeHead(403, {
 		"content-type": "application/json",
 		"content-length": Buffer.byteLength(body),
-		[REFUSED_HEADER]: cls,
+		[REFUSED_HEADER]: refusal,
 	});
 	res.end(body);
 }

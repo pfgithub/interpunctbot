@@ -20,15 +20,15 @@ node_modules
 result
 result-*
 
-# website: generated at build time (npm run docs:gen / docs:record), never committed
+# website: generated at build time (npm run docs:gen / docs:record, scripts/build-editor.mjs), never committed
 website/src/content/generated/
 website/src/generated/
 website/public/help-index.json
 website/public/discord.css
 website/public/emojis/
+website/public/editor/
 website/dist/
 website/.astro/
 
 # agent sessions' git worktrees (Claude Code)
 /.claude/worktrees/
-website/public/editor/

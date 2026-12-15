@@ -61,7 +61,7 @@ export type TestEvent =
 	| { event: "errorReportsPurged"; count: number }
 	/** an autodelete rule paused for lack of permission; `canceled` deletions were dropped */
 	| { event: "autodeletePaused"; canceled: number }
-	/** this process ran `count` due timed events */
+	/** this process ran `count` due timed events; `claims`: the claiming queries it took */
 	| { event: "timedEventsRan"; count: number; claims: number }
 	/** completed timed events were deleted */
 	| { event: "timedEventsPurged"; count: number }

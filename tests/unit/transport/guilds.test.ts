@@ -2,8 +2,8 @@
 // for @discordjs/core's Client (only `on` is used).
 
 import { describe, expect, it } from "vitest";
-import { GuildState } from "../../src/transport/guilds";
-import type { Core } from "../../src/transport/core";
+import { GuildState } from "../../../src/transport/guilds";
+import type { Core } from "../../../src/transport/core";
 
 function fakeCore() {
 	const handlers = new Map<string, ((ev: unknown) => void)[]>();
@@ -408,5 +408,54 @@ describe("GuildState permissions", () => {
 		);
 		expect(state.permissionsFor("9", "20", "4", ["10"])).toBe(0n);
 		expect(state.permissionsFor("1", "99", "4", [])).toBeUndefined();
+	});
+});
+
+describe("GuildState botOutranks", () => {
+	function rankedGuild(owner = "2") {
+		const { core, emit } = fakeCore();
+		const state = new GuildState(core);
+		emit("READY", {
+			user: { id: "100" },
+			application: { id: "100" },
+			guilds: [],
+		});
+		emit("GUILD_CREATE", {
+			id: "1",
+			name: "Guild",
+			owner_id: owner,
+			roles: [
+				role("1", "@everyone", 0),
+				role("10", "Bot", 2),
+				role("9", "Older at 2", 2),
+				role("12", "Newer at 2", 2),
+				role("13", "Below", 1),
+				role("14", "Above", 3),
+			],
+			members: [{ user: { id: "100" }, roles: ["10"] }],
+		});
+		return state;
+	}
+
+	it("compares the highest roles, ties going to the lower id", () => {
+		const state = rankedGuild();
+		expect(state.botOutranks("1", "5", [])).toBe(true);
+		expect(state.botOutranks("1", "5", ["13"])).toBe(true);
+		expect(state.botOutranks("1", "5", ["13", "14"])).toBe(false);
+		// at the bot's position (2), the older role (lower id) is higher
+		expect(state.botOutranks("1", "5", ["12"])).toBe(true);
+		expect(state.botOutranks("1", "5", ["9"])).toBe(false);
+		expect(state.botOutranks("1", "5", ["10"])).toBe(false);
+		// unknown roles don't count
+		expect(state.botOutranks("1", "5", ["99"])).toBe(true);
+	});
+
+	it("never outranks the owner or itself, and is unknown for an unknown guild", () => {
+		const state = rankedGuild();
+		expect(state.botOutranks("1", "2", [])).toBe(false);
+		expect(state.botOutranks("1", "100", [])).toBe(false);
+		expect(state.botOutranks("9", "5", [])).toBeUndefined();
+		// a bot that owns the server outranks everyone else
+		expect(rankedGuild("100").botOutranks("1", "5", ["14"])).toBe(true);
 	});
 });

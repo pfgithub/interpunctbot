@@ -129,8 +129,10 @@ in
         # the edge's shard count and the split over the two bot processes
         machine.succeed("journalctl -u interpunct-edge.service | grep -q 'edge gateway: starting shards shards=0 of=2'")
         machine.succeed("journalctl -u interpunct-edge.service | grep -q 'edge gateway: starting shards shards=1 of=2'")
-        n = int(machine.succeed("sudo -u postgres psql -tA interpunct -c 'select count(*) from knex_migrations'").strip())
-        assert n > 30, f"only {n} migrations ran"
+        # every migration the package ships ran (a new database runs the baseline and those after it)
+        ran = int(machine.succeed("sudo -u postgres psql -tA interpunct -c 'select count(*) from knex_migrations'").strip())
+        shipped = int(machine.succeed("ls ${pkg}/lib/interpunct/migrations/*.js | wc -l").strip())
+        assert ran == shipped, f"{ran} of {shipped} migrations ran"
         # tables belong to the bot's role (it created them over peer auth)
         machine.succeed("sudo -u postgres psql -tA interpunct -c \"select tableowner from pg_tables where tablename = 'guilds'\" | grep -x interpunct")
 

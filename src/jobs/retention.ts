@@ -13,13 +13,12 @@
 
 import { deleteInBatches } from "../db/batch-delete";
 import { db } from "../db/connection";
-import { utcDate, utcDay } from "../lib/utc-day";
+import { DAY_MS, utcDate, utcDay } from "../lib/utc-day";
 import { logger } from "../observability/log";
 import { retentionDeleted } from "../observability/bot-metrics";
 import { testEvent } from "../observability/test-events";
 
 const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
 const ELEMENTS_UNUSED_DAYS = 90;
 const ERROR_REPORTS_UNSEEN_DAYS = 30;
 // a bit over a year, so a month can still be compared with the same month a year earlier
