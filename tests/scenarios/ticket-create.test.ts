@@ -715,7 +715,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		const channel = ticketOf(s);
 		const row = (
 			await t.bot.query<{ id: number; due_at: string }>(
-				"select id, due_at from timed_events where search = ? and completed = ? order by due_at desc",
+				"select id, due_at from timed_events where key = ? and completed = ? order by due_at desc",
 				["TICKET_AUTOCLOSE:" + channel.id, false],
 			)
 		)[0]!;

@@ -1,7 +1,6 @@
-// The games' commands: /play, and each game's text command (its command.ts).
+// Each game's text command (its command.ts), in the order they register after /play.
 
-import type { Command } from "../../framework";
-import { play } from "./play";
+import type { GameCommand } from "./shared/game-command";
 import { ticTacToeCommand } from "./tic-tac-toe/command";
 import { checkersCommand } from "./checkers/command";
 import { circleGameCommand } from "./circle-game/command";
@@ -16,8 +15,7 @@ import { triviaCommand } from "./trivia/command";
 import { randomWordCommand } from "./random-word/command";
 import { rockPaperScissorsCommand } from "./rock-paper-scissors/command";
 
-export const commands: Command[] = [
-	play,
+export const gameCommands: GameCommand[] = [
 	ticTacToeCommand,
 	checkersCommand,
 	circleGameCommand,

@@ -66,10 +66,10 @@ describe("tickets with two bot processes", () => {
 
 		// the ten minutes pass
 		start = t.discord.mark();
-		await t.bot.query(
-			"update timed_events set due_at = ? where search = ?",
-			[Date.now() - 1000, "TICKET_AUTOCLOSE:" + channel.id],
-		);
+		await t.bot.query("update timed_events set due_at = ? where key = ?", [
+			Date.now() - 1000,
+			"TICKET_AUTOCLOSE:" + channel.id,
+		]);
 		await t.discord.waitForCall(
 			(c) =>
 				c.route === DELETE_CHANNEL && c.params.channel === channel.id,
@@ -141,12 +141,12 @@ describe("tickets with two bot processes", () => {
 
 		// the ten minutes pass: process 0 closes the ticket
 		// the autoclose, and its warning 2.5 minutes before
-		const search = "TICKET_AUTOCLOSE:" + channel.id;
+		const key = "TICKET_AUTOCLOSE:" + channel.id;
 		let rows: { id: number }[] = [];
 		await vi.waitFor(async () => {
 			rows = await t.bot.query<{ id: number }>(
-				"select id from timed_events where search = ? order by due_at desc",
-				[search],
+				"select id from timed_events where key = ? order by due_at desc",
+				[key],
 			);
 			expect(rows).toHaveLength(2);
 		});

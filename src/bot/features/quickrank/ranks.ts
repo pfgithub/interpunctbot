@@ -102,12 +102,6 @@ export function saveRank(
 		config.alsoGives[rank.role] = [...rank.gives];
 }
 
-/** "a, b and c" */
-export function andList(items: readonly string[]): string {
-	if (items.length < 2) return items.join("");
-	return `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
-}
-
 /** The roles as mentions. */
 export const roleMentions = (ids: readonly string[]): string[] =>
 	ids.map((id) => `<@&${id}>`);

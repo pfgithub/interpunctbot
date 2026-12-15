@@ -1,9 +1,8 @@
 // The calculator's text command (`ip!calculator`) and its help page; /play starts it too.
 
-import type { Command } from "../../../framework";
-import { gameCommand } from "../shared/game-command";
+import type { GameCommand } from "../shared/game-command";
 
-export const calculatorCommand: Command = gameCommand({
+export const calculatorCommand: GameCommand = {
 	name: "calculator",
 	docs: {
 		path: "/help/fun/calculator",
@@ -19,4 +18,4 @@ export const calculatorCommand: Command = gameCommand({
 			},
 		],
 	},
-});
+};

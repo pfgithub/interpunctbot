@@ -1268,7 +1268,7 @@
 						"uid": "prometheus"
 					},
 					"refId": "B",
-					"expr": "sum(increase(interpunct_retention_deleted_total{data=\"games\"}[1d]))",
+					"expr": "sum(increase(interpunct_retention_deleted_total{data=\"elements\"}[1d]))",
 					"legendFormat": "purged (90 days unused) per day"
 				},
 				{

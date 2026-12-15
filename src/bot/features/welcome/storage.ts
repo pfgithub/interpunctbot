@@ -11,6 +11,7 @@ import {
 	unknown,
 	type Infer,
 } from "../../../db/stored-json";
+import type { SetupCount } from "../../../observability/db-stats";
 
 /**
  * A message is posted when it has a text and a channel; without either it's off, and the
@@ -59,3 +60,18 @@ export function saveMemberMessage(
 		else delete all[which];
 	});
 }
+
+/** For the product stats: each message that is on (it has a text and a place to go). */
+export const memberMessagesSetup: SetupCount = {
+	column: "member_messages",
+	features: ["welcome", "goodbye"],
+	count(stored, guildId) {
+		const messages = setting.read(stored, guildId);
+		return {
+			features: (["welcome", "goodbye"] as const).filter((which) => {
+				const m = messages[which];
+				return !!m?.message && (!!m.channel || !!m.inSystemChannel);
+			}),
+		};
+	},
+};

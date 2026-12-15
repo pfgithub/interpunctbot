@@ -29,28 +29,21 @@ import {
 import { pausedNote } from "../../../src/bot/features/autodelete/pause";
 import { formatRule } from "../../../src/bot/features/autodelete/format-rule";
 import { loadRules } from "../../../src/bot/features/autodelete/storage";
-import { commandRef } from "../../../src/bot/framework/naming";
+import { panelCommand } from "../../../src/bot/features/autodelete/panel";
+import { callOf } from "../../../src/bot/framework/calls";
 
 const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
 async function page(ctx: GuildCtx, wanted: number): Promise<Layout> {
 	const rules = await loadRules(ctx.guild.id);
-	const remove = await commandRef(
-		ctx,
-		"autodelete remove",
-		"autodelete remove",
-	);
-	const add = await commandRef(
-		ctx,
-		"autodelete add channel",
-		"autodelete add channel",
-	);
+	// rules are added, changed and removed in the /autodelete panel
+	const panel = await callOf(ctx, panelCommand);
 	if (!rules.length)
 		return layout([
 			container({}, [
 				textBlock(raw("**Autodelete rules**")),
 				textBlock(
-					md`This server has no autodelete rules. To delete messages in a channel after a time, use ${add}.`,
+					md`This server has no autodelete rules. To delete messages in a channel after a time, use ${panel}.`,
 				),
 			]),
 		]);
@@ -64,9 +57,7 @@ async function page(ctx: GuildCtx, wanted: number): Promise<Layout> {
 			textBlock(raw(`**Autodelete rules** · ${count}`)),
 			textBlock(raw(lines.join("\n"))),
 			separator(),
-			textBlock(
-				md`To remove a rule, use ${remove} with its number. To add a rule, use ${add}.`,
-			),
+			textBlock(md`To add, change or remove a rule, use ${panel}.`),
 			...pageButtons(n, pages, (p) => pageRoute.id(String(p))),
 		]),
 	]);

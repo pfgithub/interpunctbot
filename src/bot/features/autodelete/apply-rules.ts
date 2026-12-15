@@ -5,7 +5,7 @@
 import * as d from "discord-api-types/v10";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { type DeleteRule, loadRules } from "./storage";
-import { canQueueDelete } from "./pause";
+import type { PauseTracker } from "./pause";
 import type { TimedEvents } from "../../../jobs/timed-events";
 import { reportError } from "../../../observability/report-error";
 import { discordErrorCode } from "../../../lib/discord-errors";
@@ -16,6 +16,8 @@ import type { GuildLookup } from "../../framework";
 type AutodeleteDeps = {
 	guilds: GuildLookup;
 	timedEvents: Pick<TimedEvents, "queue" | "cancelDeletesInChannel">;
+	/** which rules are paused where the bot can't delete (pause.ts) */
+	pauses: PauseTracker;
 	/** POST /channels/:channel/messages/:message/crosspost */
 	crosspost(channelId: string, messageId: string): Promise<void>;
 };
@@ -145,7 +147,7 @@ export async function applyAutodelete(
 			countEvent("message_content", "autodelete_donotdelete", guildId);
 			continue;
 		}
-		const allowed = await canQueueDelete(
+		const allowed = await deps.pauses.canQueueDelete(
 			guildId,
 			rule,
 			msg.channel_id,
@@ -158,7 +160,7 @@ export async function applyAutodelete(
 			await deps.timedEvents.queue(
 				{
 					guildId,
-					search: AUTODELETE_SEARCH + msg.id,
+					key: AUTODELETE_KEY + msg.id,
 					content: {
 						kind: "delete_message",
 						channel_id: msg.channel_id,
@@ -186,19 +188,19 @@ function managesMessages(
 	return perms === undefined || (perms & P.ManageMessages) !== 0n;
 }
 
-/** A queued delete's search key, before the message's id: a pin cancels it by this. */
-const AUTODELETE_SEARCH = "AUTODELETE:";
+/** A queued delete's key, before the message's id: a pin cancels it by this. */
+const AUTODELETE_KEY = "AUTODELETE:";
 
 /** A message that is pinned is kept: the pin's system message cancels its autodelete. */
 export function cancelAutodeleteOnPin(
 	msg: d.GatewayMessageCreateDispatchData,
-	timedEvents: Pick<TimedEvents, "cancelSearch">,
+	timedEvents: Pick<TimedEvents, "cancelByKey">,
 ): void {
 	const guildId = msg.guild_id;
 	const pinned = msg.message_reference?.message_id;
 	if (!guildId || msg.type !== d.MessageType.ChannelPinnedMessage || !pinned)
 		return;
-	timedEvents.cancelSearch(AUTODELETE_SEARCH + pinned).catch((e: unknown) => {
+	timedEvents.cancelByKey(AUTODELETE_KEY + pinned).catch((e: unknown) => {
 		reportError(guildId, "CancelPin", e, {
 			channel_id: msg.channel_id,
 			message_id: pinned,

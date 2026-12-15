@@ -3,7 +3,7 @@
 // server, so nothing else deletes them: a row nobody has touched for 90 days is deleted.
 // `last_used` is set on create and on every button press; a button on a deleted element
 // answers that its buttons stopped working (elements.ts goneText). The retention metric
-// counts them as "games" (a Prometheus label dashboards use).
+// counts them as "elements".
 
 import { deleteInBatches } from "../db/batch-delete";
 import { db } from "../db/connection";
@@ -35,7 +35,7 @@ async function purgeUnusedElements(onPurged: OnPurged): Promise<number> {
 				),
 		},
 	);
-	retentionDeleted("games", deleted);
+	retentionDeleted("elements", deleted);
 	return deleted;
 }
 

@@ -69,7 +69,7 @@ export const TABLES = {
 			completed_at: "bigint?",
 			status: "string?",
 			error_id: "integer?",
-			search: "string?",
+			key: "string?",
 		},
 	},
 	error_reports: {

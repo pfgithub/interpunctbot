@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { quickrankSettings } from "../harness/quickrank";
 import {
 	Perm,
 	snowflake,
@@ -173,12 +174,9 @@ describe("dispatcher", () => {
 			}),
 			...(emoji
 				? {
-						quickrank: JSON.stringify({
-							byName: {},
-							byTime: [],
-							byEmoji: { [emoji.id]: sub10.id },
-							alsoGives: {},
-						}),
+						quickrank: JSON.stringify(
+							quickrankSettings({ emojis: [[emoji, sub10]] }),
+						),
 					}
 				: {}),
 		});

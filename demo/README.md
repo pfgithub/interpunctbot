@@ -44,7 +44,7 @@ Everything the page does reaches the bot as Discord would send it: a `MESSAGE_CR
 
 ## The components editor
 
-`/editor` on the demo's page, or `npm run editor` on its own (http://127.0.0.1:4322/editor, no bots): a message or a modal drawn as the demo draws it. Click any part (a text, a button, a container, a field, the title) to edit it in a popover beside it; its breadcrumbs select what it's in (or Esc). Drag a part to move it, and the palette on the left adds parts by drag or click. Where a part can go is what Discord allows (no container in a container, five buttons to a row, three texts to a section, ten images to a gallery), and some places reshape what's there:
+`/editor` on the demo's page, or `npm run demo -- --editor` on its own (http://127.0.0.1:4322/editor, no bots): a message or a modal drawn as the demo draws it. Click any part (a text, a button, a container, a field, the title) to edit it in a popover beside it; its breadcrumbs select what it's in (or Esc). Drag a part to move it, and the palette on the left adds parts by drag or click. Where a part can go is what Discord allows (no container in a container, five buttons to a row, three texts to a section, ten images to a gallery), and some places reshape what's there:
 
 - Drop a button to the right of a text and the two become a section; drag the button out, or delete it, and the section goes. Delete or drag out the section's last text and it becomes a row with the button.
 - An image dropped on its own makes a gallery, and images move within and between galleries. Dropped to the right of a text, it becomes that section's thumbnail, and can be dragged back out.
@@ -257,8 +257,8 @@ The modals hold, between them, every input in `discord-api-types` 0.38.62 (the l
 | `flow/runner.ts`                        | running a flow against a fake Discord (`FlowSession`, `runFlow`)                               |
 | `flow/wait.ts`, `flow/modal-answers.ts` | waiting for the bot to go quiet; what Discord sends for a submitted form                       |
 | `flow/slash.ts`, `flow/view.ts`         | slash command option trees; what a message shows and its text (shared with the page)           |
-| `static.ts`, `editor-server.ts`         | the page's files (types stripped); `npm run editor`, the editor without the demo               |
-| `fonts.ts`                              | `npm run demo:fonts`: Discord's fonts from a page you saved, for the page only                 |
+| `static.ts`, `editor-server.ts`         | the page's files (types stripped); `--editor`: the editor without the demo                     |
+| `fonts.ts`                              | `--fonts`: Discord's fonts from a page you saved, for the page only                            |
 | `features/ux-samples/`                  | the UX style guide's samples, given to a side's bot with `--ux-samples`                        |
 | `ui/`                                   | the page: TypeScript without a build step (the server strips the types)                        |
 | `ui/editor/`, `ui/share.ts`             | the components editor (React and dragology, bundled by esbuild); handing it a message or modal |

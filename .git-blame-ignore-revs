@@ -7,3 +7,5 @@
 478433270d45409f0540b541cf65eb7a9eb0b595
 # prettier over plans/unclean.md
 9fa8cdd7ece2e21ccae786ffd01dfabe1369a6fc
+# Format tests/scenarios/tickets.test.ts (no other changes)
+ff01047ab3b2d484d2dd22f674defa39bf4ebcb9

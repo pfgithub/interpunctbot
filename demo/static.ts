@@ -33,7 +33,7 @@ const TYPES = new Map([
 	[".ts", "text/javascript; charset=utf-8"],
 ]);
 
-/** Discord's fonts, if `npm run demo:fonts` put them in demo/fonts/ (git-ignored). */
+/** Discord's fonts, if `npm run demo -- --fonts` put them in demo/fonts/ (git-ignored). */
 function serveFont(url: string, res: http.ServerResponse): boolean {
 	const name = /^\/fonts\/([a-z0-9-]+\.(?:woff2|css))$/.exec(url)?.[1];
 	if (!name) return false;

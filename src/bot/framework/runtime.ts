@@ -481,7 +481,7 @@ export function createFramework({
 			timedEvents.queue(
 				{
 					guildId,
-					search: opts.search,
+					key: opts.key,
 					content: {
 						kind: "feature",
 						event: kind,
@@ -491,7 +491,7 @@ export function createFramework({
 				},
 				opts.in,
 			),
-		isScheduled: (search) => timedEvents.isScheduled(search),
+		isScheduled: (key) => timedEvents.isScheduled(key),
 		now: () => Date.now(),
 	};
 

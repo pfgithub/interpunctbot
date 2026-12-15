@@ -1,9 +1,8 @@
 // Ultimate tic tac toe's text command (`ip!ultimatetictactoe`) and its help page; /play starts it too.
 
-import type { Command } from "../../../framework";
-import { gameCommand } from "../shared/game-command";
+import type { GameCommand } from "../shared/game-command";
 
-export const ultimateTicTacToeCommand: Command = gameCommand({
+export const ultimateTicTacToeCommand: GameCommand = {
 	name: "ultimatetictactoe",
 	docs: {
 		path: "/help/fun/ultimatetictactoe",
@@ -32,4 +31,4 @@ export const ultimateTicTacToeCommand: Command = gameCommand({
 		"bigknotsandcrosses",
 		"big knots and crosses",
 	],
-});
+};

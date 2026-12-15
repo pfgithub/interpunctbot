@@ -1,9 +1,8 @@
 // Random word's text command (`ip!randomword`) and its help page; /play starts it too.
 
-import type { Command } from "../../../framework";
-import { gameCommand } from "../shared/game-command";
+import type { GameCommand } from "../shared/game-command";
 
-export const randomWordCommand: Command = gameCommand({
+export const randomWordCommand: GameCommand = {
 	name: "randomword",
 	docs: {
 		path: "/help/fun/randomword",
@@ -20,4 +19,4 @@ export const randomWordCommand: Command = gameCommand({
 		],
 	},
 	aliases: ["random word", "randword", "rw"],
-});
+};

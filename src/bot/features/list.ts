@@ -51,7 +51,7 @@ export function featureList({
 		fun({ readyTime }),
 		// hidden: samples of every message style, for the owner (styles/index.ts)
 		styles,
-		games,
+		games(),
 		panels,
 		// /msgs is welcome's, pinbottom's and msgtools' commands, in this order
 		welcome,

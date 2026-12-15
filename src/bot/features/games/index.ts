@@ -7,7 +7,7 @@ import { battleshipOldBoard } from "./battleship/old-boards";
 import { battleship, battleshipPlayerBoard } from "./battleship/game";
 import { calculator } from "./calculator/game";
 import { circleGame } from "./circle-game/game";
-import { commands } from "./commands";
+import { gameCommands } from "./commands";
 import { gamesPage } from "./docs";
 import { checkers } from "./checkers/game";
 import { connectFour } from "./connect-four/game";
@@ -15,38 +15,46 @@ import { paperSoccer } from "./paper-soccer/game";
 import { ultimateTicTacToe } from "./ultimate-tic-tac-toe/game";
 import { gettingOverIt } from "./getting-over-it/game";
 import { infiniteTicTacToe } from "./infinite-tic-tac-toe/game";
-import { gamePicker } from "./play";
+import { createPlay } from "./play";
+import { createTrophies } from "./random-word/game";
+import { textCommand } from "./shared/game-command";
 import { expiredRockPaperScissors, oldGameIds } from "./old-buttons";
 import { counted } from "./metrics";
 
 import { rockPaperScissors } from "./rock-paper-scissors/game";
 import { ticTacToe } from "./tic-tac-toe/game";
 
-export const games: Feature = {
-	name: "games",
-	commands,
-	// counted: each game that ends has its endings in the game metrics (metrics.ts); the
-	// calculator and getting over it don't end, and a battleship board's ending is counted
-	// on its game (battleship/game.ts)
-	elements: [
-		counted(ticTacToe),
-		counted(circleGame),
-		counted(paperSoccer),
-		calculator,
-		counted(ultimateTicTacToe),
-		counted(connectFour),
-		counted(checkers),
-		counted(infiniteTicTacToe),
-		battleshipOldBoard,
-		counted(battleship),
-		battleshipPlayerBoard,
-		gettingOverIt,
-		counted(rockPaperScissors),
-		gamePicker,
-	],
-	routes: [oldGameIds, expiredRockPaperScissors],
-	docsPages: [gamesPage],
-};
+/** The games feature, with its own state (random word's trophies) for this bot process. */
+export function games(): Feature {
+	const { play, gamePicker, startGame } = createPlay({
+		trophies: createTrophies(),
+	});
+	return {
+		name: "games",
+		commands: [play, ...gameCommands.map((c) => textCommand(c, startGame))],
+		// counted: each game that ends has its endings in the game metrics (metrics.ts); the
+		// calculator and getting over it don't end, and a battleship board's ending is counted
+		// on its game (battleship/game.ts)
+		elements: [
+			counted(ticTacToe),
+			counted(circleGame),
+			counted(paperSoccer),
+			calculator,
+			counted(ultimateTicTacToe),
+			counted(connectFour),
+			counted(checkers),
+			counted(infiniteTicTacToe),
+			battleshipOldBoard,
+			counted(battleship),
+			battleshipPlayerBoard,
+			gettingOverIt,
+			counted(rockPaperScissors),
+			gamePicker,
+		],
+		routes: [oldGameIds, expiredRockPaperScissors],
+		docsPages: [gamesPage],
+	};
+}
 
 /** The purged games that never ended, for the retention job (src/bot/app.ts). */
 export { countAbandoned } from "./metrics";
