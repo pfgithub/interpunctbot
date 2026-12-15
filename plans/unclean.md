@@ -9,8 +9,8 @@
 
 ## 5. Tests
 
-- **About 100 fixed sleeps (about 70 s) are left in the scenario tests.** Waits for the bot to finish a text command use `discord.barrier(channel)` (helpers.ts `postsAnswering`) now. Most of the rest are windows in which a test asserts that nothing happens (no barrier exists for reactions, restarts or timers); the long ones that aren't: `channels.test.ts`' pinbottom test (5.2 s: its purge test breaks at `timerScale`; move it into `pinbottom.test.ts`), `usage`/`games-usage`' waits for the usage flush (no event says it ran), and the ticket autoclose/delete timers (`ticket-create`, `ticket-commands`, `tickets`: real-time 1–3.5 s, their files don't run at a `timerScale`).
-- **Helpers still copied across files:** `buttons`/`byLabel`/`rowsOf` variants in the game tests (`button-games`, `battleship`, `games-restart`, `games-wire`, `discord-limits`); a few files still have their own `sub`/`str`, `POST_MSG` or `sleep` instead of `tests/harness/helpers.ts`'.
+- **About 100 fixed sleeps (about 70 s) are left in the scenario tests.** Waits for the bot to finish a text command use `discord.barrier(channel)` (helpers.ts `postsAnswering`) now. Most of the rest are windows in which a test asserts that nothing happens (no barrier exists for reactions, restarts or timers); the long ones that aren't: `usage`/`games-usage`' waits for the usage flush (no event says it ran), and the ticket autoclose/delete timers (`ticket-create`, `ticket-commands`, `tickets`: real-time 1–3.5 s, their files don't run at a `timerScale`).
+- **Helpers still copied across files:** a few files still have their own `sub`/`str`, `POST_MSG` or `sleep` instead of `tests/harness/helpers.ts`'.
 
 # Naming issues
 

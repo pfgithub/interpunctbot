@@ -1,8 +1,7 @@
 // pinbottom: a message the bot keeps at the bottom of a channel by posting it again after
 // new messages. It's set in a panel (`/msgs pinbottom`, `ip!pinbottom`, or /settings): each
 // channel's message with Edit and Stop, and Keep a message at the bottom (a form: the channel
-// and the text). The basics of re-posting (delete the previous copy, the 5 s throttle) are in
-// channels.test.ts and security.test.ts; this file has the rest. Story:
+// and the text). Who may put pings in it is also in security.test.ts. Story:
 // demo/flows/proposal-pinbottom.json.
 
 import { describe, expect, it } from "vitest";
@@ -94,6 +93,9 @@ describe("pinbottom", () => {
 		expect(await chat(s, other)).toEqual([]);
 		await sleep(1200);
 		expect(botActivity(chatted, other)).toEqual(["post: rules", "delete"]);
+		expect(t.discord.botMessagesIn(other).map((m) => m.content)).toEqual([
+			"rules",
+		]);
 	}, 30_000);
 
 	it("a channel the bot can't post in is refused; mentions the setter can't make are taken out, with a warning", async () => {
@@ -311,7 +313,32 @@ describe("pinbottom", () => {
 			  [‹ All settings]
 			  [📌 Keep a message at the bottom]"
 		`);
-		expect(t.discord.botMessagesIn(s.channel("other"))).toEqual([]);
+		const other = s.channel("other");
+		expect(t.discord.botMessagesIn(other)).toEqual([]);
+		expect(await chat(s, other)).toEqual([]);
+	}, 30_000);
+
+	it("nested mentions can't slip past the strip and ping", async () => {
+		const s = await setup();
+		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
+		const role = s.guild.addRole("staff");
+		const other = s.channel("other");
+		const start = t.discord.mark();
+		await play(
+			s,
+			...keep(
+				"other",
+				`@@everyoneeveryone <<@1>@&${role.id}> rules`,
+				"mod",
+			),
+		);
+		const posts = t.discord.callsSince(
+			start,
+			(c) => c.route === POST_MSG && c.params.channel === other.id,
+		);
+		expect(
+			posts.map((c) => [c.body.content, c.body.allowed_mentions]),
+		).toEqual([["rules", { parse: [], users: [], roles: [] }]]);
 	}, 30_000);
 
 	it("needs Manage Server", async () => {
@@ -322,6 +349,19 @@ describe("pinbottom", () => {
 		expect(seen(s, "member")).toMatchInlineSnapshot(`
 			"inter·punct (only member, member used /msgs):
 			  :error: You need the **Manage Server** permission to use /msgs pinbottom."
+		`);
+	}, 30_000);
+
+	it("needs Manage Server (text command)", async () => {
+		const s = await setup(
+			{ as: "member", in: "general", send: "ip!pinbottom #other hi" },
+			{ expect: { last: { contains: "Manage Server" } } },
+		);
+		expect(seen(s, "member")).toMatchInlineSnapshot(`
+			"member:
+			  ip!pinbottom #other hi
+			inter·punct:
+			  @member, :error: You need the **Manage Server** permission to use /msgs pinbottom."
 		`);
 	}, 30_000);
 });
