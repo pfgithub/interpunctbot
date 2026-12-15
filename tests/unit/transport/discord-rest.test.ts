@@ -2,7 +2,7 @@
 // way Discord's routes write them, and a route outside the table doesn't compile.
 import type { REST } from "@discordjs/rest";
 import { expect, test } from "vitest";
-import { DiscordRest } from "../../src/transport/discord-rest";
+import { DiscordRest } from "../../../src/transport/discord-rest";
 
 function recording() {
 	const requests: unknown[] = [];

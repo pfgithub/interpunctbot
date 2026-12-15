@@ -23,6 +23,11 @@ import {
 	type GatewayReadyDispatchData,
 } from "discord-api-types/v10";
 import type { Core } from "./core";
+import {
+	comparePositions,
+	highestFirst,
+	type Positioned,
+} from "../lib/role-order";
 
 export type GuildEvents = {
 	/** The bot was added to a guild (a GUILD_CREATE for a guild its shard didn't have). */
@@ -539,27 +544,20 @@ export class GuildState {
 		if (!g || !g.available || !this.botId) return undefined;
 		if (userId === g.ownerId || userId === this.botId) return false;
 		if (this.botId === g.ownerId) return true;
-		const highest = (ids: readonly string[]) => {
-			let best: { id: string; position: number } = {
-				id: guildId,
-				position: g.roles.get(guildId)?.position ?? 0,
-			};
-			for (const id of ids) {
-				const r = g.roles.get(id);
-				if (!r) continue;
-				if (
-					r.position > best.position ||
-					(r.position === best.position &&
-						BigInt(id) < BigInt(best.id))
-				)
-					best = { id, position: r.position };
-			}
-			return best;
+		// @everyone is everyone's lowest role; roles the guild doesn't have don't count
+		const everyone = {
+			id: guildId,
+			position: g.roles.get(guildId)?.position ?? 0,
 		};
-		const mine = highest(g.botRoles),
-			theirs = highest(roles);
-		if (mine.position !== theirs.position)
-			return mine.position > theirs.position;
-		return BigInt(mine.id) < BigInt(theirs.id);
+		const highest = (ids: readonly string[]): Positioned =>
+			// the list starts with @everyone
+			highestFirst([
+				everyone,
+				...ids.flatMap((id) => {
+					const r = g.roles.get(id);
+					return r ? [{ id, position: r.position }] : [];
+				}),
+			])[0]!;
+		return comparePositions(highest(g.botRoles), highest(roles)) > 0;
 	}
 }

@@ -6,8 +6,8 @@ import net from "net";
 import os from "os";
 import path from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EdgeGateway } from "../../src/transport/edge-gateway";
-import { edgeSocketPath } from "../../src/edge/socket-path";
+import { EdgeGateway } from "../../../src/transport/edge-gateway";
+import { edgeSocketPath } from "../../../src/edge/socket-path";
 
 type Sent = Record<string, unknown>;
 
@@ -257,12 +257,12 @@ describe("EdgeGateway", () => {
 		]);
 	});
 
-	it("reports the average heartbeat latency, -1 before any", async () => {
+	it("reports the average heartbeat latency of the shards that have had one", async () => {
 		const { gateway, send } = await connect([0, 1]);
-		expect(gateway.ping).toBe(-1);
+		expect(gateway.ping).toBeUndefined();
 		await send({ shard: 0, event: "heartbeat", latency: 41 });
-		// averaged over every shard, a shard without a heartbeat counting -1
-		await vi.waitFor(() => expect(gateway.ping).toBe(20));
+		// a shard without a heartbeat yet isn't counted
+		await vi.waitFor(() => expect(gateway.ping).toBe(41));
 		await send({ shard: 1, event: "heartbeat", latency: 59 });
 		await vi.waitFor(() => expect(gateway.ping).toBe(50));
 	});

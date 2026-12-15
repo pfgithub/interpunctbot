@@ -151,7 +151,8 @@ function gatewayGauges(gateway: GatewayStatus): void {
 		"interpunct_gateway_ping_seconds",
 		"Heartbeat round trip to the gateway, averaged over this process's shards.",
 		[],
-		(g) => g.set({}, gateway.ping >= 0 ? gateway.ping / 1000 : NaN),
+		(g) =>
+			g.set({}, gateway.ping === undefined ? NaN : gateway.ping / 1000),
 	);
 	new Gauge(
 		registry,
@@ -475,8 +476,8 @@ export function metricsEnabled(): boolean {
 
 /** What the gateway gauges read at each scrape (the bot's EdgeGateway). */
 export type GatewayStatus = {
-	/** the shards' heartbeat round trip (ms); negative before the first */
-	readonly ping: number;
+	/** the shards' heartbeat round trip (ms); undefined before the first */
+	readonly ping: number | undefined;
 	readonly ready: boolean;
 };
 

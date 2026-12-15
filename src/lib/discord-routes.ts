@@ -111,7 +111,7 @@ export const DISCORD_ROUTES = {
 	"POST /channels/:channel/messages/:message/crosspost": route<{
 		result: d.RESTPostAPIChannelMessageCrosspostResult;
 	}>({
-		for: "autodelete's publish rule (src/bot/features/autodelete/handler.ts)",
+		for: "autodelete's publish rule (src/bot/features/autodelete/index.ts)",
 	}),
 	"POST /channels/:channel/typing": route({
 		for: "discord.typing (trivia, random word)",
@@ -199,7 +199,7 @@ export const DISCORD_ROUTES = {
 		body: d.RESTPostAPICurrentUserCreateDMChannelJSONBody;
 		result: d.RESTPostAPICurrentUserCreateDMChannelResult;
 	}>({
-		for: "discord.dm (remindme)",
+		for: "discord.dm (remindme, the note to a ticket's owner when it closes)",
 		cap: { limit: 120, windowMs: MIN },
 	}),
 
