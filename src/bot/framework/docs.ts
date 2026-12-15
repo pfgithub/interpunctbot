@@ -5,6 +5,7 @@
 import type { Command } from "./command";
 import type { ArgError } from "./args";
 import type { Ctx, DocsLookup } from "./context";
+import { dgToPlain } from "../../docs/dg";
 import { raw } from "./message";
 import { beforeCommand } from "./naming";
 import { fail, type Response } from "./response";
@@ -89,7 +90,11 @@ export function usageErrorText(
 		"\nUsage: " +
 		docs.toDiscord(cmdPage.usage, opts) +
 		(example && "in" in example
-			? "\nFor example: `" + beforeCommand(opts.prefix) + example.in + "`"
+			? // an example is DG markup ({Atmention|member}); in a code span, as plain text
+				"\nFor example: `" +
+				beforeCommand(opts.prefix) +
+				dgToPlain(example.in, (c) => beforeCommand(opts.prefix) + c) +
+				"`"
 			: "") +
 		(cmdPage.hidden
 			? ""
