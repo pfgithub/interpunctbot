@@ -58,8 +58,8 @@ function rolesNamed(
 export const rank = command({
 	name: "rank",
 	docs: {
+		args: { who: "member" },
 		path: "/help/quickrank/rank",
-		usage: "rank {Required|member} {Required|ranks}",
 		description: "Give a member one or more quickrank roles by name.",
 		extendedDescription:
 			"Each name gives its role plus every role it provides. sub-N (or subN) gives every time rank of N minutes or more. Roles the member already has are skipped. You need Manage Roles with your highest role above each role given, or the quickrank role. {Interpunct} needs Manage Roles and a role above them.\n\n{Heading|Common problems}\n- A usage error after sub-N → no time rank matches N. See the times with {Command|quickrank list}.",
@@ -120,14 +120,13 @@ export const rank = command({
 			id: ctx.user.id,
 			name: ctx.user.displayName ?? ctx.user.name ?? "",
 		});
-		const announcement = rankedMessage(
-			ctx,
+		const announcement = rankedMessage(ctx, {
 			guildId,
-			ctx.user.id,
+			giverId: ctx.user.id,
 			member,
 			roles,
 			explicit,
-		);
+		});
 		if (ctx.surface === "text") return reply(message(announcement));
 		// on slash: ✓ privately, then the announcement in the channel, written as the text
 		// command's reply

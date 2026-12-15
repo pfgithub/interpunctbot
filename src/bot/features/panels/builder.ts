@@ -55,6 +55,7 @@ import {
 	type Response,
 	type View,
 	type InServer,
+	type Update,
 } from "../../framework";
 import type { FetchedButton } from "../../framework/context";
 import {
@@ -598,6 +599,122 @@ function addRoles(ctx: GuildCtx, s: State, ids: string[]) {
 	};
 }
 
+/** Write the text: the form, then plain text or a design (its link buttons join the buttons). */
+function setText(ctx: GuildCtx, s: State): Update<State, Msg> {
+	const plain = { ...s, note: undefined };
+	if (!ctx.input?.fields.has("text")) return { modal: textForm(s) };
+	const box = readBox(ctx.input.text("text"), (t) => t, ["buttons"]);
+	if ("problem" in box) return { response: warn(box.problem) };
+	if (!box.design) {
+		if (box.text.length > MAX_TEXT)
+			return {
+				response: warn(
+					`The text can have at most ${MAX_TEXT} characters. For more, make it a design on the website.`,
+				),
+			};
+		return {
+			state: { ...plain, text: box.text, design: undefined },
+		};
+	}
+	// the design's own link buttons join the message's buttons, where they go
+	const { design, links } = takeLinkRows(box.design);
+	const buttons = [
+		...s.buttons,
+		...links.map((l): PanelButton => ({
+			color: "secondary",
+			label: l.label,
+			...(l.emoji ? { emoji: l.emoji } : {}),
+			action: { kind: "link", url: l.url },
+		})),
+	];
+	return {
+		state: {
+			...plain,
+			text: designGist(design).trim() || "🖼️",
+			design,
+			buttons: buttons.slice(0, MAX_BUTTONS),
+			note:
+				buttons.length > MAX_BUTTONS
+					? `Only ${MAX_BUTTONS} buttons fit: the design's last links were left out.`
+					: links.length
+						? "The design's link buttons are with the other buttons now."
+						: undefined,
+		},
+	};
+}
+
+/** A saved panel of the old editor (`g:` the server's, `u:` the user's), opened in the builder. */
+async function openSaved(
+	ctx: GuildCtx,
+	s: State,
+	value: string | undefined,
+): Promise<Update<State, Msg>> {
+	const plain = { ...s, note: undefined };
+	const [owner, ...rest] = (value ?? "").split(":");
+	const name = rest.join(":");
+	if (owner === "g" && !(await managesServer(ctx))) return {};
+	const found = await loadPanel(
+		owner === "g" ? ctx.guild.id : ctx.user.id,
+		name,
+	);
+	if (!found) return { response: warn("That panel was deleted.") };
+	return {
+		state: {
+			...plain,
+			text: found.panel.content ?? "",
+			design: undefined,
+			buttons: found.panel.rows.flat().slice(0, MAX_BUTTONS),
+		},
+	};
+}
+
+/** Post (or post a copy of) the message in the chosen channel. */
+async function post(
+	ctx: GuildCtx,
+	s: State,
+	copy: boolean,
+): Promise<Update<State, Msg>> {
+	const plain = { ...s, note: undefined };
+	const shown = message(ctx, s);
+	if ("error" in shown) return { response: warn(shown.error) };
+	const sent = await ctx.discord.send(s.channel, shown.message);
+	return {
+		state: {
+			...plain,
+			posted: !copy
+				? {
+						channel: s.channel,
+						message: sent.id,
+						...(s.design ? { fancy: true as const } : {}),
+					}
+				: s.posted,
+			note: copy ? `Posted a copy in <#${s.channel}>.` : undefined,
+		},
+	};
+}
+
+/** Save: edit the posted message in place. */
+async function saveInPlace(
+	ctx: GuildCtx,
+	s: State,
+): Promise<Update<State, Msg>> {
+	const plain = { ...s, note: undefined };
+	if (!s.posted) return {};
+	const shown = message(ctx, s, !!s.posted.fancy);
+	if ("error" in shown) return { response: warn(shown.error) };
+	await ctx.discord.edit(s.posted.channel, s.posted.message, shown.message);
+	return {
+		state: {
+			...plain,
+			posted: {
+				...s.posted,
+				...(s.design || s.posted.fancy ? { fancy: true as const } : {}),
+			},
+			note: "Saved.",
+		},
+	};
+}
+
 export const panelBuilder = element<State, Msg, InServer>({
 	kind: "PANEL_BUILD",
 	openedBy: { slash: "panel" },
@@ -645,49 +762,8 @@ export const panelBuilder = element<State, Msg, InServer>({
 				: {};
 		const plain = { ...s, note: undefined };
 		switch (msg.t) {
-			case "text": {
-				if (!fields?.has("text")) return { modal: textForm(s) };
-				const box = readBox(ctx.input!.text("text"), (t) => t, [
-					"buttons",
-				]);
-				if ("problem" in box) return { response: warn(box.problem) };
-				if (!box.design) {
-					if (box.text.length > MAX_TEXT)
-						return {
-							response: warn(
-								`The text can have at most ${MAX_TEXT} characters. For more, make it a design on the website.`,
-							),
-						};
-					return {
-						state: { ...plain, text: box.text, design: undefined },
-					};
-				}
-				// the design's own link buttons join the message's buttons, where they go
-				const { design, links } = takeLinkRows(box.design);
-				const buttons = [
-					...s.buttons,
-					...links.map((l): PanelButton => ({
-						color: "secondary",
-						label: l.label,
-						...(l.emoji ? { emoji: l.emoji } : {}),
-						action: { kind: "link", url: l.url },
-					})),
-				];
-				return {
-					state: {
-						...plain,
-						text: designGist(design).trim() || "🖼️",
-						design,
-						buttons: buttons.slice(0, MAX_BUTTONS),
-						note:
-							buttons.length > MAX_BUTTONS
-								? `Only ${MAX_BUTTONS} buttons fit: the design's last links were left out.`
-								: links.length
-									? "The design's link buttons are with the other buttons now."
-									: undefined,
-					},
-				};
-			}
+			case "text":
+				return setText(ctx, s);
 			case "roles":
 				return addRoles(ctx, plain, msg.values);
 			case "link": {
@@ -797,72 +873,13 @@ export const panelBuilder = element<State, Msg, InServer>({
 				return msg.values[0]
 					? { state: { ...plain, channel: msg.values[0] } }
 					: {};
-			case "open": {
-				const [owner, ...rest] = (msg.values[0] ?? "").split(":");
-				const name = rest.join(":");
-				if (owner === "g" && !(await managesServer(ctx))) return {};
-				const found = await loadPanel(
-					owner === "g" ? ctx.guild.id : ctx.user.id,
-					name,
-				);
-				if (!found)
-					return { response: warn("That panel was deleted.") };
-				return {
-					state: {
-						...plain,
-						text: found.panel.content ?? "",
-						design: undefined,
-						buttons: found.panel.rows.flat().slice(0, MAX_BUTTONS),
-					},
-				};
-			}
+			case "open":
+				return await openSaved(ctx, s, msg.values[0]);
 			case "post":
-			case "copy": {
-				const shown = message(ctx, s);
-				if ("error" in shown) return { response: warn(shown.error) };
-				const sent = await ctx.discord.send(s.channel, shown.message);
-				return {
-					state: {
-						...plain,
-						posted:
-							msg.t === "post"
-								? {
-										channel: s.channel,
-										message: sent.id,
-										...(s.design
-											? { fancy: true as const }
-											: {}),
-									}
-								: s.posted,
-						note:
-							msg.t === "copy"
-								? `Posted a copy in <#${s.channel}>.`
-								: undefined,
-					},
-				};
-			}
-			case "save": {
-				if (!s.posted) return {};
-				const shown = message(ctx, s, !!s.posted.fancy);
-				if ("error" in shown) return { response: warn(shown.error) };
-				await ctx.discord.edit(
-					s.posted.channel,
-					s.posted.message,
-					shown.message,
-				);
-				return {
-					state: {
-						...plain,
-						posted: {
-							...s.posted,
-							...(s.design || s.posted.fancy
-								? { fancy: true as const }
-								: {}),
-						},
-						note: "Saved.",
-					},
-				};
-			}
+			case "copy":
+				return await post(ctx, s, msg.t === "copy");
+			case "save":
+				return await saveInPlace(ctx, s);
 		}
 	},
 });
@@ -898,7 +915,6 @@ export const panelCommand: Command = command({
 	name: "panel",
 	docs: {
 		path: "/help/buttons/panel",
-		usage: "panel",
 		description:
 			"Post a message with buttons that give members roles or open links, or change one you posted.",
 		examples: [],

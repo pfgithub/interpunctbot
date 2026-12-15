@@ -44,10 +44,25 @@ function firstCharacterEmoji(answer: string): string {
 /** 🇦 🇧 🇨 …, when two answers start with the same character */
 const inOrder = (i: number) => String.fromCodePoint(0x1f1e6 + i);
 
+/** how long opentdb.com may take to answer */
+const FETCH_TIMEOUT_MS = 10_000;
+
 async function fetchQuestion(): Promise<Question | undefined> {
-	const res = (await (
-		await fetch("https://opentdb.com/api.php?amount=1&encode=url3986")
-	).json()) as { response_code: number; results?: Question[] };
+	const http = await fetch(
+		"https://opentdb.com/api.php?amount=1&encode=url3986",
+		{ signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) },
+	).catch((e: unknown) => {
+		// slow to answer: like any other answer without a question
+		if (e instanceof DOMException && e.name === "TimeoutError")
+			return undefined;
+		throw e;
+	});
+	// busy or down (it answers 429 when asked too often): not a bot error
+	if (!http?.ok) return undefined;
+	const res = (await http.json()) as {
+		response_code: number;
+		results?: Question[];
+	};
 	const q = res.results?.[0];
 	// out of questions, or rate limited (code 5): not a bot error
 	if (res.response_code !== 0 || !q) return undefined;

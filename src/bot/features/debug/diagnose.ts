@@ -1,6 +1,7 @@
 // /diagnose: the server's id and pointers to help with the features it has set up.
 
-import { command, raw, reply } from "../../framework";
+import { callOf, command, raw, reply } from "../../framework";
+import { panelCommand as ticketCommand } from "../tickets/panel";
 import { hasAutodeleteRules, ticketsConfigured } from "./storage";
 
 export const diagnose = command({
@@ -8,7 +9,6 @@ export const diagnose = command({
 	text: false,
 	docs: {
 		path: "/help/diagnose",
-		usage: "diagnose",
 		description:
 			"Show this server's ID and where to get help with inter·punct's setup.",
 		extendedDescription:
@@ -36,7 +36,7 @@ export const diagnose = command({
 			);
 		if (await ticketsConfigured(guildId))
 			modules.push(
-				"Tickets:\n`/ticket` says whether tickets work and what's missing",
+				`Tickets:\n${(await callOf(ctx, ticketCommand)).markdown} says whether tickets work and what's missing`,
 			);
 		modules.push(
 			"Support server:\nIf you need help with the bot, you can ask on the support server: <https://interpunct.info/support>",

@@ -24,6 +24,7 @@ import {
 	type Update,
 } from "../../../framework";
 import { emoji } from "../../../framework";
+import { countStarted } from "../metrics";
 
 export type GameUpdate<S> = Update<S, string>;
 export type Game<S> = Element<S, string>;
@@ -46,6 +47,12 @@ const STYLES = {
 } as const;
 
 /**
+ * A label as the games draw it: trimmed, and an empty one is a zero-width space (Discord
+ * needs a label or an emoji; the framework cuts it to 80 characters).
+ */
+const buttonLabel = (label: string) => label.trim() || "​";
+
+/**
  * A button as the games draw it: an empty label is a zero-width space (Discord needs a
  * label or an emoji); `disabled` is sent only when given.
  */
@@ -56,7 +63,7 @@ export function btn(
 	opts: { disabled?: boolean; emoji?: string } = {},
 ): Button<string> {
 	return button<string>({
-		label: label.trim() || "​",
+		label: buttonLabel(label),
 		style: STYLES[style],
 		on: name,
 		...opts,
@@ -111,15 +118,16 @@ export async function playAgainstYourself<S>(
 	state: S,
 	ctx: Ctx,
 ): Promise<GameUpdate<S>> {
-	return {
-		response: await game.create(ctx, state, {
-			visibility: "private",
-			first: () =>
-				board("You are already in the game.", [
-					[btn("join_anyway", "Play against yourself", "secondary")],
-				]),
-		}),
-	};
+	const response = await game.create(ctx, state, {
+		visibility: "private",
+		first: () =>
+			board("You are already in the game.", [
+				[btn("join_anyway", "Play against yourself", "secondary")],
+			]),
+	});
+	// the copy is a game of its own, ended (or abandoned) apart from the lobby
+	countStarted(game.kind);
+	return { response };
 }
 
 // Declarative boards: the render lists each button with what pressing it does; a press
@@ -143,11 +151,6 @@ export type DeclarativeBoard<S> = {
 	rows: BoardButton<S>[][];
 };
 
-/** A label as the declarative boards draw it: trimmed (the framework cuts it to 80 characters). */
-function boardLabel(label: string): string {
-	return label.trim() || "​";
-}
-
 /**
  * An element's render and update from a declarative board, for the states `P` that draw
  * one (a game may draw its other states itself).
@@ -166,7 +169,7 @@ export function declarative<S, P extends S = S>(
 				b.rows.map((r) =>
 					r.map((x) =>
 						button<string>({
-							label: boardLabel(x.label),
+							label: buttonLabel(x.label),
 							style: STYLES[x.style],
 							on: x.name,
 							disabled: x.disabled,

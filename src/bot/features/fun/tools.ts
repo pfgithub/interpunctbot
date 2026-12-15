@@ -1,23 +1,14 @@
 // time (a Discord timestamp) and color (a square of a color).
 
-import {
-	arg,
-	command,
-	escapeNoPings,
-	fail,
-	raw,
-	reply,
-	type Requires,
-} from "../../framework";
-
-const fun: Requires = { fun: true };
+import { arg, command, escapeNoPings, fail, raw, reply } from "../../framework";
+import { fun } from "./requires";
 
 export const time = command({
 	name: "time",
 	slash: false,
 	docs: {
+		args: { timezone: { hidden: true } },
 		path: "/help/time",
-		usage: "time",
 		description:
 			"Show the current date and time, in each reader's own time zone.",
 		extendedDescription:
@@ -44,8 +35,8 @@ export const color = command({
 	name: "color",
 	slash: false,
 	docs: {
+		args: { hex: "hex code" },
 		path: "/help/fun/color",
-		usage: "color {Required|hex code}",
 		description: "Show a square of a color from its hex code.",
 		examples: [
 			{

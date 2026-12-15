@@ -7,7 +7,9 @@
 
 import {
 	arg,
+	callOf,
 	command,
+	type Command,
 	type Feature,
 	defer,
 	md,
@@ -15,7 +17,7 @@ import {
 	reply,
 	type GuildCtx,
 } from "../../framework";
-import { beforeCommand, code } from "../../framework/naming";
+import { nullProto } from "../../../lib/safekeys";
 import { funOn, type Topic } from "./common";
 import { buttonsTopic } from "./components";
 import { embedsTopic } from "./embeds";
@@ -42,15 +44,18 @@ const TOPICS = {
 } satisfies { [name: string]: Topic };
 type TopicName = keyof typeof TOPICS;
 
-const names = <T extends string>(all: readonly T[]) =>
-	Object.fromEntries(all.map((n) => [n, n])) as unknown as {
-		[n in T]: string;
-	};
+function names<T extends string>(all: readonly T[]): { [n in T]: string } {
+	const out = nullProto<{ [n in T]: string }>();
+	for (const n of all) out[n] = n;
+	return out;
+}
 
 async function list(ctx: GuildCtx) {
-	const prefix = beforeCommand(await ctx.guild.settings.getPrefix()); // requires a server
-	const lines = Object.entries(TOPICS).map(
-		([name, t]) => md`- ${code(prefix + "styles " + name)}: ${t.summary}`,
+	const lines = await Promise.all(
+		Object.entries(TOPICS).map(
+			async ([name, t]) =>
+				md`- ${await callOf(ctx, styles, { topic: name })}: ${t.summary}`,
+		),
 	);
 	return reply(
 		lines.reduce(
@@ -62,12 +67,11 @@ async function list(ctx: GuildCtx) {
 	);
 }
 
-const styles = command({
+const styles: Command = command({
 	name: "styles",
 	slash: false,
 	docs: {
 		path: "/help/fun/styles",
-		usage: "styles {Optional|topic} {Optional|error}",
 		description:
 			"Post one sample of each kind of message, button and layout, to compare how Discord shows them.",
 		extendedDescription:

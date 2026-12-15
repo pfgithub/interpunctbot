@@ -8,7 +8,7 @@ import {
 	slashGroup,
 } from "../../../src/bot/framework/command";
 import { testCtx } from "../test-ctx";
-import { docsPath, helpData } from "../../../src/bot/framework/docs";
+import { commandPage, docsPath } from "../../../src/bot/framework/docs";
 import { element } from "../../../src/bot/framework/elements";
 import { Registry } from "../../../src/bot/framework/feature";
 import { reply } from "../../../src/bot/framework/response";
@@ -229,13 +229,16 @@ describe("usage counter names", () => {
 });
 
 describe("docs", () => {
-	it("help data for the docs pages, permissions included", () => {
+	it("the help page, permissions included", () => {
 		expect(docsPath(addChannel)).toBe("/help/autodelete/add/channel");
-		expect(helpData(addChannel).perms).toEqual({
+		expect(commandPage(addChannel)?.perms).toEqual({
 			fun: undefined,
-			raw_message: undefined,
-			runner: ["manage_server", "manage_messages_thischannel"],
-			bot: ["manage_messages"],
+			textOnly: undefined,
+			needs: [
+				"You need Manage Server.",
+				"You need Manage Messages in the channel.",
+				"inter·punct needs Manage Messages.",
+			],
 		});
 	});
 
@@ -249,7 +252,7 @@ describe("docs", () => {
 			run,
 		});
 		expect(docsPath(list)).toBeUndefined();
-		expect(() => helpData(list)).toThrow(/no help page/);
+		expect(commandPage(list)).toBeUndefined();
 		const payload = slashPayloads(
 			new Registry([
 				{ name: "f", commands: [list], slashGroups: groups },

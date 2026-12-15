@@ -1,6 +1,7 @@
 // Fun: small commands for members, from reminders to jokes. Games are their own feature.
 
 import type { Feature } from "../../framework";
+import type { ReadyTime } from "../../uptime";
 import { award } from "./award";
 import { inspirobot } from "./inspirobot";
 import {
@@ -23,7 +24,8 @@ import { minesweeperCommands } from "./minesweeper";
 import { funPages } from "./pages";
 import { reminder, remindmeCommands } from "./remindme";
 
-export const fun: Feature = {
+/** `readyTime`: when the bot became ready, for the uptime `ip!stats` shows. */
+export const fun = ({ readyTime }: { readyTime: ReadyTime }): Feature => ({
 	name: "fun",
 	commands: [
 		ping,
@@ -45,10 +47,10 @@ export const fun: Feature = {
 		cube,
 		snek,
 		...remindmeCommands,
-		...infoCommands,
+		...infoCommands(readyTime),
 		...minesweeperCommands,
 		...evalCommands,
 	],
 	timedEvents: [reminder],
 	docsPages: funPages,
-};
+});

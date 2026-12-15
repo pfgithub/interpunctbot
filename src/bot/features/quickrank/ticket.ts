@@ -112,14 +112,13 @@ export const rankPicker = route({
 		});
 		return reply(
 			message(
-				rankedMessage(
-					ctx,
-					r.guildId,
-					ctx.user.id,
+				rankedMessage(ctx, {
+					guildId: r.guildId,
+					giverId: ctx.user.id,
 					member,
 					roles,
-					picked,
-				),
+					explicit: picked,
+				}),
 			),
 		);
 	},

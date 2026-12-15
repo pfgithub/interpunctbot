@@ -32,8 +32,8 @@ function findPage(ctx: Ctx, asked: string): string | undefined {
 const help = command({
 	name: "help",
 	docs: {
+		args: { command: "command or topic" },
 		path: "/help/help/help",
-		usage: "help {Optional|command or topic}",
 		description:
 			"Show help for a command or topic, or the list of topics. Give a command name, like {Code|purge} or {Code|slowmode set}, or a topic, like {Code|autodelete}. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.",
 		extendedDescription:
@@ -64,6 +64,9 @@ const help = command({
 		const path = findPage(ctx, asked);
 		if (path === "/help") return await openHelp(ctx, HELP_HOME);
 		if (path === undefined) {
+			// an old command's name: what typing it answers, where it went or why it's gone
+			const notice = ctx.docs.notice(asked);
+			if (notice) return await notice(ctx);
 			const summary = ctx.docs.page(NOT_FOUND)?.description ?? "";
 			return fail(
 				raw(
@@ -82,7 +85,6 @@ const about = command({
 	name: "about",
 	slash: false,
 	docs: {
-		usage: "about",
 		description:
 			"Show who runs inter·punct, the invite link and the support server.",
 		examples: [
@@ -100,7 +102,6 @@ const invite = command({
 	name: "invite",
 	slash: false,
 	docs: {
-		usage: "invite",
 		description: "Get the link to add inter·punct to a server.",
 		examples: [
 			{

@@ -127,7 +127,7 @@ describe("channel management", () => {
 			expect(await run(s.general, s.owner, "ip!purge 0"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> Message limit must be positive.",
+					  "<@<user:owner>>, <:error:0> A message limit must be given, such as \`ip!purge 25\`",
 					]
 				`);
 			expect(await run(s.general, s.owner, "ip!purge 101"))
@@ -290,9 +290,7 @@ describe("channel management", () => {
 					[
 					  "<@<user:owner>>, <:error:0> **No channels were tagged!**
 					To send a message to multiple channels, tag every channel you want to send the message to, like this:
-					\`\`\`
-					ip!send This is my great message! #rules #general
-					\`\`\`
+					\`ip!send This is my great message! #rules #general\`
 					> More Info: <https://interpunct.info/sending-messages-to-multiple-channels>",
 					]
 				`);
@@ -742,7 +740,7 @@ describe("channel management", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:error:0> Message limit must be positive.",
+				    "content": "<:error:0> A message limit must be given, such as </purge:<id>> \`count:25\`",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
@@ -1084,9 +1082,7 @@ describe("channel management", () => {
 					[
 					  "<@<user:owner>>, <:error:0> **No channels were tagged!**
 					To send a message to multiple channels, tag every channel you want to send the message to, like this:
-					\`\`\`
-					ip!send This is my great message! #rules #general
-					\`\`\`
+					\`ip!send This is my great message! #rules #general\`
 					> More Info: <https://interpunct.info/sending-messages-to-multiple-channels>",
 					]
 				`);

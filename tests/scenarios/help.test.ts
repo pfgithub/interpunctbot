@@ -112,15 +112,12 @@ describe("help", () => {
 		`);
 	});
 
-	it('KNOWN BUG: /help on a moved command (ticket welcome) says only "moved", not where it went', async () => {
-		// typing `ip!ticket welcome` says to use the /ticket panel; its help page doesn't
-		expect(await slash(setup(), "ticket welcome")).toMatchInlineSnapshot(`
-			"### ticket welcome
-			Usage\\: \`/ticket welcome\`
-			moved
-			⟨select: Jump to a topic⟩
-			[‹ Back] [📣 Share]"
-		`);
+	it("/help on a moved command (ticket welcome) says where it went, as typing it does", async () => {
+		// the answer mentions /ticket once the slash commands' ids are read
+		await t.bot.waitForOutput(/slash commands: ids read/);
+		expect(await slash(setup(), "ticket welcome")).toMatchInlineSnapshot(
+			`"\`ip!ticket welcome\` has a new home. Tickets are set up in one place now: </ticket:<id>> has every setting, posts the button members press, and opens a test ticket."`,
+		);
 	});
 
 	it("/help (the overview)", async () => {
@@ -186,11 +183,16 @@ describe("help", () => {
 		`);
 	});
 
-	it("a hidden page (removed notice, debug command) has no website link", async () => {
+	it("a hidden page (a debug command's) has no website link", async () => {
 		const s = setup();
-		const reply = await text(s, "ip!help vote");
-		expect(reply).toContain("removed");
+		const reply = await text(s, "ip!help warn");
+		expect(reply).toContain("warn");
 		expect(reply).not.toContain("interpunct.info");
+	});
+
+	it("help on a removed command answers as typing it does", async () => {
+		const s = setup();
+		expect(await text(s, "ip!help vote")).toBe(await text(s, "ip!vote"));
 	});
 
 	it("{Emoji|warning} shows the warning emoji", async () => {

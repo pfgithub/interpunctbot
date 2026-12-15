@@ -274,8 +274,8 @@ export const pinbottomCommand: Command = command({
 	name: "pinbottom",
 	slash: { name: "msgs pinbottom" },
 	docs: {
+		args: { old: { hidden: true } },
 		path: "/help/channels/pinbottom",
-		usage: "pinbottom",
 		description:
 			"Keep a message at the bottom of a channel: I post it again after each new message there. Opens the list of them, to add, edit or stop one.",
 		extendedDescription:

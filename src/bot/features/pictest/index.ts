@@ -39,10 +39,9 @@ const OWNER = { runner: ["bot_owner"] } as const;
 /** how long a message or channel is watched for updates */
 const WATCH_MS = 15 * 60_000;
 
-/** Hidden help at /help/owner/pictest-<word>, for a command named "pictest <word>". */
-const docs = (name: string, usage: string, description: string) => ({
-	path: "/help/owner/" + name.replace(" ", "-"),
-	usage,
+/** `name`: the command's name, which its path is made from */
+const docs = (name: string, description: string) => ({
+	path: "/help/owner/" + name.split(" ").slice(0, 2).join("-"),
 	description,
 	examples: [],
 	hidden: true as const,
@@ -347,7 +346,6 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 		name: "pictest link",
 		docs: docs(
 			"pictest link",
-			"pictest link {Required|url}",
 			"Posts a picture by its web address, as given and without Discord's signature, and shows what Discord made of each.",
 		),
 		args: { url: arg.words({ description: "a picture's web address" }) },
@@ -384,7 +382,6 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 		name: "pictest refresh",
 		docs: docs(
 			"pictest refresh",
-			"pictest refresh {Required|url}",
 			"Asks Discord for fresh signed links (POST /attachments/refresh-urls), for the link as given and without its signature.",
 		),
 		args: { url: arg.words({ description: "an attachment link" }) },
@@ -492,7 +489,6 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 		name: "pictest upload",
 		docs: docs(
 			"pictest upload",
-			"pictest upload",
 			"A button that opens a form with a file upload; what the bot gets, and three ways of posting it.",
 		),
 		args: {},
@@ -512,11 +508,13 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 
 	const flags = command({
 		name: "pictest flags",
-		docs: docs(
-			"pictest flags",
-			"pictest flags {Required|message link}",
-			"Shows a message's attachment flags and pictures now, then any Message Update on it for 15 minutes.",
-		),
+		docs: {
+			...docs(
+				"pictest flags",
+				"Shows a message's attachment flags and pictures now, then any Message Update on it for 15 minutes.",
+			),
+			args: { link: "message link" },
+		},
 		args: { link: arg.words({ description: "a message link" }) },
 		requires: OWNER,
 		run: (ctx, { link: text }) => {
@@ -554,7 +552,6 @@ export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
 	const watch = command({
 		name: "pictest watch",
 		docs: docs(
-			"pictest watch",
 			"pictest watch",
 			"For 15 minutes, shows the attachment flags of every message sent here with a file, when it's sent and at every Message Update.",
 		),

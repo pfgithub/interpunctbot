@@ -1,54 +1,79 @@
-// Docs for commands: the help page, website entry and slash description, made from the
-// command's docs as HelpData (src/docs/registry.ts addHelpDocsPage, globalCommandHelp).
-// The text is docs markup (DG, src/docs/dg.ts).
+// Docs for commands: each command as the docs registry describes it (DocsCommand: its help
+// page, website entry and slash form), and the answers built from docs pages. The text is
+// docs markup (src/docs/markup/).
 
 import type { Command } from "./command";
 import type { ArgError } from "./args";
 import type { Ctx, DocsLookup } from "./context";
-import { markupToPlain } from "../../docs/markup/plain";
 import { raw } from "./message";
 import { beforeCommand } from "./naming";
+import { ownGet } from "../../lib/safekeys";
 import { fail, type Response } from "./response";
 import {
 	docsURL,
-	type HelpData,
-	type DocsRunnerPermission,
+	type DocsArg,
+	type CommandPage,
+	type DocsCommand,
 } from "../../docs/registry";
+import { requirementsInWords } from "./requires";
 
 /** The command's help page; undefined if it has none. */
 export function docsPath(cmd: Command): string | undefined {
-	if ("page" in cmd.docs) return undefined;
+	if (!("examples" in cmd.docs)) return undefined;
 	return cmd.docs.path ?? "/help/" + cmd.name.replace(/ /g, "/");
 }
 
-/** The HelpData for this command (its docs page lists the permissions). */
-export function helpData(cmd: Command): HelpData {
-	if ("page" in cmd.docs) throw new Error(cmd.name + " has no help page");
+/** The command as the docs describe it: its names, arguments and help page. */
+export function docsCommand(cmd: Command): DocsCommand {
+	return {
+		name: cmd.name,
+		textNames: cmd.textNames,
+		slashPath: cmd.slashPath,
+		args: Object.entries(cmd.args).map(([key, a]): DocsArg => ({
+			key,
+			description: a.description,
+			required: a.option().required !== false,
+			textOnly: a.textOnly === true,
+			takesRest: a.kind === "words",
+		})),
+		page: commandPage(cmd),
+	};
+}
+
+/**
+ * The command's usage line in docs markup: its name, then each argument's placeholder,
+ * as its docs' `args` say (command.ts ArgDocs).
+ */
+function usageOf(cmd: Command): string {
+	const parts = [cmd.name];
+	const argDocs = "args" in cmd.docs ? cmd.docs.args : undefined;
+	for (const [key, a] of Object.entries(cmd.args)) {
+		const given = argDocs && ownGet(argDocs, key);
+		const spec =
+			typeof given === "string" ? { label: given } : (given ?? {});
+		if ("hidden" in spec && spec.hidden) continue;
+		const label = spec.label ?? key.replace(/_/g, " ");
+		const optional = spec.optional ?? a.option().required === false;
+		for (const l of typeof label === "string" ? [label] : label)
+			parts.push(optional ? `{Optional|${l}}` : `{Required|${l}}`);
+	}
+	return parts.join(" ");
+}
+
+/** The command's help page: its docs as written, its usage line and what it needs; undefined if it has none. */
+export function commandPage(cmd: Command): CommandPage | undefined {
+	const path = docsPath(cmd);
+	if (path === undefined || !("examples" in cmd.docs)) return undefined;
 	// the docs page describes the text command, if there is one
 	const req = cmd.textNames.length ? cmd.textRequires : cmd.requires;
-	const runner: DocsRunnerPermission[] = [];
-	for (const p of req.runner ?? []) {
-		// HelpData has no guild-wide Manage Messages; nothing shows these permissions
-		if (p === "manage_messages") continue;
-		runner.push(
-			p === "manage_messages_here" ? "manage_messages_thischannel" : p,
-		);
-	}
-	const bot = req.bot ?? [];
 	return {
-		usage: cmd.docs.usage,
-		description: cmd.docs.description,
-		extendedDescription: cmd.docs.extendedDescription,
-		examples: cmd.docs.examples,
-		...(cmd.docs.hidden && { hidden: true }),
-		...(cmd.docs.noExamples !== undefined && {
-			noExamples: cmd.docs.noExamples,
-		}),
+		path,
+		docs: cmd.docs,
+		usage: usageOf(cmd),
 		perms: {
 			fun: req.fun,
-			raw_message: req.textOnly,
-			runner,
-			bot: "perms" in bot ? bot.perms : bot,
+			textOnly: req.textOnly,
+			needs: requirementsInWords(req),
 		},
 	};
 }
@@ -96,7 +121,7 @@ export function usageErrorText(
 			? // an example is DG markup ({Atmention|member}); in a code span, as plain text
 				"\nFor example: `" +
 				beforeCommand(opts.prefix) +
-				markupToPlain(
+				docs.toPlain(
 					example.in,
 					(c) => beforeCommand(opts.prefix) + c,
 				) +

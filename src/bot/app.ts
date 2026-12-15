@@ -14,13 +14,15 @@ import { listenForMessages } from "./dispatcher";
 import { listenForInteractions } from "./interactions/listen";
 import { slashCommandList, type SlashCommandList } from "./slash-commands";
 import { syncSlashCommands } from "./slash-sync";
-import { createFramework, registerDocs } from "./framework/runtime";
+import { createFramework } from "./framework/runtime";
+import type { DocsRegistry } from "../docs/registry";
 import { createCollectors } from "./framework/collectors";
 import type { Collectors } from "./framework/events";
 import type { Framework } from "./framework/framework";
 import type { SensitivePictures } from "./framework/sensitive";
 import type { Feature } from "./framework/feature";
 import { featureList } from "./features";
+import { countAbandoned } from "./features/games";
 import { reportRestart, restartMarkerPath } from "./features/debug/restart";
 import {
 	applyAutodelete,
@@ -38,7 +40,6 @@ import {
 import { TimedEvents } from "../jobs/timed-events";
 import { runTimedEvent } from "../jobs/run-timed-event";
 import { startGameRetention } from "../jobs/retention";
-import { setRegisteredSlashCommands } from "../docs/slash-forms";
 import {
 	reportError,
 	startErrorReportRetention,
@@ -53,7 +54,7 @@ import { globalConfig, loadConfig } from "../config";
 import { statePath } from "../paths";
 import { isFirstProcess, processIndex } from "../transport/bot-process";
 import { runInBackground } from "../observability/background";
-import { markReady } from "./uptime";
+import { ReadyTime } from "./uptime";
 import { env } from "../env";
 import { logUnhandledRejections, onShutdown } from "../lib/shutdown";
 
@@ -64,6 +65,10 @@ export type Bot = Connection & {
 	collectors: Collectors;
 	timedEvents: TimedEvents;
 	framework: Framework;
+	/** the help pages and the commands they describe */
+	docs: DocsRegistry;
+	/** when the gateway was last ready */
+	readyTime: ReadyTime;
 	sensitivePictures: SensitivePictures;
 	/** What the bot registers with Discord. */
 	slashCommands: SlashCommandList;
@@ -81,6 +86,7 @@ export function createBot(
 	const connection = createConnection();
 	const { rest, guildState } = connection;
 	const collectors = createCollectors(guildState);
+	const readyTime = new ReadyTime();
 	const timedEvents = new TimedEvents((event, due) =>
 		runTimedEvent(event, due, {
 			rest,
@@ -88,22 +94,23 @@ export function createBot(
 				framework.runTimedEvent(guildId, kind, data, at),
 		}),
 	);
-	const { framework, sensitivePictures } = createFramework({
+	const { framework, docs, sensitivePictures } = createFramework({
 		rest,
 		guildState,
 		collectors,
 		timedEvents,
-		features: (opts.extendFeatures ?? ((f) => f))(featureList(connection)),
+		features: (opts.extendFeatures ?? ((f) => f))(
+			featureList({ ...connection, readyTime }),
+		),
 	});
-	// the help pages and slash forms first: the slash command descriptions use them
-	registerDocs(framework);
-	const slashCommands = slashCommandList(framework);
-	setRegisteredSlashCommands(slashCommands);
+	const slashCommands = slashCommandList(framework, docs);
 	return {
 		...connection,
 		collectors,
 		timedEvents,
 		framework,
+		docs,
+		readyTime,
 		sensitivePictures,
 		slashCommands,
 	};
@@ -154,7 +161,7 @@ export function startBot(bot: Bot): void {
 		timedEvents.start({ scheduler: isFirstProcess() });
 
 		log.info("ready");
-		markReady();
+		bot.readyTime.mark();
 		runInBackground(updateActivity(bot), "activity update");
 
 		runInBackground(
@@ -164,7 +171,7 @@ export function startBot(bot: Bot): void {
 
 		if (isFirstProcess()) {
 			startErrorReportRetention();
-			startGameRetention();
+			startGameRetention(countAbandoned);
 			startGuildDeletionSweep(guildDeletionDeps);
 		}
 	});

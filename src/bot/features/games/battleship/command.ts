@@ -7,7 +7,6 @@ export const battleshipCommand: Command = gameCommand({
 	name: "battleship",
 	docs: {
 		path: "/help/fun/battleship",
-		usage: "battleship",
 		description:
 			"Start a game of battleship against another member: sink their ships before they sink yours. The text command also answers to bs.",
 		extendedDescription:

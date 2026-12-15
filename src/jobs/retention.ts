@@ -14,21 +14,20 @@ const GAME_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 /** An element row about to be deleted: its kind and its state (JSON text). */
-export type PurgedElement = { kind: string; state: string };
-let onElementsPurged: (rows: PurgedElement[]) => void = () => {};
-/** Tells `fn` which element rows the purge deletes (the games count the unfinished). */
-export function whenElementsPurged(fn: (rows: PurgedElement[]) => void): void {
-	onElementsPurged = fn;
-}
+type PurgedElement = { kind: string; state: string };
 
-async function purgeOld(now = Date.now()): Promise<number> {
+/** `onPurged` is told which rows each batch deletes, before it does. */
+async function purgeOld(
+	onPurged: (rows: PurgedElement[]) => void,
+	now = Date.now(),
+): Promise<number> {
 	const cutoff = now - GAME_RETENTION_MS;
 	const deleted = await deleteInBatches(
 		"elements",
 		(q) => q.where("last_used", "<", cutoff),
 		{
 			before: async (ids) =>
-				onElementsPurged(
+				onPurged(
 					await db()("elements")
 						.whereIn("id", ids)
 						.select("kind", "state"),
@@ -40,11 +39,16 @@ async function purgeOld(now = Date.now()): Promise<number> {
 }
 
 let purgeTimer: NodeJS.Timeout | undefined;
-/** Purge now, then daily. The tables are shared by all bot processes: call this in one. */
-export function startGameRetention(): void {
+/**
+ * Purge now, then daily. The tables are shared by all bot processes: call this in one.
+ * `onPurged` is told which element rows the purge deletes (the games count the unfinished).
+ */
+export function startGameRetention(
+	onPurged: (rows: PurgedElement[]) => void,
+): void {
 	if (purgeTimer) return;
 	const purge = () => {
-		purgeOld()
+		purgeOld(onPurged)
 			.then((n) => {
 				if (n > 0)
 					log.info("deleted unused elements", {

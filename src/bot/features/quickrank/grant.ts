@@ -86,12 +86,16 @@ const plural = (n: number) => (n === 1 ? "" : "s");
  */
 export function rankedMessage(
 	ctx: Pick<Ctx, "guilds">,
-	guildId: string,
-	giverId: string,
-	member: GuildMember,
-	roles: { give: readonly RoleOf[]; has: readonly RoleOf[] },
-	explicit: readonly string[],
+	ranked: {
+		guildId: string;
+		giverId: string;
+		member: GuildMember;
+		roles: { give: readonly RoleOf[]; has: readonly RoleOf[] };
+		/** the roles asked for, before what they provide */
+		explicit: readonly string[];
+	},
 ): Text {
+	const { guildId, giverId, member, roles, explicit } = ranked;
 	const pings = {
 		users: [...new Set([giverId, member.user.id])],
 		roles: [],

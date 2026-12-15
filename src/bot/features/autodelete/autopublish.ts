@@ -3,14 +3,14 @@
 // removed, in the autodelete panel.
 
 import { ChannelType } from "discord-api-types/v10";
-import { arg, command, fail, raw, reply } from "../../framework";
+import { arg, callOf, command, fail, raw, reply } from "../../framework";
+import { panelCommand } from "./panel";
 import { addRule } from "./storage";
 
 const add = command({
 	name: "autopublish add",
 	text: false,
 	docs: {
-		usage: "autopublish add {Required|channel}",
 		description:
 			"Publish every new message in an announcement channel automatically. {Interpunct} publishes each new message in the channel to the servers that follow it; messages someone already published are skipped. The rule shows in the {Command|autodelete} panel; stop it there with **Edit**.",
 		extendedDescription: `{Heading|Who can use it}
@@ -51,7 +51,7 @@ Manage Server and Manage Messages. {Interpunct} needs Manage Messages in that ch
 		return reply(
 			raw(
 				"These types of messages will be automatically published.\n" +
-					"> To remove it, use `/autodelete`",
+					`> To remove it, use ${(await callOf(ctx, panelCommand)).markdown}`,
 			),
 		);
 	},

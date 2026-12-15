@@ -138,6 +138,8 @@ async function setup() {
 			body: () => undefined,
 			commandPath: () => undefined,
 			search: () => [],
+			toPlain: (dg: string) => dg,
+			notice: () => undefined,
 			toDiscord: (dg) => dg,
 		},
 		reportError: (...args) => reports.push(args),

@@ -160,7 +160,6 @@ describe("fun commands: pins", () => {
 				  "<@<user:member>>, **Statistics**:",
 				  "> **Servers**: N total, N on this shard. Serving about N users.",
 				  "> **Uptime**: N",
-				  "> **Shards**: ",
 				  "> **Handled in**: N",
 				]
 			`);

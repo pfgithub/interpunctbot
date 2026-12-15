@@ -1,15 +1,22 @@
 // minesweeper: a board of spoiler tags, the top-left corner uncovered. Options in any
 // order: a difficulty, a mine percentage, a size (at most 25x25), a theme, flag, group.
 
-import { arg, command, fail, none, raw } from "../../framework";
+import {
+	arg,
+	command,
+	none,
+	raw,
+	usageFail,
+	type Command,
+} from "../../framework";
 import { emoji } from "../../framework";
 
-const minesweeper = command({
+const minesweeper: Command = command({
 	name: "minesweeper",
 	slash: false,
 	docs: {
+		args: { options: { optional: true } },
 		path: "/help/fun/minesweeper",
-		usage: "minesweeper {Optional|options}",
 		description: "Post a minesweeper board made of spoiler tags.",
 		extendedDescription: `Open spoilers to uncover squares; the top-left corner is uncovered for you. By default the board is 13×15, medium, with emoji. Add any of:
 - a difficulty: easy, medium, hard, veryhard, epic or ultra
@@ -82,19 +89,13 @@ Big boards can be too long for one message and fail.`,
 		mode = mode || "emojis";
 		width = width || 13;
 		height = height || 15;
-		if (remainingWords.join(" ").trim().length > 0) {
-			const prefix = ctx.guild
-				? await ctx.guild.settings.getPrefix()
-				: "";
-			return fail(
-				raw(`Usage: \`${prefix}minesweeper [optional ${difficulties.join(
-					"|",
-				)} = medium] [optional ${modesl.join(
-					"|",
-				)} = customemojis] [optional WIDTHxHEIGHT = 10x10] [optional difficulty% = 15%]\`
-> More Info: <https://interpunct.info/minesweeper>`),
+		const unknown = remainingWords.join(" ").trim();
+		if (unknown.length > 0)
+			return await usageFail(
+				ctx,
+				minesweeper,
+				`I don't know the option ${unknown}. Options: a difficulty (${difficulties.join(", ")}), a mine percentage like 20%, a size like 10x10, a theme (${modesl.join(", ")}), flag, group.`,
 			);
-		}
 
 		const generatedBoard = badMinesweeperGenerator({
 			difficulty,

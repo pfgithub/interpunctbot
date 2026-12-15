@@ -7,16 +7,20 @@ import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
 import {
 	inServer,
 	arg,
+	callOf,
 	command,
+	type CallArgs,
+	type Command,
 	escapeNoPings,
 	fail,
 	raw,
-	renderDocs,
 	reply,
 	type GuildCtx,
 	type InServer,
 } from "../../framework";
-import { moved } from "../channels/removed";
+import { beforeCommand, code } from "../../framework/naming";
+import { callMarkdown, moved, type MovedTo } from "../channels/removed";
+import { panelCommand } from "./panel";
 import { customCommands, updateCustomCommands } from "./storage";
 import { listTexts } from "./texts";
 
@@ -29,41 +33,27 @@ const builtIn =
 
 const success = (text: string) => reply(raw(text), { tone: "success" });
 
-/**
- * Docs markup (`{Command|…}` shown as the slash or the text form) with the values
- * escaped for it.
- */
-function tagged(ctx: GuildCtx) {
-	return async (
-		strings: TemplateStringsArray,
-		...values: string[]
-	): Promise<string> => {
-		const dg = strings.reduce(
-			(out, s, i) =>
-				out +
-				s +
-				(i < values.length
-					? values[i]!.replace(/[\\{|}]/g, "\\$&")
-					: ""),
-			"",
-		);
-		return renderDocs(ctx, dg);
-	};
+/** A call to one of these commands as the reader types it (callOf), as markdown. */
+async function call(
+	ctx: GuildCtx,
+	cmd: Command,
+	args?: CallArgs,
+): Promise<string> {
+	return (await callOf(ctx, cmd, args)).markdown;
 }
 
-const REPLIES_NOW =
-	"Saved replies are added and changed in one place now: `/command` (or `command`), then **Add a reply**, or **Edit** on a reply (an empty text deletes it).";
+const REPLIES_NOW: MovedTo = async (ctx) =>
+	`Saved replies are added and changed in one place now: ${await callMarkdown(ctx, panelCommand)}, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).`;
 
 // /command is the panel (panel.ts): adding a saved reply moved there
 const add = moved("command add", REPLIES_NOW);
 
-const remove = command({
+const remove: Command = command({
 	name: "command remove",
 	slash: false,
 	text: { aliases: ["lists remove", "list remove"] },
 	docs: {
 		path: "/help/customcommands/quotes/remove",
-		usage: "command remove {Required|name}",
 		description:
 			"Remove a quote list or a panel's command (saved replies are deleted in {Command|command}).",
 		extendedDescription:
@@ -98,15 +88,15 @@ const remove = command({
 		if (typeof removed === "object")
 			return reply(
 				raw(
-					`\`${await guild.settings.getPrefix()}${removed.reply}\` is a saved reply: ${REPLIES_NOW}`,
+					`${code(beforeCommand(await guild.settings.getPrefix()) + removed.reply).markdown} is a saved reply: ${await REPLIES_NOW(ctx)}`,
 				),
 			);
 		if (removed === undefined)
 			return fail(
 				raw(
 					listTexts.removeListThatDoesNotExist(
-						await guild.settings.getPrefix(),
 						typed,
+						await call(ctx, listCommands),
 					),
 				),
 			);
@@ -114,13 +104,12 @@ const remove = command({
 	},
 });
 
-const listCommands = command({
+const listCommands: Command = command({
 	name: "lists list",
 	text: { aliases: ["list lists", "command list"] },
 	slash: false,
 	docs: {
 		path: "/help/customcommands/quotes/list",
-		usage: "lists list",
 		description: "Show the server's custom commands and quote lists.",
 		extendedDescription:
 			"Commands show the start of their text; lists show their pastebin link. Anyone can use it.",
@@ -138,7 +127,7 @@ const listCommands = command({
 			raw(
 				listTexts.listLists(
 					await customCommands(ctx.guild.id),
-					await tagged(ctx)`{Command|lists add}`,
+					await call(ctx, listsAdd),
 				),
 			),
 		);
@@ -160,7 +149,15 @@ async function addOrEditList(
 	const prefix = await guild.settings.getPrefix();
 	const [first, ...rest] = argText.split(" ");
 	const pastebinUrl = rest.join(" ").trim();
-	if (!first) return fail(raw(listTexts.noListNameProvided(prefix)));
+	const addCall = (list: string) => call(ctx, listsAdd, { list });
+	if (!first)
+		return fail(
+			raw(
+				listTexts.noListNameProvided(
+					await addCall("listname pastebin.com/NFuKYjUN"),
+				),
+			),
+		);
 	if (escapeNoPings(first) !== first)
 		return fail(raw("List name must be safe"));
 	const listName = first.toLowerCase();
@@ -179,16 +176,38 @@ async function addOrEditList(
 	});
 	if (outcome === "exists")
 		return fail(
-			raw(listTexts.listAlreadyExists(prefix, listName, pastebinUrl)),
+			raw(
+				listTexts.listAlreadyExists(listName, {
+					edit: await call(ctx, listsEdit, {
+						list: `${listName} ${pastebinUrl}`,
+					}),
+					remove: await call(ctx, remove, { name: listName }),
+				}),
+			),
 		);
 	if (outcome === "missing")
-		return fail(raw(listTexts.listDoesNotExist(listName, pastebinUrl)));
+		return fail(
+			raw(
+				listTexts.listDoesNotExist(
+					listName,
+					await addCall(`${listName} ${pastebinUrl}`),
+				),
+			),
+		);
 	if (outcome === "invalid url" || !id)
-		return fail(raw(listTexts.invalidPastebinUrl(prefix, listName)));
+		return fail(
+			raw(
+				listTexts.invalidPastebinUrl(
+					await addCall(`${listName} https://pastebin.com/NFuKYjUN`),
+				),
+			),
+		);
+	// the list is a custom command: typed after the prefix, never a slash command
+	const typed = code(beforeCommand(prefix) + listName).markdown;
 	return success(
 		mode === "add"
-			? listTexts.addSuccessful(prefix, listName, id)
-			: listTexts.editSuccessful(prefix, listName, id),
+			? listTexts.addSuccessful(listName, id, typed)
+			: listTexts.editSuccessful(listName, id, typed),
 	);
 }
 
@@ -200,12 +219,12 @@ const listArg = () =>
 		}),
 	);
 
-const listsAdd = command({
+const listsAdd: Command = command({
 	name: "lists add",
 	slash: false,
 	docs: {
+		args: { list: { label: ["name", "pastebin link"], optional: false } },
 		path: "/help/customcommands/quotes/add",
-		usage: "lists add {Required|name} {Required|pastebin link}",
 		description: "Add a quote list command from a pastebin link.",
 		extendedDescription:
 			"Separate quotes with a blank line; end a quote with \" - \" and a name to credit it. The list name can't contain markdown characters or be one of {Interpunct}'s commands. See {LinkDocs|/help/customcommands/quotes} for how members use the list.",
@@ -225,12 +244,12 @@ const listsAdd = command({
 	run: (ctx, { list }) => addOrEditList(ctx, "add", list ?? ""),
 });
 
-const listsEdit = command({
+const listsEdit: Command = command({
 	name: "lists edit",
 	slash: false,
 	docs: {
+		args: { list: { label: ["name", "pastebin link"], optional: false } },
 		path: "/help/customcommands/quotes/edit",
-		usage: "lists edit {Required|name} {Required|pastebin link}",
 		description:
 			"Point an existing quote list at a different pastebin link.",
 		extendedDescription:

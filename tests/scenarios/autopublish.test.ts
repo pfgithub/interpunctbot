@@ -195,7 +195,7 @@ describe("/autopublish", () => {
 			    },
 			    "components": [],
 			    "content": "These types of messages will be automatically published.
-			> To remove it, use \`/autodelete\`",
+			> To remove it, use </autodelete:<id>>",
 			  },
 			  "kind": "callback",
 			  "type": 4,

@@ -3,12 +3,14 @@
 
 import {
 	arg,
+	callOf,
 	command,
 	commandRef,
 	raw,
 	reply,
 	roleDisplay,
 	type Ctx,
+	type GuildCtx,
 	type Feature,
 	type GuildEmoji,
 } from "../../framework";
@@ -27,12 +29,8 @@ const roleList = (roles: readonly string[]) =>
 	roles.map((r) => `- <@&${r}>\n`).join("");
 
 /** The answer's last line: how to undo. */
-async function undoHint(ctx: Ctx, e: GuildEmoji): Promise<string> {
-	const undo = await commandRef(
-		ctx,
-		"emoji unrestrict",
-		`emoji unrestrict ${e.id}`,
-	);
+async function undoHint(ctx: GuildCtx, e: GuildEmoji): Promise<string> {
+	const undo = await callOf(ctx, unrestrict, { emoji: e.id });
 	return `> If this was a mistake, reset the restrictions for this emoji with ${undo.markdown}`;
 }
 
@@ -44,7 +42,6 @@ const restrict = command({
 	slash: false,
 	docs: {
 		path: "/help/emoji/restrict",
-		usage: "emoji restrict {Required|emoji} {Required|role}",
 		description:
 			"Let only members with a role use one of this server's emojis. Adds one role each time; run it again to add more. Members with any of the emoji's roles can use it. Undo with {Command|emoji unrestrict}.",
 		extendedDescription: `{Heading|Common problems}
@@ -93,7 +90,6 @@ const unrestrict = command({
 	slash: false,
 	docs: {
 		path: "/help/emoji/unrestrict",
-		usage: "emoji unrestrict {Required|emoji} {Optional|role}",
 		description:
 			"Remove a role from an emoji's limit, or let everyone use the emoji again. With a role, removes only that role. Without one, removes every limit and anyone can use the emoji.",
 		extendedDescription:
@@ -156,7 +152,6 @@ const inspect = command({
 	slash: false,
 	docs: {
 		path: "/help/emoji/inspect",
-		usage: "emoji inspect {Required|emoji}",
 		description:
 			"Show which roles can use an emoji, and its image link. Anyone can use it.",
 		examples: [

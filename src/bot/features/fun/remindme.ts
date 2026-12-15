@@ -57,8 +57,8 @@ const quoted = (text: string) =>
 const remindme = command({
 	name: "remindme",
 	docs: {
+		args: { when: "time", message: { optional: true } },
 		path: "/help/fun/remindme",
-		usage: "remindme {Required|time} {Optional|message}",
 		description:
 			"Get a DM from inter·punct with your message after the time you choose.",
 		extendedDescription: `It works only in a server. You can't list or cancel your reminders. The slash form works even when fun is turned off; the text form doesn't.

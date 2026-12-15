@@ -7,7 +7,6 @@ export const triviaCommand: Command = gameCommand({
 	name: "trivia",
 	docs: {
 		path: "/help/fun/trivia",
-		usage: "trivia",
 		description:
 			"Ask a multiple-choice trivia question; answer with a reaction within 20 seconds. Questions come from opentdb.com. Anyone in the channel can answer by reacting with the answer's letter; reacting again changes your answer. After 20 seconds, {Interpunct} shows the correct answer and mentions everyone who got it right, fastest first. {Interpunct} needs Add Reactions and Manage Messages in the channel.",
 		extendedDescription:

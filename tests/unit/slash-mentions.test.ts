@@ -1,5 +1,5 @@
 // src/bot/slash-mentions.ts: slash command mentions from the registered commands' ids, code
-// style without an id; and the docs markup's {SlashMention|…} (src/docs/dg.ts).
+// style without an id; and the docs markup's {SlashMention|…} (src/docs/markup/).
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -16,8 +16,10 @@ import {
 } from "../../src/docs/markup/discord";
 import { confirmMarkup } from "../../src/docs/markup/functions";
 import { markupToPlain } from "../../src/docs/markup/plain";
+import { DocsRegistry } from "../../src/docs/registry";
 
 const opts = { slash: true, prefix: "ip!", atme: "@inter·punct" };
+const docs = new DocsRegistry([], []);
 
 describe("slash command mentions", () => {
 	afterEach(() => setCommandIds([]));
@@ -76,16 +78,16 @@ describe("{SlashMention|…} in docs markup", () => {
 	afterEach(() => setCommandIds([]));
 
 	it("is a mention in Discord, code style without an id", () => {
-		expect(markupToDiscord("Use {SlashMention|purge}.", opts)).toBe(
+		expect(markupToDiscord(docs, "Use {SlashMention|purge}.", opts)).toBe(
 			"Use `/purge`.",
 		);
 		setCommandIds([{ name: "purge", id: "111" }]);
-		expect(markupToDiscord("Use {SlashMention|purge}.", opts)).toBe(
+		expect(markupToDiscord(docs, "Use {SlashMention|purge}.", opts)).toBe(
 			"Use </purge:111>.",
 		);
 		// the same in text-command help: a mention is clickable on any surface
 		expect(
-			markupToDiscord("Use {SlashMention|purge}.", {
+			markupToDiscord(docs, "Use {SlashMention|purge}.", {
 				...opts,
 				slash: false,
 			}),
@@ -94,11 +96,11 @@ describe("{SlashMention|…} in docs markup", () => {
 
 	it("is code style on the website and in plain text", () => {
 		setCommandIds([{ name: "purge", id: "111" }]);
-		expect(markupToMarkdown("Use {SlashMention|nosuchcommand}.")).toBe(
-			"Use `/nosuchcommand`.",
-		);
 		expect(
-			markupToPlain("Use {SlashMention|ticket welcome}.", (c) => c),
+			markupToMarkdown(docs, "Use {SlashMention|nosuchcommand}."),
+		).toBe("Use `/nosuchcommand`.");
+		expect(
+			markupToPlain(docs, "Use {SlashMention|ticket welcome}.", (c) => c),
 		).toBe("Use /ticket welcome.");
 	});
 

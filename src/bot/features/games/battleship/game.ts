@@ -12,6 +12,7 @@ import { GAME_KINDS, OTHER_KINDS } from "../shared/kinds";
 import { element, type Ctx, type Row } from "../../../framework";
 import { logger } from "../../../../observability/log";
 import { gameEnded } from "../../../../observability/metrics";
+import { gameName } from "../metrics";
 import { boardRender, makeBoard, type Board } from "../shared/board";
 import {
 	GAME_USAGE,
@@ -25,17 +26,19 @@ import {
 	type GameUpdate,
 } from "../shared/button-games";
 import {
-	canceledView,
-	lobbyPress,
-	lobbyView,
-	rematch,
-	withRematch,
-	type Lobby,
+	finishedRows,
 	joining,
+	over,
 	seatOf,
+	stagePress,
+	stageView,
+	unsupported,
 	type Joining,
+	type Lobby,
+	type Stage,
 } from "../shared/lobby";
 import {
+	DIRECTIONS,
 	FLEET,
 	SHIPS,
 	SIZE,
@@ -101,6 +104,13 @@ export type BattleshipPlayerBoardState = {
 
 const other = (seat: Seat): Seat => (seat === 0 ? 1 : 0);
 
+/** The seat of player `id`; undefined for someone else. */
+function seatIn(game: Started, id: string): Seat | undefined {
+	if (game.players[0] === id) return 0;
+	if (game.players[1] === id) return 1;
+	return undefined;
+}
+
 function seen(game: Started, seat: Seat): Seen {
 	const theirs = game.grids[other(seat)];
 	return {
@@ -144,12 +154,25 @@ export const battleshipLobby: Lobby<BattleshipState> = {
 	canceled: (_, by) => ({ phase: "canceled", by }),
 };
 
+function stageOf(state: BattleshipState): Stage<BattleshipState> {
+	if (state.phase === "joining")
+		return { is: "joining", seat: seatOf(state) };
+	if (state.phase === "canceled") return { is: "canceled", by: state.by };
+	if (state.phase !== "over") return { is: "playing" };
+	return {
+		is: "over",
+		players: state.players,
+		rematched: state.rematch === true,
+		pressed: () => ({ ...state, rematch: true }),
+	};
+}
+
 /** The public message: never where the ships are. */
 function renderGame(state: BattleshipState) {
-	if (state.phase === "joining")
-		return lobbyView(battleshipLobby, seatOf(state));
-	if (state.phase === "canceled")
-		return canceledView(battleshipLobby, state.by);
+	const stage = stageOf(state);
+	// stageView draws both
+	if (state.phase === "joining" || state.phase === "canceled")
+		return stageView(battleshipLobby, stage)!;
 	const [a, b] = state.players;
 	const lines = ["**Battleship**"];
 	if (state.phase === "over") {
@@ -182,10 +205,7 @@ function renderGame(state: BattleshipState) {
 				: [btn("give_up", "Give Up", "deny")]),
 		],
 	];
-	return board(
-		lines.join("\n"),
-		state.phase === "over" && !state.rematch ? withRematch(rows) : rows,
-	);
+	return board(lines.join("\n"), finishedRows(stage, rows));
 }
 
 export const battleship: Game<BattleshipState> = element<
@@ -201,69 +221,51 @@ export const battleship: Game<BattleshipState> = element<
 	async update(state, name, ctx): Promise<GameUpdate<BattleshipState>> {
 		const by = ctx.user.id;
 		if (name === "rules") return hidden(RULES);
-		if (state.phase === "joining")
-			return (
-				(await lobbyPress(
-					battleship,
-					battleshipLobby,
-					state,
-					seatOf(state),
-					name,
-					ctx,
-				)) ?? err("Error! Unsupported " + name)
-			);
-		if (state.phase === "canceled")
-			return err("This game was not started.");
-		if (name === "rematch" && state.phase === "over" && !state.rematch)
-			return await rematch(
-				battleship,
-				battleshipLobby,
-				state.players,
-				{ ...state, rematch: true },
-				ctx,
-			);
-		const seat = state.players.indexOf(by);
-		if (seat === -1) return err("You're not in this game");
+		const shared = await stagePress(ctx, {
+			game: battleship,
+			lobby: battleshipLobby,
+			state,
+			stage: stageOf(state),
+			name,
+		});
+		if (shared) return shared;
+		if (state.phase === "joining" || state.phase === "canceled")
+			return over();
+		const seat = seatIn(state, by);
+		if (seat === undefined) return err("You're not in this game");
 		if (name === "board")
 			return {
 				response: await battleshipPlayerBoard.create(
 					ctx,
 					{
 						game: ctx.element!.id,
-						seat: seat as Seat,
+						seat,
 						view: state.phase === "playing" ? "theirs" : "mine",
 						crosshair: {},
-						seen: seen(state, seat as Seat),
+						seen: seen(state, seat),
 					},
 					{ visibility: "private" },
 				),
 			};
 		if (name === "give_up") {
-			if (state.phase === "over") return err("The game is over.");
+			if (state.phase === "over") return over();
 			return {
 				state: {
 					...state,
 					phase: "over",
 					winner: {
-						seat: other(seat as Seat),
+						seat: other(seat),
 						reason: "Other player gave up",
 						gaveUp: true,
 					},
 				},
 			};
 		}
-		return err("Error! Unsupported " + name);
+		return unsupported(name);
 	},
 });
 
 // ---------------------------------------------------------------- a player's board
-
-const DIRECTIONS = [
-	[-1, 0, "←"],
-	[0, 1, "↓"],
-	[0, -1, "↑"],
-	[1, 0, "→"],
-] as const;
 
 /** The grid with its letters and numbers, in the colours of the board setup. */
 function drawGrid(s: BattleshipPlayerBoardState): string {
@@ -517,6 +519,17 @@ async function editGameMessage(
 		.catch((e: unknown) => log.warn("editing the game failed", { err: e }));
 }
 
+/**
+ * The game a board belongs to, once started. The row's kind is checked first: battleship
+ * stores only BattleshipState, and only a started game has players.
+ */
+function startedOf(state: unknown): Started | undefined {
+	if (typeof state !== "object" || state == null) return undefined;
+	if (!("players" in state) || !Array.isArray(state.players))
+		return undefined;
+	return state as Started;
+}
+
 /** how often a board press tries its move on a game row that keeps changing under it */
 const MOVE_ATTEMPTS = 3;
 
@@ -541,8 +554,8 @@ export const battleshipPlayerBoard: Game<BattleshipPlayerBoardState> = element<
 			const row = await ctx.elements.load(s.game);
 			if (!row || row.kind !== battleship.kind)
 				return err("This game no longer exists.");
-			const game = row.state as BattleshipState;
-			if (!("players" in game)) return err("This game no longer exists.");
+			const game = startedOf(row.state);
+			if (!game) return err("This game no longer exists.");
 			if (ctx.user.id !== game.players[s.seat])
 				return err("This isn't your board.");
 			const changed = move(structuredClone(game), s, name);
@@ -565,7 +578,7 @@ export const battleshipPlayerBoard: Game<BattleshipPlayerBoardState> = element<
 			// a game that ends from a board (the last ship sunk); Give Up is counted with
 			// the game's own presses (metrics.ts)
 			if (changed.phase === "over" && game.phase !== "over")
-				gameEnded("battleship", "won", row.stage + 1);
+				gameEnded(gameName(battleship.kind), "won", row.stage + 1);
 			await editGameMessage(ctx, {
 				id: s.game,
 				stage: row.stage + 1,

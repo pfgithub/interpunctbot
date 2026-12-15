@@ -12,7 +12,7 @@ export {
 	readAsked,
 } from "./asking";
 export type { ChannelArg, Choice, EmojiArg, RoleArg, UserArg } from "./args";
-export { command, slashGroup } from "./command";
+export { command, notice, slashGroup } from "./command";
 export type { Command, CommandDocs } from "./command";
 export type { Install, Localizations } from "./command";
 export { inServer } from "./context";
@@ -28,6 +28,7 @@ export { embed } from "./embed";
 export type { Embed } from "./embed";
 export { docsError, docsURL, docsUsage, renderDocs } from "./docs";
 export { commandRef } from "./naming";
+export { callOf, usageFail, type CallArgs } from "./calls";
 export { element, onlyFor } from "./elements";
 export type { Element, Update } from "./elements";
 export { UserError } from "./errors";

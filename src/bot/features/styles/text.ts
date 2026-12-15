@@ -8,11 +8,10 @@ import {
 	none,
 	raw,
 	slashMention,
-	type GuildCtx,
 	type Text,
 } from "../../framework";
 import { RULES_EMOJI } from "../games/shared/button-games";
-import { LOADING, label, markers, send, type Topic } from "./common";
+import { LOADING, label, markers, send, someRole, type Topic } from "./common";
 
 /** A message of the label and then the sample's markdown (trusted: it's this file's). */
 const sample = (head: Text, markdown: string) =>
@@ -93,15 +92,6 @@ const FORMATS: [string, string][] = [
 	["F", "long date and time"],
 	["R", "relative"],
 ];
-
-/** A role to mention: the server's highest role other than @everyone, if it has one. */
-function someRole(ctx: GuildCtx): string | undefined {
-	const guild = ctx.guild.id; // the command requires a server
-	return ctx.guilds
-		.roles(guild)
-		.filter((r) => r.id !== guild)
-		.sort((a, b) => b.position - a.position)[0]?.id;
-}
 
 export const mentionsTopic: Topic = {
 	summary:

@@ -3,6 +3,7 @@
 
 import {
 	arg,
+	callOf,
 	command,
 	docsUsage,
 	escapeNoPings,
@@ -10,12 +11,11 @@ import {
 	none,
 	raw,
 	reply,
+	type Command,
 	type Ctx,
-	type Requires,
 } from "../../framework";
+import { fun } from "./requires";
 import { emoji } from "../../framework";
-
-const fun: Requires = { fun: true };
 
 /** The server's prefix, or none in DMs (where commands work without one). */
 const prefixOf = async (ctx: Ctx) =>
@@ -23,14 +23,13 @@ const prefixOf = async (ctx: Ctx) =>
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** A joke: a fake "command not found" that points to the other name. */
-function notFound(name: string, other: string) {
+/** A joke: a fake "command not found" that points to the other one. */
+function notFound(name: string, other: string, otherCommand: () => Command) {
 	return command({
 		name,
 		slash: false,
 		docs: {
 			path: "/help/fun/" + name,
-			usage: name,
 			description: "Ask for a list of commands (it's a joke).",
 			examples: [
 				{
@@ -44,21 +43,21 @@ function notFound(name: string, other: string) {
 		run: async (ctx) =>
 			fail(
 				raw(
-					`Command \`${name}\` not found, type \`${await prefixOf(ctx)}${other}\` for a list of commands.`,
+					`Command \`${name}\` not found, type ${(await callOf(ctx, otherCommand())).markdown} for a list of commands.`,
 				),
 			),
 	});
 }
 
-export const botdev = notFound("botdev", "notdev");
-export const notdev = notFound("notdev", "botdev");
+export const botdev: Command = notFound("botdev", "notdev", () => notdev);
+export const notdev: Command = notFound("notdev", "botdev", () => botdev);
 
 export const load = command({
 	name: "load",
 	slash: false,
 	docs: {
+		args: { text: { label: "message", optional: true } },
 		path: "/help/fun/load",
-		usage: "load {Optional|message}",
 		description:
 			"Show a fake loading message for about 30 seconds, then your message.",
 		extendedDescription:
@@ -107,7 +106,6 @@ export const play = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/play",
-		usage: "play {Required|song}",
 		description: "Show a fake music player for the song you name.",
 		extendedDescription:
 			"It doesn't play anything. To play games, see {LinkDocs|/help/games}.",
@@ -138,7 +136,6 @@ export const acceptAll = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/accept-all",
-		usage: "accept all",
 		description: "Accept all cookies, in a manner of speaking.",
 		examples: [
 			{
@@ -168,8 +165,8 @@ export const vdb = command({
 	name: "vdb",
 	slash: false,
 	docs: {
+		args: { typed: { label: "command", optional: true } },
 		path: "/help/fun/vdb",
-		usage: "vdb {Optional|command}",
 		description: "Run a command in a pretend debugger.",
 		examples: [],
 	},
@@ -211,7 +208,6 @@ export const cube = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/cube",
-		usage: "cube",
 		description:
 			"Post a picture of a cube, with a link to the cube tutorial.",
 		examples: [
@@ -239,7 +235,6 @@ export const snek = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/snek",
-		usage: "snek",
 		description: "Post a snake.",
 		examples: [{ in: "snek", out: "two snake emoji" }],
 	},
