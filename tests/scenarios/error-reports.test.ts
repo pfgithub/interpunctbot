@@ -1,11 +1,12 @@
+// Error reports (src/observability/report-error.ts): deduplicated per guild by
+// fingerprint, ids-only context, purged after ~30 days, and never any message
+// content.
+
 import { describe, expect, it, vi } from "vitest";
 import { storedDeleteRule } from "../harness/autodelete";
 import { useBot } from "../harness/bot";
 import { sleep } from "../harness/helpers";
 
-// Error reports (src/observability/report-error.ts): deduplicated per guild by
-// fingerprint, ids-only context, purged after ~30 days, and never any message
-// content.
 const DAY = 24 * 60 * 60 * 1000;
 
 describe("error reports", () => {
