@@ -379,23 +379,47 @@ export const messagesCommand: Command = command({
 
 // ---------------------------------------------------------------- Edit message
 
-/** `template` as a pattern: {Mention} and {Name} are what it was filled with. */
-function templatePattern(template: string): RegExp {
-	const seen = new Set<string>();
-	const source = template
-		.split(/(\{Mention\}|\{Name\})/)
-		.map((part) => {
-			if (part !== "{Mention}" && part !== "{Name}")
-				return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-			const name = part === "{Mention}" ? "mention" : "name";
-			if (seen.has(name)) return `\\k<${name}>`;
-			seen.add(name);
-			return part === "{Mention}"
-				? "(?<mention><@!?\\d+>)"
-				: "(?<name>[^]*?)";
-		})
-		.join("");
-	return new RegExp(`^${source}$`);
+/**
+ * What {Mention} and {Name} were in `text`, if it is `template` filled in ({Mention} a user
+ * mention, {Name} any text, each the same wherever it repeats); undefined if it isn't.
+ * Matched part by part, not as a pattern made from the template (stored text): the first
+ * {Name} is the one free choice, tried shortest first.
+ */
+function matchTemplate(
+	template: string,
+	text: string,
+): { mention?: string; name?: string } | undefined {
+	// literals at even indexes, placeholders at odd ones
+	const parts = template.split(/(\{Mention\}|\{Name\})/);
+	const go = (
+		i: number,
+		at: number,
+		found: { mention?: string; name?: string },
+	): { mention?: string; name?: string } | undefined => {
+		const literal = parts[i]!;
+		if (!text.startsWith(literal, at)) return undefined;
+		at += literal.length;
+		if (i === parts.length - 1)
+			return at === text.length ? found : undefined;
+		const placeholder = parts[i + 1];
+		const known = placeholder === "{Mention}" ? found.mention : found.name;
+		if (known !== undefined)
+			return text.startsWith(known, at)
+				? go(i + 2, at + known.length, found)
+				: undefined;
+		if (placeholder === "{Mention}") {
+			const mention = /^<@!?\d+>/.exec(text.slice(at))?.[0];
+			return mention === undefined
+				? undefined
+				: go(i + 2, at + mention.length, { ...found, mention });
+		}
+		for (let end = at; end <= text.length; end++) {
+			const r = go(i + 2, end, { ...found, name: text.slice(at, end) });
+			if (r) return r;
+		}
+		return undefined;
+	};
+	return go(0, 0, {});
 }
 
 /** The text a posted message shows: a layout's texts one per line, else its content. */
@@ -424,15 +448,16 @@ async function postedMemberMessage(
 	for (const w of WHICH) {
 		const side = await loadSide(ctx, guildId, w);
 		if (!side.message || side.channel !== m.channelId) continue;
-		const found = templatePattern(
+		const found = matchTemplate(
 			side.design ? designGist(side.design) : side.message,
-		).exec(text);
+			text,
+		);
 		if (found)
 			return {
 				w,
 				side,
-				mention: found.groups?.mention ?? "",
-				name: found.groups?.name ?? "",
+				mention: found.mention ?? "",
+				name: found.name ?? "",
 			};
 	}
 	return undefined;
