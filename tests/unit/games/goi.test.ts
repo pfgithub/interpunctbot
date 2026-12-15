@@ -51,6 +51,7 @@ describe("goi", () => {
 		);
 		expect(missingLevels(parseGoiData(raw))).toEqual([
 			"sliderake.up → boxes",
+			"furnicouch.up → furnihouse",
 		]);
 	});
 });
