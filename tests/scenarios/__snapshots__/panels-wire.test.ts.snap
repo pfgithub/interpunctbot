@@ -1,300 +1,98 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`panels on the wire > role buttons > a preview's role buttons say why their role can't be given; UNSUPPORTED says so 1`] = `
-[
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "content": "<:error:0> You do not have permission to give people <@&<role:high>>. You must have permission to Manage Roles and your highest role must be higher than the role you are trying to give.",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "content": "<:error:0> I do not have permission to give people <@&<role:high>>. I must have permission to Manage Roles and my highest role must be higher than the role I am trying to give.",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "content": "<:error:0> Role <@&1234567890123456> does not exist on this server.",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "content": "<:error:0> This button doesn't do anything yet.",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-]
+- route="POST /interactions callback"
+  body: type=4
+    data:
+      content="<:error:0> You do not have permission to give people <@&<role:high>>. You must have permission to Manage Roles and your highest role must be higher than the role you are trying to give."
+      allowed_mentions={"parse":[]}
+      flags=64
+- route="POST /interactions callback"
+  body: type=4
+    data:
+      content="<:error:0> I do not have permission to give people <@&<role:high>>. I must have permission to Manage Roles and my highest role must be higher than the role I am trying to give."
+      allowed_mentions={"parse":[]}
+      flags=64
+- route="POST /interactions callback"
+  body: type=4
+    data: content="<:error:0> Role <@&1234567890123456> does not exist on this server." allowed_mentions={"parse":[]} flags=64
+- route="POST /interactions callback"
+  body: type=4
+    data: content="<:error:0> This button doesn't do anything yet." allowed_mentions={"parse":[]} flags=64
 `;
 
 exports[`panels on the wire > role buttons > a role button whose sender left, or that the bot can't give, says why 1`] = `
-[
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "content": "<:error:0> I can't give <@&<role:cool>>: I need Manage Roles, and my highest role must be above it.",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "content": "<:error:0> This button can't give <@&<role:cool>> any more: the member who posted it has left the server.",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-]
+- route="POST /interactions callback"
+  body: type=4
+    data:
+      content="<:error:0> I can't give <@&<role:cool>>: I need Manage Roles, and my highest role must be above it."
+      allowed_mentions={"parse":[]}
+      flags=64
+- route="POST /interactions callback"
+  body: type=4
+    data:
+      content="<:error:0> This button can't give <@&<role:cool>> any more: the member who posted it has left the server."
+      allowed_mentions={"parse":[]}
+      flags=64
 `;
 
 exports[`panels on the wire > role buttons > giving and taking away a role the bot can't give 1`] = `
-[
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "content": "<:error:0> There was an error giving you the role <@&<role:high>>",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "content": "<:error:0> There was an error removing the role <@&<role:high>>",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-]
+- route="POST /interactions callback"
+  body: type=4
+    data: content="<:error:0> There was an error giving you the role <@&<role:high>>" allowed_mentions={"parse":[]} flags=64
+- route="POST /interactions callback"
+  body: type=4
+    data: content="<:error:0> There was an error removing the role <@&<role:high>>" allowed_mentions={"parse":[]} flags=64
 `;
 
 exports[`panels on the wire > role buttons > giving and taking away a role the bot can't give 2`] = `
-[
-  "/guilds/<guild:test guild>/members/<user:alice>/roles/<role:high>",
-  "/guilds/<guild:test guild>/members/<user:bob>/roles/<role:high>",
-]
+- "/guilds/<guild:test guild>/members/<user:alice>/roles/<role:high>"
+- "/guilds/<guild:test guild>/members/<user:bob>/roles/<role:high>"
 `;
 
 exports[`panels on the wire > role buttons > old confirmation buttons have expired 1`] = `
-[
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "components": [],
-        "content": "This confirmation is no longer valid",
-      },
-      "type": 7,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "components": [],
-        "content": "This confirmation is no longer valid",
-      },
-      "type": 7,
-    },
-    "route": "POST /interactions callback",
-  },
-]
+- route="POST /interactions callback"
+  body: type=7
+    data: content="This confirmation is no longer valid" allowed_mentions={"parse":[]} components=[]
+- route="POST /interactions callback"
+  body: type=7
+    data: content="This confirmation is no longer valid" allowed_mentions={"parse":[]} components=[]
 `;
 
 exports[`panels on the wire > slash forms > /panel for the owner and for a member; /button and /give (gone) 1`] = `
-[
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "components": [
-          {
-            "components": [
-              {
-                "content": "## 🔘 A message with buttons
--# Members press a role's button to get it, and again to take it off.",
-                "type": 10,
-              },
-              {
-                "content": "-# No text yet: **Write the text** puts a line above the buttons.",
-                "type": 10,
-              },
-            ],
-            "type": 17,
-          },
-          {
-            "components": [
-              {
-                "custom_id": "PANEL_BUILD:0:t",
-                "emoji": {
-                  "name": "✏️",
-                },
-                "label": "Write the text",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANEL_BUILD:0:l",
-                "disabled": false,
-                "emoji": {
-                  "name": "🔗",
-                },
-                "label": "Add a link",
-                "style": 2,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "components": [
-              {
-                "custom_id": "PANEL_BUILD:0:r",
-                "max_values": 20,
-                "min_values": 1,
-                "placeholder": "Add role buttons",
-                "type": 6,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "components": [
-              {
-                "channel_types": [
-                  0,
-                  5,
-                ],
-                "custom_id": "PANEL_BUILD:0:h",
-                "default_values": [
-                  {
-                    "id": "<channel:general>",
-                    "type": "channel",
-                  },
-                ],
-                "max_values": 1,
-                "min_values": 1,
-                "placeholder": "Post in",
-                "type": 8,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "components": [
-              {
-                "custom_id": "PANEL_BUILD:0:s",
-                "disabled": true,
-                "label": "Post",
-                "style": 1,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "flags": 32832,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "content": "<:error:0> You need the **Manage Server** permission to use </panel:<id>>.",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "content": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "content": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-]
+- route="POST /interactions callback"
+  body: type=4
+    data: allowed_mentions={"parse":[]} flags=32832
+      Container
+        TextDisplay content="## 🔘 A message with buttons\\n-# Members press a role's button to get it, and again to take it off."
+        TextDisplay content="-# No text yet: **Write the text** puts a line above the buttons."
+      ActionRow
+        Button style=Secondary custom_id="PANEL_BUILD:0:t" label="Write the text" emoji={"name":"✏️"}
+        Button style=Secondary custom_id="PANEL_BUILD:0:l" label="Add a link" emoji={"name":"🔗"} disabled=false
+      ActionRow
+        RoleSelect custom_id="PANEL_BUILD:0:r" placeholder="Add role buttons" min_values=1 max_values=20
+      ActionRow
+        ChannelSelect custom_id="PANEL_BUILD:0:h" placeholder="Post in" min_values=1 max_values=1 channel_types=[0,5]
+          default_values:
+            - id="<channel:general>" type="channel"
+      ActionRow
+        Button style=Primary custom_id="PANEL_BUILD:0:s" label="Post" disabled=true
+- route="POST /interactions callback"
+  body: type=4
+    data:
+      content="<:error:0> You need the **Manage Server** permission to use </panel:<id>>."
+      allowed_mentions={"parse":[]}
+      flags=64
+- route="POST /interactions callback"
+  body: type=4
+    data:
+      content="<:error:0> This command no longer exists. To see the commands, use </help:<id>>."
+      allowed_mentions={"parse":[]}
+      flags=64
+- route="POST /interactions callback"
+  body: type=4
+    data:
+      content="<:error:0> This command no longer exists. To see the commands, use </help:<id>>."
+      allowed_mentions={"parse":[]}
+      flags=64
 `;

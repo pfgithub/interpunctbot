@@ -12,10 +12,17 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 import { rowsOf as layoutRows } from "../harness/layout";
-import { elementButton as gameButton, wireSince } from "../harness/wire";
+import {
+	elementButton as gameButton,
+	wireSince,
+	compactSnapshots,
+} from "../harness/wire";
 
 type Button = { custom_id?: string; label?: string; disabled?: boolean };
 type Row = { components: Button[] };
+
+// one line per component: reviewable wire snapshots (harness/wire.ts compactJson)
+expect.addSnapshotSerializer(compactSnapshots);
 
 describe("games on the wire", () => {
 	const t = useBot();

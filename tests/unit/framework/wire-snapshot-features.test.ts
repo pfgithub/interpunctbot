@@ -3,6 +3,7 @@
 // channels handlers create. The file snapshot pins it byte for byte, like
 // wire-snapshot.test.ts does for autodelete and the test feature.
 
+import { compactJson } from "../../harness/wire";
 import { fakeRuntime } from "./fwharness";
 import * as d from "discord-api-types/v10";
 import { describe, expect, it, vi } from "vitest";
@@ -314,12 +315,16 @@ describe("what the framework sends for settings, autoban and tickets", () => {
 		});
 
 		await expect(
-			JSON.stringify(
-				log,
-				// permission bits in channel overwrites
-				(_k, v: unknown) => (typeof v === "bigint" ? `${v}n` : v),
-				"\t",
-			).replace(/this code: `[0-9a-z]+`/g, "this code: `CODE`") + "\n",
-		).toMatchFileSnapshot("__snapshots__/wire-features.json");
+			compactJson(
+				JSON.parse(
+					JSON.stringify(
+						log,
+						// permission bits in channel overwrites
+						(_k, v: unknown) =>
+							typeof v === "bigint" ? `${v}n` : v,
+					),
+				),
+			).replace(/this code: `[0-9a-z]+`/g, "this code: `CODE`"),
+		).toMatchFileSnapshot("__snapshots__/wire-features.txt");
 	});
 });

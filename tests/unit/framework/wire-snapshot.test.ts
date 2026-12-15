@@ -3,6 +3,7 @@
 // the messages handlers send. The file snapshot pins it byte for byte, so a change to the
 // message model can't change what existing commands, routes and elements send.
 
+import { compactJson } from "../../harness/wire";
 import { fakeRuntime } from "./fwharness";
 import * as d from "discord-api-types/v10";
 import { describe, expect, it, vi } from "vitest";
@@ -429,10 +430,10 @@ describe("what the framework sends", () => {
 
 		await expect(
 			// error codes are random
-			JSON.stringify(log, null, "\t").replace(
+			compactJson(log).replace(
 				/this code: `[0-9a-z]+`/g,
 				"this code: `CODE`",
-			) + "\n",
-		).toMatchFileSnapshot("__snapshots__/wire.json");
+			),
+		).toMatchFileSnapshot("__snapshots__/wire.txt");
 	});
 });
