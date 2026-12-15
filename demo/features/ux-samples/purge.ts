@@ -3,7 +3,8 @@
 // becomes the result; Cancel and an expired confirmation say nothing was deleted. Only the
 // member who asked can answer. The confirmation is private on slash and public on text.
 
-import { snowflakeTime } from "../../../src/lib/snowflake";
+import { byAge } from "../../../src/bot/features/channels/purge";
+import { plural } from "../../../src/lib/text";
 import {
 	askedBy,
 	checkAnswer,
@@ -25,14 +26,10 @@ import {
 import { commandRef } from "../../../src/bot/framework/naming";
 import { emoji } from "../../../src/bot/framework";
 
-const DAY = 24 * 60 * 60 * 1000;
-/** Discord refuses bulk deletes of messages older than 14 days; 13 leaves a margin */
-const BULK_MAX_AGE = 13 * DAY;
-
 const runner: InServer = { guild: true, runner: ["manage_messages_here"] };
 
-const plural = (n: number, one: string, many: string) =>
-	`${n} ${n === 1 ? one : many}`;
+/** "1 message", "2 messages" */
+const countOf = (n: number, word: string) => `${n} ${plural(n, word)}`;
 
 /** Why the member or the bot can't delete messages here; undefined if both can. */
 async function refused(ctx: Ctx): Promise<Text | undefined> {
@@ -57,7 +54,7 @@ async function run(
 				: md`Give the number of messages to delete, from 1 to 100. For example: ${usage} with ${raw("`count: 25`")}`,
 		);
 	}
-	const messages = plural(count, "message", "messages");
+	const messages = countOf(count, "message");
 	const asked = askedBy(ctx);
 	return reply(
 		confirmation({
@@ -107,19 +104,14 @@ async function purge(ctx: Ctx, count: number): Promise<Text> {
 		.slice(0, count);
 	const toDelete = latest.filter((m) => !m.pinned);
 	const kept = latest.length - toDelete.length;
-	const oldest = ctx.now() - BULK_MAX_AGE;
-	const recent = toDelete.filter((m) => snowflakeTime(m.id) > oldest);
+	const { recent, old } = byAge(toDelete, ctx.now());
 	await ctx.discord.deleteMessages(
 		channel,
 		recent.map((m) => m.id),
 	);
-	// Discord deletes older ones only one at a time
-	for (const old of toDelete.filter((m) => snowflakeTime(m.id) <= oldest))
-		await ctx.discord.deleteMessages(channel, [old.id]);
-	const keptText = kept
-		? ` Kept ${plural(kept, "pinned message", "pinned messages")}.`
-		: "";
-	return md`${raw(emoji("success"))} Deleted ${plural(toDelete.length, "message", "messages")} in this channel.${raw(keptText)}`;
+	for (const m of old) await ctx.discord.deleteMessages(channel, [m.id]);
+	const keptText = kept ? ` Kept ${countOf(kept, "pinned message")}.` : "";
+	return md`${raw(emoji("success"))} Deleted ${countOf(toDelete.length, "message")} in this channel.${raw(keptText)}`;
 }
 
 /** `purge` with the sample's confirmation; its name, arguments and docs stay. */

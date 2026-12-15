@@ -25,6 +25,21 @@ const DAY = 24 * 60 * 60 * 1000;
 const BULK_MAX_AGE = 13 * DAY;
 const PROGRESS_EVERY = 3000;
 
+/**
+ * `messages` split by what Discord allows: the `recent` ones can go in one bulk delete,
+ * the `old` ones (past BULK_MAX_AGE at `now`) only one at a time.
+ */
+export function byAge<M extends { id: string }>(
+	messages: readonly M[],
+	now: number,
+): { recent: M[]; old: M[] } {
+	const oldest = now - BULK_MAX_AGE;
+	return {
+		recent: messages.filter((m) => snowflakeTime(m.id) > oldest),
+		old: messages.filter((m) => snowflakeTime(m.id) <= oldest),
+	};
+}
+
 async function countError(
 	ctx: Ctx,
 	count: number,
@@ -56,9 +71,7 @@ async function run(ctx: Ctx, { count }: { count: number }): Promise<Response> {
 		channel,
 		message(`Deleting ${toDelete.length} messages...`),
 	);
-	const oldest = ctx.now() - BULK_MAX_AGE;
-	const recent = toDelete.filter((m) => snowflakeTime(m.id) > oldest);
-	const old = toDelete.filter((m) => snowflakeTime(m.id) <= oldest);
+	const { recent, old } = byAge(toDelete, ctx.now());
 	await ctx.discord.deleteMessages(
 		channel,
 		recent.map((m) => m.id),
