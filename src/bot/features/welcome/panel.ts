@@ -12,7 +12,7 @@
 // Edit message (Apps → interpunct) on a posted welcome or goodbye message opens the same
 // form, and changes that message too.
 
-import { fillMember } from "./fill";
+import { fillMember } from "../../framework/fill-member";
 import { backToSettings } from "../settings/back";
 import { ChannelType } from "discord-api-types/v10";
 import {

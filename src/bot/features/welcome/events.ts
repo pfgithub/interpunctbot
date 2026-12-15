@@ -14,7 +14,7 @@ import {
 	type BackgroundCtx,
 	type GuildLookup,
 } from "../../framework";
-import { fillMember } from "./fill";
+import { fillMember } from "../../framework/fill-member";
 import { loadMemberMessage, type MemberMessage, type Which } from "./storage";
 import { shownName } from "../../../lib/shown-name";
 import type { ChannelId, GuildId } from "../../../lib/snowflake";
