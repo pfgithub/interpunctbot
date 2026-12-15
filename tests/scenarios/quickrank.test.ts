@@ -568,6 +568,18 @@ describe("quickrank / rank", () => {
 				`);
 		});
 
+		it("KNOWN BUG: rank sub--5 reads -5 minutes, and gives every time rank", async () => {
+			const s = setup();
+			await deliver(s, {
+				times: [
+					[10, s.sub10],
+					[15, s.sub15],
+				],
+			});
+			await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub--5`);
+			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10", "SUB-15"]);
+		});
+
 		it("rank: a time rule stored with > gives nothing", async () => {
 			const s = setup();
 			// the old `quickrank add time` refused >, but rules stored before it did stay
