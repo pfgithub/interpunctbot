@@ -4,7 +4,12 @@
 
 import { promises as fs } from "fs";
 import path from "path";
-import { NOT_FOUND_PAGE, type DocsRegistry } from "./registry";
+import type { APIApplicationCommandOption } from "discord-api-types/v10";
+import {
+	NOT_FOUND_PAGE,
+	type DocsRegistry,
+	type RegisteredPage,
+} from "./registry";
 import type { SlashCommandList } from "../bot/slash-commands";
 import { helpDrift } from "./drift";
 import { markupToMarkdown } from "./markup/discord";
@@ -50,11 +55,17 @@ export async function generateSite(
 
 	// hidden pages (owner and debug commands) are only for help
 	// in Discord: a link to one from a page that is generated is a broken link
-	const paths = [...docs.pages()]
+	const sitePagesIn = [...docs.pages()]
 		.filter((page) => page.path !== NOT_FOUND_PAGE && !page.hidden)
-		.map((page) => page.path)
-		.sort();
-	const pages = sitePages(site, docs, paths, recordedSite, slashCommands);
+		.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+	const paths = sitePagesIn.map((page) => page.path);
+	const pages = sitePages(
+		site,
+		docs,
+		sitePagesIn,
+		recordedSite,
+		slashCommands,
+	);
 	if (site.missingPages.size)
 		throw new Error(
 			"sitegen: links to missing docs pages: " +
@@ -89,18 +100,18 @@ async function readRecordedSite(generatedDir: string): Promise<HelpSite> {
 	}
 }
 
-/** Every generated page: each docs page at `paths`, then the slash command reference. */
+/** Every generated page: each of `docsPages`, then the slash command reference. */
 function sitePages(
 	site: SiteMarkup,
 	docs: DocsRegistry,
-	paths: string[],
+	docsPages: RegisteredPage[],
 	recordedSite: HelpSite,
 	slashCommands: SlashCommandList,
 ): Page[] {
+	const paths = docsPages.map((page) => page.path);
 	const pages: Page[] = [];
-	for (const docsPath of paths) {
-		// one of the pages
-		const page = docs.page(docsPath)!;
+	for (const page of docsPages) {
+		const docsPath = page.path;
 		const cmd = docs.commandAt(docsPath);
 		const title = site.plainTitle(page.summaries.title);
 		const description = site.plainTitle(page.summaries.description);
@@ -144,7 +155,7 @@ async function writePages(contentDir: string, pages: Page[]): Promise<void> {
 			frontmatter({
 				title: p.title,
 				description: p.description,
-				extra: `path: ${JSON.stringify(p.path)}\n`,
+				path: p.path,
 			}) +
 			hardBreaks(
 				tightLists(finishText(p.body).replace(/\n{3,}/g, "\n\n")),
@@ -292,12 +303,12 @@ function checkSlashDescriptions(slashCommands: SlashCommandList): void {
 	const markup: string[] = [];
 	const checkSlash = (
 		where: string,
-		node: { description?: string; options?: unknown[]; name?: string },
+		node: SlashCommandList[string] | APIApplicationCommandOption,
 	) => {
 		if (node.description?.includes("{"))
 			markup.push(where + ": " + node.description);
-		for (const o of (node.options ?? []) as (typeof node)[])
-			checkSlash(where + " " + o.name, o);
+		const options = "options" in node ? (node.options ?? []) : [];
+		for (const o of options) checkSlash(where + " " + o.name, o);
 	};
 	for (const [name, cmd] of Object.entries(slashCommands))
 		checkSlash("/" + name, cmd);

@@ -72,10 +72,11 @@ export type Page = {
 export function frontmatter(p: {
 	title: string;
 	description: string;
-	extra?: string;
+	path?: string;
 }): string {
 	const y = (s: string) => JSON.stringify(s);
-	return `---\ntitle: ${y(p.title)}\ndescription: ${y(p.description)}\n${p.extra ?? ""}---\n\n${GENERATED}\n\n`;
+	const path = p.path === undefined ? "" : `path: ${y(p.path)}\n`;
+	return `---\ntitle: ${y(p.title)}\ndescription: ${y(p.description)}\n${path}---\n\n${GENERATED}\n\n`;
 }
 
 export function commandSitePage(
