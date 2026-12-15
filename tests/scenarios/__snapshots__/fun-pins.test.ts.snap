@@ -122,6 +122,40 @@ exports[`fun commands: pins > award pads by the member's server nickname, or the
 ]
 `;
 
+exports[`fun commands: pins > cube / snek / botdev / play / accept all 1`] = `
+[
+  "<@<user:member>>, https://i.imgur.com/HXoUOPN.png
+
+> For more info on making cubes, ip!tutorial cube",
+]
+`;
+
+exports[`fun commands: pins > cube / snek / botdev / play / accept all 2`] = `
+[
+  "<@<user:member>>, <:snakehead:0> <:donotridesnake:0>",
+]
+`;
+
+exports[`fun commands: pins > cube / snek / botdev / play / accept all 3`] = `
+[
+  "<@<user:member>>, <:error:0> Command \`botdev\` not found, type \`ip!notdev\` for a list of commands.",
+]
+`;
+
+exports[`fun commands: pins > cube / snek / botdev / play / accept all 4`] = `
+[
+  "Now playing: never gonna give you up
+󠀀󠀀󠀀0:01━━━━━━●─────── 0:02
+󠀀󠀀󠀀⇆ㅤㅤㅤ◁ㅤㅤ❚❚ㅤㅤ▷ㅤㅤㅤ↻",
+]
+`;
+
+exports[`fun commands: pins > cube / snek / botdev / play / accept all 5`] = `
+[
+  "<@<user:member>>, <:success:0> You made the right choice!",
+]
+`;
+
 exports[`fun commands: pins > eval knows a few inputs 1`] = `
 {
   "\`1 + 1\`": [

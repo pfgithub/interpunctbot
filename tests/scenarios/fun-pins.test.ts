@@ -1,13 +1,12 @@
-// The fun commands' replies beyond fun.test.ts: argument errors, DMs, fun turned off,
-// what each raw send allows to ping, and the joke commands' fixed answers.
+// The fun commands' replies: their answers, argument errors, DMs, fun turned off, what
+// each raw send allows to ping, and the joke commands' fixed answers.
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
+import { ROUTES, sleep, str } from "../harness/helpers";
 import { textOf } from "../harness/layout";
 
-const POST_MSG = "POST /channels/:channel_id/messages";
 const EPHEMERAL = 1 << 6;
-const str = (name: string, value: string) => ({ type: 3, name, value });
 const stableTimes = (s: string) =>
 	s.replace(/<t:\d+(:\w)?>/g, (_m, f) => `<t:TIME${f ?? ""}>`);
 
@@ -42,12 +41,13 @@ describe("fun commands: pins", () => {
 		const start = t.discord.mark();
 		t.discord.userSends(channel, user, cmd);
 		await t.discord.waitForBotMessage(channel, { after: start });
-		await new Promise((r) => setTimeout(r, settle));
+		await sleep(settle);
 		return t.discord
 			.callsSince(
 				start,
 				(c) =>
-					c.route === POST_MSG && c.params.channel_id === channel.id,
+					c.route === ROUTES.postMessage &&
+					c.params.channel_id === channel.id,
 			)
 			.map((c) => t.discord.redact(c.body));
 	}
@@ -595,5 +595,64 @@ describe("fun commands: pins", () => {
 		])
 			pages[page] = await run(s.general, s.member, "ip!help " + page);
 		expect(pages).toMatchSnapshot();
+	});
+	it("tiny / small", async () => {
+		const s = await setup();
+		expect(await run(s.general, s.member, "ip!tiny Hello World"))
+			.toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, ᴴᵉˡˡᵒ ᵂᵒʳˡᵈ",
+				]
+			`);
+		expect(await run(s.general, s.member, "ip!small Hello World"))
+			.toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, Hᴇʟʟᴏ Wᴏʀʟᴅ",
+				]
+			`);
+	});
+
+	it("award", async () => {
+		const s = await setup();
+		expect(
+			await run(
+				s.general,
+				s.member,
+				`ip!award <@${s.owner.id}> best owner`,
+			),
+		).toMatchInlineSnapshot(`
+			[
+			  "<@<user:member>>, 
+			**=============== 🏅 =================**
+			                         Congratulations <@<user:owner>>,
+			               You have been granted the award:
+			                                 **best owner**
+			            for all your dedication and hard work!
+			**===================================**",
+			]
+		`);
+	});
+
+	it("color", async () => {
+		const s = await setup();
+		expect(await run(s.general, s.member, "ip!color #ff8800"))
+			.toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, Color #ff8800: https://dummyimage.com/300x300/%23ff8800/fff&text=%23ff8800",
+				]
+			`);
+	});
+
+	it("cube / snek / botdev / play / accept all", async () => {
+		const s = await setup();
+		expect(await run(s.general, s.member, "ip!cube")).toMatchSnapshot();
+		expect(await run(s.general, s.member, "ip!snek")).toMatchSnapshot();
+		expect(await run(s.general, s.member, "ip!botdev")).toMatchSnapshot();
+		expect(
+			await run(s.general, s.member, "ip!play never gonna give you up"),
+		).toMatchSnapshot();
+		expect(
+			await run(s.general, s.member, "ip!accept all"),
+		).toMatchSnapshot();
 	});
 });
