@@ -1,10 +1,9 @@
-// Buttons on posted messages (src/bot/features/panels/buttons.ts and the games' elements):
-// unknown and inert custom_ids, a tic tac toe game played through, GRANTROLE role buttons,
-// and the old panel commands' notices.
+// Buttons on posted messages (src/bot/features/panels/buttons.ts): unknown and inert
+// custom_ids, GRANTROLE role buttons, and the old panel commands' notices. The games'
+// buttons are in button-games.test.ts.
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { savedGame } from "../harness/games";
 import { rowsOf, textOf } from "../harness/layout";
 import {
 	Perm,
@@ -12,8 +11,6 @@ import {
 	type FakeMessage,
 	type FakeUser,
 } from "../harness/fake-discord";
-
-const EPHEMERAL = 1 << 6;
 
 type Row = {
 	type: 1;
@@ -27,24 +24,6 @@ type Row = {
 	}[];
 };
 
-/** All buttons in a component tree, flattened. */
-function buttons(rows: Row[]) {
-	return rows.flatMap((r) => r.components);
-}
-/**
- * custom_id of the button whose id ends with `|<name>` (element ids are
- * `#n#E|<kind>|<id>|<stage>|<name>`).
- */
-function idFor(rows: Row[], name: string): string {
-	const b = buttons(rows).find((c) => c.custom_id?.endsWith("|" + name));
-	if (!b)
-		throw new Error(
-			`no button "${name}" in: ${buttons(rows)
-				.map((c) => c.custom_id ?? c.label)
-				.join(", ")}`,
-		);
-	return b.custom_id!;
-}
 /** Labels per row, for readable snapshots. */
 function layout(rows: Row[]): string[] {
 	return rows.map((r) =>
@@ -149,187 +128,6 @@ describe("buttons & panels", () => {
 				  "Full Help",
 				]
 			`);
-		});
-	});
-
-	// ---------------------------------------------------------------- tic tac toe
-
-	describe("tic tac toe", () => {
-		async function start(s: ReturnType<typeof setup>) {
-			t.discord.deliverGuild(s.guild);
-			const { msg, rows, call } = await command(
-				s.general,
-				s.alice,
-				"ip!tictactoe",
-			);
-			return { msg, rows, call };
-		}
-
-		it("start → join → play to a win", async () => {
-			const s = setup();
-			const g = await start(s);
-			expect(t.discord.redact(textOf(g.call.body))).toMatchInlineSnapshot(
-				`
-				"### Tic Tac Toe
-				<@<user:alice>> wants to play. Anyone can join.
-				-# Get three in a row."
-			`,
-			);
-			expect(layout(g.rows)).toMatchInlineSnapshot(`
-				[
-				  "Join | Cancel",
-				]
-			`);
-
-			let { r } = await click(g.msg, s.bob, idFor(g.rows, "join"));
-			expect(r.type).toBe(7);
-			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-				`"It's your turn <@<user:alice>>, You are X"`,
-			);
-			let rows = rowsOf(r.data) as Row[];
-			expect(layout(rows)).toMatchInlineSnapshot(`
-				[
-				  "· | · | ·",
-				  "· | · | ·",
-				  "· | · | ·",
-				  "Give Up",
-				]
-			`);
-
-			// X = alice, O = bob. alice takes the top row.
-			const moves: [FakeUser, string][] = [
-				[s.alice, "T,0,0"],
-				[s.bob, "T,0,1"],
-				[s.alice, "T,1,0"],
-				[s.bob, "T,1,1"],
-				[s.alice, "T,2,0"],
-			];
-			for (const [who, tile] of moves) {
-				({ r } = await click(g.msg, who, idFor(rows, tile)));
-				expect(r.type).toBe(7);
-				rows = rowsOf(r.data);
-			}
-			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-				`"<@<user:alice>> won! (Three in a row). Players: X <@<user:alice>>, O <@<user:bob>>"`,
-			);
-			expect(layout(rows)).toMatchInlineSnapshot(`
-				[
-				  "X | X | X",
-				  "O | O | ·",
-				  "· | · | · | Rematch",
-				]
-			`);
-
-			// the game is stored in the elements table
-			const game = await savedGame(t.bot, rows);
-			expect(game.kind).toBe("TTT");
-			expect(game.state.mode).toBe("won");
-		});
-
-		it("clicking an old (stale) button", async () => {
-			const s = setup();
-			const g = await start(s);
-			// carol's client still shows the lobby
-			const lobby = t.discord.olderRender(g.msg);
-			await click(g.msg, s.bob, idFor(g.rows, "join"));
-			// g.rows are stage-0 buttons; the game is at stage 1 now: the press only
-			// redraws the game as it is
-			const { r } = await click(lobby, s.carol, idFor(g.rows, "join"));
-			expect(r.type).toBe(7);
-			expect(t.discord.redact(textOf(r.data))).toBe(
-				"It's your turn <@<user:alice>>, You are X",
-			);
-			expect(rowsOf(r.data)[0]!.components[0]!.custom_id).toMatch(
-				/^#0#E\|TTT\|[0-9a-z]+\|1\|/,
-			);
-		});
-
-		it("the other player clicking out of turn is told it's not their turn", async () => {
-			const s = setup();
-			const g = await start(s);
-			const { r: joined } = await click(
-				g.msg,
-				s.bob,
-				idFor(g.rows, "join"),
-			);
-			const { r } = await click(
-				g.msg,
-				s.bob,
-				idFor(rowsOf(joined.data), "T,1,1"),
-			);
-			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-				`"<:error:0> It's not your turn."`,
-			);
-			expect(r.data.flags).toBe(EPHEMERAL);
-		});
-
-		it("someone outside the game clicking a tile", async () => {
-			const s = setup();
-			const g = await start(s);
-			const { r: joined } = await click(
-				g.msg,
-				s.bob,
-				idFor(g.rows, "join"),
-			);
-			const { r } = await click(
-				g.msg,
-				s.carol,
-				idFor(rowsOf(joined.data), "T,1,1"),
-			);
-			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-				`"<:error:0> You're not in this game."`,
-			);
-		});
-
-		it("joining your own game offers 'play against yourself'", async () => {
-			const s = setup();
-			const g = await start(s);
-			const { r } = await click(g.msg, s.alice, idFor(g.rows, "join"));
-			expect(r.type).toBe(4);
-			// a private layout: ephemeral and components v2
-			expect(r.data.flags).toBe(EPHEMERAL | (1 << 15));
-			expect(textOf(r.data)).toBe("You are already in the game.");
-			expect(layout(rowsOf(r.data) as Row[])).toEqual([
-				"Play against yourself",
-			]);
-		});
-
-		it("only the starter can cancel", async () => {
-			const s = setup();
-			const g = await start(s);
-			const { r: denied } = await click(
-				g.msg,
-				s.bob,
-				idFor(g.rows, "end"),
-			);
-			expect(t.discord.redact(textOf(denied.data))).toMatchInlineSnapshot(
-				`"<:error:0> Only <@<user:alice>> can cancel."`,
-			);
-			const { r } = await click(g.msg, s.alice, idFor(g.rows, "end"));
-			expect(r.type).toBe(7);
-			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
-				"### Tic Tac Toe
-				Canceled by <@<user:alice>>."
-			`);
-			expect(rowsOf(r.data)).toEqual([]);
-		});
-
-		it("give up", async () => {
-			const s = setup();
-			const g = await start(s);
-			const { r: joined } = await click(
-				g.msg,
-				s.bob,
-				idFor(g.rows, "join"),
-			);
-			const { r } = await click(
-				g.msg,
-				s.alice,
-				idFor(rowsOf(joined.data), "give_up"),
-			);
-			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-				`"<@<user:bob>> won! (Other player gave up). Players: X <@<user:alice>>, O <@<user:bob>>"`,
-			);
 		});
 	});
 
