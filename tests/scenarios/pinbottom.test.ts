@@ -10,7 +10,7 @@ import { dbJson, useBot } from "../harness/bot";
 import { Perm, type FakeChannel } from "../harness/fake-discord";
 import { FlowSession } from "../../demo/flow/runner";
 import type { Step, World } from "../../demo/flow/format";
-import { sleep } from "../harness/conversation";
+import { sleep } from "../../src/lib/sleep";
 
 const POST_MSG = "POST /channels/:channel/messages";
 const DELETE_MSG = "DELETE /channels/:channel/messages/:message";

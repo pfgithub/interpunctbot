@@ -7,7 +7,7 @@ import { expect } from "vitest";
 import type { Step } from "../../demo/flow/format";
 import { dbJson, type BotProcess } from "./bot";
 import type { FakeDiscord, FakeMessage } from "./fake-discord";
-import { sleep } from "./conversation";
+import { sleep } from "../../src/lib/sleep";
 
 export const DELETE_ROUTE = "DELETE /channels/:channel/messages/:message";
 

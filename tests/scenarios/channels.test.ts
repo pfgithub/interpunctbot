@@ -12,7 +12,8 @@ import {
 	type FakeMessage,
 	type FakeUser,
 } from "../harness/fake-discord";
-import { sleep, postsAnswering } from "../harness/conversation";
+import { postsAnswering } from "../harness/conversation";
+import { sleep } from "../../src/lib/sleep";
 
 const POST_MSG = "POST /channels/:channel/messages";
 const DELETE_MSG = "DELETE /channels/:channel/messages/:message";

@@ -12,7 +12,7 @@ import {
 	type FakeMessage,
 	type FakeUser,
 } from "../harness/fake-discord";
-import { sleep } from "../harness/conversation";
+import { sleep } from "../../src/lib/sleep";
 
 describe("welcome / goodbye messages", () => {
 	const t = useBot();

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { quickrankSettings } from "../harness/quickrank";
 import { type FakeGuild, type FakeUser } from "../harness/fake-discord";
-import { sleep } from "../harness/conversation";
+import { sleep } from "../../src/lib/sleep";
 
 const SCALE = 60;
 const POST_MSG = "POST /channels/:channel/messages";

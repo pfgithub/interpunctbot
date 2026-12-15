@@ -320,6 +320,7 @@ export class FakeDiscord extends EventEmitter {
 			"inter·punct",
 			opts.botPermissions ?? ALL_PERMISSIONS & ~P.Administrator,
 		);
+		guild.ownBotRole = botRole;
 		guild.addMember(this.botUser, [botRole]);
 		this.guilds.set(guild.id, guild);
 		return guild;

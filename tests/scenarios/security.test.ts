@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot, dbJson } from "../harness/bot";
-import { ROUTES, botRoleOf, sleep } from "../harness/conversation";
+import { ROUTES } from "../harness/routes";
+import { sleep } from "../../src/lib/sleep";
 import {
 	Perm,
 	effectivePings,
@@ -315,7 +316,7 @@ describe("security audit", () => {
 		const roles = new Map(
 			keys.map((k) => [k, s.guild.addRole("gold " + k)]),
 		);
-		const botRole = botRoleOf(s.guild);
+		const botRole = s.guild.botRole;
 		botRole.position = 100; // above the ranks' roles, so quickrank gets to the name
 		s.guild.setRolePermissions(botRole, botRole.permissions);
 		await sleep(300);

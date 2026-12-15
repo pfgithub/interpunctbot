@@ -10,7 +10,7 @@ import {
 	type FakeRole,
 	type FakeUser,
 } from "../harness/fake-discord";
-import { sleep } from "../harness/conversation";
+import { sleep } from "../../src/lib/sleep";
 
 const PUT_ROLE = "PUT /guilds/:guild/members/:user/roles/:role";
 const GET_EMOJI = "GET /guilds/:guild/emojis/:emoji";

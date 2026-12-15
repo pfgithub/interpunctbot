@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { ALL_PERMISSIONS, Perm } from "../harness/fake-discord";
-import { sleep } from "../harness/conversation";
+import { sleep } from "../../src/lib/sleep";
 
 type Message =
 	| { message: string; channel: string }

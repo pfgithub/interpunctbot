@@ -11,7 +11,8 @@ import {
 	type TicketServer,
 	type TicketServerOptions,
 } from "../harness/tickets";
-import { sleep, replyTo } from "../harness/conversation";
+import { replyTo } from "../harness/conversation";
+import { sleep } from "../../src/lib/sleep";
 
 const CREATE_CHANNEL = "POST /guilds/:guild/channels";
 const EDIT_CHANNEL = "PATCH /channels/:channel";

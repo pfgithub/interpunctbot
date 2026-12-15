@@ -13,7 +13,8 @@ import {
 import { parseFlow, type Step, type World } from "../../demo/flow/format";
 import { runFlow } from "../../demo/flow/runner";
 import { Panel } from "../harness/panels";
-import { sleep, replyTo } from "../harness/conversation";
+import { replyTo } from "../harness/conversation";
+import { sleep } from "../../src/lib/sleep";
 
 describe("autoban", () => {
 	const t = useBot();

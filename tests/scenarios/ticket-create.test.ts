@@ -16,7 +16,7 @@ import {
 } from "../harness/fake-discord";
 import { Panel, untimed, waitForBotText } from "../harness/panels";
 import { postTicketButton } from "../harness/tickets";
-import { sleep } from "../harness/conversation";
+import { sleep } from "../../src/lib/sleep";
 
 const CREATE_CHANNEL = "POST /guilds/:guild/channels";
 const DELETE_CHANNEL = "DELETE /channels/:channel";

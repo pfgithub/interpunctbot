@@ -10,7 +10,7 @@ import { freePort, useBot } from "../harness/bot";
 import type { ReceivedEvent } from "../harness/start-bot";
 import { edgeSocketPath } from "../../src/edge/socket-path";
 import { REFUSED_HEADER } from "../../src/edge/protocol";
-import { sleep } from "../harness/conversation";
+import { sleep } from "../../src/lib/sleep";
 
 type Res = { status: number; body: any; refused?: string };
 

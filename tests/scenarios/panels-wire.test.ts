@@ -6,7 +6,8 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { botRoleOf, sleep, pressComponent } from "../harness/conversation";
+import { pressComponent } from "../harness/conversation";
+import { sleep } from "../../src/lib/sleep";
 import { Perm, type FakeMessage, type FakeUser } from "../harness/fake-discord";
 import { compactSnapshots, wireSince } from "../harness/wire";
 
@@ -19,7 +20,7 @@ describe("panels on the wire", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const botRole = botRoleOf(guild);
+		const botRole = guild.botRole;
 		botRole.position = 10;
 		const cool = guild.addRole("cool");
 		const high = guild.addRole("high");

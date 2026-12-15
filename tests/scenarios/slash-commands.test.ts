@@ -3,7 +3,8 @@ import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { storedDeleteRule } from "../harness/autodelete";
 import { useBot, dbJson } from "../harness/bot";
-import { chan, group, sleep, str, sub } from "../harness/conversation";
+import { chan, group, str, sub } from "../harness/slash-options";
+import { sleep } from "../../src/lib/sleep";
 import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
 import { rowsOf, textOf } from "../harness/layout";
 
