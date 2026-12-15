@@ -424,17 +424,15 @@ describe("ticket commands", () => {
 		);
 	});
 
-	it("KNOWN BUG: 📝 in a channel of the category that isn't a ticket claims it", async () => {
+	it("📝 in a channel of the category that isn't a ticket does nothing", async () => {
 		const s = await setup({ stored: { claiming: true } });
 		const other = s.guild.addChannel("rules", { parent_id: s.category.id });
 		const msg = t.discord.userSends(other, s.member, "the rules");
 		const start = t.discord.mark();
 		t.discord.userReacts(msg, s.owner, "📝");
-		const claimed = await t.discord.waitForBotMessage(other, {
-			after: start,
-		});
-		expect(t.discord.redact(claimed.body.content)).toBe(
-			"This ticket has been assigned to <@<user:owner>>.",
+		await sleep(800);
+		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
+			[],
 		);
 	});
 

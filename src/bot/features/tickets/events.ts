@@ -162,8 +162,8 @@ export async function onTicketReaction(
 		if (
 			r.emoji.name === "📝" &&
 			config.claiming &&
-			name !== "ticket-" + r.user_id &&
-			!name.startsWith("closing-")
+			name.startsWith("ticket-") &&
+			name !== "ticket-" + r.user_id
 		) {
 			await claimTicket(ctx, r.channel_id, config, user);
 			return true;
