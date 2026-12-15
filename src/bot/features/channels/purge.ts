@@ -16,6 +16,7 @@ import {
 	type Ctx,
 	type Response,
 } from "../../framework";
+import { plural } from "../../../lib/text";
 
 const log = logger("purge");
 
@@ -99,16 +100,14 @@ async function run(ctx: Ctx, { count }: { count: number }): Promise<Response> {
 		);
 	return reply(
 		raw(
-			`Deleted ${plural(toDelete.length, "message")} in this channel.` +
-				(skipped ? ` Kept ${plural(skipped, "pinned message")}.` : ""),
+			`Deleted ${toDelete.length} ${plural(toDelete.length, "message")} in this channel.` +
+				(skipped
+					? ` Kept ${skipped} ${plural(skipped, "pinned message")}.`
+					: ""),
 		),
 		{ tone: "success" },
 	);
 }
-
-/** "1 message", "2 messages" */
-const plural = (n: number, thing: string) =>
-	`${n} ${thing}${n === 1 ? "" : "s"}`;
 
 export const purge: Command = command({
 	name: "purge",

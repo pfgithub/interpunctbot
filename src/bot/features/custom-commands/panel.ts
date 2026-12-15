@@ -31,6 +31,7 @@ import {
 } from "../../framework";
 import { saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
+import { plural } from "../../../lib/text";
 
 type Entry =
 	| { name: string; type: "reply"; text: string; design?: Design }
@@ -257,5 +258,5 @@ export async function repliesSummary(ctx: GuildCtx): Promise<string> {
 	const n = Object.values(await loadCustomCommands(ctx.guild.id)).filter(
 		(c) => c.type === "reply",
 	).length;
-	return n ? `${n} repl${n === 1 ? "y" : "ies"}` : "None yet.";
+	return n ? `${n} ${plural(n, "reply", "replies")}` : "None yet.";
 }

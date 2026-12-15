@@ -43,3 +43,8 @@ export function ordinal(n: number): string {
 export function truncate(text: string, max: number): string {
 	return text.length > max ? text.substring(0, max - 1) + "…" : text;
 }
+
+/** `word` for 1, its plural (`word` + "s" unless given) for any other count. */
+export function plural(n: number, word: string, many = word + "s"): string {
+	return n === 1 ? word : many;
+}

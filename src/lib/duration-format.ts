@@ -1,3 +1,5 @@
+import { plural } from "./text";
+
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
@@ -58,7 +60,6 @@ function splitRest(totalMonths: number, rest: number): Parts {
 /** how many units are not zero */
 const nonZero = (p: Parts) => Object.values(p).filter((n) => n !== 0).length;
 
-const plural = (n: number, unit: string) => (n === 1 ? unit : unit + "s");
 // thousands separators ("1,000 years"); Infinity prints as "∞"
 const num = (n: number) => n.toLocaleString("en-US");
 const pad = (n: number, length: number) => num(n).padStart(length, "0");
