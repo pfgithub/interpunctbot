@@ -1,6 +1,7 @@
 // What every style sample topic (`ip!styles`, index.ts) shares: the Topic it is, the label
 // above each sample, posting in the command's channel, and a role to show.
 
+import { highestFirst } from "../../../lib/role-order";
 import {
 	md,
 	type Ctx,
@@ -34,8 +35,7 @@ export function postSample(ctx: Ctx, view: View): Promise<{ id: string }> {
 /** A role for a sample: the server's highest role other than @everyone, if it has one. */
 export function someRole(ctx: GuildCtx): string | undefined {
 	const guild = ctx.guild.id; // the command requires a server
-	return ctx.guilds
-		.roles(guild)
-		.filter((r) => r.id !== guild)
-		.sort((a, b) => b.position - a.position)[0]?.id;
+	return highestFirst(
+		ctx.guilds.roles(guild).filter((r) => r.id !== guild),
+	)[0]?.id;
 }

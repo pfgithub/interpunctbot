@@ -27,7 +27,8 @@ const TEXTS = object(
 );
 export type TicketTextKind = keyof Infer<typeof TEXTS>;
 
-const CONFIG = object(
+/** The ticket settings; also the ticket panel's stored state (panel.ts). */
+export const TICKET_CONFIG = object(
 	{},
 	{
 		/** the category the ticket channels are made in */
@@ -68,10 +69,12 @@ const CONFIG = object(
 		button: messageRef,
 	},
 );
-export type TicketConfig = Infer<typeof CONFIG>;
+export type TicketConfig = Infer<typeof TICKET_CONFIG>;
 
 /** The ticket settings of a server that hasn't set any. */
-const setting = jsonSetting("ticket", CONFIG, () => ({ dmOnClose: true }));
+const setting = jsonSetting("ticket", TICKET_CONFIG, () => ({
+	dmOnClose: true,
+}));
 
 export const loadTicketConfig = (guildId: string): Promise<TicketConfig> =>
 	setting.load(guildId);

@@ -177,13 +177,13 @@ describe("pinbottom", () => {
 		expect(t.discord.botMessagesIn(other)).toEqual([]);
 	}, 30_000);
 
-	it("a message while a copy is being posted: it's posted again once the 5 s window is over", async () => {
+	it("a message while a copy is being posted, past the window's end: posted again once that copy has landed", async () => {
 		const s = await setup(...keep("other", "rules"));
 		const other = s.channel("other");
 		// past the 5 s window (1 s at this timerScale)
 		await sleep(1200);
-		// the copy's send takes 0.3 s, well within the window
-		t.discord.latency.set({ routes: { [POST_MSG]: 300 } });
+		// the copy's send takes 1.5 s: the window ends while it's on its way
+		t.discord.latency.set({ routes: { [POST_MSG]: 1500 } });
 		const start = t.discord.mark();
 		t.discord.userSends(other, s.user("member"), "first");
 		await t.discord.waitForCall(
@@ -191,9 +191,9 @@ describe("pinbottom", () => {
 			{ after: start },
 		);
 		t.discord.userSends(other, s.user("member"), "second");
-		await sleep(3000);
+		await sleep(5000);
 		t.discord.latency.set({ routes: {} });
-		// one copy after "first", and one more after "second" (it went below that copy)
+		// one copy after "first"; the one after "second" waits for it, then replaces it
 		expect(botActivity(start, other)).toEqual([
 			"post: rules",
 			"delete",

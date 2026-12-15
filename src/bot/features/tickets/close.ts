@@ -5,6 +5,7 @@
 // default): a timed event, stored (it survives restarts) when it's a minute or more away. A
 // ticket reopened meanwhile isn't deleted.
 
+import { hasPermissions } from "../../../lib/permissions";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/duration-format";
 import { logger } from "../../../observability/log";
@@ -130,7 +131,7 @@ function mayClose(
 		closer.id,
 		closer.roles,
 	);
-	return perms !== undefined && (perms & P.ManageChannels) !== 0n;
+	return hasPermissions(perms, P.ManageChannels) === true;
 }
 
 /**

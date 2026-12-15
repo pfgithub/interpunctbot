@@ -1,6 +1,7 @@
 // Speedrun: one speedrun.com game per server (speedrun set), and its world record, a place
 // on the leaderboard, a runner's best time, and a category's rules.
 
+import { hasPermissions } from "../../../lib/permissions";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { speedrunTimeFormat } from "../../../lib/duration-format";
 import { ownGet } from "../../../lib/safekeys";
@@ -74,7 +75,7 @@ async function gameAndCategory(
 /** The bot can embed links in the channel (unknown: it tries). */
 function canEmbed(ctx: Ctx): boolean {
 	const perms = ctx.guilds.botPermissionsFor(ctx.channelId);
-	return perms === undefined || (perms & P.EmbedLinks) === P.EmbedLinks;
+	return hasPermissions(perms, P.EmbedLinks) !== false;
 }
 
 const card = (ctx: Ctx, c: Card): Response =>

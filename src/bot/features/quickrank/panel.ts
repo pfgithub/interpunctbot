@@ -50,21 +50,53 @@ import {
 import { loadEmoji } from "./emojis";
 import { loadQuickrankConfig, updateQuickrankConfig } from "./storage";
 import { plural } from "../../../lib/text";
+import {
+	arrayOf,
+	number,
+	object,
+	oneOf,
+	string,
+	type Infer,
+} from "../../../db/stored-json";
 
-type Draft = Rank & {
-	/** the rank it changes; none: a new rank (its role is still to pick) */
-	editing?: string;
+// The panel's stored state (its elements row), read through STATE: the list of ranks, or
+// a rank's page, whose draft is a new rank or a change to one (`editing`, the rank it
+// changes). Rows stored before have the same form.
+const RANK_FIELDS = {
+	role: string,
+	names: arrayOf(string),
+	gives: arrayOf(string),
 };
+const RANK_OPTIONAL = { emoji: string, time: number };
+const CHANGED_RANK = object({ ...RANK_FIELDS, editing: string }, RANK_OPTIONAL);
+/** a new rank: its role is still to pick */
+const NEW_RANK = object(RANK_FIELDS, RANK_OPTIONAL);
+const DRAFT = oneOf(CHANGED_RANK, NEW_RANK);
+type Draft = Infer<typeof DRAFT>;
+const isChange = (d: Draft): d is Infer<typeof CHANGED_RANK> => "editing" in d;
+/** The rank a draft changes; undefined for a new rank. */
+const editing = (d: Draft): string | undefined =>
+	isChange(d) ? d.editing : undefined;
 
-type Emoji = { id: string; name: string };
+const EMOJI = object({ id: string, name: string });
+type Emoji = Infer<typeof EMOJI>;
 
-type State = {
-	ranks: Rank[];
-	managerRole?: string;
-	draft?: Draft;
+const LIST_FIELDS = { ranks: arrayOf(object(RANK_FIELDS, RANK_OPTIONAL)) };
+const LIST_OPTIONAL = {
+	managerRole: string,
 	/** the server's custom emojis (their names, and the rank page's emoji menu) */
-	emojis?: Emoji[];
+	emojis: arrayOf(EMOJI),
 };
+/** a rank's page */
+const RANK_PAGE = object({ ...LIST_FIELDS, draft: DRAFT }, LIST_OPTIONAL);
+/** the list */
+const LIST = object(LIST_FIELDS, LIST_OPTIONAL);
+const STATE = oneOf(RANK_PAGE, LIST);
+type State = Infer<typeof STATE>;
+const isRankPage = (s: State): s is Infer<typeof RANK_PAGE> => "draft" in s;
+/** The draft of a rank's page; undefined on the list. */
+const draftOf = (state: State): Draft | undefined =>
+	isRankPage(state) ? state.draft : undefined;
 
 type Part = "role" | "emoji" | "time" | "gives";
 
@@ -226,6 +258,7 @@ function sentence(d: Draft, emojis: readonly Emoji[]): string {
 }
 
 function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
+	const changes = editing(d);
 	const emojis = state.emojis ?? [];
 	const times =
 		d.time === undefined || TIMES.includes(d.time)
@@ -235,21 +268,21 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 	return layout<Msg>([
 		row<Msg>(
 			button({ label: "‹ Cancel", on: { t: "cancel" } }),
-			...(d.editing === undefined
+			...(changes === undefined
 				? []
 				: [
 						button<Msg>({
 							label: "Delete this rank",
 							style: "danger",
-							on: { t: "delete", role: d.editing },
+							on: { t: "delete", role: changes },
 						}),
 					]),
 		),
 		textBlock(
 			raw(
-				d.editing === undefined
+				editing(d) === undefined
 					? "## New rank"
-					: `## Change <@&${d.editing}>`,
+					: `## Change <@&${editing(d)}>`,
 			),
 		),
 		container<Msg>({}, [
@@ -349,7 +382,7 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 		row<Msg>(
 			button({
 				label:
-					d.editing === undefined ? "Add the rank" : "Save changes",
+					editing(d) === undefined ? "Add the rank" : "Save changes",
 				style: "success",
 				disabled: !d.role,
 				on: { t: "save" },
@@ -359,9 +392,8 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 }
 
 function render(state: State, ctx: GuildCtx) {
-	return state.draft
-		? renderDraft(state.draft, state, ctx)
-		: renderList(state, ctx);
+	const d = draftOf(state);
+	return d ? renderDraft(d, state, ctx) : renderList(state, ctx);
 }
 
 // ---------------------------------------------------------------- forms
@@ -431,7 +463,7 @@ async function loadServerEmojis(
 
 async function loadPanelState(
 	ctx: GuildCtx,
-	more: Partial<State> = {},
+	more: { draft?: Draft } = {},
 ): Promise<State> {
 	const guildId = ctx.guild.id;
 	const config = await loadQuickrankConfig(guildId);
@@ -558,7 +590,7 @@ function setPart(
 			if (!role) return {};
 			const no = whyNotRankable(ctx, role);
 			if (no) return { response: warn(no) };
-			if (role !== d.editing && state.ranks.some((r) => r.role === role))
+			if (role !== editing(d) && state.ranks.some((r) => r.role === role))
 				return {
 					response: warn(
 						`<@&${role}> is a rank already: Cancel, then Edit it.`,
@@ -583,7 +615,7 @@ function setPart(
 			if (!id || id === NONE)
 				return withDraft(state, d, { emoji: undefined });
 			const taken = state.ranks.find(
-				(r) => r.emoji === id && r.role !== d.editing,
+				(r) => r.emoji === id && r.role !== editing(d),
 			);
 			if (taken)
 				return {
@@ -637,7 +669,7 @@ function setNames(ctx: GuildCtx, state: State, d: Draft): Update<State, Msg> {
 	const taken = names.find((n) =>
 		state.ranks.some(
 			(r) =>
-				r.role !== d.editing &&
+				r.role !== editing(d) &&
 				r.names.some((x) => x.toLowerCase() === n.toLowerCase()),
 		),
 	);
@@ -657,13 +689,14 @@ async function saveDraft(ctx: GuildCtx, d: Draft): Promise<Update<State, Msg>> {
 		if (no) return { response: warn(no) };
 	}
 	await updateQuickrankConfig(ctx.guild.id, (config) =>
-		saveRank(config, d, d.editing),
+		saveRank(config, d, editing(d)),
 	);
 	return { state: await loadPanelState(ctx) };
 }
 
 export const quickrankPanel = element<State, Msg, InServer>({
 	kind: "QUICKRANK",
+	state: STATE,
 	home: (ctx) => loadPanelState(ctx),
 	openedBy: { slash: "quickrank" },
 	requires: { guild: true, runner: ["manage_server"] },
@@ -704,7 +737,7 @@ export const quickrankPanel = element<State, Msg, InServer>({
 	render,
 	async update(state, msg, ctx) {
 		const guildId = ctx.guild.id;
-		const d = state.draft;
+		const d = draftOf(state);
 		switch (msg.t) {
 			case "settings":
 				return { response: await backToSettings(ctx) };

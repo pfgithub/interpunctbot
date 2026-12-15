@@ -5,6 +5,7 @@
 import {
 	command,
 	type Command,
+	type CommandDocs,
 	type Ctx,
 	type Response,
 } from "../../../framework";
@@ -14,12 +15,11 @@ import type { GameId } from "../play";
 export type GameCommand = {
 	/** its id in /play's games */
 	name: GameId;
-	docs: {
-		path: string;
-		description: string;
-		extendedDescription?: string;
-		examples: ({ in: string; out: string } | { custom: string })[];
-	};
+	/** its help page, at a path of its own (a game's text command takes no arguments) */
+	docs: Exclude<
+		CommandDocs<Record<string, never>>,
+		{ page: false } | { notice: true }
+	> & { path: string };
 	aliases?: string[];
 	/** words after the name are ignored (else they are a usage error) */
 	ignoreRest?: true;

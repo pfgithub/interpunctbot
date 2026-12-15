@@ -2,6 +2,8 @@
 // announcement once they're given. Shared by rank, reaction ranking, Give a rank and the
 // ticket's rank menu.
 
+import { highestFirst } from "../../../lib/role-order";
+import { hasPermissions } from "../../../lib/permissions";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	cantGiveRole,
@@ -44,9 +46,7 @@ export function rankerRights(
 	const isManager = hasQuickrankRole(config, user.roles);
 	if (isManager) return { isManager };
 	const perms = guilds.guildPermissions(guildId, user.id, user.roles);
-	return perms !== undefined && (perms & P.ManageRoles) === P.ManageRoles
-		? { isManager }
-		: undefined;
+	return hasPermissions(perms, P.ManageRoles) ? { isManager } : undefined;
 }
 
 /**
@@ -119,11 +119,6 @@ export async function giveRoles(
 		await ctx.discord.addRole(guildId, member.user.id, role.id, reason);
 }
 
-/** Highest first. */
-export const byPosition = <R extends { position: number }>(
-	roles: readonly R[],
-) => [...roles].sort((a, b) => b.position - a.position);
-
 /**
  * "@member, You were given the roles … by @giver", or, when they had every role, "@giver,
  * No roles were given. member already has …". It pings the giver and the member, never
@@ -150,7 +145,7 @@ export function rankAnnouncement(
 		everyone: false,
 	};
 	if (roles.give.length === 0) {
-		const had = byPosition(
+		const had = highestFirst(
 			explicit.flatMap((id) => roles.has.filter((r) => r.id === id)),
 		).map((r) => roleDisplay(ctx.guilds, guildId, r.id));
 		return new Text(
@@ -158,8 +153,8 @@ export function rankAnnouncement(
 			pings,
 		);
 	}
-	const given = byPosition(roles.give).map((r) => `<@&${r.id}>`);
-	const notGiven = byPosition(
+	const given = highestFirst(roles.give).map((r) => `<@&${r.id}>`);
+	const notGiven = highestFirst(
 		roles.has.filter((r) => explicit.includes(r.id)),
 	).map((r) => `<@&${r.id}>`);
 	return new Text(

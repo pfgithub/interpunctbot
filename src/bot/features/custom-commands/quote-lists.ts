@@ -2,6 +2,7 @@
 // downloaded each time it's used. Quotes are separated by blank lines (`single`: by line);
 // a quote ending in " - name" credits it.
 
+import { hasPermissions } from "../../../lib/permissions";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	defer,
@@ -82,7 +83,7 @@ export function runQuoteList(
 		const deleteAfter = query.quickread ? 1000 : undefined;
 
 		const perms = ctx.guilds.botPermissionsFor(ctx.channelId);
-		if (perms === undefined || (perms & P.EmbedLinks) === P.EmbedLinks)
+		if (hasPermissions(perms, P.EmbedLinks) !== false)
 			return reply(
 				{
 					text: raw("​"),

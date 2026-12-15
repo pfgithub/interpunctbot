@@ -11,9 +11,10 @@
 // the rule reads as a sentence. Rules the page can't show (publishing, inert, or only for
 // some roles' members) open a page that can only delete them.
 
+import { hasPermissions } from "../../../lib/permissions";
 import { backToSettings } from "../settings/back";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
-import type { AutodeleteRule, DeleteRule } from "./storage";
+import type { AutodeleteRule } from "./storage";
 import { botCanDeleteIn } from "./apply-rules";
 import { durationFormat } from "../../../lib/duration-format";
 import {
@@ -50,6 +51,8 @@ import {
 	type Select,
 } from "../../framework";
 import {
+	DELETE_PARTS,
+	RULE,
 	addRule,
 	loadRules,
 	removeRule,
@@ -58,21 +61,56 @@ import {
 	saveRuleDisabled,
 } from "./storage";
 import { plural } from "../../../lib/text";
+import {
+	arrayOf,
+	number,
+	object,
+	string,
+	type Infer,
+} from "../../../db/stored-json";
 
 /** A delete rule being added (no id) or changed: the page's parts. */
-type Draft = Omit<DeleteRule, "type" | "id"> & { id?: number };
+/** A rule on the rule page: a delete rule's parts, and its id once it is stored. */
+const DRAFT = object(DELETE_PARTS, { id: number });
+type Draft = Infer<typeof DRAFT>;
 
-type State = {
-	/** the rules as last read (every press reads them again) */
-	rules: AutodeleteRule[];
-	/** only the rules that delete in this channel */
-	filter?: string;
-	page: number;
-	/** the rule page, when it's open */
-	draft?: Draft;
-	/** a rule that can only be deleted here (publishing, inert, for some roles' members) */
-	other?: number;
-};
+/** As stored (the elements table): read through `readState`. */
+const STATE = object(
+	{
+		/** the rules as last read (every press reads them again) */
+		rules: arrayOf(RULE),
+		page: number,
+	},
+	{
+		/** only the rules that delete in this channel */
+		filter: string,
+		/** the rule page, when it's open */
+		draft: DRAFT,
+		/** a rule that can only be deleted here (publishing, inert, for some roles' members) */
+		other: number,
+	},
+);
+type State = Infer<typeof STATE>;
+
+/** A stored state, checked; a TypeError for one that doesn't fit (the framework then redraws from home, or refuses the press). */
+function readState(state: State): State {
+	const problems: string[] = [];
+	const checked = STATE(state, "autodelete panel", problems);
+	if (!checked) throw new TypeError(problems.join("; "));
+	return checked;
+}
+
+/** The page the panel shows: a rule being made or changed, a rule to delete, or the list. */
+type Open =
+	| { page: "draft"; draft: Draft }
+	| { page: "other"; rule: AutodeleteRule }
+	| { page: "list" };
+
+function openPage(state: State): Open {
+	if (state.draft) return { page: "draft", draft: state.draft };
+	const rule = state.rules.find((r) => r.id === state.other);
+	return rule ? { page: "other", rule } : { page: "list" };
+}
 
 type Part = "where" | "from" | "which" | "after" | "keep";
 
@@ -178,12 +216,12 @@ function cantDeleteWarning(
 		return `⚠️ I can't delete messages in ${mentionList(all, "#")}: give ${bot} **Manage Messages** there`;
 	if (!where) {
 		const g = ctx.guild.id;
-		const roles = ctx.guilds.botRoles(g);
-		const perms =
-			roles && ctx.guilds.botUserId
-				? ctx.guilds.guildPermissions(g, ctx.guilds.botUserId, roles)
-				: undefined;
-		if (perms !== undefined && (perms & P.ManageMessages) === 0n)
+		if (
+			hasPermissions(
+				ctx.guilds.botGuildPermissions(g),
+				P.ManageMessages,
+			) === false
+		)
 			return `⚠️ I can't delete messages in most channels: give ${bot} **Manage Messages**`;
 	}
 	return undefined;
@@ -484,11 +522,17 @@ function renderOther(r: AutodeleteRule, ctx: GuildCtx) {
 	]);
 }
 
-function render(state: State, ctx: GuildCtx) {
-	if (state.draft) return renderDraft(state.draft, ctx);
-	const other = state.rules.find((r) => r.id === state.other);
-	if (other) return renderOther(other, ctx);
-	return renderList(state, ctx);
+function render(stored: State, ctx: GuildCtx) {
+	const state = readState(stored);
+	const open = openPage(state);
+	switch (open.page) {
+		case "draft":
+			return renderDraft(open.draft, ctx);
+		case "other":
+			return renderOther(open.rule, ctx);
+		case "list":
+			return renderList(state, ctx);
+	}
 }
 
 // ---------------------------------------------------------------- forms
@@ -618,7 +662,8 @@ export const autodeletePanel = element<State, Msg, InServer>({
 		}
 	},
 	render,
-	async update(state, msg, ctx) {
+	async update(stored, msg, ctx) {
+		const state = readState(stored);
 		const guildId = ctx.guild.id;
 		const fresh = async (more: Partial<State> = {}): Promise<State> => ({
 			...state,

@@ -2,6 +2,7 @@
 // quiet, the way a flow step (runner.ts) and the tests decide a step is done.
 
 import type { FakeDiscord } from "../../tests/harness/fake-discord.ts";
+import { sleep } from "../../src/lib/sleep.ts";
 
 export type WaitOptions = {
 	/** how long the bot must be quiet (no REST calls, none in flight) to count as done */
@@ -11,9 +12,6 @@ export type WaitOptions = {
 	/** give up after this long */
 	maxMs?: number;
 };
-
-export const sleep = (ms: number): Promise<void> =>
-	new Promise((r) => setTimeout(r, ms));
 
 /**
  * Wait until the bot has answered what happened after `after` (a mark()) and gone quiet.

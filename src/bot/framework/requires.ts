@@ -7,6 +7,7 @@
 // guild-wide).
 
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
+import { hasPermissions } from "../../lib/permissions";
 import { ownGet } from "../../lib/safekeys";
 import type { Ctx, GuildLookup } from "./context";
 import type { Command } from "./command";
@@ -271,7 +272,7 @@ export function cantPostIn(
 	if (c.type !== (ChannelType.GuildText as number))
 		return `<#${channelId}> isn't a text channel: choose another channel`;
 	const perms = ctx.guilds.botPermissionsFor(channelId);
-	if (perms !== undefined && (perms & P.SendMessages) === 0n)
+	if (hasPermissions(perms, P.SendMessages) === false)
 		return `I can't send messages in <#${channelId}>: give me **Send Messages** there, or choose another channel`;
 	return undefined;
 }

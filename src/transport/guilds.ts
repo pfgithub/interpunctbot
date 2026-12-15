@@ -509,6 +509,13 @@ export class GuildState {
 		return perms;
 	}
 
+	/** The bot's own guild-wide permissions (no channel overwrites); undefined: unknown. */
+	botGuildPermissions(guildId: string): bigint | undefined {
+		const roles = this.botRoles(guildId);
+		if (!roles || !this.botId) return undefined;
+		return this.guildPermissions(guildId, this.botId, roles);
+	}
+
 	/** The bot's own permissions in a channel. */
 	botPermissionsFor(channelId: string): bigint | undefined {
 		const guildId = this.channelGuild(channelId);
