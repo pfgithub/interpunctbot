@@ -2,15 +2,9 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { useBot, dbJson } from "../harness/bot";
-import {
-	ALL_PERMISSIONS,
-	Perm,
-	type FakeChannel,
-	type FakeMessage,
-	type FakeUser,
-} from "../harness/fake-discord";
+import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
+import { rowsOf, textOf } from "../harness/layout";
 
-const DELETE_ROUTE = "DELETE /channels/:channel_id/messages/:message_id";
 const EPHEMERAL = 1 << 6;
 
 // option-tree helpers
@@ -81,16 +75,6 @@ describe("slash commands", () => {
 		return ix;
 	}
 
-	async function expectNotDeleted(msg: FakeMessage, waitMs: number) {
-		await new Promise((r) => setTimeout(r, waitMs));
-		expect(
-			t.discord.calls.filter(
-				(c) =>
-					c.route === DELETE_ROUTE && c.params.message_id === msg.id,
-			),
-		).toEqual([]);
-	}
-
 	// ---------------------------------------------------------------- commands shared by text and slash
 
 	describe("commands with text and slash forms", () => {
@@ -106,7 +90,7 @@ describe("slash commands", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:success:<id>> it works! This is the default webpage for this web server.",
+				    "content": "<:success:0> it works! This is the default webpage for this web server.",
 				  },
 				  "kind": "callback",
 				  "type": 4,
@@ -122,81 +106,91 @@ describe("slash commands", () => {
 			expect(["Pong!", "\\*misses\\*"]).toContain(r.data.content);
 		});
 
-		it("/help with no argument", async () => {
+		it("/help with no argument: one private panel of the categories", async () => {
 			const s = setup();
 			const r = await run(s.general, s.member, "help");
 			expect(r.type).toBe(4);
-			expect(t.discord.redact(r.data.content)).toMatchSnapshot();
+			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
+			expect(t.discord.redact(textOf(r.data))).toMatchSnapshot();
 		});
 
-		it("/help <command> shows that command's help", async () => {
+		it("/help <command> shows that command's page in one panel", async () => {
 			const s = setup();
 			const ix = t.discord.slashCommand(s.general, s.member, "help", [
 				str("command", "autodelete"),
 			]);
 			const r = await t.discord.waitForInteractionResponse(ix);
 			expect(r.type).toBe(4);
-			// longer than a message takes: the rest follows in followups, split at newlines
-			const parts = [r];
+			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
+			// the page's short part: one answer, no followups
 			await sleep(300);
-			for (;;) {
-				const next = await t.discord
-					.waitForInteractionResponse(ix, {
-						nth: parts.length,
-						timeout: 50,
-					})
-					.catch(() => undefined);
-				if (!next) break;
-				expect(next.kind).toBe("followup");
-				parts.push(next);
-			}
-			expect(parts.length).toBeGreaterThan(1);
-			for (const p of parts)
-				expect(p.data.content.length).toBeLessThanOrEqual(2000);
-			expect(
-				t.discord.redact(
-					parts.map((p) => p.data.content as string).join("\n"),
-				),
-			).toMatchSnapshot();
+			expect(t.discord.interactionResponses.get(ix.id)).toHaveLength(1);
+			expect(t.discord.redact(textOf(r.data))).toMatchSnapshot();
 		});
 
-		it("/set prefix needs Manage Server: error is ephemeral", async () => {
+		it("/settings needs Manage Server: error is ephemeral", async () => {
 			const s = setup();
-			const r = await run(s.general, s.member, "set", [
-				sub("prefix", [str("to", "!!")]),
-			]);
+			const r = await run(s.general, s.member, "settings");
 			expect(r.data.flags).toBe(EPHEMERAL);
 			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
-				`"<:error:<id>> You need permisison to \`Manage Server\` to use this command"`,
+				`"<:error:0> You need the **Manage Server** permission to use </settings:<id>>."`,
 			);
 		});
 
-		it("/set prefix works for admins once the guild has a settings row", async () => {
+		/**
+		 * /settings → General → Change, then the Prefix form, on the private panel (stored
+		 * as a message, so its buttons can be pressed).
+		 */
+		async function setPrefix(s: ReturnType<typeof setup>, prefix: string) {
+			t.discord.storeInteractionReplies = true;
+			try {
+				const ix = t.discord.slashCommand(
+					s.general,
+					s.owner,
+					"settings",
+				);
+				await t.discord.waitForInteractionResponse(ix);
+				const panel = t.discord.replyMessages.get(ix.id)!;
+				const press = async (name: string) =>
+					await t.discord.waitForInteractionResponse(
+						t.discord.clickButton(
+							panel,
+							s.owner,
+							rowsOf(panel)
+								.flatMap((r) => r.components)
+								.find(
+									(c) =>
+										c.label === name ||
+										c.custom_id?.endsWith("|" + name),
+								).custom_id,
+						),
+					);
+				await press("g"); // General's →
+				const form = await press("Change");
+				const saved = await t.discord.waitForInteractionResponse(
+					t.discord.submitLabelledModal(
+						s.general,
+						s.owner,
+						form.data.custom_id,
+						{ prefix: { type: 4, value: prefix } },
+						{ message: panel },
+					),
+				);
+				expect(saved.type).toBe(7);
+				return textOf(panel);
+			} finally {
+				t.discord.storeInteractionReplies = false;
+			}
+		}
+
+		it("/settings sets the prefix once the guild has a settings row", async () => {
 			const s = setup();
 			// any text message makes the bot create the guild's row in `guilds`
 			let start = t.discord.mark();
 			t.discord.userSends(s.general, s.member, "ip!test");
 			await t.discord.waitForBotMessage(s.general, { after: start });
 
-			const r = await run(s.general, s.owner, "set", [
-				sub("prefix", [str("to", "!!")]),
-			]);
-			expect(t.discord.redact(r)).toMatchInlineSnapshot(`
-				{
-				  "data": {
-				    "allowed_mentions": {
-				      "parse": [],
-				      "roles": [],
-				      "users": [],
-				    },
-				    "components": [],
-				    "content": "<:success:<id>> Prefix changed to !!.
-				> Try it out with \`!!test\`.",
-				  },
-				  "kind": "callback",
-				  "type": 4,
-				}
-			`);
+			expect(await setPrefix(s, "!!")).toContain("**Prefix:** `!!`");
 			start = t.discord.mark();
 			t.discord.userSends(s.general, s.member, "!!test");
 			await t.discord.waitForBotMessage(s.general, {
@@ -205,12 +199,9 @@ describe("slash commands", () => {
 			});
 		});
 
-		it("/set prefix on a guild with no settings row yet creates the row", async () => {
+		it("/settings sets the prefix on a guild with no settings row yet: it creates the row", async () => {
 			const s = setup();
-			const r = await run(s.general, s.owner, "set", [
-				sub("prefix", [str("to", "!!")]),
-			]);
-			expect(r.data.content).toMatch(/Prefix changed to !!/);
+			expect(await setPrefix(s, "!!")).toContain("**Prefix:** `!!`");
 			const rows = await t.bot.query<{ prefix: string }>(
 				"select prefix from guilds where id = ?",
 				[s.guild.id],
@@ -252,7 +243,8 @@ describe("slash commands", () => {
 				kind: "callback",
 				type: 4,
 				data: {
-					content: "× DMs not supported.",
+					content:
+						"This only works in a server. Use it in a server channel where I am.",
 					flags: EPHEMERAL,
 					allowed_mentions: { parse: [] },
 				},
@@ -277,7 +269,7 @@ describe("slash commands", () => {
 			const r = await run(hidden, s.member, "test");
 			expect(r.data).toEqual({
 				content:
-					"Commands cannot be used in this channel because I don't have permission to see it.",
+					"I can't see this channel, so I can't answer here. Give my role the **View Channel** permission in this channel's permissions, then try again.",
 				flags: EPHEMERAL,
 				allowed_mentions: { parse: [], users: [], roles: [] },
 				components: [],
@@ -297,7 +289,7 @@ describe("slash commands", () => {
 				    "allowed_mentions": {
 				      "parse": [],
 				    },
-				    "content": "<:error:<id>> Unsupported interaction / This command should not exist.",
+				    "content": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
@@ -318,8 +310,8 @@ describe("slash commands", () => {
 				},
 			});
 			const r = await t.discord.waitForInteractionResponse(ix);
-			expect(r.data.content).toBe(
-				"× Unsupported interaction / This command should not exist",
+			expect(t.discord.redact(r.data.content)).toBe(
+				"<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			);
 		});
 
@@ -344,7 +336,7 @@ describe("slash commands", () => {
 				type: 4,
 				data: {
 					content:
-						"Commands cannot be used in this channel because I don't have permission to see it.",
+						"I can't see this channel, so I can't answer here. Give my role the **View Channel** permission in this channel's permissions, then try again.",
 					flags: EPHEMERAL,
 					allowed_mentions: { parse: [] },
 				},
@@ -364,7 +356,8 @@ describe("slash commands", () => {
 				kind: "callback",
 				type: 4,
 				data: {
-					content: "× Modal expired.",
+					content:
+						"<:error:0> This form is out of date. Open it again from its button or command.",
 					flags: EPHEMERAL,
 					allowed_mentions: { parse: [] },
 				},
@@ -388,207 +381,40 @@ describe("slash commands", () => {
 	// ---------------------------------------------------------------- /autodelete
 
 	describe("/autodelete", () => {
-		it("add channel: public confirmation, then deletes messages in the channel", async () => {
+		it("opens the rules panel, privately; members without Manage Server are refused", async () => {
 			const s = setup();
-			const r = await run(s.general, s.owner, "autodelete", [
-				group("add", [
-					sub("channel", [
-						chan("channel", s.auto.id),
-						str("time", "1s"),
-					]),
-				]),
-			]);
-			expect(t.discord.redact(r)).toMatchInlineSnapshot(`
-				{
-				  "data": {
-				    "allowed_mentions": {
-				      "parse": [],
-				      "roles": [],
-				      "users": [],
-				    },
-				    "components": [],
-				    "content": "These types of messages will be automatically deleted after 1 second.
-				> To remove this rule, \`ip!autodelete remove 1\`",
-				  },
-				  "kind": "callback",
-				  "type": 4,
-				}
-			`);
-			const msg = t.discord.userSends(s.auto, s.member, "bye soon");
-			await t.discord.waitForCall(
-				(c) =>
-					c.route === DELETE_ROUTE && c.params.message_id === msg.id,
-				{ timeout: 5000 },
-			);
-			expect(msg.deleted).toBe(true);
-		});
-
-		it("add channel: refuses members without Manage Server", async () => {
-			const s = setup();
-			const r = await run(s.general, s.member, "autodelete", [
-				group("add", [
-					sub("channel", [
-						chan("channel", s.auto.id),
-						str("time", "1s"),
-					]),
-				]),
-			]);
-			expect(t.discord.redact(r)).toMatchInlineSnapshot(`
-				{
-				  "data": {
-				    "allowed_mentions": {
-				      "parse": [],
-				      "roles": [],
-				      "users": [],
-				    },
-				    "components": [],
-				    "content": "× Error: You need permisison to \`Manage Server\` to use this command",
-				    "flags": 64,
-				  },
-				  "kind": "callback",
-				  "type": 4,
-				}
-			`);
-		});
-
-		it("add channel: refuses when the bot lacks Manage Messages", async () => {
-			const s = setup({
-				botPermissions:
-					ALL_PERMISSIONS &
-					~Perm.Administrator &
-					~Perm.ManageMessages,
-			});
-			const r = await run(s.general, s.owner, "autodelete", [
-				group("add", [
-					sub("channel", [
-						chan("channel", s.auto.id),
-						str("time", "1s"),
-					]),
-				]),
-			]);
-			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
-				`"× Error: <@<user:bot>> needs permission to \`Manage Messages\` in <#<channel:auto>> to use this command."`,
+			const r = await run(s.general, s.owner, "autodelete");
+			expect(r.type).toBe(4);
+			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
+			expect(textOf(r.data)).toContain("No rules yet.");
+			const denied = await run(s.general, s.member, "autodelete");
+			expect(denied.data.flags).toBe(EPHEMERAL);
+			expect(t.discord.redact(denied.data.content)).toMatchInlineSnapshot(
+				`"<:error:0> You need the **Manage Server** permission to use </autodelete:<id>>."`,
 			);
 		});
 
-		it("add channel: invalid duration", async () => {
+		it("the old subcommands (add, list, remove) are gone", async () => {
 			const s = setup();
-			const r = await run(s.general, s.owner, "autodelete", [
-				group("add", [
-					sub("channel", [
-						chan("channel", s.auto.id),
-						str("time", "soon"),
-					]),
-				]),
-			]);
-			expect(r.data.content).toMatchInlineSnapshot(
-				`"× Error: error in argument [missing number]: missing number"`,
-			);
-			expect(r.data.flags).toBe(EPHEMERAL);
-		});
-
-		it("add prefix + list + remove", async () => {
-			const s = setup();
-			await run(s.general, s.owner, "autodelete", [
-				group("add", [
-					sub("prefix", [str("prefix", "!!"), str("time", "5m")]),
-				]),
-			]);
-			await run(s.general, s.owner, "autodelete", [
-				group("add", [
-					sub("channel", [
-						chan("channel", s.auto.id),
-						str("time", "1s"),
-					]),
-				]),
-			]);
-			const list = await run(s.general, s.owner, "autodelete", [
-				sub("list"),
-			]);
-			expect(t.discord.redact(list.data.content)).toMatchInlineSnapshot(`
-				"Autodelete Rules:
-				(Remove with /autodelete remove)
-				1 - Remove messages starting with !! after 5 minutes
-				2 - Remove messages in <#<channel:auto>> after 1 second"
-			`);
-
-			const removed = await run(s.general, s.owner, "autodelete", [
-				sub("remove", [str("rule", "2")]),
-			]);
-			expect(removed.data.content).toBe("✓ Removed rule");
-			const missing = await run(s.general, s.owner, "autodelete", [
-				sub("remove", [str("rule", "2")]),
-			]);
-			expect(missing.data.content).toMatchInlineSnapshot(
-				`"× Error: Could not find rule 2?"`,
-			);
-
-			const msg = t.discord.userSends(s.auto, s.member, "stays now");
-			await expectNotDeleted(msg, 1800);
-		});
-
-		it("replies don't ping @everyone when echoing user text", async () => {
-			const s = setup();
-			await run(s.general, s.owner, "autodelete", [
-				group("add", [
-					sub("prefix", [
-						str("prefix", "@everyone"),
-						str("time", "5m"),
-					]),
-				]),
-			]);
-			const list = await run(s.general, s.owner, "autodelete", [
-				sub("list"),
-			]);
-			expect(list.data.content).toContain("@everyone");
-			expect(list.data.allowed_mentions).toEqual({
-				parse: [],
-				users: [],
-				roles: [],
-			});
-		});
-
-		it("remove: autocomplete lists rules", async () => {
-			const s = setup();
-			await run(s.general, s.owner, "autodelete", [
-				group("add", [
-					sub("channel", [
-						chan("channel", s.auto.id),
-						str("time", "1s"),
-					]),
-				]),
-			]);
-			const ac = dispatchRaw(4, s.general, s.owner, {
-				data: {
-					id: "1",
-					name: "autodelete",
-					type: 1,
-					options: [
-						sub("remove", [
-							{ type: 3, name: "rule", value: "", focused: true },
+			for (const options of [
+				[
+					group("add", [
+						sub("channel", [
+							chan("channel", s.auto.id),
+							str("time", "1s"),
 						]),
-					],
-				},
-			});
-			const r = await t.discord.waitForInteractionResponse(ac);
-			expect(t.discord.redact(r)).toMatchInlineSnapshot(`
-				{
-				  "data": {
-				    "choices": [
-				      {
-				        "name": "1 - #auto after 1 second",
-				        "value": "1 - #auto after 1 second",
-				      },
-				    ],
-				  },
-				  "kind": "callback",
-				  "type": 8,
-				}
-			`);
+					]),
+				],
+				[sub("list")],
+				[sub("remove", [str("rule", "1")])],
+			]) {
+				const r = await run(s.general, s.owner, "autodelete", options);
+				expect(t.discord.redact(r.data.content)).toBe(
+					"<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
+				);
+			}
 		});
 	});
-
-	// ---------------------------------------------------------------- /remindme
 
 	describe("/remindme", () => {
 		it("short reminders: ephemeral confirmation, then a DM after the duration", async () => {
@@ -682,7 +508,11 @@ describe("slash commands", () => {
 				str("message", "x"),
 			]);
 			expect(r.data.content).toMatchInlineSnapshot(
-				`"× Error: error in argument [missing number]: missing number"`,
+				`
+				"<:error:0> I need a length of time here, like 10s, 5m or 1h.
+				Usage: \`/remindme when:<time> message:[message]\`
+				[Help: remindme](<https://interpunct.info/help/fun/remindme>)"
+			`,
 			);
 		});
 	});
@@ -770,7 +600,7 @@ describe("slash commands", () => {
 				{ type: 11, name: "image", value: "777" },
 			]);
 			expect(r.data.content).toMatchInlineSnapshot(
-				`"× Error: error in argument [no attachment given]: no attachment given"`,
+				`"<:error:0> No attachment given."`,
 			);
 		});
 	});
@@ -801,13 +631,30 @@ describe("slash commands", () => {
 		});
 
 		it("mentions autodelete when rules exist", async () => {
-			const s = setup();
-			await run(s.general, s.owner, "autodelete", [
-				group("add", [
-					sub("prefix", [str("prefix", "!!"), str("time", "5m")]),
-				]),
-			]);
-			const r = await run(s.general, s.member, "diagnose");
+			const guild = t.discord.createGuild();
+			const general = guild.addChannel("general");
+			const member = t.discord.makeUser("member");
+			guild.addMember(member);
+			// a prefix rule, as the autodelete panel stores it
+			await t.bot.query(
+				"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
+				[
+					guild.id,
+					JSON.stringify({
+						rules: [
+							{
+								type: "prefix",
+								prefix: "!!",
+								duration: 300_000,
+								id: 1,
+							},
+						],
+						nextID: 2,
+					}),
+				],
+			);
+			t.discord.deliverGuild(guild);
+			const r = await run(general, member, "diagnose");
 			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(`
 				"Diagnostics:
 				Server ID: \`<guild:test guild>\` (shard id 0)
