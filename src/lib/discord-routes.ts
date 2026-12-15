@@ -207,6 +207,9 @@ export const DISCORD_ROUTES = {
 	// interactions: authorized by the interaction token, not the bot token
 	"POST /interactions/:interaction/:token/callback": route<{
 		body: d.RESTPostAPIInteractionCallbackJSONBody;
+		query: d.RESTPostAPIInteractionCallbackQuery;
+		// with_response: the interaction and the reply's message; else nothing
+		result: d.RESTPostAPIInteractionCallbackWithResponseResult | undefined;
 		files: true;
 	}>({
 		for: "an interaction's initial response",
@@ -228,6 +231,9 @@ export const DISCORD_ROUTES = {
 	}),
 	"POST /webhooks/:app/:token": route<{
 		body: d.RESTPostAPIWebhookWithTokenJSONBody;
+		query: d.RESTPostAPIWebhookWithTokenQuery;
+		// wait: the message sent; else nothing
+		result: d.RESTPostAPIWebhookWithTokenWaitResult | undefined;
 		files: true;
 	}>({
 		for: "an interaction's follow-up message",

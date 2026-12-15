@@ -78,15 +78,24 @@ describe("command framework", () => {
 		return await t.discord.waitForInteractionResponse(ix);
 	}
 
-	it("KNOWN BUG: a slash reply with a picture Discord marks as sensitive isn't deleted", async () => {
+	it("a slash reply with a picture Discord marks as sensitive is deleted", async () => {
 		const s = setup();
 		t.discord.contentScan.set(FWTEST_PICTURE, 1); // explicit
 		const start = t.discord.mark();
 		await slash(s.general, s.member, ["fwtest", "picture"]);
+		const deleted = await t.discord.waitForCall(
+			(c) => c.route === "DELETE /channels/:channel/messages/:message",
+			{ after: start },
+		);
+		expect(deleted.params.channel).toBe(s.general.id);
+		// a picture Discord doesn't mark stays
+		t.discord.contentScan.set(FWTEST_PICTURE, 0);
+		const again = t.discord.mark();
+		await slash(s.general, s.member, ["fwtest", "picture"]);
 		await sleep(300);
 		expect(
 			t.discord.callsSince(
-				start,
+				again,
 				(c) =>
 					c.route === "DELETE /channels/:channel/messages/:message",
 			),
