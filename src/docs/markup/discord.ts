@@ -158,7 +158,7 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 			"[" +
 			(args[1]?.safe || arg(args, 0).safe) +
 			"](" +
-			encodeURI(arg(args, 0).safe) +
+			encodeURI(arg(args, 0).raw) +
 			")",
 		Nothing: () => "",
 	};

@@ -27,11 +27,11 @@ describe("docs rendering", () => {
 		expect(slashPlainText(docs, LONG)).toBe("A first sentence.");
 	});
 
-	it("KNOWN BUG: Markdown's {Link} encodes the escaped URL", () => {
+	it("Markdown's {Link} links to the URL as written", () => {
 		expect(
 			markupToMarkdown(docs, "{Link|https://interpunct.info/support}"),
 		).toBe(
-			"[https\\://interpunct.info/support](https%5C://interpunct.info/support)",
+			"[https\\://interpunct.info/support](https://interpunct.info/support)",
 		);
 	});
 
