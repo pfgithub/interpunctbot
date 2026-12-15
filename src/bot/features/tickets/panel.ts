@@ -59,7 +59,7 @@ import {
 import { vetStoredText } from "./stored-text";
 import { quoted, staffPingText } from "./messages";
 import { DEFAULT_DELETE_AFTER_MS } from "./close";
-import { createTicket, createTicketButton } from "./create";
+import { CATEGORY_MAX, createTicket, createTicketButton } from "./create";
 import { DISABLE_ASK, disableConfirmation, turnTicketsOff } from "./disable";
 import type { Overwrite } from "../../../transport/guilds";
 import { botLacks } from "./bot-permissions";
@@ -906,7 +906,9 @@ async function openTestTicket(ctx: GuildCtx): Promise<Update<State, Msg>> {
 		response: reply(
 			raw(
 				"problem" in opened
-					? "I couldn't open a ticket: the category is full or gone."
+					? opened.problem === "full"
+						? `I couldn't open a ticket: the category is full (Discord allows ${CATEGORY_MAX} channels in a category). Delete old tickets, or choose another category above.`
+						: "I couldn't open a ticket: the category is gone. Choose another one above."
 					: `Your test ticket: <#${opened.channel}>. Close it with its Close button.`,
 			),
 			{ visibility: "private" },

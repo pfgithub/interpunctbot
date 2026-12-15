@@ -66,7 +66,7 @@ type OpenResult =
 	{ channel: string; existing?: true } | { problem: "no category" | "full" };
 
 /** Discord allows this many channels in a category. */
-const CATEGORY_MAX = 50;
+export const CATEGORY_MAX = 50;
 
 /** Requests being handled, by guild and member. */
 const opening = new Map<string, Promise<OpenResult>>();

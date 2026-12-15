@@ -312,7 +312,7 @@ describe("tickets", () => {
 		]);
 	});
 
-	it("Open a test ticket in a full category says so", async () => {
+	it("Open a test ticket in a full category says so, and what to do", async () => {
 		const s = await setup({ stored: {} });
 		// Discord allows 50 channels in a category
 		for (let i = 0; i < 50; i++)
@@ -327,7 +327,7 @@ describe("tickets", () => {
 			.filter((r) => r.kind !== "callback" || r.type === 4)
 			.map((r) => textOf(r.data));
 		expect(said).toEqual([
-			"I couldn't open a ticket: the category is full or gone.",
+			"I couldn't open a ticket: the category is full (Discord allows 50 channels in a category). Delete old tickets, or choose another category above.",
 		]);
 	});
 
