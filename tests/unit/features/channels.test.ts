@@ -51,6 +51,18 @@ describe("purge", () => {
 		});
 	});
 
+	it("KNOWN BUG: the progress message says 1 messages", async () => {
+		const ctx = testCtx({
+			now: NOW,
+			settings: noQuestion,
+			messages: [{ id: idAt(NOW - 1000, 1), pinned: false }],
+		});
+		await purge.run(ctx, { count: 1 });
+		expect(ctx.sent.map((s) => s.msg.text?.markdown)).toEqual([
+			"Deleting 1 messages...",
+		]);
+	});
+
 	it("still replies when the progress message can't be deleted", async () => {
 		const base = testCtx({
 			now: NOW,
