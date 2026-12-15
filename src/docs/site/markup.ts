@@ -6,7 +6,7 @@ import { slashPathWords } from "../../bot/slash-mentions";
 import { slashCommandLink } from "../markup/discord";
 import { slashPlainText } from "../markup/plain";
 import { renderMarkup, type MarkupArg } from "../markup/parse";
-import { callRenderer, type Renderers } from "../markup/functions";
+import { callRenderer, isDocsEmoji, type Renderers } from "../markup/functions";
 import {
 	EMOJI,
 	GT,
@@ -120,8 +120,10 @@ export class SiteMarkup {
 			Duration: () => RQ + "duration" + RQ_END,
 			Bold: (args) => "**" + md(args, 0) + "**",
 			Code: (args) => "`" + md(args, 0) + "`",
-			// eslint-disable-next-line local/no-proto-key-lookup -- build-time docs generator; names come from the repo's docs
-			Emoji: (args) => EMOJI[raw(args, 0)] ?? "",
+			Emoji: (args) => {
+				const name = raw(args, 0);
+				return isDocsEmoji(name) ? EMOJI[name] : "";
+			},
 			Screenshot: (args) => `![screenshot](${encodeURI(raw(args, 0))})`,
 			Blockquote: (args) =>
 				"\n" +

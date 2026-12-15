@@ -3,6 +3,8 @@
 
 import type { DocsRegistry } from "../registry";
 import { slashParts, type SlashForm } from "../slash-forms";
+import type { DocsEmoji } from "../markup/functions";
+import { nullProto } from "../../lib/safekeys";
 
 // Markers that survive until the end, where they become HTML or plain text:
 // literal < and > (escaped in HTML), and the {Required|…} / {Optional|…} argument placeholders.
@@ -101,9 +103,10 @@ export function commandHtml(
 	return href ? `<a href="${escapeHtml(siteUrl(href))}">${code}</a>` : code;
 }
 
-/** What {Emoji|name} shows on the website. */
-export const EMOJI: { [key: string]: string } = {
+/** What {Emoji|name} shows on the website: sub10, a server emoji, shows nothing. */
+export const EMOJI: Record<DocsEmoji, string> = nullProto({
 	success: "✅",
 	failure: "❌",
 	warning: "⚠️",
-};
+	sub10: "",
+});

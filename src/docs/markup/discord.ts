@@ -9,7 +9,12 @@ import { docsUrl, type RegisteredPage, type DocsRegistry } from "../registry";
 import { slashMentionMarkdown, slashPathWords } from "../../bot/slash-mentions";
 import { emoji as botEmoji } from "../../bot/app-emojis";
 import { renderMarkup, type MarkupArg } from "./parse";
-import { DOCS_EMOJIS, callRenderer, type Renderers } from "./functions";
+import {
+	callRenderer,
+	isDocsEmoji,
+	type DocsEmoji,
+	type Renderers,
+} from "./functions";
 
 // Docs text has no zero-width space in "everyone" and "here": every message the bot sends
 // lists who it may ping in allowed_mentions (src/bot/framework/message.ts wireMentions),
@@ -27,17 +32,14 @@ export type DiscordOpts = {
 };
 
 /** What {Emoji|name} shows in Discord. */
-const emoji: { [key in (typeof DOCS_EMOJIS)[number]]: () => string } =
-	nullProto({
-		success: () => botEmoji("success"),
-		failure: () => botEmoji("error"),
-		warning: () => botEmoji("warning"),
-		sub10: () => "<:sub10:443555771972845568>",
-	});
+const emoji: Record<DocsEmoji, () => string> = nullProto({
+	success: () => botEmoji("success"),
+	failure: () => botEmoji("error"),
+	warning: () => botEmoji("warning"),
+	sub10: () => "<:sub10:443555771972845568>",
+});
 const emojiNamed = (name: string) =>
-	(DOCS_EMOJIS as readonly string[]).includes(name)
-		? emoji[name as (typeof DOCS_EMOJIS)[number]]()
-		: ":err_no_emoji:";
+	isDocsEmoji(name) ? emoji[name]() : ":err_no_emoji:";
 
 /** What a call to a function that doesn't exist shows (text the registry didn't confirm). */
 const unknownFunction = () => "Uh oh! " + botEmoji("error");
