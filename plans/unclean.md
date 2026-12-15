@@ -217,7 +217,6 @@ D's share (framework, docs, the bot's own files, tests/harness, tests/unit, test
 - **Tests:**
     - Throwaway databases are made four ways (start-bot, settings-storage, db-migrations, `framework/helpers.ts`).
     - The custom_id tree walk is written six times (fake-discord, its text.ts, layout.ts, panels.ts, the wire test).
-    - `messageText`/`textOf`/`bodyText` are one function under three names.
     - `tests/harness/helpers.ts` and `tests/unit/framework/helpers.ts` are grab-bag names.
     - The fake Discord's interaction responses, channels and guilds are untyped (`any`), which forces casts in the tests.
     - The fixture's `fwtest fancyfail` duplicates `fwtest fail`.

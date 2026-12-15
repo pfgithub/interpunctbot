@@ -2,10 +2,10 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { textOf } from "../harness/layout";
 import { Panel } from "../harness/panels";
 import {
 	ALL_PERMISSIONS,
-	messageText,
 	Perm,
 	snowflake,
 	type FakeChannel,
@@ -77,7 +77,7 @@ describe("channel management", () => {
 		cmd: string,
 	) {
 		return (await postsAnswering(t.discord, channel, user, cmd)).map((c) =>
-			t.discord.redact(messageText(c.body)),
+			t.discord.redact(textOf(c.body)),
 		);
 	}
 
@@ -228,7 +228,7 @@ describe("channel management", () => {
 			const answers = async (user: FakeUser) =>
 				(await confirm.press("Delete 5 messages", user))
 					.filter((r: any) => r.kind === "callback" && r.type === 4)
-					.map((r: any) => t.discord.redact(messageText(r.data)));
+					.map((r: any) => t.discord.redact(textOf(r.data)));
 			t.discord.storeInteractionReplies = true;
 			try {
 				expect(await answers(s.member)).toMatchInlineSnapshot(`

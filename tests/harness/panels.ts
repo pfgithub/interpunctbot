@@ -238,13 +238,7 @@ export class Panel {
 	}
 }
 
-/**
- * What a message body (a REST send or edit, or an interaction response's data) says: its
- * content, then the text displays of a components v2 layout, one per line (layout.ts textOf).
- */
-export const bodyText = (body: any): string => textOf(body);
-
-/** Like discord.waitForBotMessage, matching `match` against bodyText (layouts included). */
+/** Like discord.waitForBotMessage, matching `match` against textOf (layouts included). */
 export function waitForBotText(
 	discord: FakeDiscord,
 	channel: FakeChannel,
@@ -254,7 +248,7 @@ export function waitForBotText(
 		(c) =>
 			c.route === "POST /channels/:channel/messages" &&
 			c.params.channel === channel.id &&
-			(!opts.match || opts.match.test(bodyText(c.body))),
+			(!opts.match || opts.match.test(textOf(c.body))),
 		opts,
 	);
 }

@@ -5,8 +5,8 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { textOf } from "../harness/layout";
 import {
-	messageText,
 	Perm,
 	type FakeChannel,
 	type FakeMessage,
@@ -80,11 +80,11 @@ describe("welcome / goodbye messages", () => {
 		expect(updated.type).toBe(7);
 		await sleep(200);
 		return {
-			panel: t.discord.redact(messageText(panel)),
+			panel: t.discord.redact(textOf(panel)),
 			notes: t.discord.interactionResponses
 				.get(ix.id)!
 				.slice(1)
-				.map((r) => t.discord.redact(messageText(r.data ?? {}))),
+				.map((r) => t.discord.redact(textOf(r.data ?? {}))),
 		};
 	}
 
@@ -317,8 +317,7 @@ describe("welcome / goodbye messages", () => {
 		const panel = await t.discord.waitForBotMessage(config, {
 			after: start,
 		});
-		expect(t.discord.redact(messageText(panel.body)))
-			.toMatchInlineSnapshot(`
+		expect(t.discord.redact(textOf(panel.body))).toMatchInlineSnapshot(`
 			"<@<user:owner>>, 
 			👋 Welcome · <#<channel:system>>
 			-# Hi inter·punct!
@@ -429,7 +428,7 @@ describe("welcome / goodbye messages", () => {
 		const member = t.discord.makeUser("member");
 		s.guild.addMember(member);
 		const reply = await openPanel(s, member);
-		expect(t.discord.redact(messageText(reply))).toMatchInlineSnapshot(
+		expect(t.discord.redact(textOf(reply))).toMatchInlineSnapshot(
 			`"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use </msgs setup:<id>>."`,
 		);
 	});
@@ -518,7 +517,7 @@ describe("welcome / goodbye messages", () => {
 			return {
 				type: r.type,
 				flags: r.data?.flags,
-				text: t.discord.redact(messageText(r.data ?? {})),
+				text: t.discord.redact(textOf(r.data ?? {})),
 			};
 		};
 		expect(await open(s.owner)).toMatchInlineSnapshot(`

@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
+import { textOf } from "../harness/layout";
 import { ALL_PERMISSIONS, Perm, type FakeUser } from "../harness/fake-discord";
-import { bodyText, Panel, untimed, waitForBotText } from "../harness/panels";
+import { Panel, untimed, waitForBotText } from "../harness/panels";
 import {
 	postTicketButton,
 	reactForTicket,
@@ -34,7 +35,7 @@ describe("tickets", () => {
 	const warnings = (responses: any[]) =>
 		responses
 			.filter((r) => r.kind !== "callback" || r.type === 4)
-			.map((r) => t.discord.redact(bodyText(r.data)));
+			.map((r) => t.discord.redact(textOf(r.data)));
 
 	/** `user` reacts 📬 on the invitation: their ticket (tests/harness/tickets.ts). */
 	const openTicket = (s: Setup, user: FakeUser = s.member) =>
@@ -50,7 +51,7 @@ describe("tickets", () => {
 		const slash = t.discord.slashCommand(s.config, s.member, "ticket");
 		expect(
 			t.discord.redact(
-				bodyText(
+				textOf(
 					(await t.discord.waitForInteractionResponse(slash)).data,
 				),
 			),
@@ -586,7 +587,7 @@ describe("tickets", () => {
 		const closed = await t.discord.waitForBotMessage(channel, {
 			after: start,
 		});
-		expect(t.discord.redact(untimed(bodyText(closed.body)))).toBe(
+		expect(t.discord.redact(untimed(textOf(closed.body)))).toBe(
 			"🔒 Closed by <@<user:owner>>. This channel is deleted <t:…:R>.",
 		);
 		const del = await t.discord.waitForCall(
@@ -695,7 +696,7 @@ describe("tickets", () => {
 			after: start,
 			match: /^🔒 Closed/,
 		});
-		expect(untimed(bodyText(closed.body))).toBe(
+		expect(untimed(textOf(closed.body))).toBe(
 			"🔒 Closed because nothing was written in it for 1 second. This channel is deleted <t:…:R>.",
 		);
 		await t.discord.waitForCall(

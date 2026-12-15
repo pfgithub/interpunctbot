@@ -59,7 +59,6 @@ export {
 	type RecordedCall,
 	type RecordedPing,
 } from "./fake-discord/protocol.ts";
-export { messageText } from "./fake-discord/text.ts";
 
 export class FakeDiscord extends EventEmitter {
 	readonly applicationId = snowflake();

@@ -3,8 +3,9 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
+import { textOf } from "../harness/layout";
 import { Perm, shardOf, snowflake } from "../harness/fake-discord";
-import { bodyText, untimed, waitForBotText } from "../harness/panels";
+import { untimed, waitForBotText } from "../harness/panels";
 import { postTicketButton } from "../harness/tickets";
 import { sleep } from "../harness/helpers";
 
@@ -168,7 +169,7 @@ describe("tickets with two bot processes", () => {
 					(c) =>
 						c.route === POST_MSG && c.params.channel === channel.id,
 				)
-				.map((c) => untimed(bodyText(c.body))),
+				.map((c) => untimed(textOf(c.body))),
 		).toEqual([
 			"🔒 Closed because nothing was written in it for 10 minutes. This channel is deleted <t:…:R>.",
 		]);

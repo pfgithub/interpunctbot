@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { textOf } from "../harness/layout";
 import { quickrankSettings, type Ranks } from "../harness/quickrank";
-import { bodyText, Panel } from "../harness/panels";
+import { Panel } from "../harness/panels";
 import {
 	Perm,
 	type FakeGuild,
@@ -371,7 +372,7 @@ describe("quickrank / rank", () => {
 		await deliver(s, { emojis: [[emoji, s.sub10]] });
 		t.discord.refuseRoutes.set(GET_EMOJI, 1);
 		const { menu } = await messageMenu(s);
-		expect(bodyText(menu.data)).toMatch(
+		expect(textOf(menu.data)).toMatch(
 			/^<:error:0> Something went wrong on my side/,
 		);
 	});
@@ -431,7 +432,7 @@ describe("quickrank / rank", () => {
 				.callsSince(start, (c) => c.route === EDIT_MESSAGE)
 				.map((c) => c.status),
 		).toEqual([400]);
-		expect(undone.map((r) => [r.type, bodyText(r.data)])).toEqual([
+		expect(undone.map((r) => [r.type, textOf(r.data)])).toEqual([
 			[
 				4,
 				expect.stringMatching(
@@ -470,7 +471,7 @@ describe("quickrank / rank", () => {
 				.map((c) => [c.params.message, c.status]),
 		).toEqual([[announcement.id, 404]]);
 		expect(
-			undone.map((r) => [r.type, t.discord.redact(bodyText(r.data))]),
+			undone.map((r) => [r.type, t.discord.redact(textOf(r.data))]),
 		).toEqual([[7, "Took <@&<role:SUB-10>> back from <@<user:member>>."]]);
 	});
 
