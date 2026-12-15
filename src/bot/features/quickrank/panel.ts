@@ -47,11 +47,12 @@ import {
 	saveRank,
 	type Rank,
 } from "./ranks";
-import { loadEmoji } from "./emojis";
+import { emojiMarkdown, loadEmoji } from "./emojis";
 import { loadQuickrankConfig, updateQuickrankConfig } from "./storage";
 import {
 	absent,
 	arrayOf,
+	boolean,
 	number,
 	object,
 	oneOf,
@@ -78,7 +79,7 @@ const isChange = (d: Draft): d is Infer<typeof CHANGED_RANK> => "editing" in d;
 const editing = (d: Draft): string | undefined =>
 	isChange(d) ? d.editing : undefined;
 
-const EMOJI = object({ id: string, name: string });
+const EMOJI = object({ id: string, name: string }, { animated: boolean });
 type Emoji = Infer<typeof EMOJI>;
 
 const LIST_FIELDS = { ranks: arrayOf(object(RANK_FIELDS, RANK_OPTIONAL)) };
@@ -127,7 +128,7 @@ const inline = (s: string) => code(s).markdown;
 
 /** A custom emoji by its id, with its name where the panel has it. */
 const emojiText = (id: string, emojis: readonly Emoji[] = []) =>
-	`<:${emojis.find((e) => e.id === id)?.name ?? "emoji"}:${id}>`;
+	emojiMarkdown(emojis.find((e) => e.id === id) ?? { id, name: "emoji" });
 const under = (ms: number) => `under ${durationFormat(ms)}`;
 
 /** What can't work about a rank: inter·punct can't give its role, or a role it gives. */
@@ -474,7 +475,13 @@ async function loadServerEmojis(ctx: GuildCtx): Promise<Emoji[]> {
 	const found = await Promise.all(
 		ids.map(async (id) => {
 			const e = await loadEmoji(ctx, guildId, id);
-			return e ? { id: e.id, name: e.name } : undefined;
+			return e
+				? {
+						id: e.id,
+						name: e.name,
+						...(e.animated ? { animated: true } : {}),
+					}
+				: undefined;
 		}),
 	);
 	return found.flatMap((e) => (e ? [e] : []));

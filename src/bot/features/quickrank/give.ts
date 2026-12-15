@@ -43,7 +43,7 @@ import {
 	type InServer,
 	type Response,
 } from "../../framework";
-import { loadEmoji } from "./emojis";
+import { emojiMarkdown, loadEmoji } from "./emojis";
 import {
 	cantGive,
 	giveRoles,
@@ -258,7 +258,7 @@ async function initialState(
 	// a button shows a custom emoji by its id; the name is for everywhere else
 	const emojiOf = async (id: string) => {
 		const e = await loadEmoji(ctx, r.guildId, id);
-		return e ? `<:${e.name}:${id}>` : id;
+		return e ? emojiMarkdown(e) : id;
 	};
 	const emojis = await Promise.all(
 		ranks.map(async (x) => (x.emoji ? await emojiOf(x.emoji) : undefined)),
