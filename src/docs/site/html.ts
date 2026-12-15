@@ -74,23 +74,6 @@ function siteSlashParts(
 	});
 }
 
-/** The slash form as plain text ("/purge count:<message count>"). */
-export function slashFormOf(
-	docs: DocsRegistry,
-	textCommand: string,
-): string | undefined {
-	const f = siteSlashParts(docs, textCommand);
-	return (
-		f &&
-		plainBrackets(
-			[
-				f.command,
-				...f.args.map((a) => (a.name ? a.name + ":" : "") + a.value),
-			].join(" "),
-		)
-	);
-}
-
 /**
  * A command reference. With a slash form, both forms are in the page and the slash/text
  * toggle (public/syntax.js + CSS) shows one. Arguments are placeholder pills; slash options

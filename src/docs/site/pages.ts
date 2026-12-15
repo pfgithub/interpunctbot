@@ -5,7 +5,7 @@ import type { SlashCommandList } from "../../bot/slash-commands";
 import { slashLeaves } from "../slash-leaves";
 import type { CommandPage, DocsCommand } from "../registry";
 import { SETTINGS_AREAS } from "../../bot/features/settings/home";
-import { escapeHtml, slashFormOf, tableCell } from "./html";
+import { escapeHtml, tableCell } from "./html";
 import type { SiteMarkup } from "./markup";
 
 const GENERATED =
@@ -84,10 +84,10 @@ export function commandSitePage(
 	page: CommandPage,
 	examples: HelpSite["examples"],
 ): string {
-	const slash = slashFormOf(site.docs, cmd.name);
+	const slashCmd = site.docs.slashCommandNamed(cmd.name);
 	const parts: string[] = [];
 	parts.push(
-		`<p class="ip-usage">${site.command(site.toSiteInline(page.usage))}${slash ? "" : ` <span class="ip-badge">text command only</span>`}</p>`,
+		`<p class="ip-usage">${site.command(site.toSiteInline(page.usage))}${slashCmd ? "" : ` <span class="ip-badge">text command only</span>`}</p>`,
 	);
 	const perms = [
 		...page.perms.needs,
@@ -102,7 +102,6 @@ export function commandSitePage(
 	];
 	if (perms.length) parts.push("**Permissions:** " + perms.join(" "));
 	parts.push(site.toSite(page.docs.description).trim());
-	const slashCmd = slash && site.docs.slashCommandNamed(cmd.name);
 	if (page.docs.extendedDescription)
 		parts.push(site.toSite(page.docs.extendedDescription).trim());
 	const options = slashCmd ? slashCmd.args.filter((a) => !a.textOnly) : [];
