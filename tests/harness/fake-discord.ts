@@ -954,8 +954,17 @@ export class FakeDiscord extends EventEmitter {
 
 	// quickrank/settings: custom guild emojis. Stored on the guild as `emojis`, which
 	// GUILD_CREATE carries; after delivery, changes are sent as GUILD_EMOJIS_UPDATE.
-	addEmoji(guild: FakeGuild, name: string): FakeEmoji {
-		const emoji: FakeEmoji = { id: snowflake(), name, roles: [] };
+	addEmoji(
+		guild: FakeGuild,
+		name: string,
+		opts: { animated?: boolean } = {},
+	): FakeEmoji {
+		const emoji: FakeEmoji = {
+			id: snowflake(),
+			name,
+			roles: [],
+			...(opts.animated ? { animated: true } : {}),
+		};
 		guild.emojis.push(emoji);
 		this.names.set(emoji.id, { kind: "emoji", name });
 		this.sendEmojis(guild);
@@ -977,7 +986,7 @@ export class FakeDiscord extends EventEmitter {
 	userReacts(
 		msg: FakeMessage,
 		user: FakeUser,
-		emoji: string | { id: string; name: string },
+		emoji: string | { id: string; name: string; animated?: boolean },
 	): void {
 		// stored on the message (so REST reaction reads see it) + MESSAGE_REACTION_ADD
 		const key =
@@ -996,7 +1005,11 @@ export class FakeDiscord extends EventEmitter {
 			emoji:
 				typeof emoji === "string"
 					? { id: null, name: emoji }
-					: { id: emoji.id, name: emoji.name, animated: false },
+					: {
+							id: emoji.id,
+							name: emoji.name,
+							animated: emoji.animated ?? false,
+						},
 			message_author_id: msg.author.id,
 			burst: false,
 			type: 0,

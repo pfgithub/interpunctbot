@@ -383,6 +383,25 @@ describe("quickrank / rank", () => {
 		);
 	});
 
+	it("KNOWN BUG: an animated rank emoji is shown as a still one (Apps → interpunct, the panel)", async () => {
+		const s = setup();
+		const emoji = t.discord.addEmoji(s.guild, "dance", { animated: true });
+		await deliver(s, { emojis: [[emoji, s.sub10]] });
+		const { menu } = await messageMenu(s);
+		const button = (menu.data.components as any[])
+			.flatMap((r) => r.components)
+			.find((b) => b.label === "Give SUB-10");
+		expect(button.emoji).toMatchObject({ id: emoji.id, name: "dance" });
+		expect(button.emoji.animated).toBeFalsy();
+		const panel = await Panel.open(
+			t.discord,
+			s.channel,
+			s.owner,
+			"ip!quickrank",
+		);
+		expect(panel.text).toContain(`<:dance:${emoji.id}>`);
+	});
+
 	it("Apps → interpunct, a rank whose emoji was deleted since: its button without it", async () => {
 		const s = setup();
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
