@@ -75,7 +75,7 @@ const commandDocs = (
 };
 
 /** The docs page of the command whose slash words are `words`, if there is one. */
-export function slashDocsPath(
+function slashDocsPath(
 	docs: DocsRegistry,
 	words: string,
 ): string | undefined {
