@@ -27,7 +27,7 @@ export const reopenButton = route({
 			ctx.channelId,
 			{
 				name: name.slice("closing-".length),
-				topic: (channel.topic ?? "").replace("×", "+"),
+				topic: (channel.topic ?? "").replace(/^×/, "+"),
 			},
 			"Ticket reopened by <@" + ctx.user.id + ">",
 		);

@@ -39,7 +39,7 @@ describe("ticket owner", () => {
 		);
 	});
 
-	it("KNOWN BUG: closing a ticket whose topic has no mark changes a + or ~ inside it", async () => {
+	it("closing a ticket whose topic has no mark leaves the topic as it is", async () => {
 		const guild = t.discord.createGuild();
 		const category = guild.addChannel("TICKETS", { type: 4 });
 		const ticket = guild.addChannel("ticket-by-hand", {
@@ -62,7 +62,7 @@ describe("ticket owner", () => {
 		);
 		expect(edit.body).toEqual({
 			name: "closing-ticket-by-hand",
-			topic: "C×+ help",
+			topic: "C++ help",
 		});
 	});
 });

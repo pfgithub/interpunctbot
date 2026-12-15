@@ -205,7 +205,8 @@ async function close(
 		channelId,
 		{
 			name: "closing-" + (channel.name ?? ""),
-			topic: topic.replace("~", "×").replace("+", "×"),
+			// the mark is the first character; a topic without one stays as it is
+			topic: /^[~+]/.test(topic) ? "×" + topic.slice(1) : topic,
 		},
 		"Ticket closed by <@" + closer.id + ">",
 	);
