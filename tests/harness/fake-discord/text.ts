@@ -1,14 +1,18 @@
 // Reading a message body's text in the fake Discord.
 
 /**
- * What a message body shows as text: its content, or for a components v2 message the text
- * of its text displays, one per line.
+ * What a message body (a REST send or edit, an interaction response's data or a stored
+ * message) says: its content, then the text of every text display of a components v2
+ * layout, however deep, one per line. The one reading of a body's text the harness has
+ * (layout.ts textOf and panels.ts bodyText are this).
  */
-export function messageText(body: {
-	content?: string;
-	components?: unknown[];
-}): string {
-	return body.content || textDisplays(body.components ?? []).join("\n");
+export function messageText(
+	body: { content?: string | null; components?: unknown[] } | undefined,
+): string {
+	return [
+		...(body?.content ? [body.content] : []),
+		...textDisplays(body?.components ?? []),
+	].join("\n");
 }
 
 /** The text of every text display in a components v2 message's components. */

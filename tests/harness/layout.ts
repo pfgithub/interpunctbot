@@ -5,6 +5,7 @@
 // ("⟨select: placeholder⟩"), one row per line. Ids stay as they are: pass the result
 // through discord.redact() for a snapshot.
 
+import { messageText } from "./fake-discord/text";
 import {
 	allComponents,
 	buttonText,
@@ -29,19 +30,7 @@ export type FlatRow = { type: 1; components: any[] };
  * The text of a message body: its content, then every text display however deep (a
  * container's, a section's), one per line.
  */
-export function textOf(body: Body): string {
-	const out: string[] = [];
-	if (body?.content) out.push(body.content);
-	const walk = (list: LayoutComponent[] | undefined) => {
-		for (const c of list ?? []) {
-			if (c.type === 10 && typeof c.content === "string")
-				out.push(c.content);
-			walk(c.components);
-		}
-	};
-	walk(body?.components as LayoutComponent[] | undefined);
-	return out.join("\n");
-}
+export const textOf = (body: Body): string => messageText(body);
 
 /**
  * Every action row of a message body, however deep (inside containers), in order; a
