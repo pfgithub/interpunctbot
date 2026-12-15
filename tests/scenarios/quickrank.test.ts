@@ -542,6 +542,47 @@ describe("quickrank / rank", () => {
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-15"]);
 	});
 
+	it("KNOWN BUG: Give a rank where I can't post: the role is given, then a permission error and no Undo", async () => {
+		t.bot.allowErrorLogs(); // the refused post
+		const s = setup();
+		await deliver(s, { times: [[15, s.sub15]] });
+		const { ix } = await messageMenu(s);
+		const menuPanel = new Panel(
+			t.discord,
+			t.discord.replyMessage(ix),
+			s.owner,
+		);
+		const press = t.discord.clickButton(
+			menuPanel.message,
+			s.owner,
+			menuPanel.button("Give a rank")!.custom_id!,
+		);
+		await t.discord.waitForInteractionResponse(press);
+		const give = new Panel(
+			t.discord,
+			t.discord.replyMessage(press),
+			s.owner,
+		);
+		// Discord refuses the bot's messages in the channel before the bot hears of the
+		// change (no CHANNEL_UPDATE yet)
+		s.channel.permission_overwrites = [
+			{
+				id: t.discord.botUser.id,
+				type: 1,
+				allow: 0n,
+				deny: Perm.SendMessages,
+			},
+		];
+		await give.press("Type their time");
+		const answer = (await give.submit({ Time: "12:30" })).map((r) =>
+			t.discord.redact(textOf(r.data)),
+		);
+		expect(answer.join("\n")).toContain(
+			"Discord refused me a permission I needed for that",
+		);
+		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-15"]);
+	});
+
 	it("reaction ranking: react with the rank emoji, then ✅, gives the role", async () => {
 		const s = setup();
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
