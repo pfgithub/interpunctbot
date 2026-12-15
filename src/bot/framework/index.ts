@@ -148,6 +148,8 @@ export {
 	checkRequires,
 	denial,
 	manageServer,
+	runnerHasIn,
+	runnerPermissionsIn,
 } from "./requires";
 export { roleDisplay } from "./role-display";
 export { canManageRole, cantGiveRole, manageRoleError } from "./roles";
@@ -176,7 +178,7 @@ export {
 } from "./mentions";
 export { MAX_CHOICES, messageAction, messageUrl } from "./menu";
 export type { MessageAction } from "./menu";
-export { elementRoute, route } from "./routes";
+export { elementRoute, inertButton, route } from "./routes";
 export type { ElementPress, Route } from "./routes";
 export { fillMember, memberValues, tooLongToPost } from "./fill-member";
 export { MAX_CONTENT, MAX_MODAL_TEXT, MAX_SELECT_OPTIONS } from "./limits";

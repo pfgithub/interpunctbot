@@ -324,14 +324,9 @@ dashboards.mts' script check, `speedrun set` taking level categories and escapin
 code span, plans that no longer matched the code, and casts, sentinels and names along the
 way. Left:
 
-- **Features reaching into other features (D):** `debug/diagnose.ts` and `debug/storage.ts`
-  import autodelete's and tickets' panel and storage, `debug/samples.ts` panels'
-  `inertButton`, `src/bot/app.ts` `debug/restart`, and msgtools welcome's
-  `memberMessageEditor`: they need a framework way to reach another feature's command or
-  settings.
 - **Repeated by hand:** the runner's permissions in a channel (`channels/send.ts`,
-  `channels/slowmode.ts`, `msgtools/permissions.ts`) want a framework helper (D makes it, A
-  switches the three).
+  `channels/slowmode.ts`, `msgtools/permissions.ts`) use the framework's `runnerPermissionsIn` / `runnerHasIn`
+  now (A switches the three).
 - **Command names written by hand:** send's old-name note (an alias, which `callOf` can't
   name), speedrun set's `about`.
 - **`plans/framework.md`** keeps task tags (B1, G9, …) on purpose; only its facts were fixed.

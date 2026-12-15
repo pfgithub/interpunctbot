@@ -1,16 +1,6 @@
 // /diagnose: the server's id and pointers to help with the features it has set up.
 
-import {
-	callOf,
-	command,
-	layout,
-	raw,
-	reply,
-	textBlock,
-} from "../../framework";
-import { autodeleteCommand } from "../autodelete/panel";
-import { ticketCommand } from "../tickets/panel";
-import { hasAutodeleteRules, hasTicketSettings } from "./storage";
+import { command, layout, raw, reply, textBlock } from "../../framework";
 
 export const diagnose = command({
 	name: "diagnose",
@@ -34,14 +24,9 @@ export const diagnose = command({
 				"`" +
 				(shard === undefined ? "" : ` (shard id ${shard})`),
 		];
-		if (await hasAutodeleteRules(guildId))
-			parts.push(
-				`### Autodelete\n${(await callOf(ctx, autodeleteCommand)).markdown} shows each rule and says which ones can't delete, and why.`,
-			);
-		if (await hasTicketSettings(guildId))
-			parts.push(
-				`### Tickets\n${(await callOf(ctx, ticketCommand)).markdown} says whether tickets work and what's missing.`,
-			);
+		// each feature set up here says where to get help with it
+		for (const part of await ctx.features.diagnostics())
+			parts.push(part.markdown);
 		parts.push(
 			"### Support server\nIf you need help with the bot, ask on the support server: <https://interpunct.info/support>",
 		);

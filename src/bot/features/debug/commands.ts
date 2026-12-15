@@ -2,7 +2,6 @@
 // fun), and the bot owner's commands.
 
 import {
-	arg,
 	command,
 	defer,
 	emoji,
@@ -13,9 +12,7 @@ import {
 	hiddenDocs,
 } from "../../framework";
 import { sleep } from "../../../lib/sleep";
-import { isSnowflake, type GuildId } from "../../../lib/snowflake";
 import { restartMarkerPath, writeRestartMarker } from "./restart";
-import { saveAutodeleteLimit } from "./storage";
 
 /** The test commands are fun: a server that turned fun off doesn't get them. */
 const funOn = { fun: true } as const;
@@ -111,40 +108,6 @@ const restart = command({
 	},
 });
 
-const setautodeletelimit = command({
-	name: "setautodeletelimit",
-	slash: false,
-	docs: {
-		...hiddenDocs("/help/owner/setautodeletelimit", "setautodeletelimit"),
-		args: { guild: "server id", limit: "new limit" },
-	},
-	args: {
-		guild: arg.refine(arg.word({ description: "The server's id" }), {
-			parse: (id) => (isSnowflake(id) ? (id as GuildId) : undefined),
-			error: "That isn't a server id.",
-		}),
-		limit: arg.refine(
-			arg.number({ description: "The new limit", integer: true }),
-			{
-				// 1 or more: a stored 0 reads as unset (the default), as it has since 2020, and
-				// rows may hold one set that way
-				parse: (n) => (Number.isInteger(n) && n >= 1 ? n : undefined),
-				error: "The limit must be a whole number, 1 or more.",
-			},
-		),
-	},
-	requires: { runner: ["bot_owner"] },
-	async run(_ctx, { guild, limit }) {
-		const { old } = await saveAutodeleteLimit(guild, limit);
-		return reply(
-			raw(
-				`Autodelete limit for [${guild}] updated from [${old}] to [${limit}]`,
-			),
-			{ tone: "success" },
-		);
-	},
-});
-
 export const debugCommands = [
 	test,
 	success,
@@ -153,5 +116,4 @@ export const debugCommands = [
 	warnEventually,
 	crash,
 	restart,
-	setautodeletelimit,
 ];

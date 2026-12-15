@@ -3,7 +3,7 @@
 // hook (src/bot/framework/events.ts) that the running bot's parts are given to
 // (applyingRules, src/bot/features/list.ts).
 
-import { slashGroup, type Feature } from "../../framework";
+import { callOf, raw, slashGroup, type Feature } from "../../framework";
 import type { DiscordRest } from "../../../transport/discord-rest";
 import type { TimedEvents } from "../../../jobs/timed-events";
 import type { UsageCounts } from "../../../observability/command-usage";
@@ -12,12 +12,19 @@ import { createPauseTracker } from "./pause";
 import { autodeletePanel, autodeleteCommand } from "./panel";
 import { autopublishAdd } from "./autopublish";
 import { oldCommands } from "./commands";
+import { setautodeletelimit } from "./owner";
 import { docsPages } from "./docs";
-import { autodeleteSetup } from "./storage";
+import { autodeleteSetup, loadRules } from "./storage";
 
 export const autodelete: Feature = {
 	name: "autodelete",
-	commands: [autodeleteCommand, autopublishAdd, ...oldCommands],
+	commands: [
+		autodeleteCommand,
+		autopublishAdd,
+		...oldCommands,
+		// the owner's
+		setautodeletelimit,
+	],
 	slashGroups: [
 		slashGroup(
 			"autopublish",
@@ -27,6 +34,12 @@ export const autodelete: Feature = {
 	elements: [autodeletePanel],
 	docsPages,
 	setupCounts: [autodeleteSetup],
+	async diagnose(ctx) {
+		if (!(await loadRules(ctx.guild.id)).length) return undefined;
+		return raw(
+			`### Autodelete\n${(await callOf(ctx, autodeleteCommand)).markdown} shows each rule and says which ones can't delete, and why.`,
+		);
+	},
 };
 
 /**
