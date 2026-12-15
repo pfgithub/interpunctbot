@@ -7,6 +7,7 @@ import { dbJson, useBot } from "../harness/bot";
 import { parseFlow, type Step } from "../../demo/flow/format";
 import { runFlow } from "../../demo/flow/runner";
 import { lastMessage, panelSession, play as playOn } from "../harness/panels";
+import { textOf } from "../harness/layout";
 
 const world = {
 	roles: [{ name: "Mod", permissions: ["ManageGuild"] }],
@@ -144,14 +145,19 @@ describe("saved replies: /command and the message menu", () => {
 		);
 	}
 
-	it("KNOWN BUG: with many long replies, /command can't open", async () => {
+	it("with many long replies, /command shows the ones that fit and names some of the rest", async () => {
 		const s = await seeded(manyReplies(60));
-		t.bot.allowErrorLogs();
 		const ix = t.discord.slashCommand(s.channel, s.owner, "command");
 		const answer = await t.discord.waitForInteractionResponse(ix);
-		expect(JSON.stringify(answer.data)).toContain(
-			"Something went wrong on my side",
+		const text = textOf(answer.data);
+		// each reply shown has an Edit button; the others after "And", 20 by name
+		const shown = (text.match(/\*\*`ip!reply/g) ?? []).length;
+		expect(shown).toBeGreaterThan(0);
+		expect(shown).toBeLessThan(15);
+		expect(text).toMatch(
+			new RegExp(`-# And .*, ${60 - shown - 20} more\\.`),
 		);
+		expect(text.length).toBeLessThanOrEqual(4000);
 	});
 
 	it("/command needs Manage Server", async () => {
