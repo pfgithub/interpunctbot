@@ -53,12 +53,12 @@ export function runQuoteList(
 	const query = parseQuery(argText);
 	// typing while the paste downloads
 	return defer("public", async () => {
-		const paste = await (
-			await fetch(
-				"https://pastebin.com/raw/" + encodeURIComponent(pasteId),
-			)
-		).text();
-		let quotes = escapeEmphasisOnce(paste)
+		const res = await fetch(
+			"https://pastebin.com/raw/" + encodeURIComponent(pasteId),
+		);
+		// a paste that was deleted or made private: pastebin's error page isn't a quote
+		if (!res.ok) return fail(raw(listTexts.pasteGone(listName, pasteId)));
+		let quotes = escapeEmphasisOnce(await res.text())
 			.split("\r")
 			.join("")
 			.split(query.single ? "\n" : /\n{2,}/)

@@ -158,6 +158,7 @@ describe("custom commands and quote lists", () => {
 		it("lists add, then the list command picks a quote from pastebin by number", async () => {
 			const s = await setup();
 			t.discord.external.set("pastebin.com/raw/AbCd1234", {
+				status: 200,
 				body: QUOTES,
 			});
 			expect(
@@ -186,6 +187,7 @@ describe("custom commands and quote lists", () => {
 		it("search narrows the quotes", async () => {
 			const s = await setup();
 			t.discord.external.set("pastebin.com/raw/AbCd1234", {
+				status: 200,
 				body: QUOTES,
 			});
 			await run(
@@ -219,6 +221,7 @@ describe("custom commands and quote lists", () => {
 			const general = guild.addChannel("general");
 			t.discord.deliverGuild(guild);
 			t.discord.external.set("pastebin.com/raw/AbCd1234", {
+				status: 200,
 				body: QUOTES,
 			});
 			await run(
@@ -601,6 +604,7 @@ describe("custom commands and quote lists", () => {
 	describe("using a quote list", () => {
 		function withQuotes() {
 			t.discord.external.set("pastebin.com/raw/AbCd1234", {
+				status: 200,
 				body: QUOTES,
 			});
 		}
@@ -682,7 +686,7 @@ describe("custom commands and quote lists", () => {
 			expect(del.at - reply.at).toBeGreaterThanOrEqual(900);
 		});
 
-		it("KNOWN BUG: a paste pastebin doesn't have is shown as a quote", async () => {
+		it("a paste pastebin doesn't have: says it's deleted or not public", async () => {
 			const s = await setup({
 				gone: { type: "quotes", pasteId: "GoNe1234" },
 			});
@@ -693,7 +697,8 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!gone"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, ​ [embed] [{"color":3092790,"description":"*Not Found (#404)*","footer":{"text":"1/1"},"title":"Quote"}]",
+					  "<@<user:member>>, <:error:0> I couldn't get the list gone from pastebin: <https://pastebin.com/GoNe1234> was deleted or isn't public.
+					> More Info: <https://interpunct.info/lists>",
 					]
 				`);
 		});
