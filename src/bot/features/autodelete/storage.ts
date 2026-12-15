@@ -11,14 +11,17 @@ import {
 	object,
 	oneOf,
 	orElse,
+	snowflake,
 	string,
 	unknown,
 	type Infer,
 } from "../../../db/stored-json";
 import type { SetupCount } from "../../../observability/db-stats";
+import type { ChannelId } from "../../../lib/snowflake";
 import { plural } from "../../../lib/text";
 
-const ids = arrayOf(string);
+const channels = arrayOf(snowflake.channel);
+const roles = arrayOf(snowflake.role);
 const none = () => [];
 
 /**
@@ -28,30 +31,30 @@ const none = () => [];
 const MESSAGES = oneOf(
 	object({ type: literal("all") }),
 	object({ type: literal("chat") }),
-	object({ type: literal("prefix"), prefixes: ids }),
+	object({ type: literal("prefix"), prefixes: arrayOf(string) }),
 );
 export type MatchMessages = Infer<typeof MESSAGES>;
 
 /** What a delete rule deletes and when; the autodelete panel's parts. */
 export const DELETE_PARTS = {
 	/** channels or categories; a thread is in its channel. Empty: every channel. */
-	channels: ids,
+	channels,
 	/** these users' messages and those of members with these roles; both empty: anyone's */
-	users: ids,
-	roles: ids,
+	users: arrayOf(snowflake.user),
+	roles,
 	messages: MESSAGES,
 	afterMs: number,
 	/** members with one of these roles keep their messages */
-	keepRoles: orElse(ids, none),
+	keepRoles: orElse(roles, none),
 	/** if any, only the messages of members with one of these roles (the panel can't set it) */
-	onlyRoles: orElse(ids, none),
+	onlyRoles: orElse(roles, none),
 	/** turned off in the panel: the rule is kept, and deletes nothing */
 	disabled: orElse(boolean, () => false),
 	/**
 	 * channels where the rule is paused because the bot can't delete there (pause.ts); it
 	 * resumes by itself on a match once the bot can again
 	 */
-	pausedIn: orElse(ids, none),
+	pausedIn: orElse(channels, none),
 };
 
 export const RULE = oneOf(
@@ -60,7 +63,7 @@ export const RULE = oneOf(
 	object({
 		type: literal("publish"),
 		id: number,
-		channel: string,
+		channel: snowflake.channel,
 		disabled: orElse(boolean, () => false),
 	}),
 	// a rule that does nothing (an older bot's kind of rule), as it was stored: the panel
@@ -166,7 +169,7 @@ export async function saveRuleDisabled(
 export async function saveRulePaused(
 	guildId: string,
 	id: number,
-	channel: string,
+	channel: ChannelId,
 	paused: boolean,
 ): Promise<boolean> {
 	return await setting.update(guildId, (stored) => {

@@ -19,6 +19,7 @@ import { wireView, wireViewFiles } from "../../../src/bot/framework/view";
 import { fakeDocs, fakeGuildState, testCtx, type TestCtx } from "../test-ctx";
 import { memoryElements } from "./memory-db";
 import { Collectors } from "../../../src/bot/framework/events";
+import { asMessageId } from "../ids";
 
 type Sent =
 	| { respond: d.APIInteractionResponse; files?: WireFile[] }
@@ -90,7 +91,7 @@ export async function fwHarness(
 					body: wireView(view),
 					files: wireViewFiles(view),
 				});
-				return { id: "999" };
+				return { id: asMessageId("999") };
 			},
 			async edit(channelId, messageId, view) {
 				sent.push({

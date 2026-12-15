@@ -15,6 +15,7 @@ import {
 	type Ctx,
 	typedCommand,
 } from "../../framework";
+import type { ChannelId } from "../../../lib/snowflake";
 
 // a channel's type as a number: what the guild state holds
 const TEXT_CHANNEL: number = ChannelType.GuildText;
@@ -30,7 +31,9 @@ Check the channel settings to see if ${bot} has permission to read and send mess
 /** The channels of this server mentioned in `text`, in order, each once. */
 function mentionedChannels(ctx: Ctx, text: string) {
 	// the pattern has one group
-	const ids = new Set([...text.matchAll(/<#(\d+)>/g)].map((m) => m[1]!));
+	const ids = new Set(
+		[...text.matchAll(/<#(\d+)>/g)].map((m) => m[1]! as ChannelId),
+	);
 	return [...ids].flatMap((id) => {
 		const c = ctx.guilds.channel(id);
 		return c && c.guildId === ctx.guild?.id ? [c] : [];

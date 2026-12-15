@@ -10,14 +10,19 @@ import { messageAction } from "../../../src/bot/framework/menu";
 import { fail, reply } from "../../../src/bot/framework/response";
 import { route } from "../../../src/bot/framework/routes";
 import { base, fwHarness, press } from "./fwharness";
+import { asChannelId, asMessageId, asUserId } from "../ids";
 
 const mine: FetchedMessage = {
-	id: "41",
-	channelId: "20",
-	authorId: "100",
+	id: asMessageId("41"),
+	channelId: asChannelId("20"),
+	authorId: asUserId("100"),
 	content: "from the bot",
 };
-const theirs: FetchedMessage = { ...mine, id: "42", authorId: "30" };
+const theirs: FetchedMessage = {
+	...mine,
+	id: asMessageId("42"),
+	authorId: asUserId("30"),
+};
 
 const feature: Feature = {
 	name: "menu",

@@ -62,13 +62,14 @@ import {
 	saveRuleDisabled,
 } from "./storage";
 import { plural } from "../../../lib/text";
+import type { ChannelId, RoleId, UserId } from "../../../lib/snowflake";
 import {
 	absent,
 	arrayOf,
 	number,
 	object,
 	oneOf,
-	string,
+	snowflake,
 	type Check,
 	type Infer,
 } from "../../../db/stored-json";
@@ -85,7 +86,7 @@ const PANEL = {
 	page: number,
 };
 /** only the rules that delete in this channel */
-const FILTER = { filter: string };
+const FILTER = { filter: snowflake.channel };
 /** the rule page, open: a rule being made or changed */
 const DRAFT_PAGE = object(
 	{ ...PANEL, draft: DRAFT },
@@ -122,7 +123,7 @@ type Part = "where" | "from" | "which" | "after" | "keep";
 
 type Msg =
 	| { t: "settings" }
-	| { t: "filter"; channel?: string }
+	| { t: "filter"; channel?: ChannelId }
 	| { t: "page"; to: number }
 	| { t: "new" }
 	| { t: "edit"; id: number }
@@ -196,13 +197,13 @@ const everything = (d: Draft) =>
 	d.messages.type === "all";
 
 /** The channels a rule acts in (categories as chosen); undefined: every channel. */
-function channelsOf(r: AutodeleteRule): string[] | undefined {
+function channelsOf(r: AutodeleteRule): ChannelId[] | undefined {
 	if (r.type === "publish") return [r.channel];
 	if (r.type === "inert") return [];
 	return r.channels.length ? r.channels : undefined;
 }
 
-function deletesIn(ctx: Ctx, r: AutodeleteRule, channel: string): boolean {
+function deletesIn(ctx: Ctx, r: AutodeleteRule, channel: ChannelId): boolean {
 	const where = channelsOf(r);
 	if (!where) return true;
 	const category = ctx.guilds.channel(channel)?.categoryId;
@@ -212,8 +213,8 @@ function deletesIn(ctx: Ctx, r: AutodeleteRule, channel: string): boolean {
 /** Why inter·punct can't delete where a rule deletes, or undefined. */
 function cantDeleteWarning(
 	ctx: GuildCtx,
-	where: string[] | undefined,
-	paused: string[] = [],
+	where: ChannelId[] | undefined,
+	paused: ChannelId[] = [],
 ): string | undefined {
 	const bot = ctx.guilds.botUserId ? `<@${ctx.guilds.botUserId}>` : "me";
 	const cant = (where ?? []).filter((c) => !botCanDeleteIn(ctx.guilds, c));
@@ -723,17 +724,19 @@ function setPart(
 	v: string[],
 ): Update<State, Msg> {
 	switch (menu) {
+		// the menus' values are ids of the kinds they offer
 		case "where":
-			return withDraft(state, d, { channels: v });
+			return withDraft(state, d, { channels: v as ChannelId[] });
 		case "keep":
-			return withDraft(state, d, { keepRoles: v });
+			return withDraft(state, d, { keepRoles: v as RoleId[] });
 		case "from": {
 			// a mentionable menu's ids: roles, or else users
 			const isRole = (id: string) =>
-				!!ctx.input?.role(id) || !!ctx.guilds.role(ctx.guild.id, id);
+				!!ctx.input?.role(id) ||
+				!!ctx.guilds.role(ctx.guild.id, id as RoleId);
 			return withDraft(state, d, {
-				roles: v.filter(isRole),
-				users: v.filter((id) => !isRole(id)),
+				roles: v.filter(isRole) as RoleId[],
+				users: v.filter((id) => !isRole(id)) as UserId[],
 			});
 		}
 		case "which":
@@ -844,7 +847,11 @@ export const autodeletePanel = element<State, Msg, InServer>({
 		switch (tag) {
 			// a select's choices come after its parts
 			case TAG.filter:
-				return { t: "filter", ...(a ? { channel: a } : {}) };
+				// the channel menu's value
+				return {
+					t: "filter",
+					...(a ? { channel: a as ChannelId } : {}),
+				};
 			case TAG.set: {
 				const p = PARTS.find((x) => x === a);
 				return p ? { t: "set", part: p, values: rest } : undefined;

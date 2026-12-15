@@ -9,6 +9,7 @@ import {
 	messageRef,
 	number,
 	object,
+	snowflake,
 	string,
 	unknown,
 	type Infer,
@@ -32,7 +33,7 @@ export const TICKET_CONFIG = object(
 	{},
 	{
 		/** the category the ticket channels are made in */
-		category: string,
+		category: snowflake.channel,
 		/** the message whose reactions open a ticket */
 		invitation: messageRef,
 		/** the message the ticket starts with */
@@ -42,15 +43,15 @@ export const TICKET_CONFIG = object(
 		/** a design for the welcome message (design.ts); `welcome` then holds its texts, one per line */
 		welcomeDesign: arrayOf(unknown),
 		/** the logs channel: "Created ticket" and "Closed by …" notices (no command sets it) */
-		logsChannel: string,
+		logsChannel: snowflake.channel,
 		/** the channel every ticket message is copied to */
-		transcripts: string,
+		transcripts: snowflake.channel,
 		/** ms after which a ticket nobody wrote in closes */
 		autoclose: number,
 		/** ms a closed ticket's channel stays before it's deleted */
 		deleteAfter: number,
 		/** the staff roles: they see the category, and are pinged when the member first writes */
-		staff: arrayOf(string),
+		staff: arrayOf(snowflake.role),
 		/** a staff ping text the old bot's `ticket ping` set: sent in place of the staff's mentions */
 		ping: string,
 		/** what the staff ping may ping, decided when it was set; unset: whatever it mentions */

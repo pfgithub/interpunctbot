@@ -32,6 +32,7 @@ import { frameworkTest } from "../../fixtures/features/fwtest";
 import { autodelete } from "../../../src/bot/features/autodelete";
 import { guildPayload, role } from "./guild-payload";
 import { memoryElements } from "./memory-db";
+import { asMessageId } from "../ids";
 
 const rules: AutodeleteRule[] = [];
 vi.mock("../../../src/bot/features/autodelete/storage", async (original) => ({
@@ -82,7 +83,7 @@ async function setup() {
 		discord: {
 			async send(channelId, msg) {
 				log.push({ send: channelId, body: wireView(msg) });
-				return { id: "999" };
+				return { id: asMessageId("999") };
 			},
 			async edit(channelId, messageId, msg) {
 				log.push({

@@ -11,6 +11,7 @@ import {
 import type { Ctx } from "./context";
 import { Text } from "./markup";
 import { stripMentions } from "../../lib/text";
+import type { RoleId } from "../../lib/snowflake";
 
 /** Whether the ctx's user has Mention Everyone in the server (outside servers: no). */
 export function hasMentionEveryone(ctx: Ctx): boolean {
@@ -34,7 +35,8 @@ export function setterMentions(ctx: Ctx, text: string): AllowedMentions {
 		mentionEveryone: hasMentionEveryone(ctx),
 		isMentionable: (id) =>
 			guildId !== undefined &&
-			ctx.guilds.role(guildId, id)?.mentionable === true,
+			// an id from a role mention in the text
+			ctx.guilds.role(guildId, id as RoleId)?.mentionable === true,
 	});
 }
 

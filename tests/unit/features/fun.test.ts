@@ -6,6 +6,7 @@ import { shownName } from "../../../src/bot/features/fun/award";
 import { ping, pong } from "../../../src/bot/features/fun/ping";
 import { needle } from "../../../src/bot/features/fun/spoilers";
 import { testCtx } from "../test-ctx";
+import { asUserId } from "../ids";
 
 describe("shownName", () => {
 	it("nickname, display name or username; empty when the lookup fails", async () => {
@@ -25,13 +26,19 @@ describe("shownName", () => {
 		const named = testCtx({
 			members: {
 				"1/5": {
-					user: { id: "5", username: "u", globalName: "G" },
+					user: { id: asUserId("5"), username: "u", globalName: "G" },
 					nick: undefined,
 					joinedAt: 0,
 					roles: [],
 				},
 			},
-			users: { "6": { id: "6", username: "six", globalName: undefined } },
+			users: {
+				"6": {
+					id: asUserId("6"),
+					username: "six",
+					globalName: undefined,
+				},
+			},
 		});
 		expect(await shownName(named, "1", "5")).toBe("G");
 		expect(await shownName(named, "1", "6")).toBe("six");

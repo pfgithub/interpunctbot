@@ -6,6 +6,7 @@ import GuildRow, { DEFAULT_PREFIX } from "../../../db/guild-row";
 import { isAskSkipped, skipAsk } from "../../../db/skipped-asks";
 import type { GuildSettings } from "../../framework";
 import type { SetupCount } from "../../../observability/db-stats";
+import type { RoleId } from "../../../lib/snowflake";
 
 /** Who sees errors or unknown-command answers: everyone, admins (Manage Server), nobody. */
 const AUDIENCES = ["always", "admins", "never"] as const;
@@ -21,7 +22,7 @@ export function guildSettings(guildId: string): GuildSettings {
 	return {
 		loadPrefix: async () => (await row.load("prefix")) || DEFAULT_PREFIX,
 		loadManageBotRole: async () =>
-			(await row.load("manage_bot_role")) || undefined,
+			((await row.load("manage_bot_role")) as RoleId | null) || undefined,
 		// unset is on; SQLite returns 0 or 1
 		loadFunEnabled: async () => {
 			const fun = await row.load("fun_enabled");

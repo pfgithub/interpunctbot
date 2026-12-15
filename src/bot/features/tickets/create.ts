@@ -33,6 +33,7 @@ import { controlsRow } from "./controls";
 import { logNotice } from "./logs";
 import { quoted, staffPing, ticketText, welcomePost } from "./messages";
 import { loadTicketConfig, type TicketConfig } from "./storage";
+import type { ChannelId, UserId } from "../../../lib/snowflake";
 
 const log = logger("tickets");
 
@@ -43,7 +44,7 @@ const log = logger("tickets");
  */
 export async function createTicket(
 	ctx: TicketCtx,
-	creator: { id: string; name?: string },
+	creator: { id: UserId; name?: string },
 	emoji: string,
 	/** the member's answer to the server's question (`question`) */
 	answer?: string,
@@ -63,7 +64,8 @@ export async function createTicket(
 }
 
 type OpenResult =
-	{ channel: string; existing?: true } | { problem: "no category" | "full" };
+	| { channel: ChannelId; existing?: true }
+	| { problem: "no category" | "full" };
 
 /** Discord allows this many channels in a category. */
 export const CATEGORY_MAX = 50;
@@ -74,7 +76,7 @@ const opening = new Map<string, Promise<OpenResult>>();
  * Tickets this process just created, by guild and member, until the gateway tells guild
  * state about them.
  */
-const created = new Map<string, string>();
+const created = new Map<string, ChannelId>();
 const CREATED_FOR_MS = 30_000;
 
 /** The member's open ticket: a channel named ticket-<their id>, or one just created. */
@@ -82,7 +84,7 @@ function existingTicket(
 	ctx: TicketCtx,
 	name: string,
 	key: string,
-): string | undefined {
+): ChannelId | undefined {
 	const known = ctx.guilds
 		.guildChannels(ctx.guild.id)
 		.find((c) => c.name === name);
@@ -96,7 +98,7 @@ function existingTicket(
 /** createTicket, once no other request of the member is being handled. */
 async function openTicketNow(
 	ctx: TicketCtx,
-	creator: { id: string; name?: string },
+	creator: { id: UserId; name?: string },
 	emoji: string,
 	key: string,
 	answer: string | undefined,

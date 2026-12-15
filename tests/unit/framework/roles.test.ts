@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { canManageRole } from "../../../src/bot/framework/roles";
 import { fakeGuildState, testCtx } from "../test-ctx";
 import { guildPayload, role } from "./guild-payload";
+import { asRoleId } from "../ids";
 
 function guilds(botRoles = ["15"]) {
 	return fakeGuildState("100", [
@@ -27,10 +28,15 @@ function guilds(botRoles = ["15"]) {
 }
 
 const can = (
-	roleId: string,
+	roleText: string,
 	who: "runner" | "bot",
 	opts: Parameters<typeof testCtx>[0] = {},
-) => canManageRole(testCtx({ guilds: guilds(), ...opts }), roleId, who);
+) =>
+	canManageRole(
+		testCtx({ guilds: guilds(), ...opts }),
+		asRoleId(roleText),
+		who,
+	);
 
 describe("canManageRole", () => {
 	it("the runner needs Manage Roles in the server", () => {
@@ -67,17 +73,25 @@ describe("canManageRole", () => {
 		expect(can("11", "bot")).toBe(true);
 		expect(can("14", "bot")).toBe("position");
 		expect(
-			canManageRole(testCtx({ guilds: guilds(["16"]) }), "10", "bot"),
+			canManageRole(
+				testCtx({ guilds: guilds(["16"]) }),
+				asRoleId("10"),
+				"bot",
+			),
 		).toBe("permission");
 	});
 
 	it("unknown guild state: the bot may (Discord decides), the runner may not", () => {
 		const unknown = fakeGuildState("100", []);
-		expect(canManageRole(testCtx({ guilds: unknown }), "10", "bot")).toBe(
-			true,
-		);
 		expect(
-			canManageRole(testCtx({ guilds: unknown }), "10", "runner"),
+			canManageRole(testCtx({ guilds: unknown }), asRoleId("10"), "bot"),
+		).toBe(true);
+		expect(
+			canManageRole(
+				testCtx({ guilds: unknown }),
+				asRoleId("10"),
+				"runner",
+			),
 		).toBe("permission");
 	});
 

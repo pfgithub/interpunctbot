@@ -33,6 +33,7 @@ import {
 } from "./channel";
 import { logNotice } from "./logs";
 import { loadTicketConfig, type TicketConfig } from "./storage";
+import type { RoleId, UserId } from "../../../lib/snowflake";
 
 const log = logger("tickets");
 
@@ -48,7 +49,7 @@ export type TicketCtx = Pick<
 >;
 
 /** Who closes a ticket: their roles are for the creator check (`creatorCannotClose`). */
-type Closer = { id: string; roles: readonly string[] };
+type Closer = { id: UserId; roles: readonly RoleId[] };
 
 /** How long a closed ticket's channel stays when the server hasn't said. */
 export const DEFAULT_DELETE_AFTER_MS = 60 * 1000;

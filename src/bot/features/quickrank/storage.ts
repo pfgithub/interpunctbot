@@ -12,6 +12,7 @@ import {
 	oneOf,
 	orElse,
 	recordOf,
+	snowflake,
 	string,
 	type Check,
 	type Infer,
@@ -25,26 +26,26 @@ const map = <T>(entry: Check<T>) => orElse(recordOf(entry), empty<T>);
 const CONFIG = object(
 	{
 		/** by the name typed, lower case (`rank` looks it up): the name as set, and the role */
-		byName: map(object({ name: string, role: string })),
+		byName: map(object({ name: string, role: snowflake.role })),
 		/** by a time: the role is for a time under (or over) `ms` */
 		byTime: orElse(
 			arrayOf(
 				object({
 					ms: number,
 					when: oneOf(literal("under"), literal("over")),
-					role: string,
+					role: snowflake.role,
 				}),
 			),
 			() => [],
 		),
 		/** by a custom emoji's id: the role */
-		byEmoji: map(string),
+		byEmoji: map(snowflake.role),
 		/** by role id: the roles giving it also gives (none: a rank with no other way to give it) */
-		alsoGives: map(arrayOf(string)),
+		alsoGives: map(arrayOf(snowflake.role)),
 	},
 	{
 		/** who may give ranks without Manage Roles */
-		managerRole: string,
+		managerRole: snowflake.role,
 	},
 );
 export type QuickrankConfig = Infer<typeof CONFIG>;

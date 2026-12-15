@@ -3,15 +3,16 @@
 // creator's first message (events.ts). When a quarter of the time is left (at most an hour),
 // the creator is told when it closes and that a message keeps it open.
 
-import { number, object, string, type Infer } from "../../../db/stored-json";
+import { number, object, snowflake, type Infer } from "../../../db/stored-json";
 import { pingUsers } from "../../../lib/allowed-mentions";
 import { message, textWithMentions, timedEvent } from "../../framework";
 import { topicMark } from "./channel";
 import { closeTicket, countdown, type TicketCtx } from "./close";
+import type { ChannelId, UserId } from "../../../lib/snowflake";
 
 const PAYLOAD = object({
-	channel: string,
-	creator: string,
+	channel: snowflake.channel,
+	creator: snowflake.user,
 	/** the autoclose setting when the ticket opened, in ms, for the notice (a stored name) */
 	after: number,
 });
@@ -68,8 +69,8 @@ function warnBeforeMs(afterMs: number): number {
 /** Schedules a new ticket's autoclose, and its warning. */
 export async function scheduleAutoclose(
 	ctx: Pick<TicketCtx, "schedule">,
-	channel: string,
-	creator: string,
+	channel: ChannelId,
+	creator: UserId,
 	afterMs: number,
 ): Promise<void> {
 	const payload = { channel, creator, after: afterMs };
