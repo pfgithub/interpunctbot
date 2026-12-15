@@ -94,9 +94,7 @@ export async function fwHarness(
 		finish: async () => {},
 	});
 	const handle = async (i: object) => {
-		const r = fw.handleInteraction(i as d.APIInteraction, responder);
-		if (r === false) throw new Error("not the framework's interaction");
-		await r;
+		await fw.handleInteraction(i as d.APIInteraction, responder);
 	};
 	const message = {
 		id: "50",

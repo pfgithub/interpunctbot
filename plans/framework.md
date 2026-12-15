@@ -8,12 +8,12 @@ One framework under `src/bot/framework/`, replacing the old router (`NewRouter.t
 
 ### 2.1 What it takes from each side
 
-| from                | kept                                                                                                                                                                                                            |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| libfancy            | responses are values; message values with explicit pings (`AtMention` → exact `allowed_mentions`); typed args with autocomplete; `SlashCommandArgDuration`; persistent elements (state + render + update)       |
-| old router          | one definition gives text and slash; declared permissions with today's error texts; docs metadata → help/website/slash descriptions; usage results; the argument parser's text parsing (ported to `GuildState`) |
-| button games        | the `games`-table storage, `stage` stale-click check, `last_used` retention, the per-element lock, the declarative re-render-on-click model (`renderResultToHandledInteraction`), "This game no longer exists." |
-| `InteractionHelper` | one ack, auto-defer, visibility swap after a defer, no-pings default (`withNoPingsDefault`)                                                                                                                     |
+| from                   | kept                                                                                                                                                                                                            |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| libfancy               | responses are values; message values with explicit pings (`AtMention` → exact `allowed_mentions`); typed args with autocomplete; `SlashCommandArgDuration`; persistent elements (state + render + update)       |
+| old router             | one definition gives text and slash; declared permissions with today's error texts; docs metadata → help/website/slash descriptions; usage results; the argument parser's text parsing (ported to `GuildState`) |
+| button games           | the `games`-table storage, `stage` stale-click check, `last_used` retention, the per-element lock, the declarative re-render-on-click model (`renderResultToHandledInteraction`), "This game no longer exists." |
+| `InteractionResponder` | one ack, auto-defer, visibility swap after a defer, no-pings default (`withNoPingsDefault`)                                                                                                                     |
 
 ### 2.2 Files
 
@@ -46,7 +46,7 @@ mentions.ts      what a stored text may ping, decided from its setter
 slash.ts         slash payloads from the registry
 docs.ts          docs pages and usage-error texts from command definitions
 usage.ts         the usage counters' names
-framework.ts     the Framework object that src/bot/main.ts and SlashCommandManager.ts call
+framework.ts     the Framework object that src/bot/app.ts and src/bot/interactions/listen.ts call
 runtime.ts       the real runtime (core, GuildState, Database, knex, the docs registry, reportError); features never import it
 testing.ts       testCtx() and fakeGuildState() for unit tests
 ```
@@ -175,7 +175,7 @@ type Response =
 
 - `later`, not `then`: a value with a `then` method is a thenable, and `await`ing it would call it.
 - `answerFirst(answer, rest)` (B2.3): sends `answer`, then runs `rest`, work the user shouldn't wait for (`/play trivia` answers ✓ and the game is played in the channel, as the old slash bridge answered ✓ before the game). An error in `rest` is reported and answered like one in the handler (an interaction gets the internal-error followup).
-- Each response is sent per surface: slash/component → interaction callback through `InteractionHelper` (one ack, auto-defer after ~2 s, visibility swap after a defer, followups after the first answer); text → a channel message in today's reply style (author mention prefix, ❌ reaction on the user's message and a ping when `shouldAlert`, emoji fallback without Use External Emojis, the guild's `commandErrors` setting; `Info.ts:417-580`). `visibility: "private"` on text is a normal reply; `none` on text sends no reply (the command's effects were its answer). `update` and `modal` on text are programming errors.
+- Each response is sent per surface: slash/component → interaction callback through `InteractionResponder` (one ack, auto-defer after ~2 s, visibility swap after a defer, followups after the first answer); text → a channel message in today's reply style (author mention prefix, ❌ reaction on the user's message and a ping when `shouldAlert`, emoji fallback without Use External Emojis, the guild's `commandErrors` setting; `Info.ts:417-580`). `visibility: "private"` on text is a normal reply; `none` on text sends no reply (the command's effects were its answer). `update` and `modal` on text are programming errors.
 - A `Msg` may carry `files` (name, bytes, content type, alt text): uploaded with channel messages, edits and interaction replies (G8's `/spoiler`). B4 extends the message model further.
 - A `defer` on a text command shows typing while `later` runs (G11), as `Info.typing()` did.
 - `reply(…, { onSent })` (G10): runs once a text command's reply is posted, with its channel and message id, so the command can edit it later (stats adds how long sending took). `Msg.replyTo` sends a `message_reference` (a reply to the user's message). Both are for messages sent to a channel; on an interaction answer they throw, since the answer has no message id there and can't reply to a message.

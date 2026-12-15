@@ -6,7 +6,7 @@ A Discord bot (TypeScript, Node 24). Read `plans/roadmap.md` for open work; `pla
 
 - `src/edge/`: the only process that holds the bot token: gateway shards and a REST proxy with a policy.
 - `src/bot/main.ts`, `src/bot/app.ts`, `src/launcher.ts`: the bot processes behind the edge: `@discordjs/core` over the edge's gateway events and REST, and our own guild state (`src/transport/`). `createBot()` (`app.ts`) builds everything once and `startBot()` connects it; no module connects, registers or starts anything when imported.
-- One command framework (`src/bot/framework/`, `plans/framework.md` section 2); every feature is in `src/bot/features/`. `src/bot/dispatcher.ts` reads messages, `src/bot/slash-command-manager.ts` registers slash commands and answers interactions no feature takes. Docs pages (DG markup) are in `src/docs/`.
+- One command framework (`src/bot/framework/`, `plans/framework.md` section 2); every feature is in `src/bot/features/`. `src/bot/dispatcher.ts` reads messages, `src/bot/interactions/` answers interactions (through the framework, which also answers the ones no feature takes), and `src/bot/slash-commands.ts` / `slash-sync.ts` register the slash commands. Docs pages (DG markup) are in `src/docs/`.
 - `src/db/guild-row.ts`, `src/db/knex.ts`: knex over Postgres (production) and SQLite (tests).
 - `src/observability/`: logs, metrics, usage counts and error reports. `src/jobs/`: timed events and retention. `src/lib/`: small helpers that know nothing of the bot or the database.
 - File names are kebab-case.

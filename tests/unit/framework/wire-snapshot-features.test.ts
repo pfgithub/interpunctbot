@@ -144,9 +144,7 @@ async function setup() {
 	});
 	const interact = async (label: string, i: object) => {
 		log.push(label);
-		const r = fw.handleInteraction(i as d.APIInteraction, responder);
-		if (r === false) log.push("(not the framework's)");
-		else await r;
+		await fw.handleInteraction(i as d.APIInteraction, responder);
 	};
 	const text = async (
 		label: string,

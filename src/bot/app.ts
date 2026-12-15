@@ -11,12 +11,9 @@ import {
 	type Connection,
 } from "./connection";
 import { listenForMessages } from "./dispatcher";
-import {
-	listenForInteractions,
-	slashCommandList,
-	syncSlashCommands,
-	type SlashCommandList,
-} from "./interactions/responder";
+import { listenForInteractions } from "./interactions/listen";
+import { slashCommandList, type SlashCommandList } from "./slash-commands";
+import { syncSlashCommands } from "./slash-sync";
 import { createFramework, registerDocs } from "./framework/runtime";
 import { createCollectors } from "./framework/collectors";
 import type { Collectors } from "./framework/events";

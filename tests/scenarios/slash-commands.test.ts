@@ -177,7 +177,7 @@ describe("slash commands", () => {
 					),
 				);
 				expect(saved.type).toBe(7);
-				return textOf(panel as any);
+				return textOf(panel);
 			} finally {
 				t.discord.storeInteractionReplies = false;
 			}
@@ -216,7 +216,7 @@ describe("slash commands", () => {
 		});
 	});
 
-	// ---------------------------------------------------------------- guards (src/bot/framework/interactions.ts, SlashCommandManager.ts)
+	// ---------------------------------------------------------------- guards (src/bot/framework/interactions.ts)
 
 	describe("guards", () => {
 		it("rejects interactions in DMs", async () => {
@@ -288,7 +288,10 @@ describe("slash commands", () => {
 				  "data": {
 				    "allowed_mentions": {
 				      "parse": [],
+				      "roles": [],
+				      "users": [],
 				    },
+				    "components": [],
 				    "content": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 				    "flags": 64,
 				  },
@@ -338,7 +341,8 @@ describe("slash commands", () => {
 					content:
 						"I can't see this channel, so I can't answer here. Give my role the **View Channel** permission in this channel's permissions, then try again.",
 					flags: EPHEMERAL,
-					allowed_mentions: { parse: [] },
+					allowed_mentions: { parse: [], users: [], roles: [] },
+					components: [],
 				},
 			});
 		});
@@ -359,7 +363,8 @@ describe("slash commands", () => {
 					content:
 						"<:error:0> This form is out of date. Open it again from its button or command.",
 					flags: EPHEMERAL,
-					allowed_mentions: { parse: [] },
+					allowed_mentions: { parse: [], users: [], roles: [] },
+					components: [],
 				},
 			});
 		});

@@ -129,7 +129,7 @@ Discord shows `</name sub:id>` as the command, clickable; a click puts it in the
 
 - `slashMention("autodelete remove")` (`src/bot/framework/markup.ts`) gives a `Text`;
 - `{SlashMention|autodelete remove}` in docs markup (`src/docs/dg.ts`): a mention in Discord; on the website the command in code style, linked to its page;
-- every bot process reads the command ids at startup from the registered commands (`src/bot/slash-mentions.ts`, `src/bot/slash-command-manager.ts`); the development and production bots have their own ids;
+- every bot process reads the command ids at startup from the registered commands (`src/bot/slash-mentions.ts`, `src/bot/slash-sync.ts`); the development and production bots have their own ids;
 - without a known id it is `` `/autodelete remove` `` in code style, so a reply never breaks.
 
 - **S5.** Use a mention where the reader's next step is another command:
