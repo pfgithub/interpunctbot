@@ -16,15 +16,17 @@ import path from "path";
 import { knex as Knex, type Knex as KnexT } from "knex";
 import { log } from "../observability/log";
 import { ownGet } from "../lib/safekeys";
+import { env } from "../env";
 
 function knexConfig(): KnexT.Config | undefined {
-	if (process.env.INTERPUNCT_PG_SOCKET_DIR) {
+	const socketDir = env.pgSocketDir;
+	if (socketDir) {
 		return {
 			client: "pg",
 			connection: {
-				host: process.env.INTERPUNCT_PG_SOCKET_DIR,
-				database: process.env.INTERPUNCT_PG_DATABASE ?? "interpunct",
-				user: process.env.INTERPUNCT_PG_USER ?? os.userInfo().username,
+				host: socketDir,
+				database: env.pgDatabase,
+				user: env.pgUser ?? os.userInfo().username,
 			},
 			// one pool per bot process: 10 processes × 5 stays well under max_connections
 			pool: { min: 0, max: 5 },
@@ -34,8 +36,7 @@ function knexConfig(): KnexT.Config | undefined {
 	try {
 		configText = fs.readFileSync(
 			path.join(
-				process.env.INTERPUNCT_CONFIG_DIR ??
-					path.join(process.cwd(), "config"),
+				env.configDir ?? path.join(process.cwd(), "config"),
 				"knexfile.json",
 			),
 			"utf-8",
@@ -45,7 +46,7 @@ function knexConfig(): KnexT.Config | undefined {
 		return undefined;
 	}
 	const configs = JSON.parse(configText) as Record<string, KnexT.Config>;
-	return ownGet(configs, process.env.NODE_ENV || "development");
+	return ownGet(configs, env.nodeEnv);
 }
 
 const config = knexConfig();

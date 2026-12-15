@@ -1,4 +1,4 @@
-// Usage counters (src/observability/usage.ts) with the production flush interval (5 minutes):
+// Usage counters (src/observability/command-usage.ts) with the production flush interval (5 minutes):
 // nothing is written per command, and what was counted since the last flush is
 // written when the bot gets SIGTERM (systemd stops the service that way).
 // Its own file: the last test stops the bot.

@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const args = process.argv.slice(2);
 const env = { ...process.env };
 while (args.length && /^[A-Za-z_]\w*=/.test(args[0])) {
-	const arg = args.shift();
+	const arg = /** @type {string} */ (args.shift()); // args.length > 0
 	const eq = arg.indexOf("=");
 	env[arg.slice(0, eq)] = arg.slice(eq + 1);
 }

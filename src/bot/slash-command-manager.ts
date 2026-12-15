@@ -17,7 +17,7 @@ import {
 	countInvocation,
 	countResult,
 	type InvocationKind,
-} from "../observability/usage";
+} from "../observability/command-usage";
 import { log } from "../observability/log";
 import { isFirstProcess } from "../transport/edge-client";
 import {
@@ -334,7 +334,7 @@ class InteractionHelper {
 }
 
 /**
- * An interaction no framework handler takes, for the usage counters (src/observability/usage.ts):
+ * An interaction no framework handler takes, for the usage counters (src/observability/command-usage.ts):
  * counted under "unknown" names, never option values or custom_id data.
  */
 function unknownUsage(
@@ -476,15 +476,13 @@ export function slashCommandList(
 
 /**
  * Whether this process syncs the (global) slash commands: in production the first bot
- * process; in development only when the config sets `slashCommandServer`, which turns the
- * sync on and names no server any more.
+ * process; in development only when the config sets `syncSlashCommands`.
  */
 function shouldUpdateCommandsHere() {
 	if (production) return isFirstProcess();
-	return !!syncInDevelopment;
+	return globalConfig.syncSlashCommands;
 }
 
-const syncInDevelopment = globalConfig.slashCommandServer;
 /** The application whose commands these are: READY's, so only after a shard is ready. */
 function appId({ guildState }: Deps): string {
 	const id = guildState.applicationId;

@@ -9,7 +9,8 @@ const redirectTable = JSON.parse(
 );
 const redirects = Object.fromEntries(
 	Object.entries(redirectTable).filter(
-		([k]) => k.startsWith("/") && !k.startsWith("//"),
+		// "/path/*" rules are the 404 page's (src/pages/404.astro)
+		([k]) => k.startsWith("/") && !k.startsWith("//") && !k.endsWith("/*"),
 	),
 );
 

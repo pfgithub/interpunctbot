@@ -20,7 +20,7 @@ describe("registration order", () => {
 			path.join(dir, "config.json"),
 			JSON.stringify({
 				owners: [],
-				slashCommandServer: "0",
+				syncSlashCommands: true,
 				listings: {},
 				testing: { users: [] },
 			}),

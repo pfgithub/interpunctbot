@@ -38,7 +38,7 @@ as "$pg/bin/pg_ctl" -D "$work/pgdata" -l "$work/pg.log" -w start \
   -o "-k $work/sock -c listen_addresses=''" >/dev/null
 as "$pg/bin/createdb" -h "$work/sock" interpunct
 
-echo '{"owners":[],"slashCommandServer":"0"}' > "$work/settings.json"
+echo '{"owners":[],"syncSlashCommands":true}' > "$work/settings.json"
 
 env=(
   NODE_ENV=production
@@ -55,18 +55,22 @@ edge_env=(
   DISCORD_API_URL="http://127.0.0.1:$port/api"
   INTERPUNCT_EDGE_SOCKET_DIR="$work/edge"
 )
-# keep in sync with nodeFlags in nix/module.nix
+# the module's flags: nix/node-flags.json, then the permission model as nix/module.nix sets it
+hardening() { "$node" -p "require('$repo/nix/node-flags.json').$1.join('\n')"; }
+mapfile -t bot_hardening < <(hardening bot)
+mapfile -t launcher_hardening < <(hardening launcher)
+mapfile -t edge_hardening < <(hardening edge)
 flags=(
-  --disable-proto=delete
+  "${bot_hardening[@]}"
   --permission
   --allow-fs-read="$app"
   --allow-fs-read="$work/settings.json"
   --allow-fs-read="$work/state" --allow-fs-write="$work/state"
 )
-launcher_flags=(--allow-child-process --disallow-code-generation-from-strings)
-# keep in sync with edgeNodeFlags (the module socket-activates it; here it makes its sockets)
+launcher_flags=(--allow-child-process "${launcher_hardening[@]}")
+# the module socket-activates the edge; here it makes its sockets
 edge_flags=(
-  --disable-proto=delete --disallow-code-generation-from-strings
+  "${edge_hardening[@]}"
   --permission --allow-fs-read="$app" --allow-fs-read="$work/creds"
   --allow-fs-read="$work/edge" --allow-fs-write="$work/edge"
 )

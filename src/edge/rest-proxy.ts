@@ -14,8 +14,10 @@ import { performance } from "node:perf_hooks";
 import { Agent, request } from "undici";
 import { Policy, normalizePath, type MatchedRoute } from "./policy";
 import * as metrics from "./metrics";
+import { REFUSED_HEADER, type RestRefusal } from "./protocol";
 import type { InteractionTracker } from "./interactions";
 import { log as logger } from "../observability/log";
+import { env } from "../env";
 
 /**
  * Connections to Discord: HTTP/1.1, as the rest of the bot's REST stack (@discordjs/rest)
@@ -50,8 +52,8 @@ export type RestProxyOptions = {
 	interactions?: InteractionTracker;
 };
 
-/** The metric class of a refusal (the bot counts them: x-interpunct-edge-refused, src/observability/metrics.ts). */
-function refusalClass(reason: string): "route" | "mention" | "rate" | "body" {
+/** The class of a refusal (the REFUSED_HEADER the bot counts, ./protocol.ts). */
+function refusalClass(reason: string): RestRefusal {
 	if (reason === "route not allowed") return "route";
 	if (reason === "rate cap") return "rate";
 	if (reason.includes("allowed_mentions")) return "mention";
@@ -66,7 +68,7 @@ function refuse(res: http.ServerResponse, reason: string): void {
 	res.writeHead(403, {
 		"content-type": "application/json",
 		"content-length": Buffer.byteLength(body),
-		"x-interpunct-edge-refused": refusalClass(reason),
+		[REFUSED_HEADER]: refusalClass(reason),
 	});
 	res.end(body);
 }
@@ -297,7 +299,7 @@ export function createRestProxy(opts: RestProxyOptions): {
 		metrics.restForwarded.inc({
 			status: `${Math.floor(up.statusCode / 100)}xx`,
 		});
-		if (process.env.INTERPUNCT_EDGE_DEBUG)
+		if (env.edgeDebug)
 			log(`edge: ${up.statusCode} ${method} ${m.route.template}`);
 		const outHeaders: Record<string, string | string[]> = {};
 		for (const [k, v] of Object.entries(up.headers)) {

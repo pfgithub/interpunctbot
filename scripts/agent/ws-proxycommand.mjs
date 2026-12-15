@@ -65,7 +65,8 @@ ws.on("open", () => {
 	process.stdin.on("data", (d) => ws.send(d));
 	process.stdin.on("end", () => ws.close());
 });
-ws.on("message", (d) => process.stdout.write(d));
+// binaryType "nodebuffer": each message is one Buffer
+ws.on("message", (d) => process.stdout.write(/** @type {Buffer} */ (d)));
 ws.on("close", () => process.exit(0));
 ws.on("error", (e) => {
 	console.error(`ws-proxycommand: ${e.message}`);

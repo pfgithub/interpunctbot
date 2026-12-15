@@ -37,7 +37,7 @@ const reset = command({
 		path: "/help/log/reset",
 		usage: "log reset",
 		description:
-			"Say that the logs were reset. Nothing changes: message logging was removed.",
+			"Say that there are no logs to reset: message logging was removed. {Command|log disable} turns the old setting off.",
 		hidden: true,
 		examples: [
 			{
@@ -51,7 +51,11 @@ const reset = command({
 	async run(ctx) {
 		if (!(await loggingEnabled(ctx.guild.id)))
 			return fail("Logging is not enabled on your server");
-		return reply(raw("Logs have been reset."), { tone: "success" });
+		return fail(
+			raw(
+				"There are no logs to reset: message logging was removed. To turn the old setting off, use `log disable`.",
+			),
+		);
 	},
 });
 

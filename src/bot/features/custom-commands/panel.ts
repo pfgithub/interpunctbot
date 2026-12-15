@@ -1,4 +1,4 @@
-// UX PROPOSAL (branch only, for the owner's review in the demo): `/command` opens a private
+// `/command` opens a private
 // panel of the server's saved replies (text custom commands), each with its text and an
 // Edit button: a form with its name and its text, several lines long. Today a reply can't
 // be edited (remove it, then add it again) and the slash form's text is one line.

@@ -1,4 +1,4 @@
-// UX PROPOSAL (branch only, for the owner's review in the demo): `ip!autodelete` and
+// `ip!autodelete` and
 // `/autodelete` open a private panel of the server's autodelete rules, instead of seven
 // commands (an `add` per kind of rule, `list`, `remove` by number).
 //

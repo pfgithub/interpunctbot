@@ -970,7 +970,7 @@
 			"id": 22,
 			"type": "timeseries",
 			"title": "Edge proxy refusals",
-			"description": "Phase 6 edge: requests refused (route not allowed, forbidden mention). Should stay at 0.",
+			"description": "The edge: requests refused (route not allowed, forbidden mention). Should stay at 0.",
 			"datasource": {
 				"type": "prometheus",
 				"uid": "prometheus"

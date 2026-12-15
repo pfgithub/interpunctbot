@@ -4,16 +4,10 @@
 //                 them (./rest-proxy.ts, ./policy.ts)
 //   gateway.sock: the gateway shards, relayed to the bot processes (./gateway.ts)
 //
-// Configuration (environment):
-//   CREDENTIALS_DIRECTORY/token  the bot token (systemd LoadCredential, production)
-//   DISCORD_TOKEN                the bot token in development (scripts/dev.sh), without credentials
-//   DISCORD_API_URL              upstream API base (default https://discord.com/api; tests: the fake)
-//   INTERPUNCT_EDGE_SOCKET_DIR   directory for the sockets, created by the edge
-//   LISTEN_FDS/LISTEN_FDNAMES    instead: systemd socket activation, fds named "rest", "gateway"
-//   INTERPUNCT_EDGE_METRICS_PORT Prometheus metrics on 127.0.0.1:<port> (./metrics.ts); off without
-//   INTERPUNCT_TOTAL_SHARDS      shard count (default: Discord's recommendation, GET /gateway/bot)
-//   INTERPUNCT_EDGE_MENTION_CAP  pinging messages per channel per hour (default 60)
-//   INTERPUNCT_EDGE_DEBUG        log every forwarded REST call's status and route (./rest-proxy.ts)
+// Configuration: the environment (src/env.ts): the token (the systemd credential `token`,
+// or DISCORD_TOKEN in development), the upstream API, the socket directory or systemd's
+// socket activation (fds named "rest" and "gateway"), the metrics port, the shard count,
+// the mention cap and REST debug logging.
 //
 // Keep this process small: no bot code, no user-input parsing beyond JSON from the bot.
 
@@ -27,13 +21,16 @@ import { InteractionTracker } from "./interactions";
 import { startEdgeMetrics } from "./metrics";
 import { log } from "../observability/log";
 import { edgeSocketPath } from "./socket-path";
+import type { EdgeSocketName } from "./protocol";
+import { env } from "../env";
+import { logUnhandledRejections, onShutdown } from "../lib/shutdown";
 
 function readToken(): string {
-	const dir = process.env.CREDENTIALS_DIRECTORY;
+	const dir = env.credentialsDirectory;
+	const fromEnv = env.takeDiscordToken()?.trim();
 	const token = dir
 		? fs.readFileSync(path.join(dir, "token"), "utf-8").trim()
-		: process.env.DISCORD_TOKEN?.trim();
-	delete process.env.DISCORD_TOKEN;
+		: fromEnv;
 	if (!token)
 		throw new Error(
 			"edge: no token (the systemd credential `token`, or DISCORD_TOKEN in development)",
@@ -44,23 +41,16 @@ function readToken(): string {
 /** systemd socket activation: name → fd */
 function inheritedSockets(): Map<string, number> {
 	const res = new Map<string, number>();
-	if (
-		!process.env.LISTEN_FDS ||
-		process.env.LISTEN_PID !== String(process.pid)
-	)
-		return res;
-	const names = (process.env.LISTEN_FDNAMES ?? "").split(":");
-	const n = +process.env.LISTEN_FDS;
-	for (let i = 0; i < n; i++) res.set(names[i] ?? String(i), 3 + i);
-	delete process.env.LISTEN_FDS;
-	delete process.env.LISTEN_PID;
-	delete process.env.LISTEN_FDNAMES;
+	// the first passed fd is 3
+	(env.takeListenFds(process.pid) ?? []).forEach((name, i) =>
+		res.set(name, 3 + i),
+	);
 	return res;
 }
 
 function listen(
 	server: net.Server,
-	name: string,
+	name: EdgeSocketName,
 	fds: Map<string, number>,
 ): Promise<string> {
 	return new Promise((resolve, reject) => {
@@ -70,7 +60,7 @@ function listen(
 			server.listen({ fd }, () => resolve(`fd ${fd}`));
 			return;
 		}
-		const dir = process.env.INTERPUNCT_EDGE_SOCKET_DIR;
+		const dir = env.edgeSocketDir;
 		if (!dir) {
 			reject(
 				new Error(
@@ -88,22 +78,19 @@ function listen(
 }
 
 async function main(): Promise<void> {
+	logUnhandledRejections();
 	const token = readToken();
-	const upstream = (
-		process.env.DISCORD_API_URL ?? "https://discord.com/api"
-	).replace(/\/$/, "");
-	const policy = new Policy({
-		mentionCap: process.env.INTERPUNCT_EDGE_MENTION_CAP
-			? +process.env.INTERPUNCT_EDGE_MENTION_CAP
-			: undefined,
-	});
+	const upstream = (env.discordApiUrl ?? "https://discord.com/api").replace(
+		/\/$/,
+		"",
+	);
+	const policy = new Policy({ mentionCap: env.edgeMentionCap });
 	setInterval(() => policy.sweep(), 5 * 60_000).unref();
 	const fds = inheritedSockets();
-	if (process.env.INTERPUNCT_EDGE_METRICS_PORT) {
-		startEdgeMetrics(+process.env.INTERPUNCT_EDGE_METRICS_PORT);
-		log.info(
-			`edge: metrics on 127.0.0.1:${process.env.INTERPUNCT_EDGE_METRICS_PORT}`,
-		);
+	const metricsPort = env.edgeMetricsPort;
+	if (metricsPort) {
+		startEdgeMetrics(metricsPort);
+		log.info(`edge: metrics on 127.0.0.1:${metricsPort}`);
 	}
 
 	// the relay sees interactions arrive, the proxy sees their responses leave
@@ -113,22 +100,21 @@ async function main(): Promise<void> {
 	const gateway = createGatewayRelay({
 		token,
 		upstream,
-		totalShards: process.env.INTERPUNCT_TOTAL_SHARDS
-			? +process.env.INTERPUNCT_TOTAL_SHARDS
-			: undefined,
+		totalShards: env.totalShards,
 		interactions,
 	});
 	const gatewayAt = await listen(gateway.server, "gateway", fds);
 	log.info(`edge: gateway relay listening on ${gatewayAt}`);
 	log.info(`edge: REST proxy listening on ${restAt}`);
 
-	const shutdown = () => {
-		rest.server.close();
-		gateway.server.close();
-		process.exit(0);
-	};
-	process.on("SIGTERM", shutdown);
-	process.on("SIGINT", shutdown);
+	onShutdown(
+		"edge",
+		() => {
+			rest.server.close();
+			gateway.server.close();
+		},
+		5_000,
+	);
 }
 
 main().catch((e: unknown) => {

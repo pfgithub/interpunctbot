@@ -1,9 +1,10 @@
 import { reportError } from "../observability/report-error";
 import { log } from "../observability/log";
+import { env } from "../env";
 
 export let serverStartTime = 0;
 
-export const production = process.env.NODE_ENV === "production";
+export const production = env.production;
 
 /** An error with a random code, which a user can quote and the logs can be searched for. */
 export type ErrorWithID = Error & { errorCode: string };

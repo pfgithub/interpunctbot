@@ -1,21 +1,9 @@
-import { GatewayIntentBits } from "discord-api-types/v10";
 import { log } from "../observability/log";
 import * as metrics from "../observability/metrics";
 import { createCore, type Core } from "../transport/core";
 import { GuildState } from "../transport/guilds";
 import { EdgeGateway, createRest } from "../transport/edge-client";
-
-// only what the bot uses; the edge refuses anything outside ALLOWED_INTENTS (src/edge/gateway.ts)
-const intents =
-	GatewayIntentBits.Guilds |
-	GatewayIntentBits.GuildMembers | // privileged
-	GatewayIntentBits.GuildModeration |
-	GatewayIntentBits.GuildExpressions |
-	GatewayIntentBits.GuildMessages |
-	GatewayIntentBits.GuildMessageReactions |
-	GatewayIntentBits.DirectMessages |
-	GatewayIntentBits.DirectMessageReactions |
-	GatewayIntentBits.MessageContent; // privileged
+import { INTENTS, isRestRefusal, REFUSED_HEADER } from "../edge/protocol";
 
 // REST goes through the edge (src/edge, INTERPUNCT_EDGE_SOCKET_DIR), which holds the token;
 // the gateway events come from it too. The bot never talks to Discord directly. REST calls
@@ -48,14 +36,8 @@ export function createConnection(): Connection {
 	rest.on("response", (req, res) => {
 		metrics.restResponse(req.method, req.path, res.status);
 		// the edge (src/edge/rest-proxy.ts) marks the requests its policy refused
-		const refused = res.headers.get("x-interpunct-edge-refused");
-		if (
-			refused === "route" ||
-			refused === "mention" ||
-			refused === "rate" ||
-			refused === "body"
-		)
-			metrics.proxyRefused(refused);
+		const refused = res.headers.get(REFUSED_HEADER);
+		if (isRestRefusal(refused)) metrics.proxyRefused(refused);
 	});
 	rest.on("rateLimited", (rl) => {
 		metrics.restRateLimited(rl.global);
@@ -77,7 +59,7 @@ export function createConnection(): Connection {
 /** Connect to the edge's gateway; the process exits if that fails. */
 export function connectGateway(gateway: EdgeGateway): void {
 	gateway
-		.connect(intents)
+		.connect(INTENTS)
 		.then(() =>
 			log.info("Gateway through the edge", {
 				shards: gateway.shardIds.join(","),

@@ -6,12 +6,18 @@
 # a temporary websockify as the fallback. Prints progress as it happens and stops at the first
 # failure.
 #
-#   scripts/agent/deploy-test-vm.sh [DOMAIN] [CONFIG]
-# DOMAIN defaults to bot.interpunct.pfg.pw (run ssh.sh first). CONFIG is the flake's
+#   scripts/agent/deploy-test-vm.sh DOMAIN [CONFIG]
+# DOMAIN is the test machine (run ssh.sh first); it is required, and the production host is
+# refused: production is deployed by the Deploy workflow only. CONFIG is the flake's
 # nixosConfigurations name (default interpunct).
 set -euo pipefail
-DOMAIN=${1:-bot.interpunct.pfg.pw}
+PRODUCTION=bot.interpunct.pfg.pw
+[[ $# -ge 1 ]] || { echo "usage: deploy-test-vm.sh DOMAIN [CONFIG] (a test machine, not production)"; exit 1; }
+DOMAIN=$1
 CONFIG=${2:-interpunct}
+[[ ${DOMAIN,,} != "$PRODUCTION" ]] || {
+  echo "refusing to deploy to production ($PRODUCTION): use the Deploy workflow"; exit 1
+}
 [[ $CONFIG =~ ^[a-z0-9-]+$ ]] || { echo "bad CONFIG: $CONFIG"; exit 1; }
 cd "$(dirname "$0")/../.."
 

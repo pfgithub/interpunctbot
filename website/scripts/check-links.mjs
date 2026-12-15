@@ -84,12 +84,13 @@ const redirects = JSON.parse(
 );
 for (const [from, to] of Object.entries(redirects)) {
 	if (from.startsWith("//")) continue;
-	if (!exists(from + "/"))
+	// "/path/*": done by the 404 page, nothing is generated for it
+	if (!from.endsWith("/*") && !exists(from + "/"))
 		problems.push(`redirect ${from} was not generated`);
 	check(to, "redirects.json " + from);
 }
-// every hidden page redirects to a public one: hidden pages used to be on the website, and
-// old bot replies in Discord link to them
+// every hidden page redirects to a public one: links to hidden pages are out there (in
+// bot replies already sent in Discord) and must land somewhere
 for (const p of hiddenPages)
 	if (!Object.hasOwn(redirects, p.replace(/\/$/, "")))
 		problems.push(
@@ -111,7 +112,8 @@ for (const file of sources) {
 	const src = stripComments(readFileSync(file, "utf-8"));
 	const rel = path.relative(repo, file);
 	for (const m of src.matchAll(
-		/https?:\/\/interpunct\.info(\/[^\s"'`<>)\\{}|]*)?(?=["'`<>)\s\\{}|])/g,
+		// a template literal's ${…} ends the checked part: the page above it must exist
+		/https?:\/\/interpunct\.info(\/[^\s"'`<>)\\{}|$]*)?(?=["'`<>)\s\\{}|$])/g,
 	)) {
 		const after = src.slice(
 			m.index + m[0].length,
@@ -142,7 +144,9 @@ if (external) {
 			if (r.status >= 400 && r.status !== 403 && r.status !== 429)
 				problems.push(`${from}: ${url} → HTTP ${r.status}`);
 		} catch (e) {
-			problems.push(`${from}: ${url} → ${e.message}`);
+			problems.push(
+				`${from}: ${url} → ${e instanceof Error ? e.message : String(e)}`,
+			);
 		}
 	}
 }

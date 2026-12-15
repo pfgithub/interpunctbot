@@ -10,7 +10,7 @@ import type * as d from "discord-api-types/v10";
 import { ChannelType } from "discord-api-types/v10";
 import { log } from "../../../observability/log";
 import { mentionsIn } from "../../../lib/mentions";
-import { countEvent } from "../../../observability/usage";
+import { countEvent } from "../../../observability/command-usage";
 import {
 	embed,
 	message,
@@ -22,6 +22,7 @@ import {
 } from "../../framework";
 
 import { CREATOR_CANT_CLOSE, closeTicket, topicOwner } from "./close";
+import { whoseTicket } from "./logs";
 import { claimTicket } from "./controls";
 import { createTicket } from "./create";
 
@@ -84,7 +85,7 @@ async function transcribe(
 		await ctx.discord.send(transcriptsId, {
 			...message(
 				raw(
-					`<@${topicOwner(topic)}>'s ticket: [<@${msg.author.id}>]: ${msg.content}`,
+					`${whoseTicket(topicOwner(topic))}: [<@${msg.author.id}>]: ${msg.content}`,
 				),
 			),
 			embeds: msg.embeds[0] ? [copyEmbed(msg.embeds[0])] : [],

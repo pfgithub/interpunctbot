@@ -33,7 +33,7 @@ import {
 	countEvent,
 	countInvocation,
 	countResult,
-} from "../../observability/usage";
+} from "../../observability/command-usage";
 import type { Feature } from "./feature";
 import { guildSettings } from "../features/settings/storage";
 import type {

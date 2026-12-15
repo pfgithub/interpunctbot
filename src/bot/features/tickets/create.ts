@@ -6,7 +6,7 @@
 
 import { ChannelType, PermissionFlagsBits } from "discord-api-types/v10";
 import { log } from "../../../observability/log";
-import { countEvent } from "../../../observability/usage";
+import { countEvent } from "../../../observability/command-usage";
 import {
 	defer,
 	fail,

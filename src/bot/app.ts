@@ -48,14 +48,16 @@ import {
 	startErrorReportRetention,
 } from "../observability/report-error";
 import { startStats } from "../observability/db-stats";
-import { initProcessStats } from "../observability/process-stats";
-import { flushUsage, startUsage } from "../observability/usage";
+import { answerStatsRequests } from "../observability/stats-ipc";
+import { flushUsage, startUsage } from "../observability/command-usage";
 import { log, setLogShard } from "../observability/log";
 import * as metrics from "../observability/metrics";
 import { globalConfig } from "../config";
 import { statePath } from "../paths";
 import { isFirstProcess, processId } from "../transport/edge-client";
 import { markServerStart, perr } from "../lib/errors";
+import { env } from "../env";
+import { logUnhandledRejections, onShutdown } from "../lib/shutdown";
 
 export type Bot = Connection & {
 	collectors: Collectors;
@@ -163,18 +165,19 @@ export function startBot(bot: Bot): void {
 		}
 	});
 
+	// update every 30 min
 	setInterval(
 		() => perr(updateActivity(bot), "activity update"),
 		30 * 60 * 1000,
-	); // update every 30 min
+	).unref();
 
 	// ip!stats across bot processes behind the edge (the launcher asks every process)
-	initProcessStats(() => ({
+	answerStatsRequests(() => ({
 		ids: [...gateway.shardIds],
 		guilds: guildState.size,
 		users: guildState.totalMemberCount(),
 	}));
-	// Feature-usage counters (src/observability/usage.ts): each bot process writes its own rows.
+	// Feature-usage counters (src/observability/command-usage.ts): each bot process writes its own rows.
 	startUsage(processId());
 	// Product and growth numbers from the database (src/observability/db-stats.ts), exported with the metrics.
 	startStats({
@@ -186,27 +189,21 @@ export function startBot(bot: Bot): void {
 	// serves /metrics on 127.0.0.1:(port + N).
 	setLogShard(processId());
 	metrics.startMetrics(processId());
-	if (process.env.INTERPUNCT_HEARTBEAT) startHeartbeat(bot);
+	if (env.heartbeat) startHeartbeat(bot);
 
 	// systemd stops the service with SIGTERM to every process in it (KillMode=control-group),
-	// so each bot process gets it directly. Write the counters gathered since the last flush, then
-	// exit (the default SIGTERM action would exit at once).
-	let shuttingDown = false;
-	for (const signal of ["SIGTERM", "SIGINT"] as const) {
-		process.on(signal, () => {
-			if (shuttingDown) return;
-			shuttingDown = true;
-			timedEvents.stop(); // claim no more timed events; pending ones stay in the database
+	// so each bot process gets it directly. Claim no more timed events (pending ones stay in
+	// the database) and write the counters gathered since the last flush; at most 10 s, so a
+	// stuck database doesn't hold the stop.
+	onShutdown(
+		"bot",
+		async (signal) => {
+			timedEvents.stop();
 			log.info(`${signal}: writing usage counters, then exiting`);
-			// systemd's TimeoutStopSec is 30 s; don't hang on a stuck database
-			setTimeout(() => process.exit(0), 10_000).unref();
-			flushUsage()
-				.catch((e: unknown) =>
-					log.error("usage flush failed", { err: e }),
-				)
-				.finally(() => process.exit(0));
-		});
-	}
+			await flushUsage();
+		},
+		10_000,
+	);
 
 	core.on(d.GatewayDispatchEvents.GuildMemberAdd, ({ data }) => {
 		// the features' member hooks: autoban's ban, then the welcome message
@@ -287,10 +284,7 @@ export function startBot(bot: Bot): void {
 	});
 	gateway.on("shardReady", reconcile);
 
-	process.on("unhandledRejection", (reason: unknown) => {
-		metrics.unhandledRejection();
-		log.error("unhandled rejection", { err: reason });
-	});
+	logUnhandledRejections(() => metrics.unhandledRejection());
 }
 
 /**
