@@ -14,6 +14,11 @@ export function code(text: string): Text {
 	return raw(fence + pad + text.replace(/\n/g, " ") + pad + fence);
 }
 
+/** The server's text command prefix; none outside a server (in DMs). */
+export async function loadCommandPrefix(ctx: Ctx): Promise<string> {
+	return ctx.guild ? await ctx.guild.settings.loadPrefix() : "";
+}
+
 /** The prefix as it goes before a command: one ending in a letter or digit needs a space. */
 export function beforeCommand(prefix: string): string {
 	return /[\p{L}\p{N}]$/u.test(prefix) ? prefix + " " : prefix;
@@ -31,7 +36,7 @@ export async function commandRef(
 ): Promise<Text> {
 	if (ctx.surface !== "text" || text === undefined)
 		return slashMention(slash);
-	const prefix = ctx.guild ? await ctx.guild.settings.loadPrefix() : "";
+	const prefix = await loadCommandPrefix(ctx);
 	return code(beforeCommand(prefix) + text);
 }
 
@@ -39,7 +44,7 @@ export async function commandRef(
 export async function refOf(ctx: Ctx, cmd: Command): Promise<Text> {
 	const text = cmd.textNames[0];
 	if (cmd.slashPath === undefined) {
-		const prefix = ctx.guild ? await ctx.guild.settings.loadPrefix() : "";
+		const prefix = await loadCommandPrefix(ctx);
 		return code(beforeCommand(prefix) + (text ?? cmd.name));
 	}
 	return await commandRef(ctx, cmd.slashPath.join(" "), text);

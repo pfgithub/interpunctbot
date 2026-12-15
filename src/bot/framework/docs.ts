@@ -6,7 +6,7 @@ import type { Command } from "./command";
 import type { ArgError } from "./args";
 import type { Ctx, DocsLookup } from "./context";
 import { raw } from "./message";
-import { beforeCommand } from "./naming";
+import { beforeCommand, loadCommandPrefix } from "./naming";
 import { ownGet } from "../../lib/safekeys";
 import { fail, type Response } from "./response";
 import {
@@ -167,14 +167,14 @@ export { docsUrl };
 export async function renderDocs(ctx: Ctx, dg: string): Promise<string> {
 	return ctx.docs.toDiscord(dg, {
 		slash: ctx.surface !== "text",
-		prefix: ctx.guild ? await ctx.guild.settings.loadPrefix() : "",
+		prefix: await loadCommandPrefix(ctx),
 	});
 }
 
 async function pageFor(ctx: Ctx, path: string) {
 	const page = ctx.docs.page(path);
 	if (!page) throw new Error("no docs page " + path);
-	const prefix = ctx.guild ? await ctx.guild.settings.loadPrefix() : "";
+	const prefix = await loadCommandPrefix(ctx);
 	return {
 		render: (part: "usage" | "description") =>
 			ctx.docs.toDiscord(page[part], {

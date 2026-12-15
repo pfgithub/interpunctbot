@@ -12,7 +12,7 @@ import {
 	slashMention,
 	type TextFallback,
 } from "../framework";
-import { beforeCommand, code } from "../framework/naming";
+import { beforeCommand, code, loadCommandPrefix } from "../framework/naming";
 import { docsUrl } from "../../docs/registry";
 import { countEvent } from "../../observability/command-usage";
 
@@ -25,7 +25,7 @@ const docsPage: TextFallback = {
 			(p) => ctx.docs.body(p) !== undefined,
 		);
 		if (path === undefined) return undefined;
-		const prefix = ctx.guild ? await ctx.guild.settings.loadPrefix() : "";
+		const prefix = await loadCommandPrefix(ctx);
 		const body = ctx.docs.toDiscord(ctx.docs.body(path) ?? "", {
 			slash: false,
 			prefix,
@@ -64,7 +64,7 @@ const unknownCommand: TextFallback = {
 			return none;
 		}
 		countEvent("unknown_command", "replied", guildId);
-		const prefix = ctx.guild ? await ctx.guild.settings.loadPrefix() : "";
+		const prefix = await loadCommandPrefix(ctx);
 		const before = beforeCommand(prefix);
 		return reply(
 			md`I don't know the command ${code(before + (cmd.split(/\s/)[0] ?? cmd))}. To see the commands, use ${code(before + "help")}.`,

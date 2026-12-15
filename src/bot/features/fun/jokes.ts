@@ -12,14 +12,9 @@ import {
 	raw,
 	reply,
 	type Command,
-	type Ctx,
 } from "../../framework";
 import { fun } from "./requires";
-import { emoji } from "../../framework";
-
-/** The server's prefix, or none in DMs (where commands work without one). */
-const prefixOf = async (ctx: Ctx) =>
-	ctx.guild ? await ctx.guild.settings.loadPrefix() : "";
+import { emoji, loadCommandPrefix } from "../../framework";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -224,7 +219,7 @@ export const cube = command({
 		reply(
 			raw(
 				"https://i.imgur.com/HXoUOPN.png\n\n> For more info on making cubes, " +
-					(await prefixOf(ctx)) +
+					(await loadCommandPrefix(ctx)) +
 					"tutorial cube",
 			),
 		),

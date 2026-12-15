@@ -23,7 +23,6 @@
 import type { Knex } from "knex";
 import type { Ctx, CtxFor } from "./context";
 import { checkRequires, type Requires } from "./requires";
-import { UserError } from "./errors";
 import type { Field } from "./input";
 import {
 	checkCustomId,
@@ -36,7 +35,7 @@ import {
 import { commandRef } from "./naming";
 import type { ModalInput, ModalItem } from "./modal";
 import { isLayout, resolveViewActions, wireView, type View } from "./view";
-import type { Response, Visibility } from "./response";
+import { fail, type Response, type Visibility } from "./response";
 
 export type Update<S, M> =
 	/** no new state: the answer (default: acknowledge) */
@@ -426,15 +425,11 @@ async function withLock<T>(id: number, fn: () => Promise<T>): Promise<T> {
 	}
 }
 
-const userError = (text: Text | string): Response => ({
-	kind: "error",
-	error: new UserError(text),
-});
 /** A press on a stored element whose row is gone: nobody pressed it for 90 days (retention.ts). */
 async function goneText(el: AnyElement, ctx: Ctx): Promise<Response> {
 	const start =
 		"These buttons stopped working because nobody used them for 90 days.";
-	return userError(
+	return fail(
 		el.openedBy
 			? md`${start} To get new ones, use ${await commandRef(ctx, el.openedBy.slash, el.openedBy.text)}.`
 			: `${start} Use the command again to get new ones.`,
@@ -442,7 +437,7 @@ async function goneText(el: AnyElement, ctx: Ctx): Promise<Response> {
 }
 /** A form whose draft is gone or someone else's: opening it again starts a new one. */
 const oldForm = () =>
-	userError(
+	fail(
 		"This form is out of date. Press the button on the message again to open a new one.",
 	);
 /**
@@ -456,7 +451,7 @@ export function onlyFor(userId: string, what: string, instead?: Text): Text {
 
 /** A press that can't act and can't redraw the message either. */
 export const inactive = (): Response =>
-	userError(
+	fail(
 		"This message is out of date, and I couldn't update it. Use the command again to get a new one.",
 	);
 
@@ -501,7 +496,7 @@ export async function pressElement(
 		const denied = await checkRequires(el.requires ?? {}, ctx, opts);
 		if (denied)
 			return {
-				responses: [userError(denied)],
+				responses: [fail(denied)],
 				denied: true,
 				stale: "refused",
 			};
@@ -550,7 +545,7 @@ export async function pressElement(
 			const openMsg: unknown = el.decode(d.opener);
 			if (openMsg === undefined) return refused();
 			const denied = await checkRequires(el.requires ?? {}, ctx, opts);
-			if (denied) return { responses: [userError(denied)], denied: true };
+			if (denied) return { responses: [fail(denied)], denied: true };
 			const result = await el.update(row.state, openMsg, ctx);
 			if (!("modal" in result)) return refused();
 			return answers({
@@ -578,7 +573,7 @@ export async function pressElement(
 			return row.kind === el.kind ? await redraw(row) : refused();
 		}
 		const denied = await checkRequires(el.requires ?? {}, ctx, opts);
-		if (denied) return { responses: [userError(denied)], denied: true };
+		if (denied) return { responses: [fail(denied)], denied: true };
 		const result = await el.update(row.state, msg, ctx);
 		if ("modal" in result) {
 			await ctx.elements.touch(press.id, ctx.now());
