@@ -174,7 +174,7 @@ export function startBot(bot: Bot): void {
 
 	// ip!stats across bot processes behind the edge (the launcher asks every process)
 	answerStatsRequests(() => ({
-		ids: [...gateway.shardIds],
+		shardIds: [...gateway.shardIds],
 		guilds: guildState.size,
 		users: guildState.totalMemberCount(),
 	}));

@@ -1,18 +1,18 @@
 // The bot's launcher (nix/module.nix runs it as interpunct.service): starts
 // INTERPUNCT_BOT_PROCESSES bot processes (default 1), each with INTERPUNCT_BOT_PROCESS=i/n so it
 // gets the shards with id % n == i from the edge (src/edge, which holds the token and runs the
-// shards), and restarts any that exits. It also answers ip!stats across the processes.
+// shards), and restarts any that exits. It also answers ip!stats across the processes
+// (src/observability/stats-ipc.ts).
 import { fork, type ChildProcess } from "child_process";
 import { appPath } from "./paths";
 import { botProcessFlags } from "./launcher-flags";
 import { log, setLogProcess } from "./observability/log";
 import { env } from "./env";
 import { logUnhandledRejections, onShutdown } from "./lib/shutdown";
-import type {
-	BotToLauncher,
-	LauncherToBot,
-	ProcessCounts,
-} from "./observability/stats-ipc";
+import { createStatsCollector } from "./observability/stats-ipc";
+
+/** How long after a bot process exits the launcher starts it again. */
+const RESTART_DELAY_MS = 5000;
 
 const execArgv = botProcessFlags(process.execArgv);
 
@@ -25,51 +25,9 @@ if (!env.edgeSocketDir) {
 }
 
 const count = env.botProcesses;
-const children = new Set<ChildProcess>();
-const live = new Map<number, ChildProcess>();
-// ip!stats (src/observability/stats-ipc.ts): a bot process asks for every process's numbers
-type Collect = {
-	/** the asking process, and its request's id */
-	from: number;
-	id: number;
-	replies: Map<number, ProcessCounts>;
-	timer: NodeJS.Timeout;
-};
-const collecting = new Map<number, Collect>();
-let nextCollect = 0;
-const send = (child: ChildProcess | undefined, msg: LauncherToBot) =>
-	child?.send(msg);
-const finish = (key: number) => {
-	const c = collecting.get(key);
-	if (!c) return;
-	collecting.delete(key);
-	clearTimeout(c.timer);
-	send(live.get(c.from), {
-		t: "stats-result",
-		id: c.id,
-		data: [...c.replies.entries()]
-			.sort(([a], [b]) => a - b)
-			.map(([, d]) => d),
-	});
-};
-const onChildMessage = (index: number, msg: BotToLauncher) => {
-	if (msg?.t === "stats-request") {
-		const key = nextCollect++;
-		collecting.set(key, {
-			from: index,
-			id: msg.id,
-			replies: new Map(),
-			timer: setTimeout(() => finish(key), 3000),
-		});
-		for (const child of live.values())
-			send(child, { t: "stats-collect", id: key });
-	} else if (msg?.t === "stats-reply") {
-		const c = collecting.get(msg.id);
-		if (!c) return;
-		c.replies.set(index, msg.data);
-		if (c.replies.size >= live.size) finish(msg.id);
-	}
-};
+/** The running bot processes, by index. */
+const botProcesses = new Map<number, ChildProcess>();
+const stats = createStatsCollector(botProcesses);
 let stopping = false;
 const start = (index: number) => {
 	const child = fork(appPath("built/src/bot/main.js"), [], {
@@ -78,18 +36,16 @@ const start = (index: number) => {
 		// eslint-disable-next-line no-restricted-properties
 		env: { ...process.env, INTERPUNCT_BOT_PROCESS: `${index}/${count}` },
 	});
-	children.add(child);
-	live.set(index, child);
+	botProcesses.set(index, child);
 	log.info("launched bot process", { bot_process: index, of: count });
-	child.on("message", (msg: BotToLauncher) => onChildMessage(index, msg));
+	stats.listen(index, child);
 	child.on("exit", (code) => {
-		children.delete(child);
-		if (live.get(index) === child) live.delete(index);
+		if (botProcesses.get(index) === child) botProcesses.delete(index);
 		if (stopping) return;
 		log.error("bot process exited", { bot_process: index, code });
 		setTimeout(() => {
 			if (!stopping) start(index);
-		}, 5000);
+		}, RESTART_DELAY_MS);
 	});
 };
 for (let i = 0; i < count; i++) start(i);
@@ -101,9 +57,9 @@ onShutdown(
 	() =>
 		new Promise<void>((resolve) => {
 			stopping = true;
-			if (!children.size) return resolve();
-			for (const c of children) {
-				c.on("exit", () => !children.size && resolve());
+			if (!botProcesses.size) return resolve();
+			for (const c of botProcesses.values()) {
+				c.on("exit", () => !botProcesses.size && resolve());
 				c.kill("SIGTERM");
 			}
 		}),

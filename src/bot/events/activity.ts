@@ -26,7 +26,7 @@ export async function updateActivity({
 						{
 							type: ActivityType.Watching,
 							name:
-								count === -1
+								count === undefined
 									? "ip!help on a bunch of servers"
 									: `ip!help on ${count} servers`,
 							url: "https://interpunct.info/",
@@ -40,7 +40,7 @@ export async function updateActivity({
 				},
 			});
 		const dbgToken = listingToken("discord.bots.gg");
-		if (count !== -1 && dbgToken) {
+		if (count !== undefined && dbgToken) {
 			const fres = await fetch(
 				"https://discord.bots.gg/api/v1/bots/" + botId + "/stats",
 				{
@@ -59,7 +59,7 @@ export async function updateActivity({
 			});
 		}
 		const tggToken = listingToken("top.gg");
-		if (count !== -1 && tggToken) {
+		if (count !== undefined && tggToken) {
 			const fres = await fetch(
 				"https://top.gg/api/bots/" + botId + "/stats",
 				{

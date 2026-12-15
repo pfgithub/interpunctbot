@@ -158,7 +158,7 @@ const stats = command({
 		const shards =
 			processes.length > 1
 				? processes
-						.map((p) => p.ids.join(":") + ": " + p.guilds)
+						.map((p) => p.shardIds.join(":") + ": " + p.guilds)
 						.join(", ")
 				: "";
 		const asked = ctx.textMessage
