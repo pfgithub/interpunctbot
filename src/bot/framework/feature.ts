@@ -11,6 +11,9 @@ import type { AnyRoute } from "./routes";
 import type { TextFallback } from "./text";
 import type { AnyTimedEvent } from "./timers";
 import type { SetupCount } from "../../observability/db-stats";
+import type { Ctx, FetchedMessage, GuildCtx } from "./context";
+import type { Text } from "./markup";
+import type { Response } from "./response";
 import type { ErrorPageText } from "../../docs/registry";
 
 /**
@@ -74,6 +77,16 @@ export type Feature = {
 	docsPages?: DocsPage[];
 	/** what it counts as set up in a server, for the product stats (db-stats.ts) */
 	setupCounts?: SetupCount[];
+	/** its part of /diagnose: where to get help with it, when it's set up in the server (ctx.features) */
+	diagnose?(ctx: GuildCtx): Promise<Text | undefined>;
+	/**
+	 * Its own editor for a message it made (welcome: a posted welcome's form), for the
+	 * message tools' Edit; undefined for any other message (ctx.features).
+	 */
+	messageEditor?(
+		ctx: Ctx,
+		message: FetchedMessage,
+	): Promise<Response | undefined>;
 };
 
 function add<T>(map: Map<string, T>, key: string, value: T, what: string) {

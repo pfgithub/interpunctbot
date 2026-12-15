@@ -43,6 +43,8 @@ export function fakeRuntime(
 		reportError?: Runtime["reportError"];
 		usage?: Partial<Runtime["usage"]>;
 		schedule?: Runtime["schedule"];
+		/** the features ctx.features asks */
+		features?: readonly Feature[];
 	} = {},
 ): Runtime {
 	return {
@@ -68,6 +70,7 @@ export function fakeRuntime(
 		isScheduled: async () => false,
 		cancelScheduled: async () => {},
 		now: () => 0,
+		features: opts.features ?? [],
 	};
 }
 
@@ -84,6 +87,7 @@ export async function fwHarness(
 		fetchable: messages,
 	});
 	const runtime = fakeRuntime(ctx, {
+		features,
 		discord: {
 			async send(channelId, view) {
 				sent.push({

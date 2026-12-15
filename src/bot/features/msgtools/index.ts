@@ -3,7 +3,6 @@
 // source.
 
 import { messageAction, type Feature } from "../../framework";
-import { memberMessageEditor } from "../welcome/panel";
 import { commands } from "./commands";
 import { canEdit, editRefusal, editRoute, editor } from "./edit";
 import { canReadSource, source, sourceRefusal } from "./source";
@@ -22,7 +21,7 @@ export const msgtools: Feature = {
 			// a welcome or goodbye message as posted: its setting
 			run: async (ctx, m) =>
 				editRefusal(ctx, m) ??
-				(await memberMessageEditor(ctx, m)) ??
+				(await ctx.features.editorFor(m)) ??
 				editor(m),
 		}),
 		messageAction({

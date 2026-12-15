@@ -142,6 +142,7 @@ export function createFramework({
 		isScheduled: (key) => timedEvents.isScheduled(key),
 		cancelScheduled: (key) => timedEvents.cancelByKey(key),
 		now: () => Date.now(),
+		features,
 	};
 
 	return {
