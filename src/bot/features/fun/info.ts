@@ -169,9 +169,9 @@ function statsCommand(readyTime: ReadyTime): Command {
 				? snowflakeTime(ctx.textMessage.id)
 				: ctx.now();
 			const text = `**Statistics**:
-	> **Servers**: ${servers}
-	> **Uptime**: ${uptimeFormat(ctx.now() - readyTime.since())}${shards}
-	> **Handled in**: ${ctx.now() - asked}ms.`;
+> **Servers**: ${servers}
+> **Uptime**: ${uptimeFormat(ctx.now() - readyTime.since())}${shards}
+> **Handled in**: ${ctx.now() - asked}ms.`;
 			return reply(raw(text), {
 				// then how long Discord took to show it
 				onSent: async (sent) =>
