@@ -189,7 +189,7 @@ Near-duplicates that should be one name:
 
 2. **Environment variables are read everywhere.** There are 53 `process.env` reads in 17 files, for about 30 variables. `config.ts` exists but only owns the JSON file, so env handling is split across `db.ts`, `metrics.ts`, `usage.ts`, `stats.ts`, `log.ts`, `paths.ts`, `edge-client.ts`, `collectors.ts` and others. `NODE_ENV` is read in 5 places, beside an exported `production` constant. No single place lists every variable, its type and its default.
 
-3. **The injected clock is bypassed.** `ctx.now()` is used 40 times, but `Date.now()` still appears in features: `panels/editor.ts:681`, which shows a raw "N ms ago" to users, and `speedrun/api.ts`. Elsewhere in `src/`, `Date.now()` is common in code that isn't feature code, so timer tests depend on wall-clock time. Games and fun commands draw from `ctx.random()`; `Math.random()` is left in `custom-commands/lists.ts` and the error-code helpers (`framework/errors.ts`, `lib/errors.ts`).
+3. **The injected clock is bypassed.** `ctx.now()` is used 40 times, but `Date.now()` still appears in features: `panels/editor.ts:681`, which shows a raw "N ms ago" to users, and `speedrun/api.ts`. Elsewhere in `src/`, `Date.now()` is common in code that isn't feature code, so timer tests depend on wall-clock time. Games, fun commands and custom command lists draw from `ctx.random()`; only the error codes (`framework/errors.ts`, `lib/errors.ts`) use `Math.random()`, as identifiers.
 
 4. **Database JSON is parsed without validation.** There are 19 `JSON.parse` calls, many on database columns, followed by `as SomeType`. Each one is a place where old or malformed data becomes a wrongly typed object with no error. Small parse-and-check helpers per stored shape would catch it at the boundary.
 
@@ -215,7 +215,7 @@ Near-duplicates that should be one name:
 
 12. **Duplicated CSS and front-end code.** `demo/ui/style.css` (1178 lines) and `website/src/styles/site.css` (827 lines) probably both reimplement Discord's look. `demo/ui/markdown.ts` and `sitegen.ts` both render Discord markdown to HTML.
 
-13. **Large data and generated files in git.** `words.json` (5.9 MB), 20k+ lines of snapshots, and the Grafana dashboard JSON (about 4,800 lines). Are any of them better generated, compressed, or stored as plain text?
+13. **Large data and generated files in git.** The Grafana dashboard JSON (`nix/monitoring/dashboards/`, about 4,800 lines, exported by hand from Grafana) could be generated from a short description of its panels; checking that needs the monitoring VM test. The snapshots are the wire-snapshot item in section 5. (The random word list is plain text now, `words.txt`.)
 
 14. **Accessibility and HTML hygiene** on the website and the demo page. (this is not important for the demo page, as that is an internal tool. it is important for the website.)
 
