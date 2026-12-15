@@ -2,14 +2,8 @@
 // links (builder.ts), Apps → interpunct → Edit buttons changes one, and the buttons they
 // post. The old commands say where they moved; buttons posted by the old editor still work.
 
-import type { Feature } from "../../framework";
-import {
-	expiredConfirm,
-	grantRole,
-	inertButton,
-	roleError,
-	unsupported,
-} from "./buttons";
+import { inertButton, type Feature } from "../../framework";
+import { expiredConfirm, grantRole, roleError, unsupported } from "./buttons";
 import { panelBuilder, panelCommand } from "./builder";
 import { editButtonsAction } from "./posted-message";
 import { commands } from "./commands";

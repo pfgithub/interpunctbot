@@ -5,7 +5,6 @@
 import { ButtonStyle } from "discord-api-types/v10";
 import {
 	grantRole,
-	inertButton,
 	roleError,
 	roleProblemText,
 	unsupported,
@@ -19,6 +18,7 @@ import {
 	type Button,
 	type Ctx,
 	type LegacyMessage,
+	inertButton,
 } from "../../framework";
 import { everyoneRole, type RoleId } from "../../../lib/snowflake";
 

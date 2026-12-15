@@ -18,9 +18,10 @@ import {
 	type Response,
 	rowsAsBlock,
 	warning,
+	inertButton,
 } from "../../framework";
 import { colorOfStyle, managesServer, type PanelButton } from "./panel";
-import { grantedRole, inertButton } from "./buttons";
+import { grantedRole } from "./buttons";
 import { MAX_BUTTONS } from "./builder-state";
 import { panelBuilder, stateOf } from "./builder";
 import { customEmojiId } from "../../../lib/text";

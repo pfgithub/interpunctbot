@@ -6,7 +6,6 @@ import {
 	canManageRole,
 	emoji,
 	fail,
-	noAnswer,
 	raw,
 	reply,
 	route,
@@ -143,13 +142,6 @@ export const roleError = route({
 					: "This button can't give its role here: the role doesn't exist, or you or I can't give it.",
 			),
 		),
-});
-
-/** `NONE`: a button that does nothing; the press is acknowledged and nothing changes */
-export const inertButton = route({
-	prefix: "NONE",
-	parse: () => ({}),
-	handle: () => noAnswer,
 });
 
 /** `UNSUPPORTED`: a panel button whose action inter·punct can't do. */

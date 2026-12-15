@@ -4,7 +4,7 @@
 
 import type { CtxFor } from "./context";
 import type { Requires } from "./requires";
-import type { Response } from "./response";
+import { noAnswer, type Response } from "./response";
 
 export type RouteDef<A, R extends Requires = Requires> = {
 	/** the custom_id's first part; also the usage counter's name */
@@ -78,3 +78,13 @@ export function route<A, const R extends Requires = Requires>(
 		},
 	};
 }
+
+/**
+ * `NONE`: a button that does nothing; the press is acknowledged and nothing changes. A
+ * feature that shows one lists it in its routes (panels does).
+ */
+export const inertButton = route({
+	prefix: "NONE",
+	parse: () => ({}),
+	handle: () => noAnswer,
+});
