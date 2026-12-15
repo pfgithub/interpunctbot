@@ -1,6 +1,6 @@
 // src/bot/features/debug/restart.ts: ip!restart's marker and the "Bot restarted" edit.
 
-import { mkdtempSync, existsSync, rmSync } from "node:fs";
+import { mkdtempSync, existsSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -50,5 +50,15 @@ describe("the restart report", () => {
 			0,
 		);
 		expect(edits).toEqual([]);
+	});
+
+	it("KNOWN BUG: a marker without its message edits with undefined ids", async () => {
+		const file = markerFile();
+		writeFileSync(file, JSON.stringify({ atMs: 0 }));
+		const edits: unknown[][] = [];
+		await reportRestart(file, async (...a) => void edits.push(a), 0);
+		expect(edits.map((e) => e.slice(0, 2))).toEqual([
+			[undefined, undefined],
+		]);
 	});
 });
