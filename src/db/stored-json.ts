@@ -148,7 +148,10 @@ export function orElse<T>(check: Check<T>, fallback: () => T): Check<T> {
 		v == null ? fallback() : check(v, path, problems);
 }
 
-/** The first of `checks` that fits (its problems only if none does). */
+/**
+ * The first of `checks` that fits, with the problems it found (fields it left out); if none
+ * fits, only "none of its forms".
+ */
 export function oneOf<C extends Check<unknown>[]>(
 	...checks: C
 ): Check<C[number] extends Check<infer T> ? T : never> {
