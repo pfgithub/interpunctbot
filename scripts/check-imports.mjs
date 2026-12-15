@@ -6,7 +6,6 @@
 //   3. A feature (src/bot/features/<name>/) uses another feature only through that
 //      feature's index.ts or one of the modules PUBLIC lists below (SEES_INTERNALS: the
 //      features that may import any).
-// KNOWN lists the imports that break a rule for now, each with the reason.
 // Prints each problem and exits 1 if there is any. Reads the code with the TypeScript
 // compiler the project already has.
 import fs from "node:fs";
@@ -53,13 +52,6 @@ const PUBLIC = {
 const SEES_INTERNALS = {
 	styles: "the owner's sample gallery shows the games' real boards and buttons",
 };
-
-/**
- * Imports the layer rules allow for now, and why: each is a known problem
- * (plans/unclean.md) whose fix is under way.
- * @type {Record<string, string>}
- */
-const KNOWN = {};
 
 /** @param {string} dir @returns {string[]} */
 function walk(dir) {
@@ -183,7 +175,6 @@ for (const [file, { all }] of imports) {
 	const fromFeature = /^bot\/features\/([^/]+)\//.exec(from)?.[1];
 	for (const target of all) {
 		const to = rel(target);
-		if (Object.hasOwn(KNOWN, `${from} -> ${to}`)) continue;
 		if (
 			from.startsWith("lib/") &&
 			!LIB_MAY_IMPORT.some(
