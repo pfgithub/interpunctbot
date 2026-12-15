@@ -539,6 +539,15 @@ describe("fun commands", () => {
 			`);
 	});
 
+	it("KNOWN BUG: members counts one member as '1 members'", async () => {
+		const s = await setup();
+		const one = s.guild.addRole("one");
+		s.guild.addMember(t.discord.makeUser("x"), [one]);
+		expect(await run(s.general, s.member, "ip!members one")).toEqual([
+			"<@<user:member>>, This server has 1 members with the role @one (25.0%)",
+		]);
+	});
+
 	it("members: @everyone is every member", async () => {
 		const s = await setup();
 		s.guild.addMember(t.discord.makeUser("x"));
