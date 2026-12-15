@@ -188,7 +188,7 @@ describe("misc commands", () => {
 		const dm = t.discord.dmChannelFor(s.member);
 		expect(await run(dm, s.member, "ip!test")).toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>, <:success:0> it works! This is the default webpage for this web server.",
+			  "<@<user:member>>, <:success:0> I'm online and can reply.",
 			]
 		`);
 		expect(await run(dm, s.member, "ip!purge 5")).toMatchInlineSnapshot(`

@@ -61,11 +61,11 @@ inter·punct:
 
 exports[`help as the website shows it > example test.json 1`] = `
 "inter·punct (you used /test):
-  :success: it works! This is the default webpage for this web server.
+  :success: I'm online and can reply.
 you:
   ip!test
 inter·punct:
-  @you, :success: it works! This is the default webpage for this web server."
+  @you, :success: I'm online and can reply."
 `;
 
 exports[`help as the website shows it > example vdb.json 1`] = `

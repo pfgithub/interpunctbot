@@ -76,7 +76,7 @@ describe("slash commands", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:success:0> it works! This is the default webpage for this web server.",
+				    "content": "<:success:0> I'm online and can reply.",
 				  },
 				  "kind": "callback",
 				  "type": 4,
@@ -181,7 +181,7 @@ describe("slash commands", () => {
 			t.discord.userSends(s.general, s.member, "!!test");
 			await t.discord.waitForBotMessage(s.general, {
 				after: start,
-				match: /it works!/,
+				match: /online and can reply/,
 			});
 		});
 
@@ -197,7 +197,7 @@ describe("slash commands", () => {
 			t.discord.userSends(s.general, s.member, "!!test");
 			await t.discord.waitForBotMessage(s.general, {
 				after: start,
-				match: /it works!/,
+				match: /online and can reply/,
 			});
 		});
 	});

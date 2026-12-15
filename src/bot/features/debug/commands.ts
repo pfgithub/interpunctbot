@@ -27,16 +27,12 @@ const test = command({
 		examples: [
 			{
 				in: "test",
-				out: "{Emoji|success} it works! This is the default webpage for this web server.",
+				out: "{Emoji|success} I'm online and can reply.",
 			},
 		],
 	},
 	args: {},
-	run: () =>
-		reply(
-			raw("it works! This is the default webpage for this web server."),
-			{ tone: "success" },
-		),
+	run: () => reply(raw("I'm online and can reply."), { tone: "success" }),
 });
 
 const success = command({
