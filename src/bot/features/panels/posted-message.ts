@@ -67,12 +67,19 @@ function postedText(m: FetchedMessage): { text: string; design?: Design } {
 		: { text: designGist(d).trim() || "🖼️", design: d };
 }
 
+/** Discord's link button style (FetchedButton.style is a plain number) */
+const LINK_STYLE = 5;
+
 function postedButtons(ctx: GuildCtx, m: FetchedMessage) {
 	const all = (m.buttons ?? []).flat();
-	const parsed = all.map((b) => fromPosted(ctx, b));
-	// links alone (a design's own) don't make it a message with role buttons
-	return all.some((b) => b.style !== 5) && parsed.every((b) => b)
-		? (parsed as PanelButton[])
+	const parsed = all
+		.map((b) => fromPosted(ctx, b))
+		.filter((b) => b !== undefined);
+	// links alone (a design's own) don't make it a message with role buttons, and one
+	// button that isn't ours makes it someone else's
+	return all.some((b) => b.style !== LINK_STYLE) &&
+		parsed.length === all.length
+		? parsed
 		: undefined;
 }
 
