@@ -6,6 +6,9 @@
 //   3. A feature (src/bot/features/<name>/) uses another feature only through that
 //      feature's index.ts or one of the modules PUBLIC lists below (SEES_INTERNALS: the
 //      features that may import any).
+//   4. The demo runs under plain Node (npm run demo), which needs a file's extension: every
+//      module it loads from demo/main.ts names the files it loads with theirs. Vitest and
+//      tsc resolve a path without one, so only this catches a missing one.
 // Prints each problem and exits 1 if there is any. Reads the code with the TypeScript
 // compiler the project already has.
 import fs from "node:fs";
@@ -85,6 +88,9 @@ function importsOf(file) {
 	const runtime = [];
 	/** @type {string[]} */
 	const all = [];
+	/** the specifiers of the runtime imports, as written */
+	/** @type {{ spec: string; target: string }[]} */
+	const loads = [];
 	for (const st of sf.statements) {
 		let spec;
 		let typeOnly = false;
@@ -114,9 +120,12 @@ function importsOf(file) {
 		const target = spec === undefined ? undefined : resolve(file, spec);
 		if (!target) continue;
 		all.push(target);
-		if (!typeOnly) runtime.push(target);
+		if (!typeOnly) {
+			runtime.push(target);
+			loads.push({ spec: /** @type {string} */ (spec), target });
+		}
 	}
-	return { runtime, all };
+	return { runtime, all, loads };
 }
 
 const files = walk(src);
@@ -195,6 +204,26 @@ for (const [file, { all }] of imports) {
 			problems.push(
 				`${from} imports ${to}: another feature's internals (use its index.ts, or add the module to PUBLIC in scripts/check-imports.mjs)`,
 			);
+	}
+}
+
+// 4. what the demo loads under plain Node
+{
+	const entry = path.join(root, "demo", "main.ts");
+	const seen = new Set([entry]);
+	const queue = [entry];
+	while (queue.length) {
+		const file = /** @type {string} */ (queue.shift());
+		for (const { spec, target } of importsOf(file).loads) {
+			if (!/\.[cm]?[jt]s$|\.json$/.test(spec))
+				problems.push(
+					`${path.relative(root, file)} imports "${spec}" without its extension: npm run demo loads it with plain Node`,
+				);
+			if (!seen.has(target)) {
+				seen.add(target);
+				queue.push(target);
+			}
+		}
 	}
 }
 

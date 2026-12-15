@@ -115,12 +115,11 @@ function callbackRoute(fake: FakeDiscord): void {
 					body?.type ===
 						InteractionResponseType.DeferredChannelMessageWithSource)
 			) {
-				const reply = fake.storeReply(
-					params.interaction,
-					body.data,
-					body.type ===
+				const reply = fake.storeReply(params.interaction, body.data, {
+					loading:
+						body.type ===
 						InteractionResponseType.DeferredChannelMessageWithSource,
-				);
+				});
 				if (reply) fake.replyMessages.set(params.interaction, reply);
 			}
 			// with_response: the interaction and, for a reply or an update, its message

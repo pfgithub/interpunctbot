@@ -8,11 +8,7 @@ export function userRoutes(fake: FakeDiscord): void {
 	fake.route("GET /users/:user", ({ params }) => {
 		if (params.user === fake.botUser.id)
 			return { status: 200, body: fake.botUser };
-		const user = [...fake.guilds.values()]
-			.map((g) => g.members.get(params.user)?.user)
-			.find(Boolean);
-		if (!user) throw new DiscordError(404, 10013, "Unknown User");
-		return { status: 200, body: user };
+		return { status: 200, body: memberUserOr404(fake, params.user) };
 	});
 
 	// signed attachment links: the fake's links don't expire, so a refresh gives them back
@@ -30,4 +26,13 @@ export function userRoutes(fake: FakeDiscord): void {
 			},
 		};
 	});
+}
+
+/** A user who is a member of one of the fake's guilds; Unknown User otherwise. */
+export function memberUserOr404(fake: FakeDiscord, id: string) {
+	for (const g of fake.guilds.values()) {
+		const user = g.members.get(id)?.user;
+		if (user) return user;
+	}
+	throw new DiscordError(404, 10013, "Unknown User");
 }
