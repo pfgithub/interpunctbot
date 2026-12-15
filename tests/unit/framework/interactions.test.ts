@@ -1,6 +1,7 @@
 // src/bot/framework/{framework,interactions}.ts with a fake runtime: which interactions the
 // framework takes, and what it answers and counts when things go wrong.
 
+import { fakeRuntime } from "./fwharness";
 import * as d from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import {
@@ -12,15 +13,11 @@ import {
 	route,
 	slashGroup,
 } from "../../../src/bot/framework";
-import type { Runtime } from "../../../src/bot/framework/context";
 import { internalErrorText } from "../../../src/bot/framework/errors";
 import { Framework } from "../../../src/bot/framework/framework";
-import { fakeDocs, fakeGuildState, testCtx } from "../test-ctx";
+import { testCtx } from "../test-ctx";
 import { memoryElements } from "./helpers";
-import {
-	Collectors,
-	type ReactionCtx,
-} from "../../../src/bot/framework/events";
+import type { ReactionCtx } from "../../../src/bot/framework/events";
 
 const docs = { usage: "t", description: "T", examples: [] };
 const hooked: string[] = [];
@@ -128,27 +125,15 @@ async function setup() {
 	const reports: unknown[][] = [];
 	const counted: string[] = [];
 	const ctx = testCtx({ elements: await memoryElements() });
-	const runtime: Runtime = {
-		guilds: fakeGuildState("100", []),
-		settings: () => ctx.guild!.settings,
-		discord: ctx.discord,
-		elements: ctx.elements,
-		docs: fakeDocs({
-			page: () => ({ title: "t", usage: "t", description: "T" }),
-		}),
+	const runtime = fakeRuntime(ctx, {
 		reportError: (...args) => reports.push(args),
-		ownerIds: [],
 		usage: {
 			invocation: (kind, name) => counted.push(`${kind}|${name}`),
 			result: (kind, name, result) =>
 				counted.push(`${kind}|${name}|${result}`),
 			event: (metric, key) => counted.push(`${metric}|${key}`),
 		},
-		collectors: new Collectors(),
-		schedule: async () => {},
-		isScheduled: async () => false,
-		now: () => 0,
-	};
+	});
 	const fw = new Framework([feature], runtime);
 	const sent: d.APIInteractionResponse[] = [];
 	const responder = () => ({

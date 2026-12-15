@@ -1,16 +1,22 @@
-// A framework with a fake runtime, for unit tests of what it sends: interaction
-// responses (with their files), text command replies and messages handlers send.
+// The framework's unit-test harness: fakeRuntime builds the Runtime every framework test
+// needs (a fake guild state, settings, docs, elements in memory, no-op scheduling), with
+// overrides for what a test records; fwHarness is a framework on it that records what it
+// sends: interaction responses (with their files), text command replies and messages
+// handlers send.
 
 import type * as d from "discord-api-types/v10";
 import type {
+	DiscordFacade,
+	DocsLookup,
 	FetchedMessage,
+	GuildLookup,
 	Runtime,
 } from "../../../src/bot/framework/context";
 import type { Feature } from "../../../src/bot/framework/feature";
 import { Framework } from "../../../src/bot/framework/framework";
 import type { WireFile } from "../../../src/bot/framework/message";
 import { wireView, wireViewFiles } from "../../../src/bot/framework/view";
-import { fakeDocs, fakeGuildState, testCtx } from "../test-ctx";
+import { fakeDocs, fakeGuildState, testCtx, type TestCtx } from "../test-ctx";
 import { memoryElements } from "./helpers";
 import { Collectors } from "../../../src/bot/framework/events";
 
@@ -21,6 +27,47 @@ type Sent =
 	| { react: string }
 	| { typing: string }
 	| { delete: [string, string[]] };
+
+/**
+ * A Runtime over `ctx` (a testCtx): its guild state (or `guilds`), settings, Discord calls
+ * (with `discord` replacing some), docs (or `docs`) and elements, with no reports, usage or
+ * scheduling unless given.
+ */
+export function fakeRuntime(
+	ctx: TestCtx,
+	opts: {
+		guilds?: GuildLookup;
+		discord?: Partial<DiscordFacade>;
+		docs?: DocsLookup;
+		reportError?: Runtime["reportError"];
+		usage?: Partial<Runtime["usage"]>;
+		schedule?: Runtime["schedule"];
+	} = {},
+): Runtime {
+	return {
+		guilds: opts.guilds ?? fakeGuildState("100", []),
+		settings: () => ctx.guild!.settings,
+		discord: { ...ctx.discord, ...opts.discord },
+		elements: ctx.elements,
+		docs:
+			opts.docs ??
+			fakeDocs({
+				page: () => ({ title: "t", usage: "t", description: "T" }),
+			}),
+		reportError: opts.reportError ?? (() => {}),
+		ownerIds: [],
+		usage: {
+			invocation: () => {},
+			result: () => {},
+			event: () => {},
+			...opts.usage,
+		},
+		collectors: new Collectors(),
+		schedule: opts.schedule ?? (async () => {}),
+		isScheduled: async () => false,
+		now: () => 0,
+	};
+}
 
 export async function fwHarness(
 	features: Feature[],
@@ -34,11 +81,8 @@ export async function fwHarness(
 		elements: await memoryElements(),
 		fetchable: messages,
 	});
-	const runtime: Runtime = {
-		guilds: fakeGuildState("100", []),
-		settings: () => ctx.guild!.settings,
+	const runtime = fakeRuntime(ctx, {
 		discord: {
-			...ctx.discord,
 			async send(channelId, view) {
 				sent.push({
 					send: channelId,
@@ -64,23 +108,13 @@ export async function fwHarness(
 				sent.push({ delete: [channelId, [...messageIds]] });
 			},
 		},
-		elements: ctx.elements,
-		docs: fakeDocs({
-			page: () => ({ title: "t", usage: "t", description: "T" }),
-		}),
 		reportError: (...args) => reports.push(args),
-		ownerIds: [],
 		usage: {
-			invocation: () => {},
 			result: (kind, name, result) =>
 				usage.push(`${kind}|${name}|${result}`),
 			event: (metric, key) => usage.push(`${metric}|${key}`),
 		},
-		collectors: new Collectors(),
-		schedule: async () => {},
-		isScheduled: async () => false,
-		now: () => 0,
-	};
+	});
 	const fw = new Framework(features, runtime);
 	const responder = () => ({
 		sendRaw: async (v: d.APIInteractionResponse, files?: WireFile[]) => {

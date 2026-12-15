@@ -3,15 +3,14 @@
 // channels handlers create. The file snapshot pins it byte for byte, like
 // wire-snapshot.test.ts does for autodelete and the test feature.
 
+import { fakeRuntime } from "./fwharness";
 import * as d from "discord-api-types/v10";
 import { describe, expect, it, vi } from "vitest";
-import type { Runtime } from "../../../src/bot/framework/context";
 import { Framework } from "../../../src/bot/framework/framework";
 import { wireMessage } from "../../../src/bot/framework/message";
 import type { TextMessage } from "../../../src/bot/framework/text";
 import { fakeDocs, fakeGuildState, testCtx } from "../test-ctx";
 import { guildPayload, memoryElements, role } from "./helpers";
-import { Collectors } from "../../../src/bot/framework/events";
 import { settings } from "../../../src/bot/features/settings";
 import { autoban } from "../../../src/bot/features/autoban";
 import { tickets } from "../../../src/bot/features/tickets";
@@ -86,11 +85,9 @@ async function setup() {
 		}),
 	]);
 	const ctx = testCtx({ elements: await memoryElements(), guilds });
-	const runtime: Runtime = {
+	const runtime = fakeRuntime(ctx, {
 		guilds,
-		settings: () => ctx.guild!.settings,
 		discord: {
-			...ctx.discord,
 			async send(channelId, msg) {
 				log.push({ send: channelId, body: wireMessage(msg as never) });
 				return { id: "999" };
@@ -103,7 +100,6 @@ async function setup() {
 				return { id: "998" };
 			},
 		},
-		elements: ctx.elements,
 		docs: fakeDocs({
 			page: (path) => ({
 				title: path,
@@ -113,16 +109,10 @@ async function setup() {
 			toDiscord: (dg, { slash, prefix }) =>
 				`${dg} (${slash ? "slash" : "text"}, ${prefix})`,
 		}),
-		reportError: () => {},
-		ownerIds: [],
-		usage: { invocation: () => {}, result: () => {}, event: () => {} },
-		collectors: new Collectors(),
 		schedule: async (...a) => {
 			log.push({ schedule: a });
 		},
-		isScheduled: async () => false,
-		now: () => 0,
-	};
+	});
 	const fw = new Framework([settings, autoban, tickets], runtime);
 	const responder = () => ({
 		sendRaw: async (v: d.APIInteractionResponse) => {
