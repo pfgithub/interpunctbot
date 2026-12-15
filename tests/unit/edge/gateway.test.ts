@@ -156,8 +156,10 @@ describe("gateway relay, hellos it refuses", () => {
 		const discord = await slowDiscord();
 		discord.release();
 		const closed: unknown[] = [];
+		const info: string[] = [];
 		const log = {
 			...quiet,
+			info: (event: string) => void info.push(event),
 			warn: (_event: string, fields?: { reason?: unknown }) =>
 				void closed.push(fields?.reason),
 		};
@@ -173,7 +175,7 @@ describe("gateway relay, hellos it refuses", () => {
 			discord.server.closeAllConnections();
 			await new Promise((r) => discord.server.close(r));
 		};
-		return { port, closed, close };
+		return { port, closed, info, close };
 	}
 	const helloLine = (process: number, processes: number) =>
 		JSON.stringify({ t: "hello", processes, process, intents: 1 }) + "\n";
@@ -206,6 +208,21 @@ describe("gateway relay, hellos it refuses", () => {
 		sock.resume();
 		await new Promise((resolve) => sock.on("close", resolve));
 		expect(r.closed).toEqual(["hello twice"]);
+		await r.close();
+	});
+
+	it("refuses a second start in the same read before starting any shard", async () => {
+		const r = await relay();
+		const sock = net.connect(r.port, "127.0.0.1");
+		sock.setEncoding("utf8");
+		const greeted = new Promise((resolve) => sock.once("data", resolve));
+		sock.write(helloLine(0, 1));
+		await greeted;
+		const start = JSON.stringify({ t: "start", presence: null }) + "\n";
+		sock.write(start + start);
+		await new Promise((resolve) => sock.on("close", resolve));
+		expect(r.closed).toEqual(["start out of order"]);
+		expect(r.info).not.toContain("starting shards");
 		await r.close();
 	});
 });
