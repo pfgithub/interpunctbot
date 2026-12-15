@@ -35,7 +35,7 @@ describe("autodelete without permission", () => {
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
 		const session = panelSession(t.discord, guild);
-		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+		const botRole = guild.botRole;
 		return {
 			guild,
 			config,

@@ -14,7 +14,7 @@ describe("rank: members the bot hasn't cached", () => {
 		const quiet = t.discord.createUser("quiet");
 		guild.addMember(quiet);
 		const sub10 = guild.addRole("SUB-10");
-		guild.roles.find((r) => r.name === "inter·punct")!.position = 100;
+		guild.botRole.position = 100;
 		// a rank named sub-10, as the /quickrank panel stores it
 		await t.bot.query(
 			"insert into guilds (id, prefix, quickrank) values (?, ?, ?)",

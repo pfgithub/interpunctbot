@@ -134,7 +134,7 @@ describe("dispatcher", () => {
 	 */
 	async function ticketSetup(opts: { rankEmoji?: boolean } = {}) {
 		const guild = t.discord.createGuild();
-		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+		const botRole = guild.botRole;
 		const config = guild.addChannel("config");
 		const requests = guild.addChannel("rank-requests");
 		const category = guild.addChannel("TICKETS", {

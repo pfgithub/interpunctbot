@@ -5,11 +5,13 @@
 // slash; on text a public reply.
 
 import {
+	callOf,
 	denial,
 	inServer,
 	container,
 	fail,
 	layout,
+	manageServer,
 	markup,
 	pageButtons,
 	pageOf,
@@ -22,7 +24,6 @@ import {
 	type Command,
 	type Layout,
 	type GuildCtx,
-	type InServer,
 	type Response,
 	type Text,
 } from "../../../src/bot/framework";
@@ -30,9 +31,6 @@ import { pausedNote } from "../../../src/bot/features/autodelete/pause";
 import { formatRule } from "../../../src/bot/features/autodelete/format-rule";
 import { loadRules } from "../../../src/bot/features/autodelete/storage";
 import { autodeleteCommand } from "../../../src/bot/features/autodelete/panel";
-import { callOf } from "../../../src/bot/framework/naming";
-
-const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
 async function page(ctx: GuildCtx, wanted: number): Promise<Layout> {
 	const rules = await loadRules(ctx.guild.id);

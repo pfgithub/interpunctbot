@@ -16,6 +16,12 @@ import {
 	type FakeUser,
 } from "./world.ts";
 import { EPHEMERAL, LOADING, type SentJson } from "./protocol.ts";
+import {
+	ApplicationCommandOptionType as Option,
+	ApplicationCommandType,
+	ComponentType,
+	InteractionType,
+} from "discord-api-types/v10";
 import { allComponents, type Component } from "../../../demo/flow/view.ts";
 
 export class Interactions {
@@ -60,7 +66,11 @@ export class Interactions {
 		};
 	}
 
-	interactionBase(type: number, channel: FakeChannel, user: FakeUser) {
+	interactionBase(
+		type: InteractionType,
+		channel: FakeChannel,
+		user: FakeUser,
+	) {
 		const guild = this.fake.guilds.get(channel.guild_id)!;
 		const id = snowflake();
 		const token = "itoken-" + id;
@@ -107,11 +117,15 @@ export class Interactions {
 			options,
 		);
 		const interaction = {
-			...this.interactionBase(2, channel, user),
+			...this.interactionBase(
+				InteractionType.ApplicationCommand,
+				channel,
+				user,
+			),
 			data: {
 				id: cmd?.id ?? snowflake(),
 				name,
-				type: 1,
+				type: ApplicationCommandType.ChatInput,
 				options,
 				...(resolved ? { resolved } : {}),
 			},
@@ -133,19 +147,19 @@ export class Interactions {
 		let found = false;
 		const walk = (opts: unknown[]) => {
 			for (const o of opts as {
-				type: number;
+				type: Option;
 				value?: unknown;
 				options?: unknown[];
 			}[]) {
 				if (o.options) walk(o.options);
 				const id = String(o.value);
-				if (o.type === 6) {
+				if (o.type === Option.User) {
 					const m = guild.members.get(id);
 					if (!m) continue;
 					users[id] = m.user;
 					const { user: _u, ...member } = memberToApi(m);
 					members[id] = member;
-				} else if (o.type === 7) {
+				} else if (o.type === Option.Channel) {
 					const c = this.fake.channels.get(id);
 					if (!c) continue;
 					channels[id] = {
@@ -154,7 +168,7 @@ export class Interactions {
 						name: c.name,
 						permissions: ALL_PERMISSIONS.toString(),
 					};
-				} else if (o.type === 8) {
+				} else if (o.type === Option.Role) {
 					const r = guild.roles.find((x) => x.id === id);
 					if (!r) continue;
 					roles[id] = roleToApi(r);
@@ -175,15 +189,19 @@ export class Interactions {
 	/** A user right-clicks `message` and picks the message command `name` (Apps → name). */
 	messageCommand(message: FakeMessage, user: FakeUser, name: string) {
 		const cmd = [...this.fake.registeredCommands.values()].find(
-			(c) => c.name === name && c.type === 3,
+			(c) => c.name === name && c.type === ApplicationCommandType.Message,
 		);
 		const channel = this.fake.channels.get(message.channel_id)!;
 		const interaction = {
-			...this.interactionBase(2, channel, user),
+			...this.interactionBase(
+				InteractionType.ApplicationCommand,
+				channel,
+				user,
+			),
 			data: {
 				id: cmd?.id ?? snowflake(),
 				name,
-				type: 3,
+				type: ApplicationCommandType.Message,
 				target_id: message.id,
 				resolved: {
 					messages: {
@@ -217,9 +235,13 @@ export class Interactions {
 		const message = this.stored(shown);
 		const channel = this.fake.channels.get(message.channel_id)!;
 		const interaction = {
-			...this.interactionBase(3, channel, user),
+			...this.interactionBase(
+				InteractionType.MessageComponent,
+				channel,
+				user,
+			),
 			message: this.fake.messageToApi(message, false),
-			data: { custom_id: customId, component_type: 2 },
+			data: { custom_id: customId, component_type: ComponentType.Button },
 		};
 		this.fake.interactionMessages.set(interaction.id, message);
 		this.fake.dispatch("INTERACTION_CREATE", interaction);
@@ -248,7 +270,7 @@ export class Interactions {
 	 * user command, …). `message`: the message a component or modal was used on.
 	 */
 	interact(
-		type: number,
+		type: InteractionType,
 		channel: FakeChannel,
 		user: FakeUser,
 		data: Record<string, unknown>,
@@ -281,15 +303,19 @@ export class Interactions {
 		const message = this.stored(shown);
 		const channel = this.fake.channels.get(message.channel_id)!;
 		this.requireComponent(shown, customId);
-		const select: any = allComponents(shown.components as Component[]).find(
+		const select = allComponents(shown.components as Component[]).find(
 			(c) => c.custom_id === customId,
 		);
 		const interaction = {
-			...this.interactionBase(3, channel, user),
+			...this.interactionBase(
+				InteractionType.MessageComponent,
+				channel,
+				user,
+			),
 			message: this.fake.messageToApi(message, false),
 			data: {
 				custom_id: customId,
-				component_type: select?.type ?? 3,
+				component_type: select?.type ?? ComponentType.StringSelect,
 				values,
 				...(resolved ? { resolved } : {}),
 			},
@@ -311,14 +337,14 @@ export class Interactions {
 		opts: { message?: FakeMessage; resolved?: unknown } = {},
 	) {
 		const interaction = {
-			...this.interactionBase(5, channel, user),
+			...this.interactionBase(InteractionType.ModalSubmit, channel, user),
 			...(opts.message
 				? { message: this.fake.messageToApi(opts.message, false) }
 				: {}),
 			data: {
 				custom_id: customId,
 				components: Object.entries(fields).map(([key, c], i) => ({
-					type: 18,
+					type: ComponentType.Label,
 					id: i * 2 + 1,
 					component: { ...c, id: i * 2 + 2, custom_id: key },
 				})),
@@ -342,17 +368,17 @@ export class Interactions {
 	) {
 		const values = typeof value === "string" ? [value] : value;
 		const interaction = {
-			...this.interactionBase(5, channel, user),
+			...this.interactionBase(InteractionType.ModalSubmit, channel, user),
 			...(message
 				? { message: this.fake.messageToApi(message, false) }
 				: {}),
 			data: {
 				custom_id: customId,
 				components: values.map((v, i) => ({
-					type: 1,
+					type: ComponentType.ActionRow,
 					components: [
 						{
-							type: 4,
+							type: ComponentType.TextInput,
 							custom_id: i === 0 ? "value" : "part" + (i + 1),
 							value: v,
 						},
@@ -374,8 +400,17 @@ export class Interactions {
 		options: unknown[],
 	) {
 		const interaction = {
-			...this.interactionBase(4, channel, user),
-			data: { id: snowflake(), name, type: 1, options },
+			...this.interactionBase(
+				InteractionType.ApplicationCommandAutocomplete,
+				channel,
+				user,
+			),
+			data: {
+				id: snowflake(),
+				name,
+				type: ApplicationCommandType.ChatInput,
+				options,
+			},
 		};
 		this.fake.dispatch("INTERACTION_CREATE", interaction);
 		return interaction;

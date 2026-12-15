@@ -15,8 +15,18 @@ import {
 import { funOn } from "./topic";
 import { ERRORS, errorSample, type ErrorKind } from "./errors";
 
+/** The sample selects' kinds, as their custom_ids carry them. */
+const SELECT_KINDS = [
+	"string",
+	"user",
+	"role",
+	"channel",
+	"mentionable",
+] as const;
+type SelectKind = (typeof SELECT_KINDS)[number];
+
 /** What was chosen in a select of this kind, as mentions (none ping) or as text. */
-function choices(ctx: Ctx, values: string[], kind: string): Text {
+function choices(ctx: Ctx, values: string[], kind: SelectKind): Text {
 	const one = (v: string): Text => {
 		// ids come from Discord (an entity select's values); anything else is shown as text
 		if (!/^\d+$/.test(v) || kind === "string") return markup`${v}`;
@@ -40,7 +50,7 @@ const TAG = { press: "b", choice: "s", error: "e" } as const;
 export const press = (name: string): string => sampleRoute.id(TAG.press, name);
 
 /** A sample select's id: choosing says what was chosen (`kind`: the select's kind). */
-export const choice = (kind: string): string =>
+export const choice = (kind: SelectKind): string =>
 	sampleRoute.id(TAG.choice, kind);
 
 /** A button that answers with an error sample as a press gets it. */
@@ -49,7 +59,7 @@ export const errorButton = (error: ErrorKind): string =>
 
 type Pressed =
 	| { kind: "press"; name: string }
-	| { kind: "choice"; select: string; values: string[] }
+	| { kind: "choice"; select: SelectKind; values: string[] }
 	| { kind: "error"; error: ErrorKind };
 
 export const sampleRoute = route({
@@ -58,7 +68,9 @@ export const sampleRoute = route({
 	parse([tag, name, ...values]): Pressed | undefined {
 		if (name === undefined || name === "") return undefined;
 		if (tag === TAG.press) return { kind: "press", name };
-		if (tag === TAG.choice) return { kind: "choice", select: name, values };
+		const select = SELECT_KINDS.find((k) => k === name);
+		if (tag === TAG.choice && select)
+			return { kind: "choice", select, values };
 		const error = ERRORS.find((e) => e === name);
 		if (tag === TAG.error && error) return { kind: "error", error };
 		return undefined;

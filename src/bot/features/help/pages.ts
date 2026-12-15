@@ -5,7 +5,7 @@
 import { docsPage, errorPage, type DocsPage } from "../../framework";
 
 /** A guide page: its path, title, summary and text. */
-export const page = (
+export const guidePage = (
 	path: string,
 	title: string,
 	summary: string,
@@ -19,7 +19,7 @@ const CONTACT = "interpunct@pfg.pw";
 const SECURITY_CONTACT = "interpunct.security@pfg.pw";
 
 export const helpPages: DocsPage[] = [
-	page(
+	guidePage(
 		"/help/start",
 		"Getting started",
 		"Add inter·punct to your server and run your first command",
@@ -52,7 +52,7 @@ Ask on the support server: {Link|https://interpunct.info/support}
 - Fun commands and games are on by default. Turn them off in {Command|settings} → General.
 - To hide text command error messages from members, choose who sees them in {Command|settings} → General.`,
 	),
-	page(
+	guidePage(
 		"/index",
 		"inter·punct",
 		"A Discord bot for tickets, autodelete, role buttons and games",
@@ -68,7 +68,7 @@ Add it to your server: {Link|https://interpunct.info/invite}
 - Support server: {Link|https://interpunct.info/support}
 - Source code: {Link|https://github.com/pfgithub/interpunctbot}`,
 	),
-	page(
+	guidePage(
 		"/privacy",
 		"Privacy",
 		"Privacy Policy",
@@ -95,7 +95,7 @@ On our server at ${HOSTING}, with encrypted off-site backups kept for 60 days.
 {List|{Interpunct} does not use cookies.|You must meet Discord's minimum age to use {Interpunct}.|Changes to this policy are announced on the support server.}
 `,
 	),
-	page(
+	guidePage(
 		"/tos",
 		"Terms of Service",
 		"Terms of Service",
@@ -122,7 +122,7 @@ THE SERVICE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIE
 ${CONTACT}
 `,
 	),
-	page(
+	guidePage(
 		"/updates",
 		"Updates",
 		"What changed in inter·punct, newest first",
@@ -133,7 +133,7 @@ ${CONTACT}
 {LinkSummary|/updates/2020-03-12}
 {LinkSummary|/updates/ipv3}`,
 	),
-	page(
+	guidePage(
 		"/updates/2021-05-30",
 		"2021-05-30: buttons",
 		"Role buttons, button panels, and every game moved to buttons",
@@ -153,7 +153,7 @@ A new fun command:
 A new game:
 {CmdSummary|infinite tictactoe}`,
 	),
-	page(
+	guidePage(
 		"/updates/2020-03-12",
 		"2020-03-12: circlegame",
 		"A new two-player game and the award command",
@@ -165,7 +165,7 @@ A new two-player game:
 A new fun command:
 {CmdSummary|award}`,
 	),
-	page(
+	guidePage(
 		"/updates/2020-07-30",
 		"2020-07-30: tickets",
 		"Tickets and the randomword game",
@@ -177,7 +177,7 @@ Tickets: members can open a private channel to talk to your staff.
 A new game:
 {CmdSummary|randomword}`,
 	),
-	page(
+	guidePage(
 		"/updates/ipv3",
 		"2020-03-07: version 3",
 		"Quickrank, autodelete, new games and a new website",
@@ -202,13 +202,13 @@ Many new commands, and better versions of old ones. If something is confusing, a
 - A new website.
 - Many smaller changes.`,
 	),
-	page(
+	guidePage(
 		"/404",
 		"Page not found",
 		"Page not found",
 		"{Title|Page not found}\n\nThis page doesn't exist. See {LinkDocs|/help} for every command.",
 	),
-	page(
+	guidePage(
 		"/errors/perm",
 		"Permissions",
 		"Fixing missing permissions and role order",
@@ -242,7 +242,7 @@ To give or remove a role, the role must also be below the highest role of whoeve
 		detail: "In Server Settings → Roles, drag {Interpunct}'s role above the roles it should give.",
 		mainPath: "/errors/perm",
 	}),
-	page(
+	guidePage(
 		"/help/administration",
 		"Administration",
 		"Purge messages and ban members by name",
@@ -265,7 +265,7 @@ See also {LinkDocs|/help/autodelete}, to delete messages automatically.`,
 		mainPath: "/help/help/help",
 	}),
 
-	page(
+	guidePage(
 		"/about",
 		"About inter·punct",
 		"Who runs inter·punct, how to add it to your server, and where to get help.",

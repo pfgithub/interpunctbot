@@ -99,7 +99,7 @@ export function createMinesweeperBoard(
 					const hide = open[y]![x] ? "" : "||";
 					// with group, an empty square opens together with its empty neighbours
 					const joins = (nx: number) =>
-						nx >= 0 && nx < w && line[nx]! < (n === 0 ? 1 : 0);
+						n === 0 && nx >= 0 && nx < w && line[nx] === 0;
 					const before = o.group && joins(x - 1) ? "" : hide;
 					const after = o.group && joins(x + 1) ? "" : hide;
 					return (

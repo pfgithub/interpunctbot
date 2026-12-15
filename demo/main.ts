@@ -61,8 +61,19 @@ if (args.fonts !== undefined) {
 	const ok = copyFonts(args.fonts);
 	process.exit(ok ? 0 : 1);
 }
-if (args.editor) serveEditor(Number(args.port ?? 4322));
+if (args.editor) serveEditor(numberArg(args.port, 4322, "port"));
 else await runDemo();
+
+/** A number option's value (`def` when not given); exits on one that isn't a number. */
+function numberArg(v: string | undefined, def: number, what: string): number {
+	if (v === undefined) return def;
+	const n = Number(v);
+	if (!Number.isFinite(n) || n < 0) {
+		console.error(`--${what}: not a number: ${v}`);
+		process.exit(2);
+	}
+	return n;
+}
 
 /** The demo itself: the bots, their fake Discords and the page. */
 async function runDemo(): Promise<void> {
@@ -70,16 +81,6 @@ async function runDemo(): Promise<void> {
 		console.error("The demo runs on Linux or WSL, not on Windows itself.");
 		process.exit(1);
 	}
-	const num = (v: string | undefined, def: number, what: string) => {
-		if (v === undefined) return def;
-		const n = Number(v);
-		if (!Number.isFinite(n) || n < 0) {
-			console.error(`--${what}: not a number: ${v}`);
-			process.exit(2);
-		}
-		return n;
-	};
-
 	const flows = listFlows();
 	const flowName = args.flow;
 	const start =
@@ -140,14 +141,14 @@ async function runDemo(): Promise<void> {
 
 	const demo = new Demo({
 		sides,
-		restMs: num(args["rest-ms"], DEMO_LATENCY.restMs, "rest-ms"),
-		gatewayMs: num(
+		restMs: numberArg(args["rest-ms"], DEMO_LATENCY.restMs, "rest-ms"),
+		gatewayMs: numberArg(
 			args["gateway-ms"],
 			DEMO_LATENCY.gatewayMs,
 			"gateway-ms",
 		),
 		...(args["timer-scale"]
-			? { timerScale: num(args["timer-scale"], 1, "timer-scale") }
+			? { timerScale: numberArg(args["timer-scale"], 1, "timer-scale") }
 			: {}),
 		testFeatures: args["test-features"] ?? false,
 	});
@@ -167,7 +168,7 @@ async function runDemo(): Promise<void> {
 		await demo.start();
 		await demo.load(start.flow, start.file);
 		const url = await demo.listen(
-			num(args.port, 4321, "port"),
+			numberArg(args.port, 4321, "port"),
 			"127.0.0.1",
 		);
 		log(`open ${url}  (Ctrl+C stops it)`);

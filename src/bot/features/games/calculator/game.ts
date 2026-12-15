@@ -14,6 +14,7 @@ import {
 	buttonNameCodec,
 	gameMessage,
 	refuse,
+	unsupported,
 	type GameUpdate,
 } from "../shared/game";
 import { gameButton } from "../shared/buttons";
@@ -201,7 +202,7 @@ export const calculator = element<CalculatorState, string>({
 					: "-" + state.current;
 				return { state };
 		}
-		return refuse("This button doesn't do anything in this game.");
+		return unsupported();
 	},
 });
 

@@ -109,7 +109,7 @@ describe("tickets: servers with the old ticket logs", () => {
 	it("a logs channel the bot can't see doesn't stop tickets from opening or closing", async () => {
 		const guild = t.discord.createGuild({ id: GUILD_HIDDEN });
 		const config = guild.addChannel("config");
-		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+		const botRole = guild.botRole;
 		const category = addTicketCategory(guild);
 		const logs = guild.addChannel("ticket-logs", {
 			id: LOGS_HIDDEN,

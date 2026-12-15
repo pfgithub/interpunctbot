@@ -16,6 +16,7 @@ import { logger } from "./log";
 import { errorReported } from "./bot-metrics";
 import { truncate } from "../lib/text";
 import { discordErrorCode } from "../lib/discord-errors";
+import { testEvent } from "./test-events";
 
 const log = logger("error reports");
 
@@ -143,19 +144,25 @@ export function reportError(
 			context: ctx,
 		});
 
-		saveReport(
-			{
-				guild_id: guildId ?? NO_GUILD,
-				fingerprint,
-				source: truncate(source, 100),
-				message,
-				stack,
-				context: ctx,
+		const row = {
+			guild_id: guildId ?? NO_GUILD,
+			fingerprint,
+			source: truncate(source, 100),
+			message,
+			stack,
+			context: ctx,
+		};
+		saveReport(row, Date.now()).then(
+			() =>
+				testEvent({
+					event: "errorReportSaved",
+					guild: row.guild_id,
+					source: row.source,
+				}),
+			(err: unknown) => {
+				log.error("saving a report failed", { err });
 			},
-			Date.now(),
-		).catch((err: unknown) => {
-			log.error("saving a report failed", { err });
-		});
+		);
 	} catch (err) {
 		log.error("reporting failed", { err });
 	}

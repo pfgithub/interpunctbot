@@ -2,10 +2,10 @@
 // argument errors link to, in docs markup (DG).
 
 import { errorPage, type DocsPage } from "../../framework";
-import { page } from "./pages";
+import { guidePage } from "./pages";
 
 export const argPages: DocsPage[] = [
-	page(
+	guidePage(
 		"/arg",
 		"Using commands",
 		"How to give channels, roles, users, times and other values to commands.",
@@ -26,7 +26,7 @@ Commands take values after their name, separated by spaces, in the order the com
 When a value is missing or wrong, {Interpunct} replies with the command's usage, what went wrong, and links to the command's page and to the page about the error.`,
 	),
 
-	page(
+	guidePage(
 		"/arg/channel",
 		"Channels",
 		"Give a channel by mentioning it or by its ID.",
@@ -54,7 +54,7 @@ Type # and pick the channel, or paste its ID (right-click the channel → Copy C
 		mainPath: "/arg/channel",
 	}),
 
-	page(
+	guidePage(
 		"/arg/role",
 		"Roles",
 		"Give a role by mentioning it, by its name, or by its ID.",
@@ -85,7 +85,7 @@ The role is always the last value in a command: everything after the other value
 		mainPath: "/arg/role",
 	}),
 
-	page(
+	guidePage(
 		"/arg/user",
 		"Users",
 		"Give a user by mentioning them or by their ID.",
@@ -105,7 +105,7 @@ Type @ and pick the user, or paste their user ID. Typing a username without @ do
 		mainPath: "/arg/user",
 	}),
 
-	page(
+	guidePage(
 		"/arg/emoji",
 		"Emojis",
 		"Give one of this server's custom emojis.",
@@ -127,7 +127,7 @@ To get an emoji's ID, send it with a backslash in front, like {Code|\\\\:pog:}. 
 		mainPath: "/arg/emoji",
 	}),
 
-	page(
+	guidePage(
 		"/arg/message",
 		"Message links",
 		"Give a message by its link.",
@@ -151,7 +151,7 @@ Right-click (or tap and hold) the message and pick Copy Message Link, then paste
 		mainPath: "/arg/message",
 	}),
 
-	page(
+	guidePage(
 		"/arg/duration",
 		"Times",
 		"Give a length of time, like 10s, 5m or 1h 30m.",
@@ -171,7 +171,7 @@ Write a number followed by a unit, like {Code|10s}, {Code|5 minutes} or {Code|1.
 {LinkSummary|/arg/duration/bad-unit}
 {LinkSummary|/arg/duration/in-the-past}`,
 	),
-	page(
+	guidePage(
 		"/arg/duration/units",
 		"Time units",
 		"The units you can use in a length of time.",
@@ -205,7 +205,7 @@ Units don't depend on case. Each line lists every spelling that works.
 		mainPath: "/arg/duration",
 	}),
 
-	page(
+	guidePage(
 		"/arg/number",
 		"Numbers",
 		"Give a number, like 25.",
@@ -224,7 +224,7 @@ Write the number with digits, like {Code|25}. Each command says which numbers it
 		mainPath: "/arg/number",
 	}),
 
-	page(
+	guidePage(
 		"/arg/enum",
 		"Choices",
 		"Pick one of a command's listed options.",
@@ -240,7 +240,7 @@ Some values are one of a few words, like {Code|enable} or {Code|disable}. The co
 		mainPath: "/arg/enum",
 	}),
 
-	page(
+	guidePage(
 		"/arg/word",
 		"Words",
 		"Give a single word with no spaces.",
@@ -256,7 +256,7 @@ Some values are one word: everything up to the next space.
 		mainPath: "/arg/word",
 	}),
 
-	page(
+	guidePage(
 		"/arg/backtick",
 		"Names with spaces",
 		"Put a name that has spaces between backticks, like `gold pot`.",

@@ -21,6 +21,7 @@
 // messages; the rest it hands to those modules. Its members without `private` that look
 // internal are for the modules and routes.
 
+import { ChannelType, MessageType } from "discord-api-types/v10";
 import { EventEmitter } from "node:events";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
@@ -433,7 +434,7 @@ export class FakeDiscord extends EventEmitter {
 			...(channel.guild_id ? { guild_id: channel.guild_id } : {}),
 			author,
 			content,
-			type: 0,
+			type: MessageType.Default,
 			pinned: false,
 			timestamp: new Date().toISOString(),
 			edited_timestamp: null,
@@ -494,7 +495,7 @@ export class FakeDiscord extends EventEmitter {
 					parse.includes("users") || (am?.users ?? []).includes(id),
 			);
 		const ref = m.message_reference as { message_id: string } | undefined;
-		if (m.type === 19 && ref && am?.replied_user) {
+		if (m.type === MessageType.Reply && ref && am?.replied_user) {
 			const replied = this.messages.get(ref.message_id);
 			if (replied) users.push(replied.author.id);
 		}
@@ -513,7 +514,7 @@ export class FakeDiscord extends EventEmitter {
 				id: snowflake(),
 				guild_id: "",
 				name: "",
-				type: 1,
+				type: ChannelType.DM,
 				position: 0,
 				permission_overwrites: [],
 				last_message_id: null,

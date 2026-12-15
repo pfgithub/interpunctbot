@@ -5,17 +5,16 @@
 import {
 	denial,
 	fail,
+	code,
+	manageServer,
 	markup,
 	reply,
 	slashMention,
 	type Command,
 	type GuildCtx,
-	type InServer,
+	typedCommand,
 } from "../../../src/bot/framework";
 import { savePrefix } from "../../../src/bot/features/settings/storage";
-import { code, typedCommand } from "../../../src/bot/framework/naming";
-
-const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
 async function run(ctx: GuildCtx, args: { [name: string]: unknown }) {
 	const no = await denial(ctx, manageServer, "change the prefix");
