@@ -13,7 +13,11 @@
 // them, and choosing staff lets them see the category.
 
 import { backToSettings } from "../settings/back";
-import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
+import {
+	ChannelType,
+	OverwriteType,
+	PermissionFlagsBits as P,
+} from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/duration-format";
 import {
 	boxValue,
@@ -147,19 +151,19 @@ function ticketOverwrites(
 	const guildId = ctx.guild.id;
 	const botId = ctx.guilds.botUserId!;
 	const out = overwrites.map((o) => ({ ...o }));
-	const get = (id: string, type: number) => {
+	const get = (id: string, type: OverwriteType) => {
 		let o = out.find((x) => x.id === id);
 		if (!o) out.push((o = { id, type, allow: 0n, deny: 0n }));
 		return o;
 	};
-	const everyone = get(guildId, 0);
+	const everyone = get(guildId, OverwriteType.Role);
 	everyone.allow &= ~P.ViewChannel;
 	everyone.deny = (everyone.deny | P.ViewChannel) & ~P.SendMessages;
-	const bot = get(botId, 1);
+	const bot = get(botId, OverwriteType.Member);
 	bot.allow |= BOT_NEEDS;
 	bot.deny &= ~BOT_NEEDS;
 	for (const role of staff) {
-		const o = get(role, 0);
+		const o = get(role, OverwriteType.Role);
 		o.allow |= STAFF_SEES;
 		o.deny &= ~STAFF_SEES;
 	}
@@ -232,7 +236,7 @@ async function letStaffSee(
 					...overwrites.filter((o) => !missing.includes(o.id)),
 					...missing.map((id) => ({
 						id,
-						type: 0,
+						type: OverwriteType.Role,
 						allow: STAFF_SEES,
 						deny: 0n,
 					})),
