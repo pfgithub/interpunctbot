@@ -166,15 +166,17 @@ export async function applyAutodelete(
 			);
 			continue;
 		}
-		const allowed = await deps.pauses.canQueueDelete(
-			guildId,
-			rule,
-			channelId,
-			// its own messages need no permission
+		// its own messages need no permission, and say nothing about whether it can delete
+		// others' there: they neither pause nor resume the rule
+		const allowed =
 			msg.author.id === deps.guilds.botUserId ||
+			(await deps.pauses.canQueueDelete(
+				guildId,
+				rule,
+				channelId,
 				botCanDeleteIn(deps.guilds, channelId),
-			deps,
-		);
+				deps,
+			));
 		if (allowed)
 			await deps.timedEvents.queue(
 				{

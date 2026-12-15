@@ -222,7 +222,7 @@ describe("autodelete without permission", () => {
 		]);
 	}, 30_000);
 
-	it("KNOWN BUG: the bot's own message in a paused channel resumes the rule", async () => {
+	it("the bot's own message in a paused channel is deleted and leaves the rule paused", async () => {
 		const s = setup();
 		s.revoke();
 		await t.bot.query(
@@ -253,9 +253,12 @@ describe("autodelete without permission", () => {
 			{ after: start, timeout: 5000 },
 		);
 		expect(del.status).toBe(204);
-		// the bot still can't delete the member's messages there, but the pause is gone
+		// the bot still can't delete the member's messages there: still paused
 		expect(await storedRules(t.bot, s.guild.id)).toEqual([
-			storedDeleteRule(1, 1000, { channels: [s.auto.id] }),
+			storedDeleteRule(1, 1000, {
+				channels: [s.auto.id],
+				pausedIn: [s.auto.id],
+			}),
 		]);
 	});
 });
