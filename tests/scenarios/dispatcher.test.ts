@@ -348,6 +348,17 @@ describe("dispatcher", () => {
 	});
 
 	describe("DMs", () => {
+		it("KNOWN BUG: the unknown-command reply names help as a text command only, and in DMs with no prefix", async () => {
+			const s = await setup();
+			const dm = t.discord.dmChannelFor(s.member);
+			expect(await run(dm, s.member, "hello there")).toEqual([
+				"<@<user:member>>, <:error:0> I don't know the command `hello`. To see the commands, use `help`.",
+			]);
+			expect(await run(s.general, s.member, "ip!hello")).toEqual([
+				"<@<user:member>>, <:error:0> I don't know the command `ip!hello`. To see the commands, use `ip!help`.",
+			]);
+		});
+
 		it("need no prefix: every message is a command, ip! and the mention work too", async () => {
 			const s = await setup();
 			const dm = t.discord.dmChannelFor(s.member);
