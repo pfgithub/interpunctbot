@@ -17,13 +17,16 @@ import {
 	rematch,
 	withRematch,
 	type Lobby,
+	joining,
+	seatOf,
+	type Joining,
 } from "./shared/lobby";
 
 type Tile = " " | "O" | "X";
 type Grid = Tile[][];
 
 export type TicTacToeState =
-	| { mode: "joining"; first_player: string; invited?: string }
+	| ({ mode: "joining" } & Joining)
 	| {
 			mode: "playing" | "won";
 			board: { grid: Grid };
@@ -61,8 +64,7 @@ export const ticTacToeLobby: Lobby<TicTacToeState> = {
 	goal: "Get three in a row.",
 	open: (seat) => ({
 		mode: "joining",
-		first_player: seat.host,
-		...(seat.invited !== undefined && { invited: seat.invited }),
+		...joining(seat),
 	}),
 	begin: (host, guest) => ({
 		mode: "playing",
@@ -88,10 +90,7 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 	...names,
 	render(state) {
 		if (state.mode === "joining")
-			return lobbyView(ticTacToeLobby, {
-				host: state.first_player,
-				invited: state.invited,
-			});
+			return lobbyView(ticTacToeLobby, seatOf(state));
 		if (state.mode === "canceled")
 			return canceledView(ticTacToeLobby, state.by);
 		const content =
@@ -137,7 +136,7 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 					ticTacToe,
 					ticTacToeLobby,
 					state,
-					{ host: state.first_player, invited: state.invited },
+					seatOf(state),
 					name,
 					ctx,
 				)) ?? err("Error! Unsupported " + name)

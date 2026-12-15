@@ -26,10 +26,13 @@ import {
 	rematch,
 	withRematch,
 	type Lobby,
+	joining,
+	seatOf,
+	type Joining,
 } from "./shared/lobby";
 
 export type GamelibState<T> =
-	| { mode: "joining"; initiator: string; invited?: string }
+	| ({ mode: "joining" } & Joining)
 	| Playing<T>
 	| { mode: "canceled"; by?: string };
 type Playing<T> = {
@@ -68,8 +71,7 @@ function gamelibGame<T>(def: {
 		rules: true,
 		open: (seat) => ({
 			mode: "joining",
-			initiator: seat.host,
-			...(seat.invited !== undefined && { invited: seat.invited }),
+			...joining(seat),
 		}),
 		begin: (host, guest) => ({
 			mode: "playing",
@@ -83,10 +85,7 @@ function gamelibGame<T>(def: {
 		...names,
 		render(state) {
 			if (state.mode === "joining")
-				return lobbyView(lobby, {
-					host: state.initiator,
-					invited: state.invited,
-				});
+				return lobbyView(lobby, seatOf(state));
 			if (state.mode === "canceled") return canceledView(lobby, state.by);
 			const over = def.game.checkGameOver(state.state);
 			const moves = over
@@ -116,7 +115,7 @@ function gamelibGame<T>(def: {
 						el,
 						lobby,
 						state,
-						{ host: state.initiator, invited: state.invited },
+						seatOf(state),
 						name,
 						ctx,
 					)) ?? err("Error! Unsupported " + name)

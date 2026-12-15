@@ -21,6 +21,9 @@ import {
 	lobbyView,
 	rematch,
 	type Lobby,
+	joining,
+	seatOf,
+	type Joining,
 } from "./shared/lobby";
 
 type Mark = "X" | "O";
@@ -28,7 +31,7 @@ type Mark = "X" | "O";
 type InfiniteBoard = { [key: string]: Mark | undefined };
 
 export type ITTTState =
-	| { kind: "joining"; initiator: string; invited?: string }
+	| ({ kind: "joining" } & Joining)
 	| { kind: "canceled"; by?: string }
 	| {
 			kind: "playing";
@@ -90,8 +93,7 @@ export const infiniteTicTacToeLobby: Lobby<ITTTState> = {
 	rules: true,
 	open: (seat) => ({
 		kind: "joining",
-		initiator: seat.host,
-		...(seat.invited !== undefined && { invited: seat.invited }),
+		...joining(seat),
 	}),
 	begin: (host, guest) => ({
 		kind: "playing",
@@ -200,10 +202,7 @@ export const infiniteTicTacToe: Game<ITTTState> = element<ITTTState, string>({
 	...names,
 	render(state) {
 		if (state.kind === "joining")
-			return lobbyView(infiniteTicTacToeLobby, {
-				host: state.initiator,
-				invited: state.invited,
-			});
+			return lobbyView(infiniteTicTacToeLobby, seatOf(state));
 		if (state.kind === "canceled")
 			return canceledView(infiniteTicTacToeLobby, state.by);
 		return playing.render(state);
@@ -217,7 +216,7 @@ export const infiniteTicTacToe: Game<ITTTState> = element<ITTTState, string>({
 					infiniteTicTacToe,
 					infiniteTicTacToeLobby,
 					state,
-					{ host: state.initiator, invited: state.invited },
+					seatOf(state),
 					name,
 					ctx,
 				)) ?? err("Error! Unsupported " + name)

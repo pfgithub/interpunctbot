@@ -17,11 +17,14 @@ import {
 	rematch,
 	withRematch,
 	type Lobby,
+	joining,
+	seatOf,
+	type Joining,
 } from "./shared/lobby";
 
 type Circle = "O" | "X" | " ";
 export type CirclegameState =
-	| { mode: "joining"; initiator: string; invited?: string }
+	| ({ mode: "joining" } & Joining)
 	| {
 			mode: "playing";
 			over?: {
@@ -46,8 +49,7 @@ export const circleGameLobby: Lobby<CirclegameState> = {
 	goal: "Take circles from one row in turn. Whoever takes the last one wins.",
 	open: (seat) => ({
 		mode: "joining",
-		initiator: seat.host,
-		...(seat.invited !== undefined && { invited: seat.invited }),
+		...joining(seat),
 	}),
 	begin: (host, guest) => ({
 		mode: "playing",
@@ -73,10 +75,7 @@ export const circleGame: Element<CirclegameState, string> = element<
 	...names,
 	render(state) {
 		if (state.mode === "joining")
-			return lobbyView(circleGameLobby, {
-				host: state.initiator,
-				invited: state.invited,
-			});
+			return lobbyView(circleGameLobby, seatOf(state));
 		if (state.mode === "canceled")
 			return canceledView(circleGameLobby, state.by);
 		const content = !state.over
@@ -123,7 +122,7 @@ export const circleGame: Element<CirclegameState, string> = element<
 					circleGame,
 					circleGameLobby,
 					state,
-					{ host: state.initiator, invited: state.invited },
+					seatOf(state),
 					name,
 					ctx,
 				)) ?? err("Error! Unsupported " + name)

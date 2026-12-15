@@ -30,6 +30,9 @@ import {
 	rematch,
 	withRematch,
 	type Lobby,
+	joining,
+	seatOf,
+	type Joining,
 } from "../shared/lobby";
 import {
 	FLEET,
@@ -48,7 +51,7 @@ import {
 type Seat = 0 | 1;
 
 export type BattleshipGameState =
-	| { phase: "joining"; initiator: string; invited?: string }
+	| ({ phase: "joining" } & Joining)
 	| { phase: "canceled"; by?: string }
 	| {
 			phase: "placing" | "playing" | "over";
@@ -125,8 +128,7 @@ export const battleshipLobby: Lobby<BattleshipGameState> = {
 	forTwo: true,
 	open: (seat) => ({
 		phase: "joining",
-		initiator: seat.host,
-		...(seat.invited !== undefined && { invited: seat.invited }),
+		...joining(seat),
 	}),
 	begin: (host, guest, ctx) => ({
 		phase: "placing",
@@ -142,10 +144,7 @@ export const battleshipLobby: Lobby<BattleshipGameState> = {
 /** The public message: never where the ships are. */
 function renderGame(state: BattleshipGameState) {
 	if (state.phase === "joining")
-		return lobbyView(battleshipLobby, {
-			host: state.initiator,
-			invited: state.invited,
-		});
+		return lobbyView(battleshipLobby, seatOf(state));
 	if (state.phase === "canceled")
 		return canceledView(battleshipLobby, state.by);
 	const [a, b] = state.players;
@@ -205,7 +204,7 @@ export const battleshipGame: Game<BattleshipGameState> = element<
 					battleshipGame,
 					battleshipLobby,
 					state,
-					{ host: state.initiator, invited: state.invited },
+					seatOf(state),
 					name,
 					ctx,
 				)) ?? err("Error! Unsupported " + name)
