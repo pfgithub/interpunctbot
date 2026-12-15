@@ -983,4 +983,21 @@ describe("tickets", () => {
 		expect(panel.text).toContain("Hello from the stored panel");
 		expect(panel.text).toContain("What do you need?");
 	});
+
+	it("a panel row that doesn't fit the ticket settings is drawn again from them", async () => {
+		const s = await setup({ stored: { welcome: "From the settings" } });
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		await t.bot.query(
+			"update elements set state = ?, stage = stage + 1 where id = (select max(id) from elements where kind = 'TICKETS')",
+			[JSON.stringify({ category: 5, welcome: "From the broken row" })],
+		);
+		await panel.press("Turn tickets off");
+		expect(panel.text).toContain("From the settings");
+		expect(panel.text).not.toContain("From the broken row");
+	});
 });
