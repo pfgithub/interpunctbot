@@ -16,7 +16,7 @@ import {
 type Body = { content?: string | null; components?: unknown[] } | undefined;
 
 /** A legacy action row as the tests know it. */
-export type FlatRow = { type: 1; components: any[] };
+export type FlatRow = { type: 1; components: Component[] };
 
 export { textOf } from "../../sim/fake-discord/text";
 
@@ -53,7 +53,7 @@ const rowsIn = (from: BodyOrRows): readonly FlatRow[] =>
 	Array.isArray(from) ? from : rowsOf(from as Body);
 
 /** Every button and select in a message body's rows, in order. */
-export function buttonsOf(from: BodyOrRows): any[] {
+export function buttonsOf(from: BodyOrRows): Component[] {
 	return rowsIn(from).flatMap((r) => r.components);
 }
 

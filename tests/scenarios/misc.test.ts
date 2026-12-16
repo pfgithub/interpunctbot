@@ -8,6 +8,7 @@ import { messageTranscript } from "../../sim/flow/view";
 import type { Step } from "../../sim/flow/format";
 import { postsAnswering } from "../harness/conversation";
 import { sleep } from "../../src/lib/sleep";
+import type { FakeUser } from "../../sim/fake-discord";
 
 describe("misc commands", () => {
 	const t = useBot();
@@ -22,7 +23,7 @@ describe("misc commands", () => {
 
 	async function run(
 		channel: ReturnType<typeof setup>["general"],
-		user: any,
+		user: FakeUser,
 		cmd: string,
 	) {
 		return (await postsAnswering(t.discord, channel, user, cmd)).map(

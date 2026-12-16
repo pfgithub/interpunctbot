@@ -69,7 +69,7 @@ describe("channel management", () => {
 	/** Run a command and return everything the bot posted in that channel. */
 	async function run(
 		channel: ReturnType<typeof setup>["general"],
-		user: any,
+		user: FakeUser,
 		cmd: string,
 	) {
 		return (await postsAnswering(t.discord, channel, user, cmd)).map((c) =>

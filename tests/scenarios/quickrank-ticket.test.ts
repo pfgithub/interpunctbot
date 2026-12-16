@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { rowsOf } from "../harness/layout";
 import { quickrankSettings } from "../harness/features/quickrank";
 import {
 	addTicketCategory,
@@ -118,8 +119,8 @@ describe("quickrank: ranks from a ticket header", () => {
 	const openTicket = (s: Setup) => pressTicketButton(t.discord, s, s.member);
 
 	const buttonsOf = (m: FakeMessage) =>
-		(m.components as any[])[0].components.map(
-			(c: any) => `${c.label} ${c.custom_id.replace(/^#\d+#/, "")}`,
+		rowsOf(m)[0]!.components.map(
+			(c) => `${c.label} ${c.custom_id!.replace(/^#\d+#/, "")}`,
 		);
 
 	/**
@@ -169,8 +170,7 @@ describe("quickrank: ranks from a ticket header", () => {
 			.sort();
 
 	/** The rank menu in a ticket's header, if it has one. */
-	const rankMenuOf = (m: FakeMessage) =>
-		(m.components as any[])[1]?.components[0];
+	const rankMenuOf = (m: FakeMessage) => rowsOf(m)[1]?.components[0];
 
 	it("no ranks: the header has no rank menu", async () => {
 		const s = await setup({ ranks: false });
@@ -182,13 +182,10 @@ describe("quickrank: ranks from a ticket header", () => {
 	it("the header's rank menu gives the ticket's member the rank", async () => {
 		const s = await setup();
 		const { header } = await openTicket(s);
-		const menu = rankMenuOf(header);
-		expect(menu.custom_id.replace(/^#\d+#/, "")).toBe("QUICKRANK_PICK");
-		expect(menu.options.map((o: any) => o.label)).toEqual([
-			"SUB-15",
-			"SUB-10",
-		]);
-		const ix = t.discord.chooseInSelect(header, s.owner, menu.custom_id, [
+		const menu = rankMenuOf(header)!;
+		expect(menu.custom_id!.replace(/^#\d+#/, "")).toBe("QUICKRANK_PICK");
+		expect(menu.options!.map((o) => o.label)).toEqual(["SUB-15", "SUB-10"]);
+		const ix = t.discord.chooseInSelect(header, s.owner, menu.custom_id!, [
 			s.sub10.id,
 		]);
 		const r = await t.discord.waitForInteractionResponse(ix);
@@ -201,7 +198,7 @@ describe("quickrank: ranks from a ticket header", () => {
 	it("the header's rank menu lists a rank with no name, emoji or time too", async () => {
 		const s = await setup({ verified: true });
 		const { header } = await openTicket(s);
-		expect(rankMenuOf(header).options.map((o: any) => o.label)).toEqual([
+		expect(rankMenuOf(header)!.options!.map((o) => o.label)).toEqual([
 			"SUB-15",
 			"SUB-10",
 			"Verified",
@@ -211,8 +208,8 @@ describe("quickrank: ranks from a ticket header", () => {
 	it("the header's rank menu refuses someone who can't give ranks", async () => {
 		const s = await setup();
 		const { header } = await openTicket(s);
-		const menu = rankMenuOf(header);
-		const ix = t.discord.chooseInSelect(header, s.member, menu.custom_id, [
+		const menu = rankMenuOf(header)!;
+		const ix = t.discord.chooseInSelect(header, s.member, menu.custom_id!, [
 			s.sub10.id,
 		]);
 		const r = await t.discord.waitForInteractionResponse(ix);
@@ -304,7 +301,7 @@ describe("quickrank: ranks from a ticket header", () => {
 		const menu = await pressRank(header, s.mod);
 		expect(
 			menu.data.components[0].components[0].options.map(
-				(o: any) => o.label,
+				(o: { label: string }) => o.label,
 			),
 		).toEqual(["SUB-10"]);
 	});

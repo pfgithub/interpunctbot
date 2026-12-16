@@ -124,7 +124,7 @@ describe("an answer Discord refuses (Invalid Form Body)", () => {
 			t.discord.clickButton(
 				s.msg,
 				s.alice,
-				buttonsOf(s.msg)[0].custom_id,
+				buttonsOf(s.msg)[0]!.custom_id!,
 			),
 		);
 		expect(moved.type).toBe(7);

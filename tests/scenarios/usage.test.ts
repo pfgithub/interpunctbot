@@ -343,7 +343,7 @@ describe("usage counters", () => {
 			t.discord.clickButton(
 				t.discord.replyMessage(menu),
 				s.owner,
-				buttons[0]!.custom_id,
+				buttons[0]!.custom_id!,
 			),
 		);
 		await t.discord.waitForInteractionResponse(

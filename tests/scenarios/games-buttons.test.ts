@@ -211,7 +211,7 @@ describe("button games", () => {
 			const anyway = await click(
 				t.discord.replyMessage(join),
 				s.alice,
-				rowsOf(r.data)[0]!.components[0].custom_id,
+				rowsOf(r.data)[0]!.components[0]!.custom_id!,
 			);
 			expect(anyway.type).toBe(7);
 			expect(t.discord.redact(textOf(anyway.data))).toContain(
@@ -505,15 +505,15 @@ describe("button games", () => {
 
 			// pick the first movable piece, then the first enabled arrow
 			const piece = buttonsOf(g.rows).find(
-				(b) => /^[1-9A-C]$/.test(b.label) && !b.disabled,
+				(b) => /^[1-9A-C]$/.test(b.label ?? "") && !b.disabled,
 			)!;
-			let r = await click(g.msg, s.alice, piece.custom_id);
+			let r = await click(g.msg, s.alice, piece.custom_id!);
 			expect(r.type).toBe(7);
 			const arrow = buttonsOf(rowsOf(r.data)).find(
-				(b) => /^[↖↗↙↘]$/.test(b.label) && !b.disabled,
+				(b) => /^[↖↗↙↘]$/.test(b.label ?? "") && !b.disabled,
 			)!;
 			expect(arrow).toBeDefined();
-			r = await click(g.msg, s.alice, arrow.custom_id);
+			r = await click(g.msg, s.alice, arrow.custom_id!);
 			expect(r.type).toBe(7);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"**Checkers**
@@ -1028,7 +1028,7 @@ describe("button games", () => {
 			const g = await command(s.general, s.alice, "ip!calculator");
 			const id = parseInt(
 				/#E\|CALC\|(\w+)\|/.exec(
-					g.rows[0]!.components[0]!.custom_id,
+					g.rows[0]!.components[0]!.custom_id!,
 				)![1]!,
 				36,
 			);
@@ -1089,7 +1089,7 @@ describe("button games", () => {
 				]
 			`);
 			const move = buttonsOf(g.rows).find((b) => !b.disabled)!;
-			const r = await click(g.msg, s.alice, move.custom_id);
+			const r = await click(g.msg, s.alice, move.custom_id!);
 			expect(r.type).toBe(7);
 			expect(textOf(r.data)).toMatch(/\n1 - .+$/);
 		});
@@ -1098,7 +1098,7 @@ describe("button games", () => {
 			const s = setup();
 			const g = await command(s.general, s.alice, "ip!goi");
 			const move = buttonsOf(g.rows).find((b) => !b.disabled)!;
-			const r = await click(g.msg, s.bob, move.custom_id);
+			const r = await click(g.msg, s.bob, move.custom_id!);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
 				`"<:error:0> Only the player who started this game can press its buttons."`,
 			);

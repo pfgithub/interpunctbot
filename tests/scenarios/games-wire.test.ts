@@ -87,7 +87,7 @@ describe("games on the wire", () => {
 			await click(
 				t.discord.replyMessage(ownJoin),
 				s.alice,
-				rowsOf(own.data)[0]!.components[0]!.custom_id,
+				rowsOf(own.data)[0]!.components[0]!.custom_id!,
 			);
 		await click(msg, s.bob, idNamed(start, startName("join", "JOIN")));
 		const playing = rowsOf(msg);
@@ -317,7 +317,7 @@ describe("games on the wire", () => {
 		await t.discord.waitForBotMessage(s.general, { after: mark });
 		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 		await t.bot.restart();
-		const r = await click(msg, s.bob, buttonsOf(msg)[0].custom_id);
+		const r = await click(msg, s.bob, buttonsOf(msg)[0]!.custom_id!);
 		expect(r.type).toBe(7);
 		// rock paper scissors under libfancy kept its state in memory
 		const fancyId =

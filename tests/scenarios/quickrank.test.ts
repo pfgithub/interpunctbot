@@ -621,7 +621,7 @@ describe("quickrank / rank", () => {
 		);
 		const panel = await t.discord.waitForInteractionResponse(press);
 		const selects = buttonsOf(panel.data).filter((c) => c.options);
-		expect(selects.map((c) => [c.placeholder, c.options.length])).toEqual([
+		expect(selects.map((c) => [c.placeholder, c.options!.length])).toEqual([
 			["Choose a rank (1 to 25)", 25],
 			["Choose a rank (26 to 30)", 5],
 		]);
@@ -630,7 +630,7 @@ describe("quickrank / rank", () => {
 			t.discord.replyMessage(press),
 			s.owner,
 		);
-		const last = selects[1].options[4].label;
+		const last = selects[1]!.options![4]!.label;
 		await give.choose("Choose a rank (26 to 30)", [last]);
 		expect(rolesOf(s.guild, s.member)).toEqual([last]);
 	});
