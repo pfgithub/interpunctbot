@@ -568,6 +568,29 @@ inter·punct:
 (empty)"
 `;
 
+exports[`demo flows > story-panels-legacy.json (after) 1`] = `
+"#general
+inter·punct (only admin, admin used /panel):
+  ## 🔘 A message with buttons
+  -# Members press a role's button to get it, and again to take it off.
+  -# No text yet: **Write the text** puts a line above the buttons.
+  [✏️ Write the text] [🔗 Add a link]
+  ⟨select: Add role buttons⟩
+  ⟨select: Post in⟩
+  [Post](off)
+
+#roles
+inter·punct:
+  Pick your roles!
+  [🖫 Save Panel] [👁 Preview]
+admin:
+  ip!newpanel
+inter·punct:
+  @admin, \`ip!newpanel\` has a new home. Messages with buttons are made in one place now: /panel, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**.
+inter·punct (only admin, admin used a component):
+  These buttons have a new home. The panel editor is /panel now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**."
+`;
+
 exports[`demo flows > story-picture.json (after) 1`] = `
 "#general
 admin:

@@ -40,9 +40,11 @@ type WorldUser = {
 /** A message that was there before the bot joined (no gateway event). */
 type WorldMessage = {
 	in: string;
-	/** a user's name */
+	/** a user's name, or "@bot" for one the bot posted (an older version of it) */
 	from: string;
 	content: string;
+	/** its components, as Discord sends them (an older version's buttons) */
+	components?: unknown[];
 };
 
 export type World = {

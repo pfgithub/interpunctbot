@@ -105,7 +105,12 @@ export function buildWorld(s: Session): void {
 	for (const c of ordered) addChannel(s, c);
 	for (const e of w.emojis ?? []) s.emojis.set(e, d.addEmoji(g, e));
 	for (const m of w.messages ?? [])
-		d.existingMessage(s.channel(m.in), s.user(m.from), s.expand(m.content));
+		d.existingMessage(
+			s.channel(m.in),
+			m.from === "@bot" ? d.botUser : s.user(m.from),
+			s.expand(m.content),
+			m.components ? { components: m.components } : {},
+		);
 	s.current = {
 		as: users.find((u) => !u.owner)?.name ?? ownerSpec.name,
 		in: channels.find((c) => c.type !== "category")?.name ?? "",

@@ -1,0 +1,91 @@
+{
+	"name": "Story: an old panel editor in a channel",
+	"description": "Last year an admin built the roles message in #roles with the old panel editor, and its editor message is still there. They press its Preview to change the message.",
+	"world": {
+		"guild": "Demo server",
+		"roles": [{ "name": "Admin", "permissions": ["Administrator"] }],
+		"channels": [{ "name": "general" }, { "name": "roles" }],
+		"users": [
+			{ "name": "owner", "owner": true },
+			{ "name": "admin", "roles": ["Admin"] }
+		],
+		"messages": [
+			{
+				"in": "roles",
+				"from": "@bot",
+				"content": "Pick your roles!",
+				"components": [
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 3,
+								"label": "🖫 Save Panel",
+								"custom_id": "E|PANL|1|0|SAVE"
+							},
+							{
+								"type": 2,
+								"style": 1,
+								"label": "👁 Preview",
+								"custom_id": "E|PANL|1|0|PREVIEW"
+							}
+						]
+					}
+				]
+			}
+		],
+		"setup": [
+			{
+				"note": "The editor, posted with the old command (on the bot after the change, the command says where it moved).",
+				"as": "admin",
+				"in": "roles",
+				"send": "ip!newpanel"
+			}
+		]
+	},
+	"steps": [
+		{
+			"note": "The admin presses Preview on the editor message.",
+			"before": [
+				{
+					"as": "admin",
+					"in": "roles",
+					"click": "👁 Preview",
+					"note": "The old editor still answers."
+				}
+			],
+			"after": [
+				{
+					"as": "admin",
+					"in": "roles",
+					"click": "👁 Preview",
+					"note": "Only for them: the editor moved to /panel, and how to change a message posted with it."
+				},
+				{
+					"expect": {
+						"last": {
+							"from": "bot",
+							"ephemeral": true,
+							"contains": "These buttons have a new home. The panel editor is /panel now."
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "The admin opens the builder the notice names.",
+			"before": {
+				"nothing": "The old editor is where they left it."
+			},
+			"after": [
+				{ "as": "admin", "in": "general", "slash": "panel" },
+				{
+					"expect": {
+						"last": { "from": "bot", "contains": "Write the text" }
+					}
+				}
+			]
+		}
+	]
+}
