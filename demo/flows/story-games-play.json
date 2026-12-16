@@ -1,0 +1,120 @@
+{
+	"name": "Story: playing a board game",
+	"description": "Alice and Bob play tic tac toe, a move at a time. Before, the board said \"It's your turn @alice, You are X\", Bob's early press got \"It's not your turn\", Cara's got \"You're not in this game\", and a finished board kept its squares pressable. After, every board game says the same things the same way: whose turn it is with their mark, what a press does in small print, who plays what, whose move it is when the other player presses, who is playing (and /play) when someone else does, and who won and why; the finished board's squares are off, and Rematch is on it.",
+	"world": {
+		"guild": "Gaming",
+		"botRoleOnTop": true,
+		"channels": [{ "name": "games" }],
+		"users": [
+			{ "name": "alice", "owner": true },
+			{ "name": "bob" },
+			{ "name": "cara" },
+			{ "name": "dan" }
+		]
+	},
+	"steps": [
+		{
+			"note": "Alice starts a game of tic tac toe against Bob.",
+			"before": {
+				"as": "alice",
+				"in": "games",
+				"slash": "play tictactoe"
+			},
+			"after": {
+				"as": "alice",
+				"in": "games",
+				"slash": "play",
+				"options": { "game": "tictactoe", "opponent": "bob" }
+			}
+		},
+		{
+			"note": "Bob joins: the board takes the lobby's place.",
+			"before": { "as": "bob", "click": "Join Game" },
+			"after": { "as": "bob", "click": "Join" }
+		},
+		{
+			"note": "The board says whose turn it is.",
+			"as": "dan",
+			"expect": { "last": { "contains": ["turn", "@alice"] } }
+		},
+		{
+			"note": "Bob presses the middle square before Alice has moved.",
+			"before": {
+				"as": "bob",
+				"click": 5,
+				"note": "\"It's not your turn\": whose is it?"
+			},
+			"after": {
+				"as": "bob",
+				"click": 5,
+				"note": "It names whose turn it is."
+			}
+		},
+		{
+			"note": "Cara, who isn't playing, presses a square.",
+			"before": {
+				"as": "cara",
+				"click": 1,
+				"note": "\"You're not in this game.\""
+			},
+			"after": {
+				"as": "cara",
+				"click": 1,
+				"note": "It names the players and how to start a game of her own."
+			}
+		},
+		{
+			"note": "Alice takes the middle: one press, as before.",
+			"as": "alice",
+			"click": 5
+		},
+		{ "note": "Bob takes a corner.", "as": "bob", "click": 1 },
+		{ "note": "Alice takes the other corner.", "as": "alice", "click": 3 },
+		{ "note": "Bob takes the top edge.", "as": "bob", "click": 2 },
+		{
+			"note": "Alice completes the diagonal and wins.",
+			"as": "alice",
+			"click": 7
+		},
+		{
+			"note": "The board says who won and why.",
+			"as": "dan",
+			"expect": { "last": { "contains": ["@alice", "won"] } }
+		},
+		{
+			"note": "Bob presses a square of the finished board.",
+			"before": {
+				"as": "bob",
+				"click": 9,
+				"note": "The squares still look pressable: \"This game is over.\""
+			},
+			"after": {
+				"nothing": "The finished board's squares are turned off; Rematch is the button left."
+			}
+		},
+		{
+			"note": "Bob wants another game.",
+			"before": [
+				{
+					"as": "bob",
+					"slash": "play tictactoe",
+					"note": "A new game, and Alice has to find it."
+				},
+				{ "as": "alice", "click": "Join Game" }
+			],
+			"after": [
+				{
+					"as": "bob",
+					"click": "Rematch",
+					"note": "A new game challenging Alice; the finished one says a rematch was posted."
+				},
+				{ "as": "alice", "click": "Join" }
+			]
+		},
+		{
+			"note": "The new game starts with Bob's move.",
+			"as": "dan",
+			"expect": { "last": { "contains": ["turn", "@bob"] } }
+		}
+	]
+}

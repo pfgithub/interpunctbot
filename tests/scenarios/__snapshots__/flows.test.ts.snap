@@ -329,6 +329,64 @@ inter·punct (edited):
   [:rules: Rules] [Give Up]"
 `;
 
+exports[`demo flows > story-games-play.json (after) 1`] = `
+"#games
+inter·punct (edited):
+  ### Tic Tac Toe
+  🏆 @alice won: three in a row.
+  -# X @alice vs O @bob
+  -# A rematch was posted below.
+  [O](off) [O](off) [X](off)
+  [​](off) [X](off) [​](off)
+  [X](off) [​](off) [​](off)
+inter·punct (only alice, alice used /play):
+  ✓
+inter·punct (only bob, bob used a component):
+  :error: It's @alice's turn. Wait for them to move.
+inter·punct (only cara, cara used a component):
+  :error: Only @alice and @bob can play this game. To start a game of your own, use /play.
+inter·punct (edited):
+  ### Tic Tac Toe
+  It's @bob's turn (X).
+  -# X @bob vs O @alice
+  -# Press an empty square to put your mark there.
+  [​] [​] [​]
+  [​] [​] [​]
+  [​] [​] [​]
+  [Give Up]"
+`;
+
+exports[`demo flows > story-games-solo.json (after) 1`] = `
+"#games
+inter·punct (only alice, alice used /play):
+  ✓
+inter·punct (edited):
+  ### Trivia
+  -# Science & Nature · easy · from <https://opentdb.com/>
+  **Which planet is closest to the Sun?**
+  ▫️ 🇦 Earth · 0
+  ▫️ 🇧 Mars · 0
+  ✅ 🇨 Mercury · 2
+  ▫️ 🇩 Venus · 0
+  🏆 @cara and @bob got it right.
+  -# For another question, use /play.
+inter·punct (only bob, bob used a component):
+  You picked 🇩 Venus. You can change it until the time is up.
+inter·punct (only cara, cara used a component):
+  You picked 🇨 Mercury. You can change it until the time is up.
+inter·punct (only bob, bob used a component):
+  You changed your pick to 🇨 Mercury.
+inter·punct (only alice, edited, alice used /play):
+  \`\`\`
+  × 6 = 42
+  \`\`\`
+  [xʸ] [±] [⌫] [AC]
+  [7] [8] [9] [÷]
+  [4] [5] [6] [×]
+  [1] [2] [3] [-]
+  [0] [.] [=] [+]"
+`;
+
 exports[`demo flows > story-help.json (after) 1`] = `
 "#general
 inter·punct (only owner, edited, owner used /help):
