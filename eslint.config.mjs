@@ -17,6 +17,7 @@ const LOCALIZED = [
 	"src/bot/features/games/**",
 	"src/bot/features/logging/**",
 	"src/bot/features/quickrank/**",
+	"src/bot/features/tickets/**",
 ];
 
 export default tseslint.config(

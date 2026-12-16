@@ -12,14 +12,17 @@ import type * as d from "discord-api-types/v10";
 import { AttachmentFlags, ChannelType } from "discord-api-types/v10";
 import {
 	type BackgroundCtx,
+	type Catalog,
+	code,
 	type Embed,
 	embed,
-	inlineCode,
 	MAX_EMBEDS,
+	mention,
 	message,
 	type MessagePayload,
-	raw,
 	splitAtNewlines,
+	userMarkdown,
+	userPlain,
 	type Upload,
 	type View,
 } from "../../framework";
@@ -34,23 +37,28 @@ const log = logger("tickets");
 /** A received embed as the framework sends one: its text as it was (no escaping). */
 function copyEmbed(e: d.APIEmbed): Embed {
 	return embed({
-		title: e.title === undefined ? undefined : raw(e.title),
+		title: e.title === undefined ? undefined : userMarkdown(e.title),
 		description:
-			e.description === undefined ? undefined : raw(e.description),
+			e.description === undefined
+				? undefined
+				: userMarkdown(e.description),
 		url: e.url,
 		timestamp: e.timestamp,
 		color: e.color,
-		footer: e.footer && { text: e.footer.text, iconUrl: e.footer.icon_url },
+		footer: e.footer && {
+			text: userPlain(e.footer.text),
+			iconUrl: e.footer.icon_url,
+		},
 		image: e.image?.url,
 		thumbnail: e.thumbnail?.url,
 		author: e.author && {
-			name: e.author.name,
+			name: userPlain(e.author.name),
 			url: e.author.url,
 			iconUrl: e.author.icon_url,
 		},
 		fields: e.fields?.map((f) => ({
-			name: raw(f.name),
-			value: raw(f.value),
+			name: userMarkdown(f.name),
+			value: userMarkdown(f.value),
 			inline: f.inline,
 		})),
 	});
@@ -110,8 +118,10 @@ function cardText(components: unknown): string {
 	return out.join("\n");
 }
 
-const leftOut = (name: string) =>
-	`-# ${inlineCode(name.startsWith(SPOILER) ? name.slice(SPOILER.length) : name)} left out: Discord marked it as sensitive.`;
+const leftOut = (t: Catalog, name: string) =>
+	t.tickets.transcripts.leftOut(
+		code(name.startsWith(SPOILER) ? name.slice(SPOILER.length) : name),
+	).markdown;
 
 /** The copies of a message: its text, then its files in as few messages as fit. */
 type Copy = { text: string; embeds: Embed[]; files: Upload[] };
@@ -138,14 +148,18 @@ function inGroups(files: Upload[]): Upload[][] {
 }
 
 /** What the copy of `msg` says and carries. */
-async function copyOf(msg: MessagePayload, label: string): Promise<Copy> {
+async function copyOf(
+	t: Catalog,
+	msg: MessagePayload,
+	label: string,
+): Promise<Copy> {
 	const body =
 		msg.content || (msg.components?.length ? cardText(msg.components) : "");
 	const notes: string[] = [];
 	const files: Upload[] = [];
 	for (const a of msg.attachments) {
 		if ((a.flags ?? 0) & SENSITIVE) {
-			notes.push(leftOut(a.filename));
+			notes.push(leftOut(t, a.filename));
 			continue;
 		}
 		// a file that can't be downloaded is named: the text is still copied
@@ -154,11 +168,14 @@ async function copyOf(msg: MessagePayload, label: string): Promise<Copy> {
 			return "failed" as const;
 		});
 		if (file === "failed")
-			notes.push(`-# ${inlineCode(a.filename)} couldn't be copied.`);
+			notes.push(t.tickets.transcripts.failed(code(a.filename)).markdown);
 		else if (file) files.push(file);
 		else
 			notes.push(
-				`-# ${inlineCode(a.filename)} is too large to copy (over ${MAX_COPIED_BYTES / 1024 / 1024} MB).`,
+				t.tickets.transcripts.tooLarge(
+					code(a.filename),
+					MAX_COPIED_BYTES / 1024 / 1024,
+				).markdown,
 			);
 	}
 	return {
@@ -185,9 +202,14 @@ export async function transcribe(
 		return;
 	// each message is copied with its text (Message Content intent)
 	ctx.count("message_content", "ticket_transcript");
-	const label = `-# 🎫 ${whoseTicket(topicOwner(topic))} · <@${msg.author.id}>`;
+	// the copies are the server's: in its words
+	const t = ctx.guildT;
+	const label = t.tickets.transcripts.label(
+		whoseTicket(t, topicOwner(topic)),
+		mention({ user: msg.author.id, ping: false }),
+	).markdown;
 	try {
-		const copy = await copyOf(msg, label);
+		const copy = await copyOf(t, msg, label);
 		const parts = splitAtNewlines(copy.text);
 		const groups = inGroups(copy.files);
 		// the text, its last part with the embeds and the first files
@@ -220,8 +242,9 @@ async function send(
 	channel: ChannelId,
 	copy: Copy,
 ): Promise<void> {
+	// the copy's text: the ticket's own markdown, and the lines made above
 	const view = (text: string): View => ({
-		...message(raw(text)),
+		...message(userMarkdown(text)),
 		...(copy.embeds.length ? { embeds: copy.embeds } : {}),
 	});
 	await ctx.discord.send(
@@ -233,7 +256,14 @@ async function send(
 		copy.files.length
 			? {
 					ifMarked: (marked) =>
-						view([copy.text, ...marked.map(leftOut)].join("\n")),
+						view(
+							[
+								copy.text,
+								...marked.map((name) =>
+									leftOut(ctx.guildT, name),
+								),
+							].join("\n"),
+						),
 				}
 			: {},
 	);

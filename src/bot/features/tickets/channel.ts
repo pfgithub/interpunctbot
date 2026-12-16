@@ -4,6 +4,7 @@
 // is the one that spells those names and marks.
 
 import type { UserId } from "../../../lib/snowflake";
+import type { Catalog } from "../../framework";
 import { keysOf } from "../../../lib/safekeys";
 import type { TicketConfig } from "./storage";
 
@@ -42,9 +43,12 @@ export function isTicketChannel(
 const MARKS = { unwritten: "~", written: "+", closing: "×" } as const;
 export type TopicMark = keyof typeof MARKS;
 
-/** A new ticket's topic. */
-export const ticketTopic = (creatorId: string, mark: TopicMark): string =>
-	`${MARKS[mark]} <@${creatorId}>'s ticket`;
+/** A new ticket's topic, in `t`'s words (the server's): its mark, then whose it is. */
+export const ticketTopic = (
+	t: Catalog,
+	creatorId: string,
+	mark: TopicMark,
+): string => `${MARKS[mark]} ${t.tickets.topic(`<@${creatorId}>`)}`;
 
 /** The topic's mark; undefined for a topic without one (a channel made by hand). */
 export function topicMark(topic: string | undefined): TopicMark | undefined {

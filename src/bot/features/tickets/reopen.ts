@@ -8,7 +8,7 @@ import {
 	container,
 	fail,
 	layout,
-	raw,
+	mention,
 	route,
 	textBlock,
 	update,
@@ -17,7 +17,6 @@ import { isClosingName, reopenedName, topicOwner, withMark } from "./channel";
 import { logNotice, whoseTicket } from "./logs";
 import { loadTicketConfig } from "./storage";
 import { deleteKey, REOPEN_ID } from "./close";
-import { auditReason } from "../../../lib/text";
 
 export const reopenButton = route({
 	prefix: REOPEN_ID,
@@ -27,14 +26,17 @@ export const reopenButton = route({
 		const channel = await ctx.discord.fetchChannel(ctx.channelId);
 		const name = channel?.name ?? "";
 		if (!channel || !isClosingName(name))
-			return fail("This ticket is open already.");
+			return fail(ctx.t.tickets.reopen.openAlready);
+		// the channel's name, the logs and the notice are the server's
+		const t = ctx.guildT;
+		const by = mention({ user: ctx.user.id, ping: false });
 		await ctx.discord.editChannel(
 			ctx.channelId,
 			{
 				name: reopenedName(name),
 				topic: withMark(channel.topic ?? "", "written"),
 			},
-			auditReason("Ticket reopened", {
+			t.framework.format.auditReason(t.tickets.audit.reopened, {
 				id: ctx.user.id,
 				name: ctx.user.displayName ?? ctx.user.name,
 			}),
@@ -43,13 +45,14 @@ export const reopenButton = route({
 		await logNotice(
 			ctx,
 			await loadTicketConfig(ctx.guild.id),
-			`🔓 ${whoseTicket(topicOwner(channel.topic ?? ""))} was reopened by <@${ctx.user.id}>.`,
+			t.tickets.logs.reopened(
+				whoseTicket(t, topicOwner(channel.topic ?? "")),
+				by,
+			),
 		);
 		return update(
 			layout([
-				container({}, [
-					textBlock(raw(`🔓 Reopened by <@${ctx.user.id}>.`)),
-				]),
+				container({}, [textBlock(t.tickets.reopen.reopenedBy(by))]),
 			]),
 		);
 	},

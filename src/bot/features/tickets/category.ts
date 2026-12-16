@@ -9,7 +9,13 @@ import {
 } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
 import { sleep } from "../../../lib/sleep";
-import { type Ctx, type GuildCtx, refusedForPermission } from "../../framework";
+import {
+	channelMention,
+	type Ctx,
+	type GuildCtx,
+	refusedForPermission,
+	type Text,
+} from "../../framework";
 import type { Overwrite } from "../../../transport/guilds";
 import { hasPermissions } from "../../../lib/permissions";
 import type { TicketConfig } from "./storage";
@@ -41,27 +47,26 @@ export function botLacks(
 export function categoryProblem(
 	ctx: GuildCtx,
 	id: ChannelId,
-): string | undefined {
+): Text | undefined {
 	const guildId = ctx.guild.id;
-	const at = `<#${id}>`;
-	if (!ctx.guilds.channel(id))
-		return "⚠️ The ticket category was deleted: choose another.";
+	const said = ctx.t.tickets.category;
+	const at = channelMention(id);
+	if (!ctx.guilds.channel(id)) return said.deleted;
 	const everyone = ctx.guilds.overwrites(id)?.find((o) => o.id === guildId);
 	if (!everyone || everyone.allow & P.ViewChannel)
-		return `⚠️ Everyone can see ${at}, so everyone would see every ticket. In the category's permissions, turn off **View Channel** for @everyone.`;
-	if (everyone.deny & P.SendMessages)
-		return `⚠️ @everyone can't send messages in ${at}, so members couldn't write in their ticket. In the category's permissions, set **Send Messages** for @everyone to neutral.`;
+		return said.everyoneSees(at);
+	if (everyone.deny & P.SendMessages) return said.cantSend(at);
 	if (botLacks(ctx, id, P.ViewChannel | P.ManageChannels))
-		return `⚠️ I need **View Channel** and **Manage Channels** in ${at} to make tickets. Turn them on for my role in the category's permissions.`;
+		return said.botNeeds(at);
 	return undefined;
 }
 
 export function transcriptsProblem(
 	ctx: GuildCtx,
 	id: ChannelId,
-): string | undefined {
+): Text | undefined {
 	if (botLacks(ctx, id, P.ViewChannel | P.SendMessages))
-		return `⚠️ I can't send messages in <#${id}>, so transcripts won't be copied there.`;
+		return ctx.t.tickets.category.transcripts(channelMention(id));
 	return undefined;
 }
 
@@ -113,10 +118,6 @@ export function ticketOverwrites(
 
 const log = logger("tickets");
 
-/** a warning reply: the warning tone adds the sign */
-export const CANT_MAKE =
-	"I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.";
-
 /**
  * Whether `e` is Discord refusing the bot a permission as it made or changed a channel for
  * the panel, which then says what its role needs; the refusal is logged. Anything else isn't
@@ -142,10 +143,12 @@ export async function createChannel(
 	what: Made,
 ): Promise<ChannelId | undefined> {
 	const guildId = ctx.guild.id;
+	// the server's channels, in its words
+	const named = ctx.guildT.tickets.category;
 	try {
 		if (what === "category") {
 			const made = await ctx.discord.createChannel(guildId, {
-				name: "Tickets",
+				name: named.categoryName,
 				type: ChannelType.GuildCategory,
 				overwrites: ticketOverwrites(ctx, [], staffRoles(config)),
 			});
@@ -158,9 +161,9 @@ export async function createChannel(
 			? ctx.guilds.overwrites(config.category)
 			: undefined;
 		const made = await ctx.discord.createChannel(guildId, {
-			name: "ticket-transcripts",
+			name: named.transcriptsName,
 			type: ChannelType.GuildText,
-			topic: "A copy of every message sent in tickets.",
+			topic: named.transcriptsTopic,
 			overwrites: ticketOverwrites(
 				ctx,
 				category ?? [],
@@ -220,7 +223,7 @@ export async function setStaffAccess(
 					})),
 				],
 			},
-			"Ticket staff, from /ticket",
+			ctx.guildT.tickets.audit.staff,
 		);
 		await waitForGuildState(
 			() =>

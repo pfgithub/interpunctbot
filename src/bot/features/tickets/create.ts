@@ -9,24 +9,26 @@ import {
 	OverwriteType,
 	PermissionFlagsBits,
 } from "discord-api-types/v10";
-import { auditReason } from "../../../lib/text";
 import {
+	channelMention,
 	defer,
 	fail,
 	labelled,
+	mention,
 	message,
 	modal,
-	raw,
 	reply,
 	route,
 	textInput,
 	textWithMentions,
+	userMarkdown,
+	userPlain,
+	type Catalog,
 	type Modal,
 	nameCommand,
 	docsUrl,
 } from "../../framework";
 import { TICKET_COMMAND } from "./name";
-import { pingUsers } from "../../../lib/allowed-mentions";
 import { scheduleAutoclose } from "./autoclose";
 import type { TicketCtx } from "./close";
 import { ticketRankMenu } from "../quickrank/ticket-menu";
@@ -35,6 +37,7 @@ import { SETUP_PAGE } from "./docs";
 import { controlsRow } from "./controls";
 import { logNotice } from "./logs";
 import {
+	madeMarkdown,
 	olderMentions,
 	quoted,
 	staffPing,
@@ -135,6 +138,7 @@ async function openTicketNow(
 		// a button's press is answered privately with a link to it
 		if (byReaction) {
 			const { content, allowed } = ticketText(
+				ctx.guildT,
 				config,
 				"alreadyOpen",
 				creator,
@@ -163,7 +167,7 @@ async function openTicketNow(
 		name,
 		type: ChannelType.GuildText,
 		parentId: category.id,
-		topic: ticketTopic(creator.id, "unwritten"),
+		topic: ticketTopic(ctx.guildT, creator.id, "unwritten"),
 		overwrites: [
 			...(ctx.guilds.overwrites(category.id) ?? []),
 			{
@@ -183,10 +187,11 @@ async function openTicketNow(
 	await ctx.discord.send(
 		channel.id,
 		welcomePost(
+			ctx.guildT,
 			config,
 			creator,
 			{
-				controls: controlsRow(config),
+				controls: controlsRow(ctx.guildT, config),
 				...(rank ? { rank: [rank] } : {}),
 			},
 			olderMentions(ctx),
@@ -205,7 +210,10 @@ async function openTicketNow(
 	await logNotice(
 		ctx,
 		config,
-		`🎫 <@${creator.id}> opened a ticket: <#${channel.id}>.`,
+		ctx.guildT.tickets.logs.opened(
+			mention({ user: creator.id, ping: false }),
+			channelMention(channel.id),
+		),
 	);
 	return { channel: channel.id };
 }
@@ -227,22 +235,27 @@ async function postAnswer(
 	},
 ): Promise<void> {
 	const { channelId, creator, answer, isNew } = posted;
+	const t = ctx.guildT;
 	await ctx.discord.send(
 		channelId,
 		message(
-			textWithMentions(
-				`**${config.question ?? "Their answer"}** · <@${creator.id}>\n${quoted(answer)}`,
-				pingUsers(),
+			t.tickets.create.answer(
+				config.question === undefined
+					? t.tickets.create.theirAnswer
+					: userMarkdown(config.question),
+				mention({ user: creator.id, ping: false }),
+				// the member's own markdown, quoted
+				userMarkdown(quoted(answer)),
 			),
 		),
 	);
 	if (!isNew) return;
 	await ctx.discord.editChannel(
 		channelId,
-		{ topic: ticketTopic(creator.id, "written") },
-		auditReason("Ticket question answered", creator),
+		{ topic: ticketTopic(t, creator.id, "written") },
+		t.framework.format.auditReason(t.tickets.audit.answered, creator),
 	);
-	const ping = staffPing(config, creator.id, olderMentions(ctx));
+	const ping = staffPing(t, config, creator.id, olderMentions(ctx));
 	if (ping) await ctx.discord.send(channelId, ping);
 }
 
@@ -250,14 +263,14 @@ async function postAnswer(
 const ANSWERED = "q";
 
 /** The form a member fills in before their ticket opens, when the server asks a question. */
-function questionForm(question: string): Modal {
+function questionForm(t: Catalog, question: string): Modal {
 	return modal({
-		title: "Open a ticket",
+		title: t.tickets.create.formTitle,
 		keepDraft: false,
 		customId: createTicketButton.id(ANSWERED),
 		items: [
 			labelled({
-				label: question.slice(0, 45),
+				label: userPlain(question.slice(0, 45)),
 				key: "answer",
 				input: textInput({ style: "paragraph", maxLength: 1000 }),
 			}),
@@ -274,14 +287,13 @@ export const createTicketButton = route({
 		const config = await loadTicketConfig(ctx.guild.id);
 		const question = config.question;
 		if (question && !answered && config.category)
-			return { kind: "modal", modal: questionForm(question) };
+			return { kind: "modal", modal: questionForm(ctx.t, question) };
 		const answer = answered ? ctx.input?.text("answer").trim() : undefined;
-		const ticket = (await nameCommand(ctx, TICKET_COMMAND)).markdown;
+		const said = ctx.t.tickets.create;
+		const ticket = await nameCommand(ctx, TICKET_COMMAND);
 		if (!config.category)
 			return fail(
-				raw(
-					`Tickets are not set up on this server. An admin can set them up with ${ticket}; see <${docsUrl(SETUP_PAGE)}>.`,
-				),
+				said.notSetUp(ticket, madeMarkdown(`<${docsUrl(SETUP_PAGE)}>`)),
 			);
 		return defer("private", async () => {
 			const opened = await createTicket(
@@ -291,18 +303,14 @@ export const createTicketButton = route({
 			);
 			if ("problem" in opened)
 				return fail(
-					raw(
-						opened.problem === "full"
-							? `The ticket category is full: Discord allows ${CATEGORY_MAX} channels in a category. Ask an admin to delete old tickets, or to choose another category in ${ticket}.`
-							: `The ticket category is missing. Ask an admin to choose one in ${ticket}.`,
-					),
+					opened.problem === "full"
+						? said.full(CATEGORY_MAX, ticket)
+						: said.missing(ticket),
 				);
 			return reply(
-				raw(
-					opened.existing
-						? `You have a ticket open already: <#${opened.channel}>.`
-						: `Your ticket is open: <#${opened.channel}>.`,
-				),
+				opened.existing
+					? said.openAlready(channelMention(opened.channel))
+					: said.open(channelMention(opened.channel)),
 				{
 					visibility: "private",
 				},

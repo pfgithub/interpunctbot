@@ -12,15 +12,13 @@ import {
 	type MessagePayload,
 	type ReactionPayload,
 	message,
-	raw,
 	type BackgroundCtx,
 } from "../../framework";
 import { ChannelType } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
-import { auditReason } from "../../../lib/text";
 
 import { isTicketChannel, topicMark, topicOwner, withMark } from "./channel";
-import { CREATOR_CANT_CLOSE, closeTicket } from "./close";
+import { closeTicket } from "./close";
 import { transcribe } from "./transcripts";
 import { claimRefusal, claimTicket } from "./controls";
 import { createTicket } from "./create";
@@ -68,10 +66,10 @@ export function createTicketMessageHook(): (
 			await ctx.discord.editChannel(
 				msg.channel_id,
 				{ topic: withMark(topic, "written") },
-				auditReason("Ticket written in", {
-					id: msg.author.id,
-					name: msg.author.username,
-				}),
+				ctx.guildT.framework.format.auditReason(
+					ctx.guildT.tickets.audit.writtenIn,
+					{ id: msg.author.id, name: msg.author.username },
+				),
 			);
 		} catch (e) {
 			// not marked: the creator's next message tries again. Logged, not thrown: the
@@ -84,7 +82,12 @@ export function createTicketMessageHook(): (
 			return;
 		}
 		setTimeout(() => marked.delete(msg.channel_id), MARKED_FOR_MS).unref();
-		const ping = staffPing(config, msg.author.id, olderMentions(ctx));
+		const ping = staffPing(
+			ctx.guildT,
+			config,
+			msg.author.id,
+			olderMentions(ctx),
+		);
 		if (!ping) return;
 		try {
 			await ctx.discord.send(msg.channel_id, ping);
@@ -117,7 +120,10 @@ export async function onTicketReaction(
 	const user = { id: r.user_id, name: r.member?.user.username };
 
 	if (isTicketChannel(config, channel)) {
-		if (r.emoji.name === "📝" && !claimRefusal(config, name, r.user_id)) {
+		if (
+			r.emoji.name === "📝" &&
+			!claimRefusal(ctx.guildT, config, name, r.user_id)
+		) {
 			await claimTicket(ctx, r.channel_id, config, user);
 			return true;
 		}
@@ -129,7 +135,7 @@ export async function onTicketReaction(
 			if (closed === "refused")
 				await ctx.discord.send(
 					r.channel_id,
-					message(raw(CREATOR_CANT_CLOSE)),
+					message(ctx.guildT.tickets.close.creatorCantClose),
 				);
 			return true;
 		}

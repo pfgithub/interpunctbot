@@ -2,19 +2,13 @@
 // `ticket welcome`, `createticketbtn` and the rest): typing one says where it went. They
 // have no slash forms; /ticket is the panel.
 
-import {
-	inOnePlace,
-	moved,
-	type Command,
-	callOf,
-	markup,
-} from "../../framework";
+import { inOnePlace, moved, type Command, callOf } from "../../framework";
 import { ticketCommand } from "./panel";
 
 const IN_THE_PANEL = inOnePlace(
-	"Tickets are set up",
+	(t) => t.tickets.removed.what,
 	ticketCommand,
-	" has every setting, posts the button members press, and opens a test ticket.",
+	(t) => t.tickets.removed.after,
 );
 
 export const removedCommands: Command[] = [
@@ -34,9 +28,7 @@ export const removedCommands: Command[] = [
 		"createticketbtn",
 	].map((name) => moved(name, IN_THE_PANEL)),
 	// `ticket logs`: transcripts do what the logs did
-	moved(
-		"ticket logs",
-		async (ctx) =>
-			markup`Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in ${await callOf(ctx, ticketCommand)} instead: it copies every message and attachment sent in a ticket.`,
+	moved("ticket logs", async (ctx) =>
+		ctx.t.tickets.removed.logs(await callOf(ctx, ticketCommand)),
 	),
 ];

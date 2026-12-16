@@ -9,13 +9,16 @@ import {
 	fillMember,
 	layout,
 	memberValues,
+	mention,
 	message,
 	olderTextMentions,
-	raw,
 	row,
 	storedDesign,
 	textBlock,
 	textWithMentions,
+	Text,
+	userMarkdown,
+	type Catalog,
 	type Row,
 	type View,
 	type BackgroundCtx,
@@ -34,14 +37,12 @@ export const olderMentions =
 	(text) =>
 		olderTextMentions(ctx, ctx.guild.id, text);
 
-const DEFAULT_TEXTS: { [key in TicketTextKind]: string } = {
-	alreadyOpen: "{Mention}, Your ticket is here.",
-	claimed: "📝 {Mention} is taking care of this ticket.",
-};
-
-/** A ticket's first message when the server hasn't written a welcome message. */
-export const DEFAULT_WELCOME =
-	"Thanks for opening a ticket. Write what you need here, and the staff will answer.";
+/**
+ * Markdown the bot made, as Text: an app emoji, a timestamp, a link, a framework helper's
+ * text (from its own catalog) or a text of this feature's catalog stored in an element's
+ * state. It has no words of its own.
+ */
+export const madeMarkdown = (markdown: string): Text => new Text(markdown);
 
 /** {Mention} mentions `user` and {Name} is their username (escaped; the mention without one). */
 const fillIn = (template: string, user: { id: string; name?: string }) =>
@@ -53,12 +54,13 @@ const fillIn = (template: string, user: { id: string; name?: string }) =>
  * themselves), and what `older` allows of what the template mentions.
  */
 export function ticketText(
+	t: Catalog,
 	config: TicketConfig,
 	kind: TicketTextKind,
 	user: { id: string; name?: string },
 	older: OlderMentions,
 ): { content: string; allowed: AllowedMentions } {
-	const template = config.texts?.[kind] || DEFAULT_TEXTS[kind];
+	const template = config.texts?.[kind] || t.tickets.messages[kind];
 	return {
 		content: fillIn(template, user),
 		allowed: withUsers(
@@ -70,19 +72,23 @@ export function ticketText(
 	};
 }
 
-/** under the welcome message when transcripts are on */
-const COPIED_NOTICE =
-	"-# A copy of each message here goes to the staff's transcripts.";
-
 /** The line a claimed ticket's first message gets. */
-const claimedLine = (claimer: string) => `-# 📝 Claimed by <@${claimer}>.`;
+const claimedLine = (t: Catalog, claimer: string) =>
+	t.tickets.messages.claimedBy(mention({ user: claimer, ping: false }));
 
 /** What the first message adds around a plain welcome message, at most: the creator, the notices. */
-export const WELCOME_ADDED =
-	`<@${"0".repeat(20)}>, `.length +
-	2 +
-	COPIED_NOTICE.length +
-	claimedLine("0".repeat(20)).length;
+export function welcomeAdded(t: Catalog): number {
+	const longest = "0".repeat(20);
+	return (
+		t.tickets.messages.welcome(
+			mention({ user: longest, ping: false }),
+			new Text(""),
+		).markdown.length +
+		2 +
+		t.tickets.messages.copied.markdown.length +
+		claimedLine(t, longest).markdown.length
+	);
+}
 
 /**
  * The first message in a new ticket, a card: the creator and the welcome message (or the
@@ -94,6 +100,7 @@ export const WELCOME_ADDED =
  * the creator's mention on top unless it has {Mention}.
  */
 export function welcomePost(
+	t: Catalog,
 	config: TicketConfig,
 	creator: { id: string; name?: string },
 	parts: { controls: Row<never>; rank?: Row<never> },
@@ -105,8 +112,8 @@ export function welcomePost(
 		creator.id,
 	]);
 	const notes = [
-		...(transcripts ? [textBlock(raw(COPIED_NOTICE))] : []),
-		...(claimedBy ? [textBlock(raw(claimedLine(claimedBy)))] : []),
+		...(transcripts ? [textBlock(t.tickets.messages.copied)] : []),
+		...(claimedBy ? [textBlock(claimedLine(t, claimedBy))] : []),
 	];
 	const design = storedDesign(welcomeDesign);
 	if (!design)
@@ -114,10 +121,12 @@ export function welcomePost(
 			container({}, [
 				textBlock(
 					textWithMentions(
-						`<@${creator.id}>, ` +
-							(welcome
-								? fillIn(welcome, creator)
-								: DEFAULT_WELCOME),
+						t.tickets.messages.welcome(
+							mention({ user: creator.id, ping: false }),
+							welcome
+								? userMarkdown(fillIn(welcome, creator))
+								: t.tickets.messages.defaultWelcome,
+						).markdown,
 						pings,
 					),
 				),
@@ -126,10 +135,10 @@ export function welcomePost(
 				...(parts.rank ? [row(...parts.rank)] : []),
 			]),
 		]);
-	const mentioned = designTexts(design).some((t) => t.includes("{Mention}"));
+	const mentioned = designTexts(design).some((x) => x.includes("{Mention}"));
 	const body = designLayout(
 		design,
-		(t) => textWithMentions(fillIn(t, creator), pings),
+		(x) => textWithMentions(fillIn(x, creator), pings),
 		{
 			ticket: [row(...parts.controls)],
 			rank: parts.rank ? [row(...parts.rank)] : [],
@@ -164,6 +173,7 @@ export const staffPingText = (roles: readonly string[]): string =>
  * stored. undefined if unset.
  */
 export function staffPing(
+	t: Catalog,
 	config: TicketConfig,
 	creator: string,
 	older: OlderMentions,
@@ -171,7 +181,11 @@ export function staffPing(
 	const roles = staffPingText(config.staff ?? []);
 	const ping =
 		config.ping ||
-		(roles && `${roles}, <@${creator}> is waiting for an answer here.`);
+		(roles &&
+			t.tickets.messages.waiting(
+				madeMarkdown(roles),
+				mention({ user: creator, ping: false }),
+			).markdown);
 	if (!ping) return undefined;
 	const allowed = config.pingMentions ?? older(config.ping || roles);
 	return message(

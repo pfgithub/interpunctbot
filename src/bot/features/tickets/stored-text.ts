@@ -5,7 +5,13 @@ import {
 	unpingedRoles,
 	type AllowedMentions,
 } from "../../../lib/allowed-mentions";
-import { setterMentions, withoutUnsendable, type Ctx } from "../../framework";
+import {
+	mention,
+	setterMentions,
+	withoutUnsendable,
+	type Ctx,
+	type Text,
+} from "../../framework";
 
 /**
  * A ticket text to store (the welcome message, the staff ping) and what it may ping:
@@ -15,27 +21,21 @@ import { setterMentions, withoutUnsendable, type Ctx } from "../../framework";
 export function vetStoredText(
 	ctx: Ctx,
 	text: string,
-	what: string,
-): { text: string; mentions: AllowedMentions | undefined; warnings: string[] } {
-	const warnings: string[] = [];
+	what: "welcomeMessage" | "staffPing",
+): { text: string; mentions: AllowedMentions | undefined; warnings: Text[] } {
+	const said = ctx.t.tickets.storedText;
+	const warnings: Text[] = [];
 	const vetted = withoutUnsendable(ctx, text, "everyone");
-	if (vetted.removed)
-		warnings.push(
-			"To include @everyone or @here in " +
-				what +
-				", you need the **Mention Everyone** permission.",
-		);
+	if (vetted.removed) warnings.push(said.everyone(said[what]));
 	text = vetted.text;
 	if (!text) return { text, mentions: undefined, warnings };
 	const mentions = setterMentions(ctx, text);
 	const unpinged = unpingedRoles(text, mentions);
 	if (unpinged.length)
 		warnings.push(
-			unpinged.map((id) => "<@&" + id + ">").join(", ") +
-				(unpinged.length === 1 ? " isn't" : " aren't") +
-				" mentionable and you don't have the **Mention Everyone** permission, so " +
-				(unpinged.length === 1 ? "it" : "they") +
-				" won't be pinged.",
+			said.unpinged(
+				unpinged.map((id) => mention({ role: id, ping: false })),
+			),
 		);
 	return { text, mentions, warnings };
 }

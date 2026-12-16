@@ -4,8 +4,7 @@
 // the creator is told when it closes and that a message keeps it open.
 
 import { number, object, snowflake, type Infer } from "../../../db/stored-json";
-import { pingUsers } from "../../../lib/allowed-mentions";
-import { message, textWithMentions, timedEvent } from "../../framework";
+import { mention, message, timedEvent } from "../../framework";
 import { isTicketChannel, topicMark } from "./channel";
 import { loadTicketConfig } from "./storage";
 import { closeTicket, countdown, type TicketCtx } from "./close";
@@ -55,9 +54,9 @@ export const autocloseWarning = timedEvent<Payload>({
 		await ctx.discord.send(
 			channel,
 			message(
-				textWithMentions(
-					`<@${creator}>, this ticket closes ${countdown(due + warnBeforeMs(after))} because nothing has been written in it yet. Write a message to keep it open.`,
-					pingUsers(creator),
+				ctx.guildT.tickets.autocloseWarning(
+					mention({ user: creator, ping: true }),
+					countdown(due + warnBeforeMs(after)),
 				),
 			),
 		);

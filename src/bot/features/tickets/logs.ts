@@ -3,21 +3,29 @@
 
 import { ChannelType } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
-import { message, raw, type BackgroundCtx } from "../../framework";
+import {
+	mention,
+	message,
+	type BackgroundCtx,
+	type Catalog,
+	type Text,
+} from "../../framework";
 import type { TicketConfig } from "./storage";
 
 const log = logger("tickets");
 
 /** "<@id>'s ticket", or "A ticket with no owner" when its topic names no one. */
-export function whoseTicket(owner: string | undefined): string {
-	return owner ? `<@${owner}>'s ticket` : "A ticket with no owner";
+export function whoseTicket(t: Catalog, owner: string | undefined): Text {
+	return owner
+		? t.tickets.logs.whose(mention({ user: owner, ping: false }))
+		: t.tickets.logs.noOwner;
 }
 
 /** Best effort: a logs channel the bot can't post in must not stop a ticket opening or closing. */
 export async function logNotice(
 	ctx: Pick<BackgroundCtx, "guild" | "guilds" | "discord">,
 	config: TicketConfig,
-	text: string,
+	text: Text,
 ): Promise<void> {
 	const logsId = config.logsChannel;
 	if (!logsId || config.logsStopped) return;
@@ -32,7 +40,7 @@ export async function logNotice(
 			channel.type !== ChannelType.GuildText
 		)
 			return;
-		await ctx.discord.send(logsId, message(raw(text)));
+		await ctx.discord.send(logsId, message(text));
 	} catch (e) {
 		log.warn("posting in the logs channel failed", { err: e });
 	}
