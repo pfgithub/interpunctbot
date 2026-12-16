@@ -25,7 +25,7 @@ import libReport from "istanbul-lib-report";
 import reports from "istanbul-reports";
 import { parseAstAsync } from "vitest/node";
 
-const ROOT = path.resolve(import.meta.dirname, "../..");
+const ROOT = path.resolve(import.meta.dirname, "..");
 const OUT = path.join(ROOT, "coverage");
 
 const map = libCoverage.createCoverageMap({});

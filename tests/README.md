@@ -203,7 +203,7 @@ npm run coverage
 runs the whole suite with coverage of both the code the tests import directly (vitest's v8
 provider) and the bot and edge processes they start: `sim/start-bot.ts` gives those
 `NODE_V8_COVERAGE` when `BOT_COVERAGE_DIR` is set and keeps the part about `built/` when the
-bot stops. `tools/coverage-report/report.ts` maps that back to the TypeScript through tsc's inline
+bot stops. `scripts/coverage-report.mts` maps that back to the TypeScript through tsc's inline
 source maps, merges the two, and writes `coverage/index.html` and `coverage/summary.md` (lines
 covered per file under `src/`, worst first). Files nothing loaded count as uncovered. A bot
 killed with SIGKILL writes no coverage, and plain `npm test` doesn't collect any.

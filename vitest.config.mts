@@ -7,7 +7,7 @@ export default defineConfig({
 	test: {
 		// npm run coverage: this covers the code the tests import directly; the bot
 		// processes' coverage comes from sim/start-bot.ts, and
-		// tools/coverage-report/report.ts merges both
+		// scripts/coverage-report.mts merges both
 		coverage: {
 			provider: "v8",
 			reporter: ["json"],

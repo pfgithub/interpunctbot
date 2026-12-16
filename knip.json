@@ -18,7 +18,7 @@
 		"sim/**/*.ts",
 		"src/**/*.ts",
 		"tests/**/*.ts",
-		"tools/**/*.ts"
+		"scripts/**/*.mts"
 	],
 	"ignoreDependencies": ["pg", "better-sqlite3"],
 	"knex": false,

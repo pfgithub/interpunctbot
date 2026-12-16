@@ -43,7 +43,7 @@ const require_ = createRequire(path.join(ROOT, "package.json"));
 /**
  * `npm run coverage` sets BOT_COVERAGE_DIR: the bot and edge processes then write V8
  * coverage (NODE_V8_COVERAGE) into their config dir, and stop() keeps the part about
- * built/ in BOT_COVERAGE_DIR for tools/coverage-report/report.ts.
+ * built/ in BOT_COVERAGE_DIR for scripts/coverage-report.mts.
  */
 const COVERAGE_DIR = process.env.BOT_COVERAGE_DIR
 	? path.resolve(ROOT, process.env.BOT_COVERAGE_DIR)

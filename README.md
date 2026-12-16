@@ -110,11 +110,11 @@ Every script works on Windows (cmd or PowerShell) as well as Linux, macOS and WS
 
 ## Other scripts
 
-| path                     | what                                                                                                                                                                       |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scripts/dev.sh`         | run the edge and one bot process from `built/` (needs `DISCORD_TOKEN`)                                                                                                     |
-| `scripts/agent/`         | lets a Claude Code cloud session reach a server over SSH through its HTTPS proxy and deploy a test VM; the server side is `nix/agent-access.nix` (runbook: "Agent access") |
-| `tools/coverage-report/` | the second half of `npm run coverage`                                                                                                                                      |
+| path                          | what                                                                                                                                                                       |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/dev.sh`              | run the edge and one bot process from `built/` (needs `DISCORD_TOKEN`)                                                                                                     |
+| `scripts/agent/`              | lets a Claude Code cloud session reach a server over SSH through its HTTPS proxy and deploy a test VM; the server side is `nix/agent-access.nix` (runbook: "Agent access") |
+| `scripts/coverage-report.mts` | the second half of `npm run coverage`                                                                                                                                      |
 
 ## Preview the docs
 

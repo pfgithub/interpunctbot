@@ -25,12 +25,12 @@ export default tseslint.config(
 		ignores: ["website/**"],
 		languageOptions: {
 			parserOptions: {
-				// the bot, the tests, the fake Discord, the tools and the demo each have their own tsconfig
+				// the bot, the tests, the fake Discord, the scripts and the demo each have their own tsconfig
 				project: [
 					"./tsconfig.json",
 					"./tests/tsconfig.json",
 					"./sim/tsconfig.json",
-					"./tools/coverage-report/tsconfig.json",
+					"./scripts/tsconfig.json",
 					"./demo/tsconfig.json",
 				],
 				tsconfigRootDir: import.meta.dirname,
