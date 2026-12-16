@@ -74,7 +74,7 @@ import type {
 	APIAllowedMentions,
 	GatewayIdentifyData,
 } from "discord-api-types/v10";
-import type { RouteKey } from "../../src/lib/discord-routes";
+import type { RouteKey } from "../../src/edge-protocol/discord-routes";
 
 /** A slash command the bot registered, as the fake stores it (the bot's JSON, read loosely). */
 type RegisteredCommand = SentJson;

@@ -18,7 +18,7 @@ import {
 	DISCORD_ROUTES,
 	splitRouteKey,
 	type RouteKey,
-} from "../lib/discord-routes";
+} from "../edge-protocol/discord-routes";
 import { ownGet } from "../lib/safekeys";
 
 type IO<K extends RouteKey> = NonNullable<(typeof DISCORD_ROUTES)[K]["io"]>;

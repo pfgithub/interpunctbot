@@ -13,8 +13,12 @@ import {
 	type GatewaySendPayload,
 } from "discord-api-types/v10";
 import { logger } from "../observability/log";
-import { edgeSocketPath } from "../edge/socket-path";
-import type { BotToEdge, EdgeToBot, ShardEvent } from "../edge/protocol";
+import { edgeSocketPath } from "../edge-protocol/socket-path";
+import type {
+	BotToEdge,
+	EdgeToBot,
+	ShardEvent,
+} from "../edge-protocol/protocol";
 import { env } from "../env";
 import { botProcess } from "./bot-process";
 import { backgroundStartedBy } from "../observability/background";

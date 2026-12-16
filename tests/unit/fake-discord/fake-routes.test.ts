@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { FakeDiscord } from "../../harness/fake-discord";
-import { DISCORD_ROUTES } from "../../../src/lib/discord-routes";
+import { DISCORD_ROUTES } from "../../../src/edge-protocol/discord-routes";
 
 describe("the fake Discord's routes", () => {
 	it("answer every route the bot may call", () => {

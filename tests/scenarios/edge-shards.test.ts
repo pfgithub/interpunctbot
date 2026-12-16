@@ -7,7 +7,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { freePort, useBot } from "../harness/bot";
 import { shardOf, snowflake } from "../harness/fake-discord";
-import { edgeSocketPath } from "../../src/edge/socket-path";
+import { edgeSocketPath } from "../../src/edge-protocol/socket-path";
 import { sleep } from "../../src/lib/sleep";
 
 describe("edge with two shards", () => {

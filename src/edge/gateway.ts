@@ -18,7 +18,7 @@ import {
 	type IIdentifyThrottler,
 } from "@discordjs/ws";
 import * as metrics from "./edge-metrics";
-import { INTENTS, type EdgeToBot } from "./protocol";
+import { INTENTS, type EdgeToBot } from "../edge-protocol/protocol";
 import { GuildCounter } from "./guilds";
 import { InteractionTracker } from "./interactions";
 import { RateWindows } from "./rate-windows";

@@ -26,7 +26,7 @@ import {
 } from "node:perf_hooks";
 import { logger } from "./log";
 import { env } from "../env";
-import { matchRoute } from "../lib/discord-routes";
+import { matchRoute } from "../edge-protocol/discord-routes";
 import {
 	Counter,
 	formatValue,

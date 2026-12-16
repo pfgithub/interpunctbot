@@ -4,7 +4,7 @@
 
 import { Agent, Dispatcher1Wrapper, FormData, type Dispatcher } from "undici";
 import { REST, type RESTOptions } from "@discordjs/rest";
-import { edgeSocketPath } from "../edge/socket-path";
+import { edgeSocketPath } from "../edge-protocol/socket-path";
 import { env } from "../env";
 import { botProcess } from "./bot-process";
 

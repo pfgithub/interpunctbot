@@ -12,7 +12,7 @@
 // The edge's own call (GET /gateway/bot, src/edge/gateway.ts) isn't here: the bot may not make
 // it. Imports types only: the edge runs this in the process that has the token.
 
-import { keysOf } from "./safekeys";
+import { keysOf } from "../lib/safekeys";
 import type * as d from "discord-api-types/v10";
 
 /** What the edge's policy does with a route (src/edge/policy.ts). */

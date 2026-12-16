@@ -9,7 +9,7 @@
 import http from "http";
 import { logger, type Logger } from "../observability/log";
 import { Counter, Gauge, Histogram, Registry } from "../lib/prometheus";
-import { REST_REFUSALS } from "./protocol";
+import { REST_REFUSALS } from "../edge-protocol/protocol";
 
 const registry = new Registry(500);
 

@@ -28,7 +28,7 @@ import {
 	type CompiledRoute,
 	type MatchedRoute,
 	type RouteInfo,
-} from "../lib/discord-routes";
+} from "../edge-protocol/discord-routes";
 import { RateWindows } from "./rate-windows";
 import { everyonePings } from "../lib/allowed-mentions";
 import { isRecord } from "../lib/is-record";

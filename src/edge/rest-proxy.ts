@@ -14,10 +14,10 @@ import { performance } from "node:perf_hooks";
 import { Agent, request, type Dispatcher } from "undici";
 import { Policy, normalizePath } from "./policy";
 import * as metrics from "./edge-metrics";
-import { REFUSED_HEADER, type RestRefusal } from "./protocol";
+import { REFUSED_HEADER, type RestRefusal } from "../edge-protocol/protocol";
 import type { InteractionTracker } from "./interactions";
 import { logger, type Logger } from "../observability/log";
-import type { MatchedRoute, RouteKey } from "../lib/discord-routes";
+import type { MatchedRoute, RouteKey } from "../edge-protocol/discord-routes";
 import { testEvent } from "../observability/test-events";
 import { isRecord } from "../lib/is-record";
 

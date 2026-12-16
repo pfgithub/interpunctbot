@@ -10,7 +10,7 @@ import { GuildState } from "../transport/guilds";
 import { EdgeGateway } from "../transport/edge-gateway";
 import { createRest } from "../transport/edge-rest";
 import { DiscordRest } from "../transport/discord-rest";
-import { INTENTS } from "../edge/protocol";
+import { INTENTS } from "../edge-protocol/protocol";
 
 const log = logger("gateway");
 const restLog = logger("rest");
