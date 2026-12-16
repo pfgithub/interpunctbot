@@ -11,6 +11,7 @@ import {
 	nameCommand,
 	typedCommand,
 	type CallArgs,
+	type CommandForms,
 } from "./naming";
 import { fail, reply } from "./response";
 
@@ -57,6 +58,25 @@ export async function callMarkdown(
 	args?: CallArgs,
 ): Promise<string> {
 	return (await callOf(ctx, cmd, args)).markdown;
+}
+
+/**
+ * Where the commands a panel replaced went: "`what` in one place now: /cmd`after`", with
+ * /cmd as the reader types it (callOf, or nameCommand for its forms). `after` is markdown,
+ * like ", then **Add a rank**." and ends the sentence.
+ */
+export function inOnePlace(
+	what: string,
+	cmd: Command | CommandForms,
+	after: string,
+): MovedTo {
+	return async (ctx) => {
+		const call =
+			"textNames" in cmd
+				? await callOf(ctx, cmd)
+				: await nameCommand(ctx, cmd);
+		return markup`${raw(what)} in one place now: ${call}${raw(after)}`;
+	};
 }
 
 /**

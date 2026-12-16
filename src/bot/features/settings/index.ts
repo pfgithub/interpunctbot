@@ -3,7 +3,7 @@
 // commands, which point to it; and its help page (docs.ts).
 
 import type { Feature } from "../../framework";
-import { commands } from "./removed";
+import { removedCommands } from "./removed";
 import { configurationPage } from "./docs";
 import {
 	generalArea,
@@ -16,7 +16,7 @@ import { prefixSetup } from "./storage";
 
 export const settings: Feature = {
 	name: "settings",
-	commands: [settingsCommand, ...commands],
+	commands: [settingsCommand, ...removedCommands],
 	elements: [settingsHome, generalPanel],
 	routes: [openAreaButton],
 	docsPages: [configurationPage],

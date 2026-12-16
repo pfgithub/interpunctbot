@@ -1,7 +1,8 @@
 // `/autoban` (or `ip!autoban`, and the /settings page): the words that get a member banned
 // when they join with one in their name, a menu to remove some, and Add words (a form, one
 // word per line). Says when the bot can't ban, so the list doesn't look like it works when
-// it doesn't. The old `autoban add`, `autoban list` and `autoban clear` say where to go.
+// it doesn't. The old `autoban add`, `autoban list` and `autoban clear` say where to go
+// (removed.ts).
 
 import { openSettings } from "../settings";
 import {
@@ -15,7 +16,6 @@ import {
 	labelled,
 	layout,
 	modal,
-	moved,
 	raw,
 	row,
 	select,
@@ -24,11 +24,8 @@ import {
 	type Command,
 	type GuildCtx,
 	type InServer,
-	type MovedTo,
 	type Response,
 	MAX_SELECT_OPTIONS,
-	callOf,
-	markup,
 } from "../../framework";
 import {
 	addAutobanWords,
@@ -248,15 +245,6 @@ export const autobanCommand: Command = command({
 		});
 	},
 });
-
-const IN_THE_PANEL: MovedTo = async (ctx) =>
-	markup`Autoban words are in one place now: ${await callOf(ctx, autobanCommand)} lists them, adds some and removes some.`;
-
-export const movedCommands: Command[] = [
-	"autoban add",
-	"autoban list",
-	"autoban clear",
-].map((name) => moved(name, IN_THE_PANEL));
 
 /** /settings: the page, in place of the pressed message. */
 async function autobanPage(ctx: GuildCtx): Promise<Response> {

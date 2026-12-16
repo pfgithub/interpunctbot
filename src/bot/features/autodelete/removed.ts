@@ -1,38 +1,17 @@
-// The old autodelete text commands: `autodelete list` opens the panel (panel.ts), as
-// `autodelete` does; `add` and `remove` say where rules are set up; `restrict` and `bypass`,
-// never finished, say what to use instead. None has a slash form.
+// The old autodelete text commands that say where they went: `add` and `remove` say where
+// rules are set up; `restrict` and `bypass`, never finished, say what to use instead. None
+// has a slash form. (`autodelete list` still opens the panel: panel.ts.)
 
-import {
-	command,
-	moved,
-	removed,
-	type Command,
-	type MovedTo,
-	callOf,
-	markup,
-} from "../../framework";
-import { openPanel, autodeleteCommand } from "./panel";
+import { inOnePlace, moved, removed, type Command } from "../../framework";
+import { autodeleteCommand } from "./panel";
 
-const IN_THE_PANEL: MovedTo = async (ctx) =>
-	markup`Autodelete rules are set up in one place now: ${await callOf(ctx, autodeleteCommand)}, then **Add a rule**, or **Edit** on a rule to change or remove it.`;
+const IN_THE_PANEL = inOnePlace(
+	"Autodelete rules are set up",
+	autodeleteCommand,
+	", then **Add a rule**, or **Edit** on a rule to change or remove it.",
+);
 
-const listAlias = command({
-	name: "autodelete list",
-	slash: false,
-	docs: {
-		description:
-			"Opens the autodelete panel, as {Command|autodelete} does.",
-		examples: [],
-		noExamples: "The panel is interactive: see the guide above.",
-		hidden: true,
-	},
-	args: {},
-	requires: { guild: true, runner: ["manage_server", "manage_messages"] },
-	run: openPanel,
-});
-
-export const oldCommands: Command[] = [
-	listAlias,
+export const removedCommands: Command[] = [
 	...["autodelete add", "autodelete remove"].map((name) =>
 		moved(name, IN_THE_PANEL),
 	),

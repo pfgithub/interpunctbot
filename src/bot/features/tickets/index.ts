@@ -5,7 +5,7 @@
 
 import { callOf, raw, type Feature } from "../../framework";
 import { autoclose, autocloseWarning } from "./autoclose";
-import { movedTicketCommands } from "./removed";
+import { removedCommands } from "./removed";
 import { ticketDelete } from "./close";
 import { claimButton, closeButton } from "./controls";
 import { createTicketButton } from "./create";
@@ -22,7 +22,7 @@ export const tickets: Feature = {
 	name: "tickets",
 	settingsArea: ticketsArea,
 	// /ticket is the panel; the setup commands it replaces say where they went
-	commands: [ticketCommand, ...movedTicketCommands],
+	commands: [ticketCommand, ...removedCommands],
 	elements: [disableConfirmation, ticketPanel],
 	routes: [createTicketButton, closeButton, claimButton, reopenButton],
 	timedEvents: [autoclose, autocloseWarning, ticketDelete],

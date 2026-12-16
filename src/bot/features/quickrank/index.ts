@@ -8,7 +8,7 @@ import { quickrankCommand, quickrankPanel, quickrankArea } from "./panel";
 import { docsPages } from "./docs";
 import { rankCommand } from "./rank";
 import { createRankReactions } from "./reactions";
-import { movedQuickrankCommands } from "./removed";
+import { removedCommands } from "./removed";
 import { quickrankSetup } from "./storage";
 import { rankButton, rankPicker } from "./ticket-ranking";
 
@@ -17,7 +17,7 @@ export const quickrank = (): Feature => ({
 	name: "quickrank",
 	settingsArea: quickrankArea,
 	// the setup commands /quickrank replaces say where they went (text only)
-	commands: [rankCommand, quickrankCommand, ...movedQuickrankCommands],
+	commands: [rankCommand, quickrankCommand, ...removedCommands],
 	routes: [rankButton, rankPicker],
 	elements: [quickrankPanel, givePanel],
 	messageActions: [giveAction],

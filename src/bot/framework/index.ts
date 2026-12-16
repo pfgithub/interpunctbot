@@ -19,6 +19,7 @@ export type { Audience } from "./guild-settings";
 export { command, notice, slashGroup } from "./command";
 export {
 	callMarkdown,
+	inOnePlace,
 	moved,
 	removed,
 	renamed,

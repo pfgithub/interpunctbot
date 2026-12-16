@@ -2,18 +2,21 @@
 // grantrolebtn answer with where, and the old prompt answers (givetext, giverole,
 // giveemoji) say the same.
 
-import { moved, type MovedTo, callOf, markup } from "../../framework";
+import { inOnePlace, moved, type Command } from "../../framework";
 import { panelCommand } from "./builder";
 
-const NOW: MovedTo = async (ctx) =>
-	markup`Messages with buttons are made in one place now: ${await callOf(ctx, panelCommand)}, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**.`;
+const NOW = inOnePlace(
+	"Messages with buttons are made",
+	panelCommand,
+	", then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**.",
+);
 
-export const commands = [
-	moved("newpanel", NOW),
-	moved("editpanel", NOW),
-	moved("sendpanel", NOW),
-	moved("grantrolebtn", NOW),
-	moved("givetext", NOW),
-	moved("giverole", NOW),
-	moved("giveemoji", NOW),
-];
+export const removedCommands: Command[] = [
+	"newpanel",
+	"editpanel",
+	"sendpanel",
+	"grantrolebtn",
+	"givetext",
+	"giverole",
+	"giveemoji",
+].map((name) => moved(name, NOW));

@@ -7,37 +7,28 @@ import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
 import {
 	arg,
 	callMarkdown,
-	nameCommand,
 	code,
 	command,
 	escapeNoPings,
 	fail,
-	moved,
 	raw,
 	reply,
 	type Command,
 	type GuildCtx,
-	type MovedTo,
 	manageServer,
 	typedCommand,
-	markup,
 } from "../../framework";
 import { loadCustomCommands, updateCustomCommands } from "./storage";
 import { listTexts } from "./texts";
+import { REPLIES_IN_THE_PANEL } from "./removed";
 
 const success = (text: string) => reply(raw(text), { tone: "success" });
-
-const REPLIES_IN_THE_PANEL: MovedTo = async (ctx) =>
-	markup`Saved replies are added and changed in one place now: ${await nameCommand(ctx, { slash: "command" })}, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).`;
 
 /** What `command remove` and `lists edit` say about a saved reply: it's changed in /command. */
 async function savedReplyNotice(ctx: GuildCtx, name: string): Promise<string> {
 	const typed = typedCommand(await ctx.guild.settings.loadPrefix(), name);
 	return `${code(typed).markdown} is a saved reply: ${(await REPLIES_IN_THE_PANEL(ctx)).markdown}`;
 }
-
-// saved replies are added in /command (panel.ts)
-const add = moved("command add", REPLIES_IN_THE_PANEL);
 
 const remove: Command = command({
 	name: "command remove",
@@ -258,4 +249,4 @@ export const listsEdit: Command = command({
 	run: (ctx, { list }) => addOrEditList(ctx, "edit", list ?? ""),
 });
 
-export const commands = [add, remove, listsList, listsAdd, listsEdit];
+export const commands = [remove, listsList, listsAdd, listsEdit];

@@ -980,8 +980,24 @@ export const autodeleteCommand: Command = command({
 	run: openPanel,
 });
 
+/** `autodelete list`, from before the panel: opens it, as `autodelete` does. */
+export const autodeleteListCommand = command({
+	name: "autodelete list",
+	slash: false,
+	docs: {
+		description:
+			"Opens the autodelete panel, as {Command|autodelete} does.",
+		examples: [],
+		noExamples: "The panel is interactive: see the guide above.",
+		hidden: true,
+	},
+	args: {},
+	requires: { guild: true, runner: ["manage_server", "manage_messages"] },
+	run: openPanel,
+});
+
 /** The panel, private, on its first page. */
-export async function openPanel(ctx: GuildCtx): Promise<Response> {
+async function openPanel(ctx: GuildCtx): Promise<Response> {
 	return autodeletePanel.create(
 		ctx,
 		{ rules: await loadRules(ctx.guild.id), page: 0 },

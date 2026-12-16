@@ -4,19 +4,15 @@
 
 import type { Feature } from "../../framework";
 import { autobanHelp } from "./docs";
-import {
-	autobanCommand,
-	autobanPanel,
-	movedCommands,
-	autobanArea,
-} from "./panel";
+import { autobanCommand, autobanPanel, autobanArea } from "./panel";
+import { removedCommands } from "./removed";
 import { autobanOnJoin } from "./join";
 import { autobanSetup } from "./storage";
 
 export const autoban: Feature = {
 	name: "autoban",
 	settingsArea: autobanArea,
-	commands: [autobanCommand, ...movedCommands],
+	commands: [autobanCommand, ...removedCommands],
 	elements: [autobanPanel],
 	events: { memberAdd: autobanOnJoin },
 	docsPages: [autobanHelp],

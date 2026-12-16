@@ -10,6 +10,7 @@ import {
 	saveRoute,
 } from "./message-menu";
 import { commands } from "./commands";
+import { removedCommands } from "./removed";
 import { docsPages } from "./docs";
 import { savedRepliesCommand, repliesPanel, repliesArea } from "./panel";
 import { runCustomCommand } from "./run";
@@ -19,7 +20,7 @@ export const customCommands: Feature = {
 	name: "customCommands",
 	settingsArea: repliesArea,
 	// /command is the panel; the other commands are text only
-	commands: [savedRepliesCommand, ...commands],
+	commands: [savedRepliesCommand, ...removedCommands, ...commands],
 	routes: [saveRoute, answerRoute],
 	elements: [repliesPanel],
 	messageActions: [saveAction, answerAction],
