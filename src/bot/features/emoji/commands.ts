@@ -7,25 +7,29 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { customEmojiMarkup, customEmojiUrl } from "../../../lib/emoji-markup";
 import { hasPermissions } from "../../../lib/permissions";
 import type { RoleId } from "../../../lib/snowflake";
-import { auditReason, humanList } from "../../../lib/text";
 import {
 	ACCENT,
 	arg,
+	code,
 	button,
 	command,
 	container,
 	element,
 	inOnePlace,
 	layout,
+	joinText,
+	mention,
 	moved,
-	raw,
 	roleSelect,
 	row,
 	runnerHasIn,
 	section,
 	textBlock,
 	thumbnail,
+	userMarkdown,
+	userPlain,
 	type Command,
+	type Catalog,
 	type GuildCtx,
 	type GuildEmoji,
 	type InServer,
@@ -44,16 +48,15 @@ const MANAGE_EMOJI: InServer = {
 /** Discord's role menu takes 25 at most. */
 const MAX_ROLES = 25;
 
-const shown = (e: GuildEmoji) => customEmojiMarkup(e);
+const shown = (e: GuildEmoji) => userMarkdown(customEmojiMarkup(e));
 
 /** Who can use it, in words. */
-function whoCanUse(roles: readonly string[]): string {
+function whoCanUse(t: Catalog, roles: readonly string[]) {
 	return roles.length
-		? `Only members with ${humanList(
-				roles.map((r) => `<@&${r}>`),
-				"or",
-			)} can use it.`
-		: "Everyone can use it.";
+		? t.emoji.panel.onlyRoles(
+				roles.map((r) => mention({ role: r, ping: false })),
+			)
+		: t.emoji.panel.everyone;
 }
 
 function render(e: State, ctx: GuildCtx) {
@@ -64,22 +67,26 @@ function render(e: State, ctx: GuildCtx) {
 			P.ManageGuildExpressions,
 		) !== false;
 	const limited = e.roles.length > 0;
+	const t = ctx.t.emoji.panel;
 	return layout<Msg>([
 		container<Msg>({ accent: limited ? ACCENT.on : ACCENT.off }, [
 			section(
-				// an emoji's name is letters, digits and underscores: nothing to escape
-				raw(
-					[`## ${shown(e)} \`:${e.name}:\``, whoCanUse(e.roles)].join(
-						"\n",
-					),
+				joinText(
+					[
+						t.heading(shown(e), code(`:${e.name}:`)),
+						whoCanUse(ctx.t, e.roles),
+					],
+					"\n",
 				),
-				thumbnail(customEmojiUrl(e, 96), { description: e.name }),
+				thumbnail(customEmojiUrl(e, 96), {
+					description: userPlain(e.name),
+				}),
 			),
 			...(canChange && botCan
 				? [
 						row<Msg>(
 							roleSelect({
-								placeholder: "Roles that can use it",
+								placeholder: t.rolesPlaceholder,
 								min: 0,
 								max: MAX_ROLES,
 								defaults: e.roles,
@@ -92,23 +99,21 @@ function render(e: State, ctx: GuildCtx) {
 				...(canChange && botCan && limited
 					? [
 							button<Msg>({
-								label: "Let everyone use it",
+								label: t.letEveryone,
 								style: "secondary",
 								on: { t: "everyone" },
 							}),
 						]
 					: []),
-				button<Msg>({ label: "Picture", url: customEmojiUrl(e) }),
+				button<Msg>({ label: t.picture, url: customEmojiUrl(e) }),
 			),
 		]),
 		textBlock(
-			raw(
-				canChange && !botCan
-					? "-# ⚠️ I need **Manage Expressions** to change who can use it. A server admin can give it to my role in Server Settings → Roles."
-					: canChange
-						? "-# Members with any of the roles can use it, in messages and reactions. Nobody chosen: everyone can."
-						: "-# Who can use it is set by members with **Manage Expressions**.",
-			),
+			canChange && !botCan
+				? t.botNeedsPermission
+				: canChange
+					? t.howRolesWork
+					: t.whoSets,
 		),
 	]);
 }
@@ -134,10 +139,13 @@ export const emojiPanel = element<State, Msg, InServer>({
 			guildId,
 			e.id,
 			roles,
-			auditReason("Changed", {
-				id: ctx.user.id,
-				name: ctx.user.displayName ?? ctx.user.name,
-			}),
+			ctx.guildT.framework.format.auditReason(
+				ctx.guildT.emoji.panel.changed,
+				{
+					id: ctx.user.id,
+					name: ctx.user.displayName ?? ctx.user.name,
+				},
+			),
 		);
 		return { state: changed };
 	},
@@ -147,15 +155,13 @@ const emojiCommand: Command = command({
 	name: "emoji",
 	docs: {
 		path: "/help/emoji/emoji",
-		description:
-			"See who can use one of this server's emojis, and choose the roles that can.",
-		extendedDescription:
-			"Anyone can see who can use an emoji. With Manage Expressions, a role menu chooses the roles that can use it, all at once; with none chosen, everyone can. {Interpunct} needs Manage Expressions too.\n\n{Heading|Common problems}\n- \"I need a custom emoji from this server here\" → Pick one of this server's own emojis. Emojis from other servers and Discord's built-in emojis can't be limited.\n- No role menu → You need Manage Expressions to change who can use an emoji.",
-		examples: ["emoji :pog:"],
+		description: (t) => t.emoji.command.description,
+		extendedDescription: (t) => t.emoji.command.extendedDescription,
+		examples: (t) => t.emoji.command.examples,
 	},
 	args: {
 		emoji: arg.emoji({
-			description: "One of this server's custom emojis",
+			description: (t) => t.emoji.command.args.emoji,
 			suggest: true,
 		}),
 	},
@@ -167,9 +173,9 @@ const emojiCommand: Command = command({
 });
 
 const IN_ONE_PLACE = inOnePlace(
-	"Who can use an emoji is",
+	(t) => t.emoji.inOnePlace.what,
 	emojiCommand,
-	" with the emoji shows its roles, and a role menu there changes them.",
+	(t) => t.emoji.inOnePlace.after,
 );
 
 export const commands: Command[] = [
