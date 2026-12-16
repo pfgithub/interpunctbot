@@ -47,8 +47,7 @@ describe("channel management", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const other = guild.addChannel("other");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		t.discord.deliverGuild(guild);
 		return { guild, general, other, member, owner: guild.owner };
 	}
@@ -358,8 +357,7 @@ describe("channel management", () => {
 			const guild = t.discord.createGuild();
 			const general = guild.addChannel("general");
 			const mods = guild.addRole("channel mods", Perm.ManageChannels);
-			const mod = t.discord.createUser("mod");
-			guild.addMember(mod, [mods]);
+			const mod = guild.addUser("mod", [mods]);
 			const locked = guild.addChannel("locked", {
 				overwrites: [
 					{
@@ -499,8 +497,7 @@ describe("channel management", () => {
 			const guild = t.discord.createGuild();
 			const general = guild.addChannel("general");
 			const mods = guild.addRole("channel mods", Perm.ManageChannels);
-			const mod = t.discord.createUser("mod");
-			guild.addMember(mod, [mods]);
+			const mod = guild.addUser("mod", [mods]);
 			// staff only: the mod can't see it
 			const staff = guild.addChannel("staff", {
 				overwrites: [
@@ -637,8 +634,7 @@ describe("channel management", () => {
 					~Perm.ManageMessages,
 			});
 			const general = guild.addChannel("general");
-			const member = t.discord.createUser("member");
-			guild.addMember(member);
+			const member = guild.addUser("member");
 			t.discord.deliverGuild(guild);
 			expect(await run(general, member, "ip!spoiler secret"))
 				.toMatchInlineSnapshot(`

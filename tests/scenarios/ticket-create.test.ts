@@ -71,8 +71,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		]);
 		for (let i = 0; i < (opts.fill ?? 0); i++)
 			guild.addChannel("old-" + i, { parent_id: category.id });
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		const ticket = opts.ticket?.({
 			category: category.id,
 			config: config.id,

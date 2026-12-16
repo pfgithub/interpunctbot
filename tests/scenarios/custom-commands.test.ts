@@ -40,8 +40,7 @@ describe("custom commands and quote lists", () => {
 	) {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		const replies = typeof texts === "function" ? texts(member) : texts;
 		if (Object.keys(replies).length)
 			await t.bot.query(
@@ -793,8 +792,7 @@ describe("custom commands and quote lists", () => {
 			const botRole = guild.botRole;
 			botRole.position = 10;
 			const cool = guild.addRole("cool");
-			const member = t.discord.createUser("member");
-			guild.addMember(member);
+			const member = guild.addUser("member");
 			const roleId =
 				opts.roleExists === false ? "1234567890123456" : cool.id;
 			await t.bot.query(

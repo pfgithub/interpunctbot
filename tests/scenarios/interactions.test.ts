@@ -18,8 +18,7 @@ describe("interaction responses", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const alice = t.discord.createUser("alice");
-		guild.addMember(alice);
+		const alice = guild.addUser("alice");
 		const botRole = guild.botRole;
 		const cool = guild.addRole("cool");
 		botRole.position = 10;

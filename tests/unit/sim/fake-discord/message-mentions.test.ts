@@ -16,8 +16,7 @@ async function setup() {
 	const d = (discord = await FakeDiscord.start());
 	const guild = d.createGuild();
 	const general = guild.addChannel("general");
-	const alice = d.createUser("alice");
-	guild.addMember(alice);
+	const alice = guild.addUser("alice");
 	const outsider = d.createUser("outsider");
 	const role = guild.addRole("mods");
 	return { d, guild, general, alice, outsider, role };

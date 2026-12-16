@@ -13,8 +13,7 @@ function harness(t: ReturnType<typeof useBot>) {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		const hoster: FakeUser = {
 			...t.discord.createUser("hoster"),
 			id: HOSTER_ID,

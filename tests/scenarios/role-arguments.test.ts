@@ -14,8 +14,7 @@ describe("role arguments by name", () => {
 			botPermissions: opts.botPermissions,
 		});
 		const channel = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		t.discord.deliverGuild(guild);
 		return { guild, channel, member, owner: guild.owner };
 	}

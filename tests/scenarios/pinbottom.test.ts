@@ -263,8 +263,7 @@ describe("pinbottom", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const role = guild.addRole("readers");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		await t.bot.query(
 			"insert into guilds (id, prefix, pinbottom) values (?, 'ip!', ?)",
 			[

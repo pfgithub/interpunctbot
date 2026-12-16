@@ -29,8 +29,7 @@ describe("tickets with two bot processes", () => {
 		const config = guild.addChannel("config");
 		const logs = guild.addChannel("ticket-logs");
 		const category = addTicketCategory(guild);
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		await t.bot.query(
 			"insert into guilds (id, prefix, ticket) values (?, ?, ?)",
 			[
@@ -98,8 +97,7 @@ describe("tickets with two bot processes", () => {
 		const guild = t.discord.createGuild({ id: guildIdOfProcess1() });
 		const config = guild.addChannel("config");
 		const category = addTicketCategory(guild);
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		const invitation = t.discord.existingMessage(
 			config,
 			guild.owner,

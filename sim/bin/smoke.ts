@@ -38,8 +38,7 @@ console.log(`smoke: all ${shardCount} shard(s) identified`);
 
 const guild = discord.createGuild();
 const general = guild.addChannel("general");
-const member = discord.createUser("member");
-guild.addMember(member);
+const member = guild.addUser("member");
 discord.deliverGuild(guild);
 
 // a deployed bot sends no test events, so nothing says when it has read GUILD_CREATE: ask

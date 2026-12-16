@@ -95,8 +95,7 @@ export async function setUpTicketServer(
 	const transcripts = guild.addChannel("transcripts", {
 		overwrites: more(opts.transcriptsOverwrites),
 	});
-	const member = discord.createUser("member");
-	guild.addMember(member);
+	const member = guild.addUser("member");
 	const invitation = discord.existingMessage(
 		requests,
 		guild.owner,

@@ -281,6 +281,13 @@ export class FakeGuild {
 		return member;
 	}
 
+	/** A new user (discord.createUser) who is a member, with `roles`; after delivery, a join. */
+	addUser(username: string, roles: FakeRole[] = []): FakeUser {
+		const user = this.discord.createUser(username);
+		this.addMember(user, roles);
+		return user;
+	}
+
 	/** Position of the user's highest role (0 = only @everyone). */
 	highestRolePosition(userId: string): number {
 		const m = this.members.get(userId);

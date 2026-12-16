@@ -88,8 +88,7 @@ describe("monitoring", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const auto = guild.addChannel("auto");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		// an autodelete rule and a welcome message, as their panels store them
 		await t.bot.query(
 			"insert into guilds (id, prefix, autodelete, member_messages) values (?, 'ip!', ?, ?)",

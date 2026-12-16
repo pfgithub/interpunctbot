@@ -22,8 +22,7 @@ describe("autoban", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const channel = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		t.discord.deliverGuild(guild);
 		return { guild, channel, member, owner: guild.owner };
 	}
@@ -77,8 +76,7 @@ describe("autoban", () => {
 	async function seeded(columns: Record<string, string>) {
 		const guild = t.discord.createGuild();
 		const channel = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		const names = ["prefix", ...Object.keys(columns)];
 		await t.bot.query(
 			`insert into guilds (id, ${names.join(", ")}) values (?, ${names.map(() => "?").join(", ")})`,

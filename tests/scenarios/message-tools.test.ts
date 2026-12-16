@@ -28,8 +28,7 @@ describe("message tools", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		return { guild, general, member, owner: guild.owner };
 	}
 

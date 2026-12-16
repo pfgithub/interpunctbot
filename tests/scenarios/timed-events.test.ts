@@ -105,8 +105,7 @@ describe("timed events maintenance", () => {
 		const guild = t.discord.createGuild();
 		const config = guild.addChannel("config");
 		const auto = guild.addChannel("auto");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		if (autodelete !== undefined)
 			await t.bot.query(
 				"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",

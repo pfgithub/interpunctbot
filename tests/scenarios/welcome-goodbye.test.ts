@@ -376,8 +376,7 @@ describe("welcome / goodbye messages", () => {
 		);
 		t.discord.deliverGuild(guild);
 		const start = t.discord.mark();
-		const newbie = t.discord.createUser("newbie");
-		guild.addMember(newbie);
+		guild.addUser("newbie");
 		const greet = await t.discord.waitForBotMessage(welcome, {
 			after: start,
 		});
@@ -407,8 +406,7 @@ describe("welcome / goodbye messages", () => {
 		);
 		t.discord.deliverGuild(guild);
 		let start = t.discord.mark();
-		const newbie = t.discord.createUser("newbie");
-		guild.addMember(newbie);
+		const newbie = guild.addUser("newbie");
 		const hi = await t.discord.waitForBotMessage(system, { after: start });
 		start = t.discord.mark();
 		t.discord.memberLeaves(guild, newbie);

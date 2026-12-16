@@ -16,8 +16,7 @@ describe("ticket owner", () => {
 			topic: "made by hand",
 		});
 		const transcripts = guild.addChannel("transcripts");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		await t.bot.query(
 			"insert into guilds (id, prefix, ticket) values (?, 'ip!', ?)",
 			[

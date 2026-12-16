@@ -24,8 +24,7 @@ describe("quickrank / rank", () => {
 	function setup(opts: { botOnTop?: boolean } = {}) {
 		const guild = t.discord.createGuild();
 		const channel = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		const sub20 = guild.addRole("SUB-20");
 		const sub15 = guild.addRole("SUB-15");
 		const sub10 = guild.addRole("SUB-10");
@@ -778,8 +777,7 @@ describe("quickrank / rank", () => {
 		it("rank: a user of another server", async () => {
 			const s = setup();
 			const other = t.discord.createGuild();
-			const stranger = t.discord.createUser("stranger");
-			other.addMember(stranger);
+			const stranger = other.addUser("stranger");
 			t.discord.deliverGuild(other);
 			await deliver(s, { named: [["sub-10", s.sub10]] });
 			const start = t.discord.mark();

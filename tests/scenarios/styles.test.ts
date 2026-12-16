@@ -53,8 +53,7 @@ describe("styles: samples of every message feature", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const role = guild.addRole("Moderators");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		if (opts.fun === false)
 			await t.bot.query(
 				"insert into guilds (id, prefix, fun_enabled) values (?, 'ip!', false)",

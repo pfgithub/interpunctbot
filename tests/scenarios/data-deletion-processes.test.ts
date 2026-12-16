@@ -21,8 +21,7 @@ describe("data deletion with two bot processes", () => {
 		while (shardOf(id, 2) !== 1);
 		const guild = t.discord.createGuild({ id });
 		guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		guild.addUser("member");
 		await t.bot.query("insert into guilds (id, prefix) values (?, '!')", [
 			id,
 		]);

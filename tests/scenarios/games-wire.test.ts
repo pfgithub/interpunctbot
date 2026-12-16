@@ -212,8 +212,7 @@ describe("games on the wire", () => {
 		// the bot has what @everyone has too, as on Discord
 		guild.everyone.permissions &= ~P.UseExternalEmojis;
 		const general = guild.addChannel("general");
-		const alice = t.discord.createUser("alice");
-		guild.addMember(alice);
+		const alice = guild.addUser("alice");
 		t.discord.deliverGuild(guild);
 		const mark = t.discord.mark();
 		await text(general, alice, "ip!goi");
@@ -338,8 +337,7 @@ describe("the game commands' text forms", () => {
 	async function setup({ funOff = false } = {}) {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const alice = t.discord.createUser("alice");
-		guild.addMember(alice);
+		const alice = guild.addUser("alice");
 		// fun is turned off in /settings → General now (`ip!fun disable` only says so)
 		if (funOff)
 			await t.bot.query(

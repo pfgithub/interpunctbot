@@ -65,14 +65,10 @@ describe("/autopublish", () => {
 		});
 		const admins = guild.addRole("admins", Perm.ManageGuild);
 		const mods = guild.addRole("mods", Perm.ManageMessages);
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
-		const admin = t.discord.createUser("admin");
-		guild.addMember(admin, [admins]);
-		const adminMod = t.discord.createUser("admin-mod");
-		guild.addMember(adminMod, [admins, mods]);
-		const mod = t.discord.createUser("mod");
-		guild.addMember(mod, [mods]);
+		const member = guild.addUser("member");
+		const admin = guild.addUser("admin", [admins]);
+		const adminMod = guild.addUser("admin-mod", [admins, mods]);
+		const mod = guild.addUser("mod", [mods]);
 		t.discord.deliverGuild(guild);
 		return {
 			guild,
