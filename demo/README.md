@@ -253,14 +253,15 @@ The modals hold, between them, every input in `discord-api-types` 0.38.62 (the l
 | `worktree.ts`                   | a git ref as a built worktree                                                                  |
 | `server.ts`                     | the sides (a fake Discord and a bot each), the HTTP and WebSocket server, flows on every side  |
 | `socket-messages.ts`            | what the server and the page send each other over the WebSocket                                |
-| `flow/format.ts`                | the flow format: a world, steps and a story's rows                                             |
-| `flow/runner.ts`                | running a flow against a fake Discord (`FlowSession`, `runFlow`)                               |
-| `flow/modal-answers.ts`         | what Discord sends for a submitted form                                                        |
-| `flow/slash.ts`, `flow/view.ts` | slash command option trees; what a message shows and its text (shared with the page)           |
 | `static.ts`, `editor-server.ts` | the page's files (types stripped); `--editor`: the editor without the demo                     |
+| `editor-build.ts`               | the editor's esbuild options and stylesheets, for `static.ts` and `scripts/build-editor.mjs`   |
 | `fonts.ts`                      | `--fonts`: Discord's fonts from a page you saved, for the page only                            |
 | `features/ux-samples/`          | the UX style guide's samples, given to a side's bot with `--ux-samples`                        |
 | `ui/`                           | the page: TypeScript without a build step (the server strips the types)                        |
 | `ui/editor/`, `ui/share.ts`     | the components editor (React and dragology, bundled by esbuild); handing it a message or modal |
+
+The flows themselves are run by `sim/flow/` (shared with the tests): `format.ts` (the flow format: a world, steps and a story's rows), `runner.ts` (running a flow against a fake Discord: `FlowSession`, `runFlow`), `modal-answers.ts` (what Discord sends for a submitted form), `slash.ts` (slash command option trees) and `view.ts` (what a message shows and its text, which the page also loads).
+
+The page and the editor draw messages two ways on purpose: the page (`ui/app.ts`) is TypeScript the browser runs without a build step, so it draws with HTML strings; the editor needs React for its drag-and-drop canvas (`ui/editor/canvas.tsx`) and is bundled, and it lays out parts in React while drawing each one with `ui/render.ts`'s HTML, so a part looks the same in both.
 
 The page's drawing is plain functions returning HTML (`ui/markdown.ts`, `ui/render.ts`), tested in `tests/unit/demo/ui/render.test.ts`; the runner's parts in `tests/unit/sim/flow.test.ts`; the latency in `tests/unit/sim/fake-discord/latency.test.ts`.

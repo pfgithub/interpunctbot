@@ -1,4 +1,4 @@
-// src/bot/features/games/metrics.ts: game endings and abandoned games in the metrics.
+// src/bot/features/games/game-metrics.ts: game endings and abandoned games in the metrics.
 
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { renderMetrics } from "../../../../../src/observability/bot-metrics";

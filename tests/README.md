@@ -15,12 +15,15 @@ compiled by `tests/harness/global-setup.ts`) as a child process against a **fake
 Discord** (`sim/fake-discord.ts`). The fake speaks the actual REST API and
 the gateway protocol. Tests:
 
-1. build a world: `discord.createGuild()`, `guild.addChannel()`, `guild.addRole()`, `guild.addMember()`, then `discord.deliverGuild(guild)`
+1. build a world: `discord.createGuild()`, `guild.addChannel()`, `guild.addRole()`, `guild.addUser(name, roles)` (or `discord.createUser()` and `guild.addMember()`), then `discord.deliverGuild(guild)`
 2. make things happen: `discord.userSends(channel, user, "ip!test")`, `webhookSends`, `userPins`, `userDeletes`, …
 3. assert on what the bot did over REST: `discord.waitForBotMessage(channel, { after })`, `discord.waitForCall(pred)`, `discord.callsSince(mark)`
 
-The fake's parts are in `sim/fake-discord/`; `FakeDiscord` in `fake-discord.ts`
-is what tests use, and hands each kind of work to one of them:
+`sim/` is what the tests, the demo (`npm run demo`) and the NixOS VM tests (`nix/`) share:
+the fake Discord, `sim/start-bot.ts` (which starts the edge and the bot against it), the flow
+runner (`sim/flow/`) and the commands nix runs (`sim/bin/`). The fake's parts are in
+`sim/fake-discord/`; `FakeDiscord` in `sim/fake-discord.ts` is what tests use, and hands
+each kind of work to one of them:
 
 | File                                  | Has                                                                                                    |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
@@ -30,7 +33,9 @@ is what tests use, and hands each kind of work to one of them:
 | `gateway.ts`                          | the shards' WebSocket connections, identify and READY, dispatching events in order                     |
 | `rest.ts`                             | answering REST calls: the route table, recording, latency, refusals, held answers, third-party stubs   |
 | `routes.ts`, `routes/`                | the REST routes, one file per kind of resource                                                         |
-| `waiting.ts`                          | `waitForCall`, `waitForBotMessage` and `barrier`                                                       |
+| `waiting.ts`                          | `waitForCall`, `waitForBotMessage`, `barrier`, and `waitForBot` (the bot has gone quiet)               |
+| `route-names.ts`                      | names for the REST routes tests look for                                                               |
+| `latency.ts`                          | the delays `discord.latency` adds to REST calls and gateway events                                     |
 | `protocol.ts`, `checks.ts`, `text.ts` | recorded calls, Discord's errors and pings; what Discord refuses in a body; a message's text           |
 
 Because the tests only see the Discord protocol, they don't depend on which
@@ -41,10 +46,15 @@ Discord, temp config dir (`INTERPUNCT_CONFIG_DIR`), fresh migrated database (SQL
 Postgres with `TEST_PG_URL`) and bot process. Tests in a file share the bot, so **each test creates its own guild**.
 
 A test talks to the bot with `tests/harness/conversation.ts` (`replyTo`, `postsAnswering`,
-`pressComponent`), names the routes it looks for with `route-names.ts`, builds slash
-options with `slash-options.ts` and reads layouts with `layout.ts`; features with more to
-set up have their own file (`panels.ts`, `tickets.ts`, `autodelete.ts`, `quickrank.ts`,
-`games.ts`).
+`pressComponent`), names the routes it looks for with `sim/fake-discord/route-names.ts`,
+builds slash options with `tests/harness/slash-options.ts` and reads layouts with
+`tests/harness/layout.ts`; features with more to set up have their own file in
+`tests/harness/features/` (`panels.ts`, `tickets.ts`, `autodelete.ts`, `quickrank.ts`,
+`settings.ts`). `tests/harness/gen-docs/` runs the docs generator for `tests/gen-docs/`.
+
+Unit tests (`tests/unit/`) are laid out like the code they test (`tests/unit/bot/framework/`
+for `src/bot/framework/`, `tests/unit/sim/` for `sim/`, …); what several of them share is in
+`tests/unit/helpers/`.
 
 ### Things to know
 
@@ -107,7 +117,7 @@ set up have their own file (`panels.ts`, `tickets.ts`, `autodelete.ts`, `quickra
   guild + fingerprint, with a `count`). To seed rows before the bot starts, pass
   `useBot({ beforeStart: async query => { ... } })`. `openDb(bot)` gives a test its own
   connection pool, e.g. to hold a transaction open while the bot works. Some writes come after
-  the bot's reply (a button game's row: `savedGame()` in `tests/harness/games.ts`), so wait for
+  the bot's reply (a button game's row: `savedGame()` in `tests/scenarios/games-buttons.test.ts`), so wait for
   the row rather than reading it right after the reply.
 - **Pings:** the fake works out what each bot message (REST send/edit or interaction response)
   would ping, the way Discord does: no `allowed_mentions` means everything in its text (the

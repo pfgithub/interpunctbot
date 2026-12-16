@@ -43,7 +43,7 @@ describe("ticket commands", () => {
 		return first!.components[n]!.custom_id!;
 	}
 
-	/** `user` reacts 📬 on the invitation: their ticket (tests/harness/tickets.ts). */
+	/** `user` reacts 📬 on the invitation: their ticket (tests/harness/features/tickets.ts). */
 	const openTicket = (s: Setup, user: FakeUser = s.member) =>
 		reactForTicket(t.discord, s.guild, s.invitation, user);
 
