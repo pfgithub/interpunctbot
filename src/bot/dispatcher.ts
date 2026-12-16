@@ -15,11 +15,8 @@ import {
 	type TextMessage,
 } from "./framework/text";
 import { globalConfig } from "../config";
-import { loadPrefix } from "./features/settings/storage";
-import {
-	mentionReply,
-	unknownCommandFallbacks,
-} from "./features/help/unknown-command";
+import { guildSettings } from "./framework/guild-settings";
+import { mentionReply, unknownCommandFallbacks } from "./features/help";
 import { reportError } from "../observability/report-error";
 import { runInBackground } from "../observability/background";
 import { logCommand } from "./framework/command-log";
@@ -139,7 +136,9 @@ async function handleMessage(
 	if (ignored) return;
 
 	const guildId = raw.guild_id;
-	const guildPrefix = guildId ? await loadPrefix(guildId) : undefined;
+	const guildPrefix = guildId
+		? await guildSettings(guildId).loadPrefix()
+		: undefined;
 	const parsed = parsePrefix(raw.content, {
 		botUserId: guildState.botUserId,
 		guildPrefix,

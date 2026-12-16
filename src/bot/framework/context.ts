@@ -19,6 +19,7 @@ import type {
 	UserId,
 } from "../../lib/snowflake";
 import type { Ask } from "./skipped-asks";
+import type { Audience } from "./guild-settings";
 import type { GuildState, Overwrite } from "../../transport/guilds";
 import type { EventMetric } from "../../observability/command-usage";
 import type { ErrorContext } from "../../observability/report-error";
@@ -98,9 +99,9 @@ export interface GuildSettings {
 	/** the bot manager role a server had set, which no longer counts (requires.ts says so) */
 	loadManageBotRole(): Promise<RoleId | undefined>;
 	loadFunEnabled(): Promise<boolean>;
-	loadCommandErrors(): Promise<"always" | "admins" | "never">;
+	loadCommandErrors(): Promise<Audience>;
 	/** who is told "I don't know the command" */
-	loadUnknownCommands(): Promise<"always" | "admins" | "never">;
+	loadUnknownCommands(): Promise<Audience>;
 	/** whether the member turned off the `ask` question with "Don't ask again" (asking.ts) */
 	loadAskSkipped(userId: UserId, ask: Ask): Promise<boolean>;
 	/** the member pressed "Don't ask again" on the `ask` question: a forever setting */

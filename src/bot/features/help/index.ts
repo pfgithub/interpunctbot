@@ -13,3 +13,5 @@ export const help: Feature = {
 	elements: [helpPanel],
 	docsPages: [helpHomePage, ...helpPages, ...argPages],
 };
+
+export { mentionReply, unknownCommandFallbacks } from "./unknown-command";

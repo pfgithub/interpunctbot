@@ -15,6 +15,7 @@ export {
 export { pageButtons, pageOf } from "./paging";
 export type { ChannelArg, Choice, EmojiArg, RoleArg, UserArg } from "./args";
 export type { Ask } from "./skipped-asks";
+export type { Audience } from "./guild-settings";
 export { command, notice, slashGroup } from "./command";
 export {
 	callMarkdown,

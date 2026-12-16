@@ -35,6 +35,7 @@ import {
 	type GuildCtx,
 	type InServer,
 	type Requires,
+	type Audience,
 	type Response,
 	code,
 	manageServer,
@@ -59,7 +60,6 @@ import {
 	saveFunEnabled,
 	savePrefix,
 	saveUnknownCommandsAudience,
-	type Audience,
 } from "./storage";
 
 type AreaDef = {
