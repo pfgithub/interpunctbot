@@ -2,7 +2,14 @@
 // list, a panel's command) and the menu's Save as a saved reply share these checks.
 
 import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
-import { inlineCode, MAX_CONTENT, readBox, type Ctx } from "../../framework";
+import {
+	code,
+	MAX_CONTENT,
+	readBox,
+	type Catalog,
+	type Ctx,
+	type Text,
+} from "../../framework";
 import { updateCustomCommands, type CustomCommand } from "./storage";
 
 export type Saved =
@@ -15,7 +22,7 @@ export type Saved =
 	| "missing"
 	| "too long"
 	| "not a paste link"
-	| { problem: string };
+	| { problem: Text };
 
 /** A saved reply's name as typed in a form: stored in lower case, without spaces at its ends. */
 export const replyName = (typed: string): string => typed.trim().toLowerCase();
@@ -30,7 +37,7 @@ export async function saveReply(
 	{ was, name, typed }: { was?: string; name: string; typed: string },
 ): Promise<Saved> {
 	const box = readBox(ctx.t, typed);
-	if ("problem" in box) return { problem: box.problem.markdown };
+	if ("problem" in box) return { problem: box.problem };
 	const { text: body, design } = box;
 	if (!design && body.length > MAX_CONTENT) return "too long";
 	return await saveCommand(ctx, guildId, {
@@ -81,29 +88,31 @@ export async function saveCommand(
  * replies' command as the reader types it (callOf).
  */
 export function whyNot(
+	t: Catalog,
 	outcome: Saved,
 	name: string,
-	editWith: string,
-): string | undefined {
-	const n = inlineCode(replyName(name));
+	editWith: Text,
+): Text | undefined {
+	const n = code(replyName(name));
+	const why = t.customCommands.whyNot;
 	if (typeof outcome === "object") return outcome.problem;
 	switch (outcome) {
 		case "saved":
 		case "removed":
 			return undefined;
 		case "exists":
-			return `There's already a command named ${n}: choose another name, or edit that one with ${editWith}.`;
+			return why.exists(n, editWith);
 		case "reserved":
-			return `${n} can't be a command's name. Choose another.`;
+			return why.reserved(n);
 		case "built in":
-			return `${n} is one of my own commands. Choose another name.`;
+			return why.builtIn(n);
 		case "no name":
-			return "Give it a name: members type it after the prefix.";
+			return why.noName;
 		case "missing":
-			return "That one was removed meanwhile.";
+			return why.missing;
 		case "not a paste link":
-			return "Give the paste's link on pastebin.com, like https://pastebin.com/NFuKYjUN.";
+			return why.notAPasteLink;
 		case "too long":
-			return `A reply's text can have at most ${MAX_CONTENT} characters. For a longer one, make it a design on the website.`;
+			return why.tooLong(MAX_CONTENT);
 	}
 }

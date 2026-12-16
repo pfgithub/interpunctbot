@@ -8,13 +8,13 @@ import {
 	fail,
 	inlineCode,
 	layout,
-	raw,
 	reply,
 	textBlock,
+	userMarkdown,
 	type Ctx,
 	type Response,
 } from "../../framework";
-import { listTexts } from "./texts";
+import { listName as named } from "./texts";
 import { logger } from "../../../observability/log";
 
 const log = logger("custom commands");
@@ -82,7 +82,8 @@ export function runQuoteList(
 	argText: string,
 	typed: string,
 ): Response {
-	if (!pasteId) return fail(raw(listTexts.noPaste(listName)));
+	if (!pasteId)
+		return fail(ctx.t.customCommands.quotes.noPaste(named(listName)));
 	const query = parseQuery(argText);
 	// typing while the paste downloads
 	return defer("public", async () => {
@@ -95,10 +96,15 @@ export function runQuoteList(
 		} catch (e) {
 			// pastebin is down, slow or unreachable: theirs to fix, not ours
 			log.warn("pastebin unreachable", { err: e });
-			return fail(raw(listTexts.pastebinDown(listName)));
+			return fail(
+				ctx.t.customCommands.quotes.pastebinDown(named(listName)),
+			);
 		}
 		// a paste that was deleted or made private: pastebin's error page isn't a quote
-		if (!res.ok) return fail(raw(listTexts.pasteGone(listName, pasteId)));
+		if (!res.ok)
+			return fail(
+				ctx.t.customCommands.quotes.pasteGone(named(listName), pasteId),
+			);
 		let quotes = escapeEmphasisOnce(await res.text())
 			.replaceAll("\r", "")
 			.split(query.single ? "\n" : /\n{2,}/)
@@ -107,7 +113,10 @@ export function runQuoteList(
 			.filter((q) =>
 				query.search.every((w) => q.toLowerCase().includes(w)),
 			);
-		if (quotes.length < 1) quotes = [listTexts.noQuoteFound(query.search)];
+		if (quotes.length < 1)
+			quotes = [
+				ctx.t.customCommands.quotes.noResults(query.search.join(" ")),
+			];
 
 		const index = Math.min(
 			Math.max(
@@ -128,7 +137,8 @@ export function runQuoteList(
 			layout([
 				container({}, [
 					textBlock(
-						raw(
+						// the paste's own markdown, with its number and how it's typed
+						userMarkdown(
 							`${quote
 								.split("\n")
 								.map((l) => (l.trim() ? `*${l}*` : l))

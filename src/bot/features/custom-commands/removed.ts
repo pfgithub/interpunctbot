@@ -4,21 +4,21 @@
 import { inOnePlace, moved, type Command } from "../../framework";
 
 const REPLIES_IN_THE_PANEL = inOnePlace(
-	"Saved replies are added and changed",
+	(t) => t.customCommands.removed.repliesWhat,
 	{ slash: "command" },
-	", then **Add a reply**, or **Edit** on a reply (an empty text deletes it).",
+	(t) => t.customCommands.removed.repliesAfter,
 );
 
 const LISTS_IN_THE_PANEL = inOnePlace(
-	"Quote lists are added and changed",
+	(t) => t.customCommands.removed.listsWhat,
 	{ slash: "command" },
-	", then **Add a quote list**, or **Edit** on a list (an empty link deletes it).",
+	(t) => t.customCommands.removed.listsAfter,
 );
 
 const REMOVED_IN_THE_PANEL = inOnePlace(
-	"Custom commands are deleted",
+	(t) => t.customCommands.removed.removedWhat,
 	{ slash: "command" },
-	": press **Edit** on one, and empty its text, link or name.",
+	(t) => t.customCommands.removed.removedAfter,
 );
 
 export const removedCommands: Command[] = [

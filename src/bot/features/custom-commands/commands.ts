@@ -2,16 +2,9 @@
 // deleted in /command (panel.ts); the text commands that did that before say so
 // (removed.ts).
 
-import {
-	callMarkdown,
-	command,
-	inlineCode,
-	raw,
-	reply,
-	typedCommand,
-} from "../../framework";
+import { callOf, code, command, reply, typedCommand } from "../../framework";
 import { loadCustomCommands } from "./storage";
-import { listTexts } from "./texts";
+import { allCommands } from "./texts";
 import { savedRepliesCommand } from "./panel";
 
 const listsList = command({
@@ -20,23 +13,20 @@ const listsList = command({
 	slash: false,
 	docs: {
 		path: "/help/customcommands/quotes/list",
-		description:
-			"Show the server's custom commands: saved replies and quote lists.",
-		extendedDescription:
-			"Anyone can use it. They're added and changed in {Command|command}.",
-		examples: ["lists list"],
+		description: (t) => t.customCommands.list.description,
+		extendedDescription: (t) => t.customCommands.list.extendedDescription,
+		examples: (t) => t.customCommands.list.examples,
 	},
 	args: {},
 	requires: { guild: true },
 	async run(ctx) {
 		const prefix = await ctx.guild.settings.loadPrefix();
 		return reply(
-			raw(
-				listTexts.allCommands(
-					await loadCustomCommands(ctx.guild.id),
-					(name) => inlineCode(typedCommand(prefix, name)),
-					await callMarkdown(ctx, savedRepliesCommand),
-				),
+			allCommands(
+				ctx.t,
+				await loadCustomCommands(ctx.guild.id),
+				(name) => code(typedCommand(prefix, name)),
+				await callOf(ctx, savedRepliesCommand),
 			),
 		);
 	},

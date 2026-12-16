@@ -7,11 +7,11 @@ import { assertNever } from "../../../lib/assert-never";
 import {
 	type Ctx,
 	designLayout,
+	code,
 	fail,
-	inlineCode,
 	nameCommand,
-	raw,
 	reply,
+	userMarkdown,
 	type Response,
 	storedDesign,
 	type TextFallback,
@@ -83,34 +83,33 @@ async function runReply(
 	args: string,
 ): Promise<Response> {
 	const prefix = (await ctx.guild?.settings.loadPrefix()) ?? "";
-	const typed = inlineCode(typedCommand(prefix, name));
-	if (args)
-		return fail(
-			raw(
-				`${typed} takes nothing after its name. To answer someone with it, reply to their message with ${typed}.`,
-			),
-		);
+	const typed = code(typedCommand(prefix, name));
+	if (args) return fail(ctx.t.customCommands.run.takesNothing(typed));
 	// a broken design falls back to its texts
 	const design = storedDesign(c.design);
 	// only a reply stored before the panel can be empty (an empty text deletes one there)
 	if (!design && !c.text.trim())
 		return fail(
-			raw(
-				`This saved reply has no text. Give it one with **Edit** in ${(await nameCommand(ctx, { slash: "command" })).markdown}.`,
+			ctx.t.customCommands.run.noText(
+				await nameCommand(ctx, { slash: "command" }),
 			),
 		);
 	const question = await questionOf(ctx);
 	if (question)
 		return reply(
 			answerView(
+				ctx.guildT,
 				{ name, text: c.text, design },
 				{ prefix, by: ctx.user.id, question },
 			),
 			{ asIs: true },
 		);
-	return reply(design ? designLayout(design, (t) => raw(t)) : raw(c.text), {
-		asIs: true,
-	});
+	return reply(
+		design ? designLayout(design, userMarkdown) : userMarkdown(c.text),
+		{
+			asIs: true,
+		},
+	);
 }
 
 /**
