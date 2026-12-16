@@ -4,7 +4,19 @@
 
 import * as d from "discord-api-types/v10";
 import Fuse from "fuse.js";
-import type { Ctx, FetchedMessage, GuildLookup } from "./context";
+import type { FetchedMessage } from "./context";
+import {
+	ArgError,
+	firstAndRest,
+	ID_FIRST,
+	notFound,
+	slashString,
+	stringOption,
+	WORD,
+	type Arg,
+	type ArgScope,
+	type Autocomplete,
+} from "./args/core";
 import { durationFromSlash, durationFromText } from "./duration";
 import { escapeNoPings } from "./markup";
 import { roleDisplay } from "./role-display";
@@ -18,117 +30,6 @@ import type {
 	UserId,
 } from "../../lib/snowflake";
 
-/** Why an argument didn't parse: a docs page (text) and a short message (slash). */
-export class ArgError {
-	constructor(
-		/** the short reason, shown when nothing explains it */
-		readonly message: string,
-		/**
-		 * What explains it to the user: the docs page about the error (`/arg/…`, its
-		 * summary shown with the usage, `details` before it), or the reason in words
-		 * (because()).
-		 */
-		readonly why?: { page: string; details?: string } | { reason: string },
-	) {}
-
-	/** the docs page about the error, if it has one */
-	get page(): string | undefined {
-		return this.why && "page" in this.why ? this.why.page : undefined;
-	}
-	/** shown before the usage, with the page */
-	get details(): string | undefined {
-		return this.why && "page" in this.why ? this.why.details : undefined;
-	}
-	/** the reason in words, shown instead of a page */
-	get reason(): string | undefined {
-		return this.why && "reason" in this.why ? this.why.reason : undefined;
-	}
-
-	/** An error with no docs page: `reason` says what went wrong, written for the user. */
-	static because(reason: string, message: string): ArgError {
-		return new ArgError(message, { reason });
-	}
-}
-
-/** Where arguments resolve: the guild the command runs in. */
-type ArgScope = { guildId: GuildId | undefined; guilds: GuildLookup };
-
-type SlashValue = d.APIApplicationCommandInteractionDataBasicOption;
-type Resolved = d.APIInteractionDataResolved | undefined;
-
-/** A suggestion while a slash option is typed: `value` is what the option becomes. */
-export type Choice = { name: string; value: string };
-type Autocomplete = (typed: string, ctx: Ctx) => Choice[] | Promise<Choice[]>;
-
-/**
- * An argument kind. `P` is what parsing gives; it is the value unless the kind has a
- * `resolve` step, which turns it into the value with a call to Discord (a message link
- * becomes the message). Resolving runs after every argument has parsed.
- */
-export type Arg<T, P = T> = {
-	readonly kind: string;
-	readonly description: string;
-	/** needs a guild to resolve (the command must require one) */
-	readonly inGuild: boolean;
-	option(): Omit<d.APIApplicationCommandBasicOption, "name">;
-	fromSlash(
-		value: SlashValue | undefined,
-		resolved: Resolved,
-		scope: ArgScope,
-	): P | ArgError;
-	/** Parses from the start of `text`; `rest` is what's left for the next argument. */
-	fromText(
-		text: string,
-		scope: ArgScope,
-	): { value: P; rest: string } | ArgError;
-	/** only in the text command: the slash command has no such option */
-	readonly textOnly?: true;
-	/** in text it takes the rest of the message, so it must be the last argument */
-	readonly takesRest?: true;
-	/** the parsed value as the argument's value; without it, the parsed value is */
-	resolve?(parsed: P, ctx: Ctx): Promise<T | ArgError>;
-	/** suggestions while a slash option is typed */
-	autocomplete?: Autocomplete;
-};
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a command holds arguments of every parsed type
-export type AnyArg = Arg<unknown, any>;
-
-/**
- * Each argument's value: its `resolve` step on the parsed value where it has one (in
- * order; the first error stops). An argument left out (undefined) isn't resolved.
- */
-export async function resolveArgs(
-	args: { readonly [name: string]: AnyArg },
-	parsed: { [name: string]: unknown },
-	ctx: Ctx,
-): Promise<{ [name: string]: unknown } | ArgError> {
-	const out = { ...parsed };
-	for (const [name, a] of Object.entries(args)) {
-		const value = ownGet(parsed, name);
-		if (!a.resolve || value === undefined) continue;
-		const r = await a.resolve(value, ctx);
-		if (r instanceof ArgError) return r;
-		out[name] = r;
-	}
-	return out;
-}
-
-const notFound = (kind: string) =>
-	new ArgError(`no ${kind} given`, { page: `/arg/${kind}/not-found` });
-
-/** An id in the text's first word (a mention like <@!1…> or <#1…>, or the bare id), then the rest. */
-const ID_FIRST = /^\s*[^\s0-9]*([0-9]{14,})\S*\s*([\S\s]*)$/;
-const WORD = /^([\S]+)\s*([\S\s]*)/m;
-/** A two-group pattern's match (ID_FIRST, WORD and others) as [first, rest]. */
-function firstAndRest(
-	pattern: RegExp,
-	text: string,
-): [string, string] | undefined {
-	const match = pattern.exec(text);
-	// neither group is optional, so a match sets both
-	return match ? [match[1]!, match[2]!] : undefined;
-}
 const THREAD_TYPES: readonly number[] = [
 	d.ChannelType.AnnouncementThread,
 	d.ChannelType.PublicThread,
@@ -359,17 +260,6 @@ function user(opts: { description: string }): Arg<UserArg> {
 				: notFound("user");
 		},
 	};
-}
-
-function stringOption(description: string) {
-	return () => ({
-		type: d.ApplicationCommandOptionType.String as const,
-		description,
-		required: true,
-	});
-}
-function slashString(value: SlashValue | undefined): string | undefined {
-	return typeof value?.value === "string" ? value.value : undefined;
 }
 
 /** One word (the whole option value on slash). */

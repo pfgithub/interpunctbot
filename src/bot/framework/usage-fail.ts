@@ -3,7 +3,7 @@
 
 import type { Command } from "./command";
 import type { Ctx } from "./context";
-import { ArgError } from "./args";
+import { ArgError } from "./args/core";
 import { usageErrorText } from "./docs/command-docs";
 import { raw } from "./markup";
 import { fail, type Response } from "./response";

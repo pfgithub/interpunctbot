@@ -16,7 +16,7 @@ import type {
 } from "../../lib/snowflake";
 import { DEFAULT_PREFIX } from "../../db/guild-row";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
-import { ArgError } from "./args";
+import { ArgError } from "./args/core";
 import { runCommand, type Command } from "./command";
 import { createCtx, type Attachment, type Ctx, type Runtime } from "./context";
 import { usageErrorText } from "./docs/command-docs";

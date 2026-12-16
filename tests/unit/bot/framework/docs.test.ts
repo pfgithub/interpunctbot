@@ -2,7 +2,8 @@
 // docsUsage: a command page's usage line; hidden pages (CommandDocs.hidden).
 
 import { describe, expect, it } from "vitest";
-import { arg, ArgError } from "../../../../src/bot/framework/args";
+import { arg } from "../../../../src/bot/framework/args";
+import { ArgError } from "../../../../src/bot/framework/args/core";
 import { command } from "../../../../src/bot/framework/command";
 import {
 	docsError,

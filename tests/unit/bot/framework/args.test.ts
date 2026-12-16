@@ -2,12 +2,12 @@
 // suggestions.
 
 import { describe, expect, it } from "vitest";
+import { arg } from "../../../../src/bot/framework/args";
 import {
 	ArgError,
-	arg,
 	resolveArgs,
 	type Arg,
-} from "../../../../src/bot/framework/args";
+} from "../../../../src/bot/framework/args/core";
 import {
 	durationFromSlash,
 	durationFromText,

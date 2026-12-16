@@ -4,11 +4,11 @@
 export {
 	arg,
 	type ChannelArg,
-	type Choice,
 	type EmojiArg,
 	type RoleArg,
 	type UserArg,
 } from "./args";
+export type { Choice } from "./args/core";
 export {
 	askedBy,
 	asksSkipped,

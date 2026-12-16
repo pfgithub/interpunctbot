@@ -3,7 +3,7 @@
 // docs markup (src/bot/framework/docs/markup/).
 
 import type { Command } from "../command";
-import type { ArgError } from "../args";
+import type { ArgError } from "../args/core";
 import type { Ctx, DocsLookup } from "../context";
 import { raw } from "../markup";
 import { loadCommandPrefix, typedCommand } from "../naming";
