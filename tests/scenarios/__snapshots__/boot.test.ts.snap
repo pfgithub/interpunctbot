@@ -32,7 +32,7 @@ exports[`boot > registers slash descriptions as plain text (no docs markup) 1`] 
   "/autopublish add channel: The announcement channel to publish messages from",
   "/autopublish add: Publish every new message in an announcement channel automatically.",
   "/autopublish: Publish new messages in an announcement channel automatically.",
-  "/command: The server's saved replies: add one, or edit one's name and text.",
+  "/command: The server's saved replies and quote lists: add one, or edit or delete one.",
   "/diagnose: Show this server's ID and where to get help with inter·punct's setup.",
   "/help command: A command or topic, like purge or slowmode set (leave empty for the list)",
   "/help: Show help for a command or topic, or the list of topics.",
