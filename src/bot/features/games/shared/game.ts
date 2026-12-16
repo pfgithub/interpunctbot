@@ -36,7 +36,13 @@ export const buttonNameCodec = {
  */
 export const GAME_USAGE_KEY = "GAME";
 
-/** Every game's reason for a win by the other player giving up, as `won! (reason)` shows it. */
+/** Where a new game comes from, for a press on a game nobody pressed for 90 days. */
+export const GAME_OPENED_BY = { slash: "play" };
+
+/**
+ * Every game's reason for a win by the other player giving up, as stored with the result;
+ * the result line names who gave up instead (game-over.ts).
+ */
 export const GAVE_UP_REASON = "Other player gave up";
 
 /**

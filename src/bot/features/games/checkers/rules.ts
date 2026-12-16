@@ -9,8 +9,12 @@ import {
 	forEachTile,
 	tileAt,
 } from "../shared/grid";
-import { resultLine } from "../shared/game-over";
-import { type BoardRules, type Move, type Player } from "../shared/board-rules";
+import {
+	type BoardRules,
+	type Move,
+	type Player,
+	type Status,
+} from "../shared/board-rules";
 import { assertNever } from "../../../../lib/assert-never";
 import { emoji } from "../../../framework";
 
@@ -408,14 +412,13 @@ export const checkersRules: BoardRules<Checkers> = {
 		updateOverlay(initialState);
 		return initialState;
 	},
+	status(state): Status {
+		const s = state.status;
+		return s.s === "winner"
+			? { winner: s.winner.id, reason: s.reason }
+			: { turn: state.players[s.turn].id };
+	},
 	render(state) {
-		const status = state.status;
-		const statusLine =
-			status.s === "winner"
-				? resultLine(status.winner.id, status.reason)
-				: `<@${state.players[status.turn].id}>'s turn (${
-						tileset[status.turn].blank
-					})`;
 		const drawn = drawGrid(state.board, (tile) => {
 			if (tile.overlay) {
 				if (tile.overlay.type === "move")
@@ -438,10 +441,7 @@ export const checkersRules: BoardRules<Checkers> = {
 			return tileset.board[tile.bg];
 		});
 
-		return `**Checkers**
-=== ${statusLine} ===
-${drawn}
-=== ${statusLine} ===`;
+		return drawn;
 	},
 	moves: movesOf,
 	isOver(state) {

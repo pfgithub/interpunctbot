@@ -6,9 +6,9 @@ import { type BoardRules } from "./board-rules";
 import { button, element, type Row } from "../../../framework";
 import {
 	GAME_USAGE_KEY,
+	GAME_OPENED_BY,
 	answerPrivately,
 	buttonNameCodec,
-	gameMessage,
 	refuse,
 	unsupported,
 	type Game,
@@ -16,17 +16,20 @@ import {
 } from "./game";
 import { gameButton } from "./buttons";
 import {
-	finishedRows,
 	joining,
+	notInGame,
 	over,
 	seatOf,
 	stagePress,
 	stageView,
+	turnOf,
 	type Joining,
 	type Lobby,
 	type Stage,
 	overStage,
 } from "./lobby";
+import { boardMessage } from "./board-view";
+import { playersLine, resultLine, turnLine } from "./game-over";
 import { buttonName, valueOf } from "./button-names";
 
 /** A move's button: "E,<the move's key>" (board-rules.ts Move). */
@@ -56,16 +59,16 @@ type BoardGameDef<T> = {
 	/** one line on how to win */
 	goal: string;
 	players: (state: T) => [string, string];
+	/** each player's piece or colour, in the order of `players` */
+	marks: (state: T) => [string, string];
+	/** what a press does now, while the game is on */
+	hint: (state: T) => string;
 	rules: (state: T | undefined) => [string, Row<never>[]];
-	/**
-	 * `moves`: the buttons of the moves there are; undefined when the game is over.
-	 * `rendered`: the rules' text of the board.
-	 */
+	/** `moves`: the buttons of the moves there are; undefined when the game is over */
 	board: (
 		moves: ReadonlySet<string> | undefined,
-		rendered: string,
 		state: Playing<T>,
-	) => [content: string, rows: Row<string>[]];
+	) => Row<string>[];
 	/** Give Up by either player: `winner`, the other one, wins (changes `state`) */
 	giveUp: (state: T, winner: string) => void;
 };
@@ -79,6 +82,7 @@ export function boardGame<T>(
 	const el: Game<BoardGameState<T>> = element<BoardGameState<T>, string>({
 		kind: def.kind,
 		usageKey: GAME_USAGE_KEY,
+		openedBy: GAME_OPENED_BY,
 		...buttonNameCodec,
 		render(state) {
 			const stage = stageOf(state);
@@ -89,12 +93,28 @@ export function boardGame<T>(
 				stage.is === "over"
 					? undefined
 					: new Set(def.game.moves(state.state).map((m) => m.button));
-			const [content, rows] = def.board(
-				moves,
-				def.game.render(state.state),
-				state,
+			const players = def.players(state.state);
+			const marks = def.marks(state.state);
+			const status = def.game.status(state.state);
+			return boardMessage(
+				{
+					title: def.title,
+					status:
+						"turn" in status
+							? turnLine(
+									status.turn,
+									marks[players.indexOf(status.turn)],
+								)
+							: resultLine(status.winner, status.reason, players),
+					board: def.game.render(state.state),
+					players: playersLine(
+						players.map((id, i) => ({ id, mark: marks[i] })),
+					),
+					hint: def.hint(state.state),
+				},
+				stage,
+				def.board(moves, state),
 			);
-			return gameMessage(content, finishedRows(stage, rows));
 		},
 		async update(state, name, ctx): Promise<GameUpdate<BoardGameState<T>>> {
 			const by = ctx.user.id;
@@ -156,18 +176,25 @@ function playPress<T>(
 	name: string,
 	by: string,
 ): GameUpdate<BoardGameState<T>> {
+	const players = def.players(state.state);
 	if (name === "give_up") {
-		const players = def.players(state.state);
-		if (!players.includes(by)) return refuse("You're not in this game.");
+		if (!players.includes(by)) return notInGame(players);
 		// a player may give up at any time, on their turn or not
 		def.giveUp(state.state, players[0] === by ? players[1] : players[0]);
 		return { state };
 	}
 	const pressed = valueOf(name, MOVE);
 	if (pressed === undefined) return unsupported();
-	const move = def.game.moves(state.state).find((m) => m.button === pressed);
+	const moves = def.game.moves(state.state);
+	const status = def.game.status(state.state);
+	const notYours =
+		"turn" in status
+			? turnOf<BoardGameState<T>>(players, status.turn, by)
+			: undefined;
+	if (notYours) return notYours;
+	const move = moves.find((m) => m.button === pressed);
 	if (!move || move.player.id !== by)
-		return refuse("You can't make that move.");
+		return refuse("You can't make that move now.");
 	return { state: { mode: "playing", state: move.apply(state.state) } };
 }
 

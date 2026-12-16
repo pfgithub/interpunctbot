@@ -14,33 +14,38 @@ export const [checkers, checkersLobby] = boardGame({
 	title: "Checkers",
 	goal: "Capture all your opponent's pieces.",
 	players: (s) => [s.players.red.id, s.players.black.id],
+	marks: () => [rules.tileset.red.blank, rules.tileset.black.blank],
+	hint(s) {
+		if (s.status.s === "jump")
+			return "Press an arrow to jump again with the same piece.";
+		if (s.status.s === "moveany")
+			return "Press an arrow to move the piece, or another number to pick another piece.";
+		return "Press a piece's number to pick it, then an arrow to move it.";
+	},
 	rules: () => [
 		"Try to capture all your opponent's pieces.",
 		[moreHelp("http://www.darkfish.com/checkers/rules.html")],
 	],
-	board(moves, rendered) {
-		// render returns the board; i is 0 to 11, a piece
-		if (!moves) return [rendered, [[rulesButton()]]];
+	board(moves) {
+		// i is 0 to 11, a piece
+		if (!moves) return [[rulesButton()]];
 		const ts = rules.tileset.interaction;
 		const piece = (i: number) =>
 			moveButton(moves, ts.pieces[i]!, PIECES[i]!);
 		return [
-			rendered,
 			[
-				[
-					moveButton(moves, ts.arrows.ul, "↖"),
-					moveButton(moves, ts.arrows.ur, "↗"),
-					rulesButton(),
-				],
-				[
-					moveButton(moves, ts.arrows.dl, "↙"),
-					moveButton(moves, ts.arrows.dr, "↘"),
-					giveUpButton(),
-				],
-				[piece(0), piece(1), piece(2), piece(3)],
-				[piece(4), piece(5), piece(6), piece(7)],
-				[piece(8), piece(9), piece(10), piece(11)],
+				moveButton(moves, ts.arrows.ul, "↖"),
+				moveButton(moves, ts.arrows.ur, "↗"),
+				rulesButton(),
 			],
+			[
+				moveButton(moves, ts.arrows.dl, "↙"),
+				moveButton(moves, ts.arrows.dr, "↘"),
+				giveUpButton(),
+			],
+			[piece(0), piece(1), piece(2), piece(3)],
+			[piece(4), piece(5), piece(6), piece(7)],
+			[piece(8), piece(9), piece(10), piece(11)],
 		];
 	},
 	giveUp(s, winner) {

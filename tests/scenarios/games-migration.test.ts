@@ -134,15 +134,15 @@ describe("games posted before the move to elements", () => {
 		expect(shown).toMatchInlineSnapshot(`
 			{
 			  "BTTL": "7 .",
-			  "C4": "7 ",
+			  "C4": "7 ### Connect 4",
 			  "CALC": "7 \`\`\`",
-			  "CG": "7 It's your turn <@<user:alice>>",
-			  "CHK": "7 **Checkers**",
-			  "GOI": "4 <:error:0> Only the player who started this game can press its buttons.",
-			  "ITTT": "7 <@<user:alice>>'s turn (X)",
-			  "PS2": "7 -",
-			  "TTT": "7 It's your turn <@<user:alice>>, You are X",
-			  "UTTT": "7 ",
+			  "CG": "7 ### Circle Game",
+			  "CHK": "7 ### Checkers",
+			  "GOI": "4 <:error:0> Only <@<user:alice>> can play this game. To start your own, use </play:<id>>.",
+			  "ITTT": "7 ### Infinite Tic Tac Toe",
+			  "PS2": "7 ### Paper Soccer",
+			  "TTT": "7 ### Tic Tac Toe",
+			  "UTTT": "7 ### Ultimate Tic Tac Toe",
 			}
 		`);
 	});

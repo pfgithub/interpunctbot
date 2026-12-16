@@ -3,6 +3,10 @@
 
 export type Player = { id: string };
 
+/** A board game's status: whose turn it is, or the winner (none: a tie) and why. */
+export type Status =
+	{ turn: string } | { winner: string | undefined; reason?: string };
+
 /** A move the player can make now: the button that makes it, and what it does. */
 export type Move<State> = {
 	/** the move button's key: the custom_id carries it after "E," */
@@ -15,7 +19,9 @@ export type Move<State> = {
 export type BoardRules<State> = {
 	setup: (players: Player[]) => State;
 	moves: (state: State) => Move<State>[];
-	/** the board and its status line, as the message's text */
+	/** the board, drawn as text */
 	render: (state: Readonly<State>) => string;
+	/** whose turn it is (a player's id), or how the game ended */
+	status: (state: Readonly<State>) => Status;
 	isOver: (state: Readonly<State>) => boolean;
 };
