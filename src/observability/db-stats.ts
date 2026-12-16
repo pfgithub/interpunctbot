@@ -18,6 +18,7 @@ import type { Knex } from "knex";
 import type { GuildColumn } from "../db/guild-row";
 import { db, isPostgres } from "../db/connection";
 import { TABLES } from "../db/tables";
+import { countRows } from "../db/count-rows";
 import { logger } from "./log";
 import { Gauge } from "../lib/prometheus";
 import { registry } from "./bot-metrics";
@@ -182,12 +183,6 @@ async function configured(counts: readonly SetupCount[]): Promise<{
 	return { features, ruleTypes };
 }
 
-/** The `n` of a `count({ n: "*" })` query. */
-async function count(q: PromiseLike<unknown[]>): Promise<number> {
-	const [row] = (await q) as ({ n?: string | number } | undefined)[];
-	return Number(row?.n ?? 0);
-}
-
 /** Rows (and bytes, on Postgres) per table. */
 async function tableSizes(): Promise<{
 	rows: Map<string, number>;
@@ -211,14 +206,14 @@ async function tableSizes(): Promise<{
 		for (const r of res) {
 			let n = Number(r.rows);
 			// -1: never analyzed yet (a new or small table): count it
-			if (n < 0) n = await count(knex(r.table).count({ n: "*" }));
+			if (n < 0) n = await countRows(knex(r.table).count({ n: "*" }));
 			rows.set(r.table, n);
 			bytes.set(r.table, Number(r.bytes));
 		}
 	} else {
 		for (const table of keysOf(TABLES)) {
 			if (!(await knex.schema.hasTable(table))) continue;
-			rows.set(table, await count(knex(table).count({ n: "*" })));
+			rows.set(table, await countRows(knex(table).count({ n: "*" })));
 		}
 	}
 	return { rows, bytes };
@@ -272,7 +267,7 @@ async function loadStats(
 		["1d", DAY],
 		["7d", 7 * DAY],
 	] as const) {
-		const n = await count(
+		const n = await countRows(
 			knex("elements")
 				.where("last_used", ">=", now - ms)
 				.count({ n: "*" }),
@@ -281,7 +276,7 @@ async function loadStats(
 	}
 
 	const fingerprints = (state: "new" | "repeat") =>
-		count(
+		countRows(
 			knex
 				.from(
 					knex("error_reports")
@@ -305,7 +300,7 @@ async function loadStats(
 
 	guildDeletionsPending.set(
 		{},
-		await count(knex("guild_deletions").count({ n: "*" })),
+		await countRows(knex("guild_deletions").count({ n: "*" })),
 	);
 	return out;
 }

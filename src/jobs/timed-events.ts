@@ -20,6 +20,7 @@
 
 import { deleteInBatches } from "../db/batch-delete";
 import { db } from "../db/connection";
+import { countRows } from "../db/count-rows";
 import type { RowOf } from "../db/tables";
 import type { Knex } from "knex";
 import {
@@ -480,12 +481,12 @@ async function countPendingEvents(): Promise<{
 	overdue: number;
 }> {
 	// both use the partial index (pendingEvents)
-	const [p] = await pendingEvents().count({ n: "*" });
-	const [o] = await pendingEvents()
-		.where("due_at", "<", Date.now() - OVERDUE_MS)
-		.count({ n: "*" });
 	return {
-		pending: Number((p as { n: unknown }).n),
-		overdue: Number((o as { n: unknown }).n),
+		pending: await countRows(pendingEvents().count({ n: "*" })),
+		overdue: await countRows(
+			pendingEvents()
+				.where("due_at", "<", Date.now() - OVERDUE_MS)
+				.count({ n: "*" }),
+		),
 	};
 }
