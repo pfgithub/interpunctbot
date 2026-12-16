@@ -1,0 +1,124 @@
+// Which framework handler an interaction is for: a slash command, an element or a route
+// (by its custom_id), the message menu or its buttons; stale or unknown otherwise.
+
+import type { MessageId } from "../../../lib/snowflake";
+import * as d from "discord-api-types/v10";
+import type { Command } from "../command";
+import { parseCustomId, type AnyElement } from "../elements";
+import type { FeatureRegistry } from "../feature";
+import {
+	MESSAGE_ACTION_PREFIX,
+	MESSAGE_MENU_NAME,
+	type MessageAction,
+} from "../menu";
+import { stripPosition } from "../message";
+import { isElementRoute, type Route } from "../routes";
+
+export type Option = d.APIApplicationCommandInteractionDataOption;
+type Actions = ReadonlyMap<string, MessageAction>;
+
+export type Target =
+	| { kind: "slash"; command: Command; path: string[]; options: Option[] }
+	| {
+			kind: "element";
+			element: AnyElement;
+			press: { id: number; stage: number; parts: string[] };
+			/** the usage name, for a press through an element route (its prefix) */
+			usage?: string;
+	  }
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- routes of any argument type
+	| { kind: "route"; route: Route<any>; parts: string[] }
+	/** the message context menu (menu.ts), on the message `messageId` */
+	| { kind: "menu"; messageId: MessageId; actions: Actions }
+	/** a button of the menu */
+	| { kind: "action"; parts: string[]; actions: Actions }
+	/**
+	 * an element custom_id of a kind that no longer exists, or an element route's that
+	 * doesn't parse (`usage`: its prefix)
+	 */
+	| { kind: "stale"; usage?: string }
+	/**
+	 * nothing the bot has: a button, form or command that's gone (or never was);
+	 * `prefix`: a component's custom_id prefix, for the log
+	 */
+	| { kind: "unknown"; prefix?: string };
+
+/** A slash command's words and the options of the subcommand that was used. */
+function slashLeaf(data: d.APIChatInputApplicationCommandInteractionData): {
+	path: string[];
+	options: Option[];
+} {
+	const path = [data.name];
+	let options = data.options ?? [];
+	for (;;) {
+		const [first] = options;
+		if (
+			first === undefined ||
+			options.length !== 1 ||
+			(first.type !== d.ApplicationCommandOptionType.Subcommand &&
+				first.type !== d.ApplicationCommandOptionType.SubcommandGroup)
+		)
+			return { path, options };
+		path.push(first.name);
+		options = first.options ?? [];
+	}
+}
+
+/** The framework handler for this interaction ("unknown" if it has none). */
+export function findTarget(
+	registry: FeatureRegistry,
+	i: d.APIInteraction,
+): Target {
+	if (
+		(i.type === d.InteractionType.ApplicationCommand ||
+			i.type === d.InteractionType.ApplicationCommandAutocomplete) &&
+		i.data.type === d.ApplicationCommandType.ChatInput
+	) {
+		const { path, options } = slashLeaf(
+			i.data as d.APIChatInputApplicationCommandInteractionData,
+		);
+		const command = registry.slash.get(path.join(" "));
+		return command
+			? { kind: "slash", command, path, options }
+			: { kind: "unknown" };
+	}
+	if (
+		i.type === d.InteractionType.ApplicationCommand &&
+		i.data.type === d.ApplicationCommandType.Message
+	)
+		return i.data.name === MESSAGE_MENU_NAME && registry.messageActions.size
+			? {
+					kind: "menu",
+					// the right-clicked message: its id enters here
+					messageId: i.data.target_id as MessageId,
+					actions: registry.messageActions,
+				}
+			: { kind: "unknown" };
+	if (
+		i.type !== d.InteractionType.MessageComponent &&
+		i.type !== d.InteractionType.ModalSubmit
+	)
+		return { kind: "unknown" };
+	const customId = stripPosition(i.data.custom_id);
+	const press = parseCustomId(customId);
+	if (press) {
+		const element = registry.elements.get(press.kind);
+		return element
+			? { kind: "element", element, press }
+			: { kind: "stale" };
+	}
+	// split always returns at least one part, so the default is never used
+	const [prefix = "", ...parts] = customId.split("|");
+	if (prefix === MESSAGE_ACTION_PREFIX && registry.messageActions.size)
+		return { kind: "action", parts, actions: registry.messageActions };
+	const route = registry.routes.get(prefix);
+	if (!route) return { kind: "unknown", prefix };
+	if (!isElementRoute(route)) return { kind: "route", route, parts };
+	const old = route.parse(parts);
+	if (!old) return { kind: "stale", usage: prefix };
+	const element = registry.elements.get(old.kind);
+	if (!element) return { kind: "stale", usage: prefix };
+	// an unreadable stage matches no row's: the press redraws
+	const at = { ...old, stage: old.stage ?? -1 };
+	return { kind: "element", element, press: at, usage: prefix };
+}

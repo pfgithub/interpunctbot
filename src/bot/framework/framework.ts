@@ -23,7 +23,9 @@ import {
 	messageCommandPayload,
 	type MessageCommandPayload,
 } from "./menu";
-import { findTarget, handleInteraction, type Responder } from "./interactions";
+import { handleInteraction } from "./interactions";
+import type { Responder } from "./interactions/send";
+import { findTarget } from "./interactions/target";
 import { slashPayloads, type SlashPayload } from "./slash";
 import {
 	runTextCommand,
