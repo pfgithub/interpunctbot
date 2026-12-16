@@ -22,9 +22,9 @@
 // 10 minutes, and each check of a server the bot left is a 403).
 // Transport-agnostic: the caller passes how to ask Discord (`GuildDeletionDeps`).
 import type { Knex } from "knex";
-import { db } from "./connection";
-import { tableList, type RowOf } from "./tables";
-import GuildRow from "./guild-row";
+import { db } from "../db/connection";
+import { tableList, type RowOf } from "../db/tables";
+import GuildRow from "../db/guild-row";
 import { isSnowflake, shardOfGuild } from "../lib/snowflake";
 import { logger } from "../observability/log";
 import {
