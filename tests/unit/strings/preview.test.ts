@@ -5,10 +5,11 @@ import {
 	liftMarks,
 	marksToHtml,
 	replaceString,
+	splitSlots,
 } from "../../../demo/ui/review/preview.ts";
 import { marked as m, stripMarks } from "../../../sim/string-marks.ts";
 
-test("the values sent in a string's {} stay where the new text puts them", () => {
+test("the values sent stay where the new text names them", () => {
 	const sent = {
 		content: m(1, `Slowmode for <#123> is ${m(2, "5 minutes")} now.`),
 		custom_id: "x",
@@ -16,12 +17,12 @@ test("the values sent in a string's {} stay where the new text puts them", () =>
 	const { payload, found } = replaceString(
 		sent,
 		new Set([1]),
-		"Slowmode for <#{}> is {} now.",
-		"<#{}> has a slowmode of {}.",
+		"Slowmode for <#${id}> is ${duration} now.",
+		"A slowmode of ${duration} is on in <#${id}>.",
 	);
 	expect(found).toBe(true);
 	expect(payload.content).toBe(
-		m(1, `<#123> has a slowmode of ${m(2, "5 minutes")}.`),
+		m(1, `A slowmode of ${m(2, "5 minutes")} is on in <#123>.`),
 	);
 	expect(payload.custom_id).toBe("x");
 });
@@ -45,8 +46,12 @@ test("a sent text that doesn't fit the string (changed by the code) is left as s
 	).toBe("SLOWMODE");
 	expect(
 		stripMarks(
-			replaceString(m(1, "Hi Bob."), new Set([1]), "Hi {}.", "Hello.")
-				.payload,
+			replaceString(
+				m(1, "Hi Bob."),
+				new Set([1]),
+				"Hi ${name}.",
+				"Hello.",
+			).payload,
 		),
 	).toBe("Hi Bob.");
 });
@@ -76,5 +81,36 @@ test("marks become spans in text only, closed and opened again around tags", () 
 	const html = `<button title="${m(1, "Go")}">a ${m(2, "b <b>c</b> d")} e</button>`;
 	expect(marksToHtml(html, new Set([2]))).toBe(
 		'<button title="Go">a <span class="str current" data-place="2">b </span><b><span class="str current" data-place="2">c</span></b><span class="str current" data-place="2"> d</span> e</button>',
+	);
+});
+
+test("a text's values are read by name, in any order, each once", () => {
+	expect(splitSlots("${b} and ${a}, ${a}", ["a", "b", "a"])).toEqual({
+		pieces: ["", " and ", ", ", ""],
+		order: [1, 0, 2],
+	});
+	expect(splitSlots("${s.who} ${s}", ["s", "s.who"]).order).toEqual([1, 0]);
+	expect(() => splitSlots("${c}", ["a"])).toThrow(/\$\{c\} isn't one/);
+	expect(() => splitSlots("x", ["a"])).toThrow(/\$\{a\} is missing/);
+});
+
+test("a help reference keeps what it was written out as; an unchanged text stays as sent", () => {
+	const sent = m(1, "### Set it up\nUse </autodelete:1>\\: it's quick.");
+	const recorded =
+		"{Heading|Set it up}\nUse {Command|autodelete}: it's quick.";
+	expect(
+		stripMarks(
+			replaceString(
+				sent,
+				new Set([1]),
+				recorded,
+				"{Heading|Set it up}\nIt's quick: use {Command|autodelete}, or {Command|autopublish}.",
+			).payload,
+		),
+	).toBe(
+		"### Set it up\nIt's quick: use </autodelete:1>, or {Command|autopublish}.",
+	);
+	expect(replaceString(sent, new Set([1]), recorded, recorded).payload).toBe(
+		sent,
 	);
 });

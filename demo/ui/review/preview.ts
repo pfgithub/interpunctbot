@@ -49,23 +49,71 @@ function literal(s: string): string {
 		.join("");
 }
 
-/** A value (`{}`), or a help reference the bot writes out (`{Command|ticket}`). */
-const SLOT = /(\{\}|\{[A-Z][^{}\n]*\})/;
+/** A value (`${name}`), or a help reference the bot writes out (`{Command|ticket}`). */
+const SLOT = /(\$\{[^}]*\}|\{[A-Z][^{}\n]*\})/;
+
+/** The names of a string's values (`${name}`), in the order of its text. */
+export function slotsOf(text: string): string[] {
+	return [...text.matchAll(/\$\{([^}]*)\}/g)].map((m) => m[1]!);
+}
 
 /**
- * `text` (with `{}` for its values) as a pattern for all of a marked string's text: each
- * `{}` a group that takes the value sent in its place.
+ * `text` cut at its values (`${name}`, a name of `labels`): the text between them, and
+ * for each value the index in `labels` of the one it is. Each label is used as many times
+ * as it is in `labels`; throws, saying why, if the text has another value or misses one.
+ */
+export function splitSlots(
+	text: string,
+	labels: string[],
+): { pieces: string[]; order: number[] } {
+	const unused = labels.map((l, i) => ({ l, i }));
+	// the longest first, so `${s.who}` isn't read as `${s}`
+	const known = [...new Set(labels)].sort((a, b) => b.length - a.length);
+	const pieces: string[] = [];
+	const order: number[] = [];
+	let piece = "";
+	const named = (ls: { l: string }[]) =>
+		ls.map(({ l }) => "${" + l + "}").join(", ");
+	for (let at = 0; at < text.length;) {
+		if (!text.startsWith("${", at)) {
+			piece += text[at];
+			at++;
+			continue;
+		}
+		const label = known.find((l) => text.startsWith(l + "}", at + 2));
+		if (label === undefined) {
+			const close = text.indexOf("}", at);
+			throw new Error(
+				`${close < 0 ? text.slice(at) : text.slice(at, close + 1)} isn't one of the values (${named(unused.length ? unused : labels.map((l) => ({ l })))})`,
+			);
+		}
+		const slot = unused.findIndex((u) => u.l === label);
+		if (slot < 0)
+			throw new Error(
+				`the text has \${${label}} more times than the code has it`,
+			);
+		order.push(unused[slot]!.i);
+		unused.splice(slot, 1);
+		pieces.push(piece);
+		piece = "";
+		at += label.length + 3;
+	}
+	pieces.push(piece);
+	if (unused.length)
+		throw new Error(
+			`the text needs every value: ${named(unused)} is missing`,
+		);
+	return { pieces, order };
+}
+
+/**
+ * `text` (with `${name}` for its values) as a pattern for all of a marked string's text:
+ * each value and each help reference a group that takes what was sent in its place.
  */
 function stringPattern(text: string): RegExp {
 	const body = text
 		.split(SLOT)
-		.map((p, i) =>
-			i % 2 === 0
-				? literal(p)
-				: p === "{}"
-					? String.raw`([\s\S]*?)`
-					: String.raw`(?:[\s\S]*?)`,
-		)
+		.map((p, i) => (i % 2 === 0 ? literal(p) : String.raw`([\s\S]*?)`))
 		.join("");
 	return new RegExp(`^${body}$`, "u");
 }
@@ -82,8 +130,8 @@ function closing(s: string, from: number): number {
 
 /**
  * `s` (a marked text) with the strings at `places`, sent as `recorded`, written as `text`:
- * the values sent in their `{}` stay. Where the sent text doesn't fit `recorded` (the code
- * changed it) or the number of `{}` differs, it is left as sent. `found`: whether the
+ * the values sent stay, where `text` has them. Where the sent text doesn't fit `recorded`
+ * (the code changed it) or `text` doesn't have the same values, it is left as sent. `found`: whether the
  * string is in `s`.
  */
 function replaceIn(
@@ -122,17 +170,42 @@ function replaceIn(
 	return { out: out + s.slice(i), found };
 }
 
-/** A marked string's sent text written as `text`, or undefined if it can't be. */
+/**
+ * A marked string's sent text written as `text`, or undefined if it can't be (`text`
+ * doesn't have the same values): each value and each help reference takes what was sent
+ * for the same one in `recorded` (a help reference new in `text` shows as written).
+ */
 function rewritten(
 	inner: string,
 	recorded: string,
 	text: string,
 ): string | undefined {
-	const pieces = text.split("{}");
-	if (pieces.length !== recorded.split("{}").length) return undefined;
+	if (text === recorded) return inner;
 	const m = stringPattern(recorded).exec(inner);
 	if (!m) return undefined;
-	return pieces.map((piece, i) => piece + (m[i + 1] ?? "")).join("");
+	// what was sent for each value and reference, by how it is written, in order
+	const sent = new Map<string, string[]>();
+	recorded
+		.split(SLOT)
+		.filter((_, i) => i % 2 === 1)
+		.forEach((slot, i) =>
+			sent.set(slot, [...(sent.get(slot) ?? []), m[i + 1] ?? ""]),
+		);
+	let out = "";
+	for (const [i, part] of text.split(SLOT).entries()) {
+		if (i % 2 === 0) {
+			out += part;
+			continue;
+		}
+		const was = sent.get(part)?.shift();
+		if (was !== undefined) out += was;
+		else if (part.startsWith("$")) return undefined;
+		else out += part;
+	}
+	// a text without one of its values can't be saved: show what was sent
+	for (const [slot, left] of sent)
+		if (slot.startsWith("$") && left.length) return undefined;
+	return out;
 }
 
 /**

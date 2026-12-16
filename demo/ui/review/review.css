@@ -99,9 +99,23 @@
 	background: var(--green);
 }
 .s-row .t {
+	flex: 1;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+.s-row .k {
+	flex: none;
+	max-width: 40%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--faint);
+	font-size: 12px;
+}
+.s-note {
+	color: var(--muted);
+	font-style: italic;
 }
 .s-row.unseen .t {
 	color: var(--muted);

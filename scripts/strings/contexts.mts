@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Sent } from "../../sim/fake-discord/record.ts";
-import type { Entry } from "./extract.mts";
+import type { Entry } from "./catalog.mts";
 import { mapShown } from "../../demo/ui/review/preview.ts";
 import { readMarks } from "../../sim/string-marks.ts";
 import { placesOf } from "./marked-build.mts";

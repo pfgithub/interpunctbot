@@ -15,7 +15,7 @@ import {
 	RECORDED_CATALOG,
 	readRecorded,
 } from "./strings/contexts.mts";
-import { extract } from "./strings/extract.mts";
+import { readCatalog } from "./strings/catalog.mts";
 import { buildMarked } from "./strings/marked-build.mts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -23,7 +23,7 @@ const dir = path.join(root, RECORD_DIR);
 
 fs.rmSync(dir, { recursive: true, force: true });
 fs.mkdirSync(dir, { recursive: true });
-const catalog = extract({ root });
+const catalog = readCatalog({ root });
 fs.writeFileSync(path.join(root, RECORDED_CATALOG), JSON.stringify(catalog));
 
 console.log("strings:record: building the bot with its strings marked…");

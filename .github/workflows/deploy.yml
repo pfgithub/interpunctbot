@@ -11,7 +11,7 @@
 # the `pages` job deploys interpunct.info from the same commit (pages.yml), so the website
 # never describes a bot that isn't running yet.
 #
-# The `strings` job refuses a commit with a user-facing string the owner hasn't approved
+# The `strings` job refuses a commit with a catalog string the owner hasn't approved
 # (strings/approved.txt, plans/string-review.md), unless a run on demand ticks
 # allow_unapproved_strings: then it lists them as a warning and the deploy goes on.
 #

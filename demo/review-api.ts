@@ -6,14 +6,20 @@ import type { Context } from "../scripts/strings/contexts.mts";
 export type { Context };
 
 export type ReviewString = {
+	/** the key, with the text's number when its entry has several (catalog.mts) */
 	id: string;
+	/** the catalog entry's key */
+	key: string;
+	/** with `${name}` for each value */
 	text: string;
 	status: "waiting" | "approved";
-	/** the closest approved text that's gone from the same file (what this replaced) */
+	/** the text approved for it before it changed */
 	was?: string;
-	/** the feature or folder it's in, to group the list by */
+	/** what the catalog's comments say about it */
+	note?: string;
+	/** the catalog area it's in, to group the list by */
 	group: string;
-	places: { file: string; line: number; where: string }[];
+	places: { file: string; line: number }[];
 	/** its text when the tests were recorded, where it was recorded and has changed since */
 	recordedAs?: string;
 	/** the marks (sim/string-marks.ts) it has in what was recorded */
@@ -41,5 +47,5 @@ export type SourceSnippet = {
 };
 
 export type SaveRequest = { id: string; text: string; approve: boolean };
-/** The string's id after (a new text has a new id), or why it couldn't be saved. */
+/** The string's id, or why it couldn't be saved. */
 export type SaveResponse = { id: string } | { error: string };

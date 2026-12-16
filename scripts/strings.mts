@@ -1,4 +1,4 @@
-// npm run strings: the bot's user-facing strings and which of them the owner has approved
+// npm run strings: the strings of the bot's catalogs and which of them the owner has approved
 // (plans/string-review.md).
 //
 //   npm run strings              how many are approved, and the ones waiting
@@ -10,7 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { extract } from "./strings/extract.mts";
+import { readCatalog } from "./strings/catalog.mts";
 import { LEDGER, readLedger, status, type Pending } from "./strings/ledger.mts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -22,7 +22,7 @@ if (!["status", "check", "list"].includes(command)) {
 	process.exit(2);
 }
 
-const catalog = extract({ root });
+const catalog = readCatalog({ root });
 if (command === "list") {
 	// written at once: process.exit would cut off a piped console.log
 	fs.writeSync(1, JSON.stringify(catalog, null, "\t") + "\n");

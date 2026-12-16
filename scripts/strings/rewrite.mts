@@ -1,11 +1,17 @@
-// Writing a string's new text back into the code: every place the string is, as the same
-// kind of literal it was (quotes or a template), with a template's `${…}` parts kept in
-// order where the new text has its `{}`.
+// Writing a string's new text back into its catalog: as the same kind of literal it was
+// (quotes or a template), with each of a template's values where the new text has its
+// `${name}` (catalog.mts), in the order the new text has them.
 
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-import { type Entry, type Location, literalText } from "./extract.mts";
+import { splitSlots } from "../../demo/ui/review/preview.ts";
+import {
+	type Entry,
+	type Location,
+	literalText,
+	slotLabel,
+} from "./catalog.mts";
 
 /** `text` as the inside of a string in `quote` quotes. */
 function quoted(text: string, quote: string): string {
@@ -41,8 +47,9 @@ function templatePiece(text: string, realNewlines: boolean): string {
 }
 
 /**
- * The code of a literal with `text` in place of `node`'s. A template needs as many `{}` as
- * it has `${…}`; a string or a template without substitutions takes `{}` as text.
+ * The code of a literal with `text` in place of `node`'s. A template needs each of its
+ * values, as `${name}`, in any order; a string or a template without values takes
+ * `${` as text.
  */
 function literalWith(
 	node:
@@ -60,20 +67,21 @@ function literalWith(
 	const real = code.includes("\n");
 	if (ts.isNoSubstitutionTemplateLiteral(node))
 		return "`" + templatePiece(text, real) + "`";
-	const pieces = text.split("{}");
 	const spans = node.templateSpans;
-	if (pieces.length !== spans.length + 1)
-		throw new Error(
-			`the text needs ${spans.length} {} (one for each value: ${spans.map((s) => s.expression.getText(source)).join(", ")}); it has ${pieces.length - 1}`,
-		);
+	const { pieces, order } = splitSlots(
+		text,
+		spans.map((s) => slotLabel(s.expression, source)),
+	);
 	return (
 		"`" +
 		pieces
 			.map(
 				(p, i) =>
 					templatePiece(p, real) +
-					(i < spans.length
-						? "${" + spans[i]!.expression.getText(source) + "}"
+					(i < order.length
+						? "${" +
+							spans[order[i]!]!.expression.getText(source) +
+							"}"
 						: ""),
 			)
 			.join("") +
@@ -119,9 +127,9 @@ function literalAt(
 }
 
 /**
- * Put `text` in place of `entry`'s text everywhere it is in the code. Returns the files
- * it changed (relative). Throws, changing nothing, if a place no longer holds the entry's
- * text (the file changed since it was read) or the text doesn't fit a template.
+ * Put `text` in place of `entry`'s text in the code. Returns the files it changed
+ * (relative). Throws, changing nothing, if the place no longer holds the entry's text (the
+ * file changed since it was read) or the text doesn't fit a template.
  */
 export function rewrite(root: string, entry: Entry, text: string): string[] {
 	const byFile = new Map<string, Location[]>();
@@ -139,7 +147,7 @@ export function rewrite(root: string, entry: Entry, text: string): string[] {
 		// from the end, so the earlier places' offsets still hold
 		for (const loc of [...locs].sort((a, b) => b.start - a.start)) {
 			const node = literalAt(source, loc);
-			if (!node || literalText(node) !== entry.text)
+			if (!node || literalText(node, source) !== entry.text)
 				throw new Error(
 					`${file}:${loc.line} changed while it was being saved: try again`,
 				);

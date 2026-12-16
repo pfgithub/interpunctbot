@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { extract } from "../../../scripts/strings/extract.mts";
+import { readCatalog } from "../../../scripts/strings/catalog.mts";
 import { buildMarked } from "../../../scripts/strings/marked-build.mts";
 import { readMarks } from "../../../sim/string-marks.ts";
 
@@ -13,7 +13,7 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 
-test("strings, templates and tagged templates are marked; the rest of the code isn't", () => {
+test("a catalog's strings, templates and tagged templates are marked; the rest of the code isn't", () => {
 	fs.writeFileSync(
 		path.join(root, "tsconfig.test-build.json"),
 		JSON.stringify({
@@ -28,24 +28,36 @@ test("strings, templates and tagged templates are marked; the rest of the code i
 	);
 	fs.mkdirSync(path.join(root, "src/bot/features/x"), { recursive: true });
 	fs.writeFileSync(
-		path.join(root, "src/bot/features/x/a.ts"),
+		path.join(root, "src/bot/catalogs.ts"),
+		`import { stringsEn as x } from "./features/x";\nexport const en = { x };\n`,
+	);
+	fs.writeFileSync(
+		path.join(root, "src/bot/features/x/strings.en.ts"),
 		`
-const markup = (s: TemplateStringsArray, ...v: unknown[]) =>
+const md = (s: TemplateStringsArray, ...v: unknown[]) =>
 	s.reduce((a, t, i) => a + t + (i < v.length ? String(v[i]) : ""), "");
-const fail = (t: string) => t;
-const who = "bob";
-export const out = [
-	fail("That channel isn't a text channel."),
-	fail(\`Only \${who} can do that.\`),
-	markup\`Use \${fail("Cancel")} to stop.\`,
-];
-export const id = { custom_id: "x:cancel" };
+const defineCatalog = <T,>(t: T) => t;
+export const en = defineCatalog({
+	notText: "That channel isn't a text channel.",
+	only: (who: string) => \`Only \${who} can do that.\`,
+	cancel: (c: string) => md\`Use \${c} to stop.\`,
+	cancelLabel: "Cancel",
+});
 `,
 	);
-	const catalog = extract({ root });
+	fs.writeFileSync(
+		path.join(root, "src/bot/features/x/use.ts"),
+		`import { en } from "./strings.en";
+export const id = { custom_id: "x:cancel" };
+export const out = [en.notText, en.only("bob"), en.cancel(en.cancelLabel)];
+`,
+	);
+	const catalog = readCatalog({ root });
 	expect(buildMarked(root, catalog)).toEqual([]);
 	// eslint-disable-next-line @typescript-eslint/no-require-imports -- the build is CommonJS
-	const built = require(path.join(root, "built/src/bot/features/x/a.js")) as {
+	const built = require(
+		path.join(root, "built/src/bot/features/x/use.js"),
+	) as {
 		out: string[];
 		id: { custom_id: string };
 	};
@@ -60,9 +72,9 @@ export const id = { custom_id: "x:cancel" };
 		};
 	});
 	expect(read).toEqual([
-		{ text: "That channel isn't a text channel.", lines: [7] },
-		{ text: "Only bob can do that.", lines: [8] },
-		{ text: "Use Cancel to stop.", lines: [9, 9] },
+		{ text: "That channel isn't a text channel.", lines: [6] },
+		{ text: "Only bob can do that.", lines: [7] },
+		{ text: "Use Cancel to stop.", lines: [8, 9] },
 	]);
 	expect(built.id.custom_id).toBe("x:cancel");
 });

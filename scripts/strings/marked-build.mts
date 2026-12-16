@@ -1,5 +1,5 @@
 // The bot built for `npm run strings:record`: the build the tests run (tsconfig.test-build.json,
-// into built/), with each string the review covers (extract.mts) wrapped in marks that name
+// into built/), with each string of the catalogs (catalog.mts) wrapped in marks that name
 // its place (sim/string-marks.ts). Each string becomes ("<marks>" + string + "<mark>"), so
 // the text is unchanged but for the marks, and a message's parts can be traced to the
 // strings they came from.
@@ -7,7 +7,7 @@
 import path from "node:path";
 import ts from "typescript";
 import { END, marked } from "../../sim/string-marks.ts";
-import type { Entry, Location } from "./extract.mts";
+import type { Entry, Location } from "./catalog.mts";
 
 /** Every place of every string, numbered in order: the number a mark carries. */
 export function placesOf(catalog: Entry[]): { id: string; loc: Location }[] {

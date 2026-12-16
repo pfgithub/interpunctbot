@@ -1,66 +1,56 @@
-// scripts/strings/rewrite.mts: writing a string's new text back into the code.
+// scripts/strings/rewrite.mts: writing a string's new text back into its catalog.
 import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { afterEach, beforeEach, expect, test } from "vitest";
-import { extract } from "../../../scripts/strings/extract.mts";
+import { afterEach, expect, test } from "vitest";
+import { readCatalog } from "../../../scripts/strings/catalog.mts";
 import { rewrite } from "../../../scripts/strings/rewrite.mts";
+import { catalogRepo, readStrings } from "./fixture.ts";
 
-let root: string;
-const FILE = "src/bot/features/x/a.ts";
-beforeEach(() => {
-	root = fs.mkdtempSync(path.join(os.tmpdir(), "interpunct-rewrite-"));
-	fs.mkdirSync(path.join(root, path.dirname(FILE)), { recursive: true });
-});
+let root = "";
 afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 
-function edit(code: string, text: string, to: string): string {
-	fs.writeFileSync(path.join(root, FILE), code);
-	const e = extract({ root }).find((x) => x.text === text)!;
-	rewrite(root, e, to);
-	return fs.readFileSync(path.join(root, FILE), "utf8");
+function edit(value: string, to: string): string {
+	root = catalogRepo(`export const en = defineCatalog({ a: ${value} });`);
+	rewrite(root, readCatalog({ root })[0]!, to);
+	return /a: (.*) \}\);$/s.exec(readStrings(root))![1]!;
 }
 
 test("a string keeps its quotes, escaped as needed", () => {
-	expect(
-		edit(`fail("Try again.");`, "Try again.", 'Say "again"\nplease.'),
-	).toBe(String.raw`fail("Say \"again\"\nplease.");`);
-	expect(edit(`fail('Try again.');`, "Try again.", "It's fine.")).toBe(
-		String.raw`fail('It\'s fine.');`,
+	expect(edit(`"Try again."`, 'Say "again"\nplease.')).toBe(
+		String.raw`"Say \"again\"\nplease."`,
+	);
+	expect(edit(`'Try again.'`, "It's fine.")).toBe(String.raw`'It\'s fine.'`);
+});
+
+test("a template's values go where the text names them, and its newlines stay as written", () => {
+	expect(edit("md`Only ${a} can ${b}.`", "${b} is for ${a} only.")).toBe(
+		"md`${b} is for ${a} only.`",
+	);
+	expect(edit("plain`a ${x}\nb`", "c `d`\n${x}")).toBe(
+		"plain`c \\`d\\`\n${x}`",
 	);
 });
 
-test("a template keeps its values in order, and its newlines as written", () => {
-	expect(
-		edit(
-			"reply(markup`Only ${a} can ${b}.`);",
-			"Only {} can {}.",
-			"{} is for {} only.",
-		),
-	).toBe("reply(markup`${a} is for ${b} only.`);");
-	expect(edit("fail(`a ${x}\nb`);", "a {}\nb", "c ${y} `d`\n{}")).toBe(
-		"fail(`c \\${y} \\`d\\`\n${x}`);",
+test("a template's text must keep each value once", () => {
+	root = catalogRepo(
+		"export const en = defineCatalog({ a: md`Hi ${name}.` });",
+	);
+	const e = readCatalog({ root })[0]!;
+	expect(() => rewrite(root, e, "Hi.")).toThrow(
+		/needs every value: \$\{name\}/,
+	);
+	expect(() => rewrite(root, e, "Hi ${nme}.")).toThrow(/\$\{nme\} isn't one/);
+	expect(() => rewrite(root, e, "${name} ${name}")).toThrow(/more times/);
+	expect(readStrings(root)).toBe(
+		"export const en = defineCatalog({ a: md`Hi ${name}.` });",
 	);
 });
 
-test("a template's text must keep one {} per value", () => {
-	fs.writeFileSync(path.join(root, FILE), "fail(`Hi ${name}.`);");
-	const e = extract({ root })[0]!;
-	expect(() => rewrite(root, e, "Hi.")).toThrow(/needs 1 \{\}.*name/);
-	expect(fs.readFileSync(path.join(root, FILE), "utf8")).toBe(
-		"fail(`Hi ${name}.`);",
-	);
-});
-
-test("every place of the string changes; a file changed since is refused", () => {
-	fs.writeFileSync(
-		path.join(root, FILE),
-		'fail("Same.");\nreply(raw("Same."));\n',
-	);
-	const e = extract({ root })[0]!;
+test("a file changed since it was read is refused", () => {
+	root = catalogRepo('export const en = defineCatalog({ a: "Same." });');
+	const e = readCatalog({ root })[0]!;
 	rewrite(root, e, "Changed.");
-	expect(fs.readFileSync(path.join(root, FILE), "utf8")).toBe(
-		'fail("Changed.");\nreply(raw("Changed."));\n',
+	expect(readStrings(root)).toBe(
+		'export const en = defineCatalog({ a: "Changed." });',
 	);
 	expect(() => rewrite(root, e, "Again.")).toThrow(/changed while/);
 });

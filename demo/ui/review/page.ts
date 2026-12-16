@@ -17,7 +17,14 @@ import type {
 	SaveResponse,
 	SourceSnippet,
 } from "../../review-api.ts";
-import { liftMarks, mapShown, marksToHtml, replaceString } from "./preview.ts";
+import {
+	liftMarks,
+	mapShown,
+	marksToHtml,
+	replaceString,
+	slotsOf,
+	splitSlots,
+} from "./preview.ts";
 
 /** How many contexts a string shows before "Show all". */
 const FIRST_CONTEXTS = 6;
@@ -64,15 +71,7 @@ function shown(): ReviewString[] {
 			(s) =>
 				!q ||
 				s.text.toLowerCase().includes(q) ||
-				s.places.some((p) => p.file.toLowerCase().includes(q)),
-		)
-		.sort(
-			(a, b) =>
-				a.group.localeCompare(b.group) ||
-				(a.places[0]?.file ?? "").localeCompare(
-					b.places[0]?.file ?? "",
-				) ||
-				(a.places[0]?.line ?? 0) - (b.places[0]?.line ?? 0),
+				s.id.toLowerCase().includes(q),
 		);
 }
 
@@ -110,7 +109,7 @@ function drawList(): void {
 			s.id === current?.id ? "current" : "",
 		].join(" ");
 		rows.push(
-			`<button class="${cls}" data-id="${s.id}" title="${escapeHtml(s.text)}"><span class="dot"></span><span class="t">${escapeHtml(s.text.replace(/\n/g, " ⏎ "))}</span></button>`,
+			`<button class="${cls}" data-id="${s.id}" title="${escapeHtml(s.text)}"><span class="dot"></span><span class="t">${escapeHtml(s.text.replace(/\n/g, " ⏎ "))}</span><span class="k">${escapeHtml(s.id.slice(s.group.length + 1))}</span></button>`,
 		);
 	}
 	list.innerHTML = rows.length
@@ -281,14 +280,17 @@ async function drawSource(s: ReviewString): Promise<void> {
 
 function drawMeta(s: ReviewString): void {
 	const lines = [
-		`<span class="status ${s.status}">${s.status === "approved" ? "Approved" : "Waiting for review"}</span>`,
-		s.places
-			.map(
-				(p) =>
-					`<code>${escapeHtml(p.file)}:${p.line}</code> ${escapeHtml(p.where)}`,
-			)
-			.join("<br>"),
+		`<span class="status ${s.status}">${s.status === "approved" ? "Approved" : "Waiting for review"}</span> <code class="key">${escapeHtml(s.id)}</code> ` +
+			s.places
+				.map((p) => `<code>${escapeHtml(p.file)}:${p.line}</code>`)
+				.join(" "),
 	];
+	if (s.note) lines.push(`<span class="s-note">${escapeHtml(s.note)}</span>`);
+	const values = slotsOf(s.text);
+	if (values.length)
+		lines.push(
+			`Values: ${values.map((v) => `<code>\${${escapeHtml(v)}}</code>`).join(" ")} (keep each; their order can change)`,
+		);
 	if (s.was !== undefined)
 		lines.push(
 			`Replaces the approved <code>${escapeHtml(JSON.stringify(s.was))}</code>`,
@@ -330,16 +332,14 @@ async function load(): Promise<void> {
 	drawProgress();
 }
 
-function slots(t: string): number {
-	return t.split("{}").length - 1;
-}
-
 async function save(approve: boolean): Promise<void> {
 	const s = current;
 	if (!s || busy) return;
 	const text = textArea.value;
-	if (slots(text) !== slots(s.text)) {
-		note.textContent = `The text needs ${slots(s.text)} {} (one for each value); it has ${slots(text)}.`;
+	try {
+		splitSlots(text, slotsOf(s.text));
+	} catch (e) {
+		note.textContent = `Not saved: ${e instanceof Error ? e.message : String(e)}.`;
 		note.className = "error";
 		return;
 	}
@@ -360,7 +360,7 @@ async function save(approve: boolean): Promise<void> {
 			return;
 		}
 		await load();
-		select(approve ? next : res.id, approve ? undefined : pinned);
+		select(approve ? next : s.id, approve ? undefined : pinned);
 		if (!approve) note.textContent = "Saved.";
 	} finally {
 		busy = false;

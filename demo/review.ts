@@ -1,5 +1,5 @@
 // `npm run strings:review`: the string review (plans/string-review.md). Serves a page that
-// lists every user-facing string of the bot (scripts/strings/extract.mts), each shown in
+// lists every string of the bot's catalogs (scripts/strings/catalog.mts), each shown in
 // the messages, forms and command lists the tests made the bot send with it
 // (npm run strings:record), to edit and approve. Saving writes the new text into the code;
 // approving adds it to strings/approved.txt. Local only: it listens on 127.0.0.1.
@@ -10,14 +10,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { readRecorded, type Recorded } from "../scripts/strings/contexts.mts";
-import { type Entry, entryId, extract } from "../scripts/strings/extract.mts";
+import { type Entry, readCatalog } from "../scripts/strings/catalog.mts";
 import { placesOf } from "../scripts/strings/marked-build.mts";
-import {
-	approve,
-	readLedger,
-	similarity,
-	status,
-} from "../scripts/strings/ledger.mts";
+import { approve, readLedger, status } from "../scripts/strings/ledger.mts";
 import { formatFiles, rewrite } from "../scripts/strings/rewrite.mts";
 import type {
 	ReviewState,
@@ -30,83 +25,26 @@ import { serveStatic } from "./static.ts";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-/** The feature or folder a file is in. */
-function groupOf(file: string): string {
-	const feature = /^src\/bot\/features\/([^/]+)\//.exec(file)?.[1];
-	if (feature) return feature;
-	return path.dirname(file).replace(/^src\//, "");
+/** A key's area: `autodelete` for `autodelete.rule.sentence`. */
+function groupOf(key: string): string {
+	return /^[^.@]+/.exec(key)?.[0] ?? key;
 }
 
 export class Review {
 	private catalog: Entry[] = [];
 	private recorded: Recorded | undefined;
-	/** a string saved with a new text → the recorded string it was (its id then) */
-	private savedFrom = new Map<string, string>();
-
 	constructor(private readonly root = REPO) {
 		this.recorded = readRecorded(root);
 		this.reload();
 	}
 
 	private reload(): void {
-		this.catalog = extract({ root: this.root });
+		this.catalog = readCatalog({ root: this.root });
 	}
 
-	private static files = new WeakMap<Entry[], Map<string, Entry[]>>();
-
-	/** Each file's strings by place, in the order they are in it. */
-	private static byFile(catalog: Entry[]): Map<string, Entry[]> {
-		const had = Review.files.get(catalog);
-		if (had) return had;
-		const out = new Map<string, { e: Entry; start: number }[]>();
-		for (const e of catalog)
-			for (const l of e.locations)
-				out.set(l.file, [
-					...(out.get(l.file) ?? []),
-					{ e, start: l.start },
-				]);
-		const files = new Map(
-			[...out].map(([f, list]) => [
-				f,
-				list.sort((a, b) => a.start - b.start).map((x) => x.e),
-			]),
-		);
-		Review.files.set(catalog, files);
-		return files;
-	}
-
-	/**
-	 * The recorded string `e` is, if the tests recorded it: the same text; what it was saved
-	 * from here; the string in the same place of its file, if the file has as many strings
-	 * as then; else the most alike recorded string of the file that's gone now.
-	 */
+	/** The recorded string `e` is, if the tests recorded it: the one with its key. */
 	private recordedOf(e: Entry): Entry | undefined {
-		const rec = this.recorded;
-		if (!rec) return undefined;
-		const byId = new Map(rec.catalog.map((r) => [r.id, r]));
-		const same = byId.get(this.savedFrom.get(e.id) ?? e.id);
-		if (same) return same;
-		const first = e.locations[0];
-		if (first) {
-			const now = Review.byFile(this.catalog).get(first.file) ?? [];
-			const then = Review.byFile(rec.catalog).get(first.file) ?? [];
-			const k = now.indexOf(e);
-			if (now.length === then.length && k >= 0) return then[k];
-		}
-		const current = new Set(this.catalog.map((c) => c.id));
-		const files = new Set(e.locations.map((l) => l.file));
-		let best: { r: Entry; score: number } | undefined;
-		for (const r of rec.catalog) {
-			if (
-				current.has(r.id) ||
-				!r.locations.some((l) => files.has(l.file))
-			)
-				continue;
-			const score = similarity(e.text, r.text);
-			if (score >= 0.4 && (!best || score > best.score))
-				best = { r, score };
-		}
-		return best?.r;
+		return this.recorded?.catalog.find((r) => r.id === e.id);
 	}
 
 	state(): ReviewState {
@@ -132,11 +70,12 @@ export class Review {
 				text: e.text,
 				status: p ? "waiting" : "approved",
 				...(p?.was !== undefined ? { was: p.was } : {}),
-				group: groupOf(e.locations[0]?.file ?? ""),
+				key: e.key,
+				...(e.note ? { note: e.note } : {}),
+				group: groupOf(e.key),
 				places: e.locations.map((l) => ({
 					file: l.file,
 					line: l.line,
-					where: l.where,
 				})),
 				...(r && r.text !== e.text ? { recordedAs: r.text } : {}),
 				marks,
@@ -178,15 +117,11 @@ export class Review {
 		// the code may have changed since (an agent, git, an editor): read its places now
 		this.reload();
 		const entry = this.catalog.find((e) => e.id === id);
-		if (!entry) throw new Error("that string isn't in the code anymore");
+		if (!entry)
+			throw new Error("that string isn't in the catalogs anymore");
 		if (text !== entry.text) {
-			const recordedId = this.recordedOf(entry)?.id;
 			const files = rewrite(this.root, entry, text);
 			await formatFiles(this.root, files);
-			this.reload();
-			const newId = entryId(text);
-			if (recordedId) this.savedFrom.set(newId, recordedId);
-			id = newId;
 		}
 		if (andApprove) this.approve([id]);
 		return id;

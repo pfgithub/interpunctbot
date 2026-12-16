@@ -3,12 +3,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { type Entry, entryId } from "../../../scripts/strings/extract.mts";
+import type { Entry } from "../../../scripts/strings/catalog.mts";
 import {
 	approve,
 	LEDGER,
 	readLedger,
-	similarity,
 	status,
 } from "../../../scripts/strings/ledger.mts";
 
@@ -18,55 +17,49 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 
-function entry(text: string, file = "src/bot/a.ts"): Entry {
+function entry(id: string, text: string): Entry {
 	return {
-		id: entryId(text),
+		id,
+		key: id,
 		text,
-		locations: [{ file, line: 1, start: 0, end: 1, where: "" }],
+		locations: [{ file: "src/bot/a.ts", line: 1, start: 0, end: 1 }],
 	};
 }
 
 test("nothing is approved without the file", () => {
-	const s = status([entry("Hi.")], readLedger(root));
+	const s = status([entry("x.hi", "Hi.")], readLedger(root));
 	expect(s.approved).toEqual([]);
 	expect(s.pending.map((p) => p.text)).toEqual(["Hi."]);
 });
 
-test("approving writes the string, and drops approved strings no longer in the code", () => {
+test("approving writes the string, and drops keys no longer in the catalogs", () => {
 	approve(
 		root,
-		[entry("Old text."), entry("Kept.")],
-		[entryId("Old text."), entryId("Kept.")],
+		[entry("x.old", "Old text."), entry("x.kept", "Kept.")],
+		["x.old", "x.kept"],
 	);
-	const now = [entry("New text here."), entry("Kept.")];
-	approve(root, now, [entryId("New text here.")]);
+	const now = [entry("x.kept", "Kept."), entry("x.new", "New text here.")];
+	approve(root, now, ["x.new"]);
 	const written = fs.readFileSync(path.join(root, LEDGER), "utf8");
-	expect(written).toMatch(/^# .*\n# .*Agents: don't edit this file\./);
-	expect([...readLedger(root).values()].map((a) => a.text)).toEqual([
-		"Kept.",
-		"New text here.",
-	]);
+	expect(written).toMatch(/Agents: don't edit this file\./);
+	expect(written).toMatch(
+		/\nx\.kept\t"Kept\."\nx\.new\t"New text here\."\n$/,
+	);
 	expect(status(now, readLedger(root)).pending).toEqual([]);
 });
 
-test("a changed string says what approved text it replaces", () => {
-	approve(
-		root,
-		[entry("You need Manage Roles to give ranks.")],
-		[entryId("You need Manage Roles to give ranks.")],
+test("a key whose text changed waits again, saying what was approved", () => {
+	approve(root, [entry("x.need", "You need Manage Roles.")], ["x.need"]);
+	const { pending, approved } = status(
+		[
+			entry("x.need", "You need the Manage Roles permission."),
+			entry("x.new", "New."),
+		],
+		readLedger(root),
 	);
-	const changed = entry(
-		"You need the Manage Roles permission to give ranks.",
-	);
-	const other = entry("Something else entirely.");
-	const { pending } = status([changed, other], readLedger(root));
-	expect(pending[0]!.was).toBe("You need Manage Roles to give ranks.");
+	expect(approved).toEqual([]);
+	expect(pending[0]!.was).toBe("You need Manage Roles.");
 	expect(pending[1]!.was).toBeUndefined();
-});
-
-test("similarity counts shared words", () => {
-	expect(similarity("a b c", "a b c")).toBe(1);
-	expect(similarity("a b", "c d")).toBe(0);
 });
 
 test("a malformed line is an error, not an approval", () => {
