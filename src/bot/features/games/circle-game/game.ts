@@ -12,6 +12,8 @@ import {
 	gameMessage,
 	type GameUpdate,
 	unsupported,
+	markOf,
+	otherMark,
 } from "../shared/game";
 import { gameButton, giveUpButton } from "../shared/buttons";
 import {
@@ -25,6 +27,7 @@ import {
 	type Joining,
 	type Lobby,
 	type Stage,
+	overStage,
 } from "../shared/lobby";
 import { buttonName, pairOf } from "../shared/button-names";
 
@@ -50,7 +53,6 @@ export type CircleGameState =
 	  }
 	| { mode: "canceled"; by?: string };
 
-const other = (player: "X" | "O"): "X" | "O" => (player === "X" ? "O" : "X");
 const STYLE = { " ": "secondary", X: "primary", O: "accept" } as const;
 
 export const circleGameLobby: Lobby<CircleGameState> = {
@@ -121,15 +123,13 @@ export const circleGame: Game<CircleGameState> = element({
 		if (state.mode !== "playing" || state.over) return over();
 		// a player may give up at any time, on their turn or not (anyone else is told
 		// they're not in the game, below)
-		const gaveUpBy = (["X", "O"] as const).find(
-			(p) => state.players[p] === ctx.user.id,
-		);
+		const gaveUpBy = markOf(state.players, ctx.user.id);
 		if (name === "give_up" && gaveUpBy)
 			return {
 				state: {
 					...state,
 					over: {
-						winner: other(gaveUpBy),
+						winner: otherMark(gaveUpBy),
 						reason: GAVE_UP_REASON,
 						gaveUp: true,
 					},
@@ -158,7 +158,7 @@ export const circleGame: Game<CircleGameState> = element({
 						},
 					},
 				};
-			return { state: { ...state, player: other(state.player) } };
+			return { state: { ...state, player: otherMark(state.player) } };
 		}
 		return unsupported();
 	},
@@ -168,10 +168,5 @@ function stageOf(state: CircleGameState): Stage<CircleGameState> {
 	if (state.mode === "joining") return { is: "joining", seat: seatOf(state) };
 	if (state.mode === "canceled") return { is: "canceled", by: state.by };
 	if (!state.over) return { is: "playing" };
-	return {
-		is: "over",
-		players: [state.players.X, state.players.O],
-		rematched: state.rematch === true,
-		pressed: () => ({ ...state, rematch: true }),
-	};
+	return overStage(state, [state.players.X, state.players.O]);
 }

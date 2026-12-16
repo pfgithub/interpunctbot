@@ -77,3 +77,15 @@ export function answerPrivately<S>(
 		),
 	};
 }
+
+/** A player's mark in the games for X and O. */
+export type Mark = "X" | "O";
+
+/** The other player's mark. */
+export const otherMark = (mark: Mark): Mark => (mark === "X" ? "O" : "X");
+
+/** The mark `user` plays, if they are one of the players. */
+export const markOf = (
+	players: { readonly [M in Mark]: string },
+	user: string,
+): Mark | undefined => (["X", "O"] as const).find((m) => players[m] === user);

@@ -7,7 +7,7 @@
 // The games' own text commands (`ip!tictactoe`, commands.ts) start them the same way.
 
 import { botNeeds } from "./shared/permissions";
-import { OTHER_KINDS } from "./shared/kinds";
+import { OTHER_KINDS, type GameName } from "./shared/kinds";
 import {
 	arg,
 	button,
@@ -201,7 +201,7 @@ const GAMES = {
 		launch: async (ctx) =>
 			await posted(ctx, calculator, createCalculator(ctx.user.id)),
 	},
-} satisfies { [id: string]: Entry };
+} satisfies { [id in GameName]: Entry } & { [id: string]: Entry };
 
 /** A game's id: its key in /play's games and its text command's name. */
 export type GameId = keyof typeof GAMES;

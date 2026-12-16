@@ -13,6 +13,7 @@ import {
 	refuse,
 	type Game,
 	type GameUpdate,
+	otherMark,
 } from "../shared/game";
 import {
 	declarativeBoard,
@@ -30,6 +31,7 @@ import {
 	type Joining,
 	type Lobby,
 	type Stage,
+	overStage,
 } from "../shared/lobby";
 import { buttonName } from "../shared/button-names";
 
@@ -83,7 +85,7 @@ function place(s: Playing, x: number, y: number) {
 		s.over = { winner: "Tie", reason: "No moves left" };
 		return;
 	}
-	s.turn = s.turn === "X" ? "O" : "X";
+	s.turn = otherMark(s.turn);
 }
 
 const RULES =
@@ -222,10 +224,5 @@ function stageOf(state: InfiniteTicTacToeState): Stage<InfiniteTicTacToeState> {
 	if (state.kind === "joining") return { is: "joining", seat: seatOf(state) };
 	if (state.kind === "canceled") return { is: "canceled", by: state.by };
 	if (!state.over) return { is: "playing" };
-	return {
-		is: "over",
-		players: [state.players.X, state.players.O],
-		rematched: state.rematch === true,
-		pressed: () => ({ ...state, rematch: true }),
-	};
+	return overStage(state, [state.players.X, state.players.O]);
 }

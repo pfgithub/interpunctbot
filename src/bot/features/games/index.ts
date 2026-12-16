@@ -20,7 +20,6 @@ import { createTrophies } from "./random-word/game";
 import { textCommand } from "./shared/game-command";
 import { expiredRockPaperScissors, oldGameIds } from "./old-buttons";
 import { countAbandoned, counted, registerGameMetrics } from "./game-metrics";
-
 import { rockPaperScissors } from "./rock-paper-scissors/game";
 import { ticTacToe } from "./tic-tac-toe/game";
 
@@ -33,9 +32,8 @@ export function games(): Feature {
 	return {
 		name: "games",
 		commands: [play, ...gameCommands.map((c) => textCommand(c, startGame))],
-		// counted: each game that ends has its endings in the game metrics (game-metrics.ts); the
-		// calculator and getting over it don't end, and a battleship board's ending is counted
-		// on its game (battleship/game.ts)
+		// counted() adds a game's endings to the game metrics (game-metrics.ts); the calculator
+		// and getting over it don't end, and battleship's boards end with their game
 		elements: [
 			counted(ticTacToe),
 			counted(circleGame),

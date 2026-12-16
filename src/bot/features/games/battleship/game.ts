@@ -43,6 +43,7 @@ import {
 	type Joining,
 	type Lobby,
 	type Stage,
+	overStage,
 } from "../shared/lobby";
 import {
 	DIRECTIONS,
@@ -191,12 +192,7 @@ function stageOf(state: BattleshipState): Stage<BattleshipState> {
 		return { is: "joining", seat: seatOf(state) };
 	if (state.phase === "canceled") return { is: "canceled", by: state.by };
 	if (state.phase !== "over") return { is: "playing" };
-	return {
-		is: "over",
-		players: state.players,
-		rematched: state.rematch === true,
-		pressed: () => ({ ...state, rematch: true }),
-	};
+	return overStage(state, state.players);
 }
 
 /** The public message: never where the ships are. */
