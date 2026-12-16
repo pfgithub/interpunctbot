@@ -1,7 +1,14 @@
 // What features import. The wiring to the running bot is in runtime.ts, which features
 // never import (so they and their tests don't start a bot).
 
-export { arg } from "./args";
+export {
+	arg,
+	type ChannelArg,
+	type Choice,
+	type EmojiArg,
+	type RoleArg,
+	type UserArg,
+} from "./args";
 export {
 	askedBy,
 	asksSkipped,
@@ -20,10 +27,17 @@ export {
 	serverEmojis,
 	type MenuEmoji,
 } from "./emoji-menu";
-export type { ChannelArg, Choice, EmojiArg, RoleArg, UserArg } from "./args";
 export type { Ask } from "./skipped-asks";
 export type { Audience } from "./guild-settings";
-export { command, notice, slashGroup } from "./command";
+export {
+	command,
+	notice,
+	slashGroup,
+	type Command,
+	type CommandDocs,
+	type Install,
+	type Localizations,
+} from "./command";
 export {
 	callMarkdown,
 	inOnePlace,
@@ -33,19 +47,18 @@ export {
 	retired,
 	type MovedTo,
 } from "./notices";
-export type { Command, CommandDocs } from "./command";
-export type { Install, Localizations } from "./command";
-export { inServer } from "./context";
-export type {
-	Ctx,
-	GuildCtx,
-	FetchedMessage,
-	GuildEmoji,
-	GuildLookup,
-	GuildMember,
+export {
+	inServer,
+	type Ctx,
+	type GuildCtx,
+	type FetchedMessage,
+	type GuildEmoji,
+	type GuildLookup,
+	type GuildMember,
+	type FetchedButton,
+	type GuildSettings,
 } from "./context";
-export { embed } from "./embed";
-export type { Embed } from "./embed";
+export { embed, type Embed } from "./embed";
 export { docsError, docsUrl, docsUsage, renderDocs } from "./docs/command-docs";
 export { hiddenDocs } from "./hidden-docs";
 export {
@@ -54,22 +67,27 @@ export {
 	loadCommandPrefix,
 	nameCommand,
 	typedCommand,
+	callOf,
+	type CallArgs,
 } from "./naming";
 export { usageFail } from "./usage-fail";
-export { callOf, type CallArgs } from "./naming";
-export { element, inactive, onlyFor } from "./elements";
-export type { Element, Update } from "./elements";
-export { UserError } from "./errors";
-// the markers and the internal-error texts, for the style samples (features/styles)
 export {
+	element,
+	inactive,
+	onlyFor,
+	type Element,
+	type Update,
+} from "./elements";
+// UserError, then the markers and the internal-error texts for the style samples (features/styles)
+export {
+	UserError,
 	internalErrorText,
 	MARKERS,
 	createErrorCode,
 	refusedForPermission,
 } from "./errors";
 export { emoji, hasEmoji } from "./app-emojis";
-export { docsPage, errorPage } from "./feature";
-export type { DocsPage, Feature } from "./feature";
+export { docsPage, errorPage, type DocsPage, type Feature } from "./feature";
 export {
 	areaHeader,
 	areaHeading,
@@ -89,8 +107,12 @@ export {
 	separator,
 	textBlock,
 	thumbnail,
+	type Block,
+	type InnerBlock,
+	type Layout,
+	type Media,
+	type Thumbnail,
 } from "./layout";
-export type { Block, InnerBlock, Layout, Media, Thumbnail } from "./layout";
 export {
 	boxValue,
 	checkDesign,
@@ -128,6 +150,14 @@ export {
 	roleSelect,
 	select,
 	userSelect,
+	type Button,
+	type Modal,
+	type LegacyMessage,
+	type Poll,
+	type Row,
+	type Select,
+	type SelectOption,
+	type Upload,
 } from "./message";
 export {
 	escapeMarkdown,
@@ -138,16 +168,6 @@ export {
 	slashMention,
 	Text,
 } from "./markup";
-export type {
-	Button,
-	Modal,
-	LegacyMessage,
-	Poll,
-	Row,
-	Select,
-	SelectOption,
-	Upload,
-} from "./message";
 export {
 	checkbox,
 	checkboxGroup,
@@ -157,8 +177,10 @@ export {
 	radioGroup,
 	selectInput,
 	textInput,
+	type ChoiceOption,
+	type ModalInput,
+	type ModalItem,
 } from "./modal";
-export type { ChoiceOption, ModalInput, ModalItem } from "./modal";
 export {
 	cantPostIn,
 	presserCantManage,
@@ -169,11 +191,18 @@ export {
 	manageServer,
 	runnerHasIn,
 	runnerPermissionsIn,
+	type BotPerm,
+	type InServer,
+	type Requires,
+	type RunnerPerm,
 } from "./requires";
 export { roleDisplay } from "./role-display";
-export { canManageRole, cantGiveRole, manageRoleError } from "./roles";
-export type { RoleRefusal } from "./roles";
-export type { BotPerm, InServer, Requires, RunnerPerm } from "./requires";
+export {
+	canManageRole,
+	cantGiveRole,
+	manageRoleError,
+	type RoleRefusal,
+} from "./roles";
 export type { TextFallback } from "./text";
 export {
 	answerFirst,
@@ -185,8 +214,8 @@ export {
 	update,
 	warning,
 	withWarnings,
+	type Response,
 } from "./response";
-export type { Response } from "./response";
 export type { View } from "./view";
 export {
 	hasMentionEveryone,
@@ -195,10 +224,19 @@ export {
 	setterMentions,
 	textWithMentions,
 } from "./mentions";
-export { MAX_CHOICES, messageAction, messageUrl } from "./menu";
-export type { MessageAction } from "./menu";
-export { elementRoute, inertButton, route } from "./routes";
-export type { ElementPress, Route } from "./routes";
+export {
+	MAX_CHOICES,
+	messageAction,
+	messageUrl,
+	type MessageAction,
+} from "./menu";
+export {
+	elementRoute,
+	inertButton,
+	route,
+	type ElementPress,
+	type Route,
+} from "./routes";
 export { fillMember, memberValues, tooLongToPost } from "./fill-member";
 export {
 	MAX_CONTENT,
@@ -214,7 +252,5 @@ export type {
 	MessagePayload,
 	ReactionPayload,
 } from "./payloads";
-export { timedEvent } from "./timers";
-export type { BackgroundCtx } from "./timers";
+export { timedEvent, type BackgroundCtx } from "./timers";
 export { durationFromText, typedTime } from "./duration";
-export type { FetchedButton, GuildSettings } from "./context";
