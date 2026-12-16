@@ -24,13 +24,10 @@ import {
 	type Row,
 	type Step,
 } from "../sim/flow/format.ts";
-import {
-	DEFAULT_WORLD,
-	FlowSession,
-	optionKind,
-	type StepResult,
-} from "../sim/flow/runner.ts";
+import { optionKind } from "../sim/flow/entities.ts";
+import { FlowSession, type StepResult } from "../sim/flow/runner.ts";
 import { buildSlashOptions, COMMAND } from "../sim/flow/slash.ts";
+import { DEFAULT_WORLD } from "../sim/flow/world.ts";
 import { MAX_WAIT_MS } from "../sim/fake-discord/waiting.ts";
 import { serveStatic } from "./static.ts";
 import type {

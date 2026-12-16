@@ -732,7 +732,12 @@ async function editPermissions(
 	}
 	const dlg = dialog(
 		stage,
-		`<div class="fx-title">${kind === "Channel" ? "#" : ""}${escapeHtml(e.channel)} · Permissions</div><div class="fx-sub">✓ allowed, ✕ denied, / as the server's roles say</div><div class="perms">${overwriteRows(e.overwrites)}</div><div class="fx-foot"><span class="btn btn-plain">Reset</span><span class="btn btn-primary" data-fx="ok">Save Changes</span></div>`,
+		[
+			`<div class="fx-title">${kind === "Channel" ? "#" : ""}${escapeHtml(e.channel)} · Permissions</div>`,
+			`<div class="fx-sub">✓ allowed, ✕ denied, / as the server's roles say</div>`,
+			`<div class="perms">${overwriteRows(e.overwrites)}</div>`,
+			'<div class="fx-foot"><span class="btn btn-plain">Reset</span><span class="btn btn-primary" data-fx="ok">Save Changes</span></div>',
+		].join(""),
 	);
 	if (!dlg) return;
 	try {
