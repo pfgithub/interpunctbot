@@ -6,7 +6,7 @@ import { inertButton, type Feature } from "../../framework";
 import { expiredConfirm, grantRole, roleError, unsupported } from "./buttons";
 import { panelBuilder, panelCommand, roleButtonsArea } from "./builder";
 import { editButtonsAction } from "./posted-message";
-import { commands } from "./commands";
+import { commands } from "./removed";
 import { buttonsPage } from "./docs";
 
 export const panels: Feature = {

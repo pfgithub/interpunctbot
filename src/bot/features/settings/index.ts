@@ -3,7 +3,7 @@
 // commands, which point to it; and its help page (docs.ts).
 
 import type { Feature } from "../../framework";
-import { commands } from "./commands";
+import { commands } from "./removed";
 import { configurationPage } from "./docs";
 import {
 	generalArea,

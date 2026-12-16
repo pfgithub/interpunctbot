@@ -2,7 +2,7 @@
 // joins or leaves.
 
 import { slashGroup, type Feature } from "../../framework";
-import { commands } from "./commands";
+import { commands } from "./removed";
 import { messagesPage } from "./docs";
 import { goodbyeOnLeave, welcomeOnJoin } from "./events";
 import {
