@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`demo flows > proposal-autoban.json (after) 1`] = `
+exports[`demo flows > story-autoban.json (after) 1`] = `
 "#general
 (empty)
 
@@ -14,7 +14,7 @@ inter·punct (only admin, edited, admin used /autoban):
   [➕ Add words]"
 `;
 
-exports[`demo flows > proposal-autodelete.json (after) 1`] = `
+exports[`demo flows > story-autodelete.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /autodelete):
   ## 🧹 Autodelete
@@ -33,7 +33,7 @@ inter·punct (only admin, edited, admin used /autodelete):
 (empty)"
 `;
 
-exports[`demo flows > proposal-everywhere.json (after) 1`] = `
+exports[`demo flows > story-everywhere.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /ticket):
   ## 🎫 Tickets
@@ -124,7 +124,7 @@ inter·punct:
   @admin, :error: I need the **Manage Messages** permission in this channel to use /purge. Give it to my role in the channel's permissions, then try again."
 `;
 
-exports[`demo flows > proposal-fancyeverywhere.json (after) 1`] = `
+exports[`demo flows > story-fancy-everywhere.json (after) 1`] = `
 "#general
 inter·punct (only owner, edited, owner used /quickrank):
   ## 🏅 Quickrank
@@ -252,7 +252,7 @@ inter·punct (only admin, admin used a component):
   :success: Edited!"
 `;
 
-exports[`demo flows > proposal-fancywelcome.json (after) 1`] = `
+exports[`demo flows > story-fancy-welcome.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /msgs):
   👋 Welcome · #welcome
@@ -292,7 +292,7 @@ inter·punct:
 (empty)"
 `;
 
-exports[`demo flows > proposal-games.json (after) 1`] = `
+exports[`demo flows > story-games.json (after) 1`] = `
 "#games
 inter·punct (only alice, edited, alice used /play):
   ### Play a game
@@ -331,7 +331,7 @@ inter·punct (edited):
   [:rules: Rules] [Give Up]"
 `;
 
-exports[`demo flows > proposal-help.json (after) 1`] = `
+exports[`demo flows > story-help.json (after) 1`] = `
 "#general
 inter·punct (only owner, edited, owner used /help):
   ## Games
@@ -431,7 +431,7 @@ inter·punct (only member, member used /help):
   [📣 Share]"
 `;
 
-exports[`demo flows > proposal-messages.json (after) 1`] = `
+exports[`demo flows > story-messages.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /msgs):
   👋 Welcome · #welcome
@@ -468,7 +468,7 @@ inter·punct:
 (empty)"
 `;
 
-exports[`demo flows > proposal-picture.json (after) 1`] = `
+exports[`demo flows > story-picture.json (after) 1`] = `
 "#general
 admin:
   our new banner!
@@ -490,7 +490,7 @@ inter·punct:
   [gallery: https://cdn.discordapp.com/attachments/<id>/<id>/banner.png]"
 `;
 
-exports[`demo flows > proposal-pinbottom.json (after) 1`] = `
+exports[`demo flows > story-pinbottom.json (after) 1`] = `
 "#general
 member:
   anyone up for a game?
@@ -504,7 +504,7 @@ inter·punct (only mod, edited, mod used /msgs):
   [📌 Keep a message at the bottom]"
 `;
 
-exports[`demo flows > proposal-quickrank.json (after) 1`] = `
+exports[`demo flows > story-quickrank.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /quickrank):
   ## 🏅 Quickrank
@@ -543,7 +543,7 @@ inter·punct:
   @runner, You were given the roles @SUB-10, @SUB-15, and @SUB-20 by @verifier"
 `;
 
-exports[`demo flows > proposal-replies.json (after) 1`] = `
+exports[`demo flows > story-replies.json (after) 1`] = `
 "#general
 (empty)
 
@@ -596,7 +596,7 @@ inter·punct:
 (empty)"
 `;
 
-exports[`demo flows > proposal-rolebuttons.json (after) 1`] = `
+exports[`demo flows > story-rolebuttons.json (after) 1`] = `
 "#general
 (empty)
 
@@ -634,7 +634,7 @@ inter·punct (only admin, edited, admin used a component):
   [Save] [Post a copy]"
 `;
 
-exports[`demo flows > proposal-settings.json (after) 1`] = `
+exports[`demo flows > story-settings.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /settings):
   ## inter·punct settings
@@ -672,7 +672,7 @@ inter·punct:
   @admin, \`!set prefix\` has a new home. Open /settings, then **General**."
 `;
 
-exports[`demo flows > proposal-tickets.json (after) 1`] = `
+exports[`demo flows > story-tickets.json (after) 1`] = `
 "#general
 inter·punct (only owner, edited, owner used /quickrank):
   ## 🏅 Quickrank
@@ -751,7 +751,7 @@ inter·punct (mod used a component):
   @member, You were given the role @Verified by @mod"
 `;
 
-exports[`demo flows > proposal-ticketsinuse.json (after) 1`] = `
+exports[`demo flows > story-tickets-in-use.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /ticket):
   ## 🎫 Tickets

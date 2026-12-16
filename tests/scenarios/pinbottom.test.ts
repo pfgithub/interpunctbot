@@ -2,7 +2,7 @@
 // new messages. It's set in a panel (`/msgs pinbottom`, `ip!pinbottom`, or /settings): each
 // channel's message with Edit and Stop, and Keep a message at the bottom (a form: the channel
 // and the text). Who may put pings in it is also in security.test.ts. Story:
-// demo/flows/proposal-pinbottom.json.
+// demo/flows/story-pinbottom.json.
 
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";

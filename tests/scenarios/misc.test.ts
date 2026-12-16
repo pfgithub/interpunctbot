@@ -379,7 +379,7 @@ describe("misc commands", () => {
 });
 
 // `ip!fun disable` moved to /settings → General (src/bot/features/settings/home.ts), which
-// a flow session clicks through as in demo/flows/proposal-settings.json. Its own bot: the
+// a flow session clicks through as in demo/flows/story-settings.json. Its own bot: the
 // session stores interaction replies as messages.
 describe("fun on and off", () => {
 	const t = useBot();

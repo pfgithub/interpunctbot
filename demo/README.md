@@ -9,7 +9,7 @@ It runs on **Linux and WSL** only (not on Windows itself). It is local: it liste
 ```bash
 npm ci
 npm run demo                                   # this checkout, the playground (no steps)
-npm run demo -- --flow proposal-messages       # start with demo/flows/proposal-messages.json
+npm run demo -- --flow story-messages       # start with demo/flows/story-messages.json
 npm run demo -- --before origin/main           # origin/main next to this checkout
 npm run demo -- --before v1 --after my-branch  # two refs
 npm run demo -- --ux-samples                   # the UX style guide's samples next to the bot as it is

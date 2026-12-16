@@ -477,7 +477,7 @@ inter·punct:
   @you, Pong!"
 `;
 
-exports[`help as the website shows it > example play_game.json 1`] = `
+exports[`help as the website shows it > example play-game.json 1`] = `
 "inter·punct (edited):
   It's your turn @you, You are X
   [​] [​] [​]
