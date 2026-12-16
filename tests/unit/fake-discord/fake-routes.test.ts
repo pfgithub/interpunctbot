@@ -1,4 +1,4 @@
-// The fake Discord answers every route of the bot's route table (src/lib/discord-routes.ts),
+// The fake Discord answers every route of the bot's route table (src/edge-protocol/discord-routes.ts),
 // and nothing else but the edge's own call and the table routes' special cases
 // (FakeDiscord.routeOutsideTable).
 

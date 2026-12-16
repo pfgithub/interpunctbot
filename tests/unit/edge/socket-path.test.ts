@@ -1,4 +1,4 @@
-// src/edge/socket-path.ts: unix sockets on Linux, named pipes of the same path on Windows.
+// src/edge-protocol/socket-path.ts: unix sockets on Linux, named pipes of the same path on Windows.
 
 import { afterEach, describe, expect, it } from "vitest";
 import { edgeSocketPath } from "../../../src/edge-protocol/socket-path";

@@ -9,6 +9,7 @@ A Discord bot: welcome and goodbye messages, autodelete, tickets, quickrank, emo
 | path                                          | what                                                                                                                                                 |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/edge/`                                   | the edge: the only process that has the bot token. Runs the gateway shards and a REST proxy with a policy; bot processes connect to it.              |
+| `src/edge-protocol/`                          | what the edge and the bot processes share: the gateway relay's messages, the sockets, the route table (the edge's allowlist)                         |
 | `src/bot/main.ts`, `src/`                     | the bot (TypeScript, Node 24): `@discordjs/core` over the edge's gateway and REST (`src/bot/connection.ts`), our own guild state in `src/transport/` |
 | `src/launcher.ts`                             | production entry: starts the bot processes and restarts any that exits                                                                               |
 | `src/db/connection.ts`, `src/db/guild-row.ts` | knex over Postgres (production) or SQLite (development and tests); migrations in `migrations/`                                                       |

@@ -1,7 +1,7 @@
 // The edge's gateway relay: the edge runs the Discord gateway shards (@discordjs/ws, with
 // the token) and relays them to bot processes over a unix socket (gateway.sock).
 //
-// The protocol is in ./protocol.ts.
+// The protocol is in src/edge-protocol/protocol.ts.
 // When the bot disconnects, its shards are closed (the next bot identifies afresh, as after
 // a restart of the whole bot). The shard count comes from GET /gateway/bot once per edge process
 // (INTERPUNCT_TOTAL_SHARDS overrides), so every bot process gets the same one; the same call,
@@ -47,7 +47,7 @@ const NETWORK_ERROR_CODES = new Set([
 	"EAI_AGAIN",
 ]);
 
-/** A message from a bot process (BotToEdge in ./protocol.ts). Another process wrote it: `handle` checks each field. */
+/** A message from a bot process (BotToEdge in src/edge-protocol/protocol.ts). Another process wrote it: `handle` checks each field. */
 type BotMessage = {
 	t?: unknown;
 	process?: unknown;

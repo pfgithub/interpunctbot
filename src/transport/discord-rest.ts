@@ -1,5 +1,5 @@
 // The bot's Discord REST client: one method, `call`, that takes a route from the route table
-// (src/lib/discord-routes.ts) with that route's params, body, query and files, and returns its
+// (src/edge-protocol/discord-routes.ts) with that route's params, body, query and files, and returns its
 // result type. A route that isn't in the table doesn't compile; the edge's allowlist is the
 // same table, so a call that compiles is one the edge lets through.
 //

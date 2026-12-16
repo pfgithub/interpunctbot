@@ -3,7 +3,7 @@
 // The bot (all the command and parsing code) never holds the token; it sends its REST
 // calls to the edge (src/edge/rest-proxy.ts), which adds the token, but only for calls
 // that pass this policy. A compromised bot can then only do what the features do:
-//   - routes: only those in the route table (src/lib/discord-routes.ts). Anything else
+//   - routes: only those in the route table (src/edge-protocol/discord-routes.ts). Anything else
 //     (PATCH /users/@me, DELETE /guilds/:id, role edits, webhook creation, application
 //     edits, …) is refused.
 //   - mentions: a message without `allowed_mentions` gets `{ parse: [] }` (pings off unless

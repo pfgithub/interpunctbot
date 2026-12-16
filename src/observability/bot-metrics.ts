@@ -193,7 +193,7 @@ const restRateLimits = new Counter(
 
 /**
  * The route table's template for a request path ("/channels/123/messages/456" →
- * "/channels/:channel/messages/:message", src/lib/discord-routes.ts), or "_unmatched", so ids,
+ * "/channels/:channel/messages/:message", src/edge-protocol/discord-routes.ts), or "_unmatched", so ids,
  * tokens and emoji never become label values.
  */
 export function routeTemplate(path: string): string {

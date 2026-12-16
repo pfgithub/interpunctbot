@@ -479,7 +479,7 @@ function errorCode(body: Buffer): unknown {
 	}
 }
 
-/** A 403 with the refusal's class in REFUSED_HEADER (./protocol.ts). */
+/** A 403 with the refusal's class in REFUSED_HEADER (src/edge-protocol/protocol.ts). */
 function answerRefused(
 	res: http.ServerResponse,
 	refusal: RestRefusal,
