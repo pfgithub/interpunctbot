@@ -337,7 +337,7 @@ describe("security audit", () => {
 				.catch(() => undefined);
 			if (!reply) return "(no reply)";
 			return t.discord
-				.redact(reply.body.content as string)
+				.redact(textOf(reply.body))
 				.replace(/^<@<user:owner>>, /, "")
 				.split("\n")[0]!
 				.trim();

@@ -544,9 +544,15 @@ export const helpCommand: Command = command({
 			// an old command's name: what typing it answers, where it went or why it's gone
 			const notice = ctx.docs.notice(asked);
 			if (notice) return await notice(ctx);
-			// a slash subcommand (msgs pinbottom): the help index's best match
-			const found = asked ? ctx.docs.search(asked)[0]?.path : undefined;
-			if (found) return await openHelp(ctx, found);
+			// a slash subcommand (msgs pinbottom): the page the help index has under its name
+			const words = asked.toLowerCase().split(" ");
+			const found =
+				words.length > 1
+					? ctx.docs
+							.search(asked)
+							.find((e) => e.title.toLowerCase() === words.at(-1))
+					: undefined;
+			if (found) return await openHelp(ctx, found.path);
 			const summary = ctx.docs.page(NOT_FOUND)?.description ?? "";
 			return fail(
 				raw(

@@ -38,7 +38,10 @@ export const removedCommands: Command[] = [
 	retired("settings listroles", ROLE_IDS),
 	moved(
 		"settings lists",
-		use({ text: "lists add" }, " to make a quote list."),
+		use(
+			{ slash: "command", text: "command" },
+			", then **Add a quote list**, to make a quote list.",
+		),
 	),
 	moved(
 		"settings discmoji",
@@ -57,7 +60,10 @@ export const removedCommands: Command[] = [
 	retired("settings permreplacements", "It was never finished."),
 	moved(
 		"settings speedrun",
-		use({ slash: "speedrun set", text: "speedrun set" }),
+		use(
+			{ slash: "speedrun", text: "speedrun" },
+			", then **Choose a game**.",
+		),
 	),
 	moved("settings nameScreening", use({ slash: "autoban", text: "autoban" })),
 	moved("settings events", use({ slash: "msgs setup", text: "messages" })),

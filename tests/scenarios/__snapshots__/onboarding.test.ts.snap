@@ -17,9 +17,9 @@ inter·punct (only owner, owner used a component):
   - Autodelete and \`/purge\`\\: Manage Messages in the channel.
   - Tickets\\: Manage Channels, plus Add Reactions and Manage Messages in the channel with the invitation message.
   - Quickrank and role buttons\\: Manage Roles, and @inter·punct\\'s highest role must be above the roles it gives.
-  - \`/slowmode set\`\\: Manage Channels.
+  - \`/slowmode\`\\: Manage Channels.
   - Autoban\\: Ban Members, and @inter·punct\\'s highest role must be above the roles of the members it bans.
-  - \`ip!emoji restrict\`\\: Manage Expressions.
+  - \`/emoji\`\\: Manage Expressions.
   ### Run a command
   Type \`/\` in a channel and pick a command from the list, for example \`/help\`.
   Many commands also work as text commands\\: type \`ip!\` and the command, like \`ip!help\`. Some commands only exist as text commands; their help pages say so. To change the \`ip!\` prefix, open \`/settings\`, then General. If you forget your prefix, mention @inter·punct instead of typing it\\: \`@inter·punct settings\`

@@ -150,7 +150,7 @@ exports[`channel management > removed and renamed commands > each notice > ip!se
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings lists 1`] = `
 [
-  "<@<user:member>>, \`ip!settings lists\` has a new home. Use \`ip!lists add\` to make a quote list.",
+  "<@<user:member>>, \`ip!settings lists\` has a new home. Use </command:<id>>, then **Add a quote list**, to make a quote list.",
 ]
 `;
 
@@ -180,7 +180,7 @@ exports[`channel management > removed and renamed commands > each notice > ip!se
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings speedrun 1`] = `
 [
-  "<@<user:member>>, \`ip!settings speedrun\` has a new home. Use \`ip!speedrun set\`.",
+  "<@<user:member>>, \`ip!settings speedrun\` has a new home. Use </speedrun:<id>>, then **Choose a game**.",
 ]
 `;
 
