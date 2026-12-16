@@ -1,7 +1,7 @@
 // Interaction responses and the webhook routes of their followups and @original (no bot token on these routes).
 
 import { InteractionResponseType } from "discord-api-types/v10";
-import type { FakeDiscord } from "../../fake-discord";
+import type { FakeDiscord } from "../../fake-discord.ts";
 import { snowflake } from "../world.ts";
 import {
 	DiscordError,

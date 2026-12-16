@@ -2,8 +2,8 @@
 // from the gateway events it relays.
 
 import { describe, expect, it } from "vitest";
-import { createGatewayRelay } from "../../../src/edge/gateway.ts";
-import { GuildCounter } from "../../../src/edge/guilds.ts";
+import { createGatewayRelay } from "../../../src/edge/gateway";
+import { GuildCounter } from "../../../src/edge/guilds";
 import { guilds } from "../../../src/edge/edge-metrics";
 import { metricValue } from "../helpers/edge-metrics";
 

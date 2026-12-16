@@ -1,6 +1,6 @@
 // Guilds: the guild itself, members, roles, bans and the guild's emojis.
 
-import type { FakeDiscord } from "../../fake-discord";
+import type { FakeDiscord } from "../../fake-discord.ts";
 import { emojiToApi, memberToApi, Perm as P } from "../world.ts";
 import { DiscordError, type RouteParams } from "../protocol.ts";
 

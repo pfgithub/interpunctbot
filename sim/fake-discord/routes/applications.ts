@@ -1,6 +1,6 @@
 // The application: the gateway's URL, global slash commands, and the app's own emojis.
 
-import type { FakeDiscord } from "../../fake-discord";
+import type { FakeDiscord } from "../../fake-discord.ts";
 import { snowflake } from "../world.ts";
 import { DiscordError } from "../protocol.ts";
 

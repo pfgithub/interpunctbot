@@ -7,7 +7,7 @@ import {
 	OverwriteType,
 	PermissionFlagsBits as P,
 } from "discord-api-types/v10";
-import type { FakeDiscord } from "../fake-discord";
+import type { FakeDiscord } from "../fake-discord.ts";
 
 export { P as Perm };
 

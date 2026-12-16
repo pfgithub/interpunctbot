@@ -2,7 +2,7 @@
 // which bot messages would ping, and responses held back by a test.
 
 import { MessageFlags } from "discord-api-types/v10";
-import type { RouteKey } from "../../src/lib/discord-routes";
+import type { RouteKey } from "../../src/lib/discord-routes.ts";
 import { textOf } from "./text.ts";
 
 /** Routes the fake answers that the bot's route table doesn't list (routeOutsideTable). */

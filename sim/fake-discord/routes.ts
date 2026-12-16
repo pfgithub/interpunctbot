@@ -1,7 +1,7 @@
 // The REST routes the fake Discord answers, as Discord does (errors included), one file per
 // kind of resource. Add one as the bot turns out to need it, with realistic behaviour.
 
-import type { FakeDiscord } from "../fake-discord";
+import type { FakeDiscord } from "../fake-discord.ts";
 import { applicationRoutes } from "./routes/applications.ts";
 import { messageRoutes } from "./routes/messages.ts";
 import { channelRoutes } from "./routes/channels.ts";

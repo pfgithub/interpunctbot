@@ -1,6 +1,6 @@
 // Users by id, and refreshing signed attachment links.
 
-import type { FakeDiscord } from "../../fake-discord";
+import type { FakeDiscord } from "../../fake-discord.ts";
 import { DiscordError } from "../protocol.ts";
 
 export function userRoutes(fake: FakeDiscord): void {

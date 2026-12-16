@@ -1,6 +1,6 @@
 // Channels: fetch, edit, delete, create in a guild, and DM channels.
 
-import type { FakeDiscord } from "../../fake-discord";
+import type { FakeDiscord } from "../../fake-discord.ts";
 import { channelToApi, Perm as P, pickChannelExtras } from "../world.ts";
 import { DiscordError, type SentJson } from "../protocol.ts";
 import { memberUserOr404 } from "./users.ts";

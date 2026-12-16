@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import {
 	createGatewayRelay,
 	sharedIdentifyThrottler,
-} from "../../../src/edge/gateway.ts";
+} from "../../../src/edge/gateway";
 import { sleep } from "../../../src/lib/sleep";
 
 /** a logger that prints nothing */

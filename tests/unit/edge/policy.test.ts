@@ -7,12 +7,12 @@ import {
 	Policy,
 	normalizePath,
 	type MessageVerdict,
-} from "../../../src/edge/policy.ts";
+} from "../../../src/edge/policy";
 import {
 	mediaType,
 	readMultipart,
 	writeMultipart,
-} from "../../../src/edge/rest-proxy.ts";
+} from "../../../src/edge/rest-proxy";
 
 describe("normalizePath", () => {
 	it("strips the API prefix and version and unescapes @", () => {

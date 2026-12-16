@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
 	InteractionTracker,
 	interactionKind,
-} from "../../../src/edge/interactions.ts";
+} from "../../../src/edge/interactions";
 import { metricValue } from "../helpers/edge-metrics";
 
 describe("interaction tracker", () => {

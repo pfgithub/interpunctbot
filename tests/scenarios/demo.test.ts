@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import WebSocket from "ws";
-import { Demo, PLAYGROUND } from "../../demo/server.ts";
+import { Demo, PLAYGROUND } from "../../demo/server";
 import { freePort } from "../harness/ports";
 
 const ROOT = path.resolve(

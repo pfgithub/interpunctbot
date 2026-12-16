@@ -1,7 +1,7 @@
 // Messages in a channel: send, fetch, edit, delete, crosspost, bulk delete, typing and reactions.
 
 import { ChannelType } from "discord-api-types/v10";
-import type { FakeDiscord } from "../../fake-discord";
+import type { FakeDiscord } from "../../fake-discord.ts";
 import { Perm as P } from "../world.ts";
 import { DiscordError } from "../protocol.ts";
 import { checkMessageBody } from "../checks.ts";
