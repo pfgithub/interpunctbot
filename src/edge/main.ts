@@ -25,10 +25,13 @@ import type { EdgeSocketName } from "../edge-protocol/protocol";
 import { env } from "../env";
 import { logUnhandledRejections, onShutdown } from "../lib/shutdown";
 import { testEvent } from "../observability/test-events";
-import { MINUTE } from "../lib/time-units";
+import { MINUTE, SECOND } from "../lib/time-units";
 import { every } from "../lib/every";
 
 const log = logger("edge");
+
+/** How long the edge may take to close its sockets when it is stopped before it exits anyway. */
+const STOP_TIMEOUT_MS = 5 * SECOND;
 
 function readToken(): string {
 	const dir = env.credentialsDirectory;
@@ -127,7 +130,7 @@ async function main(): Promise<void> {
 			rest.server.close();
 			gateway.server.close();
 		},
-		5_000,
+		STOP_TIMEOUT_MS,
 	);
 }
 
