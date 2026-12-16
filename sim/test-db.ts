@@ -4,7 +4,6 @@
 // (the production dialect), dropped again when the test is done. No vitest here: the demo
 // runs it as a plain node script too.
 
-import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -77,17 +76,9 @@ export async function migrateTestDb(db: TestDb, root: string): Promise<void> {
 	await createTestDb(db);
 	const knex = openTestDb(db);
 	try {
-		const runner = path.join(root, "built/src/db/migrations.js");
-		// a checkout from before the runner (a demo's older ref) ran knex's own
-		if (!fs.existsSync(runner)) {
-			await knex.migrate.latest({
-				directory: path.join(root, "migrations"),
-			});
-			return;
-		}
 		// the build's runner: it knows the migrations squashed into the baseline
 		const { migrateLatest } = require_(
-			runner,
+			path.join(root, "built/src/db/migrations.js"),
 		) as typeof import("../src/db/migrations.ts");
 		await migrateLatest(knex, path.join(root, "migrations"));
 	} finally {
