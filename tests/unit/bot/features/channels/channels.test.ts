@@ -8,7 +8,7 @@ import { send } from "../../../../../src/bot/features/channels/send";
 import { fakeGuildState, testCtx } from "../../../helpers/test-ctx";
 import { guildPayload, role } from "../../../helpers/guild-payload";
 import { asMessageId } from "../../../helpers/ids";
-import type { ChannelId, MessageId } from "../../../../../src/lib/snowflake";
+import type { Response } from "../../../../../src/bot/framework";
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 11);
@@ -20,7 +20,17 @@ describe("purge", () => {
 	/** the member turned off purge's question ("Don't ask again"): it deletes at once */
 	const noQuestion = { loadAskSkipped: async () => true };
 
-	it("bulk-deletes recent messages, then old ones one by one, then the progress message", async () => {
+	/** The text of a progress response's views: the first, each shown, and the last. */
+	async function played(r: Response): Promise<string[]> {
+		if (r.kind !== "progress") throw new Error(`a ${r.kind} response`);
+		const shown: string[] = [JSON.stringify(r.first)];
+		const last = await r.work(async (v) => {
+			shown.push(JSON.stringify(v));
+		});
+		return [...shown, JSON.stringify(last)];
+	}
+
+	it("bulk-deletes recent messages, then old ones one by one, in a message that becomes the result", async () => {
 		const ctx = testCtx({
 			now: NOW,
 			settings: noQuestion,
@@ -31,62 +41,28 @@ describe("purge", () => {
 				{ id: idAt(NOW - 20 * DAY, 4), pinned: false },
 			],
 		});
-		const r = await purge.run(ctx, { count: 4 });
-		expect(ctx.sent.map((s) => s.msg.text?.markdown)).toEqual([
-			"Deleting 3 messages...",
-		]);
+		const views = await played(await purge.run(ctx, { count: 4 }));
+		expect(ctx.sent).toEqual([]);
 		expect(ctx.calls).toEqual([
 			["messages", "2", 4],
 			["deleteMessages", "2", [idAt(NOW - 1000, 1), idAt(NOW - DAY, 3)]],
 			["deleteMessages", "2", [idAt(NOW - 20 * DAY, 4)]],
-			["deleteMessages", "2", ["1"]],
 		]);
-		expect(r).toMatchObject({
-			kind: "reply",
-			tone: "success",
-			message: {
-				text: {
-					markdown:
-						"Deleted 3 messages in this channel. Kept 1 pinned message.",
-				},
-			},
-		});
+		expect(views[0]).toContain("**Deleting 3 messages…**");
+		expect(views.at(-1)).toContain(
+			"Deleted 3 messages in this channel. Kept 1 pinned message.",
+		);
 	});
 
-	it("the progress message counts one message in the singular", async () => {
+	it("counts one message in the singular", async () => {
 		const ctx = testCtx({
 			now: NOW,
 			settings: noQuestion,
 			messages: [{ id: idAt(NOW - 1000, 1), pinned: false }],
 		});
-		await purge.run(ctx, { count: 1 });
-		expect(ctx.sent.map((s) => s.msg.text?.markdown)).toEqual([
-			"Deleting 1 message...",
-		]);
-	});
-
-	it("still replies when the progress message can't be deleted", async () => {
-		const base = testCtx({
-			now: NOW,
-			settings: noQuestion,
-			messages: [{ id: idAt(NOW - 1000, 1), pinned: false }],
-		});
-		const ctx = {
-			...base,
-			discord: {
-				...base.discord,
-				deleteMessages: async (
-					c: ChannelId,
-					ids: readonly MessageId[],
-				) => {
-					if (ids.includes(asMessageId("1")))
-						throw new Error("Unknown Message");
-					await base.discord.deleteMessages(c, ids);
-				},
-			},
-		};
-		const r = await purge.run(ctx, { count: 1 });
-		expect(r).toMatchObject({ kind: "reply", tone: "success" });
+		const views = await played(await purge.run(ctx, { count: 1 }));
+		expect(views[0]).toContain("**Deleting 1 message…**");
+		expect(views.at(-1)).toContain("Deleted 1 message in this channel.");
 	});
 
 	it("checks the count first", async () => {
@@ -108,14 +84,15 @@ describe("send", () => {
 		guildPayload({
 			id: "1",
 			ownerId: "9",
-			// the runner sends only where they may see and send messages themselves
+			// the runner sends only where they may see, send and manage messages themselves
 			roles: [
 				role(
 					"1",
 					"@everyone",
 					0,
 					PermissionFlagsBits.ViewChannel |
-						PermissionFlagsBits.SendMessages,
+						PermissionFlagsBits.SendMessages |
+						PermissionFlagsBits.ManageMessages,
 				),
 			],
 			channels: [
@@ -141,12 +118,12 @@ describe("send", () => {
 			ctx.sent.map((s) => [s.channelId, s.msg.text?.markdown]),
 		).toEqual([["20000000000000001", " hi    "]]);
 		expect(r).toMatchObject({
-			kind: "error",
-			error: {
+			kind: "reply",
+			tone: "warning",
+			message: {
 				text: {
-					markdown: expect.stringMatching(
-						/^Your message was sent to <#20000000000000001>\.\nIt wasn't sent to <#20000000000000002>: only text channels work\.$/,
-					),
+					markdown:
+						"Sent in <#20000000000000001>.\n<#20000000000000002> isn't a text channel: choose another channel.",
 				},
 			},
 		});

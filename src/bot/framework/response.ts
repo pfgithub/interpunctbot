@@ -65,6 +65,17 @@ export type Response =
 	 */
 	| { kind: "answerFirst"; answer: Response; rest: () => Promise<void> }
 	/**
+	 * a long job that shows how far it has got: `first` at once (in place of the pressed
+	 * message on a button, else a new message, `visibility` as for a reply), `work`'s
+	 * `show` edits it, and what `work` returns replaces it (progress())
+	 */
+	| {
+			kind: "progress";
+			first: View;
+			visibility: Visibility;
+			work: (show: (view: View) => Promise<void>) => Promise<View>;
+	  }
+	/**
 	 * warnings, each its own message with the warning marker, then the answer; on
 	 * interactions the answer is a followup
 	 */
@@ -116,6 +127,19 @@ export function answerFirst(
 	rest: () => Promise<void>,
 ): Response {
 	return { kind: "answerFirst", answer, rest };
+}
+
+/**
+ * A long job's message: `first` now, then what `work` shows as it goes (each `show` edits
+ * it), then its result. On a button it's the pressed message; on a command a new one,
+ * private or public (`visibility`); a text command's is a reply, edited as it goes.
+ */
+export function progress(
+	first: View,
+	work: (show: (view: View) => Promise<void>) => Promise<View>,
+	visibility: Visibility = "public",
+): Response {
+	return { kind: "progress", first, visibility, work };
 }
 
 /**

@@ -360,6 +360,18 @@ class TextReplies {
 			case "answerFirst":
 				await this.send(r.answer);
 				return await r.rest();
+			case "progress": {
+				const [id] = await this.reply("", r.first, false);
+				// what reply put before the first message's text, kept on each edit
+				const prefix = new Text(`<@${this.msg.authorId}>, `);
+				const edit = (v: View) =>
+					this.runtime.discord.edit(
+						this.msg.channelId,
+						id!, // reply always sends at least the `<@author>,` part
+						prefixView(v, prefix),
+					);
+				return await edit(await r.work(edit));
+			}
 			case "update":
 			case "modal":
 				throw new Error(`a text command can't answer with "${r.kind}"`);

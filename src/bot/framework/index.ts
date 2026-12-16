@@ -194,6 +194,7 @@ export {
 export type { TextFallback } from "./text";
 export {
 	answerFirst,
+	progress,
 	defer,
 	fail,
 	noAnswer,
