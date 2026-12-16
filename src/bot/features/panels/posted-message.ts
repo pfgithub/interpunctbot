@@ -24,7 +24,7 @@ import { colorOfStyle, managesServer, type PanelButton } from "./panel";
 import { grantedRole } from "./buttons";
 import { MAX_BUTTONS } from "./builder-state";
 import { panelBuilder, stateOf } from "./builder";
-import { customEmojiId } from "../../../lib/text";
+import { customEmojiId } from "../../../lib/emoji-markup";
 
 /** A posted button as the builder has it; undefined if it isn't a panel's. */
 function fromPosted(ctx: GuildCtx, b: FetchedButton): PanelButton | undefined {

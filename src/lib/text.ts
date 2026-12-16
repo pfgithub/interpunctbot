@@ -56,11 +56,6 @@ export function plural(n: number, word: string, many = word + "s"): string {
 	return n === 1 ? word : many;
 }
 
-/** The id of a custom emoji written as Discord's markup, `<:name:id>` or `<a:name:id>`. */
-export function customEmojiId(markup: string): string | undefined {
-	return /^<a?:\w*:(\d+)>$/.exec(markup)?.[1];
-}
-
 /**
  * An audit log entry's reason: what was done and by whom ("Set by Alice (123)"). The audit
  * log shows text as it is, so a mention would show as `<@123>`.

@@ -10,6 +10,11 @@ export function customEmojiMarkup(e: {
 	return `<${e.animated ? "a" : ""}:${e.name}:${e.id}>`;
 }
 
+/** The id of a custom emoji written as Discord's markup, `<:name:id>` or `<a:name:id>`. */
+export function customEmojiId(markup: string): string | undefined {
+	return /^<a?:\w*:(\d+)>$/.exec(markup)?.[1];
+}
+
 /** A custom emoji's image on Discord's CDN: a GIF if animated, else a PNG, `size` pixels if given. */
 export function customEmojiUrl(
 	e: { id: string; animated?: boolean },

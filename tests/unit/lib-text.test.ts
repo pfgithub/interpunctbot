@@ -1,8 +1,8 @@
 // src/lib/text.ts: small text helpers shared by features.
 
 import { describe, expect, it } from "vitest";
+import { customEmojiId } from "../../src/lib/emoji-markup";
 import {
-	customEmojiId,
 	firstLine,
 	humanList,
 	ordinal,

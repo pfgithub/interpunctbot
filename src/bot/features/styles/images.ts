@@ -1,9 +1,8 @@
 // The images and emojis the style samples show: Discord's default avatars and the bot's
 // own emojis, all on Discord's CDN (no other hosts).
 
-import { customEmojiUrl } from "../../../lib/emoji-markup";
+import { customEmojiId, customEmojiUrl } from "../../../lib/emoji-markup";
 import { emoji, MARKERS } from "../../framework";
-import { customEmojiId } from "../../../lib/text";
 
 /** The id of a custom emoji written as `<:name:id>`. */
 function emojiId(markup: string): string {
