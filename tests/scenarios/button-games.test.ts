@@ -3,10 +3,11 @@
 // old setup-only boards. All of them store their state in the `elements` table and redraw
 // the message with an UPDATE_MESSAGE (type 7) response.
 
-import { describe, expect, it } from "vitest";
-import { useBot, dbJson } from "../harness/bot";
+import { describe, expect, it, vi } from "vitest";
+import { parseCustomId } from "../../src/bot/framework/elements";
+import { stripPosition } from "../../src/bot/framework/message";
+import { useBot, dbJson, type BotProcess } from "../harness/bot";
 import { pressComponent } from "../harness/conversation";
-import { savedGame } from "../harness/games";
 import {
 	buttonsOf,
 	idNamed,
@@ -20,6 +21,40 @@ import {
 	type FakeMessage,
 	type FakeUser,
 } from "../../sim/fake-discord";
+
+// The stored button games: rows of the framework's `elements` table (kind, stage, state).
+type Rows = { components: { custom_id?: string }[] }[];
+
+/**
+ * The stored game the buttons of a bot response belong to, once the bot has saved the state
+ * they show (`{ kind, stage, state }`). The response alone doesn't mean the row is written;
+ * the buttons' custom ids (`#n#E|<kind>|<id>|<stage>|<name>`) carry the stage the row has.
+ */
+async function savedGame(bot: BotProcess, rows: Rows): Promise<any> {
+	const key = rows
+		.flatMap((r) => r.components)
+		.map((c) => c.custom_id && parseCustomId(stripPosition(c.custom_id)))
+		.find((k) => k);
+	if (!key) throw new Error("no game buttons in the response");
+	const { id, stage } = key;
+	return await vi.waitFor(
+		async () => {
+			const [row] = await bot.query<{
+				kind: string;
+				stage: number | string;
+				state: string;
+			}>("select kind, stage, state from elements where id = ?", [id]);
+			if (!row) throw new Error(`no elements row for game ${id}`);
+			expect(Number(row.stage)).toBe(stage);
+			return {
+				kind: row.kind,
+				stage: Number(row.stage),
+				state: dbJson(row.state),
+			};
+		},
+		{ timeout: 5000 },
+	);
+}
 
 const EPHEMERAL = 1 << 6;
 
