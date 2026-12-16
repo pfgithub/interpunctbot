@@ -6,9 +6,9 @@ import { inOnePlace, moved, type Command } from "../../framework";
 import { quickrankCommand } from "./panel";
 
 const IN_THE_PANEL = inOnePlace(
-	"Ranks are set up",
+	(t) => t.quickrank.removed.what,
 	quickrankCommand,
-	", then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
+	(t) => t.quickrank.removed.after,
 );
 
 export const removedCommands: Command[] = [

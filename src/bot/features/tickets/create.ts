@@ -179,7 +179,7 @@ async function openTicketNow(
 		if (created.get(key) === channel.id) created.delete(key);
 	}, CREATED_FOR_MS).unref();
 	ctx.count("ticket", "opened");
-	const rank = await ticketRankMenu(ctx.guilds, guildId);
+	const rank = await ticketRankMenu(ctx.guildT, ctx.guilds, guildId);
 	await ctx.discord.send(
 		channel.id,
 		welcomePost(

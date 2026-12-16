@@ -79,21 +79,16 @@ async function suggestRanks(typed: string, ctx: Ctx): Promise<Choice[]> {
 export const rankCommand = command({
 	name: "rank",
 	docs: {
-		args: { who: "member" },
+		args: { who: (t) => t.quickrank.rank.args.whoLabel },
 		path: "/help/quickrank/rank",
-		description: "Give a member one or more quickrank roles by name.",
-		extendedDescription:
-			"Each name gives its role plus every role it provides. sub-N (or subN) gives every time rank of N minutes or more. Roles the member already has are skipped. The channel is told who got what, as with the other ways of giving a rank, and you get a private Undo (not on the text form). You need Manage Roles with your highest role above each role given, or the quickrank role. {Interpunct} needs Manage Roles and a role above them.\n\n{Heading|Common problems}\n- A usage error after sub-N → no time rank matches N. The times are in {Command|quickrank}.",
-		examples: [
-			"rank {Atmention|member} gold pot",
-			"rank {Atmention|member} sub-10",
-		],
+		description: (t) => t.quickrank.rank.description,
+		extendedDescription: (t) => t.quickrank.rank.extendedDescription,
+		examples: (t) => t.quickrank.rank.examples,
 	},
 	args: {
-		who: arg.user({ description: "The member to rank" }),
+		who: arg.user({ description: (t) => t.quickrank.rank.args.who }),
 		ranks: arg.words({
-			description:
-				"Rank names, separated by commas, like sub-10, gold pot",
+			description: (t) => t.quickrank.rank.args.ranks,
 			autocomplete: suggestRanks,
 		}),
 	},

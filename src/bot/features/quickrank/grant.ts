@@ -8,14 +8,15 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	canManageRole,
 	cantGiveRole,
-	Text,
+	mention,
+	type Catalog,
+	type Text,
 	type Ctx,
 	type GuildLookup,
 	type GuildMember,
 	type Response,
 } from "../../framework";
-import { humanList, auditReason } from "../../../lib/text";
-import { roleMentions, withAlsoGiven } from "./ranks";
+import { roleList, withAlsoGiven } from "./ranks";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import type { GuildId, RoleId, UserId } from "../../../lib/snowflake";
 
@@ -120,42 +121,56 @@ export function giverOf(ctx: Pick<Ctx, "user">): { id: string; name: string } {
 
 /**
  * Gives the roles, one request each, so a role change made meanwhile isn't lost (if one
- * fails, the ones before it stay given). The audit log says who gave them.
+ * fails, the ones before it stay given). The audit log says who gave them, in the server's
+ * words.
  */
 export async function giveRoles(
-	ctx: Pick<Ctx, "discord">,
+	ctx: Pick<Ctx, "discord" | "guildT">,
 	guildId: GuildId,
 	member: GuildMember,
 	give: readonly PositionedRole[],
 	giver: { id: string; name: string },
 ): Promise<void> {
-	const reason = auditReason("Given", giver);
+	const reason = ctx.guildT.framework.format.auditReason(
+		ctx.guildT.quickrank.grant.given,
+		giver,
+	);
 	for (const role of give)
 		await ctx.discord.addRole(guildId, member.user.id, role.id, reason);
 }
 
 /**
  * What every way of giving a rank says in the channel: "@member got @A and @B for this, from
- * @giver." ("for this" when it answers the member's message). It pings the member only.
+ * @giver." ("for this" when it answers the member's message), in `t`'s words (the
+ * server's). It pings the member only.
  */
-export function gotRanks(given: {
-	member: UserId;
-	/** highest first */
-	roles: readonly RoleId[];
-	giver: UserId;
-	forMessage: boolean;
-}): Text {
-	return new Text(
-		`<@${given.member}> got ${humanList(roleMentions(given.roles), "and")}${given.forMessage ? " for this" : ""}, from <@${given.giver}>.`,
-		{ users: [given.member], roles: [], everyone: false },
+export function gotRanks(
+	t: Catalog,
+	given: {
+		member: UserId;
+		/** highest first */
+		roles: readonly RoleId[];
+		giver: UserId;
+		forMessage: boolean;
+	},
+): Text {
+	return t.quickrank.grant.got(
+		mention({ user: given.member, ping: true }),
+		roleList(t, given.roles),
+		mention({ user: given.giver, ping: false }),
+		given.forMessage,
 	);
 }
 
 /** What giving says when the member has every role already: "@member has @A already." No pings. */
-export function hasRanks(member: UserId, roles: readonly RoleId[]): Text {
-	return new Text(
-		`<@${member}> has ${humanList(roleMentions(roles), "and")} already.`,
-		{ users: [], roles: [], everyone: false },
+export function hasRanks(
+	t: Catalog,
+	member: UserId,
+	roles: readonly RoleId[],
+): Text {
+	return t.quickrank.grant.has(
+		mention({ user: member, ping: false }),
+		roleList(t, roles),
 	);
 }
 

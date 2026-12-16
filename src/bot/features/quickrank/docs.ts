@@ -8,109 +8,51 @@ export const docsPages: DocsPage[] = [
 	{
 		path: mainPath,
 		panel: "quickrank",
-		title: "Quickrank",
-		summary:
-			"Let moderators give ranks from a member's message, by name or by a reaction.",
-		short: `{Title|Quickrank}
-
-Quickrank lets your moderators give members one or more roles quickly:
-- by reacting to the member's message with a rank emoji, then ✅: the quickest way
-- from the member's message: right-click it (or long-press it), then Apps → interpunct, then the rank
-- by name, with {Command|rank}
-
-A rank can also give other roles with it, so ranking someone SUB-10 can give SUB-15 and SUB-20 as well.
-
-{Heading|What it looks like}
-Apps → interpunct on a member's message has a button for each rank you may give: one tap gives it. When there are more ranks than fit, or timed ranks, **Give a rank** there opens every rank and a box for the member's time.
-
-Every way of giving a rank says the same in the channel: "@member got @SUB-10 for this, from @verifier." It's a reply to the member's message when the rank is for one (the menu and reactions), so the channel sees which message got which rank. It pings the member only. From the menu, {Command|rank} and a ticket's rank menu you also get a private Undo, which takes the roles back and says so on the announcement.
-
-In a ticket, the first message has a rank menu: the ranks you pick go to the member who opened the ticket.
-
-{Heading|Who can rank}
-- Members with Manage Roles: the roles below their highest role.
-- Members with the role chosen under "Who can give ranks" in {Command|quickrank}: every rank.
-
-{Interpunct} needs Manage Roles, and its highest role must be above the roles it gives.
-
-{Heading|Set it up}
-{Command|quickrank} opens the server's ranks. **Add a rank** asks for its role, the names typed after {Command|rank}, an emoji, a time and the ranks it also gives; **Edit** on a rank changes or deletes it. See {LinkDocs|/help/quickrank/setup}.
-
-{Heading|Commands}
-{CmdSummary|quickrank}
-{CmdSummary|rank}
-
-{Heading|Common problems}
-- Reacting does nothing: rank emojis must be custom emojis from this server, and you need Manage Roles or a role that may give ranks.
-- "I can't give that role: it isn't below my highest role." → Move {Interpunct}'s role above the rank roles in Server Settings → Roles.
-- "@role is above my highest role" (after a reaction) → Move {Interpunct}'s role above that role in Server Settings → Roles.
-- "@role is above your highest role" or "You need the Manage Roles permission" (after a reaction) → You need Manage Roles with your highest role above that role, or a role that may give ranks.
-- "I could not find that member on this server." → They aren't on the server any more.
-- More errors: {LinkDocs|/errors/quickrank}`,
+		title: (t) => t.quickrank.docs.main.title,
+		summary: (t) => t.quickrank.docs.main.summary,
+		short: (t) => t.quickrank.docs.main.short,
 	},
 	{
 		path: "/help/quickrank/setup",
-		title: "Quickrank setup",
-		summary:
-			"Set up rank names, emojis, times and what each rank also gives.",
-		short: `{Title|Quickrank setup}
-
-This example sets up three speedrun ranks, {Role|SUB-10}, {Role|SUB-15} and {Role|SUB-20}, where SUB-10 also gives the other two. You need Manage Server to set them up, and Manage Roles with your highest role above each rank role.
-
-{Heading|1. Check inter·punct's role}
-In Server Settings → Roles, give {Interpunct} Manage Roles and drag its role above the rank roles.
-
-{Heading|2. Add the ranks}
-Open {Command|quickrank} and press **Add a rank** for each one: pick the role, give it names (like sub-10), and, if you like, a custom emoji from this server and a time (under 10 minutes for SUB-10). Under "Also gives", pick the ranks that come with it: SUB-15 and SUB-20 for SUB-10. The page reads the rank back as a sentence before you save it.
-
-{Heading|3. Let a role rank without Manage Roles (optional)}
-Under "Who can give ranks" on the panel, pick a role like {Role|Verifiers}. Members with it can give every rank, so don't make admin roles ranks.
-
-{Heading|4. Try it}
-React to a member's message with a rank's emoji, then ✅. Or right-click it, then Apps → interpunct, then the rank. To change or delete a rank, press **Edit** on it in {Command|quickrank}.`,
+		title: (t) => t.quickrank.docs.setup.title,
+		summary: (t) => t.quickrank.docs.setup.summary,
+		short: (t) => t.quickrank.docs.setup.short,
 	},
 	{
 		path: "/errors/quickrank",
-		title: "Quickrank errors",
-		summary:
-			"Errors from rank and the quickrank panel, and how to fix them.",
-		short: `{Title|Quickrank errors}
-{LinkSummary|/errors/quickrank/invalid-role}
-{LinkSummary|/errors/quickrank/invalid-member}
-{LinkSummary|/errors/quickrank/invalid-sub-time}
-{LinkSummary|/errors/quickrank/deleted-role}`,
+		title: (t) => t.quickrank.docs.errors.title,
+		summary: (t) => t.quickrank.docs.errors.summary,
+		short: (t) => t.quickrank.docs.errors.short,
 	},
 	{
 		path: "/errors/quickrank/invalid-role",
 		error: {
-			overview:
-				"I don't know that rank. See the rank names in {Command|quickrank}.",
-			detail: "Rank names are set in {Command|quickrank}; separate several names with commas.",
+			overview: (t) => t.quickrank.docs.invalidRole.overview,
+			detail: (t) => t.quickrank.docs.invalidRole.detail,
 			mainPath,
 		},
 	},
 	{
 		path: "/errors/quickrank/invalid-member",
 		error: {
-			overview: "I could not find that member on this server.",
-			detail: "Mention the member (or use their ID) as the first argument of {Command|rank}.",
+			overview: (t) => t.quickrank.docs.invalidMember.overview,
+			detail: (t) => t.quickrank.docs.invalidMember.detail,
 			mainPath,
 		},
 	},
 	{
 		path: "/errors/quickrank/invalid-sub-time",
 		error: {
-			overview: "I need a number of minutes after sub, like sub-10.",
-			detail: "",
+			overview: (t) => t.quickrank.docs.invalidSubTime.overview,
+			detail: (t) => t.quickrank.docs.invalidSubTime.detail,
 			mainPath,
 		},
 	},
 	{
 		path: "/errors/quickrank/deleted-role",
 		error: {
-			overview:
-				"One of the roles that rank gives was deleted. Delete the rank in {Command|quickrank} (Edit, then Delete this rank) and add it again with the new role.",
-			detail: "",
+			overview: (t) => t.quickrank.docs.deletedRole.overview,
+			detail: (t) => t.quickrank.docs.deletedRole.detail,
 			mainPath,
 		},
 	},

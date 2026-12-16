@@ -49,6 +49,7 @@ export type TicketCtx = Pick<
 	| "isScheduled"
 	| "count"
 	| "now"
+	| "guildT"
 >;
 
 /** Who closes a ticket: their roles are for the creator check (`creatorCannotClose`). */

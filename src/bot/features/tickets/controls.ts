@@ -103,7 +103,7 @@ export const claimButton = route({
 		const name = config.welcome?.includes("{Name}")
 			? (await ctx.discord.user(owner))?.username
 			: undefined;
-		const rank = await ticketRankMenu(ctx.guilds, ctx.guild.id);
+		const rank = await ticketRankMenu(ctx.guildT, ctx.guilds, ctx.guild.id);
 		return update(
 			welcomePost(
 				config,

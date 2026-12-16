@@ -13,11 +13,12 @@
 import { optional } from "../../../lib/optional";
 import { RESTJSONErrorCodes } from "discord-api-types/v10";
 import { discordErrorCode } from "../../../lib/discord-errors";
-import { auditReason, firstLine, humanList } from "../../../lib/text";
+import { firstLine } from "../../../lib/text";
 import { logger } from "../../../observability/log";
 import {
-	inlineCode,
+	code,
 	callOf,
+	type Catalog,
 	docsError,
 	type Ctx,
 	typedTime,
@@ -32,7 +33,9 @@ import {
 	refusedForPermission,
 	reply,
 	type Response,
-	Text,
+	type Text,
+	mention,
+	userMarkdown,
 	warning,
 } from "../../framework";
 import { customEmojiMarkup } from "../../../lib/emoji-markup";
@@ -61,7 +64,7 @@ import {
 	type State,
 	type Target,
 } from "./give-view";
-import { ranksOf, roleMentions, type Rank } from "./ranks";
+import { cut, ranksOf, roleList, type Rank } from "./ranks";
 import type {
 	GuildId,
 	MessageId,
@@ -70,9 +73,6 @@ import type {
 } from "../../../lib/snowflake";
 
 const log = logger("quickrank");
-
-const CANT_RANK =
-	"You need the **Manage Roles** permission or the quickrank role to give ranks.";
 
 /** Whether the ctx's user may give ranks at all (Manage Roles or the quickrank role). */
 const ranking = (ctx: Ctx): Promise<Ranker | undefined> =>
@@ -87,13 +87,18 @@ function ranksFor(ctx: Ctx, r: Ranker): Rank[] {
 	);
 }
 
-const roleName = (ctx: Ctx, guildId: GuildId, id: RoleId) =>
-	ctx.guilds.role(guildId, id)?.name ?? "deleted role";
+const roleName = (ctx: Ctx, guildId: GuildId, id: RoleId): string =>
+	ctx.guilds.role(guildId, id)?.name ?? ctx.t.quickrank.give.deletedRole;
 
-/** The first line of the message, short enough for the form. */
-function quotedLine(m: FetchedMessage): string {
+/** The first line of the message, short enough for the form, quoted (markdown). */
+function quotedLine(t: Catalog, m: FetchedMessage): string {
 	const short = firstLine(m.content);
-	return short ? `> ${short}` : "> *(no text)*";
+	// the member's own markdown, as it is
+	return (
+		short
+			? t.quickrank.give.quoted(userMarkdown(short))
+			: t.quickrank.give.noText
+	).markdown;
 }
 
 async function authorMember(ctx: GuildCtx, m: FetchedMessage) {
@@ -120,7 +125,7 @@ async function initialState(
 		channel: m.channelId,
 		message: m.id,
 		member: m.authorId,
-		snippet: quotedLine(m),
+		snippet: quotedLine(ctx.t, m),
 		ranks: ranks.map((x, i) => ({
 			role: x.role,
 			label: name(x.role).slice(0, 80),
@@ -130,9 +135,11 @@ async function initialState(
 		also: ranks
 			.filter((x) => x.gives.length)
 			.slice(0, 5)
-			.map(
-				(x) =>
-					`${name(x.role)} also gives ${humanList(x.gives.map(name), "and")}`,
+			.map((x) =>
+				ctx.t.quickrank.give.alsoGives(
+					name(x.role),
+					ctx.t.framework.format.list(x.gives.map(name), "and"),
+				),
 			),
 		timed: ranks.some((x) => x.time !== undefined),
 	};
@@ -143,7 +150,7 @@ const inMenu = (ranks: Rank[]) => ranks.length <= MAX_CHOICES;
 
 export const giveAction = messageAction({
 	id: "rank",
-	label: "Give a rank",
+	label: (t) => t.quickrank.give.action,
 	// its own button only when the menu can't give every rank: too many, or a time to type
 	async offer(ctx, m) {
 		if (!inServer(ctx) || m.authorId === ctx.guilds.botUserId) return false;
@@ -164,7 +171,7 @@ export const giveAction = messageAction({
 		if (!member) return [];
 		return (await initialState(ctx, r, ranks, m, member.roles)).ranks.map(
 			(x) => ({
-				label: `Give ${x.label}`.slice(0, 80),
+				label: cut(ctx.t.quickrank.give.giveRank(x.label), 80),
 				value: x.role,
 				...(x.emoji ? { emoji: x.emoji } : {}),
 				...(x.has ? { disabled: true } : {}),
@@ -173,17 +180,18 @@ export const giveAction = messageAction({
 	},
 	async run(ctx, m, choice) {
 		// offered only in servers (offer and choices above)
-		if (!inServer(ctx)) return fail("This only works in a server.");
+		if (!inServer(ctx)) return fail(ctx.t.quickrank.give.onlyInServer);
 		const r = await ranking(ctx);
-		if (!r) return fail(CANT_RANK);
+		if (!r) return fail(ctx.t.quickrank.give.cantRank);
 		const ranks = ranksFor(ctx, r);
 		if (!ranks.length)
 			return fail(
-				`There are no ranks you can give. To set them up, use ${(await callOf(ctx, quickrankCommand)).markdown}.`,
+				ctx.t.quickrank.give.noRanks(
+					(await callOf(ctx, quickrankCommand)).markdown,
+				),
 			);
 		const member = await authorMember(ctx, m);
-		if (!member)
-			return fail("The member who sent that message left the server.");
+		if (!member) return fail(ctx.t.quickrank.give.memberLeft);
 		const state = await initialState(ctx, r, ranks, m, member.roles);
 		if (choice === undefined)
 			return await givePanel.create(ctx, state, {
@@ -216,14 +224,14 @@ export async function give(
 	const r = await ranking(ctx);
 	if (!r)
 		return {
-			response: fail(CANT_RANK),
+			response: fail(ctx.t.quickrank.give.cantRank),
 		};
 	// a rank removed meanwhile; whether they may give it is cantGive's, which says why not
 	const ranks = new Set(
 		ranksOf(ctx.guilds, r.guildId, r.config).map((x) => x.role),
 	);
 	if (![...picked].every((id) => ranks.has(id)))
-		return { response: fail("That rank can't be given any more.") };
+		return { response: fail(ctx.t.quickrank.give.gone) };
 	const member = await ctx.discord.member(r.guildId, s.member);
 	if (!member)
 		return {
@@ -251,16 +259,17 @@ export async function give(
 	const roles = splitByHas(ranked);
 	if (!roles.give.length)
 		return {
-			response: reply(hasRanks(s.member, hadAlready(roles.has, picked)), {
-				visibility: "private",
-			}),
+			response: reply(
+				hasRanks(ctx.t, s.member, hadAlready(roles.has, picked)),
+				{ visibility: "private" },
+			),
 		};
 	await giveRoles(ctx, r.guildId, member, roles.give, giverOf(ctx));
 	const given = highestIds(roles.give);
 	const announcement = await announce(
 		ctx,
 		s,
-		gotRanks({
+		gotRanks(ctx.guildT, {
 			member: s.member,
 			roles: given,
 			giver: ctx.user.id,
@@ -321,9 +330,7 @@ async function timedRank(
 	const ms = typedTime(typed);
 	if (ms === undefined)
 		return {
-			response: warning(
-				`I can't read ${inlineCode(typed)} as a time: try something like \`9:41\` or \`12m 5s\`.`,
-			),
+			response: warning(ctx.t.quickrank.give.cantReadTime(code(typed))),
 		};
 	const fits = (r ? ranksFor(ctx, r) : [])
 		.flatMap(({ role, time }) =>
@@ -334,7 +341,7 @@ async function timedRank(
 		? { role: fits.role }
 		: {
 				response: warning(
-					`No timed rank is for a time of ${inlineCode(typed)}.`,
+					ctx.t.quickrank.give.noTimedRank(code(typed)),
 				),
 			};
 }
@@ -345,10 +352,7 @@ async function takeBack(
 	given: Given,
 ): Promise<Response | undefined> {
 	const r = await ranking(ctx);
-	if (!r)
-		return fail(
-			"You need the **Manage Roles** permission or the quickrank role to take ranks back.",
-		);
+	if (!r) return fail(ctx.t.quickrank.give.cantTakeBack);
 	const roles = given.roles;
 	for (const id of roles) {
 		if (!ctx.guilds.role(r.guildId, id)) continue;
@@ -362,7 +366,10 @@ async function takeBack(
 				r.guildId,
 				s.member,
 				id,
-				auditReason("Taken back", taker),
+				ctx.guildT.framework.format.auditReason(
+					ctx.guildT.quickrank.grant.takenBack,
+					taker,
+				),
 			);
 	const announcement = given.announcement;
 	if (!announcement) return undefined;
@@ -370,9 +377,11 @@ async function takeBack(
 		await ctx.discord.editText(
 			s.channel,
 			announcement,
-			new Text(
-				`~~<@${s.member}> got ${humanList(roleMentions(roles), "and")}${s.message === undefined ? "" : " for this"}.~~ Taken back by <@${ctx.user.id}>.`,
-				{ users: [], roles: [], everyone: false },
+			ctx.guildT.quickrank.grant.gotTakenBack(
+				mention({ user: s.member, ping: false }),
+				roleList(ctx.guildT, roles),
+				mention({ user: ctx.user.id, ping: false }),
+				s.message !== undefined,
 			),
 		);
 	} catch (e) {
@@ -445,7 +454,8 @@ export const givePanel = element<State, Msg, InServer>({
 		let role: RoleId | undefined;
 		if (msg.t === "time") {
 			// the button opens the form; the form's answer comes back here
-			if (!ctx.input?.fields.has("time")) return { modal: timeForm() };
+			if (!ctx.input?.fields.has("time"))
+				return { modal: timeForm(ctx.t) };
 			const fit = await timedRank(ctx, ctx.input.text("time"));
 			if ("response" in fit) return { response: fit.response };
 			role = fit.role;

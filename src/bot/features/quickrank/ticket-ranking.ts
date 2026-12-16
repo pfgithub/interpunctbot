@@ -4,8 +4,8 @@
 
 import {
 	fail,
-	markup,
 	mention,
+	userPlain,
 	message,
 	reply,
 	route,
@@ -29,12 +29,9 @@ type Ranking = Ranker & { member: UserId };
 async function ranking(ctx: GuildCtx): Promise<Ranking | Response> {
 	const guildId = ctx.guild.id;
 	const member = await ticketOwner(ctx, ctx.channelId);
-	if (!member) return fail("This isn't a ticket any more.");
+	if (!member) return fail(ctx.t.quickrank.ticket.notATicket);
 	const ranker = await loadRanker(ctx, guildId);
-	if (!ranker)
-		return fail(
-			"You need the Manage Roles permission or the quickrank role to give ranks.",
-		);
+	if (!ranker) return fail(ctx.t.quickrank.ticket.cantRank);
 	return { ...ranker, member };
 }
 
@@ -63,18 +60,20 @@ export const rankButton = route({
 		const r = await ranking(ctx);
 		if (!("member" in r)) return r;
 		const ranks = ranksFor(ctx, r);
-		if (!ranks.length) return fail("There are no ranks you can give.");
+		if (!ranks.length) return fail(ctx.t.quickrank.ticket.noRanks);
 		return reply(
 			message(
-				markup`Which ranks should ${mention({ user: r.member, ping: false })} get?`,
+				ctx.t.quickrank.ticket.which(
+					mention({ user: r.member, ping: false }),
+				),
 				[
 					[
 						select({
 							customId: rankPicker.id(),
-							placeholder: "Ranks",
+							placeholder: ctx.t.quickrank.ticket.ranks,
 							max: ranks.length,
 							options: ranks.map((role) => ({
-								label: role.name,
+								label: userPlain(role.name),
 								value: role.id,
 							})),
 						}),

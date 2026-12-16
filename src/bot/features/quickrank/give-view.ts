@@ -1,23 +1,27 @@
 // The Give a rank panel (give.ts): its state and messages, what it shows, and the form
 // for the member's time.
 
-import { humanList } from "../../../lib/text";
 import {
 	button,
+	type Catalog,
+	type Ctx,
+	fixedText,
+	mention,
 	container,
 	labelled,
 	layout,
 	MAX_ROW_BUTTONS,
 	MAX_SELECT_OPTIONS,
 	modal,
-	raw,
 	row,
 	select,
 	textBlock,
 	textInput,
+	userMarkdown,
+	userPlain,
 } from "../../framework";
 
-import { roleMentions } from "./ranks";
+import { roleList } from "./ranks";
 import type {
 	ChannelId,
 	MessageId,
@@ -50,9 +54,10 @@ export type Target = {
 };
 
 export type State = Target & {
+	/** the member's message, quoted (markdown, in the words of whoever opened the panel) */
 	snippet: string;
 	ranks: Choice[];
-	/** "SUB-10 also gives SUB-15 and SUB-20", one per rank that gives more */
+	/** "SUB-10 also gives SUB-15 and SUB-20", one per rank that gives more (markdown, with the role names as they are) */
 	also: string[];
 	timed: boolean;
 	/** given: the roles, and the announcement unless Discord refused it */
@@ -78,18 +83,26 @@ export type Msg =
 
 export const GIVE_TAG = { give: "g", pick: "p", time: "t", undo: "u" } as const;
 
-export function renderGive(s: State) {
+export function renderGive(s: State, ctx: Pick<Ctx, "t">) {
+	const t = ctx.t.quickrank.give;
+	const member = mention({ user: s.member, ping: false });
 	const stage = stageOf(s);
 	if (stage.t !== "picking") {
-		const given = humanList(roleMentions(stage.given.roles), "and");
+		const given = roleList(ctx.t, stage.given.roles);
 		return layout<Msg>([
 			container<Msg>({}, [
 				textBlock(
-					raw(
-						stage.t === "undone"
-							? `Took ${given} back from <@${s.member}>.`
-							: `Gave <@${s.member}> ${given}.\n-# ${stage.given.announcement ? (s.message === undefined ? "I posted it in the channel." : "I posted it under their message.") : "Discord didn't let me post it in that channel."}`,
-					),
+					stage.t === "undone"
+						? t.tookBack(given, member)
+						: t.gave(
+								member,
+								given,
+								stage.given.announcement
+									? s.message === undefined
+										? t.postedInChannel
+										: t.postedUnderMessage
+									: t.couldNotPost,
+							),
 				),
 			]),
 			...(stage.t === "undone"
@@ -97,7 +110,7 @@ export function renderGive(s: State) {
 				: [
 						row<Msg>(
 							button({
-								label: "Undo",
+								label: t.undo,
 								emoji: "↩️",
 								on: { t: "undo" },
 							}),
@@ -113,7 +126,7 @@ export function renderGive(s: State) {
 				row<Msg>(
 					...s.ranks.slice(i, i + 5).map((r) =>
 						button<Msg>({
-							label: r.label,
+							label: userPlain(r.label),
 							...(r.emoji ? { emoji: r.emoji } : {}),
 							disabled: r.has,
 							on: { t: "give", role: r.role },
@@ -132,15 +145,16 @@ export function renderGive(s: State) {
 					select<Msg>({
 						placeholder:
 							parts === 1
-								? "Choose a rank"
-								: `Choose a rank (${from + 1} to ${from + ranks.length})`,
+								? t.chooseRank
+								: t.chooseRankFrom(
+										from + 1,
+										from + ranks.length,
+									),
 						options: ranks.map((r) => ({
-							label: r.label,
+							label: userPlain(r.label),
 							value: r.role,
 							...(r.emoji ? { emoji: r.emoji } : {}),
-							...(r.has
-								? { description: "They have it already" }
-								: {}),
+							...(r.has ? { description: t.hasIt } : {}),
 						})),
 						on: { t: "pick", part, values: [] },
 					}),
@@ -150,29 +164,21 @@ export function renderGive(s: State) {
 	}
 	const notes = [
 		...(s.ranks.length > MAX_IN_SELECTS
-			? [
-					`Only the first ${MAX_IN_SELECTS} ranks fit here: give the others with \`rank\`.`,
-				]
+			? [t.onlyFirst(MAX_IN_SELECTS)]
 			: []),
-		...s.also,
-		...(s.ranks.some((r) => r.has)
-			? ["Greyed out: they have it already."]
-			: []),
+		...s.also.map(userMarkdown),
+		...(s.ranks.some((r) => r.has) ? [t.greyedOut] : []),
 	];
 	return layout<Msg>([
 		container<Msg>({}, [
-			textBlock(
-				raw(
-					`Give <@${s.member}> a rank for their message:\n${s.snippet}${notes.length ? `\n-# ${notes.join(" · ")}` : ""}`,
-				),
-			),
+			textBlock(t.pick(member, userMarkdown(s.snippet), notes)),
 			...rows,
 		]),
 		...(s.timed
 			? [
 					row<Msg>(
 						button({
-							label: "Type their time",
+							label: t.typeTime,
 							emoji: "⏱️",
 							on: { t: "time" },
 						}),
@@ -182,17 +188,20 @@ export function renderGive(s: State) {
 	]);
 }
 
-export function timeForm() {
+export function timeForm(t: Catalog) {
+	const form = t.quickrank.give.timeForm;
 	return modal<Msg>({
-		title: "Their time",
+		title: form.title,
 		keepDraft: false,
 		items: [
 			labelled({
-				label: "Time",
-				description:
-					"Like 9:41 or 12m 5s: gives the timed rank it's under.",
+				label: form.label,
+				description: form.description,
 				key: "time",
-				input: textInput({ placeholder: "9:41", maxLength: 20 }),
+				input: textInput({
+					placeholder: fixedText("9:41"),
+					maxLength: 20,
+				}),
 			}),
 		],
 		on: { t: "time" },

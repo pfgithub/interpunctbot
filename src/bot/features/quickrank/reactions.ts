@@ -6,10 +6,8 @@
 import {
 	canManageRole,
 	emoji,
-	markup,
 	mention,
 	message,
-	raw,
 	roleDisplay,
 	type ReactionCtx,
 	type ReactionPayload,
@@ -198,13 +196,20 @@ async function giveConfirmed(
 ): Promise<Text | undefined> {
 	const guildId = ctx.guild.id;
 	const { ranker } = opts;
+	// said in the channel, so in the server's words
+	const t = ctx.guildT;
+	const said = t.quickrank.reactions;
 	/** An answer to the ranker: why nothing was given. */
 	const toRanker = (text: Text) =>
-		markup`${mention({ user: ranker.id, ping: true })}, ${text}`;
+		said.toRanker(mention({ user: ranker.id, ping: true }), text);
+	// the app emoji's markup and the role as the server shows it: markdown without words
+	const errorIcon = new Text(emoji("error"));
 	const target = opts.target;
 	const member = await ctx.discord.member(guildId, target.member);
 	if (!member)
-		return toRanker(raw(`<@${target.member}> isn't on the server.`));
+		return toRanker(
+			said.notOnServer(mention({ user: target.member, ping: false })),
+		);
 	const ranked = rolesToGive(
 		ctx,
 		guildId,
@@ -220,40 +225,31 @@ async function giveConfirmed(
 		},
 	};
 	for (const role of ranked) {
-		if (role.deleted)
-			return toRanker(
-				raw(
-					`${emoji("error")} One of the roles that rank gives was deleted.`,
-				),
-			);
+		if (role.deleted) return toRanker(said.roleDeleted(errorIcon));
 		if (role.has) continue;
-		const shown = roleDisplay(ctx.guilds, guildId, role.id);
+		const shown = new Text(roleDisplay(ctx.guilds, guildId, role.id));
 		// one line in the channel, saying which refusal it is
 		const theirs = ranker.isManager
 			? true
 			: canManageRole(asRanker, role.id, "runner");
 		if (theirs !== true)
 			return toRanker(
-				raw(
-					theirs === "permission"
-						? `${emoji("error")} You need the **Manage Roles** permission to give ${shown}.`
-						: `${emoji("error")} ${shown} is above your highest role, so you can't give it.`,
-				),
+				theirs === "permission"
+					? said.youNeedManageRoles(errorIcon, shown)
+					: said.aboveYours(errorIcon, shown),
 			);
 		const bot = canManageRole(asRanker, role.id, "bot");
 		if (bot !== true)
 			return toRanker(
-				raw(
-					bot === "permission"
-						? `${emoji("error")} I need the **Manage Roles** permission to give ${shown}.`
-						: `${emoji("error")} ${shown} is above my highest role: move my role above it to let me give it.`,
-				),
+				bot === "permission"
+					? said.iNeedManageRoles(errorIcon, shown)
+					: said.aboveMine(errorIcon, shown),
 			);
 	}
 	const roles = splitByHas(ranked);
 	if (!roles.give.length)
 		return toRanker(
-			hasRanks(target.member, hadAlready(roles.has, opts.roleIds)),
+			hasRanks(t, target.member, hadAlready(roles.has, opts.roleIds)),
 		);
 	await giveRoles(ctx, guildId, member, roles.give, {
 		id: ranker.id,
@@ -267,7 +263,7 @@ async function giveConfirmed(
 	await announce(
 		ctx,
 		target,
-		gotRanks({
+		gotRanks(t, {
 			member: target.member,
 			roles: highestIds(roles.give),
 			giver: ranker.id,
