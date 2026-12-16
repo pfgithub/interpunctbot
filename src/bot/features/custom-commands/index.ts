@@ -11,12 +11,13 @@ import {
 } from "./message-menu";
 import { commands } from "./commands";
 import { docsPages } from "./docs";
-import { savedRepliesCommand, repliesPanel } from "./panel";
+import { savedRepliesCommand, repliesPanel, repliesArea } from "./panel";
 import { runCustomCommand } from "./run";
 import { customCommandsSetup } from "./storage";
 
 export const customCommands: Feature = {
 	name: "customCommands",
+	settingsArea: repliesArea,
 	// /command is the panel; the other commands are text only
 	commands: [savedRepliesCommand, ...commands],
 	routes: [saveRoute, answerRoute],

@@ -6,8 +6,9 @@
 
 import { ChannelType } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
-import { backToSettings } from "../settings/back";
+import { openSettings } from "../settings";
 import {
+	type SettingsArea,
 	arg,
 	boxValue,
 	button,
@@ -214,8 +215,7 @@ export const pinbottomPanel = element<State, PanelPress, InServer>({
 	},
 	render,
 	async update(state, msg, ctx) {
-		if (msg.t === "settings")
-			return { response: await backToSettings(ctx) };
+		if (msg.t === "settings") return { response: await openSettings(ctx) };
 		const guildId = ctx.guild.id;
 		const pin = msg.t === "add" ? undefined : state.pins[msg.i];
 		// an index this message doesn't list: the page as it is now
@@ -311,11 +311,23 @@ export const pinbottomCommand: Command = command({
 });
 
 /** /settings: the page, in place of the pressed message. */
-export async function pinbottomPage(ctx: GuildCtx): Promise<Response> {
+async function pinbottomPage(ctx: GuildCtx): Promise<Response> {
 	return pinbottomPanel.swapIn(ctx, await load(ctx.guild.id));
 }
 
-export async function pinbottomSummary(ctx: GuildCtx): Promise<string> {
+async function pinbottomSummary(ctx: GuildCtx): Promise<string> {
 	const n = (await loadAllPinbottoms(ctx.guild.id)).length;
 	return n ? `In ${n} ${plural(n, "channel")}` : "None yet.";
 }
+
+/** Its part of /settings. */
+export const pinbottomArea: SettingsArea = {
+	id: "pinbottom",
+	tag: "p",
+	icon: "📌",
+	name: "Kept at the bottom",
+	about: "A message posted again after each new message, so it's always the last.",
+	order: 50,
+	open: pinbottomPage,
+	summary: pinbottomSummary,
+};

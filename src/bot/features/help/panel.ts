@@ -42,7 +42,7 @@ import {
 	type Text,
 	manageServer,
 } from "../../framework";
-import { areaButton, areaSummary, isArea, type Area } from "../settings/home";
+import { areaButton } from "../settings";
 import { truncate } from "../../../lib/text";
 import {
 	HELP_CATEGORIES,
@@ -104,7 +104,8 @@ type Page =
 			k: "category";
 			id: string;
 			lines: Line[];
-			areas: Area[];
+			/** the settings areas of its topics, by id */
+			areas: string[];
 			hidden: number;
 	  }
 	| {
@@ -114,7 +115,8 @@ type Page =
 			head: string;
 			body: string;
 			state?: string;
-			area?: Area;
+			/** the id of the settings area it's about */
+			area?: string;
 			/** on the website: its address, and whether there's more there than here */
 			site?: { url: string; more: boolean };
 	  };
@@ -159,16 +161,17 @@ async function visibleTopics(
 	return { shown, hidden: c.topics.length - shown.length };
 }
 
-/** The settings area a page is about: its own, or its topic's in the catalog. */
-function areaOf(ctx: Ctx, path: string): Area | undefined {
+/** The id of the settings area a page is about: its own, or its topic's in the catalog. */
+function areaOf(ctx: Ctx, path: string): string | undefined {
 	const panel = ctx.docs.page(path)?.panel ?? topicOf(path)?.panel;
-	return panel !== undefined && isArea(panel) ? panel : undefined;
+	return panel !== undefined && ctx.features.settingsArea(panel)
+		? panel
+		: undefined;
 }
 
-async function stateOf(ctx: Ctx, area: Area | undefined, manage: boolean) {
-	return area && manage && inServer(ctx)
-		? await areaSummary(ctx, area)
-		: undefined;
+async function stateOf(ctx: Ctx, area: string | undefined, manage: boolean) {
+	if (!area || !manage || !inServer(ctx)) return undefined;
+	return await ctx.features.settingsArea(area)?.summary?.(ctx);
 }
 
 function topicOf(path: string): HelpTopic | undefined {
@@ -213,7 +216,7 @@ async function categoryPage(ctx: Ctx, c: HelpCategory): Promise<Page> {
 	const { shown, hidden } = await visibleTopics(ctx, c);
 	const manage = await canManage(ctx);
 	const lines: Line[] = [];
-	const areas: Area[] = [];
+	const areas: string[] = [];
 	for (const t of shown) {
 		const page = ctx.docs.page(t.path);
 		if (!page) continue;
@@ -294,28 +297,27 @@ const helpUrl = (anchor?: string) =>
 	docsUrl("/help") + (anchor ? "#" + anchor : "");
 
 /**
- * The page's content, in one container. `for: "share"` is what Share posts: without the
- * buttons that move around the help and without the settings' state.
+ * The page's content, in one container. `nav` makes the buttons that move between pages
+ * and open settings: the panel has them; a shared page has none (and no settings lines),
+ * so its blocks carry no messages.
  */
-/**
- * The page's blocks. `go` makes the buttons that move between pages: the panel has them;
- * a shared page has none (and no settings lines), so its blocks carry no messages.
- */
-function content<M>(s: HelpState, go?: Go<M>): Block<M> {
-	return container<M>({}, blocksOf(s.page, go));
+function content<M>(s: HelpState, nav?: Nav<M>): Block<M> {
+	return container<M>({}, blocksOf(s.page, nav));
 }
 
 /** A button to the page at `at`. */
 type Go<M> = (label: string, at: string) => Button<M>;
+/** The panel's buttons: to another page, and to a settings area's page (by its id). */
+type Nav<M> = { go: Go<M>; open: (area: string) => Button<M> | undefined };
 
-function blocksOf<M>(p: Page, go: Go<M> | undefined): InnerBlock<M>[] {
+function blocksOf<M>(p: Page, nav: Nav<M> | undefined): InnerBlock<M>[] {
 	switch (p.k) {
 		case "home":
-			return homeBlocks(p, go);
+			return homeBlocks(p, nav?.go);
 		case "category":
-			return categoryBlocks(p, go);
+			return categoryBlocks(p, nav);
 		case "page":
-			return topicBlocks(p, go);
+			return topicBlocks(p, nav);
 	}
 }
 
@@ -350,8 +352,9 @@ function homeBlocks<M>(
 
 function categoryBlocks<M>(
 	p: PageOf<"category">,
-	go: Go<M> | undefined,
+	nav: Nav<M> | undefined,
 ): InnerBlock<M>[] {
+	const go = nav?.go;
 	const c = HELP_CATEGORIES.find((x) => x.id === p.id)!;
 	const blocks: InnerBlock<M>[] = [
 		section<M>(
@@ -369,16 +372,17 @@ function categoryBlocks<M>(
 			go ? section<M>(text, go("Details", l.path)) : textBlock(text),
 		);
 	}
-	if (go && p.areas.length)
-		blocks.push(row<M>(...p.areas.slice(0, 5).map(areaButton)));
+	const open = p.areas.flatMap((a) => nav?.open(a) ?? []);
+	if (open.length) blocks.push(row<M>(...open.slice(0, 5)));
 	if (p.hidden) blocks.push(textBlock(raw(HIDDEN_NOTE)));
 	return blocks;
 }
 
 function topicBlocks<M>(
 	p: PageOf<"page">,
-	go: Go<M> | undefined,
+	nav: Nav<M> | undefined,
 ): InnerBlock<M>[] {
+	const go = nav?.go;
 	const head = raw(p.head + stateLine(p.state, !go));
 	const site =
 		p.site &&
@@ -390,14 +394,19 @@ function topicBlocks<M>(
 		site ? section<M>(head, site) : textBlock(head),
 	];
 	if (p.body) blocks.push(textBlock(raw(p.body)));
-	if (p.area && go) blocks.push(row<M>(areaButton(p.area)));
+	const open = p.area === undefined ? undefined : nav?.open(p.area);
+	if (open) blocks.push(row<M>(open));
 	return blocks;
 }
 
-function render(s: HelpState): Layout<HelpMsg> {
+function render(s: HelpState, ctx: Ctx): Layout<HelpMsg> {
 	const up = parentOf(s.at);
+	const open = (id: string) => {
+		const area = ctx.features.settingsArea(id);
+		return area && areaButton(area);
+	};
 	return layout<HelpMsg>([
-		content(s, goTo),
+		content(s, { go: goTo, open }),
 		row<HelpMsg>(
 			select<HelpMsg>({
 				placeholder: "Jump to a topic",

@@ -10,10 +10,11 @@
 // Giving a rank is in give.ts (Apps → interpunct on the member's message) and reactions.ts.
 
 import { humanList, plural } from "../../../lib/text";
-import { backToSettings } from "../settings/back";
+import { openSettings } from "../settings";
 import { durationFormat } from "../../../lib/duration-format";
 import { isPrototypeKey } from "../../../lib/safekeys";
 import {
+	type SettingsArea,
 	ACCENT,
 	button,
 	canManageRole,
@@ -849,7 +850,7 @@ export const quickrankPanel = element<State, PanelPress, InServer>({
 		const d = draftOf(state);
 		switch (msg.t) {
 			case "settings":
-				return { response: await backToSettings(ctx) };
+				return { response: await openSettings(ctx) };
 			case "many":
 				return await addMany(ctx, state, ctx.input?.roles() ?? []);
 			case "new":
@@ -903,11 +904,11 @@ export const quickrankCommand: Command = command({
 });
 
 /** /settings: the ranks page, in place of the pressed message. */
-export async function quickrankPage(ctx: GuildCtx): Promise<Response> {
+async function quickrankPage(ctx: GuildCtx): Promise<Response> {
 	return quickrankPanel.swapIn(ctx, await loadPanelState(ctx));
 }
 
-export async function quickrankSummary(ctx: GuildCtx): Promise<string> {
+async function quickrankSummary(ctx: GuildCtx): Promise<string> {
 	const guildId = ctx.guild.id;
 	const count = ranksOf(
 		ctx.guilds,
@@ -916,3 +917,15 @@ export async function quickrankSummary(ctx: GuildCtx): Promise<string> {
 	).length;
 	return count ? `${count} ${plural(count, "rank")}` : "No ranks yet.";
 }
+
+/** Its part of /settings. */
+export const quickrankArea: SettingsArea = {
+	id: "quickrank",
+	tag: "q",
+	icon: "⭐",
+	name: "Ranks",
+	about: "Roles moderators give with a reaction or from the menu.",
+	order: 30,
+	open: quickrankPage,
+	summary: quickrankSummary,
+};

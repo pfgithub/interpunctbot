@@ -12,9 +12,10 @@
 // Edit message (Apps → interpunct) on a posted welcome or goodbye message opens the same
 // form, and changes that message too.
 
-import { backToSettings } from "../settings/back";
+import { openSettings } from "../settings";
 import { ChannelType } from "discord-api-types/v10";
 import {
+	type SettingsArea,
 	ACCENT,
 	button,
 	cantPostIn,
@@ -240,8 +241,7 @@ export const messagesPanel = element<State, PanelPress, InServer>({
 			),
 		]),
 	async update(state, msg, ctx) {
-		if (msg.t === "settings")
-			return { response: await backToSettings(ctx) };
+		if (msg.t === "settings") return { response: await openSettings(ctx) };
 		const guildId = ctx.guild.id;
 		const s = state[msg.w];
 		switch (msg.t) {
@@ -568,13 +568,25 @@ async function sides(ctx: GuildCtx): Promise<State> {
 }
 
 /** /settings: the welcome and goodbye page, in place of the pressed message. */
-export async function welcomePage(ctx: GuildCtx): Promise<Response> {
+async function welcomePage(ctx: GuildCtx): Promise<Response> {
 	return messagesPanel.swapIn(ctx, await sides(ctx));
 }
 
-export async function welcomeSummary(ctx: GuildCtx): Promise<string> {
+async function welcomeSummary(ctx: GuildCtx): Promise<string> {
 	const s = await sides(ctx);
 	const one = (w: Which) =>
 		`${WORDS[w].title}: ${isOn(s[w]) ? `<#${s[w].channel}>` : "off"}`;
 	return `${one("welcome")} · ${one("goodbye")}`;
 }
+
+/** Its part of /settings. */
+export const welcomeArea: SettingsArea = {
+	id: "welcome",
+	tag: "w",
+	icon: "👋",
+	name: "Welcome and goodbye",
+	about: "Messages when someone joins or leaves.",
+	order: 10,
+	open: welcomePage,
+	summary: welcomeSummary,
+};

@@ -2,18 +2,17 @@
 // category lists its topics (a docs page each, with its title and summary), and the
 // website's help page lists the same categories (helpHomePage below), so Discord and the
 // website can't list different topics. The drift check (src/bot/site/drift.ts) checks every
-// path and command here exists.
+// path, command and settings area here exists.
 
 import { docsPage, type RunnerPerm } from "../../framework";
-import type { Area } from "../settings/home";
 
 export type HelpTopic = {
 	/** its docs page */
 	path: string;
 	/** what help calls it, when it's a command's page (titled with the command's name) */
 	title?: string;
-	/** the settings area it's about, when its page doesn't say (a command's page) */
-	panel?: Area;
+	/** the id of the settings area it's about, when its page doesn't say (a command's page) */
+	panel?: string;
 	/** the slash command it's used through, shown as a clickable mention ("ticket") */
 	command?: string;
 	/**

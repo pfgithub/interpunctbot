@@ -13,10 +13,11 @@
 // them, and choosing staff lets them see the category.
 
 import { keysOf } from "../../../lib/safekeys";
-import { backToSettings } from "../settings/back";
+import { openSettings } from "../settings";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/duration-format";
 import {
+	type SettingsArea,
 	ACCENT,
 	asksSkipped,
 	boxValue,
@@ -854,7 +855,7 @@ export const ticketPanel = element<State, PanelPress, InServer>({
 	async update(state, msg, ctx) {
 		switch (msg.t) {
 			case "settings":
-				return { response: await backToSettings(ctx) };
+				return { response: await openSettings(ctx) };
 			case "make":
 				return await makeChannel(ctx, state, msg.what);
 			case "fix":
@@ -895,11 +896,24 @@ export const ticketCommand: Command = command({
 });
 
 /** /settings: the tickets page, in place of the pressed message. */
-export async function ticketsPage(ctx: GuildCtx): Promise<Response> {
+async function ticketsPage(ctx: GuildCtx): Promise<Response> {
 	return ticketPanel.swapIn(ctx, await loadTicketConfig(ctx.guild.id));
 }
 
-export async function ticketsSummary(ctx: GuildCtx): Promise<string> {
+async function ticketsSummary(ctx: GuildCtx): Promise<string> {
 	const config = await loadTicketConfig(ctx.guild.id);
 	return config.category ? `On, in <#${config.category}>` : "Off";
 }
+
+/** Its part of /settings. */
+export const ticketsArea: SettingsArea = {
+	id: "tickets",
+	tag: "t",
+	icon: "🎫",
+	name: "Tickets",
+	about: "Private channels for members to talk to staff.",
+	order: 20,
+	open: ticketsPage,
+	summary: ticketsSummary,
+	requires: MANAGES_TICKETS,
+};

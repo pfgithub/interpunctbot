@@ -6,10 +6,12 @@ import { parseFlow, type Step, type World } from "../../demo/flow/format";
 import { runFlow, type FlowSession } from "../../demo/flow/runner";
 import type { BotProcess } from "./start-bot";
 import type { FakeDiscord } from "./fake-discord";
-import { SETTINGS_AREAS } from "../../src/bot/features/settings/home";
 
-/** General's → on /settings' first page: each area has one, in SETTINGS_AREAS' order. */
-const GENERAL_BUTTON = SETTINGS_AREAS.findIndex((a) => a.id === "general") + 1;
+/**
+ * General's → on /settings' first page: each of the nine areas has one, in their order
+ * (SettingsArea.order), and General's is the last.
+ */
+const GENERAL_BUTTON = 9;
 
 /** /settings, then General's →. */
 export const OPEN_GENERAL: Step[] = [

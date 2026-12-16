@@ -11,7 +11,8 @@
 import { keysOf } from "../../../lib/safekeys";
 import {
 	button,
-	callOf,
+	inactive,
+	nameCommand,
 	checkRequires,
 	command,
 	container,
@@ -34,7 +35,7 @@ import {
 	type Command,
 	type GuildCtx,
 	type InServer,
-	type Requires,
+	type SettingsArea,
 	type Audience,
 	type Response,
 	code,
@@ -42,19 +43,6 @@ import {
 	typedCommand,
 } from "../../framework";
 import { globalConfig } from "../../../config";
-import { autobanPage, autobanSummary } from "../autoban/panel";
-import { autodeletePage, autodeleteSummary } from "../autodelete/panel";
-import { repliesPage, repliesSummary } from "../custom-commands/panel";
-import { roleButtonsPage } from "../panels/builder";
-import { pinbottomPage, pinbottomSummary } from "../pinbottom/panel";
-import {
-	quickrankCommand,
-	quickrankPage,
-	quickrankSummary,
-} from "../quickrank/panel";
-import { MANAGES_TICKETS } from "../tickets/manages-tickets";
-import { ticketsPage, ticketsSummary } from "../tickets/panel";
-import { welcomePage, welcomeSummary } from "../welcome/panel";
 import {
 	saveCommandErrorsAudience,
 	saveFunEnabled,
@@ -62,119 +50,20 @@ import {
 	saveUnknownCommandsAudience,
 } from "./storage";
 
-type AreaDef = {
-	id: string;
-	/** the area in custom_ids */
-	tag: string;
-	icon: string;
-	name: string;
-	/** what it's for, when the summary doesn't say */
-	about: string;
-	open: (ctx: GuildCtx) => Promise<Response>;
-	summary?: (ctx: GuildCtx) => Promise<string>;
-	/** besides manage_server */
-	requires?: Requires;
+/** The General area: the settings feature's own. */
+export const generalArea: SettingsArea = {
+	id: "general",
+	tag: "g",
+	icon: "⚙️",
+	name: "General",
+	about: "The prefix, who can change settings, error messages, fun.",
+	order: 90,
+	open: (ctx) => generalPage(ctx),
+	summary: (ctx) => generalSummary(ctx),
 };
 
-/** The areas, in the order the first page lists them. */
-const AREAS = [
-	{
-		id: "welcome",
-		tag: "w",
-		icon: "👋",
-		name: "Welcome and goodbye",
-		about: "Messages when someone joins or leaves.",
-		open: welcomePage,
-		summary: welcomeSummary,
-	},
-	{
-		id: "tickets",
-		tag: "t",
-		icon: "🎫",
-		name: "Tickets",
-		about: "Private channels for members to talk to staff.",
-		open: ticketsPage,
-		summary: ticketsSummary,
-		requires: MANAGES_TICKETS,
-	},
-	{
-		id: "quickrank",
-		tag: "q",
-		icon: "⭐",
-		name: "Ranks",
-		about: "Roles moderators give with a reaction or from the menu.",
-		open: quickrankPage,
-		summary: quickrankSummary,
-	},
-	{
-		id: "autodelete",
-		tag: "d",
-		icon: "🗑️",
-		name: "Autodelete",
-		about: "Delete messages a set time after they're sent.",
-		open: autodeletePage,
-		summary: autodeleteSummary,
-		requires: { guild: true, runner: ["manage_messages"] },
-	},
-	{
-		id: "pinbottom",
-		tag: "p",
-		icon: "📌",
-		name: "Kept at the bottom",
-		about: "A message posted again after each new message, so it's always the last.",
-		open: pinbottomPage,
-		summary: pinbottomSummary,
-	},
-	{
-		id: "autoban",
-		tag: "x",
-		icon: "🚫",
-		name: "Autoban",
-		about: "Ban anyone who joins with certain words in their name.",
-		open: autobanPage,
-		summary: autobanSummary,
-		requires: { guild: true, runner: ["ban_members"] },
-	},
-	{
-		id: "replies",
-		tag: "r",
-		icon: "💬",
-		name: "Saved replies",
-		about: "Answers anyone can type after the prefix.",
-		open: repliesPage,
-		summary: repliesSummary,
-	},
-	{
-		id: "rolebuttons",
-		tag: "b",
-		icon: "🔘",
-		name: "Role buttons",
-		about: "Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it.",
-		open: roleButtonsPage,
-	},
-	{
-		id: "general",
-		tag: "g",
-		icon: "⚙️",
-		name: "General",
-		about: "The prefix, who can change settings, error messages, fun.",
-		open: (ctx) => generalPage(ctx),
-		summary: generalSummary,
-	},
-] as const satisfies readonly AreaDef[];
-
-export type Area = (typeof AREAS)[number]["id"];
-
-/** The areas as AreaDefs with their ids: one type to iterate, with no casts. */
-const AREA_LIST: readonly (AreaDef & { id: Area })[] = AREAS;
-
-// an Area is one of AREAS' ids
-const areaDef = (id: Area) => AREA_LIST.find((a) => a.id === id)!;
-const areaOfTag = (tag: string | undefined): Area | undefined =>
-	AREA_LIST.find((a) => a.tag === tag)?.id;
-
 /** Why the presser can't open the area (besides Manage Server), if they can't. */
-async function areaDenial(d: AreaDef, ctx: GuildCtx) {
+async function areaDenial(d: SettingsArea, ctx: GuildCtx) {
 	if (!d.requires) return undefined;
 	const denied = await checkRequires(d.requires, ctx, {
 		ownerIds: globalConfig.owners,
@@ -185,25 +74,33 @@ async function areaDenial(d: AreaDef, ctx: GuildCtx) {
 		: undefined;
 }
 
+const areaOfTag = (ctx: GuildCtx, tag: string | undefined) =>
+	ctx.features.settingsAreas.find((a) => a.tag === tag);
+
 // ---------------------------------------------------------------- the first page
 
 type HomeState = {
-	lines: Partial<Record<Area, string>>;
-	/** /quickrank as the reader types it (callOf); older stored panels have none */
+	/** each area's summary, by its id */
+	lines: Partial<Record<string, string>>;
+	/** /quickrank as the reader types it (nameCommand); older stored panels have none */
 	example?: string;
 };
-type HomeMsg = { t: "open"; a: Area };
+/** `tag`: the area's (SettingsArea.tag) */
+type HomeMsg = { t: "open"; tag: string };
 
 async function homeState(ctx: GuildCtx): Promise<HomeState> {
 	const lines: HomeState["lines"] = {};
 	await Promise.all(
-		AREA_LIST.map(async (d) => {
+		ctx.features.settingsAreas.map(async (d) => {
 			if (d.summary) lines[d.id] = await d.summary(ctx);
 		}),
 	);
 	return {
 		lines,
-		example: (await callOf(ctx, quickrankCommand)).markdown,
+		// quickrank's area opens with /quickrank
+		example: (
+			await nameCommand(ctx, { slash: "quickrank", text: "quickrank" })
+		).markdown,
 	};
 }
 
@@ -212,11 +109,8 @@ export const settingsHome = element<HomeState, HomeMsg, InServer>({
 	home: (ctx) => homeState(ctx),
 	openedBy: { slash: "settings" },
 	requires: manageServer,
-	encode: (msg) => [areaDef(msg.a).tag],
-	decode([tag]) {
-		const a = areaOfTag(tag);
-		return a ? { t: "open", a } : undefined;
-	},
+	encode: (msg) => [msg.tag],
+	decode: ([tag]) => (tag === undefined ? undefined : { t: "open", tag }),
 	render: (state, ctx) =>
 		layout<HomeMsg>([
 			textBlock(
@@ -226,11 +120,12 @@ export const settingsHome = element<HomeState, HomeMsg, InServer>({
 			),
 			container<HomeMsg>(
 				{},
-				AREA_LIST.flatMap((d) => {
-					const a = d.id;
-					const line = state.lines[a];
+				ctx.features.settingsAreas.flatMap((d) => {
+					const line = Object.hasOwn(state.lines, d.id)
+						? state.lines[d.id]
+						: undefined;
 					return [
-						...(a === "general" ? [separator()] : []),
+						...(d === generalArea ? [separator()] : []),
 						section<HomeMsg>(
 							[
 								raw(
@@ -239,7 +134,7 @@ export const settingsHome = element<HomeState, HomeMsg, InServer>({
 							],
 							button({
 								label: "→",
-								on: { t: "open", a },
+								on: { t: "open", tag: d.tag },
 							}),
 						),
 					];
@@ -247,20 +142,11 @@ export const settingsHome = element<HomeState, HomeMsg, InServer>({
 			),
 		]),
 	async update(_state, msg, ctx) {
-		const d = areaDef(msg.a);
+		const d = areaOfTag(ctx, msg.tag);
+		if (!d) return { response: inactive() };
 		return { response: (await areaDenial(d, ctx)) ?? (await d.open(ctx)) };
 	},
 });
-
-/** Each area's id and name, for the website's "In Discord: /settings → Tickets" lines. */
-export const SETTINGS_AREAS: readonly { id: Area; name: string }[] = AREAS.map(
-	({ id, name }) => ({ id, name }),
-);
-
-/** Whether `id` names a settings area (a help entry's `panel`). */
-export function isArea(id: string): id is Area {
-	return AREAS.some((a) => a.id === id);
-}
 
 /**
  * An area's page as its own private message, from a button on another message (help's
@@ -269,12 +155,11 @@ export function isArea(id: string): id is Area {
 export const openAreaButton = route({
 	prefix: "SETTINGS_AREA",
 	requires: manageServer,
-	parse([tag]) {
-		const a = areaOfTag(tag);
-		return a ? { a } : undefined;
-	},
-	async handle(ctx, { a }): Promise<Response> {
-		const d = areaDef(a);
+	parse: ([tag]) => (tag === undefined ? undefined : { tag }),
+	async handle(ctx, { tag }): Promise<Response> {
+		const d = areaOfTag(ctx, tag);
+		// a tag no area has: as a button that's no longer active
+		if (!d) return inactive();
 		const denied = await areaDenial(d, ctx);
 		if (denied) return denied;
 		const page = await d.open(ctx);
@@ -285,17 +170,8 @@ export const openAreaButton = route({
 	},
 });
 
-/** Where an area stands on this server ("On, in #tickets"), when it says. */
-export async function areaSummary(
-	ctx: GuildCtx,
-	area: Area,
-): Promise<string | undefined> {
-	return await areaDef(area).summary?.(ctx);
-}
-
 /** The button that opens an area's page: "Open Tickets". */
-export function areaButton(area: Area): Button<never> {
-	const d = areaDef(area);
+export function areaButton(d: SettingsArea): Button<never> {
 	return button({
 		label: "Open " + d.name,
 		emoji: d.icon,
@@ -304,7 +180,7 @@ export function areaButton(area: Area): Button<never> {
 	});
 }
 
-/** The first page in place of the pressed message: every page's "‹ All settings" (back.ts). */
+/** The first page in place of the pressed message: every area page's "‹ All settings". */
 export async function openSettings(ctx: GuildCtx): Promise<Response> {
 	return settingsHome.swapIn(ctx, await homeState(ctx));
 }

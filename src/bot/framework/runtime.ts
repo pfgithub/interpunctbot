@@ -153,7 +153,7 @@ function createDocs(registry: FeatureRegistry): DocsRegistry {
 		.map(docsCommand);
 	for (const cmd of commands)
 		if (cmd.page) pages.push(helpPage(cmd.page, cmd.name));
-	const docs = new DocsRegistry(pages, commands);
+	const docs = new DocsRegistry(pages, commands, registry.settingsAreas);
 	// a docs mistake stops the bot at startup, except in production
 	if (!env.production) docs.check();
 	return docs;

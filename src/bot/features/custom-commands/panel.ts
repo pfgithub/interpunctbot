@@ -3,8 +3,9 @@
 // design code); an empty text deletes it. Quote lists and panel commands are listed by name;
 // their own commands manage them.
 
-import { backToSettings } from "../settings/back";
+import { openSettings } from "../settings";
 import {
+	type SettingsArea,
 	callMarkdown,
 	boxValue,
 	button,
@@ -221,8 +222,7 @@ export const repliesPanel = element<State, Msg, InServer>({
 	},
 	render,
 	async update(state, msg, ctx) {
-		if (msg.t === "settings")
-			return { response: await backToSettings(ctx) };
+		if (msg.t === "settings") return { response: await openSettings(ctx) };
 		const guildId = ctx.guild.id;
 		const entry = msg.t === "edit" ? state.entries[msg.i] : undefined;
 		if (msg.t === "edit" && entry?.type !== "reply")
@@ -266,13 +266,25 @@ export const savedRepliesCommand: Command = command({
 });
 
 /** /settings: the saved replies page, in place of the pressed message. */
-export async function repliesPage(ctx: GuildCtx): Promise<Response> {
+async function repliesPage(ctx: GuildCtx): Promise<Response> {
 	return repliesPanel.swapIn(ctx, await load(ctx));
 }
 
-export async function repliesSummary(ctx: GuildCtx): Promise<string> {
+async function repliesSummary(ctx: GuildCtx): Promise<string> {
 	const n = Object.values(await loadCustomCommands(ctx.guild.id)).filter(
 		(c) => c.type === "reply",
 	).length;
 	return n ? `${n} ${plural(n, "reply", "replies")}` : "None yet.";
 }
+
+/** Its part of /settings. */
+export const repliesArea: SettingsArea = {
+	id: "replies",
+	tag: "r",
+	icon: "💬",
+	name: "Saved replies",
+	about: "Answers anyone can type after the prefix.",
+	order: 70,
+	open: repliesPage,
+	summary: repliesSummary,
+};

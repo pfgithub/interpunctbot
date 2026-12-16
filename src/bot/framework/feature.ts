@@ -15,6 +15,7 @@ import type { Ctx, FetchedMessage, GuildCtx } from "./context";
 import type { Text } from "./markup";
 import type { Response } from "./response";
 import type { ErrorPageText } from "./docs/registry";
+import { settingsAreasOf, type SettingsArea } from "./settings-area";
 
 /**
  * A docs page that isn't a command's (in docs markup, DG): a guide or topic page, or
@@ -35,8 +36,8 @@ export type DocsPage =
 			/** the rest: on the website only, where the panel's "More on the website" leads */
 			more?: string;
 			/**
-			 * the settings area it's about (src/bot/features/settings/home.ts): an Open button
-			 * in Discord, "In Discord: /settings → …" on the website
+			 * the id of the settings area it's about (settings-area.ts): an Open button in
+			 * Discord, "In Discord: /settings → …" on the website
 			 */
 			panel?: string;
 			/** not on the website, as a command with CommandText.hidden (src/bot/framework/docs/registry.ts) */
@@ -75,6 +76,8 @@ export type Feature = {
 	/** text commands that no command name matched (text.ts), in feature-list order */
 	textFallback?: TextFallback;
 	docsPages?: DocsPage[];
+	/** its part of /settings (settings-area.ts) */
+	settingsArea?: SettingsArea;
 	/** what it counts as set up in a server, for the product stats (db-stats.ts) */
 	setupCounts?: SetupCount[];
 	/** its part of /diagnose: where to get help with it, when it's set up in the server (ctx.features) */
@@ -113,6 +116,8 @@ export class FeatureRegistry {
 	readonly textFallbacks: TextFallback[] = [];
 	/** docs path → page */
 	readonly docsPages = new Map<string, DocsPage>();
+	/** the settings areas, in the hub's order */
+	readonly settingsAreas: readonly SettingsArea[];
 
 	constructor(features: readonly Feature[]) {
 		for (const f of features) {
@@ -147,6 +152,13 @@ export class FeatureRegistry {
 			if (f.textFallback) this.textFallbacks.push(f.textFallback);
 			for (const p of f.docsPages ?? [])
 				add(this.docsPages, p.path, p, "docs pages");
+		}
+		this.settingsAreas = settingsAreasOf(features);
+		const areaIds = new Map<string, SettingsArea>();
+		const areaTags = new Map<string, SettingsArea>();
+		for (const a of this.settingsAreas) {
+			add(areaIds, a.id, a, "settings areas");
+			add(areaTags, a.tag, a, "settings area tags");
 		}
 		for (const path of this.slash.keys()) {
 			const words = path.split(" ");

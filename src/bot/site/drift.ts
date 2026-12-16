@@ -20,8 +20,7 @@ import type { DocsRegistry } from "../framework/docs/registry";
 import type { SlashCommandList } from "../slash-commands";
 import { slashLeaves } from "./slash-leaves";
 import { appPath } from "../../paths";
-import { isArea } from "../features/settings/home";
-import { HELP_CATEGORIES } from "../features/help/catalog";
+import { HELP_CATEGORIES } from "../features/help";
 
 /**
  * The most a page's short part may take in Discord, rendered: Discord allows 4000
@@ -95,7 +94,10 @@ export function helpDrift(
 			problems.push(
 				`${docsPath}: its short part takes ${length} characters in Discord, more than ${SHORT_LIMIT} (move the rest to "more", the website's part)`,
 			);
-		if (page.panel !== undefined && !isArea(page.panel))
+		if (
+			page.panel !== undefined &&
+			docs.settingsAreaName(page.panel) === undefined
+		)
 			problems.push(`${docsPath}: no settings area "${page.panel}"`);
 	}
 
@@ -120,6 +122,13 @@ export function helpDrift(
 		for (const t of c.topics) {
 			if (!docs.page(t.path))
 				problems.push(`help category ${c.id}: no page ${t.path}`);
+			if (
+				t.panel !== undefined &&
+				docs.settingsAreaName(t.panel) === undefined
+			)
+				problems.push(
+					`help category ${c.id}: ${t.path}'s settings area "${t.panel}" doesn't exist`,
+				);
 			if (t.command !== undefined && !slash.has(t.command))
 				problems.push(
 					`help category ${c.id}: ${t.path}'s command /${t.command} doesn't exist`,

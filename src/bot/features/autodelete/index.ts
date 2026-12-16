@@ -9,7 +9,7 @@ import type { TimedEvents } from "../../../jobs/timed-events";
 import type { UsageCounts } from "../../../observability/command-usage";
 import { applyAutodelete, cancelAutodeleteOnPin } from "./apply-rules";
 import { createPauseTracker } from "./pause";
-import { autodeletePanel, autodeleteCommand } from "./panel";
+import { autodeletePanel, autodeleteCommand, autodeleteArea } from "./panel";
 import { autopublishAdd } from "./autopublish";
 import { oldCommands } from "./commands";
 import { setautodeletelimit } from "./owner";
@@ -18,6 +18,7 @@ import { autodeleteSetup, loadRules } from "./storage";
 
 export const autodelete: Feature = {
 	name: "autodelete",
+	settingsArea: autodeleteArea,
 	commands: [
 		autodeleteCommand,
 		autopublishAdd,

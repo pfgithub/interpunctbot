@@ -12,7 +12,7 @@
 // some roles' members) open a page that can only delete them.
 
 import { hasPermissions } from "../../../lib/permissions";
-import { backToSettings } from "../settings/back";
+import { openSettings } from "../settings";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import type { AutodeleteRule } from "./storage";
 import { botCanDeleteIn } from "./apply-rules";
@@ -25,6 +25,7 @@ import {
 	whoText,
 } from "./format-rule";
 import {
+	type SettingsArea,
 	ACCENT,
 	button,
 	channelSelect,
@@ -921,7 +922,7 @@ export const autodeletePanel = element<State, Msg, InServer>({
 		const d = state.draft;
 		switch (msg.t) {
 			case "settings":
-				return { response: await backToSettings(ctx) };
+				return { response: await openSettings(ctx) };
 			case "filter":
 				return {
 					state: await reloaded(guildId, state, {
@@ -989,14 +990,27 @@ export async function openPanel(ctx: GuildCtx): Promise<Response> {
 }
 
 /** /settings: the autodelete page, in place of the pressed message. */
-export async function autodeletePage(ctx: GuildCtx): Promise<Response> {
+async function autodeletePage(ctx: GuildCtx): Promise<Response> {
 	return autodeletePanel.swapIn(ctx, {
 		rules: await loadRules(ctx.guild.id),
 		page: 0,
 	});
 }
 
-export async function autodeleteSummary(ctx: GuildCtx): Promise<string> {
+async function autodeleteSummary(ctx: GuildCtx): Promise<string> {
 	const n = (await loadRules(ctx.guild.id)).length;
 	return n ? `${n} ${plural(n, "rule")}` : "No rules yet.";
 }
+
+/** Its part of /settings. */
+export const autodeleteArea: SettingsArea = {
+	id: "autodelete",
+	tag: "d",
+	icon: "🗑️",
+	name: "Autodelete",
+	about: "Delete messages a set time after they're sent.",
+	order: 40,
+	open: autodeletePage,
+	summary: autodeleteSummary,
+	requires: { guild: true, runner: ["manage_messages"] },
+};

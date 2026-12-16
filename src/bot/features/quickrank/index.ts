@@ -4,7 +4,7 @@
 
 import { type Feature } from "../../framework";
 import { giveAction, givePanel } from "./give";
-import { quickrankCommand, quickrankPanel } from "./panel";
+import { quickrankCommand, quickrankPanel, quickrankArea } from "./panel";
 import { docsPages } from "./docs";
 import { rankCommand } from "./rank";
 import { createRankReactions } from "./reactions";
@@ -15,6 +15,7 @@ import { rankButton, rankPicker } from "./ticket-ranking";
 /** The quickrank feature, with its own reaction rankings in progress for this bot process. */
 export const quickrank = (): Feature => ({
 	name: "quickrank",
+	settingsArea: quickrankArea,
 	// the setup commands /quickrank replaces say where they went (text only)
 	commands: [rankCommand, quickrankCommand, ...movedQuickrankCommands],
 	routes: [rankButton, rankPicker],

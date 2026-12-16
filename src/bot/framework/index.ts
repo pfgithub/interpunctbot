@@ -43,7 +43,7 @@ export { hiddenDocs } from "./hidden-docs";
 export { code, loadCommandPrefix, nameCommand, typedCommand } from "./naming";
 export { usageFail } from "./usage-fail";
 export { callOf, type CallArgs } from "./naming";
-export { element, onlyFor } from "./elements";
+export { element, inactive, onlyFor } from "./elements";
 export type { Element, Update } from "./elements";
 export { UserError } from "./errors";
 // the markers and the internal-error texts, for the style samples (features/styles)
@@ -56,6 +56,12 @@ export {
 export { emoji, hasEmoji } from "./app-emojis";
 export { docsPage, errorPage } from "./feature";
 export type { DocsPage, Feature } from "./feature";
+export {
+	areaHeader,
+	areaHeading,
+	settingsBackRow,
+	type SettingsArea,
+} from "./settings-area";
 export type { Field, Input } from "./input";
 export {
 	ACCENT,

@@ -10,11 +10,13 @@ import {
 	memberMessageEditRoute,
 	messagesPanel,
 	messagesCommand,
+	welcomeArea,
 } from "./panel";
 import { memberMessagesSetup } from "./storage";
 
 export const welcome: Feature = {
 	name: "welcome",
+	settingsArea: welcomeArea,
 	commands: [...commands, messagesCommand],
 	elements: [messagesPanel],
 	routes: [memberMessageEditRoute],

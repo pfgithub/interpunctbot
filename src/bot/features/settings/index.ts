@@ -1,10 +1,12 @@
-// Settings: /settings, the panel for everything inter·punct is set up with (home.ts); the
-// notices of the old /set commands, which point to it; and its help page (docs.ts).
+// Settings: /settings, the panel for everything inter·punct is set up with (home.ts), which
+// lists the areas the features give (Feature.settingsArea); the notices of the old /set
+// commands, which point to it; and its help page (docs.ts).
 
 import type { Feature } from "../../framework";
 import { commands } from "./commands";
 import { configurationPage } from "./docs";
 import {
+	generalArea,
 	generalPanel,
 	openAreaButton,
 	settingsCommand,
@@ -19,4 +21,8 @@ export const settings: Feature = {
 	routes: [openAreaButton],
 	docsPages: [configurationPage],
 	setupCounts: [prefixSetup],
+	settingsArea: generalArea,
 };
+
+/** For the areas' pages ("‹ All settings") and help's Open buttons. */
+export { areaButton, openSettings } from "./home";

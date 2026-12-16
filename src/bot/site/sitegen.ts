@@ -124,7 +124,7 @@ function sitePages(
 			: // the panel /help sends, as recorded; the page's text without a recording
 				(ownGet(recordedSite.panels, docsPath) ??
 					site.toSite(page.body)) +
-				inDiscord(site, page.panel) +
+				inDiscord(site, docs, page.panel) +
 				moreSection(site, page.more);
 		// the page title is the frontmatter title; drop a leading duplicate heading
 		body = body.replace(/^\s*## [^\n]*\n/, "");

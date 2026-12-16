@@ -13,13 +13,14 @@ import { disableConfirmation } from "./disable";
 import { docsPages } from "./docs";
 import { createTicketMessageHook, onTicketReaction } from "./events";
 import { reopenButton } from "./reopen";
-import { ticketCommand, ticketPanel } from "./panel";
+import { ticketCommand, ticketPanel, ticketsArea } from "./panel";
 import { hasTicketSettings, ticketSetup } from "./storage";
 
 export { ticketOwner } from "./owner";
 
 export const tickets: Feature = {
 	name: "tickets",
+	settingsArea: ticketsArea,
 	// /ticket is the panel; the setup commands it replaces say where they went
 	commands: [ticketCommand, ...movedTicketCommands],
 	elements: [disableConfirmation, ticketPanel],

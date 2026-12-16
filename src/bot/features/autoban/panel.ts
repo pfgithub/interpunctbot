@@ -3,8 +3,9 @@
 // word per line). Says when the bot can't ban, so the list doesn't look like it works when
 // it doesn't. The old `autoban add`, `autoban list` and `autoban clear` say where to go.
 
-import { backToSettings } from "../settings/back";
+import { openSettings } from "../settings";
 import {
+	type SettingsArea,
 	button,
 	code,
 	command,
@@ -195,7 +196,7 @@ export const autobanPanel = element<State, Msg, InServer>({
 		const guildId = ctx.guild.id;
 		switch (msg.t) {
 			case "settings":
-				return { response: await backToSettings(ctx) };
+				return { response: await openSettings(ctx) };
 			case "page":
 				return { state: { ...state, page: msg.page } };
 			case "remove": {
@@ -258,11 +259,24 @@ export const movedCommands: Command[] = [
 ].map((name) => moved(name, IN_THE_PANEL));
 
 /** /settings: the page, in place of the pressed message. */
-export async function autobanPage(ctx: GuildCtx): Promise<Response> {
+async function autobanPage(ctx: GuildCtx): Promise<Response> {
 	return autobanPanel.swapIn(ctx, await loadState(ctx.guild.id));
 }
 
-export async function autobanSummary(ctx: GuildCtx): Promise<string> {
+async function autobanSummary(ctx: GuildCtx): Promise<string> {
 	const n = (await loadAutobanWords(ctx.guild.id)).length;
 	return n ? `${n} ${plural(n, "word")}` : "Off";
 }
+
+/** Its part of /settings. */
+export const autobanArea: SettingsArea = {
+	id: "autoban",
+	tag: "x",
+	icon: "🚫",
+	name: "Autoban",
+	about: "Ban anyone who joins with certain words in their name.",
+	order: 60,
+	open: autobanPage,
+	summary: autobanSummary,
+	requires: { guild: true, runner: ["ban_members"] },
+};

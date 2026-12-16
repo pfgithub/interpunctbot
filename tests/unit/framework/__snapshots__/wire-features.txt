@@ -24,24 +24,12 @@
     data: allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32832
       TextDisplay content="## inter·punct settings\n-# For Guild. Each one's own command opens it too, like `ip!quickrank`."
       Container
-        Section accessory={"type":2,"style":2,"custom_id":"#0#E|SETTINGS|zik0zk|0|w","label":"→"}
-          TextDisplay content="👋 **Welcome and goodbye**\n-# Welcome: off · Goodbye: off"
-        Section accessory={"type":2,"style":2,"custom_id":"#1#E|SETTINGS|zik0zk|0|t","label":"→"}
+        Section accessory={"type":2,"style":2,"custom_id":"#0#E|SETTINGS|zik0zk|0|t","label":"→"}
           TextDisplay content="🎫 **Tickets**\n-# Off"
-        Section accessory={"type":2,"style":2,"custom_id":"#2#E|SETTINGS|zik0zk|0|q","label":"→"}
-          TextDisplay content="⭐ **Ranks**\n-# No ranks yet."
-        Section accessory={"type":2,"style":2,"custom_id":"#3#E|SETTINGS|zik0zk|0|d","label":"→"}
-          TextDisplay content="🗑️ **Autodelete**\n-# No rules yet."
-        Section accessory={"type":2,"style":2,"custom_id":"#4#E|SETTINGS|zik0zk|0|p","label":"→"}
-          TextDisplay content="📌 **Kept at the bottom**\n-# None yet."
-        Section accessory={"type":2,"style":2,"custom_id":"#5#E|SETTINGS|zik0zk|0|x","label":"→"}
+        Section accessory={"type":2,"style":2,"custom_id":"#1#E|SETTINGS|zik0zk|0|x","label":"→"}
           TextDisplay content="🚫 **Autoban**\n-# Off"
-        Section accessory={"type":2,"style":2,"custom_id":"#6#E|SETTINGS|zik0zk|0|r","label":"→"}
-          TextDisplay content="💬 **Saved replies**\n-# None yet."
-        Section accessory={"type":2,"style":2,"custom_id":"#7#E|SETTINGS|zik0zk|0|b","label":"→"}
-          TextDisplay content="🔘 **Role buttons**\n-# Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it."
         Separator
-        Section accessory={"type":2,"style":2,"custom_id":"#8#E|SETTINGS|zik0zk|0|g","label":"→"}
+        Section accessory={"type":2,"style":2,"custom_id":"#2#E|SETTINGS|zik0zk|0|g","label":"→"}
           TextDisplay content="⚙️ **General**\n-# Prefix `ip!` · fun on"
 - "/settings (as a member)"
 -

@@ -29,6 +29,7 @@ import type { Input } from "./input";
 import type { Response } from "./response";
 import type { Text } from "./markup";
 import type { Feature } from "./feature";
+import { settingsAreasOf, type SettingsArea } from "./settings-area";
 import type { View } from "./view";
 import { ctxWithoutGuild, type ScheduleOpts, type TimedEvent } from "./timers";
 import type { UsageCounter } from "./usage";
@@ -455,6 +456,10 @@ type FeatureHooks = {
 	diagnostics(): Promise<Text[]>;
 	/** the first feature's own editor for `message` (welcome: a posted welcome), if one has it */
 	editorFor(message: FetchedMessage): Promise<Response | undefined>;
+	/** the features' settings areas, in /settings' order (settings-area.ts) */
+	readonly settingsAreas: readonly SettingsArea[];
+	/** the settings area with this id, if there is one */
+	settingsArea(id: string): SettingsArea | undefined;
 };
 
 export interface Runtime {
@@ -548,12 +553,24 @@ export function createCtx(
 	return ctx;
 }
 
+/** each feature list's settings areas, sorted once */
+const areaLists = new WeakMap<readonly Feature[], readonly SettingsArea[]>();
+function areasOf(features: readonly Feature[]): readonly SettingsArea[] {
+	let areas = areaLists.get(features);
+	if (!areas) areaLists.set(features, (areas = settingsAreasOf(features)));
+	return areas;
+}
+
 /** ctx.features over the features' hooks; `ctx` is the ctx they're asked with. */
 function featureHooks(
 	features: readonly Feature[],
 	ctx: () => Ctx,
 ): FeatureHooks {
 	return {
+		get settingsAreas() {
+			return areasOf(features);
+		},
+		settingsArea: (id) => areasOf(features).find((a) => a.id === id),
 		async diagnostics() {
 			const c = ctx();
 			if (!c.guild) return [];

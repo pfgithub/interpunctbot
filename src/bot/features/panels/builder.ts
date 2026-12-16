@@ -13,8 +13,9 @@
 import { humanList } from "../../../lib/text";
 import { keysOf } from "../../../lib/safekeys";
 import { logger } from "../../../observability/log";
-import { backToSettings } from "../settings/back";
+import { openSettings } from "../settings";
 import {
+	type SettingsArea,
 	canManageRole,
 	command,
 	type Command,
@@ -546,7 +547,7 @@ export const panelBuilder = element<State, BuilderMsg, InServer>({
 			case "done":
 				return { state: { ...plain, pick: undefined } };
 			case "settings":
-				return { response: await backToSettings(ctx) };
+				return { response: await openSettings(ctx) };
 			case "channel": {
 				const channel = ctx.input?.channels()[0];
 				return channel ? { state: { ...plain, channel } } : {};
@@ -612,6 +613,17 @@ export const panelCommand: Command = command({
 });
 
 /** /settings: a new role buttons message, in place of the pressed message. */
-export async function roleButtonsPage(ctx: GuildCtx): Promise<Response> {
+async function roleButtonsPage(ctx: GuildCtx): Promise<Response> {
 	return panelBuilder.swapIn(ctx, await stateOf(ctx, { settings: true }));
 }
+
+/** Its part of /settings. */
+export const roleButtonsArea: SettingsArea = {
+	id: "rolebuttons",
+	tag: "b",
+	icon: "🔘",
+	name: "Role buttons",
+	about: "Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it.",
+	order: 80,
+	open: roleButtonsPage,
+};

@@ -139,6 +139,11 @@ export class DocsRegistry {
 	constructor(
 		pages: readonly RegisteredPage[],
 		readonly commands: readonly DocsCommand[],
+		/** the settings areas a page can be about (RegisteredPage.panel), by id */
+		private readonly settingsAreas: readonly {
+			id: string;
+			name: string;
+		}[] = [],
 	) {
 		for (const page of pages) {
 			const p = page.path;
@@ -232,6 +237,11 @@ export class DocsRegistry {
 	/** Whether `text`'s leading words (`purge 5`) are a command's name. */
 	private namesCommand(text: string): boolean {
 		return longestLeadingWords(text, (w) => this.command(w)) !== undefined;
+	}
+
+	/** The name of the settings area with this id ("Tickets"), if there is one. */
+	settingsAreaName(id: string): string | undefined {
+		return this.settingsAreas.find((a) => a.id === id)?.name;
 	}
 
 	page(path: string): RegisteredPage | undefined {

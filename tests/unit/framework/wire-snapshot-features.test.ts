@@ -70,6 +70,8 @@ const ROLE = "40";
 
 async function setup() {
 	const log: unknown[] = [];
+	// /settings lists the settings areas of these features only
+	const features = [settings, autoban, tickets];
 	const guilds = fakeGuildState("100", [
 		guildPayload({
 			id: GUILD,
@@ -115,8 +117,9 @@ async function setup() {
 		schedule: async (...a) => {
 			log.push({ schedule: a });
 		},
+		features,
 	});
-	const fw = new Framework([settings, autoban, tickets], runtime);
+	const fw = new Framework(features, runtime);
 	const responder = () => ({
 		sendRaw: async (v: d.APIInteractionResponse) => {
 			log.push({ respond: v });
