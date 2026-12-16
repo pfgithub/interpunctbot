@@ -27,3 +27,4 @@ export const channels: Feature = {
 	routes: [answerRoute, undoRoute],
 	docsPages,
 };
+export { en as stringsEn } from "./strings.en";

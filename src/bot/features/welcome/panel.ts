@@ -181,7 +181,7 @@ export const messagesPanel = element<State, WelcomeMsg, InServer>({
 	},
 	render: (state, ctx) =>
 		layout<WelcomeMsg>([
-			settingsBackRow<WelcomeMsg>({ t: "settings" }),
+			settingsBackRow<WelcomeMsg>(ctx.t, { t: "settings" }),
 			...WHICH.map((w) => card(ctx, w, state[w])),
 			row<WelcomeMsg>(
 				...WHICH.map((w) =>

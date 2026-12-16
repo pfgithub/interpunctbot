@@ -111,3 +111,23 @@ export function mention(
 export function slashMention(path: string): Text {
 	return new Text(slashMentionMarkdown(path));
 }
+
+/** A channel mention (it notifies nobody). */
+export function channelMention(id: string): Text {
+	return new Text(`<#${id}>`);
+}
+
+/** Texts one after another with `separator` between them (no words: a line break, a space). */
+export function joinText(
+	texts: readonly Text[],
+	separator: "" | " " | "\n" | "\n\n",
+): Text {
+	let joined = new Text("");
+	texts.forEach((t, i) => {
+		joined = concatText(
+			i ? concatText(joined, new Text(separator)) : joined,
+			t,
+		);
+	});
+	return joined;
+}

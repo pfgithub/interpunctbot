@@ -403,7 +403,7 @@ function render(s: State, ctx: Ctx): Layout<Msg> {
 	const up = parentOf(s.at);
 	const open = (id: string) => {
 		const area = ctx.features.settingsArea(id);
-		return area && areaButton(area);
+		return area && areaButton(area, ctx.t);
 	};
 	return layout<Msg>([
 		content(s, { go: goTo, open }),

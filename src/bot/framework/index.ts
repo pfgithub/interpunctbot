@@ -33,7 +33,6 @@ export {
 	type Command,
 	type CommandDocs,
 	type Install,
-	type Localizations,
 } from "./command";
 export {
 	callMarkdown,
@@ -149,14 +148,30 @@ export {
 	type Upload,
 } from "./message";
 export {
+	channelMention,
+	concatText,
 	escapeMarkdown,
 	escapeNoPings,
+	joinText,
 	markup,
 	mention,
 	raw,
 	slashMention,
 	Text,
 } from "./markup";
+export {
+	fixedText,
+	localize,
+	userMarkdown,
+	userPlain,
+	userText,
+	type Catalog,
+	type Localized,
+	type LocalizedPlain,
+	type Plain,
+	type PlainLike,
+	type TextLike,
+} from "./i18n";
 export {
 	checkbox,
 	checkboxGroup,

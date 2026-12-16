@@ -28,6 +28,8 @@ export type BackgroundCtx = Pick<
 	| "cancelScheduled"
 	| "count"
 	| "now"
+	| "t"
+	| "guildT"
 > & {
 	readonly guild: NonNullable<Ctx["guild"]>;
 };
@@ -94,8 +96,13 @@ export function createBackgroundCtx(
 export function ctxWithoutGuild(
 	runtime: Runtime,
 	guildId: string | undefined,
+	/** the server's Discord locale, when the payload says it */
+	guildLocale?: string,
 ): Omit<BackgroundCtx, "guild"> {
+	const guildT = runtime.catalog(guildLocale);
 	return {
+		t: guildT,
+		guildT,
 		guilds: runtime.guilds,
 		discord: runtime.discord,
 		schedule: (event, payload, opts) =>

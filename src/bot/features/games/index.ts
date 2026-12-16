@@ -63,3 +63,4 @@ export function games(): Feature {
 		elementsPurged: countAbandoned,
 	};
 }
+export { en as stringsEn } from "./strings.en";

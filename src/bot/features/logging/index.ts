@@ -10,3 +10,4 @@ export const logging: Feature = {
 	commands,
 	docsPages,
 };
+export { en as stringsEn } from "./strings.en";

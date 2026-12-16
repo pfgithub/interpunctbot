@@ -69,3 +69,4 @@ export function fun({
 		docsPages,
 	};
 }
+export { en as stringsEn } from "./strings.en";

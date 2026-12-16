@@ -20,3 +20,4 @@ export const panels: Feature = {
 	messageActions: [editButtonsAction],
 	docsPages,
 };
+export { en as stringsEn } from "./strings.en";

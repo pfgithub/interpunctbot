@@ -36,3 +36,4 @@ export const msgtools: Feature = {
 		purgeFromHere,
 	],
 };
+export { en as stringsEn } from "./strings.en";

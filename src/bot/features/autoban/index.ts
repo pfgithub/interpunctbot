@@ -19,3 +19,4 @@ export const autoban: Feature = {
 	docsPages,
 	setupCounts: [autobanSetup],
 };
+export { en as stringsEn } from "./strings.en";

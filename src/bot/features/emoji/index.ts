@@ -11,3 +11,4 @@ export const emoji: Feature = {
 	elements: [emojiPanel],
 	docsPages,
 };
+export { en as stringsEn } from "./strings.en";

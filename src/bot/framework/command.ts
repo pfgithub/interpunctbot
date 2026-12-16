@@ -1,8 +1,7 @@
 // Commands. One definition gives the text command, the slash command, the docs page and
 // the usage counter's names; `run` serves both forms.
 
-import type * as d from "discord-api-types/v10";
-import type { CommandText } from "./docs/registry";
+import type { Localized, LocalizedPlain, PlainLike } from "./i18n";
 import { ArgError, resolveArgs, type AnyArg, type Arg } from "./args/core";
 import type { Ctx, CtxFor } from "./context";
 import type { Text } from "./markup";
@@ -21,15 +20,39 @@ type ArgValues<A extends Args> = {
  * it's shown as optional, or `hidden`. A string is the label.
  */
 type ArgDocs =
-	| string
+	| LocalizedPlain
 	| {
-			label?: string | readonly string[];
+			label?: LocalizedPlain | ArgLabels;
 			optional?: boolean;
 			hidden?: true;
 	  };
 
+/** several placeholders for one argument */
+type ArgLabels = Localized<readonly PlainLike[]> | readonly PlainLike[];
+
+/**
+ * What a command's docs say (src/bot/framework/docs/registry.ts CommandText), from the
+ * catalog: each text in the locale it's shown in.
+ */
+type CommandTextDef = {
+	description: LocalizedPlain;
+	extendedDescription?: LocalizedPlain;
+	/**
+	 * what a member types to use it, without the prefix, in docs markup ("purge 4"); what
+	 * the bot answers is shown by the example flows (demo/flows/examples/), recorded on the bot
+	 */
+	examples: Localized<readonly PlainLike[]> | readonly PlainLike[];
+	/**
+	 * Not on the website, in its search or in its lists: owner or debug commands.
+	 * `help` still shows the page in Discord, without a link.
+	 */
+	hidden?: true;
+	/** why the command has no example (for whoever builds the website, not users) */
+	noExamples?: string;
+};
+
 export type CommandDocs<A extends Args = Args> =
-	| (CommandText & {
+	| (CommandTextDef & {
 			/** default: /help/ and the name with / for spaces */
 			path?: string;
 			/**
@@ -41,14 +64,14 @@ export type CommandDocs<A extends Args = Args> =
 			 * The slash description, where `description` is over Discord's 100 characters
 			 * and would be cut off in the command list
 			 */
-			slashDescription?: string;
+			slashDescription?: LocalizedPlain;
 	  })
 	/**
 	 * No help page, only the slash description: for a slash-only command whose help is
 	 * another page (its text form's). Needs `text: false`; its argument errors give only
 	 * the reason (usageErrorText).
 	 */
-	| { page: false; description: string }
+	| { page: false; description: LocalizedPlain }
 	/** a notice (notice()): no help page, nothing to document */
 	| { notice: true };
 
@@ -58,7 +81,7 @@ export type CommandDocs<A extends Args = Args> =
  * (a removed command's notice, a hidden page with examples) writes `hidden: true` in its
  * own docs instead.
  */
-export const hiddenDocs = (path: string, description: string) => ({
+export const hiddenDocs = (path: string, description: LocalizedPlain) => ({
 	path,
 	description,
 	examples: [],
@@ -91,8 +114,6 @@ export type CommandDef<A extends Args, R extends Requires = Requires> = {
 	 * bot isn't, and in DMs; such a command runs there with `ctx.guild` undefined.
 	 */
 	install?: Install;
-	/** the slash command's name (its last word) and description in other languages */
-	localizations?: Localizations;
 	run(ctx: CtxFor<R>, args: ArgValues<A>): Response | Promise<Response>;
 };
 
@@ -102,14 +123,10 @@ export type Install = {
 	contexts: ("guild" | "botDm" | "privateChannel")[];
 };
 
-export type Localizations = {
-	[locale in d.Locale]?: { name?: string; description?: string };
-};
-
 export type Command = Required<
 	Pick<CommandDef<Args>, "name" | "docs" | "args" | "requires">
 > &
-	Pick<CommandDef<Args>, "install" | "localizations"> & {
+	Pick<CommandDef<Args>, "install"> & {
 		textNames: string[];
 		/** what the text command requires: `requires` unless `text.requires` says otherwise */
 		textRequires: Requires;
@@ -148,7 +165,6 @@ export function command<A extends Args, const R extends Requires = Requires>(
 		textIgnoresRest: (def.text && def.text.ignoreRest) ?? false,
 		slashPath,
 		...(def.install && { install: def.install }),
-		...(def.localizations && { localizations: def.localizations }),
 		// checkRequires has refused a ctx without a guild if `requires.guild`
 		run: (ctx, args) => def.run(ctx as CtxFor<R>, args as ArgValues<A>),
 	};
@@ -188,10 +204,8 @@ function checkArgs(
 			throw new Error(
 				`${def.name}: ${name} takes the rest, so it must be last`,
 			);
-		const optionalBefore = argList
-			.slice(0, i)
-			.some(([, b]) => !b.option().required);
-		if (optionalBefore && a.option().required)
+		const optionalBefore = argList.slice(0, i).some(([, b]) => b.optional);
+		if (optionalBefore && !a.optional)
 			throw new Error(
 				`${def.name}: ${name} comes after an optional argument`,
 			);
@@ -323,8 +337,11 @@ export async function runCommand<R extends ReadArgs>(
 }
 
 /** A description for a slash command group (`/<name> …`), which Discord requires. */
-export type SlashGroup = { slashGroup: string; description: string };
+export type SlashGroup = { slashGroup: string; description: LocalizedPlain };
 
-export function slashGroup(name: string, description: string): SlashGroup {
+export function slashGroup(
+	name: string,
+	description: LocalizedPlain,
+): SlashGroup {
 	return { slashGroup: name, description };
 }

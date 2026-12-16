@@ -26,3 +26,4 @@ export const welcome: Feature = {
 	setupCounts: [memberMessagesSetup],
 	messageEditor: memberMessageEditor,
 };
+export { en as stringsEn } from "./strings.en";

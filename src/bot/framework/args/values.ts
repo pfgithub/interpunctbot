@@ -1,6 +1,7 @@
 // Arguments that are plain values typed as words: a word, a name, the rest of the message,
 // one of a few words, a number, a duration.
 
+import { localize, type LocalizedPlain } from "../i18n";
 import * as d from "discord-api-types/v10";
 import { durationFromSlash, durationFromText } from "../duration";
 import { escapeNoPings } from "../markup";
@@ -13,12 +14,13 @@ import {
 	stringOption,
 	WORD,
 	type Arg,
+	type ArgDescription,
 	type Autocomplete,
 } from "./core";
 
 /** One word (the whole option value on slash). */
 export function word(opts: {
-	description: string;
+	description: ArgDescription;
 	/** suggestions while the slash option is typed (e.g. a rule id from the database) */
 	autocomplete?: Autocomplete;
 }): Arg<string> {
@@ -26,8 +28,8 @@ export function word(opts: {
 		kind: "word",
 		description: opts.description,
 		inGuild: false,
-		option: () => ({
-			...stringOption(opts.description)(),
+		option: (t) => ({
+			...stringOption(opts.description)(t),
 			autocomplete: opts.autocomplete !== undefined,
 		}),
 		autocomplete: opts.autocomplete,
@@ -43,7 +45,7 @@ export function word(opts: {
 
 /** The rest of the message: must be the last argument. */
 export function words(opts: {
-	description: string;
+	description: ArgDescription;
 	/** suggestions while the slash option is typed */
 	autocomplete?: Autocomplete;
 }): Arg<string> {
@@ -52,8 +54,8 @@ export function words(opts: {
 		takesRest: true,
 		description: opts.description,
 		inGuild: false,
-		option: () => ({
-			...stringOption(opts.description)(),
+		option: (t) => ({
+			...stringOption(opts.description)(t),
 			autocomplete: opts.autocomplete !== undefined,
 		}),
 		autocomplete: opts.autocomplete,
@@ -68,8 +70,8 @@ export function words(opts: {
  * is `<`, then `10m`).
  */
 export function oneOf<T extends string>(opts: {
-	description: string;
-	values: { readonly [value in T]: string };
+	description: ArgDescription;
+	values: { readonly [value in T]: LocalizedPlain };
 	noSpace?: true;
 }): Arg<T> {
 	const values = keysOf(opts.values);
@@ -87,10 +89,10 @@ export function oneOf<T extends string>(opts: {
 		kind: "enum",
 		description: opts.description,
 		inGuild: false,
-		option: () => ({
-			...stringOption(opts.description)(),
+		option: (t) => ({
+			...stringOption(opts.description)(t),
 			choices: values.map((value) => ({
-				name: opts.values[value],
+				name: localize(opts.values[value], t),
 				value,
 			})),
 		}),
@@ -122,18 +124,18 @@ export function oneOf<T extends string>(opts: {
  * reads any number, so the command can say what's wrong with it.
  */
 export function number(opts: {
-	description: string;
+	description: ArgDescription;
 	integer?: true;
 }): Arg<number> {
 	return {
 		kind: "number",
 		description: opts.description,
 		inGuild: false,
-		option: () => ({
+		option: (t) => ({
 			type: opts.integer
 				? d.ApplicationCommandOptionType.Integer
 				: d.ApplicationCommandOptionType.Number,
-			description: opts.description,
+			description: localize(opts.description, t),
 			required: true,
 		}),
 		fromSlash: (value) =>
@@ -151,7 +153,7 @@ export function number(opts: {
  * `autocomplete: false` (a slash option registered without them).
  */
 export function duration(opts: {
-	description: string;
+	description: ArgDescription;
 	autocomplete?: false;
 }): Arg<number> {
 	const suggest = opts.autocomplete !== false;
@@ -159,9 +161,9 @@ export function duration(opts: {
 		kind: "duration",
 		description: opts.description,
 		inGuild: false,
-		option: () => ({
+		option: (t) => ({
 			type: d.ApplicationCommandOptionType.String,
-			description: opts.description,
+			description: localize(opts.description, t),
 			required: true,
 			autocomplete: suggest,
 		}),

@@ -42,3 +42,4 @@ export const debug: Feature = {
 			),
 	},
 };
+export { en as stringsEn } from "./strings.en";

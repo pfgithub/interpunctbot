@@ -18,6 +18,7 @@ import type { Text } from "./markup";
 import type { Response } from "./response";
 import type { ErrorPageText } from "./docs/registry";
 import { settingsAreasOf, type SettingsArea } from "./settings-area";
+import { localize, type Catalog, type LocalizedPlain } from "./i18n";
 
 /**
  * A docs page that isn't a command's (in docs markup, DG): a guide or topic page, or
@@ -31,12 +32,12 @@ import { settingsAreasOf, type SettingsArea } from "./settings-area";
 export type DocsPage =
 	| {
 			path: string;
-			title: string;
-			summary: string;
+			title: LocalizedPlain;
+			summary: LocalizedPlain;
 			/** what /help shows in Discord, and the start of the website's page */
-			short: string;
+			short: LocalizedPlain;
 			/** the rest: on the website only, where the panel's "More on the website" leads */
-			more?: string;
+			more?: LocalizedPlain;
 			/**
 			 * the id of the settings area it's about (settings-area.ts): an Open button in
 			 * Discord, "In Discord: /settings → …" on the website
@@ -47,8 +48,41 @@ export type DocsPage =
 	  }
 	| {
 			path: string;
-			error: ErrorPageText;
+			error: ErrorPageDef;
 	  };
+
+/** An error page's text (docs/registry.ts ErrorPageText), from the catalog. */
+type ErrorPageDef = {
+	overview: LocalizedPlain;
+	detail: LocalizedPlain;
+	mainPath: string;
+};
+
+/** A topic page's text in `t`'s locale. */
+export function localizeTopicPage(
+	page: Exclude<DocsPage, { error: unknown }>,
+	t: Catalog,
+) {
+	return {
+		...page,
+		title: localize(page.title, t),
+		summary: localize(page.summary, t),
+		short: localize(page.short, t),
+		more: page.more === undefined ? undefined : localize(page.more, t),
+	};
+}
+
+/** An error page's text in `t`'s locale. */
+export function localizeErrorPage(
+	error: ErrorPageDef,
+	t: Catalog,
+): ErrorPageText {
+	return {
+		overview: localize(error.overview, t),
+		detail: localize(error.detail, t),
+		mainPath: error.mainPath,
+	};
+}
 
 /** A topic page: a guide or a feature's page, not a command's. */
 export function docsPage(
@@ -58,7 +92,7 @@ export function docsPage(
 }
 
 /** An error page: what an argument or permission error links to. */
-export function errorPage(path: string, error: ErrorPageText): DocsPage {
+export function errorPage(path: string, error: ErrorPageDef): DocsPage {
 	return { path, error };
 }
 
@@ -115,7 +149,7 @@ export class FeatureRegistry {
 	readonly text = new Map<string, Command>();
 	/** slash words joined by spaces → the command */
 	readonly slash = new Map<string, Command>();
-	readonly slashGroups = new Map<string, string>();
+	readonly slashGroups = new Map<string, LocalizedPlain>();
 	readonly elements = new Map<string, AnyElement>();
 	/** a retired element kind → where its job is done now */
 	readonly retiredElements = new Map<string, MovedTo>();

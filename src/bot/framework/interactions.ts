@@ -81,6 +81,8 @@ export async function handleInteraction(
 				input: read?.input,
 				messageId:
 					"message" in i && i.message ? i.message.id : undefined,
+				locale: "locale" in i ? i.locale : undefined,
+				guildLocale: i.guild_locale,
 			});
 			result = await run(
 				runtime,

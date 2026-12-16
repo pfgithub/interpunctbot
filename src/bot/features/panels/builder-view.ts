@@ -25,6 +25,7 @@ import {
 	select,
 	textBlock,
 	textInput,
+	type Ctx,
 } from "../../framework";
 import {
 	buttonStyle,
@@ -61,13 +62,13 @@ function previewButton(b: PanelButton, i: number, s: State) {
 	});
 }
 
-export function render(s: State) {
+export function render(s: State, ctx: Ctx) {
 	return s.pick !== undefined && s.buttons[s.pick]
 		? renderButton(s, s.pick)
-		: renderMessage(s);
+		: renderMessage(s, ctx);
 }
 
-function renderMessage(s: State) {
+function renderMessage(s: State, ctx: Ctx) {
 	const rows = [];
 	for (let i = 0; i < s.buttons.length; i += MAX_ROW_BUTTONS)
 		rows.push(
@@ -82,7 +83,9 @@ function renderMessage(s: State) {
 		? `Posted in <#${s.posted.channel}>: **Save** changes it there.`
 		: "Members press a role's button to get it, and again to take it off.";
 	return layout<BuilderMsg>([
-		...(s.settings ? [settingsBackRow<BuilderMsg>({ t: "settings" })] : []),
+		...(s.settings
+			? [settingsBackRow<BuilderMsg>(ctx.t, { t: "settings" })]
+			: []),
 		container<BuilderMsg>({ accent: s.posted ? ACCENT.on : undefined }, [
 			textBlock(
 				raw(

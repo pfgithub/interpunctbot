@@ -85,3 +85,4 @@ export function autodelete(deps: {
 		},
 	};
 }
+export { en as stringsEn } from "./strings.en";

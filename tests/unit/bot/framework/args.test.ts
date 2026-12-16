@@ -20,6 +20,8 @@ import {
 	asUserId,
 } from "../../helpers/ids";
 import { guildPayload, role } from "../../helpers/guild-payload";
+import { en } from "../../../../src/bot/catalogs";
+import { localize } from "../../../../src/bot/framework/i18n";
 
 const guilds = fakeGuildState("100", [
 	guildPayload({
@@ -155,7 +157,9 @@ describe("text arguments", () => {
 				return `${query} → ${found.value.name}`;
 			if (found.page === "/arg/role/not-found")
 				return `${query} → not found`;
-			const ids = [...(found.details ?? "").matchAll(/`(\d+)`/g)];
+			const ids = [
+				...localize(found.details ?? "", en).matchAll(/`(\d+)`/g),
+			];
 			return `${query} → several: ${ids.map((m) => nameOf(m[1]!)).join(", ")}`;
 		});
 		expect(results).toEqual([
@@ -315,7 +319,7 @@ describe("text arguments", () => {
 		expect((text(o, "") as ArgError).details).toBe(
 			"Expected always | never",
 		);
-		expect(o.option()).toEqual({
+		expect(o.option(en)).toEqual({
 			type: 3,
 			description: "",
 			required: true,
@@ -422,7 +426,7 @@ describe("text arguments", () => {
 		const opt = arg.optional(arg.word({ description: "" }));
 		expect(text(opt, " ")).toEqual({ value: undefined, rest: "" });
 		expect(text(opt, "w")).toEqual({ value: "w", rest: "" });
-		expect(opt.option().required).toBe(false);
+		expect(opt.option(en).required).toBe(false);
 	});
 
 	it("number: any number in text; an integer or number option", () => {
@@ -432,12 +436,12 @@ describe("text arguments", () => {
 		expect(text(n, "1e2")).toEqual({ value: 100, rest: "" });
 		expect(page(text(n, "many"))).toBe("/arg/number/not-found");
 		expect(page(text(n, ""))).toBe("/arg/number/not-found");
-		expect(n.option()).toEqual({
+		expect(n.option(en)).toEqual({
 			type: 4,
 			description: "how many",
 			required: true,
 		});
-		expect(arg.number({ description: "" }).option().type).toBe(10);
+		expect(arg.number({ description: "" }).option(en).type).toBe(10);
 		expect(
 			n.fromSlash({ type: 4, name: "n", value: 7 }, undefined, scope),
 		).toBe(7);
@@ -472,10 +476,10 @@ describe("text arguments", () => {
 
 	it("duration: autocomplete: false registers the option without suggestions", () => {
 		const quiet = arg.duration({ description: "d", autocomplete: false });
-		expect(quiet.option()).toMatchObject({ autocomplete: false });
+		expect(quiet.option(en)).toMatchObject({ autocomplete: false });
 		expect(quiet.autocomplete).toBeUndefined();
 		expect(text(quiet, "5s rest")).toEqual({ value: 5000, rest: "rest" });
-		expect(arg.duration({ description: "d" }).option()).toMatchObject({
+		expect(arg.duration({ description: "d" }).option(en)).toMatchObject({
 			autocomplete: true,
 		});
 	});
@@ -501,8 +505,8 @@ describe("text arguments", () => {
 			);
 		expect(slash("3 - a rule")).toBe(3);
 		expect((slash("a rule") as ArgError).message).toBe("no number");
-		expect(leadingNumber.option()).toEqual(
-			arg.word({ description: "" }).option(),
+		expect(leadingNumber.option(en)).toEqual(
+			arg.word({ description: "" }).option(en),
 		);
 		const withPage = arg.refine(arg.word({ description: "" }), {
 			parse: () => undefined,

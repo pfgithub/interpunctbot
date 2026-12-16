@@ -111,3 +111,4 @@ export const styles: Feature = {
 	routes: [sampleRoute],
 	elements: [interactionsPanel, errorsPanel],
 };
+export { en as stringsEn } from "./strings.en";

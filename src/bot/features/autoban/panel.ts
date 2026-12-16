@@ -94,6 +94,7 @@ function render(state: State, ctx: GuildCtx) {
 		words.length > 0 && botCanBan(ctx.guilds, ctx.guild.id) === false;
 	return layout<Msg>([
 		...areaHeader<Msg>(
+			ctx.t,
 			autobanArea,
 			{ t: "settings" },
 			"I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.",

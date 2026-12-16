@@ -43,6 +43,7 @@ import { env } from "../env";
 import { logUnhandledRejections, onShutdown } from "../lib/shutdown";
 import { testEvent } from "../observability/test-events";
 import { MINUTE } from "../lib/time-units";
+import { catalogFor } from "./catalogs";
 
 const log = logger("bot");
 const guildLog = logger("guilds");
@@ -97,6 +98,7 @@ export function createBot(
 		collectors,
 		timedEvents,
 		usage,
+		catalog: catalogFor,
 		features: (opts.extendFeatures ?? ((f) => f))(
 			featureList({
 				...connection,

@@ -1,6 +1,7 @@
 // Arguments that name something on Discord: a channel, a user, one of the server's emojis,
 // an attached file, or a message by its link.
 
+import { localize, type Catalog } from "../i18n";
 import * as d from "discord-api-types/v10";
 import type { Ctx, FetchedMessage } from "../context";
 import { MAX_AUTOCOMPLETE_CHOICES } from "../limits";
@@ -20,6 +21,7 @@ import {
 	stringOption,
 	WORD,
 	type Arg,
+	type ArgDescription,
 	type ArgScope,
 } from "./core";
 
@@ -40,7 +42,7 @@ export type EmojiArg = { id: string };
 export type UserArg = { id: UserId };
 
 export function channel(opts: {
-	description: string;
+	description: ArgDescription;
 	/** allowed channel types (default: any channel that isn't a thread) */
 	types?: readonly d.ChannelType[];
 }): Arg<ChannelArg> {
@@ -53,9 +55,9 @@ export function channel(opts: {
 		kind: "channel",
 		description: opts.description,
 		inGuild: true,
-		option: () => ({
+		option: (t) => ({
 			type: d.ApplicationCommandOptionType.Channel,
-			description: opts.description,
+			description: localize(opts.description, t),
 			required: true,
 			channel_types: opts.types ? [...opts.types] : undefined,
 		}),
@@ -89,14 +91,14 @@ export function channel(opts: {
 }
 
 /** A user by mention or id. */
-export function user(opts: { description: string }): Arg<UserArg> {
+export function user(opts: { description: ArgDescription }): Arg<UserArg> {
 	return {
 		kind: "user",
 		description: opts.description,
 		inGuild: true,
-		option: () => ({
+		option: (t) => ({
 			type: d.ApplicationCommandOptionType.User,
-			description: opts.description,
+			description: localize(opts.description, t),
 			required: true,
 		}),
 		fromSlash(value) {
@@ -119,7 +121,7 @@ export function user(opts: { description: string }): Arg<UserArg> {
  * id is known here; `ctx.discord.emoji` fetches the rest.
  */
 export function emoji(opts: {
-	description: string;
+	description: ArgDescription;
 	/** on slash, suggest the server's emojis by name as it's typed */
 	suggest?: boolean;
 }): Arg<EmojiArg> {
@@ -141,8 +143,8 @@ export function emoji(opts: {
 		description: opts.description,
 		inGuild: true,
 		option: opts.suggest
-			? () => ({
-					...stringOption(opts.description)(),
+			? (t: Catalog) => ({
+					...stringOption(opts.description)(t),
 					autocomplete: true,
 				})
 			: stringOption(opts.description),
@@ -172,16 +174,16 @@ export function emoji(opts: {
  * `text: false`). `fileTypes`: "image", "video", "audio" or extensions like ".png".
  */
 export function attachment(opts: {
-	description: string;
+	description: ArgDescription;
 	fileTypes?: ("image" | "video" | "audio" | `.${string}`)[];
 }): Arg<d.APIAttachment> {
 	return {
 		kind: "attachment",
 		description: opts.description,
 		inGuild: false,
-		option: () => ({
+		option: (t) => ({
 			type: d.ApplicationCommandOptionType.Attachment,
-			description: opts.description,
+			description: localize(opts.description, t),
 			required: true,
 			...(opts.fileTypes ? { file_types: opts.fileTypes } : {}),
 		}),
@@ -206,7 +208,7 @@ const MESSAGE_LINK_IDS = /[0-9]{5,}/g;
  * In text it is one word.
  */
 export function messageLink(opts: {
-	description: string;
+	description: ArgDescription;
 }): Arg<FetchedMessage, { channelId: ChannelId; messageId: MessageId }> {
 	const parse = (link: string, scope: ArgScope) => {
 		const [guildId, channelId, messageId, extra] = (link.match(

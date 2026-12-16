@@ -40,3 +40,4 @@ export const tickets: Feature = {
 		);
 	},
 };
+export { en as stringsEn } from "./strings.en";

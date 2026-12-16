@@ -370,7 +370,7 @@ function renderList(state: State, ctx: GuildCtx) {
 		? `${rules.length} of ${n} rules delete in <#${state.filter}>`
 		: rulesSummary(ctx, state.rules);
 	return layout<Msg>([
-		...areaHeader<Msg>(autodeleteArea, { t: "settings" }, summary),
+		...areaHeader<Msg>(ctx.t, autodeleteArea, { t: "settings" }, summary),
 		...(n >= 3 || state.filter
 			? [
 					row<Msg>(

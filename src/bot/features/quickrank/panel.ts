@@ -189,11 +189,12 @@ function renderList(state: State, ctx: GuildCtx) {
 	const n = state.ranks.length;
 	const broken = state.ranks.some((r) => rankProblem(ctx, r));
 	return layout<Msg>([
-		settingsBackRow<Msg>({ t: "settings" }),
+		settingsBackRow<Msg>(ctx.t, { t: "settings" }),
 		container<Msg>(
 			{ accent: broken ? ACCENT.warning : n ? ACCENT.on : undefined },
 			[
 				areaHeading(
+					ctx.t,
 					quickrankArea,
 					n ? `${n} ${plural(n, "rank")}` : "No ranks yet",
 				),

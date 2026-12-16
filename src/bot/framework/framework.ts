@@ -195,7 +195,11 @@ export class Framework {
 	}
 
 	slashCommands(describe: (dg: string) => string): Map<string, SlashPayload> {
-		return slashPayloads(this.registry, describe);
+		return slashPayloads(
+			this.registry,
+			this.runtime.catalog(undefined),
+			describe,
+		);
 	}
 
 	/** The message context menu's registration, by name, if a feature offers actions. */

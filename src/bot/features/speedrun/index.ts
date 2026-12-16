@@ -13,3 +13,4 @@ export const speedrun: Feature = {
 	routes: [speedrunButtons],
 	docsPages,
 };
+export { en as stringsEn } from "./strings.en";

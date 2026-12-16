@@ -33,6 +33,7 @@ import {
 	MAX_SELECT_OPTIONS,
 	MAX_SELECT_OPTION_TEXT,
 	manageServer,
+	type Ctx,
 } from "../../framework";
 import * as api from "./api";
 import { clearDefault, loadDefault, saveDefault } from "./storage";
@@ -75,11 +76,12 @@ function abbreviationOf(typed: string): string | undefined {
 	return /[A-Za-z0-9_]+(?=\/?(?:[?#].*)?$)/.exec(typed.trim())?.[0];
 }
 
-function render(state: State) {
+function render(state: State, ctx: Ctx) {
 	const { game, categories } = state;
 	const wr = slashMention("wr");
 	return layout<Msg>([
 		...areaHeader<Msg>(
+			ctx.t,
 			speedrunArea,
 			{ t: "settings" },
 			`Members look up the world record with ${wr.markdown}, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.`,

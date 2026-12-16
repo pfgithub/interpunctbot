@@ -42,6 +42,8 @@ import {
 	type Response,
 	manageServer,
 	typedCommand,
+	localize,
+	type Catalog,
 } from "../../framework";
 import { globalConfig } from "../../../config";
 import {
@@ -68,7 +70,7 @@ async function areaDenial(d: SettingsArea, ctx: GuildCtx) {
 	if (!d.requires) return undefined;
 	const denied = await checkRequires(d.requires, ctx, {
 		ownerIds: globalConfig.owners,
-		action: `open ${d.name}`,
+		action: `open ${localize(d.name, ctx.t)}`,
 	});
 	return denied
 		? reply(denied, { visibility: "private", tone: "warning" })
@@ -130,7 +132,7 @@ export const settingsHome = element<HomeState, HomeMsg, InServer>({
 						section<HomeMsg>(
 							[
 								raw(
-									`${d.icon} **${d.name}**\n-# ${line ?? d.about}`,
+									`${d.icon} **${localize(d.name, ctx.t)}**\n-# ${line ?? localize(d.about, ctx.t)}`,
 								),
 							],
 							button({
@@ -172,9 +174,9 @@ export const openAreaButton = route({
 });
 
 /** The button that opens an area's page: "Open Tickets". */
-export function areaButton(d: SettingsArea): Button<never> {
+export function areaButton(d: SettingsArea, t: Catalog): Button<never> {
 	return button({
-		label: "Open " + d.name,
+		label: "Open " + localize(d.name, t),
 		emoji: d.icon,
 		style: "secondary",
 		customId: openAreaButton.id(d.tag),
@@ -258,9 +260,9 @@ export const generalPanel = element<GeneralState, GeneralMsg, InServer>({
 		if (t === "errors" || t === "unknown") return { t, values };
 		return { t };
 	},
-	render: (s) =>
+	render: (s, ctx) =>
 		layout<GeneralMsg>([
-			...areaHeader<GeneralMsg>(generalArea, { t: "settings" }),
+			...areaHeader<GeneralMsg>(ctx.t, generalArea, { t: "settings" }),
 			container<GeneralMsg>({}, [
 				section<GeneralMsg>(
 					[

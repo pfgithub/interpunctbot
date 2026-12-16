@@ -41,6 +41,7 @@ import {
 	textInput,
 	typedCommand,
 	warning,
+	type Ctx,
 } from "../../framework";
 import { saveCommand, saveReply, whyNot, type Saved } from "./save-reply";
 import { pasteIdOf } from "./quote-lists";
@@ -130,7 +131,7 @@ function entryText(prefix: string, e: Entry): string {
 	}
 }
 
-function render(state: State) {
+function render(state: State, ctx: Ctx) {
 	const entries = state.entries.map((e, i) => ({ e, i }));
 	const firstReply = state.entries.find((e) => e.type === "reply");
 	const about = `Anyone can type one after the prefix, like ${inlineCode(typedCommand(state.prefix, firstReply?.name ?? "rules"))}. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.`;
@@ -145,7 +146,7 @@ function render(state: State) {
 		const shown = entries.slice(0, count);
 		const hidden = hiddenText(entries.slice(count));
 		return layout<Msg>([
-			...areaHeader<Msg>(repliesArea, { t: "settings" }, about),
+			...areaHeader<Msg>(ctx.t, repliesArea, { t: "settings" }, about),
 			container<Msg>({}, [
 				...(entries.length
 					? shown.map(({ e, i }) =>

@@ -42,6 +42,7 @@ import {
 	presserCantPostIn,
 	tooLongToPost,
 	withWarnings,
+	type Ctx,
 } from "../../framework";
 import { deleteCopy, forgetLastPost, repost } from "./repost";
 import { loadAllPinbottoms, updatePinbottom } from "./storage";
@@ -90,11 +91,12 @@ function preview(text: string): string {
 	);
 }
 
-function render(state: State) {
+function render(state: State, ctx: Ctx) {
 	const shown = state.pins.slice(0, SHOWN);
 	const hidden = state.pins.slice(SHOWN);
 	return layout<Msg>([
 		...areaHeader<Msg>(
+			ctx.t,
 			pinbottomArea,
 			{ t: "settings" },
 			"A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).",

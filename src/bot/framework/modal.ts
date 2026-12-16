@@ -6,6 +6,7 @@
 
 import * as d from "discord-api-types/v10";
 import { toText, type Text } from "./markup";
+import type { PlainLike, TextLike } from "./i18n";
 import {
 	checkCustomId,
 	wireSelect,
@@ -25,9 +26,9 @@ export type ModalSelect = DistributiveOmit<
 
 export type ChoiceOption = {
 	/** at most 100 characters, as `value` and `description` */
-	label: string;
+	label: PlainLike;
 	value: string;
-	description?: string;
+	description?: PlainLike;
 	default?: boolean;
 };
 
@@ -36,7 +37,7 @@ export type ModalInput =
 			type: "textInput";
 			style?: "short" | "paragraph";
 			value?: string;
-			placeholder?: string;
+			placeholder?: PlainLike;
 			required?: boolean;
 			minLength?: number;
 			maxLength?: number;
@@ -69,9 +70,9 @@ export type ModalItem =
 	| {
 			type: "label";
 			/** at most 45 characters */
-			label: string;
+			label: PlainLike;
 			/** at most 100 characters */
-			description?: string;
+			description?: PlainLike;
 			/** its custom_id, and its name in ctx.input */
 			key: string;
 			input: ModalInput;
@@ -79,8 +80,8 @@ export type ModalItem =
 
 /** A labelled input. */
 export function labelled(spec: {
-	label: string;
-	description?: string;
+	label: PlainLike;
+	description?: PlainLike;
 	key: string;
 	input: ModalInput;
 }): ModalItem {
@@ -88,7 +89,7 @@ export function labelled(spec: {
 }
 
 /** A block of markdown in a modal; a string is escaped. */
-export function modalText(text: string | Text): ModalItem {
+export function modalText(text: TextLike): ModalItem {
 	return { type: "text", text: toText(text) };
 }
 

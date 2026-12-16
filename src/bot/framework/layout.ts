@@ -19,6 +19,7 @@ import {
 } from "./limits";
 import * as d from "discord-api-types/v10";
 import { concatText, mergePings, Text, toText } from "./markup";
+import type { PlainLike, TextLike } from "./i18n";
 import {
 	checkRow,
 	resolveAction,
@@ -37,7 +38,7 @@ import { optional } from "../../lib/optional";
 export type Media = {
 	url: string;
 	/** alt text, at most MAX_MEDIA_DESCRIPTION characters */
-	description?: string;
+	description?: PlainLike;
 	spoiler?: boolean;
 };
 
@@ -100,12 +101,12 @@ export function layout<M = never>(
 }
 
 /** A block of markdown; a string is escaped. */
-export function textBlock(text: string | Text): InnerBlock<never> {
+export function textBlock(text: TextLike): InnerBlock<never> {
 	return { type: "text", text: toText(text) };
 }
 
 export function section<M = never>(
-	texts: string | Text | (string | Text)[],
+	texts: TextLike | TextLike[],
 	accessory: Button<M> | Thumbnail,
 ): InnerBlock<M> {
 	const list = Array.isArray(texts) ? texts : [texts];
@@ -114,7 +115,7 @@ export function section<M = never>(
 
 export function thumbnail(
 	url: string,
-	opts: { description?: string; spoiler?: boolean } = {},
+	opts: { description?: PlainLike; spoiler?: boolean } = {},
 ): Thumbnail {
 	return { type: "thumbnail", url, ...opts };
 }

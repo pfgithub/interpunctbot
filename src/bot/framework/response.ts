@@ -8,6 +8,7 @@
 import type { ChannelId, MessageId } from "../../lib/snowflake";
 import { UserError } from "./errors";
 import { raw, Text } from "./markup";
+import type { Legacy, TextLike } from "./i18n";
 import { Modal, message } from "./message";
 import type { View } from "./view";
 
@@ -88,7 +89,7 @@ export type Response =
 	| { kind: "warned"; warnings: readonly Text[]; response: Response };
 
 export function reply(
-	content: View | Text | string,
+	content: View | TextLike,
 	opts: {
 		visibility?: Visibility;
 		tone?: Tone;
@@ -110,7 +111,7 @@ export function reply(
 	};
 }
 
-export function update(content: View | Text | string): Response {
+export function update(content: View | TextLike): Response {
 	return {
 		kind: "update",
 		message: isView(content) ? content : message(content),
@@ -155,7 +156,7 @@ export function progress(
  * string warning is markdown from the code, as `raw` (as warning() takes one).
  */
 export function withWarnings(
-	warnings: readonly (Text | string)[],
+	warnings: readonly (Text | Legacy)[],
 	response: Response,
 ): Response {
 	if (!warnings.length) return response;
@@ -171,7 +172,7 @@ export function withWarnings(
  * string is markdown from the code, as `raw`).
  */
 export function warning(
-	text: string | Text,
+	text: Text | Legacy,
 ): Extract<Response, { kind: "reply" }> {
 	return reply(typeof text === "string" ? raw(text) : text, {
 		visibility: "private",
@@ -179,9 +180,7 @@ export function warning(
 	});
 }
 
-export function fail(
-	text: string | Text,
-): Extract<Response, { kind: "error" }> {
+export function fail(text: TextLike): Extract<Response, { kind: "error" }> {
 	return { kind: "error", error: new UserError(text) };
 }
 
@@ -200,6 +199,6 @@ export async function handlerResponse<R extends Response | undefined>(
 	}
 }
 
-function isView(v: View | Text | string): v is View {
+function isView(v: View | TextLike): v is View {
 	return typeof v === "object" && !(v instanceof Text);
 }

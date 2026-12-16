@@ -1,7 +1,13 @@
 // Argument kinds made from other kinds: before a separator, selected by a keyword,
 // optional, text only, or refined further.
 
-import { ArgError, notFound, stringOption, type Arg } from "./core";
+import {
+	ArgError,
+	notFound,
+	stringOption,
+	type Arg,
+	type ArgDescription,
+} from "./core";
 import { oneOf } from "./values";
 
 /**
@@ -52,7 +58,7 @@ type Tagged<K extends { [tag: string]: Arg<unknown> }> = {
  * needs `slash: false` (a slash command has one subcommand per keyword instead).
  */
 export function tagged<K extends { [tag: string]: Arg<unknown> }>(opts: {
-	description: string;
+	description: ArgDescription;
 	kinds: K;
 }): Arg<Tagged<K>> {
 	const tags = Object.keys(opts.kinds);
@@ -94,7 +100,8 @@ export function optional<T, P>(
 		...inner,
 		resolve:
 			inner.resolve && ((parsed, ctx) => inner.resolve!(parsed!, ctx)),
-		option: () => ({ ...inner.option(), required: false }),
+		optional: true,
+		option: (t) => ({ ...inner.option(t), required: false }),
 		fromSlash: (value, resolved, scope) =>
 			value === undefined
 				? undefined

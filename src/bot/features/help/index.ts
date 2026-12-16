@@ -20,3 +20,4 @@ export const help: Feature = {
 
 export { mentionReply, unknownCommandFallbacks } from "./unknown-command";
 export { HELP_CATEGORIES } from "./catalog";
+export { en as stringsEn } from "./strings.en";

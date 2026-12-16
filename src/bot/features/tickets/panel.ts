@@ -452,6 +452,7 @@ function render(config: State, ctx: GuildCtx) {
 		: undefined;
 	return layout<Msg>([
 		...areaHeader<Msg>(
+			ctx.t,
 			ticketsArea,
 			{ t: "settings" },
 			[s.text, ...olderLines(ctx, config)].join("\n-# "),

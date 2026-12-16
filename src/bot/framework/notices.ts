@@ -6,7 +6,7 @@
 
 import { notice, type Command } from "./command";
 import type { Ctx } from "./context";
-import { markup, raw, type Text } from "./markup";
+import { raw, type Text } from "./markup";
 import {
 	callOf,
 	loadCommandPrefix,
@@ -16,6 +16,7 @@ import {
 	type CommandForms,
 } from "./naming";
 import { reply } from "./response";
+import type { Legacy, Localized } from "./i18n";
 
 /** What a moved command says after "has a new home.": built when it's typed. */
 export type MovedTo = (ctx: Ctx) => Promise<Text>;
@@ -35,16 +36,18 @@ export async function callMarkdown(
  * like ", then **Add a rank**." and ends the sentence.
  */
 export function inOnePlace(
-	what: string,
+	what: Localized<Text> | Legacy,
 	cmd: Command | CommandForms,
-	after: string,
+	after: Localized<Text> | Legacy,
 ): MovedTo {
 	return async (ctx) => {
 		const call =
 			"textNames" in cmd
 				? await callOf(ctx, cmd)
 				: await nameCommand(ctx, cmd);
-		return markup`${raw(what)} in one place now: ${call}${raw(after)}`;
+		const md = (v: Localized<Text> | Legacy) =>
+			typeof v === "string" ? raw(v) : v(ctx.t);
+		return ctx.t.framework.notices.inOnePlace(md(what), call, md(after));
 	};
 }
 
@@ -57,7 +60,7 @@ export function moved(oldName: string, now: MovedTo): Command {
 	return notice(oldName.toLowerCase(), async (ctx) => {
 		const typed = typedCommand(await loadCommandPrefix(ctx), oldName);
 		return reply(
-			markup`${raw(`\`${typed}\``)} has a new home. ${await now(ctx)}`,
+			ctx.t.framework.notices.moved(raw(`\`${typed}\``), await now(ctx)),
 		);
 	});
 }
@@ -67,13 +70,13 @@ export function moved(oldName: string, now: MovedTo): Command {
  * every such command, that it isn't one any more and what to do instead (`instead`, a
  * sentence or more of markdown, or built when it's typed), whatever was typed after it.
  */
-export function retired(oldName: string, instead: string | MovedTo): Command {
+export function retired(oldName: string, instead: Legacy | MovedTo): Command {
 	return notice(oldName.toLowerCase(), async (ctx) => {
 		const typed = typedCommand(await loadCommandPrefix(ctx), oldName);
 		const then =
 			typeof instead === "string" ? raw(instead) : await instead(ctx);
 		return reply(
-			markup`${raw(`\`${typed}\``)} isn't a command anymore. ${then}`,
+			ctx.t.framework.notices.retired(raw(`\`${typed}\``), then),
 		);
 	});
 }

@@ -1,13 +1,20 @@
 // Role arguments: one role, or every role a text names, by mention, id or name (fuzzy:
 // similar names too).
 
+import { localize, type Catalog } from "../i18n";
 import * as d from "discord-api-types/v10";
 import Fuse from "fuse.js";
 import { escapeNoPings } from "../markup";
 import { roleDisplay } from "../role-display";
 import { comparePositions } from "../../../lib/role-order";
 import type { RoleId } from "../../../lib/snowflake";
-import { ArgError, notFound, type Arg, type ArgScope } from "./core";
+import {
+	ArgError,
+	notFound,
+	type Arg,
+	type ArgDescription,
+	type ArgScope,
+} from "./core";
 
 export type RoleArg = { id: RoleId; name: string };
 
@@ -51,7 +58,7 @@ function rolesNamed(
  * an error that lists them.
  */
 export function role(opts: {
-	description: string;
+	description: ArgDescription;
 	fuzzy?: true;
 }): Arg<RoleArg> {
 	return {
@@ -109,7 +116,7 @@ export function role(opts: {
  * with the name, or with `fuzzy` several similar names, are all taken. On slash, one role.
  */
 export function roles(opts: {
-	description: string;
+	description: ArgDescription;
 	fuzzy?: true;
 }): Arg<RoleArg[]> {
 	return {
@@ -133,10 +140,10 @@ export function roles(opts: {
 	};
 }
 
-function roleOption(description: string) {
-	return () => ({
+function roleOption(description: ArgDescription) {
+	return (t: Catalog) => ({
 		type: d.ApplicationCommandOptionType.Role as const,
-		description,
+		description: localize(description, t),
 		required: true,
 	});
 }

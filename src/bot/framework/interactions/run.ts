@@ -217,10 +217,16 @@ async function runSlashCommand(
 			await send(fail(outcome.text));
 			return "denied";
 		case "usage": {
-			const text = usageErrorText(cmd, outcome.error, runtime.docs, {
-				slash: true,
-				prefix: await loadCommandPrefix(ctx),
-			});
+			const text = usageErrorText(
+				cmd,
+				outcome.error,
+				runtime.docs,
+				ctx.t,
+				{
+					slash: true,
+					prefix: await loadCommandPrefix(ctx),
+				},
+			);
 			await send(fail(raw(text)));
 			return "usage";
 		}

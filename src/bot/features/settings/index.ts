@@ -26,3 +26,4 @@ export const settings: Feature = {
 
 /** For the areas' pages ("‹ All settings") and help's Open buttons. */
 export { areaButton, openSettings } from "./home";
+export { en as stringsEn } from "./strings.en";

@@ -1,7 +1,18 @@
 // Flat config. Formatting is prettier's job (npm run format:check), so no style rules here.
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
-import local from "./eslint-rules/no-proto-key-lookup.mjs";
+import protoKeyLookup from "./eslint-rules/no-proto-key-lookup.mjs";
+import unlocalizedText from "./eslint-rules/no-unlocalized-text.mjs";
+
+const local = {
+	rules: { ...protoKeyLookup.rules, ...unlocalizedText.rules },
+};
+
+/**
+ * The code whose text is all in catalogs (local/no-unlocalized-text); while the features
+ * move to theirs, each adds its folder (plans/i18n-migration.md).
+ */
+const LOCALIZED = ["src/bot/catalogs.ts"];
 
 export default tseslint.config(
 	{
@@ -134,6 +145,11 @@ export default tseslint.config(
 			"@typescript-eslint/no-meaningless-void-operator": "off",
 		},
 		linterOptions: { reportUnusedDisableDirectives: "error" },
+	},
+	{
+		// user-visible text comes from catalogs (src/bot/framework/i18n.ts)
+		files: LOCALIZED,
+		rules: { "local/no-unlocalized-text": "error" },
 	},
 	{
 		// environment variables are read in one place, src/env.ts

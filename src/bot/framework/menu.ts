@@ -13,6 +13,7 @@ import { ApplicationCommandType } from "discord-api-types/v10";
 import type { Ctx, FetchedMessage } from "./context";
 import { button, message, type Button } from "./message";
 import { raw } from "./markup";
+import { localize, type LocalizedPlain, type PlainLike } from "./i18n";
 import { fail, reply, type Response } from "./response";
 import { MAX_ROWS, MAX_ROW_BUTTONS } from "./limits";
 
@@ -24,7 +25,7 @@ export const MESSAGE_ACTION_PREFIX = "MSGACT";
 export type MessageAction = {
 	/** in the button's custom_id; lowercase letters */
 	id: string;
-	label: string;
+	label: LocalizedPlain;
 	/** Offer it in the menu? A quiet check: no answer. */
 	offer(ctx: Ctx, message: FetchedMessage): boolean | Promise<boolean>;
 	/**
@@ -48,7 +49,7 @@ export type MessageAction = {
 };
 
 type MessageActionChoice = {
-	label: string;
+	label: PlainLike;
 	/** in the custom_id: no `|` */
 	value: string;
 	emoji?: string;
@@ -113,7 +114,12 @@ export async function showMessageMenu(
 		].join("|");
 	for (const action of actions) {
 		if (await action.offer(ctx, target))
-			buttons.push(button({ label: action.label, customId: id(action) }));
+			buttons.push(
+				button({
+					label: localize(action.label, ctx.t),
+					customId: id(action),
+				}),
+			);
 		for (const c of (await action.choices?.(ctx, target)) ?? [])
 			choices.push(
 				button({

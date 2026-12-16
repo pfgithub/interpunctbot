@@ -205,6 +205,7 @@ export async function runTextCommand(
 								? outcome.error
 								: undefined,
 							runtime.docs,
+							ctx.t,
 							{
 								slash: false,
 								prefix,
