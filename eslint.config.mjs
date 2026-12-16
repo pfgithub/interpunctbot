@@ -23,6 +23,7 @@ const LOCALIZED = [
 	"src/bot/features/emoji/**",
 	"src/bot/features/fun/**",
 	"src/bot/features/games/**",
+	"src/bot/features/help/**",
 	"src/bot/features/logging/**",
 	"src/bot/features/msgtools/**",
 	"src/bot/features/panels/**",

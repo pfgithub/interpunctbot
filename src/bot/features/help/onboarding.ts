@@ -15,12 +15,11 @@ import {
 	layout,
 	manageServer,
 	nameCommand,
-	raw,
 	reply,
 	route,
 	row,
 	textBlock,
-	inlineCode,
+	code,
 	loadCommandPrefix,
 	type BackgroundCtx,
 	type Ctx,
@@ -54,39 +53,32 @@ const settingsButton = route({
 	},
 });
 
-/** The welcome to a new server, as posted in its system channel. */
-async function welcomeView(ctx: Pick<Ctx, "guild">) {
+/** The welcome to a new server, as posted in its system channel (in the server's locale). */
+async function welcomeView(ctx: Pick<Ctx, "guild" | "guildT">) {
+	const t = ctx.guildT.help.onboarding;
 	const settings = await nameCommand(ctx, {
 		slash: "settings",
 		text: "settings",
 	});
 	const help = await nameCommand(ctx, { slash: "help", text: "help" });
-	const prefix = inlineCode(await loadCommandPrefix(ctx));
+	const prefix = code(await loadCommandPrefix(ctx));
 	return layout([
 		container({ accent: ACCENT.on }, [
-			textBlock(
-				raw(
-					`## 👋 Thanks for adding inter·punct
-I help run your server: tickets, welcome messages, role buttons, ranks, autodelete rules, and games for your members.
-- **Set me up:** ${settings.markdown} has every part in one place. You need Manage Server to change settings.
-- **Find a command:** ${help.markdown}, or type / and pick one. Text commands start with ${prefix}.
--# Some parts need more permissions than the invite gives, like Manage Messages for autodelete. Each part's page says what it needs.`,
-				),
-			),
+			textBlock(t.welcome(settings, help, prefix)),
 			row(
 				button({
-					label: "Open settings",
+					label: t.openSettings,
 					emoji: "⚙️",
 					style: "primary",
 					customId: settingsButton.id(),
 				}),
 				button({
-					label: "Getting started",
+					label: t.gettingStarted,
 					emoji: "📖",
 					style: "secondary",
 					customId: startButton.id(),
 				}),
-				button({ label: "Support server", url: SUPPORT }),
+				button({ label: t.support, url: SUPPORT }),
 			),
 		]),
 	]);
@@ -108,21 +100,20 @@ export const invite = command({
 	name: "invite",
 	slash: false,
 	docs: {
-		description: "Get the link to add inter·punct to a server.",
-		examples: ["invite"],
+		description: (t) => t.help.onboarding.inviteDescription,
+		examples: (t) => t.help.onboarding.inviteExamples,
 	},
 	args: {},
-	run: () =>
+	run: (ctx) =>
 		reply(
 			layout([
-				textBlock(
-					raw(
-						"Add inter·punct to a server where you have Manage Server. It posts where to start in the server's system channel.",
-					),
-				),
+				textBlock(ctx.t.help.onboarding.invite),
 				row(
-					button({ label: "Add inter·punct", url: INVITE }),
-					button({ label: "Support server", url: SUPPORT }),
+					button({ label: ctx.t.help.onboarding.add, url: INVITE }),
+					button({
+						label: ctx.t.help.onboarding.support,
+						url: SUPPORT,
+					}),
 				),
 			]),
 		),

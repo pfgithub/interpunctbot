@@ -7,14 +7,13 @@ import {
 	code,
 	denial,
 	docsUrl,
-	markup,
 	nameCommand,
 	noAnswer,
-	raw,
 	renderDocs,
 	reply,
 	slashMention,
 	typedCommand,
+	userMarkdown,
 	type Ctx,
 	type TextFallback,
 } from "../../framework";
@@ -38,17 +37,13 @@ const docsPage: TextFallback = {
 		if (found?.dg === undefined) return undefined;
 		const { path, dg } = found;
 		// a text fallback: the page in text command syntax
-		const body = await renderDocs(ctx, dg);
-		return reply(
-			raw(
-				(
-					body +
-					"\n\n**Full Help**: <" +
-					docsUrl(path) +
-					"?syntax=text>"
-				).replace(/\n\n+/g, "\n\n"),
-			),
+		// the rendered page (markdown) and its address, as they are
+		const page = ctx.t.help.unknown.page(
+			userMarkdown(await renderDocs(ctx, dg)),
+			userMarkdown(docsUrl(path)),
 		);
+		// at most one blank line at a time
+		return reply(userMarkdown(page.markdown.replace(/\n\n+/g, "\n\n")));
 	},
 };
 
@@ -79,7 +74,10 @@ const unknownCommand: TextFallback = {
 			prefix,
 		});
 		return reply(
-			markup`I don't know the command ${code(typedCommand(prefix, cmd.split(/\s/)[0]!))}. To see the commands, use ${help}.`,
+			ctx.t.help.unknown.command(
+				code(typedCommand(prefix, cmd.split(/\s/)[0]!)),
+				help,
+			),
 			{ tone: "error" },
 		);
 	},
@@ -94,7 +92,11 @@ export const mentionReply: TextFallback = {
 	async run(ctx) {
 		const prefix = await shownPrefix(ctx);
 		return reply(
-			markup`My prefix for text commands here is ${code(prefix)}. To see what I can do, use ${slashMention("help")} or ${code(typedCommand(prefix, "help"))}.`,
+			ctx.t.help.unknown.mention(
+				code(prefix),
+				slashMention("help"),
+				code(typedCommand(prefix, "help")),
+			),
 		);
 	},
 };

@@ -4,13 +4,20 @@
 // website can't list different topics. The drift check (src/bot/site/drift.ts) checks every
 // path, command and settings area here exists.
 
-import { docsPage, type RunnerPerm } from "../../framework";
+import {
+	docsPage,
+	localize,
+	type Catalog,
+	type Localized,
+	type Plain,
+	type RunnerPerm,
+} from "../../framework";
 
 export type HelpTopic = {
 	/** its docs page */
 	path: string;
 	/** what help calls it, when it's a command's page (titled with the command's name) */
-	title?: string;
+	title?: Localized<Plain>;
 	/** the id of the settings area it's about, when its page doesn't say (a command's page) */
 	panel?: string;
 	/** the slash command it's used through, shown as a clickable mention ("ticket") */
@@ -26,8 +33,8 @@ export type HelpCategory = {
 	/** in custom ids and the website's anchor: letters only */
 	id: string;
 	icon: string;
-	name: string;
-	about: string;
+	name: Localized<Plain>;
+	about: Localized<Plain>;
 	topics: HelpTopic[];
 };
 
@@ -35,8 +42,8 @@ export const HELP_CATEGORIES: readonly HelpCategory[] = [
 	{
 		id: "setup",
 		icon: "⚙️",
-		name: "Set up",
-		about: "Add inter·punct, give it what it needs, and choose how it works on your server.",
+		name: (t) => t.help.categories.setup.name,
+		about: (t) => t.help.categories.setup.about,
 		topics: [
 			{ path: "/help/start" },
 			{
@@ -47,7 +54,7 @@ export const HELP_CATEGORIES: readonly HelpCategory[] = [
 			{ path: "/arg" },
 			{
 				path: "/help/diagnose",
-				title: "Diagnose",
+				title: (t) => t.help.categories.diagnose,
 				command: "diagnose",
 				staff: "manage_server",
 			},
@@ -57,8 +64,8 @@ export const HELP_CATEGORIES: readonly HelpCategory[] = [
 	{
 		id: "tickets",
 		icon: "🎫",
-		name: "Tickets",
-		about: "Private channels where a member talks to your staff.",
+		name: (t) => t.help.categories.tickets.name,
+		about: (t) => t.help.categories.tickets.about,
 		topics: [
 			{ path: "/help/ticket", command: "ticket" },
 			{
@@ -71,8 +78,8 @@ export const HELP_CATEGORIES: readonly HelpCategory[] = [
 	{
 		id: "messages",
 		icon: "💬",
-		name: "Messages and roles",
-		about: "Welcome messages, buttons that give roles, ranks, and replies of your own.",
+		name: (t) => t.help.categories.messages.name,
+		about: (t) => t.help.categories.messages.about,
 		topics: [
 			{
 				path: "/help/messages",
@@ -92,7 +99,7 @@ export const HELP_CATEGORIES: readonly HelpCategory[] = [
 			},
 			{
 				path: "/help/channels/pinbottom",
-				title: "Kept at the bottom",
+				title: (t) => t.help.categories.pinbottom,
 				panel: "pinbottom",
 				command: "msgs pinbottom",
 				staff: "manage_server",
@@ -102,8 +109,8 @@ export const HELP_CATEGORIES: readonly HelpCategory[] = [
 	{
 		id: "moderation",
 		icon: "🛡️",
-		name: "Moderation",
-		about: "Delete messages, slow a channel down, and keep unwanted members out.",
+		name: (t) => t.help.categories.moderation.name,
+		about: (t) => t.help.categories.moderation.about,
 		topics: [
 			{
 				path: "/help/autodelete",
@@ -122,8 +129,8 @@ export const HELP_CATEGORIES: readonly HelpCategory[] = [
 	{
 		id: "games",
 		icon: "🎲",
-		name: "Games and fun",
-		about: "Games your members play with buttons, and small commands.",
+		name: (t) => t.help.categories.games.name,
+		about: (t) => t.help.categories.games.about,
 		topics: [
 			{ path: "/help/games", command: "play" },
 			{ path: "/help/fun" },
@@ -140,10 +147,10 @@ export function categoryOf(path: string): HelpCategory | undefined {
 	return undefined;
 }
 
-/** A category's anchor on the website's help page: its heading's id. */
-export function categoryAnchor(c: HelpCategory): string {
+/** A category's anchor on the website's help page, in `t`'s locale: its heading's id. */
+export function categoryAnchor(c: HelpCategory, t: Catalog): string {
 	// the website's help page gives each category's heading this id (helpHomePage)
-	return c.name
+	return localize(c.name, t)
 		.toLowerCase()
 		.replace(/[^a-z0-9 -]/g, "")
 		.trim()
@@ -153,16 +160,15 @@ export function categoryAnchor(c: HelpCategory): string {
 /** The website's help page: the same categories and topics as /help in Discord. */
 export const helpHomePage = docsPage({
 	path: "/help",
-	title: "Help",
-	summary: "Every inter·punct command, by topic",
-	short: [
-		"{Title|inter·punct help}",
-		"{Interpunct} helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Just added {Interpunct}? Start with {LinkDocs|/help/start}.",
-		...HELP_CATEGORIES.flatMap((c) => [
-			"",
-			`{Heading|${c.name}|${categoryAnchor(c)}}`,
-			c.about,
-			...c.topics.map((t) => `{LinkSummary|${t.path}}`),
-		]),
-	].join("\n"),
+	title: (t) => t.help.home.title,
+	summary: (t) => t.help.home.summary,
+	short: (t) =>
+		t.help.home.short(
+			HELP_CATEGORIES.map((c) => ({
+				name: localize(c.name, t),
+				anchor: categoryAnchor(c, t),
+				about: localize(c.about, t),
+				paths: c.topics.map((topic) => topic.path),
+			})),
+		),
 });

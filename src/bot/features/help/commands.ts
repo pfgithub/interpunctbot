@@ -9,9 +9,8 @@ const about = command({
 	name: "about",
 	slash: false,
 	docs: {
-		description:
-			"Show who runs inter·punct, the invite link and the support server.",
-		examples: ["about"],
+		description: (t) => t.help.about.description,
+		examples: (t) => t.help.about.examples,
 	},
 	args: {},
 	run: (ctx) => openHelp(ctx, "/about"),
