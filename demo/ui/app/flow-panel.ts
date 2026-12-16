@@ -80,8 +80,6 @@ export function renderFlow(ui: PageState): void {
 	keepDividerInView();
 }
 
-/** The step list: each row, with the line where the flow is (`at`). */
-
 /**
  * The side that plays a user story's role: "after" on the last side, "before" on the first
  * when there are two; with one side nobody plays "before" (-1).
@@ -91,6 +89,7 @@ function storySide(role: "before" | "after", sides: number): number {
 	return sides === 2 ? 0 : -1;
 }
 
+/** The step list: each row, with the line where the flow is (`at`). */
 function flowStepsHtml(ui: PageState, at: number, divider: string): string {
 	const st = ui.state!;
 	const f = st.flow;
