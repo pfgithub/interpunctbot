@@ -66,6 +66,26 @@ describe("channel management", () => {
 		);
 	}
 
+	/**
+	 * `user` sends `text` in #general: the reply purge edits into its result (the last edit
+	 * that says what it deleted), as text.
+	 */
+	async function purgeDone(
+		s: ReturnType<typeof setup>,
+		text: string,
+		user: FakeUser = s.owner,
+	): Promise<{ start: number; done: string; command: FakeMessage }> {
+		const start = t.discord.mark();
+		const command = t.discord.userSends(s.general, user, text);
+		const edit = await t.discord.waitForCall(
+			(c) =>
+				c.route === ROUTES.editMessage &&
+				textOf(c.body).includes("Deleted"),
+			{ after: start, timeout: 15_000 },
+		);
+		return { start, done: t.discord.redact(textOf(edit.body)), command };
+	}
+
 	/** Run a command and return everything the bot posted in that channel. */
 	async function run(
 		channel: ReturnType<typeof setup>["general"],
@@ -89,14 +109,12 @@ describe("channel management", () => {
 			const m3 = t.discord.userSends(s.general, s.member, "three");
 			await t.discord.barrier(s.general);
 
-			const start = t.discord.mark();
-			t.discord.userSends(s.general, s.owner, "ip!purge 4");
-			const done = await t.discord.waitForBotMessage(s.general, {
-				after: start,
-				match: /deleted/i,
-			});
-			expect(t.discord.redact(done.body.content)).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:success:0> Deleted 3 messages in this channel. Kept 1 pinned message."`,
+			const { start, done } = await purgeDone(s, "ip!purge 4");
+			expect(done).toMatchInlineSnapshot(
+				`
+				"<@<user:owner>>, 
+				<:success:0> Deleted 3 messages in this channel. Kept 1 pinned message."
+			`,
 			);
 
 			const bulk = t.discord.callsSince(
@@ -112,12 +130,8 @@ describe("channel management", () => {
 			);
 			expect(m1.deleted).toBe(false);
 			expect(pinned.deleted).toBe(false);
-			// the progress message is posted then deleted
-			await t.discord.waitForCall(
-				(c) =>
-					c.route === "DELETE /channels/:channel/messages/:message",
-				{ after: start },
-			);
+			// the reply that counted them stays, as the result
+			expect(t.discord.botMessagesIn(s.general)).toHaveLength(1);
 		});
 
 		it("rejects counts outside 1..100", async () => {
@@ -211,7 +225,7 @@ describe("channel management", () => {
 			expect(confirm.text).toBe(
 				"<:success:0> Deleted 2 messages in this channel.",
 			);
-			// the progress message is gone; the result stays
+			// the question became the result; nothing else was posted
 			expect(t.discord.botMessagesIn(s.general)).toHaveLength(1);
 		});
 
@@ -273,14 +287,8 @@ describe("channel management", () => {
 				),
 			).toEqual([{ user_id: s.owner.id, ask: "purge" }]);
 			// the next one deletes at once
-			start = t.discord.mark();
-			t.discord.userSends(s.general, s.owner, "ip!purge 1");
-			const reply = await t.discord.waitForBotMessage(s.general, {
-				after: start,
-				match: /Deleted/,
-			});
-			expect(t.discord.redact(reply.body.content)).toBe(
-				"<@<user:owner>>, <:success:0> Deleted 1 message in this channel.",
+			expect((await purgeDone(s, "ip!purge 1")).done).toBe(
+				"<@<user:owner>>, \n<:success:0> Deleted 1 message in this channel.",
 			);
 			// another member is still asked
 			const admin = t.discord.createUser("admin");
@@ -334,11 +342,11 @@ describe("channel management", () => {
 				await run(
 					s.general,
 					s.owner,
-					`ip!slowmode set <#${s.other.id}> 1500ms`,
+					`ip!slowmode 1500ms <#${s.other.id}>`,
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:0> Slowmode for <#<channel:other>> set to 2 seconds.",
+				  "<@<user:owner>>, <:success:0> Slowmode in <#<channel:other>> is 2 seconds now.",
 				]
 			`);
 			const patch = t.discord.callsSince(
@@ -370,9 +378,8 @@ describe("channel management", () => {
 			});
 			t.discord.deliverGuild(guild);
 			const start = t.discord.mark();
-			expect(
-				await run(general, mod, `ip!slowmode set <#${locked.id}> 5s`),
-			).toMatchInlineSnapshot(`
+			expect(await run(general, mod, `ip!slowmode 5s <#${locked.id}>`))
+				.toMatchInlineSnapshot(`
 				[
 				  "<@<user:mod>>, <:error:0> You need permission to Manage Channels in <#<channel:locked>> to set its slowmode.",
 				]
@@ -394,11 +401,11 @@ describe("channel management", () => {
 				await run(
 					s.general,
 					s.owner,
-					`ip!slowmode set <#${s.other.id}> 45 minutes`,
+					`ip!slowmode 45 minutes <#${s.other.id}>`,
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:0> Slowmode for <#<channel:other>> set to 45 minutes.",
+				  "<@<user:owner>>, <:success:0> Slowmode in <#<channel:other>> is 45 minutes now.",
 				]
 			`);
 			expect(
@@ -415,11 +422,11 @@ describe("channel management", () => {
 				await run(
 					s.general,
 					s.member,
-					`ip!slowmode set <#${s.other.id}> 5s`,
+					`ip!slowmode 5s <#${s.other.id}>`,
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> You need the **Manage Channels** permission to use </slowmode set:<id>>.",
+				  "<@<user:member>>, <:error:0> You need the **Manage Channels** permission to use </slowmode:<id>>.",
 				]
 			`);
 		});
@@ -437,7 +444,7 @@ describe("channel management", () => {
 			);
 			expect(out).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:0> Your message was sent to <#<channel:other>> and <#<channel:third>>.",
+				  "<@<user:owner>>, <:success:0> Sent in <#<channel:other>> and <#<channel:third>>.",
 				]
 			`);
 			const sent = t.discord.callsSince(
@@ -485,10 +492,8 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> Your message was sent to <#<channel:other>>.
-				It could not be sent to <#<channel:locked>>. Maybe I don't have permission to View Channel and Send Messages there: check the channel's permissions for me.
-				> Discord Support: <https://support.discord.com/hc/en-us/articles/206029707-Setting-Up-Permissions-FAQ>
-				> Command Help: <https://interpunct.info/sending-messages-to-multiple-channels>",
+				  "<@<user:owner>>, <:warning:0> Sent in <#<channel:other>>.
+				I can't send messages in <#<channel:locked>>: give me **Send Messages** there, or choose another channel.",
 				]
 			`);
 		});
@@ -496,7 +501,7 @@ describe("channel management", () => {
 		it("doesn't send to a channel the runner can't see or write in", async () => {
 			const guild = t.discord.createGuild();
 			const general = guild.addChannel("general");
-			const mods = guild.addRole("channel mods", Perm.ManageChannels);
+			const mods = guild.addRole("mods", Perm.ManageMessages);
 			const mod = guild.addUser("mod", [mods]);
 			// staff only: the mod can't see it
 			const staff = guild.addChannel("staff", {
@@ -513,10 +518,10 @@ describe("channel management", () => {
 			const start = t.discord.mark();
 			expect(await run(general, mod, `ip!send <#${staff.id}> hi`))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:mod>>, <:error:0> Your message wasn't sent to <#<channel:staff>>: you can't send messages there.",
-				]
-			`);
+					[
+					  "<@<user:mod>>, <:error:0> You can't send messages in <#<channel:staff>>, so I won't post there for you: choose another channel.",
+					]
+				`);
 			expect(
 				t.discord
 					.callsSince(start)
@@ -529,10 +534,7 @@ describe("channel management", () => {
 			expect(await run(s.general, s.owner, "ip!send hi"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> **No channels were tagged!**
-					To send a message to multiple channels, tag every channel you want to send the message to, like this:
-					\`ip!send This is my great message! #rules #general\`
-					> More Info: <https://interpunct.info/sending-messages-to-multiple-channels>",
+					  "<@<user:owner>>, Press **Write** to write the message and choose the channels; I'll post it there.",
 					]
 				`);
 		});
@@ -649,14 +651,16 @@ describe("channel management", () => {
 		it("one message: deleted on its own, not in bulk", async () => {
 			const s = setup();
 			await noPurgeQuestion(s);
-			const start = t.discord.mark();
-			const cmd = t.discord.userSends(s.general, s.owner, "ip!purge 1");
-			const done = await t.discord.waitForBotMessage(s.general, {
-				after: start,
-				match: /deleted/i,
-			});
-			expect(t.discord.redact(done.body.content)).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:success:0> Deleted 1 message in this channel."`,
+			const {
+				start,
+				done,
+				command: cmd,
+			} = await purgeDone(s, "ip!purge 1");
+			expect(done).toMatchInlineSnapshot(
+				`
+				"<@<user:owner>>, 
+				<:success:0> Deleted 1 message in this channel."
+			`,
 			);
 			const deletes = t.discord.callsSince(
 				start,
@@ -664,17 +668,13 @@ describe("channel management", () => {
 					c.route === ROUTES.deleteMessage ||
 					c.route === ROUTES.bulkDelete,
 			);
-			// the command message, then the progress message
+			// the command message alone
 			expect(deletes.map((c) => [c.route, c.params.message === cmd.id]))
 				.toMatchInlineSnapshot(`
 				[
 				  [
 				    "DELETE /channels/:channel/messages/:message",
 				    true,
-				  ],
-				  [
-				    "DELETE /channels/:channel/messages/:message",
-				    false,
 				  ],
 				]
 			`);
@@ -702,12 +702,7 @@ describe("channel management", () => {
 			);
 			const recent = t.discord.userSends(s.general, s.member, "recent");
 			await t.discord.barrier(s.general);
-			const start = t.discord.mark();
-			t.discord.userSends(s.general, s.owner, "ip!purge 4");
-			await t.discord.waitForBotMessage(s.general, {
-				after: start,
-				match: /deleted/i,
-			});
+			const { start } = await purgeDone(s, "ip!purge 4");
 			const deletes = t.discord.callsSince(
 				start,
 				(c) =>
@@ -725,8 +720,9 @@ describe("channel management", () => {
 			expect(old.every((m) => m.deleted)).toBe(true);
 		});
 
-		it("the progress bar counts every message, bulk-deleted ones too", async () => {
-			// refreshed every 3 s: after the bulk delete (3) and the first old message, 4 of 5
+		it("the reply counts every message while old ones go one at a time, bulk-deleted ones too", async () => {
+			// refreshed every 3 s: at once after the bulk delete (3 of 5), then after the first
+			// old message (4 of 5)
 			const s = setup();
 			await noPurgeQuestion(s);
 			for (const i of [1, 2])
@@ -737,22 +733,30 @@ describe("channel management", () => {
 				t.discord.userSends(s.general, s.member, "recent " + i);
 			await t.discord.barrier(s.general);
 			t.discord.slowRoutes.set(ROUTES.deleteMessage, 2000);
-			const start = t.discord.mark();
-			t.discord.userSends(s.general, s.owner, "ip!purge 5");
-			const progress = await t.discord.waitForBotMessage(s.general, {
-				after: start,
-			});
-			expect(progress.body.content).toBe("Deleting 5 messages...");
-			await t.discord.waitForBotMessage(s.general, {
-				after: start,
-				match: /deleted/i,
-				timeout: 15_000,
-			});
+			const { start } = await purgeDone(s, "ip!purge 5");
+			expect(
+				t.discord
+					.callsSince(start, (c) => c.route === ROUTES.postMessage)
+					.map((c) => t.discord.redact(textOf(c.body))),
+			).toEqual(["<@<user:owner>>, \n**Deleting 5 messages…**"]);
 			expect(
 				t.discord
 					.callsSince(start, (c) => c.route === ROUTES.editMessage)
-					.map((c) => c.body.content),
-			).toEqual(["Deleting messages... [`XXXXXXXX  `] (4 / 5)"]);
+					.map((c) => t.discord.redact(textOf(c.body))),
+			).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, 
+				**Deleting 5 messages…**
+				3 of 5 deleted.
+				-# Messages older than two weeks go one at a time, so this takes a while.",
+				  "<@<user:owner>>, 
+				**Deleting 5 messages…**
+				4 of 5 deleted.
+				-# Messages older than two weeks go one at a time, so this takes a while.",
+				  "<@<user:owner>>, 
+				<:success:0> Deleted 5 messages in this channel.",
+				]
+			`);
 		}, 20_000);
 
 		it("without Manage Messages for the bot: says which permission to give, before deleting anything", async () => {
@@ -774,12 +778,7 @@ describe("channel management", () => {
 			expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
 				`"<@<user:owner>>, <:error:0> I need the **Manage Messages** permission in this channel to use </purge:<id>>. Give it to my role in the channel's permissions, then try again."`,
 			);
-			expect(
-				t.discord
-					.botMessagesIn(general)
-					.map((m) => m.content)
-					.filter((c) => c.startsWith("Deleting")),
-			).toEqual([]);
+			expect(t.discord.botMessagesIn(general)).toHaveLength(1);
 			expect(
 				t.discord.callsSince(
 					start,
@@ -803,7 +802,7 @@ describe("channel management", () => {
 			);
 		}
 
-		it("deletes the last N messages (the command isn't one), with the progress message", async () => {
+		it("deletes the last N messages (the command isn't one); its private answer becomes the result", async () => {
 			const s = setup();
 			await noPurgeQuestion(s);
 			const msgs = [1, 2, 3].map((i) =>
@@ -811,21 +810,18 @@ describe("channel management", () => {
 			);
 			await t.discord.barrier(s.general);
 			const start = t.discord.mark();
-			expect(await slash(s.general, s.owner, 2)).toMatchInlineSnapshot(`
-				{
-				  "data": {
-				    "allowed_mentions": {
-				      "parse": [],
-				      "roles": [],
-				      "users": [],
-				    },
-				    "components": [],
-				    "content": "<:success:0> Deleted 2 messages in this channel.",
-				  },
-				  "kind": "callback",
-				  "type": 4,
-				}
-			`);
+			const answer = await slash(s.general, s.owner, 2);
+			expect(answer.data.flags & 64).toBe(64);
+			expect(textOf(answer.data)).toBe("**Deleting 2 messages…**");
+			const result = await t.discord.waitForCall(
+				(c) =>
+					c.route ===
+					"PATCH /webhooks/:app/:token/messages/@original",
+				{ after: start },
+			);
+			expect(textOf(result.body)).toBe(
+				"<:success:0> Deleted 2 messages in this channel.",
+			);
 			const bulk = t.discord.callsSince(
 				start,
 				(c) => c.route === ROUTES.bulkDelete,
@@ -833,22 +829,13 @@ describe("channel management", () => {
 			expect(bulk.map((c) => c.body.messages.sort())).toEqual([
 				[msgs[1]!.id, msgs[2]!.id].sort(),
 			]);
+			// nothing in the channel
 			expect(
-				t.discord
-					.callsSince(start, (c) => c.route === ROUTES.postMessage)
-					.map((c) => c.body.content),
-			).toMatchInlineSnapshot(`
-				[
-				  "Deleting 2 messages...",
-				]
-			`);
-			await t.discord.waitForCall(
-				(c) => c.route === ROUTES.deleteMessage,
-				{
-					after: start,
-				},
-			);
-			expect(t.discord.botMessagesIn(s.general)).toEqual([]);
+				t.discord.callsSince(
+					start,
+					(c) => c.route === ROUTES.postMessage,
+				),
+			).toEqual([]);
 		});
 
 		it("errors and permissions", async () => {
@@ -925,11 +912,7 @@ describe("channel management", () => {
 			const s = setup();
 			const voice = s.guild.addChannel("voice", { type: 2 });
 			expect(
-				await run(
-					s.general,
-					s.owner,
-					`ip!slowmode set <#${voice.id}> 5s`,
-				),
+				await run(s.general, s.owner, `ip!slowmode 5s <#${voice.id}>`),
 			).toMatchInlineSnapshot(`
 				[
 				  "<@<user:owner>>, <:error:0> Slowmode can only be set on text channels.",
@@ -944,11 +927,11 @@ describe("channel management", () => {
 				await run(
 					s.general,
 					s.owner,
-					`ip!slowmode set <#${s.other.id}> 0s`,
+					`ip!slowmode 0s <#${s.other.id}>`,
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:0> Slowmode for <#<channel:other>> turned off.",
+				  "<@<user:owner>>, <:success:0> Slowmode in <#<channel:other>> is off now.",
 				]
 			`);
 			const patch = t.discord.callsSince(
@@ -979,7 +962,7 @@ describe("channel management", () => {
 				await run(
 					s.general,
 					s.owner,
-					`ip!slowmode set <#${s.other.id}> 6h 1s`,
+					`ip!slowmode 6h 1s <#${s.other.id}>`,
 				),
 			).toEqual([
 				"<@<user:owner>>, <:error:0> Slowmode can be at most 6 hours.",
@@ -988,10 +971,10 @@ describe("channel management", () => {
 				await run(
 					s.general,
 					s.owner,
-					`ip!slowmode set <#${s.other.id}> 6h`,
+					`ip!slowmode 6h <#${s.other.id}>`,
 				),
 			).toEqual([
-				"<@<user:owner>>, <:success:0> Slowmode for <#<channel:other>> set to 6 hours.",
+				"<@<user:owner>>, <:success:0> Slowmode in <#<channel:other>> is 6 hours now.",
 			]);
 			expect(
 				t.discord
@@ -1006,69 +989,92 @@ describe("channel management", () => {
 		it("argument errors", async () => {
 			const s = setup();
 			for (const cmd of [
-				`ip!slowmode set <#${s.other.id}>`,
-				`ip!slowmode set <#${s.other.id}> soon`,
-				"ip!slowmode set 5s",
+				`ip!slowmode <#${s.other.id}>`,
+				`ip!slowmode soon <#${s.other.id}>`,
+				"ip!slowmode 5s",
+				"ip!slowmode set #other 5s",
 			])
 				expect(await run(s.general, s.owner, cmd)).toMatchSnapshot();
 		});
 
-		it("/slowmode set", async () => {
+		it("/slowmode: this channel by default, privately, with Undo", async () => {
 			const s = setup();
 			const slash = async (user: FakeUser, options: unknown[]) =>
 				t.discord.redact(
 					await t.discord.waitForInteractionResponse(
-						t.discord.slashCommand(s.general, user, "slowmode", [
-							{ type: 1, name: "set", options },
-						]),
+						t.discord.slashCommand(
+							s.general,
+							user,
+							"slowmode",
+							options,
+						),
 					),
 				);
-			const start = t.discord.mark();
-			expect(
-				await slash(s.owner, [
-					{ type: 7, name: "channel", value: s.other.id },
+			t.discord.storeInteractionReplies = true;
+			try {
+				const start = t.discord.mark();
+				const answer = await slash(s.owner, [
 					{ type: 3, name: "duration", value: "45m" },
-				]),
-			).toMatchInlineSnapshot(`
-				{
-				  "data": {
-				    "allowed_mentions": {
-				      "parse": [],
-				      "roles": [],
-				      "users": [],
-				    },
-				    "components": [],
-				    "content": "<:success:0> Slowmode for <#<channel:other>> set to 45 minutes.",
-				  },
-				  "kind": "callback",
-				  "type": 4,
-				}
-			`);
-			expect(
-				t.discord.redact(
-					t.discord
-						.callsSince(
-							start,
-							(c) => c.route === "PATCH /channels/:channel",
-						)
-						.map((c) => [
-							c.params.channel,
-							c.body.rate_limit_per_user,
-							c.auditLogReason,
-						]),
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  [
-				    "<channel:other>",
-				    2700,
-				    "Set by owner (<user:owner>)",
-				  ],
-				]
-			`);
+				]);
+				expect(answer.data.flags & 64).toBe(64);
+				expect(textOf(answer.data)).toBe(
+					"<:success:0> Slowmode in <#<channel:general>> is 45 minutes now.",
+				);
+				const reply = new Panel(
+					t.discord,
+					t.discord.botMessagesIn(s.general).at(-1)!,
+					s.owner,
+				);
+				expect(reply.button("Undo")).toBeDefined();
+				await reply.press("Undo");
+				expect(t.discord.redact(reply.message.content)).toBe(
+					"Slowmode in <#<channel:general>> is back to off.",
+				);
+				expect(
+					t.discord.redact(
+						t.discord
+							.callsSince(
+								start,
+								(c) => c.route === "PATCH /channels/:channel",
+							)
+							.map((c) => [
+								c.params.channel,
+								c.body.rate_limit_per_user,
+								c.auditLogReason,
+							]),
+					),
+				).toMatchInlineSnapshot(`
+					[
+					  [
+					    "<channel:general>",
+					    2700,
+					    "Set by owner (<user:owner>)",
+					  ],
+					  [
+					    "<channel:general>",
+					    0,
+					    "Set by owner (<user:owner>)",
+					  ],
+					]
+				`);
+				// another channel, by its option
+				expect(
+					textOf(
+						(
+							await slash(s.owner, [
+								{ type: 3, name: "duration", value: "10s" },
+								{ type: 7, name: "channel", value: s.other.id },
+							])
+						).data,
+					),
+				).toBe(
+					"<:success:0> Slowmode in <#<channel:other>> is 10 seconds now.",
+				);
+			} finally {
+				t.discord.storeInteractionReplies = false;
+			}
 			expect(
 				await slash(s.owner, [
-					{ type: 7, name: "channel", value: s.other.id },
 					{ type: 3, name: "duration", value: "soon" },
 				]),
 			).toMatchInlineSnapshot(`
@@ -1081,8 +1087,8 @@ describe("channel management", () => {
 				    },
 				    "components": [],
 				    "content": "<:error:0> I need a length of time here, like 10s, 5m or 1h.
-				Usage: \`/slowmode set channel:<channel> duration:<duration>\`
-				[Help: slowmode set](<https://interpunct.info/help/channels/slowmode/set>)",
+				Usage: \`/slowmode duration:<time> channel:[channel]\`
+				[Help: slowmode](<https://interpunct.info/help/channels/slowmode>)",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
@@ -1091,7 +1097,6 @@ describe("channel management", () => {
 			`);
 			expect(
 				await slash(s.member, [
-					{ type: 7, name: "channel", value: s.other.id },
 					{ type: 3, name: "duration", value: "5s" },
 				]),
 			).toMatchInlineSnapshot(`
@@ -1103,12 +1108,27 @@ describe("channel management", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:error:0> You need the **Manage Channels** permission to use </slowmode set:<id>>.",
+				    "content": "<:error:0> You need the **Manage Channels** permission to use </slowmode:<id>>.",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
 				  "type": 4,
 				}
+			`);
+		});
+
+		it("the old slowmode set says where it went", async () => {
+			const s = setup();
+			expect(
+				await run(
+					s.general,
+					s.owner,
+					`ip!slowmode set <#${s.other.id}> 5s`,
+				),
+			).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, \`ip!slowmode set\` has a new home. Use </slowmode:<id>> in the channel, with the time.",
+				]
 			`);
 		});
 	});
@@ -1135,73 +1155,41 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> Your message wasn't sent to <#<channel:voice>>: only text channels work.
-				It could not be sent to <#<channel:locked>>. Maybe I don't have permission to View Channel and Send Messages there: check the channel's permissions for me.
-				> Discord Support: <https://support.discord.com/hc/en-us/articles/206029707-Setting-Up-Permissions-FAQ>
-				> Command Help: <https://interpunct.info/sending-messages-to-multiple-channels>",
+				  "<@<user:owner>>, <:error:0> <#<channel:voice>> isn't a text channel: choose another channel.
+				I can't send messages in <#<channel:locked>>: give me **Send Messages** there, or choose another channel.",
 				]
 			`);
 		});
 
-		it("the old name channels sendMany still works and says so", async () => {
+		it("the old names sendmsg and channels sendMany say where they went, and send nothing", async () => {
 			const s = setup();
-			// a warning is the whole reply here (run() waits past warnings)
 			const start = t.discord.mark();
-			t.discord.userSends(
-				s.general,
-				s.owner,
-				`ip!channels sendMany <#${s.other.id}> hi`,
-			);
-			const warned = await t.discord.waitForBotMessage(s.general, {
-				after: start,
-			});
-			expect([t.discord.redact(warned.body.content)])
-				.toMatchInlineSnapshot(`
-					[
-					  "<@<user:owner>>, <:warning:0> Message sent. \`ip!channels sendMany\` has been renamed, next time you can use \`ip!send #channels …message\`",
-					]
-				`);
-			// typed in any case, it's the old name
-			const lower = t.discord.mark();
-			t.discord.userSends(
-				s.general,
-				s.owner,
-				`ip!channels sendmany <#${s.other.id}> hi`,
-			);
-			const again = await t.discord.waitForBotMessage(s.general, {
-				after: lower,
-			});
-			expect(t.discord.redact(again.body.content)).toBe(
-				t.discord.redact(warned.body.content),
-			);
-			// the new name, with the old one in the message: no note
+			for (const cmd of ["ip!channels sendMany #other hi", "ip!sendmsg"])
+				expect(await run(s.general, s.owner, cmd)).toMatchSnapshot(cmd);
 			expect(
-				await run(
-					s.general,
-					s.owner,
-					`ip!send <#${s.other.id}> about channels sendMany`,
+				t.discord.callsSince(
+					start,
+					(c) =>
+						c.route === ROUTES.postMessage &&
+						c.params.channel === s.other.id,
 				),
-			).toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:success:0> Your message was sent to <#<channel:other>>.",
-				]
-			`);
+			).toEqual([]);
 		});
 
-		it("needs Manage Channels, and a server", async () => {
+		it("needs Manage Messages, and a server", async () => {
 			const s = setup();
 			expect(
 				await run(s.general, s.member, `ip!send <#${s.other.id}> hi`),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> You need the **Manage Channels** permission to use \`ip!send\`.",
+				  "<@<user:member>>, <:error:0> You need the **Manage Messages** permission to use </send:<id>>.",
 				]
 			`);
 			const dm = t.discord.dmChannelFor(s.member);
 			expect(await run(dm, s.member, `ip!send <#${s.other.id}> hi`))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> You can only use \`send\` in a server, not in DMs.",
+					  "<@<user:member>>, <:error:0> You can only use </send:<id>> in a server, not in DMs.",
 					]
 				`);
 		});
@@ -1215,10 +1203,7 @@ describe("channel management", () => {
 			expect(await run(s.general, s.owner, `ip!send <#${theirs.id}> hi`))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> **No channels were tagged!**
-					To send a message to multiple channels, tag every channel you want to send the message to, like this:
-					\`ip!send This is my great message! #rules #general\`
-					> More Info: <https://interpunct.info/sending-messages-to-multiple-channels>",
+					  "<@<user:owner>>, Press **Write** to write the message and choose the channels; I'll post it there.",
 					]
 				`);
 			expect(
@@ -1244,6 +1229,14 @@ describe("channel management", () => {
 				"ip!settings prefix !",
 				"ip!channels spacing dash",
 				"ip!settings autospacechannels",
+				"ip!vote should we?",
+				"ip!spyfall",
+				"ip!settings discmoji",
+				"ip!settings rankmoji",
+				"ip!settings namescreening",
+				"ip!settings events",
+				"ip!settings permreplacements",
+				"ip!help2",
 			])
 				expect(await run(s.general, s.member, cmd)).toMatchSnapshot(
 					cmd,
@@ -1255,10 +1248,7 @@ describe("channel management", () => {
 			expect(await run(s.general, s.member, "ip!settings logging"))
 				.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> The command \`ip!settings logging\` has been removed.
-
-				Discord's rules for message logs changed.
-				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+				  "<@<user:member>>, \`ip!settings logging\` isn't a command anymore. I stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
 				]
 			`);
 		});
@@ -1292,16 +1282,10 @@ describe("channel management", () => {
 		expect(channels).toContain("`ip!spoiler ");
 	});
 
-	it("help finds a command by its old name too", async () => {
+	it("help finds send", async () => {
 		const s = setup();
 		const [byName] = await run(s.general, s.member, "ip!help send");
-		const [byAlias] = await run(
-			s.general,
-			s.member,
-			"ip!help channels sendmany",
-		);
 		expect(byName).toContain("### send\n");
-		expect(byAlias).toBe(byName);
 	});
 
 	it("registers /purge, /slowmode and /spoiler with these options", async () => {

@@ -1,8 +1,7 @@
 {
 	"name": "Example: send",
 	"command": "send",
-	"description": "You own the server, so @everyone pings.",
-	"allowPings": true,
+	"description": "You have Manage Messages. The message never pings anyone.",
 	"world": {
 		"users": [
 			{
@@ -15,10 +14,7 @@
 				"name": "general"
 			},
 			{
-				"name": "other"
-			},
-			{
-				"name": "third"
+				"name": "rules"
 			}
 		]
 	},
@@ -26,7 +22,13 @@
 		{
 			"as": "you",
 			"in": "general",
-			"send": "ip!send {#other} {#third} hello @everyone"
+			"slash": "send"
+		},
+		{
+			"submit": {
+				"Channels": ["general", "rules"],
+				"Message": "Welcome to the server! Read the rules first."
+			}
 		}
 	]
 }

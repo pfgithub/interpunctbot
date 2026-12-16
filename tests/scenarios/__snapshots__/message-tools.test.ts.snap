@@ -1,52 +1,5 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`message tools > /msgs send | edit | source > registers /msgs with these options 1`] = `
-{
-  "description": "Welcome and goodbye messages, and sending, editing and pinning the bot's messages.",
-  "name": "msgs",
-  "options": [
-    {
-      "description": "Set up the welcome and goodbye messages: a panel with a form for each and a preview.",
-      "name": "setup",
-      "type": 1,
-    },
-    {
-      "description": "Keep a message at the bottom of a channel: I post it again after each new message there.",
-      "name": "pinbottom",
-      "type": 1,
-    },
-    {
-      "description": "Write a message in an editor and have inter·punct send it in this channel.",
-      "name": "send",
-      "type": 1,
-    },
-    {
-      "description": "Edit a message inter·punct sent, in an editor.",
-      "name": "edit",
-      "options": [
-        {
-          "description": "A link to the message (Copy Message Link); it must be one inter·punct sent",
-          "name": "message_link",
-          "required": true,
-          "type": 3,
-        },
-      ],
-      "type": 1,
-    },
-    {
-      "description": "Get a message's text with its formatting, as a file.",
-      "name": "source",
-      "options": [
-        {
-          "description": "A link to the message (Copy Message Link)",
-          "name": "message_link",
-          "required": true,
-          "type": 3,
-        },
-      ],
-      "type": 1,
-    },
-  ],
-  "type": 1,
-}
-`;
+exports[`message tools > send > more than one message's 2000 characters, or an empty message, is refused 1`] = `"<:error:0> A message can have at most 2000 characters (that's 2001)."`;
+
+exports[`message tools > send > more than one message's 2000 characters, or an empty message, is refused 2`] = `"<:error:0> The message is empty."`;

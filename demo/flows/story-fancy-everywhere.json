@@ -1,6 +1,6 @@
 {
 	"name": "Story: fancy messages everywhere",
-	"description": "The editor on the website works for every message the bot posts from a setting, not only the welcome message: a saved reply, a ticket's first message and the message with the Open a ticket button, the message above role buttons, and a message sent with /msgs send. The bot's own parts are blocks in the editor, so a design puts them where it wants: the member's mention, Close and the rank menu on a ticket, the Open a ticket button, the role buttons.",
+	"description": "The editor on the website works for every message the bot posts from a setting, not only the welcome message: a saved reply, a ticket's first message and the message with the Open a ticket button, the message above role buttons, and a message sent with /send. The bot's own parts are blocks in the editor, so a design puts them where it wants: the member's mention, Close and the rank menu on a ticket, the Open a ticket button, the role buttons.",
 	"world": {
 		"guild": "Gaming",
 		"roles": [
@@ -290,7 +290,7 @@
 			]
 		},
 		{
-			"note": "Any message, with /msgs send.",
+			"note": "Any message, with /send.",
 			"before": {
 				"nothing": "Only plain text: there is no way to design this message."
 			},
@@ -298,7 +298,7 @@
 				{
 					"as": "admin",
 					"in": "general",
-					"slash": "msgs send",
+					"slash": "send",
 					"note": "Text, or a design code."
 				},
 				{

@@ -34,8 +34,8 @@ When a value is missing or wrong, {Interpunct} replies with the command's usage,
 Type # and pick the channel, or paste its ID (right-click the channel → Copy Channel ID; needs Developer Mode in Discord's Advanced settings). Typing the channel's name without # doesn't work. The channel must be on this server, and threads aren't allowed.
 
 {Heading|Examples}
-{ExampleUserMessage|slowmode set {Channel|general} 10s}
-{ExampleUserMessage|slowmode set 674791207544684577 10s}
+{ExampleUserMessage|slowmode 10s {Channel|general}}
+{ExampleUserMessage|slowmode 10s 674791207544684577}
 
 {Heading|Errors}
 {LinkSummary|/arg/channel/not-found}
@@ -115,7 +115,7 @@ Pick the emoji from the emoji menu, or paste its ID. It has to be a custom emoji
 To get an emoji's ID, send it with a backslash in front, like {Code|\\\\:pog:}. Discord shows text like {Code|<:pog:443555771972845568>}; the number is the ID.
 
 {Heading|Examples}
-{ExampleUserMessage|emoji inspect {Emoji|sub10}}
+{ExampleUserMessage|emoji {Emoji|sub10}}
 
 {Heading|Errors}
 {LinkSummary|/arg/emoji/not-found}`,
@@ -161,7 +161,7 @@ Write a number followed by a unit, like {Code|10s}, {Code|5 minutes} or {Code|1.
 {Heading|Examples}
 {ExampleUserMessage|remindme 10 minutes take the cake out}
 {ExampleUserMessage|remindme 1d 12h renew the server boost}
-{ExampleUserMessage|slowmode set {Channel|general} 30s}
+{ExampleUserMessage|slowmode 30s {Channel|general}}
 
 {Heading|Units}
 {LinkSummary|/arg/duration/units}

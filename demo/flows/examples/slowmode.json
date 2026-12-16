@@ -1,13 +1,14 @@
 {
-	"name": "Example: slowmode set",
-	"command": "slowmode set",
+	"name": "Example: slowmode",
+	"command": "slowmode",
 	"description": "You have Manage Channels.",
 	"world": "you",
 	"steps": [
 		{
 			"as": "you",
 			"in": "general",
-			"send": "ip!slowmode set {#general} 5s"
+			"slash": "slowmode",
+			"options": { "duration": "45m" }
 		}
 	]
 }
