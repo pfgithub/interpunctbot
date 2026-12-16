@@ -169,8 +169,8 @@ describe("custom commands and quote lists", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:0> Added list maths with pastebin URL <https://pastebin.com/AbCd1234>
-				Try it out with \`ip!maths\`",
+				  "<@<user:owner>>, <:success:0> Added the list maths with <https://pastebin.com/AbCd1234>.
+				Try it with \`ip!maths\`.",
 				]
 			`);
 			expect(await run(s.general, s.member, "ip!maths 2"))
@@ -218,7 +218,7 @@ describe("custom commands and quote lists", () => {
 							s.owner,
 							`ip!lists add ${name} ${link}`,
 						)
-					)[0]?.includes("Added list")
+					)[0]?.includes("Added the list")
 				)
 					refused.push(name!);
 			expect(refused).toEqual(["a", "b", "c"]);
@@ -294,7 +294,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!lists list"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, **Custom commands**:
+					  "<@<user:member>>, **Custom commands**
 					> maths: <https://pastebin.com/AbCd1234>",
 					]
 				`);
@@ -306,14 +306,14 @@ describe("custom commands and quote lists", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:0> Updated list maths with new pastebin URL <https://pastebin.com/ZzZz9999>
-				Try it out with \`ip!maths\`",
+				  "<@<user:owner>>, <:success:0> Changed the list maths to <https://pastebin.com/ZzZz9999>.
+				Try it with \`ip!maths\`.",
 				]
 			`);
 			expect(await run(s.general, s.owner, "ip!lists add other notaurl"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> A valid pastebin URL is required as the second argument to this command. For example: \`ip!lists add other https://pastebin.com/NFuKYjUN\`.
+					  "<@<user:owner>>, <:error:0> Give a pastebin link after the list name, like \`ip!lists add other https://pastebin.com/NFuKYjUN\`.
 					> More Info: <https://interpunct.info/lists>",
 					]
 				`);
@@ -325,7 +325,7 @@ describe("custom commands and quote lists", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> List missing does not exist, add it with \`ip!lists add missing https://pastebin.com/ZzZz9999\`
+				  "<@<user:owner>>, <:error:0> There's no list named missing. Add it with \`ip!lists add missing https://pastebin.com/ZzZz9999\`.
 				> More Info: <https://interpunct.info/lists>",
 				]
 			`);
@@ -433,19 +433,19 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.owner, "ip!lists remove a"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:success:0> List a removed.",
+					  "<@<user:owner>>, <:success:0> Removed the list a.",
 					]
 				`);
 			expect(await run(s.general, s.owner, "ip!list remove b"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:success:0> List b removed.",
+					  "<@<user:owner>>, <:success:0> Removed the list b.",
 					]
 				`);
 			expect(await run(s.general, s.owner, "ip!command remove c"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> There is no list named c. See a list of lists using \`ip!lists list\`.
+					  "<@<user:owner>>, <:error:0> There's no list named c. See the lists with \`ip!lists list\`.
 					> More Info: <https://interpunct.info/lists>",
 					]
 				`);
@@ -463,7 +463,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.owner, "ip!command remove FAQ"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:success:0> List faq removed.",
+					  "<@<user:owner>>, <:success:0> Removed the list faq.",
 					]
 				`);
 			expect(await stored(s.guild.id)).toEqual({});
@@ -484,7 +484,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.owner, "ip!command remove"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> There is no list named . See a list of lists using \`ip!lists list\`.
+					  "<@<user:owner>>, <:error:0> There's no list named . See the lists with \`ip!lists list\`.
 					> More Info: <https://interpunct.info/lists>",
 					]
 				`);
@@ -492,7 +492,7 @@ describe("custom commands and quote lists", () => {
 	});
 
 	describe("lists list", () => {
-		it("shows commands' text (cut at 25 characters, without newlines), lists and panels; aliases", async () => {
+		it("shows commands' text (cut to 25 characters and …, newlines as spaces), lists and panels; aliases", async () => {
 			const s = await setup({
 				short: "hi",
 				long: "a text that is\nlonger than twenty-five characters",
@@ -505,9 +505,9 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!list lists"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, **Custom commands**:
+					  "<@<user:member>>, **Custom commands**
 					> short: hi
-					> long: a text that islonger tha...
+					> long: a text that is longer tha…
 					> maths: <https://pastebin.com/AbCd1234>",
 					]
 				`);
@@ -521,7 +521,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!lists list"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, **Custom commands**:
+					  "<@<user:member>>, **Custom commands**
 					> *None yet. Add a quote list with \`ip!lists add\`*",
 					]
 				`);
@@ -534,7 +534,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.owner, "ip!lists add"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> A list name and pastebin URL is required. For example: \`ip!lists add listname pastebin.com/NFuKYjUN\`
+					  "<@<user:owner>>, <:error:0> Give a list name and a pastebin link, like \`ip!lists add listname pastebin.com/NFuKYjUN\`.
 					> More Info: <https://interpunct.info/lists>",
 					]
 				`);
@@ -562,7 +562,7 @@ describe("custom commands and quote lists", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> Command maths already exists, edit it with \`ip!lists edit maths https://pastebin.com/ZzZz9999\` or delete it with \`ip!command remove maths\`
+				  "<@<user:owner>>, <:error:0> A command named maths already exists. Change it with \`ip!lists edit maths https://pastebin.com/ZzZz9999\` or remove it with \`ip!command remove maths\`.
 				> More Info: <https://interpunct.info/lists>",
 				]
 			`);
@@ -769,7 +769,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(general, guild.owner, "ip!empty"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> The list empty does not exist.
+					  "<@<user:owner>>, <:error:0> There's no list named empty.
 					> More Info: <https://interpunct.info/lists>",
 					]
 				`);
@@ -891,9 +891,9 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.guild.owner, "ip!lists list"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, **Custom commands**:
-					> roles: sendpanel rp
-					> gone: sendpanel nope",
+					  "<@<user:owner>>, **Custom commands**
+					> roles: the panel rp
+					> gone: the panel nope",
 					]
 				`);
 		});

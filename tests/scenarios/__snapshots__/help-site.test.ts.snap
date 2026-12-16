@@ -154,12 +154,12 @@ exports[`help as the website shows it > example command-remove.json 1`] = `
 "you:
   ip!lists add maths https://pastebin.com/AbCd1234
 inter·punct:
-  @you, :success: Added list maths with pastebin URL <https://pastebin.com/AbCd1234>
-  Try it out with \`ip!maths\`
+  @you, :success: Added the list maths with <https://pastebin.com/AbCd1234>.
+  Try it with \`ip!maths\`.
 you:
   ip!command remove maths
 inter·punct:
-  @you, :success: List maths removed."
+  @you, :success: Removed the list maths."
 `;
 
 exports[`help as the website shows it > example connect4.json 1`] = `
@@ -352,12 +352,12 @@ exports[`help as the website shows it > example lists-add.json 1`] = `
 "you:
   ip!lists add maths https://pastebin.com/AbCd1234
 inter·punct:
-  @you, :success: Added list maths with pastebin URL <https://pastebin.com/AbCd1234>
-  Try it out with \`ip!maths\`
+  @you, :success: Added the list maths with <https://pastebin.com/AbCd1234>.
+  Try it with \`ip!maths\`.
 you:
   ip!lists add other notaurl
 inter·punct:
-  @you, :error: A valid pastebin URL is required as the second argument to this command. For example: \`ip!lists add other https://pastebin.com/NFuKYjUN\`.
+  @you, :error: Give a pastebin link after the list name, like \`ip!lists add other https://pastebin.com/NFuKYjUN\`.
   > More Info: <https://interpunct.info/lists>"
 `;
 
@@ -365,25 +365,25 @@ exports[`help as the website shows it > example lists-edit.json 1`] = `
 "you:
   ip!lists add maths https://pastebin.com/AbCd1234
 inter·punct:
-  @you, :success: Added list maths with pastebin URL <https://pastebin.com/AbCd1234>
-  Try it out with \`ip!maths\`
+  @you, :success: Added the list maths with <https://pastebin.com/AbCd1234>.
+  Try it with \`ip!maths\`.
 you:
   ip!lists edit maths https://pastebin.com/ZzZz9999
 inter·punct:
-  @you, :success: Updated list maths with new pastebin URL <https://pastebin.com/ZzZz9999>
-  Try it out with \`ip!maths\`"
+  @you, :success: Changed the list maths to <https://pastebin.com/ZzZz9999>.
+  Try it with \`ip!maths\`."
 `;
 
 exports[`help as the website shows it > example lists-list.json 1`] = `
 "you:
   ip!lists add maths https://pastebin.com/AbCd1234
 inter·punct:
-  @you, :success: Added list maths with pastebin URL <https://pastebin.com/AbCd1234>
-  Try it out with \`ip!maths\`
+  @you, :success: Added the list maths with <https://pastebin.com/AbCd1234>.
+  Try it with \`ip!maths\`.
 you:
   ip!lists list
 inter·punct:
-  @you, **Custom commands**:
+  @you, **Custom commands**
   > maths: <https://pastebin.com/AbCd1234>"
 `;
 
