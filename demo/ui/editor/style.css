@@ -1,5 +1,6 @@
-/* The components editor (index.html): the demo's message and modal styles (ui/style.css),
-   a toolbar, the selection outlines and the popover that edits the selection. */
+/* The components editor (index.html) on top of the demo's styles (Discord's messages and
+   colours in ui/discord.css, modals in ui/style.css): a toolbar, the selection outlines and
+   the popover that edits the selection. */
 
 body.editor {
 	display: flex;
@@ -60,7 +61,7 @@ body.editor {
 	color: #3ba55c;
 }
 #ed-issues.bad {
-	color: #f0b232;
+	color: var(--warning);
 }
 #ed-toast {
 	font-size: 13px;
@@ -69,7 +70,7 @@ body.editor {
 	padding: 4px 10px;
 }
 #ed-toast.bad {
-	color: #f23f43;
+	color: var(--danger);
 }
 
 #ed-stage {
@@ -439,7 +440,7 @@ body.with-json #ed-stage {
 	border-top: 1px solid var(--border);
 }
 #ed-pop button.danger {
-	color: #f23f43;
+	color: var(--danger);
 	margin-left: auto;
 }
 .ep-json {
@@ -462,7 +463,7 @@ body.with-json #ed-stage {
 }
 .ep-json-error,
 #ed-json-error {
-	color: #f23f43;
+	color: var(--danger);
 	font-size: 12px;
 }
 
@@ -532,8 +533,8 @@ body.pop-docked #ed-stage {
 		linear-gradient(
 			135deg,
 			transparent 45%,
-			#f23f43 45%,
-			#f23f43 55%,
+			var(--danger) 45%,
+			var(--danger) 55%,
 			transparent 55%
 		),
 		var(--bg);
@@ -541,13 +542,13 @@ body.pop-docked #ed-stage {
 #ed-pop .swatch.custom {
 	display: block;
 	background: conic-gradient(
-		#f23f43,
-		#f0b232,
-		#23a55a,
+		var(--danger),
+		var(--warning),
+		var(--positive),
 		#1abc9c,
 		#3498db,
 		#9b59b6,
-		#f23f43
+		var(--danger)
 	);
 }
 #ed-pop .swatch.custom[style] {

@@ -204,10 +204,10 @@ small {
 	background: var(--bg-2);
 }
 .busy {
-	color: #f0b232;
+	color: var(--warning);
 }
 .bad {
-	color: #f23f43;
+	color: var(--danger);
 }
 .messages {
 	flex: 1;
@@ -389,7 +389,7 @@ body.animating .pane-composer.docked .fake-input {
 	grid-column: 1 / 3;
 }
 .req {
-	color: #f23f43;
+	color: var(--danger);
 	margin-left: 2px;
 }
 input[type="text"],
@@ -560,13 +560,13 @@ textarea {
 	text-align: center;
 }
 .st.ok {
-	color: #23a55a;
+	color: var(--positive);
 }
 .st.fail {
-	color: #f23f43;
+	color: var(--danger);
 }
 .st.slow {
-	color: #f0b232;
+	color: var(--warning);
 }
 .st.todo {
 	color: var(--muted);
@@ -632,10 +632,10 @@ textarea {
 	color: #c9cdfb;
 }
 .log.error {
-	color: #f23f43;
+	color: var(--danger);
 }
 .log.gateway {
-	color: #23a55a;
+	color: var(--positive);
 }
 .log.bot {
 	color: #b5bac1;
@@ -867,7 +867,7 @@ textarea {
 	color: var(--blurple);
 }
 .caption.running .cap-icon {
-	color: #f0b232;
+	color: var(--warning);
 	animation: spin-pulse 1s ease-in-out infinite;
 }
 .caption.done {
@@ -875,7 +875,7 @@ textarea {
 }
 .caption.done .cap-icon,
 .caption.done .cap-hint {
-	color: #23a55a;
+	color: var(--positive);
 }
 .caption.done .cap-hint {
 	font-weight: 600;
@@ -886,7 +886,7 @@ textarea {
 }
 .caption.failed .cap-icon,
 .caption.failed small {
-	color: #f23f43;
+	color: var(--danger);
 }
 .caption.stopped .cap-icon {
 	color: var(--muted);
@@ -909,7 +909,7 @@ textarea {
 	right: 0;
 	padding: 6px 16px;
 	font-size: 13px;
-	color: #f0b232;
+	color: var(--warning);
 	background: rgba(240, 178, 50, 0.1);
 	border-bottom: 1px solid var(--border);
 }
@@ -1010,7 +1010,7 @@ textarea {
 	background: none;
 }
 .perm-toggle[data-set="allow"] b.allow {
-	background: #23a55a;
+	background: var(--positive);
 	color: #fff;
 }
 .perm-toggle[data-set="deny"] b.deny {
@@ -1209,11 +1209,11 @@ textarea {
 
 /* what a check looked at, and who joined or left */
 .checked {
-	outline: 2px solid #23a55a;
+	outline: 2px solid var(--positive);
 	outline-offset: -2px;
 }
 .checked.check-fail {
-	outline-color: #f23f43;
+	outline-color: var(--danger);
 }
 .msg.checked::after,
 .channel.checked::after {
@@ -1226,13 +1226,13 @@ textarea {
 	font-size: 12px;
 	font-weight: 600;
 	color: #fff;
-	background: #23a55a;
+	background: var(--positive);
 }
 .channel.checked {
 	position: relative;
 }
 .checked.check-fail::after {
-	background: #f23f43;
+	background: var(--danger);
 }
 .user.flash {
 	animation: flash 1.2s ease-in-out 2;
