@@ -39,6 +39,21 @@ export type TextNode =
 	 * renderers): `s`, the strings in `node` its source
 	 */
 	| { readonly k: "rendered"; readonly node: TextNode; readonly s: string }
+	/**
+	 * a catalog text with helper calls in it ({Command|ticket}: HELPERS) as one place shows
+	 * it (bindCalls): `out` is its text there, made of its text, `call`s and `slot`s
+	 * (`values`, its values bound in turn)
+	 */
+	| {
+			readonly k: "bound";
+			readonly node: Piece;
+			readonly out: TextNode;
+			readonly values: readonly TextNode[];
+	  }
+	/** a helper call's result in a bound text: `key` says which call it is (callKey) */
+	| { readonly k: "call"; readonly key: string; readonly node: TextNode }
+	/** a bound text's value number `n` */
+	| { readonly k: "slot"; readonly n: number }
 	/** the `n`th of the parts of at most `max` characters it is split into at newlines (splitParts) */
 	| {
 			readonly k: "part";
@@ -155,6 +170,22 @@ function walk(
 			});
 			return;
 		}
+		case "bound": {
+			const inner = [...owners, node.node];
+			const edited = o.piece?.(node.node, owners);
+			if (edited) {
+				walkEdited(node, edited, inner, o, out);
+				return;
+			}
+			walkBound(node, node.out, inner, o, out);
+			return;
+		}
+		case "call":
+			walk(node.node, owners, o, out);
+			return;
+		case "slot":
+			// only inside a bound text (walkBound)
+			return;
 		case "part": {
 			const parts: Segment[] = [];
 			walk(node.node, owners, o, parts);
@@ -167,6 +198,23 @@ function walk(
 	}
 }
 
+/** The nodes right under `node`: a bound text's source, its values and what it shows. */
+export function childrenOf(node: TextNode): readonly TextNode[] {
+	switch (node.k) {
+		case "str":
+		case "slot":
+			return [];
+		case "piece":
+			return node.values;
+		case "seq":
+			return node.nodes;
+		case "bound":
+			return [node.node, ...node.values, node.out];
+		default:
+			return [node.node];
+	}
+}
+
 /** The pieces and strs in `node` with an id (the catalog strings the review found in it). */
 function idsIn(node: TextNode): TextNode[] {
 	switch (node.k) {
@@ -176,9 +224,271 @@ function idsIn(node: TextNode): TextNode[] {
 			return [...(node.id ? [node] : []), ...node.values.flatMap(idsIn)];
 		case "seq":
 			return node.nodes.flatMap(idsIn);
+		case "bound":
+			return [
+				...(node.node.id ? [node.node] : []),
+				...node.values.flatMap(idsIn),
+				...idsIn(node.out),
+			];
+		case "slot":
+			return [];
 		default:
 			return idsIn(node.node);
 	}
+}
+
+/** `out` of `b`, its slots its bound values. */
+function walkBound(
+	b: Extract<TextNode, { k: "bound" }>,
+	out: TextNode,
+	owners: readonly TextNode[],
+	o: RenderOptions,
+	segs: Segment[],
+): void {
+	if (out.k === "slot") {
+		const v = b.values[out.n];
+		if (v) walk(v, owners, o, segs);
+	} else if (out.k === "seq")
+		for (const n of out.nodes) walkBound(b, n, owners, o, segs);
+	else walk(out, owners, o, segs);
+}
+
+/**
+ * A bound text written otherwise (the string review): its calls that are as they were show
+ * what they gave, a new one its text as written; its values stay bound.
+ */
+function walkEdited(
+	b: Extract<TextNode, { k: "bound" }>,
+	edited: { strings: readonly string[]; values: readonly TextNode[] },
+	owners: readonly TextNode[],
+	o: RenderOptions,
+	segs: Segment[],
+): void {
+	const calls = new Map<string, TextNode>();
+	const find = (n: TextNode): void => {
+		if (n.k === "call") calls.set(n.key, n.node);
+		else if (n.k === "seq") n.nodes.forEach(find);
+	};
+	find(b.out);
+	const bound = (v: TextNode) => {
+		const i = b.node.values.indexOf(v);
+		return i >= 0 ? (b.values[i] ?? v) : v;
+	};
+	const valueText = (n: number) => render(edited.values[n] ?? str(""));
+	const parts = parseCalls(edited.strings);
+	const emit = (ps: readonly CallPart[]) => {
+		for (const p of ps) {
+			if ("text" in p) {
+				if (p.text) segs.push({ text: p.text, owners });
+			} else if ("value" in p) {
+				const v = edited.values[p.value];
+				if (v) walk(bound(v), owners, o, segs);
+			} else {
+				const known = calls.get(callKey(p, valueText));
+				if (known) walk(known, owners, o, segs);
+				else segs.push({ text: p.source, owners });
+			}
+		}
+	};
+	emit(parts);
+}
+
+/**
+ * The helpers a catalog's text may call: {Name} or {Name|argument|…}. Each place that shows
+ * text (Discord, the website, plain text) gives each its own meaning
+ * (src/bot/framework/docs/helpers.ts). A `{` that starts no call of one is text.
+ */
+export const HELPERS = [
+	/** {Command|purge {Required|count}}: a command as typed after the prefix; |a docs path to link it to */
+	"Command",
+	/** {Slash|ticket welcome}: a slash command, mentioned */
+	"Slash",
+	/** the bot */
+	"Interpunct",
+	/** an argument's placeholder: {Optional|reason} */
+	"Optional",
+	"Required",
+	/** what a member types (after the prefix), as an example */
+	"Example",
+	/** {Mention|@moderators}, {Mention|#general}: an example's mention */
+	"Mention",
+	/** a duration's placeholder */
+	"Duration",
+	/** {Emoji|success}: one of the bot's emojis (or sub10, a server's emoji in examples) */
+	"Emoji",
+	/** {Screenshot|url} */
+	"Screenshot",
+	/** {CmdSummary|purge}: a command's usage and summary, as a list item */
+	"CmdSummary",
+	/** {LinkSummary|/help/ticket}: a page's title, summary and link, as a list item */
+	"LinkSummary",
+	/** {LinkDocs|/help/ticket}: a link to a page, by its title */
+	"LinkDocs",
+] as const;
+export type Helper = (typeof HELPERS)[number];
+const isHelper = (name: string): name is Helper =>
+	(HELPERS as readonly string[]).includes(name);
+
+/** A part of a text with calls: text, a value (by its number) or a call. */
+export type CallPart =
+	| { text: string }
+	| { value: number }
+	| {
+			fn: Helper;
+			args: readonly (readonly CallPart[])[];
+			/** the call as written, `${…}` for a value */
+			source: string;
+	  };
+
+/** Where a value is, in the text parseCalls reads: a template's strings joined. */
+const VALUE = "\u0000";
+
+/** A template's text (its `strings`, with a value between each two) as text and calls. */
+export function parseCalls(strings: readonly string[]): CallPart[] {
+	const text = strings.join(VALUE);
+	let at = 0;
+	let value = 0;
+	/** parts up to one of `stops` at this depth (or the end) */
+	const parts = (stops: string): CallPart[] => {
+		const out: CallPart[] = [];
+		let run = "";
+		const flush = () => {
+			if (run) out.push({ text: run });
+			run = "";
+		};
+		while (at < text.length && !stops.includes(text[at]!)) {
+			const c = text[at]!;
+			if (c === VALUE) {
+				flush();
+				out.push({ value: value++ });
+				at++;
+			} else if (c === "{") {
+				const call = callAt();
+				if (call) {
+					flush();
+					out.push(call);
+				} else {
+					run += c;
+					at++;
+				}
+			} else {
+				run += c;
+				at++;
+			}
+		}
+		flush();
+		return out;
+	};
+	/** the call at `at` ({Name…}), or undefined (and `at` as it was) */
+	const callAt = (): CallPart | undefined => {
+		const start = at;
+		const startValue = value;
+		const name = /^\{([A-Za-z]+)(?=[|}])/.exec(text.slice(at))?.[1];
+		if (name === undefined || !isHelper(name)) return undefined;
+		at += name.length + 1;
+		const args: CallPart[][] = [];
+		while (text[at] === "|") {
+			at++;
+			args.push(parts("|}"));
+		}
+		if (text[at] !== "}") {
+			at = start;
+			value = startValue;
+			return undefined;
+		}
+		at++;
+		return {
+			fn: name,
+			args,
+			source: text.slice(start, at).replaceAll(VALUE, "${…}"),
+		};
+	};
+	return parts("");
+}
+
+/** Which call `p` is in a bound text: its name and arguments, values as `valueText` gives them. */
+export function callKey(
+	p: Extract<CallPart, { fn: string }>,
+	valueText: (n: number) => string,
+): string {
+	const text = (ps: readonly CallPart[]): string =>
+		ps
+			.map((x) =>
+				"text" in x
+					? x.text
+					: "value" in x
+						? valueText(x.value)
+						: callKey(x, valueText),
+			)
+			.join("");
+	return `{${[p.fn, ...p.args.map(text)].join("|")}}`;
+}
+
+/** A call's argument for what gives it meaning: its text, values and calls in it as `text` of each. */
+export type CallArg = readonly CallPart[];
+
+/**
+ * `node` with each catalog text that has calls in it bound (a `bound` node): `call` gives
+ * what a call shows. Text without calls stays as it is.
+ */
+export function bindCalls(
+	node: TextNode,
+	call: (
+		fn: Helper,
+		args: readonly string[],
+		bindArg: (arg: CallArg) => TextNode,
+	) => TextNode,
+): TextNode {
+	const bind = (n: TextNode): TextNode => {
+		switch (n.k) {
+			case "piece": {
+				const values = n.values.map(bind);
+				const parts = parseCalls(n.strings);
+				if (!parts.some((p) => "fn" in p))
+					return { ...n, values };
+				const valueText = (i: number) => render(values[i] ?? str(""));
+				const argText = (ps: CallArg) =>
+					render(resolveSlots(toNode(ps), values));
+				const toNode = (ps: readonly CallPart[]): TextNode => ({
+					k: "seq",
+					nodes: ps.map((p): TextNode => {
+						if ("text" in p) return str(p.text);
+						if ("value" in p) return { k: "slot", n: p.value };
+						return {
+							k: "call",
+							key: callKey(p, valueText),
+							node: call(p.fn, p.args.map(argText), (a) =>
+								resolveSlots(toNode(a), values),
+							),
+						};
+					}),
+				});
+				return { k: "bound", node: n, out: toNode(parts), values };
+			}
+			case "str":
+			case "slot":
+				return n;
+			case "seq":
+				return { ...n, nodes: n.nodes.map(bind) };
+			case "bound":
+			case "call":
+				return n;
+			default:
+				return { ...n, node: bind(n.node) };
+		}
+	};
+	return bind(node);
+}
+
+/** `node` with its slots replaced by the values they stand for (a call's argument, alone). */
+function resolveSlots(node: TextNode, values: readonly TextNode[]): TextNode {
+	if (node.k === "slot") return values[node.n] ?? str("");
+	if (node.k === "seq")
+		return {
+			k: "seq",
+			nodes: node.nodes.map((n) => resolveSlots(n, values)),
+		};
+	return node;
 }
 
 /**

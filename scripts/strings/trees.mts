@@ -73,7 +73,19 @@ export class StringIds {
 				case "cut":
 				case "part":
 				case "rendered":
+				case "call":
 					return { ...n, node: walk(n.node, key) };
+				case "bound": {
+					const node = walk(n.node, key);
+					return {
+						...n,
+						node: node as typeof n.node,
+						values: n.values.map((v) => walk(v, key)),
+						out: walk(n.out, key),
+					};
+				}
+				case "slot":
+					return n;
 			}
 		};
 		return walk(tree, undefined);

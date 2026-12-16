@@ -8,7 +8,7 @@ import path from "node:path";
 import { env } from "../env";
 import { treesIn } from "../lib/text-trees";
 
-export const TREES_HEADER = "x-interpunct-text-trees";
+const TREES_HEADER = "x-interpunct-text-trees";
 
 let count = 0;
 

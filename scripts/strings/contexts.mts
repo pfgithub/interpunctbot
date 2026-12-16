@@ -8,7 +8,10 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Sent } from "../../sim/fake-discord/record.ts";
 import type { Entry } from "./catalog.mts";
-import type { TextNode } from "../../src/bot/framework/text-tree.ts";
+import {
+	childrenOf,
+	type TextNode,
+} from "../../src/bot/framework/text-tree.ts";
 import { StringIds } from "./trees.mts";
 
 export const RECORD_DIR = "built/strings-recorded";
@@ -162,9 +165,7 @@ export function stringsIn(c: Context): Set<string> {
 	const ids = new Set<string>();
 	const walk = (n: TextNode): void => {
 		if ((n.k === "piece" || n.k === "str") && n.id) ids.add(n.id);
-		if (n.k === "piece") n.values.forEach(walk);
-		else if (n.k === "seq") n.nodes.forEach(walk);
-		else if (n.k !== "str") walk(n.node);
+		childrenOf(n).forEach(walk);
 	};
 	for (const t of c.trees) walk(t.tree);
 	return ids;
@@ -187,14 +188,19 @@ export function untraced(c: Context): string[] {
 			if (!tree) return words(v);
 			// the text of each piece and str that is no string: a value's (a user's text,
 			// a number) or text the bot built some other way
-			const own = (n: TextNode): void => {
+			// (a helper's own text, such as a command's name, is not words)
+			const own = (n: TextNode, inCall = false): void => {
 				if (n.k === "str") {
-					if (n.id === undefined) words(n.s);
+					if (n.id === undefined && !inCall) words(n.s);
 				} else if (n.k === "piece") {
 					if (n.id === undefined) words(n.strings.join(""));
-					n.values.forEach(own);
-				} else if (n.k === "seq") n.nodes.forEach(own);
-				else own(n.node);
+					n.values.forEach((x) => own(x, inCall));
+				} else if (n.k === "bound") {
+					own(n.node, inCall);
+					n.values.forEach((x) => own(x, inCall));
+					own(n.out, true);
+				} else if (n.k === "call") own(n.node, true);
+				else childrenOf(n).forEach((x) => own(x, inCall));
 			};
 			own(tree);
 		} else if (Array.isArray(v))

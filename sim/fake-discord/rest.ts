@@ -22,7 +22,6 @@ import {
 	type SentJson,
 } from "./protocol.ts";
 import { textOf } from "./text.ts";
-import { TREES_HEADER } from "../../src/transport/text-trees.ts";
 
 type Route = {
 	key: FakeRoute;
@@ -143,7 +142,7 @@ export class Rest {
 		fake.emit("call", call);
 		// the string review's recording: the id of the trees of its texts
 		// (src/transport/text-trees.ts)
-		const treesId = req.headers[TREES_HEADER];
+		const treesId = req.headers["x-interpunct-text-trees"];
 		recordSent(
 			fake,
 			call,

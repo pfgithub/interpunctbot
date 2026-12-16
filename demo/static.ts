@@ -34,6 +34,7 @@ const STATIC = new Map([
 	["/ui/app/state.ts", "ui/app/state.ts"],
 	["/ui/render.ts", "ui/render.ts"],
 	["/ui/markdown.ts", "ui/markdown.ts"],
+	["/src/lib/discord-markdown.ts", "../src/lib/discord-markdown.ts"],
 	["/ui/playback.ts", "ui/playback.ts"],
 	["/editor", "ui/editor/index.html"],
 	// the string review (demo/review.ts)
