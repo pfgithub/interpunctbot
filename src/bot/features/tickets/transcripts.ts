@@ -148,8 +148,14 @@ async function copyOf(msg: MessagePayload, label: string): Promise<Copy> {
 			notes.push(leftOut(a.filename));
 			continue;
 		}
-		const file = await download(a);
-		if (file) files.push(file);
+		// a file that can't be downloaded is named: the text is still copied
+		const file = await download(a).catch((e: unknown) => {
+			log.warn("downloading a ticket's attachment failed", { err: e });
+			return "failed" as const;
+		});
+		if (file === "failed")
+			notes.push(`-# ${inlineCode(a.filename)} couldn't be copied.`);
+		else if (file) files.push(file);
 		else
 			notes.push(
 				`-# ${inlineCode(a.filename)} is too large to copy (over ${MAX_COPIED_BYTES / 1024 / 1024} MB).`,

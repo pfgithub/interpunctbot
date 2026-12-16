@@ -861,6 +861,30 @@ describe("ticket commands", () => {
 		).toBe(false);
 	});
 
+	it("transcripts: a file that can't be downloaded is named, and the text is still copied", async () => {
+		const s = await setup({
+			stored: (c) => ({ transcripts: c.transcripts.id }),
+		});
+		const { channel } = await openTicket(s);
+		await sleep(300);
+		const start = t.discord.mark();
+		const gone = picture("gone.png");
+		t.discord.external.set("dummyimage.com/gone.png", {
+			status: 404,
+			body: "",
+			contentType: "text/plain",
+		});
+		t.discord.userSends(channel, s.member, "see this", {
+			attachments: [gone],
+		});
+		const copy = await t.discord.waitForBotMessage(s.transcripts, {
+			after: start,
+		});
+		expect(t.discord.redact(copy.body.content)).toBe(
+			"-# 🎫 <@<user:member>>'s ticket · <@<user:member>>\nsee this\n-# `gone.png` couldn't be copied.",
+		);
+	});
+
 	it("transcripts: a file Discord marked as sensitive is left out, and the copy says so", async () => {
 		const s = await setup({
 			stored: (c) => ({ transcripts: c.transcripts.id }),
