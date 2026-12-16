@@ -12,7 +12,7 @@ import {
 } from "../../sim/fake-discord";
 import { postsAnswering } from "../harness/conversation";
 import { stringOption, subcommand } from "../harness/slash-options";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 const EPHEMERAL = 1 << 6;
 

@@ -10,7 +10,7 @@ import { FlowSession } from "../../sim/flow/runner";
 import { messageTranscript } from "../../sim/flow/view";
 import type { Step, World } from "../../sim/flow/format";
 import { stringOption } from "../harness/slash-options";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 const userOpt = (name: string, value: string) => ({ type: 6, name, value });
 

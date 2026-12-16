@@ -18,7 +18,7 @@ import {
 } from "../harness/features/tickets";
 import { replyTo } from "../harness/conversation";
 import { sleep } from "../../src/lib/sleep";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 describe("tickets", () => {
 	// usage counters (tickets opened/closed) written every second

@@ -16,7 +16,7 @@ import {
 	type RecordedCall,
 } from "../../../sim/fake-discord";
 import { Panel } from "./panels";
-import { ROUTES } from "../route-names";
+import { ROUTES } from "../../../sim/fake-discord/route-names";
 import { textOf } from "../layout";
 import type { TicketConfig } from "../../../src/bot/features/tickets/storage";
 

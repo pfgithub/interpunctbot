@@ -18,7 +18,7 @@ import {
 	type FakeRole,
 	type FakeUser,
 } from "../../sim/fake-discord";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 describe("quickrank: ranks from a ticket header", () => {
 	const t = useBot();

@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { postsAnswering } from "../harness/conversation";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 import { buttonsOf, idNamed, textOf } from "../harness/layout";
 import type { FakeChannel, FakeUser } from "../../sim/fake-discord";
 

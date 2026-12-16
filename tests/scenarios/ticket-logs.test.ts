@@ -7,7 +7,7 @@ import {
 	pressTicketButton,
 	setUpTickets,
 } from "../harness/features/tickets";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 // Ticket logs (an HTML log uploaded on close, opened through interpunct.info/viewticket) are
 // discontinued: Discord's attachment links expire, so the viewer couldn't load them. Servers

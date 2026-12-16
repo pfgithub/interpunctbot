@@ -1,6 +1,7 @@
-// The REST routes scenario tests most often look for in `discord.calls`, by a short name.
+// The REST routes tests (and the fake's own waits) most often look for in `discord.calls`, by
+// a short name.
 
-import type { FakeRoute } from "../../sim/fake-discord";
+import type { FakeRoute } from "./protocol.ts";
 
 export const ROUTES = {
 	postMessage: "POST /channels/:channel/messages",

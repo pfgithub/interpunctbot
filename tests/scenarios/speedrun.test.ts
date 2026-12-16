@@ -9,7 +9,7 @@ import {
 	type FakeChannel,
 	type FakeUser,
 } from "../../sim/fake-discord";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 const API = "www.speedrun.com/api/v1";
 

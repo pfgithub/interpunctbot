@@ -7,7 +7,7 @@ import { useBot } from "../harness/bot";
 import { quickrankSettings } from "../harness/features/quickrank";
 import { type FakeGuild, type FakeUser } from "../../sim/fake-discord";
 import { sleep } from "../../src/lib/sleep";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 const SCALE = 60;
 

@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { idOf, textOf } from "../harness/layout";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 /**
  * A message as Discord reads it: empty allow-lists and a new message's empty component

@@ -16,7 +16,7 @@ import { FlowSession } from "../../sim/flow/runner";
 import type { Step } from "../../sim/flow/format";
 import { allComponents, type Component } from "../../sim/flow/view";
 import { sleep } from "../../src/lib/sleep";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 /** a bot account the config's `testing.users` lists: answered like a person */
 const TESTER_ID = snowflake();

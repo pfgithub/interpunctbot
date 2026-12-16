@@ -20,7 +20,7 @@ import {
 	postTicketButton,
 } from "../harness/features/tickets";
 import { sleep } from "../../src/lib/sleep";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 describe("ticket creation: the CREATETICKET button", () => {
 	const t = useBot();

@@ -10,7 +10,7 @@ import { Perm, type FakeChannel } from "../../sim/fake-discord";
 import { FlowSession } from "../../sim/flow/runner";
 import type { Step, World } from "../../sim/flow/format";
 import { sleep } from "../../src/lib/sleep";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 const WORLD: World = {
 	roles: [{ name: "Mod", permissions: ["ManageGuild"] }],

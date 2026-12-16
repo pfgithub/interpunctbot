@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { ALL_PERMISSIONS, Perm } from "../../sim/fake-discord";
 import { sleep } from "../../src/lib/sleep";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 describe("reaction games", () => {
 	// bot timers 10× faster: trivia's 20 s answer window is 2 s

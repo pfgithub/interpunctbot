@@ -30,7 +30,7 @@ import type {
 } from "../../../sim/fake-discord";
 import { textDisplays } from "../../../sim/fake-discord/text";
 import { textOf } from "../layout";
-import { ROUTES } from "../route-names";
+import { ROUTES } from "../../../sim/fake-discord/route-names";
 
 /**
  * A flow session on `guild` (already delivered): its members by username and its roles by

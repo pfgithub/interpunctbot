@@ -8,7 +8,7 @@ import type { Step } from "../../../sim/flow/format";
 import { dbJson, type BotProcess } from "../bot";
 import type { FakeDiscord, FakeMessage } from "../../../sim/fake-discord";
 import { sleep } from "../../../src/lib/sleep";
-import { ROUTES } from "../route-names";
+import { ROUTES } from "../../../sim/fake-discord/route-names";
 
 /** The guild's stored autodelete rules ([] when it has none). */
 export async function storedRules(

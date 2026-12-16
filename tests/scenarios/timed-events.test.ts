@@ -11,7 +11,7 @@ import { storedDeleteRule } from "../harness/features/autodelete";
 import { useBot } from "../harness/bot";
 import type { FakeMessage } from "../../sim/fake-discord";
 import { sleep } from "../../src/lib/sleep";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 const DAY = 24 * 60 * 60 * 1000;
 

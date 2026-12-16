@@ -11,7 +11,7 @@ import {
 	storedRules,
 	type RuleParts,
 } from "../harness/features/autodelete";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 import {
 	ALL_PERMISSIONS,
 	Perm,

@@ -18,7 +18,7 @@ import {
 } from "../harness/features/autodelete";
 import { sleep } from "../../src/lib/sleep";
 import { channelOption, subcommand } from "../harness/slash-options";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 const EPHEMERAL = 1 << 6;
 /** a guild whose autodelete limit is 1 (seeded) */

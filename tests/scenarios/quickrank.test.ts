@@ -12,7 +12,7 @@ import {
 	type FakeUser,
 } from "../../sim/fake-discord";
 import { sleep } from "../../src/lib/sleep";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 describe("quickrank / rank", () => {
 	const t = useBot();

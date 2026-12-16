@@ -13,7 +13,7 @@ import {
 	type FakeUser,
 } from "../../sim/fake-discord";
 import { postsAnswering } from "../harness/conversation";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 const DAY = 24 * 60 * 60 * 1000;
 
