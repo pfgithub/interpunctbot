@@ -14,6 +14,8 @@ import {
 	boxValue,
 	button,
 	cantPostIn,
+	type Catalog,
+	channelMention,
 	command,
 	type Command,
 	container,
@@ -28,7 +30,7 @@ import {
 	MAX_MODAL_TEXT,
 	modal,
 	modalText,
-	raw,
+	type Plain,
 	readBox,
 	type Response,
 	row,
@@ -43,10 +45,11 @@ import {
 	tooLongToPost,
 	withWarnings,
 	type Ctx,
+	userMarkdown,
 } from "../../framework";
 import { deleteCopy, forgetLastPost, repost } from "./repost";
 import { loadAllPinbottoms, updatePinbottom } from "./storage";
-import { plural, truncate } from "../../../lib/text";
+import { truncate } from "../../../lib/text";
 import type { ChannelId } from "../../../lib/snowflake";
 
 const log = logger("pinbottom");
@@ -99,46 +102,46 @@ function render(state: State, ctx: Ctx) {
 			ctx.t,
 			pinbottomArea,
 			{ t: "settings" },
-			"A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).",
+			ctx.t.pinbottom.panel.about,
 		),
 		container<Msg>(
 			{},
 			shown.length
 				? shown.flatMap((p, i) => [
 						textBlock(
-							raw(
-								`**<#${p.channel}>**${p.design ? " ✨" : ""}\n${preview(p.message)}`,
+							ctx.t.pinbottom.panel.pin(
+								channelMention(p.channel),
+								p.design !== undefined,
+								// the server's own text, quoted
+								userMarkdown(preview(p.message)),
 							),
 						),
 						row<Msg>(
-							button({ label: "Edit", on: { t: "edit", i } }),
 							button({
-								label: "Stop",
+								label: ctx.t.pinbottom.panel.edit,
+								on: { t: "edit", i },
+							}),
+							button({
+								label: ctx.t.pinbottom.panel.stop,
 								style: "secondary",
 								on: { t: "stop", i },
 							}),
 						),
 					])
-				: [
-						textBlock(
-							raw(
-								"-# None yet. Rules or a how-to that should never scroll away go well here.",
-							),
-						),
-					],
+				: [textBlock(ctx.t.pinbottom.panel.none)],
 		),
 		...(hidden.length
 			? [
 					textBlock(
-						raw(
-							`-# And ${hidden.map((p) => `<#${p.channel}>`).join(", ")}: to change one, keep a message there again and it replaces the old one.`,
+						ctx.t.pinbottom.panel.more(
+							hidden.map((p) => channelMention(p.channel)),
 						),
 					),
 				]
 			: []),
 		row<Msg>(
 			button({
-				label: "Keep a message at the bottom",
+				label: ctx.t.pinbottom.panel.add,
 				emoji: "📌",
 				style: "primary",
 				on: { t: "add" },
@@ -147,14 +150,14 @@ function render(state: State, ctx: Ctx) {
 	]);
 }
 
-function form(msg: Msg, pin?: Pin) {
+function form(t: Catalog, msg: Msg, pin?: Pin) {
 	const value = pin ? boxValue(pin.message, pin.design) : "";
 	return modal<Msg>({
-		title: pin ? "Edit the message" : "Keep a message at the bottom",
+		title: pin ? t.pinbottom.form.editTitle : t.pinbottom.form.addTitle,
 		keepDraft: false,
 		items: [
 			labelled({
-				label: "Channel",
+				label: t.pinbottom.form.channel,
 				key: "channel",
 				input: selectInput({
 					type: "channelSelect",
@@ -163,9 +166,8 @@ function form(msg: Msg, pin?: Pin) {
 				}),
 			}),
 			labelled({
-				label: "Message",
-				description:
-					"Text, or a design code from the website. Mentions need Mention Everyone.",
+				label: t.pinbottom.form.message,
+				description: t.pinbottom.form.messageDescription,
 				key: "message",
 				input: textInput({
 					style: "paragraph",
@@ -173,7 +175,10 @@ function form(msg: Msg, pin?: Pin) {
 					...(value ? { value } : {}),
 				}),
 			}),
-			modalText(raw(designHint(pin?.message ?? "", pin?.design))),
+			// the framework's hint, which is markdown
+			modalText(
+				userMarkdown(designHint(pin?.message ?? "", pin?.design)),
+			),
 		],
 		on: msg,
 	});
@@ -225,24 +230,34 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 			if (pin) await stop(ctx, pin.channel);
 			return { state: await load(guildId) };
 		}
-		if (!ctx.input?.fields.has("message")) return { modal: form(msg, pin) };
+		if (!ctx.input?.fields.has("message"))
+			return { modal: form(ctx.t, msg, pin) };
 		// the channel menu's value
 		const channel = ctx.input.channels("channel")[0];
-		if (!channel) return { response: warning("Choose a channel.") };
+		if (!channel)
+			return { response: warning(ctx.t.pinbottom.panel.chooseChannel) };
 		const refused =
 			presserCantPostIn(ctx, channel) ?? cantPostIn(ctx, channel);
-		if (refused) return { response: warning(refused + ".") };
+		// the framework's sentences, which are markdown
+		if (refused)
+			return {
+				response: warning(
+					ctx.t.pinbottom.panel.cantPost(userMarkdown(refused)),
+				),
+			};
 		let removed = false;
 		const box = readBox(ctx.input.text("message"), (t) => {
 			const vetted = withoutUnsendable(ctx, t, "all");
 			removed ||= vetted.removed;
 			return vetted.text;
 		});
-		if ("problem" in box) return { response: warning(box.problem) };
+		// readBox's and tooLongToPost's sentences are the framework's markdown
+		if ("problem" in box)
+			return { response: warning(userMarkdown(box.problem)) };
 		if (!box.text)
-			return { response: warning("Write the message to keep.") };
+			return { response: warning(ctx.t.pinbottom.panel.noText) };
 		const tooLong = box.design ? undefined : tooLongToPost(box.text);
-		if (tooLong) return { response: warning(tooLong) };
+		if (tooLong) return { response: warning(userMarkdown(tooLong)) };
 		if (pin && pin.channel !== channel) await stop(ctx, pin.channel);
 		await updatePinbottom(guildId, channel, (p) => {
 			p.message = box.text;
@@ -259,7 +274,7 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 			...(removed
 				? {
 						response: warning(
-							"I took the mentions out: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.",
+							ctx.t.pinbottom.panel.mentionsRemoved,
 						),
 					}
 				: {}),
@@ -273,18 +288,15 @@ export const pinbottomCommand: Command = command({
 	docs: {
 		args: { old: { hidden: true } },
 		path: "/help/channels/pinbottom",
-		description:
-			"Keep a message at the bottom of a channel: I post it again after each new message there. Opens the list of them, to add, edit or stop one.",
-		extendedDescription:
-			"After someone sends a message in the channel, {Interpunct} posts the message again and deletes its previous copy, at most once every 5 seconds. Each channel can have one. The message can be text or a design from the website. It's also in {Command|settings}.",
+		description: (t) => t.pinbottom.command.description,
+		extendedDescription: (t) => t.pinbottom.command.extendedDescription,
 		examples: [],
 		noExamples: "The list is interactive.",
 	},
 	args: {
 		old: arg.textOnly(
 			arg.words({
-				description:
-					"What older versions took (a channel and a message)",
+				description: (t) => t.pinbottom.command.args.old,
 			}),
 		),
 	},
@@ -298,11 +310,7 @@ export const pinbottomCommand: Command = command({
 			},
 		);
 		return withWarnings(
-			old
-				? [
-						"I didn't save what you typed after `pinbottom`: messages kept at the bottom are set here now.",
-					]
-				: [],
+			old ? [ctx.t.pinbottom.command.oldIgnored] : [],
 			page,
 		);
 	},
@@ -313,9 +321,9 @@ async function pinbottomPage(ctx: GuildCtx): Promise<Response> {
 	return pinbottomPanel.swapIn(ctx, await load(ctx.guild.id));
 }
 
-async function pinbottomSummary(ctx: GuildCtx): Promise<string> {
+async function pinbottomSummary(ctx: GuildCtx): Promise<Plain> {
 	const n = (await loadAllPinbottoms(ctx.guild.id)).length;
-	return n ? `In ${n} ${plural(n, "channel")}` : "None yet.";
+	return n ? ctx.t.pinbottom.area.summary(n) : ctx.t.pinbottom.area.none;
 }
 
 /** Its part of /settings. */
@@ -323,8 +331,8 @@ export const pinbottomArea: SettingsArea = {
 	id: "pinbottom",
 	tag: "p",
 	icon: "📌",
-	name: "Kept at the bottom",
-	about: "A message posted again after each new message, so it's always the last.",
+	name: (t) => t.pinbottom.area.name,
+	about: (t) => t.pinbottom.area.about,
 	order: 50,
 	open: pinbottomPage,
 	summary: pinbottomSummary,

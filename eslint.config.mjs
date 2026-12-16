@@ -17,6 +17,7 @@ const LOCALIZED = [
 	"src/bot/features/autoban/**",
 	"src/bot/features/games/**",
 	"src/bot/features/logging/**",
+	"src/bot/features/pinbottom/**",
 	"src/bot/features/quickrank/**",
 	"src/bot/features/tickets/**",
 ];
