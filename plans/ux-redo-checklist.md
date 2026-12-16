@@ -2,9 +2,9 @@
 
 Every user-facing command, menu action, button and message the bot sends, grouped so each group can be redesigned in one go, with its demo story. Work down the list; tick a line when its group is built and has a story in `demo/flows/`. The order within the list is a suggestion: groups near the top are used most or shape the rest.
 
-How to use it: pick the next unticked group, list what its users want to get done (`plans/ux-style.md` rule 1), redesign, build it in full on `ux-proposals`, add a before/after story, then tick its lines here and say which group did it. The owner reviews the built group in the demo; nothing merges to main before the owner approves it there (`plans/roadmap.md`, UX pass scope).
+How to use it: pick the next unticked group, list what its users want to get done (`plans/ux-style.md` rule 1), redesign, build it in full on main, add a before/after story, then tick its lines here and say which group did it. A redone group goes on main at once, and the owner reviews it there in the demo; main isn't deployed until the owner has (owner, 2026-12-16).
 
-`[x]` is redone on `ux-proposals`; `[ ]` is not yet. A line in _italics_ is a decision to make, not something to build.
+`[x]` is redone on main; `[ ]` is not yet. A line in _italics_ is a decision to make, not something to build.
 
 ## The rule: one way to do each thing
 
@@ -14,7 +14,7 @@ A redesign replaces the old commands; it doesn't add a second way next to them (
 - **Slash commands:** the new command keeps the old command's first word (`/ticket`, `/quickrank`, `/command`, `/autodelete`, `/panel`), so typing the old name in Discord's command list finds it. The old subcommands are gone.
 - **Nothing is lost:** before an old command goes, the new interface does everything it did (the ticket panel got the closing settings and Turn tickets off for this). Something the redesign didn't cover stays, and is listed here as a decision.
 - **Everything points to the new way:** help pages, error messages and other replies that named an old command name the new one.
-- **Stories:** the before side runs on `origin/main`, so it keeps the old commands; a world `setup` that needs an old command pairs it with the new way (`demo/README.md`, World).
+- **Stories:** the before side runs on 2a6b7460a6c5 (`npm run demo -- --before 2a6b7460a6c5`), the last commit with every old command; a world `setup` that needs an old command pairs it with the new way (`demo/README.md`, World).
 - **A way people rely on doesn't just go:** removing something that isn't a command, like ranking by reaction, needs a long time where it still works and says what replaces it, as the moved commands do.
 
 ## The rule: as quick as before, or quicker
@@ -46,6 +46,21 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 | Role buttons for 3 games, with a line of text | 3 × `/button role`, name, role, Send, then Apps → interpunct → Edit for the text (about 17 taps and typing, 3 messages) | `/panel`, the role menu with 3 roles, Write the text, Post (about 10 taps, 1 message)                                            |
 | One more role button later                    | `/button role`, name, role, Send (4 and typing, a message of its own)                                                   | Apps → interpunct → Edit buttons, the role, Save (8, in the same message; setup, rare)                                           |
 | A picture in the welcome message              | its link in the text (typing)                                                                                           | post it, its Copy Media Link pasted in the editor, Copy design code, paste it in the form (about 6, and the editor; setup, rare) |
+| Find out a welcome wasn't posted              | (no way)                                                                                                                | `/settings`, Send, → (3)                                                                                                         |
+| Publish two announcement channels             | 2 × `/autopublish add`, channel, Send (about 6)                                                                         | `/autopublish`, Send, the menu, 2 channels, close (about 6)                                                                      |
+| Take back a wrong rank                        | (no way)                                                                                                                | Undo (1)                                                                                                                         |
+| Answer someone with a saved reply, typed      | type `ip!name`, Send: it answers the typer                                                                              | hold the question, Reply, type, Send (one more): it answers them                                                                 |
+| Reword the ticket button message              | `ip!createticketbtn …` again, which posts a second message                                                              | `/ticket`, Change the button, edit, Submit (same message)                                                                        |
+| Delete a run of 5 spam messages               | `/purge`, the count (after counting), Send (2 and typing)                                                               | hold the first, Apps, interpunct, Delete from here down, Delete 5 messages (5, no counting)                                      |
+| Post in two channels                          | 2 × (`/msgs send`, type, Submit), switch channel (5, typed twice)                                                       | `/send`, Send, Channels menu, the channel, type, Submit (5, typed once)                                                          |
+| Slowmode in this channel, then off            | `/slowmode set`, channel, duration, Send (4); off: the same (4)                                                         | `/slowmode`, duration, Send (2); off: Undo (1)                                                                                   |
+| Limit an emoji to 3 roles                     | 3 typed commands with the emoji and a role each                                                                         | `/emoji`, the emoji, Send, menu, 3 roles, close (8, nothing typed); it shows who can use it                                      |
+| Undo a wrong autoban                          | Server Settings → Bans → find → Revoke (about 5)                                                                        | Unban on the notice (1)                                                                                                          |
+| Rematch                                       | `/play` again, and the other player finds the new game                                                                  | Rematch, Join, on the finished board                                                                                             |
+| A category's rules, or the leaderboard        | type `ip!speedrun rules <category>`, or `ip!leaderboard <place>`                                                        | Rules or Leaderboard on the `/wr` answer (1)                                                                                     |
+| Change the speedrun default category          | the whole `ip!speedrun set <link> <category>` again                                                                     | the menu on `/speedrun` (2)                                                                                                      |
+| Cancel a reminder                             | (no way)                                                                                                                | Cancel reminder (1)                                                                                                              |
+| Start on a new server                         | must already know `/help`                                                                                               | Open settings on the welcome (1)                                                                                                 |
 
 ## Done so far
 
@@ -53,7 +68,7 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 
 - [x] `/msgs setup`, `ip!messages`: the welcome and goodbye panel (on or off, channel, text, Edit form, Preview), replacing `messages set/remove welcome/goodbye`
 - [x] The old commands (`messages set welcome`, `settings events welcome`, …) say where they moved
-- [ ] The welcome and goodbye messages themselves when a member joins or leaves (their text is the server's; what the bot adds, and the errors when it can't post)
+- [x] The welcome and goodbye messages themselves when a member joins or leaves: the bot adds nothing; when it can't post, the panel and `/settings` say so, with who was missed, until the next one is posted. Story: `story-welcome-events`
 
 ### Fancy designs (a design code from the website)
 
@@ -73,16 +88,16 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [x] A design's pictures must be on Discord (cdn.discordapp.com, media.discordapp.net); the bot keeps their links without `ex`/`is`/`hm`, sends them without checking, and keeps no copy. A deleted message takes its picture with it (owner, 2026-12-13: someone notices when new members get no picture)
 - [x] Form uploads aren't used: their links are `/ephemeral-attachments/` and stop working without the signature (owner's picture tests, 2026-12-13)
 - [x] Every message the bot sends or edits with pictures in a layout is checked for Discord's content scanning (a picture by link: `content_scan_metadata`; an uploaded file: its attachment flags) in Discord's answer and in Message Updates for 15 minutes after; a marked one is deleted. The watch is in memory, so a restart forgets it. `pictest link` shows the scan result
-- [ ] Pictures in the editor's preview: a link without its signature doesn't load in a browser, so the preview shows a box saying the picture shows in Discord. A fresh Copy Media Link is signed, so it shows for a day
-- [ ] Ticket transcripts copy every file when it's sent and never read its flags. Discord may set the scanning flags later (a Message Update), so checking them at the copy may see none; `pictest watch` shows how long Discord takes, and then transcripts can mark a flagged copy as a spoiler or leave it out
+- [x] Pictures in the editor's preview: a signed link shows until it expires, and the editor remembers it so the same file's unsigned link shows too; otherwise a box names the file and says it shows in Discord
+- [x] Ticket transcripts leave out a file Discord marked as sensitive, copy spoilers as spoilers, and watch the copy: a file marked later is dropped from it with a note (`ifMarked` in `sensitive.ts`)
 
 ### Autodelete (autodelete)
 
 - [x] `/autodelete`, `ip!autodelete`: the panel of rules (cards, a channel filter, Add a rule / Edit as a page of parts, off switch)
 - [x] `autodelete add`, `autodelete remove`: say where they moved; `autodelete restrict`, `autodelete bypass`: never finished, say what to use
 - [x] `autodelete list` (hidden): opens the panel
-- [ ] The paused notes when the bot can't delete in a channel (`pause.ts`)
-- [ ] `autopublish add`: publishing announcement channels' messages, and its errors
+- [x] The paused notes when the bot can't delete in a channel (`pause.ts`): the card says what to give the bot, and the heading and `/settings` count paused rules. Story: `story-autodelete-paused`
+- [x] `/autopublish`: a page with a menu of announcement channels, a card in `/autodelete`, problems found ahead of time. Story: `story-autopublish`
 
 ### Quickrank (quickrank)
 
@@ -90,11 +105,11 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [x] Apps → interpunct on the member's message: a button per rank, one tap gives it; Give a rank there (more ranks than fit, or a time to type) opens a panel with every rank and "Type their time"; the announcement as a reply, the private Undo
 - [x] Add many ranks at once: a role menu on the panel; each role becomes a rank named after it, with the server emoji of the same name
 - [x] The rank menu on a ticket's first message (changed with the tickets group)
-- [ ] `rank` (`ip!rank @member name`): giving a rank by command
-- [ ] Ranking by reaction (a moderator reacts with a rank's emoji) and its answers
+- [x] `rank` (`ip!rank @member name`): giving a rank by command
+- [x] Ranking by reaction (a moderator reacts with a rank's emoji) and its answers
 - [x] `quickrank list`, `quickrank add named/time/reaction/provides`, `quickrank remove role`, `quickrank set role`: say where they moved
 - [x] The quickrank help and error pages point to the panel
-- Ranking by reaction stays: it's the quickest way (owner, 2026-12-13). `/rank` stays too. Their answers still use the old wording ("You were given the roles…"), unlike the reply under the message.
+- Ranking by reaction stays: it's the quickest way (owner, 2026-12-13). `/rank` stays too. Every way of giving a rank answers alike ("@runner got @SUB-10, from @verifier."); `/rank` has a private Undo. Story: `story-quickrank-giving`
 
 ### Tickets setup (tickets)
 
@@ -103,7 +118,8 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [x] The panel's closing settings (delete time, members closing their own ticket, the DM on close) and Turn tickets off, so the old commands could go
 - [x] `ticket category`, `ticket invitation`, `ticket welcome`, `ticket transcripts`, `ticket ping`, `ticket autoclose`, `ticket deletetime`, `ticket creatorcanclose`, `ticket dmonclose`, `ticket disable`, `ticket diagnose`, `ticket logs`, `ticket info`, `createticketbtn`: say where they moved
 - [x] The ticket help pages, and the replies that named `ticket category` or `ticket welcome`, point to the panel
-- [ ] Invitations by reaction (set up before the panel) still open tickets; the panel only posts buttons
+- [x] Invitations by reaction (set up before the panel) still open tickets; the panel says so and has Stop the reactions, and Stop the logs for a logs channel set up the old way
+- [ ] _Retire reaction invitations in time? Add a "Staff can claim tickets" switch to the panel (claiming is only set up the old way)? Keep the logs channel as plain lines, or make it a panel setting?_
 
 ### Saved replies (customCommands)
 
@@ -112,8 +128,9 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [x] Apps → interpunct → Answer with a saved reply
 - [x] `command add`: says where it moved; `command remove` on a saved reply says so too
 - [x] The custom commands help page points to the panel
-- [ ] Running a saved reply (`ip!name`): what the member sees
-- [ ] Quote lists: `lists add`, `lists edit`, `lists list`, `command remove` (for lists and panels' commands), and running a list (pastebin quotes, `single`, `quickread`)
+- [x] Running a saved reply (`ip!name`): it posts the text as written; typed as a reply to someone, it answers them. Story: `story-saved-reply-run`
+- [x] Quote lists in `/command` (Add a quote list, Edit; an empty link deletes); a quote shows with its author and place. Story: `story-quote-lists`
+- [ ] _`ip!lists list` stays for members, who can't open `/command`: two places to see the list. Should "Saved replies" be renamed now that it has quote lists and panels' commands too?_
 
 ### Games (games)
 
@@ -121,8 +138,8 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [x] One lobby for every two-player game: Join, Cancel and Rules; a challenge pings the member picked and only they can join; picking yourself plays alone
 - [x] Rematch when a game ends, which challenges the other player again
 - [x] `rock_paper_scissors` in the new style (the sample it was drawn from is gone)
-- [ ] Turns and the boards themselves: the boards are in a box now, but their buttons and text are as before
-- [ ] `trivia`, `randomword`, `goi`, `calculator` once started
+- [x] Turns and the boards themselves: whose turn, what a press does, how it ended, refusals that say why; Rematch on the finished board. Story: `story-games-play`
+- [x] `trivia` (answer buttons), `randomword`, `goi`, `calculator` (private from `/play`) once started. Story: `story-games-solo`
 
 ## To do
 
@@ -137,13 +154,13 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 
 ### Tickets in use (tickets)
 
-- [ ] The ticket button message members press
+- [x] The ticket button message members press; Change the button edits it in place
 - [x] What a press of Open a ticket answers: "Your ticket is open", or "You have a ticket open already"
-- [ ] A new ticket channel: its first message, the staff ping, the controls; Claim only posts the claim notice (the first message isn't changed to show who claimed it)
+- [x] A new ticket channel: its first message is a card, the staff ping is plain words, Claim shows on the first message. Story: `story-tickets-channel`
 - [x] Closing a ticket with Close: it closes at once, with no question, as the 🗑️ reaction on old tickets does; Reopen on the notice is the undo (owner decision, 2026-12-14: a question and Reopen together make no sense)
 - [x] The notice when it closes: who closed it or why, Discord's countdown to the delete, and Reopen, which brings the ticket back until the channel is deleted (the delete then deletes nothing)
 - [x] Autoclose: the creator is told when a quarter of the time is left (at most an hour before) that a message keeps it open; the close says why in one notice
-- [ ] Transcripts and the logs channel's messages
+- [x] Transcripts (one copy per message, files named when they can't be copied) and the logs channel's messages (plain lines)
 - [x] The DM sent on close names the server and where to open another ticket
 
 ### Settings and help (settings, help)
@@ -158,18 +175,19 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [ ] _Pictures of each panel beside its topic: needs a browser to turn the demo's drawings into images (not installed)_
 - [x] The docs examples the help pages show are flows the tests play (`demo/flows/examples/`), and a drift test keeps help in step with the commands (`src/bot/site/drift.ts`)
 - [ ] _The website's search could use the help index (`public/help-index.json`) too; it keeps Pagefind's full-text search for now_
-- [ ] `invite`, and what a server sees when the bot joins (onboarding)
+- [x] `invite` (link buttons), and a welcome in the system channel when the bot joins, with Open settings. Story: `story-onboarding`
 
 ### Moderation tools (channels, msgtools, pinbottom, autoban, emoji)
 
-- [ ] `purge`, with the ask-once confirmation and progress
-- [ ] `slowmode set`
-- [ ] `send`, `spoiler`
-- [ ] `sendmsg`, `editmsg`, `updatemsg`, `viewmsgsource`, and Apps → interpunct → Edit, View source
+- [x] `purge`: the question becomes the progress and the result; Apps → interpunct → Delete from here down. Story: `story-purge`
+- [x] `/slowmode duration [channel]`, with Undo
+- [x] `/send`: one form for several channels; `/spoiler` takes text too. Story: `story-message-tools`
+- [ ] _Retire `/spoiler`, now that Discord has spoilers for files and text?_
+- [x] `sendmsg`, `editmsg`, `updatemsg`, `viewmsgsource` moved to `/send` and Apps → interpunct → Edit, View source (now private)
 - [x] `pinbottom`: a /settings page (also `/msgs pinbottom`, `ip!pinbottom`) listing each channel's message with Edit and Stop, and Keep a message at the bottom (a form: channel, then text or a design code). Saving posts it at once; Stop deletes the last copy. Typing the old `ip!pinbottom #channel message` opens the page and says what you typed wasn't saved
 - [x] `autoban add`, `autoban list`, `autoban clear`: a /settings page (also `/autoban`) with the words, a menu to remove some, Add words (a form, one per line) and a warning when the bot can't ban; the old commands say where they went
-- [ ] What happens when a member is banned on join (nothing says so)
-- [ ] `emoji restrict`, `emoji unrestrict`, `emoji inspect`
+- [x] When autoban bans a member, a channel the panel chooses is told, with Unban. Story: `story-autoban-join`
+- [x] `/emoji`: who can use an emoji, and a role menu that sets it. Story: `story-emoji`
 
 ### Role buttons (panels)
 
@@ -177,38 +195,40 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [x] Changing a posted message: Apps → interpunct → Edit buttons opens the same builder, Save changes it in place, Post a copy posts it elsewhere
 - [x] What a role button answers when pressed ("You have @role now. Press the button again to take it off.")
 - [x] `newpanel`, `editpanel`, `sendpanel`, `grantrolebtn`, `givetext`, `giverole`, `giveemoji`: say where they moved; the buttons help page is rewritten
-- [ ] Saved panels: the builder opens them from a menu, but can't save new ones or make a server command that posts one (the panel commands made before still work). _Keep it that way, since a posted message can be copied, or add saving back?_
-- [ ] Editor messages posted before still work: retire them with a notice, as the moved commands do
-- [ ] `/button role` is gone and typing "button" doesn't find `/panel`: is that fine for a command people rarely type?
-- [ ] The "names with spaces" (`/arg/backtick`) help page has no command left that uses it
+- [ ] _Saved panels: the builder opens them, but can't save new ones. Recommended: keep it that way, since Post a copy copies a posted message_
+- [x] Editor messages posted before: their buttons say where the editor moved (a retired element kind). Story: `story-panels-legacy`
+- [ ] _`/button role` is gone and typing "button" doesn't find `/panel`. Recommended: fine for a rare command; "buttons" could go in `/panel`'s description_
+- [x] The "names with spaces" (`/arg/backtick`) help page and its unused argument are gone; the page redirects to `/arg/`
 
 ### Speedrun (speedrun)
 
-- [ ] `wr`, `pb`, `leaderboard`, `speedrun rules`
-- [ ] `speedrun set`, `speedrun disable`
+- [x] `/wr` as a card with Leaderboard and Rules; `pb` and `leaderboard` stay text. Story: `story-speedrun`
+- [x] `/speedrun`, also in `/settings`: Choose a game, the default category, Turn off
 
 ### Fun and info (fun)
 
-- [ ] `remindme`, and the reminder it sends later
-- [ ] `members`, `userinfo`, `stats`
-- [ ] `minesweeper`
-- [ ] Small fun commands: `ping`, `pong`, `needle`, `bubblewrap`, `award`, `botdev`, `notdev`, `load`, `time`, `color`, `play`, `accept all`, `tiny`, `small`, `vdb`, `inspirobot`, `cube`, `snek`
+- [x] `remindme`: Cancel reminder on the answer, and the DM is a card with a link back. Story: `story-reminders`
+- [ ] _A "Remind me about this" message action (one more entry in every message's Apps menu), and a list of your reminders (needs a way to list timed events)?_
+- [x] `/members`, `/userinfo` (a card); `stats` unchanged. Story: `story-fun`
+- [x] `/minesweeper`: spoilers no longer run together, the board is in a box, a board too long is refused with a size that fits
+- [x] Small fun commands: `color` shows the color, `time` the date, `ip!play` with a game's name points to `/play`; the rest unchanged
+- [ ] _Slash forms for `pb`, `leaderboard` and `stats`? `ping` and `test` overlap_
 
 ### Old command notices (channels, panels, welcome, autodelete)
 
-- [ ] The replies to renamed or removed commands (`spacechannels`, `listroles`, `vote`, `spyfall`, `settings …`, and the rest in `channels/removed.ts`): one wording for all of them
+- [x] The replies to renamed or removed commands: `moved()` ("has a new home") and `retired()` ("isn't a command anymore") in `notices.ts`, for all of them
 
 ### Logging (logging)
 
-- [ ] `log download`, `log reset`, `log disable`, `log enable` (hidden)
+- [x] `log download`, `log reset`, `log disable`, `log enable`: retired notices
 
 ### Bot owner and debugging (debug)
 
-- [ ] `test`, `diagnose`; the owner-only commands (`success`, `error`, `warn`, `crash`, `restart`, `setautodeletelimit`) only need to work
+- [x] `/test` and `/diagnose` list the permissions the bot lacks in the channel; the owner-only commands work as before
 
 ### Tests and docs (when preparing to merge)
 
-- [ ] The scenario tests of the commands that moved (tickets, quickrank, custom commands, pinbottom, autoban) test the notices and the panels instead
-- [ ] The ticket scenario tests expect the new close and autoclose notices (with the autoclose warning); a test of Reopen and of the warning
-- [ ] The game tests (games-slash, games-buttons, games-wire, games-battleship and the rest, and the registration-order snapshot) expect `/play` without subcommands, boards in a box and the new lobby text
+- [x] The scenario tests of the commands that moved (tickets, quickrank, custom commands, pinbottom, autoban and the rest) test the notices and the panels instead
+- [x] The ticket scenario tests expect the new close and autoclose notices (with the autoclose warning); a test of Reopen and of the warning
+- [x] The game tests (games-slash, games-buttons, games-wire, games-battleship and the rest, and the registration-order snapshot) expect `/play` without subcommands, boards in a box and the new lobby text
 - [ ] The website's help pages and examples match the new replies (the DOC pass in `plans/roadmap.md`)

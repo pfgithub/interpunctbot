@@ -16,12 +16,6 @@ exports[`help as the website shows it > example autopublish.json 1`] = `
   ⟨select: Choose announcement channels⟩"
 `;
 
-exports[`help as the website shows it > example autopublish-add.json 1`] = `
-"inter·punct (you used /autopublish):
-  These types of messages will be automatically published.
-  > To remove it, use /autodelete"
-`;
-
 exports[`help as the website shows it > example award.json 1`] = `
 "you:
   ip!award @owner best owner
