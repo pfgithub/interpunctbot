@@ -74,11 +74,9 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/quickrank/rank",
     "/help/sendmsg",
     "/help/settings",
-    "/help/speedrun/disable",
     "/help/speedrun/leaderboard",
     "/help/speedrun/pb",
-    "/help/speedrun/rules",
-    "/help/speedrun/set",
+    "/help/speedrun/setup",
     "/help/speedrun/wr",
     "/help/test/crash",
     "/help/test/error",
@@ -224,11 +222,9 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/sendmsg",
     "/help/settings",
     "/help/speedrun",
-    "/help/speedrun/disable",
     "/help/speedrun/leaderboard",
     "/help/speedrun/pb",
-    "/help/speedrun/rules",
-    "/help/speedrun/set",
+    "/help/speedrun/setup",
     "/help/speedrun/wr",
     "/help/start",
     "/help/test/crash",
@@ -259,6 +255,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
   "elements": [
     "AUTODELETE",
     "HELP",
+    "SPEEDRUN",
     "SETTINGS",
     "SETTINGSGEN",
     "AUTOBAN",
@@ -291,6 +288,9 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "boo_btn",
     "boo_pick",
     "TESTSAFEMODE",
+    "ONBOARD_HELP",
+    "ONBOARD_SETTINGS",
+    "SPEEDRUN",
     "PURGE",
     "SETTINGS_AREA",
     "CREATETICKET",
@@ -299,6 +299,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "TICKET_REOPEN",
     "SAVEREPLY",
     "ANSWERREPLY",
+    "REMINDCANCEL",
     "STYLES",
     "GAME",
     "fancylib",
@@ -359,7 +360,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "test",
       {
         "default_member_permissions": null,
-        "description": "Check that inter·punct is online and can reply. Works in DMs too.",
+        "description": "Check that inter·punct is online, and which permissions it lacks in this channel.",
         "options": [],
         "type": 1,
       },
@@ -386,6 +387,38 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "autocomplete": true,
             "description": "A command or topic, like purge or slowmode set (leave empty for the list)",
             "name": "command",
+            "required": false,
+            "type": 3,
+          },
+        ],
+        "type": 1,
+      },
+    ],
+    [
+      "speedrun",
+      {
+        "contexts": [
+          0,
+        ],
+        "default_member_permissions": "32",
+        "description": "Choose the speedrun.com game for /wr and its default category, or turn the speedrun commands off.",
+        "options": [],
+        "type": 1,
+      },
+    ],
+    [
+      "wr",
+      {
+        "contexts": [
+          0,
+        ],
+        "default_member_permissions": null,
+        "description": "Show the world record in the server's speedrun.com game, with its leaderboard and rules.",
+        "options": [
+          {
+            "autocomplete": true,
+            "description": "A full-game category, like Any% (leave empty for the default category)",
+            "name": "category",
             "required": false,
             "type": 3,
           },
@@ -539,6 +572,61 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "description": "What to remind you about (required in the slash form)",
             "name": "message",
             "required": true,
+            "type": 3,
+          },
+        ],
+        "type": 1,
+      },
+    ],
+    [
+      "members",
+      {
+        "contexts": [
+          0,
+        ],
+        "default_member_permissions": null,
+        "description": "Count the members of this server, or the members who have a role.",
+        "options": [
+          {
+            "description": "Count only members with this role",
+            "name": "role",
+            "required": false,
+            "type": 8,
+          },
+        ],
+        "type": 1,
+      },
+    ],
+    [
+      "userinfo",
+      {
+        "contexts": [
+          0,
+        ],
+        "default_member_permissions": null,
+        "description": "Show when someone joined Discord and when they joined this server.",
+        "options": [
+          {
+            "description": "Who to look up",
+            "name": "user",
+            "required": true,
+            "type": 6,
+          },
+        ],
+        "type": 1,
+      },
+    ],
+    [
+      "minesweeper",
+      {
+        "default_member_permissions": null,
+        "description": "Post a minesweeper board made of spoilers, to open one square at a time.",
+        "options": [
+          {
+            "autocomplete": true,
+            "description": "Any of: a difficulty, a mine percentage like 20%, a size like 10x10, a theme, flag, group",
+            "name": "options",
+            "required": false,
             "type": 3,
           },
         ],
@@ -758,6 +846,14 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "/help",
     ],
     [
+      "speedrun",
+      "/speedrun",
+    ],
+    [
+      "wr",
+      "/wr",
+    ],
+    [
       "purge",
       "/purge",
     ],
@@ -788,6 +884,18 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     [
       "remindme",
       "/remindme",
+    ],
+    [
+      "members",
+      "/members",
+    ],
+    [
+      "userinfo",
+      "/userinfo",
+    ],
+    [
+      "minesweeper",
+      "/minesweeper",
     ],
     [
       "panel",

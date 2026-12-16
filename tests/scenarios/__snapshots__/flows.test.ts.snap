@@ -292,6 +292,37 @@ inter·punct:
 (empty)"
 `;
 
+exports[`demo flows > story-fun.json (after) 1`] = `
+"#general
+inter·punct (member used /members):
+  This server has 1 member with the role @Readers (20.0%)
+inter·punct (only mod, mod used /userinfo):
+  ## Info about @newbie
+  Joined Discord <time> <time>
+  Joined this server <time> <time>
+inter·punct (member used /minesweeper):
+  ## 💣 Minesweeper
+  -# 8×8 · easy (5% mines) · 3 mines
+  ⬜​⬜​⬜​⬜​⬜​⬜​⬜​⬜
+  ⬜​⬜​⬜​⬜​⬜​1️⃣​1️⃣​1️⃣
+  ⬜​⬜​⬜​⬜​⬜​1️⃣​||💥||​||1️⃣||
+  ⬜​⬜​⬜​⬜​⬜​1️⃣​1️⃣​||1️⃣||
+  ⬜​⬜​⬜​⬜​⬜​⬜​1️⃣​||1️⃣||
+  ⬜​⬜​⬜​⬜​⬜​⬜​1️⃣​||💥||
+  ⬜​⬜​⬜​⬜​⬜​⬜​2️⃣​||2️⃣||
+  ⬜​⬜​⬜​⬜​⬜​⬜​1️⃣​||💥||
+member:
+  ip!color #ff8800
+inter·punct:
+  @member,
+  ## #ff8800
+  Red 255 · green 136 · blue 0
+member:
+  ip!play
+inter·punct:
+  @member, To play a game, use /play. To pretend to play a song, give its name: \`ip!play never gonna give you up\`"
+`;
+
 exports[`demo flows > story-games.json (after) 1`] = `
 "#games
 inter·punct (only alice, edited, alice used /play):
@@ -468,6 +499,62 @@ inter·punct:
 (empty)"
 `;
 
+exports[`demo flows > story-onboarding.json (after) 1`] = `
+"#general
+inter·punct:
+  ## 👋 Thanks for adding inter·punct
+  I help run your server: tickets, welcome messages, role buttons, ranks, autodelete rules, and games for your members.
+  - **Set me up:** /settings has every part in one place. You need Manage Server to change settings.
+  - **Find a command:** /help, or type / and pick one. Text commands start with \`ip!\`.
+  -# Some parts need more permissions than the invite gives, like Manage Messages for autodelete. Each part's page says what it needs.
+  [⚙️ Open settings] [📖 Getting started] [Support server](<https://interpunct.info/support>)
+inter·punct (only owner, owner used a component):
+  ## inter·punct settings
+  -# For Book club. Each one's own command opens it too, like /quickrank.
+  👋 **Welcome and goodbye**
+  -# Welcome: off · Goodbye: off
+  🎫 **Tickets**
+  -# Off
+  ⭐ **Ranks**
+  -# No ranks yet.
+  🗑️ **Autodelete**
+  -# No rules yet.
+  📌 **Kept at the bottom**
+  -# None yet.
+  🚫 **Autoban**
+  -# Off
+  💬 **Saved replies**
+  -# None yet.
+  🔘 **Role buttons**
+  -# Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it.
+  🏁 **Speedrun**
+  -# Off
+  ⚙️ **General**
+  -# Prefix \`ip!\` · fun on
+  [→]
+  [→]
+  [→]
+  [→]
+  [→]
+  [→]
+  [→]
+  [→]
+  [→]
+  [→]
+inter·punct (only member, member used a component):
+  :error: You need the **Manage Server** permission to do that.
+inter·punct (owner used /test):
+  :warning: I'm online and can reply here.
+  In this channel I don't have:
+  - **Manage Messages**, for autodelete and purge
+  -# Give them to my role in Server Settings → Roles, or in this channel's permissions.
+member:
+  ip!invite
+inter·punct:
+  @member, Add inter·punct to a server where you have Manage Server. It posts where to start in the server's system channel.
+  [Add inter·punct](<https://interpunct.info/invite>) [Support server](<https://interpunct.info/support>)"
+`;
+
 exports[`demo flows > story-picture.json (after) 1`] = `
 "#general
 admin:
@@ -541,6 +628,15 @@ inter·punct (only verifier, edited, verifier used a component):
   Took @SUB-15 and @SUB-20 back from @runner.
 inter·punct:
   @runner, You were given the roles @SUB-10, @SUB-15, and @SUB-20 by @verifier"
+`;
+
+exports[`demo flows > story-reminders.json (after) 1`] = `
+"#general
+inter·punct (only member, edited, member used /remindme):
+  Reminder canceled. I won't send it. To remind yourself at another time, set a new one.
+inter·punct (only member, member used /remindme):
+  ⏰ I'll DM you <time>, on <time>.
+  [Cancel reminder]"
 `;
 
 exports[`demo flows > story-replies.json (after) 1`] = `
@@ -655,8 +751,11 @@ inter·punct (only admin, edited, admin used /settings):
   -# None yet.
   🔘 **Role buttons**
   -# Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it.
+  🏁 **Speedrun**
+  -# Off
   ⚙️ **General**
   -# Prefix \`!\` · fun off
+  [→]
   [→]
   [→]
   [→]
@@ -670,6 +769,46 @@ admin:
   !set prefix ?
 inter·punct:
   @admin, \`!set prefix\` has a new home. Open /settings, then **General**."
+`;
+
+exports[`demo flows > story-speedrun.json (after) 1`] = `
+"#general
+inter·punct (only owner, edited, owner used /speedrun):
+  ## 🏁 Speedrun
+  -# Members look up the world record with /wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
+  **Game:** [Celeste](https://www.speedrun.com/celeste)
+  -# /wr shows its records.
+  [‹ All settings]
+  [Change game]
+  ⟨select: Default category⟩
+  [Turn off]
+inter·punct (edited, member used /wr):
+  -# 1st place · [All Red Berries](https://www.speedrun.com/celeste#All_Red_Berries)
+  ## [47m:21.600s](https://www.speedrun.com/celeste/run/red1)
+  by [Strawberry](https://www.speedrun.com/users/Strawberry) 🇸🇪
+  > good run
+  [🏆 Leaderboard] [📜 Rules]
+inter·punct (only member, edited, member used a component):
+  ## 🏆 All Red Berries
+  1. [47m:21.600s](https://www.speedrun.com/celeste/run/red1) [Strawberry](https://www.speedrun.com/users/Strawberry) 🇸🇪
+  2. [48m:19.250s](https://www.speedrun.com/celeste/run/red2) [Lightning](https://www.speedrun.com/users/Lightning) 🇨🇦
+  [All runs on speedrun.com](<https://www.speedrun.com/celeste#All_Red_Berries>)
+inter·punct (only member, edited, member used a component):
+  ## 📜 All Red Berries rules
+  Collect every red berry in chapters 1 to 7. Timing as for Any%.
+  [Rules on speedrun.com](<https://www.speedrun.com/celeste#All_Red_Berries>)
+inter·punct (edited, member used /wr):
+  -# 1st place · [Any%](https://www.speedrun.com/celeste#Any)
+  ## [26m:45.430s](https://www.speedrun.com/celeste/run/any1)
+  by [Lightning](https://www.speedrun.com/users/Lightning) 🇨🇦
+  > Finally sub 27!
+  [🏆 Leaderboard] [📜 Rules]
+inter·punct (only owner, edited, owner used /speedrun):
+  ## 🏁 Speedrun
+  -# Members look up the world record with /wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
+  -# No game yet, so the speedrun commands are off. Choose one to turn them on.
+  [‹ All settings]
+  [🏁 Choose a game]"
 `;
 
 exports[`demo flows > story-tickets.json (after) 1`] = `

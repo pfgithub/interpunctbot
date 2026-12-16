@@ -1,0 +1,134 @@
+{
+	"name": "Story: fun and info",
+	"description": "Members of a book club play with the small commands, and a moderator checks a new member. Before, members, userinfo and minesweeper are text commands to know, userinfo's answer is posted for everyone, minesweeper's board no longer lays out in Discord (spoilers next to each other run together), and ip!play without a song is a usage error. After, /members and /userinfo are slash commands (userinfo answers only the moderator, with the avatar), /minesweeper suggests its options as you type and posts the board in a box that lays out, color shows the color itself, and ip!play without a song points to /play for games.",
+	"world": {
+		"guild": "Book club",
+		"roles": [
+			{
+				"name": "Mod",
+				"permissions": ["ManageMessages"]
+			},
+			{
+				"name": "Readers"
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "mod",
+				"roles": ["Mod"]
+			},
+			{
+				"name": "member",
+				"roles": ["Readers"]
+			},
+			{
+				"name": "newbie"
+			}
+		]
+	},
+	"steps": [
+		{
+			"note": "How many members are Readers?",
+			"before": {
+				"as": "member",
+				"in": "general",
+				"send": "ip!members Readers",
+				"note": "A text command to know."
+			},
+			"after": {
+				"as": "member",
+				"in": "general",
+				"slash": "members",
+				"options": {
+					"role": "Readers"
+				},
+				"note": "In the slash command list, with a role picker."
+			}
+		},
+		{
+			"note": "A moderator checks how new the newbie's account is.",
+			"before": {
+				"as": "mod",
+				"in": "general",
+				"send": "ip!userinfo {newbie}",
+				"note": "Posted for everyone, the newbie included."
+			},
+			"after": {
+				"as": "mod",
+				"in": "general",
+				"slash": "userinfo",
+				"options": {
+					"user": "newbie"
+				},
+				"note": "Only the moderator sees it."
+			}
+		},
+		{
+			"note": "A game of minesweeper.",
+			"before": {
+				"as": "member",
+				"in": "general",
+				"send": "ip!minesweeper 8x8 easy",
+				"note": "The options have to be known; Discord no longer lays the board out."
+			},
+			"after": {
+				"as": "member",
+				"in": "general",
+				"slash": "minesweeper",
+				"options": {
+					"options": "8x8 easy"
+				},
+				"note": "The options are suggested as you type; the board is in a box, each square its own spoiler."
+			}
+		},
+		{
+			"note": "What does this color look like?",
+			"before": {
+				"as": "member",
+				"in": "general",
+				"send": "ip!color #ff8800",
+				"note": "A link to a picture."
+			},
+			"after": {
+				"as": "member",
+				"in": "general",
+				"send": "ip!color #ff8800",
+				"note": "The color itself, with its values."
+			}
+		},
+		{
+			"note": "A member wants to play a game.",
+			"before": {
+				"as": "member",
+				"in": "general",
+				"send": "ip!play",
+				"note": "The music joke's usage."
+			},
+			"after": [
+				{
+					"as": "member",
+					"in": "general",
+					"send": "ip!play"
+				},
+				{
+					"expect": {
+						"last": {
+							"from": "bot",
+							"contains": "To play a game, use"
+						}
+					},
+					"note": "It points to /play."
+				}
+			]
+		}
+	]
+}

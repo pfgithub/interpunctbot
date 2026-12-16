@@ -54,7 +54,7 @@ For example: \`ip!ping\`
 [Help: ping](<https://interpunct.info/help/fun/ping>)",
   ],
   "play": [
-    "<@<user:member>>, <:error:0> Usage: \`ip!play <song>\` (<https://interpunct.info/help/fun/play>)",
+    "<@<user:member>>, To play a game, use </play:<id>>. To pretend to play a song, give its name: \`ip!play never gonna give you up\`",
   ],
   "remindme": [
     "<@<user:member>>, <:error:0> I need a length of time here, like 10s, 5m or 1h.
@@ -382,10 +382,10 @@ Right-click \\(or tap and hold\\) a message, then Apps → interpunct, to edit o
 - \`ip!ping\` — Check that inter·punct is answering; it replies with Pong.
 - \`ip!needle\` — Find the one needle hidden among the spoiler-tagged haystacks.
 - \`ip!bubblewrap\` — Post a sheet of bubble wrap to pop by opening spoilers.
-- \`ip!minesweeper [options]\` — Post a minesweeper board made of spoiler tags.
+- \`ip!minesweeper [options]\` — Post a minesweeper board made of spoilers, to open one square at a time.
 - \`ip!inspirobot\` — Post a random inspirational poster from inspirobot.me.
 - \`ip!award <user> <award>\` — Give someone a certificate-style award with your own text.
-- \`ip!color <hex code>\` — Show a square of a color from its hex code.
+- \`ip!color <hex code>\` — Show a color from its hex code, with its red, green and blue values.
 - \`ip!tiny <text>\` — Rewrite your text in tiny superscript letters.
 - \`ip!small <text>\` — Rewrite your text in small capital letters.
 
@@ -410,16 +410,20 @@ With a role, it also shows what share of the server has it. If several roles hav
 ### minesweeper
 Usage\\: \`ip!minesweeper [options]\`
 
-Post a minesweeper board made of spoiler tags.
+Post a minesweeper board made of spoilers, to open one square at a time.
 
-Open spoilers to uncover squares; the top-left corner is uncovered for you. By default the board is 13×15, medium, with emoji. Add any of\\:
+Tap a square to open it; the top-left corner is open for you. By default the board is 13×15, medium, with emoji. Add any of, in any order\\:
 - a difficulty\\: easy, medium, hard, veryhard, epic or ultra
 - a mine percentage, like 20%
 - a size, like 10x10 \\(at most 25x25\\)
 - a theme\\: emojis, numbers or customemojis
-- flag or group
+- flag\\: a spoiler after each square, to mark mines
+- group\\: empty squares next to each other open together
 
-Big boards can be too long for one message and fail.
+In the slash form, the options are suggested as you type them.
+
+### Common problems
+- \\"That board doesn\\'t fit in one message\\" → Pick the size it suggests, or a smaller one.
 
 **you**: ip!minesweeper 3x3 0%",
   ],
@@ -439,11 +443,11 @@ Usage\\: \`ip!remindme <time> [message]\`
 
 Get a DM from inter·punct with your message after the time you choose.
 
-It works only in a server. You can\\'t list or cancel your reminders. The slash form works even when fun is turned off; the text form doesn\\'t.
+It works only in a server. Press Cancel reminder on the confirmation to cancel it. The slash form works even when fun is turned off; the text form doesn\\'t.
+- Slash form\\: the confirmation is shown only to you.
 - Text form\\: the reminder links back to your message, and the message is optional.
-- Slash form\\: the reminder names the channel and the time you set it, and the confirmation is shown only to you.
 
-Reminders a minute or more ahead survive restarts. A reminder that comes due while <@<user:bot>> is offline is sent late, with a note saying so.
+The reminder is a DM with your message, when and where you set it, and a link back. Reminders a minute or more ahead survive restarts. A reminder that comes due while <@<user:bot>> is offline is sent late, with a note saying so.
 
 ### Common problems
 - \\"Usage\\: …remindme \\<time\\> \\[message\\]\\" \\(text form\\) or \\"error in argument \\[missing number\\]\\" \\(slash\\) → Give the time as a number and a unit, like 1h 10m.
@@ -468,12 +472,13 @@ exports[`fun commands > in DMs 1`] = `
 > For more info on making cubes, tutorial cube",
   ],
   "members": [
-    "<@<user:member>>, <:error:0> You can only use \`members\` in a server, not in DMs.",
+    "<@<user:member>>, <:error:0> You can only use </members:<id>> in a server, not in DMs.",
   ],
   "minesweeper 2x2": [
-    "> ⬜⬜
-> ⬜⬜
-**2**x**2** | theme: **emojis** | difficulty: **medium** (15%) | 0 mines ",
+    "## 💣 Minesweeper
+-# 2×2 · medium (15% mines) · 0 mines
+⬜​⬜
+⬜​⬜",
   ],
   "ping": [
     "<@<user:member>>, (the answer or a miss)",
@@ -488,13 +493,13 @@ exports[`fun commands > in DMs 1`] = `
     "<@<user:member>>, <:error:0> You can only use </remindme:<id>> in a server, not in DMs.",
   ],
   "time": [
-    "<@<user:member>>, <t:TIME>",
+    "<@<user:member>>, <t:TIME:F>",
   ],
   "tiny a": [
     "<@<user:member>>, ᵃ",
   ],
   "userinfo <@<user:owner>>": [
-    "<@<user:member>>, <:error:0> You can only use \`userinfo\` in a server, not in DMs.",
+    "<@<user:member>>, <:error:0> You can only use </userinfo:<id>> in a server, not in DMs.",
   ],
 }
 `;
@@ -502,48 +507,56 @@ exports[`fun commands > in DMs 1`] = `
 exports[`fun commands > minesweeper: options, sizes, themes 1`] = `
 {
   "2x2 customemojis": [
-    "> <:e_0:0><:e_0:0>
-> <:e_0:0><:e_0:0>
-**2**x**2** | theme: **customemojis** | difficulty: **medium** (15%) | 0 mines ",
+    "## 💣 Minesweeper
+-# 2×2 · medium (15% mines) · 0 mines · customemojis theme
+<:e_0:0>​<:e_0:0>
+<:e_0:0>​<:e_0:0>",
   ],
   "2x2 easy": [
-    "> ⬜⬜
-> ⬜⬜
-**2**x**2** | theme: **emojis** | difficulty: **easy** (5%) | 0 mines ",
+    "## 💣 Minesweeper
+-# 2×2 · easy (5% mines) · 0 mines
+⬜​⬜
+⬜​⬜",
   ],
   "2x2 ultra numbers": [
-    ">  \` \`  \` \` 
->  \` \`  \` \` 
-**2**x**2** | theme: **numbers** | difficulty: **ultra** (45%) | 0 mines ",
+    "## 💣 Minesweeper
+-# 2×2 · ultra (45% mines) · 0 mines · numbers theme
+ \` \` ​ \` \` 
+ \` \` ​ \` \` ",
   ],
   "30x2 0% numbers": [
-    ">  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \` 
->  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \` 
-**25**x**2** | theme: **numbers** | difficulty: **custom** (0%) | 0 mines ",
+    "## 💣 Minesweeper
+-# 25×2 · 0% mines · 0 mines · numbers theme
+ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` 
+ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ",
   ],
   "3x3 0%": [
-    "> ⬜⬜⬜
-> ⬜⬜⬜
-> ⬜⬜⬜
-**3**x**3** | theme: **emojis** | difficulty: **custom** (0%) | 0 mines ",
+    "## 💣 Minesweeper
+-# 3×3 · 0% mines · 0 mines
+⬜​⬜​⬜
+⬜​⬜​⬜
+⬜​⬜​⬜",
   ],
   "3x3 100% flag": [
-    "> ⬜||;||:two:||;||||💥||||;||
-> :two:||;||:five:||;||||💥||||;||
-> ||💥||||;||||💥||||;||||💥||||;||
-**3**x**3** | theme: **emojis** | difficulty: **custom** (100%) | 5 mines flag ",
+    "## 💣 Minesweeper
+-# 3×3 · 100% mines · 5 mines · flag
+⬜​||;||​2️⃣​||;||​||💥||​||;||
+2️⃣​||;||​5️⃣​||;||​||💥||​||;||
+||💥||​||;||​||💥||​||;||​||💥||​||;||",
   ],
   "3x3 100% group": [
-    "> ⬜:two:||💥||
-> :two::five:||💥||
-> ||💥||||💥||||💥||
-**3**x**3** | theme: **emojis** | difficulty: **custom** (100%) | 5 mines group",
+    "## 💣 Minesweeper
+-# 3×3 · 100% mines · 5 mines · group
+⬜​2️⃣​||💥||
+2️⃣​5️⃣​||💥||
+||💥||​||💥||​||💥||",
   ],
   "3x3 100% numbers": [
-    ">  \` \`  \`2\` || \`X\` ||
->  \`2\`  \`5\` || \`X\` ||
-> || \`X\` |||| \`X\` |||| \`X\` ||
-**3**x**3** | theme: **numbers** | difficulty: **custom** (100%) | 5 mines ",
+    "## 💣 Minesweeper
+-# 3×3 · 100% mines · 5 mines · numbers theme
+ \` \` ​ \`2\` ​|| \`X\` ||
+ \`2\` ​ \`5\` ​|| \`X\` ||
+|| \`X\` ||​|| \`X\` ||​|| \`X\` ||",
   ],
 }
 `;
