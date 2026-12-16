@@ -62,8 +62,11 @@ export async function startEdge(o: {
 			stdio: ["ignore", "pipe", "pipe"],
 		},
 	);
+	// a demo ref older than the edgeListening event says so only in its output
+	let printedListening = () => {};
 	const onData = (b: Buffer) => {
 		out += b.toString();
+		if (/REST proxy listening/.test(out)) printedListening();
 	};
 	proc.stdout.on("data", onData);
 	proc.stderr.on("data", onData);
@@ -82,6 +85,11 @@ export async function startEdge(o: {
 			resolve();
 		};
 		o.events.listeners.add(listening);
+		printedListening = () => {
+			o.events.listeners.delete(listening);
+			resolve();
+		};
+		if (/REST proxy listening/.test(out)) printedListening();
 		proc.once("exit", (code) => {
 			o.events.listeners.delete(listening);
 			reject(new Error(`edge exited (code ${code})\n${out}`));

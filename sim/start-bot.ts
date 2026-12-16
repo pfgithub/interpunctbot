@@ -365,7 +365,18 @@ function runBot(o: {
 			await removeConfigDir(o.configDir, o.db);
 		},
 	};
+	// a demo ref older than the test events says it is ready only in its output
+	const printsReady = !fs.existsSync(
+		path.join(o.root, "built", "src", "observability", "test-events.js"),
+	);
 	const waitUntilReady = async (from: number) => {
+		if (printsReady) {
+			await printed(
+				() => out,
+				/^(Slash commands up to date!|Not updating slash commands)/m,
+			);
+			return;
+		}
 		// every bot process is ready (several behind the launcher)
 		await bot.waitForEvent(
 			{ event: "ready" },
@@ -381,4 +392,16 @@ function runBot(o: {
 		);
 	};
 	return { bot, waitUntilReady };
+}
+
+/** Resolves once `output()` matches `re`; rejects after 20 s. */
+async function printed(output: () => string, re: RegExp): Promise<void> {
+	const until = Date.now() + 20_000;
+	while (!re.test(output())) {
+		if (Date.now() > until)
+			throw new Error(
+				`bot did not print ${String(re)} within 20000ms\n--- bot output (tail) ---\n${output().slice(-4000)}`,
+			);
+		await new Promise((r) => setTimeout(r, 50));
+	}
 }
