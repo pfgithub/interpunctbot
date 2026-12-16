@@ -253,14 +253,13 @@ describe("help", () => {
 	});
 
 	it("/help shows a subcommand's slash form", async () => {
-		expect(await slash(setup(), "autopublish add")).toMatchInlineSnapshot(`
-			"### autopublish add
-			Usage\\: \`/autopublish add channel:<channel>\`
-			Permissions\\: You need Manage Server. You need Manage Messages. inter·punct needs Manage Messages.
-			Publish every new message in an announcement channel automatically. <@<user:bot>> publishes each new message in the channel to the servers that follow it; messages someone already published are skipped. The rule shows in the \`/autodelete\` panel; stop it there with \\*\\*Edit\\*\\*.
-			### Who can use it
-			Manage Server and Manage Messages. <@<user:bot>> needs Manage Messages in that channel.
-			[On the website](<https://interpunct.info/help/autopublish/add>)
+		expect(await slash(setup(), "msgs pinbottom")).toMatchInlineSnapshot(`
+			"### pinbottom
+			Usage\\: \`/msgs pinbottom\`
+			Permissions\\: You need Manage Server.
+			Keep a message at the bottom of a channel\\: I post it again after each new message there. Opens the list of them, to add, edit or stop one.
+			After someone sends a message in the channel, <@<user:bot>> posts the message again and deletes its previous copy, at most once every 5 seconds. Each channel can have one. The message can be text or a design from the website. It\\'s also in \`/settings\`.
+			[On the website](<https://interpunct.info/help/channels/pinbottom>)
 			⟨select: Jump to a topic⟩
 			[‹ Back] [📣 Share]"
 		`);

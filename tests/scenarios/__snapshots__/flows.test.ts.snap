@@ -9,9 +9,41 @@ inter·punct (only admin, edited, admin used /autoban):
   ## 🚫 Autoban
   -# I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.
   **2 words:** \`discord.gg\` · \`free nitro\`
+  -# I don't say who I ban anywhere yet. Choose a channel, like a channel for moderators, and I'll say who I banned there, with **Unban**.
   [‹ All settings]
   ⟨select: Remove words⟩
-  [➕ Add words]"
+  [➕ Add words]
+  ⟨select: Channel where I say who I banned⟩"
+`;
+
+exports[`demo flows > story-autoban-join.json (after) 1`] = `
+"#general
+(empty)
+
+#mods
+inter·punct (only admin, edited, admin used /autoban):
+  ## 🚫 Autoban
+  -# I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.
+  **1 word:** \`nitro\`
+  -# I don't say who I ban anywhere yet. Choose a channel, like a channel for moderators, and I'll say who I banned there, with **Unban**.
+  [‹ All settings]
+  ⟨select: Remove words⟩
+  [➕ Add words]
+  ⟨select: Channel where I say who I banned⟩
+inter·punct (only admin, edited, admin used /autoban):
+  ## 🚫 Autoban
+  -# I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.
+  **1 word:** \`nitro\`
+  When I ban someone, I say so in #mods, with **Unban**.
+  [‹ All settings]
+  ⟨select: Remove words⟩
+  [➕ Add words]
+  ⟨select: Channel where I say who I banned⟩
+inter·punct:
+  🚫 I banned **free nitro giveaway** (@free nitro giveaway) when they joined: their name has “nitro”.
+  [Unban]
+inter·punct (edited):
+  @admin unbanned @Nitro Sam. They can join again with an invite."
 `;
 
 exports[`demo flows > story-autodelete.json (after) 1`] = `
@@ -131,6 +163,16 @@ writer:
 #updates
 writer:
   Maintenance on Friday."
+`;
+
+exports[`demo flows > story-emoji.json (after) 1`] = `
+"#general
+inter·punct (only admin, edited, admin used /emoji):
+  ## :hype: \`:hype:\`
+  Everyone can use it.
+  -# Members with any of the roles can use it, in messages and reactions. Nobody chosen: everyone can.
+  ⟨select: Roles that can use it⟩
+  [Picture](<https://cdn.discordapp.com/emojis/<emoji:hype>.png>)"
 `;
 
 exports[`demo flows > story-everywhere.json (after) 1`] = `
@@ -277,7 +319,7 @@ inter·punct:
   ## 📣 Game night on Friday
   Voice opens at 8 PM. Bring a friend!
 inter·punct (only admin, admin used a component):
-  :success: Sent!
+  :success: Sent in #general.
 
 #help
 inter·punct (only admin, edited, admin used /command):
@@ -328,7 +370,7 @@ inter·punct (edited):
   [Minecraft] [Valorant] [Game nights](<https://example.com/game-nights>)
 inter·punct (only admin, admin used /interpunct):
   What do you want to do with https://discord.com/channels/<guild:Gaming>/<channel:roles>/<id>?
-  [Save as a saved reply] [Edit buttons] [Edit] [View source]
+  [Save as a saved reply] [Edit buttons] [Edit] [View source] [Delete from here down]
 inter·punct (only admin, admin used a component):
   :success: Edited!
 inter·punct (only member, member used a component):
@@ -345,7 +387,7 @@ inter·punct (edited):
   ⟨select: 🏅 Give the member a rank⟩
 inter·punct (only admin, admin used /interpunct):
   What do you want to do with https://discord.com/channels/<guild:Gaming>/<channel:ticket-user:member>/<id>?
-  [Save as a saved reply] [Edit] [View source]
+  [Save as a saved reply] [Edit] [View source] [Delete from here down]
 inter·punct (only admin, admin used a component):
   :success: Edited!"
 `;
@@ -372,7 +414,7 @@ inter·punct (edited):
   [Server guide](<https://interpunct.info>)
 inter·punct (only admin, admin used /interpunct):
   What do you want to do with https://discord.com/channels/<guild:Gaming>/<channel:welcome>/<id>?
-  [Save as a saved reply] [Edit] [View source]
+  [Save as a saved reply] [Edit] [View source] [Delete from here down]
 inter·punct (only admin, admin used a component):
   :success: Saved: the welcome message is posted in #welcome when someone joins. I changed this one too.
 inter·punct:
@@ -529,6 +571,25 @@ inter·punct (only member, member used /help):
   [📣 Share]"
 `;
 
+exports[`demo flows > story-message-tools.json (after) 1`] = `
+"#announcements
+inter·punct (edited):
+  Tournament on Sunday at 8pm: sign up in #general by Friday!
+inter·punct (only mod, mod used a component):
+  :success: Sent in #announcements and #general.
+inter·punct (only mod, mod used /interpunct):
+  What do you want to do with https://discord.com/channels/<guild:Gaming>/<channel:announcements>/<id>?
+  [Edit] [View source] [Delete from here down]
+inter·punct (only mod, mod used a component):
+  :success: Edited!
+
+#general
+inter·punct:
+  Tournament on Saturday at 8pm: sign up in #general by Friday!
+inter·punct (only mod, edited, mod used /slowmode):
+  Slowmode in #general is back to off."
+`;
+
 exports[`demo flows > story-messages.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /msgs):
@@ -623,6 +684,17 @@ inter·punct (only mod, edited, mod used /msgs):
   -# None yet. Rules or a how-to that should never scroll away go well here.
   [‹ All settings]
   [📌 Keep a message at the bottom]"
+`;
+
+exports[`demo flows > story-purge.json (after) 1`] = `
+"#general
+alex:
+  anyone up for a match tonight?
+inter·punct (only mod, mod used /interpunct):
+  What do you want to do with https://discord.com/channels/<guild:Gaming>/<channel:general>/<id>?
+  [View source] [Delete from here down]
+inter·punct (only mod, edited, mod used a component):
+  :success: Deleted 5 messages in this channel."
 `;
 
 exports[`demo flows > story-quickrank.json (after) 1`] = `
@@ -811,7 +883,7 @@ inter·punct (only sam, sam used a component):
   Took @Minecraft off. Press the button again to get it back.
 inter·punct (only admin, admin used /interpunct):
   What do you want to do with https://discord.com/channels/<guild:Gaming server>/<channel:roles>/<id>?
-  [Save as a saved reply] [Edit buttons] [Edit] [View source]
+  [Save as a saved reply] [Edit buttons] [Edit] [View source] [Delete from here down]
 inter·punct (only admin, edited, admin used a component):
   ## 🔘 A message with buttons
   -# Posted in #roles: **Save** changes it there. Press a button to change it.

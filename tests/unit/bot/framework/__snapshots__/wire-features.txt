@@ -360,6 +360,9 @@
       TextDisplay content="-# No words yet, so autoban is off. Words people put in spam accounts' names, like an invite link, go well here."
     ActionRow
       Button style=Primary custom_id="#1#E|AUTOBAN|zik0zp|0|a" label="Add words" emoji={"name":"➕"}
+    TextDisplay content="-# I don't say who I ban anywhere yet. Choose a channel, like a channel for moderators, and I'll say who I banned there, with **Unban**."
+    ActionRow
+      ChannelSelect custom_id="#2#E|AUTOBAN|zik0zp|0|c" placeholder="Channel where I say who I banned" min_values=0 max_values=1 default_values=[] channel_types=[0]
 - "ip!autoban (alerting)"
 - send="20"
   body: allowed_mentions={"parse":[],"users":["30"],"roles":[]} flags=32768
@@ -371,6 +374,9 @@
       TextDisplay content="-# No words yet, so autoban is off. Words people put in spam accounts' names, like an invite link, go well here."
     ActionRow
       Button style=Primary custom_id="#1#E|AUTOBAN|zik0zq|0|a" label="Add words" emoji={"name":"➕"}
+    TextDisplay content="-# I don't say who I ban anywhere yet. Choose a channel, like a channel for moderators, and I'll say who I banned there, with **Unban**."
+    ActionRow
+      ChannelSelect custom_id="#2#E|AUTOBAN|zik0zq|0|c" placeholder="Channel where I say who I banned" min_values=0 max_values=1 default_values=[] channel_types=[0]
 - "ip!autoban (as a member)"
 - send="20"
   body:
