@@ -6,6 +6,11 @@
 // components v2 message the bot sends or edits with pictures is checked when Discord
 // answers, and watched for a while after: a message with a marked picture is deleted. The
 // watch is in memory (lost on restart).
+//
+// A message sent with `ifMarked` (a ticket transcript's copy of a member's files) is checked
+// and watched the same way, layout or not, and when Discord marks one of its uploaded files
+// it is edited instead: the marked files are taken off, the others stay, and its text says
+// what was left out.
 
 import {
 	AttachmentFlags,
@@ -17,6 +22,7 @@ import { isRecord } from "../../lib/is-record";
 import { discordErrorCode } from "../../lib/discord-errors";
 import { logger } from "../../observability/log";
 import { MINUTE } from "../../lib/time-units";
+import type { View } from "./view";
 
 const log = logger("sensitive pictures");
 
@@ -56,19 +62,38 @@ type Seen = {
 	id: string;
 	flags?: number;
 	components?: unknown;
-	attachments?: { flags?: number }[];
+	attachments?: { id?: string; filename?: string; flags?: number }[];
 };
+
+const isMarkedFile = (a: { flags?: number }) =>
+	((a.flags ?? 0) & SENSITIVE) !== 0;
 
 /** whether each picture of the message is marked */
 function pictures(m: Seen): boolean[] {
 	return [
 		...mediaMarks(m.components),
-		...(m.attachments ?? []).map((a) => ((a.flags ?? 0) & SENSITIVE) !== 0),
+		...(m.attachments ?? []).map(isMarkedFile),
 	];
 }
 
+/**
+ * What a message becomes when Discord marks some of its uploaded files, given their names:
+ * its new text (and embeds); the files that aren't marked stay on it.
+ */
+export type IfMarked = (markedFiles: readonly string[]) => View;
+
+/** Edits a message to `view`, keeping only the attachments `keep` (their ids). */
+type Replace = (
+	channelId: string,
+	messageId: string,
+	view: View,
+	keep: readonly string[],
+) => Promise<void>;
+
+type Watched = { channelId: string; until: number; ifMarked?: IfMarked };
+
 export class SensitivePictures {
-	private watched = new Map<string, { channelId: string; until: number }>();
+	private watched = new Map<string, Watched>();
 
 	constructor(
 		private readonly remove: (
@@ -76,7 +101,47 @@ export class SensitivePictures {
 			messageId: string,
 		) => Promise<void>,
 		private readonly now: () => number = Date.now,
+		private readonly replace?: Replace,
 	) {}
+
+	/**
+	 * A marked message: edited by `ifMarked` when only its uploaded files are marked (and
+	 * it can be edited), else deleted.
+	 */
+	private async marked(
+		channelId: string,
+		m: Seen,
+		ifMarked: IfMarked | undefined,
+	): Promise<void> {
+		const files = m.attachments ?? [];
+		if (
+			!ifMarked ||
+			!this.replace ||
+			mediaMarks(m.components).some(Boolean)
+		)
+			return this.delete(channelId, m.id);
+		log.warn("taking off files Discord marked as sensitive", {
+			channel: channelId,
+			message: m.id,
+		});
+		try {
+			await this.replace(
+				channelId,
+				m.id,
+				ifMarked(
+					files
+						.filter(isMarkedFile)
+						.map((a) => a.filename ?? "a file"),
+				),
+				files.flatMap((a) =>
+					!isMarkedFile(a) && a.id !== undefined ? [a.id] : [],
+				),
+			);
+		} catch (e) {
+			if (discordErrorCode(e) !== RESTJSONErrorCodes.UnknownMessage)
+				throw e;
+		}
+	}
 
 	/** Deletes a marked message, logged; one already gone is fine. */
 	private async delete(channelId: string, messageId: string): Promise<void> {
@@ -92,17 +157,26 @@ export class SensitivePictures {
 		}
 	}
 
-	/** The message as Discord answered a send or an edit of the bot's. */
-	async sent(channelId: string, m: Seen): Promise<void> {
+	/**
+	 * The message as Discord answered a send or an edit of the bot's; `ifMarked`: what it
+	 * becomes when its files are marked, in place of being deleted (checked even when it
+	 * isn't a layout).
+	 */
+	async sent(channelId: string, m: Seen, ifMarked?: IfMarked): Promise<void> {
 		this.prune();
-		if (!((m.flags ?? 0) & MessageFlags.IsComponentsV2)) return;
+		if (!ifMarked && !((m.flags ?? 0) & MessageFlags.IsComponentsV2))
+			return;
 		const marks = pictures(m);
 		if (!marks.length) return;
 		if (marks.some(Boolean)) {
 			this.watched.delete(m.id);
-			return this.delete(channelId, m.id);
+			return this.marked(channelId, m, ifMarked);
 		}
-		this.watched.set(m.id, { channelId, until: this.now() + WATCH_MS });
+		this.watched.set(m.id, {
+			channelId,
+			until: this.now() + WATCH_MS,
+			...(ifMarked ? { ifMarked } : {}),
+		});
 	}
 
 	/** A Message Update event: a watched message whose picture is now marked goes. */
@@ -115,7 +189,7 @@ export class SensitivePictures {
 		}
 		if (!pictures(m).some(Boolean)) return;
 		this.watched.delete(m.id);
-		await this.delete(m.channel_id, m.id);
+		await this.marked(m.channel_id, m, w.ifMarked);
 	}
 
 	private prune(): void {

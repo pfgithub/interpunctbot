@@ -34,16 +34,20 @@ export const TICKET_CONFIG = object(
 	{
 		/** the category the ticket channels are made in */
 		category: snowflake.channel,
-		/** the message whose reactions open a ticket */
+		/** the message whose reactions open a ticket (set up before the button) */
 		invitation: messageRef,
+		/** the invitation's reactions no longer open tickets (the panel's Stop) */
+		invitationStopped: boolean,
 		/** the message the ticket starts with */
 		welcome: string,
 		/** what `welcome` may ping, decided when it was set; unset: whatever it mentions */
 		welcomeMentions: allowedMentions,
 		/** a design for the welcome message (design.ts); `welcome` then holds its texts, one per line */
 		welcomeDesign: arrayOf(unknown),
-		/** the logs channel: "Created ticket" and "Closed by …" notices (no command sets it) */
+		/** the logs channel: a line when a ticket opens, closes or is reopened (set up before the panel) */
 		logsChannel: snowflake.channel,
+		/** the logs channel gets nothing (the panel's Stop) */
+		logsStopped: boolean,
 		/** the channel every ticket message is copied to */
 		transcripts: snowflake.channel,
 		/** ms after which a ticket nobody wrote in closes */

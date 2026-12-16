@@ -112,6 +112,17 @@ export function rowsAsBlock(design: Design, name: SlotName): Design {
 	});
 }
 
+/**
+ * The design with each of the posted message's own rows (`postedDesign`'s blocks) as the
+ * bot's part `name`, where they are: for a message whose rows are all that part's (Open a
+ * ticket). Its link rows stay.
+ */
+export function ownRowsAs(design: Design, name: SlotName): Design {
+	return flatMapParts(design, (p) =>
+		slotOf(p) === "row" ? [slotRow(name)] : [p],
+	);
+}
+
 /** The design without the bot's blocks: for a message that has no parts of the bot's. */
 export function dropBlocks(design: Design): Design {
 	return flatMapParts(design, (p) => (slotOf(p) ? [] : [p]));

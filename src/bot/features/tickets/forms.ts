@@ -12,6 +12,7 @@ import {
 	storedDesign,
 	textInput,
 	MAX_MODAL_TEXT,
+	type Design,
 } from "../../framework";
 import type { Msg } from "./panel";
 import type { TicketConfig } from "./storage";
@@ -79,16 +80,22 @@ export function questionForm(config: TicketConfig) {
 }
 
 const POST_TEXT =
-	"**Need help?** Open a ticket: a private channel with the staff.";
+	"**Need help?** Press the button to open a ticket: a private channel where you can talk to the staff.";
 
-export function postForm(config: TicketConfig) {
+/** The posted Open a ticket message, for its form: its text or design, and the button's label. */
+export type Posted = { text: string; design?: Design; label?: string };
+
+export function postForm(config: TicketConfig, posted: Posted | undefined) {
+	const text = posted?.text || POST_TEXT;
 	return modal<Msg>({
-		title: "Post the button",
+		title: config.button ? "Change the button" : "Post the button",
 		keepDraft: false,
 		items: [
 			labelled({
 				label: "Channel",
-				description: "Where members ask for help.",
+				description: config.button
+					? "Where members ask for help. In the channel it's in now, it changes in place."
+					: "Where members ask for help.",
 				key: "channel",
 				input: {
 					type: "channelSelect",
@@ -108,14 +115,17 @@ export function postForm(config: TicketConfig) {
 				input: textInput({
 					style: "paragraph",
 					maxLength: MAX_MODAL_TEXT,
-					value: POST_TEXT,
+					value: boxValue(text, posted?.design),
 				}),
 			}),
-			modalText(raw(designHint(POST_TEXT, undefined, ["open"]))),
+			modalText(raw(designHint(text, posted?.design, ["open"]))),
 			labelled({
 				label: "Button",
 				key: "label",
-				input: textInput({ maxLength: 80, value: "Open a ticket" }),
+				input: textInput({
+					maxLength: 80,
+					value: posted?.label ?? "Open a ticket",
+				}),
 			}),
 		],
 		on: { t: "post" },

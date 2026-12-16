@@ -84,9 +84,9 @@ describe("tickets with two bot processes", () => {
 		const closed = await t.discord.waitForBotMessage(logs, {
 			after: start,
 		});
-		expect(t.discord.redact(closed.body.embeds)).toMatchObject([
-			{ description: "Closed by <@<user:member>> for inactivity" },
-		]);
+		expect(t.discord.redact(closed.body.content)).toBe(
+			"🔒 <@<user:member>>'s ticket closed: nothing was written in it for 10 minutes.",
+		);
 
 		// and process 0 hasn't taken the guild into its cache: the same servers in all
 		expect(serversBefore).toBeDefined();

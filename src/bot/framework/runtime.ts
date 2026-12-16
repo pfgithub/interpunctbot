@@ -25,6 +25,7 @@ import type { Runtime } from "./context";
 import { docsCommand } from "./docs/command-docs";
 import { ElementStore } from "./elements/store";
 import { SensitivePictures } from "./sensitive";
+import { wireView } from "./view";
 import { Framework } from "./framework";
 import { createDiscordFacade } from "./discord-facade";
 import { env } from "../../env";
@@ -61,11 +62,23 @@ export function createFramework({
 	 * The bot's messages with pictures Discord marks as sensitive are deleted (sensitive.ts);
 	 * the bot (src/bot/app.ts) passes it the Message Update events.
 	 */
-	const sensitivePictures = new SensitivePictures(async (channelId, id) => {
-		await rest.call("DELETE /channels/:channel/messages/:message", {
-			params: { channel: channelId, message: id },
-		});
-	});
+	const sensitivePictures = new SensitivePictures(
+		async (channelId, id) => {
+			await rest.call("DELETE /channels/:channel/messages/:message", {
+				params: { channel: channelId, message: id },
+			});
+		},
+		Date.now,
+		async (channelId, id, view, keep) => {
+			await rest.call("PATCH /channels/:channel/messages/:message", {
+				params: { channel: channelId, message: id },
+				body: {
+					...wireView(view, { edit: true }),
+					attachments: keep.map((a) => ({ id: a })),
+				},
+			});
+		},
+	);
 
 	const random = testRandom();
 	const runtime: Runtime = {
