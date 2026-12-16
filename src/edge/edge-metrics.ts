@@ -15,9 +15,16 @@ import {
 	Registry,
 	serveMetrics,
 } from "../lib/prometheus";
+import { MINUTE } from "../lib/time-units";
 import { REST_REFUSALS } from "../edge-protocol/protocol";
 
 const registry = new Registry(500);
+
+/**
+ * How long Discord lets an interaction be answered (its token's lifetime): the edge counts
+ * one without an answer by then as unanswered (./interactions.ts).
+ */
+export const INTERACTION_LIFETIME_MS = 15 * MINUTE;
 
 /** Every refusal, REST or gateway: the one counter the refusal alerts read. */
 export const refused = new Counter(
@@ -132,7 +139,9 @@ export const interactionResponse = new Histogram(
 export const interactions = new Counter(
 	registry,
 	"interpunct_edge_interactions_total",
-	"Interactions by type and outcome of the initial response: `ok`, `unknown_interaction` (Discord's 10062: answered after its 3 s limit), `already_acknowledged`, `error` (another failure), `refused` (the edge's policy refused the callback) or `unanswered` (no callback within 15 minutes).",
+	"Interactions by type and outcome of the initial response: `ok`, `unknown_interaction` (Discord's 10062: answered after its 3 s limit), `already_acknowledged`, `error` (another failure), `refused` (the edge's policy refused the callback) or `unanswered` (no callback within " +
+		INTERACTION_LIFETIME_MS / MINUTE +
+		" minutes).",
 	["type", "result"],
 );
 for (const result of ["ok", "unknown_interaction", "unanswered"])

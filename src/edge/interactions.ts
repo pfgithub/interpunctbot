@@ -4,8 +4,8 @@
 // (./rest-proxy.ts). Nothing in the bot has to report it.
 //
 // Holds only interaction ids and arrival times, and each interaction's token and channel
-// (the policy caps pings per channel, ./policy.ts), for at most 15 minutes (the interaction
-// token's lifetime); metrics carry the interaction type and response type, never ids.
+// (the policy caps pings per channel, ./policy.ts), for at most the interaction
+// token's lifetime (INTERACTION_LIFETIME_MS, 15 minutes); metrics carry the interaction type and response type, never ids.
 
 import { performance } from "node:perf_hooks";
 import {
@@ -15,10 +15,7 @@ import {
 	RESTJSONErrorCodes,
 } from "discord-api-types/v10";
 import * as metrics from "./edge-metrics";
-import { MINUTE } from "../lib/time-units";
 
-/** How long an interaction can still be answered; after that it counts as unanswered. */
-const MAX_AGE_MS = 15 * MINUTE;
 /** Interactions followed at once: past this, new ones aren't measured, and the oldest token's channel is forgotten. */
 const MAX_PENDING = 20_000;
 
@@ -127,9 +124,9 @@ export class InteractionTracker {
 		metrics.interactions.inc({ type: p.kind, result: "refused" });
 	}
 
-	/** Interactions nobody answered within 15 minutes are counted and forgotten. */
+	/** Interactions nobody answered within their lifetime are counted and forgotten. */
 	sweep(): void {
-		const cutoff = this.now() - MAX_AGE_MS;
+		const cutoff = this.now() - metrics.INTERACTION_LIFETIME_MS;
 		for (const [id, p] of this.pending) {
 			if (p.at > cutoff) break; // insertion order: the rest are newer
 			this.pending.delete(id);
