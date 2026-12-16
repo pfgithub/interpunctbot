@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { EDITOR_STYLES, editorBuild } from "../demo/editor-build.ts";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ui = path.join(root, "demo", "ui");
@@ -15,22 +16,14 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 
 await build({
-	entryPoints: [path.join(ui, "editor", "page.ts")],
+	...editorBuild("production"),
 	outfile: path.join(out, "editor.js"),
-	bundle: true,
-	format: "esm",
-	jsx: "automatic",
 	minify: true,
-	define: { "process.env.NODE_ENV": '"production"' },
 	logLevel: "warning",
 });
 
 // the page links them as the demo serves them (demo/static.ts): /ui/<name>
-for (const [name, from] of [
-	["discord.css", "discord.css"],
-	["style.css", "style.css"],
-	["editor.css", "editor/style.css"],
-])
+for (const [name, from] of EDITOR_STYLES)
 	fs.copyFileSync(path.join(ui, from), path.join(out, name));
 
 // the demo serves these under /ui/; Discord's fonts are the demo's own (git-ignored), so the
