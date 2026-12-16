@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import type { FakeDiscord } from "../fake-discord.ts";
 import { edgeFlags } from "../node-flags.ts";
 import { COVERAGE_DIR } from "./coverage.ts";
-import type { Events } from "./events.ts";
+import { eventsFromOutput, reportsEvents, type Events } from "./events.ts";
 
 /** This directory, with the preloads (no-network.cjs). */
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -62,8 +62,15 @@ export async function startEdge(o: {
 			stdio: ["ignore", "pipe", "pipe"],
 		},
 	);
+	// a build that doesn't report events (a demo's older ref) says it listens
+	const fromOutput = reportsEvents(o.root)
+		? undefined
+		: eventsFromOutput(o.events, () => proc.pid ?? 0, [
+				[/REST proxy listening/, { event: "edgeListening" }],
+			]);
 	const onData = (b: Buffer) => {
 		out += b.toString();
+		fromOutput?.(out);
 	};
 	proc.stdout.on("data", onData);
 	proc.stderr.on("data", onData);

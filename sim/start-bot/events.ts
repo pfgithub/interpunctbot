@@ -1,6 +1,7 @@
 // What the bot and the edge report while they run (src/observability/test-events.ts): received
 // over a unix socket, and waited for.
 
+import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import type { FakeDiscord } from "../fake-discord.ts";
@@ -125,4 +126,42 @@ export function waitForEvent(
 		events.listeners.add(check);
 		check();
 	});
+}
+
+/**
+ * Whether `root`'s build reports its events (src/observability/test-events.ts). A demo's
+ * older ref doesn't: `eventsFromOutput` reads the few startBot waits for from what it prints.
+ */
+export function reportsEvents(root: string): boolean {
+	return fs.existsSync(
+		path.join(root, "built", "src", "observability", "test-events.js"),
+	);
+}
+
+/**
+ * For a build that doesn't report events: the lines a process prints that stand for the
+ * events startBot waits for, added to `events` as they appear in `output` (all it printed).
+ * Returns the function to call with each new output.
+ */
+export function eventsFromOutput(
+	events: Events,
+	pid: () => number,
+	lines: [RegExp, ...TestEvent[]][],
+): (output: string) => void {
+	const seen = new Map<RegExp, number>();
+	return (output) => {
+		let added = false;
+		for (const [re, ...evs] of lines) {
+			const flags = re.flags.includes("g") ? re.flags : re.flags + "g";
+			const count =
+				output.match(new RegExp(re.source, flags))?.length ?? 0;
+			for (let i = seen.get(re) ?? 0; i < count; i++)
+				for (const e of evs) {
+					events.received.push({ ...e, pid: pid() });
+					added = true;
+				}
+			seen.set(re, count);
+		}
+		if (added) for (const l of events.listeners) l();
+	};
 }
