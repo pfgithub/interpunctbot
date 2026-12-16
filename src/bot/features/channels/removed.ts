@@ -4,7 +4,6 @@
 // (`messages set welcome`, `settings events welcome`, …).
 
 import {
-	callOf,
 	markup,
 	moved,
 	nameCommand,
@@ -13,11 +12,6 @@ import {
 	type Command,
 	type MovedTo,
 } from "../../framework";
-import { autobanCommand } from "../autoban/panel";
-import { emojiCommand } from "../emoji/commands";
-import { LOGS_GONE } from "../logging/commands";
-import { quickrankCommand } from "../quickrank/panel";
-import { messagesCommand } from "../welcome/panel";
 
 const NO_CHANNEL_SPACES =
 	"Discord doesn't let bots put spaces in channel names.";
@@ -31,12 +25,6 @@ const use =
 	(forms: Parameters<typeof nameCommand>[1], after = "."): MovedTo =>
 	async (ctx) =>
 		markup`Use ${await nameCommand(ctx, forms)}${raw(after)}`;
-
-/** "Use /cmd" for a command object, with `after` ending the sentence. */
-const useCommand =
-	(cmd: Command, after = "."): MovedTo =>
-	async (ctx) =>
-		markup`Use ${await callOf(ctx, cmd)}${raw(after)}`;
 
 export const removedCommands: Command[] = [
 	retired("spaceChannels", NO_CHANNEL_SPACES),
@@ -54,12 +42,15 @@ export const removedCommands: Command[] = [
 	),
 	moved(
 		"settings discmoji",
-		useCommand(emojiCommand, " to choose who can use an emoji."),
+		use(
+			{ slash: "emoji", text: "emoji" },
+			" to choose who can use an emoji.",
+		),
 	),
 	moved(
 		"settings rankmoji",
-		useCommand(
-			quickrankCommand,
+		use(
+			{ slash: "quickrank", text: "quickrank" },
 			", then **Edit** on a rank, to set its emoji.",
 		),
 	),
@@ -68,8 +59,7 @@ export const removedCommands: Command[] = [
 		"settings speedrun",
 		use({ slash: "speedrun set", text: "speedrun set" }),
 	),
-	moved("settings nameScreening", useCommand(autobanCommand)),
-	retired("settings logging", LOGS_GONE),
-	moved("settings events", useCommand(messagesCommand)),
+	moved("settings nameScreening", use({ slash: "autoban", text: "autoban" })),
+	moved("settings events", use({ slash: "msgs setup", text: "messages" })),
 	retired("settings autospaceChannels", NO_CHANNEL_SPACES),
 ];

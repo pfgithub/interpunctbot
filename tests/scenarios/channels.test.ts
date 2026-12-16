@@ -277,7 +277,7 @@ describe("channel management", () => {
 		it("Don't ask again deletes, and from then on purge deletes at once, for that member in that server", async () => {
 			const s = setup();
 			const { confirm, command } = await ask(s, 1);
-			let start = t.discord.mark();
+			const start = t.discord.mark();
 			await confirm.press("Don't ask again");
 			expect(deleted(start)).toEqual([command.id]);
 			expect(

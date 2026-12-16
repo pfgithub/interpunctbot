@@ -12,7 +12,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/channels/pinbottom",
     "/help/channels/purge",
     "/help/channels/send",
-    "/help/channels/slowmode/set",
+    "/help/channels/slowmode",
     "/help/channels/spoiler",
     "/help/customcommands/panel",
     "/help/customcommands/quotes/add",
@@ -20,10 +20,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/customcommands/quotes/list",
     "/help/customcommands/quotes/remove",
     "/help/diagnose",
-    "/help/editmsg",
-    "/help/emoji/inspect",
-    "/help/emoji/restrict",
-    "/help/emoji/unrestrict",
+    "/help/emoji/emoji",
     "/help/fun/accept-all",
     "/help/fun/award",
     "/help/fun/battleship",
@@ -63,16 +60,11 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/help/help",
     "/help/inspirobot",
     "/help/invite",
-    "/help/log/disable",
-    "/help/log/download",
-    "/help/log/enable",
-    "/help/log/reset",
     "/help/messages/setup",
     "/help/owner/restart",
     "/help/owner/setautodeletelimit",
     "/help/quickrank/panel",
     "/help/quickrank/rank",
-    "/help/sendmsg",
     "/help/settings",
     "/help/speedrun/disable",
     "/help/speedrun/leaderboard",
@@ -90,8 +82,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/test/warn/eventually",
     "/help/ticket/panel",
     "/help/time",
-    "/help/updatemsg",
-    "/help/viewmsgsource",
   ],
   "docs": [
     "/404",
@@ -151,7 +141,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/channels/pinbottom",
     "/help/channels/purge",
     "/help/channels/send",
-    "/help/channels/slowmode/set",
+    "/help/channels/slowmode",
     "/help/channels/spoiler",
     "/help/configuration",
     "/help/customcommands",
@@ -162,11 +152,8 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/customcommands/quotes/list",
     "/help/customcommands/quotes/remove",
     "/help/diagnose",
-    "/help/editmsg",
     "/help/emoji",
-    "/help/emoji/inspect",
-    "/help/emoji/restrict",
-    "/help/emoji/unrestrict",
+    "/help/emoji/emoji",
     "/help/fun",
     "/help/fun/accept-all",
     "/help/fun/award",
@@ -209,10 +196,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/inspirobot",
     "/help/invite",
     "/help/log",
-    "/help/log/disable",
-    "/help/log/download",
-    "/help/log/enable",
-    "/help/log/reset",
     "/help/messages",
     "/help/messages/setup",
     "/help/owner/restart",
@@ -221,7 +204,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/quickrank/panel",
     "/help/quickrank/rank",
     "/help/quickrank/setup",
-    "/help/sendmsg",
     "/help/settings",
     "/help/speedrun",
     "/help/speedrun/disable",
@@ -245,8 +227,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/time",
     "/help/tutorial",
     "/help/tutorial/cube",
-    "/help/updatemsg",
-    "/help/viewmsgsource",
     "/index",
     "/privacy",
     "/tos",
@@ -258,6 +238,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
   ],
   "elements": [
     "AUTODELETE",
+    "EMOJI",
     "HELP",
     "SETTINGS",
     "SETTINGSGEN",
@@ -292,7 +273,9 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "boo_pick",
     "TESTSAFEMODE",
     "PURGE",
+    "SLOWMODE",
     "SETTINGS_AREA",
+    "AUTOBAN_UNBAN",
     "CREATETICKET",
     "TICKET_CLOSE",
     "TICKET_CLAIM",
@@ -377,6 +360,26 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       },
     ],
     [
+      "emoji",
+      {
+        "contexts": [
+          0,
+        ],
+        "default_member_permissions": null,
+        "description": "See who can use one of this server's emojis, and choose the roles that can.",
+        "options": [
+          {
+            "autocomplete": true,
+            "description": "One of this server's custom emojis",
+            "name": "emoji",
+            "required": true,
+            "type": 3,
+          },
+        ],
+        "type": 1,
+      },
+    ],
+    [
       "help",
       {
         "default_member_permissions": null,
@@ -384,7 +387,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         "options": [
           {
             "autocomplete": true,
-            "description": "A command or topic, like purge or slowmode set (leave empty for the list)",
+            "description": "A command or topic, like purge or slowmode (leave empty for the list)",
             "name": "command",
             "required": false,
             "type": 3,
@@ -419,29 +422,34 @@ exports[`registration order > registers commands, docs and slash payloads in a f
           0,
         ],
         "default_member_permissions": "16",
-        "description": "Change a channel's slowmode.",
+        "description": "Set the slowmode of this channel or another to any time up to 6 hours, like 5s or 45m.",
         "options": [
           {
-            "description": "Set a channel's slowmode to any time up to 6 hours, like 5s or 45m.",
-            "name": "set",
-            "options": [
-              {
-                "description": "The text channel to set slowmode in",
-                "name": "channel",
-                "required": true,
-                "type": 7,
-              },
-              {
-                "autocomplete": false,
-                "description": "How long members wait between messages, like 5s or 45m, up to 6h (0s turns it off)",
-                "name": "duration",
-                "required": true,
-                "type": 3,
-              },
-            ],
-            "type": 1,
+            "autocomplete": true,
+            "description": "How long members wait between messages, like 5s or 45m, up to 6h (0s turns it off)",
+            "name": "duration",
+            "required": true,
+            "type": 3,
+          },
+          {
+            "description": "The text channel to set slowmode in (leave empty for this one)",
+            "name": "channel",
+            "required": false,
+            "type": 7,
           },
         ],
+        "type": 1,
+      },
+    ],
+    [
+      "send",
+      {
+        "contexts": [
+          0,
+        ],
+        "default_member_permissions": "8192",
+        "description": "Write a message and have inter·punct post it in this channel or several others.",
+        "options": [],
         "type": 1,
       },
     ],
@@ -456,6 +464,13 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "name": "image",
             "required": true,
             "type": 11,
+          },
+          {
+            "autocomplete": false,
+            "description": "Text to post hidden with the file",
+            "name": "text",
+            "required": false,
+            "type": 3,
           },
         ],
         "type": 1,
@@ -646,7 +661,10 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     [
       "msgs",
       {
-        "default_member_permissions": null,
+        "contexts": [
+          0,
+        ],
+        "default_member_permissions": "32",
         "description": "Welcome and goodbye messages, and sending, editing and pinning the bot's messages.",
         "options": [
           {
@@ -659,38 +677,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "description": "Keep a message at the bottom of a channel: I post it again after each new message there.",
             "name": "pinbottom",
             "options": [],
-            "type": 1,
-          },
-          {
-            "description": "Write a message in an editor and have inter·punct send it in this channel.",
-            "name": "send",
-            "options": [],
-            "type": 1,
-          },
-          {
-            "description": "Edit a message inter·punct sent, in an editor.",
-            "name": "edit",
-            "options": [
-              {
-                "description": "A link to the message (Copy Message Link); it must be one inter·punct sent",
-                "name": "message_link",
-                "required": true,
-                "type": 3,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "description": "Get a message's text with its formatting, as a file.",
-            "name": "source",
-            "options": [
-              {
-                "description": "A link to the message (Copy Message Link)",
-                "name": "message_link",
-                "required": true,
-                "type": 3,
-              },
-            ],
             "type": 1,
           },
         ],
@@ -754,6 +740,10 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "/test",
     ],
     [
+      "emoji",
+      "/emoji",
+    ],
+    [
       "help",
       "/help",
     ],
@@ -762,8 +752,12 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "/purge",
     ],
     [
-      "slowmode set",
-      "/slowmode set",
+      "slowmode",
+      "/slowmode",
+    ],
+    [
+      "send",
+      "/send",
     ],
     [
       "settings",
@@ -800,18 +794,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     [
       "pinbottom",
       "/msgs pinbottom",
-    ],
-    [
-      "sendmsg",
-      "/msgs send",
-    ],
-    [
-      "editmsg",
-      "/msgs edit",
-    ],
-    [
-      "viewmsgsource",
-      "/msgs source",
     ],
     [
       "rank",

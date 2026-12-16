@@ -330,7 +330,7 @@ describe("message tools", () => {
 				s,
 				prompt,
 				s.owner,
-				button.custom_id!,
+				button.custom_id,
 				"edited @everyone",
 			);
 			expect(t.discord.redact(r.data.content)).toBe(
@@ -361,7 +361,7 @@ describe("message tools", () => {
 			const s = setup();
 			const { msg, prompt, button } = await editPrompt(s);
 			const original = msg.content;
-			const r = await pressEdit(prompt, s.member, button.custom_id!);
+			const r = await pressEdit(prompt, s.member, button.custom_id);
 			expect(r.type).toBe(4);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 			expect(t.discord.redact(r.data.content)).toBe(
@@ -372,7 +372,7 @@ describe("message tools", () => {
 				s,
 				prompt,
 				s.member,
-				button.custom_id!,
+				button.custom_id,
 				"hijacked",
 			);
 			expect(t.discord.redact(r2.data.content)).toBe(
@@ -389,7 +389,7 @@ describe("message tools", () => {
 				s,
 				prompt,
 				s.owner,
-				button.custom_id!,
+				button.custom_id,
 				"x".repeat(2001),
 			);
 			expect(t.discord.redact(r.data.content)).toBe(
@@ -406,7 +406,7 @@ describe("message tools", () => {
 				"y".repeat(4001),
 			);
 			const { prompt, button } = await editPrompt(s, long);
-			const r = await pressEdit(prompt, s.owner, button.custom_id!);
+			const r = await pressEdit(prompt, s.owner, button.custom_id);
 			expect(r.type).toBe(4);
 			expect(t.discord.redact(r.data.content)).toBe(
 				"<:error:0> That message has 4001 characters, more than the editor holds (4000).",
@@ -417,7 +417,7 @@ describe("message tools", () => {
 			const s = setup();
 			const { msg, prompt, button } = await editPrompt(s);
 			t.discord.userDeletes(msg);
-			const r = await pressEdit(prompt, s.owner, button.custom_id!);
+			const r = await pressEdit(prompt, s.owner, button.custom_id);
 			expect(t.discord.redact(r.data.content)).toBe(
 				"<:error:0> I can't find that message any more.",
 			);
@@ -432,7 +432,7 @@ describe("message tools", () => {
 			);
 			embedOnly.embeds = [{ title: "card" }];
 			const { prompt, button } = await editPrompt(s, embedOnly);
-			const modal = await pressEdit(prompt, s.owner, button.custom_id!);
+			const modal = await pressEdit(prompt, s.owner, button.custom_id);
 			expect(modal.type).toBe(9);
 			// the label is the Label component's
 			expect(modal.data.components[0].label).toBe("Message");

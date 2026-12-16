@@ -143,7 +143,7 @@ export const emojiPanel = element<State, Msg, InServer>({
 	},
 });
 
-export const emojiCommand: Command = command({
+const emojiCommand: Command = command({
 	name: "emoji",
 	docs: {
 		path: "/help/emoji/emoji",

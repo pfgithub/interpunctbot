@@ -40,6 +40,10 @@ const PUBLIC = {
 	"tickets/storage.ts": "debug's /diagnose",
 	// a ticket shows quickrank's rank menu for its creator
 	"quickrank/ticket-menu.ts": "tickets",
+	// /send posts through the Send form and its checks
+	"msgtools/write.ts": "channels' /send",
+	// the message menu has Delete from here down, after Edit and View source
+	"channels/purge.ts": "msgtools' message menu",
 };
 
 /**

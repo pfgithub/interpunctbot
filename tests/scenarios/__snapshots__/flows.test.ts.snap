@@ -69,10 +69,10 @@ exports[`demo flows > story-emoji.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /emoji):
   ## :hype: \`:hype:\`
-  Only members with @Supporter, @Booster, or @Mods can use it.
+  Everyone can use it.
   -# Members with any of the roles can use it, in messages and reactions. Nobody chosen: everyone can.
   ⟨select: Roles that can use it⟩
-  [Let everyone use it] [Picture](<https://cdn.discordapp.com/emojis/<emoji:hype>.png>)"
+  [Picture](<https://cdn.discordapp.com/emojis/<emoji:hype>.png>)"
 `;
 
 exports[`demo flows > story-everywhere.json (after) 1`] = `
