@@ -137,7 +137,7 @@ async function ask(ctx: Ctx, which: Which, detail: string): Promise<Response> {
 			...(which.from === undefined ? [] : [which.from]),
 		);
 	return reply(
-		confirmation({
+		confirmation(ctx.t, {
 			question: question(which),
 			detail,
 			action: `Delete ${messages}`,

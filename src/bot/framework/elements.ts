@@ -27,7 +27,8 @@ import type { ChannelId, MessageId } from "../../lib/snowflake";
 import type { Ctx, CtxFor } from "./context";
 import type { Requires } from "./requires";
 import type { Modal } from "./message";
-import { markup, mention, type Text } from "./markup";
+import { joinText, mention, type Text } from "./markup";
+import type { Catalog, PlainLike } from "./i18n";
 import { resolveViewActions, type View } from "./view";
 import type { Response, Visibility } from "./response";
 import type { Check } from "../../db/stored-json";
@@ -172,9 +173,17 @@ export function element<S, M, const R extends Requires = Requires>(
 
 /**
  * Someone else's press (rule 9): who can, and what the presser can do instead, e.g.
- * onlyFor(owner, "change this panel", markup`To make your own, use ${ref}.`).
+ * onlyFor(ctx.t, owner, ctx.t.x.changeThisPanel, ctx.t.x.makeYourOwn(ref)).
  */
-export function onlyFor(userId: string, what: string, instead?: Text): Text {
-	const who = markup`Only ${mention({ user: userId, ping: false })} can ${what}.`;
-	return instead ? markup`${who} ${instead}` : who;
+export function onlyFor(
+	t: Catalog,
+	userId: string,
+	what: PlainLike,
+	instead?: Text,
+): Text {
+	const who = t.framework.stale.onlyFor(
+		mention({ user: userId, ping: false }),
+		what,
+	);
+	return instead ? joinText([who, instead], " ") : who;
 }

@@ -173,8 +173,7 @@ function notPosted(ctx: GuildCtx, w: Which, s: Side): Text | undefined {
 function missing(ctx: GuildCtx, s: Side): Text | undefined {
 	if (s.channel) {
 		const problem = cantPostIn(ctx, s.channel);
-		// cantPostIn's sentence is the framework's markdown
-		if (problem) return userMarkdown(problem);
+		if (problem) return problem;
 		return s.message ? undefined : ctx.t.welcome.panel.noMessage;
 	}
 	return s.message ? ctx.t.welcome.panel.noChannel : undefined;

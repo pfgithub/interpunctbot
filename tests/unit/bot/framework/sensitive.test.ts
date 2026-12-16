@@ -9,6 +9,7 @@ import {
 } from "../../../../src/bot/framework/sensitive";
 import { message } from "../../../../src/bot/framework/message";
 import { raw } from "../../../../src/bot/framework/markup";
+import { en } from "../../../../src/bot/catalogs";
 
 const V2 = 1 << 15;
 const withPicture = (id: string, flags?: number) => ({
@@ -41,6 +42,7 @@ function setup() {
 	const removed: string[] = [];
 	let now = 1000;
 	const s = new SensitivePictures(
+		en,
 		async (channelId, id) => {
 			removed.push(`${channelId}/${id}`);
 		},
@@ -95,6 +97,7 @@ describe("sensitive pictures", () => {
 				keep: readonly string[];
 			}[] = [];
 			const s = new SensitivePictures(
+				en,
 				async (channelId, id) => {
 					removed.push(`${channelId}/${id}`);
 				},

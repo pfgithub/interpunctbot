@@ -59,7 +59,7 @@ async function page(ctx: GuildCtx, wanted: number): Promise<Layout> {
 			textBlock(raw(lines.join("\n"))),
 			separator(),
 			textBlock(markup`To add, change or remove a rule, use ${panel}.`),
-			...pageButtons(n, pages, (p) => pageRoute.id(String(p))),
+			...pageButtons(ctx.t, n, pages, (p) => pageRoute.id(String(p))),
 		]),
 	]);
 }

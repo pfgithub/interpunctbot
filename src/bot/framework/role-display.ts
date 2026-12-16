@@ -4,7 +4,16 @@
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { everyoneRole, type GuildId, type RoleId } from "../../lib/snowflake";
 import type { GuildLookup } from "./context";
-import { escapeNoPings } from "./markup";
+import { escapeNoPings, Text } from "./markup";
+
+/** roleDisplay as Text, for a catalog's md`…` (a string there would be escaped). */
+export function roleText(
+	guilds: GuildLookup,
+	guildId: GuildId,
+	roleId: RoleId,
+): Text {
+	return new Text(roleDisplay(guilds, guildId, roleId));
+}
 
 /**
  * A role in a message: `@name` if it's mentionable or the bot may mention everyone, else

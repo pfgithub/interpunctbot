@@ -146,7 +146,7 @@ export const settingsHome = element<HomeState, HomeMsg, InServer>({
 		]),
 	async update(_state, msg, ctx) {
 		const d = areaOfTag(ctx, msg.tag);
-		if (!d) return { response: inactive() };
+		if (!d) return { response: inactive(ctx.t) };
 		return { response: (await areaDenial(d, ctx)) ?? (await d.open(ctx)) };
 	},
 });
@@ -162,7 +162,7 @@ export const openAreaButton = route({
 	async handle(ctx, { tag }): Promise<Response> {
 		const d = areaOfTag(ctx, tag);
 		// a tag no area has: as a button that's no longer active
-		if (!d) return inactive();
+		if (!d) return inactive(ctx.t);
 		const denied = await areaDenial(d, ctx);
 		if (denied) return denied;
 		const page = await d.open(ctx);

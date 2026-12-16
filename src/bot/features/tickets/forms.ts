@@ -14,7 +14,6 @@ import {
 	type Catalog,
 	type Design,
 } from "../../framework";
-import { madeMarkdown } from "./messages";
 import type { Msg } from "./panel";
 import type { TicketConfig } from "./storage";
 
@@ -43,12 +42,11 @@ export function welcomeForm(t: Catalog, config: TicketConfig) {
 				}),
 			}),
 			modalText(
-				madeMarkdown(
-					designHint(
-						config.welcome || form.placeholder,
-						design,
-						WELCOME_BLOCKS,
-					),
+				designHint(
+					t,
+					config.welcome || form.placeholder,
+					design,
+					WELCOME_BLOCKS,
 				),
 			),
 		],
@@ -119,7 +117,7 @@ export function postForm(
 					value: boxValue(text, posted?.design),
 				}),
 			}),
-			modalText(madeMarkdown(designHint(text, posted?.design, ["open"]))),
+			modalText(designHint(t, text, posted?.design, ["open"])),
 			labelled({
 				label: form.button,
 				key: "label",

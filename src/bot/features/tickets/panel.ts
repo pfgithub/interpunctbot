@@ -69,7 +69,7 @@ import {
 	WELCOME_BLOCKS,
 	type Posted,
 } from "./forms";
-import { madeMarkdown, quoted, staffPingText, welcomeAdded } from "./messages";
+import { quoted, staffPingText, welcomeAdded } from "./messages";
 import { DEFAULT_DELETE_AFTER_MS, deleteAfterMs } from "./close";
 import { CATEGORY_MAX, createTicket, createTicketButton } from "./create";
 import { TICKET_COMMAND } from "./name";
@@ -513,8 +513,8 @@ const PLAIN = [
 ] as const;
 
 /** A refusal of the framework's (presserCantManage, presserCantPostIn) as a warning. */
-const refusal = (ctx: GuildCtx, refused: string) =>
-	warning(ctx.t.tickets.panel.sentence(madeMarkdown(refused)));
+const refusal = (ctx: GuildCtx, refused: Text) =>
+	warning(ctx.t.framework.format.sentence(refused));
 
 /** Changes the server's ticket settings and shows them. */
 async function saveConfig(
@@ -629,6 +629,7 @@ async function setWelcome(
 	// each of a design's texts is vetted like a plain message; a warning once
 	const warnings = new Map<string, Text>();
 	const box = readBox(
+		ctx.t,
 		ctx.input.text("welcome"),
 		(t) => {
 			const v = vetStoredText(ctx, t, "welcomeMessage");
@@ -637,12 +638,11 @@ async function setWelcome(
 		},
 		WELCOME_BLOCKS,
 	);
-	if ("problem" in box)
-		return { response: warning(madeMarkdown(box.problem)) };
+	if ("problem" in box) return { response: warning(box.problem) };
 	const tooLong = box.design
 		? undefined
-		: tooLongToPost(box.text, welcomeAdded(ctx.guildT));
-	if (tooLong) return { response: warning(madeMarkdown(tooLong)) };
+		: tooLongToPost(ctx.t, box.text, welcomeAdded(ctx.guildT));
+	if (tooLong) return { response: warning(tooLong) };
 	const mentions = box.text
 		? vetStoredText(ctx, box.text, "welcomeMessage").mentions
 		: undefined;
@@ -769,7 +769,7 @@ async function postedButton(
 	const common = label ? { label } : {};
 	if (!m.layout)
 		return { text: m.content.replaceAll("\u200b", "").trim(), ...common };
-	const read = postedDesign(m);
+	const read = postedDesign(ctx.t, m);
 	if (typeof read === "string") return { text: "", ...common };
 	const design = ownRowsAs(read, "open");
 	return { text: designGist(design), design, ...common };
@@ -793,11 +793,10 @@ async function postButton(
 	// posted for everyone: the server's words when the box is empty
 	const label =
 		ctx.input.text("label").trim() || ctx.guildT.tickets.forms.post.label;
-	const box = readBox(ctx.input.text("text"), (t) => t, ["open"]);
-	if ("problem" in box)
-		return { response: warning(madeMarkdown(box.problem)) };
-	const tooLong = box.design ? undefined : tooLongToPost(box.text);
-	if (tooLong) return { response: warning(madeMarkdown(tooLong)) };
+	const box = readBox(ctx.t, ctx.input.text("text"), (t) => t, ["open"]);
+	if ("problem" in box) return { response: warning(box.problem) };
+	const tooLong = box.design ? undefined : tooLongToPost(ctx.t, box.text);
+	if (tooLong) return { response: warning(tooLong) };
 	if (!channel) return {};
 	const notYours = presserCantPostIn(ctx, channel);
 	if (notYours) return { response: refusal(ctx, notYours) };

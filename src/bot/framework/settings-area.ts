@@ -56,6 +56,8 @@ export function areaHeading(
 	about?: Text | Legacy,
 ): InnerBlock<never> {
 	const heading = `## ${area.icon} ${localize(area.name, t)}`;
+	/* eslint-disable local/no-unlocalized-text -- markdown around the area's icon and its name
+	   from the catalog; a Legacy `about` is markdown, as it was */
 	return textBlock(
 		about === undefined
 			? raw(heading)
@@ -64,6 +66,7 @@ export function areaHeading(
 					typeof about === "string" ? raw(about) : about,
 				),
 	);
+	/* eslint-enable local/no-unlocalized-text */
 }
 
 /** The top of an area's page: "‹ All settings" (`back`), then its heading. */

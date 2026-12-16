@@ -57,7 +57,13 @@ const scope = { guildId: asGuildId("1"), guilds };
 const text = <T>(a: Arg<T>, input: string) => a.fromText(input, scope);
 
 /** An argument error's docs page, or the reason it gives in words when it names no page. */
-const page = (r: unknown) => (r instanceof ArgError ? (r.page ?? r.reason) : r);
+const page = (r: unknown) =>
+	r instanceof ArgError
+		? (r.page ??
+			(r.reason === undefined ? undefined : localize(r.reason, en)))
+		: r;
+/** An argument error's details, in English. */
+const details = (r: unknown) => localize((r as ArgError).details ?? "", en);
 
 describe("text arguments", () => {
 	it("channel: the first id in the text, of this guild, not a thread", () => {
@@ -94,7 +100,7 @@ describe("text arguments", () => {
 		const twins = text(r, "twins");
 		expect(twins).toBeInstanceOf(ArgError);
 		expect((twins as ArgError).page).toBe("/arg/role/multiple-found");
-		expect((twins as ArgError).details).toBe(
+		expect(details(twins)).toBe(
 			"There are 2 roles named twins. Either rename the others or use a Role ID.\n> @Twins (`22222222222222222`), <@&33333333333333333> (`33333333333333333`)",
 		);
 	});
@@ -213,7 +219,7 @@ describe("text arguments", () => {
 		});
 		const gold = at("gold");
 		expect((gold as ArgError).page).toBe("/arg/role/multiple-found");
-		expect((gold as ArgError).details).toBe(
+		expect(details(gold)).toBe(
 			"There are 2 roles with names similar to gold. Either be more specific or use a Role ID.\n> @Golden (`44444444444444442`), @Gold Pot (`44444444444444441`)",
 		);
 		expect(page(at("xyz"))).toBe("/arg/role/not-found");
@@ -282,7 +288,7 @@ describe("text arguments", () => {
 		expect(text(o, "> 5m")).toEqual({ value: ">", rest: "5m" });
 		const bad = text(o, "10m");
 		expect((bad as ArgError).page).toBe("/arg/enum/not-found");
-		expect((bad as ArgError).details).toBe("Expected \\< | \\>");
+		expect(details(bad)).toBe("Expected \\< | \\>");
 	});
 
 	it("before: the argument up to a separator, the rest after it", () => {
@@ -313,12 +319,8 @@ describe("text arguments", () => {
 		expect(text(o, "NEVER more")).toEqual({ value: "never", rest: "more" });
 		const bad = text(o, "sometimes");
 		expect((bad as ArgError).page).toBe("/arg/enum/not-found");
-		expect((bad as ArgError).details).toBe(
-			"Expected always | never, got sometimes",
-		);
-		expect((text(o, "") as ArgError).details).toBe(
-			"Expected always | never",
-		);
+		expect(details(bad)).toBe("Expected always | never, got sometimes");
+		expect(details(text(o, ""))).toBe("Expected always | never");
 		expect(o.option(en)).toEqual({
 			type: 3,
 			description: "",
@@ -366,7 +368,7 @@ describe("text arguments", () => {
 			rest: "",
 		});
 		// the keyword's errors are oneOf's, the argument's its own
-		expect((text(t, "user x") as ArgError).details).toBe(
+		expect(details(text(t, "user x"))).toBe(
 			"Expected channel | prefix, got user",
 		);
 		expect(page(text(t, "channel nowhere"))).toBe("/arg/channel/not-found");

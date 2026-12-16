@@ -41,9 +41,6 @@ const emoji: Record<DocsEmoji, () => string> = nullProto({
 const emojiNamed = (name: string) =>
 	isDocsEmoji(name) ? emoji[name]() : ":err_no_emoji:";
 
-/** What a call to a function that doesn't exist shows (text the registry didn't confirm). */
-const unknownFunction = () => "Uh oh! " + botEmoji("error");
-
 const inlineOrBlockQuote = (text: string) =>
 	text.includes("\n")
 		? "\n" +
@@ -101,7 +98,9 @@ const blockquote = (text: string) =>
  * {LinkSummary} pages this text is inside (one level shows the page, deeper a link).
  */
 function markdown(docs: DocsRegistry, depth = 0): Renderers {
-	const md = (markup: string) => render(markup, markdown(docs, depth));
+	const toMarkdown = (markup: string) =>
+		render(docs, markup, markdown(docs, depth));
+	const said = docs.t.framework.render;
 	const renderers: Renderers = {
 		Heading: (args) => `## ${arg(args, 0).safe}`,
 		List: (args) => args.map((a) => "- " + a.safe).join("\n"),
@@ -116,43 +115,45 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 		Optional: (args) => "[" + arg(args, 0).safe + "]",
 		Required: (args) => "<" + arg(args, 0).safe + ">",
 		ExampleUserMessage: (args) =>
-			`**you**: ${inlineOrBlockQuote("ip!" + arg(args, 0).safe)}`,
+			said.you(inlineOrBlockQuote("ip!" + arg(args, 0).safe)),
 		Role: (args) => "@" + arg(args, 0).safe,
 		Channel: (args) => "#" + arg(args, 0).safe,
-		Duration: () => "duration eg. 10h 5min",
+		Duration: () => said.duration,
 		Bold: (args) => "**" + (arg(args, 0).safe || "​") + "**",
 		Atmention: (args) => "@" + arg(args, 0).safe,
-		Screenshot: (args) => `![screenshot](${encodeURI(arg(args, 0).raw)})`,
+		Screenshot: (args) => said.screenshotImage(encodeURI(arg(args, 0).raw)),
 		Emoji: (args) => `:${arg(args, 0).safe}:`,
 		Code: (args) => "`" + (arg(args, 0).safe || "​") + "`",
 		Blockquote: (args) => blockquote(arg(args, 0).safe),
 		CmdSummary: (args) => {
 			const page = commandDocs(docs, arg(args, 0).raw);
 			if (!page)
-				return "- " + renderers.Command(args) + " — (no help page)";
+				return "- " + renderers.Command(args) + " — " + said.noHelpPage;
 			return usageLineMarkdown(docs, page, depth);
 		},
 		LinkSummary: (args) => {
 			const page = docs.page(arg(args, 0).raw);
-			if (!page) return "- " + arg(args, 0).safe + " — (no help page)";
+			if (!page)
+				return "- " + arg(args, 0).safe + " — " + said.noHelpPage;
 			if (depth >= 1)
 				return (
 					"- [" +
-					md(page.summaries.title) +
+					toMarkdown(page.summaries.title) +
 					"](" +
 					docsUrl(page.path) +
 					"): " +
-					md(page.summaries.description) +
+					toMarkdown(page.summaries.description) +
 					"\n"
 				);
 			return (
-				blockquote(render(page.body, markdown(docs, depth + 1))) + "\n"
+				blockquote(render(docs, page.body, markdown(docs, depth + 1))) +
+				"\n"
 			);
 		},
 		LinkDocs: (args) => {
 			const page = docs.page(arg(args, 0).raw);
-			if (!page) return "(no help page)";
-			return `[${md(page.summaries.title)}](${docsUrl(page.path)})`;
+			if (!page) return said.noHelpPage;
+			return `[${toMarkdown(page.summaries.title)}](${docsUrl(page.path)})`;
 		},
 		Link: (args) =>
 			"[" +
@@ -171,13 +172,14 @@ function usageLineMarkdown(
 	page: CommandPageSummary,
 	depth: number,
 ): string {
-	const md = (markup: string) => render(markup, markdown(docs, depth));
+	const toMarkdown = (markup: string) =>
+		render(docs, markup, markdown(docs, depth));
 	return (
 		"- " +
-		md(page.summaries.usage) +
+		toMarkdown(page.summaries.usage) +
 		" — " +
 		"[" +
-		md(page.summaries.description) +
+		toMarkdown(page.summaries.description) +
 		"](" +
 		docsUrl(page.path) +
 		")"
@@ -212,6 +214,7 @@ function discord(docs: DocsRegistry, o: DiscordOpts): Renderers {
 		return command(help.raw, help.safe);
 	};
 	const toDiscord = (markup: string) => markupToDiscord(docs, markup, o);
+	const said = docs.t.framework.render;
 	return {
 		...markdown(docs),
 		Heading: (args) => `### ${arg(args, 0).safe}`,
@@ -221,19 +224,20 @@ function discord(docs: DocsRegistry, o: DiscordOpts): Renderers {
 		Interpunct: () => o.botMention,
 		ExampleUserMessage: (args) => {
 			const slash = slashForm(arg(args, 0).raw);
-			if (slash !== undefined) return `**you**: \`${slash}\``;
-			return `**you**: ${inlineOrBlockQuote(typed(arg(args, 0).safe))}`;
+			if (slash !== undefined) return said.you("`" + slash + "`");
+			return said.you(inlineOrBlockQuote(typed(arg(args, 0).safe)));
 		},
-		Screenshot: (args) => `screenshot: <${encodeURI(arg(args, 0).raw)}>`,
+		Screenshot: (args) => said.screenshotLink(encodeURI(arg(args, 0).raw)),
 		Emoji: (args) => emojiNamed(arg(args, 0).raw),
 		CmdSummary: (args) => {
 			const page = commandDocs(docs, arg(args, 0).raw);
-			if (!page) return "- " + commandArg(args) + " — (no help page)";
+			if (!page) return "- " + commandArg(args) + " — " + said.noHelpPage;
 			return usageLineDiscord(docs, page, o);
 		},
 		LinkSummary: (args) => {
 			const page = docs.page(arg(args, 0).raw);
-			if (!page) return "- " + arg(args, 0).safe + " — (no help page)";
+			if (!page)
+				return "- " + arg(args, 0).safe + " — " + said.noHelpPage;
 			return (
 				"- " +
 				toDiscord(page.summaries.title) +
@@ -245,14 +249,21 @@ function discord(docs: DocsRegistry, o: DiscordOpts): Renderers {
 		},
 		LinkDocs: (args) => {
 			const page = docs.page(arg(args, 0).raw);
-			if (!page) return "(no help page)";
+			if (!page) return said.noHelpPage;
 			return helpCommand(page.path);
 		},
 		Link: (args) => "<" + encodeURI(arg(args, 0).raw) + ">",
 	};
 }
 
-function render(markup: string, renderers: Renderers): string {
+function render(
+	docs: DocsRegistry,
+	markup: string,
+	renderers: Renderers,
+): string {
+	// a call to a function that doesn't exist (text the registry didn't confirm)
+	const unknownFunction = () =>
+		docs.t.framework.render.unknownFunction(botEmoji("error"));
 	const res = renderMarkup(markup, {
 		text: (raw) => safe(raw),
 		call: (fn, args) => callRenderer(renderers, fn, args, unknownFunction),
@@ -266,10 +277,10 @@ export function markupToDiscord(
 	markup: string,
 	o: DiscordOpts,
 ): string {
-	return render(markup, discord(docs, o));
+	return render(docs, markup, discord(docs, o));
 }
 
 /** Docs markup as Markdown (`ip!` commands, links to the website). */
 export function markupToMarkdown(docs: DocsRegistry, markup: string): string {
-	return render(markup, markdown(docs));
+	return render(docs, markup, markdown(docs));
 }

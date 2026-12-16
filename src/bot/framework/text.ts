@@ -23,6 +23,7 @@ import { usageErrorText } from "./docs/command-docs";
 import { MARKERS, createErrorCode, thrownErrorText } from "./errors";
 import { logger } from "../../observability/log";
 import { Text, raw } from "./markup";
+import type { Catalog } from "./i18n";
 import { isLayout, prefixView, type View } from "./view";
 import { checkRequires } from "./requires";
 import { handlerResponse, type Response } from "./response";
@@ -198,6 +199,7 @@ export async function runTextCommand(
 			case "usage":
 			case "leftover":
 				await out.error(
+					// eslint-disable-next-line local/no-unlocalized-text -- the usage error is docs text in the catalog's words
 					raw(
 						usageErrorText(
 							cmd,
@@ -219,7 +221,15 @@ export async function runTextCommand(
 				return "ok";
 		}
 	} catch (e) {
-		await internalError(runtime, out, msg, "cmd:" + cmd.name, cmd.name, e);
+		await internalError(
+			runtime,
+			out,
+			msg,
+			"cmd:" + cmd.name,
+			cmd.name,
+			e,
+			ctx.t,
+		);
 		return "error";
 	}
 }
@@ -259,7 +269,15 @@ export async function runTextFallbacks(
 			return { name: f.usageName, result: "ok" };
 		} catch (e) {
 			const source = "fallback:" + f.usageName;
-			await internalError(runtime, out, msg, source, f.usageName, e);
+			await internalError(
+				runtime,
+				out,
+				msg,
+				source,
+				f.usageName,
+				e,
+				ctx.t,
+			);
 			return { name: f.usageName, result: "error" };
 		}
 	}
@@ -274,6 +292,7 @@ async function internalError(
 	source: string,
 	route: string,
 	e: unknown,
+	t: Catalog,
 ): Promise<void> {
 	const code = createErrorCode();
 	runtime.reportError(msg.guildId, source, e, {
@@ -283,7 +302,7 @@ async function internalError(
 		error_code: code,
 	});
 	// shown even where the server hides command errors: the code finds the report (rule 11)
-	await out.error(raw(thrownErrorText(e, code)), { always: true });
+	await out.error(thrownErrorText(t, e, code), { always: true });
 }
 
 /** A marker and its space, or nothing: `<@author>, text` has one space without one. */

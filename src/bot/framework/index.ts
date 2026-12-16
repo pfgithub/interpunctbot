@@ -74,7 +74,7 @@ export {
 	createErrorCode,
 	refusedForPermission,
 } from "./errors";
-export { emoji, hasEmoji } from "./app-emojis";
+export { emoji, emojiText, hasEmoji } from "./app-emojis";
 export { docsPage, errorPage, type DocsPage, type Feature } from "./feature";
 export {
 	areaHeader,
@@ -200,7 +200,7 @@ export {
 	type Requires,
 	type RunnerPerm,
 } from "./requires";
-export { roleDisplay } from "./role-display";
+export { roleDisplay, roleText } from "./role-display";
 export {
 	canManageRole,
 	cantGiveRole,

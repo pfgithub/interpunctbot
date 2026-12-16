@@ -29,8 +29,8 @@ export async function saveReply(
 	guildId: string,
 	{ was, name, typed }: { was?: string; name: string; typed: string },
 ): Promise<Saved> {
-	const box = readBox(typed);
-	if ("problem" in box) return box;
+	const box = readBox(ctx.t, typed);
+	if ("problem" in box) return { problem: box.problem.markdown };
 	const { text: body, design } = box;
 	if (!design && body.length > MAX_CONTENT) return "too long";
 	return await saveCommand(ctx, guildId, {

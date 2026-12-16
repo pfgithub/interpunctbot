@@ -12,8 +12,9 @@ import { ownGet } from "../../lib/safekeys";
 import type { ChannelId } from "../../lib/snowflake";
 import type { Ctx } from "./context";
 import type { Command } from "./command";
-import { slashMention, Text, markup, raw, toText } from "./markup";
-import { roleDisplay } from "./role-display";
+import { channelMention, slashMention, Text, toText } from "./markup";
+import type { Catalog, PlainLike } from "./i18n";
+import { roleText } from "./role-display";
 import { callOf, code, typedCommand } from "./naming";
 
 export type RunnerPerm =
@@ -67,32 +68,32 @@ export const manageServer: InServer = Object.freeze({
 /** The server's fun setting on (always in DMs): fun commands and games. */
 export const funOn: Requires = Object.freeze({ fun: true });
 
-/** Each permission's bit and its name as Discord shows it, for denials and help pages. */
+/** Each permission's bit (its name, as Discord shows it, is in the catalog). */
 const PERMISSIONS: {
 	[key in Exclude<RunnerPerm, "bot_owner"> | BotPerm]: {
 		bit: bigint;
-		name: string;
 		/** checked in the channel, not the server */
 		inChannel?: true;
 	};
 } = {
-	manage_server: { bit: P.ManageGuild, name: "Manage Server" },
-	manage_channels: { bit: P.ManageChannels, name: "Manage Channels" },
-	manage_roles: { bit: P.ManageRoles, name: "Manage Roles" },
-	manage_emoji: { bit: P.ManageGuildExpressions, name: "Manage Expressions" },
-	manage_messages: { bit: P.ManageMessages, name: "Manage Messages" },
-	manage_messages_here: {
-		bit: P.ManageMessages,
-		name: "Manage Messages",
-		inChannel: true,
-	},
-	ban_members: { bit: P.BanMembers, name: "Ban Members" },
-	add_reactions: { bit: P.AddReactions, name: "Add Reactions" },
-	use_external_emojis: {
-		bit: P.UseExternalEmojis,
-		name: "Use External Emojis",
-	},
+	manage_server: { bit: P.ManageGuild },
+	manage_channels: { bit: P.ManageChannels },
+	manage_roles: { bit: P.ManageRoles },
+	manage_emoji: { bit: P.ManageGuildExpressions },
+	manage_messages: { bit: P.ManageMessages },
+	manage_messages_here: { bit: P.ManageMessages, inChannel: true },
+	ban_members: { bit: P.BanMembers },
+	add_reactions: { bit: P.AddReactions },
+	use_external_emojis: { bit: P.UseExternalEmojis },
 };
+
+/** A permission's name as Discord shows it, in `t`'s locale. */
+function permissionName(
+	t: Catalog,
+	perm: Exclude<RunnerPerm, "bot_owner"> | BotPerm,
+): string {
+	return t.framework.requires.permissions[perm];
+}
 
 /** A runner or bot permission's bit (Discord's permission flag). */
 export function permissionBit(
@@ -102,24 +103,29 @@ export function permissionBit(
 }
 
 /** What a command's help page says it needs: the runner's permissions, then the bot's. */
-export function requirementsInWords(req: Requires): string[] {
-	const words: string[] = [];
+export function requirementsInWords(req: Requires, t: Catalog): string[] {
+	const words = t.framework.requires.words;
+	const out: string[] = [];
 	for (const perm of req.runner ?? []) {
 		if (perm === "bot_owner") {
-			words.push("Bot owner only.");
+			out.push(words.botOwner);
 			continue;
 		}
-		const { name, inChannel } = PERMISSIONS[perm];
-		words.push(`You need ${name}${inChannel ? " in the channel" : ""}.`);
+		const name = permissionName(t, perm);
+		out.push(
+			PERMISSIONS[perm].inChannel
+				? words.youNeedInChannel(name)
+				: words.youNeed(name),
+		);
 	}
 	const bot = req.bot ?? [];
 	for (const perm of "perms" in bot ? bot.perms : bot)
-		words.push(`inter·punct needs ${PERMISSIONS[perm].name}.`);
-	return words;
+		out.push(words.botNeeds(permissionName(t, perm)));
+	return out;
 }
 
 /** What a denial says the member tried: "use </purge:…>", "change the prefix" */
-type Action = string | Text;
+type Action = PlainLike | Text;
 
 /**
  * undefined if allowed; otherwise what to tell the user (plans/ux-style.md rule 11): what is
@@ -137,26 +143,26 @@ export async function checkRequires(
 		action?: Action;
 	},
 ): Promise<Text | undefined> {
+	const t = ctx.t.framework.requires;
 	const action = async (): Promise<Text> =>
 		toText(
 			opts.action ??
 				(opts.command
-					? markup`use ${await callOf(ctx, opts.command)}`
-					: "do that"),
+					? t.use(await callOf(ctx, opts.command))
+					: t.doThat),
 		);
 	const guild = ctx.guild;
 	if (req.textOnly && ctx.surface !== "text")
 		return await textOnlyDenial(ctx, opts.command);
 	if (req.fun && guild && !(await guild.settings.loadFunEnabled()))
-		return markup`Fun commands and games are turned off on this server. A server admin can turn them on in ${slashMention("settings")} → General.`;
-	const serverOnly = async () =>
-		markup`You can only ${await action()} in a server, not in DMs.`;
+		return t.funOff(slashMention("settings"));
+	const serverOnly = async () => t.serverOnly(await action());
 	if (req.guild && !guild) return await serverOnly();
 
 	for (const perm of req.runner ?? []) {
 		if (perm === "bot_owner") {
 			if (!opts.ownerIds.includes(ctx.user.id))
-				return markup`Only the bot's owner can ${await action()}.`;
+				return t.ownerOnly(await action());
 			continue;
 		}
 		if (!guild) return await serverOnly();
@@ -173,9 +179,10 @@ async function textOnlyDenial(
 	command: Command | undefined,
 ): Promise<Text> {
 	const name = command?.textNames[0];
-	if (name === undefined) return raw("This only works as a text command.");
+	const t = ctx.t.framework.requires;
+	if (name === undefined) return t.textOnly;
 	const prefix = ctx.guild ? await ctx.guild.settings.loadPrefix() : "";
-	return markup`This only works as a text command. Type ${code(typedCommand(prefix, name))} instead.`;
+	return t.textOnlyType(code(typedCommand(prefix, name)));
 }
 
 /**
@@ -207,26 +214,16 @@ async function botDenial(
 		return (have & bit) !== bit;
 	});
 	if (missing === undefined) return undefined;
-	const { name } = PERMISSIONS[missing];
-	let place: Text;
-	let fix: string;
+	const t = ctx.t.framework.requires;
+	const name = permissionName(ctx.t, missing);
 	switch (where) {
 		case "server":
-			place = raw("in this server");
-			fix =
-				"Give it to my role in Server Settings → Roles, then try again.";
-			break;
+			return t.botNeedsInServer(name, await action());
 		case "here":
-			place = raw("in this channel");
-			fix =
-				"Give it to my role in the channel's permissions, then try again.";
-			break;
+			return t.botNeedsHere(name, await action());
 		default:
-			place = markup`in ${raw(`<#${where}>`)}`;
-			fix =
-				"Give it to my role in the channel's permissions, then try again.";
+			return t.botNeedsIn(name, channelMention(where), await action());
 	}
-	return markup`I need the **${name}** permission ${place} to ${await action()}. ${fix}`;
 }
 
 /** The permissions `bot` asks for and where: the server, this channel, or a channel argument's. */
@@ -277,40 +274,46 @@ async function runnerDenial(
 	const { id, roles } = ctx.user;
 	const has = (bits: bigint | undefined, bit: bigint) =>
 		bits !== undefined && (bits & bit) === bit;
-	const { bit, name, inChannel } = PERMISSIONS[perm];
+	const { bit, inChannel } = PERMISSIONS[perm];
+	const name = permissionName(ctx.t, perm);
+	const t = ctx.t.framework.requires;
 	const have = inChannel
 		? ctx.guilds.permissionsFor(guild.id, ctx.channelId, id, roles)
 		: ctx.guilds.guildPermissions(guild.id, id, roles);
 	if (has(have, bit)) return undefined;
 	const need = async () =>
-		markup`You need the **${name}** permission${raw(inChannel ? " in this channel" : "")} to ${await action()}.`;
+		inChannel
+			? t.youNeedHere(name, await action())
+			: t.youNeed(name, await action());
 	if (perm !== "manage_server") return await need();
 	// a member with the stored bot manager role, which doesn't count, is told why
 	const role = await guild.settings.loadManageBotRole();
 	if (!role || !roles.includes(role)) return await need();
-	const named = roleDisplay(ctx.guilds, guild.id, role);
-	return markup`You need the **Manage Server** permission to ${await action()}. The ${raw(named)} role doesn't count anymore, because I no longer have a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles.`;
+	return t.botManagerRole(
+		roleText(ctx.guilds, guild.id, role),
+		await action(),
+	);
 }
 
 /**
  * Why the bot can't post a feature's messages in `channelId` (a server's text channel it can
- * send in), as a sentence without its full stop for a card or a warning; undefined if it
- * can. The bot's permissions come from guild state; unknown ones count as allowed.
+ * send in), as a sentence without its full stop (format.sentence ends it) for a card or a
+ * warning; undefined if it can. The bot's permissions come from guild state; unknown ones count as allowed.
  */
 export function cantPostIn(
-	ctx: Pick<Ctx, "guilds" | "guild">,
+	ctx: Pick<Ctx, "guilds" | "guild" | "t">,
 	channelId: ChannelId,
-): string | undefined {
+): Text | undefined {
+	const t = ctx.t.framework.requires;
+	const channel = channelMention(channelId);
 	const c = ctx.guilds.channel(channelId);
-	if (!c || c.guildId !== ctx.guild?.id)
-		return "That channel is gone: choose another channel";
-	if (c.type !== ChannelType.GuildText)
-		return `<#${channelId}> isn't a text channel: choose another channel`;
+	if (!c || c.guildId !== ctx.guild?.id) return t.channelGone;
+	if (c.type !== ChannelType.GuildText) return t.notTextChannel(channel);
 	const perms = ctx.guilds.botPermissionsFor(channelId);
 	if (hasPermissions(perms, P.ViewChannel) === false)
-		return `I can't see <#${channelId}>: give me **View Channel** and **Send Messages** there, or choose another channel`;
+		return t.cantSee(channel);
 	if (hasPermissions(perms, P.SendMessages) === false)
-		return `I can't send messages in <#${channelId}>: give me **Send Messages** there, or choose another channel`;
+		return t.cantSend(channel);
 	return undefined;
 }
 
@@ -320,9 +323,9 @@ export function cantPostIn(
  * without its full stop; undefined if they can. Unknown permissions count as allowed.
  */
 export function presserCantPostIn(
-	ctx: Pick<Ctx, "guilds" | "guild" | "user">,
+	ctx: Pick<Ctx, "guilds" | "guild" | "user" | "t">,
 	channelId: ChannelId,
-): string | undefined {
+): Text | undefined {
 	const guild = ctx.guild;
 	if (!guild) return undefined;
 	const perms = ctx.guilds.permissionsFor(
@@ -332,7 +335,7 @@ export function presserCantPostIn(
 		ctx.user.roles,
 	);
 	if (hasPermissions(perms, P.ViewChannel | P.SendMessages) === false)
-		return `You can't send messages in <#${channelId}>, so I won't post there for you: choose another channel`;
+		return ctx.t.framework.requires.youCantSend(channelMention(channelId));
 	return undefined;
 }
 
@@ -342,9 +345,9 @@ export function presserCantPostIn(
  * if they can. Unknown permissions count as allowed.
  */
 export function presserCantManage(
-	ctx: Pick<Ctx, "guilds" | "guild" | "user">,
+	ctx: Pick<Ctx, "guilds" | "guild" | "user" | "t">,
 	channelId: ChannelId,
-): string | undefined {
+): Text | undefined {
 	const guild = ctx.guild;
 	if (!guild) return undefined;
 	const perms = ctx.guilds.permissionsFor(
@@ -355,7 +358,9 @@ export function presserCantManage(
 	);
 	// Manage Roles in a channel is its Manage Permissions
 	if (hasPermissions(perms, P.ViewChannel | P.ManageRoles) === false)
-		return `You can't see <#${channelId}> or manage its permissions, so I won't change them for you`;
+		return ctx.t.framework.requires.youCantManage(
+			channelMention(channelId),
+		);
 	return undefined;
 }
 

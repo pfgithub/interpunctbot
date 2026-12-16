@@ -175,10 +175,7 @@ function form(t: Catalog, msg: Msg, pin?: Pin) {
 					...(value ? { value } : {}),
 				}),
 			}),
-			// the framework's hint, which is markdown
-			modalText(
-				userMarkdown(designHint(pin?.message ?? "", pin?.design)),
-			),
+			modalText(designHint(t, pin?.message ?? "", pin?.design)),
 		],
 		on: msg,
 	});
@@ -241,23 +238,20 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 		// the framework's sentences, which are markdown
 		if (refused)
 			return {
-				response: warning(
-					ctx.t.pinbottom.panel.cantPost(userMarkdown(refused)),
-				),
+				response: warning(ctx.t.pinbottom.panel.cantPost(refused)),
 			};
 		let removed = false;
-		const box = readBox(ctx.input.text("message"), (t) => {
+		const box = readBox(ctx.t, ctx.input.text("message"), (t) => {
 			const vetted = withoutUnsendable(ctx, t, "all");
 			removed ||= vetted.removed;
 			return vetted.text;
 		});
 		// readBox's and tooLongToPost's sentences are the framework's markdown
-		if ("problem" in box)
-			return { response: warning(userMarkdown(box.problem)) };
+		if ("problem" in box) return { response: warning(box.problem) };
 		if (!box.text)
 			return { response: warning(ctx.t.pinbottom.panel.noText) };
-		const tooLong = box.design ? undefined : tooLongToPost(box.text);
-		if (tooLong) return { response: warning(userMarkdown(tooLong)) };
+		const tooLong = box.design ? undefined : tooLongToPost(ctx.t, box.text);
+		if (tooLong) return { response: warning(tooLong) };
 		if (pin && pin.channel !== channel) await stop(ctx, pin.channel);
 		await updatePinbottom(guildId, channel, (p) => {
 			p.message = box.text;

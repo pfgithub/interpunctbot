@@ -45,9 +45,14 @@ export function inOnePlace(
 			"textNames" in cmd
 				? await callOf(ctx, cmd)
 				: await nameCommand(ctx, cmd);
-		const md = (v: Localized<Text> | Legacy) =>
+		const asText = (v: Localized<Text> | Legacy) =>
+			// eslint-disable-next-line local/no-unlocalized-text -- a Legacy string is markdown, as it was
 			typeof v === "string" ? raw(v) : v(ctx.t);
-		return ctx.t.framework.notices.inOnePlace(md(what), call, md(after));
+		return ctx.t.framework.notices.inOnePlace(
+			asText(what),
+			call,
+			asText(after),
+		);
 	};
 }
 
@@ -60,6 +65,7 @@ export function moved(oldName: string, now: MovedTo): Command {
 	return notice(oldName.toLowerCase(), async (ctx) => {
 		const typed = typedCommand(await loadCommandPrefix(ctx), oldName);
 		return reply(
+			// eslint-disable-next-line local/no-unlocalized-text -- the old name as typed, in a code span
 			ctx.t.framework.notices.moved(raw(`\`${typed}\``), await now(ctx)),
 		);
 	});
@@ -74,8 +80,10 @@ export function retired(oldName: string, instead: Legacy | MovedTo): Command {
 	return notice(oldName.toLowerCase(), async (ctx) => {
 		const typed = typedCommand(await loadCommandPrefix(ctx), oldName);
 		const then =
+			// eslint-disable-next-line local/no-unlocalized-text -- a Legacy string is markdown, as it was
 			typeof instead === "string" ? raw(instead) : await instead(ctx);
 		return reply(
+			// eslint-disable-next-line local/no-unlocalized-text -- the old name as typed, in a code span
 			ctx.t.framework.notices.retired(raw(`\`${typed}\``), then),
 		);
 	});

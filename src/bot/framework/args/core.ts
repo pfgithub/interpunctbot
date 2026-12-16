@@ -113,7 +113,9 @@ export async function resolveArgs(
 }
 
 export const notFound = (kind: string) =>
-	new ArgError(`no ${kind} given`, { page: `/arg/${kind}/not-found` });
+	new ArgError((t) => t.framework.args.noneGiven(kind), {
+		page: `/arg/${kind}/not-found`,
+	});
 
 /** An id in the text's first word (a mention like <@!1…> or <#1…>, or the bare id), then the rest. */
 export const ID_FIRST = /^\s*[^\s0-9]*([0-9]{14,})\S*\s*([\S\s]*)$/;

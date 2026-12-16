@@ -13,12 +13,12 @@ import {
 	createErrorCode,
 	thrownErrorText,
 } from "./errors";
-import { raw } from "./markup";
 import { readInput } from "./input";
 import type { Response } from "./response";
 import type { UsageResult } from "../../observability/command-usage";
 import { logger } from "../../observability/log";
 import { logCommand } from "./command-log";
+import type { Catalog } from "./i18n";
 import { answerAutocomplete } from "./interactions/autocomplete";
 import { namesOf } from "./interactions/names";
 import {
@@ -59,6 +59,10 @@ export async function handleInteraction(
 	logInteraction(i, target, who);
 	responder.startAutoDefer();
 	const send = (r: Response) => sendResponse(responder, r, surface, i);
+	// the presser's locale, as the ctx's (context.ts createCtx)
+	const t = runtime.catalog(
+		("locale" in i ? i.locale : undefined) ?? i.guild_locale,
+	);
 	let result: UsageResult;
 	try {
 		if (
@@ -66,7 +70,7 @@ export async function handleInteraction(
 			(guildId === undefined && !offeredOutsideBotGuilds(target))
 		) {
 			// a command that opts into DMs (or user installs) runs there
-			await responder.sendRaw(ephemeral(SERVER_ONLY));
+			await responder.sendRaw(ephemeral(t.framework.stale.serverOnly));
 			result = "ok";
 		} else {
 			const read = readInput(i);
@@ -94,7 +98,7 @@ export async function handleInteraction(
 			);
 		}
 	} catch (e) {
-		await answerInternalError(runtime, responder, names, who, e);
+		await answerInternalError(runtime, responder, names, who, e, t);
 		result = "error";
 	}
 	runtime.usage.result(kind, name, result, guildId);
@@ -128,6 +132,7 @@ async function answerInternalError(
 	names: ReturnType<typeof namesOf>,
 	{ guildId, userId, channelId }: Presser,
 	e: unknown,
+	t: Catalog,
 ): Promise<void> {
 	const code = createErrorCode();
 	runtime.reportError(guildId, names.source, e, {
@@ -140,12 +145,8 @@ async function answerInternalError(
 	await responder
 		.sendRaw(
 			ephemeral(
-				interactionErrorText(raw(thrownErrorText(e, code))).markdown,
+				interactionErrorText(thrownErrorText(t, e, code)).markdown,
 			),
 		)
 		.catch((e2: unknown) => log.warn("error reply failed", { err: e2 }));
 }
-
-/** The answer to a command or press in DMs that only works in a server. */
-const SERVER_ONLY =
-	"This only works in a server. Use it in a server channel where I am.";

@@ -26,6 +26,7 @@ import {
 	textBlock,
 	textInput,
 	type Ctx,
+	type Catalog,
 } from "../../framework";
 import {
 	buttonStyle,
@@ -294,7 +295,7 @@ function renderButton(s: State, i: number) {
 /** The text form's example, as its placeholder and in its design hint. */
 const EXAMPLE_TEXT = "Pick the games you play to see their channels.";
 
-export function textForm(s: State) {
+export function textForm(t: Catalog, s: State) {
 	const value = boxValue(s.text, s.design);
 	return modal<BuilderMsg>({
 		title: "The message's text",
@@ -314,7 +315,7 @@ export function textForm(s: State) {
 				}),
 			}),
 			modalText(
-				raw(designHint(s.text || EXAMPLE_TEXT, s.design, ["buttons"])),
+				designHint(t, s.text || EXAMPLE_TEXT, s.design, ["buttons"]),
 			),
 		],
 		on: { t: "text" },

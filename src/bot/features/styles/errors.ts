@@ -7,7 +7,6 @@ import {
 	fail,
 	internalErrorText,
 	createErrorCode,
-	raw,
 	reply,
 	slashMention,
 	type Ctx,
@@ -22,12 +21,6 @@ export type ErrorKind = (typeof ERRORS)[number];
 /** An error a command finds and reports itself (fail). */
 const failureText = (ctx: Ctx): Text =>
 	ctx.t.styles.errors.failure(slashMention("autodelete list"));
-
-/** The framework's internal-error text, which is markdown, as the real one is sent. */
-function frameworkMarkdown(markdown: string): Text {
-	// eslint-disable-next-line local/no-unlocalized-text -- the framework's own text (internalErrorText), no words of this feature
-	return raw(markdown);
-}
 
 /**
  * The error, answered as the surface answers it: on a text command a reply with the
@@ -58,8 +51,6 @@ export async function errorSample(
 		case "internal":
 			// the internal-error text, the same on every surface, with a new code that no
 			// report has
-			return fail(
-				frameworkMarkdown(internalErrorText(createErrorCode())),
-			);
+			return fail(internalErrorText(ctx.t, createErrorCode()));
 	}
 }

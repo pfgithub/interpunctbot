@@ -1,9 +1,13 @@
 // Arguments that are plain values typed as words: a word, a name, the rest of the message,
 // one of a few words, a number, a duration.
 
-import { localize, type LocalizedPlain } from "../i18n";
+import { fixedText, localize, type LocalizedPlain } from "../i18n";
 import * as d from "discord-api-types/v10";
-import { durationFromSlash, durationFromText } from "../duration";
+import {
+	durationFromSlash,
+	durationFromText,
+	type DurationError,
+} from "../duration";
 import { escapeNoPings } from "../markup";
 import { keysOf } from "../../../lib/safekeys";
 import {
@@ -78,12 +82,17 @@ export function oneOf<T extends string>(opts: {
 	const find = (typed: string) =>
 		values.find((v) => v.toLowerCase() === typed.toLowerCase());
 	const expected = (got?: string) =>
-		new ArgError("expected " + values.join(" | "), {
+		new ArgError((t) => t.framework.args.expected(values.join(" | ")), {
 			page: "/arg/enum/not-found",
-			details:
-				"Expected " +
-				values.map(escapeNoPings).join(" | ") +
-				(got === undefined ? "" : ", got " + escapeNoPings(got)),
+			details: (t) => {
+				const listed = values.map(escapeNoPings).join(" | ");
+				return got === undefined
+					? t.framework.args.expectedOneOf(listed)
+					: t.framework.args.expectedOneOfGot(
+							listed,
+							escapeNoPings(got),
+						);
+			},
 		});
 	return {
 		kind: "enum",
@@ -149,6 +158,13 @@ export function number(opts: {
 }
 
 /**
+ * A duration that doesn't parse: its error page explains it (the error's name is its short
+ * reason, shown only if that page were missing).
+ */
+const durationError = (error: DurationError) =>
+	new ArgError(fixedText(error), { page: "/arg/duration/" + error });
+
+/**
  * A duration in milliseconds ("1h 30min"); suggests completions on slash unless
  * `autocomplete: false` (a slash option registered without them).
  */
@@ -169,16 +185,11 @@ export function duration(opts: {
 		}),
 		fromSlash(value) {
 			const r = durationFromSlash(slashString(value) ?? "");
-			return "ms" in r
-				? r.ms
-				: new ArgError(r.error, { page: "/arg/duration/" + r.error });
+			return "ms" in r ? r.ms : durationError(r.error);
 		},
 		fromText(text) {
 			const r = durationFromText(text);
-			if ("error" in r)
-				return new ArgError(r.error, {
-					page: "/arg/duration/" + r.error,
-				});
+			if ("error" in r) return durationError(r.error);
 			return { value: r.ms, rest: r.rest };
 		},
 		autocomplete: suggest

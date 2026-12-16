@@ -42,6 +42,7 @@ import {
 	typedCommand,
 	warning,
 	type Ctx,
+	type Catalog,
 } from "../../framework";
 import { saveCommand, saveReply, whyNot, type Saved } from "./save-reply";
 import { pasteIdOf } from "./quote-lists";
@@ -187,7 +188,7 @@ function render(state: State, ctx: Ctx) {
 }
 
 /** The form that adds a reply, or edits `editing` (its name and text are filled in). */
-function form(msg: Msg, editing?: Reply) {
+function form(t: Catalog, msg: Msg, editing?: Reply) {
 	const value = editing ? boxValue(editing.text, editing.design) : "";
 	return modal<Msg>({
 		title: editing ? "Edit the reply" : "Add a reply",
@@ -207,7 +208,7 @@ function form(msg: Msg, editing?: Reply) {
 					...(value ? { value } : {}),
 				}),
 			}),
-			modalText(raw(designHint(editing?.text ?? "", editing?.design))),
+			modalText(designHint(t, editing?.text ?? "", editing?.design)),
 		],
 		on: msg,
 	});
@@ -285,7 +286,7 @@ async function formFor(
 	msg: Msg,
 	entry: Entry | undefined,
 ): Promise<Modal<Msg> | undefined> {
-	if (msg.t === "add") return form(msg);
+	if (msg.t === "add") return form(ctx.t, msg);
 	if (msg.t === "addList") return listForm(msg);
 	if (!entry) return undefined;
 	// as stored now: a state stored earlier doesn't have every part
@@ -293,7 +294,7 @@ async function formFor(
 	if (!now) return undefined;
 	switch (now.type) {
 		case "reply":
-			return form(msg, {
+			return form(ctx.t, msg, {
 				name: entry.name,
 				type: "reply",
 				text: now.text,

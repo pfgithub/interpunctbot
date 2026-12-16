@@ -85,7 +85,7 @@ export function commandPage(cmd: Command, t: Catalog): CommandPage | undefined {
 		perms: {
 			fun: req.fun,
 			textOnly: req.textOnly,
-			needs: requirementsInWords(req),
+			needs: requirementsInWords(req, t),
 		},
 	};
 }
@@ -144,6 +144,7 @@ function sentence(text: string): string {
 export async function docsError(ctx: Ctx, path: string): Promise<Response> {
 	const { render, link } = pageFor(ctx, path);
 	return fail(
+		// eslint-disable-next-line local/no-unlocalized-text -- a docs page's text (docs markup in the catalog's words) and the catalog's link line
 		raw(
 			(await render("description")) +
 				"\n\n" +
@@ -159,6 +160,7 @@ export async function docsError(ctx: Ctx, path: string): Promise<Response> {
 export async function docsUsage(ctx: Ctx, path: string): Promise<Response> {
 	const { render, link } = pageFor(ctx, path);
 	return fail(
+		// eslint-disable-next-line local/no-unlocalized-text -- the catalog's usage line, with docs text in it
 		raw(ctx.t.framework.docs.usageWithLink(await render("usage"), link)),
 	);
 }

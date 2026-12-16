@@ -404,8 +404,6 @@ export const en = defineCatalog({
 		// prettier-ignore
 		staffHeading: md`**Staff**\n-# Pinged when the member first writes in their ticket.`,
 		nobodyPinged: "Nobody is pinged",
-		/** a refusal of the framework's, as a sentence */
-		sentence: (text: Text) => md`${text}.`,
 		/** the warnings about the staff roles' mentions */
 		unpinged: (warnings: Text) =>
 			md`${warnings} Turn on **Allow anyone to @mention this role** in the role's settings.`,

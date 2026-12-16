@@ -88,7 +88,8 @@ async function sendReply(
 		throw new Error("deleteAfterMs is for text command replies");
 	// a tone puts its marker before the text
 	const shown = r.tone
-		? prefixView(r.message, raw(MARKERS[r.tone][0] + " "))
+		? // eslint-disable-next-line local/no-unlocalized-text -- an emoji and a space
+			prefixView(r.message, raw(MARKERS[r.tone][0] + " "))
 		: r.message;
 	// longer than a message takes: split at newlines like a text reply, the first
 	// part with everything else (embeds, buttons, files), the rest as followups

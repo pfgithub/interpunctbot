@@ -15,8 +15,9 @@ import { renderMarkup } from "../../../../../src/bot/framework/docs/markup/parse
 import { slashPlainText } from "../../../../../src/bot/framework/docs/markup/plain";
 import { SiteMarkup } from "../../../../../src/bot/site/markup";
 import { escapeDocsText } from "../../../../../src/bot/framework/markup";
+import { en } from "../../../../../src/bot/catalogs";
 
-const docs = new DocsRegistry([], []);
+const docs = new DocsRegistry(en, [], []);
 const discord = { slash: false, prefix: "ip!", botMention: "@inter·punct" };
 const LONG =
 	"A first sentence. Then a second one, long enough that the whole text is well over a hundred characters.";
@@ -81,6 +82,7 @@ describe("docs rendering", () => {
 			},
 		});
 		const registry = new DocsRegistry(
+			en,
 			[
 				topicDocsPage({
 					path: "/help/a",

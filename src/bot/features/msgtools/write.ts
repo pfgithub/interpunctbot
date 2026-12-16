@@ -54,7 +54,7 @@ export function writer(ctx: Ctx): Response {
 					}),
 				}),
 				messageField(),
-				modalText(raw(designHint("", undefined))),
+				modalText(designHint(ctx.t, "", undefined)),
 			],
 		}),
 	);
@@ -82,10 +82,10 @@ export function messageField(value?: string): ModalItem {
 /** Why the runner can't have the bot post in `channel`, as a sentence without its stop. */
 function cantSendIn(ctx: Ctx, channel: ChannelId): string | undefined {
 	const refused = presserCantPostIn(ctx, channel);
-	if (refused) return refused;
+	if (refused) return refused.markdown;
 	if (!runnerHasIn(ctx, channel, P.ManageMessages))
 		return `You need **Manage Messages** in <#${channel}> to have me post there`;
-	return cantPostIn(ctx, channel);
+	return cantPostIn(ctx, channel)?.markdown;
 }
 
 /**
@@ -143,8 +143,8 @@ export const sendRoute = route({
 			? ctx.input.channels("channels")
 			: [ctx.channelId];
 		if (!channels.length) return fail("Choose a channel to send it in.");
-		const box = readBox(text);
-		if ("problem" in box) return fail(raw(box.problem));
+		const box = readBox(ctx.t, text);
+		if ("problem" in box) return fail(box.problem);
 		if (!box.design && text.length > MAX_CONTENT)
 			return fail(
 				`A message can have at most ${MAX_CONTENT} characters (that's ${text.length}).`,

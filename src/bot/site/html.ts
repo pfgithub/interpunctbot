@@ -5,6 +5,7 @@ import type { DocsRegistry } from "../framework/docs/registry";
 import { slashParts, type SlashForm } from "../framework/docs/slash-forms";
 import type { DocsEmoji } from "../framework/docs/markup/functions";
 import { nullProto } from "../../lib/safekeys";
+import type { Catalog } from "../framework/i18n";
 
 // Markers that survive until the end, where they become HTML or plain text:
 // literal < and > (escaped in HTML), and the {Required|…} / {Optional|…} argument placeholders.
@@ -33,12 +34,18 @@ export function escapeHtml(s: string): string {
 const any = (...markers: string[]) => new RegExp(`[${markers.join("")}]`, "g");
 
 /** Markers → HTML: arguments become placeholder pills. */
-export const finishText = (s: string) =>
+export const finishText = (t: Catalog, s: string) =>
 	s
 		.replace(any(LT), "&lt;")
 		.replace(any(GT), "&gt;")
-		.replace(any(RQ), `<span class="ip-arg" title="fill this in">`)
-		.replace(any(OPT), `<span class="ip-arg ip-optional" title="optional">`)
+		.replace(
+			any(RQ),
+			`<span class="ip-arg" title="${escapeHtml(t.framework.site.fillThisIn)}">`,
+		)
+		.replace(
+			any(OPT),
+			`<span class="ip-arg ip-optional" title="${escapeHtml(t.framework.site.optionalTip)}">`,
+		)
 		.replace(any(MENTION), `<span class="mention">`)
 		.replace(any(RQ_END, OPT_END, MENTION_END), "</span>");
 /** Markers → plain text: <required> [optional]. */
@@ -50,7 +57,7 @@ export const plainBrackets = (s: string) =>
 		.replace(any(OPT_END), "]")
 		.replace(any(MENTION, MENTION_END), "");
 /** Text with markers → HTML. */
-const argHtml = (s: string) => finishText(escapeHtml(s));
+const argHtml = (t: Catalog, s: string) => finishText(t, escapeHtml(s));
 
 /** Docs path ("/help/fun/eval") → site URL ("/help/fun/eval/"). */
 export function siteUrl(docsPath: string): string {
@@ -86,7 +93,7 @@ export function commandHtml(
 	textCommand: string,
 	href?: string,
 ): string {
-	const text = "ip!" + argHtml(textCommand.trim());
+	const text = "ip!" + argHtml(docs.t, textCommand.trim());
 	const slash = siteSlashParts(docs, textCommand);
 	const inner = slash
 		? `<span class="ip-form-slash">${escapeHtml(slash.command)}${slash.args
@@ -94,8 +101,8 @@ export function commandHtml(
 					(a) =>
 						" " +
 						(a.name
-							? `<span class="ip-opt"><span class="ip-opt-name">${escapeHtml(a.name)}</span>${argHtml(a.value)}</span>`
-							: argHtml(a.value)),
+							? `<span class="ip-opt"><span class="ip-opt-name">${escapeHtml(a.name)}</span>${argHtml(docs.t, a.value)}</span>`
+							: argHtml(docs.t, a.value)),
 				)
 				.join("")}</span><span class="ip-form-text">${text}</span>`
 		: text;

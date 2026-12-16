@@ -54,7 +54,7 @@ export const disableConfirmation = element<State, Msg, InServer>({
 		if (state.said !== undefined) return done(madeMarkdown(state.said));
 		if (state.answer === "disabled") return done(t.off);
 		if (state.answer === "canceled") return done(t.canceled);
-		return confirmation<Msg>({
+		return confirmation<Msg>(ctx.t, {
 			question: t.question,
 			detail: t.detail,
 			action: t.action,
@@ -78,7 +78,8 @@ export const disableConfirmation = element<State, Msg, InServer>({
 				state: {
 					...state,
 					answer: "canceled",
-					said: expiredText({ use, nothing: t.nothing }).markdown,
+					said: expiredText(ctx.t, { use, nothing: t.nothing })
+						.markdown,
 				},
 			};
 		}

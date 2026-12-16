@@ -30,6 +30,7 @@ import {
 	MAX_CONTENT,
 	MAX_MODAL_TEXT,
 	runnerHasIn,
+	type Catalog,
 } from "../../framework";
 import { messageField } from "./write";
 
@@ -76,14 +77,14 @@ export const editRoute = route({
 		if (!m) return fail("I can't find that message any more.");
 		const refused = editRefusal(ctx, m);
 		if (refused) return refused;
-		if (ctx.surface !== "modal") return editor(m);
+		if (ctx.surface !== "modal") return editor(ctx.t, m);
 		const text = ctx.input?.text("value") ?? value ?? "";
 		if (isDesignCode(text) || m.layout) {
 			// the bot's own rows (role buttons, a ticket's Close and rank menu) stay as they
 			// were, where the design's blocks for them are
 			const kept = postedRows(m);
-			const box = readBox(text, (t) => t, ["row"]);
-			if ("problem" in box) return fail(raw(box.problem));
+			const box = readBox(ctx.t, text, (t) => t, ["row"]);
+			if ("problem" in box) return fail(box.problem);
 			// a fancy message can't go back to plain: plain text goes in a layout
 			const view: Layout = box.design
 				? designLayout(box.design, (t) => raw(t), { row: kept })
@@ -112,11 +113,11 @@ export const editRoute = route({
  * The Edit modal, with the message's text, or its design code if it's a fancy message;
  * the editor on the website makes a message fancy. Permissions are checked by the caller.
  */
-export function editor(m: FetchedMessage): Response {
+export function editor(t: Catalog, m: FetchedMessage): Response {
 	let value: string;
 	let design: Design;
 	// the bot's own rows (role buttons, Close) are blocks: the bot keeps them as they are
-	const posted = postedDesign(m);
+	const posted = postedDesign(t, m);
 	if (m.layout) {
 		if (typeof posted === "string")
 			return fail(
@@ -138,7 +139,7 @@ export function editor(m: FetchedMessage): Response {
 			customId: editRoute.id(m.channelId, m.id),
 			items: [
 				messageField(value),
-				modalText(raw(designHint(m.content, design))),
+				modalText(designHint(t, m.content, design)),
 			],
 		}),
 	);

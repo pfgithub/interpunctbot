@@ -8,7 +8,7 @@ import type { Ctx, Runtime } from "../context";
 import { usageErrorText } from "../docs/command-docs";
 import { inactive, pressElement } from "../elements/press";
 import { runMessageAction, showMessageMenu } from "../menu";
-import { markup, raw, slashMention } from "../markup";
+import { raw, slashMention } from "../markup";
 import { message } from "../message";
 import { loadCommandPrefix } from "../naming";
 import { checkRequires } from "../requires";
@@ -32,24 +32,21 @@ export async function run(
 	const r: Run = { runtime, i, ctx, send, inputs };
 	if (target.kind === "stale") {
 		runtime.usage.event("element_stale", "refused", i.guild_id);
-		await send(inactive());
+		await send(inactive(ctx.t));
 		return "ok";
 	}
 	if (target.kind === "retired") {
 		runtime.usage.event("element_stale", "retired", i.guild_id);
 		await send(
-			reply(
-				markup`These buttons have a new home. ${await target.now(ctx)}`,
-				{
-					visibility: "private",
-				},
-			),
+			reply(ctx.t.framework.stale.newHome(await target.now(ctx)), {
+				visibility: "private",
+			}),
 		);
 		return "ok";
 	}
 	if (target.kind === "unknown") {
 		if (i.type === d.InteractionType.ModalSubmit) {
-			await send(fail(EXPIRED_FORM));
+			await send(fail(ctx.t.framework.stale.expiredForm));
 			return "ok";
 		}
 		if (i.type !== d.InteractionType.ApplicationCommand) {
@@ -57,7 +54,7 @@ export async function run(
 				log.info("unknown button", {
 					kind: target.prefix,
 				});
-			await send(fail(GONE_BUTTON));
+			await send(fail(ctx.t.framework.stale.goneButton));
 			return "ok";
 		}
 		// a command: answered after the visibility check below
@@ -77,9 +74,7 @@ export async function run(
 	if (target.kind === "unknown") {
 		// a command that was removed: Discord can show it for a while after
 		await send(
-			fail(
-				markup`This command no longer exists. To see the commands, use ${slashMention("help")}.`,
-			),
+			fail(ctx.t.framework.stale.goneCommand(slashMention("help"))),
 		);
 		return "ok";
 	}
@@ -155,7 +150,7 @@ async function runRoute(
 	const route = target.route;
 	const args: unknown = route.parse([...target.parts, ...inputs]);
 	if (args === undefined) {
-		await send(inactive());
+		await send(inactive(ctx.t));
 		return "ok";
 	}
 	const denied = await checkRequires(route.requires ?? {}, ctx, {
@@ -179,11 +174,7 @@ async function cantSeeChannel({ runtime, ctx, send }: Run): Promise<boolean> {
 		return false;
 	await send({
 		kind: "reply",
-		message: message(
-			raw(
-				"I can't see this channel, so I can't answer here. Give my role the **View Channel** permission in this channel's permissions, then try again.",
-			),
-		),
+		message: message(ctx.t.framework.stale.cantSeeChannel),
 		visibility: "private",
 	});
 	return true;
@@ -227,6 +218,7 @@ async function runSlashCommand(
 					prefix: await loadCommandPrefix(ctx),
 				},
 			);
+			// eslint-disable-next-line local/no-unlocalized-text -- the usage error is docs text in the catalog's words
 			await send(fail(raw(text)));
 			return "usage";
 		}
@@ -235,10 +227,3 @@ async function runSlashCommand(
 			return "ok";
 	}
 }
-
-/** A press of a button the bot no longer has. */
-const GONE_BUTTON =
-	"I don't have this button anymore, so it does nothing. Use the command again to get new buttons.";
-/** A form no handler takes. */
-const EXPIRED_FORM =
-	"This form is out of date. Open it again from its button or command.";

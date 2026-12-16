@@ -407,7 +407,7 @@ function renderList(state: State, ctx: GuildCtx) {
 				]
 			: []),
 		...items.map((r) => card(ctx, r)),
-		...elementPageButtons<Msg>(page, pages, (to) => ({
+		...elementPageButtons<Msg>(ctx.t, page, pages, (to) => ({
 			t: "page",
 			to: to - 1,
 		})),
@@ -660,7 +660,7 @@ function afterAndKeepParts(t: Catalog, d: Draft) {
 						value: String(ms),
 						default: ms === d.afterMs,
 					})),
-					customTimeOption(words.customExample),
+					customTimeOption(t, words.customExample),
 				],
 				on: { t: "set", part: "after", values: [] },
 			}),
@@ -867,7 +867,7 @@ async function ruleGone(
 ): Promise<Update<State, Msg>> {
 	return {
 		state: await backToList(ctx.guild.id, state),
-		response: deletedAlready(ctx.t.autodelete.draft.ruleWord),
+		response: deletedAlready(ctx.t, ctx.t.autodelete.draft.ruleWord),
 	};
 }
 

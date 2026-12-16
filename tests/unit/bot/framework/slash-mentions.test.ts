@@ -17,9 +17,10 @@ import {
 import { confirmMarkup } from "../../../../src/bot/framework/docs/markup/functions";
 import { markupToPlain } from "../../../../src/bot/framework/docs/markup/plain";
 import { DocsRegistry } from "../../../../src/bot/framework/docs/registry";
+import { en } from "../../../../src/bot/catalogs";
 
 const opts = { slash: true, prefix: "ip!", botMention: "@inter·punct" };
-const docs = new DocsRegistry([], []);
+const docs = new DocsRegistry(en, [], []);
 
 describe("slash command mentions", () => {
 	afterEach(() => setCommandIds([]));

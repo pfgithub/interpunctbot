@@ -22,6 +22,7 @@ export async function usageFail(
 ): Promise<Response> {
 	const prefix = await loadCommandPrefix(ctx);
 	return fail(
+		// eslint-disable-next-line local/no-unlocalized-text -- the usage error is docs text in the catalog's words
 		raw(
 			usageErrorText(cmd, new ArgError(reason), ctx.docs, ctx.t, {
 				slash: ctx.surface !== "text",

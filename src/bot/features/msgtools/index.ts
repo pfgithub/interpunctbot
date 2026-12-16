@@ -24,7 +24,7 @@ export const msgtools: Feature = {
 			run: async (ctx, m) =>
 				editRefusal(ctx, m) ??
 				(await ctx.features.editorFor(m)) ??
-				editor(m),
+				editor(ctx.t, m),
 		}),
 		messageAction({
 			id: "source",

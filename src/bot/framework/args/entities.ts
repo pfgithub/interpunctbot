@@ -48,7 +48,7 @@ export function channel(opts: {
 }): Arg<ChannelArg> {
 	const allowed = (type: d.ChannelType) =>
 		opts.types ? opts.types.includes(type) : !THREAD_TYPES.includes(type);
-	const wrongType = new ArgError("this kind of channel can't be used here", {
+	const wrongType = new ArgError((t) => t.framework.args.channelKind, {
 		page: "/arg/channel/not-found",
 	});
 	return {
@@ -78,7 +78,7 @@ export function channel(opts: {
 			const c = match && scope.guilds.channel(match[0] as ChannelId);
 			if (!c || c.guildId !== scope.guildId) return notFound("channel");
 			if (THREAD_TYPES.includes(c.type))
-				return new ArgError("threads can't be used here", {
+				return new ArgError((t) => t.framework.args.thread, {
 					page: "/arg/channel/thread-not-allowed",
 				});
 			if (!allowed(c.type)) return wrongType;
@@ -222,13 +222,13 @@ export function messageLink(opts: {
 		)
 			return notFound("message");
 		if (scope.guildId === undefined || scope.guildId !== guildId)
-			return new ArgError("that message is on a different server", {
+			return new ArgError((t) => t.framework.args.otherServer, {
 				page: "/arg/message/different-server",
 			});
 		if (scope.guilds.channel(channelId)?.guildId !== guildId)
 			return ArgError.because(
-				`I could not find the channel <#${channelId}>. Maybe I don't have permission to view it?`,
-				"channel not found",
+				(t) => t.framework.args.cantFindChannel(`<#${channelId}>`),
+				(t) => t.framework.args.channelNotFound,
 			);
 		return { channelId, messageId };
 	};
@@ -251,8 +251,8 @@ export function messageLink(opts: {
 			return (
 				(await ctx.discord.fetchMessage(channelId, messageId)) ??
 				ArgError.because(
-					`I could not find the message you linked in <#${channelId}>. Maybe I don't have permission to view it? Make sure I have permission to Read Messages and View Message History.`,
-					"message not found",
+					(t) => t.framework.args.cantFindMessage(`<#${channelId}>`),
+					(t) => t.framework.args.messageNotFound,
 				)
 			);
 		},

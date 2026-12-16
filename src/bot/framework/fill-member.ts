@@ -2,7 +2,8 @@
 // welcome or goodbye message, a ticket's texts), filled in.
 
 import { MAX_CONTENT } from "./limits";
-import { escapeNoPings } from "./markup";
+import { escapeNoPings, type Text } from "./markup";
+import type { Catalog } from "./i18n";
 
 /** Each `key` in `str` replaced by its value; a value can't contain another key's result. */
 function replaceAll(str: string, values: [string, string][]): string {
@@ -44,10 +45,16 @@ const LONGEST_MEMBER = {
 
 /**
  * Why `text` won't fit when it's posted as a message's content, with {Mention} and {Name}
- * filled in and `added` characters the bot puts around it; undefined if it fits.
+ * * filled in and `added` characters the bot puts around it; undefined if it fits.
  */
-export function tooLongToPost(text: string, added = 0): string | undefined {
+export function tooLongToPost(
+	t: Catalog,
+	text: string,
+	added = 0,
+): Text | undefined {
 	const length = fillMember(text, LONGEST_MEMBER).length + added;
 	if (length <= MAX_CONTENT) return undefined;
-	return `That's too long: a message holds ${MAX_CONTENT} characters, and this one comes to ${length}${text.includes("{") ? " with {Mention} and {Name} filled in" : ""}. Shorten it.`;
+	return text.includes("{")
+		? t.framework.tooLongFilled(MAX_CONTENT, length)
+		: t.framework.tooLong(MAX_CONTENT, length);
 }

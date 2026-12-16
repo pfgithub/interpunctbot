@@ -7,6 +7,7 @@ import type { Bot } from "./app";
 import { listingToken, type ListingSite } from "../config";
 import { logger } from "../observability/log";
 import { env } from "../env";
+import { catalogFor } from "./catalogs";
 
 const log = logger("activity");
 
@@ -87,7 +88,10 @@ export async function updateActivity({
 					activities: [
 						{
 							type: ActivityType.Watching,
-							name: `ip!help on ${count} servers`,
+							// everyone sees it: the default locale's
+							name: catalogFor(undefined).framework.activity(
+								count,
+							),
 							url: "https://interpunct.info/",
 						},
 					],

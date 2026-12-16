@@ -14,6 +14,7 @@ const local = {
  */
 const LOCALIZED = [
 	"src/bot/catalogs.ts",
+	"src/bot/*.ts",
 	"src/bot/features/autoban/**",
 	"src/bot/features/autodelete/**",
 	"src/bot/features/games/**",
@@ -23,6 +24,9 @@ const LOCALIZED = [
 	"src/bot/features/styles/**",
 	"src/bot/features/tickets/**",
 	"src/bot/features/welcome/**",
+	"src/bot/framework/**",
+	"src/bot/interactions/**",
+	"src/bot/site/**",
 ];
 
 export default tseslint.config(
@@ -160,6 +164,8 @@ export default tseslint.config(
 	{
 		// user-visible text comes from catalogs (src/bot/framework/i18n.ts)
 		files: LOCALIZED,
+		// the building blocks text is made with
+		ignores: ["src/bot/framework/markup.ts", "src/bot/framework/i18n.ts"],
 		rules: { "local/no-unlocalized-text": "error" },
 	},
 	{

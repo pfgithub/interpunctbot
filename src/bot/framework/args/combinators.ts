@@ -9,6 +9,7 @@ import {
 	type ArgDescription,
 } from "./core";
 import { oneOf } from "./values";
+import { fixedText, type LocalizedPlain } from "../i18n";
 
 /**
  * `inner`, written before `separator` in text (`@role -> @other role`): the text up to the
@@ -21,20 +22,18 @@ export function before<T, P>(
 	inner: Arg<T, P>,
 	opts: { page: string },
 ): Arg<T, P> {
+	const expected = () =>
+		new ArgError((t) => t.framework.args.expected(separator), {
+			page: opts.page,
+		});
 	return {
 		...inner,
 		fromText(text, scope) {
 			const at = text.indexOf(separator);
-			if (at < 0)
-				return new ArgError(`expected ${separator}`, {
-					page: opts.page,
-				});
+			if (at < 0) return expected();
 			const r = inner.fromText(text.slice(0, at).trim(), scope);
 			if (r instanceof ArgError) return r;
-			if (r.rest.trim())
-				return new ArgError(`expected ${separator}`, {
-					page: opts.page,
-				});
+			if (r.rest.trim()) return expected();
 			return {
 				value: r.value,
 				rest: text.slice(at + separator.length).trim(),
@@ -70,7 +69,8 @@ export function tagged<K extends { [tag: string]: Arg<unknown> }>(opts: {
 			);
 	const keyword = oneOf({
 		description: opts.description,
-		values: Object.fromEntries(tags.map((t) => [t, t])),
+		// a keyword is text syntax: its choice is the keyword
+		values: Object.fromEntries(tags.map((t) => [t, fixedText(t)])),
 	});
 	const kinds = new Map<string, Arg<unknown>>(Object.entries(opts.kinds));
 	return {
@@ -132,7 +132,7 @@ export function refine<T, U>(
 	inner: Arg<T>,
 	opts: {
 		parse: (value: T) => U | undefined;
-		error: string;
+		error: LocalizedPlain;
 		/**
 		 * the docs page of every text error, the inner argument's included (default: the
 		 * inner kind's not-found page for this error, the inner argument's own pages)

@@ -350,7 +350,7 @@ function timePart(t: Catalog, d: Draft) {
 						value: String(ms),
 						default: ms === d.time,
 					})),
-					customTimeOption(said.customExample),
+					customTimeOption(t, said.customExample),
 				],
 				on: { t: "set", part: "time", values: [] },
 			}),
@@ -702,7 +702,7 @@ async function editRank(
 	if (!r)
 		return {
 			state: fresh,
-			response: deletedAlready(ctx.t.quickrank.panel.rankWord),
+			response: deletedAlready(ctx.t, ctx.t.quickrank.panel.rankWord),
 		};
 	const page = { ...fresh, draft: { ...r, editing: r.role } };
 	return { state: page };

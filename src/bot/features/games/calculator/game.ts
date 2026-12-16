@@ -184,6 +184,7 @@ export const calculator = element<CalculatorState, string>({
 		if (state.player !== undefined && ctx.user.id !== state.player)
 			return refuse(
 				onlyFor(
+					ctx.t,
 					state.player,
 					c.onlyPlayer,
 					c.yourOwn(slashMention("play")),

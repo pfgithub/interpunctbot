@@ -42,6 +42,7 @@ import {
 	warning,
 	MAX_SELECT_OPTION_TEXT,
 	type View,
+	type Catalog,
 } from "../../framework";
 import { savedRepliesCommand } from "./panel";
 import { replyName, saveReply, whyNot } from "./save-reply";
@@ -61,10 +62,11 @@ const manages = async (ctx: Ctx) =>
  * buttons left out). Undefined if there's nothing to save.
  */
 function savable(
+	t: Catalog,
 	m: FetchedMessage,
 ): { value: string; design?: Design } | undefined {
 	if (m.layout) {
-		const posted = postedDesign(m);
+		const posted = postedDesign(t, m);
 		if (typeof posted === "string") return undefined;
 		// a saved reply has no buttons of the bot's
 		const d = dropBlocks(posted);
@@ -82,12 +84,12 @@ export const saveAction = messageAction({
 	id: "savereply",
 	label: "Save as a saved reply",
 	async offer(ctx, m) {
-		return !!savable(m) && (await manages(ctx));
+		return !!savable(ctx.t, m) && (await manages(ctx));
 	},
 	async run(ctx, m) {
 		const no = await denial(ctx, manageServer, "save replies");
 		if (no) return fail(no);
-		const kept = savable(m);
+		const kept = savable(ctx.t, m);
 		if (!kept) return fail("That message has no text to save.");
 		const modal: Modal = {
 			title: "Save as a saved reply",
@@ -113,7 +115,7 @@ export const saveAction = messageAction({
 						value: kept.value,
 					}),
 				}),
-				modalText(raw(designHint(m.content, kept.design))),
+				modalText(designHint(ctx.t, m.content, kept.design)),
 			],
 		};
 		return { kind: "modal", modal };

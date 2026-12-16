@@ -3,6 +3,7 @@
 
 import { row, type InnerBlock } from "./layout";
 import { button, type Button } from "./message";
+import type { Catalog, PlainLike } from "./i18n";
 
 /** Items per page of a text list. */
 const PAGE_SIZE = 10;
@@ -25,26 +26,28 @@ export function pageOf<T>(
  * message or a route's `{ customId }`; the label carries `press(labelAt)`.
  */
 function pageRow<M>(
+	t: Catalog,
 	page: number,
 	pages: number,
 	press: (n: number) => { on: M } | { customId: string },
 	labelAt: number,
-	label = `Page ${page} of ${pages}`,
+	label: PlainLike = t.framework.paging.page(page, pages),
 ): InnerBlock<M>[] {
 	if (pages <= 1) return [];
+	const paging = t.framework.paging;
 	// the one cast: button's spec doesn't narrow to `on` for an unknown M
 	const pageButton = (
-		spec: { label: string; emoji?: string; disabled: boolean },
+		spec: { label: PlainLike; emoji?: string; disabled: boolean },
 		n: number,
 	) => button<M>({ ...spec, ...press(n) } as Parameters<typeof button<M>>[0]);
 	const buttons: Button<M>[] = [
 		pageButton(
-			{ label: "Previous", emoji: "◀️", disabled: page === 1 },
+			{ label: paging.previous, emoji: "◀️", disabled: page === 1 },
 			page - 1,
 		),
 		pageButton({ label, disabled: true }, labelAt),
 		pageButton(
-			{ label: "Next", emoji: "▶️", disabled: page === pages },
+			{ label: paging.next, emoji: "▶️", disabled: page === pages },
 			page + 1,
 		),
 	];
@@ -56,11 +59,12 @@ function pageRow<M>(
  * (0: the label).
  */
 export function pageButtons(
+	t: Catalog,
 	page: number,
 	pages: number,
 	id: (n: number) => string,
 ): InnerBlock<never>[] {
-	return pageRow<never>(page, pages, (n) => ({ customId: id(n) }), 0);
+	return pageRow<never>(t, page, pages, (n) => ({ customId: id(n) }), 0);
 }
 
 /**
@@ -68,10 +72,11 @@ export function pageButtons(
  * (the label's is this page's).
  */
 export function elementPageButtons<M>(
+	t: Catalog,
 	page: number,
 	pages: number,
 	to: (n: number) => M,
-	label?: string,
+	label?: PlainLike,
 ): InnerBlock<M>[] {
-	return pageRow<M>(page, pages, (n) => ({ on: to(n) }), page, label);
+	return pageRow<M>(t, page, pages, (n) => ({ on: to(n) }), page, label);
 }

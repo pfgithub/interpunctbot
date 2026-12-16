@@ -23,6 +23,7 @@ import { discordErrorCode } from "../../lib/discord-errors";
 import { logger } from "../../observability/log";
 import { MINUTE } from "../../lib/time-units";
 import type { View } from "./view";
+import type { Catalog } from "./i18n";
 
 const log = logger("sensitive pictures");
 
@@ -96,6 +97,8 @@ export class SensitivePictures {
 	private watched = new Map<string, Watched>();
 
 	constructor(
+		/** the catalog of the words the bot puts in (a file's name Discord didn't give) */
+		private readonly t: Catalog,
 		private readonly remove: (
 			channelId: string,
 			messageId: string,
@@ -131,7 +134,7 @@ export class SensitivePictures {
 				ifMarked(
 					files
 						.filter(isMarkedFile)
-						.map((a) => a.filename ?? "a file"),
+						.map((a) => a.filename ?? this.t.framework.unnamedFile),
 				),
 				files.flatMap((a) =>
 					!isMarkedFile(a) && a.id !== undefined ? [a.id] : [],

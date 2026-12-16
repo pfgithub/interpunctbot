@@ -20,7 +20,6 @@ import {
 	presserCantPostIn,
 	tooLongToPost,
 	type Text,
-	userMarkdown,
 	withoutUnsendable,
 } from "../../framework";
 import { loadMemberMessage, saveMemberMessage, type Which } from "./storage";
@@ -103,10 +102,7 @@ export function form(
 				}),
 			}),
 			modalText(words.hint),
-			// the framework's hint, which is markdown
-			modalText(
-				userMarkdown(designHint(s.message || words.start, s.design)),
-			),
+			modalText(designHint(t, s.message || words.start, s.design)),
 		],
 		...target,
 	});
@@ -119,10 +115,7 @@ export function readForm(
 	// the channel menu's value; none chosen: the message is off
 	const channel = ctx.input?.channels("channel")[0];
 	const notYours = channel && presserCantPostIn(ctx, channel);
-	// presserCantPostIn's, readBox's and tooLongToPost's sentences are the framework's
-	// markdown
-	if (notYours)
-		return { problem: ctx.t.welcome.form.cantPost(userMarkdown(notYours)) };
+	if (notYours) return { problem: ctx.t.welcome.form.cantPost(notYours) };
 	let note: Text | undefined;
 	const strip = (t: string) => {
 		const vetted = withoutUnsendable(ctx, t, "all");
@@ -130,12 +123,12 @@ export function readForm(
 		return vetted.text;
 	};
 	// a design of pictures only still counts as written
-	const box = readBox(ctx.input?.text("message") ?? "", strip);
-	if ("problem" in box) return { problem: userMarkdown(box.problem) };
+	const box = readBox(ctx.t, ctx.input?.text("message") ?? "", strip);
+	if ("problem" in box) return { problem: box.problem };
 	const { text: message, design } = box;
 	// a plain message is a message's content (a design's texts have more room)
-	const tooLong = design ? undefined : tooLongToPost(message);
-	if (tooLong) return { problem: userMarkdown(tooLong) };
+	const tooLong = design ? undefined : tooLongToPost(ctx.t, message);
+	if (tooLong) return { problem: tooLong };
 	// saved as it is: what's missing shows in the panel
 	const side: Side = {
 		channel,

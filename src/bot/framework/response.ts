@@ -162,6 +162,7 @@ export function withWarnings(
 	if (!warnings.length) return response;
 	return {
 		kind: "warned",
+		// eslint-disable-next-line local/no-unlocalized-text -- a Legacy string is markdown, as it was
 		warnings: warnings.map((w) => (typeof w === "string" ? raw(w) : w)),
 		response,
 	};
@@ -174,6 +175,7 @@ export function withWarnings(
 export function warning(
 	text: Text | Legacy,
 ): Extract<Response, { kind: "reply" }> {
+	// eslint-disable-next-line local/no-unlocalized-text -- a Legacy string is markdown, as it was
 	return reply(typeof text === "string" ? raw(text) : text, {
 		visibility: "private",
 		tone: "warning",

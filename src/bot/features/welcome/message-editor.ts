@@ -2,6 +2,7 @@
 // the panel's, which changes the setting and that message too.
 
 import {
+	type Catalog,
 	checkDesign,
 	checkRequires,
 	type Ctx,
@@ -82,9 +83,9 @@ function matchTemplate(
 }
 
 /** The text a posted message shows: a layout's texts one per line, else its content. */
-function postedText(m: FetchedMessage): string | undefined {
+function postedText(t: Catalog, m: FetchedMessage): string | undefined {
 	if (!m.layout) return m.content;
-	const d = checkDesign(m.layout);
+	const d = checkDesign(t, m.layout);
 	return typeof d === "string" ? undefined : designGist(d);
 }
 
@@ -102,7 +103,7 @@ async function postedMemberMessage(
 	guildId: GuildId,
 	m: FetchedMessage,
 ): Promise<Posted | undefined> {
-	const text = postedText(m);
+	const text = postedText(ctx.t, m);
 	if (text === undefined) return undefined;
 	for (const w of WHICH) {
 		const side = await loadSide(ctx, guildId, w);

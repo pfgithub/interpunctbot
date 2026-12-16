@@ -174,8 +174,8 @@ function addRoles(ctx: GuildCtx, s: State, ids: RoleId[]) {
 /** Write the text: the form, then plain text or a design (its link buttons join the buttons). */
 function setText(ctx: GuildCtx, s: State): Update<State, BuilderMsg> {
 	const plain = { ...s, note: undefined };
-	if (!ctx.input?.fields.has("text")) return { modal: textForm(s) };
-	const box = readBox(ctx.input.text("text"), (t) => t, ["buttons"]);
+	if (!ctx.input?.fields.has("text")) return { modal: textForm(ctx.t, s) };
+	const box = readBox(ctx.t, ctx.input.text("text"), (t) => t, ["buttons"]);
 	if ("problem" in box) return { response: warning(box.problem) };
 	if (!box.design) {
 		if (box.text.length > MAX_TEXT)

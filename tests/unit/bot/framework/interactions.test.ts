@@ -21,6 +21,7 @@ import {
 	slashGroup,
 } from "../../../../src/bot/framework";
 import { internalErrorText } from "../../../../src/bot/framework/errors";
+import { en } from "../../../../src/bot/catalogs";
 import { Framework } from "../../../../src/bot/framework/framework";
 import { testCtx } from "../../helpers/test-ctx";
 import { memoryElements } from "../../helpers/memory-db";
@@ -305,7 +306,7 @@ describe("interaction dispatch", () => {
 		expect(reports).toHaveLength(1);
 		const { error_code } = reports[0]![3] as { error_code: string };
 		expect(sent.map(content)).toEqual([
-			`<:error:0> ${internalErrorText(error_code)}`,
+			`<:error:0> ${internalErrorText(en, error_code).markdown}`,
 		]);
 		expect(reports[0]!.slice(0, 2)).toEqual(["10", "cmd:t boom"]);
 		expect(reports[0]![3]).toMatchObject({

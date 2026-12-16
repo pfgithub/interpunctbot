@@ -85,26 +85,31 @@ export function role(opts: {
 			if (found.length === 0 || scope.guildId === undefined)
 				return notFound("role");
 			const guildId = scope.guildId;
-			const listed =
-				"\n> " +
-				found
-					.map(
-						(r) =>
-							roleDisplay(scope.guilds, guildId, r.id) +
-							(found.length <= 4 ? " (`" + r.id + "`)" : ""),
-					)
-					.join(", ");
+			const listed = found.map(
+				(r) =>
+					roleDisplay(scope.guilds, guildId, r.id) +
+					(found.length <= 4 ? " (`" + r.id + "`)" : ""),
+			);
+			const named = escapeNoPings(name);
 			return new ArgError(
-				similar
-					? "several roles have similar names"
-					: "several roles have this name",
+				(t) =>
+					similar
+						? t.framework.args.similarRoles
+						: t.framework.args.sameRoles,
 				{
 					page: "/arg/role/multiple-found",
-					details:
-						(similar
-							? `There are ${found.length} roles with names similar to ${escapeNoPings(name)}. Either be more specific or use a Role ID.`
-							: `There are ${found.length} roles named ${escapeNoPings(name)}. Either rename the others or use a Role ID.`) +
-						listed,
+					details: (t) =>
+						similar
+							? t.framework.args.similarRolesFound(
+									found.length,
+									named,
+									listed,
+								)
+							: t.framework.args.sameRolesFound(
+									found.length,
+									named,
+									listed,
+								),
 				},
 			);
 		},

@@ -218,6 +218,7 @@ function build(
 					if (ctx.user.id !== state.player)
 						return refuse(
 							onlyFor(
+								ctx.t,
 								state.player,
 								pg.onlyPlayer,
 								pg.yourOwn(slashMention("play")),

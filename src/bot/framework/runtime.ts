@@ -72,6 +72,7 @@ export function createFramework({
 	 * the bot (src/bot/app.ts) passes it the Message Update events.
 	 */
 	const sensitivePictures = new SensitivePictures(
+		catalog(undefined),
 		async (channelId, id) => {
 			await rest.call("DELETE /channels/:channel/messages/:message", {
 				params: { channel: channelId, message: id },
@@ -180,6 +181,7 @@ function createDocs(registry: FeatureRegistry, t: Catalog): DocsRegistry {
 	for (const cmd of commands)
 		if (cmd.page) pages.push(helpPage(cmd.page, cmd.name, t));
 	const docs = new DocsRegistry(
+		t,
 		pages,
 		commands,
 		registry.settingsAreas.map((a) => ({

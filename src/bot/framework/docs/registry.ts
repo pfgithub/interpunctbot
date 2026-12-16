@@ -138,6 +138,8 @@ export class DocsRegistry {
 	private readonly bySlashPath = new Map<string, DocsCommand>();
 
 	constructor(
+		/** the docs' locale: the words the renderers write themselves (docs/markup/) */
+		readonly t: Catalog,
 		pages: readonly RegisteredPage[],
 		readonly commands: readonly DocsCommand[],
 		/** the settings areas a page can be about (RegisteredPage.panel), by id */

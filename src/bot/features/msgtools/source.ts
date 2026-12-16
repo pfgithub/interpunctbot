@@ -49,7 +49,7 @@ function inCodeBlock(head: string, text: string): string | undefined {
 export function source(ctx: Ctx, m: FetchedMessage): Response {
 	const link = messageUrl(ctx, m);
 	if (m.layout) {
-		const design = postedDesign(m);
+		const design = postedDesign(ctx.t, m);
 		if (typeof design !== "string") {
 			const code = designCode(design);
 			const head = `${link} is a design: ${editorMarkdown("open it in the editor", design)}, or copy its design code:`;

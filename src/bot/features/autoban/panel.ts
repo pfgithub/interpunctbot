@@ -32,7 +32,6 @@ import {
 	type InServer,
 	type Plain,
 	type Response,
-	userMarkdown,
 	userPlain,
 	warning,
 	MAX_SELECT_OPTIONS,
@@ -127,6 +126,7 @@ function render(state: State, ctx: GuildCtx) {
 							}),
 						),
 						...elementPageButtons<Msg>(
+							ctx.t,
 							page,
 							pages,
 							(n) => ({ t: "page", page: n - 1 }),
@@ -218,9 +218,7 @@ export const autobanPanel = element<State, Msg, InServer>({
 				// cantPostIn's sentence is the framework's markdown
 				if (refused)
 					return {
-						response: warning(
-							ctx.t.autoban.cantPost(userMarkdown(refused)),
-						),
+						response: warning(ctx.t.autoban.cantPost(refused)),
 					};
 				await saveAutobanChannel(guildId, channel);
 				return { state: await loadState(guildId) };

@@ -6,7 +6,6 @@
 // starts with `checkAnswer(…)`, which answers someone else's press and an expired one.
 // The message then becomes the result (`finished`).
 
-import { durationFormat } from "../../lib/duration-format";
 import type { Ctx } from "./context";
 import type { Ask } from "./skipped-asks";
 import { onlyFor } from "./elements";
@@ -19,7 +18,8 @@ import {
 	type Layout,
 } from "./layout";
 import { button, type Action, type Button } from "./message";
-import { markup, raw, toText, type Text } from "./markup";
+import { toText, type Text } from "./markup";
+import type { Catalog, PlainLike, TextLike } from "./i18n";
 import { reply, update, type Response } from "./response";
 import { MINUTE } from "../../lib/time-units";
 
@@ -31,7 +31,7 @@ const CONFIRM_FOR_MS = 5 * MINUTE;
  * narrow to button's spec by itself.
  */
 function actionButton<M>(
-	label: string,
+	label: PlainLike,
 	style: "danger" | "secondary",
 	action: Action<M>,
 ): Button<M> {
@@ -45,28 +45,34 @@ function actionButton<M>(
  * the action as the danger button, "Don't ask again" (the action, and from then on the
  * action without the question: `skipAsks`) and Cancel (plans/ux-style.md rule 10).
  */
-export function confirmation<M = never>(opts: {
-	/** what will happen, as a question: "Delete the last 25 messages in this channel?" */
-	question: string | Text;
-	/** what is kept, or other facts that help decide; "You can't undo this." follows */
-	detail?: string | Text;
-	/** the danger button's label: the action ("Delete 25 messages"), not "Yes" */
-	action: string;
-	confirm: Action<M>;
-	/** the action, remembering that this member doesn't want the question again */
-	dontAsk: Action<M>;
-	cancel: Action<M>;
-}): Layout<M> {
-	const detail = opts.detail ? markup`${toText(opts.detail)} ` : raw("");
+export function confirmation<M = never>(
+	t: Catalog,
+	opts: {
+		/** what will happen, as a question: "Delete the last 25 messages in this channel?" */
+		question: TextLike;
+		/** what is kept, or other facts that help decide; "You can't undo this." follows */
+		detail?: TextLike;
+		/** the danger button's label: the action ("Delete 25 messages"), not "Yes" */
+		action: PlainLike;
+		confirm: Action<M>;
+		/** the action, remembering that this member doesn't want the question again */
+		dontAsk: Action<M>;
+		cancel: Action<M>;
+	},
+): Layout<M> {
+	const asking = t.framework.asking;
+	const question = toText(opts.question);
 	return layout([
 		container<M>({ accent: ACCENT.danger }, [
 			textBlock(
-				markup`**${toText(opts.question)}**\n${detail}You can't undo this.\n-# **Don't ask again** does it now, and next time does it without asking.`,
+				opts.detail
+					? asking.confirmWithDetail(question, toText(opts.detail))
+					: asking.confirm(question),
 			),
 			row<M>(
 				actionButton(opts.action, "danger", opts.confirm),
-				actionButton("Don't ask again", "secondary", opts.dontAsk),
-				actionButton("Cancel", "secondary", opts.cancel),
+				actionButton(asking.dontAskAgain, "secondary", opts.dontAsk),
+				actionButton(asking.cancel, "secondary", opts.cancel),
 			),
 		]),
 	]);
@@ -111,27 +117,37 @@ export function readAsked(
 export function checkAnswer(
 	ctx: Ctx,
 	asked: { user: string; at: number },
-	o: { use: Text; does: string; nothing: string },
+	o: { use: Text; does: PlainLike; nothing: PlainLike },
 ): Response | undefined {
+	const asking = ctx.t.framework.asking;
 	if (ctx.user.id !== asked.user)
 		return reply(
 			onlyFor(
+				ctx.t,
 				asked.user,
-				"answer this",
-				markup`To ${o.does} yourself, ${o.use}.`,
+				asking.answerThis,
+				asking.yourself(o.does, o.use),
 			),
 			{ visibility: "private" },
 		);
-	if (ctx.now() - asked.at > CONFIRM_FOR_MS) return finished(expiredText(o));
+	if (ctx.now() - asked.at > CONFIRM_FOR_MS)
+		return finished(expiredText(ctx.t, o));
 	return undefined;
 }
 
 /** What an expired confirmation says (checkAnswer): how long it lasted, and how to ask again. */
-export function expiredText(o: { use: Text; nothing: string }): Text {
-	return markup`This confirmation expired after ${durationFormat(CONFIRM_FOR_MS)}, so ${o.nothing}. To try again, ${o.use}.`;
+export function expiredText(
+	t: Catalog,
+	o: { use: Text; nothing: PlainLike },
+): Text {
+	return t.framework.asking.expired(
+		t.framework.format.duration(CONFIRM_FOR_MS),
+		o.nothing,
+		o.use,
+	);
 }
 
 /** The confirmation becomes its result, with no buttons. */
-export function finished(text: string | Text): Response {
+export function finished(text: TextLike): Response {
 	return update(layout([container({}, [textBlock(toText(text))])]));
 }

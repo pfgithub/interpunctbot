@@ -127,7 +127,7 @@ export const cancelReminder = route({
 		user && setAt ? { user: user as UserId, setAt } : undefined,
 	async handle(ctx, { user, setAt }): Promise<Response> {
 		if (ctx.user.id !== user)
-			return fail(onlyFor(user, "cancel this reminder"));
+			return fail(onlyFor(ctx.t, user, "cancel this reminder"));
 		const key = reminderKey(user, setAt);
 		if (!(await ctx.isScheduled(key)))
 			return update(
