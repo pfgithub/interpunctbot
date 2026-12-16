@@ -1,45 +1,54 @@
 // The slash forms of trivia, randomword and the calculator (`/play trivia`, `/play
-// randomword`, `/play calculator`), and what trivia's last edit may ping. Their text
-// forms are in games-reactions.test.ts, message-tools.test.ts and games-buttons.test.ts.
+// randomword`, `/play calculator`): trivia's answer buttons and how a question ends, the
+// random word's picture and its result as a reply, and the calculator only its player
+// sees. Their text forms are in games-reactions.test.ts, games-random-word.test.ts and
+// games-buttons.test.ts.
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { idOf, textOf } from "../harness/layout";
+import { FlowSession } from "../../sim/flow/runner";
+import { messageTranscript, type ViewMessage } from "../../sim/flow/view";
+import type { Step } from "../../sim/flow/format";
 import { ROUTES } from "../../sim/fake-discord/route-names";
-
-/**
- * A message as Discord reads it: empty allow-lists and a new message's empty component
- * list are the same as none.
- */
-function shown(data: any): any {
-	const { components, allowed_mentions: am, ...rest } = data;
-	const lists = Object.entries(am ?? {}).filter(
-		([k, v]) => k !== "parse" && (v as unknown[]).length,
-	);
-	return {
-		...rest,
-		...(components?.length ? { components } : {}),
-		// with allowed_mentions, a missing `parse` parses nothing
-		allowed_mentions: {
-			parse: am?.parse ?? [],
-			...Object.fromEntries(lists),
-		},
-	};
-}
 
 describe("trivia, randomword and calculator from /play", () => {
 	// bot timers 10× faster: trivia's 20 s answer window is 2 s, randomword's 10 s is 1 s
 	const t = useBot({ timerScale: 10 });
 
-	function setup() {
-		const guild = t.discord.createGuild();
-		const general = guild.addChannel("general");
-		const alice = t.discord.createUser("alice");
-		const bob = t.discord.createUser("bob");
-		guild.addMember(alice);
-		guild.addMember(bob);
-		t.discord.deliverGuild(guild);
-		return { guild, general, alice, bob };
+	async function open() {
+		const session = new FlowSession(t.discord, {
+			users: [
+				{ name: "alice", owner: true },
+				{ name: "bob" },
+				{ name: "cara" },
+			],
+			channels: [{ name: "games" }],
+		});
+		expect((await session.start()).every((r) => r.ok)).toBe(true);
+		const step = async (as: string, s: Step) => {
+			const r = await session.run({ as, in: "games", ...s });
+			expect(r.error, JSON.stringify(s)).toBeUndefined();
+		};
+		const messages = (as: string): ViewMessage[] =>
+			session
+				.messagesFor(session.channel("games"), session.user(as))
+				.map((m) => session.view(m));
+		/** the newest message `as` sees, `back` messages before it */
+		const text = (as: string, back = 0) =>
+			t.discord.redact(
+				messageTranscript(messages(as).at(-1 - back)!, session.names()),
+			);
+		/** the newest message everyone sees, `back` messages before it */
+		const post = (back = 0) =>
+			t.discord.redact(
+				messageTranscript(
+					messages("alice")
+						.filter((m) => m.ephemeralFor === undefined)
+						.at(-1 - back)!,
+					session.names(),
+				),
+			);
+		return { step, text, post, session, messages };
 	}
 
 	const QUESTION = {
@@ -56,126 +65,116 @@ describe("trivia, randomword and calculator from /play", () => {
 		],
 	};
 
-	it("/play trivia answers ✓ and plays in the channel; the last edit pings the winners", async () => {
-		const s = setup();
+	it("/play trivia: answer buttons only the presser sees the pick of, then the answer and who got it", async () => {
+		const { step, text, post } = await open();
 		t.discord.external.set("opentdb.com/api.php?amount=1&encode=url3986", {
 			status: 200,
 			contentType: "application/json",
 			body: JSON.stringify(QUESTION),
 		});
 		const mark = t.discord.mark();
-		const ix = t.discord.slashCommand(s.general, s.alice, "play", [
-			{ type: 3, name: "game", value: "trivia" },
-		]);
-		const answer = await t.discord.waitForInteractionResponse(ix);
-		expect(answer.type).toBe(4);
-		expect(shown(answer.data)).toEqual({
-			allowed_mentions: { parse: [] },
-			content: "✓",
-			flags: 64,
-		});
-		const post = await t.discord.waitForBotMessage(s.general, {
-			after: mark,
-		});
-		expect(post.body.content).toMatch(/^Trivia questions from/);
-		const game = t.discord.botMessagesIn(s.general).at(-1)!;
+		await step("alice", { slash: "play", options: { game: "trivia" } });
+		expect(post().replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/, "<time>"))
+			.toMatchInlineSnapshot(`
+			"inter·punct:
+			  ### Trivia
+			  -# Science & Nature · easy · from <https://opentdb.com/>
+			  **Water?**
+			  Answers close <time>.
+			  -# Press an answer. Only you see what you picked, and you can change it until the time is up.
+			  [🇦 Air] [🇧 Salt] [🇨 Water] [🇩 Wine]"
+		`);
+		// cara changes her pick; bob is right; alice is wrong
+		await step("cara", { click: "Air" });
+		expect(text("cara")).toContain(
+			"You picked 🇦 Air. You can change it until the time is up.",
+		);
+		await step("cara", { click: "Water" });
+		expect(text("cara")).toContain("You changed your pick to 🇨 Water.");
+		await step("bob", { click: "Water" });
+		await step("alice", { click: "Salt" });
+		// nobody else sees a pick
+		expect(text("alice")).not.toContain("Water");
 		await t.discord.waitForCall(
 			(c) =>
-				c.route === ROUTES.editMessage && c.params.message === game.id,
-			{ after: mark },
-		);
-		t.discord.userReacts(game, s.bob, "🇨");
-		const final = await t.discord.waitForCall(
-			(c) =>
 				c.route === ROUTES.editMessage &&
-				c.params.message === game.id &&
-				/Winners/.test(c.body.content),
+				/got it right/.test(JSON.stringify(c.body)),
 			{ after: mark, timeout: 5_000 },
 		);
-		expect(t.discord.redact(shown(final.body).allowed_mentions)).toEqual({
-			parse: [],
-			users: ["<user:bob>"],
-		});
-		const running = t.discord
-			.callsSince(
-				mark,
-				(c) =>
-					c.route === ROUTES.editMessage &&
-					c.params.message === game.id &&
-					!/Winners/.test(c.body.content),
-			)
-			.map((c) => shown(c.body).allowed_mentions);
-		expect(running[0]).toEqual({ parse: [] });
+		await step("alice", { pause: 100 });
+		expect(post()).toMatchInlineSnapshot(`
+			"inter·punct (edited):
+			  ### Trivia
+			  -# Science & Nature · easy · from <https://opentdb.com/>
+			  **Water?**
+			  ▫️ 🇦 Air · 0
+			  ▫️ 🇧 Salt · 1
+			  ✅ 🇨 Water · 2
+			  ▫️ 🇩 Wine · 0
+			  🏆 @cara and @bob got it right.
+			  -# For another question, use /play."
+		`);
 	});
 
-	it("/play randomword answers ✓ and plays in the channel", async () => {
-		const s = setup();
+	it("/play randomword answers ✓, posts the picture in a box, and answers under it", async () => {
+		const { step, post, session } = await open();
 		t.discord.external.set("dummyimage.com/*", {
 			status: 200,
 			contentType: "image/png",
 			body: "PNG",
 		});
 		const mark = t.discord.mark();
-		const ix = t.discord.slashCommand(s.general, s.alice, "play", [
-			{ type: 3, name: "game", value: "randomword" },
-		]);
-		const answer = await t.discord.waitForInteractionResponse(ix);
-		expect(shown(answer.data)).toEqual({
-			allowed_mentions: { parse: [] },
-			content: "✓",
-			flags: 64,
+		await step("alice", {
+			slash: "play",
+			options: { game: "randomword" },
 		});
-		const post = await t.discord.waitForBotMessage(s.general, {
-			after: mark,
-		});
-		expect(post.body.content).toBe("Quick, type the word!");
-		expect(post.body._files.map((f: any) => f.filename)).toEqual([
-			"type.png",
-		]);
-		await t.discord.waitForBotMessage(s.general, {
-			after: mark + 1,
-			match: /Nobody typed it in time/,
-			timeout: 5_000,
-		});
-		const posted = t.discord
-			.callsSince(mark, (c) => c.route === ROUTES.postMessage)
-			.map((c) => c.body);
-		// the word, then the bot's win; nothing pings
-		expect(posted[2].content).toMatch(
-			/^Nobody typed it in time, so I get the trophy\.\nMy trophies since I restarted: 🏆+$/,
+		const picture = await t.discord.waitForCall(
+			(c) => c.route === ROUTES.postMessage,
+			{ after: mark },
 		);
-		expect(shown(posted[1]).allowed_mentions).toEqual({ parse: [] });
-		expect(shown(posted[2]).allowed_mentions).toEqual({ parse: [] });
+		expect(
+			picture.body._files.map((f: { filename: string }) => f.filename),
+		).toEqual(["type.png"]);
+		expect(post().replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/, "<time>")).toContain(
+			"Quick, type the word in the picture! The first to type it gets a trophy.\n  Time's up <time>.",
+		);
+		const result = await t.discord.waitForCall(
+			(c) =>
+				c.route === ROUTES.postMessage &&
+				/Nobody typed it/.test(c.body.content),
+			{ after: mark, timeout: 5_000 },
+		);
+		// the word and the bot's win in one reply to the picture; nothing pings
+		expect(result.body.content).toMatch(
+			/^Time's up: the word was \*\*.+\*\*\. Nobody typed it in time, so I get the trophy\.\n-# My trophies since I restarted: 🏆+$/,
+		);
+		const shown = t.discord
+			.botMessagesIn(session.channel("games"))
+			.find((m) => JSON.stringify(m).includes("type.png"));
+		expect(result.body.message_reference?.message_id).toBe(shown!.id);
+		expect(result.body.allowed_mentions?.parse ?? []).toEqual([]);
 	});
 
-	it("/play calculator posts a calculator only its player can press", async () => {
-		const s = setup();
-		const mark = t.discord.mark();
-		const ix = t.discord.slashCommand(s.general, s.alice, "play", [
-			{ type: 3, name: "game", value: "calculator" },
-		]);
-		const answer = await t.discord.waitForInteractionResponse(ix);
-		expect(shown(answer.data)).toEqual({
-			allowed_mentions: { parse: [] },
-			content: "✓",
-			flags: 64,
+	it("/play calculator opens a calculator only its player sees", async () => {
+		const { step, text, messages } = await open();
+		await step("alice", {
+			slash: "play",
+			options: { game: "calculator" },
 		});
-		const post = await t.discord.waitForBotMessage(s.general, {
-			after: mark,
-		});
-		// a board: one box, the display then the buttons
-		expect(textOf(post.body)).toBe("```\n0\n```");
-		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
-		const seven = idOf(post.body, "7");
-		const bob = await t.discord.waitForInteractionResponse(
-			t.discord.clickButton(msg, s.bob, seven),
-		);
-		expect(bob.data.content).toMatch(
-			/Only the member who posted this calculator/,
-		);
-		const alice = await t.discord.waitForInteractionResponse(
-			t.discord.clickButton(msg, s.alice, seven),
-		);
-		expect(textOf(alice.data)).toBe("```\n7\n```");
+		expect(text("alice")).toMatchInlineSnapshot(`
+			"inter·punct (only alice, alice used /play):
+			  \`\`\`
+			  0
+			  \`\`\`
+			  [xʸ](off) [±] [⌫] [AC]
+			  [7] [8] [9] [÷](off)
+			  [4] [5] [6] [×](off)
+			  [1] [2] [3] [-](off)
+			  [0] [.] [=](off) [+](off)"
+		`);
+		await step("alice", { click: "7" });
+		expect(text("alice")).toContain("7");
+		// nobody else sees it
+		expect(messages("bob")).toEqual([]);
 	});
 });

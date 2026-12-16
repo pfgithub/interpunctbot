@@ -1,34 +1,47 @@
-// How every game says it is over: who won and why, or a tie, then who played.
+// How every game says whose turn it is, who plays what, and how it ended.
 
-/** "<@winner> won! (reason)", or "Tie (reason)" with no winner; the reason is optional. */
+import { GAVE_UP_REASON } from "./game";
+
+/** "It's <@player>'s turn (mark)." */
+export function turnLine(player: string, mark?: string): string {
+	return `It's <@${player}>'s turn${mark === undefined ? "" : ` (${mark})`}.`;
+}
+
+/**
+ * Why a game ended, as a result line says it: the reason as stored ("Three in a row"), in
+ * lower case after the colon; a give-up names who gave up when `players` tells who lost.
+ */
+function reasonText(
+	winner: string | undefined,
+	reason: string,
+	players: readonly string[],
+): string {
+	const loser = players.find((p) => p !== winner);
+	if (reason === GAVE_UP_REASON && winner !== undefined && loser)
+		return `<@${loser}> gave up`;
+	return reason.charAt(0).toLowerCase() + reason.slice(1);
+}
+
+/**
+ * "🏆 <@winner> won: three in a row.", or "It's a tie: all spaces filled." with no winner;
+ * the reason is optional. `players` (both players) lets a give-up name who gave up.
+ */
 export function resultLine(
 	winner: string | undefined,
 	reason?: string,
+	players: readonly string[] = [],
 ): string {
-	const result = winner === undefined ? "Tie" : `<@${winner}> won!`;
-	return reason === undefined ? result : `${result} (${reason})`;
+	const result = winner === undefined ? "It's a tie" : `🏆 <@${winner}> won`;
+	return reason === undefined
+		? `${result}.`
+		: `${result}: ${reasonText(winner, reason, players)}.`;
 }
 
-/** "Players: X <@a>, O <@b>", or without marks "Players: <@a>, <@b>". */
-function playersLine(
+/** "X <@a> vs O <@b>", or without marks "<@a> vs <@b>". */
+export function playersLine(
 	players: readonly { id: string; mark?: string }[],
 ): string {
-	return (
-		"Players: " +
-		players
-			.map(
-				(p) =>
-					(p.mark === undefined ? "" : p.mark + " ") + `<@${p.id}>`,
-			)
-			.join(", ")
-	);
-}
-
-/** The result, then the players: the line a finished two-player game shows. */
-export function gameOverLine(
-	winner: string | undefined,
-	reason: string | undefined,
-	players: readonly { id: string; mark?: string }[],
-): string {
-	return `${resultLine(winner, reason)}. ${playersLine(players)}`;
+	return players
+		.map((p) => (p.mark === undefined ? "" : p.mark + " ") + `<@${p.id}>`)
+		.join(" vs ");
 }

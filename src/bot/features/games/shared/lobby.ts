@@ -13,6 +13,7 @@ import {
 	markup,
 	mention,
 	row,
+	slashMention,
 	textBlock,
 	type Button,
 	type Ctx,
@@ -219,8 +220,7 @@ export async function rematch<S>(
 ): Promise<GameUpdate<S>> {
 	const { game, lobby: l, players, pressed } = opts;
 	const by = ctx.user.id;
-	if (!players.includes(by))
-		return refuse("Only the players can start a rematch.");
+	if (!players.includes(by)) return notInGame(players, "start a rematch");
 	const other = players[0] === by ? players[1] : players[0];
 	await game.post(
 		ctx,
@@ -264,6 +264,13 @@ export function overStage<S extends { rematch?: boolean }>(
 /** The answer to a press on a finished game. */
 export const over = <S>(): GameUpdate<S> => refuse("This game is over.");
 
+/** The answer to a press on a lobby that was canceled. */
+export const canceledGame = <S>(): GameUpdate<S> =>
+	refuse(
+		markup`This game was canceled. To start another, use ${slashMention("play")}.`
+			.markdown,
+	);
+
 /** The lobby's and a canceled game's message; undefined once the game has started. */
 export function stageView<S>(
 	l: Lobby<S>,
@@ -300,7 +307,7 @@ export async function stagePress<S>(
 				name,
 			})) ?? unsupported()
 		);
-	if (stage.is === "canceled") return refuse("This game was not started.");
+	if (stage.is === "canceled") return canceledGame();
 	if (stage.is === "over" && name === REMATCH.name)
 		return stage.rematched
 			? over()
@@ -321,8 +328,31 @@ export const finishedRows = <S>(
 	stage.is === "over" && !stage.rematched ? withRematch(rows) : rows;
 
 /**
- * Whose turn it is, for games that say the same as tic tac toe: an answer for someone
- * else, undefined for the player to move.
+ * The answer to a press by someone who isn't playing: who is, and how to start a game of
+ * your own (`what`: what only the players can do).
+ */
+export function notInGame<S>(
+	players: readonly string[],
+	what = "play this game",
+): GameUpdate<S> {
+	const [a, b] = players;
+	const who =
+		a === undefined || b === undefined || a === b
+			? at(a ?? b ?? "")
+			: markup`${at(a)} and ${at(b)}`;
+	return refuse(
+		markup`Only ${who} can ${what}. To start a game of your own, use ${slashMention("play")}.`
+			.markdown,
+	);
+}
+
+/** The answer to a player's press while it's the other player's turn. */
+const notYourTurn = <S>(turn: string): GameUpdate<S> =>
+	refuse(markup`It's ${at(turn)}'s turn. Wait for them to move.`.markdown);
+
+/**
+ * Whose turn it is, for every game with turns: the answer for a player whose turn it
+ * isn't or someone who isn't playing, undefined for the player to move.
  */
 export function turnOf<S>(
 	players: readonly string[],
@@ -330,9 +360,5 @@ export function turnOf<S>(
 	by: string,
 ): GameUpdate<S> | undefined {
 	if (by === turn) return undefined;
-	return refuse(
-		players.includes(by)
-			? "It's not your turn."
-			: "You're not in this game.",
-	);
+	return players.includes(by) ? notYourTurn(turn) : notInGame(players);
 }

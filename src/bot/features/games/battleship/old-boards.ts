@@ -7,6 +7,7 @@ import { element } from "../../../framework";
 import { tileAt, drawGrid, createGrid, range, type Grid } from "../shared/grid";
 import {
 	GAME_USAGE_KEY,
+	GAME_OPENED_BY,
 	buttonNameCodec,
 	refuse,
 	type Game,
@@ -299,6 +300,7 @@ function build(
 export const battleshipOldBoard: Game<BattleshipOldBoardState> = element({
 	kind: OTHER_KINDS.battleshipOldBoard,
 	usageKey: GAME_USAGE_KEY,
+	openedBy: GAME_OPENED_BY,
 	...buttonNameCodec,
 	...declarativeBoard(build),
 });

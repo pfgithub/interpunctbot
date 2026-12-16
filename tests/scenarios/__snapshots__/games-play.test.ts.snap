@@ -44,7 +44,7 @@ exports[`/play and the games' lobby > rock paper scissors: picking joins, a chal
 exports[`/play and the games' lobby > rock paper scissors: picking joins, a challenge and Rematch > rps over 1`] = `
 "inter·punct (edited):
   ### Rock Paper Scissors
-  @bob wins: paper beats rock.
-  @alice picked rock. @bob picked paper.
+  🏆 @bob won: paper beats rock.
+  -# 🪨 @alice vs 📄 @bob
   [Rematch]"
 `;

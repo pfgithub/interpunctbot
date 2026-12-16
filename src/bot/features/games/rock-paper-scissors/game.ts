@@ -30,9 +30,12 @@ import {
 	type Element,
 	type Text,
 } from "../../../framework";
-import type { GameUpdate } from "../shared/game";
+import { GAME_OPENED_BY, type GameUpdate } from "../shared/game";
+import { resultLine } from "../shared/game-over";
 import {
+	canceledGame,
 	canceledView,
+	notInGame,
 	rematch,
 	rematchButton,
 	whoCanCancel,
@@ -151,6 +154,10 @@ export const rockPaperScissorsLobby: Lobby<RockPaperScissorsState> = {
 	}),
 };
 
+/** A finished game's pick: its emoji and who picked it. */
+const picked = (p: Picked): Text =>
+	markup`${CHOICES[p.choice].emoji} ${who(p.id)}`;
+
 /** A player's line: who, and whether they picked (never what). */
 const status = (p: Seated, n: number): Text =>
 	markup`Player ${n}: ${who(p.id)}, ${p.choice ? "has picked" : "has not picked yet"}`;
@@ -168,19 +175,26 @@ function render(state: RockPaperScissorsState) {
 	const title = textBlock(markup`### ${l.title}`);
 	if (game.stage === "over") {
 		const { p1, p2 } = game;
-		const picks = markup`${who(p1.id)} picked ${p1.choice}. ${who(p2.id)} picked ${p2.choice}.`;
+		const picks = markup`-# ${picked(p1)} vs ${picked(p2)}`;
 		const [winner, loser] =
 			CHOICES[p1.choice].beats === p2.choice ? [p1, p2] : [p2, p1];
 		const result =
 			p1.choice === p2.choice
-				? raw("It's a tie.")
-				: markup`${who(winner.id)} wins: ${winner.choice} beats ${loser.choice}.`;
+				? raw(`It's a tie: you both picked ${p1.choice}.`)
+				: raw(
+						resultLine(
+							winner.id,
+							`${CHOICES[winner.choice].label} beats ${loser.choice}`,
+						),
+					);
 		return layout<string>([
 			container({}, [
 				title,
 				textBlock(result),
 				textBlock(picks),
-				...(game.rematchPosted ? [] : [row(rematchButton())]),
+				...(game.rematchPosted
+					? [textBlock(raw("-# A rematch was posted below."))]
+					: [row(rematchButton())]),
 			]),
 		]);
 	}
@@ -229,6 +243,7 @@ const isChoice = (name: string): name is Choice =>
 export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 	element<RockPaperScissorsState, string>({
 		kind: GAME_KINDS.rock_paper_scissors,
+		openedBy: GAME_OPENED_BY,
 		state: STATE,
 		encode: (name) => [name],
 		decode: ([name]) =>
@@ -244,8 +259,7 @@ export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 		): Promise<GameUpdate<RockPaperScissorsState>> {
 			const by = ctx.user.id;
 			const game = stageOf(state);
-			if (game.stage === "canceled")
-				return privately("This game was canceled.");
+			if (game.stage === "canceled") return canceledGame();
 			if (game.stage === "over") {
 				if (name === "rematch" && !game.rematchPosted)
 					return await rematch(ctx, {
@@ -290,7 +304,7 @@ export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 				};
 			}
 			if (game.stage === "playing")
-				return privately("There are already two players in this game.");
+				return notInGame([game.p1.id, game.p2.id]);
 			if (game.invited !== undefined && by !== game.invited)
 				return privately(
 					markup`${who(game.p1.id)} challenged ${who(game.invited)}, so only they can join.`,

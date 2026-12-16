@@ -61,10 +61,11 @@ export type World = {
 	emojis?: string[];
 	messages?: WorldMessage[];
 	/**
-	 * third-party pages the bot may fetch, by "host/path" (without https://): the page's text,
-	 * e.g. a paste on pastebin.com a quote list reads
+	 * what third-party sites the bot asks answer (the fake's `external`), by "host/path?query"
+	 * (a key ending in * matches any URL that starts with the rest); a JSON value is sent as
+	 * application/json, a string as text
 	 */
-	external?: Record<string, string>;
+	external?: { [url: string]: unknown };
 	/**
 	 * steps run before the flow starts, e.g. the owner setting things up with commands; rows
 	 * like the story's where the two sides set it up differently

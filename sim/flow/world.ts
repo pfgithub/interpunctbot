@@ -104,6 +104,17 @@ export function buildWorld(s: Session): void {
 	];
 	for (const c of ordered) addChannel(s, c);
 	for (const e of w.emojis ?? []) s.emojis.set(e, d.addEmoji(g, e));
+	for (const [url, body] of Object.entries(w.external ?? {}))
+		d.external.set(
+			url,
+			typeof body === "string"
+				? { status: 200, contentType: "text/plain", body }
+				: {
+						status: 200,
+						contentType: "application/json",
+						body: JSON.stringify(body),
+					},
+		);
 	for (const m of w.messages ?? [])
 		d.existingMessage(
 			s.channel(m.in),
@@ -111,8 +122,6 @@ export function buildWorld(s: Session): void {
 			s.expand(m.content),
 			m.components ? { components: m.components } : {},
 		);
-	for (const [url, body] of Object.entries(w.external ?? {}))
-		d.external.set(url, { status: 200, body });
 	s.current = {
 		as: users.find((u) => !u.owner)?.name ?? ownerSpec.name,
 		in: channels.find((c) => c.type !== "category")?.name ?? "",

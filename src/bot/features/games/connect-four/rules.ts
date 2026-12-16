@@ -8,8 +8,12 @@ import {
 	setTile,
 	tileAt,
 } from "../shared/grid";
-import { resultLine } from "../shared/game-over";
-import { type BoardRules, type Move, type Player } from "../shared/board-rules";
+import {
+	type BoardRules,
+	type Move,
+	type Player,
+	type Status,
+} from "../shared/board-rules";
 import { emoji } from "../../../framework";
 
 type Color = "r" | "y";
@@ -73,12 +77,12 @@ function landings(state: Connect4): [number, number][] {
 const isFull = (state: Connect4) => landings(state).length === 0;
 
 /** Whose turn it is, or how the game ended. */
-function statusLine(state: Connect4): string {
-	const status = state.status;
-	if (status.s === "winner")
-		return resultLine(status.winner.id, status.reason);
-	if (status.s === "tie") return resultLine(undefined);
-	return `<@${state.players[state.turn].id}>'s turn (${tileset[state.turn]})`;
+function status(state: Connect4): Status {
+	const s = state.status;
+	if (s.s === "winner") return { winner: s.winner.id, reason: s.reason };
+	if (s.s === "tie")
+		return { winner: undefined, reason: "The board is full" };
+	return { turn: state.players[state.turn].id };
 }
 
 export const connectFourRules: BoardRules<Connect4> = {
@@ -128,13 +132,7 @@ export const connectFourRules: BoardRules<Connect4> = {
 		const drawn = drawGrid(state.board, (tile) =>
 			tile.color ? tileset[tile.color] : tileset.empty,
 		);
-		return `
-**Connect 4**
-${statusLine(state)}
-==============
-${tileset.laneHeadings.join("")}
-${drawn}
-==============
-${GOAL}`;
+		return `${tileset.laneHeadings.join("")}\n${drawn}`;
 	},
+	status,
 };

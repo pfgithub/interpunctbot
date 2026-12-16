@@ -1,14 +1,18 @@
 // Infinite tic tac toe: three in a row on an endless board; you play in the 3×3 area around
 // the last move, and your move becomes the centre of the next one.
 
-import { gameOverLine } from "../shared/game-over";
+import { playersLine, resultLine, turnLine } from "../shared/game-over";
+import { boardText } from "../shared/board-view";
 import { GAME_KINDS } from "../shared/kinds";
 import { element } from "../../../framework";
 import { drawGrid, inARow, createGrid, range } from "../shared/grid";
 import { ownGet } from "../../../../lib/safekeys";
 import {
+	GAVE_UP_REASON,
 	GAME_USAGE_KEY,
+	GAME_OPENED_BY,
 	answerPrivately,
+	markOf,
 	buttonNameCodec,
 	refuse,
 	type Game,
@@ -23,6 +27,7 @@ import {
 import {
 	REMATCH,
 	joining,
+	notInGame,
 	over,
 	seatOf,
 	stagePress,
@@ -48,7 +53,8 @@ export type InfiniteTicTacToeState =
 			center: [number, number];
 			turn: Mark;
 			players: { X: string; O: string };
-			over?: { winner: Mark | "Tie"; reason: string };
+			/** `gaveUp`: the other player gave up */
+			over?: { winner: Mark | "Tie"; reason: string; gaveUp?: true };
 			/** a rematch was posted */
 			rematch?: true;
 	  };
@@ -115,17 +121,13 @@ const SHOWN = { X: "❎", O: "🅾️", C: "⬜", none: "⬛" } as const;
 /** The line above the board: whose turn it is, or how the game ended. */
 function heading(state: Playing): string {
 	const { X, O } = state.players;
-	if (!state.over)
-		return `<@${state.players[state.turn]}>'s turn (${state.turn})`;
-	return gameOverLine(
+	if (!state.over) return turnLine(state.players[state.turn], state.turn);
+	return resultLine(
 		state.over.winner === "Tie"
 			? undefined
 			: state.players[state.over.winner],
 		state.over.reason,
-		[
-			{ mark: "X", id: X },
-			{ mark: "O", id: O },
-		],
+		[X, O],
 	);
 }
 
@@ -140,8 +142,21 @@ function build(state: Playing): DeclarativeBoard<InfiniteTicTacToeState> {
 		if (tile) return tile;
 		return Math.abs(x - mid) <= 1 && Math.abs(y - mid) <= 1 ? "C" : "none";
 	});
+	const { X, O } = state.players;
 	return {
-		content: heading(state) + "\n" + drawGrid(shown, (tile) => SHOWN[tile]),
+		content: boardText(
+			{
+				title: infiniteTicTacToeLobby.title,
+				status: heading(state),
+				board: drawGrid(shown, (tile) => SHOWN[tile]),
+				players: playersLine([
+					{ mark: "X", id: X },
+					{ mark: "O", id: O },
+				]),
+				hint: "Press an empty square in the middle to put your mark there. Your mark becomes the middle of the next move.",
+			},
+			stageOf(state),
+		),
 		rows: [
 			...range(-2, 2, (y) =>
 				range(-2, 2, (x): BoardButton<InfiniteTicTacToeState> => {
@@ -149,7 +164,10 @@ function build(state: Playing): DeclarativeBoard<InfiniteTicTacToeState> {
 					return {
 						label: tile ?? "​",
 						style: tile ? MARK_STYLE[tile] : "secondary",
-						disabled: Math.abs(x) === 2 || Math.abs(y) === 2,
+						disabled:
+							Math.abs(x) === 2 ||
+							Math.abs(y) === 2 ||
+							state.over !== undefined,
 						name: buttonName("TILE", x, y),
 						press(ctx) {
 							if (state.over) return over();
@@ -167,6 +185,18 @@ function build(state: Playing): DeclarativeBoard<InfiniteTicTacToeState> {
 					};
 				}),
 			),
+			...(state.over
+				? []
+				: [
+						[
+							{
+								name: "give_up",
+								label: "Give Up",
+								style: "deny",
+								press: (ctx) => giveUp(state, ctx.user.id),
+							} satisfies BoardButton<InfiniteTicTacToeState>,
+						],
+					]),
 			...(state.over && !state.rematch
 				? [
 						[
@@ -182,6 +212,21 @@ function build(state: Playing): DeclarativeBoard<InfiniteTicTacToeState> {
 	};
 }
 
+/** Give Up, by either player at any time: the other one wins. */
+function giveUp(
+	state: Playing,
+	by: string,
+): GameUpdate<InfiniteTicTacToeState> {
+	const mark = markOf(state.players, by);
+	if (!mark) return notInGame([state.players.X, state.players.O]);
+	state.over = {
+		winner: otherMark(mark),
+		reason: GAVE_UP_REASON,
+		gaveUp: true,
+	};
+	return { state };
+}
+
 const playing = declarativeBoard(build);
 /** the lobby's buttons as lobbies posted before the shared lobby named them */
 const OLD_NAMES = new Map([
@@ -193,6 +238,7 @@ const OLD_NAMES = new Map([
 export const infiniteTicTacToe: Game<InfiniteTicTacToeState> = element({
 	kind: GAME_KINDS.infinitetictactoe,
 	usageKey: GAME_USAGE_KEY,
+	openedBy: GAME_OPENED_BY,
 	...buttonNameCodec,
 	render(state) {
 		// stageView draws both

@@ -55,13 +55,13 @@ import {
 } from "./rock-paper-scissors/game";
 import type { Game } from "./shared/game";
 import type { Lobby } from "./shared/lobby";
-import { trivia } from "./trivia/game";
+import { trivia, type TriviaRounds } from "./trivia/game";
 import { ticTacToe, ticTacToeLobby } from "./tic-tac-toe/game";
 
 type Start = { opponent?: string; word?: string };
 
-/** What the games keep while the bot runs: random word's trophies. */
-export type GameState = { trophies: Trophies };
+/** What the games keep while the bot runs: random word's trophies, the trivia questions being answered. */
+export type GameState = { trophies: Trophies; trivia: TriviaRounds };
 
 /** A game as /play offers it. */
 type Entry = {
@@ -167,10 +167,10 @@ const GAMES = {
 	),
 	trivia: {
 		name: "Trivia",
-		about: "A question for the whole channel; answer with a reaction.",
+		about: "A question for the whole channel; press your answer before the time is up.",
 		players: "channel",
 		fun: true,
-		launch: async (ctx) => await trivia(ctx),
+		launch: async (ctx, _, { trivia: rounds }) => await trivia(ctx, rounds),
 	},
 	randomword: {
 		name: "Random Word",
@@ -198,8 +198,22 @@ const GAMES = {
 		about: "A calculator with buttons, just for you.",
 		players: "one",
 		fun: true,
-		launch: async (ctx) =>
-			await posted(ctx, calculator, createCalculator(ctx.user.id)),
+		async launch(ctx) {
+			// a text command can't answer privately: its calculator is posted
+			if (ctx.surface === "text")
+				return await posted(
+					ctx,
+					calculator,
+					createCalculator(ctx.user.id),
+				);
+			const r = await calculator.create(
+				ctx,
+				createCalculator(ctx.user.id),
+				{ visibility: "private" },
+			);
+			countStarted(calculator.kind);
+			return r;
+		},
 	},
 } satisfies { [id in GameName]: Entry } & { [id: string]: Entry };
 

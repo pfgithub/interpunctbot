@@ -45,7 +45,9 @@ describe("collectors with two bot processes", () => {
 			const congrats = await t.discord.waitForBotMessage(channel, {
 				after: start,
 			});
-			expect(congrats.body.content).toMatch(/^<@\d+> typed it first/);
+			expect(congrats.body.content).toMatch(
+				/^🏆 <@\d+> typed \*\*.+\*\* first/,
+			);
 		}
 	});
 });

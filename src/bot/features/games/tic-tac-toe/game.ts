@@ -1,14 +1,15 @@
 // Tic tac toe: two players, three in a row wins.
 
-import { gameOverLine } from "../shared/game-over";
+import { playersLine, resultLine, turnLine } from "../shared/game-over";
+import { boardMessage } from "../shared/board-view";
 import { GAME_KINDS } from "../shared/kinds";
 import { element } from "../../../framework";
 import {
 	type Game,
 	GAVE_UP_REASON,
 	GAME_USAGE_KEY,
+	GAME_OPENED_BY,
 	buttonNameCodec,
-	gameMessage,
 	refuse,
 	type GameUpdate,
 	unsupported,
@@ -18,7 +19,6 @@ import {
 import { inARow } from "../shared/grid";
 import { gameButton, giveUpButton } from "../shared/buttons";
 import {
-	finishedRows,
 	joining,
 	over,
 	seatOf,
@@ -97,22 +97,38 @@ export const ticTacToeLobby: Lobby<TicTacToeState> = {
 export const ticTacToe: Game<TicTacToeState> = element({
 	kind: GAME_KINDS.tictactoe,
 	usageKey: GAME_USAGE_KEY,
+	openedBy: GAME_OPENED_BY,
 	...buttonNameCodec,
 	render(state) {
 		const stage = stageOf(state);
 		// stageView draws both
 		if (state.mode === "joining" || state.mode === "canceled")
 			return stageView(ticTacToeLobby, stage)!;
-		const content = statusLine(state);
+		const playing = state.mode === "playing";
 		const rows = [
 			...state.board.grid.map((row, y) =>
 				row.map((tile, x) =>
-					gameButton(buttonName(TILE, x, y), tile, TILE_STYLE[tile]),
+					gameButton(buttonName(TILE, x, y), tile, TILE_STYLE[tile], {
+						// the board stays, but nobody can play on it once it's over
+						...(!playing && { disabled: true }),
+					}),
 				),
 			),
-			...(state.mode === "playing" ? [[giveUpButton()]] : []),
+			...(playing ? [[giveUpButton()]] : []),
 		];
-		return gameMessage(content, finishedRows(stage, rows));
+		return boardMessage(
+			{
+				title: ticTacToeLobby.title,
+				status: statusLine(state),
+				players: playersLine([
+					{ mark: "X", id: state.players.X },
+					{ mark: "O", id: state.players.O },
+				]),
+				hint: "Press an empty square to put your mark there.",
+			},
+			stage,
+			rows,
+		);
 	},
 	async update(state, name, ctx): Promise<GameUpdate<TicTacToeState>> {
 		const shared = await stagePress(ctx, {
@@ -149,7 +165,7 @@ export const ticTacToe: Game<TicTacToeState> = element({
 		if (tile) {
 			const [tx, ty] = tile;
 			const row = state.board.grid[ty];
-			if (row?.[tx] !== " ") return refuse("That tile is taken.");
+			if (row?.[tx] !== " ") return refuse("That square is taken.");
 			row[tx] = state.player;
 			if (threeInARow(state.board.grid, tx, ty))
 				return {
@@ -177,18 +193,15 @@ export const ticTacToe: Game<TicTacToeState> = element({
 function statusLine(state: Started): string {
 	const { X, O } = state.players;
 	if (state.mode === "playing")
-		return `It's your turn <@${state.players[state.player]}>, You are ${state.player}`;
+		return turnLine(state.players[state.player], state.player);
 	// a finished game stored without how it ended
 	if (!state.win) return "This game is over.";
-	return gameOverLine(
+	return resultLine(
 		state.win.player === "Tie"
 			? undefined
 			: state.players[state.win.player],
 		state.win.reason,
-		[
-			{ mark: "X", id: X },
-			{ mark: "O", id: O },
-		],
+		[X, O],
 	);
 }
 

@@ -100,7 +100,7 @@ describe("/play and the games' lobby", () => {
 			slash: "play",
 			options: { game: "tictactoe", opponent: "alice" },
 		});
-		expect(post()).toContain("It's your turn @alice, You are X");
+		expect(post()).toContain("It's @alice's turn (X).");
 		await step("alice", {
 			slash: "play",
 			options: { game: "rock_paper_scissors", opponent: "alice" },
@@ -129,7 +129,7 @@ describe("/play and the games' lobby", () => {
 		// the finished game has no Rematch any more
 		expect(post(1)).not.toContain("Rematch");
 		await step("alice", { click: "Join" });
-		expect(post()).toContain("It's your turn @bob");
+		expect(post()).toContain("It's @bob's turn (X).");
 	});
 
 	it("rock paper scissors: picking joins, a challenge and Rematch", async () => {

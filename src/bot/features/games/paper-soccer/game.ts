@@ -23,7 +23,14 @@ function rulesText(state: rules.PaperSoccer | undefined): string {
 	);
 	const text = lines.join("\n");
 	if (!state?.over) return text;
-	return `${text}\n\n${resultLine(state.players[state.turn]!.id, state.over.reason)}`;
+	const status = rules.paperSoccerRules.status(state);
+	return "turn" in status
+		? text
+		: `${text}\n\n${resultLine(
+				status.winner,
+				status.reason,
+				state.players.map((p) => p.id),
+			)}`;
 }
 
 export const [paperSoccer, paperSoccerLobby] = boardGame({
@@ -33,31 +40,31 @@ export const [paperSoccer, paperSoccerLobby] = boardGame({
 	goal: "Move the ball one step at a time and get it to your end.",
 	// a game has two players
 	players: (s) => [s.players[0]!.id, s.players[1]!.id],
+	// the first player plays toward the top
+	marks: () => ["⬆️", "⬇️"],
+	hint: () =>
+		"Press an arrow to move the ball along a new line. A point that has a line already gives you another move.",
 	rules: (state) => [rulesText(state), []],
-	board(moves, rendered) {
-		// the rules' render returns the rules and the board
-		if (!moves) return [rendered, [[rulesButton()]]];
+	board(moves) {
+		if (!moves) return [[rulesButton()]];
 		const ts = rules.moveButtons;
 		return [
-			rendered,
 			[
-				[
-					moveButton(moves, ts.aa, "↖"),
-					moveButton(moves, ts.ba, "↑"),
-					moveButton(moves, ts.ca, "↗️"),
-				],
-				[
-					moveButton(moves, ts.ab, "←"),
-					gameButton("none", " ", "secondary", { disabled: true }),
-					moveButton(moves, ts.cb, "→"),
-				],
-				[
-					moveButton(moves, ts.ac, "↙"),
-					moveButton(moves, ts.bc, "↓"),
-					moveButton(moves, ts.cc, "↘"),
-				],
-				[rulesButton(), giveUpButton()],
+				moveButton(moves, ts.aa, "↖"),
+				moveButton(moves, ts.ba, "↑"),
+				moveButton(moves, ts.ca, "↗️"),
 			],
+			[
+				moveButton(moves, ts.ab, "←"),
+				gameButton("none", " ", "secondary", { disabled: true }),
+				moveButton(moves, ts.cb, "→"),
+			],
+			[
+				moveButton(moves, ts.ac, "↙"),
+				moveButton(moves, ts.bc, "↓"),
+				moveButton(moves, ts.cc, "↘"),
+			],
+			[rulesButton(), giveUpButton()],
 		];
 	},
 	giveUp(s, winner) {

@@ -1,15 +1,16 @@
 // The circle game: rows of 1 to 5 circles; players take circles from one row in turn, and
 // whoever takes the last one wins.
 
-import { gameOverLine } from "../shared/game-over";
+import { playersLine, resultLine, turnLine } from "../shared/game-over";
+import { boardMessage } from "../shared/board-view";
 import { GAME_KINDS } from "../shared/kinds";
 import { element } from "../../../framework";
 import {
 	type Game,
 	GAVE_UP_REASON,
 	GAME_USAGE_KEY,
+	GAME_OPENED_BY,
 	buttonNameCodec,
-	gameMessage,
 	type GameUpdate,
 	unsupported,
 	markOf,
@@ -17,7 +18,6 @@ import {
 } from "../shared/game";
 import { gameButton, giveUpButton } from "../shared/buttons";
 import {
-	finishedRows,
 	joining,
 	over,
 	seatOf,
@@ -54,6 +54,8 @@ export type CircleGameState =
 	| { mode: "canceled"; by?: string };
 
 const STYLE = { " ": "secondary", X: "primary", O: "accept" } as const;
+/** The colour each player's taken circles show in (STYLE). */
+const COLOR = { X: "🟦", O: "🟩" } as const;
 
 export const circleGameLobby: Lobby<CircleGameState> = {
 	title: "Circle Game",
@@ -80,6 +82,7 @@ export const circleGameLobby: Lobby<CircleGameState> = {
 export const circleGame: Game<CircleGameState> = element({
 	kind: GAME_KINDS.circlegame,
 	usageKey: GAME_USAGE_KEY,
+	openedBy: GAME_OPENED_BY,
 	...buttonNameCodec,
 	render(state) {
 		const stage = stageOf(state);
@@ -87,13 +90,12 @@ export const circleGame: Game<CircleGameState> = element({
 		if (state.mode === "joining" || state.mode === "canceled")
 			return stageView(circleGameLobby, stage)!;
 		const { X, O } = state.players;
-		const content = state.over
-			? gameOverLine(
-					state.players[state.over.winner],
-					state.over.reason,
-					[{ id: X }, { id: O }],
-				)
-			: `It's your turn <@${state.players[state.player]}>\nTry to be the last player to take a circle.`;
+		const status = state.over
+			? resultLine(state.players[state.over.winner], state.over.reason, [
+					X,
+					O,
+				])
+			: turnLine(state.players[state.player], COLOR[state.player]);
 		const rows = state.lines.map((line, y) => {
 			// a button takes that many circles: the first left untaken counts most
 			const left = line.filter((c) => c === " ").length;
@@ -103,13 +105,28 @@ export const circleGame: Game<CircleGameState> = element({
 						buttonName(TAKE, left - x, y),
 						circle === " " ? "​" + (left - x) : " ",
 						STYLE[circle],
-						{ disabled: circle !== " " },
+						{
+							disabled:
+								circle !== " " || state.over !== undefined,
+						},
 					),
 				),
 				...(y === 0 && !state.over ? [giveUpButton()] : []),
 			];
 		});
-		return gameMessage(content, finishedRows(stage, rows));
+		return boardMessage(
+			{
+				title: circleGameLobby.title,
+				status,
+				players: playersLine([
+					{ mark: COLOR.X, id: X },
+					{ mark: COLOR.O, id: O },
+				]),
+				hint: "Take circles from one row: a button's number is how many it takes. Whoever takes the last circle wins.",
+			},
+			stage,
+			rows,
+		);
 	},
 	async update(state, name, ctx): Promise<GameUpdate<CircleGameState>> {
 		const shared = await stagePress(ctx, {

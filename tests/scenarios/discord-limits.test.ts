@@ -115,8 +115,8 @@ describe("an answer Discord refuses (Invalid Form Body)", () => {
 			t.discord.clickButton(s.msg, s.bob, idNamed(s.msg, "join")),
 		);
 		expect(redraw.type).toBe(7);
-		expect(t.discord.redact(textOf(redraw.data))).toBe(
-			"It's your turn <@<user:alice>>, You are X",
+		expect(t.discord.redact(textOf(redraw.data))).toContain(
+			"It's <@<user:alice>>'s turn (X).",
 		);
 		const moved = await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(
@@ -126,8 +126,8 @@ describe("an answer Discord refuses (Invalid Form Body)", () => {
 			),
 		);
 		expect(moved.type).toBe(7);
-		expect(t.discord.redact(textOf(moved.data))).toBe(
-			"It's your turn <@<user:bob>>, You are O",
+		expect(t.discord.redact(textOf(moved.data))).toContain(
+			"It's <@<user:bob>>'s turn (O).",
 		);
 	});
 

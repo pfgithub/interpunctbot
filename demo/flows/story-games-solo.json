@@ -1,0 +1,129 @@
+{
+	"name": "Story: trivia and the calculator",
+	"description": "Alice asks the channel a trivia question, and Bob and Cara answer. Before, the answers were reactions everyone could see (and copy), changing one meant taking the other off, and the bot needed Add Reactions and Manage Messages. After, the answers are buttons: each pick is answered privately and can be changed until Discord's countdown runs out, and the end shows the right answer, how many picked each and who got it. A calculator from /play is only for the one who asked for it.",
+	"world": {
+		"guild": "Gaming",
+		"botRoleOnTop": true,
+		"channels": [{ "name": "games" }],
+		"users": [
+			{ "name": "alice", "owner": true },
+			{ "name": "bob" },
+			{ "name": "cara" },
+			{ "name": "dan" }
+		],
+		"external": {
+			"opentdb.com/api.php?amount=1&encode=url3986": {
+				"response_code": 0,
+				"results": [
+					{
+						"category": "Science%20%26%20Nature",
+						"type": "multiple",
+						"difficulty": "easy",
+						"question": "Which%20planet%20is%20closest%20to%20the%20Sun%3F",
+						"correct_answer": "Mercury",
+						"incorrect_answers": ["Venus", "Mars", "Earth"]
+					}
+				]
+			}
+		}
+	},
+	"steps": [
+		{
+			"note": "Alice asks a trivia question.",
+			"before": { "as": "alice", "in": "games", "slash": "play trivia" },
+			"after": {
+				"as": "alice",
+				"in": "games",
+				"slash": "play",
+				"options": { "game": "trivia" }
+			}
+		},
+		{
+			"note": "Bob answers Venus.",
+			"before": {
+				"as": "bob",
+				"react": "🇩",
+				"note": "Everyone sees Bob's reaction, and what he picked."
+			},
+			"after": {
+				"as": "bob",
+				"click": "Venus",
+				"note": "Only Bob sees what he picked."
+			}
+		},
+		{
+			"note": "Cara answers Mercury.",
+			"before": { "as": "cara", "react": "🇨" },
+			"after": { "as": "cara", "click": "Mercury" }
+		},
+		{
+			"note": "Bob changes his mind.",
+			"before": {
+				"as": "bob",
+				"react": "🇨",
+				"note": "A second reaction; the bot takes the first one off."
+			},
+			"after": {
+				"as": "bob",
+				"click": "Mercury",
+				"note": "One press: \"You changed your pick to Mercury.\""
+			}
+		},
+		{
+			"note": "The time is up.",
+			"as": "alice",
+			"pause": 21000
+		},
+		{
+			"note": "The question shows the answer and who got it.",
+			"as": "dan",
+			"expect": { "last": { "contains": ["Mercury", "@cara"] } }
+		},
+		{
+			"note": "Bob changed his pick to the right answer.",
+			"before": {
+				"as": "dan",
+				"expect": { "last": { "contains": "**Winners**: @cara\n" } },
+				"note": "The old bot lists only Cara here, and Bob's Venus reaction stays on."
+			},
+			"after": {
+				"as": "dan",
+				"expect": {
+					"last": { "contains": "@cara and @bob got it right" }
+				},
+				"note": "Bob's last pick counts."
+			}
+		},
+		{
+			"note": "Alice wants a calculator.",
+			"before": {
+				"as": "alice",
+				"slash": "play calculator",
+				"note": "Posted in the channel for everyone; only Alice can press it."
+			},
+			"after": {
+				"as": "alice",
+				"slash": "play",
+				"options": { "game": "calculator" },
+				"note": "Only Alice sees it."
+			}
+		},
+		{ "note": "7 × 6 =", "as": "alice", "click": "7" },
+		{ "as": "alice", "click": "×" },
+		{ "as": "alice", "click": "6" },
+		{ "as": "alice", "click": "=" },
+		{
+			"note": "The calculator shows the answer.",
+			"before": {
+				"as": "dan",
+				"expect": { "last": { "contains": "42" } },
+				"note": "Everyone in the channel sees it."
+			},
+			"after": {
+				"as": "alice",
+				"expect": { "last": { "contains": "42" } },
+				"note": "Only Alice sees it."
+			}
+		}
+	]
+}

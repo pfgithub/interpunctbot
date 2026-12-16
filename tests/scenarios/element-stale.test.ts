@@ -227,9 +227,10 @@ describe("a press on an element that can't act", () => {
 		expect((await click(msg, s.bob, join)).type).toBe(7);
 		await t.bot.restart();
 		const r = await click(lobby, s.bob, join);
-		expect(shown(r).split("\n")[0]).toBe(
-			"7 It's your turn <@<user:alice>>, You are X",
-		);
+		expect(shown(r).split("\n").slice(0, 2)).toEqual([
+			"7 ### Tic Tac Toe",
+			"It's <@<user:alice>>'s turn (X).",
+		]);
 		// the redrawn buttons act after the restart
 		const tile = componentsOf(msg).find((c) => c.type === 2)!;
 		expect((await click(msg, s.alice, tile.custom_id!)).type).toBe(7);
@@ -248,9 +249,11 @@ describe("a press on an element that can't act", () => {
 		const old = t.discord.olderRender(
 			t.discord.botMessageWith(s.general, [legacy, odd]),
 		);
-		expect(shown(await click(old, s.bob, legacy)).split("\n")[0]).toBe(
-			"7 It's your turn <@<user:alice>>, You are X",
-		);
+		expect(
+			shown(await click(old, s.bob, legacy))
+				.split("\n")
+				.slice(0, 2),
+		).toEqual(["7 ### Tic Tac Toe", "It's <@<user:alice>>'s turn (X)."]);
 		expect((await click(old, s.bob, odd)).type).toBe(7);
 	});
 });

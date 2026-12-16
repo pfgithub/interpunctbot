@@ -2,6 +2,7 @@
 // wins a trophy, the bot wins when nobody does, and a custom word only from /play.
 
 import { describe, expect, it } from "vitest";
+import { textOf } from "../harness/layout";
 import { useBot } from "../harness/bot";
 import { ROUTES } from "../../sim/fake-discord/route-names";
 import type { FakeChannel, FakeUser } from "../../sim/fake-discord";
@@ -62,7 +63,12 @@ describe("random word", () => {
 	it("posts an image of the word; the first to type it wins", async () => {
 		const s = setup();
 		const { call, word } = await startRandomWord(s);
-		expect(call.body.content).toBe("Quick, type the word!");
+		expect(textOf(call.body).replace(/<t:\d+:R>/, "<t:…:R>"))
+			.toMatchInlineSnapshot(`
+			"### Random Word
+			Quick, type the word in the picture! The first to type it gets a trophy.
+			Time's up <t:…:R>."
+		`);
 		expect(call.body._files.map((f: any) => f.filename)).toEqual([
 			"type.png",
 		]);
@@ -78,10 +84,15 @@ describe("random word", () => {
 			after: mark,
 		});
 		expect(
-			t.discord.redact(congrats.body.content).replace(/\d+ms/, "Nms"),
+			t.discord
+				.redact(congrats.body.content)
+				.replace(word, "<word>")
+				.replace(/in [\d.]+ seconds/, "in N seconds"),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>> typed it first, in Nms, and gets a trophy."`,
+			`"🏆 <@<user:owner>> typed **<word>** first, in N seconds, and gets a trophy."`,
 		);
+		// a reply to the picture
+		expect(congrats.body.message_reference?.message_id).toBeDefined();
 		await t.discord.waitForCall(
 			(c) =>
 				c.route.endsWith("/reactions/:emoji/@me") &&
@@ -102,9 +113,12 @@ describe("random word", () => {
 		const posted = t.discord
 			.callsSince(start, (c) => c.route === ROUTES.postMessage)
 			.map((c) => c.body.content);
-		expect(posted.slice(1, 3)[0]).toBe(word);
-		expect(posted[2]).toMatch(
-			/^Nobody typed it in time, so I get the trophy\.\nMy trophies since I restarted: 🏆+$/,
+		// the picture, then the word and the bot's win in one message
+		expect(posted).toHaveLength(2);
+		expect(posted[1]).toMatch(
+			new RegExp(
+				`^Time's up: the word was \\*\\*${word}\\*\\*\\. Nobody typed it in time, so I get the trophy\\.\\n-# My trophies since I restarted: 🏆+$`,
+			),
 		);
 	});
 

@@ -67,8 +67,8 @@ describe("games retention", () => {
 		const res = await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(msg, s.member, staleButton(OLD)),
 		);
-		expect(res.data.content).toBe(
-			"<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
+		expect(t.discord.redact(res.data.content)).toBe(
+			"<:error:0> These buttons stopped working because nobody used them for 90 days. To get new ones, use </play:<id>>.",
 		);
 	});
 
