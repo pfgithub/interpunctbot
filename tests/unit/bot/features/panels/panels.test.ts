@@ -9,6 +9,7 @@ import {
 	type SavedPanel,
 } from "../../../../../src/bot/features/panels/stored-panel";
 import { roleError } from "../../../../../src/bot/features/panels/buttons";
+import { en } from "../../../../../src/bot/catalogs";
 import { fakeGuildState, testCtx } from "../../../helpers/test-ctx";
 import { guildPayload, role } from "../../../helpers/guild-payload";
 import { asRoleId } from "../../../helpers/ids";
@@ -42,7 +43,7 @@ const roleButton = (roleText: string) => ({
 const ids = (m: ReturnType<typeof panelMessage>) =>
 	"message" in m
 		? m.message.rows!.flat().map((b) => ("customId" in b ? b.customId : b))
-		: m.error;
+		: m.error.markdown;
 
 describe("panelMessage", () => {
 	const ctx = (roles: string[]) =>
@@ -140,20 +141,22 @@ describe("a preview's role button with no role (a saved panel of the old editor)
 
 describe("labelProblem and urlProblem", () => {
 	it("a label of up to 80 characters", () => {
-		expect(labelProblem("x".repeat(80))).toBeUndefined();
-		expect(labelProblem("x".repeat(81))).toBe(
+		expect(labelProblem(en, "x".repeat(80))?.markdown).toBeUndefined();
+		expect(labelProblem(en, "x".repeat(81))?.markdown).toBe(
 			"Label must be at most 80 characters long",
 		);
 	});
 
 	it("an http or https URL of up to 512 characters", () => {
 		const url = "https://example.com/";
-		expect(urlProblem(url + "x".repeat(512 - url.length))).toBeUndefined();
-		expect(urlProblem(url + "x".repeat(513 - url.length))).toBe(
-			"URL must be less than 512 characters",
-		);
-		expect(urlProblem("")).toBe("No URL");
-		expect(urlProblem("ftp://example.com")).toBe(
+		expect(
+			urlProblem(en, url + "x".repeat(512 - url.length))?.markdown,
+		).toBeUndefined();
+		expect(
+			urlProblem(en, url + "x".repeat(513 - url.length))?.markdown,
+		).toBe("URL must be less than 512 characters");
+		expect(urlProblem(en, "")?.markdown).toBe("No URL");
+		expect(urlProblem(en, "ftp://example.com")?.markdown).toBe(
 			"URL must start with `http://` or `https://`",
 		);
 	});

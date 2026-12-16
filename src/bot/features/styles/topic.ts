@@ -5,10 +5,12 @@ import { highestFirst } from "../../../lib/role-order";
 import { everyoneRole, type MessageId } from "../../../lib/snowflake";
 import {
 	funOn,
-	markup,
+	type Catalog,
 	type Ctx,
+	type Localized,
 	type GuildCtx,
 	type InServer,
+	type Plain,
 	type Response,
 	type Text,
 	type View,
@@ -19,14 +21,19 @@ export const samplesRequire: InServer = { ...funOn, guild: true };
 
 /** A topic: its summary in the list, and what posting its samples does. */
 export type Topic = {
-	summary: string;
+	summary: Localized<Plain>;
 	/** posts the samples; the answer is the text command's own reply, if any */
 	post(ctx: GuildCtx): Promise<Response>;
 };
 
 /** The subtext line that says which sample a message is: `-# styles embeds · 2. …`. */
-export function sampleLabel(topic: string, n: number, what: string): Text {
-	return markup`-# styles ${topic} · ${String(n)}. ${what}`;
+export function sampleLabel(
+	t: Catalog,
+	topic: string,
+	n: number,
+	what: Plain,
+): Text {
+	return t.styles.sampleLabel(topic, n, what);
 }
 
 /** Posts a sample in the command's channel (not a reply: no mention before it). */

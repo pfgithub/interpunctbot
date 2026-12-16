@@ -24,6 +24,7 @@ import * as d from "discord-api-types/v10";
 import { wireEmbeds, type Embed } from "./embed";
 import type { ModalItem } from "./modal";
 import { Text, toText } from "./markup";
+import type { PlainLike, TextLike } from "./i18n";
 import { truncate } from "../../lib/text";
 import { optional } from "../../lib/optional";
 
@@ -35,7 +36,7 @@ export type Action<M> = [M] extends [never]
 
 export type Button<M> = {
 	type: "button";
-	label?: string;
+	label?: PlainLike;
 	/** a unicode emoji, a custom one as `<:name:id>`, or a custom one's bare id */
 	emoji?: string;
 	disabled?: boolean;
@@ -48,9 +49,9 @@ export type Button<M> = {
 
 export type SelectOption = {
 	/** at most 100 characters, as `value` and `description` */
-	label: string;
+	label: PlainLike;
 	value: string;
-	description?: string;
+	description?: PlainLike;
 	emoji?: string;
 	/** chosen when the menu is shown */
 	default?: boolean;
@@ -58,7 +59,7 @@ export type SelectOption = {
 
 type SelectCommon = {
 	/** at most 150 characters */
-	placeholder?: string;
+	placeholder?: PlainLike;
 	/** how many may be chosen (Discord's default: 1 and 1; at most 25) */
 	min?: number;
 	max?: number;
@@ -103,16 +104,16 @@ export type Upload = {
 	data: Uint8Array;
 	contentType?: string;
 	/** alt text */
-	description?: string;
+	description?: PlainLike;
 	spoiler?: boolean;
 };
 
 /** A poll (not editable once sent). */
 export type Poll = {
 	/** at most 300 characters */
-	question: string;
+	question: PlainLike;
 	/** up to 10; each text at most 55 characters, emoji unicode or `<:name:id>` */
-	answers: { text: string; emoji?: string }[];
+	answers: { text: PlainLike; emoji?: string }[];
 	/** how long it's open (Discord's default: 24) */
 	hours?: number;
 	multiselect?: boolean;
@@ -145,7 +146,7 @@ export type LegacyMessage<M = never> = {
 };
 
 export function message(
-	text: string | Text | undefined,
+	text: TextLike | undefined,
 	rows?: Row<never>[],
 ): LegacyMessage {
 	return { text: text === undefined ? undefined : toText(text), rows };
@@ -203,7 +204,7 @@ export function channelSelect<M = never>(
  * appended to its message or route parts; everything is on ctx.input.
  */
 export type Modal<M = never> = {
-	title: string;
+	title: PlainLike;
 	/**
 	 * default true: when the submit is answered with an error or a warning and changes
 	 * nothing, what was typed is kept and the answer gets a "Keep editing" button that

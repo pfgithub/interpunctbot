@@ -1,0 +1,114 @@
+{
+	"name": "Story: autodelete stops deleting in a channel",
+	"description": "#clips clears itself after a minute. A moderator tidies #clips' permissions and takes Manage Messages away from inter·punct by mistake, so messages pile up. The admin wants to see why and fix it. inter·punct pauses a rule in a channel after five minutes of refused deletes: run the demo with --timer-scale 300 to see the pause; without it, the card shows the missing permission.",
+	"world": {
+		"guild": "Demo server",
+		"roles": [{ "name": "Admin", "permissions": ["Administrator"] }],
+		"channels": [{ "name": "general" }, { "name": "clips" }],
+		"users": [
+			{ "name": "owner", "owner": true },
+			{ "name": "admin", "roles": ["Admin"] },
+			{ "name": "member" }
+		],
+		"setup": [
+			{
+				"note": "#clips clears itself after a minute.",
+				"before": {
+					"as": "admin",
+					"in": "general",
+					"slash": "autodelete add channel",
+					"options": { "channel": "clips", "time": "1m" }
+				},
+				"after": [
+					{ "as": "admin", "in": "general", "slash": "autodelete" },
+					{ "click": "Add a rule" },
+					{ "select": ["clips"], "placeholder": "Every channel" },
+					{ "click": "Add the rule" }
+				]
+			}
+		]
+	},
+	"steps": [
+		{
+			"note": "A moderator tidies #clips' permissions and takes Manage Messages from inter·punct.",
+			"as": "owner",
+			"in": "clips",
+			"editPermissions": {
+				"channel": "clips",
+				"overwrites": [{ "for": "@bot", "deny": ["ManageMessages"] }]
+			}
+		},
+		{
+			"note": "Members keep posting. inter·punct can't delete their messages.",
+			"as": "member",
+			"in": "clips",
+			"send": "first clip"
+		},
+		{ "send": "second clip" },
+		{ "send": "third clip" },
+		{ "pause": 1500 },
+		{ "send": "fourth clip" },
+		{ "send": "fifth clip" },
+		{ "send": "sixth clip" },
+		{
+			"note": "The admin checks why #clips isn't clearing.",
+			"before": {
+				"as": "admin",
+				"in": "general",
+				"slash": "autodelete list",
+				"note": "Posted for everyone. Until the rule pauses, nothing says it can't delete; once paused, a line says inter·punct needs Manage Messages."
+			},
+			"after": [
+				{
+					"as": "admin",
+					"in": "general",
+					"slash": "settings",
+					"note": "Autodelete's line says a rule is paused, once it is."
+				},
+				{
+					"as": "admin",
+					"in": "general",
+					"slash": "autodelete",
+					"note": "The rule's card is orange: it can't delete in #clips (or is paused there), and what to give inter·punct."
+				},
+				{
+					"expect": {
+						"last": {
+							"from": "bot",
+							"contains": ["#clips", "**Manage Messages**"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "The admin gives inter·punct Manage Messages in #clips again.",
+			"as": "admin",
+			"in": "clips",
+			"editPermissions": { "channel": "clips", "overwrites": [] }
+		},
+		{
+			"note": "The next message starts the rule again, if it was paused.",
+			"as": "member",
+			"in": "clips",
+			"send": "seventh clip"
+		},
+		{
+			"note": "The card is green again.",
+			"before": {
+				"nothing": "The list had nothing to take back."
+			},
+			"after": [
+				{ "as": "admin", "in": "general", "slash": "autodelete" },
+				{
+					"expect": {
+						"last": {
+							"from": "bot",
+							"contains": "#clips · after 1 minute"
+						}
+					}
+				}
+			]
+		}
+	]
+}

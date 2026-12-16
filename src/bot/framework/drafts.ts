@@ -4,6 +4,7 @@
 import { SECOND } from "../../lib/time-units";
 import { durationFromText } from "./duration";
 import { warning } from "./response";
+import type { Catalog, PlainLike } from "./i18n";
 
 /** The panel with the draft changed. */
 export const withDraft = <S extends { draft?: D }, D>(
@@ -13,8 +14,8 @@ export const withDraft = <S extends { draft?: D }, D>(
 ) => ({ state: { ...state, draft: { ...d, ...next } } });
 
 /** The answer when the item a press was for is gone (deleted in another panel). */
-export const deletedAlready = (what: string) =>
-	warning(`That ${what} was deleted already.`);
+export const deletedAlready = (t: Catalog, what: PlainLike) =>
+	warning(t.framework.drafts.deletedAlready(what));
 
 /** The time menu's value that opens the form. */
 export const CUSTOM_TIME = "custom";
@@ -29,9 +30,9 @@ export const timesWith = (
 		: [...times, current].sort((a, b) => a - b);
 
 /** The menu's last option, which opens the form; `example` is a time as typed. */
-export const customTimeOption = (example: string) => ({
-	label: "Custom…",
-	description: `Type a time, like ${example}`,
+export const customTimeOption = (t: Catalog, example: PlainLike) => ({
+	label: t.framework.drafts.customTime,
+	description: t.framework.drafts.customTimeHint(example),
 	value: CUSTOM_TIME,
 });
 

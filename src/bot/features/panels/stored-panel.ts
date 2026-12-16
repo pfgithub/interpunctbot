@@ -14,9 +14,13 @@ import {
 	docsUrl,
 	canManageRole,
 	denial,
-	raw,
+	mention,
+	userMarkdown,
+	userPlain,
 	type Button,
+	type Catalog,
 	type Ctx,
+	type Text,
 	type LegacyMessage,
 	inertButton,
 } from "../../framework";
@@ -74,29 +78,26 @@ export const MAX_LABEL = 80;
 export const MAX_URL = 512;
 
 /** What's wrong with a link button's URL; undefined if nothing. */
-export function urlProblem(url: string): string | undefined {
-	if (!url) return "No URL";
-	if (url.length > MAX_URL)
-		return `URL must be less than ${MAX_URL} characters`;
+export function urlProblem(t: Catalog, url: string): Text | undefined {
+	const p = t.panels.problems;
+	if (!url) return p.noUrl;
+	if (url.length > MAX_URL) return p.urlTooLong(MAX_URL);
 	let parsed: URL;
 	try {
 		parsed = new URL(url);
 	} catch (e) {
-		return (
-			"Invalid URL. URL must start with `http://` or `https://`. " +
-			String(e)
-		);
+		return p.invalidUrl(String(e));
 	}
 	if (parsed.protocol !== "http:" && parsed.protocol !== "https:")
-		return "URL must start with `http://` or `https://`";
+		return p.notHttp;
 	return undefined;
 }
 
 /** What's wrong with a button's label; undefined if nothing. */
-export function labelProblem(label: string): string | undefined {
+export function labelProblem(t: Catalog, label: string): Text | undefined {
 	return label.length <= MAX_LABEL
 		? undefined
-		: `Label must be at most ${MAX_LABEL} characters long`;
+		: t.panels.problems.labelTooLong(MAX_LABEL);
 }
 
 /** Why the ctx's user (the sender) can't send a button giving this role here. */
@@ -130,12 +131,12 @@ export function panelMessage(
 	ctx: Ctx,
 	panel: SavedPanel,
 	mode: "send",
-): { message: LegacyMessage } | { error: string };
+): { message: LegacyMessage } | { error: Text };
 export function panelMessage(
 	ctx: Ctx,
 	panel: SavedPanel,
 	mode: "send" | "preview",
-): { message: LegacyMessage } | { error: string } {
+): { message: LegacyMessage } | { error: Text } {
 	const rows: Button<never>[][] = [];
 	for (const row of panel.rows) {
 		const out: Button<never>[] = [];
@@ -148,12 +149,21 @@ export function panelMessage(
 			if (problem && action.kind === "role" && mode === "send")
 				return {
 					error: roleProblemText(
+						ctx.t,
 						problem,
-						`<@&${action.role_id}> (@${action.role_name})`,
+						ctx.t.panels.buttons.roleNamed(
+							// as the role was stored ("undefined" for a button with none)
+							mention({
+								role: String(action.role_id),
+								ping: false,
+							}),
+							userMarkdown(String(action.role_name)),
+						),
 					),
 				};
 			out.push(
 				panelButton(
+					ctx.guildT,
 					btn,
 					ctx.user.id,
 					problem && {
@@ -167,7 +177,8 @@ export function panelMessage(
 		rows.push(out);
 	}
 	return {
-		message: { text: raw(panel.content || "​"), embeds: [], rows },
+		// the panel's text as its maker wrote it
+		message: { text: userMarkdown(panel.content || "​"), embeds: [], rows },
 	};
 }
 
@@ -176,6 +187,7 @@ export function panelMessage(
  * why its role can't be given (a preview's button then says so), and the role if it has one
  */
 function panelButton(
+	t: Catalog,
 	btn: PanelButton,
 	sender: string,
 	problem: { problem: RoleProblem; role: RoleId | undefined } | undefined,
@@ -183,18 +195,18 @@ function panelButton(
 	const action = btn.action;
 	const common = {
 		type: "button" as const,
-		label: btn.label || "​",
+		label: userPlain(btn.label || "​"),
 		disabled: !!btn.disabled,
 		...(btn.emoji ? { emoji: btn.emoji } : {}),
 	};
 	if (action.kind === "link") {
-		const bad = urlProblem(action.url ?? "");
+		const bad = urlProblem(t, action.url ?? "");
 		return {
 			...common,
 			url: bad
 				? docsUrl("/invalid-url.html") +
 					"?reason=" +
-					encodeURIComponent(bad)
+					encodeURIComponent(bad.markdown)
 				: action.url!,
 		};
 	}

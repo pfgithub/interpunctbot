@@ -9,15 +9,19 @@
 //
 // Giving a rank is in give.ts (Apps → interpunct on the member's message) and reactions.ts.
 
-import { humanList, plural } from "../../../lib/text";
 import { openSettings } from "../settings";
-import { durationFormat } from "../../../lib/duration-format";
 import { isPrototypeKey } from "../../../lib/safekeys";
 import {
+	userMarkdown,
+	code,
+	joinText,
+	Text,
+	userPlain,
+	type Catalog,
+	type Plain,
 	bareName,
 	NONE,
 	serverEmojis,
-	inlineCode,
 	areaHeading,
 	settingsBackRow,
 	type SettingsArea,
@@ -34,7 +38,6 @@ import {
 	layout,
 	manageServer,
 	modal,
-	raw,
 	reply,
 	type Response,
 	roleSelect,
@@ -58,8 +61,10 @@ import {
 	rankRoleIds,
 	ranksOf,
 	removeRank,
-	roleMentions,
+	roleList,
+	roleMention,
 	saveRank,
+	textList,
 	withAlsoGiven,
 	type Rank,
 } from "./ranks";
@@ -141,22 +146,28 @@ type Msg =
 
 const TIMES = [5, 10, 15, 20, 30, 60].map((m) => m * MINUTE);
 
-/** A custom emoji by its id, with its name where the panel has it. */
+/**
+ * A custom emoji by its id, with its name where the panel has it (else a stand-in name,
+ * which Discord doesn't show).
+ */
 const emojiText = (id: string, emojis: readonly Emoji[] = []) =>
-	customEmojiMarkup(emojis.find((e) => e.id === id) ?? { id, name: "emoji" });
-const under = (ms: number) => `under ${durationFormat(ms)}`;
+	userMarkdown(
+		customEmojiMarkup(
+			emojis.find((e) => e.id === id) ?? { id, name: "emoji" },
+		),
+	);
+const under = (t: Catalog, ms: number) =>
+	t.quickrank.panel.under(t.framework.format.duration(ms));
 
 /** What can't work about a rank: inter·punct can't give its role, or a role it gives. */
-function rankProblem(ctx: GuildCtx, r: Rank): string | undefined {
+function rankProblem(ctx: GuildCtx, r: Rank): Text | undefined {
 	const guildId = ctx.guild.id;
+	const t = ctx.t.quickrank.panel;
 	for (const id of [r.role, ...r.gives]) {
-		if (!ctx.guilds.role(guildId, id))
-			return "⚠️ One of its roles was deleted: Edit it to choose another.";
+		if (!ctx.guilds.role(guildId, id)) return t.roleDeleted;
 		const can = canManageRole(ctx, id, "bot");
-		if (can === "permission")
-			return "⚠️ I need the **Manage Roles** permission to give ranks. Give it to my role in Server Settings → Roles.";
-		if (can === "position")
-			return `⚠️ I can't give <@&${id}>: it isn't below my highest role. Drag my role above it in Server Settings → Roles.`;
+		if (can === "permission") return t.botNeedsManageRoles;
+		if (can === "position") return t.botCantGive(roleMention(id));
 	}
 	return undefined;
 }
@@ -164,61 +175,48 @@ function rankProblem(ctx: GuildCtx, r: Rank): string | undefined {
 // ---------------------------------------------------------------- the list
 
 function card(ctx: GuildCtx, r: Rank, emojis: readonly Emoji[]) {
+	const t = ctx.t.quickrank.panel;
 	const ways = [
 		...(r.emoji ? [emojiText(r.emoji, emojis)] : []),
-		...r.names.map(inlineCode),
-		...(r.time !== undefined ? [under(r.time)] : []),
+		...r.names.map((n) => code(n)),
+		...(r.time !== undefined ? [under(ctx.t, r.time)] : []),
 	];
 	const lines = [
-		`<@&${r.role}>${ways.length ? " · " + ways.join(" · ") : ""}`,
-		...(r.gives.length
-			? [`-# Also gives ${humanList(roleMentions(r.gives), "and")}`]
-			: []),
+		t.card(roleMention(r.role), ways),
+		...(r.gives.length ? [t.cardGives(roleList(ctx.t, r.gives))] : []),
 	];
 	const trouble = rankProblem(ctx, r);
 	return [
 		section<Msg>(
-			[raw(lines.join("\n"))],
-			button({ label: "Edit", on: { t: "edit", role: r.role } }),
+			[joinText(lines, "\n")],
+			button({ label: t.edit, on: { t: "edit", role: r.role } }),
 		),
-		...(trouble ? [textBlock(raw(trouble))] : []),
+		...(trouble ? [textBlock(trouble)] : []),
 	];
 }
 
 function renderList(state: State, ctx: GuildCtx) {
+	const t = ctx.t.quickrank.panel;
 	const n = state.ranks.length;
 	const broken = state.ranks.some((r) => rankProblem(ctx, r));
 	return layout<Msg>([
-		settingsBackRow<Msg>({ t: "settings" }),
+		settingsBackRow<Msg>(ctx.t, { t: "settings" }),
 		container<Msg>(
 			{ accent: broken ? ACCENT.warning : n ? ACCENT.on : undefined },
 			[
-				areaHeading(
-					quickrankArea,
-					n ? `${n} ${plural(n, "rank")}` : "No ranks yet",
-				),
+				areaHeading(ctx.t, quickrankArea, t.count(n)),
 				...(n
 					? state.ranks.flatMap((r) =>
 							card(ctx, r, state.emojis ?? []),
 						)
-					: [
-							textBlock(
-								raw(
-									"A rank is a role your moderators give in two clicks, like a speedrun time or a verified tag. It can give other roles with it.",
-								),
-							),
-						]),
+					: [textBlock(t.empty)]),
 			],
 		),
 		container<Msg>({}, [
-			textBlock(
-				raw(
-					"**Who can give ranks**\n-# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:",
-				),
-			),
+			textBlock(t.whoCanRank),
 			row<Msg>(
 				roleSelect<Msg>({
-					placeholder: "Only members with Manage Roles",
+					placeholder: t.onlyManageRoles,
 					min: 0,
 					max: 1,
 					defaults: state.managerRole ? [state.managerRole] : [],
@@ -226,29 +224,21 @@ function renderList(state: State, ctx: GuildCtx) {
 				}),
 			),
 			separator(),
-			textBlock(
-				raw(
-					"-# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or `/rank`.",
-				),
-			),
+			textBlock(t.howToGive),
 		]),
 		row<Msg>(
 			button({
-				label: "Add a rank",
+				label: t.addRank,
 				emoji: "➕",
 				style: "primary",
 				on: { t: "new" },
 			}),
 		),
 		container<Msg>({}, [
-			textBlock(
-				raw(
-					"**Add many ranks at once**\n-# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.",
-				),
-			),
+			textBlock(t.addMany),
 			row<Msg>(
 				roleSelect<Msg>({
-					placeholder: "Choose roles",
+					placeholder: t.chooseRoles,
 					min: 1,
 					max: 25,
 					on: { t: "many" },
@@ -261,43 +251,47 @@ function renderList(state: State, ctx: GuildCtx) {
 // ---------------------------------------------------------------- the rank page
 
 /** The rank as a sentence: what it gives and every way to give it. */
-function sentence(d: Draft, emojis: readonly Emoji[]): string {
-	if (!d.role) return "Choose the role this rank gives.";
+function sentence(t: Catalog, d: Draft, emojis: readonly Emoji[]): Text {
+	const said = t.quickrank.panel;
+	if (!d.role) return said.chooseRole;
+	const role = roleMention(d.role);
 	const gives = d.gives.length
-		? `<@&${d.role}>, and with it ${humanList(roleMentions(d.gives), "and")}`
-		: `<@&${d.role}>`;
+		? said.givesWith(role, roleList(t, d.gives))
+		: role;
 	const ways = [
-		"from the member's message (**Apps** → **interpunct**)",
-		...(d.emoji ? [`by reacting with ${emojiText(d.emoji, emojis)}`] : []),
+		said.fromMessage,
+		...(d.emoji ? [said.byReacting(emojiText(d.emoji, emojis))] : []),
 		...(d.names.length
 			? [
-					`with \`/rank\` and ${humanList(d.names.map(inlineCode), "and")}`,
+					said.withRank(
+						textList(
+							t,
+							d.names.map((n) => code(n)),
+						),
+					),
 				]
 			: []),
-		...(d.time !== undefined ? [`for a time ${under(d.time)}`] : []),
+		...(d.time !== undefined ? [said.forTime(under(t, d.time))] : []),
 	];
-	return `This rank gives ${gives}.\nModerators give it ${humanList(ways, "and")}.`;
+	return said.sentence(gives, textList(t, ways));
 }
 
 /** The rank's role, and the roles it also gives. */
-function roleParts(d: Draft) {
+function roleParts(t: Catalog, d: Draft) {
+	const said = t.quickrank.panel;
 	return [
-		textBlock(raw("**Role**\n-# The role this rank gives.")),
+		textBlock(said.roleHeading),
 		row<Msg>(
 			roleSelect<Msg>({
-				placeholder: "Choose a role",
+				placeholder: said.chooseARole,
 				defaults: d.role ? [d.role] : [],
 				on: { t: "set", part: "role", values: [] },
 			}),
 		),
-		textBlock(
-			raw(
-				"**Also gives**\n-# Lower ranks that come with it: SUB-10 also gives SUB-15 and SUB-20.",
-			),
-		),
+		textBlock(said.alsoGivesHeading),
 		row<Msg>(
 			roleSelect<Msg>({
-				placeholder: "Nothing else",
+				placeholder: said.nothingElse,
 				min: 0,
 				max: 10,
 				defaults: d.gives,
@@ -308,27 +302,22 @@ function roleParts(d: Draft) {
 }
 
 /** The rank's emoji: a menu of the server's own emojis. */
-function emojiPart(d: Draft, emojis: readonly Emoji[]) {
+function emojiPart(t: Catalog, d: Draft, emojis: readonly Emoji[]) {
+	const said = t.quickrank.panel;
 	return [
-		textBlock(
-			raw(
-				"**Emoji**\n-# React with it on a member's message, then click ✅.",
-			),
-		),
+		textBlock(said.emojiHeading),
 		row<Msg>(
 			select<Msg>({
-				placeholder: emojis.length
-					? "No emoji"
-					: "This server has no custom emojis",
+				placeholder: emojis.length ? said.noEmoji : said.noServerEmojis,
 				disabled: !emojis.length,
 				options: [
 					{
-						label: "No emoji",
+						label: said.noEmoji,
 						value: NONE,
 						default: d.emoji === undefined,
 					},
 					...emojis.map((e) => ({
-						label: `:${e.name}:`,
+						label: userPlain(`:${e.name}:`),
 						value: e.id,
 						emoji: e.id,
 						default: e.id === d.emoji,
@@ -341,29 +330,28 @@ function emojiPart(d: Draft, emojis: readonly Emoji[]) {
 }
 
 /** The rank's time: a menu, or Custom… to type one. */
-function timePart(d: Draft) {
+function timePart(t: Catalog, d: Draft) {
+	const said = t.quickrank.panel;
 	const times = timesWith(TIMES, d.time);
 	return [
-		textBlock(
-			raw(
-				"**Time**\n-# For timed ranks: a time under this gives the rank.",
-			),
-		),
+		textBlock(said.timeHeading),
 		row<Msg>(
 			select<Msg>({
-				placeholder: "No time",
+				placeholder: said.noTime,
 				options: [
 					{
-						label: "No time",
+						label: said.noTime,
 						value: NONE,
 						default: d.time === undefined,
 					},
-					...times.map((t) => ({
-						label: `Under ${durationFormat(t)}`,
-						value: String(t),
-						default: t === d.time,
+					...times.map((ms) => ({
+						label: said.underOption(
+							t.framework.format.duration(ms),
+						),
+						value: String(ms),
+						default: ms === d.time,
 					})),
-					customTimeOption("7m 30s"),
+					customTimeOption(t, said.customExample),
 				],
 				on: { t: "set", part: "time", values: [] },
 			}),
@@ -372,40 +360,35 @@ function timePart(d: Draft) {
 }
 
 function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
+	const said = ctx.t.quickrank.panel;
 	const changes = editing(d);
 	const emojis = state.emojis ?? [];
 	const trouble = d.role ? rankProblem(ctx, d) : undefined;
 	return layout<Msg>([
 		row<Msg>(
-			button({ label: "‹ Cancel", on: { t: "cancel" } }),
+			button({ label: said.cancel, on: { t: "cancel" } }),
 			...(changes === undefined
 				? []
 				: [
 						button<Msg>({
-							label: "Delete this rank",
+							label: said.deleteRank,
 							style: "danger",
 							on: { t: "delete", role: changes },
 						}),
 					]),
 		),
 		textBlock(
-			raw(
-				changes === undefined
-					? "## New rank"
-					: `## Change <@&${changes}>`,
-			),
+			changes === undefined
+				? said.newRank
+				: said.changeRank(roleMention(changes)),
 		),
 		container<Msg>({}, [
-			...roleParts(d),
-			...emojiPart(d, emojis),
-			...timePart(d),
+			...roleParts(ctx.t, d),
+			...emojiPart(ctx.t, d, emojis),
+			...timePart(ctx.t, d),
 			section<Msg>(
-				[
-					raw(
-						`**Names** · ${d.names.length ? d.names.map(inlineCode).join(", ") : "none"}\n-# Typed after \`/rank\`, like \`/rank @member sub-10\`.`,
-					),
-				],
-				button({ label: "Change", on: { t: "names" } }),
+				[said.names(d.names.map((n) => code(n)))],
+				button({ label: said.change, on: { t: "names" } }),
 			),
 		]),
 		container<Msg>(
@@ -417,13 +400,14 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 						: undefined,
 			},
 			[
-				textBlock(raw(sentence(d, emojis))),
-				...(trouble ? [textBlock(raw(trouble))] : []),
+				textBlock(sentence(ctx.t, d, emojis)),
+				...(trouble ? [textBlock(trouble)] : []),
 			],
 		),
 		row<Msg>(
 			button({
-				label: changes === undefined ? "Add the rank" : "Save changes",
+				label:
+					changes === undefined ? said.addTheRank : said.saveChanges,
 				style: "success",
 				disabled: !d.role,
 				on: { t: "save" },
@@ -439,19 +423,19 @@ function render(state: State, ctx: GuildCtx) {
 
 // ---------------------------------------------------------------- forms
 
-function namesForm(d: Draft) {
+function namesForm(t: Catalog, d: Draft) {
+	const form = t.quickrank.panel.namesForm;
 	return modal<Msg>({
-		title: "Rank names",
+		title: form.title,
 		keepDraft: false,
 		items: [
 			labelled({
-				label: "Names",
-				description:
-					"One per line, typed after /rank. Upper and lower case don't matter.",
+				label: form.label,
+				description: form.description,
 				key: "names",
 				input: textInput({
 					style: "paragraph",
-					placeholder: "sub-10\nsub 10",
+					placeholder: form.placeholder,
 					required: false,
 					maxLength: 500,
 					value: d.names.join("\n"),
@@ -462,20 +446,21 @@ function namesForm(d: Draft) {
 	});
 }
 
-function customForm(d: Draft) {
+function customForm(t: Catalog, d: Draft) {
+	const form = t.quickrank.panel.timeForm;
 	return modal<Msg>({
-		title: "Time",
+		title: form.title,
 		keepDraft: false,
 		items: [
 			labelled({
-				label: "Under",
-				description: "Like 7m 30s or 1h.",
+				label: form.label,
+				description: form.description,
 				key: "time",
 				input: textInput({
 					maxLength: 50,
 					...(d.time === undefined
 						? {}
-						: { value: durationFormat(d.time) }),
+						: { value: t.framework.format.duration(d.time) }),
 				}),
 			}),
 		],
@@ -500,17 +485,15 @@ async function loadPanelState(
 }
 
 /** Why the presser can't make `id` a rank, or a role a rank gives; undefined if they can. */
-function whyNotRankable(ctx: GuildCtx, id: RoleId): string | undefined {
+function whyNotRankable(ctx: GuildCtx, id: RoleId): Text | undefined {
 	const guildId = ctx.guild.id;
+	const said = ctx.t.quickrank.panel;
 	const role = ctx.guilds.role(guildId, id);
-	if (id === everyoneRole(guildId)) return "@everyone can't be a rank.";
-	if (role?.managed)
-		return `<@&${id}> belongs to an integration (like a bot's own role or the Server Booster role), so nobody can give it.`;
+	if (id === everyoneRole(guildId)) return said.everyone;
+	if (role?.managed) return said.managed(roleMention(id));
 	const can = canManageRole(ctx, id, "runner");
-	if (can === "permission")
-		return "You need the **Manage Roles** permission to set up ranks.";
-	if (can === "position")
-		return `You can't give <@&${id}>: it isn't below your highest role.`;
+	if (can === "permission") return said.youNeedManageRoles;
+	if (can === "position") return said.aboveYours(roleMention(id));
 	return undefined;
 }
 
@@ -555,23 +538,20 @@ async function addMany(ctx: GuildCtx, state: State, ids: RoleId[]) {
 			if (!named && !emoji) unnamed.push(id);
 		}
 	});
+	const said = ctx.t.quickrank.panel;
 	const notes = [
 		...(skipped.length
-			? [
-					`${humanList(roleMentions(skipped), "and")} ${skipped.length === 1 ? "is a rank" : "are ranks"} already.`,
-				]
+			? [said.ranksAlready(skipped.length, roleList(ctx.t, skipped))]
 			: []),
 		...(unnamed.length
-			? [
-					`${humanList(roleMentions(unnamed), "and")}: another rank has that name, so add ${unnamed.length === 1 ? "it" : "them"} with **Add a rank**.`,
-				]
+			? [said.nameTaken(unnamed.length, roleList(ctx.t, unnamed))]
 			: []),
 	];
 	return {
 		state: await loadPanelState(ctx),
 		...(notes.length
 			? {
-					response: reply(raw(notes.join("\n")), {
+					response: reply(joinText(notes, "\n"), {
 						visibility: "private",
 					}),
 				}
@@ -612,7 +592,7 @@ function setPart(
 			if (role !== editing(d) && state.ranks.some((r) => r.role === role))
 				return {
 					response: warning(
-						`<@&${role}> is a rank already: Cancel, then Edit it.`,
+						ctx.t.quickrank.panel.rankAlready(roleMention(role)),
 					),
 				};
 			return withDraft(state, d, {
@@ -640,13 +620,16 @@ function setPart(
 			if (taken)
 				return {
 					response: warning(
-						`${emojiText(id, state.emojis)} gives <@&${taken.role}> already: choose another emoji.`,
+						ctx.t.quickrank.panel.emojiTaken(
+							emojiText(id, state.emojis),
+							roleMention(taken.role),
+						),
 					),
 				};
 			return withDraft(state, d, { emoji: id });
 		}
 		case "time": {
-			if (v[0] === CUSTOM_TIME) return { modal: customForm(d) };
+			if (v[0] === CUSTOM_TIME) return { modal: customForm(ctx.t, d) };
 			if (!v[0] || v[0] === NONE)
 				return withDraft(state, d, { time: undefined });
 			const ms = pickedTime(v[0]);
@@ -658,7 +641,7 @@ function setPart(
 /** The names form: opens it, then checks and sets the names typed. */
 function setNames(ctx: GuildCtx, state: State, d: Draft): Update<State, Msg> {
 	// the Change button opens the form; the form's answer comes back here
-	if (!ctx.input?.fields.has("names")) return { modal: namesForm(d) };
+	if (!ctx.input?.fields.has("names")) return { modal: namesForm(ctx.t, d) };
 	const names = [
 		...new Set(
 			ctx.input
@@ -671,17 +654,13 @@ function setNames(ctx: GuildCtx, state: State, d: Draft): Update<State, Msg> {
 	const bad = names.find((n) => n.includes(","));
 	if (bad)
 		return {
-			response: warning(
-				`${inlineCode(bad)} can't be a name: names can't have commas.`,
-			),
+			response: warning(ctx.t.quickrank.panel.comma(code(bad))),
 		};
 	// names are stored as object keys (QuickrankConfig.byName)
 	const reserved = names.find((n) => isPrototypeKey(n.toLowerCase()));
 	if (reserved)
 		return {
-			response: warning(
-				`${inlineCode(reserved)} can't be a name. Choose another.`,
-			),
+			response: warning(ctx.t.quickrank.panel.reserved(code(reserved))),
 		};
 	const taken = names.find((n) =>
 		state.ranks.some(
@@ -693,7 +672,7 @@ function setNames(ctx: GuildCtx, state: State, d: Draft): Update<State, Msg> {
 	if (taken)
 		return {
 			response: warning(
-				`${inlineCode(taken)} is another rank's name already: choose another.`,
+				ctx.t.quickrank.panel.nameTakenByRank(code(taken)),
 			),
 		};
 	return withDraft(state, d, { names });
@@ -709,9 +688,7 @@ function setCustomTime(
 	const ms = customTime(text);
 	if (ms === undefined)
 		return {
-			response: warning(
-				`I can't read ${inlineCode(text)} as a time: try something like \`7m 30s\` or \`1h\`.`,
-			),
+			response: warning(ctx.t.quickrank.panel.cantReadTime(code(text))),
 		};
 	return withDraft(state, d, { time: ms });
 }
@@ -726,7 +703,7 @@ async function editRank(
 	if (!r)
 		return {
 			state: fresh,
-			response: deletedAlready("rank"),
+			response: deletedAlready(ctx.t, ctx.t.quickrank.panel.rankWord),
 		};
 	const page = { ...fresh, draft: { ...r, editing: r.role } };
 	return { state: page };
@@ -854,10 +831,8 @@ export const quickrankCommand: Command = command({
 	docs: {
 		// the guide is /help/quickrank
 		path: "/help/quickrank/panel",
-		description:
-			"Set up ranks: a panel of the roles your moderators can give quickly, their names, emojis and times, and who can give them.",
-		slashDescription:
-			"Set up ranks: roles your moderators can give quickly, and who can give them.",
+		description: (t) => t.quickrank.panel.command.description,
+		slashDescription: (t) => t.quickrank.panel.command.slashDescription,
 		examples: [],
 		noExamples: "The panel is interactive: see the guide above.",
 	},
@@ -875,14 +850,14 @@ async function quickrankPage(ctx: GuildCtx): Promise<Response> {
 	return quickrankPanel.swapIn(ctx, await loadPanelState(ctx));
 }
 
-async function quickrankSummary(ctx: GuildCtx): Promise<string> {
+async function quickrankSummary(ctx: GuildCtx): Promise<Plain> {
 	const guildId = ctx.guild.id;
 	const count = ranksOf(
 		ctx.guilds,
 		guildId,
 		await loadQuickrankConfig(guildId),
 	).length;
-	return count ? `${count} ${plural(count, "rank")}` : "No ranks yet.";
+	return ctx.t.quickrank.panel.summary(count);
 }
 
 /** Its part of /settings. */
@@ -890,8 +865,8 @@ export const quickrankArea: SettingsArea = {
 	id: "quickrank",
 	tag: "q",
 	icon: "⭐",
-	name: "Ranks",
-	about: "Roles moderators give with a reaction or from the menu.",
+	name: (t) => t.quickrank.panel.area.name,
+	about: (t) => t.quickrank.panel.area.about,
 	order: 30,
 	open: quickrankPage,
 	summary: quickrankSummary,

@@ -66,6 +66,19 @@ describe("env.testRandomSeed", () => {
 	});
 });
 
+describe("env.testPseudoLocale", () => {
+	it("is on when set, under test only", () => {
+		vi.stubEnv("INTERPUNCT_TEST_PSEUDO_LOCALE", "1");
+		vi.stubEnv("NODE_ENV", "test");
+		expect(env.testPseudoLocale).toBe(true);
+		vi.stubEnv("NODE_ENV", "production");
+		expect(env.testPseudoLocale).toBe(false);
+		vi.stubEnv("INTERPUNCT_TEST_PSEUDO_LOCALE", "");
+		vi.stubEnv("NODE_ENV", "test");
+		expect(env.testPseudoLocale).toBe(false);
+	});
+});
+
 describe("env.discordApiUrl", () => {
 	it("is discord.com's unless set", () => {
 		vi.stubEnv("DISCORD_API_URL", "");

@@ -125,7 +125,7 @@ describe("quickrank / rank", () => {
 		expect(
 			await cmd(s, s.owner, `ip!rank <@${s.member.id}> gold pot`),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>>"`,
+			`"<@<user:member>> got <@&<role:SUB-10>>, from <@<user:owner>>."`,
 		);
 		const put = t.discord.callsSince(
 			start,
@@ -158,7 +158,7 @@ describe("quickrank / rank", () => {
 		expect(
 			await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <@<user:member>>, You were given the roles <@&<role:SUB-10>>, <@&<role:SUB-15>>, and <@&<role:SUB-20>> by <@<user:owner>>"`,
+			`"<@<user:member>> got <@&<role:SUB-10>>, <@&<role:SUB-15>>, and <@&<role:SUB-20>>, from <@<user:owner>>."`,
 		);
 		expect(rolesOf(s.guild, s.member)).toEqual([
 			"SUB-10",
@@ -216,7 +216,7 @@ describe("quickrank / rank", () => {
 		expect(
 			await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, No roles were given. member already has @SUB-10"`,
+			`"<@<user:owner>>, <@<user:member>> has <@&<role:SUB-10>> already."`,
 		);
 	});
 
@@ -239,14 +239,11 @@ describe("quickrank / rank", () => {
 		s.guild.addMember(other);
 		await deliver(s, { named: [["sub-10", s.sub10]] });
 		const start = t.discord.mark();
-		expect(await cmd(s, s.member, `ip!rank <@${other.id}> sub-10`))
-			.toMatchInlineSnapshot(`
-				"<@<user:member>>, <:error:0> You need the Manage Roles permission to use this command.
-
-				More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
-
-				> More Info: <https://interpunct.info/errors/perm/manage-roles>"
-			`);
+		expect(
+			await cmd(s, s.member, `ip!rank <@${other.id}> sub-10`),
+		).toMatchInlineSnapshot(
+			`"<@<user:member>>, <:error:0> You need the \\*\\*Manage Roles\\*\\* permission or the quickrank role to give ranks."`,
+		);
 		expect(
 			t.discord.callsSince(start, (c) => c.route === ROUTES.putRole),
 		).toEqual([]);
@@ -287,7 +284,7 @@ describe("quickrank / rank", () => {
 		expect(
 			await cmd(s, mod, `ip!rank <@${s.member.id}> sub-10`),
 		).toMatchInlineSnapshot(
-			`"<@<user:mod>>, <@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:mod>>"`,
+			`"<@<user:member>> got <@&<role:SUB-10>>, from <@<user:mod>>."`,
 		);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10", "SUB-20"]);
 	});
@@ -322,7 +319,7 @@ describe("quickrank / rank", () => {
 		expect(
 			await cmd(s, verifier, `ip!rank <@${s.member.id}> sub-10`),
 		).toMatchInlineSnapshot(
-			`"<@<user:verifier>>, <@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:verifier>>"`,
+			`"<@<user:member>> got <@&<role:SUB-10>>, from <@<user:verifier>>."`,
 		);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 	});
@@ -658,7 +655,7 @@ describe("quickrank / rank", () => {
 			after: start,
 		});
 		expect(t.discord.redact(announce.body.content)).toMatchInlineSnapshot(
-			`"<@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>>"`,
+			`"<@<user:member>> got <@&<role:SUB-10>> for this, from <@<user:owner>>."`,
 		);
 		const put = t.discord.callsSince(
 			start,
@@ -833,14 +830,18 @@ describe("quickrank / rank", () => {
 			const answer = await t.discord.waitForBotMessage(s.channel, {
 				after: start,
 			});
+			const replyTo = answer.body.message_reference?.message_id;
 			return t.discord.redact(
 				answer.body.content +
 					" | pings " +
-					JSON.stringify(answer.body.allowed_mentions),
+					JSON.stringify(answer.body.allowed_mentions) +
+					(replyTo === undefined
+						? ""
+						: ` | reply to ${replyTo === target.id ? "the message" : replyTo}`),
 			);
 		}
 
-		it("the success message pings the ranker and the member, no roles", async () => {
+		it("the announcement is a reply to the message and pings the member only", async () => {
 			const s = setup();
 			const emoji = rankEmoji(s);
 			await deliver(s, { emojis: [[emoji, s.sub10]] });
@@ -848,7 +849,7 @@ describe("quickrank / rank", () => {
 			expect(
 				await rankByReaction(s, target, s.owner, emoji),
 			).toMatchInlineSnapshot(
-				`"<@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>> | pings {"parse":[],"users":["<user:owner>","<user:member>"],"roles":[]}"`,
+				`"<@<user:member>> got <@&<role:SUB-10>> for this, from <@<user:owner>>. | pings {"parse":[],"users":["<user:member>"],"roles":[]} | reply to the message"`,
 			);
 		});
 
@@ -918,7 +919,7 @@ describe("quickrank / rank", () => {
 			expect(
 				await rankByReaction(s, target, s.owner, emoji),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:0> Role not found. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
+				`"<@<user:owner>>, <:error:0> One of the roles that rank gives was deleted. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
 			);
 		});
 
@@ -936,7 +937,7 @@ describe("quickrank / rank", () => {
 			expect(
 				await rankByReaction(s, target, verifier, emoji),
 			).toMatchInlineSnapshot(
-				`"<@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:verifier>> | pings {"parse":[],"users":["<user:verifier>","<user:member>"],"roles":[]}"`,
+				`"<@<user:member>> got <@&<role:SUB-10>> for this, from <@<user:verifier>>. | pings {"parse":[],"users":["<user:member>"],"roles":[]} | reply to the message"`,
 			);
 			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 		});
@@ -950,7 +951,7 @@ describe("quickrank / rank", () => {
 			expect(
 				await rankByReaction(s, target, s.owner, emoji),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, No roles were given. member already has @SUB-10 | pings {"parse":[],"users":["<user:owner>","<user:member>"],"roles":[]}"`,
+				`"<@<user:owner>>, <@<user:member>> has <@&<role:SUB-10>> already. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
 			);
 		});
 
@@ -985,7 +986,7 @@ describe("quickrank / rank", () => {
 				after: start,
 			});
 			expect(t.discord.redact(answer.body.content)).toMatchInlineSnapshot(
-				`"<@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>>"`,
+				`"<@<user:member>> got <@&<role:SUB-10>>, from <@<user:owner>>."`,
 			);
 			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 		});
@@ -1055,7 +1056,7 @@ describe("quickrank / rank", () => {
 			expect(
 				await rankByReaction(s, target, s.owner, emoji),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, Member <@<user:member>> not found. Are they still on the server? | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
+				`"<@<user:owner>>, <@<user:member>> isn't on the server. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
 			);
 		});
 
@@ -1114,7 +1115,7 @@ describe("quickrank / rank", () => {
 				after: start,
 			});
 			expect(t.discord.redact(answer.body.content)).toMatchInlineSnapshot(
-				`"<@<user:owner>>, Member <@<user:stranger>> not found. Are they still on the server?"`,
+				`"<@<user:owner>>, <@<user:stranger>> isn't on the server."`,
 			);
 			expect(
 				t.discord.callsSince(start, (c) => c.route === ROUTES.putRole),
@@ -1166,7 +1167,7 @@ describe("quickrank / rank", () => {
 				after: start,
 			});
 			expect(t.discord.redact(answer.body.content)).toMatchInlineSnapshot(
-				`"<@<user:member>>, You were given the roles <@&<role:SUB-10>> and <@&<role:SUB-15>> by <@<user:owner>>"`,
+				`"<@<user:member>> got <@&<role:SUB-10>> and <@&<role:SUB-15>> for this, from <@<user:owner>>."`,
 			);
 			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10", "SUB-15"]);
 		});

@@ -1,9 +1,10 @@
 // Small commands that misc.test.ts doesn't cover: the test/debug replies, the bot
-// owner's commands and /diagnose's ticket hint.
+// owner's commands, /diagnose's ticket hint, and what /test and /diagnose say the bot
+// lacks in the channel.
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import type { FakeChannel, FakeUser } from "../../sim/fake-discord";
+import { Perm, type FakeChannel, type FakeUser } from "../../sim/fake-discord";
 import { postsAnswering } from "../harness/conversation";
 import { textOf } from "../harness/layout";
 
@@ -122,41 +123,30 @@ describe("debug commands", () => {
 	});
 });
 
-describe("log aliases", () => {
+describe("the old log commands", () => {
 	const t = useBot();
 	const { setup, run } = harness(t);
 
-	it("downloadLog and resetLog are log download and log reset", async () => {
-		const s = setup();
-		expect(await run(s.general, s.owner, "ip!downloadLog")).toEqual([
-			"<@<user:owner>>, <:error:0> I don't keep message logs any more: Discord's rules for them changed. If you need logs, another bot can keep them. Questions: <https://interpunct.info/support>",
-		]);
-		expect(await run(s.general, s.owner, "ip!resetlog")).toEqual([
-			"<@<user:owner>>, <:error:0> Logging isn't on in this server, so there are no logs to reset.",
-		]);
-		expect(await run(s.general, s.member, "ip!log reset")).toEqual([
-			"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use `ip!log reset`.",
-		]);
-	});
-	it("log disable turns the old setting off, and says only that", async () => {
-		const s = setup();
-		await t.bot.query(
-			"insert into guilds (id, prefix, logging) values (?, 'ip!', 'true')",
-			[s.guild.id],
-		);
-		expect(await run(s.general, s.owner, "ip!log disable")).toEqual([
-			"<@<user:owner>>, <:success:0> The old message log setting is off now.",
-		]);
-	});
-	it("log reset on a server that still has logging on says there are no logs to reset", async () => {
+	it("all say logging is gone, to anyone, and change nothing", async () => {
 		const s = setup();
 		// logging on, from before it was removed
 		await t.bot.query(
 			"insert into guilds (id, prefix, logging) values (?, 'ip!', 'true')",
 			[s.guild.id],
 		);
-		expect(await run(s.general, s.owner, "ip!log reset")).toEqual([
-			"<@<user:owner>>, <:error:0> There are no logs to reset: message logging was removed. To turn the old setting off, use `ip!log disable`.",
+		const gone =
+			"isn't a command anymore. I stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.";
+		expect(await run(s.general, s.owner, "ip!downloadLog")).toEqual([
+			`<@<user:owner>>, \`ip!downloadlog\` ${gone}`,
+		]);
+		expect(await run(s.general, s.owner, "ip!resetlog")).toEqual([
+			`<@<user:owner>>, \`ip!resetlog\` ${gone}`,
+		]);
+		expect(await run(s.general, s.member, "ip!log reset")).toEqual([
+			`<@<user:member>>, \`ip!log reset\` ${gone}`,
+		]);
+		expect(await run(s.general, s.owner, "ip!log disable")).toEqual([
+			`<@<user:owner>>, \`ip!log disable\` ${gone}`,
 		]);
 		const [row] = await t.bot.query<{ logging: string }>(
 			"select logging from guilds where id = ?",
@@ -207,6 +197,48 @@ describe("/diagnose", () => {
 
 			### Tickets
 			</ticket:<id>> says whether tickets work and what's missing.
+
+			### Support server
+			If you need help with the bot, ask on the support server: <https://interpunct.info/support>"
+		`);
+	});
+});
+
+describe("what the bot lacks in the channel", () => {
+	const t = useBot();
+
+	it("/test and /diagnose list the permissions it doesn't have there", async () => {
+		const guild = t.discord.createGuild({
+			botPermissions:
+				Perm.ViewChannel |
+				Perm.SendMessages |
+				Perm.ReadMessageHistory |
+				Perm.EmbedLinks,
+		});
+		const general = guild.addChannel("general");
+		const member = guild.addUser("member");
+		t.discord.deliverGuild(guild);
+		await t.bot.waitForEvent({ event: "slashIdsRead" });
+		const test = await t.discord.waitForInteractionResponse(
+			t.discord.slashCommand(general, member, "test"),
+		);
+		expect(t.discord.redact(textOf(test.data))).toMatchInlineSnapshot(`
+			"<:warning:0> I'm online and can reply here.
+			In this channel I don't have:
+			- **Manage Messages**, for autodelete and purge
+			-# Give them to my role in Server Settings → Roles, or in this channel's permissions."
+		`);
+		const diagnose = await t.discord.waitForInteractionResponse(
+			t.discord.slashCommand(general, member, "diagnose"),
+		);
+		expect(t.discord.redact(textOf(diagnose.data))).toMatchInlineSnapshot(`
+			"## Diagnostics
+			Server ID: \`<guild:test guild>\` (shard id 0)
+
+			### This channel
+			In this channel I don't have:
+			- **Manage Messages**, for autodelete and purge
+			-# Give them to my role in Server Settings → Roles, or in this channel's permissions.
 
 			### Support server
 			If you need help with the bot, ask on the support server: <https://interpunct.info/support>"

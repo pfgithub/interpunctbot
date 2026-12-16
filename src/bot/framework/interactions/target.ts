@@ -7,6 +7,7 @@ import type { Command } from "../command";
 import type { AnyElement } from "../elements";
 import { parseCustomId } from "../elements/custom-id";
 import type { FeatureRegistry } from "../feature";
+import type { MovedTo } from "../notices";
 import {
 	MESSAGE_ACTION_PREFIX,
 	MESSAGE_MENU_NAME,
@@ -38,6 +39,8 @@ export type Target =
 	 * doesn't parse (`usage`: its prefix)
 	 */
 	| { kind: "stale"; usage?: string }
+	/** an element custom_id of a kind a redesign replaced (Feature.retiredElements) */
+	| { kind: "retired"; elementKind: string; now: MovedTo }
 	/**
 	 * nothing the bot has: a button, form or command that's gone (or never was);
 	 * `prefix`: a component's custom_id prefix, for the log
@@ -104,8 +107,10 @@ export function findTarget(
 	const press = parseCustomId(customId);
 	if (press) {
 		const element = registry.elements.get(press.kind);
-		return element
-			? { kind: "element", element, press }
+		if (element) return { kind: "element", element, press };
+		const now = registry.retiredElements.get(press.kind);
+		return now
+			? { kind: "retired", elementKind: press.kind, now }
 			: { kind: "stale" };
 	}
 	// split always returns at least one part, so the default is never used

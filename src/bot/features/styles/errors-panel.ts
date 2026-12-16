@@ -5,8 +5,8 @@ import {
 	button,
 	code,
 	element,
-	markup,
 	noAnswer,
+	type Ctx,
 	type GuildCtx,
 	type InServer,
 	type Text,
@@ -20,14 +20,17 @@ type State = { prefix: string };
 const typed = (prefix: string, words: string) =>
 	code(typedCommand(prefix, words));
 
-function intro(prefix: string): Text {
-	return markup`${sampleLabel("errors", 1, "errors and status messages: press a button, or send a command below")}
-**Errors as the bot sends them today**
-The buttons answer as a press does, privately. To see each error as a text command's reply, send:
-- ${typed(prefix, "styles errors failure")}: an error a command reports
-- ${typed(prefix, "styles errors permission")}: a permission error
-- ${typed(prefix, "styles errors internal")}: an internal error with its code (a sample: nothing is reported)
-- ${typed(prefix, "styles errors oops")}: a usage error, because oops isn't one of these`;
+function intro(ctx: Ctx, prefix: string): Text {
+	const t = ctx.guildT;
+	return t.styles.errorsPanel.intro(
+		sampleLabel(t, "errors", 1, t.styles.errorsPanel.label),
+		{
+			failure: typed(prefix, "styles errors failure"),
+			permission: typed(prefix, "styles errors permission"),
+			internal: typed(prefix, "styles errors internal"),
+			oops: typed(prefix, "styles errors oops"),
+		},
+	);
 }
 
 export const errorsPanel = element<State, never, InServer>({
@@ -35,30 +38,35 @@ export const errorsPanel = element<State, never, InServer>({
 	requires: samplesRequire,
 	encode: () => [],
 	decode: () => undefined,
-	render: (state) => ({
-		text: intro(state.prefix),
-		rows: [
-			[
-				button({ label: "Error", customId: errorButton("failure") }),
-				button({
-					label: "Permission error",
-					customId: errorButton("permission"),
-				}),
+	render: (state, ctx) => {
+		const t = ctx.guildT.styles.errorsPanel;
+		return {
+			text: intro(ctx, state.prefix),
+			rows: [
+				[
+					button({
+						label: t.error,
+						customId: errorButton("failure"),
+					}),
+					button({
+						label: t.permission,
+						customId: errorButton("permission"),
+					}),
+				],
+				[
+					button({
+						label: t.internal,
+						customId: errorButton("internal"),
+					}),
+				],
 			],
-			[
-				button({
-					label: "Internal error",
-					customId: errorButton("internal"),
-				}),
-			],
-		],
-	}),
+		};
+	},
 	update: () => ({}),
 });
 
 export const errorsTopic: Topic = {
-	summary:
-		"a failure, a permission error and an internal error, as text command replies and as answers to a press",
+	summary: (t) => t.styles.errorsPanel.summary,
 	async post(ctx: GuildCtx) {
 		const prefix = await ctx.guild.settings.loadPrefix(); // the command requires a server
 		await errorsPanel.post(ctx, { prefix });

@@ -4,7 +4,7 @@
 import type { Ctx } from "../context";
 import { checkRequires } from "../requires";
 import type { Field } from "../input";
-import { markup } from "../markup";
+import type { Catalog } from "../i18n";
 import { nameCommand } from "../naming";
 import { isLayout, wireView, type View } from "../view";
 import { fail, type Response } from "../response";
@@ -40,25 +40,19 @@ function storedState<S>(el: ElementDef<S, unknown>, stored: unknown): S {
 
 /** A press on a stored element whose row is gone: nobody pressed it for 90 days (retention.ts). */
 async function goneText(el: AnyElement, ctx: Ctx): Promise<Response> {
-	const start =
-		"These buttons stopped working because nobody used them for 90 days.";
+	const stale = ctx.t.framework.stale;
 	return fail(
 		el.openedBy
-			? markup`${start} To get new ones, use ${await nameCommand(ctx, el.openedBy)}.`
-			: `${start} Use the command again to get new ones.`,
+			? stale.buttonsGoneUse(await nameCommand(ctx, el.openedBy))
+			: stale.buttonsGone,
 	);
 }
 /** A form whose draft is gone or someone else's: opening it again starts a new one. */
-const oldForm = () =>
-	fail(
-		"This form is out of date. Press the button on the message again to open a new one.",
-	);
+const oldForm = (t: Catalog) => fail(t.framework.stale.oldForm);
 
 /** A press that can't act and can't redraw the message either. */
-export const inactive = (): Response =>
-	fail(
-		"This message is out of date, and I couldn't update it. Use the command again to get a new one.",
-	);
+export const inactive = (t: Catalog): Response =>
+	fail(t.framework.stale.inactive);
 
 /** What a press that couldn't act did: redrew the message, or answered without it. */
 type Stale = "redrawn" | "refused";
@@ -84,8 +78,8 @@ const answers = (...responses: Response[]): PressResult => ({
 	responses,
 	denied: false,
 });
-const refused = (error?: unknown): PressResult => ({
-	responses: [inactive()],
+const refused = (t: Catalog, error?: unknown): PressResult => ({
+	responses: [inactive(t)],
 	denied: false,
 	stale: "refused",
 	error,
@@ -143,7 +137,7 @@ async function fromHome(
 /** The current state, instead of acting: never runs `update`. */
 async function redraw(p: Press, row: Row): Promise<PressResult> {
 	const { el, press, ctx, opts } = p;
-	if (!opts.message) return refused();
+	if (!opts.message) return refused(ctx.t);
 	const denied = await deniedPress(p, "refused");
 	if (denied) return denied;
 	let view: View;
@@ -159,10 +153,10 @@ async function redraw(p: Press, row: Row): Promise<PressResult> {
 		);
 		wireView(view);
 	} catch (e) {
-		return (await fromHome(p, row, e)) ?? refused(e);
+		return (await fromHome(p, row, e)) ?? refused(ctx.t, e);
 	}
 	// a layout can't become a legacy message again (interactions/send.ts)
-	if (opts.message.layout && !isLayout(view)) return refused();
+	if (opts.message.layout && !isLayout(view)) return refused(ctx.t);
 	return {
 		...answers({ kind: "update", message: view }),
 		stale: "redrawn",
@@ -174,7 +168,7 @@ async function reopenDraft(p: Press, draftId: number): Promise<PressResult> {
 	const { el, press, ctx } = p;
 	const row = await ctx.elements.load(press.id);
 	if (!row) return answers(await goneText(el, ctx));
-	if (row.kind !== el.kind) return refused();
+	if (row.kind !== el.kind) return refused(ctx.t);
 	const draft = Number.isSafeInteger(draftId)
 		? await ctx.elements.load(draftId)
 		: undefined;
@@ -184,13 +178,13 @@ async function reopenDraft(p: Press, draftId: number): Promise<PressResult> {
 			? DRAFT_STATE(draft.state, DRAFT_KIND, [])
 			: undefined;
 	if (d === undefined || d.element !== press.id || d.user !== ctx.user.id)
-		return answers(oldForm());
+		return answers(oldForm(ctx.t));
 	const openMsg: unknown = el.decode(d.opener);
-	if (openMsg === undefined) return refused();
+	if (openMsg === undefined) return refused(ctx.t);
 	const denied = await deniedPress(p);
 	if (denied) return denied;
 	const result = await el.update(storedState(el, row.state), openMsg, ctx);
-	if (!("modal" in result)) return refused();
+	if (!("modal" in result)) return refused(ctx.t);
 	return answers({
 		kind: "modal",
 		modal: openModal(
@@ -219,6 +213,7 @@ async function keepDraft(
 	const id = await ctx.elements.insert(DRAFT_KIND, draft, ctx.now());
 	return answers(
 		withKeepEditing(
+			ctx.t,
 			answer,
 			elementCustomId(el.kind, { id: press.id, stage: row.stage }, [
 				DRAFT,
@@ -250,7 +245,7 @@ async function act(
 		// any press on a stored element keeps it alive, an older render's too
 		await ctx.elements.touch(press.id, ctx.now());
 		// a row of another kind under this id: nothing of it is drawn
-		return row.kind === el.kind ? await redraw(p, row) : refused();
+		return row.kind === el.kind ? await redraw(p, row) : refused(ctx.t);
 	}
 	const denied = await deniedPress(p);
 	if (denied) return denied;
@@ -305,7 +300,7 @@ async function act(
 		// another process stored first: show what it stored
 		const now = await ctx.elements.load(press.id);
 		if (!now) return answers(await goneText(el, ctx));
-		return now.kind === el.kind ? await redraw(p, now) : refused();
+		return now.kind === el.kind ? await redraw(p, now) : refused(ctx.t);
 	}
 	return result.response
 		? answers(rendered, result.response)

@@ -28,6 +28,8 @@ export async function answerAutocomplete(
 		userId,
 		userName,
 		roles: i.member?.roles ?? [],
+		locale: "locale" in i ? i.locale : undefined,
+		guildLocale: i.guild_locale,
 	});
 	try {
 		await autocomplete(

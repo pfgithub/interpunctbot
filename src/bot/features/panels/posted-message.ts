@@ -19,6 +19,7 @@ import {
 	rowsAsBlock,
 	warning,
 	inertButton,
+	type Catalog,
 } from "../../framework";
 import { colorOfStyle, managesServer, type PanelButton } from "./stored-panel";
 import { grantedRole } from "./buttons";
@@ -53,9 +54,12 @@ function fromPosted(ctx: GuildCtx, b: FetchedButton): PanelButton | undefined {
  * A posted message's text, or its design: what's above its rows of buttons (all of them
  * the builder's). A fancy message of one plain text is plain text again.
  */
-function postedText(m: FetchedMessage): { text: string; design?: Design } {
+function postedText(
+	t: Catalog,
+	m: FetchedMessage,
+): { text: string; design?: Design } {
 	if (!m.layout) return { text: m.content.replaceAll("​", "").trim() };
-	const posted = postedDesign(m);
+	const posted = postedDesign(t, m);
 	if (typeof posted === "string") return { text: "" };
 	// every row is the builder's: one Role buttons block where the first was
 	const d = rowsAsBlock(posted, "buttons");
@@ -85,7 +89,7 @@ function postedButtons(ctx: GuildCtx, m: FetchedMessage) {
 
 export const editButtonsAction = messageAction({
 	id: "buttons",
-	label: "Edit buttons",
+	label: (t) => t.panels.posted.action,
 	async offer(ctx, m) {
 		return (
 			inServer(ctx) &&
@@ -95,20 +99,20 @@ export const editButtonsAction = messageAction({
 		);
 	},
 	async run(ctx, m): Promise<Response> {
-		const no = await denial(ctx, manageServer, "change this message");
+		const no = await denial(ctx, manageServer, ctx.t.panels.posted.change);
 		// the denial covers outside servers too (it requires one)
 		if (no || !inServer(ctx))
-			return reply(no ?? "This only works in a server.", {
+			return reply(no ?? ctx.t.panels.posted.inServer, {
 				visibility: "private",
 				tone: "warning",
 			});
 		const buttons = postedButtons(ctx, m);
 		if (m.authorId !== ctx.guilds.botUserId || !buttons)
-			return warning("That message isn't one of mine with buttons.");
+			return warning(ctx.t.panels.posted.notMine);
 		return panelBuilder.create(
 			ctx,
 			await stateOf(ctx, {
-				...postedText(m),
+				...postedText(ctx.t, m),
 				buttons: buttons.slice(0, MAX_BUTTONS),
 				channel: m.channelId,
 				posted: {

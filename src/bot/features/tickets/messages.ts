@@ -3,19 +3,24 @@
 
 import type { TicketConfig, TicketTextKind } from "./storage";
 import {
+	joinText,
+	container,
 	designLayout,
 	designTexts,
 	fillMember,
+	layout,
 	memberValues,
+	mention,
 	message,
 	olderTextMentions,
 	row,
 	storedDesign,
 	textBlock,
 	textWithMentions,
+	userMarkdown,
+	type Catalog,
 	type Row,
 	type View,
-	type Text,
 	type BackgroundCtx,
 } from "../../framework";
 import { withUsers, type AllowedMentions } from "../../../lib/allowed-mentions";
@@ -32,80 +37,101 @@ export const olderMentions =
 	(text) =>
 		olderTextMentions(ctx, ctx.guild.id, text);
 
-const DEFAULT_TEXTS: { [key in TicketTextKind]: string } = {
-	alreadyOpen: "{Mention}, Your ticket is here.",
-	claimed: "This ticket has been assigned to {Mention}.",
-};
-
 /** {Mention} mentions `user` and {Name} is their username (escaped; the mention without one). */
 const fillIn = (template: string, user: { id: string; name?: string }) =>
 	fillMember(template, memberValues(user));
 
 /**
  * A ticket text (stored or the default) for `user`, with {Mention} and {Name} filled in.
- * It pings them if it has {Mention}, and what `older` allows of what the template mentions.
+ * It pings them if it has {Mention} (not for the claim notice: they pressed Claim
+ * themselves), and what `older` allows of what the template mentions.
  */
 export function ticketText(
+	t: Catalog,
 	config: TicketConfig,
 	kind: TicketTextKind,
 	user: { id: string; name?: string },
 	older: OlderMentions,
 ): { content: string; allowed: AllowedMentions } {
-	const template = config.texts?.[kind] || DEFAULT_TEXTS[kind];
+	const template = config.texts?.[kind] || t.tickets.messages[kind];
 	return {
 		content: fillIn(template, user),
 		allowed: withUsers(
 			older(template),
-			template.includes("{Mention}") ? [user.id] : [],
+			kind !== "claimed" && template.includes("{Mention}")
+				? [user.id]
+				: [],
 		),
 	};
 }
 
-/** under the welcome message when transcripts are on */
-const LOGGED_NOTICE =
-	"Messages sent in this channel will be logged and visible to moderators.";
+/** The line a claimed ticket's first message gets. */
+const claimedLine = (t: Catalog, claimer: string) =>
+	t.tickets.messages.claimedBy(mention({ user: claimer, ping: false }));
 
-/** What the first message adds around a plain welcome message, at most: the creator, the notice. */
-export const WELCOME_ADDED =
-	`<@${"0".repeat(20)}>, `.length + 2 + LOGGED_NOTICE.length;
+/** What the first message adds around a plain welcome message, at most: the creator, the notices. */
+export function welcomeAdded(t: Catalog): number {
+	const longest = "0".repeat(20);
+	return (
+		t.tickets.messages.welcome(
+			mention({ user: longest, ping: false }),
+			joinText([], ""),
+		).markdown.length +
+		2 +
+		t.tickets.messages.copied.markdown.length +
+		claimedLine(t, longest).markdown.length
+	);
+}
 
 /**
- * The first message in a new ticket: the creator, then the welcome message (or how to
- * set one) with {Mention} and {Name} filled in, then Close and Claim (`controls`) and the
- * rank menu. It pings the creator and what the welcome message's setter could ping (older
- * settings: what `older` allows). A fancy welcome message puts Close and Claim and the
- * rank menu where its blocks for them are (else at the end), and the creator's mention on
- * top unless it has {Mention}.
+ * The first message in a new ticket, a card: the creator and the welcome message (or the
+ * default) with {Mention} and {Name} filled in, a note when messages are copied to the
+ * transcripts, who claimed it (`claimedBy`, once someone has), then Close and Claim
+ * (`controls`) and the rank menu. It pings the creator and what the welcome message's
+ * setter could ping (older settings: what `older` allows). A fancy welcome message puts
+ * Close and Claim and the rank menu where its blocks for them are (else at the end), and
+ * the creator's mention on top unless it has {Mention}.
  */
 export function welcomePost(
+	t: Catalog,
 	config: TicketConfig,
 	creator: { id: string; name?: string },
 	parts: { controls: Row<never>; rank?: Row<never> },
-	/** the ticket command, as replies name it (where to write a welcome message) */
-	ticketCommand: Text,
 	older: OlderMentions,
+	claimedBy?: string,
 ): View {
 	const { welcome, welcomeMentions, welcomeDesign, transcripts } = config;
 	const pings = withUsers(welcomeMentions ?? older(welcome ?? ""), [
 		creator.id,
 	]);
+	const notes = [
+		...(transcripts ? [textBlock(t.tickets.messages.copied)] : []),
+		...(claimedBy ? [textBlock(claimedLine(t, claimedBy))] : []),
+	];
 	const design = storedDesign(welcomeDesign);
 	if (!design)
-		return message(
-			textWithMentions(
-				`<@${creator.id}>, ` +
-					(welcome
-						? fillIn(welcome, creator)
-						: `No welcome message has been set. Admins can write one in ${ticketCommand.markdown}.`) +
-					(transcripts ? "\n\n" + LOGGED_NOTICE : ""),
-				pings,
-			),
-			[parts.controls, ...(parts.rank ? [parts.rank] : [])],
-		);
-	const mentioned = designTexts(design).some((t) => t.includes("{Mention}"));
+		return layout([
+			container({}, [
+				textBlock(
+					textWithMentions(
+						t.tickets.messages.welcome(
+							mention({ user: creator.id, ping: false }),
+							welcome
+								? userMarkdown(fillIn(welcome, creator))
+								: t.tickets.messages.defaultWelcome,
+						),
+						pings,
+					),
+				),
+				...notes,
+				row(...parts.controls),
+				...(parts.rank ? [row(...parts.rank)] : []),
+			]),
+		]);
+	const mentioned = designTexts(design).some((x) => x.includes("{Mention}"));
 	const body = designLayout(
 		design,
-		(t) => textWithMentions(fillIn(t, creator), pings),
+		(x) => textWithMentions(userMarkdown(fillIn(x, creator)), pings),
 		{
 			ticket: [row(...parts.controls)],
 			rank: parts.rank ? [row(...parts.rank)] : [],
@@ -115,9 +141,16 @@ export function welcomePost(
 		layout: [
 			...(mentioned
 				? []
-				: [textBlock(textWithMentions(`<@${creator.id}>`, pings))]),
+				: [
+						textBlock(
+							textWithMentions(
+								mention({ user: creator.id, ping: false }),
+								pings,
+							),
+						),
+					]),
 			...body,
-			...(transcripts ? [textBlock(`-# ${LOGGED_NOTICE}`)] : []),
+			...notes,
 		],
 	};
 }
@@ -134,15 +167,36 @@ export const staffPingText = (roles: readonly string[]): string =>
 	roles.map((id) => `<@&${id}>`).join(" ");
 
 /**
- * The staff ping, sent when the creator first writes (or answers the question): the old
- * bot's ping text if it has one, else the staff roles' mentions; it pings what its setter
- * could ping, or what `older` allows when that wasn't stored. undefined if unset.
+ * The staff ping, sent when the creator first writes (or answers the question): the staff
+ * roles' mentions and who is waiting, or the old bot's ping text if it has one; it pings
+ * what its setter could ping (never the creator), or what `older` allows when that wasn't
+ * stored. undefined if unset.
  */
 export function staffPing(
+	t: Catalog,
 	config: TicketConfig,
+	creator: string,
 	older: OlderMentions,
 ): View | undefined {
-	const ping = config.ping || staffPingText(config.staff ?? []);
+	const staff = config.staff ?? [];
+	const roles = staffPingText(staff);
+	const ping = config.ping
+		? userMarkdown(config.ping)
+		: roles
+			? t.tickets.messages.waiting(
+					joinText(
+						staff.map((id) => mention({ role: id, ping: false })),
+						" ",
+					),
+					mention({ user: creator, ping: false }),
+				)
+			: undefined;
 	if (!ping) return undefined;
-	return message(textWithMentions(ping, config.pingMentions ?? older(ping)));
+	const allowed = config.pingMentions ?? older(config.ping || roles);
+	return message(
+		textWithMentions(ping, {
+			...allowed,
+			users: allowed.users.filter((u) => u !== creator),
+		}),
+	);
 }

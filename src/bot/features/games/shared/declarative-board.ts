@@ -2,12 +2,18 @@
 // the render lists each button with what pressing it does; a press renders the board again
 // from the stored state and runs the pressed button's handler, which may change that state.
 
-import type { Ctx, Layout } from "../../../framework";
+import type {
+	Catalog,
+	Ctx,
+	Layout,
+	PlainLike,
+	TextLike,
+} from "../../../framework";
 import { gameButton, type ButtonStyle } from "./buttons";
 import { gameMessage, type GameUpdate } from "./game";
 
 export type BoardButton<S> = {
-	label: string;
+	label: PlainLike;
 	style: ButtonStyle;
 	disabled?: boolean;
 	/** a custom emoji's id */
@@ -17,23 +23,24 @@ export type BoardButton<S> = {
 };
 
 export type DeclarativeBoard<S> = {
-	content: string;
+	content: TextLike;
 	rows: BoardButton<S>[][];
 };
 
 /**
  * An element's render and update from a declarative board, for the states `P` that draw
- * one (a game may draw its other states itself).
+ * one (a game may draw its other states itself). The board is posted for everyone: `build`
+ * gets the server's catalog.
  */
 export function declarativeBoard<S, P extends S = S>(
-	build: (state: P) => DeclarativeBoard<S>,
+	build: (state: P, t: Catalog) => DeclarativeBoard<S>,
 ): {
-	render(state: P): Layout<string>;
+	render(state: P, ctx: Ctx): Layout<string>;
 	update(state: P, name: string, ctx: Ctx): Promise<GameUpdate<S>>;
 } {
 	return {
-		render(state) {
-			const b = build(state);
+		render(state, ctx) {
+			const b = build(state, ctx.guildT);
 			return gameMessage(
 				b.content,
 				b.rows.map((r) =>
@@ -49,7 +56,7 @@ export function declarativeBoard<S, P extends S = S>(
 			);
 		},
 		async update(state, name, ctx) {
-			const pressed = build(state)
+			const pressed = build(state, ctx.guildT)
 				.rows.flat()
 				.find((x) => x.name === name);
 			// a button this render doesn't have (another stage's, or the copy's

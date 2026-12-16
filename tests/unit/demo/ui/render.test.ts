@@ -17,6 +17,8 @@ import {
 	renderMarkdown,
 } from "../../../../demo/ui/markdown";
 import {
+	discordFile,
+	setPictureLinks,
 	renderComponents,
 	renderEmbed,
 	renderMessage,
@@ -484,6 +486,83 @@ describe("components", () => {
 
 	it("an unknown component says so", () => {
 		expect(draw([{ type: 99 }])).toContain("component type 99");
+	});
+});
+
+describe("pictures posted in Discord", () => {
+	const draw = (components: Component[]) =>
+		renderComponents(components, message({ components }), ctx);
+	const FILE = "https://cdn.discordapp.com/attachments/1/2/cat%20photo.png";
+	// a signature that runs out in a day, and one that ran out in 2001
+	const later = Math.floor(Date.now() / 1000 + 86_400).toString(16);
+	const signed = `${FILE}?ex=${later}&is=0&hm=ab`;
+	const gallery = (url: string): Component[] => [
+		{ type: 12, items: [{ media: { url } }] },
+	];
+
+	it("reads a file's link: without its signature, and when that runs out", () => {
+		expect(discordFile(signed)).toEqual({
+			unsigned: FILE,
+			expires: parseInt(later, 16) * 1000,
+		});
+		expect(discordFile(FILE)).toEqual({ unsigned: FILE });
+		expect(discordFile("https://cdn.discordapp.com/emojis/1.png")).toBe(
+			undefined,
+		);
+		expect(discordFile("https://example.com/attachments/1.png")).toBe(
+			undefined,
+		);
+	});
+
+	it("a link without its signature is a box naming the picture and saying it shows in Discord", () => {
+		const html = draw(gallery(FILE));
+		expect(html).not.toContain("<img");
+		expect(html).toContain('class="gallery-img picture-note"');
+		expect(html).toContain(
+			'<span class="picture-note-name">cat photo.png</span>',
+		);
+		expect(html).toContain(
+			escapeHtml(
+				"Shows in Discord. A link without its signature doesn't show here. Paste a fresh Copy Media Link of it to see it here for a day.",
+			),
+		);
+	});
+
+	it("a signature that ran out is a box too", () => {
+		const html = draw(gallery(`${FILE}?ex=3b9aca00&is=0&hm=ab`));
+		expect(html).toContain(escapeHtml("This link's signature ran out"));
+	});
+
+	it("a signed link shows the picture, and says until when", () => {
+		const html = draw(gallery(signed));
+		expect(html).toContain(
+			`<img class="gallery-img" src="${escapeHtml(signed)}"`,
+		);
+		expect(html).toContain("Shows here until");
+	});
+
+	it("an unsigned link shows with the signed link the page knows for it", () => {
+		setPictureLinks((u) => (u === FILE ? signed : undefined));
+		try {
+			const html = draw([
+				{
+					type: 9,
+					components: [{ type: 10, content: "hi" }],
+					accessory: { type: 11, media: { url: FILE } },
+				},
+			]);
+			expect(html).toContain(
+				`<img class="thumbnail" src="${escapeHtml(signed)}"`,
+			);
+		} finally {
+			setPictureLinks(() => undefined);
+		}
+	});
+
+	it("other pictures are drawn as they are", () => {
+		expect(draw(gallery("https://x/1.png"))).toContain(
+			'<img class="gallery-img" src="https://x/1.png"',
+		);
 	});
 });
 

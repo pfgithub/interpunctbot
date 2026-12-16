@@ -1,0 +1,128 @@
+{
+	"name": "Story: publish announcements automatically",
+	"description": "An admin wants every message in #news and #updates published to the servers that follow them, without anyone pressing Publish. Later someone takes inter·punct's Manage Messages away in #updates, and the admin stops publishing #news.",
+	"world": {
+		"guild": "Demo server",
+		"roles": [
+			{ "name": "Admin", "permissions": ["Administrator"] },
+			{ "name": "Writers", "permissions": ["SendMessages"] }
+		],
+		"channels": [
+			{ "name": "general" },
+			{ "name": "news", "type": "announcement" },
+			{ "name": "updates", "type": "announcement" }
+		],
+		"users": [
+			{ "name": "owner", "owner": true },
+			{ "name": "admin", "roles": ["Admin"] },
+			{ "name": "writer", "roles": ["Writers"] }
+		]
+	},
+	"steps": [
+		{
+			"note": "Publishing #news and #updates.",
+			"before": [
+				{
+					"as": "admin",
+					"in": "general",
+					"slash": "autopublish add",
+					"options": { "channel": "news" },
+					"note": "One command per channel."
+				},
+				{
+					"slash": "autopublish add",
+					"options": { "channel": "updates" }
+				}
+			],
+			"after": [
+				{
+					"as": "admin",
+					"in": "general",
+					"slash": "autopublish",
+					"note": "A page with a menu of the announcement channels, only for you."
+				},
+				{
+					"select": ["news", "updates"],
+					"placeholder": "Choose announcement channels",
+					"note": "Both at once, saved as you choose them."
+				}
+			]
+		},
+		{
+			"note": "A writer posts in #news: it's published.",
+			"as": "writer",
+			"in": "news",
+			"send": "Version 2 is out!"
+		},
+		{
+			"note": "Someone tidies #updates' permissions and takes Manage Messages from inter·punct.",
+			"as": "owner",
+			"in": "updates",
+			"editPermissions": {
+				"channel": "updates",
+				"overwrites": [{ "for": "@bot", "deny": ["ManageMessages"] }]
+			}
+		},
+		{
+			"note": "A writer posts in #updates: it can't be published.",
+			"as": "writer",
+			"in": "updates",
+			"send": "Maintenance on Friday."
+		},
+		{
+			"note": "The admin checks why #updates isn't published.",
+			"before": {
+				"as": "admin",
+				"in": "general",
+				"slash": "autodelete list",
+				"note": "The rules, posted for everyone. Nothing says #updates can't be published: the refusal went to the bot's error reports."
+			},
+			"after": [
+				{
+					"as": "admin",
+					"in": "general",
+					"slash": "autodelete",
+					"note": "A card per channel; #updates' is orange and says what to fix."
+				},
+				{
+					"expect": {
+						"last": {
+							"from": "bot",
+							"contains": "I can't publish others' messages in #updates"
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "The admin stops publishing #news.",
+			"before": {
+				"as": "admin",
+				"in": "general",
+				"slash": "autodelete remove",
+				"options": { "rule": "1" },
+				"note": "By the rule's number from the list."
+			},
+			"after": [
+				{
+					"click": "Edit",
+					"on": { "contains": "All settings" },
+					"note": "#news' Edit opens the publishing page."
+				},
+				{
+					"select": ["updates"],
+					"placeholder": "Choose announcement channels",
+					"note": "#news out of the menu: its rule is deleted."
+				},
+				{
+					"expect": {
+						"last": {
+							"from": "bot",
+							"contains": "Published: #updates"
+						}
+					}
+				}
+			]
+		}
+	]
+}

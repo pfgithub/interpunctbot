@@ -32,6 +32,17 @@ type Route = {
 	handler: RouteHandler;
 };
 
+/** A link to a file posted in Discord, as the bot fetches it (no scheme). */
+const POSTED_FILE =
+	/^(cdn\.discordapp\.com|media\.discordapp\.net)\/attachments\//;
+/** What a posted file's link answers: the fake keeps no files' bytes. */
+const POSTED_FILE_STUB: FakeDiscord["external"] extends Map<string, infer V>
+	? V
+	: never = {
+	status: 200,
+	body: "a posted file",
+	contentType: "application/octet-stream",
+};
 export class Rest {
 	private readonly routes: Route[] = [];
 	/** REST requests received and not yet answered. */
@@ -149,7 +160,10 @@ export class Rest {
 		res.end(json);
 	}
 
-	/** Stubbed third-party HTTP (see no-network.cjs): answers from `external`, else 404. */
+	/**
+	 * Stubbed third-party HTTP (see no-network.cjs): answers from `external`, then files
+	 * posted in Discord (its CDN's attachment links), else 404.
+	 */
 	private answerExternal(
 		req: http.IncomingMessage,
 		url: URL,
@@ -163,14 +177,16 @@ export class Rest {
 			url: "https://" + key,
 			body: raw,
 		});
-		// exact key, else the longest "prefix*" key that matches
+		// exact key, else the longest "prefix*" key that matches, else a file posted in
+		// Discord (its bytes aren't kept: a stand-in)
 		const stub =
 			fake.external.get(key) ??
 			[...fake.external.entries()]
 				.filter(
 					([k]) => k.endsWith("*") && key.startsWith(k.slice(0, -1)),
 				)
-				.sort(([a], [b]) => b.length - a.length)[0]?.[1];
+				.sort(([a], [b]) => b.length - a.length)[0]?.[1] ??
+			(POSTED_FILE.test(key) ? POSTED_FILE_STUB : undefined);
 		if (!stub)
 			fake.unhandled.push({
 				method: req.method ?? "GET",

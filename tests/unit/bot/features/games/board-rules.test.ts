@@ -39,9 +39,10 @@ describe("checkers", () => {
 		pick("3⃣"); // red's piece 3
 		pick("↘️"); // jumps black's last piece
 		expect(checkersRules.isOver(s)).toBe(true);
-		expect(checkersRules.render(s)).toContain(
-			"=== <@red> won! (Captured every piece) ===",
-		);
+		expect(checkersRules.status(s)).toEqual({
+			winner: "red",
+			reason: "Captured every piece",
+		});
 	});
 
 	it("whole games: picks, steps, jumps, kings and the end, as played by fixed choices", () => {

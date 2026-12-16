@@ -9,7 +9,7 @@
 //   channel sees what it answers. Typing `ip!name` answers the moderator instead.
 
 import {
-	inlineCode,
+	code,
 	callOf,
 	type Ctx,
 	denial,
@@ -29,18 +29,23 @@ import {
 	type Modal,
 	modalText,
 	postedDesign,
-	raw,
 	refusedForPermission,
 	reply,
 	type Response,
 	route,
 	storedDesign,
-	Text,
 	textBlock,
 	textInput,
 	typedCommand,
 	warning,
+	joinText,
+	mention,
+	userMarkdown,
+	userPlain,
+	type Catalog,
+	type Text,
 	MAX_SELECT_OPTION_TEXT,
+	type View,
 } from "../../framework";
 import { savedRepliesCommand } from "./panel";
 import { replyName, saveReply, whyNot } from "./save-reply";
@@ -60,10 +65,11 @@ const manages = async (ctx: Ctx) =>
  * buttons left out). Undefined if there's nothing to save.
  */
 function savable(
+	t: Catalog,
 	m: FetchedMessage,
 ): { value: string; design?: Design } | undefined {
 	if (m.layout) {
-		const posted = postedDesign(m);
+		const posted = postedDesign(t, m);
 		if (typeof posted === "string") return undefined;
 		// a saved reply has no buttons of the bot's
 		const d = dropBlocks(posted);
@@ -79,32 +85,35 @@ function savable(
 
 export const saveAction = messageAction({
 	id: "savereply",
-	label: "Save as a saved reply",
+	label: (t) => t.customCommands.menu.save,
 	async offer(ctx, m) {
-		return !!savable(m) && (await manages(ctx));
+		return !!savable(ctx.t, m) && (await manages(ctx));
 	},
 	async run(ctx, m) {
-		const no = await denial(ctx, manageServer, "save replies");
+		const menu = ctx.t.customCommands.menu;
+		const no = await denial(ctx, manageServer, menu.saveReplies);
 		if (no) return fail(no);
-		const kept = savable(m);
-		if (!kept) return fail("That message has no text to save.");
+		const kept = savable(ctx.t, m);
+		if (!kept) return fail(menu.noText);
 		const modal: Modal = {
-			title: "Save as a saved reply",
+			title: menu.save,
 			keepDraft: false,
 			customId: saveRoute.id(),
 			items: [
 				labelled({
-					label: "Name",
-					description:
-						"Members type it after the prefix, like ip!rules.",
+					label: menu.name,
+					description: menu.nameAbout,
 					key: "name",
-					input: textInput({ maxLength: 32, placeholder: "rules" }),
+					input: textInput({
+						maxLength: 32,
+						placeholder: ctx.t.customCommands.panel.sampleName,
+					}),
 				}),
 				labelled({
-					label: "Reply",
+					label: menu.reply,
 					description: kept.design
-						? "The message's design code. Mentions in it don't ping."
-						: "The message's text. Mentions in it don't ping.",
+						? menu.designAbout
+						: menu.textAbout,
 					key: "text",
 					input: textInput({
 						style: "paragraph",
@@ -112,7 +121,7 @@ export const saveAction = messageAction({
 						value: kept.value,
 					}),
 				}),
-				modalText(raw(designHint(m.content, kept.design))),
+				modalText(designHint(ctx.t, m.content, kept.design)),
 			],
 		};
 		return { kind: "modal", modal };
@@ -129,17 +138,15 @@ export const saveRoute = route({
 			name,
 			typed: ctx.input?.text("text") ?? "",
 		});
-		const editWith = (await callOf(ctx, savedRepliesCommand)).markdown;
-		const why = whyNot(outcome, name, editWith);
+		const editWith = await callOf(ctx, savedRepliesCommand);
+		const why = whyNot(ctx.t, outcome, name, editWith);
 		if (why) return warning(why);
 		const prefix = await ctx.guild.settings.loadPrefix();
-		const typed = inlineCode(typedCommand(prefix, replyName(name)));
-		return reply(
-			raw(
-				`Saved ${typed}. Anyone can type it; to answer someone with it, open the menu on their message: Apps → interpunct → **Answer with a saved reply**. Change it with ${editWith}.`,
-			),
-			{ visibility: "private", tone: "success" },
-		);
+		const typed = code(typedCommand(prefix, replyName(name)));
+		return reply(ctx.t.customCommands.menu.saved(typed, editWith), {
+			visibility: "private",
+			tone: "success",
+		});
 	},
 });
 
@@ -178,7 +185,7 @@ function canSendIn(ctx: Ctx, channelId: ChannelId): boolean {
 
 export const answerAction = messageAction({
 	id: "answer",
-	label: "Answer with a saved reply",
+	label: (t) => t.customCommands.menu.answer,
 	async offer(ctx, m) {
 		return (
 			!!ctx.guild &&
@@ -188,56 +195,58 @@ export const answerAction = messageAction({
 		);
 	},
 	async run(ctx, m: FetchedMessage) {
-		if (!ctx.guild) return fail("Saved replies are for servers.");
+		const menu = ctx.t.customCommands.menu;
+		if (!ctx.guild) return fail(menu.forServers);
 		const replies = await repliesOf(ctx.guild.id);
 		if (!replies.length)
-			return fail(
-				`This server has no saved replies. Add them with ${(await callOf(ctx, savedRepliesCommand)).markdown}.`,
-			);
+			return fail(menu.noReplies(await callOf(ctx, savedRepliesCommand)));
 		const prefix = await ctx.guild.settings.loadPrefix();
 		const quoted = firstLine(m.content);
 		const modal: Modal = {
-			title: "Answer with a saved reply",
+			title: menu.answer,
 			keepDraft: false,
 			customId: answerRoute.id(m.channelId, m.id),
 			items: [
 				modalText(
-					raw(
-						`<@${m.authorId}> asked:\n> ${quoted || "*(no text)*"}`,
+					menu.asked(
+						mention({ user: m.authorId, ping: false }),
+						quoted ? userMarkdown(quoted) : undefined,
 					),
 				),
 				replies.length <= MAX_SELECT_OPTIONS
 					? labelled({
-							label: "Reply",
-							description: "Posted as a reply to their message.",
+							label: menu.reply,
+							description: menu.postedAsReply,
 							key: "reply",
 							input: {
 								type: "select",
-								placeholder: "Choose a reply",
+								placeholder: menu.chooseReply,
 								options: replies.map((r) => ({
-									label: typedCommand(prefix, r.name).slice(
-										0,
-										100,
+									label: userPlain(
+										typedCommand(prefix, r.name).slice(
+											0,
+											100,
+										),
 									),
 									value: r.name.slice(
 										0,
 										MAX_SELECT_OPTION_TEXT,
 									),
 									description:
-										firstLine(r.text, 100) || undefined,
+										userPlain(firstLine(r.text, 100)) ||
+										undefined,
 								})),
 							},
 						})
 					: // more than a select holds: the reply's name, typed
 						labelled({
-							label: "Reply",
-							description: `Its name, as typed after the prefix. This server has ${replies.length} saved replies; /command lists them.`,
+							label: menu.reply,
+							description: menu.byName(replies.length),
 							key: "name",
 							input: textInput({
 								maxLength: 60,
-								placeholder: typedCommand(
-									prefix,
-									replies[0]!.name,
+								placeholder: userPlain(
+									typedCommand(prefix, replies[0]!.name),
 								),
 							}),
 						}),
@@ -258,9 +267,43 @@ function typedName(prefix: string, typed: string): string {
 }
 
 /** `text`, cut to leave room for a line break and `after` in one message. */
-function fitBefore(text: string, after: string): string {
-	const room = MAX_CONTENT - after.length - 1;
+function fitBefore(text: string, after: Text): string {
+	const room = MAX_CONTENT - after.markdown.length - 1;
 	return truncate(text, room);
+}
+
+/**
+ * A saved reply as an answer to `question`: a reply to it that notifies its author, with
+ * "Answered by @member with `ip!name`" under it. Nothing in the text pings. Answer with a
+ * saved reply and `ip!name` typed as a reply to the question both post this.
+ */
+export function answerView(
+	t: Catalog,
+	chosen: { name: string; text: string; design: Design | undefined },
+	at: { prefix: string; by: string; question: string },
+): View {
+	// nothing in it pings: the mention and the server's text are quiet
+	const by = t.customCommands.menu.answeredBy(
+		mention({ user: at.by, ping: false }),
+		code(typedCommand(at.prefix, chosen.name)),
+	);
+	return chosen.design
+		? {
+				layout: [
+					...designLayout(chosen.design, userMarkdown).layout,
+					textBlock(by),
+				],
+				replyTo: at.question,
+				replyPing: true,
+			}
+		: {
+				text: joinText(
+					[userMarkdown(fitBefore(chosen.text, by)), by],
+					"\n",
+				),
+				replyTo: at.question,
+				replyPing: true,
+			};
 }
 
 export const answerRoute = route({
@@ -283,44 +326,27 @@ export const answerRoute = route({
 		if (!chosen)
 			return warning(
 				typed
-					? "There's no saved reply by that name."
-					: "That reply was removed meanwhile.",
+					? ctx.t.customCommands.menu.noSuchReply
+					: ctx.t.customCommands.menu.removed,
 			);
 		if (!canSendIn(ctx, channel))
-			return fail(
-				raw(
-					"You need **Send Messages** in that channel to answer there.",
-				),
-			);
-		// the reply notifies the member who asked; nothing in the text pings
-		const quiet = (t: string) =>
-			new Text(t, { users: [], roles: [], everyone: false });
-		const by = `-# Answered by <@${ctx.user.id}> with ${inlineCode(typedCommand(prefix, chosen.name))}`;
+			return fail(ctx.t.customCommands.menu.needSend);
 		try {
 			await ctx.discord.send(
 				channel,
-				chosen.design
-					? {
-							layout: [
-								...designLayout(chosen.design, quiet).layout,
-								textBlock(quiet(by)),
-							],
-							replyTo: message,
-							replyPing: true,
-						}
-					: {
-							text: quiet(`${fitBefore(chosen.text, by)}\n${by}`),
-							replyTo: message,
-							replyPing: true,
-						},
+				answerView(ctx.guildT, chosen, {
+					prefix,
+					by: ctx.user.id,
+					question: message,
+				}),
 			);
 		} catch (e) {
 			// Discord refused: the bot can't send there. Anything else is reported.
 			if (!refusedForPermission(e)) throw e;
-			return fail(
-				"I couldn't reply there: I can't send messages in that channel.",
-			);
+			return fail(ctx.t.customCommands.menu.cantReply);
 		}
-		return reply(raw("Answered."), { visibility: "private" });
+		return reply(ctx.t.customCommands.menu.answered, {
+			visibility: "private",
+		});
 	},
 });

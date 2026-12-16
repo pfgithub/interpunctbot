@@ -1,16 +1,23 @@
-// /diagnose: the server's id and pointers to help with the features it has set up.
+// /diagnose: the server's id, what inter·punct lacks in this channel, and pointers to help
+// with the features it has set up.
 
-import { command, layout, raw, reply, textBlock } from "../../framework";
+import {
+	command,
+	joinText,
+	layout,
+	reply,
+	textBlock,
+	type Text,
+} from "../../framework";
+import { channelCheck } from "./channel-check";
 
 export const diagnose = command({
 	name: "diagnose",
 	text: false,
 	docs: {
 		path: "/help/diagnose",
-		description:
-			"Show this server's ID and where to get help with inter·punct's setup.",
-		extendedDescription:
-			"Anyone can use it, and everyone in the channel sees the reply. If the server has autodelete rules or tickets, the reply also says where to get help with them. Give the server ID when you ask for help on the support server. There is no text form.",
+		description: (t) => t.debug.diagnose.description,
+		extendedDescription: (t) => t.debug.diagnose.extendedDescription,
 		examples: [],
 	},
 	args: {},
@@ -18,18 +25,13 @@ export const diagnose = command({
 	async run(ctx) {
 		const guildId = ctx.guild.id; // requires.guild
 		const shard = ctx.guilds.shardOf(guildId);
-		const parts = [
-			"## Diagnostics\nServer ID: `" +
-				guildId +
-				"`" +
-				(shard === undefined ? "" : ` (shard id ${shard})`),
-		];
+		const t = ctx.t.debug.diagnose;
+		const parts: Text[] = [t.heading(guildId, shard)];
+		const missing = channelCheck(ctx);
+		if (missing) parts.push(t.thisChannel(missing));
 		// each feature set up here says where to get help with it
-		for (const part of await ctx.features.diagnostics())
-			parts.push(part.markdown);
-		parts.push(
-			"### Support server\nIf you need help with the bot, ask on the support server: <https://interpunct.info/support>",
-		);
-		return reply(layout([textBlock(raw(parts.join("\n\n")))]));
+		parts.push(...(await ctx.features.diagnostics()));
+		parts.push(t.support);
+		return reply(layout([textBlock(joinText(parts, "\n\n"))]));
 	},
 });

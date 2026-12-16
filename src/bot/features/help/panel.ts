@@ -12,6 +12,7 @@ import {
 	arg,
 	button,
 	callOf,
+	code,
 	command,
 	fail,
 	type Command,
@@ -21,9 +22,9 @@ import {
 	element,
 	inServer,
 	layout,
+	localize,
 	MAX_SELECT_OPTIONS,
 	mention,
-	raw,
 	renderDocs,
 	reply,
 	row,
@@ -32,12 +33,16 @@ import {
 	separator,
 	slashMention,
 	textBlock,
+	userMarkdown,
+	userPlain,
 	type Block,
 	type Button,
+	type Catalog,
 	type Ctx,
 	type Element,
 	type InnerBlock,
 	type Layout,
+	type Plain,
 	type Response,
 	type Text,
 	manageServer,
@@ -134,12 +139,11 @@ type State = {
 type Msg =
 	{ t: "go"; at: string } | { t: "jump"; values: string[] } | { t: "share" };
 
-/** The home page's intro; `help`: the help command as the reader uses it (callOf). */
-const intro = (help: string) =>
-	`inter·punct helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Pick a topic, or type ${help} and a command's name.`;
-
-const HIDDEN_NOTE =
-	"-# Topics for server staff are left out, as you can't use them here. The website lists every topic.";
+/**
+ * Markdown the panel worked out when the page was opened (rendered docs, a command as the
+ * reader uses it, a settings area's summary), as stored in its state.
+ */
+const stored = (markdown: string) => userMarkdown(markdown);
 
 /** Whether the member can use a topic here: everything in DMs, staff topics with their permission. */
 async function canUse(ctx: Ctx, t: HelpTopic): Promise<boolean> {
@@ -182,7 +186,7 @@ function topicOf(path: string): HelpTopic | undefined {
 
 async function titleOf(ctx: Ctx, path: string): Promise<string> {
 	const title = topicOf(path)?.title;
-	if (title !== undefined) return title;
+	if (title !== undefined) return localize(title, ctx.t);
 	const page = ctx.docs.page(path);
 	return page ? (await renderDocs(ctx, page.title)).trim() : path;
 }
@@ -290,7 +294,7 @@ function parentOf(at: string): string | undefined {
 	return atOf(c ? { kind: "category", id: c.id } : { kind: "home" });
 }
 
-const link = (label: string, url: string): Button<never> =>
+const link = (label: Plain, url: string): Button<never> =>
 	button({ label, url });
 
 const helpUrl = (anchor?: string) =>
@@ -301,23 +305,27 @@ const helpUrl = (anchor?: string) =>
  * and open settings: the panel has them; a shared page has none (and no settings lines),
  * so its blocks carry no messages.
  */
-function content<M>(s: State, nav?: Nav<M>): Block<M> {
-	return container<M>({}, blocksOf(s.page, nav));
+function content<M>(t: Catalog, s: State, nav?: Nav<M>): Block<M> {
+	return container<M>({}, blocksOf(t, s.page, nav));
 }
 
 /** A button to the page at `at`. */
-type Go<M> = (label: string, at: string) => Button<M>;
+type Go<M> = (label: Plain, at: string) => Button<M>;
 /** The panel's buttons: to another page, and to a settings area's page (by its id). */
 type Nav<M> = { go: Go<M>; open: (area: string) => Button<M> | undefined };
 
-function blocksOf<M>(p: Page, nav: Nav<M> | undefined): InnerBlock<M>[] {
+function blocksOf<M>(
+	t: Catalog,
+	p: Page,
+	nav: Nav<M> | undefined,
+): InnerBlock<M>[] {
 	switch (p.k) {
 		case "home":
-			return homeBlocks(p, nav?.go);
+			return homeBlocks(t, p, nav?.go);
 		case "category":
-			return categoryBlocks(p, nav);
+			return categoryBlocks(t, p, nav);
 		case "page":
-			return topicBlocks(p, nav);
+			return topicBlocks(t, p, nav);
 	}
 }
 
@@ -325,32 +333,44 @@ type PageOf<K extends Page["k"]> = Extract<Page, { k: K }>;
 
 const goTo: Go<Msg> = (label, at) => button({ label, on: { t: "go", at } });
 
-/** A settings line for staff: where the topic stands on this server (left out of shares). */
-const stateLine = (state: string | undefined, shared: boolean) =>
-	state && !shared ? `\n-# On this server: ${state}` : "";
+/** Where a topic stands on this server, for staff: left out of shares (`shared`). */
+const stateText = (state: string | undefined, shared: boolean) =>
+	state && !shared ? stored(state) : undefined;
 
 function homeBlocks<M>(
+	t: Catalog,
 	p: PageOf<"home">,
 	go: Go<M> | undefined,
 ): InnerBlock<M>[] {
 	const blocks: InnerBlock<M>[] = [
 		section<M>(
-			raw("## inter·punct help\n" + intro(p.help ?? "`/help`")),
-			link("On the website", helpUrl()),
+			t.help.panel.home(
+				p.help === undefined ? code("/help") : stored(p.help),
+			),
+			link(t.help.panel.onWebsite, helpUrl()),
 		),
 		separator(),
 	];
 	for (const id of p.categories) {
 		const c = HELP_CATEGORIES.find((x) => x.id === id)!;
-		const text = raw(`${c.icon} **${c.name}**\n-# ${c.about}`);
+		const text = t.help.panel.category(
+			c.icon,
+			localize(c.name, t),
+			localize(c.about, t),
+		);
 		const at = atOf({ kind: "category", id: c.id });
-		blocks.push(go ? section<M>(text, go("Browse", at)) : textBlock(text));
+		blocks.push(
+			go
+				? section<M>(text, go(t.help.panel.browse, at))
+				: textBlock(text),
+		);
 	}
-	if (p.hidden) blocks.push(textBlock(raw(HIDDEN_NOTE)));
+	if (p.hidden) blocks.push(textBlock(t.help.panel.hidden));
 	return blocks;
 }
 
 function categoryBlocks<M>(
+	t: Catalog,
 	p: PageOf<"category">,
 	nav: Nav<M> | undefined,
 ): InnerBlock<M>[] {
@@ -358,42 +378,51 @@ function categoryBlocks<M>(
 	const c = HELP_CATEGORIES.find((x) => x.id === p.id)!;
 	const blocks: InnerBlock<M>[] = [
 		section<M>(
-			raw(`## ${c.icon} ${c.name}\n-# ${c.about}`),
-			link("On the website", helpUrl(categoryAnchor(c))),
+			t.help.panel.categoryHeading(
+				c.icon,
+				localize(c.name, t),
+				localize(c.about, t),
+			),
+			link(t.help.panel.onWebsite, helpUrl(categoryAnchor(c, t))),
 		),
 		separator(),
 	];
 	for (const l of p.lines) {
-		const usage = l.command ? " · " + l.command : "";
-		const text = raw(
-			`**${l.title}**${usage}\n-# ${l.summary}` + stateLine(l.state, !go),
+		const text = t.help.panel.topic(
+			stored(l.title),
+			l.command === undefined ? undefined : stored(l.command),
+			stored(l.summary),
+			stateText(l.state, !go),
 		);
 		blocks.push(
-			go ? section<M>(text, go("Details", l.path)) : textBlock(text),
+			go
+				? section<M>(text, go(t.help.panel.details, l.path))
+				: textBlock(text),
 		);
 	}
 	const open = p.areas.flatMap((a) => nav?.open(a) ?? []);
 	if (open.length) blocks.push(row<M>(...open.slice(0, 5)));
-	if (p.hidden) blocks.push(textBlock(raw(HIDDEN_NOTE)));
+	if (p.hidden) blocks.push(textBlock(t.help.panel.hidden));
 	return blocks;
 }
 
 function topicBlocks<M>(
+	t: Catalog,
 	p: PageOf<"page">,
 	nav: Nav<M> | undefined,
 ): InnerBlock<M>[] {
 	const go = nav?.go;
-	const head = raw(p.head + stateLine(p.state, !go));
+	const head = t.help.panel.heading(stored(p.head), stateText(p.state, !go));
 	const site =
 		p.site &&
 		link(
-			p.site.more ? "More on the website" : "On the website",
+			p.site.more ? t.help.panel.moreOnWebsite : t.help.panel.onWebsite,
 			p.site.url,
 		);
 	const blocks: InnerBlock<M>[] = [
 		site ? section<M>(head, site) : textBlock(head),
 	];
-	if (p.body) blocks.push(textBlock(raw(p.body)));
+	if (p.body) blocks.push(textBlock(stored(p.body)));
 	const open = p.area === undefined ? undefined : nav?.open(p.area);
 	if (open) blocks.push(row<M>(open));
 	return blocks;
@@ -403,18 +432,25 @@ function render(s: State, ctx: Ctx): Layout<Msg> {
 	const up = parentOf(s.at);
 	const open = (id: string) => {
 		const area = ctx.features.settingsArea(id);
-		return area && areaButton(area);
+		return area && areaButton(area, ctx.t);
 	};
 	return layout<Msg>([
-		content(s, { go: goTo, open }),
+		content(ctx.t, s, { go: goTo, open }),
 		row<Msg>(
 			select<Msg>({
-				placeholder: "Jump to a topic",
+				placeholder: ctx.t.help.panel.jump,
 				options: [
-					{ label: "Help home", value: HOME, default: s.at === HOME },
+					{
+						label: ctx.t.help.panel.helpHome,
+						value: HOME,
+						default: s.at === HOME,
+					},
 					// as many topics as fit after Help home
 					...s.jump.slice(0, MAX_SELECT_OPTIONS - 1).map((j) => ({
-						label: j.title.slice(0, MAX_SELECT_OPTION_TEXT),
+						// a title worked out when the page was opened
+						label: userPlain(
+							j.title.slice(0, MAX_SELECT_OPTION_TEXT),
+						),
 						value: j.path,
 						default: j.path === s.at,
 					})),
@@ -426,13 +462,13 @@ function render(s: State, ctx: Ctx): Layout<Msg> {
 			...(up
 				? [
 						button<Msg>({
-							label: "‹ Back",
+							label: ctx.t.help.panel.back,
 							on: { t: "go", at: up },
 						}),
 					]
 				: []),
 			button<Msg>({
-				label: "Share",
+				label: ctx.t.help.panel.share,
 				emoji: "📣",
 				on: { t: "share" },
 			}),
@@ -441,11 +477,8 @@ function render(s: State, ctx: Ctx): Layout<Msg> {
 }
 
 /** The page as Share posts it: no buttons that move, and who shared it. */
-function sharedLayout(s: State, by: Text): Layout {
-	return layout([
-		content(s),
-		textBlock(raw(`-# Shared by ${by.markdown} from /help`)),
-	]);
+function sharedLayout(t: Catalog, s: State, by: Text): Layout {
+	return layout([content(t, s), textBlock(t.help.panel.shared(by))]);
 }
 
 const TAG = { go: "g", jump: "j", share: "s" } as const;
@@ -470,6 +503,7 @@ export const helpPanel: Element<State, Msg> = element({
 			return {
 				response: reply(
 					sharedLayout(
+						ctx.t,
 						state,
 						mention({ user: ctx.user.id, ping: false }),
 					),
@@ -514,24 +548,21 @@ function findPage(ctx: Ctx, asked: string): string | undefined {
 export const helpCommand: Command = command({
 	name: "help",
 	docs: {
-		args: { command: "command or topic" },
+		args: { command: (t) => t.help.command.label },
 		path: "/help/help/help",
-		description:
-			"Show help for a command or topic, or the list of topics. Give a command name, like {Code|purge} or {Code|slowmode set}, or a topic, like {Code|autodelete}. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.",
-		extendedDescription:
-			'{Heading|Common problems}\n- "That help page could not be found" → Type the command without the prefix or slash: {Code|help purge}, not {Code|help /purge}.',
-		examples: ["help purge"],
+		description: (t) => t.help.command.description,
+		extendedDescription: (t) => t.help.command.extendedDescription,
+		examples: (t) => t.help.command.examples,
 	},
 	args: {
 		command: arg.optional(
 			arg.words({
-				description:
-					"A command or topic, like purge or slowmode set (leave empty for the list)",
+				description: (t) => t.help.command.arg,
 				// the help index: the value is the page's path, which help takes as it is
 				autocomplete: (typed, ctx) =>
 					ctx.docs.search(typed).map((e) => ({
 						// the framework cuts the name to Discord's limit
-						name: `${e.title}: ${e.summary}`,
+						name: ctx.t.help.command.suggestion(e.title, e.summary),
 						value: e.path,
 					})),
 			}),
@@ -544,13 +575,20 @@ export const helpCommand: Command = command({
 			// an old command's name: what typing it answers, where it went or why it's gone
 			const notice = ctx.docs.notice(asked);
 			if (notice) return await notice(ctx);
+			// a slash subcommand (msgs pinbottom): the page the help index has under its name
+			const words = asked.toLowerCase().split(" ");
+			const found =
+				words.length > 1
+					? ctx.docs
+							.search(asked)
+							.find((e) => e.title.toLowerCase() === words.at(-1))
+					: undefined;
+			if (found) return await openHelp(ctx, found.path);
 			const summary = ctx.docs.page(NOT_FOUND)?.description ?? "";
 			return fail(
-				raw(
-					(await renderDocs(ctx, summary)) +
-						"\n\n> More Info: <" +
-						docsUrl(NOT_FOUND) +
-						">",
+				ctx.t.help.panel.notFound(
+					stored(await renderDocs(ctx, summary)),
+					userMarkdown(docsUrl(NOT_FOUND)),
 				),
 			);
 		}

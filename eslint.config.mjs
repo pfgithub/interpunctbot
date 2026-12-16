@@ -1,7 +1,12 @@
 // Flat config. Formatting is prettier's job (npm run format:check), so no style rules here.
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
-import local from "./eslint-rules/no-proto-key-lookup.mjs";
+import protoKeyLookup from "./eslint-rules/no-proto-key-lookup.mjs";
+import unlocalizedText from "./eslint-rules/no-unlocalized-text.mjs";
+
+const local = {
+	rules: { ...protoKeyLookup.rules, ...unlocalizedText.rules },
+};
 
 export default tseslint.config(
 	{
@@ -134,6 +139,13 @@ export default tseslint.config(
 			"@typescript-eslint/no-meaningless-void-operator": "off",
 		},
 		linterOptions: { reportUnusedDisableDirectives: "error" },
+	},
+	{
+		// user-visible text comes from catalogs (src/bot/framework/i18n.ts)
+		files: ["src/bot/**/*.ts"],
+		// the building blocks text is made with
+		ignores: ["src/bot/framework/markup.ts", "src/bot/framework/i18n.ts"],
+		rules: { "local/no-unlocalized-text": "error" },
 	},
 	{
 		// environment variables are read in one place, src/env.ts

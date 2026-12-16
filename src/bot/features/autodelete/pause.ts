@@ -27,6 +27,8 @@ import * as metrics from "../../../observability/bot-metrics";
 import { testEvent } from "../../../observability/test-events";
 import type { ChannelId } from "../../../lib/snowflake";
 import { MINUTE } from "../../../lib/time-units";
+import type { Catalog, Text } from "../../framework";
+import { channelMention } from "../../framework/markup";
 
 const log = logger("autodelete");
 
@@ -157,12 +159,11 @@ export function createPauseTracker(): PauseTracker {
 	return { canQueueDelete };
 }
 
-/** For a rule list (uxsamples): why and where a rule is paused, or "" if it isn't. */
-export function pausedNote(rule: AutodeleteRule): string {
+/** For a rule list (uxsamples): why and where a rule is paused; undefined if it isn't. */
+export function pausedNote(t: Catalog, rule: AutodeleteRule): Text | undefined {
 	const channels = rule.type === "delete" ? rule.pausedIn : [];
-	if (channels.length === 0) return "";
-	return (
-		`\n  ⏸ Paused in ${channels.map((c) => `<#${c}>`).join(", ")}: inter·punct needs the **Manage Messages** permission there. ` +
-		"It resumes by itself with the next matching message once it has it."
+	if (channels.length === 0) return undefined;
+	return t.autodelete.rule.pausedNote(
+		t.autodelete.rule.mentions(channels.map(channelMention)),
 	);
 }

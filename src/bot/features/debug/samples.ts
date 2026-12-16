@@ -8,12 +8,12 @@ import {
 	button,
 	command,
 	noAnswer,
-	raw,
 	reply,
 	route,
 	select,
 	update,
 	type Command,
+	type Plain,
 	type Row,
 	type Route,
 	hiddenDocs,
@@ -23,18 +23,21 @@ import {
 /** `spooky`: posts a Boo! button (selectMenuSampleButton) */
 export const selectMenuSample: Command = command({
 	name: "spooky",
-	docs: hiddenDocs("/help/test/spooky", "spooky"),
+	docs: hiddenDocs(
+		"/help/test/spooky",
+		(t) => t.debug.samples.spookyDescription,
+	),
 	args: {},
 	requires: funOn,
 	slash: false,
 	async run(ctx) {
 		await ctx.discord.send(ctx.channelId, {
-			text: raw("spooky"),
+			text: ctx.t.debug.samples.spooky,
 			embeds: [],
 			rows: [
 				[
 					button({
-						label: "Boo!",
+						label: ctx.t.debug.samples.boo,
 						style: "primary",
 						customId: selectMenuSampleButton.id(),
 					}),
@@ -49,28 +52,30 @@ export const selectMenuSample: Command = command({
 export const selectMenuSampleButton = route({
 	prefix: "boo_btn",
 	parse: () => ({}),
-	handle: () =>
+	handle: (ctx) =>
 		reply(
 			{
-				text: raw("👻"),
+				text: ctx.t.debug.samples.ghost,
 				rows: [
 					[
 						select({
 							customId: selectMenuSamplePick.id(),
 							options: [
-								{ label: "Hi!", value: "one" },
+								{ label: ctx.t.debug.samples.hi, value: "one" },
 								{
-									label: "Bye",
-									description: "desc",
+									label: ctx.t.debug.samples.bye,
+									description:
+										ctx.t.debug.samples.byeDescription,
 									value: "two",
 								},
 								{
-									label: "Hmm",
-									description: "woah",
+									label: ctx.t.debug.samples.hmm,
+									description:
+										ctx.t.debug.samples.hmmDescription,
 									value: "three",
 								},
 							],
-							placeholder: "default",
+							placeholder: ctx.t.debug.samples.placeholder,
 							min: 1,
 							max: 3,
 						}),
@@ -86,8 +91,8 @@ export const selectMenuSamplePick = route({
 	prefix: "boo_pick",
 	// the select's values come after the prefix
 	parse: (values) => ({ values }),
-	handle: (_ctx, { values }) =>
-		reply(raw(`You chose: ${values.join(", ")}`), {
+	handle: (ctx, { values }) =>
+		reply(ctx.t.debug.samples.youChose(values), {
 			visibility: "private",
 		}),
 });
@@ -98,11 +103,11 @@ export const badEmojiRetrySample: Route<{ which: string | undefined }> = route({
 	parse: ([which]) => ({ which }),
 	handle: (ctx, { which }) =>
 		update({
-			text: raw("fancy! a message! neat! " + ctx.now()),
+			text: ctx.t.debug.samples.fancy(ctx.now()),
 			rows: [
 				[
 					button({
-						label: "× error :/",
+						label: ctx.t.debug.samples.error,
 						style: "danger",
 						customId: badEmojiRetrySample.id("error"),
 						// not a real emoji: Discord refuses the update
@@ -111,7 +116,7 @@ export const badEmojiRetrySample: Route<{ which: string | undefined }> = route({
 							: {}),
 					}),
 					button({
-						label: "✓ succeed :)",
+						label: ctx.t.debug.samples.succeed,
 						style: "success",
 						customId: badEmojiRetrySample.id("success"),
 					}),
@@ -120,35 +125,34 @@ export const badEmojiRetrySample: Route<{ which: string | undefined }> = route({
 		}),
 });
 
-const category = (label: string) =>
+const category = (label: Plain) =>
 	button({ label, style: "secondary", customId: inertButton.id() });
 
 /** `inertmenu`: a menu of inert category buttons */
 export const inertMenuSample: Command = command({
 	name: "inertmenu",
-	docs: hiddenDocs("/help/test/inertmenu", "inertmenu"),
+	docs: hiddenDocs(
+		"/help/test/inertmenu",
+		(t) => t.debug.samples.inertMenuDescription,
+	),
 	args: {},
 	requires: funOn,
 	slash: false,
 	async run(ctx) {
 		const rows: Row<never>[] = [
-			["Configuration", "Games", "Tickets", "Emoji", "Messages"].map(
-				category,
+			...ctx.t.debug.samples.categories.map((labels) =>
+				labels.map(category),
 			),
-			["Channels", "Administration", "Custom Commands", "Log", "Fun"].map(
-				category,
-			),
-			["speedrun.com", "Quickrank", "Autodelete"].map(category),
 			[
 				button({
-					label: "Full Help",
+					label: ctx.t.debug.samples.fullHelp,
 					url: "https://interpunct.info/help",
 					disabled: false,
 				}),
 			],
 		];
 		await ctx.discord.send(ctx.channelId, {
-			text: raw("inertmenu"),
+			text: ctx.t.debug.samples.inertMenu,
 			embeds: [],
 			rows,
 		});

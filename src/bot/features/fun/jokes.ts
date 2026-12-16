@@ -5,18 +5,28 @@ import {
 	arg,
 	callOf,
 	command,
-	docsUsage,
+	nameCommand,
 	emoji,
 	escapeNoPings,
 	fail,
+	fixedText,
 	loadCommandPrefix,
+	mention,
 	noAnswer,
-	raw,
 	reply,
+	userMarkdown,
+	type Catalog,
 	type Command,
+	type Text,
 	funOn,
 } from "../../framework";
 import { sleep } from "../../../lib/sleep";
+
+/** The bot's own emoji, as markdown. */
+const appEmoji = (name: string) => userMarkdown(emoji(name));
+
+/** A member's text, escaped so it pings nobody. */
+const noPings = (text: string) => userMarkdown(escapeNoPings(text));
 
 /** A joke: a fake "command not found" that points to the other one. */
 function notFound(name: string, otherCommand: () => Command) {
@@ -25,15 +35,17 @@ function notFound(name: string, otherCommand: () => Command) {
 		slash: false,
 		docs: {
 			path: "/help/fun/" + name,
-			description: "Ask for a list of commands (it's a joke).",
-			examples: [name],
+			description: (t) => t.fun.jokes.notFoundDescription,
+			// the command's own name
+			examples: [fixedText(name)],
 		},
 		args: {},
 		requires: funOn,
 		run: async (ctx) =>
 			fail(
-				raw(
-					`Command \`${name}\` not found, type ${(await callOf(ctx, otherCommand())).markdown} for a list of commands.`,
+				ctx.t.fun.jokes.notFound(
+					name,
+					await callOf(ctx, otherCommand()),
 				),
 			),
 	});
@@ -46,41 +58,41 @@ export const load = command({
 	name: "load",
 	slash: false,
 	docs: {
-		args: { text: { label: "message", optional: true } },
+		args: {
+			text: { label: (t) => t.fun.jokes.load.label, optional: true },
+		},
 		path: "/help/fun/load",
-		description:
-			"Show a fake loading message for about 30 seconds, then your message.",
-		extendedDescription:
-			"{Interpunct} deletes your command message if it can, then edits its reply a few times before showing your text.",
-		examples: ["load done!"],
+		description: (t) => t.fun.jokes.load.description,
+		extendedDescription: (t) => t.fun.jokes.load.extendedDescription,
+		examples: (t) => t.fun.jokes.load.examples,
 	},
 	args: {
-		text: arg.words({ description: "What to show when loading finishes" }),
+		text: arg.words({ description: (t) => t.fun.jokes.load.text }),
 	},
 	requires: funOn,
 	async run(ctx, { text }) {
-		const start = `<@${ctx.user.id}>, ${emoji("loading")}`;
+		const t = ctx.t.fun.jokes.load;
+		const user = mention({ user: ctx.user.id, ping: false });
+		const start = t.start(user, appEmoji("loading"));
 		const { id } = await ctx.discord.send(ctx.channelId, {
-			text: raw(start),
+			text: start,
 		});
 		if (ctx.textMessage)
 			// without Manage Messages the command just stays
 			void ctx.discord
 				.deleteMessages(ctx.channelId, [ctx.textMessage.id])
 				.catch(() => {});
-		for (const [wait, step] of [
-			[3000, " Just one moment..."],
-			[6000, " This is taking a bit longer than expected..."],
-			[9000, " Please wait, fetching results..."],
-		] as const) {
-			await sleep(wait);
+		const waits = [3000, 6000, 9000];
+		for (const [i, step] of t.steps.entries()) {
+			await sleep(waits[i]!); // as many waits as steps
 			await ctx.discord.edit(ctx.channelId, id, {
-				text: raw(start + step),
+				text: step(start),
 			});
 		}
 		await sleep(12000);
 		await ctx.discord.edit(ctx.channelId, id, {
-			text: raw(`<@${ctx.user.id}>, ${emoji("success")} ${text.trim()}`),
+			// the member's own markdown
+			text: t.done(user, appEmoji("success"), userMarkdown(text.trim())),
 		});
 		return noAnswer;
 	},
@@ -91,19 +103,37 @@ export const nowPlaying = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/play",
-		description: "Show a fake music player for the song you name.",
-		extendedDescription:
-			"It doesn't play anything. To play games, see {LinkDocs|/help/games}.",
-		examples: ["play never gonna give you up"],
+		description: (t) => t.fun.jokes.play.description,
+		extendedDescription: (t) => t.fun.jokes.play.extendedDescription,
+		examples: (t) => t.fun.jokes.play.examples,
 	},
-	args: { song: arg.words({ description: "The song to pretend to play" }) },
+	args: {
+		song: arg.words({ description: (t) => t.fun.jokes.play.song }),
+	},
 	requires: funOn,
 	async run(ctx, { song }) {
-		if (!song) return await docsUsage(ctx, "/help/fun/play");
+		// `ip!play` alone, or with the name of a game the games page lists, wants a game: that's /play
+		const word = song.split(" ")[0]?.toLowerCase() ?? "";
+		const games = ctx.docs.body("/help/games") ?? "";
+		const game =
+			/^\w+$/.test(word) &&
+			(games.includes(`{Command|${word}}`) ||
+				games.includes(`{CmdSummary|${word}}`));
+		if (!song || game)
+			return reply(
+				ctx.t.fun.jokes.play.howTo(
+					await nameCommand(ctx, { slash: "play" }),
+					await nameCommand(ctx, {
+						text: "play",
+						values: [ctx.t.fun.jokes.play.exampleSong],
+					}),
+				),
+			);
 		await ctx.discord.send(ctx.channelId, {
-			text: raw(`Now playing: ${escapeNoPings(song)}
-󠀀󠀀󠀀0:01━━━━━━●─────── 0:02
-󠀀󠀀󠀀⇆ㅤㅤㅤ◁ㅤㅤ❚❚ㅤㅤ▷ㅤㅤㅤ↻`),
+			text: ctx.t.fun.jokes.play.nowPlaying(
+				// the member's song, escaped so it pings nobody
+				userMarkdown(escapeNoPings(song)),
+			),
 		});
 		return noAnswer;
 	},
@@ -114,63 +144,49 @@ export const acceptAll = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/accept-all",
-		description: "Accept all cookies, in a manner of speaking.",
-		examples: ["accept all"],
+		description: (t) => t.fun.jokes.acceptAll.description,
+		examples: (t) => t.fun.jokes.acceptAll.examples,
 	},
 	args: {},
 	requires: funOn,
-	run: () => reply(raw("You made the right choice!"), { tone: "success" }),
+	run: (ctx) => reply(ctx.t.fun.jokes.acceptAll.answer, { tone: "success" }),
 });
 
 /** What the pretend debugger answers. */
-function vdbAnswer(typed: string): string {
-	if (typed === "help")
-		return "Uh oh! VDB debugging mode is not enabled. Help is not enabled.";
-	if (typed === "apropos word")
-		return `if -- Execute nested commands once IF the conditional expression is non zero.
-while -- Execute nested commands WHILE the conditional expression is non zero.
-x -- Examine memory: x/FMT ADDRESS.`;
-	if (typed === "quit") return "";
-	return `Undefined command: "${escapeNoPings(typed)}". Try "help".`;
+function vdbAnswer(t: Catalog, typed: string): Text {
+	const vdb = t.fun.jokes.vdb;
+	if (typed === "help") return vdb.help;
+	if (typed === "apropos word") return vdb.apropos;
+	if (typed === "quit") return vdb.quit;
+	return vdb.undefinedCommand(noPings(typed));
 }
 
 export const vdb = command({
 	name: "vdb",
 	slash: false,
 	docs: {
-		args: { typed: { label: "command", optional: true } },
+		args: {
+			typed: { label: (t) => t.fun.jokes.vdb.label, optional: true },
+		},
 		path: "/help/fun/vdb",
-		description: "Run a command in a pretend debugger.",
+		description: (t) => t.fun.jokes.vdb.description,
 		examples: [],
 	},
 	args: {
 		typed: arg.words({
-			description: "What to type at the debugger prompt",
+			description: (t) => t.fun.jokes.vdb.typed,
 		}),
 	},
 	requires: funOn,
 	async run(ctx, { typed }) {
 		const session = typed
-			? `${escapeNoPings(typed)}\n${vdbAnswer(typed)}\n(vdb) quit`
-			: "|";
+			? ctx.t.fun.jokes.vdb.session(
+					noPings(typed),
+					vdbAnswer(ctx.t, typed),
+				)
+			: ctx.t.fun.jokes.vdb.idle;
 		await ctx.discord.send(ctx.channelId, {
-			text: raw(`\`\`\`
-GNU vdb (VDB) 2.4.1
-Copyright (C) 2019 Free Software Foundation, Inc.
-License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>
-This is free software: you are free to change and redistribute it.
-There is NO WARRANTY, to the extent permitted by law.
-Type "show copying" and "show warranty" for details.
-This VDB was configured as "x86_64-pc-btw-i-use-arch".
-Type "show configuration" for configuration details.
-For bug reporting instructions, please see:
-<http://www.gnu.org/software/vdb/bugs/>.
-Find the VDB manual and other documentation resources online at:
-    <http://www.gnu.org/software/vdb/documentation/>.
-
-For help, type "help".
-Type "apropos word" to search for commands related to "word".
-(vdb) ${session}\n\`\`\``),
+			text: ctx.t.fun.jokes.vdb.screen(session),
 		});
 		return noAnswer;
 	},
@@ -181,18 +197,16 @@ export const cube = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/cube",
-		description:
-			"Post a picture of a cube, with a link to the cube tutorial.",
-		examples: ["cube"],
+		description: (t) => t.fun.jokes.cube.description,
+		examples: (t) => t.fun.jokes.cube.examples,
 	},
 	args: {},
 	requires: funOn,
 	run: async (ctx) =>
 		reply(
-			raw(
-				"https://i.imgur.com/HXoUOPN.png\n\n> For more info on making cubes, " +
-					(await loadCommandPrefix(ctx)) +
-					"tutorial cube",
+			ctx.t.fun.jokes.cube.answer(
+				// the server's prefix, as it is
+				userMarkdown(await loadCommandPrefix(ctx)),
 			),
 		),
 });
@@ -202,10 +216,16 @@ export const snek = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/snek",
-		description: "Post a snake.",
-		examples: ["snek"],
+		description: (t) => t.fun.jokes.snek.description,
+		examples: (t) => t.fun.jokes.snek.examples,
 	},
 	args: {},
 	requires: funOn,
-	run: () => reply(raw(emoji("snakehead") + " " + emoji("donotridesnake"))),
+	run: (ctx) =>
+		reply(
+			ctx.t.fun.jokes.snek.snake(
+				appEmoji("snakehead"),
+				appEmoji("donotridesnake"),
+			),
+		),
 });

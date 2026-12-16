@@ -38,7 +38,7 @@ describe("Discord's limits on what users type", () => {
 		);
 	}
 
-	it("a custom command whose text is one line close to 2000 characters", async () => {
+	it("a custom command whose text is one line close to 2000 characters fits one message", async () => {
 		const text = "x".repeat(1990);
 		// a saved reply, as /command stores it
 		const s = await setup({
@@ -47,11 +47,9 @@ describe("Discord's limits on what users type", () => {
 			}),
 		});
 		const sent = await run(s.general, s.owner, "ip!long");
-		// `<@user>, ` makes the line longer than 2000 characters: it is cut into two messages
-		expect(sent.map((m) => m.status)).toEqual([200, 200]);
-		expect(sent.map((m) => m.content).join("")).toBe(
-			"<@<user:owner>>, " + text,
-		);
+		// posted as it is, in one message
+		expect(sent.map((m) => m.status)).toEqual([200]);
+		expect(sent.map((m) => m.content).join("")).toBe(text);
 	});
 
 	it("a typed duration longer than an autocomplete choice may be", async () => {
@@ -117,8 +115,8 @@ describe("an answer Discord refuses (Invalid Form Body)", () => {
 			t.discord.clickButton(s.msg, s.bob, idNamed(s.msg, "join")),
 		);
 		expect(redraw.type).toBe(7);
-		expect(t.discord.redact(textOf(redraw.data))).toBe(
-			"It's your turn <@<user:alice>>, You are X",
+		expect(t.discord.redact(textOf(redraw.data))).toContain(
+			"It's <@<user:alice>>'s turn (X).",
 		);
 		const moved = await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(
@@ -128,8 +126,8 @@ describe("an answer Discord refuses (Invalid Form Body)", () => {
 			),
 		);
 		expect(moved.type).toBe(7);
-		expect(t.discord.redact(textOf(moved.data))).toBe(
-			"It's your turn <@<user:bob>>, You are O",
+		expect(t.discord.redact(textOf(moved.data))).toContain(
+			"It's <@<user:bob>>'s turn (O).",
 		);
 	});
 

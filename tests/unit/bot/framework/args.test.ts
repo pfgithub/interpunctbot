@@ -20,6 +20,8 @@ import {
 	asUserId,
 } from "../../helpers/ids";
 import { guildPayload, role } from "../../helpers/guild-payload";
+import { en } from "../../../../src/bot/catalogs";
+import { localize } from "../../../../src/bot/framework/i18n";
 
 const guilds = fakeGuildState("100", [
 	guildPayload({
@@ -55,7 +57,13 @@ const scope = { guildId: asGuildId("1"), guilds };
 const text = <T>(a: Arg<T>, input: string) => a.fromText(input, scope);
 
 /** An argument error's docs page, or the reason it gives in words when it names no page. */
-const page = (r: unknown) => (r instanceof ArgError ? (r.page ?? r.reason) : r);
+const page = (r: unknown) =>
+	r instanceof ArgError
+		? (r.page ??
+			(r.reason === undefined ? undefined : localize(r.reason, en)))
+		: r;
+/** An argument error's details, in English. */
+const details = (r: unknown) => localize((r as ArgError).details ?? "", en);
 
 describe("text arguments", () => {
 	it("channel: the first id in the text, of this guild, not a thread", () => {
@@ -92,9 +100,94 @@ describe("text arguments", () => {
 		const twins = text(r, "twins");
 		expect(twins).toBeInstanceOf(ArgError);
 		expect((twins as ArgError).page).toBe("/arg/role/multiple-found");
-		expect((twins as ArgError).details).toBe(
+		expect(details(twins)).toBe(
 			"There are 2 roles named twins. Either rename the others or use a Role ID.\n> @Twins (`22222222222222222`), <@&33333333333333333> (`33333333333333333`)",
 		);
+	});
+
+	it("role with fuzzy, over many names: exact names win, then the nearest match from the start of the name", () => {
+		const names = [
+			"Gold Pot",
+			"Golden",
+			"Moderator",
+			"Mod",
+			"Verified",
+			"Unverified",
+			"sub-10",
+			"sub-15",
+			"Administrator",
+			"Event Pings",
+			"Supporters of the Very Long Role Name Club",
+		];
+		const idOf = (i: number) => `5${String(i).padStart(16, "0")}`;
+		const manyGuilds = fakeGuildState("100", [
+			guildPayload({
+				id: "4",
+				ownerId: "9",
+				roles: [
+					role("4", "@everyone", 0, 0n),
+					// each one above the one before
+					...names.map((name, i) => role(idOf(i), name, i + 1, 0n)),
+				],
+				channels: [],
+			}),
+		]);
+		const r = arg.role({ description: "", fuzzy: true });
+		const nameOf = (id: string) => names[Number(id.slice(1))] ?? id;
+		const results = [
+			"mod",
+			"@golden",
+			"moderater",
+			"modrator",
+			"gold",
+			"verif",
+			"unverifed",
+			"sub10",
+			"sub-1",
+			"admin",
+			"admn",
+			"pings",
+			"evnt",
+			"xyz",
+			"an extremely long role name over thirty-two characters",
+			"very long role",
+			"supporters of the very long role name clob",
+			// 32+ characters, not from the start
+			"ers of the very long role name club",
+		].map((query) => {
+			const found = r.fromText(query, {
+				guildId: asGuildId("4"),
+				guilds: manyGuilds,
+			});
+			if (!(found instanceof ArgError))
+				return `${query} → ${found.value.name}`;
+			if (found.page === "/arg/role/not-found")
+				return `${query} → not found`;
+			const ids = [
+				...localize(found.details ?? "", en).matchAll(/`(\d+)`/g),
+			];
+			return `${query} → several: ${ids.map((m) => nameOf(m[1]!)).join(", ")}`;
+		});
+		expect(results).toEqual([
+			"mod → Mod",
+			"@golden → Golden",
+			"moderater → Moderator",
+			"modrator → Moderator",
+			"gold → several: Golden, Gold Pot",
+			"verif → several: Unverified, Verified",
+			"unverifed → Unverified",
+			"sub10 → sub-10",
+			"sub-1 → several: sub-15, sub-10",
+			"admin → Administrator",
+			"admn → not found",
+			"pings → Event Pings",
+			"evnt → not found",
+			"xyz → not found",
+			"an extremely long role name over thirty-two characters → not found",
+			"very long role → Supporters of the Very Long Role Name Club",
+			"supporters of the very long role name clob → Supporters of the Very Long Role Name Club",
+			"ers of the very long role name club → Supporters of the Very Long Role Name Club",
+		]);
 	});
 
 	it("role with fuzzy: a name that matches no role exactly is looked up by similar names, highest role first", () => {
@@ -126,7 +219,7 @@ describe("text arguments", () => {
 		});
 		const gold = at("gold");
 		expect((gold as ArgError).page).toBe("/arg/role/multiple-found");
-		expect((gold as ArgError).details).toBe(
+		expect(details(gold)).toBe(
 			"There are 2 roles with names similar to gold. Either be more specific or use a Role ID.\n> @Golden (`44444444444444442`), @Gold Pot (`44444444444444441`)",
 		);
 		expect(page(at("xyz"))).toBe("/arg/role/not-found");
@@ -195,7 +288,7 @@ describe("text arguments", () => {
 		expect(text(o, "> 5m")).toEqual({ value: ">", rest: "5m" });
 		const bad = text(o, "10m");
 		expect((bad as ArgError).page).toBe("/arg/enum/not-found");
-		expect((bad as ArgError).details).toBe("Expected \\< | \\>");
+		expect(details(bad)).toBe("Expected \\< | \\>");
 	});
 
 	it("before: the argument up to a separator, the rest after it", () => {
@@ -226,13 +319,9 @@ describe("text arguments", () => {
 		expect(text(o, "NEVER more")).toEqual({ value: "never", rest: "more" });
 		const bad = text(o, "sometimes");
 		expect((bad as ArgError).page).toBe("/arg/enum/not-found");
-		expect((bad as ArgError).details).toBe(
-			"Expected always | never, got sometimes",
-		);
-		expect((text(o, "") as ArgError).details).toBe(
-			"Expected always | never",
-		);
-		expect(o.option()).toEqual({
+		expect(details(bad)).toBe("Expected always | never, got sometimes");
+		expect(details(text(o, ""))).toBe("Expected always | never");
+		expect(o.option(en)).toEqual({
 			type: 3,
 			description: "",
 			required: true,
@@ -279,7 +368,7 @@ describe("text arguments", () => {
 			rest: "",
 		});
 		// the keyword's errors are oneOf's, the argument's its own
-		expect((text(t, "user x") as ArgError).details).toBe(
+		expect(details(text(t, "user x"))).toBe(
 			"Expected channel | prefix, got user",
 		);
 		expect(page(text(t, "channel nowhere"))).toBe("/arg/channel/not-found");
@@ -339,7 +428,7 @@ describe("text arguments", () => {
 		const opt = arg.optional(arg.word({ description: "" }));
 		expect(text(opt, " ")).toEqual({ value: undefined, rest: "" });
 		expect(text(opt, "w")).toEqual({ value: "w", rest: "" });
-		expect(opt.option().required).toBe(false);
+		expect(opt.option(en).required).toBe(false);
 	});
 
 	it("number: any number in text; an integer or number option", () => {
@@ -349,12 +438,12 @@ describe("text arguments", () => {
 		expect(text(n, "1e2")).toEqual({ value: 100, rest: "" });
 		expect(page(text(n, "many"))).toBe("/arg/number/not-found");
 		expect(page(text(n, ""))).toBe("/arg/number/not-found");
-		expect(n.option()).toEqual({
+		expect(n.option(en)).toEqual({
 			type: 4,
 			description: "how many",
 			required: true,
 		});
-		expect(arg.number({ description: "" }).option().type).toBe(10);
+		expect(arg.number({ description: "" }).option(en).type).toBe(10);
 		expect(
 			n.fromSlash({ type: 4, name: "n", value: 7 }, undefined, scope),
 		).toBe(7);
@@ -389,10 +478,10 @@ describe("text arguments", () => {
 
 	it("duration: autocomplete: false registers the option without suggestions", () => {
 		const quiet = arg.duration({ description: "d", autocomplete: false });
-		expect(quiet.option()).toMatchObject({ autocomplete: false });
+		expect(quiet.option(en)).toMatchObject({ autocomplete: false });
 		expect(quiet.autocomplete).toBeUndefined();
 		expect(text(quiet, "5s rest")).toEqual({ value: 5000, rest: "rest" });
-		expect(arg.duration({ description: "d" }).option()).toMatchObject({
+		expect(arg.duration({ description: "d" }).option(en)).toMatchObject({
 			autocomplete: true,
 		});
 	});
@@ -418,8 +507,8 @@ describe("text arguments", () => {
 			);
 		expect(slash("3 - a rule")).toBe(3);
 		expect((slash("a rule") as ArgError).message).toBe("no number");
-		expect(leadingNumber.option()).toEqual(
-			arg.word({ description: "" }).option(),
+		expect(leadingNumber.option(en)).toEqual(
+			arg.word({ description: "" }).option(en),
 		);
 		const withPage = arg.refine(arg.word({ description: "" }), {
 			parse: () => undefined,
@@ -428,37 +517,6 @@ describe("text arguments", () => {
 		});
 		expect(page(text(withPage, "abc"))).toBe("/arg/number/not-found");
 		expect(page(text(withPage, ""))).toBe("/arg/number/not-found");
-	});
-});
-
-describe("backtick", () => {
-	const b = arg.backtick({ description: "" });
-
-	it("text: backticked text with something after it, else one word", () => {
-		expect(text(b, "`Hello World ` hi there")).toEqual({
-			value: "Hello World",
-			rest: "hi there",
-		});
-		expect(text(b, "faq read the faq")).toEqual({
-			value: "faq",
-			rest: "read the faq",
-		});
-		// nothing after the backticks, or a newline after them: the first word
-		expect(text(b, "`faq`")).toEqual({ value: "`faq`", rest: "" });
-		expect(text(b, "`my cmd`\nhi")).toEqual({
-			value: "`my",
-			rest: "cmd`\nhi",
-		});
-		expect(page(text(b, "  "))).toBe("/arg/backtick/not-found");
-		expect(page(text(b, "`he*llo` hi"))).toBe("/arg/backtick/unsafe");
-	});
-
-	it("slash: the option as typed, not trimmed; empty is missing", () => {
-		const opt = (value: string) => ({ name: "n", type: 3, value });
-		expect(b.fromSlash(opt(" `A b` "), undefined, scope)).toBe(" `A b` ");
-		expect(page(b.fromSlash(opt(" "), undefined, scope))).toBe(
-			"/arg/backtick/not-found",
-		);
 	});
 });
 

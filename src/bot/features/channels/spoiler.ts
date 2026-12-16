@@ -1,6 +1,6 @@
-// spoiler: post a file as a spoiler. The two forms differ: the text command posts the file
-// attached to it with its text, both hidden, and deletes the command; the slash command
-// posts only the file.
+// spoiler: post a file as a spoiler, with text hidden too if given. The text command posts
+// the file attached to it and deletes the command, saying who sent it; the slash command's
+// answer is the post (Discord shows who used it).
 
 import { logger } from "../../../observability/log";
 import { fetchBytes } from "../../../lib/fetch-bytes";
@@ -9,16 +9,25 @@ import {
 	command,
 	defer,
 	fail,
+	mention,
 	noAnswer,
-	raw,
 	reply,
+	userMarkdown,
+	userPlain,
+	type Text,
 } from "../../framework";
 
 const log = logger("spoiler");
 
 /** Discord's upload limit (25 MiB): a bigger file couldn't be posted again. */
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
-const TOO_LARGE = "That file is too big for me to post again: 25 MB at most.";
+
+/**
+ * All of `text` (the member's own markdown) hidden: its own | are escaped, so a || in it
+ * doesn't end the spoiler.
+ */
+const hidden = (text: string): Text =>
+	userMarkdown(`||${text.replace(/\|/g, "\\|")}||`);
 
 /** The attachment's bytes, or "too large"; a download that stalls 30 seconds fails. */
 function download(url: string): Promise<Uint8Array | "too large"> {
@@ -30,28 +39,30 @@ const spoilerText = command({
 	docs: {
 		args: { text: { optional: true } },
 		path: "/help/channels/spoiler",
-		description: "Post an image or file as a spoiler.",
-		extendedDescription:
-			'- With the slash command, pick the file: {Interpunct} posts it as a spoiler.\n- In the text form, attach one file to your command and add text if you like. {Interpunct} deletes your message and posts "@you sent a spoiler:" with your text and the file, both hidden as spoilers. It needs Manage Messages in the channel for this.',
-		examples: ["spoiler secret"],
+		description: (t) => t.channels.spoiler.description,
+		extendedDescription: (t) => t.channels.spoiler.extendedDescription,
+		examples: (t) => t.channels.spoiler.examples,
 	},
 	args: {
-		text: arg.words({ description: "Text to post hidden with the file" }),
+		text: arg.words({ description: (t) => t.channels.spoiler.args.text }),
 	},
 	requires: { textOnly: true, bot: ["manage_messages"] },
 	slash: false,
 	async run(ctx, { text }) {
 		const msg = ctx.textMessage;
 		const files = msg?.attachments ?? [];
-		if (!msg || files.length === 0) return fail("Attach an image.");
-		if (files.length > 1) return fail("Attach only one image.");
+		if (!msg || files.length === 0)
+			return fail(ctx.t.channels.spoiler.attach);
+		if (files.length > 1) return fail(ctx.t.channels.spoiler.attachOne);
 		const file = files[0]!; // exactly one, checked above
-		// all of it hidden: its own | are escaped, so a || in it doesn't end the spoiler
-		const hidden = text && `||${text.replace(/\|/g, "\\|")}||`;
+
 		const data = await download(file.url);
-		if (data === "too large") return fail(TOO_LARGE);
+		if (data === "too large") return fail(ctx.t.channels.spoiler.tooLarge);
 		await ctx.discord.send(ctx.channelId, {
-			text: raw(`<@${ctx.user.id}> sent a spoiler: ${hidden}`),
+			text: ctx.guildT.channels.spoiler.sent(
+				mention({ user: ctx.user.id, ping: false }),
+				text ? hidden(text) : "",
+			),
 			files: [
 				{
 					name: file.filename,
@@ -75,27 +86,35 @@ const spoilerSlash = command({
 	text: false,
 	docs: {
 		page: false,
-		description: "Post an image or file as a spoiler.",
+		description: (t) => t.channels.spoiler.description,
 	},
 	args: {
 		image: arg.attachment({
-			description: "The image or file to post as a spoiler",
+			description: (t) => t.channels.spoiler.args.image,
 		}),
+		text: arg.optional(
+			arg.words({ description: (t) => t.channels.spoiler.args.text }),
+		),
 	},
-	run: (_ctx, { image }) =>
+	run: (ctx, { image, text }) =>
 		// deferred: the download can take a while
 		defer("public", async () => {
 			const data = await download(image.url);
-			if (data === "too large") return fail(TOO_LARGE);
+			if (data === "too large")
+				return fail(ctx.t.channels.spoiler.tooLarge);
 			return reply({
-				text: raw("Spoiler"),
+				// Discord shows who used the command above it
+				text: text ? hidden(text) : ctx.t.channels.spoiler.spoiler,
 				files: [
 					{
 						name: image.filename,
 						spoiler: true,
 						data,
 						contentType: image.content_type,
-						description: image.description,
+						// the uploader's own alt text
+						...(image.description === undefined
+							? {}
+							: { description: userPlain(image.description) }),
 					},
 				],
 			});

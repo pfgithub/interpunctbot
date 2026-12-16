@@ -1,15 +1,16 @@
 // The circle game: rows of 1 to 5 circles; players take circles from one row in turn, and
 // whoever takes the last one wins.
 
-import { gameOverLine } from "../shared/game-over";
+import { playersLine, resultLine, turnLine } from "../shared/game-over";
+import { boardMessage } from "../shared/board-view";
 import { GAME_KINDS } from "../shared/kinds";
-import { element } from "../../../framework";
+import { element, fixedText } from "../../../framework";
 import {
 	type Game,
 	GAVE_UP_REASON,
 	GAME_USAGE_KEY,
+	GAME_OPENED_BY,
 	buttonNameCodec,
-	gameMessage,
 	type GameUpdate,
 	unsupported,
 	markOf,
@@ -17,7 +18,6 @@ import {
 } from "../shared/game";
 import { gameButton, giveUpButton } from "../shared/buttons";
 import {
-	finishedRows,
 	joining,
 	over,
 	seatOf,
@@ -30,6 +30,7 @@ import {
 	overStage,
 } from "../shared/lobby";
 import { buttonName, pairOf } from "../shared/button-names";
+import { drawn } from "../shared/text";
 
 /** A circle's button: "C,<how many it takes>,<line>". */
 const TAKE = "C";
@@ -54,10 +55,12 @@ export type CircleGameState =
 	| { mode: "canceled"; by?: string };
 
 const STYLE = { " ": "secondary", X: "primary", O: "accept" } as const;
+/** The colour each player's taken circles show in (STYLE). */
+const COLOR = { X: "🟦", O: "🟩" } as const;
 
 export const circleGameLobby: Lobby<CircleGameState> = {
-	title: "Circle Game",
-	goal: "Take circles from one row in turn. Whoever takes the last one wins.",
+	title: (t) => t.games.circleGame.title,
+	goal: (t) => t.games.circleGame.goal,
 	open: (seat) => ({
 		mode: "joining",
 		...joining(seat),
@@ -80,20 +83,28 @@ export const circleGameLobby: Lobby<CircleGameState> = {
 export const circleGame: Game<CircleGameState> = element({
 	kind: GAME_KINDS.circlegame,
 	usageKey: GAME_USAGE_KEY,
+	openedBy: GAME_OPENED_BY,
 	...buttonNameCodec,
-	render(state) {
+	// the game is posted for everyone: in the server's language
+	render(state, ctx) {
+		const t = ctx.guildT;
 		const stage = stageOf(state);
 		// stageView draws both
 		if (state.mode === "joining" || state.mode === "canceled")
-			return stageView(circleGameLobby, stage)!;
+			return stageView(t, circleGameLobby, stage)!;
 		const { X, O } = state.players;
-		const content = state.over
-			? gameOverLine(
+		const status = state.over
+			? resultLine(
+					t,
 					state.players[state.over.winner],
 					state.over.reason,
-					[{ id: X }, { id: O }],
+					[X, O],
 				)
-			: `It's your turn <@${state.players[state.player]}>\nTry to be the last player to take a circle.`;
+			: turnLine(
+					t,
+					state.players[state.player],
+					drawn(COLOR[state.player]),
+				);
 		const rows = state.lines.map((line, y) => {
 			// a button takes that many circles: the first left untaken counts most
 			const left = line.filter((c) => c === " ").length;
@@ -101,15 +112,31 @@ export const circleGame: Game<CircleGameState> = element({
 				...line.map((circle, x) =>
 					gameButton(
 						buttonName(TAKE, left - x, y),
-						circle === " " ? "​" + (left - x) : " ",
+						fixedText(circle === " " ? "​" + (left - x) : " "),
 						STYLE[circle],
-						{ disabled: circle !== " " },
+						{
+							disabled:
+								circle !== " " || state.over !== undefined,
+						},
 					),
 				),
-				...(y === 0 && !state.over ? [giveUpButton()] : []),
+				...(y === 0 && !state.over ? [giveUpButton(t)] : []),
 			];
 		});
-		return gameMessage(content, finishedRows(stage, rows));
+		return boardMessage(
+			t,
+			{
+				title: circleGameLobby.title(t),
+				status,
+				players: playersLine(t, [
+					{ mark: drawn(COLOR.X), id: X },
+					{ mark: drawn(COLOR.O), id: O },
+				]),
+				hint: t.games.circleGame.hint,
+			},
+			stage,
+			rows,
+		);
 	},
 	async update(state, name, ctx): Promise<GameUpdate<CircleGameState>> {
 		const shared = await stagePress(ctx, {
@@ -120,7 +147,7 @@ export const circleGame: Game<CircleGameState> = element({
 			name,
 		});
 		if (shared) return shared;
-		if (state.mode !== "playing" || state.over) return over();
+		if (state.mode !== "playing" || state.over) return over(ctx.t);
 		// a player may give up at any time, on their turn or not (anyone else is told
 		// they're not in the game, below)
 		const gaveUpBy = markOf(state.players, ctx.user.id);
@@ -136,6 +163,7 @@ export const circleGame: Game<CircleGameState> = element({
 				},
 			};
 		const notYours = turnOf<CircleGameState>(
+			ctx.t,
 			[state.players.X, state.players.O],
 			state.players[state.player],
 			ctx.user.id,
@@ -160,7 +188,7 @@ export const circleGame: Game<CircleGameState> = element({
 				};
 			return { state: { ...state, player: otherMark(state.player) } };
 		}
-		return unsupported();
+		return unsupported(ctx.t);
 	},
 });
 

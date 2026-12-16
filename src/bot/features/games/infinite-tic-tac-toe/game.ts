@@ -1,14 +1,23 @@
 // Infinite tic tac toe: three in a row on an endless board; you play in the 3×3 area around
 // the last move, and your move becomes the centre of the next one.
 
-import { gameOverLine } from "../shared/game-over";
+import { playersLine, resultLine, turnLine } from "../shared/game-over";
+import { boardText } from "../shared/board-view";
 import { GAME_KINDS } from "../shared/kinds";
-import { element } from "../../../framework";
+import {
+	element,
+	fixedText,
+	type Catalog,
+	type Text,
+} from "../../../framework";
 import { drawGrid, inARow, createGrid, range } from "../shared/grid";
 import { ownGet } from "../../../../lib/safekeys";
 import {
+	GAVE_UP_REASON,
 	GAME_USAGE_KEY,
+	GAME_OPENED_BY,
 	answerPrivately,
+	markOf,
 	buttonNameCodec,
 	refuse,
 	type Game,
@@ -23,6 +32,7 @@ import {
 import {
 	REMATCH,
 	joining,
+	notInGame,
 	over,
 	seatOf,
 	stagePress,
@@ -34,6 +44,7 @@ import {
 	overStage,
 } from "../shared/lobby";
 import { buttonName } from "../shared/button-names";
+import { drawn } from "../shared/text";
 
 type Mark = "X" | "O";
 /** "x|y" → the mark there */
@@ -48,7 +59,8 @@ export type InfiniteTicTacToeState =
 			center: [number, number];
 			turn: Mark;
 			players: { X: string; O: string };
-			over?: { winner: Mark | "Tie"; reason: string };
+			/** `gaveUp`: the other player gave up */
+			over?: { winner: Mark | "Tie"; reason: string; gaveUp?: true };
 			/** a rematch was posted */
 			rematch?: true;
 	  };
@@ -88,12 +100,9 @@ function place(s: Playing, x: number, y: number) {
 	s.turn = otherMark(s.turn);
 }
 
-const RULES =
-	"Try to get three in a row. The place you go becomes the center for next turn.";
-
 export const infiniteTicTacToeLobby: Lobby<InfiniteTicTacToeState> = {
-	title: "Infinite Tic Tac Toe",
-	goal: "Get three in a row on a board without edges.",
+	title: (t) => t.games.infiniteTicTacToe.title,
+	goal: (t) => t.games.infiniteTicTacToe.goal,
 	rules: true,
 	open: (seat) => ({
 		kind: "joining",
@@ -113,26 +122,27 @@ export const infiniteTicTacToeLobby: Lobby<InfiniteTicTacToeState> = {
 const SHOWN = { X: "❎", O: "🅾️", C: "⬜", none: "⬛" } as const;
 
 /** The line above the board: whose turn it is, or how the game ended. */
-function heading(state: Playing): string {
+function heading(t: Catalog, state: Playing): Text {
 	const { X, O } = state.players;
 	if (!state.over)
-		return `<@${state.players[state.turn]}>'s turn (${state.turn})`;
-	return gameOverLine(
+		return turnLine(t, state.players[state.turn], drawn(state.turn));
+	return resultLine(
+		t,
 		state.over.winner === "Tie"
 			? undefined
 			: state.players[state.over.winner],
 		state.over.reason,
-		[
-			{ mark: "X", id: X },
-			{ mark: "O", id: O },
-		],
+		[X, O],
 	);
 }
 
 /** A mark's button colour. */
 const MARK_STYLE = { X: "accept", O: "deny" } as const;
 
-function build(state: Playing): DeclarativeBoard<InfiniteTicTacToeState> {
+function build(
+	state: Playing,
+	t: Catalog,
+): DeclarativeBoard<InfiniteTicTacToeState> {
 	const size = 11;
 	const mid = 5;
 	const shown = createGrid(size, size, (x, y): keyof typeof SHOWN => {
@@ -140,46 +150,96 @@ function build(state: Playing): DeclarativeBoard<InfiniteTicTacToeState> {
 		if (tile) return tile;
 		return Math.abs(x - mid) <= 1 && Math.abs(y - mid) <= 1 ? "C" : "none";
 	});
+	const { X, O } = state.players;
 	return {
-		content: heading(state) + "\n" + drawGrid(shown, (tile) => SHOWN[tile]),
+		content: boardText(
+			t,
+			{
+				title: infiniteTicTacToeLobby.title(t),
+				status: heading(t, state),
+				board: drawn(drawGrid(shown, (tile) => SHOWN[tile])),
+				players: playersLine(t, [
+					{ mark: drawn("X"), id: X },
+					{ mark: drawn("O"), id: O },
+				]),
+				hint: t.games.infiniteTicTacToe.hint,
+			},
+			stageOf(state),
+		),
 		rows: [
 			...range(-2, 2, (y) =>
 				range(-2, 2, (x): BoardButton<InfiniteTicTacToeState> => {
 					const tile = markAt(state, x, y);
 					return {
-						label: tile ?? "​",
+						label: fixedText(tile ?? "​"),
 						style: tile ? MARK_STYLE[tile] : "secondary",
-						disabled: Math.abs(x) === 2 || Math.abs(y) === 2,
+						disabled:
+							Math.abs(x) === 2 ||
+							Math.abs(y) === 2 ||
+							state.over !== undefined,
 						name: buttonName("TILE", x, y),
 						press(ctx) {
-							if (state.over) return over();
+							if (state.over) return over(ctx.t);
 							const notYours = turnOf<InfiniteTicTacToeState>(
+								ctx.t,
 								[state.players.X, state.players.O],
 								state.players[state.turn],
 								ctx.user.id,
 							);
 							if (notYours) return notYours;
 							if (markAt(state, x, y) != null)
-								return refuse("You can't play on that tile.");
+								return refuse(
+									ctx.t.games.infiniteTicTacToe.cantPlayThere,
+								);
 							place(state, x, y);
 							return { state };
 						},
 					};
 				}),
 			),
+			...(state.over
+				? []
+				: [
+						[
+							{
+								name: "give_up",
+								label: t.games.shared.giveUp,
+								style: "deny",
+								press: (ctx) =>
+									giveUp(ctx.t, state, ctx.user.id),
+							} satisfies BoardButton<InfiniteTicTacToeState>,
+						],
+					]),
 			...(state.over && !state.rematch
 				? [
 						[
 							{
 								...REMATCH,
+								label: t.games.shared.rematch,
 								// stagePress answers it, before the board's own presses
-								press: () => over(),
+								press: (ctx) => over(ctx.t),
 							} satisfies BoardButton<InfiniteTicTacToeState>,
 						],
 					]
 				: []),
 		],
 	};
+}
+
+/** Give Up, by either player at any time: the other one wins. */
+function giveUp(
+	t: Catalog,
+	state: Playing,
+	by: string,
+): GameUpdate<InfiniteTicTacToeState> {
+	const mark = markOf(state.players, by);
+	if (!mark) return notInGame(t, [state.players.X, state.players.O]);
+	state.over = {
+		winner: otherMark(mark),
+		reason: GAVE_UP_REASON,
+		gaveUp: true,
+	};
+	return { state };
 }
 
 const playing = declarativeBoard(build);
@@ -193,12 +253,18 @@ const OLD_NAMES = new Map([
 export const infiniteTicTacToe: Game<InfiniteTicTacToeState> = element({
 	kind: GAME_KINDS.infinitetictactoe,
 	usageKey: GAME_USAGE_KEY,
+	openedBy: GAME_OPENED_BY,
 	...buttonNameCodec,
-	render(state) {
+	// the game is posted for everyone: in the server's language
+	render(state, ctx) {
 		// stageView draws both
 		if (state.kind === "joining" || state.kind === "canceled")
-			return stageView(infiniteTicTacToeLobby, stageOf(state))!;
-		return playing.render(state);
+			return stageView(
+				ctx.guildT,
+				infiniteTicTacToeLobby,
+				stageOf(state),
+			)!;
+		return playing.render(state, ctx);
 	},
 	async update(
 		state,
@@ -206,7 +272,8 @@ export const infiniteTicTacToe: Game<InfiniteTicTacToeState> = element({
 		ctx,
 	): Promise<GameUpdate<InfiniteTicTacToeState>> {
 		const name = OLD_NAMES.get(pressed) ?? pressed;
-		if (name === "rules") return answerPrivately(RULES);
+		if (name === "rules")
+			return answerPrivately(ctx.t.games.infiniteTicTacToe.rules);
 		const shared = await stagePress(ctx, {
 			game: infiniteTicTacToe,
 			lobby: infiniteTicTacToeLobby,
@@ -215,7 +282,7 @@ export const infiniteTicTacToe: Game<InfiniteTicTacToeState> = element({
 			name,
 		});
 		if (shared) return shared;
-		if (state.kind !== "playing") return over();
+		if (state.kind !== "playing") return over(ctx.t);
 		return await playing.update(state, name, ctx);
 	},
 });

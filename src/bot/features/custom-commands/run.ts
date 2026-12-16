@@ -1,18 +1,23 @@
 // Running a custom command: `ip!<name>` when no command has that name. The longest stored
-// name the text starts with (as a whole word, in any case) runs: a saved reply replies
-// with its text, a quote list with a quote, a panel command posts its panel. Custom
-// commands run in servers only.
+// name the text starts with (as a whole word, in any case) runs: a saved reply posts its
+// text (an answer to the message the command replies to, if it's one), a quote list a
+// quote, a panel command its panel. Custom commands run in servers only.
 
 import { assertNever } from "../../../lib/assert-never";
 import {
-	nameCommand,
+	type Ctx,
 	designLayout,
+	code,
 	fail,
-	raw,
+	nameCommand,
 	reply,
+	userMarkdown,
+	type Response,
 	storedDesign,
 	type TextFallback,
+	typedCommand,
 } from "../../framework";
+import { answerView } from "./message-menu";
 import { sendPanel } from "../panels/send";
 import { runQuoteList } from "./quote-lists";
 import { loadCustomCommands, type CustomCommand } from "./storage";
@@ -43,25 +48,18 @@ export const runCustomCommand: TextFallback = {
 			ctx.count("custom_command", USAGE_KEY[c.type]);
 			switch (c.type) {
 				case "quotes":
-					return runQuoteList(ctx, name, c.pasteId, args);
-				case "reply": {
-					if (args) return fail(raw("No args."));
-					// a broken design falls back to its texts
-					const design = storedDesign(c.design);
-					// only a reply stored before the panel can be empty (an empty text
-					// deletes one there)
-					if (!design && !c.text.trim())
-						return fail(
-							raw(
-								`This saved reply has no text. Give it one with **Edit** in ${(await nameCommand(ctx, { slash: "command" })).markdown}.`,
-							),
-						);
-					return reply(
-						design
-							? designLayout(design, (t) => raw(t))
-							: raw(c.text),
+					return runQuoteList(
+						ctx,
+						name,
+						c.pasteId,
+						args,
+						typedCommand(
+							(await ctx.guild.settings.loadPrefix()) ?? "",
+							name,
+						),
 					);
-				}
+				case "reply":
+					return await runReply(ctx, name, c, args);
 				case "panel":
 					return await sendPanel(ctx, c.panelName);
 				default:
@@ -71,6 +69,61 @@ export const runCustomCommand: TextFallback = {
 		return undefined;
 	},
 };
+
+/**
+ * A saved reply, typed: its text as the server wrote it, as a reply to the typed command
+ * (no "@member," before it, no ping). Typed as a reply to someone's message, it answers that
+ * message instead, as Answer with a saved reply does: a reply that notifies its author,
+ * with who answered under it.
+ */
+async function runReply(
+	ctx: Ctx,
+	name: string,
+	c: Extract<CustomCommand, { type: "reply" }>,
+	args: string,
+): Promise<Response> {
+	const prefix = (await ctx.guild?.settings.loadPrefix()) ?? "";
+	const typed = code(typedCommand(prefix, name));
+	if (args) return fail(ctx.t.customCommands.run.takesNothing(typed));
+	// a broken design falls back to its texts
+	const design = storedDesign(c.design);
+	// only a reply stored before the panel can be empty (an empty text deletes one there)
+	if (!design && !c.text.trim())
+		return fail(
+			ctx.t.customCommands.run.noText(
+				await nameCommand(ctx, { slash: "command" }),
+			),
+		);
+	const question = await questionOf(ctx);
+	if (question)
+		return reply(
+			answerView(
+				ctx.guildT,
+				{ name, text: c.text, design },
+				{ prefix, by: ctx.user.id, question },
+			),
+			{ asIs: true },
+		);
+	return reply(
+		design ? designLayout(design, userMarkdown) : userMarkdown(c.text),
+		{
+			asIs: true,
+		},
+	);
+}
+
+/**
+ * The message the typed command replies to, when it's someone else's (a reply to the bot,
+ * or to yourself, is answered as if it weren't one).
+ */
+async function questionOf(ctx: Ctx): Promise<string | undefined> {
+	const to = ctx.textMessage?.replyingTo;
+	if (!to) return undefined;
+	const m = await ctx.discord.fetchMessage(ctx.channelId, to);
+	if (!m || m.authorId === ctx.user.id || m.authorId === ctx.guilds.botUserId)
+		return undefined;
+	return m.id;
+}
 
 /**
  * The words after `name` if `commandText` is that name (in any case), alone or followed by

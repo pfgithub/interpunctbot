@@ -37,7 +37,7 @@ export function markupToPlain(
 		List: (args) => args.map((x) => x.raw).join("; "),
 		Emoji: () => "",
 		Nothing: () => "",
-		Duration: () => "duration, e.g. 10h 5min",
+		Duration: () => docs.t.framework.render.durationPlain,
 		Atmention: (args) => "@" + a(args, 0),
 		Role: (args) => "@" + a(args, 0),
 		Channel: (args) => "#" + a(args, 0),

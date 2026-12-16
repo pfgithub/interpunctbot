@@ -1,253 +1,35 @@
-// The text commands that manage quote lists and panel commands: command remove, lists list,
-// lists add and edit. Saved replies are managed in /command (panel.ts): `command add` says
-// so, and so does `command remove` on a saved reply. Adding and removing need Manage
-// Server; listing doesn't.
+// `lists list`: anyone can see the server's custom commands. They're added, changed and
+// deleted in /command (panel.ts); the text commands that did that before say so
+// (removed.ts).
 
-import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
-import {
-	inlineCode,
-	arg,
-	callMarkdown,
-	command,
-	escapeNoPings,
-	fail,
-	raw,
-	reply,
-	type Command,
-	type GuildCtx,
-	manageServer,
-	typedCommand,
-} from "../../framework";
-import { loadCustomCommands, updateCustomCommands } from "./storage";
-import { listTexts } from "./texts";
-import { REPLIES_IN_THE_PANEL } from "./removed";
+import { callOf, code, command, reply, typedCommand } from "../../framework";
+import { loadCustomCommands } from "./storage";
+import { allCommands } from "./texts";
+import { savedRepliesCommand } from "./panel";
 
-const success = (text: string) => reply(raw(text), { tone: "success" });
-
-/** What `command remove` and `lists edit` say about a saved reply: it's changed in /command. */
-async function savedReplyNotice(ctx: GuildCtx, name: string): Promise<string> {
-	const typed = typedCommand(await ctx.guild.settings.loadPrefix(), name);
-	return `${inlineCode(typed)} is a saved reply: ${(await REPLIES_IN_THE_PANEL(ctx)).markdown}`;
-}
-
-const remove: Command = command({
-	name: "command remove",
-	slash: false,
-	text: { aliases: ["lists remove", "list remove"] },
-	docs: {
-		path: "/help/customcommands/quotes/remove",
-		description:
-			"Remove a quote list or a panel's command (saved replies are deleted in {Command|command}).",
-		extendedDescription:
-			"The text form also works as {Command|lists remove} and {Command|list remove}.",
-		examples: ["command remove faq"],
-	},
-	args: {
-		name: arg.words({ description: "The command or list to remove" }),
-	},
-	requires: manageServer,
-	async run(ctx, { name }) {
-		const guild = ctx.guild;
-		const typed = name.trim();
-		const removed = await updateCustomCommands(guild.id, (lists) => {
-			// names are stored lower case (an exact match first, for any stored otherwise)
-			const listName =
-				ownGet(lists, typed) === undefined
-					? typed.toLowerCase()
-					: typed;
-			const found = ownGet(lists, listName);
-			if (found === undefined) return undefined;
-			// a saved reply is deleted in the panel; quote lists and panels still here
-			if (found.type === "reply") return { reply: listName };
-			delete lists[listName];
-			return listName;
-		});
-		if (typeof removed === "object")
-			return reply(raw(await savedReplyNotice(ctx, removed.reply)));
-		if (removed === undefined)
-			return fail(
-				raw(
-					listTexts.noCommandToRemove(
-						typed,
-						await callMarkdown(ctx, listsList),
-					),
-				),
-			);
-		return success(listTexts.removed(removed));
-	},
-});
-
-const listsList: Command = command({
+const listsList = command({
 	name: "lists list",
 	text: { aliases: ["list lists", "command list"] },
 	slash: false,
 	docs: {
 		path: "/help/customcommands/quotes/list",
-		description: "Show the server's custom commands and quote lists.",
-		extendedDescription:
-			"Commands show the start of their text; lists show their pastebin link. Anyone can use it.",
-		examples: ["lists list"],
+		description: (t) => t.customCommands.list.description,
+		extendedDescription: (t) => t.customCommands.list.extendedDescription,
+		examples: (t) => t.customCommands.list.examples,
 	},
 	args: {},
 	requires: { guild: true },
 	async run(ctx) {
+		const prefix = await ctx.guild.settings.loadPrefix();
 		return reply(
-			raw(
-				listTexts.allCommands(
-					await loadCustomCommands(ctx.guild.id),
-					await callMarkdown(ctx, listsAdd),
-				),
+			allCommands(
+				ctx.t,
+				await loadCustomCommands(ctx.guild.id),
+				(name) => code(typedCommand(prefix, name)),
+				await callOf(ctx, savedRepliesCommand),
 			),
 		);
 	},
 });
 
-/** A paste's id on pastebin.com: eight letters or digits. */
-const PASTE_ID = /^[A-Za-z0-9]{8}$/;
-
-/**
- * The paste's id from a pastebin.com link (`pastebin.com/<id>` or `/raw/<id>`, with or
- * without https:// and Discord's <>), or a bare id; undefined for anything else.
- */
-function pasteIdOf(typed: string): string | undefined {
-	const text = typed.trim().replace(/^<(.*)>$/, "$1");
-	if (PASTE_ID.test(text)) return text;
-	const url = URL.parse(
-		/^https?:\/\//i.test(text) ? text : "https://" + text,
-	);
-	if (
-		url?.hostname !== "pastebin.com" &&
-		url?.hostname !== "www.pastebin.com"
-	)
-		return undefined;
-	const id = /^\/(?:raw\/)?([^/]+)\/?$/.exec(url.pathname)?.[1];
-	return id !== undefined && PASTE_ID.test(id) ? id : undefined;
-}
-
-/** lists add / lists edit: `<name> <pastebin link>`, both read from the rest of the message. */
-async function addOrEditList(
-	ctx: GuildCtx,
-	mode: "add" | "edit",
-	argText: string,
-) {
-	const guild = ctx.guild;
-	const [first, ...rest] = argText.split(" ");
-	const pastebinUrl = rest.join(" ").trim();
-	const addCall = (list: string) => callMarkdown(ctx, listsAdd, { list });
-	if (!first)
-		return fail(
-			raw(
-				listTexts.noName(
-					await addCall("listname pastebin.com/NFuKYjUN"),
-				),
-			),
-		);
-	if (escapeNoPings(first) !== first)
-		return fail(raw("List name must be safe"));
-	const listName = first.toLowerCase();
-	if (isPrototypeKey(listName))
-		return fail(raw("That name is reserved. Pick a different name."));
-	if (mode === "add" && ctx.docs.commandPath(listName) !== undefined)
-		return fail(
-			raw(
-				`${inlineCode(listName)} is one of my own commands. Choose another name.`,
-			),
-		);
-
-	const id = pasteIdOf(pastebinUrl);
-	const outcome = await updateCustomCommands(guild.id, (lists) => {
-		const found = ownGet(lists, listName);
-		if (mode === "add" && found) return "exists";
-		if (mode === "edit" && !found) return "missing";
-		// a saved reply is changed in the panel, as command remove says
-		if (found?.type === "reply") return "saved reply";
-		if (!id) return "invalid url";
-		lists[listName] = { type: "quotes", pasteId: id };
-		return "stored";
-	});
-	if (outcome === "exists")
-		return fail(
-			raw(
-				listTexts.nameTaken(listName, {
-					edit: await callMarkdown(ctx, listsEdit, {
-						list: `${listName} ${pastebinUrl}`,
-					}),
-					remove: await callMarkdown(ctx, remove, { name: listName }),
-				}),
-			),
-		);
-	if (outcome === "saved reply")
-		return fail(raw(await savedReplyNotice(ctx, listName)));
-	if (outcome === "missing")
-		return fail(
-			raw(
-				listTexts.noListToEdit(
-					listName,
-					await addCall(`${listName} ${pastebinUrl}`),
-				),
-			),
-		);
-	if (outcome === "invalid url" || !id)
-		return fail(
-			raw(
-				listTexts.notAPasteLink(
-					await addCall(`${listName} https://pastebin.com/NFuKYjUN`),
-				),
-			),
-		);
-	// the list is a custom command: typed after the prefix, never a slash command
-	const typed = inlineCode(
-		typedCommand(await guild.settings.loadPrefix(), listName),
-	);
-	return success(
-		mode === "add"
-			? listTexts.added(listName, id, typed)
-			: listTexts.edited(listName, id, typed),
-	);
-}
-
-const listArg = () =>
-	arg.optional(
-		arg.words({
-			description:
-				"The list's name (one word), then the paste's link, like https://pastebin.com/NFuKYjUN",
-		}),
-	);
-
-const listsAdd: Command = command({
-	name: "lists add",
-	slash: false,
-	docs: {
-		args: { list: { label: ["name", "pastebin link"], optional: false } },
-		path: "/help/customcommands/quotes/add",
-		description: "Add a quote list command from a pastebin link.",
-		extendedDescription:
-			"Separate quotes with a blank line; end a quote with \" - \" and a name to credit it. The list name can't contain markdown characters or be one of {Interpunct}'s commands. See {LinkDocs|/help/customcommands/quotes} for how members use the list.",
-		examples: [
-			"lists add maths https://pastebin.com/AbCd1234",
-			"lists add other notaurl",
-		],
-	},
-	args: { list: listArg() },
-	requires: manageServer,
-	run: (ctx, { list }) => addOrEditList(ctx, "add", list ?? ""),
-});
-
-export const listsEdit: Command = command({
-	name: "lists edit",
-	slash: false,
-	docs: {
-		args: { list: { label: ["name", "pastebin link"], optional: false } },
-		path: "/help/customcommands/quotes/edit",
-		description:
-			"Point an existing quote list at a different pastebin link.",
-		extendedDescription:
-			"Edits to the paste itself need no command: {Interpunct} downloads it each time.",
-		examples: ["lists edit maths https://pastebin.com/ZzZz9999"],
-	},
-	args: { list: listArg() },
-	requires: manageServer,
-	run: (ctx, { list }) => addOrEditList(ctx, "edit", list ?? ""),
-});
-
-export const commands = [remove, listsList, listsAdd, listsEdit];
+export const commands = [listsList];

@@ -1,0 +1,210 @@
+{
+	"name": "Story: a quote list",
+	"description": "An admin keeps motivational quotes in a paste on pastebin.com and makes ip!motivation reply with one of them. Members use it; later the admin moves the quotes to another paste, checks the server's custom commands and finally deletes the list. Before, each of these was its own text command with its own syntax; now they're all in /command, next to the saved replies.",
+	"world": {
+		"guild": "Demo server",
+		"roles": [
+			{
+				"name": "Admin",
+				"permissions": ["Administrator"]
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			},
+			{
+				"name": "bot-commands"
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "admin",
+				"roles": ["Admin"]
+			},
+			{
+				"name": "member"
+			}
+		],
+		"external": {
+			"pastebin.com/raw/NFuKYjUN": "Mathematics is written for mathematicians. - Nicolaus Copernicus\n\nThe only way to learn mathematics is to do mathematics. - Paul Halmos\n\nPure mathematics is, in its way, the poetry of logical ideas. - Albert Einstein",
+			"pastebin.com/raw/ZzZz9999": "Do or do not. There is no try. - Yoda\n\nIt always seems impossible until it's done. - Nelson Mandela"
+		}
+	},
+	"steps": [
+		{
+			"note": "Add the list.",
+			"before": {
+				"as": "admin",
+				"in": "general",
+				"send": "ip!lists add motivation https://pastebin.com/NFuKYjUN",
+				"note": "A text command (it has no slash form): the name, then the link, from the help page."
+			},
+			"after": [
+				{
+					"as": "admin",
+					"in": "general",
+					"slash": "command",
+					"note": "The panel of the server's custom commands, where saved replies are added too."
+				},
+				{
+					"click": "Add a quote list"
+				},
+				{
+					"submit": {
+						"Name": "motivation",
+						"Pastebin link": "https://pastebin.com/NFuKYjUN"
+					},
+					"note": "The form says how the paste is split into quotes and what members can add after the name."
+				}
+			]
+		},
+		{
+			"as": "member",
+			"in": "bot-commands",
+			"send": "ip!motivation 2",
+			"note": "A member asks for quote 2."
+		},
+		{
+			"before": {
+				"expect": {
+					"last": {
+						"from": "bot",
+						"contains": "The only way to learn mathematics"
+					}
+				},
+				"note": "An embed after the member's name."
+			},
+			"after": {
+				"expect": {
+					"last": {
+						"from": "bot",
+						"contains": [
+							"The only way to learn mathematics",
+							"— Paul Halmos",
+							"2/3"
+						]
+					}
+				},
+				"note": "The quote on its own, as a reply to the command: who said it, which of the quotes it is, and the command."
+			}
+		},
+		{
+			"as": "member",
+			"in": "bot-commands",
+			"send": "ip!motivation einstein",
+			"note": "Words pick a quote that has them."
+		},
+		{
+			"expect": {
+				"last": {
+					"from": "bot",
+					"contains": "the poetry of logical ideas"
+				}
+			}
+		},
+		{
+			"note": "The quotes move to another paste.",
+			"before": {
+				"as": "admin",
+				"in": "general",
+				"send": "ip!lists edit motivation https://pastebin.com/ZzZz9999"
+			},
+			"after": [
+				{
+					"as": "admin",
+					"in": "general",
+					"click": "Edit",
+					"note": "The list's card on the panel."
+				},
+				{
+					"submit": {
+						"Pastebin link": "https://pastebin.com/ZzZz9999"
+					}
+				}
+			]
+		},
+		{
+			"note": "What custom commands does the server have?",
+			"before": {
+				"as": "admin",
+				"in": "general",
+				"send": "ip!lists list"
+			},
+			"after": {
+				"expect": {
+					"last": {
+						"contains": [
+							"📜 a quote list",
+							"https://pastebin.com/ZzZz9999"
+						]
+					}
+				},
+				"note": "The panel shows them already, each with its Edit. Members can still see them with ip!lists list."
+			}
+		},
+		{
+			"as": "member",
+			"in": "bot-commands",
+			"send": "ip!motivation 1",
+			"note": "The new quotes."
+		},
+		{
+			"expect": {
+				"last": {
+					"from": "bot",
+					"contains": "There is no try"
+				}
+			}
+		},
+		{
+			"note": "Delete the list.",
+			"before": {
+				"as": "admin",
+				"in": "general",
+				"send": "ip!command remove motivation"
+			},
+			"after": [
+				{
+					"as": "admin",
+					"in": "general",
+					"click": "Edit"
+				},
+				{
+					"submit": {
+						"Pastebin link": ""
+					},
+					"note": "An empty link deletes it, as an empty text deletes a saved reply."
+				}
+			]
+		},
+		{
+			"as": "member",
+			"in": "bot-commands",
+			"send": "ip!motivation",
+			"note": "Gone."
+		},
+		{
+			"before": {
+				"expect": {
+					"last": {
+						"from": "bot",
+						"contains": "Command `ip!motivation` not found"
+					}
+				}
+			},
+			"after": {
+				"expect": {
+					"last": {
+						"from": "bot",
+						"contains": "I don't know the command"
+					}
+				}
+			}
+		}
+	]
+}

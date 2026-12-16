@@ -162,7 +162,7 @@ describe("ticket commands", () => {
 		expect(panel.button("Open a test ticket")?.disabled).toBe(true);
 	});
 
-	it("Post the button: the form's message and label, in the channel chosen; not where the bot can't post", async () => {
+	it("Post the button: the form's message and label, in the channel chosen; not where the bot can't post; changed in place in the same channel", async () => {
 		const s = await setup({
 			stored: {},
 			transcriptsOverwrites: (bot) => [
@@ -199,8 +199,26 @@ describe("ticket commands", () => {
 			message: posted.id,
 		});
 
-		const start = t.discord.mark();
-		await panel.press("Post the button again");
+		// Change the button: the form has the posted message's text and label; in the same
+		// channel the message changes in place
+		let start = t.discord.mark();
+		await panel.press("Change the button");
+		const form = panel.form;
+		expect(JSON.stringify(form)).toContain("Need a rank? Ask here.");
+		expect(JSON.stringify(form)).toContain("Ask for a rank");
+		await panel.submit({ Message: "Need a rank? Ask us here." });
+		expect(
+			t.discord
+				.callsSince(start, (c) => c.params.channel === s.requests.id)
+				.map((c) => c.route),
+		).toEqual([ROUTES.getMessage, ROUTES.getMessage, ROUTES.editMessage]);
+		expect(t.discord.botMessagesIn(s.requests).at(-1)!.content).toBe(
+			"Need a rank? Ask us here.",
+		);
+		expect((await stored(s))?.button?.message).toBe(posted.id);
+
+		start = t.discord.mark();
+		await panel.press("Change the button");
 		expect(replies(await panel.submit({ Channel: [s.transcripts.id] })))
 			.toMatchInlineSnapshot(`
 			[
@@ -216,6 +234,35 @@ describe("ticket commands", () => {
 			),
 		).toEqual([]);
 		expect((await stored(s))?.button?.channel).toBe(s.requests.id);
+	});
+
+	it("an invitation set up before the button: the panel says so; Stop the reactions turns it off until Turn reactions back on", async () => {
+		const s = await setup({ stored: {} });
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		expect(t.discord.redact(panel.text)).toContain(
+			"-# Ready: members open tickets by reacting in <#<channel:rank-requests>>.\n-# Reacting to [a message](https://discord.com/channels/<guild:test guild>/<channel:rank-requests>/<id>) in <#<channel:rank-requests>> opens a ticket too, as set up before the button. To use only the button, stop it.",
+		);
+		await panel.press("Stop the reactions");
+		expect((await stored(s))?.invitationStopped).toBe(true);
+		expect(t.discord.redact(panel.text)).toContain(
+			"-# Almost ready: post the button where members ask for help.\n-# Reacting to [the old message](https://discord.com/channels/<guild:test guild>/<channel:rank-requests>/<id>) in <#<channel:rank-requests>> no longer opens a ticket.",
+		);
+		const start = t.discord.mark();
+		t.discord.userReacts(s.invitation, s.member, "📬");
+		await sleep(500);
+		expect(
+			t.discord
+				.callsSince(start, (c) => c.method !== "GET")
+				.map((c) => c.route),
+		).toEqual([]);
+		await panel.press("Turn reactions back on");
+		expect((await stored(s))?.invitationStopped).toBeUndefined();
+		await openTicket(s, s.guild.addUser("other"));
 	});
 
 	// ---------------------------------------------------------------- Turn tickets off
@@ -594,7 +641,7 @@ describe("ticket commands", () => {
 		expect(deleted.at - closed.at).toBeGreaterThanOrEqual(2900);
 	});
 
-	it("the header's Claim button (claiming on): anyone but the creator", async () => {
+	it("the header's Claim button (claiming on): anyone but the creator; the notice, and the header says who", async () => {
 		const s = await setup({ stored: { claiming: true } });
 		const helper = t.discord.createUser("helper");
 		s.guild.addMember(helper);
@@ -610,16 +657,34 @@ describe("ticket commands", () => {
 		});
 		const start = t.discord.mark();
 		click = t.discord.clickButton(header, helper, claimId);
-		expect(await t.discord.waitForInteractionResponse(click)).toMatchObject(
-			{ type: 6 },
+		// the header, updated in place: who claimed it, and the same buttons
+		const updated = await t.discord.waitForInteractionResponse(click);
+		expect(updated).toMatchObject({ type: 7 });
+		expect(t.discord.redact(textOf(updated.data))).toBe(
+			"<@<user:member>>, Please describe your request.\n-# 📝 Claimed by <@<user:helper>>.",
 		);
+		expect(rowsOf(updated.data)[0]!.components.map((b) => b.label)).toEqual(
+			["Close", "Claim"],
+		);
+		// and the notice in the channel, which pings nobody
 		const claimed = await t.discord.waitForBotMessage(channel, {
 			after: start,
 		});
 		expect(t.discord.redact(claimed.body)).toMatchObject({
-			content: "This ticket has been assigned to <@<user:helper>>.",
-			allowed_mentions: { users: ["<user:helper>"] },
+			content: "📝 <@<user:helper>> is taking care of this ticket.",
+			allowed_mentions: { users: [] },
 		});
+		// someone else claims it after: the header says the newer one
+		const other = t.discord.createUser("other");
+		s.guild.addMember(other);
+		click = t.discord.clickButton(header, other, claimId);
+		expect(
+			t.discord.redact(
+				textOf(
+					(await t.discord.waitForInteractionResponse(click)).data,
+				),
+			),
+		).toMatch(/Claimed by <@<user:other>>\.$/);
 	});
 
 	it("a header button posted before a restart still works after it", async () => {
@@ -664,102 +729,109 @@ describe("ticket commands", () => {
 		`);
 	});
 
-	it("transcripts copy the bot's own messages and attachments", async () => {
+	/** The copies posted in the transcripts channel since `start`: text, embeds, files. */
+	function copies(s: Setup, start: number) {
+		return t.discord
+			.callsSince(
+				start,
+				(c) =>
+					c.route === ROUTES.postMessage &&
+					c.params.channel === s.transcripts.id,
+			)
+			.map((c) =>
+				t.discord.redact({
+					content: c.body.content,
+					...(c.body.embeds ? { embeds: c.body.embeds } : {}),
+					...(c.body._files ? { files: c.body._files } : {}),
+				}),
+			);
+	}
+
+	/** An image the member's message has, served at dummyimage.com/<name>. */
+	function picture(
+		name: string,
+		opts: { size?: number; flags?: number } = {},
+	) {
+		t.discord.external.set("dummyimage.com/" + name, {
+			status: 200,
+			body: "PNGDATA",
+			contentType: "image/png",
+		});
+		return {
+			id: String(Math.floor(Math.random() * 1e9)),
+			filename: name,
+			size: opts.size ?? 7,
+			url: "https://dummyimage.com/" + name,
+			proxy_url: "https://dummyimage.com/" + name,
+			...(opts.flags ? { flags: opts.flags } : {}),
+		};
+	}
+
+	it("transcripts copy the bot's own messages, a card as its text", async () => {
 		const s = await setup({
 			stored: (c) => ({ transcripts: c.transcripts.id }),
 		});
 		const start = t.discord.mark();
 		await openTicket(s);
 		await sleep(500);
-		expect(
-			t.discord
-				.callsSince(
-					start,
-					(c) =>
-						c.route === ROUTES.postMessage &&
-						c.params.channel === s.transcripts.id,
-				)
-				.map((c) => t.discord.redact(c.body.content)),
-		).toMatchInlineSnapshot(`
+		expect(copies(s, start)).toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>'s ticket: [<@<user:bot>>]: <@<user:member>>, Please describe your request.
-
-			Messages sent in this channel will be logged and visible to moderators.",
+			  {
+			    "content": "-# 🎫 <@<user:member>>'s ticket · <@<user:bot>>
+			<@<user:member>>, Please describe your request.
+			-# A copy of each message here goes to the staff's transcripts.",
+			  },
 			]
 		`);
 	});
 
-	it("transcripts: a message's first embed is copied, and each attachment is uploaded again", async () => {
-		t.discord.external.set("dummyimage.com/a.png", {
-			status: 200,
-			body: "PNGDATA",
-			contentType: "image/png",
-		});
+	it("transcripts: one copy with the text, every embed and the files; no pings", async () => {
 		const s = await setup({
 			stored: (c) => ({ transcripts: c.transcripts.id }),
 		});
 		const { channel } = await openTicket(s);
 		await sleep(300);
 		const start = t.discord.mark();
-		t.discord.userSends(channel, s.member, "see this", {
-			embeds: [{ title: "first" }, { title: "second" }],
-			attachments: [
-				{
-					id: "1",
-					filename: "a.png",
-					size: 7,
-					url: "https://dummyimage.com/a.png",
-					proxy_url: "https://dummyimage.com/a.png",
-				},
-			],
-		});
-		await t.discord.waitForBotMessage(s.transcripts, {
+		t.discord.userSends(
+			channel,
+			s.member,
+			"see this <@" + s.owner.id + ">",
+			{
+				embeds: [{ title: "first" }, { title: "second" }],
+				attachments: [picture("a.png"), picture("SPOILER_b.png")],
+			},
+		);
+		const copy = await t.discord.waitForBotMessage(s.transcripts, {
 			after: start,
-			match: /^Attachment:/,
 		});
-		expect(
-			t.discord
-				.callsSince(
-					start,
-					(c) =>
-						c.route === ROUTES.postMessage &&
-						c.params.channel === s.transcripts.id,
-				)
-				.map((c) =>
-					t.discord.redact({
-						content: c.body.content,
-						embeds: c.body.embeds,
-						files: c.body._files,
-						allowed_mentions: c.body.allowed_mentions,
-					}),
-				),
-		).toMatchInlineSnapshot(`
+		expect(copy.body.allowed_mentions).toEqual({
+			parse: [],
+			users: [],
+			roles: [],
+		});
+		expect(copies(s, start)).toMatchInlineSnapshot(`
 			[
 			  {
-			    "allowed_mentions": {
-			      "parse": [],
-			      "roles": [],
-			      "users": [],
-			    },
-			    "content": "<@<user:member>>'s ticket: [<@<user:member>>]: see this",
+			    "content": "-# 🎫 <@<user:member>>'s ticket · <@<user:member>>
+			see this <@<user:owner>>",
 			    "embeds": [
 			      {
 			        "title": "first",
 			      },
+			      {
+			        "title": "second",
+			      },
 			    ],
-			  },
-			  {
-			    "allowed_mentions": {
-			      "parse": [],
-			      "roles": [],
-			      "users": [],
-			    },
-			    "content": "Attachment:",
 			    "files": [
 			      {
 			        "content": "PNGDATA",
 			        "field": "files[0]",
 			        "filename": "a.png",
+			      },
+			      {
+			        "content": "PNGDATA",
+			        "field": "files[1]",
+			        "filename": "SPOILER_b.png",
 			      },
 			    ],
 			  },
@@ -767,12 +839,7 @@ describe("ticket commands", () => {
 		`);
 	});
 
-	it("transcripts: an attachment too large to upload again is named, not downloaded", async () => {
-		t.discord.external.set("dummyimage.com/big.png", {
-			status: 200,
-			body: "PNGDATA",
-			contentType: "image/png",
-		});
+	it("transcripts: a file too large to upload again is named, not downloaded", async () => {
 		const s = await setup({
 			stored: (c) => ({ transcripts: c.transcripts.id }),
 		});
@@ -780,26 +847,125 @@ describe("ticket commands", () => {
 		await sleep(300);
 		const start = t.discord.mark();
 		t.discord.userSends(channel, s.member, "huge", {
-			attachments: [
-				{
-					id: "2",
-					filename: "big.png",
-					size: 100 * 1024 * 1024, // Discord's size of it
-					url: "https://dummyimage.com/big.png",
-					proxy_url: "https://dummyimage.com/big.png",
-				},
-			],
+			// Discord's size of it
+			attachments: [picture("big.png", { size: 100 * 1024 * 1024 })],
 		});
 		const copy = await t.discord.waitForBotMessage(s.transcripts, {
 			after: start,
-			match: /^Attachment/,
 		});
-		expect(copy.body.content).toBe(
-			"Attachment `big.png` is too large to copy (over 10 MB).",
+		expect(t.discord.redact(copy.body.content)).toBe(
+			"-# 🎫 <@<user:member>>'s ticket · <@<user:member>>\nhuge\n-# `big.png` is too large to copy (over 10 MB).",
 		);
 		expect(
 			t.discord.externalCalls.some((c) => c.url.includes("big.png")),
 		).toBe(false);
+	});
+
+	it("transcripts: a file that can't be downloaded is named, and the text is still copied", async () => {
+		const s = await setup({
+			stored: (c) => ({ transcripts: c.transcripts.id }),
+		});
+		const { channel } = await openTicket(s);
+		await sleep(300);
+		const start = t.discord.mark();
+		const gone = picture("gone.png");
+		t.discord.external.set("dummyimage.com/gone.png", {
+			status: 404,
+			body: "",
+			contentType: "text/plain",
+		});
+		t.discord.userSends(channel, s.member, "see this", {
+			attachments: [gone],
+		});
+		const copy = await t.discord.waitForBotMessage(s.transcripts, {
+			after: start,
+		});
+		expect(t.discord.redact(copy.body.content)).toBe(
+			"-# 🎫 <@<user:member>>'s ticket · <@<user:member>>\nsee this\n-# `gone.png` couldn't be copied.",
+		);
+	});
+
+	it("transcripts: a file Discord marked as sensitive is left out, and the copy says so", async () => {
+		const s = await setup({
+			stored: (c) => ({ transcripts: c.transcripts.id }),
+		});
+		const { channel } = await openTicket(s);
+		await sleep(300);
+		const start = t.discord.mark();
+		t.discord.userSends(channel, s.member, "look", {
+			attachments: [picture("ok.png"), picture("bad.png", { flags: 16 })],
+		});
+		await t.discord.waitForBotMessage(s.transcripts, { after: start });
+		expect(copies(s, start)).toMatchInlineSnapshot(`
+			[
+			  {
+			    "content": "-# 🎫 <@<user:member>>'s ticket · <@<user:member>>
+			look
+			-# \`bad.png\` left out: Discord marked it as sensitive.",
+			    "files": [
+			      {
+			        "content": "PNGDATA",
+			        "field": "files[0]",
+			        "filename": "ok.png",
+			      },
+			    ],
+			  },
+			]
+		`);
+		expect(
+			t.discord.externalCalls.some((c) => c.url.includes("bad.png")),
+		).toBe(false);
+	});
+
+	it("transcripts: a copy Discord marks when it's sent, or later, loses that file", async () => {
+		const s = await setup({
+			stored: (c) => ({ transcripts: c.transcripts.id }),
+		});
+		const { channel } = await openTicket(s);
+		await sleep(300);
+		// marked in Discord's answer to the copy
+		t.discord.fileScan.set("now.png", 64);
+		let start = t.discord.mark();
+		t.discord.userSends(channel, s.member, "first", {
+			attachments: [picture("now.png"), picture("fine.png")],
+		});
+		let edit = await t.discord.waitForCall(
+			(c) =>
+				c.route === ROUTES.editMessage &&
+				c.params.channel === s.transcripts.id,
+			{ after: start },
+		);
+		let copy = t.discord.botMessagesIn(s.transcripts).at(-1)!;
+		expect(t.discord.redact(edit.body.content)).toBe(
+			"-# 🎫 <@<user:member>>'s ticket · <@<user:member>>\nfirst\n-# `now.png` left out: Discord marked it as sensitive.",
+		);
+		expect(copy.attachments.map((a) => a.filename)).toEqual(["fine.png"]);
+
+		// marked in a Message Update after
+		start = t.discord.mark();
+		t.discord.userSends(channel, s.member, "second", {
+			attachments: [picture("later.png")],
+		});
+		await t.discord.waitForBotMessage(s.transcripts, { after: start });
+		copy = t.discord.botMessagesIn(s.transcripts).at(-1)!;
+		t.discord.rescan(copy, "later.png", 128);
+		edit = await t.discord.waitForCall(
+			(c) =>
+				c.route === ROUTES.editMessage &&
+				c.params.channel === s.transcripts.id,
+			{ after: start },
+		);
+		expect(t.discord.redact(edit.body.content)).toBe(
+			"-# 🎫 <@<user:member>>'s ticket · <@<user:member>>\nsecond\n-# `later.png` left out: Discord marked it as sensitive.",
+		);
+		expect(copy.attachments).toEqual([]);
+		// nothing was deleted
+		expect(
+			t.discord.callsSince(
+				start,
+				(c) => c.route === ROUTES.deleteMessage,
+			),
+		).toEqual([]);
 	});
 
 	it("without an invitation set, transcripts, the first message and 🗑️ still work", async () => {
@@ -880,7 +1046,7 @@ describe("ticket commands", () => {
 			stored: { welcome: "Hi {Mention} ({Name})!" },
 		});
 		const { header } = await openTicket(s);
-		expect(t.discord.redact(header.content)).toBe(
+		expect(t.discord.redact(textOf(header))).toBe(
 			"<@<user:member>>, Hi <@<user:member>> (member)!",
 		);
 	});

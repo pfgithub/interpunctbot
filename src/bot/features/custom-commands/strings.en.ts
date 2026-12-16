@@ -1,0 +1,272 @@
+// The custom commands feature's text in English (plans/framework.md, "Text and locales").
+
+import { defineCatalog, md, plain, pluralsOf } from "../../framework/i18n";
+import { joinText, type Text } from "../../framework/markup";
+
+const plural = pluralsOf("en");
+
+/** "a, b, c": names in a line */
+const commaList = (items: readonly Text[]): Text =>
+	items.reduce((list, item) => md`${list}, ${item}`);
+
+export const en = defineCatalog({
+	/** the help pages that aren't a command's (docs markup) */
+	pages: {
+		customCommands: {
+			title: "Custom commands",
+			summary:
+				"Add your own commands that reply with a text or a random quote.",
+			short: `{Title|Custom commands}
+
+Saved replies are your own text commands, like {Code|rules} or {Code|faq}, that reply with a text you write. Quote lists are custom commands that reply with a random quote from a list on pastebin.com.
+
+{Heading|Set it up}
+1. Open {Command|command} and press {Bold|Add a reply}: give it a name, like rules, and its text, several lines if you like. Or save a good answer you already wrote: right-click it, then Apps → interpunct → Save as a saved reply.
+2. Anyone can now use it as a text command: your server's prefix, then {Code|rules}. Saved replies have no slash form.
+3. To answer someone with it, reply to their message with it (Discord's Reply, then {Code|rules}), or right-click their message, then Apps → interpunct → Answer with a saved reply. Either way the answer is a reply to their message, so they're notified.
+4. To change or delete one, press {Bold|Edit} on it in {Command|command}.
+
+{Heading|What members see}
+{Interpunct} posts the text as you wrote it, as a reply to the message that typed the command. It doesn't ping anyone.
+
+{Heading|Commands}
+{CmdSummary|command}
+{CmdSummary|lists list}
+{LinkSummary|/help/customcommands/quotes}
+
+{Heading|Common problems}
+- "… is one of my own commands" → Pick a name that isn't one of {Interpunct}'s commands.
+- "… takes nothing after its name" → Use the saved reply on its own. To answer someone, reply to their message with it.
+- Mentions in the text are shown but don't ping anyone.
+`,
+		},
+		quotes: {
+			title: "Quote lists",
+			summary:
+				"Make a command that replies with a random quote from a pastebin list.",
+			short: `{Title|Quote lists}
+
+A quote list is a custom command that replies with a random quote from a paste on pastebin.com, for example a list of motivational quotes.
+
+{Heading|Set it up}
+1. Create a paste on pastebin.com with one quote per paragraph (a blank line between quotes). To credit a quote, end it with " - " and the author: {Code|Mathematics is written for mathematicians. - Nicolaus Copernicus}. Example: {Link|https://pastebin.com/NFuKYjUN|pastebin.com/NFuKYjUN}
+2. Open {Command|command}, press {Bold|Add a quote list}, and give it a name, like motivation, and the paste's link.
+3. Use it as a text command: your server's prefix, then {Code|motivation}.
+
+To point a list at another paste, rename it or delete it, press {Bold|Edit} on it in {Command|command} (an empty link deletes it).
+
+{Heading|Using a quote list}
+- {Code|motivation} — a random quote
+- {Code|motivation 3} — quote number 3
+- {Code|motivation halmos} — a random quote containing every word you give
+- {Code|motivation single} — treat each line as its own quote, not each paragraph
+- {Code|motivation quickread} — the quote is deleted after a second
+{Interpunct} shows the quote, its author and its number (like 2/3). Edits to the paste show up the next time the command is used.
+
+{Heading|Commands}
+{CmdSummary|command}
+{CmdSummary|lists list}
+`,
+		},
+	},
+	/** what the old commands answer: "`what` in one place now: /command`after`" */
+	removed: {
+		// prettier-ignore
+		repliesWhat: md`Saved replies are added and changed`,
+		// prettier-ignore
+		repliesAfter: md`, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).`,
+		// prettier-ignore
+		listsWhat: md`Quote lists are added and changed`,
+		// prettier-ignore
+		listsAfter: md`, then **Add a quote list**, or **Edit** on a list (an empty link deletes it).`,
+		// prettier-ignore
+		removedWhat: md`Custom commands are deleted`,
+		// prettier-ignore
+		removedAfter: md`: press **Edit** on one, and empty its text, link or name.`,
+	},
+	/** `lists list` */
+	list: {
+		description:
+			"Show the server's custom commands: saved replies and quote lists.",
+		extendedDescription:
+			"Anyone can use it. They're added and changed in {Command|command}.",
+		examples: ["lists list"],
+		/** every custom command, a line each; `panel` is /command */
+		all: (lines: readonly Text[], panel: Text) =>
+			lines.length
+				? md`**This server's custom commands**\n${joinText(lines, "\n")}\n-# They're added and changed in ${panel}.`
+				: md`**This server's custom commands**\n-# None yet.\n-# They're added and changed in ${panel}.`,
+		/** a line: how it's typed, and what it posts */
+		line: (typed: Text, posts: Text) => md`- ${typed}: ${posts}`,
+		postsQuote: (pasteId: string) =>
+			md`a random quote from <https://pastebin.com/${pasteId}>`,
+		postsPanel: (panel: Text) => md`the role buttons saved as ${panel}`,
+	},
+	/** a quote list's answers; `list` is its name */
+	quotes: {
+		noPaste: (list: Text) =>
+			md`There's no list named ${list}.\n> More Info: <https://interpunct.info/lists>`,
+		pasteGone: (list: Text, pasteId: string) =>
+			md`I couldn't get the list ${list} from pastebin: <https://pastebin.com/${pasteId}> was deleted or isn't public.\n> More Info: <https://interpunct.info/lists>`,
+		pastebinDown: (list: Text) =>
+			md`I couldn't get the list ${list}: pastebin didn't answer. Try again in a bit.`,
+		/** shown as the quote when none has the words */
+		noResults: (search: string) => plain`No results for ${search}.`,
+	},
+	/** a saved reply typed */
+	run: {
+		takesNothing: (typed: Text) =>
+			md`${typed} takes nothing after its name. To answer someone with it, reply to their message with ${typed}.`,
+		noText: (command: Text) =>
+			md`This saved reply has no text. Give it one with **Edit** in ${command}.`,
+	},
+	/** why a save didn't happen (save-reply.ts) */
+	whyNot: {
+		exists: (name: Text, editWith: Text) =>
+			md`There's already a command named ${name}: choose another name, or edit that one with ${editWith}.`,
+		reserved: (name: Text) =>
+			md`${name} can't be a command's name. Choose another.`,
+		builtIn: (name: Text) =>
+			md`${name} is one of my own commands. Choose another name.`,
+		// prettier-ignore
+		noName: md`Give it a name: members type it after the prefix.`,
+		// prettier-ignore
+		missing: md`That one was removed meanwhile.`,
+		// prettier-ignore
+		notAPasteLink: md`Give the paste's link on pastebin.com, like https://pastebin.com/NFuKYjUN.`,
+		tooLong: (max: number) =>
+			md`A reply's text can have at most ${max} characters. For a longer one, make it a design on the website.`,
+	},
+	/** /command */
+	panel: {
+		description:
+			"The server's saved replies and quote lists: add one, or edit or delete one.",
+		/** a sample name: a placeholder, and the example when there's no reply yet */
+		sampleName: "rules",
+		about: (example: Text) =>
+			md`Anyone can type one after the prefix, like ${example}. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.`,
+		/** under the cards: the others, by name */
+		andOthers: (names: readonly Text[], more: number) =>
+			more > 0
+				? md`-# And ${commaList(names)}, ${more} more.`
+				: md`-# And ${commaList(names)}.`,
+		/** a saved reply's card: its name, ✨ for a design, the start of its text */
+		reply: (name: Text, fancy: boolean, preview: Text) =>
+			fancy
+				? md`**${name}** ✨\n${preview}`
+				: md`**${name}**\n${preview}`,
+		quoteList: (name: Text, pasteId: string | undefined) =>
+			pasteId
+				? md`**${name}** 📜 a quote list\n-# A random quote from <https://pastebin.com/${pasteId}>`
+				: md`**${name}** 📜 a quote list\n-# A random quote from pastebin.com`,
+		savedPanel: (name: Text, panelName: Text | undefined) =>
+			panelName
+				? md`**${name}** 🔘 a saved panel\n-# Posts the role buttons saved as ${panelName}.`
+				: md`**${name}** 🔘 a saved panel\n-# Posts the role buttons.`,
+		edit: "Edit",
+		// prettier-ignore
+		none: md`-# None yet. Add one here, or save a good answer from its message: Apps → interpunct → Save as a saved reply.`,
+		addReply: "Add a reply",
+		addList: "Add a quote list",
+		/** the reply form */
+		editReply: "Edit the reply",
+		replyLabel: "Reply",
+		replyAboutEditing:
+			"Text, or a design code from the website. Empty: the reply is deleted.",
+		replyAbout:
+			"Text, or a design code from the website. Mentions in it don't ping.",
+		name: "Name",
+		nameAbout: "Typed after the prefix. Not case sensitive.",
+		nameAboutDeletes:
+			"Typed after the prefix. Empty: the command is deleted.",
+		/** the quote list form */
+		editList: "Edit the quote list",
+		link: "Pastebin link",
+		linkAboutEditing:
+			"The paste with the quotes. Empty: the list is deleted.",
+		linkAbout:
+			"The paste with the quotes, like https://pastebin.com/NFuKYjUN",
+		linkSample: "https://pastebin.com/NFuKYjUN",
+		/** how a paste becomes quotes, and how members use the list */
+		// prettier-ignore
+		howTo: md`-# Put a blank line between quotes; end one with " - " and a name to credit it. I download the paste each time, so edits to it show at once. Members add a number for that quote, words for a quote with them, \`single\` for one line, \`quickread\` for a reply that goes after a second.`,
+		/** the panel command form */
+		editPanel: "Edit the panel's command",
+		panelAbout: (panelName: Text | undefined) =>
+			panelName
+				? md`-# It posts the role buttons saved as ${panelName}. To make a new message of role buttons, use /panel.`
+				: // prettier-ignore
+					md`-# It posts the role buttons saved. To make a new message of role buttons, use /panel.`,
+		/** /settings */
+		areaName: "Saved replies",
+		areaAbout: "Answers anyone can type after the prefix.",
+		/** the /settings summary: "2 replies, 1 quote list" */
+		summary: (replies: number, lists: number) => {
+			const parts = [
+				...(replies
+					? [
+							plural(replies, {
+								one: plain`${replies} reply`,
+								other: plain`${replies} replies`,
+							}),
+						]
+					: []),
+				...(lists
+					? [
+							plural(lists, {
+								one: plain`${lists} quote list`,
+								other: plain`${lists} quote lists`,
+							}),
+						]
+					: []),
+			];
+			return parts.length ? plain`${parts.join(", ")}` : plain`None yet.`;
+		},
+	},
+	/** the message menu (message-menu.ts) */
+	menu: {
+		save: "Save as a saved reply",
+		/** what Manage Server is needed to do */
+		saveReplies: "save replies",
+		noText: "That message has no text to save.",
+		name: "Name",
+		nameAbout: "Members type it after the prefix, like ip!rules.",
+		reply: "Reply",
+		designAbout: "The message's design code. Mentions in it don't ping.",
+		textAbout: "The message's text. Mentions in it don't ping.",
+		saved: (typed: Text, editWith: Text) =>
+			md`Saved ${typed}. Anyone can type it; to answer someone with it, open the menu on their message: Apps → interpunct → **Answer with a saved reply**. Change it with ${editWith}.`,
+		answer: "Answer with a saved reply",
+		forServers: "Saved replies are for servers.",
+		noReplies: (command: Text) =>
+			md`This server has no saved replies. Add them with ${command}.`,
+		/** the question at the top of the form; `quoted` is its first line */
+		asked: (author: Text, quoted: Text | undefined) =>
+			quoted
+				? md`${author} asked:\n> ${quoted}`
+				: md`${author} asked:\n> *(no text)*`,
+		postedAsReply: "Posted as a reply to their message.",
+		chooseReply: "Choose a reply",
+		byName: (count: number) =>
+			plain`Its name, as typed after the prefix. This server has ${count} saved replies; /command lists them.`,
+		/** under the answer */
+		answeredBy: (member: Text, typed: Text) =>
+			md`-# Answered by ${member} with ${typed}`,
+		// prettier-ignore
+		noSuchReply: md`There's no saved reply by that name.`,
+		// prettier-ignore
+		removed: md`That reply was removed meanwhile.`,
+		// prettier-ignore
+		needSend: md`You need **Send Messages** in that channel to answer there.`,
+		cantReply:
+			"I couldn't reply there: I can't send messages in that channel.",
+		// prettier-ignore
+		answered: md`Answered.`,
+	},
+});
+
+declare module "../../framework/i18n" {
+	interface Catalog {
+		customCommands: typeof en;
+	}
+}

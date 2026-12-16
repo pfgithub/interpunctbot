@@ -26,7 +26,7 @@ export function shardOf(guildId: string, shardCount: number): number {
 
 export const ALL_PERMISSIONS = Object.values(P).reduce((a, b) => a | b, 0n);
 /** Roughly what a freshly invited bot / @everyone role gets. */
-export const DEFAULT_EVERYONE =
+const DEFAULT_EVERYONE =
 	P.ViewChannel |
 	P.SendMessages |
 	P.ReadMessageHistory |
@@ -88,6 +88,8 @@ type FakeAttachment = {
 	size: number;
 	url: string;
 	proxy_url: string;
+	/** attachment flags: a spoiler (8), content scanning's marks (16, 64, 128) */
+	flags?: number;
 };
 /** A custom emoji of a guild (addEmoji). */
 export type FakeEmoji = {
@@ -134,6 +136,8 @@ export class FakeGuild {
 	readonly channels: FakeChannel[] = [];
 	readonly roles: FakeRole[] = [];
 	readonly members = new Map<string, FakeMember>();
+	/** banned user ids (PUT and DELETE /guilds/:guild/bans/:user) */
+	readonly bans = new Set<string>();
 	/** custom emojis (addEmoji); GUILD_CREATE carries them */
 	emojis: FakeEmoji[] = [];
 	/** Set once the bot has been sent GUILD_CREATE; later changes are sent as events. */

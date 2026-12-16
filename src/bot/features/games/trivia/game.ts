@@ -1,20 +1,39 @@
-// Trivia: a multiple-choice question from opentdb.com; the channel answers with reactions
-// for 20 seconds, and the message then shows the correct answer and who got it, fastest
-// first.
+// Trivia: a multiple-choice question from opentdb.com in the channel. Everyone answers with
+// the answers' buttons for 20 seconds; each press is answered privately, so nobody sees
+// what the others picked, and a member can change their pick until the time is up. Then
+// the message shows the correct answer, who got it (fastest first) and how many picked
+// each answer.
+//
+// The picks are kept in memory by the process that posted the question (the guild's
+// process, which gets its button presses too): a restart loses them, and a press after it
+// says the question has closed.
 
-import { botNeeds } from "../shared/permissions";
-import type * as d from "discord-api-types/v10";
 import {
 	answerFirst,
-	escapeNoPings as safe,
+	button,
+	container,
 	fail,
+	fixedText,
+	joinText,
+	layout,
+	mention,
 	noAnswer,
-	raw,
 	reply,
-	Text,
+	route,
+	row,
+	slashMention,
+	textBlock,
+	userPlain,
+	type Catalog,
 	type Ctx,
+	type Layout,
 	type Response,
 } from "../../../framework";
+import type { MessageId } from "../../../../lib/snowflake";
+import { ROUTE_PREFIXES } from "../shared/kinds";
+import { logger } from "../../../../observability/log";
+
+const log = logger("trivia");
 import {
 	arrayOf,
 	number,
@@ -22,9 +41,8 @@ import {
 	string,
 	type Infer,
 } from "../../../../db/stored-json";
-import { repeatEdits } from "../../../framework/repeat-edits";
-import { humanList } from "../../../../lib/text";
 import { gameEnded, gameStarted } from "../../../../observability/bot-metrics";
+import { escapedNoPings as safe, mentionList } from "../shared/text";
 
 /** A question as opentdb.com sends it (the fields this game shows). */
 const QUESTION = object({
@@ -43,20 +61,9 @@ const RESPONSE = object(
 );
 
 const ANSWER_MS = 20_000;
-/** the "Time Left" edits stop after this, if the answers haven't closed by then */
-const EDIT_FOR_MS = 30_000;
 
-const LETTERS = "abcdefghijklmnopqrstuvwxyz";
 /** The regional indicator for the `i`th letter: 🇦 🇧 🇨 … */
 const letterEmoji = (i: number) => String.fromCodePoint(0x1f1e6 + i);
-/** An answer's emoji: its first letter or digit, or *️⃣. */
-function firstCharacterEmoji(answer: string): string {
-	const c = answer.charAt(0).toLowerCase();
-	if (/^[0-9]$/.test(c)) return c + "️⃣";
-	const i = LETTERS.indexOf(c);
-	if (c && i !== -1) return letterEmoji(i);
-	return "*️⃣";
-}
 
 /** how long opentdb.com may take to answer */
 const FETCH_TIMEOUT_MS = 10_000;
@@ -89,166 +96,187 @@ async function fetchQuestion(): Promise<Question | undefined> {
 	};
 }
 
-const emojiOf = (e: d.APIPartialEmoji) =>
-	e.id ? `${e.name}:${e.id}` : e.name!;
+/** An answer: its text and its letter emoji. */
+type Answer = { name: string; emoji: string };
 
-export async function trivia(ctx: Ctx): Promise<Response> {
-	const refused =
-		(await botNeeds(ctx, "add_reactions", "play trivia")) ??
-		(await botNeeds(
-			ctx,
-			"manage_messages",
-			"remove people's reactions in trivia",
-		));
-	if (refused) return refused;
+/** A question being answered: its answers, and each member's pick with when they made it. */
+type Round = {
+	/** in its buttons' custom_ids, so a press finds it even before the message is known */
+	id: string;
+	question: Question;
+	answers: Answer[];
+	picks: Map<string, { answer: number; time: number }>;
+};
+
+/** The questions being answered in this process, by their id. */
+export type TriviaRounds = { byId: Map<string, Round>; made: number };
+
+export const createTriviaRounds = (): TriviaRounds => ({
+	byId: new Map(),
+	made: 0,
+});
+
+/** Discord's limit on a button's label. */
+const MAX_LABEL = 80;
+const label = (text: string) =>
+	text.length > MAX_LABEL ? text.slice(0, MAX_LABEL - 1) + "…" : text;
+
+/**
+ * The question's box: what it is about, the question, then its answers or how it went.
+ * Posted for everyone: `t` is the server's. The question and its answers are opentdb.com's
+ * (in English).
+ */
+function questionView(
+	t: Catalog,
+	round: Round,
+	end: { closesAt: number } | { winners: string[] },
+): Layout {
+	const tr = t.games.trivia;
+	const { question, answers } = round;
+	const head = tr.head(
+		tr.source(safe(question.category), safe(question.difficulty)),
+		safe(question.question),
+	);
+	if ("closesAt" in end)
+		return layout([
+			container({}, [
+				textBlock(tr.closes(head, Math.ceil(end.closesAt / 1000))),
+				row(
+					...answers.map((a, i) =>
+						button({
+							label: userPlain(label(a.name)),
+							emoji: a.emoji,
+							style: "secondary",
+							customId: triviaAnswerId(round.id, i),
+						}),
+					),
+				),
+				textBlock(tr.howToAnswer),
+			]),
+		]);
+	const correct = answers.findIndex(
+		(a) => a.name === question.correct_answer,
+	);
+	const counts = answers.map(
+		(_, i) =>
+			[...round.picks.values()].filter((p) => p.answer === i).length,
+	);
+	const list = answers.map((a, i) =>
+		tr.answer(i === correct, a.emoji, safe(a.name), counts[i]!),
+	);
+	const who = end.winners.length
+		? tr.winners(
+				mentionList(
+					t,
+					end.winners.map((w) => mention({ user: w, ping: false })),
+				),
+			)
+		: tr.nobody;
+	return layout([
+		container({}, [
+			textBlock(joinText([head, ...list, who], "\n")),
+			textBlock(tr.another(slashMention("play"))),
+		]),
+	]);
+}
+
+/** An answer button's custom_id: the prefix, the question's id and the answer's index. */
+const triviaAnswerId = (round: string, i: number) =>
+	`${ROUTE_PREFIXES.triviaAnswer}|${round}|${i}`;
+
+export async function trivia(
+	ctx: Ctx,
+	rounds: TriviaRounds,
+): Promise<Response> {
 	await ctx.discord.typing(ctx.channelId);
 	const question = await fetchQuestion();
-	if (!question)
-		return fail(
-			raw(
-				"Couldn't get a trivia question right now. Try again in a few seconds.",
-			),
-		);
-
+	if (!question) return fail(ctx.t.games.trivia.noQuestion);
 	const answers = [question.correct_answer, ...question.incorrect_answers]
 		.sort()
-		.map((name) => ({ name, emoji: firstCharacterEmoji(name) }));
-	if (new Set(answers.map((a) => a.emoji)).size !== answers.length)
-		// two answers start with the same character: 🇦 🇧 🇨 … in order
-		answers.forEach((a, i) => (a.emoji = letterEmoji(i)));
-
+		.map((name, i) => ({ name, emoji: letterEmoji(i) }));
 	// the game is played in the channel after the answer
 	const answer =
 		ctx.surface === "text"
 			? noAnswer
-			: reply("✓", { visibility: "private" });
-	return answerFirst(answer, () => play(ctx, question, answers));
-}
-
-/** The question, its answers and, once answering closed, the answer and who got it; before, the time left. */
-function questionText(
-	question: Question,
-	answers: { name: string; emoji: string }[],
-	winners: string[] | undefined,
-	msLeft: number,
-): string {
-	const list = answers
-		.map(({ name, emoji }) => `> ${emoji} - ${safe(name)}`)
-		.join("\n");
-	const correct = answers.find((a) => a.name === question.correct_answer)!;
-	const footer = winners
-		? `**Correct Answer**: ${correct.emoji} - ${safe(correct.name)}
-**Winners**: ${humanList(
-				winners.map((w) => `<@${w}>`),
-				"and",
-				"nobody",
-			)}`
-		: `**Time Left**: ${(msLeft / 1000).toFixed(0)}s`;
-	return `
-**Question**: ${safe(question.question)}
-**Answers**:
-${list}
-${footer}`;
+			: reply(fixedText("✓"), { visibility: "private" });
+	return answerFirst(answer, () => play(ctx, rounds, { question, answers }));
 }
 
 /** Who picked the correct answer, fastest first. */
-function winnersOf(
-	picks: ReadonlyMap<string, { name: string; time: number }>,
-	correct: string,
-): string[] {
-	return [...picks]
-		.filter(([, p]) => p.name === correct)
+function winnersOf(round: Round): string[] {
+	const correct = round.answers.findIndex(
+		(a) => a.name === round.question.correct_answer,
+	);
+	return [...round.picks]
+		.filter(([, p]) => p.answer === correct)
 		.sort(([, a], [, b]) => a.time - b.time)
 		.map(([id]) => id);
 }
 
-/** Posts the question, collects the answers for 20 seconds and shows the winners. */
+/** Posts the question, takes answers for 20 seconds and shows how it went. */
 async function play(
 	ctx: Ctx,
-	question: Question,
-	answers: { name: string; emoji: string }[],
+	rounds: TriviaRounds,
+	asked: { question: Question; answers: Answer[] },
 ): Promise<void> {
-	const header = `Trivia questions from <https://opentdb.com/>
-**Category**: ${safe(question.category)}
-**Difficulty**: ${safe(question.difficulty)}`;
 	const channel = ctx.channelId;
+	// unique in this process, and unlike the ids of questions asked before a restart
+	const id = ctx.now().toString(36) + "-" + (rounds.made++).toString(36);
+	const round: Round = { id, ...asked, picks: new Map() };
 	gameStarted("trivia");
-	const game = await ctx.discord.send(channel, {
-		text: raw(
-			header +
-				"\n> When the question appears, react with the correct answer before the time runs out.",
-		),
-	});
-
-	const picks = new Map<
-		string,
-		{ name: string; emoji: string; time: number }
-	>();
-	/** set once answering has closed */
-	let winners: string[] | undefined;
-	let start = ctx.now();
-	let edits: { end(): void } | undefined = undefined;
-	const show = () =>
-		ctx.discord.edit(channel, game.id, {
-			// the winners are pinged
-			text: new Text(
-				header +
-					questionText(
-						question,
-						answers,
-						winners,
-						start + ANSWER_MS - ctx.now(),
-					),
-				{ users: winners ?? [], roles: [], everyone: false },
-			),
-		});
-
-	const botId = ctx.guilds.botUserId;
-	// answering closes ANSWER_MS after the question appears (below)
-	const answering = ctx.collect.reactions(game.id, {
-		async on(r) {
-			if (winners || r.user_id === botId || r.member?.user.bot) return;
-			const emoji = emojiOf(r.emoji);
-			const picked = answers.find((a) => a.emoji === r.emoji.name);
-			if (!picked) {
-				await ctx.discord.removeReaction(
-					channel,
-					game.id,
-					emoji,
-					r.user_id,
-				);
-				return;
-			}
-			const previous = picks.get(r.user_id);
-			picks.set(r.user_id, { name: picked.name, emoji, time: ctx.now() });
-			if (previous)
-				await ctx.discord.removeReaction(
-					channel,
-					game.id,
-					previous.emoji,
-					r.user_id,
-				);
-		},
-		async end() {
-			edits?.end();
-			winners = winnersOf(picks, question.correct_answer);
-			gameEnded("trivia", winners.length ? "won" : "nobody");
-			await show();
-		},
-	});
+	const closesAt = ctx.now() + ANSWER_MS;
+	// it takes answers before send returns: a press can come first
+	rounds.byId.set(id, round);
+	let message: { id: MessageId };
 	try {
-		for (const a of answers)
-			await ctx.discord.react(channel, game.id, a.emoji);
-		start = ctx.now();
-		await show();
-	} finally {
-		// the time starts once the answers' reactions are there and the question shows
-		answering.endIn(ANSWER_MS);
+		message = await ctx.discord.send(
+			channel,
+			questionView(ctx.guildT, round, { closesAt }),
+		);
+	} catch (e) {
+		rounds.byId.delete(id);
+		throw e;
 	}
-	const interval = repeatEdits(async () => {
-		if (winners) return;
-		await show();
-		if (start + EDIT_FOR_MS - ctx.now() < 0) interval.end();
-	});
-	edits = interval;
+	setTimeout(() => {
+		rounds.byId.delete(id);
+		const winners = winnersOf(round);
+		gameEnded("trivia", winners.length ? "won" : "nobody");
+		ctx.discord
+			.edit(
+				channel,
+				message.id,
+				questionView(ctx.guildT, round, { winners }),
+			)
+			// the question may have been deleted
+			.catch((e: unknown) =>
+				log.warn("showing the answer failed", { err: e }),
+			);
+	}, ANSWER_MS);
 }
+
+/** A press of an answer: the member's pick, which they can change until the time is up. */
+export const triviaAnswerRoute = (rounds: TriviaRounds) =>
+	route({
+		prefix: ROUTE_PREFIXES.triviaAnswer,
+		parse: ([round, i]) => {
+			const n = Number(i);
+			return round !== undefined && Number.isInteger(n) && n >= 0
+				? { round, answer: n }
+				: undefined;
+		},
+		handle(ctx, { round: id, answer }) {
+			const round = rounds.byId.get(id);
+			const picked = round?.answers[answer];
+			const tr = ctx.t.games.trivia;
+			if (!round || !picked) return fail(tr.closed(slashMention("play")));
+			const before = round.picks.get(ctx.user.id);
+			round.picks.set(ctx.user.id, { answer, time: ctx.now() });
+			const what = tr.pick(picked.emoji, safe(picked.name));
+			return reply(
+				before === undefined || before.answer === answer
+					? tr.picked(what)
+					: tr.changed(what),
+				{ visibility: "private" },
+			);
+		},
+	});

@@ -86,9 +86,12 @@ describe("autoban", () => {
 		return { guild, channel, member, owner: guild.owner };
 	}
 
+	/** The stored words (undefined: nothing stored). */
 	async function words(guildId: string): Promise<unknown> {
 		const v = await column(guildId, "autoban");
-		return v == null ? undefined : dbJson(v);
+		if (v == null) return undefined;
+		const stored = dbJson<string[] | { words: string[] }>(v);
+		return Array.isArray(stored) ? stored : stored.words;
 	}
 
 	it("the old commands say the words are in /autoban, and change nothing", async () => {
@@ -168,9 +171,7 @@ describe("autoban", () => {
 			}[]
 		).find((o) => o.label === "word30")!;
 		await panel.choose("Remove words", [word30.value]);
-		expect(dbJson(await column(s.guild.id, "autoban"))).toEqual(
-			all.slice(0, 29),
-		);
+		expect(await words(s.guild.id)).toEqual(all.slice(0, 29));
 		expect(listed()).toEqual(all.slice(25, 29));
 	});
 
@@ -226,8 +227,10 @@ describe("autoban", () => {
 			  ## 🚫 Autoban
 			  -# I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.
 			  -# No words yet, so autoban is off. Words people put in spam accounts' names, like an invite link, go well here.
+			  -# I don't say who I ban anywhere yet. Choose a channel, like a channel for moderators, and I'll say who I banned there, with **Unban**.
 			  [‹ All settings]
-			  [➕ Add words]"
+			  [➕ Add words]
+			  ⟨select: Channel where I say who I banned⟩"
 		`);
 	}, 60_000);
 
@@ -302,5 +305,113 @@ describe("autoban", () => {
 		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
 			[],
 		);
+	});
+	describe("the channel where it says who it banned", () => {
+		/** A server with "twitch.tv" listed and #mods chosen on the panel. */
+		async function withChannel() {
+			const s = await seeded({ autoban: JSON.stringify(["twitch.tv"]) });
+			const mods = s.guild.addChannel("mods");
+			const panel = await Panel.open(
+				t.discord,
+				s.channel,
+				s.owner,
+				"ip!autoban",
+			);
+			expect(panel.text).toContain("I don't say who I ban anywhere yet");
+			await panel.choose("Channel where I say who I banned", [mods.id]);
+			expect(t.discord.redact(panel.text)).toContain(
+				"When I ban someone, I say so in <#<channel:mods>>, with **Unban**.",
+			);
+			expect(dbJson(await column(s.guild.id, "autoban"))).toEqual({
+				words: ["twitch.tv"],
+				channel: mods.id,
+			});
+			return { ...s, mods, panel };
+		}
+
+		it("chosen on the panel; a ban is said there, and Unban lifts it", async () => {
+			const s = await withChannel();
+			const start = t.discord.mark();
+			const spammer = t.discord.createUser("twitch.tv/spam");
+			s.guild.addMember(spammer);
+			const posted = await t.discord.waitForCall(
+				(c) =>
+					c.route === "POST /channels/:channel/messages" &&
+					c.params.channel === s.mods.id,
+				{ after: start },
+			);
+			expect(posted.status).toBe(200);
+			expect(s.guild.bans.has(spammer.id)).toBe(true);
+			const notice = new Panel(
+				t.discord,
+				t.discord.botMessagesIn(s.mods).at(-1)!,
+				s.owner,
+			);
+			expect(t.discord.redact(notice.text)).toBe(
+				"🚫 I banned **twitch.tv/spam** (<@<user:twitch.tv/spam>>) when they joined: their name has “twitch.tv”.",
+			);
+			await notice.press("Unban", s.owner);
+			expect(s.guild.bans.has(spammer.id)).toBe(false);
+			expect(t.discord.redact(notice.text)).toBe(
+				"<@<user:owner>> unbanned <@<user:twitch.tv/spam>>. They can join again with an invite.",
+			);
+			expect(notice.button("Unban")).toBeUndefined();
+		});
+
+		it("Unban needs Ban Members", async () => {
+			const s = await withChannel();
+			const spammer = t.discord.createUser("twitch.tv/spam");
+			const start = t.discord.mark();
+			s.guild.addMember(spammer);
+			await t.discord.waitForCall(
+				(c) =>
+					c.route === "POST /channels/:channel/messages" &&
+					c.params.channel === s.mods.id,
+				{ after: start },
+			);
+			const notice = new Panel(
+				t.discord,
+				t.discord.botMessagesIn(s.mods).at(-1)!,
+				s.owner,
+			);
+			const replies = await notice.press("Unban", s.member);
+			expect(JSON.stringify(replies)).toContain("Ban Members");
+			expect(s.guild.bans.has(spammer.id)).toBe(true);
+		});
+
+		it("when it can't ban them, it says so there, and why", async () => {
+			const s = await withChannel();
+			const high = s.guild.addRole("above the bot"); // created after the bot's role: higher
+			const start = t.discord.mark();
+			s.guild.addMember(t.discord.createUser("twitch.tv mod"), [high]);
+			await t.discord.waitForCall(
+				(c) =>
+					c.route === "POST /channels/:channel/messages" &&
+					c.params.channel === s.mods.id,
+				{ after: start },
+			);
+			const notice = new Panel(
+				t.discord,
+				t.discord.botMessagesIn(s.mods).at(-1)!,
+				s.owner,
+			);
+			expect(t.discord.redact(notice.text)).toBe(
+				"⚠️ **twitch.tv mod** (<@<user:twitch.tv mod>>) joined with “twitch.tv” in their name, but I couldn't ban them: my highest role isn't above theirs. A moderator can ban them from their profile.",
+			);
+			expect(
+				t.discord.callsSince(start, (c) => c.route.startsWith("PUT")),
+			).toEqual([]);
+		});
+
+		it("rows from before the channel (a plain list of words) still work", async () => {
+			const s = await seeded({ autoban: JSON.stringify(["twitch.tv"]) });
+			const panel = await Panel.open(
+				t.discord,
+				s.channel,
+				s.owner,
+				"ip!autoban",
+			);
+			expect(panel.text).toContain("**1 word:**");
+		});
 	});
 });

@@ -24,11 +24,20 @@ import {
 	type Part,
 	type TextJson,
 } from "../design";
+import type { Catalog, Plain } from "../i18n";
 
-class Bad extends Error {}
+/** What's wrong with a design, in the locale of the catalog it's read with. */
+export type DesignProblem = (t: Catalog) => Plain;
+type Problems = Catalog["framework"]["design"];
+
+class Bad extends Error {
+	constructor(readonly why: DesignProblem) {
+		super("a design that doesn't check out");
+	}
+}
 /** What to tell the member; a declaration, so TypeScript knows nothing runs after a call. */
-function bad(why: string): never {
-	throw new Bad(why);
+function bad(why: (p: Problems) => Plain): never {
+	throw new Bad((t) => why(t.framework.design));
 }
 
 /**
@@ -54,21 +63,27 @@ export function pictureLink(url: string): string | undefined {
 	return u.toString();
 }
 
-/** Checks raw components and keeps only the fields a design uses. */
-export function checkDesign(raw: unknown): Design | string {
+/** Checks raw components and keeps only the fields a design uses; or what's wrong, in `t`'s words. */
+export function checkDesign(t: Catalog, raw: unknown): Design | Plain {
+	const read = readDesign(raw);
+	return typeof read === "function" ? read(t) : read;
+}
+
+/** Checks raw components and keeps only the fields a design uses; or what's wrong. */
+export function readDesign(raw: unknown): Design | DesignProblem {
 	try {
 		if (!Array.isArray(raw) || raw.length === 0)
-			return "That design has nothing in it.";
+			return (t) => t.framework.design.empty;
 		const reader = new DesignReader();
 		const design = raw.map((x) => reader.part(x));
 		if (
 			reader.text === 0 &&
 			!design.some((p) => p.type === 12 || p.type === 17)
 		)
-			return "That design has no text or pictures.";
+			return (t) => t.framework.design.noText;
 		return design;
 	} catch (e) {
-		if (e instanceof Bad) return e.message;
+		if (e instanceof Bad) return e.why;
 		throw e;
 	}
 }
@@ -84,36 +99,33 @@ class DesignReader {
 	private count(): void {
 		this.parts += 1;
 		if (this.parts > MAX_COMPONENTS)
-			bad(`That design has more than ${MAX_COMPONENTS} parts.`);
+			bad((p) => p.tooManyParts(MAX_COMPONENTS));
 	}
 
-	private url(x: unknown, what: string): string {
+	private url(x: unknown, what: "picture" | "button"): string {
 		const u = str(x);
 		if (!u || !/^https?:\/\/\S+$/.test(u))
-			bad(`A ${what} in that design has no web address.`);
+			bad((p) =>
+				what === "picture" ? p.pictureNoAddress : p.buttonNoAddress,
+			);
 		return u;
 	}
 
 	private picture(x: unknown): string {
 		return (
 			pictureLink(this.url(x, "picture")) ??
-			bad(
-				"Pictures in a design have to be posted in Discord first: post the picture in any channel, then use its Copy Media Link (on a phone: hold it, Share, Copy Link).",
-			)
+			bad((p) => p.pictureNotPosted)
 		);
 	}
 
 	private textPart(x: unknown): TextJson {
 		const o = obj(x);
 		const content = str(o?.content);
-		if (o?.type !== 10 || content === undefined)
-			bad("A section in that design has something that isn't text.");
+		if (o?.type !== 10 || content === undefined) bad((p) => p.notText);
 		this.count();
 		this.text += content.length;
 		if (this.text > MAX_LAYOUT_TEXT)
-			bad(
-				`That design has more than ${MAX_LAYOUT_TEXT} characters of text.`,
-			);
+			bad((p) => p.tooMuchText(MAX_LAYOUT_TEXT));
 		return { type: 10, content };
 	}
 
@@ -131,11 +143,8 @@ class DesignReader {
 
 	private linkButton(x: unknown): LinkButton {
 		const o = obj(x);
-		if (o?.type !== 2) bad("That design has something that isn't a part.");
-		if (o.style !== 5 || !o.url)
-			bad(
-				"Buttons in a design can only be links, or inter·punct's own blocks from the editor: the bot doesn't know what another button would do.",
-			);
+		if (o?.type !== 2) bad((p) => p.notAPart);
+		if (o.style !== 5 || !o.url) bad((p) => p.onlyLinkButtons);
 		this.count();
 		const b: LinkButton = {
 			type: 2,
@@ -154,8 +163,7 @@ class DesignReader {
 			if (e.animated === true) emoji.animated = true;
 			if (emoji.id || emoji.name) b.emoji = emoji;
 		}
-		if (!b.label && !b.emoji)
-			bad("A link button in that design has no label.");
+		if (!b.label && !b.emoji) bad((p) => p.noLabel);
 		return b;
 	}
 
@@ -163,9 +171,7 @@ class DesignReader {
 		this.count();
 		const texts = Array.isArray(o.components) ? o.components : [];
 		if (texts.length < 1 || texts.length > MAX_SECTION_TEXTS)
-			bad(
-				`A section in that design needs 1 to ${MAX_SECTION_TEXTS} texts.`,
-			);
+			bad((p) => p.sectionTexts(MAX_SECTION_TEXTS));
 		const a = obj(o.accessory);
 		let accessory: (Inner & { type: 9 })["accessory"];
 		if (a?.type === 11) {
@@ -186,14 +192,11 @@ class DesignReader {
 			this.count();
 			return slotRow(slot);
 		}
-		if (slotIdIn(o) !== undefined)
-			bad(
-				"That design has a block of inter·punct's that this version doesn't know.",
-			);
+		if (slotIdIn(o) !== undefined) bad((p) => p.unknownBlock);
 		this.count();
 		const buttons = Array.isArray(o.components) ? o.components : [];
 		if (buttons.length < 1 || buttons.length > MAX_ROW_BUTTONS)
-			bad(`A row in that design needs 1 to ${MAX_ROW_BUTTONS} buttons.`);
+			bad((p) => p.rowButtons(MAX_ROW_BUTTONS));
 		return {
 			type: 1,
 			components: buttons.map((b) => this.linkButton(b)),
@@ -212,9 +215,7 @@ class DesignReader {
 				this.count();
 				const items = Array.isArray(o.items) ? o.items : [];
 				if (items.length < 1 || items.length > MAX_GALLERY_ITEMS)
-					bad(
-						`A gallery in that design needs 1 to ${MAX_GALLERY_ITEMS} pictures.`,
-					);
+					bad((p) => p.galleryPictures(MAX_GALLERY_ITEMS));
 				return { type: 12, items: items.map((m) => this.media(m)) };
 			}
 			case 14: {
@@ -227,11 +228,9 @@ class DesignReader {
 			case 1:
 				return this.row(o);
 			case 17:
-				return bad("A box in that design has another box in it.");
+				return bad((p) => p.boxInBox);
 			default:
-				return bad(
-					"That design has a part the bot can't show (only text, sections, pictures, separators, boxes and link buttons).",
-				);
+				return bad((p) => p.unknownPart);
 		}
 	}
 

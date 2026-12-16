@@ -27,8 +27,9 @@ import {
 	siteUrl,
 } from "./html";
 
-const raw = (args: MarkupArg[], i: number) => args[i]?.raw ?? "";
-const md = (args: MarkupArg[], i: number) => args[i]?.safe ?? "";
+/** Argument `i` as written, and escaped as Markdown. */
+const rawArg = (args: MarkupArg[], i: number) => args[i]?.raw ?? "";
+const safeArg = (args: MarkupArg[], i: number) => args[i]?.safe ?? "";
 
 /** Docs markup → the website's Markdown, for one website build. */
 export class SiteMarkup {
@@ -92,60 +93,63 @@ export class SiteMarkup {
 
 	private siteRenderers(): Renderers {
 		const docs = this.docs;
+		const said = docs.t.framework.render;
 		return {
-			Title: (args) => "\n## " + md(args, 0) + "\n",
+			Title: (args) => "\n## " + safeArg(args, 0) + "\n",
 			// with an id: the anchor other pages link to, not one made from the text
 			Heading: (args) =>
 				args[1]
-					? `\n<h2 id="${escapeHtml(args[1].raw)}">${md(args, 0)}</h2>\n`
-					: "\n## " + md(args, 0) + "\n",
+					? `\n<h2 id="${escapeHtml(args[1].raw)}">${safeArg(args, 0)}</h2>\n`
+					: "\n## " + safeArg(args, 0) + "\n",
 			List: (args) =>
 				"\n" + args.map((a) => "- " + a.safe).join("\n") + "\n",
-			Command: (args) => this.command(raw(args, 0), args[1]?.raw),
+			Command: (args) => this.command(rawArg(args, 0), args[1]?.raw),
 			SlashMention: (args) => {
 				// a slash command in code style, linked to its page if it has one
 				const words =
-					slashPathWords(raw(args, 0))?.join(" ") ?? raw(args, 0);
+					slashPathWords(rawArg(args, 0))?.join(" ") ??
+					rawArg(args, 0);
 				return slashCommandLink(docs, words, words, siteUrl);
 			},
 			Interpunct: () => MENTION + "@inter·punct" + MENTION_END,
-			Optional: (args) => OPT + md(args, 0) + OPT_END,
-			Required: (args) => RQ + md(args, 0) + RQ_END,
+			Optional: (args) => OPT + safeArg(args, 0) + OPT_END,
+			Required: (args) => RQ + safeArg(args, 0) + RQ_END,
 			// what a member types: a command line of its own
 			ExampleUserMessage: (args) =>
-				"\n" + this.command(raw(args, 0)) + "\n",
-			Role: (args) => MENTION + "@" + md(args, 0) + MENTION_END,
-			Atmention: (args) => MENTION + "@" + md(args, 0) + MENTION_END,
-			Channel: (args) => MENTION + "#" + md(args, 0) + MENTION_END,
+				"\n" + this.command(rawArg(args, 0)) + "\n",
+			Role: (args) => MENTION + "@" + safeArg(args, 0) + MENTION_END,
+			Atmention: (args) => MENTION + "@" + safeArg(args, 0) + MENTION_END,
+			Channel: (args) => MENTION + "#" + safeArg(args, 0) + MENTION_END,
 			// a placeholder even outside {Required|…}
-			Duration: () => RQ + "duration" + RQ_END,
-			Bold: (args) => "**" + md(args, 0) + "**",
-			Code: (args) => "`" + md(args, 0) + "`",
+			Duration: () => RQ + said.durationSite + RQ_END,
+			Bold: (args) => "**" + safeArg(args, 0) + "**",
+			Code: (args) => "`" + safeArg(args, 0) + "`",
 			Emoji: (args) => {
-				const name = raw(args, 0);
+				const name = rawArg(args, 0);
 				return isDocsEmoji(name) ? EMOJI[name] : "";
 			},
-			Screenshot: (args) => `![screenshot](${encodeURI(raw(args, 0))})`,
+			Screenshot: (args) =>
+				said.screenshotImage(encodeURI(rawArg(args, 0))),
 			Blockquote: (args) =>
 				"\n" +
-				md(args, 0)
+				safeArg(args, 0)
 					.split("\n")
 					.map((l) => "> " + l)
 					.join("\n") +
 				"\n",
 			Link: (args) =>
-				`[${args[1] ? md(args, 1) : md(args, 0)}](${raw(args, 0)})`,
+				`[${args[1] ? safeArg(args, 1) : safeArg(args, 0)}](${rawArg(args, 0)})`,
 			LinkDocs: (args) => {
-				const page = docs.page(raw(args, 0));
-				return `[${page ? this.plainTitle(page.summaries.title) : raw(args, 0)}](${siteUrl(raw(args, 0))})`;
+				const page = docs.page(rawArg(args, 0));
+				return `[${page ? this.plainTitle(page.summaries.title) : rawArg(args, 0)}](${siteUrl(rawArg(args, 0))})`;
 			},
 			CmdSummary: (args) => {
-				const name = raw(args, 0).toLowerCase();
+				const name = rawArg(args, 0).toLowerCase();
 				const docsPath = docs.commandPath(name);
 				if (docsPath === undefined) return "";
 				return this.summaryLine(docsPath);
 			},
-			LinkSummary: (args) => this.summaryLine(raw(args, 0)),
+			LinkSummary: (args) => this.summaryLine(rawArg(args, 0)),
 			Nothing: () => "",
 		};
 	}

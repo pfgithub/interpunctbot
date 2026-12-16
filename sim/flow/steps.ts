@@ -18,6 +18,7 @@ import { selectValues, slashOptions } from "./entities.ts";
 import { COMMAND } from "./slash.ts";
 import { addChannel, toOverwrites } from "./world.ts";
 import { submit } from "./forms.ts";
+import { MessageType } from "discord-api-types/v10";
 import { pick, pickShared, type At, type Sent } from "./target.ts";
 import type { FlowSession } from "./runner.ts";
 
@@ -52,16 +53,34 @@ export function act(
 ): Sent {
 	const d = session.discord;
 	switch (kind) {
-		case "send":
-			d.userSends(
-				at.channel,
-				at.user,
-				session.expand(s.send),
-				s.picture ? { attachments: [picture(s.picture)] } : {},
-			);
+		case "send": {
+			// Discord's Reply on a message: its reference comes with the message
+			const to = s.replyTo && pickShared(session, at, s.replyTo);
+			d.userSends(at.channel, at.user, session.expand(s.send), {
+				...(s.picture ? { attachments: [picture(s.picture)] } : {}),
+				...(to
+					? {
+							type: MessageType.Reply,
+							message_reference: {
+								type: 0,
+								message_id: to.id,
+								channel_id: to.channel_id,
+								guild_id: to.guild_id,
+							},
+						}
+					: {}),
+			});
 			return {};
+		}
 		case "slash": {
-			const { name, options } = slashOptions(session, s.slash, s.options);
+			// string values are templates, as a sent message is ({:emoji:} for an emoji's id)
+			const values = Object.fromEntries(
+				Object.entries(s.options ?? {}).map(([k, v]) => [
+					k,
+					typeof v === "string" ? session.expand(v) : v,
+				]),
+			);
+			const { name, options } = slashOptions(session, s.slash, values);
 			return {
 				interaction: d.slashCommand(at.channel, at.user, name, options),
 			};

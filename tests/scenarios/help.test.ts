@@ -49,9 +49,11 @@ describe("help", () => {
 			Usage\\: \`ip!purge <message count>\`
 			Permissions\\: You need Manage Messages in the channel. inter·punct needs Manage Messages.
 			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
-			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can\\'t come back\\: only you can answer, and **Don\\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
+			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can\\'t come back\\: only you can answer, and **Don\\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
+			To delete a message and every one after it without counting them, right-click \\(or tap and hold\\) the first one and choose Apps → interpunct → Delete from here down.
 			### Common problems
 			- \\"I need the Manage Messages permission in this channel to use purge.\\" → Give <@<user:bot>> Manage Messages in the channel.
+			- \\"That message is more than 100 messages up\\" → Delete from a message further down, then again.
 			**you**: ip!purge 4
 			**you**: ip!purge 101
 			[On the website](<https://interpunct.info/help/channels/purge?syntax=text>)
@@ -77,9 +79,11 @@ describe("help", () => {
 			Usage\\: \`?purge <message count>\`
 			Permissions\\: You need Manage Messages in the channel. inter·punct needs Manage Messages.
 			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
-			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can\\'t come back\\: only you can answer, and **Don\\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
+			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can\\'t come back\\: only you can answer, and **Don\\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
+			To delete a message and every one after it without counting them, right-click \\(or tap and hold\\) the first one and choose Apps → interpunct → Delete from here down.
 			### Common problems
 			- \\"I need the Manage Messages permission in this channel to use purge.\\" → Give <@<user:bot>> Manage Messages in the channel.
+			- \\"That message is more than 100 messages up\\" → Delete from a message further down, then again.
 			**you**: ?purge 4
 			**you**: ?purge 101
 			[On the website](<https://interpunct.info/help/channels/purge?syntax=text>)
@@ -94,9 +98,11 @@ describe("help", () => {
 			Usage\\: \`/purge count:<message count>\`
 			Permissions\\: You need Manage Messages in the channel. inter·punct needs Manage Messages.
 			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
-			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can\\'t come back\\: only you can answer, and **Don\\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
+			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can\\'t come back\\: only you can answer, and **Don\\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
+			To delete a message and every one after it without counting them, right-click \\(or tap and hold\\) the first one and choose Apps → interpunct → Delete from here down.
 			### Common problems
 			- \\"I need the Manage Messages permission in this channel to use purge.\\" → Give <@<user:bot>> Manage Messages in the channel.
+			- \\"That message is more than 100 messages up\\" → Delete from a message further down, then again.
 			**you**: \`/purge count:4\`
 			**you**: \`/purge count:101\`
 			[On the website](<https://interpunct.info/help/channels/purge>)
@@ -136,7 +142,7 @@ describe("help", () => {
 	it("ip!help for an unknown page", async () => {
 		expect(await text(setup(), "ip!help nonsense")).toMatchInlineSnapshot(`
 			"<@<user:member>>, <:error:0> That help page could not be found. To see every topic, use \`ip!help\`.
-			More info\\: - help: \`ip!help help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`slowmode set\`, or a topic, like \`autodelete\`. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.
+			More info\\: - help: \`ip!help help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`slowmode\`, or a topic, like \`autodelete\`. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.
 			> More Info: <https://interpunct.info/errors/help-path-not-found>"
 		`);
 	});
@@ -211,8 +217,8 @@ describe("help", () => {
 				.split("\n")
 				.filter((l) => l.startsWith("- `ip!"));
 		for (const [topic, count] of [
-			["emoji", 3],
-			["speedrun", 6],
+			["emoji", 1],
+			["speedrun", 5],
 		] as const) {
 			const lines = await summaries(topic);
 			expect(lines).toHaveLength(count);
@@ -241,23 +247,19 @@ describe("help", () => {
 	it("/help command:nonsense", async () => {
 		expect(await slash(setup(), "nonsense")).toMatchInlineSnapshot(`
 			"<:error:0> That help page could not be found. To see every topic, use \`/help\`.
-			More info\\: - help: \`/help command:help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`slowmode set\`, or a topic, like \`autodelete\`. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.
+			More info\\: - help: \`/help command:help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`slowmode\`, or a topic, like \`autodelete\`. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.
 			> More Info: <https://interpunct.info/errors/help-path-not-found>"
 		`);
 	});
 
 	it("/help shows a subcommand's slash form", async () => {
-		expect(await slash(setup(), "slowmode set")).toMatchInlineSnapshot(`
-			"### slowmode set
-			Usage\\: \`/slowmode set channel:<channel> duration:<duration>\`
-			Permissions\\: You need Manage Channels.
-			Set a channel\\'s slowmode to any time up to 6 hours, like 5s or 45m. Set it to 0s to turn slowmode off.
-			Discord\\'s menu only offers a few values; this takes any time, rounded up to whole seconds. It works on text channels only. <@<user:bot>> needs Manage Channels.
-			### Common problems
-			- \\"Slowmode can only be set on text channels.\\" → Pick a text channel \\(not announcement, voice or forum\\).
-			**you**: \`/slowmode set channel:#other duration:45 minutes\`
-			**you**: \`/slowmode set channel:#other duration:1500ms\`
-			[On the website](<https://interpunct.info/help/channels/slowmode/set>)
+		expect(await slash(setup(), "msgs pinbottom")).toMatchInlineSnapshot(`
+			"### pinbottom
+			Usage\\: \`/msgs pinbottom\`
+			Permissions\\: You need Manage Server.
+			Keep a message at the bottom of a channel\\: I post it again after each new message there. Opens the list of them, to add, edit or stop one.
+			After someone sends a message in the channel, <@<user:bot>> posts the message again and deletes its previous copy, at most once every 5 seconds. Each channel can have one. The message can be text or a design from the website. It\\'s also in \`/settings\`.
+			[On the website](<https://interpunct.info/help/channels/pinbottom>)
 			⟨select: Jump to a topic⟩
 			[‹ Back] [📣 Share]"
 		`);

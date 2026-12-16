@@ -1,0 +1,244 @@
+// The panels feature's text in English (plans/framework.md, "Text and locales").
+
+import { defineCatalog, md } from "../../framework/i18n";
+import type { Text } from "../../framework/markup";
+
+/** "a", "a and b", "a, b, and c" (format.list's way), for markdown; at least one */
+function andList(items: readonly Text[]): Text {
+	return items.reduce((list, item, i) => {
+		if (items.length === 2) return md`${list} and ${item}`;
+		return i === items.length - 1
+			? md`${list}, and ${item}`
+			: md`${list}, ${item}`;
+	});
+}
+
+export const en = defineCatalog({
+	/** the buttons guide page, /help/buttons (docs markup) */
+	page: {
+		title: "Buttons",
+		summary: "Buttons that give members a role, and panels of buttons",
+		short: `{Title|Buttons}
+
+{Interpunct} posts messages with buttons that members press to get a role, or that open a link.
+
+{Heading|Post one}
+1. Check that {Interpunct} has Manage Roles and that its highest role is above the roles (Server Settings → Roles).
+2. Run {Command|panel}. A builder opens that only you see, showing the message as it will look.
+3. Choose roles in **Add role buttons**: each becomes a button named after it, with the server emoji of the same name if there is one.
+4. Press **Write the text** for a line above the buttons, and **Add a link** for a link button. Press a button to change its text, emoji, color or role, move it, or remove it.
+5. Choose the channel in **Post in**, then press **Post**.
+
+To change it later, right-click the message (or long-press it), then Apps → interpunct → **Edit buttons**, and press **Save**. **Post a copy** posts it in another channel too.
+
+{CmdSummary|panel}
+
+{Heading|What members see}
+Pressing a role button gives or removes the role, and only the member who pressed it sees the answer: "You have @role now. Press the button again to take it off."
+
+A role button keeps checking the member who posted it: it works only while they are in the server and can still give the role.
+
+{Heading|Common problems}
+- "I can't give that role: it isn't below my highest role." → move {Interpunct}'s role above that role in Server Settings → Roles.
+- A member presses the button and gets "This button can't give @role any more" → the member who posted it left or can no longer give the role. Open it with Edit buttons and press Save: the buttons then check you.
+- A member presses the button and gets "I can't give @role: I need Manage Roles, and my highest role must be above it." → Give {Interpunct} Manage Roles, and move its role above that role in Server Settings → Roles.
+- A member presses an older button and gets "There was an error giving you the role" → {Interpunct} has lost Manage Roles, or the role is now above {Interpunct}'s highest role.
+- Posting says "You do not have permission to give people @role" → you need Manage Roles, and your highest role must be above every role the panel gives.
+- To take a message down, delete it.
+`,
+	},
+	/** what the old commands answer: "`what` in one place now: /panel`after`" */
+	removed: {
+		// prettier-ignore
+		what: md`Messages with buttons are made`,
+		// prettier-ignore
+		after: md`, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**.`,
+		/** the old editor's buttons; `panel` is /panel */
+		editor: (panel: Text) =>
+			md`The panel editor is ${panel} now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**.`,
+	},
+	/** a panel command (a custom command that posts a saved panel) */
+	send: {
+		gone: (name: string) =>
+			md`There is no saved panel named ${name} any more. A moderator can delete the command that sends it.`,
+		error: (error: Text) => md`Error displaying a panel: ${error}`,
+	},
+	/** the posted buttons' answers (buttons.ts); `icon` is the error emoji */
+	buttons: {
+		errorGiving: (icon: Text, role: Text) =>
+			md`${icon} There was an error giving you the role ${role}`,
+		errorRemoving: (icon: Text, role: Text) =>
+			md`${icon} There was an error removing the role ${role}`,
+		gave: (role: Text) =>
+			md`You have ${role} now. Press the button again to take it off.`,
+		tookOff: (role: Text) =>
+			md`Took ${role} off. Press the button again to get it back.`,
+		senderLeft: (icon: Text, role: Text) =>
+			md`${icon} This button can't give ${role} any more: the member who posted it has left the server.`,
+		senderCant: (icon: Text, role: Text) =>
+			md`${icon} This button can't give ${role} any more: the member who posted it can no longer give that role.`,
+		botCant: (icon: Text, role: Text) =>
+			md`${icon} I can't give ${role}: I need Manage Roles, and my highest role must be above it.`,
+		/** why a panel's role button can't give its role */
+		missing: (role: Text) =>
+			md`Role ${role} does not exist on this server.`,
+		runner: (role: Text) =>
+			md`You do not have permission to give people ${role}. You must have permission to Manage Roles and your highest role must be higher than the role you are trying to give.`,
+		bot: (role: Text) =>
+			md`I do not have permission to give people ${role}. I must have permission to Manage Roles and my highest role must be higher than the role I am trying to give.`,
+		/** a role with its name, in an error */
+		roleNamed: (role: Text, name: Text) => md`${role} (@${name})`,
+		// prettier-ignore
+		cantGiveHere: md`This button can't give its role here: the role doesn't exist, or you or I can't give it.`,
+		unsupported: "This button doesn't do anything yet.",
+		// prettier-ignore
+		expired: md`This confirmation is no longer valid`,
+	},
+	/** what's wrong with a link button (stored-panel.ts) */
+	problems: {
+		// prettier-ignore
+		noUrl: md`No URL`,
+		urlTooLong: (max: number) =>
+			md`URL must be less than ${max} characters`,
+		invalidUrl: (error: string) =>
+			md`Invalid URL. URL must start with \`http://\` or \`https://\`. ${error}`,
+		// prettier-ignore
+		notHttp: md`URL must start with \`http://\` or \`https://\``,
+		labelTooLong: (max: number) =>
+			md`Label must be at most ${max} characters long`,
+	},
+	/** Apps → interpunct → Edit buttons */
+	posted: {
+		action: "Edit buttons",
+		/** what Manage Server is needed to do */
+		change: "change this message",
+		inServer: "This only works in a server.",
+		// prettier-ignore
+		notMine: md`That message isn't one of mine with buttons.`,
+	},
+	/** why the presser can't put a button giving a role on a message */
+	cantUse: {
+		// prettier-ignore
+		everyone: md`@everyone can't be given with a button.`,
+		// prettier-ignore
+		deleted: md`That role was deleted.`,
+		managed: (role: Text) =>
+			md`${role} belongs to an integration (like a bot's own role or the Server Booster role), so nobody can give it.`,
+		// prettier-ignore
+		noPermission: md`You need the **Manage Roles** permission to make role buttons.`,
+		notBelowYours: (role: Text) =>
+			md`You can't give ${role}: it isn't below your highest role.`,
+		// prettier-ignore
+		botNoPermission: md`I need the **Manage Roles** permission to give roles. Give it to my role in Server Settings → Roles.`,
+		notBelowMine: (role: Text) =>
+			md`I can't give ${role}: it isn't below my highest role. Drag my role above it in Server Settings → Roles.`,
+	},
+	/** /panel's builder */
+	builder: {
+		description:
+			"Post a message with buttons that give members roles or open links, or change one you posted.",
+		// prettier-ignore
+		nothingYet: md`Add a button or write some text first.`,
+		// prettier-ignore
+		tooManyParts: md`The design and the buttons are too many parts for one message. Make the design smaller, or take some buttons off.`,
+		/** under the preview: roles chosen again */
+		haveButtons: (roles: readonly Text[]) =>
+			roles.length === 1
+				? md`${andList(roles)} has a button already.`
+				: md`${andList(roles)} have buttons already.`,
+		textTooLong: (max: number) =>
+			md`The text can have at most ${max} characters. For more, make it a design on the website.`,
+		onlyFit: (max: number) =>
+			md`Only ${max} buttons fit: the design's last links were left out.`,
+		// prettier-ignore
+		linksJoined: md`The design's link buttons are with the other buttons now.`,
+		// prettier-ignore
+		panelDeleted: md`That panel was deleted.`,
+		postedCopy: (channel: Text) => md`Posted a copy in ${channel}.`,
+		// prettier-ignore
+		saved: md`Saved.`,
+		// prettier-ignore
+		needsTextOrEmoji: md`A button needs text or an emoji.`,
+		/** /settings */
+		areaName: "Role buttons",
+		areaAbout:
+			"Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it.",
+	},
+	/** what the builder shows (builder-view.ts) */
+	view: {
+		postedIn: (channel: Text) =>
+			md`Posted in ${channel}: **Save** changes it there.`,
+		// prettier-ignore
+		howItWorks: md`Members press a role's button to get it, and again to take it off.`,
+		heading: (where: Text, buttons: boolean) =>
+			buttons
+				? md`## 🔘 A message with buttons\n-# ${where} Press a button to change it.`
+				: md`## 🔘 A message with buttons\n-# ${where}`,
+		design: (text: Text) =>
+			md`-# ✨ A design from the website: it shows in full once posted.\n${text}`,
+		// prettier-ignore
+		noText: md`-# No text yet: **Write the text** puts a line above the buttons.`,
+		writeText: "Write the text",
+		addLink: "Add a link",
+		addRoles: "Add role buttons",
+		openSaved: "Or open a saved panel",
+		serversPanel: "The server's",
+		yoursPanel: "Yours",
+		postCopyIn: "Post a copy in",
+		postIn: "Post in",
+		save: "Save",
+		postCopy: "Post a copy",
+		post: "Post",
+		/** a button's page: what it does */
+		gives: (role: Text) =>
+			md`Gives ${role} to whoever presses it, and takes it back when they press it again.`,
+		// prettier-ignore
+		chooseRole: md`Choose the role it gives.`,
+		opens: (url: Text) => md`Opens ${url}.`,
+		// prettier-ignore
+		opensLink: md`Opens a link.`,
+		// prettier-ignore
+		doesNothing: md`Does nothing when pressed.`,
+		// prettier-ignore
+		doesOther: md`Does something inter·punct can't change here.`,
+		buttonPage: (n: number, of: number, does: Text) =>
+			md`## Button ${n} of ${of}\n${does}`,
+		changeText: "Change the text",
+		changeLink: "Change the link",
+		noEmoji: "No emoji",
+		color: "Color",
+		colors: {
+			secondary: "Grey",
+			primary: "Blurple",
+			accept: "Green",
+			deny: "Red",
+		},
+		roleItGives: "The role it gives",
+		earlier: "Earlier",
+		later: "Later",
+		remove: "Remove",
+		done: "Done",
+		/** the text form */
+		textTitle: "The message's text",
+		text: "Text",
+		textAbout:
+			"Shown above the buttons. Markdown works. Or a design code from the website.",
+		/** the text form's example, as its placeholder and in its design hint */
+		exampleText: "Pick the games you play to see their channels.",
+		/** the link forms */
+		linkTitle: "The button's link",
+		newLinkTitle: "A link button",
+		labelSample: "Rules",
+		link: "Link",
+		linkSample: "https://",
+		/** the button text form */
+		labelTitle: "The button's text",
+		labelAbout: "Empty is fine when it has an emoji.",
+	},
+});
+
+declare module "../../framework/i18n" {
+	interface Catalog {
+		panels: typeof en;
+	}
+}

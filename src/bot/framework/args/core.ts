@@ -5,18 +5,21 @@ import * as d from "discord-api-types/v10";
 import type { Ctx, GuildLookup } from "../context";
 import { ownGet } from "../../../lib/safekeys";
 import type { GuildId } from "../../../lib/snowflake";
+import { localize, type Catalog, type LocalizedPlain } from "../i18n";
 
 /** Why an argument didn't parse: a docs page (text) and a short message (slash). */
 export class ArgError {
 	constructor(
 		/** the short reason, shown when nothing explains it */
-		readonly message: string,
+		readonly message: LocalizedPlain,
 		/**
 		 * What explains it to the user: the docs page about the error (`/arg/…`, its
 		 * summary shown with the usage, `details` before it), or the reason in words
 		 * (because()).
 		 */
-		readonly why?: { page: string; details?: string } | { reason: string },
+		readonly why?:
+			| { page: string; details?: LocalizedPlain }
+			| { reason: LocalizedPlain },
 	) {}
 
 	/** the docs page about the error, if it has one */
@@ -24,16 +27,16 @@ export class ArgError {
 		return this.why && "page" in this.why ? this.why.page : undefined;
 	}
 	/** shown before the usage, with the page */
-	get details(): string | undefined {
+	get details(): LocalizedPlain | undefined {
 		return this.why && "page" in this.why ? this.why.details : undefined;
 	}
 	/** the reason in words, shown instead of a page */
-	get reason(): string | undefined {
+	get reason(): LocalizedPlain | undefined {
 		return this.why && "reason" in this.why ? this.why.reason : undefined;
 	}
 
 	/** An error with no docs page: `reason` says what went wrong, written for the user. */
-	static because(reason: string, message: string): ArgError {
+	static because(reason: LocalizedPlain, message: LocalizedPlain): ArgError {
 		return new ArgError(message, { reason });
 	}
 }
@@ -58,10 +61,14 @@ export type Autocomplete = (
  */
 export type Arg<T, P = T> = {
 	readonly kind: string;
-	readonly description: string;
+	/** the slash option's description */
+	readonly description: ArgDescription;
+	/** it may be left out (optional()) */
+	readonly optional?: true;
 	/** needs a guild to resolve (the command must require one) */
 	readonly inGuild: boolean;
-	option(): Omit<d.APIApplicationCommandBasicOption, "name">;
+	/** the slash option, with its texts in the locale of `t` */
+	option(t: Catalog): Omit<d.APIApplicationCommandBasicOption, "name">;
 	fromSlash(
 		value: SlashValue | undefined,
 		resolved: Resolved,
@@ -106,7 +113,9 @@ export async function resolveArgs(
 }
 
 export const notFound = (kind: string) =>
-	new ArgError(`no ${kind} given`, { page: `/arg/${kind}/not-found` });
+	new ArgError((t) => t.framework.args.noneGiven(kind), {
+		page: `/arg/${kind}/not-found`,
+	});
 
 /** An id in the text's first word (a mention like <@!1…> or <#1…>, or the bare id), then the rest. */
 export const ID_FIRST = /^\s*[^\s0-9]*([0-9]{14,})\S*\s*([\S\s]*)$/;
@@ -121,10 +130,13 @@ export function firstAndRest(
 	return match ? [match[1]!, match[2]!] : undefined;
 }
 
-export function stringOption(description: string) {
-	return () => ({
+/** An argument's description, from the catalog. */
+export type ArgDescription = LocalizedPlain;
+
+export function stringOption(description: ArgDescription) {
+	return (t: Catalog) => ({
 		type: d.ApplicationCommandOptionType.String as const,
-		description,
+		description: localize(description, t),
 		required: true,
 	});
 }

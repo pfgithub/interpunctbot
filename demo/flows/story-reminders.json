@@ -1,0 +1,104 @@
+{
+	"name": "Story: reminders",
+	"description": "A book club member wants to be reminded of something. Before, /remindme sets a reminder that can't be canceled, and the DM is a line of text. After, the confirmation has Cancel reminder, and the reminder that arrives is a card with the message, where and when it was set, and a button back to the message or channel (tests/scenarios/fun.test.ts: the demo doesn't show DMs).",
+	"world": {
+		"guild": "Book club",
+		"channels": [
+			{
+				"name": "general"
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "member"
+			}
+		]
+	},
+	"steps": [
+		{
+			"note": "Set a reminder.",
+			"before": {
+				"as": "member",
+				"in": "general",
+				"slash": "remindme",
+				"options": {
+					"when": "2h",
+					"message": "call the library about the book"
+				}
+			},
+			"after": {
+				"as": "member",
+				"in": "general",
+				"slash": "remindme",
+				"options": {
+					"when": "2h",
+					"message": "call the library about the book"
+				},
+				"note": "The confirmation says when, with Cancel reminder."
+			}
+		},
+		{
+			"note": "Oops: the library is closed today.",
+			"before": {
+				"as": "member",
+				"in": "general",
+				"nothing": "A reminder can't be canceled: it will come anyway."
+			},
+			"after": {
+				"as": "member",
+				"in": "general",
+				"click": "Cancel reminder",
+				"note": "Canceled, in the same message."
+			}
+		},
+		{
+			"note": "Set it again, for tomorrow.",
+			"before": {
+				"as": "member",
+				"in": "general",
+				"slash": "remindme",
+				"options": {
+					"when": "1d",
+					"message": "call the library about the book"
+				}
+			},
+			"after": {
+				"as": "member",
+				"in": "general",
+				"slash": "remindme",
+				"options": {
+					"when": "1d",
+					"message": "call the library about the book"
+				}
+			}
+		},
+		{
+			"note": "It's set.",
+			"before": {
+				"as": "member",
+				"in": "general",
+				"expect": {
+					"last": {
+						"from": "bot",
+						"contains": "Reminder set"
+					}
+				}
+			},
+			"after": {
+				"as": "member",
+				"in": "general",
+				"expect": {
+					"last": {
+						"from": "bot",
+						"contains": "I'll DM you",
+						"buttons": ["Cancel reminder"]
+					}
+				}
+			}
+		}
+	]
+}

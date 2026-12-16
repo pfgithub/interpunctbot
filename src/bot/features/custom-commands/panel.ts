@@ -1,14 +1,17 @@
-// `/command`: a private panel of the server's saved replies, each with the start of its text
-// and an Edit button that opens a form with its name and its text (several lines, or a
-// design code); an empty text deletes it. Quote lists and panel commands are listed by name;
-// their own commands manage them.
+// `/command`: a private panel of the server's custom commands, each with an Edit button:
+// - a saved reply shows the start of its text; Edit opens a form with its name and its text
+//   (several lines, or a design code), and an empty text deletes it;
+// - a quote list shows its paste on pastebin.com; Edit opens a form with its name and the
+//   paste's link, and an empty link deletes it;
+// - a panel's command (made before /panel, which posts a saved role-button message) shows
+//   the message it posts; Edit renames it, and an empty name deletes it.
+// Add a reply and Add a quote list open the same forms, empty.
 
 import { openSettings } from "../settings";
 import {
-	inlineCode,
+	code,
 	areaHeader,
 	type SettingsArea,
-	callMarkdown,
 	boxValue,
 	button,
 	callOf,
@@ -21,13 +24,14 @@ import {
 	fitsLimits,
 	type GuildCtx,
 	type InServer,
+	type Input,
+	type Modal,
 	labelled,
 	layout,
 	manageServer,
 	MAX_MODAL_TEXT,
 	modal,
 	modalText,
-	raw,
 	type Response,
 	row,
 	section,
@@ -36,23 +40,35 @@ import {
 	textInput,
 	typedCommand,
 	warning,
+	userMarkdown,
+	type Catalog,
+	type Ctx,
+	type Text,
 } from "../../framework";
-import { saveReply, whyNot } from "./save-reply";
-import { listsEdit } from "./commands";
+import { saveCommand, saveReply, whyNot, type Saved } from "./save-reply";
+import { pasteIdOf } from "./quote-lists";
 import { loadCustomCommands } from "./storage";
-import { plural, truncate } from "../../../lib/text";
+import { ownGet } from "../../../lib/safekeys";
+import { optional } from "../../../lib/optional";
+import { truncate } from "../../../lib/text";
 
 type Reply = { name: string; type: "reply"; text: string; design?: Design };
-type Entry = Reply | { name: string; type: "quotes" | "panel" };
+/** `pasteId` and `panelName`: none in a state stored before the panel showed them */
+type Entry =
+	| Reply
+	| { name: string; type: "quotes"; pasteId?: string }
+	| { name: string; type: "panel"; panelName?: string };
 
 type State = {
 	prefix: string;
 	entries: Entry[];
-	/** `lists edit` as the reader types it (callMarkdown); none in a state stored without it */
-	editLists?: string;
 };
 
-type Msg = { t: "add" } | { t: "edit"; i: number } | { t: "settings" };
+type Msg =
+	| { t: "add" }
+	| { t: "addList" }
+	| { t: "edit"; i: number }
+	| { t: "settings" };
 
 /** A message holds at most 40 components: the replies past these are listed by name. */
 const SHOWN = 15;
@@ -64,7 +80,10 @@ async function load(ctx: GuildCtx): Promise<State> {
 	const all = await loadCustomCommands(guild.id);
 	const entries = Object.entries(all)
 		.map(([name, c]): Entry => {
-			if (c.type !== "reply") return { name, type: c.type };
+			if (c.type === "quotes")
+				return { name, type: "quotes", pasteId: c.pasteId };
+			if (c.type === "panel")
+				return { name, type: "panel", panelName: c.panelName };
 			const design = storedDesign(c.design);
 			return {
 				name,
@@ -74,21 +93,18 @@ async function load(ctx: GuildCtx): Promise<State> {
 			};
 		})
 		.sort((a, b) => a.name.localeCompare(b.name));
-	return {
-		prefix: await guild.settings.loadPrefix(),
-		entries,
-		editLists: await callMarkdown(ctx, listsEdit),
-	};
+	return { prefix: await guild.settings.loadPrefix(), entries };
 }
 
-/** The commands as members type them, the first NAMES_MAX of them, then how many more. */
-function namesText(prefix: string, entries: Entry[]): string {
+/** "And" the commands as members type them, the first NAMES_MAX of them, then how many more. */
+function andNames(t: Catalog, prefix: string, entries: Entry[]): Text {
 	const names = entries
 		.slice(0, NAMES_MAX)
-		.map((e) => inlineCode(typedCommand(prefix, e.name)));
-	const more = entries.length - names.length;
-	if (more > 0) names.push(`${more} more`);
-	return names.join(", ");
+		.map((e) => code(typedCommand(prefix, e.name)));
+	return t.customCommands.panel.andOthers(
+		names,
+		entries.length - names.length,
+	);
 }
 
 /** The start of a reply, as a quote. */
@@ -105,87 +121,88 @@ function preview(text: string): string {
 	);
 }
 
-function render(state: State) {
-	const replies = state.entries.flatMap((e, i): { e: Reply; i: number }[] =>
-		e.type === "reply" ? [{ e, i }] : [],
+/** An entry's card: its name as members type it, then what it posts. */
+function entryText(t: Catalog, prefix: string, e: Entry): Text {
+	const name = code(typedCommand(prefix, e.name));
+	const p = t.customCommands.panel;
+	switch (e.type) {
+		case "reply":
+			return p.reply(name, !!e.design, userMarkdown(preview(e.text)));
+		case "quotes":
+			return p.quoteList(name, e.pasteId);
+		case "panel":
+			return p.savedPanel(
+				name,
+				e.panelName ? code(e.panelName) : undefined,
+			);
+	}
+}
+
+function render(state: State, ctx: Ctx) {
+	const entries = state.entries.map((e, i) => ({ e, i }));
+	const firstReply = state.entries.find((e) => e.type === "reply");
+	const p = ctx.t.customCommands.panel;
+	const about = p.about(
+		code(typedCommand(state.prefix, firstReply?.name ?? p.sampleName)),
 	);
-	const others = state.entries.filter((e) => e.type !== "reply");
-	const name = (e: Entry) => inlineCode(typedCommand(state.prefix, e.name));
-	const about = `Anyone can type one after the prefix, like ${inlineCode(typedCommand(state.prefix, replies[0]?.e.name ?? "rules"))}. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.`;
-	const othersText = others.length
-		? `-# Quote lists and panels: ${namesText(state.prefix, others)}. ${state.editLists ? `Change them with ${state.editLists} and the panel editor.` : ""}`
-		: undefined;
-	const entryText = (e: Reply) =>
-		`**${name(e)}**${e.design ? " ✨" : ""}\n${preview(e.text)}`;
-	const hiddenText = (hidden: { e: Reply }[]) =>
+	const hiddenText = (hidden: { e: Entry }[]) =>
 		hidden.length
-			? `-# And ${namesText(
+			? andNames(
+					ctx.t,
 					state.prefix,
 					hidden.map(({ e }) => e),
-				)}.`
+				)
 			: undefined;
 	const panel = (count: number) => {
-		const shown = replies.slice(0, count);
-		const hidden = hiddenText(replies.slice(count));
+		const shown = entries.slice(0, count);
+		const hidden = hiddenText(entries.slice(count));
 		return layout<Msg>([
-			...areaHeader<Msg>(repliesArea, { t: "settings" }, about),
+			...areaHeader<Msg>(ctx.t, repliesArea, { t: "settings" }, about),
 			container<Msg>({}, [
-				...(replies.length
+				...(entries.length
 					? shown.map(({ e, i }) =>
 							section<Msg>(
-								[raw(entryText(e))],
-								button({ label: "Edit", on: { t: "edit", i } }),
+								[entryText(ctx.t, state.prefix, e)],
+								button({ label: p.edit, on: { t: "edit", i } }),
 							),
 						)
-					: [
-							textBlock(
-								raw(
-									"-# None yet. Add one here, or save a good answer from its message: Apps → interpunct → Save as a saved reply.",
-								),
-							),
-						]),
-				...(hidden ? [textBlock(raw(hidden))] : []),
-				...(othersText ? [textBlock(raw(othersText))] : []),
+					: [textBlock(p.none)]),
+				...(hidden ? [textBlock(hidden)] : []),
 			]),
 			row<Msg>(
 				button({
-					label: "Add a reply",
+					label: p.addReply,
 					emoji: "➕",
 					style: "primary",
 					on: { t: "add" },
 				}),
+				button({
+					label: p.addList,
+					emoji: "📜",
+					on: { t: "addList" },
+				}),
 			),
 		]);
 	};
-	// as many of the first SHOWN replies as fit in a message with the rest (a reply's start
+	// as many of the first SHOWN entries as fit in a message with the rest (a reply's start
 	// can be long); the others are listed by name
-	let count = Math.min(SHOWN, replies.length);
+	let count = Math.min(SHOWN, entries.length);
 	while (count > 0 && !fitsLimits(panel(count))) count--;
 	return panel(count);
 }
 
 /** The form that adds a reply, or edits `editing` (its name and text are filled in). */
-function form(msg: Msg, editing?: Reply) {
+function form(t: Catalog, msg: Msg, editing?: Reply) {
+	const p = t.customCommands.panel;
 	const value = editing ? boxValue(editing.text, editing.design) : "";
 	return modal<Msg>({
-		title: editing ? "Edit the reply" : "Add a reply",
+		title: editing ? p.editReply : p.addReply,
 		keepDraft: false,
 		items: [
+			nameInput(t, editing?.name),
 			labelled({
-				label: "Name",
-				description: "Typed after the prefix. Not case sensitive.",
-				key: "name",
-				input: textInput({
-					maxLength: 32,
-					placeholder: "rules",
-					...(editing ? { value: editing.name } : {}),
-				}),
-			}),
-			labelled({
-				label: "Reply",
-				description: editing
-					? "Text, or a design code from the website. Empty: the reply is deleted."
-					: "Text, or a design code from the website. Mentions in it don't ping.",
+				label: p.replyLabel,
+				description: editing ? p.replyAboutEditing : p.replyAbout,
 				key: "text",
 				input: textInput({
 					style: "paragraph",
@@ -194,10 +211,152 @@ function form(msg: Msg, editing?: Reply) {
 					...(value ? { value } : {}),
 				}),
 			}),
-			modalText(raw(designHint(editing?.text ?? "", editing?.design))),
+			modalText(designHint(t, editing?.text ?? "", editing?.design)),
 		],
 		on: msg,
 	});
+}
+
+/** The name box of every form: typed after the prefix. */
+function nameInput(t: Catalog, name?: string, required = true) {
+	const p = t.customCommands.panel;
+	return labelled({
+		label: p.name,
+		description: required ? p.nameAbout : p.nameAboutDeletes,
+		key: "name",
+		input: textInput({
+			maxLength: 32,
+			placeholder: p.sampleName,
+			required,
+			...(name ? { value: name } : {}),
+		}),
+	});
+}
+
+/** The form that adds a quote list, or edits one (its name and link are filled in). */
+function listForm(
+	t: Catalog,
+	msg: Msg,
+	editing?: { name: string; pasteId: string },
+) {
+	const p = t.customCommands.panel;
+	return modal<Msg>({
+		title: editing ? p.editList : p.addList,
+		keepDraft: false,
+		items: [
+			nameInput(t, editing?.name),
+			labelled({
+				label: p.link,
+				description: editing ? p.linkAboutEditing : p.linkAbout,
+				key: "link",
+				input: textInput({
+					required: !editing,
+					maxLength: 100,
+					placeholder: p.linkSample,
+					...(editing
+						? { value: `https://pastebin.com/${editing.pasteId}` }
+						: {}),
+				}),
+			}),
+			modalText(p.howTo),
+		],
+		on: msg,
+	});
+}
+
+/** The form that renames a panel's command, or deletes it. */
+function panelCommandForm(
+	t: Catalog,
+	msg: Msg,
+	name: string,
+	panelName?: string,
+) {
+	const p = t.customCommands.panel;
+	return modal<Msg>({
+		title: p.editPanel,
+		keepDraft: false,
+		items: [
+			nameInput(t, name, false),
+			modalText(p.panelAbout(panelName ? code(panelName) : undefined)),
+		],
+		on: msg,
+	});
+}
+
+/** The form a press opens, or undefined when the entry is gone. */
+async function formFor(
+	ctx: GuildCtx,
+	msg: Msg,
+	entry: Entry | undefined,
+): Promise<Modal<Msg> | undefined> {
+	if (msg.t === "add") return form(ctx.t, msg);
+	if (msg.t === "addList") return listForm(ctx.t, msg);
+	if (!entry) return undefined;
+	// as stored now: a state stored earlier doesn't have every part
+	const now = ownGet(await loadCustomCommands(ctx.guild.id), entry.name);
+	if (!now) return undefined;
+	switch (now.type) {
+		case "reply":
+			return form(ctx.t, msg, {
+				name: entry.name,
+				type: "reply",
+				text: now.text,
+				...optional("design", storedDesign(now.design)),
+			});
+		case "quotes":
+			return listForm(ctx.t, msg, {
+				name: entry.name,
+				pasteId: now.pasteId,
+			});
+		case "panel":
+			return panelCommandForm(ctx.t, msg, entry.name, now.panelName);
+	}
+}
+
+/** Saves what the form for `msg` (on `entry`) was submitted with. */
+async function saveForm(
+	ctx: GuildCtx,
+	msg: Msg,
+	entry: Entry | undefined,
+	input: Input,
+): Promise<{ outcome: Saved; name: string }> {
+	const guildId = ctx.guild.id;
+	const name = input.text("name");
+	const was = entry ? { was: entry.name } : {};
+	if (input.fields.has("text"))
+		return {
+			name,
+			outcome: await saveReply(ctx, guildId, {
+				...was,
+				name,
+				typed: input.text("text"),
+			}),
+		};
+	if (input.fields.has("link")) {
+		const link = input.text("link").trim();
+		const pasteId = pasteIdOf(link);
+		if (link && !pasteId) return { name, outcome: "not a paste link" };
+		return {
+			name,
+			outcome: await saveCommand(ctx, guildId, {
+				...was,
+				name,
+				command: pasteId ? { type: "quotes", pasteId } : undefined,
+			}),
+		};
+	}
+	// a panel's command: renamed, or deleted with an empty name
+	if (!entry || entry.type !== "panel") return { name, outcome: "missing" };
+	const now = ownGet(await loadCustomCommands(guildId), entry.name);
+	if (now?.type !== "panel") return { name, outcome: "missing" };
+	return {
+		name,
+		outcome: await saveCommand(ctx, guildId, {
+			...was,
+			name: name.trim() ? name : entry.name,
+			command: name.trim() ? now : undefined,
+		}),
+	};
 }
 
 export const repliesPanel = element<State, Msg, InServer>({
@@ -206,9 +365,12 @@ export const repliesPanel = element<State, Msg, InServer>({
 	openedBy: { slash: "command" },
 	requires: manageServer,
 	encode: (msg) =>
-		msg.t === "edit" ? ["e", String(msg.i)] : [msg.t === "add" ? "a" : "s"],
+		msg.t === "edit"
+			? ["e", String(msg.i)]
+			: [msg.t === "add" ? "a" : msg.t === "addList" ? "l" : "s"],
 	decode([tag, i]) {
 		if (tag === "a") return { t: "add" };
+		if (tag === "l") return { t: "addList" };
 		if (tag === "s") return { t: "settings" };
 		const n = Number(i);
 		return tag === "e" && Number.isInteger(n) && n >= 0
@@ -218,24 +380,17 @@ export const repliesPanel = element<State, Msg, InServer>({
 	render,
 	async update(state, msg, ctx) {
 		if (msg.t === "settings") return { response: await openSettings(ctx) };
-		const guildId = ctx.guild.id;
 		const entry = msg.t === "edit" ? state.entries[msg.i] : undefined;
-		if (msg.t === "edit" && entry?.type !== "reply")
-			return { state: await load(ctx) };
-		if (!ctx.input?.fields.has("name"))
-			return {
-				modal: form(msg, entry?.type === "reply" ? entry : undefined),
-			};
-		const name = ctx.input.text("name");
-		const outcome = await saveReply(ctx, guildId, {
-			...(entry ? { was: entry.name } : {}),
-			name,
-			typed: ctx.input.text("text"),
-		});
+		if (!ctx.input?.fields.has("name")) {
+			const opened = await formFor(ctx, msg, entry);
+			return opened ? { modal: opened } : { state: await load(ctx) };
+		}
+		const { outcome, name } = await saveForm(ctx, msg, entry, ctx.input);
 		const why = whyNot(
+			ctx.t,
 			outcome,
 			name,
-			(await callOf(ctx, savedRepliesCommand)).markdown,
+			await callOf(ctx, savedRepliesCommand),
 		);
 		const next = { state: await load(ctx) };
 		return why ? { ...next, response: warning(why) } : next;
@@ -246,8 +401,7 @@ export const savedRepliesCommand: Command = command({
 	name: "command",
 	docs: {
 		path: "/help/customcommands/panel",
-		description:
-			"The server's saved replies: add one, or edit one's name and text.",
+		description: (t) => t.customCommands.panel.description,
 		examples: [],
 		noExamples: "The panel is interactive.",
 	},
@@ -265,11 +419,11 @@ async function repliesPage(ctx: GuildCtx): Promise<Response> {
 	return repliesPanel.swapIn(ctx, await load(ctx));
 }
 
-async function repliesSummary(ctx: GuildCtx): Promise<string> {
-	const n = Object.values(await loadCustomCommands(ctx.guild.id)).filter(
-		(c) => c.type === "reply",
-	).length;
-	return n ? `${n} ${plural(n, "reply", "replies")}` : "None yet.";
+async function repliesSummary(ctx: GuildCtx) {
+	const all = Object.values(await loadCustomCommands(ctx.guild.id));
+	const replies = all.filter((c) => c.type === "reply").length;
+	const lists = all.filter((c) => c.type === "quotes").length;
+	return ctx.t.customCommands.panel.summary(replies, lists);
 }
 
 /** Its part of /settings. */
@@ -277,8 +431,8 @@ export const repliesArea: SettingsArea = {
 	id: "replies",
 	tag: "r",
 	icon: "💬",
-	name: "Saved replies",
-	about: "Answers anyone can type after the prefix.",
+	name: (t) => t.customCommands.panel.areaName,
+	about: (t) => t.customCommands.panel.areaAbout,
 	order: 70,
 	open: repliesPage,
 	summary: repliesSummary,

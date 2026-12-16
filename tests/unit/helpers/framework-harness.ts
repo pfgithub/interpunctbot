@@ -19,6 +19,7 @@ import { wireView } from "../../../src/bot/framework/view";
 import { wireFiles } from "../../../src/bot/framework/message";
 import { fakeDocs, fakeGuildState, testCtx, type TestCtx } from "./test-ctx";
 import { memoryElements } from "./memory-db";
+import { catalogFor } from "../../../src/bot/catalogs";
 import { Collectors } from "../../../src/bot/framework/events";
 import { asChannelId, asGuildId, asMessageId, asUserId } from "./ids";
 
@@ -49,6 +50,7 @@ export function fakeRuntime(
 	} = {},
 ): Runtime {
 	return {
+		catalog: catalogFor,
 		guilds: opts.guilds ?? fakeGuildState("100", []),
 		settings: () => ctx.guild!.settings,
 		discord: { ...ctx.discord, ...opts.discord },

@@ -8,13 +8,12 @@ import {
 	type Command,
 	type MovedTo,
 	callOf,
-	markup,
 } from "../../framework";
 import { settingsCommand } from "./home";
 
 /** where the old /set settings are now */
 const general: MovedTo = async (ctx) =>
-	markup`Open ${await callOf(ctx, settingsCommand)}, then **General**.`;
+	ctx.t.settings.removed.general(await callOf(ctx, settingsCommand));
 
 export const removedCommands: Command[] = [
 	...[
@@ -32,6 +31,6 @@ export const removedCommands: Command[] = [
 	].map((name) => moved(name, general)),
 	retired(
 		"set managebotrole",
-		"I don't have a bot manager role anymore. Changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.",
+		async (ctx) => ctx.t.settings.removed.noBotManagerRole,
 	),
 ];

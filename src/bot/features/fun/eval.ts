@@ -7,8 +7,10 @@ import {
 	emoji,
 	escapeNoPings,
 	fail,
-	raw,
+	fixedText,
+	mention,
 	reply,
+	userMarkdown,
 	type Ctx,
 	funOn,
 } from "../../framework";
@@ -17,8 +19,8 @@ import { snowflakeTime } from "../../../lib/snowflake";
 /** The bot as a mention, or its name before it knows its own id. */
 const botName = (ctx: Ctx) =>
 	ctx.guilds.botUserId === undefined
-		? "inter·punct"
-		: `<@${ctx.guilds.botUserId}>`;
+		? ctx.t.fun.eval.botName
+		: mention({ user: ctx.guilds.botUserId, ping: false });
 
 /** `message.reply("…")`: the one input that "resolves" into a message. */
 const REPLY_START = 'message.reply("';
@@ -29,24 +31,24 @@ export const evalCommand = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/eval",
-		description: "Pretend to run JavaScript; it only knows a few inputs.",
-		extendedDescription:
-			"It doesn't run code. It answers 1 + 1, client.guilds.cache.size and a few others, and gives a syntax error for anything else.",
-		examples: ["eval 1 + 1"],
+		description: (t) => t.fun.eval.description,
+		extendedDescription: (t) => t.fun.eval.extendedDescription,
+		examples: (t) => t.fun.eval.examples,
 	},
 	args: {
-		code: arg.words({ description: "The JavaScript to pretend to run" }),
+		code: arg.words({ description: (t) => t.fun.eval.code }),
 	},
 	requires: { ...funOn, textOnly: true },
 	run(ctx, { code: typed }) {
 		const code = typed.replace(/(^`|`$)/g, "").trim();
-		if (code === "1 + 1") return reply(raw("2"));
+		if (code === "1 + 1") return reply(fixedText("2"));
 		if (code === "client.guilds.cache.size")
-			return reply(raw(ctx.guilds.size.toLocaleString("en-US")));
-		if (code === "client.token") return fail("no");
+			return reply(ctx.t.framework.format.number(ctx.guilds.size));
+		if (code === "client.token") return fail(ctx.t.fun.eval.no);
 		if (code.startsWith(REPLY_START) && code.endsWith(REPLY_END))
 			return reply(
-				raw(emoji("loading") + ' Promise { <state>: "pending" }'),
+				// the bot's own emoji, as markdown
+				ctx.t.fun.eval.pending(userMarkdown(emoji("loading"))),
 				{
 					// "resolves": reply to the command, then show the "Message" it made
 					async onSent(sent) {
@@ -54,26 +56,23 @@ export const evalCommand = command({
 							code.slice(REPLY_START.length, -REPLY_END.length),
 						);
 						const answer = await ctx.discord.send(ctx.channelId, {
-							text: raw(content),
+							// the member's own markdown, without its mentions
+							text: userMarkdown(content),
 							replyTo: ctx.textMessage?.id,
 						});
 						await ctx.discord.edit(sent.channelId, sent.messageId, {
-							text: raw(
-								`Message { author: ${botName(ctx)}, content: "` +
-									escapeNoPings(content.substring(0, 50)) +
-									'", createdAt: ' +
-									new Date(
-										snowflakeTime(answer.id),
-									).toString() +
-									// as many as discord.js's Message had
-									", ...30 more }",
+							// as discord.js's Message printed
+							text: ctx.t.fun.eval.message(
+								botName(ctx),
+								userMarkdown(
+									escapeNoPings(content.substring(0, 50)),
+								),
+								new Date(snowflakeTime(answer.id)).toString(),
 							),
 						});
 					},
 				},
 			);
-		return fail(
-			raw("```diff\n- SyntaxError: expected expression, got ')'\n```"),
-		);
+		return fail(ctx.t.fun.eval.syntaxError);
 	},
 });

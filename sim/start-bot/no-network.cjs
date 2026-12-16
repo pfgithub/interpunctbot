@@ -34,7 +34,7 @@ net.Socket.prototype.connect = function (...args) {
 
 // External HTTP stubs: the bot's fetch() calls to the hosts below go to the fake
 // Discord server's /__external/<host><path> instead, where tests register responses
-// with discord.external.set(...). The bot uses the global fetch only; anything else
+// with discord.external.set(...), and so do links to files posted in Discord. The bot uses the global fetch only; anything else
 // (https.request, undici's own fetch) reaches the connect() check above and is refused.
 const STUB_BASE = process.env.TEST_EXTERNAL_HTTP;
 if (STUB_BASE) {
@@ -49,6 +49,8 @@ if (STUB_BASE) {
 		"top.gg",
 		"dummyimage.com",
 	]);
+	// Discord's CDN, for files posted in the fake only (the fake answers their links)
+	const DISCORD_CDN = new Set(["cdn.discordapp.com", "media.discordapp.net"]);
 	const origFetch = globalThis.fetch;
 	globalThis.fetch = function (input, init) {
 		const url = new URL(
@@ -56,7 +58,13 @@ if (STUB_BASE) {
 				? input
 				: input.url,
 		);
-		if (!STUB_HOSTS.has(url.hostname))
+		if (
+			!STUB_HOSTS.has(url.hostname) &&
+			!(
+				DISCORD_CDN.has(url.hostname) &&
+				url.pathname.startsWith("/attachments/")
+			)
+		)
 			return origFetch.call(this, input, init);
 		return origFetch.call(
 			this,

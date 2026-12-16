@@ -10,7 +10,8 @@ import {
 	type AllowedMentions,
 } from "../../lib/allowed-mentions";
 import type { Ctx } from "./context";
-import { Text } from "./markup";
+import { mergePings, Text } from "./markup";
+import type { MarkdownLike } from "./i18n";
 import { stripMentions } from "../../lib/text";
 import type { GuildId, RoleId } from "../../lib/snowflake";
 
@@ -76,14 +77,20 @@ export function withoutUnsendable(
 	return { text: out, removed: out !== text };
 }
 
-/** `markdown` sent with stored mentions (src/lib/allowed-mentions.ts's shape). */
+/**
+ * `text` sent with stored mentions (src/lib/allowed-mentions.ts's shape) as well as its own:
+ * a server's stored markdown, or a Text from a catalog with it in.
+ */
 export function textWithMentions(
-	markdown: string,
+	text: MarkdownLike,
 	mentions: AllowedMentions,
 ): Text {
-	return new Text(markdown, {
+	const stored = {
 		users: mentions.users,
 		roles: mentions.roles,
 		everyone: mentions.parse.includes("everyone"),
-	});
+	};
+	return typeof text === "string"
+		? new Text(text, stored)
+		: new Text(text.markdown, mergePings(text.pings, stored));
 }

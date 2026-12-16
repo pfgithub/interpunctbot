@@ -10,6 +10,7 @@
 		"demo/ui/review/page.ts",
 		"demo/features/*/index.ts",
 		"tests/**/*.test.ts",
+		"tests/unlocalized-text.ts",
 		"sim/bin/smoke.ts",
 		"sim/bin/serve.ts",
 		"src/bot/framework/index.ts"

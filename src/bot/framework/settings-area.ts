@@ -5,7 +5,13 @@
 
 import type { GuildCtx } from "./context";
 import { button } from "./message";
-import { raw } from "./markup";
+import { concatText, raw, type Text } from "./markup";
+import {
+	localize,
+	type Catalog,
+	type LocalizedPlain,
+	type PlainLike,
+} from "./i18n";
 import { row, textBlock, type InnerBlock } from "./layout";
 import type { Requires } from "./requires";
 import type { Response } from "./response";
@@ -15,16 +21,17 @@ export type SettingsArea = {
 	id: string;
 	/** the area in custom_ids (stored on posted messages: never change one) */
 	tag: string;
+	/** an emoji */
 	icon: string;
-	name: string;
+	name: LocalizedPlain;
 	/** what it's for, when the summary doesn't say */
-	about: string;
+	about: LocalizedPlain;
 	/** where the hub lists it: lower first */
 	order: number;
 	/** its page, in place of the pressed message */
 	open(ctx: GuildCtx): Promise<Response>;
 	/** where it stands on this server ("On, in #tickets") */
-	summary?(ctx: GuildCtx): Promise<string>;
+	summary?(ctx: GuildCtx): Promise<PlainLike>;
 	/** who may open it, besides Manage Server */
 	requires?: Requires;
 };
@@ -33,9 +40,9 @@ export type SettingsArea = {
  * The "‹ All settings" row at the top of an area's page: `back` opens the hub. The one
  * cast: button's spec doesn't narrow to `on` for an unknown M.
  */
-export function settingsBackRow<M>(back: M): InnerBlock<M> {
+export function settingsBackRow<M>(t: Catalog, back: M): InnerBlock<M> {
 	return row<M>(
-		button<M>({ label: "‹ All settings", on: back } as Parameters<
+		button<M>({ label: t.framework.allSettings, on: back } as Parameters<
 			typeof button<M>
 		>[0]),
 	);
@@ -43,22 +50,29 @@ export function settingsBackRow<M>(back: M): InnerBlock<M> {
 
 /** An area's heading on its page: its icon and name, then `about` in small text. */
 export function areaHeading(
+	t: Catalog,
 	area: SettingsArea,
-	about?: string,
+	about?: Text,
 ): InnerBlock<never> {
-	const heading = `## ${area.icon} ${area.name}`;
+	const heading = `## ${area.icon} ${localize(area.name, t)}`;
+	/* eslint-disable local/no-unlocalized-text -- markdown around the area's icon and its name
+	   from the catalog */
 	return textBlock(
-		raw(about === undefined ? heading : `${heading}\n-# ${about}`),
+		about === undefined
+			? raw(heading)
+			: concatText(raw(`${heading}\n-# `), about),
 	);
+	/* eslint-enable local/no-unlocalized-text */
 }
 
 /** The top of an area's page: "‹ All settings" (`back`), then its heading. */
 export function areaHeader<M>(
+	t: Catalog,
 	area: SettingsArea,
 	back: M,
-	about?: string,
+	about?: Text,
 ): InnerBlock<M>[] {
-	return [settingsBackRow(back), areaHeading(area, about)];
+	return [settingsBackRow(t, back), areaHeading(t, area, about)];
 }
 
 /** The features' settings areas, in the hub's order. */

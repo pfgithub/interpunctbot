@@ -1,6 +1,6 @@
 {
-	"name": "Example: autopublish add",
-	"command": "autopublish add",
+	"name": "Example: autopublish",
+	"command": "autopublish",
 	"world": {
 		"users": [
 			{
@@ -22,10 +22,11 @@
 		{
 			"as": "you",
 			"in": "general",
-			"slash": "autopublish add",
-			"options": {
-				"channel": "news"
-			}
+			"slash": "autopublish"
+		},
+		{
+			"select": ["news"],
+			"placeholder": "Choose announcement channels"
 		}
 	]
 }

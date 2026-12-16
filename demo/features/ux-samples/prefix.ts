@@ -14,10 +14,11 @@ import {
 	type GuildCtx,
 	typedCommand,
 } from "../../../src/bot/framework";
+import { plain } from "../../../src/bot/framework/i18n";
 import { savePrefix } from "../../../src/bot/features/settings/storage";
 
 async function run(ctx: GuildCtx, args: { [name: string]: unknown }) {
-	const no = await denial(ctx, manageServer, "change the prefix");
+	const no = await denial(ctx, manageServer, plain`change the prefix`);
 	if (no) return fail(no);
 	const guild = ctx.guild; // requires.guild
 	const newPrefix = typeof args.to === "string" ? args.to.trim() : "";

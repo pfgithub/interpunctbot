@@ -6,18 +6,19 @@
 import { logger } from "../../../observability/log";
 import { confirmMarkup } from "./markup/functions";
 import { renderMarkup } from "./markup/parse";
+import type { Catalog } from "../i18n";
 
 const log = logger("docs");
 
 /** What a command's docs say, as written in the command (src/bot/framework/command.ts CommandDocs). */
-export type CommandText = {
+type CommandText = {
 	description: string;
 	extendedDescription?: string;
 	/**
 	 * what a member types to use it, without the prefix, in docs markup ("purge 4"); what
 	 * the bot answers is shown by the example flows (demo/flows/examples/), recorded on the bot
 	 */
-	examples: string[];
+	examples: readonly string[];
 	/**
 	 * Not on the website, in its search or in its lists: owner or debug commands.
 	 * `help` still shows the page in Discord, without a link.
@@ -137,6 +138,8 @@ export class DocsRegistry {
 	private readonly bySlashPath = new Map<string, DocsCommand>();
 
 	constructor(
+		/** the docs' locale: the words the renderers write themselves (docs/markup/) */
+		readonly t: Catalog,
 		pages: readonly RegisteredPage[],
 		readonly commands: readonly DocsCommand[],
 		/** the settings areas a page can be about (RegisteredPage.panel), by id */
@@ -280,7 +283,11 @@ export class DocsRegistry {
 }
 
 /** A command's help page. */
-export function helpPage(page: CommandPage, title: string): RegisteredPage {
+export function helpPage(
+	page: CommandPage,
+	title: string,
+	t: Catalog,
+): RegisteredPage {
 	const { path: docsPath, docs } = page;
 	if (!docsPath.startsWith("/help/"))
 		throw new Error("Docs path must start with /help/: " + docsPath);
@@ -292,11 +299,10 @@ export function helpPage(page: CommandPage, title: string): RegisteredPage {
 			"{Heading|" +
 			title +
 			"}\n" +
-			"Usage: " +
-			usage +
+			t.framework.docs.usage(usage) +
 			"\n" +
 			(permlist.length
-				? "Permissions: " + permlist.join(" ") + "\n"
+				? t.framework.docs.permissions(permlist.join(" ")) + "\n"
 				: "") +
 			"\n" +
 			docs.description +
@@ -317,12 +323,15 @@ export function helpPage(page: CommandPage, title: string): RegisteredPage {
 export function errorDocsPage(
 	docsPath: string,
 	error: ErrorPageText,
+	t: Catalog,
 ): RegisteredPage {
-	const moreInfo = "\n\nMore info: {LinkSummary|" + error.mainPath + "}";
+	const moreInfo = "\n\n" + t.framework.docs.moreInfo(error.mainPath);
 	const overview = error.overview.trim();
 	return {
 		path: docsPath,
-		body: `{Title|Error}\n${error.overview}\n\n${error.detail}` + moreInfo,
+		body:
+			`${t.framework.docs.errorTitle}\n${error.overview}\n\n${error.detail}` +
+			moreInfo,
 		summaries: {
 			title: docsPath.slice(docsPath.lastIndexOf("/") + 1),
 			description: overview + moreInfo,

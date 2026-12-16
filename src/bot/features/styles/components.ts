@@ -6,12 +6,14 @@ import * as d from "discord-api-types/v10";
 import {
 	button,
 	channelSelect,
+	fixedText,
 	mentionableSelect,
 	noAnswer,
 	roleSelect,
 	select,
 	userSelect,
 	type Button,
+	type Catalog,
 	type GuildCtx,
 	type View,
 } from "../../framework";
@@ -19,86 +21,82 @@ import { rulesEmoji } from "../games/shared/buttons";
 import { sampleLabel, postSample, someRole, type Topic } from "./topic";
 import { choice, press } from "./route";
 
-/** Discord's longest button label: 80 characters. */
-const LONG_LABEL =
-	"A long label that goes on and on, to show where Discord cuts a button's text off";
-
-const styles: Button<never>[] = [
-	button({ label: "Primary", style: "primary", customId: press("Primary") }),
-	button({ label: "Secondary", customId: press("Secondary") }),
-	button({ label: "Success", style: "success", customId: press("Success") }),
-	button({ label: "Danger", style: "danger", customId: press("Danger") }),
-	button({ label: "Link", url: "https://interpunct.info" }),
+const styles = (b: Catalog["styles"]["buttons"]): Button<never>[] => [
+	button({ label: b.primary, style: "primary", customId: press("Primary") }),
+	button({ label: b.secondary, customId: press("Secondary") }),
+	button({ label: b.success, style: "success", customId: press("Success") }),
+	button({ label: b.danger, style: "danger", customId: press("Danger") }),
+	button({ label: b.link, url: "https://interpunct.info" }),
 ];
 
-const shapes = (): Button<never>[] => [
+const shapes = (b: Catalog["styles"]["buttons"]): Button<never>[] => [
 	button({ emoji: "👍", customId: press("👍") }),
-	button({ label: "Roll", emoji: "🎲", customId: press("Roll") }),
-	button({ label: "Rules", emoji: rulesEmoji(), customId: press("Rules") }),
+	button({ label: b.roll, emoji: "🎲", customId: press("Roll") }),
+	button({ label: b.rules, emoji: rulesEmoji(), customId: press("Rules") }),
 	button({
-		label: "Disabled",
+		label: b.disabled,
 		style: "primary",
 		disabled: true,
 		customId: press("Disabled"),
 	}),
 	button({
-		label: "Disabled link",
+		label: b.disabledLink,
 		url: "https://interpunct.info",
 		disabled: true,
 	}),
 ];
 
-function buttonsSample(): View {
+function buttonsSample(ctx: GuildCtx): View {
+	const t = ctx.guildT;
+	const b = t.styles.buttons;
 	return {
-		text: sampleLabel(
-			"buttons",
-			1,
-			"buttons: the five styles; emoji-only, emoji with a label, disabled; a long label; a full row of 5",
-		),
+		text: sampleLabel(t, "buttons", 1, b.buttonsLabel),
 		rows: [
-			styles,
-			shapes(),
-			[button({ label: LONG_LABEL, customId: press("the long label") })],
+			styles(b),
+			shapes(b),
+			[button({ label: b.longLabel, customId: press("the long label") })],
 			[1, 2, 3, 4, 5].map((n) =>
-				button({ label: String(n), customId: press(String(n)) }),
+				button({
+					label: fixedText(String(n)),
+					customId: press(String(n)),
+				}),
 			),
 		],
 	};
 }
 
-const fruitSelect = select({
-	placeholder: "Choose a fruit",
-	customId: choice("string"),
-	options: [
-		{
-			label: "Apple",
-			value: "apple",
-			description: "Red or green",
-			emoji: "🍎",
-		},
-		{
-			label: "Banana",
-			value: "banana",
-			description: "Chosen when the menu is shown",
-			emoji: "🍌",
-			default: true,
-		},
-		{ label: "Cherry", value: "cherry" },
-	],
-});
+const fruitSelect = (b: Catalog["styles"]["buttons"]) =>
+	select({
+		placeholder: b.chooseFruit,
+		customId: choice("string"),
+		options: [
+			{
+				label: b.apple,
+				value: "apple",
+				description: b.appleDescription,
+				emoji: "🍎",
+			},
+			{
+				label: b.banana,
+				value: "banana",
+				description: b.bananaDescription,
+				emoji: "🍌",
+				default: true,
+			},
+			{ label: b.cherry, value: "cherry" },
+		],
+	});
 
 function selectsSample(ctx: GuildCtx): View {
+	const t = ctx.guildT;
+	const b = t.styles.buttons;
 	return {
-		text: sampleLabel(
-			"buttons",
-			2,
-			"select menus: string (with descriptions, emoji and a default), member, role, channel, mentionable; the last four show their defaults",
-		),
+		text: sampleLabel(t, "buttons", 2, b.selectsLabel),
 		rows: [
-			[fruitSelect],
+			[fruitSelect(b)],
 			[
 				userSelect({
-					placeholder: "Choose members",
+					placeholder: b.chooseMembers,
 					max: 3,
 					defaults: [ctx.user.id],
 					customId: choice("user"),
@@ -106,7 +104,7 @@ function selectsSample(ctx: GuildCtx): View {
 			],
 			[
 				roleSelect({
-					placeholder: "Choose roles",
+					placeholder: b.chooseRoles,
 					max: 3,
 					defaults: [someRole(ctx)].filter((r) => r !== undefined),
 					customId: choice("role"),
@@ -114,7 +112,7 @@ function selectsSample(ctx: GuildCtx): View {
 			],
 			[
 				channelSelect({
-					placeholder: "Choose a text channel",
+					placeholder: b.chooseChannel,
 					defaults: [ctx.channelId],
 					channelTypes: [d.ChannelType.GuildText],
 					customId: choice("channel"),
@@ -122,7 +120,7 @@ function selectsSample(ctx: GuildCtx): View {
 			],
 			[
 				mentionableSelect({
-					placeholder: "Choose members or roles",
+					placeholder: b.chooseMentionables,
 					max: 5,
 					defaults: [{ user: ctx.user.id }],
 					customId: choice("mentionable"),
@@ -132,36 +130,37 @@ function selectsSample(ctx: GuildCtx): View {
 	};
 }
 
-function limitsAndDisabledSample(): View {
+/** The colors of the select with no placeholder, by their values. */
+const COLORS = ["red", "green", "blue", "yellow"] as const;
+
+function limitsAndDisabledSample(ctx: GuildCtx): View {
+	const t = ctx.guildT;
+	const b = t.styles.buttons;
 	return {
-		text: sampleLabel(
-			"buttons",
-			3,
-			"select menus: choose 0 to 3, with no placeholder text; and two disabled ones",
-		),
+		text: sampleLabel(t, "buttons", 3, b.limitsLabel),
 		rows: [
 			[
 				select({
 					min: 0,
 					max: 3,
 					customId: choice("string"),
-					options: ["Red", "Green", "Blue", "Yellow"].map((c) => ({
-						label: c,
-						value: c.toLowerCase(),
+					options: COLORS.map((c) => ({
+						label: b.colors[c],
+						value: c,
 					})),
 				}),
 			],
 			[
 				select({
-					placeholder: "A disabled select menu",
+					placeholder: b.disabledSelect,
 					disabled: true,
 					customId: choice("string"),
-					options: [{ label: "Nothing", value: "nothing" }],
+					options: [{ label: b.nothing, value: "nothing" }],
 				}),
 			],
 			[
 				userSelect({
-					placeholder: "A disabled member select menu",
+					placeholder: b.disabledMemberSelect,
 					disabled: true,
 					customId: choice("user"),
 				}),
@@ -178,8 +177,7 @@ const SAMPLES: ((ctx: GuildCtx) => View)[] = [
 ];
 
 export const buttonsTopic: Topic = {
-	summary:
-		"every button style, emoji buttons, disabled buttons, a long label, a full row of 5, every select menu with defaults, limits and disabled",
+	summary: (t) => t.styles.buttons.summary,
 	async post(ctx) {
 		for (const sample of SAMPLES) await postSample(ctx, sample(ctx));
 		return noAnswer;

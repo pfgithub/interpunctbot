@@ -6,8 +6,7 @@ export const ultimateTicTacToeCommand: GameCommand = {
 	name: "ultimatetictactoe",
 	docs: {
 		path: "/help/fun/ultimatetictactoe",
-		description:
-			"Start a game of ultimate tic tac toe: nine small boards inside one big one. On your turn, pick a board (if you have a choice), then a square on it. Three in a row on a small board wins that board, and three won boards in a row win the game. The square you play on decides which board your opponent plays on next. The text command also answers to uttt and ultimate tic tac toe. {Link|https://mathwithbaddrawings.com/2013/06/16/ultimate-tic-tac-toe/|Full rules with pictures}",
+		description: (t) => t.games.ultimateTicTacToe.docs.description,
 		examples: [],
 	},
 	aliases: [

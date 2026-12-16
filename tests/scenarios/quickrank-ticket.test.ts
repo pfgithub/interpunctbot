@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { rowsOf } from "../harness/layout";
+import { layoutText, rowsOf } from "../harness/layout";
 import { quickrankSettings } from "../harness/features/quickrank";
 import {
 	addTicketCategory,
@@ -160,6 +160,7 @@ describe("quickrank: ranks from a ticket header", () => {
 			flags: r.data?.flags,
 			content: r.data?.content,
 			allowed_mentions: r.data?.allowed_mentions,
+			text: r.data ? layoutText(r.data) : undefined,
 		});
 	}
 
@@ -181,16 +182,24 @@ describe("quickrank: ranks from a ticket header", () => {
 
 	it("the header's rank menu gives the ticket's member the rank", async () => {
 		const s = await setup();
-		const { header } = await openTicket(s);
+		const { channel, header } = await openTicket(s);
 		const menu = rankMenuOf(header)!;
 		expect(menu.custom_id!.replace(/^#\d+#/, "")).toBe("QUICKRANK_PICK");
+		const start = t.discord.mark();
 		expect(menu.options!.map((o) => o.label)).toEqual(["SUB-15", "SUB-10"]);
 		const ix = t.discord.chooseInSelect(header, s.owner, menu.custom_id!, [
 			s.sub10.id,
 		]);
 		const r = await t.discord.waitForInteractionResponse(ix);
-		expect(t.discord.redact(r.data?.content)).toBe(
-			"<@<user:member>>, You were given the roles <@&<role:SUB-15>> and <@&<role:SUB-10>> by <@<user:owner>>",
+		// the channel is told, and the giver gets what was given with Undo, privately
+		expect(t.discord.redact(layoutText(r.data))).toBe(
+			"Gave <@<user:member>> <@&<role:SUB-15>> and <@&<role:SUB-10>>.\n-# I posted it in the channel.\n[↩️ Undo]",
+		);
+		const announce = await t.discord.waitForBotMessage(channel, {
+			after: start,
+		});
+		expect(t.discord.redact(announce.body.content)).toBe(
+			"<@<user:member>> got <@&<role:SUB-15>> and <@&<role:SUB-10>>, from <@<user:owner>>.",
 		);
 		expect(rolesOf(s, s.member)).toEqual(["SUB-10", "SUB-15"]);
 	});
@@ -264,19 +273,19 @@ describe("quickrank: ranks from a ticket header", () => {
 		const start = t.discord.mark();
 		expect(await pick(channel, menu, s.owner, [s.sub10.id]))
 			.toMatchInlineSnapshot(`
-			{
-			  "allowed_mentions": {
-			    "parse": [],
-			    "roles": [],
-			    "users": [
-			      "<user:owner>",
-			      "<user:member>",
-			    ],
-			  },
-			  "content": "<@<user:member>>, You were given the roles <@&<role:SUB-15>> and <@&<role:SUB-10>> by <@<user:owner>>",
-			  "type": 4,
-			}
-		`);
+				{
+				  "allowed_mentions": {
+				    "parse": [],
+				    "roles": [],
+				    "users": [],
+				  },
+				  "flags": 32832,
+				  "text": "Gave <@<user:member>> <@&<role:SUB-15>> and <@&<role:SUB-10>>.
+				-# I posted it in the channel.
+				[↩️ Undo]",
+				  "type": 4,
+				}
+			`);
 		expect(rolesOf(s, s.member)).toEqual(["SUB-10", "SUB-15"]);
 		const puts = t.discord.callsSince(
 			start,

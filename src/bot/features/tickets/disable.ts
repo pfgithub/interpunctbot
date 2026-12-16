@@ -2,6 +2,7 @@
 // after the framework's confirmation: there is no undo, so it asks first (plans/ux-style.md rule 10).
 
 import {
+	raw,
 	checkAnswer,
 	expiredText,
 	nameCommand,
@@ -12,8 +13,6 @@ import {
 	container,
 	element,
 	layout,
-	markup,
-	raw,
 	textBlock,
 	type Layout,
 	type InServer,
@@ -29,13 +28,19 @@ type State = {
 	/** when it was asked (a row without it never expires) */
 	at?: number;
 	answer?: "disabled" | "canceled";
-	/** the result's text, once answered */
+	/** the result's text (markdown, in the words of whoever answered), once answered */
 	said?: string;
 };
 type Msg = "disable" | "always" | "cancel";
 
 /** The kind of ask, for "Don't ask again" (asking.ts asksSkipped). */
 export const DISABLE_ASK = "ticket-disable" satisfies Ask;
+
+/** The answer's text kept in the state (`said`): the catalog's words, shown again as they were. */
+function storedText(markdown: string): Text {
+	// eslint-disable-next-line local/no-unlocalized-text -- the catalog's text, kept in the state
+	return raw(markdown);
+}
 
 const done = (text: Text): Layout<Msg> =>
 	layout([container({}, [textBlock(text)])]);
@@ -50,15 +55,15 @@ export const disableConfirmation = element<State, Msg, InServer>({
 		msg === "disable" || msg === "always" || msg === "cancel"
 			? msg
 			: undefined,
-	render(state) {
-		if (state.said !== undefined) return done(raw(state.said));
-		if (state.answer === "disabled") return done(raw("Tickets are off."));
-		if (state.answer === "canceled")
-			return done(raw("Canceled. Tickets are still on."));
-		return confirmation<Msg>({
-			question: "Turn tickets off?",
-			detail: "Every ticket setting is removed. Ticket channels that are open now stay.",
-			action: "Turn tickets off",
+	render(state, ctx) {
+		const t = ctx.t.tickets.disable;
+		if (state.said !== undefined) return done(storedText(state.said));
+		if (state.answer === "disabled") return done(t.off);
+		if (state.answer === "canceled") return done(t.canceled);
+		return confirmation<Msg>(ctx.t, {
+			question: t.question,
+			detail: t.detail,
+			action: t.action,
 			confirm: { on: "disable" },
 			dontAsk: { on: "always" },
 			cancel: { on: "cancel" },
@@ -66,11 +71,12 @@ export const disableConfirmation = element<State, Msg, InServer>({
 	},
 	async update(state, msg, ctx) {
 		if (state.answer) return {};
-		const use = markup`use ${await nameCommand(ctx, TICKET_COMMAND)}`;
+		const t = ctx.t.tickets.disable;
+		const use = t.use(await nameCommand(ctx, TICKET_COMMAND));
 		const early = checkAnswer(
 			ctx,
 			{ user: state.by, at: state.at ?? ctx.now() },
-			{ use, does: "turn tickets off", nothing: "tickets are still on" },
+			{ use, does: t.does, nothing: t.nothing },
 		);
 		if (early) {
 			if (early.kind !== "update") return { response: early };
@@ -78,7 +84,7 @@ export const disableConfirmation = element<State, Msg, InServer>({
 				state: {
 					...state,
 					answer: "canceled",
-					said: expiredText({ use, nothing: "tickets are still on" })
+					said: expiredText(ctx.t, { use, nothing: t.nothing })
 						.markdown,
 				},
 			};
@@ -90,14 +96,14 @@ export const disableConfirmation = element<State, Msg, InServer>({
 			state: {
 				...state,
 				answer: "disabled",
-				said: await turnTicketsOff(ctx),
+				said: (await turnTicketsOff(ctx)).markdown,
 			},
 		};
 	},
 });
 
 /** Removes every ticket setting; what to say about it. */
-export async function turnTicketsOff(ctx: GuildCtx): Promise<string> {
+export async function turnTicketsOff(ctx: GuildCtx): Promise<Text> {
 	await saveTicketConfig(ctx.guild.id, undefined);
-	return `Tickets are off. To set them up again, use ${(await nameCommand(ctx, TICKET_COMMAND)).markdown}.`;
+	return ctx.t.tickets.disable.offNow(await nameCommand(ctx, TICKET_COMMAND));
 }

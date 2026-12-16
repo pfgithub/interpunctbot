@@ -1,0 +1,431 @@
+// The tickets feature's text in English (plans/framework.md, "Text and locales").
+
+import {
+	defineCatalog,
+	md,
+	plain,
+	pluralsOf,
+	type Plain,
+} from "../../framework/i18n";
+import { concatText, Text } from "../../framework/markup";
+
+const plural = pluralsOf("en");
+
+/** The texts with `separator` between them. */
+const joinWith = (texts: readonly Text[], separator: string): Text =>
+	texts.reduce((a, b) => concatText(concatText(a, new Text(separator)), b));
+
+const setupPage = `{Title|Ticket setup}
+
+Everything is in one place: {Command|ticket}. You need Manage Server, Manage Channels and Manage Roles to open it: it makes channels and sets who can see them. The top of it says whether tickets work and, if not, what's missing.
+
+{Heading|1. The category}
+Each ticket is a channel in a category that only the member and your staff can see. Choose one in the menu, or press **Make one** and {Interpunct} makes a category only your staff and it can see. If a category's permissions are wrong for tickets, the panel says what's wrong and **Fix it** sets them.
+
+{Heading|2. Your staff}
+Pick the roles pinged when a member first writes in their ticket. Picking them also lets them see the category.
+
+{Heading|3. The button}
+Press **Post the button**, choose the channel where members ask for help, and write the button's text and the message above it. Members press it, and {Interpunct} answers them privately with a link to their new ticket. To change the message later, press **Change the button**: in the same channel, the message changes in place.
+
+{Heading|4. Try it}
+Press **Open a test ticket**, then close it with its Close button.
+
+{Heading|Optional settings}
+All on the same panel:
+- **Transcripts**: a channel that gets a copy of every message sent in tickets, with its files (or press **Make one**). A file that Discord marks as sensitive is left out, and the copy says so.
+- **Close tickets nobody wrote in**: after how long.
+- **When a ticket closes**: how long its channel stays before it's deleted, whether members can close their own ticket, and whether they're told in a direct message.
+- **Welcome message**: what the ticket starts with.
+- **Question before it opens**: members answer it in a form, and the answer starts the ticket.
+- {Bold|Turn tickets off} removes every ticket setting, after you confirm.
+
+{Heading|Set up before the panel}
+A server that set up tickets with the old commands may have two more things. The panel says so under its status, with a button to stop each (and to turn it back on):
+- **An invitation message**: reacting to it opens a ticket, and it keeps working. To use only the button, post the button, then press **Stop the reactions**.
+- **A logs channel**: it gets a line when a ticket opens, closes or is reopened. **Stop the logs** stops it; the transcripts have every message.
+
+{Heading|Multiple ticket types}
+Not yet. If you want this, ask in the {Link|https://interpunct.info/support|support server}.
+`;
+
+const mainPage = `{Title|Tickets}
+
+Tickets give each member who asks for help their own private channel, which only they and your staff can see. A member clicks a button (or, on servers set up before the panel, reacts to an invitation message). {Interpunct} then creates a channel for them in a category you choose. When you're done, anyone in the ticket can close it.
+
+{Heading|What members see}
+- They click the button, or react to the invitation message. {Interpunct} opens a channel named ticket-(their user ID); with a reaction, it removes their reaction.
+- If you set a question, they answer it in a form first, and their answer starts the ticket.
+- The ticket starts with a mention of them and your welcome message (or a short one of {Interpunct}'s), with a Close button under it. If claiming is on, there's a Claim button too: a staff member presses it to say the ticket is theirs, and the first message then shows who claimed it.
+- When they first write (or answer the question), {Interpunct} pings your staff roles in the ticket.
+- Asking again while their ticket is open doesn't open a second one: {Interpunct} mentions them in the ticket they already have.
+- When someone presses Close (or reacts 🗑️), {Interpunct} renames the channel to closing-… and says who closed it. It deletes the channel after the delete time (1 minute unless you change it). Until then, anyone in the ticket can press Reopen on that message to bring it back.
+
+{Heading|Set it up}
+Open {Command|ticket}: choose the category, the staff, and post the button. The step-by-step guide: {LinkDocs|/help/ticket/setup}.
+
+{Heading|Commands}
+{CmdSummary|ticket}
+
+{Heading|Common problems}
+- Nothing happens when a member clicks the button or reacts: {Interpunct} couldn't create the channel. Discord doesn't let a bot copy an overwrite for a permission it doesn't have. Check that {Interpunct} has:
+  - View Channel and Manage Channels in the ticket category
+  - every permission that the category's overwrites turn on
+- "The ticket category is full" → Discord allows 50 channels in a category. Delete old tickets, or choose another category in {Command|ticket}.
+- Your staff can't see new tickets: turn on View Channel in the staff role's overwrite on the category. A ticket copies the category's permissions when it's created, so tickets opened before the change keep the old ones.
+- New tickets start with {Interpunct}'s short welcome: write your own in {Command|ticket}.
+- A ticket stays as closing-…: press Reopen on its closed message to keep it, or Close (or react 🗑️) again to delete it.
+- Close or 🗑️ does nothing: they only work in channels of the ticket category whose names start with ticket- or closing-, and only while tickets are set up.
+- To turn tickets off, press {Bold|Turn tickets off} in {Command|ticket}.
+`;
+
+export const en = defineCatalog({
+	/** the guide pages (docs markup) */
+	docs: {
+		setup: {
+			title: "Ticket setup",
+			summary:
+				"Set up tickets step by step, from the category to the first test ticket.",
+			short: setupPage,
+		},
+		main: {
+			title: "Tickets",
+			summary:
+				"Let members open a private channel to talk to your staff.",
+			short: mainPage,
+		},
+	},
+	/** its part of /diagnose; `call` is /ticket */
+	diagnose: (call: Text) =>
+		md`### Tickets\n${call} says whether tickets work and what's missing.`,
+	/** what the setup commands /ticket replaced answer (removed.ts) */
+	removed: {
+		// prettier-ignore
+		what: md`Tickets are set up`,
+		// prettier-ignore
+		after: md` has every setting, posts the button members press, and opens a test ticket.`,
+		/** `ticket logs`; `call` is /ticket */
+		logs: (call: Text) =>
+			md`Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in ${call} instead: it copies every message and attachment sent in a ticket.`,
+	},
+	/** a ticket channel's topic, after its mark; `creator` is their mention */
+	topic: (creator: string): Plain => plain`${creator}'s ticket`,
+	/** the reasons the audit log shows ("Ticket closed by …") */
+	audit: {
+		closed: "Ticket closed",
+		reopened: "Ticket reopened",
+		writtenIn: "Ticket written in",
+		answered: "Ticket question answered",
+		/** the panel letting the staff see the category */
+		staff: "Ticket staff, from /ticket",
+		/** the panel's Fix it */
+		fixed: "Ticket category permissions, from /ticket",
+	},
+	/** the logs channel's lines (set up before the panel) */
+	logs: {
+		/** "@member's ticket" */
+		whose: (owner: Text) => md`${owner}'s ticket`,
+		// prettier-ignore
+		noOwner: md`A ticket with no owner`,
+		opened: (creator: Text, channel: Text) =>
+			md`🎫 ${creator} opened a ticket: ${channel}.`,
+		closedBy: (whose: Text, closer: Text) =>
+			md`🔒 ${whose} was closed by ${closer}.`,
+		closedUnwritten: (whose: Text, duration: string) =>
+			md`🔒 ${whose} closed: nothing was written in it for ${duration}.`,
+		reopened: (whose: Text, by: Text) =>
+			md`🔓 ${whose} was reopened by ${by}.`,
+	},
+	/** posted in the ticket when nobody wrote in it and it closes soon; `when` is a countdown */
+	autocloseWarning: (creator: Text, when: Text) =>
+		md`${creator}, this ticket closes ${when} because nothing has been written in it yet. Write a message to keep it open.`,
+	/** closing a ticket (close.ts) */
+	close: {
+		/** `icon` is the error emoji */
+		deleteFailed: (icon: Text) =>
+			md`${icon} There was an error deleting this channel. Maybe I don't have permissions?`,
+		closeFailed: (icon: Text) =>
+			md`${icon} There was an error closing the ticket.`,
+		/** the notice in the ticket: why, then when the channel goes */
+		notice: (why: Text, when: Text) =>
+			md`🔒 ${why} This channel is deleted ${when}.`,
+		closedBy: (closer: Text) => md`Closed by ${closer}.`,
+		closedUnwritten: (duration: string) =>
+			md`Closed because nothing was written in it for ${duration}.`,
+		reopen: "Reopen",
+		creatorCantClose:
+			"You cannot close your own ticket after sending messages in it.",
+		/** the direct message to the member; `opener` is the channel of the button */
+		dmClosedBy: (server: string, closer: Text, opener: Text | undefined) =>
+			opener
+				? md`Your ticket on **${server}** was closed by ${closer}. To open another, use the button in ${opener}.`
+				: md`Your ticket on **${server}** was closed by ${closer}.`,
+		dmClosedUnwritten: (
+			server: string,
+			duration: string,
+			opener: Text | undefined,
+		) =>
+			opener
+				? md`Your ticket on **${server}** closed because nothing was written in it for ${duration}. To open another, use the button in ${opener}.`
+				: md`Your ticket on **${server}** closed because nothing was written in it for ${duration}.`,
+		/** the server's name where Discord didn't say it */
+		theServer: "the server",
+	},
+	/** reopening a closed ticket (reopen.ts) */
+	reopen: {
+		openAlready: "This ticket is open already.",
+		reopenedBy: (by: Text) => md`🔓 Reopened by ${by}.`,
+	},
+	/** Close and Claim on a ticket's first message (controls.ts) */
+	controls: {
+		notATicket: "This isn't a ticket any more.",
+		closingAlready: "This ticket is already closing.",
+		claimingOff: "Claiming tickets is off on this server.",
+		closing: "This ticket is closing.",
+		ownTicket: "You can't claim your own ticket.",
+		close: "Close",
+		claim: "Claim",
+	},
+	/** the ticket's own messages (messages.ts) */
+	messages: {
+		/** the texts a server can change, when it hasn't ({Mention}, {Name}: the member) */
+		alreadyOpen: "{Mention}, Your ticket is here.",
+		claimed: "📝 {Mention} is taking care of this ticket.",
+		/** the first message when the server hasn't written a welcome message */
+		// prettier-ignore
+		defaultWelcome: md`Thanks for opening a ticket. Write what you need here, and the staff will answer.`,
+		/** the first message: the member, then the welcome message */
+		welcome: (creator: Text, welcome: Text) => md`${creator}, ${welcome}`,
+		/** under the welcome message when transcripts are on */
+		// prettier-ignore
+		copied: md`-# A copy of each message here goes to the staff's transcripts.`,
+		claimedBy: (claimer: Text) => md`-# 📝 Claimed by ${claimer}.`,
+		/** the staff ping: the staff roles, then the member */
+		waiting: (roles: Text, creator: Text) =>
+			md`${roles}, ${creator} is waiting for an answer here.`,
+	},
+	/** the copies in the transcripts channel (transcripts.ts) */
+	transcripts: {
+		/** the line above each copy: whose ticket, who wrote */
+		label: (whose: Text, author: Text) => md`-# 🎫 ${whose} · ${author}`,
+		/** a file's name, in code style */
+		leftOut: (file: Text) =>
+			md`-# ${file} left out: Discord marked it as sensitive.`,
+		failed: (file: Text) => md`-# ${file} couldn't be copied.`,
+		tooLarge: (file: Text, megabytes: number) =>
+			md`-# ${file} is too large to copy (over ${megabytes} MB).`,
+	},
+	/** opening a ticket (create.ts) */
+	create: {
+		/** the member's answer to the question, posted in the ticket */
+		answer: (question: Text, creator: Text, answer: Text) =>
+			md`**${question}** · ${creator}\n${answer}`,
+		/** the answer's heading when the question was taken out meanwhile */
+		// prettier-ignore
+		theirAnswer: md`Their answer`,
+		/** the question's form */
+		formTitle: "Open a ticket",
+		/** `ticket` is /ticket, `guide` the setup guide's link */
+		/** `guide`: the setup guide's address */
+		notSetUp: (ticket: Text, guide: string) =>
+			md`Tickets are not set up on this server. An admin can set them up with ${ticket}; see ${new Text(`<${guide}>`)}.`,
+		full: (max: number, ticket: Text) =>
+			md`The ticket category is full: Discord allows ${max} channels in a category. Ask an admin to delete old tickets, or to choose another category in ${ticket}.`,
+		missing: (ticket: Text) =>
+			md`The ticket category is missing. Ask an admin to choose one in ${ticket}.`,
+		openAlready: (channel: Text) =>
+			md`You have a ticket open already: ${channel}.`,
+		open: (channel: Text) => md`Your ticket is open: ${channel}.`,
+	},
+	/** what a stored ticket text may ping, when it's set (stored-text.ts) */
+	storedText: {
+		/** `what` is welcomeMessage or staffPing */
+		everyone: (what: string) =>
+			md`To include @everyone or @here in ${what}, you need the **Mention Everyone** permission.`,
+		unpinged: (roles: readonly Text[]) =>
+			plural(roles.length, {
+				one: md`${joinWith(roles, ", ")} isn't mentionable and you don't have the **Mention Everyone** permission, so it won't be pinged.`,
+				other: md`${joinWith(roles, ", ")} aren't mentionable and you don't have the **Mention Everyone** permission, so they won't be pinged.`,
+			}),
+		welcomeMessage: "the welcome message",
+		staffPing: "the staff ping",
+	},
+	/** the category's and the transcripts channel's problems, and making them (category.ts) */
+	category: {
+		// prettier-ignore
+		deleted: md`⚠️ The ticket category was deleted: choose another.`,
+		everyoneSees: (category: Text) =>
+			md`⚠️ Everyone can see ${category}, so everyone would see every ticket. In the category's permissions, turn off **View Channel** for @everyone.`,
+		cantSend: (category: Text) =>
+			md`⚠️ @everyone can't send messages in ${category}, so members couldn't write in their ticket. In the category's permissions, set **Send Messages** for @everyone to neutral.`,
+		botNeeds: (category: Text) =>
+			md`⚠️ I need **View Channel** and **Manage Channels** in ${category} to make tickets. Turn them on for my role in the category's permissions.`,
+		transcripts: (channel: Text) =>
+			md`⚠️ I can't send messages in ${channel}, so transcripts won't be copied there.`,
+		/** a warning reply: the warning tone adds the sign */
+		// prettier-ignore
+		cantMake: md`I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.`,
+		/** the channels the panel makes */
+		categoryName: "Tickets",
+		transcriptsName: "ticket-transcripts",
+		transcriptsTopic: "A copy of every message sent in tickets.",
+	},
+	/** Turn tickets off, and its confirmation (disable.ts) */
+	disable: {
+		// prettier-ignore
+		off: md`Tickets are off.`,
+		// prettier-ignore
+		canceled: md`Canceled. Tickets are still on.`,
+		question: "Turn tickets off?",
+		detail: "Every ticket setting is removed. Ticket channels that are open now stay.",
+		action: "Turn tickets off",
+		/** "To turn tickets off yourself, use /ticket." */
+		use: (ticket: Text) => md`use ${ticket}`,
+		does: "turn tickets off",
+		nothing: "tickets are still on",
+		offNow: (ticket: Text) =>
+			md`Tickets are off. To set them up again, use ${ticket}.`,
+	},
+	/** the panel's forms (forms.ts) */
+	forms: {
+		welcome: {
+			title: "Welcome message",
+			label: "Welcome message",
+			description:
+				"Starts every ticket. {Name} is the member's name, {Mention} their mention. Or a design code.",
+			placeholder:
+				"Thanks for reaching out! Staff will be with you soon.",
+		},
+		question: {
+			title: "Question before it opens",
+			label: "Question",
+			description:
+				"Members answer it in a form; the answer starts their ticket. Empty: no question.",
+			placeholder: "What do you need help with?",
+		},
+		post: {
+			/** the Open a ticket message's text when the server hasn't written one */
+			text: "**Need help?** Press the button to open a ticket: a private channel where you can talk to the staff.",
+			change: "Change the button",
+			post: "Post the button",
+			channel: "Channel",
+			channelMoves:
+				"Where members ask for help. In the channel it's in now, it changes in place.",
+			channelNew: "Where members ask for help.",
+			message: "Message",
+			messageDescription: "Text, or a design code from the website.",
+			button: "Button",
+			/** the button's label when the server hasn't written one */
+			label: "Open a ticket",
+		},
+	},
+	/** the /ticket panel (panel.ts) */
+	panel: {
+		/** the settings area */
+		area: {
+			name: "Tickets",
+			about: "Private channels for members to talk to staff.",
+		},
+		/** /settings' line for it; `category` is its mention */
+		summaryOn: (category: string): Plain => plain`On, in ${category}`,
+		summaryOff: "Off",
+		description:
+			"Set up tickets: a panel of every ticket setting, with a button to post where members open them.",
+		/** the status under the heading, then what's left from before the panel */
+		status: (lines: readonly Text[]) => joinWith(lines, "\n-# "),
+		// prettier-ignore
+		notSetUp: md`Not set up: choose a category.`,
+		// prettier-ignore
+		fixCategory: md`Members can't open tickets yet: fix the category.`,
+		/** `link` is the button's message link */
+		readyButton: (link: string, channel: Text) =>
+			md`Ready: members open tickets with [the button](${new Text(link)}) in ${channel}.`,
+		readyReactions: (channel: Text) =>
+			md`Ready: members open tickets by reacting in ${channel}.`,
+		// prettier-ignore
+		almostReady: md`Almost ready: post the button where members ask for help.`,
+		// prettier-ignore
+		categoryHeading: md`**Category**\n-# Each ticket is a channel in it that only the member and your staff can see.`,
+		chooseCategory: "Choose a category",
+		/** under a deleted category's problem, or alone */
+		// prettier-ignore
+		makeCategory: (problem: Text | undefined) =>
+			problem
+				? md`${problem}\n-# No category yet? I'll make one that only your staff and I can see.`
+				: md`-# No category yet? I'll make one that only your staff and I can see.`,
+		makeOne: "Make one",
+		fixIt: "Fix it",
+		// prettier-ignore
+		transcriptsHeading: md`**Transcripts**\n-# A copy of every message sent in tickets.`,
+		noTranscripts: "No transcripts",
+		// prettier-ignore
+		makeTranscripts: md`-# No channel yet? I'll make one that only your staff and I can see.`,
+		// prettier-ignore
+		autocloseHeading: md`**Close tickets nobody wrote in**\n-# When the member never writes.`,
+		never: "Never",
+		after: (duration: string): Plain => plain`After ${duration}`,
+		// prettier-ignore
+		closingHeading: md`**When a ticket closes**\n-# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.`,
+		deleteAfterMinute: "Delete it after a minute",
+		deleteAfter: (duration: string): Plain =>
+			plain`Delete it after ${duration}`,
+		closingNone: "Only staff close tickets, nobody is told",
+		creatorCloses: "Members can close their own ticket",
+		creatorClosesAbout: "Even after writing in it",
+		dmOnClose: "Tell the member when it closes",
+		dmOnCloseAbout: "In a direct message, with who closed it",
+		/** the welcome message's section; `fancy`: it has a design */
+		welcome: (fancy: boolean, body: Text) =>
+			fancy
+				? md`**Welcome message** ✨\n${body}`
+				: md`**Welcome message**\n${body}`,
+		noWelcome: (welcome: Text) =>
+			md`-# None: tickets start with “${welcome}”`,
+		question: (body: Text) => md`**Question before it opens**\n${body}`,
+		// prettier-ignore
+		noQuestion: md`-# None: the ticket opens at once.`,
+		edit: "Edit",
+		/** `link` is the message's link */
+		invitationStopped: (link: string, channel: Text) =>
+			md`Reacting to [the old message](${new Text(link)}) in ${channel} no longer opens a ticket.`,
+		invitation: (link: string, channel: Text) =>
+			md`Reacting to [a message](${new Text(link)}) in ${channel} opens a ticket too, as set up before the button. To use only the button, stop it.`,
+		logsStopped: (channel: Text) =>
+			md`${channel} no longer gets a line when a ticket opens or closes.`,
+		logs: (channel: Text) =>
+			md`${channel} gets a line when a ticket opens, closes or is reopened, as set up before the panel.`,
+		reactionsOn: "Turn reactions back on",
+		reactionsOff: "Stop the reactions",
+		logsOn: "Turn logs back on",
+		logsOff: "Stop the logs",
+		changeButton: "Change the button",
+		postButton: "Post the button",
+		testTicket: "Open a test ticket",
+		turnOff: "Turn tickets off",
+		// prettier-ignore
+		staffHeading: md`**Staff**\n-# Pinged when the member first writes in their ticket.`,
+		nobodyPinged: "Nobody is pinged",
+		/** the warnings about the staff roles' mentions */
+		unpinged: (warnings: Text) =>
+			md`${warnings} Turn on **Allow anyone to @mention this role** in the role's settings.`,
+		testFull: (max: number) =>
+			md`I couldn't open a ticket: the category is full (Discord allows ${max} channels in a category). Delete old tickets, or choose another category above.`,
+		// prettier-ignore
+		testGone: md`I couldn't open a ticket: the category is gone. Choose another one above.`,
+		testOpenAlready: (channel: Text) =>
+			md`You have a ticket open already: ${channel}. Close it with its Close button to open a test one.`,
+		testOpen: (channel: Text) =>
+			md`Your test ticket: ${channel}. Close it with its Close button.`,
+		cantSend: (channel: Text) =>
+			md`I can't send messages in ${channel}. Give my role **View Channel** and **Send Messages** there, then post it again.`,
+		/** `link` is the older message's link */
+		postedToo: (channel: Text, old: Text, link: string) =>
+			md`Posted in ${channel}. The button in ${old} still opens tickets too: delete [its message](${new Text(link)}) if you don't want it there.`,
+	},
+});
+
+declare module "../../framework/i18n" {
+	interface Catalog {
+		tickets: typeof en;
+	}
+}

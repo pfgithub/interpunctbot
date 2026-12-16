@@ -43,6 +43,7 @@ import { env } from "../env";
 import { logUnhandledRejections, onShutdown } from "../lib/shutdown";
 import { testEvent } from "../observability/test-events";
 import { MINUTE } from "../lib/time-units";
+import { catalogFor } from "./catalogs";
 
 const log = logger("bot");
 const guildLog = logger("guilds");
@@ -97,6 +98,7 @@ export function createBot(
 		collectors,
 		timedEvents,
 		usage,
+		catalog: catalogFor,
 		features: (opts.extendFeatures ?? ((f) => f))(
 			featureList({
 				...connection,
@@ -294,7 +296,7 @@ function listenForMembersAndEdits({
 
 /** Joins and removals: the data deletion scheduled or cancelled, and the startup check. */
 function followGuilds(
-	{ gateway, guildState }: Bot,
+	{ gateway, guildState, framework }: Bot,
 	guildDeletions: GuildDeletions,
 ): void {
 	// joins and removals from our own guild state (src/transport/guilds.ts), not every
@@ -319,6 +321,8 @@ function followGuilds(
 					}),
 				)
 				.finally(() => GuildRow.forget(guildId));
+			// the features' hooks: help's welcome to a new server
+			runInBackground(framework.guildJoined(guildId), "bot joined");
 		},
 		left(guildId) {
 			GuildRow.forget(guildId);

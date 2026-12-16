@@ -12,7 +12,7 @@ import type { ChannelId, MessageId } from "../../lib/snowflake";
 import { ApplicationCommandType } from "discord-api-types/v10";
 import type { Ctx, FetchedMessage } from "./context";
 import { button, message, type Button } from "./message";
-import { raw } from "./markup";
+import { localize, type LocalizedPlain, type PlainLike } from "./i18n";
 import { fail, reply, type Response } from "./response";
 import { MAX_ROWS, MAX_ROW_BUTTONS } from "./limits";
 
@@ -24,7 +24,7 @@ export const MESSAGE_ACTION_PREFIX = "MSGACT";
 export type MessageAction = {
 	/** in the button's custom_id; lowercase letters */
 	id: string;
-	label: string;
+	label: LocalizedPlain;
 	/** Offer it in the menu? A quiet check: no answer. */
 	offer(ctx: Ctx, message: FetchedMessage): boolean | Promise<boolean>;
 	/**
@@ -48,7 +48,7 @@ export type MessageAction = {
 };
 
 type MessageActionChoice = {
-	label: string;
+	label: PlainLike;
 	/** in the custom_id: no `|` */
 	value: string;
 	emoji?: string;
@@ -100,7 +100,8 @@ export async function showMessageMenu(
 	messageId: MessageId,
 ): Promise<Response> {
 	const target = await ctx.discord.fetchMessage(channelId, messageId);
-	if (!target) return fail("I can't find that message.");
+	const menu = ctx.t.framework.menu;
+	if (!target) return fail(menu.messageGone);
 	const buttons: Button<never>[] = [];
 	const choices: Button<never>[] = [];
 	const id = (action: MessageAction, ...more: string[]) =>
@@ -113,7 +114,12 @@ export async function showMessageMenu(
 		].join("|");
 	for (const action of actions) {
 		if (await action.offer(ctx, target))
-			buttons.push(button({ label: action.label, customId: id(action) }));
+			buttons.push(
+				button({
+					label: localize(action.label, ctx.t),
+					customId: id(action),
+				}),
+			);
 		for (const c of (await action.choices?.(ctx, target)) ?? [])
 			choices.push(
 				button({
@@ -125,7 +131,7 @@ export async function showMessageMenu(
 			);
 	}
 	if (!buttons.length && !choices.length)
-		return reply("There's nothing I can do with this message.", {
+		return reply(menu.nothingToDo, {
 			visibility: "private",
 		});
 	// a message holds MAX_ROWS rows: the actions first, then the choices; what doesn't fit is left out
@@ -133,13 +139,9 @@ export async function showMessageMenu(
 		...inRows(buttons),
 		...inRows(choices.slice(0, MAX_CHOICES)),
 	].slice(0, MAX_ROWS);
-	return reply(
-		message(
-			raw("What do you want to do with " + messageUrl(ctx, target) + "?"),
-			rows,
-		),
-		{ visibility: "private" },
-	);
+	return reply(message(menu.whatToDo(messageUrl(ctx, target)), rows), {
+		visibility: "private",
+	});
 }
 
 /** A menu button was pressed: `parts` are its custom_id's after the prefix. */
@@ -149,7 +151,7 @@ export async function runMessageAction(
 	[id, channelId, messageId, choice]: string[],
 ): Promise<Response> {
 	const action = id === undefined ? undefined : actions.get(id);
-	if (!action) return fail("That action is no longer available.");
+	if (!action) return fail(ctx.t.framework.menu.actionGone);
 	const target =
 		channelId && messageId
 			? // the ids the bot put in its own custom_id
@@ -158,6 +160,6 @@ export async function runMessageAction(
 					messageId as MessageId,
 				)
 			: undefined;
-	if (!target) return fail("I can't find that message any more.");
+	if (!target) return fail(ctx.t.framework.menu.messageGoneNow);
 	return await action.run(ctx, target, choice);
 }

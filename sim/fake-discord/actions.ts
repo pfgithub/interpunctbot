@@ -43,8 +43,9 @@ export class Actions {
 		channel: FakeChannel,
 		author: FakeUser,
 		content: string,
+		extra: Partial<FakeMessage> = {},
 	): FakeMessage {
-		return this.fake.createMessage(channel, author, content);
+		return this.fake.createMessage(channel, author, content, extra);
 	}
 
 	/**

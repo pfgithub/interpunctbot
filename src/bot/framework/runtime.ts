@@ -20,11 +20,18 @@ import {
 import { markupToDiscord } from "./docs/markup/discord";
 import { markupToPlain } from "./docs/markup/plain";
 import { HelpIndex } from "./docs/help-index";
-import { FeatureRegistry, type Feature } from "./feature";
+import {
+	FeatureRegistry,
+	localizeErrorPage,
+	localizeTopicPage,
+	type Feature,
+} from "./feature";
 import type { Runtime } from "./context";
+import { localize, type Catalog } from "./i18n";
 import { docsCommand } from "./docs/command-docs";
 import { ElementStore } from "./elements/store";
 import { SensitivePictures } from "./sensitive";
+import { wireView } from "./view";
 import { Framework } from "./framework";
 import { createDiscordFacade } from "./discord-facade";
 import { env } from "../../env";
@@ -39,6 +46,8 @@ export type FrameworkDeps = {
 	/** the bot process's usage counters (src/observability/command-usage.ts) */
 	usage: UsageCounter;
 	features: readonly Feature[];
+	/** the catalog of a Discord locale (src/bot/catalogs.ts) */
+	catalog: (locale: string | undefined) => Catalog;
 };
 
 /** The framework on the running bot, its docs, and its sensitive picture check. */
@@ -49,27 +58,42 @@ export function createFramework({
 	timedEvents,
 	usage,
 	features,
+	catalog,
 }: FrameworkDeps): {
 	framework: Framework;
 	docs: DocsRegistry;
 	sensitivePictures: SensitivePictures;
 } {
 	const registry = new FeatureRegistry(features);
-	const docs = createDocs(registry);
+	const docs = createDocs(registry, catalog(undefined));
 	const helpIndex = new HelpIndex(docs);
 	/**
 	 * The bot's messages with pictures Discord marks as sensitive are deleted (sensitive.ts);
 	 * the bot (src/bot/app.ts) passes it the Message Update events.
 	 */
-	const sensitivePictures = new SensitivePictures(async (channelId, id) => {
-		await rest.call("DELETE /channels/:channel/messages/:message", {
-			params: { channel: channelId, message: id },
-		});
-	});
+	const sensitivePictures = new SensitivePictures(
+		catalog(undefined),
+		async (channelId, id) => {
+			await rest.call("DELETE /channels/:channel/messages/:message", {
+				params: { channel: channelId, message: id },
+			});
+		},
+		Date.now,
+		async (channelId, id, view, keep) => {
+			await rest.call("PATCH /channels/:channel/messages/:message", {
+				params: { channel: channelId, message: id },
+				body: {
+					...wireView(view, { edit: true }),
+					attachments: keep.map((a) => ({ id: a })),
+				},
+			});
+		},
+	);
 
 	const random = testRandom();
 	const runtime: Runtime = {
 		...(random && { random }),
+		catalog,
 		guilds: guildState,
 		settings: guildSettings,
 		discord: createDiscordFacade(rest, sensitivePictures),
@@ -139,21 +163,32 @@ export function createFramework({
  * The docs from the framework's registry: pages that aren't commands', then each command's
  * help page, and the commands as the docs describe them.
  */
-function createDocs(registry: FeatureRegistry): DocsRegistry {
+function createDocs(registry: FeatureRegistry, t: Catalog): DocsRegistry {
 	const pages: RegisteredPage[] = [];
 	for (const page of registry.docsPages.values()) {
-		if ("error" in page) pages.push(errorDocsPage(page.path, page.error));
-		else pages.push(topicDocsPage(page));
+		if ("error" in page)
+			pages.push(
+				errorDocsPage(page.path, localizeErrorPage(page.error, t), t),
+			);
+		else pages.push(topicDocsPage(localizeTopicPage(page, t)));
 	}
 	// a notice documents nothing: it only answers
 	const commands = [
 		...new Set([...registry.text.values(), ...registry.slash.values()]),
 	]
 		.filter((cmd) => !("notice" in cmd.docs))
-		.map(docsCommand);
+		.map((cmd) => docsCommand(cmd, t));
 	for (const cmd of commands)
-		if (cmd.page) pages.push(helpPage(cmd.page, cmd.name));
-	const docs = new DocsRegistry(pages, commands, registry.settingsAreas);
+		if (cmd.page) pages.push(helpPage(cmd.page, cmd.name, t));
+	const docs = new DocsRegistry(
+		t,
+		pages,
+		commands,
+		registry.settingsAreas.map((a) => ({
+			id: a.id,
+			name: localize(a.name, t),
+		})),
+	);
 	// a docs mistake stops the bot at startup, except in production
 	if (!env.production) docs.check();
 	return docs;

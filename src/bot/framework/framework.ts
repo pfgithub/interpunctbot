@@ -10,6 +10,7 @@ import type { UsageResult } from "../../observability/command-usage";
 import type { Command } from "./command";
 import { collectFor, type Runtime } from "./context";
 import {
+	runGuildJoinedHooks,
 	runMemberAddHooks,
 	runMemberRemoveHooks,
 	runReadyHooks,
@@ -115,11 +116,30 @@ export class Framework {
 		);
 	}
 
+	/** The bot was added to a server: every feature's hook for it; one that fails is reported. */
+	guildJoined(guildId: string): Promise<void> {
+		return runGuildJoinedHooks(
+			this.features,
+			this.backgroundCtx(guildId),
+			(feature, e) =>
+				this.runtime.reportError(
+					guildId,
+					"guildJoined:" + feature,
+					e,
+					{},
+				),
+		);
+	}
+
 	/** The gateway is ready: every feature's ready hook; one that fails is logged. */
 	ready(): Promise<void> {
 		return runReadyHooks(
 			this.features,
-			{ discord: this.runtime.discord, now: () => this.runtime.now() },
+			{
+				discord: this.runtime.discord,
+				now: () => this.runtime.now(),
+				t: this.runtime.catalog(undefined),
+			},
 			(feature, e) => log.warn("ready hook failed", { feature, err: e }),
 		);
 	}
@@ -179,7 +199,11 @@ export class Framework {
 	}
 
 	slashCommands(describe: (dg: string) => string): Map<string, SlashPayload> {
-		return slashPayloads(this.registry, describe);
+		return slashPayloads(
+			this.registry,
+			this.runtime.catalog(undefined),
+			describe,
+		);
 	}
 
 	/** The message context menu's registration, by name, if a feature offers actions. */

@@ -8,10 +8,11 @@ import {
 	labelled,
 	modal,
 	modalText,
-	raw,
 	storedDesign,
 	textInput,
 	MAX_MODAL_TEXT,
+	type Catalog,
+	type Design,
 } from "../../framework";
 import type { Msg } from "./panel";
 import type { TicketConfig } from "./storage";
@@ -19,36 +20,33 @@ import type { TicketConfig } from "./storage";
 /** The bot's parts a welcome message's design can place. */
 export const WELCOME_BLOCKS = ["ticket", "rank"] as const;
 
-export function welcomeForm(config: TicketConfig) {
+export function welcomeForm(t: Catalog, config: TicketConfig) {
+	const form = t.tickets.forms.welcome;
 	const design = storedDesign(config.welcomeDesign);
 	return modal<Msg>({
-		title: "Welcome message",
+		title: form.title,
 		keepDraft: false,
 		items: [
 			labelled({
-				label: "Welcome message",
-				description:
-					"Starts every ticket. {Name} is the member's name, {Mention} their mention. Or a design code.",
+				label: form.label,
+				description: form.description,
 				key: "welcome",
 				input: textInput({
 					style: "paragraph",
 					required: false,
 					maxLength: MAX_MODAL_TEXT,
-					placeholder:
-						"Thanks for reaching out! Staff will be with you soon.",
+					placeholder: form.placeholder,
 					...(config.welcome
 						? { value: boxValue(config.welcome, design) }
 						: {}),
 				}),
 			}),
 			modalText(
-				raw(
-					designHint(
-						config.welcome ||
-							"Thanks for reaching out! Staff will be with you soon.",
-						design,
-						WELCOME_BLOCKS,
-					),
+				designHint(
+					t,
+					config.welcome || form.placeholder,
+					design,
+					WELCOME_BLOCKS,
 				),
 			),
 		],
@@ -56,20 +54,20 @@ export function welcomeForm(config: TicketConfig) {
 	});
 }
 
-export function questionForm(config: TicketConfig) {
+export function questionForm(t: Catalog, config: TicketConfig) {
+	const form = t.tickets.forms.question;
 	return modal<Msg>({
-		title: "Question before it opens",
+		title: form.title,
 		keepDraft: false,
 		items: [
 			labelled({
-				label: "Question",
-				description:
-					"Members answer it in a form; the answer starts their ticket. Empty: no question.",
+				label: form.label,
+				description: form.description,
 				key: "question",
 				input: textInput({
 					required: false,
 					maxLength: 45,
-					placeholder: "What do you need help with?",
+					placeholder: form.placeholder,
 					...(config.question ? { value: config.question } : {}),
 				}),
 			}),
@@ -78,17 +76,25 @@ export function questionForm(config: TicketConfig) {
 	});
 }
 
-const POST_TEXT =
-	"**Need help?** Open a ticket: a private channel with the staff.";
+/** The posted Open a ticket message, for its form: its text or design, and the button's label. */
+export type Posted = { text: string; design?: Design; label?: string };
 
-export function postForm(config: TicketConfig) {
+export function postForm(
+	t: Catalog,
+	config: TicketConfig,
+	posted: Posted | undefined,
+) {
+	const form = t.tickets.forms.post;
+	const text = posted?.text || form.text;
 	return modal<Msg>({
-		title: "Post the button",
+		title: config.button ? form.change : form.post,
 		keepDraft: false,
 		items: [
 			labelled({
-				label: "Channel",
-				description: "Where members ask for help.",
+				label: form.channel,
+				description: config.button
+					? form.channelMoves
+					: form.channelNew,
 				key: "channel",
 				input: {
 					type: "channelSelect",
@@ -102,20 +108,23 @@ export function postForm(config: TicketConfig) {
 				},
 			}),
 			labelled({
-				label: "Message",
-				description: "Text, or a design code from the website.",
+				label: form.message,
+				description: form.messageDescription,
 				key: "text",
 				input: textInput({
 					style: "paragraph",
 					maxLength: MAX_MODAL_TEXT,
-					value: POST_TEXT,
+					value: boxValue(text, posted?.design),
 				}),
 			}),
-			modalText(raw(designHint(POST_TEXT, undefined, ["open"]))),
+			modalText(designHint(t, text, posted?.design, ["open"])),
 			labelled({
-				label: "Button",
+				label: form.button,
 				key: "label",
-				input: textInput({ maxLength: 80, value: "Open a ticket" }),
+				input: textInput({
+					maxLength: 80,
+					value: posted?.label ?? form.label,
+				}),
 			}),
 		],
 		on: { t: "post" },

@@ -3,8 +3,9 @@
 import { describe, expect, it } from "vitest";
 import { markupToDiscord } from "../../../../../src/bot/framework/docs/markup/discord";
 import { DocsRegistry } from "../../../../../src/bot/framework/docs/registry";
+import { en } from "../../../../../src/bot/catalogs";
 
-const docs = new DocsRegistry([], []);
+const docs = new DocsRegistry(en, [], []);
 const asText = (prefix: string) => ({
 	slash: false,
 	prefix,

@@ -5,29 +5,9 @@ import { docsPage, type DocsPage } from "../../framework";
 export const docsPages: DocsPage[] = [
 	docsPage({
 		path: "/help/speedrun",
-		title: "Speedrun",
-		summary:
-			"Show world records, runs and rules for one speedrun.com game.",
-		short: `{Title|Speedrun}
-{Interpunct} shows records and rules for one game on {Link|https://www.speedrun.com|speedrun.com}. An admin picks the game and a default category; then anyone can look up the world record, a place on the leaderboard, a runner's best time, or the rules.
-
-{Heading|Set it up}
-1. Find your game on speedrun.com and copy the address of its page, like https://www.speedrun.com/celeste.
-2. Use {Command|speedrun set} with that address and the category to show by default, like {Code|speedrun set https://www.speedrun.com/celeste Any%}.
-3. Try it with {Command|wr}.
-
-Category names don't depend on case, and the % at the end is optional: {Code|any}, {Code|Any%} and {Code|ANY%} are the same category. Only full-game categories work; level categories don't.
-
-{CmdSummary|speedrun set}
-{CmdSummary|wr}
-{CmdSummary|leaderboard}
-{CmdSummary|pb}
-{CmdSummary|speedrun rules}
-{CmdSummary|speedrun disable}
-
-{Heading|Common problems}
-- "No games found for the abbreviation …" → Give the game's page address with nothing after the game's name (like ?…), or only the short name from the address, like {Code|celeste}.
-- "The category … is not on the selected game" → Use one of the categories that the reply lists.
-- Records show as plain text: {Interpunct} needs the Embed Links permission in the channel to show them as embeds.`,
+		panel: "speedrun",
+		title: (t) => t.speedrun.page.title,
+		summary: (t) => t.speedrun.page.summary,
+		short: (t) => t.speedrun.page.short,
 	}),
 ];

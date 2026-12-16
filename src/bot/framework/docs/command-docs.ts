@@ -6,9 +6,9 @@ import type { Command } from "../command";
 import type { ArgError } from "../args/core";
 import type { Ctx, DocsLookup } from "../context";
 import { raw } from "../markup";
+import { localize, type Catalog } from "../i18n";
 import { loadCommandPrefix, typedCommand } from "../naming";
 import { ownGet } from "../../../lib/safekeys";
-import { sentence } from "../../../lib/text";
 import { fail, type Response } from "../response";
 import {
 	docsUrl,
@@ -24,20 +24,20 @@ export function docsPath(cmd: Command): string | undefined {
 	return cmd.docs.path ?? "/help/" + cmd.name.replace(/ /g, "/");
 }
 
-/** The command as the docs describe it: its names, arguments and help page. */
-export function docsCommand(cmd: Command): DocsCommand {
+/** The command as the docs describe it in `t`'s locale: its names, arguments and help page. */
+export function docsCommand(cmd: Command, t: Catalog): DocsCommand {
 	return {
 		name: cmd.name,
 		textNames: cmd.textNames,
 		slashPath: cmd.slashPath,
 		args: Object.entries(cmd.args).map(([key, a]): DocsArg => ({
 			key,
-			description: a.description,
-			required: a.option().required !== false,
+			description: localize(a.description, t),
+			required: !a.optional,
 			textOnly: a.textOnly === true,
 			takesRest: a.takesRest === true,
 		})),
-		page: commandPage(cmd),
+		page: commandPage(cmd, t),
 	};
 }
 
@@ -45,16 +45,18 @@ export function docsCommand(cmd: Command): DocsCommand {
  * The command's usage line in docs markup: its name, then each argument's placeholder,
  * as its docs' `args` say (command.ts ArgDocs).
  */
-function usageOf(cmd: Command): string {
+function usageOf(cmd: Command, t: Catalog): string {
 	const parts = [cmd.name];
 	const argDocs = "args" in cmd.docs ? cmd.docs.args : undefined;
 	for (const [key, a] of Object.entries(cmd.args)) {
 		const given = argDocs && ownGet(argDocs, key);
 		const spec =
-			typeof given === "string" ? { label: given } : (given ?? {});
+			typeof given === "string" || typeof given === "function"
+				? { label: given }
+				: (given ?? {});
 		if ("hidden" in spec && spec.hidden) continue;
-		const label = spec.label ?? key.replace(/_/g, " ");
-		const optional = spec.optional ?? a.option().required === false;
+		const label = localize(spec.label ?? key.replace(/_/g, " "), t);
+		const optional = spec.optional ?? a.optional === true;
 		for (const l of typeof label === "string" ? [label] : label)
 			parts.push(optional ? `{Optional|${l}}` : `{Required|${l}}`);
 	}
@@ -62,19 +64,28 @@ function usageOf(cmd: Command): string {
 }
 
 /** The command's help page: its docs as written, its usage line and what it needs; undefined if it has none. */
-export function commandPage(cmd: Command): CommandPage | undefined {
+export function commandPage(cmd: Command, t: Catalog): CommandPage | undefined {
 	const path = docsPath(cmd);
 	if (path === undefined || !("examples" in cmd.docs)) return undefined;
 	// the docs page describes the text command, if there is one
 	const req = cmd.textNames.length ? cmd.textRequires : cmd.requires;
+	const d = cmd.docs;
 	return {
 		path,
-		docs: cmd.docs,
-		usage: usageOf(cmd),
+		docs: {
+			description: localize(d.description, t),
+			...(d.extendedDescription !== undefined && {
+				extendedDescription: localize(d.extendedDescription, t),
+			}),
+			examples: localize(d.examples, t),
+			...(d.hidden && { hidden: true }),
+			...(d.noExamples !== undefined && { noExamples: d.noExamples }),
+		},
+		usage: usageOf(cmd, t),
 		perms: {
 			fun: req.fun,
 			textOnly: req.textOnly,
-			needs: requirementsInWords(req),
+			needs: requirementsInWords(req, t),
 		},
 	};
 }
@@ -89,12 +100,13 @@ export function usageErrorText(
 	cmd: Command,
 	error: ArgError | undefined,
 	docs: DocsLookup,
+	t: Catalog,
 	opts: { slash: boolean; prefix: string },
 ): string {
 	const path = docsPath(cmd);
+	const details = error?.details && localize(error.details, t);
 	const what =
-		(error?.details ? error.details + "\n" : "") +
-		whatWentWrong(error, docs, opts);
+		(details ? details + "\n" : "") + whatWentWrong(error, docs, t, opts);
 	if (path === undefined) return what;
 	const cmdPage = docs.page(path);
 	const usage = cmdPage?.usage;
@@ -103,17 +115,26 @@ export function usageErrorText(
 	const example =
 		opts.slash || !("examples" in cmd.docs)
 			? undefined
-			: cmd.docs.examples[0];
-	const lines = [what, "Usage: " + docs.toDiscord(usage, opts)];
+			: localize(cmd.docs.examples, t)[0];
+	const lines = [what, t.framework.docs.usage(docs.toDiscord(usage, opts))];
 	// an example is DG markup ({Atmention|member}); in a code span, as plain text
 	if (example !== undefined) {
 		const plain = docs.toPlain(example, (c) =>
 			typedCommand(opts.prefix, c),
 		);
-		lines.push("For example: `" + typedCommand(opts.prefix, plain) + "`");
+		lines.push(
+			t.framework.docs.forExample(typedCommand(opts.prefix, plain)),
+		);
 	}
-	if (!cmdPage.hidden) lines.push(`[Help: ${cmd.name}](<${docsUrl(path)}>)`);
+	if (!cmdPage.hidden)
+		lines.push(t.framework.docs.helpLink(cmd.name, docsUrl(path)));
 	return lines.join("\n");
+}
+
+/** An argument error's short reason as a sentence: "no number given" → "No number given." */
+function sentence(text: string): string {
+	const t = text.charAt(0).toUpperCase() + text.slice(1);
+	return /[.?!]$/.test(t) ? t : t + ".";
 }
 
 /**
@@ -123,7 +144,12 @@ export function usageErrorText(
 export async function docsError(ctx: Ctx, path: string): Promise<Response> {
 	const { render, link } = pageFor(ctx, path);
 	return fail(
-		raw((await render("description")) + "\n\n> More Info: " + link),
+		// eslint-disable-next-line local/no-unlocalized-text -- a docs page's text (docs markup in the catalog's words) and the catalog's link line
+		raw(
+			(await render("description")) +
+				"\n\n" +
+				ctx.t.framework.docs.moreInfoQuote(link),
+		),
 	);
 }
 
@@ -133,7 +159,10 @@ export async function docsError(ctx: Ctx, path: string): Promise<Response> {
  */
 export async function docsUsage(ctx: Ctx, path: string): Promise<Response> {
 	const { render, link } = pageFor(ctx, path);
-	return fail(raw("Usage: " + (await render("usage")) + " (" + link + ")"));
+	return fail(
+		// eslint-disable-next-line local/no-unlocalized-text -- the catalog's usage line, with docs text in it
+		raw(ctx.t.framework.docs.usageWithLink(await render("usage"), link)),
+	);
 }
 
 /**
@@ -143,12 +172,15 @@ export async function docsUsage(ctx: Ctx, path: string): Promise<Response> {
 function whatWentWrong(
 	error: ArgError | undefined,
 	docs: DocsLookup,
+	t: Catalog,
 	opts: { slash: boolean; prefix: string },
 ): string {
-	if (!error) return "There's more after the last option than I can use.";
+	if (!error) return t.framework.docs.extraArguments;
 	const page = error.page === undefined ? undefined : docs.page(error.page);
 	if (page) return docs.toDiscord(page.overview ?? page.description, opts);
-	return error.reason ?? sentence(error.message);
+	return error.reason !== undefined
+		? localize(error.reason, t)
+		: sentence(localize(error.message, t));
 }
 
 /** A docs page's full URL on interpunct.info. */

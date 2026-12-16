@@ -27,6 +27,9 @@ import {
 	type Response,
 	type Text,
 } from "../../../src/bot/framework";
+import { plain } from "../../../src/bot/framework/i18n";
+// the catalog's types: the rule texts below read t.autodelete
+import type {} from "../../../src/bot/catalogs";
 import { pausedNote } from "../../../src/bot/features/autodelete/pause";
 import { formatRule } from "../../../src/bot/features/autodelete/format-rule";
 import { loadRules } from "../../../src/bot/features/autodelete/storage";
@@ -47,7 +50,8 @@ async function page(ctx: GuildCtx, wanted: number): Promise<Layout> {
 		]);
 	const { items: shown, page: n, pages } = pageOf(rules, wanted);
 	const lines = shown.map(
-		(r) => `**${r.id}.** ${formatRule(r)}${pausedNote(r)}`,
+		(r) =>
+			`**${r.id}.** ${formatRule(ctx.t, r).markdown}${pausedNote(ctx.t, r)?.markdown ?? ""}`,
 	);
 	const count = `${rules.length} ${rules.length === 1 ? "rule" : "rules"}`;
 	return layout([
@@ -56,7 +60,7 @@ async function page(ctx: GuildCtx, wanted: number): Promise<Layout> {
 			textBlock(raw(lines.join("\n"))),
 			separator(),
 			textBlock(markup`To add, change or remove a rule, use ${panel}.`),
-			...pageButtons(n, pages, (p) => pageRoute.id(String(p))),
+			...pageButtons(ctx.t, n, pages, (p) => pageRoute.id(String(p))),
 		]),
 	]);
 }
@@ -77,7 +81,7 @@ export const pageRoute = route<number>({
 		const no: Text | undefined = await denial(
 			ctx,
 			manageServer,
-			"see the autodelete rules",
+			plain`see the autodelete rules`,
 		);
 		// the denial covers outside servers too (manageServer needs one)
 		if (no || !inServer(ctx))

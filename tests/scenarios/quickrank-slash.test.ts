@@ -11,6 +11,7 @@ import { messageTranscript } from "../../sim/flow/view";
 import type { Step, World } from "../../sim/flow/format";
 import { stringOption } from "../harness/slash-options";
 import { ROUTES } from "../../sim/fake-discord/route-names";
+import { layoutText } from "../harness/layout";
 
 const userOpt = (name: string, value: string) => ({ type: 6, name, value });
 
@@ -479,7 +480,7 @@ describe("/quickrank and /rank", () => {
 			const r = await t.discord.waitForInteractionResponse(ix);
 			return t.discord.redact(
 				`[${r.type}${r.data?.flags ? " flags " + r.data.flags : ""}] ` +
-					(r.data?.content ?? "") +
+					(r.data ? layoutText(r.data) : "") +
 					(r.data?.allowed_mentions
 						? " | pings " + JSON.stringify(r.data.allowed_mentions)
 						: ""),
@@ -492,14 +493,18 @@ describe("/quickrank and /rank", () => {
 			await addRank(step, "SUB-10", "sub-10");
 			const member = session.user("member");
 			const start = t.discord.mark();
-			// ✓ privately, then the text form's announcement in the channel
+			// the announcement in the channel, then privately what was given, with Undo
 			expect(
 				await run(session, session.user("owner"), [
 					userOpt("who", member.id),
 					stringOption("ranks", "sub-10"),
 				]),
 			).toMatchInlineSnapshot(
-				`"[4 flags 64] ✓ | pings {"parse":[],"users":[],"roles":[]}"`,
+				`
+				"[4 flags 32832] Gave <@<user:member>> <@&<role:SUB-10>>.
+				-# I posted it in the channel.
+				[↩️ Undo] | pings {"parse":[],"users":[],"roles":[]}"
+			`,
 			);
 			const announce = await t.discord.waitForBotMessage(
 				session.channel("general"),
@@ -512,7 +517,7 @@ describe("/quickrank and /rank", () => {
 						JSON.stringify(announce.body.allowed_mentions),
 				),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>> | pings {"parse":[],"users":["<user:owner>","<user:member>"],"roles":[]}"`,
+				`"<@<user:member>> got <@&<role:SUB-10>>, from <@<user:owner>>. | pings {"parse":[],"users":["<user:member>"],"roles":[]}"`,
 			);
 			const put = t.discord.callsSince(
 				start,
@@ -543,15 +548,9 @@ describe("/quickrank and /rank", () => {
 			];
 			expect(replies).toMatchInlineSnapshot(`
 				[
-				  "[4 flags 64] <:error:0> You need the Manage Roles permission to use this command.
-
-				More info\\: - Permissions: \`/help command:/errors/perm\` — Fixing missing permissions and role order
-
-				> More Info: <https://interpunct.info/errors/perm/manage-roles> | pings {"parse":[],"users":[],"roles":[]}",
+				  "[4 flags 64] <:error:0> You need the \\*\\*Manage Roles\\*\\* permission or the quickrank role to give ranks. | pings {"parse":[],"users":[],"roles":[]}",
 				  "[4 flags 64] <:error:0> I don\\'t know that rank. See the rank names in \`/quickrank\`.
-
 				More info\\: - Quickrank: \`/help command:quickrank\` — Let moderators give ranks from a member\\'s message, by name or by a reaction.
-
 				> More Info: <https://interpunct.info/errors/quickrank/invalid-role> | pings {"parse":[],"users":[],"roles":[]}",
 				]
 			`);

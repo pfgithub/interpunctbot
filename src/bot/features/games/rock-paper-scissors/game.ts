@@ -19,25 +19,30 @@ import {
 	button,
 	container,
 	element,
+	joinText,
 	layout,
-	markup,
 	mention,
-	raw,
 	reply,
 	row,
 	textBlock,
+	type Catalog,
 	type Ctx,
 	type Element,
 	type Text,
+	type TextLike,
 } from "../../../framework";
-import type { GameUpdate } from "../shared/game";
+import { GAME_OPENED_BY, type GameUpdate } from "../shared/game";
+import { resultLine } from "../shared/game-over";
 import {
+	canceledGame,
 	canceledView,
+	notInGame,
 	rematch,
 	rematchButton,
 	whoCanCancel,
 	type Lobby,
 } from "../shared/lobby";
+import { drawn } from "../shared/text";
 
 type Choice = "rock" | "paper" | "scissors";
 type Player = { id: string; choice: Choice | null };
@@ -120,20 +125,21 @@ function stageOf(s: RockPaperScissorsState): Stage {
 	return { stage: "playing", p1, p2 };
 }
 
+/** Each pick's emoji and what it beats; its label and name are in the catalog. */
 const CHOICES: {
-	[c in Choice]: { label: string; emoji: string; beats: Choice };
+	[c in Choice]: { emoji: string; beats: Choice };
 } = {
-	rock: { label: "Rock", emoji: "🪨", beats: "scissors" },
-	paper: { label: "Paper", emoji: "📄", beats: "rock" },
-	scissors: { label: "Scissors", emoji: "✂️", beats: "paper" },
+	rock: { emoji: "🪨", beats: "scissors" },
+	paper: { emoji: "📄", beats: "rock" },
+	scissors: { emoji: "✂️", beats: "paper" },
 };
 const NAMES = keysOf(CHOICES);
 
 const who = (id: string, ping = false) => mention({ user: id, ping });
 
 export const rockPaperScissorsLobby: Lobby<RockPaperScissorsState> = {
-	title: "Rock Paper Scissors",
-	goal: "Rock beats scissors, scissors beat paper, paper beats rock.",
+	title: (t) => t.games.rockPaperScissors.title,
+	goal: (t) => t.games.rockPaperScissors.goal,
 	forTwo: true,
 	open: (seat) => ({
 		p1: { id: seat.host, choice: null },
@@ -151,52 +157,70 @@ export const rockPaperScissorsLobby: Lobby<RockPaperScissorsState> = {
 	}),
 };
 
+/** A finished game's pick: its emoji and who picked it. */
+const picked = (p: Picked): Text =>
+	joinText([drawn(CHOICES[p.choice].emoji), who(p.id)], " ");
+
 /** A player's line: who, and whether they picked (never what). */
-const status = (p: Seated, n: number): Text =>
-	markup`Player ${n}: ${who(p.id)}, ${p.choice ? "has picked" : "has not picked yet"}`;
+const status = (t: Catalog, p: Seated, n: number): Text =>
+	t.games.rockPaperScissors.player(n, who(p.id), p.choice != null);
 
 /** Player 2's line in the lobby: nobody yet, or the member challenged. */
-const waitingFor = (invited: string | undefined): Text =>
+const waitingFor = (t: Catalog, invited: string | undefined): Text =>
 	invited === undefined
-		? raw("Player 2: nobody yet. Pick to join.")
-		: markup`Player 2: ${who(invited, true)}, pick to join.`;
+		? t.games.rockPaperScissors.nobodyYet
+		: t.games.rockPaperScissors.invited(who(invited, true));
 
-function render(state: RockPaperScissorsState) {
+/** The game, posted for everyone: in the server's language. */
+function render(state: RockPaperScissorsState, ctx: Ctx) {
+	const t = ctx.guildT;
+	const r = t.games.rockPaperScissors;
 	const game = stageOf(state);
 	const l = rockPaperScissorsLobby;
-	if (game.stage === "canceled") return canceledView(l, game.by);
-	const title = textBlock(markup`### ${l.title}`);
+	if (game.stage === "canceled") return canceledView(t, l, game.by);
+	const title = textBlock(t.games.shared.heading(l.title(t)));
 	if (game.stage === "over") {
 		const { p1, p2 } = game;
-		const picks = markup`${who(p1.id)} picked ${p1.choice}. ${who(p2.id)} picked ${p2.choice}.`;
+		const picks = t.games.shared.small(
+			t.games.result.versus(picked(p1), picked(p2)),
+		);
 		const [winner, loser] =
 			CHOICES[p1.choice].beats === p2.choice ? [p1, p2] : [p2, p1];
 		const result =
 			p1.choice === p2.choice
-				? raw("It's a tie.")
-				: markup`${who(winner.id)} wins: ${winner.choice} beats ${loser.choice}.`;
+				? r.tie(r.choices[p1.choice].name)
+				: resultLine(
+						t,
+						winner.id,
+						r.beats(
+							r.choices[winner.choice].name,
+							r.choices[loser.choice].name,
+						),
+					);
 		return layout<string>([
 			container({}, [
 				title,
 				textBlock(result),
 				textBlock(picks),
-				...(game.rematchPosted ? [] : [row(rematchButton())]),
+				...(game.rematchPosted
+					? [textBlock(t.games.shared.rematchPosted)]
+					: [row(rematchButton(t))]),
 			]),
 		]);
 	}
 	const second =
-		game.stage === "lobby" ? waitingFor(game.invited) : status(game.p2, 2);
+		game.stage === "lobby"
+			? waitingFor(t, game.invited)
+			: status(t, game.p2, 2);
 	return layout<string>([
 		container({}, [
 			title,
-			textBlock(markup`${status(game.p1, 1)}\n${second}`),
-			textBlock(
-				raw("-# Picks stay hidden until both players have picked."),
-			),
+			textBlock(joinText([status(t, game.p1, 1), second], "\n")),
+			textBlock(r.hidden),
 			row<string>(
 				...NAMES.map((c) =>
 					button<string>({
-						label: CHOICES[c].label,
+						label: r.choices[c].label,
 						emoji: CHOICES[c].emoji,
 						style: "secondary",
 						on: c,
@@ -206,7 +230,7 @@ function render(state: RockPaperScissorsState) {
 				...(game.stage === "lobby"
 					? [
 							button<string>({
-								label: "Cancel",
+								label: t.games.lobby.cancel,
 								style: "danger",
 								on: "end",
 							}),
@@ -217,9 +241,7 @@ function render(state: RockPaperScissorsState) {
 	]);
 }
 
-const privately = (
-	text: string | Text,
-): GameUpdate<RockPaperScissorsState> => ({
+const privately = (text: TextLike): GameUpdate<RockPaperScissorsState> => ({
 	response: reply(text, { visibility: "private" }),
 });
 
@@ -229,6 +251,7 @@ const isChoice = (name: string): name is Choice =>
 export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 	element<RockPaperScissorsState, string>({
 		kind: GAME_KINDS.rock_paper_scissors,
+		openedBy: GAME_OPENED_BY,
 		state: STATE,
 		encode: (name) => [name],
 		decode: ([name]) =>
@@ -243,9 +266,9 @@ export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 			ctx: Ctx,
 		): Promise<GameUpdate<RockPaperScissorsState>> {
 			const by = ctx.user.id;
+			const r = ctx.t.games.rockPaperScissors;
 			const game = stageOf(state);
-			if (game.stage === "canceled")
-				return privately("This game was canceled.");
+			if (game.stage === "canceled") return canceledGame(ctx.t);
 			if (game.stage === "over") {
 				if (name === "rematch" && !game.rematchPosted)
 					return await rematch(ctx, {
@@ -254,11 +277,10 @@ export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 						players: [game.p1.id, game.p2.id],
 						pressed: { ...state, rematch: true },
 					});
-				return privately("This game is over.");
+				return privately(ctx.t.games.shared.over);
 			}
 			if (name === "end") {
-				if (game.stage === "playing")
-					return privately("Someone already joined this game.");
+				if (game.stage === "playing") return privately(r.alreadyJoined);
 				const seat = {
 					host: game.p1.id,
 					...(game.invited !== undefined && {
@@ -266,7 +288,7 @@ export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 					}),
 				};
 				if (by !== seat.host && by !== seat.invited)
-					return privately(whoCanCancel(seat));
+					return privately(whoCanCancel(ctx.t, seat));
 				return {
 					state: rockPaperScissorsLobby.canceled(
 						{ host: game.p1.id },
@@ -281,7 +303,7 @@ export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 			if (me) {
 				if (me.choice)
 					return privately(
-						markup`You already picked ${me.choice}. Picks can't be changed.`,
+						r.alreadyPicked(r.choices[me.choice].name),
 					);
 				// the stored player who pressed: their pick is all that changes
 				const mine = state.p1.id === by ? "p1" : "p2";
@@ -290,10 +312,13 @@ export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 				};
 			}
 			if (game.stage === "playing")
-				return privately("There are already two players in this game.");
+				return notInGame(ctx.t, [game.p1.id, game.p2.id]);
 			if (game.invited !== undefined && by !== game.invited)
 				return privately(
-					markup`${who(game.p1.id)} challenged ${who(game.invited)}, so only they can join.`,
+					ctx.t.games.lobby.onlyInvitedJoins(
+						who(game.p1.id),
+						who(game.invited),
+					),
 				);
 			return { state: { ...state, p2: { id: by, choice: name } } };
 		},

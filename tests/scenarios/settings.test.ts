@@ -136,7 +136,7 @@ describe("settings", () => {
 			expect(
 				await cmd(s, s.member, `ip!set managebotrole <@&${role.id}>`),
 			).toMatchInlineSnapshot(
-				`"<@<user:member>>, I don't have a bot manager role anymore. Changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."`,
+				`"<@<user:member>>, \`ip!set managebotrole\` isn't a command anymore. There's no bot manager role: changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."`,
 			);
 			expect(await column(s.guild.id, "manage_bot_role")).toBeFalsy();
 		});
@@ -186,8 +186,8 @@ describe("settings", () => {
 		});
 
 		// a member's missing permission and the owner's missing argument
-		const memberError = "ip!emoji restrict";
-		const ownerError = "ip!emoji inspect";
+		const memberError = "ip!purge 4";
+		const ownerError = "ip!emoji";
 
 		it("errors to everyone (the default)", async () => {
 			const s = setup();
@@ -267,7 +267,7 @@ describe("settings", () => {
 				[
 				  "<@<user:member>>, \`set prefix\` has a new home. Open </settings:<id>>, then **General**.",
 				  "<@<user:member>>, \`prefix\` has a new home. Open </settings:<id>>, then **General**.",
-				  "<@<user:member>>, I don't have a bot manager role anymore. Changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.",
+				  "<@<user:member>>, \`set managebotrole\` isn't a command anymore. There's no bot manager role: changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.",
 				  "<@<user:member>>, \`set showerrors\` has a new home. Open </settings:<id>>, then **General**.",
 				  "<@<user:member>>, \`set showunknowncommand\` has a new home. Open </settings:<id>>, then **General**.",
 				  "<@<user:member>>, \`fun\` has a new home. Open </settings:<id>>, then **General**.",

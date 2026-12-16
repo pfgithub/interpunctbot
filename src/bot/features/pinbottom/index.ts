@@ -14,3 +14,4 @@ export const pinbottom: Feature = {
 	events: { message: { run: repostAfterMessage } },
 	setupCounts: [pinbottomSetup],
 };
+export { en as stringsEn } from "./strings.en";

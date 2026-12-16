@@ -3,13 +3,15 @@
 
 import { discordErrorCode } from "../../../lib/discord-errors";
 import {
+	emojiText,
 	canManageRole,
-	emoji,
 	fail,
-	raw,
+	mention,
 	reply,
 	route,
+	Text,
 	update,
+	type Catalog,
 	type GuildCtx,
 } from "../../framework";
 import {
@@ -18,6 +20,9 @@ import {
 	type RoleId,
 	type UserId,
 } from "../../../lib/snowflake";
+
+/** A role's mention, which pings nobody. */
+const roleMention = (role: string): Text => mention({ role, ping: false });
 
 function parseGrantRole([role, sender, ...rest]: string[]):
 	{ role: RoleId; sender: UserId | undefined } | undefined {
@@ -47,15 +52,13 @@ export const grantRole = route({
 	async handle(ctx, { role, sender }) {
 		const guildId = ctx.guild.id;
 		const adding = !ctx.user.roles.includes(role);
-		const answer = (text: string) =>
-			reply(raw(text), { visibility: "private" });
+		const b = ctx.t.panels.buttons;
+		const answer = (text: Text) => reply(text, { visibility: "private" });
 		const failed = answer(
-			emoji("error") +
-				" There was an error " +
-				(adding ? "giving you" : "removing") +
-				" the role <@&" +
-				role +
-				">",
+			(adding ? b.errorGiving : b.errorRemoving)(
+				emojiText("error"),
+				roleMention(role),
+			),
 		);
 		// a role of this server only, never @everyone
 		if (role === everyoneRole(guildId) || !ctx.guilds.role(guildId, role))
@@ -74,9 +77,7 @@ export const grantRole = route({
 		}
 		// says what the member has now, and how to undo it
 		return answer(
-			adding
-				? `You have <@&${role}> now. Press the button again to take it off.`
-				: `Took <@&${role}> off. Press the button again to get it back.`,
+			adding ? b.gave(roleMention(role)) : b.tookOff(roleMention(role)),
 		);
 	},
 });
@@ -89,15 +90,16 @@ async function senderRefusal(
 	ctx: GuildCtx,
 	role: RoleId,
 	sender: UserId,
-): Promise<string | undefined> {
-	const cant = `${emoji("error")} This button can't give <@&${role}> any more:`;
+): Promise<Text | undefined> {
+	const b = ctx.t.panels.buttons;
+	const icon = emojiText("error");
 	const member = await ctx.discord.member(ctx.guild.id, sender);
-	if (!member) return `${cant} the member who posted it has left the server.`;
+	if (!member) return b.senderLeft(icon, roleMention(role));
 	const asSender = { ...ctx, user: { id: sender, roles: member.roles } };
 	if (canManageRole(asSender, role, "runner") !== true)
-		return `${cant} the member who posted it can no longer give that role.`;
+		return b.senderCant(icon, roleMention(role));
 	if (canManageRole(ctx, role, "bot") !== true)
-		return `${emoji("error")} I can't give <@&${role}>: I need Manage Roles, and my highest role must be above it.`;
+		return b.botCant(icon, roleMention(role));
 	return undefined;
 }
 
@@ -105,16 +107,13 @@ async function senderRefusal(
 const ROLE_PROBLEMS = ["missing", "runner", "bot"] as const;
 export type RoleProblem = (typeof ROLE_PROBLEMS)[number];
 
-/** `role`: how to show the role, `<@&id>` (and its name when known) */
-export function roleProblemText(problem: RoleProblem, role: string): string {
-	switch (problem) {
-		case "missing":
-			return `Role ${role} does not exist on this server.`;
-		case "runner":
-			return `You do not have permission to give people ${role}. You must have permission to Manage Roles and your highest role must be higher than the role you are trying to give.`;
-		case "bot":
-			return `I do not have permission to give people ${role}. I must have permission to Manage Roles and my highest role must be higher than the role I am trying to give.`;
-	}
+/** `role`: how to show the role, its mention (and its name when known) */
+export function roleProblemText(
+	t: Catalog,
+	problem: RoleProblem,
+	role: Text,
+): Text {
+	return t.panels.buttons[problem](role);
 }
 
 /**
@@ -134,13 +133,11 @@ export const roleError = route({
 		if (rest.length || !problem || !isSnowflake(role)) return undefined;
 		return { problem, role };
 	},
-	handle: (_ctx, known) =>
+	handle: (ctx, known) =>
 		fail(
-			raw(
-				known.problem
-					? roleProblemText(known.problem, `<@&${known.role}>`)
-					: "This button can't give its role here: the role doesn't exist, or you or I can't give it.",
-			),
+			known.problem
+				? roleProblemText(ctx.t, known.problem, roleMention(known.role))
+				: ctx.t.panels.buttons.cantGiveHere,
 		),
 });
 
@@ -148,7 +145,7 @@ export const roleError = route({
 export const unsupported = route({
 	prefix: "UNSUPPORTED",
 	parse: () => ({}),
-	handle: () => fail("This button doesn't do anything yet."),
+	handle: (ctx) => fail(ctx.t.panels.buttons.unsupported),
 });
 
 /**
@@ -158,6 +155,5 @@ export const unsupported = route({
 export const expiredConfirm = route({
 	prefix: "CONFIRM",
 	parse: () => ({}),
-	handle: () =>
-		update({ text: raw("This confirmation is no longer valid"), rows: [] }),
+	handle: (ctx) => update({ text: ctx.t.panels.buttons.expired, rows: [] }),
 });

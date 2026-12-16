@@ -103,9 +103,26 @@ export function buildWorld(s: Session): void {
 		...channels.filter((c) => c.type !== "category"),
 	];
 	for (const c of ordered) addChannel(s, c);
+	if (w.systemChannel) g.systemChannelId = s.channel(w.systemChannel).id;
 	for (const e of w.emojis ?? []) s.emojis.set(e, d.addEmoji(g, e));
+	for (const [url, body] of Object.entries(w.external ?? {}))
+		d.external.set(
+			url,
+			typeof body === "string"
+				? { status: 200, contentType: "text/plain", body }
+				: {
+						status: 200,
+						contentType: "application/json",
+						body: JSON.stringify(body),
+					},
+		);
 	for (const m of w.messages ?? [])
-		d.existingMessage(s.channel(m.in), s.user(m.from), s.expand(m.content));
+		d.existingMessage(
+			s.channel(m.in),
+			m.from === "@bot" ? d.botUser : s.user(m.from),
+			s.expand(m.content),
+			m.components ? { components: m.components } : {},
+		);
 	s.current = {
 		as: users.find((u) => !u.owner)?.name ?? ownerSpec.name,
 		in: channels.find((c) => c.type !== "category")?.name ?? "",

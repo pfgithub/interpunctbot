@@ -1,15 +1,25 @@
-// minesweeper: a board of spoiler tags, the top-left corner uncovered. Options in any
-// order: a difficulty, a mine percentage, a size (at most 25x25), a theme, flag, group.
+// minesweeper and /minesweeper: a board of spoiler tags in a box, the top-left corner
+// uncovered. Options in any order: a difficulty, a mine percentage, a size (at most 25x25),
+// a theme, flag, group. The slash form suggests them as you type, so a phone needs no
+// typing. A board too long for one message is refused with a size that fits.
 
 import { keysOf } from "../../../lib/safekeys";
 import {
 	arg,
 	command,
+	container,
+	fail,
+	layout,
 	noAnswer,
-	raw,
+	reply,
+	textBlock,
+	userMarkdown,
 	usageFail,
+	type Choice,
 	type Command,
 	funOn,
+	MAX_AUTOCOMPLETE_CHOICES,
+	MAX_LAYOUT_TEXT,
 } from "../../framework";
 import {
 	createMinesweeperBoard,
@@ -30,6 +40,8 @@ const DIFFICULTIES = {
 type Difficulty = keyof typeof DIFFICULTIES;
 const DIFFICULTY_NAMES = keysOf(DIFFICULTIES);
 const THEME_NAMES = keysOf(THEMES);
+/** The sizes the slash form suggests. */
+const SUGGESTED_SIZES = ["6x6", "8x8", "10x10", "13x15", "16x16"];
 /** The largest board side. */
 const MAX_SIDE = 25;
 /** The board without a size (or with a side of 0): 13 wide, 15 high, medium. */
@@ -90,46 +102,98 @@ function parseOptions(words: string): Options | { unknown: string } {
 	};
 }
 
+/** The words the slash option suggests, by kind: a board takes one of each. */
+const SUGGESTIONS: readonly (readonly string[])[] = [
+	DIFFICULTY_NAMES,
+	SUGGESTED_SIZES,
+	THEME_NAMES,
+	["flag"],
+	["group"],
+];
+
+/**
+ * Suggestions while the slash option is typed: what's typed so far, then each option that
+ * could come next (one of each kind), the last word completed if it's half typed.
+ */
+function suggest(typed: string): Choice[] {
+	const words = typed.trim() ? typed.trim().split(/\s+/) : [];
+	const halfTyped = typed && !/\s$/.test(typed) ? (words.pop() ?? "") : "";
+	const given = new Set(words);
+	const next = SUGGESTIONS.filter(
+		(kind) => !kind.some((w) => given.has(w)),
+	).flatMap((kind) =>
+		kind.filter((w) => w.startsWith(halfTyped.toLowerCase())),
+	);
+	const asTyped =
+		typed.trim() && "unknown" in parseOptions(typed.trim())
+			? []
+			: [typed.trim()];
+	return [
+		...new Set([
+			...asTyped.filter((t) => t),
+			...next.map((w) => [...words, w].join(" ")),
+		]),
+	]
+		.slice(0, MAX_AUTOCOMPLETE_CHOICES)
+		.map((value) => ({ name: value, value }));
+}
+
 export const minesweeper: Command = command({
 	name: "minesweeper",
-	slash: false,
 	docs: {
 		args: { options: { optional: true } },
 		path: "/help/fun/minesweeper",
-		description: "Post a minesweeper board made of spoiler tags.",
-		extendedDescription: `Open spoilers to uncover squares; the top-left corner is uncovered for you. By default the board is 13×15, medium, with emoji. Add any of:
-- a difficulty: easy, medium, hard, veryhard, epic or ultra
-- a mine percentage, like 20%
-- a size, like 10x10 (at most 25x25)
-- a theme: emojis, numbers or customemojis
-- flag or group
-
-Big boards can be too long for one message and fail.`,
-		examples: ["minesweeper 3x3 0%"],
+		description: (t) => t.fun.minesweeper.description,
+		extendedDescription: (t) => t.fun.minesweeper.extendedDescription,
+		examples: (t) => t.fun.minesweeper.examples,
 	},
 	args: {
-		options: arg.words({
-			description:
-				"Any of: a difficulty, a mine percentage like 20%, a size like 10x10, a theme, flag, group",
-		}),
+		options: arg.optional(
+			arg.words({
+				description: (t) => t.fun.minesweeper.options,
+				autocomplete: suggest,
+			}),
+		),
 	},
 	requires: funOn,
-	async run(ctx, { options }) {
-		const o = parseOptions(options);
+	async run(ctx, { options = "" }) {
+		const t = ctx.t.fun.minesweeper;
+		const o = parseOptions(options.trim());
 		if ("unknown" in o)
 			return await usageFail(
 				ctx,
 				minesweeper,
-				`I don't know the option ${o.unknown}. Options: a difficulty (${DIFFICULTY_NAMES.join(", ")}), a mine percentage like 20%, a size like 10x10, a theme (${THEME_NAMES.join(", ")}), flag, group.`,
+				t.unknownOption(o.unknown, DIFFICULTY_NAMES, THEME_NAMES),
 			);
 		const board = createMinesweeperBoard(o, () => ctx.random());
-		const summary =
-			`**${o.width}**x**${o.height}** | theme: **${o.theme}** | difficulty: **${o.difficulty}** (${Math.round(o.mineShare * 100)}%) | ${board.mines} mines ` +
-			(o.flag ? "flag " : "") +
-			(o.group ? "group" : "");
-		const lines = [...board.text.split("\n").map((l) => `> ${l}`), summary];
-		// a big board is longer than a message can be, and fails
-		await ctx.discord.send(ctx.channelId, { text: raw(lines.join("\n")) });
+		const percent = Math.round(o.mineShare * 100);
+		const kind =
+			o.difficulty === "custom"
+				? t.custom(percent)
+				: t.named(t.difficulties[o.difficulty], percent);
+		// flag and group are the options' names, as typed
+		const extras = [
+			...(o.theme === "emojis" ? [] : [t.theme(o.theme)]),
+			...(o.flag ? ["flag"] : []),
+			...(o.group ? ["group"] : []),
+		];
+		const heading = t.heading(o.width, o.height, kind, board.mines, extras);
+		const length = heading.markdown.length + board.text.length;
+		if (length > MAX_LAYOUT_TEXT) {
+			// the squares that fit, as a square board
+			const squares =
+				(o.width * o.height * MAX_LAYOUT_TEXT * 0.95) / length;
+			const side = Math.max(Math.floor(Math.sqrt(squares)), 1);
+			return fail(t.tooBig(side));
+		}
+		const view = layout([
+			textBlock(heading),
+			// the board: spoilers around emojis or digits, no words
+			container({}, [textBlock(userMarkdown(board.text))]),
+		]);
+		if (ctx.surface !== "text") return reply(view);
+		// a text command's board is posted on its own, without the reply's mention
+		await ctx.discord.send(ctx.channelId, view);
 		return noAnswer;
 	},
 });

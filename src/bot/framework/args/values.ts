@@ -1,8 +1,13 @@
 // Arguments that are plain values typed as words: a word, a name, the rest of the message,
 // one of a few words, a number, a duration.
 
+import { fixedText, localize, type LocalizedPlain } from "../i18n";
 import * as d from "discord-api-types/v10";
-import { durationFromSlash, durationFromText } from "../duration";
+import {
+	durationFromSlash,
+	durationFromText,
+	type DurationError,
+} from "../duration";
 import { escapeNoPings } from "../markup";
 import { keysOf } from "../../../lib/safekeys";
 import {
@@ -13,12 +18,13 @@ import {
 	stringOption,
 	WORD,
 	type Arg,
+	type ArgDescription,
 	type Autocomplete,
 } from "./core";
 
 /** One word (the whole option value on slash). */
 export function word(opts: {
-	description: string;
+	description: ArgDescription;
 	/** suggestions while the slash option is typed (e.g. a rule id from the database) */
 	autocomplete?: Autocomplete;
 }): Arg<string> {
@@ -26,8 +32,8 @@ export function word(opts: {
 		kind: "word",
 		description: opts.description,
 		inGuild: false,
-		option: () => ({
-			...stringOption(opts.description)(),
+		option: (t) => ({
+			...stringOption(opts.description)(t),
 			autocomplete: opts.autocomplete !== undefined,
 		}),
 		autocomplete: opts.autocomplete,
@@ -41,43 +47,9 @@ export function word(opts: {
 	};
 }
 
-/**
- * A name that may have spaces: text in backticks (`` `my command` ``), or else one word.
- * The backticks count only when text follows them on the same line, and
- * text in them that markdown would change is refused. On slash, the option as typed.
- */
-export function backtick(opts: { description: string }): Arg<string> {
-	return {
-		kind: "backtick",
-		description: opts.description,
-		inGuild: false,
-		option: stringOption(opts.description),
-		fromSlash(value) {
-			const v = slashString(value);
-			return v?.trim() ? v : notFound("backtick");
-		},
-		fromText(text) {
-			if (!text.trim()) return notFound("backtick");
-			const quoted = firstAndRest(/^`(.+?)`(.+)$/, text);
-			if (!quoted) {
-				const match = firstAndRest(WORD, text);
-				return match
-					? { value: match[0], rest: match[1] }
-					: notFound("backtick");
-			}
-			const [inside, rest] = quoted;
-			if (escapeNoPings(inside) !== inside)
-				return new ArgError("markdown in the backticks", {
-					page: "/arg/backtick/unsafe",
-				});
-			return { value: inside.trim(), rest: rest.trim() };
-		},
-	};
-}
-
 /** The rest of the message: must be the last argument. */
 export function words(opts: {
-	description: string;
+	description: ArgDescription;
 	/** suggestions while the slash option is typed */
 	autocomplete?: Autocomplete;
 }): Arg<string> {
@@ -86,8 +58,8 @@ export function words(opts: {
 		takesRest: true,
 		description: opts.description,
 		inGuild: false,
-		option: () => ({
-			...stringOption(opts.description)(),
+		option: (t) => ({
+			...stringOption(opts.description)(t),
 			autocomplete: opts.autocomplete !== undefined,
 		}),
 		autocomplete: opts.autocomplete,
@@ -102,29 +74,34 @@ export function words(opts: {
  * is `<`, then `10m`).
  */
 export function oneOf<T extends string>(opts: {
-	description: string;
-	values: { readonly [value in T]: string };
+	description: ArgDescription;
+	values: { readonly [value in T]: LocalizedPlain };
 	noSpace?: true;
 }): Arg<T> {
 	const values = keysOf(opts.values);
 	const find = (typed: string) =>
 		values.find((v) => v.toLowerCase() === typed.toLowerCase());
 	const expected = (got?: string) =>
-		new ArgError("expected " + values.join(" | "), {
+		new ArgError((t) => t.framework.args.expected(values.join(" | ")), {
 			page: "/arg/enum/not-found",
-			details:
-				"Expected " +
-				values.map(escapeNoPings).join(" | ") +
-				(got === undefined ? "" : ", got " + escapeNoPings(got)),
+			details: (t) => {
+				const listed = values.map(escapeNoPings).join(" | ");
+				return got === undefined
+					? t.framework.args.expectedOneOf(listed)
+					: t.framework.args.expectedOneOfGot(
+							listed,
+							escapeNoPings(got),
+						);
+			},
 		});
 	return {
 		kind: "enum",
 		description: opts.description,
 		inGuild: false,
-		option: () => ({
-			...stringOption(opts.description)(),
+		option: (t) => ({
+			...stringOption(opts.description)(t),
 			choices: values.map((value) => ({
-				name: opts.values[value],
+				name: localize(opts.values[value], t),
 				value,
 			})),
 		}),
@@ -156,18 +133,18 @@ export function oneOf<T extends string>(opts: {
  * reads any number, so the command can say what's wrong with it.
  */
 export function number(opts: {
-	description: string;
+	description: ArgDescription;
 	integer?: true;
 }): Arg<number> {
 	return {
 		kind: "number",
 		description: opts.description,
 		inGuild: false,
-		option: () => ({
+		option: (t) => ({
 			type: opts.integer
 				? d.ApplicationCommandOptionType.Integer
 				: d.ApplicationCommandOptionType.Number,
-			description: opts.description,
+			description: localize(opts.description, t),
 			required: true,
 		}),
 		fromSlash: (value) =>
@@ -181,11 +158,18 @@ export function number(opts: {
 }
 
 /**
+ * A duration that doesn't parse: its error page explains it (the error's name is its short
+ * reason, shown only if that page were missing).
+ */
+const durationError = (error: DurationError) =>
+	new ArgError(fixedText(error), { page: "/arg/duration/" + error });
+
+/**
  * A duration in milliseconds ("1h 30min"); suggests completions on slash unless
  * `autocomplete: false` (a slash option registered without them).
  */
 export function duration(opts: {
-	description: string;
+	description: ArgDescription;
 	autocomplete?: false;
 }): Arg<number> {
 	const suggest = opts.autocomplete !== false;
@@ -193,24 +177,19 @@ export function duration(opts: {
 		kind: "duration",
 		description: opts.description,
 		inGuild: false,
-		option: () => ({
+		option: (t) => ({
 			type: d.ApplicationCommandOptionType.String,
-			description: opts.description,
+			description: localize(opts.description, t),
 			required: true,
 			autocomplete: suggest,
 		}),
 		fromSlash(value) {
 			const r = durationFromSlash(slashString(value) ?? "");
-			return "ms" in r
-				? r.ms
-				: new ArgError(r.error, { page: "/arg/duration/" + r.error });
+			return "ms" in r ? r.ms : durationError(r.error);
 		},
 		fromText(text) {
 			const r = durationFromText(text);
-			if ("error" in r)
-				return new ArgError(r.error, {
-					page: "/arg/duration/" + r.error,
-				});
+			if ("error" in r) return durationError(r.error);
 			return { value: r.ms, rest: r.rest };
 		},
 		autocomplete: suggest

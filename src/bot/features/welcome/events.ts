@@ -1,12 +1,19 @@
 // Posting the welcome message when someone joins and the goodbye message when someone
-// leaves (or is kicked or banned). A message that can't be posted (its channel is gone or
-// isn't a text channel, or the server has no system channel for one posted there) is
-// skipped quietly.
+// leaves (or is kicked or banned). The message is the server's own: nothing is added to it.
+//
+// A message that can't be posted (its channel is gone or isn't a text channel, I can't see
+// it or send messages there, or Discord refuses) isn't tried again: the member is counted
+// as missed, and the panel's card and /settings say so, with what to fix, until a message
+// is posted again or the setting is saved. Nothing is posted elsewhere about it and it's
+// no error report: the server changed something, and only its admins can fix it. A message
+// posted in the server's system channel when the server has none is off, as the panel shows.
 
-import { ChannelType } from "discord-api-types/v10";
+import { RESTJSONErrorCodes } from "discord-api-types/v10";
 import {
+	userMarkdown,
 	type MemberAddPayload,
 	type MemberRemovePayload,
+	cantPostIn,
 	designLayout,
 	fillMember,
 	memberValues,
@@ -16,7 +23,13 @@ import {
 	type GuildLookup,
 } from "../../framework";
 import { mentionsIn, withUsers } from "../../../lib/allowed-mentions";
-import { loadMemberMessage, type MemberMessage, type Which } from "./storage";
+import {
+	loadMemberMessage,
+	noteMissed,
+	type MemberMessage,
+	type Which,
+} from "./storage";
+import { discordErrorCode } from "../../../lib/discord-errors";
 import { shownName } from "../../../lib/shown-name";
 import type { ChannelId, GuildId } from "../../../lib/snowflake";
 
@@ -31,6 +44,13 @@ export function channelOf(
 		: m.channel;
 }
 
+/** Discord's refusals that mean the server took the channel or my permissions away. */
+const REFUSED: ReadonlySet<number> = new Set([
+	RESTJSONErrorCodes.UnknownChannel,
+	RESTJSONErrorCodes.MissingAccess,
+	RESTJSONErrorCodes.MissingPermissions,
+]);
+
 async function post(
 	ctx: BackgroundCtx,
 	which: Which,
@@ -40,12 +60,12 @@ async function post(
 	const saved = await loadMemberMessage(ctx.guild.id, which);
 	const channelId = saved && channelOf(saved, ctx.guilds, ctx.guild.id);
 	if (!saved?.message || !channelId) return;
-	const channel = ctx.guilds.channel(channelId);
-	if (
-		channel?.guildId !== ctx.guild.id ||
-		channel.type !== ChannelType.GuildText
-	)
-		return;
+	const missed = async (outcome: "missed" | "refused") => {
+		await noteMissed(ctx.guild.id, which, ctx.now(), outcome);
+		ctx.count("member_message", `${which}_missed`);
+	};
+	// checked from guild state first: no call Discord would refuse
+	if (cantPostIn(ctx, channelId)) return await missed("missed");
 	const fill = (text: string) =>
 		fillMember(text, memberValues({ id: userId, name }));
 	// what the setter could ping, decided when it was set (older settings: the text had
@@ -57,12 +77,28 @@ async function post(
 	);
 	// a fancy message from the website, if it still reads; else the plain text
 	const design = storedDesign(saved.design);
-	await ctx.discord.send(
-		channelId,
-		design
-			? designLayout(design, (t) => textWithMentions(fill(t), pings))
-			: { text: textWithMentions(fill(saved.message), pings) },
-	);
+	try {
+		await ctx.discord.send(
+			channelId,
+			design
+				? designLayout(design, (t) =>
+						textWithMentions(userMarkdown(fill(t)), pings),
+					)
+				: {
+						text: textWithMentions(
+							userMarkdown(fill(saved.message)),
+							pings,
+						),
+					},
+		);
+	} catch (e) {
+		const code = discordErrorCode(e);
+		if (code !== undefined && REFUSED.has(code))
+			return await missed("refused");
+		throw e;
+	}
+	if (saved.missed)
+		await noteMissed(ctx.guild.id, which, ctx.now(), "posted");
 	ctx.count("member_message", which);
 }
 

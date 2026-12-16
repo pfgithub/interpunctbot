@@ -13,6 +13,7 @@ import {
 } from "../../../../src/bot/framework/docs/command-docs";
 import { reply } from "../../../../src/bot/framework/response";
 import { fakeDocs, testCtx } from "../../helpers/test-ctx";
+import { en } from "../../../../src/bot/catalogs";
 
 const docs = fakeDocs({
 	page: (path: string) =>
@@ -103,17 +104,20 @@ describe("hidden pages", () => {
 	};
 
 	it("a hidden command's help page says so", () => {
-		expect(commandPage(removed)?.docs.hidden).toBe(true);
+		expect(commandPage(removed, en)?.docs.hidden).toBe(true);
 		expect(
-			commandPage({
-				...removed,
-				docs: { ...removed.docs, hidden: undefined },
-			})?.docs.hidden,
+			commandPage(
+				{
+					...removed,
+					docs: { ...removed.docs, hidden: undefined },
+				},
+				en,
+			)?.docs.hidden,
 		).toBeUndefined();
 	});
 
 	it("a usage error doesn't link a hidden page (it isn't on the website)", () => {
-		const text = usageErrorText(removed, undefined, hiddenDocs, {
+		const text = usageErrorText(removed, undefined, hiddenDocs, en, {
 			slash: false,
 			prefix: "ip!",
 		});
@@ -157,6 +161,7 @@ describe("usage errors", () => {
 				"message not found",
 			),
 			voteDocs,
+			en,
 			{ slash: false, prefix: "ip!" },
 		);
 		expect(text).toBe(

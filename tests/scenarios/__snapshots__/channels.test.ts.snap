@@ -65,27 +65,20 @@ exports[`channel management > registers /purge, /slowmode and /spoiler with thes
     0,
   ],
   "default_member_permissions": "16",
-  "description": "Change a channel's slowmode.",
+  "description": "Set the slowmode of this channel or another to any time up to 6 hours, like 5s or 45m.",
   "name": "slowmode",
   "options": [
     {
-      "description": "Set a channel's slowmode to any time up to 6 hours, like 5s or 45m.",
-      "name": "set",
-      "options": [
-        {
-          "description": "The text channel to set slowmode in",
-          "name": "channel",
-          "required": true,
-          "type": 7,
-        },
-        {
-          "description": "How long members wait between messages, like 5s or 45m, up to 6h (0s turns it off)",
-          "name": "duration",
-          "required": true,
-          "type": 3,
-        },
-      ],
-      "type": 1,
+      "autocomplete": true,
+      "description": "How long members wait between messages, like 5s or 45m, up to 6h (0s turns it off)",
+      "name": "duration",
+      "required": true,
+      "type": 3,
+    },
+    {
+      "description": "The text channel to set slowmode in (leave empty for this one)",
+      "name": "channel",
+      "type": 7,
     },
   ],
   "type": 1,
@@ -103,6 +96,11 @@ exports[`channel management > registers /purge, /slowmode and /spoiler with thes
       "required": true,
       "type": 11,
     },
+    {
+      "description": "Text to post hidden with the file",
+      "name": "text",
+      "type": 3,
+    },
   ],
   "type": 1,
 }
@@ -110,43 +108,61 @@ exports[`channel management > registers /purge, /slowmode and /spoiler with thes
 
 exports[`channel management > removed and renamed commands > each notice > ip!channels spacing dash 1`] = `
 [
-  "<@<user:member>>, <:error:0> The command \`ip!channels spacing\` has been removed as part of inter·punct bot version 3.0.
+  "<@<user:member>>, \`ip!channels spacing\` isn't a command anymore. Discord doesn't let bots put spaces in channel names.",
+]
+`;
 
-Discord no longer lets bots put spaces in channel names.
-> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+exports[`channel management > removed and renamed commands > each notice > ip!help2 1`] = `
+[
+  "<@<user:member>>, \`ip!help2\` has a new home. Use \`ip!inertmenu\`.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > each notice > ip!listroles 1`] = `
 [
-  "<@<user:member>>, <:error:0> The command \`ip!listRoles\` has been removed as part of inter·punct bot version 3.0.
-
-To see a role's ID, turn on Developer Mode in Discord's settings (Advanced), then right-click the role in Server Settings → Roles and choose Copy Role ID.
-> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+  "<@<user:member>>, \`ip!listRoles\` isn't a command anymore. To see a role's ID, turn on Developer Mode in Discord's settings (Advanced), then right-click the role in Server Settings → Roles and choose Copy Role ID.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings autospacechannels 1`] = `
 [
-  "<@<user:member>>, <:error:0> The command \`ip!settings autospaceChannels\` has been removed as part of inter·punct bot version 3.0.
+  "<@<user:member>>, \`ip!settings autospaceChannels\` isn't a command anymore. Discord doesn't let bots put spaces in channel names.",
+]
+`;
 
-Discord no longer lets bots put spaces in channel names.
-> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+exports[`channel management > removed and renamed commands > each notice > ip!settings discmoji 1`] = `
+[
+  "<@<user:member>>, \`ip!settings discmoji\` has a new home. Use </emoji:<id>> to choose who can use an emoji.",
+]
+`;
+
+exports[`channel management > removed and renamed commands > each notice > ip!settings events 1`] = `
+[
+  "<@<user:member>>, \`ip!settings events\` has a new home. Use </msgs setup:<id>>.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings listroles 1`] = `
 [
-  "<@<user:member>>, <:error:0> The command \`ip!settings listroles\` has been removed as part of inter·punct bot version 3.0.
-
-To see a role's ID, turn on Developer Mode in Discord's settings (Advanced), then right-click the role in Server Settings → Roles and choose Copy Role ID.
-> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+  "<@<user:member>>, \`ip!settings listroles\` isn't a command anymore. To see a role's ID, turn on Developer Mode in Discord's settings (Advanced), then right-click the role in Server Settings → Roles and choose Copy Role ID.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings lists 1`] = `
 [
-  "<@<user:member>>, <:error:0> \`ip!settings lists\` has been renamed to \`ip!lists [add/edit/remove]\` as part of Interpunct Bot 3.0. See </help:<id>> for more information. Join the support server in \`ip!about\` if you have any issues.",
+  "<@<user:member>>, \`ip!settings lists\` has a new home. Use </command:<id>>, then **Add a quote list**, to make a quote list.",
+]
+`;
+
+exports[`channel management > removed and renamed commands > each notice > ip!settings namescreening 1`] = `
+[
+  "<@<user:member>>, \`ip!settings nameScreening\` has a new home. Use </autoban:<id>>.",
+]
+`;
+
+exports[`channel management > removed and renamed commands > each notice > ip!settings permreplacements 1`] = `
+[
+  "<@<user:member>>, \`ip!settings permreplacements\` isn't a command anymore. It was never finished.",
 ]
 `;
 
@@ -156,27 +172,39 @@ exports[`channel management > removed and renamed commands > each notice > ip!se
 ]
 `;
 
+exports[`channel management > removed and renamed commands > each notice > ip!settings rankmoji 1`] = `
+[
+  "<@<user:member>>, \`ip!settings rankmoji\` has a new home. Use </quickrank:<id>>, then **Edit** on a rank, to set its emoji.",
+]
+`;
+
 exports[`channel management > removed and renamed commands > each notice > ip!settings speedrun 1`] = `
 [
-  "<@<user:member>>, <:error:0> \`ip!settings speedrun\` has been renamed to \`ip!speedrun set\` as part of Interpunct Bot 3.0. See </help:<id>> for more information. Join the support server in \`ip!about\` if you have any issues.",
+  "<@<user:member>>, \`ip!settings speedrun\` has a new home. Use </speedrun:<id>>, then **Choose a game**.",
+]
+`;
+
+exports[`channel management > removed and renamed commands > each notice > ip!spyfall 1`] = `
+[
+  "<@<user:member>>, \`ip!spyfall\` isn't a command anymore. Use </play:<id>> for the games I have.",
+]
+`;
+
+exports[`channel management > removed and renamed commands > each notice > ip!vote should we? 1`] = `
+[
+  "<@<user:member>>, \`ip!vote\` isn't a command anymore. Discord has polls of its own: press the + next to the message box, then Create Poll.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > help pages > ip!help channels spacing 1`] = `
 [
-  "<@<user:member>>, <:error:0> The command \`ip!channels spacing\` has been removed as part of inter·punct bot version 3.0.
-
-Discord no longer lets bots put spaces in channel names.
-> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+  "<@<user:member>>, \`ip!channels spacing\` isn't a command anymore. Discord doesn't let bots put spaces in channel names.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > help pages > ip!help listroles 1`] = `
 [
-  "<@<user:member>>, <:error:0> The command \`ip!listRoles\` has been removed as part of inter·punct bot version 3.0.
-
-To see a role's ID, turn on Developer Mode in Discord's settings (Advanced), then right-click the role in Server Settings → Roles and choose Copy Role ID.
-> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+  "<@<user:member>>, \`ip!listRoles\` isn't a command anymore. To see a role's ID, turn on Developer Mode in Discord's settings (Advanced), then right-click the role in Server Settings → Roles and choose Copy Role ID.",
 ]
 `;
 
@@ -189,37 +217,52 @@ Permissions\\: inter·punct needs Manage Messages.
 
 Post an image or file as a spoiler.
 
-- With the slash command, pick the file\\: <@<user:bot>> posts it as a spoiler.
+- With the slash command, pick the file and add text if you like\\: <@<user:bot>> posts both as spoilers.
 - In the text form, attach one file to your command and add text if you like. <@<user:bot>> deletes your message and posts \\"@you sent a spoiler\\:\\" with your text and the file, both hidden as spoilers. It needs Manage Messages in the channel for this.
 
 **you**: ip!spoiler secret",
 ]
 `;
 
+exports[`channel management > send: more > the old names sendmsg and channels sendMany say where they went, and send nothing > ip!channels sendMany #other hi 1`] = `
+[
+  "<@<user:owner>>, \`ip!channels sendMany\` has a new home. Use </send:<id>>: it opens a form for the message and the channels.",
+]
+`;
+
+exports[`channel management > send: more > the old names sendmsg and channels sendMany say where they went, and send nothing > ip!sendmsg 1`] = `
+[
+  "<@<user:owner>>, \`ip!sendmsg\` has a new home. Use </send:<id>>: it opens a form for the message and the channels.",
+]
+`;
+
 exports[`channel management > slowmode: more > argument errors 1`] = `
 [
   "<@<user:owner>>, <:error:0> I need a length of time here, like 10s, 5m or 1h.
-Usage: \`ip!slowmode set <channel> <duration>\`
-For example: \`ip!slowmode set #other 45 minutes\`
-[Help: slowmode set](<https://interpunct.info/help/channels/slowmode/set>)",
+Usage: \`ip!slowmode <time> [channel]\`
+For example: \`ip!slowmode 45 minutes\`
+[Help: slowmode](<https://interpunct.info/help/channels/slowmode>)",
 ]
 `;
 
 exports[`channel management > slowmode: more > argument errors 2`] = `
 [
   "<@<user:owner>>, <:error:0> I need a length of time here, like 10s, 5m or 1h.
-Usage: \`ip!slowmode set <channel> <duration>\`
-For example: \`ip!slowmode set #other 45 minutes\`
-[Help: slowmode set](<https://interpunct.info/help/channels/slowmode/set>)",
+Usage: \`ip!slowmode <time> [channel]\`
+For example: \`ip!slowmode 45 minutes\`
+[Help: slowmode](<https://interpunct.info/help/channels/slowmode>)",
 ]
 `;
 
 exports[`channel management > slowmode: more > argument errors 3`] = `
 [
-  "<@<user:owner>>, <:error:0> I need a channel here. Type # and pick the channel, or use its ID.
-Usage: \`ip!slowmode set <channel> <duration>\`
-For example: \`ip!slowmode set #other 45 minutes\`
-[Help: slowmode set](<https://interpunct.info/help/channels/slowmode/set>)",
+  "<@<user:owner>>, <:success:0> Slowmode in <#<channel:general>> is 5 seconds now.",
+]
+`;
+
+exports[`channel management > slowmode: more > argument errors 4`] = `
+[
+  "<@<user:owner>>, \`ip!slowmode set\` has a new home. Use </slowmode:<id>> in the channel, with the time.",
 ]
 `;
 

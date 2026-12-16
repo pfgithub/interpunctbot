@@ -8,11 +8,12 @@
 import { RESTJSONErrorCodes } from "discord-api-types/v10";
 import { discordErrorCode } from "../../lib/discord-errors";
 import { Text, toText } from "./markup";
+import type { Catalog, TextLike } from "./i18n";
 import { emoji } from "./app-emojis";
 
 export class UserError extends Error {
 	readonly text: Text;
-	constructor(text: string | Text) {
+	constructor(text: TextLike) {
 		const t = toText(text);
 		super(t.markdown);
 		this.text = t;
@@ -45,11 +46,9 @@ export function createErrorCode(): string {
 	return Math.floor(Math.random() * 1e15).toString(36);
 }
 
-const SUPPORT = "[Support server](<https://interpunct.info/support>)";
-
 /** An error the bot didn't expect, on every surface, with the report's code. */
-export function internalErrorText(code: string): string {
-	return `Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: \`${code}\`. ${SUPPORT}`;
+export function internalErrorText(t: Catalog, code: string): Text {
+	return t.framework.errors.internal(code);
 }
 
 // Discord's codes for a refused call: Missing Access and Missing Permissions
@@ -64,17 +63,11 @@ export function refusedForPermission(e: unknown): boolean {
 	return code !== undefined && PERMISSION_CODES.has(code);
 }
 
-/**
- * After Discord refused a call for a missing permission (the requires check said yes, so
- * a channel's overwrites or the role order are the likely reason).
- */
-function missingPermissionsText(code: string): string {
-	return `Discord refused me a permission I needed for that. Check my role's permissions in this channel and the channel's own permissions, then try again. If it happens again, tell the support server this code: \`${code}\`. ${SUPPORT}`;
-}
-
 /** The text for an error that was thrown: a refused permission or anything else. */
-export function thrownErrorText(e: unknown, code: string): string {
+export function thrownErrorText(t: Catalog, e: unknown, code: string): Text {
+	// after Discord refused a call for a missing permission (the requires check said yes,
+	// so a channel's overwrites or the role order are the likely reason)
 	return refusedForPermission(e)
-		? missingPermissionsText(code)
-		: internalErrorText(code);
+		? t.framework.errors.missingPermissions(code)
+		: internalErrorText(t, code);
 }

@@ -10,7 +10,7 @@ import { discordErrorCode } from "../../lib/discord-errors";
 import { snowflakeTime } from "../../lib/snowflake";
 import { interactionErrorText } from "../framework/errors";
 import type { Responder } from "../framework/interactions/send";
-import { raw } from "../framework/markup";
+import { catalogFor } from "../catalogs";
 
 const log = logger("interactions");
 
@@ -104,6 +104,14 @@ export class InteractionResponder implements Responder {
 			return;
 		}
 		await this.sendAfterInitial(this.initial, value, files);
+	}
+
+	/** The presser's catalog, as the handler's ctx has it (context.ts createCtx). */
+	private catalog() {
+		const i = this.interaction;
+		return catalogFor(
+			("locale" in i ? i.locale : undefined) ?? i.guild_locale,
+		);
 	}
 
 	/** The interaction's webhook, for followups. */
@@ -274,7 +282,7 @@ export class InteractionResponder implements Responder {
 						params: webhook,
 						body: {
 							content: interactionErrorText(
-								raw("That took too long. Please try again."),
+								this.catalog().framework.errors.tooSlow,
 							).markdown,
 							flags: d.MessageFlags.Ephemeral,
 							allowed_mentions: { parse: [] },

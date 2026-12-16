@@ -12,10 +12,11 @@ import {
 	type Feature,
 	defer,
 	fail,
-	markup,
-	raw,
+	fixedText,
+	joinText,
 	reply,
 	type GuildCtx,
+	type Plain,
 } from "../../framework";
 import { nullProto, keysOf } from "../../../lib/safekeys";
 import { samplesRequire, type Topic } from "./topic";
@@ -43,27 +44,24 @@ const TOPICS = {
 	errors: errorsTopic,
 } satisfies { [name: string]: Topic };
 
-function names<T extends string>(all: readonly T[]): { [n in T]: string } {
-	const out = nullProto<{ [n in T]: string }>();
-	for (const n of all) out[n] = n;
+/** The topics' and errors' names as slash choices: the words typed, the same in every language. */
+function names<T extends string>(all: readonly T[]): { [n in T]: Plain } {
+	const out = nullProto<{ [n in T]: Plain }>();
+	for (const n of all) out[n] = fixedText(n);
 	return out;
 }
 
 async function list(ctx: GuildCtx) {
+	const t = ctx.t.styles.command;
 	const lines = await Promise.all(
-		Object.entries(TOPICS).map(
-			async ([name, t]) =>
-				markup`- ${await callOf(ctx, stylesCommand, { topic: name })}: ${t.summary}`,
-		),
-	);
-	return reply(
-		lines.reduce(
-			(all, l) => markup`${all}\n${l}`,
-			raw(
-				"**Message styles**: one sample of every kind of message I send, to compare with the demo. Send one of these to post its samples here:",
+		Object.entries(TOPICS).map(async ([name, topic]) =>
+			t.listLine(
+				await callOf(ctx, stylesCommand, { topic: name }),
+				topic.summary(ctx.t),
 			),
 		),
 	);
+	return reply(joinText([t.listHeading, ...lines], "\n"));
 }
 
 const stylesCommand: Command = command({
@@ -71,23 +69,21 @@ const stylesCommand: Command = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/styles",
-		description:
-			"Post one sample of each kind of message, button and layout, to compare how Discord shows them.",
-		extendedDescription:
-			"Without a topic, {Interpunct} lists the topics. With one, it posts that topic's samples in the channel, each labelled with what it shows. The buttons on the samples work. With the errors topic, an error kind shows that error as the reply to the command.",
+		description: (t) => t.styles.command.description,
+		extendedDescription: (t) => t.styles.command.extendedDescription,
 		hidden: true,
-		examples: ["styles"],
+		examples: (t) => t.styles.command.examples,
 	},
 	args: {
 		topic: arg.optional(
 			arg.oneOf({
-				description: "What to post samples of",
+				description: (t) => t.styles.command.args.topic,
 				values: names(keysOf(TOPICS)),
 			}),
 		),
 		error: arg.optional(
 			arg.oneOf({
-				description: "With the errors topic: the error to answer with",
+				description: (t) => t.styles.command.args.error,
 				values: names(ERRORS),
 			}),
 		),
@@ -97,7 +93,7 @@ const stylesCommand: Command = command({
 		if (!topic) return list(ctx);
 		if (error) {
 			if (topic !== "errors")
-				return fail("Only the errors topic takes an error kind.");
+				return fail(ctx.t.styles.command.onlyErrorsTakesKind);
 			return errorSample(ctx, error);
 		}
 		// typing while the samples are posted; the topic's own answer comes last
@@ -111,3 +107,4 @@ export const styles: Feature = {
 	routes: [sampleRoute],
 	elements: [interactionsPanel, errorsPanel],
 };
+export { en as stringsEn } from "./strings.en";

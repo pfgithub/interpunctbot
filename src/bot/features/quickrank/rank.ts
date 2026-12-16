@@ -1,25 +1,16 @@
 // `rank @member names` and /rank: gives a member the roles of the named ranks.
 
 import {
-	answerFirst,
 	arg,
+	type Choice,
 	command,
+	type Ctx,
 	docsError,
 	docsUsage,
-	message,
-	reply,
-	Text,
+	noAnswer,
 	type Response,
 } from "../../framework";
-import {
-	cantGive,
-	giveRoles,
-	giverOf,
-	rankAnnouncement,
-	hasQuickrankRole,
-	rolesToGive,
-	splitByHas,
-} from "./grant";
+import { give, giveFromCommand } from "./give";
 import { ownGet } from "../../../lib/safekeys";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import type { RoleId } from "../../../lib/snowflake";
@@ -59,76 +50,66 @@ function rolesNamed(
 	return roles;
 }
 
+/**
+ * The rank names that start with (or else contain) the name being typed, the last of the
+ * comma-separated ones: each choice is what's typed with that name in its place.
+ */
+async function suggestRanks(typed: string, ctx: Ctx): Promise<Choice[]> {
+	if (!ctx.guild) return [];
+	const config = await loadQuickrankConfig(ctx.guild.id);
+	const parts = typed.split(",");
+	const last = (parts.pop() ?? "").trim().toLowerCase();
+	const before = parts.map((p) => p.trim()).filter((p) => p);
+	const names = Object.values(config.byName)
+		.map((n) => n.name)
+		.sort((a, b) => a.localeCompare(b));
+	const starting = names.filter((n) => n.toLowerCase().startsWith(last));
+	const containing = names.filter(
+		(n) =>
+			!n.toLowerCase().startsWith(last) && n.toLowerCase().includes(last),
+	);
+	return (
+		[...starting, ...containing]
+			.map((n) => [...before, n].join(", "))
+			// the framework leaves out what's too long, and keeps the first 25
+			.map((v) => ({ name: v, value: v }))
+	);
+}
+
 export const rankCommand = command({
 	name: "rank",
 	docs: {
-		args: { who: "member" },
+		args: { who: (t) => t.quickrank.rank.args.whoLabel },
 		path: "/help/quickrank/rank",
-		description: "Give a member one or more quickrank roles by name.",
-		extendedDescription:
-			"Each name gives its role plus every role it provides. sub-N (or subN) gives every time rank of N minutes or more. Roles the member already has are skipped. You need Manage Roles with your highest role above each role given, or the quickrank role. {Interpunct} needs Manage Roles and a role above them.\n\n{Heading|Common problems}\n- A usage error after sub-N → no time rank matches N. The times are in {Command|quickrank}.",
-		examples: [
-			"rank {Atmention|member} gold pot",
-			"rank {Atmention|member} sub-10",
-		],
+		description: (t) => t.quickrank.rank.description,
+		extendedDescription: (t) => t.quickrank.rank.extendedDescription,
+		examples: (t) => t.quickrank.rank.examples,
 	},
 	args: {
-		who: arg.user({ description: "The member to rank" }),
+		who: arg.user({ description: (t) => t.quickrank.rank.args.who }),
 		ranks: arg.words({
-			description:
-				"Rank names, separated by commas, like sub-10, gold pot",
+			description: (t) => t.quickrank.rank.args.ranks,
+			autocomplete: suggestRanks,
 		}),
 	},
 	requires: { guild: true },
 	async run(ctx, { who, ranks }): Promise<Response> {
-		const guildId = ctx.guild.id;
-		const member = await ctx.discord.member(guildId, who.id);
-		if (!member)
-			return await docsError(ctx, "/errors/quickrank/invalid-member");
-		const config = await loadQuickrankConfig(guildId);
+		const config = await loadQuickrankConfig(ctx.guild.id);
 		const explicit = rolesNamed(config, ranks);
 		if ("error" in explicit) return await docsError(ctx, explicit.error);
 		if (!explicit.length)
 			return await docsUsage(ctx, "/help/quickrank/rank");
-
-		const ranked = rolesToGive(
+		const picked = new Set(explicit);
+		// the slash form answers as the menu on a message does: the channel is told, and
+		// the giver gets Undo privately
+		if (ctx.surface !== "text")
+			return await giveFromCommand(ctx, who.id, picked);
+		// a text command can't answer privately: the announcement is its answer
+		const result = await give(
 			ctx,
-			guildId,
-			config,
-			explicit,
-			member.roles,
+			{ channel: ctx.channelId, member: who.id },
+			picked,
 		);
-		// the runner needn't be able to if they have the quickrank role
-		const isManager = hasQuickrankRole(config, ctx.user.roles);
-		for (const role of ranked) {
-			if (role.deleted)
-				return await docsError(ctx, "/errors/quickrank/deleted-role");
-			if (role.has) continue;
-			const refused = await cantGive(ctx, role.id, isManager);
-			if (refused) return refused;
-		}
-		const roles = splitByHas(ranked);
-		await giveRoles(ctx, guildId, member, roles.give, giverOf(ctx));
-		const announcement = rankAnnouncement(ctx, {
-			guildId,
-			giverId: ctx.user.id,
-			member,
-			roles,
-			explicit,
-		});
-		if (ctx.surface === "text") return reply(message(announcement));
-		// on slash: ✓ privately, then the announcement in the channel, written as the text
-		// command's reply
-		return answerFirst(reply("✓", { visibility: "private" }), async () => {
-			await ctx.discord.send(
-				ctx.channelId,
-				message(
-					new Text(
-						`<@${ctx.user.id}>, ${announcement.markdown}`,
-						announcement.pings,
-					),
-				),
-			);
-		});
+		return "response" in result ? result.response : noAnswer;
 	},
 });

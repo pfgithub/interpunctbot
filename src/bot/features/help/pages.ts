@@ -2,283 +2,76 @@
 // the privacy policy and terms, the update notes, and the permission and help error pages.
 // In docs markup (DG).
 
-import { docsPage, errorPage, type DocsPage } from "../../framework";
+import {
+	docsPage,
+	errorPage,
+	type Catalog,
+	type DocsPage,
+	type Plain,
+} from "../../framework";
 
-/** A guide page: its path, title, summary and text. */
+/** A guide page's text: its title, summary and body. */
+type GuideText = { title: Plain; summary: Plain; body: Plain };
+
+/** A guide page: its path, and its text from the catalog. */
 export const guidePage = (
 	path: string,
-	title: string,
-	summary: string,
-	body: string,
-): DocsPage => docsPage({ path, title, summary, short: body });
-
-// Quoted in the privacy policy: where the bot and its data are hosted.
-const HOSTING = "Hetzner in Helsinki, Finland (EU)";
-const POLICY_UPDATED = "2026-12-10";
-const CONTACT = "interpunct@pfg.pw";
-const SECURITY_CONTACT = "interpunct.security@pfg.pw";
+	text: (t: Catalog) => GuideText,
+): DocsPage =>
+	docsPage({
+		path,
+		title: (t) => text(t).title,
+		summary: (t) => text(t).summary,
+		short: (t) => text(t).body,
+	});
 
 export const helpPages: DocsPage[] = [
-	guidePage(
-		"/help/start",
-		"Getting started",
-		"Add inter·punct to your server and run your first command",
-		`{Title|Getting started}
-
-{Heading|Add inter·punct}
-Add {Interpunct} with the invite link: {Link|https://interpunct.info/invite}. You need Manage Server on the server you add it to.
-
-The invite only asks to see channels and send messages. Some features need more. When you set up a feature, give {Interpunct} its permissions in Server Settings → Roles, or in a channel's permissions:
-- Autodelete and {Command|purge}: Manage Messages in the channel.
-- Tickets: Manage Channels, plus Add Reactions and Manage Messages in the channel with the invitation message.
-- Quickrank and role buttons: Manage Roles, and {Interpunct}'s highest role must be above the roles it gives.
-- {Command|slowmode set}: Manage Channels.
-- Autoban: Ban Members, and {Interpunct}'s highest role must be above the roles of the members it bans.
-- {Command|emoji restrict}: Manage Expressions.
-
-{Heading|Run a command}
-Type {Code|/} in a channel and pick a command from the list, for example {Command|help}.
-
-Many commands also work as text commands: type {Code|ip!} and the command, like {Code|ip!help}. Some commands only exist as text commands; their help pages say so. To change the {Code|ip!} prefix, open {Command|settings}, then General. If you forget your prefix, mention {Interpunct} instead of typing it: {Code|@inter·punct settings}
-
-{Heading|Who can change settings}
-Commands that change {Interpunct}'s settings need Manage Server. Each command's help page says what it needs.
-
-{Heading|Get help}
-{CmdSummary|diagnose}
-Ask on the support server: {Link|https://interpunct.info/support}
-
-{Heading|Turn things off}
-- Fun commands and games are on by default. Turn them off in {Command|settings} → General.
-- To hide text command error messages from members, choose who sees them in {Command|settings} → General.`,
-	),
-	guidePage(
-		"/index",
-		"inter·punct",
-		"A Discord bot for tickets, autodelete, role buttons and games",
-		`{Title|inter·punct}
-{Interpunct} is a Discord bot that helps you run your server: tickets, autodelete rules, role buttons, welcome messages, and games your members can play together. It's made by pfg.
-
-Add it to your server: {Link|https://interpunct.info/invite}
-
-{LinkSummary|/help/start}
-{LinkSummary|/help}
-
-{Heading|Links}
-- Support server: {Link|https://interpunct.info/support}
-- Source code: {Link|https://github.com/pfgithub/interpunctbot}`,
-	),
-	guidePage(
-		"/privacy",
-		"Privacy",
-		"Privacy Policy",
-		`{Title|Privacy Policy}
-
-Last updated ${POLICY_UPDATED}. {Interpunct} is run by pfg. Contact: ${CONTACT} or the support server ({Link|https://interpunct.info/support}).
-
-{Heading|What we store}
-{List|Server, channel, role and user IDs that features need (for example which roles a rank gives, who opened a ticket, who is playing a game).|Settings and text that server admins configure: prefix, channels, roles, autodelete rules, welcome and goodbye messages, pinned messages, custom commands and quote list links, ticket settings and messages, panels.|Panels you save to your own account (your user ID and the panel).|The questions you turned off with Don't ask again, per server (your user ID and which question), until the bot leaves the server.|Game boards for button games (player IDs and moves), so the buttons keep working; deleted after 90 days without use.|Reminders: the text you asked to be reminded about, your user ID and the time, until the reminder is delivered. Scheduled deletions: message and channel IDs and the time.|Error reports: what went wrong and the IDs involved, never message content. Kept 30 days.|Usage statistics: how often each command is used and by how many servers per day. No IDs.|Server logs: which command was used, with server, channel and user IDs, never message content. Kept up to 30 days.}
-
-{Heading|Message content}
-{Interpunct} reads messages to run features a server's admins turned on: commands, autodelete rules, ticket transcripts and word games. It does not store message content, except text you explicitly give it to keep (reminders and the settings above). Ticket transcripts are posted to a channel in your own server and are not stored by us. Message content is not used to train AI models and is not sold or shared.
-
-{Heading|Where data is stored}
-On our server at ${HOSTING}, with encrypted off-site backups kept for 60 days.
-
-{Heading|Who data is shared with}
-{List|Discord, to run the bot.|Bot listing sites (top.gg, discord.bots.gg): the number of servers only.|When you use a command that needs an outside service, that service receives what the command needs: speedrun.com (the game you look up), Open Trivia Database (a trivia question request, no user data), pastebin.com (the list you link), inspirobot.me (an image request, no user data).}
-
-{Heading|Deleting data}
-{List|When {Interpunct} is removed from a server, that server's settings, server panels, scheduled events, error reports and the questions its members turned off are deleted about 10 minutes later, once Discord confirms the bot is no longer in the server (so a Discord outage or a quick re-invite deletes nothing). Copies in backups expire within 60 days.|To have your data deleted or to get a copy, email ${CONTACT} or ask on the support server.}
-
-{Heading|Other}
-{List|{Interpunct} does not use cookies.|You must meet Discord's minimum age to use {Interpunct}.|Changes to this policy are announced on the support server.}
-`,
-	),
-	guidePage(
-		"/tos",
-		"Terms of Service",
-		"Terms of Service",
-		`{Title|Terms of Service}
-
-Last updated ${POLICY_UPDATED}. These terms apply to everyone who uses {Interpunct}. By using the bot, you agree to them. Discord's Terms of Service and Community Guidelines also apply.
-
-{Heading|Acceptable use}
-{List|Use the bot to help run your server and to have fun.|Don't use the bot to break the law or Discord's Terms of Service.|Don't use the bot to spam or raid, and don't try to attack, overload or exploit it. Report security problems to ${SECURITY_CONTACT}.}
-
-{Heading|Your content}
-Server admins are responsible for the content they configure, such as welcome messages, custom commands and pinned messages.
-
-{Heading|Availability}
-{List|The bot is provided as is. It may be unavailable at times, and features may change or be removed.|We may block any user or server from using the bot.|We may update these terms; changes are announced on the support server: {Link|https://interpunct.info/support}}
-
-{Heading|Privacy}
-See {LinkDocs|/privacy}.
-
-{Heading|No warranty}
-THE SERVICE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT ${""}LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. ${""}IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, ${""}WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE ${""}SERVICE OR THE USE OR OTHER DEALINGS IN THE SERVICE.
-
-{Heading|Contact}
-${CONTACT}
-`,
-	),
-	guidePage(
-		"/updates",
-		"Updates",
-		"What changed in inter·punct, newest first",
-		`{Title|Updates}
-
-{LinkSummary|/updates/2021-05-30}
-{LinkSummary|/updates/2020-07-30}
-{LinkSummary|/updates/2020-03-12}
-{LinkSummary|/updates/ipv3}`,
-	),
-	guidePage(
-		"/updates/2021-05-30",
-		"2021-05-30: buttons",
-		"Role buttons, button panels, and every game moved to buttons",
-		`{Title|2021-05-30: buttons}
-
-{Screenshot|https://i.imgur.com/2uXFcqX.png}
-
-Create buttons that give roles, and panels of buttons:
-{LinkSummary|/help/buttons}
-
-Every game now uses buttons instead of reactions:
-{LinkSummary|/help/games}
-
-A new fun command:
-{CmdSummary|calculator}
-
-A new game:
-{CmdSummary|infinite tictactoe}`,
-	),
-	guidePage(
-		"/updates/2020-03-12",
-		"2020-03-12: circlegame",
-		"A new two-player game and the award command",
-		`{Title|2020-03-12: circlegame}
-
-A new two-player game:
-{CmdSummary|circlegame}
-
-A new fun command:
-{CmdSummary|award}`,
-	),
-	guidePage(
-		"/updates/2020-07-30",
-		"2020-07-30: tickets",
-		"Tickets and the randomword game",
-		`{Title|2020-07-30: tickets}
-
-Tickets: members can open a private channel to talk to your staff.
-{LinkSummary|/help/ticket}
-
-A new game:
-{CmdSummary|randomword}`,
-	),
-	guidePage(
-		"/updates/ipv3",
-		"2020-03-07: version 3",
-		"Quickrank, autodelete, new games and a new website",
-		`{Title|2020-03-07: inter·punct version 3}
-
-Many new commands, and better versions of old ones. If something is confusing, ask on the support server: {Link|https://interpunct.info/support}
-
-{Heading|New commands}
-{LinkSummary|/help/quickrank}
-{LinkSummary|/help/autodelete}
-{CmdSummary|connect4}
-{CmdSummary|remindme}
-{CmdSummary|trivia}
-{CmdSummary|minesweeper}
-{CmdSummary|members}
-{CmdSummary|slowmode set}
-{CmdSummary|wr}
-{CmdSummary|stats}
-
-{Heading|Other changes}
-- {Command|purge} is much faster.
-- A new website.
-- Many smaller changes.`,
-	),
-	guidePage(
-		"/404",
-		"Page not found",
-		"Page not found",
-		"{Title|Page not found}\n\nThis page doesn't exist. See {LinkDocs|/help} for every command.",
-	),
-	guidePage(
-		"/errors/perm",
-		"Permissions",
-		"Fixing missing permissions and role order",
-		`{Title|Permissions}
-Some commands need you, {Interpunct}, or both to have a permission. Server admins give permissions in Server Settings → Roles, or for one channel in the channel's settings → Permissions.
-
-To give or remove a role, the role must also be below the highest role of whoever gives it: below your highest role for you, and below {Interpunct}'s highest role for {Interpunct}. Drag roles in Server Settings → Roles to change their order.
-
-{LinkSummary|/errors/perm/manage-roles}
-{LinkSummary|/errors/theirperms/manage-roles/not-high-enough}
-{LinkSummary|/errors/ourperms/manage-roles}
-{LinkSummary|/errors/ourperms/manage-roles/not-high-enough}`,
-	),
+	guidePage("/help/start", (t) => t.help.pages.helpStart),
+	guidePage("/index", (t) => t.help.pages.index),
+	guidePage("/privacy", (t) => t.help.pages.privacy),
+	guidePage("/tos", (t) => t.help.pages.tos),
+	guidePage("/updates", (t) => t.help.pages.updates),
+	guidePage("/updates/2021-05-30", (t) => t.help.pages.updates20210530),
+	guidePage("/updates/2020-03-12", (t) => t.help.pages.updates20200312),
+	guidePage("/updates/2020-07-30", (t) => t.help.pages.updates20200730),
+	guidePage("/updates/ipv3", (t) => t.help.pages.updatesIpv3),
+	guidePage("/404", (t) => t.help.pages.page404),
+	guidePage("/errors/perm", (t) => t.help.pages.errorsPerm),
 	errorPage("/errors/perm/manage-roles", {
-		overview: "You need the Manage Roles permission to use this command.",
-		detail: "Ask a server admin to give you a role with Manage Roles.",
+		overview: (t) => t.help.pages.errorsPermManageRoles.overview,
+		detail: (t) => t.help.pages.errorsPermManageRoles.detail,
 		mainPath: "/errors/perm",
 	}),
 	errorPage("/errors/theirperms/manage-roles/not-high-enough", {
-		overview: "You can't give that role: it isn't below your highest role.",
-		detail: "A server admin can move your highest role above it, in Server Settings → Roles.",
+		overview: (t) =>
+			t.help.pages.errorsTheirpermsManageRolesNotHighEnough.overview,
+		detail: (t) =>
+			t.help.pages.errorsTheirpermsManageRolesNotHighEnough.detail,
 		mainPath: "/errors/perm",
 	}),
 	errorPage("/errors/ourperms/manage-roles", {
-		overview: "I need the Manage Roles permission to do that.",
-		detail: "Give {Interpunct} a role with Manage Roles, in Server Settings → Roles.",
+		overview: (t) => t.help.pages.errorsOurpermsManageRoles.overview,
+		detail: (t) => t.help.pages.errorsOurpermsManageRoles.detail,
 		mainPath: "/errors/perm",
 	}),
 	errorPage("/errors/ourperms/manage-roles/not-high-enough", {
-		overview: "I can't give that role: it isn't below my highest role.",
-		detail: "In Server Settings → Roles, drag {Interpunct}'s role above the roles it should give.",
+		overview: (t) =>
+			t.help.pages.errorsOurpermsManageRolesNotHighEnough.overview,
+		detail: (t) =>
+			t.help.pages.errorsOurpermsManageRolesNotHighEnough.detail,
 		mainPath: "/errors/perm",
 	}),
-	guidePage(
-		"/help/administration",
-		"Administration",
-		"Purge messages and ban members by name",
-		`{Title|Administration}
-
-{CmdSummary|purge}
-{LinkSummary|/help/autoban}
-
-See also {LinkDocs|/help/autodelete}, to delete messages automatically.`,
-	),
+	guidePage("/help/administration", (t) => t.help.pages.helpAdministration),
 	errorPage("/errors/pms", {
-		overview: "This command only works in a server, not in DMs.",
-		detail: "",
+		overview: (t) => t.help.pages.errorsPms.overview,
+		detail: (t) => t.help.pages.errorsPms.detail,
 		mainPath: "/help",
 	}),
 	errorPage("/errors/help-path-not-found", {
-		overview:
-			"That help page could not be found. To see every topic, use {Command|help}.",
-		detail: "",
+		overview: (t) => t.help.pages.errorsHelpPathNotFound.overview,
+		detail: (t) => t.help.pages.errorsHelpPathNotFound.detail,
 		mainPath: "/help/help/help",
 	}),
 
-	guidePage(
-		"/about",
-		"About inter·punct",
-		"Who runs inter·punct, how to add it to your server, and where to get help.",
-		`{Interpunct} is a Discord bot that helps you run a server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. To see everything it can do, use {Command|help}.
-
-{Heading|Add it to your server}
-{Link|https://interpunct.info/invite}
-The invite asks only for the permissions most servers need. Some features need more: {LinkDocs|/help/start} lists them.
-
-{Heading|Get help}
-Ask on the support server: {Link|https://interpunct.info/support}
-
-{Heading|Source code}
-{Link|https://github.com/pfgithub/interpunctbot}`,
-	),
+	guidePage("/about", (t) => t.help.pages.about),
 ];

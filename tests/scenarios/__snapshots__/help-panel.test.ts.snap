@@ -27,12 +27,14 @@ exports[`help panel > opens on the categories, and each category lists its topic
   -# Games members play in a channel with buttons, alone or against each other
   **Fun**
   -# Reminders, minesweeper and other small commands
-  **Speedrun**
+  **Speedrun** · /wr
   -# Show world records, runs and rules for one speedrun.com game.
+  -# On this server: Off
   [On the website](<https://interpunct.info/help#games-and-fun>)
   [Details]
   [Details]
   [Details]
+  [🏁 Open Speedrun]
   ⟨select: Jump to a topic⟩
   [‹ Back] [📣 Share]"
 `;

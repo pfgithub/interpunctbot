@@ -8,6 +8,7 @@
 import type { ChannelId, MessageId } from "../../lib/snowflake";
 import { UserError } from "./errors";
 import { raw, Text } from "./markup";
+import type { MarkdownLike, TextLike } from "./i18n";
 import { Modal, message } from "./message";
 import type { View } from "./view";
 
@@ -39,6 +40,12 @@ export type Response =
 			 * quick look, as quote lists' `quickread`)
 			 */
 			deleteAfterMs?: number;
+			/**
+			 * text commands only: posted as it is, without the author's mention, as a reply
+			 * to the command's message that doesn't ping (or to the message the view replies
+			 * to): for a server's own text, like a saved reply
+			 */
+			asIs?: boolean;
 	  }
 	/**
 	 * edit the message the button is on; a layout may replace a legacy message, not the
@@ -65,18 +72,30 @@ export type Response =
 	 */
 	| { kind: "answerFirst"; answer: Response; rest: () => Promise<void> }
 	/**
+	 * a long job that shows how far it has got: `first` at once (in place of the pressed
+	 * message on a button, else a new message, `visibility` as for a reply), `work`'s
+	 * `show` edits it, and what `work` returns replaces it (progress())
+	 */
+	| {
+			kind: "progress";
+			first: View;
+			visibility: Visibility;
+			work: (show: (view: View) => Promise<void>) => Promise<View>;
+	  }
+	/**
 	 * warnings, each its own message with the warning marker, then the answer; on
 	 * interactions the answer is a followup
 	 */
 	| { kind: "warned"; warnings: readonly Text[]; response: Response };
 
 export function reply(
-	content: View | Text | string,
+	content: View | TextLike,
 	opts: {
 		visibility?: Visibility;
 		tone?: Tone;
 		onSent?: (sent: Sent) => Promise<void>;
 		deleteAfterMs?: number;
+		asIs?: boolean;
 	} = {},
 ): Extract<Response, { kind: "reply" }> {
 	return {
@@ -88,10 +107,11 @@ export function reply(
 		...(opts.deleteAfterMs !== undefined && {
 			deleteAfterMs: opts.deleteAfterMs,
 		}),
+		...(opts.asIs && { asIs: true }),
 	};
 }
 
-export function update(content: View | Text | string): Response {
+export function update(content: View | TextLike): Response {
 	return {
 		kind: "update",
 		message: isView(content) ? content : message(content),
@@ -119,37 +139,48 @@ export function answerFirst(
 }
 
 /**
- * `response`, after a message for each warning; without warnings, `response` itself. A
- * string warning is markdown from the code, as `raw` (as warning() takes one).
+ * A long job's message: `first` now, then what `work` shows as it goes (each `show` edits
+ * it), then its result. On a button it's the pressed message; on a command a new one,
+ * private or public (`visibility`); a text command's is a reply, edited as it goes.
+ */
+export function progress(
+	first: View,
+	work: (show: (view: View) => Promise<void>) => Promise<View>,
+	visibility: Visibility = "public",
+): Response {
+	return { kind: "progress", first, visibility, work };
+}
+
+/**
+ * `response`, after a message for each warning; without warnings, `response` itself.
  */
 export function withWarnings(
-	warnings: readonly (Text | string)[],
+	warnings: readonly MarkdownLike[],
 	response: Response,
 ): Response {
 	if (!warnings.length) return response;
 	return {
 		kind: "warned",
+		// eslint-disable-next-line local/no-unlocalized-text -- an Unlocalized string is markdown as written
 		warnings: warnings.map((w) => (typeof w === "string" ? raw(w) : w)),
 		response,
 	};
 }
 
 /**
- * A warning only the presser sees: what they did can't be done as it is, and why (a
- * string is markdown from the code, as `raw`).
+ * A warning only the presser sees: what they did can't be done as it is, and why.
  */
 export function warning(
-	text: string | Text,
+	text: MarkdownLike,
 ): Extract<Response, { kind: "reply" }> {
+	// eslint-disable-next-line local/no-unlocalized-text -- an Unlocalized string is markdown as written
 	return reply(typeof text === "string" ? raw(text) : text, {
 		visibility: "private",
 		tone: "warning",
 	});
 }
 
-export function fail(
-	text: string | Text,
-): Extract<Response, { kind: "error" }> {
+export function fail(text: TextLike): Extract<Response, { kind: "error" }> {
 	return { kind: "error", error: new UserError(text) };
 }
 
@@ -168,6 +199,6 @@ export async function handlerResponse<R extends Response | undefined>(
 	}
 }
 
-function isView(v: View | Text | string): v is View {
+function isView(v: View | TextLike): v is View {
 	return typeof v === "object" && !(v instanceof Text);
 }

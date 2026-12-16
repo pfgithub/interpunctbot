@@ -17,15 +17,17 @@ Autodelete rules make <@<user:bot>> delete messages a set time after they\\'re s
 
 To change a rule, press its \\*\\*Edit\\*\\*\\: the same page opens, with \\*\\*Delete this rule\\*\\* at the top. With more than a few rules, the channel menu at the top shows only the rules that delete in one channel.
 
-### What members see
-Their messages disappear after the time, with no notice. Members with Manage Messages in the channel can keep a message by putting \`{{DoNotDelete}}\` in it. A message that is pinned before its time is up is kept. Chat in a media channel never deletes bots\\' messages.
+### Publish announcements
+<@<user:bot>> can publish every new message in an announcement channel to the servers that follow it. Use \`/autopublish\`, or \\*\\*Publish announcements\\*\\* in the panel, and choose the channels in its menu. Each shows in the panel as a card. To stop, take the channel out of the menu.
 
 ### Commands
 - \`/autodelete\` — Set up the rules that delete messages a set time after they\\'re sent\\: a panel of the rules, to add, change, delete and filter them.
-- \`/autopublish add channel:<channel>\` — Publish every new message in an announcement channel automatically. <@<user:bot>> publishes each new message in the channel to the servers that follow it; messages someone already published are skipped. The rule shows in the \`/autodelete\` panel; stop it there with \\*\\*Edit\\*\\*.
+- \`/autopublish\` — Publish every new message in announcement channels to the servers that follow them. The page has a menu of the announcement channels\\: choose some, and each new message there is published the moment it\\'s sent. Messages someone already published are skipped. The page is also in the \`/autodelete\` panel, as \\*\\*Publish announcements\\*\\*.
 
 ### Common problems
-- Nothing is deleted\\: <@<user:bot>> needs Manage Messages in that channel. The rule\\'s card turns orange and says where. Once <@<user:bot>> has the permission again, the rule works again by itself.
+- Nothing is deleted\\: <@<user:bot>> needs Manage Messages in that channel. The rule\\'s card turns orange and says where.
+- \\"Paused in #channel\\"\\: <@<user:bot>> couldn\\'t delete messages there for a few minutes, so it stopped trying. Give it Manage Messages in the channel; the rule starts again by itself with the next message there.
+- Messages aren\\'t published\\: <@<user:bot>> needs Manage Messages in the announcement channel to publish others\\' messages. The card says so.
 - Old messages stay\\: a rule only deletes messages sent after you add it.
 - Messages that were already waiting to be deleted are still deleted after you delete a rule.
 - \\"a server can have 30 rules\\"\\: autopublish rules count too. Delete the ones you don\\'t use, or ask on the support server\\: <https://interpunct.info/support>"

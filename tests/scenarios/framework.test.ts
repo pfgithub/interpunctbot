@@ -195,14 +195,14 @@ describe("command framework", () => {
 				Usage: \`ip!fwtest echo <word>\`
 				[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>)"
 			`);
-		// the same as another feature's command (slowmode set)
-		expect(await text(s.general, s.owner, "ip!slowmode set nowhere 5s"))
+		// the same as another feature's command (slowmode)
+		expect(await text(s.general, s.owner, "ip!slowmode 5s nowhere"))
 			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:0> I need a channel here. Type # and pick the channel, or use its ID.
-				Usage: \`ip!slowmode set <channel> <duration>\`
-				For example: \`ip!slowmode set #other 45 minutes\`
-				[Help: slowmode set](<https://interpunct.info/help/channels/slowmode/set>)"
-			`);
+			"<@<user:owner>>, <:error:0> I need a channel here. Type # and pick the channel, or use its ID.
+			Usage: \`ip!slowmode <time> [channel]\`
+			For example: \`ip!slowmode 45 minutes\`
+			[Help: slowmode](<https://interpunct.info/help/channels/slowmode>)"
+		`);
 		expect(await text(s.general, s.owner, "ip!fwtest channel nowhere 1h"))
 			.toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:0> I need a channel here. Type # and pick the channel, or use its ID.

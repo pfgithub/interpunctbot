@@ -22,6 +22,7 @@ import { ownGet } from "../../lib/safekeys";
 import { HelpIndex } from "../framework/docs/help-index";
 import { finishText, siteUrl } from "./html";
 import { SiteMarkup } from "./markup";
+import type { Catalog } from "../framework/i18n";
 import {
 	slashReferencePage,
 	commandSitePage,
@@ -73,7 +74,7 @@ export async function generateSite(
 
 	// the previous output
 	await fs.rm(contentDir, { recursive: true, force: true });
-	await writePages(contentDir, pages);
+	await writePages(docs.t, contentDir, pages);
 
 	await fs.mkdir(generatedDir, { recursive: true });
 	await writeAssets(outDir, docs);
@@ -139,16 +140,20 @@ function sitePages(
 	pages.push({
 		file: "help/slash-commands.md",
 		path: "/help/slash-commands/",
-		title: "All slash commands",
-		description: "Every slash command inter·punct registers",
-		body: slashReferencePage(slashCommands),
+		title: docs.t.framework.site.slashCommandsTitle,
+		description: docs.t.framework.site.slashCommandsDescription,
+		body: slashReferencePage(docs.t, slashCommands),
 	});
 
 	return pages;
 }
 
 /** Each page as a Markdown file with its frontmatter. */
-async function writePages(contentDir: string, pages: Page[]): Promise<void> {
+async function writePages(
+	t: Catalog,
+	contentDir: string,
+	pages: Page[],
+): Promise<void> {
 	for (const p of pages) {
 		const full =
 			frontmatter({
@@ -157,7 +162,7 @@ async function writePages(contentDir: string, pages: Page[]): Promise<void> {
 				path: p.path,
 			}) +
 			hardBreaks(
-				tightLists(finishText(p.body).replace(/\n{3,}/g, "\n\n")),
+				tightLists(finishText(t, p.body).replace(/\n{3,}/g, "\n\n")),
 			).trim() +
 			"\n";
 		const file = path.join(contentDir, p.file);
@@ -176,8 +181,9 @@ function sidebarOf(site: SiteMarkup, docs: DocsRegistry, paths: string[]) {
 	const label = (docsPath: string) =>
 		// every page the index lists exists (a missing one fails the build)
 		site.plainTitle(docs.page(docsPath)!.summaries.title).toLowerCase();
+	const words = docs.t.framework.site.sidebar;
 	const top: [string, string?][] = [
-		["/index", "home"],
+		["/index", words.home],
 		["/about"],
 		["/updates"],
 		["/privacy"],
@@ -190,7 +196,7 @@ function sidebarOf(site: SiteMarkup, docs: DocsRegistry, paths: string[]) {
 		["/help/ticket"],
 		["/help/buttons"],
 		["/help/quickrank"],
-		["/help/customcommands", "custom commands"],
+		["/help/customcommands", words.customCommands],
 		["/help/speedrun", "speedrun.com"],
 		["/help/autodelete"],
 		["/help/channels"],
@@ -210,9 +216,9 @@ function sidebarOf(site: SiteMarkup, docs: DocsRegistry, paths: string[]) {
 		link: siteUrl(p),
 	});
 	const helpItems: Item[] = [
-		{ label: "overview", link: "/help/" },
-		{ label: "getting started", link: "/help/start/" },
-		{ label: "all slash commands", link: "/help/slash-commands/" },
+		{ label: words.overview, link: "/help/" },
+		{ label: words.gettingStarted, link: "/help/start/" },
+		{ label: words.allSlashCommands, link: "/help/slash-commands/" },
 	];
 	for (const c of categories.filter((cat) => docs.page(cat[0]))) {
 		const kids = paths.filter(
@@ -224,8 +230,12 @@ function sidebarOf(site: SiteMarkup, docs: DocsRegistry, paths: string[]) {
 	const rest = paths.filter((p) => !used.has(p) && p.startsWith("/help/"));
 	return [
 		{ items: top.filter((t) => docs.page(t[0])).map(item) },
-		{ title: "help", items: helpItems },
-		{ title: "more", collapsed: true, items: rest.map((k) => item([k])) },
+		{ title: words.help, items: helpItems },
+		{
+			title: words.more,
+			collapsed: true,
+			items: rest.map((k) => item([k])),
+		},
 	];
 }
 

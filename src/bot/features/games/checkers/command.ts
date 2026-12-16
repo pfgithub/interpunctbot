@@ -6,8 +6,7 @@ export const checkersCommand: GameCommand = {
 	name: "checkers",
 	docs: {
 		path: "/help/fun/checkers",
-		description:
-			"Start a game of checkers against another member. Capture all your opponent's pieces to win. On your turn, press the number of the piece to move, then an arrow for the direction. The Rules button links to the full rules.",
+		description: (t) => t.games.checkers.docs.description,
 		examples: [],
 	},
 	ignoreRest: true,

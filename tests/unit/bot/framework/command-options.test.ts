@@ -1,4 +1,4 @@
-// command()'s install, localizations and attachment options: the slash payload has them
+// command()'s install and attachment options: the slash payload has them
 // only when set, and opting into user install or DMs can't skip a guild check.
 
 import * as d from "discord-api-types/v10";
@@ -10,6 +10,7 @@ import { markup, raw } from "../../../../src/bot/framework/markup";
 import { reply } from "../../../../src/bot/framework/response";
 import { slashPayloads } from "../../../../src/bot/framework/slash";
 import { fwHarness } from "../../helpers/framework-harness";
+import { en } from "../../../../src/bot/catalogs";
 import { base } from "../../helpers/interactions";
 
 const docs = { usage: "x", description: "X", examples: [] };
@@ -25,7 +26,6 @@ const roll = command({
 	docs,
 	args: {},
 	install: everywhere,
-	localizations: { fr: { name: "lancer", description: "Lance un dé" } },
 	run: (ctx) => reply(markup`rolled in ${ctx.guild ? "a guild" : "a DM"}`),
 });
 const upload = command({
@@ -35,7 +35,6 @@ const upload = command({
 		file: arg.attachment({ description: "the file", fileTypes: [".json"] }),
 	},
 	text: false,
-	localizations: { de: { description: "Importiert" } },
 	run: (_ctx, { file }) => reply(raw(file.filename)),
 });
 const payloads = () =>
@@ -47,18 +46,17 @@ const payloads = () =>
 				slashGroups: [slashGroup("files", "Files")],
 			},
 		]),
+		en,
 		(s) => s,
 	);
 
 describe("command options in the slash payload", () => {
-	it("install and localizations, only when set", () => {
+	it("install, only when set", () => {
 		expect(payloads().get("roll")).toEqual({
 			type: 1,
 			description: "X",
 			default_member_permissions: null,
 			options: [],
-			name_localizations: { fr: "lancer" },
-			description_localizations: { fr: "Lance un dé" },
 			integration_types: [0, 1],
 			contexts: [0, 1, 2],
 		});
@@ -80,7 +78,6 @@ describe("command options in the slash payload", () => {
 							file_types: [".json"],
 						},
 					],
-					description_localizations: { de: "Importiert" },
 				},
 			],
 		});
@@ -103,6 +100,7 @@ describe("command options in the slash payload", () => {
 						slashGroups: [slashGroup("files", "Files")],
 					},
 				]),
+				en,
 				(s) => s,
 			),
 		).toThrow(

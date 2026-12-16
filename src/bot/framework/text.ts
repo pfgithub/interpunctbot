@@ -23,6 +23,7 @@ import { usageErrorText } from "./docs/command-docs";
 import { MARKERS, createErrorCode, thrownErrorText } from "./errors";
 import { logger } from "../../observability/log";
 import { Text, raw } from "./markup";
+import type { Catalog } from "./i18n";
 import { isLayout, prefixView, type View } from "./view";
 import { checkRequires } from "./requires";
 import { handlerResponse, type Response } from "./response";
@@ -44,6 +45,8 @@ export type TextMessage = {
 	displayName?: string;
 	/** the whole message; "" and no attachments where a caller leaves them out */
 	content?: string;
+	/** the message it's a reply to, if it is one */
+	replyingTo?: MessageId;
 	attachments?: readonly Attachment[];
 	/** the command's name as it was typed: one of its aliases, if one was (lowercase) */
 	typedName?: string;
@@ -159,6 +162,7 @@ function textCtx(runtime: Runtime, msg: TextMessage): Ctx {
 			content: msg.content ?? "",
 			attachments: msg.attachments ?? [],
 			typedName: msg.typedName,
+			...(msg.replyingTo ? { replyingTo: msg.replyingTo } : {}),
 		},
 	});
 }
@@ -195,6 +199,7 @@ export async function runTextCommand(
 			case "usage":
 			case "leftover":
 				await out.error(
+					// eslint-disable-next-line local/no-unlocalized-text -- the usage error is docs text in the catalog's words
 					raw(
 						usageErrorText(
 							cmd,
@@ -202,6 +207,7 @@ export async function runTextCommand(
 								? outcome.error
 								: undefined,
 							runtime.docs,
+							ctx.t,
 							{
 								slash: false,
 								prefix,
@@ -215,7 +221,15 @@ export async function runTextCommand(
 				return "ok";
 		}
 	} catch (e) {
-		await internalError(runtime, out, msg, "cmd:" + cmd.name, cmd.name, e);
+		await internalError(
+			runtime,
+			out,
+			msg,
+			"cmd:" + cmd.name,
+			cmd.name,
+			e,
+			ctx.t,
+		);
 		return "error";
 	}
 }
@@ -255,7 +269,15 @@ export async function runTextFallbacks(
 			return { name: f.usageName, result: "ok" };
 		} catch (e) {
 			const source = "fallback:" + f.usageName;
-			await internalError(runtime, out, msg, source, f.usageName, e);
+			await internalError(
+				runtime,
+				out,
+				msg,
+				source,
+				f.usageName,
+				e,
+				ctx.t,
+			);
 			return { name: f.usageName, result: "error" };
 		}
 	}
@@ -270,6 +292,7 @@ async function internalError(
 	source: string,
 	route: string,
 	e: unknown,
+	t: Catalog,
 ): Promise<void> {
 	const code = createErrorCode();
 	runtime.reportError(msg.guildId, source, e, {
@@ -279,7 +302,7 @@ async function internalError(
 		error_code: code,
 	});
 	// shown even where the server hides command errors: the code finds the report (rule 11)
-	await out.error(raw(thrownErrorText(e, code)), { always: true });
+	await out.error(thrownErrorText(t, e, code), { always: true });
 }
 
 /** A marker and its space, or nothing: `<@author>, text` has one space without one. */
@@ -319,9 +342,15 @@ class TextReplies {
 	async send(r: Response): Promise<void> {
 		switch (r.kind) {
 			case "reply": {
-				const sent = r.tone
-					? await this.marked(r.tone, r.message)
-					: await this.reply("", r.message, this.msg.shouldAlert());
+				const sent = r.asIs
+					? await this.asIs(r.message)
+					: r.tone
+						? await this.marked(r.tone, r.message)
+						: await this.reply(
+								"",
+								r.message,
+								this.msg.shouldAlert(),
+							);
 				await r.onSent?.({
 					channelId: this.msg.channelId,
 					// reply always sends at least the `<@author>,` part
@@ -360,6 +389,18 @@ class TextReplies {
 			case "answerFirst":
 				await this.send(r.answer);
 				return await r.rest();
+			case "progress": {
+				const [id] = await this.reply("", r.first, false);
+				// what reply put before the first message's text, kept on each edit
+				const prefix = new Text(`<@${this.msg.authorId}>, `);
+				const edit = (v: View) =>
+					this.runtime.discord.edit(
+						this.msg.channelId,
+						id!, // reply always sends at least the `<@author>,` part
+						prefixView(v, prefix),
+					);
+				return await edit(await r.work(edit));
+			}
 			case "update":
 			case "modal":
 				throw new Error(`a text command can't answer with "${r.kind}"`);
@@ -409,6 +450,36 @@ class TextReplies {
 				i === 0
 					? { ...m, text: new Text(part, pings) }
 					: { text: new Text(part, pings), silent: m.silent },
+			);
+			ids.push(sent.id);
+		}
+		return ids;
+	}
+
+	/**
+	 * The message as it is, without the author's mention: a reply to the command's message
+	 * that doesn't ping, unless the view replies to another. A long text is split at
+	 * newlines.
+	 */
+	private async asIs(m: View): Promise<MessageId[]> {
+		const replying = m.replyTo
+			? {}
+			: { replyTo: this.msg.id, replyPing: false };
+		if (isLayout(m)) {
+			const sent = await this.runtime.discord.send(this.msg.channelId, {
+				...m,
+				...replying,
+			});
+			return [sent.id];
+		}
+		const text = m.text ?? new Text("");
+		const ids: MessageId[] = [];
+		for (const [i, part] of splitAtNewlines(text.markdown).entries()) {
+			const sent = await this.runtime.discord.send(
+				this.msg.channelId,
+				i === 0
+					? { ...m, ...replying, text: new Text(part, text.pings) }
+					: { text: new Text(part, text.pings), silent: m.silent },
 			);
 			ids.push(sent.id);
 		}

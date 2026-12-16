@@ -1,23 +1,779 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`games in progress, as stored > draw the board in a box with whose turn it is, or how it ended 1`] = `
+{
+  "circle game, O to move": {
+    "layout": [
+      {
+        "blocks": [
+          {
+            "text": Text {
+              "markdown": "### Circle Game
+It's <@200>'s turn (🟩).
+-# 🟦 <@100> vs 🟩 <@200>
+-# Take circles from one row: a button's number is how many it takes. Whoever takes the last circle wins.",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "row": [
+              {
+                "disabled": false,
+                "label": "​1",
+                "on": "C,1,0",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "Give Up",
+                "on": "give_up",
+                "style": "danger",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "C,1,1",
+                "style": "primary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "​0",
+                "on": "C,0,1",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "disabled": false,
+                "label": "​3",
+                "on": "C,3,2",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "​2",
+                "on": "C,2,2",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "​1",
+                "on": "C,1,2",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+        ],
+        "type": "container",
+      },
+    ],
+  },
+  "circle game, given up before gaveUp was stored": {
+    "layout": [
+      {
+        "blocks": [
+          {
+            "text": Text {
+              "markdown": "### Circle Game
+🏆 <@100> won: <@200> gave up.
+-# 🟦 <@100> vs 🟩 <@200>",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "row": [
+              {
+                "disabled": true,
+                "label": "​1",
+                "on": "C,1,0",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "C,1,1",
+                "style": "primary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "​0",
+                "on": "C,0,1",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "Rematch",
+                "on": "rematch",
+                "style": "primary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+        ],
+        "type": "container",
+      },
+    ],
+  },
+  "connect 4, yellow to move": {
+    "layout": [
+      {
+        "blocks": [
+          {
+            "text": Text {
+              "markdown": "### Connect 4
+It's <@200>'s turn (<:e_y:0>).
+<:number1:0><:number2:0><:number3:0><:number4:0><:number5:0><:number6:0><:number7:0>
+<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>
+<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>
+<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>
+<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>
+<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>
+<:e_w:0><:e_w:0><:e_w:0><:e_r:0><:e_w:0><:e_w:0><:e_w:0>
+-# <:e_r:0> <@100> vs <:e_y:0> <@200>
+-# Press a column's number to drop your piece into it.",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "row": [
+              {
+                "disabled": false,
+                "label": "1",
+                "on": "E,1️⃣",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "2",
+                "on": "E,2⃣",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "3",
+                "on": "E,3⃣",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "4",
+                "on": "E,4⃣",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "disabled": false,
+                "label": "5",
+                "on": "E,5⃣",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "6",
+                "on": "E,6⃣",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "7",
+                "on": "E,7⃣",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "emoji": "<:rules:0>",
+                "label": "Rules",
+                "on": "rules",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "Give Up",
+                "on": "give_up",
+                "style": "danger",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+        ],
+        "type": "container",
+      },
+    ],
+  },
+  "infinite tic tac toe, O to move": {
+    "layout": [
+      {
+        "blocks": [
+          {
+            "text": Text {
+              "markdown": "### Infinite Tic Tac Toe
+It's <@200>'s turn (O).
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬛⬛⬛⬜⬜⬜⬛⬛⬛⬛
+⬛⬛⬛⬛⬜❎⬜⬛⬛⬛⬛
+⬛⬛⬛⬛⬜⬜⬜⬛⬛⬛⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+-# X <@100> vs O <@200>
+-# Press an empty square in the middle to put your mark there. Your mark becomes the middle of the next move.",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "row": [
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "TILE,-2,-2",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "TILE,-1,-2",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "TILE,0,-2",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "TILE,1,-2",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "TILE,2,-2",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "TILE,-2,-1",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "​",
+                "on": "TILE,-1,-1",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "​",
+                "on": "TILE,0,-1",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "​",
+                "on": "TILE,1,-1",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "TILE,2,-1",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "TILE,-2,0",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "​",
+                "on": "TILE,-1,0",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "X",
+                "on": "TILE,0,0",
+                "style": "success",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "​",
+                "on": "TILE,1,0",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "TILE,2,0",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "TILE,-2,1",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "​",
+                "on": "TILE,-1,1",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "​",
+                "on": "TILE,0,1",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": false,
+                "label": "​",
+                "on": "TILE,1,1",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "TILE,2,1",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "TILE,-2,2",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "TILE,-1,2",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "TILE,0,2",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "TILE,1,2",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "TILE,2,2",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "Give Up",
+                "on": "give_up",
+                "style": "danger",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+        ],
+        "type": "container",
+      },
+    ],
+  },
+  "tic tac toe, X to move": {
+    "layout": [
+      {
+        "blocks": [
+          {
+            "text": Text {
+              "markdown": "### Tic Tac Toe
+It's <@100>'s turn (X).
+-# X <@100> vs O <@200>
+-# Press an empty square to put your mark there.",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "row": [
+              {
+                "label": "X",
+                "on": "T,0,0",
+                "style": "primary",
+                "type": "button",
+              },
+              {
+                "label": "​",
+                "on": "T,1,0",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "​",
+                "on": "T,2,0",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "​",
+                "on": "T,0,1",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "O",
+                "on": "T,1,1",
+                "style": "success",
+                "type": "button",
+              },
+              {
+                "label": "​",
+                "on": "T,2,1",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "​",
+                "on": "T,0,2",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "​",
+                "on": "T,1,2",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "​",
+                "on": "T,2,2",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "label": "Give Up",
+                "on": "give_up",
+                "style": "danger",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+        ],
+        "type": "container",
+      },
+    ],
+  },
+  "tic tac toe, won with the reason as stored": {
+    "layout": [
+      {
+        "blocks": [
+          {
+            "text": Text {
+              "markdown": "### Tic Tac Toe
+🏆 <@100> won: three in a row.
+-# X <@100> vs O <@200>",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "row": [
+              {
+                "disabled": true,
+                "label": "X",
+                "on": "T,0,0",
+                "style": "primary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "X",
+                "on": "T,1,0",
+                "style": "primary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "X",
+                "on": "T,2,0",
+                "style": "primary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "disabled": true,
+                "label": "O",
+                "on": "T,0,1",
+                "style": "success",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "O",
+                "on": "T,1,1",
+                "style": "success",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "T,2,1",
+                "style": "secondary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "T,0,2",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "T,1,2",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "disabled": true,
+                "label": "​",
+                "on": "T,2,2",
+                "style": "secondary",
+                "type": "button",
+              },
+              {
+                "label": "Rematch",
+                "on": "rematch",
+                "style": "primary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
+          },
+        ],
+        "type": "container",
+      },
+    ],
+  },
+}
+`;
+
+exports[`games in progress, as stored > play on: the player to move moves, the other is told to wait 1`] = `
+{
+  "circle game, O to move: the other player": {
+    "response": {
+      "error": [Error: It's <@200>'s turn. Wait for them to move.],
+      "kind": "error",
+    },
+  },
+  "circle game, O to move: the player to move": "moved",
+  "circle game, given up before gaveUp was stored: the other player": {
+    "response": {
+      "error": [Error: This game is over.],
+      "kind": "error",
+    },
+  },
+  "circle game, given up before gaveUp was stored: the player to move": {
+    "response": {
+      "error": [Error: This game is over.],
+      "kind": "error",
+    },
+  },
+  "connect 4, yellow to move: the other player": {
+    "response": {
+      "error": [Error: It's <@200>'s turn. Wait for them to move.],
+      "kind": "error",
+    },
+  },
+  "connect 4, yellow to move: the player to move": "moved",
+  "infinite tic tac toe, O to move: the other player": {
+    "response": {
+      "error": [Error: It's <@200>'s turn. Wait for them to move.],
+      "kind": "error",
+    },
+  },
+  "infinite tic tac toe, O to move: the player to move": "moved",
+  "tic tac toe, X to move: the other player": {
+    "response": {
+      "error": [Error: It's <@100>'s turn. Wait for them to move.],
+      "kind": "error",
+    },
+  },
+  "tic tac toe, X to move: the player to move": "moved",
+  "tic tac toe, won with the reason as stored: the other player": {
+    "response": {
+      "error": [Error: This game is over.],
+      "kind": "error",
+    },
+  },
+  "tic tac toe, won with the reason as stored: the player to move": {
+    "response": {
+      "error": [Error: This game is over.],
+      "kind": "error",
+    },
+  },
+}
+`;
+
 exports[`rock paper scissors' stored rows > answer presses as they always have 1`] = `
 {
   "canceled, a pick": {
     "response": {
-      "kind": "reply",
-      "message": {
-        "rows": undefined,
-        "text": Text {
-          "markdown": "This game was canceled.",
-          "pings": {
-            "everyone": false,
-            "roles": [],
-            "users": [],
-          },
-        },
-      },
-      "tone": undefined,
-      "visibility": "private",
+      "error": [Error: This game was canceled. To start another, use \`/play\`.],
+      "kind": "error",
     },
   },
   "challenge, B cancels": {
@@ -141,20 +897,8 @@ exports[`rock paper scissors' stored rows > answer presses as they always have 1
   },
   "playing, C picks": {
     "response": {
-      "kind": "reply",
-      "message": {
-        "rows": undefined,
-        "text": Text {
-          "markdown": "There are already two players in this game.",
-          "pings": {
-            "everyone": false,
-            "roles": [],
-            "users": [],
-          },
-        },
-      },
-      "tone": undefined,
-      "visibility": "private",
+      "error": [Error: Only <@100> and <@200> can play this game. To start a game of your own, use \`/play\`.],
+      "kind": "error",
     },
   },
   "playing, cancel": {
@@ -370,7 +1114,7 @@ Player 2: nobody yet. Pick to join.",
           },
           {
             "text": Text {
-              "markdown": "<@100> wins: rock beats scissors.",
+              "markdown": "🏆 <@100> won: rock beats scissors.",
               "pings": {
                 "everyone": false,
                 "roles": [],
@@ -381,7 +1125,7 @@ Player 2: nobody yet. Pick to join.",
           },
           {
             "text": Text {
-              "markdown": "<@100> picked rock. <@200> picked scissors.",
+              "markdown": "-# 🪨 <@100> vs ✂️ <@200>",
               "pings": {
                 "everyone": false,
                 "roles": [],
@@ -423,7 +1167,7 @@ Player 2: nobody yet. Pick to join.",
           },
           {
             "text": Text {
-              "markdown": "It's a tie.",
+              "markdown": "It's a tie: you both picked paper.",
               "pings": {
                 "everyone": false,
                 "roles": [],
@@ -434,7 +1178,18 @@ Player 2: nobody yet. Pick to join.",
           },
           {
             "text": Text {
-              "markdown": "<@100> picked paper. <@200> picked paper.",
+              "markdown": "-# 📄 <@100> vs 📄 <@200>",
+              "pings": {
+                "everyone": false,
+                "roles": [],
+                "users": [],
+              },
+            },
+            "type": "text",
+          },
+          {
+            "text": Text {
+              "markdown": "-# A rematch was posted below.",
               "pings": {
                 "everyone": false,
                 "roles": [],
@@ -793,7 +1548,7 @@ exports[`the calculator's stored rows > answer presses as they always have 1`] =
   },
   "someone else's press": {
     "response": {
-      "error": [Error: Only the member who posted this calculator can press its buttons.],
+      "error": [Error: Only <@100> can press this calculator's buttons. To get your own, use \`/play\`.],
       "kind": "error",
     },
   },

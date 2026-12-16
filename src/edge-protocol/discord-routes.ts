@@ -180,6 +180,9 @@ export const DISCORD_ROUTES = {
 		for: "discord.ban (autoban)",
 		cap: { per: "guild", limit: 30, windowMs: MINUTE },
 	}),
+	"DELETE /guilds/:guild/bans/:user": route<{ reason: true }>({
+		for: "discord.unban (autoban's Unban)",
+	}),
 	"GET /guilds/:guild/emojis/:emoji": route<{
 		result: d.RESTGetAPIGuildEmojiResult;
 	}>({ for: "discord.emoji (emoji restrictions, quickrank)" }),

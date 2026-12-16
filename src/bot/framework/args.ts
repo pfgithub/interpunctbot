@@ -8,13 +8,12 @@
 import { before, optional, refine, tagged, textOnly } from "./args/combinators";
 import { attachment, channel, emoji, messageLink, user } from "./args/entities";
 import { role, roles } from "./args/roles";
-import { backtick, duration, number, oneOf, word, words } from "./args/values";
+import { duration, number, oneOf, word, words } from "./args/values";
 
 export const arg = {
 	attachment,
 	before,
 	message: messageLink,
-	backtick,
 	channel,
 	role,
 	roles,

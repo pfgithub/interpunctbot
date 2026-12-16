@@ -4,6 +4,7 @@
 // clock times, so tests that shorten timers (useBot timerScale) shorten them too.
 
 import {
+	userMarkdown,
 	type MessagePayload,
 	designLayout,
 	storedDesign,
@@ -103,8 +104,10 @@ async function postCopy(
 	const sent = await ctx.discord.send(
 		channelId,
 		design
-			? designLayout(design, (t) => textWithMentions(t, pings))
-			: { text: textWithMentions(text, pings) },
+			? designLayout(design, (t) =>
+					textWithMentions(userMarkdown(t), pings),
+				)
+			: { text: textWithMentions(userMarkdown(text), pings) },
 	);
 	// the new copy is remembered all the same
 	if (p.lastCopy)

@@ -7,6 +7,7 @@ import { checkCustomId, type Modal, resolveModalAction } from "../message";
 import type { ModalInput, ModalItem } from "../modal";
 import { isLayout } from "../view";
 import type { Response } from "../response";
+import type { Catalog } from "../i18n";
 import {
 	arrayOf,
 	number,
@@ -137,10 +138,14 @@ export function refusal(r: Response | undefined): boolean {
 }
 
 /** The refusal, private, with a button under it. */
-export function withKeepEditing(r: Response, buttonId: string): Response {
+export function withKeepEditing(
+	t: Catalog,
+	r: Response,
+	buttonId: string,
+): Response {
 	const keep = {
 		type: "button" as const,
-		label: "Keep editing",
+		label: t.framework.stale.keepEditing,
 		style: "primary" as const,
 		customId: checkCustomId(buttonId),
 	};

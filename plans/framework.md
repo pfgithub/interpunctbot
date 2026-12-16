@@ -29,6 +29,8 @@ requires.ts      permission requirements and their texts
 roles.ts         whether someone may give or take a role
 role-display.ts  a role named in a message: @name, or a mention when it can't be pinged
 markup.ts        Text (markup`…` escaped, raw(), mention())
+i18n.ts          catalogs: Plain, the Catalog interface, md`…`, plain`…`, Localized texts, the user* helpers (2.17)
+strings.en.ts    the framework's English texts and the locale's formats (t.framework)
 message.ts       LegacyMessage (legacy: text, embeds, files, poll, rows), button(), select menus, modal(), Discord JSON, the custom_id position prefix
 embed.ts         embed() and its limits
 layout.ts        components v2 layouts and their blocks; the legacy → layout upgrade
@@ -94,31 +96,34 @@ export type Feature = {
 
 ### 2.3 Declaring a command
 
-`slowmode set`, as built:
+`slowmode`, as built:
 
 ```ts
 // src/bot/features/channels/slowmode.ts
-export const slowmodeSet = command({
-	name: "slowmode set", // text: ip!slowmode set; slash: /slowmode set
+export const slowmode: Command = command({
+	name: "slowmode", // text: ip!slowmode; slash: /slowmode
 	docs: {
-		path: "/help/channels/slowmode/set",
-		usage: "slowmode set {Required|channel} {Required|duration}",
-		description: "Set a channel's slowmode to any time up to 6 hours, like 5s or 45m. …",
-		examples: [ … ],
+		args: { duration: (t) => t.channels.slowmode.labels.duration, … },
+		path: "/help/channels/slowmode",
+		description: (t) => t.channels.slowmode.description,
+		examples: (t) => t.channels.slowmode.examples,
 	},
 	args: {
-		channel: arg.channel({ description: "The text channel to set slowmode in" }),
-		duration: arg.duration({ description: "How long members wait between messages, …", autocomplete: false }),
+		duration: arg.duration({ description: (t) => t.channels.slowmode.args.duration }),
+		channel: arg.optional(arg.channel({ description: (t) => t.channels.slowmode.args.channel })),
 	},
-	requires: { guild: true, runner: ["manage_channels"] },
-	async run(ctx, { channel, duration }) {
-		if (channel.type !== TEXT_CHANNEL) return fail("Slowmode can only be set on text channels.");
+	requires: managing,
+	async run(ctx, { channel: given, duration }) {
+		const channel = given ?? ctx.guilds.channel(ctx.channelId);
+		if (!channel || channel.type !== ChannelType.GuildText) return fail(ctx.t.channels.slowmode.textOnly);
 		const seconds = Math.ceil(duration / 1000);
-		await ctx.discord.setSlowmode(channel.id, seconds, `set by <@${ctx.user.id}>`);
-		return reply(raw(`Slowmode for <#${channel.id}> set to ${durationFormat(seconds * 1000)}.`), { tone: "success" });
+		await setSlowmode(ctx, channel.id, seconds);
+		return reply(message(ctx.t.channels.slowmode.isNow(channelMention(channel.id), shown(ctx, seconds))), { tone: "success" });
 	},
 });
 ```
+
+Its texts are in `src/bot/features/channels/strings.en.ts` (2.17).
 
 - `name` gives the text path and the slash path (`group`/`subcommand` split on spaces, max 3 levels). `slash: false` / `text: false` turn a form off; `slash: { name: "logs_transcripts" }` and `text: { aliases: [...] }` rename where today's names differ (the slash table has such renames, e.g. `/msgs user_join set` ↔ `messages set welcome`). The renames are data on the command, so the current slash names don't change.
 - `text: { requires }`: where today's text and slash forms check different things, a port keeps both; unifying them is a pinned, reported behaviour change in the group's own commit.
@@ -134,7 +139,7 @@ Each kind in `args.ts` has: the slash option it produces (type, `channel_types`,
 
 - **Arguments that resolve after parsing.** `Arg<T, P>`: parsing gives `P`, and an optional `resolve(parsed, ctx)` turns it into the value with a call to Discord (an `ArgError` is an argument error). `runCommand` resolves every argument in order once all have parsed, before the bot's permissions in a channel argument. `refine` refuses a kind that resolves; `optional` passes it through.
 - `message({ description })`: a message link (one word in text, a string option on slash), checked against this server (`/arg/message/not-found`, `/arg/message/different-server`; in a DM it's always a different server) and its channels, then fetched (`ctx.discord.fetchMessage`); the value is a `FetchedMessage`. The channel and fetch errors are argumentparser.ts's texts.
-- `textOnly(kind)`: an argument only the text command takes (not in the slash payload, `undefined` on slash), e.g. `sendmsg`'s ignored old message-creator code.
+- `textOnly(kind)`: an argument only the text command takes (not in the slash payload, `undefined` on slash), e.g. `send`'s channel mentions and text.
 
 Ports add what they need: `member` (user + roles: interaction data or a REST fetch), `integer`.
 
@@ -252,6 +257,7 @@ const ticTacToe = element<TttState, TttMsg>({
 - **Ephemeral copies** (play against yourself): `create(ctx, state, { visibility: "private", first })`, same table; `first(state)` is another first message whose buttons are already the new element's ("You are already in the game." with a Play against yourself button).
 - **Errors:** an element's errors look as every interaction error does: the error marker, privately (plans/ux-style.md rule 9; the `× Error:` style is gone).
 - **Redraw on stale** (owner, E1): a press that can't act (an older render's button or select, a modal opened from one, a custom_id whose message the current code can't decode, the loser of two presses at once) updates the pressed message to the element's current state (type 7) and does nothing else: `update` doesn't run, a select's values and a modal's fields are dropped. Pressing again then acts, so buttons keep working across deploys that change an element's messages, a refused or failed edit (battleship's public message, a 10062), and restarts. Discord allows type 7 for every component interaction and for a modal submit that carries the message it was opened from; a modal without one is refused. The redraw checks `requires` against the presser (a denial answers as a press would); who sees it is whoever sees the message (an ephemeral board only its player), as custom_ids can't be forged (CLAUDE.md). It is refused with "This message is out of date, and I couldn't update it." when there is nothing to redraw into: a kind mismatch, no message, a layout message whose current render is a legacy message, or a stored state whose render throws (that error is reported, source `el:<kind>`). Counted as the usage event `element_stale` (`redrawn` / `refused`).
+- **Retired elements**: an element kind a redesign replaced, whose buttons are still on posted messages (the old panel editor, `PANL`), is listed in its feature's `retiredElements` with where its job is done now (a `MovedTo`, as `moved()` takes). A press of one answers privately "These buttons have a new home." and that, and leaves the message as it is; counted as `element_stale` `retired`.
 - **One game, several messages** (B2.3, battleship): a press knows the message it was on (`ctx.message.id`) and the pressed element's row (`ctx.element`: id and stage), so an element can store its public message and hand its id to the elements it opens; another element (a player's private board) changes that row with `ctx.elements.load`/`advance` and edits the public message with `element.viewAt(ctx, row)`, the render of a stored row with its custom_ids.
 - **DMs:** components and commands in DMs answer "This only works in a server." (and a slash command that requires a server isn't offered in DMs at all, `slash.ts`), except a command whose `install` offers it in DMs (2.16); user install will be used deliberately.
 
@@ -332,7 +338,7 @@ What Discord offers in December 2026 that the bot was written without, and what 
 | Modal label, text display, selects, file upload, radio, checkbox | later: panel editor, ticket forms, settings                                                         | built: `modal({ items })`, `ctx.input`                  |
 | User install, command contexts                                   | later, deliberate (owner decision); DMs refuse today                                                | built: `install` option, rule below; not used           |
 | Attachments (upload), attachment option                          | some: transcripts, exports; an attachment argument for e.g. importing quotes                        | built: `files` on messages, `arg.attachment()`          |
-| Localized names and descriptions                                 | maybe (no translations exist today)                                                                 | built: `localizations` on `command()`                   |
+| Localized names and descriptions                                 | yes: every text is in a locale's catalog (2.17); English is the only one                            | built: another catalog fills the `*_localizations`      |
 | Polls                                                            | maybe (`vote` could use one; today reactions)                                                       | built: `poll` on `Msg` (small)                          |
 | `silent` (SUPPRESS_NOTIFICATIONS), SUPPRESS_EMBEDS               | yes for bulk notices (autodelete, logs)                                                             | built: `silent` on `Msg`                                |
 | Premium (SKU) buttons, entitlements                              | no (no paid features)                                                                               | built: `button({ skuId })` (tiny); entitlements: notes  |
@@ -387,3 +393,14 @@ What Discord offers in December 2026 that the bot was written without, and what 
 - Without the `MESSAGE_CONTENT` intent content, embeds, attachments, components and polls arrive empty except in DMs, mentions and the bot's own messages (the bot has the intent today).
 - Channel obfuscation: channels the bot can't view arrive named `___hidden___` with `CHANNEL_OBFUSCATED` (1 << 17); interactions aren't obfuscated. `GuildState` treats them as channels the bot can't see, which the permission checks already do.
 - New permissions `PIN_MESSAGES` (1 << 51), `BYPASS_SLOWMODE` (1 << 52), `USE_EXTERNAL_APPS` (1 << 50): pinbottom needs `PIN_MESSAGES` where Discord has split it from Manage Messages (G-port that owns pinbottom checks).
+
+### 2.17 Text and locales
+
+Every text a user sees comes from a locale's catalog. English is the only locale; the rest is how another would be added.
+
+- **Catalogs.** `src/bot/framework/i18n.ts` has the types and the helpers. Each area has its part in a `strings.<locale>.ts` file: the framework's in `src/bot/framework/strings.en.ts` (`t.framework`, with `t.framework.format` for numbers, durations, lists, plurals, ordinals and audit-log reasons), each feature's in `src/bot/features/<name>/strings.en.ts` (`t.<name>`, which the file adds to the `Catalog` interface). `src/bot/catalogs.ts` puts them together and picks a locale's catalog (`catalogFor`). Another locale is a `strings.<locale>.ts` per area and one more object in catalogs.ts typed `Catalog`, so it can't miss a text or take other values.
+- **What a catalog holds.** A plain string is a `Plain`: shown as it is in labels, titles and descriptions, escaped where it goes into markdown. md`…` is markdown (its values escaped, a `Text` value kept with its pings); plain`…` is a Plain with values. A text with values is a function of them, and the whole sentence is in the catalog (word order differs between languages); plurals use the locale's rules (`pluralsOf`). Docs markup is a plain string.
+- **Which locale.** `ctx.t` is the locale of whoever the answer is for (the interaction's `locale`; a text command's server's); `ctx.guildT` the server's (`guild_locale`), for what is posted for everyone: welcomes, logs, ticket messages, reposts, audit-log reasons. A timed event or event hook has the server's. Definitions (commands, arguments, docs pages, slash groups, settings areas, message actions) hold `Localized` texts, `(t) => t.area.text`, read in the locale they're shown in: the docs registry and the slash payloads are built from the default catalog.
+- **Not translated.** Command names and aliases, the text syntax (`channel`, `->`), custom_ids, docs paths, and what users and servers wrote. A user's or a server's own text goes through `userText` (escaped), `userPlain` (a label) or `userMarkdown` (shown as written), so it reads as such where it's used; `fixedText` is text that is the same in every language (emoji, digits, symbols).
+- **Enforcement.** Only catalogs make `Plain` and `Text`, and every framework parameter a user sees takes one (`TextLike`, `PlainLike`, `MarkdownLike`, `LocalizedPlain`), so a bare string doesn't compile. The tests turn on `TextOptions`' `unlocalizedText` (`tests/unlocalized-text.ts`, also in the test build for the test features), which lets a bare string stand for text there (`Unlocalized`); the bot's own build doesn't. The lint rule `local/no-unlocalized-text`, on all of src/bot, refuses text made outside a catalog (`markup`, `md`, `plain`, `raw`), words given to the `user*` and `fixedText` helpers, `as Plain`, and src/lib's English-only helpers.
+- **The pseudo-locale.** With `INTERPUNCT_TEST_PSEUDO_LOCALE` (tests only), every locale's catalog is English with each text, and each catalog function's result, in ⟦ ⟧ (`src/bot/pseudo-locale.ts`). `tests/scenarios/pseudo-locale.test.ts` runs every slash command that needs no options, each button and first menu choice of their replies, each command typed and its help page, and reads the slash descriptions: what a user sees outside ⟦ ⟧ may only be mentions, links, names and numbers.

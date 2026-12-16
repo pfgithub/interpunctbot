@@ -8,10 +8,12 @@ import type { RoleView } from "../../../transport/guilds";
 import {
 	MAX_SELECT_OPTIONS,
 	select,
+	userPlain,
+	type Catalog,
 	type GuildLookup,
 	type Select,
 } from "../../framework";
-import { rankEmoji, rankRoleIds } from "./ranks";
+import { cut, rankEmoji, rankRoleIds } from "./ranks";
 import { comparePositions } from "../../../lib/role-order";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import type { GuildId, RoleId } from "../../../lib/snowflake";
@@ -40,8 +42,9 @@ export function ticketRanks(
 		.slice(0, MAX_SELECT_OPTIONS);
 }
 
-/** The menu, if the server has any ranks to give. */
+/** The menu, in `t`'s words (the server's), if the server has any ranks to give. */
 export async function ticketRankMenu(
+	t: Catalog,
 	guilds: Pick<GuildLookup, "role">,
 	guildId: GuildId,
 ): Promise<Select<never> | undefined> {
@@ -50,21 +53,21 @@ export async function ticketRankMenu(
 	if (!ranks.length) return undefined;
 	return select({
 		customId: RANK_PICK_ID,
-		placeholder: "🏅 Give the member a rank",
+		placeholder: t.quickrank.ticket.menu,
 		max: ranks.length,
 		options: ranks.map((role) => {
-			const also = (config.alsoGives[role.id] ?? [])
-				.map((id) => guilds.role(guildId, id)?.name)
-				.filter((n) => n);
+			const also = (config.alsoGives[role.id] ?? []).flatMap(
+				(id) => guilds.role(guildId, id)?.name || [],
+			);
 			const emoji = rankEmoji(config, role.id);
 			return {
-				label: role.name,
+				label: userPlain(role.name),
 				value: role.id,
 				...(emoji ? { emoji } : {}),
 				...(also.length
 					? {
-							description: `Also gives ${also.join(", ")}`.slice(
-								0,
+							description: cut(
+								t.quickrank.ticket.alsoGives(also),
 								100,
 							),
 						}

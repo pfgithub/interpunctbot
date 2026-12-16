@@ -63,6 +63,11 @@ export function namesOf(
 				usage: component(usageName.route(target.route)),
 				source: "route:" + target.route.prefix,
 			};
+		case "retired":
+			return {
+				usage: component(target.elementKind),
+				source: "el:" + target.elementKind,
+			};
 		case "stale":
 			return {
 				usage: component(target.usage || "unknown"),

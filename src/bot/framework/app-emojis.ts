@@ -17,6 +17,7 @@ import { appPath } from "../../paths";
 import { logger } from "../../observability/log";
 import { sleep } from "../../lib/sleep";
 import { MINUTE } from "../../lib/time-units";
+import { Text } from "./markup";
 
 const log = logger("app emojis");
 
@@ -53,6 +54,15 @@ export function hasEmoji(name: string): boolean {
  * where the emojis aren't loaded (tests, the demo and docs, or a failed load, logged).
  */
 export function emoji(name: string): string {
+	return emojiMarkdown(name);
+}
+
+/** The emoji as Text, for a catalog's md`…` (a string there would be escaped). */
+export function emojiText(name: string): Text {
+	return new Text(emojiMarkdown(name));
+}
+
+function emojiMarkdown(name: string): string {
 	return customEmojiMarkup({
 		name,
 		id: ids.get(name) ?? "0",

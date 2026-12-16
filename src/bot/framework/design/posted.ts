@@ -13,6 +13,7 @@ import {
 	type SlotName,
 } from "../design";
 import { checkDesign } from "./check";
+import type { Catalog, Plain } from "../i18n";
 import { emojiString } from "./render";
 
 /**
@@ -44,17 +45,20 @@ function mapPosted(
 /**
  * A posted message's design (`content` and `rows` for a plain one, `layout` for a fancy
  * one), with an inter·punct's buttons block where each of the bot's own rows is; or why it
- * can't be read.
+ * can't be read, in `t`'s words.
  */
-export function postedDesign(m: {
-	content: string;
-	rows?: readonly unknown[];
-	layout?: readonly unknown[];
-}): Design | string {
+export function postedDesign(
+	t: Catalog,
+	m: {
+		content: string;
+		rows?: readonly unknown[];
+		layout?: readonly unknown[];
+	},
+): Design | Plain {
 	const block = slotRow("row");
 	const swap = (p: unknown) => (isBotRow(p) ? [block] : [p]);
-	if (m.layout) return checkDesign(mapPosted(m.layout, swap));
-	return checkDesign([
+	if (m.layout) return checkDesign(t, mapPosted(m.layout, swap));
+	return checkDesign(t, [
 		...(m.content ? starterDesign(m.content) : []),
 		...(m.rows ?? []).flatMap(swap),
 	]);
@@ -110,6 +114,17 @@ export function rowsAsBlock(design: Design, name: SlotName): Design {
 		placed = true;
 		return [slotRow(name)];
 	});
+}
+
+/**
+ * The design with each of the posted message's own rows (`postedDesign`'s blocks) as the
+ * bot's part `name`, where they are: for a message whose rows are all that part's (Open a
+ * ticket). Its link rows stay.
+ */
+export function ownRowsAs(design: Design, name: SlotName): Design {
+	return flatMapParts(design, (p) =>
+		slotOf(p) === "row" ? [slotRow(name)] : [p],
+	);
 }
 
 /** The design without the bot's blocks: for a message that has no parts of the bot's. */

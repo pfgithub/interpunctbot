@@ -27,6 +27,7 @@ import type { Text } from "../../../src/bot/framework/markup";
 import type { View } from "../../../src/bot/framework/view";
 import { asChannelId, asMessageId, asRoleId } from "./ids";
 import type { MessageId } from "../../../src/lib/snowflake";
+import { catalogFor } from "../../../src/bot/catalogs";
 
 /** Docs with no pages: markup is shown as written. `overrides` replaces any part. */
 export function fakeDocs(overrides: Partial<DocsLookup> = {}): DocsLookup {
@@ -248,6 +249,9 @@ export function testCtx(
 		async ban(inGuild, userId, reason) {
 			calls.push(["ban", inGuild, userId, reason]);
 		},
+		async unban(inGuild, userId, reason) {
+			calls.push(["unban", inGuild, userId, reason]);
+		},
 		async roleMemberCounts() {
 			return new Map(
 				Object.entries(opts.roleMemberCounts ?? {}).map(([id, n]) => [
@@ -258,6 +262,7 @@ export function testCtx(
 		},
 	};
 	const runtime: Runtime = {
+		catalog: catalogFor,
 		guilds: opts.guilds ?? fakeGuildState("100", []),
 		settings: () => settings,
 		discord,

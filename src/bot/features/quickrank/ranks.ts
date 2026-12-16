@@ -3,7 +3,13 @@
 // also gives); this file reads ranks out of them and writes ranks into them.
 
 import { comparePositions } from "../../../lib/role-order";
-import type { GuildLookup } from "../../framework";
+import {
+	mention,
+	Text,
+	type Catalog,
+	type GuildLookup,
+	type Plain,
+} from "../../framework";
 import type { QuickrankConfig } from "./storage";
 import type { GuildId, RoleId } from "../../../lib/snowflake";
 import { optional } from "../../../lib/optional";
@@ -109,6 +115,19 @@ export function saveRank(
 		config.alsoGives[rank.role] = [...rank.gives];
 }
 
-/** The roles as mentions. */
-export const roleMentions = (ids: readonly string[]): string[] =>
-	ids.map((id) => `<@&${id}>`);
+/** A role as a mention that pings nobody. */
+export const roleMention = (id: string): Text =>
+	mention({ role: id, ping: false });
+
+/** Texts as a list in `t`'s words: "A, B and C". */
+export const textList = (t: Catalog, texts: readonly Text[]): Text =>
+	t.framework.format.listText(texts, "and");
+
+/** The roles as a list of mentions that ping nobody: "@A, @B and @C". */
+export const roleList = (t: Catalog, ids: readonly string[]): Text =>
+	textList(t, ids.map(roleMention));
+
+/** A catalog text cut to `max` characters, where Discord allows no more. */
+export const cut = (text: Plain, max: number): Plain =>
+	// eslint-disable-next-line local/no-unlocalized-text -- the start of a catalog text
+	text.slice(0, max) as Plain;

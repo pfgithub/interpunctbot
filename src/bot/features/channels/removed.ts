@@ -1,38 +1,79 @@
-// Notices for commands that were renamed or removed long ago: typing one says what
-// replaced it, or why it's gone. The welcome feature has its own (`messages set welcome`,
-// `settings events welcome`, …).
+// Notices for commands that were renamed or removed long ago: typing one says, in the
+// same words as every moved or retired command (framework/notices.ts), where its job is
+// now, or why it's gone and what to do instead. The welcome feature has its own
+// (`messages set welcome`, `settings events welcome`, …).
 
-import { removed, renamed, type Command } from "../../framework";
+import {
+	moved,
+	nameCommand,
+	retired,
+	type Catalog,
+	type Command,
+	type Ctx,
+	type MovedTo,
+	type Text,
+} from "../../framework";
 
-const NO_CHANNEL_SPACES =
-	"Discord no longer lets bots put spaces in channel names.";
-const ROLE_IDS =
-	"To see a role's ID, turn on Developer Mode in Discord's settings (Advanced), then right-click the role in Server Settings → Roles and choose Copy Role ID.";
-const USE_POLLS =
-	"Discord has built-in polls now: use the + button next to the message box, then Create Poll.";
+type Removed = Catalog["channels"]["removed"];
+
+/** A notice's text from the catalog. */
+const say =
+	(text: (r: Removed) => Text): MovedTo =>
+	async (ctx: Ctx) =>
+		text(ctx.t.channels.removed);
+
+const NO_CHANNEL_SPACES = say((r) => r.noChannelSpaces);
+const ROLE_IDS = say((r) => r.roleIds);
+const USE_POLLS = say((r) => r.usePolls);
+
+/** "Use /cmd …" for a command of another feature, by its forms. */
+const use =
+	(
+		forms: Parameters<typeof nameCommand>[1],
+		text: (r: Removed, command: Text) => Text = (r, command) =>
+			r.use(command),
+	): MovedTo =>
+	async (ctx) =>
+		text(ctx.t.channels.removed, await nameCommand(ctx, forms));
 
 export const removedCommands: Command[] = [
-	renamed("spaceChannels", "channels spacing", "2.0"),
-	removed("channels spacing", NO_CHANNEL_SPACES, "3.0"),
-	removed("listRoles", ROLE_IDS, "3.0"),
-	// removed without a version number
-	removed("vote", USE_POLLS),
-	removed("vote2", USE_POLLS),
-	removed("spyfall", "It hadn't worked for a long time."),
-	// the old `settings` command and its subcommands
-	removed("settings listroles", ROLE_IDS, "3.0"),
-	renamed("settings lists", "lists [add/edit/remove]"),
-	renamed("settings discmoji", "emoji"),
-	renamed("settings rankmoji", "emoji"),
-	removed(
-		"settings permreplacements",
-		"Permreplacements were never tested and probably didn't work.",
-		"3.0",
+	retired("spaceChannels", NO_CHANNEL_SPACES),
+	retired("channels spacing", NO_CHANNEL_SPACES),
+	retired("listRoles", ROLE_IDS),
+	retired("vote", USE_POLLS),
+	retired("vote2", USE_POLLS),
+	retired(
+		"spyfall",
+		use({ slash: "play" }, (r, c) => r.useForGames(c)),
 	),
-	renamed("settings speedrun", "speedrun set"),
-	renamed("settings nameScreening", "autoban"),
-	removed("settings logging", "Discord's rules for message logs changed."),
-	renamed("settings events", "messages"),
-	removed("settings autospaceChannels", NO_CHANNEL_SPACES, "3.0"),
-	// `settings` itself is the settings panel now (settings/home.ts)
+	// the old `settings` command and its subcommands; `settings` itself is the settings
+	// panel now (settings/home.ts)
+	retired("settings listroles", ROLE_IDS),
+	moved(
+		"settings lists",
+		use({ slash: "command", text: "command" }, (r, c) => r.useForLists(c)),
+	),
+	moved(
+		"settings discmoji",
+		use({ slash: "emoji", text: "emoji" }, (r, c) => r.useForEmoji(c)),
+	),
+	moved(
+		"settings rankmoji",
+		use({ slash: "quickrank", text: "quickrank" }, (r, c) =>
+			r.useForRankEmoji(c),
+		),
+	),
+	retired(
+		"settings permreplacements",
+		say((r) => r.permReplacements),
+	),
+	moved(
+		"settings speedrun",
+		use({ slash: "speedrun", text: "speedrun" }, (r, c) =>
+			r.useForSpeedrun(c),
+		),
+	),
+	moved("settings nameScreening", use({ slash: "autoban", text: "autoban" })),
+	moved("settings events", use({ slash: "msgs setup", text: "messages" })),
+	retired("settings autospaceChannels", NO_CHANNEL_SPACES),
 ];

@@ -4,11 +4,11 @@
 // elements (interactions.ts, games.ts, errors-panel.ts).
 
 import {
-	markup,
+	channelMention,
 	mention,
-	raw,
 	reply,
 	route,
+	userText,
 	type Ctx,
 	type Text,
 } from "../../framework";
@@ -29,18 +29,16 @@ type SelectKind = (typeof SELECT_KINDS)[number];
 function choices(ctx: Ctx, values: string[], kind: SelectKind): Text {
 	const one = (v: string): Text => {
 		// ids come from Discord (an entity select's values); anything else is shown as text
-		if (!/^\d+$/.test(v) || kind === "string") return markup`${v}`;
-		if (kind === "channel") return raw(`<#${v}>`);
+		if (!/^\d+$/.test(v) || kind === "string") return userText(v);
+		if (kind === "channel") return channelMention(v);
 		const user =
 			kind === "user" || (kind === "mentionable" && !!ctx.input?.user(v));
 		return user
 			? mention({ user: v, ping: false })
 			: mention({ role: v, ping: false });
 	};
-	if (!values.length) return raw("nothing");
-	return values
-		.map(one)
-		.reduce((all, t, i) => (i === 0 ? t : markup`${all}, ${t}`));
+	if (!values.length) return ctx.t.styles.route.nothing;
+	return ctx.t.styles.route.choiceList(values.map(one));
 }
 
 /** The custom_id's tags after STYLES (on messages already posted, so they stay). */
@@ -80,13 +78,16 @@ export const sampleRoute = route({
 			case "error":
 				return errorSample(ctx, p.error);
 			case "press":
-				return reply(
-					markup`You pressed ${p.name}. Only you can see this answer.`,
-					{ visibility: "private" },
-				);
+				// the name the button's custom_id carries
+				return reply(ctx.t.styles.route.pressed(p.name), {
+					visibility: "private",
+				});
 			case "choice":
 				return reply(
-					markup`You chose ${choices(ctx, p.values, p.select)} in the ${p.select} select menu.`,
+					ctx.t.styles.route.chose(
+						choices(ctx, p.values, p.select),
+						ctx.t.styles.route.selectKinds[p.select],
+					),
 					{ visibility: "private" },
 				);
 		}

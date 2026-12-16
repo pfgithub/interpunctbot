@@ -1,6 +1,5 @@
 // Ultimate tic tac toe's rules, without Discord: a 3 by 3 board of tic tac toe boards.
 
-import { resultLine } from "../shared/game-over";
 import {
 	type Grid,
 	type Position,
@@ -13,7 +12,12 @@ import {
 	setTile,
 	tileAt,
 } from "../shared/grid";
-import { type BoardRules, type Move, type Player } from "../shared/board-rules";
+import {
+	type BoardRules,
+	type Move,
+	type Player,
+	type Status,
+} from "../shared/board-rules";
 
 /** A square of the big board: a small board still being played, won, or tied ("~"). */
 type BigSquare = SmallBoard | Color | "~";
@@ -64,7 +68,7 @@ export type UltimateTicTacToe = {
 	players: { x: Player; o: Player };
 	status:
 		// `board`: the small board to play on (0 to 8), or "pick" one; `back`: the board
-		// was picked this turn, so ⎌ can pick another
+		// was picked this turn, so Other board can pick another
 		| { s: "playing"; turn: Color; board: number | "pick"; back?: boolean }
 		| { s: "winner"; winner: Player; reason: string; gaveUp?: true }
 		| { s: "tie" };
@@ -168,12 +172,12 @@ function movesOf(state: UltimateTicTacToe): Move<UltimateTicTacToe>[] {
 }
 
 /** Whose turn it is, or how the game ended. */
-function statusLine(state: UltimateTicTacToe): string {
-	const status = state.status;
-	if (status.s === "winner")
-		return resultLine(status.winner.id, status.reason);
-	if (status.s === "tie") return resultLine(undefined);
-	return `<@${state.players[status.turn].id}>'s turn (${tileset[status.turn]})`;
+function status(state: UltimateTicTacToe): Status {
+	const s = state.status;
+	if (s.s === "winner") return { winner: s.winner.id, reason: s.reason };
+	if (s.s === "tie")
+		return { winner: undefined, reason: "No board left to win" };
+	return { turn: state.players[s.turn].id };
 }
 
 /**
@@ -256,13 +260,7 @@ function render(state: UltimateTicTacToe) {
 	const drawn = lines
 		.map((group) => group.map((line) => line.join("")).join("\n"))
 		.join("\n");
-	return `
-**Ultimate Tic Tac Toe**
-${statusLine(state)}
-==============
-${drawn}
-==============
-`;
+	return drawn;
 }
 
 function setup(players: string[]): UltimateTicTacToe {
@@ -284,4 +282,5 @@ export const ultimateTicTacToeRules: BoardRules<UltimateTicTacToe> = {
 	moves: movesOf,
 	isOver: (state) => state.status.s === "winner" || state.status.s === "tie",
 	render,
+	status,
 };

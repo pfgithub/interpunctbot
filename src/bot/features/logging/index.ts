@@ -1,5 +1,5 @@
-// Logging was removed (Discord policy changes); its commands stay so that old habits get
-// an answer.
+// Logging was removed (Discord policy changes); its commands stay as notices so that old
+// habits get an answer.
 
 import type { Feature } from "../../framework";
 import { commands } from "./commands";
@@ -10,3 +10,4 @@ export const logging: Feature = {
 	commands,
 	docsPages,
 };
+export { en as stringsEn } from "./strings.en";

@@ -28,3 +28,4 @@ export const customCommands: Feature = {
 	docsPages,
 	setupCounts: [customCommandsSetup],
 };
+export { en as stringsEn } from "./strings.en";

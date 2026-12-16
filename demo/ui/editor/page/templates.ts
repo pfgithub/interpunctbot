@@ -23,7 +23,7 @@ export const IMAGE = "https://cdn.discordapp.com/embed/avatars/0.png";
 
 // a design's pictures are posted in Discord first (src/bot/framework/design.ts pictureLink)
 export const PICTURE_HINT =
-	"Post the picture in Discord, then paste its Copy Media Link (on a phone: hold it, Share, Copy Link)";
+	"Post the picture in Discord, then paste its Copy Media Link (on a phone: hold it, Share, Copy Link). The link shows here for a day; in Discord for good";
 
 /** Something the palette adds: dragged in, or clicked. */
 export type Item = { name: string; make: () => Keyed };

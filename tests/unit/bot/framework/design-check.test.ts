@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { checkDesign } from "../../../../src/bot/framework/design/check";
 import { takeLinkRows } from "../../../../src/bot/framework/design/posted";
+import { en } from "../../../../src/bot/catalogs";
 
 const PIC =
 	"https://cdn.discordapp.com/attachments/1/2/cat.png?ex=1&is=2&hm=3&x=4";
@@ -18,7 +19,7 @@ const link = (label: string) => ({
 describe("checkDesign", () => {
 	it("reads every kind of part, clamps the accent, and cleans picture links", () => {
 		expect(
-			checkDesign([
+			checkDesign(en, [
 				{
 					type: 17,
 					accent_color: 0x1ffffff,
@@ -231,7 +232,7 @@ describe("checkDesign", () => {
 		["too many parts", Array.from({ length: 41 }, () => ({ type: 14 }))],
 		["too much text", [text("a".repeat(2001)), text("b".repeat(2000))]],
 	])("refuses %s", (_, design) => {
-		expect(checkDesign(design)).toMatchSnapshot();
+		expect(checkDesign(en, design)).toMatchSnapshot();
 	});
 });
 

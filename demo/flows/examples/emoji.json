@@ -1,0 +1,31 @@
+{
+	"name": "Example: emoji",
+	"command": "emoji",
+	"description": "You have Manage Expressions.",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		],
+		"roles": [
+			{
+				"name": "vip"
+			}
+		],
+		"emojis": ["pog"]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"slash": "emoji",
+			"options": { "emoji": "{:pog:}" }
+		},
+		{
+			"select": ["vip"],
+			"placeholder": "Roles that can use it"
+		}
+	]
+}

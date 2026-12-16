@@ -12,6 +12,7 @@ import { useBot } from "../harness/bot";
 import type { FakeMessage } from "../../sim/fake-discord";
 import { sleep } from "../../src/lib/sleep";
 import { ROUTES } from "../../sim/fake-discord/route-names";
+import { textOf } from "../harness/layout";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -140,9 +141,10 @@ describe("timed events maintenance", () => {
 		completed: unknown;
 		status: string;
 	};
+	/** The rows with `key`; a key ending in % is a prefix (a member's reminders: REMINDME:<id>:%). */
 	async function rowsFor(key: string): Promise<Row[]> {
 		return await t.bot.query<Row>(
-			"select id, due_at, completed, status from timed_events where key = ?",
+			`select id, due_at, completed, status from timed_events where key ${key.endsWith("%") ? "like" : "="} ?`,
 			[key],
 		);
 	}
@@ -177,7 +179,7 @@ describe("timed events maintenance", () => {
 		);
 
 		await say(s.config, s.owner, `ip!remindme 1m later`);
-		const row = await storedRow("REMINDME:" + s.owner.id);
+		const row = await storedRow(`REMINDME:${s.owner.id}:%`);
 		expect(row.status).toBe("NEW");
 	});
 
@@ -188,7 +190,7 @@ describe("timed events maintenance", () => {
 		const ad = await storedRow("AUTODELETE:" + msg.id);
 		expect(Number(ad.due_at) - before).toBeGreaterThan(DAY - 60_000);
 		await say(s.config, s.member, "ip!remindme 1d stretch");
-		const rm = await storedRow("REMINDME:" + s.member.id);
+		const rm = await storedRow(`REMINDME:${s.member.id}:%`);
 		expect(Number(rm.due_at) - before).toBeGreaterThan(DAY - 60_000);
 
 		// the bot restarts; while it is down, the autodelete becomes due (a day passes)
@@ -210,7 +212,7 @@ describe("timed events maintenance", () => {
 
 		// the reminder becomes due while the new process runs: its scheduler finds it on a poll
 		await sleep(300);
-		expect(await rowsFor("REMINDME:" + s.member.id)).toHaveLength(1);
+		expect(await rowsFor(`REMINDME:${s.member.id}:%`)).toHaveLength(1);
 		await t.bot.query("update timed_events set due_at = ? where id = ?", [
 			Date.now() + 500,
 			rm.id,
@@ -220,20 +222,20 @@ describe("timed events maintenance", () => {
 			after: start,
 			timeout: 5000,
 		});
-		expect(t.discord.redact(sent.body.content)).toMatch(
-			/^Reminder: .*\n> stretch$/,
+		expect(textOf(t.discord.redact(sent.body))).toMatch(
+			/^## ⏰ Reminder\n> stretch\n-# You set it <t:\d+:R> in <#<channel:config>>\.$/,
 		);
 
 		// done rows are deleted right away
 		await sleep(300);
 		expect(await rowsFor("AUTODELETE:" + msg.id)).toEqual([]);
-		expect(await rowsFor("REMINDME:" + s.member.id)).toEqual([]);
+		expect(await rowsFor(`REMINDME:${s.member.id}:%`)).toEqual([]);
 	}, 60_000);
 
 	it("a reminder that was due while the bot was offline says it is late", async () => {
 		const s = await setup();
 		await say(s.config, s.member, "ip!remindme 2h hydrate");
-		const rm = await storedRow("REMINDME:" + s.member.id);
+		const rm = await storedRow(`REMINDME:${s.member.id}:%`);
 		const start = t.discord.mark();
 		await t.bot.restart(async () => {
 			await t.bot.query(
@@ -246,11 +248,12 @@ describe("timed events maintenance", () => {
 			{ after: start, timeout: 5000 },
 		);
 		expect(
-			t.discord
-				.redact(sent.body.content)
-				.replace(/<t:\d+:R>/, "<t:TIME:R>"),
+			textOf(t.discord.redact(sent.body)).replace(
+				/<t:\d+:R>/g,
+				"<t:TIME:R>",
+			),
 		).toMatch(
-			/\n> hydrate\n-# Sent late: this reminder was due <t:TIME:R>, while the bot was offline\.$/,
+			/\n> hydrate\n-# You set it <t:TIME:R> in <#<channel:config>>\.\n-# Sent late: this reminder was due <t:TIME:R>, while the bot was offline\.$/,
 		);
 	}, 60_000);
 

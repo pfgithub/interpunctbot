@@ -3,7 +3,7 @@
 // message) opens one; Close (or 🗑️) closes it, Reopen brings it back until the channel is
 // deleted; messages in tickets are copied to the transcripts channel.
 
-import { callOf, raw, type Feature } from "../../framework";
+import { callOf, type Feature } from "../../framework";
 import { autoclose, autocloseWarning } from "./autoclose";
 import { removedCommands } from "./removed";
 import { ticketDelete } from "./close";
@@ -35,8 +35,7 @@ export const tickets: Feature = {
 	setupCounts: [ticketSetup],
 	async diagnose(ctx) {
 		if (!(await hasTicketSettings(ctx.guild.id))) return undefined;
-		return raw(
-			`### Tickets\n${(await callOf(ctx, ticketCommand)).markdown} says whether tickets work and what's missing.`,
-		);
+		return ctx.t.tickets.diagnose(await callOf(ctx, ticketCommand));
 	},
 };
+export { en as stringsEn } from "./strings.en";

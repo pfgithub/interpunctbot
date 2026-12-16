@@ -18,6 +18,7 @@ import { reply } from "../../../../src/bot/framework/response";
 import { route } from "../../../../src/bot/framework/routes";
 import { slashPayloads } from "../../../../src/bot/framework/slash";
 import { usageName } from "../../../../src/bot/framework/usage";
+import { en } from "../../../../src/bot/catalogs";
 
 const docs = { usage: "x", description: "Does {Bold|x}.", examples: [] };
 const run = () => reply("ok");
@@ -175,7 +176,7 @@ describe("slash registrations", () => {
 	]);
 
 	it("nest commands into groups, with plain descriptions", () => {
-		const payloads = slashPayloads(registry, (dg) =>
+		const payloads = slashPayloads(registry, en, (dg) =>
 			dg.replace(/\{Bold\|(.*?)\}/g, "$1"),
 		);
 		expect([...payloads.keys()]).toEqual(["autodelete"]);
@@ -247,7 +248,7 @@ describe("usage counter names", () => {
 describe("docs", () => {
 	it("the help page, permissions included", () => {
 		expect(docsPath(addChannel)).toBe("/help/autodelete/add/channel");
-		expect(commandPage(addChannel)?.perms).toEqual({
+		expect(commandPage(addChannel, en)?.perms).toEqual({
 			fun: undefined,
 			textOnly: undefined,
 			needs: [
@@ -268,11 +269,12 @@ describe("docs", () => {
 			run,
 		});
 		expect(docsPath(list)).toBeUndefined();
-		expect(commandPage(list)).toBeUndefined();
+		expect(commandPage(list, en)).toBeUndefined();
 		const payload = slashPayloads(
 			new FeatureRegistry([
 				{ name: "f", commands: [list], slashGroups: groups },
 			]),
+			en,
 			(dg) => dg,
 		).get("autodelete");
 		expect(payload?.options[0]).toMatchObject({

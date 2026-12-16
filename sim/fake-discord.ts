@@ -192,6 +192,12 @@ export class FakeDiscord extends EventEmitter {
 	 * a message's media item with that URL comes back with, as content_scan_metadata.
 	 */
 	readonly contentScan = new Map<string, number>();
+	/**
+	 * Discord's scan of uploaded files, by file name: the attachment flags (explicit 16, gore
+	 * 64, self-harm 128) a file uploaded with that name comes back with. `rescan` sets them
+	 * later, as Discord does in a Message Update.
+	 */
+	readonly fileScan = new Map<string, number>();
 	/** Shards whose identify gets no READY (the session never starts); for tests that need it. */
 	withholdReady = new Set<number>();
 	/** The bot's DM channel with each user, by user id. */
@@ -785,14 +791,27 @@ export class FakeDiscord extends EventEmitter {
 		return files.map((f) => {
 			const id = snowflake();
 			const url = `https://cdn.discordapp.com/attachments/${channelId}/${id}/${f.filename}`;
+			const flags = this.fileScan.get(f.filename);
 			return {
 				id,
 				filename: f.filename,
 				size: f.content.length,
 				url,
 				proxy_url: url,
+				...(flags ? { flags } : {}),
 			};
 		});
+	}
+
+	/**
+	 * Discord's scan marks the message's attachment named `filename` (as `fileScan` says,
+	 * later): its flags change and a MESSAGE_UPDATE is sent.
+	 */
+	rescan(msg: FakeMessage, filename: string, flags: number): void {
+		const a = msg.attachments.find((x) => x.filename === filename);
+		if (!a) throw new Error(`no attachment ${filename}`);
+		a.flags = (a.flags ?? 0) | flags;
+		this.dispatchSoon("MESSAGE_UPDATE", this.messageToApi(msg));
 	}
 
 	/** A stored message is deleted by the bot (MESSAGE_DELETE unless it's ephemeral). */

@@ -9,6 +9,7 @@ import {
 	reply,
 } from "../../../../src/bot/framework";
 import { internalErrorText } from "../../../../src/bot/framework/errors";
+import { en } from "../../../../src/bot/catalogs";
 import { fwHarness } from "../../helpers/framework-harness";
 import { slash } from "../../helpers/interactions";
 
@@ -136,7 +137,7 @@ describe("answerFirst", () => {
 		const { error_code } = h.reports[0]![3] as { error_code: string };
 		expect(answers).toEqual([
 			"✓",
-			`<:error:0> ${internalErrorText(error_code)}`,
+			`<:error:0> ${internalErrorText(en, error_code).markdown}`,
 		]);
 	});
 });

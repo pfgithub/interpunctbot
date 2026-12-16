@@ -3,12 +3,10 @@
 import { describe, expect, it } from "vitest";
 import { customEmojiId } from "../../../src/lib/emoji-markup";
 import {
-	capitalize,
 	firstLine,
 	humanList,
 	ordinal,
 	plural,
-	sentence,
 	stripMentions,
 	truncate,
 } from "../../../src/lib/text";
@@ -104,18 +102,5 @@ describe("customEmojiId", () => {
 		expect(customEmojiId("<a:spin:45>")).toBe("45");
 		expect(customEmojiId("👋")).toBeUndefined();
 		expect(customEmojiId("<:wave:123> hi")).toBeUndefined();
-	});
-});
-
-describe("capitalize and sentence", () => {
-	it("capitalizes the first character, after private-use characters", () => {
-		expect(capitalize("messages from bots")).toBe("Messages from bots");
-		expect(capitalize("`ip!help` lists them")).toBe("`ip!help` lists them");
-		expect(capitalize("every message")).toBe("Every message");
-	});
-	it("ends a sentence once, with private-use characters not counting as its end", () => {
-		expect(sentence("no number given")).toBe("No number given.");
-		expect(sentence("Done!")).toBe("Done!");
-		expect(sentence("flag, group.")).toBe("Flag, group.");
 	});
 });

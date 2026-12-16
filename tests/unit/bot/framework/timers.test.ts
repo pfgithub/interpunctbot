@@ -5,6 +5,7 @@ import { createCtx, type Runtime } from "../../../../src/bot/framework/context";
 import { FeatureRegistry } from "../../../../src/bot/framework/feature";
 import { Framework } from "../../../../src/bot/framework/framework";
 import { fakeGuildState, testCtx } from "../../helpers/test-ctx";
+import { catalogFor } from "../../../../src/bot/catalogs";
 import {
 	timedEvent,
 	type BackgroundCtx,
@@ -27,6 +28,7 @@ function setup() {
 	const canceled: string[] = [];
 	const settings = testCtx().guild!.settings;
 	const runtime = {
+		catalog: catalogFor,
 		guilds: fakeGuildState("100", []),
 		settings: () => settings,
 		discord: testCtx().discord,

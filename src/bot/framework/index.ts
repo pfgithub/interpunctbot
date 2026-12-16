@@ -33,14 +33,11 @@ export {
 	type Command,
 	type CommandDocs,
 	type Install,
-	type Localizations,
 } from "./command";
 export {
 	callMarkdown,
 	inOnePlace,
 	moved,
-	removed,
-	renamed,
 	retired,
 	type MovedTo,
 } from "./notices";
@@ -77,7 +74,7 @@ export {
 	createErrorCode,
 	refusedForPermission,
 } from "./errors";
-export { emoji, hasEmoji } from "./app-emojis";
+export { emoji, emojiText, hasEmoji } from "./app-emojis";
 export { docsPage, errorPage, type DocsPage, type Feature } from "./feature";
 export {
 	areaHeader,
@@ -128,6 +125,7 @@ export {
 	postedDesign,
 	postedRows,
 	rowsAsBlock,
+	ownRowsAs,
 	takeLinkRows,
 } from "./design/posted";
 export { designLayout, type SlotFill } from "./design/render";
@@ -150,14 +148,32 @@ export {
 	type Upload,
 } from "./message";
 export {
+	channelMention,
+	concatText,
 	escapeMarkdown,
 	escapeNoPings,
+	joinText,
 	markup,
 	mention,
 	raw,
 	slashMention,
 	Text,
+	timestamp,
 } from "./markup";
+export {
+	fixedText,
+	localize,
+	userMarkdown,
+	userPlain,
+	userText,
+	type Catalog,
+	type Localized,
+	type LocalizedPlain,
+	type Plain,
+	type PlainLike,
+	type TextLike,
+	type TextOptions,
+} from "./i18n";
 export {
 	checkbox,
 	checkboxGroup,
@@ -186,7 +202,7 @@ export {
 	type Requires,
 	type RunnerPerm,
 } from "./requires";
-export { roleDisplay } from "./role-display";
+export { roleDisplay, roleText } from "./role-display";
 export {
 	canManageRole,
 	cantGiveRole,
@@ -194,8 +210,11 @@ export {
 	type RoleRefusal,
 } from "./roles";
 export type { TextFallback } from "./text";
+export { splitAtNewlines } from "./text";
+export type { IfMarked } from "./sensitive";
 export {
 	answerFirst,
+	progress,
 	defer,
 	fail,
 	noAnswer,
@@ -230,10 +249,13 @@ export {
 export { fillMember, memberValues, tooLongToPost } from "./fill-member";
 export {
 	MAX_CONTENT,
+	MAX_EMBEDS,
 	MAX_MODAL_TEXT,
 	MAX_ROW_BUTTONS,
 	MAX_SELECT_OPTIONS,
 	MAX_SELECT_OPTION_TEXT,
+	MAX_LAYOUT_TEXT,
+	MAX_AUTOCOMPLETE_CHOICES,
 } from "./limits";
 export type { ReactionCtx } from "./events";
 export type {

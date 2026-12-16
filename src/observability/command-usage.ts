@@ -54,8 +54,8 @@ const EVENT_METRICS = [
 	"autodelete", // key: what the matching rule deletes (all, chat, prefix), or publish
 	"message_content", // key: a feature that only works with the Message Content intent
 	"ticket", // key: opened | closed
-	"member_message", // key: welcome | goodbye (a message sent for a member joining or leaving)
-	"element_stale", // key: redrawn | refused (a press on a stored element that couldn't act)
+	"member_message", // key: welcome | goodbye (a message sent for a member joining or leaving), or welcome_missed | goodbye_missed (one that couldn't be)
+	"element_stale", // key: redrawn | refused | retired (a press on a stored element that couldn't act, or of a kind a redesign replaced)
 	"error_hidden", // key: never | admins (a text command's error the commandErrors setting hid)
 ] as const;
 export type EventMetric = (typeof EVENT_METRICS)[number];

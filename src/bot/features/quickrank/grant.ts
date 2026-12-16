@@ -1,6 +1,6 @@
-// Giving ranks: who may, the roles a rank gives (with what they also give), and the
-// announcement once they're given. Shared by rank, reaction ranking, Give a rank and the
-// ticket's rank menu.
+// Giving ranks: who may, the roles a rank gives (with what they also give), and what the
+// channel is told once they're given. Shared by rank, reaction ranking, Give a rank and
+// the ticket's rank menu, so every way answers alike.
 
 import { highestFirst } from "../../../lib/role-order";
 import { hasPermissions } from "../../../lib/permissions";
@@ -8,27 +8,20 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	canManageRole,
 	cantGiveRole,
-	escapeNoPings,
-	roleDisplay,
-	Text,
+	mention,
+	type Catalog,
+	type Text,
 	type Ctx,
 	type GuildLookup,
 	type GuildMember,
 	type Response,
 } from "../../framework";
-import { humanList, plural, auditReason } from "../../../lib/text";
-import { withAlsoGiven } from "./ranks";
+import { roleList, withAlsoGiven } from "./ranks";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
-import { shownName } from "../../../lib/shown-name";
 import type { GuildId, RoleId, UserId } from "../../../lib/snowflake";
 
-/** The name the server shows for a member: nickname, else global name, else username. */
-function displayName(member: GuildMember): string {
-	return shownName({ nick: member.nick, ...member.user });
-}
-
 /** Whether the member has the quickrank role (`managerRole`). */
-export function hasQuickrankRole(
+function hasQuickrankRole(
 	config: QuickrankConfig,
 	roles: readonly RoleId[],
 ): boolean {
@@ -128,63 +121,69 @@ export function giverOf(ctx: Pick<Ctx, "user">): { id: string; name: string } {
 
 /**
  * Gives the roles, one request each, so a role change made meanwhile isn't lost (if one
- * fails, the ones before it stay given). The audit log says who gave them.
+ * fails, the ones before it stay given). The audit log says who gave them, in the server's
+ * words.
  */
 export async function giveRoles(
-	ctx: Pick<Ctx, "discord">,
+	ctx: Pick<Ctx, "discord" | "guildT">,
 	guildId: GuildId,
 	member: GuildMember,
 	give: readonly PositionedRole[],
 	giver: { id: string; name: string },
 ): Promise<void> {
-	const reason = auditReason("Given", giver);
+	const reason = ctx.guildT.framework.format.auditReason(
+		ctx.guildT.quickrank.grant.given,
+		giver,
+	);
 	for (const role of give)
 		await ctx.discord.addRole(guildId, member.user.id, role.id, reason);
 }
 
 /**
- * "@member, You were given the roles … by @giver", or, when they had every role, "No roles
- * were given. member already has …" (an answer to the giver: a reply names them already).
- * It pings the giver and the member, never the roles.
+ * What every way of giving a rank says in the channel: "@member got @A and @B for this, from
+ * @giver." ("for this" when it answers the member's message), in `t`'s words (the
+ * server's). It pings the member only.
  */
-export function rankAnnouncement(
-	ctx: Pick<Ctx, "guilds">,
-	ranked: {
-		guildId: GuildId;
-		giverId: string;
-		member: GuildMember;
-		roles: {
-			give: readonly PositionedRole[];
-			has: readonly PositionedRole[];
-		};
-		/** the roles asked for, before what they provide */
-		explicit: readonly string[];
+export function gotRanks(
+	t: Catalog,
+	given: {
+		member: UserId;
+		/** highest first */
+		roles: readonly RoleId[];
+		giver: UserId;
+		forMessage: boolean;
 	},
 ): Text {
-	const { guildId, giverId, member, roles, explicit } = ranked;
-	const pings = {
-		users: [...new Set([giverId, member.user.id])],
-		roles: [],
-		everyone: false,
-	};
-	if (roles.give.length === 0) {
-		const had = highestFirst(
-			explicit.flatMap((id) => roles.has.filter((r) => r.id === id)),
-		).map((r) => roleDisplay(ctx.guilds, guildId, r.id));
-		return new Text(
-			`No roles were given. ${escapeNoPings(displayName(member))} already has ${humanList(had, "and")}`,
-			pings,
-		);
-	}
-	const given = highestFirst(roles.give).map((r) => `<@&${r.id}>`);
-	const notGiven = highestFirst(
-		roles.has.filter((r) => explicit.includes(r.id)),
-	).map((r) => `<@&${r.id}>`);
-	return new Text(
-		`<@${member.user.id}>, You were given the ${plural(given.length, "role")} ${humanList(given, "and")} by <@${giverId}>` +
-			(notGiven.length
-				? `\n> The ${plural(notGiven.length, "role")} ${humanList(notGiven, "and")} were not given because you already have them.`
-				: ""),
-		pings,
+	return t.quickrank.grant.got(
+		mention({ user: given.member, ping: true }),
+		roleList(t, given.roles),
+		mention({ user: given.giver, ping: false }),
+		given.forMessage,
 	);
 }
+
+/** What giving says when the member has every role already: "@member has @A already." No pings. */
+export function hasRanks(
+	t: Catalog,
+	member: UserId,
+	roles: readonly RoleId[],
+): Text {
+	return t.quickrank.grant.has(
+		mention({ user: member, ping: false }),
+		roleList(t, roles),
+	);
+}
+
+/** The roles asked for that the member has already (else every one they have), highest first. */
+export function hadAlready(
+	has: readonly PositionedRole[],
+	asked: Iterable<RoleId>,
+): RoleId[] {
+	const set = new Set(asked);
+	const askedFor = has.filter((r) => set.has(r.id));
+	return highestIds(askedFor.length ? askedFor : has);
+}
+
+/** The roles, highest first. */
+export const highestIds = (roles: readonly PositionedRole[]): RoleId[] =>
+	highestFirst(roles).map((r) => r.id);

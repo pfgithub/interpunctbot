@@ -4,8 +4,8 @@ import {
 	arg,
 	command,
 	escapeNoPings,
-	raw,
 	reply,
+	userMarkdown,
 	funOn,
 } from "../../framework";
 
@@ -32,12 +32,14 @@ export const tiny = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/tiny",
-		description: "Rewrite your text in tiny superscript letters.",
-		examples: ["tiny Hello World"],
+		description: (t) => t.fun.tiny.description,
+		examples: (t) => t.fun.tiny.examples,
 	},
-	args: { text: arg.words({ description: "The text to shrink" }) },
+	args: { text: arg.words({ description: (t) => t.fun.tiny.text }) },
 	requires: funOn,
-	run: (_ctx, { text }) => reply(raw(superscript(escapeNoPings(text)))),
+	// the member's text, escaped so it pings nobody, then rewritten
+	run: (_ctx, { text }) =>
+		reply(userMarkdown(superscript(escapeNoPings(text)))),
 });
 
 export const small = command({
@@ -45,10 +47,12 @@ export const small = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/small",
-		description: "Rewrite your text in small capital letters.",
-		examples: ["small Hello World"],
+		description: (t) => t.fun.small.description,
+		examples: (t) => t.fun.small.examples,
 	},
-	args: { text: arg.words({ description: "The text to rewrite" }) },
+	args: { text: arg.words({ description: (t) => t.fun.small.text }) },
 	requires: funOn,
-	run: (_ctx, { text }) => reply(raw(smallCaps(escapeNoPings(text)))),
+	// the member's text, escaped so it pings nobody, then rewritten
+	run: (_ctx, { text }) =>
+		reply(userMarkdown(smallCaps(escapeNoPings(text)))),
 });

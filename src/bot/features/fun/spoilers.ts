@@ -1,6 +1,8 @@
-// Spoiler games: find the needle among the haystacks, pop the bubble wrap.
+// Spoiler games: find the needle among the haystacks, pop the bubble wrap. Spoilers next to
+// each other are separated as minesweeper's squares are (SQUARE_GAP).
 
-import { command, raw, reply, funOn } from "../../framework";
+import { command, reply, funOn } from "../../framework";
+import { SQUARE_GAP } from "./minesweeper-board";
 
 /** How many haystacks hide the needle. */
 const HAYSTACKS = 190;
@@ -12,24 +14,15 @@ export const needle = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/needle",
-		description:
-			"Find the one needle hidden among the spoiler-tagged haystacks.",
-		extendedDescription:
-			"Open the spoilers until you find the one that shows \\|\\|\\|\\|\\|.",
-		examples: ["needle"],
+		description: (t) => t.fun.needle.description,
+		extendedDescription: (t) => t.fun.needle.extendedDescription,
+		examples: (t) => t.fun.needle.examples,
 	},
 	args: {},
 	requires: funOn,
 	run(ctx) {
 		const needleAt = Math.floor(ctx.random() * HAYSTACKS);
-		return reply(
-			raw(
-				"Find the needle (|):\n" +
-					Array.from({ length: HAYSTACKS }, (_, i) =>
-						i === needleAt ? "|||||" : "|| ||",
-					).join(""),
-			),
-		);
+		return reply(ctx.t.fun.needle.field(needleAt, HAYSTACKS, SQUARE_GAP));
 	},
 });
 
@@ -38,9 +31,9 @@ export const bubblewrap = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/bubblewrap",
-		description: "Post a sheet of bubble wrap to pop by opening spoilers.",
-		extendedDescription: "One of the 80 bubbles says Pöp.",
-		examples: ["bubblewrap"],
+		description: (t) => t.fun.bubblewrap.description,
+		extendedDescription: (t) => t.fun.bubblewrap.extendedDescription,
+		examples: (t) => t.fun.bubblewrap.examples,
 	},
 	args: {},
 	requires: funOn,
@@ -48,11 +41,6 @@ export const bubblewrap = command({
 		const [w, h] = BUBBLE_WRAP;
 		const popX = Math.floor(ctx.random() * w);
 		const popY = Math.floor(ctx.random() * h);
-		const rows = Array.from({ length: h }, (_, y) =>
-			Array.from({ length: w }, (_, x) =>
-				x === popX && y === popY ? "||Pöp||" : "||Pop||",
-			).join(" "),
-		);
-		return reply(raw("​\n" + rows.join("\n")));
+		return reply(ctx.t.fun.bubblewrap.sheet(w, h, { x: popX, y: popY }));
 	},
 });

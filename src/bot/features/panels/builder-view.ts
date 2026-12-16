@@ -19,12 +19,18 @@ import {
 	MAX_SELECT_OPTION_TEXT,
 	modal,
 	modalText,
-	raw,
+	channelMention,
+	mention,
 	roleSelect,
 	row,
 	select,
 	textBlock,
 	textInput,
+	userMarkdown,
+	userPlain,
+	type Catalog,
+	type Ctx,
+	type Text,
 } from "../../framework";
 import {
 	buttonStyle,
@@ -40,6 +46,7 @@ import {
 	COLORS,
 	SERVER_PANEL,
 	savedPanelValue,
+	storedMarkdown,
 } from "./builder-state";
 
 const emojiText = (id: string | undefined, emojis: readonly Emoji[]) => {
@@ -54,20 +61,22 @@ const emojiText = (id: string | undefined, emojis: readonly Emoji[]) => {
 function previewButton(b: PanelButton, i: number, s: State) {
 	const emoji = emojiText(b.emoji, s.emojis);
 	return button<BuilderMsg>({
-		label: b.action.kind === "link" ? `🔗 ${b.label}` : b.label || "​",
+		label: userPlain(
+			b.action.kind === "link" ? `🔗 ${b.label}` : b.label || "​",
+		),
 		...(emoji ? { emoji } : {}),
 		style: b.action.kind === "link" ? "secondary" : buttonStyle(b.color),
 		on: { t: "pick", i },
 	});
 }
 
-export function render(s: State) {
+export function render(s: State, ctx: Ctx) {
 	return s.pick !== undefined && s.buttons[s.pick]
-		? renderButton(s, s.pick)
-		: renderMessage(s);
+		? renderButton(s, s.pick, ctx)
+		: renderMessage(s, ctx);
 }
 
-function renderMessage(s: State) {
+function renderMessage(s: State, ctx: Ctx) {
 	const rows = [];
 	for (let i = 0; i < s.buttons.length; i += MAX_ROW_BUTTONS)
 		rows.push(
@@ -78,32 +87,30 @@ function renderMessage(s: State) {
 			),
 		);
 	const room = MAX_BUTTONS - s.buttons.length;
+	const v = ctx.t.panels.view;
 	const where = s.posted
-		? `Posted in <#${s.posted.channel}>: **Save** changes it there.`
-		: "Members press a role's button to get it, and again to take it off.";
+		? v.postedIn(channelMention(s.posted.channel))
+		: v.howItWorks;
 	return layout<BuilderMsg>([
-		...(s.settings ? [settingsBackRow<BuilderMsg>({ t: "settings" })] : []),
+		...(s.settings
+			? [settingsBackRow<BuilderMsg>(ctx.t, { t: "settings" })]
+			: []),
 		container<BuilderMsg>({ accent: s.posted ? ACCENT.on : undefined }, [
+			textBlock(v.heading(where, s.buttons.length > 0)),
 			textBlock(
-				raw(
-					`## 🔘 A message with buttons\n-# ${where}${s.buttons.length ? " Press a button to change it." : ""}`,
-				),
-			),
-			textBlock(
-				raw(
-					s.design
-						? `-# ✨ A design from the website: it shows in full once posted.\n${s.text}`
-						: s.text ||
-								"-# No text yet: **Write the text** puts a line above the buttons.",
-				),
+				s.design
+					? v.design(userMarkdown(s.text))
+					: s.text
+						? userMarkdown(s.text)
+						: v.noText,
 			),
 			...rows,
-			...(s.note ? [textBlock(raw(`-# ${s.note}`))] : []),
+			...(s.note ? [textBlock(storedMarkdown(`-# ${s.note}`))] : []),
 		]),
 		row<BuilderMsg>(
-			button({ label: "Write the text", emoji: "✏️", on: { t: "text" } }),
+			button({ label: v.writeText, emoji: "✏️", on: { t: "text" } }),
 			button({
-				label: "Add a link",
+				label: v.addLink,
 				emoji: "🔗",
 				disabled: room <= 0,
 				on: { t: "link" },
@@ -113,7 +120,7 @@ function renderMessage(s: State) {
 			? [
 					row<BuilderMsg>(
 						roleSelect<BuilderMsg>({
-							placeholder: "Add role buttons",
+							placeholder: v.addRoles,
 							min: 1,
 							max: Math.min(room, MAX_SELECT_OPTIONS),
 							on: { t: "roles", values: [] },
@@ -125,13 +132,12 @@ function renderMessage(s: State) {
 			? [
 					row<BuilderMsg>(
 						select<BuilderMsg>({
-							placeholder: "Or open a saved panel",
+							placeholder: v.openSaved,
 							options: s.saved
 								.slice(0, MAX_SELECT_OPTIONS)
 								.map((p) => ({
-									label: p.name.slice(
-										0,
-										MAX_SELECT_OPTION_TEXT,
+									label: userPlain(
+										p.name.slice(0, MAX_SELECT_OPTION_TEXT),
 									),
 									value: savedPanelValue(p).slice(
 										0,
@@ -139,8 +145,8 @@ function renderMessage(s: State) {
 									),
 									description:
 										p.owner === SERVER_PANEL
-											? "The server's"
-											: "Yours",
+											? v.serversPanel
+											: v.yoursPanel,
 								})),
 							on: { t: "open", values: [] },
 						}),
@@ -149,7 +155,7 @@ function renderMessage(s: State) {
 			: []),
 		row<BuilderMsg>(
 			channelSelect<BuilderMsg>({
-				placeholder: s.posted ? "Post a copy in" : "Post in",
+				placeholder: s.posted ? v.postCopyIn : v.postIn,
 				min: 1,
 				max: 1,
 				defaults: [s.channel],
@@ -164,18 +170,18 @@ function renderMessage(s: State) {
 			...(s.posted
 				? [
 						button<BuilderMsg>({
-							label: "Save",
+							label: v.save,
 							style: "primary",
 							on: { t: "save" },
 						}),
 						button<BuilderMsg>({
-							label: "Post a copy",
+							label: v.postCopy,
 							on: { t: "copy" },
 						}),
 					]
 				: [
 						button<BuilderMsg>({
-							label: "Post",
+							label: v.post,
 							style: "primary",
 							disabled: !s.buttons.length && !s.text,
 							on: { t: "post" },
@@ -185,38 +191,41 @@ function renderMessage(s: State) {
 	]);
 }
 
-function sentence(b: PanelButton): string {
+function sentence(t: Catalog, b: PanelButton): Text {
+	const v = t.panels.view;
 	switch (b.action.kind) {
 		case "role":
 			return b.action.role_id
-				? `Gives <@&${b.action.role_id}> to whoever presses it, and takes it back when they press it again.`
-				: "Choose the role it gives.";
+				? v.gives(mention({ role: b.action.role_id, ping: false }))
+				: v.chooseRole;
 		case "link":
-			return `Opens ${b.action.url ?? "a link"}.`;
+			// the link as its maker typed it
+			return b.action.url === undefined
+				? v.opensLink
+				: v.opens(userMarkdown(b.action.url));
 		case "nothing":
-			return "Does nothing when pressed.";
+			return v.doesNothing;
 		default:
-			return "Does something inter·punct can't change here.";
+			return v.doesOther;
 	}
 }
 
-function renderButton(s: State, i: number) {
+function renderButton(s: State, i: number, ctx: Ctx) {
+	const v = ctx.t.panels.view;
 	const b = s.buttons[i]!;
 	return layout<BuilderMsg>([
 		container<BuilderMsg>({}, [
 			textBlock(
-				raw(
-					`## Button ${i + 1} of ${s.buttons.length}\n${sentence(b)}`,
-				),
+				v.buttonPage(i + 1, s.buttons.length, sentence(ctx.t, b)),
 			),
 			row<BuilderMsg>(previewButton(b, i, s)),
 		]),
 		row<BuilderMsg>(
-			button({ label: "Change the text", on: { t: "label" } }),
+			button({ label: v.changeText, on: { t: "label" } }),
 			...(b.action.kind === "link"
 				? [
 						button<BuilderMsg>({
-							label: "Change the link",
+							label: v.changeLink,
 							on: { t: "url" },
 						}),
 					]
@@ -224,11 +233,11 @@ function renderButton(s: State, i: number) {
 		),
 		row<BuilderMsg>(
 			select<BuilderMsg>({
-				placeholder: "No emoji",
+				placeholder: v.noEmoji,
 				options: [
-					{ label: "No emoji", value: NONE, default: !b.emoji },
+					{ label: v.noEmoji, value: NONE, default: !b.emoji },
 					...s.emojis.map((e) => ({
-						label: e.name,
+						label: userPlain(e.name),
 						value: e.id,
 						emoji: `<:${e.name}:${e.id}>`,
 						default: b.emoji === e.id,
@@ -242,11 +251,11 @@ function renderButton(s: State, i: number) {
 			: [
 					row<BuilderMsg>(
 						select<BuilderMsg>({
-							placeholder: "Color",
+							placeholder: v.color,
 							options: COLORS.map((c) => ({
-								label: c.label,
-								value: c.value,
-								default: c.value === b.color,
+								label: v.colors[c],
+								value: c,
+								default: c === b.color,
 							})),
 							on: { t: "color", values: [] },
 						}),
@@ -256,7 +265,7 @@ function renderButton(s: State, i: number) {
 			? [
 					row<BuilderMsg>(
 						roleSelect<BuilderMsg>({
-							placeholder: "The role it gives",
+							placeholder: v.roleItGives,
 							min: 1,
 							max: 1,
 							defaults: b.action.role_id
@@ -269,79 +278,77 @@ function renderButton(s: State, i: number) {
 			: []),
 		row<BuilderMsg>(
 			button({
-				label: "Earlier",
+				label: v.earlier,
 				emoji: "◀️",
 				disabled: i === 0,
 				on: { t: "move", by: -1 },
 			}),
 			button({
-				label: "Later",
+				label: v.later,
 				emoji: "▶️",
 				disabled: i === s.buttons.length - 1,
 				on: { t: "move", by: 1 },
 			}),
-			button({ label: "Remove", style: "danger", on: { t: "remove" } }),
-			button({ label: "Done", style: "primary", on: { t: "done" } }),
+			button({ label: v.remove, style: "danger", on: { t: "remove" } }),
+			button({ label: v.done, style: "primary", on: { t: "done" } }),
 		),
 	]);
 }
 
 // ---------------------------------------------------------------- forms
 
-/** The text form's example, as its placeholder and in its design hint. */
-const EXAMPLE_TEXT = "Pick the games you play to see their channels.";
-
-export function textForm(s: State) {
+export function textForm(t: Catalog, s: State) {
+	const v = t.panels.view;
 	const value = boxValue(s.text, s.design);
 	return modal<BuilderMsg>({
-		title: "The message's text",
+		title: v.textTitle,
 		keepDraft: false,
 		items: [
 			labelled({
-				label: "Text",
-				description:
-					"Shown above the buttons. Markdown works. Or a design code from the website.",
+				label: v.text,
+				description: v.textAbout,
 				key: "text",
 				input: textInput({
 					style: "paragraph",
 					required: false,
 					maxLength: MAX_MODAL_TEXT,
-					placeholder: EXAMPLE_TEXT,
+					placeholder: v.exampleText,
 					...(value ? { value } : {}),
 				}),
 			}),
 			modalText(
-				raw(designHint(s.text || EXAMPLE_TEXT, s.design, ["buttons"])),
+				designHint(t, s.text || v.exampleText, s.design, ["buttons"]),
 			),
 		],
 		on: { t: "text" },
 	});
 }
 
-export function linkForm(b?: PanelButton) {
+export function linkForm(t: Catalog, b?: PanelButton) {
+	const v = t.panels.view;
 	const url = b?.action.kind === "link" ? b.action.url : undefined;
 	return modal<BuilderMsg>({
-		title: b ? "The button's link" : "A link button",
+		title: b ? v.linkTitle : v.newLinkTitle,
 		keepDraft: false,
 		items: [
 			...(b
 				? []
 				: [
 						labelled({
-							label: "Text",
+							label: v.text,
 							key: "label",
 							input: textInput({
 								maxLength: MAX_LABEL,
-								placeholder: "Rules",
+								placeholder: v.labelSample,
 							}),
 						}),
 					]),
 			labelled({
-				label: "Link",
+				label: v.link,
 				key: "url",
 				input: textInput({
 					maxLength: MAX_URL,
-					placeholder: "https://",
+					placeholder: v.linkSample,
 					...(url ? { value: url } : {}),
 				}),
 			}),
@@ -350,14 +357,15 @@ export function linkForm(b?: PanelButton) {
 	});
 }
 
-export function labelForm(b: PanelButton) {
+export function labelForm(t: Catalog, b: PanelButton) {
+	const v = t.panels.view;
 	return modal<BuilderMsg>({
-		title: "The button's text",
+		title: v.labelTitle,
 		keepDraft: false,
 		items: [
 			labelled({
-				label: "Text",
-				description: "Empty is fine when it has an emoji.",
+				label: v.text,
+				description: v.labelAbout,
 				key: "label",
 				input: textInput({
 					required: false,

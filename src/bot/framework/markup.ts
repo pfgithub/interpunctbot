@@ -40,6 +40,14 @@ export function mergePings(a: Pings, b: Pings): Pings {
 	};
 }
 
+/** Discord's timestamp of `seconds` since 1970 in a style ("R": "in a minute"), shown in the reader's time zone and words. */
+export function timestamp(
+	seconds: number,
+	style?: "t" | "T" | "d" | "D" | "f" | "F" | "R",
+): Text {
+	return new Text(`<t:${seconds}${style ? ":" + style : ""}>`);
+}
+
 /** `a` then `b`, with the pings of both. */
 export function concatText(a: Text, b: Text): Text {
 	return new Text(a.markdown + b.markdown, mergePings(a.pings, b.pings));
@@ -110,4 +118,24 @@ export function mention(
  */
 export function slashMention(path: string): Text {
 	return new Text(slashMentionMarkdown(path));
+}
+
+/** A channel mention (it notifies nobody). */
+export function channelMention(id: string): Text {
+	return new Text(`<#${id}>`);
+}
+
+/** Texts one after another with `separator` between them (no words: a line break, a space). */
+export function joinText(
+	texts: readonly Text[],
+	separator: "" | " " | "\n" | "\n\n",
+): Text {
+	let joined = new Text("");
+	texts.forEach((t, i) => {
+		joined = concatText(
+			i ? concatText(joined, new Text(separator)) : joined,
+			t,
+		);
+	});
+	return joined;
 }

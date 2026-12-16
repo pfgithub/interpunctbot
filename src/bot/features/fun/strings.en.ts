@@ -1,0 +1,519 @@
+// The fun feature's text in English (plans/framework.md, "Text and locales").
+
+import {
+	defineCatalog,
+	md,
+	plain,
+	pluralsOf,
+	type Plain,
+} from "../../framework/i18n";
+import { Text } from "../../framework/markup";
+
+const plural = pluralsOf("en");
+
+/**
+ * A number as the catalog writes it, put in markdown as it is: escaping would mark one
+ * like "25.0%" as a list item.
+ */
+const written = (n: string) => new Text(n);
+
+/** `texts` one after another, with `gap` (no words: an invisible separator) between them. */
+function joined(texts: readonly Text[], gap: string): Text {
+	return texts.reduce((all, text) => md`${all}${gap}${text}`);
+}
+
+export const en = defineCatalog({
+	award: {
+		description:
+			"Give someone a certificate-style award with your own text.",
+		examples: ["award {Atmention|owner} best owner"],
+		user: "Who gets the award",
+		award: "What the award is for",
+		/** the certificate: each line padded with spaces so the name and the award line up */
+		certificate: (
+			namePad: string,
+			user: Text,
+			awardPad: string,
+			award: Text,
+		) => md`
+**=============== 🏅 =================**
+${namePad}Congratulations ${user},
+               You have been granted the award:
+${awardPad}**${award}**
+            for all your dedication and hard work!
+**===================================**`,
+	},
+	eval: {
+		description: "Pretend to run JavaScript; it only knows a few inputs.",
+		extendedDescription:
+			"It doesn't run code. It answers 1 + 1, client.guilds.cache.size and a few others, and gives a syntax error for anything else.",
+		examples: ["eval 1 + 1"],
+		code: "The JavaScript to pretend to run",
+		/** what client.token answers */
+		no: "no",
+		/** the bot, before it knows its own id */
+		// prettier-ignore
+		botName: md`inter·punct`,
+		pending: (loading: Text) =>
+			md`${loading} Promise { <state>: "pending" }`,
+		/** the "resolved" Message, as JavaScript would print it */
+		message: (author: Text, content: Text, createdAt: string) =>
+			md`Message { author: ${author}, content: "${content}", createdAt: ${createdAt}, ...30 more }`,
+		// prettier-ignore
+		syntaxError: md`\`\`\`diff\n- SyntaxError: expected expression, got ')'\n\`\`\``,
+	},
+	members: {
+		description:
+			"Count the members of this server, or the members who have a role.",
+		extendedDescription:
+			"With a role, it also shows what share of the server has it. If several roles have that name, you get one line for each.",
+		examples: ["members", "members {Role|cool}"],
+		role: "Count only members with this role",
+		count: (n: number) =>
+			plural(n, {
+				one: md`This server has ${n.toLocaleString("en-US")} member`,
+				other: md`This server has ${n.toLocaleString("en-US")} members`,
+			}),
+		/** members with a role, and their share of the server (0 to 1) */
+		withRole: (n: number, role: Text, share: number) => {
+			const shown = share.toLocaleString("en-US", {
+				style: "percent",
+				minimumSignificantDigits: 3,
+				maximumSignificantDigits: 3,
+			});
+			return plural(n, {
+				one: md`This server has ${n.toLocaleString("en-US")} member with the role ${role} (${written(shown)})`,
+				other: md`This server has ${n.toLocaleString("en-US")} members with the role ${role} (${written(shown)})`,
+			});
+		},
+	},
+	userinfo: {
+		description:
+			"Show when someone joined Discord and when they joined this server.",
+		extendedDescription:
+			"The slash form answers only you; the text form answers in the channel. Mentions in the answer don't ping.",
+		examples: ["userinfo {Atmention|owner}"],
+		user: "Who to look up",
+		heading: (user: Text) => md`## Info about ${user}`,
+		/** when, in seconds: Discord shows it relative and absolute, in each reader's time */
+		joinedDiscord: (s: number) => md`Joined Discord <t:${s}:R> <t:${s}>`,
+		joinedServer: (s: number) => md`Joined this server <t:${s}:R> <t:${s}>`,
+		// prettier-ignore
+		notAMember: md`-# Not a member of this server`,
+		avatar: "Their avatar",
+	},
+	stats: {
+		description:
+			"Show how many servers inter·punct is in, how long it has been running and how fast it answered.",
+		examples: ["stats"],
+		notReady: "not ready yet",
+		/** the servers this bot process has, and its shard */
+		here: (n: number, shard: number | undefined): Plain =>
+			shard === undefined
+				? plain`${n.toLocaleString("en-US")} on this shard`
+				: plain`${n.toLocaleString("en-US")} on this shard (id ${shard})`,
+		/** every process's servers and users, if known */
+		servers: (
+			here: string,
+			all: { servers: number; users: number } | undefined,
+		): Plain =>
+			all
+				? plain`${all.servers.toLocaleString("en-US")} total, ${here}. Serving about ${all.users.toLocaleString("en-US")} users.`
+				: plain`${here}.`,
+		/** each process's shards and servers: "0:1: 5, 2:3: 4" */
+		shards: (
+			processes: readonly {
+				shardIds: readonly number[];
+				guilds: number;
+			}[],
+		) =>
+			md`\n> **Shards**: ${processes.map((p) => p.shardIds.join(":") + ": " + p.guilds).join(", ")}`,
+		text: (
+			servers: string,
+			uptime: string,
+			shards: Text | string,
+			ms: number,
+		) =>
+			md`**Statistics**:
+> **Servers**: ${servers}
+> **Uptime**: ${written(uptime)}${shards}
+> **Handled in**: ${ms}ms.`,
+		/** then how long Discord took to show it */
+		took: (stats: Text, duration: string) =>
+			md`${stats}\n> **Took**: ${duration} to send this message.`,
+	},
+	inspirobot: {
+		description: "Post a random inspirational poster from inspirobot.me.",
+		extendedDescription: "The text form also answers to inspireme.",
+		examples: ["inspireme"],
+		/** the poster's message has no words: a zero-width space */
+		// prettier-ignore
+		blank: md`\u200B`,
+	},
+	jokes: {
+		notFoundDescription: "Ask for a list of commands (it's a joke).",
+		notFound: (name: string, other: Text) =>
+			md`Command \`${name}\` not found, type ${other} for a list of commands.`,
+		load: {
+			description:
+				"Show a fake loading message for about 30 seconds, then your message.",
+			extendedDescription:
+				"{Interpunct} deletes your command message if it can, then edits its reply a few times before showing your text.",
+			examples: ["load done!"],
+			label: "message",
+			text: "What to show when loading finishes",
+			start: (user: Text, loading: Text) => md`${user}, ${loading}`,
+			/** the loading message's later steps */
+			steps: [
+				(start: Text) => md`${start} Just one moment...`,
+				(start: Text) =>
+					md`${start} This is taking a bit longer than expected...`,
+				(start: Text) => md`${start} Please wait, fetching results...`,
+			],
+			done: (user: Text, success: Text, text: Text) =>
+				md`${user}, ${success} ${text}`,
+		},
+		play: {
+			description: "Show a fake music player for the song you name.",
+			extendedDescription:
+				"It doesn't play anything. Without a song, or with a game's name, it says how to start a game instead: {LinkDocs|/help/games}.",
+			examples: ["play never gonna give you up"],
+			song: "The song to pretend to play",
+			/** the song in the example of the text form */
+			exampleSong: "never gonna give you up",
+			howTo: (play: Text, example: Text) =>
+				md`To play a game, use ${play}. To pretend to play a song, give its name: ${example}`,
+			nowPlaying: (song: Text) => md`Now playing: ${song}
+󠀀󠀀󠀀0:01━━━━━━●─────── 0:02
+󠀀󠀀󠀀⇆ㅤㅤㅤ◁ㅤㅤ❚❚ㅤㅤ▷ㅤㅤㅤ↻`,
+		},
+		acceptAll: {
+			description: "Accept all cookies, in a manner of speaking.",
+			examples: ["accept all"],
+			// prettier-ignore
+			answer: md`You made the right choice!`,
+		},
+		vdb: {
+			description: "Run a command in a pretend debugger.",
+			label: "command",
+			typed: "What to type at the debugger prompt",
+			// prettier-ignore
+			help: md`Uh oh! VDB debugging mode is not enabled. Help is not enabled.`,
+			// prettier-ignore
+			apropos: md`if -- Execute nested commands once IF the conditional expression is non zero.
+while -- Execute nested commands WHILE the conditional expression is non zero.
+x -- Examine memory: x/FMT ADDRESS.`,
+			// prettier-ignore
+			quit: md``,
+			undefinedCommand: (typed: Text) =>
+				md`Undefined command: "${typed}". Try "help".`,
+			/** what was typed, the answer, and quitting */
+			session: (typed: Text, answer: Text) =>
+				md`${typed}\n${answer}\n(vdb) quit`,
+			// prettier-ignore
+			idle: md`|`,
+			screen: (session: Text) => md`\`\`\`
+GNU vdb (VDB) 2.4.1
+Copyright (C) 2019 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Type "show copying" and "show warranty" for details.
+This VDB was configured as "x86_64-pc-btw-i-use-arch".
+Type "show configuration" for configuration details.
+For bug reporting instructions, please see:
+<http://www.gnu.org/software/vdb/bugs/>.
+Find the VDB manual and other documentation resources online at:
+    <http://www.gnu.org/software/vdb/documentation/>.
+
+For help, type "help".
+Type "apropos word" to search for commands related to "word".
+(vdb) ${session}\n\`\`\``,
+		},
+		cube: {
+			description:
+				"Post a picture of a cube, with a link to the cube tutorial.",
+			examples: ["cube"],
+			/** the picture, and the tutorial command with the server's prefix */
+			answer: (prefix: Text) =>
+				md`https://i.imgur.com/HXoUOPN.png\n\n> For more info on making cubes, ${prefix}tutorial cube`,
+		},
+		snek: {
+			description: "Post a snake.",
+			examples: ["snek"],
+			snake: (head: Text, body: Text) => md`${head} ${body}`,
+		},
+	},
+	ping: {
+		description:
+			"Check that inter·punct is answering; it replies with Pong.",
+		examples: ["ping"],
+		// prettier-ignore
+		pong: md`Pong!`,
+	},
+	pong: {
+		description: "Reply Ping!, the other way around from ping.",
+		extendedDescription: "One time in ten it misses instead.",
+		examples: ["pong"],
+		// prettier-ignore
+		ping: md`Ping!`,
+		// prettier-ignore
+		miss: md`\\*misses\\*`,
+	},
+	needle: {
+		description:
+			"Find the one needle hidden among the spoiler-tagged haystacks.",
+		extendedDescription:
+			"Open the spoilers until you find the one that shows \\|\\|\\|\\|\\|.",
+		examples: ["needle"],
+		/** `count` haystacks, the needle at `at`, with `gap` between them */
+		field: (at: number, count: number, gap: string) =>
+			md`Find the needle (|):\n${joined(
+				Array.from({ length: count }, (_, i) =>
+					i === at ? md`|||||` : md`|| ||`,
+				),
+				gap,
+			)}`,
+	},
+	bubblewrap: {
+		description: "Post a sheet of bubble wrap to pop by opening spoilers.",
+		extendedDescription: "One of the 80 bubbles says Pöp.",
+		examples: ["bubblewrap"],
+		/** a sheet `width` by `height`, the one that pops at `pop` */
+		sheet: (width: number, height: number, pop: { x: number; y: number }) =>
+			md`\u200B\n${joined(
+				Array.from({ length: height }, (_, y) =>
+					joined(
+						Array.from({ length: width }, (_, x) =>
+							x === pop.x && y === pop.y
+								? md`||Pöp||`
+								: md`||Pop||`,
+						),
+						" ",
+					),
+				),
+				"\n",
+			)}`,
+	},
+	tiny: {
+		description: "Rewrite your text in tiny superscript letters.",
+		examples: ["tiny Hello World"],
+		text: "The text to shrink",
+	},
+	small: {
+		description: "Rewrite your text in small capital letters.",
+		examples: ["small Hello World"],
+		text: "The text to rewrite",
+	},
+	time: {
+		description:
+			"Show the current date and time, in each reader's own time zone.",
+		extendedDescription:
+			"{Interpunct} replies with a Discord timestamp, which Discord shows in each reader's time zone.",
+		examples: ["time", "time ET"],
+		timezone: "A time zone (not supported yet)",
+		noTimeZones: "Time zones aren't supported yet: send it without one.",
+		/** now, in seconds: Discord shows it in each reader's time zone */
+		now: (s: number) => md`<t:${s}:F>`,
+	},
+	color: {
+		description:
+			"Show a color from its hex code, with its red, green and blue values.",
+		examples: ["color #ff8800"],
+		label: "hex code",
+		hex: "The color, like #ff8800 or #f80",
+		notAColor: (typed: Text) =>
+			md`${typed} isn't a hex color. Give one like #ff8800 or #f80.`,
+		heading: (digits: string) => md`## #${digits}`,
+		values: (r: number, g: number, b: number) =>
+			md`Red ${r} · green ${g} · blue ${b}`,
+		square: (digits: string): Plain => plain`A square of #${digits}`,
+	},
+	minesweeper: {
+		description:
+			"Post a minesweeper board made of spoilers, to open one square at a time.",
+		extendedDescription: `Tap a square to open it; the top-left corner is open for you. By default the board is 13×15, medium, with emoji. Add any of, in any order:
+- a difficulty: easy, medium, hard, veryhard, epic or ultra
+- a mine percentage, like 20%
+- a size, like 10x10 (at most 25x25)
+- a theme: emojis, numbers or customemojis
+- flag: a spoiler after each square, to mark mines
+- group: empty squares next to each other open together
+
+In the slash form, the options are suggested as you type them.
+
+{Heading|Common problems}
+- "That board doesn't fit in one message" → Pick the size it suggests, or a smaller one.`,
+		examples: ["minesweeper 3x3 0%"],
+		options:
+			"Any of: a difficulty, a mine percentage like 20%, a size like 10x10, a theme, flag, group",
+		unknownOption: (
+			option: string,
+			difficulties: readonly string[],
+			themes: readonly string[],
+		): Plain =>
+			plain`I don't know the option ${option}. Options: a difficulty (${difficulties.join(", ")}), a mine percentage like 20%, a size like 10x10, a theme (${themes.join(", ")}), flag, group.`,
+		/** the difficulties' names in the board's heading */
+		difficulties: {
+			easy: "easy",
+			medium: "medium",
+			hard: "hard",
+			veryhard: "very hard",
+			epic: "epic",
+			ultra: "ultra",
+		},
+		custom: (percent: number): Plain => plain`${percent}% mines`,
+		named: (difficulty: string, percent: number): Plain =>
+			plain`${difficulty} (${percent}% mines)`,
+		theme: (theme: string): Plain => plain`${theme} theme`,
+		/** the board's heading: its size, difficulty, mines and options */
+		heading: (
+			width: number,
+			height: number,
+			kind: string,
+			mines: number,
+			extras: readonly string[],
+		) =>
+			md`## 💣 Minesweeper\n-# ${width}×${height} · ${kind} · ${mines} ${mines === 1 ? "mine" : "mines"}${extras.map((e) => " · " + e).join("")}`,
+		tooBig: (side: number): Plain =>
+			plain`That board doesn't fit in one message. Try ${side}x${side} or smaller.`,
+	},
+	remindme: {
+		description:
+			"Get a DM from inter·punct with your message after the time you choose.",
+		extendedDescription: `It works only in a server. Press Cancel reminder on the confirmation to cancel it. The slash form works even when fun is turned off; the text form doesn't.
+- Slash form: the confirmation is shown only to you.
+- Text form: the reminder links back to your message, and the message is optional.
+
+The reminder is a DM with your message, when and where you set it, and a link back. Reminders a minute or more ahead survive restarts. A reminder that comes due while {Interpunct} is offline is sent late, with a note saying so.
+
+{Heading|Common problems}
+- "Usage: …remindme <time> [message]" (text form) or "error in argument [missing number]" (slash) → Give the time as a number and a unit, like 1h 10m.
+- No DM arrived → Allow DMs from server members in a server you share with {Interpunct}.`,
+		examples: ["remindme 1d stretch"],
+		when: "How long from now, like 10m, 2h or 1d 12h",
+		message: "What to remind you about (required in the slash form)",
+		/** the usage line's placeholder for the time */
+		whenLabel: "time",
+		/** the confirmation: when the DM comes (in seconds) */
+		set: (s: number) => md`⏰ I'll DM you <t:${s}:R>, on <t:${s}:f>.`,
+		cancel: "Cancel reminder",
+		cancelWhat: "cancel this reminder",
+		// prettier-ignore
+		sentAlready: md`-# This reminder was sent already.`,
+		// prettier-ignore
+		canceled: md`Reminder canceled. I won't send it. To remind yourself at another time, set a new one.`,
+		/** the reminder as stored, for the DM of reminders set before the card */
+		stored: (link: string, quoted: Text) =>
+			md`Reminder: ${link}\n${quoted}`,
+		storedSlash: (channel: Text, s: number, quoted: Text) =>
+			md`Reminder in ${channel} from <t:${s}>:\n${quoted}`,
+		/** the DM's note when it's sent late: when it was due (in seconds) */
+		late: (s: number) =>
+			md`\n-# Sent late: this reminder was due <t:${s}:R>, while the bot was offline.`,
+		/** the DM's card: what to be reminded of, then when and where it was set */
+		card: (body: Text, foot: Text) => md`## ⏰ Reminder\n${body}${foot}`,
+		// prettier-ignore
+		noMessage: md`-# (no message)`,
+		/** when it was set (in seconds) and where, if known */
+		setIt: (
+			s: number | undefined,
+			channel: Text | undefined,
+			late: Text | string,
+		) =>
+			md`\n-# You set it${s === undefined ? "" : md` <t:${s}:R>`}${channel ? md` in ${channel}` : ""}.${late}`,
+		goToMessage: "Go to the message",
+		goToChannel: "Go to the channel",
+	},
+	/** the Fun and tutorial pages (docs markup) */
+	pages: {
+		fun: {
+			title: "Fun",
+			summary: "Reminders, minesweeper and other small commands",
+			short: `{Title|Fun}
+
+{Interpunct} has small commands for your members: some useful, like reminders, and some just for fun. For games, see {LinkDocs|/help/games}.
+
+{Heading|Turning fun off}
+Fun commands and games are on by default. To turn them off for the whole server:
+1. Open {Command|settings}, then General, and press Turn off beside Fun commands and games. You need Manage Server.
+2. Members who use a fun command or a game now get "Fun commands and games are turned off on this server. …"
+3. Press Turn on there to turn them back on.
+
+{Heading|Useful}
+{CmdSummary|remindme}
+{CmdSummary|members}
+{CmdSummary|userinfo}
+{CmdSummary|time}
+{CmdSummary|calculator}
+{CmdSummary|stats}
+
+{Heading|Messages}
+{CmdSummary|send}
+Right-click (or tap and hold) a message, then Apps → interpunct, to edit one of {Interpunct}'s messages, view a message's source, or delete it and every message after it.
+
+{Heading|Just for fun}
+{CmdSummary|ping}
+{CmdSummary|needle}
+{CmdSummary|bubblewrap}
+{CmdSummary|minesweeper}
+{CmdSummary|inspirobot}
+{CmdSummary|award}
+{CmdSummary|color}
+{CmdSummary|tiny}
+{CmdSummary|small}
+
+{Heading|Common problems}
+- "Fun commands and games are turned off on this server." → Ask an admin to turn fun on in {Command|settings} → General.
+- A reminder never arrived: {Interpunct} sends reminders by DM, so you need DMs from server members allowed in a server you share with {Interpunct}.`,
+		},
+		tutorials: {
+			title: "Tutorials",
+			summary: "Tutorials",
+			short: `{Title|Tutorials}
+{LinkSummary|/help/tutorial/cube}`,
+		},
+		cube: {
+			title: "cube",
+			summary: "making a cube in blender",
+			short: `{Title|Making a cube in blender}
+Making cubes in blender is easy and fun!
+
+{Screenshot|https://i.imgur.com/HXoUOPN.png}
+
+Start by downloading and installing blender (any version above 2.8). Open blender and create a new project. Next, switch to the cycles renderer.
+
+{Screenshot|https://i.imgur.com/ukrXL1F.png}
+
+Now it's time to modify your cube. Select your cube and navigate to the materials tab.
+
+{Screenshot|https://i.imgur.com/0qMb8cO.png}
+
+Try changing around some of the settings. You will notice that nothing changes. This is because your cube is being rendered in solid mode. To view the real material, switch to rendered mode.
+
+{Screenshot|https://i.imgur.com/VLMgLkF.png}
+
+Now you can see the cube and material changes, but everything will be noisy. If you get tired of the noise, you can switch back to solid mode.
+
+It's time to make a floor. Click the add button and select mesh > cube to add another cube or plane.
+
+{Screenshot|https://i.imgur.com/bmkiRGL.png}
+
+Move and resize this cube into a floor using the tools on the side.
+
+{Screenshot|https://i.imgur.com/5ouoDNF.png}
+
+Congratulations, you have completed the tutorial. All that is left now is to render your cube by pressing F12. To preview how it will look before rendering, press Numpad0.
+
+{Screenshot|https://i.imgur.com/KnYCPJW.png}
+
+Looking a bit noisy? Enable denoise in the Layer Properties tab. Taking too long? Decrease the resolution in the Output Properties tab.`,
+		},
+	},
+});
+
+declare module "../../framework/i18n" {
+	interface Catalog {
+		fun: typeof en;
+	}
+}

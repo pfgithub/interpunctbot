@@ -411,21 +411,28 @@ describe("slash commands", () => {
 				stringOption("message", "drink water\nand stretch"),
 			]);
 			expect(
-				stableTimes(t.discord.redact(r.data.content)),
-			).toMatchInlineSnapshot(`"Reminder set for <t:TIME> (<t:TIME:R>)"`);
-			expect(r.data.flags).toBe(EPHEMERAL);
+				stableTimes(textOf(t.discord.redact(r.data))),
+			).toMatchInlineSnapshot(
+				`"⏰ I'll DM you <t:TIME:R>, on <t:TIME:f>."`,
+			);
+			expect(r.data.flags).toBe(EPHEMERAL | (1 << 15));
 
 			const dm = t.discord.dmChannelFor(s.member);
 			const sent = await t.discord.waitForBotMessage(dm, {
 				after: start,
 				timeout: 5000,
 			});
-			expect(stableTimes(t.discord.redact(sent.body.content)))
+			expect(stableTimes(textOf(t.discord.redact(sent.body))))
 				.toMatchInlineSnapshot(`
-				"Reminder in <#<channel:general>> from <t:TIME>:
+				"## ⏰ Reminder
 				> drink water
-				> and stretch"
+				> and stretch
+				-# You set it <t:TIME:R> in <#<channel:general>>."
 			`);
+			// the slash form has no message to link: the button goes to the channel
+			expect(JSON.stringify(sent.body.components)).toContain(
+				'"label":"Go to the channel"',
+			);
 			expect(sent.body.allowed_mentions).toEqual({
 				parse: [],
 				users: [],
@@ -440,8 +447,8 @@ describe("slash commands", () => {
 				stringOption("message", "later"),
 			]);
 			const rows = await t.bot.query(
-				"select id from timed_events where key = ?",
-				["REMINDME:" + s.member.id],
+				"select id from timed_events where key like ?",
+				[`REMINDME:${s.member.id}:%`],
 			);
 			expect(rows).toEqual([]);
 		});
@@ -454,8 +461,8 @@ describe("slash commands", () => {
 				stringOption("message", "far future"),
 			]);
 			const rows = await t.bot.query<any>(
-				"select due_at, event, completed, status, key, created_at from timed_events where key = ?",
-				["REMINDME:" + s.member.id],
+				"select due_at, event, completed, status, key, created_at from timed_events where key like ?",
+				[`REMINDME:${s.member.id}:%`],
 			);
 			expect(rows).toHaveLength(1);
 			const row = rows[0];
@@ -471,13 +478,21 @@ describe("slash commands", () => {
 			expect(
 				t.discord.redact({
 					...ev,
-					data: { ...ev.data, message: stableTimes(ev.data.message) },
+					data: {
+						...ev.data,
+						message: stableTimes(ev.data.message),
+						set_at: "<now>",
+					},
 				}),
 			).toMatchInlineSnapshot(`
 				{
 				  "data": {
+				    "channel_id": "<channel:general>",
+				    "link": "https://discord.com/channels/<guild:test guild>/<channel:general>",
 				    "message": "Reminder in <#<channel:general>> from <t:TIME>:
 				> far future",
+				    "set_at": "<now>",
+				    "text": "far future",
 				    "user_id": "<user:member>",
 				  },
 				  "event": "send_pm",

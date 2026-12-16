@@ -5,13 +5,14 @@
 import { ownGet } from "../../lib/safekeys";
 import type { Command } from "./command";
 import type { Ctx } from "./context";
-import { slashMention, markup, raw, Text } from "./markup";
+import { joinText, slashMention, raw, Text } from "./markup";
 import { knownSlashMention } from "./slash-mentions";
 
 /** User text in code style: backticks inside it can't end the code span. */
 export function code(text: string): Text {
 	const fence = text.includes("`") ? "``" : "`";
 	const pad = text.startsWith("`") || text.endsWith("`") ? " " : "";
+	// eslint-disable-next-line local/no-unlocalized-text -- the text as it is, in a code span
 	return raw(fence + pad + text.replace(/\n/g, " ") + pad + fence);
 }
 
@@ -70,7 +71,10 @@ export async function nameCommand(
 	const name =
 		mention === undefined ? slashMention(forms.slash) : new Text(mention);
 	if (!options.length) return name;
-	return markup`${name} ${code(options.map(([n, v]) => `${n}:${v}`).join(" "))}`;
+	return joinText(
+		[name, code(options.map(([n, v]) => `${n}:${v}`).join(" "))],
+		" ",
+	);
 }
 
 /** A command's forms by their words: a slash form, a text form, or both. */

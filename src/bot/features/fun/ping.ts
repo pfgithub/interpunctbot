@@ -1,19 +1,18 @@
 // ping, also /ping: Pong!, to check inter·punct answers. pong, a hidden text joke: Ping!, or
 // one time in ten a miss.
 
-import { command, raw, reply, type Ctx, funOn } from "../../framework";
+import { command, reply, type Ctx, funOn } from "../../framework";
 
 export const ping = command({
 	name: "ping",
 	docs: {
 		path: "/help/fun/ping",
-		description:
-			"Check that inter·punct is answering; it replies with Pong.",
-		examples: ["ping"],
+		description: (t) => t.fun.ping.description,
+		examples: (t) => t.fun.ping.examples,
 	},
 	args: {},
 	requires: funOn,
-	run: () => reply(raw("Pong!")),
+	run: (ctx) => reply(ctx.t.fun.ping.pong),
 });
 
 export const pong = command({
@@ -21,13 +20,13 @@ export const pong = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/pong",
-		description: "Reply Ping!, the other way around from ping.",
-		extendedDescription: "One time in ten it misses instead.",
-		examples: ["pong"],
+		description: (t) => t.fun.pong.description,
+		extendedDescription: (t) => t.fun.pong.extendedDescription,
+		examples: (t) => t.fun.pong.examples,
 	},
 	args: {},
 	requires: funOn,
 	// one time in ten (by ctx.random) a miss
 	run: (ctx: Ctx) =>
-		reply(raw(ctx.random() > 0.9 ? "\\*misses\\*" : "Ping!")),
+		reply(ctx.random() > 0.9 ? ctx.t.fun.pong.miss : ctx.t.fun.pong.ping),
 });

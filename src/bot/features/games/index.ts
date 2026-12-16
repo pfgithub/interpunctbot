@@ -1,5 +1,5 @@
-// The games: every button game and rock paper scissors as persistent elements, trivia and
-// randomword, /play and its picker, the games' text commands (`ip!<game>`), and the routes
+// The games: every button game and rock paper scissors as persistent elements, trivia (and
+// its answer buttons) and randomword, /play and its picker, the games' text commands (`ip!<game>`), and the routes
 // for buttons posted before the games were elements (old-buttons.ts).
 
 import type { Feature } from "../../framework";
@@ -22,12 +22,15 @@ import { expiredRockPaperScissors, oldGameIds } from "./old-buttons";
 import { countAbandoned, counted, registerGameMetrics } from "./game-metrics";
 import { rockPaperScissors } from "./rock-paper-scissors/game";
 import { ticTacToe } from "./tic-tac-toe/game";
+import { createTriviaRounds, triviaAnswerRoute } from "./trivia/game";
 
 /** The games feature, with its own state (random word's trophies) for this bot process. */
 export function games(): Feature {
 	registerGameMetrics();
+	const trivia = createTriviaRounds();
 	const { play, gamePicker, startGame } = createPlay({
 		trophies: createTrophies(),
+		trivia,
 	});
 	return {
 		name: "games",
@@ -50,9 +53,14 @@ export function games(): Feature {
 			counted(rockPaperScissors),
 			gamePicker,
 		],
-		routes: [oldGameIds, expiredRockPaperScissors],
+		routes: [
+			oldGameIds,
+			expiredRockPaperScissors,
+			triviaAnswerRoute(trivia),
+		],
 		docsPages,
 		// the purged games that never ended
 		elementsPurged: countAbandoned,
 	};
 }
+export { en as stringsEn } from "./strings.en";

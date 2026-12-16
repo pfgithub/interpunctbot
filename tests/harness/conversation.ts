@@ -43,9 +43,11 @@ export async function postsAnswering(
 	channel: FakeChannel,
 	user: FakeUser,
 	text: string,
+	/** more of the message, as userSends takes it (a message_reference, …) */
+	extra?: Partial<FakeMessage>,
 ): Promise<RecordedCall[]> {
 	const start = discord.mark();
-	discord.userSends(channel, user, text);
+	discord.userSends(channel, user, text, extra);
 	await discord.barrier(channel);
 	return discord.callsSince(
 		start,

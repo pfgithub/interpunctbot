@@ -8,16 +8,10 @@
       contexts=[0]
     autopublish:
       type=1
-      description="Publish new messages in an announcement channel automatically."
+      description="Publish every new message in announcement channels to the servers that follow them. The page has a …"
       default_member_permissions="8224"
+      options=[]
       contexts=[0]
-      options:
-        -
-          type=1
-          name="add"
-          description="Publish every new message in an announcement channel automatically. {Interpunct} publishes each new…"
-          options:
-            - type=7 description="The announcement channel to publish messages from" required=true channel_types=[5] name="channel"
     fwtest: type=1 description="Framework test commands" default_member_permissions=null
       options:
         - type=1 name="echo" description="Repeats a word."
@@ -58,27 +52,22 @@
       allowed_mentions={"parse":[],"users":[],"roles":[]}
       components=[]
       flags=64
-- "/autopublish add"
+- "/autopublish"
+-
+  respond: type=4
+    data: allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32832
+      ActionRow
+        Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zl|0|c" label="‹ Back" emoji=undefined disabled=undefined
+      TextDisplay content="## 📣 Publish announcements\n-# Every new message in these announcement channels is published to the servers that follow them, the moment it's sent. Messages someone published already are skipped."
+      Container accent_color=8422542
+        TextDisplay content="Nothing is published automatically: choose channels below."
+        ActionRow
+          ChannelSelect custom_id="#1#E|AUTODELETE|zik0zl|0|i" placeholder="Choose announcement channels" min_values=0 max_values=25 default_values=[] channel_types=[5]
+- "/autopublish (as a member)"
 -
   respond: type=4
     data:
-      content="<:error:0> D (slash, ip!)\nUsage: usage of /help/autopublish/add (slash, ip!)\n[Help: autopublish add](<https://interpunct.info/help/autopublish/add>)"
-      allowed_mentions={"parse":[],"users":[],"roles":[]}
-      components=[]
-      flags=64
-- "/autopublish add (no options)"
--
-  respond: type=4
-    data:
-      content="<:error:0> D (slash, ip!)\nUsage: usage of /help/autopublish/add (slash, ip!)\n[Help: autopublish add](<https://interpunct.info/help/autopublish/add>)"
-      allowed_mentions={"parse":[],"users":[],"roles":[]}
-      components=[]
-      flags=64
-- "/autopublish add (as a member)"
--
-  respond: type=4
-    data:
-      content="<:error:0> You need the **Manage Server** permission to use `/autopublish add`."
+      content="<:error:0> You need the **Manage Server** permission to use `/autopublish`."
       allowed_mentions={"parse":[],"users":[],"roles":[]}
       components=[]
       flags=64
@@ -123,19 +112,6 @@
   respond: type=4
     data: content="**Count**: 0" allowed_mentions={"parse":[],"users":[],"roles":[]} flags=undefined
       ActionRow
-        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zl|0|a" label="+1" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zl|0|p" label="Peek" emoji=undefined disabled=undefined
-        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zl|0|r" label="Rename" emoji=undefined disabled=undefined
-      ActionRow
-        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zl|0|s,1" label="Step 1" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zl|0|s,5" label="Step 5" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zl|0|n" label="·" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zl|0|n" label="·" emoji=undefined disabled=undefined
-- "/fwtest counter (as a member)"
--
-  respond: type=4
-    data: content="**Count**: 0" allowed_mentions={"parse":[],"users":[],"roles":[]} flags=undefined
-      ActionRow
         Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zm|0|a" label="+1" emoji=undefined disabled=undefined
         Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zm|0|p" label="Peek" emoji=undefined disabled=undefined
         Button style=Primary custom_id="#2#E|FWCOUNT|zik0zm|0|r" label="Rename" emoji=undefined disabled=undefined
@@ -144,6 +120,19 @@
         Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zm|0|s,5" label="Step 5" emoji=undefined disabled=undefined
         Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zm|0|n" label="·" emoji=undefined disabled=undefined
         Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zm|0|n" label="·" emoji=undefined disabled=undefined
+- "/fwtest counter (as a member)"
+-
+  respond: type=4
+    data: content="**Count**: 0" allowed_mentions={"parse":[],"users":[],"roles":[]} flags=undefined
+      ActionRow
+        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zn|0|a" label="+1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zn|0|p" label="Peek" emoji=undefined disabled=undefined
+        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zn|0|r" label="Rename" emoji=undefined disabled=undefined
+      ActionRow
+        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zn|0|s,1" label="Step 1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zn|0|s,5" label="Step 5" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zn|0|n" label="·" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zn|0|n" label="·" emoji=undefined disabled=undefined
 - "/fwtest post"
 -
   respond: type=4
@@ -239,19 +228,19 @@
   body: allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32768
     TextDisplay content="<@30>, "
     ActionRow
-      Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zn|0|a" label="‹ All settings" emoji=undefined disabled=undefined
+      Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zo|0|a" label="‹ All settings" emoji=undefined disabled=undefined
     TextDisplay content="## 🗑️ Autodelete\n-# No rules yet."
     ActionRow
-      Button style=Primary custom_id="#1#E|AUTODELETE|zik0zn|0|n" label="Add a rule" emoji={"name":"➕"} disabled=undefined
+      Button style=Primary custom_id="#1#E|AUTODELETE|zik0zo|0|n" label="Add a rule" emoji={"name":"➕"} disabled=undefined
 - "ip!autodelete (alerting)"
 - send="20"
   body: allowed_mentions={"parse":[],"users":["30"],"roles":[]} flags=32768
     TextDisplay content="<@30>, "
     ActionRow
-      Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zo|0|a" label="‹ All settings" emoji=undefined disabled=undefined
+      Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zp|0|a" label="‹ All settings" emoji=undefined disabled=undefined
     TextDisplay content="## 🗑️ Autodelete\n-# No rules yet."
     ActionRow
-      Button style=Primary custom_id="#1#E|AUTODELETE|zik0zo|0|n" label="Add a rule" emoji={"name":"➕"} disabled=undefined
+      Button style=Primary custom_id="#1#E|AUTODELETE|zik0zp|0|n" label="Add a rule" emoji={"name":"➕"} disabled=undefined
 - "ip!autodelete (as a member)"
 - send="20"
   body:
@@ -263,19 +252,19 @@
   body: allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32768
     TextDisplay content="<@30>, "
     ActionRow
-      Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zp|0|a" label="‹ All settings" emoji=undefined disabled=undefined
+      Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zq|0|a" label="‹ All settings" emoji=undefined disabled=undefined
     TextDisplay content="## 🗑️ Autodelete\n-# No rules yet."
     ActionRow
-      Button style=Primary custom_id="#1#E|AUTODELETE|zik0zp|0|n" label="Add a rule" emoji={"name":"➕"} disabled=undefined
+      Button style=Primary custom_id="#1#E|AUTODELETE|zik0zq|0|n" label="Add a rule" emoji={"name":"➕"} disabled=undefined
 - "ip!autodelete list (alerting)"
 - send="20"
   body: allowed_mentions={"parse":[],"users":["30"],"roles":[]} flags=32768
     TextDisplay content="<@30>, "
     ActionRow
-      Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zq|0|a" label="‹ All settings" emoji=undefined disabled=undefined
+      Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zr|0|a" label="‹ All settings" emoji=undefined disabled=undefined
     TextDisplay content="## 🗑️ Autodelete\n-# No rules yet."
     ActionRow
-      Button style=Primary custom_id="#1#E|AUTODELETE|zik0zq|0|n" label="Add a rule" emoji={"name":"➕"} disabled=undefined
+      Button style=Primary custom_id="#1#E|AUTODELETE|zik0zr|0|n" label="Add a rule" emoji={"name":"➕"} disabled=undefined
 - "ip!autodelete list (as a member)"
 - send="20"
   body:
@@ -321,39 +310,37 @@
 - "ip!autodelete restrict "
 - send="20"
   body:
-    content="<@30>, <:error:0> The command `ip!autodelete restrict` has been removed.\n\nIt was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel.\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>"
+    content="<@30>, `ip!autodelete restrict` isn't a command anymore. It was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!autodelete restrict (alerting)"
-- react=["20","50","❌"]
 - send="20"
   body:
-    content="<@30>, <:error:0> The command `ip!autodelete restrict` has been removed.\n\nIt was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel.\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>"
+    content="<@30>, `ip!autodelete restrict` isn't a command anymore. It was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel."
     allowed_mentions={"parse":[],"users":["30"],"roles":[]}
     components=[]
 - "ip!autodelete restrict (as a member)"
 - send="20"
   body:
-    content="<@31>, <:error:0> The command `ip!autodelete restrict` has been removed.\n\nIt was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel.\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>"
+    content="<@31>, `ip!autodelete restrict` isn't a command anymore. It was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!autodelete bypass "
 - send="20"
   body:
-    content="<@30>, <:error:0> The command `ip!autodelete bypass` has been removed.\n\nIt was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>"
+    content="<@30>, `ip!autodelete bypass` isn't a command anymore. It was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!autodelete bypass (alerting)"
-- react=["20","50","❌"]
 - send="20"
   body:
-    content="<@30>, <:error:0> The command `ip!autodelete bypass` has been removed.\n\nIt was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>"
+    content="<@30>, `ip!autodelete bypass` isn't a command anymore. It was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it."
     allowed_mentions={"parse":[],"users":["30"],"roles":[]}
     components=[]
 - "ip!autodelete bypass (as a member)"
 - send="20"
   body:
-    content="<@31>, <:error:0> The command `ip!autodelete bypass` has been removed.\n\nIt was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>"
+    content="<@31>, `ip!autodelete bypass` isn't a command anymore. It was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!setautodeletelimit 1 1"
@@ -440,18 +427,6 @@
 - send="20"
   body: content="<@30>, **Count**: 0" allowed_mentions={"parse":[],"users":[],"roles":[]}
     ActionRow
-      Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zr|0|a" label="+1" emoji=undefined disabled=undefined
-      Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zr|0|p" label="Peek" emoji=undefined disabled=undefined
-      Button style=Primary custom_id="#2#E|FWCOUNT|zik0zr|0|r" label="Rename" emoji=undefined disabled=undefined
-    ActionRow
-      Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zr|0|s,1" label="Step 1" emoji=undefined disabled=undefined
-      Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zr|0|s,5" label="Step 5" emoji=undefined disabled=undefined
-      Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zr|0|n" label="·" emoji=undefined disabled=undefined
-      Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zr|0|n" label="·" emoji=undefined disabled=undefined
-- "ip!fwtest counter (alerting)"
-- send="20"
-  body: content="<@30>, **Count**: 0" allowed_mentions={"parse":[],"users":["30"],"roles":[]}
-    ActionRow
       Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zs|0|a" label="+1" emoji=undefined disabled=undefined
       Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zs|0|p" label="Peek" emoji=undefined disabled=undefined
       Button style=Primary custom_id="#2#E|FWCOUNT|zik0zs|0|r" label="Rename" emoji=undefined disabled=undefined
@@ -460,9 +435,9 @@
       Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zs|0|s,5" label="Step 5" emoji=undefined disabled=undefined
       Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zs|0|n" label="·" emoji=undefined disabled=undefined
       Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zs|0|n" label="·" emoji=undefined disabled=undefined
-- "ip!fwtest counter (as a member)"
+- "ip!fwtest counter (alerting)"
 - send="20"
-  body: content="<@31>, **Count**: 0" allowed_mentions={"parse":[],"users":[],"roles":[]}
+  body: content="<@30>, **Count**: 0" allowed_mentions={"parse":[],"users":["30"],"roles":[]}
     ActionRow
       Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zt|0|a" label="+1" emoji=undefined disabled=undefined
       Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zt|0|p" label="Peek" emoji=undefined disabled=undefined
@@ -472,6 +447,18 @@
       Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zt|0|s,5" label="Step 5" emoji=undefined disabled=undefined
       Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zt|0|n" label="·" emoji=undefined disabled=undefined
       Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zt|0|n" label="·" emoji=undefined disabled=undefined
+- "ip!fwtest counter (as a member)"
+- send="20"
+  body: content="<@31>, **Count**: 0" allowed_mentions={"parse":[],"users":[],"roles":[]}
+    ActionRow
+      Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zu|0|a" label="+1" emoji=undefined disabled=undefined
+      Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zu|0|p" label="Peek" emoji=undefined disabled=undefined
+      Button style=Primary custom_id="#2#E|FWCOUNT|zik0zu|0|r" label="Rename" emoji=undefined disabled=undefined
+    ActionRow
+      Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zu|0|s,1" label="Step 1" emoji=undefined disabled=undefined
+      Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zu|0|s,5" label="Step 5" emoji=undefined disabled=undefined
+      Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zu|0|n" label="·" emoji=undefined disabled=undefined
+      Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zu|0|n" label="·" emoji=undefined disabled=undefined
 - "ip!fwtest post <#21>"
 - send="20"
   body:
@@ -615,84 +602,84 @@
   respond: type=4
     data: content="**Count**: 0" allowed_mentions={"parse":[],"users":[],"roles":[]} flags=undefined
       ActionRow
-        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zu|0|a" label="+1" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zu|0|p" label="Peek" emoji=undefined disabled=undefined
-        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zu|0|r" label="Rename" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zv|0|a" label="+1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zv|0|p" label="Peek" emoji=undefined disabled=undefined
+        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zv|0|r" label="Rename" emoji=undefined disabled=undefined
       ActionRow
-        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zu|0|s,1" label="Step 1" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zu|0|s,5" label="Step 5" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zu|0|n" label="·" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zu|0|n" label="·" emoji=undefined disabled=undefined
-- "press #0#E|FWCOUNT|zik0zu|0|a"
+        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zv|0|s,1" label="Step 1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zv|0|s,5" label="Step 5" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zv|0|n" label="·" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zv|0|n" label="·" emoji=undefined disabled=undefined
+- "press #0#E|FWCOUNT|zik0zv|0|a"
 -
   respond: type=7
     data: content="**Count**: 1" allowed_mentions={"parse":[],"users":[],"roles":[]} flags=undefined
       ActionRow
-        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zu|1|a" label="+1" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zu|1|p" label="Peek" emoji=undefined disabled=undefined
-        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zu|1|r" label="Rename" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zv|1|a" label="+1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zv|1|p" label="Peek" emoji=undefined disabled=undefined
+        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zv|1|r" label="Rename" emoji=undefined disabled=undefined
       ActionRow
-        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zu|1|s,1" label="Step 1" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zu|1|s,5" label="Step 5" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zu|1|n" label="·" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zu|1|n" label="·" emoji=undefined disabled=undefined
-- "press #1#E|FWCOUNT|zik0zu|1|p"
+        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zv|1|s,1" label="Step 1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zv|1|s,5" label="Step 5" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zv|1|n" label="·" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zv|1|n" label="·" emoji=undefined disabled=undefined
+- "press #1#E|FWCOUNT|zik0zv|1|p"
 -
   respond: type=4
     data: content="It's 1." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=64
-- "press #2#E|FWCOUNT|zik0zu|1|r"
+- "press #2#E|FWCOUNT|zik0zv|1|r"
 -
   respond: type=9
-    data: custom_id="E|FWCOUNT|zik0zu|1|m,~~o,r" title="Rename"
+    data: custom_id="E|FWCOUNT|zik0zv|1|m,~~o,r" title="Rename"
       Label label="Name" component={"type":4,"custom_id":"name","style":1,"value":"Count"}
-- "press #3#E|FWCOUNT|zik0zu|1|s,1"
+- "press #3#E|FWCOUNT|zik0zv|1|s,1"
 -
   respond: type=7
     data: content="**Count**: 1" allowed_mentions={"parse":[],"users":[],"roles":[]} flags=undefined
       ActionRow
-        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zu|2|a" label="+1" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zu|2|p" label="Peek" emoji=undefined disabled=undefined
-        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zu|2|r" label="Rename" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zv|2|a" label="+1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zv|2|p" label="Peek" emoji=undefined disabled=undefined
+        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zv|2|r" label="Rename" emoji=undefined disabled=undefined
       ActionRow
-        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zu|2|s,1" label="Step 1" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zu|2|s,5" label="Step 5" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zu|2|n" label="·" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zu|2|n" label="·" emoji=undefined disabled=undefined
-- "press #4#E|FWCOUNT|zik0zu|2|s,5"
+        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zv|2|s,1" label="Step 1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zv|2|s,5" label="Step 5" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zv|2|n" label="·" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zv|2|n" label="·" emoji=undefined disabled=undefined
+- "press #4#E|FWCOUNT|zik0zv|2|s,5"
 -
   respond: type=7
     data: content="**Count**: 1" allowed_mentions={"parse":[],"users":[],"roles":[]} flags=undefined
       ActionRow
-        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zu|3|a" label="+5" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zu|3|p" label="Peek" emoji=undefined disabled=undefined
-        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zu|3|r" label="Rename" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zv|3|a" label="+5" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zv|3|p" label="Peek" emoji=undefined disabled=undefined
+        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zv|3|r" label="Rename" emoji=undefined disabled=undefined
       ActionRow
-        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zu|3|s,1" label="Step 1" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zu|3|s,5" label="Step 5" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zu|3|n" label="·" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zu|3|n" label="·" emoji=undefined disabled=undefined
-- "press #5#E|FWCOUNT|zik0zu|3|n"
+        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zv|3|s,1" label="Step 1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zv|3|s,5" label="Step 5" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zv|3|n" label="·" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zv|3|n" label="·" emoji=undefined disabled=undefined
+- "press #5#E|FWCOUNT|zik0zv|3|n"
 - respond={"type":6}
-- "press #6#E|FWCOUNT|zik0zu|3|n"
+- "press #6#E|FWCOUNT|zik0zv|3|n"
 - respond={"type":6}
 - "rename"
 -
   respond: type=9
-    data: custom_id="E|FWCOUNT|zik0zu|3|m,~~o,r" title="Rename"
+    data: custom_id="E|FWCOUNT|zik0zv|3|m,~~o,r" title="Rename"
       Label label="Name" component={"type":4,"custom_id":"name","style":1,"value":"Count"}
 - "submit rename"
 -
   respond: type=7
     data: content="**Renamed**: 1" allowed_mentions={"parse":[],"users":[],"roles":[]} flags=undefined
       ActionRow
-        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zu|4|a" label="+5" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zu|4|p" label="Peek" emoji=undefined disabled=undefined
-        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zu|4|r" label="Rename" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zv|4|a" label="+5" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zv|4|p" label="Peek" emoji=undefined disabled=undefined
+        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zv|4|r" label="Rename" emoji=undefined disabled=undefined
       ActionRow
-        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zu|4|s,1" label="Step 1" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zu|4|s,5" label="Step 5" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zu|4|n" label="·" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zu|4|n" label="·" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zv|4|s,1" label="Step 1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zv|4|s,5" label="Step 5" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zv|4|n" label="·" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zv|4|n" label="·" emoji=undefined disabled=undefined
 -
   respond: type=4
     data: content="Renamed." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=64
@@ -701,14 +688,14 @@
   respond: type=7
     data: content="**Renamed**: 1" allowed_mentions={"parse":[],"users":[],"roles":[]} flags=undefined
       ActionRow
-        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zu|4|a" label="+5" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zu|4|p" label="Peek" emoji=undefined disabled=undefined
-        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zu|4|r" label="Rename" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zv|4|a" label="+5" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zv|4|p" label="Peek" emoji=undefined disabled=undefined
+        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zv|4|r" label="Rename" emoji=undefined disabled=undefined
       ActionRow
-        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zu|4|s,1" label="Step 1" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zu|4|s,5" label="Step 5" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zu|4|n" label="·" emoji=undefined disabled=undefined
-        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zu|4|n" label="·" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zv|4|s,1" label="Step 1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zv|4|s,5" label="Step 5" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zv|4|n" label="·" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zv|4|n" label="·" emoji=undefined disabled=undefined
 - "gone"
 -
   respond: type=4

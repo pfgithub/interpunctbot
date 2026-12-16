@@ -1,11 +1,11 @@
 // The routes of a ticket's rank menu (ticket-menu.ts) and of the Rank button older tickets
-// carry: the ranks picked go to the ticket's member, with the checks of reaction ranking.
+// carry: the ranks picked go to the ticket's member, given and answered as /rank does.
 // The button shows the presser the ranks they may give, privately.
 
 import {
 	fail,
-	markup,
 	mention,
+	userPlain,
 	message,
 	reply,
 	route,
@@ -14,17 +14,8 @@ import {
 	type Response,
 } from "../../framework";
 import { ticketOwner } from "../tickets";
-import {
-	cantGive,
-	giveRoles,
-	giverOf,
-	rankAnnouncement,
-	loadRanker,
-	mayGive,
-	type Ranker,
-	rolesToGive,
-	splitByHas,
-} from "./grant";
+import { loadRanker, mayGive, type Ranker } from "./grant";
+import { giveFromCommand } from "./give";
 import { RANK_BUTTON_ID, RANK_PICK_ID, ticketRanks } from "./ticket-menu";
 import type { RoleId, UserId } from "../../../lib/snowflake";
 
@@ -38,12 +29,9 @@ type Ranking = Ranker & { member: UserId };
 async function ranking(ctx: GuildCtx): Promise<Ranking | Response> {
 	const guildId = ctx.guild.id;
 	const member = await ticketOwner(ctx, ctx.channelId);
-	if (!member) return fail("This isn't a ticket any more.");
+	if (!member) return fail(ctx.t.quickrank.ticket.notATicket);
 	const ranker = await loadRanker(ctx, guildId);
-	if (!ranker)
-		return fail(
-			"You need the Manage Roles permission or the quickrank role to give ranks.",
-		);
+	if (!ranker) return fail(ctx.t.quickrank.ticket.cantRank);
 	return { ...ranker, member };
 }
 
@@ -59,37 +47,8 @@ export const rankPicker = route({
 	async handle(ctx, { roles: picked }) {
 		const r = await ranking(ctx);
 		if (!("member" in r)) return r;
-		const allowed = new Set(ranksFor(ctx, r).map((role) => role.id));
-		if (!picked.every((id) => allowed.has(id)))
-			return fail("One of those ranks can't be given any more.");
-		const member = await ctx.discord.member(r.guildId, r.member);
-		if (!member) return fail("The member of this ticket left the server.");
-		const ranked = rolesToGive(
-			ctx,
-			r.guildId,
-			r.config,
-			picked,
-			member.roles,
-		);
-		for (const role of ranked) {
-			if (role.deleted) return fail("One of those roles was deleted.");
-			if (role.has) continue;
-			const refused = await cantGive(ctx, role.id, r.isManager);
-			if (refused) return refused;
-		}
-		const roles = splitByHas(ranked);
-		await giveRoles(ctx, r.guildId, member, roles.give, giverOf(ctx));
-		return reply(
-			message(
-				rankAnnouncement(ctx, {
-					guildId: r.guildId,
-					giverId: ctx.user.id,
-					member,
-					roles,
-					explicit: picked,
-				}),
-			),
-		);
+		// answered as everywhere else: the channel is told, and the giver gets Undo
+		return await giveFromCommand(ctx, r.member, new Set(picked));
 	},
 });
 
@@ -101,18 +60,20 @@ export const rankButton = route({
 		const r = await ranking(ctx);
 		if (!("member" in r)) return r;
 		const ranks = ranksFor(ctx, r);
-		if (!ranks.length) return fail("There are no ranks you can give.");
+		if (!ranks.length) return fail(ctx.t.quickrank.ticket.noRanks);
 		return reply(
 			message(
-				markup`Which ranks should ${mention({ user: r.member, ping: false })} get?`,
+				ctx.t.quickrank.ticket.which(
+					mention({ user: r.member, ping: false }),
+				),
 				[
 					[
 						select({
 							customId: rankPicker.id(),
-							placeholder: "Ranks",
+							placeholder: ctx.t.quickrank.ticket.ranks,
 							max: ranks.length,
 							options: ranks.map((role) => ({
-								label: role.name,
+								label: userPlain(role.name),
 								value: role.id,
 							})),
 						}),

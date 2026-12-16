@@ -40,9 +40,11 @@ type WorldUser = {
 /** A message that was there before the bot joined (no gateway event). */
 type WorldMessage = {
 	in: string;
-	/** a user's name */
+	/** a user's name, or "@bot" for one the bot posted (an older version of it) */
 	from: string;
 	content: string;
+	/** its components, as Discord sends them (an older version's buttons) */
+	components?: unknown[];
 };
 
 export type World = {
@@ -58,6 +60,15 @@ export type World = {
 	/** custom emoji names */
 	emojis?: string[];
 	messages?: WorldMessage[];
+	/** the channel where Discord posts "X joined the server" (none by default) */
+	systemChannel?: string;
+	/**
+	 * what third-party sites the bot asks answer (the fake's `external`; the sites are the ones
+	 * sim/start-bot/no-network.cjs lists), by "host/path?query" without https:// (a key ending
+	 * in * matches any URL that starts with the rest); a JSON value is sent as
+	 * application/json, a string as text
+	 */
+	external?: { [url: string]: unknown };
 	/**
 	 * steps run before the flow starts, e.g. the owner setting things up with commands; rows
 	 * like the story's where the two sides set it up differently
@@ -119,6 +130,8 @@ export type Step = StepBase &
 				draft?: boolean;
 				/** a picture posted with it: its file name (an image attachment) */
 				picture?: string;
+				/** sent as a reply to this message (Discord's Reply on it) */
+				replyTo?: MessageRef;
 		  }
 		| {
 				/** "msgs send": the command and its subcommand (group) */
@@ -365,6 +378,8 @@ export function parseFlow(value: unknown, source = "flow"): Flow {
 		}
 		if ("picture" in s && kind !== "send")
 			fail(`step ${i + 1}: only a send can post a picture`);
+		if ("replyTo" in s && kind !== "send")
+			fail(`step ${i + 1}: only a send can be a reply`);
 		if (
 			"draft" in s &&
 			kind !== "send" &&
@@ -387,7 +402,7 @@ export function describeStep(step: Step): string {
 		case "send":
 			return s.draft
 				? `${who}types "${s.send}" (doesn't send it yet)${where}`
-				: `${who}sends "${s.send}"${s.picture ? ` with a picture (${s.picture})` : ""}${where}`;
+				: `${who}sends "${s.send}"${s.picture ? ` with a picture (${s.picture})` : ""}${s.replyTo ? " as a reply" : ""}${where}`;
 		case "slash": {
 			const opts = Object.entries(s.options ?? {})
 				.map(([k, v]) => ` ${k}:${String(v)}`)

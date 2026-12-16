@@ -1,5 +1,6 @@
-// Message tools: sendmsg writes and editmsg/updatemsg edit in a Discord modal;
-// viewmsgsource.
+// Message tools: /send writes a message for the bot to post in one channel or several;
+// Apps → interpunct → Edit and View source on a message; the old commands that did these
+// by a link say where they went.
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
@@ -13,7 +14,6 @@ import {
 import { postsAnswering } from "../harness/conversation";
 import { buttonsOf } from "../harness/layout";
 import type { Component } from "../../sim/flow/view";
-import { stringOption, subcommand } from "../harness/slash-options";
 import { ROUTES } from "../../sim/fake-discord/route-names";
 
 const EPHEMERAL = 1 << 6;
@@ -44,225 +44,230 @@ describe("message tools", () => {
 	const linkTo = (guild: FakeGuild, msg: FakeMessage) =>
 		`https://discord.com/channels/${guild.id}/${msg.channel_id}/${msg.id}`;
 
-	// ---------------------------------------------------------------- sendmsg
+	// ---------------------------------------------------------------- send
 
-	describe("sendmsg", () => {
-		/** `ip!sendmsg`: the reply and its Write button. */
-		async function prompt(
+	describe("send", () => {
+		const slashSend = async (s: ReturnType<typeof setup>, user: FakeUser) =>
+			await t.discord.waitForInteractionResponse(
+				t.discord.slashCommand(s.general, user, "send"),
+			);
+		/** The Send form submitted: these channels and this text. */
+		async function submitForm(
 			s: ReturnType<typeof setup>,
-			cmd = "ip!sendmsg",
-			user = s.owner,
-		) {
-			const out = await run(s.general, user, cmd);
-			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
-			return {
-				out,
-				msg,
-				button: buttonsOf(msg)[0]!,
-			};
-		}
-		async function submit(
-			s: ReturnType<typeof setup>,
-			msg: FakeMessage,
 			user: FakeUser,
-			values: string[],
+			channels: FakeChannel[],
+			value: string,
 		) {
 			const start = t.discord.mark();
-			const ix = t.discord.submitModal(
-				s.general,
-				user,
-				"SENDMSG",
-				values,
-				msg,
+			const r = await t.discord.waitForInteractionResponse(
+				t.discord.submitLabelledModal(s.general, user, "SENDMSG", {
+					channels: { type: 8, values: channels.map((c) => c.id) },
+					value: { type: 4, value },
+				}),
 			);
-			const r = await t.discord.waitForInteractionResponse(ix);
 			const sent = t.discord.callsSince(
 				start,
-				(c) =>
-					c.route === ROUTES.postMessage &&
-					c.params.channel === s.general.id,
+				(c) => c.route === ROUTES.postMessage,
 			);
 			return { r, sent };
 		}
 
-		it("replies with a Write button that opens a modal; submitting sends the message, without pings", async () => {
+		it("/send opens the form: the channels, this one chosen, and the message", async () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
-			const { out, msg, button } = await prompt(s);
-			expect(out).toEqual([
-				"<@<user:owner>>, Press **Write** to write your message; I'll send it in this channel.",
-			]);
-			expect(button).toEqual({
-				type: 2,
-				style: 1,
-				label: "Write",
-				custom_id: "#0#SENDMSG",
-			});
-
-			const ix = t.discord.clickButton(msg, s.owner, button.custom_id!);
-			const modal = await t.discord.waitForInteractionResponse(ix);
+			const modal = await slashSend(s, s.owner);
 			expect(modal.type).toBe(9);
 			expect(modal.data.custom_id).toBe("SENDMSG");
 			expect(
 				inputsOf(modal).map((input) => [
 					input.custom_id,
+					input.type,
 					input.max_length,
 					input.required,
+					t.discord.redact(input.default_values ?? []),
 				]),
 				// a design code from the website can be longer than a message's 2000
-			).toEqual([["value", 4000, true]]);
+			).toMatchInlineSnapshot(`
+				[
+				  [
+				    "channels",
+				    8,
+				    undefined,
+				    undefined,
+				    [
+				      {
+				        "id": "<channel:general>",
+				        "type": "channel",
+				      },
+				    ],
+				  ],
+				  [
+				    "value",
+				    4,
+				    4000,
+				    true,
+				    [],
+				  ],
+				]
+			`);
+		});
 
-			const { r, sent } = await submit(s, msg, s.owner, [
+		it("posts in each channel chosen, without pings, and says where privately", async () => {
+			const s = setup();
+			const other = s.guild.addChannel("other");
+			t.discord.deliverGuild(s.guild);
+			const { r, sent } = await submitForm(
+				s,
+				s.owner,
+				[s.general, other],
 				"hello **world**\nsecond line @everyone",
-			]);
-			expect(t.discord.redact(r.data.content)).toBe("<:success:0> Sent!");
-			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
-			expect(sent.map((c) => c.body.content)).toEqual([
-				"hello **world**\nsecond line @everyone",
-			]);
-			expect(sent[0]!.body.allowed_mentions).toEqual({
-				parse: [],
-				roles: [],
-				users: [],
-			});
-		});
-
-		it("more than one message's 2000 characters is refused", async () => {
-			const s = setup();
-			t.discord.deliverGuild(s.guild);
-			const { msg } = await prompt(s);
-			const { r, sent } = await submit(s, msg, s.owner, [
-				"y".repeat(2001),
-			]);
-			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:0> A message can have at most 2000 characters (that's 2001).",
 			);
-			expect(sent).toEqual([]);
-		});
-
-		it("an empty message is refused", async () => {
-			const s = setup();
-			t.discord.deliverGuild(s.guild);
-			const { msg } = await prompt(s);
-			const { r, sent } = await submit(s, msg, s.owner, ["  \n "]);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:0> The message is empty.",
+				"<:success:0> Sent in <#<channel:general>> and <#<channel:other>>.",
 			);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
-			expect(sent).toEqual([]);
-		});
-
-		it("needs Manage Messages in the channel: for the command, the button and the submit", async () => {
-			const s = setup();
-			t.discord.deliverGuild(s.guild);
-			expect((await prompt(s, "ip!sendmsg", s.member)).out)
-				.toMatchInlineSnapshot(`
-					[
-					  "<@<user:member>>, <:error:0> You need the **Manage Messages** permission in this channel to use </msgs send:<id>>.",
-					]
-				`);
-			const { msg, button } = await prompt(s);
-			const ix = t.discord.clickButton(msg, s.member, button.custom_id!);
-			const r = await t.discord.waitForInteractionResponse(ix);
-			expect(r.type).toBe(4);
-			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:0> You need the **Manage Messages** permission in this channel to do that.",
-			);
-			const { r: r2, sent } = await submit(s, msg, s.member, ["sneaky"]);
-			expect(t.discord.redact(r2.data.content)).toBe(
-				"<:error:0> You need the **Manage Messages** permission in this channel to do that.",
-			);
-			expect(sent).toEqual([]);
-		});
-
-		it("a message-creator code is no longer supported; it offers the editor instead", async () => {
-			const s = setup();
-			t.discord.deliverGuild(s.guild);
-			const before = t.discord.externalCalls.length;
-			const { out, button } = await prompt(s, "ip!sendmsg cAb12R");
-			expect(out).toEqual([
-				"<@<user:owner>>, Message-creator codes are no longer supported. Press **Write** to write your message; I'll send it in this channel.",
-			]);
-			expect(button.custom_id!).toBe("#0#SENDMSG");
-			expect(t.discord.externalCalls.slice(before)).toEqual([]);
-		});
-	});
-
-	// ---------------------------------------------------------------- updatemsg / editmsg / viewmsgsource
-
-	describe("updatemsg", () => {
-		async function botMessage(s: ReturnType<typeof setup>) {
-			t.discord.deliverGuild(s.guild);
-			await run(s.general, s.owner, "ip!cube");
-			return t.discord.botMessagesIn(s.general).at(-1)!;
-		}
-
-		it("a leftover code: codes are no longer supported, and it offers the Edit button", async () => {
-			const s = setup();
-			const msg = await botMessage(s);
-			const before = t.discord.externalCalls.length;
 			expect(
-				await run(
-					s.general,
-					s.owner,
-					`ip!updatemsg ${linkTo(s.guild, msg)} MEd1y`,
-				),
+				sent.map((c) => [
+					t.discord.redact(c.params.channel),
+					c.body.content,
+				]),
 			).toEqual([
-				"<@<user:owner>>, Message-creator codes are no longer supported. Press **Edit** to edit " +
-					t.discord.redact(linkTo(s.guild, msg)),
+				["<channel:general>", "hello **world**\nsecond line @everyone"],
+				["<channel:other>", "hello **world**\nsecond line @everyone"],
 			]);
-			const button = buttonsOf(
-				t.discord.botMessagesIn(s.general).at(-1),
-			)[0];
-			expect(button?.custom_id).toBe(
-				`#0#EDITMSG|${s.general.id}|${msg.id}`,
-			);
-			expect(t.discord.externalCalls.slice(before)).toEqual([]);
+			for (const c of sent)
+				expect(c.body.allowed_mentions).toEqual({
+					parse: [],
+					roles: [],
+					users: [],
+				});
 		});
 
-		it("refuses messages from other users", async () => {
+		it("a channel where the sender can't manage messages, or I can't post, is left out and said", async () => {
+			const s = setup();
+			const mods = s.guild.addRole("mods", Perm.ManageMessages);
+			const mod = s.guild.addUser("mod", [mods]);
+			const announcements = s.guild.addChannel("announcements", {
+				overwrites: [
+					{
+						id: mods.id,
+						type: 0,
+						allow: 0n,
+						deny: Perm.ManageMessages,
+					},
+				],
+			});
+			const locked = s.guild.addChannel("locked", {
+				overwrites: [
+					{
+						id: t.discord.botUser.id,
+						type: 1,
+						allow: 0n,
+						deny: Perm.SendMessages,
+					},
+				],
+			});
+			t.discord.deliverGuild(s.guild);
+			const { r, sent } = await submitForm(
+				s,
+				mod,
+				[s.general, announcements, locked],
+				"hi",
+			);
+			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(`
+				"<:warning:0> Sent in <#<channel:general>>.
+				You need **Manage Messages** in <#<channel:announcements>> to have me post there.
+				I can't send messages in <#<channel:locked>>: give me **Send Messages** there, or choose another channel."
+			`);
+			expect(sent.map((c) => t.discord.redact(c.params.channel))).toEqual(
+				["<channel:general>"],
+			);
+		});
+
+		it("more than one message's 2000 characters, or an empty message, is refused", async () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
-			const theirs = t.discord.userSends(
-				s.general,
-				s.member,
-				"my message",
-			);
-			expect(
-				await run(
-					s.general,
+			for (const value of ["y".repeat(2001), "  \n "]) {
+				const { r, sent } = await submitForm(
+					s,
 					s.owner,
-					`ip!updatemsg ${linkTo(s.guild, theirs)}`,
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:0> The message you linked was sent by <@<user:member>>, but I can only edit my own messages.",
-				]
-			`);
+					[s.general],
+					value,
+				);
+				expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
+				expect(t.discord.redact(r.data.content)).toMatchSnapshot();
+				expect(sent).toEqual([]);
+			}
 		});
 
-		it("refuses users without Manage Messages there", async () => {
+		it("ip!send without channels answers with Write, which opens the form; each checks Manage Messages", async () => {
 			const s = setup();
-			const msg = await botMessage(s);
-			expect(
-				await run(
-					s.general,
-					s.member,
-					`ip!updatemsg ${linkTo(s.guild, msg)}`,
-				),
-			).toMatchInlineSnapshot(`
+			t.discord.deliverGuild(s.guild);
+			expect(await run(s.general, s.owner, "ip!send")).toEqual([
+				"<@<user:owner>>, Press **Write** to write the message and choose the channels; I'll post it there.",
+			]);
+			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
+			const button = buttonsOf(msg)[0]!;
+			expect(button.custom_id).toBe("#0#SENDMSG");
+			const modal = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(msg, s.owner, button.custom_id!),
+			);
+			expect([modal.type, modal.data.custom_id]).toEqual([9, "SENDMSG"]);
+			// a member without Manage Messages: the command, the button and the submit
+			expect(await run(s.general, s.member, "ip!send"))
+				.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
+				  "<@<user:member>>, <:error:0> You need the **Manage Messages** permission to use </send:<id>>.",
 				]
 			`);
+			const pressed = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(msg, s.member, button.custom_id!),
+			);
+			expect(
+				t.discord.redact(pressed.data.content),
+			).toMatchInlineSnapshot(
+				`"<:error:0> You need the **Manage Messages** permission to do that."`,
+			);
+			const { r, sent } = await submitForm(
+				s,
+				s.member,
+				[s.general],
+				"sneaky",
+			);
+			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
+				`"<:error:0> You need the **Manage Messages** permission to do that."`,
+			);
+			expect(sent).toEqual([]);
+			expect((await slashSend(s, s.member)).type).toBe(4);
+		});
+
+		it("a form opened before it had channels posts in its own channel", async () => {
+			const s = setup();
+			t.discord.deliverGuild(s.guild);
+			const start = t.discord.mark();
+			const r = await t.discord.waitForInteractionResponse(
+				t.discord.submitModal(s.general, s.owner, "SENDMSG", ["hi"]),
+			);
+			expect(t.discord.redact(r.data.content)).toBe(
+				"<:success:0> Sent in <#<channel:general>>.",
+			);
+			expect(
+				t.discord
+					.callsSince(start, (c) => c.route === ROUTES.postMessage)
+					.map((c) => c.body.content),
+			).toEqual(["hi"]);
 		});
 	});
 
-	describe("editmsg / viewmsgsource", () => {
-		/** A bot message in #general, and the reply to `ip!editmsg <link>` with its Edit button. */
+	// ---------------------------------------------------------------- Edit, View source
+
+	describe("Edit", () => {
+		/**
+		 * A bot message in #general, and an Edit button for it (`EDITMSG|…`, as the menu's
+		 * Edit opens and the old editmsg posted).
+		 */
 		async function editPrompt(
 			s: ReturnType<typeof setup>,
-			cmd = "editmsg",
 			msg?: FakeMessage,
 		) {
 			t.discord.deliverGuild(s.guild);
@@ -270,14 +275,9 @@ describe("message tools", () => {
 				await run(s.general, s.owner, "ip!cube");
 				msg = t.discord.botMessagesIn(s.general).at(-1)!;
 			}
-			const out = await run(
-				s.general,
-				s.owner,
-				`ip!${cmd} ${linkTo(s.guild, msg)}`,
-			);
-			const prompt = t.discord.botMessagesIn(s.general).at(-1)!;
-			const button = buttonsOf(prompt)[0]!;
-			return { msg, out, prompt, button };
+			const id = `EDITMSG|${s.general.id}|${msg.id}`;
+			const prompt = t.discord.botMessageWith(s.general, [id]);
+			return { msg, prompt, button: { custom_id: id } };
 		}
 		/** Press Edit; returns the interaction response (a modal, or an error). */
 		async function pressEdit(
@@ -305,24 +305,12 @@ describe("message tools", () => {
 			return await t.discord.waitForInteractionResponse(ix);
 		}
 
-		it("editmsg replies with an Edit button; it opens a modal with the message's text, and submitting edits it", async () => {
+		it("an Edit button opens a modal with the message's text, and submitting edits it", async () => {
 			const s = setup();
 			const before = t.discord.externalCalls.length;
-			const { msg, out, prompt, button } = await editPrompt(s);
-			expect(out).toEqual([
-				"<@<user:owner>>, Press **Edit** to edit " +
-					t.discord.redact(linkTo(s.guild, msg)),
-			]);
-			expect(button).toEqual({
-				type: 2,
-				style: 1,
-				label: "Edit",
-				custom_id: `#0#EDITMSG|${s.general.id}|${msg.id}`,
-			});
-
-			const modal = await pressEdit(prompt, s.owner, button.custom_id!);
+			const { msg, prompt, button } = await editPrompt(s);
+			const modal = await pressEdit(prompt, s.owner, button.custom_id);
 			expect(modal.type).toBe(9);
-			// the modal's custom_id is the button's without its position (#0#)
 			expect(modal.data.custom_id).toBe(
 				`EDITMSG|${s.general.id}|${msg.id}`,
 			);
@@ -342,7 +330,7 @@ describe("message tools", () => {
 				s,
 				prompt,
 				s.owner,
-				button.custom_id!,
+				button.custom_id,
 				"edited @everyone",
 			);
 			expect(t.discord.redact(r.data.content)).toBe(
@@ -369,51 +357,11 @@ describe("message tools", () => {
 			expect(t.discord.externalCalls.slice(before)).toEqual([]);
 		});
 
-		it("updatemsg without a code does the same", async () => {
-			const s = setup();
-			const { button } = await editPrompt(s, "updatemsg");
-			expect(button.custom_id!).toMatch(/^#0#EDITMSG\|/);
-		});
-
-		it("editmsg refuses messages from other users and users without Manage Messages", async () => {
-			const s = setup();
-			t.discord.deliverGuild(s.guild);
-			const theirs = t.discord.userSends(
-				s.general,
-				s.member,
-				"my message",
-			);
-			expect(
-				await run(
-					s.general,
-					s.owner,
-					`ip!editmsg ${linkTo(s.guild, theirs)}`,
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:0> The message you linked was sent by <@<user:member>>, but I can only edit my own messages.",
-				]
-			`);
-			await run(s.general, s.owner, "ip!cube");
-			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
-			expect(
-				await run(
-					s.general,
-					s.member,
-					`ip!editmsg ${linkTo(s.guild, msg)}`,
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
-				]
-			`);
-		});
-
 		it("the button and the modal check the permission of whoever uses them", async () => {
 			const s = setup();
 			const { msg, prompt, button } = await editPrompt(s);
 			const original = msg.content;
-			const r = await pressEdit(prompt, s.member, button.custom_id!);
+			const r = await pressEdit(prompt, s.member, button.custom_id);
 			expect(r.type).toBe(4);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 			expect(t.discord.redact(r.data.content)).toBe(
@@ -424,7 +372,7 @@ describe("message tools", () => {
 				s,
 				prompt,
 				s.member,
-				button.custom_id!,
+				button.custom_id,
 				"hijacked",
 			);
 			expect(t.discord.redact(r2.data.content)).toBe(
@@ -441,7 +389,7 @@ describe("message tools", () => {
 				s,
 				prompt,
 				s.owner,
-				button.custom_id!,
+				button.custom_id,
 				"x".repeat(2001),
 			);
 			expect(t.discord.redact(r.data.content)).toBe(
@@ -457,8 +405,8 @@ describe("message tools", () => {
 				t.discord.botUser,
 				"y".repeat(4001),
 			);
-			const { prompt, button } = await editPrompt(s, "editmsg", long);
-			const r = await pressEdit(prompt, s.owner, button.custom_id!);
+			const { prompt, button } = await editPrompt(s, long);
+			const r = await pressEdit(prompt, s.owner, button.custom_id);
 			expect(r.type).toBe(4);
 			expect(t.discord.redact(r.data.content)).toBe(
 				"<:error:0> That message has 4001 characters, more than the editor holds (4000).",
@@ -469,7 +417,7 @@ describe("message tools", () => {
 			const s = setup();
 			const { msg, prompt, button } = await editPrompt(s);
 			t.discord.userDeletes(msg);
-			const r = await pressEdit(prompt, s.owner, button.custom_id!);
+			const r = await pressEdit(prompt, s.owner, button.custom_id);
 			expect(t.discord.redact(r.data.content)).toBe(
 				"<:error:0> I can't find that message any more.",
 			);
@@ -483,12 +431,8 @@ describe("message tools", () => {
 				"",
 			);
 			embedOnly.embeds = [{ title: "card" }];
-			const { prompt, button } = await editPrompt(
-				s,
-				"editmsg",
-				embedOnly,
-			);
-			const modal = await pressEdit(prompt, s.owner, button.custom_id!);
+			const { prompt, button } = await editPrompt(s, embedOnly);
+			const modal = await pressEdit(prompt, s.owner, button.custom_id);
 			expect(modal.type).toBe(9);
 			// the label is the Label component's
 			expect(modal.data.components[0].label).toBe("Message");
@@ -502,67 +446,89 @@ describe("message tools", () => {
 			});
 		});
 
-		it("message links that don't lead to a message", async () => {
+		it("someone else's message is refused", async () => {
 			const s = setup();
-			t.discord.deliverGuild(s.guild);
-			const other = t.discord.createGuild();
-			const elsewhere = other.addChannel("elsewhere");
-			t.discord.deliverGuild(other);
-			const theirs = t.discord.userSends(elsewhere, other.owner, "hi");
-			const replies: string[] = [];
-			for (const link of [
-				"",
-				"nonsense",
-				`https://discord.com/channels/${s.guild.id}/${s.general.id}`,
-				linkTo(other, theirs),
-				`https://discord.com/channels/${s.guild.id}/123456789012345678/123456789012345678`,
-				`https://discord.com/channels/${s.guild.id}/${s.general.id}/123456789012345678`,
-			])
-				replies.push(
-					...(await run(s.general, s.owner, `ip!editmsg ${link}`)),
-				);
-			replies.push(
-				...(await run(
-					s.general,
-					s.owner,
-					`ip!viewmsgsource https://discord.com/channels/${s.guild.id}/${s.general.id}/123456789012345678`,
-				)),
+			const theirs = t.discord.existingMessage(
+				s.general,
+				s.member,
+				"my message",
 			);
-			expect(replies).toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:0> I need a link to a message here. Right-click the message, pick Copy Message Link, and paste it.
-				Usage: \`ip!editmsg <message link>\`
-				For example: \`ip!editmsg https://discord.com/channels/…\`
-				[Help: editmsg](<https://interpunct.info/help/editmsg>)",
-				  "<@<user:owner>>, <:error:0> I need a link to a message here. Right-click the message, pick Copy Message Link, and paste it.
-				Usage: \`ip!editmsg <message link>\`
-				For example: \`ip!editmsg https://discord.com/channels/…\`
-				[Help: editmsg](<https://interpunct.info/help/editmsg>)",
-				  "<@<user:owner>>, <:error:0> I need a link to a message here. Right-click the message, pick Copy Message Link, and paste it.
-				Usage: \`ip!editmsg <message link>\`
-				For example: \`ip!editmsg https://discord.com/channels/…\`
-				[Help: editmsg](<https://interpunct.info/help/editmsg>)",
-				  "<@<user:owner>>, <:error:0> That message is on another server. Link a message from this server.
-				Usage: \`ip!editmsg <message link>\`
-				For example: \`ip!editmsg https://discord.com/channels/…\`
-				[Help: editmsg](<https://interpunct.info/help/editmsg>)",
-				  "<@<user:owner>>, <:error:0> I could not find the channel <#<id>>. Maybe I don't have permission to view it?
-				Usage: \`ip!editmsg <message link>\`
-				For example: \`ip!editmsg https://discord.com/channels/…\`
-				[Help: editmsg](<https://interpunct.info/help/editmsg>)",
-				  "<@<user:owner>>, <:error:0> I could not find the message you linked in <#<channel:general>>. Maybe I don't have permission to view it? Make sure I have permission to Read Messages and View Message History.
-				Usage: \`ip!editmsg <message link>\`
-				For example: \`ip!editmsg https://discord.com/channels/…\`
-				[Help: editmsg](<https://interpunct.info/help/editmsg>)",
-				  "<@<user:owner>>, <:error:0> I could not find the message you linked in <#<channel:general>>. Maybe I don't have permission to view it? Make sure I have permission to Read Messages and View Message History.
-				Usage: \`ip!viewmsgsource <message link>\`
-				For example: \`ip!viewmsgsource https://discord.com/channels/…\`
-				[Help: viewmsgsource](<https://interpunct.info/help/viewmsgsource>)",
-				]
-			`);
+			const { prompt, button } = await editPrompt(s, theirs);
+			const r = await pressEdit(prompt, s.owner, button.custom_id);
+			expect(t.discord.redact(r.data.content)).toBe(
+				"<:error:0> That message was sent by <@<user:member>>, but I can only edit my own messages.",
+			);
 		});
+	});
 
-		it("viewmsgsource works on anyone's message, and replies with the source as a file", async () => {
+	it("the old commands say where they went, in a server or a DM, whatever follows them", async () => {
+		const s = setup();
+		t.discord.deliverGuild(s.guild);
+		const msg = t.discord.userSends(s.general, s.owner, "hi");
+		const dm = t.discord.dmChannelFor(s.owner);
+		const replies: string[] = [];
+		for (const [channel, cmd] of [
+			[s.general, "ip!sendmsg"],
+			[s.general, `ip!editmsg ${linkTo(s.guild, msg)}`],
+			[s.general, `ip!updatemsg ${linkTo(s.guild, msg)} MEd1y`],
+			[s.general, `ip!viewmsgsource ${linkTo(s.guild, msg)}`],
+			[dm, "ip!editmsg"],
+		] as const)
+			replies.push(...(await run(channel, s.owner, cmd)));
+		expect(replies).toMatchInlineSnapshot(`
+			[
+			  "<@<user:owner>>, \`ip!sendmsg\` has a new home. Use </send:<id>>: it opens a form for the message and the channels.",
+			  "<@<user:owner>>, \`ip!editmsg\` has a new home. To edit a message I sent, right-click it (on a phone, hold it), then **Apps** → **interpunct** → **Edit**.",
+			  "<@<user:owner>>, \`ip!updatemsg\` has a new home. To edit a message I sent, right-click it (on a phone, hold it), then **Apps** → **interpunct** → **Edit**.",
+			  "<@<user:owner>>, \`ip!viewmsgsource\` has a new home. To see a message's text with its formatting, right-click it (on a phone, hold it), then **Apps** → **interpunct** → **View source**.",
+			  "<@<user:owner>>, \`editmsg\` has a new home. To edit a message I sent, right-click it (on a phone, hold it), then **Apps** → **interpunct** → **Edit**.",
+			]
+		`);
+	});
+
+	it("/msgs has no send, edit or source", async () => {
+		await t.bot.waitForEvent({ event: "slashCommandsSynced" });
+		const posted = t.discord.calls.find(
+			(c) =>
+				c.route === "POST /applications/:app/commands" &&
+				c.body.name === "msgs",
+		);
+		expect(
+			(posted?.body.options as { name: string }[]).map((o) => o.name),
+		).not.toEqual(expect.arrayContaining(["send"]));
+		expect(
+			(posted?.body.options as { name: string }[]).filter((o) =>
+				["send", "edit", "source"].includes(o.name),
+			),
+		).toEqual([]);
+	});
+
+	describe("View source", () => {
+		/** Apps → interpunct → View source on `msg`, by `user`: the answer. */
+		async function viewSource(msg: FakeMessage, user: FakeUser) {
+			const id = `MSGACT|source|${msg.channel_id}|${msg.id}`;
+			const menuMessage = t.discord.botMessageWith(
+				t.discord.channels.get(msg.channel_id)!,
+				[id],
+			);
+			const start = t.discord.mark();
+			const r = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(menuMessage, user, id),
+			);
+			const call = t.discord.callsSince(start, (c) =>
+				c.route.endsWith("/callback"),
+			)[0]!;
+			return {
+				r,
+				text: t.discord.redact(r.data.content ?? ""),
+				files: (call.body._files ?? []).map((f: any) => [
+					f.filename,
+					f.content,
+				]),
+			};
+		}
+
+		it("anyone's message, privately, in a code block to copy", async () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
 			const theirs = t.discord.userSends(
@@ -570,30 +536,63 @@ describe("message tools", () => {
 				s.owner,
 				"some **markdown**",
 			);
-			const before = t.discord.externalCalls.length;
-			const start = t.discord.mark();
-			expect(
-				await run(
-					s.general,
-					s.member,
-					`ip!viewmsgsource ${linkTo(s.guild, theirs)}`,
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, Message source:",
-				]
+			const { r, text, files } = await viewSource(theirs, s.member);
+			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
+			expect(text).toMatchInlineSnapshot(`
+				"The text of https://discord.com/channels/<guild:test guild>/<channel:general>/<id>, with its formatting:
+				\`\`\`
+				some **markdown**
+				\`\`\`"
 			`);
-			const call = t.discord.callsSince(
-				start,
-				(c) => c.route === ROUTES.postMessage,
-			)[0]!;
-			expect(
-				call.body._files.map((f: any) => [f.filename, f.content]),
-			).toEqual([["source.md", "some **markdown**"]]);
-			expect(t.discord.externalCalls.slice(before)).toEqual([]);
+			expect(files).toEqual([]);
 		});
 
-		it("viewmsgsource needs read access to that channel", async () => {
+		it("text too long for a message, or with its own code block, comes as a file", async () => {
+			const s = setup();
+			t.discord.deliverGuild(s.guild);
+			const long = t.discord.userSends(
+				s.general,
+				s.owner,
+				"z".repeat(1990),
+			);
+			expect((await viewSource(long, s.member)).files).toEqual([
+				["source.md", "z".repeat(1990)],
+			]);
+			const fenced = t.discord.userSends(
+				s.general,
+				s.owner,
+				"```js\nx\n```",
+			);
+			const r = await viewSource(fenced, s.member);
+			expect(r.text).toMatchInlineSnapshot(
+				`"The text of https://discord.com/channels/<guild:test guild>/<channel:general>/<id>, with its formatting:"`,
+			);
+			expect(r.files).toEqual([["source.md", "```js\nx\n```"]]);
+		});
+
+		it("a fancy message of mine: its design code, and the editor link", async () => {
+			const s = setup();
+			t.discord.deliverGuild(s.guild);
+			const fancy = t.discord.existingMessage(
+				s.general,
+				t.discord.botUser,
+				"",
+			);
+			fancy.flags = 1 << 15;
+			fancy.components = [
+				{
+					type: 17,
+					components: [{ type: 10, content: "## Rules\nBe nice." }],
+				},
+			];
+			const { text } = await viewSource(fancy, s.member);
+			expect(text).toContain(
+				"is a design: [open it in the editor](https://interpunct.info/editor#ipd1.",
+			);
+			expect(text).toMatch(/```\nipd1\.[\w-]+\n```$/);
+		});
+
+		it("needs read access to that channel", async () => {
 			const s = setup();
 			// the bot may read #hidden, the member may not (the bot only gets messages from channels
 			// it can see; it doesn't keep other people's messages, so it fetches this one)
@@ -615,218 +614,9 @@ describe("message tools", () => {
 			});
 			t.discord.deliverGuild(s.guild);
 			const secret = t.discord.userSends(hidden, s.owner, "secret");
-			expect(
-				await run(
-					s.general,
-					s.member,
-					`ip!viewmsgsource ${linkTo(s.guild, secret)}`,
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:0> You need View Channel and Read Message History in <#<channel:hidden>> to view the message source.",
-				]
-			`);
-		});
-	});
-
-	it("the message tools in DMs", async () => {
-		const s = setup();
-		t.discord.deliverGuild(s.guild);
-		const msg = t.discord.userSends(s.general, s.owner, "hi");
-		const dm = t.discord.dmChannelFor(s.owner);
-		const replies: string[] = [];
-		for (const cmd of [
-			"ip!sendmsg",
-			`ip!editmsg ${linkTo(s.guild, msg)}`,
-			`ip!updatemsg ${linkTo(s.guild, msg)}`,
-			`ip!viewmsgsource ${linkTo(s.guild, msg)}`,
-		])
-			replies.push(...(await run(dm, s.owner, cmd)));
-		expect(replies).toMatchInlineSnapshot(`
-			[
-			  "<@<user:owner>>, <:error:0> You can only use </msgs send:<id>> in a server, not in DMs.",
-			  "<@<user:owner>>, <:error:0> That message is on another server. Link a message from this server.
-			Usage: \`editmsg <message link>\`
-			For example: \`editmsg https://discord.com/channels/…\`
-			[Help: editmsg](<https://interpunct.info/help/editmsg>)",
-			  "<@<user:owner>>, <:error:0> That message is on another server. Link a message from this server.
-			Usage: \`updatemsg <message link>\`
-			For example: \`updatemsg https://discord.com/channels/… {code}\`
-			[Help: updatemsg](<https://interpunct.info/help/updatemsg>)",
-			  "<@<user:owner>>, <:error:0> That message is on another server. Link a message from this server.
-			Usage: \`viewmsgsource <message link>\`
-			For example: \`viewmsgsource https://discord.com/channels/…\`
-			[Help: viewmsgsource](<https://interpunct.info/help/viewmsgsource>)",
-			]
-		`);
-	});
-
-	describe("/msgs send | edit | source", () => {
-		async function slash(
-			s: ReturnType<typeof setup>,
-			user: FakeUser,
-			name: string,
-			options: unknown[] = [],
-		) {
-			const ix = t.discord.slashCommand(s.general, user, "msgs", [
-				subcommand(name, options),
-			]);
-			return await t.discord.waitForInteractionResponse(ix);
-		}
-
-		it("send opens the Write modal directly", async () => {
-			const s = setup();
-			t.discord.deliverGuild(s.guild);
-			const r = await slash(s, s.owner, "send");
-			expect(r.type).toBe(9);
-			expect(r.data.custom_id).toBe("SENDMSG");
-			// the Message input, and the hint about designs from the website
-			expect(inputsOf(r)).toHaveLength(1);
-			expect(r.data.components.map((c: Component) => c.type)).toEqual([
-				18, 10,
-			]);
-			// and the submit sends it
-			const start = t.discord.mark();
-			const ix = t.discord.submitModal(s.general, s.owner, "SENDMSG", [
-				"from the slash command",
-			]);
-			const done = await t.discord.waitForInteractionResponse(ix);
-			expect(t.discord.redact(done.data.content)).toBe(
-				"<:success:0> Sent!",
+			expect((await viewSource(secret, s.member)).text).toBe(
+				"<:error:0> You need View Channel and Read Message History in <#<channel:hidden>> to view the message source.",
 			);
-			expect(
-				t.discord
-					.callsSince(start, (c) => c.route === ROUTES.postMessage)
-					.map((c) => c.body.content),
-			).toEqual(["from the slash command"]);
-		});
-
-		it("send needs Manage Messages", async () => {
-			const s = setup();
-			t.discord.deliverGuild(s.guild);
-			const r = await slash(s, s.member, "send");
-			expect(r.type).toBe(4);
-			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
-			expect(t.discord.redact(r.data.content)).toContain(
-				"Manage Messages",
-			);
-		});
-
-		it("edit opens the Edit modal prefilled with the message", async () => {
-			const s = setup();
-			t.discord.deliverGuild(s.guild);
-			await run(s.general, s.owner, "ip!cube");
-			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
-			const r = await slash(s, s.owner, "edit", [
-				stringOption("message_link", linkTo(s.guild, msg)),
-			]);
-			expect(r.type).toBe(9);
-			expect(r.data.custom_id).toBe(`EDITMSG|${s.general.id}|${msg.id}`);
-			expect(inputsOf(r)[0]!.value).toBe(msg.content);
-		});
-
-		it("edit checks the link and the permission", async () => {
-			const s = setup();
-			t.discord.deliverGuild(s.guild);
-			await run(s.general, s.owner, "ip!cube");
-			const mine = t.discord.botMessagesIn(s.general).at(-1)!;
-			const theirs = t.discord.userSends(
-				s.general,
-				s.member,
-				"my message",
-			);
-			const replies: string[] = [];
-			for (const [user, value] of [
-				[s.owner, "not a link"],
-				[s.owner, linkTo(s.guild, theirs)],
-				[s.member, linkTo(s.guild, mine)],
-			] as const) {
-				const r = await slash(s, user, "edit", [
-					stringOption("message_link", value),
-				]);
-				expect(r.type).toBe(4);
-				expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
-				replies.push(t.discord.redact(r.data.content));
-			}
-			expect(replies).toMatchInlineSnapshot(`
-				[
-				  "<:error:0> I need a link to a message here. Right-click the message, pick Copy Message Link, and paste it.
-				Usage: \`/msgs edit message_link:<message link>\`
-				[Help: editmsg](<https://interpunct.info/help/editmsg>)",
-				  "<:error:0> The message you linked was sent by <@<user:member>>, but I can only edit my own messages.",
-				  "<:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
-				]
-			`);
-		});
-
-		it("registers /msgs with these options", async () => {
-			await t.bot.waitForEvent({ event: "slashCommandsSynced" });
-			const posted = t.discord.calls.find(
-				(c) =>
-					c.route === "POST /applications/:app/commands" &&
-					c.body.name === "msgs",
-			);
-			// as the sync compares it with Discord's copy (src/bot/slash-sync.ts normalizeOptions):
-			// null, false and [] are the same as leaving the field out
-			const normalized = JSON.parse(
-				JSON.stringify(posted?.body),
-				(_k, v) =>
-					v == null ||
-					v === false ||
-					(Array.isArray(v) && v.length === 0)
-						? undefined
-						: v,
-			);
-			expect(normalized).toMatchSnapshot();
-		});
-
-		it("source needs read access to that channel", async () => {
-			const s = setup();
-			const hidden = s.guild.addChannel("hidden", {
-				overwrites: [
-					{
-						id: s.guild.id,
-						type: 0,
-						allow: 0n,
-						deny: Perm.ViewChannel,
-					},
-				],
-			});
-			t.discord.deliverGuild(s.guild);
-			const secret = t.discord.userSends(hidden, s.owner, "secret");
-			const r = await slash(s, s.member, "source", [
-				stringOption("message_link", linkTo(s.guild, secret)),
-			]);
-			expect(r.type).toBe(4);
-			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
-			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(`
-				"<:error:0> I could not find the message you linked in <#<channel:hidden>>. Maybe I don't have permission to view it? Make sure I have permission to Read Messages and View Message History.
-				Usage: \`/msgs source message_link:<message link>\`
-				[Help: viewmsgsource](<https://interpunct.info/help/viewmsgsource>)"
-			`);
-		});
-
-		it("source answers privately with the source file", async () => {
-			const s = setup();
-			t.discord.deliverGuild(s.guild);
-			const theirs = t.discord.userSends(
-				s.general,
-				s.owner,
-				"some **markdown**",
-			);
-			const start = t.discord.mark();
-			const r = await slash(s, s.member, "source", [
-				stringOption("message_link", linkTo(s.guild, theirs)),
-			]);
-			expect(r.type).toBe(4);
-			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
-			expect(r.data.content).toBe("Message source:");
-			const call = t.discord.callsSince(start, (c) =>
-				c.route.endsWith("/callback"),
-			)[0]!;
-			expect(
-				call.body._files.map((f: any) => [f.filename, f.content]),
-			).toEqual([["source.md", "some **markdown**"]]);
 		});
 	});
 
@@ -878,10 +668,12 @@ describe("message tools", () => {
 			const opened = await menu(s, msg, s.owner);
 			const { r, labels, buttons } = opened;
 			// Manage Server: saving it as a saved reply too
+			// and Manage Messages: deleting from it down, last
 			expect(labels).toEqual([
 				"Save as a saved reply",
 				"Edit",
 				"View source",
+				"Delete from here down",
 			]);
 			expect(t.discord.redact(r.data.content)).toBe(
 				"What do you want to do with " +
@@ -923,6 +715,7 @@ describe("message tools", () => {
 			expect((await menu(s, theirs, s.owner)).labels).toEqual([
 				"Save as a saved reply",
 				"View source",
+				"Delete from here down",
 			]);
 			await run(s.general, s.owner, "ip!cube");
 			const mine = t.discord.botMessagesIn(s.general).at(-1)!;
@@ -931,16 +724,11 @@ describe("message tools", () => {
 			]);
 
 			const opened = await menu(s, theirs, s.member);
-			const start = t.discord.mark();
 			const r = await press(opened, s.member, opened.buttons[0]);
-			expect(r.data.content).toBe("Message source:");
+			expect(t.discord.redact(r.data.content)).toContain(
+				"```\nsome **markdown**\n```",
+			);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
-			const call = t.discord.callsSince(start, (c) =>
-				c.route.endsWith("/callback"),
-			)[0]!;
-			expect(
-				call.body._files.map((f: any) => [f.filename, f.content]),
-			).toEqual([["source.md", "some **markdown**"]]);
 		});
 
 		it("registers the message command", async () => {
@@ -1049,7 +837,11 @@ describe("message tools", () => {
 			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 			const opened = await menu(s, msg, mod);
 			const { labels, buttons } = opened;
-			expect(labels).toEqual(["Edit", "View source"]);
+			expect(labels).toEqual([
+				"Edit",
+				"View source",
+				"Delete from here down",
+			]);
 			s.guild.setRolePermissions(modRole, 0n);
 			s.guild.everyone.permissions &= ~Perm.ManageMessages;
 			const r = await press(opened, mod, buttons[0]);
@@ -1138,13 +930,13 @@ describe("message tools", () => {
 			]);
 			expect(answers).toEqual([
 				[9, "SENDMSG"],
-				[4, "<:success:0> Sent!"],
+				[4, "<:success:0> Sent in <#<channel:general>>."],
 				["hi"],
 				[9, true],
 				[4, "<:success:0> Edited!"],
 				["edited"],
 				[9, true],
-				[4, EPHEMERAL, "Message source:"],
+				[4, EPHEMERAL, expect.stringContaining("```\nedited\n```")],
 			]);
 		});
 	});

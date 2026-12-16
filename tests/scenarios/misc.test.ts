@@ -62,7 +62,7 @@ describe("misc commands", () => {
 			))
 				paths.add(m[1]!);
 		}
-		expect(paths.size).toBeGreaterThan(4);
+		expect(paths.size).toBeGreaterThan(3);
 		const s = setup();
 		for (const p of [...paths].sort()) {
 			const [reply] = await run(s.general, s.member, "ip!help " + p);
@@ -85,7 +85,8 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.member, "ip!invite"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, Invite: <https://interpunct.info/invite>",
+				  "<@<user:member>>, Add inter·punct to a server where you have Manage Server. It posts where to start in the server's system channel.
+				[Add inter·punct](<https://interpunct.info/invite>) [Support server](<https://interpunct.info/support>)",
 				]
 			`);
 	});
@@ -101,16 +102,16 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!spacechannels"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> \`ip!spaceChannels\` has been renamed to \`ip!channels spacing\` as part of Interpunct Bot 2.0. See </help:<id>> for more information. Join the support server in \`ip!about\` if you have any issues.",
+				  "<@<user:owner>>, \`ip!spaceChannels\` isn't a command anymore. Discord doesn't let bots put spaces in channel names.",
 				]
 			`);
 	});
 
-	it("a renamed command's notice names both names with the prefix, as the moved and removed ones do", async () => {
+	it("old commands' notices name the command with the prefix", async () => {
 		const s = setup();
-		const [renamed] = await run(s.general, s.owner, "ip!spacechannels");
-		expect(renamed).toContain(
-			"`ip!spaceChannels` has been renamed to `ip!channels spacing`",
+		const [retired] = await run(s.general, s.owner, "ip!spacechannels");
+		expect(retired).toContain(
+			"`ip!spaceChannels` isn't a command anymore.",
 		);
 		const [moved] = await run(s.general, s.owner, "ip!settings prefix");
 		expect(moved).toContain("`ip!settings prefix` has a new home");
@@ -121,46 +122,31 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!channels spacing"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> The command \`ip!channels spacing\` has been removed as part of inter·punct bot version 3.0.
-
-				Discord no longer lets bots put spaces in channel names.
-				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+				  "<@<user:owner>>, \`ip!channels spacing\` isn't a command anymore. Discord doesn't let bots put spaces in channel names.",
 				]
 			`);
 		expect(await run(s.general, s.owner, "ip!settings permreplacements"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> The command \`ip!settings permreplacements\` has been removed as part of inter·punct bot version 3.0.
-
-				Permreplacements were never tested and probably didn't work.
-				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+				  "<@<user:owner>>, \`ip!settings permreplacements\` isn't a command anymore. It was never finished.",
 				]
 			`);
 		expect(await run(s.general, s.owner, "ip!vote cats are great"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> The command \`ip!vote\` has been removed.
-
-				Discord has built-in polls now: use the + button next to the message box, then Create Poll.
-				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+				  "<@<user:owner>>, \`ip!vote\` isn't a command anymore. Discord has polls of its own: press the + next to the message box, then Create Poll.",
 				]
 			`);
 		expect(await run(s.general, s.owner, "ip!vote2 tabs are better"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> The command \`ip!vote2\` has been removed.
-
-				Discord has built-in polls now: use the + button next to the message box, then Create Poll.
-				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+				  "<@<user:owner>>, \`ip!vote2\` isn't a command anymore. Discord has polls of its own: press the + next to the message box, then Create Poll.",
 				]
 			`);
 		expect(await run(s.general, s.owner, "ip!spyfall"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> The command \`ip!spyfall\` has been removed.
-
-				It hadn't worked for a long time.
-				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+				  "<@<user:owner>>, \`ip!spyfall\` isn't a command anymore. Use </play:<id>> for the games I have.",
 				]
 			`);
 	});
@@ -169,7 +155,7 @@ describe("misc commands", () => {
 		const s = setup();
 		const [reply] = await run(s.general, s.owner, "ip!listRoles");
 		expect(reply).toContain(
-			"has been removed as part of inter·punct bot version 3.0.\n\nTo see a role's ID, turn on Developer Mode",
+			"`ip!listRoles` isn't a command anymore. To see a role's ID, turn on Developer Mode",
 		);
 	});
 
@@ -178,7 +164,7 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!log download"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> I don't keep message logs any more: Discord's rules for them changed. If you need logs, another bot can keep them. Questions: <https://interpunct.info/support>",
+				  "<@<user:owner>>, \`ip!log download\` isn't a command anymore. I stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
 				]
 			`);
 	});
@@ -341,19 +327,19 @@ describe("misc commands", () => {
 			expect(await run(s.general, s.owner, "ip!log enable"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> I don't keep message logs any more: Discord's rules for them changed. If you need logs, another bot can keep them. Questions: <https://interpunct.info/support>",
+					  "<@<user:owner>>, \`ip!log enable\` isn't a command anymore. I stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
 					]
 				`);
 			expect(await run(s.general, s.owner, "ip!log disable"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> Logs are already disabled.",
+					  "<@<user:owner>>, \`ip!log disable\` isn't a command anymore. I stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
 					]
 				`);
 			expect(await run(s.general, s.owner, "ip!log reset"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> Logging isn't on in this server, so there are no logs to reset.",
+					  "<@<user:owner>>, \`ip!log reset\` isn't a command anymore. I stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
 					]
 				`);
 		});
@@ -412,7 +398,7 @@ describe("fun on and off", () => {
 		await step("owner", { slash: "settings" });
 		// General's →
 		await step("owner", {
-			click: 9,
+			click: 10,
 			on: { contains: "inter·punct settings" },
 		});
 		await step("owner", { click: "Turn off", on: general });

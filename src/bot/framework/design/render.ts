@@ -3,6 +3,7 @@
 import { customEmojiMarkup } from "../../../lib/emoji-markup";
 import { keysOf } from "../../../lib/safekeys";
 import type { Text } from "../markup";
+import { userPlain } from "../i18n";
 import type { Block, InnerBlock, Layout, Media } from "../layout";
 import type { Button } from "../message";
 import {
@@ -26,7 +27,7 @@ export function emojiString(e: Emoji | undefined): string | undefined {
 function mediaOf(m: MediaJson): Media {
 	return {
 		url: m.media.url,
-		...(m.description ? { description: m.description } : {}),
+		...(m.description ? { description: userPlain(m.description) } : {}),
 		...(m.spoiler ? { spoiler: true } : {}),
 	};
 }
@@ -36,7 +37,7 @@ function linkButtonOf(b: LinkButton): Button<never> {
 	return {
 		type: "button",
 		url: b.url,
-		...(b.label ? { label: b.label } : {}),
+		...(b.label ? { label: userPlain(b.label) } : {}),
 		...(emoji ? { emoji } : {}),
 	};
 }

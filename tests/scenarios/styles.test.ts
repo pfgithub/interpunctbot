@@ -403,7 +403,7 @@ describe("styles: samples of every message feature", () => {
 		const join = await press(s, ttt, "Join", s.member);
 		expect(join.r.type).toBe(7);
 		expect(texts(ttt).join("\n")).toContain(
-			`It's your turn <@${s.owner.id}>`,
+			`It's <@${s.owner.id}>'s turn (X).`,
 		);
 
 		// rock paper scissors: another member joins by picking

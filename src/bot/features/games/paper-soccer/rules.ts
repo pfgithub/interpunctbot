@@ -2,7 +2,12 @@
 // draws the line between two of them.
 
 import { createGrid, drawGrid } from "../shared/grid";
-import { type BoardRules, type Move, type Player } from "../shared/board-rules";
+import {
+	type BoardRules,
+	type Move,
+	type Player,
+	type Status,
+} from "../shared/board-rules";
 import { emoji, hasEmoji } from "../../../framework";
 
 /** A step to a neighbouring point, x then y, each as a: -1, b: 0, c: 1 ("ca": up right). */
@@ -159,12 +164,17 @@ function displayBoard(state: PaperSoccer): string {
 	// the goal rows end in three ⬛ outside the pitch: they are cut off
 	for (const i of [0, lines.length - 1])
 		lines[i] = lines[i]!.slice(0, lines[i]!.length - 3);
-	const player = `<@${state.players[state.turn]!.id}>`; // turn is 0 or 1, of two players
-	const status = state.over ? `${player} won.` : `${player}'s turn`;
-	const bottom = state.turn === 1;
-	return ["-", bottom ? "-" : status, ...lines, bottom ? status : "-"].join(
-		"\n",
-	);
+	return lines.join("\n");
+}
+
+/**
+ * Whose turn it is, or who won and why: the player whose turn it is when it ends, and the
+ * reason as stored (the result line says it in words, shared/game-over.ts).
+ */
+function status(state: PaperSoccer): Status {
+	const player = state.players[state.turn]!.id; // turn is 0 or 1, of two players
+	if (!state.over) return { turn: player };
+	return { winner: player, reason: state.over.reason };
 }
 
 function initBoard(): Pitch {
@@ -324,4 +334,5 @@ export const paperSoccerRules: BoardRules<PaperSoccer> = {
 		return !!state.over;
 	},
 	render: displayBoard,
+	status,
 };

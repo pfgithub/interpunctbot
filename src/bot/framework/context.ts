@@ -28,9 +28,11 @@ import type { Collector, CollectorEnd, Collectors } from "./events";
 import type { Input } from "./input";
 import type { Response } from "./response";
 import type { Text } from "./markup";
+import type { Catalog, PlainLike } from "./i18n";
 import type { Feature } from "./feature";
 import { settingsAreasOf, type SettingsArea } from "./settings-area";
 import type { View } from "./view";
+import type { IfMarked } from "./sensitive";
 import { ctxWithoutGuild, type ScheduleOpts, type TimedEvent } from "./timers";
 import type { UsageCounter } from "./usage";
 
@@ -128,6 +130,8 @@ type FetchedChannel = {
 	topic: string | undefined;
 	/** the category it's in */
 	categoryId: ChannelId | undefined;
+	/** its slowmode in seconds (0: off) */
+	slowmode: number;
 };
 
 /** A message as Discord has it now (GET /channels/:channel/messages/:message). */
@@ -186,7 +190,16 @@ export type GuildMember = {
 
 /** The Discord calls handlers may make. Every call goes through the edge's policy. */
 export interface DiscordFacade {
-	send(channelId: ChannelId, view: View): Promise<{ id: MessageId }>;
+	/**
+	 * Sends a message. `ifMarked`: when Discord marks one of its uploaded files as
+	 * sensitive, the message becomes this (the marked files taken off) in place of being
+	 * deleted (sensitive.ts).
+	 */
+	send(
+		channelId: ChannelId,
+		view: View,
+		opts?: { ifMarked?: IfMarked },
+	): Promise<{ id: MessageId }>;
 	/**
 	 * Edits a message the bot sent. A layout replaces a legacy message (its content and
 	 * embeds are cleared); a legacy message can't replace a layout (Discord refuses it).
@@ -223,7 +236,7 @@ export interface DiscordFacade {
 		guildId: GuildId,
 		emojiId: string,
 		roles: readonly RoleId[],
-		reason: string,
+		reason: PlainLike,
 	): Promise<GuildEmoji>;
 	/**
 	 * the channel's latest messages, newest first (`limit` at most 100), or the latest
@@ -246,7 +259,7 @@ export interface DiscordFacade {
 	setSlowmode(
 		channelId: ChannelId,
 		seconds: number,
-		reason: string,
+		reason: PlainLike,
 	): Promise<void>;
 	createChannel(
 		guildId: GuildId,
@@ -263,9 +276,9 @@ export interface DiscordFacade {
 			topic?: string;
 			overwrites?: readonly Overwrite[];
 		},
-		reason?: string,
+		reason?: PlainLike,
 	): Promise<void>;
-	deleteChannel(channelId: ChannelId, reason?: string): Promise<void>;
+	deleteChannel(channelId: ChannelId, reason?: PlainLike): Promise<void>;
 	/** the first `limit` (at most 100) users who reacted with `emoji` */
 	reactionUsers(
 		channelId: ChannelId,
@@ -297,18 +310,20 @@ export interface DiscordFacade {
 		guildId: GuildId,
 		userId: UserId,
 		roleId: RoleId,
-		reason?: string,
+		reason?: PlainLike,
 	): Promise<void>;
 	removeRole(
 		guildId: GuildId,
 		userId: UserId,
 		roleId: RoleId,
-		reason?: string,
+		reason?: PlainLike,
 	): Promise<void>;
 	/** how many members have each role (roles nobody has may be missing) */
 	roleMemberCounts(guildId: GuildId): Promise<ReadonlyMap<RoleId, number>>;
 	/** Bans a member (`reason` goes to the server's audit log). */
-	ban(guildId: GuildId, userId: UserId, reason: string): Promise<void>;
+	ban(guildId: GuildId, userId: UserId, reason: PlainLike): Promise<void>;
+	/** Lifts a user's ban (`reason` goes to the server's audit log). */
+	unban(guildId: GuildId, userId: UserId, reason: PlainLike): Promise<void>;
 }
 
 /** What a collector calls with each reaction or message; an error it throws is reported. */
@@ -349,10 +364,22 @@ export type TextCommandMessage = {
 	readonly attachments: readonly Attachment[];
 	/** the command's name as it was typed: one of its aliases, if one was (lowercase) */
 	readonly typedName?: string;
+	/** the message it's a reply to, if it is one */
+	readonly replyingTo?: MessageId;
 };
 
 export interface Ctx {
 	readonly surface: Surface;
+	/**
+	 * The text of the locale of whoever ran the command or pressed the button (Discord's
+	 * locale for them; the server's on text commands): for what answers them.
+	 */
+	readonly t: Catalog;
+	/**
+	 * The text of the server's locale (English outside servers): for what is posted for
+	 * everyone rather than as an answer, like a welcome, a log entry or a ticket's message.
+	 */
+	readonly guildT: Catalog;
 	readonly channelId: ChannelId;
 	/**
 	 * Who ran the command or pressed the button; `roles` is empty outside guilds, `name`
@@ -463,6 +490,8 @@ type FeatureHooks = {
 };
 
 export interface Runtime {
+	/** the catalog of a Discord locale ("en-US"), or the default one (src/bot/catalogs.ts) */
+	catalog(locale: string | undefined): Catalog;
 	guilds: GuildLookup;
 	settings(guildId: string): GuildSettings;
 	discord: DiscordFacade;
@@ -514,6 +543,10 @@ export function createCtx(
 		messageId?: string;
 		userName?: string;
 		displayName?: string;
+		/** the user's Discord locale (interactions); a text command uses the server's */
+		locale?: string;
+		/** the server's Discord locale */
+		guildLocale?: string;
 	},
 ): Ctx {
 	// the ids come from Discord's payloads here: where they enter, they're branded
@@ -533,7 +566,8 @@ export function createCtx(
 						id: at.guildId as GuildId,
 						settings: runtime.settings(at.guildId),
 					},
-		...ctxWithoutGuild(runtime, at.guildId),
+		...ctxWithoutGuild(runtime, at.guildId, at.guildLocale),
+		t: runtime.catalog(at.locale ?? at.guildLocale),
 		elements: runtime.elements,
 		textMessage: at.textMessage,
 		...(at.input && { input: at.input }),

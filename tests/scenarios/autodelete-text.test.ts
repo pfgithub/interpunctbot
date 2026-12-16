@@ -197,19 +197,15 @@ describe("autodelete (text)", () => {
 	it("restrict and bypass were never finished: a notice says what to use instead", async () => {
 		const s = setup();
 		await s.deliver();
-		expect(await say(s.config, s.owner, "ip!autodelete restrict 1 @muted"))
-			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:0> The command \`ip!autodelete restrict\` has been removed.
-
-				It was never finished. To delete the messages of members with a role, add a role rule in the \`autodelete\` panel.
-				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>"
-			`);
-		expect(await say(s.config, s.owner, "ip!autodelete bypass 1 @muted"))
-			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:0> The command \`ip!autodelete bypass\` has been removed.
-
-				It was never finished. Members with Manage Messages in a channel can keep a message by putting \`{{DoNotDelete}}\` in it.
-				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>"
-			`);
+		expect(
+			await say(s.config, s.owner, "ip!autodelete restrict 1 @muted"),
+		).toMatchInlineSnapshot(
+			`"<@<user:owner>>, \`ip!autodelete restrict\` isn't a command anymore. It was never finished. To delete the messages of members with a role, add a role rule in the \`autodelete\` panel."`,
+		);
+		expect(
+			await say(s.config, s.owner, "ip!autodelete bypass 1 @muted"),
+		).toMatchInlineSnapshot(
+			`"<@<user:owner>>, \`ip!autodelete bypass\` isn't a command anymore. It was never finished. Members with Manage Messages in a channel can keep a message by putting \`{{DoNotDelete}}\` in it."`,
+		);
 	});
 });

@@ -27,3 +27,4 @@ export function quickrank(): Feature {
 		setupCounts: [quickrankSetup],
 	};
 }
+export { en as stringsEn } from "./strings.en";

@@ -7,6 +7,7 @@ import { permissionBit } from "./requires";
 import type { FeatureRegistry } from "./feature";
 import { truncate } from "../../lib/text";
 import { MAX_SLASH_DESCRIPTION } from "./limits";
+import { localize, type Catalog } from "./i18n";
 
 export type SlashPayload = {
 	type: d.ApplicationCommandType.ChatInput;
@@ -63,37 +64,14 @@ function serverOnly(cmd: Command): boolean {
 	return !cmd.install && !!cmd.requires.guild;
 }
 
-/** name_localizations and description_localizations, only when set */
-function localizationFields(
-	cmd: Command,
-	describe: (dg: string) => string,
-): {
-	name_localizations?: d.LocalizationMap;
-	description_localizations?: d.LocalizationMap;
-} {
-	const entries = Object.entries(cmd.localizations ?? {});
-	const map = (
-		pick: (l: {
-			name?: string;
-			description?: string;
-		}) => string | undefined,
-	) => {
-		const pairs = entries.flatMap(([locale, l]) => {
-			const v = l && pick(l);
-			return v === undefined ? [] : [[locale, v] as const];
-		});
-		return pairs.length ? Object.fromEntries(pairs) : undefined;
-	};
-	const names = map((l) => l.name);
-	const descriptions = map((l) =>
-		l.description === undefined
-			? undefined
-			: clamp(describe(l.description)),
-	);
-	return {
-		...(names && { name_localizations: names }),
-		...(descriptions && { description_localizations: descriptions }),
-	};
+/** A slash group's description in `t`'s locale. */
+function groupDescription(
+	registry: FeatureRegistry,
+	t: Catalog,
+	group: string,
+): string {
+	const description = registry.slashGroups.get(group);
+	return description === undefined ? "" : localize(description, t);
 }
 
 /** A slash description: plain text, cut to Discord's limit. */
@@ -101,21 +79,30 @@ function clamp(text: string): string {
 	return truncate(text, MAX_SLASH_DESCRIPTION);
 }
 
-function argOptions(cmd: Command): d.APIApplicationCommandBasicOption[] {
+function argOptions(
+	cmd: Command,
+	t: Catalog,
+): d.APIApplicationCommandBasicOption[] {
 	return Object.entries(cmd.args)
 		.filter(([, a]) => !a.textOnly)
 		.map(
 			([name, a]) =>
-				({ ...a.option(), name }) as d.APIApplicationCommandBasicOption,
+				({
+					...a.option(t),
+					name,
+				}) as d.APIApplicationCommandBasicOption,
 		);
 }
 
 /**
- * The top-level slash commands, by name. `describe` turns a docs description (DG markup)
- * into the plain text Discord shows (src/bot/framework/docs/markup/plain.ts slashPlainText).
+ * The top-level slash commands, by name, with the texts of `t`'s locale. `describe` turns
+ * a docs description (DG markup) into the plain text Discord shows
+ * (src/bot/framework/docs/markup/plain.ts slashPlainText). Another locale's catalog would
+ * add the `*_localizations` fields.
  */
 export function slashPayloads(
 	registry: FeatureRegistry,
+	t: Catalog,
 	describe: (dg: string) => string,
 ): Map<string, SlashPayload> {
 	const top = new Map<string, SlashPayload>();
@@ -130,8 +117,12 @@ export function slashPayloads(
 		if ("notice" in cmd.docs) throw new Error(`/${path}: a notice`);
 		const description = clamp(
 			describe(
-				("slashDescription" in cmd.docs && cmd.docs.slashDescription) ||
-					cmd.docs.description,
+				localize(
+					("slashDescription" in cmd.docs &&
+						cmd.docs.slashDescription) ||
+						cmd.docs.description,
+					t,
+				),
 			),
 		);
 		if (words.length === 1) {
@@ -139,20 +130,18 @@ export function slashPayloads(
 				type: d.ApplicationCommandType.ChatInput,
 				description,
 				default_member_permissions: null,
-				options: argOptions(cmd),
-				...localizationFields(cmd, describe),
+				options: argOptions(cmd, t),
 				...installFields(cmd),
 			});
 			continue;
 		}
-		const parent = parentOf(registry, top, words, cmd);
-		subcommandsIn(registry, parent, words).push({
+		const parent = parentOf(registry, t, top, words, cmd);
+		subcommandsIn(registry, t, parent, words).push({
 			type: d.ApplicationCommandOptionType.Subcommand,
 			// the last word: words isn't empty
 			name: words[words.length - 1]!,
 			description,
-			options: argOptions(cmd),
-			...localizationFields(cmd, describe),
+			options: argOptions(cmd, t),
 		});
 	}
 	for (const [name, payload] of top) showTo(payload, under.get(name) ?? []);
@@ -165,6 +154,7 @@ export function slashPayloads(
  */
 function parentOf(
 	registry: FeatureRegistry,
+	t: Catalog,
 	top: Map<string, SlashPayload>,
 	words: readonly string[],
 	cmd: Command,
@@ -177,7 +167,7 @@ function parentOf(
 			first,
 			(parent = {
 				type: d.ApplicationCommandType.ChatInput,
-				description: clamp(registry.slashGroups.get(first) ?? ""),
+				description: clamp(groupDescription(registry, t, first)),
 				default_member_permissions: null,
 				options: [],
 				...install,
@@ -201,6 +191,7 @@ function parentOf(
  */
 function subcommandsIn(
 	registry: FeatureRegistry,
+	t: Catalog,
 	parent: SlashPayload,
 	words: string[],
 ): d.APIApplicationCommandOption[] {
@@ -216,7 +207,7 @@ function subcommandsIn(
 			type: d.ApplicationCommandOptionType.SubcommandGroup,
 			name: second,
 			description: clamp(
-				registry.slashGroups.get(words[0] + " " + second) ?? "",
+				groupDescription(registry, t, words[0] + " " + second),
 			),
 			options: [],
 		};

@@ -4,13 +4,11 @@
 // ticket's member gets them.
 
 import {
+	emojiText,
+	roleText,
 	canManageRole,
-	emoji,
-	markup,
 	mention,
 	message,
-	raw,
-	roleDisplay,
 	type ReactionCtx,
 	type ReactionPayload,
 	Text,
@@ -18,11 +16,16 @@ import {
 import { ticketOwner } from "../tickets";
 import {
 	giveRoles,
-	rankAnnouncement,
+	gotRanks,
+	hadAlready,
+	hasRanks,
+	highestIds,
 	rankerRights,
 	rolesToGive,
 	splitByHas,
 } from "./grant";
+import { announce } from "./give";
+import type { Target } from "./give-view";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import { shownName } from "../../../lib/shown-name";
 import type { RoleId, UserId } from "../../../lib/snowflake";
@@ -137,13 +140,14 @@ async function startRanking(
 				);
 				return;
 			}
-			const answer = await giveConfirmed(ctx, {
+			const refused = await giveConfirmed(ctx, {
 				ranker: { id: reaction.user_id, member: ranker, isManager },
 				target,
 				roleIds,
 				config,
 			});
-			await ctx.discord.send(ctx.channelId, message(answer));
+			if (refused)
+				await ctx.discord.send(ctx.channelId, message(refused));
 		},
 	});
 	await ctx.discord.react(ctx.channelId, reaction.message_id, CONFIRM);
@@ -151,22 +155,32 @@ async function startRanking(
 }
 
 /**
- * Who the reaction ranks: the message's author, or on the bot's own message, the member
- * whose ticket it is in (none outside tickets).
+ * Who the reaction ranks: the message's author, for that message; or on the bot's own
+ * message, the member whose ticket it is in (none outside tickets).
  */
 async function targetOf(
 	reaction: ReactionPayload,
 	ctx: ReactionCtx,
-): Promise<UserId | undefined> {
+): Promise<Target | undefined> {
 	const author =
 		reaction.message_author_id ??
 		(await ctx.discord.fetchMessage(ctx.channelId, reaction.message_id))
 			?.authorId;
-	if (author === undefined || author !== ctx.guilds.botUserId) return author;
-	return await ticketOwner(ctx, ctx.channelId);
+	if (author === undefined) return undefined;
+	if (author !== ctx.guilds.botUserId)
+		return {
+			channel: ctx.channelId,
+			message: reaction.message_id,
+			member: author,
+		};
+	const owner = await ticketOwner(ctx, ctx.channelId);
+	return owner && { channel: ctx.channelId, member: owner };
 }
 
-/** Gives the roles once the ranker confirmed; what to say in the channel. */
+/**
+ * Gives the roles once the ranker confirmed, and tells the channel as the other ways do (a
+ * reply to the member's message); what to tell the ranker in the channel when it can't.
+ */
 async function giveConfirmed(
 	ctx: ReactionCtx,
 	opts: {
@@ -175,22 +189,25 @@ async function giveConfirmed(
 			member: NonNullable<ReactionPayload["member"]>;
 			isManager: boolean;
 		};
-		target: UserId;
+		target: Target;
 		roleIds: RoleId[];
 		config: QuickrankConfig;
 	},
-): Promise<Text> {
+): Promise<Text | undefined> {
 	const guildId = ctx.guild.id;
 	const { ranker } = opts;
+	// said in the channel, so in the server's words
+	const t = ctx.guildT;
+	const said = t.quickrank.reactions;
 	/** An answer to the ranker: why nothing was given. */
 	const toRanker = (text: Text) =>
-		markup`${mention({ user: ranker.id, ping: true })}, ${text}`;
-	const member = await ctx.discord.member(guildId, opts.target);
+		said.toRanker(mention({ user: ranker.id, ping: true }), text);
+	const errorIcon = emojiText("error");
+	const target = opts.target;
+	const member = await ctx.discord.member(guildId, target.member);
 	if (!member)
 		return toRanker(
-			raw(
-				`Member <@${opts.target}> not found. Are they still on the server?`,
-			),
+			said.notOnServer(mention({ user: target.member, ping: false })),
 		);
 	const ranked = rolesToGive(
 		ctx,
@@ -207,33 +224,32 @@ async function giveConfirmed(
 		},
 	};
 	for (const role of ranked) {
-		if (role.deleted)
-			return toRanker(raw(`${emoji("error")} Role not found.`));
+		if (role.deleted) return toRanker(said.roleDeleted(errorIcon));
 		if (role.has) continue;
-		const shown = roleDisplay(ctx.guilds, guildId, role.id);
+		const shown = roleText(ctx.guilds, guildId, role.id);
 		// one line in the channel, saying which refusal it is
 		const theirs = ranker.isManager
 			? true
 			: canManageRole(asRanker, role.id, "runner");
 		if (theirs !== true)
 			return toRanker(
-				raw(
-					theirs === "permission"
-						? `${emoji("error")} You need the **Manage Roles** permission to give ${shown}.`
-						: `${emoji("error")} ${shown} is above your highest role, so you can't give it.`,
-				),
+				theirs === "permission"
+					? said.youNeedManageRoles(errorIcon, shown)
+					: said.aboveYours(errorIcon, shown),
 			);
 		const bot = canManageRole(asRanker, role.id, "bot");
 		if (bot !== true)
 			return toRanker(
-				raw(
-					bot === "permission"
-						? `${emoji("error")} I need the **Manage Roles** permission to give ${shown}.`
-						: `${emoji("error")} ${shown} is above my highest role: move my role above it to let me give it.`,
-				),
+				bot === "permission"
+					? said.iNeedManageRoles(errorIcon, shown)
+					: said.aboveMine(errorIcon, shown),
 			);
 	}
 	const roles = splitByHas(ranked);
+	if (!roles.give.length)
+		return toRanker(
+			hasRanks(t, target.member, hadAlready(roles.has, opts.roleIds)),
+		);
 	await giveRoles(ctx, guildId, member, roles.give, {
 		id: ranker.id,
 		// the name the server shows
@@ -243,15 +259,15 @@ async function giveConfirmed(
 			username: ranker.member.user.username,
 		}),
 	});
-	const said = rankAnnouncement(ctx, {
-		guildId,
-		giverId: ranker.id,
-		member,
-		roles,
-		explicit: opts.roleIds,
-	});
-	// posted in the channel, not a reply: "No roles were given" names who it answers
-	return roles.give.length
-		? said
-		: new Text(`<@${ranker.id}>, ${said.markdown}`, said.pings);
+	await announce(
+		ctx,
+		target,
+		gotRanks(t, {
+			member: target.member,
+			roles: highestIds(roles.give),
+			giver: ranker.id,
+			forMessage: target.message !== undefined,
+		}),
+	);
+	return undefined;
 }

@@ -19,6 +19,7 @@ import {
 	ACCENT,
 	button,
 	cantPostIn,
+	channelMention,
 	command,
 	type Command,
 	container,
@@ -29,7 +30,7 @@ import {
 	type InServer,
 	layout,
 	manageServer,
-	raw,
+	type Plain,
 	reply,
 	type Response,
 	row,
@@ -38,14 +39,16 @@ import {
 	textWithMentions,
 	fillMember,
 	memberValues,
+	type Text,
+	userMarkdown,
 	warning,
 } from "../../framework";
 import { type Which } from "./storage";
 import { pingUsers } from "../../../lib/allowed-mentions";
 
 import {
+	ICON,
 	WHICH,
-	WORDS,
 	form,
 	isOn,
 	loadSide,
@@ -67,7 +70,10 @@ function filled(ctx: GuildCtx, message: string): string {
 		message,
 		memberValues({
 			id: ctx.user.id,
-			name: ctx.user.displayName ?? ctx.user.name ?? "you",
+			name:
+				ctx.user.displayName ??
+				ctx.user.name ??
+				ctx.t.welcome.panel.you,
 		}),
 	);
 }
@@ -77,8 +83,11 @@ const GIST_LENGTH = 48;
 /** What a mention counts for in GIST_LENGTH: about as wide as Discord shows one. */
 const MENTION_LENGTH = 12;
 
-/** The start of the message's first line as it would be posted, with inter·punct as the member. */
-function gist(ctx: GuildCtx, message: string): string {
+/**
+ * The start of the message's first line as it would be posted, with inter·punct as the
+ * member: the server's own markdown, its marks dropped.
+ */
+function gist(ctx: GuildCtx, message: string): Text {
 	const bot = ctx.guilds.botUserId;
 	const line = fillMember(
 		message
@@ -102,48 +111,75 @@ function gist(ctx: GuildCtx, message: string): string {
 						.slice(0, GIST_LENGTH - length)
 						.join("")
 						.trimEnd();
-			return out + " …";
+			return userMarkdown(out + " …");
 		}
 		out += mention ? part : escapeNoPings(part);
 		length += size;
 	}
-	return out + (message.includes("\n") ? " …" : "");
+	return userMarkdown(out + (message.includes("\n") ? " …" : ""));
 }
 
 /** One message: a card with its status, the start of its text, Edit, and what's missing. */
 function card(ctx: GuildCtx, w: Which, s: Side) {
-	const words = WORDS[w];
-	const status = isOn(s) ? `<#${s.channel}>` : "Off";
-	const problem = missing(ctx, s);
+	const words = ctx.t.welcome.which[w];
+	const status =
+		isOn(s) && s.channel
+			? channelMention(s.channel)
+			: ctx.t.welcome.panel.off;
+	const problem = notPosted(ctx, w, s);
 	const accent = problem ? ACCENT.warning : isOn(s) ? ACCENT.on : undefined;
 	return container<WelcomeMsg>(accent === undefined ? {} : { accent }, [
 		section<WelcomeMsg>(
 			[
-				raw(
-					`${words.icon} ${words.title} · ${status}\n-# ${
-						s.message
-							? (s.design ? "✨ " : "") + gist(ctx, s.message)
-							: `Nothing is posted when someone ${words.when}.`
-					}`,
+				ctx.t.welcome.panel.card(
+					ICON[w],
+					words.title,
+					status,
+					s.message
+						? s.design
+							? ctx.t.welcome.panel.designed(gist(ctx, s.message))
+							: gist(ctx, s.message)
+						: words.nothingPosted,
 				),
 			],
-			button({ label: "Edit", on: { t: "edit", w } }),
+			button({ label: ctx.t.welcome.panel.edit, on: { t: "edit", w } }),
 		),
-		...(problem ? [textBlock(raw(`⚠️ ${problem}`))] : []),
+		...(problem ? [textBlock(ctx.t.welcome.panel.problem(problem))] : []),
 	]);
 }
 
+/**
+ * Why the message isn't posted although it has a channel or a text, and how many members
+ * it couldn't be posted for (events.ts), if any.
+ */
+function notPosted(ctx: GuildCtx, w: Which, s: Side): Text | undefined {
+	const problem = missing(ctx, s);
+	if (!s.missed || !isOn(s) || !s.channel) return problem;
+	const { count, since, refused } = s.missed;
+	const words = ctx.t.welcome.which[w];
+	const seconds = Math.floor(since / 1000);
+	const who =
+		count === 1
+			? words.missedOne(seconds)
+			: words.missedMany(count, seconds);
+	if (problem) return ctx.t.welcome.panel.problemAndMissed(problem, who);
+	const channel = channelMention(s.channel);
+	return refused
+		? ctx.t.welcome.panel.refused(who, channel)
+		: ctx.t.welcome.panel.canPostNow(who, channel);
+}
+
 /** Why the message isn't posted although it has a channel or a text, if it isn't. */
-function missing(ctx: GuildCtx, s: Side): string | undefined {
+function missing(ctx: GuildCtx, s: Side): Text | undefined {
 	if (s.channel) {
 		const problem = cantPostIn(ctx, s.channel);
 		if (problem) return problem;
-		return s.message ? undefined : "No message: write one to turn it on";
+		return s.message ? undefined : ctx.t.welcome.panel.noMessage;
 	}
-	return s.message ? "No channel: choose one to turn it on" : undefined;
+	return s.message ? ctx.t.welcome.panel.noChannel : undefined;
 }
 
-const warn = (text: string) => ({ response: warning(text) });
+const warn = (text: Text) => ({ response: warning(text) });
 
 export const messagesPanel = element<State, WelcomeMsg, InServer>({
 	kind: "MEMBERMSGS",
@@ -162,12 +198,12 @@ export const messagesPanel = element<State, WelcomeMsg, InServer>({
 	},
 	render: (state, ctx) =>
 		layout<WelcomeMsg>([
-			settingsBackRow<WelcomeMsg>({ t: "settings" }),
+			settingsBackRow<WelcomeMsg>(ctx.t, { t: "settings" }),
 			...WHICH.map((w) => card(ctx, w, state[w])),
 			row<WelcomeMsg>(
 				...WHICH.map((w) =>
 					button<WelcomeMsg>({
-						label: `Preview ${w}`,
+						label: ctx.t.welcome.which[w].preview,
 						disabled: !state[w].message,
 						on: { t: "preview", w },
 					}),
@@ -181,7 +217,9 @@ export const messagesPanel = element<State, WelcomeMsg, InServer>({
 		switch (msg.t) {
 			case "edit":
 				return {
-					modal: form(msg.w, s, { on: { t: "save", w: msg.w } }),
+					modal: form(ctx.t, msg.w, s, {
+						on: { t: "save", w: msg.w },
+					}),
 				};
 			case "save": {
 				const read = readForm(ctx);
@@ -197,7 +235,7 @@ export const messagesPanel = element<State, WelcomeMsg, InServer>({
 				// exactly what a member would see (events.ts posts it), with the presser as
 				// the member: only to them, and pinging no one
 				const text = (t: string) =>
-					textWithMentions(filled(ctx, t), pingUsers());
+					textWithMentions(userMarkdown(filled(ctx, t)), pingUsers());
 				return {
 					response: reply(
 						s.design
@@ -216,8 +254,7 @@ export const messagesCommand: Command = command({
 	slash: { name: "msgs setup" },
 	docs: {
 		path: "/help/messages/setup",
-		description:
-			"Set up the welcome and goodbye messages: a panel with a form for each and a preview.",
+		description: (t) => t.welcome.command.description,
 		examples: [],
 		noExamples: "The panel is interactive: see the guide above.",
 	},
@@ -242,11 +279,17 @@ async function welcomePage(ctx: GuildCtx): Promise<Response> {
 	return messagesPanel.swapIn(ctx, await sides(ctx));
 }
 
-async function welcomeSummary(ctx: GuildCtx): Promise<string> {
+async function welcomeSummary(ctx: GuildCtx): Promise<Plain> {
 	const s = await sides(ctx);
-	const one = (w: Which) =>
-		`${WORDS[w].title}: ${isOn(s[w]) ? `<#${s[w].channel}>` : "off"}`;
-	return `${one("welcome")} · ${one("goodbye")}`;
+	const area = ctx.t.welcome.area;
+	const one = (w: Which) => {
+		const title = ctx.t.welcome.which[w].title;
+		const { channel } = s[w];
+		return isOn(s[w]) && channel
+			? area.on(title, channel, !!(missing(ctx, s[w]) || s[w].missed))
+			: area.off(title);
+	};
+	return area.both(one("welcome"), one("goodbye"));
 }
 
 /** Its part of /settings. */
@@ -254,8 +297,8 @@ export const welcomeArea: SettingsArea = {
 	id: "welcome",
 	tag: "w",
 	icon: "👋",
-	name: "Welcome and goodbye",
-	about: "Messages when someone joins or leaves.",
+	name: (t) => t.welcome.area.name,
+	about: (t) => t.welcome.area.about,
 	order: 10,
 	open: welcomePage,
 	summary: welcomeSummary,

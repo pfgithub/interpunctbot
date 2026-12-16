@@ -6,12 +6,13 @@ import {
 	designSlots,
 	mapDesignTexts,
 	slotRow,
-	SLOTS,
 	starterDesign,
 	type Design,
 	type SlotName,
 } from "../design";
-import { checkDesign } from "./check";
+import { readDesign } from "./check";
+import { Text, toText } from "../markup";
+import type { Catalog } from "../i18n";
 import {
 	designCode,
 	editorMarkdown,
@@ -30,35 +31,41 @@ export function boxValue(text: string, design: Design | undefined): string {
  * under it), and how to put a picture in.
  */
 export function designHint(
+	t: Catalog,
 	text: string,
 	design: Design | undefined,
 	blocks: readonly SlotName[] = [],
-): string {
-	return `-# To make it fancy (boxes, pictures, link buttons): ${editorMarkdown(
-		"open it in the editor on the website",
+): Text {
+	const editor = editorMarkdown(
+		t.framework.design.openInEditor,
 		design ?? [...starterDesign(text), ...blocks.map(slotRow)],
-	)}, press **Copy design code**, and paste the code in the box above. For a picture: post it in Discord, then **Copy Media Link** from its menu (on a phone: hold it, **Share**, **Copy Link**) and paste that in the editor.`;
+	);
+	return t.framework.design.hint(editor);
 }
 
 /**
  * What a message box says: plain text, or a design read from its code with `vet` applied to
- * each of its texts. `text` is what summaries and lists show: the text, or the design's
- * texts one per line (🖼️ for a design of pictures only). `blocks`: the bot's blocks this
+ * each of its texts; or what's wrong with it, in `t`'s words. `text` is what summaries and
+ * lists show: the text, or the design's texts one per line (🖼️ for a design of pictures only). `blocks`: the bot's blocks this
  * message has parts for; a design with another is refused.
  */
 export function readBox(
+	t: Catalog,
 	typed: string,
-	vet: (text: string) => string = (t) => t,
+	vet: (text: string) => string = (text) => text,
 	blocks: readonly SlotName[] = [],
-): { text: string; design?: Design } | { problem: string } {
+): { text: string; design?: Design } | { problem: Text } {
 	const trimmed = typed.trim();
 	if (!isDesignCode(trimmed)) return { text: vet(trimmed).trim() };
-	const read = readDesignCode(trimmed);
-	if (typeof read === "string") return { problem: read };
+	const read = readDesignCode(t, trimmed);
+	// a design's problem is plain text
+	if (typeof read === "string") return { problem: toText(read) };
 	const stray = designSlots(read).find((n) => !blocks.includes(n));
 	if (stray)
 		return {
-			problem: `The **${SLOTS[stray]}** block in that design isn't part of this message: take it out in the editor.`,
+			problem: t.framework.design.strayBlock(
+				t.framework.design.blocks[stray],
+			),
 		};
 	const design = mapDesignTexts(read, vet);
 	return { text: designGist(design).trim() || "🖼️", design };
@@ -67,6 +74,6 @@ export function readBox(
 /** A stored design, if it still checks out (undefined for none or a broken one). */
 export function storedDesign(raw: unknown): Design | undefined {
 	if (raw === undefined) return undefined;
-	const d = checkDesign(raw);
-	return typeof d === "string" ? undefined : d;
+	const d = readDesign(raw);
+	return typeof d === "function" ? undefined : d;
 }

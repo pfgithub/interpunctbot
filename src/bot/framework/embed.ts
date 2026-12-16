@@ -8,6 +8,7 @@
 
 import type * as d from "discord-api-types/v10";
 import { Text, toText } from "./markup";
+import type { PlainLike, TextLike } from "./i18n";
 import { truncate } from "../../lib/text";
 import { optional } from "../../lib/optional";
 import { EMBED_LIMITS, MAX_EMBEDS, MAX_EMBEDS_TEXT } from "./limits";
@@ -36,7 +37,7 @@ export type Embed = {
 	}[];
 };
 
-type Markdown = string | Text;
+type Markdown = TextLike;
 
 export type EmbedSpec = {
 	title?: Markdown;
@@ -44,10 +45,10 @@ export type EmbedSpec = {
 	url?: string;
 	timestamp?: Date | string;
 	color?: number;
-	footer?: string | { text: string; iconUrl?: string };
+	footer?: PlainLike | { text: PlainLike; iconUrl?: string };
 	image?: string;
 	thumbnail?: string;
-	author?: string | { name: string; url?: string; iconUrl?: string };
+	author?: PlainLike | { name: PlainLike; url?: string; iconUrl?: string };
 	fields?: { name: Markdown; value: Markdown; inline?: boolean }[];
 };
 
