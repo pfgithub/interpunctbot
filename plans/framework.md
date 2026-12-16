@@ -96,31 +96,34 @@ export type Feature = {
 
 ### 2.3 Declaring a command
 
-`slowmode set`, as built:
+`slowmode`, as built:
 
 ```ts
 // src/bot/features/channels/slowmode.ts
-export const slowmodeSet = command({
-	name: "slowmode set", // text: ip!slowmode set; slash: /slowmode set
+export const slowmode: Command = command({
+	name: "slowmode", // text: ip!slowmode; slash: /slowmode
 	docs: {
-		path: "/help/channels/slowmode/set",
-		usage: "slowmode set {Required|channel} {Required|duration}",
-		description: "Set a channel's slowmode to any time up to 6 hours, like 5s or 45m. …",
-		examples: [ … ],
+		args: { duration: (t) => t.channels.slowmode.labels.duration, … },
+		path: "/help/channels/slowmode",
+		description: (t) => t.channels.slowmode.description,
+		examples: (t) => t.channels.slowmode.examples,
 	},
 	args: {
-		channel: arg.channel({ description: "The text channel to set slowmode in" }),
-		duration: arg.duration({ description: "How long members wait between messages, …", autocomplete: false }),
+		duration: arg.duration({ description: (t) => t.channels.slowmode.args.duration }),
+		channel: arg.optional(arg.channel({ description: (t) => t.channels.slowmode.args.channel })),
 	},
-	requires: { guild: true, runner: ["manage_channels"] },
-	async run(ctx, { channel, duration }) {
-		if (channel.type !== TEXT_CHANNEL) return fail("Slowmode can only be set on text channels.");
+	requires: managing,
+	async run(ctx, { channel: given, duration }) {
+		const channel = given ?? ctx.guilds.channel(ctx.channelId);
+		if (!channel || channel.type !== ChannelType.GuildText) return fail(ctx.t.channels.slowmode.textOnly);
 		const seconds = Math.ceil(duration / 1000);
-		await ctx.discord.setSlowmode(channel.id, seconds, `set by <@${ctx.user.id}>`);
-		return reply(raw(`Slowmode for <#${channel.id}> set to ${durationFormat(seconds * 1000)}.`), { tone: "success" });
+		await setSlowmode(ctx, channel.id, seconds);
+		return reply(message(ctx.t.channels.slowmode.isNow(channelMention(channel.id), shown(ctx, seconds))), { tone: "success" });
 	},
 });
 ```
+
+Its texts are in `src/bot/features/channels/strings.en.ts` (2.17).
 
 - `name` gives the text path and the slash path (`group`/`subcommand` split on spaces, max 3 levels). `slash: false` / `text: false` turn a form off; `slash: { name: "logs_transcripts" }` and `text: { aliases: [...] }` rename where today's names differ (the slash table has such renames, e.g. `/msgs user_join set` ↔ `messages set welcome`). The renames are data on the command, so the current slash names don't change.
 - `text: { requires }`: where today's text and slash forms check different things, a port keeps both; unifying them is a pinned, reported behaviour change in the group's own commit.
@@ -399,4 +402,5 @@ Every text a user sees comes from a locale's catalog. English is the only locale
 - **What a catalog holds.** A plain string is a `Plain`: shown as it is in labels, titles and descriptions, escaped where it goes into markdown. md`…` is markdown (its values escaped, a `Text` value kept with its pings); plain`…` is a Plain with values. A text with values is a function of them, and the whole sentence is in the catalog (word order differs between languages); plurals use the locale's rules (`pluralsOf`). Docs markup is a plain string.
 - **Which locale.** `ctx.t` is the locale of whoever the answer is for (the interaction's `locale`; a text command's server's); `ctx.guildT` the server's (`guild_locale`), for what is posted for everyone: welcomes, logs, ticket messages, reposts, audit-log reasons. A timed event or event hook has the server's. Definitions (commands, arguments, docs pages, slash groups, settings areas, message actions) hold `Localized` texts, `(t) => t.area.text`, read in the locale they're shown in: the docs registry and the slash payloads are built from the default catalog.
 - **Not translated.** Command names and aliases, the text syntax (`channel`, `->`), custom_ids, docs paths, and what users and servers wrote. A user's or a server's own text goes through `userText` (escaped), `userPlain` (a label) or `userMarkdown` (shown as written), so it reads as such where it's used; `fixedText` is text that is the same in every language (emoji, digits, symbols).
-- **Enforcement.** Only catalogs make `Plain` and `Text`, and every framework parameter a user sees takes one (`TextLike`, `PlainLike`, `LocalizedPlain`), so a bare string doesn't compile. The lint rule `local/no-unlocalized-text` refuses text made outside a catalog (`markup`, `md`, `plain`, `raw`), words given to the `user*` and `fixedText` helpers, `as Plain`, and src/lib's English-only helpers.
+- **Enforcement.** Only catalogs make `Plain` and `Text`, and every framework parameter a user sees takes one (`TextLike`, `PlainLike`, `MarkdownLike`, `LocalizedPlain`), so a bare string doesn't compile. The tests turn on `TextOptions`' `unlocalizedText` (`tests/unlocalized-text.ts`, also in the test build for the test features), which lets a bare string stand for text there (`Unlocalized`); the bot's own build doesn't. The lint rule `local/no-unlocalized-text`, on all of src/bot, refuses text made outside a catalog (`markup`, `md`, `plain`, `raw`), words given to the `user*` and `fixedText` helpers, `as Plain`, and src/lib's English-only helpers.
+- **The pseudo-locale.** With `INTERPUNCT_TEST_PSEUDO_LOCALE` (tests only), every locale's catalog is English with each text, and each catalog function's result, in ⟦ ⟧ (`src/bot/pseudo-locale.ts`). `tests/scenarios/pseudo-locale.test.ts` runs every slash command that needs no options, each button and first menu choice of their replies, each command typed and its help page, and reads the slash descriptions: what a user sees outside ⟦ ⟧ may only be mentions, links, names and numbers.

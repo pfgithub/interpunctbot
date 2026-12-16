@@ -235,7 +235,7 @@ export const messagesPanel = element<State, WelcomeMsg, InServer>({
 				// exactly what a member would see (events.ts posts it), with the presser as
 				// the member: only to them, and pinging no one
 				const text = (t: string) =>
-					textWithMentions(filled(ctx, t), pingUsers());
+					textWithMentions(userMarkdown(filled(ctx, t)), pingUsers());
 				return {
 					response: reply(
 						s.design

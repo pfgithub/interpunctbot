@@ -11,6 +11,7 @@
 
 import type { ChannelId, UserId } from "../../../lib/snowflake";
 import {
+	userMarkdown,
 	button,
 	fail,
 	message,
@@ -69,7 +70,7 @@ export async function claimTicket(
 	);
 	await ctx.discord.send(
 		channelId,
-		message(textWithMentions(content, allowed)),
+		message(textWithMentions(userMarkdown(content), allowed)),
 	);
 }
 

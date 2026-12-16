@@ -32,16 +32,36 @@ export interface Catalog {
 }
 
 /**
- * A bare string where user-visible text goes, accepted only while the features move to
- * their catalogs: `never` once every one has (plans/i18n-migration.md).
+ * Switches a program can turn on by augmenting this interface. With `unlocalizedText:
+ * true`, bare strings are accepted where user-visible text goes (Unlocalized): the
+ * framework's tests turn it on (tests/unlocalized-text.ts) to pass literals; the bot
+ * doesn't, so all of its text comes from catalogs.
  */
-export type Legacy = string;
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- filled in by augmentation
+export interface TextOptions {}
+
+/**
+ * A bare string where user-visible text goes: `never` unless the program turns on
+ * TextOptions' `unlocalizedText`. Where markdown goes it is markdown as written; where
+ * plain text goes, plain text.
+ */
+type Unlocalized = TextOptions extends { unlocalizedText: true }
+	? string
+	: never;
+
+/* eslint-disable @typescript-eslint/no-redundant-type-constituents -- Unlocalized is never
+   in the bot and string in the tests */
 
 /** Text a user sees in the place it goes: markdown, or plain text escaped as markdown. */
-export type TextLike = Text | Plain | Legacy;
+export type TextLike = Text | Plain | Unlocalized;
 
 /** Plain text a user sees: a label, a title, a description. */
-export type PlainLike = Plain | Legacy;
+export type PlainLike = Plain | Unlocalized;
+
+/** Markdown a user sees: a Text (an Unlocalized string is markdown as written). */
+export type MarkdownLike = Text | Unlocalized;
+
+/* eslint-enable @typescript-eslint/no-redundant-type-constituents */
 
 /**
  * Text fixed in a definition (a command's docs, an argument's description, a docs page):
@@ -49,10 +69,10 @@ export type PlainLike = Plain | Legacy;
  */
 export type Localized<T> = (t: Catalog) => T;
 
-/** A definition's plain text: from the catalog (a Localized), or Legacy. */
+/** A definition's plain text: from the catalog (a Localized), or Unlocalized. */
 export type LocalizedPlain = Localized<PlainLike> | PlainLike;
 
-/** A definition's text in the locale of `t` (a Legacy string as it is). */
+/** A definition's text in the locale of `t` (an Unlocalized string as it is). */
 export function localize<T extends string | readonly string[] | Text>(
 	value: Localized<T> | T,
 	t: Catalog,

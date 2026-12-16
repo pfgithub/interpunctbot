@@ -1,10 +1,12 @@
 {
 	// the bot and the features only the tests and the demo give it (src/bot/main.ts
-	// INTERPUNCT_EXTRA_FEATURES), built to built/ as `npm run build` builds the bot alone
+	// INTERPUNCT_EXTRA_FEATURES), built to built/ as `npm run build` builds the bot alone;
+	// the test features write literal text, as the tests may (tests/unlocalized-text.ts)
 	"extends": "./tsconfig.json",
 	"include": [
 		"src/**/*",
 		"tests/fixtures/features/**/*",
-		"demo/features/**/*"
+		"demo/features/**/*",
+		"tests/unlocalized-text.ts"
 	]
 }

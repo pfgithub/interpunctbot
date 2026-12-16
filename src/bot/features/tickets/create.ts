@@ -146,7 +146,7 @@ async function openTicketNow(
 			);
 			await ctx.discord.send(
 				open,
-				message(textWithMentions(content, allowed)),
+				message(textWithMentions(userMarkdown(content), allowed)),
 			);
 		}
 		if (answer)

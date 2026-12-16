@@ -16,7 +16,7 @@ import {
 	type CommandForms,
 } from "./naming";
 import { reply } from "./response";
-import type { Legacy, Localized } from "./i18n";
+import type { Localized } from "./i18n";
 
 /** What a moved command says after "has a new home.": built when it's typed. */
 export type MovedTo = (ctx: Ctx) => Promise<Text>;
@@ -36,22 +36,19 @@ export async function callMarkdown(
  * like ", then **Add a rank**." and ends the sentence.
  */
 export function inOnePlace(
-	what: Localized<Text> | Legacy,
+	what: Localized<Text>,
 	cmd: Command | CommandForms,
-	after: Localized<Text> | Legacy,
+	after: Localized<Text>,
 ): MovedTo {
 	return async (ctx) => {
 		const call =
 			"textNames" in cmd
 				? await callOf(ctx, cmd)
 				: await nameCommand(ctx, cmd);
-		const asText = (v: Localized<Text> | Legacy) =>
-			// eslint-disable-next-line local/no-unlocalized-text -- a Legacy string is markdown, as it was
-			typeof v === "string" ? raw(v) : v(ctx.t);
 		return ctx.t.framework.notices.inOnePlace(
-			asText(what),
+			what(ctx.t),
 			call,
-			asText(after),
+			after(ctx.t),
 		);
 	};
 }
@@ -73,15 +70,13 @@ export function moved(oldName: string, now: MovedTo): Command {
 
 /**
  * An old command whose feature is gone on purpose: typing it says, in the same words for
- * every such command, that it isn't one any more and what to do instead (`instead`, a
- * sentence or more of markdown, or built when it's typed), whatever was typed after it.
+ * every such command, that it isn't one any more and what to do instead (`instead`,
+ * built when it's typed), whatever was typed after it.
  */
-export function retired(oldName: string, instead: Legacy | MovedTo): Command {
+export function retired(oldName: string, instead: MovedTo): Command {
 	return notice(oldName.toLowerCase(), async (ctx) => {
 		const typed = typedCommand(await loadCommandPrefix(ctx), oldName);
-		const then =
-			// eslint-disable-next-line local/no-unlocalized-text -- a Legacy string is markdown, as it was
-			typeof instead === "string" ? raw(instead) : await instead(ctx);
+		const then = await instead(ctx);
 		return reply(
 			// eslint-disable-next-line local/no-unlocalized-text -- the old name as typed, in a code span
 			ctx.t.framework.notices.retired(raw(`\`${typed}\``), then),

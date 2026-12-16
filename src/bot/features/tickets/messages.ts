@@ -126,7 +126,7 @@ export function welcomePost(
 							welcome
 								? userMarkdown(fillIn(welcome, creator))
 								: t.tickets.messages.defaultWelcome,
-						).markdown,
+						),
 						pings,
 					),
 				),
@@ -138,7 +138,7 @@ export function welcomePost(
 	const mentioned = designTexts(design).some((x) => x.includes("{Mention}"));
 	const body = designLayout(
 		design,
-		(x) => textWithMentions(fillIn(x, creator), pings),
+		(x) => textWithMentions(userMarkdown(fillIn(x, creator)), pings),
 		{
 			ticket: [row(...parts.controls)],
 			rank: parts.rank ? [row(...parts.rank)] : [],
@@ -148,7 +148,14 @@ export function welcomePost(
 		layout: [
 			...(mentioned
 				? []
-				: [textBlock(textWithMentions(`<@${creator.id}>`, pings))]),
+				: [
+						textBlock(
+							textWithMentions(
+								mention({ user: creator.id, ping: false }),
+								pings,
+							),
+						),
+					]),
 			...body,
 			...notes,
 		],
@@ -179,13 +186,14 @@ export function staffPing(
 	older: OlderMentions,
 ): View | undefined {
 	const roles = staffPingText(config.staff ?? []);
-	const ping =
-		config.ping ||
-		(roles &&
-			t.tickets.messages.waiting(
-				madeMarkdown(roles),
-				mention({ user: creator, ping: false }),
-			).markdown);
+	const ping = config.ping
+		? userMarkdown(config.ping)
+		: roles
+			? t.tickets.messages.waiting(
+					madeMarkdown(roles),
+					mention({ user: creator, ping: false }),
+				)
+			: undefined;
 	if (!ping) return undefined;
 	const allowed = config.pingMentions ?? older(config.ping || roles);
 	return message(

@@ -2,7 +2,9 @@
 // (src/bot/framework/i18n.ts). English is the only locale, and the one used when a
 // user's or a server's locale has no catalog.
 
+import { env } from "../env";
 import type { Catalog } from "./framework/i18n";
+import { pseudoCatalog } from "./pseudo-locale";
 import { en as framework } from "./framework/strings.en";
 import { stringsEn as autoban } from "./features/autoban";
 import { stringsEn as autodelete } from "./features/autodelete";
@@ -47,8 +49,14 @@ export const en: Catalog = {
 	welcome,
 };
 
-/** The catalog for a Discord locale ("en-US", "fr"): English for every locale today. */
+let pseudo: Catalog | undefined;
+
+/**
+ * The catalog for a Discord locale ("en-US", "fr"): English for every locale today, or the
+ * tests' pseudo-locale when INTERPUNCT_TEST_PSEUDO_LOCALE is set.
+ */
 export function catalogFor(locale: string | undefined): Catalog {
 	void locale;
+	if (env.testPseudoLocale) return (pseudo ??= pseudoCatalog(en));
 	return en;
 }

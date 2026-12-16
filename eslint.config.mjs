@@ -8,37 +8,6 @@ const local = {
 	rules: { ...protoKeyLookup.rules, ...unlocalizedText.rules },
 };
 
-/**
- * The code whose text is all in catalogs (local/no-unlocalized-text); while the features
- * move to theirs, each adds its folder (plans/i18n-migration.md).
- */
-const LOCALIZED = [
-	"src/bot/catalogs.ts",
-	"src/bot/*.ts",
-	"src/bot/features/autoban/**",
-	"src/bot/features/autodelete/**",
-	"src/bot/features/channels/**",
-	"src/bot/features/custom-commands/**",
-	"src/bot/features/debug/**",
-	"src/bot/features/emoji/**",
-	"src/bot/features/fun/**",
-	"src/bot/features/games/**",
-	"src/bot/features/help/**",
-	"src/bot/features/logging/**",
-	"src/bot/features/msgtools/**",
-	"src/bot/features/panels/**",
-	"src/bot/features/pinbottom/**",
-	"src/bot/features/quickrank/**",
-	"src/bot/features/settings/**",
-	"src/bot/features/speedrun/**",
-	"src/bot/features/styles/**",
-	"src/bot/features/tickets/**",
-	"src/bot/features/welcome/**",
-	"src/bot/framework/**",
-	"src/bot/interactions/**",
-	"src/bot/site/**",
-];
-
 export default tseslint.config(
 	{
 		ignores: [
@@ -173,7 +142,7 @@ export default tseslint.config(
 	},
 	{
 		// user-visible text comes from catalogs (src/bot/framework/i18n.ts)
-		files: LOCALIZED,
+		files: ["src/bot/**/*.ts"],
 		// the building blocks text is made with
 		ignores: ["src/bot/framework/markup.ts", "src/bot/framework/i18n.ts"],
 		rules: { "local/no-unlocalized-text": "error" },

@@ -171,6 +171,7 @@ export {
 	type Plain,
 	type PlainLike,
 	type TextLike,
+	type TextOptions,
 } from "./i18n";
 export {
 	checkbox,

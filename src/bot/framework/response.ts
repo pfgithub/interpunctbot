@@ -8,7 +8,7 @@
 import type { ChannelId, MessageId } from "../../lib/snowflake";
 import { UserError } from "./errors";
 import { raw, Text } from "./markup";
-import type { Legacy, TextLike } from "./i18n";
+import type { MarkdownLike, TextLike } from "./i18n";
 import { Modal, message } from "./message";
 import type { View } from "./view";
 
@@ -152,30 +152,28 @@ export function progress(
 }
 
 /**
- * `response`, after a message for each warning; without warnings, `response` itself. A
- * string warning is markdown from the code, as `raw` (as warning() takes one).
+ * `response`, after a message for each warning; without warnings, `response` itself.
  */
 export function withWarnings(
-	warnings: readonly (Text | Legacy)[],
+	warnings: readonly MarkdownLike[],
 	response: Response,
 ): Response {
 	if (!warnings.length) return response;
 	return {
 		kind: "warned",
-		// eslint-disable-next-line local/no-unlocalized-text -- a Legacy string is markdown, as it was
+		// eslint-disable-next-line local/no-unlocalized-text -- an Unlocalized string is markdown as written
 		warnings: warnings.map((w) => (typeof w === "string" ? raw(w) : w)),
 		response,
 	};
 }
 
 /**
- * A warning only the presser sees: what they did can't be done as it is, and why (a
- * string is markdown from the code, as `raw`).
+ * A warning only the presser sees: what they did can't be done as it is, and why.
  */
 export function warning(
-	text: Text | Legacy,
+	text: MarkdownLike,
 ): Extract<Response, { kind: "reply" }> {
-	// eslint-disable-next-line local/no-unlocalized-text -- a Legacy string is markdown, as it was
+	// eslint-disable-next-line local/no-unlocalized-text -- an Unlocalized string is markdown as written
 	return reply(typeof text === "string" ? raw(text) : text, {
 		visibility: "private",
 		tone: "warning",

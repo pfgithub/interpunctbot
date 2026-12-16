@@ -2,6 +2,7 @@
 // the panel's, which changes the setting and that message too.
 
 import {
+	userMarkdown,
 	type Catalog,
 	checkDesign,
 	checkRequires,
@@ -189,7 +190,8 @@ export const memberMessageEditRoute = route({
 					mention: posted.mention ?? "",
 					name: posted.name ?? "",
 				});
-			const text = (t: string) => textWithMentions(fill(t), pingUsers());
+			const text = (t: string) =>
+				textWithMentions(userMarkdown(fill(t)), pingUsers());
 			const view: View = s.design
 				? designLayout(s.design, text)
 				: m.layout

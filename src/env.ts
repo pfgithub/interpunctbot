@@ -215,4 +215,12 @@ export const env = {
 	get testRandomSeed(): number | undefined {
 		return this.test ? number("INTERPUNCT_TEST_RANDOM_SEED") : undefined;
 	},
+	/**
+	 * INTERPUNCT_TEST_PSEUDO_LOCALE (NODE_ENV=test only): every locale is the tests'
+	 * pseudo-locale, each text of the catalog in ⟦ ⟧ (src/bot/pseudo-locale.ts), so a test
+	 * can find words that don't come from a catalog. Off when unset.
+	 */
+	get testPseudoLocale(): boolean {
+		return this.test && set("INTERPUNCT_TEST_PSEUDO_LOCALE");
+	},
 };

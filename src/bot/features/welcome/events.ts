@@ -10,6 +10,7 @@
 
 import { RESTJSONErrorCodes } from "discord-api-types/v10";
 import {
+	userMarkdown,
 	type MemberAddPayload,
 	type MemberRemovePayload,
 	cantPostIn,
@@ -80,8 +81,15 @@ async function post(
 		await ctx.discord.send(
 			channelId,
 			design
-				? designLayout(design, (t) => textWithMentions(fill(t), pings))
-				: { text: textWithMentions(fill(saved.message), pings) },
+				? designLayout(design, (t) =>
+						textWithMentions(userMarkdown(fill(t)), pings),
+					)
+				: {
+						text: textWithMentions(
+							userMarkdown(fill(saved.message)),
+							pings,
+						),
+					},
 		);
 	} catch (e) {
 		const code = discordErrorCode(e);

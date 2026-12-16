@@ -27,6 +27,7 @@ import {
 	type Response,
 	type Text,
 } from "../../../src/bot/framework";
+import { plain } from "../../../src/bot/framework/i18n";
 // the catalog's types: the rule texts below read t.autodelete
 import type {} from "../../../src/bot/catalogs";
 import { pausedNote } from "../../../src/bot/features/autodelete/pause";
@@ -80,7 +81,7 @@ export const pageRoute = route<number>({
 		const no: Text | undefined = await denial(
 			ctx,
 			manageServer,
-			"see the autodelete rules",
+			plain`see the autodelete rules`,
 		);
 		// the denial covers outside servers too (manageServer needs one)
 		if (no || !inServer(ctx))

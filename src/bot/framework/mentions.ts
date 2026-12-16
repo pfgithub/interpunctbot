@@ -11,7 +11,7 @@ import {
 } from "../../lib/allowed-mentions";
 import type { Ctx } from "./context";
 import { mergePings, Text } from "./markup";
-import type { Legacy } from "./i18n";
+import type { MarkdownLike } from "./i18n";
 import { stripMentions } from "../../lib/text";
 import type { GuildId, RoleId } from "../../lib/snowflake";
 
@@ -82,7 +82,7 @@ export function withoutUnsendable(
  * a server's stored markdown, or a Text from a catalog with it in.
  */
 export function textWithMentions(
-	text: Text | Legacy,
+	text: MarkdownLike,
 	mentions: AllowedMentions,
 ): Text {
 	const stored = {

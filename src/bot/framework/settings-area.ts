@@ -9,7 +9,6 @@ import { concatText, raw, type Text } from "./markup";
 import {
 	localize,
 	type Catalog,
-	type Legacy,
 	type LocalizedPlain,
 	type PlainLike,
 } from "./i18n";
@@ -53,18 +52,15 @@ export function settingsBackRow<M>(t: Catalog, back: M): InnerBlock<M> {
 export function areaHeading(
 	t: Catalog,
 	area: SettingsArea,
-	about?: Text | Legacy,
+	about?: Text,
 ): InnerBlock<never> {
 	const heading = `## ${area.icon} ${localize(area.name, t)}`;
 	/* eslint-disable local/no-unlocalized-text -- markdown around the area's icon and its name
-	   from the catalog; a Legacy `about` is markdown, as it was */
+	   from the catalog */
 	return textBlock(
 		about === undefined
 			? raw(heading)
-			: concatText(
-					raw(`${heading}\n-# `),
-					typeof about === "string" ? raw(about) : about,
-				),
+			: concatText(raw(`${heading}\n-# `), about),
 	);
 	/* eslint-enable local/no-unlocalized-text */
 }
@@ -74,7 +70,7 @@ export function areaHeader<M>(
 	t: Catalog,
 	area: SettingsArea,
 	back: M,
-	about?: Text | Legacy,
+	about?: Text,
 ): InnerBlock<M>[] {
 	return [settingsBackRow(t, back), areaHeading(t, area, about)];
 }
