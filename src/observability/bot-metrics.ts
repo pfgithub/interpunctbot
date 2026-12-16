@@ -18,7 +18,7 @@
 // individually (nix/monitoring.nix generates the targets from the number of bot processes).
 // Not started without INTERPUNCT_METRICS_PORT (tests, development).
 
-import http from "node:http";
+import type http from "node:http";
 import {
 	monitorEventLoopDelay,
 	performance,
@@ -33,6 +33,7 @@ import {
 	Gauge,
 	Histogram,
 	Registry,
+	serveMetrics,
 } from "../lib/prometheus";
 
 const log = logger("metrics");
@@ -497,25 +498,11 @@ export function startMetrics(opts: {
 	gatewayGauges(opts.gateway);
 	const port = base + opts.processIndex;
 	const host = env.metricsHost;
-	server = http.createServer((req, res) => {
-		if (
-			req.method !== "GET" ||
-			(req.url ?? "").split("?")[0] !== "/metrics"
-		) {
-			res.writeHead(404).end();
-			return;
-		}
-		try {
-			const body = renderMetrics();
-			res.writeHead(200, {
-				"content-type": "text/plain; version=0.0.4; charset=utf-8",
-			}).end(body);
-		} catch (e) {
-			log.error("render failed", { err: e });
-			res.writeHead(500).end();
-		}
+	server = serveMetrics({
+		port,
+		host,
+		render: renderMetrics,
+		log,
+		onListening: () => log.info("listening", { host, port }),
 	});
-	server.on("error", (e) => log.error("server failed", { port, err: e }));
-	server.listen(port, host, () => log.info("listening", { host, port }));
-	server.unref();
 }

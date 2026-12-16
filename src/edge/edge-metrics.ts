@@ -6,9 +6,15 @@
 // Labels are code-defined only (reasons, route templates, shard ids, interaction types):
 // no ids, no content. Each metric keeps at most 500 label combinations (src/lib/prometheus.ts).
 
-import http from "http";
+import type http from "http";
 import { logger, type Logger } from "../observability/log";
-import { Counter, Gauge, Histogram, Registry } from "../lib/prometheus";
+import {
+	Counter,
+	Gauge,
+	Histogram,
+	Registry,
+	serveMetrics,
+} from "../lib/prometheus";
 import { REST_REFUSALS } from "../edge-protocol/protocol";
 
 const registry = new Registry(500);
@@ -131,10 +137,12 @@ export const interactions = new Counter(
 );
 for (const result of ["ok", "unknown_interaction", "unanswered"])
 	interactions.inc({ type: "slash", result }, 0);
-const rss = new Gauge(
+new Gauge(
 	registry,
 	"process_resident_memory_bytes",
 	"Resident memory of the edge.",
+	[],
+	(g) => g.set({}, process.memoryUsage.rss()),
 );
 
 /** Runs `fn` before each render (gauges computed at scrape time); the result stops that. */
@@ -143,7 +151,6 @@ export function onRender(fn: () => void): () => void {
 }
 
 export function render(): string {
-	rss.set({}, process.memoryUsage().rss);
 	return registry.render();
 }
 
@@ -155,17 +162,5 @@ export function startEdgeMetrics(
 	port: number,
 	log: Logger = logger("edge metrics"),
 ): http.Server {
-	const server = http.createServer((req, res) => {
-		if (req.method !== "GET" || req.url !== "/metrics") {
-			res.writeHead(404).end();
-			return;
-		}
-		const body = render();
-		res.writeHead(200, {
-			"content-type": "text/plain; version=0.0.4; charset=utf-8",
-		}).end(body);
-	});
-	server.on("error", (e) => log.error("server failed", { port, err: e }));
-	server.listen(port, "127.0.0.1");
-	return server;
+	return serveMetrics({ port, host: "127.0.0.1", render, log });
 }

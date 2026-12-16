@@ -5,6 +5,11 @@
 // A metric's label names are fixed in code; every label value goes through the registry's
 // series limit: past it, new label combinations are counted under "_other", so a bug that
 // passes something unbounded can't blow up memory or Prometheus.
+//
+// serveMetrics serves a registry's text as GET /metrics, for both.
+
+import http from "node:http";
+import type { Logger } from "../observability/log";
 
 type Labels = Record<string, string>;
 
@@ -192,4 +197,42 @@ export class Histogram extends Labeled<{
 			);
 		}
 	}
+}
+
+/**
+ * Serves `render()` as GET /metrics on `host`:`port` (a query string is ignored); anything
+ * else is a 404, and a render that throws a 500. A server that fails (its port taken) is
+ * logged, not thrown: the process runs on without its metrics. The server doesn't keep the
+ * process alive. `onListening` runs once it listens.
+ */
+export function serveMetrics(opts: {
+	port: number;
+	host: string;
+	render: () => string;
+	log: Logger;
+	onListening?: () => void;
+}): http.Server {
+	const { port, host, log } = opts;
+	const server = http.createServer((req, res) => {
+		if (
+			req.method !== "GET" ||
+			(req.url ?? "").split("?")[0] !== "/metrics"
+		) {
+			res.writeHead(404).end();
+			return;
+		}
+		try {
+			const body = opts.render();
+			res.writeHead(200, {
+				"content-type": "text/plain; version=0.0.4; charset=utf-8",
+			}).end(body);
+		} catch (e) {
+			log.error("render failed", { err: e });
+			res.writeHead(500).end();
+		}
+	});
+	server.on("error", (e) => log.error("server failed", { port, err: e }));
+	server.listen(port, host, opts.onListening);
+	server.unref();
+	return server;
 }
