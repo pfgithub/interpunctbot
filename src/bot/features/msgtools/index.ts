@@ -18,17 +18,17 @@ export const msgtools: Feature = {
 	messageActions: [
 		messageAction({
 			id: "edit",
-			label: "Edit",
+			label: (t) => t.msgtools.actions.edit,
 			offer: canEdit,
 			// a welcome or goodbye message as posted: its setting
 			run: async (ctx, m) =>
 				editRefusal(ctx, m) ??
 				(await ctx.features.editorFor(m)) ??
-				editor(ctx.t, m),
+				editor(ctx, m),
 		}),
 		messageAction({
 			id: "source",
-			label: "View source",
+			label: (t) => t.msgtools.actions.source,
 			offer: canReadSource,
 			run: (ctx, m) => sourceRefusal(ctx, m) ?? source(ctx, m),
 		}),

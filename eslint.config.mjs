@@ -20,6 +20,7 @@ const LOCALIZED = [
 	"src/bot/features/channels/**",
 	"src/bot/features/games/**",
 	"src/bot/features/logging/**",
+	"src/bot/features/msgtools/**",
 	"src/bot/features/pinbottom/**",
 	"src/bot/features/quickrank/**",
 	"src/bot/features/styles/**",

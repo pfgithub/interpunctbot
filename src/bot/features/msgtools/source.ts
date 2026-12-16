@@ -10,14 +10,18 @@ import {
 	fail,
 	messageUrl,
 	postedDesign,
-	raw,
 	reply,
+	channelMention,
+	concatText,
+	userMarkdown,
+	type Text,
 	runnerHasIn,
 	type Ctx,
 	type FetchedMessage,
 	type Response,
 	MAX_CONTENT,
 } from "../../framework";
+import { frameworkMarkdown } from "./write";
 
 /** The user can read `m`'s channel and its history. */
 export function canReadSource(ctx: Ctx, m: FetchedMessage): boolean {
@@ -31,50 +35,52 @@ export function sourceRefusal(
 ): Response | undefined {
 	if (canReadSource(ctx, m)) return undefined;
 	return fail(
-		raw(
-			`You need View Channel and Read Message History in <#${m.channelId}> to view the message source.`,
-		),
+		ctx.t.msgtools.source.needPermission(channelMention(m.channelId)),
 	);
 }
 
 /** `head`, then `text` in a code block if it fits a message and can't end the block early. */
-function inCodeBlock(head: string, text: string): string | undefined {
-	const shown = `${head}\n\`\`\`\n${text}\n\`\`\``;
-	return shown.length <= MAX_CONTENT && !text.includes("```")
+function inCodeBlock(head: Text, text: string): Text | undefined {
+	const shown = concatText(head, userMarkdown(`\n\`\`\`\n${text}\n\`\`\``));
+	return shown.markdown.length <= MAX_CONTENT && !text.includes("```")
 		? shown
 		: undefined;
 }
 
 /** The source: in a code block, or as a file when it doesn't fit one; privately. */
 export function source(ctx: Ctx, m: FetchedMessage): Response {
-	const link = messageUrl(ctx, m);
+	const link = frameworkMarkdown(messageUrl(ctx, m));
 	if (m.layout) {
 		const design = postedDesign(ctx.t, m);
 		if (typeof design !== "string") {
 			const code = designCode(design);
-			const head = `${link} is a design: ${editorMarkdown("open it in the editor", design)}, or copy its design code:`;
+			const head = ctx.t.msgtools.source.design(
+				link,
+				frameworkMarkdown(
+					editorMarkdown(ctx.t.msgtools.source.openInEditor, design),
+				),
+			);
 			return answer(inCodeBlock(head, code), head, code, "design.txt");
 		}
 	}
 	if (!m.content)
-		return reply(raw(`${link} has no text: only embeds or files.`), {
+		return reply(ctx.t.msgtools.source.noText(link), {
 			visibility: "private",
 		});
-	const head = `The text of ${link}, with its formatting:`;
+	const head = ctx.t.msgtools.source.text(link);
 	return answer(inCodeBlock(head, m.content), head, m.content, "source.md");
 }
 
 function answer(
-	inline: string | undefined,
-	head: string,
+	inline: Text | undefined,
+	head: Text,
 	text: string,
 	name: string,
 ): Response {
-	if (inline !== undefined)
-		return reply(raw(inline), { visibility: "private" });
+	if (inline !== undefined) return reply(inline, { visibility: "private" });
 	return reply(
 		{
-			text: raw(head),
+			text: head,
 			files: [
 				{
 					name,

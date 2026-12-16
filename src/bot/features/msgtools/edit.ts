@@ -16,12 +16,14 @@ import {
 	openModal,
 	postedDesign,
 	postedRows,
-	raw,
 	readBox,
 	reply,
 	route,
 	starterDesign,
 	textBlock,
+	channelMention,
+	mention,
+	userMarkdown,
 	type Ctx,
 	type Design,
 	type Layout,
@@ -30,9 +32,8 @@ import {
 	MAX_CONTENT,
 	MAX_MODAL_TEXT,
 	runnerHasIn,
-	type Catalog,
 } from "../../framework";
-import { messageField } from "./write";
+import { frameworkMarkdown, messageField } from "./write";
 
 /** The message is the bot's and the user has Manage Messages in its channel. */
 export function canEdit(ctx: Ctx, m: FetchedMessage): boolean {
@@ -43,15 +44,13 @@ export function canEdit(ctx: Ctx, m: FetchedMessage): boolean {
 export function editRefusal(ctx: Ctx, m: FetchedMessage): Response | undefined {
 	if (m.authorId !== ctx.guilds.botUserId)
 		return fail(
-			raw(
-				`That message was sent by <@${m.authorId}>, but I can only edit my own messages.`,
+			ctx.t.msgtools.edit.notMine(
+				mention({ user: m.authorId, ping: false }),
 			),
 		);
 	if (!runnerHasIn(ctx, m.channelId, P.ManageMessages))
 		return fail(
-			raw(
-				`You need permission to Manage Messages in <#${m.channelId}> in order to edit my message.`,
-			),
+			ctx.t.msgtools.edit.needPermission(channelMention(m.channelId)),
 		);
 	return undefined;
 }
@@ -74,10 +73,10 @@ export const editRoute = route({
 			: undefined,
 	async handle(ctx, { channelId, messageId, value }) {
 		const m = await ctx.discord.fetchMessage(channelId, messageId);
-		if (!m) return fail("I can't find that message any more.");
+		if (!m) return fail(ctx.t.msgtools.edit.gone);
 		const refused = editRefusal(ctx, m);
 		if (refused) return refused;
-		if (ctx.surface !== "modal") return editor(ctx.t, m);
+		if (ctx.surface !== "modal") return editor(ctx, m);
 		const text = ctx.input?.text("value") ?? value ?? "";
 		if (isDesignCode(text) || m.layout) {
 			// the bot's own rows (role buttons, a ticket's Close and rank menu) stay as they
@@ -87,22 +86,20 @@ export const editRoute = route({
 			if ("problem" in box) return fail(box.problem);
 			// a fancy message can't go back to plain: plain text goes in a layout
 			const view: Layout = box.design
-				? designLayout(box.design, (t) => raw(t), { row: kept })
-				: { layout: [textBlock(raw(text)), ...kept] };
+				? designLayout(box.design, userMarkdown, { row: kept })
+				: { layout: [textBlock(userMarkdown(text)), ...kept] };
 			if (!fitsLimits(view))
-				return fail(
-					"That design and my buttons on the message are too many parts for one message. Make the design smaller.",
-				);
+				return fail(ctx.t.msgtools.edit.tooManyParts);
 			await ctx.discord.edit(m.channelId, m.id, view);
 		} else {
 			if (text.length > MAX_CONTENT)
 				return fail(
-					`I can't edit in more than ${MAX_CONTENT} characters (that's ${text.length}).`,
+					ctx.t.msgtools.edit.tooLong(MAX_CONTENT, text.length),
 				);
 			// a plain message keeps its buttons as they are
-			await ctx.discord.editText(m.channelId, m.id, raw(text));
+			await ctx.discord.editText(m.channelId, m.id, userMarkdown(text));
 		}
-		return reply(raw("Edited!"), {
+		return reply(ctx.t.msgtools.edit.edited, {
 			visibility: "private",
 			tone: "success",
 		});
@@ -113,33 +110,36 @@ export const editRoute = route({
  * The Edit modal, with the message's text, or its design code if it's a fancy message;
  * the editor on the website makes a message fancy. Permissions are checked by the caller.
  */
-export function editor(t: Catalog, m: FetchedMessage): Response {
+export function editor(ctx: Ctx, m: FetchedMessage): Response {
 	let value: string;
 	let design: Design;
 	// the bot's own rows (role buttons, Close) are blocks: the bot keeps them as they are
-	const posted = postedDesign(t, m);
+	const posted = postedDesign(ctx.t, m);
 	if (m.layout) {
 		if (typeof posted === "string")
 			return fail(
-				raw(`I can't open that message as a design: ${posted}`),
+				ctx.t.msgtools.edit.notADesign(frameworkMarkdown(posted)),
 			);
 		design = posted;
 		value = designCode(posted);
 	} else {
 		if (m.content.length > MAX_MODAL_TEXT)
 			return fail(
-				`That message has ${m.content.length} characters, more than the editor holds (${MAX_MODAL_TEXT}).`,
+				ctx.t.msgtools.edit.tooLongForEditor(
+					m.content.length,
+					MAX_MODAL_TEXT,
+				),
 			);
 		design = typeof posted === "string" ? starterDesign(m.content) : posted;
 		value = m.content;
 	}
 	return openModal(
 		modal({
-			title: "Edit message",
+			title: ctx.t.msgtools.edit.title,
 			customId: editRoute.id(m.channelId, m.id),
 			items: [
-				messageField(value),
-				modalText(designHint(t, m.content, design)),
+				messageField(ctx.t, value),
+				modalText(designHint(ctx.t, m.content, design)),
 			],
 		}),
 	);

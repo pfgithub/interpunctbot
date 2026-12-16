@@ -4,7 +4,6 @@
 
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import type { ChannelId } from "../../../lib/snowflake";
-import { humanList } from "../../../lib/text";
 import {
 	cantPostIn,
 	designHint,
@@ -17,6 +16,11 @@ import {
 	presserCantPostIn,
 	raw,
 	readBox,
+	channelMention,
+	joinText,
+	userMarkdown,
+	type Catalog,
+	type Text,
 	reply,
 	route,
 	runnerHasIn,
@@ -32,6 +36,15 @@ import {
 	MAX_SELECT_OPTIONS,
 } from "../../framework";
 
+/**
+ * Markdown the framework made as a string (a posted design's problem, a link): shown as it
+ * is. No words of this feature's own.
+ */
+export function frameworkMarkdown(markdown: string): Text {
+	// eslint-disable-next-line local/no-unlocalized-text -- the framework's own text, already written
+	return raw(markdown);
+}
+
 /** Who may send: Manage Messages, checked again in each channel chosen. */
 export const sending: InServer = { guild: true, runner: ["manage_messages"] };
 
@@ -39,12 +52,12 @@ export const sending: InServer = { guild: true, runner: ["manage_messages"] };
 export function writer(ctx: Ctx): Response {
 	return openModal(
 		modal({
-			title: "Send a message",
+			title: ctx.t.msgtools.send.title,
 			customId: sendRoute.id(),
 			items: [
 				labelled({
-					label: "Channels",
-					description: "I post it in each one.",
+					label: ctx.t.msgtools.send.channels,
+					description: ctx.t.msgtools.send.channelsAbout,
 					key: "channels",
 					input: selectInput({
 						type: "channelSelect",
@@ -53,7 +66,7 @@ export function writer(ctx: Ctx): Response {
 						defaults: [ctx.channelId],
 					}),
 				}),
-				messageField(),
+				messageField(ctx.t),
 				modalText(designHint(ctx.t, "", undefined)),
 			],
 		}),
@@ -64,10 +77,10 @@ export function writer(ctx: Ctx): Response {
  * The Send and Edit forms' field: text or a design code, holding `value` (the message
  * being edited) when it fits.
  */
-export function messageField(value?: string): ModalItem {
+export function messageField(t: Catalog, value?: string): ModalItem {
 	return labelled({
-		label: "Message",
-		description: "Text, or a design code from the website.",
+		label: t.msgtools.send.message,
+		description: t.msgtools.send.messageAbout,
 		key: "value",
 		input: textInput({
 			style: "paragraph",
@@ -80,12 +93,12 @@ export function messageField(value?: string): ModalItem {
 }
 
 /** Why the runner can't have the bot post in `channel`, as a sentence without its stop. */
-function cantSendIn(ctx: Ctx, channel: ChannelId): string | undefined {
+function cantSendIn(ctx: Ctx, channel: ChannelId): Text | undefined {
 	const refused = presserCantPostIn(ctx, channel);
-	if (refused) return refused.markdown;
+	if (refused) return refused;
 	if (!runnerHasIn(ctx, channel, P.ManageMessages))
-		return `You need **Manage Messages** in <#${channel}> to have me post there`;
-	return cantPostIn(ctx, channel)?.markdown;
+		return ctx.t.msgtools.send.needPermission(channelMention(channel));
+	return cantPostIn(ctx, channel);
 }
 
 /**
@@ -98,29 +111,27 @@ export async function sendTo(
 	view: View,
 	visibility: "public" | "private",
 ): Promise<Response> {
-	const sent: string[] = [];
-	const problems: string[] = [];
+	const sent: Text[] = [];
+	const problems: Text[] = [];
 	for (const c of channels) {
 		const refused = cantSendIn(ctx, c);
 		if (refused) {
-			problems.push(refused + ".");
+			problems.push(ctx.t.msgtools.send.refused(refused));
 			continue;
 		}
 		try {
 			await ctx.discord.send(c, view);
-			sent.push(`<#${c}>`);
+			sent.push(channelMention(c));
 		} catch {
 			// most likely the channel's own permissions for me
-			problems.push(
-				`I couldn't post in <#${c}>: check that I can View Channel and Send Messages there.`,
-			);
+			problems.push(ctx.t.msgtools.send.couldNotPost(channelMention(c)));
 		}
 	}
-	const done = sent.length ? `Sent in ${humanList(sent, "and")}.` : "";
+	const done = sent.length ? [ctx.t.msgtools.send.sentIn(sent)] : [];
 	if (!problems.length)
-		return reply(raw(done), { visibility, tone: "success" });
-	if (!sent.length) return fail(raw(problems.join("\n")));
-	return reply(raw([done, ...problems].join("\n")), {
+		return reply(joinText(done, ""), { visibility, tone: "success" });
+	if (!sent.length) return fail(joinText(problems, "\n"));
+	return reply(joinText([...done, ...problems], "\n"), {
 		visibility,
 		tone: "warning",
 	});
@@ -138,23 +149,21 @@ export const sendRoute = route({
 	async handle(ctx: Ctx, { value }) {
 		if (ctx.surface !== "modal") return writer(ctx);
 		const text = ctx.input?.text("value") ?? value ?? "";
-		if (!text.trim()) return fail("The message is empty.");
+		if (!text.trim()) return fail(ctx.t.msgtools.send.empty);
 		const channels = ctx.input?.fields.has("channels")
 			? ctx.input.channels("channels")
 			: [ctx.channelId];
-		if (!channels.length) return fail("Choose a channel to send it in.");
+		if (!channels.length) return fail(ctx.t.msgtools.send.noChannel);
 		const box = readBox(ctx.t, text);
 		if ("problem" in box) return fail(box.problem);
 		if (!box.design && text.length > MAX_CONTENT)
-			return fail(
-				`A message can have at most ${MAX_CONTENT} characters (that's ${text.length}).`,
-			);
+			return fail(ctx.t.msgtools.send.tooLong(MAX_CONTENT, text.length));
 		return await sendTo(
 			ctx,
 			channels,
 			box.design
-				? designLayout(box.design, (t) => raw(t))
-				: { text: raw(text) },
+				? designLayout(box.design, userMarkdown)
+				: { text: userMarkdown(text) },
 			"private",
 		);
 	},
