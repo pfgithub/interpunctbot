@@ -1,7 +1,7 @@
 // Debug: commands that check the bot answers, /diagnose, the bot owner's commands, and
 // sample components (samples.ts).
 
-import { raw, renamed, type Feature } from "../../framework";
+import { callOf, markup, moved, raw, type Feature } from "../../framework";
 import type { ChannelId, MessageId } from "../../../lib/snowflake";
 import { reportRestart, restartMarkerPath } from "./restart";
 import { debugCommands } from "./commands";
@@ -21,7 +21,10 @@ export const debug: Feature = {
 		diagnose,
 		selectMenuSample,
 		inertMenuSample,
-		renamed("help2", "inertmenu"),
+		moved(
+			"help2",
+			async (ctx) => markup`Use ${await callOf(ctx, inertMenuSample)}.`,
+		),
 	],
 	routes: [selectMenuSampleButton, selectMenuSamplePick, badEmojiRetrySample],
 	events: {

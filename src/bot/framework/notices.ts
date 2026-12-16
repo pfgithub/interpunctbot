@@ -1,6 +1,8 @@
 // Notices for old command names (notice(), command.ts): what a command typed by an old name
-// answers. A renamed, removed, moved or retired command keeps its old name as a notice
-// (CLAUDE.md: removing a text command leaves a notice), so every feature uses these.
+// answers. A command that moved (`moved`: "… has a new home.") or whose feature is gone
+// (`retired`: "… isn't a command anymore.") keeps its old name as a notice, so every
+// feature's old commands answer in the same words (plans/ux-redo-checklist.md, the rule:
+// one way to do each thing).
 
 import { notice, type Command } from "./command";
 import type { Ctx } from "./context";
@@ -13,40 +15,7 @@ import {
 	type CallArgs,
 	type CommandForms,
 } from "./naming";
-import { fail, reply } from "./response";
-
-export function renamed(
-	oldName: string,
-	newName: string,
-	version = "3.0",
-): Command {
-	return notice(oldName.toLowerCase(), async (ctx) => {
-		const prefix = await loadCommandPrefix(ctx);
-		const help = await nameCommand(ctx, { slash: "help", text: "help" });
-		const about = await nameCommand(ctx, { text: "about" });
-		return fail(
-			raw(
-				`\`${typedCommand(prefix, oldName)}\` has been renamed to \`${typedCommand(prefix, newName)}\` as part of Interpunct Bot ${version}. See ${help.markdown} for more information. Join the support server in ${about.markdown} if you have any issues.`,
-			),
-		);
-	});
-}
-
-/** `version`: the release that removed it; left out for removals since there are no versions */
-export function removed(
-	oldName: string,
-	reason: string,
-	version?: string,
-): Command {
-	return notice(oldName.toLowerCase(), async (ctx) => {
-		const typed = typedCommand(await loadCommandPrefix(ctx), oldName);
-		return fail(
-			raw(
-				`The command \`${typed}\` has been removed${version ? ` as part of inter·punct bot version ${version}` : ""}.\n\n${reason}\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>`,
-			),
-		);
-	});
-}
+import { reply } from "./response";
 
 /** What a moved command says after "has a new home.": built when it's typed. */
 export type MovedTo = (ctx: Ctx) => Promise<Text>;
@@ -94,9 +63,17 @@ export function moved(oldName: string, now: MovedTo): Command {
 }
 
 /**
- * An old command whose feature is gone on purpose: typing it says so and what to do
- * instead, whatever was typed after it.
+ * An old command whose feature is gone on purpose: typing it says, in the same words for
+ * every such command, that it isn't one any more and what to do instead (`instead`, a
+ * sentence or more of markdown, or built when it's typed), whatever was typed after it.
  */
-export function retired(oldName: string, instead: string): Command {
-	return notice(oldName.toLowerCase(), () => reply(raw(instead)));
+export function retired(oldName: string, instead: string | MovedTo): Command {
+	return notice(oldName.toLowerCase(), async (ctx) => {
+		const typed = typedCommand(await loadCommandPrefix(ctx), oldName);
+		const then =
+			typeof instead === "string" ? raw(instead) : await instead(ctx);
+		return reply(
+			markup`${raw(`\`${typed}\``)} isn't a command anymore. ${then}`,
+		);
+	});
 }

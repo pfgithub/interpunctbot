@@ -122,41 +122,30 @@ describe("debug commands", () => {
 	});
 });
 
-describe("log aliases", () => {
+describe("the old log commands", () => {
 	const t = useBot();
 	const { setup, run } = harness(t);
 
-	it("downloadLog and resetLog are log download and log reset", async () => {
-		const s = setup();
-		expect(await run(s.general, s.owner, "ip!downloadLog")).toEqual([
-			"<@<user:owner>>, <:error:0> I don't keep message logs any more: Discord's rules for them changed. If you need logs, another bot can keep them. Questions: <https://interpunct.info/support>",
-		]);
-		expect(await run(s.general, s.owner, "ip!resetlog")).toEqual([
-			"<@<user:owner>>, <:error:0> Logging isn't on in this server, so there are no logs to reset.",
-		]);
-		expect(await run(s.general, s.member, "ip!log reset")).toEqual([
-			"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use `ip!log reset`.",
-		]);
-	});
-	it("log disable turns the old setting off, and says only that", async () => {
-		const s = setup();
-		await t.bot.query(
-			"insert into guilds (id, prefix, logging) values (?, 'ip!', 'true')",
-			[s.guild.id],
-		);
-		expect(await run(s.general, s.owner, "ip!log disable")).toEqual([
-			"<@<user:owner>>, <:success:0> The old message log setting is off now.",
-		]);
-	});
-	it("log reset on a server that still has logging on says there are no logs to reset", async () => {
+	it("all say logging is gone, to anyone, and change nothing", async () => {
 		const s = setup();
 		// logging on, from before it was removed
 		await t.bot.query(
 			"insert into guilds (id, prefix, logging) values (?, 'ip!', 'true')",
 			[s.guild.id],
 		);
-		expect(await run(s.general, s.owner, "ip!log reset")).toEqual([
-			"<@<user:owner>>, <:error:0> There are no logs to reset: message logging was removed. To turn the old setting off, use `ip!log disable`.",
+		const gone =
+			"isn't a command anymore. I stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.";
+		expect(await run(s.general, s.owner, "ip!downloadLog")).toEqual([
+			`<@<user:owner>>, \`ip!downloadlog\` ${gone}`,
+		]);
+		expect(await run(s.general, s.owner, "ip!resetlog")).toEqual([
+			`<@<user:owner>>, \`ip!resetlog\` ${gone}`,
+		]);
+		expect(await run(s.general, s.member, "ip!log reset")).toEqual([
+			`<@<user:member>>, \`ip!log reset\` ${gone}`,
+		]);
+		expect(await run(s.general, s.owner, "ip!log disable")).toEqual([
+			`<@<user:owner>>, \`ip!log disable\` ${gone}`,
 		]);
 		const [row] = await t.bot.query<{ logging: string }>(
 			"select logging from guilds where id = ?",
