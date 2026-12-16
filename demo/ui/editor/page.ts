@@ -6,6 +6,9 @@
 // The JSON goes in and out by paste and copy (the buttons, or Ctrl+V / Ctrl+C anywhere),
 // and by the URL's hash (the demo's "Open in editor"). The last document is kept in
 // localStorage.
+//
+// The parts that don't depend on drawing are in page/: the state, the documents, the
+// palette's templates, the popover's field schemas and reading their values.
 
 import { $ } from "../dom.ts";
 import { compactText } from "./compact.ts";
@@ -15,19 +18,12 @@ import {
 	BOT_NAME,
 	COMPONENT as C,
 	FLAG,
-	type Component,
 	type Names,
 	type ViewMessage,
 } from "../../../sim/flow/view.ts";
-import {
-	mountCanvas,
-	type MountedCanvas,
-	type CanvasState,
-	type PaletteItem,
-} from "./canvas.tsx";
+import { mountCanvas, type CanvasState } from "./canvas.tsx";
 import {
 	allKeys,
-	createKeys,
 	dropSpots,
 	find,
 	isModal,
@@ -37,20 +33,12 @@ import {
 	remove as removePart,
 	stripKeys,
 	type Doc,
-	type Keyed,
 	type MessageDoc,
-	type ModalDoc,
-	type Part,
 } from "./model.ts";
 import { escapeHtml } from "../markdown.ts";
-import {
-	DESIGN_PREFIX,
-	SLOT_ID,
-	SLOTS,
-} from "../../../src/bot/framework/design-code.ts";
+import { DESIGN_PREFIX } from "../../../src/bot/framework/design-code.ts";
 import { designCode, readDesignCode, readEditorLink } from "../share.ts";
-import { control, parseEmoji, type Field } from "./controls.ts";
-import { createHistory } from "./history.ts";
+import { control } from "./controls.ts";
 import {
 	ancestors,
 	arrayAt,
@@ -61,420 +49,36 @@ import {
 	placeOf,
 	put,
 	recordAt,
-	valueAt,
 	type Json,
 } from "./paths.ts";
 import {
-	MAX_CONTENT,
-	MAX_LABEL,
-	MAX_LAYOUT_TEXT,
-	MAX_SELECT_OPTION_TEXT,
-	MAX_SELECT_PLACEHOLDER,
-	MODAL_LIMITS,
-} from "../../../src/bot/framework/limits.ts";
-
-const STORE = "components-editor";
-
-/** What the editor shows and edits: the page's state, in one place. */
-type EditorState = {
-	/** gives the document's parts their keys */
-	keys: ReturnType<typeof createKeys>;
-	/** the document's undo history (JSON snapshots) */
-	history: ReturnType<typeof createHistory>;
-	doc: Doc;
-	/** the names of the ids the document mentions (users, roles, channels) */
-	names: Names;
-	/** the selected part's path ("" the message or modal itself), or null */
-	selected: string | null;
-	/** the string select whose options show (its key) */
-	open: string | null;
-	/** palette drops so far (a palette item's key changes after each) */
-	drops: number;
-	/** the popover's fields, for the part selected */
-	fields: Field[];
-	/** the canvas, once it has mounted */
-	canvas: MountedCanvas | undefined;
-	toastTimer: ReturnType<typeof setTimeout> | undefined;
-};
-
-/** The page's state as it starts. */
-function createEditorState(): EditorState {
-	const partKeys = createKeys();
-	return {
-		keys: partKeys,
-		history: createHistory(),
-		doc: partKeys.assign(sampleMessage()),
-		names: {},
-		selected: null,
-		open: null,
-		drops: 0,
-		fields: [],
-		canvas: undefined,
-		toastTimer: undefined,
-	};
-}
-
-const preview = $("#ed-preview");
-const pop = $("#ed-pop");
-
-// ---------------------------------------------------------------- documents
-
-function sampleMessage(): MessageDoc {
-	return {
-		flags: FLAG.V2,
-		components: [
-			{
-				type: C.CONTAINER,
-				components: [
-					{
-						type: C.TEXT_DISPLAY,
-						content: "## A heading\nSome text with **markdown**.",
-					},
-					{
-						type: C.SECTION,
-						components: [
-							{
-								type: C.TEXT_DISPLAY,
-								content: "A section: text beside a button",
-							},
-						],
-						accessory: {
-							type: C.BUTTON,
-							style: 2,
-							label: "Edit",
-							custom_id: "edit",
-						},
-					},
-				],
-			},
-			{
-				type: C.ROW,
-				components: [
-					{
-						type: C.BUTTON,
-						style: 1,
-						label: "Button",
-						custom_id: "button",
-					},
-				],
-			},
-		],
-	};
-}
-
-function sampleModal(): ModalDoc {
-	return {
-		title: "Form",
-		custom_id: "form",
-		components: [
-			{
-				type: C.LABEL,
-				label: "Question",
-				component: {
-					type: C.TEXT_INPUT,
-					custom_id: "answer",
-					style: 1,
-				},
-			},
-		],
-	};
-}
-
-/** A message or a modal from pasted JSON: the payload, an interaction response's data, a
- * components list, or Discohook's export. A string says why it isn't one. */
-function normalise(ed: EditorState, raw: unknown): Doc | string {
-	const d = parse(raw);
-	return typeof d === "string" ? d : ed.keys.assign(d);
-}
-
-/**
- * Pasted JSON as a document. Its parts are taken as they are: the editor shows what Discord
- * would refuse (checks.ts) instead of refusing them here, so the casts below are where
- * pasted JSON becomes the document's types.
- */
-function parse(raw: unknown): Doc | string {
-	let x = raw;
-	if (isRecord(x)) {
-		const first: unknown = arrayAt("messages", x)?.[0];
-		if (isRecord(first) && "data" in first) x = first.data;
-		else if ("type" in x && isRecord(x.data)) x = x.data;
-	}
-	if (Array.isArray(x)) {
-		const list = x as Component[];
-		return {
-			flags: list.some((c) => c.type !== C.ROW) ? FLAG.V2 : 0,
-			components: list,
-		};
-	}
-	if (!isRecord(x)) return "That isn't a message or a modal.";
-	const o = x;
-	if (typeof o.title === "string")
-		return {
-			...o,
-			title: o.title,
-			components: (o.components as Component[]) ?? [],
-		};
-	if ("components" in o || "content" in o || "embeds" in o) return o;
-	return "That isn't a message or a modal: no components, content or title.";
-}
-
-// ---------------------------------------------------------------- paths
-
-function get(ed: EditorState, path: string, from: unknown = ed.doc): unknown {
-	return valueAt(path, from);
-}
-
-/** `v` as a component, if it is one (an object with a numeric type). */
-function asComponent(v: unknown): Component | undefined {
-	return isRecord(v) && typeof v.type === "number"
-		? (v as Component)
-		: undefined;
-}
-
-/** The component at `path` in the document, if a part is there. */
-function componentAt(ed: EditorState, path: string): Component | undefined {
-	return asComponent(get(ed, path));
-}
-
-// ---------------------------------------------------------------- names
-
-const TYPE_NAMES = new Map<number, string>([
-	[C.ROW, "Row"],
-	[C.BUTTON, "Button"],
-	[C.STRING_SELECT, "Select"],
-	[C.TEXT_INPUT, "Text input"],
-	[C.USER_SELECT, "User select"],
-	[C.ROLE_SELECT, "Role select"],
-	[C.MENTIONABLE_SELECT, "Mentionable select"],
-	[C.CHANNEL_SELECT, "Channel select"],
-	[C.SECTION, "Section"],
-	[C.TEXT_DISPLAY, "Text"],
-	[C.THUMBNAIL, "Thumbnail"],
-	[C.MEDIA_GALLERY, "Media gallery"],
-	[C.FILE, "File"],
-	[C.SEPARATOR, "Separator"],
-	[C.CONTAINER, "Container"],
-	[C.LABEL, "Label"],
-	[C.FILE_UPLOAD, "File upload"],
-	[C.RADIO_GROUP, "Radio group"],
-	[C.CHECKBOX_GROUP, "Checkbox group"],
-	[C.CHECKBOX, "Checkbox"],
-]);
-
-function nameOfPart(ed: EditorState, path: string): string {
-	if (path === "") return isModal(ed.doc) ? "Modal" : "Message";
-	if (path === "title") return "Title";
-	if (path === "content") return "Content";
-	if (/^embeds\/\d+$/.test(path)) return "Embed";
-	if (/\/items\/\d+$/.test(path)) return "Image";
-	if (/\/options\/\d+$/.test(path)) return "Option";
-	const c = componentAt(ed, path);
-	return (c && TYPE_NAMES.get(c.type)) ?? `Type ${c?.type}`;
-}
-
-// ---------------------------------------------------------------- templates
-
-function freshId(ed: EditorState, prefix: string): string {
-	const used = new Set(
-		allComponents(ed.doc.components ?? []).map((c) => c.custom_id),
-	);
-	if (!used.has(prefix)) return prefix;
-	for (let i = 2; ; i++)
-		if (!used.has(`${prefix}_${i}`)) return `${prefix}_${i}`;
-}
-
-const IMAGE = "https://cdn.discordapp.com/embed/avatars/0.png";
-// a design's pictures are posted in Discord first (src/bot/framework/design.ts pictureLink)
-const PICTURE_HINT =
-	"Post the picture in Discord, then paste its Copy Media Link (on a phone: hold it, Share, Copy Link)";
-
-/** Something the palette adds: dragged in, or clicked. */
-type Item = { name: string; make: () => Keyed };
-
-const button = (ed: EditorState): Component => ({
-	type: C.BUTTON,
-	style: 2,
-	label: "Button",
-	custom_id: freshId(ed, "button"),
-});
-const text = (content = "Text"): Component => ({
-	type: C.TEXT_DISPLAY,
-	content,
-});
-const stringSelect = (ed: EditorState): Component => ({
-	type: C.STRING_SELECT,
-	custom_id: freshId(ed, "select"),
-	placeholder: "Make a selection",
-	options: [
-		{ label: "Option 1", value: "1" },
-		{ label: "Option 2", value: "2" },
-	],
-});
-
-/** A modal input of `type`, keeping `old`'s custom_id. */
-function input(ed: EditorState, type: number, old?: Component): Component {
-	const custom_id = old?.custom_id ?? freshId(ed, "field");
-	const options = [
-		{ label: "Option 1", value: "1" },
-		{ label: "Option 2", value: "2" },
-	];
-	switch (type) {
-		case C.TEXT_INPUT:
-			return { type, custom_id, style: 1 };
-		case C.STRING_SELECT:
-		case C.RADIO_GROUP:
-		case C.CHECKBOX_GROUP:
-			return { type, custom_id, options };
-		default:
-			return { type, custom_id };
-	}
-}
-
-const labelled =
-	(ed: EditorState, label: string, type: number, style?: number) => () => {
-		const c = input(ed, type);
-		if (style) c.style = style;
-		return { type: C.LABEL, label, component: c };
-	};
-
-const row = (...components: Component[]): Component => ({
-	type: C.ROW,
-	components,
-});
-
-/** A new option for the open select, numbered after its options. */
-function option(ed: EditorState): Keyed {
-	const sel = ed.open ? find(ed.doc, ed.open)?.part : undefined;
-	const n = (sel && "options" in sel ? (sel.options?.length ?? 0) : 0) + 1;
-	return { label: `Option ${n}`, value: String(n) };
-}
-
-const LAYOUT: Item[] = [
-	{ name: "Text", make: () => text() },
-	{ name: "Container", make: () => ({ type: C.CONTAINER, components: [] }) },
-	{
-		name: "Separator",
-		make: () => ({ type: C.SEPARATOR, divider: true, spacing: 1 }),
-	},
-];
-// a button makes a row of its own (beside a text, a section); an image makes a gallery
-// (beside a text, a section's thumbnail)
-function interactiveItems(ed: EditorState): Item[] {
-	return [
-		{ name: "Button", make: button.bind(null, ed) },
-		{ name: "Select menu", make: () => row(stringSelect(ed)) },
-	];
-}
-const MEDIA: Item[] = [
-	{ name: "Image", make: () => ({ media: { url: IMAGE } }) },
-	{
-		name: "File",
-		make: () => ({ type: C.FILE, file: { url: "attachment://file.txt" } }),
-	},
-];
-function optionItems(ed: EditorState): Item[] {
-	return [{ name: "Option", make: option.bind(null, ed) }];
-}
-// inter·punct's own parts, for a design code (src/bot/framework/design.ts SLOTS): a row with
-// one button the bot swaps for the real thing where it stands, and the member's mention
-const BOT_BLOCKS: Item[] = [
-	{ name: "Member's mention", make: () => text("{Mention}") },
-	...Object.entries(SLOTS).map(([slot, name]) => ({
-		name,
-		make: () =>
-			row({
-				type: C.BUTTON,
-				style: 2,
-				label: name,
-				custom_id: SLOT_ID + slot,
-			}),
-	})),
-];
-/** A modal field: its name in the palette, its label, its component type and style. */
-type FieldTemplate = [
-	name: string,
-	label: string,
-	type: number,
-	style?: number,
-];
-const FIELD_TEMPLATES: FieldTemplate[] = [
-	["Short answer", "Question", C.TEXT_INPUT, 1],
-	["Paragraph", "Question", C.TEXT_INPUT, 2],
-	["Dropdown", "Choose", C.STRING_SELECT],
-	["User select", "User", C.USER_SELECT],
-	["Role select", "Role", C.ROLE_SELECT],
-	["Channel select", "Channel", C.CHANNEL_SELECT],
-	["Radio group", "Choose one", C.RADIO_GROUP],
-	["Checkboxes", "Choose", C.CHECKBOX_GROUP],
-	["Checkbox", "Agree", C.CHECKBOX],
-	["File upload", "File", C.FILE_UPLOAD],
-];
-function fieldItems(ed: EditorState): Item[] {
-	return FIELD_TEMPLATES.map(([name, label, type, style]) => ({
-		name,
-		make: labelled(ed, label, type, style),
-	}));
-}
-
-/** A new part from an item, with keys (`key`: its own). */
-function made(ed: EditorState, item: Item, key?: string): Keyed {
-	const x = item.make();
-	if (key) x._k = key;
-	// keyed as a list's only entry: an image or option has no type, but assign walks it the same
-	ed.keys.assign({ components: [x as Part] });
-	return x;
-}
-
-/** The palette's groups for a kind of document: a modal, a legacy message, a layout. */
-function paletteGroups(ed: EditorState, doc: Doc): [string, Item[]][] {
-	if (isModal(doc))
-		return [
-			["Fields", fieldItems(ed)],
-			["Layout", [LAYOUT[0]!]],
-		];
-	if (!isV2(doc)) return [["Interactive", interactiveItems(ed)]];
-	return [
-		["Layout", LAYOUT],
-		["Interactive", interactiveItems(ed)],
-		["Media", MEDIA],
-		[BOT_NAME, BOT_BLOCKS],
-	];
-}
-
-/** The palette's groups for the document. */
-function palette(ed: EditorState): [string, Item[]][] {
-	const groups = paletteGroups(ed, ed.doc);
-	const sel = ed.open ? find(ed.doc, ed.open)?.part : undefined;
-	if (sel && "type" in sel && sel.type === C.STRING_SELECT)
-		groups.push(["Select menu", optionItems(ed)]);
-	return groups;
-}
-
-/** The palette as the canvas shows it (with the message's own parts, without components v2). */
-function canvasPalette(ed: EditorState): [string, PaletteItem[]][] {
-	const groups: [string, PaletteItem[]][] = palette(ed).map(
-		([title, items]) => [
-			title,
-			items.map((i) => ({
-				name: i.name,
-				make: (key: string) => made(ed, i, key),
-			})),
-		],
-	);
-	if (!isModal(ed.doc) && !isV2(ed.doc))
-		groups.push([
-			"Message",
-			[
-				...(ed.doc.content
-					? []
-					: [{ name: "Content", cmd: "add-content" }]),
-				{ name: "Embed", cmd: "add-embed" },
-			],
-		]);
-	return groups;
-}
-
-// ---------------------------------------------------------------- history
+	STORE,
+	type EditorState,
+	createEditorState,
+	preview,
+	pop,
+} from "./page/state.ts";
+import {
+	sampleMessage,
+	sampleModal,
+	normalise,
+	parse,
+	get,
+	asComponent,
+	nameOfPart,
+	freshId,
+} from "./page/documents.ts";
+import { type Item, made, palette, canvasPalette } from "./page/templates.ts";
+import { fieldsFor } from "./page/fields.ts";
+import {
+	type Read,
+	type FieldOf,
+	listItemValue,
+	fieldValue,
+	showCustomColor,
+	type FieldElement,
+	fieldElement,
+} from "./page/field-values.ts";
 
 /** Records the document after a change (`key`: the field typed in, if any). */
 function commit(ed: EditorState, key = ""): void {
@@ -523,8 +127,6 @@ function load(ed: EditorState, d: Doc, more: Names = {}): void {
 	commit(ed);
 	draw(ed, { rebuild: true });
 }
-
-// ---------------------------------------------------------------- drawing
 
 function viewMessage(d: MessageDoc): ViewMessage {
 	return {
@@ -679,457 +281,6 @@ function place(ed: EditorState): void {
 	pop.style.top = `${Math.max(56, Math.min(r.top, window.innerHeight - h - 8))}px`;
 }
 
-// ---------------------------------------------------------------- fields
-
-const STYLES: [number, string][] = [
-	[1, "Primary"],
-	[2, "Secondary"],
-	[3, "Success"],
-	[4, "Danger"],
-	[5, "Link"],
-];
-
-function buttonFields(ed: EditorState, c: Component): Field[] {
-	return [
-		{ k: "label", label: "Label", kind: "text", max: MAX_LABEL },
-		{ k: "emoji", label: "Emoji", kind: "emoji" },
-		{
-			k: "style",
-			label: "Style",
-			kind: "choice",
-			choices: STYLES,
-			set: (node, v) => {
-				node.style = v;
-				if (v === 5) {
-					delete node.custom_id;
-					node.url ??= "https://example.com";
-				} else {
-					delete node.url;
-					node.custom_id ??= freshId(ed, "button");
-				}
-			},
-		},
-		c.style === 5
-			? { k: "url", label: "URL", kind: "text" }
-			: { k: "custom_id", label: "Custom ID", kind: "text" },
-		{ k: "disabled", label: "Disabled", kind: "check" },
-	];
-}
-
-const OPTION_COLS: Extract<Field, { kind: "list" }>["cols"] = [
-	{ k: "label", label: "Label", kind: "text" },
-	{ k: "value", label: "Value", kind: "text" },
-	{ k: "description", label: "Description", kind: "text" },
-	{ k: "emoji", label: "Emoji", kind: "emoji" },
-	{ k: "default", label: "Default", kind: "check" },
-];
-
-function optionsField(ed: EditorState, pre = ""): Field {
-	return {
-		k: pre + "options",
-		label: "Options",
-		kind: "list",
-		cols: OPTION_COLS,
-		blank: () => {
-			const n =
-				(arrayAt(pre + "options", get(ed, nodePath(ed.selected ?? "")))
-					?.length ?? 0) + 1;
-			return { label: `Option ${n}`, value: String(n) };
-		},
-	};
-}
-
-const SELECT_TYPES: [number, string][] = [
-	[C.STRING_SELECT, "Options"],
-	[C.USER_SELECT, "Users"],
-	[C.ROLE_SELECT, "Roles"],
-	[C.MENTIONABLE_SELECT, "Users and roles"],
-	[C.CHANNEL_SELECT, "Channels"],
-];
-
-function selectFields(
-	ed: EditorState,
-	c: Component,
-	{ pre = "", modal = false }: { pre?: string; modal?: boolean } = {},
-): Field[] {
-	return [
-		...(modal
-			? []
-			: [
-					{
-						k: pre + "type",
-						label: "Selects",
-						kind: "choice",
-						choices: SELECT_TYPES,
-						set: (node: Json, v: unknown) => {
-							node.type = v;
-							if (v === C.STRING_SELECT)
-								node.options ??= stringSelect(ed).options;
-							else delete node.options;
-						},
-					} satisfies Field,
-				]),
-		{ k: pre + "custom_id", label: "Custom ID", kind: "text" },
-		{
-			k: pre + "placeholder",
-			label: "Placeholder",
-			kind: "text",
-			max: MAX_SELECT_PLACEHOLDER,
-		},
-		{ k: pre + "min_values", label: "At least", kind: "number" },
-		{ k: pre + "max_values", label: "At most", kind: "number" },
-		...(modal
-			? [
-					{
-						k: pre + "required",
-						label: "Required",
-						kind: "check",
-						on: true,
-					} satisfies Field,
-				]
-			: [
-					{
-						k: pre + "disabled",
-						label: "Disabled",
-						kind: "check",
-					} satisfies Field,
-				]),
-		// a message's options are on the canvas (click the select to show them)
-		...(c.type === C.STRING_SELECT && modal ? [optionsField(ed, pre)] : []),
-	];
-}
-
-const INPUT_TYPES: [number, string][] = [
-	[C.TEXT_INPUT, "Text"],
-	[C.STRING_SELECT, "Dropdown"],
-	[C.USER_SELECT, "User select"],
-	[C.ROLE_SELECT, "Role select"],
-	[C.MENTIONABLE_SELECT, "Mentionable select"],
-	[C.CHANNEL_SELECT, "Channel select"],
-	[C.RADIO_GROUP, "Radio group"],
-	[C.CHECKBOX_GROUP, "Checkbox group"],
-	[C.CHECKBOX, "Checkbox"],
-	[C.FILE_UPLOAD, "File upload"],
-];
-
-/** A modal input's fields (`pre`: "component/" under a label). */
-function inputFields(ed: EditorState, c: Component, pre: string): Field[] {
-	const req: Field = {
-		k: pre + "required",
-		label: "Required",
-		kind: "check",
-		on: true,
-	};
-	switch (c.type) {
-		case C.TEXT_INPUT:
-			return [
-				{
-					k: pre + "style",
-					label: "Size",
-					kind: "choice",
-					choices: [
-						[1, "Short"],
-						[2, "Paragraph"],
-					],
-				},
-				{ k: pre + "custom_id", label: "Custom ID", kind: "text" },
-				{
-					k: pre + "placeholder",
-					label: "Placeholder",
-					kind: "text",
-					max: 100,
-				},
-				{ k: pre + "value", label: "Prefilled", kind: "area" },
-				{ k: pre + "min_length", label: "Min length", kind: "number" },
-				{ k: pre + "max_length", label: "Max length", kind: "number" },
-				req,
-			];
-		case C.STRING_SELECT:
-		case C.USER_SELECT:
-		case C.ROLE_SELECT:
-		case C.MENTIONABLE_SELECT:
-		case C.CHANNEL_SELECT:
-			return selectFields(ed, c, { pre, modal: true });
-		case C.RADIO_GROUP:
-		case C.CHECKBOX_GROUP:
-			return [
-				{ k: pre + "custom_id", label: "Custom ID", kind: "text" },
-				req,
-				optionsField(ed, pre),
-			];
-		case C.CHECKBOX:
-			return [
-				{ k: pre + "custom_id", label: "Custom ID", kind: "text" },
-				{ k: pre + "value", label: "Checked", kind: "check" },
-			];
-		default:
-			return [
-				{ k: pre + "custom_id", label: "Custom ID", kind: "text" },
-				{ k: pre + "min_values", label: "At least", kind: "number" },
-				{ k: pre + "max_values", label: "At most", kind: "number" },
-				req,
-			];
-	}
-}
-
-function flag(bit: number, label: string, hint?: string): Field {
-	return {
-		k: "flags",
-		bit,
-		label,
-		hint,
-		kind: "check",
-		set: (node, v) => {
-			const flags =
-				(typeof node.flags === "number" ? node.flags : 0) & ~bit;
-			node.flags = v ? flags | bit : flags;
-		},
-	};
-}
-
-/** The fields a selection edits. */
-function fieldsFor(ed: EditorState, path: string): Field[] {
-	if (path === "content")
-		return [
-			{ k: "content", label: "Content", kind: "area", max: MAX_CONTENT },
-		];
-	if (path === "title" || (path === "" && isModal(ed.doc)))
-		return [
-			{
-				k: "title",
-				label: "Title",
-				kind: "text",
-				max: MODAL_LIMITS.title,
-			},
-			{ k: "custom_id", label: "Custom ID", kind: "text" },
-		];
-	if (path === "") return messageFields(ed);
-	if (/^embeds\/\d+$/.test(path)) return [];
-	if (/\/items\/\d+$/.test(path)) return imageFields();
-	if (/\/options\/\d+$/.test(path))
-		return [
-			{
-				k: "label",
-				label: "Label",
-				kind: "text",
-				max: MAX_SELECT_OPTION_TEXT,
-			},
-			{
-				k: "value",
-				label: "Value",
-				kind: "text",
-				max: MAX_SELECT_OPTION_TEXT,
-			},
-			{
-				k: "description",
-				label: "Description",
-				kind: "text",
-				max: MAX_SELECT_OPTION_TEXT,
-			},
-			{ k: "emoji", label: "Emoji", kind: "emoji" },
-			{ k: "default", label: "Selected by default", kind: "check" },
-		];
-	const c = componentAt(ed, path);
-	return c ? (componentFields(ed).get(c.type)?.(c) ?? []) : [];
-}
-
-/** The message's own fields: its content (not in a layout) and its flags. */
-function messageFields(ed: EditorState): Field[] {
-	return [
-		...(isV2(ed.doc)
-			? []
-			: [
-					{
-						k: "content",
-						label: "Content",
-						kind: "area",
-						max: MAX_CONTENT,
-					} satisfies Field,
-				]),
-		{
-			...flag(
-				FLAG.V2,
-				"Components v2",
-				"Layouts: text, sections, containers. No content or embeds.",
-			),
-			set: (_node, v) => {
-				// the message itself is selected: its flags are the document's
-				if (isModal(ed.doc)) return;
-				const d = ed.doc;
-				d.flags = v
-					? (d.flags ?? 0) | FLAG.V2
-					: (d.flags ?? 0) & ~FLAG.V2;
-				// the content becomes the first text, and back
-				if (v && d.content) {
-					d.components = [text(d.content), ...(d.components ?? [])];
-					delete d.content;
-				}
-				const first = d.components?.[0];
-				if (!v && first?.type === C.TEXT_DISPLAY && !d.content) {
-					d.content = first.content;
-					d.components = d.components!.slice(1);
-				}
-			},
-		},
-		flag(FLAG.EPHEMERAL, "Only you can see this (ephemeral)"),
-		flag(FLAG.SUPPRESS_NOTIFICATIONS, "Silent"),
-	];
-}
-
-/** A gallery image's or a thumbnail's fields. */
-function imageFields(): Field[] {
-	return [
-		{
-			k: "media/url",
-			label: "Image URL",
-			kind: "text",
-			hint: PICTURE_HINT,
-		},
-		{ k: "description", label: "Alt text", kind: "text" },
-		{ k: "spoiler", label: "Spoiler", kind: "check" },
-	];
-}
-
-/** Each component type's fields; a type without an entry has none. */
-function componentFields(ed: EditorState) {
-	return new Map<number, (c: Component) => Field[]>([
-		[
-			C.TEXT_DISPLAY,
-			() => [
-				{
-					k: "content",
-					label: "Text",
-					kind: "area",
-					max: MAX_LAYOUT_TEXT,
-					hint: "Markdown: **bold**, # heading, -# small, [link](https://…), <@id>, <#id>",
-				},
-			],
-		],
-		[C.BUTTON, buttonFields.bind(null, ed)],
-		...[
-			C.STRING_SELECT,
-			C.USER_SELECT,
-			C.ROLE_SELECT,
-			C.MENTIONABLE_SELECT,
-			C.CHANNEL_SELECT,
-		].map((t): [number, (c: Component) => Field[]] => [
-			t,
-			(c) => selectFields(ed, c),
-		]),
-		[
-			C.TEXT_INPUT,
-			(c) => [
-				{
-					k: "label",
-					label: "Label",
-					kind: "text",
-					max: MODAL_LIMITS.label,
-				},
-				...inputFields(ed, c, ""),
-			],
-		],
-		[
-			C.SECTION,
-			() => [
-				{
-					k: "accessory",
-					label: "Beside the text",
-					kind: "choice",
-					choices: [
-						[C.BUTTON, "A button"],
-						[C.THUMBNAIL, "A thumbnail"],
-					],
-					set: (node, v) => {
-						node.accessory =
-							v === C.THUMBNAIL
-								? { type: C.THUMBNAIL, media: { url: IMAGE } }
-								: button(ed);
-					},
-				},
-			],
-		],
-		[C.THUMBNAIL, imageFields],
-		[
-			C.FILE,
-			() => [
-				{
-					k: "file/url",
-					label: "File",
-					kind: "text",
-					hint: "attachment://name of an attached file",
-				},
-				{ k: "spoiler", label: "Spoiler", kind: "check" },
-			],
-		],
-		[
-			C.SEPARATOR,
-			() => [
-				{
-					k: "divider",
-					label: "Line",
-					kind: "check",
-					on: true,
-					keep: true,
-				},
-				{
-					k: "spacing",
-					label: "Space",
-					kind: "choice",
-					choices: [
-						[1, "Small"],
-						[2, "Large"],
-					],
-				},
-			],
-		],
-		[
-			C.CONTAINER,
-			() => [
-				{ k: "accent_color", label: "Accent", kind: "color" },
-				{ k: "spoiler", label: "Spoiler", kind: "check" },
-			],
-		],
-		[
-			C.LABEL,
-			(c) => [
-				{
-					k: "label",
-					label: "Label",
-					kind: "text",
-					max: MODAL_LIMITS.label,
-				},
-				{
-					k: "description",
-					label: "Description",
-					kind: "text",
-					max: MODAL_LIMITS.description,
-				},
-				{
-					k: "component/type",
-					label: "Input",
-					kind: "choice",
-					choices: INPUT_TYPES,
-					set: (node, v) => {
-						if (typeof v !== "number") return;
-						node.component = input(
-							ed,
-							v,
-							asComponent(node.component),
-						);
-					},
-				},
-				...inputFields(
-					ed,
-					c.component ?? { type: C.TEXT_INPUT },
-					"component/",
-				),
-			],
-		],
-	]);
-}
-
-// ---------------------------------------------------------------- the popover
-
 function drawPopover(ed: EditorState): void {
 	if (ed.selected == null) return;
 	const path = ed.selected;
@@ -1164,22 +315,6 @@ ${
 	place(ed);
 }
 
-/** What a popover control holds: its text, whether it's ticked, and a swatch's colour. */
-type Read = { value: string; checked: boolean; color: string | undefined };
-type FieldOf<K extends Field["kind"]> = Extract<Field, { kind: K }>;
-
-/** A list item's column, from its control. */
-function listItemValue(col: FieldOf<"list">["cols"][number], read: Read) {
-	if (col.kind === "check") return read.checked || undefined;
-	if (col.kind === "emoji") return parseEmoji(read.value);
-	return read.value === "" &&
-		col.k !== "label" &&
-		col.k !== "value" &&
-		col.k !== "media/url"
-		? undefined
-		: read.value;
-}
-
 /** A change to one column of one item of a list field. */
 function onListField(
 	ed: EditorState,
@@ -1195,92 +330,6 @@ function onListField(
 	const item = list[j]!;
 	put(item, col.k, listItemValue(col, read));
 	changed(ed, `${ed.selected}:${i}:${j}:${col.k}`);
-}
-
-/** A text field's value: missing when cleared, but for the keys Discord needs. */
-function textValue(ed: EditorState, f: Field, read: Read): unknown {
-	if (f.k === "content" && ed.selected === "" && read.value === "")
-		return undefined;
-	return read.value === "" &&
-		f.k !== "content" &&
-		f.k !== "title" &&
-		f.k !== "label" &&
-		!f.k.endsWith("url")
-		? undefined
-		: read.value;
-}
-
-function checkValue(f: FieldOf<"check">, { checked }: Read): unknown {
-	if (f.set) return checked;
-	if (f.keep) return checked;
-	if (f.on) return checked ? undefined : false;
-	return checked || undefined;
-}
-
-/** A swatch's colour, none, or the custom picker's. */
-function colorValue(_f: Field, { value, color }: Read): unknown {
-	if (color === "none") return undefined;
-	if (color !== undefined) return Number(color);
-	return parseInt(value.slice(1), 16);
-}
-
-/** Each kind of field's value, from its control (a list's is per item: onListField). */
-function fieldValues(ed: EditorState): {
-	[K in Exclude<Field["kind"], "list">]: (
-		f: FieldOf<K>,
-		read: Read,
-	) => unknown;
-} {
-	return {
-		text: textValue.bind(null, ed),
-		area: textValue.bind(null, ed),
-		number: (_f, { value }) => (value === "" ? undefined : Number(value)),
-		emoji: (_f, { value }) => parseEmoji(value),
-		check: checkValue,
-		choice: (_f, { value }) =>
-			Number.isNaN(Number(value)) ? value : Number(value),
-		color: colorValue,
-	};
-}
-
-/** A field's value from its control, by its kind's reader in fieldValues. */
-function fieldValue(
-	ed: EditorState,
-	f: Exclude<Field, { kind: "list" }>,
-	read: Read,
-): unknown {
-	// TypeScript can't tie fieldValues[f.kind] to f's own kind
-	const reader = fieldValues(ed)[f.kind] as (f: Field, read: Read) => unknown;
-	return reader(f, read);
-}
-
-/** The custom swatch while its picker is open (the popover isn't drawn again). */
-function showCustomColor(
-	ed: EditorState,
-	el: HTMLElement & { value: string },
-): void {
-	el.parentElement!.style.setProperty("--c", el.value);
-	for (const sw of pop.querySelectorAll(".swatch.on"))
-		sw.classList.remove("on");
-	el.parentElement!.classList.add("on");
-}
-
-/** A change from the popover's controls. */
-/** A popover control that edits a field: an input, a text box, a select or a swatch. */
-type FieldElement =
-	| HTMLInputElement
-	| HTMLTextAreaElement
-	| HTMLSelectElement
-	| HTMLButtonElement;
-
-/** The field control an event came from, if it came from one. */
-function fieldElement(t: EventTarget | null): FieldElement | undefined {
-	return t instanceof HTMLInputElement ||
-		t instanceof HTMLTextAreaElement ||
-		t instanceof HTMLSelectElement ||
-		t instanceof HTMLButtonElement
-		? t
-		: undefined;
 }
 
 /** A popover field changed: `final` when its edit is done (the field lost focus). */
@@ -1324,7 +373,7 @@ function changed(
 	draw(ed, { rebuild });
 }
 
-function select(ed: EditorState, path: string | null): void {
+export function select(ed: EditorState, path: string | null): void {
 	ed.selected = path;
 	draw(ed, { rebuild: true });
 	if (path != null)
@@ -1332,8 +381,6 @@ function select(ed: EditorState, path: string | null): void {
 			".ep-fields textarea, .ep-fields input[type=text]",
 		)?.focus({ preventScroll: true });
 }
-
-// ---------------------------------------------------------------- structure
 
 function listAt(ed: EditorState, list: string): unknown[] {
 	const l = arrayAt(list, ed.doc);
@@ -1348,7 +395,7 @@ function listAt(ed: EditorState, list: string): unknown[] {
  * the selection (a container, a row, a gallery), then just after the selection, then the
  * end of the message or modal.
  */
-function add(ed: EditorState, item: Item): void {
+export function add(ed: EditorState, item: Item): void {
 	const x = made(ed, item);
 	const spots = dropSpots(ed.doc, x, ed.open);
 	if (!spots.length) {
@@ -1441,8 +488,6 @@ function remove(ed: EditorState): void {
 	changed(ed, "", { rebuild: true });
 }
 
-// ---------------------------------------------------------------- checks
-
 function drawIssues(ed: EditorState): void {
 	const list = issues(ed.doc);
 	const el = $("#ed-issues");
@@ -1452,8 +497,6 @@ function drawIssues(ed: EditorState): void {
 		: "✓ Discord would take it";
 	el.title = list.join("\n");
 }
-
-// ---------------------------------------------------------------- JSON in and out
 
 function json(ed: EditorState): string {
 	return JSON.stringify(stripKeys(ed.doc), null, 2);
@@ -1536,7 +579,7 @@ async function copyDesign(ed: EditorState): Promise<void> {
 	}
 }
 
-async function paste(ed: EditorState): Promise<void> {
+export async function paste(ed: EditorState): Promise<void> {
 	try {
 		loadText(ed, await navigator.clipboard.readText());
 	} catch {
@@ -1545,8 +588,6 @@ async function paste(ed: EditorState): Promise<void> {
 		toast(ed, "Paste the JSON here (Ctrl+V).");
 	}
 }
-
-// ---------------------------------------------------------------- events
 
 function typing(el: EventTarget | null): boolean {
 	return (
@@ -1602,6 +643,7 @@ function jsonPart(ed: EditorState, t: HTMLTextAreaElement): void {
 }
 
 const jsonText = $<HTMLTextAreaElement>("#ed-json-text");
+
 function command(ed: EditorState, cmd: string): void {
 	switch (cmd) {
 		case "new-message":
@@ -1649,8 +691,6 @@ function command(ed: EditorState, cmd: string): void {
 			return;
 	}
 }
-
-// ---------------------------------------------------------------- start
 
 /** A design code in the hash (from inter·punct's Edit forms): that message, as a design. */
 async function openDesign(ed: EditorState): Promise<boolean> {
