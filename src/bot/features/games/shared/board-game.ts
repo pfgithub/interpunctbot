@@ -3,7 +3,15 @@
 // rules button and how a move button is pressed; each draws its own buttons (its game.ts).
 
 import { type BoardRules } from "./board-rules";
-import { button, element, type Row } from "../../../framework";
+import {
+	button,
+	element,
+	type Catalog,
+	type Localized,
+	type Plain,
+	type Row,
+	type Text,
+} from "../../../framework";
 import {
 	GAME_USAGE_KEY,
 	GAME_OPENED_BY,
@@ -31,6 +39,7 @@ import {
 import { boardMessage } from "./board-view";
 import { playersLine, resultLine, turnLine } from "./game-over";
 import { buttonName, valueOf } from "./button-names";
+import { drawn } from "./text";
 
 /** A move's button: "E,<the move's key>" (board-rules.ts Move). */
 const MOVE = "E";
@@ -47,27 +56,29 @@ type Playing<T> = {
 };
 
 /** A row with a link button to a game's full rules. */
-export const moreHelp = (url: string): Row<never> => [
-	button({ label: "More Help", url, disabled: false }),
+export const moreHelp = (t: Catalog, url: string): Row<never> => [
+	button({ label: t.games.shared.moreHelp, url, disabled: false }),
 ];
 
 /** A board game: its rules and how it draws its board. */
 type BoardGameDef<T> = {
 	kind: string;
 	game: BoardRules<T>;
-	title: string;
+	title: Localized<Plain>;
 	/** one line on how to win */
-	goal: string;
+	goal: Localized<Plain>;
 	players: (state: T) => [string, string];
 	/** each player's piece or colour, in the order of `players` */
-	marks: (state: T) => [string, string];
+	marks: (state: T) => [Text, Text];
 	/** what a press does now, while the game is on */
-	hint: (state: T) => string;
-	rules: (state: T | undefined) => [string, Row<never>[]];
+	hint: (state: T, t: Catalog) => Plain;
+	/** the Rules answer (`t`: the presser's) */
+	rules: (state: T | undefined, t: Catalog) => [Text, Row<never>[]];
 	/** `moves`: the buttons of the moves there are; undefined when the game is over */
 	board: (
 		moves: ReadonlySet<string> | undefined,
 		state: Playing<T>,
+		t: Catalog,
 	) => Row<string>[];
 	/** Give Up by either player: `winner`, the other one, wins (changes `state`) */
 	giveUp: (state: T, winner: string) => void;
@@ -84,11 +95,13 @@ export function boardGame<T>(
 		usageKey: GAME_USAGE_KEY,
 		openedBy: GAME_OPENED_BY,
 		...buttonNameCodec,
-		render(state) {
+		// the game is posted for everyone: in the server's language
+		render(state, ctx) {
+			const t = ctx.guildT;
 			const stage = stageOf(state);
 			// stageView draws both
 			if (state.mode === "joining" || state.mode === "canceled")
-				return stageView(lobby, stage)!;
+				return stageView(t, lobby, stage)!;
 			const moves =
 				stage.is === "over"
 					? undefined
@@ -97,23 +110,31 @@ export function boardGame<T>(
 			const marks = def.marks(state.state);
 			const status = def.game.status(state.state);
 			return boardMessage(
+				t,
 				{
-					title: def.title,
+					title: def.title(t),
 					status:
 						"turn" in status
 							? turnLine(
+									t,
 									status.turn,
 									marks[players.indexOf(status.turn)],
 								)
-							: resultLine(status.winner, status.reason, players),
-					board: def.game.render(state.state),
+							: resultLine(
+									t,
+									status.winner,
+									status.reason,
+									players,
+								),
+					board: drawn(def.game.render(state.state)),
 					players: playersLine(
+						t,
 						players.map((id, i) => ({ id, mark: marks[i] })),
 					),
-					hint: def.hint(state.state),
+					hint: def.hint(state.state, t),
 				},
 				stage,
-				def.board(moves, state),
+				def.board(moves, state, t),
 			);
 		},
 		async update(state, name, ctx): Promise<GameUpdate<BoardGameState<T>>> {
@@ -122,6 +143,7 @@ export function boardGame<T>(
 				return answerPrivately(
 					...def.rules(
 						state.mode === "playing" ? state.state : undefined,
+						ctx.t,
 					),
 				);
 			const stage = stageOf(state);
@@ -133,8 +155,9 @@ export function boardGame<T>(
 				name,
 			});
 			if (shared) return shared;
-			if (state.mode !== "playing" || stage.is === "over") return over();
-			return playPress(def, state, name, by);
+			if (state.mode !== "playing" || stage.is === "over")
+				return over(ctx.t);
+			return playPress(ctx.t, def, state, name, by);
 		},
 	});
 	return [el, lobby];
@@ -171,6 +194,7 @@ function boardStage<T>(
 
 /** A press during play: Give Up by either player, or a move button. */
 function playPress<T>(
+	t: Catalog,
 	def: BoardGameDef<T>,
 	state: Playing<T>,
 	name: string,
@@ -178,23 +202,22 @@ function playPress<T>(
 ): GameUpdate<BoardGameState<T>> {
 	const players = def.players(state.state);
 	if (name === "give_up") {
-		if (!players.includes(by)) return notInGame(players);
+		if (!players.includes(by)) return notInGame(t, players);
 		// a player may give up at any time, on their turn or not
 		def.giveUp(state.state, players[0] === by ? players[1] : players[0]);
 		return { state };
 	}
 	const pressed = valueOf(name, MOVE);
-	if (pressed === undefined) return unsupported();
+	if (pressed === undefined) return unsupported(t);
 	const moves = def.game.moves(state.state);
 	const status = def.game.status(state.state);
 	const notYours =
 		"turn" in status
-			? turnOf<BoardGameState<T>>(players, status.turn, by)
+			? turnOf<BoardGameState<T>>(t, players, status.turn, by)
 			: undefined;
 	if (notYours) return notYours;
 	const move = moves.find((m) => m.button === pressed);
-	if (!move || move.player.id !== by)
-		return refuse("You can't make that move now.");
+	if (!move || move.player.id !== by) return refuse(t.games.shared.cantMove);
 	return { state: { mode: "playing", state: move.apply(state.state) } };
 }
 
@@ -202,7 +225,7 @@ function playPress<T>(
 export const moveButton = (
 	moves: ReadonlySet<string>,
 	tile: string,
-	label: string,
+	label: Plain,
 	style: "primary" | "secondary" = "secondary",
 ) =>
 	gameButton(buttonName(MOVE, tile), label, style, {

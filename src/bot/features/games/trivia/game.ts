@@ -12,17 +12,19 @@ import {
 	answerFirst,
 	button,
 	container,
-	escapeNoPings as safe,
 	fail,
+	fixedText,
+	joinText,
 	layout,
-	markup,
+	mention,
 	noAnswer,
-	raw,
 	reply,
 	route,
 	row,
 	slashMention,
 	textBlock,
+	userPlain,
+	type Catalog,
 	type Ctx,
 	type Layout,
 	type Response,
@@ -39,8 +41,8 @@ import {
 	string,
 	type Infer,
 } from "../../../../db/stored-json";
-import { humanList } from "../../../../lib/text";
 import { gameEnded, gameStarted } from "../../../../observability/bot-metrics";
+import { escapedNoPings as safe, mentionList } from "../shared/text";
 
 /** A question as opentdb.com sends it (the fields this game shows). */
 const QUESTION = object({
@@ -119,37 +121,37 @@ const MAX_LABEL = 80;
 const label = (text: string) =>
 	text.length > MAX_LABEL ? text.slice(0, MAX_LABEL - 1) + "…" : text;
 
-/** The question's box: what it is about, the question, then its answers or how it went. */
+/**
+ * The question's box: what it is about, the question, then its answers or how it went.
+ * Posted for everyone: `t` is the server's. The question and its answers are opentdb.com's
+ * (in English).
+ */
 function questionView(
+	t: Catalog,
 	round: Round,
 	end: { closesAt: number } | { winners: string[] },
 ): Layout {
+	const tr = t.games.trivia;
 	const { question, answers } = round;
-	const about = `-# ${safe(question.category)} · ${safe(question.difficulty)} · from <https://opentdb.com/>`;
-	const head = `### Trivia\n${about}\n**${safe(question.question)}**`;
+	const head = tr.head(
+		tr.source(safe(question.category), safe(question.difficulty)),
+		safe(question.question),
+	);
 	if ("closesAt" in end)
 		return layout([
 			container({}, [
-				textBlock(
-					raw(
-						`${head}\nAnswers close <t:${Math.ceil(end.closesAt / 1000)}:R>.`,
-					),
-				),
+				textBlock(tr.closes(head, Math.ceil(end.closesAt / 1000))),
 				row(
 					...answers.map((a, i) =>
 						button({
-							label: label(a.name),
+							label: userPlain(label(a.name)),
 							emoji: a.emoji,
 							style: "secondary",
 							customId: triviaAnswerId(round.id, i),
 						}),
 					),
 				),
-				textBlock(
-					raw(
-						"-# Press an answer. Only you see what you picked, and you can change it until the time is up.",
-					),
-				),
+				textBlock(tr.howToAnswer),
 			]),
 		]);
 	const correct = answers.findIndex(
@@ -159,24 +161,21 @@ function questionView(
 		(_, i) =>
 			[...round.picks.values()].filter((p) => p.answer === i).length,
 	);
-	const list = answers
-		.map(
-			(a, i) =>
-				`${i === correct ? "✅" : "▫️"} ${a.emoji} ${safe(a.name)} · ${counts[i]}`,
-		)
-		.join("\n");
+	const list = answers.map((a, i) =>
+		tr.answer(i === correct, a.emoji, safe(a.name), counts[i]!),
+	);
 	const who = end.winners.length
-		? `🏆 ${humanList(
-				end.winners.map((w) => `<@${w}>`),
-				"and",
-			)} got it right.`
-		: "Nobody got it right.";
+		? tr.winners(
+				mentionList(
+					t,
+					end.winners.map((w) => mention({ user: w, ping: false })),
+				),
+			)
+		: tr.nobody;
 	return layout([
 		container({}, [
-			textBlock(raw(`${head}\n${list}\n${who}`)),
-			textBlock(
-				markup`-# For another question, use ${slashMention("play")}.`,
-			),
+			textBlock(joinText([head, ...list, who], "\n")),
+			textBlock(tr.another(slashMention("play"))),
 		]),
 	]);
 }
@@ -191,12 +190,7 @@ export async function trivia(
 ): Promise<Response> {
 	await ctx.discord.typing(ctx.channelId);
 	const question = await fetchQuestion();
-	if (!question)
-		return fail(
-			raw(
-				"Couldn't get a trivia question right now. Try again in a few seconds.",
-			),
-		);
+	if (!question) return fail(ctx.t.games.trivia.noQuestion);
 	const answers = [question.correct_answer, ...question.incorrect_answers]
 		.sort()
 		.map((name, i) => ({ name, emoji: letterEmoji(i) }));
@@ -204,7 +198,7 @@ export async function trivia(
 	const answer =
 		ctx.surface === "text"
 			? noAnswer
-			: reply("✓", { visibility: "private" });
+			: reply(fixedText("✓"), { visibility: "private" });
 	return answerFirst(answer, () => play(ctx, rounds, { question, answers }));
 }
 
@@ -237,7 +231,7 @@ async function play(
 	try {
 		message = await ctx.discord.send(
 			channel,
-			questionView(round, { closesAt }),
+			questionView(ctx.guildT, round, { closesAt }),
 		);
 	} catch (e) {
 		rounds.byId.delete(id);
@@ -248,7 +242,11 @@ async function play(
 		const winners = winnersOf(round);
 		gameEnded("trivia", winners.length ? "won" : "nobody");
 		ctx.discord
-			.edit(channel, message.id, questionView(round, { winners }))
+			.edit(
+				channel,
+				message.id,
+				questionView(ctx.guildT, round, { winners }),
+			)
 			// the question may have been deleted
 			.catch((e: unknown) =>
 				log.warn("showing the answer failed", { err: e }),
@@ -269,19 +267,15 @@ export const triviaAnswerRoute = (rounds: TriviaRounds) =>
 		handle(ctx, { round: id, answer }) {
 			const round = rounds.byId.get(id);
 			const picked = round?.answers[answer];
-			if (!round || !picked)
-				return fail(
-					markup`This question has closed. For another one, use ${slashMention("play")}.`,
-				);
+			const tr = ctx.t.games.trivia;
+			if (!round || !picked) return fail(tr.closed(slashMention("play")));
 			const before = round.picks.get(ctx.user.id);
 			round.picks.set(ctx.user.id, { answer, time: ctx.now() });
-			const what = `${picked.emoji} ${safe(picked.name)}`;
+			const what = tr.pick(picked.emoji, safe(picked.name));
 			return reply(
-				raw(
-					before === undefined || before.answer === answer
-						? `You picked ${what}. You can change it until the time is up.`
-						: `You changed your pick to ${what}.`,
-				),
+				before === undefined || before.answer === answer
+					? tr.picked(what)
+					: tr.changed(what),
 				{ visibility: "private" },
 			);
 		},

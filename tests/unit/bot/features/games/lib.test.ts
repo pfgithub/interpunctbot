@@ -3,7 +3,12 @@
 // against yourself and declarative boards.
 
 import { describe, expect, it } from "vitest";
-import { element } from "../../../../../src/bot/framework";
+import {
+	element,
+	fixedText,
+	userPlain,
+	userText,
+} from "../../../../../src/bot/framework";
 import { parseCustomId } from "../../../../../src/bot/framework/elements/custom-id";
 import { pressElement } from "../../../../../src/bot/framework/elements/press";
 import type { InnerBlock } from "../../../../../src/bot/framework/layout";
@@ -54,7 +59,10 @@ const firstButton = (v: View<unknown>) => {
 
 describe("game buttons", () => {
 	it("a game message is one box: the text, then the rows", () => {
-		const v = gameMessage("hi", [[gameButton("a", "a", "accept")], []]);
+		const v = gameMessage(userText("hi"), [
+			[gameButton("a", fixedText("a"), "accept")],
+			[],
+		]);
 		expect(textOf(v)).toBe("hi");
 		// empty rows are left out
 		expect(box(v).map((b) => b.type)).toEqual(["text", "row"]);
@@ -64,9 +72,11 @@ describe("game buttons", () => {
 		const json = wire({
 			rows: [
 				[
-					gameButton("a", " ", "accept"),
-					gameButton("b", "x", "deny", { disabled: false }),
-					gameButton("c", "y", "primary", {
+					gameButton("a", fixedText(" "), "accept"),
+					gameButton("b", fixedText("x"), "deny", {
+						disabled: false,
+					}),
+					gameButton("c", fixedText("y"), "primary", {
 						emoji: "476514294075490306",
 					}),
 				],
@@ -103,11 +113,11 @@ const counter: Game<S> = element<S, string>({
 	kind: "LIBTEST",
 	...buttonNameCodec,
 	...declarativeBoard<S>((state) => ({
-		content: "n=" + state.n,
+		content: userText("n=" + state.n),
 		rows: [
 			[
 				{
-					label: "+",
+					label: fixedText("+"),
 					style: "secondary",
 					name: "ADD",
 					press(ctx) {
@@ -117,7 +127,7 @@ const counter: Game<S> = element<S, string>({
 					},
 				},
 				{
-					label: "copy",
+					label: userPlain("copy"),
 					style: "secondary",
 					name: "COPY",
 					press: (ctx) => playAgainstYourself(counter, state, ctx),

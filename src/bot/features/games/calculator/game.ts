@@ -8,7 +8,13 @@ import {
 	type Infer,
 } from "../../../../db/stored-json";
 import { GAME_KINDS } from "../shared/kinds";
-import { element, markup, onlyFor, slashMention } from "../../../framework";
+import {
+	element,
+	fixedText,
+	onlyFor,
+	slashMention,
+	type Plain,
+} from "../../../framework";
 import {
 	GAME_USAGE_KEY,
 	GAME_OPENED_BY,
@@ -20,6 +26,7 @@ import {
 } from "../shared/game";
 import { gameButton } from "../shared/buttons";
 import { buttonName, valueOf } from "../shared/button-names";
+import { drawn } from "../shared/text";
 
 /** A digit's or the point's button: "I,<what it types>". */
 const INPUT = "I";
@@ -125,48 +132,62 @@ export const calculator = element<CalculatorState, string>({
 	...buttonNameCodec,
 	// the framework reads every stored state through it
 	state: STATE,
-	render(state) {
+	// only its player presses it: in their language
+	render(state, ctx) {
+		const c = ctx.t.games.calculator;
 		// an operator needs a number before it
 		const operatorsOff = !state.current;
 		const canEq = pending(state) !== undefined;
-		const op = (o: Op, label: string) =>
+		const op = (o: Op, label: Plain = fixedText(o)) =>
 			gameButton(buttonName(OPERATOR, o), label, "secondary", {
 				disabled: operatorsOff,
 			});
 		const digit = (n: string) =>
-			gameButton(buttonName(INPUT, n), n, "secondary");
-		return gameMessage("```\n" + display(state) + "\n```", [
+			gameButton(buttonName(INPUT, n), fixedText(n), "secondary");
+		// the display: numbers and operators, in a code block
+		return gameMessage(drawn("```\n" + display(state) + "\n```"), [
 			[
-				op("^", "xʸ"),
-				gameButton("negative", "±", "secondary"),
-				gameButton("bksp", "⌫", "secondary"),
-				gameButton("ac", "AC", "deny"),
+				op("^", c.power),
+				gameButton("negative", fixedText("±"), "secondary"),
+				gameButton("bksp", fixedText("⌫"), "secondary"),
+				gameButton("ac", c.allClear, "deny"),
 			],
-			[digit("7"), digit("8"), digit("9"), op("÷", "÷")],
-			[digit("4"), digit("5"), digit("6"), op("×", "×")],
-			[digit("1"), digit("2"), digit("3"), op("-", "-")],
+			[digit("7"), digit("8"), digit("9"), op("÷")],
+			[digit("4"), digit("5"), digit("6"), op("×")],
+			[digit("1"), digit("2"), digit("3"), op("-")],
 			[
 				digit("0"),
-				gameButton(buttonName(INPUT, "."), ".", "secondary", {
-					disabled: state.current.includes("."),
-				}),
-				gameButton("eq", "=", canEq ? "primary" : "secondary", {
-					disabled: !canEq,
-				}),
-				op("+", "+"),
+				gameButton(
+					buttonName(INPUT, "."),
+					fixedText("."),
+					"secondary",
+					{
+						disabled: state.current.includes("."),
+					},
+				),
+				gameButton(
+					"eq",
+					fixedText("="),
+					canEq ? "primary" : "secondary",
+					{
+						disabled: !canEq,
+					},
+				),
+				op("+"),
 			],
 		]);
 	},
 	update(stored, name, ctx): GameUpdate<CalculatorState> {
 		// changed field by field below, and returned as the new state
 		const state = { ...stored };
+		const c = ctx.t.games.calculator;
 		if (state.player !== undefined && ctx.user.id !== state.player)
 			return refuse(
 				onlyFor(
 					state.player,
-					"press this calculator's buttons",
-					markup`To get your own, use ${slashMention("play")}.`,
-				).markdown,
+					c.onlyPlayer,
+					c.yourOwn(slashMention("play")),
+				),
 			);
 		const input = valueOf(name, INPUT);
 		if (input !== undefined) {
@@ -199,8 +220,7 @@ export const calculator = element<CalculatorState, string>({
 				}
 				return { state };
 			case "eq":
-				if (!calculate(state))
-					return refuse("There is nothing to calculate.");
+				if (!calculate(state)) return refuse(c.nothingToCalculate);
 				return { state };
 			case "negative":
 				state.current = state.current.includes("-")
@@ -208,7 +228,7 @@ export const calculator = element<CalculatorState, string>({
 					: "-" + state.current;
 				return { state };
 		}
-		return unsupported();
+		return unsupported(ctx.t);
 	},
 });
 

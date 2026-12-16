@@ -6,19 +6,22 @@ import fs from "node:fs";
 import {
 	answerFirst,
 	container,
-	escapeNoPings as safe,
+	fixedText,
 	gallery,
+	joinText,
 	layout,
+	mention,
 	noAnswer,
-	raw,
 	reply,
 	textBlock,
 	type Ctx,
 	type Response,
+	type Text,
 } from "../../../framework";
 import type { MessageId } from "../../../../lib/snowflake";
 import { appPath } from "../../../../paths";
 import { gameEnded, gameStarted } from "../../../../observability/bot-metrics";
+import { escapedNoPings } from "../shared/text";
 
 const GUESS_MS = 10_000;
 const CUSTOM_WORD_COST = 5;
@@ -72,18 +75,17 @@ export async function randomWord(
 		const have = trophies.members.get(ctx.user.id) ?? 0;
 		if (have < CUSTOM_WORD_COST)
 			return reply(
-				`You need ${CUSTOM_WORD_COST} trophies to set the word.`,
+				ctx.t.games.randomWord.needTrophies(CUSTOM_WORD_COST),
 				{
 					visibility: "private",
 				},
 			);
 		trophies.members.set(ctx.user.id, have - CUSTOM_WORD_COST);
-		answer = reply(
-			`Your word is on its way. It costs ${CUSTOM_WORD_COST} trophies.`,
-			{ visibility: "private" },
-		);
+		answer = reply(ctx.t.games.randomWord.onItsWay(CUSTOM_WORD_COST), {
+			visibility: "private",
+		});
 	} else if (ctx.surface !== "text")
-		answer = reply("✓", { visibility: "private" });
+		answer = reply(fixedText("✓"), { visibility: "private" });
 	return answerFirst(answer, () => play(ctx, custom, trophies));
 }
 
@@ -103,18 +105,28 @@ async function play(
 		throw e;
 	}
 	const start = ctx.now();
-	const by =
-		custom === undefined
-			? ""
-			: `\n-# <@${ctx.user.id}> picked this word for ${CUSTOM_WORD_COST} trophies.`;
+	// posted for everyone: in the server's language
+	const rw = ctx.guildT.games.randomWord;
+	const at = (id: string) => mention({ user: id, ping: false });
 	const prompt = await ctx.discord.send(
 		ctx.channelId,
 		layout(
 			[
 				container({}, [
 					textBlock(
-						raw(
-							`### Random Word\nQuick, type the word in the picture! The first to type it gets a trophy.\nTime's up <t:${Math.ceil((start + GUESS_MS) / 1000)}:R>.${by}`,
+						joinText(
+							[
+								rw.prompt(Math.ceil((start + GUESS_MS) / 1000)),
+								...(custom === undefined
+									? []
+									: [
+											rw.pickedBy(
+												at(ctx.user.id),
+												CUSTOM_WORD_COST,
+											),
+										]),
+							],
+							"\n",
 						),
 					),
 					gallery(["attachment://type.png"]),
@@ -126,13 +138,13 @@ async function play(
 						name: "type.png",
 						data: image,
 						contentType: "image/png",
-						description: "The word to type",
+						description: rw.picture,
 					},
 				],
 			},
 		),
 	);
-	const say = (text: string) => answerTo(ctx, prompt.id, text);
+	const say = (text: Text) => answerTo(ctx, prompt.id, text);
 	gameStarted("randomword");
 	// guesses are matched on the messages' text (Message Content intent)
 	ctx.count("message_content", "word_game");
@@ -149,10 +161,17 @@ async function play(
 			const time = ctx.now() - start;
 			const n = addTrophies(trophies, msg.author.id, 1);
 			await say(
-				`🏆 <@${msg.author.id}> typed **${safe(word)}** first, in ${(time / 1000).toFixed(1)} seconds, and gets a trophy.` +
-					(n > 1
-						? "\n-# Their trophies since I restarted: " + shown(n)
-						: ""),
+				joinText(
+					[
+						rw.typedFirst(
+							at(msg.author.id),
+							escapedNoPings(word),
+							time,
+						),
+						...(n > 1 ? [rw.theirTrophies(shown(n))] : []),
+					],
+					"\n",
+				),
 			);
 			await ctx.discord.react(ctx.channelId, msg.id, "🏆");
 		},
@@ -161,8 +180,10 @@ async function play(
 			gameEnded("randomword", "nobody");
 			const n = ++trophies.bot;
 			await say(
-				`Time's up: the word was **${safe(word)}**. Nobody typed it in time, so I get the trophy.\n-# My trophies since I restarted: ` +
-					shown(n),
+				joinText(
+					[rw.nobody(escapedNoPings(word)), rw.myTrophies(shown(n))],
+					"\n",
+				),
 			);
 		},
 	});
@@ -175,9 +196,9 @@ async function play(
 async function answerTo(
 	ctx: Ctx,
 	prompt: MessageId,
-	text: string,
+	text: Text,
 ): Promise<void> {
 	await ctx.discord
-		.send(ctx.channelId, { text: raw(text), replyTo: prompt })
-		.catch(() => ctx.discord.send(ctx.channelId, { text: raw(text) }));
+		.send(ctx.channelId, { text, replyTo: prompt })
+		.catch(() => ctx.discord.send(ctx.channelId, { text }));
 }

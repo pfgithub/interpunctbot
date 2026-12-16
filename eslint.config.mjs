@@ -12,7 +12,7 @@ const local = {
  * The code whose text is all in catalogs (local/no-unlocalized-text); while the features
  * move to theirs, each adds its folder (plans/i18n-migration.md).
  */
-const LOCALIZED = ["src/bot/catalogs.ts"];
+const LOCALIZED = ["src/bot/catalogs.ts", "src/bot/features/games/**"];
 
 export default tseslint.config(
 	{

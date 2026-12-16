@@ -6,65 +6,72 @@ import { GAME_KINDS } from "../shared/kinds";
 import { gameButton, rulesButton, giveUpButton } from "../shared/buttons";
 import { boardGame, moveButton } from "../shared/board-game";
 import * as rules from "./rules";
+import {
+	fixedText,
+	joinText,
+	mention,
+	type Catalog,
+	type Text,
+} from "../../../framework";
+import { drawn } from "../shared/text";
 
 /** The Rules answer: who plays toward which end (once the game has players), and how it ended. */
-function rulesText(state: rules.PaperSoccer | undefined): string {
-	const lines = ["== **Paper Soccer** =="];
-	// a game has two players, and turn is 0 or 1
-	if (state)
-		lines.push(
-			`⬆️ <@${state.players[0]!.id}> wins by getting the ball to the **top** of the screen.`,
-			`⬇️ <@${state.players[1]!.id}> wins by getting the ball to the **bottom** of the screen.`,
-		);
-	lines.push(
-		"You cannot move across a line that has already been drawn.",
-		"If the location you move to already has a line, you get to keep going.",
-		"If you get the ball stuck, your opponent wins.",
-	);
-	const text = lines.join("\n");
+function rulesText(t: Catalog, state: rules.PaperSoccer | undefined): Text {
+	const ps = t.games.paperSoccer;
+	const lines = [ps.rulesTitle];
+	if (state) {
+		// a game has two players
+		const at = (i: number) =>
+			mention({ user: state.players[i]!.id, ping: false });
+		lines.push(ps.top(at(0)), ps.bottom(at(1)));
+	}
+	lines.push(ps.rules);
+	const text = joinText(lines, "\n");
 	if (!state?.over) return text;
 	const status = rules.paperSoccerRules.status(state);
 	return "turn" in status
 		? text
-		: `${text}\n\n${resultLine(
-				status.winner,
-				status.reason,
-				state.players.map((p) => p.id),
-			)}`;
+		: joinText(
+				[
+					text,
+					resultLine(
+						t,
+						status.winner,
+						status.reason,
+						state.players.map((p) => p.id),
+					),
+				],
+				"\n\n",
+			);
 }
 
 export const [paperSoccer, paperSoccerLobby] = boardGame({
 	kind: GAME_KINDS.papersoccer,
 	game: rules.paperSoccerRules,
-	title: "Paper Soccer",
-	goal: "Move the ball one step at a time and get it to your end.",
+	title: (t) => t.games.paperSoccer.title,
+	goal: (t) => t.games.paperSoccer.goal,
 	// a game has two players
 	players: (s) => [s.players[0]!.id, s.players[1]!.id],
 	// the first player plays toward the top
-	marks: () => ["⬆️", "⬇️"],
-	hint: () =>
-		"Press an arrow to move the ball along a new line. A point that has a line already gives you another move.",
-	rules: (state) => [rulesText(state), []],
-	board(moves) {
-		if (!moves) return [[rulesButton()]];
+	marks: () => [drawn("⬆️"), drawn("⬇️")],
+	hint: (_, t) => t.games.paperSoccer.hint,
+	rules: (state, t) => [rulesText(t, state), []],
+	board(moves, _, t) {
+		if (!moves) return [[rulesButton(t)]];
 		const ts = rules.moveButtons;
+		const arrow = (tile: string, label: string) =>
+			moveButton(moves, tile, fixedText(label));
 		return [
+			[arrow(ts.aa, "↖"), arrow(ts.ba, "↑"), arrow(ts.ca, "↗️")],
 			[
-				moveButton(moves, ts.aa, "↖"),
-				moveButton(moves, ts.ba, "↑"),
-				moveButton(moves, ts.ca, "↗️"),
+				arrow(ts.ab, "←"),
+				gameButton("none", fixedText(" "), "secondary", {
+					disabled: true,
+				}),
+				arrow(ts.cb, "→"),
 			],
-			[
-				moveButton(moves, ts.ab, "←"),
-				gameButton("none", " ", "secondary", { disabled: true }),
-				moveButton(moves, ts.cb, "→"),
-			],
-			[
-				moveButton(moves, ts.ac, "↙"),
-				moveButton(moves, ts.bc, "↓"),
-				moveButton(moves, ts.cc, "↘"),
-			],
-			[rulesButton(), giveUpButton()],
+			[arrow(ts.ac, "↙"), arrow(ts.bc, "↓"), arrow(ts.cc, "↘")],
+			[rulesButton(t), giveUpButton(t)],
 		];
 	},
 	giveUp(s, winner) {

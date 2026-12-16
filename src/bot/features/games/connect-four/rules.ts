@@ -46,10 +46,6 @@ export const tileset = {
 	],
 };
 
-/** How to win, under the board and in the Rules answer. */
-export const GOAL =
-	"Try to get 4 in a row in any direction, including diagonal.";
-
 /** Whether the piece just placed at `placed` makes four in a row. */
 function isWin(state: Connect4, placed: [number, number]): boolean {
 	const tile = tileAt(state.board, ...placed)!;

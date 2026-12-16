@@ -1,8 +1,539 @@
 // The games feature's text in English (plans/framework.md, "Text and locales").
 
-import { defineCatalog } from "../../framework/i18n";
+import { defineCatalog, md, plain, pluralsOf } from "../../framework/i18n";
+import { Text } from "../../framework/markup";
 
-export const en = defineCatalog({});
+const plural = pluralsOf("en");
+
+/**
+ * A number of seconds with one decimal, as markdown: a plain value would be escaped where
+ * it starts a line ("1\.5").
+ */
+const seconds = (ms: number) => new Text((ms / 1000).toFixed(1));
+
+export const en = defineCatalog({
+	/** the games' guide page, /help/games (docs markup) */
+	guide: {
+		title: "Games",
+		summary:
+			"Games members play in a channel with buttons, alone or against each other",
+		short: `{Title|Games}
+
+{Interpunct} has games your members play right in a channel. Most are for two players: one member starts a game, and someone else joins it.
+
+{Heading|How to play}
+1. Use {SlashMention|play}. Pick a game, and who to play against if you want someone in particular, then press Start.
+2. {Interpunct} posts the game in the channel with Join and Cancel buttons (and Rules for most games). If you picked someone, only they can join, and they get a ping.
+3. Take turns pressing the buttons on the board. The game says whose turn it is, and in small print what a press does. Only the player whose turn it is can move, but either player can give up at any time.
+4. When the game is over, it says who won and why. Either player can press Rematch to challenge the other again.
+
+Before anyone joins, the member who started the game (or the member they picked) can press Cancel. To try a game alone, pick yourself as the opponent.
+
+A game keeps working for 90 days after its last button press. After that, its buttons say they stopped working.
+
+{Heading|The games and their text commands}
+Two players: {Command|tictactoe}, {Command|connect4}, {Command|checkers}, {Command|ultimatetictactoe}, {Command|infinitetictactoe}, {Command|papersoccer}, {Command|circlegame}, {Command|battleship}, {Command|rock_paper_scissors}
+The whole channel: {Command|trivia}, {Command|randomword}
+Alone: {Command|goi}, {Command|calculator}
+
+{Heading|Turning games off}
+Games are on by default. Fun commands and games in {Command|settings} → General turns them off for the whole server.
+
+{Heading|Common problems}
+- A button only redraws the game: the game had moved on since its buttons were drawn. Check the game, then press again.
+- "These buttons stopped working because nobody used them for 90 days." or "This message is out of date" → Start a new game.
+- "It's @member's turn." → Wait for the other player to move.
+- "Only @member and @member can play this game." → The game is theirs. Start your own with {SlashMention|play}.
+- "… challenged …, so only they can join." → The game is for someone else. Start your own with {SlashMention|play}.
+- "Fun commands and games are turned off on this server." → Ask an admin to turn games on in {Command|settings} → General.
+- Goi needs Use External Emojis in the channel.`,
+		more: `{Heading|Two-player games}
+{CmdSummary|tictactoe}
+{CmdSummary|connect4}
+{CmdSummary|checkers}
+{CmdSummary|ultimatetictactoe}
+{CmdSummary|infinitetictactoe}
+{CmdSummary|papersoccer}
+{CmdSummary|circlegame}
+{CmdSummary|battleship}
+{CmdSummary|rock_paper_scissors}
+
+{Heading|Games for the whole channel}
+{CmdSummary|trivia}
+{CmdSummary|randomword}
+
+{Heading|Single-player}
+{CmdSummary|goi}
+{CmdSummary|calculator}`,
+	},
+	/** /play and its picker */
+	play: {
+		description:
+			"Start a game in this channel: pick the game and who to play against.",
+		args: {
+			game: "The game to play",
+			opponent: "Who to play against; leave it out so anyone can join",
+			word: "Random word only: your own word instead of a random one, for 5 trophies",
+		},
+		/** a two-player game you can't play against yourself, with you as the opponent */
+		forTwo: (game: string) =>
+			plain`${game} is for two: pick someone else, or leave opponent out so anyone can join.`,
+		/** an opponent for a game played alone */
+		forOne: (game: string) =>
+			plain`${game} is for one player, so leave opponent out.`,
+		/** an opponent for a game the whole channel plays */
+		forChannel: (game: string) =>
+			plain`${game} is for everyone in the channel, so leave opponent out.`,
+		onlyRandomWordTakesWord: "Only the random word game takes a word.",
+		// prettier-ignore
+		picker: md`### Play a game\nPick a game. For a two-player game, pick who to play against, or leave that empty so anyone can join.`,
+		/** the picker once its game is posted */
+		started: (game: string) =>
+			md`### Play a game\nStarted ${game} in this channel.`,
+		pickGame: "Pick a game",
+		anyoneCanJoin: "Anyone can join",
+		start: "Start",
+	},
+	/** the games' buttons posted before the games were elements (old-buttons.ts) */
+	oldButtons: {
+		restarted: (play: Text) =>
+			md`This game ended when I restarted. To start a new one, use ${play}.`,
+	},
+	/** what every game shares: its buttons, its message and its answers */
+	shared: {
+		rules: "Rules",
+		giveUp: "Give Up",
+		rematch: "Rematch",
+		/** a game's name above its message */
+		heading: (title: string) => md`### ${title}`,
+		/** a line in small print */
+		small: (text: string | Text) => md`-# ${text}`,
+		// prettier-ignore
+		rematchPosted: md`-# A rematch was posted below.`,
+		unsupported: "This button doesn't do anything in this game.",
+		// prettier-ignore
+		over: md`This game is over.`,
+		/** the link under a game's rules */
+		moreHelp: "More Help",
+		/** a board game's move button that isn't the presser's to press now */
+		cantMove: "You can't make that move now.",
+	},
+	/** how every two-player game starts: its lobby */
+	lobby: {
+		join: "Join",
+		cancel: "Cancel",
+		/** the lobby's message: the game's name, who is in it, and how to win */
+		view: (title: string, who: Text, goal: string) =>
+			md`### ${title}\n${who}\n-# ${goal}`,
+		wantsToPlay: (host: Text) =>
+			md`${host} wants to play. Anyone can join.`,
+		challenges: (host: Text, invited: Text) =>
+			md`${host} challenges ${invited}.`,
+		canceled: (title: string) => md`### ${title}\nCanceled.`,
+		canceledBy: (title: string, by: Text) =>
+			md`### ${title}\nCanceled by ${by}.`,
+		onlyHostCancels: (host: Text) => md`Only ${host} can cancel.`,
+		onlyEitherCancels: (host: Text, invited: Text) =>
+			md`Only ${host} or ${invited} can cancel.`,
+		waitFor: (invited: Text) => md`Wait for ${invited} to join.`,
+		onlyInvitedJoins: (host: Text, invited: Text) =>
+			md`${host} challenged ${invited}, so only they can join.`,
+		/** the host's Join on a game you can't play against yourself */
+		forTwo: (title: string) =>
+			md`Wait for someone else to join: ${title.toLowerCase()} is for two.`,
+		alreadyIn: "You are already in the game.",
+		playAgainstYourself: "Play against yourself",
+		// the answers to someone who isn't playing
+		onlyPlayersPlay: (players: Text, play: Text) =>
+			md`Only ${players} can play this game. To start a game of your own, use ${play}.`,
+		onlyPlayersRematch: (players: Text, play: Text) =>
+			md`Only ${players} can start a rematch. To start a game of your own, use ${play}.`,
+		/** the two players, in the answers above */
+		both: (a: Text, b: Text) => md`${a} and ${b}`,
+		notYourTurn: (turn: Text) =>
+			md`It's ${turn}'s turn. Wait for them to move.`,
+		canceledGame: (play: Text) =>
+			md`This game was canceled. To start another, use ${play}.`,
+	},
+	/** whose turn it is, who plays what, and how a game ended */
+	result: {
+		turn: (player: Text) => md`It's ${player}'s turn.`,
+		turnWithMark: (player: Text, mark: Text) =>
+			md`It's ${player}'s turn (${mark}).`,
+		won: (winner: Text) => md`🏆 ${winner} won.`,
+		wonBecause: (winner: Text, reason: string | Text) =>
+			md`🏆 ${winner} won: ${reason}.`,
+		// prettier-ignore
+		tie: md`It's a tie.`,
+		tieBecause: (reason: string | Text) => md`It's a tie: ${reason}.`,
+		/** why a game ended: the other player gave up */
+		gaveUp: (loser: Text) => md`${loser} gave up`,
+		/** why paper soccer ended: the other player got the ball stuck */
+		ballStuck: (loser: Text) => md`${loser} got the ball stuck`,
+		/** why a game ended, after the colon of the result */
+		reasons: {
+			threeInARow: "three in a row",
+			allSpacesFilled: "all spaces filled",
+			tookLastCircle: "took the last circle",
+			fourInARow: "four in a row",
+			boardFull: "the board is full",
+			capturedEveryPiece: "captured every piece",
+			threeBoardsInARow: "three boards in a row",
+			noBoardLeft: "no board left to win",
+			noMovesLeft: "no moves left",
+			sankEveryShip: "sank every ship",
+			scoredGoal: "scored a goal",
+			otherGaveUp: "other player gave up",
+			otherGotTrapped: "other player got trapped",
+		},
+		/** the players under the board */
+		versus: (a: Text, b: Text) => md`${a} vs ${b}`,
+		/** a player with their mark */
+		marked: (mark: Text, player: Text) => md`${mark} ${player}`,
+	},
+	ticTacToe: {
+		title: "Tic Tac Toe",
+		goal: "Get three in a row.",
+		about: "Three in a row on a 3×3 board.",
+		hint: "Press an empty square to put your mark there.",
+		taken: "That square is taken.",
+		docs: {
+			description:
+				"Start a game of tic tac toe against another member. Get three in a row (across, down or diagonally) to win; a full board with no three in a row is a tie. The text command also answers to ttt and tic tac toe.",
+			examples: ["tictactoe"],
+		},
+	},
+	connectFour: {
+		title: "Connect 4",
+		goal: "Get four in a row, in any direction.",
+		about: "Drop pieces, get four in a row.",
+		hint: "Press a column's number to drop your piece into it.",
+		/** the Rules answer */
+		// prettier-ignore
+		rules: md`Try to get 4 in a row in any direction, including diagonal.`,
+		docs: {
+			description:
+				"Start a game of connect 4 against another member. Press a column number to drop your piece. Get 4 in a row in any direction, including diagonally, to win.",
+			examples: ["connect4"],
+		},
+	},
+	checkers: {
+		title: "Checkers",
+		goal: "Capture all your opponent's pieces.",
+		about: "Capture all the other pieces.",
+		hintJump: "Press an arrow to jump again with the same piece.",
+		hintMoveAny:
+			"Press an arrow to move the piece, or another number to pick another piece.",
+		hintPick:
+			"Press a piece's number to pick it, then an arrow to move it.",
+		/** the Rules answer */
+		// prettier-ignore
+		rules: md`Try to capture all your opponent's pieces.`,
+		docs: {
+			description:
+				"Start a game of checkers against another member. Capture all your opponent's pieces to win. On your turn, press the number of the piece to move, then an arrow for the direction. The Rules button links to the full rules.",
+		},
+	},
+	ultimateTicTacToe: {
+		title: "Ultimate Tic Tac Toe",
+		goal: "Win three small boards in a row.",
+		about: "Nine boards of tic tac toe inside one.",
+		hintPickBoard: "Press a board's number to pick the board to play in.",
+		hintPickSquare:
+			"Press a square's number to play in the board outlined in yellow.",
+		hintPickSquareOrBack:
+			"Press a square's number to play in the board outlined in yellow. Other board picks another one.",
+		otherBoard: "Other board",
+		/** the Rules answer */
+		// prettier-ignore
+		rules: md`- On your turn, select which board to play on (if you have a choice) and then play your x/o.\n- When you get 3 in a row on a small board, you win that board.\n- To win the game, win 3 small boards in a row (up/down, left/right, or diagonal)\n- The square you play on determines which board your opponent must play on next.`,
+		docs: {
+			description:
+				"Start a game of ultimate tic tac toe: nine small boards inside one big one. On your turn, pick a board (if you have a choice), then a square on it. Three in a row on a small board wins that board, and three won boards in a row win the game. The square you play on decides which board your opponent plays on next. The text command also answers to uttt and ultimate tic tac toe. {Link|https://mathwithbaddrawings.com/2013/06/16/ultimate-tic-tac-toe/|Full rules with pictures}",
+		},
+	},
+	infiniteTicTacToe: {
+		title: "Infinite Tic Tac Toe",
+		goal: "Get three in a row on a board without edges.",
+		about: "Tic tac toe on a board without edges.",
+		hint: "Press an empty square in the middle to put your mark there. Your mark becomes the middle of the next move.",
+		/** the Rules answer */
+		// prettier-ignore
+		rules: md`Try to get three in a row. The place you go becomes the center for next turn.`,
+		cantPlayThere: "You can't play on that tile.",
+		docs: {
+			description:
+				"Start a game of tic tac toe on an endless board against another member. Get three in a row to win. You can only play in the 3×3 area around the last move, and the square you play on becomes the center for the next turn. The text command also answers to ittt.",
+			examples: ["infinitetictactoe"],
+		},
+	},
+	paperSoccer: {
+		title: "Paper Soccer",
+		goal: "Move the ball one step at a time and get it to your end.",
+		about: "Move the ball one line at a time to your end.",
+		hint: "Press an arrow to move the ball along a new line. A point that has a line already gives you another move.",
+		/** the Rules answer: its heading, who plays toward which end, and the rules */
+		// prettier-ignore
+		rulesTitle: md`== **Paper Soccer** ==`,
+		top: (player: Text) =>
+			md`⬆️ ${player} wins by getting the ball to the **top** of the screen.`,
+		bottom: (player: Text) =>
+			md`⬇️ ${player} wins by getting the ball to the **bottom** of the screen.`,
+		// prettier-ignore
+		rules: md`You cannot move across a line that has already been drawn.\nIf the location you move to already has a line, you get to keep going.\nIf you get the ball stuck, your opponent wins.`,
+		docs: {
+			description:
+				"Start a game of paper soccer against another member. Move the ball one step at a time with the arrow buttons. One player wins by reaching the top of the board, the other the bottom; the Rules button says who plays toward which end. You can't move along a line that's already drawn. Landing where a line already is gives you another move, and getting the ball stuck loses. The text command also answers to paper football, soccer and football.",
+		},
+	},
+	circleGame: {
+		title: "Circle Game",
+		goal: "Take circles from one row in turn. Whoever takes the last one wins.",
+		about: "Take circles in turn; take the last one to win.",
+		hint: "Take circles from one row: a button's number is how many it takes. Whoever takes the last circle wins.",
+		docs: {
+			description:
+				"Start a circle game: take turns removing circles, and whoever takes the last one wins. The board has rows of 1 to 5 circles. On your turn, take circles from one row: the number on a button is how many you take. The text command also answers to circle game.",
+			examples: ["circlegame"],
+		},
+	},
+	battleship: {
+		title: "Battleship",
+		goal: "Sink the other player's ships before they sink yours.",
+		about: "Hide your ships and sink theirs.",
+		/** the Rules answer */
+		// prettier-ignore
+		rules: md`Each player places five ships on their own board, which only they see, then presses Ready.\nThen you take turns firing at the other player's board: pick a letter and a number, then press Fire!\nHit every square of a ship to sink it. Sink all five ships to win.`,
+		/** the ships of a fleet, by their number */
+		ships: {
+			1: "Carrier",
+			2: "Battleship",
+			3: "Cruiser",
+			4: "Submarine",
+			5: "Destroyer",
+		},
+		// the public message
+		ready: (player: Text) => md`${player}: ready`,
+		placing: (player: Text) => md`${player}: placing ships`,
+		shipsLeft: (a: Text, aLeft: number, b: Text, bLeft: number) =>
+			md`Ships left: ${a} ${aLeft}, ${b} ${bLeft}`,
+		// prettier-ignore
+		bothPlace: md`Both players place their ships.`,
+		yourBoard: "Your board",
+		hintPlace:
+			"Press Your board to place your ships. Only you see your board.",
+		hintFire: "Press Your board to fire. Only you see your board.",
+		// the last thing that happened, stored with the game for everyone
+		// prettier-ignore
+		bothReady: md`Both players are ready.`,
+		missed: (player: Text, square: string) =>
+			md`${player} fired at ${square}: miss.`,
+		hit: (player: Text, square: string) =>
+			md`${player} fired at ${square}: hit!`,
+		sank: (player: Text, square: string, ship: string) =>
+			md`${player} fired at ${square}: hit and sank the ${ship}!`,
+		sankLast: (player: Text, square: string, ship: string) =>
+			md`${player} fired at ${square}: hit and sank the ${ship}, the last ship!`,
+		// a player's own board
+		// prettier-ignore
+		yourBoardTitle: md`**Your board**`,
+		// prettier-ignore
+		theirBoardTitle: md`**Their board**`,
+		youWonGaveUp: (opponent: Text) => md`🏆 You won: ${opponent} gave up.`,
+		youWon: (reason: string | Text) => md`🏆 You won: ${reason}.`,
+		theyWonGaveUp: (opponent: Text) => md`🏆 ${opponent} won: you gave up.`,
+		theyWon: (opponent: Text, reason: string | Text) =>
+			md`🏆 ${opponent} won: ${reason}.`,
+		waitingToPlace: (opponent: Text) =>
+			md`Ready. Waiting for ${opponent} to place their ships.`,
+		/** the ships still to place, by name */
+		placeShips: (left: readonly string[]) =>
+			md`Place your ships: pick a letter and a number, then Place Ship. Left: ${left.join(", ")}`,
+		// prettier-ignore
+		allPlaced: md`Every ship is placed: press Ready.`,
+		waitingToFire: (opponent: Text) => md`Waiting for ${opponent} to fire.`,
+		// prettier-ignore
+		yourTurnTheirs: md`Your turn: pick a letter and a number on their board, then Fire!`,
+		// prettier-ignore
+		yourTurnMine: md`Your turn: go to their board to fire.`,
+		back: "< Back",
+		goToTheirs: "Go to their board",
+		goToYours: "Go to your board",
+		placeShip: "Place Ship",
+		readyButton: "Ready",
+		fire: "Fire!",
+		refresh: "↻ Refresh",
+		// a board press's errors
+		cantMoveShips: "You can't move your ships now.",
+		doesntFit: "That ship doesn't fit there.",
+		placeAllFirst: "Place all five ships first.",
+		cantFire: "You can't fire now.",
+		aimFirst: "Pick a letter and a number first.",
+		alreadyFired: "You already fired there.",
+		noGame: "This game no longer exists.",
+		notYourBoard: "This isn't your board.",
+		changed: "The game changed while you pressed: try again.",
+		/** the boards posted before the game could be played */
+		notYourGame: "This isn't your game.",
+		docs: {
+			description:
+				"Start a game of battleship against another member: sink their ships before they sink yours. The text command also answers to bs.",
+			extendedDescription:
+				"{Heading|How to play}\n1. After someone joins, press Your board on the game. Only you see your board.\n2. Place each ship: pick a letter and a number, then press Place Ship.\n3. Press Ready.\n4. Take turns firing at the other player's board: pick a letter and a number, then press Fire!\n\nThe game message shows whose turn it is and what each shot hit, never where the ships are.\n\n{Heading|Common problems}\n- Your board doesn't show the other player's last shot → press ↻ Refresh: only you see your board, so {Interpunct} can't update it until you press a button on it.",
+			examples: ["battleship"],
+		},
+	},
+	rockPaperScissors: {
+		title: "Rock Paper Scissors",
+		goal: "Rock beats scissors, scissors beat paper, paper beats rock.",
+		about: "Both pick at once; the picks show when both are in.",
+		/** each pick's button, and its name in a sentence */
+		choices: {
+			rock: { label: "Rock", name: "rock" },
+			paper: { label: "Paper", name: "paper" },
+			scissors: { label: "Scissors", name: "scissors" },
+		},
+		/** a player's line: who, and whether they picked (never what) */
+		player: (n: number, player: Text, picked: boolean) =>
+			picked
+				? md`Player ${n}: ${player}, has picked`
+				: md`Player ${n}: ${player}, has not picked yet`,
+		// prettier-ignore
+		nobodyYet: md`Player 2: nobody yet. Pick to join.`,
+		invited: (player: Text) => md`Player 2: ${player}, pick to join.`,
+		tie: (choice: string) => md`It's a tie: you both picked ${choice}.`,
+		/** why the winner won, after the colon of the result */
+		beats: (winner: string, loser: string) => md`${winner} beats ${loser}`,
+		// prettier-ignore
+		hidden: md`-# Picks stay hidden until both players have picked.`,
+		alreadyJoined: "Someone already joined this game.",
+		alreadyPicked: (choice: string) =>
+			md`You already picked ${choice}. Picks can't be changed.`,
+		docs: {
+			description:
+				"Start a game of rock paper scissors; the first member to pick plays against you. Both players pick rock, paper or scissors with the buttons. Picks stay hidden until both players have picked, and you can't change yours. You need a second member: you can't play against yourself. It works even when fun is turned off in {Command|settings}. The text command also answers to rps.",
+		},
+	},
+	trivia: {
+		title: "Trivia",
+		about: "A question for the whole channel; press your answer before the time is up.",
+		/** the question's category and difficulty (opentdb.com's words) */
+		source: (category: Text, difficulty: Text) =>
+			md`-# ${category} · ${difficulty} · from <https://opentdb.com/>`,
+		head: (source: Text, question: Text) =>
+			md`### Trivia\n${source}\n**${question}**`,
+		/** `at`: when the answers close, in seconds since 1970 */
+		closes: (head: Text, at: number) =>
+			md`${head}\nAnswers close <t:${at}:R>.`,
+		// prettier-ignore
+		howToAnswer: md`-# Press an answer. Only you see what you picked, and you can change it until the time is up.`,
+		/** an answer once the time is up: its letter, the answer and how many picked it */
+		answer: (
+			correct: boolean,
+			letter: string,
+			answer: Text,
+			count: number,
+		) =>
+			correct
+				? md`✅ ${letter} ${answer} · ${count}`
+				: md`▫️ ${letter} ${answer} · ${count}`,
+		winners: (winners: Text) => md`🏆 ${winners} got it right.`,
+		// prettier-ignore
+		nobody: md`Nobody got it right.`,
+		another: (play: Text) => md`-# For another question, use ${play}.`,
+		noQuestion:
+			"Couldn't get a trivia question right now. Try again in a few seconds.",
+		closed: (play: Text) =>
+			md`This question has closed. For another one, use ${play}.`,
+		/** an answer as a pick: its letter and the answer */
+		pick: (letter: string, answer: Text) => md`${letter} ${answer}`,
+		picked: (pick: Text) =>
+			md`You picked ${pick}. You can change it until the time is up.`,
+		changed: (pick: Text) => md`You changed your pick to ${pick}.`,
+		docs: {
+			description:
+				"Ask a multiple-choice trivia question; press your answer within 20 seconds. Questions come from opentdb.com. Anyone in the channel can answer with the answer buttons. Only you see what you picked, and pressing another answer changes it. When the time is up, {Interpunct} shows the correct answer, how many picked each answer, and everyone who got it right, fastest first.",
+			extendedDescription:
+				'{Heading|Common problems}\n- "This question has closed." → The time was up, or {Interpunct} restarted. Start another question.\n- "Couldn\'t get a trivia question right now. Try again in a few seconds." → wait a few seconds: opentdb.com limits how often it answers.',
+			examples: ["trivia"],
+		},
+	},
+	randomWord: {
+		title: "Random Word",
+		about: "The first to type the word wins a trophy.",
+		needTrophies: (n: number) =>
+			plural(n, {
+				one: plain`You need ${n} trophy to set the word.`,
+				other: plain`You need ${n} trophies to set the word.`,
+			}),
+		onItsWay: (n: number) =>
+			plural(n, {
+				one: plain`Your word is on its way. It costs ${n} trophy.`,
+				other: plain`Your word is on its way. It costs ${n} trophies.`,
+			}),
+		/** `at`: when the time is up, in seconds since 1970 */
+		prompt: (at: number) =>
+			md`### Random Word\nQuick, type the word in the picture! The first to type it gets a trophy.\nTime's up <t:${at}:R>.`,
+		pickedBy: (player: Text, n: number) =>
+			plural(n, {
+				one: md`-# ${player} picked this word for ${n} trophy.`,
+				other: md`-# ${player} picked this word for ${n} trophies.`,
+			}),
+		/** the picture's alt text */
+		picture: "The word to type",
+		typedFirst: (player: Text, word: Text, ms: number) =>
+			md`🏆 ${player} typed **${word}** first, in ${seconds(ms)} seconds, and gets a trophy.`,
+		/** `trophies`: the 🏆s */
+		theirTrophies: (trophies: string) =>
+			md`-# Their trophies since I restarted: ${trophies}`,
+		nobody: (word: Text) =>
+			md`Time's up: the word was **${word}**. Nobody typed it in time, so I get the trophy.`,
+		myTrophies: (trophies: string) =>
+			md`-# My trophies since I restarted: ${trophies}`,
+		docs: {
+			description:
+				"Post a random word as an image; the first member to type it wins a trophy. You have 10 seconds, and capitalization doesn't matter. The message says when the time is up. {Interpunct} answers under the picture with who typed it first, or, if nobody typed it in time, with the word, and wins the trophy itself. Trophies are counted until {Interpunct} restarts. A member with 5 trophies can spend them to choose the word: {SlashMention|play} with the game Random Word and a word (slash only, so nobody sees the word first). The text command also answers to rw, randword and random word.",
+			examples: ["randomword"],
+		},
+	},
+	gettingOverIt: {
+		title: "Getting Over It",
+		about: "Climb a mountain on your own, one random step at a time.",
+		/** what the bot needs Use External Emojis for */
+		play: "play goi",
+		climbs: (player: Text) =>
+			md`-# ${player} climbs: press an arrow to move.`,
+		/** a stored game's level that goi.json doesn't have */
+		noLevel: (level: Text) => md`Level ${level} doesn't exist.`,
+		noLevelPress: "This level doesn't exist.",
+		/** what only the player can do */
+		onlyPlayer: "play this game",
+		yourOwn: (play: Text) => md`To start your own, use ${play}.`,
+		docs: {
+			description:
+				"Play a text version of Getting Over It with Bennett Foddy on your own. Press the arrows to climb. Each move has a random outcome, and the last five things that happened show on the message. Only the member who started the game can press its buttons; the game names them. {Interpunct} needs Use External Emojis in the channel.",
+			extendedDescription:
+				'{Heading|Common problems}\n- "I need permission to `use external emojis` here to play goi" → give {Interpunct} Use External Emojis in that channel.',
+			examples: ["goi"],
+		},
+	},
+	calculator: {
+		title: "Calculator",
+		about: "A calculator with buttons, just for you.",
+		/** the buttons with letters: powers and clear */
+		power: "xʸ",
+		allClear: "AC",
+		/** what only its player can do */
+		onlyPlayer: "press this calculator's buttons",
+		yourOwn: (play: Text) => md`To get your own, use ${play}.`,
+		nothingToCalculate: "There is nothing to calculate.",
+		docs: {
+			description:
+				"Open a calculator you use with buttons. It does + - × ÷ and powers (xʸ); ± changes the sign, ⌫ deletes a digit and AC clears. From {SlashMention|play}, only you see it; the text command posts it in the channel, and only you can press its buttons.",
+			examples: ["calculator"],
+		},
+	},
+});
 
 declare module "../../framework/i18n" {
 	interface Catalog {

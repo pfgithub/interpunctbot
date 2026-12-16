@@ -17,10 +17,9 @@ import {
 	funOn,
 	element,
 	fail,
+	fixedText,
 	layout,
-	markup,
 	noAnswer,
-	raw,
 	reply,
 	row,
 	select,
@@ -29,6 +28,8 @@ import {
 	type Command,
 	type Ctx,
 	type Element,
+	type Localized,
+	type Plain,
 	type Response,
 } from "../../framework";
 import { battleship, battleshipLobby } from "./battleship/game";
@@ -65,9 +66,9 @@ export type GameState = { trophies: Trophies; trivia: TriviaRounds };
 
 /** A game as /play offers it. */
 type Entry = {
-	name: string;
+	name: Localized<Plain>;
 	/** the picker's line under its name, at most 100 characters */
-	about: string;
+	about: Localized<Plain>;
 	/** two: a lobby; one: just you; channel: everyone in the channel at once */
 	players: "two" | "one" | "channel";
 	/** the server's fun setting turns it off (all but rock paper scissors) */
@@ -89,7 +90,7 @@ async function posted<S>(ctx: Ctx, game: Game<S>, state: S) {
 function twoPlayer<S>(
 	game: Game<S>,
 	lobby: Lobby<S>,
-	about: string,
+	about: Localized<Plain>,
 	opts: Pick<Entry, "fun"> = { fun: true },
 ): Entry {
 	return {
@@ -109,9 +110,7 @@ function twoPlayer<S>(
 					}),
 				);
 			if (lobby.forTwo)
-				return fail(
-					`${lobby.title} is for two: pick someone else, or leave opponent out so anyone can join.`,
-				);
+				return fail(ctx.t.games.play.forTwo(lobby.title(ctx.t)));
 			return await posted(ctx, game, lobby.begin(me, me, ctx));
 		},
 	};
@@ -122,71 +121,71 @@ const GAMES = {
 	tictactoe: twoPlayer(
 		ticTacToe,
 		ticTacToeLobby,
-		"Three in a row on a 3×3 board.",
+		(t) => t.games.ticTacToe.about,
 	),
 	connect4: twoPlayer(
 		connectFour,
 		connectFourLobby,
-		"Drop pieces, get four in a row.",
+		(t) => t.games.connectFour.about,
 	),
-	checkers: twoPlayer(
-		checkers,
-		checkersLobby,
-		"Capture all the other pieces.",
-	),
+	checkers: twoPlayer(checkers, checkersLobby, (t) => t.games.checkers.about),
 	ultimatetictactoe: twoPlayer(
 		ultimateTicTacToe,
 		ultimateTicTacToeLobby,
-		"Nine boards of tic tac toe inside one.",
+		(t) => t.games.ultimateTicTacToe.about,
 	),
 	infinitetictactoe: twoPlayer(
 		infiniteTicTacToe,
 		infiniteTicTacToeLobby,
-		"Tic tac toe on a board without edges.",
+		(t) => t.games.infiniteTicTacToe.about,
 	),
 	papersoccer: twoPlayer(
 		paperSoccer,
 		paperSoccerLobby,
-		"Move the ball one line at a time to your end.",
+		(t) => t.games.paperSoccer.about,
 	),
 	circlegame: twoPlayer(
 		circleGame,
 		circleGameLobby,
-		"Take circles in turn; take the last one to win.",
+		(t) => t.games.circleGame.about,
 	),
 	battleship: twoPlayer(
 		battleship,
 		battleshipLobby,
-		"Hide your ships and sink theirs.",
+		(t) => t.games.battleship.about,
 	),
 	rock_paper_scissors: twoPlayer(
 		rockPaperScissors,
 		rockPaperScissorsLobby,
-		"Both pick at once; the picks show when both are in.",
+		(t) => t.games.rockPaperScissors.about,
 		{ fun: false },
 	),
 	trivia: {
-		name: "Trivia",
-		about: "A question for the whole channel; press your answer before the time is up.",
+		name: (t) => t.games.trivia.title,
+		about: (t) => t.games.trivia.about,
 		players: "channel",
 		fun: true,
 		launch: async (ctx, _, { trivia: rounds }) => await trivia(ctx, rounds),
 	},
 	randomword: {
-		name: "Random Word",
-		about: "The first to type the word wins a trophy.",
+		name: (t) => t.games.randomWord.title,
+		about: (t) => t.games.randomWord.about,
 		players: "channel",
 		fun: true,
 		launch: async (ctx, { word }, { trophies }) =>
 			await randomWord(ctx, word, trophies),
 	},
 	goi: {
-		name: "Getting Over It",
-		about: "Climb a mountain on your own, one random step at a time.",
+		name: (t) => t.games.gettingOverIt.title,
+		about: (t) => t.games.gettingOverIt.about,
 		players: "one",
 		fun: true,
 		launch: async (ctx) =>
-			(await botNeeds(ctx, "use_external_emojis", "play goi")) ??
+			(await botNeeds(
+				ctx,
+				"use_external_emojis",
+				ctx.t.games.gettingOverIt.play,
+			)) ??
 			(await posted(
 				ctx,
 				gettingOverIt,
@@ -194,8 +193,8 @@ const GAMES = {
 			)),
 	},
 	calculator: {
-		name: "Calculator",
-		about: "A calculator with buttons, just for you.",
+		name: (t) => t.games.calculator.title,
+		about: (t) => t.games.calculator.about,
 		players: "one",
 		fun: true,
 		async launch(ctx) {
@@ -236,7 +235,7 @@ async function startGame(
 	if (r !== "posted") return r;
 	return ctx.surface === "text"
 		? noAnswer
-		: reply("✓", { visibility: "private" });
+		: reply(fixedText("✓"), { visibility: "private" });
 }
 
 async function launchChecked(
@@ -252,8 +251,8 @@ async function launchChecked(
 	if (start.opponent !== undefined && entry.players !== "two")
 		return fail(
 			entry.players === "one"
-				? `${entry.name} is for one player, so leave opponent out.`
-				: `${entry.name} is for everyone in the channel, so leave opponent out.`,
+				? ctx.t.games.play.forOne(entry.name(ctx.t))
+				: ctx.t.games.play.forChannel(entry.name(ctx.t)),
 		);
 	return await entry.launch(ctx, start, state);
 }
@@ -273,31 +272,30 @@ type Msg =
 
 const TAG = { game: "g", opponent: "o", start: "s" } as const;
 
-function renderPicker(s: State) {
-	const title = "### Play a game";
+/** The picker, which only its member sees: in their language. */
+function renderPicker(s: State, ctx: Ctx) {
+	const t = ctx.t;
 	if (s.started !== undefined)
 		return layout<Msg>([
 			container({}, [
 				textBlock(
-					markup`${raw(title)}\nStarted ${entryOf(s.started)?.name ?? s.started} in this channel.`,
+					t.games.play.started(
+						entryOf(s.started)?.name(t) ?? s.started,
+					),
 				),
 			]),
 		]);
 	const entry = s.game === undefined ? undefined : entryOf(s.game);
 	return layout<Msg>([
 		container({}, [
-			textBlock(
-				raw(
-					`${title}\nPick a game. For a two-player game, pick who to play against, or leave that empty so anyone can join.`,
-				),
-			),
+			textBlock(t.games.play.picker),
 			row<Msg>(
 				select<Msg>({
-					placeholder: "Pick a game",
+					placeholder: t.games.play.pickGame,
 					options: Object.entries(GAMES).map(([id, g]) => ({
-						label: g.name,
+						label: g.name(t),
 						value: id,
-						description: g.about,
+						description: g.about(t),
 						default: id === s.game,
 					})),
 					on: { t: "game", values: [] },
@@ -307,7 +305,7 @@ function renderPicker(s: State) {
 				? [
 						row<Msg>(
 							userSelect<Msg>({
-								placeholder: "Anyone can join",
+								placeholder: t.games.play.anyoneCanJoin,
 								min: 0,
 								max: 1,
 								defaults:
@@ -321,7 +319,7 @@ function renderPicker(s: State) {
 				: []),
 			row<Msg>(
 				button<Msg>({
-					label: "Start",
+					label: t.games.play.start,
 					style: "primary",
 					disabled: entry === undefined,
 					on: { t: "start" },
@@ -332,8 +330,8 @@ function renderPicker(s: State) {
 }
 
 /** Each game's name, by its id: /play's game option. */
-function gameNames(): { [id in GameId]: string } {
-	const names = nullProto<{ [id in GameId]: string }>();
+function gameNames(): { [id in GameId]: Localized<Plain> } {
+	const names = nullProto<{ [id in GameId]: Localized<Plain> }>();
 	for (const id of keysOf(GAMES)) names[id] = GAMES[id].name;
 	return names;
 }
@@ -413,26 +411,23 @@ function createPlayCommand(
 		name: "play_game",
 		docs: {
 			page: false,
-			description:
-				"Start a game in this channel: pick the game and who to play against.",
+			description: (t) => t.games.play.description,
 		},
 		args: {
 			game: arg.optional(
 				arg.oneOf({
-					description: "The game to play",
+					description: (t) => t.games.play.args.game,
 					values: gameNames(),
 				}),
 			),
 			opponent: arg.optional(
 				arg.user({
-					description:
-						"Who to play against; leave it out so anyone can join",
+					description: (t) => t.games.play.args.opponent,
 				}),
 			),
 			word: arg.optional(
 				arg.words({
-					description:
-						"Random word only: your own word instead of a random one, for 5 trophies",
+					description: (t) => t.games.play.args.word,
 				}),
 			),
 		},
@@ -448,7 +443,7 @@ function createPlayCommand(
 					{ visibility: "private" },
 				);
 			if (word !== undefined && game !== "randomword")
-				return fail("Only the random word game takes a word.");
+				return fail(ctx.t.games.play.onlyRandomWordTakesWord);
 			return await startGame(
 				ctx,
 				game,

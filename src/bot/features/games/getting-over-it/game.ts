@@ -4,12 +4,17 @@
 import { GAME_KINDS } from "../shared/kinds";
 import fs from "node:fs";
 import {
+	code,
 	element,
 	emoji,
+	fixedText,
 	hasEmoji,
-	markup,
+	joinText,
+	mention,
 	onlyFor,
 	slashMention,
+	userMarkdown,
+	type Catalog,
 } from "../../../framework";
 import { appPath } from "../../../../paths";
 import { nullProto, ownGet } from "../../../../lib/safekeys";
@@ -166,43 +171,60 @@ const DIRECTIONS = [
 	["right", "→"],
 ] as const;
 
+/**
+ * The game's story is goi.json's (its levels' scenes and what happens on a move, in
+ * English): the scene and the events stored from it are shown as they are.
+ */
 function build(
 	state: GettingOverItState,
+	t: Catalog,
 ): DeclarativeBoard<GettingOverItState> {
+	const g = t.games.gettingOverIt;
+	const s = t.games.shared;
 	const { levels, emojis } = goiData();
 	const level = ownGet(levels, state.level);
 	const scene = level
-		? level.text.replace(/{(.+?)}/g, (_, name: string) => {
-				const v = name.trim();
-				const key = v === "player" ? "normalcharacter" : v;
-				// the bot's own emoji of that name, or one of goi.json's
-				if (hasEmoji(key)) return emoji(key);
-				return ownGet(emojis, key) ?? "{err`" + v + "`}";
-			})
-		: `Level \`${state.level}\` doesn't exist.`;
+		? userMarkdown(
+				level.text
+					.replace(/{(.+?)}/g, (_, name: string) => {
+						const v = name.trim();
+						const key = v === "player" ? "normalcharacter" : v;
+						// the bot's own emoji of that name, or one of goi.json's;
+						// a name neither has is marked as an error in the scene
+						if (hasEmoji(key)) return emoji(key);
+						return ownGet(emojis, key) ?? "{err`" + v + "`}";
+					})
+					.trimEnd(),
+			)
+		: g.noLevel(code(state.level));
 	return {
-		content:
-			"### Getting Over It\n" +
-			scene.trimEnd() +
-			state.events.map((e) => `\n-# ${e}`).join("") +
-			`\n-# <@${state.player}> climbs: press an arrow to move.`,
+		content: joinText(
+			[
+				s.heading(g.title),
+				scene,
+				...state.events.map((e) => s.small(userMarkdown(e))),
+				g.climbs(mention({ user: state.player, ping: false })),
+			],
+			"\n",
+		),
 		rows: [
 			DIRECTIONS.map(([dir, label]): BoardButton<GettingOverItState> => ({
-				label,
+				label: fixedText(label),
 				style: "secondary",
 				disabled: level?.[dir] === undefined,
 				name: "GO_" + dir,
 				press(ctx) {
+					const pg = ctx.t.games.gettingOverIt;
 					if (ctx.user.id !== state.player)
 						return refuse(
 							onlyFor(
 								state.player,
-								"play this game",
-								markup`To start your own, use ${slashMention("play")}.`,
-							).markdown,
+								pg.onlyPlayer,
+								pg.yourOwn(slashMention("play")),
+							),
 						);
 					const outcomes = level?.[dir];
-					if (!outcomes) return refuse("This level doesn't exist.");
+					if (!outcomes) return refuse(pg.noLevelPress);
 					happen(state, outcomes, ctx.random());
 					return { state };
 				},

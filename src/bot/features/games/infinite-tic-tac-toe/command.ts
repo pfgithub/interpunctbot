@@ -6,9 +6,8 @@ export const infiniteTicTacToeCommand: GameCommand = {
 	name: "infinitetictactoe",
 	docs: {
 		path: "/help/fun/infinitetictactoe",
-		description:
-			"Start a game of tic tac toe on an endless board against another member. Get three in a row to win. You can only play in the 3×3 area around the last move, and the square you play on becomes the center for the next turn. The text command also answers to ittt.",
-		examples: ["infinitetictactoe"],
+		description: (t) => t.games.infiniteTicTacToe.docs.description,
+		examples: (t) => t.games.infiniteTicTacToe.docs.examples,
 	},
 	aliases: ["ittt", "infinite tictactoe", "infinite tic tac toe"],
 	ignoreRest: true,

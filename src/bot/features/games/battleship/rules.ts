@@ -11,14 +11,15 @@ export type Tile = { ship: ShipNumber | typeof WATER; attacked: boolean };
 export type ShipGrid = Grid<Tile>;
 
 export const SIZE = 10;
+/** Each ship's length and colour; its name is in the catalog (t.games.battleship.ships). */
 export const SHIPS: {
-	[n in ShipNumber]: { length: number; color: string; name: string };
+	[n in ShipNumber]: { length: number; color: string };
 } = {
-	1: { length: 5, color: "🟫", name: "Carrier" },
-	2: { length: 4, color: "🟩", name: "Battleship" },
-	3: { length: 3, color: "🟧", name: "Cruiser" },
-	4: { length: 3, color: "🟪", name: "Submarine" },
-	5: { length: 2, color: "🟥", name: "Destroyer" },
+	1: { length: 5, color: "🟫" },
+	2: { length: 4, color: "🟩" },
+	3: { length: 3, color: "🟧" },
+	4: { length: 3, color: "🟪" },
+	5: { length: 2, color: "🟥" },
 };
 /** the ships a player places */
 export const FLEET: readonly ShipNumber[] = [1, 2, 3, 4, 5];

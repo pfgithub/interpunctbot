@@ -4,7 +4,7 @@
 import { playersLine, resultLine, turnLine } from "../shared/game-over";
 import { boardMessage } from "../shared/board-view";
 import { GAME_KINDS } from "../shared/kinds";
-import { element } from "../../../framework";
+import { element, fixedText } from "../../../framework";
 import {
 	type Game,
 	GAVE_UP_REASON,
@@ -30,6 +30,7 @@ import {
 	overStage,
 } from "../shared/lobby";
 import { buttonName, pairOf } from "../shared/button-names";
+import { drawn } from "../shared/text";
 
 /** A circle's button: "C,<how many it takes>,<line>". */
 const TAKE = "C";
@@ -58,8 +59,8 @@ const STYLE = { " ": "secondary", X: "primary", O: "accept" } as const;
 const COLOR = { X: "🟦", O: "🟩" } as const;
 
 export const circleGameLobby: Lobby<CircleGameState> = {
-	title: "Circle Game",
-	goal: "Take circles from one row in turn. Whoever takes the last one wins.",
+	title: (t) => t.games.circleGame.title,
+	goal: (t) => t.games.circleGame.goal,
 	open: (seat) => ({
 		mode: "joining",
 		...joining(seat),
@@ -84,18 +85,26 @@ export const circleGame: Game<CircleGameState> = element({
 	usageKey: GAME_USAGE_KEY,
 	openedBy: GAME_OPENED_BY,
 	...buttonNameCodec,
-	render(state) {
+	// the game is posted for everyone: in the server's language
+	render(state, ctx) {
+		const t = ctx.guildT;
 		const stage = stageOf(state);
 		// stageView draws both
 		if (state.mode === "joining" || state.mode === "canceled")
-			return stageView(circleGameLobby, stage)!;
+			return stageView(t, circleGameLobby, stage)!;
 		const { X, O } = state.players;
 		const status = state.over
-			? resultLine(state.players[state.over.winner], state.over.reason, [
-					X,
-					O,
-				])
-			: turnLine(state.players[state.player], COLOR[state.player]);
+			? resultLine(
+					t,
+					state.players[state.over.winner],
+					state.over.reason,
+					[X, O],
+				)
+			: turnLine(
+					t,
+					state.players[state.player],
+					drawn(COLOR[state.player]),
+				);
 		const rows = state.lines.map((line, y) => {
 			// a button takes that many circles: the first left untaken counts most
 			const left = line.filter((c) => c === " ").length;
@@ -103,7 +112,7 @@ export const circleGame: Game<CircleGameState> = element({
 				...line.map((circle, x) =>
 					gameButton(
 						buttonName(TAKE, left - x, y),
-						circle === " " ? "​" + (left - x) : " ",
+						fixedText(circle === " " ? "​" + (left - x) : " "),
 						STYLE[circle],
 						{
 							disabled:
@@ -111,18 +120,19 @@ export const circleGame: Game<CircleGameState> = element({
 						},
 					),
 				),
-				...(y === 0 && !state.over ? [giveUpButton()] : []),
+				...(y === 0 && !state.over ? [giveUpButton(t)] : []),
 			];
 		});
 		return boardMessage(
+			t,
 			{
-				title: circleGameLobby.title,
+				title: circleGameLobby.title(t),
 				status,
-				players: playersLine([
-					{ mark: COLOR.X, id: X },
-					{ mark: COLOR.O, id: O },
+				players: playersLine(t, [
+					{ mark: drawn(COLOR.X), id: X },
+					{ mark: drawn(COLOR.O), id: O },
 				]),
-				hint: "Take circles from one row: a button's number is how many it takes. Whoever takes the last circle wins.",
+				hint: t.games.circleGame.hint,
 			},
 			stage,
 			rows,
@@ -137,7 +147,7 @@ export const circleGame: Game<CircleGameState> = element({
 			name,
 		});
 		if (shared) return shared;
-		if (state.mode !== "playing" || state.over) return over();
+		if (state.mode !== "playing" || state.over) return over(ctx.t);
 		// a player may give up at any time, on their turn or not (anyone else is told
 		// they're not in the game, below)
 		const gaveUpBy = markOf(state.players, ctx.user.id);
@@ -153,6 +163,7 @@ export const circleGame: Game<CircleGameState> = element({
 				},
 			};
 		const notYours = turnOf<CircleGameState>(
+			ctx.t,
 			[state.players.X, state.players.O],
 			state.players[state.player],
 			ctx.user.id,
@@ -177,7 +188,7 @@ export const circleGame: Game<CircleGameState> = element({
 				};
 			return { state: { ...state, player: otherMark(state.player) } };
 		}
-		return unsupported();
+		return unsupported(ctx.t);
 	},
 });
 

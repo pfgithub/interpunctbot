@@ -6,9 +6,8 @@ export const circleGameCommand: GameCommand = {
 	name: "circlegame",
 	docs: {
 		path: "/help/fun/circlegame",
-		description:
-			"Start a circle game: take turns removing circles, and whoever takes the last one wins. The board has rows of 1 to 5 circles. On your turn, take circles from one row: the number on a button is how many you take. The text command also answers to circle game.",
-		examples: ["circlegame"],
+		description: (t) => t.games.circleGame.docs.description,
+		examples: (t) => t.games.circleGame.docs.examples,
 	},
 	aliases: ["circle game"],
 };

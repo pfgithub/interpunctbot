@@ -3,7 +3,12 @@
 import { playersLine, resultLine, turnLine } from "../shared/game-over";
 import { boardMessage } from "../shared/board-view";
 import { GAME_KINDS } from "../shared/kinds";
-import { element } from "../../../framework";
+import {
+	element,
+	fixedText,
+	type Catalog,
+	type Text,
+} from "../../../framework";
 import {
 	type Game,
 	GAVE_UP_REASON,
@@ -31,6 +36,7 @@ import {
 	overStage,
 } from "../shared/lobby";
 import { buttonName, pairOf } from "../shared/button-names";
+import { drawn } from "../shared/text";
 
 /** A tile's button: "T,<x>,<y>" on the 3 by 3 grid. */
 const TILE = "T";
@@ -73,8 +79,8 @@ const full = (grid: Grid) => grid.every((l) => l.every((t) => t !== " "));
 const TILE_STYLE = { " ": "secondary", X: "primary", O: "accept" } as const;
 
 export const ticTacToeLobby: Lobby<TicTacToeState> = {
-	title: "Tic Tac Toe",
-	goal: "Get three in a row.",
+	title: (t) => t.games.ticTacToe.title,
+	goal: (t) => t.games.ticTacToe.goal,
 	open: (seat) => ({
 		mode: "joining",
 		...joining(seat),
@@ -99,32 +105,40 @@ export const ticTacToe: Game<TicTacToeState> = element({
 	usageKey: GAME_USAGE_KEY,
 	openedBy: GAME_OPENED_BY,
 	...buttonNameCodec,
-	render(state) {
+	// the game is posted for everyone: in the server's language
+	render(state, ctx) {
+		const t = ctx.guildT;
 		const stage = stageOf(state);
 		// stageView draws both
 		if (state.mode === "joining" || state.mode === "canceled")
-			return stageView(ticTacToeLobby, stage)!;
+			return stageView(t, ticTacToeLobby, stage)!;
 		const playing = state.mode === "playing";
 		const rows = [
 			...state.board.grid.map((row, y) =>
 				row.map((tile, x) =>
-					gameButton(buttonName(TILE, x, y), tile, TILE_STYLE[tile], {
-						// the board stays, but nobody can play on it once it's over
-						...(!playing && { disabled: true }),
-					}),
+					gameButton(
+						buttonName(TILE, x, y),
+						fixedText(tile),
+						TILE_STYLE[tile],
+						{
+							// the board stays, but nobody can play on it once it's over
+							...(!playing && { disabled: true }),
+						},
+					),
 				),
 			),
-			...(playing ? [[giveUpButton()]] : []),
+			...(playing ? [[giveUpButton(t)]] : []),
 		];
 		return boardMessage(
+			t,
 			{
-				title: ticTacToeLobby.title,
-				status: statusLine(state),
-				players: playersLine([
-					{ mark: "X", id: state.players.X },
-					{ mark: "O", id: state.players.O },
+				title: ticTacToeLobby.title(t),
+				status: statusLine(t, state),
+				players: playersLine(t, [
+					{ mark: drawn("X"), id: state.players.X },
+					{ mark: drawn("O"), id: state.players.O },
 				]),
-				hint: "Press an empty square to put your mark there.",
+				hint: t.games.ticTacToe.hint,
 			},
 			stage,
 			rows,
@@ -139,7 +153,7 @@ export const ticTacToe: Game<TicTacToeState> = element({
 			name,
 		});
 		if (shared) return shared;
-		if (state.mode !== "playing") return over();
+		if (state.mode !== "playing") return over(ctx.t);
 		// a player may give up at any time, on their turn or not (anyone else is told
 		// they're not in the game, below)
 		const gaveUpBy = markOf(state.players, ctx.user.id);
@@ -156,6 +170,7 @@ export const ticTacToe: Game<TicTacToeState> = element({
 				},
 			};
 		const notYours = turnOf<TicTacToeState>(
+			ctx.t,
 			[state.players.X, state.players.O],
 			state.players[state.player],
 			ctx.user.id,
@@ -165,7 +180,7 @@ export const ticTacToe: Game<TicTacToeState> = element({
 		if (tile) {
 			const [tx, ty] = tile;
 			const row = state.board.grid[ty];
-			if (row?.[tx] !== " ") return refuse("That square is taken.");
+			if (row?.[tx] !== " ") return refuse(ctx.t.games.ticTacToe.taken);
 			row[tx] = state.player;
 			if (threeInARow(state.board.grid, tx, ty))
 				return {
@@ -185,18 +200,19 @@ export const ticTacToe: Game<TicTacToeState> = element({
 				};
 			return { state: { ...state, player: otherMark(state.player) } };
 		}
-		return unsupported();
+		return unsupported(ctx.t);
 	},
 });
 
 /** The line above the board: whose turn it is, or how the game ended. */
-function statusLine(state: Started): string {
+function statusLine(t: Catalog, state: Started): Text {
 	const { X, O } = state.players;
 	if (state.mode === "playing")
-		return turnLine(state.players[state.player], state.player);
+		return turnLine(t, state.players[state.player], drawn(state.player));
 	// a finished game stored without how it ended
-	if (!state.win) return "This game is over.";
+	if (!state.win) return t.games.shared.over;
 	return resultLine(
+		t,
 		state.win.player === "Tie"
 			? undefined
 			: state.players[state.win.player],

@@ -10,14 +10,16 @@
 import {
 	container,
 	layout,
-	markup,
 	mention,
 	row,
 	slashMention,
 	textBlock,
 	type Button,
+	type Catalog,
 	type Ctx,
 	type Layout,
+	type Localized,
+	type Plain,
 	type Row,
 	type Text,
 } from "../../../framework";
@@ -62,9 +64,9 @@ export function seatOf(j: Joining): Seat {
 /** What the lobby needs to know of a game. */
 export type Lobby<S> = {
 	/** the game's name, as /play lists it */
-	title: string;
+	title: Localized<Plain>;
 	/** one line on how to win */
-	goal: string;
+	goal: Localized<Plain>;
 	/** the lobby has a Rules button (the game answers it) */
 	rules?: true;
 	/** a game you can't play against yourself */
@@ -80,38 +82,43 @@ export type Lobby<S> = {
 const at = (id: string, ping = false) => mention({ user: id, ping });
 
 /** Who can cancel a lobby: the member who opened it, and the member they challenged. */
-export function whoCanCancel(seat: Seat): Text {
+export function whoCanCancel(t: Catalog, seat: Seat): Text {
 	return seat.invited === undefined
-		? markup`Only ${at(seat.host)} can cancel.`
-		: markup`Only ${at(seat.host)} or ${at(seat.invited)} can cancel.`;
+		? t.games.lobby.onlyHostCancels(at(seat.host))
+		: t.games.lobby.onlyEitherCancels(at(seat.host), at(seat.invited));
 }
 
 /** The lobby's message. The member challenged is pinged when it's posted. */
-function lobbyView<S>(l: Lobby<S>, seat: Seat): Layout<string> {
+function lobbyView<S>(t: Catalog, l: Lobby<S>, seat: Seat): Layout<string> {
+	const lt = t.games.lobby;
 	const who =
 		seat.invited === undefined
-			? markup`${at(seat.host)} wants to play. Anyone can join.`
-			: markup`${at(seat.host)} challenges ${at(seat.invited, true)}.`;
+			? lt.wantsToPlay(at(seat.host))
+			: lt.challenges(at(seat.host), at(seat.invited, true));
 	return layout([
 		container({}, [
-			textBlock(markup`### ${l.title}\n${who}\n-# ${l.goal}`),
+			textBlock(lt.view(l.title(t), who, l.goal(t))),
 			row<string>(
-				gameButton("join", "Join", "accept"),
-				gameButton("end", "Cancel", "deny"),
-				...(l.rules ? [rulesButton()] : []),
+				gameButton("join", lt.join, "accept"),
+				gameButton("end", lt.cancel, "deny"),
+				...(l.rules ? [rulesButton(t)] : []),
 			),
 		]),
 	]);
 }
 
 /** A lobby that was closed: by whom, when the state knows. */
-export function canceledView<S>(l: Lobby<S>, by?: string): Layout<string> {
+export function canceledView<S>(
+	t: Catalog,
+	l: Lobby<S>,
+	by?: string,
+): Layout<string> {
 	return layout([
 		container({}, [
 			textBlock(
 				by === undefined
-					? markup`### ${l.title}\nCanceled.`
-					: markup`### ${l.title}\nCanceled by ${at(by)}.`,
+					? t.games.lobby.canceled(l.title(t))
+					: t.games.lobby.canceledBy(l.title(t), at(by)),
 			),
 		]),
 	]);
@@ -134,24 +141,21 @@ async function lobbyPress<S>(
 ): Promise<GameUpdate<S> | undefined> {
 	const { game, lobby: l, state, seat, name } = press;
 	const by = ctx.user.id;
+	const lt = ctx.t.games.lobby;
 	if (name === "end") {
 		if (by !== seat.host && by !== seat.invited)
-			return refuse(whoCanCancel(seat).markdown);
+			return refuse(whoCanCancel(ctx.t, seat));
 		return { state: l.canceled(seat, by) };
 	}
 	if (name !== "join" && name !== "join_anyway") return undefined;
 	if (seat.invited !== undefined && by !== seat.invited)
 		return refuse(
 			by === seat.host
-				? markup`Wait for ${at(seat.invited)} to join.`.markdown
-				: markup`${at(seat.host)} challenged ${at(seat.invited)}, so only they can join.`
-						.markdown,
+				? lt.waitFor(at(seat.invited))
+				: lt.onlyInvitedJoins(at(seat.host), at(seat.invited)),
 		);
 	if (by === seat.host && name !== "join_anyway") {
-		if (l.forTwo)
-			return refuse(
-				`Wait for someone else to join: ${l.title.toLowerCase()} is for two.`,
-			);
+		if (l.forTwo) return refuse(lt.forTwo(l.title(ctx.t)));
 		return await playAgainstYourself(game, state, ctx);
 	}
 	return { state: l.begin(seat.host, by, ctx) };
@@ -169,11 +173,11 @@ export async function playAgainstYourself<S>(
 	const response = await game.create(ctx, state, {
 		visibility: "private",
 		first: () =>
-			gameMessage("You are already in the game.", [
+			gameMessage(ctx.t.games.lobby.alreadyIn, [
 				[
 					gameButton(
 						"join_anyway",
-						"Play against yourself",
+						ctx.t.games.lobby.playAgainstYourself,
 						"secondary",
 					),
 				],
@@ -184,23 +188,22 @@ export async function playAgainstYourself<S>(
 	return { response };
 }
 
-/** Rematch: what a finished game shows until someone presses it. */
+/** Rematch: what a finished game shows until someone presses it (its label: rematchButton). */
 export const REMATCH = {
 	name: "rematch",
-	label: "Rematch",
 	style: "primary",
 } as const;
 
 /** The button a finished game shows until someone presses it. */
-export const rematchButton = (): Button<string> =>
-	gameButton(REMATCH.name, REMATCH.label, REMATCH.style);
+export const rematchButton = (t: Catalog): Button<string> =>
+	gameButton(REMATCH.name, t.games.shared.rematch, REMATCH.style);
 
 /** `rows` with Rematch at the end of the last row (or a row of its own). */
-function withRematch(rows: Row<string>[]): Row<string>[] {
+function withRematch(t: Catalog, rows: Row<string>[]): Row<string>[] {
 	const last = rows.at(-1);
 	if (last && last.length < 5 && last.every((c) => c.type === "button"))
-		return [...rows.slice(0, -1), [...last, rematchButton()]];
-	return [...rows, [rematchButton()]];
+		return [...rows.slice(0, -1), [...last, rematchButton(t)]];
+	return [...rows, [rematchButton(t)]];
 }
 
 /**
@@ -220,7 +223,7 @@ export async function rematch<S>(
 ): Promise<GameUpdate<S>> {
 	const { game, lobby: l, players, pressed } = opts;
 	const by = ctx.user.id;
-	if (!players.includes(by)) return notInGame(players, "start a rematch");
+	if (!players.includes(by)) return notInGame(ctx.t, players, "rematch");
 	const other = players[0] === by ? players[1] : players[0];
 	await game.post(
 		ctx,
@@ -262,22 +265,21 @@ export function overStage<S extends { rematch?: boolean }>(
 }
 
 /** The answer to a press on a finished game. */
-export const over = <S>(): GameUpdate<S> => refuse("This game is over.");
+export const over = <S>(t: Catalog): GameUpdate<S> =>
+	refuse(t.games.shared.over);
 
 /** The answer to a press on a lobby that was canceled. */
-export const canceledGame = <S>(): GameUpdate<S> =>
-	refuse(
-		markup`This game was canceled. To start another, use ${slashMention("play")}.`
-			.markdown,
-	);
+export const canceledGame = <S>(t: Catalog): GameUpdate<S> =>
+	refuse(t.games.lobby.canceledGame(slashMention("play")));
 
 /** The lobby's and a canceled game's message; undefined once the game has started. */
 export function stageView<S>(
+	t: Catalog,
 	l: Lobby<S>,
 	stage: Stage<S>,
 ): Layout<string> | undefined {
-	if (stage.is === "joining") return lobbyView(l, stage.seat);
-	if (stage.is === "canceled") return canceledView(l, stage.by);
+	if (stage.is === "joining") return lobbyView(t, l, stage.seat);
+	if (stage.is === "canceled") return canceledView(t, l, stage.by);
 	return undefined;
 }
 
@@ -305,12 +307,12 @@ export async function stagePress<S>(
 				state,
 				seat: stage.seat,
 				name,
-			})) ?? unsupported()
+			})) ?? unsupported(ctx.t)
 		);
-	if (stage.is === "canceled") return canceledGame();
+	if (stage.is === "canceled") return canceledGame(ctx.t);
 	if (stage.is === "over" && name === REMATCH.name)
 		return stage.rematched
-			? over()
+			? over(ctx.t)
 			: await rematch(ctx, {
 					game,
 					lobby,
@@ -322,43 +324,49 @@ export async function stagePress<S>(
 
 /** `rows`, with Rematch when the game is over and no rematch was posted. */
 export const finishedRows = <S>(
+	t: Catalog,
 	stage: Stage<S>,
 	rows: Row<string>[],
 ): Row<string>[] =>
-	stage.is === "over" && !stage.rematched ? withRematch(rows) : rows;
+	stage.is === "over" && !stage.rematched ? withRematch(t, rows) : rows;
 
 /**
  * The answer to a press by someone who isn't playing: who is, and how to start a game of
- * your own (`what`: what only the players can do).
+ * your own (`what`: what only the players can do, play or start a rematch).
  */
 export function notInGame<S>(
+	t: Catalog,
 	players: readonly string[],
-	what = "play this game",
+	what: "play" | "rematch" = "play",
 ): GameUpdate<S> {
+	const lt = t.games.lobby;
 	const [a, b] = players;
 	const who =
 		a === undefined || b === undefined || a === b
 			? at(a ?? b ?? "")
-			: markup`${at(a)} and ${at(b)}`;
+			: lt.both(at(a), at(b));
+	const play = slashMention("play");
 	return refuse(
-		markup`Only ${who} can ${what}. To start a game of your own, use ${slashMention("play")}.`
-			.markdown,
+		what === "play"
+			? lt.onlyPlayersPlay(who, play)
+			: lt.onlyPlayersRematch(who, play),
 	);
 }
 
 /** The answer to a player's press while it's the other player's turn. */
-const notYourTurn = <S>(turn: string): GameUpdate<S> =>
-	refuse(markup`It's ${at(turn)}'s turn. Wait for them to move.`.markdown);
+const notYourTurn = <S>(t: Catalog, turn: string): GameUpdate<S> =>
+	refuse(t.games.lobby.notYourTurn(at(turn)));
 
 /**
  * Whose turn it is, for every game with turns: the answer for a player whose turn it
  * isn't or someone who isn't playing, undefined for the player to move.
  */
 export function turnOf<S>(
+	t: Catalog,
 	players: readonly string[],
 	turn: string,
 	by: string,
 ): GameUpdate<S> | undefined {
 	if (by === turn) return undefined;
-	return players.includes(by) ? notYourTurn(turn) : notInGame(players);
+	return players.includes(by) ? notYourTurn(t, turn) : notInGame(t, players);
 }

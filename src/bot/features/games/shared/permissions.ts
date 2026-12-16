@@ -7,6 +7,7 @@ import {
 	fail,
 	type BotPerm,
 	type Ctx,
+	type Plain,
 	type Response,
 } from "../../../framework";
 
@@ -17,7 +18,7 @@ import {
 export async function botNeeds(
 	ctx: Ctx,
 	perm: BotPerm,
-	action: string,
+	action: Plain,
 ): Promise<Response | undefined> {
 	if (!ctx.guild) return undefined;
 	const refused = await denial(ctx, { bot: [perm] }, action);

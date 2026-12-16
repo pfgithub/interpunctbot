@@ -3,7 +3,7 @@
 // the other board and firing don't do anything. They keep working as they did.
 
 import { OTHER_KINDS } from "../shared/kinds";
-import { element } from "../../../framework";
+import { element, fixedText, type Catalog } from "../../../framework";
 import { tileAt, drawGrid, createGrid, range, type Grid } from "../shared/grid";
 import {
 	GAME_USAGE_KEY,
@@ -26,6 +26,7 @@ import {
 	shipFits,
 	type Tile,
 } from "./rules";
+import { drawn } from "../shared/text";
 
 export type BattleshipOldBoardState = {
 	your_board: Grid<Tile>;
@@ -52,7 +53,7 @@ function mineFor(state: BattleshipOldBoardState): Mine {
 		...button,
 		press: (ctx) =>
 			state.initiator !== ctx.user.id
-				? refuse("This isn't your game.")
+				? refuse(ctx.t.games.battleship.notYourGame)
 				: press(),
 	});
 }
@@ -80,7 +81,7 @@ function tileEmoji(
 }
 
 /** The board shown, with its letter and number edges and the crosshair. */
-function drawBoard(state: BattleshipOldBoardState): string {
+function drawBoard(state: BattleshipOldBoardState) {
 	const grid = createGrid(11, 11, (x, y) => {
 		if (x === 0 && y === 0) return "corner";
 		if (y === 0) return "letter";
@@ -88,24 +89,24 @@ function drawBoard(state: BattleshipOldBoardState): string {
 		return tileAt(state[state.who], x - 1, y - 1)!;
 	});
 	const { crosshair } = state;
-	return (
+	return drawn(
 		".\n" +
-		drawGrid(grid, (tile, x, y) => {
-			if (typeof tile === "string") {
-				if (tile === "corner") return "🟦";
-				if (x - 1 === crosshair.x) return "🟦";
-				if (y - 1 === crosshair.y) return "🟦";
-				if (tile === "letter")
-					return String.fromCodePoint(0x1f1e6 + x - 1) + "​";
-				return (+y % 10) + "️⃣";
-			}
-			return tileEmoji(
-				state,
-				tile,
-				x - 1 === crosshair.x,
-				y - 1 === crosshair.y,
-			);
-		})
+			drawGrid(grid, (tile, x, y) => {
+				if (typeof tile === "string") {
+					if (tile === "corner") return "🟦";
+					if (x - 1 === crosshair.x) return "🟦";
+					if (y - 1 === crosshair.y) return "🟦";
+					if (tile === "letter")
+						return String.fromCodePoint(0x1f1e6 + x - 1) + "​";
+					return (+y % 10) + "️⃣";
+				}
+				return tileEmoji(
+					state,
+					tile,
+					x - 1 === crosshair.x,
+					y - 1 === crosshair.y,
+				);
+			}),
 	);
 }
 
@@ -121,6 +122,7 @@ function oldShipStyle(
 
 /** The buttons while placing a ship: back, the fleet, and the directions. */
 function placingRows(
+	t: Catalog,
 	state: BattleshipOldBoardState,
 	placing: { ship: number },
 	mine: Mine,
@@ -128,15 +130,24 @@ function placingRows(
 	const { crosshair } = state;
 	return [
 		[
-			mine({ label: "< Back", style: "secondary", name: "START" }, () => {
-				state.placing_ship = undefined;
-				return { state };
-			}),
+			mine(
+				{
+					label: t.games.battleship.back,
+					style: "secondary",
+					name: "START",
+				},
+				() => {
+					state.placing_ship = undefined;
+					return { state };
+				},
+			),
 		],
 		FLEET.map((ship) =>
 			mine(
 				{
-					label: SHIPS[ship].color.repeat(SHIPS[ship].length),
+					label: fixedText(
+						SHIPS[ship].color.repeat(SHIPS[ship].length),
+					),
 					style: oldShipStyle(ship, placing.ship, state.ships),
 					name: "SHIP," + ship,
 					disabled: placing.ship === ship,
@@ -150,7 +161,7 @@ function placingRows(
 		DIRECTIONS.map(([dx, dy, label]) =>
 			mine(
 				{
-					label: label,
+					label: fixedText(label),
 					style: placing.ship ? "primary" : "secondary",
 					name: "PUT" + dx + "," + dy,
 					disabled:
@@ -187,6 +198,7 @@ function placingRows(
 
 /** On your board: place a ship, and start once every ship is placed. */
 function yourBoardButtons(
+	t: Catalog,
 	state: BattleshipOldBoardState,
 	notAimed: boolean,
 	mine: Mine,
@@ -194,7 +206,7 @@ function yourBoardButtons(
 	return [
 		mine(
 			{
-				label: "Place Ship",
+				label: t.games.battleship.placeShip,
 				style: state.ships.every((s) => !s) ? "secondary" : "primary",
 				name: "SHIPS",
 				disabled: notAimed,
@@ -206,7 +218,7 @@ function yourBoardButtons(
 		),
 		mine(
 			{
-				label: "Ready",
+				label: t.games.battleship.readyButton,
 				style: "accept",
 				name: "START",
 				disabled: !state.ships.every((s) => !s),
@@ -218,13 +230,19 @@ function yourBoardButtons(
 
 /** On their board: fire at the crosshair. */
 function fireButton(
+	t: Catalog,
 	state: BattleshipOldBoardState,
 	notAimed: boolean,
 	mine: Mine,
 ): Button {
 	const { crosshair } = state;
 	return mine(
-		{ label: "Fire!", style: "deny", name: "FIRE", disabled: notAimed },
+		{
+			label: t.games.battleship.fire,
+			style: "deny",
+			name: "FIRE",
+			disabled: notAimed,
+		},
 		() => {
 			const { x, y } = crosshair;
 			// a press from an older render, with nothing aimed at now: the
@@ -238,15 +256,21 @@ function fireButton(
 }
 
 /** The buttons while aiming: switch boards, the board's action, and the crosshair. */
-function aimingRows(state: BattleshipOldBoardState, mine: Mine): Button[][] {
+function aimingRows(
+	t: Catalog,
+	state: BattleshipOldBoardState,
+	mine: Mine,
+): Button[][] {
 	const { crosshair } = state;
 	const axis = (mode: "x" | "y", n: number) =>
 		mine(
 			{
-				label:
+				// a column's letter or a row's number, as the board's edges show them
+				label: fixedText(
 					mode === "x"
 						? String.fromCodePoint(0x41 + n)
 						: String((n + 1) % 10),
+				),
 				style: crosshair[mode] === n ? "primary" : "secondary",
 				name: "NUM," + mode + "," + n,
 			},
@@ -261,9 +285,9 @@ function aimingRows(state: BattleshipOldBoardState, mine: Mine): Button[][] {
 			mine(
 				{
 					label:
-						"Go to " +
-						(state.who === "your_board" ? "their" : "your") +
-						" board",
+						state.who === "your_board"
+							? t.games.battleship.goToTheirs
+							: t.games.battleship.goToYours,
 					style: "secondary",
 					name: "GOTO",
 				},
@@ -277,8 +301,8 @@ function aimingRows(state: BattleshipOldBoardState, mine: Mine): Button[][] {
 				},
 			),
 			...(state.who === "your_board"
-				? yourBoardButtons(state, notAimed, mine)
-				: [fireButton(state, notAimed, mine)]),
+				? yourBoardButtons(t, state, notAimed, mine)
+				: [fireButton(t, state, notAimed, mine)]),
 		],
 		range(0, 4, (n) => axis("x", n)),
 		range(5, 9, (n) => axis("x", n)),
@@ -289,12 +313,13 @@ function aimingRows(state: BattleshipOldBoardState, mine: Mine): Button[][] {
 
 function build(
 	state: BattleshipOldBoardState,
+	t: Catalog,
 ): DeclarativeBoard<BattleshipOldBoardState> {
 	const mine = mineFor(state);
 	const content = drawBoard(state);
 	const placing = state.placing_ship;
-	if (placing) return { content, rows: placingRows(state, placing, mine) };
-	return { content, rows: aimingRows(state, mine) };
+	if (placing) return { content, rows: placingRows(t, state, placing, mine) };
+	return { content, rows: aimingRows(t, state, mine) };
 }
 
 export const battleshipOldBoard: Game<BattleshipOldBoardState> = element({

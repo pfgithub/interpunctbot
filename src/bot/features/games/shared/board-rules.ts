@@ -3,7 +3,10 @@
 
 export type Player = { id: string };
 
-/** A board game's status: whose turn it is, or the winner (none: a tie) and why. */
+/**
+ * A board game's status: whose turn it is, or the winner (none: a tie) and why (a reason
+ * as stored, which the result line says in words: shared/game-over.ts).
+ */
 export type Status =
 	{ turn: string } | { winner: string | undefined; reason?: string };
 
@@ -19,7 +22,7 @@ export type Move<State> = {
 export type BoardRules<State> = {
 	setup: (players: Player[]) => State;
 	moves: (state: State) => Move<State>[];
-	/** the board, drawn as text */
+	/** the board, drawn in emoji (no words) */
 	render: (state: Readonly<State>) => string;
 	/** whose turn it is (a player's id), or how the game ended */
 	status: (state: Readonly<State>) => Status;

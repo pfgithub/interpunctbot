@@ -1,6 +1,13 @@
 // The games' buttons, drawn as the games always drew them.
 
-import { button, emoji, type Button } from "../../../framework";
+import {
+	button,
+	emoji,
+	fixedText,
+	type Button,
+	type Catalog,
+	type PlainLike,
+} from "../../../framework";
 
 /** A game button's colour: the framework's styles under the games' own names. */
 export type ButtonStyle = "primary" | "secondary" | "accept" | "deny";
@@ -12,17 +19,17 @@ const STYLES = {
 } as const;
 
 /**
- * A button as the games draw it: the label trimmed, an empty one a zero-width space
+ * A button as the games draw it: a blank label is a zero-width space
  * (Discord needs a label or an emoji); `disabled` is sent only when given.
  */
 export function gameButton(
 	name: string,
-	label: string,
+	label: PlainLike,
 	style: ButtonStyle,
 	opts: { disabled?: boolean; emoji?: string } = {},
 ): Button<string> {
 	return button<string>({
-		label: label.trim() || "​",
+		label: label.trim() ? label : fixedText("​"),
 		style: STYLES[style],
 		on: name,
 		...opts,
@@ -33,8 +40,11 @@ export function gameButton(
 export const rulesEmoji = () => emoji("rules");
 
 /** The games' Rules button (pressing it is the game's `rules` button). */
-export const rulesButton = () =>
-	gameButton("rules", "Rules", "secondary", { emoji: rulesEmoji() });
+export const rulesButton = (t: Catalog) =>
+	gameButton("rules", t.games.shared.rules, "secondary", {
+		emoji: rulesEmoji(),
+	});
 
 /** The games' Give Up button (pressing it is the game's `give_up` button). */
-export const giveUpButton = () => gameButton("give_up", "Give Up", "deny");
+export const giveUpButton = (t: Catalog) =>
+	gameButton("give_up", t.games.shared.giveUp, "deny");

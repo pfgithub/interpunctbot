@@ -167,18 +167,14 @@ function displayBoard(state: PaperSoccer): string {
 	return lines.join("\n");
 }
 
-/** Whose turn it is, or who won and why: the player whose turn it is when it ends. */
+/**
+ * Whose turn it is, or who won and why: the player whose turn it is when it ends, and the
+ * reason as stored (the result line says it in words, shared/game-over.ts).
+ */
 function status(state: PaperSoccer): Status {
 	const player = state.players[state.turn]!.id; // turn is 0 or 1, of two players
 	if (!state.over) return { turn: player };
-	const loser = state.players.find((p) => p.id !== player)?.id;
-	const reason =
-		state.over.reason === "Got in goal"
-			? "Scored a goal"
-			: state.over.reason === "Other player got trapped" && loser
-				? `<@${loser}> got the ball stuck`
-				: state.over.reason;
-	return { winner: player, reason };
+	return { winner: player, reason: state.over.reason };
 }
 
 function initBoard(): Pitch {

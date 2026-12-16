@@ -11,13 +11,15 @@ import {
 	container,
 	fail,
 	layout,
-	raw,
 	reply,
 	row,
 	textBlock,
+	type Catalog,
 	type Element,
 	type Layout,
 	type Row,
+	type Text,
+	type TextLike,
 	type Update,
 } from "../../../framework";
 
@@ -51,34 +53,34 @@ export const GAVE_UP_REASON = "Other player gave up";
  * back into a plain message when the game starts on it.
  */
 export function gameMessage(
-	content: string,
+	content: TextLike,
 	rows: Row<string>[],
 ): Layout<string> {
 	return layout([
 		container({}, [
-			textBlock(raw(content)),
+			textBlock(content),
 			...rows.filter((r) => r.length).map((r) => row(...r)),
 		]),
 	]);
 }
 
 /** An error only the presser sees (`<:error:…> text`); the game stays as it is. */
-export function refuse<S>(text: string): GameUpdate<S> {
-	return { response: fail(raw(text)) };
+export function refuse<S>(text: TextLike): GameUpdate<S> {
+	return { response: fail(text) };
 }
 
 /** The answer to a button this state of the game doesn't have. */
-export const unsupported = <S>(): GameUpdate<S> =>
-	refuse("This button doesn't do anything in this game.");
+export const unsupported = <S>(t: Catalog): GameUpdate<S> =>
+	refuse(t.games.shared.unsupported);
 
 /** A message only the presser sees; the game stays as it is. */
 export function answerPrivately<S>(
-	content: string,
+	content: Text,
 	rows: Row<never>[] = [],
 ): GameUpdate<S> {
 	return {
 		response: reply(
-			{ text: raw(content), embeds: [], rows },
+			{ text: content, embeds: [], rows },
 			{ visibility: "private" },
 		),
 	};
