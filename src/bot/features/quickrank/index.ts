@@ -13,15 +13,17 @@ import { quickrankSetup } from "./storage";
 import { rankButton, rankPicker } from "./ticket-ranking";
 
 /** The quickrank feature, with its own reaction rankings in progress for this bot process. */
-export const quickrank = (): Feature => ({
-	name: "quickrank",
-	settingsArea: quickrankArea,
-	// the setup commands /quickrank replaces say where they went (text only)
-	commands: [rankCommand, quickrankCommand, ...removedCommands],
-	routes: [rankButton, rankPicker],
-	elements: [quickrankPanel, givePanel],
-	messageActions: [giveAction],
-	docsPages,
-	events: { reactionAdd: createRankReactions() },
-	setupCounts: [quickrankSetup],
-});
+export function quickrank(): Feature {
+	return {
+		name: "quickrank",
+		settingsArea: quickrankArea,
+		// the setup commands /quickrank replaces say where they went (text only)
+		commands: [rankCommand, quickrankCommand, ...removedCommands],
+		routes: [rankButton, rankPicker],
+		elements: [quickrankPanel, givePanel],
+		messageActions: [giveAction],
+		docsPages,
+		events: { reactionAdd: createRankReactions() },
+		setupCounts: [quickrankSetup],
+	};
+}

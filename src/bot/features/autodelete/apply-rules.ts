@@ -1,5 +1,5 @@
 // Applying the autodelete and autopublish rules to new messages. It runs in a background
-// message hook (index.ts applyingRules), beside the other hooks and the command, so a slow
+// message hook (index.ts autodelete()), beside the other hooks and the command, so a slow
 // or failing rule never holds up commands; the running bot hands it its timed events and
 // REST calls.
 

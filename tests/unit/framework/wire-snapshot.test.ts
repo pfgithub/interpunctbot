@@ -26,7 +26,7 @@ import type { TextMessage } from "../../../src/bot/framework/text";
 import { wireView } from "../../../src/bot/framework/view";
 import { fakeDocs, fakeGuildState, testCtx } from "../test-ctx";
 import { frameworkTest } from "../../fixtures/features/fwtest";
-import { autodelete } from "../../../src/bot/features/autodelete";
+import { autodeleteCommands } from "../../../src/bot/features/autodelete";
 import { guildPayload, role } from "./guild-payload";
 import { memoryElements } from "./memory-db";
 import { asChannelId, asGuildId, asMessageId, asUserId } from "../ids";
@@ -102,7 +102,7 @@ async function setup() {
 				`${dg} (${slash ? "slash" : "text"}, ${prefix})`,
 		}),
 	});
-	const fw = new Framework([autodelete, frameworkTest], runtime);
+	const fw = new Framework([autodeleteCommands, frameworkTest], runtime);
 	const responder = () => ({
 		sendRaw: async (v: d.APIInteractionResponse) => {
 			log.push({ respond: v });

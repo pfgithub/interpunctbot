@@ -29,40 +29,42 @@ import { reminder, remindme } from "./remindme";
  * `readyTime`: when the bot became ready, for the uptime `ip!stats` shows; `processStats`:
  * the bot processes' counts it shows.
  */
-export const fun = ({
+export function fun({
 	readyTime,
 	processStats,
 }: {
 	readyTime: ReadyTime;
 	processStats: ProcessStats;
-}): Feature => ({
-	name: "fun",
-	commands: [
-		ping,
-		pong,
-		needle,
-		bubblewrap,
-		award,
-		botdev,
-		notdev,
-		load,
-		time,
-		color,
-		nowPlaying,
-		acceptAll,
-		tiny,
-		small,
-		vdb,
-		inspirobot,
-		cube,
-		snek,
-		remindme,
-		members,
-		userinfo,
-		statsCommand(readyTime, processStats),
-		minesweeper,
-		evalCommand,
-	],
-	timedEvents: [reminder],
-	docsPages,
-});
+}): Feature {
+	return {
+		name: "fun",
+		commands: [
+			ping,
+			pong,
+			needle,
+			bubblewrap,
+			award,
+			botdev,
+			notdev,
+			load,
+			time,
+			color,
+			nowPlaying,
+			acceptAll,
+			tiny,
+			small,
+			vdb,
+			inspirobot,
+			cube,
+			snek,
+			remindme,
+			members,
+			userinfo,
+			statsCommand(readyTime, processStats),
+			minesweeper,
+			evalCommand,
+		],
+		timedEvents: [reminder],
+		docsPages,
+	};
+}

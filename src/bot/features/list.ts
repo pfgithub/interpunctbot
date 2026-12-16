@@ -4,13 +4,13 @@
 import type { Bot } from "../app";
 import type { Feature } from "../framework";
 import { autoban } from "./autoban";
-import { applyingRules } from "./autodelete";
+import { autodelete } from "./autodelete";
 import { channels } from "./channels";
 import { customCommands } from "./custom-commands";
 import { debug } from "./debug";
 import { emoji } from "./emoji";
 import { fun } from "./fun";
-import { pictureTests } from "./pictest";
+import { pictest } from "./pictest";
 import { games } from "./games";
 import { msgtools } from "./msgtools";
 import { panels } from "./panels";
@@ -42,7 +42,7 @@ export function featureList({
 	"core" | "rest" | "readyTime" | "processStats" | "timedEvents" | "usage"
 >): Feature[] {
 	return [
-		applyingRules({ rest, timedEvents, usage }),
+		autodelete({ rest, timedEvents, usage }),
 		debug,
 		emoji,
 		help,
@@ -67,6 +67,6 @@ export function featureList({
 		msgtools,
 		quickrank(),
 		// picture tests for a testing bot (owners only), never for users
-		...(env.pictureTests ? [pictureTests(core, rest)] : []),
+		...(env.pictureTests ? [pictest({ core, rest })] : []),
 	];
 }

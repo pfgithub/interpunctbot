@@ -17,7 +17,7 @@ import { runCustomCommand } from "./run";
 import { customCommandsSetup } from "./storage";
 
 export const customCommands: Feature = {
-	name: "customCommands",
+	name: "custom-commands",
 	settingsArea: repliesArea,
 	// /command is the panel; the other commands are text only
 	commands: [savedRepliesCommand, ...removedCommands, ...commands],

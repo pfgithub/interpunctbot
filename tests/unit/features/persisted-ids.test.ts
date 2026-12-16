@@ -1,0 +1,45 @@
+// The ids each feature's components and timers are stored under, in one table: element
+// kinds and route prefixes are in the custom_ids of messages already posted, and timed-event
+// kinds in stored rows, so a renamed one breaks what is out there. Rename one only with an
+// alias that still reads the old id; a new one is added here.
+
+import { expect, it } from "vitest";
+import type { Bot } from "../../../src/bot/app";
+import { featureList } from "../../../src/bot/features/list";
+
+it("element kinds, route prefixes and timed-event kinds, by feature", () => {
+	const features = featureList({} as Bot);
+	const table = Object.fromEntries(
+		features.map((f) => [
+			f.name,
+			[
+				...(f.elements ?? []).map((e) => `element ${e.kind}`),
+				...(f.routes ?? []).map((r) => `route ${r.prefix}`),
+				...(f.timedEvents ?? []).map((e) => `timer ${e.kind}`),
+			].join(", "),
+		]),
+	);
+	expect(table).toMatchInlineSnapshot(`
+		{
+		  "autoban": "element AUTOBAN",
+		  "autodelete": "element AUTODELETE",
+		  "channels": "route PURGE",
+		  "custom-commands": "element CUSTOMCMDS, route SAVEREPLY, route ANSWERREPLY",
+		  "debug": "route boo_btn, route boo_pick, route TESTSAFEMODE",
+		  "emoji": "",
+		  "fun": "timer send_pm",
+		  "games": "element TTT, element CG, element PS2, element CALC, element UTTT, element C4, element CHK, element ITTT, element BTTL, element BSG, element BSB, element GOI, element RPS, element PLAY, route GAME, route fancylib",
+		  "help": "element HELP",
+		  "logging": "",
+		  "msgtools": "route SENDMSG, route EDITMSG",
+		  "panels": "element PANEL_BUILD, route GRANTROLE, route ERROR_PERMS, route UNSUPPORTED, route CONFIRM, route NONE",
+		  "pinbottom": "element PINBOTTOM",
+		  "quickrank": "element QUICKRANK, element QUICKRANK_GIVE, route QUICKRANK_TICKET, route QUICKRANK_PICK",
+		  "settings": "element SETTINGS, element SETTINGSGEN, route SETTINGS_AREA",
+		  "speedrun": "",
+		  "styles": "element STYLESPANEL, element STYLESERRORS, route STYLES",
+		  "tickets": "element TICKET_DISABLE, element TICKETS, route CREATETICKET, route TICKET_CLOSE, route TICKET_CLAIM, route TICKET_REOPEN, timer ticket_autoclose, timer ticket_autoclose_warn, timer ticket_delete",
+		  "welcome": "element MEMBERMSGS, route MEMBERMSGEDIT",
+		}
+	`);
+});

@@ -25,7 +25,13 @@ import { uploadTest } from "./upload";
 import { createWatches } from "./watch";
 
 /** The picture tests, on the bot's own REST client and gateway events. */
-export function pictureTests(core: Core, rest: DiscordRest): Feature {
+export function pictest({
+	core,
+	rest,
+}: {
+	core: Core;
+	rest: DiscordRest;
+}): Feature {
 	const watches = createWatches(core, rest);
 	const link = linkCommand(rest, watches);
 	const refresh = refreshCommand(rest);
