@@ -46,7 +46,8 @@ Have the second account watch for actual notifications, not just the text.
       (clean error, no crash).
 - [ ] Ticket open: the channel is created in the category with the right overwrites (the creator and
       staff can see it, `@everyone` can't). Close → the channel is deleted; with a transcripts channel chosen in `/ticket`, messages and attachments were copied there.
-- [ ] `ip!purge 50`; autodelete rules (prefix, user, role, channel) delete what they should.
+- [ ] `ip!purge 50`, and Apps → interpunct → **Delete from here down** on a message with
+      messages older than two weeks below it (the count goes up while it works); autodelete rules (prefix, user, role, channel) delete what they should.
 - [ ] Autodelete with a role rule, then post through a **webhook** in that channel (a webhook message
       has no member).
 - [ ] Autopublish in an announcement channel (crosspost).
@@ -62,15 +63,15 @@ Have the second account watch for actual notifications, not just the text.
 
 - [ ] `ip!speedrun` commands (speedrun.com), `ip!trivia` (opentdb), a pastebin quote list
       (`ip!lists add …`, then use it), `ip!inspirobot`.
-- [ ] `ip!sendmsg`: press **Write**, fill the modal (several parts for a long message), submit:
-      the message is sent in the channel, split into several if over 2000 characters.
-- [ ] `ip!editmsg <link>`: press **Edit**, the modal shows the message's text, submit edits it.
-      `ip!viewmsgsource <link>` replies with `source.md`.
+- [ ] `/send`: choose two channels, write a message, submit: it is posted in both.
+- [ ] On one of the bot's messages, Apps → interpunct → **Edit**: the modal shows the message's
+      text, submit edits it. **View source** on a long message replies with `source.md`.
 
 ## 7. Members intent features
 
 - [ ] Welcome / goodbye with the second account joining/leaving.
-- [ ] Autoban: set a word, join with an account whose name contains it → banned.
+- [ ] Autoban: set a word and a channel, join with an account whose name contains it → banned,
+      and the channel says so; **Unban** there lets the account join again.
 - [ ] `ip!members @role`.
 
 ## 8. Timing (server location)

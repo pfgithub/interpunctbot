@@ -21,12 +21,12 @@ it("element kinds, route prefixes and timed-event kinds, by feature", () => {
 	);
 	expect(table).toMatchInlineSnapshot(`
 		{
-		  "autoban": "element AUTOBAN",
+		  "autoban": "element AUTOBAN, route AUTOBAN_UNBAN",
 		  "autodelete": "element AUTODELETE",
-		  "channels": "route PURGE",
+		  "channels": "route PURGE, route SLOWMODE",
 		  "custom-commands": "element CUSTOMCMDS, route SAVEREPLY, route ANSWERREPLY",
 		  "debug": "route boo_btn, route boo_pick, route TESTSAFEMODE",
-		  "emoji": "",
+		  "emoji": "element EMOJI",
 		  "fun": "timer send_pm",
 		  "games": "element TTT, element CG, element PS2, element CALC, element UTTT, element C4, element CHK, element ITTT, element BTTL, element BSG, element BSB, element GOI, element RPS, element PLAY, route GAME, route fancylib",
 		  "help": "element HELP",

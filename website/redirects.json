@@ -156,5 +156,13 @@
 	"/errors/quickrank/name/comma-not-allowed": "/errors/quickrank/",
 	"/errors/quickrank/name-already-used": "/errors/quickrank/",
 	"/errors/quickrank/emoji-already-used": "/errors/quickrank/",
-	"/arg/role/multiple-found-fuzzy": "/arg/role/multiple-found/"
+	"/arg/role/multiple-found-fuzzy": "/arg/role/multiple-found/",
+	"/help/channels/slowmode/set": "/help/channels/slowmode/",
+	"/help/sendmsg": "/help/channels/send/",
+	"/help/editmsg": "/help/channels/",
+	"/help/updatemsg": "/help/channels/",
+	"/help/viewmsgsource": "/help/channels/",
+	"/help/emoji/inspect": "/help/emoji/emoji/",
+	"/help/emoji/restrict": "/help/emoji/emoji/",
+	"/help/emoji/unrestrict": "/help/emoji/emoji/"
 }

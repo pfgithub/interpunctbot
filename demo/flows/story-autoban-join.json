@@ -1,0 +1,95 @@
+{
+	"name": "Story: hear about autoban's bans, and undo a wrong one",
+	"description": "Autoban bans accounts that join with \"nitro\" in their name. A spam account joins and is banned; then a real member, Nitro Sam, joins and is banned too. Before, autoban bans without a word: nobody knows until Sam asks a friend why they can't join, and the ban is undone in Server Settings → Bans. After, the /autoban panel has a channel where the bot says who it banned and why, with Unban on each.",
+	"world": {
+		"guild": "Gaming",
+		"roles": [
+			{
+				"name": "Admin",
+				"permissions": ["Administrator"]
+			}
+		],
+		"botRoleOnTop": true,
+		"channels": [
+			{
+				"name": "general"
+			},
+			{
+				"name": "mods"
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "admin",
+				"roles": ["Admin"]
+			}
+		],
+		"setup": [
+			{
+				"before": {
+					"as": "admin",
+					"in": "mods",
+					"send": "ip!autoban add\nnitro"
+				},
+				"after": [
+					{
+						"as": "admin",
+						"in": "mods",
+						"slash": "autoban"
+					},
+					{
+						"click": "Add words"
+					},
+					{
+						"submit": { "Words, one per line": "nitro" }
+					}
+				]
+			}
+		]
+	},
+	"steps": [
+		{
+			"note": "Hear about each ban in #mods.",
+			"before": {
+				"nothing": "There's no such setting: autoban bans without a word."
+			},
+			"after": [
+				{
+					"as": "admin",
+					"in": "mods",
+					"slash": "autoban",
+					"note": "The words, and where the bot says who it banned: nowhere yet."
+				},
+				{
+					"select": ["mods"],
+					"placeholder": "Channel where I say who I banned"
+				}
+			]
+		},
+		{
+			"note": "A spam account joins, and is banned.",
+			"join": "free nitro giveaway"
+		},
+		{
+			"note": "A real member with \"nitro\" in their name joins, and is banned too.",
+			"join": "Nitro Sam"
+		},
+		{
+			"note": "Let Sam in.",
+			"before": {
+				"nothing": "Nobody knows until Sam asks a friend why they can't join. Then a moderator finds Sam in Server Settings → Bans and revokes the ban."
+			},
+			"after": {
+				"as": "admin",
+				"in": "mods",
+				"click": "Unban",
+				"on": { "contains": "Nitro Sam" },
+				"note": "On what the bot said in #mods."
+			}
+		}
+	]
+}
