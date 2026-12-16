@@ -1,4 +1,4 @@
-// The bot's own emojis. Their pictures are in config/emojis/images (name.png, or name.gif
+// The bot's own emojis. Their pictures are in assets/emojis (name.png, or name.gif
 // for an animated one), and the bot keeps its application's emojis (Discord's
 // application emojis) the same as that folder, the way it syncs its slash commands: the
 // first bot process uploads the new pictures and removes the emojis that are no longer
@@ -19,7 +19,7 @@ import { sleep } from "../../lib/sleep";
 
 const log = logger("app emojis");
 
-const DIR = "config/emojis/images";
+const DIR = "assets/emojis";
 
 /** name → animated, from the pictures in the repo; read on first use */
 let pictureList: Map<string, boolean> | undefined;
@@ -42,7 +42,7 @@ function animated(name: string): boolean {
 	return a;
 }
 
-/** Whether config/emojis/images has this emoji. */
+/** Whether assets/emojis has this emoji. */
 export function hasEmoji(name: string): boolean {
 	return pictures().has(name);
 }

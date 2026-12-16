@@ -240,7 +240,7 @@ async function writeAssets(outDir: string, docs: DocsRegistry): Promise<void> {
 		),
 	);
 	await fs.cp(
-		appPath("config/emojis/images"),
+		appPath("assets/emojis"),
 		path.join(outDir, "public", "emojis"),
 		{
 			recursive: true,

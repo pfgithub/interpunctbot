@@ -2,7 +2,7 @@
 node_modules
 package-lock.json
 website/package-lock.json
-src/bot/features/games/words.txt
+src/bot/features/games/random-word/words.txt
 coverage
 result
 result-*

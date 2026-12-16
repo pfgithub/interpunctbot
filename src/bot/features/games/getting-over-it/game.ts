@@ -124,7 +124,7 @@ const goiData = (): GoiData =>
 	(loaded ??= parseGoiData(
 		JSON.parse(
 			fs.readFileSync(
-				appPath("src/bot/features/games/goi.json"),
+				appPath("src/bot/features/games/getting-over-it/goi.json"),
 				"utf-8",
 			),
 		),

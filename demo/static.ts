@@ -61,11 +61,11 @@ function serveFont(url: string, res: http.ServerResponse): boolean {
 	return true;
 }
 
-/** The bot's own emojis (config/emojis/images), which it sends with id 0 in the demo. */
+/** The bot's own emojis (assets/emojis), which it sends with id 0 in the demo. */
 function serveEmoji(url: string, res: http.ServerResponse): boolean {
 	const name = /^\/emojis\/(\w+\.(?:png|gif))$/.exec(url)?.[1];
 	if (!name) return false;
-	const file = path.join(DEMO, "..", "config", "emojis", "images", name);
+	const file = path.join(DEMO, "..", "assets", "emojis", name);
 	if (!fs.existsSync(file)) {
 		res.writeHead(404).end();
 		return true;
