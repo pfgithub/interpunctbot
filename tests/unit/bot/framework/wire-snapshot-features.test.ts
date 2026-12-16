@@ -4,24 +4,26 @@
 // wire-snapshot.test.ts does for autodelete and the test feature.
 
 import { compactJson } from "../../../harness/wire";
-import { fakeRuntime } from "../../helpers/framework-harness";
 import * as d from "discord-api-types/v10";
 import { describe, expect, it, vi } from "vitest";
-import { Framework } from "../../../../src/bot/framework/framework";
 import { wireMessage } from "../../../../src/bot/framework/message";
-import type { TextMessage } from "../../../../src/bot/framework/text";
-import { fakeDocs, fakeGuildState, testCtx } from "../../helpers/test-ctx";
-import { guildPayload, role } from "../../helpers/guild-payload";
-import { memoryElements } from "../../helpers/memory-db";
 import { settings } from "../../../../src/bot/features/settings";
 import { autoban } from "../../../../src/bot/features/autoban";
 import { tickets } from "../../../../src/bot/features/tickets";
+import { asChannelId, asMessageId } from "../../helpers/ids";
 import {
-	asChannelId,
-	asGuildId,
-	asMessageId,
-	asUserId,
-} from "../../helpers/ids";
+	press,
+	slashCommand as slashCommandFrom,
+} from "../../helpers/interactions";
+import {
+	MEMBER,
+	OTHER,
+	OWNER,
+	ROLE,
+	slashValue,
+	textValue,
+	wireHarness,
+} from "../../helpers/wire-harness";
 
 // the guild's row, in memory: what the three features read and write through GuildRow
 const rows = new Map<string, Map<string, unknown>>();
@@ -65,179 +67,47 @@ vi.mock("../../../../src/db/guild-row", async (actual) => ({
 	},
 }));
 
-const GUILD = "10";
-const OWNER = "30";
-const MEMBER = "31";
-const CHANNEL = "20";
-const OTHER = "21";
 const CATEGORY = "22";
-const ROLE = "40";
 
 async function setup() {
-	const log: unknown[] = [];
-	const guilds = fakeGuildState("100", [
-		guildPayload({
-			id: GUILD,
-			ownerId: OWNER,
-			roles: [
-				role(GUILD, "@everyone", 0, 0n),
-				role(ROLE, "Helpers", 1, 0n),
-				role("41", "Bot", 2, d.PermissionFlagsBits.Administrator),
-			],
-			botRoles: ["41"],
-			channels: [
-				{ id: CHANNEL, name: "general" },
-				{ id: OTHER, name: "other" },
-				{ id: CATEGORY, name: "Tickets", type: 4 },
-			],
-		}),
-	]);
-	const ctx = testCtx({ elements: await memoryElements(), guilds });
-	const runtime = fakeRuntime(ctx, {
-		guilds,
-		discord: {
-			async send(channelId, msg) {
-				log.push({ send: channelId, body: wireMessage(msg as never) });
-				return { id: asMessageId("999") };
-			},
-			async react(channelId, messageId, emoji) {
-				log.push({ react: [channelId, messageId, emoji] });
-			},
-			async createChannel(guildId, channel) {
-				log.push({ createChannel: [guildId, channel] });
-				return { id: asChannelId("998") };
-			},
-		},
-		docs: fakeDocs({
-			page: (path) => ({
-				title: path,
-				usage: "usage of " + path,
-				description: "D",
-			}),
-			toDiscord: (dg, { slash, prefix }) =>
-				`${dg} (${slash ? "slash" : "text"}, ${prefix})`,
-		}),
-		schedule: async (...a) => {
-			log.push({ schedule: a });
-		},
-	});
-	const fw = new Framework([settings, autoban, tickets], runtime);
-	const responder = () => ({
-		sendRaw: async (v: d.APIInteractionResponse) => {
-			log.push({ respond: v });
-		},
-		startAutoDefer: () => {},
-		finish: async () => {},
-	});
-	const interact = async (label: string, i: object) => {
-		log.push(label);
-		await fw.handleInteraction(i as d.APIInteraction, responder());
-	};
-	const text = async (
-		label: string,
-		name: string,
-		argText: string,
-		opts: { user?: string; alert?: boolean } = {},
-	) => {
-		log.push(label);
-		const msg: TextMessage = {
-			id: asMessageId("50"),
-			channelId: asChannelId(CHANNEL),
-			guildId: asGuildId(GUILD),
-			authorId: asUserId(opts.user ?? OWNER),
-			roles: [],
-			shouldAlert: () => opts.alert ?? false,
-		};
-		await fw.runText(fw.textCommand(name)!, argText, msg, "ip!");
-	};
-	return { fw, log, interact, text };
-}
-
-const base = (user = OWNER) => ({
-	id: "1",
-	application_id: "2",
-	token: "t",
-	version: 1,
-	guild_id: GUILD,
-	channel: { id: CHANNEL, type: 0 },
-	member: {
-		user: { id: user, username: "u" + user },
-		roles: [],
-		permissions: "0",
-	},
-});
-
-function slashValue(kind: string): {
-	option: { type: number; value: string | boolean };
-	resolved?: object;
-} {
-	switch (kind) {
-		case "channel":
-			return {
-				option: { type: 7, value: OTHER },
-				resolved: {
-					channels: {
-						[OTHER]: { id: OTHER, type: 0, name: "other" },
-					},
+	return wireHarness([settings, autoban, tickets], {
+		channels: [{ id: CATEGORY, name: "Tickets", type: 4 }],
+		runtime: (log) => ({
+			discord: {
+				async send(channelId, msg) {
+					log.push({
+						send: channelId,
+						body: wireMessage(msg as never),
+					});
+					return { id: asMessageId("999") };
 				},
-			};
-		case "role":
-			return {
-				option: { type: 8, value: ROLE },
-				resolved: { roles: { [ROLE]: { id: ROLE, name: "Helpers" } } },
-			};
-		case "user":
-			return { option: { type: 6, value: MEMBER } };
-		case "duration":
-			return { option: { type: 3, value: "1h 30min" } };
-		default:
-			return { option: { type: 3, value: "1" } };
-	}
+				async react(channelId, messageId, emoji) {
+					log.push({ react: [channelId, messageId, emoji] });
+				},
+				async createChannel(guildId, channel) {
+					log.push({ createChannel: [guildId, channel] });
+					return { id: asChannelId("998") };
+				},
+			},
+			schedule: async (...a) => {
+				log.push({ schedule: a });
+			},
+		}),
+	});
 }
 
-function textValue(kind: string): string {
-	switch (kind) {
-		case "channel":
-			return `<#${OTHER}>`;
-		case "role":
-			return "Helpers";
-		case "user":
-			return `<@${MEMBER}>`;
-		case "duration":
-			return "1h 30min";
-		default:
-			return "1";
-	}
-}
+/** members' usernames are "u" and their id */
+const from = (user: string) => ({ user, username: "u" + user });
 
-function slashCommand(
+const slashCommand = (
 	path: string[],
 	options: object[],
 	resolved: object,
-	user?: string,
-) {
-	let opts = options;
-	for (let i = path.length - 1; i >= 1; i--)
-		opts = [
-			{
-				type: i === path.length - 1 ? 1 : 2,
-				name: path[i],
-				options: opts,
-			},
-		];
-	return {
-		...base(user),
-		type: d.InteractionType.ApplicationCommand,
-		data: { type: 1, name: path[0], options: opts, resolved },
-	};
-}
+	user = OWNER,
+) => slashCommandFrom(path, options, resolved, from(user));
 
-const click = (customId: string, user = OWNER) => ({
-	...base(user),
-	type: d.InteractionType.MessageComponent,
-	message: { id: "60" },
-	data: { custom_id: customId, component_type: 2 },
-});
+const click = (customId: string, user = OWNER) =>
+	press(customId, { messageId: "60", from: from(user) });
 
 describe("what the framework sends for settings, autoban and tickets", () => {
 	it("is byte-identical to the snapshot", async () => {

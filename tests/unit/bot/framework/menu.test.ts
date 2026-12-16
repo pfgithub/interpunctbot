@@ -9,7 +9,8 @@ import { FeatureRegistry } from "../../../../src/bot/framework/feature";
 import { messageAction } from "../../../../src/bot/framework/menu";
 import { fail, reply } from "../../../../src/bot/framework/response";
 import { route } from "../../../../src/bot/framework/routes";
-import { base, fwHarness, press } from "../../helpers/framework-harness";
+import { fwHarness } from "../../helpers/framework-harness";
+import { base, press } from "../../helpers/interactions";
 import { asChannelId, asMessageId, asUserId } from "../../helpers/ids";
 
 const mine: FetchedMessage = {

@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import { command } from "../../../../src/bot/framework/command";
 import { raw } from "../../../../src/bot/framework/markup";
 import { reply } from "../../../../src/bot/framework/response";
-import { fwHarness, slash } from "../../helpers/framework-harness";
+import { fwHarness } from "../../helpers/framework-harness";
+import { slash } from "../../helpers/interactions";
 
 const docs = { usage: "x", description: "X", examples: [] };
 

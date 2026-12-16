@@ -10,7 +10,8 @@ import {
 	warning,
 	withWarnings,
 } from "../../../../src/bot/framework/response";
-import { fwHarness, slash } from "../../helpers/framework-harness";
+import { fwHarness } from "../../helpers/framework-harness";
+import { slash } from "../../helpers/interactions";
 
 const docs = { usage: "x", description: "X", examples: [] };
 const feature = {

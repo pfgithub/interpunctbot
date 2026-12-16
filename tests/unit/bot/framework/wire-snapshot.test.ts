@@ -5,11 +5,9 @@
 
 import { compactJson } from "../../../harness/wire";
 import { allComponents, type Component } from "../../../../sim/flow/view";
-import { fakeRuntime } from "../../helpers/framework-harness";
 import * as d from "discord-api-types/v10";
 import { describe, expect, it, vi } from "vitest";
 import type { AutodeleteRule } from "../../../../src/bot/features/autodelete/storage";
-import { Framework } from "../../../../src/bot/framework/framework";
 import {
 	button,
 	message,
@@ -27,19 +25,23 @@ import {
 	textInput,
 	wireModal,
 } from "../../../../src/bot/framework/modal";
-import type { TextMessage } from "../../../../src/bot/framework/text";
 import { wireView } from "../../../../src/bot/framework/view";
-import { fakeDocs, fakeGuildState, testCtx } from "../../helpers/test-ctx";
 import { frameworkTest } from "../../../fixtures/features/fwtest";
 import { autodelete } from "../../../../src/bot/features/autodelete";
-import { guildPayload, role } from "../../helpers/guild-payload";
-import { memoryElements } from "../../helpers/memory-db";
+import { asMessageId } from "../../helpers/ids";
 import {
-	asChannelId,
-	asGuildId,
-	asMessageId,
-	asUserId,
-} from "../../helpers/ids";
+	press,
+	slashCommand as slashCommandFrom,
+	submit,
+} from "../../helpers/interactions";
+import {
+	MEMBER,
+	OTHER,
+	OWNER,
+	slashValue,
+	textValue,
+	wireHarness,
+} from "../../helpers/wire-harness";
 
 const rules: AutodeleteRule[] = [];
 vi.mock(
@@ -62,188 +64,40 @@ vi.mock(
 	}),
 );
 
-const GUILD = "10";
-const OWNER = "30";
-const MEMBER = "31";
-const CHANNEL = "20";
-const OTHER = "21";
-const ROLE = "40";
-
 async function setup() {
-	const log: unknown[] = [];
-	const guilds = fakeGuildState("100", [
-		guildPayload({
-			id: GUILD,
-			ownerId: OWNER,
-			roles: [
-				role(GUILD, "@everyone", 0, 0n),
-				role(ROLE, "Helpers", 1, 0n),
-				role("41", "Bot", 2, d.PermissionFlagsBits.Administrator),
-			],
-			botRoles: ["41"],
-			channels: [
-				{ id: CHANNEL, name: "general" },
-				{ id: OTHER, name: "other" },
-			],
-		}),
-	]);
-	const ctx = testCtx({ elements: await memoryElements(), guilds });
-	const runtime = fakeRuntime(ctx, {
-		guilds,
-		discord: {
-			async send(channelId, msg) {
-				log.push({ send: channelId, body: wireView(msg) });
-				return { id: asMessageId("999") };
-			},
-			async edit(channelId, messageId, msg) {
-				log.push({
-					edit: [channelId, messageId],
-					body: wireView(msg, { edit: true }),
-				});
-			},
-			async react(channelId, messageId, emoji) {
-				log.push({ react: [channelId, messageId, emoji] });
-			},
-		},
-		docs: fakeDocs({
-			page: (path) => ({
-				title: path,
-				usage: "usage of " + path,
-				description: "D",
-			}),
-			toDiscord: (dg, { slash, prefix }) =>
-				`${dg} (${slash ? "slash" : "text"}, ${prefix})`,
-		}),
-	});
-	const fw = new Framework([autodelete, frameworkTest], runtime);
-	const responder = () => ({
-		sendRaw: async (v: d.APIInteractionResponse) => {
-			log.push({ respond: v });
-		},
-		startAutoDefer: () => {},
-		finish: async () => {},
-	});
-	const interact = async (label: string, i: object) => {
-		log.push(label);
-		await fw.handleInteraction(i as d.APIInteraction, responder());
-	};
-	const text = async (
-		label: string,
-		name: string,
-		argText: string,
-		opts: { user?: string; alert?: boolean } = {},
-	) => {
-		log.push(label);
-		const msg: TextMessage = {
-			id: asMessageId("50"),
-			channelId: asChannelId(CHANNEL),
-			guildId: asGuildId(GUILD),
-			authorId: asUserId(opts.user ?? OWNER),
-			roles: [],
-			shouldAlert: () => opts.alert ?? false,
-		};
-		await fw.runText(fw.textCommand(name)!, argText, msg, "ip!");
-	};
-	return { fw, log, interact, text };
-}
-
-const base = (user = OWNER) => ({
-	id: "1",
-	application_id: "2",
-	token: "t",
-	version: 1,
-	guild_id: GUILD,
-	channel: { id: CHANNEL, type: 0 },
-	member: { user: { id: user }, roles: [], permissions: "0" },
-});
-
-/** An option for each argument kind, as Discord sends it. */
-function slashValue(kind: string): {
-	option: { type: number; value: string };
-	resolved?: object;
-} {
-	switch (kind) {
-		case "channel":
-			return {
-				option: { type: 7, value: OTHER },
-				resolved: {
-					channels: {
-						[OTHER]: { id: OTHER, type: 0, name: "other" },
-					},
+	return wireHarness([autodelete, frameworkTest], {
+		runtime: (log) => ({
+			discord: {
+				async send(channelId, msg) {
+					log.push({ send: channelId, body: wireView(msg) });
+					return { id: asMessageId("999") };
 				},
-			};
-		case "role":
-			return {
-				option: { type: 8, value: ROLE },
-				resolved: { roles: { [ROLE]: { id: ROLE, name: "Helpers" } } },
-			};
-		case "user":
-			return { option: { type: 6, value: MEMBER } };
-		case "duration":
-			return { option: { type: 3, value: "1h 30min" } };
-		default:
-			return { option: { type: 3, value: "1" } };
-	}
+				async edit(channelId, messageId, msg) {
+					log.push({
+						edit: [channelId, messageId],
+						body: wireView(msg, { edit: true }),
+					});
+				},
+				async react(channelId, messageId, emoji) {
+					log.push({ react: [channelId, messageId, emoji] });
+				},
+			},
+		}),
+	});
 }
 
-function textValue(kind: string): string {
-	switch (kind) {
-		case "channel":
-			return `<#${OTHER}>`;
-		case "role":
-			return "Helpers";
-		case "user":
-			return `<@${MEMBER}>`;
-		case "duration":
-			return "1h 30min";
-		case "tagged": // autodelete add's kind of rule
-			return `channel <#${OTHER}>`;
-		default:
-			return "1";
-	}
-}
-
-function slashCommand(
+const slashCommand = (
 	path: string[],
 	options: object[],
 	resolved: object,
-	user?: string,
-) {
-	let opts = options;
-	for (let i = path.length - 1; i >= 1; i--)
-		opts = [
-			{
-				type: i === path.length - 1 ? 1 : 2,
-				name: path[i],
-				options: opts,
-			},
-		];
-	return {
-		...base(user),
-		type: d.InteractionType.ApplicationCommand,
-		data: { type: 1, name: path[0], options: opts, resolved },
-	};
-}
+	user = OWNER,
+) => slashCommandFrom(path, options, resolved, { user });
 
-const click = (customId: string, user = OWNER) => ({
-	...base(user),
-	type: d.InteractionType.MessageComponent,
-	message: { id: "60" },
-	data: { custom_id: customId, component_type: 2 },
-});
+const click = (customId: string, user = OWNER) =>
+	press(customId, { messageId: "60", from: { user } });
 
-const submit = (customId: string, values: string[], onMessage: boolean) => ({
-	...base(),
-	type: d.InteractionType.ModalSubmit,
-	...(onMessage ? { message: { id: "60" } } : {}),
-	data: {
-		custom_id: customId,
-		components: values.map((v, i) => ({
-			type: 1,
-			components: [{ type: 4, custom_id: "f" + i, value: v }],
-		})),
-	},
-});
+const submitOn = (customId: string, values: string[], onMessage: boolean) =>
+	submit(customId, values, onMessage ? { messageId: "60" } : {});
 
 type Resp = { respond?: { type: number; data?: Record<string, unknown> } };
 function customIds(entry: unknown): string[] {
@@ -313,7 +167,7 @@ describe("what the framework sends", () => {
 		const rename = latest().find((id) => id.endsWith("|r"))!;
 		await interact("rename", click(rename));
 		const modalId = (log.at(-1) as Resp).respond!.data!.custom_id as string;
-		await interact("submit rename", submit(modalId, ["Renamed"], true));
+		await interact("submit rename", submitOn(modalId, ["Renamed"], true));
 		await interact("stale press", click(customIds(created)[0]!));
 		await interact("gone", click("E|FWCOUNT|zzz|0|a"));
 		await interact("old kind", click("E|NOPE|1|0|a"));

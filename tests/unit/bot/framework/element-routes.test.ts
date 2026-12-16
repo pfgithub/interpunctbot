@@ -8,7 +8,8 @@ import {
 	elementRoute,
 	fail,
 } from "../../../../src/bot/framework";
-import { fwHarness, press } from "../../helpers/framework-harness";
+import { fwHarness } from "../../helpers/framework-harness";
+import { press } from "../../helpers/interactions";
 
 const counter = element<{ count: number }, string>({
 	kind: "LCOUNT",

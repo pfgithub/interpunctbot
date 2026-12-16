@@ -9,7 +9,8 @@ import {
 	reply,
 } from "../../../../src/bot/framework";
 import { internalErrorText } from "../../../../src/bot/framework/errors";
-import { fwHarness, slash } from "../../helpers/framework-harness";
+import { fwHarness } from "../../helpers/framework-harness";
+import { slash } from "../../helpers/interactions";
 
 describe("a text command answering none", () => {
 	it("sends no reply: its effects were the answer", async () => {

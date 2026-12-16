@@ -19,7 +19,8 @@ import {
 import { reply } from "../../../../src/bot/framework/response";
 import { route } from "../../../../src/bot/framework/routes";
 import { command } from "../../../../src/bot/framework/command";
-import { fwHarness, press, slash } from "../../helpers/framework-harness";
+import { fwHarness } from "../../helpers/framework-harness";
+import { press, slash } from "../../helpers/interactions";
 
 describe("select menus", () => {
 	it("become Discord's JSON, positioned like buttons", () => {

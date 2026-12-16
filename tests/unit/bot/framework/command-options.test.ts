@@ -9,7 +9,8 @@ import { FeatureRegistry } from "../../../../src/bot/framework/feature";
 import { markup, raw } from "../../../../src/bot/framework/markup";
 import { reply } from "../../../../src/bot/framework/response";
 import { slashPayloads } from "../../../../src/bot/framework/slash";
-import { base, fwHarness } from "../../helpers/framework-harness";
+import { fwHarness } from "../../helpers/framework-harness";
+import { base } from "../../helpers/interactions";
 
 const docs = { usage: "x", description: "X", examples: [] };
 const everywhere = {

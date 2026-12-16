@@ -8,6 +8,7 @@ import {
 	asUserId,
 } from "../../helpers/ids";
 import { fakeRuntime } from "../../helpers/framework-harness";
+import { base, press, slashCommand } from "../../helpers/interactions";
 import * as d from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import {
@@ -163,30 +164,9 @@ async function setup() {
 	};
 }
 
-const base = {
-	id: "1",
-	application_id: "2",
-	token: "t",
-	version: 1,
-	guild_id: "10",
-	channel: { id: "20", type: 0 },
-	member: { user: { id: "30" }, roles: [], permissions: "0" },
-};
-const slash = (sub: string) => ({
-	...base,
-	type: d.InteractionType.ApplicationCommand,
-	data: {
-		type: 1,
-		name: "t",
-		options: [{ type: 1, name: sub, options: [] }],
-	},
-});
-const click = (customId: string) => ({
-	...base,
-	type: d.InteractionType.MessageComponent,
-	message: { id: "40" },
-	data: { custom_id: customId, component_type: 2 },
-});
+/** subcommand `sub` of the test feature's /t */
+const slash = (sub: string) => slashCommand(["t", sub], []);
+const click = (customId: string) => press(customId);
 const textMsg = {
 	id: asMessageId("50"),
 	channelId: asChannelId("20"),

@@ -27,7 +27,8 @@ import {
 import { markup, mention, raw } from "../../../../src/bot/framework/markup";
 import { reply } from "../../../../src/bot/framework/response";
 import { wireView } from "../../../../src/bot/framework/view";
-import { fwHarness, press, slash } from "../../helpers/framework-harness";
+import { fwHarness } from "../../helpers/framework-harness";
+import { press, slash } from "../../helpers/interactions";
 
 const V2 = d.MessageFlags.IsComponentsV2;
 
