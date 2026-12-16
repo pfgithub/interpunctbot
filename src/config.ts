@@ -21,7 +21,7 @@ import { isRecord } from "./lib/is-record";
 
 const log = logger("config");
 
-type Config = {
+export type Config = {
 	owners: string[];
 	testing: {
 		users: string[];
@@ -30,7 +30,7 @@ type Config = {
 	syncSlashCommands: boolean;
 	/**
 	 * The startup reconciliation of servers removed while the bot was down
-	 * (src/db/guild-deletion.ts): "on" (default), "dry-run" (log only) or "off".
+	 * (src/jobs/guild-deletion-reconcile.ts): "on" (default), "dry-run" (log only) or "off".
 	 */
 	reconcileRemovedGuilds: "on" | "dry-run" | "off";
 };

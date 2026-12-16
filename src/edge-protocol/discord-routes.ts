@@ -161,7 +161,7 @@ export const DISCORD_ROUTES = {
 
 	// guilds, members, roles
 	"GET /guilds/:guild": route<{ result: d.RESTGetAPIGuildResult }>({
-		for: "whether the bot is still in a server (src/db/guild-deletion.ts, through src/bot/app.ts)",
+		for: "whether the bot is still in a server (src/jobs/guild-deletion.ts, through src/bot/app.ts)",
 	}),
 	"GET /guilds/:guild/members/:user": route<{
 		result: d.RESTGetAPIGuildMemberResult;

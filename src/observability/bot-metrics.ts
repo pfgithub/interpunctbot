@@ -437,7 +437,7 @@ export function retentionDeleted(
 const guildDeletions = new Counter(
 	registry,
 	"interpunct_guild_data_deletions_total",
-	"Delayed data deletions of servers the bot was removed from (src/db/guild-deletion.ts): `deleted`, `still_member` (canceled: the bot is in the server), `retry` (Discord couldn't tell).",
+	"Delayed data deletions of servers the bot was removed from (src/jobs/guild-deletion.ts): `deleted`, `still_member` (canceled: the bot is in the server), `retry` (Discord couldn't tell).",
 	["result"],
 );
 const GUILD_DELETION_RESULTS = ["deleted", "still_member", "retry"] as const;
@@ -451,7 +451,7 @@ export function guildDataDeletion(
 const guildReconciliations = new Counter(
 	registry,
 	"interpunct_guild_reconciled_total",
-	"Servers the startup reconciliation (src/db/guild-deletion.ts) found with stored data but not in READY: `scheduled` (a pending deletion added) or `dry_run` (only logged).",
+	"Servers the startup reconciliation (src/jobs/guild-deletion.ts) found with stored data but not in READY: `scheduled` (a pending deletion added) or `dry_run` (only logged).",
 	["result"],
 );
 const RECONCILE_RESULTS = ["scheduled", "dry_run"] as const;

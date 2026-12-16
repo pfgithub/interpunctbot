@@ -4,7 +4,7 @@ import { sleep } from "../../src/lib/sleep";
 import { ROUTES } from "../harness/route-names";
 
 // Privacy policy promise: when the bot is removed from a server, that server's data is
-// deleted (deleteGuildData). Not right away (src/db/guild-deletion.ts): after 10
+// deleted (deleteGuildData). Not right away (src/jobs/guild-deletion.ts): after 10
 // minutes, and only if Discord's REST API confirms the bot isn't in the server; a rejoin
 // cancels it, and pending deletions survive a restart. A Discord outage deletes nothing.
 //

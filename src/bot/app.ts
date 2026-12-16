@@ -148,7 +148,7 @@ type GuildDeletions = ReturnType<typeof createGuildDeletions>;
 
 /**
  * Data of a server the bot was removed from is deleted after a delay and a check with
- * Discord (src/db/guild-deletion.ts), given how to ask Discord.
+ * Discord (src/jobs/guild-deletion.ts), given how to ask Discord.
  */
 function botGuildDeletions({ rest, guildState }: Bot): GuildDeletions {
 	return createGuildDeletions({
@@ -333,7 +333,7 @@ function followGuilds(
 
 	// Servers removed while this process wasn't connected (no GUILD_DELETE, not in READY): each
 	// shard, after its first READY, reconciles the servers with stored data on it
-	// (src/db/guild-deletion.ts). shardReady comes after the shard's READY, which GuildState has
+	// (src/jobs/guild-deletion.ts). shardReady comes after the shard's READY, which GuildState has
 	// applied by then.
 	const reconcile = guildDeletions.reconciler({
 		mode: globalConfig.reconcileRemovedGuilds,

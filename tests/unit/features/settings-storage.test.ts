@@ -25,7 +25,7 @@ import {
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-unit-"));
 const db = testDb(dir, "ipbot_unit_" + path.basename(dir));
 let GuildRow: typeof GuildRowT;
-let deleteGuildData: typeof import("../../../src/jobs/guild-deletion").deleteGuildData;
+let deleteGuildData: typeof import("../../../src/db/guild-data").deleteGuildData;
 let ad: typeof import("../../../src/bot/features/autodelete/storage");
 let knex: KnexT;
 
@@ -42,7 +42,7 @@ beforeAll(async () => {
 	process.env.INTERPUNCT_CONFIG_DIR = dir;
 	process.env.NODE_ENV = "test";
 	GuildRow = (await import("../../../src/db/guild-row")).default;
-	({ deleteGuildData } = await import("../../../src/jobs/guild-deletion"));
+	({ deleteGuildData } = await import("../../../src/db/guild-data"));
 	ad = await import("../../../src/bot/features/autodelete/storage");
 });
 

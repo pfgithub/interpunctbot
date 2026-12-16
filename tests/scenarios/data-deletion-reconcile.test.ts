@@ -4,7 +4,7 @@ import type { ReceivedEvent } from "../harness/start-bot";
 import { shardOf, snowflake } from "../harness/fake-discord";
 import { sleep } from "../../src/lib/sleep";
 
-// The startup reconciliation (src/db/guild-deletion.ts reconcileGuildDeletions): a server the bot
+// The startup reconciliation (src/jobs/guild-deletion-reconcile.ts reconcileGuildDeletions): a server the bot
 // was removed from while it was down gets no GUILD_DELETE, it is just missing from READY. Each
 // bot process, once a shard of its has had READY, schedules a deletion for the servers with
 // stored data on that shard that READY didn't list. Here with the production layout: two

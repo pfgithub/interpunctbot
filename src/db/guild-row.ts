@@ -66,7 +66,7 @@ function storedShape(row: GuildColumns): GuildColumns {
  * instance lives for one handler; it loads the row once.
  *
  * A handler still running when the guild's data is deleted (at least 10 minutes after the
- * bot was removed, src/db/guild-deletion.ts) can write into a row that is gone. On an instance
+ * bot was removed, src/jobs/guild-deletion.ts) can write into a row that is gone. On an instance
  * that hadn't loaded the row, `save` and `updateJson` create it again with that one column
  * (until the next removal deletes it). On one that had, `save` changes nothing, and
  * `updateJson` throws: its caller's error report is an `error_reports` row (ids only, purged
