@@ -19,7 +19,7 @@ import {
 } from "@discordjs/ws";
 import * as metrics from "./edge-metrics";
 import { INTENTS, type EdgeToBot } from "../edge-protocol/protocol";
-import { GuildCounter } from "./guilds";
+import { GuildCounter } from "./guild-counter";
 import { InteractionTracker } from "./interactions";
 import { RateWindows } from "./rate-windows";
 import { logger, type Logger } from "../observability/log";

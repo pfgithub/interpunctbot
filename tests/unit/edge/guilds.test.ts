@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { createGatewayRelay } from "../../../src/edge/gateway.ts";
-import { GuildCounter } from "../../../src/edge/guilds.ts";
+import { GuildCounter } from "../../../src/edge/guild-counter.ts";
 import { guilds, render } from "../../../src/edge/edge-metrics";
 
 function value(series: string): number {
