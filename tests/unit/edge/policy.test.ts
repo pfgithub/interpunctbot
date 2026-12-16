@@ -9,7 +9,7 @@ import {
 	mediaType,
 	readMultipart,
 	writeMultipart,
-} from "../../../src/edge/rest-proxy.ts";
+} from "../../../src/edge/multipart.ts";
 
 describe("normalizePath", () => {
 	it("strips the API prefix and version and unescapes @", () => {
