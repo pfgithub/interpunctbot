@@ -347,7 +347,7 @@ export function notInGame<S>(
 }
 
 /** The answer to a player's press while it's the other player's turn. */
-export const notYourTurn = <S>(turn: string): GameUpdate<S> =>
+const notYourTurn = <S>(turn: string): GameUpdate<S> =>
 	refuse(markup`It's ${at(turn)}'s turn. Wait for them to move.`.markdown);
 
 /**
