@@ -1,4 +1,6 @@
 // members, userinfo and stats: counts and dates about the server, someone, and the bot.
+// /members and /userinfo are the slash forms: /members answers in the channel, as the text
+// form does; /userinfo answers only you (looking someone up is often a moderator's check).
 
 import { durationFormat, uptimeFormat } from "../../../lib/duration-format";
 import type { ReadyTime } from "../../framework/ready-time";
@@ -10,9 +12,14 @@ import type {
 import {
 	arg,
 	command,
+	container,
+	layout,
 	raw,
 	reply,
 	roleDisplay,
+	section,
+	textBlock,
+	thumbnail,
 	type Command,
 	type Ctx,
 	funOn,
@@ -30,9 +37,7 @@ const when = (ms: number) => {
 
 export const members = command({
 	name: "members",
-	slash: false,
 	docs: {
-		args: { roles: "role" },
 		path: "/help/fun/members",
 		description:
 			"Count the members of this server, or the members who have a role.",
@@ -41,7 +46,7 @@ export const members = command({
 		examples: ["members", "members {Role|cool}"],
 	},
 	args: {
-		roles: arg.optional(
+		role: arg.optional(
 			arg.roles({
 				description: "Count only members with this role",
 				fuzzy: true,
@@ -49,7 +54,7 @@ export const members = command({
 		),
 	},
 	requires: { ...funOn, guild: true },
-	async run(ctx, { roles }) {
+	async run(ctx, { role: roles }) {
 		const guildId = ctx.guild.id; // requires.guild
 		const total = ctx.guilds.memberCount(guildId);
 		if (total === undefined)
@@ -85,26 +90,41 @@ export const members = command({
 
 export const userinfo = command({
 	name: "userinfo",
-	slash: false,
 	docs: {
 		path: "/help/fun/userinfo",
 		description:
 			"Show when someone joined Discord and when they joined this server.",
+		extendedDescription:
+			"The slash form answers only you; the text form answers in the channel. Mentions in the answer don't ping.",
 		examples: ["userinfo {Atmention|owner}"],
 	},
 	args: { user: arg.user({ description: "Who to look up" }) },
 	requires: { ...funOn, guild: true },
 	async run(ctx, { user }) {
 		const member = await ctx.discord.member(ctx.guild.id, user.id); // requires.guild
-		return reply(
-			raw(
-				`Info about <@${user.id}>\nJoined discord ${when(snowflakeTime(user.id))}` +
-					// someone who isn't in the server has no join date
-					(member
-						? `\nJoined this server ${when(member.joinedAt)}`
-						: ""),
-			),
-		);
+		const lines = [
+			`## Info about <@${user.id}>`,
+			`Joined Discord ${when(snowflakeTime(user.id))}`,
+			// someone who isn't in the server has no join date
+			member
+				? `Joined this server ${when(member.joinedAt)}`
+				: "-# Not a member of this server",
+		];
+		const avatar = (member?.user ?? (await ctx.discord.user(user.id)))
+			?.avatarUrl;
+		const card = layout([
+			container({}, [
+				avatar
+					? section(
+							lines.map((line) => raw(line)),
+							thumbnail(avatar, { description: "Their avatar" }),
+						)
+					: textBlock(raw(lines.join("\n"))),
+			]),
+		]);
+		return reply(card, {
+			visibility: ctx.surface === "text" ? "public" : "private",
+		});
 	},
 });
 
