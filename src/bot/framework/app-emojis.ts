@@ -8,14 +8,14 @@
 //
 // To change a picture, give it a new name, or delete the old emoji in the Developer Portal.
 
-import { customEmojiMarkup } from "../lib/emoji-markup";
+import { customEmojiMarkup } from "../../lib/emoji-markup";
 import fs from "fs";
 import path from "path";
 import * as d from "discord-api-types/v10";
-import type { DiscordRest } from "../transport/discord-rest";
-import { appPath } from "../paths";
-import { logger } from "../observability/log";
-import { sleep } from "../lib/sleep";
+import type { DiscordRest } from "../../transport/discord-rest";
+import { appPath } from "../../paths";
+import { logger } from "../../observability/log";
+import { sleep } from "../../lib/sleep";
 
 const log = logger("app emojis");
 

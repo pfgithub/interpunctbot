@@ -8,7 +8,7 @@
 
 import { durationFormat } from "../../lib/duration-format";
 import type { Ctx } from "./context";
-import type { Ask } from "../../db/skipped-asks";
+import type { Ask } from "./skipped-asks";
 import { onlyFor } from "./elements";
 import {
 	ACCENT,

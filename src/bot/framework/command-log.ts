@@ -1,6 +1,6 @@
 // The command log: one journal line per command a user runs.
 
-import { logger } from "../observability/log";
+import { logger } from "../../observability/log";
 
 const commandLog = logger("commands");
 

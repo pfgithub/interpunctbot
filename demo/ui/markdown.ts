@@ -25,7 +25,7 @@ export function escapeHtml(s: string): string {
 		.replace(/'/g, "&#39;");
 }
 
-/** A custom emoji's picture; the bot's own emojis have id 0 here (src/bot/app-emojis.ts) and come from the repo. */
+/** A custom emoji's picture; the bot's own emojis have id 0 here (src/bot/framework/app-emojis.ts) and come from the repo. */
 export function emojiUrl(
 	id: string,
 	{ animated = false, name = "" }: { animated?: boolean; name?: string } = {},

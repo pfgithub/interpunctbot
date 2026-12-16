@@ -6,8 +6,11 @@ import { typedCommand } from "../../bot/framework/naming";
 import { slashCommandLink, slashFormText } from "../slash-forms";
 import { nullProto } from "../../lib/safekeys";
 import { docsUrl, type RegisteredPage, type DocsRegistry } from "../registry";
-import { slashMentionMarkdown, slashPathWords } from "../../bot/slash-mentions";
-import { emoji as botEmoji } from "../../bot/app-emojis";
+import {
+	slashMentionMarkdown,
+	slashPathWords,
+} from "../../bot/framework/slash-mentions";
+import { emoji as botEmoji } from "../../bot/framework/app-emojis";
 import { renderMarkup, type MarkupArg } from "./parse";
 import {
 	callRenderer,

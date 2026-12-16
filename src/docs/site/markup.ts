@@ -2,7 +2,7 @@
 // become HTML at the end (html.ts).
 
 import type { DocsRegistry } from "../registry";
-import { slashPathWords } from "../../bot/slash-mentions";
+import { slashPathWords } from "../../bot/framework/slash-mentions";
 import { slashCommandLink } from "../slash-forms";
 import { plainText } from "../markup/plain";
 import { renderMarkup, type MarkupArg } from "../markup/parse";

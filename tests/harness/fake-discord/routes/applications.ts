@@ -43,7 +43,7 @@ export function applicationRoutes(fake: FakeDiscord): void {
 		return { status: 204 };
 	});
 
-	// the application and its own emojis (src/bot/app-emojis.ts; the tests' bots skip
+	// the application and its own emojis (src/bot/framework/app-emojis.ts; the tests' bots skip
 	// loading them, the demo doesn't)
 	fake.route("GET /applications/@me", () => ({
 		status: 200,

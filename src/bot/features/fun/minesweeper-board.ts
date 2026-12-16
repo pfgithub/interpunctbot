@@ -31,7 +31,7 @@ export const THEMES = {
 		" `8` ",
 		" `X` ",
 	],
-	// read when used, as the emojis' ids are (src/bot/app-emojis.ts)
+	// read when used, as the emojis' ids are (src/bot/framework/app-emojis.ts)
 	get customemojis(): Tiles {
 		return [
 			emoji("e_0"),

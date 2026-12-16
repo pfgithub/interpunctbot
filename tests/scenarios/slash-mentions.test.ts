@@ -1,4 +1,4 @@
-// Slash command mentions (src/bot/slash-mentions.ts): every bot process reads the
+// Slash command mentions (src/bot/framework/slash-mentions.ts): every bot process reads the
 // registered commands' ids at startup, so a reply can mention a command as
 // `</name sub:id>` with this application's id. Shown through the UX samples
 // (demo/features/ux-samples), the only replies that use mentions so far.

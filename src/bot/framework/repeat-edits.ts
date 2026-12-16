@@ -1,4 +1,4 @@
-import { logger } from "../observability/log";
+import { logger } from "../../observability/log";
 
 const log = logger("repeated edits");
 

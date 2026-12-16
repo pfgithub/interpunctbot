@@ -119,7 +119,7 @@ export const TABLES = {
 		},
 	},
 	/**
-	 * the questions a member turned off with "Don't ask again" (skipped-asks.ts); not
+	 * the questions a member turned off with "Don't ask again" (src/bot/framework/skipped-asks.ts); not
 	 * reconciled: saving one makes sure the server has a settings row, which is
 	 */
 	skipped_asks: {

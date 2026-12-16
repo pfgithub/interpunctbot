@@ -14,7 +14,7 @@ export {
 } from "./asking";
 export { pageButtons, pageOf } from "./paging";
 export type { ChannelArg, Choice, EmojiArg, RoleArg, UserArg } from "./args";
-export type { Ask } from "../../db/skipped-asks";
+export type { Ask } from "./skipped-asks";
 export { command, notice, slashGroup } from "./command";
 export {
 	callMarkdown,
@@ -52,7 +52,7 @@ export {
 	createErrorCode,
 	refusedForPermission,
 } from "./errors";
-export { emoji, hasEmoji } from "../app-emojis";
+export { emoji, hasEmoji } from "./app-emojis";
 export { docsPage, errorPage } from "./feature";
 export type { DocsPage, Feature } from "./feature";
 export type { Field, Input } from "./input";

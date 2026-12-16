@@ -18,7 +18,7 @@ import type {
 	RoleId,
 	UserId,
 } from "../../lib/snowflake";
-import type { Ask } from "../../db/skipped-asks";
+import type { Ask } from "./skipped-asks";
 import type { GuildState, Overwrite } from "../../transport/guilds";
 import type { EventMetric } from "../../observability/command-usage";
 import type { ErrorContext } from "../../observability/report-error";

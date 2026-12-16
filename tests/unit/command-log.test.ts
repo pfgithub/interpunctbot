@@ -1,7 +1,7 @@
 // logCommand: the one line per command, ids and the command's name only.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { logCommand } from "../../src/bot/command-log";
+import { logCommand } from "../../src/bot/framework/command-log";
 
 afterEach(() => vi.restoreAllMocks());
 

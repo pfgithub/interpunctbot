@@ -3,7 +3,7 @@
 // calls anything else, so a page can't use a function one renderer doesn't know.
 
 import assert from "assert";
-import { slashPathWords } from "../../bot/slash-mentions";
+import { slashPathWords } from "../../bot/framework/slash-mentions";
 import { ownGet } from "../../lib/safekeys";
 import { renderMarkup, type MarkupArg } from "./parse";
 

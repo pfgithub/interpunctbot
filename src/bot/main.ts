@@ -1,4 +1,4 @@
-// A bot process: first the bot's emojis' ids (src/bot/app-emojis.ts), which its messages
+// A bot process: first the bot's emojis' ids (src/bot/framework/app-emojis.ts), which its messages
 // use, then the bot (./app.ts). Tests, the demo and --gen-docs don't read them.
 //
 // --gen-docs [dir]: build the bot without connecting it, write the website's pages (default
@@ -9,7 +9,7 @@
 // goes through each in turn. The tests' features (tests/fixtures/features) and the UX
 // samples (demo/features/ux-samples) come in this way, so the bot itself has neither.
 
-import { loadAppEmojis } from "./app-emojis";
+import { loadAppEmojis } from "./framework/app-emojis";
 import { createBot, startBot } from "./app";
 import type { Feature } from "./framework/feature";
 import { createRest } from "../transport/edge-rest";

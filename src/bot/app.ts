@@ -40,7 +40,7 @@ import { globalConfig, loadConfig } from "../config";
 import { statePath } from "../paths";
 import { botProcess, isFirstProcess } from "../transport/bot-process";
 import { runInBackground } from "../observability/background";
-import { ReadyTime } from "./ready-time";
+import { ReadyTime } from "./framework/ready-time";
 import { env } from "../env";
 import { logUnhandledRejections, onShutdown } from "../lib/shutdown";
 import { testEvent } from "../observability/test-events";

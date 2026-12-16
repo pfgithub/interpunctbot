@@ -4,7 +4,7 @@
 import { MAX_SLASH_DESCRIPTION } from "../../bot/framework/limits";
 import type { DocsRegistry } from "../registry";
 import { slashFormText } from "../slash-forms";
-import { slashPathWords } from "../../bot/slash-mentions";
+import { slashPathWords } from "../../bot/framework/slash-mentions";
 import { renderMarkup, type MarkupArg } from "./parse";
 import { callRenderer, type Renderers } from "./functions";
 

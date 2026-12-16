@@ -8,7 +8,7 @@ import { globalConfig } from "../config";
 import { env } from "../env";
 import { logger } from "../observability/log";
 import { isFirstProcess } from "../transport/bot-process";
-import { setCommandIdRefresh, setCommandIds } from "./slash-mentions";
+import { setCommandIdRefresh, setCommandIds } from "./framework/slash-mentions";
 import type {
 	SlashCommandList,
 	UnsubmittedAPIApplicationCommand,
@@ -61,7 +61,7 @@ async function removeCommand(bot: Deps, commandId: string): Promise<void> {
 }
 
 /**
- * Learn the registered commands' ids, for slash command mentions (src/bot/slash-mentions.ts).
+ * Learn the registered commands' ids, for slash command mentions (src/bot/framework/slash-mentions.ts).
  * Every process reads them; a failure leaves mentions in code style.
  */
 async function loadCommandIds(bot: Deps): Promise<void> {

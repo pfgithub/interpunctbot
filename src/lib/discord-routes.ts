@@ -52,7 +52,7 @@ export const DISCORD_ROUTES = {
 	"GET /applications/@me": route<{
 		result: d.RESTGetCurrentApplicationResult;
 	}>({
-		for: "the application's id, for its emojis (src/bot/app-emojis.ts)",
+		for: "the application's id, for its emojis (src/bot/framework/app-emojis.ts)",
 	}),
 	"GET /applications/:app/commands": route<{
 		result: d.RESTGetAPIApplicationCommandsResult;
@@ -68,7 +68,7 @@ export const DISCORD_ROUTES = {
 	}),
 	"GET /applications/:app/emojis": route<{
 		result: d.RESTGetAPIApplicationEmojisResult;
-	}>({ for: "the bot's own emojis (src/bot/app-emojis.ts)" }),
+	}>({ for: "the bot's own emojis (src/bot/framework/app-emojis.ts)" }),
 	"POST /applications/:app/emojis": route<{
 		body: d.RESTPostAPIApplicationEmojiJSONBody;
 		result: d.RESTPostAPIApplicationEmojiResult;

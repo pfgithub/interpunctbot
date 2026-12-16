@@ -2,7 +2,7 @@
 
 import { expect, test } from "vitest";
 import { uptimeText } from "../../../src/bot/features/fun/info";
-import { ReadyTime } from "../../../src/bot/ready-time";
+import { ReadyTime } from "../../../src/bot/framework/ready-time";
 
 test("the time since the bot was last ready", () => {
 	const ready = new ReadyTime();

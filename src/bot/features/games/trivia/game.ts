@@ -22,7 +22,7 @@ import {
 	string,
 	type Infer,
 } from "../../../../db/stored-json";
-import { repeatEdits } from "../../../../lib/repeat-edits";
+import { repeatEdits } from "../../../framework/repeat-edits";
 import { humanList } from "../../../../lib/text";
 import { gameEnded, gameStarted } from "../../../../observability/bot-metrics";
 

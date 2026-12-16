@@ -3,7 +3,7 @@
 // the dispatcher read too (guildSettings).
 
 import GuildRow, { DEFAULT_PREFIX } from "../../../db/guild-row";
-import { isAskSkipped, skipAsk } from "../../../db/skipped-asks";
+import { isAskSkipped, skipAsk } from "../../framework/skipped-asks";
 import type { GuildSettings } from "../../framework";
 import type { SetupCount } from "../../../observability/db-stats";
 import type { RoleId } from "../../../lib/snowflake";

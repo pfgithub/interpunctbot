@@ -46,7 +46,7 @@ import { isElementRoute, type Route } from "./routes";
 import { usageName } from "./usage";
 import type { UsageResult } from "../../observability/command-usage";
 import { logger } from "../../observability/log";
-import { logCommand } from "../command-log";
+import { logCommand } from "./command-log";
 import { loadCommandPrefix } from "./naming";
 import { ownGet } from "../../lib/safekeys";
 import { truncate } from "../../lib/text";

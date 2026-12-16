@@ -32,7 +32,7 @@ import {
 	type Response,
 } from "../../framework";
 import { plural } from "../../../lib/text";
-import { repeatEdits } from "../../../lib/repeat-edits";
+import { repeatEdits } from "../../framework/repeat-edits";
 
 const log = logger("purge");
 
