@@ -12,7 +12,8 @@ import { randomBytes } from "node:crypto";
 import { MIMEType, type MIMEParams } from "node:util";
 import { performance } from "node:perf_hooks";
 import { Agent, request, type Dispatcher } from "undici";
-import { Policy, normalizePath } from "./policy";
+import type { Policy } from "./policy";
+import { normalizePath, splitUrl, upstreamUrl } from "./request-url";
 import * as metrics from "./edge-metrics";
 import { REFUSED_HEADER, type RestRefusal } from "../edge-protocol/protocol";
 import type { InteractionTracker } from "./interactions";
@@ -237,37 +238,6 @@ function refuse(
 		// the callback route has an :interaction param
 		p.opts.interactions?.refused(route.params.get("interaction")!);
 	answerRefused(res, refusal, reason);
-}
-
-/** A request's path (with its /api prefix and version) and its query string, split. */
-function splitUrl(rawUrl: string): { rawPath: string; query: string } {
-	const qIndex = rawUrl.indexOf("?");
-	return qIndex >= 0
-		? { rawPath: rawUrl.slice(0, qIndex), query: rawUrl.slice(qIndex) }
-		: { rawPath: rawUrl, query: "" };
-}
-
-/** A query string of RFC 3986's query characters only: no "#" or anything a client rewrites. */
-const QUERY_CHARS =
-	/^(?:\?(?:[A-Za-z0-9\-._~!$&'()*+,;=:@/?]|%[0-9A-Fa-f]{2})*)?$/;
-
-/**
- * The URL a checked request goes to: the upstream, the API version the bot asked for, the
- * path the policy checked and the query. Undefined if a URL parser would read another
- * path from it (then Discord could see another route than the one checked).
- */
-function upstreamUrl(
-	upstream: string,
-	rawPath: string,
-	path: string,
-	query: string,
-): string | undefined {
-	if (!QUERY_CHARS.test(query)) return undefined;
-	const version = /^(?:\/api)?(\/v\d+)(?=\/)/.exec(rawPath)?.[1] ?? "";
-	const url = upstream + version + path + query;
-	return new URL(url).pathname === new URL(upstream).pathname + version + path
-		? url
-		: undefined;
 }
 
 /** One request from the bot: refused, or forwarded to Discord and its answer passed back. */

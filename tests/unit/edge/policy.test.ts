@@ -3,11 +3,8 @@
 // tests/scenarios/edge.test.ts.
 
 import { describe, expect, it } from "vitest";
-import {
-	Policy,
-	normalizePath,
-	type MessageVerdict,
-} from "../../../src/edge/policy.ts";
+import { Policy, type MessageVerdict } from "../../../src/edge/policy.ts";
+import { normalizePath } from "../../../src/edge/request-url.ts";
 import {
 	mediaType,
 	readMultipart,

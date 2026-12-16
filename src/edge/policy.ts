@@ -75,7 +75,7 @@ export class Policy {
 	}
 
 	/**
-	 * The allowed route a request is for; `path` as normalizePath gives it. Its id params
+	 * The allowed route a request is for; `path` as normalizePath (./request-url.ts) gives it. Its id params
 	 * must be ids as Discord writes them (idParamsFit), so one id has one spelling and one
 	 * rate-cap key.
 	 */
@@ -190,13 +190,6 @@ export class Policy {
 }
 
 /**
- * A path of RFC 3986's path characters only (unreserved, percent-encoded, sub-delims, ":"
- * and "@"). Anything else ("#", "?", spaces, "\\", non-ASCII) an HTTP client may cut at
- * or rewrite, so Discord could see another route than the one checked.
- */
-const PATH_CHARS = /^(?:[A-Za-z0-9\-._~!$&'()*+,;=:@/]|%[0-9A-Fa-f]{2})*$/;
-
-/**
  * Whether a matched route's params are ids where they name one. Not ids: an interaction or
  * webhook token, a reaction's emoji (its name, or name:id) and a webhook message's
  * "@original" (the interaction's first answer).
@@ -213,38 +206,6 @@ function idParamsFit(m: MatchedRoute): boolean {
 			return true;
 		return isSnowflake(value);
 	});
-}
-
-/**
- * The path without the API prefix and version ("/api/v10/channels/1/messages" →
- * "/channels/1/messages"), with "@" unescaped, or undefined for a malformed path.
- */
-export function normalizePath(rawPath: string): string | undefined {
-	if (!PATH_CHARS.test(rawPath)) return undefined;
-	const p = rawPath
-		.replace(/^\/api(?=\/)/, "")
-		.replace(/^\/v\d+(?=\/)/, "")
-		.replace(/%40/gi, "@");
-	if (!p.startsWith("/")) return undefined;
-	// every segment must decode to something without "/" and must not be "." or "..":
-	// the route Discord sees has to be the route checked here
-	for (const seg of p.split("/").slice(1)) {
-		let decoded: string;
-		try {
-			decoded = decodeURIComponent(seg);
-		} catch {
-			return undefined;
-		}
-		if (
-			decoded === "" ||
-			decoded === "." ||
-			decoded === ".." ||
-			decoded.includes("/") ||
-			decoded.includes("\\")
-		)
-			return undefined;
-	}
-	return p;
 }
 
 /**
