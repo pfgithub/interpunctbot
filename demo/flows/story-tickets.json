@@ -296,7 +296,11 @@
 				{
 					"expect": {
 						"last": {
-							"contains": "Ready: members open tickets with the button in #help-desk"
+							"contains": [
+								"Ready: members open tickets with",
+								"the button",
+								"in #help-desk"
+							]
 						}
 					}
 				}

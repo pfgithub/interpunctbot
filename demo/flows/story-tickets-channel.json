@@ -1,0 +1,300 @@
+{
+	"name": "Story: a ticket from the button to the transcript",
+	"description": "A member presses the button in #help-desk, says what's wrong with a picture, and a staff member answers. Before, the button has no text, the ticket starts by telling the member that no welcome message is set, @Staff is pinged with nothing else, and each message reaches the transcripts as \"ticket: [@author]: text\" with its picture in a message of its own. After, the button message says what it's for, the ticket starts with a card, the ping says who is waiting, and each message is one copy in the transcripts, picture included. Then the admin rewords the button message: before, that's a second message; after, the same one changes.",
+	"allowPings": true,
+	"world": {
+		"guild": "Shop",
+		"roles": [
+			{
+				"name": "Staff",
+				"permissions": ["ManageMessages"],
+				"mentionable": true
+			},
+			{
+				"name": "Admin",
+				"permissions": ["Administrator"]
+			}
+		],
+		"botRoleOnTop": true,
+		"channels": [
+			{
+				"name": "general"
+			},
+			{
+				"name": "help-desk"
+			},
+			{
+				"name": "transcripts",
+				"overwrites": [
+					{
+						"for": "@everyone",
+						"deny": ["ViewChannel"]
+					},
+					{
+						"for": "Staff",
+						"allow": ["ViewChannel"]
+					},
+					{
+						"for": "@bot",
+						"allow": ["ViewChannel", "SendMessages"]
+					}
+				]
+			},
+			{
+				"name": "SUPPORT",
+				"type": "category",
+				"overwrites": [
+					{
+						"for": "@everyone",
+						"deny": ["ViewChannel"]
+					},
+					{
+						"for": "Staff",
+						"allow": ["ViewChannel"]
+					},
+					{
+						"for": "@bot",
+						"allow": ["ViewChannel", "ManageChannels"]
+					}
+				]
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "admin",
+				"roles": ["Admin"]
+			},
+			{
+				"name": "mod",
+				"roles": ["Staff"]
+			},
+			{
+				"name": "member"
+			}
+		],
+		"setup": [
+			{
+				"note": "Tickets go in SUPPORT, @Staff is pinged, copies go to #transcripts, and a button in #help-desk opens one.",
+				"before": [
+					{
+						"as": "admin",
+						"in": "general",
+						"send": "ip!ticket category SUPPORT"
+					},
+					{
+						"send": "ip!ticket ping {@Staff}"
+					},
+					{
+						"send": "ip!ticket transcripts {#transcripts}"
+					},
+					{
+						"in": "help-desk",
+						"send": "ip!createticketbtn Open a ticket"
+					}
+				],
+				"after": [
+					{
+						"as": "admin",
+						"in": "general",
+						"slash": "ticket"
+					},
+					{
+						"select": ["SUPPORT"],
+						"placeholder": "Choose a category"
+					},
+					{
+						"select": ["Staff"],
+						"placeholder": "Nobody is pinged"
+					},
+					{
+						"select": ["transcripts"],
+						"placeholder": "No transcripts"
+					},
+					{
+						"click": "Post the button"
+					},
+					{
+						"submit": {
+							"Channel": ["help-desk"]
+						}
+					}
+				]
+			}
+		]
+	},
+	"steps": [
+		{
+			"note": "The message members press in #help-desk.",
+			"before": {
+				"as": "member",
+				"in": "help-desk",
+				"expect": {
+					"last": {
+						"from": "bot",
+						"buttons": ["Open a ticket"]
+					}
+				},
+				"note": "A button alone: nothing says what it's for."
+			},
+			"after": {
+				"as": "member",
+				"in": "help-desk",
+				"expect": {
+					"last": {
+						"from": "bot",
+						"contains": "Need help?",
+						"buttons": ["🎫 Open a ticket"]
+					}
+				},
+				"note": "What the button does, above it."
+			}
+		},
+		{
+			"note": "A member opens a ticket.",
+			"as": "member",
+			"in": "help-desk",
+			"click": "Open a ticket"
+		},
+		{
+			"note": "The ticket's first message.",
+			"before": {
+				"in": "ticket-{member.id}",
+				"expect": {
+					"last": {
+						"from": "bot",
+						"contains": "No join message has been set"
+					}
+				},
+				"note": "It tells the member how admins set a welcome message."
+			},
+			"after": {
+				"in": "ticket-{member.id}",
+				"expect": {
+					"last": {
+						"from": "bot",
+						"contains": "Write what you need here",
+						"buttons": ["🗑️ Close"]
+					}
+				},
+				"note": "A card: what to do, that the staff get a copy, and Close."
+			}
+		},
+		{
+			"note": "They say what's wrong, with a picture of the receipt.",
+			"in": "ticket-{member.id}",
+			"send": "My order never arrived. Here's the receipt.",
+			"picture": "receipt.png"
+		},
+		{
+			"note": "@Staff are pinged.",
+			"before": {
+				"expect": {
+					"last": {
+						"from": "bot",
+						"contains": "@Staff"
+					}
+				},
+				"note": "Just the role: who, and where?"
+			},
+			"after": {
+				"expect": {
+					"last": {
+						"from": "bot",
+						"contains": "@member is waiting for an answer here"
+					}
+				},
+				"note": "Who is waiting; the member isn't pinged."
+			}
+		},
+		{
+			"note": "A staff member answers.",
+			"as": "mod",
+			"in": "ticket-{member.id}",
+			"send": "Sorry about that! I've sent a new one."
+		},
+		{
+			"note": "The staff read it back in #transcripts.",
+			"before": {
+				"as": "mod",
+				"in": "transcripts",
+				"expect": {
+					"last": {
+						"from": "bot",
+						"contains": "ticket: [@mod]: Sorry about that!"
+					}
+				},
+				"note": "One line per message; the picture came in a message of its own, as \"Attachment:\"."
+			},
+			"after": {
+				"as": "mod",
+				"in": "transcripts",
+				"expect": {
+					"last": {
+						"from": "bot",
+						"contains": [
+							"@member's ticket · @mod",
+							"Sorry about that!"
+						]
+					}
+				},
+				"note": "Each message is one copy, its picture with it, under a small line saying whose ticket and who wrote."
+			}
+		},
+		{
+			"note": "The admin rewords the button message.",
+			"before": {
+				"as": "admin",
+				"in": "help-desk",
+				"send": "ip!createticketbtn Ask the staff",
+				"note": "Only the button's text can change, and only by posting a second button: the first one stays."
+			},
+			"after": [
+				{
+					"as": "admin",
+					"in": "general",
+					"slash": "ticket"
+				},
+				{
+					"click": "Change the button",
+					"note": "The form has the message as it is."
+				},
+				{
+					"submit": {
+						"Message": "**Questions about an order?** Press the button: only you and the staff see the ticket.",
+						"Button": "Ask the staff"
+					},
+					"note": "The message in #help-desk changes in place."
+				}
+			]
+		},
+		{
+			"before": {
+				"as": "admin",
+				"in": "help-desk",
+				"expect": {
+					"last": {
+						"from": "bot",
+						"buttons": ["Ask the staff"]
+					}
+				},
+				"note": "Two buttons in #help-desk now: the first is still there."
+			},
+			"after": {
+				"as": "admin",
+				"in": "help-desk",
+				"expect": {
+					"last": {
+						"from": "bot",
+						"contains": "Questions about an order?",
+						"buttons": ["🎫 Ask the staff"]
+					}
+				},
+				"note": "Still one message."
+			}
+		}
+	]
+}

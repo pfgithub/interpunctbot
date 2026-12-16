@@ -690,7 +690,7 @@ inter·punct (only owner, edited, owner used /quickrank):
   ⟨select: Choose roles⟩
 inter·punct (only admin, edited, admin used /ticket):
   ## 🎫 Tickets
-  -# Ready: members open tickets with the button in #help-desk.
+  -# Ready: members open tickets with [the button](https://discord.com/channels/<guild:Demo server>/<channel:help-desk>/<id>) in #help-desk.
   **Category**
   -# Each ticket is a channel in it that only the member and your staff can see.
   **Staff**
@@ -714,48 +714,145 @@ inter·punct (only admin, edited, admin used /ticket):
   ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Post the button again] [Open a test ticket] [Turn tickets off]
+  [📮 Change the button] [Open a test ticket] [Turn tickets off]
 
 #help-desk
 inter·punct:
-  **Need help?** Open a ticket: a private channel with the staff.
+  **Need help?** Press the button to open a ticket: a private channel where you can talk to the staff.
   [🎫 Open a ticket]
 inter·punct (only member, edited, member used a component):
   Your ticket is open: #ticket-<user:member>.
 
 #ticket-transcripts
 inter·punct:
-  @member's ticket: [@inter·punct]: @member, Thanks for reaching out, member! A staff member will be with you soon.
-  Messages sent in this channel will be logged and visible to moderators.
+  -# 🎫 @member's ticket · @inter·punct
+  @member, Thanks for reaching out, member! A staff member will be with you soon.
+  -# A copy of each message here goes to the staff's transcripts.
 inter·punct:
-  @member's ticket: [@inter·punct]: **What do you need help with?** · @member
+  -# 🎫 @member's ticket · @inter·punct
+  **What do you need help with?** · @member
   > I'd like to get verified. I've read the rules and linked my account.
 inter·punct:
-  @member's ticket: [@inter·punct]: @Staff
+  -# 🎫 @member's ticket · @inter·punct
+  @Staff, @member is waiting for an answer here.
 inter·punct:
-  @member's ticket: [@inter·punct]: @member, You were given the role @Verified by @mod
+  -# 🎫 @member's ticket · @inter·punct
+  @member, You were given the role @Verified by @mod
 
 #ticket-<user:member>
 inter·punct:
   @member, Thanks for reaching out, member! A staff member will be with you soon.
-  Messages sent in this channel will be logged and visible to moderators.
+  -# A copy of each message here goes to the staff's transcripts.
   [🗑️ Close]
   ⟨select: 🏅 Give the member a rank⟩
-  📬 1
 inter·punct:
   **What do you need help with?** · @member
   > I'd like to get verified. I've read the rules and linked my account.
 inter·punct:
-  @Staff
+  @Staff, @member is waiting for an answer here.
 inter·punct (mod used a component):
   @member, You were given the role @Verified by @mod"
+`;
+
+exports[`demo flows > story-tickets-channel.json (after) 1`] = `
+"#general
+inter·punct (only admin, edited, admin used /ticket):
+  ## 🎫 Tickets
+  -# Ready: members open tickets with [the button](https://discord.com/channels/<guild:Shop>/<channel:help-desk>/<id>) in #help-desk.
+  **Category**
+  -# Each ticket is a channel in it that only the member and your staff can see.
+  **Staff**
+  -# Pinged when the member first writes in their ticket.
+  **Transcripts**
+  -# A copy of every message sent in tickets.
+  **Close tickets nobody wrote in**
+  -# When the member never writes.
+  **When a ticket closes**
+  -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
+  **Welcome message**
+  -# None: tickets start with “Thanks for opening a ticket. Write what you need here, and the staff will answer.”
+  **Question before it opens**
+  -# None: the ticket opens at once.
+  [‹ All settings]
+  ⟨select: Choose a category⟩
+  ⟨select: Nobody is pinged⟩
+  ⟨select: No transcripts⟩
+  ⟨select: Never⟩
+  ⟨select: Delete it after a minute⟩
+  ⟨select: Only staff close tickets, nobody is told⟩
+  [Edit]
+  [Edit]
+  [📮 Change the button] [Open a test ticket] [Turn tickets off]
+inter·punct (only admin, edited, admin used /ticket):
+  ## 🎫 Tickets
+  -# Ready: members open tickets with [the button](https://discord.com/channels/<guild:Shop>/<channel:help-desk>/<id>) in #help-desk.
+  **Category**
+  -# Each ticket is a channel in it that only the member and your staff can see.
+  **Staff**
+  -# Pinged when the member first writes in their ticket.
+  **Transcripts**
+  -# A copy of every message sent in tickets.
+  **Close tickets nobody wrote in**
+  -# When the member never writes.
+  **When a ticket closes**
+  -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
+  **Welcome message**
+  -# None: tickets start with “Thanks for opening a ticket. Write what you need here, and the staff will answer.”
+  **Question before it opens**
+  -# None: the ticket opens at once.
+  [‹ All settings]
+  ⟨select: Choose a category⟩
+  ⟨select: Nobody is pinged⟩
+  ⟨select: No transcripts⟩
+  ⟨select: Never⟩
+  ⟨select: Delete it after a minute⟩
+  ⟨select: Only staff close tickets, nobody is told⟩
+  [Edit]
+  [Edit]
+  [📮 Change the button] [Open a test ticket] [Turn tickets off]
+
+#help-desk
+inter·punct (edited):
+  **Questions about an order?** Press the button: only you and the staff see the ticket.
+  [🎫 Ask the staff]
+inter·punct (only member, edited, member used a component):
+  Your ticket is open: #ticket-<user:member>.
+
+#transcripts
+inter·punct:
+  -# 🎫 @member's ticket · @inter·punct
+  @member, Thanks for opening a ticket. Write what you need here, and the staff will answer.
+  -# A copy of each message here goes to the staff's transcripts.
+inter·punct:
+  -# 🎫 @member's ticket · @member
+  My order never arrived. Here's the receipt.
+  [attachment receipt.png]
+inter·punct:
+  -# 🎫 @member's ticket · @inter·punct
+  @Staff, @member is waiting for an answer here.
+inter·punct:
+  -# 🎫 @member's ticket · @mod
+  Sorry about that! I've sent a new one.
+
+#ticket-<user:member>
+inter·punct:
+  @member, Thanks for opening a ticket. Write what you need here, and the staff will answer.
+  -# A copy of each message here goes to the staff's transcripts.
+  [🗑️ Close]
+member:
+  My order never arrived. Here's the receipt.
+  [attachment receipt.png]
+inter·punct:
+  @Staff, @member is waiting for an answer here.
+mod:
+  Sorry about that! I've sent a new one."
 `;
 
 exports[`demo flows > story-tickets-in-use.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /ticket):
   ## 🎫 Tickets
-  -# Ready: members open tickets with the button in #help-desk.
+  -# Ready: members open tickets with [the button](https://discord.com/channels/<guild:Shop>/<channel:help-desk>/<id>) in #help-desk.
   **Category**
   -# Each ticket is a channel in it that only the member and your staff can see.
   **Staff**
@@ -768,7 +865,7 @@ inter·punct (only admin, edited, admin used /ticket):
   **When a ticket closes**
   -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
   **Welcome message**
-  -# None: tickets start with the member's mention only.
+  -# None: tickets start with “Thanks for opening a ticket. Write what you need here, and the staff will answer.”
   **Question before it opens**
   -# None: the ticket opens at once.
   [‹ All settings]
@@ -781,20 +878,19 @@ inter·punct (only admin, edited, admin used /ticket):
   ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Post the button again] [Open a test ticket] [Turn tickets off]
+  [📮 Change the button] [Open a test ticket] [Turn tickets off]
 
 #help-desk
 inter·punct:
-  **Need help?** Open a ticket: a private channel with the staff.
+  **Need help?** Press the button to open a ticket: a private channel where you can talk to the staff.
   [🎫 Open a ticket]
 inter·punct (only member, edited, member used a component):
   Your ticket is open: #ticket-<user:member>.
 
 #ticket-<user:member>
 inter·punct:
-  @member, No welcome message has been set. Admins can write one in /ticket.
+  @member, Thanks for opening a ticket. Write what you need here, and the staff will answer.
   [🗑️ Close]
-  📬 1
 member:
   My order never arrived.
 inter·punct (edited):
