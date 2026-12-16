@@ -20,6 +20,8 @@ export function writeConfig(
 			owners: opts.owners ?? [],
 			// non-production builds only sync slash commands when this is set
 			syncSlashCommands: true,
+			// the same for a build from before syncSlashCommands (a demo's older ref)
+			slashCommandServer: "0",
 			listings: {},
 			testing: { users: opts.testingUsers ?? [] },
 			...opts.config,
@@ -32,6 +34,7 @@ export function writeConfig(
 			JSON.stringify({
 				owners: opts.owners ?? [],
 				syncSlashCommands: true,
+				slashCommandServer: "0",
 			}),
 		);
 		fs.rmSync(path.join(configDir, "config.json"));
