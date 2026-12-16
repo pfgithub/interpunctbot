@@ -16,6 +16,8 @@ import { COVERAGE_DIR } from "./start-bot/coverage.ts";
 import { startEdge, type Edge } from "./start-bot/edge.ts";
 import {
 	listenForEvents,
+	eventsFromOutput,
+	reportsEvents,
 	waitForEvent,
 	type EventMatch,
 	type Events,
@@ -285,6 +287,8 @@ function runBot(o: {
 	const received = events.received;
 	let out = "";
 	let exited: number | null | undefined;
+	// a build that doesn't report events (a demo's older ref) prints Ready and the sync
+	const legacy = !reportsEvents(o.root);
 	const spawnBot = (): ChildProcess => {
 		const child = spawn(process.execPath, botArgs(o), {
 			cwd: opts.cwd ?? o.root,
@@ -292,8 +296,20 @@ function runBot(o: {
 			stdio: ["ignore", "pipe", "pipe"],
 		});
 		exited = undefined;
+		const fromOutput = legacy
+			? eventsFromOutput(events, () => child.pid ?? 0, [
+					[/^Ready$/m, { event: "ready" }],
+					[
+						/^(Slash commands up to date!|Not updating slash commands)/m,
+						{ event: "slashCommandsSynced", synced: true },
+						{ event: "slashIdsRead", count: 0 },
+					],
+				])
+			: undefined;
+		const start = out.length;
 		const onData = (b: Buffer) => {
 			out += b.toString();
+			fromOutput?.(out.slice(start));
 		};
 		child.stdout.on("data", onData);
 		child.stderr.on("data", onData);
