@@ -1,4 +1,4 @@
-// src/edge/guilds.ts and src/edge/gateway.ts: the edge counts the guilds of each shard
+// src/edge/guild-counter.ts and src/edge/gateway.ts: the edge counts the guilds of each shard
 // from the gateway events it relays.
 
 import { describe, expect, it } from "vitest";

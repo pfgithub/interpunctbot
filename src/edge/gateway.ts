@@ -6,7 +6,7 @@
 // a restart of the whole bot). The shard count comes from GET /gateway/bot once per edge process
 // (INTERPUNCT_TOTAL_SHARDS overrides), so every bot process gets the same one; the same call,
 // every 10 minutes and after shards connect, gives the identify budget for the metrics.
-// The relayed dispatches also feed the guild counts (./guilds.ts) and, for interactions,
+// The relayed dispatches also feed the guild counts (./guild-counter.ts) and, for interactions,
 // the latency tracker (./interactions.ts).
 
 import net from "net";

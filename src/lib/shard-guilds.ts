@@ -1,5 +1,5 @@
 // Which guilds each gateway shard has and whether each is available, and which events are
-// joins and removals. Both the edge's guild counts (src/edge/guilds.ts) and the bot's own
+// joins and removals. Both the edge's guild counts (src/edge/guild-counter.ts) and the bot's own
 // guild state (src/transport/guilds.ts) follow these rules:
 //   - READY starts a fresh session: the shard's guilds are exactly READY's (unavailable
 //     until their GUILD_CREATE). One the shard had that READY lacks removed the bot while
