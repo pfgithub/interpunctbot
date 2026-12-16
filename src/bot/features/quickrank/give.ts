@@ -105,7 +105,7 @@ const MAX_IN_SELECTS = MAX_SELECTS * MAX_SELECT_OPTIONS;
 
 type Choice = { role: RoleId; label: string; emoji?: string; has: boolean };
 
-type GiveState = {
+type State = {
 	channel: ChannelId;
 	message: MessageId;
 	member: UserId;
@@ -123,12 +123,12 @@ type Given = { roles: RoleId[]; announcement?: MessageId };
 
 /** Where the panel is: picking a rank, given (with Undo), or taken back. */
 type Stage = { t: "picking" } | { t: "given" | "undone"; given: Given };
-const stageOf = (s: GiveState): Stage =>
+const stageOf = (s: State): Stage =>
 	s.given
 		? { t: s.undone ? "undone" : "given", given: s.given }
 		: { t: "picking" };
 
-type GiveMsg =
+type Msg =
 	| { t: "give"; role: RoleId }
 	/** part: which of the selects, for each needs its own custom_id */
 	| { t: "pick"; part: number; values: RoleId[] }
@@ -137,12 +137,12 @@ type GiveMsg =
 
 const GIVE_TAG = { give: "g", pick: "p", time: "t", undo: "u" } as const;
 
-function renderGive(s: GiveState) {
+function renderGive(s: State) {
 	const stage = stageOf(s);
 	if (stage.t !== "picking") {
 		const given = humanList(roleMentions(stage.given.roles), "and");
-		return layout<GiveMsg>([
-			container<GiveMsg>({}, [
+		return layout<Msg>([
+			container<Msg>({}, [
 				textBlock(
 					raw(
 						stage.t === "undone"
@@ -154,7 +154,7 @@ function renderGive(s: GiveState) {
 			...(stage.t === "undone"
 				? []
 				: [
-						row<GiveMsg>(
+						row<Msg>(
 							button({
 								label: "Undo",
 								emoji: "↩️",
@@ -169,9 +169,9 @@ function renderGive(s: GiveState) {
 	if (buttons)
 		for (let i = 0; i < s.ranks.length; i += 5)
 			rows.push(
-				row<GiveMsg>(
+				row<Msg>(
 					...s.ranks.slice(i, i + 5).map((r) =>
-						button<GiveMsg>({
+						button<Msg>({
 							label: r.label,
 							...(r.emoji ? { emoji: r.emoji } : {}),
 							disabled: r.has,
@@ -187,8 +187,8 @@ function renderGive(s: GiveState) {
 			const from = part * MAX_SELECT_OPTIONS;
 			const ranks = shown.slice(from, from + MAX_SELECT_OPTIONS);
 			rows.push(
-				row<GiveMsg>(
-					select<GiveMsg>({
+				row<Msg>(
+					select<Msg>({
 						placeholder:
 							parts === 1
 								? "Choose a rank"
@@ -218,8 +218,8 @@ function renderGive(s: GiveState) {
 			? ["Greyed out: they have it already."]
 			: []),
 	];
-	return layout<GiveMsg>([
-		container<GiveMsg>({}, [
+	return layout<Msg>([
+		container<Msg>({}, [
 			textBlock(
 				raw(
 					`Give <@${s.member}> a rank for their message:\n${s.snippet}${notes.length ? `\n-# ${notes.join(" · ")}` : ""}`,
@@ -229,7 +229,7 @@ function renderGive(s: GiveState) {
 		]),
 		...(s.timed
 			? [
-					row<GiveMsg>(
+					row<Msg>(
 						button({
 							label: "Type their time",
 							emoji: "⏱️",
@@ -242,7 +242,7 @@ function renderGive(s: GiveState) {
 }
 
 function timeForm() {
-	return modal<GiveMsg>({
+	return modal<Msg>({
 		title: "Their time",
 		keepDraft: false,
 		items: [
@@ -271,7 +271,7 @@ async function initialState(
 	ranks: Rank[],
 	m: FetchedMessage,
 	memberRoles: readonly RoleId[],
-): Promise<GiveState> {
+): Promise<State> {
 	const name = (id: RoleId) => roleName(ctx, r.guildId, id);
 	// a button shows a custom emoji by its id; the name is for everywhere else
 	const emojiOf = (id: string) => {
@@ -369,9 +369,9 @@ export const giveAction = messageAction({
 /** Gives the picked ranks (and what they give); the roles given, or why not. */
 async function give(
 	ctx: Ctx,
-	s: GiveState,
+	s: State,
 	picked: Set<RoleId>,
-): Promise<{ given: GiveState["given"] } | { response: Response }> {
+): Promise<{ given: State["given"] } | { response: Response }> {
 	const r = await ranking(ctx);
 	if (!r)
 		return {
@@ -428,7 +428,7 @@ async function give(
  */
 async function announce(
 	ctx: Ctx,
-	s: GiveState,
+	s: State,
 	text: Text,
 ): Promise<MessageId | undefined> {
 	const refused = (e: unknown) => {
@@ -488,7 +488,7 @@ async function timedRank(
 
 async function takeBack(
 	ctx: Ctx,
-	s: GiveState,
+	s: State,
 	given: Given,
 ): Promise<Response | undefined> {
 	const r = await ranking(ctx);
@@ -542,7 +542,7 @@ async function takeBack(
 	return undefined;
 }
 
-export const givePanel = element<GiveState, GiveMsg, InServer>({
+export const givePanel = element<State, Msg, InServer>({
 	kind: "QUICKRANK_GIVE",
 	requires: { guild: true },
 	encode: (msg) =>

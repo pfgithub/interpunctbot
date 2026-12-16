@@ -188,10 +188,7 @@ const OLD_NAMES = new Map([
 	["RULES", "rules"],
 ]);
 
-export const infiniteTicTacToe: Game<InfiniteTicTacToeState> = element<
-	InfiniteTicTacToeState,
-	string
->({
+export const infiniteTicTacToe: Game<InfiniteTicTacToeState> = element({
 	kind: GAME_KINDS.infinitetictactoe,
 	usageKey: GAME_USAGE_KEY,
 	...buttonNameCodec,

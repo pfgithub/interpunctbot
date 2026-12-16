@@ -198,10 +198,7 @@ function build(
 	};
 }
 
-export const gettingOverIt: Game<GettingOverItState> = element<
-	GettingOverItState,
-	string
->({
+export const gettingOverIt: Game<GettingOverItState> = element({
 	kind: GAME_KINDS.goi,
 	usageKey: GAME_USAGE_KEY,
 	...buttonNameCodec,

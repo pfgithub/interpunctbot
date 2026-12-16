@@ -56,7 +56,7 @@ import {
 
 type State = { welcome: Side; goodbye: Side };
 
-export type PanelPress =
+export type WelcomeMsg =
 	{ t: "edit" | "save" | "preview"; w: Which } | { t: "settings" };
 
 const TAG = { edit: "e", save: "s", preview: "p", settings: "a" } as const;
@@ -116,8 +116,8 @@ function card(ctx: GuildCtx, w: Which, s: Side) {
 	const status = isOn(s) ? `<#${s.channel}>` : "Off";
 	const problem = missing(ctx, s);
 	const accent = problem ? ACCENT.warning : isOn(s) ? ACCENT.on : undefined;
-	return container<PanelPress>(accent === undefined ? {} : { accent }, [
-		section<PanelPress>(
+	return container<WelcomeMsg>(accent === undefined ? {} : { accent }, [
+		section<WelcomeMsg>(
 			[
 				raw(
 					`${words.icon} ${words.title} · ${status}\n-# ${
@@ -145,7 +145,7 @@ function missing(ctx: GuildCtx, s: Side): string | undefined {
 
 const warn = (text: string) => ({ response: warning(text) });
 
-export const messagesPanel = element<State, PanelPress, InServer>({
+export const messagesPanel = element<State, WelcomeMsg, InServer>({
 	kind: "MEMBERMSGS",
 	home: (ctx) => sides(ctx),
 	openedBy: { slash: "msgs setup" },
@@ -161,12 +161,12 @@ export const messagesPanel = element<State, PanelPress, InServer>({
 		return which && t ? { t, w: which } : undefined;
 	},
 	render: (state, ctx) =>
-		layout<PanelPress>([
-			settingsBackRow<PanelPress>({ t: "settings" }),
+		layout<WelcomeMsg>([
+			settingsBackRow<WelcomeMsg>({ t: "settings" }),
 			...WHICH.map((w) => card(ctx, w, state[w])),
-			row<PanelPress>(
+			row<WelcomeMsg>(
 				...WHICH.map((w) =>
-					button<PanelPress>({
+					button<WelcomeMsg>({
 						label: `Preview ${w}`,
 						disabled: !state[w].message,
 						on: { t: "preview", w },

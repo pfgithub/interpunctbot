@@ -53,7 +53,7 @@ const log = logger("pinbottom");
 /** a channel's message as the page shows it: its text or design's texts, and the design */
 type Pin = { channel: ChannelId; message: string; design?: Design };
 type State = { pins: Pin[] };
-type PanelPress =
+type Msg =
 	| { t: "add" }
 	| { t: "edit"; i: number }
 	| { t: "stop"; i: number }
@@ -93,13 +93,13 @@ function preview(text: string): string {
 function render(state: State) {
 	const shown = state.pins.slice(0, SHOWN);
 	const hidden = state.pins.slice(SHOWN);
-	return layout<PanelPress>([
-		...areaHeader<PanelPress>(
+	return layout<Msg>([
+		...areaHeader<Msg>(
 			pinbottomArea,
 			{ t: "settings" },
 			"A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).",
 		),
-		container<PanelPress>(
+		container<Msg>(
 			{},
 			shown.length
 				? shown.flatMap((p, i) => [
@@ -108,7 +108,7 @@ function render(state: State) {
 								`**<#${p.channel}>**${p.design ? " ✨" : ""}\n${preview(p.message)}`,
 							),
 						),
-						row<PanelPress>(
+						row<Msg>(
 							button({ label: "Edit", on: { t: "edit", i } }),
 							button({
 								label: "Stop",
@@ -134,7 +134,7 @@ function render(state: State) {
 					),
 				]
 			: []),
-		row<PanelPress>(
+		row<Msg>(
 			button({
 				label: "Keep a message at the bottom",
 				emoji: "📌",
@@ -145,9 +145,9 @@ function render(state: State) {
 	]);
 }
 
-function form(msg: PanelPress, pin?: Pin) {
+function form(msg: Msg, pin?: Pin) {
 	const value = pin ? boxValue(pin.message, pin.design) : "";
-	return modal<PanelPress>({
+	return modal<Msg>({
 		title: pin ? "Edit the message" : "Keep a message at the bottom",
 		keepDraft: false,
 		items: [
@@ -192,7 +192,7 @@ async function stop(ctx: GuildCtx, channelId: ChannelId) {
 	if (lastCopy) await deleteCopy(ctx, channelId, lastCopy, "the last copy");
 }
 
-export const pinbottomPanel = element<State, PanelPress, InServer>({
+export const pinbottomPanel = element<State, Msg, InServer>({
 	kind: "PINBOTTOM",
 	home: (ctx) => load(ctx.guild.id),
 	openedBy: { slash: "msgs pinbottom", text: "pinbottom" },

@@ -26,7 +26,7 @@ import { channelOf } from "./events";
 import type { ChannelId, GuildId } from "../../../lib/snowflake";
 import { type AllowedMentions } from "../../../lib/allowed-mentions";
 
-import type { PanelPress } from "./panel";
+import type { WelcomeMsg } from "./panel";
 
 /** One message as the panel shows it. */
 export type Side = {
@@ -80,11 +80,11 @@ export async function save(guildId: GuildId, w: Which, s: Side): Promise<void> {
 export function form(
 	w: Which,
 	s: Side,
-	target: { on: PanelPress } | { customId: string },
+	target: { on: WelcomeMsg } | { customId: string },
 ) {
 	const words = WORDS[w];
 	const code = s.design ? designCode(s.design) : undefined;
-	return modal<PanelPress>({
+	return modal<WelcomeMsg>({
 		title: `${words.title} message`,
 		// whatever is submitted is saved: nothing to keep editing
 		keepDraft: false,

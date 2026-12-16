@@ -3,8 +3,9 @@
 
 import { gameOverLine } from "../shared/game-over";
 import { GAME_KINDS } from "../shared/kinds";
-import { element, type Element } from "../../../framework";
+import { element } from "../../../framework";
 import {
+	type Game,
 	GAVE_UP_REASON,
 	GAME_USAGE_KEY,
 	buttonNameCodec,
@@ -74,10 +75,7 @@ export const circleGameLobby: Lobby<CircleGameState> = {
 	canceled: (_, by) => ({ mode: "canceled", by }),
 };
 
-export const circleGame: Element<CircleGameState, string> = element<
-	CircleGameState,
-	string
->({
+export const circleGame: Game<CircleGameState> = element({
 	kind: GAME_KINDS.circlegame,
 	usageKey: GAME_USAGE_KEY,
 	...buttonNameCodec,

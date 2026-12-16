@@ -2,9 +2,9 @@
 
 import { gameOverLine } from "../shared/game-over";
 import { GAME_KINDS } from "../shared/kinds";
-import { element, type Element } from "../../../framework";
-import { inARow } from "../shared/grid";
+import { element } from "../../../framework";
 import {
+	type Game,
 	GAVE_UP_REASON,
 	GAME_USAGE_KEY,
 	buttonNameCodec,
@@ -13,6 +13,7 @@ import {
 	type GameUpdate,
 	unsupported,
 } from "../shared/game";
+import { inARow } from "../shared/grid";
 import { gameButton, giveUpButton } from "../shared/buttons";
 import {
 	finishedRows,
@@ -91,10 +92,7 @@ export const ticTacToeLobby: Lobby<TicTacToeState> = {
 	canceled: (seat, by) => ({ mode: "canceled", initiator: seat.host, by }),
 };
 
-export const ticTacToe: Element<TicTacToeState, string> = element<
-	TicTacToeState,
-	string
->({
+export const ticTacToe: Game<TicTacToeState> = element({
 	kind: GAME_KINDS.tictactoe,
 	usageKey: GAME_USAGE_KEY,
 	...buttonNameCodec,
