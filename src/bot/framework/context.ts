@@ -31,6 +31,7 @@ import type { Text } from "./markup";
 import type { Feature } from "./feature";
 import { settingsAreasOf, type SettingsArea } from "./settings-area";
 import type { View } from "./view";
+import type { IfMarked } from "./sensitive";
 import { ctxWithoutGuild, type ScheduleOpts, type TimedEvent } from "./timers";
 import type { UsageCounter } from "./usage";
 
@@ -186,7 +187,16 @@ export type GuildMember = {
 
 /** The Discord calls handlers may make. Every call goes through the edge's policy. */
 export interface DiscordFacade {
-	send(channelId: ChannelId, view: View): Promise<{ id: MessageId }>;
+	/**
+	 * Sends a message. `ifMarked`: when Discord marks one of its uploaded files as
+	 * sensitive, the message becomes this (the marked files taken off) in place of being
+	 * deleted (sensitive.ts).
+	 */
+	send(
+		channelId: ChannelId,
+		view: View,
+		opts?: { ifMarked?: IfMarked },
+	): Promise<{ id: MessageId }>;
 	/**
 	 * Edits a message the bot sent. A layout replaces a legacy message (its content and
 	 * embeds are cleared); a legacy message can't replace a layout (Discord refuses it).

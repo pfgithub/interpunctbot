@@ -105,13 +105,13 @@ export function createDiscordFacade(
 	sensitivePictures: SensitivePictures,
 ): DiscordFacade {
 	const facade: DiscordFacade = {
-		async send(channelId, msg) {
+		async send(channelId, msg, opts) {
 			const sent = await rest.call("POST /channels/:channel/messages", {
 				params: { channel: channelId },
 				body: wireView(msg),
 				files: wireFiles(msg),
 			});
-			await sensitivePictures.sent(channelId, sent);
+			await sensitivePictures.sent(channelId, sent, opts?.ifMarked);
 			return { id: sent.id as MessageId };
 		},
 		async edit(channelId, messageId, view) {
