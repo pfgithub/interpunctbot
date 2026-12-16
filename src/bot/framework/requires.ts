@@ -65,6 +65,9 @@ export const manageServer: InServer = Object.freeze({
 	runner: Object.freeze(["manage_server"] as const),
 });
 
+/** The server's fun setting on (always in DMs): fun commands and games. */
+export const funOn: Requires = Object.freeze({ fun: true });
+
 /** Each permission's bit and its name as Discord shows it, for denials and help pages. */
 const PERMISSIONS: {
 	[key in Exclude<RunnerPerm, "bot_owner"> | BotPerm]: {

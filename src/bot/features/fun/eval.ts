@@ -10,9 +10,9 @@ import {
 	raw,
 	reply,
 	type Ctx,
+	funOn,
 } from "../../framework";
 import { snowflakeTime } from "../../../lib/snowflake";
-import { fun } from "./requires";
 
 /** The bot as a mention, or its name before it knows its own id. */
 const botName = (ctx: Ctx) =>
@@ -37,7 +37,7 @@ export const evalCommand = command({
 	args: {
 		code: arg.words({ description: "The JavaScript to pretend to run" }),
 	},
-	requires: { ...fun, textOnly: true },
+	requires: { ...funOn, textOnly: true },
 	run(ctx, { code: typed }) {
 		const code = typed.replace(/(^`|`$)/g, "").trim();
 		if (code === "1 + 1") return reply(raw("2"));

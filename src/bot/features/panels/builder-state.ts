@@ -10,10 +10,7 @@ export const ROW_WIDTH = 5;
 export const MAX_BUTTONS = 20;
 /** The plain text above the buttons: a message's content. */
 export const MAX_TEXT = MAX_CONTENT;
-/** the emoji menu: 24 emojis and "No emoji" */
-export const MAX_EMOJIS = 24;
-export const NONE = "none";
-
+/** A server emoji as the button page's menu lists it. */
 export type Emoji = { id: string; name: string };
 
 export type State = {

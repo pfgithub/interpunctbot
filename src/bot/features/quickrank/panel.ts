@@ -14,13 +14,16 @@ import { openSettings } from "../settings";
 import { durationFormat } from "../../../lib/duration-format";
 import { isPrototypeKey } from "../../../lib/safekeys";
 import {
+	bareName,
+	NONE,
+	serverEmojis,
+	inlineCode,
 	areaHeading,
 	settingsBackRow,
 	type SettingsArea,
 	ACCENT,
 	button,
 	canManageRole,
-	code,
 	command,
 	type Command,
 	container,
@@ -131,13 +134,7 @@ type PanelPress =
 
 const MINUTE = 60_000;
 const TIMES = [5, 10, 15, 20, 30, 60].map((m) => m * MINUTE);
-const NONE = "none";
 const CUSTOM = "custom";
-/** the emoji menu: 24 emojis and "No emoji" (Discord's limit is 25 options) */
-const MAX_EMOJIS = 24;
-
-/** User text in code style (the framework's code), as markdown. */
-const inline = (s: string) => code(s).markdown;
 
 /** A custom emoji by its id, with its name where the panel has it. */
 const emojiText = (id: string, emojis: readonly Emoji[] = []) =>
@@ -164,7 +161,7 @@ function rankProblem(ctx: GuildCtx, r: Rank): string | undefined {
 function card(ctx: GuildCtx, r: Rank, emojis: readonly Emoji[]) {
 	const ways = [
 		...(r.emoji ? [emojiText(r.emoji, emojis)] : []),
-		...r.names.map(inline),
+		...r.names.map(inlineCode),
 		...(r.time !== undefined ? [under(r.time)] : []),
 	];
 	const lines = [
@@ -268,7 +265,9 @@ function sentence(d: Draft, emojis: readonly Emoji[]): string {
 		"from the member's message (**Apps** → **interpunct**)",
 		...(d.emoji ? [`by reacting with ${emojiText(d.emoji, emojis)}`] : []),
 		...(d.names.length
-			? [`with \`/rank\` and ${humanList(d.names.map(inline), "and")}`]
+			? [
+					`with \`/rank\` and ${humanList(d.names.map(inlineCode), "and")}`,
+				]
 			: []),
 		...(d.time !== undefined ? [`for a time ${under(d.time)}`] : []),
 	];
@@ -405,7 +404,7 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 			section<PanelPress>(
 				[
 					raw(
-						`**Names** · ${d.names.length ? d.names.map(inline).join(", ") : "none"}\n-# Typed after \`/rank\`, like \`/rank @member sub-10\`.`,
+						`**Names** · ${d.names.length ? d.names.map(inlineCode).join(", ") : "none"}\n-# Typed after \`/rank\`, like \`/rank @member sub-10\`.`,
 					),
 				],
 				button({ label: "Change", on: { t: "names" } }),
@@ -488,18 +487,6 @@ function customForm(d: Draft) {
 
 // ---------------------------------------------------------------- answering
 
-/** The server's custom emojis, as many as the emoji menu lists. */
-function serverEmojis(ctx: GuildCtx): Emoji[] {
-	return ctx.guilds
-		.emojis(ctx.guild.id)
-		.slice(0, MAX_EMOJIS)
-		.map((e) => ({
-			id: e.id,
-			name: e.name,
-			...(e.animated ? { animated: true } : {}),
-		}));
-}
-
 async function loadPanelState(
 	ctx: GuildCtx,
 	more: { draft?: Draft } = {},
@@ -528,9 +515,6 @@ function whyNotRankable(ctx: GuildCtx, id: RoleId): string | undefined {
 		return `You can't give <@&${id}>: it isn't below your highest role.`;
 	return undefined;
 }
-
-/** "SUB-10" and "sub10" match: lower case, letters and digits only. */
-const bare = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /**
  * Makes each role a rank named after it (lower case), with the server emoji of the same
@@ -562,10 +546,10 @@ async function addMany(ctx: GuildCtx, state: State, ids: RoleId[]) {
 				!Object.hasOwn(config.byName, key);
 			if (named) config.byName[key] = { name, role: id };
 			// a name with no letters or digits matches no emoji
-			const emoji = bare(name)
+			const emoji = bareName(name)
 				? emojis.find(
 						(e) =>
-							bare(e.name) === bare(name) &&
+							bareName(e.name) === bareName(name) &&
 							!Object.hasOwn(config.byEmoji, e.id),
 					)
 				: undefined;
@@ -701,7 +685,7 @@ function setNames(
 	if (bad)
 		return {
 			response: warning(
-				`${inline(bad)} can't be a name: names can't have commas.`,
+				`${inlineCode(bad)} can't be a name: names can't have commas.`,
 			),
 		};
 	// names are stored as object keys (QuickrankConfig.byName)
@@ -709,7 +693,7 @@ function setNames(
 	if (reserved)
 		return {
 			response: warning(
-				`${inline(reserved)} can't be a name. Choose another.`,
+				`${inlineCode(reserved)} can't be a name. Choose another.`,
 			),
 		};
 	const taken = names.find((n) =>
@@ -722,7 +706,7 @@ function setNames(
 	if (taken)
 		return {
 			response: warning(
-				`${inline(taken)} is another rank's name already: choose another.`,
+				`${inlineCode(taken)} is another rank's name already: choose another.`,
 			),
 		};
 	return withDraft(state, d, { names });
@@ -739,7 +723,7 @@ function setCustomTime(
 	if ("error" in r || r.rest || r.ms < 1000)
 		return {
 			response: warning(
-				`I can't read ${inline(text)} as a time: try something like \`7m 30s\` or \`1h\`.`,
+				`I can't read ${inlineCode(text)} as a time: try something like \`7m 30s\` or \`1h\`.`,
 			),
 		};
 	return withDraft(state, d, { time: r.ms });

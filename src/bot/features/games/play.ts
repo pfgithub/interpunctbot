@@ -14,6 +14,7 @@ import {
 	command,
 	container,
 	denial,
+	funOn,
 	element,
 	fail,
 	layout,
@@ -231,7 +232,7 @@ async function launchChecked(
 	state: GameState,
 ): Promise<"posted" | Response> {
 	if (entry.fun) {
-		const no = await denial(ctx, { fun: true });
+		const no = await denial(ctx, funOn);
 		if (no) return fail(no);
 	}
 	if (start.opponent !== undefined && entry.players !== "two")

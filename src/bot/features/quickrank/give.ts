@@ -17,9 +17,9 @@ import { discordErrorCode } from "../../../lib/discord-errors";
 import { auditReason, firstLine, humanList } from "../../../lib/text";
 import { logger } from "../../../observability/log";
 import {
+	inlineCode,
 	button,
 	callOf,
-	code,
 	container,
 	type Ctx,
 	durationFromText,
@@ -484,7 +484,7 @@ async function timedRank(
 	if (ms === undefined)
 		return {
 			response: warning(
-				`I can't read ${code(typed).markdown} as a time: try something like \`9:41\` or \`12m 5s\`.`,
+				`I can't read ${inlineCode(typed)} as a time: try something like \`9:41\` or \`12m 5s\`.`,
 			),
 		};
 	const fits = (r ? ranksFor(ctx, r) : [])
@@ -496,7 +496,7 @@ async function timedRank(
 		? { role: fits.role }
 		: {
 				response: warning(
-					`No timed rank is for a time of ${code(typed).markdown}.`,
+					`No timed rank is for a time of ${inlineCode(typed)}.`,
 				),
 			};
 }

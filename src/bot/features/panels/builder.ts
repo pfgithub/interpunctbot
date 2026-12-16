@@ -15,6 +15,9 @@ import { keysOf } from "../../../lib/safekeys";
 import { logger } from "../../../observability/log";
 import { openSettings } from "../settings";
 import {
+	bareName,
+	NONE,
+	serverEmojis,
 	type SettingsArea,
 	canManageRole,
 	command,
@@ -49,8 +52,6 @@ import { loadPanel, recentPanels } from "./storage";
 import {
 	MAX_BUTTONS,
 	MAX_TEXT,
-	MAX_EMOJIS,
-	NONE,
 	ROW_WIDTH,
 	type Emoji,
 	type State,
@@ -62,16 +63,9 @@ import {
 	readSavedPanelValue,
 } from "./builder-state";
 import { render, textForm, linkForm, labelForm } from "./builder-view";
-import {
-	everyoneRole,
-	type GuildId,
-	type RoleId,
-} from "../../../lib/snowflake";
+import { everyoneRole, type RoleId } from "../../../lib/snowflake";
 
 const log = logger("panel builder");
-
-/** "Minecraft" and "minecraft" match: lower case, letters and digits only. */
-const bare = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 // ---------------------------------------------------------------- answering
 
@@ -127,11 +121,9 @@ function message(
 	return { message: view };
 }
 
-function emojisOf(ctx: GuildCtx, guildId: GuildId): Emoji[] {
-	return ctx.guilds
-		.emojis(guildId)
-		.slice(0, MAX_EMOJIS)
-		.map((e) => ({ id: e.id, name: e.name }));
+/** The server's emojis as the state keeps them (without whether they're animated). */
+function emojisOf(ctx: GuildCtx): Emoji[] {
+	return serverEmojis(ctx).map(({ id, name }) => ({ id, name }));
 }
 
 export async function stateOf(
@@ -154,7 +146,7 @@ export async function stateOf(
 		text: "",
 		buttons: [],
 		channel: ctx.channelId,
-		emojis: emojisOf(ctx, guildId),
+		emojis: emojisOf(ctx),
 		saved: [
 			...(await listed(SERVER_PANEL, guildId)),
 			...(await listed(MEMBER_PANEL, ctx.user.id)),
@@ -180,7 +172,7 @@ function addRoles(ctx: GuildCtx, s: State, ids: RoleId[]) {
 	const fresh = ids.filter((id) => !has.has(id));
 	const added: PanelButton[] = fresh.map((id) => {
 		const name = ctx.guilds.role(guildId, id)?.name ?? "";
-		const emoji = s.emojis.find((e) => bare(e.name) === bare(name));
+		const emoji = s.emojis.find((e) => bareName(e.name) === bareName(name));
 		return {
 			color: "secondary",
 			label: name.slice(0, MAX_LABEL),

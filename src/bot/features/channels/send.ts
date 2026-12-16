@@ -3,9 +3,9 @@
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import { humanList, stripMentions } from "../../../lib/text";
 import {
+	inlineCode,
 	arg,
 	callOf,
-	code,
 	command,
 	fail,
 	loadCommandPrefix,
@@ -105,7 +105,7 @@ ${(await callOf(ctx, send, { message: "This is my great message! #rules #general
 			if (ctx.textMessage?.typedName === OLD_NAME)
 				return reply(
 					raw(
-						`Message sent. ${code(typedCommand(await loadCommandPrefix(ctx), "channels sendMany")).markdown} has been renamed, next time you can use ${(await callOf(ctx, send, { message: "#channels …message" })).markdown}`,
+						`Message sent. ${inlineCode(typedCommand(await loadCommandPrefix(ctx), "channels sendMany"))} has been renamed, next time you can use ${(await callOf(ctx, send, { message: "#channels …message" })).markdown}`,
 					),
 					{ tone: "warning" },
 				);

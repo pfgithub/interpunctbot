@@ -5,13 +5,13 @@
 
 import { openSettings } from "../settings";
 import {
+	inlineCode,
 	areaHeader,
 	type SettingsArea,
 	callMarkdown,
 	boxValue,
 	button,
 	callOf,
-	code,
 	command,
 	type Command,
 	container,
@@ -81,14 +81,11 @@ async function load(ctx: GuildCtx): Promise<State> {
 	};
 }
 
-/** User text in code style (the framework's code), as markdown. */
-const inline = (s: string) => code(s).markdown;
-
 /** The commands as members type them, the first NAMES_MAX of them, then how many more. */
 function namesText(prefix: string, entries: Entry[]): string {
 	const names = entries
 		.slice(0, NAMES_MAX)
-		.map((e) => inline(typedCommand(prefix, e.name)));
+		.map((e) => inlineCode(typedCommand(prefix, e.name)));
 	const more = entries.length - names.length;
 	if (more > 0) names.push(`${more} more`);
 	return names.join(", ");
@@ -113,8 +110,8 @@ function render(state: State) {
 		e.type === "reply" ? [{ e, i }] : [],
 	);
 	const others = state.entries.filter((e) => e.type !== "reply");
-	const name = (e: Entry) => inline(typedCommand(state.prefix, e.name));
-	const about = `Anyone can type one after the prefix, like ${inline(typedCommand(state.prefix, replies[0]?.e.name ?? "rules"))}. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.`;
+	const name = (e: Entry) => inlineCode(typedCommand(state.prefix, e.name));
+	const about = `Anyone can type one after the prefix, like ${inlineCode(typedCommand(state.prefix, replies[0]?.e.name ?? "rules"))}. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.`;
 	const othersText = others.length
 		? `-# Quote lists and panels: ${namesText(state.prefix, others)}. ${state.editLists ? `Change them with ${state.editLists} and the panel editor.` : ""}`
 		: undefined;

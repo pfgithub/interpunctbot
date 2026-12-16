@@ -25,12 +25,12 @@ import {
 	whoText,
 } from "./format-rule";
 import {
+	inlineCode,
 	areaHeader,
 	type SettingsArea,
 	ACCENT,
 	button,
 	channelSelect,
-	code,
 	command,
 	type Command,
 	container,
@@ -835,7 +835,7 @@ function setCustomTime(
 	if ("error" in r || r.rest || r.ms < SECOND)
 		return {
 			response: warning(
-				`I can't read ${code(text).markdown} as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,
+				`I can't read ${inlineCode(text)} as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,
 			),
 		};
 	if (r.ms > MAX_AFTER_MS)

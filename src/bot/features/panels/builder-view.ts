@@ -3,6 +3,7 @@
 
 import { ChannelType } from "discord-api-types/v10";
 import {
+	NONE,
 	settingsBackRow,
 	ACCENT,
 	boxValue,
@@ -23,10 +24,14 @@ import {
 	textBlock,
 	textInput,
 } from "../../framework";
-import { buttonStyle, MAX_LABEL, MAX_URL, type PanelButton } from "./stored-panel";
+import {
+	buttonStyle,
+	MAX_LABEL,
+	MAX_URL,
+	type PanelButton,
+} from "./stored-panel";
 import {
 	MAX_BUTTONS,
-	NONE,
 	ROW_WIDTH,
 	type Emoji,
 	type State,

@@ -12,7 +12,7 @@ import { ChannelType } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
 import { auditReason } from "../../../lib/text";
 import {
-	code,
+	inlineCode,
 	embed,
 	message,
 	raw,
@@ -120,7 +120,7 @@ async function transcribe(
 					? { ...message(raw("Attachment:")), files: [file] }
 					: message(
 							raw(
-								`Attachment ${code(a.filename).markdown} is too large to copy (over ${MAX_COPIED_BYTES / 1024 / 1024} MB).`,
+								`Attachment ${inlineCode(a.filename)} is too large to copy (over ${MAX_COPIED_BYTES / 1024 / 1024} MB).`,
 							),
 						),
 			);

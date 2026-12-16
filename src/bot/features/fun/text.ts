@@ -1,7 +1,13 @@
 // tiny and small: your text in superscript or small capital letters.
 
-import { arg, command, escapeNoPings, raw, reply } from "../../framework";
-import { fun } from "./requires";
+import {
+	arg,
+	command,
+	escapeNoPings,
+	raw,
+	reply,
+	funOn,
+} from "../../framework";
 
 /** Rewrites each letter of `from` as the letter at the same place in `to`. */
 function letterMap(from: string, to: string): (text: string) => string {
@@ -30,7 +36,7 @@ export const tiny = command({
 		examples: ["tiny Hello World"],
 	},
 	args: { text: arg.words({ description: "The text to shrink" }) },
-	requires: fun,
+	requires: funOn,
 	run: (_ctx, { text }) => reply(raw(superscript(escapeNoPings(text)))),
 });
 
@@ -43,6 +49,6 @@ export const small = command({
 		examples: ["small Hello World"],
 	},
 	args: { text: arg.words({ description: "The text to rewrite" }) },
-	requires: fun,
+	requires: funOn,
 	run: (_ctx, { text }) => reply(raw(smallCaps(escapeNoPings(text)))),
 });

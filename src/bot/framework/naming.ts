@@ -16,6 +16,11 @@ export function code(text: string): Text {
 	return raw(fence + pad + text.replace(/\n/g, " ") + pad + fence);
 }
 
+/** User text in code style (code), as markdown. */
+export function inlineCode(text: string): string {
+	return code(text).markdown;
+}
+
 /** The server's text command prefix; none outside a server (in DMs). */
 export async function loadCommandPrefix(
 	ctx: Pick<Ctx, "guild">,

@@ -5,9 +5,9 @@
 
 import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
 import {
+	inlineCode,
 	arg,
 	callMarkdown,
-	code,
 	command,
 	escapeNoPings,
 	fail,
@@ -27,7 +27,7 @@ const success = (text: string) => reply(raw(text), { tone: "success" });
 /** What `command remove` and `lists edit` say about a saved reply: it's changed in /command. */
 async function savedReplyNotice(ctx: GuildCtx, name: string): Promise<string> {
 	const typed = typedCommand(await ctx.guild.settings.loadPrefix(), name);
-	return `${code(typed).markdown} is a saved reply: ${(await REPLIES_IN_THE_PANEL(ctx)).markdown}`;
+	return `${inlineCode(typed)} is a saved reply: ${(await REPLIES_IN_THE_PANEL(ctx)).markdown}`;
 }
 
 const remove: Command = command({
@@ -151,7 +151,7 @@ async function addOrEditList(
 	if (mode === "add" && ctx.docs.commandPath(listName) !== undefined)
 		return fail(
 			raw(
-				`${code(listName).markdown} is one of my own commands. Choose another name.`,
+				`${inlineCode(listName)} is one of my own commands. Choose another name.`,
 			),
 		);
 
@@ -197,7 +197,7 @@ async function addOrEditList(
 			),
 		);
 	// the list is a custom command: typed after the prefix, never a slash command
-	const typed = code(typedCommand(prefix, listName)).markdown;
+	const typed = inlineCode(typedCommand(prefix, listName));
 	return success(
 		mode === "add"
 			? listTexts.added(listName, id, typed)

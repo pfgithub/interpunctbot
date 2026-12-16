@@ -18,7 +18,7 @@ import {
 	type GuildCtx,
 } from "../../framework";
 import { nullProto, keysOf } from "../../../lib/safekeys";
-import { funOn, type Topic } from "./topic";
+import { samplesRequire, type Topic } from "./topic";
 import { buttonsTopic } from "./components";
 import { embedsTopic } from "./embeds";
 import { ERRORS, errorSample } from "./errors";
@@ -92,7 +92,7 @@ const stylesCommand: Command = command({
 			}),
 		),
 	},
-	requires: funOn,
+	requires: samplesRequire,
 	run(ctx, { topic, error }) {
 		if (!topic) return list(ctx);
 		if (error) {

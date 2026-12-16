@@ -3,6 +3,7 @@
 // name, docs and aliases.
 
 import {
+	funOn,
 	command,
 	type Command,
 	type CommandDocs,
@@ -36,7 +37,7 @@ export function textCommand(
 		name: spec.name,
 		docs: spec.docs,
 		args: {},
-		...(!spec.always && { requires: { fun: true } }),
+		...(!spec.always && { requires: funOn }),
 		text: {
 			aliases: spec.aliases,
 			...(spec.ignoreRest && { ignoreRest: spec.ignoreRest }),

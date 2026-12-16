@@ -9,6 +9,7 @@ import {
 	raw,
 	usageFail,
 	type Command,
+	funOn,
 } from "../../framework";
 import {
 	createMinesweeperBoard,
@@ -16,7 +17,6 @@ import {
 	type BoardOptions,
 	type Theme,
 } from "./minesweeper-board";
-import { fun } from "./requires";
 
 /** The difficulties: the share of squares that are mines. */
 const DIFFICULTIES = {
@@ -113,7 +113,7 @@ Big boards can be too long for one message and fail.`,
 				"Any of: a difficulty, a mine percentage like 20%, a size like 10x10, a theme, flag, group",
 		}),
 	},
-	requires: fun,
+	requires: funOn,
 	async run(ctx, { options }) {
 		const o = parseOptions(options);
 		if ("unknown" in o)

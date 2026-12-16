@@ -15,8 +15,8 @@ import {
 	reply,
 	timedEvent,
 	type BackgroundCtx,
+	funOn,
 } from "../../framework";
-import { fun } from "./requires";
 
 /** A reminder sent this late (the bot was offline when it was due) says so. */
 const LATE_NOTE_AFTER_MS = 5 * 60 * 1000;
@@ -79,7 +79,7 @@ Reminders a minute or more ahead survive restarts. A reminder that comes due whi
 	},
 	// timed events belong to a server (error reports, data deletion)
 	requires: { guild: true },
-	text: { requires: { ...fun, textOnly: true, guild: true } },
+	text: { requires: { ...funOn, textOnly: true, guild: true } },
 	async run(ctx, { when, message }) {
 		const now = ctx.now();
 		const text = ctx.textMessage

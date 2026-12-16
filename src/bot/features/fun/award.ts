@@ -10,8 +10,8 @@ import {
 	raw,
 	reply,
 	type Ctx,
+	funOn,
 } from "../../framework";
-import { fun } from "./requires";
 import { shownName } from "../../../lib/shown-name";
 
 const log = logger("award");
@@ -53,7 +53,7 @@ export const award = command({
 		user: arg.user({ description: "Who gets the award" }),
 		award: arg.words({ description: "What the award is for" }),
 	},
-	requires: { ...fun, guild: true },
+	requires: { ...funOn, guild: true },
 	async run(ctx, { user, award: text }) {
 		if (!text) return await docsUsage(ctx, "/help/fun/award");
 		const name = await awardeeName(ctx, ctx.guild.id, user.id); // requires.guild

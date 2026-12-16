@@ -12,7 +12,7 @@ import {
 	type Text,
 	typedCommand,
 } from "../../framework";
-import { funOn, sampleLabel, type Topic } from "./topic";
+import { samplesRequire, sampleLabel, type Topic } from "./topic";
 import { errorButton } from "./route";
 
 type State = { prefix: string };
@@ -32,7 +32,7 @@ The buttons answer as a press does, privately. To see each error as a text comma
 
 export const errorsPanel = element<State, never, InServer>({
 	kind: "STYLESERRORS",
-	requires: funOn,
+	requires: samplesRequire,
 	encode: () => [],
 	decode: () => undefined,
 	render: (state) => ({

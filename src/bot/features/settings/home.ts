@@ -10,6 +10,7 @@
 
 import { keysOf } from "../../../lib/safekeys";
 import {
+	inlineCode,
 	areaHeader,
 	button,
 	inactive,
@@ -39,7 +40,6 @@ import {
 	type SettingsArea,
 	type Audience,
 	type Response,
-	code,
 	manageServer,
 	typedCommand,
 } from "../../framework";
@@ -210,9 +210,6 @@ const AUDIENCE: { value: Audience; label: string; description: string }[] = [
 	{ value: "never", label: "Nobody", description: "Nothing is said" },
 ];
 
-/** User text in code style (the framework's code), as markdown. */
-const inline = (s: string) => code(s).markdown;
-
 async function generalState(ctx: GuildCtx): Promise<GeneralState> {
 	const s = ctx.guild.settings;
 	return {
@@ -225,7 +222,7 @@ async function generalState(ctx: GuildCtx): Promise<GeneralState> {
 
 async function generalSummary(ctx: GuildCtx): Promise<string> {
 	const g = await generalState(ctx);
-	return `Prefix ${inline(g.prefix)} · fun ${g.fun ? "on" : "off"}`;
+	return `Prefix ${inlineCode(g.prefix)} · fun ${g.fun ? "on" : "off"}`;
 }
 
 function audienceSelect(on: GeneralMsg, current: Audience, what: string) {
@@ -268,7 +265,7 @@ export const generalPanel = element<GeneralState, GeneralMsg, InServer>({
 				section<GeneralMsg>(
 					[
 						raw(
-							`**Prefix:** ${inline(s.prefix)}\n-# Typed before text commands, like ${inline(typedCommand(s.prefix, "help"))}. Mentioning inter·punct always works too.`,
+							`**Prefix:** ${inlineCode(s.prefix)}\n-# Typed before text commands, like ${inlineCode(typedCommand(s.prefix, "help"))}. Mentioning inter·punct always works too.`,
 						),
 					],
 					button({ label: "Change", on: { t: "prefix" } }),

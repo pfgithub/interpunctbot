@@ -9,8 +9,8 @@
 //   channel sees what it answers. Typing `ip!name` answers the moderator instead.
 
 import {
+	inlineCode,
 	callOf,
-	code,
 	type Ctx,
 	denial,
 	type Design,
@@ -132,7 +132,7 @@ export const saveRoute = route({
 		const why = whyNot(outcome, name, editWith);
 		if (why) return warning(why);
 		const prefix = await ctx.guild.settings.loadPrefix();
-		const typed = code(typedCommand(prefix, replyName(name))).markdown;
+		const typed = inlineCode(typedCommand(prefix, replyName(name)));
 		return reply(
 			raw(
 				`Saved ${typed}. Anyone can type it; to answer someone with it, open the menu on their message: Apps → interpunct → **Answer with a saved reply**. Change it with ${editWith}.`,
@@ -291,7 +291,7 @@ export const answerRoute = route({
 		// the reply notifies the member who asked; nothing in the text pings
 		const quiet = (t: string) =>
 			new Text(t, { users: [], roles: [], everyone: false });
-		const by = `-# Answered by <@${ctx.user.id}> with ${code(typedCommand(prefix, chosen.name)).markdown}`;
+		const by = `-# Answered by <@${ctx.user.id}> with ${inlineCode(typedCommand(prefix, chosen.name))}`;
 		try {
 			await ctx.discord.send(
 				channel,

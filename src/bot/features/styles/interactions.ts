@@ -29,7 +29,7 @@ import {
 	type InServer,
 } from "../../framework";
 import { number, object, type Infer } from "../../../db/stored-json";
-import { funOn, sampleLabel, type Topic } from "./topic";
+import { samplesRequire, sampleLabel, type Topic } from "./topic";
 import { sleep } from "../../../lib/sleep";
 import { plural } from "../../../lib/text";
 
@@ -244,7 +244,7 @@ const after = (ms: number, text: string, visibility: "public" | "private") =>
 export const interactionsPanel = element<State, Msg, InServer>({
 	kind: "STYLESPANEL",
 	state: STATE,
-	requires: funOn,
+	requires: samplesRequire,
 	encode(msg) {
 		return "form" in msg ? [TAGS[msg.t], msg.form] : [TAGS[msg.t]];
 	},

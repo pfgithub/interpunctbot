@@ -13,6 +13,13 @@ export {
 	readAsked,
 } from "./asking";
 export { pageButtons, pageOf } from "./paging";
+export {
+	bareName,
+	MAX_MENU_EMOJIS,
+	NONE,
+	serverEmojis,
+	type MenuEmoji,
+} from "./emoji-menu";
 export type { ChannelArg, Choice, EmojiArg, RoleArg, UserArg } from "./args";
 export type { Ask } from "./skipped-asks";
 export type { Audience } from "./guild-settings";
@@ -41,7 +48,13 @@ export { embed } from "./embed";
 export type { Embed } from "./embed";
 export { docsError, docsUrl, docsUsage, renderDocs } from "./docs/command-docs";
 export { hiddenDocs } from "./hidden-docs";
-export { code, loadCommandPrefix, nameCommand, typedCommand } from "./naming";
+export {
+	code,
+	inlineCode,
+	loadCommandPrefix,
+	nameCommand,
+	typedCommand,
+} from "./naming";
 export { usageFail } from "./usage-fail";
 export { callOf, type CallArgs } from "./naming";
 export { element, inactive, onlyFor } from "./elements";
@@ -152,6 +165,7 @@ export {
 	presserCantPostIn,
 	checkRequires,
 	denial,
+	funOn,
 	manageServer,
 	runnerHasIn,
 	runnerPermissionsIn,
