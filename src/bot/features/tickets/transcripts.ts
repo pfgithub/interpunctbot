@@ -60,7 +60,7 @@ function copyEmbed(e: d.APIEmbed): Embed {
  * The largest attachment copied: Discord's upload limit for a bot in a server without boosts
  * (a larger one couldn't be uploaded again anyway). A copy's files together stay under it too.
  */
-export const MAX_COPIED_BYTES = 10 * 1024 * 1024;
+const MAX_COPIED_BYTES = 10 * 1024 * 1024;
 /** Discord allows this many files on a message */
 const MAX_FILES = 10;
 /** how long one attachment's download may take */
