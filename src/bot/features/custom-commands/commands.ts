@@ -131,7 +131,6 @@ async function addOrEditList(
 	argText: string,
 ) {
 	const guild = ctx.guild;
-	const prefix = await guild.settings.loadPrefix();
 	const [first, ...rest] = argText.split(" ");
 	const pastebinUrl = rest.join(" ").trim();
 	const addCall = (list: string) => callMarkdown(ctx, listsAdd, { list });
@@ -197,7 +196,9 @@ async function addOrEditList(
 			),
 		);
 	// the list is a custom command: typed after the prefix, never a slash command
-	const typed = inlineCode(typedCommand(prefix, listName));
+	const typed = inlineCode(
+		typedCommand(await guild.settings.loadPrefix(), listName),
+	);
 	return success(
 		mode === "add"
 			? listTexts.added(listName, id, typed)
