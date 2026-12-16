@@ -30,7 +30,7 @@ exports[`boot > registers slash descriptions as plain text (no docs markup) 1`] 
   "/autoban: Ban members who join with certain words in their name: the list of words, to add or remove some.",
   "/autodelete: Set up rules that delete messages a set time after they're sent.",
   "/autopublish: Publish every new message in announcement channels to the servers that follow them.",
-  "/command: The server's saved replies: add one, or edit one's name and text.",
+  "/command: The server's saved replies and quote lists: add one, or edit or delete one.",
   "/diagnose: Show this server's ID and where to get help with inter·punct's setup.",
   "/help command: A command or topic, like purge or slowmode set (leave empty for the list)",
   "/help: Show help for a command or topic, or the list of topics.",
