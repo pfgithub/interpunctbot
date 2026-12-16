@@ -33,6 +33,16 @@ function count(name: string): number | undefined {
 	return n !== undefined && Number.isSafeInteger(n) && n >= 1 ? n : undefined;
 }
 
+/** A port: a number other than 0; unset, empty, 0 or not a number is undefined. */
+function port(name: string): number | undefined {
+	return number(name) || undefined;
+}
+
+/** On when set to anything (not empty). */
+function set(name: string): boolean {
+	return text(name) !== undefined;
+}
+
 /** On when set to "1". */
 function on(name: string): boolean {
 	return raw(name) === "1";
@@ -151,17 +161,17 @@ export const env = {
 
 	// ---- observability
 
-	/** INTERPUNCT_METRICS_PORT: the first bot process's Prometheus port (the others count up). Unset: no metrics server. */
+	/** INTERPUNCT_METRICS_PORT: the first bot process's Prometheus port (the others count up). Unset or 0: no metrics server. */
 	get metricsPort(): number | undefined {
-		return number("INTERPUNCT_METRICS_PORT") || undefined;
+		return port("INTERPUNCT_METRICS_PORT");
 	},
 	/** INTERPUNCT_METRICS_HOST: the metrics servers' address. Default: 127.0.0.1. */
 	get metricsHost(): string {
 		return text("INTERPUNCT_METRICS_HOST") ?? "127.0.0.1";
 	},
-	/** INTERPUNCT_EDGE_METRICS_PORT: the edge's Prometheus port. Unset: none. */
+	/** INTERPUNCT_EDGE_METRICS_PORT: the edge's Prometheus port. Unset or 0: none. */
 	get edgeMetricsPort(): number | undefined {
-		return number("INTERPUNCT_EDGE_METRICS_PORT");
+		return port("INTERPUNCT_EDGE_METRICS_PORT");
 	},
 	/** INTERPUNCT_STATS_SECONDS: how often the database size gauges update. Default: the code's. */
 	get statsSeconds(): number | undefined {
@@ -173,15 +183,15 @@ export const env = {
 	},
 	/** INTERPUNCT_DEBUG: any value logs debug lines. */
 	get debug(): boolean {
-		return !!text("INTERPUNCT_DEBUG");
+		return set("INTERPUNCT_DEBUG");
 	},
 	/** INTERPUNCT_EDGE_DEBUG: any value logs each REST call the edge proxies. */
 	get edgeDebug(): boolean {
-		return !!text("INTERPUNCT_EDGE_DEBUG");
+		return set("INTERPUNCT_EDGE_DEBUG");
 	},
 	/** INTERPUNCT_HEARTBEAT: any value writes heartbeat files (the NixOS module's watchdog). */
 	get heartbeat(): boolean {
-		return !!text("INTERPUNCT_HEARTBEAT");
+		return set("INTERPUNCT_HEARTBEAT");
 	},
 
 	// ---- extra features (tests, the demo, a testing bot)
