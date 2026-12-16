@@ -2,7 +2,10 @@
 // spoilers of neighbouring empty squares.
 
 import { describe, expect, it } from "vitest";
-import { createMinesweeperBoard } from "../../../../../src/bot/features/fun/minesweeper-board";
+import {
+	createMinesweeperBoard,
+	SQUARE_GAP,
+} from "../../../../../src/bot/features/fun/minesweeper-board";
 
 /** A random source that answers `values` in turn. */
 const sequence = (values: number[]) => {
@@ -29,13 +32,23 @@ describe("minesweeper board", () => {
 		const b = board(false);
 		expect(b.mines).toBe(1);
 		expect(b.text).toMatchInlineSnapshot(
-			`" \` \`  \`1\` || \`X\` |||| \`1\` |||| \` \` |||| \` \` ||"`,
+			`" \` \` ​ \`1\` ​|| \`X\` ||​|| \`1\` ||​|| \` \` ||​|| \` \` ||"`,
 		);
 	});
 
 	it("with group, neighbouring empty squares share one spoiler", () => {
 		expect(board(true).text).toMatchInlineSnapshot(
-			`" \` \`  \`1\` || \`X\` |||| \`1\` |||| \` \`  \` \` ||"`,
+			`" \` \` ​ \`1\` ​|| \`X\` ||​|| \`1\` ||​|| \` \` ​ \` \` ||"`,
 		);
+	});
+
+	// Discord reads `||||` as an empty spoiler and the rest of the board's spoilers go
+	// out of step, so neighbouring spoilers always have a zero-width space between them.
+	it("never puts two spoilers' bars next to each other", () => {
+		for (const group of [false, true]) {
+			const text = board(group).text;
+			expect(text).not.toContain("||||");
+			expect(text).toContain(`||${SQUARE_GAP}||`);
+		}
 	});
 });
