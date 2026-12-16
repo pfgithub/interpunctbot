@@ -17,3 +17,8 @@ export function asError(thrown: unknown): Error {
 	}
 	return new Error("non-Error object: " + shown, { cause: thrown });
 }
+
+/** What was thrown, as text: an Error's message, anything else as String() gives it. */
+export function errorMessage(thrown: unknown): string {
+	return thrown instanceof Error ? thrown.message : String(thrown);
+}

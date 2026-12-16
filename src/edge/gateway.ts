@@ -33,6 +33,7 @@ import {
 import { testEvent } from "../observability/test-events";
 import { MINUTE } from "../lib/time-units";
 import { every } from "../lib/every";
+import { errorMessage } from "../lib/as-error";
 
 /** The longest line a bot process may send. */
 const MAX_LINE = 1024 * 1024;
@@ -313,9 +314,9 @@ class BotConnection {
 			try {
 				done = this.handle(msg);
 			} catch (e) {
-				return this.fail(reasonOf(e));
+				return this.fail(errorMessage(e));
 			}
-			done.catch((e: unknown) => this.fail(reasonOf(e)));
+			done.catch((e: unknown) => this.fail(errorMessage(e)));
 		}
 	}
 
@@ -484,11 +485,6 @@ class BotConnection {
 			relay.refuse("opcode " + Number(payload.op));
 		}
 	}
-}
-
-/** Why a message was refused: its error's message. */
-function reasonOf(e: unknown): string {
-	return e instanceof Error ? e.message : String(e);
 }
 
 /** Relays the shards' events to the bot process, and counts them in the metrics. */
