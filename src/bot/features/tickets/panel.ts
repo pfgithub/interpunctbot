@@ -21,22 +21,17 @@ import {
 	type SettingsArea,
 	ACCENT,
 	asksSkipped,
-	boxValue,
 	button,
 	channelSelect,
 	command,
 	type Command,
 	container,
-	designHint,
 	designLayout,
 	element,
 	type GuildCtx,
 	type InServer,
-	labelled,
 	layout,
 	message,
-	modal,
-	modalText,
 	raw,
 	readBox,
 	reply,
@@ -47,17 +42,15 @@ import {
 	section,
 	select,
 	separator,
-	storedDesign,
 	textBlock,
-	textInput,
 	type Update,
 	presserCantManage,
 	presserCantPostIn,
 	tooLongToPost,
 	warning,
-	MAX_MODAL_TEXT,
 } from "../../framework";
 import { vetStoredText } from "./stored-text";
+import { postForm, questionForm, welcomeForm, WELCOME_BLOCKS } from "./forms";
 import { quoted, staffPingText, WELCOME_ADDED } from "./messages";
 import { DEFAULT_DELETE_AFTER_MS, deleteAfterMs } from "./close";
 import { CATEGORY_MAX, createTicket, createTicketButton } from "./create";
@@ -99,7 +92,7 @@ const PART_TAG = {
 } as const;
 type Part = keyof typeof PART_TAG;
 
-type Msg =
+export type Msg =
 	| { t: "settings" }
 	| { t: "make"; what: Made }
 	| { t: "fix" }
@@ -409,114 +402,6 @@ function render(config: State, ctx: GuildCtx) {
 		),
 		actionRow(config, categoryTrouble),
 	]);
-}
-
-// ---------------------------------------------------------------- forms
-
-/** The bot's parts a welcome message's design can place. */
-const WELCOME_BLOCKS = ["ticket", "rank"] as const;
-
-function welcomeForm(config: TicketConfig) {
-	const design = storedDesign(config.welcomeDesign);
-	return modal<Msg>({
-		title: "Welcome message",
-		keepDraft: false,
-		items: [
-			labelled({
-				label: "Welcome message",
-				description:
-					"Starts every ticket. {Name} is the member's name, {Mention} their mention. Or a design code.",
-				key: "welcome",
-				input: textInput({
-					style: "paragraph",
-					required: false,
-					maxLength: MAX_MODAL_TEXT,
-					placeholder:
-						"Thanks for reaching out! Staff will be with you soon.",
-					...(config.welcome
-						? { value: boxValue(config.welcome, design) }
-						: {}),
-				}),
-			}),
-			modalText(
-				raw(
-					designHint(
-						config.welcome ||
-							"Thanks for reaching out! Staff will be with you soon.",
-						design,
-						WELCOME_BLOCKS,
-					),
-				),
-			),
-		],
-		on: { t: "welcome" },
-	});
-}
-
-function questionForm(config: TicketConfig) {
-	return modal<Msg>({
-		title: "Question before it opens",
-		keepDraft: false,
-		items: [
-			labelled({
-				label: "Question",
-				description:
-					"Members answer it in a form; the answer starts their ticket. Empty: no question.",
-				key: "question",
-				input: textInput({
-					required: false,
-					maxLength: 45,
-					placeholder: "What do you need help with?",
-					...(config.question ? { value: config.question } : {}),
-				}),
-			}),
-		],
-		on: { t: "question" },
-	});
-}
-
-const POST_TEXT =
-	"**Need help?** Open a ticket: a private channel with the staff.";
-
-function postForm(config: TicketConfig) {
-	return modal<Msg>({
-		title: "Post the button",
-		keepDraft: false,
-		items: [
-			labelled({
-				label: "Channel",
-				description: "Where members ask for help.",
-				key: "channel",
-				input: {
-					type: "channelSelect",
-					channelTypes: [
-						ChannelType.GuildText,
-						ChannelType.GuildAnnouncement,
-					],
-					...(config.button
-						? { defaults: [config.button.channel] }
-						: {}),
-				},
-			}),
-			labelled({
-				label: "Message",
-				description: "Text, or a design code from the website.",
-				key: "text",
-				input: textInput({
-					style: "paragraph",
-					maxLength: MAX_MODAL_TEXT,
-					value: POST_TEXT,
-				}),
-			}),
-			modalText(raw(designHint(POST_TEXT, undefined, ["open"]))),
-			labelled({
-				label: "Button",
-				key: "label",
-				input: textInput({ maxLength: 80, value: "Open a ticket" }),
-			}),
-		],
-		on: { t: "post" },
-	});
 }
 
 // ---------------------------------------------------------------- answering
