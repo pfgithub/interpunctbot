@@ -490,6 +490,46 @@ img.emoji {
 	object-fit: cover;
 	border-radius: 4px;
 }
+/* a picture posted in Discord whose link can't load in a browser (render.ts pictureNote);
+   div.: above .gallery-img and .thumbnail, which are for <img> */
+div.picture-note {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	box-sizing: border-box;
+	padding: 12px;
+	text-align: center;
+	font-size: 12px;
+	line-height: 16px;
+	color: var(--muted);
+	background: var(--bg-3);
+	border: 1px dashed var(--border-strong);
+	overflow: hidden;
+}
+.picture-note-icon {
+	font-size: 24px;
+	line-height: 1;
+}
+.picture-note-name {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 600;
+	color: var(--header);
+}
+.gallery.n1 div.picture-note {
+	width: 320px;
+	height: 180px;
+	max-width: 100%;
+}
+/* a thumbnail is too small for words: the icon, and the words on hover */
+.thumbnail.picture-note .picture-note-name,
+.thumbnail.picture-note .picture-note-why {
+	display: none;
+}
 img.broken {
 	min-width: 60px;
 	min-height: 40px;

@@ -102,23 +102,81 @@ function renderSelect(s: Component, m: ViewMessage, names: Names): string {
 	);
 }
 
-/**
- * A file's link from Discord without its signature (as the bot keeps a design's pictures)
- * shows in Discord but not in a browser.
- */
-function unsignedDiscordFile(url: string): boolean {
+// Pictures posted in Discord. A file's link there (cdn.discordapp.com or
+// media.discordapp.net, /attachments/) loads in a browser only with its signature (`ex`,
+// `is`, `hm`), which runs out after about a day; Discord itself shows the file without one.
+// A design keeps its pictures' links without the signature (the bot's pictureLink), so a
+// design that comes back from Discord can't show its pictures here: they are drawn as a
+// box that says so. The editor remembers the signed links it has seen (setPictureLinks).
+
+/** A file's link from Discord: the link without its signature, and when that runs out (ms). */
+export function discordFile(
+	url: string,
+): { unsigned: string; expires?: number } | undefined {
+	let u: URL;
+	try {
+		u = new URL(url);
+	} catch {
+		return undefined;
+	}
+	if (
+		u.protocol !== "https:" ||
+		!["cdn.discordapp.com", "media.discordapp.net"].includes(u.hostname) ||
+		!/^\/(ephemeral-)?attachments\//.test(u.pathname)
+	)
+		return undefined;
+	const ex = u.searchParams.get("ex");
+	for (const k of ["ex", "is", "hm"]) u.searchParams.delete(k);
+	const expires = ex && /^[0-9a-f]+$/i.test(ex) ? parseInt(ex, 16) * 1000 : undefined;
+	return { unsigned: u.toString(), ...(expires ? { expires } : {}) };
+}
+
+/** The signed link the page knows for an unsigned one, if any (the editor's memory). */
+let signedLink: (unsigned: string) => string | undefined = () => undefined;
+
+/** Where the page finds a signed link for a picture whose link has none (or an old one). */
+export function setPictureLinks(
+	find: (unsigned: string) => string | undefined,
+): void {
+	signedLink = find;
+}
+
+/** The box a picture that can't load here is drawn as: what it is and where it shows. */
+function pictureNote(cls: string, url: string, alt: string, why: string): string {
+	const name = decodeURIComponent(new URL(url).pathname.split("/").pop() ?? "");
 	return (
-		/^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\/(ephemeral-)?attachments\//.test(
-			url,
-		) && !/[?&]ex=/.test(url)
+		`<div class="${cls} picture-note" role="img" aria-label="${escapeHtml(alt || name)}" title="${escapeHtml(why)}">` +
+		`<span class="picture-note-icon">🖼️</span>` +
+		`<span class="picture-note-name">${escapeHtml(name)}</span>` +
+		`<span class="picture-note-why">${escapeHtml(why)}</span></div>`
 	);
 }
 
+const FRESH_LINK =
+	"Paste a fresh Copy Media Link of it to see it here for a day.";
+
 function media(url: string, cls: string, alt = ""): string {
-	const shown = unsignedDiscordFile(url)
-		? "A picture posted in Discord: it shows there, not here"
-		: alt;
-	return `<img class="${cls}" src="${escapeHtml(url)}" alt="${escapeHtml(shown)}" title="${escapeHtml(shown)}" loading="lazy" onerror="this.classList.add('broken')">`;
+	const file = discordFile(url);
+	let src = url;
+	let title = alt;
+	if (file) {
+		const now = Date.now();
+		const signed = [url, signedLink(file.unsigned)]
+			.map((u) => (u ? { u, f: discordFile(u) } : undefined))
+			.find((x) => x?.f?.expires !== undefined && x.f.expires > now);
+		if (!signed)
+			return pictureNote(
+				cls,
+				url,
+				alt,
+				file.expires
+					? `Shows in Discord. This link's signature ran out, so it doesn't show here. ${FRESH_LINK}`
+					: `Shows in Discord. A link without its signature doesn't show here. ${FRESH_LINK}`,
+			);
+		src = signed.u;
+		title = `${alt ? alt + " · " : ""}Shows here until ${new Date(signed.f!.expires!).toLocaleString()}; in Discord for good.`;
+	}
+	return `<img class="${cls}" src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" title="${escapeHtml(title)}" loading="lazy" onerror="this.classList.add('broken')">`;
 }
 
 /**

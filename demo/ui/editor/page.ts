@@ -69,6 +69,7 @@ import {
 	freshId,
 } from "./page/documents.ts";
 import { type Item, made, palette, canvasPalette } from "./page/templates.ts";
+import { rememberPictureLinks } from "./page/picture-links.ts";
 import { fieldsFor } from "./page/fields.ts";
 import {
 	type Read,
@@ -84,11 +85,13 @@ import {
 function commit(ed: EditorState, key = ""): void {
 	// parts from the popover's fields or JSON get keys
 	ed.keys.assign(ed.doc);
-	if (ed.history.record(JSON.stringify(ed.doc), { key, nowMs: Date.now() }))
+	if (ed.history.record(JSON.stringify(ed.doc), { key, nowMs: Date.now() })) {
 		localStorage.setItem(
 			STORE,
 			JSON.stringify({ doc: ed.doc, names: ed.names }),
 		);
+		rememberPictureLinks(ed.doc, localStorage);
+	}
 }
 
 function travel(ed: EditorState, by: number): void {
@@ -708,6 +711,8 @@ async function openDesign(ed: EditorState): Promise<boolean> {
 }
 
 function start(ed: EditorState): void {
+	// the pictures' signed links seen before, for the preview
+	rememberPictureLinks(null, localStorage);
 	if (location.hash.startsWith(`#${DESIGN_PREFIX}`)) {
 		void openDesign(ed).then((ok) => {
 			if (!ok) toast(ed, "That design link is cut short.", { bad: true });
