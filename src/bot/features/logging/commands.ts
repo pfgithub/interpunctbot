@@ -3,10 +3,6 @@
 
 import { retired, type Command } from "../../framework";
 
-/** What every old log command (and `settings logging`) answers after "isn't a command anymore." */
-const LOGS_GONE =
-	"I stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.";
-
 export const commands: Command[] = [
 	"log download",
 	"downloadlog",
@@ -16,4 +12,4 @@ export const commands: Command[] = [
 	"log enable",
 	// the old settings command's logging setting
 	"settings logging",
-].map((name) => retired(name, LOGS_GONE));
+].map((name) => retired(name, async (ctx) => ctx.t.logging.gone));
