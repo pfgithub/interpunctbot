@@ -105,33 +105,32 @@ export {
 	type Thumbnail,
 } from "./layout";
 export {
-	boxValue,
-	checkDesign,
-	designCode,
-	designHint,
 	designGist,
-	designLayout,
 	designSlots,
-	dropBlocks,
 	designTexts,
+	mapDesignTexts,
+	SLOTS,
+	starterDesign,
+	type Design,
+	type SlotName,
+} from "./design";
+export { checkDesign, pictureLink } from "./design/check";
+export {
+	designCode,
 	editorLink,
 	editorMarkdown,
 	isDesignCode,
-	pictureLink,
-	mapDesignTexts,
+	readDesignCode,
+} from "./design/code";
+export { boxValue, designHint, readBox, storedDesign } from "./design/forms";
+export {
+	dropBlocks,
 	postedDesign,
 	postedRows,
-	readBox,
-	readDesignCode,
 	rowsAsBlock,
-	SLOTS,
-	starterDesign,
-	storedDesign,
 	takeLinkRows,
-	type Design,
-	type SlotFill,
-	type SlotName,
-} from "./design";
+} from "./design/posted";
+export { designLayout, type SlotFill } from "./design/render";
 export {
 	button,
 	channelSelect,

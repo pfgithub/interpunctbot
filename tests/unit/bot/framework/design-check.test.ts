@@ -2,10 +2,8 @@
 // show, or what to tell the member about the first thing that doesn't fit.
 
 import { describe, expect, it } from "vitest";
-import {
-	checkDesign,
-	takeLinkRows,
-} from "../../../../src/bot/framework/design";
+import { checkDesign } from "../../../../src/bot/framework/design/check";
+import { takeLinkRows } from "../../../../src/bot/framework/design/posted";
 
 const PIC =
 	"https://cdn.discordapp.com/attachments/1/2/cat.png?ex=1&is=2&hm=3&x=4";
