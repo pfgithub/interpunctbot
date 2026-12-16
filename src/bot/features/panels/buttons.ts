@@ -3,8 +3,8 @@
 
 import { discordErrorCode } from "../../../lib/discord-errors";
 import {
+	emojiText,
 	canManageRole,
-	emoji,
 	fail,
 	mention,
 	reply,
@@ -20,9 +20,6 @@ import {
 	type RoleId,
 	type UserId,
 } from "../../../lib/snowflake";
-
-/** An app emoji as markdown (its markup has no words). */
-const emojiText = (name: string): Text => new Text(emoji(name));
 
 /** A role's mention, which pings nobody. */
 const roleMention = (role: string): Text => mention({ role, ping: false });

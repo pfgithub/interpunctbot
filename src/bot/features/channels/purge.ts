@@ -13,6 +13,7 @@ import {
 	type MessageId,
 } from "../../../lib/snowflake";
 import {
+	emojiText,
 	ACCENT,
 	arg,
 	askedBy,
@@ -23,7 +24,6 @@ import {
 	command,
 	confirmation,
 	container,
-	emoji,
 	fail,
 	finished,
 	layout,
@@ -95,9 +95,6 @@ function progressCard(ctx: Ctx, total: number, deleted?: number): Layout {
 			: ctx.t.channels.purge.deletingSlowly(total, deleted),
 	);
 }
-
-/** An app emoji as markdown (its markup has no words). */
-const emojiText = (name: string): Text => new Text(emoji(name));
 
 /** The kind of ask, for "Don't ask again" (asking.ts asksSkipped). */
 const ASK = "purge" satisfies Ask;

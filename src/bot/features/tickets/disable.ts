@@ -2,6 +2,7 @@
 // after the framework's confirmation: there is no undo, so it asks first (plans/ux-style.md rule 10).
 
 import {
+	raw,
 	checkAnswer,
 	expiredText,
 	nameCommand,
@@ -20,7 +21,6 @@ import {
 import { TICKET_COMMAND } from "./name";
 import { MANAGES_TICKETS } from "./manages-tickets";
 import { saveTicketConfig } from "./storage";
-import { madeMarkdown } from "./messages";
 
 type State = {
 	/** who asked */
@@ -35,6 +35,12 @@ type Msg = "disable" | "always" | "cancel";
 
 /** The kind of ask, for "Don't ask again" (asking.ts asksSkipped). */
 export const DISABLE_ASK = "ticket-disable" satisfies Ask;
+
+/** The answer's text kept in the state (`said`): the catalog's words, shown again as they were. */
+function storedText(markdown: string): Text {
+	// eslint-disable-next-line local/no-unlocalized-text -- the catalog's text, kept in the state
+	return raw(markdown);
+}
 
 const done = (text: Text): Layout<Msg> =>
 	layout([container({}, [textBlock(text)])]);
@@ -51,7 +57,7 @@ export const disableConfirmation = element<State, Msg, InServer>({
 			: undefined,
 	render(state, ctx) {
 		const t = ctx.t.tickets.disable;
-		if (state.said !== undefined) return done(madeMarkdown(state.said));
+		if (state.said !== undefined) return done(storedText(state.said));
 		if (state.answer === "disabled") return done(t.off);
 		if (state.answer === "canceled") return done(t.canceled);
 		return confirmation<Msg>(ctx.t, {

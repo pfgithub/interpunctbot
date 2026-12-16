@@ -95,6 +95,19 @@ const rule = {
 				else if (name === "fixedText" && first && hasWords(first))
 					context.report({ node, messageId: "fixed" });
 			},
+			// the framework builds Text from parts it's given (splitting, prefixes); elsewhere a
+			// new Text is markdown written in the code
+			NewExpression(node) {
+				if (
+					nameOf(node.callee) === "Text" &&
+					!file.includes("/src/bot/framework/")
+				)
+					context.report({
+						node,
+						messageId: "made",
+						data: { name: "new Text" },
+					});
+			},
 			TSAsExpression(node) {
 				const type = node.typeAnnotation;
 				if (

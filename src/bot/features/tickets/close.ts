@@ -10,6 +10,8 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
 import { object, snowflake, type Infer } from "../../../db/stored-json";
 import {
+	emojiText,
+	timestamp,
 	button,
 	container,
 	layout,
@@ -22,7 +24,6 @@ import {
 	type Catalog,
 	type Text,
 	type View,
-	emoji,
 } from "../../framework";
 import {
 	closingName,
@@ -32,7 +33,6 @@ import {
 	withMark,
 } from "./channel";
 import { logNotice, whoseTicket } from "./logs";
-import { madeMarkdown } from "./messages";
 import { loadTicketConfig, type TicketConfig } from "./storage";
 import type { ChannelId, RoleId, UserId } from "../../../lib/snowflake";
 import { MINUTE } from "../../../lib/time-units";
@@ -85,9 +85,7 @@ export const ticketDelete = timedEvent<Infer<typeof DELETE_PAYLOAD>>({
 			await ctx.discord.send(
 				channel,
 				message(
-					ctx.guildT.tickets.close.deleteFailed(
-						madeMarkdown(emoji("error")),
-					),
+					ctx.guildT.tickets.close.deleteFailed(emojiText("error")),
 				),
 			);
 			return;
@@ -101,7 +99,7 @@ export const REOPEN_ID = "TICKET_REOPEN";
 
 /** Discord's countdown to `ms`: "in a minute". */
 export const countdown = (ms: number): Text =>
-	madeMarkdown(`<t:${Math.floor(ms / 1000)}:R>`);
+	timestamp(Math.floor(ms / 1000), "R");
 
 /** The notice posted when a ticket closes, in `t`'s words: why, when the channel goes, and Reopen. */
 function closedNotice(t: Catalog, why: Text, deleteAt: number): View {
@@ -169,9 +167,7 @@ export async function closeTicket(
 			.send(
 				channelId,
 				message(
-					ctx.guildT.tickets.close.closeFailed(
-						madeMarkdown(emoji("error")),
-					),
+					ctx.guildT.tickets.close.closeFailed(emojiText("error")),
 				),
 			)
 			.catch(() => {});

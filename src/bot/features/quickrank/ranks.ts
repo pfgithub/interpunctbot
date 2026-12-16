@@ -121,13 +121,7 @@ export const roleMention = (id: string): Text =>
 
 /** Texts as a list in `t`'s words: "A, B and C". */
 export const textList = (t: Catalog, texts: readonly Text[]): Text =>
-	// the list's words are the catalog's, its items markdown already
-	new Text(
-		t.framework.format.list(
-			texts.map((x) => x.markdown),
-			"and",
-		),
-	);
+	t.framework.format.listText(texts, "and");
 
 /** The roles as a list of mentions that ping nobody: "@A, @B and @C". */
 export const roleList = (t: Catalog, ids: readonly string[]): Text =>

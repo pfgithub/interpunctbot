@@ -3,6 +3,7 @@
 
 import type { TicketConfig, TicketTextKind } from "./storage";
 import {
+	joinText,
 	container,
 	designLayout,
 	designTexts,
@@ -16,7 +17,6 @@ import {
 	storedDesign,
 	textBlock,
 	textWithMentions,
-	Text,
 	userMarkdown,
 	type Catalog,
 	type Row,
@@ -36,13 +36,6 @@ export const olderMentions =
 	(ctx: Pick<BackgroundCtx, "guilds" | "guild">): OlderMentions =>
 	(text) =>
 		olderTextMentions(ctx, ctx.guild.id, text);
-
-/**
- * Markdown the bot made, as Text: an app emoji, a timestamp, a link, a framework helper's
- * text (from its own catalog) or a text of this feature's catalog stored in an element's
- * state. It has no words of its own.
- */
-export const madeMarkdown = (markdown: string): Text => new Text(markdown);
 
 /** {Mention} mentions `user` and {Name} is their username (escaped; the mention without one). */
 const fillIn = (template: string, user: { id: string; name?: string }) =>
@@ -82,7 +75,7 @@ export function welcomeAdded(t: Catalog): number {
 	return (
 		t.tickets.messages.welcome(
 			mention({ user: longest, ping: false }),
-			new Text(""),
+			joinText([], ""),
 		).markdown.length +
 		2 +
 		t.tickets.messages.copied.markdown.length +
@@ -185,12 +178,16 @@ export function staffPing(
 	creator: string,
 	older: OlderMentions,
 ): View | undefined {
-	const roles = staffPingText(config.staff ?? []);
+	const staff = config.staff ?? [];
+	const roles = staffPingText(staff);
 	const ping = config.ping
 		? userMarkdown(config.ping)
 		: roles
 			? t.tickets.messages.waiting(
-					madeMarkdown(roles),
+					joinText(
+						staff.map((id) => mention({ role: id, ping: false })),
+						" ",
+					),
 					mention({ user: creator, ping: false }),
 				)
 			: undefined;

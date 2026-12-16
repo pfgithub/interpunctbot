@@ -12,6 +12,7 @@
 import { openSettings } from "../settings";
 import { isPrototypeKey } from "../../../lib/safekeys";
 import {
+	userMarkdown,
 	code,
 	joinText,
 	Text,
@@ -150,7 +151,7 @@ const TIMES = [5, 10, 15, 20, 30, 60].map((m) => m * MINUTE);
  * which Discord doesn't show).
  */
 const emojiText = (id: string, emojis: readonly Emoji[] = []) =>
-	new Text(
+	userMarkdown(
 		customEmojiMarkup(
 			emojis.find((e) => e.id === id) ?? { id, name: "emoji" },
 		),

@@ -226,8 +226,9 @@ export const en = defineCatalog({
 		/** the question's form */
 		formTitle: "Open a ticket",
 		/** `ticket` is /ticket, `guide` the setup guide's link */
-		notSetUp: (ticket: Text, guide: Text) =>
-			md`Tickets are not set up on this server. An admin can set them up with ${ticket}; see ${guide}.`,
+		/** `guide`: the setup guide's address */
+		notSetUp: (ticket: Text, guide: string) =>
+			md`Tickets are not set up on this server. An admin can set them up with ${ticket}; see ${new Text(`<${guide}>`)}.`,
 		full: (max: number, ticket: Text) =>
 			md`The ticket category is full: Discord allows ${max} channels in a category. Ask an admin to delete old tickets, or to choose another category in ${ticket}.`,
 		missing: (ticket: Text) =>

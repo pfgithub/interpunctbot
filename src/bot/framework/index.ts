@@ -158,6 +158,7 @@ export {
 	raw,
 	slashMention,
 	Text,
+	timestamp,
 } from "./markup";
 export {
 	fixedText,

@@ -4,11 +4,11 @@
 // ticket's member gets them.
 
 import {
+	emojiText,
+	roleText,
 	canManageRole,
-	emoji,
 	mention,
 	message,
-	roleDisplay,
 	type ReactionCtx,
 	type ReactionPayload,
 	Text,
@@ -202,8 +202,7 @@ async function giveConfirmed(
 	/** An answer to the ranker: why nothing was given. */
 	const toRanker = (text: Text) =>
 		said.toRanker(mention({ user: ranker.id, ping: true }), text);
-	// the app emoji's markup and the role as the server shows it: markdown without words
-	const errorIcon = new Text(emoji("error"));
+	const errorIcon = emojiText("error");
 	const target = opts.target;
 	const member = await ctx.discord.member(guildId, target.member);
 	if (!member)
@@ -227,7 +226,7 @@ async function giveConfirmed(
 	for (const role of ranked) {
 		if (role.deleted) return toRanker(said.roleDeleted(errorIcon));
 		if (role.has) continue;
-		const shown = new Text(roleDisplay(ctx.guilds, guildId, role.id));
+		const shown = roleText(ctx.guilds, guildId, role.id);
 		// one line in the channel, saying which refusal it is
 		const theirs = ranker.isManager
 			? true

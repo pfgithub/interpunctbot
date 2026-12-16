@@ -37,7 +37,6 @@ import { SETUP_PAGE } from "./docs";
 import { controlsRow } from "./controls";
 import { logNotice } from "./logs";
 import {
-	madeMarkdown,
 	olderMentions,
 	quoted,
 	staffPing,
@@ -292,9 +291,7 @@ export const createTicketButton = route({
 		const said = ctx.t.tickets.create;
 		const ticket = await nameCommand(ctx, TICKET_COMMAND);
 		if (!config.category)
-			return fail(
-				said.notSetUp(ticket, madeMarkdown(`<${docsUrl(SETUP_PAGE)}>`)),
-			);
+			return fail(said.notSetUp(ticket, docsUrl(SETUP_PAGE)));
 		return defer("private", async () => {
 			const opened = await createTicket(
 				ctx,

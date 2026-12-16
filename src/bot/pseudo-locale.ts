@@ -12,6 +12,7 @@ export function pseudoCatalog(catalog: Catalog): Catalog {
 function wrap(value: unknown): unknown {
 	if (typeof value === "string") return `⟦${value}⟧`;
 	if (value instanceof Text)
+		// eslint-disable-next-line local/no-unlocalized-text -- the catalog's own text, marked
 		return new Text(`⟦${value.markdown}⟧`, value.pings);
 	if (typeof value === "function") {
 		const f = value as (...args: unknown[]) => unknown;

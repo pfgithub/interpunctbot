@@ -1,6 +1,7 @@
 // Style samples of text: Discord's markdown, and mentions, timestamps and emoji.
 
 import {
+	timestamp,
 	channelMention,
 	emoji,
 	joinText,
@@ -54,12 +55,6 @@ export const markdownTopic: Topic = {
 		return noAnswer;
 	},
 };
-
-/** A timestamp (`seconds` since 1970) in a format: markup without words. */
-function timestamp(seconds: number, format?: string): Text {
-	// eslint-disable-next-line local/no-unlocalized-text -- timestamp markup, no words
-	return raw(`<t:${seconds}${format ? ":" + format : ""}>`);
-}
 
 /** The timestamp formats, in the order the sample shows them. */
 const FORMATS = ["t", "T", "d", "D", "f", "F", "R"] as const;
